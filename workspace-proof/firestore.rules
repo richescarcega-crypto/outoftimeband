@@ -147,6 +147,25 @@ service cloud.firestore {
         allow delete: if hasRole(bandId, ['owner', 'admin']);
       }
 
+      // ── Pay log and contacts (r968 shapes). PROVISIONAL roles, pending a decision
+      //    (see docs/audit/.../CHECKLIST.md): owners, admins and members can see and
+      //    add; guests cannot see them; only owners/admins edit or delete pay; members
+      //    can edit contacts; only owners/admins delete contacts.
+      match /pay/{entryId} {
+        allow read: if hasRole(bandId, ['owner', 'admin', 'member']);
+        allow create: if hasRole(bandId, ['owner', 'admin', 'member'])
+          && request.resource.data.venue is string && request.resource.data.venue.size() > 0
+          && request.resource.data.gross is number && request.resource.data.exp is number
+          && request.resource.data.date is string;
+        allow update, delete: if hasRole(bandId, ['owner', 'admin']);
+      }
+      match /contacts/{contactId} {
+        allow read: if hasRole(bandId, ['owner', 'admin', 'member']);
+        allow create, update: if hasRole(bandId, ['owner', 'admin', 'member'])
+          && request.resource.data.name is string && request.resource.data.name.size() > 0;
+        allow delete: if hasRole(bandId, ['owner', 'admin']);
+      }
+
       // ── Roster profiles: readable by the band; owners/admins manage them; a member
       //    may edit their own name/instrument/colour (status and role are server-side).
       match /members/{memberId} {

@@ -19436,6 +19436,7 @@ body.light #whats-new-skip-pill{
 <script src="js/flyer-template-adapter.js"></script>
 <script src="js/flyer-layer-helpers.js"></script>
 <script src="js/calendar-date-helpers.js"></script>
+<script src="js/oot-money.js"></script>
 <script src="js/oot-band-access.js"></script>
 <script src="js/oot-setlist-store.js"></script>
 <script src="js/oot-gig-store.js"></script>
@@ -26490,6 +26491,8 @@ function _ootListenBandChat(){
     _ootApplyMsgRows(st.messages());
     var sb = document.getElementById('sc-band');
     if(sb && sb.classList.contains('on') && typeof rBand === 'function') rBand();
+    var sp = document.getElementById('sc-pay');
+    if(sp && sp.classList.contains('on') && typeof rPay === 'function') rPay();
   }
   _ootBandListenerUnsubs.push(st.listen(apply));
   if(st.status() === 'ready') apply();
@@ -27081,6 +27084,12 @@ function ootSwitchBand(bandId){
   msgs = [];
   reactions = {};
   members = [];
+  pay = [];
+  contacts = [];
+  _contactsHasInit = false;
+  _knownContactIds = {};
+  _ootBandNameCache = null;
+  _ootBandName._loading = null;
   _knownMsgIds = {};
   _msgsHasInit = false;
   unreadCounts = {};
@@ -27101,7 +27110,7 @@ function ootSwitchBand(bandId){
   try { var ngcTitle = document.getElementById('ngc-title'); if(ngcTitle) ngcTitle.innerHTML = ''; } catch(e){}
   try { closeDayDrawer(); } catch(e){}
   try { if(typeof _setHeaderNextGigStandaloneMode === 'function') _setHeaderNextGigStandaloneMode(false); } catch(e){}
-  ['gig-detail-modal','evm','proposal-modal','agenda-modal','flyer-modal','song-info-modal','song-resources-modal'].forEach(function(id){ try { if(document.getElementById(id)) clM(id); } catch(e){} });
+  ['gig-detail-modal','evm','proposal-modal','agenda-modal','flyer-modal','song-info-modal','song-resources-modal','contact-modal'].forEach(function(id){ try { if(document.getElementById(id)) clM(id); } catch(e){} });
   if(_ootGigStoreInstance){ try { _ootGigStoreInstance.dispose(); } catch(e){} }
   _ootGigStoreInstance = null;
   _ootSetlistStoreInstance = null;
@@ -27125,9 +27134,14 @@ function ootSwitchBand(bandId){
   listenLibrary();
   listenMembers();
   listenMsgs();
+  listenPay();
+  listenContacts();
   try { rHome(); } catch(e){}
   try { if(document.getElementById('sc-chat').classList.contains('on')) rChatThreads(); } catch(e){}
   try { if(document.getElementById('sc-band').classList.contains('on')) rBand(); } catch(e){}
+  // Redraw now so the previous band's contacts and pay rows leave the screen immediately.
+  try { rContacts(); } catch(e){}
+  try { rPay(); } catch(e){}
   try { if(document.getElementById('sc-songs').classList.contains('on')) rLib(); } catch(e){}
   try { if(document.getElementById('sc-cal').classList.contains('on')) rCal(); } catch(e){}
   try { if(document.getElementById('sc-sets').classList.contains('on')) rSets(); } catch(e){}
@@ -27141,11 +27155,13 @@ function _ootSetlistsLoadFailed(err){
   if(sc && sc.classList.contains('on')) rSets();
 }
 function listenPay(){
-  db.collection('pay').orderBy('date','desc').onSnapshot(function(snap){
+  // Private-band mode: bands/{b}/pay only (shared `pay` is never read).
+  if(_ootIsBandMode()){ pay = []; _ootBandName(); }
+  _ootListenScoped('pay', function(col){ return col.orderBy('date','desc').onSnapshot(function(snap){
     pay=[];
     snap.forEach(function(doc){pay.push(Object.assign({id:doc.id},doc.data()));});
     if(document.getElementById('sc-pay').classList.contains('on'))rPay();
-  });
+  }); });
 }
 var _colorMigrationDone = false;
 // Expected colors per member id — keep in sync with the hardcoded defaults above.
@@ -27246,7 +27262,9 @@ function listenAnnouncements(){
 var _contactsHasInit = false;
 var _knownContactIds = {};
 function listenContacts(){
-  db.collection('contacts').onSnapshot(function(snap){
+  // Private-band mode: bands/{b}/contacts only (shared `contacts` is never read).
+  if(_ootIsBandMode()) contacts = [];
+  _ootListenScoped('contacts', function(col){ return col.onSnapshot(function(snap){
     var newOnes = [];
     contacts=[];
     snap.forEach(function(doc){
@@ -27269,7 +27287,7 @@ function listenContacts(){
     }
     _contactsHasInit = true;
     if(document.getElementById('sc-band').classList.contains('on'))rContacts();
-  });
+  }); });
 }
 var _availHasInit = false;
 var _knownAvailIds = {};
@@ -30767,6 +30785,34 @@ function listenGigDetails(){
 // are bands/{bandId}/<name> only; a problem fails closed (error, no shared write).
 var _ootBandListenerGen = 0;
 var _ootBandListenerUnsubs = [];
+var _ootBandNameCache = null;
+/** Active band's display name: 'Out of Time' in legacy (r968) mode, bands/{b}.name in band mode. */
+function _ootBandName(){
+  if(!_ootIsBandMode()) return 'Out of Time';
+  if(_ootBandNameCache) return _ootBandNameCache;
+  try {
+    var st = _ootSetlistStore();
+    if(st.mode === 'band' && st.bandId && !_ootBandName._loading){
+      _ootBandName._loading = st.bandId;
+      st.ready.then(function(){ return db.doc('bands/' + st.bandId).get(); }).then(function(snap){
+        if(_ootBandName._loading !== st.bandId) return;
+        var d = snap && snap.exists ? snap.data() : null;
+        _ootBandNameCache = (d && d.name) ? String(d.name) : st.bandId;
+      }).catch(function(){});
+    }
+    return (st && st.bandId) ? st.bandId : 'Band';
+  } catch(e){ return 'Band'; }
+}
+function _ootSlug(name){ return String(name || 'Band').trim().replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'Band'; }
+/** File-name prefix: 'OOT' for Out of Time (r968), else the band name as a slug. */
+function _ootExportPrefix(){ return _ootIsBandMode() ? _ootSlug(_ootBandName()) : 'OOT'; }
+function _ootLocalDateKey(d){ return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+/** Roster used for pay splits: the active band's members (r968: the app's members list). */
+function _ootPayRoster(){ return (typeof members !== 'undefined' && members) ? members.slice() : []; }
+function _ootPayMyIndex(roster){
+  for(var i = 0; i < roster.length; i++){ if(String(roster[i].id) === String(ME)) return i; }
+  return -1;
+}
 function _ootIsBandMode(){
   return (typeof window.OOT_DATA_CONFIG !== 'undefined') && window.OOT_DATA_CONFIG != null;
 }
@@ -30881,7 +30927,7 @@ function saveSet(sl){
   try { store = _ootSetlistStore(); } catch(err){ _ootSetlistSaveFailed(err, null); return Promise.resolve(false); }
   return store.save(sl).then(function(){ return true; }, function(err){ _ootSetlistSaveFailed(err, store); return false; });
 }
-function savePay(g){db.collection('pay').doc(String(g.id)).set(g);}
+function savePay(g){ return _ootBandWrite(function(){ return _ootBandScopedCollection('pay').doc(String(g.id)).set(g); }, 'pay log'); }
 function saveMember(name,data){
   // Private bands: the roster is band-managed (bands/{b}/members); editing it from
   // the app is not available yet, and the shared members collection is never written.
@@ -34200,7 +34246,7 @@ function togglePayMenu(ev){
         '<div class="songs-sheet-sub">Share or export gig payout information</div>' +
       '</div>' +
     '</div>';
-  sheet.appendChild(btn('Share Pay Log', 'Band Chat, member chat, text, or spreadsheet', '⇧', function(){ exportData('pay'); }));
+  sheet.appendChild(btn('Export Pay Log', _ootIsBandMode() ? 'Send or download as text (.txt) or spreadsheet (.csv)' : 'Band Chat, member chat, or send / download a .txt or .csv file', '⇧', function(){ exportData('pay'); }));
   wrap.appendChild(sheet);
   document.body.appendChild(wrap);
 }
@@ -36644,21 +36690,35 @@ function _buildEventsTextExport(){
   return text;
 }
 function _buildPayTextExport(){
-  var text = 'OUT OF TIME - PAY LOG\n';
+  // Amounts in whole cents; each net is split across the active roster and the
+  // leftover cents go one each to the first members in roster order.
+  var M = window.OOT_MONEY;
+  var roster = _ootPayRoster();
+  var text = _ootBandName().toUpperCase() + ' - PAY LOG\n';
   text += '━━━━━━━━━━━━━━━━━━━━━━\n\n';
   var list = (typeof pay !== 'undefined' && pay) ? pay.slice() : [];
-  var total = 0;
   if(!list.length){ return text + 'No pay entries found.\n'; }
-  list.forEach(function(g){
-    var gross = Number(g.gross || 0), exp = Number(g.exp || 0), net = gross - exp;
-    total += net;
+  var po = M.payout(list, roster);
+  po.entries.forEach(function(row){
+    var g = row.entry;
     text += (g.venue || 'Untitled gig') + (g.date ? ' (' + g.date + ')' : '') + '\n';
-    text += '  Gross: $' + gross + ' | Expenses: $' + exp + ' | Net: $' + net + '\n';
-    text += '  Per member: $' + ((typeof members !== 'undefined' && members.length) ? (net/members.length).toFixed(2) : '0.00') + '\n\n';
+    text += '  Gross: ' + M.format(M.toCents(g.gross)) + ' | Expenses: ' + M.format(M.toCents(g.exp)) + ' | Net: ' + M.format(row.netCents) + '\n';
+    if(roster.length){
+      text += '  Split ' + roster.length + ' way' + (roster.length===1?'':'s') + ': ' + roster.map(function(m, i){ return m.name + ' ' + M.format(row.shares[i]); }).join(' · ') + '\n\n';
+    } else {
+      text += '  Split: roster not loaded\n\n';
+    }
   });
   text += '━━━━━━━━━━━━━━━━━━━━━━\n';
-  text += 'TOTAL NET: $' + total.toLocaleString() + '\n';
-  text += 'YOUR TOTAL: $' + ((typeof members !== 'undefined' && members.length) ? (total/members.length).toFixed(2) : '0.00') + '\n';
+  text += 'TOTAL NET: ' + M.format(po.netTotal) + '\n';
+  if(roster.length){
+    text += '\nEACH MEMBER\'S TOTAL\n';
+    roster.forEach(function(m, i){ text += '  ' + m.name + ': ' + M.format(po.memberTotals[i]) + '\n'; });
+    text += '  (member totals add up to ' + M.format(po.memberTotals.reduce(function(a,b){ return a+b; }, 0)) + ')\n';
+    var myIdx = _ootPayMyIndex(roster);
+    if(myIdx >= 0) text += '\nYOUR TOTAL (' + roster[myIdx].name + '): ' + M.format(po.memberTotals[myIdx]) + '\n';
+  }
+  text += '\nLeftover cents in a split go one each to the first members listed.\n';
   return text;
 }
 function _buildSongsTextExport(){
@@ -36734,7 +36794,7 @@ function _shareTypeFileName(shareType){
 function _inferExportShareTypeFromText(txt){
   var t = String(txt || '');
   if(t.indexOf('OUT OF TIME - ALL EVENTS') === 0) return 'events';
-  if(t.indexOf('OUT OF TIME - PAY LOG') === 0) return 'pay';
+  if(/^[^\n]+ - PAY LOG\n/.test(t)) return 'pay';
   if(t.indexOf('OUT OF TIME - SONG LIBRARY') === 0) return 'songs';
   if(t.indexOf('OUT OF TIME — ALL SETLISTS') === 0 || t.indexOf('OUT OF TIME - ALL SETLISTS') === 0) return 'setlists';
   if(t.indexOf('OUT OF TIME\n━━━━━━━━━━━━━━━━━━━━━━') === 0) return 'setlist';
@@ -36836,7 +36896,8 @@ function _buildShareSummary(shareType){
 //   formats:    array of {key, label, sub, icon} — same shape as old chooser
 //   onPickFmt:  callback when user picks a file-format share (gets format key)
 // Chat-send rows are auto-injected unless shareType === 'contacts' (.vcf).
-function _showUnifiedShareSheet(shareType, formats, onPickFmt){
+function _showUnifiedShareSheet(shareType, formats, onPickFmt, opts){
+  opts = opts || {};
   var existing = document.getElementById('share-chooser-overlay');
   if(existing) existing.remove();
   var ov = document.createElement('div');
@@ -36856,10 +36917,11 @@ function _showUnifiedShareSheet(shareType, formats, onPickFmt){
   hdr.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;';
   var hdrTitle = document.createElement('div');
   hdrTitle.style.cssText = 'font-family:Russo One,sans-serif;font-size:13px;letter-spacing:2px;color:'+(isLight?'#1a3a8a':'#f5c518')+';';
-  hdrTitle.textContent = 'SHARE';
+  hdrTitle.textContent = opts.title || 'SHARE';
   var closeBtn = document.createElement('button');
   closeBtn.style.cssText = 'background:none;border:none;color:'+subColor+';font-size:20px;cursor:pointer;padding:2px 6px;line-height:1;';
   closeBtn.innerHTML = '&times;';
+  closeBtn.setAttribute('aria-label', 'Close');
   closeBtn.onclick = function(){ ov.remove(); };
   hdr.appendChild(hdrTitle);
   hdr.appendChild(closeBtn);
@@ -36891,7 +36953,7 @@ function _showUnifiedShareSheet(shareType, formats, onPickFmt){
   }
 
   // Section 1: in-app destinations (skip for .vcf contacts share)
-  var includeChat = (shareType !== 'contacts');
+  var includeChat = (shareType !== 'contacts') && !opts.hideChat;
   if(includeChat){
     // Section label
     var lbl1 = document.createElement('div');
@@ -36924,11 +36986,25 @@ function _showUnifiedShareSheet(shareType, formats, onPickFmt){
   }
 
   // Section 2: file format shares — these still go through native share sheet
-  formats.forEach(function(f){
-    var fmtIcon = (typeof f.icon === 'string' && f.icon.indexOf('<svg') === 0) ? f.icon : '<span style="font-size:18px;">'+(f.icon||'\u{1F4C4}')+'</span>';
-    sheet.appendChild(makeRow('#1a3a8a', fmtIcon, f.label, f.sub || '', function(){
-      onPickFmt(f.key);
-    }));
+  // opts.sections = [{label, formats}] renders labelled groups (e.g. SEND A FILE /
+  // SAVE TO THIS DEVICE) instead of one list.
+  var groups = opts.sections || [{label: null, formats: formats}];
+  groups.forEach(function(g, gi){
+    if(!g.formats || !g.formats.length) return;
+    if(g.label){
+      var gl = document.createElement('div');
+      gl.style.cssText = 'font-family:Russo One,sans-serif;font-size:9px;letter-spacing:1.5px;color:'+subColor+';margin:'+(gi || includeChat ? '10px' : '6px')+' 4px 8px;';
+      gl.textContent = g.label;
+      sheet.appendChild(gl);
+    }
+    g.formats.forEach(function(f){
+      var fmtIcon = (typeof f.icon === 'string' && f.icon.indexOf('<svg') === 0) ? f.icon : '<span style="font-size:18px;">'+(f.icon||'\u{1F4C4}')+'</span>';
+      var r = makeRow('#1a3a8a', fmtIcon, f.label, f.sub || '', function(){
+        onPickFmt(f.key);
+      });
+      r.setAttribute('data-export', f.key);
+      sheet.appendChild(r);
+    });
   });
 
   ov.appendChild(sheet);
@@ -37118,19 +37194,27 @@ function _genCSVLibrary(){
 
 // Generate CSV for pay log
 function _genCSVPay(){
-  var rows = [['Venue','Date','Gross','Expenses','Net','Per Member']];
-  pay.forEach(function(g){
-    var net = (g.gross||0) - (g.exp||0);
-    rows.push([
-      g.venue || '',
-      g.date || '',
-      String(g.gross||0),
-      String(g.exp||0),
-      String(net),
-      members.length ? (net/members.length).toFixed(2) : ''
-    ]);
+  // One row per gig, one column per member (their share), and a TOTAL row.
+  // Money columns are plain numbers with 2 decimals; text cells are guarded
+  // against spreadsheet formulas; UTF-8 BOM so Excel reads names correctly.
+  var M = window.OOT_MONEY;
+  var roster = _ootPayRoster();
+  var po = M.payout(pay, roster);
+  var rows = [['Date','Venue','Gross','Expenses','Net'].concat(roster.map(function(m){ return _ootCsvText(m.name); }))];
+  var grossT = 0, expT = 0;
+  po.entries.forEach(function(row){
+    var g = row.entry;
+    grossT += M.toCents(g.gross); expT += M.toCents(g.exp);
+    rows.push([g.date || '', _ootCsvText(g.venue || ''), M.plain(M.toCents(g.gross)), M.plain(M.toCents(g.exp)), M.plain(row.netCents)]
+      .concat(row.shares.map(M.plain)));
   });
-  return rows.map(function(r){ return r.map(_csvEscape).join(','); }).join('\r\n');
+  rows.push(['TOTAL', '', M.plain(grossT), M.plain(expT), M.plain(po.netTotal)].concat(po.memberTotals.map(M.plain)));
+  return '\uFEFF' + rows.map(function(r){ return r.map(_csvEscape).join(','); }).join('\r\n') + '\r\n';
+}
+/** Text cell for a spreadsheet: a leading = + - @ (or tab/CR) would run as a formula. */
+function _ootCsvText(v){
+  var t = String(v == null ? '' : v);
+  return /^[=+\-@\t\r]/.test(t) ? "'" + t : t;
 }
 
 // Generate RTF (Word-compatible rich text) for setlist
@@ -37167,7 +37251,62 @@ function _genRTFSetlist(s){
   return rtf;
 }
 
+// ── Pay and Contacts exports: clear choices ──────────────────────────────
+// "Send" opens the phone's share sheet with the file attached (choose the app).
+// "Download" saves the file on this device. Send rows only appear when the device
+// can share files.
+function _ootCanSendFiles(sample){
+  try { return !!(navigator.share && navigator.canShare && navigator.canShare({files:[sample]})); } catch(e){ return false; }
+}
+function _ootSendFile(filename, text, mime){
+  try {
+    var file = new File([new Blob([text], {type: mime})], filename, {type: mime});
+    if(_ootCanSendFiles(file)){
+      navigator.share({files:[file], title: filename})
+        .catch(function(){ toast('Sending was cancelled or isn\'t available', {tone:'error', duration:4200}); });
+      return;
+    }
+  } catch(e){}
+  toast('This device can\'t send this file directly — use Download instead.', {tone:'error', duration:5000});
+}
+function _ootExportSheet(opts){
+  var sendRows = [], saveRows = [];
+  opts.files.forEach(function(f){
+    var probe = null;
+    try { probe = new File([new Blob([''], {type: f.mime})], f.filename, {type: f.mime}); } catch(e){}
+    if(probe && _ootCanSendFiles(probe)){
+      sendRows.push({key:'send:' + f.ext, label:'Send ' + f.what + ' (.' + f.ext + ')', sub:'Choose an app — Messages, Mail, Drive, Files…', icon:'\u2197'});
+    }
+    saveRows.push({key:'save:' + f.ext, label:'Download ' + f.what + ' (.' + f.ext + ')', sub:'Saves ' + f.filename + ' on this device' + (f.hint ? ' · ' + f.hint : ''), icon:'\u21E9'});
+  });
+  _showUnifiedShareSheet(opts.shareType, sendRows.concat(saveRows), function(key){
+    var parts = key.split(':');
+    var f = opts.files.filter(function(x){ return x.ext === parts[1]; })[0];
+    if(!f) return;
+    var content = f.build();
+    if(parts[0] === 'send') _ootSendFile(f.filename, content, f.mime);
+    else _downloadTextFile(f.filename, content, f.mime);
+  }, {
+    title: opts.title,
+    hideChat: !!opts.hideChat,
+    sections: [{label: sendRows.length ? 'SEND A FILE' : null, formats: sendRows}, {label: 'SAVE TO THIS DEVICE', formats: saveRows}]
+  });
+}
+function exportPayLog(){
+  var base = _ootExportPrefix() + '-PayLog';
+  _ootExportSheet({
+    shareType: 'pay',
+    title: 'EXPORT PAY LOG',
+    // Private bands: pay is not posted to chat until pay-visibility roles are decided.
+    hideChat: _ootIsBandMode(),
+    files: [
+      {ext:'txt', what:'pay log as text', filename: base + '.txt', mime:'text/plain;charset=utf-8', build:_buildPayTextExport},
+      {ext:'csv', what:'pay log spreadsheet', filename: base + '.csv', mime:'text/csv;charset=utf-8', build:_genCSVPay, hint:'opens in Excel, Sheets, Numbers'}
+    ]
+  });
+}
 function exportData(type){
+  if(type === 'pay'){ exportPayLog(); return; }
   // Build the plain-text version (matches the existing format)
   function genText(){
     var text = '';
@@ -38258,7 +38397,7 @@ function toggleBandRosterMenu(ev){
     '</div>';
 
   sheet.appendChild(btn('Add Member', 'Create a new band member profile', '+', function(){ if(typeof opM === 'function') opM('mm'); }));
-  sheet.appendChild(btn('Share Contacts', 'Export members and contacts as a .vcf file', '⇧', function(){ if(typeof exportContactsVCF === 'function') exportContactsVCF(); }));
+  sheet.appendChild(btn('Export Contacts', 'Send or download members and contacts as a contacts file (.vcf)', '⇧', function(){ if(typeof exportContactsVCF === 'function') exportContactsVCF(); }));
   sheet.appendChild(btn('Send Invite', 'Invite a member to join the app', '✉', function(){ toast('Send Invite coming soon', {tone:'success', duration:3500}); }));
 
   wrap.appendChild(sheet);
@@ -38267,7 +38406,7 @@ function toggleBandRosterMenu(ev){
 
 function _vcfEscape(s){
   if(s == null) return '';
-  return String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n');
+  return String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r\n|\r|\n/g,'\\n');
 }
 function exportContactsVCF(){
   var lines = [];
@@ -38283,7 +38422,7 @@ function exportContactsVCF(){
       var last = parts.length>1 ? parts.slice(1).join(' ') : '';
       lines.push('N:' + _vcfEscape(last) + ';' + _vcfEscape(first) + ';;;');
       if(m.inst) lines.push('TITLE:' + _vcfEscape(m.inst));
-      lines.push('ORG:Out of Time');
+      lines.push('ORG:' + _vcfEscape(_ootBandName()));
       if(m.ph) lines.push('TEL;TYPE=CELL:' + _vcfEscape(m.ph));
       if(m.em) lines.push('EMAIL:' + _vcfEscape(m.em));
       if(m.addr) lines.push('ADR;TYPE=HOME:;;' + _vcfEscape(m.addr) + ';;;;');
@@ -38313,17 +38452,14 @@ function exportContactsVCF(){
     toast('No contacts to export', {tone:'error'});
     return;
   }
-  var vcf = lines.join('\r\n');
-  // r46: route through unified share dispatch so native share sheet appears
-  // on iOS/Android. Falls back to download on desktop. Chat options are
-  // hidden in the unified sheet for shareType='contacts' since sharing
-  // a vcf to chat doesn't make sense (members can't import from chat).
-  _showUnifiedShareSheet('contacts',
-    [{key:'vcf', label:'Contacts file (.vcf)', sub:'Open in your phone\u2019s address book', icon:'\u{1F4C7}'}],
-    function(/*fmt*/){
-      _shareDispatch('out-of-time-contacts.vcf', vcf, 'text/vcard');
-    }
-  );
+  var vcf = lines.join('\r\n') + '\r\n';
+  // Contacts never go to chat. Send = phone share sheet with the file; Download = save here.
+  _ootExportSheet({
+    shareType: 'contacts',
+    title: 'EXPORT CONTACTS',
+    files: [{ext:'vcf', what:'contacts file', filename: _ootSlug(_ootBandName()).toLowerCase() + '-contacts.vcf', mime:'text/vcard;charset=utf-8',
+      build:function(){ return vcf; }, hint:'import into your phone\u2019s Contacts app'}]
+  });
 }
 
 function _bandMemberCardPalette(idx){
@@ -38750,7 +38886,10 @@ function rContacts() {
         var cid = this.getAttribute('data-cid');
         var cname = this.getAttribute('data-cname');
         appConfirm({title:'Delete contact?', message:'Remove "'+cname+'" from the contacts list?'}).then(function(ok){
-          if(ok){ db.collection('contacts').doc(String(cid)).delete(); toast('Contact deleted', {tone:'success'}); }
+          if(ok){
+            var pDelC = _ootBandWrite(function(){ return _ootBandScopedCollection('contacts').doc(String(cid)).delete(); }, 'contact');
+            _ootAfterWrite(pDelC, function(){ toast('Contact deleted', {tone:'success'}); });
+          }
         });
       };
       actionRow.appendChild(delBtn);
@@ -38765,7 +38904,7 @@ function addContact(){
   var wasEditing = !!editingContactId;
   var id = editingContactId || Date.now();
   var c={id:id,name:n,role:document.getElementById('ct-role').value.trim(),ph:document.getElementById('ct-ph').value.trim(),em:document.getElementById('ct-em').value.trim(),note:document.getElementById('ct-note').value.trim()};
-  db.collection('contacts').doc(String(id)).set(c);
+  _ootBandWrite(function(){ return _ootBandScopedCollection('contacts').doc(String(id)).set(c); }, 'contact');
   ['ct-name','ct-role','ct-ph','ct-em','ct-note'].forEach(function(fid){document.getElementById(fid).value='';});
   editingContactId = null;
   _setContactModalMode('add');
@@ -40188,16 +40327,20 @@ function showSongInfo(id) {
 }
 // PAY
 function rPay(){
-  var tot=pay.reduce(function(s,g){return s+(g.gross||0)-(g.exp||0);},0);
-  document.getElementById('bt').textContent='$'+tot.toLocaleString();
-  document.getElementById('mc2').textContent='$'+(tot/members.length).toFixed(0);
-  document.getElementById('cs').textContent='/ '+members.length+' members';
-  document.getElementById('pl').innerHTML = pay.length ? pay.map(function(g){
-    var net=(g.gross||0)-(g.exp||0);
+  var M = window.OOT_MONEY;
+  var roster = _ootPayRoster();
+  var po = M.payout(pay, roster);
+  var myIdx = _ootPayMyIndex(roster);
+  document.getElementById('bt').textContent = M.format(po.netTotal);
+  document.getElementById('mc2').textContent = (myIdx >= 0) ? M.format(po.memberTotals[myIdx]) : '—';
+  document.getElementById('cs').textContent = roster.length ? ('/ '+roster.length+' member'+(roster.length===1?'':'s')) : 'roster loading…';
+  document.getElementById('pl').innerHTML = pay.length ? po.entries.map(function(row){
+    var g = row.entry;
+    var myShare = (myIdx >= 0 && row.shares.length) ? M.format(row.shares[myIdx]) : '—';
     return '<div class="pay-log-row" style="background:#101e34;border-radius:8px;padding:9px 11px;margin-bottom:6px;display:flex;align-items:center;gap:10px;">' +
       '<div class="pay-log-icon" style="width:30px;height:30px;border-radius:7px;background:rgba(245,197,24,.1);color:#f5c518;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;">$</div>' +
-      '<div style="flex:1;min-width:0;"><div style="font-size:13px;font-weight:600;color:#fff;">'+g.venue+'</div><div style="font-size:11px;color:#aaa;margin-top:2px;">'+g.date+'</div></div>' +
-      '<div style="text-align:right;flex-shrink:0;"><div style="font-family:Russo One,sans-serif;font-size:15px;color:#f5c518;">$'+net.toLocaleString()+'</div><div style="font-size:10px;color:#4a9eff;">You: $'+(net/members.length).toFixed(2)+'</div></div>' +
+      '<div style="flex:1;min-width:0;"><div style="font-size:13px;font-weight:600;color:#fff;">'+_r366Esc(g.venue)+'</div><div style="font-size:11px;color:#aaa;margin-top:2px;">'+_r366Esc(g.date)+'</div></div>' +
+      '<div style="text-align:right;flex-shrink:0;"><div style="font-family:Russo One,sans-serif;font-size:15px;color:#f5c518;" data-pay-net>'+M.format(row.netCents)+'</div><div style="font-size:10px;color:#4a9eff;">You: '+myShare+'</div></div>' +
       '</div>';
   }).join('') : '<div style="color:#aaa;font-style:italic;padding:8px;">No gigs logged yet.</div>';
   if(typeof rGigHistory === 'function') rGigHistory();
@@ -40241,7 +40384,7 @@ function rGigHistory(){
       var ev_v = venue.toLowerCase();
       return pv && ev_v && (pv.indexOf(ev_v) >= 0 || ev_v.indexOf(pv) >= 0);
     });
-    var net = matchedPay ? ((matchedPay.gross||0) - (matchedPay.exp||0)) : null;
+    var net = matchedPay ? window.OOT_MONEY.netCents(matchedPay) : null;
     // Pretty date
     var dateLabel = ev.date;
     var dateObj = null;
@@ -40271,7 +40414,7 @@ function rGigHistory(){
       '<div style="font-size:11px;color:#8aa8d6;margin-top:2px;">' + dateLabel + (subBits.length ? ' · ' + subBits.join(' · ') : '') + '</div>' +
     '</div>';
     var rightCol = '<div style="text-align:right;flex-shrink:0;">' +
-      (net !== null ? '<div style="font-family:Russo One,sans-serif;font-size:13px;color:#f5c518;">$' + net.toLocaleString() + '</div>' : '') +
+      (net !== null ? '<div style="font-family:Russo One,sans-serif;font-size:13px;color:#f5c518;">' + window.OOT_MONEY.format(net) + '</div>' : '') +
       (net !== null ? '<div style="font-size:10px;color:#8aa8d6;">net</div>' : '<div style="font-size:10px;color:#8aa8d6;font-style:italic;">no pay</div>') +
     '</div>';
     card.innerHTML = leftCol + midCol + rightCol;
@@ -40300,7 +40443,8 @@ function rGigHistory(){
 function adPay(){
   var v=document.getElementById('pv').value.trim(),g=parseFloat(document.getElementById('pg').value)||0,e=parseFloat(document.getElementById('pe').value)||0;
   if(!v||!g)return;
-  var p={id:Date.now(),date:new Date().toISOString().slice(0,10),venue:v,gross:g,exp:e};
+  // Local calendar date (r968 used the UTC date, which is tomorrow on US evenings).
+  var p={id:Date.now(),date:_ootLocalDateKey(new Date()),venue:v,gross:g,exp:e};
   savePay(p);
   document.getElementById('pf').style.display='none';
   document.getElementById('pv').value='';document.getElementById('pg').value='';document.getElementById('pe').value='';

@@ -60,7 +60,7 @@
   var NOTE_TEXT_MAX = 5000;
 
   // r968 collections that have a band-scoped copy under bands/{bandId}/.
-  var BAND_SCOPED_COLLECTIONS = ['setlists', 'events', 'gigdetails', 'gigdebriefs', 'agendas', 'library', 'songdetails'];
+  var BAND_SCOPED_COLLECTIONS = ['setlists', 'events', 'gigdetails', 'gigdebriefs', 'agendas', 'library', 'songdetails', 'pay', 'contacts'];
 
   var BAND_ID_RE = /^[a-z0-9][a-z0-9-]{1,39}$/;
   var DOC_ID_RE = /^[A-Za-z0-9._-]{1,120}$/;

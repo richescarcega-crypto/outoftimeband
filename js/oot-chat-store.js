@@ -46,7 +46,8 @@
     d = d || {};
     var name = String(d.name || d.displayName || docId);
     var av = d.av || name.split(/\s+/).filter(Boolean).slice(0, 2).map(function (p) { return p.charAt(0).toUpperCase(); }).join('');
-    return { id: String(docId), name: name, inst: d.inst || '', av: av, color: d.color || '#4a9eff', ph: '', em: '', addr: '' };
+    // `order` is the band's roster order (pay splits give leftover cents in this order).
+    return { id: String(docId), name: name, inst: d.inst || '', av: av, color: d.color || '#4a9eff', ph: '', em: '', addr: '', order: typeof d.order === 'number' ? d.order : 1e9 };
   }
 
   function tsSeconds(m) {
@@ -146,7 +147,7 @@
           if (d.status && d.status !== 'active') return;
           next.push(memberFromRoster(doc.id, d));
         });
-        next.sort(function (a, b) { return (a.order || 0) - (b.order || 0) || a.name.localeCompare(b.name); });
+        next.sort(function (a, b) { return (a.order - b.order) || a.name.localeCompare(b.name) || (a.id < b.id ? -1 : 1); });
         roster = next;
         rosterLoaded = true;
         syncDmThreads();

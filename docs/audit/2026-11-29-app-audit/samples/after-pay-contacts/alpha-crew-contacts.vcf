@@ -1,0 +1,30 @@
+BEGIN:VCARD
+VERSION:3.0
+FN:Avery Alpha
+N:Alpha;Avery;;;
+TITLE:Guitar
+ORG:ALPHA Crew
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+FN:Blake Alpha
+N:Alpha;Blake;;;
+TITLE:Bass
+ORG:ALPHA Crew
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+FN:Dana Both
+N:Both;Dana;;;
+TITLE:Keys
+ORG:ALPHA Crew
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+FN:ALPHA Pat Promoter
+N:Pat Promoter;ALPHA;;;
+TITLE:Promoter
+TEL;TYPE=CELL:555-0101
+EMAIL:pat@alpha.example.test
+NOTE:Books Fridays\; pays cash\, net 30
+END:VCARD

@@ -366,8 +366,8 @@ describe('R6 band agendas and gig debriefs', () => {
   });
 
   test('R6.2 only listed collections have band copies', () => {
-    assert.throws(() => paths.bandCollection(NEON, 'pay'), /Not a band-scoped collection/);
-    assert.deepEqual(ACCESS.BAND_SCOPED_COLLECTIONS, ['setlists', 'events', 'gigdetails', 'gigdebriefs', 'agendas', 'library', 'songdetails']);
+    assert.throws(() => paths.bandCollection(NEON, 'announcements'), /Not a band-scoped collection/);
+    assert.deepEqual(ACCESS.BAND_SCOPED_COLLECTIONS, ['setlists', 'events', 'gigdetails', 'gigdebriefs', 'agendas', 'library', 'songdetails', 'pay', 'contacts']);
   });
 });
 
@@ -490,5 +490,43 @@ describe('R8 band chat and direct messages', () => {
     await assertSucceeds(dbAs(A).doc(paths.rosterMember(NEON, A.memberId)).update({ name: 'Blake R.' }));
     await assertFails(dbAs(A).doc(paths.rosterMember(NEON, A.memberId)).update({ status: 'removed' }));
     await assertFails(dbAs(A).doc(paths.rosterMember(NEON, B.memberId)).update({ name: 'Renamed' }));
+  });
+});
+
+// ── 9. Pay log and contacts (provisional roles) ────────────────────────────
+describe('R9 band pay and contacts', () => {
+  const ENTRY = '1700000000001';
+  const payPath = (b) => paths.bandCollection(b, 'pay') + '/' + ENTRY;
+  const conPath = (b) => paths.bandCollection(b, 'contacts') + '/' + ENTRY;
+  const entry = { id: Number(ENTRY), date: '2026-11-29', venue: 'Harbor Room', gross: 100.10, exp: 90.05 };
+  async function seedSame() {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await db.doc(payPath(NEON)).set(entry);
+      await db.doc(payPath(VELVET)).set({ ...entry, venue: 'Copper Hall' });
+      await db.doc(conPath(NEON)).set({ id: Number(ENTRY), name: 'Pat Promoter', ph: '555-0101' });
+      await db.doc(conPath(VELVET)).set({ id: Number(ENTRY), name: 'Sam Sound', ph: '555-0202' });
+    });
+  }
+  test('R9.1 same record id in two bands: each band reads only its own pay and contacts', async () => {
+    await seedSame();
+    assert.equal((await assertSucceeds(dbAs(A).doc(payPath(NEON)).get())).data().venue, 'Harbor Room');
+    await assertFails(dbAs(A).doc(payPath(VELVET)).get());
+    await assertFails(dbAs(A).collection(paths.bandCollection(VELVET, 'pay')).get());
+    await assertFails(dbAs(A).doc(conPath(VELVET)).get());
+    await assertFails(dbSignedOut().doc(payPath(NEON)).get());
+  });
+  test('R9.2 provisional roles: guests see neither; members add; owners/admins edit/delete pay', async () => {
+    await seedSame();
+    await assertFails(dbAs(MEMBERS.nlGuest).doc(payPath(NEON)).get());
+    await assertFails(dbAs(MEMBERS.nlGuest).doc(conPath(NEON)).get());
+    await assertSucceeds(dbAs(A).doc(paths.bandCollection(NEON, 'pay') + '/2').set({ ...entry, id: 2 }));
+    await assertFails(dbAs(A).doc(paths.bandCollection(NEON, 'pay') + '/3').set({ ...entry, id: 3, gross: '100' }));
+    await assertFails(dbAs(A).doc(payPath(NEON)).update({ gross: 1 }));
+    await assertFails(dbAs(A).doc(payPath(NEON)).delete());
+    await assertSucceeds(dbAs(MEMBERS.nlAdmin).doc(payPath(NEON)).update({ exp: 90 }));
+    await assertSucceeds(dbAs(A).doc(conPath(NEON)).update({ ph: '555-0199' }));
+    await assertFails(dbAs(A).doc(conPath(NEON)).delete());
+    await assertSucceeds(dbAs(MEMBERS.nlOwner).doc(conPath(NEON)).delete());
   });
 });
