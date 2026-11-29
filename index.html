@@ -18734,6 +18734,8 @@ body.light #whats-new-skip-pill{
 .fly-warning{margin-top:6px;color:#ffd77a;font-size:12.5px;}
 .fly-venue{font-size:13px;color:#e8f0ff;margin-top:6px;line-height:1.45;}
 .fly-private{margin-top:10px;font-size:12px;color:#ffb4bd;}
+.fly-review{margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(245,197,24,.10);border:1px solid rgba(245,197,24,.55);color:#ffe9a8;font-size:12.5px;}
+.fly-review b{display:block;color:#f5c518;}
 .ven-cand{margin-top:10px;padding:10px;border-radius:10px;border:1px solid rgba(74,158,255,.35);background:#0a1628;color:#fff;font-size:13px;}
 .ven-cand a{color:#8fc2ff;word-break:break-all;}
 #oot-flyer-view{position:fixed;inset:0;z-index:9996;background:rgba(0,0,0,.9);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;}
@@ -18757,6 +18759,38 @@ body.oot-band-mode #oot-band-bar{display:flex;flex-shrink:0;align-items:center;g
 #oot-band-bar .bb-name{flex:1;min-width:0;font-family:'Russo One',sans-serif;font-size:14px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.3px;}
 #oot-band-bar .bb-role{flex-shrink:0;font-size:10.5px;color:#8fc2ff;border:1px solid rgba(143,194,255,.45);border-radius:999px;padding:2px 8px;font-family:'Exo 2',sans-serif;}
 #oot-band-bar .bb-switch{flex-shrink:0;border:1px solid rgba(245,197,24,.6);background:transparent;color:#f5c518;border-radius:999px;padding:5px 10px;font-size:11.5px;font-family:'Russo One',sans-serif;cursor:pointer;}
+/* Gig changes and acknowledgments (private bands). */
+#oot-band-bar .bb-bell{flex-shrink:0;border:1px solid rgba(143,194,255,.45);background:transparent;color:#dbe9ff;border-radius:999px;padding:4px 8px;font-size:12px;cursor:pointer;display:inline-flex;gap:4px;align-items:center;}
+#oot-band-bar .bb-bell b{background:#ff4d6d;color:#fff;border-radius:999px;padding:0 6px;font-size:11px;font-family:'Russo One',sans-serif;}
+#oot-home-notices{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;box-sizing:border-box;margin:6px 0;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,77,109,.6);background:linear-gradient(135deg,rgba(255,77,109,.18),#0a1628);color:#fff;text-align:left;cursor:pointer;font-family:'Exo 2',sans-serif;font-size:13px;}
+#oot-home-notices b{font-family:'Russo One',sans-serif;font-size:10.5px;letter-spacing:1px;color:#ffb3c0;}
+#oot-home-notices .hn-sub{font-size:11.5px;color:#b8c7e0;}
+.ns-item{margin-top:10px;padding:10px 12px;border-radius:12px;border:1px solid rgba(74,158,255,.35);background:#0a1628;color:#fff;font-size:13.5px;line-height:1.4;}
+.ns-band,.gc-kicker{font-family:'Russo One',sans-serif;font-size:10px;letter-spacing:1px;color:#f5c518;margin-bottom:3px;}
+.ns-line,.gc-line{font-size:14px;color:#e8f0ff;}
+.ns-note{font-style:italic;color:#c5cee0;margin-top:3px;}
+.ns-meta{font-size:11.5px;color:#8aa8d6;margin-top:4px;}
+#oot-gc-box{margin:8px 0;}
+.gc-mine,.gc-status,.gc-canceled,.gc-flyer{margin:8px 0;padding:10px 12px;border-radius:12px;font-size:13px;line-height:1.45;color:#fff;}
+.gc-mine{border:1px solid rgba(255,77,109,.6);background:rgba(255,77,109,.12);}
+.gc-mine[data-state="acknowledged"]{border-color:rgba(6,214,160,.55);background:rgba(6,214,160,.08);}
+.gc-canceled{border:1px solid #ff4757;background:rgba(255,71,87,.16);color:#ffd0d6;}
+.gc-status{border:1px solid rgba(74,158,255,.4);background:#0a1628;}
+.gc-flyer{border:1px solid rgba(245,197,24,.55);background:rgba(245,197,24,.08);}
+.gc-group{margin-top:6px;}
+.gc-group b{display:block;font-size:11.5px;color:#8fc2ff;font-weight:700;}
+.gc-group[data-group="acknowledged"] b{color:#06d6a0;}
+.gc-group[data-group="waiting"] b{color:#ffb3c0;}
+.gc-name{display:inline-block;margin:3px 4px 0 0;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.08);font-size:12px;}
+.gc-acked{margin-top:6px;color:#06d6a0;font-size:12.5px;}
+.gc-actions{display:flex;gap:8px;margin:4px 0 0;}
+.gc-btn{flex:1 1 auto;min-width:0;padding:10px 12px;border-radius:12px;border:1px solid rgba(74,158,255,.55);background:#0a1628;color:#cfe0ff;font-family:'Russo One',sans-serif;font-size:12px;cursor:pointer;line-height:1.25;}
+.gc-btn-danger{flex:0 0 auto;border-color:rgba(255,71,87,.6);color:#ffb3bd;}
+.gc-gig{margin-top:8px;font-size:13.5px;color:#fff;line-height:1.4;}
+.gc-pv{padding:10px 12px;border-radius:12px;border:1px dashed rgba(143,194,255,.55);background:#081428;color:#fff;font-size:13px;}
+.gc-chat-update{margin-top:8px;margin-right:6px;background:rgba(255,77,109,.16);border:1px solid rgba(255,77,109,.55);border-radius:999px;padding:6px 10px;color:#ffb3c0;font-size:12px;cursor:pointer;font-family:'Exo 2',sans-serif;}
+.gc-cal-canceled{font-family:'Russo One',sans-serif;font-size:10px;color:#fff;background:#ff4757;border-radius:4px;padding:1px 5px;letter-spacing:.5px;}
+.ngc-times{font-family:'Russo One',sans-serif;font-size:12px;color:#f5c518;letter-spacing:.5px;}
 /* Private bands: neutral imagery — no Out of Time logo, photo, tagline or social links. */
 body.oot-band-mode #sc-home .hero-l{display:none !important;}
 body.oot-band-mode .oot-hero-logo,body.oot-band-mode .songs-hero-logo,body.oot-band-mode .songs-sheet-logo{visibility:hidden !important;}
@@ -19522,6 +19556,7 @@ body.oot-band-mode #sc-home .hero-tagline{font-family:'Russo One',sans-serif;fon
 <script src="js/oot-media.js"></script>
 <script src="js/oot-band-flyer.js"></script>
 <script src="js/oot-drafts.js"></script>
+<script src="js/oot-gig-change.js"></script>
 <script src="js/oot-availability.js"></script>
 <script src="js/oot-rehearsal.js"></script>
 <script src="js/oot-band-access.js"></script>
@@ -24401,7 +24436,7 @@ var countdownInterval = null;
 // the exact gig currently being counted down.
 function _getNextCountdownGig(){
   try {
-    var upcoming = events.filter(function(e){ return e.type==='gig' && dU(e.date)>=0; })
+    var upcoming = events.filter(function(e){ return e.type==='gig' && !e.canceled && dU(e.date)>=0; })
       .sort(function(a,b){ return String(a.date).localeCompare(String(b.date)); });
     return upcoming.length ? upcoming[0] : null;
   } catch(e){ return null; }
@@ -24591,7 +24626,7 @@ function updateCountdown(){
     return;
   }
 
-  var upcoming = events.filter(function(e){ return e.type==='gig' && dU(e.date)>=0; })
+  var upcoming = events.filter(function(e){ return e.type==='gig' && !e.canceled && dU(e.date)>=0; })
     .sort(function(a,b){ return a.date.localeCompare(b.date); });
   _wireGigCounterDoubleTap();
   if(typeof _r318UpdateHeaderNextGigWidget === 'function') _r318UpdateHeaderNextGigWidget();
@@ -24619,6 +24654,14 @@ function updateCountdown(){
   var detailEl = document.getElementById('ngc-detail');
   if(detailEl){
     detailEl.innerHTML = '';
+    // Private bands: the musicians' arrival time and the public show time, from the gig.
+    if(_ootIsBandMode()){
+      var _nd = gigDetails[String(next.id)] || {};
+      var _parts = [];
+      if(_nd.loadin) _parts.push('Load-in ' + _nd.loadin);
+      if(_nd.settime) _parts.push('Show ' + _nd.settime);
+      if(_parts.length) detailEl.innerHTML = '<span class="ngc-times">' + _ootE(_parts.join(' · ')) + '</span>';
+    }
   }
   var d = dU(next.date);
   var tonightEl = document.getElementById('ngc-tonight');
@@ -26526,6 +26569,15 @@ function _ootListenBandCalendar(){
     if(gs.status() !== 'ready') return;
     gigDetails = JSON.parse(JSON.stringify(gs.detailsMap() || {}));
     _ootApplyEventRows(gs.allEventRows().map(function(r){ return {docId: r.docId, event: JSON.parse(JSON.stringify(r.event))}; }));
+    // An open gig whose details changed (e.g. a load-in change just arrived): redraw it.
+    try {
+      if(_ootGigOpen && _ootGigOpen.rendered !== JSON.stringify(gigDetails[String(_ootGigOpen.ev.id)] || {})){
+        var m0 = document.getElementById('gig-detail-modal');
+        var evNow = (events || []).find(function(e){ return String(e.id) === String(_ootGigOpen.ev.id); });
+        if(m0 && m0.classList.contains('on') && evNow && document.querySelector('#gd-body .r366-gig-hero') && !document.querySelector('#gd-body .r366-gig-edit-hero')) _r366OpenGigReadOnly(evNow);
+      }
+    } catch(e){}
+    try { _ootRenderTonight(); } catch(e){}
   }
   _ootBandListenerUnsubs.push(gs.listen(apply));
   if(gs.status() === 'ready') apply();
@@ -29781,7 +29833,7 @@ function _ootOnbEnterBand(bandId, membership, bandName, info){
     ootSwitchBand(bandId);
   }
   // Keep the account's band list current (a band just created or joined; Switch band and the band bar use it).
-  try { if(OOT_ONB.user) window.OOT_BAND_SETUP.myBands(db, OOT_ONB.user.uid).then(function(bands){ OOT_ONB.bands = bands; try { _ootRenderBandBar(); } catch(e){} try { _ootDraftsForgetLostBands(); } catch(e){} }, function(){}); } catch(e){}
+  try { if(OOT_ONB.user) window.OOT_BAND_SETUP.myBands(db, OOT_ONB.user.uid).then(function(bands){ OOT_ONB.bands = bands; try { _ootRenderBandBar(); } catch(e){} try { _ootDraftsForgetLostBands(); } catch(e){} try { _ootListenNotices(); _ootRenderNoticeBadges(); } catch(e){} }, function(){}); } catch(e){}
   if(info.created) setTimeout(function(){ toast('Welcome to ' + bandName + '! Invite your bandmates from Mates → ⋮ → Invite a musician.', {tone:'success', duration:6000}); }, 600);
   else if(info.joined) setTimeout(function(){ toast('You joined ' + bandName + '.', {tone:'success', duration:4000}); }, 600);
 }
@@ -29856,6 +29908,7 @@ function _ootApplyBandChrome(){
   document.body.classList.add('oot-band-mode');
   try { _ootListenBranding(); _ootRenderBandHomeImages(); } catch(e){}
   try { _ootRenderBandBar(); } catch(e){}
+  try { _ootListenNotices(); _ootRenderNoticeBadges(); } catch(e){}
   try {
     var t = document.querySelector('#sc-home .hero-tagline');
     if(t) t.textContent = _ootBandName();
@@ -29941,12 +29994,363 @@ function _ootOpenRolesSheet(){
     }, function(err){ _ootBandWriteFailed(err, 'role'); });
   }; });
 }
+// ── GIG CHANGES AND ACKNOWLEDGMENTS (js/oot-gig-change.js) ─────────────────────
+// Private bands. A leader changes a gig once; chosen musicians get a notice in every band
+// they're in (labelled with the band); opening it is Read, Got it is Acknowledged; the
+// leader follows up only with those still waiting. External push is not involved.
+var _ootNotices = { byBand: {}, unsubs: [], uid: '', seenReminders: {} };
+var GC = function(){ return window.OOT_GIG_CHANGE; };
+function _ootNoticeBands(){
+  if(typeof OOT_ONB !== 'undefined' && OOT_ONB.user && OOT_ONB.bands && OOT_ONB.bands.length) return OOT_ONB.bands.map(function(b){ return { bandId: b.bandId, name: b.name, memberId: String(b.memberId) }; });
+  if(_ootIsBandMode() && ME) return [{ bandId: _ootBandIdNow(), name: _ootBandName(), memberId: String(ME) }];
+  return [];
+}
+/** A band's written name for labels (never its internal id when the name is known). */
+function _ootBandLabel(bandId){
+  try { var b = (OOT_ONB.bands || []).find(function(x){ return x.bandId === bandId; }); if(b && b.name) return b.name; } catch(e){}
+  if(String(bandId) === String(_ootBandIdNow()) && _ootBandNameCache) return _ootBandNameCache;
+  return 'your other band';
+}
+/** Listen to my notices in every band I'm in (not tied to the band on screen). */
+function _ootListenNotices(){
+  if(!_ootIsBandMode() || !window.OOT_GIG_CHANGE) return;
+  var bands = _ootNoticeBands();
+  var sig = bands.map(function(b){ return b.bandId + ':' + b.memberId; }).join('|');
+  if(sig === _ootNotices.sig) return;
+  _ootNotices.unsubs.splice(0).forEach(function(u){ try { u(); } catch(e){} });
+  _ootNotices.sig = sig; _ootNotices.byBand = {};
+  bands.forEach(function(b){
+    var first = true;
+    var u = db.collection('bands/' + b.bandId + '/gigNotices').where('to', '==', b.memberId).onSnapshot(function(qs){
+      var list = [];
+      qs.forEach(function(d){ list.push(Object.assign({ id: d.id, bandId: b.bandId }, d.data())); });
+      list.forEach(function(n){ Object.defineProperty(n, 'bandName', { get: function(){ return _ootBandLabel(b.bandId); }, enumerable: true }); });
+      var prev = _ootNotices.byBand[b.bandId] || [];
+      _ootNotices.byBand[b.bandId] = list;
+      if(!first){
+        list.forEach(function(n){
+          var old = prev.find(function(p){ return p.id === n.id; });
+          if(!old && !n.supersededBy && !n.ackAt && !document.getElementById('oot-notice-sheet')) toast(_ootBandLabel(b.bandId) + ': ' + n.title, {tone:'info', duration:5000});
+          else if(old && n.reminders > (old.reminders || 0) && !n.ackAt) toast(_ootBandLabel(b.bandId) + ': ' + _ootRehName(n.remindedBy) + ' is waiting for your Got it — ' + n.title, {tone:'info', duration:6000});
+        });
+      }
+      first = false;
+      _ootRenderNoticeBadges();
+      try { _ootRefreshOpenGig(); } catch(e){}
+    }, function(err){ try { console.warn('[notices] listen failed', b.bandId, err && err.code); } catch(e){} });
+    _ootNotices.unsubs.push(u);
+  });
+}
+/** Notices that still need me: current (not replaced) and not acknowledged, all bands. */
+function _ootOpenNotices(){
+  var out = [];
+  Object.keys(_ootNotices.byBand).forEach(function(b){ (_ootNotices.byBand[b] || []).forEach(function(n){ if(!n.supersededBy && !n.ackAt) out.push(n); }); });
+  return out.sort(function(a, b){ return (b.at || 0) - (a.at || 0); });
+}
+function _ootRenderNoticeBadges(){
+  var open = _ootOpenNotices();
+  var bar = document.getElementById('oot-band-bar');
+  if(bar){
+    var bell = bar.querySelector('.bb-bell');
+    if(!bell){ bell = document.createElement('button'); bell.type = 'button'; bell.className = 'bb-bell'; var sw = bar.querySelector('.bb-switch'); bar.insertBefore(bell, sw || null); bell.onclick = _ootOpenNoticeSheet; }
+    bell.innerHTML = '<span aria-hidden="true">🔔</span>' + (open.length ? '<b>' + open.length + '</b>' : '');
+    bell.setAttribute('aria-label', open.length ? open.length + ' gig change' + (open.length === 1 ? '' : 's') + ' need your attention' : 'Needs my attention: nothing new');
+  }
+  var row = document.getElementById('home-social-row');
+  var card = document.getElementById('oot-home-notices');
+  if(open.length && row && row.parentNode){
+    if(!card){ card = document.createElement('button'); card.type = 'button'; card.id = 'oot-home-notices'; row.parentNode.insertBefore(card, row); card.onclick = _ootOpenNoticeSheet; }
+    var n0 = open[0];
+    card.innerHTML = '<b>NEEDS MY ATTENTION · ' + open.length + '</b><span>' + _ootE(n0.bandName) + ': ' + _ootE(n0.title) + '</span><span class="hn-sub">' + _ootE([n0.gigTitle, _ootNoticeDate(n0.gigDate)].filter(Boolean).join(' · ')) + '</span>';
+  } else if(card) card.remove();
+  var sheet = document.getElementById('oot-notice-sheet');
+  if(sheet) _ootOpenNoticeSheet(true);
+}
+function _ootNoticeDate(iso){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(iso || '')) return '';
+  return new Date(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10))).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+}
+/** Needs my attention: every band's open gig notices; Home and this list never mark anything read. */
+function _ootOpenNoticeSheet(refresh){
+  var ov = document.getElementById('oot-notice-sheet');
+  if(refresh === true && !ov) return;
+  if(!ov){ ov = document.createElement('div'); ov.id = 'oot-notice-sheet'; ov.className = 'oot-sheet-ov'; document.body.appendChild(ov); }
+  var open = _ootOpenNotices();
+  var done = [];
+  Object.keys(_ootNotices.byBand).forEach(function(b){ (_ootNotices.byBand[b] || []).forEach(function(n){ if(n.ackAt && !n.supersededBy) done.push(n); }); });
+  done.sort(function(a, b){ return (b.ackAt || 0) - (a.ackAt || 0); });
+  var row = function(n, isOpen){
+    return '<div class="ns-item" data-notice="' + _ootE(n.id) + '" data-band="' + _ootE(n.bandId) + '"><div class="ns-band">' + _ootE(n.bandName) + '</div><b>' + _ootE(n.title) + '</b>' +
+      '<div class="onb-muted" style="margin:2px 0">' + _ootE([n.gigTitle, _ootNoticeDate(n.gigDate)].filter(Boolean).join(' · ')) + '</div>' +
+      (n.lines || []).map(function(l){ return '<div class="ns-line">' + _ootE(l) + '</div>'; }).join('') +
+      (n.note ? '<div class="ns-note">“' + _ootE(n.note) + '”</div>' : '') +
+      '<div class="ns-meta">From ' + _ootE(_ootNoticeBy(n)) + (n.reminders ? ' · reminded ' + n.reminders + '×' : '') + (isOpen ? (n.readAt ? ' · opened' : ' · not opened yet') : ' · ✓ acknowledged') + '</div>' +
+      (isOpen ? '<button type="button" class="onb-secondary ns-open" style="margin-top:6px">Open the gig in ' + _ootE(n.bandName) + '</button>' : '') + '</div>';
+  };
+  ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">NEEDS MY ATTENTION</div><button type="button" class="inv-close ns-close" aria-label="Close">×</button></div>' +
+    (open.length ? open.map(function(n){ return row(n, true); }).join('') : '<div class="onb-muted ns-empty">Nothing needs your answer right now.</div>') +
+    (done.length ? '<div class="onb-label">ACKNOWLEDGED</div>' + done.slice(0, 5).map(function(n){ return row(n, false); }).join('') : '') +
+    _ootOnbHelp('Read vs. Got it', 'Opening a notice tells the bandleader you\'ve <b>seen</b> it. <b>Got it</b> (on the gig) tells them you\'ve <b>acknowledged</b> the change. If the gig changes again, they\'ll ask again. Phone notifications aren\'t on yet; changes always show here.') + '</div>';
+  ov.querySelector('.ns-close').onclick = function(){ ov.remove(); };
+  ov.querySelectorAll('.ns-open').forEach(function(b){ b.onclick = function(){ var it = b.closest('.ns-item'); _ootOpenNotice(it.getAttribute('data-band'), it.getAttribute('data-notice')); }; });
+}
+function _ootNoticeBy(n){
+  // The sender's name in that band (my roster when it's the band on screen).
+  if(String(n.bandId) === String(_ootBandIdNow())) return _ootRehName(n.by);
+  return n.byName || 'the bandleader';
+}
+/** Tap a notice: mark it opened, switch to its band (visibly) if needed, open that gig. */
+function _ootOpenNotice(bandId, noticeId){
+  var n = (_ootNotices.byBand[bandId] || []).find(function(x){ return x.id === noticeId; });
+  if(!n) return;
+  var sheet = document.getElementById('oot-notice-sheet'); if(sheet) sheet.remove();
+  if(!n.readAt) db.doc('bands/' + bandId + '/gigNotices/' + noticeId).update({ readAt: Date.now() }).catch(function(e){ try { console.warn('[notices] mark opened failed', e && e.code); } catch(_){} });
+  var openIt = function(){ _ootOpenGigWhenLoaded(n.gigId, 0); };
+  if(String(bandId) !== String(_ootBandIdNow())){
+    var b = (OOT_ONB.bands || []).find(function(x){ return x.bandId === bandId; });
+    if(!b){ toast('You\'re no longer in that band, so this gig can\'t be opened.', {tone:'error', duration:5000}); return; }
+    toast('Switched to ' + b.name, {tone:'info', duration:3000});
+    _ootOnbOpenBand(b);
+    setTimeout(openIt, 300);
+  } else openIt();
+}
+function _ootOpenGigWhenLoaded(gigId, tries){
+  var ev = (events || []).find(function(e){ return String(e.id) === String(gigId); });
+  if(ev && gigDetails[String(gigId)]){ try { go('cal', document.getElementById('tb-cal')); } catch(e){} openGigSheet(ev); return; }
+  if(tries > 60){ toast('That gig is no longer on the calendar.', {tone:'error', duration:5000}); return; }
+  setTimeout(function(){ _ootOpenGigWhenLoaded(gigId, tries + 1); }, 250);
+}
+
+// ── Gig details: my notice (Got it), leader status, change / cancel, flyer review ──
+var _ootGigOpen = null;   // { ev, leaderNotices, unsub }
+function _ootRefreshOpenGig(){
+  if(!_ootGigOpen) return;
+  var m = document.getElementById('gig-detail-modal');
+  if(!m || !m.classList.contains('on')){ if(_ootGigOpen.unsub) _ootGigOpen.unsub(); _ootGigOpen = null; return; }
+  _ootGigChangeDecorate(_ootGigOpen.ev);
+}
+function _ootGigChangeDecorate(ev){
+  if(!_ootIsBandMode() || !window.OOT_GIG_CHANGE || !ev) return;
+  var body = document.getElementById('gd-body'); if(!body) return;
+  if(!_ootGigOpen || _ootGigOpen.ev.id !== ev.id){
+    if(_ootGigOpen && _ootGigOpen.unsub) _ootGigOpen.unsub();
+    _ootGigOpen = { ev: ev, leaderNotices: [], unsub: null };
+    if(_ootIsBandAdmin()){
+      var gen = _ootBandListenerGen;
+      _ootGigOpen.unsub = _ootBandScopedCollection('gigNotices').where('gigId', '==', String(ev.id)).onSnapshot(function(qs){
+        if(gen !== _ootBandListenerGen || !_ootGigOpen) return;
+        var l = []; qs.forEach(function(d){ l.push(Object.assign({ id: d.id }, d.data())); });
+        _ootGigOpen.leaderNotices = l; _ootGigChangeDecorate(_ootGigOpen.ev);
+      }, function(){});
+    }
+  }
+  var det = gigDetails[String(ev.id)] || {};
+  var box = document.getElementById('oot-gc-box');
+  if(!box){ box = document.createElement('div'); box.id = 'oot-gc-box'; var hero = body.querySelector('.r366-gig-hero'); if(hero && hero.nextSibling) body.insertBefore(box, hero.nextSibling); else body.appendChild(box); }
+  var html = '';
+  if(det.canceled) html += '<div class="gc-canceled"><b>CANCELED</b> by ' + _ootE(_ootRehName(det.canceledBy)) + (det.canceledAt ? ' · ' + _ootE(new Date(det.canceledAt).toLocaleString()) : '') + (det.cancelNote ? '<br>“' + _ootE(det.cancelNote) + '”' : '') + '</div>';
+  // My notice for this gig (the latest, current one).
+  var bandId = _ootBandIdNow();
+  var mine = (_ootNotices.byBand[bandId] || []).filter(function(n){ return String(n.gigId) === String(ev.id) && !n.supersededBy; }).sort(function(a, b){ return (b.at || 0) - (a.at || 0); })[0];
+  if(mine){
+    html += '<div class="gc-mine" data-state="' + GC().state(mine) + '"><div class="gc-kicker">' + (mine.kind === 'cancel' ? 'GIG CANCELED' : 'GIG CHANGED') + ' · FROM ' + _ootE(_ootRehName(mine.by).toUpperCase()) + '</div>' +
+      (mine.lines || []).map(function(l){ return '<div class="gc-line">' + _ootE(l) + '</div>'; }).join('') + (mine.note ? '<div class="ns-note">“' + _ootE(mine.note) + '”</div>' : '') +
+      (mine.ackAt ? '<div class="gc-acked">✓ You acknowledged this ' + _ootE(new Date(mine.ackAt).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })) + '</div>'
+        : '<button type="button" class="onb-primary gc-ack" style="margin-top:8px">Got it</button>') + '</div>';
+    if(!mine.readAt) db.doc('bands/' + bandId + '/gigNotices/' + mine.id).update({ readAt: Date.now() }).catch(function(){});
+  }
+  if(_ootIsBandAdmin()){
+    html += '<div class="gc-leader">' + (det.canceled ? '' : '<div class="gc-actions"><button type="button" class="gc-btn gc-change">Change time, place or contact</button><button type="button" class="gc-btn gc-btn-danger gc-cancel">Cancel gig</button></div>');
+    var lc = det.lastChange;
+    if(lc){
+      var t = GC().tally(_ootGigOpen.leaderNotices, lc.id);
+      var latest = _ootGigOpen.leaderNotices.find(function(n){ return n.changeId === lc.id; });
+      var names = function(ids){ return ids.map(function(id){ return '<span class="gc-name">' + _ootE(_ootRehName(id)) + '</span>'; }).join(''); };
+      var waitingIds = t.read.concat(t.waiting);
+      html += '<div class="gc-status"><div class="gc-kicker">LATEST CHANGE · ' + _ootE(new Date(lc.at).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })) + ' · BY ' + _ootE(_ootRehName(lc.by).toUpperCase()) + '</div>' +
+        (latest ? (latest.lines || []).map(function(l){ return '<div class="gc-line">' + _ootE(l) + '</div>'; }).join('') : '') +
+        '<div class="gc-group" data-group="acknowledged"><b>Acknowledged (' + t.acknowledged.length + ')</b>' + names(t.acknowledged) + '</div>' +
+        '<div class="gc-group" data-group="read"><b>Opened, no Got it yet (' + t.read.length + ')</b>' + names(t.read) + '</div>' +
+        '<div class="gc-group" data-group="waiting"><b>Not opened (' + t.waiting.length + ')</b>' + names(t.waiting) + '</div>' +
+        (waitingIds.length ? '<button type="button" class="onb-secondary gc-follow">Follow up with ' + waitingIds.length + ' still waiting</button>' : (t.acknowledged.length ? '<div class="gc-acked">Everyone acknowledged.</div>' : '')) + '</div>';
+    }
+    var flyer = _ootFlyerReviewReasons(ev);
+    if(flyer && flyer.length) html += '<div class="gc-flyer"><b>Flyer needs review</b>' + flyer.map(function(r){ return '<div>' + _ootE(r) + '</div>'; }).join('') + '<button type="button" class="onb-secondary gc-flyer-open">Review flyer</button></div>';
+    html += '</div>';
+  }
+  box.innerHTML = html;
+  var q = function(s){ return box.querySelector(s); };
+  if(q('.gc-ack')) q('.gc-ack').onclick = function(){ _ootAckNotice(bandId, mine); };
+  if(q('.gc-change')) q('.gc-change').onclick = function(){ _ootOpenGigChange(ev, {}); };
+  if(q('.gc-cancel')) q('.gc-cancel').onclick = function(){ _ootOpenGigChange(ev, { cancel: true }); };
+  if(q('.gc-follow')) q('.gc-follow').onclick = function(){ _ootFollowUp(ev, det.lastChange.id); };
+  if(q('.gc-flyer-open')) q('.gc-flyer-open').onclick = function(){ _ootOpenBandFlyer(ev); };
+  // Booking contact: leaders only (it's private); the band's day-of contact is shown to everyone.
+  try {
+    body.querySelectorAll('.r366-gig-label').forEach(function(l){
+      if(l.textContent.trim() === 'Contact'){
+        var f = l.parentNode;
+        if(_ootIsBandAdmin()) l.textContent = 'Booking contact (leaders only)'; else f.style.display = 'none';
+      }
+    });
+    if(det.dayContact && !body.querySelector('.gc-daycontact')){
+      var dc = document.createElement('div'); dc.className = 'gc-daycontact r366-gig-notes-card';
+      dc.innerHTML = '<div class="r366-gig-label">Day-of contact</div><div class="r366-gig-notes">' + _ootE(det.dayContact) + '</div>';
+      var grid = body.querySelector('.r366-gig-grid'); if(grid && grid.nextSibling) body.insertBefore(dc, grid.nextSibling);
+    }
+  } catch(e){}
+}
+function _ootAckNotice(bandId, n){
+  var upd = { ackAt: Date.now() }; if(!n.readAt) upd.readAt = upd.ackAt;
+  _ootBandWrite(function(){ return db.doc('bands/' + bandId + '/gigNotices/' + n.id).update(upd); }, 'acknowledgment').then(function(){ toast('Acknowledged — ' + _ootRehName(n.by) + ' can see you got it', {tone:'success'}); });
+}
+function _ootFlyerReviewReasons(ev){
+  var f = _ootFlyerCache[String(ev.id)];
+  if(f === undefined){
+    _ootFlyerCache[String(ev.id)] = null;
+    _ootBandScopedCollection('flyers').doc('gig-' + ev.id).get().then(function(s){ _ootFlyerCache[String(ev.id)] = s.exists ? s.data() : false; _ootRefreshOpenGig(); }, function(){});
+    return null;
+  }
+  if(!f) return null;
+  var det = gigDetails[String(ev.id)] || {};
+  return GC().flyerReasons(f.text || {}, window.OOT_BAND_FLYER.gigText(ev, det, _ootBandName(), null), !!det.canceled);
+}
+var _ootFlyerCache = {};
+
+// ── The change sheet (and Cancel gig) ──
+function _ootOpenGigChange(ev, opts){
+  opts = opts || {};
+  var det = gigDetails[String(ev.id)] || {};
+  var cur = { loadin: det.loadin || '', settime: det.settime || '', venue: det.venue || '', street: det.street || '', city: det.city || '', dayContact: det.dayContact || '' };
+  var next = Object.assign({}, cur, opts.prefill || {});
+  var st = { ev: ev, cancel: !!opts.cancel, changeId: GC().newId(), expect: det.lastChange ? det.lastChange.id : null, sourceMessageId: opts.sourceMessageId || null };
+  var roster = (members || []).filter(function(m){ return String(m.id) !== String(ME) && (m.status || 'active') === 'active'; });
+  var defaults = GC().defaultRecipients(members, ME);
+  var prevRecipients = null;
+  var ov = document.getElementById('oot-gc'); if(!ov){ ov = document.createElement('div'); ov.id = 'oot-gc'; ov.className = 'oot-sheet-ov'; document.body.appendChild(ov); }
+  var F = [['loadin', 'LOAD-IN · musicians only, never printed'], ['settime', 'SHOW TIME · public, on flyers'], ['venue', 'VENUE · public'], ['street', 'STREET · public'], ['city', 'CITY · public'], ['dayContact', 'DAY-OF CONTACT · the band only']];
+  ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">' + (st.cancel ? 'CANCEL GIG' : 'CHANGE THE GIG') + '</div><button type="button" class="inv-close gc-close" aria-label="Close">×</button></div>' +
+    '<div class="gc-gig"><b>' + _ootE(ev.title || 'Gig') + '</b> · ' + _ootE(_ootNoticeDate(ev.date)) + (det.venue ? ' · ' + _ootE(det.venue) : '') + '<br><span class="onb-muted">' + _ootE(_ootBandName()) + '</span></div>' +
+    (st.cancel ? '<div class="onb-muted">The gig stays on the calendar marked <b>Canceled</b>, with its history. It leaves Home\'s next-gig card. The people below get a notice.</div>'
+      : F.map(function(f){ return '<label class="onb-label">' + f[1] + '<input class="onb-input gc-f" data-k="' + f[0] + '" value="' + _ootE(next[f[0]]) + '"></label>'; }).join('') +
+        '<div class="onb-muted" style="margin-top:8px">The booking contact stays with leaders and is never sent.</div>') +
+    '<label class="onb-label">NOTE (optional)<input class="onb-input gc-note" maxlength="300" placeholder="' + (st.cancel ? 'e.g. Venue closed for repairs' : 'e.g. Use the side entrance') + '" value="' + _ootE(opts.note || '') + '"></label>' +
+    '<div class="onb-label">WHO NEEDS TO KNOW</div><div class="onb-muted" style="margin:2px 0 6px">Your band has no set lineup for this gig yet, so choose who gets the notice.</div>' +
+    roster.map(function(m){ return '<label class="med-check gc-who"><input type="checkbox" class="gc-r" value="' + _ootE(m.id) + '"' + (defaults.indexOf(String(m.id)) >= 0 ? ' checked' : '') + '> ' + _ootE(m.name) + (m.role === 'guest' ? ' <span class="onb-muted">(guest)</span>' : '') + '</label>'; }).join('') +
+    '<div class="onb-label">PREVIEW</div><div class="gc-preview"></div><div class="onb-error gc-err" style="display:none"></div>' +
+    '<button type="button" class="onb-primary gc-save" disabled>' + (st.cancel ? 'Cancel this gig' : 'Save change') + '</button></div>';
+  var q = function(s){ return ov.querySelector(s); };
+  q('.gc-close').onclick = function(){ ov.remove(); };
+  // Prefill recipients from the previous change on this gig, if any.
+  if(det.lastChange) _ootBandScopedCollection('gigChanges').doc(det.lastChange.id).get().then(function(s){
+    if(!s.exists) return; prevRecipients = s.data().recipients || [];
+    ov.querySelectorAll('.gc-r').forEach(function(c){ c.checked = prevRecipients.indexOf(c.value) >= 0; }); upd();
+  }, function(){});
+  function values(){ var v = {}; ov.querySelectorAll('.gc-f').forEach(function(i){ var k = i.getAttribute('data-k'); v[k] = (k === 'loadin' || k === 'settime') && i.value.trim() ? GC().normTime(i.value) : i.value.trim(); }); return v; }
+  function recipients(){ return Array.prototype.map.call(ov.querySelectorAll('.gc-r:checked'), function(c){ return c.value; }); }
+  function upd(){
+    var ch = st.cancel ? null : GC().diff(cur, values());
+    var r = recipients();
+    var title = st.cancel ? 'Canceled: ' + (ev.title || 'gig') : GC().headline(ch);
+    q('.gc-preview').innerHTML = (st.cancel || ch.length) ? '<div class="gc-pv"><div class="ns-band">' + _ootE(_ootBandName()) + '</div><b>' + _ootE(title) + '</b>' +
+      (st.cancel ? '' : ch.map(function(c){ return '<div class="ns-line">' + _ootE(GC().line(c)) + (c.audience === 'public' ? ' <span class="onb-muted">(public)</span>' : '') + '</div>'; }).join('')) +
+      (q('.gc-note').value.trim() ? '<div class="ns-note">“' + _ootE(q('.gc-note').value.trim()) + '”</div>' : '') +
+      '<div class="ns-meta">' + (r.length ? 'Goes to ' + r.length + ': ' + _ootE(r.map(_ootRehName).join(', ')) : 'Nobody will be notified') + '</div></div>' +
+      (!st.cancel && GC().touchesPublic(ch) ? '<div class="onb-muted">A saved flyer for this gig will be flagged for review (the approved one is kept).</div>' : '')
+      : '<div class="onb-muted">Change a value above to see what musicians will get.</div>';
+    var b = q('.gc-save');
+    b.disabled = !(st.cancel || ch.length);
+    b.textContent = st.cancel ? (r.length ? 'Cancel gig and notify ' + r.length : 'Cancel gig (no one notified)') : (r.length ? 'Save and notify ' + r.length : 'Save change (no one notified)');
+  }
+  ov.querySelectorAll('.gc-f, .gc-note').forEach(function(i){ i.oninput = upd; i.onblur = function(){ if(/loadin|settime/.test(i.getAttribute('data-k') || '') && i.value.trim()) i.value = GC().normTime(i.value); upd(); }; });
+  ov.querySelectorAll('.gc-r').forEach(function(c){ c.onchange = upd; });
+  upd();
+  q('.gc-save').onclick = function(){
+    var btn = q('.gc-save'); btn.disabled = true;
+    var v = st.cancel ? {} : values();
+    var ch = st.cancel ? [] : GC().diff(cur, v);
+    var built = GC().build({ changeId: st.changeId, kind: st.cancel ? 'cancel' : 'change', gigId: ev.id, gig: { title: ev.title, date: ev.date }, changes: ch, recipients: recipients(), note: q('.gc-note').value, by: ME, byName: myName, sourceMessageId: st.sourceMessageId });
+    var gigUpdate = {}, eventUpdate = null;
+    if(st.cancel){ gigUpdate = { canceled: true, canceledAt: Date.now(), canceledBy: String(ME), cancelNote: built.change.note }; eventUpdate = { canceled: true }; }
+    else {
+      ch.forEach(function(c){ gigUpdate[c.field] = c.to; });
+      if('street' in gigUpdate || 'city' in gigUpdate) gigUpdate.address = _combineGigAddress(('street' in gigUpdate) ? gigUpdate.street : cur.street, ('city' in gigUpdate) ? gigUpdate.city : cur.city);
+      if('venue' in gigUpdate) eventUpdate = { note: gigUpdate.venue };
+    }
+    var supersede = [];
+    var pre = det.lastChange ? _ootBandScopedCollection('gigNotices').where('changeId', '==', det.lastChange.id).get().then(function(qs){ qs.forEach(function(d){ if(!d.data().supersededBy) supersede.push(d.id); }); }) : Promise.resolve();
+    pre.then(function(){
+      return GC().apply({ db: db, bandId: _ootBandIdNow(), gigId: String(ev.id), expectLastChangeId: st.expect, built: built, gigUpdate: gigUpdate, eventUpdate: eventUpdate, supersedeNotices: supersede,
+        guard: function(c){ return c.canceled ? { alreadyCanceled: true } : null; } });
+    }).then(function(res){
+      if(res.alreadyCanceled){ ov.remove(); toast('This gig was already canceled' + (st.cancel ? ' — nothing more to do.' : '.'), {tone:'info', duration:5000}); return; }
+      if(res.conflict){
+        var e = q('.gc-err'); e.style.display = 'block';
+        e.textContent = _ootRehName(res.conflict.by) + ' changed this gig a moment ago. Nothing was saved — close this and review the gig again.';
+        return;
+      }
+      ov.remove();
+      var n = built.change.recipients.length;
+      toast((st.cancel ? 'Gig canceled' : 'Change saved') + (res.already ? '' : '') + (n ? ' — notice sent to ' + n : ''), {tone:'success'});
+      if(st.sourceMessageId){
+        var now = new Date();
+        saveMsg({ who: ME, to: 'band', txt: '📌 ' + (st.cancel ? 'Gig canceled' : 'Gig updated') + ' — ' + (ev.title || 'Gig') + ' (' + _ootNoticeDate(ev.date) + '): ' + (st.cancel ? 'canceled' : ch.map(GC().line).join('; ')), shareType: 'gig-change', exportFilename: String(ev.id), _dest: _ootBandIdNow(),
+          time: now.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}), day: now.toLocaleDateString([], {weekday:'short', month:'short', day:'numeric'}) });
+      }
+      _ootFlyerCache[String(ev.id)] = undefined;
+      try { _ootRefreshOpenGig(); } catch(e){}
+    }, function(err){ btn.disabled = false; _ootBandWriteFailed(err, 'gig'); });
+  };
+}
+/** Follow up: re-check now, then remind only those still without Got it (each checked again as it's written). */
+function _ootFollowUp(ev, changeId){
+  _ootBandScopedCollection('gigNotices').where('changeId', '==', changeId).get().then(function(qs){
+    var list = []; qs.forEach(function(d){ list.push(Object.assign({ id: d.id }, d.data())); });
+    var out = GC().outstanding(list, changeId);
+    if(!out.length){ toast('Everyone has acknowledged — no follow-up needed.', {tone:'success'}); _ootRefreshOpenGig(); return; }
+    appConfirm({ title: 'Follow up with ' + out.length + '?', message: 'Remind only those still waiting: ' + out.map(_ootRehName).join(', ') + '. Anyone who answers before you confirm is skipped.', okLabel: 'FOLLOW UP', destructive: false }).then(function(ok){
+      if(!ok) return;
+      var reminded = [], skipped = [];
+      Promise.all(out.map(function(mid){
+        var ref = _ootBandScopedCollection('gigNotices').doc(changeId + '__' + mid);
+        return db.runTransaction(function(tx){
+          return tx.get(ref).then(function(s){
+            var d = s.data() || {};
+            if(d.ackAt || d.supersededBy){ skipped.push(mid); return; }
+            tx.update(ref, { remindedAt: Date.now(), reminders: (d.reminders || 0) + 1, remindedBy: String(ME) });
+            reminded.push(mid);
+          });
+        }).catch(function(){ skipped.push(mid); reminded = reminded.filter(function(x){ return x !== mid; }); });
+      })).then(function(){
+        toast((reminded.length ? 'Reminded ' + reminded.map(_ootRehName).join(', ') + '.' : 'Nobody reminded.') + (skipped.length ? ' ' + skipped.map(_ootRehName).join(', ') + ' acknowledged just now — not reminded.' : ''), {tone: reminded.length ? 'success' : 'info', duration:6000});
+      });
+    });
+  }, function(err){ _ootBandWriteFailed(err, 'follow-up'); });
+}
+/** Chat: "Update gig" on a leader-visible message that mentions a time. */
+function _ootGigChangeFromChat(m, sug){
+  var up = (events || []).filter(function(e){ return e.type === 'gig' && !e.canceled && dU(e.date) >= 0; }).sort(function(a, b){ return String(a.date).localeCompare(String(b.date)); });
+  if(!up.length){ toast('No upcoming gig to update.', {tone:'info'}); return; }
+  var txt = String(m.txt || '').toLowerCase();
+  var pick = function(ev){ var prefill = {}; prefill[sug.field] = sug.to; _ootOpenGigChange(ev, { prefill: prefill, note: String(m.txt || '').replace(/^.*?\.\s*/, '').trim() === String(m.txt || '').trim() ? '' : String(m.txt || '').replace(/^.*?\.\s*/, '').trim(), sourceMessageId: m.id }); };
+  var match = up.filter(function(e){ var d = gigDetails[String(e.id)] || {}; var words = String((d.venue || '') + ' ' + (e.title || '')).toLowerCase().split(/[^a-z0-9]+/).filter(function(w){ return w.length > 3; }); return words.some(function(w){ return txt.indexOf(w) >= 0; }); });
+  if(match.length === 1 || up.length === 1){ pick(match[0] || up[0]); return; }
+  var ov = document.createElement('div'); ov.id = 'oot-gc-pick'; ov.className = 'oot-sheet-ov'; document.body.appendChild(ov);
+  ov.innerHTML = '<div class="onb-card oot-sheet-card"><div class="onb-brand">WHICH GIG?</div>' + (match.length ? match : up).slice(0, 6).map(function(e, i){ var d = gigDetails[String(e.id)] || {}; return '<button type="button" class="onb-band gc-pick" data-i="' + i + '">' + _ootE(e.title || 'Gig') + '<span>' + _ootE(_ootNoticeDate(e.date) + (d.venue ? ' · ' + d.venue : '')) + '</span></button>'; }).join('') + '<button type="button" class="onb-link gc-pick-close">Cancel</button></div>';
+  ov.querySelector('.gc-pick-close').onclick = function(){ ov.remove(); };
+  ov.querySelectorAll('.gc-pick').forEach(function(b){ b.onclick = function(){ ov.remove(); pick((match.length ? match : up)[Number(b.getAttribute('data-i'))]); }; });
+}
 /** The band bar: logo (or initials), the band's written name, my role there, and Switch. */
 function _ootRenderBandBar(){
   var bar = document.getElementById('oot-band-bar');
   if(!bar || !_ootIsBandMode()) return;
-  var name = _ootBandName();
+  var bid = _ootBandIdNow();
+  var known = null;
+  try { known = (OOT_ONB.bands || []).find(function(x){ return x.bandId === bid; }) || null; } catch(e){}
+  // Until the band's own record loads, use what the account's band list already knows (never the raw id).
+  var name = _ootBandNameCache || (known && known.name) || _ootBandName();
   var role = (typeof _ootMyBandRole === 'function') ? _ootMyBandRole() : null;
+  if(!role && known) role = known.role;
   var roleText = ({ owner: 'Owner', admin: 'Admin', member: 'Member', guest: 'Guest' })[role] || '';
   var bands = (typeof OOT_ONB !== 'undefined' && OOT_ONB.user && OOT_ONB.bands) ? OOT_ONB.bands : null;
   var logo = (_ootBrand && _ootBrand.logoSrc) ? _ootBrand.logoSrc : '';
@@ -29958,6 +30362,7 @@ function _ootRenderBandBar(){
   bar.setAttribute('aria-label', 'Current band: ' + name + (roleText ? ' (' + roleText + ')' : ''));
   var sw = bar.querySelector('.bb-switch');
   if(sw) sw.onclick = function(){ _ootOpenBandChooser(); };
+  try { _ootRenderNoticeBadges(); } catch(e){}
 }
 /** Portrait for a roster member (band mode): data URL once loaded, '' meanwhile. */
 function _ootPortraitSrc(member){
@@ -30124,6 +30529,10 @@ function _ootOpenBandFlyer(ev){
       design: (b.homePhoto && b.homePhoto.assetId) ? 'band-photo' : 'custom', format: 'phone', text: text, crops: {},
       bg: b.homePhoto ? b.homePhoto.assetId : null, logo: b.logo ? b.logo.assetId : null, venueArt: venue && venue.artworkApproved ? venue.artworkAssetId : null, imgs: {}
     };
+    if(_ootFly.saved && window.OOT_GIG_CHANGE){
+      var nowText = window.OOT_BAND_FLYER.gigText(ev, det, _ootBandName(), venue);
+      _ootFly.review = window.OOT_GIG_CHANGE.flyerReasons(_ootFly.saved.text || {}, nowText, !!det.canceled);
+    }
     _ootFlyerDraw();
   }, function(err){ _ootBandWriteFailed(err, 'flyer'); });
 }
@@ -30157,7 +30566,9 @@ function _ootFlyerDraw(){
   var booking = String(F.det.contact || '').trim();
   ov.innerHTML = '<div class="onb-card oot-sheet-card fly-card">' +
     '<div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">MAKE FLYER</div><button type="button" class="inv-close fly-close" aria-label="Close">×</button></div>' +
-    (F.saved ? '<div class="fly-status">Saved flyer' + (F.saved.approvedBy ? ' · approved by ' + _ootE(_ootRehName(F.saved.approvedBy)) : '') + '. Changing the band photo later won\'t change it.</div>' : '') +
+    (F.saved ? '<div class="fly-status">Saved flyer' + (F.saved.version > 1 ? ' (version ' + F.saved.version + ')' : '') + (F.saved.approvedBy ? ' · approved by ' + _ootE(_ootRehName(F.saved.approvedBy)) : '') + '. Changing the band photo later won\'t change it.</div>' : '') +
+    (F.review && F.review.length && !F.revising ? '<div class="fly-review"><b>Needs review</b>' + F.review.map(function(r){ return '<div>' + _ootE(r) + '</div>'; }).join('') + '<button type="button" class="onb-secondary fly-revise">Make a revised copy</button><div class="onb-muted">The approved flyer is kept as it is.</div></div>' : '') +
+    (F.revising ? '<div class="fly-review fly-revising"><b>Revised copy</b><div>Updated from the gig: ' + _ootE(F.revising.join(', ')) + '. The approved version stays until you save this one, and is kept afterwards.</div></div>' : '') +
     (F.remembered ? '<div class="fly-status">Using your saved details for <b>' + _ootE(v.name) + '</b>.</div>' : '') +
     '<div class="onb-label">START FROM</div><div class="fly-seg">' + Object.keys(D).map(function(k){ return '<button type="button" class="fly-design" data-design="' + k + '" aria-pressed="' + (F.design === k) + '">' + D[k] + '</button>'; }).join('') + '</div>' +
     '<div class="onb-label">FORMAT</div><div class="fly-seg">' + ['phone', 'print'].map(function(k){ return '<button type="button" class="fly-format" data-format="' + k + '" aria-pressed="' + (F.format === k) + '">' + (k === 'phone' ? 'Phone sharing' : 'Print (Letter)') + '</button>'; }).join('') + '</div>' +
@@ -30198,6 +30609,13 @@ function _ootFlyerDraw(){
   var art = q('.fly-venue-art');
   if(art) art.onclick = function(){ _ootOpenMediaEditor('artwork', { onSaved: function(assetId){ _ootVenueSave(Object.assign({}, F.venue, { artworkAssetId: assetId, artworkApproved: true })).then(function(){ F.venueArt = assetId; F.design = 'venue-art'; _ootFlyerDraw(); }); } }); };
   q('.fly-save').onclick = _ootFlyerSave;
+  if(q('.fly-revise')) q('.fly-revise').onclick = function(){
+    var now = window.OOT_BAND_FLYER.gigText(F.ev, gigDetails[String(F.ev.id)] || F.det, _ootBandName(), F.venue);
+    var keys = [];
+    ['date', 'time', 'venue', 'address'].forEach(function(k){ if(String(F.text[k] || '') !== String(now[k] || '')){ F.text[k] = now[k]; keys.push(({ date: 'date', time: 'show time', venue: 'venue', address: 'address' })[k]); } });
+    if((gigDetails[String(F.ev.id)] || {}).canceled && !/canceled/i.test(F.text.message || '')){ F.text.message = 'CANCELED' + (F.text.message ? ' · ' + F.text.message : ''); keys.push('canceled notice'); }
+    F.revising = keys; _ootFlyerDraw();
+  };
   q('.fly-open').onclick = _ootFlyerOpenExport;
   q('.fly-download').onclick = _ootFlyerDownload;
   q('.fly-send').onclick = _ootFlyerSend;
@@ -30257,8 +30675,20 @@ function _ootFlyerSave(){
       backgroundAssetId: F.design === 'venue-art' ? null : (F.bg || null), logoAssetId: F.logo || null, venueArtAssetId: F.design === 'venue-art' ? (F.venueArt || null) : null,
       venueId: F.venue ? F.venue.id : null, export: jpg, exportFormat: 'phone', approvedBy: String(ME), approvedAt: Date.now(), updatedBy: String(ME), updatedAt: Date.now() };
     F.format = keepFormat;
-    return _ootBandWrite(function(){ return db.doc('bands/' + _ootBandIdNow() + '/flyers/' + F.fid).set(doc); }, 'flyer').then(function(){
-      F.saved = doc; toast('Flyer saved', {tone:'success'}); _ootFlyerDraw();
+    // A new approved version: the previous approved flyer (and its export) is kept as flyers/{id}__v{n}.
+    var prev = F.saved;
+    if(prev){
+      doc.version = (prev.version || 1) + 1;
+      doc.previous = (prev.previous || []).concat([{ id: F.fid + '__v' + (prev.version || 1), version: prev.version || 1, approvedBy: prev.approvedBy || null, approvedAt: prev.approvedAt || null }]);
+    } else doc.version = 1;
+    return _ootBandWrite(function(){
+      var batch = db.batch();
+      if(prev) batch.set(db.doc('bands/' + _ootBandIdNow() + '/flyers/' + F.fid + '__v' + (prev.version || 1)), Object.assign({}, prev, { archivedAt: Date.now(), archivedBy: String(ME), updatedBy: String(ME), supersededByVersion: doc.version }));
+      batch.set(db.doc('bands/' + _ootBandIdNow() + '/flyers/' + F.fid), doc);
+      return batch.commit();
+    }, 'flyer').then(function(){
+      F.saved = doc; F.review = []; F.revising = null; _ootFlyerCache[String(F.ev.id)] = doc;
+      toast(prev ? 'New flyer version saved — version ' + (prev.version || 1) + ' is kept' : 'Flyer saved', {tone:'success'}); _ootFlyerDraw();
     });
   }).catch(function(){ btn.disabled = false; F.format = keepFormat; });
 }
@@ -34516,6 +34946,7 @@ function openDayDrawer(day, de, opts){
       ? '<span style="color:'+leftBorder+';margin-right:4px;font-size:13px;line-height:1;">&#9733;</span>'
       : '');
     titleHtml += e.title;
+    if(e.canceled) titleHtml = '<span class="gc-cal-canceled">CANCELED</span> ' + titleHtml;
     info.innerHTML = '<div class="cal-event-title" style="font-size:13px;font-weight:600;color:#fff;">' + titleHtml + '</div>' +
       (detailLine?'<div class="cal-event-meta" style="font-size:11px;color:'+(e.type==='custom'?leftBorder:'#f5c518')+';margin-top:2px;font-family:Russo One,sans-serif;letter-spacing:.3px;">'+detailLine+'</div>':'') +
       (e.note ? '<div class="cal-event-note" style="font-size:11px;color:#aaa;margin-top:2px;white-space:normal;line-height:1.35;">'+e.note+'</div>' : '');
@@ -35037,6 +35468,7 @@ function _r366OpenGigReadOnly(ev){
   var flyerCard = document.getElementById('r366-gig-flyer-card');
   if(flyerCard){ flyerCard.onclick = function(){ _r380OpenFlyerFromGigDetail(ev); }; }
   opM('gig-detail-modal');
+  try { if(_ootIsBandMode()){ _ootGigOpen = (_ootGigOpen && String(_ootGigOpen.ev.id) === String(ev.id)) ? _ootGigOpen : null; _ootGigChangeDecorate(ev); if(_ootGigOpen) _ootGigOpen.rendered = JSON.stringify(gigDetails[String(ev.id)] || {}); } } catch(e){ try { console.warn('[gig change] decorate failed', e); } catch(_){} }
 }
 function _r366OpenGigEdit(ev){
   if(!ev) return;
@@ -40039,6 +40471,18 @@ function rChat() {
       exBtn.onclick=function(ev){ ev.stopPropagation(); _shareChatExportMessage(m); };
       bub.appendChild(exBtn);
     }
+    // Private bands: a leader can turn a message about a time change into a gig change.
+    try {
+      if(_ootIsBandMode() && chatTo === 'band' && window.OOT_GIG_CHANGE && m.shareType !== 'gig-change' && _ootIsBandAdmin()){
+        var _sug = window.OOT_GIG_CHANGE.parseChat(m.txt);
+        if(_sug){ var ugBtn = document.createElement('button'); ugBtn.type = 'button'; ugBtn.className = 'gc-chat-update'; ugBtn.textContent = 'Update gig';
+          ugBtn.onclick = function(ev){ ev.stopPropagation(); _ootGigChangeFromChat(m, _sug); }; bub.appendChild(ugBtn); }
+      }
+      if(_ootIsBandMode() && m.shareType === 'gig-change' && m.exportFilename){
+        var ogBtn = document.createElement('button'); ogBtn.type = 'button'; ogBtn.className = 'gc-chat-update'; ogBtn.textContent = 'Open gig';
+        ogBtn.onclick = function(ev){ ev.stopPropagation(); _ootOpenGigWhenLoaded(m.exportFilename, 0); }; bub.appendChild(ogBtn);
+      }
+    } catch(e){}
     var msgReactions=reactions[String(m.id)]||{};
     var rKeys=Object.keys(msgReactions).filter(function(e){return msgReactions[e]&&msgReactions[e].length>0;});
     if(rKeys.length){

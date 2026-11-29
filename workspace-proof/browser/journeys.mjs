@@ -46,10 +46,11 @@ export function journeys(getServer) {
   }
   async function openTab(page, id, readySelector) {
     await closeOverlays(page);
+    const ready = async () => (await page.locator('#sc-' + id + '.on').count()) > 0 && await page.isVisible(readySelector);
     for (let i = 0; i < 20; i++) {
-      if (await page.isVisible(readySelector)) return;
+      if (await ready()) return;
       await page.click('#tb-' + id);
-      try { await page.waitForSelector(readySelector, { state: 'visible', timeout: 750 }); return; } catch (e) {}
+      try { await page.waitForSelector('#sc-' + id + '.on ' + readySelector.replace(/^#sc-[a-z]+ /, ''), { state: 'visible', timeout: 750 }); if (await ready()) return; } catch (e) {}
     }
     throw new Error('tab ' + id + ' did not open');
   }
@@ -111,6 +112,10 @@ export function journeys(getServer) {
       await page.mouse.up();
       try { await page.waitForFunction((c) => CY * 12 + CM !== c, cur, { timeout: 1500 }); } catch (e) {}
       await page.waitForTimeout(700);
+      // A drag that ended on a day opens "What kind of event?": close it with its × like a person would.
+      const evmX = page.locator('#evm.on [onclick="clM(\'evm\')"]');
+      if (await evmX.count()) await evmX.first().click();
+      if (await page.locator('#cal-drawer .cal-event-detail-card').count()) await page.evaluate(() => { try { closeDayDrawer(); } catch (e) {} });
     }
     assert.equal(await page.evaluate(() => CY * 12 + CM), want, 'calendar month');
     await page.evaluate(() => { try { closeDayDrawer(); } catch (e) {} });

@@ -145,7 +145,7 @@ test('MB2 the active band is always named: logo or initials, role per band, long
   await waitForToast(avery.page, (t) => t.text === 'Band logo saved');
 
   await J.switchBand(dana.page, 'BRAVO Unit');
-  await dana.page.waitForFunction(() => /Admin/.test(document.getElementById('oot-band-bar').innerText), null, { timeout: 15000 });
+  await dana.page.waitForFunction(() => { const b = document.getElementById('oot-band-bar'); return b.querySelector('.bb-name').textContent === 'BRAVO Unit' && /Admin/.test(b.innerText); }, null, { timeout: 15000 });
   let b = await bar(dana.page);
   assert.deepEqual([b.name, b.role, b.logo, b.mark, b.switchText, b.visible], ['BRAVO Unit', 'Admin', false, 'BU', 'Switch', true]);
   for (const tab of ['cal', 'songs', 'sets', 'chat', 'band', 'pay']) {
@@ -157,7 +157,7 @@ test('MB2 the active band is always named: logo or initials, role per band, long
   await J.waitOnb(dana.page, 'choose-band');
   await dana.page.locator('#oot-onboard .onb-band', { hasText: 'ALPHA Crew' }).click();
   await J.homeShows(dana.page, 'ALPHA Crew');
-  await dana.page.waitForFunction(() => !!document.querySelector('#oot-band-bar .bb-mark img'), null, { timeout: 15000 });
+  await dana.page.waitForFunction(() => !!document.querySelector('#oot-band-bar .bb-mark img') && /Member/.test(document.getElementById('oot-band-bar').innerText), null, { timeout: 15000 });
   b = await bar(dana.page);
   assert.deepEqual([b.name, b.role, b.logo], ['ALPHA Crew', 'Member', true]);
   await shot(dana.page, 'mb2-alpha-member-bar');

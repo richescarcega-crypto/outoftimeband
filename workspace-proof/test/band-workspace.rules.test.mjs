@@ -367,7 +367,7 @@ describe('R6 band agendas and gig debriefs', () => {
 
   test('R6.2 only listed collections have band copies', () => {
     assert.throws(() => paths.bandCollection(NEON, 'announcements'), /Not a band-scoped collection/);
-    assert.deepEqual(ACCESS.BAND_SCOPED_COLLECTIONS, ['setlists', 'events', 'gigdetails', 'gigdebriefs', 'agendas', 'library', 'songdetails', 'pay', 'contacts', 'activity', 'venues', 'flyers']);
+    assert.deepEqual(ACCESS.BAND_SCOPED_COLLECTIONS, ['setlists', 'events', 'gigdetails', 'gigdebriefs', 'agendas', 'library', 'songdetails', 'pay', 'contacts', 'activity', 'venues', 'flyers', 'gigChanges', 'gigNotices']);
   });
 });
 
@@ -1034,5 +1034,58 @@ describe('R15 band images, venues and flyers', () => {
     });
     await assertSucceeds(dbAs(A).doc(paths.rosterMember(NEON, A.memberId)).update({ portraitAssetId: 'pt1' }));
     await assertFails(dbAs(A).doc(paths.rosterMember(NEON, B.memberId)).update({ portraitAssetId: 'pt1' }));
+  });
+});
+
+// ── 16. Gig changes and acknowledgments (js/oot-gig-change.js) ────────────
+describe('R16 gig changes, notices and acknowledgments', () => {
+  const G = require('../../js/oot-gig-change.js');
+  const P = (b, rest) => `bands/${b}/${rest}`;
+  const OWNER = MEMBERS.nlOwner, ADMIN = MEMBERS.nlAdmin;
+  function built(id, recipients, by = OWNER.memberId) {
+    return G.build({ changeId: id, gigId: 'g1', gig: { title: 'Winter Show', date: '2027-01-15' }, changes: G.diff({ loadin: '5:30 PM' }, { loadin: '5:00 PM' }), recipients, by, now: 1 });
+  }
+  async function send(member, b, opts = {}) {
+    const db = dbAs(member);
+    return G.apply({ db, bandId: NEON, gigId: 'g1', expectLastChangeId: opts.expect || null, built: b, gigUpdate: { loadin: '5:00 PM' }, supersedeNotices: opts.supersede || [] });
+  }
+  test('R16.1 owners/admins make a change with its notices in one write; members and other bands cannot', async () => {
+    const r = await send(OWNER, built('c1', [A.memberId, B.memberId]));
+    assert.equal(r.applied, true);
+    assert.equal((await send(OWNER, built('c1', [A.memberId, B.memberId]))).already, true, 'a retry with the same id writes nothing');
+    await assertFails(send(A, built('c2', [B.memberId], A.memberId), { expect: 'c1' }), 'members cannot send gig changes');
+    await assertFails(dbAs(MEMBERS.vsOwner).doc(P(NEON, 'gigChanges/c3')).set(built('c3', [A.memberId], 'vs1').change), 'other band');
+    await assertFails(dbAs(OWNER).doc(P(NEON, 'gigChanges/c4')).set(built('c4', [A.memberId]).change), 'a change must update the gig in the same write');
+    await assertFails(dbAs(OWNER).doc(P(NEON, 'gigChanges/c1')).update({ note: 'edited' }), 'changes are never edited');
+    await assertFails(dbAs(OWNER).doc(P(NEON, 'gigNotices/c1__nl5')).set({ ...built('c1', ['nl5']).notices[0].doc }), 'no notice for someone outside the recipients');
+  });
+  test('R16.2 a notice is private to its recipient and leaders; read and Got it once each', async () => {
+    await send(OWNER, built('c1', [A.memberId]));
+    const id = 'c1__' + A.memberId;
+    await assertSucceeds(dbAs(A).doc(P(NEON, 'gigNotices/' + id)).get());
+    await assertSucceeds(dbAs(ADMIN).doc(P(NEON, 'gigNotices/' + id)).get());
+    await assertFails(dbAs(B).doc(P(NEON, 'gigNotices/' + id)).get(), 'another bandmate cannot read it');
+    await assertFails(dbAs(MEMBERS.vsOwner).doc(P(NEON, 'gigNotices/' + id)).get(), 'other band');
+    await assertSucceeds(dbAs(A).collection(P(NEON, 'gigNotices')).where('to', '==', A.memberId).get());
+    await assertFails(dbAs(A).collection(P(NEON, 'gigNotices')).get(), 'cannot list everyone\'s notices');
+    await assertFails(dbAs(B).doc(P(NEON, 'gigNotices/' + id)).update({ ackAt: 5 }), 'only the recipient acknowledges');
+    await assertSucceeds(dbAs(A).doc(P(NEON, 'gigNotices/' + id)).update({ readAt: 4 }));
+    await assertFails(dbAs(A).doc(P(NEON, 'gigNotices/' + id)).update({ readAt: 9 }), 'opened once');
+    await assertSucceeds(dbAs(A).doc(P(NEON, 'gigNotices/' + id)).update({ ackAt: 5 }));
+    await assertFails(dbAs(A).doc(P(NEON, 'gigNotices/' + id)).update({ ackAt: 6 }), 'acknowledged once');
+    await assertFails(dbAs(A).doc(P(NEON, 'gigNotices/' + id)).update({ title: 'changed' }));
+  });
+  test('R16.3 follow-ups only while unacknowledged; a newer change replaces the old notices', async () => {
+    await send(OWNER, built('c1', [A.memberId, B.memberId]));
+    await assertSucceeds(dbAs(OWNER).doc(P(NEON, 'gigNotices/c1__' + B.memberId)).update({ remindedAt: 2, reminders: 1, remindedBy: OWNER.memberId }));
+    await assertFails(dbAs(OWNER).doc(P(NEON, 'gigNotices/c1__' + B.memberId)).update({ remindedAt: 2, reminders: 1, remindedBy: ADMIN.memberId }), 'reminder recorded truthfully');
+    await assertSucceeds(dbAs(A).doc(P(NEON, 'gigNotices/c1__' + A.memberId)).update({ ackAt: 3 }));
+    await assertFails(dbAs(OWNER).doc(P(NEON, 'gigNotices/c1__' + A.memberId)).update({ remindedAt: 4, reminders: 1, remindedBy: OWNER.memberId }), 'no follow-up after Got it');
+    await assertFails(dbAs(A).doc(P(NEON, 'gigNotices/c1__' + B.memberId)).update({ remindedAt: 4, reminders: 2, remindedBy: A.memberId }), 'members don\'t follow up');
+    await assertFails(dbAs(OWNER).doc(P(NEON, 'gigNotices/c1__' + B.memberId)).update({ supersededBy: 'nope' }), 'replaced only by a real new change');
+    const r = await send(ADMIN, built('c2', [A.memberId, B.memberId], ADMIN.memberId), { expect: 'c1', supersede: ['c1__' + A.memberId, 'c1__' + B.memberId] });
+    assert.equal(r.applied, true);
+    const stale = await send(OWNER, built('c3', [A.memberId]), { expect: 'c1' });
+    assert.ok(stale.conflict && stale.conflict.id === 'c2', 'a change made from an out-of-date screen is refused');
   });
 });

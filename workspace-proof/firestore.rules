@@ -492,6 +492,50 @@ service cloud.firestore {
         allow delete: if hasRole(bandId, ['owner', 'admin']);
       }
 
+      // ── Gig changes (js/oot-gig-change.js): made once by owners/admins, never edited. ──
+      match /gigChanges/{changeId} {
+        allow read: if activeMember(bandId);
+        allow create: if hasRole(bandId, ['owner', 'admin'])
+          && request.resource.data.changeId == changeId
+          && request.resource.data.by == myMemberId(bandId)
+          && request.resource.data.kind in ['change', 'cancel']
+          && request.resource.data.recipients is list && request.resource.data.recipients.size() <= 60
+          && request.resource.data.gigId is string
+          // The gig is updated in the same write, pointing at this change.
+          && getAfter(/databases/$(database)/documents/bands/$(bandId)/gigdetails/$(request.resource.data.gigId)).data.lastChange.id == changeId;
+        allow update, delete: if false;
+      }
+      // One notice per recipient: the recipient and owners/admins read it. The recipient marks it
+      // opened (readAt) and acknowledged (ackAt), once each; owners/admins follow up only while
+      // it is unacknowledged, or mark it replaced by a newer change.
+      match /gigNotices/{noticeId} {
+        allow read: if activeMember(bandId) && (resource.data.to == myMemberId(bandId) || hasRole(bandId, ['owner', 'admin']));
+        allow create: if hasRole(bandId, ['owner', 'admin'])
+          && noticeId == request.resource.data.changeId + '__' + request.resource.data.to
+          && request.resource.data.by == myMemberId(bandId)
+          && request.resource.data.ackAt == null && request.resource.data.readAt == null
+          && request.resource.data.supersededBy == null
+          && request.resource.data.to in getAfter(/databases/$(database)/documents/bands/$(bandId)/gigChanges/$(request.resource.data.changeId)).data.recipients;
+        allow update: if activeMember(bandId) && (
+            // Recipient: opened (once), and/or Got it (once).
+            (resource.data.to == myMemberId(bandId)
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readAt', 'ackAt'])
+              && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['readAt']) || resource.data.readAt == null)
+              && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['ackAt']) || resource.data.ackAt == null))
+            // Leader follow-up: only while still unacknowledged and current.
+            || (hasRole(bandId, ['owner', 'admin'])
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['remindedAt', 'reminders', 'remindedBy'])
+              && resource.data.ackAt == null && resource.data.supersededBy == null
+              && request.resource.data.remindedBy == myMemberId(bandId))
+            // A newer change replaces it.
+            || (hasRole(bandId, ['owner', 'admin'])
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['supersededBy'])
+              && resource.data.supersededBy == null
+              && exists(/databases/$(database)/documents/bands/$(bandId)/gigChanges/$(request.resource.data.supersededBy)) == false
+              && getAfter(/databases/$(database)/documents/bands/$(bandId)/gigChanges/$(request.resource.data.supersededBy)).data.gigId == resource.data.gigId));
+        allow delete: if false;
+      }
+
       // ── Roster profiles: readable by the band; owners/admins manage them; a member
       //    may edit their own name/instrument/colour (status and role are server-side).
       match /members/{memberId} {

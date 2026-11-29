@@ -1,6 +1,11 @@
 # First build: a gig change the whole lineup acknowledges
 
-- **Planning document (2026-11-29).** Nothing here is built yet.
+- **Planning document (2026-11-29).**
+- **Built (M2):** a first version is built; see CHECKLIST "Gig changes and acknowledgments (M2)". Differences from this plan:
+  - Recipients are chosen per change: there is no lineup yet (GCH-1).
+  - Notices are in `gigNotices`, not `notices`.
+  - Changes go through a transaction that refuses out-of-date screens.
+  - Quiet hours and phone delivery wait for live push (GCH-4).
 - **Parent:** [ROADMAP.md](ROADMAP.md) section 7. **Baseline:** the branding and flyer commit on `claude/peaceful-maxwell-hw7kjr`.
 
 ## The story

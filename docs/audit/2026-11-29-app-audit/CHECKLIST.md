@@ -522,7 +522,76 @@ Grouped by milestone, with recommended defaults: [ROADMAP.md §4.3](ROADMAP.md#4
   - "Create another band" from the Home menu has no browser test.
 - [x] **MB-9** *(B)* After joining a second band in the same session, Home ⋮ had no **Switch band** until the app was reopened (the account's band list wasn't refreshed). Found while reproducing MB-1.
   - **Fixed:** entering a band refreshes the list (MB1, MB2 switch without reopening).
-- [ ] **MB-10** *(C)* A toast can stay on screen indefinitely: its hide timer is cancelled somewhere (seen with "You joined BRAVO Unit." still showing minutes later in another band). Root cause not found.
+- [ ] **MB-10** *(C)* A toast can stay on screen indefinitely in the test browsers (seen with "You joined BRAVO Unit." still showing minutes later in another band). Likely cause: with several test phones open, headless Chrome stops producing frames for pages not in front, so CSS transitions don't finish. The same effect left a calendar grid painted over Home in one test. Not seen on a phone yet; confirm on the Galaxy and iPhone.
   - **Mitigation:** switching bands now hides any toast, so a message about one band can't linger in another.
   - **Proof of a fix:** a toast shown, wait 5 s, gone.
+
+## Gig changes and acknowledgments (M2)
+
+### Built
+
+| Group | Tests |
+|---|---|
+| Browser | GC1, GC2 |
+| Rules | R16.1–R16.3 |
+| Unit | GC1–GC6 (`test/gig-change.unit.test.mjs`) |
+
+**What the tests prove** (everything made through the screens):
+- **Two bands, two Friday gigs.** Dana is in ALPHA and BRAVO.
+- **Chat action:** Avery types "Harbor moved load-in from 5:30 to 5:00. Use the side entrance." in ALPHA chat and taps **Update gig**. The sheet is prefilled with 5:00 PM and the note, and shows the old → new value.
+- **Recipients:** ALPHA has no set lineup, so Avery chooses who gets the notice. Blake isn't playing this gig and gets nothing.
+- **Preview:** shows exactly what the recipients will see.
+- **One change:** saving updates the gig, the gig details screen and Home's summary ("Load-in 5:00 PM · Show 8:00 PM"). The show time stays separate. A 📌 link to the gig lands in the chat.
+- **Dana, in BRAVO:**
+  - The band bar's bell and Home's **Needs my attention** show ALPHA's change, labelled ALPHA. Looking at them doesn't mark it read.
+  - Opening it switches to ALPHA visibly and lands on that gig (Read). **Got it** acknowledges once.
+  - Back in ALPHA chat her unfinished message is still there.
+- **Avery's view:**
+  - Acknowledged (Dana), Opened without Got it, Not opened (Casey).
+  - **Follow up with 1 still waiting** re-checks when confirmed. Casey tapped Got it while the confirmation was open, so she wasn't reminded.
+- **Second change** (5:00 → 4:45):
+  - Replaces the first. Dana's earlier Got it doesn't count, and she gets a new notice.
+  - Avery's first attempt failed with no signal. The retry made exactly one change and one notice per person.
+  - Casey, offline during the change, sees only the latest on reconnecting.
+- **Flyer review:**
+  - A private load-in change doesn't touch the flyer.
+  - Show time 8:00 → 8:30 flags it: "Show time changed from 8:00 PM to 8:30 PM". **Make a revised copy** saves version 2 and keeps version 1 with its approved export.
+- **Cancel gig:**
+  - Two of Avery's screens confirmed at the same moment and produced one cancellation.
+  - The gig stays on the Calendar marked CANCELED and leaves Home. Recipients get a "Canceled" notice.
+- **BRAVO** has no gig changes or notices, and its leader never saw ALPHA's details.
+
+**Shortcuts:**
+- `?accounts=1` and the emulator build.
+- Calendar months change by mouse drag.
+- Offline is `context.setOffline`.
+- Two screenshots hide the arrival toast before capture.
+
+**Screenshots:**
+- [Dana's notice](samples/multiband/gc1-dana-notification.png)
+- [Leader's acknowledgment list](samples/multiband/gc1-leader-ack-list.png)
+- [Change sheet with recipients and preview](samples/multiband/gc1-leader-change-sheet.png)
+- [Canceled on the Calendar](samples/multiband/gc2-canceled-on-calendar.png)
+
+**Decisions made (consequential assumptions):**
+- **No lineup yet:** the leader picks recipients every time, prefilled from the previous change on that gig. Default: active members and admins except the sender; guests unticked.
+- **Who can change a gig this way:** owners and admins only (rules). Members can still edit gig details directly (existing behaviour), but that path sends no notice.
+- **Read:** opening the notice from the list, or opening the gig while a notice is waiting. Showing it on Home or in the list doesn't count.
+- **A notice belongs to one change.** A newer change marks older notices replaced, and acknowledgments are counted per change.
+- **Out-of-date screens:** a change made from a screen opened before someone else's change is refused ("X changed this gig a moment ago").
+- **The chat link** reuses the message field `exportFilename` to carry the gig id, so the message shape and rules are unchanged.
+
+### Open items
+
+- [ ] **GCH-1** *(B)* No real lineup ("who's playing this show").
+  - **Who gets stuck:** a leader re-picks recipients for each gig.
+  - **Fix:** a lineup on the gig, used by notices, pay and sub packets.
+- [ ] **GCH-2** *(B)* The booking contact is hidden from members **on screen only**. `gigdetails` is readable by every member, guests included.
+  - **Fix:** move it to a leaders-only record (`gigPrivate/{gigId}`) and migrate existing values.
+  - **Proof:** rules test that a member/guest read is refused, plus r968 records unchanged.
+- [ ] **GCH-3** *(B)* Editing load-in or show time through **Edit gig** (not "Change time, place or contact") saves silently, with no offer to notify.
+  - **Fix:** after an edit that changes a watched field, offer "Tell the lineup?" with the same sheet.
+- [ ] **GCH-4** *(C)* Phone notifications: nothing reaches a closed app (live push off). Notices appear when the app is opened. Sounds, vibration and badges need the Galaxy and iPhone (PH-16).
+- [ ] **GCH-5** *(C)* "Send one update" for several edits in a row is not built. Each saved change sends its own notice; the latest replaces the earlier ones on musicians' screens.
+- [ ] **GCH-6** *(C)* A cancellation graphic and "which public posts may need attention" are not built (planned with the social sharing milestone).
 

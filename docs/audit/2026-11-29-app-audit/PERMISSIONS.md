@@ -51,6 +51,9 @@
 | **Flyers** | make, save (approve), send to band chat | same as owner | same as owner | ⛔ save; can view | Members' saves count as approval (BRD-7, decision). Delete: owners/admins in the rules, no screen. |
 | **Venue memory** | add, edit; delete in rules | same as owner | add, edit | ⛔ | Public details only; the rules refuse extra fields such as a booking contact (R15.4). No venue list screen (BRD-6). |
 | Booking contact (gig) | edit | edit | edit | read | Labelled **Booking contact (private)** in private bands; never on flyers or venue records (BF1, BF-U1). Guests can read gig details today. |
+| **Change time, place or contact; Cancel gig** (with notices) | ✅ | ✅ | ⛔ (can still edit gig details directly, without notices) | ⛔ | **Match** (GC1, GC2, R16.1). One write: gig + change + one notice per chosen recipient. |
+| **Gig notices** | read all for the gig; follow up while unacknowledged | same as owner | read own; mark opened and Got it once each | same as member (if chosen) | **Match** (R16.2, R16.3). Other members can't see who else was told. |
+| **Roles** (Mates ⋮ → Roles) | set admin/member/guest | same as owner | ⛔ | ⛔ | **Match** (MB2). Never "owner" (rules). |
 | Usage counters (r968 "activity") | read all, write own | read all, write own | write own | write own | Not displayed in private bands. r968 retired the counter view. |
 | Announcements, important dates, availability, song suggestions, notification settings/log, push | — | — | — | — | **Still Out of Time's shared data** in private bands (ISO-8, ISO-9, ISO-10, ISO-13). |
 
