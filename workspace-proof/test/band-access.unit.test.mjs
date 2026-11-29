@@ -1,0 +1,78 @@
+// Unit tests for js/oot-band-access.js — no emulator, no network.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(__dirname, '../..');
+const MODULE_PATH = path.join(ROOT, 'js/oot-band-access.js');
+const RULES_PATH = path.join(__dirname, '..', 'firestore.rules');
+const require = createRequire(import.meta.url);
+const ACCESS = require(MODULE_PATH);
+
+const m = (role, extra) => Object.assign({ role, status: 'active', memberId: 'm1' }, extra || {});
+
+test('U1 loads as a browser global without Firebase', () => {
+  const sandbox = { self: {} };
+  sandbox.self = sandbox;
+  vm.runInNewContext(fs.readFileSync(MODULE_PATH, 'utf8'), sandbox);
+  assert.equal(typeof sandbox.OOT_BAND_ACCESS.openBand, 'function');
+});
+
+test('U2 paths are band-scoped and reject unsafe ids', () => {
+  assert.equal(ACCESS.paths.setlist('neon-lanterns', 'nl-set-1'), 'bands/neon-lanterns/setlists/nl-set-1');
+  assert.equal(ACCESS.paths.songNote('neon-lanterns', 'nl3', '101'), 'bands/neon-lanterns/members/nl3/songNotes/101');
+  assert.throws(() => ACCESS.paths.setlist('Neon Lanterns', 'x'), /Invalid band id/);
+  assert.throws(() => ACCESS.paths.setlist('neon-lanterns', '../velvet-static'), /Invalid setlist id/);
+  assert.throws(() => ACCESS.paths.songNote('neon-lanterns', 'nl3', 'a/b'), /Invalid song id/);
+});
+
+test('U3 permission matrix matches the intended roles', () => {
+  assert.equal(ACCESS.can(m('guest'), 'setlist.read'), true);
+  assert.equal(ACCESS.can(m('guest'), 'setlist.update'), false);
+  assert.equal(ACCESS.can(m('member'), 'setlist.update'), true);
+  assert.equal(ACCESS.can(m('member'), 'setlist.delete', { createdBy: 'm1' }), true);
+  assert.equal(ACCESS.can(m('member'), 'setlist.delete', { createdBy: 'm2' }), false);
+  assert.equal(ACCESS.can(m('admin'), 'setlist.delete', { createdBy: 'm2' }), true);
+  assert.equal(ACCESS.can(m('admin'), 'band.update'), false);
+  assert.equal(ACCESS.can(m('owner'), 'band.update'), true);
+  assert.equal(ACCESS.can(m('member', { status: 'removed' }), 'setlist.read'), false);
+  assert.equal(ACCESS.can(null, 'setlist.read'), false);
+  assert.equal(ACCESS.can(m('member'), 'unknown.action'), false);
+});
+
+test('U4 nobody can assign the owner role', () => {
+  for (const role of ACCESS.ROLES) {
+    assert.ok(!ACCESS.assignableRoles(m(role)).includes('owner'), role);
+  }
+  assert.deepEqual(ACCESS.assignableRoles(m('member')), []);
+});
+
+test('U5 normalizeSetlist accepts the existing app shape and drops unknown fields', () => {
+  const out = ACCESS.normalizeSetlist({ id: 1700000000001, name: ' Friday ', gd: '', songs: [{ t: 'A' }], created: 5, linkedGigId: 99, junk: 'x' });
+  assert.deepEqual(out, { id: '1700000000001', name: 'Friday', gd: '', songs: [{ t: 'A' }], created: 5, linkedGigId: '99' });
+  assert.throws(() => ACCESS.normalizeSetlist({ name: '  ', songs: [] }), /name is required/);
+});
+
+test('U6 setlist field list matches the rules allow-list', () => {
+  const rules = fs.readFileSync(RULES_PATH, 'utf8');
+  const match = rules.match(/function validSetlist\(\)[\s\S]*?hasOnly\(\[([^\]]+)\]\)/);
+  assert.ok(match, 'validSetlist hasOnly list found in rules');
+  const ruleFields = match[1].split(',').map((s) => s.trim().replace(/'/g, '')).sort();
+  assert.deepEqual(ruleFields, ACCESS.SETLIST_FIELDS.slice().sort());
+});
+
+test('U7 the live app does not load the proof module yet', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  assert.ok(!html.includes('oot-band-access.js'), 'index.html must not reference the proof module');
+});
+
+test('U8 openBand rejects without a user or a valid band id', async () => {
+  const fakeDb = { doc() { throw new Error('should not be called'); } };
+  await assert.rejects(ACCESS.openBand(fakeDb, { bandId: 'neon-lanterns' }), (e) => e.code === 'not-signed-in');
+  await assert.rejects(ACCESS.openBand(fakeDb, { bandId: 'BAD ID', uid: 'u' }), (e) => e.code === 'invalid-band-id');
+});

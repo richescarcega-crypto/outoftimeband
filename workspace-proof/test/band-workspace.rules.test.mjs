@@ -1,0 +1,301 @@
+// Private band workspace proof — emulator tests.
+// Run with: npm run test:rules   (starts a local Firestore emulator, project demo-oot-workspace)
+//
+// Every "cannot" test has a matching "can" control in the same group, so a denial
+// can't pass just because the setup is broken.
+
+import { test, describe, before, after, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import {
+  initializeTestEnvironment,
+  assertSucceeds,
+  assertFails
+} from '@firebase/rules-unit-testing';
+import { PROJECT_ID, BANDS, MEMBERS, SETLISTS, SONG_ID, NOTES } from './fixtures.mjs';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const require = createRequire(import.meta.url);
+const ACCESS = require('../../js/oot-band-access.js');
+const { paths } = ACCESS;
+
+if (!process.env.FIRESTORE_EMULATOR_HOST) {
+  throw new Error('FIRESTORE_EMULATOR_HOST is not set. Run via `npm run test:rules` so only the local emulator is used.');
+}
+if (!PROJECT_ID.startsWith('demo-')) {
+  throw new Error('Refusing to run: project id must start with demo- (emulator-only).');
+}
+
+let testEnv;
+
+function dbAs(member) {
+  return testEnv.authenticatedContext(member.uid).firestore();
+}
+function dbSignedOut() {
+  return testEnv.unauthenticatedContext().firestore();
+}
+function openAs(member, bandId) {
+  return ACCESS.openBand(dbAs(member), { bandId: bandId || member.bandId, uid: member.uid });
+}
+
+async function seed() {
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    for (const b of Object.values(BANDS)) {
+      await db.doc(paths.band(b.bandId)).set({ bandId: b.bandId, name: b.name, ownerUid: b.ownerUid });
+    }
+    for (const m of Object.values(MEMBERS)) {
+      await db.doc(paths.membership(m.bandId, m.uid)).set({
+        uid: m.uid, memberId: m.memberId, role: m.role, status: m.status, displayName: m.displayName
+      });
+    }
+    await db.doc(paths.setlist(BANDS.neon.bandId, SETLISTS.neon.id)).set(SETLISTS.neon);
+    await db.doc(paths.setlist(BANDS.velvet.bandId, SETLISTS.velvet.id)).set(SETLISTS.velvet);
+  });
+}
+
+before(async () => {
+  testEnv = await initializeTestEnvironment({
+    projectId: PROJECT_ID,
+    firestore: {
+      // OOT_RULES_FILE lets a mutation check run the same tests against a weakened copy.
+      rules: fs.readFileSync(process.env.OOT_RULES_FILE || path.join(__dirname, '..', 'firestore.rules'), 'utf8')
+    }
+  });
+});
+
+beforeEach(async () => {
+  await testEnv.clearFirestore();
+  await seed();
+});
+
+after(async () => {
+  if (testEnv) await testEnv.cleanup();
+});
+
+const NEON = BANDS.neon.bandId;
+const VELVET = BANDS.velvet.bandId;
+const A = MEMBERS.nlMemberA;
+const B = MEMBERS.nlMemberB;
+
+// ── 1. A musician can open their own band's setlist ─────────────────────────
+describe('R1 own band setlist', () => {
+  test('R1.1 member opens their band through the module and reads its setlist', async () => {
+    const band = await openAs(A);
+    assert.equal(band.bandId, NEON);
+    assert.equal(band.role, 'member');
+    const sl = await band.setlists.get(SETLISTS.neon.id);
+    assert.equal(sl.name, 'Friday at the Pier');
+    assert.equal(sl.songs.length, 2);
+  });
+
+  test('R1.2 member lists all of their band\'s setlists', async () => {
+    const band = await openAs(A);
+    const rows = await band.setlists.list();
+    assert.deepEqual(rows.map((r) => r.id), [SETLISTS.neon.id]);
+  });
+
+  test('R1.3 live listener delivers the setlist', async () => {
+    const band = await openAs(A);
+    const rows = await new Promise((resolve, reject) => {
+      const unsub = band.setlists.listen((r) => { unsub(); resolve(r); }, reject);
+    });
+    assert.equal(rows[0].name, 'Friday at the Pier');
+  });
+
+  test('R1.4 guest can read but not change the setlist', async () => {
+    const guest = await openAs(MEMBERS.nlGuest);
+    assert.equal((await guest.setlists.get(SETLISTS.neon.id)).name, 'Friday at the Pier');
+    assert.equal(guest.can('setlist.update'), false);
+    const db = dbAs(MEMBERS.nlGuest);
+    await assertFails(db.doc(paths.setlist(NEON, SETLISTS.neon.id)).set({ ...SETLISTS.neon, name: 'Guest rename' }));
+  });
+
+  test('R1.5 removed member is refused by the module and by the rules', async () => {
+    await assert.rejects(openAs(MEMBERS.nlRemoved), (e) => e.code === 'membership-inactive');
+    await assertFails(dbAs(MEMBERS.nlRemoved).doc(paths.setlist(NEON, SETLISTS.neon.id)).get());
+  });
+});
+
+// ── 2. That musician cannot read or change another band's setlist ───────────
+describe('R2 other band setlist', () => {
+  const otherSet = () => dbAs(A).doc(paths.setlist(VELVET, SETLISTS.velvet.id));
+
+  test('R2.0 control: Velvet Static\'s own member can read it', async () => {
+    await assertSucceeds(dbAs(MEMBERS.vsMember).doc(paths.setlist(VELVET, SETLISTS.velvet.id)).get());
+  });
+
+  test('R2.1 module refuses to open a band the musician is not in', async () => {
+    await assert.rejects(openAs(A, VELVET), (e) => e.code === 'not-a-member');
+  });
+
+  test('R2.2 cannot read the other band\'s setlist', async () => {
+    await assertFails(otherSet().get());
+  });
+
+  test('R2.3 cannot list the other band\'s setlists', async () => {
+    await assertFails(dbAs(A).collection(paths.setlists(VELVET)).get());
+  });
+
+  test('R2.4 cannot edit the other band\'s setlist', async () => {
+    await assertFails(otherSet().set({ ...SETLISTS.velvet, name: 'Hijacked' }));
+    await assertFails(otherSet().update({ name: 'Hijacked' }));
+  });
+
+  test('R2.5 cannot delete the other band\'s setlist', async () => {
+    await assertFails(otherSet().delete());
+  });
+
+  test('R2.6 cannot add a setlist to the other band', async () => {
+    await assertFails(dbAs(A).doc(paths.setlist(VELVET, 'planted')).set({
+      name: 'Planted', songs: [], createdBy: A.memberId, created: 1
+    }));
+  });
+
+  test('R2.7 cannot read the other band\'s profile or roster', async () => {
+    await assertFails(dbAs(A).doc(paths.band(VELVET)).get());
+    await assertFails(dbAs(A).collection(paths.band(VELVET) + '/memberships').get());
+  });
+
+  test('R2.8 other band\'s setlist is unchanged after all attempts', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const snap = await ctx.firestore().doc(paths.setlist(VELVET, SETLISTS.velvet.id)).get();
+      assert.equal(snap.data().name, 'Spring Showcase');
+    });
+  });
+});
+
+// ── 3. Shared setlist, private personal notes ───────────────────────────────
+describe('R3 shared setlist, private notes', () => {
+  test('R3.1 member A edits the setlist and member B sees the change', async () => {
+    const a = await openAs(A);
+    const sl = await a.setlists.get(SETLISTS.neon.id);
+    sl.songs.push({ id: 's3', t: 'Midnight Ferry', d: '3:55', k: 'G', n: '', libId: 103 });
+    await a.setlists.save(sl);
+
+    const b = await openAs(B);
+    const seen = await b.setlists.get(SETLISTS.neon.id);
+    assert.deepEqual(seen.songs.map((s) => s.t), ['Lantern Light', 'Harbor Static', 'Midnight Ferry']);
+    assert.equal(seen.updatedBy, A.memberId);
+    assert.equal(seen.createdBy, 'nl1', 'creator is preserved on edit');
+  });
+
+  test('R3.2 member B creates a setlist and member A can open it', async () => {
+    const b = await openAs(B);
+    const saved = await b.setlists.save({ name: 'Wedding — Sat', songs: [] });
+    assert.equal(saved.createdBy, B.memberId);
+    const a = await openAs(A);
+    assert.equal((await a.setlists.get(saved.id)).name, 'Wedding — Sat');
+  });
+
+  test('R3.3 each member reads back their own note', async () => {
+    const a = await openAs(A);
+    const b = await openAs(B);
+    await a.notes.save(SONG_ID, NOTES.memberA);
+    await b.notes.save(SONG_ID, NOTES.memberB);
+    assert.equal(await a.notes.get(SONG_ID), NOTES.memberA);
+    assert.equal(await b.notes.get(SONG_ID), NOTES.memberB);
+  });
+
+  test('R3.4 member B cannot read member A\'s note', async () => {
+    await (await openAs(A)).notes.save(SONG_ID, NOTES.memberA);
+    await assertFails(dbAs(B).doc(paths.songNote(NEON, A.memberId, SONG_ID)).get());
+    await assertFails(dbAs(B).collection(paths.songNotes(NEON, A.memberId)).get());
+  });
+
+  test('R3.5 member B cannot write or delete member A\'s note', async () => {
+    await (await openAs(A)).notes.save(SONG_ID, NOTES.memberA);
+    const ref = dbAs(B).doc(paths.songNote(NEON, A.memberId, SONG_ID));
+    await assertFails(ref.set({ text: 'overwritten', updatedAt: 1 }));
+    await assertFails(ref.delete());
+    assert.equal(await (await openAs(A)).notes.get(SONG_ID), NOTES.memberA);
+  });
+
+  test('R3.6 band owner and admin also cannot read a member\'s personal note', async () => {
+    await (await openAs(A)).notes.save(SONG_ID, NOTES.memberA);
+    await assertFails(dbAs(MEMBERS.nlOwner).doc(paths.songNote(NEON, A.memberId, SONG_ID)).get());
+    await assertFails(dbAs(MEMBERS.nlAdmin).doc(paths.songNote(NEON, A.memberId, SONG_ID)).get());
+  });
+
+  test('R3.7 a member of another band cannot read the note', async () => {
+    await (await openAs(A)).notes.save(SONG_ID, NOTES.memberA);
+    await assertFails(dbAs(MEMBERS.vsMember).doc(paths.songNote(NEON, A.memberId, SONG_ID)).get());
+  });
+
+  test('R3.8 member can delete only setlists they created; admin can delete any', async () => {
+    const b = await openAs(B);
+    const mine = await b.setlists.save({ name: 'B scratch list', songs: [] });
+    await assertFails(dbAs(B).doc(paths.setlist(NEON, SETLISTS.neon.id)).delete());
+    await assertSucceeds(dbAs(B).doc(paths.setlist(NEON, mine.id)).delete());
+    await assertSucceeds(dbAs(MEMBERS.nlAdmin).doc(paths.setlist(NEON, SETLISTS.neon.id)).delete());
+  });
+
+  test('R3.9 member cannot rewrite a setlist\'s creator', async () => {
+    await assertFails(dbAs(A).doc(paths.setlist(NEON, SETLISTS.neon.id)).set({ ...SETLISTS.neon, createdBy: A.memberId }));
+  });
+});
+
+// ── 4. Signed-out visitor has no access; no self-promotion to owner ─────────
+describe('R4 signed-out visitor and owner protection', () => {
+  test('R4.1 signed-out visitor cannot read a band, roster, setlist or note', async () => {
+    await (await openAs(A)).notes.save(SONG_ID, NOTES.memberA);
+    const db = dbSignedOut();
+    await assertFails(db.doc(paths.band(NEON)).get());
+    await assertFails(db.collection(paths.band(NEON) + '/memberships').get());
+    await assertFails(db.doc(paths.membership(NEON, A.uid)).get());
+    await assertFails(db.doc(paths.setlist(NEON, SETLISTS.neon.id)).get());
+    await assertFails(db.collection(paths.setlists(NEON)).get());
+    await assertFails(db.doc(paths.songNote(NEON, A.memberId, SONG_ID)).get());
+  });
+
+  test('R4.2 signed-out visitor cannot create, change or delete anything', async () => {
+    const db = dbSignedOut();
+    await assertFails(db.doc(paths.setlist(NEON, 'planted')).set({ name: 'x', songs: [], createdBy: 'nl1' }));
+    await assertFails(db.doc(paths.setlist(NEON, SETLISTS.neon.id)).update({ name: 'x' }));
+    await assertFails(db.doc(paths.setlist(NEON, SETLISTS.neon.id)).delete());
+    await assertFails(db.doc(paths.membership(NEON, 'uid-stranger')).set({ uid: 'uid-stranger', memberId: 'x', role: 'owner', status: 'active' }));
+    await assertFails(db.doc(paths.band('new-band')).set({ name: 'x', ownerUid: 'uid-stranger' }));
+  });
+
+  test('R4.3 module refuses to open a band without a signed-in user', async () => {
+    await assert.rejects(ACCESS.openBand(dbSignedOut(), { bandId: NEON, uid: '' }), (e) => e.code === 'not-signed-in');
+  });
+
+  test('R4.4 member cannot make themselves owner (or admin) of their membership', async () => {
+    const ref = dbAs(A).doc(paths.membership(NEON, A.uid));
+    await assertSucceeds(ref.get()); // control: can read own membership
+    await assertFails(ref.update({ role: 'owner' }));
+    await assertFails(ref.update({ role: 'admin' }));
+    await assertFails(ref.set({ uid: A.uid, memberId: A.memberId, role: 'owner', status: 'active', displayName: A.displayName }));
+  });
+
+  test('R4.5 member cannot take the band\'s ownerUid', async () => {
+    await assertFails(dbAs(A).doc(paths.band(NEON)).update({ ownerUid: A.uid }));
+  });
+
+  test('R4.6 member cannot add themselves as owner of another band', async () => {
+    await assertFails(dbAs(A).doc(paths.membership(VELVET, A.uid)).set({
+      uid: A.uid, memberId: 'vs9', role: 'owner', status: 'active', displayName: A.displayName
+    }));
+  });
+
+  test('R4.7 admin cannot make themselves or anyone else owner, or demote the owner', async () => {
+    const admin = dbAs(MEMBERS.nlAdmin);
+    await assertFails(admin.doc(paths.membership(NEON, MEMBERS.nlAdmin.uid)).update({ role: 'owner' }));
+    await assertFails(admin.doc(paths.membership(NEON, A.uid)).update({ role: 'owner' }));
+    await assertFails(admin.doc(paths.membership(NEON, MEMBERS.nlOwner.uid)).update({ role: 'member' }));
+    await assertFails(admin.doc(paths.band(NEON)).update({ ownerUid: MEMBERS.nlAdmin.uid }));
+  });
+
+  test('R4.8 control: admin can change another member to guest; owner can rename the band', async () => {
+    await assertSucceeds(dbAs(MEMBERS.nlAdmin).doc(paths.membership(NEON, B.uid)).update({ role: 'guest' }));
+    await assertSucceeds(dbAs(MEMBERS.nlOwner).doc(paths.band(NEON)).update({ name: 'The Neon Lanterns (Live)' }));
+  });
+
+  test('R4.9 member cannot change roles of other members', async () => {
+    await assertFails(dbAs(A).doc(paths.membership(NEON, B.uid)).update({ role: 'guest' }));
+  });
+});

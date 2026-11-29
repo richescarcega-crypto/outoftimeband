@@ -1,0 +1,96 @@
+rules_version = '2';
+
+// Private band workspace rules — PROOF ONLY.
+// Used by the local Firestore emulator with project "demo-oot-workspace".
+// Never deploy these to the production project: they cover only the workspace
+// paths below and would deny every legacy collection the r968 app uses.
+//
+// Mirrors js/oot-band-access.js (PERMISSIONS, SETLIST_FIELDS, LIMITS).
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── Helpers ─────────────────────────────────────────────────────────
+    function signedIn() {
+      return request.auth != null;
+    }
+    function membershipPath(bandId) {
+      return /databases/$(database)/documents/bands/$(bandId)/memberships/$(request.auth.uid);
+    }
+    function membership(bandId) {
+      return get(membershipPath(bandId)).data;
+    }
+    function activeMember(bandId) {
+      return signedIn()
+        && exists(membershipPath(bandId))
+        && membership(bandId).status == 'active';
+    }
+    function hasRole(bandId, roles) {
+      return activeMember(bandId) && membership(bandId).role in roles;
+    }
+    function myMemberId(bandId) {
+      return membership(bandId).memberId;
+    }
+
+    function validSetlist() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['id', 'name', 'gd', 'songs', 'created', 'linkedGigId', 'createdBy', 'updatedAt', 'updatedBy'])
+        && d.keys().hasAll(['name', 'songs', 'createdBy'])
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 120
+        && d.songs is list && d.songs.size() <= 300
+        && d.createdBy is string;
+    }
+
+    function validNote() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['text', 'updatedAt'])
+        && d.text is string && d.text.size() <= 5000;
+    }
+
+    // Everything not matched below is denied (Firestore default).
+
+    match /bands/{bandId} {
+      allow get: if activeMember(bandId);
+      // Bands are created and ownership is transferred only by trusted server code.
+      allow list, create, delete: if false;
+      allow update: if hasRole(bandId, ['owner'])
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['ownerUid', 'bandId']);
+
+      // ── Memberships: one document per signed-in account, keyed by uid ──
+      match /memberships/{uid} {
+        // You can read your own membership; owners/admins can read the band's.
+        allow get: if signedIn() && (uid == request.auth.uid || hasRole(bandId, ['owner', 'admin']));
+        allow list: if hasRole(bandId, ['owner', 'admin']);
+        // Created by server code (invite / claim flow). Never by a client.
+        allow create, delete: if false;
+        // Owners/admins may change someone else's role or status, but nobody
+        // can grant or take 'owner', and nobody can edit their own membership.
+        allow update: if hasRole(bandId, ['owner', 'admin'])
+          && uid != request.auth.uid
+          && resource.data.role != 'owner'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'status'])
+          && request.resource.data.role in ['admin', 'member', 'guest']
+          && request.resource.data.status in ['active', 'removed'];
+      }
+
+      // ── Setlists: shared by the whole band ──
+      match /setlists/{setlistId} {
+        allow read: if activeMember(bandId);
+        allow create: if hasRole(bandId, ['owner', 'admin', 'member'])
+          && validSetlist()
+          && request.resource.data.createdBy == myMemberId(bandId);
+        allow update: if hasRole(bandId, ['owner', 'admin', 'member'])
+          && validSetlist()
+          && request.resource.data.createdBy == resource.data.createdBy;
+        allow delete: if hasRole(bandId, ['owner', 'admin'])
+          || (hasRole(bandId, ['member']) && resource.data.createdBy == myMemberId(bandId));
+      }
+
+      // ── Personal song notes: only the member who wrote them ──
+      match /members/{memberId}/songNotes/{songId} {
+        allow read, delete: if activeMember(bandId) && myMemberId(bandId) == memberId;
+        allow create, update: if activeMember(bandId) && myMemberId(bandId) == memberId && validNote();
+      }
+    }
+  }
+}
