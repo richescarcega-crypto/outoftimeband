@@ -3722,16 +3722,19 @@ body.light #song-info-modal .moh button{
   scroll-margin-top:86px !important;
   scroll-margin-bottom:calc(190px + env(safe-area-inset-bottom)) !important;
 }
-#song-info-modal:focus-within .mo{
+/* Keyboard layout applies only while a text field has focus. (r968 used :focus-within,
+   which also matched tapped buttons such as BAND / MINE, shifting the form between
+   press and release so the tap missed.) */
+#song-info-modal:has(input:focus, textarea:focus, select:focus) .mo{
   max-height:calc(100dvh - 62px - env(safe-area-inset-bottom)) !important;
   padding-bottom:calc(28px + env(safe-area-inset-bottom)) !important;
 }
 @media (max-width:520px){
-  #song-info-modal:focus-within{
+  #song-info-modal:has(input:focus, textarea:focus, select:focus){
     padding-top:calc(44px + env(safe-area-inset-top)) !important;
     padding-bottom:calc(8px + env(safe-area-inset-bottom)) !important;
   }
-  #song-info-modal:focus-within .mo{
+  #song-info-modal:has(input:focus, textarea:focus, select:focus) .mo{
     max-height:calc(100dvh - 54px - env(safe-area-inset-bottom)) !important;
   }
 }
@@ -19436,6 +19439,7 @@ body.light #whats-new-skip-pill{
 <script src="js/oot-band-access.js"></script>
 <script src="js/oot-setlist-store.js"></script>
 <script src="js/oot-gig-store.js"></script>
+<script src="js/oot-song-store.js"></script>
 <script>
 "use strict";
 // ── KNOWN DEAD CODE (future cleanup) ──────────────────────────────────
@@ -26992,13 +26996,20 @@ function ootSwitchBand(bandId){
   gigDetails = {};
   gigDebriefs = {};
   agendas = {};
+  if(_ootSongStoreInstance){ try { _ootSongStoreInstance.dispose(); } catch(e){} }
+  _ootSongStoreInstance = null;
+  library = [];
+  songDetails = {};
+  personalNotes = {};
+  editingSongId = null;
+  try { hidePicker(); } catch(e){}
   _eventsHasInit = false;
   _knownEventIds = {};
   if(countdownInterval){ clearInterval(countdownInterval); countdownInterval = null; }
   try { var ngcTitle = document.getElementById('ngc-title'); if(ngcTitle) ngcTitle.innerHTML = ''; } catch(e){}
   try { closeDayDrawer(); } catch(e){}
   try { if(typeof _setHeaderNextGigStandaloneMode === 'function') _setHeaderNextGigStandaloneMode(false); } catch(e){}
-  ['gig-detail-modal','evm','proposal-modal','agenda-modal','flyer-modal'].forEach(function(id){ try { if(document.getElementById(id)) clM(id); } catch(e){} });
+  ['gig-detail-modal','evm','proposal-modal','agenda-modal','flyer-modal','song-info-modal','song-resources-modal'].forEach(function(id){ try { if(document.getElementById(id)) clM(id); } catch(e){} });
   if(_ootGigStoreInstance){ try { _ootGigStoreInstance.dispose(); } catch(e){} }
   _ootGigStoreInstance = null;
   _ootSetlistStoreInstance = null;
@@ -27019,7 +27030,9 @@ function ootSwitchBand(bandId){
   listenEvents();
   listenAgendas();
   listenGigDebriefs();
+  listenLibrary();
   try { rHome(); } catch(e){}
+  try { if(document.getElementById('sc-songs').classList.contains('on')) rLib(); } catch(e){}
   try { if(document.getElementById('sc-cal').classList.contains('on')) rCal(); } catch(e){}
   try { if(document.getElementById('sc-sets').classList.contains('on')) rSets(); } catch(e){}
 }
@@ -30678,10 +30691,10 @@ function _ootListenScoped(name, attach){
     if(typeof unsub === 'function') _ootBandListenerUnsubs.push(unsub);
   }, function(){});
 }
-function _ootBandWriteFailed(err){
+function _ootBandWriteFailed(err, noun){
   try { console.warn('[band] write failed', err); } catch(e){}
   var code = err && (err.code || (err.cause && err.cause.code));
-  var text = code === 'permission-denied' ? 'You don\'t have permission to change this event.'
+  var text = code === 'permission-denied' ? 'You don\'t have permission to change this ' + (noun || 'event') + '.'
     : (code === 'unavailable' ? 'No connection. Check your signal and try again.' : 'Could not save the change.');
   toast('Not saved — ' + text, {tone:'error', duration:5000});
 }
@@ -30690,11 +30703,11 @@ function _ootAfterWrite(pending, onSuccess){
   if(!_ootIsBandMode()){ onSuccess(); return; }
   Promise.resolve(pending).then(function(){ onSuccess(); }, function(){});
 }
-function _ootBandWrite(fn){
+function _ootBandWrite(fn, noun){
   if(!_ootIsBandMode()) return fn();
   var p;
-  try { p = fn(); } catch(err){ _ootBandWriteFailed(err); return Promise.reject(err); }
-  p.catch(_ootBandWriteFailed);
+  try { p = fn(); } catch(err){ _ootBandWriteFailed(err, noun); return Promise.reject(err); }
+  p.catch(function(err){ _ootBandWriteFailed(err, noun); });
   return p;
 }
 
@@ -34184,6 +34197,7 @@ function openSetlistRemoveSongMenu(setId){
         e.stopPropagation();
         appConfirm({
           title: 'Remove from setlist?',
+          okLabel: 'REMOVE',
           message: 'Remove “' + songTitle + '” from this setlist? This will not delete it from the Songs library.'
         }).then(function(ok){
           if(!ok) return;
@@ -34938,7 +34952,7 @@ function commitImportSongs(){
       for(var i = 0; i < newSongs.length; i += CHUNK){
         var slice = newSongs.slice(i, i + CHUNK);
         var batch = db.batch();
-        slice.forEach(function(s){ batch.set(db.collection('library').doc(String(s.id)), s); });
+        slice.forEach(function(s){ batch.set(_ootBandScopedCollection('library').doc(String(s.id)), s); });
         batch.commit().catch(function(err){ try{ console.warn('[import songs] Firestore batch failed', err); }catch(e){} });
       }
     } catch(e){}
@@ -35011,16 +35025,24 @@ function renderDeleteSongsList(){
 function deleteSelectedSongs(){
   var ids=_deleteSongsSelectedIds();
   if(!ids.length){ toast('Select at least one song to delete', {tone:'error'}); return; }
-  appConfirm({title:'Delete selected songs?', message:'Remove '+ids.length+' song'+(ids.length===1?'':'s')+' from the shared library?'}).then(function(ok){
+  var onSetlists = ids.filter(function(id){ return window.OOT_SONG_STORE.setlistsUsingSong(sets, id).length > 0; }).length;
+  var delMsg = 'Delete '+ids.length+' song'+(ids.length===1?'':'s')+' from the song library?' +
+    (onSetlists ? (' '+onSetlists+' of them '+(onSetlists===1?'is':'are')+' on setlists, which keep their copy (title, key and length as added).') : ' None of them are on a setlist.');
+  appConfirm({title:'Delete selected songs?', message:delMsg, okLabel:'DELETE'}).then(function(ok){
     if(!ok){ clearDeleteSongsSelection(); return; }
+    var pending = [];
     ids.forEach(function(id){
       var raw=library.find(function(s){return String(s.id)===String(id);});
-      if(raw){ try{ _deleteLibrarySong(raw.id); }catch(e){} }
+      if(raw){ pending.push(_deleteLibrarySong(raw.id)); }
       library=library.filter(function(s){return String(s.id)!==String(id);});
     });
     closeDeleteSongsModal();
     if(typeof rLib==='function') rLib();
-    toast('Deleted '+ids.length+' song'+(ids.length===1?'':'s'), {tone:'success'});
+    Promise.all(pending).then(function(){
+      toast('Deleted '+ids.length+' song'+(ids.length===1?'':'s'), {tone:'success'});
+    }, function(err){
+      toast('Not deleted — ' + _ootSongWriteErrorText(err), {tone:'error', duration:5000});
+    });
   });
 }
 
@@ -35428,7 +35450,7 @@ function _csvExecuteImport(){
       if(row.key) existing.key = row.key;
       if(row.bpm) existing.bpm = row.bpm;
       if(row.dur) existing.dur = row.dur;
-      libBatchOps.push({ref: db.collection('library').doc(String(existing.id)), data: existing});
+      libBatchOps.push({ref: _ootBandScopedCollection('library').doc(String(existing.id)), data: existing});
       // Mirror into songdetails too (so song info modal shows them)
       var detExisting = (typeof songDetails !== 'undefined' && songDetails[String(existing.id)]) || {};
       var detUpdated = Object.assign({}, detExisting, {
@@ -35436,7 +35458,7 @@ function _csvExecuteImport(){
         bpm: existing.bpm || detExisting.bpm || 0,
         dur: existing.dur || detExisting.dur || ''
       });
-      detBatchOps.push({ref: db.collection('songdetails').doc(String(existing.id)), data: detUpdated});
+      detBatchOps.push({ref: _ootBandScopedCollection('songdetails').doc(String(existing.id)), data: detUpdated});
       if(typeof songDetails !== 'undefined') songDetails[String(existing.id)] = detUpdated;
       st.updated++;
       return;
@@ -35453,10 +35475,10 @@ function _csvExecuteImport(){
       addedBy: (typeof ME !== 'undefined' ? ME : null)
     };
     library.push(newSong);
-    libBatchOps.push({ref: db.collection('library').doc(String(newId)), data: newSong});
+    libBatchOps.push({ref: _ootBandScopedCollection('library').doc(String(newId)), data: newSong});
     if(row.key || row.bpm || row.dur){
       var detNew = {key:row.key||'', bpm:row.bpm||0, dur:row.dur||''};
-      detBatchOps.push({ref: db.collection('songdetails').doc(String(newId)), data: detNew});
+      detBatchOps.push({ref: _ootBandScopedCollection('songdetails').doc(String(newId)), data: detNew});
       if(typeof songDetails !== 'undefined') songDetails[String(newId)] = detNew;
     }
     st.added++;
@@ -36063,7 +36085,7 @@ function rEd() {
       editDelBtn.textContent = 'Remove';
       editDelBtn.onclick = (function(id, title){ return function(e){
         e.stopPropagation();
-        appConfirm({title:'Remove from setlist?', message:'Take "'+title+'" out of this setlist?'}).then(function(ok){ if(ok){ rmS(id).then(function(saved){ if(saved) toast('Removed from setlist',{tone:'success'}); }); } });
+        appConfirm({title:'Remove from setlist?', message:'Take "'+title+'" out of this setlist? It stays in the Songs library.', okLabel:'REMOVE'}).then(function(ok){ if(ok){ rmS(id).then(function(saved){ if(saved) toast('Removed from setlist',{tone:'success'}); }); } });
       }; })(sg.id, sg.t);
       div.appendChild(doneBtn);
       div.appendChild(editDelBtn);
@@ -36146,7 +36168,7 @@ function rEd() {
       rmBtn.innerHTML = '&#128465;';
       rmBtn.onclick = (function(id, title){ return function(e){
         e.stopPropagation();
-        appConfirm({title:'Remove from setlist?', message:'Take "'+title+'" out of this setlist?'}).then(function(ok){ if(ok){ rmS(id).then(function(saved){ if(saved) toast('Removed from setlist',{tone:'success'}); }); } });
+        appConfirm({title:'Remove from setlist?', message:'Take "'+title+'" out of this setlist? It stays in the Songs library.', okLabel:'REMOVE'}).then(function(ok){ if(ok){ rmS(id).then(function(saved){ if(saved) toast('Removed from setlist',{tone:'success'}); }); } });
       }; })(sg.id, sg.t);
 
       div.appendChild(grip);
@@ -39276,7 +39298,9 @@ function rLib() {
   var countEl = document.getElementById('lib-count');
   if(countEl) countEl.textContent = songs.length + ' songs';
   if(!songs.length){
-    el.innerHTML='<div class="song-no-results">No songs match your search.</div>';
+    el.innerHTML = (library.length || q)
+      ? '<div class="song-no-results">No songs match your search.</div>'
+      : '<div class="song-no-results" data-library-state="empty">No songs yet. Use ⋮ → Add New Song to add your first song.</div>';
     return;
   }
   songs.forEach(function(s){
@@ -39485,11 +39509,28 @@ function showAddSongForm(){
 function clearSearch(){document.getElementById('song-search').value='';rLib();}
 function playYT(query){_openExternalUrl('https://www.youtube.com/results?search_query='+encodeURIComponent(query));}
 function cnfDel(id){
-  appConfirm({title:'Delete from library?', message:'Remove this song from the library?'}).then(function(ok){
-    if(ok){ dlLib(id); toast('Song removed', {tone:'success'}); }
+  var cs = library.find(function(x){ return x.id === id; });
+  var used = window.OOT_SONG_STORE.setlistsUsingSong(sets, id).length;
+  appConfirm({title:'Delete from library?', message:window.OOT_SONG_STORE.deleteMessage(cs ? cs.title : '', used), okLabel:'DELETE'}).then(function(ok){
+    if(ok){ _ootConfirmSongDeleted(dlLib(id)); }
   });
 }
-function dlLib(id){library=library.filter(function(s){return s.id!==id;});_deleteLibrarySong(id);rLib();}
+// Removes the song from the library only. Setlists keep their own copy of the song
+// (title, key, length as added), so they are not changed. Returns the delete promise.
+function dlLib(id){library=library.filter(function(s){return s.id!==id;});var p=_deleteLibrarySong(id);rLib();return p;}
+function _ootConfirmSongDeleted(pending){
+  Promise.resolve(pending).then(function(){
+    toast('Song deleted from library', {tone:'success'});
+  }, function(err){
+    toast('Not deleted — ' + _ootSongWriteErrorText(err), {tone:'error', duration:5000});
+  });
+}
+function _ootSongWriteErrorText(err){
+  var code = err && (err.code || (err.cause && err.cause.code));
+  if(code === 'permission-denied') return 'You don\'t have permission to change this song.';
+  if(code === 'unavailable') return 'No connection. Check your signal and try again.';
+  return 'Could not save the change.';
+}
 function adLibSong(){
   var t=document.getElementById('lib-title').value.trim();if(!t)return;
   // r38: build, push locally for immediate UI, then persist to Firestore
@@ -39519,6 +39560,8 @@ function _personalNoteKey(songId, name){
 }
 
 function listenPersonalNotes(){
+  // Private-band mode: only this member's notes (bands/{b}/members/{me}/songNotes), from the song store.
+  if(_ootIsBandMode()) return;
   if(!myName) return;
   if(_personalNotesUnsub){ try{ _personalNotesUnsub(); }catch(e){} }
   var safe = String(myName).replace(/\s+/g,'_').replace(/[\/\\.#\$\[\]"']/g,'');
@@ -39573,6 +39616,7 @@ function setNotesMode(mode){
 }
 
 function listenSongDetails(){
+  if(_ootIsBandMode()) return; // filled by _ootListenBandSongs()
   db.collection('songdetails').onSnapshot(function(snap){
     snap.forEach(function(doc){ 
       songDetails[doc.id] = doc.data();
@@ -39610,6 +39654,7 @@ function listenSongDetails(){
 //     boot-time fallback if Firestore is slow.
 function _seedLibraryToFirestore(){
   if(!db) return;
+  if(_ootIsBandMode()) return; // private bands start empty and never seed
   if(!Array.isArray(library) || !library.length) return;
   try {
     var batch = db.batch();
@@ -39630,6 +39675,7 @@ function _seedLibraryToFirestore(){
 
 function listenLibrary(){
   if(!db) return;
+  if(_ootIsBandMode()){ _ootListenBandSongs(); return; }
   db.collection('library').onSnapshot(function(snap){
     // First-load seed: empty Firestore + no flag means we're the first to populate.
     if(snap.empty){
@@ -39677,20 +39723,75 @@ function listenLibrary(){
   });
 }
 
-// r38: Helper used by mutation sites to persist a library item.
-function _saveLibrarySong(s){
-  if(!db || !s || s.id == null) return;
-  try {
-    db.collection('library').doc(String(s.id)).set(s, {merge: false}).catch(function(){});
-  } catch(e){}
+// ── Song data (js/oot-song-store.js) ─────────────────────────────────────
+// Legacy (r968): the shared library / songdetails / songpersonal listeners above.
+// Private-band mode: the band's library and song details plus this member's own
+// notes, all from the song store. `library` starts empty (no built-in songs, no seed).
+var _ootSongStoreInstance = null;
+function _ootSongStore(){
+  if(_ootSongStoreInstance) return _ootSongStoreInstance;
+  if(!window.OOT_SONG_STORE) throw new Error('Song store module is not loaded');
+  var setlistStore = _ootSetlistStore();
+  _ootSongStoreInstance = window.OOT_SONG_STORE.create({
+    config: (typeof window.OOT_DATA_CONFIG !== 'undefined') ? window.OOT_DATA_CONFIG : null,
+    getSession: function(){ return setlistStore.ready; }
+  });
+  return _ootSongStoreInstance;
+}
+function _ootListenBandSongs(){
+  var gen = _ootBandListenerGen;
+  library = [];
+  songDetails = {};
+  personalNotes = {};
+  var st;
+  try { st = _ootSongStore(); } catch(e){ return; }
+  function apply(){
+    if(gen !== _ootBandListenerGen) return;
+    if(st.status() !== 'ready') return;
+    library = JSON.parse(JSON.stringify(st.library() || []));
+    songDetails = JSON.parse(JSON.stringify(st.details() || {}));
+    personalNotes = JSON.parse(JSON.stringify(st.myNotes() || {}));
+    var songsSc = document.getElementById('sc-songs');
+    if(songsSc && songsSc.classList.contains('on') && typeof rLib === 'function') rLib();
+    var setsSc = document.getElementById('sc-sets');
+    if(setsSc && setsSc.classList.contains('on')){
+      if(setsViewState==='edit' && aSL) rEd();
+      else rSets();
+    }
+    var picker = document.getElementById('song-picker');
+    if(picker && picker.style.display !== 'none' && typeof rPicker === 'function') rPicker();
+  }
+  _ootBandListenerUnsubs.push(st.listen(apply));
+  if(st.status() === 'ready') apply();
+}
+/** Personal note for the current musician. Legacy: r968's songpersonal doc. Band: own songNotes only. */
+function _ootSavePersonalNote(songId, text){
+  if(!_ootIsBandMode()){
+    return db.collection('songpersonal').doc(_personalNoteKey(songId, myName)).set({
+      songId: String(songId),
+      member: myName,
+      notes: text
+    }).catch(function(){});
+  }
+  return _ootBandWrite(function(){ return _ootSongStore().saveMyNote(songId, text); }, 'song');
 }
 
-// r38: Helper used by dlLib to delete a library item.
-function _deleteLibrarySong(id){
-  if(!db || id == null) return;
+// r38: Helper used by mutation sites to persist a library item.
+function _saveLibrarySong(s){
+  if(!db || !s || s.id == null) return Promise.resolve();
+  if(_ootIsBandMode()) return _ootBandWrite(function(){ return _ootBandScopedCollection('library').doc(String(s.id)).set(s, {merge: false}); }, 'song');
   try {
-    db.collection('library').doc(String(id)).delete().catch(function(){});
-  } catch(e){}
+    return db.collection('library').doc(String(s.id)).set(s, {merge: false}).catch(function(){});
+  } catch(e){ return Promise.resolve(); }
+}
+
+// r38: Helper used by dlLib to delete a library item. Rejects if the delete fails,
+// so callers only report success after it is confirmed.
+function _deleteLibrarySong(id){
+  if(!db || id == null) return Promise.resolve();
+  try {
+    return _ootBandScopedCollection('library').doc(String(id)).delete();
+  } catch(e){ return Promise.reject(e); }
 }
 
 
@@ -39732,7 +39833,17 @@ function clearYTLink(){
   songDetails[String(editingSongId)] = det;
   var s = library.find(function(x){return x.id===editingSongId;});
   if(s) s.yt = '';
-  db.collection('songdetails').doc(String(editingSongId)).set(det, {merge:true});
+  _ootSongDetailsWrite(editingSongId, det, {merge:true});
+}
+/** Song details write. Legacy: r968's shared songdetails doc. Band: the band's copy, with an error if refused. */
+function _ootSongDetailsWrite(songId, det, opts){
+  if(!_ootIsBandMode()){
+    return opts ? db.collection('songdetails').doc(String(songId)).set(det, opts) : db.collection('songdetails').doc(String(songId)).set(det);
+  }
+  return _ootBandWrite(function(){
+    var ref = _ootBandScopedCollection('songdetails').doc(String(songId));
+    return opts ? ref.set(det, opts) : ref.set(det);
+  }, 'song');
 }
 function saveSongInfo(){
   var newTitle = _ootTitleCaseText(document.getElementById('si-title-edit').value.trim());
@@ -39763,7 +39874,7 @@ function saveSongInfo(){
     library.push(newSong);
     _saveLibrarySong(newSong);  // r38: persist library row
     // Save details to Firebase
-    db.collection('songdetails').doc(String(newSong.id)).set({
+    _ootSongDetailsWrite(newSong.id, {
       keys: newSong.keys,
       key: newSong.key,
       bpm: newSong.bpm,
@@ -39776,12 +39887,9 @@ function saveSongInfo(){
       notes: bandNotesAdd
     });
     // Save personal note if any
-    if(mineNotesAdd && myName){
-      db.collection('songpersonal').doc(_personalNoteKey(newSong.id, myName)).set({
-        songId: String(newSong.id),
-        member: myName,
-        notes: mineNotesAdd
-      }).catch(function(){});
+    if(mineNotesAdd && (myName || _ootIsBandMode())){
+      _ootSavePersonalNote(newSong.id, mineNotesAdd);
+      if(_ootIsBandMode()) personalNotes[String(newSong.id)] = mineNotesAdd;
     }
     clM('song-info-modal');
     rLib();
@@ -39823,15 +39931,11 @@ function saveSongInfo(){
   _applySITitle(newTitle || s.title);
   var artistDisp = document.getElementById('si-artist-display');
   if(artistDisp) artistDisp.textContent = newArtist || (s ? (s.artist||'') : '');
-  db.collection('songdetails').doc(String(editingSongId)).set(det);
+  _ootSongDetailsWrite(editingSongId, det);
   songDetails[String(editingSongId)] = det;
   // Save personal note for the current user
-  if(myName){
-    db.collection('songpersonal').doc(_personalNoteKey(editingSongId, myName)).set({
-      songId: String(editingSongId),
-      member: myName,
-      notes: newMineNotes
-    }).catch(function(){});
+  if(myName || _ootIsBandMode()){
+    _ootSavePersonalNote(editingSongId, newMineNotes);
     personalNotes[String(editingSongId)] = newMineNotes;
   }
   clM('song-info-modal');
@@ -39915,12 +40019,13 @@ function showSongInfo(id) {
     dBtn.onclick = (function(songId, songTitle){ return function(){
       appConfirm({
         title: 'Delete from library?',
-        message: 'Remove "' + songTitle + '" from the library? It will also be removed from any setlists.'
+        message: window.OOT_SONG_STORE.deleteMessage(songTitle, window.OOT_SONG_STORE.setlistsUsingSong(sets, songId).length),
+        okLabel: 'DELETE'
       }).then(function(ok){
         if(ok){
-          dlLib(songId);
+          var pendingDel = dlLib(songId);
           clM('song-info-modal');
-          toast('Song removed', {tone:'success'});
+          _ootConfirmSongDeleted(pendingDel);
         }
       });
     }; })(id, s.title || 'this song');
@@ -39951,6 +40056,11 @@ function showSongInfo(id) {
   _siNotesDraft.band = det.notes || s.notes || '';
   _siNotesDraft.mine = personalNotes[String(id)] || '';
   notesMode = 'band'; // reset; setNotesMode applies styling + populates textarea
+  // setNotesMode first copies the textarea into the current draft. Load this song's
+  // band note into the textarea first, so text left from the previously opened song
+  // (possibly that song's private note) is not copied into this song's band notes.
+  var _siNotesEl = document.getElementById('si-notes');
+  if(_siNotesEl) _siNotesEl.value = _siNotesDraft.band;
   setNotesMode('band');
   if(typeof _r864EnsureSongInfoScrollBody === 'function') _r864EnsureSongInfoScrollBody();
   opM('song-info-modal');
@@ -42220,7 +42330,8 @@ if(savedName&&savedId){
 </div>
 
 <!-- CUSTOM CONFIRM DIALOG -->
-<div id="app-confirm" style="position:fixed;top:0;left:0;right:0;bottom:0;width:100vw;height:100vh;background:rgba(0,0,0,.82);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);z-index:9000;display:none;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;">
+<!-- Confirm/prompt dialogs and the toast sit above action sheets (z-index 9998) so a confirm opened from a sheet is visible. -->
+<div id="app-confirm" style="position:fixed;top:0;left:0;right:0;bottom:0;width:100vw;height:100vh;background:rgba(0,0,0,.82);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);z-index:10000;display:none;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;">
   <div id="app-confirm-card" style="background:var(--n2);border:1px solid #4a9eff;border-radius:8px;padding:26px 24px;max-width:420px;width:100%;margin:auto;box-shadow:0 24px 80px rgba(0,0,0,.75),0 0 0 1px rgba(74,158,255,.18);transform:scale(.92);opacity:0;transition:transform .2s ease-out,opacity .2s ease-out;">
     <div id="app-confirm-icon" style="display:flex;align-items:center;justify-content:center;width:60px;height:60px;border-radius:50%;background:rgba(255,71,87,.16);margin-bottom:18px;box-shadow:0 0 24px rgba(255,71,87,.25);">
       <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" focusable="false"><path d="M3 6h18v2H3V6zm3 3h12l-1 12H7L6 9zm3-6h6v2H9V3z" fill="#ff4757"/></svg>
@@ -42235,7 +42346,7 @@ if(savedName&&savedId){
 </div>
 
 <!-- CUSTOM PROMPT DIALOG -->
-<div id="app-prompt" style="position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);z-index:9050;display:none;align-items:center;justify-content:center;padding:20px;">
+<div id="app-prompt" style="position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);z-index:10001;display:none;align-items:center;justify-content:center;padding:20px;">
   <div id="app-prompt-card" style="background:var(--n2);border:1px solid var(--n3);border-radius:14px;padding:20px;max-width:380px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.6);transform:scale(.95);opacity:0;transition:transform .18s ease-out,opacity .18s ease-out;">
     <div id="app-prompt-icon" style="display:flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:50%;background:rgba(74,158,255,.12);margin-bottom:14px;">
       <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" fill="#4a9eff"/></svg>
@@ -42263,7 +42374,7 @@ if(savedName&&savedId){
 </div>
 
 <!-- TOAST -->
-<div id="app-toast" style="position:fixed;left:50%;bottom:132px;transform:translateX(-50%) translateY(80px);z-index:9100;display:none;background:#101e34;border:1px solid #1a3a8a;border-radius:24px;padding:12px 20px;box-shadow:0 8px 30px rgba(0,0,0,.5);font-family:'Exo 2',sans-serif;font-size:15px;font-weight:700;color:#e8f0ff;max-width:86vw;text-align:center;opacity:0;transition:opacity .25s ease-out,transform .25s ease-out;pointer-events:none;"></div>
+<div id="app-toast" style="position:fixed;left:50%;bottom:132px;transform:translateX(-50%) translateY(80px);z-index:10002;display:none;background:#101e34;border:1px solid #1a3a8a;border-radius:24px;padding:12px 20px;box-shadow:0 8px 30px rgba(0,0,0,.5);font-family:'Exo 2',sans-serif;font-size:15px;font-weight:700;color:#e8f0ff;max-width:86vw;text-align:center;opacity:0;transition:opacity .25s ease-out,transform .25s ease-out;pointer-events:none;"></div>
 
 
 <script>

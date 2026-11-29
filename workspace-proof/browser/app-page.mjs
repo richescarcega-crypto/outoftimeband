@@ -25,8 +25,8 @@ let harness = { browser: null };
 export function configureHarness(opts) { harness = opts; }
 
 /** New isolated browser profile (own storage) with the app's first-run prompts already seen. */
-export async function newMusicianPage(label, origin) {
-  const ctx = await harness.browser.newContext({ viewport: { width: 430, height: 900 } });
+export async function newMusicianPage(label, origin, contextOptions) {
+  const ctx = await harness.browser.newContext(Object.assign({ viewport: { width: 430, height: 900 } }, contextOptions || {}));
   await ctx.route('**/*', (route) => {
     const url = new URL(route.request().url());
     if (url.hostname === '127.0.0.1' || url.hostname === 'localhost') return route.continue();
@@ -148,4 +148,39 @@ export function assertCleanRun() {
   const unexpected = [...blockedHosts].filter((h) => !EXPECTED_BLOCKED.has(h));
   assert.deepEqual(unexpected, [], 'unexpected external hosts');
   assert.deepEqual(pageErrors, [], 'uncaught page errors');
+}
+
+/** Page that records any `forbidden` text visible on screen, every frame from first paint. */
+export async function startWatchedPage(label, forbidden, origin, contextOptions) {
+  const s = await newMusicianPage(label, origin, contextOptions);
+  await s.page.addInitScript((markers) => {
+    window.__forbiddenSeen = [];
+    window.__forbiddenMarkers = markers;
+    const tick = () => {
+      try {
+        const text = document.body ? document.body.innerText : '';
+        (window.__forbiddenMarkers || []).forEach((m) => {
+          if (text.includes(m) && !window.__forbiddenSeen.includes(m)) window.__forbiddenSeen.push(m);
+        });
+      } catch (e) {}
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }, forbidden);
+  return s;
+}
+
+export async function forbiddenSeen(page) {
+  return page.evaluate(() => window.__forbiddenSeen.slice());
+}
+
+/** Loads the app (optionally in band mode) and lets initApp settle on Home. */
+export async function openApp(page, query, origin) {
+  await page.goto((origin || harness.origin) + '/' + (query ? '?' + query : ''));
+  await page.waitForSelector('#tb-home', { state: 'visible' });
+  await page.waitForTimeout(2500);
+}
+
+export async function visibleText(page, selector) {
+  return page.evaluate((sel) => { const el = document.querySelector(sel); return el ? el.innerText.replace(/\s+/g, ' ').trim() : ''; }, selector);
 }

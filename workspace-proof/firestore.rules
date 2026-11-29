@@ -112,6 +112,20 @@ service cloud.firestore {
         allow delete: if hasRole(bandId, ['owner', 'admin']);
       }
 
+      // Song library and song details (r968 shapes, band-scoped). Members add and
+      // edit songs; owners and admins delete them.
+      match /library/{songId} {
+        allow read: if activeMember(bandId);
+        allow create, update: if hasRole(bandId, ['owner', 'admin', 'member'])
+          && request.resource.data.title is string && request.resource.data.title.size() > 0;
+        allow delete: if hasRole(bandId, ['owner', 'admin']);
+      }
+      match /songdetails/{songId} {
+        allow read: if activeMember(bandId);
+        allow create, update: if hasRole(bandId, ['owner', 'admin', 'member']);
+        allow delete: if hasRole(bandId, ['owner', 'admin']);
+      }
+
       // ── Personal song notes: only the member who wrote them ──
       match /members/{memberId}/songNotes/{songId} {
         allow read, delete: if activeMember(bandId) && myMemberId(bandId) == memberId;

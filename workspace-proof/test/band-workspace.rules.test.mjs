@@ -367,6 +367,58 @@ describe('R6 band agendas and gig debriefs', () => {
 
   test('R6.2 only listed collections have band copies', () => {
     assert.throws(() => paths.bandCollection(NEON, 'pay'), /Not a band-scoped collection/);
-    assert.deepEqual(ACCESS.BAND_SCOPED_COLLECTIONS, ['setlists', 'events', 'gigdetails', 'gigdebriefs', 'agendas']);
+    assert.deepEqual(ACCESS.BAND_SCOPED_COLLECTIONS, ['setlists', 'events', 'gigdetails', 'gigdebriefs', 'agendas', 'library', 'songdetails']);
+  });
+});
+
+// ── 7. Band song library: same song id in two bands stays separate ─────────
+describe('R7 band song library', () => {
+  const SONG = '1700000000777';
+  const lib = (b) => paths.bandCollection(b, 'library') + '/' + SONG;
+  const det = (b) => paths.bandCollection(b, 'songdetails') + '/' + SONG;
+  async function seedSongs() {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await db.doc(lib(NEON)).set({ id: Number(SONG), title: 'Lantern Light', artist: 'Neon' });
+      await db.doc(det(NEON)).set({ key: 'E', bpm: 120 });
+      await db.doc(lib(VELVET)).set({ id: Number(SONG), title: 'Copper Skyline', artist: 'Velvet' });
+      await db.doc(det(VELVET)).set({ key: 'D', bpm: 96 });
+    });
+  }
+
+  test('R7.1 each band reads its own song with the shared record id through the module', async () => {
+    await seedSongs();
+    const read = async (member) => {
+      const band = await openAs(member);
+      return new Promise((resolve, reject) => { const u = band.songs.listen((d) => { u(); resolve(d); }, reject); });
+    };
+    const a = await read(A);
+    const v = await read(MEMBERS.vsMember);
+    assert.deepEqual(a.songs.map((x) => [x.docId, x.data.title]), [[SONG, 'Lantern Light']]);
+    assert.equal(a.details[SONG].bpm, 120);
+    assert.deepEqual(v.songs.map((x) => [x.docId, x.data.title]), [[SONG, 'Copper Skyline']]);
+    assert.equal(v.details[SONG].key, 'D');
+  });
+
+  test('R7.2 a musician cannot read, change or delete the other band\'s songs', async () => {
+    await seedSongs();
+    const db = dbAs(A);
+    await assertFails(db.doc(lib(VELVET)).get());
+    await assertFails(db.collection(paths.bandCollection(VELVET, 'library')).get());
+    await assertFails(db.doc(det(VELVET)).get());
+    await assertFails(db.doc(lib(VELVET)).set({ title: 'Hijacked' }));
+    await assertFails(db.doc(det(VELVET)).set({ key: 'X' }));
+    await assertFails(db.doc(lib(VELVET)).delete());
+  });
+
+  test('R7.3 members add and edit songs; only owners/admins delete; signed out has no access', async () => {
+    await seedSongs();
+    await assertSucceeds(dbAs(A).doc(paths.bandCollection(NEON, 'library') + '/1').set({ id: 1, title: 'New One' }));
+    await assertFails(dbAs(A).doc(paths.bandCollection(NEON, 'library') + '/2').set({ id: 2, title: '' }));
+    await assertSucceeds(dbAs(A).doc(det(NEON)).set({ key: 'F', bpm: 124 }));
+    await assertFails(dbAs(A).doc(lib(NEON)).delete());
+    await assertSucceeds(dbAs(MEMBERS.nlOwner).doc(lib(NEON)).delete());
+    await assertFails(dbAs(MEMBERS.nlGuest).doc(paths.bandCollection(NEON, 'library') + '/3').set({ id: 3, title: 'Guest' }));
+    await assertFails(dbSignedOut().doc(lib(VELVET)).get());
   });
 });

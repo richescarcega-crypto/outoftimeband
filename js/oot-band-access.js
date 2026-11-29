@@ -60,7 +60,7 @@
   var NOTE_TEXT_MAX = 5000;
 
   // r968 collections that have a band-scoped copy under bands/{bandId}/.
-  var BAND_SCOPED_COLLECTIONS = ['setlists', 'events', 'gigdetails', 'gigdebriefs', 'agendas'];
+  var BAND_SCOPED_COLLECTIONS = ['setlists', 'events', 'gigdetails', 'gigdebriefs', 'agendas', 'library', 'songdetails'];
 
   var BAND_ID_RE = /^[a-z0-9][a-z0-9-]{1,39}$/;
   var DOC_ID_RE = /^[A-Za-z0-9._-]{1,120}$/;
@@ -319,6 +319,35 @@
             emit();
           }, fail);
           return function () { stopped = true; unsubEvents(); unsubDetails(); };
+        }
+      },
+
+      /**
+       * Band song library and song details for the Songs screen and the setlist
+       * song picker. onChange({ songs: [{ docId, data }], details: { [songId]: {...} } })
+       * fires once both have loaded and on every later change.
+       */
+      songs: {
+        listen: function (onChange, onError) {
+          var songs = null, details = null, stopped = false;
+          function emit() {
+            if (stopped || songs === null || details === null) return;
+            onChange({ songs: songs, details: details });
+          }
+          function fail(err) { if (!stopped && onError) onError(err); }
+          var unsubLib = db.collection(paths.bandCollection(bandId, 'library')).onSnapshot(function (qs) {
+            var next = [];
+            qs.forEach(function (doc) { next.push({ docId: doc.id, data: doc.data() || {} }); });
+            songs = next;
+            emit();
+          }, fail);
+          var unsubDet = db.collection(paths.bandCollection(bandId, 'songdetails')).onSnapshot(function (qs) {
+            var map = {};
+            qs.forEach(function (doc) { map[doc.id] = doc.data() || {}; });
+            details = map;
+            emit();
+          }, fail);
+          return function () { stopped = true; unsubLib(); unsubDet(); };
         }
       },
 

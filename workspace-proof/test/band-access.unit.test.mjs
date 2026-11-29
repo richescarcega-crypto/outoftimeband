@@ -90,6 +90,20 @@ test('U7 index.html routes setlists through the store and defaults to r968 legac
     const g = html.indexOf(guard);
     assert.ok(g > 0 && g < at && at - g < 200, `${name} listener is behind the private-band guard`);
   }
+  // Songs: every direct shared library / songdetails / songpersonal access must sit in a
+  // function that checks _ootIsBandMode() before it (legacy-only branch).
+  for (const name of ['library', 'songdetails', 'songpersonal']) {
+    const re = new RegExp(`collection\\(\\s*['"]${name}['"]\\s*\\)`, 'g');
+    let m;
+    let count = 0;
+    while ((m = re.exec(html))) {
+      count++;
+      const fnStart = html.lastIndexOf('\nfunction ', m.index);
+      const guardAt = html.indexOf('_ootIsBandMode()', fnStart);
+      assert.ok(guardAt > fnStart && guardAt < m.index, `${name} access at ${m.index} is behind a private-band check: ` + html.slice(fnStart + 1, fnStart + 60));
+    }
+    assert.ok(count > 0, name + ' legacy path still present');
+  }
   for (const name of ['agendas', 'gigdebriefs']) {
     assert.ok(!new RegExp(`collection\\(\\s*['"]${name}['"]\\s*\\)`).test(html), `no direct ${name} access`);
   }
