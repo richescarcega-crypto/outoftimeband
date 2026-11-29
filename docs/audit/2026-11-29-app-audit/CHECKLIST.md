@@ -3,6 +3,7 @@
 - **Source:** the 2026-11-29 app audit ([README.md](README.md)). Line numbers refer to `index.html` at `2fcec4b` unless noted.
 - **Evidence labels:** **B** = verified in the browser against local emulators; **C** = read in the code; **P** = needs a real phone.
 - **Updating:** tick an item and note the commit when it is fixed and tested.
+- **Roadmap:** [ROADMAP.md](ROADMAP.md) covers the commercial plan, the new-customer trace, life-of-a-band scenarios, images and Help design, costs, and the release sequence. Its section 4.1 reconciles older findings with later commits.
 
 ## Private-band data isolation
 
@@ -12,9 +13,9 @@
   - **Fixed:** DMs are `bands/{b}/dms/{pair}/messages`, readable only by the two members (CH2, rules R8.2). The flyer posts to band chat (CH3).
 - [x] **ISO-3** *(B)* Chat band thread and DMs read the shared `messages` and `reactions`.
   - **Fixed in private-band mode:** the shared listeners never start, and reactions live with their messages. Every chat test checks zero access to shared `messages`, `reactions` and `members`.
-- [ ] **ISO-4** *(B)* Roster comes from the hardcoded six Out of Time members plus the shared `members` collection; identity comes from the name picker (`oot_me`), not band membership.
-  - **Partly fixed:** in private-band mode `ME`, `myName` and `members` come from the band membership and roster (`bands/{b}/members`). That covers chat, DM recipients and Mates (CH1, CH4, CH5).
-  - **Still open:** the name picker still appears before sign-in; Pay "per member", proposals and other shared features still use the old roster.
+- [ ] **ISO-4** *(B)* Roster and identity came from the hardcoded six Out of Time members and the name picker.
+  - **Fixed in private bands:** chat, DMs, Mates, Pay per-member and proposals use the band membership and roster (`3f284aa`, `cb42cc1`, `86f5c8b`).
+  - **Still open (Release A):** there is no sign-in at all; the name picker is the first screen.
 - [ ] **ISO-13** *(B)* Private-band mode: push notifications are switched off (no chat, gig or proposal pushes). Push targets and the notification log are Out of Time's shared setup. A band-scoped push design is needed (CH6 shows private-band pages make no push calls).
 - [ ] **ISO-14** *(C)* Private-band mode: roster editing (Add Member, rename, remove, member field edits, band-image choice saved on the member) shows "Editing the band roster isn't available for private bands yet." Roster profiles are managed in `bands/{b}/members` (owners/admins by rules); an in-app editor is needed.
 - [ ] **ISO-15** *(C)* Private-band mode: reaction documents can be written by any band member (band chat) or either DM participant. Reactions are not validated per reacting member.
@@ -34,9 +35,10 @@
 - [ ] **ISO-9** *(C)* Announcements, Important Dates and availability are shared.
   - **Availability fixed for private bands:** entries are the band's own Calendar blackouts. The r968 shared `availability` list is never read or written there (AB1–AB4 check zero access).
   - **Still shared:** announcements and Important Dates.
-- [ ] **ISO-10** *(C)* Notification settings (`notifprefs`), notification log (`notiflog`) and activity (`activity`) are shared. Push targets are Out of Time member ids, and the push link is the Out of Time URL.
+- [ ] **ISO-10** *(C)* *(activity part fixed via ISO-16, `86f5c8b`; `notifprefs`/`notiflog` still shared)* Notification settings (`notifprefs`), notification log (`notiflog`) and activity (`activity`) are shared. Push targets are Out of Time member ids, and the push link is the Out of Time URL.
 - [ ] **ISO-11** *(C)* The "joined Out of Time" push goes to member id 3; `_bootstrapAdmin` names a specific person.
-- [ ] **ISO-12** *(C)* Proposal reminders backend (`functions/`) reads the shared `proposals`.
+- [x] **ISO-12** *(C)* Proposal reminders backend (`functions/`) reads the shared `proposals`.
+  - **Closed for private bands:** they use `bandProposalReminderSweep` + `bandReminderScheduler` (`c08ab3b`; not scheduled). The r968 sweep stays as legacy for Out of Time until migration.
   - **Partly done:** `functions/src/bandProposalReminderSweep.js` sends private-band reminders. It reuses the 24 h / 10 h policy, the deterministic ids and the live gates.
   - Tested against the emulator with a simulated clock (R11). It is **not exported or scheduled**, and push stays off.
   - The existing r968 sweep is unchanged.
@@ -232,6 +234,9 @@ The editor follows the live role (the roster mirrors the membership). If an admi
 
 ## Decisions needed (provisional choices are in place)
 
+Grouped by milestone, with recommended defaults: [ROADMAP.md §4.3](ROADMAP.md#43-decisions-dec-1--dec-15-by-milestone).
+
+
 - [ ] **DEC-1** Who can see pay?
   - **Provisional:** owners, admins and members can; guests can't (rules R9.2).
 - [ ] **DEC-2** Who can add, edit or delete pay?
@@ -344,3 +349,13 @@ The editor follows the live role (the roster mirrors the membership). If an admi
 - [ ] **PH-16** Phone notifications (push) for reminders and cancellations: needs a band-scoped push design and enabling live push. Nothing reaches a phone while the app is closed today.
 - [ ] **PH-14** Vote, Confirm, Remind and Cancel sheets on small screens: long names and 5+ dates; the confirm dialog's line breaks.
 - [ ] **PH-17** Availability editor on phones: the date and time pickers (From/Until), a range across a month end, and the "Correcting on behalf of" label on small screens.
+
+## Commercial readiness (from the roadmap)
+
+- [ ] **COM-1** No sign-up / sign-in, band creation, ownership, invites or band picker. Every private-band test seeds them (ROADMAP §1).
+- [ ] **COM-2** Production rules: r968 collections are recorded as running on open rules (the stand-in in `composeBrowserRules`; re-verify in the Firebase console), and the band rules exist only in `workspace-proof/` (marked never-deploy).
+- [ ] **COM-3** Hosting: GitHub Pages terms exclude commercial SaaS; Blaze is needed for Functions, Storage and backups (ROADMAP §5.3).
+- [ ] **COM-4** No offline / Gig mode, error capture, backup/restore drill, CI, or accessibility checks.
+- [ ] **COM-5** No ownership transfer, member-removal UI, whole-band export, billing, cancellation, terms/privacy or account deletion.
+- [ ] **COM-6** Images are bundled Out of Time files or ~1 MB data URLs inside Firestore documents. There is no upload path, and the Home photo presets are tuned per bundled image.
+- [ ] **COM-7** No Help or support channel.

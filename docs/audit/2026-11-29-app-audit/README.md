@@ -5,6 +5,7 @@
 - **Code changes:** none during the audit.
 - **Open findings:** [CHECKLIST.md](CHECKLIST.md).
 - **Who can do what (private bands):** [PERMISSIONS.md](PERMISSIONS.md).
+- **Commercial roadmap:** [ROADMAP.md](ROADMAP.md).
 - **Sample files:** [samples/](samples/) (fictional data; one contact file redacted, see below).
 - **Re-run:** `workspace-proof/audit/app-audit.mjs` (instructions in its header).
 
@@ -23,6 +24,8 @@
 | Menus, wording, icons, confirm dialogs | Code inventory (read-only) | Same |
 
 ## Coverage table
+
+> **Superseded for status:** this table reflects `2fcec4b`. Current status: [CHECKLIST.md](CHECKLIST.md). Plan: [ROADMAP.md](ROADMAP.md).
 
 ✅ = checked and correct · ⚠️ = checked and wrong · ○ = not checked
 
