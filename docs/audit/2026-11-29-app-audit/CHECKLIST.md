@@ -595,3 +595,51 @@ Grouped by milestone, with recommended defaults: [ROADMAP.md §4.3](ROADMAP.md#4
 - [ ] **GCH-5** *(C)* "Send one update" for several edits in a row is not built. Each saved change sends its own notice; the latest replaces the earlier ones on musicians' screens.
 - [ ] **GCH-6** *(C)* A cancellation graphic and "which public posts may need attention" are not built (planned with the social sharing milestone).
 
+## Notes that come back, and Tonight's show (M3)
+
+### What was already there (traced before building)
+
+| Note | Where it's stored | Who sees it |
+|---|---|---|
+| Song **BAND** note | `songdetails/{song}.notes` | the band |
+| Song **MINE** note | `members/{me}/songNotes/{song}` | only the author (rules R3, test SG3b) |
+| Gig **Notes** | `gigdetails/{gig}.notes` | the band |
+| Rehearsal agendas | `agendas/{event}`: songs + notes for that rehearsal | the band |
+| Gig debriefs | `gigdebriefs` | the band |
+
+A setlist links to a gig with `linkedGigId`. These all worked; none of them came back on gig night in one place.
+
+### Built
+
+- **Note for next time here** (gig details; members and leaders):
+  - Saves to the venue record (`venues/{v}.instructions`).
+  - The sheet names the destination and audience: "Saved to Harbor Lights Supper Club for every future gig there. Visible to ALPHA Crew…".
+  - It points one-night notes to the gig's Notes.
+  - Never printed or posted.
+- **Open tonight's show:**
+  - A Home card lists today's shows from every band I'm in, in order of arrival, with band name and times. With two, I choose; picking the other band's show switches to it visibly.
+  - **Show view:** band, title, date and TONIGHT; on or CANCELED; load-in and show time; where + Directions + the venue's saved notes; day-of contact; the latest change with Got it; this show's notes; the linked setlist with keys, the band's song notes and my own cues marked **Only you**.
+  - Also reachable from any gig's details (**Open show view**).
+- **Sync status:**
+  - "Up to date · last checked 11:45 PM".
+  - Offline: "Offline — showing what this phone last loaded at 11:45 PM. Changes since then aren't shown yet."
+  - A Got it made offline shows "1 change from you waiting to sync" and is sent on reconnecting.
+- **Test SD1:**
+  - Avery records "End after the second chorus" (BAND); Dana adds "Watch Avery for the cutoff" (MINE).
+  - The gig has "Call the organizer on arrival tonight"; the venue gets "Load through the alley entrance"; load-in moves 5:30 → 5:00; a setlist is linked.
+  - Dana, in BRAVO with a BRAVO show later, chooses ALPHA's and sees all of it; acknowledges offline; it syncs.
+  - Avery's view has the band note but not Dana's cue. BRAVO's leader saw nothing of ALPHA's.
+- **Screenshots:**
+  - [Two shows](samples/multiband/sd1-dana-two-shows.png)
+  - [Show view](samples/multiband/sd1-dana-show-view.png)
+  - [Offline](samples/multiband/sd1-dana-offline.png)
+
+### Open items
+
+- [ ] **SHOW-1** *(B)* After a reload with no signal, nothing loads. Firestore offline persistence isn't on (COM-4); the "last loaded" view only covers a phone that already had the app open.
+  - **Proof of a fix:** load, go offline, reload, and the show view still opens with its last-sync time.
+- [ ] **SHOW-2** *(C)* Rehearsal decisions aren't carried from a rehearsal **agenda** to the song automatically. Today a decision lives on the song if it's written in the song editor.
+  - **Fix:** "Save to song" from an agenda note.
+- [ ] **SHOW-3** *(C)* Venue notes can be added but not edited or removed (owners/admins can delete the whole venue in the rules; no screen).
+- [ ] **SHOW-4** *(C)* The show view uses the setlist as saved, so a later edit shows at once. A **published** setlist with change summaries is M4.
+
