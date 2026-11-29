@@ -238,6 +238,25 @@
 
       can: function (action, resource) { return can(membership, action, resource); },
 
+      /**
+       * Owners/admins: change another member's role or status. The membership and the
+       * roster profile (which bandmates can read) change together in one batch; the rules
+       * refuse either write if they would disagree. Never grants or removes 'owner'.
+       */
+      setMemberRole: function (targetUid, role, status) {
+        var mRef = docRef(db, paths.membership(bandId, targetUid));
+        return mRef.get().then(function (snap) {
+          if (!snap.exists) throw accessError('not-a-member', 'That person is not in this band');
+          var m = snap.data() || {};
+          var nextRole = role || m.role;
+          var nextStatus = status || m.status;
+          var batch = db.batch();
+          batch.update(mRef, { role: nextRole, status: nextStatus });
+          batch.set(docRef(db, paths.rosterMember(bandId, m.memberId)), { uid: String(targetUid), role: nextRole, status: nextStatus }, { merge: true });
+          return batch.commit();
+        });
+      },
+
       setlists: {
         /** Live list ordered by `created`. Returns an unsubscribe function. */
         listen: function (onChange, onError) {

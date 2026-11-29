@@ -654,7 +654,10 @@ describe('R10 rehearsal proposals, reminders and band activity', () => {
     await assertFails(dbAs(A).doc(propPath(NEON, id)).update({ status: 'canceled', canceledBy: A.memberId, canceledAt: T0, canceledAfterConfirm: true }));
     await assertFails(dbAs(A).doc(`bands/${NEON}/events/reh-${id}`).delete(), 'members cannot delete calendar events');
     await assertSucceeds(dbAs(MEMBERS.nlOwner).doc(`bands/${NEON}/events/reh-${id}`).delete());
-    assert.deepEqual(await storeAs(A).cancelConfirmed(id, 'reh-' + id), { changed: true });
+    // Confirmed rehearsals are canceled by owners/admins (the proposer's right is an open decision).
+    await assert.rejects(storeAs(A).cancelConfirmed(id, 'reh-' + id, ['nl1']), (e) => e.code === 'permission-denied');
+    const done = await storeAs(MEMBERS.nlOwner).cancelConfirmed(id, 'reh-' + id, ['nl2', 'nl3', 'nl4']);
+    assert.deepEqual([done.already, done.notified], [false, ['nl2', 'nl3', 'nl4']]);
     assert.equal((await read(propPath(NEON, id))).status, 'canceled');
   });
 
@@ -772,4 +775,94 @@ describe('R11 backend rehearsal reminder sweep (functions/src/bandProposalRemind
     await testEnv.withSecurityRulesDisabled(async (ctx) => { out = (await ctx.firestore().collection(`bands/${b}/reminders`).get()).docs.map((d) => Object.assign({ id: d.id }, d.data())); });
     return out.sort((a, b2) => a.id < b2.id ? -1 : 1);
   }
+});
+
+// ── 12. Who can vote, cancellation of confirmed rehearsals, notices ────────
+describe('R12 voters follow the membership; canceling a confirmed rehearsal; notices', () => {
+  const REH = require('../../js/oot-rehearsal.js');
+  let FieldValue = null;
+  before(async () => {
+    const fb = (await import('firebase/compat/app')).default;
+    await import('firebase/compat/firestore');
+    FieldValue = fb.firestore.FieldValue;
+  });
+  const T0 = Date.now();
+  const OPTS = [{ date: '2026-12-10', startTime: '19:00', endTime: '21:00' }];
+  async function seedRoster() {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      for (const m of Object.values(MEMBERS)) {
+        await db.doc(paths.rosterMember(m.bandId, m.memberId)).set({ name: m.displayName, status: m.status, role: m.role, uid: m.uid });
+      }
+    });
+  }
+  const storeAs = (member) => REH.create({ config: { setlists: { mode: 'band', bandId: member.bandId } }, getSession: () => openAs(member), bandAccess: ACCESS, FieldValue });
+  const sessionAs = (member) => openAs(member);
+  async function read(path) { let out; await testEnv.withSecurityRulesDisabled(async (ctx) => { const d = await ctx.firestore().doc(path).get(); out = d.exists ? d.data() : null; }); return out; }
+  async function list(path) { let out; await testEnv.withSecurityRulesDisabled(async (ctx) => { out = (await ctx.firestore().collection(path).get()).docs.map((d) => [d.id, d.data()]); }); return out; }
+
+  test('R12.1 roles change in the membership and the roster together, or not at all', async () => {
+    await seedRoster();
+    const guest = MEMBERS.nlGuest;
+    // Admin promotes the guest: both documents in one batch.
+    await assertSucceeds((await sessionAs(MEMBERS.nlAdmin)).setMemberRole(guest.uid, 'member'));
+    assert.equal((await read(paths.rosterMember(NEON, guest.memberId))).role, 'member');
+    assert.equal((await read(paths.membership(NEON, guest.uid))).role, 'member');
+    // Changing only one of the two is refused.
+    await assertFails(dbAs(MEMBERS.nlAdmin).doc(paths.membership(NEON, guest.uid)).update({ role: 'guest' }));
+    await assertFails(dbAs(MEMBERS.nlAdmin).doc(paths.rosterMember(NEON, guest.memberId)).update({ role: 'guest' }));
+    await assertFails(dbAs(MEMBERS.nlAdmin).doc(paths.rosterMember(NEON, B.memberId)).update({ role: 'owner', uid: B.uid }));
+    // A member cannot change their own role through the roster.
+    await assertFails(dbAs(B).doc(paths.rosterMember(NEON, B.memberId)).update({ role: 'admin' }));
+    // Removing a member updates both.
+    await assertSucceeds((await sessionAs(MEMBERS.nlOwner)).setMemberRole(B.uid, null, 'removed'));
+    assert.equal((await read(paths.rosterMember(NEON, B.memberId))).status, 'removed');
+  });
+
+  test('R12.2 votes and reminders follow who can vote now: a guest can\'t vote or be reminded; a promoted guest can', async () => {
+    await seedRoster();
+    const st = storeAs(A);
+    const id = await st.create({ title: 'Neon run-through', location: 'Room 4', options: OPTS }, ['nl1', 'nl2', 'nl3', 'nl4']);
+    const guest = MEMBERS.nlGuest;
+    const remindDoc = (to) => ({ to, proposalId: id, reminderNumber: 1, mode: 'manual', title: 't', message: 'm', createdBy: 'nl1', createdAt: T0, push: 'disabled' });
+    await assertFails(dbAs(MEMBERS.nlOwner).doc(`bands/${NEON}/reminders/${REH.reminderId(id, guest.memberId, 1, 'g')}`).set(remindDoc(guest.memberId)), 'guest is never reminded');
+    await assertFails(dbAs(guest).doc(`bands/${NEON}/proposals/${id}`).get());
+    await (await sessionAs(MEMBERS.nlOwner)).setMemberRole(guest.uid, 'member');
+    // Now a member: can vote although not on the list stored when it was posted.
+    assert.equal(await storeAs(guest).vote(id, 'cant'), 'cant');
+    assert.equal((await read(`bands/${NEON}/proposals/${id}`)).responses[guest.memberId], 'cant');
+    // Removed: no reminders.
+    await (await sessionAs(MEMBERS.nlOwner)).setMemberRole(B.uid, null, 'removed');
+    await assertFails(dbAs(MEMBERS.nlOwner).doc(`bands/${NEON}/reminders/${REH.reminderId(id, B.memberId, 1, 'r')}`).set(remindDoc(B.memberId)));
+    await assertSucceeds(dbAs(MEMBERS.nlOwner).doc(`bands/${NEON}/reminders/${REH.reminderId(id, 'nl2', 1, 'ok')}`).set(remindDoc('nl2')));
+  });
+
+  test('R12.3 canceling a confirmed rehearsal: owners/admins only, one notice per bandmate even from two phones', async () => {
+    await seedRoster();
+    const id = await storeAs(A).create({ title: 'Neon run-through', location: 'Room 4', options: OPTS }, ['nl1', 'nl2', 'nl3', 'nl4']);
+    await storeAs(A).confirm(id, 'o1');
+    const everyone = ['nl1', 'nl2', 'nl3', 'nl4', 'nl5'];
+    await assert.rejects(storeAs(A).cancelRehearsal(id, everyone), (e) => e.code === 'permission-denied');
+    // A forged notice outside the cancel transaction is refused.
+    await assertFails(dbAs(MEMBERS.nlOwner).doc(`bands/${NEON}/notices/cancel-${id}-nl3`).set({ to: 'nl3', kind: 'rehearsal-canceled', proposalId: id, title: 't', message: 'm', createdBy: 'nl1', createdAt: T0, seenAt: null }));
+    const [r1, r2] = await Promise.all([storeAs(MEMBERS.nlOwner).cancelRehearsal(id, everyone), storeAs(MEMBERS.nlAdmin).cancelRehearsal(id, everyone)]);
+    assert.equal([r1, r2].filter((r) => !r.already).length, 1, 'one cancel wins');
+    const winner = !r1.already ? 'nl1' : 'nl2';
+    const notices = await list(`bands/${NEON}/notices`);
+    assert.deepEqual(notices.map((n) => n[1].to).sort(), everyone.filter((x) => x !== winner));
+    assert.equal(notices.length, 4, 'exactly one notice per bandmate');
+    assert.equal(await read(`bands/${NEON}/events/reh-${id}`), null);
+    assert.equal(await read(`bands/${NEON}/agendas/reh-${id}`), null);
+    const p = await read(`bands/${NEON}/proposals/${id}`);
+    assert.deepEqual([p.status, p.canceledAfterConfirm, p.canceledRehearsal.date, p.canceledRehearsal.location, p.confirmedOptionId], ['canceled', true, '2026-12-10', 'Room 4', 'o1']);
+    // The recipient reads theirs and can only mark it seen; others can't read it.
+    const mine = `bands/${NEON}/notices/cancel-${id}-nl3`;
+    await assertSucceeds(dbAs(A).doc(mine).get());
+    await assertSucceeds(dbAs(MEMBERS.nlGuest).collection(`bands/${NEON}/notices`).where('to', '==', 'nl5').get());
+    await assertFails(dbAs(B).doc(mine).get());
+    await assertFails(dbAs(MEMBERS.vsOwner).doc(mine).get());
+    await assertFails(dbAs(A).doc(mine).update({ message: 'edited' }));
+    await assertSucceeds(dbAs(A).doc(mine).update({ seenAt: Date.now() }));
+    await assertFails(dbAs(A).doc(mine).delete());
+  });
 });

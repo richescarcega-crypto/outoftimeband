@@ -50,7 +50,11 @@ test('RH2 votes: every date must be answered; "I can\'t make it" counts; changed
   assert.deepEqual([s.options[0].maybe, s.options[1].yes], [['a2'], ['a1', 'a2']]);
   assert.deepEqual(Object.keys(v.patch).sort(), ['respondedAt', 'responses', 'votes']);
   assert.throws(() => R.votePatch(apply(p, { status: 'canceled' }), 'a3', R.cantAnswers(p), T0), /canceled/);
-  assert.throws(() => R.votePatch(p, 'zz', R.cantAnswers(p), T0), /not on this proposal/);
+  assert.throws(() => R.votePatch(p, 'zz', R.cantAnswers(p), T0, IDS), /Guests can't vote/);
+  // A vote — even "can't make any" — never closes or cancels the proposal.
+  const all = R.votePatch(p, 'a3', R.cantAnswers(p), T0 + 3);
+  assert.deepEqual(Object.keys(all.patch).sort(), ['respondedAt', 'responses', 'votes']);
+  assert.equal(apply(p, all.patch).status, 'open');
 });
 
 test('RH3 edits keep answers for unchanged dates and say who must respond again', () => {
@@ -136,4 +140,42 @@ test('RH6 reminder plan re-checks at send time and refuses duplicates', () => {
   assert.equal(R.planReminder(p, 'a2', { mode: 'manual', actionId: 'act2', now: T0 + 2 * H, by: 'a1', rosterIds: IDS }).reason, 'already-responded');
   assert.equal(R.planReminder(apply(p, { status: 'canceled' }), 'a3', { mode: 'manual', actionId: 'act3', now: T0, by: 'a1', rosterIds: IDS }).reason, 'canceled');
   assert.match(R.reminderMessage(base(), 2).message, /^Run-through · 2 dates: Thu, Dec 3, Fri, Dec 4 · Studio B · Reminder #2$/);
+});
+
+test('RH7 one "who can vote" list: guests, removed members and "can\'t" answers are never owed; joiners are', () => {
+  const roster = [
+    { id: 'a1', name: 'Avery', role: 'owner' }, { id: 'a2', name: 'Blake', role: 'member' },
+    { id: 'a3', name: 'Dana', role: 'member' }, { id: 'g1', name: 'Guest Gale', role: 'guest' },
+    { id: 'r1', name: 'Rory', role: 'member', status: 'removed' }, { id: 'n1', name: 'Noa' } // no role = member
+  ];
+  assert.deepEqual(R.voterIds(roster), ['a1', 'a2', 'a3', 'n1']);
+  let p = apply(base(), { expectedResponderIds: ['a1', 'a2', 'a3', 'r1'] });
+  p = apply(p, R.votePatch(p, 'a3', R.cantAnswers(p), T0).patch);
+  const s = R.summarize(p, roster);
+  assert.deepEqual([s.expected, s.owed, s.countText], [['a1', 'a2', 'a3', 'n1'], ['a2', 'n1'], '2 of 4 responded']);
+  const voters = R.voterIds(roster);
+  assert.deepEqual(R.owedIds(p, voters), ['a2', 'n1']);
+  assert.equal(R.reminderDue(p, 'g1', T0 + 30 * H, voters), null, 'guest');
+  assert.equal(R.reminderDue(p, 'r1', T0 + 30 * H, voters), null, 'removed');
+  assert.equal(R.reminderDue(p, 'a3', T0 + 30 * H, voters), null, 'answered "can\'t"');
+  assert.ok(R.reminderDue(p, 'n1', T0 + 30 * H, voters), 'joined after posting: owes');
+  assert.equal(R.planReminder(p, 'g1', { mode: 'manual', actionId: 'x', now: T0, by: 'a1', rosterIds: voters }).reason, 'cannot-vote');
+  // Backend uses the same list.
+  assert.deepEqual(BACKEND.owedIds(p, voters), R.owedIds(p, voters));
+});
+
+test('RH8 conflicts before confirming: can\'t, maybe, no answer and blackouts, with reasons', () => {
+  const roster = [{ id: 'a1', name: 'Avery', role: 'owner' }, { id: 'a2', name: 'Blake' }, { id: 'a3', name: 'Dana' }, { id: 'g1', name: 'Gale', role: 'guest' }];
+  let p = base();
+  p = apply(p, R.votePatch(p, 'a2', { o1: 'maybe', o2: 'no' }, T0).patch);
+  const c1 = R.conflictsFor(p, 'o1', roster, [{ memberId: 'a1', date: '2026-12-03', title: 'Family trip' }, { memberId: 'a3', date: '2026-12-09', title: 'other day' }]);
+  assert.deepEqual(c1, [
+    { memberId: 'a1', reasons: ['Marked unavailable (Family trip)'] },
+    { memberId: 'a2', reasons: ['Maybe'] },
+    { memberId: 'a3', reasons: ['No answer yet'] }
+  ]);
+  assert.deepEqual(R.conflictsFor(p, 'o2', roster, []), [{ memberId: 'a2', reasons: ['Can\'t make this date'] }, { memberId: 'a3', reasons: ['No answer yet'] }]);
+  p = apply(p, R.votePatch(p, 'a3', R.cantAnswers(p), T0).patch);
+  assert.deepEqual(R.conflictsFor(p, 'o2', roster, []).find((c) => c.memberId === 'a3').reasons, ['Can\'t make any of the dates']);
+  assert.deepEqual(R.conflictsFor(p, 'nope', roster, []), []);
 });

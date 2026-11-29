@@ -21,11 +21,12 @@ Private band workspaces, built from r968 (commit `41a64c9`) and tested with
 | `../js/oot-song-store.js` | Song data for the Songs screen and the Setlists song picker: shared r968 rules in `legacy` (incl. the one-time seed); band library, song details and the member's own notes in `band` (never seeds) |
 | `../js/oot-chat-store.js` | Private-band chat: roster, band chat, DMs (participants only), reactions, read receipts, deletes; sender = band member |
 | `../js/oot-rehearsal.js` | Private-band rehearsal scheduling: multi-date proposals, per-date votes, edits that keep unchanged answers, cancel/confirm, reminders (24 h then 10 h) and the band activity log |
-| `../functions/src/bandProposalReminderSweep.js` | Backend sweep for private-band reminders (not scheduled; push off); tested in R11 |
+| `../functions/src/bandProposalReminderSweep.js` | Backend sweep for private-band reminders (voters only; push off); tested in R11 and RS9 |
+| `../functions/src/bandReminderScheduler.js` | Scheduler entry point (`scheduleTime` = now). `functions/index.js` exports it only when `OOT_BAND_REMINDER_SCHEDULE=1`. Firestore only via the live gates or the local emulator |
 | `../js/oot-money.js` | Pay arithmetic in whole cents: format, split with leftover cents in roster order, payout totals |
 | `firestore.rules` | Enforcement: band membership, roles, private notes, owner protection |
 | `test/*.unit.test.mjs` | Module and store tests (no emulator) |
-| `test/band-workspace.rules.test.mjs` | Emulator rules tests (R1–R11) |
+| `test/band-workspace.rules.test.mjs` | Emulator rules tests (R1–R12) |
 | `browser/test-app-server.mjs` | Builds a local test copy of `index.html` in memory (Firebase 10.7.1 from `node_modules`, emulator config) and serves it on 127.0.0.1 |
 | `browser/app-page.mjs` | Shared Playwright helpers (blocks and records every non-local request) |
 | `browser/setlists.browser.test.mjs` | Playwright tests of the real Setlists screen (B1–B5) |
@@ -33,7 +34,7 @@ Private band workspaces, built from r968 (commit `41a64c9`) and tested with
 | `browser/songs.browser.test.mjs` | New band → add song → edit → setlist (SG1–SG6), two bands with the same song id, private notes, remove vs. delete, legacy vs. r968 (SL1–SL4) |
 | `browser/chat.browser.test.mjs` | Chat and in-app sharing (CH1–CH6, CL1): setlist share to band chat, DMs, flyer to chat, band switching, Mates roster, legacy vs. r968 |
 | `test/rehearsal.unit.test.mjs` | Rehearsal logic and app/backend timing parity (RH1–RH6) |
-| `browser/rehearsals.browser.test.mjs` | Rehearsal scheduling through the real screens (RS1–RS7, RL1): propose → vote → confirm → Home/Calendar, admin edit, owner cancel, refused override, manual and automatic reminders on a simulated clock, switching bands, Calendar cancel, r968 legacy |
+| `browser/rehearsals.browser.test.mjs` | Rehearsal scheduling through the real screens (RS1–RS10, RL1): propose → vote → confirm → Home/Calendar, admin edit, owner cancel, refused override, manual and automatic reminders on a simulated clock, switching bands, Calendar cancel, r968 legacy |
 | `browser/pay-contacts.browser.test.mjs` | Pay, Contacts and their exports (PC1–PC8, PL1): 3- and 4-member bands with overlapping ids, cents and penny splits, switching, real `.txt`/`.csv`/`.vcf` files |
 | `browser/home-calendar.browser.test.mjs` | Home → gig → Calendar → setlist journeys (HC1–HC7, HL1–HL2), including band switching, edit/delete and legacy vs. r968 |
 
@@ -46,6 +47,8 @@ bands/{bandId}/memberships/{uid}                       uid, memberId, role, stat
 bands/{bandId}/pay/{id}, contacts/{id}                 pay log and contacts (r968 shapes; provisional roles)
 bands/{bandId}/proposals/{id}                          rehearsal proposals (options, votes, responses, reminderState)
 bands/{bandId}/reminders/{notificationId}              in-app reminder outbox, written once per reminder
+bands/{bandId}/notices/cancel-{proposalId}-{memberId}  "rehearsal canceled" notice, one per bandmate, written once
+bands/{bandId}/members/{memberId}.role               mirrors the membership role (who can vote); changed together with it
 bands/{bandId}/activityLog/{id}, activity/{memberId}   band activity log; per-member usage counters
 bands/{bandId}/members/{memberId}                      roster profile: name, inst, color, status
 bands/{bandId}/messages/{id}, reactions/{id}           band chat
@@ -134,4 +137,12 @@ To confirm the rules tests can fail, point them at a weakened copy of the rules:
 
 ```bash
 OOT_RULES_FILE=/path/to/weakened.rules npx firebase emulators:exec --only firestore --project demo-oot-workspace "node --test test/band-workspace.rules.test.mjs"
+```
+
+## Running the backend reminder test (RS9)
+
+RS9 loads `functions/index.js` and calls the scheduled handler against the local emulator. It needs the functions package's declared dependencies, installed once:
+
+```bash
+npm --prefix ../functions ci
 ```

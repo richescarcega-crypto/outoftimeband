@@ -119,24 +119,46 @@ A manager is the person who proposed it, an owner or an admin.
 
 ### Open items
 
-- [ ] **REH-1** *(C)* The reminder schedule exists (r109/r114: 24 h, then every 10 h, every 30-minute check), but parts were never defined:
+- [ ] **REH-1** *(C)* The reminder schedule exists (r109/r114: 24 h, then every 10 h), but parts were never defined:
   - a maximum number of reminders
   - quiet hours or the band's time zone
   - whether to stop a set time before the first date
-  - whether the backend sweep runs on a schedule
 
   See DEC-7.
-- [ ] **REH-2** *(B)* Automatic reminders are sent from a band member's phone when the app is open. Nothing is sent while every phone is closed, until the backend sweep is scheduled. The activity log shows them as "Automatic reminder" by that member.
-- [ ] **REH-3** *(B)* Canceling a confirmed rehearsal through Calendar (RS6):
-  - Only owners/admins can delete Calendar events. The database refuses others, but members are still shown a Delete button.
-  - When an owner/admin deletes it, the proposal now shows **Canceled (removed from Calendar after it was confirmed)** and Band Activity records it.
-  - **Gaps:**
-    - the member who proposed it can't cancel their own confirmed rehearsal
-    - the band is not notified (push is off)
-    - there is no "Cancel rehearsal" wording on Calendar, only "Delete event"
-- [ ] **REH-4** *(C)* Roster profiles don't record a role.
-  - A guest on the roster would be listed as expected to answer, but guests can't see proposals.
-  - The test bands have no guests. See DEC-8.
+- [x] **REH-2** *(B)* Automatic reminders were sent only from a band member's open app.
+  - **Fixed for the backend:** `functions/src/bandReminderScheduler.js` is the scheduler entry point.
+  - `index.js` exports `bandRehearsalReminderSweepScheduled` only when `OOT_BAND_REMINDER_SCHEDULE=1` is set at deploy (it is not).
+  - Firestore access needs liveConfig's gates or the local emulator (demo project).
+  - RS9 runs it with every browser closed: the reminder is waiting when the musician opens the app, retries create nothing, and canceled/confirmed proposals get nothing.
+  - **Still to do:** production scheduling (a deploy decision) and phone push.
+- [x] **REH-3** *(B)* Canceling a confirmed rehearsal.
+  - **Fixed:** owners/admins get **Cancel rehearsal** in the Calendar drawer, the event options and the rehearsal editor. It replaces "Delete event" for rehearsals that came from a proposal.
+  - The dialog shows title, date, time and location before confirming.
+  - One transaction:
+    - removes the event and agenda
+    - keeps the proposal as Canceled, with its dates, votes, confirmed date and what was canceled
+    - writes one in-app notice per bandmate
+    - records Band Activity
+  - Online members see the notice at once; an offline member sees it when they next open the app. It is shown until acknowledged ("seen" is stored, so other devices don't repeat it).
+  - Two devices canceling together: one cancels, the other reports "Already canceled"; one notice each (RS6, R12.3).
+  - Members no longer see Delete on these rehearsals.
+  - **Still open:** whether the proposer may cancel (DEC-11), and phone push for the notice.
+- [x] **REH-4** *(B)* "Still to respond" listed guests.
+  - **Fixed:** one rule decides who can vote: active roster profiles whose role (mirroring the membership) isn't guest.
+  - It drives the count, the names, the per-date chips, the Calendar badge, the reminder preview, manual and automatic reminders (app and backend), and the database rules for votes and reminders.
+  - Guests, removed members and people who answered "can't" are never nudged; someone promoted or added while a proposal is open is.
+  - **Roles:** a role change writes the membership and roster profile together (`session.setMemberRole`); the rules refuse either one alone (R12.1).
+  - **Tests:** RS8 runs a promotion and a removal while a proposal is open.
+- [x] **REH-9** *(B)* Conflicts before confirming.
+  - Each date in the confirm sheet lists who has a conflict and why:
+    - Can't make this date / any of the dates
+    - Maybe
+    - No answer yet
+    - Marked unavailable (a band blackout on that day)
+  - The confirm dialog repeats them and the leader can still confirm (RS10).
+  - Votes, including changing to "can't make any", never cancel a private-band proposal (RS10, RH2). r968 still deletes a proposal on any No, unchanged.
+- [ ] **REH-10** *(C)* The shared r968 `availability` collection isn't band-scoped yet (ISO-9), so only band blackout events count as "marked unavailable".
+- [ ] **REH-11** *(C)* A member whose role changes keeps their old in-app permissions until they reopen the app. The database applies the new role at once.
 - [ ] **REH-5** *(C)* Push notifications for private bands (new proposal, reminder, confirmed, canceled) wait on a band-scoped push design (ISO-13). Every reminder document has `push: 'disabled'`.
 - [ ] **REH-6** *(B)* Emulator note: when two phones confirm at the same moment, the database refuses the slower one (the proposal is no longer open). The app then re-reads it and reports "already confirmed".
 - [ ] **REH-7** *(B)* Firestore 10.7.1 "INTERNAL ASSERTION FAILED: Unexpected state" appeared once, on one page, in one full-suite run. That page stopped receiving updates.
@@ -165,10 +187,9 @@ A manager is the person who proposed it, an owner or an admin.
   - Reminders stop after the last proposed date.
   - The backend sweep is not scheduled.
 - [ ] **DEC-8** Guests and rehearsals.
-  - **Provisional:** guests can't see or vote on proposals.
-  - **To decide:**
-    - whether guests should vote
-    - how guests are kept off the expected-responder list (REH-4)
+  - **Provisional:** guests can't see or vote on proposals and are never counted or reminded.
+  - Guests do get the cancellation notice, because they can see the Calendar.
+  - **To decide:** whether guests should vote.
 - [ ] **DEC-9** Confirming with conflicts.
   - **Provisional:** a manager can confirm any date. The dialog lists who can't make it, who said maybe and who hasn't answered.
   - **How r968 differs:**
@@ -178,9 +199,13 @@ A manager is the person who proposed it, an owner or an admin.
 - [ ] **DEC-10** Manual reminders.
   - **Provisional:** the person who proposed it, plus owners and admins.
   - The request named owners and admins; r968 also let the proposer.
-- [ ] **DEC-11** Canceling a confirmed rehearsal (REH-3).
-  - **Provisional:** owners/admins, by deleting it on Calendar.
-  - **To decide:** whether the proposer may also cancel it, and whether to show a "Cancel rehearsal" action.
+- [ ] **DEC-11** Who may cancel a confirmed rehearsal.
+  - **Provisional (kept):** owners and admins only, through **Cancel rehearsal**.
+  - **To decide:** whether the member who proposed it may also cancel it. Not offered today; the rules would need an exception to the owner/admin-only event delete.
+- [ ] **DEC-13** Who gets the cancellation notice.
+  - **Provisional:** every active bandmate, guests included, except the person who canceled it.
+  - The alternative is only those who said Yes or Maybe.
+- [ ] **DEC-14** Notice and reminder wording, and whether a canceled rehearsal should stay visible on the Calendar (struck through) instead of being removed.
 - [ ] **DEC-12** Global admin check in private bands. See [PERMISSIONS.md](PERMISSIONS.md).
   - **Today:** the r968 admin flag is never set for private bands. Only rehearsals use the band role.
   - **To decide:** when to switch the other admin-only screens to the band role. Wait until those areas stop reading Out of Time's shared data.
@@ -248,4 +273,6 @@ A manager is the person who proposed it, an owner or an admin.
   - The in-app banner appears when the app is opened or resumed.
   - The 30-minute check runs after the app returns from the background (iOS home-screen app).
   - Push is off, so a closed app gets nothing.
+- [ ] **PH-15** Cancellation notice on a real phone: shown on opening or resuming the home-screen app after being offline. "Got it" sticks across the person's devices.
+- [ ] **PH-16** Phone notifications (push) for reminders and cancellations: needs a band-scoped push design and enabling live push. Nothing reaches a phone while the app is closed today.
 - [ ] **PH-14** Vote, Confirm, Remind and Cancel sheets on small screens: long names and 5+ dates; the confirm dialog's line breaks.

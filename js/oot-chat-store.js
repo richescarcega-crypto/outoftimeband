@@ -47,7 +47,8 @@
     var name = String(d.name || d.displayName || docId);
     var av = d.av || name.split(/\s+/).filter(Boolean).slice(0, 2).map(function (p) { return p.charAt(0).toUpperCase(); }).join('');
     // `order` is the band's roster order (pay splits give leftover cents in this order).
-    return { id: String(docId), name: name, inst: d.inst || '', av: av, color: d.color || '#4a9eff', ph: '', em: '', addr: '', order: typeof d.order === 'number' ? d.order : 1e9 };
+    // `role` mirrors the membership (owner/admin/member/guest); profiles without one are members.
+    return { id: String(docId), name: name, inst: d.inst || '', av: av, color: d.color || '#4a9eff', ph: '', em: '', addr: '', order: typeof d.order === 'number' ? d.order : 1e9, role: d.role || 'member' };
   }
 
   function tsSeconds(m) {

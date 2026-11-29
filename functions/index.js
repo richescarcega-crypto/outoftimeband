@@ -24,6 +24,7 @@
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { PROPOSAL_REMINDER_SCHEDULE_EVERY_MINUTES } = require('./src/reminderPolicy');
 const { runScheduledProposalReminderSweep } = require('./src/proposalReminderLiveSweep');
+const { runBandReminderSchedulerTick } = require('./src/bandReminderScheduler');
 
 exports.proposalReminderSweepScheduled = onSchedule(
   {
@@ -43,3 +44,26 @@ exports.proposalReminderSweepScheduled = onSchedule(
     return result;
   }
 );
+
+/**
+ * Private-band rehearsal reminders (bands/{b}/proposals). Exported ONLY when
+ * OOT_BAND_REMINDER_SCHEDULE=1 is set at deploy time, which it is not: production
+ * scheduling stays off. Firestore and push are further gated in bandReminderScheduler.js.
+ * The handler uses the scheduler's scheduleTime as "now" (tests drive it the same way).
+ */
+if (process.env.OOT_BAND_REMINDER_SCHEDULE === '1') {
+  exports.bandRehearsalReminderSweepScheduled = onSchedule(
+    {
+      schedule: 'every ' + PROPOSAL_REMINDER_SCHEDULE_EVERY_MINUTES + ' minutes',
+      timeoutSeconds: 120,
+    },
+    async function bandRehearsalReminderSweepHandler(event) {
+      const result = await runBandReminderSchedulerTick({ env: process.env, scheduleTime: event && event.scheduleTime });
+      console.log('[band-rehearsal-reminder]', JSON.stringify({
+        ran: result.ran, via: result.via, push: result.push, scanned: result.scanned,
+        sent: (result.sent || []).length, skipped: (result.skipped || []).length,
+      }));
+      return result;
+    }
+  );
+}

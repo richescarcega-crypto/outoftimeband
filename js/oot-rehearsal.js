@@ -129,14 +129,24 @@
     if (ids.some(function (oid) { return !a[oid]; })) return '';
     return ids.every(function (oid) { return a[oid] === 'no'; }) ? 'cant' : 'answered';
   }
-  /** Members who are expected to answer: proposal list, limited to the active roster if given. */
-  function expectedIds(p, rosterIds) {
-    var list = ((p && p.expectedResponderIds) || []).map(str);
-    if (Array.isArray(rosterIds)) {
-      var active = rosterIds.map(str);
-      list = list.filter(function (id) { return active.indexOf(id) >= 0; });
-    }
-    return list;
+  /**
+   * Who can vote in the band right now: active roster profiles that are not guests.
+   * roster: [{id, role, status}] (role mirrors the membership; missing role = member).
+   */
+  function voterIds(roster) {
+    return (roster || []).filter(function (m) {
+      return m && (m.status == null || m.status === 'active') && m.role !== 'guest';
+    }).map(function (m) { return str(m.id); });
+  }
+  /**
+   * Who owes / can give an answer. With `voters` (the band's current voterIds) the live
+   * band decides: a guest, a removed member or someone who joined later is handled the
+   * same way everywhere (count, names, badge, previews, reminders). Without it, the list
+   * stored when the proposal was posted.
+   */
+  function expectedIds(p, voters) {
+    if (Array.isArray(voters)) return voters.map(str);
+    return ((p && p.expectedResponderIds) || []).map(str);
   }
   function hasResponded(p, memberId) {
     var r = ((p && p.responses) || {})[str(memberId)];
@@ -151,9 +161,7 @@
    * Returns { expected, responded, owed, countText, options:[{...option, label, isNew, yes:[], maybe:[], no:[], none:[]}] }
    */
   function summarize(p, roster) {
-    roster = roster || [];
-    var rosterIds = roster.map(function (m) { return str(m.id); });
-    var expected = expectedIds(p, rosterIds);
+    var expected = expectedIds(p, voterIds(roster || []));
     var responded = expected.filter(function (id) { return hasResponded(p, id); });
     var owed = expected.filter(function (id) { return !hasResponded(p, id); });
     var options = ((p && p.options) || []).map(function (o) {
@@ -214,10 +222,10 @@
   }
 
   /** Vote fields for one member. answers: { optionId: 'yes'|'maybe'|'no' } covering every current date. */
-  function votePatch(p, memberId, answers, now) {
+  function votePatch(p, memberId, answers, now, voters) {
     var mid = str(memberId);
     if (!p || p.status !== 'open') throw rehError('closed', p && p.status === 'canceled' ? 'This proposal was canceled' : 'This proposal is closed');
-    if (expectedIds(p).indexOf(mid) < 0) throw rehError('not-expected', 'You are not on this proposal');
+    if (Array.isArray(voters) && voters.map(str).indexOf(mid) < 0) throw rehError('cannot-vote', 'Guests can\'t vote on rehearsal proposals');
     var clean = {};
     optionIds(p).forEach(function (oid) {
       var v = answers && answers[oid];
@@ -389,7 +397,7 @@
     if (fresh.status !== 'open') return { send: false, reason: 'closed' };
     if (allDatesPassed(fresh, now)) return { send: false, reason: 'dates-passed' };
     if (mid === str(opts.by)) return { send: false, reason: 'self' };
-    if (expectedIds(fresh, opts.rosterIds).indexOf(mid) < 0) return { send: false, reason: 'not-in-band' };
+    if (expectedIds(fresh, opts.rosterIds).indexOf(mid) < 0) return { send: false, reason: 'cannot-vote' };
     if (hasResponded(fresh, mid)) return { send: false, reason: 'already-responded' };
     var prior = Object.assign({}, (fresh.reminderState || {})[mid] || {});
     var reminderNumber;
@@ -422,6 +430,29 @@
     };
   }
 
+  /**
+   * Everyone who may have a problem with one date, with the reasons, for the confirm step.
+   * roster: [{id, name, role, status}]; blackouts: [{memberId, date, title}] (band blackout events).
+   * Returns [{memberId, reasons:[...]}] in roster order; empty when the date is clear.
+   */
+  function conflictsFor(p, optionId, roster, blackouts) {
+    var o = ((p && p.options) || []).filter(function (x) { return str(x.id) === str(optionId); })[0];
+    if (!o) return [];
+    var out = [];
+    voterIds(roster).forEach(function (mid) {
+      var reasons = [];
+      var a = answersFor(p, mid)[o.id];
+      if (a === 'no') reasons.push(((p.responses || {})[mid] === 'cant') ? 'Can\'t make any of the dates' : 'Can\'t make this date');
+      else if (a === 'maybe') reasons.push('Maybe');
+      else if (!a) reasons.push('No answer yet');
+      (blackouts || []).forEach(function (b) {
+        if (str(b.memberId) === mid && str(b.date) === o.date) reasons.push('Marked unavailable' + (b.title ? ' (' + b.title + ')' : ''));
+      });
+      if (reasons.length) out.push({ memberId: mid, reasons: reasons });
+    });
+    return out;
+  }
+
   // ── Activity text ───────────────────────────────────────────────────────
   var ACTIVITY_LABELS = {
     'proposal.create': 'Proposed',
@@ -431,7 +462,8 @@
     'proposal.confirm': 'Confirmed rehearsal',
     'proposal.remind': 'Reminded',
     'proposal.autoremind': 'Automatic reminder',
-    'rehearsal.cancel': 'Canceled rehearsal'
+    'rehearsal.cancel': 'Canceled rehearsal',
+    'notice.cancel': 'Cancellation notice'
   };
   function clip(s, n) { s = str(s); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
 
@@ -439,7 +471,7 @@
   function createBandStore(bandId, getSession, access, FieldValue, clock) {
     var now = typeof clock === 'function' ? clock : function () { return Date.now(); };
     var session = null, disposed = false, listeners = [], unsubs = [];
-    var proposals = null, myReminders = [], activity = [];
+    var proposals = null, myReminders = [], myNotices = [], activity = [];
     var state = 'loading', lastError = null;
     var P = access.paths.band(bandId); // throws on an invalid band id
 
@@ -477,6 +509,15 @@
       if (disposed) return null;
       if (!s || !s.db || s.bandId !== bandId) throw rehError('no-session', 'Band session is not available');
       session = s;
+      // Notices (e.g. "rehearsal canceled") go to every bandmate, guests included.
+      unsubs.push(s.db.collection(P + '/notices').where('to', '==', s.memberId).onSnapshot(function (qs) {
+        if (disposed) return;
+        var rows = [];
+        qs.forEach(function (doc) { rows.push(Object.assign({}, doc.data() || {}, { id: doc.id })); });
+        rows.sort(function (a, b) { return Number(a.createdAt || 0) - Number(b.createdAt || 0); });
+        myNotices = rows;
+        notify();
+      }, function () {}));
       if (s.role === 'guest') { proposals = []; state = 'denied'; notify(); return s; }
       unsubs.push(s.db.collection(P + '/proposals').orderBy('proposedAt', 'desc').onSnapshot(function (qs) {
         if (disposed) return;
@@ -644,18 +685,64 @@
         });
       },
 
-      /** After the confirmed rehearsal is deleted from Calendar: mark the proposal Canceled. */
-      cancelConfirmed: function (id, eventId) {
+      /**
+       * Cancel a confirmed rehearsal (owners/admins). One transaction: removes the Calendar
+       * event and its agenda, marks the proposal Canceled (keeping its dates, votes and
+       * history, plus what was canceled), writes one cancellation notice per affected
+       * bandmate (id cancel-{proposalId}-{memberId}) and the activity entry. A second phone
+       * canceling at the same moment is refused by the rules (no longer confirmed) and
+       * reported as already canceled, so nobody gets two notices.
+       * recipientIds: bandmates to notify (the canceler is skipped).
+       */
+      cancelRehearsal: function (id, recipientIds) {
         return inTx(function (tx) {
           var ref = db().doc(P + '/proposals/' + requireId(id));
           return freshOrThrow(tx, ref).then(function (fresh) {
-            if (fresh.status !== 'confirmed' || str(fresh.confirmedEventId) !== str(eventId)) return { changed: false };
-            tx.update(ref, { status: 'canceled', canceledBy: session.memberId, canceledAt: now(), canceledAfterConfirm: true });
-            var o = (fresh.options || []).filter(function (x) { return str(x.id) === str(fresh.confirmedOptionId); })[0];
-            activityDoc(tx, 'rehearsal.cancel', fresh.id, 'canceled the confirmed rehearsal ' + fresh.title + (o ? ' (' + optionLabel(o) + ')' : '') + ' from Calendar');
-            return { changed: true };
+            if (fresh.status === 'canceled') return { already: true };
+            if (fresh.status !== 'confirmed') throw rehError('not-confirmed', 'Only a confirmed rehearsal can be canceled here');
+            if (role() !== 'owner' && role() !== 'admin') throw rehError('permission-denied', 'Only an owner or admin can cancel a confirmed rehearsal');
+            var eventId = str(fresh.confirmedEventId || ('reh-' + fresh.id));
+            var evRef = db().doc(P + '/events/' + requireId(eventId));
+            return tx.get(evRef).then(function (evSnap) {
+              var o = (fresh.options || []).filter(function (x) { return str(x.id) === str(fresh.confirmedOptionId); })[0] || {};
+              var ev = evSnap.exists ? (evSnap.data() || {}) : {};
+              var what = { title: str(ev.title || fresh.title || 'Rehearsal'), date: str(ev.date || o.date), startTime: str(ev.startTime || o.startTime),
+                endTime: str(ev.endTime || o.endTime), location: str(ev.note != null ? ev.note : fresh.location), eventId: eventId };
+              var t = now();
+              if (evSnap.exists) {
+                tx.delete(evRef);
+                tx.delete(db().doc(P + '/agendas/' + requireId(eventId)));
+              }
+              tx.update(ref, { status: 'canceled', canceledBy: session.memberId, canceledAt: t, canceledAfterConfirm: true, canceledRehearsal: what });
+              var label = optionLabel({ date: what.date, startTime: what.startTime, endTime: what.endTime });
+              var sent = [];
+              (recipientIds || []).map(str).forEach(function (mid) {
+                if (!mid || mid === str(session.memberId) || sent.indexOf(mid) >= 0) return;
+                sent.push(mid);
+                tx.set(db().doc(P + '/notices/cancel-' + requireId(fresh.id) + '-' + requireId(mid)), {
+                  to: mid, kind: 'rehearsal-canceled', proposalId: str(fresh.id), title: 'Rehearsal canceled: ' + what.title,
+                  message: label + (what.location ? ' · ' + what.location : '') + ' is canceled.',
+                  date: what.date, startTime: what.startTime, endTime: what.endTime, location: what.location,
+                  createdBy: str(session.memberId), createdAt: t, seenAt: null
+                });
+              });
+              activityDoc(tx, 'rehearsal.cancel', fresh.id, 'canceled the confirmed rehearsal ' + what.title + ' (' + label + ')' + (sent.length ? ' · notified ' + sent.length : ''));
+              return { already: false, notified: sent, rehearsal: what };
+            });
           });
+        }).catch(function (err) {
+          return readFresh(id).then(function (p) {
+            if (p && p.status === 'canceled') return { already: true };
+            throw err;
+          }, function () { throw err; });
         });
+      },
+      /** Older name: after the event was deleted from Calendar some other way. */
+      cancelConfirmed: function (id, eventId, recipientIds) { return api.cancelRehearsal(id, recipientIds); },
+      notices: function () { return myNotices.slice(); },
+      /** The recipient marks a notice seen (on any device), so it is shown once. */
+      markNoticeSeen: function (noticeId) {
+        return ready.then(function () { return db().doc(P + '/notices/' + requireId(noticeId)).update({ seenAt: now() }); });
       },
 
       /**
@@ -735,7 +822,7 @@
         listeners = [];
         unsubs.forEach(function (u) { try { u(); } catch (e) {} });
         unsubs = [];
-        proposals = []; myReminders = []; activity = [];
+        proposals = []; myReminders = []; myNotices = []; activity = [];
       }
     };
     return api;
@@ -752,7 +839,7 @@
       isManager: function () { return false; }, canPropose: function () { return false; }, list: function () { return []; },
       get: function () { return null; }, reminders: function () { return []; }, activity: function () { return []; },
       listen: function () { return function () {}; }, create: rej, vote: rej, edit: rej, cancel: rej, confirm: rej,
-      cancelConfirmed: rej, remind: rej, sweep: function () { return Promise.resolve([]); }, dispose: function () {}
+      cancelConfirmed: rej, cancelRehearsal: rej, notices: function () { return []; }, markNoticeSeen: rej, remind: rej, sweep: function () { return Promise.resolve([]); }, dispose: function () {}
     };
   }
   function resolveBandId(config) {
@@ -786,6 +873,8 @@
     responseKind: responseKind,
     hasResponded: hasResponded,
     expectedIds: expectedIds,
+    voterIds: voterIds,
+    conflictsFor: conflictsFor,
     owedIds: owedIds,
     summarize: summarize,
     newProposal: newProposal,

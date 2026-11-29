@@ -40,10 +40,12 @@ function hasResponded(p, mid) {
   return r === 'answered' || r === 'cant';
 }
 
-function owedIds(p, rosterIds) {
-  const active = (rosterIds || []).map(str);
-  return ((p && p.expectedResponderIds) || []).map(str)
-    .filter((id) => active.indexOf(id) >= 0 && !hasResponded(p, id));
+/**
+ * Members who owe a response: the band's current voters (active, not guests; see
+ * loadVoters) who have not answered. Same rule as OOT_REHEARSAL.owedIds(p, voterIds).
+ */
+function owedIds(p, voterIds) {
+  return (voterIds || []).map(str).filter((id) => !hasResponded(p, id));
 }
 
 /** Same rule as OOT_REHEARSAL.reminderDue (unit-tested for parity). */
@@ -74,10 +76,11 @@ function bandFromPath(path) {
   return m ? { bandId: m[1], proposalId: m[2] } : null;
 }
 
-async function loadRoster(db, bandId) {
+/** Active roster profiles that can vote (role mirrors the membership; guests can't vote). */
+async function loadVoters(db, bandId) {
   const qs = await db.collection('bands/' + bandId + '/members').get();
   const ids = [];
-  qs.forEach((d) => { const x = d.data() || {}; if (!x.status || x.status === 'active') ids.push(d.id); });
+  qs.forEach((d) => { const x = d.data() || {}; if ((!x.status || x.status === 'active') && x.role !== 'guest') ids.push(d.id); });
   return ids;
 }
 
@@ -101,7 +104,7 @@ async function runBandProposalReminderSweep(options) {
 
   for (const { where, data } of docs) {
     out.scanned++;
-    if (!rosters[where.bandId]) rosters[where.bandId] = await loadRoster(db, where.bandId);
+    if (!rosters[where.bandId]) rosters[where.bandId] = await loadVoters(db, where.bandId);
     const roster = rosters[where.bandId];
     for (const mid of owedIds(data, roster)) {
       if (!bandReminderDue(data, mid, nowMs, roster)) continue;
@@ -112,6 +115,10 @@ async function runBandProposalReminderSweep(options) {
         const fresh = Object.assign({}, snap.data(), { id: snap.id });
         if (fresh.status !== 'open') return { send: false, reason: fresh.status === 'canceled' ? 'canceled' : 'closed' };
         if (hasResponded(fresh, mid)) return { send: false, reason: 'already-responded' };
+        // Re-read the member at send time: a guest or removed member is never nudged.
+        const prof = await tx.get(db.doc('bands/' + where.bandId + '/members/' + mid));
+        const pd = prof.exists ? (prof.data() || {}) : null;
+        if (!pd || (pd.status && pd.status !== 'active') || pd.role === 'guest') return { send: false, reason: 'cannot-vote' };
         const due = bandReminderDue(fresh, mid, nowMs, roster);
         if (!due) return { send: false, reason: 'not-due' };
         const id = bandReminderId(fresh.id, mid, due.reminderNumber);
@@ -157,5 +164,6 @@ module.exports = {
   bandReminderDue,
   bandReminderId,
   owedIds,
+  loadVoters,
   todayKey,
 };

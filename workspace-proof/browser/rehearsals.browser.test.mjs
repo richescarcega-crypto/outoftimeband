@@ -17,7 +17,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import {
   PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, createUser,
-  seed, readDoc, listDocs, loadRules, composeBrowserRules
+  seed, readDoc, waitForDoc, listDocs, loadRules, composeBrowserRules
 } from './emulator-helpers.mjs';
 import {
   configureHarness, newMusicianPage, waitForToast, isSuccess, isError, shot, assertCleanRun,
@@ -36,7 +36,7 @@ const SAME_ID = '1700000000001';
 const H = 3600 * 1000;
 const ROSTER = {
   [ALPHA]: [['a1', 'Avery Alpha'], ['a2', 'Blake Alpha'], ['a3', 'Dana Both']],
-  [BRAVO]: [['b1', 'Emery Bravo'], ['b2', 'Finley Bravo'], ['b3', 'Gray Bravo'], ['b4', 'Dana Both']]
+  [BRAVO]: [['b1', 'Emery Bravo'], ['b2', 'Finley Bravo'], ['b3', 'Gray Bravo'], ['b4', 'Dana Both'], ['b5', 'Harper Guest']]
 };
 const USERS = {
   avery: { email: 'a1@alpha.example.test', m: [[ALPHA, 'a1', 'owner']] },
@@ -44,7 +44,8 @@ const USERS = {
   emery: { email: 'b1@bravo.example.test', m: [[BRAVO, 'b1', 'owner']] },
   finley: { email: 'b2@bravo.example.test', m: [[BRAVO, 'b2', 'admin']] },
   gray: { email: 'b3@bravo.example.test', m: [[BRAVO, 'b3', 'member']] },
-  dana: { email: 'dana@example.test', m: [[ALPHA, 'a3', 'member'], [BRAVO, 'b4', 'member']] }
+  dana: { email: 'dana@example.test', m: [[ALPHA, 'a3', 'member'], [BRAVO, 'b4', 'member']] },
+  harper: { email: 'b5@bravo.example.test', m: [[BRAVO, 'b5', 'guest']] }
 };
 const OOT_ROSTER = ['Jim Loughrie', 'Amy Eisenberg', 'Rich Escarcega', 'Ed Escarcega', 'Rachel Cervantes', 'Zach Dennert'];
 const SHARED = ['SHARED-DECOY'];
@@ -74,15 +75,18 @@ async function resetData(extra = []) {
     [`proposals/${SAME_ID}`, { id: SAME_ID, type: 'rehearsal', date: dayKey(9), title: 'SHARED-DECOY rehearsal', location: 'SHARED-DECOY room', startTime: '18:00', proposedBy: '1', proposedAt: now, status: 'open', expectedResponderIds: ['1', '2'], responses: {}, responseState: {}, reminderState: {} }],
     ['activity/2', { memberId: '2', memberName: 'SHARED-DECOY', total: { open_app: 5 }, byDay: {}, recent: [] }]
   ];
-  for (const [band, list] of Object.entries(ROSTER)) {
-    list.forEach(([id, name], i) => w.push([`bands/${band}/members/${id}`, { name, inst: '', color: '#4a9eff', status: 'active', order: i }]));
-  }
+  // Roster profiles carry the membership's role and uid (bandmates read roles from here).
+  const prof = {};
   for (const u of Object.values(USERS)) {
     u.uid = await createUser(u.email);
     for (const [band, memberId, role] of u.m) {
       const name = ROSTER[band].find((r) => r[0] === memberId)[1];
       w.push([`bands/${band}/memberships/${u.uid}`, { uid: u.uid, memberId, role, status: 'active', displayName: name }]);
+      prof[band + '/' + memberId] = { uid: u.uid, role };
     }
+  }
+  for (const [band, list] of Object.entries(ROSTER)) {
+    list.forEach(([id, name], i) => w.push([`bands/${band}/members/${id}`, Object.assign({ name, inst: '', color: '#4a9eff', status: 'active', order: i }, prof[band + '/' + id] || {})]));
   }
   await seed(testEnv, [...w, ...extra]);
 }
@@ -252,7 +256,7 @@ test('RS1 ALPHA: propose two dates, vote, change a vote to "can\'t", confirm onc
   await page.waitForSelector('#reh-sheet .reh-confirm-option');
   await page.locator('#reh-sheet .reh-confirm-option').first().click();
   const msg = await confirmDialog(page, /Confirm rehearsal\?/);
-  assert.match(msg, /Can't make it: Blake Alpha/);
+  assert.match(msg, /Conflicts on this date:\nBlake Alpha — Can't make any of the dates\n\nYou can still confirm it\./);
   await waitForToast(page, (t) => t.text.includes('Rehearsal confirmed') && isSuccess(t));
   // A second confirm (another phone / stale screen) writes nothing new.
   const again = await page.evaluate((pid) => _ootRehStore().confirm(pid, 'o1'), id);
@@ -531,40 +535,6 @@ test('RS5 Dana switches from ALPHA to BRAVO with a vote sheet open: same record 
   await s.ctx.close();
 });
 
-test('RS6 a confirmed rehearsal deleted from Calendar: owner can, member is refused, the proposal then shows Canceled', async () => {
-  await resetData([[`bands/${ALPHA}/proposals/${SAME_ID}`, seededProposal(ALPHA, 'a1', 'ALPHA Garage Session', 'ALPHA Loft', [{ date: dayKey(4), startTime: '19:00', endTime: '21:00' }], Date.now() - H, { a2: 'cant', a3: { o1: 'yes' } })]]);
-  const avery = await musician('RS6-avery', ALPHA, USERS.avery);
-  const dana = await musician('RS6-dana', ALPHA, USERS.dana);
-  await openProposals(avery.page);
-  await waitCard(avery.page, SAME_ID, (x) => x.count === '3 of 3 responded');
-  await avery.page.evaluate((id) => _ootRehStore().confirm(id, 'o1'), SAME_ID);
-  // Dana (member) opens the rehearsal from Home; Calendar offers Delete, but the database refuses it.
-  const openDrawer = async (page) => {
-    await page.click('#tb-home');
-    await page.waitForFunction(() => /ALPHA Garage Session/.test(document.getElementById('sc-home').innerText), null, { timeout: 10000 });
-    await page.evaluate((eid) => _r535OpenHomeRehearsal(eid), 'reh-' + SAME_ID);
-    await page.waitForSelector('#cal-drawer button[aria-label="Delete event"]', { timeout: 8000 });
-  };
-  await openDrawer(dana.page);
-  await dana.page.click('#cal-drawer button[aria-label="Delete event"]');
-  await confirmDialog(dana.page, /Delete event\?/);
-  await waitForToast(dana.page, (t) => /Not saved — You don't have permission to change this event\./.test(t.text) && isError(t));
-  assert.ok(await readDoc(testEnv, `bands/${ALPHA}/events/reh-${SAME_ID}`), 'event still there');
-  // Avery (owner) deletes it.
-  await openDrawer(avery.page);
-  await avery.page.click('#cal-drawer button[aria-label="Delete event"]');
-  await confirmDialog(avery.page, /Delete event\?/);
-  await waitForToast(avery.page, (t) => t.text === 'Event deleted' && isSuccess(t));
-  assert.equal(await readDoc(testEnv, `bands/${ALPHA}/events/reh-${SAME_ID}`), null);
-  await openProposals(dana.page);
-  const c = await waitCard(dana.page, SAME_ID, (x) => x.status === 'canceled');
-  assert.match(c.closed, /^✕ Canceled by Avery Alpha · .* \(removed from Calendar after it was confirmed\)\. Voting is closed and reminders have stopped\.$/);
-  const act = await activityRows(dana.page);
-  assert.match(act.rows[0].join(' · '), /^Avery Alpha · Canceled rehearsal · canceled the confirmed rehearsal ALPHA Garage Session \(.*\) from Calendar$/);
-  for (const s of [avery, dana]) { await assertNoSharedProposalActivity(s.page, 'RS6'); assert.deepEqual(await forbiddenSeen(s.page), []); }
-  for (const s of [avery, dana]) await s.ctx.close();
-});
-
 test('RL1 legacy (r968): shared single-date proposals and Yes/Maybe/No voting are unchanged; no band paths', async () => {
   await resetData();
   const s = await newMusicianPage('RL1-legacy', server.origin);
@@ -581,6 +551,252 @@ test('RL1 legacy (r968): shared single-date proposals and Yes/Maybe/No voting ar
   assert.ok(top.proposals, 'legacy reads the shared proposals');
   assert.ok(!top.bands, 'legacy never touches bands/: ' + JSON.stringify(top));
   await s.ctx.close();
+});
+
+/** Opens a confirmed rehearsal from Home into the Calendar drawer. */
+async function openRehearsalDrawer(page, eventId, title) {
+  await page.click('#tb-home');
+  await page.waitForFunction((t) => new RegExp(t).test(document.getElementById('sc-home').innerText), title, { timeout: 10000 });
+  await page.evaluate((eid) => _r535OpenHomeRehearsal(eid), eventId);
+  await page.waitForFunction((t) => { const d = document.getElementById('cal-drawer'); return d && new RegExp(t).test(d.innerText); }, title, { timeout: 8000 });
+}
+const noticeIds = async (page) => page.evaluate(() => { const o = document.getElementById('reh-notice'); return o ? Array.from(o.querySelectorAll('.reh-notice-item')).map((x) => x.innerText.replace(/\s+/g, ' ').trim()) : []; });
+
+test('RS6 Cancel rehearsal on Calendar: details first, from two devices at once, one notice per bandmate (offline too), stays in its band', async () => {
+  await resetData([
+    [`bands/${ALPHA}/proposals/${SAME_ID}`, seededProposal(ALPHA, 'a1', 'ALPHA Garage Session', 'ALPHA Loft', [{ date: dayKey(4), startTime: '19:00', endTime: '21:00' }], Date.now() - H, { a2: { o1: 'yes' }, a3: { o1: 'yes' } })],
+    [`bands/${BRAVO}/proposals/${SAME_ID}`, seededProposal(BRAVO, 'b1', 'BRAVO Horn Sectional', 'BRAVO Basement', [{ date: dayKey(5), startTime: '18:00', endTime: '20:00' }], Date.now() - H)]
+  ]);
+  const phone = await musician('RS6-avery-phone', ALPHA, USERS.avery);
+  await phone.page.waitForFunction(() => _ootRehStore().status() === 'ready', null, { timeout: 15000 });
+  await phone.page.evaluate((id) => _ootRehStore().confirm(id, 'o1'), SAME_ID);
+  const EV = 'reh-' + SAME_ID;
+  const tablet = await musician('RS6-avery-tablet', ALPHA, USERS.avery);
+  const blake = await musician('RS6-blake', ALPHA, USERS.blake);
+  // Blake (member): the rehearsal is on Home and Calendar, with no Cancel or Delete for him.
+  await openRehearsalDrawer(blake.page, EV, 'ALPHA Garage Session');
+  assert.equal(await blake.page.$('#cal-drawer .reh-cal-cancel'), null, 'members get no Cancel rehearsal');
+  assert.equal(await blake.page.$('#cal-drawer button[aria-label="Delete event"]'), null, 'and no Delete event either');
+  // Avery opens it on two devices; both show the labeled action and the details before confirming.
+  for (const d of [phone, tablet]) {
+    await openRehearsalDrawer(d.page, EV, 'ALPHA Garage Session');
+    assert.equal(await d.page.$('#cal-drawer button[aria-label="Delete event"]'), null);
+    assert.match((await d.page.locator('#cal-drawer .reh-cal-cancel').innerText()).replace(/\s+/g, ' ').trim(), /^✕ Cancel rehearsal$/);
+    await d.page.click('#cal-drawer .reh-cal-cancel');
+    await d.page.waitForSelector('#app-confirm', { state: 'visible' });
+    const txt = await d.page.evaluate(() => document.getElementById('app-confirm-card').innerText);
+    assert.match(txt, /^Cancel rehearsal\?\nALPHA Garage Session\n\w{3}, \w{3} \d+ · 7:00 PM–9:00 PM\nALPHA Loft\n\nIt comes off Home and the Calendar for everyone, and 2 bandmates get a cancellation notice in the app\. The proposal stays in the list as Canceled\./);
+    assert.match(txt, /KEEP IT\nCANCEL REHEARSAL$/);
+  }
+  await shot(phone.page, 'rs6-cancel-rehearsal-dialog');
+  // Both tap CANCEL REHEARSAL at the same moment.
+  await Promise.all([phone.page.click('#app-confirm-ok'), tablet.page.click('#app-confirm-ok')]);
+  const t1 = await waitForToast(phone.page, (t) => /^(Rehearsal canceled|Already canceled)/.test(t.text));
+  const t2 = await waitForToast(tablet.page, (t) => /^(Rehearsal canceled|Already canceled)/.test(t.text));
+  assert.deepEqual([t1.text, t2.text].sort(), ['Already canceled', 'Rehearsal canceled — 2 bandmates notified']);
+  const notices = await listDocs(testEnv, `bands/${ALPHA}/notices`);
+  assert.deepEqual(Object.keys(notices).sort(), [`cancel-${SAME_ID}-a2`, `cancel-${SAME_ID}-a3`], 'exactly one notice per bandmate');
+  assert.equal(await readDoc(testEnv, `bands/${ALPHA}/events/${EV}`), null);
+  // Blake (online): notice right away; the rehearsal leaves Home and the Calendar.
+  await blake.page.waitForSelector('#reh-notice .reh-notice-item', { timeout: 10000 });
+  const bn = await noticeIds(blake.page);
+  assert.equal(bn.length, 1);
+  assert.match(bn[0], /^ALPHA Garage Session \w{3}, \w{3} \d+ · 7:00 PM–9:00 PM · ALPHA Loft is canceled\. Canceled by Avery Alpha · /);
+  await shot(blake.page, 'rs6-cancel-notice');
+  await blake.page.click('#reh-notice .reh-notice-ok');
+  await blake.page.waitForSelector('#reh-notice', { state: 'detached' });
+  await blake.page.waitForFunction(() => !/ALPHA Garage Session/.test(document.getElementById('cal-drawer') ? document.getElementById('cal-drawer').innerText : ''), null, { timeout: 8000 });
+  await blake.page.click('#tb-home');
+  await blake.page.waitForTimeout(800);
+  assert.ok(!/ALPHA Garage Session/.test(await blake.page.evaluate(() => document.getElementById('sc-home').innerText)), 'gone from Home');
+  // The proposal keeps its canceled status and history.
+  await openProposals(blake.page);
+  const c = await waitCard(blake.page, SAME_ID, (x) => x.status === 'canceled');
+  assert.match(c.closed, /^✕ Canceled by Avery Alpha · .* \(removed from Calendar after it was confirmed\)\./);
+  assert.deepEqual(c.actions, []);
+  const p = await readDoc(testEnv, `bands/${ALPHA}/proposals/${SAME_ID}`);
+  assert.deepEqual([p.status, p.confirmedOptionId, p.canceledRehearsal.location, p.votes.a2], ['canceled', 'o1', 'ALPHA Loft', { o1: 'yes' }]);
+  // Dana was offline. She opens BRAVO first: no ALPHA notice there.
+  const dana = await musician('RS6-dana', BRAVO, USERS.dana);
+  await dana.page.waitForFunction(() => _ootRehStore().status() === 'ready', null, { timeout: 15000 });
+  await dana.page.waitForTimeout(1200);
+  assert.deepEqual(await noticeIds(dana.page), [], 'BRAVO shows no ALPHA notice');
+  await dana.page.evaluate((b) => ootSwitchBand(b), ALPHA);
+  await dana.page.waitForSelector('#reh-notice .reh-notice-item', { timeout: 10000 });
+  assert.equal((await noticeIds(dana.page)).length, 1);
+  await dana.page.click('#reh-notice .reh-notice-ok');
+  await dana.page.waitForSelector('#reh-notice', { state: 'detached' });
+  // The dialog closes on the local write; wait for the server copy.
+  await waitForDoc(testEnv, `bands/${ALPHA}/notices/cancel-${SAME_ID}-a3`, (d) => d && typeof d.seenAt === 'number');
+  // Next time she opens the app (another device too) it is not shown again.
+  const dana2 = await musician('RS6-dana-again', ALPHA, USERS.dana);
+  await dana2.page.waitForFunction(() => _ootRehStore().status() === 'ready', null, { timeout: 15000 });
+  await dana2.page.waitForTimeout(1500);
+  assert.deepEqual(await noticeIds(dana2.page), []);
+  const act = await activityRows(blake.page);
+  assert.match(act.rows[0].join(' · '), /^Avery Alpha · Canceled rehearsal · canceled the confirmed rehearsal ALPHA Garage Session \(.* · 7:00 PM–9:00 PM\) · notified 2$/);
+  assert.equal(act.rows.filter((r) => r[1] === 'Canceled rehearsal').length, 1);
+  for (const s of [phone, tablet, blake, dana, dana2]) { await assertNoSharedProposalActivity(s.page, 'RS6'); }
+  for (const s of [phone, tablet, blake, dana, dana2]) await s.ctx.close();
+});
+
+test('RS8 "Still to respond" follows the membership while a proposal is open (guest, promotion, removal), everywhere', async () => {
+  const OPTS = [{ date: dayKey(6), startTime: '18:00', endTime: '20:00' }];
+  await resetData([[`bands/${BRAVO}/proposals/${SAME_ID}`, seededProposal(BRAVO, 'b1', 'BRAVO Horn Sectional', 'BRAVO Basement', OPTS, Date.now() - H, { b4: 'cant' })]]);
+  const emery = await musician('RS8-emery', BRAVO, USERS.emery);
+  const harper = await musician('RS8-harper', BRAVO, USERS.harper);
+  await openProposals(emery.page);
+  let c = await waitCard(emery.page, SAME_ID, (x) => x.count === '2 of 4 responded');
+  assert.equal(c.owed, 'Still to respond: Finley Bravo, Gray Bravo', 'the guest is not listed; Dana answered "can\'t"');
+  assert.deepEqual(Object.keys(c.options[0].people), ['b1', 'b2', 'b3', 'b4']);
+  const preview = async () => {
+    await card(emery.page, SAME_ID).locator('[data-reh-action="remind"]').click();
+    await emery.page.waitForSelector('#reh-sheet .reh-remind-preview');
+    const v = await emery.page.evaluate(() => [document.querySelector('#reh-sheet .reh-remind-count').innerText, document.querySelector('#reh-sheet .reh-remind-names').innerText]);
+    await emery.page.evaluate(() => _ootRehCloseSheet());
+    return v;
+  };
+  assert.deepEqual(await preview(), ['2 people haven\'t responded', 'Finley Bravo, Gray Bravo']);
+  // Harper (guest): no proposals, no badge, no "response needed".
+  await harper.page.click('#tb-cal');
+  await harper.page.waitForTimeout(800);
+  assert.equal(await harper.page.$('#tb-cal .proposal-tab-badge'), null);
+  // Emery promotes Harper to member while the proposal is open.
+  await emery.page.evaluate((uid) => _ootSetlistStore().session().setMemberRole(uid, 'member'), USERS.harper.uid);
+  c = await waitCard(emery.page, SAME_ID, (x) => x.count === '2 of 5 responded');
+  assert.equal(c.owed, 'Still to respond: Finley Bravo, Gray Bravo, Harper Guest');
+  assert.deepEqual(await preview(), ['3 people haven\'t responded', 'Finley Bravo, Gray Bravo, Harper Guest']);
+  // Harper reopens the app: now she can vote and sees the badge.
+  await harper.ctx.close();
+  const harper2 = await musician('RS8-harper-member', BRAVO, USERS.harper);
+  await harper2.page.waitForFunction(() => { const b = document.querySelector('#tb-cal .proposal-tab-badge'); return b && b.textContent === '1'; }, null, { timeout: 10000 });
+  await openProposals(harper2.page);
+  assert.deepEqual((await waitCard(harper2.page, SAME_ID, (x) => x.count === '2 of 5 responded')).actions, ['🗳 Vote']);
+  // Emery removes Gray from the band.
+  await emery.page.evaluate((uid) => _ootSetlistStore().session().setMemberRole(uid, null, 'removed'), USERS.gray.uid);
+  c = await waitCard(emery.page, SAME_ID, (x) => x.count === '2 of 4 responded');
+  assert.equal(c.owed, 'Still to respond: Finley Bravo, Harper Guest');
+  assert.deepEqual(Object.keys(c.options[0].people), ['b1', 'b2', 'b4', 'b5']);
+  assert.deepEqual(await preview(), ['2 people haven\'t responded', 'Finley Bravo, Harper Guest']);
+  // Automatic reminders (backend, 25 h later) use the same list: Finley and Harper only.
+  const tick = await schedulerTick(Date.now() - H + 25 * H);
+  assert.deepEqual(tick.sent.filter((x) => x.bandId === BRAVO).map((x) => x.memberId).sort(), ['b2', 'b5']);
+  // Harper answers; the badge clears and the count updates everywhere.
+  await vote(harper2.page, SAME_ID, { 0: 'yes' });
+  await harper2.page.waitForFunction(() => !document.querySelector('#tb-cal .proposal-tab-badge'), null, { timeout: 8000 });
+  c = await waitCard(emery.page, SAME_ID, (x) => x.count === '3 of 4 responded');
+  assert.equal(c.owed, 'Still to respond: Finley Bravo');
+  for (const s of [emery, harper2]) { await assertNoSharedProposalActivity(s.page, 'RS8'); assert.deepEqual(await forbiddenSeen(s.page), []); }
+  for (const s of [emery, harper2]) await s.ctx.close();
+});
+
+/** The backend scheduler entry point, invoked as Cloud Scheduler would, at `nowMs`. */
+async function schedulerTick(nowMs) {
+  const env = { OOT_BAND_REMINDER_SCHEDULE: '1', OOT_BAND_REMINDER_EMULATOR: '1', OOT_EMULATOR_PROJECT: PROJECT_ID };
+  const saved = {};
+  for (const [k, v] of Object.entries(env)) { saved[k] = process.env[k]; process.env[k] = v; }
+  process.env.FIRESTORE_EMULATOR_HOST = process.env.FIRESTORE_EMULATOR_HOST || `${FIRESTORE.host}:${FIRESTORE.port}`;
+  try {
+    const indexPath = require.resolve('../../functions/index.js');
+    delete require.cache[indexPath];
+    const fns = require(indexPath);
+    assert.equal(typeof fns.bandRehearsalReminderSweepScheduled, 'function', 'scheduled export present when the flag is set');
+    return await fns.bandRehearsalReminderSweepScheduled.run({ scheduleTime: new Date(nowMs).toISOString() });
+  } finally {
+    for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+  }
+}
+
+test('RS9 automatic reminders with every browser closed: the scheduler sends, the musician finds it on reopening; no duplicates; none for canceled or confirmed', async () => {
+  const T = Date.now() - 2 * H;
+  const OPTS = [{ date: dayKey(5), startTime: '19:00', endTime: '21:00' }];
+  const canceled = Object.assign(seededProposal(BRAVO, 'b1', 'BRAVO Horn Sectional', 'BRAVO Basement', OPTS, T), { id: '1700000000002', status: 'canceled', canceledBy: 'b1', canceledAt: T + 1 });
+  const confirmed = Object.assign(seededProposal(BRAVO, 'b1', 'BRAVO Horn Sectional', 'BRAVO Basement', OPTS, T), { id: '1700000000003', status: 'confirmed', confirmedBy: 'b1', confirmedAt: T + 1, confirmedOptionId: 'o1', confirmedEventId: 'reh-1700000000003' });
+  await resetData([
+    [`bands/${ALPHA}/proposals/${SAME_ID}`, seededProposal(ALPHA, 'a1', 'ALPHA Garage Session', 'ALPHA Loft', OPTS, T, { a3: { o1: 'maybe' } })],
+    [`bands/${BRAVO}/proposals/${SAME_ID}`, seededProposal(BRAVO, 'b1', 'BRAVO Horn Sectional', 'BRAVO Basement', OPTS, T, { b2: 'cant' })],
+    [`bands/${BRAVO}/proposals/1700000000002`, canceled],
+    [`bands/${BRAVO}/proposals/1700000000003`, confirmed]
+  ]);
+  // No browser is open. Default deploy: the band reminder job is not exported.
+  const prodPath = require.resolve('../../functions/index.js');
+  delete require.cache[prodPath];
+  const saved = process.env.OOT_BAND_REMINDER_SCHEDULE; delete process.env.OOT_BAND_REMINDER_SCHEDULE;
+  assert.equal(require(prodPath).bandRehearsalReminderSweepScheduled, undefined, 'not scheduled in a default deploy');
+  if (saved !== undefined) process.env.OOT_BAND_REMINDER_SCHEDULE = saved;
+  // 23 h later: nothing due.
+  let r = await schedulerTick(T + 23 * H);
+  assert.deepEqual([r.ran, r.via, r.push, r.scanned, r.sent.length], [true, 'emulator', 'disabled', 2, 0], 'scans only the two open proposals');
+  // 24 h + 1 min later (simulated): ALPHA Blake, BRAVO Gray and Dana. Not Dana in ALPHA (answered), not Finley (can't), not the guest.
+  r = await schedulerTick(T + 24 * H + 60 * 1000);
+  assert.deepEqual(r.sent.map((x) => [x.bandId, x.memberId, x.notificationId, x.push]).sort(), [
+    [ALPHA, 'a2', `reh-${SAME_ID}-a2-r1`, 'disabled'], [BRAVO, 'b3', `reh-${SAME_ID}-b3-r1`, 'disabled'], [BRAVO, 'b4', `reh-${SAME_ID}-b4-r1`, 'disabled']
+  ]);
+  // The scheduler retries the same tick: no duplicates.
+  r = await schedulerTick(T + 24 * H + 60 * 1000);
+  assert.equal(r.sent.length, 0);
+  assert.equal(Object.keys(await listDocs(testEnv, `bands/${ALPHA}/reminders`)).length, 1);
+  assert.deepEqual(Object.keys(await listDocs(testEnv, `bands/${BRAVO}/reminders`)).sort(), [`reh-${SAME_ID}-b3-r1`, `reh-${SAME_ID}-b4-r1`], 'nothing for the canceled or confirmed proposals');
+  const out = await readDoc(testEnv, `bands/${ALPHA}/reminders/reh-${SAME_ID}-a2-r1`);
+  assert.deepEqual([out.to, out.mode, out.createdBy, out.push], ['a2', 'auto', 'backend-scheduler', 'disabled']);
+  // Blake opens the app: the reminder is waiting.
+  const blake = await musician('RS9-blake', ALPHA, USERS.blake);
+  await blake.page.waitForFunction(() => /Reminder: Rehearsal proposal waiting for your response/.test(document.getElementById('app-banner-title').innerText), null, { timeout: 15000 });
+  await shot(blake.page, 'rs9-reminder-on-reopen');
+  await openProposals(blake.page);
+  const c = await waitCard(blake.page, SAME_ID, (x) => !!x.received);
+  assert.match(c.received, /^🔔 Reminder received /);
+  // Dana opens ALPHA (she answered there): no reminder. In BRAVO she has one.
+  const dana = await musician('RS9-dana', ALPHA, USERS.dana);
+  await dana.page.waitForFunction(() => _ootRehStore().status() === 'ready', null, { timeout: 15000 });
+  await dana.page.waitForTimeout(1500);
+  assert.ok(!/Reminder:/.test(await dana.page.evaluate(() => document.getElementById('app-banner-title').innerText)), 'no reminder in ALPHA');
+  await dana.page.evaluate((b) => ootSwitchBand(b), BRAVO);
+  await dana.page.waitForFunction(() => /Reminder: Rehearsal proposal waiting for your response/.test(document.getElementById('app-banner-title').innerText), null, { timeout: 15000 });
+  // Finley ("can't") gets none.
+  const finley = await musician('RS9-finley', BRAVO, USERS.finley);
+  await finley.page.waitForFunction(() => _ootRehStore().status() === 'ready', null, { timeout: 15000 });
+  await finley.page.waitForTimeout(1500);
+  assert.deepEqual(await finley.page.evaluate(() => _ootRehStore().reminders()), []);
+  for (const s of [blake, dana, finley]) { await assertNoSharedProposalActivity(s.page, 'RS9'); }
+  for (const s of [blake, dana, finley]) await s.ctx.close();
+  // 10 h after the first reminder, a second one; still none for the others.
+  r = await schedulerTick(T + 34 * H + 2 * 60 * 1000);
+  assert.deepEqual(r.sent.map((x) => x.notificationId).sort(), [`reh-${SAME_ID}-a2-r2`, `reh-${SAME_ID}-b3-r2`, `reh-${SAME_ID}-b4-r2`]);
+});
+
+test('RS10 conflicts are shown before confirming (can\'t, maybe, no answer, marked unavailable); a vote never cancels', async () => {
+  const OPTS = [{ date: dayKey(4), startTime: '19:00', endTime: '21:00' }, { date: dayKey(5), startTime: '19:00', endTime: '21:00' }];
+  await resetData([
+    [`bands/${ALPHA}/proposals/${SAME_ID}`, seededProposal(ALPHA, 'a1', 'ALPHA Garage Session', 'ALPHA Loft', OPTS, Date.now() - H)],
+    [`bands/${ALPHA}/events/1700000000555`, { id: 1700000000555, type: 'blackout', date: dayKey(4), title: 'Dana — family visit', memberId: 'a3', memberName: 'Dana Both' }]
+  ]);
+  const blake = await musician('RS10-blake', ALPHA, USERS.blake);
+  const avery = await musician('RS10-avery', ALPHA, USERS.avery);
+  await openProposals(blake.page);
+  // Blake: Maybe / Yes, then changes to "can't make any" and back — the proposal stays open each time.
+  await vote(blake.page, SAME_ID, { 0: 'maybe', 1: 'yes' });
+  await vote(blake.page, SAME_ID, 'cant');
+  assert.equal((await waitCard(blake.page, SAME_ID, (x) => x.options[0].people.a2 === 'no')).status, 'open');
+  await vote(blake.page, SAME_ID, { 0: 'maybe', 1: 'no' });
+  assert.equal((await readDoc(testEnv, `bands/${ALPHA}/proposals/${SAME_ID}`)).status, 'open', 'votes never cancel the proposal');
+  await openProposals(avery.page);
+  await waitCard(avery.page, SAME_ID, (x) => x.options[0].people.a2 === 'maybe' && x.options[1].people.a2 === 'no');
+  await card(avery.page, SAME_ID).locator('[data-reh-action="confirm"]').click();
+  await avery.page.waitForSelector('#reh-sheet .reh-confirm-option');
+  const sheet = await avery.page.$$eval('#reh-sheet .reh-confirm-option', (els) => els.map((e) => Array.from(e.querySelectorAll('.reh-conflict')).map((x) => x.innerText)));
+  assert.deepEqual(sheet, [
+    ['Blake Alpha — Maybe', 'Dana Both — No answer yet, Marked unavailable (Dana — family visit)'],
+    ['Blake Alpha — Can\'t make this date', 'Dana Both — No answer yet']
+  ]);
+  await shot(avery.page, 'rs10-confirm-conflicts');
+  // Choosing the first date anyway: the dialog repeats the names and reasons; it can still be confirmed.
+  await avery.page.locator('#reh-sheet .reh-confirm-option').first().click();
+  const msg = await confirmDialog(avery.page, /Confirm rehearsal\?/);
+  assert.match(msg, /Conflicts on this date:\nBlake Alpha — Maybe\nDana Both — No answer yet, Marked unavailable \(Dana — family visit\)\n\nYou can still confirm it\./);
+  await waitForToast(avery.page, (t) => t.text.startsWith('Rehearsal confirmed') && isSuccess(t));
+  assert.ok(await readDoc(testEnv, `bands/${ALPHA}/events/reh-${SAME_ID}`));
+  for (const s of [blake, avery]) await s.ctx.close();
 });
 
 test('RS7 whole run: no production traffic, no unexpected hosts, no page errors', () => {

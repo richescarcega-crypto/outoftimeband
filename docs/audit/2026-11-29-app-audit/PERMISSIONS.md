@@ -22,6 +22,7 @@
 | Band name / profile | edit | read | read | read | No band settings screen yet. |
 | Roles and membership | change others' role or status (never "owner") | same as owner | own only | own only | No screen; invites are server-side. |
 | Roster profiles (name, instrument, colour) | add, edit, remove | add, edit, remove | edit own name/instrument/colour | edit own name/instrument/colour | **UI stricter:** every roster edit says "isn't available for private bands yet" (ISO-14). |
+| Role on the roster (who can vote) | change others', with the membership | same as owner | ⛔ | ⛔ | The profile's role mirrors the membership. A change must write both together (`setMemberRole`), or the rules refuse it (R12.1). No screen yet; tested from the app code. |
 | Setlists | ✅ all | ✅ all | create, edit; delete own | read | **UI looser:** Delete Setlist, create and edit are shown to everyone. The database refuses, and an error toast appears *(code)*. |
 | Calendar events (gigs, rehearsals, blackouts) | ✅ all | ✅ all | create, edit; ⛔ delete | read | **UI looser:** Delete is offered to members. Tested in RS6: the member sees "Not saved — You don't have permission".<br>**Both ways:** a blackout for another member needs the r968 admin flag, which nobody has in a private band. The database would let any member write it. |
 | Gig details, agendas, debriefs | ✅ all | ✅ all | edit; ⛔ delete | read | Same as events *(code)*. |
@@ -32,7 +33,9 @@
 | Band chat | read, post, delete own | read, post, delete own | read, post, delete own | read, post, delete own | No moderation: nobody can remove someone else's message. Whether guests get chat is DEC-6. |
 | Direct messages | the two people only | the two people only | the two people only | the two people only | Private by design. Owners and admins cannot read them (rules R8.2). |
 | Reactions | any | any | any | any | Not checked per person (ISO-15). |
-| **Rehearsal proposals** | propose, vote, edit/cancel/confirm **any**, remind | same as owner | propose, vote; edit/cancel/confirm/remind **own** | ⛔ cannot see | **Match.** Tested in RS2: a member's Edit/Cancel are hidden, and direct writes are refused. |
+| **Rehearsal proposals** | propose, vote, edit/cancel/confirm **any**, remind | same as owner | propose, vote; edit/cancel/confirm/remind **own** | ⛔ cannot see, never counted or reminded | **Match.** Tested in RS2 and RS8: a member's Edit/Cancel are hidden, direct writes are refused, and voting follows the current role. |
+| **Confirmed rehearsal: Cancel rehearsal** | ✅ | ✅ | ⛔ (not even their own proposal) | ⛔ | **Match.** Only owners/admins see the action; members see neither Cancel nor Delete (RS6). The proposer's right is DEC-11. |
+| Cancellation notices | read all; written by the cancel | same as owner | read own; mark seen | read own; mark seen | Written once per bandmate inside the cancel; a second cancel can't add more (R12.3). |
 | Reminder outbox | read all | read all | read ones sent to or by them | ⛔ | Each reminder is written once and never changed. |
 | Band activity log | read | read | read | ⛔ | Entries are written by the person who acted and are never edited (R10.6). |
 | Usage counters (r968 "activity") | read all, write own | read all, write own | write own | write own | Not displayed in private bands. r968 retired the counter view. |
@@ -54,7 +57,7 @@
 | Area | Today | Suggested override |
 |---|---|---|
 | Rehearsal proposals | Owners/admins edit, cancel, confirm and remind on any open proposal. | **Done in this change.** |
-| Confirmed rehearsal on Calendar | Only owners/admins can delete events. The member who proposed it cannot cancel it. | Let the proposer cancel their own confirmed rehearsal, or keep it owner/admin only (DEC-11). |
+| Confirmed rehearsal on Calendar | **Done:** owners/admins have **Cancel rehearsal** with details, notices and history. The member who proposed it can't cancel it. | Decide whether the proposer may (DEC-11). |
 | Blackouts for another member | Nobody can, in a private band. | Owner/admin can post a blackout on a member's behalf (as r968 intended). |
 | Band chat | Nobody can remove another person's message. | Owner/admin hide or delete for moderation. |
 | Pay | Rules allow owner/admin edit/delete, but there is no screen. | Add edit/delete for owners/admins (PAY-1). |
@@ -66,3 +69,4 @@
 - **Direct messages:** only the two participants. No owner/admin access (rules R8.2).
 - **Personal song notes:** only the member (rules R3).
 - **Reminders:** only the recipient, the sender and owners/admins can read them. Other members can't see who was nudged.
+- **Cancellation notices:** only the recipient and owners/admins.

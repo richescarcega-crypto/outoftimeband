@@ -46,6 +46,24 @@ service cloud.firestore {
       return exists(/databases/$(database)/documents/bands/$(bandId)/members/$(memberId))
         && get(/databases/$(database)/documents/bands/$(bandId)/members/$(memberId)).data.status == 'active';
     }
+    // A bandmate who may vote on rehearsal proposals: active roster profile, not a guest.
+    // (The roster role mirrors the membership; see rosterMatchesMembership.)
+    function rosterVoter(bandId, memberId) {
+      return rosterActive(bandId, memberId)
+        && get(/databases/$(database)/documents/bands/$(bandId)/members/$(memberId)).data.get('role', 'member') != 'guest';
+    }
+    // Roster role/status/uid may only be written together with a matching membership.
+    function rosterMatchesMembership(bandId, memberId) {
+      let d = request.resource.data;
+      let mp = /databases/$(database)/documents/bands/$(bandId)/memberships/$(d.uid);
+      return d.uid is string && existsAfter(mp)
+        && getAfter(mp).data.memberId == memberId
+        && getAfter(mp).data.role == d.get('role', 'member')
+        && getAfter(mp).data.status == d.get('status', 'active');
+    }
+    function rosterPathFor(bandId, memberId) {
+      return /databases/$(database)/documents/bands/$(bandId)/members/$(memberId);
+    }
     // DM thread ids are the two member ids, sorted, joined by '__'.
     function inPair(bandId, pairId) {
       let parts = pairId.split('__');
@@ -95,7 +113,6 @@ service cloud.firestore {
         (before.status == 'open' && (
           // Vote or change a vote: only my own entries.
           (keys.hasOnly(['votes', 'responses', 'respondedAt'])
-            && me in before.expectedResponderIds
             && after.votes.diff(before.votes).affectedKeys().hasOnly([me])
             && after.responses.diff(before.responses).affectedKeys().hasOnly([me])
             && after.respondedAt.diff(before.respondedAt).affectedKeys().hasOnly([me])
@@ -120,7 +137,7 @@ service cloud.firestore {
             && existsAfter(rehearsalEventPath(bandId, propId)))))
         // A confirmed rehearsal deleted from Calendar: the proposal becomes Canceled.
         || (before.status == 'confirmed' && manager && after.status == 'canceled'
-          && keys.hasOnly(['status', 'canceledBy', 'canceledAt', 'canceledAfterConfirm'])
+          && keys.hasOnly(['status', 'canceledBy', 'canceledAt', 'canceledAfterConfirm', 'canceledRehearsal'])
           && after.canceledBy == me
           && !existsAfter(rehearsalEventPath(bandId, propId)))
       );
@@ -161,7 +178,11 @@ service cloud.firestore {
           && resource.data.role != 'owner'
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'status'])
           && request.resource.data.role in ['admin', 'member', 'guest']
-          && request.resource.data.status in ['active', 'removed'];
+          && request.resource.data.status in ['active', 'removed']
+          // Bandmates read roles from the roster profile, so it must change in the same batch.
+          && (!existsAfter(rosterPathFor(bandId, resource.data.memberId))
+              || (getAfter(rosterPathFor(bandId, resource.data.memberId)).data.get('role', 'member') == request.resource.data.role
+                  && getAfter(rosterPathFor(bandId, resource.data.memberId)).data.get('status', 'active') == request.resource.data.status));
       }
 
       // ── Setlists: shared by the whole band ──
@@ -275,13 +296,35 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['to', 'proposalId', 'reminderNumber', 'mode', 'title', 'message', 'createdBy', 'createdAt', 'push'])
           && request.resource.data.createdBy == myMemberId(bandId)
           && request.resource.data.to != myMemberId(bandId)
-          && rosterActive(bandId, request.resource.data.to)
+          && rosterVoter(bandId, request.resource.data.to)
           && proposalAt(bandId, request.resource.data.proposalId).status == 'open'
-          && request.resource.data.to in proposalAt(bandId, request.resource.data.proposalId).expectedResponderIds
           && !(request.resource.data.to in proposalAt(bandId, request.resource.data.proposalId).responses)
           && (request.resource.data.mode == 'auto'
               || (request.resource.data.mode == 'manual' && proposalManager(bandId, proposalAt(bandId, request.resource.data.proposalId))));
         allow update, delete: if false;
+      }
+
+      // ── Notices (rehearsal canceled): one document per member per proposal
+      //    (id cancel-{proposalId}-{memberId}), written once, in the same transaction that
+      //    cancels the confirmed rehearsal. The recipient reads it and may only mark it seen.
+      match /notices/{noticeId} {
+        allow get: if activeMember(bandId)
+          && (resource == null || resource.data.to == myMemberId(bandId) || hasRole(bandId, ['owner', 'admin']));
+        allow list: if activeMember(bandId)
+          && (resource.data.to == myMemberId(bandId) || hasRole(bandId, ['owner', 'admin']));
+        allow create: if hasRole(bandId, ['owner', 'admin'])
+          && noticeId == 'cancel-' + request.resource.data.proposalId + '-' + request.resource.data.to
+          && request.resource.data.keys().hasOnly(['to', 'kind', 'proposalId', 'title', 'message', 'date', 'startTime', 'endTime', 'location', 'createdBy', 'createdAt', 'seenAt'])
+          && request.resource.data.kind == 'rehearsal-canceled'
+          && request.resource.data.createdBy == myMemberId(bandId)
+          && request.resource.data.seenAt == null
+          // (No per-recipient roster lookup: rules allow at most 20 document reads per transaction.)
+          && getAfter(/databases/$(database)/documents/bands/$(bandId)/proposals/$(request.resource.data.proposalId)).data.status == 'canceled'
+          && get(/databases/$(database)/documents/bands/$(bandId)/proposals/$(request.resource.data.proposalId)).data.status == 'confirmed';
+        allow update: if activeMember(bandId) && resource.data.to == myMemberId(bandId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seenAt'])
+          && request.resource.data.seenAt is number;
+        allow delete: if false;
       }
 
       // ── Band activity log (who did what). Members see it; each entry is written by
@@ -310,8 +353,12 @@ service cloud.firestore {
       //    may edit their own name/instrument/colour (status and role are server-side).
       match /members/{memberId} {
         allow read: if activeMember(bandId);
-        allow create, delete: if hasRole(bandId, ['owner', 'admin']);
-        allow update: if hasRole(bandId, ['owner', 'admin'])
+        allow create: if hasRole(bandId, ['owner', 'admin'])
+          && (!request.resource.data.keys().hasAny(['role', 'uid']) || rosterMatchesMembership(bandId, memberId));
+        allow delete: if hasRole(bandId, ['owner', 'admin']);
+        allow update: if (hasRole(bandId, ['owner', 'admin'])
+              && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'status', 'uid'])
+                  || rosterMatchesMembership(bandId, memberId)))
           || (activeMember(bandId) && myMemberId(bandId) == memberId
               && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'inst', 'av', 'color']));
       }
