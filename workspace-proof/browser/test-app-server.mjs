@@ -1,0 +1,121 @@
+// Local test build of the real Out of Time app (index.html) for browser tests.
+//
+// The build is made in memory and served on 127.0.0.1 only. It changes nothing
+// in the repo. Compared with index.html it:
+//   - loads Firebase 10.7.1 compat bundles from node_modules (same version r968
+//     loads from gstatic) instead of the CDN, and adds auth-compat 10.7.1;
+//   - swaps the production Firebase config for the emulator-only demo project;
+//   - connects Firestore and Auth to the local emulators before any read/write;
+//   - reads ?setlists=band&band=<id>&as=<email> to choose setlist storage and to
+//     sign in to the Auth emulator (no query = r968 legacy behavior).
+// The build refuses to produce output if any production project setting remains.
+
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+export const REPO_ROOT = path.resolve(__dirname, '../..');
+const FIREBASE_1071_DIR = path.join(__dirname, '..', 'node_modules', 'firebase-10-7-1');
+
+export const FIREBASE_VERSION = '10.7.1';
+export const TEST_PASSWORD = 'demo-password-123';
+const PROD_MARKERS = ['outoftimeband-27c19', 'AIzaSy', '310888502812', 'gstatic.com/firebasejs'];
+
+function replaceOnce(html, search, replacement, label) {
+  const count = html.split(search).length - 1;
+  if (count !== 1) throw new Error(`test build: expected exactly one ${label}, found ${count}`);
+  return html.replace(search, replacement);
+}
+
+export function buildTestApp({ projectId, firestorePort, authPort }) {
+  if (!String(projectId).startsWith('demo-')) throw new Error('test build: project id must start with demo-');
+  let html = fs.readFileSync(path.join(REPO_ROOT, 'index.html'), 'utf8');
+
+  // 1. Firebase SDK: same 10.7.1 compat bundles, served locally.
+  for (const name of ['app', 'firestore', 'messaging']) {
+    const cdn = `<script src="https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}/firebase-${name}-compat.js"></script>`;
+    const local = `<script src="/__vendor/firebase/${FIREBASE_VERSION}/firebase-${name}-compat.js"></script>`;
+    html = replaceOnce(html, cdn, name === 'firestore'
+      ? local + `\n<script src="/__vendor/firebase/${FIREBASE_VERSION}/firebase-auth-compat.js"></script>`
+      : local, `firebase-${name}-compat ${FIREBASE_VERSION} script tag`);
+  }
+
+  // 2. Emulator-only project config.
+  const configRe = /const firebaseConfig = \{[\s\S]*?\};/;
+  if (!configRe.test(html)) throw new Error('test build: firebaseConfig block not found');
+  html = html.replace(configRe, [
+    'const firebaseConfig = {',
+    '  apiKey: "demo-api-key",',
+    `  authDomain: "${projectId}.firebaseapp.test",`,
+    `  projectId: "${projectId}",`,
+    '  appId: "demo-app-id"',
+    '};'
+  ].join('\n'));
+
+  // 3. Connect to the local emulators before any Firestore use, then pick setlist mode.
+  html = replaceOnce(html, 'var db = firebase.firestore();', [
+    'var db = firebase.firestore();',
+    '// TEST BUILD ONLY — local emulators.',
+    `db.useEmulator('127.0.0.1', ${firestorePort});`,
+    `firebase.auth().useEmulator('http://127.0.0.1:${authPort}', { disableWarnings: true });`,
+    '(function(){',
+    '  var q = new URLSearchParams(window.location.search);',
+    "  var mode = q.get('setlists');",
+    "  if(mode === 'band') window.OOT_DATA_CONFIG = { setlists: { mode: 'band', bandId: q.get('band') || '' } };",
+    "  else if(mode && mode !== 'legacy') window.OOT_DATA_CONFIG = { setlists: { mode: mode } };",
+    "  var as = q.get('as');",
+    `  if(as) firebase.auth().signInWithEmailAndPassword(as, '${TEST_PASSWORD}').catch(function(e){ console.warn('[test-build] sign-in failed', e && e.code); });`,
+    '})();'
+  ].join('\n'), 'Firestore init line');
+
+  html = html.replace('<head>', '<head>\n<!-- OOT LOCAL TEST BUILD — emulators only; never deploy -->');
+
+  for (const marker of PROD_MARKERS) {
+    if (html.includes(marker)) throw new Error(`test build: production marker still present: ${marker}`);
+  }
+  return html;
+}
+
+const TYPES = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.svg': 'image/svg+xml', '.json': 'application/json',
+  '.map': 'application/json', '.webmanifest': 'application/manifest+json', '.ico': 'image/x-icon'
+};
+
+function send(res, status, body, type) {
+  res.writeHead(status, { 'Content-Type': type || 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.end(body);
+}
+
+/** Starts the static server on 127.0.0.1 with a random port. */
+export async function startTestAppServer(opts) {
+  const html = buildTestApp(opts);
+  const vendorPrefix = `/__vendor/firebase/${FIREBASE_VERSION}/`;
+  const server = http.createServer((req, res) => {
+    const url = new URL(req.url, 'http://127.0.0.1');
+    let p = decodeURIComponent(url.pathname);
+    if (p === '/' || p === '/index.html') return send(res, 200, html, TYPES['.html']);
+    if (p.startsWith(vendorPrefix)) {
+      const name = p.slice(vendorPrefix.length);
+      if (!/^firebase-[a-z-]+-compat\.js(\.map)?$/.test(name)) return send(res, 404, 'not found');
+      const file = path.join(FIREBASE_1071_DIR, name);
+      if (!fs.existsSync(file)) return send(res, 404, 'not found');
+      return send(res, 200, fs.readFileSync(file), TYPES[path.extname(file)]);
+    }
+    const file = path.resolve(REPO_ROOT, '.' + p);
+    const rel = path.relative(REPO_ROOT, file);
+    if (rel.startsWith('..') || rel.split(path.sep).some((seg) => seg.startsWith('.') || seg === 'node_modules' || seg === 'workspace-proof')) {
+      return send(res, 404, 'not found');
+    }
+    if (!fs.existsSync(file) || !fs.statSync(file).isFile()) return send(res, 404, 'not found');
+    return send(res, 200, fs.readFileSync(file), TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream');
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address();
+  return {
+    origin: `http://127.0.0.1:${port}`,
+    close: () => new Promise((resolve) => server.close(resolve))
+  };
+}

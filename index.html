@@ -19433,6 +19433,8 @@ body.light #whats-new-skip-pill{
 <script src="js/flyer-template-adapter.js"></script>
 <script src="js/flyer-layer-helpers.js"></script>
 <script src="js/calendar-date-helpers.js"></script>
+<script src="js/oot-band-access.js"></script>
+<script src="js/oot-setlist-store.js"></script>
 <script>
 "use strict";
 // ── KNOWN DEAD CODE (future cleanup) ──────────────────────────────────
@@ -26921,14 +26923,23 @@ function deleteThread(threadId){
 }
 
 function listenSets(){
-  db.collection('setlists').orderBy('created').onSnapshot(function(snap){
-    sets=[];
-    snap.forEach(function(doc){sets.push(Object.assign({id:doc.id},doc.data()));});
+  var store;
+  try { store = _ootSetlistStore(); } catch(err){ _ootSetlistsLoadFailed(err); return; }
+  store.listen(function(rows){
+    _ootSetlistsError = null;
+    sets = _ootCloneSetlistRows(rows);
     if(document.getElementById('sc-sets').classList.contains('on')){
       if(setsViewState==='edit' && aSL) rEd();
       else rSets();
     }
-  });
+  }, _ootSetlistsLoadFailed);
+}
+function _ootSetlistsLoadFailed(err){
+  _ootSetlistsError = err || new Error('Could not load setlists');
+  sets = [];
+  try { console.warn('[setlists] load failed', err); } catch(e){}
+  var sc = document.getElementById('sc-sets');
+  if(sc && sc.classList.contains('on')) rSets();
 }
 function listenPay(){
   db.collection('pay').orderBy('date','desc').onSnapshot(function(snap){
@@ -30553,7 +30564,63 @@ function listenGigDetails(){
 function saveEvent(ev){db.collection('events').doc(String(ev.id)).set(ev);}
 function deleteEvent(id){db.collection('events').doc(String(id)).delete();}
 function saveMsg(msg){return db.collection('messages').add(Object.assign({ts:firebase.firestore.FieldValue.serverTimestamp()},msg));}
-function saveSet(sl){try{_trackActivity('save_setlist', String(sl&&sl.id||''));}catch(e){}db.collection('setlists').doc(String(sl.id)).set(sl);}
+// Setlists data path: js/oot-setlist-store.js. Without window.OOT_DATA_CONFIG it is
+// the r968 shared `setlists` collection; with a band config it is the private band
+// workspace and never falls back to the shared collection.
+// saveSet resolves true only after Firestore confirms the write; on failure it shows
+// an error, restores the last confirmed setlists and resolves false.
+var _ootSetlistStoreInstance = null;
+var _ootSetlistsError = null;
+function _ootSetlistStore(){
+  if(_ootSetlistStoreInstance) return _ootSetlistStoreInstance;
+  if(!window.OOT_SETLIST_STORE) throw new Error('Setlist store module is not loaded');
+  _ootSetlistStoreInstance = window.OOT_SETLIST_STORE.create({
+    db: db,
+    config: (typeof window.OOT_DATA_CONFIG !== 'undefined') ? window.OOT_DATA_CONFIG : null,
+    bandAccess: window.OOT_BAND_ACCESS,
+    getUid: _ootCurrentAuthUid
+  });
+  return _ootSetlistStoreInstance;
+}
+function _ootCurrentAuthUid(){
+  return new Promise(function(resolve){
+    if(!(window.firebase && typeof firebase.auth === 'function')){ resolve(null); return; }
+    var auth = firebase.auth();
+    if(auth.currentUser){ resolve(auth.currentUser.uid); return; }
+    var done = false, unsub = null;
+    var timer = setTimeout(function(){ if(done) return; done = true; if(unsub) unsub(); resolve(null); }, 8000);
+    unsub = auth.onAuthStateChanged(function(u){
+      if(done || !u) return;
+      done = true; clearTimeout(timer); if(unsub) unsub(); resolve(u.uid);
+    });
+  });
+}
+function _ootSetlistErrorText(err){
+  try { return window.OOT_SETLIST_STORE.describeError(err); } catch(e){ return 'Could not save the setlist.'; }
+}
+function _ootRerenderSetlists(){
+  var sc = document.getElementById('sc-sets');
+  if(!sc || !sc.classList.contains('on')) return;
+  if(setsViewState==='edit' && aSL) rEd();
+  else rSets();
+}
+function _ootCloneSetlistRows(rows){
+  return (rows || []).map(function(r){ return JSON.parse(JSON.stringify(r)); });
+}
+function _ootSetlistSaveFailed(err, store){
+  try { console.warn('[setlists] save failed', err); } catch(e){}
+  toast('Not saved — ' + _ootSetlistErrorText(err), {tone:'error', duration:5000});
+  try {
+    if(store && typeof store.lastRows === 'function') sets = _ootCloneSetlistRows(store.lastRows());
+    _ootRerenderSetlists();
+  } catch(e){}
+}
+function saveSet(sl){
+  try{_trackActivity('save_setlist', String(sl&&sl.id||''));}catch(e){}
+  var store;
+  try { store = _ootSetlistStore(); } catch(err){ _ootSetlistSaveFailed(err, null); return Promise.resolve(false); }
+  return store.save(sl).then(function(){ return true; }, function(err){ _ootSetlistSaveFailed(err, store); return false; });
+}
 function savePay(g){db.collection('pay').doc(String(g.id)).set(g);}
 function saveMember(name,data){return db.collection('members').doc(name).set(data,{merge:true});}
 
@@ -33982,10 +34049,10 @@ function openSetlistRemoveSongMenu(setId){
           var cur = sets.find(function(x){ return String(x.id) === String(setId); });
           if(!cur) return;
           cur.songs = (cur.songs || []).filter(function(x){ return String(x.id) !== String(songId); });
-          saveSet(cur);
+          var pendingSave = saveSet(cur);
           closeSetlistRemoveSongMenu();
           if(typeof rSets === 'function') rSets();
-          toast('Removed from setlist', {tone:'success'});
+          pendingSave.then(function(saved){ if(saved) toast('Removed from setlist', {tone:'success'}); });
         });
       };
     })(sg.id, title);
@@ -34005,14 +34072,16 @@ function _r635DeleteSetlist(setId){
     okLabel: 'DELETE'
   }).then(function(ok){
     if(!ok) return;
-    db.collection('setlists').doc(String(s.id)).delete().then(function(){
+    var store;
+    try { store = _ootSetlistStore(); } catch(err){ toast('Delete failed: ' + _ootSetlistErrorText(err), {tone:'error', duration:4500}); return; }
+    store.remove(s.id).then(function(){
       if(String(window._expandedSetlistId || '') === String(s.id)) window._expandedSetlistId = null;
       if(String(aSL || '') === String(s.id)){ aSL = null; setsViewState = 'list'; }
       try { document.getElementById('si').style.display='flex'; document.getElementById('se').style.display='none'; } catch(e){}
       toast('Setlist deleted', {tone:'success'});
       try { rSets(); } catch(e){}
     }).catch(function(err){
-      toast('Delete failed: ' + (err && err.message ? err.message : 'unknown'), {tone:'error', duration:4500});
+      toast('Delete failed: ' + _ootSetlistErrorText(err), {tone:'error', duration:4500});
     });
   });
 }
@@ -35307,7 +35376,8 @@ function rSets() {
   if(!sets.length){
     var empty = document.createElement('div');
     empty.style.cssText = 'color:#aaa;font-style:italic;padding:8px';
-    empty.textContent = 'No setlists yet.';
+    empty.textContent = _ootSetlistsError ? ('Setlists unavailable — ' + _ootSetlistErrorText(_ootSetlistsError)) : 'No setlists yet.';
+    empty.setAttribute('data-setlists-state', _ootSetlistsError ? 'error' : 'empty');
     el.appendChild(empty);
     return;
   }
@@ -35506,8 +35576,9 @@ function _r633SaveLinkedGigForActiveSetlist(){
   var val = sel.value || '';
   if(String(s.linkedGigId || '') === String(val)) return;
   s.linkedGigId = val;
-  saveSet(s);
-  toast(val ? 'Setlist linked to gig' : 'Setlist unlinked from gig', {tone:'success'});
+  saveSet(s).then(function(saved){
+    if(saved) toast(val ? 'Setlist linked to gig' : 'Setlist unlinked from gig', {tone:'success'});
+  });
 }
 function _r633OpenSetlistFromGig(gigId){
   var sl = _r633SetlistForGig(gigId);
@@ -35545,9 +35616,11 @@ function _r633CreateSetlistForGig(gigId){
     name = name.trim();
     if(!name) return;
     var n = {id:Date.now(), name:name, gd:'', songs:[], created:Date.now(), linkedGigId:String(ev.id)};
-    saveSet(n);
-    toast('Linked setlist created', {tone:'success'});
-    setTimeout(function(){ _r633OpenSetlistFromGig(ev.id); }, 650);
+    saveSet(n).then(function(saved){
+      if(!saved) return;
+      toast('Linked setlist created', {tone:'success'});
+      setTimeout(function(){ _r633OpenSetlistFromGig(ev.id); }, 650);
+    });
   });
 }
 function _r633CalendarGigActionRowHtml(ev){
@@ -35690,14 +35763,17 @@ function _r636CreateSetlistModal(prefillGigId){
     var linkedGigId = gigSel ? (gigSel.value || '') : '';
     var n = {id:Date.now(), name:name, gd:'', songs:[], created:Date.now()};
     if(linkedGigId) n.linkedGigId = String(linkedGigId);
-    saveSet(n);
+    var pendingCreate = saveSet(n);
     closeR636SetlistCreateModal();
-    toast(linkedGigId ? 'Linked setlist created' : 'Setlist created', {tone:'success'});
-    setTimeout(function(){
-      var sl = sets.find(function(s){ return String(s.id) === String(n.id) || s.name === name; });
-      if(sl) opSL(sl.id);
-      else { aSL = n.id; setsViewState = 'edit'; }
-    }, 650);
+    pendingCreate.then(function(saved){
+      if(!saved) return;
+      toast(linkedGigId ? 'Linked setlist created' : 'Setlist created', {tone:'success'});
+      setTimeout(function(){
+        var sl = sets.find(function(s){ return String(s.id) === String(n.id) || s.name === name; });
+        if(sl) opSL(sl.id);
+        else { aSL = n.id; setsViewState = 'edit'; }
+      }, 650);
+    });
   };
   setTimeout(function(){ try { nameInput.focus(); nameInput.select(); if(typeof _r842SetlistCreateKeyboardActive === 'function') _r842SetlistCreateKeyboardActive(); } catch(e){} }, 60);
 }
@@ -35819,7 +35895,7 @@ function rEd() {
       editDelBtn.textContent = 'Remove';
       editDelBtn.onclick = (function(id, title){ return function(e){
         e.stopPropagation();
-        appConfirm({title:'Remove from setlist?', message:'Take "'+title+'" out of this setlist?'}).then(function(ok){ if(ok){ rmS(id); toast('Removed from setlist',{tone:'success'}); } });
+        appConfirm({title:'Remove from setlist?', message:'Take "'+title+'" out of this setlist?'}).then(function(ok){ if(ok){ rmS(id).then(function(saved){ if(saved) toast('Removed from setlist',{tone:'success'}); }); } });
       }; })(sg.id, sg.t);
       div.appendChild(doneBtn);
       div.appendChild(editDelBtn);
@@ -35902,7 +35978,7 @@ function rEd() {
       rmBtn.innerHTML = '&#128465;';
       rmBtn.onclick = (function(id, title){ return function(e){
         e.stopPropagation();
-        appConfirm({title:'Remove from setlist?', message:'Take "'+title+'" out of this setlist?'}).then(function(ok){ if(ok){ rmS(id); toast('Removed from setlist',{tone:'success'}); } });
+        appConfirm({title:'Remove from setlist?', message:'Take "'+title+'" out of this setlist?'}).then(function(ok){ if(ok){ rmS(id).then(function(saved){ if(saved) toast('Removed from setlist',{tone:'success'}); }); } });
       }; })(sg.id, sg.t);
 
       div.appendChild(grip);
@@ -36028,19 +36104,25 @@ function saveSongOrder(){
     if(song) newOrder.push(song);
   });
   s.songs = newOrder;
-  saveSet(s);
+  var pendingSave = saveSet(s);
   // Update just the position numbers without rebuilding - Firebase listener will sync
   var numDivs = container.querySelectorAll('.sn');
   numDivs.forEach(function(nd, i){ nd.textContent = i+1; });
+  return pendingSave;
 }
 
 function finishSetlistReorderAndReturn(){
+  var pendingSave = null;
   if(reorderMode){
-    saveSongOrder();
+    pendingSave = saveSongOrder() || null;
     reorderMode = false;
   }
   clEd();
-  toast('Setlist order saved', {tone:'success'});
+  if(pendingSave){
+    pendingSave.then(function(saved){ if(saved) toast('Setlist order saved', {tone:'success'}); });
+  } else {
+    toast('Setlist order saved', {tone:'success'});
+  }
 }
 
 function toggleReorderMode(){
@@ -36091,7 +36173,8 @@ function mvS(id,dir){
 function rmS(id){
   var s=sets.find(function(x){return x.id==aSL;});
   s.songs=s.songs.filter(function(x){return x.id!==id;});
-  saveSet(s);rEd();
+  var pendingSave = saveSet(s);rEd();
+  return pendingSave;
 }
 
 

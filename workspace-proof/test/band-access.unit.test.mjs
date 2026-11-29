@@ -66,9 +66,12 @@ test('U6 setlist field list matches the rules allow-list', () => {
   assert.deepEqual(ruleFields, ACCESS.SETLIST_FIELDS.slice().sort());
 });
 
-test('U7 the live app does not load the proof module yet', () => {
+test('U7 index.html routes setlists through the store and defaults to r968 legacy mode', () => {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  assert.ok(!html.includes('oot-band-access.js'), 'index.html must not reference the proof module');
+  assert.ok(html.includes('<script src="js/oot-band-access.js"></script>'), 'band access module loaded');
+  assert.ok(html.includes('<script src="js/oot-setlist-store.js"></script>'), 'setlist store loaded');
+  assert.ok(!/collection\(\s*['"]setlists['"]\s*\)/.test(html), 'no direct setlists collection access left in index.html');
+  assert.ok(!/OOT_DATA_CONFIG\s*=/.test(html), 'index.html never sets OOT_DATA_CONFIG, so production stays in legacy mode');
 });
 
 test('U8 openBand rejects without a user or a valid band id', async () => {
