@@ -299,3 +299,52 @@ describe('R4 signed-out visitor and owner protection', () => {
     await assertFails(dbAs(A).doc(paths.membership(NEON, B.uid)).update({ role: 'guest' }));
   });
 });
+
+// ── 5. Band gigs: same record id in two bands stays separate ───────────────
+describe('R5 band gigs', () => {
+  const GIG = 'gig-100';
+  async function seedGigs() {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await db.doc(paths.event(NEON, GIG)).set({ id: GIG, type: 'gig', date: '2026-12-31', title: 'New Year Harbor Bash' });
+      await db.doc(paths.gigDetail(NEON, GIG)).set({ venue: 'Harbor Room', city: 'Port Ellis' });
+      await db.doc(paths.event(VELVET, GIG)).set({ id: GIG, type: 'gig', date: '2026-12-31', title: 'Copper Hall Countdown' });
+      await db.doc(paths.gigDetail(VELVET, GIG)).set({ venue: 'Copper Hall', city: 'Mill Valley' });
+    });
+  }
+
+  test('R5.1 each band reads its own gig with the shared record id through the module', async () => {
+    await seedGigs();
+    const read = async (member) => {
+      const band = await openAs(member);
+      return new Promise((resolve, reject) => {
+        const unsub = band.gigs.listen((data) => { unsub(); resolve(data); }, reject);
+      });
+    };
+    const a = await read(A);
+    const v = await read(MEMBERS.vsMember);
+    assert.deepEqual(a.events.map((e) => [e.id, e.title]), [[GIG, 'New Year Harbor Bash']]);
+    assert.equal(a.details[GIG].venue, 'Harbor Room');
+    assert.deepEqual(v.events.map((e) => [e.id, e.title]), [[GIG, 'Copper Hall Countdown']]);
+    assert.equal(v.details[GIG].venue, 'Copper Hall');
+  });
+
+  test('R5.2 a musician cannot read or change the other band\'s gig or gig details', async () => {
+    await seedGigs();
+    const db = dbAs(A);
+    await assertFails(db.doc(paths.event(VELVET, GIG)).get());
+    await assertFails(db.collection(paths.events(VELVET)).get());
+    await assertFails(db.doc(paths.gigDetail(VELVET, GIG)).get());
+    await assertFails(db.doc(paths.event(VELVET, GIG)).set({ type: 'gig', date: '2026-12-31', title: 'Hijacked' }));
+    await assertFails(db.doc(paths.gigDetail(VELVET, GIG)).set({ venue: 'Hijacked' }));
+  });
+
+  test('R5.3 signed-out visitor and guest limits; members can add gigs to their own band', async () => {
+    await seedGigs();
+    await assertFails(dbSignedOut().doc(paths.event(NEON, GIG)).get());
+    await assertSucceeds(dbAs(MEMBERS.nlGuest).doc(paths.event(NEON, GIG)).get());
+    await assertFails(dbAs(MEMBERS.nlGuest).doc(paths.event(NEON, 'gig-new')).set({ type: 'gig', date: '2027-01-01' }));
+    await assertSucceeds(dbAs(A).doc(paths.event(NEON, 'gig-new')).set({ type: 'gig', date: '2027-01-01', title: 'New show' }));
+    await assertFails(dbAs(A).doc(paths.event(NEON, GIG)).delete());
+  });
+});

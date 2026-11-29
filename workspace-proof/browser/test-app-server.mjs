@@ -29,9 +29,13 @@ function replaceOnce(html, search, replacement, label) {
   return html.replace(search, replacement);
 }
 
-export function buildTestApp({ projectId, firestorePort, authPort }) {
+/**
+ * `sourceHtml` builds from another copy of index.html (e.g. r968 from git) so the
+ * tests can compare the current screen with the original side by side.
+ */
+export function buildTestApp({ projectId, firestorePort, authPort, sourceHtml }) {
   if (!String(projectId).startsWith('demo-')) throw new Error('test build: project id must start with demo-');
-  let html = fs.readFileSync(path.join(REPO_ROOT, 'index.html'), 'utf8');
+  let html = sourceHtml != null ? sourceHtml : fs.readFileSync(path.join(REPO_ROOT, 'index.html'), 'utf8');
 
   // 1. Firebase SDK: same 10.7.1 compat bundles, served locally.
   for (const name of ['app', 'firestore', 'messaging']) {

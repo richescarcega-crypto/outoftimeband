@@ -48,6 +48,7 @@
     'setlist.update':   ['owner', 'admin', 'member'],
     'setlist.delete':   ['owner', 'admin'],          // members may also delete setlists they created
     'notes.own':        ['owner', 'admin', 'member', 'guest'],
+    'gig.read':         ['owner', 'admin', 'member', 'guest'],
     'membership.manage':['owner', 'admin']           // never grants or removes 'owner'
   };
 
@@ -105,6 +106,20 @@
     },
     songNote: function (bandId, memberId, songId) {
       return paths.songNotes(bandId, memberId) + '/' + requireDocId(songId, 'song id');
+    },
+    // Calendar events and gig details keep r968's shapes (events + gigdetails keyed
+    // by event id), scoped to the band, so a later migration is a straight copy.
+    events: function (bandId) {
+      return paths.band(bandId) + '/events';
+    },
+    event: function (bandId, eventId) {
+      return paths.events(bandId) + '/' + requireDocId(eventId, 'event id');
+    },
+    gigDetails: function (bandId) {
+      return paths.band(bandId) + '/gigdetails';
+    },
+    gigDetail: function (bandId, eventId) {
+      return paths.gigDetails(bandId) + '/' + requireDocId(eventId, 'event id');
     }
   };
 
@@ -229,6 +244,38 @@
             return Promise.reject(accessError('permission-denied', 'Your role cannot delete this setlist'));
           }
           return docRef(db, paths.setlist(bandId, id)).delete();
+        }
+      },
+
+      /**
+       * Band gigs: events of type 'gig' plus their gigdetails, from this band only.
+       * onChange({ events: [...], details: { [eventId]: {...} } }) fires once both
+       * have loaded and on every later change. Returns an unsubscribe function.
+       */
+      gigs: {
+        listen: function (onChange, onError) {
+          var events = null, details = null, stopped = false;
+          function emit() {
+            if (stopped || events === null || details === null) return;
+            onChange({ events: events, details: details });
+          }
+          function fail(err) { if (!stopped && onError) onError(err); }
+          var unsubEvents = db.collection(paths.events(bandId)).onSnapshot(function (qs) {
+            var rows = [];
+            qs.forEach(function (doc) {
+              var d = snapData(doc);
+              if (d && d.type === 'gig') rows.push(d);
+            });
+            events = rows;
+            emit();
+          }, fail);
+          var unsubDetails = db.collection(paths.gigDetails(bandId)).onSnapshot(function (qs) {
+            var map = {};
+            qs.forEach(function (doc) { map[doc.id] = doc.data() || {}; });
+            details = map;
+            emit();
+          }, fail);
+          return function () { stopped = true; unsubEvents(); unsubDetails(); };
         }
       },
 

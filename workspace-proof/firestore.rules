@@ -86,6 +86,20 @@ service cloud.firestore {
           || (hasRole(bandId, ['member']) && resource.data.createdBy == myMemberId(bandId));
       }
 
+      // ── Calendar events and gig details (r968 shapes, band-scoped) ──
+      match /events/{eventId} {
+        allow read: if activeMember(bandId);
+        allow create, update: if hasRole(bandId, ['owner', 'admin', 'member'])
+          && request.resource.data.type is string
+          && request.resource.data.date is string;
+        allow delete: if hasRole(bandId, ['owner', 'admin']);
+      }
+      match /gigdetails/{eventId} {
+        allow read: if activeMember(bandId);
+        allow create, update: if hasRole(bandId, ['owner', 'admin', 'member']);
+        allow delete: if hasRole(bandId, ['owner', 'admin']);
+      }
+
       // ── Personal song notes: only the member who wrote them ──
       match /members/{memberId}/songNotes/{songId} {
         allow read, delete: if activeMember(bandId) && myMemberId(bandId) == memberId;

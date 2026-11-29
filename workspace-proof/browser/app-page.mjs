@@ -1,0 +1,149 @@
+// Shared Playwright helpers for driving the real Out of Time screens in the local
+// test build. Every request to a host other than 127.0.0.1 is blocked and recorded.
+
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const SHOT_DIR = process.env.OOT_SCREENSHOT_DIR || '';
+const WHATS_NEW_VERSION = (fs.readFileSync(path.join(__dirname, '..', '..', 'index.html'), 'utf8')
+  .match(/var WHATS_NEW_VERSION\s*=\s*'([^']+)'/) || [])[1];
+
+// Hosts the real page tries to reach that have no local emulator. They are blocked.
+// itunes.apple.com is the app's song-artwork lookup.
+export const EXPECTED_BLOCKED = new Set(['cdn.onesignal.com', 'fonts.googleapis.com', 'fonts.gstatic.com', 'img.youtube.com', 'i.ytimg.com', 'itunes.apple.com']);
+// Hosts that would mean production Firebase, Google auth, or the push worker. Never allowed.
+const FORBIDDEN_HOST = /^(firestore|identitytoolkit|securetoken|firebaseinstallations|fcmregistrations|firebase)\.googleapis\.com|firebaseio\.com|firebaseapp\.com|firebasestorage|www\.gstatic\.com\/firebasejs|workers\.dev|api\.onesignal\.com|onesignal\.com\/api/;
+
+export const blockedHosts = new Set();
+export const forbiddenRequests = [];
+export const pageErrors = [];
+
+let harness = { browser: null };
+export function configureHarness(opts) { harness = opts; }
+
+/** New isolated browser profile (own storage) with the app's first-run prompts already seen. */
+export async function newMusicianPage(label, origin) {
+  const ctx = await harness.browser.newContext({ viewport: { width: 430, height: 900 } });
+  await ctx.route('**/*', (route) => {
+    const url = new URL(route.request().url());
+    if (url.hostname === '127.0.0.1' || url.hostname === 'localhost') return route.continue();
+    blockedHosts.add(url.hostname);
+    if (FORBIDDEN_HOST.test(url.hostname + url.pathname)) forbiddenRequests.push(url.href);
+    return route.abort();
+  });
+  await ctx.addInitScript(({ version }) => {
+    try {
+      localStorage.setItem('oot_me', 'Test Musician');
+      localStorage.setItem('oot_me_id', '2');
+      localStorage.setItem('oot_repick_version', 'v2-rollout-2026-04');
+      localStorage.setItem('oot_welcome_seen', '1');
+      localStorage.setItem('oot_push_prompted', '1');
+      if (version) localStorage.setItem('oot_whats_new_seen', version);
+    } catch (e) {}
+    // Record every toast the app shows: { text, color }.
+    window.__toasts = [];
+    document.addEventListener('DOMContentLoaded', () => {
+      const el = document.getElementById('app-toast');
+      if (!el) return;
+      new MutationObserver(() => {
+        window.__toasts.push({ text: el.textContent, color: el.style.color, at: Date.now() });
+      }).observe(el, { childList: true, characterData: true, subtree: true });
+    });
+  }, { version: WHATS_NEW_VERSION });
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => pageErrors.push(`[${label}] ${e.message}`));
+  return { ctx, page, origin: origin || harness.origin };
+}
+
+export async function openSetlists(page, query, origin) {
+  await page.goto((origin || harness.origin) + '/' + (query ? '?' + query : ''));
+  await page.waitForSelector('#tb-sets', { state: 'visible' });
+  await page.waitForTimeout(2500); // let initApp's Home default settle before switching tabs
+  await page.click('#tb-sets');
+  await page.waitForSelector('#sll .slc, #sll [data-setlists-state="empty"], #sll [data-setlists-state="error"]', { timeout: 15000 });
+}
+
+/** Full text of each setlist card on the list screen (title + gig line + counts). */
+export async function cardTexts(page) {
+  return page.$$eval('#sll .slc', (cards) => cards.map((c) => c.innerText.replace(/\s+/g, ' ').trim()));
+}
+
+/** Text of the "Upcoming gig needs a setlist" banner, or '' when it is not shown. */
+export async function bannerText(page) {
+  return page.evaluate(() => {
+    const b = document.querySelector('#sll .r636-setlist-gig-prompt');
+    return b ? b.innerText.replace(/\s+/g, ' ').trim() : '';
+  });
+}
+
+export async function openEditor(page, setlistName) {
+  await page.locator('#sll .slc', { hasText: setlistName }).first().click();
+  await page.locator('.setlist-expanded-kebab').first().click();
+  await page.locator('button.songs-sheet-btn', { hasText: 'Rename / Reorder' }).click();
+  await page.waitForSelector('#ssl .sr .grip', { state: 'visible' });
+}
+
+/** Opens Setlist actions → Link to Gig, which shows the editor's LINKED GIG picker. */
+export async function openLinkGig(page, setlistName) {
+  await page.locator('#sll .slc', { hasText: setlistName }).first().click();
+  await page.locator('.setlist-expanded-kebab').first().click();
+  await page.locator('button.songs-sheet-btn[data-action="link-gig"]').click();
+  await page.waitForSelector('#sl-linked-gig', { state: 'visible' });
+}
+
+/** Options in the LINKED GIG picker: [{ value, text, selected }]. */
+export async function pickerOptions(page, selector = '#sl-linked-gig') {
+  return page.$$eval(selector + ' option', (opts) => opts.map((o) => ({ value: o.value, text: o.textContent, selected: o.selected })));
+}
+
+export async function closeEditor(page) {
+  await page.click('.setlist-edit-x-r886');
+  await page.waitForSelector('#si', { state: 'visible' });
+}
+
+export async function editorSongIds(page) {
+  return page.$$eval('#ssl .sr', (rows) => rows.map((r) => r.getAttribute('data-song-id')));
+}
+
+export async function dragSong(page, fromIndex, toIndex) {
+  const before = await editorSongIds(page);
+  await page.locator('#ssl .sr .grip').nth(fromIndex).dragTo(page.locator('#ssl .sr').nth(toIndex));
+  await page.waitForFunction((b) => {
+    const now = Array.from(document.querySelectorAll('#ssl .sr')).map((r) => r.getAttribute('data-song-id'));
+    return now.join('|') !== b.join('|');
+  }, before, { timeout: 5000 });
+  return editorSongIds(page);
+}
+
+export async function toasts(page) {
+  return page.evaluate(() => window.__toasts.slice());
+}
+
+export async function waitForToast(page, predicate, timeout = 8000) {
+  const start = Date.now();
+  while (Date.now() - start < timeout) {
+    const list = await toasts(page);
+    const hit = list.find(predicate);
+    if (hit) return hit;
+    await page.waitForTimeout(100);
+  }
+  throw new Error('toast not shown; saw: ' + JSON.stringify(await toasts(page)));
+}
+
+export const isSuccess = (t) => t.color === 'rgb(6, 214, 160)';
+export const isError = (t) => t.color === 'rgb(255, 71, 87)';
+
+export async function shot(page, name) {
+  if (SHOT_DIR) await page.screenshot({ path: path.join(SHOT_DIR, name + '.png') });
+}
+
+/** Whole-run check: no production traffic, only expected blocked hosts, no page errors. */
+export function assertCleanRun() {
+  assert.deepEqual(forbiddenRequests, [], 'page tried to reach production endpoints');
+  const unexpected = [...blockedHosts].filter((h) => !EXPECTED_BLOCKED.has(h));
+  assert.deepEqual(unexpected, [], 'unexpected external hosts');
+  assert.deepEqual(pageErrors, [], 'uncaught page errors');
+}

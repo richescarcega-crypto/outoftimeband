@@ -19435,6 +19435,7 @@ body.light #whats-new-skip-pill{
 <script src="js/calendar-date-helpers.js"></script>
 <script src="js/oot-band-access.js"></script>
 <script src="js/oot-setlist-store.js"></script>
+<script src="js/oot-gig-store.js"></script>
 <script>
 "use strict";
 // ── KNOWN DEAD CODE (future cleanup) ──────────────────────────────────
@@ -26922,19 +26923,61 @@ function deleteThread(threadId){
   });
 }
 
+// Each listenSets() call gets a generation number; callbacks from an older
+// generation (e.g. the previous band after ootSwitchBand) are ignored.
+var _ootSetlistsGen = 0;
+var _ootSetlistsUnsub = null;
+var _ootSetlistsLoading = false;
 function listenSets(){
+  var gen = ++_ootSetlistsGen;
   var store;
   try { store = _ootSetlistStore(); } catch(err){ _ootSetlistsLoadFailed(err); return; }
-  store.listen(function(rows){
+  _ootSetlistsLoading = (store.mode === 'band');
+  try { _ootGigStore(); } catch(e){}
+  _ootSetlistsUnsub = store.listen(function(rows){
+    if(gen !== _ootSetlistsGen) return;
+    _ootSetlistsLoading = false;
     _ootSetlistsError = null;
     sets = _ootCloneSetlistRows(rows);
     if(document.getElementById('sc-sets').classList.contains('on')){
       if(setsViewState==='edit' && aSL) rEd();
       else rSets();
     }
-  }, _ootSetlistsLoadFailed);
+  }, function(err){
+    if(gen !== _ootSetlistsGen) return;
+    _ootSetlistsLoadFailed(err);
+  });
+}
+/**
+ * Switch the Setlists screen to another band without reloading. Stops the previous
+ * band's setlist and gig listeners, clears everything shown from it, then loads
+ * the new band. A future band picker calls this; nothing calls it in r968 mode.
+ */
+function ootSwitchBand(bandId){
+  _ootSetlistsGen++;
+  if(_ootSetlistsUnsub){ try { _ootSetlistsUnsub(); } catch(e){} }
+  _ootSetlistsUnsub = null;
+  if(_ootGigStoreInstance){ try { _ootGigStoreInstance.dispose(); } catch(e){} }
+  _ootGigStoreInstance = null;
+  _ootSetlistStoreInstance = null;
+  window.OOT_DATA_CONFIG = { setlists: { mode: 'band', bandId: String(bandId || '') } };
+  sets = [];
+  aSL = null;
+  eSID = null;
+  reorderMode = false;
+  setsViewState = 'list';
+  window._expandedSetlistId = null;
+  _ootSetlistsError = null;
+  try { closeExpandedSetlistMenu(); } catch(e){}
+  try { closeSetlistRemoveSongMenu(); } catch(e){}
+  try { closeR636SetlistCreateModal(); } catch(e){}
+  try { hidePicker(); } catch(e){}
+  try { document.getElementById('si').style.display='flex'; document.getElementById('se').style.display='none'; } catch(e){}
+  listenSets();
+  try { if(document.getElementById('sc-sets').classList.contains('on')) rSets(); } catch(e){}
 }
 function _ootSetlistsLoadFailed(err){
+  _ootSetlistsLoading = false;
   _ootSetlistsError = err || new Error('Could not load setlists');
   sets = [];
   try { console.warn('[setlists] load failed', err); } catch(e){}
@@ -32226,7 +32269,7 @@ function openDayDrawer(day, de, opts){
           evt.stopPropagation();
           if(typeof openFlyerForGig === 'function') openFlyerForGig(ev);
         }; })(e);
-        var linkedSetlist = _r633SetlistForGig(e.id);
+        var linkedSetlist = _r633CalendarSetlistForGig(e.id);
         var setlistAccent = linkedSetlist ? _slGradientForId(linkedSetlist.id).stripe : '#4a9eff';
         var setlistLabel = linkedSetlist ? (linkedSetlist.name || 'Setlist') : 'ADD SETLIST';
         var setlistBtn = document.createElement('button');
@@ -34135,6 +34178,22 @@ function toggleExpandedSetlistMenu(ev, setId){
   };
   sheet.appendChild(addBtn);
 
+  // Opens the setlist editor, whose LINKED GIG picker links this setlist to a show.
+  var linkGigBtn = document.createElement('button');
+  linkGigBtn.type = 'button';
+  linkGigBtn.className = 'songs-sheet-btn';
+  linkGigBtn.setAttribute('data-action', 'link-gig');
+  linkGigBtn.innerHTML = '<span class="songs-sheet-btn-icon">&#9835;</span><span style="flex:1;"><span class="songs-sheet-btn-label">Link to Gig</span><span class="songs-sheet-btn-sub">' + (s.linkedGigId ? 'Change which show this setlist is for' : 'Choose the show this setlist is for') + '</span></span>';
+  linkGigBtn.onclick = function(e){
+    e.stopPropagation();
+    closeExpandedSetlistMenu();
+    setTimeout(function(){
+      reorderMode = false;
+      opSL(s.id);
+    }, 0);
+  };
+  sheet.appendChild(linkGigBtn);
+
   var removeBtn = document.createElement('button');
   removeBtn.type = 'button';
   removeBtn.className = 'songs-sheet-btn';
@@ -35376,8 +35435,8 @@ function rSets() {
   if(!sets.length){
     var empty = document.createElement('div');
     empty.style.cssText = 'color:#aaa;font-style:italic;padding:8px';
-    empty.textContent = _ootSetlistsError ? ('Setlists unavailable — ' + _ootSetlistErrorText(_ootSetlistsError)) : 'No setlists yet.';
-    empty.setAttribute('data-setlists-state', _ootSetlistsError ? 'error' : 'empty');
+    empty.textContent = _ootSetlistsError ? ('Setlists unavailable — ' + _ootSetlistErrorText(_ootSetlistsError)) : (_ootSetlistsLoading ? 'Loading setlists…' : 'No setlists yet.');
+    empty.setAttribute('data-setlists-state', _ootSetlistsError ? 'error' : (_ootSetlistsLoading ? 'loading' : 'empty'));
     el.appendChild(empty);
     return;
   }
@@ -35542,15 +35601,45 @@ function _r633SetlistForGig(gigId){
   if(!id) return null;
   return (sets || []).find(function(sl){ return sl && String(sl.linkedGigId || '') === id; }) || null;
 }
+// Setlists screen gig data: js/oot-gig-store.js. Legacy (r968) mode reads the
+// in-memory `events` / `gigDetails`; private-band mode reads only the current
+// band's gigs and is never given the shared list.
+var _ootGigStoreInstance = null;
+function _ootGigStore(){
+  if(_ootGigStoreInstance) return _ootGigStoreInstance;
+  if(!window.OOT_GIG_STORE) throw new Error('Gig store module is not loaded');
+  var cfg = (typeof window.OOT_DATA_CONFIG !== 'undefined') ? window.OOT_DATA_CONFIG : null;
+  var setlistStore = _ootSetlistStore();
+  _ootGigStoreInstance = window.OOT_GIG_STORE.create({
+    config: cfg,
+    getSession: function(){ return setlistStore.ready; },
+    legacy: cfg == null ? {
+      getEvents: function(){ return (typeof events !== 'undefined') ? events : []; },
+      getGigDetails: function(){ return (typeof gigDetails !== 'undefined') ? gigDetails : {}; }
+    } : null
+  });
+  _ootGigStoreInstance.listen(_ootRerenderSetlists);
+  return _ootGigStoreInstance;
+}
+function _ootSetlistGigs(){ try { return _ootGigStore().list(); } catch(e){ return []; } }
+function _ootSetlistGig(id){ try { return _ootGigStore().get(id); } catch(e){ return null; } }
+function _ootSetlistGigStatus(){ try { return _ootGigStore().status(); } catch(e){ return 'error'; } }
+function _ootSetlistsUseSharedCalendar(){
+  try { return _ootSetlistStore().mode === 'legacy'; } catch(e){ return false; }
+}
+// Calendar still shows the shared gig list. In private-band mode its gig ids are not
+// this band's gig ids, so Calendar never matches them to band setlists.
+function _r633CalendarSetlistForGig(gigId){
+  return _ootSetlistsUseSharedCalendar() ? _r633SetlistForGig(gigId) : null;
+}
 function _r633SetlistGigLine(sl){
   if(!sl || !sl.linkedGigId) return '';
-  var ev = _r633GigById(sl.linkedGigId);
-  if(!ev) return 'Linked gig not found';
-  var det = (gigDetails && gigDetails[String(ev.id)]) || {};
-  var venue = det.venue || ev.note || '';
-  var city = det.city || '';
-  var date = ev.date ? fmtGigDateForNotif(ev.date) : '';
-  return [ev.title || 'Gig', venue, city, date].filter(Boolean).join(' · ');
+  var status = _ootSetlistGigStatus();
+  if(status === 'loading') return 'Loading linked gig…';
+  if(status === 'error') return 'Linked gig unavailable';
+  var g = _ootSetlistGig(sl.linkedGigId);
+  if(!g) return 'Linked gig not found';
+  return window.OOT_GIG_STORE.linkedLabel(g, fmtGigDateForNotif);
 }
 function _r633SetlistGigSelectHtml(sl){
   var selected = String((sl && sl.linkedGigId) || '');
@@ -35558,9 +35647,8 @@ function _r633SetlistGigSelectHtml(sl){
     '<label for="sl-linked-gig" style="display:block;font-family:Russo One,sans-serif;font-size:9px;letter-spacing:1.4px;color:#f5c518;margin-bottom:5px;">LINKED GIG</label>'+
     '<select id="sl-linked-gig" class="mi" style="width:100%;margin:0;font-size:12px;">'+
     '<option value="">No linked gig</option>';
-  _r633GigList().forEach(function(g){
-    var det = (gigDetails && gigDetails[String(g.id)]) || {};
-    var label = [g.date || '', g.title || 'Gig', det.venue || g.note || ''].filter(Boolean).join(' · ');
+  window.OOT_GIG_STORE.sortForPicker(_ootSetlistGigs()).forEach(function(g){
+    var label = window.OOT_GIG_STORE.pickerLabel(g);
     html += '<option value="'+_r366Esc(g.id)+'" '+(String(g.id)===selected?'selected':'')+'>'+_r366Esc(label)+'</option>';
   });
   html += '</select>'+
@@ -35581,6 +35669,10 @@ function _r633SaveLinkedGigForActiveSetlist(){
   });
 }
 function _r633OpenSetlistFromGig(gigId){
+  if(!_ootSetlistsUseSharedCalendar()){
+    toast('Link this gig from the Setlists screen. Calendar is not on your band workspace yet.', {duration:4500});
+    return;
+  }
   var sl = _r633SetlistForGig(gigId);
   if(!sl){ _r633CreateSetlistForGig(gigId); return; }
   try { closeDayDrawer(); } catch(e){}
@@ -35630,7 +35722,7 @@ function _r633CalendarGigActionRowHtml(ev){
   // yellow flyer pill here. The saved flyer card becomes the flyer action and
   // sits beside the Setlist action in the thumbnail block below.
   if(hasFlyer) return '';
-  var sl = _r633SetlistForGig(ev.id);
+  var sl = _r633CalendarSetlistForGig(ev.id);
   var setLabel = sl ? (sl.name || 'Setlist') : 'ADD SETLIST';
   var setAccent = sl ? _slGradientForId(sl.id).stripe : '#4a9eff';
   return '<div class="r633-gig-action-row" style="display:flex;gap:8px;width:100%;margin-top:2px;">'+
@@ -35656,23 +35748,11 @@ function _r636TodayKey(){
   var day = String(d.getDate()).padStart(2,'0');
   return d.getFullYear() + '-' + m + '-' + day;
 }
-function _r636GigLabel(ev){
-  if(!ev) return 'Gig';
-  var det = (gigDetails && gigDetails[String(ev.id)]) || {};
-  var parts = [ev.date || '', ev.title || 'Gig', det.venue || ev.note || '', det.city || ''].filter(Boolean);
-  return parts.join(' · ');
+function _r636GigLabel(gig){
+  return window.OOT_GIG_STORE.bannerLabel(gig);
 }
 function _r636UpcomingUnlinkedGigs(){
-  var today = _r636TodayKey();
-  return _r633GigList().filter(function(ev){
-    if(!ev || ev.type !== 'gig') return false;
-    if(ev.date && ev.date < today) return false;
-    return !_r633SetlistForGig(ev.id);
-  }).sort(function(a,b){
-    var da = _r633GigDateSortValue(a), db = _r633GigDateSortValue(b);
-    if(da !== db) return da - db;
-    return String(a.title||'').localeCompare(String(b.title||''));
-  });
+  return window.OOT_GIG_STORE.upcomingUnlinked(_ootSetlistGigs(), sets, _r636TodayKey());
 }
 function closeR636SetlistCreateModal(){
   var m = document.getElementById('r636-setlist-create-backdrop');
@@ -35711,11 +35791,7 @@ function _r842SetlistCreateKeyboardActive(){
 
 function _r636CreateSetlistModal(prefillGigId){
   closeR636SetlistCreateModal();
-  var gigs = _r633GigList().slice().sort(function(a,b){
-    var da = _r633GigDateSortValue(a), db = _r633GigDateSortValue(b);
-    if(da !== db) return da - db;
-    return String(a.title||'').localeCompare(String(b.title||''));
-  });
+  var gigs = window.OOT_GIG_STORE.sortSoonestFirst(window.OOT_GIG_STORE.sortForPicker(_ootSetlistGigs()));
   var wrap = document.createElement('div');
   wrap.id = 'r636-setlist-create-backdrop';
   wrap.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:9000;display:flex;align-items:center;justify-content:center;padding:18px;';
@@ -35750,9 +35826,9 @@ function _r636CreateSetlistModal(prefillGigId){
   document.body.appendChild(wrap);
   var nameInput = document.getElementById('r636-setlist-name');
   var gigSel = document.getElementById('r636-setlist-gig');
-  var pref = prefillGigId ? _r633GigById(prefillGigId) : null;
+  var pref = prefillGigId ? _ootSetlistGig(prefillGigId) : null;
   if(pref){
-    var det = (gigDetails && gigDetails[String(pref.id)]) || {};
+    var det = pref.details || {};
     nameInput.value = (pref.title || det.venue || 'Gig Setlist') + (pref.date ? (' · ' + fmtGigDateForNotif(pref.date)) : '');
   }
   document.getElementById('r636-create-x').onclick = closeR636SetlistCreateModal;

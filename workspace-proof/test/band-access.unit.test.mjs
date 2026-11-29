@@ -70,8 +70,17 @@ test('U7 index.html routes setlists through the store and defaults to r968 legac
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   assert.ok(html.includes('<script src="js/oot-band-access.js"></script>'), 'band access module loaded');
   assert.ok(html.includes('<script src="js/oot-setlist-store.js"></script>'), 'setlist store loaded');
+  assert.ok(html.includes('<script src="js/oot-gig-store.js"></script>'), 'gig store loaded');
   assert.ok(!/collection\(\s*['"]setlists['"]\s*\)/.test(html), 'no direct setlists collection access left in index.html');
-  assert.ok(!/OOT_DATA_CONFIG\s*=/.test(html), 'index.html never sets OOT_DATA_CONFIG, so production stays in legacy mode');
+  // The only place index.html sets OOT_DATA_CONFIG is ootSwitchBand(), and nothing calls it,
+  // so production (no config) stays in r968 legacy mode.
+  const assignments = html.match(/OOT_DATA_CONFIG\s*=(?!=)/g) || [];
+  assert.equal(assignments.length, 1, 'one OOT_DATA_CONFIG assignment');
+  const fnStart = html.indexOf('function ootSwitchBand(');
+  const fnEnd = html.indexOf('\n}\n', fnStart);
+  const assignAt = html.search(/OOT_DATA_CONFIG\s*=(?!=)/);
+  assert.ok(fnStart > 0 && assignAt > fnStart && assignAt < fnEnd, 'assignment is inside ootSwitchBand');
+  assert.equal((html.match(/ootSwitchBand\(/g) || []).length, 1, 'ootSwitchBand is defined but never called');
 });
 
 test('U8 openBand rejects without a user or a valid band id', async () => {
