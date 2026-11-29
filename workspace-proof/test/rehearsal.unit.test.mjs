@@ -1,0 +1,139 @@
+// Unit tests for js/oot-rehearsal.js (proposal logic, no Firebase) and its parity with
+// the backend reminder module in functions/.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const require = createRequire(import.meta.url);
+const R = require(path.join(__dirname, '../../js/oot-rehearsal.js'));
+const BACKEND = require(path.join(__dirname, '../../functions/src/bandProposalReminderSweep.js'));
+const POLICY = require(path.join(__dirname, '../../functions/src/reminderPolicy.js'));
+
+const H = 3600 * 1000;
+const T0 = new Date(2026, 10, 30, 12, 0, 0).getTime(); // Nov 30 2026, local noon
+const ROSTER = [{ id: 'a1', name: 'Avery' }, { id: 'a2', name: 'Blake' }, { id: 'a3', name: 'Dana' }];
+const IDS = ROSTER.map((m) => m.id);
+const OPTS = [{ date: '2026-12-04', startTime: '19:00', endTime: '21:00' }, { date: '2026-12-03', startTime: '19:00', endTime: '21:00' }];
+const base = () => R.newProposal({ id: 'p1', by: 'a1', now: T0, title: 'Run-through', location: 'Studio B', options: OPTS, expectedResponderIds: IDS });
+const apply = (p, patch) => Object.assign({}, p, patch);
+
+test('RH1 new proposal: dates sorted, proposer counted as responded, accurate count', () => {
+  const p = base();
+  assert.deepEqual(p.options.map((o) => [o.id, o.date]), [['o1', '2026-12-03'], ['o2', '2026-12-04']]);
+  assert.equal(p.date, '2026-12-04', 'reminders run until the last date');
+  const s = R.summarize(p, ROSTER);
+  assert.equal(s.countText, '1 of 3 responded');
+  assert.deepEqual(s.owed, ['a2', 'a3']);
+  assert.deepEqual(s.options[0].yes, ['a1']);
+  assert.deepEqual(s.options[0].none, ['a2', 'a3']);
+  assert.equal(R.optionLabel(p.options[0]), 'Thu, Dec 3 · 7:00 PM–9:00 PM');
+  assert.throws(() => R.newProposal({ id: 'x', by: 'a1', options: [] }), /at least one date/);
+  assert.throws(() => R.newProposal({ id: 'x', by: 'a1', options: [{ date: '2026-12-03', startTime: '21:00', endTime: '19:00' }] }), /after the start/);
+});
+
+test('RH2 votes: every date must be answered; "I can\'t make it" counts; changed vote keeps the count', () => {
+  let p = base();
+  assert.throws(() => R.votePatch(p, 'a2', { o1: 'yes' }, T0), /Answer every date/);
+  p = apply(p, R.votePatch(p, 'a2', R.cantAnswers(p), T0 + 1).patch);
+  assert.equal(p.responses.a2, 'cant');
+  let s = R.summarize(p, ROSTER);
+  assert.equal(s.countText, '2 of 3 responded');
+  assert.deepEqual(s.cant, ['a2']);
+  const v = R.votePatch(p, 'a2', { o1: 'maybe', o2: 'yes' }, T0 + 2);
+  assert.equal(v.changed, true);
+  p = apply(p, v.patch);
+  s = R.summarize(p, ROSTER);
+  assert.equal(s.countText, '2 of 3 responded');
+  assert.deepEqual([s.options[0].maybe, s.options[1].yes], [['a2'], ['a1', 'a2']]);
+  assert.deepEqual(Object.keys(v.patch).sort(), ['respondedAt', 'responses', 'votes']);
+  assert.throws(() => R.votePatch(apply(p, { status: 'canceled' }), 'a3', R.cantAnswers(p), T0), /canceled/);
+  assert.throws(() => R.votePatch(p, 'zz', R.cantAnswers(p), T0), /not on this proposal/);
+});
+
+test('RH3 edits keep answers for unchanged dates and say who must respond again', () => {
+  let p = base();
+  p = apply(p, R.votePatch(p, 'a2', { o1: 'yes', o2: 'no' }, T0).patch);
+  p = apply(p, R.votePatch(p, 'a3', R.cantAnswers(p), T0).patch);
+  // Location only: nobody needs to respond again.
+  let e = R.editPatch(p, { location: 'Studio C' }, 'a2', T0 + H);
+  assert.deepEqual([e.changed, e.needsNewResponse, e.changes], [true, [], ['Location: Studio B → Studio C']]);
+  assert.ok(!('responses' in e.patch) && !('votes' in e.patch));
+  // Change the Dec 4 time: that date gets a new id; Dec 3 answers stay.
+  e = R.editPatch(p, { options: [{ id: 'o1', ...OPTS[1] }, { id: 'o2', date: '2026-12-04', startTime: '18:00', endTime: '20:00' }] }, 'a2', T0 + 2 * H);
+  assert.deepEqual(e.newOptionIds, ['o3']);
+  assert.deepEqual(e.changes, ['Changed Fri, Dec 4 · 7:00 PM–9:00 PM → Fri, Dec 4 · 6:00 PM–8:00 PM']);
+  assert.deepEqual(e.needsNewResponse.sort(), ['a1', 'a2', 'a3']);
+  assert.equal(e.patch.updatedBy, 'a2');
+  assert.equal(e.patch.reopenedAt, T0 + 2 * H);
+  assert.deepEqual(e.patch.editHistory.at(-1), { by: 'a2', at: T0 + 2 * H, changes: e.changes, needsNewResponse: e.needsNewResponse });
+  const q = apply(p, e.patch);
+  assert.deepEqual(R.answersFor(q, 'a2'), { o1: 'yes' }, 'unchanged date keeps its answer');
+  const s = R.summarize(q, ROSTER);
+  assert.equal(s.countText, '0 of 3 responded');
+  assert.deepEqual([s.options[1].isNew, s.options[1].replaces], [true, 'Fri, Dec 4 · 7:00 PM–9:00 PM']);
+  // Removing a date only: answers for the remaining date still count.
+  e = R.editPatch(p, { options: [{ id: 'o1', ...OPTS[1] }] }, 'a1', T0 + 3 * H);
+  assert.deepEqual([e.needsNewResponse, e.changes], [[], ['Removed Fri, Dec 4 · 7:00 PM–9:00 PM']]);
+  assert.equal(apply(p, e.patch).responses.a3, 'cant');
+  assert.throws(() => R.editPatch(apply(p, { status: 'canceled' }), { location: 'x' }, 'a1', T0), /Only open/);
+});
+
+test('RH4 reminder timing: 24 h, then every 10 h; edits restart it; stops when answered, canceled, confirmed or past', () => {
+  const p = base();
+  assert.equal(R.reminderDue(p, 'a2', T0 + 23.9 * H, IDS), null);
+  assert.deepEqual(R.reminderDue(p, 'a2', T0 + 24 * H, IDS), { reminderNumber: 1, dueAt: T0 + 24 * H });
+  const sent = apply(p, { reminderState: { a2: { count: 1, lastSentAt: T0 + 24 * H } } });
+  assert.equal(R.reminderDue(sent, 'a2', T0 + 33 * H, IDS), null);
+  assert.equal(R.reminderDue(sent, 'a2', T0 + 34 * H, IDS).reminderNumber, 2);
+  // A manual reminder at 2 h pushes the next automatic one to 12 h.
+  const manual = apply(p, { reminderState: { a2: { count: 1, lastSentAt: T0 + 2 * H } } });
+  assert.equal(R.reminderDue(manual, 'a2', T0 + 12 * H, IDS).reminderNumber, 2);
+  // An edit at 30 h that needs new answers: first reminder for that round at 54 h.
+  const edited = apply(sent, { reopenedAt: T0 + 30 * H });
+  assert.equal(R.reminderDue(edited, 'a2', T0 + 34 * H, IDS), null);
+  assert.equal(R.reminderDue(edited, 'a2', T0 + 54 * H, IDS).reminderNumber, 2);
+  assert.equal(R.reminderDue(p, 'a1', T0 + 30 * H, IDS), null, 'proposer has answered');
+  assert.equal(R.reminderDue(apply(p, { status: 'canceled' }), 'a2', T0 + 30 * H, IDS), null);
+  assert.equal(R.reminderDue(apply(p, { status: 'confirmed' }), 'a2', T0 + 30 * H, IDS), null);
+  assert.equal(R.reminderDue(p, 'a2', new Date(2026, 11, 5, 9).getTime(), IDS), null, 'every date has passed');
+  assert.equal(R.reminderDue(p, 'a2', T0 + 30 * H, ['a1', 'a3']), null, 'left the band');
+  assert.equal(R.reminderStopReason(apply(p, { status: 'canceled' }), IDS, T0), 'canceled');
+  assert.equal(R.reminderStopReason(apply(p, { responses: { a1: 'answered', a2: 'cant', a3: 'answered' } }), IDS, T0), 'everyone-responded');
+  assert.deepEqual(R.nextReminders(sent, IDS).map((x) => [x.memberId, (x.dueAt - T0) / H]), [['a3', 24], ['a2', 34]]);
+});
+
+test('RH5 the app and the backend agree on timing and reminder ids', () => {
+  assert.equal(R.REMINDER_FIRST_MS, POLICY.PROPOSAL_REMINDER_FIRST_MS);
+  assert.equal(R.REMINDER_REPEAT_MS, POLICY.PROPOSAL_REMINDER_REPEAT_MS);
+  const variants = [base(), apply(base(), { reopenedAt: T0 + 5 * H }), apply(base(), { reminderState: { a2: { count: 2, lastSentAt: T0 + 40 * H } } }),
+    apply(base(), { responses: { a1: 'answered', a3: 'cant' } }), apply(base(), { status: 'canceled' })];
+  for (const p of variants) {
+    for (let h = 0; h <= 130; h += 1) {
+      for (const mid of IDS) {
+        assert.deepEqual(BACKEND.bandReminderDue(p, mid, T0 + h * H, IDS), R.reminderDue(p, mid, T0 + h * H, IDS), `${mid} @${h}h`);
+      }
+    }
+  }
+  assert.equal(BACKEND.bandReminderId('1700000000001', 'a2', 3), R.reminderId('1700000000001', 'a2', 3));
+});
+
+test('RH6 reminder plan re-checks at send time and refuses duplicates', () => {
+  let p = base();
+  const at = T0 + 25 * H;
+  assert.equal(R.planReminder(p, 'a2', { mode: 'auto', now: at, by: 'a3', rosterIds: IDS }).send, true);
+  assert.equal(R.planReminder(p, 'a3', { mode: 'auto', now: at, by: 'a3', rosterIds: IDS }).reason, 'self');
+  assert.equal(R.planReminder(p, 'a2', { mode: 'auto', now: at, by: 'a3', rosterIds: IDS, outboxExists: true }).reason, 'duplicate');
+  const m = R.planReminder(p, 'a2', { mode: 'manual', actionId: 'act1', now: T0 + H, by: 'a1', rosterIds: IDS });
+  assert.equal(m.notificationId, 'reh-p1-a2-r1-mact1');
+  assert.deepEqual([m.outbox.to, m.outbox.mode, m.outbox.push, m.reminderState.lastActionId], ['a2', 'manual', 'disabled', 'act1']);
+  p = apply(p, { reminderState: { a2: m.reminderState } });
+  assert.equal(R.planReminder(p, 'a2', { mode: 'manual', actionId: 'act1', now: T0 + H, by: 'a1', rosterIds: IDS }).reason, 'duplicate');
+  // Someone who answered just before the send is skipped.
+  p = apply(p, R.votePatch(p, 'a2', R.cantAnswers(p), T0 + 2 * H).patch);
+  assert.equal(R.planReminder(p, 'a2', { mode: 'manual', actionId: 'act2', now: T0 + 2 * H, by: 'a1', rosterIds: IDS }).reason, 'already-responded');
+  assert.equal(R.planReminder(apply(p, { status: 'canceled' }), 'a3', { mode: 'manual', actionId: 'act3', now: T0, by: 'a1', rosterIds: IDS }).reason, 'canceled');
+  assert.match(R.reminderMessage(base(), 2).message, /^Run-through · 2 dates: Thu, Dec 3, Fri, Dec 4 · Studio B · Reminder #2$/);
+});

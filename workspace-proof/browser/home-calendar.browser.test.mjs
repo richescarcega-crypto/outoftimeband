@@ -17,7 +17,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import {
   PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, createUser,
-  seed, readDoc, listDocs, loadRules, composeBrowserRules
+  seed, readDoc, waitForDoc, listDocs, loadRules, composeBrowserRules
 } from './emulator-helpers.mjs';
 import {
   configureHarness, newMusicianPage, openLinkGig, pickerOptions, waitForToast, isSuccess,
@@ -375,7 +375,7 @@ test('HC6 edit and delete from the gig views write only to the band, never to th
   await s.page.click('#r366-gig-save');
   // Home is not on screen here, so read the card's text content.
   await s.page.waitForFunction(() => document.getElementById('ngc-title') && document.getElementById('ngc-title').textContent.includes('Neon Harbor Encore'), null, { timeout: 15000 });
-  assert.equal((await readDoc(testEnv, `bands/${BAND_A}/events/${GIG}`)).title, 'Neon Harbor Encore');
+  assert.equal((await waitForDoc(testEnv, `bands/${BAND_A}/events/${GIG}`, (d) => d && d.title === 'Neon Harbor Encore')).title, 'Neon Harbor Encore');
   assert.equal((await readDoc(testEnv, `bands/${BAND_A}/gigdetails/${GIG}`)).venue, SHOWS.a.venue);
   // Delete gig-200 through the Calendar drawer's delete button (band rules: admins delete gigs).
   await seed(testEnv, [[`bands/${BAND_A}/memberships/${USERS.a1.uid}`, { uid: USERS.a1.uid, memberId: 'nl3', role: 'admin', status: 'active', displayName: 'Test nl3' }]]);

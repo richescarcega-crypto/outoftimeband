@@ -62,6 +62,76 @@ service cloud.firestore {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seenBy']);
     }
 
+    // ── Rehearsal proposals (js/oot-rehearsal.js) ──
+    // The person who proposed it, or an owner/admin, manages (edits, cancels, confirms).
+    function proposalManager(bandId, p) {
+      return hasRole(bandId, ['owner', 'admin'])
+        || (hasRole(bandId, ['member']) && p.proposedBy == myMemberId(bandId));
+    }
+    function changedKeys() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+    // In map `field`, only the signed-in member's own entry changed.
+    function onlyMyEntry(bandId, field) {
+      return request.resource.data[field].diff(resource.data[field]).affectedKeys().hasOnly([myMemberId(bandId)]);
+    }
+    function validProposalBody(d) {
+      return d.title is string && d.title.size() > 0 && d.title.size() <= 120
+        && d.location is string && d.location.size() <= 200
+        && d.notes is string && d.notes.size() <= 2000
+        && d.options is list && d.options.size() >= 1 && d.options.size() <= 10
+        && d.date is string;
+    }
+    // One membership read; then the five kinds of proposal update.
+    function proposalUpdateOk(bandId, propId) {
+      let m = membership(bandId);
+      let me = m.memberId;
+      let writer = m.status == 'active' && m.role in ['owner', 'admin', 'member'];
+      let manager = writer && (m.role in ['owner', 'admin'] || resource.data.proposedBy == me);
+      let before = resource.data;
+      let after = request.resource.data;
+      let keys = after.diff(before).affectedKeys();
+      return signedIn() && writer && (
+        (before.status == 'open' && (
+          // Vote or change a vote: only my own entries.
+          (keys.hasOnly(['votes', 'responses', 'respondedAt'])
+            && me in before.expectedResponderIds
+            && after.votes.diff(before.votes).affectedKeys().hasOnly([me])
+            && after.responses.diff(before.responses).affectedKeys().hasOnly([me])
+            && after.respondedAt.diff(before.respondedAt).affectedKeys().hasOnly([me])
+            && after.responses[me] in ['answered', 'cant'])
+          // Reminder bookkeeping (automatic reminders run on any member's phone).
+          || keys.hasOnly(['reminderState'])
+          // Edit: never touches anyone's answers; may only clear "responded" marks.
+          || (manager
+            && keys.hasOnly(['title', 'location', 'notes', 'options', 'date', 'responses', 'reopenedAt', 'updatedBy', 'updatedAt', 'editHistory'])
+            && after.updatedBy == me
+            && after.responses.keys().hasOnly(before.responses.keys())
+            && validProposalBody(after))
+          // Cancel.
+          || (manager && after.status == 'canceled'
+            && keys.hasOnly(['status', 'canceledBy', 'canceledAt'])
+            && after.canceledBy == me)
+          // Confirm: the band event reh-{propId} is created in the same transaction.
+          || (manager && after.status == 'confirmed'
+            && keys.hasOnly(['status', 'confirmedBy', 'confirmedAt', 'confirmedOptionId', 'confirmedEventId'])
+            && after.confirmedBy == me
+            && after.confirmedEventId == 'reh-' + propId
+            && existsAfter(rehearsalEventPath(bandId, propId)))))
+        // A confirmed rehearsal deleted from Calendar: the proposal becomes Canceled.
+        || (before.status == 'confirmed' && manager && after.status == 'canceled'
+          && keys.hasOnly(['status', 'canceledBy', 'canceledAt', 'canceledAfterConfirm'])
+          && after.canceledBy == me
+          && !existsAfter(rehearsalEventPath(bandId, propId)))
+      );
+    }
+    function proposalAt(bandId, id) {
+      return get(/databases/$(database)/documents/bands/$(bandId)/proposals/$(id)).data;
+    }
+    function rehearsalEventPath(bandId, propId) {
+      return /databases/$(database)/documents/bands/$(bandId)/events/$('reh-' + propId);
+    }
+
     function validNote() {
       let d = request.resource.data;
       return d.keys().hasOnly(['text', 'updatedAt'])
@@ -164,6 +234,76 @@ service cloud.firestore {
         allow create, update: if hasRole(bandId, ['owner', 'admin', 'member'])
           && request.resource.data.name is string && request.resource.data.name.size() > 0;
         allow delete: if hasRole(bandId, ['owner', 'admin']);
+      }
+
+      // ── Rehearsal proposals. Owners, admins and members see and propose; guests
+      //    do not (PROVISIONAL, see CHECKLIST.md). Votes: each member writes only their
+      //    own answers while the proposal is open. Edit / cancel / confirm: the person
+      //    who proposed it, or an owner/admin. Nobody deletes a proposal; a canceled
+      //    one stays visible as Canceled.
+      match /proposals/{propId} {
+        allow read: if hasRole(bandId, ['owner', 'admin', 'member']);
+        allow create: if hasRole(bandId, ['owner', 'admin', 'member'])
+          && request.resource.data.keys().hasOnly(['id', 'type', 'title', 'location', 'notes', 'options', 'votes', 'responses', 'respondedAt',
+               'expectedResponderIds', 'date', 'status', 'proposedBy', 'proposedAt', 'updatedBy', 'updatedAt', 'editHistory', 'reminderState'])
+          && validProposalBody(request.resource.data)
+          && request.resource.data.status == 'open'
+          && request.resource.data.proposedBy == myMemberId(bandId)
+          && request.resource.data.votes.keys().hasOnly([myMemberId(bandId)])
+          && request.resource.data.responses.keys().hasOnly([myMemberId(bandId)])
+          && request.resource.data.reminderState.size() == 0
+          && request.resource.data.expectedResponderIds is list
+          && request.resource.data.expectedResponderIds.size() <= 50;
+        allow update: if proposalUpdateOk(bandId, propId);
+        allow delete: if false;
+      }
+
+      // ── Reminder outbox: one document per reminder (id = notification id), never
+      //    rewritten, so a double tap or retry cannot send twice. The recipient must still
+      //    owe a response on an open proposal when it is written. Manual reminders: the
+      //    person who proposed it, or an owner/admin. Readable by the recipient, the
+      //    sender, and owners/admins.
+      match /reminders/{reminderId} {
+        // A band member may check that a reminder id is still unused (resource == null)
+        // before writing it; existing reminders are private as above.
+        allow get: if activeMember(bandId)
+          && (resource == null || resource.data.to == myMemberId(bandId) || resource.data.createdBy == myMemberId(bandId) || hasRole(bandId, ['owner', 'admin']));
+        allow list: if activeMember(bandId)
+          && (resource.data.to == myMemberId(bandId) || resource.data.createdBy == myMemberId(bandId) || hasRole(bandId, ['owner', 'admin']));
+        allow create: if hasRole(bandId, ['owner', 'admin', 'member'])
+          && reminderId.matches('reh-.*')
+          && request.resource.data.keys().hasOnly(['to', 'proposalId', 'reminderNumber', 'mode', 'title', 'message', 'createdBy', 'createdAt', 'push'])
+          && request.resource.data.createdBy == myMemberId(bandId)
+          && request.resource.data.to != myMemberId(bandId)
+          && rosterActive(bandId, request.resource.data.to)
+          && proposalAt(bandId, request.resource.data.proposalId).status == 'open'
+          && request.resource.data.to in proposalAt(bandId, request.resource.data.proposalId).expectedResponderIds
+          && !(request.resource.data.to in proposalAt(bandId, request.resource.data.proposalId).responses)
+          && (request.resource.data.mode == 'auto'
+              || (request.resource.data.mode == 'manual' && proposalManager(bandId, proposalAt(bandId, request.resource.data.proposalId))));
+        allow update, delete: if false;
+      }
+
+      // ── Band activity log (who did what). Members see it; each entry is written by
+      //    the member who acted and is never edited.
+      match /activityLog/{entryId} {
+        allow read: if hasRole(bandId, ['owner', 'admin', 'member']);
+        allow create: if hasRole(bandId, ['owner', 'admin', 'member'])
+          && request.resource.data.keys().hasOnly(['who', 'action', 'target', 'summary', 'ts'])
+          && request.resource.data.who == myMemberId(bandId)
+          && request.resource.data.ts == request.time
+          && request.resource.data.action is string && request.resource.data.action.size() <= 40
+          && request.resource.data.summary is string && request.resource.data.summary.size() <= 300;
+        allow update, delete: if false;
+      }
+      // ── Usage counters (r968 `activity` shape), one document per member: you write
+      //    your own; owners/admins can read everyone's.
+      match /activity/{memberId} {
+        allow get: if activeMember(bandId) && (memberId == myMemberId(bandId) || hasRole(bandId, ['owner', 'admin']));
+        allow list: if hasRole(bandId, ['owner', 'admin']);
+        allow create, update: if activeMember(bandId) && memberId == myMemberId(bandId)
+          && request.resource.data.memberId == memberId;
+        allow delete: if false;
       }
 
       // ── Roster profiles: readable by the band; owners/admins manage them; a member

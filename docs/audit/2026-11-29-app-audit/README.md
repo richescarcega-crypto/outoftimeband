@@ -4,6 +4,7 @@
 - **Method:** local Firebase emulators only, with fictional bands **ALPHA Crew** (`alpha-crew`) and **BRAVO Unit** (`bravo-unit`), plus a `SHARED-DECOY` record in every shared r968 collection.
 - **Code changes:** none during the audit.
 - **Open findings:** [CHECKLIST.md](CHECKLIST.md).
+- **Who can do what (private bands):** [PERMISSIONS.md](PERMISSIONS.md).
 - **Sample files:** [samples/](samples/) (fictional data; one contact file redacted, see below).
 - **Re-run:** `workspace-proof/audit/app-audit.mjs` (instructions in its header).
 

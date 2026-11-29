@@ -91,6 +91,18 @@ export async function readDoc(testEnv, docPath) {
   return out;
 }
 
+/** Polls until predicate(doc) is true (the screen can show a local write before the server has it). */
+export async function waitForDoc(testEnv, docPath, predicate, timeout = 10000) {
+  const start = Date.now();
+  let d = null;
+  while (Date.now() - start < timeout) {
+    d = await readDoc(testEnv, docPath);
+    if (predicate(d)) return d;
+    await new Promise((r) => setTimeout(r, 150));
+  }
+  throw new Error(`waitForDoc ${docPath}: condition not met; last value ${JSON.stringify(d)}`);
+}
+
 export async function listDocs(testEnv, collectionPath) {
   const out = {};
   await testEnv.withSecurityRulesDisabled(async (ctx) => {

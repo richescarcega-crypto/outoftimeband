@@ -367,7 +367,7 @@ describe('R6 band agendas and gig debriefs', () => {
 
   test('R6.2 only listed collections have band copies', () => {
     assert.throws(() => paths.bandCollection(NEON, 'announcements'), /Not a band-scoped collection/);
-    assert.deepEqual(ACCESS.BAND_SCOPED_COLLECTIONS, ['setlists', 'events', 'gigdetails', 'gigdebriefs', 'agendas', 'library', 'songdetails', 'pay', 'contacts']);
+    assert.deepEqual(ACCESS.BAND_SCOPED_COLLECTIONS, ['setlists', 'events', 'gigdetails', 'gigdebriefs', 'agendas', 'library', 'songdetails', 'pay', 'contacts', 'activity']);
   });
 });
 
@@ -529,4 +529,247 @@ describe('R9 band pay and contacts', () => {
     await assertFails(dbAs(A).doc(conPath(NEON)).delete());
     await assertSucceeds(dbAs(MEMBERS.nlOwner).doc(conPath(NEON)).delete());
   });
+});
+
+// ── 10. Rehearsal proposals, reminders and activity ───────────────────────
+describe('R10 rehearsal proposals, reminders and band activity', () => {
+  const REH = require('../../js/oot-rehearsal.js');
+  let FieldValue = null;
+  before(async () => {
+    const fb = (await import('firebase/compat/app')).default;
+    await import('firebase/compat/firestore');
+    FieldValue = fb.firestore.FieldValue;
+  });
+  const T0 = Date.UTC(2026, 10, 30, 18, 0, 0); // proposals are made "now" = Nov 30 2026
+  const H = 3600 * 1000;
+  const ROSTER = ['nl1', 'nl2', 'nl3', 'nl4'];
+  async function seedRoster() {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      for (const m of Object.values(MEMBERS)) {
+        await db.doc(paths.rosterMember(m.bandId, m.memberId)).set({ name: m.displayName, status: m.status });
+      }
+    });
+  }
+  function storeAs(member, clock) {
+    return REH.create({ config: { setlists: { mode: 'band', bandId: member.bandId } }, getSession: () => openAs(member), bandAccess: ACCESS, FieldValue, now: clock || (() => T0) });
+  }
+  const propPath = (b, id) => `bands/${b}/proposals/${id}`;
+  const OPTS = [{ date: '2026-12-10', startTime: '19:00', endTime: '21:00' }, { date: '2026-12-11', startTime: '19:00', endTime: '21:00' }];
+  async function proposeAs(member) {
+    const st = storeAs(member);
+    const id = await st.create({ title: 'Neon run-through', location: 'Room 4', options: OPTS }, ROSTER);
+    st.dispose();
+    return id;
+  }
+  async function read(path) { let out; await testEnv.withSecurityRulesDisabled(async (ctx) => { out = (await ctx.firestore().doc(path).get()).data(); }); return out; }
+  async function ids(path) { let out; await testEnv.withSecurityRulesDisabled(async (ctx) => { out = (await ctx.firestore().collection(path).get()).docs.map((d) => [d.id, d.data()]); }); return out; }
+
+  test('R10.1 same proposal id in two bands stays separate; guests, other bands and signed-out cannot read', async () => {
+    await seedRoster();
+    const doc = REH.newProposal({ id: 'p-1', by: 'nl1', now: T0, options: OPTS, expectedResponderIds: ROSTER, title: 'NEON' });
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await ctx.firestore().doc(propPath(NEON, 'p-1')).set(doc);
+      await ctx.firestore().doc(propPath(VELVET, 'p-1')).set({ ...doc, title: 'VELVET', proposedBy: 'vs1', expectedResponderIds: ['vs1', 'vs2'] });
+    });
+    assert.equal((await assertSucceeds(dbAs(A).doc(propPath(NEON, 'p-1')).get())).data().title, 'NEON');
+    await assertFails(dbAs(A).doc(propPath(VELVET, 'p-1')).get());
+    await assertFails(dbAs(MEMBERS.nlGuest).doc(propPath(NEON, 'p-1')).get());
+    await assertFails(dbSignedOut().collection(`bands/${NEON}/proposals`).get());
+    await assertFails(dbAs(MEMBERS.nlRemoved).doc(propPath(NEON, 'p-1')).get());
+    // create: as yourself only, with only your own answers
+    await assertSucceeds(dbAs(A).doc(propPath(NEON, 'p-2')).set(REH.newProposal({ id: 'p-2', by: A.memberId, now: T0, options: OPTS, expectedResponderIds: ROSTER })));
+    await assertFails(dbAs(A).doc(propPath(NEON, 'p-3')).set(REH.newProposal({ id: 'p-3', by: B.memberId, now: T0, options: OPTS, expectedResponderIds: ROSTER })));
+    const forged = REH.newProposal({ id: 'p-4', by: A.memberId, now: T0, options: OPTS, expectedResponderIds: ROSTER });
+    forged.votes[B.memberId] = { o1: 'yes', o2: 'yes' };
+    await assertFails(dbAs(A).doc(propPath(NEON, 'p-4')).set(forged));
+    await assertFails(dbAs(MEMBERS.nlGuest).doc(propPath(NEON, 'p-5')).set(REH.newProposal({ id: 'p-5', by: 'nl5', now: T0, options: OPTS, expectedResponderIds: ROSTER })));
+  });
+
+  test('R10.2 votes: each member changes only their own answers, only while open; "can\'t make it" counts', async () => {
+    await seedRoster();
+    const id = await proposeAs(A);
+    const stB = storeAs(B);
+    assert.equal(await stB.vote(id, { o1: 'yes', o2: 'maybe' }), 'answered');
+    assert.equal(await stB.vote(id, 'cant'), 'cant');
+    const after = await read(propPath(NEON, id));
+    assert.deepEqual(after.votes[B.memberId], { o1: 'no', o2: 'no' });
+    assert.equal(after.responses[B.memberId], 'cant');
+    // editing someone else's answer directly is refused
+    await assertFails(dbAs(B).doc(propPath(NEON, id)).update({ votes: { ...after.votes, [A.memberId]: { o1: 'no', o2: 'no' } } }));
+    // another band's member is not on the proposal
+    await assertFails(dbAs(MEMBERS.vsMember).doc(propPath(NEON, id)).update({ votes: {} }));
+    stB.dispose();
+  });
+
+  test('R10.3 edit and cancel: creator or owner/admin only; edits never touch answers; canceled stops votes', async () => {
+    await seedRoster();
+    const id = await proposeAs(A);
+    const stB = storeAs(B);
+    await stB.vote(id, { o1: 'yes', o2: 'yes' });
+    // B is a plain member and not the creator: refused in the store and in the rules.
+    await assert.rejects(stB.edit(id, { location: 'B room' }), (e) => e.code === 'permission-denied');
+    await assertFails(dbAs(B).doc(propPath(NEON, id)).update({ location: 'B room', updatedBy: B.memberId }));
+    await assertFails(dbAs(B).doc(propPath(NEON, id)).update({ status: 'canceled', canceledBy: B.memberId, canceledAt: T0 }));
+    // Admin changes one date: B's answer for the unchanged date stays; B must answer again.
+    const stAdmin = storeAs(MEMBERS.nlAdmin);
+    const e = await stAdmin.edit(id, { options: [{ id: 'o1', ...OPTS[0] }, { id: 'o2', date: '2026-12-12', startTime: '18:00', endTime: '20:00' }] });
+    assert.deepEqual(e.newOptionIds, ['o3']);
+    assert.deepEqual(e.needsNewResponse.sort(), [A.memberId, B.memberId].sort());
+    let doc = await read(propPath(NEON, id));
+    assert.equal(doc.updatedBy, MEMBERS.nlAdmin.memberId);
+    assert.deepEqual(REH.answersFor(doc, B.memberId), { o1: 'yes' });
+    assert.ok(!(B.memberId in doc.responses));
+    assert.match(doc.editHistory[0].changes.join(' '), /Changed Fri, Dec 11 · 7:00 PM–9:00 PM → Sat, Dec 12 · 6:00 PM–8:00 PM/);
+    // An edit may not write answers or add "responded" marks.
+    await assertFails(dbAs(MEMBERS.nlAdmin).doc(propPath(NEON, id)).update({ votes: {}, updatedBy: MEMBERS.nlAdmin.memberId }));
+    await assertFails(dbAs(MEMBERS.nlAdmin).doc(propPath(NEON, id)).update({ responses: { ...doc.responses, nl4: 'answered' }, updatedBy: MEMBERS.nlAdmin.memberId }));
+    // Owner cancels A's proposal; then votes and edits are refused.
+    await storeAs(MEMBERS.nlOwner).cancel(id);
+    doc = await read(propPath(NEON, id));
+    assert.equal(doc.status, 'canceled');
+    assert.equal(doc.canceledBy, MEMBERS.nlOwner.memberId);
+    await assert.rejects(stB.vote(id, { o1: 'yes', o3: 'yes' }), (err) => err.code === 'closed');
+    await assertFails(dbAs(B).doc(propPath(NEON, id)).update({ votes: { ...doc.votes, [B.memberId]: { o1: 'yes', o3: 'yes' } }, responses: { ...doc.responses, [B.memberId]: 'answered' }, respondedAt: doc.respondedAt }));
+    await assertFails(dbAs(A).doc(propPath(NEON, id)).update({ status: 'open' }));
+    await assertFails(dbAs(MEMBERS.nlOwner).doc(propPath(NEON, id)).delete());
+    stB.dispose(); stAdmin.dispose();
+  });
+
+  test('R10.4 confirm creates exactly one band rehearsal event; repeat confirm writes nothing', async () => {
+    await seedRoster();
+    const id = await proposeAs(A);
+    await assertFails(dbAs(A).doc(propPath(NEON, id)).update({ status: 'confirmed', confirmedBy: A.memberId, confirmedAt: T0, confirmedOptionId: 'o1', confirmedEventId: 'reh-' + id }), 'confirm without the event');
+    await assert.rejects(storeAs(B).confirm(id, 'o1'), (e) => e.code === 'permission-denied');
+    const st = storeAs(A);
+    const [r1, r2] = await Promise.all([st.confirm(id, 'o1'), st.confirm(id, 'o1')]);
+    const r3 = await storeAs(MEMBERS.nlAdmin).confirm(id, 'o2');
+    assert.equal([r1, r2].filter((r) => !r.already).length, 1, 'only one confirm wrote');
+    assert.ok(r3.already);
+    assert.equal(r3.eventId, 'reh-' + id);
+    const events = (await ids(`bands/${NEON}/events`)).map((x) => x[1]);
+    assert.equal(events.length, 1);
+    assert.deepEqual([events[0].date, events[0].startTime, events[0].proposalId, events[0].type], ['2026-12-10', '19:00', id, 'rehearsal']);
+    // Calendar cancel: only after the event is deleted (owner/admin delete events).
+    await assertFails(dbAs(A).doc(propPath(NEON, id)).update({ status: 'canceled', canceledBy: A.memberId, canceledAt: T0, canceledAfterConfirm: true }));
+    await assertFails(dbAs(A).doc(`bands/${NEON}/events/reh-${id}`).delete(), 'members cannot delete calendar events');
+    await assertSucceeds(dbAs(MEMBERS.nlOwner).doc(`bands/${NEON}/events/reh-${id}`).delete());
+    assert.deepEqual(await storeAs(A).cancelConfirmed(id, 'reh-' + id), { changed: true });
+    assert.equal((await read(propPath(NEON, id))).status, 'canceled');
+  });
+
+  test('R10.5 reminders: only owing members, once per reminder id, manual by creator/owner/admin; recipient can read', async () => {
+    await seedRoster();
+    // A (nl3) proposes and has answered; nl1 (owner), nl2 (admin) and B (nl4) owe.
+    const id = await proposeAs(A);
+    const OWNER = MEMBERS.nlOwner, ADMIN = MEMBERS.nlAdmin;
+    const at = (h) => () => T0 + h * H;
+    const rid = (mid, n, act) => `bands/${NEON}/reminders/${REH.reminderId(id, mid, n, act)}`;
+    const outboxDoc = (to, n, mode, by) => ({ to, proposalId: id, reminderNumber: n, mode, title: 't', message: 'm', createdBy: by, createdAt: T0, push: 'disabled' });
+    // Not due before 24 h; the creator has answered; nobody reminds themselves.
+    let r = await storeAs(B, at(23)).remind(id, ['nl1', 'nl2', 'nl3', 'nl4'], { mode: 'auto', rosterIds: ROSTER });
+    assert.deepEqual(r.map((x) => [x.memberId, x.reason]), [['nl1', 'not-due'], ['nl2', 'not-due'], ['nl3', 'already-responded'], ['nl4', 'self']]);
+    // Due at 24 h: B's phone sends nl1 and nl2 their first reminder; repeating an hour later does nothing.
+    r = await storeAs(B, at(24)).remind(id, ['nl1', 'nl2'], { mode: 'auto', rosterIds: ROSTER });
+    assert.deepEqual(r.map((x) => x.reason), ['sent', 'sent']);
+    r = await storeAs(A, at(25)).remind(id, ['nl1', 'nl2', 'nl4'], { mode: 'auto', rosterIds: ROSTER });
+    assert.deepEqual(r.map((x) => x.reason), ['not-due', 'not-due', 'sent']);
+    assert.deepEqual((await ids(`bands/${NEON}/reminders`)).map((x) => x[0]).sort(),
+      [REH.reminderId(id, 'nl1', 1), REH.reminderId(id, 'nl2', 1), REH.reminderId(id, 'nl4', 1)].sort());
+    // A written reminder can never be rewritten (retries can't send twice).
+    await assertFails(dbAs(B).doc(rid('nl2', 1)).set(outboxDoc('nl2', 1, 'auto', B.memberId)));
+    // Recipient reads theirs; the sender reads what they sent; another member cannot.
+    await assertSucceeds(dbAs(ADMIN).doc(rid('nl2', 1)).get());
+    await assertSucceeds(dbAs(B).doc(rid('nl2', 1)).get());
+    await assertSucceeds(dbAs(B).collection(`bands/${NEON}/reminders`).where('to', '==', 'nl4').get());
+    await assertFails(dbAs(A).doc(rid('nl1', 1)).get(), 'A neither sent nor received nl1\'s reminder');
+    await assertFails(dbAs(MEMBERS.nlGuest).doc(rid('nl1', 1)).get());
+    await assertFails(dbAs(MEMBERS.vsOwner).doc(rid('nl1', 1)).get());
+    // Manual: B is neither creator nor owner/admin -> refused by the rules.
+    await assertFails(dbAs(B).doc(rid('nl2', 2, 'x1')).set(outboxDoc('nl2', 2, 'manual', B.memberId)));
+    // Owner sends manual reminders; a double tap with the same action id sends once.
+    const stOwner = storeAs(OWNER, at(26));
+    const [m1, m2] = await Promise.all([
+      stOwner.remind(id, ['nl2'], { mode: 'manual', actionId: 'tap1', rosterIds: ROSTER }),
+      stOwner.remind(id, ['nl2'], { mode: 'manual', actionId: 'tap1', rosterIds: ROSTER })
+    ]);
+    assert.deepEqual([...m1, ...m2].map((x) => x.reason).sort(), ['duplicate', 'sent']);
+    // B answers; a manual reminder to B is then skipped, and refused if written directly.
+    await storeAs(B).vote(id, 'cant');
+    r = await stOwner.remind(id, ['nl4'], { mode: 'manual', actionId: 'tap2', rosterIds: ROSTER });
+    assert.deepEqual(r.map((x) => x.reason), ['already-responded']);
+    await assertFails(dbAs(OWNER).doc(rid('nl4', 2, 'tap3')).set(outboxDoc('nl4', 2, 'manual', OWNER.memberId)));
+    // Canceled: nothing more is sent, automatic or manual.
+    await stOwner.cancel(id);
+    r = await storeAs(B, at(60)).remind(id, ['nl2'], { mode: 'auto', rosterIds: ROSTER });
+    assert.deepEqual(r.map((x) => x.reason), ['canceled']);
+    await assertFails(dbAs(OWNER).doc(rid('nl2', 3, 'tap4')).set(outboxDoc('nl2', 3, 'manual', OWNER.memberId)));
+  });
+
+  test('R10.6 activity: band members read the log; entries are written as yourself and never edited; counters are per member', async () => {
+    await seedRoster();
+    const id = await proposeAs(A);
+    const log = await assertSucceeds(dbAs(MEMBERS.nlOwner).collection(`bands/${NEON}/activityLog`).get());
+    assert.deepEqual(log.docs.map((d) => [d.data().who, d.data().action]), [[A.memberId, 'proposal.create']]);
+    await assertFails(dbAs(MEMBERS.nlGuest).collection(`bands/${NEON}/activityLog`).get());
+    await assertFails(dbAs(MEMBERS.vsMember).collection(`bands/${NEON}/activityLog`).get());
+    await assertFails(dbAs(A).collection(`bands/${NEON}/activityLog`).add({ who: B.memberId, action: 'proposal.vote', target: id, summary: 'spoof', ts: FieldValue.serverTimestamp() }));
+    await assertFails(dbAs(A).doc(log.docs[0].ref.path).update({ summary: 'rewritten' }));
+    await assertFails(dbAs(MEMBERS.nlOwner).doc(log.docs[0].ref.path).delete());
+    const counters = (mid) => paths.bandCollection(NEON, 'activity') + '/' + mid;
+    await assertSucceeds(dbAs(A).doc(counters(A.memberId)).set({ memberId: A.memberId, total: { open_app: 1 } }));
+    await assertFails(dbAs(A).doc(counters(B.memberId)).set({ memberId: B.memberId, total: {} }));
+    await assertFails(dbAs(B).doc(counters(A.memberId)).get());
+    await assertSucceeds(dbAs(MEMBERS.nlAdmin).doc(counters(A.memberId)).get());
+    await assertFails(dbAs(MEMBERS.vsOwner).doc(counters(A.memberId)).get());
+  });
+});
+
+// ── 11. Backend reminder sweep for private bands (simulated clock, push off) ──
+describe('R11 backend rehearsal reminder sweep (functions/src/bandProposalReminderSweep.js)', () => {
+  const REH = require('../../js/oot-rehearsal.js');
+  const SWEEP = require('../../functions/src/bandProposalReminderSweep.js');
+  const T0 = new Date(2026, 10, 30, 12, 0, 0).getTime();
+  const H = 3600 * 1000;
+  test('R11.1 sends each due reminder once per band, skips answered/canceled, ignores the shared collection, push stays off', async () => {
+    const OPTS = [{ date: '2026-12-10', startTime: '19:00' }];
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      for (const [b, ids] of [[NEON, ['nl1', 'nl2', 'nl3']], [VELVET, ['vs1', 'vs2']]]) {
+        for (const id of ids) await db.doc(paths.rosterMember(b, id)).set({ name: id, status: 'active' });
+      }
+      // Same proposal id in both bands; a canceled one; a legacy shared proposal.
+      await db.doc(`bands/${NEON}/proposals/p-1`).set(REH.newProposal({ id: 'p-1', by: 'nl1', now: T0, options: OPTS, expectedResponderIds: ['nl1', 'nl2', 'nl3'] }));
+      await db.doc(`bands/${VELVET}/proposals/p-1`).set(REH.newProposal({ id: 'p-1', by: 'vs1', now: T0, options: OPTS, expectedResponderIds: ['vs1', 'vs2'] }));
+      await db.doc(`bands/${NEON}/proposals/p-2`).set({ ...REH.newProposal({ id: 'p-2', by: 'nl1', now: T0, options: OPTS, expectedResponderIds: ['nl1', 'nl2'] }), status: 'canceled' });
+      await db.doc('proposals/p-1').set({ id: 'p-1', status: 'open', date: '2026-12-10', proposedAt: T0, responses: {}, expectedResponderIds: ['1', '2'] });
+    });
+    let res;
+    const sweep = async (h) => { await testEnv.withSecurityRulesDisabled(async (ctx) => { res = await SWEEP.runBandProposalReminderSweep({ db: ctx.firestore(), nowMs: T0 + h * H, env: {} }); }); return res; };
+    let r = await sweep(23);
+    assert.deepEqual([r.mode, r.push, r.scanned, r.sent.length], ['dry-run', 'disabled', 2, 0], 'scans only the two open band proposals');
+    // nl3 answers at 23.5 h, just before the 24 h sweep.
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const ref = ctx.firestore().doc(`bands/${NEON}/proposals/p-1`);
+      const p = Object.assign({}, (await ref.get()).data(), { id: 'p-1' });
+      await ref.update(REH.votePatch(p, 'nl3', REH.cantAnswers(p), T0 + 23.5 * H).patch);
+    });
+    r = await sweep(24);
+    assert.deepEqual(r.sent.map((x) => [x.bandId, x.memberId, x.notificationId, x.push]).sort(),
+      [[NEON, 'nl2', 'reh-p-1-nl2-r1', 'disabled'], [VELVET, 'vs2', 'reh-p-1-vs2-r1', 'disabled']]);
+    assert.match(r.sent[0].idempotencyUuid, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    // A retry an hour later sends nothing; at 34 h the second reminder goes out.
+    assert.equal((await sweep(25)).sent.length, 0);
+    r = await sweep(34);
+    assert.deepEqual(r.sent.map((x) => x.notificationId).sort(), ['reh-p-1-nl2-r2', 'reh-p-1-vs2-r2']);
+    const neonOutbox = await listOutbox(NEON);
+    assert.deepEqual(neonOutbox.map((d) => [d.id, d.to, d.reminderNumber, d.createdBy, d.push]),
+      [['reh-p-1-nl2-r1', 'nl2', 1, 'backend-scheduler', 'disabled'], ['reh-p-1-nl2-r2', 'nl2', 2, 'backend-scheduler', 'disabled']]);
+    assert.equal((await listOutbox(VELVET)).length, 2);
+  });
+  async function listOutbox(b) {
+    let out;
+    await testEnv.withSecurityRulesDisabled(async (ctx) => { out = (await ctx.firestore().collection(`bands/${b}/reminders`).get()).docs.map((d) => Object.assign({ id: d.id }, d.data())); });
+    return out.sort((a, b2) => a.id < b2.id ? -1 : 1);
+  }
 });

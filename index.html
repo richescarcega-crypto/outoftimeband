@@ -19437,6 +19437,7 @@ body.light #whats-new-skip-pill{
 <script src="js/flyer-layer-helpers.js"></script>
 <script src="js/calendar-date-helpers.js"></script>
 <script src="js/oot-money.js"></script>
+<script src="js/oot-rehearsal.js"></script>
 <script src="js/oot-band-access.js"></script>
 <script src="js/oot-setlist-store.js"></script>
 <script src="js/oot-gig-store.js"></script>
@@ -19510,6 +19511,8 @@ function appConfirm(opts){
     var isDestructive = opts.destructive !== false; // default true
     titleEl.textContent = opts.title || 'Confirm';
     if(opts.allowHtml){ msgEl.innerHTML = opts.message || 'Are you sure?'; } else { msgEl.textContent = opts.message || 'Are you sure?'; };
+    // Multi-line plain messages (rehearsal edit/confirm summaries) keep their line breaks.
+    msgEl.style.whiteSpace = (!opts.allowHtml && String(opts.message || '').indexOf('\n') >= 0) ? 'pre-line' : '';
     okBtn.textContent = opts.okLabel || (isDestructive ? 'DELETE' : 'CONFIRM');
     cancelBtn.textContent = opts.cancelLabel || 'CANCEL';
     if(isDestructive){
@@ -20053,6 +20056,8 @@ function _renderMemberActivityWithLogs(logs){
   host.appendChild(summary);
 }
 function renderMemberActivity(){
+  // Private bands: the band's own activity log (the shared notification log is Out of Time's).
+  if(_ootIsBandMode()){ _ootRenderBandActivity(); return; }
   _renderMemberActivityWithLogs([]);
   try {
     if(typeof db !== 'undefined' && db && db.collection){
@@ -21334,6 +21339,7 @@ function _trackActivity(action, target){
     _activityViewTabDebounce[target||''] = now;
   }
 
+  if(_ootIsBandMode()){ _ootTrackBandActivity(action, target); return; }
   var docRef = db.collection('activity').doc(String(ME));
   docRef.get().then(function(snap){
     var data = snap.exists ? (snap.data() || {}) : {};
@@ -21371,6 +21377,7 @@ function _trackActivity(action, target){
 // doc but the rendering code only shows current user. For admins, it shows all.
 function listenActivity(){
   if(typeof db === 'undefined' || !db || !db.collection) return;
+  if(_ootIsBandMode()){ _ootListenBandActivityCounters(); return; }
   db.collection('activity').onSnapshot(function(snap){
     snap.forEach(function(doc){
       _activityCache[doc.id] = doc.data() || {};
@@ -21381,6 +21388,49 @@ function listenActivity(){
       if(typeof rBandActivity === 'function') rBandActivity();
     }
   });
+}
+
+// Private-band usage counters: bands/{b}/activity/{memberId} (same shape as r968).
+// Each member writes their own document; owners/admins read everyone's.
+var _ootTrackBandQueue = Promise.resolve();
+function _ootTrackBandActivity(action, target){
+  var store;
+  try { store = _ootSetlistStore(); } catch(e){ return; }
+  // One update at a time per page, so quick successive actions don't contend on the same document.
+  _ootTrackBandQueue = _ootTrackBandQueue.then(function(){ return store.ready; }).then(function(sess){
+    if(!sess || !sess.memberId) return;
+    var docRef = _ootBandScopedCollection('activity').doc(String(sess.memberId));
+    // A transaction read (not docRef.get()): a one-time get racing the live listener on
+    // the same document trips a Firestore 10.7.1 internal assertion. Also safe across tabs.
+    return db.runTransaction(function(tx){ return tx.get(docRef).then(function(snap){
+      var data = snap.exists ? (snap.data() || {}) : {};
+      var total = data.total || {}, byDay = data.byDay || {}, recent = data.recent || [];
+      var ts = Date.now(), dk = _activityDayKey(ts);
+      total[action] = (total[action] || 0) + 1;
+      if(!byDay[dk]) byDay[dk] = {};
+      byDay[dk][action] = (byDay[dk][action] || 0) + 1;
+      _activityTrimDays(byDay);
+      recent.push({action:action, target:target||'', ts:ts});
+      if(recent.length > 50) recent = recent.slice(-50);
+      tx.set(docRef, { memberId: String(sess.memberId), memberName: sess.displayName || '', total: total, byDay: byDay, recent: recent, lastSeenAt: ts });
+    }); });
+  }).catch(function(){});
+  return _ootTrackBandQueue;
+}
+function _ootListenBandActivityCounters(){
+  _activityCache = {};
+  var gen = _ootBandListenerGen;
+  var store;
+  try { store = _ootSetlistStore(); } catch(e){ return; }
+  store.ready.then(function(sess){
+    if(gen !== _ootBandListenerGen || !sess) return;
+    var col = _ootBandScopedCollection('activity');
+    var onDoc = function(doc){ _activityCache[doc.id] = doc.data() || {}; };
+    var unsub = (sess.role === 'owner' || sess.role === 'admin')
+      ? col.onSnapshot(function(qs){ if(gen === _ootBandListenerGen) qs.forEach(onDoc); }, function(){})
+      : col.doc(String(sess.memberId)).onSnapshot(function(d){ if(gen === _ootBandListenerGen && d.exists) onDoc(d); }, function(){});
+    _ootBandListenerUnsubs.push(unsub);
+  }, function(){});
 }
 
 // Bootstrap admin: ensure Rich's member doc has admin:true on first run.
@@ -22645,6 +22695,7 @@ function _ootProposalDeadline(p){
   }catch(e){ return null; }
 }
 function _ootNextOpenRehearsalProposal(){
+  if(_ootIsBandMode()){ try { return _ootRehNextOpenOption(); } catch(e){ return null; } }
   try{
     var now = new Date();
     return (proposals || []).filter(function(p){
@@ -23329,7 +23380,8 @@ function _ensureHomeCueFallbackListeners(){
         }catch(e){ try{ console.warn('[r810 home cue fallback] suggestions render failed', e); }catch(_e){} }
       }, function(err){ try{ console.warn('[r810 home cue fallback] suggestions listener failed', err); }catch(_e){} });
     }catch(e){ try{ console.warn('[r810 home cue fallback] suggestions bind failed', e); }catch(_e){} }
-    try{
+    // Private bands: proposals come from the band only (js/oot-rehearsal.js).
+    if(!_ootIsBandMode()) try{
       db.collection('proposals').onSnapshot(function(snap){
         try{
           var list = [];
@@ -27081,6 +27133,15 @@ function ootSwitchBand(bandId){
   _ootSongStoreInstance = null;
   if(_ootChatStoreInstance){ try { _ootChatStoreInstance.dispose(); } catch(e){} }
   _ootChatStoreInstance = null;
+  // Rehearsal proposals, responses, reminders, activity and any open proposal sheet.
+  if(_ootRehStoreInstance){ try { _ootRehStoreInstance.dispose(); } catch(e){} }
+  _ootRehStoreInstance = null;
+  proposals = [];
+  _ootRehKnownIds = null;
+  _ootRehSeenReminders = null;
+  try { _ootRehCloseSheet(); } catch(e){}
+  _activityCache = {};
+  proposalChangeVoteOpen = {};
   msgs = [];
   reactions = {};
   members = [];
@@ -27110,7 +27171,7 @@ function ootSwitchBand(bandId){
   try { var ngcTitle = document.getElementById('ngc-title'); if(ngcTitle) ngcTitle.innerHTML = ''; } catch(e){}
   try { closeDayDrawer(); } catch(e){}
   try { if(typeof _setHeaderNextGigStandaloneMode === 'function') _setHeaderNextGigStandaloneMode(false); } catch(e){}
-  ['gig-detail-modal','evm','proposal-modal','agenda-modal','flyer-modal','song-info-modal','song-resources-modal','contact-modal'].forEach(function(id){ try { if(document.getElementById(id)) clM(id); } catch(e){} });
+  ['gig-detail-modal','evm','proposal-modal','agenda-modal','flyer-modal','song-info-modal','song-resources-modal','contact-modal','member-activity-modal'].forEach(function(id){ try { if(document.getElementById(id)) clM(id); } catch(e){} });
   if(_ootGigStoreInstance){ try { _ootGigStoreInstance.dispose(); } catch(e){} }
   _ootGigStoreInstance = null;
   _ootSetlistStoreInstance = null;
@@ -27136,14 +27197,17 @@ function ootSwitchBand(bandId){
   listenMsgs();
   listenPay();
   listenContacts();
-  try { rHome(); } catch(e){}
+  listenProposals();
+  listenActivity();
+  try { rHome(); } catch(e){}  // also redraws the pending-proposal badge
+  try { renderHomeRehearsalCue(); } catch(e){}
   try { if(document.getElementById('sc-chat').classList.contains('on')) rChatThreads(); } catch(e){}
   try { if(document.getElementById('sc-band').classList.contains('on')) rBand(); } catch(e){}
   // Redraw now so the previous band's contacts and pay rows leave the screen immediately.
   try { rContacts(); } catch(e){}
   try { rPay(); } catch(e){}
   try { if(document.getElementById('sc-songs').classList.contains('on')) rLib(); } catch(e){}
-  try { if(document.getElementById('sc-cal').classList.contains('on')) rCal(); } catch(e){}
+  try { if(document.getElementById('sc-cal').classList.contains('on')){ rCal(); rProposals(); } } catch(e){}
   try { if(document.getElementById('sc-sets').classList.contains('on')) rSets(); } catch(e){}
 }
 function _ootSetlistsLoadFailed(err){
@@ -27368,6 +27432,8 @@ function _saveDebriefField(eid, field, value){
 var _proposalsHasInit = false;
 var _knownPropIds = {};
 function listenProposals(){
+  // Private-band mode: the band's proposals, reminders and activity (js/oot-rehearsal.js).
+  if(_ootIsBandMode()){ _ootListenBandRehearsals(); return; }
   db.collection('proposals').orderBy('proposedAt','desc').onSnapshot(function(snap){
     var newOnes = [];
     proposals = [];
@@ -27393,10 +27459,7 @@ function listenProposals(){
       });
     }
     _proposalsHasInit = true;
-    if(document.getElementById('sc-cal').classList.contains('on')) rProposals();
-    try { renderHomeRehearsalCue(); } catch(e){}
-    try { renderHomeSongVoteCue(); } catch(e){}
-    try { renderPendingProposalCue(); } catch(e){}
+    _ootAfterProposalsChange();
     // First snapshot after boot: surface any open proposals the user hasn't voted on yet.
     if(!_propsBootChecked){
       _propsBootChecked = true;
@@ -27411,12 +27474,21 @@ function listenProposals(){
   });
 }
 
+/** Redraws everything that shows proposals (r968 listener and the private-band listener). */
+function _ootAfterProposalsChange(){
+  if(document.getElementById('sc-cal').classList.contains('on')) rProposals();
+  try { renderHomeRehearsalCue(); } catch(e){}
+  try { renderHomeSongVoteCue(); } catch(e){}
+  try { renderPendingProposalCue(); } catch(e){}
+}
+
 // Track which proposal IDs we've shown the "needs your vote" banner for in this session,
 // so we don't re-banner after every Firestore snapshot.
 var _propsBootChecked = false;
 var _shownProposalBanners = {};
 
 function _checkProposalsAtBoot(){
+  if(_ootIsBandMode()) return; // r968 shared proposals only; private bands use js/oot-rehearsal.js
   // Find open proposals where ME hasn't voted yet.
   var pending = (proposals || []).filter(function(p){
     if(!p) return false;
@@ -27564,6 +27636,7 @@ function _sendProposalReminderAfterClaim(propId, targetMemberId, reminderNumber)
 }
 
 function _claimAndSendProposalReminder(propId, targetMemberId, opts){
+  if(_ootIsBandMode()) return; // r968 shared proposals only; private bands use js/oot-rehearsal.js
   opts = opts || {};
   if(!db || !db.collection || !db.runTransaction) return;
   if(String(targetMemberId) === String(ME)) return;
@@ -27623,6 +27696,7 @@ function _claimAndSendProposalReminder(propId, targetMemberId, opts){
 }
 
 function sendProposalRemindersNow(propId){
+  if(_ootIsBandMode()) return; // r968 shared proposals only; private bands use js/oot-rehearsal.js
   var p = (proposals || []).find(function(x){ return String(x.id) === String(propId); });
   if(!p) return;
   var isOwnerOrAdmin = (String(p.proposedBy) === String(ME)) || _isAdmin();
@@ -27993,6 +28067,7 @@ function _proposalReminderSummary(p){
 }
 
 function _runProposalReminderSweep(){
+  if(_ootIsBandMode()) return; // private bands: _ootRehSweepNow()
   try {
     if(_proposalReminderSweepRunning) return;
     var now = Date.now();
@@ -28065,6 +28140,7 @@ function _proposalOutcomeText(p){
 }
 
 function _deleteProposalDoc(propId){
+  if(_ootIsBandMode()) return Promise.resolve(); // private-band proposals are never deleted
   try {
     if(db && db.collection){
       return db.collection('proposals').doc(String(propId)).delete();
@@ -28074,6 +28150,7 @@ function _deleteProposalDoc(propId){
 }
 
 function _cancelProposalDueToNo(propId, noMemberId, responses, responseState){
+  if(_ootIsBandMode()) return; // r968 shared proposals only; private bands use js/oot-rehearsal.js
   var p = proposals.find(function(x){return String(x.id) === String(propId);});
   if(!p) return;
   var noMember = (typeof gM === 'function') ? gM(noMemberId) : null;
@@ -28163,6 +28240,7 @@ function rProposals(){
   var countEl = document.getElementById('proposals-count');
   if(countEl) countEl.textContent = openCount ? ' — ' + openCount + ' open' : '';
   if(collapsed) return; // skip rendering cards when collapsed
+  if(_ootIsBandMode()){ _ootRenderBandProposals(el); return; }
   el.innerHTML = '';
   el.appendChild(_renderProposalsWorkspaceHeader());
   if(!visible.length){
@@ -28378,6 +28456,654 @@ function _isAdmin(){
   // Defensive: read from current user's member doc — flag set in Firestore Console
   var m = gM(ME);
   return !!(m && m.admin);
+}
+
+// ── PRIVATE-BAND REHEARSAL SCHEDULING (js/oot-rehearsal.js) ─────────────────
+// Private-band mode only. r968 (legacy) keeps the single-date proposal code above.
+// The band membership decides who I am and my role; the band roster decides who is
+// expected to answer. A proposal offers one or more dates; each bandmate answers
+// every date (Yes / Maybe / Can't) or "I can't make any of these", which counts as
+// a response. The person who proposed it, or an owner/admin, can edit, cancel,
+// confirm one date (it becomes a Calendar rehearsal) and remind nonresponders.
+var _ootRehStoreInstance = null;
+var _ootRehSweepTimer = null;
+var _ootRehHooksBound = false;
+var _ootRehKnownIds = null;          // proposal ids seen (for "new proposal" banners)
+var _ootRehSeenReminders = null;     // reminder ids already shown as banners
+var _ootRehVoteDraft = null;         // { id, optionIds, answers }
+var _ootRehFormDraft = null;         // { id|null, title, location, notes, options:[{id,date,startTime,endTime}] }
+var _ootRehRemindAction = null;      // { id, actionId, memberIds, sending }
+var _ootRehIcons = { vote:'🗳', confirm:'✓', edit:'✎', cancel:'✕', remind:'🔔', propose:'+' };
+
+function _ootRehStore(){
+  if(_ootRehStoreInstance) return _ootRehStoreInstance;
+  if(!window.OOT_REHEARSAL) throw new Error('Rehearsal module is not loaded');
+  var setlistStore = _ootSetlistStore();
+  _ootRehStoreInstance = window.OOT_REHEARSAL.create({
+    config: (typeof window.OOT_DATA_CONFIG !== 'undefined') ? window.OOT_DATA_CONFIG : null,
+    getSession: function(){ return setlistStore.ready; },
+    bandAccess: window.OOT_BAND_ACCESS,
+    FieldValue: firebase.firestore.FieldValue
+  });
+  return _ootRehStoreInstance;
+}
+function _ootRehEsc(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function _ootRehRosterIds(){ return (members || []).map(function(m){ return String(m.id); }); }
+function _ootRehName(mid){
+  var m = (members || []).find(function(x){ return String(x.id) === String(mid); });
+  return m && m.name ? m.name : (String(mid) === 'backend-scheduler' ? 'Automatic reminders' : String(mid || 'Someone'));
+}
+function _ootRehNames(ids){ return (ids || []).map(_ootRehName).join(', '); }
+function _ootRehWhen(ms){
+  try { var d = new Date(Number(ms)); return d.toLocaleDateString(undefined, {weekday:'short', month:'short', day:'numeric'}) + ', ' + d.toLocaleTimeString(undefined, {hour:'numeric', minute:'2-digit'}); } catch(e){ return ''; }
+}
+function _ootRehErrText(err){
+  var code = err && (err.code || (err.cause && err.cause.code));
+  if(code === 'permission-denied') return 'You don\'t have permission to do that for this proposal.';
+  if(code === 'unavailable') return 'No connection. Check your signal and try again.';
+  return (err && err.message) ? err.message : 'Something went wrong.';
+}
+function _ootRehFail(prefix, err){
+  try { console.warn('[rehearsal]', prefix, err); } catch(e){}
+  toast(prefix + ' — ' + _ootRehErrText(err), {tone:'error', duration:5000});
+}
+
+/** Starts the band's proposal, reminder and activity listeners (listenProposals in band mode). */
+function _ootListenBandRehearsals(){
+  var gen = _ootBandListenerGen;
+  proposals = [];
+  _ootRehKnownIds = null;
+  var st;
+  try { st = _ootRehStore(); } catch(e){ return; }
+  var bandKey = st.bandId || '';
+  try { _ootRehSeenReminders = JSON.parse(localStorage.getItem('oot_reh_seen_' + bandKey) || '{}') || {}; } catch(e){ _ootRehSeenReminders = {}; }
+  function apply(){
+    if(gen !== _ootBandListenerGen) return;
+    var list = st.list ? st.list() : [];
+    if(st.status() === 'ready'){
+      // Banner for proposals another bandmate posts while the app is open.
+      if(_ootRehKnownIds){
+        list.forEach(function(p){
+          if(_ootRehKnownIds[p.id] || p.status !== 'open' || String(p.proposedBy) === String(st.me())) return;
+          var sender = gM(p.proposedBy);
+          showAppBanner({ title: (_ootRehName(p.proposedBy).split(' ')[0]) + ' proposed a rehearsal', message: (p.title || 'Rehearsal') + ' · ' + (p.options || []).length + ((p.options || []).length === 1 ? ' date' : ' dates') + ' — tap to vote', member: sender, onTap: _openPendingProposalCue });
+        });
+      }
+      if(!_ootRehKnownIds) setTimeout(function(){ if(gen === _ootBandListenerGen) _ootRehSweepNow(); }, 3000); // first check after loading
+      _ootRehKnownIds = {};
+      list.forEach(function(p){ _ootRehKnownIds[p.id] = true; });
+    }
+    proposals = list;
+    _ootRehDeliverInApp(st);
+    try { _ootAfterProposalsChange(); } catch(e){}
+    try { _ootRehRefreshOpenSheet(); } catch(e){}
+    try { var am = document.getElementById('member-activity-modal'); if(am && am.classList.contains('on')) renderMemberActivity(); } catch(e){}
+  }
+  _ootBandListenerUnsubs.push(st.listen(apply));
+  apply();
+  _ootRehEnsureSweep();
+}
+
+/** In-app delivery of reminders addressed to me (push is off for private bands). */
+function _ootRehDeliverInApp(st){
+  var mine = st.reminders ? st.reminders() : [];
+  if(!_ootRehSeenReminders) _ootRehSeenReminders = {};
+  var changed = false;
+  mine.forEach(function(r){
+    if(_ootRehSeenReminders[r.id]) return;
+    _ootRehSeenReminders[r.id] = Date.now();
+    changed = true;
+    var p = st.get(r.proposalId);
+    if(!p || p.status !== 'open' || window.OOT_REHEARSAL.hasResponded(p, ME)) return; // stopped: nothing to show
+    showAppBanner({ title: 'Reminder: ' + (r.title || 'Rehearsal proposal waiting for your response'), message: r.message || '', icon: _ootRehIcons.remind, onTap: function(){ _ootRehOpen(r.proposalId); } });
+  });
+  if(changed){ try { localStorage.setItem('oot_reh_seen_' + st.bandId, JSON.stringify(_ootRehSeenReminders)); } catch(e){} }
+}
+
+/** Automatic reminders: checked every 30 minutes and when the app returns to the screen. */
+function _ootRehSweepNow(){
+  if(!_ootIsBandMode() || !_ootRehStoreInstance) return Promise.resolve([]);
+  var st = _ootRehStoreInstance;
+  if(st.status() !== 'ready' || !members.length) return Promise.resolve([]);
+  var names = {}; members.forEach(function(m){ names[m.id] = m.name; });
+  return st.sweep(_ootRehRosterIds(), names).catch(function(err){ try { console.warn('[rehearsal] reminder sweep failed', err); } catch(e){} return []; });
+}
+function _ootRehEnsureSweep(){
+  if(!_ootRehSweepTimer) _ootRehSweepTimer = setInterval(_ootRehSweepNow, window.OOT_REHEARSAL.SWEEP_EVERY_MS);
+  if(_ootRehHooksBound) return;
+  _ootRehHooksBound = true;
+  try { document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible') setTimeout(_ootRehSweepNow, 900); }); } catch(e){}
+  try { window.addEventListener('online', function(){ setTimeout(_ootRehSweepNow, 1600); }); } catch(e){}
+}
+
+/** Home "rehearsal on deck" fallback: the earliest upcoming date of an open proposal. */
+function _ootRehNextOpenOption(){
+  var today = window.OOT_REHEARSAL.todayKey(Date.now());
+  var best = null;
+  (proposals || []).forEach(function(p){
+    if(!p || p.status !== 'open') return;
+    (p.options || []).forEach(function(o){
+      if(o.date < today) return;
+      if(!best || (o.date + (o.startTime || '')) < (best.date + (best.startTime || ''))) best = { id: p.id, title: (p.title || 'Rehearsal') + ' (proposed)', date: o.date, startTime: o.startTime || '', endTime: o.endTime || '', location: p.location || '', note: p.location || '', status: 'open' };
+    });
+  });
+  return best;
+}
+
+function _ootRehOpen(propId){
+  if(typeof cardStates !== 'undefined') cardStates['proposals-list'] = false;
+  _calendarSkipTopResetOnce = true;
+  _gotoTab('cal');
+  setTimeout(function(){
+    try { rProposals(); } catch(e){}
+    var card = document.querySelector('#proposals-list .reh-card[data-proposal-id="' + String(propId).replace(/"/g, '') + '"]');
+    if(card && card.scrollIntoView) card.scrollIntoView({behavior:'smooth', block:'center'});
+  }, 120);
+}
+
+function _ootRehBtn(kind, label, onClick, opts){
+  opts = opts || {};
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'reh-btn reh-btn-' + kind;
+  b.setAttribute('data-reh-action', kind);
+  var colors = { vote:'#4a9eff', confirm:'#06d6a0', edit:'#c47dff', cancel:'#ff4757', remind:'#f5c518', propose:'#f5c518' };
+  var c = colors[kind] || '#8aa8d6';
+  b.style.cssText = 'display:inline-flex;align-items:center;gap:6px;background:' + (opts.solid ? c : 'rgba(255,255,255,.04)') + ';border:1px solid ' + c + ';border-radius:999px;padding:8px 12px;color:' + (opts.solid ? '#061018' : c) + ';font-family:Russo One,sans-serif;font-size:10px;letter-spacing:.8px;cursor:pointer;touch-action:manipulation;white-space:nowrap;';
+  // Visible text names the button (no aria-label: r829 CSS shrinks [aria-label="Edit proposal"] to an icon).
+  b.innerHTML = '<span aria-hidden="true">' + (_ootRehIcons[kind] || '') + '</span><span>' + _ootRehEsc(label) + '</span>';
+  b.onclick = function(ev){ if(ev){ ev.preventDefault(); ev.stopPropagation(); } onClick(); };
+  return b;
+}
+
+/** The Calendar → Rehearsal Proposals list in private-band mode. */
+function _ootRenderBandProposals(el){
+  var st;
+  try { st = _ootRehStore(); } catch(e){ el.textContent = 'Rehearsal proposals are not available.'; return; }
+  el.innerHTML = '';
+  var head = _renderProposalsWorkspaceHeader();
+  var addBtn = head.querySelector('.r828-proposal-add-btn');
+  if(addBtn && !st.canPropose()) addBtn.style.display = 'none';
+  el.appendChild(head);
+  var status = st.status();
+  if(status !== 'ready'){
+    var msg = document.createElement('div');
+    msg.className = 'r828-proposals-empty';
+    msg.setAttribute('data-reh-state', status);
+    msg.textContent = status === 'denied' ? 'Rehearsal proposals are for band members. Ask an owner or admin if you need access.'
+      : (status === 'error' ? 'Could not load rehearsal proposals. Check your connection and try again.' : 'Loading rehearsal proposals…');
+    el.appendChild(msg);
+    return;
+  }
+  var all = st.list();
+  var open = all.filter(function(p){ return p.status === 'open'; });
+  var closed = all.filter(function(p){ return p.status !== 'open'; }).slice(0, 5);
+  if(!open.length){
+    var empty = document.createElement('div');
+    empty.className = 'r828-proposals-empty';
+    empty.textContent = st.canPropose() ? 'No open proposals. Tap + PROPOSE to suggest rehearsal dates.' : 'No open proposals.';
+    el.appendChild(empty);
+  }
+  open.forEach(function(p){ el.appendChild(_ootRehCard(p, st)); });
+  if(closed.length){
+    var sh = document.createElement('div');
+    sh.style.cssText = 'font-family:Russo One,sans-serif;font-size:10px;letter-spacing:1.5px;color:#8aa8d6;margin:12px 2px 6px;';
+    sh.textContent = 'RECENTLY CLOSED';
+    el.appendChild(sh);
+    closed.forEach(function(p){ el.appendChild(_ootRehCard(p, st)); });
+  }
+}
+
+function _ootRehCard(p, st){
+  var R = window.OOT_REHEARSAL;
+  var s = R.summarize(p, members || []);
+  var me = String(ME);
+  var open = p.status === 'open';
+  var manager = st.isManager(p);
+  var card = document.createElement('div');
+  card.className = 'proposal-card-premium reh-card';
+  card.setAttribute('data-proposal-id', String(p.id));
+  card.setAttribute('data-status', p.status);
+  var color = p.status === 'confirmed' ? '#06d6a0' : (p.status === 'canceled' ? '#8a93a6' : '#c47dff');
+  card.style.cssText = 'background:linear-gradient(135deg,rgba(42,19,79,' + (open ? '.68' : '.30') + '),rgba(6,14,28,.9));border:1px solid ' + color + '55;border-left:3px solid ' + color + ';border-radius:12px;padding:12px;margin-bottom:8px;' + (p.status === 'canceled' ? 'opacity:.85;' : '');
+  var badge = p.status === 'confirmed' ? 'CONFIRMED' : (p.status === 'canceled' ? 'CANCELED' : 'OPEN');
+  var html = '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">' +
+    '<div style="min-width:0;flex:1;"><div class="reh-title" style="font-family:Russo One,sans-serif;font-size:14px;color:' + color + ';' + (p.status === 'canceled' ? 'text-decoration:line-through;' : '') + '">' + _ootRehEsc(p.title || 'Rehearsal') + '</div>' +
+    '<div class="reh-meta" style="font-size:11px;color:#c5cee0;margin-top:3px;">' + (p.location ? _ootRehEsc(p.location) + ' · ' : '') + 'Proposed by ' + _ootRehEsc(_ootRehName(p.proposedBy)) + '</div></div>' +
+    '<span class="reh-badge" data-badge="' + badge + '" style="flex-shrink:0;font-size:9px;font-family:Russo One,sans-serif;letter-spacing:1px;border:1px solid ' + color + ';color:' + color + ';border-radius:4px;padding:2px 6px;">' + badge + '</span></div>';
+  if(p.notes) html += '<div style="font-size:11px;color:#8aa8d6;margin-top:4px;font-style:italic;">' + _ootRehEsc(p.notes) + '</div>';
+  var lastEdit = (p.editHistory || [])[(p.editHistory || []).length - 1];
+  if(lastEdit){
+    html += '<div class="reh-edited" style="font-size:11px;color:#efb7ff;margin-top:6px;">' + _ootRehIcons.edit + ' Edited by ' + _ootRehEsc(_ootRehName(lastEdit.by)) + ' · ' + _ootRehEsc(_ootRehWhen(lastEdit.at)) + ': ' + _ootRehEsc(lastEdit.changes.join('; ')) +
+      (lastEdit.needsNewResponse && lastEdit.needsNewResponse.length && open ? '<br>Needs a new response from: ' + _ootRehEsc(_ootRehNames(lastEdit.needsNewResponse.filter(function(id){ return !R.hasResponded(p, id); }))) : '') + '</div>';
+  }
+  if(p.status === 'canceled'){
+    html += '<div class="reh-closed" style="margin-top:8px;font-size:11px;color:#c5cee0;">' + _ootRehIcons.cancel + ' Canceled by ' + _ootRehEsc(_ootRehName(p.canceledBy)) + ' · ' + _ootRehEsc(_ootRehWhen(p.canceledAt)) + (p.canceledAfterConfirm ? ' (removed from Calendar after it was confirmed)' : '') + '. Voting is closed and reminders have stopped.</div>';
+  } else if(p.status === 'confirmed'){
+    var co = (p.options || []).find(function(o){ return String(o.id) === String(p.confirmedOptionId); });
+    html += '<div class="reh-closed" style="margin-top:8px;font-size:11px;color:#06d6a0;">' + _ootRehIcons.confirm + ' Confirmed by ' + _ootRehEsc(_ootRehName(p.confirmedBy)) + ' for ' + _ootRehEsc(co ? R.optionLabel(co) : '') + ' · on the Calendar. Reminders have stopped.</div>';
+  }
+  html += '<div style="display:flex;justify-content:space-between;gap:8px;margin-top:8px;flex-wrap:wrap;"><span class="reh-count" style="font-family:Russo One,sans-serif;font-size:11px;color:#e8f0ff;">' + _ootRehEsc(s.countText) + '</span>' +
+    (open ? '<span class="reh-owed" style="font-size:11px;color:' + (s.owed.length ? '#f5c518' : '#06d6a0') + ';">' + (s.owed.length ? 'Still to respond: ' + _ootRehEsc(_ootRehNames(s.owed)) : 'Everyone has responded') + '</span>' : '') + '</div>';
+  card.innerHTML = html;
+
+  var label = { yes:'Yes', maybe:'Maybe', no:'Can\'t' };
+  var mark = { yes:'✓', maybe:'?', no:'✕' };
+  var tone = { yes:'#06d6a0', maybe:'#f5c518', no:'#ff4757' };
+  s.options.forEach(function(o){
+    var row = document.createElement('div');
+    row.className = 'reh-opt';
+    row.setAttribute('data-option-id', o.id);
+    var confirmed = p.status === 'confirmed' && String(p.confirmedOptionId) === o.id;
+    row.style.cssText = 'margin-top:8px;padding:8px;border-radius:9px;background:rgba(0,0,0,.18);border:1px solid ' + (confirmed ? '#06d6a0' : 'rgba(255,255,255,.06)') + ';';
+    var people = s.expected.map(function(mid){
+      var a = R.answersFor(p, mid)[o.id] || '';
+      return '<span class="reh-person" data-member="' + _ootRehEsc(mid) + '" data-answer="' + (a || 'none') + '" style="display:inline-flex;align-items:center;gap:3px;font-size:10.5px;padding:3px 7px;border-radius:999px;border:1px solid ' + (a ? tone[a] : '#3a4a6a') + ';color:' + (a ? tone[a] : '#8aa8d6') + ';">' + _ootRehEsc(_ootRehName(mid).split(' ')[0]) + ' ' + (a ? mark[a] : '—') + '</span>';
+    }).join(' ');
+    row.innerHTML = '<div style="display:flex;justify-content:space-between;gap:6px;align-items:center;"><span class="reh-opt-label" style="font-family:Russo One,sans-serif;font-size:12px;color:#fff;">' + _ootRehEsc(o.label) + '</span>' +
+      (o.isNew && open ? '<span class="reh-new" style="font-size:9px;font-family:Russo One,sans-serif;color:#f5c518;border:1px solid #f5c518;border-radius:4px;padding:1px 5px;" title="' + _ootRehEsc(o.replaces ? 'Changed from ' + o.replaces : 'Added after the proposal was posted') + '">' + (o.replaces ? 'CHANGED' : 'NEW') + '</span>' : '') +
+      (confirmed ? '<span style="font-size:9px;font-family:Russo One,sans-serif;color:#06d6a0;">CONFIRMED</span>' : '') + '</div>' +
+      '<div class="reh-opt-tally" style="font-size:10.5px;color:#c5cee0;margin:4px 0 5px;">' + o.yes.length + ' yes · ' + o.maybe.length + ' maybe · ' + o.no.length + ' can\'t · ' + o.none.length + ' no answer</div>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:4px;">' + people + '</div>';
+    card.appendChild(row);
+  });
+
+  var expectedMe = s.expected.indexOf(me) >= 0;
+  if(expectedMe){
+    var mine = document.createElement('div');
+    mine.className = 'reh-mine';
+    mine.style.cssText = 'margin-top:8px;font-size:11px;color:#dbe9ff;';
+    var kind = (p.responses || {})[me];
+    var myAns = R.answersFor(p, me);
+    if(kind === 'cant') mine.textContent = 'Your response: you can\'t make any of these dates.';
+    else if(kind === 'answered') mine.textContent = 'Your response: ' + s.options.map(function(o){ return R.prettyDate(o.date) + ' ' + label[myAns[o.id]]; }).join(' · ');
+    else mine.textContent = Object.keys(myAns).length ? 'You need to answer the changed or new date(s).' : 'You haven\'t responded yet.';
+    card.appendChild(mine);
+    var myRem = (st.reminders() || []).filter(function(r){ return String(r.proposalId) === String(p.id); });
+    if(myRem.length && open && !kind){
+      var rr = document.createElement('div');
+      rr.className = 'reh-received';
+      rr.style.cssText = 'margin-top:4px;font-size:10.5px;color:#f5c518;';
+      rr.textContent = _ootRehIcons.remind + ' Reminder received ' + _ootRehWhen(myRem[myRem.length - 1].createdAt) + (myRem.length > 1 ? ' (' + myRem.length + ' so far)' : '');
+      card.appendChild(rr);
+    }
+  }
+
+  if(open){
+    var acts = document.createElement('div');
+    acts.className = 'reh-actions';
+    acts.style.cssText = 'display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;';
+    if(expectedMe) acts.appendChild(_ootRehBtn('vote', (p.responses || {})[me] ? 'Change vote' : 'Vote', function(){ _ootRehOpenVote(p.id); }, {solid: !(p.responses || {})[me]}));
+    if(manager){
+      acts.appendChild(_ootRehBtn('confirm', 'Confirm rehearsal', function(){ _ootRehOpenConfirm(p.id); }));
+      acts.appendChild(_ootRehBtn('edit', 'Edit proposal', function(){ _ootRehOpenForm(p.id); }));
+      acts.appendChild(_ootRehBtn('cancel', 'Cancel proposal', function(){ _ootRehCancel(p.id); }));
+      if(s.owed.filter(function(id){ return id !== me; }).length) acts.appendChild(_ootRehBtn('remind', 'Remind nonresponders', function(){ _ootRehOpenRemind(p.id); }));
+    }
+    card.appendChild(acts);
+  }
+
+  var rem = document.createElement('div');
+  rem.className = 'reh-reminders';
+  rem.style.cssText = 'margin-top:8px;font-size:10.5px;color:#8aa8d6;line-height:1.4;';
+  var stop = R.reminderStopReason(p, _ootRehRosterIds(), Date.now());
+  if(stop){
+    rem.textContent = 'Reminders stopped — ' + ({ canceled:'proposal canceled', confirmed:'rehearsal confirmed', 'dates-passed':'every date has passed', 'everyone-responded':'everyone has responded' })[stop] + '.';
+  } else {
+    var next = R.nextReminders(p, _ootRehRosterIds());
+    var sentCount = Object.keys(p.reminderState || {}).reduce(function(n, k){ return n + Number((p.reminderState[k] || {}).count || 0); }, 0);
+    rem.textContent = 'Automatic reminders (24 h after proposing, then every 10 h): next to ' + _ootRehName(next[0].memberId) + ' · ' + _ootRehWhen(next[0].dueAt) + (sentCount ? ' · ' + sentCount + ' sent so far' : '') + '.';
+  }
+  card.appendChild(rem);
+  return card;
+}
+
+// ── Sheets: vote, propose/edit, confirm, remind ──
+function _ootRehSheet(title, build, proposalId){
+  var ov = document.getElementById('reh-sheet');
+  if(!ov){
+    ov = document.createElement('div');
+    ov.id = 'reh-sheet';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:9990;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;justify-content:center;padding:12px;';
+    ov.onclick = function(e){ if(e.target === ov) _ootRehCloseSheet(); };
+    document.body.appendChild(ov);
+  }
+  ov.innerHTML = '';
+  var box = document.createElement('div');
+  box.className = 'reh-sheet-box';
+  box.style.cssText = 'width:min(460px,100%);max-height:86vh;overflow-y:auto;background:linear-gradient(180deg,rgba(14,22,52,.99),rgba(5,12,28,.99));border:1px solid rgba(196,125,255,.45);border-radius:18px;padding:14px;color:#e8f0ff;';
+  box.onclick = function(e){ e.stopPropagation(); };
+  var h = document.createElement('div');
+  h.style.cssText = 'display:flex;align-items:center;gap:8px;margin-bottom:10px;';
+  h.innerHTML = '<div class="reh-sheet-title" style="flex:1;font-family:Russo One,sans-serif;font-size:13px;letter-spacing:1.2px;color:#efb7ff;">' + _ootRehEsc(title) + '</div>';
+  var x = document.createElement('button');
+  x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', 'Close');
+  x.style.cssText = 'width:32px;height:32px;border-radius:50%;background:rgba(74,158,255,.10);border:1px solid rgba(74,158,255,.35);color:#dbe9ff;font-size:20px;cursor:pointer;';
+  x.onclick = _ootRehCloseSheet;
+  h.appendChild(x);
+  box.appendChild(h);
+  build(box);
+  ov.appendChild(box);
+  ov.setAttribute('data-sheet', title);
+  if(proposalId) ov.setAttribute('data-proposal-id', String(proposalId)); else ov.removeAttribute('data-proposal-id');
+  return box;
+}
+function _ootRehCloseSheet(){
+  var ov = document.getElementById('reh-sheet');
+  if(ov) ov.remove();
+  _ootRehVoteDraft = null; _ootRehFormDraft = null; _ootRehRemindAction = null;
+}
+/** Keeps an open sheet honest when the proposal changes underneath it. */
+function _ootRehRefreshOpenSheet(){
+  var ov = document.getElementById('reh-sheet');
+  if(!ov) return;
+  var id = (_ootRehVoteDraft && _ootRehVoteDraft.id) || (_ootRehRemindAction && _ootRehRemindAction.id) || ov.getAttribute('data-proposal-id');
+  if(!id) return;
+  var p = (proposals || []).find(function(x){ return String(x.id) === String(id); });
+  var warn = ov.querySelector('.reh-sheet-warn');
+  var text = '';
+  if(!p) text = 'This proposal is no longer available.';
+  else if(p.status !== 'open') text = p.status === 'canceled' ? 'This proposal was just canceled. Voting is closed.' : 'This rehearsal was just confirmed.';
+  else if(_ootRehVoteDraft && _ootRehVoteDraft.optionIds.join('|') !== (p.options || []).map(function(o){ return o.id; }).join('|')) text = 'The dates just changed. Close this and vote again.';
+  if(warn) warn.textContent = text;
+  ov.querySelectorAll('.reh-sheet-submit').forEach(function(b){ b.disabled = !!text || b.getAttribute('data-busy') === '1'; b.style.opacity = b.disabled ? '.45' : '1'; });
+}
+
+function _ootRehOpenVote(id){
+  var R = window.OOT_REHEARSAL;
+  var p = (proposals || []).find(function(x){ return String(x.id) === String(id); });
+  if(!p || p.status !== 'open'){ toast('This proposal is closed.', {tone:'info'}); return; }
+  _ootRehVoteDraft = { id: p.id, optionIds: (p.options || []).map(function(o){ return o.id; }), answers: Object.assign({}, R.answersFor(p, ME)) };
+  _ootRehSheet('VOTE — ' + (p.title || 'Rehearsal'), function(box){
+    var info = document.createElement('div');
+    info.style.cssText = 'font-size:11px;color:#8aa8d6;margin-bottom:8px;';
+    info.textContent = 'Answer every date. "I can\'t make any of these" also counts as your response.';
+    box.appendChild(info);
+    (p.options || []).forEach(function(o){
+      var row = document.createElement('div');
+      row.className = 'reh-vote-row';
+      row.setAttribute('data-option-id', o.id);
+      row.style.cssText = 'padding:8px;border-radius:10px;background:rgba(0,0,0,.2);margin-bottom:6px;';
+      row.innerHTML = '<div style="font-family:Russo One,sans-serif;font-size:12px;margin-bottom:6px;">' + _ootRehEsc(R.optionLabel(o)) + '</div>';
+      var btns = document.createElement('div');
+      btns.style.cssText = 'display:flex;gap:6px;';
+      [['yes','Yes','#06d6a0'],['maybe','Maybe','#f5c518'],['no','Can\'t','#ff4757']].forEach(function(a){
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'reh-answer';
+        b.setAttribute('data-answer', a[0]);
+        function paint(){ var on = _ootRehVoteDraft && _ootRehVoteDraft.answers[o.id] === a[0]; b.style.cssText = 'flex:1;border-radius:999px;padding:8px 4px;border:1px solid ' + a[2] + ';background:' + (on ? a[2] : 'transparent') + ';color:' + (on ? '#061018' : a[2]) + ';font-family:Russo One,sans-serif;font-size:10px;cursor:pointer;'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+        b.textContent = a[1];
+        b.onclick = function(){ if(!_ootRehVoteDraft) return; _ootRehVoteDraft.answers[o.id] = a[0]; btns.querySelectorAll('.reh-answer').forEach(function(x){ x._paint(); }); };
+        b._paint = paint; paint();
+        btns.appendChild(b);
+      });
+      row.appendChild(btns);
+      box.appendChild(row);
+    });
+    var warn = document.createElement('div');
+    warn.className = 'reh-sheet-warn';
+    warn.style.cssText = 'font-size:11px;color:#ff8a99;min-height:14px;margin:4px 0;';
+    box.appendChild(warn);
+    var cant = document.createElement('button');
+    cant.type = 'button';
+    cant.className = 'reh-sheet-submit reh-cant';
+    cant.textContent = 'I can\'t make any of these dates';
+    cant.style.cssText = 'width:100%;margin-top:4px;border-radius:12px;padding:10px;border:1px solid #ff4757;background:transparent;color:#ff4757;font-family:Russo One,sans-serif;font-size:11px;cursor:pointer;';
+    cant.onclick = function(){ _ootRehSubmitVote('cant', cant); };
+    box.appendChild(cant);
+    var save = document.createElement('button');
+    save.type = 'button';
+    save.className = 'sb reh-sheet-submit reh-save-vote';
+    save.textContent = 'Save vote';
+    save.style.cssText = 'width:100%;margin-top:8px;';
+    save.onclick = function(){ _ootRehSubmitVote(null, save); };
+    box.appendChild(save);
+  }, p.id);
+  _ootRehRefreshOpenSheet();
+}
+function _ootRehSubmitVote(mode, btn){
+  var d = _ootRehVoteDraft;
+  if(!d) return;
+  if(mode !== 'cant' && d.optionIds.some(function(oid){ return !d.answers[oid]; })){ toast('Answer every date, or choose "I can\'t make any of these dates".', {tone:'error'}); return; }
+  btn.setAttribute('data-busy', '1'); btn.disabled = true;
+  _ootRehStore().vote(d.id, mode === 'cant' ? 'cant' : d.answers, d.optionIds).then(function(kind){
+    _ootRehCloseSheet();
+    toast(kind === 'cant' ? 'Saved — you can\'t make any of these dates' : 'Vote saved', {tone:'success'});
+    try { _trackActivity('vote_proposal', String(d.id)); } catch(e){}
+  }, function(err){
+    btn.removeAttribute('data-busy'); btn.disabled = false;
+    _ootRehFail('Vote not saved', err);
+    _ootRehRefreshOpenSheet();
+  });
+}
+
+function _ootRehOpenForm(id){
+  var R = window.OOT_REHEARSAL;
+  var st = _ootRehStore();
+  var p = id ? (proposals || []).find(function(x){ return String(x.id) === String(id); }) : null;
+  if(id && (!p || p.status !== 'open')){ toast('Only open proposals can be edited.', {tone:'info'}); return; }
+  if(id && !st.isManager(p)){ toast('Only the person who proposed it, an owner or an admin can edit this proposal.', {tone:'error'}); return; }
+  if(!id && !st.canPropose()){ toast('Only band members can propose rehearsals.', {tone:'error'}); return; }
+  var d0 = new Date(); d0.setDate(d0.getDate() + 3);
+  _ootRehFormDraft = p ? { id: p.id, title: p.title || '', location: p.location || '', notes: p.notes || '', options: (p.options || []).map(function(o){ return { id: o.id, date: o.date, startTime: o.startTime || '', endTime: o.endTime || '' }; }) }
+    : { id: null, title: 'Rehearsal', location: '', notes: '', options: [{ date: _ootLocalDateKey(d0), startTime: '19:00', endTime: '21:00' }] };
+  function render(){
+    _ootRehSheet(p ? 'EDIT PROPOSAL' : 'PROPOSE REHEARSAL', function(box){
+      var f = _ootRehFormDraft;
+      function field(label, key, ph){
+        var w = document.createElement('label');
+        w.style.cssText = 'display:block;font-size:10px;color:#aab;font-family:Russo One,sans-serif;letter-spacing:1px;margin-bottom:8px;';
+        w.textContent = label;
+        var i = document.createElement(key === 'notes' ? 'textarea' : 'input');
+        i.className = 'fi2 reh-field-' + key;
+        i.value = f[key] || '';
+        i.placeholder = ph || '';
+        i.style.cssText = 'display:block;width:100%;margin-top:3px;';
+        i.oninput = function(){ f[key] = i.value; };
+        w.appendChild(i);
+        box.appendChild(w);
+      }
+      field('TITLE', 'title', 'Rehearsal');
+      field('LOCATION', 'location', 'Where');
+      var dl = document.createElement('div');
+      dl.style.cssText = 'font-size:10px;color:#aab;font-family:Russo One,sans-serif;letter-spacing:1px;margin:4px 0 6px;';
+      dl.textContent = 'DATES TO CHOOSE FROM';
+      box.appendChild(dl);
+      f.options.forEach(function(o, idx){
+        var row = document.createElement('div');
+        row.className = 'reh-date-row';
+        row.style.cssText = 'display:flex;gap:6px;align-items:center;margin-bottom:6px;';
+        [['date','date'],['startTime','time'],['endTime','time']].forEach(function(spec){
+          var i = document.createElement('input');
+          i.type = spec[1];
+          i.className = 'fi2 reh-' + spec[0];
+          i.value = o[spec[0]] || '';
+          i.style.cssText = 'flex:' + (spec[0] === 'date' ? '1.4' : '1') + ';min-width:0;margin:0;';
+          i.setAttribute('aria-label', spec[0] === 'date' ? 'Date ' + (idx + 1) : (spec[0] === 'startTime' ? 'Start time ' : 'End time ') + (idx + 1));
+          i.oninput = i.onchange = function(){ o[spec[0]] = i.value; };
+          row.appendChild(i);
+        });
+        if(f.options.length > 1){
+          var rm = document.createElement('button');
+          rm.type = 'button'; rm.className = 'reh-remove-date'; rm.textContent = '×'; rm.setAttribute('aria-label', 'Remove date ' + (idx + 1));
+          rm.style.cssText = 'width:30px;height:30px;border-radius:50%;border:1px solid #ff4757;background:transparent;color:#ff4757;cursor:pointer;flex-shrink:0;';
+          rm.onclick = function(){ f.options.splice(idx, 1); render(); };
+          row.appendChild(rm);
+        }
+        box.appendChild(row);
+      });
+      var add = document.createElement('button');
+      add.type = 'button'; add.className = 'reh-add-date'; add.textContent = '+ Add another date';
+      add.style.cssText = 'border:1px dashed #c47dff;background:transparent;color:#efb7ff;border-radius:10px;padding:8px;width:100%;cursor:pointer;margin-bottom:8px;';
+      add.onclick = function(){ var last = f.options[f.options.length - 1] || {}; f.options.push({ date: '', startTime: last.startTime || '', endTime: last.endTime || '' }); render(); };
+      box.appendChild(add);
+      field('NOTES', 'notes', 'Optional');
+      var save = document.createElement('button');
+      save.type = 'button';
+      save.className = 'sb reh-sheet-submit reh-save-proposal';
+      save.textContent = p ? 'Save changes' : 'Post proposal';
+      save.style.cssText = 'width:100%;margin-top:8px;';
+      save.onclick = function(){ _ootRehSubmitForm(save); };
+      box.appendChild(save);
+    });
+  }
+  render();
+}
+function _ootRehSubmitForm(btn){
+  var R = window.OOT_REHEARSAL;
+  var f = _ootRehFormDraft;
+  if(!f) return;
+  var st = _ootRehStore();
+  var fields = { title: f.title, location: f.location, notes: f.notes, options: f.options.map(function(o){ return { id: o.id, date: o.date, startTime: o.startTime, endTime: o.endTime }; }) };
+  if(!f.id){
+    btn.disabled = true;
+    st.create(fields, _ootRehRosterIds()).then(function(){
+      _ootRehCloseSheet();
+      toast('Proposal posted', {tone:'success'});
+    }, function(err){ btn.disabled = false; _ootRehFail('Not posted', err); });
+    return;
+  }
+  var p = (proposals || []).find(function(x){ return String(x.id) === String(f.id); });
+  var preview;
+  try { preview = R.editPatch(p, fields, ME, Date.now()); } catch(err){ _ootRehFail('Not saved', err); return; }
+  if(!preview.changed){ _ootRehCloseSheet(); toast('No changes to save', {tone:'info'}); return; }
+  var msg = preview.changes.join('\n') + (preview.needsNewResponse.length ? '\n\nThese bandmates will need to respond again: ' + _ootRehNames(preview.needsNewResponse) + '. Answers for unchanged dates are kept.' : '\n\nEveryone\'s answers are kept.');
+  var id = f.id;
+  appConfirm({ title: 'Save changes?', message: msg, okLabel: 'SAVE CHANGES', destructive: false }).then(function(ok){
+    if(!ok) return;
+    btn.disabled = true;
+    st.edit(id, fields).then(function(res){
+      _ootRehCloseSheet();
+      toast(res && res.needsNewResponse && res.needsNewResponse.length ? 'Proposal updated — ' + res.needsNewResponse.length + ' need to respond again' : 'Proposal updated', {tone:'success'});
+    }, function(err){ btn.disabled = false; _ootRehFail('Not saved', err); });
+  });
+}
+
+function _ootRehCancel(id){
+  var p = (proposals || []).find(function(x){ return String(x.id) === String(id); });
+  if(!p) return;
+  appConfirm({ title: 'Cancel proposal?', message: '"' + (p.title || 'Rehearsal') + '" will show as Canceled. Voting closes and reminders stop.', okLabel: 'CANCEL PROPOSAL', cancelLabel: 'KEEP IT', destructive: true }).then(function(ok){
+    if(!ok) return;
+    _ootRehStore().cancel(id).then(function(){ toast('Proposal canceled', {tone:'success'}); }, function(err){ _ootRehFail('Not canceled', err); });
+  });
+}
+
+function _ootRehOpenConfirm(id){
+  var R = window.OOT_REHEARSAL;
+  var p = (proposals || []).find(function(x){ return String(x.id) === String(id); });
+  if(!p || p.status !== 'open') return;
+  var s = R.summarize(p, members || []);
+  _ootRehSheet('CONFIRM REHEARSAL', function(box){
+    var info = document.createElement('div');
+    info.style.cssText = 'font-size:11px;color:#8aa8d6;margin-bottom:8px;';
+    info.textContent = s.countText + '. Pick the date to put on the Calendar.';
+    box.appendChild(info);
+    s.options.forEach(function(o){
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'reh-sheet-submit reh-confirm-option';
+      b.setAttribute('data-option-id', o.id);
+      b.style.cssText = 'display:block;width:100%;text-align:left;margin-bottom:6px;border-radius:12px;padding:10px;border:1px solid #06d6a0;background:rgba(6,214,160,.06);color:#e8fff7;cursor:pointer;';
+      b.innerHTML = '<div style="font-family:Russo One,sans-serif;font-size:12px;">' + _ootRehIcons.confirm + ' ' + _ootRehEsc(o.label) + '</div><div style="font-size:10.5px;color:#c5cee0;margin-top:3px;">' + o.yes.length + ' yes · ' + o.maybe.length + ' maybe · ' + o.no.length + ' can\'t · ' + o.none.length + ' no answer</div>';
+      b.onclick = function(){ _ootRehConfirmOption(p.id, o, b); };
+      box.appendChild(b);
+    });
+    var warn = document.createElement('div');
+    warn.className = 'reh-sheet-warn';
+    warn.style.cssText = 'font-size:11px;color:#ff8a99;min-height:14px;margin:4px 0;';
+    box.appendChild(warn);
+  }, p.id);
+}
+function _ootRehConfirmOption(id, o, btn){
+  var parts = [];
+  if(o.no.length) parts.push('Can\'t make it: ' + _ootRehNames(o.no));
+  if(o.maybe.length) parts.push('Maybe: ' + _ootRehNames(o.maybe));
+  if(o.none.length) parts.push('No answer yet: ' + _ootRehNames(o.none));
+  appConfirm({ title: 'Confirm rehearsal?', message: o.label + ' goes on the Calendar for the whole band. Voting closes and reminders stop.' + (parts.length ? '\n\n' + parts.join('\n') : ''), okLabel: 'CONFIRM REHEARSAL', destructive: false }).then(function(ok){
+    if(!ok) return;
+    if(btn){ btn.disabled = true; btn.setAttribute('data-busy', '1'); }
+    _ootRehStore().confirm(id, o.id).then(function(res){
+      _ootRehCloseSheet();
+      toast(res.already ? 'Already confirmed — it\'s on the Calendar' : 'Rehearsal confirmed — added to the Calendar', {tone:'success'});
+    }, function(err){ if(btn){ btn.disabled = false; btn.removeAttribute('data-busy'); } _ootRehFail('Not confirmed', err); });
+  });
+}
+
+function _ootRehOpenRemind(id){
+  var R = window.OOT_REHEARSAL;
+  var st = _ootRehStore();
+  var p = (proposals || []).find(function(x){ return String(x.id) === String(id); });
+  if(!p || p.status !== 'open' || !st.isManager(p)){ toast('Only the person who proposed it, an owner or an admin can send reminders.', {tone:'error'}); return; }
+  var owed = R.owedIds(p, _ootRehRosterIds()).filter(function(mid){ return String(mid) !== String(ME); });
+  if(!owed.length){ toast('Everyone has responded.', {tone:'success'}); return; }
+  _ootRehRemindAction = { id: p.id, actionId: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), memberIds: owed, sending: false };
+  _ootRehSheet('REMIND NONRESPONDERS', function(box){
+    var info = document.createElement('div');
+    info.className = 'reh-remind-preview';
+    info.style.cssText = 'font-size:12px;color:#e8f0ff;margin-bottom:8px;line-height:1.5;';
+    info.innerHTML = '<b class="reh-remind-count">' + owed.length + (owed.length === 1 ? ' person hasn\'t' : ' people haven\'t') + ' responded</b> to ' + _ootRehEsc(p.title || 'Rehearsal') + ':<br><span class="reh-remind-names">' + _ootRehEsc(_ootRehNames(owed)) + '</span>' +
+      '<div style="font-size:10.5px;color:#8aa8d6;margin-top:6px;">They get an in-app reminder. Anyone who answers before you send is skipped. Phone push is off for private bands for now.</div>';
+    box.appendChild(info);
+    var warn = document.createElement('div');
+    warn.className = 'reh-sheet-warn';
+    warn.style.cssText = 'font-size:11px;color:#ff8a99;min-height:14px;margin:4px 0;';
+    box.appendChild(warn);
+    var send = document.createElement('button');
+    send.type = 'button';
+    send.className = 'sb reh-sheet-submit reh-send-reminders';
+    send.textContent = _ootRehIcons.remind + ' Send reminder to ' + owed.length;
+    send.style.cssText = 'width:100%;';
+    send.onclick = function(){ _ootRehSendReminders(send); };
+    box.appendChild(send);
+  }, p.id);
+}
+function _ootRehSendReminders(btn){
+  var a = _ootRehRemindAction;
+  if(!a || a.sending) return;          // double tap: the first tap is already sending
+  a.sending = true;
+  btn.disabled = true; btn.setAttribute('data-busy', '1');
+  var names = {}; (members || []).forEach(function(m){ names[m.id] = m.name; });
+  _ootRehStore().remind(a.id, a.memberIds, { mode: 'manual', actionId: a.actionId, rosterIds: _ootRehRosterIds(), names: names }).then(function(results){
+    _ootRehCloseSheet();
+    var sent = results.filter(function(r){ return r.sent; }).map(function(r){ return _ootRehName(r.memberId); });
+    var skipped = results.filter(function(r){ return !r.sent; }).map(function(r){
+      return _ootRehName(r.memberId) + ' (' + ({ 'already-responded':'already responded', duplicate:'already reminded', canceled:'proposal canceled', closed:'proposal closed', 'not-in-band':'not in the band' }[r.reason] || r.reason) + ')';
+    });
+    var text = sent.length ? 'Reminder sent to ' + sent.join(', ') : 'No reminders sent';
+    if(skipped.length) text += ' · Skipped ' + skipped.join(', ');
+    toast(text, {tone: sent.length ? 'success' : 'info', duration: 5000});
+  }, function(err){ a.sending = false; btn.disabled = false; btn.removeAttribute('data-busy'); _ootRehFail('Reminders not sent', err); });
+}
+
+/** Band Activity (Home ⋮ menu) in private-band mode: the band's own log. */
+function _ootRenderBandActivity(){
+  var host = document.getElementById('reorder-activity-view');
+  if(!host) return;
+  var t = document.querySelector('#member-activity-modal .mot');
+  if(t) t.textContent = 'Band Activity';
+  var st;
+  try { st = _ootRehStore(); } catch(e){ host.textContent = 'Band activity is not available.'; return; }
+  var rows = st.activity ? st.activity() : [];
+  var R = window.OOT_REHEARSAL;
+  host.innerHTML = '<div style="font-size:11px;color:#8aa8d6;margin-bottom:10px;line-height:1.5;">What bandmates did in ' + _ootRehEsc(_ootBandName()) + ': proposals, votes, edits, cancellations, confirmations and reminders.</div>';
+  if(st.status() === 'denied'){ host.innerHTML += '<div class="reh-activity-empty" style="color:#aab;font-size:12px;">Band activity is for band members.</div>'; return; }
+  if(!rows.length){ host.innerHTML += '<div class="reh-activity-empty" style="color:#aab;font-size:12px;">No activity yet.</div>'; return; }
+  var icons = { 'proposal.create': _ootRehIcons.propose, 'proposal.vote': _ootRehIcons.vote, 'proposal.edit': _ootRehIcons.edit, 'proposal.cancel': _ootRehIcons.cancel, 'proposal.confirm': _ootRehIcons.confirm, 'proposal.remind': _ootRehIcons.remind, 'proposal.autoremind': _ootRehIcons.remind, 'rehearsal.cancel': _ootRehIcons.cancel };
+  rows.forEach(function(r){
+    var d = document.createElement('div');
+    d.className = 'reh-activity-row';
+    d.setAttribute('data-action', r.action || '');
+    d.setAttribute('data-who', r.who || '');
+    var ms = r.ts && typeof r.ts.toMillis === 'function' ? r.ts.toMillis() : Date.now();
+    d.style.cssText = 'display:flex;gap:8px;align-items:flex-start;padding:8px;border-bottom:1px solid rgba(255,255,255,.06);font-size:12px;color:#e8f0ff;';
+    d.innerHTML = '<span aria-hidden="true" style="width:20px;text-align:center;">' + (icons[r.action] || '•') + '</span><span style="flex:1;min-width:0;"><b class="reh-activity-who">' + _ootRehEsc(_ootRehName(r.who)) + '</b> <span class="reh-activity-label" style="color:#efb7ff;">' + _ootRehEsc((R.ACTIVITY_LABELS[r.action] || r.action)) + '</span><br><span class="reh-activity-summary" style="color:#c5cee0;">' + _ootRehEsc(r.summary || '') + '</span></span><span style="font-size:10px;color:#8aa8d6;white-space:nowrap;">' + _ootRehEsc(_ootRehWhen(ms)) + '</span>';
+    host.appendChild(d);
+  });
+}
+/** Owners, admins and members see Band Activity; guests do not. */
+function _ootBandCanSeeActivity(){
+  try { var st = _ootRehStore(); return st.canPropose(); } catch(e){ return false; }
 }
 
 // ── SHARED REHEARSAL FORM RENDERER ──────────────────────────────────────────
@@ -28757,6 +29483,7 @@ function _renderRehearsalForm(container, initial, opts){
 var _activeRehearsalForm = null;
 
 function openNewProposalModal(){
+  if(_ootIsBandMode()){ _ootRehOpenForm(null); return; }
   var title = document.getElementById('proposal-modal-title');
   if(title) title.textContent = 'Propose Rehearsal';
   var d = new Date();
@@ -28788,6 +29515,7 @@ function openNewProposalModal(){
 }
 
 function submitProposal(){
+  if(_ootIsBandMode()) return; // r968 shared proposals only; private bands use js/oot-rehearsal.js
   if(!_activeRehearsalForm){ toast('Form not ready', {tone:'error'}); return; }
   var v = _activeRehearsalForm.getValues();
   if(!v.date){ toast('Pick a date', {tone:'error'}); return; }
@@ -28830,6 +29558,7 @@ function submitProposal(){
 }
 
 function voteOnProposal(propId, vote){
+  if(_ootIsBandMode()) return; // r968 shared proposals only; private bands use js/oot-rehearsal.js
   var p = proposals.find(function(x){return String(x.id) === String(propId);});
   if(!p) return;
   var responses = Object.assign({}, p.responses || {});
@@ -28864,6 +29593,7 @@ function voteOnProposal(propId, vote){
 }
 
 function confirmProposal(propId){
+  if(_ootIsBandMode()) return; // r968 shared proposals only; private bands use js/oot-rehearsal.js
   var p = proposals.find(function(x){return String(x.id) === String(propId);});
   if(!p) return;
   if(_proposalHasNoVote(p)){
@@ -28920,6 +29650,7 @@ function confirmProposal(propId){
 }
 
 function cancelProposal(propId){
+  if(_ootIsBandMode()) return; // r968 shared proposals only; private bands use js/oot-rehearsal.js
   var p = proposals.find(function(x){return x.id === propId;});
   if(!p) return;
   appConfirm({
@@ -30856,7 +31587,15 @@ function _ootBandWrite(fn, noun){
 
 // FIREBASE SAVES
 function saveEvent(ev){ return _ootBandWrite(function(){ return _ootBandScopedCollection('events').doc(String(ev.id)).set(ev); }); }
-function deleteEvent(id){ return _ootBandWrite(function(){ return _ootBandScopedCollection('events').doc(String(id)).delete(); }); }
+function deleteEvent(id){
+  var ev = _ootIsBandMode() ? (events || []).find(function(x){ return String(x.id) === String(id); }) : null;
+  var p = _ootBandWrite(function(){ return _ootBandScopedCollection('events').doc(String(id)).delete(); });
+  // Private bands: deleting a confirmed rehearsal from Calendar marks its proposal Canceled.
+  if(ev && ev.proposalId){
+    Promise.resolve(p).then(function(){ return _ootRehStore().cancelConfirmed(ev.proposalId, String(id)); }).catch(function(err){ try { console.warn('[rehearsal] could not mark the proposal canceled', err); } catch(e){} });
+  }
+  return p;
+}
 function saveMsg(msg){
   if(_ootIsBandMode()){
     var p;
@@ -31098,6 +31837,7 @@ function _canEditProposal(p){
 }
 
 function openEditProposalModal(propId){
+  if(_ootIsBandMode()){ _ootRehOpenForm(propId); return; }
   var p = proposals.find(function(x){ return String(x.id) === String(propId); });
   if(!p || !_canEditProposal(p)){
     toast('Only the proposer or an admin can edit this proposal.', {tone:'error'});
@@ -31130,6 +31870,7 @@ function openEditProposalModal(propId){
 }
 
 function saveEditedProposal(propId){
+  if(_ootIsBandMode()) return; // r968 shared proposals only; private bands use js/oot-rehearsal.js
   if(!_activeRehearsalForm){ toast('Form not ready', {tone:'error'}); return; }
   var p = proposals.find(function(x){ return String(x.id) === String(propId); });
   if(!p || !_canEditProposal(p)){
@@ -40590,6 +41331,13 @@ function toggleHomeMenu(ev){
     function(){ if(typeof openAnnouncementsModal === 'function') openAnnouncementsModal(); }
   ));
   // r103: Member Activity menu item intentionally hidden; code retained for future activity tracking.
+  // Private bands: Band Activity (the band's own log) for owners, admins and members.
+  if(_ootIsBandMode() && _ootBandCanSeeActivity()){
+    pop.appendChild(mk("Band Activity",
+      '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#c47dff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 12 7 12 10 5 14 19 17 12 21 12"></polyline></svg>',
+      function(){ if(typeof showMemberActivityModal === 'function') showMemberActivityModal(); }
+    ));
+  }
   // Build Version
   pop.appendChild(mk("Build Version",
     '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#8aa8d6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>',

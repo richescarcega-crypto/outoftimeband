@@ -71,6 +71,7 @@ test('U7 index.html routes setlists through the store and defaults to r968 legac
   assert.ok(html.includes('<script src="js/oot-band-access.js"></script>'), 'band access module loaded');
   assert.ok(html.includes('<script src="js/oot-setlist-store.js"></script>'), 'setlist store loaded');
   assert.ok(html.includes('<script src="js/oot-gig-store.js"></script>'), 'gig store loaded');
+  assert.ok(html.includes('<script src="js/oot-rehearsal.js"></script>'), 'rehearsal module loaded');
   assert.ok(!/collection\(\s*['"]setlists['"]\s*\)/.test(html), 'no direct setlists collection access left in index.html');
   // The only place index.html sets OOT_DATA_CONFIG is ootSwitchBand(), and nothing calls it,
   // so production (no config) stays in r968 legacy mode.
@@ -92,7 +93,7 @@ test('U7 index.html routes setlists through the store and defaults to r968 legac
   }
   // Songs: every direct shared library / songdetails / songpersonal access must sit in a
   // function that checks _ootIsBandMode() before it (legacy-only branch).
-  for (const name of ['library', 'songdetails', 'songpersonal', 'messages', 'reactions', 'members']) {
+  for (const name of ['library', 'songdetails', 'songpersonal', 'messages', 'reactions', 'members', 'proposals', 'activity']) {
     // (pay/contacts: checked below — no direct access left at all)
     const re = new RegExp(`collection\\(\\s*['"]${name}['"]\\s*\\)`, 'g');
     let m;

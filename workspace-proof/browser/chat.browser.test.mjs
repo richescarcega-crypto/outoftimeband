@@ -225,6 +225,7 @@ test('CH2 share to a member: recipients are the band roster; only the two partic
   await a2.page.fill('#cin', 'alpha-only hello back');
   await a2.page.click('#send-btn');
   await a2.page.waitForFunction(() => document.getElementById('cmsgs').innerText.includes('alpha-only hello back'), null, { timeout: 15000 });
+  for (let i = 0; i < 60 && Object.keys(await listDocs(testEnv, `bands/${ALPHA}/dms/${pair}/messages`)).length < 2; i++) await a2.page.waitForTimeout(150); // screen shows the local write first
   assert.equal(Object.keys(await listDocs(testEnv, `bands/${ALPHA}/dms/${pair}/messages`)).length, 2);
   await assertNoSharedChatAccess(a2.page, 'recipient');
   await a2.ctx.close();

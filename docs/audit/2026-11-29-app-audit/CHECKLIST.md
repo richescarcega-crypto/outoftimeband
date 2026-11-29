@@ -18,17 +18,26 @@
 - [ ] **ISO-13** *(B)* Private-band mode: push notifications are switched off (no chat, gig or proposal pushes). Push targets and the notification log are Out of Time's shared setup. A band-scoped push design is needed (CH6 shows private-band pages make no push calls).
 - [ ] **ISO-14** *(C)* Private-band mode: roster editing (Add Member, rename, remove, member field edits, band-image choice saved on the member) shows "Editing the band roster isn't available for private bands yet." Roster profiles are managed in `bands/{b}/members` (owners/admins by rules); an in-app editor is needed.
 - [ ] **ISO-15** *(C)* Private-band mode: reaction documents can be written by any band member (band chat) or either DM participant. Reactions are not validated per reacting member.
-- [ ] **ISO-16** *(C)* Private-band mode: activity tracking (`activity`) is still shared; the chat send path still calls `_trackActivity`.
+- [x] **ISO-16** *(C)* Private-band mode: activity tracking (`activity`) is still shared; the chat send path still calls `_trackActivity`.
+  - **Fixed:** usage counters go to `bands/{b}/activity/{memberId}`; each member writes their own, and owners/admins read all.
+  - Proposal actions go to `bands/{b}/activityLog`, shown as **Band Activity** in the Home ⋮ menu for owners, admins and members (RS1–RS6, rules R10.6).
+  - Private-band pages make zero reads or writes to the shared `proposals`, `activity` and `notiflog` (every RS test).
 - [x] **ISO-5** *(B)* Mates contacts read the shared `contacts`.
   - **Fixed:** private bands use `bands/{b}/contacts` (PC3, PC4, rules R9).
 - [x] **ISO-6** *(B)* Pay screen and gig history read the shared `pay`.
   - **Fixed:** private bands use `bands/{b}/pay`; splits use the band roster (PC1, PC2, PC4, rules R9).
-- [ ] **ISO-7** *(B)* Rehearsal proposals (Calendar and the Home banner) read the shared `proposals`.
+- [x] **ISO-7** *(B)* Rehearsal proposals (Calendar and the Home banner) read the shared `proposals`.
+  - **Fixed:** private bands use `bands/{b}/proposals`, with several dates per proposal and per-date answers (browser tests RS1–RS6, rules R10).
+  - The Home "on deck" fallback and the Calendar badge use the band's proposals.
+  - The r810 Home fallback listener no longer reads the shared collection in a private band.
 - [ ] **ISO-8** *(B)* Song suggestions and votes (Home card, Songs) read the shared `suggestions`.
 - [ ] **ISO-9** *(C)* Announcements, Important Dates and availability are shared.
 - [ ] **ISO-10** *(C)* Notification settings (`notifprefs`), notification log (`notiflog`) and activity (`activity`) are shared. Push targets are Out of Time member ids, and the push link is the Out of Time URL.
 - [ ] **ISO-11** *(C)* The "joined Out of Time" push goes to member id 3; `_bootstrapAdmin` names a specific person.
 - [ ] **ISO-12** *(C)* Proposal reminders backend (`functions/`) reads the shared `proposals`.
+  - **Partly done:** `functions/src/bandProposalReminderSweep.js` sends private-band reminders. It reuses the 24 h / 10 h policy, the deterministic ids and the live gates.
+  - Tested against the emulator with a simulated clock (R11). It is **not exported or scheduled**, and push stays off.
+  - The existing r968 sweep is unchanged.
 
 ## Exports and sharing
 
@@ -58,11 +67,84 @@
 
 - [ ] **PAY-1** *(C)* Pay entries can't be edited or deleted in the app (r968 has no UI). Rules allow owners/admins to.
 - [ ] **PAY-2** *(C)* Gig History still matches pay to gigs by date plus venue name, not by gig id.
-- [ ] **PAY-3** *(C)* The "Band Activity" card on the Pay tab reads the shared `activity` (see ISO-16).
+- [x] **PAY-3** *(C)* The "Band Activity" card on the Pay tab reads the shared `activity` (see ISO-16).
+  - **Correction:** r968 has no Band Activity card on Pay. r42b moved it to a modal, and r104 retired that modal. Only a code comment still says "Pay tab".
+  - The counters it used are band-scoped now (ISO-16).
 - [x] **PAY-4** *(B)* Pay dates used the UTC day.
   - **Fixed:** the local calendar date (PC1).
 - [x] **PAY-5** *(C)* Venue names were inserted into the page unescaped.
   - **Fixed:** escaped on the Pay list.
+
+## Rehearsal scheduling (private bands)
+
+Built in this change. Tests:
+
+| Group | Tests | What they cover |
+|---|---|---|
+| Unit | RH1–RH6 | Proposal logic and timing |
+| Rules | R10.1–R10.6, R11.1 | Database rules and the backend sweep |
+| Browser | RS1–RS7, RL1 | The real screens |
+
+### What a musician can do
+
+- Propose one or more dates.
+- Answer each date Yes, Maybe or Can't, or choose "I can't make any of these dates". Either counts as a response.
+- Change their vote.
+- See each person's answer per date, who still has to respond, and an accurate "N of M responded" count.
+
+### What a manager can do
+
+A manager is the person who proposed it, an owner or an admin.
+
+- **Edit proposal:**
+  - Changing a date or time keeps everyone's answers for the unchanged dates.
+  - The changed date is marked CHANGED.
+  - The card lists who needs to respond again and records who edited it.
+- **Cancel proposal:**
+  - The card shows **Canceled**.
+  - Votes are refused by the database.
+  - Reminders stop.
+- **Confirm rehearsal:** puts one date on the Calendar as a single event (`reh-{proposalId}`). A repeat or simultaneous confirm reports "already confirmed" and writes nothing.
+- **Remind nonresponders:**
+  - Shows the names and the count first.
+  - Re-checks each person at send time, so someone who just answered is skipped.
+  - A double tap or retry sends once.
+
+### Automatic reminders
+
+- **Timing:** 24 h after the proposal (or after an edit that needs new answers), then every 10 h.
+- **Where they run:** on any band member's open app (every 30 minutes and on return to the app). The backend module is ready but not scheduled.
+- **When they stop:** when the member answers, the proposal is canceled or confirmed, or every date has passed.
+- **Delivery:** in the app only, as a banner plus "Reminder received" on the card. Push is off for private bands.
+
+### Open items
+
+- [ ] **REH-1** *(C)* The reminder schedule exists (r109/r114: 24 h, then every 10 h, every 30-minute check), but parts were never defined:
+  - a maximum number of reminders
+  - quiet hours or the band's time zone
+  - whether to stop a set time before the first date
+  - whether the backend sweep runs on a schedule
+
+  See DEC-7.
+- [ ] **REH-2** *(B)* Automatic reminders are sent from a band member's phone when the app is open. Nothing is sent while every phone is closed, until the backend sweep is scheduled. The activity log shows them as "Automatic reminder" by that member.
+- [ ] **REH-3** *(B)* Canceling a confirmed rehearsal through Calendar (RS6):
+  - Only owners/admins can delete Calendar events. The database refuses others, but members are still shown a Delete button.
+  - When an owner/admin deletes it, the proposal now shows **Canceled (removed from Calendar after it was confirmed)** and Band Activity records it.
+  - **Gaps:**
+    - the member who proposed it can't cancel their own confirmed rehearsal
+    - the band is not notified (push is off)
+    - there is no "Cancel rehearsal" wording on Calendar, only "Delete event"
+- [ ] **REH-4** *(C)* Roster profiles don't record a role.
+  - A guest on the roster would be listed as expected to answer, but guests can't see proposals.
+  - The test bands have no guests. See DEC-8.
+- [ ] **REH-5** *(C)* Push notifications for private bands (new proposal, reminder, confirmed, canceled) wait on a band-scoped push design (ISO-13). Every reminder document has `push: 'disabled'`.
+- [ ] **REH-6** *(B)* Emulator note: when two phones confirm at the same moment, the database refuses the slower one (the proposal is no longer open). The app then re-reads it and reports "already confirmed".
+- [ ] **REH-7** *(B)* Firestore 10.7.1 "INTERNAL ASSERTION FAILED: Unexpected state" appeared once, on one page, in one full-suite run. That page stopped receiving updates.
+  - **Likely cause:** a one-time `get()` of the member's own usage-counter document racing the live listener on the same document (a pattern this change introduced).
+  - **Fix:** counters are now read and written in a queued transaction, and the store's re-read uses a transaction too.
+  - **Status:** not reproduced in 7 standalone runs or the following full runs. Watch for it on real phones; upgrading the Firebase SDK is the longer-term fix.
+- [x] **REH-8** *(B)* Two earlier tests (CH2, HC6) read the database right after the screen showed a change. Under load, the screen shows the local write before the server has it.
+  - **Fixed:** both tests now wait for the committed value.
 
 ## Decisions needed (provisional choices are in place)
 
@@ -78,6 +160,30 @@
 - [ ] **DEC-5** Leftover-cent rule for pay splits.
   - **Provisional:** the first members in roster order get one extra cent; the text export says so. The alternative is rotating the extra cents between gigs.
 - [ ] **DEC-6** Guests can read band chat under the current rules. The earlier role plan said guests get no chat. Decide.
+- [ ] **DEC-7** Reminder schedule details (REH-1).
+  - **Provisional:** r968's 24 h then every 10 h, with no cap and no quiet hours.
+  - Reminders stop after the last proposed date.
+  - The backend sweep is not scheduled.
+- [ ] **DEC-8** Guests and rehearsals.
+  - **Provisional:** guests can't see or vote on proposals.
+  - **To decide:**
+    - whether guests should vote
+    - how guests are kept off the expected-responder list (REH-4)
+- [ ] **DEC-9** Confirming with conflicts.
+  - **Provisional:** a manager can confirm any date. The dialog lists who can't make it, who said maybe and who hasn't answered.
+  - **How r968 differs:**
+    - it allowed confirmation only when everyone said Yes
+    - a single No deleted the proposal
+  - **To decide:** whether to keep the provisional rule or require all-Yes.
+- [ ] **DEC-10** Manual reminders.
+  - **Provisional:** the person who proposed it, plus owners and admins.
+  - The request named owners and admins; r968 also let the proposer.
+- [ ] **DEC-11** Canceling a confirmed rehearsal (REH-3).
+  - **Provisional:** owners/admins, by deleting it on Calendar.
+  - **To decide:** whether the proposer may also cancel it, and whether to show a "Cancel rehearsal" action.
+- [ ] **DEC-12** Global admin check in private bands. See [PERMISSIONS.md](PERMISSIONS.md).
+  - **Today:** the r968 admin flag is never set for private bands. Only rehearsals use the band role.
+  - **To decide:** when to switch the other admin-only screens to the band role. Wait until those areas stop reading Out of Time's shared data.
 
 ## Branding (a second band sees Out of Time)
 
@@ -118,6 +224,8 @@
 - [ ] **UNT-1** Flyer creation, Save to Gig, Download PNG, Share, Send to Band Chat.
 - [ ] **UNT-2** Image viewer Share / Copy / Download; chat photos.
 - [ ] **UNT-3** Admin-only screens: Member Activity, Notification Log.
+  - **Private bands:** Member Activity is replaced by Band Activity (tested). The Notification Log never appears, because the r968 admin flag is false (see PERMISSIONS.md).
+  - **Legacy:** still untested.
 - [ ] **UNT-4** Push delivery (no emulator; the push service was blocked).
 - [ ] **UNT-5** Quick Paste and CSV import, multi-delete and the YouTube-link clear, in private-band mode.
 - [ ] **UNT-6** Announcements, Important Dates and availability screens in private-band mode (the code reads shared data).
@@ -135,3 +243,9 @@
 - [ ] **PH-9** Open `ALPHA-Crew-PayLog.csv` in Excel (Windows/Mac), Numbers and Google Sheets. Check accented names, the 2-decimal numbers, and how the `'`-guarded formula cell shows (Excel may display the apostrophe).
 - [ ] **PH-10** Import `alpha-crew-contacts.vcf` into iPhone and Android Contacts. Check the name split (`N:` is a best guess, e.g. "ALPHA Pat Promoter" files under "Pat Promoter"), the organisation, phone, email and note, and UTF-8 names.
 - [ ] **PH-11** "Send … (.csv/.txt/.vcf)" on iOS and Android: does the phone offer apps for each type? On a device that can't send files, only the Download choices should appear (tested in the browser, PC7).
+- [ ] **PH-12** Rehearsal proposal form on iPhone and Android: date and time pickers, adding/removing dates, keyboard over the sheet.
+- [ ] **PH-13** Reminder delivery on a real phone:
+  - The in-app banner appears when the app is opened or resumed.
+  - The 30-minute check runs after the app returns from the background (iOS home-screen app).
+  - Push is off, so a closed app gets nothing.
+- [ ] **PH-14** Vote, Confirm, Remind and Cancel sheets on small screens: long names and 5+ dates; the confirm dialog's line breaks.

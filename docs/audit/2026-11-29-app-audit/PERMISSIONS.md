@@ -1,0 +1,68 @@
+# Who can do what in a private band (roles review)
+
+- **Scope:** private-band mode on `claude/peaceful-maxwell-hw7kjr`, after the rehearsal scheduling change. Out of Time's current app (r968, legacy mode) is unchanged and not covered here.
+- **Database rules:** `workspace-proof/firestore.rules`. The rules are the real protection; the app only hides buttons.
+- **Roles:** owner, admin, member, guest. These come from `bands/{b}/memberships/{uid}`. Removed members can do nothing.
+- **Evidence:** emulator rules tests R1–R11 and the browser tests. Rows marked *(code)* were read in the code but not tested.
+- **Status:** the provisional choices behind DEC-1 to DEC-12 in [CHECKLIST.md](CHECKLIST.md) are still open for review.
+
+**Legend**
+
+| Mark | Meaning |
+|---|---|
+| ✅ | allowed |
+| ⛔ | refused by the database |
+| own | only their own records |
+| creator | the person who created the record |
+
+## What each role can do today
+
+| Area | Owner | Admin | Member | Guest | UI vs rules |
+|---|---|---|---|---|---|
+| Band name / profile | edit | read | read | read | No band settings screen yet. |
+| Roles and membership | change others' role or status (never "owner") | same as owner | own only | own only | No screen; invites are server-side. |
+| Roster profiles (name, instrument, colour) | add, edit, remove | add, edit, remove | edit own name/instrument/colour | edit own name/instrument/colour | **UI stricter:** every roster edit says "isn't available for private bands yet" (ISO-14). |
+| Setlists | ✅ all | ✅ all | create, edit; delete own | read | **UI looser:** Delete Setlist, create and edit are shown to everyone. The database refuses, and an error toast appears *(code)*. |
+| Calendar events (gigs, rehearsals, blackouts) | ✅ all | ✅ all | create, edit; ⛔ delete | read | **UI looser:** Delete is offered to members. Tested in RS6: the member sees "Not saved — You don't have permission".<br>**Both ways:** a blackout for another member needs the r968 admin flag, which nobody has in a private band. The database would let any member write it. |
+| Gig details, agendas, debriefs | ✅ all | ✅ all | edit; ⛔ delete | read | Same as events *(code)*. |
+| Song library | ✅ all | ✅ all | add, edit; ⛔ delete | read | **UI looser:** "Delete from library" is shown to members *(code)*. |
+| Personal song notes | own | own | own | own | Private by design. Owners and admins cannot read them (rules R3). |
+| Pay | ✅ all | ✅ all | read, add; ⛔ edit/delete | ⛔ | No edit/delete screen for anyone (PAY-1).<br>The Pay tab is still shown to guests; their reads are refused *(code)*. |
+| Contacts | ✅ all | ✅ all | read, add, edit; ⛔ delete | ⛔ | **UI looser:** Delete contact is shown to members *(code)*. |
+| Band chat | read, post, delete own | read, post, delete own | read, post, delete own | read, post, delete own | No moderation: nobody can remove someone else's message. Whether guests get chat is DEC-6. |
+| Direct messages | the two people only | the two people only | the two people only | the two people only | Private by design. Owners and admins cannot read them (rules R8.2). |
+| Reactions | any | any | any | any | Not checked per person (ISO-15). |
+| **Rehearsal proposals** | propose, vote, edit/cancel/confirm **any**, remind | same as owner | propose, vote; edit/cancel/confirm/remind **own** | ⛔ cannot see | **Match.** Tested in RS2: a member's Edit/Cancel are hidden, and direct writes are refused. |
+| Reminder outbox | read all | read all | read ones sent to or by them | ⛔ | Each reminder is written once and never changed. |
+| Band activity log | read | read | read | ⛔ | Entries are written by the person who acted and are never edited (R10.6). |
+| Usage counters (r968 "activity") | read all, write own | read all, write own | write own | write own | Not displayed in private bands. r968 retired the counter view. |
+| Announcements, important dates, availability, song suggestions, notification settings/log, push | — | — | — | — | **Still Out of Time's shared data** in private bands (ISO-8, ISO-9, ISO-10, ISO-13). |
+
+## How the app decides "admin" today
+
+- **Rehearsals** (this change) use the band role from the membership: owner or admin, plus the person who proposed it.
+- **Everywhere else**, `isMeAdmin()` / `_isAdmin()` still read the r968 `admin` flag on Out of Time's member records.
+  - Private-band roster profiles have no such flag, so these checks are false for everyone.
+  - Admin-only r968 screens (Member Activity, Notification Log, notification policy, blackouts for another member) never appear in a private band.
+- **Not done in this change:** switching the global admin check to the band role.
+  - Those screens still read Out of Time's shared announcements, suggestions and notification log.
+  - A band owner would gain delete rights over Out of Time's data.
+  - Do it together with moving those areas into the band (ISO-8 to ISO-10).
+
+## Where an admin override would help
+
+| Area | Today | Suggested override |
+|---|---|---|
+| Rehearsal proposals | Owners/admins edit, cancel, confirm and remind on any open proposal. | **Done in this change.** |
+| Confirmed rehearsal on Calendar | Only owners/admins can delete events. The member who proposed it cannot cancel it. | Let the proposer cancel their own confirmed rehearsal, or keep it owner/admin only (DEC-11). |
+| Blackouts for another member | Nobody can, in a private band. | Owner/admin can post a blackout on a member's behalf (as r968 intended). |
+| Band chat | Nobody can remove another person's message. | Owner/admin hide or delete for moderation. |
+| Pay | Rules allow owner/admin edit/delete, but there is no screen. | Add edit/delete for owners/admins (PAY-1). |
+| Roster | Rules allow owner/admin edits, but the app has no editor. | Roster editor for owners/admins (ISO-14). |
+| Setlists, songs, contacts, events | Rules already restrict delete to owners/admins (setlists: also the creator). | Hide the Delete buttons from people who can't use them, so they don't hit an error. |
+
+## Privacy that must stay as it is
+
+- **Direct messages:** only the two participants. No owner/admin access (rules R8.2).
+- **Personal song notes:** only the member (rules R3).
+- **Reminders:** only the recipient, the sender and owners/admins can read them. Other members can't see who was nudged.
