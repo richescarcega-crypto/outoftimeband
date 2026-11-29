@@ -407,7 +407,16 @@ Grouped by milestone, with recommended defaults: [ROADMAP.md §4.3](ROADMAP.md#4
   - **Trade-off:** the earlier chat test CH3 had proven that a flyer sent from a private band reached only that band. It now proves the flyer editor stays closed for private bands, because Out of Time's templates carry its artwork. Tests check zero shared reads (`__fsTop` only `bands` + `memberships`). They come back as band features in Release B.
 - [ ] **ONB-3** *(C)* No screen to make someone an admin or remove a member (`setMemberRole` exists; ISO-14).
 - [ ] **ONB-4** *(C)* No profile edit (name set at sign-up/join), no "leave band", no account deletion, no ownership transfer.
-- [ ] **ONB-5** *(B)* During its first ~2 seconds the app returns to Home (r968 start-up behaviour), so a tab tapped immediately after opening is undone. Seen while testing; worth fixing for new users.
+- [x] **ONB-5** *(B)* During its first ~2 seconds the app returns to Home (r968 start-up behaviour), so a tab tapped immediately after opening is undone. Seen while testing; worth fixing for new users.
+  - **Fixed:** a real tap on a tab now cancels the start-up and resume "back to Home" timers. Opening and reopening still land on Home, and leaving still resets to Home.
+  - **Tests:** SB2 taps Mates immediately after creating a band, and Setlists immediately after reopening; both stay. The onboarding tests no longer wait 2.5 s.
 - [ ] **ONB-6** *(C)* Invitation links use the current page address. In production they must use the public domain (Firebase Hosting, COM-3). Anyone holding a link can join until it expires or is canceled (7 days).
 - [ ] **ONB-7** *(C)* Production needs the `memberships.uid` collection-group index (`workspace-proof/firestore.indexes.json`) and the band rules deployed to a staging project first. The rules file is still marked proof-only.
 - [ ] **ONB-8** *(C)* Empty Home photo panel: the "Your band photo will go here" text is not visible on all layouts; a real placeholder comes with uploads (Release B).
+- [ ] **ONB-9** *(B)* The live `index.html` never loads Firebase's sign-in library (`firebase-auth-compat.js`). Only the test build added it, so every emulator test passed.
+  - **Staging:** the build adds it.
+  - **Production:** any accounts release must add it too (or load it in `index.html`).
+- [ ] **ONB-10** *(C)* Staging project not created yet. This session has no Firebase login, and the repo's root `.firebaserc` targets the live project, so deploy only with `staging/deploy.sh`.
+  - **Setup and phone walkthrough:** `staging/README.md`.
+  - **Phone results P1–P13:** pending.
+- [ ] **ONB-11** *(P)* iPhone: a Home Screen web app keeps its own sign-in separate from Safari, so after joining in Safari the installed app may ask to sign in once. Confirm on Sara's iPhone (P9). If it happens, add a one-line hint to the join screen.

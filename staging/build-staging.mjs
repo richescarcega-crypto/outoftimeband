@@ -1,0 +1,125 @@
+#!/usr/bin/env node
+// Builds the STAGING copy of the app into staging/dist/ for the two-phone onboarding test.
+//
+//   node staging/build-staging.mjs                 → staging/dist/ for the staging Firebase project
+//   node staging/build-staging.mjs --emulators     → same build, but talking to the local emulators
+//                                                    (used by the tests to check this exact output)
+//
+// What changes from index.html (and nothing else):
+//   - Firebase web config → staging project (staging/firebase-web-config.json)
+//   - accounts are always on (window.OOT_ACCOUNTS = true); no test switch, no emulator unless --emulators
+//   - Out of Time's push (OneSignal app + push worker) removed: no pushes from staging
+//   - name, title, icon and a "STAGING" ribbon so it can't be mistaken for the live app
+// The build refuses to finish if any trace of the live project remains.
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(__dirname, '..');
+const OUT = path.join(__dirname, 'dist');
+const args = process.argv.slice(2);
+const EMU = args.includes('--emulators');
+const opt = (name, dflt) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : dflt; };
+
+const LIVE_PROJECT = 'outoftimeband-27c19';
+const LIVE_MARKERS = [LIVE_PROJECT, 'AIzaSyCMg2p0ey80TUgsqtMc0owsxpzGoOlTyQ8', '310888502812', 'e06e94e9-9159-4218-a2e0-50a9ea8d9138', 'oot-push.rich-escarcega.workers.dev'];
+const EXCLUDE = new Set(['.git', '.github', 'docs', 'tests', 'workspace-proof', 'functions', 'staging', 'node_modules', '.firebaserc', 'firebase.json', 'CLAUDE.md', 'README.md']);
+
+function fail(msg) { console.error('staging build: ' + msg); process.exit(1); }
+function replaceOnce(html, search, replacement, label) {
+  const n = html.split(search).length - 1;
+  if (n !== 1) fail(`expected exactly one ${label}, found ${n}`);
+  return html.replace(search, replacement);
+}
+
+// 1. Staging web config (public values from the Firebase console; not secrets).
+let cfg;
+if (EMU) {
+  cfg = { apiKey: 'demo-api-key', authDomain: opt('--project', 'demo-oot-workspace') + '.firebaseapp.test', projectId: opt('--project', 'demo-oot-workspace'), storageBucket: '', messagingSenderId: '0', appId: 'demo-app-id' };
+} else {
+  const p = path.join(__dirname, 'firebase-web-config.json');
+  if (!fs.existsSync(p)) fail('missing staging/firebase-web-config.json (copy the web app config from the staging project; see staging/README.md)');
+  cfg = JSON.parse(fs.readFileSync(p, 'utf8'));
+  for (const k of ['apiKey', 'authDomain', 'projectId', 'appId']) if (!cfg[k] || /REPLACE|TODO/.test(cfg[k])) fail('firebase-web-config.json: fill in ' + k);
+}
+if (!cfg.projectId || cfg.projectId === LIVE_PROJECT || cfg.projectId.startsWith('outoftimeband-27c19')) fail('refusing: the staging config points at the live Out of Time project');
+
+let html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+
+// 2. Firebase config.
+const cfgStart = html.indexOf('const firebaseConfig = {');
+const cfgEnd = html.indexOf('};', cfgStart) + 2;
+if (cfgStart < 0 || cfgEnd < cfgStart) fail('firebaseConfig block not found');
+html = html.slice(0, cfgStart) + 'const firebaseConfig = ' + JSON.stringify({
+  apiKey: cfg.apiKey, authDomain: cfg.authDomain, projectId: cfg.projectId, storageBucket: cfg.storageBucket || '',
+  messagingSenderId: cfg.messagingSenderId || '', appId: cfg.appId
+}, null, 2) + ';' + html.slice(cfgEnd);
+
+// 2b. Sign-in library. The live r968 page never loads it (it has no sign-in); the test build
+//     adds it separately, so without this the phones would have no firebase.auth().
+html = replaceOnce(html, '<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>',
+  '<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>\n<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>', 'Firestore SDK tag');
+
+// 3. Accounts on; emulators only for the local check.
+html = replaceOnce(html, 'var db = firebase.firestore();', [
+  'var db = firebase.firestore();',
+  '// STAGING BUILD — accounts on; separate project; no push.',
+  'window.OOT_ACCOUNTS = true;',
+  'window.OOT_STAGING = true;',
+  EMU ? `db.useEmulator('127.0.0.1', ${Number(opt('--firestore-port', 8085))}); firebase.auth().useEmulator('http://127.0.0.1:${Number(opt('--auth-port', 9099))}', { disableWarnings: true });` : ''
+].join('\n'), 'Firestore init line');
+
+// 4. No push from staging: drop OneSignal (live app id) and the push worker URL.
+const osStart = html.indexOf('<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>');
+const osEnd = html.indexOf('</script>', html.indexOf('OneSignal.init', osStart)) + '</script>'.length;
+if (osStart < 0 || osEnd < osStart) fail('OneSignal block not found');
+html = html.slice(0, osStart) + '<!-- staging: push (OneSignal) removed -->' + html.slice(osEnd);
+html = replaceOnce(html, "var PUSH_WORKER_URL = 'https://oot-push.rich-escarcega.workers.dev';", "var PUSH_WORKER_URL = ''; // staging: no push worker", 'push worker URL');
+html = html.split('https://richescarcega-crypto.github.io/outoftimeband/').join('/');
+
+// 5. Distinct name, icon and a visible ribbon.
+html = replaceOnce(html, '<title>Out of Time v3</title>', '<title>OOT Staging</title>', 'title');
+html = replaceOnce(html, '<link rel="apple-touch-icon" href="icon.png">', '<link rel="apple-touch-icon" href="icon-staging.png">\n<meta name="apple-mobile-web-app-title" content="OOT Staging">', 'apple-touch-icon');
+html = replaceOnce(html, '</body>', '<div id="oot-staging-ribbon" aria-hidden="true" style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:30000;background:#ff7a00;color:#000;font:700 10px/1 sans-serif;letter-spacing:2px;padding:3px 10px;border-radius:0 0 8px 8px;pointer-events:none;">STAGING</div>\n</body>', 'body end');
+
+for (const m of LIVE_MARKERS) if (html.includes(m)) fail('live marker still present in index.html: ' + m);
+
+// 6. Output: index.html + the app's static files.
+fs.rmSync(OUT, { recursive: true, force: true });
+fs.mkdirSync(OUT, { recursive: true });
+for (const name of fs.readdirSync(ROOT)) {
+  if (EXCLUDE.has(name) || name.startsWith('.') || name === 'index.html' || name === 'manifest.json') continue;
+  if (/\.(md|log)$/i.test(name) || /^index_r\d+\.html$/.test(name)) continue;
+  // Out of Time's photography and flyer art: never shown to private bands, so not shipped
+  // (keeps staging inside the free Hosting transfer and off Out of Time's photos).
+  if (/^(band_image_\d+|band\d*|Band|oot_flyer_.*|flyer_.*|Amy|Ed|Jim|Rachel|Rich|Zach|band_group_chat|icon|logo|Logo)\.(png|jpg)$/i.test(name)) continue;
+  if (/^\d\d_[A-Z_]+$/.test(name) && fs.statSync(path.join(ROOT, name)).isDirectory()) continue;
+  fs.cpSync(path.join(ROOT, name), path.join(OUT, name), { recursive: true });
+}
+fs.writeFileSync(path.join(OUT, 'index.html'), html);
+fs.copyFileSync(path.join(__dirname, 'icon-staging.png'), path.join(OUT, 'icon-staging.png'));
+fs.copyFileSync(path.join(__dirname, 'icon-staging-192.png'), path.join(OUT, 'icon-staging-192.png'));
+fs.writeFileSync(path.join(OUT, 'manifest.json'), JSON.stringify({
+  name: 'OOT Staging (test band app)', short_name: 'OOT Staging',
+  description: 'Staging copy for onboarding tests. Not the live Out of Time app.',
+  start_url: '/', scope: '/', display: 'standalone', orientation: 'portrait',
+  background_color: '#060e1c', theme_color: '#ff7a00',
+  icons: [{ src: 'icon-staging-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' }, { src: 'icon-staging.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }]
+}, null, 2));
+// Push worker file from the live app isn't needed.
+fs.rmSync(path.join(OUT, 'OneSignalSDKWorker.js'), { force: true });
+
+// 7. Rules and index for the staging project (the tested private-band rules).
+fs.copyFileSync(path.join(ROOT, 'workspace-proof', 'firestore.rules'), path.join(__dirname, 'firestore.rules'));
+fs.copyFileSync(path.join(ROOT, 'workspace-proof', 'firestore.indexes.json'), path.join(__dirname, 'firestore.indexes.json'));
+
+// Final check over every text file shipped.
+for (const f of fs.readdirSync(OUT, { recursive: true })) {
+  const p = path.join(OUT, String(f));
+  if (!fs.statSync(p).isFile() || !/\.(html|js|css|json)$/.test(p)) continue;
+  const t = fs.readFileSync(p, 'utf8');
+  for (const m of LIVE_MARKERS) if (t.includes(m)) fail(`live marker in ${path.relative(OUT, p)}: ${m}`);
+}
+console.log(`staging build: ${EMU ? 'emulator check build' : 'project ' + cfg.projectId} → ${path.relative(ROOT, OUT)}/`);

@@ -1,0 +1,8 @@
+{
+  "apiKey": "REPLACE with the staging web app's apiKey",
+  "authDomain": "REPLACE-staging-project-id.firebaseapp.com",
+  "projectId": "REPLACE-staging-project-id",
+  "storageBucket": "",
+  "messagingSenderId": "REPLACE",
+  "appId": "REPLACE"
+}

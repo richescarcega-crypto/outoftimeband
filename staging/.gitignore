@@ -1,0 +1,4 @@
+dist/
+firestore.rules
+firestore.indexes.json
+.firebase/

@@ -556,6 +556,14 @@ Assumptions (stated so they can be replaced with measurements):
   - neutral imagery for private bands
   - Out of Time-only features switched off for private bands
 - **Approach change:** creating bands, invitations and joins are client writes **checked by the database rules** (R14), not Cloud Functions. Release A therefore needs **no Blaze plan and no server code**. Revisit if email invitations or server-side checks become necessary.
+- **Staging kit (built, not deployed):** `staging/` contains:
+  - a build with accounts on and the staging config
+  - no push
+  - a distinct name, icon and STAGING ribbon
+  - the sign-in library added (ONB-9)
+  - a guarded deploy script
+
+  The start-up "back to Home" bounce is fixed (ONB-5). Waiting on the staging Firebase project (ONB-10) and the two-phone test (`staging/README.md`).
 - **Still to do for Release A:**
   - deploy to a **staging Firebase project** + Firebase Hosting, with the production rules file and the `memberships.uid` collection-group index (`workspace-proof/firestore.indexes.json`)
   - Google/Apple sign-in (optional)

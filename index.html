@@ -25044,8 +25044,11 @@ function _forceHomeDefaultView(reason){
 function _scheduleForceHomeDefault(reason){
   try {
     if(typeof _cancelForceHomeDefaultTimers === 'function') _cancelForceHomeDefaultTimers();
+    var scheduledAt = Date.now();
     [0, 60, 180, 500, 1000].forEach(function(delay){
       _ootForceHomeTimerIds.push(setTimeout(function(){
+        // A tab the person tapped after the app opened or came back wins over the Home default.
+        if(window._ootUserNavAt && window._ootUserNavAt >= scheduledAt) return;
         _forceHomeDefaultView((reason || 'lifecycle') + '-' + delay);
       }, delay));
     });
@@ -25053,6 +25056,16 @@ function _scheduleForceHomeDefault(reason){
     try { setTimeout(function(){ _forceHomeDefaultView(reason || 'lifecycle'); }, 0); } catch(e2){}
   }
 }
+
+// A real tap on a tab cancels the start-up / resume "back to Home" timers (opening and
+// reopening the app still land on Home; leaving the app still resets to Home).
+document.addEventListener('click', function(e){
+  if(!e.isTrusted) return;
+  var t = e.target && e.target.closest ? e.target.closest('#tabs .tb') : null;
+  if(!t) return;
+  window._ootUserNavAt = Date.now();
+  try { _cancelForceHomeDefaultTimers(); } catch(err){}
+}, true);
 
 // TAB NAVIGATION
 function go(id, btn) {
@@ -29583,7 +29596,8 @@ function _ootOnbAuth(mode, then){
   if(forgot) forgot.onclick = function(){
     var email = card.querySelector('.onb-email').value.trim();
     if(!email){ _ootOnbErr(card, 'Enter your email first, then tap "Forgot your password?".'); return; }
-    firebase.auth().sendPasswordResetEmail(email).then(function(){ _ootOnbErr(card, ''); toast('Check your email for a password reset link.', {tone:'success', duration:5000}); }, function(err){ _ootOnbErr(card, _ootOnbAuthErrText(err)); });
+    // The email's link returns to this site (its address must be an authorized domain).
+    firebase.auth().sendPasswordResetEmail(email, { url: window.location.origin + window.location.pathname }).then(function(){ _ootOnbErr(card, ''); toast('Check your email for a password reset link.', {tone:'success', duration:5000}); }, function(err){ _ootOnbErr(card, _ootOnbAuthErrText(err)); });
   };
   var btn = card.querySelector('.onb-submit');
   btn.onclick = function(){

@@ -80,7 +80,6 @@ async function startBand(s, name, email, bandName) {
   await s.page.click('#oot-onboard .onb-create-band');
   await waitOnb(s.page, 'none');
   await s.page.waitForFunction((n) => (document.querySelector('#sc-home .hero-tagline') || {}).textContent === n, bandName, { timeout: 15000 });
-  await s.page.waitForTimeout(2500); // the app returns to Home during its first seconds (r968 start-up behaviour)
 }
 /** Taps a tab until its screen shows (the app ignores tab taps for a moment while it starts). */
 async function openTab(page, id, readySelector) {
