@@ -1,0 +1,7 @@
+OUT OF TIME - SONG LIBRARY
+━━━━━━━━━━━━━━━━━━━━━━
+
+1. ALPHA Song One, "quoted" - ALPHA Artist
+   Key: E | BPM: 120 | Duration: 3:30
+2. ALPHA Song Two - ALPHA Artist
+   Key: A | BPM: 100 | Duration: 4:05

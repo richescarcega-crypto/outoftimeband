@@ -1,0 +1,50 @@
+BEGIN:VCARD
+VERSION:3.0
+FN:[Out of Time member 1]
+N:[member 1];;;;
+TITLE:Lead Guitar
+ORG:Out of Time
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+FN:[Out of Time member 2]
+N:[member 2];;;;
+TITLE:Bass Guitar
+ORG:Out of Time
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+FN:[Out of Time member 3]
+N:[member 3];;;;
+TITLE:Drums
+ORG:Out of Time
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+FN:[Out of Time member 4]
+N:[member 4];;;;
+TITLE:Lead Guitar
+ORG:Out of Time
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+FN:[Out of Time member 5]
+N:[member 5];;;;
+TITLE:Vocals
+ORG:Out of Time
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+FN:[Out of Time member 6]
+N:[member 6];;;;
+TITLE:Keyboards
+ORG:Out of Time
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+FN:SHARED-DECOY Contact
+N:Contact;SHARED-DECOY;;;
+TITLE:Promoter
+TEL;TYPE=CELL:555-0100
+EMAIL:decoy@example.test
+END:VCARD
