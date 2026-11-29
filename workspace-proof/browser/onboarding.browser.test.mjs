@@ -208,7 +208,7 @@ test('OB1 Rich and Mary each start a band from a blank phone; Rich invites his d
   await rich.page.locator('.setlist-expanded-kebab').first().click();
   await rich.page.locator('button.songs-sheet-btn', { hasText: 'Share Setlist' }).click();
   await rich.page.waitForSelector('#share-chooser-overlay', { timeout: 5000 });
-  await rich.page.locator('#share-chooser-overlay div', { hasText: 'Send to Band Chat' }).last().click();
+  await rich.page.locator('#share-chooser-overlay div', { hasText: 'Send to Out of Time chat' }).last().click();
   await waitForToast(rich.page, (t) => isSuccess(t) && t.text === 'Sent to Band Chat');
   await dex.page.click('#tb-chat');
   await dex.page.waitForSelector('#chat-threads .chat-thread-row', { timeout: 15000 });

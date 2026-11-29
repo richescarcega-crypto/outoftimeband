@@ -408,6 +408,7 @@ Grouped by milestone, with recommended defaults: [ROADMAP.md §4.3](ROADMAP.md#4
   Each shows "isn't available for your band yet" if reached.
   - **Band Image and flyers are back as band features (2026-11-29):** Home **Add band photo** and **Gigs → Make flyer** open the band's own editors. CH3 again proves a flyer sent from a private band reaches only that band's chat. The others remain off.
 - [ ] **ONB-3** *(C)* No screen to make someone an admin or remove a member (`setMemberRole` exists; ISO-14).
+  - **Partly done (M1):** Mates ⋮ → **Roles** (owners/admins) sets Admin / Member / Guest (MB2). Removing a member is still missing.
 - [ ] **ONB-4** *(C)* No profile edit (name set at sign-up/join), no "leave band", no account deletion, no ownership transfer.
 - [x] **ONB-5** *(B)* During its first ~2 seconds the app returns to Home (r968 start-up behaviour), so a tab tapped immediately after opening is undone. Seen while testing; worth fixing for new users.
   - **Fixed:** a real tap on a tab now cancels the start-up and resume "back to Home" timers. Opening and reopening still land on Home, and leaving still resets to Home.
@@ -497,18 +498,21 @@ Grouped by milestone, with recommended defaults: [ROADMAP.md §4.3](ROADMAP.md#4
 
 ## Musicians in multiple bands (ROADMAP section 8)
 
-- [ ] **MB-1** *(B)* A half-typed chat message isn't cleared when switching bands (`ootSwitchBand` clears messages, not the composer `#cin`).
+- [x] **MB-1** *(B)* A half-typed chat message isn't cleared when switching bands (`ootSwitchBand` clears messages, not the composer `#cin`).
   - **Who gets stuck:** Dana starts a note to Out of Time, switches to Mary's Band, taps Send — it goes to Mary's Band.
   - **Fix:** drafts saved per band.
   - **Proof:** type, switch, check the composer is empty, switch back, and the draft returns.
+  - **Reproduced on `59047a7` through the screens:** after Switch band, BRAVO's band chat showed ALPHA's draft with Send lit and a generic "Band Chat" header ([screenshot](samples/multiband/before-draft-carryover-59047a7.png)).
+  - **Fixed (M1):** `js/oot-drafts.js` keeps one draft per account, band and conversation (band chat and each DM) on this phone. Switching keeps it with its own conversation; returning restores it. Send checks the composer is still bound to the band and conversation on screen; share sheets and the flyer's Send are stamped with the band they were opened in, and refuse if it changed. Sign-out removes that account's drafts; losing a band removes its drafts. Tests: MB1, DR1–DR4.
 - [ ] **MB-2** *(C)* Switching bands now closes the band photo, flyer and venue sheets (this release), but no test switches with an editor open, and other editors (setlist, availability) aren't covered.
   - **Proof:** open each editor, switch through Home ⋮ → Switch band, check nothing is written to either band.
-- [ ] **MB-3** *(B)* The active band isn't named at the moment of acting:
+- [x] **MB-3** *(B)* The active band isn't named at the moment of acting:
   - only Home shows the band name
   - the composer says "Message..."
   - share sheets say "Send to Band Chat"
 
   **Fix:** a switcher on every tab and band-named destinations.
+  - **Fixed (M1):** a band bar above every main screen (logo or initials, the written name, your role in that band, Switch / Bands). Composer: "Message ALPHA Crew", "Message Avery (ALPHA Crew)"; thread header "ALPHA Crew chat · Everyone in ALPHA Crew"; share sheet "Send to ALPHA Crew chat"; flyer "Send flyer to ALPHA Crew". Tests: MB2 (admin in one band, member in another, logo vs initials, a 58-character name), CH1, OB1, SB2.
 - [ ] **MB-4** *(C)* No push, so no notification can open a specific band and item (PH-16).
 - [ ] **MB-5** *(C)* No personal "My week" across bands.
 - [ ] **MB-6** *(C)* No private cross-band conflict warning; conflicts are checked within one band only (AB tests).
@@ -516,3 +520,9 @@ Grouped by milestone, with recommended defaults: [ROADMAP.md §4.3](ROADMAP.md#4
 - [ ] **MB-8** *(C)* Test shortcut: CH4 switches bands with `page.evaluate(ootSwitchBand)` and seeds both memberships.
   - OB4 proves Switch band through the menu.
   - "Create another band" from the Home menu has no browser test.
+- [x] **MB-9** *(B)* After joining a second band in the same session, Home ⋮ had no **Switch band** until the app was reopened (the account's band list wasn't refreshed). Found while reproducing MB-1.
+  - **Fixed:** entering a band refreshes the list (MB1, MB2 switch without reopening).
+- [ ] **MB-10** *(C)* A toast can stay on screen indefinitely: its hide timer is cancelled somewhere (seen with "You joined BRAVO Unit." still showing minutes later in another band). Root cause not found.
+  - **Mitigation:** switching bands now hides any toast, so a message about one band can't linger in another.
+  - **Proof of a fix:** a toast shown, wait 5 s, gone.
+

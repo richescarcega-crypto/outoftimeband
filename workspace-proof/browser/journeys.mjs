@@ -1,0 +1,145 @@
+// Shared steps for whole-journey browser tests: everything goes through the app's screens.
+// Accounts mode only (`?accounts=1` stands in for the deploy setting).
+import assert from 'node:assert/strict';
+import { startWatchedPage } from './app-page.mjs';
+
+export const PW = 'band-pass-123';
+export const OOT_ROSTER = ['Jim Loughrie', 'Amy Eisenberg', 'Rich Escarcega', 'Ed Escarcega', 'Rachel Cervantes', 'Zach Dennert'];
+
+export function journeys(getServer) {
+  const appUrl = () => getServer().origin + '/?accounts=1';
+  async function phone(label, forbid = [], init) {
+    const s = await startWatchedPage(label, [...OOT_ROSTER, ...forbid], getServer().origin, { permissions: ['clipboard-read', 'clipboard-write'] });
+    if (init) await s.page.addInitScript(init);
+    return s;
+  }
+  async function waitOnb(page, state, timeout = 15000) {
+    await page.waitForFunction((st) => { const o = document.getElementById('oot-onboard'); return st === 'none' ? (!o || o.style.display === 'none') : (o && o.style.display !== 'none' && o.getAttribute('data-onb') === st); }, state, { timeout });
+  }
+  async function createAccount(page, name, email) {
+    await page.fill('#oot-onboard .onb-name', name);
+    await page.fill('#oot-onboard .onb-email', email);
+    await page.fill('#oot-onboard .onb-password', PW);
+    await page.click('#oot-onboard .onb-submit');
+  }
+  async function homeShows(page, bandName) {
+    await page.waitForFunction((n) => (document.querySelector('#sc-home .hero-tagline') || {}).textContent === n, bandName, { timeout: 15000 });
+  }
+  async function startBand(s, name, email, bandName) {
+    await s.page.goto(appUrl());
+    await waitOnb(s.page, 'welcome');
+    await s.page.click('#oot-onboard .onb-go-create');
+    await waitOnb(s.page, 'create-account');
+    await createAccount(s.page, name, email);
+    await waitOnb(s.page, 'create-band');
+    await s.page.fill('#oot-onboard .onb-band-name', bandName);
+    await s.page.click('#oot-onboard .onb-create-band');
+    await waitOnb(s.page, 'none');
+    await homeShows(s.page, bandName);
+  }
+  async function closeOverlays(page) {
+    for (const sel of ['#oot-flyer .fly-close', '#oot-gc .gc-close', '#oot-notice-sheet .ns-close']) {
+      if (await page.locator(sel).count()) await page.locator(sel).first().click();
+    }
+    const x = page.locator('#gig-detail-modal.on [onclick="clM(\'gig-detail-modal\')"]');
+    if (await x.count()) await x.first().click();
+  }
+  async function openTab(page, id, readySelector) {
+    await closeOverlays(page);
+    for (let i = 0; i < 20; i++) {
+      if (await page.isVisible(readySelector)) return;
+      await page.click('#tb-' + id);
+      try { await page.waitForSelector(readySelector, { state: 'visible', timeout: 750 }); return; } catch (e) {}
+    }
+    throw new Error('tab ' + id + ' did not open');
+  }
+  async function inviteLink(page) {
+    await openTab(page, 'band', '#band-roster-menu-btn');
+    await page.click('#band-roster-menu-btn');
+    await page.locator('.songs-sheet-btn', { hasText: 'Invite a musician' }).click();
+    await page.click('#oot-invite .inv-create');
+    await page.waitForSelector('#oot-invite .inv-link');
+    const link = await page.inputValue('#oot-invite .inv-link');
+    await page.click('#oot-invite .inv-close');
+    return link;
+  }
+  /** Opens an invitation: a new account signs up; an existing signed-in account just joins. */
+  async function join(s, link, name, email, bandName) {
+    await s.page.goto(link);
+    await s.page.waitForFunction(() => { const o = document.getElementById('oot-onboard'); return o && o.style.display !== 'none' && /^(invite|join)$/.test(o.getAttribute('data-onb')); }, null, { timeout: 15000 });
+    if (await s.page.evaluate(() => document.getElementById('oot-onboard').getAttribute('data-onb')) === 'invite') {
+      await s.page.click('#oot-onboard .onb-go-create');
+      await waitOnb(s.page, 'create-account');
+      await createAccount(s.page, name, email);
+      await waitOnb(s.page, 'join');
+    }
+    await s.page.click('#oot-onboard .onb-join');
+    await waitOnb(s.page, 'none');
+    if (bandName) await homeShows(s.page, bandName);
+  }
+  /** Home ⋮ → Switch band → choose. */
+  async function switchBand(page, bandName) {
+    await openTab(page, 'home', '#home-menu-btn');
+    await page.click('#home-menu-btn');
+    await page.locator('button', { hasText: 'Switch band' }).click();
+    await waitOnb(page, 'choose-band');
+    await page.locator('#oot-onboard .onb-band', { hasText: bandName }).click();
+    await homeShows(page, bandName);
+  }
+  async function openBandChat(page) {
+    await openTab(page, 'chat', '#chat-threads .chat-band-row');
+    await page.locator('#chat-threads .chat-band-row .chat-thread-open').click();
+    await page.waitForSelector('#chat-thread-screen', { state: 'visible' });
+  }
+  async function openDm(page, name) {
+    await openTab(page, 'chat', '#chat-threads .chat-thread-row');
+    await page.locator('#chat-threads .chat-member-row', { hasText: name }).locator('.chat-thread-open').click();
+    await page.waitForSelector('#chat-thread-screen', { state: 'visible' });
+  }
+  /** Swipe the calendar (mouse drag standing in for a finger) until it shows this month + n. */
+  async function toMonth(page, months) {
+    await page.evaluate(() => { try { closeDayDrawer(); } catch (e) {} });
+    const want = await page.evaluate((n) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + n); return d.getFullYear() * 12 + d.getMonth(); }, months);
+    for (let guard = 0; guard < 24; guard++) {
+      const cur = await page.evaluate(() => CY * 12 + CM);
+      if (cur === want) break;
+      const b = await page.locator('#cgrid-wrap').boundingBox();
+      const y = b.y + b.height - 6, from = cur < want ? 0.85 : 0.15, to = cur < want ? 0.15 : 0.85;
+      await page.mouse.move(b.x + b.width * from, y);
+      await page.mouse.down();
+      await page.mouse.move(b.x + b.width * to, y, { steps: 4 });
+      await page.mouse.up();
+      try { await page.waitForFunction((c) => CY * 12 + CM !== c, cur, { timeout: 1500 }); } catch (e) {}
+      await page.waitForTimeout(700);
+    }
+    assert.equal(await page.evaluate(() => CY * 12 + CM), want, 'calendar month');
+    await page.evaluate(() => { try { closeDayDrawer(); } catch (e) {} });
+  }
+  /** Calendar → empty day → GIG → New Gig sheet → Add Gig. */
+  async function addGig(page, { months, day, name, venue, street = '', city = '', loadin = '', settime = '' }) {
+    await openTab(page, 'cal', '#sc-cal .dc');
+    await toMonth(page, months);
+    await page.locator('#sc-cal .dc', { has: page.locator('.dn', { hasText: new RegExp('^' + day + '$') }) }).first().click();
+    await page.locator('#evm button', { hasText: 'Show, performance' }).click();
+    await page.waitForSelector('#gd-name');
+    await page.fill('#gd-name', name);
+    await page.fill('#gd-venue', venue);
+    if (street) await page.fill('#gd-street', street);
+    if (city) await page.fill('#gd-city', city);
+    if (loadin) { await page.fill('#gd-loadin', loadin); await page.locator('#gd-loadin').blur(); }
+    if (settime) { await page.fill('#gd-settime', settime); await page.locator('#gd-settime').blur(); }
+    await page.click('#gig-detail-modal #gd-body button.sb');
+    await page.waitForFunction(() => !document.getElementById('gig-detail-modal').classList.contains('on'), null, { timeout: 10000 });
+    await page.waitForTimeout(600);
+  }
+  /** Calendar day → gig card → gig details (read-only view). */
+  async function openGig(page, { months, day }) {
+    await openTab(page, 'cal', '#sc-cal .dc');
+    await toMonth(page, months);
+    await page.locator('#sc-cal .dc', { has: page.locator('.dn', { hasText: new RegExp('^' + day + '$') }) }).first().click();
+    await page.waitForSelector('#cal-drawer .cal-event-detail-card', { state: 'visible' });
+    await page.locator('#cal-drawer .cal-event-detail-card .cal-event-title').first().click();
+    await page.waitForSelector('#gig-detail-modal.on #gd-body .r366-gig-title');
+  }
+  return { appUrl, phone, waitOnb, createAccount, homeShows, startBand, closeOverlays, openTab, inviteLink, join, switchBand, openBandChat, openDm, toMonth, addGig, openGig };
+}

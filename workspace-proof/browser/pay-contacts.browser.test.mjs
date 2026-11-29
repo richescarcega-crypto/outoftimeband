@@ -291,7 +291,7 @@ test('PC5 Pay exports: clear choices; the .txt and .csv show $10.05, penny split
   await openPayExport(s.page);
   const sheet = await sheetRows(s.page);
   assert.match(sheet.text, /^EXPORT PAY LOG/);
-  assert.ok(!/Send to Band Chat|Send to a member/.test(sheet.text), 'no in-app chat for pay in private bands');
+  assert.ok(!/Send to Band Chat|Send to .* chat|Send to a member/.test(sheet.text), 'no in-app chat for pay in private bands');
   assert.deepEqual(sheet.rows, [
     ['send:txt', 'Send pay log as text (.txt)'], ['send:csv', 'Send pay log spreadsheet (.csv)'],
     ['save:txt', 'Download pay log as text (.txt)'], ['save:csv', 'Download pay log spreadsheet (.csv)']

@@ -18714,7 +18714,7 @@ body.light #whats-new-skip-pill{
 .inv-row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;padding:7px 0;border-top:1px solid rgba(255,255,255,.07);}
 .inv-row .onb-link{margin:0;padding:0;}
 /* Band images and gig flyers (private bands). */
-#oot-media,#oot-flyer,#oot-venue{position:fixed;inset:0;z-index:9990;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box;}
+#oot-media,#oot-flyer,#oot-venue,.oot-sheet-ov{position:fixed;inset:0;z-index:9990;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box;}
 #oot-venue{z-index:9992;}
 #oot-media{z-index:9994;}
 .oot-sheet-card{max-height:88vh;overflow-y:auto;width:100%;max-width:520px;box-sizing:border-box;}
@@ -18748,6 +18748,15 @@ body.oot-band-mode #home-social-row:has(#oot-home-photo)::after{content:none !im
 #oot-home-photo .oot-home-photo-empty{font-family:'Russo One',sans-serif;font-size:12px;color:#6f86ab;padding:0 16px;text-align:center;}
 #oot-home-photo .oot-home-photo-change{position:absolute;right:8px;bottom:8px;padding:6px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.55);color:#fff;font-size:11px;cursor:pointer;}
 #oot-band-logo{display:block;max-height:64px;max-width:60%;margin:6px auto 0;object-fit:contain;position:relative;z-index:7;}
+/* Private bands: which band am I in? One bar above every main screen. */
+#oot-band-bar{display:none;}
+body.oot-band-mode #oot-band-bar{display:flex;flex-shrink:0;align-items:center;gap:8px;padding:6px 10px;background:#081428;border-bottom:1px solid rgba(74,158,255,.28);min-height:40px;box-sizing:border-box;}
+#oot-band-bar .bb-mark{width:28px;height:28px;border-radius:8px;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:#f5c518;color:#0d2050;font-family:'Russo One',sans-serif;font-size:12px;overflow:hidden;}
+#oot-band-bar .bb-mark.has-logo{width:auto;max-width:84px;background:transparent;border-radius:4px;}
+#oot-band-bar .bb-mark img{height:28px;width:auto;max-width:84px;object-fit:contain;display:block;}
+#oot-band-bar .bb-name{flex:1;min-width:0;font-family:'Russo One',sans-serif;font-size:14px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.3px;}
+#oot-band-bar .bb-role{flex-shrink:0;font-size:10.5px;color:#8fc2ff;border:1px solid rgba(143,194,255,.45);border-radius:999px;padding:2px 8px;font-family:'Exo 2',sans-serif;}
+#oot-band-bar .bb-switch{flex-shrink:0;border:1px solid rgba(245,197,24,.6);background:transparent;color:#f5c518;border-radius:999px;padding:5px 10px;font-size:11.5px;font-family:'Russo One',sans-serif;cursor:pointer;}
 /* Private bands: neutral imagery — no Out of Time logo, photo, tagline or social links. */
 body.oot-band-mode #sc-home .hero-l{display:none !important;}
 body.oot-band-mode .oot-hero-logo,body.oot-band-mode .songs-hero-logo,body.oot-band-mode .songs-sheet-logo{visibility:hidden !important;}
@@ -18764,6 +18773,7 @@ body.oot-band-mode #sc-home .hero-tagline{font-family:'Russo One',sans-serif;fon
 <body>
 <div id="app">
 <!-- r49: tabs moved to bottom — see end of #app -->
+<div id="oot-band-bar" role="banner" aria-label="Current band"></div>
 <div id="cnt">
 
 <div id="sc-home" class="sc on">
@@ -19511,6 +19521,7 @@ body.oot-band-mode #sc-home .hero-tagline{font-family:'Russo One',sans-serif;fon
 <script src="js/oot-band-setup.js"></script>
 <script src="js/oot-media.js"></script>
 <script src="js/oot-band-flyer.js"></script>
+<script src="js/oot-drafts.js"></script>
 <script src="js/oot-availability.js"></script>
 <script src="js/oot-rehearsal.js"></script>
 <script src="js/oot-band-access.js"></script>
@@ -27274,6 +27285,9 @@ function ootSwitchBand(bandId){
   lastReadTs = {};
   chatTo = 'band';
   try { var _shareOv = document.getElementById('share-chooser-overlay'); if(_shareOv) _shareOv.remove(); } catch(e){}
+  try { _ootComposerReset(); } catch(e){}
+  // A message about the previous band must not stay on screen in the next one.
+  try { var _tst = document.getElementById('app-toast'); if(_tst){ _tst.style.opacity = '0'; _tst.style.display = 'none'; } } catch(e){}
   // Band images and flyer editors belong to the previous band: close them (unsaved changes are discarded).
   try { ['oot-media','oot-flyer','oot-venue','oot-flyer-view','oot-home-photo','oot-band-logo'].forEach(function(id){ var el = document.getElementById(id); if(el) el.remove(); }); } catch(e){}
   _ootFly = null; _ootMedia = null;
@@ -29766,11 +29780,15 @@ function _ootOnbEnterBand(bandId, membership, bandName, info){
   } else {
     ootSwitchBand(bandId);
   }
+  // Keep the account's band list current (a band just created or joined; Switch band and the band bar use it).
+  try { if(OOT_ONB.user) window.OOT_BAND_SETUP.myBands(db, OOT_ONB.user.uid).then(function(bands){ OOT_ONB.bands = bands; try { _ootRenderBandBar(); } catch(e){} try { _ootDraftsForgetLostBands(); } catch(e){} }, function(){}); } catch(e){}
   if(info.created) setTimeout(function(){ toast('Welcome to ' + bandName + '! Invite your bandmates from Mates → ⋮ → Invite a musician.', {tone:'success', duration:6000}); }, 600);
   else if(info.joined) setTimeout(function(){ toast('You joined ' + bandName + '.', {tone:'success', duration:4000}); }, 600);
 }
 function _ootAccountSignOut(){
   try { localStorage.removeItem('oot_last_band'); } catch(e){}
+  // This account's unfinished messages stay with it: removed from this phone on sign-out.
+  try { _ootComposer = null; var _ci = document.getElementById('cin'); if(_ci) _ci.value = ''; window.OOT_DRAFTS.clearAccount(_ootDraftStorage(), _ootDraftUid()); } catch(e){}
   firebase.auth().signOut().then(function(){ _ootOnbStripParams(); window.location.reload(); });
 }
 /** Home ⋮ → Switch band (only when the account is in more than one band). */
@@ -29837,6 +29855,7 @@ function _ootOpenInviteSheet(){
 function _ootApplyBandChrome(){
   document.body.classList.add('oot-band-mode');
   try { _ootListenBranding(); _ootRenderBandHomeImages(); } catch(e){}
+  try { _ootRenderBandBar(); } catch(e){}
   try {
     var t = document.querySelector('#sc-home .hero-tagline');
     if(t) t.textContent = _ootBandName();
@@ -29875,6 +29894,7 @@ function _ootListenBranding(){
 /** Home: the band's photo (or a tappable placeholder) and its logo. */
 function _ootRenderBandHomeImages(){
   if(!_ootIsBandMode()) return;
+  try { _ootRenderBandBar(); } catch(e){}
   var row = document.getElementById('home-social-row');
   if(row){
     var slot = document.getElementById('oot-home-photo');
@@ -29902,6 +29922,43 @@ function _ootRenderBandHomeImages(){
   }
 }
 
+/** Mates ⋮ → Roles (owners/admins): admin, member or guest for each bandmate. The rules enforce it (R14/R12). */
+function _ootOpenRolesSheet(){
+  var ov = document.getElementById('oot-roles'); if(!ov){ ov = document.createElement('div'); ov.id = 'oot-roles'; document.body.appendChild(ov); }
+  ov.className = 'oot-sheet-ov';
+  var others = (members || []).filter(function(m){ return String(m.id) !== String(ME) && m.role !== 'owner'; });
+  ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">ROLES IN ' + _ootE(_ootBandName().toUpperCase()) + '</div><button type="button" class="inv-close roles-close" aria-label="Close">×</button></div>' +
+    (others.length ? others.map(function(m){
+      return '<div class="inv-row roles-row" data-member="' + _ootE(m.id) + '"><span>' + _ootE(m.name) + '</span><span class="fly-seg" style="margin:0;flex:0 0 auto">' +
+        ['admin', 'member', 'guest'].map(function(r){ return '<button type="button" class="roles-set" data-role="' + r + '" aria-pressed="' + (m.role === r) + '">' + r.charAt(0).toUpperCase() + r.slice(1) + '</button>'; }).join('') + '</span></div>';
+    }).join('') : '<div class="onb-muted">Invite bandmates first (Mates ⋮ → Invite a musician).</div>') +
+    _ootOnbHelp('What can each role do?', '<b>Admins</b> run the band with the owner: change gigs, send gig changes and follow-ups, band images and flyers. <b>Members</b> play, vote and chat. <b>Guests</b> (subs) can see the schedule but not proposals or pay.') + '</div>';
+  ov.querySelector('.roles-close').onclick = function(){ ov.remove(); };
+  ov.querySelectorAll('.roles-set').forEach(function(b){ b.onclick = function(){
+    var mid = b.closest('.roles-row').getAttribute('data-member'), role = b.getAttribute('data-role');
+    window.OOT_BAND_ACCESS.openBand(db, { bandId: _ootBandIdNow(), uid: _ootDraftUid() }).then(function(acc){ return acc.setMemberRole(mid, role); }).then(function(){
+      toast('Role updated', {tone:'success'}); ov.remove();
+    }, function(err){ _ootBandWriteFailed(err, 'role'); });
+  }; });
+}
+/** The band bar: logo (or initials), the band's written name, my role there, and Switch. */
+function _ootRenderBandBar(){
+  var bar = document.getElementById('oot-band-bar');
+  if(!bar || !_ootIsBandMode()) return;
+  var name = _ootBandName();
+  var role = (typeof _ootMyBandRole === 'function') ? _ootMyBandRole() : null;
+  var roleText = ({ owner: 'Owner', admin: 'Admin', member: 'Member', guest: 'Guest' })[role] || '';
+  var bands = (typeof OOT_ONB !== 'undefined' && OOT_ONB.user && OOT_ONB.bands) ? OOT_ONB.bands : null;
+  var logo = (_ootBrand && _ootBrand.logoSrc) ? _ootBrand.logoSrc : '';
+  bar.setAttribute('data-band', _ootBandIdNow());
+  bar.innerHTML = '<span class="bb-mark' + (logo ? ' has-logo' : '') + '" aria-hidden="true">' + (logo ? '<img alt="" src="' + logo + '">' : _ootE(window.OOT_BAND_FLYER ? window.OOT_BAND_FLYER.initials(name) : '')) + '</span>' +
+    '<span class="bb-name" title="' + _ootE(name) + '">' + _ootE(name) + '</span>' +
+    (roleText ? '<span class="bb-role">' + roleText + '</span>' : '') +
+    (bands ? '<button type="button" class="bb-switch" aria-label="' + (bands.length > 1 ? 'Switch band (now ' + _ootE(name) + ')' : 'Your bands') + '">' + (bands.length > 1 ? 'Switch' : 'Bands') + '</button>' : '');
+  bar.setAttribute('aria-label', 'Current band: ' + name + (roleText ? ' (' + roleText + ')' : ''));
+  var sw = bar.querySelector('.bb-switch');
+  if(sw) sw.onclick = function(){ _ootOpenBandChooser(); };
+}
 /** Portrait for a roster member (band mode): data URL once loaded, '' meanwhile. */
 function _ootPortraitSrc(member){
   if(!_ootIsBandMode() || !member || !member.portraitAssetId) return '';
@@ -30116,7 +30173,7 @@ function _ootFlyerDraw(){
     (booking ? '<div class="fly-private">🔒 Booking contact (private, never printed): ' + _ootE(booking) + '</div>' : '') +
     '<button type="button" class="onb-primary fly-save">' + (F.saved ? 'Save changes' : 'Save flyer') + '</button>' +
     '<div class="fly-row"><button type="button" class="onb-secondary fly-open" style="margin:0;flex:1"' + (F.saved ? '' : ' disabled') + '>Open flyer</button><button type="button" class="onb-secondary fly-download" style="margin:0;flex:1"' + (F.saved ? '' : ' disabled') + '>Download</button></div>' +
-    '<button type="button" class="onb-secondary fly-send"' + (F.saved ? '' : ' disabled') + '>Send to band chat</button>' +
+    '<button type="button" class="onb-secondary fly-send"' + (F.saved ? '' : ' disabled') + '>Send flyer to ' + _ootE(_ootBandName()) + '</button>' +
     _ootOnbHelp('Make a gig flyer', 'The flyer starts from this gig: band name, date, show time, venue and public address. Pick a starting point, add an optional message, and adjust the picture for phone and print separately. <b>Save flyer</b> keeps this design; then open it, download it (phone JPEG or print PNG), or send it to band chat.') +
     _ootOnbHelp('This flyer vs. the band photo', '<b>Change image (this flyer)</b> changes only this flyer. <b>Change band photo</b> (on Home) changes the default for everyone and for <i>new</i> flyers — saved flyers keep their own picture.') +
     '</div>';
@@ -30235,10 +30292,11 @@ function _ootFlyerDownload(){
 }
 function _ootFlyerSend(){
   var F = _ootFly; if(!F || !F.saved) return;
-  appConfirm({ title: 'Send flyer to band chat?', message: 'This posts the saved flyer (' + (F.text.venue || 'this gig') + ') to ' + _ootBandName() + '\'s band chat.', okLabel: 'SEND', destructive: false }).then(function(ok){
+  var destBand = _ootBandIdNow(), destName = _ootBandName();
+  appConfirm({ title: 'Send flyer to ' + destName + '?', message: 'This posts the saved flyer (' + (F.text.venue || 'this gig') + ') to ' + destName + '\'s band chat.', okLabel: 'SEND', destructive: false }).then(function(ok){
     if(!ok) return;
     var now = new Date();
-    var p = saveMsg({ who: ME, to: 'band', txt: '📢 ' + (F.text.venue || '') + (F.text.date ? ' — ' + F.text.date : ''), image: F.saved.export, imageKind: 'flyer',
+    var p = saveMsg({ who: ME, to: 'band', txt: '📢 ' + (F.text.venue || '') + (F.text.date ? ' — ' + F.text.date : ''), image: F.saved.export, imageKind: 'flyer', _dest: destBand,
       time: now.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}), day: now.toLocaleDateString([], {weekday:'short', month:'short', day:'numeric'}) });
     _ootAfterWrite(p, function(){ toast('Flyer posted to band chat', {tone:'success'}); });
   });
@@ -32815,6 +32873,7 @@ function deleteEvent(id){
 }
 function saveMsg(msg){
   if(_ootIsBandMode()){
+    if(msg && msg._dest && !_ootDestinationOk(msg._dest)){ var e0 = new Error('wrong-band'); e0.code = 'wrong-band'; return Promise.reject(e0); }
     var p;
     try { p = _ootChatStore().send(msg); } catch(err){ p = Promise.reject(err); }
     p.catch(function(err){
@@ -32824,8 +32883,59 @@ function saveMsg(msg){
     });
     return p;
   }
-  return db.collection('messages').add(Object.assign({ts:firebase.firestore.FieldValue.serverTimestamp()},msg));
+  var _legacyMsg = Object.assign({}, msg); delete _legacyMsg._dest;   // r968 shape unchanged
+  return db.collection('messages').add(Object.assign({ts:firebase.firestore.FieldValue.serverTimestamp()},_legacyMsg));
 }
+// ── Which band and conversation am I writing to? (private bands; js/oot-drafts.js) ──
+// The composer is bound to the conversation it was opened for. Drafts are kept per
+// account, band and conversation on this phone; Send checks the binding first.
+var _ootComposer = null;   // { bandId, to }
+function _ootDraftUid(){ try { return (typeof OOT_ONB !== 'undefined' && OOT_ONB.user) ? String(OOT_ONB.user.uid) : ''; } catch(e){ return ''; } }
+function _ootDraftStorage(){ try { return window.localStorage; } catch(e){ return null; } }
+function _ootComposerLabel(to){
+  var band = _ootBandName();
+  if(String(to) === 'band') return 'Message ' + band;
+  var m = (members || []).find(function(x){ return String(x.id) === String(to); });
+  return 'Message ' + ((m && m.name) ? m.name.split(' ')[0] : 'bandmate') + ' (' + band + ')';
+}
+function _ootComposerBind(to){
+  if(!_ootIsBandMode() || !window.OOT_DRAFTS) return;
+  var b = _ootBandIdNow();
+  _ootComposer = { bandId: b, to: String(to) };
+  var inp = document.getElementById('cin');
+  if(!inp) return;
+  inp.value = window.OOT_DRAFTS.load(_ootDraftStorage(), _ootDraftUid(), b, to);
+  inp.placeholder = _ootComposerLabel(to);
+  inp.setAttribute('aria-label', inp.placeholder);
+  inp.setAttribute('data-band', b); inp.setAttribute('data-to', String(to));
+  try { updateChatComposer(inp); updateSendBtn(); } catch(e){}
+}
+function _ootComposerSaveDraft(){
+  if(!_ootComposer || !window.OOT_DRAFTS) return;
+  var inp = document.getElementById('cin'); if(!inp) return;
+  window.OOT_DRAFTS.save(_ootDraftStorage(), _ootDraftUid(), _ootComposer.bandId, _ootComposer.to, inp.value);
+}
+/** Leaving a band: keep the draft for its own conversation, empty the composer. */
+function _ootComposerReset(){
+  _ootComposerSaveDraft();
+  _ootComposer = null;
+  var inp = document.getElementById('cin');
+  if(inp){ inp.value = ''; inp.placeholder = 'Message...'; inp.removeAttribute('data-band'); inp.removeAttribute('data-to'); try { updateChatComposer(inp); updateSendBtn(); } catch(e){} }
+}
+/** Lost access: drop this account's drafts for bands it is no longer in. */
+function _ootDraftsForgetLostBands(){
+  if(!window.OOT_DRAFTS || typeof OOT_ONB === 'undefined' || !OOT_ONB.user || !OOT_ONB.bands) return;
+  window.OOT_DRAFTS.keepOnlyBands(_ootDraftStorage(), _ootDraftUid(), OOT_ONB.bands.map(function(b){ return b.bandId; }));
+}
+document.addEventListener('input', function(e){ if(e.target && e.target.id === 'cin') _ootComposerSaveDraft(); }, true);
+/** Destination check for anything prepared earlier (share sheets, flyers): same band still on screen? */
+function _ootDestinationOk(bandId){
+  if(!_ootIsBandMode() || !bandId) return true;
+  if(String(bandId) === String(_ootBandIdNow())) return true;
+  toast('Not sent — this was prepared in another band. You\'re now in ' + _ootBandName() + '. Open it again here to send.', {tone:'error', duration:6000});
+  return false;
+}
+
 // Setlists data path: js/oot-setlist-store.js. Without window.OOT_DATA_CONFIG it is
 // the r968 shared `setlists` collection; with a band config it is the private band
 // workspace and never falls back to the shared collection.
@@ -38805,7 +38915,7 @@ function _sendShareToBandChat(shareType, summaryText){
   var day = now.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'});
   var payloadText = _buildShareChatPayload(shareType, summaryText);
   var notifId = (typeof _makeNotificationId === 'function') ? _makeNotificationId('chat','band') : '';
-  var pendingSend = saveMsg({who:ME, to:'band', txt:payloadText, notificationId:notifId, time:t, day:day, shareType:shareType, exportFilename:_shareTypeFileName(shareType)});
+  var pendingSend = saveMsg({who:ME, to:'band', txt:payloadText, notificationId:notifId, time:t, day:day, shareType:shareType, exportFilename:_shareTypeFileName(shareType), _dest:_ootShareDest || undefined});
   // Track activity (r42)
   try { _trackActivity('send_message'); } catch(e){}
   // Push notification to others: keep push concise even when the chat message contains full exported content.
@@ -38831,7 +38941,7 @@ function _sendShareToMember(memberId, shareType, summaryText){
   var payloadText = _buildShareChatPayload(shareType, summaryText);
   var threadKey = (typeof _chatThreadKeyForNotify === 'function') ? _chatThreadKeyForNotify(memberId) : ('dm-' + String(memberId));
   var notifId = (typeof _makeNotificationId === 'function') ? _makeNotificationId('chat',threadKey) : '';
-  var pendingDm = saveMsg({who:ME, to:memberId, txt:payloadText, notificationId:notifId, time:t, day:day, shareType:shareType, exportFilename:_shareTypeFileName(shareType)});
+  var pendingDm = saveMsg({who:ME, to:memberId, txt:payloadText, notificationId:notifId, time:t, day:day, shareType:shareType, exportFilename:_shareTypeFileName(shareType), _dest:_ootShareDest || undefined});
   try { _trackActivity('send_message'); } catch(e){}
   if(typeof notifyBand === 'function'){
     try {
@@ -38880,7 +38990,9 @@ function _buildShareSummary(shareType){
 //   formats:    array of {key, label, sub, icon} — same shape as old chooser
 //   onPickFmt:  callback when user picks a file-format share (gets format key)
 // Chat-send rows are auto-injected unless shareType === 'contacts' (.vcf).
+var _ootShareDest = null;   // band the open share sheet was prepared in
 function _showUnifiedShareSheet(shareType, formats, onPickFmt, opts){
+  _ootShareDest = _ootIsBandMode() ? _ootBandIdNow() : null;
   opts = opts || {};
   var existing = document.getElementById('share-chooser-overlay');
   if(existing) existing.remove();
@@ -38947,7 +39059,7 @@ function _showUnifiedShareSheet(shareType, formats, onPickFmt, opts){
 
     // Send to Band Chat
     var bandIcon = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>';
-    sheet.appendChild(makeRow('#06d6a0', bandIcon, 'Send to Band Chat', 'Posts a notification message to all members', function(){
+    sheet.appendChild(makeRow('#06d6a0', bandIcon, _ootIsBandMode() ? 'Send to ' + _ootBandName() + ' chat' : 'Send to Band Chat', _ootIsBandMode() ? 'Posts it to everyone in ' + _ootBandName() : 'Posts a notification message to all members', function(){
       _sendShareToBandChat(shareType, _buildShareSummary(shareType));
     }));
 
@@ -39637,16 +39749,17 @@ function openThread(id){
     avEl.style.background = 'rgba(5,15,34,.72)';
     avEl.innerHTML = '<img src="'+((typeof _resolveBandGroupImg === 'function') ? _resolveBandGroupImg() : 'band1.png')+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">';
     avEl.classList.add('chat-photo-avatar');
-    nameEl.textContent='Band Chat';
-    subEl.textContent='Visible to all members';
+    nameEl.textContent = _ootIsBandMode() ? _ootBandName() + ' chat' : 'Band Chat';
+    subEl.textContent = _ootIsBandMode() ? 'Everyone in ' + _ootBandName() : 'Visible to all members';
   } else {
     var m=gM(id);
     threadColor = m.color || '#4a9eff';
     avEl.style.background = richGrad(threadColor);
     _setPhotoAvatar(avEl, m, m.av);
     nameEl.textContent=m.name;
-    subEl.textContent='Private conversation';
+    subEl.textContent = _ootIsBandMode() ? 'Private conversation · ' + _ootBandName() : 'Private conversation';
   }
+  _ootComposerBind(id);
   // Apply the same name gradient used on the chat list — paint inline so it overrides the markup color
   var _isLight = document.body.classList.contains('light');
   if(_isLight){
@@ -40007,13 +40120,32 @@ function rChat() {
 function sMsg(){
   var inp=document.getElementById('cin'),txt=inp.value.trim();
   if(!txt)return;
+  // Private bands: send only to the conversation this text was written for.
+  var _dest = null;
+  if(_ootIsBandMode() && window.OOT_DRAFTS){
+    if(!window.OOT_DRAFTS.sameDestination(_ootComposer, { bandId: _ootBandIdNow(), to: chatTo })){
+      toast('Not sent — this message was written for another conversation. It\'s kept there as a draft.', {tone:'error', duration:6000});
+      _ootComposerBind(chatTo);
+      return;
+    }
+    _dest = { bandId: _ootComposer.bandId, to: _ootComposer.to };
+  }
   try { _trackActivity('send_message'); } catch(e){}  // r42 — count only, not content
   var now=new Date();
   var t=now.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
   var day=now.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'});
   var threadKey = (chatTo === 'band') ? 'band' : ((typeof _chatThreadKeyForNotify === 'function') ? _chatThreadKeyForNotify(chatTo) : ('dm-' + String(chatTo)));
   var notifId = (typeof _makeNotificationId === 'function') ? _makeNotificationId('chat',threadKey) : '';
-  saveMsg({who:ME,to:chatTo,txt:txt,notificationId:notifId,time:t,day:day});
+  var _sent = saveMsg({who:ME,to:chatTo,txt:txt,notificationId:notifId,time:t,day:day,_dest:_dest ? _dest.bandId : undefined});
+  if(_dest){
+    window.OOT_DRAFTS.clear(_ootDraftStorage(), _ootDraftUid(), _dest.bandId, _dest.to);
+    // Not sent: keep the words as that conversation's draft (and back in the box if still open).
+    Promise.resolve(_sent).catch(function(){
+      window.OOT_DRAFTS.save(_ootDraftStorage(), _ootDraftUid(), _dest.bandId, _dest.to, txt);
+      var i2 = document.getElementById('cin');
+      if(i2 && !i2.value && window.OOT_DRAFTS.sameDestination(_ootComposer, _dest)){ i2.value = txt; try { updateChatComposer(i2); updateSendBtn(); } catch(e){} }
+    });
+  }
   inp.value='';
   updateChatComposer(inp);
   updateSendBtn();
@@ -40394,6 +40526,7 @@ function toggleBandRosterMenu(ev){
   if(_ootIsBandMode()){
     sheet.appendChild(btn('My portrait', 'Your photo next to your name on Mates and in Chat', '☺', function(){ _ootOpenMediaEditor('portrait'); }));
     if(_ootIsBandAdmin()){
+      sheet.appendChild(btn('Roles', 'Make a bandmate an admin, member or guest', '★', function(){ _ootOpenRolesSheet(); }));
       sheet.appendChild(btn('Band photo', 'The photo on everyone\'s Home', '▣', function(){ _ootOpenMediaEditor('home'); }));
       sheet.appendChild(btn('Band logo', 'Shown on Home and on new flyers', '◆', function(){ _ootOpenMediaEditor('logo'); }));
     }

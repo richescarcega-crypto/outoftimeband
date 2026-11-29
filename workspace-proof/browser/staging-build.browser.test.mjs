@@ -153,7 +153,7 @@ test('SB2 on the staging build: create a band, tap Mates at once (stays), invite
   await reopened.click('#tb-sets');
   await reopened.waitForTimeout(2500);
   assert.equal(await onTab(reopened, 'sets'), true, 'reopened app keeps an immediate tap');
-  // Rich: Setlists → Add Setlist → Share → Send to Band Chat; Sara sees it in chat.
+  // Rich: Setlists → Add Setlist → Share → Send to <band> chat; Sara sees it in chat.
   await rich.page.click('#tb-sets');
   await rich.page.waitForSelector('#sll [data-setlists-state="empty"], #sll .slc', { timeout: 15000 });
   await rich.page.click('#setlists-menu-btn');
@@ -165,7 +165,7 @@ test('SB2 on the staging build: create a band, tap Mates at once (stays), invite
   if (!(await card.evaluate((el) => el.classList.contains('expanded-setlist-header')))) await card.click();
   await rich.page.locator('.setlist-expanded-kebab').first().click();
   await rich.page.locator('button.songs-sheet-btn', { hasText: 'Share Setlist' }).click();
-  await rich.page.locator('#share-chooser-overlay div', { hasText: 'Send to Band Chat' }).last().click();
+  await rich.page.locator('#share-chooser-overlay div', { hasText: 'Send to Out of Time Test Band chat' }).last().click();
   await waitForToast(rich.page, (t) => isSuccess(t) && t.text === 'Sent to Band Chat');
   await reopened.click('#tb-chat');
   await reopened.waitForSelector('#chat-threads .chat-thread-row', { timeout: 15000 });

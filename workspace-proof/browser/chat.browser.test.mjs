@@ -157,7 +157,7 @@ test('CH1 ALPHA shares a setlist to band chat: ALPHA bandmate receives it, BRAVO
   await a1.page.waitForFunction(() => String(ME) === 'a1', null, { timeout: 15000 });
   assert.equal(await a1.page.evaluate(() => myName), 'Avery Alpha', 'identity comes from the band membership/roster');
   await openSetlistShare(a1.page);
-  await pickShareRow(a1.page, 'Send to Band Chat');
+  await pickShareRow(a1.page, 'Send to ALPHA Crew chat');
   await waitForToast(a1.page, (t) => isSuccess(t) && t.text === 'Sent to Band Chat');
   const bandMsgs = Object.values(await listDocs(testEnv, `bands/${ALPHA}/messages`));
   assert.equal(bandMsgs.length, 1);
