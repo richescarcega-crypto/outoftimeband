@@ -438,6 +438,60 @@ service cloud.firestore {
         allow delete: if false;
       }
 
+      // ── Band images (js/oot-media.js). Private to the band. Owners/admins add band-wide
+      //    images (photo, logo, artwork); any member adds their own portrait. The original
+      //    never changes; only crops and display versions can be updated (by the uploader or
+      //    an owner/admin). Nothing is deleted by a client yet (an approved flyer may use it).
+      match /media/{assetId} {
+        allow read: if activeMember(bandId);
+        allow create: if hasRole(bandId, ['owner', 'admin', 'member'])
+          && request.resource.data.keys().hasOnly(['kind', 'mime', 'width', 'height', 'hasAlpha', 'uploadedBy', 'createdAt', 'rights', 'credit', 'source', 'parts', 'crops', 'renditions', 'updatedBy', 'updatedAt'])
+          && request.resource.data.uploadedBy == myMemberId(bandId)
+          && request.resource.data.rights == true
+          && request.resource.data.kind in ['photo', 'logo', 'portrait', 'artwork']
+          && (request.resource.data.kind == 'portrait' || hasRole(bandId, ['owner', 'admin']))
+          && request.resource.data.parts is int && request.resource.data.parts >= 1 && request.resource.data.parts <= 12;
+        allow update: if (hasRole(bandId, ['owner', 'admin']) || (activeMember(bandId) && resource.data.uploadedBy == myMemberId(bandId)))
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['crops', 'renditions', 'updatedBy', 'updatedAt'])
+          && request.resource.data.updatedBy == myMemberId(bandId);
+        allow delete: if false;
+      }
+      match /mediaData/{dataId} {
+        allow read: if activeMember(bandId);
+        allow create: if activeMember(bandId)
+          && request.resource.data.keys().hasOnly(['assetId', 'part', 'data', 'mime', 'createdBy'])
+          && request.resource.data.createdBy == myMemberId(bandId)
+          && request.resource.data.data is string && request.resource.data.data.size() <= 1000000
+          && dataId.matches(request.resource.data.assetId + '__.+')
+          && existsAfter(/databases/$(database)/documents/bands/$(bandId)/media/$(request.resource.data.assetId))
+          && (getAfter(/databases/$(database)/documents/bands/$(bandId)/media/$(request.resource.data.assetId)).data.uploadedBy == myMemberId(bandId)
+              || hasRole(bandId, ['owner', 'admin']));
+        allow update, delete: if false;
+      }
+      // The band's default images (Home photo, logo): owners/admins.
+      match /branding/{docId} {
+        allow read: if activeMember(bandId);
+        allow write: if hasRole(bandId, ['owner', 'admin']) && docId == 'current'
+          && request.resource.data.updatedBy == myMemberId(bandId);
+      }
+      // Venues the band has played: public details only (never the booking contact).
+      match /venues/{venueId} {
+        allow read: if activeMember(bandId);
+        allow create, update: if hasRole(bandId, ['owner', 'admin', 'member'])
+          && request.resource.data.keys().hasOnly(['name', 'street', 'city', 'phone', 'website', 'source', 'artworkAssetId', 'artworkApproved', 'updatedBy', 'updatedAt', 'createdAt'])
+          && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 120
+          && request.resource.data.updatedBy == myMemberId(bandId);
+        allow delete: if hasRole(bandId, ['owner', 'admin']);
+      }
+      // Saved flyer designs (one per gig) and their approved phone export.
+      match /flyers/{flyerId} {
+        allow read: if activeMember(bandId);
+        allow create, update: if hasRole(bandId, ['owner', 'admin', 'member'])
+          && request.resource.data.updatedBy == myMemberId(bandId)
+          && (!('export' in request.resource.data) || (request.resource.data.export is string && request.resource.data.export.size() <= 1000000));
+        allow delete: if hasRole(bandId, ['owner', 'admin']);
+      }
+
       // ── Roster profiles: readable by the band; owners/admins manage them; a member
       //    may edit their own name/instrument/colour (status and role are server-side).
       match /members/{memberId} {
@@ -454,7 +508,7 @@ service cloud.firestore {
               && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'status', 'uid'])
                   || rosterMatchesMembership(bandId, memberId)))
           || (activeMember(bandId) && myMemberId(bandId) == memberId
-              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'inst', 'av', 'color']));
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'inst', 'av', 'color', 'portraitAssetId']));
       }
 
       // ── Band chat: the whole band; sender must be the signed-in member ──

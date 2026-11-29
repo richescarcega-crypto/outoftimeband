@@ -143,6 +143,20 @@ A fictional bandleader, "Riley of the Night Owls", hears about the app and opens
 
 ### 3.2 Design: the band's own images
 
+> **Status (2026-11-29, branding and flyer slice): first working version built and tested locally.**
+> - **Built:**
+>   - Home **Add band photo**: owners and admins can add one; members see a note instead.
+>   - A separate **band logo** and each member's **portrait**. The portrait shows on Mates and in Chat.
+>   - One upload path for photos and for externally made AI art: JPEG, PNG (transparency kept) and WebP. HEIC and other formats get "how to proceed" help.
+>   - A crop preview with zoom and drag. A "we have the right to use this" confirmation and an optional credit.
+>   - Originals are kept (≤ 2400 px, re-encoded, which strips location data), with display versions sized per slot (Home 1200×900, portrait 480×480, logo ≤ 800).
+>   - Code: `js/oot-media.js`; rules: `workspace-proof/firestore.rules` (`media`, `mediaData`, `branding`). Tests: unit BM1–BM3, rules R15, browser BF1–BF3.
+> - **Differs from this design, for now:**
+>   - Images are stored in **Firestore** (originals split into ≤ 700 KB parts), because Cloud Storage needs the paid Blaze plan. That fits ~1 MB records and dozens of images per band. Move to Cloud Storage before launch (section 5).
+>   - There is no image picker for Home or Logo yet (each upload is new); a flyer can reuse any band image.
+>   - There are no "suggested" photos from members, no deleting and no `usedBy` count yet (images can't be deleted at all, so saved flyers never break).
+> - **Out of Time (r968)** is unchanged: it keeps its 20 Home photos, member photos and 30 flyer templates (browser test BL1).
+
 **Media library per band**
 - **Files:** Cloud Storage `bands/{b}/media/{assetId}/{original|1600|800|200}.{webp|png}`.
 - **Metadata:** Firestore `bands/{b}/media/{assetId}`:
@@ -202,7 +216,22 @@ A fictional bandleader, "Riley of the Night Owls", hears about the app and opens
 
 ### 3.2a Design: venue-aware flyers (Gigs → Make flyer) — for the branding release
 
-Rich's idea, saved here so it isn't lost; **not built yet.** Onboarding came first.
+Rich's idea, now **built as a first working version** (2026-11-29); see the status note below. Text that follows is the original design.
+
+> **Status (2026-11-29): built and tested locally with fictional bands, a fictional venue and a controlled search result.**
+> - **Make flyer** (gig details and the Calendar gig card) opens the band's own flyer editor, filled from the gig: band name, date, show time, venue and public address. Every text line is editable, plus an optional message.
+> - Three starting points: **Band photo**, **Venue artwork** and **Custom design** (any band image or new artwork).
+>   - With no photo, the first draft uses a monogram of the band's initials plus the band's colours, rather than an empty box.
+> - **Phone sharing** (1080×1920 JPEG) and **Print** (US Letter, 2550×3300 PNG at 300 dpi), each with its own crop.
+>   - Text shrinks, then wraps, then (rarely) is shortened with a visible warning. It is never clipped.
+> - **Save flyer** stores the design (text, crops, image ids) and the approved phone export in `bands/{b}/flyers/gig-{id}`. Changing the Home photo later doesn't change a saved flyer.
+> - **Open flyer** shows the actual export. **Download** saves the phone or print file. **Send to band chat** posts the saved export to that band only.
+> - **Venue memory** (`bands/{b}/venues`) holds public details plus the source and approved artwork. The next gig at the same venue name fills them in.
+>   - The gig's contact field is relabelled **Booking contact (private)**. It is shown in the editor with a lock and is never printed or stored on the venue.
+> - **Find venue details** shows each candidate, its source and the suggested fields. The bandleader reviews and corrects them before anything is saved.
+>   - With no search service connected, search unavailable, or no results, the editor says so and **Enter the details yourself** completes the job.
+> - **Not built:** PDF export, A4, square feed format, QR code, contrast check, flyer version history (one saved design per gig), and an "outdated flyer" flag when the gig time changes.
+> - Samples for review: [samples/flyers/](samples/flyers/).
 
 **Where it lives**
 - **Gig details → Make flyer**, and the same action on the Calendar gig card.
@@ -253,6 +282,22 @@ Rich's idea, saved here so it isn't lost; **not built yet.** Onboarding came fir
 - places provider (cost, terms, attribution)
 - whether venue artwork needs a stored permission record
 - print format (PDF vs PNG)
+
+### 3.2b Live venue search: what it would take (not connected)
+
+The app calls a provider through one interface, `window.OOT_VENUE_PROVIDER = { name, search(query) → [{name, street, city, phone, website, url}] }`. Tests use a controlled fictional provider. A live one needs:
+
+| | Google Places API (New), Text Search | Foursquare Places API |
+|---|---|---|
+| Account | Google Cloud project **with a billing account (card)**. This is outside this slice's "no billing" limit. | Foursquare developer account; pay-as-you-go |
+| Free allowance (as published; recheck) | Per SKU per month: **Pro 5,000** requests, **Enterprise 1,000** (phone/website need Enterprise fields) | **$200 usage credit each month**; some listings also cite 10,000 free Pro calls |
+| Price after that | Text Search Pro **$32 per 1,000**; Enterprise **$35 per 1,000** (lower at volume) | Pro endpoints about **$15 per 1,000** at 10k–100k (sources disagree; recheck) |
+| Our likely volume | A band searches a venue once and then reuses it: 1,000 bands × 2 new venues/month ≈ 2,000 searches → **within the free allowance** on either | same |
+| Where it runs | A Cloud Function proxy, so the key stays off phones and requests can be rate-limited per band. **Needs Blaze** (functions), or a small separate server. | same |
+| Terms to check before launch (unverified) | Attribution; limits on storing Places content (place IDs are storable; other fields may need refreshing); whether showing results without a Google map is allowed | Attribution and storage terms |
+
+- **Recommendation:** keep manual entry as the main path (it already works end to end) and add search with the functions/Blaze move (section 5), behind a per-band daily limit.
+- **Prices** are from Google's and Foursquare's published pages as found on 2026-11-29. They were not confirmed against a live account.
 
 ### 3.3 Design: one searchable Help guide
 
@@ -512,7 +557,7 @@ Assumptions (stated so they can be replaced with measurements):
 6. No offline/Gig mode, no error capture, no backups drill.
 7. No roster/role/ownership UI (ISO-14, transfer).
 8. No push for private bands (ISO-13 / PH-16).
-9. Images in Firestore documents; no uploads.
+9. Images in Firestore documents. Band uploads now work (Release B, first version), but they still live in Firestore records, not Cloud Storage.
 10. No Help, no support channel.
 11. No billing, cancellation or terms.
 
@@ -591,6 +636,32 @@ Assumptions (stated so they can be replaced with measurements):
   5. An existing flyer still shows the old photo and offers "Re-make".
   6. Help search "photo" finds "Change your Home photo" from the Home ? button.
 
+**Release B status (development branch, 2026-11-29): band images and gig flyers built** (3.2, 3.2a)
+- **Done locally**, with no account, photos, billing or purchase from Rich:
+  - Home photo, logo and portraits
+  - the upload/crop path for photos and AI art
+  - private per-band media
+  - the band flyer editor with phone and print layouts
+  - venue memory and assisted lookup through a provider interface
+  - saved flyers that don't change
+  - open, download and send to band chat
+  - the in-context guides **Change band photo**, **Make a gig flyer**, and **This flyer vs. the band photo**
+- **Acceptance steps above, as of now:**
+  - Steps 1–3: done (browser tests BF1, BF2).
+  - Step 4: originals are re-encoded on the phone, which drops EXIF. Not yet proven with a GPS-tagged real photo (CHECKLIST BRD-4).
+  - Step 5: done differently. A saved flyer keeps its photo and says so; "Re-make" isn't built.
+  - Step 6: the Help centre isn't built.
+- **Still to do for Release B:**
+  - image picker for Home and logo, plus delete/usedBy (3.2)
+  - Cloud Storage move (Blaze)
+  - live venue search (3.2b)
+  - band settings (colours, links)
+  - remaining shared areas moved into bands
+  - Help centre
+  - import
+  - full export
+  - a real-phone pass (camera/library picker, HEIC, Samsung share sheet, print from a phone)
+
 **Release C — "Rehearsal and gig night, reliably"**
 - **Musician-visible result:**
   - The setlist, gig details and contacts open in a basement with no signal.
@@ -644,3 +715,201 @@ Assumptions (stated so they can be replaced with measurements):
   - Every stuck moment logged with the screen and Help article she looked for.
   - Zero data from Out of Time visible.
   - The automated version of this script (Release A + B acceptance tests chained) is green on the same commit.
+
+---
+
+## 7. Reasons a working band would switch
+
+**The bet (Rich, 2026-11-29):** make the app the place a musician checks before walking out the door. Open it and you know:
+- where to go and what time to arrive
+- what changed and which setlist is current
+- whether anyone needs an answer from you
+
+The leader stops chasing people one by one. The beta questions that matter:
+1. Did the leader enter the change **once**?
+2. Did every affected musician find the current information?
+3. Did the leader still feel they had to send a parallel group text?
+
+### 7.1 One real cycle, step by step
+
+The evidence column is from this branch's code and tests, not plans.
+
+| Step | What the leader repeats today | What each musician needs to know | Reuse | One measurable improvement |
+|---|---|---|---|---|
+| **1. Book the gig** | Types venue, address and times into Calendar; re-types them in the group text; keeps the booking contact in their own phone | Date, venue, call/load-in time | Calendar gig sheet (`gd-loadin`, `gd-settime`, `gd-contact` now "Booking contact (private)"), venue memory (`bands/{b}/venues`, BF1) | Second gig at a remembered venue: address typed **0 times** (proven in BF1 for flyers; extend to the gig sheet) |
+| **2. Poll the band** | Asks in the group text, tallies replies, chases non-responders | "Do I owe an answer?" | Rehearsal proposals: vote, **Still to respond**, Remind (RS1–RS10); availability conflicts (AB1–AB5) | Gigs get the same "Can you play?" poll; leader sends **0 individual follow-ups** for people who already answered |
+| **3. Rehearse** | Re-explains decisions ("end after the second chorus") at the next rehearsal | The decision, on the right song | Agendas (`agendas`), shared song details (`songdetails`), personal notes (`personalNotes`, private by rules R3) | A decision made Tuesday is visible on that song in Saturday's setlist; count of decisions re-asked = 0 |
+| **4. Promote** | Re-makes the flyer for each gig; finds the venue logo again | Nothing (leader task), but bandmates share it | **Band flyer editor** (this release): from the gig, venue artwork remembered, phone + print, send to band chat | Second flyer at the same venue: **no re-entry of venue details or artwork** (BF1); flag an outdated flyer when the gig changes (BRD-5) |
+| **5. Change the call time** | Texts everyone; answers "wait, what time?" individually; can't tell who saw it | Old time → new time, and that it's confirmed | Gig sheet, band chat, Band Activity, reminder outbox (written once, R10), cancellation notices with "Got it" (RS9) | **One entry** updates gig + Home; acknowledgments visible; follow-up only to those outstanding (first build, 7.3) |
+| **6. Bring in a sub** | Forwards address, setlist and charts by text; must remember not to share pay | One show: call time, parking, dress, setlist, charts, contact | Guest role (read-only; can't see proposals/pay, rules R4/R9), invitation links (7-day, revocable) | A sub gets **one show packet** that expires after the show; nothing else is visible (new: per-show access) |
+| **7. Perform with weak signal** | "What's next, and in what key?" shouted across the stage | Current setlist, keys, cues, offline | Setlists, song keys, personal notes | Setlist and gig details open with **no connection** after one prior load. Today: **not possible** (no Firestore persistence; `enablePersistence` absent; COM-4) |
+| **8. Pay the lineup** | Calculates splits by hand when a sub played or the split isn't equal | "What do I get, and has it been paid?" | Pay log with cent-exact splits (`js/oot-money`, PC tests), CSV export | Payout tied to **who played** (lineup), fixed fees and unequal shares; each player sees their own line, marked paid |
+| **9. Book the venue again** | Looks up the old texts for load-in notes and contact | "Load through the alley" | Venue memory (public details + approved artwork); gig notes (`notes`) | "Remember for next time at this venue" notes come back automatically; **0 searches through old messages** |
+
+### 7.2 Opportunities, ranked
+
+**Scores** (1–5):
+- **Value:** how strongly a band would switch for it.
+- **Frequency:** how often a band uses it.
+- **Effort:** 5 = easiest.
+
+| Rank | Opportunity | Value | Freq | Effort | Evidence from the app today |
+|---|---|---|---|---|---|
+| 1 | **Gig change + acknowledgment** (start: load-in time) | 5 | 4 | 3 | `saveGigSheet` writes the gig and calls `notifyBand`, which **returns immediately for private bands** (no notice of any kind). Rehearsal cancellation notices + "Got it" already prove the acknowledgment pattern (RS9, R12.3). |
+| 2 | **Home: My next show / What needs my answer?** | 5 | 5 | 3 | Home already has the next-gig card and rehearsal cue (`renderHomeRehearsalCue`), but no call time, no "changed since your last visit", no list of owed answers across features. |
+| 3 | **Offline show view** (setlist, keys, gig details) | 5 | 3 | 3 | No Firestore offline persistence; the service worker caches the shell only. COM-4. |
+| 4 | **Notification categories, digest/mute, quiet hours, On stage** | 4 | 5 | 2 | Private bands send **no push** (PH-16). r968's `notifprefs` are keyed by **name** in a shared collection, so they can't be reused as-is. |
+| 5 | **Conversations attached to a gig/rehearsal/song; pin a decision** | 4 | 4 | 3 | Messages already carry `shareType`/`imageKind` (setlists, flyers), so a `ref: {kind, id}` field fits the same shape. There is no pin or search. |
+| 6 | **Rehearsal decisions that follow the song** | 4 | 3 | 3 | Agendas hold songs + notes; song details have shared notes; personal notes are private (R3). Not linked: an agenda note doesn't appear on the song. |
+| 7 | **Gig notes in three places** (this show / venue memory / leader-only) | 4 | 3 | 4 | Gig has one `notes` field visible to every member, including guests. Venue memory exists (this release). |
+| 8 | **Substitute show packet** | 4 | 2 | 2 | Guest role exists but is band-wide; invitations are band-wide. Needs per-show access in the rules. |
+| 9 | **Published setlists with change highlights** | 3 | 3 | 3 | Setlists save live, with no versions; Setlist sharing to chat exists (CH tests). |
+| 10 | **Payout exceptions** (sub, fixed fee, unequal) | 4 | 2 | 3 | Pay splits are equal across the roster (`_ootPayRoster`); no lineup per gig. |
+| 11 | **Song spreadsheet import with duplicate preview and undo** | 3 | 1 | 3 | An import exists (UNT-5, unverified for bands); no preview/undo. |
+| 12 | **Outdated flyer flag; caption** | 3 | 2 | 4 | Saved flyer stores its text, so a comparison with the gig is cheap (BRD-5). |
+| 13 | **Ownership handoff + band export** | 3 | 1 | 3 | No transfer (ONB-4); exports are per-area (CSV/ICS/VCF). |
+
+**Found in the app while walking the cycle (beyond the list above):**
+- **No notice at all for gig edits in private bands.** `notifyBand` exits early in band mode, so today a changed load-in reaches nobody unless the leader texts. This is the strongest argument for rank 1.
+- **Gig notes are readable by guests**, so a sub would see the band's private notes (rules: `gigdetails` read = activeMember). Rank 7 and 8 must fix this together.
+- **A chat draft is not cleared when switching bands.** `ootSwitchBand` clears messages and threads but not the composer (`#cin`), so a half-typed message could be sent to the other band (section 8).
+- **There is no "lineup" anywhere** (0 matches). Pay, notices and the sub packet all need "who is playing this show".
+
+### 7.3 First build: the gig change and acknowledgment workflow
+
+The detailed plan is in [GIG-CHANGE-PLAN.md](GIG-CHANGE-PLAN.md):
+- **Story:** a leader changes load-in time from chat or the gig screen.
+- Gig and Home show the same new time.
+- Only the affected lineup is notified, and each musician acknowledges once.
+- The leader follows up only with those still outstanding.
+- Also covered: quiet hours, muted chat, a musician in two bands, duplicate prevention, offline reopen, and the local-vs-phone proof split.
+
+**Order after it:**
+1. Rehearsal decisions that follow the song.
+2. The offline show packet.
+
+### 7.4 Notification sounds: what we promise
+
+- **Three experiences:**
+  - an optional sound for important changes (schedule, cancellation)
+  - a quieter treatment for mentions and DMs
+  - silent routine activity
+- **Supporting tools:**
+  - **Test my alerts**
+  - **On stage** (silence routine alerts for the set)
+  - an in-app inbox that keeps a record even when the phone is muted
+- **Custom tones are a device-test item, not a promise.**
+  - The Web Push / Notifications API has no dependable cross-platform custom-sound option.
+  - iOS supports push only for Home Screen web apps (16.4+) and applies Focus.
+  - Android Chrome uses the site's notification channel settings.
+- **Verify on Rich's Galaxy and Sara's iPhone** before advertising distinct sounds. Live push for private bands is still pending (PH-16).
+
+## 8. Musicians in multiple bands
+
+**Principle:** one musician, one login, and a clearly labelled space for each band. A musician who likes the app brings it to their next band.
+
+### 8.1 What works today
+
+Verified on this branch (OB4, CH4, R14):
+
+| Step | Status | Proof / shortcut |
+|---|---|---|
+| Accept a second band's invitation with an existing account | **Works.** Signed-in Rich opens Mary's link → Join → lands in Mary's band | OB4, through the screens |
+| Different roles per band | **Works.** Chooser shows "Mary and the Mavericks · Member" and "Out of Time · Owner" | OB4; rules per membership (R14) |
+| Chooser on opening; **Home ⋮ → Switch band**; **Home ⋮ → Create another band** | **Works** (Switch only with 2+ bands) | OB4 (Switch). "Create another band" is in the menu, **untested** in the browser |
+| Switching clears the previous band's chat, roster, identity and recipients | **Works** | CH4, but **CH4 calls `ootSwitchBand` with `page.evaluate`** and seeds both memberships (shortcut) |
+| Switching with a band editor open | **Fixed in this release** for the photo/flyer/venue sheets (they now close on switch) | Code only; **no test yet** (MB-2) |
+| A chat draft typed before switching | **Gap:** the composer (`#cin`) isn't cleared, so the draft follows Dana to the other band | Code trace; no test (MB-1) |
+| Which band am I acting in, at Send time? | **Gap:** Home shows the band name; the other tabs don't name the band; the composer says "Message..."; share sheets say "Send to Band Chat" without the band | Code trace (MB-3) |
+| Notifications opening the right band/item | **Not possible yet**: no push for private bands (PH-16), no deep links to a band | — |
+| Reuse my profile (name, portrait) in a new band | Name: typed again on Join (prefilled from the account). Portrait: uploaded per band | OB1 (name prefill) |
+| A personal agenda across bands; private conflict warning | **Not built.** Availability conflicts work **within** one band (AB tests) | — |
+| Developer help needed? | None for join/switch/create. Staging deploy and phones remain (ONB-10, ONB-1) | — |
+
+### 8.2 Improvement 1: the active band is unmistakable
+
+- **Switcher on every main screen:**
+  - band name + logo (from this release's branding) at the top of Home, Calendar, Songs, Setlists, Chat, Mates and Pay
+  - tap to switch; rows like "Out of Time · Member" and "Mary's Band · Admin"
+  - **Join a band** and **Start another band** inside the switcher
+- **Accent colour:**
+  - an optional band colour (band settings)
+  - the written name is always shown; colour is never the only cue
+- **Destinations that name the band:**
+  - composer placeholder **Message Mary's Band** / **Message Avery (Mary's Band)**
+  - share sheets: **Send flyer to Mary's Band**
+  - **No extra confirmation** on each message.
+- **Drafts stay with their band:**
+  - the composer and open editors are saved per `bandId` (local only) and restored when Dana returns
+  - Switching with an editor open (setlist, flyer, availability, proposal) asks "Keep editing in Out of Time / Switch and keep a draft".
+  - Never write to the other band.
+- **Notifications:**
+  - The title starts with the band: **Mary's Band · Friday load-in moved to 5:00**.
+  - The payload carries `{bandId, kind, id}`. Tapping switches to that band (shown on screen, not silent) and opens the item.
+  - Reading clears that band's unread count only.
+  - Mute is per band and per category.
+- **Edge cases:**
+  - **Old notification after leaving a band:** "You're no longer in Mary's Band" (the membership check fails); nothing is shown.
+  - **Notification for an item since deleted:** opens the band with "This gig was removed".
+  - **Two devices:** drafts are per device, by design.
+
+### 8.3 Improvement 2: My week and the private conflict warning
+
+- **My week (personal agenda):**
+  - Built on the client from each band Dana belongs to (her memberships; each read is checked by that band's rules), not a shared collection.
+  - Every item carries its band label.
+  - Tapping an item switches to that band and opens the item.
+  - Bandmates never see Dana's other bands.
+- **Private conflict warning:**
+  - While Dana votes **Yes** on Out of Time's Friday rehearsal, the app checks her other bands' confirmed events and shows **only her**: "You already have a commitment 7–10 PM (Mary's Band)".
+  - She chooses one:
+    - answer Yes anyway
+    - answer No with an optional note
+    - mark herself unavailable (without the reason)
+  - Out of Time receives only her answer or availability. It never receives the other band's name, venue, time or fee.
+- **Profile reuse:**
+  - On Join or Start another band, offer "Use my name and portrait from Out of Time".
+  - Copying makes a new image in the new band's private media (no cross-band reads).
+- **Helping another leader start:**
+  - Dana can Start another band for Mary; Dana is the owner.
+  - **Transfer ownership** (needs ONB-4) makes Mary the owner and Dana an admin or member.
+  - The switcher shows who owns each band.
+
+### 8.4 Acceptance story
+
+- **Setup:** Dana is a **member** of Out of Time and an **admin** of Mary's Band. Both bands have an event on Friday.
+- **Pass:** every step below through the screens on two accounts' phones (emulators), with no `page.evaluate` switching.
+  1. Dana opens **My week**: Friday shows both, each labelled.
+  2. Out of Time's leader proposes Friday 7–10 PM. Dana taps **Yes** and sees the private conflict warning. She answers **Can't make it**; Out of Time's leader sees "Dana: can't" and nothing about Mary's Band.
+  3. Dana replies in Out of Time's chat; the composer says **Message Out of Time**.
+  4. A notification from Mary's Band ("load-in moved") opens Mary's Band and that gig. Out of Time's unread count is unchanged.
+  5. Dana shares a flyer: the sheet says **Send flyer to Mary's Band**, and it lands only there (as CH3 proves for one band).
+  6. A draft typed in Out of Time before switching is still in Out of Time afterwards and never appears in Mary's Band.
+  7. **Neither band can read the other's events, drafts, recipients or artwork** (rules R15.3 and R13 patterns, plus `__fsTop` checks).
+
+### 8.5 What's proven, the gaps, and the smallest release
+
+- **Proven today:**
+  - joining a second band with one account
+  - per-band roles
+  - chooser and Switch band
+  - per-band data isolation (OB4, CH4, R14, R15)
+  - band artwork private per band (BF1, R15.3)
+- **Gaps:**
+  - MB-1 drafts leak across a switch
+  - MB-2 no test of switching with an editor open
+  - MB-3 no band label at Send / share time
+  - MB-4 no push or deep links
+  - MB-5 no My week
+  - MB-6 no cross-band conflict check
+  - MB-7 no profile reuse
+  - MB-8 no ownership transfer
+  - **CH4 uses `page.evaluate` to switch.**
+- **Smallest release that delivers the story:**
+  1. Switcher with name + logo on every tab.
+  2. Band-named composer and share destinations.
+  3. Drafts per band (MB-1).
+  4. Switch-with-editor handling (MB-2).
+  5. My week (client-side, read-only) with the private conflict warning on rehearsal votes.
+  6. **Defer:** push deep links (they need live push, PH-16); acceptance step 4 runs with the in-app inbox until then.
+  7. **Defer:** ownership transfer, unless a pilot band needs it.

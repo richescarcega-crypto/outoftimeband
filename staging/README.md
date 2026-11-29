@@ -94,3 +94,15 @@ Open `https://<staging-project-id>.web.app/?band=<band id>` on a third phone or 
 | P11 | Next day: reopen from icon, still signed in, straight to band | pending | pending |
 | P12 | Password reset email arrives, link works, Continue returns to staging | pending | pending |
 | P13 | Uninvited phone sees "You're not in this band" (optional) | pending | |
+
+## Band photo and flyer checks (pending; added 2026-11-29)
+
+Use fictional images, or photos you're happy to put in a test band.
+
+| # | Check | Samsung (Rich) | iPhone (Sara) |
+|---|---|---|---|
+| P14 | Home → **Add band photo** → choose from Photos/Gallery; crop by dragging and zooming; Save. Sara's Home shows it. | pending | — |
+| P15 | Pick an iPhone **HEIC** photo: converted automatically, or the HEIC help shows | — | pending |
+| P16 | Mates ⋮ → **My portrait** → take a photo with the camera; it shows next to the name on the other phone (Mates and Chat) | pending | pending |
+| P17 | Gig → **Make flyer** → Save → **Download** phone and print; where the file lands (Gallery/Files); print the Letter PNG | pending | pending |
+| P18 | **Send to band chat**: the flyer appears in the other phone's band chat over cellular | pending | pending |

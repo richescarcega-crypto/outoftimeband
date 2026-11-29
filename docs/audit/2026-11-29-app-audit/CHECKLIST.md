@@ -285,7 +285,8 @@ Grouped by milestone, with recommended defaults: [ROADMAP.md §4.3](ROADMAP.md#4
 ## Branding (a second band sees Out of Time)
 
 - [ ] **BR-1** *(B)* Home Facebook and Instagram buttons point to Out of Time's accounts.
-- [ ] **BR-2** *(C)* Flyer backgrounds have Out of Time art baked in, plus a hardcoded tagline; member images and band photos are Out of Time's.
+- [x] **BR-2** *(C)* Flyer backgrounds have Out of Time art baked in, plus a hardcoded tagline; member images and band photos are Out of Time's.
+  - **Fixed for private bands (2026-11-29):** private bands get their own Home photo, logo, portraits and flyer editor (see "Band images and gig flyers" below). Out of Time keeps its templates (BL1).
 - [ ] **BR-3** *(C)* App name, page title, manifest and start URL are "Out of Time"; the logo alt text is "Out of Time".
 - [ ] **BR-4** *(C)* What's New entries are Out of Time's internal release notes.
 
@@ -362,6 +363,7 @@ Grouped by milestone, with recommended defaults: [ROADMAP.md §4.3](ROADMAP.md#4
 - [ ] **COM-4** No offline / Gig mode, error capture, backup/restore drill, CI, or accessibility checks.
 - [ ] **COM-5** No ownership transfer, member-removal UI, whole-band export, billing, cancellation, terms/privacy or account deletion.
 - [ ] **COM-6** Images are bundled Out of Time files or ~1 MB data URLs inside Firestore documents. There is no upload path, and the Home photo presets are tuned per bundled image.
+  - **Partly done:** private bands now upload their own images (BRD below). They are still stored in Firestore records (BRD-2); Cloud Storage needs Blaze.
 - [ ] **COM-7** No Help or support channel.
 
 ## Sign in and start a band (Release A, first usable version)
@@ -403,8 +405,8 @@ Grouped by milestone, with recommended defaults: [ROADMAP.md §4.3](ROADMAP.md#4
   - Band Image
   - flyers
 
-  Each shows "isn't available for your band yet" if reached. Flyers say they're coming with the band branding update.
-  - **Trade-off:** the earlier chat test CH3 had proven that a flyer sent from a private band reached only that band. It now proves the flyer editor stays closed for private bands, because Out of Time's templates carry its artwork. Tests check zero shared reads (`__fsTop` only `bands` + `memberships`). They come back as band features in Release B.
+  Each shows "isn't available for your band yet" if reached.
+  - **Band Image and flyers are back as band features (2026-11-29):** Home **Add band photo** and **Gigs → Make flyer** open the band's own editors. CH3 again proves a flyer sent from a private band reaches only that band's chat. The others remain off.
 - [ ] **ONB-3** *(C)* No screen to make someone an admin or remove a member (`setMemberRole` exists; ISO-14).
 - [ ] **ONB-4** *(C)* No profile edit (name set at sign-up/join), no "leave band", no account deletion, no ownership transfer.
 - [x] **ONB-5** *(B)* During its first ~2 seconds the app returns to Home (r968 start-up behaviour), so a tab tapped immediately after opening is undone. Seen while testing; worth fixing for new users.
@@ -412,7 +414,8 @@ Grouped by milestone, with recommended defaults: [ROADMAP.md §4.3](ROADMAP.md#4
   - **Tests:** SB2 taps Mates immediately after creating a band, and Setlists immediately after reopening; both stay. The onboarding tests no longer wait 2.5 s.
 - [ ] **ONB-6** *(C)* Invitation links use the current page address. In production they must use the public domain (Firebase Hosting, COM-3). Anyone holding a link can join until it expires or is canceled (7 days).
 - [ ] **ONB-7** *(C)* Production needs the `memberships.uid` collection-group index (`workspace-proof/firestore.indexes.json`) and the band rules deployed to a staging project first. The rules file is still marked proof-only.
-- [ ] **ONB-8** *(C)* Empty Home photo panel: the "Your band photo will go here" text is not visible on all layouts; a real placeholder comes with uploads (Release B).
+- [x] **ONB-8** *(C)* Empty Home photo panel: the "Your band photo will go here" text is not visible on all layouts; a real placeholder comes with uploads (Release B).
+  - **Fixed:** owners/admins see an **Add band photo** button; members see "Your band photo will appear here once the bandleader adds one" (BF1, BF2).
 - [ ] **ONB-9** *(B)* The live `index.html` never loads Firebase's sign-in library (`firebase-auth-compat.js`). Only the test build added it, so every emulator test passed.
   - **Staging:** the build adds it.
   - **Production:** any accounts release must add it too (or load it in `index.html`).
@@ -420,3 +423,96 @@ Grouped by milestone, with recommended defaults: [ROADMAP.md §4.3](ROADMAP.md#4
   - **Setup and phone walkthrough:** `staging/README.md`.
   - **Phone results P1–P13:** pending.
 - [ ] **ONB-11** *(P)* iPhone: a Home Screen web app keeps its own sign-in separate from Safari, so after joining in Safari the installed app may ask to sign in once. Confirm on Sara's iPhone (P9). If it happens, add a one-line hint to the join screen.
+
+## Band images and gig flyers (Release B, first working version)
+
+### Built (2026-11-29)
+
+| Group | Tests |
+|---|---|
+| Browser | BF1–BF3, BL1, CH3 (restored) |
+| Rules | R15.1–R15.5 |
+| Unit | BM1–BM3, BF-U1–BF-U4 |
+
+**What the tests prove** (accounts, bands, memberships, gigs, images, venues and flyers all made through the screens):
+- Two fictional bands each add their own artwork from a blank start:
+  - ALPHA Crew: a JPEG photo, a transparent PNG logo and a portrait
+  - BRAVO Unit: WebP AI artwork marked "Made with an AI tool"
+- An iPhone HEIC file is refused with steps to proceed.
+- A bandmate who joins by invitation sees the Home photo, the portrait on Mates and in Chat, and the flyer in band chat on their own phone.
+- Both bands make flyers for gigs at the same fictional venue. Each flyer uses its own band's artwork, name, date and time.
+  - ALPHA's venue details (from a controlled search result, corrected by the bandleader) and approved venue artwork fill in at ALPHA's next gig there.
+  - BRAVO, with no search connected, enters the details by hand. ALPHA's venue memory stays private to ALPHA.
+- ALPHA changes its Home photo. The saved flyer reopens with the approved image and message, and its export is byte-identical.
+- The booking contact shows only in the editor, marked private. It is never on the flyer, the venue record or the export.
+- Long venue name, missing image, venue search unavailable, member vs owner permissions: BF2, BF3.
+- Exports are 1080×1920 JPEG (phone) and 2550×3300 PNG (print, Letter at 300 dpi).
+  - Every text line is measured inside the page.
+  - Samples were inspected by eye: [samples/flyers/](samples/flyers/).
+
+**Shortcuts in these tests:**
+- `?accounts=1` and the emulator build.
+- Files handed to the picker with `setInputFiles`.
+- A fictional search provider injected as `window.OOT_VENUE_PROVIDER`.
+- BF3 deletes one stored image part (rules disabled) to stand in for a lost image.
+- BL1 seeds r968's shared gig and calls `openFlyerForGig` via `page.evaluate`.
+- Layout checks read `_ootFly` via `page.evaluate`.
+- Calendar months are changed with a mouse drag (a swipe on phones).
+
+**Samples:**
+- Test browsers block Google Fonts, so samples use the Arial fallback. On phones the app draws with Russo One / Exo 2, and the editor now waits for those fonts before drawing.
+- The "…PHOTO" fragment at the top of ALPHA's phone sample is a label inside the fictional test photo, kept by the 1.15× crop.
+
+### Open items
+
+- [ ] **BRD-1** *(P)* Real phones (Samsung Chrome, iPhone Safari):
+  - choosing from Photos and the camera
+  - what iPhone does with HEIC when a page accepts only JPEG/PNG/WebP (Safari often converts on pick; if it doesn't, the HEIC help shows)
+  - crop drag and zoom by touch
+  - **Download** on iPhone (goes to Files, or opens the image)
+  - printing the Letter PNG from a phone
+  - flyer images in chat on cellular
+
+  **Proof:** staging walkthrough rows added to `staging/README.md` when the staging project exists.
+- [ ] **BRD-2** *(C)* Images live in Firestore records (originals in ≤ 700 KB parts; Home 1200×900 ≈ 100–300 KB). Every Home open reads the rendition.
+  - **Who gets stuck:** a band with many large uploads, or members on slow data.
+  - **Fix:** move files to Cloud Storage (needs Blaze) with CDN caching; keep the same `media` metadata.
+  - **Proof:** the same BF tests against the Storage emulator.
+- [ ] **BRD-3** *(B)* Home photo and logo can't be picked from the band's existing images, re-cropped, or deleted. `OOT_MEDIA.recrop` exists but has no screen.
+  - **Who gets stuck:** a bandleader who wants to reframe the Home photo must upload it again.
+  - **Proof:** a browser test re-crops from the kept original and the Home rendition changes while the original doesn't.
+- [ ] **BRD-4** *(C)* Location data removal relies on re-encoding through a canvas. It is not proven with a GPS-tagged photo, because the fictional fixtures have no EXIF.
+  - **Proof:** a fixture with GPS EXIF; assert the stored original has no APP1/Exif segment.
+- [ ] **BRD-5** *(B)* A saved flyer isn't flagged when the gig's date, time or venue changes afterwards.
+  - **Who gets stuck:** a bandleader re-sends an outdated flyer.
+  - **Fix:** compare the saved text with `gigText()` and show "The gig changed since this flyer was approved".
+  - **Proof:** edit the set time, reopen the flyer, see the notice.
+- [ ] **BRD-6** *(C)* Venue memory matches by venue name. A misspelling creates a second venue, and there is no screen to list, edit, merge or delete venues (owners/admins may delete in the rules).
+- [ ] **BRD-7** *(C)* Any member (not guests) can save a flyer, which records them as the approver.
+  - **Decision needed:** should only owners/admins approve, with members saving drafts?
+- [ ] **BRD-8** *(C)* Live venue search is not connected. Requirements and published prices are in ROADMAP 3.2b: Google Places needs a billing account; both need a server-side proxy. Manual entry works end to end.
+- [ ] **BRD-9** *(C)* Tapping a member's portrait on Mates doesn't enlarge it in private bands (the r968 viewer only knows Out of Time's images).
+- [ ] **BRD-10** *(C)* Not built: PDF and A4 export, a square feed format, a QR code, a contrast check, flyer version history (one saved design per gig), a band accent colour, and a copyable caption.
+
+
+## Musicians in multiple bands (ROADMAP section 8)
+
+- [ ] **MB-1** *(B)* A half-typed chat message isn't cleared when switching bands (`ootSwitchBand` clears messages, not the composer `#cin`).
+  - **Who gets stuck:** Dana starts a note to Out of Time, switches to Mary's Band, taps Send — it goes to Mary's Band.
+  - **Fix:** drafts saved per band.
+  - **Proof:** type, switch, check the composer is empty, switch back, and the draft returns.
+- [ ] **MB-2** *(C)* Switching bands now closes the band photo, flyer and venue sheets (this release), but no test switches with an editor open, and other editors (setlist, availability) aren't covered.
+  - **Proof:** open each editor, switch through Home ⋮ → Switch band, check nothing is written to either band.
+- [ ] **MB-3** *(B)* The active band isn't named at the moment of acting:
+  - only Home shows the band name
+  - the composer says "Message..."
+  - share sheets say "Send to Band Chat"
+
+  **Fix:** a switcher on every tab and band-named destinations.
+- [ ] **MB-4** *(C)* No push, so no notification can open a specific band and item (PH-16).
+- [ ] **MB-5** *(C)* No personal "My week" across bands.
+- [ ] **MB-6** *(C)* No private cross-band conflict warning; conflicts are checked within one band only (AB tests).
+- [ ] **MB-7** *(C)* Name and portrait aren't offered for reuse when joining or starting another band (the name is prefilled from the account; the portrait is per band).
+- [ ] **MB-8** *(C)* Test shortcut: CH4 switches bands with `page.evaluate(ootSwitchBand)` and seeds both memberships.
+  - OB4 proves Switch band through the menu.
+  - "Create another band" from the Home menu has no browser test.

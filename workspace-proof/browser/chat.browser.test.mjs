@@ -248,10 +248,9 @@ test('CH2 share to a member: recipients are the band roster; only the two partic
 });
 
 // ── 3. Flyer to band chat ─────────────────────────────────────────────────
-test('CH3 private bands: Make flyer explains it is coming with band branding; nothing is posted or saved', async () => {
-  // Out of Time's flyer templates carry its artwork, so they are off for other bands
-  // (CHECKLIST ONB-2; venue-aware band flyers: ROADMAP 3.2a). Earlier, this test proved
-  // a flyer sent from a private band reached only that band's chat.
+test('CH3 private bands: a saved gig flyer sent from Make flyer reaches only that band\'s chat', async () => {
+  // Restored: earlier this proved Out of Time's flyer reached only the sending band. Band
+  // flyers now come from the band's own editor (js/oot-band-flyer.js), with no Out of Time art.
   await resetData();
   const before = await sharedChat();
   const a1 = await newMusicianPage('CH3-a1', server.origin);
@@ -263,9 +262,21 @@ test('CH3 private bands: Make flyer explains it is coming with band branding; no
   await a1.page.locator('#cal-drawer .cal-event-detail-card .cal-event-title').first().click();
   await a1.page.waitForSelector('#gig-detail-modal.on #r366-gig-flyer');
   await a1.page.click('#r366-gig-flyer');
-  await waitForToast(a1.page, (t) => t.text.startsWith('Flyers for your band are coming with the band branding update.'));
+  await a1.page.waitForSelector('#oot-flyer .fly-canvas');
   assert.equal(await a1.page.evaluate(() => document.getElementById('flyer-modal').classList.contains('on')), false, 'Out of Time flyer editor not opened');
-  assert.deepEqual(await listDocs(testEnv, `bands/${ALPHA}/messages`), {});
+  assert.equal(await a1.page.inputValue('#oot-flyer .fly-text[data-key="band"]'), 'ALPHA Crew');
+  assert.equal(await a1.page.inputValue('#oot-flyer .fly-text[data-key="venue"]'), 'ALPHA Hall');
+  await a1.page.click('#oot-flyer .fly-save');
+  await waitForToast(a1.page, (t) => t.text === 'Flyer saved');
+  await a1.page.click('#oot-flyer .fly-send');
+  await a1.page.click('#app-confirm-ok');
+  await waitForToast(a1.page, (t) => t.text === 'Flyer posted to band chat');
+  const alpha = Object.values(await listDocs(testEnv, `bands/${ALPHA}/messages`));
+  assert.equal(alpha.length, 1);
+  assert.equal(alpha[0].imageKind, 'flyer');
+  assert.ok(String(alpha[0].image).startsWith('data:image/jpeg'), 'the saved export is posted');
+  assert.equal(alpha[0].who, 'a1');
+  assert.deepEqual(await listDocs(testEnv, `bands/${BRAVO}/messages`), {}, 'nothing in BRAVO');
   await assertNoSharedChatAccess(a1.page, 'flyer');
   await a1.ctx.close();
   assert.deepEqual(await sharedChat(), before);

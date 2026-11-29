@@ -367,7 +367,7 @@ describe('R6 band agendas and gig debriefs', () => {
 
   test('R6.2 only listed collections have band copies', () => {
     assert.throws(() => paths.bandCollection(NEON, 'announcements'), /Not a band-scoped collection/);
-    assert.deepEqual(ACCESS.BAND_SCOPED_COLLECTIONS, ['setlists', 'events', 'gigdetails', 'gigdebriefs', 'agendas', 'library', 'songdetails', 'pay', 'contacts', 'activity']);
+    assert.deepEqual(ACCESS.BAND_SCOPED_COLLECTIONS, ['setlists', 'events', 'gigdetails', 'gigdebriefs', 'agendas', 'library', 'songdetails', 'pay', 'contacts', 'activity', 'venues', 'flyers']);
   });
 });
 
@@ -967,5 +967,72 @@ describe('R14 create a band, invite and join through the rules', () => {
     assert.deepEqual((await SETUP.myBands(as(MARY), MARY)).map((x) => x.name), ['Mary and the Mavericks']);
     await assertFails(as(MARY).collectionGroup('memberships').where('uid', '==', RICH).get(), 'can\'t list someone else\'s bands');
     assert.deepEqual(await SETUP.myBands(as(OUT), OUT), []);
+  });
+});
+
+// ── 15. Band images, venues and flyers (js/oot-media.js, js/oot-band-flyer.js) ──
+describe('R15 band images, venues and flyers', () => {
+  const P = (b, rest) => `bands/${b}/${rest}`;
+  const asset = (by, kind, extra) => Object.assign({ kind, mime: 'image/jpeg', width: 1200, height: 900, hasAlpha: false, uploadedBy: by, createdAt: 1, rights: true, credit: '', source: 'upload', parts: 1, crops: {}, renditions: {}, updatedBy: by, updatedAt: 1 }, extra || {});
+  const part = (id, by, data) => ({ assetId: id, part: 0, data: data || 'data:image/jpeg;base64,AAAA', mime: 'image/jpeg', createdBy: by });
+  async function upload(member, band, id, kind) {
+    const db = dbAs(member);
+    const batch = db.batch();
+    batch.set(db.doc(P(band, 'media/' + id)), asset(member.memberId, kind));
+    batch.set(db.doc(P(band, 'mediaData/' + id + '__orig__0')), part(id, member.memberId));
+    return batch.commit();
+  }
+  test('R15.1 owners/admins add band photos, logos and artwork; members add only their own portrait; rights must be confirmed', async () => {
+    await assertSucceeds(upload(MEMBERS.nlOwner, NEON, 'p1', 'photo'));
+    await assertSucceeds(upload(MEMBERS.nlAdmin, NEON, 'l1', 'logo'));
+    await assertSucceeds(upload(A, NEON, 'pt1', 'portrait'));
+    await assertFails(upload(A, NEON, 'p2', 'photo'), 'members can\'t change the band\'s images');
+    await assertFails(upload(MEMBERS.nlGuest, NEON, 'pt2', 'portrait'), 'guests don\'t upload');
+    await assertFails(dbAs(MEMBERS.nlOwner).doc(P(NEON, 'media/p3')).set(asset('nl1', 'photo', { rights: false })), 'rights confirmation required');
+    await assertFails(dbAs(MEMBERS.nlOwner).doc(P(NEON, 'media/p4')).set(asset('nl2', 'photo')), 'uploader recorded truthfully');
+    await assertFails(dbAs(MEMBERS.nlOwner).doc(P(NEON, 'media/p5')).set(asset('nl1', 'video')), 'images only');
+    await assertFails(dbAs(MEMBERS.nlOwner).doc(P(NEON, 'media/p1')).delete(), 'images are never deleted (saved flyers rely on them)');
+  });
+  test('R15.2 image data: only for an image you uploaded (or an admin), never rewritten, size-capped', async () => {
+    await assertSucceeds(upload(A, NEON, 'pt1', 'portrait'));
+    await assertFails(dbAs(B).doc(P(NEON, 'mediaData/pt1__portrait_1')).set(part('pt1', B.memberId)), 'not your image');
+    await assertFails(dbAs(A).doc(P(NEON, 'mediaData/pt1__orig__0')).set(part('pt1', A.memberId, 'x')), 'parts are write-once');
+    await assertFails(dbAs(A).doc(P(NEON, 'mediaData/zz__orig__0')).set(part('zz', A.memberId)), 'no data without its image record');
+    await assertFails(dbAs(A).doc(P(NEON, 'mediaData/other__x')).set(part('pt1', A.memberId)), 'id must belong to the image');
+    await assertSucceeds(dbAs(MEMBERS.nlOwner).doc(P(NEON, 'media/pt1')).update({ crops: { portrait: { x: 0, y: 0, w: 1, h: 1 } }, updatedBy: 'nl1', updatedAt: 2 }), 'admins can re-crop');
+    await assertFails(dbAs(B).doc(P(NEON, 'media/pt1')).update({ crops: {}, updatedBy: B.memberId, updatedAt: 2 }), 'other members cannot');
+    await assertFails(dbAs(A).doc(P(NEON, 'media/pt1')).update({ kind: 'photo', updatedBy: A.memberId, updatedAt: 2 }), 'kind is fixed');
+  });
+  test('R15.3 each band\'s images, branding, venues and flyers are private to that band', async () => {
+    await assertSucceeds(upload(MEMBERS.nlOwner, NEON, 'p1', 'photo'));
+    await assertSucceeds(dbAs(MEMBERS.nlOwner).doc(P(NEON, 'branding/current')).set({ homePhoto: { assetId: 'p1' }, updatedBy: 'nl1', updatedAt: 1 }));
+    await assertSucceeds(dbAs(A).doc(P(NEON, 'venues/v1')).set({ name: 'Harbor Lights', street: '200 Pier Rd', city: 'Port Fiction', phone: '', website: '', source: { kind: 'manual' }, artworkAssetId: null, artworkApproved: false, updatedBy: A.memberId, updatedAt: 1, createdAt: 1 }));
+    await assertSucceeds(dbAs(A).doc(P(NEON, 'flyers/gig-1')).set({ gigId: '1', design: 'custom', text: { band: 'The Neon Lanterns' }, export: 'data:image/jpeg;base64,AAAA', updatedBy: A.memberId, updatedAt: 1 }));
+    for (const path of ['media/p1', 'mediaData/p1__orig__0', 'branding/current', 'venues/v1', 'flyers/gig-1']) {
+      await assertSucceeds(dbAs(B).doc(P(NEON, path)).get(), 'bandmate reads ' + path);
+      await assertFails(dbAs(MEMBERS.vsOwner).doc(P(NEON, path)).get(), 'other band cannot read ' + path);
+      await assertFails(dbAs(MEMBERS.nlRemoved).doc(P(NEON, path)).get(), 'removed member cannot read ' + path);
+      await assertFails(dbSignedOut().doc(P(NEON, path)).get(), 'signed out cannot read ' + path);
+    }
+    await assertFails(upload(MEMBERS.vsOwner, NEON, 'x1', 'photo'), 'other band cannot upload');
+  });
+  test('R15.4 the default images are owner/admin only; venue records hold public details only', async () => {
+    await assertFails(dbAs(A).doc(P(NEON, 'branding/current')).set({ homePhoto: { assetId: 'p1' }, updatedBy: A.memberId, updatedAt: 1 }));
+    await assertFails(dbAs(MEMBERS.nlOwner).doc(P(NEON, 'branding/other')).set({ updatedBy: 'nl1' }));
+    const v = { name: 'Harbor Lights', street: '', city: '', phone: '', website: '', source: { kind: 'manual' }, artworkAssetId: null, artworkApproved: false, updatedBy: A.memberId, updatedAt: 1, createdAt: 1 };
+    await assertFails(dbAs(A).doc(P(NEON, 'venues/v2')).set({ ...v, bookingContact: 'Morgan 555-0142' }), 'no private booking contact on the venue');
+    await assertFails(dbAs(A).doc(P(NEON, 'venues/v3')).set({ ...v, name: '' }));
+    await assertFails(dbAs(MEMBERS.nlGuest).doc(P(NEON, 'venues/v4')).set({ ...v, updatedBy: 'nl5' }));
+    await assertSucceeds(dbAs(A).doc(P(NEON, 'venues/v1')).set(v));
+    await assertFails(dbAs(A).doc(P(NEON, 'venues/v1')).delete());
+    await assertFails(dbAs(A).doc(P(NEON, 'flyers/gig-2')).set({ design: 'custom', export: 'x'.repeat(1000001), updatedBy: A.memberId, updatedAt: 1 }), 'export capped');
+    await assertFails(dbAs(MEMBERS.nlGuest).doc(P(NEON, 'flyers/gig-2')).set({ design: 'custom', updatedBy: 'nl5', updatedAt: 1 }));
+  });
+  test('R15.5 a member may set their own portrait on their roster profile, not someone else\'s', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      for (const m of [A, B]) await ctx.firestore().doc(paths.rosterMember(m.bandId, m.memberId)).set({ name: m.displayName, status: 'active', role: m.role, uid: m.uid });
+    });
+    await assertSucceeds(dbAs(A).doc(paths.rosterMember(NEON, A.memberId)).update({ portraitAssetId: 'pt1' }));
+    await assertFails(dbAs(A).doc(paths.rosterMember(NEON, B.memberId)).update({ portraitAssetId: 'pt1' }));
   });
 });
