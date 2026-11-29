@@ -93,7 +93,7 @@ test('U7 index.html routes setlists through the store and defaults to r968 legac
   }
   // Songs: every direct shared library / songdetails / songpersonal access must sit in a
   // function that checks _ootIsBandMode() before it (legacy-only branch).
-  for (const name of ['library', 'songdetails', 'songpersonal', 'messages', 'reactions', 'members', 'proposals', 'activity']) {
+  for (const name of ['library', 'songdetails', 'songpersonal', 'messages', 'reactions', 'members', 'proposals', 'activity', 'availability']) {
     // (pay/contacts: checked below — no direct access left at all)
     const re = new RegExp(`collection\\(\\s*['"]${name}['"]\\s*\\)`, 'g');
     let m;

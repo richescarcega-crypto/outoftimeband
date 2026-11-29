@@ -866,3 +866,43 @@ describe('R12 voters follow the membership; canceling a confirmed rehearsal; not
     await assertFails(dbAs(A).doc(mine).delete());
   });
 });
+
+// ── 13. Availability (blackout events): own entries, admin corrections, band blackouts ──
+describe('R13 availability entries', () => {
+  const AV = require('../../js/oot-availability.js');
+  const ev = (b, id) => paths.bandCollection(b, 'events') + '/' + id;
+  const entry = (who, by, extra) => AV.buildEntries(Object.assign({ ids: ['x'], dates: ['2026-12-03'], scope: 'member', member: { id: who, name: who }, me: by, now: 1 }, extra || {}))[0];
+  test('R13.1 a member writes and removes only their own; another member cannot change it', async () => {
+    await assertSucceeds(dbAs(A).doc(ev(NEON, 'av-1')).set(entry(A.memberId, A.memberId, { startTime: '18:00', endTime: '23:00' })));
+    await assertFails(dbAs(B).doc(ev(NEON, 'av-1')).set(entry(A.memberId, B.memberId)), 'not your entry');
+    await assertFails(dbAs(B).doc(ev(NEON, 'av-1')).update({ note: 'changed', updatedBy: B.memberId }));
+    await assertFails(dbAs(B).doc(ev(NEON, 'av-1')).set({ ...entry(B.memberId, B.memberId), type: 'gig' }), 'cannot take it over');
+    await assertFails(dbAs(B).doc(ev(NEON, 'av-1')).delete());
+    await assertFails(dbAs(B).doc(ev(NEON, 'av-2')).set(entry(A.memberId, B.memberId)), 'cannot create one for someone else');
+    await assertFails(dbAs(A).doc(ev(NEON, 'av-3')).set({ ...entry(A.memberId, A.memberId), updatedBy: B.memberId }), 'writer must be recorded truthfully');
+    await assertFails(dbAs(MEMBERS.nlGuest).doc(ev(NEON, 'av-4')).set(entry('nl5', 'nl5')));
+    await assertSucceeds(dbAs(A).doc(ev(NEON, 'av-1')).delete(), 'members can remove their own');
+  });
+  test('R13.2 owners/admins correct a bandmate\'s entry on their behalf (marked); band blackouts are owner/admin only', async () => {
+    await assertSucceeds(dbAs(A).doc(ev(NEON, 'av-1')).set(entry(A.memberId, A.memberId)));
+    const fixed = entry(A.memberId, MEMBERS.nlAdmin.memberId, { startTime: '18:00', endTime: '19:00' });
+    assert.equal(fixed.onBehalf, true);
+    await assertSucceeds(dbAs(MEMBERS.nlAdmin).doc(ev(NEON, 'av-1')).set(fixed));
+    await assertFails(dbAs(MEMBERS.nlAdmin).doc(ev(NEON, 'av-1')).set({ ...fixed, onBehalf: false }), 'an on-behalf edit must say so');
+    await assertSucceeds(dbAs(MEMBERS.nlOwner).doc(ev(NEON, 'av-1')).delete());
+    const band = AV.buildEntries({ ids: ['b'], dates: ['2026-12-05'], scope: 'band', me: 'nl2', now: 1 })[0];
+    await assertSucceeds(dbAs(MEMBERS.nlAdmin).doc(ev(NEON, 'band-1')).set(band));
+    await assertFails(dbAs(A).doc(ev(NEON, 'band-2')).set({ ...band, updatedBy: A.memberId }));
+    await assertFails(dbAs(A).doc(ev(NEON, 'band-1')).delete());
+    // Same record id in the other band is separate.
+    await assertFails(dbAs(MEMBERS.nlAdmin).doc(ev(VELVET, 'av-1')).set(entry('vs2', 'nl2')));
+  });
+  test('R13.3 losing admin while editing: the next save on someone else\'s entry is refused', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      for (const m of Object.values(MEMBERS)) await ctx.firestore().doc(paths.rosterMember(m.bandId, m.memberId)).set({ name: m.displayName, status: m.status, role: m.role, uid: m.uid });
+    });
+    await assertSucceeds(dbAs(A).doc(ev(NEON, 'av-1')).set(entry(A.memberId, A.memberId)));
+    await assertSucceeds((await openAs(MEMBERS.nlOwner)).setMemberRole(MEMBERS.nlAdmin.uid, 'member'));
+    await assertFails(dbAs(MEMBERS.nlAdmin).doc(ev(NEON, 'av-1')).set(entry(A.memberId, 'nl2')));
+  });
+});

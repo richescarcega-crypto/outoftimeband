@@ -786,14 +786,14 @@ test('RS10 conflicts are shown before confirming (can\'t, maybe, no answer, mark
   await avery.page.waitForSelector('#reh-sheet .reh-confirm-option');
   const sheet = await avery.page.$$eval('#reh-sheet .reh-confirm-option', (els) => els.map((e) => Array.from(e.querySelectorAll('.reh-conflict')).map((x) => x.innerText)));
   assert.deepEqual(sheet, [
-    ['Blake Alpha — Maybe', 'Dana Both — No answer yet, Marked unavailable (Dana — family visit)'],
-    ['Blake Alpha — Can\'t make this date', 'Dana Both — No answer yet']
+    ['Blake Alpha — Voted Maybe', 'Dana Both — Unavailable all day · No answer yet'],
+    ['Blake Alpha — Voted Can\'t', 'Dana Both — No answer yet']
   ]);
   await shot(avery.page, 'rs10-confirm-conflicts');
   // Choosing the first date anyway: the dialog repeats the names and reasons; it can still be confirmed.
   await avery.page.locator('#reh-sheet .reh-confirm-option').first().click();
   const msg = await confirmDialog(avery.page, /Confirm rehearsal\?/);
-  assert.match(msg, /Conflicts on this date:\nBlake Alpha — Maybe\nDana Both — No answer yet, Marked unavailable \(Dana — family visit\)\n\nYou can still confirm it\./);
+  assert.match(msg, /Conflicts on this date:\nBlake Alpha — Voted Maybe\nDana Both — Unavailable all day · No answer yet\n\nYou can still confirm it\./);
   await waitForToast(avery.page, (t) => t.text.startsWith('Rehearsal confirmed') && isSuccess(t));
   assert.ok(await readDoc(testEnv, `bands/${ALPHA}/events/reh-${SAME_ID}`));
   for (const s of [blake, avery]) await s.ctx.close();

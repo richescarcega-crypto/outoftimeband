@@ -24,7 +24,10 @@
 | Roster profiles (name, instrument, colour) | add, edit, remove | add, edit, remove | edit own name/instrument/colour | edit own name/instrument/colour | **UI stricter:** every roster edit says "isn't available for private bands yet" (ISO-14). |
 | Role on the roster (who can vote) | change others', with the membership | same as owner | ⛔ | ⛔ | The profile's role mirrors the membership. A change must write both together (`setMemberRole`), or the rules refuse it (R12.1). No screen yet; tested from the app code. |
 | Setlists | ✅ all | ✅ all | create, edit; delete own | read | **UI looser:** Delete Setlist, create and edit are shown to everyone. The database refuses, and an error toast appears *(code)*. |
-| Calendar events (gigs, rehearsals, blackouts) | ✅ all | ✅ all | create, edit; ⛔ delete | read | **UI looser:** Delete is offered to members. Tested in RS6: the member sees "Not saved — You don't have permission".<br>**Both ways:** a blackout for another member needs the r968 admin flag, which nobody has in a private band. The database would let any member write it. |
+| Calendar events (gigs, rehearsals) | ✅ all | ✅ all | create, edit; ⛔ delete | read | **UI looser:** Delete is offered to members on gigs (rehearsals from proposals use Cancel rehearsal, owners/admins only). |
+| **Availability: own entries** | ✅ | ✅ | add, edit, remove own | ⛔ | **Match** (AB1–AB4, R13). |
+| **Availability: a bandmate's entry** | correct/remove, labeled "on behalf", recorded | same as owner | ⛔ | ⛔ | **Match.** The editor is read-only for members, and a demoted admin's open editor locks (AB3, R13.3). |
+| **Whole-band blackout** | ✅ | ✅ | ⛔ | ⛔ | **Match** (AB2, R13.2). |
 | Gig details, agendas, debriefs | ✅ all | ✅ all | edit; ⛔ delete | read | Same as events *(code)*. |
 | Song library | ✅ all | ✅ all | add, edit; ⛔ delete | read | **UI looser:** "Delete from library" is shown to members *(code)*. |
 | Personal song notes | own | own | own | own | Private by design. Owners and admins cannot read them (rules R3). |
@@ -43,7 +46,7 @@
 
 ## How the app decides "admin" today
 
-- **Rehearsals** (this change) use the band role from the membership: owner or admin, plus the person who proposed it.
+- **Rehearsals and availability** use the band role. For availability it is read live from the roster, which mirrors the membership, so a demotion takes effect in an open editor.
 - **Everywhere else**, `isMeAdmin()` / `_isAdmin()` still read the r968 `admin` flag on Out of Time's member records.
   - Private-band roster profiles have no such flag, so these checks are false for everyone.
   - Admin-only r968 screens (Member Activity, Notification Log, notification policy, blackouts for another member) never appear in a private band.
@@ -58,7 +61,7 @@
 |---|---|---|
 | Rehearsal proposals | Owners/admins edit, cancel, confirm and remind on any open proposal. | **Done in this change.** |
 | Confirmed rehearsal on Calendar | **Done:** owners/admins have **Cancel rehearsal** with details, notices and history. The member who proposed it can't cancel it. | Decide whether the proposer may (DEC-11). |
-| Blackouts for another member | Nobody can, in a private band. | Owner/admin can post a blackout on a member's behalf (as r968 intended). |
+| Availability for another member | **Done:** owners/admins correct or remove a bandmate's entry with an explicit label; it is recorded on the entry and in Band Activity. | Decide whether they should (DEC-15). |
 | Band chat | Nobody can remove another person's message. | Owner/admin hide or delete for moderation. |
 | Pay | Rules allow owner/admin edit/delete, but there is no screen. | Add edit/delete for owners/admins (PAY-1). |
 | Roster | Rules allow owner/admin edits, but the app has no editor. | Roster editor for owners/admins (ISO-14). |

@@ -19437,6 +19437,7 @@ body.light #whats-new-skip-pill{
 <script src="js/flyer-layer-helpers.js"></script>
 <script src="js/calendar-date-helpers.js"></script>
 <script src="js/oot-money.js"></script>
+<script src="js/oot-availability.js"></script>
 <script src="js/oot-rehearsal.js"></script>
 <script src="js/oot-band-access.js"></script>
 <script src="js/oot-setlist-store.js"></script>
@@ -26542,7 +26543,7 @@ function _ootListenBandChat(){
     members = JSON.parse(JSON.stringify(st.roster()));
     // Who can vote changed (joined, left, role changed): redraw every proposal count/badge.
     var rosterSig = members.map(function(m){ return m.id + ':' + m.role; }).join('|');
-    if(rosterSig !== _ootRosterSig){ _ootRosterSig = rosterSig; try { _ootAfterProposalsChange(); } catch(e){} }
+    if(rosterSig !== _ootRosterSig){ _ootRosterSig = rosterSig; try { _ootAfterProposalsChange(); } catch(e){} try { _ootAvRefreshEditor(); } catch(e){} }
     reactions = st.reactions();
     _ootApplyMsgRows(st.messages());
     var sb = document.getElementById('sc-band');
@@ -27147,6 +27148,8 @@ function ootSwitchBand(bandId){
   try { var _rn = document.getElementById('reh-notice'); if(_rn) _rn.remove(); } catch(e){}
   _activityCache = {};
   _ootRosterSig = '';
+  _ootAvEditor = null;
+  availability = [];
   proposalChangeVoteOpen = {};
   msgs = [];
   reactions = {};
@@ -27362,6 +27365,9 @@ function listenContacts(){
 var _availHasInit = false;
 var _knownAvailIds = {};
 function listenAvailability(){
+  // Private bands: unavailability is the band's blackout entries (bands/{b}/events); the
+  // r968 shared list is never read.
+  if(_ootIsBandMode()){ availability = []; return; }
   db.collection('availability').orderBy('date').onSnapshot(function(snap){
     var newAvail = [];
     availability=[];
@@ -28715,6 +28721,7 @@ function _ootRehCard(p, st){
       (o.isNew && open ? '<span class="reh-new" style="font-size:9px;font-family:Russo One,sans-serif;color:#f5c518;border:1px solid #f5c518;border-radius:4px;padding:1px 5px;" title="' + _ootRehEsc(o.replaces ? 'Changed from ' + o.replaces : 'Added after the proposal was posted') + '">' + (o.replaces ? 'CHANGED' : 'NEW') + '</span>' : '') +
       (confirmed ? '<span style="font-size:9px;font-family:Russo One,sans-serif;color:#06d6a0;">CONFIRMED</span>' : '') + '</div>' +
       '<div class="reh-opt-tally" style="font-size:10.5px;color:#c5cee0;margin:4px 0 5px;">' + o.yes.length + ' yes · ' + o.maybe.length + ' maybe · ' + o.no.length + ' can\'t · ' + o.none.length + ' no answer</div>' +
+      _ootRehUnavailableHtml(p, o.id) +
       '<div style="display:flex;flex-wrap:wrap;gap:4px;">' + people + '</div>';
     card.appendChild(row);
   });
@@ -29112,25 +29119,24 @@ function _ootRenderBandActivity(){
     host.appendChild(d);
   });
 }
-/** Band blackout events (Calendar "unavailable" entries), mapped to roster member ids. */
-function _ootRehBlackouts(){
-  return (events || []).filter(function(ev){ return ev && ev.type === 'blackout' && ev.date; }).map(function(ev){
-    var mid = '';
-    var byId = (members || []).find(function(m){ return ev.memberId != null && String(m.id) === String(ev.memberId); });
-    if(byId) mid = byId.id;
-    else {
-      var nm = String(ev.memberName || '').trim().toLowerCase();
-      var byName = nm ? (members || []).find(function(m){ return String(m.name || '').trim().toLowerCase() === nm; }) : null;
-      if(byName) mid = byName.id;
-    }
-    return { memberId: mid, date: ev.date, title: ev.title || '' };
-  }).filter(function(b){ return b.memberId; });
+/** Who is unavailable for one option of a proposal (times only; notes stay on the Calendar). */
+function _ootRehUnavailableHtml(p, optionId){
+  var u = _ootRehUnavailable(p, optionId);
+  var parts = u.band.map(function(l){ return 'Whole band (' + l + ')'; }).concat(Object.keys(u.byMember).filter(function(mid){
+    return window.OOT_REHEARSAL.voterIds(members || []).indexOf(String(mid)) >= 0;
+  }).map(function(mid){ return _ootRehName(mid) + ' (' + u.byMember[mid].join(', ') + ')'; }));
+  return parts.length ? '<div class="reh-unavail" style="font-size:10.5px;color:#ff9aa5;margin:0 0 5px;">Unavailable: ' + _ootRehEsc(parts.join(' · ')) + '</div>' : '';
 }
-/** "Name — reason, reason" for everyone with a conflict on one date (votes and blackouts). */
+function _ootRehUnavailable(p, optionId){
+  var o = ((p && p.options) || []).find(function(x){ return String(x.id) === String(optionId); });
+  return o ? window.OOT_AVAILABILITY.unavailableFor(o, _ootAvEntries()) : { byMember: {}, band: [] };
+}
+/** Lines for the confirm step: "Dana Both — Unavailable 6:00 PM–11:00 PM · Voted Yes". */
 function _ootRehConflictLines(p, optionId){
-  return window.OOT_REHEARSAL.conflictsFor(p, optionId, members || [], _ootRehBlackouts()).map(function(c){
-    return _ootRehName(c.memberId) + ' — ' + c.reasons.join(', ');
-  });
+  var R = window.OOT_REHEARSAL;
+  var c = R.conflictsFor(p, optionId, members || [], _ootRehUnavailable(p, optionId));
+  var lines = c.band.map(function(l){ return 'Whole band — Band blackout ' + l; });
+  return lines.concat(c.members.map(function(m){ return R.conflictLine(m, _ootRehName(m.memberId)); }));
 }
 
 // ── Confirmed rehearsals: Cancel rehearsal (Calendar) and cancellation notices ──
@@ -29202,6 +29208,182 @@ function _ootRehShowNotices(st){
   };
   box.appendChild(okb);
   ov.appendChild(box);
+}
+// ── PRIVATE-BAND AVAILABILITY (js/oot-availability.js) ───────────────────────
+// Personal unavailability and whole-band blackouts are Calendar blackout entries in
+// bands/{b}/events (one per day). Musicians manage their own; owners/admins can correct
+// a bandmate's entry ("on behalf", recorded) and add whole-band blackouts. The database
+// rules enforce the same. The r968 shared `availability` list is not used.
+var _ootAvEditor = null;   // { ev, draft, roleAtOpen }
+
+/** My live band role: the roster mirrors the membership, so a role change shows up at once. */
+function _ootMyBandRole(){
+  var me = (members || []).find(function(m){ return String(m.id) === String(ME); });
+  if(me && me.role) return me.role;
+  try { var s = _ootSetlistStore().session(); return s ? s.role : null; } catch(e){ return null; }
+}
+function _ootAvIsAdmin(){ var r = _ootMyBandRole(); return r === 'owner' || r === 'admin'; }
+
+function _ootOpenAvailabilitySheet(ev){
+  var AV = window.OOT_AVAILABILITY;
+  var isNew = !ev;
+  var me = String(ME);
+  var scope = ev ? AV.scopeOf(ev) : 'member';
+  _ootAvEditor = {
+    ev: ev || null,
+    roleAtOpen: _ootMyBandRole(),
+    draft: {
+      who: scope === 'band' ? 'band' : String((ev && ev.memberId) || me),
+      start: ev ? ev.date : fD(CY, CM, sDay), end: '',
+      startTime: (ev && ev.startTime) || '', endTime: (ev && ev.endTime) || '', note: (ev && ev.note) || ''
+    }
+  };
+  _r368SetDetailFit('blackout');
+  document.getElementById('gd-title').textContent = isNew ? 'Mark Unavailable' : 'Edit Unavailability';
+  _ootAvRender();
+  opM('gig-detail-modal');
+}
+/** Draws (or redraws after a role change) the editor from the current draft. */
+function _ootAvRender(){
+  var st = _ootAvEditor;
+  var b = document.getElementById('gd-body');
+  if(!st || !b) return;
+  var AV = window.OOT_AVAILABILITY;
+  var d = st.draft;
+  var admin = _ootAvIsAdmin();
+  var role = _ootMyBandRole();
+  var me = String(ME);
+  var target = d.who === 'band' ? { scope: 'band' } : { scope: 'member', memberId: d.who };
+  var canThis = AV.canEdit(target, me, role) && (!st.ev || AV.canEdit(st.ev, me, role));
+  b.innerHTML = '';
+  b.setAttribute('data-av-editor', '1');
+  function label(text){ var l = document.createElement('label'); l.style.cssText = 'font-size:10px;color:#ff4757;font-family:Russo One,sans-serif;display:block;margin-bottom:3px;letter-spacing:1px;'; l.textContent = text; return l; }
+  function field(text, key, type, ph){
+    var w = document.createElement('div'); w.style.cssText = 'margin-bottom:8px;flex:1;min-width:0;';
+    w.appendChild(label(text));
+    var i = document.createElement('input'); i.className = 'mi av-' + key; i.type = type || 'text'; i.value = d[key] || ''; if(ph) i.placeholder = ph;
+    i.style.width = '100%'; i.disabled = !canThis;
+    i.oninput = i.onchange = function(){ d[key] = i.value; };
+    w.appendChild(i); return w;
+  }
+  // Whose entry
+  var who = document.createElement('div'); who.style.marginBottom = '8px';
+  who.appendChild(label('WHO IS UNAVAILABLE'));
+  var sel = document.createElement('select'); sel.className = 'mi av-who'; sel.style.width = '100%';
+  var opts = admin ? (members || []).filter(function(m){ return true; }).map(function(m){ return [String(m.id), m.name + (String(m.id) === me ? ' (you)' : '')]; }) : [[me, (gM(ME).name || myName || 'You') + ' (you)']];
+  if(admin) opts.push(['band', 'Whole band (band blackout)']);
+  if(st.ev && !opts.some(function(o){ return o[0] === d.who; })) opts.unshift([d.who, (st.ev.memberName || d.who)]);
+  opts.forEach(function(o){ var op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; if(o[0] === d.who) op.selected = true; sel.appendChild(op); });
+  sel.disabled = !admin || !!st.ev;   // the owner of an existing entry doesn't change
+  sel.onchange = function(){ d.who = sel.value; _ootAvRender(); };
+  who.appendChild(sel);
+  b.appendChild(who);
+  var notice = document.createElement('div');
+  notice.className = 'av-notice';
+  notice.style.cssText = 'border-radius:8px;padding:8px 10px;margin-bottom:8px;font-size:11px;line-height:1.4;';
+  if(!canThis){
+    notice.style.cssText += 'background:rgba(255,71,87,.10);border:1px solid rgba(255,71,87,.45);color:#ff9aa5;';
+    notice.textContent = (st.roleAtOpen === 'owner' || st.roleAtOpen === 'admin') && !admin
+      ? 'Your admin access changed. You can no longer save changes to this entry.'
+      : 'This is ' + ((st.ev && st.ev.memberName) || 'a bandmate') + '\'s entry. Only they, an owner or an admin can change it.';
+  } else if(d.who === 'band'){
+    notice.style.cssText += 'background:rgba(255,196,0,.08);border:1px solid rgba(255,196,0,.4);color:#ffd36b;';
+    notice.textContent = 'Whole-band blackout: nobody in the band is available. Owners and admins only.';
+  } else if(d.who !== me){
+    notice.style.cssText += 'background:rgba(196,125,255,.10);border:1px solid rgba(196,125,255,.5);color:#e7c8ff;';
+    notice.textContent = 'Correcting on behalf of ' + _ootRehName(d.who) + ' as an ' + (role || 'admin') + '. Your name is recorded on the entry and in Band Activity.';
+  } else notice.style.display = 'none';
+  b.appendChild(notice);
+  var row = document.createElement('div'); row.style.cssText = 'display:flex;gap:8px;';
+  row.appendChild(field('DATE', 'start', 'date'));
+  if(!st.ev) row.appendChild(field('UNTIL DATE (optional)', 'end', 'date'));
+  b.appendChild(row);
+  var row2 = document.createElement('div'); row2.style.cssText = 'display:flex;gap:8px;';
+  row2.appendChild(field('FROM (optional)', 'startTime', 'time'));
+  row2.appendChild(field('UNTIL (optional)', 'endTime', 'time'));
+  b.appendChild(row2);
+  var help = document.createElement('div'); help.style.cssText = 'font-size:10px;color:#6f86ab;margin:-4px 0 8px;'; help.textContent = 'Leave the times blank for all day. Times apply to each day.'; b.appendChild(help);
+  b.appendChild(field('NOTE (shown on the Calendar)', 'note', 'text', 'Work, travel…'));
+  if(st.ev && canThis){
+    var del = document.createElement('button'); del.type = 'button'; del.className = 'av-delete';
+    del.style.cssText = 'background:#0a1628;border:1px solid #ff4757;border-radius:8px;padding:8px 12px;color:#ff4757;font-family:Russo One,sans-serif;font-size:10px;letter-spacing:1px;cursor:pointer;width:100%;margin-bottom:6px;';
+    del.textContent = d.who !== me && d.who !== 'band' ? 'REMOVE ' + _ootRehName(d.who).toUpperCase() + '\'S ENTRY' : 'REMOVE THIS ENTRY';
+    del.onclick = _ootAvRemove;
+    b.appendChild(del);
+  }
+  var save = document.createElement('button'); save.type = 'button'; save.className = 'sb av-save';
+  save.style.cssText = 'width:100%;background:rgba(255,71,87,.2);border:1px solid #ff4757;color:#ff4757;';
+  save.textContent = !canThis ? 'Can\'t save' : (d.who !== me && d.who !== 'band' ? 'Save for ' + _ootRehName(d.who) : (st.ev ? 'Save changes' : 'Mark unavailable'));
+  save.disabled = !canThis;
+  if(!canThis){ save.style.setProperty('background', '#2a3346', 'important'); save.style.setProperty('color', '#8a93a6', 'important'); save.style.setProperty('border-color', '#3a4458', 'important'); save.style.setProperty('cursor', 'not-allowed', 'important'); }
+  save.onclick = _ootAvSave;
+  b.appendChild(save);
+}
+/** Called when the roster (roles) changes: redraw an open editor so its controls match. */
+function _ootAvRefreshEditor(){
+  try {
+    var m = document.getElementById('gig-detail-modal');
+    if(!_ootAvEditor || !m || !m.classList.contains('on')) { if(!(m && m.classList.contains('on'))) _ootAvEditor = null; return; }
+    _ootAvRender();
+  } catch(e){}
+}
+function _ootAvCheck(entry){
+  var role = _ootMyBandRole();
+  if(window.OOT_AVAILABILITY.canEdit(entry, ME, role)) return true;
+  toast((_ootAvEditor && (_ootAvEditor.roleAtOpen === 'owner' || _ootAvEditor.roleAtOpen === 'admin') && role !== 'owner' && role !== 'admin')
+    ? 'Not saved — your admin access changed.' : 'Not saved — you can only change your own availability.', {tone:'error', duration:5000});
+  _ootAvRender();
+  return false;
+}
+function _ootAvSave(){
+  var st = _ootAvEditor; if(!st) return;
+  var AV = window.OOT_AVAILABILITY;
+  var d = st.draft;
+  var scope = d.who === 'band' ? 'band' : 'member';
+  var member = scope === 'member' ? { id: d.who, name: _ootRehName(d.who) } : null;
+  if(!_ootAvCheck(scope === 'band' ? { scope: 'band' } : { scope: 'member', memberId: d.who })) return;
+  if(st.ev && !_ootAvCheck(st.ev)) return;
+  var docs;
+  try {
+    var dates = st.ev ? [d.start] : AV.expandRange(d.start, d.end);
+    var t0 = Date.now();
+    docs = AV.buildEntries({ ids: st.ev ? [st.ev.id] : dates.map(function(_, i){ return t0 + i; }), dates: dates, scope: scope, member: member,
+      startTime: d.startTime, endTime: d.endTime, note: d.note, me: ME, myName: myName, now: t0, previous: st.ev, rangeId: (!st.ev && dates.length > 1) ? String(t0) : '' });
+  } catch(err){ toast(err.message || 'Check the dates and times', {tone:'error'}); return; }
+  var batch = db.batch();
+  docs.forEach(function(doc){ batch.set(_ootBandScopedCollection('events').doc(String(doc.id)), doc); });
+  var onBehalf = docs[0].onBehalf;
+  var when = window.OOT_REHEARSAL.prettyDate(docs[0].date) + (docs.length > 1 ? ' – ' + window.OOT_REHEARSAL.prettyDate(docs[docs.length - 1].date) : '') + ' · ' + AV.timeLabel(d.startTime, d.endTime);
+  var saveBtn = document.querySelector('#gd-body .av-save'); if(saveBtn) saveBtn.disabled = true;
+  var p = _ootBandWrite(function(){ return batch.commit(); }, 'availability');
+  p.then(function(){
+    if(onBehalf) _ootRehStore().logActivity('availability.correct', docs[0].id, (st.ev ? 'corrected ' : 'added ') + _ootRehName(member.id) + '\'s unavailability: ' + when).catch(function(){});
+    else if(scope === 'band') _ootRehStore().logActivity('availability.correct', docs[0].id, 'added a whole-band blackout: ' + when).catch(function(){});
+    _ootAvEditor = null;
+    clM('gig-detail-modal');
+    toast(onBehalf ? 'Saved for ' + member.name + ' — your change is recorded' : (scope === 'band' ? 'Band blackout saved' : 'Saved — you\'re marked unavailable'), {tone:'success'});
+  }, function(){ if(saveBtn) saveBtn.disabled = false; _ootAvRender(); });
+}
+function _ootAvRemove(){
+  var st = _ootAvEditor; if(!st || !st.ev) return;
+  if(!_ootAvCheck(st.ev)) return;
+  var ev = st.ev;
+  var onBehalf = window.OOT_AVAILABILITY.isOnBehalf(ev, ME);
+  appConfirm({ title: 'Remove unavailability?', message: (onBehalf ? (ev.memberName || 'This bandmate') + ' will show as available on ' : 'You\'ll show as available on ') + window.OOT_REHEARSAL.prettyDate(ev.date) + ' (' + window.OOT_AVAILABILITY.timeLabel(ev.startTime, ev.endTime) + ').' + (onBehalf ? ' Your name is recorded in Band Activity.' : ''), okLabel: 'REMOVE', cancelLabel: 'KEEP IT', destructive: true }).then(function(ok){
+    if(!ok) return;
+    if(!_ootAvCheck(ev)) return;   // re-check: the role may have changed while the dialog was open
+    var p = deleteEvent(ev.id);
+    _ootAfterWrite(p, function(){
+      if(onBehalf) _ootRehStore().logActivity('availability.remove', ev.id, 'removed ' + (ev.memberName || 'a bandmate') + '\'s unavailability on ' + window.OOT_REHEARSAL.prettyDate(ev.date)).catch(function(){});
+      _ootAvEditor = null;
+      clM('gig-detail-modal');
+      toast('Unavailability removed', {tone:'success'});
+    });
+  });
+}
+/** Band entries for conflict checks: blackout events with the band's string member ids. */
+function _ootAvEntries(){
+  return (events || []).filter(function(ev){ return window.OOT_AVAILABILITY.isBlackout(ev); });
 }
 /** Owners, admins and members see Band Activity; guests do not. */
 function _ootBandCanSeeActivity(){
@@ -33476,7 +33658,7 @@ function _renderEventTypeChooser(host){
     {key:'rehearsal', icon:'\uD83C\uDFA4', label:'REHEARSAL', sub:'Practice, run-through, prep',       color:'#4a9eff', open:function(){
       _confirmBlackoutConflictBeforeOpen('rehearsal', fD(CY, CM, sDay), function(){ clM('evm'); openRehearsalSheet(null); });
     }},
-    {key:'blackout',  icon:'\uD83D\uDEAB', label:'BLACKOUT',  sub:'Unavailable date or date range',    color:'#ff4757', open:function(){ clM('evm'); openBlackoutSheet(null); }},
+    {key:'blackout',  icon:'\uD83D\uDEAB', label:_ootIsBandMode() ? 'UNAVAILABLE' : 'BLACKOUT',  sub:_ootIsBandMode() ? 'Mark when you can\'t play (a date, range or evening)' : 'Unavailable date or date range',    color:'#ff4757', open:function(){ clM('evm'); openBlackoutSheet(null); }},
     {key:'custom',    icon:'\u2B50',         label:'CUSTOM',    sub:'Anniversary, milestone, anything', color:'#06d6a0', open:function(){
       // Pre-seed the important date modal with the chosen date
       var preDate = fD(CY, CM, sDay);
@@ -34158,6 +34340,11 @@ function _memberByLooseName(name){
 }
 function _blackoutMemberFromEvent(ev){
   ev = ev || {};
+  if(_ootIsBandMode()){
+    if(window.OOT_AVAILABILITY.scopeOf(ev) === 'band') return {id:null, name:'Whole band'};
+    var bm = (members || []).find(function(m){ return ev.memberId != null && String(m.id) === String(ev.memberId); });
+    return bm ? {id:bm.id, name:bm.name} : {id:ev.memberId || null, name:String(ev.memberName || 'Bandmate')};
+  }
   if(ev.memberId !== undefined && ev.memberId !== null && ev.memberId !== ''){
     var byId = gM(parseInt(ev.memberId,10));
     if(byId && byId.name && byId.name !== '?') return {id:byId.id, name:byId.name};
@@ -34505,6 +34692,7 @@ function saveRehearsalSheet(evId, isNew){
 }
 
 function openBlackoutSheet(ev){
+  if(_ootIsBandMode()){ _ootOpenAvailabilitySheet(ev || null); return; }
   _r368SetDetailFit('blackout');
   var isNew = !ev;
   var dateStr = isNew ? fD(CY,CM,sDay) : ev.date;
@@ -34571,6 +34759,7 @@ function openBlackoutSheet(ev){
 }
 
 function saveBlackoutSheet(evId, isNew){
+  if(_ootIsBandMode()){ _ootAvSave(); return; }
   var member = _selectedBlackoutMember();
   if(!_isAdmin() && member.id && String(member.id) !== String(ME)){
     toast('Only admin can save a blackout for another member.', {tone:'error'});
@@ -34633,6 +34822,7 @@ function adEv() {
   var t=document.getElementById('etit').value.trim();
   if(!t)return;
   var note=document.getElementById('enot').value.trim();
+  if(cET==='blackout' && _ootIsBandMode()){ clM('evm'); openBlackoutSheet(null); return; }
   if(cET==='blackout'){
     var estartEl=document.getElementById('estart');
     var eendEl=document.getElementById('eend');
@@ -34695,7 +34885,7 @@ function rAvailability() {
   });
   el.innerHTML=html2;
 }
-function delAvail(id){ db.collection('availability').doc(String(id)).delete(); }
+function delAvail(id){ if(_ootIsBandMode()) return; db.collection('availability').doc(String(id)).delete(); }
 function addMyAvail() {
   document.getElementById('avail-form').style.display='flex';
   document.getElementById('avail-form').style.flexDirection='column';
@@ -34706,6 +34896,7 @@ function addMyAvail() {
 }
 
 function submitAvail(){
+  if(_ootIsBandMode()){ openBlackoutSheet(null); return; } // r968 form; private bands use the availability editor
   var start = document.getElementById('avail-start').value;
   var end = document.getElementById('avail-end').value;
   var note = document.getElementById('avail-note').value.trim();

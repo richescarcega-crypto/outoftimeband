@@ -164,18 +164,19 @@ test('RH7 one "who can vote" list: guests, removed members and "can\'t" answers 
   assert.deepEqual(BACKEND.owedIds(p, voters), R.owedIds(p, voters));
 });
 
-test('RH8 conflicts before confirming: can\'t, maybe, no answer and blackouts, with reasons', () => {
+test('RH8 conflicts before confirming: the vote and the unavailability are separate facts', () => {
   const roster = [{ id: 'a1', name: 'Avery', role: 'owner' }, { id: 'a2', name: 'Blake' }, { id: 'a3', name: 'Dana' }, { id: 'g1', name: 'Gale', role: 'guest' }];
   let p = base();
   p = apply(p, R.votePatch(p, 'a2', { o1: 'maybe', o2: 'no' }, T0).patch);
-  const c1 = R.conflictsFor(p, 'o1', roster, [{ memberId: 'a1', date: '2026-12-03', title: 'Family trip' }, { memberId: 'a3', date: '2026-12-09', title: 'other day' }]);
-  assert.deepEqual(c1, [
-    { memberId: 'a1', reasons: ['Marked unavailable (Family trip)'] },
-    { memberId: 'a2', reasons: ['Maybe'] },
-    { memberId: 'a3', reasons: ['No answer yet'] }
-  ]);
-  assert.deepEqual(R.conflictsFor(p, 'o2', roster, []), [{ memberId: 'a2', reasons: ['Can\'t make this date'] }, { memberId: 'a3', reasons: ['No answer yet'] }]);
-  p = apply(p, R.votePatch(p, 'a3', R.cantAnswers(p), T0).patch);
-  assert.deepEqual(R.conflictsFor(p, 'o2', roster, []).find((c) => c.memberId === 'a3').reasons, ['Can\'t make any of the dates']);
-  assert.deepEqual(R.conflictsFor(p, 'nope', roster, []), []);
+  p = apply(p, R.votePatch(p, 'a3', { o1: 'yes', o2: 'yes' }, T0).patch);
+  // Dana voted Yes and later marked Thursday evening unavailable; Avery (proposer, Yes) is clear.
+  const un = { byMember: { a3: ['6:00 PM–11:00 PM'], g1: ['all day'] }, band: [] };
+  const c1 = R.conflictsFor(p, 'o1', roster, un);
+  assert.deepEqual(c1.members.map((m) => R.conflictLine(m, m.memberId)), ['a2 — Voted Maybe', 'a3 — Unavailable 6:00 PM–11:00 PM · Voted Yes']);
+  assert.deepEqual(c1.members[1], { memberId: 'a3', vote: 'yes', voteText: 'Voted Yes', unavailable: ['6:00 PM–11:00 PM'] });
+  const c2 = R.conflictsFor(p, 'o2', roster, { byMember: {}, band: ['all day'] });
+  assert.deepEqual([c2.band, c2.members.map((m) => m.voteText)], [['all day'], ['Voted Can\'t']]);
+  p = apply(p, R.votePatch(p, 'a2', R.cantAnswers(p), T0).patch);
+  assert.equal(R.conflictsFor(p, 'o2', roster, {}).members[0].voteText, 'Can\'t make any of the dates');
+  assert.deepEqual(R.conflictsFor(p, 'nope', roster, un), { members: [], band: [] });
 });

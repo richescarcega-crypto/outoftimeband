@@ -149,6 +149,30 @@ service cloud.firestore {
       return /databases/$(database)/documents/bands/$(bandId)/events/$('reh-' + propId);
     }
 
+    // ── Availability (blackout events) ──
+    // Old entries without `scope` are personal when they name a member.
+    function blackoutScope(d) {
+      return d.get('scope', d.get('memberId', '') != '' ? 'member' : 'band');
+    }
+    // Writing an entry: a member writes their own; owners/admins write anyone's (marked
+    // onBehalf) and whole-band blackouts. The writer is always recorded in updatedBy.
+    function blackoutWriteOk(bandId, d) {
+      let m = membership(bandId);
+      let admin = m.status == 'active' && m.role in ['owner', 'admin'];
+      let scope = d.get('scope', 'member');
+      let owner = d.get('memberId', '');
+      return d.updatedBy == m.memberId
+        && scope in ['member', 'band']
+        && (scope == 'band' ? admin : (owner is string && owner != '' && (admin || owner == m.memberId)))
+        && d.get('onBehalf', false) == (scope == 'member' && owner != m.memberId);
+    }
+    // Changing or removing an existing entry: its musician, or an owner/admin.
+    function blackoutTouchOk(bandId, r) {
+      let m = membership(bandId);
+      return (m.status == 'active' && m.role in ['owner', 'admin'])
+        || (blackoutScope(r) == 'member' && r.get('memberId', '') == m.memberId);
+    }
+
     function validNote() {
       let d = request.resource.data;
       return d.keys().hasOnly(['text', 'updatedAt'])
@@ -201,10 +225,18 @@ service cloud.firestore {
       // ── Calendar events and gig details (r968 shapes, band-scoped) ──
       match /events/{eventId} {
         allow read: if activeMember(bandId);
-        allow create, update: if hasRole(bandId, ['owner', 'admin', 'member'])
+        // Blackouts (personal unavailability / whole-band) have their own ownership rules.
+        allow create: if hasRole(bandId, ['owner', 'admin', 'member'])
           && request.resource.data.type is string
-          && request.resource.data.date is string;
-        allow delete: if hasRole(bandId, ['owner', 'admin']);
+          && request.resource.data.date is string
+          && (request.resource.data.type != 'blackout' || blackoutWriteOk(bandId, request.resource.data));
+        allow update: if hasRole(bandId, ['owner', 'admin', 'member'])
+          && request.resource.data.type is string
+          && request.resource.data.date is string
+          && (resource.data.type != 'blackout' || blackoutTouchOk(bandId, resource.data))
+          && (request.resource.data.type != 'blackout' || blackoutWriteOk(bandId, request.resource.data));
+        allow delete: if hasRole(bandId, ['owner', 'admin'])
+          || (hasRole(bandId, ['member']) && resource.data.type == 'blackout' && blackoutTouchOk(bandId, resource.data));
       }
       match /gigdetails/{eventId} {
         allow read: if activeMember(bandId);

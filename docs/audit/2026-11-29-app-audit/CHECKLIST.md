@@ -32,6 +32,8 @@
   - The r810 Home fallback listener no longer reads the shared collection in a private band.
 - [ ] **ISO-8** *(B)* Song suggestions and votes (Home card, Songs) read the shared `suggestions`.
 - [ ] **ISO-9** *(C)* Announcements, Important Dates and availability are shared.
+  - **Availability fixed for private bands:** entries are the band's own Calendar blackouts. The r968 shared `availability` list is never read or written there (AB1–AB4 check zero access).
+  - **Still shared:** announcements and Important Dates.
 - [ ] **ISO-10** *(C)* Notification settings (`notifprefs`), notification log (`notiflog`) and activity (`activity`) are shared. Push targets are Out of Time member ids, and the push link is the Out of Time URL.
 - [ ] **ISO-11** *(C)* The "joined Out of Time" push goes to member id 3; `_bootstrapAdmin` names a specific person.
 - [ ] **ISO-12** *(C)* Proposal reminders backend (`functions/`) reads the shared `proposals`.
@@ -157,7 +159,9 @@ A manager is the person who proposed it, an owner or an admin.
     - Marked unavailable (a band blackout on that day)
   - The confirm dialog repeats them and the leader can still confirm (RS10).
   - Votes, including changing to "can't make any", never cancel a private-band proposal (RS10, RH2). r968 still deletes a proposal on any No, unchanged.
-- [ ] **REH-10** *(C)* The shared r968 `availability` collection isn't band-scoped yet (ISO-9), so only band blackout events count as "marked unavailable".
+- [x] **REH-10** *(B)* Only band blackout events counted as "marked unavailable".
+  - **Fixed:** that is now the whole availability workflow (see "Availability" below).
+  - The confirm step shows each person's unavailability (times only) and their vote as separate facts (AB1, RS10).
 - [ ] **REH-11** *(C)* A member whose role changes keeps their old in-app permissions until they reopen the app. The database applies the new role at once.
 - [ ] **REH-5** *(C)* Push notifications for private bands (new proposal, reminder, confirmed, canceled) wait on a band-scoped push design (ISO-13). Every reminder document has `push: 'disabled'`.
 - [ ] **REH-6** *(B)* Emulator note: when two phones confirm at the same moment, the database refuses the slower one (the proposal is no longer open). The app then re-reads it and reports "already confirmed".
@@ -167,6 +171,64 @@ A manager is the person who proposed it, an owner or an admin.
   - **Status:** not reproduced in 7 standalone runs or the following full runs. Watch for it on real phones; upgrading the Firebase SDK is the longer-term fix.
 - [x] **REH-8** *(B)* Two earlier tests (CH2, HC6) read the database right after the screen showed a change. Under load, the screen shows the local write before the server has it.
   - **Fixed:** both tests now wait for the committed value.
+
+## Availability (private bands)
+
+Built in this change. Tests:
+
+| Group | Tests | What they cover |
+|---|---|---|
+| Unit | AV1–AV4, RH8 | Overlaps, permissions, ranges; conflict lines |
+| Rules | R13.1–R13.3 | Who may write which entry |
+| Browser | AB1–AB5, AL1 | The real screens; r968 legacy |
+
+### Trace (where availability is entered and used)
+
+| Where | r968 | Private band now |
+|---|---|---|
+| Enter / edit / remove | Calendar → day → BLACKOUT sheet: member, start date, optional end date (one entry per day), note. Saved as `events` with `type:'blackout'`. | Calendar → day → **UNAVAILABLE**: same dates and note, plus optional From/Until times (blank = all day). Saved in `bands/{b}/events`. |
+| View | Calendar grid markers and the day drawer. | Same, from the band's events; timed entries show the window in the title. |
+| Gig/rehearsal save warning | "Blackout conflict" on the same day. | Same, band entries only. |
+| Rehearsal proposals | — | Per-date "Unavailable: …" line on the card, and conflict lines in the confirm sheet and dialog. |
+| Home | Not used. `rBlackout()` targets `#hbo`, which no longer exists. | Not used. |
+| Shared `availability` list | Read at start-up (its screen `#avail-list` is gone). `submitAvail`/`delAvail` have no buttons. | Never read or written; those paths are guarded. |
+
+### What a musician can do
+
+- Mark themselves unavailable for a date, a date range or part of a day.
+- Edit or remove their own entries.
+- Keep different availability in each band (AB1, AB4).
+
+### What an owner or admin can do
+
+- Correct or remove a bandmate's entry, with an explicit "Correcting on behalf of …" label.
+  - The entry records `updatedBy`, `onBehalf` and its history.
+  - Band Activity shows "Corrected availability".
+- Add a **whole-band blackout**, kept separate from personal entries.
+
+### Rules
+
+The database enforces the same permissions (R13):
+- Members can write or remove only their own entries.
+- On-behalf writes must be marked as such.
+- Whole-band blackouts are owner/admin only.
+
+### Role changes
+
+The editor follows the live role (the roster mirrors the membership). If an admin is demoted while editing, the controls redraw, Save is disabled, a stale save is refused, and the database refuses it too (AB3, R13.3).
+
+### Conflicts
+
+- **Overlap:** same date and overlapping times. Touching ends don't count: "until 7 PM" does not clash with a 7 PM start.
+- **Rehearsals without an end time** are treated as running to the end of the day.
+- **What the leader sees:** only the time window. The note stays on the Calendar.
+
+### Open items
+
+- [ ] **AV-1** *(C)* Ranges are saved one entry per day (as r968), so editing a range changes one day at a time; there is no "edit the whole range". Max 60 days.
+- [ ] **AV-2** *(C)* Times apply to every day of a range; no overnight entries (e.g. 10 PM–2 AM) — enter two days.
+- [ ] **AV-3** *(C)* Guests can't enter availability (rules: owner/admin/member). See DEC-15.
+- [ ] **AV-4** *(C)* Old private-band blackouts made before this change (no `updatedBy`/`scope`) can be edited only by owners/admins until re-saved; none exist outside tests.
 
 ## Decisions needed (provisional choices are in place)
 
@@ -205,6 +267,11 @@ A manager is the person who proposed it, an owner or an admin.
 - [ ] **DEC-13** Who gets the cancellation notice.
   - **Provisional:** every active bandmate, guests included, except the person who canceled it.
   - The alternative is only those who said Yes or Maybe.
+- [ ] **DEC-15** Availability.
+  - **To decide:**
+    - whether guests (subs) should enter availability
+    - whether bandmates should see each other's notes on the Calendar (today they do, as in r968; the confirm step shows only times)
+    - whether owners/admins should be able to correct entries at all, or only ask
 - [ ] **DEC-14** Notice and reminder wording, and whether a canceled rehearsal should stay visible on the Calendar (struck through) instead of being removed.
 - [ ] **DEC-12** Global admin check in private bands. See [PERMISSIONS.md](PERMISSIONS.md).
   - **Today:** the r968 admin flag is never set for private bands. Only rehearsals use the band role.
@@ -276,3 +343,4 @@ A manager is the person who proposed it, an owner or an admin.
 - [ ] **PH-15** Cancellation notice on a real phone: shown on opening or resuming the home-screen app after being offline. "Got it" sticks across the person's devices.
 - [ ] **PH-16** Phone notifications (push) for reminders and cancellations: needs a band-scoped push design and enabling live push. Nothing reaches a phone while the app is closed today.
 - [ ] **PH-14** Vote, Confirm, Remind and Cancel sheets on small screens: long names and 5+ dates; the confirm dialog's line breaks.
+- [ ] **PH-17** Availability editor on phones: the date and time pickers (From/Until), a range across a month end, and the "Correcting on behalf of" label on small screens.

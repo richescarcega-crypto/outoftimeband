@@ -431,26 +431,33 @@
   }
 
   /**
-   * Everyone who may have a problem with one date, with the reasons, for the confirm step.
-   * roster: [{id, name, role, status}]; blackouts: [{memberId, date, title}] (band blackout events).
-   * Returns [{memberId, reasons:[...]}] in roster order; empty when the date is clear.
+   * Everyone with a possible problem on one date, for the confirm step. The vote and the
+   * unavailability are separate facts: Dana can have voted Yes and later marked that
+   * evening unavailable, and the leader sees both.
+   * roster: [{id, role, status}]; unavailable: OOT_AVAILABILITY.unavailableFor(option, entries)
+   *   = { byMember: { memberId: ['6:00 PM–11:00 PM'] }, band: ['all day'] }.
+   * Returns { members: [{ memberId, vote, voteText, unavailable: [...] }], band: [...] }
+   * (members listed only when they voted other than Yes, haven't answered, or are unavailable).
    */
-  function conflictsFor(p, optionId, roster, blackouts) {
+  function conflictsFor(p, optionId, roster, unavailable) {
     var o = ((p && p.options) || []).filter(function (x) { return str(x.id) === str(optionId); })[0];
-    if (!o) return [];
-    var out = [];
+    var un = unavailable || {};
+    var by = un.byMember || {};
+    if (!o) return { members: [], band: [] };
+    var members = [];
     voterIds(roster).forEach(function (mid) {
-      var reasons = [];
-      var a = answersFor(p, mid)[o.id];
-      if (a === 'no') reasons.push(((p.responses || {})[mid] === 'cant') ? 'Can\'t make any of the dates' : 'Can\'t make this date');
-      else if (a === 'maybe') reasons.push('Maybe');
-      else if (!a) reasons.push('No answer yet');
-      (blackouts || []).forEach(function (b) {
-        if (str(b.memberId) === mid && str(b.date) === o.date) reasons.push('Marked unavailable' + (b.title ? ' (' + b.title + ')' : ''));
-      });
-      if (reasons.length) out.push({ memberId: mid, reasons: reasons });
+      var a = answersFor(p, mid)[o.id] || '';
+      var voteText = a === 'yes' ? 'Voted Yes' : a === 'maybe' ? 'Voted Maybe'
+        : a === 'no' ? (((p.responses || {})[mid] === 'cant') ? 'Can\'t make any of the dates' : 'Voted Can\'t') : 'No answer yet';
+      var una = (by[mid] || []).slice();
+      if (a === 'yes' && !una.length) return;
+      members.push({ memberId: mid, vote: a, voteText: voteText, unavailable: una });
     });
-    return out;
+    return { members: members, band: (un.band || []).slice() };
+  }
+  /** "Dana Both — Unavailable 6:00 PM–11:00 PM · Voted Yes" */
+  function conflictLine(c, name) {
+    return name + ' — ' + (c.unavailable.length ? 'Unavailable ' + c.unavailable.join(', ') + ' · ' : '') + c.voteText;
   }
 
   // ── Activity text ───────────────────────────────────────────────────────
@@ -463,7 +470,9 @@
     'proposal.remind': 'Reminded',
     'proposal.autoremind': 'Automatic reminder',
     'rehearsal.cancel': 'Canceled rehearsal',
-    'notice.cancel': 'Cancellation notice'
+    'notice.cancel': 'Cancellation notice',
+    'availability.correct': 'Corrected availability',
+    'availability.remove': 'Removed availability'
   };
   function clip(s, n) { s = str(s); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
 
@@ -740,6 +749,10 @@
       /** Older name: after the event was deleted from Calendar some other way. */
       cancelConfirmed: function (id, eventId, recipientIds) { return api.cancelRehearsal(id, recipientIds); },
       notices: function () { return myNotices.slice(); },
+      /** Band Activity entry written as me (e.g. an admin correcting a bandmate's availability). */
+      logActivity: function (action, target, summary) {
+        return ready.then(function () { requireSession(); return activityDoc(null, action, target, summary); });
+      },
       /** The recipient marks a notice seen (on any device), so it is shown once. */
       markNoticeSeen: function (noticeId) {
         return ready.then(function () { return db().doc(P + '/notices/' + requireId(noticeId)).update({ seenAt: now() }); });
@@ -839,7 +852,7 @@
       isManager: function () { return false; }, canPropose: function () { return false; }, list: function () { return []; },
       get: function () { return null; }, reminders: function () { return []; }, activity: function () { return []; },
       listen: function () { return function () {}; }, create: rej, vote: rej, edit: rej, cancel: rej, confirm: rej,
-      cancelConfirmed: rej, cancelRehearsal: rej, notices: function () { return []; }, markNoticeSeen: rej, remind: rej, sweep: function () { return Promise.resolve([]); }, dispose: function () {}
+      cancelConfirmed: rej, cancelRehearsal: rej, logActivity: rej, notices: function () { return []; }, markNoticeSeen: rej, remind: rej, sweep: function () { return Promise.resolve([]); }, dispose: function () {}
     };
   }
   function resolveBandId(config) {
@@ -875,6 +888,7 @@
     expectedIds: expectedIds,
     voterIds: voterIds,
     conflictsFor: conflictsFor,
+    conflictLine: conflictLine,
     owedIds: owedIds,
     summarize: summarize,
     newProposal: newProposal,
