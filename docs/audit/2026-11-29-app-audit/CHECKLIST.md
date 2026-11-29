@@ -403,7 +403,8 @@ Grouped by milestone, with recommended defaults: [ROADMAP.md §4.3](ROADMAP.md#4
   - Band Image
   - flyers
 
-  Each shows "isn't available for your band yet" if reached. Tests check zero shared reads (`__fsTop` only `bands` + `memberships`). They come back as band features in Release B.
+  Each shows "isn't available for your band yet" if reached. Flyers say they're coming with the band branding update.
+  - **Trade-off:** the earlier chat test CH3 had proven that a flyer sent from a private band reached only that band. It now proves the flyer editor stays closed for private bands, because Out of Time's templates carry its artwork. Tests check zero shared reads (`__fsTop` only `bands` + `memberships`). They come back as band features in Release B.
 - [ ] **ONB-3** *(C)* No screen to make someone an admin or remove a member (`setMemberRole` exists; ISO-14).
 - [ ] **ONB-4** *(C)* No profile edit (name set at sign-up/join), no "leave band", no account deletion, no ownership transfer.
 - [ ] **ONB-5** *(B)* During its first ~2 seconds the app returns to Home (r968 start-up behaviour), so a tab tapped immediately after opening is undone. Seen while testing; worth fixing for new users.

@@ -30414,7 +30414,8 @@ function _r380ReturnToGigDetailIfNeeded(){
 
 // Open modal for a specific gig event
 function openFlyerForGig(ev){
-  if(_ootIsBandMode()){ _ootSharedFeatureUnavailable('Flyers for your band (coming with band branding)'); return; }
+  // Out of Time's flyer designs have its artwork baked in; band flyers come with branding (ROADMAP 3.2a).
+  if(_ootIsBandMode()){ toast('Flyers for your band are coming with the band branding update. Out of Time\'s flyer designs aren\'t used for other bands.', {tone:'info', duration:5000}); return; }
   if(!ev) return;
   // Pre-fill from gig data
   var det = (typeof gigDetails !== 'undefined' && gigDetails[String(ev.id)]) || {};

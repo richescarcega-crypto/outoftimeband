@@ -248,7 +248,10 @@ test('CH2 share to a member: recipients are the band roster; only the two partic
 });
 
 // ── 3. Flyer to band chat ─────────────────────────────────────────────────
-test('CH3 flyer "Send to Band Chat" posts the image to this band\'s chat only', async () => {
+test('CH3 private bands: Make flyer explains it is coming with band branding; nothing is posted or saved', async () => {
+  // Out of Time's flyer templates carry its artwork, so they are off for other bands
+  // (CHECKLIST ONB-2; venue-aware band flyers: ROADMAP 3.2a). Earlier, this test proved
+  // a flyer sent from a private band reached only that band's chat.
   await resetData();
   const before = await sharedChat();
   const a1 = await newMusicianPage('CH3-a1', server.origin);
@@ -260,24 +263,10 @@ test('CH3 flyer "Send to Band Chat" posts the image to this band\'s chat only', 
   await a1.page.locator('#cal-drawer .cal-event-detail-card .cal-event-title').first().click();
   await a1.page.waitForSelector('#gig-detail-modal.on #r366-gig-flyer');
   await a1.page.click('#r366-gig-flyer');
-  await a1.page.waitForSelector('#flyer-modal.on', { timeout: 10000 });
-  const fmt = a1.page.locator('[onclick="_flyerSetFormat(\'square\')"]');
-  if (await fmt.isVisible().catch(() => false)) await fmt.click();
-  const tpl = a1.page.locator('#flyer-template-grid button').first();
-  if (await tpl.isVisible().catch(() => false)) await tpl.click();
-  await a1.page.waitForTimeout(1500);
-  await a1.page.click('#flyer-more-btn');
-  await a1.page.locator('#flyer-more-sheet *', { hasText: /^Send to Band Chat$/i }).first().click();
-  await a1.page.waitForSelector('#app-confirm-ok', { state: 'visible' });
-  assert.equal((await a1.page.innerText('#app-confirm-ok')).trim(), 'SEND');
-  await a1.page.click('#app-confirm-ok');
-  await waitForToast(a1.page, (t) => isSuccess(t) && t.text === 'Flyer posted to band chat', 15000);
-  const msgs = Object.values(await listDocs(testEnv, `bands/${ALPHA}/messages`));
-  assert.equal(msgs.length, 1);
-  assert.equal(msgs[0].imageKind, 'flyer');
-  assert.match(msgs[0].image, /^data:image\/jpeg;base64,/);
-  assert.equal(msgs[0].who, 'a1');
-  await assertNoSharedChatAccess(a1.page, 'flyer sender');
+  await waitForToast(a1.page, (t) => t.text.startsWith('Flyers for your band are coming with the band branding update.'));
+  assert.equal(await a1.page.evaluate(() => document.getElementById('flyer-modal').classList.contains('on')), false, 'Out of Time flyer editor not opened');
+  assert.deepEqual(await listDocs(testEnv, `bands/${ALPHA}/messages`), {});
+  await assertNoSharedChatAccess(a1.page, 'flyer');
   await a1.ctx.close();
   assert.deepEqual(await sharedChat(), before);
 });
