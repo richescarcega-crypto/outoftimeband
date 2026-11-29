@@ -18689,6 +18689,42 @@ body.light #whats-new-skip-pill{
 }
 
 </style>
+<style>
+/* Accounts: welcome / sign in / create or join a band; invitations. */
+#oot-onboard{position:fixed;inset:0;z-index:20000;display:none;align-items:flex-start;justify-content:center;overflow-y:auto;-webkit-overflow-scrolling:touch;background:radial-gradient(circle at 30% 0%,#13306a 0%,#060e1c 60%);padding:28px 16px 40px;box-sizing:border-box;}
+.onb-card{width:min(440px,100%);background:linear-gradient(180deg,rgba(14,26,58,.97),rgba(6,14,28,.98));border:1px solid rgba(74,158,255,.35);border-radius:18px;padding:20px;color:#e8f0ff;font-family:'Exo 2',sans-serif;box-sizing:border-box;box-shadow:0 18px 50px rgba(0,0,0,.5);}
+.onb-brand{font-family:'Russo One',sans-serif;font-size:11px;letter-spacing:2px;color:#8aa8d6;margin-bottom:8px;}
+.onb-title{font-family:'Russo One',sans-serif;font-size:22px;line-height:1.25;margin:0 0 10px;color:#fff;font-weight:400;}
+.onb-muted{font-size:13.5px;color:#b8c7e0;line-height:1.5;margin:6px 0;}
+.onb-label{display:block;font-size:10px;letter-spacing:1px;color:#8aa8d6;font-family:'Russo One',sans-serif;margin:12px 0 0;}
+.onb-input{display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:12px;border-radius:10px;border:1px solid rgba(74,158,255,.35);background:#0a1628;color:#fff;font-size:16px;font-family:'Exo 2',sans-serif;}
+.onb-primary{display:block;width:100%;margin-top:16px;padding:13px;border-radius:12px;border:none;background:#f5c518;color:#0d2050;font-family:'Russo One',sans-serif;font-size:14px;letter-spacing:.5px;cursor:pointer;}
+.onb-primary:disabled,.onb-secondary:disabled{opacity:.5;cursor:default;}
+.onb-secondary{display:block;width:100%;margin-top:10px;padding:12px;border-radius:12px;border:1px solid rgba(74,158,255,.55);background:transparent;color:#cfe0ff;font-family:'Russo One',sans-serif;font-size:13px;cursor:pointer;}
+.onb-link{display:block;background:none;border:none;color:#8fc2ff;font-size:13px;margin-top:12px;padding:6px 0;text-decoration:underline;cursor:pointer;font-family:'Exo 2',sans-serif;}
+.onb-error{margin-top:12px;padding:9px 11px;border-radius:8px;background:rgba(255,71,87,.12);border:1px solid rgba(255,71,87,.5);color:#ffc2c9;font-size:13px;line-height:1.4;}
+.onb-help{margin-top:14px;font-size:13px;color:#b8c7e0;line-height:1.5;}
+.onb-help summary{cursor:pointer;color:#8fc2ff;}
+.onb-help div{margin-top:6px;}
+.onb-band{display:block;width:100%;text-align:left;margin-top:8px;padding:12px 14px;border-radius:12px;border:1px solid rgba(74,158,255,.35);background:#0a1628;color:#fff;font-size:15px;cursor:pointer;font-family:'Exo 2',sans-serif;}
+.onb-band span{display:block;font-size:11.5px;color:#8aa8d6;margin-top:2px;}
+#oot-invite{position:fixed;inset:0;z-index:9990;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box;}
+#oot-invite .inv-card{max-height:86vh;overflow-y:auto;}
+#oot-invite .inv-close{width:32px;height:32px;border-radius:50%;background:rgba(74,158,255,.10);border:1px solid rgba(74,158,255,.35);color:#dbe9ff;font-size:20px;cursor:pointer;}
+.inv-row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;padding:7px 0;border-top:1px solid rgba(255,255,255,.07);}
+.inv-row .onb-link{margin:0;padding:0;}
+/* Private bands: neutral imagery — no Out of Time logo, photo, tagline or social links. */
+body.oot-band-mode #sc-home .hero-l{display:none !important;}
+body.oot-band-mode .oot-hero-logo,body.oot-band-mode .songs-hero-logo,body.oot-band-mode .songs-sheet-logo{visibility:hidden !important;}
+body.oot-band-mode .home-band-backdrop,body.oot-band-mode #home-band-backdrop{display:none !important;}
+body.oot-band-mode #contacts-pill .contact-icon-img img{visibility:hidden !important;}
+body.oot-band-mode img[src^="Logo.png"],body.oot-band-mode img[src^="logo.jpg"],body.oot-band-mode img[src*="band_image_"],body.oot-band-mode img[src^="contact_icon"],body.oot-band-mode img[src^="band_group_chat"]{visibility:hidden !important;}
+body.oot-band-mode #ann-bell{display:none !important;}
+body.oot-band-mode #home-social-row{background-image:none !important;background:linear-gradient(135deg,#0f2246,#081428) !important;min-height:120px !important;justify-content:center !important;align-items:center !important;}
+body.oot-band-mode #home-social-row > a{display:none !important;}
+body.oot-band-mode #home-social-row::after{content:'Your band photo will go here';font-family:'Russo One',sans-serif;font-size:12px;letter-spacing:1px;color:#6f86ab;}
+body.oot-band-mode #sc-home .hero-tagline{font-family:'Russo One',sans-serif;font-size:20px;color:#fff;letter-spacing:.5px;}
+</style>
 </head>
 <body>
 <div id="app">
@@ -19437,6 +19473,7 @@ body.light #whats-new-skip-pill{
 <script src="js/flyer-layer-helpers.js"></script>
 <script src="js/calendar-date-helpers.js"></script>
 <script src="js/oot-money.js"></script>
+<script src="js/oot-band-setup.js"></script>
 <script src="js/oot-availability.js"></script>
 <script src="js/oot-rehearsal.js"></script>
 <script src="js/oot-band-access.js"></script>
@@ -19713,6 +19750,7 @@ function loadNotifPrefs(){
 }
 
 function saveNotifPrefs(){
+  if(_ootIsBandMode()){ _ootSharedFeatureUnavailable('Notification settings'); return; }
   try { localStorage.setItem('oot_notif_prefs', JSON.stringify(notifPrefs)); } catch(e){}
   if(myName){
     db.collection('notifprefs').doc(myName).set(notifPrefs).catch(function(){});
@@ -20086,6 +20124,10 @@ function toggleReorderMenu(ev){
 }
 
 function confirmSignOut(){
+  if(_ootAccountsEnabled()){
+    appConfirm({ title: 'Sign out?', message: 'You can sign back in with your email and password. Your bands stay as they are.', okLabel: 'SIGN OUT', destructive: false }).then(function(ok){ if(ok) _ootAccountSignOut(); });
+    return;
+  }
   appConfirm({
     title: 'Sign out?',
     message: 'You\'ll be returned to the WHO ARE YOU? screen and need to pick your name again. Your band data is unaffected — this only signs out this device.',
@@ -20685,6 +20727,7 @@ function renderNotificationPolicyMap(host){
 }
 
 function listenNotifPrefs(){
+  if(_ootIsBandMode()) return; // Out of Time's shared data; off for private bands (CHECKLIST ISO-8/9/10)
   if(!myName) return;
   if(_notifPrefsUnsub){ try{ _notifPrefsUnsub(); }catch(e){} }
   _notifPrefsUnsub = db.collection('notifprefs').doc(myName).onSnapshot(function(doc){
@@ -21862,6 +21905,7 @@ function saveBandImagePref(pref, opts){
 }
 
 function showNotificationsModal(){
+  if(_ootIsBandMode()){ _ootSharedFeatureUnavailable('Notification settings'); return; }
   var ov = document.getElementById('notifications-modal');
   if(!ov) return;
   ov.classList.add('on');
@@ -22526,6 +22570,7 @@ function openEditContactModal(contact){
 
 
 function listenSuggestions(){
+  if(_ootIsBandMode()) return; // Out of Time's shared data; off for private bands (CHECKLIST ISO-8/9/10)
   db.collection('suggestions').orderBy('votes','desc').onSnapshot(function(snap){
     var prevById = {};
     suggestions.forEach(function(s){ prevById[s.id] = s; });
@@ -23357,11 +23402,13 @@ function _legacyRenderHomeSongVoteCueSurface(el, cueInput){
 // renderers; they only refresh the shared arrays and re-render the Home cue row.
 var __ootHomeCueFallbackBound = false;
 function _ensureHomeCueFallbackListeners(){
+  // Accounts: nothing from Out of Time's shared data before (or instead of) a band.
+  if(_ootAccountsEnabled() && !_ootIsBandMode()) return;
   try{
     if(__ootHomeCueFallbackBound) return;
     if(typeof db === 'undefined' || !db || !db.collection) return;
     __ootHomeCueFallbackBound = true;
-    try{
+    if(!_ootIsBandMode()) try{
       db.collection('suggestions').onSnapshot(function(snap){
         try{
           var list = [];
@@ -23498,6 +23545,7 @@ function _songSuggestionMemberStatusHtml(yesVoters, noVoters){
 }
 
 function rVotes(){
+  if(_ootIsBandMode()){ var vl = document.getElementById('vl'); if(vl) vl.innerHTML = '<div style="color:#8aa8d6;font-size:12px;padding:10px;">Song suggestions aren\'t available for your band yet.</div>'; return; }
   var el=document.getElementById('votes-list');if(!el)return;
   if(!suggestions.length){
     el.innerHTML='<div style="color:#aaa;font-style:italic;font-size:13px;padding:8px;">No suggestions yet. Be the first!</div>';
@@ -23624,6 +23672,7 @@ function updateVoteBadge(){
 }
 
 function castVote(id, voteType){
+  if(_ootIsBandMode()){ _ootSharedFeatureUnavailable('Song suggestions'); return; }
   try { _trackActivity('vote_proposal', String(id||'')); } catch(e){}  // r42
   var s = suggestions.find(function(x){return x.id===id;});
   if(!s) return;
@@ -23638,6 +23687,7 @@ function castVote(id, voteType){
   });
 }
 function removeMySongVote(id){
+  if(_ootIsBandMode()){ _ootSharedFeatureUnavailable('Song suggestions'); return; }
   var s = suggestions.find(function(x){return x.id===id;});
   if(!s) return;
   var me = String(ME||'');
@@ -23855,6 +23905,7 @@ function _guardSuggestYouTubeReturnHomeDefault(reason){
   } catch(e){ return false; }
 }
 function submitSuggestion(){
+  if(_ootIsBandMode()){ _ootSharedFeatureUnavailable('Song suggestions'); return; }
   var titleEl=document.getElementById('suggest-title');
   var artistEl=document.getElementById('suggest-artist');
   var noteEl=document.getElementById('suggest-note');
@@ -24651,9 +24702,13 @@ function renderNoGigsCard(){
       '<div class="ngc-lbl">A GIG</div>'+
     '</button>';
 }
-function whoAmITap() { toast('Logged in as ' + myName + '. To switch, clear browser data.', {duration:4000}); }
+function whoAmITap() {
+  if(_ootAccountsEnabled()){ var u = firebase.auth().currentUser; toast('Signed in as ' + myName + (u && u.email ? ' (' + u.email + ')' : '') + '. Sign out from Home ⋮.', {duration:4000}); return; }
+  toast('Logged in as ' + myName + '. To switch, clear browser data.', {duration:4000});
+}
 
 function initApp() {
+  if(_ootIsBandMode()){ try { _ootApplyBandChrome(); } catch(e){} }
   // r509: warm fixed Chat/Band images before users navigate to those tabs.
   try { _preloadCoreAppImages(); } catch(e){}
   // Rollout tracking — bump lastSeenAt (throttled to once per 5 min)
@@ -25747,6 +25802,7 @@ var importantDates = [];   // [{id, date:'YYYY-MM-DD' or 'MM-DD' if recurring, t
 var _idatesHasInit = false;
 var _knownIdateIds = {};
 function listenImportantDates(){
+  if(_ootIsBandMode()) return; // Out of Time's shared data; off for private bands (CHECKLIST ISO-8/9/10)
   db.collection('importantDates').onSnapshot(function(snap){
     var newOnes = [];
     importantDates = [];
@@ -25906,6 +25962,7 @@ function _r455ApplySaveIconButton(btn, label, inlineMode){
 }
 
 function saveImportantDate(){
+  if(_ootIsBandMode()){ _ootSharedFeatureUnavailable('Important dates'); return; }
   var title = (document.getElementById('idate-name').value||'').trim();
   var dateRaw = document.getElementById('idate-date').value;
   if(!title){ toast('Title is required.', {tone:'error'}); return; }
@@ -25948,6 +26005,7 @@ function saveImportantDate(){
 }
 
 function deleteImportantDate(){
+  if(_ootIsBandMode()){ _ootSharedFeatureUnavailable('Important dates'); return; }
   if(!_editingIDateId) return;
   var found = importantDates.find(function(x){return x.id===_editingIDateId;});
   var t = found ? found.title : 'this date';
@@ -27185,6 +27243,7 @@ function ootSwitchBand(bandId){
   _ootGigStoreInstance = null;
   _ootSetlistStoreInstance = null;
   window.OOT_DATA_CONFIG = { setlists: { mode: 'band', bandId: String(bandId || '') } };
+  try { _ootApplyBandChrome(); } catch(e){}
   sets = [];
   aSL = null;
   eSID = null;
@@ -27299,6 +27358,7 @@ function listenMembers(){
 var _annHasInit = false;
 var _knownAnnIds = {};
 function listenAnnouncements(){
+  if(_ootIsBandMode()) return; // Out of Time's shared data; off for private bands (CHECKLIST ISO-8/9/10)
   db.collection('announcements').orderBy('id','desc').limit(5).onSnapshot(function(snap){
     var newAnns = [];
     announcements=[];
@@ -29385,6 +29445,354 @@ function _ootAvRemove(){
 function _ootAvEntries(){
   return (events || []).filter(function(ev){ return window.OOT_AVAILABILITY.isBlackout(ev); });
 }
+// ── ACCOUNTS & BAND SETUP (js/oot-band-setup.js) ─────────────────────────────
+// Only when the deploy turns accounts on (window.OOT_ACCOUNTS === true). Production r968
+// (no flag) keeps the name picker and shared data exactly as before.
+// Journey: welcome → sign in / create account → (invitation preview → join) or
+// create my band / band chooser → the band's Home. All band data then comes from the
+// signed-in account's verified membership (private-band mode).
+var OOT_ONB = { user: null, join: null, invite: null, bands: null, wantBand: '', started: false, appStarted: false };
+function _ootAccountsEnabled(){ return window.OOT_ACCOUNTS === true; }
+function _ootOnbEsc(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function _ootOnbEl(){
+  var ov = document.getElementById('oot-onboard');
+  if(!ov){
+    ov = document.createElement('div');
+    ov.id = 'oot-onboard';
+    ov.setAttribute('role', 'dialog');
+    ov.setAttribute('aria-modal', 'true');
+    document.body.appendChild(ov);
+  }
+  ov.style.display = 'flex';
+  return ov;
+}
+function _ootOnbHide(){ var ov = document.getElementById('oot-onboard'); if(ov) ov.style.display = 'none'; }
+/** One screen: title, body html, and the state name (for tests and help). */
+function _ootOnbScreen(state, title, html){
+  var ov = _ootOnbEl();
+  ov.setAttribute('data-onb', state);
+  ov.innerHTML = '<div class="onb-card"><div class="onb-brand">YOUR BAND, IN ONE PLACE</div><h1 class="onb-title">' + _ootOnbEsc(title) + '</h1>' + html + '</div>';
+  return ov.querySelector('.onb-card');
+}
+function _ootOnbHelp(summary, text){
+  return '<details class="onb-help"><summary>' + _ootOnbEsc(summary) + '</summary><div>' + text + '</div></details>';
+}
+function _ootOnbErr(card, msg){ var e = card.querySelector('.onb-error'); if(e){ e.textContent = msg || ''; e.style.display = msg ? 'block' : 'none'; } }
+function _ootOnbAuthErrText(err){
+  var c = err && err.code || '';
+  if(c === 'auth/invalid-credential' || c === 'auth/wrong-password' || c === 'auth/user-not-found' || c === 'auth/invalid-login-credentials') return 'That email and password don\'t match. Try again, or reset your password.';
+  if(c === 'auth/email-already-in-use') return 'An account already uses this email. Sign in instead.';
+  if(c === 'auth/weak-password') return 'Use a password with at least 6 characters.';
+  if(c === 'auth/invalid-email') return 'Enter a valid email address.';
+  if(c === 'auth/network-request-failed') return 'No connection. Check your signal and try again.';
+  if(c === 'auth/too-many-requests') return 'Too many tries. Wait a minute and try again.';
+  return (err && err.message) ? err.message : 'Something went wrong. Try again.';
+}
+function _ootOnbSetupErrText(err){
+  var c = err && (err.code || (err.cause && err.cause.code)) || '';
+  if(c === 'permission-denied') return 'That wasn\'t allowed. If you were joining, the invitation may have just expired or been canceled.';
+  if(c === 'unavailable') return 'No connection. Check your signal and try again.';
+  return (err && err.message) ? err.message : 'Something went wrong. Try again.';
+}
+
+function _ootOnboardBoot(){
+  // r968 first-run screens (name picker, welcome tour, Out of Time release notes) don't apply.
+  try {
+    localStorage.setItem('oot_whats_new_seen', WHATS_NEW_VERSION);
+    localStorage.setItem('oot_welcome_seen', '1');
+    localStorage.setItem('oot_push_prompted', '1');
+    localStorage.setItem('oot_repick_version', (typeof FORCE_REPICK_VERSION !== 'undefined') ? FORCE_REPICK_VERSION : 'accounts');
+  } catch(e){}
+  try { var np = document.getElementById('name-picker-overlay'); if(np) np.style.display = 'none'; } catch(e){}
+  document.body.classList.add('oot-accounts');
+  var q = new URLSearchParams(window.location.search);
+  OOT_ONB.join = window.OOT_BAND_SETUP.parseJoin(q.get('join') || '');
+  OOT_ONB.joinParamBad = !!q.get('join') && !OOT_ONB.join;
+  OOT_ONB.wantBand = q.get('band') || '';
+  _ootOnbScreen('loading', 'Loading…', '<div class="onb-muted">One moment.</div>');
+  var first = true;
+  firebase.auth().onAuthStateChanged(function(u){
+    OOT_ONB.user = u || null;
+    if(first){ first = false; _ootOnbRoute(); }
+  });
+}
+
+/** Decides the next screen from: invitation in the link, signed-in account, its bands. */
+function _ootOnbRoute(){
+  var S = window.OOT_BAND_SETUP;
+  if(OOT_ONB.joinParamBad) return _ootOnbInviteProblem('not-found', null);
+  if(OOT_ONB.join){
+    var j = OOT_ONB.join;
+    return S.readInvite(db, j.bandId, j.token).then(function(inv){
+      OOT_ONB.invite = inv;
+      if(!OOT_ONB.user) return _ootOnbInvitePreview();
+      return S.getMembership(db, j.bandId, OOT_ONB.user.uid).then(function(m){
+        if(m && m.status === 'active') return _ootOnbEnterBand(j.bandId, m, (inv && inv.bandName) || j.bandId);
+        var state = S.inviteState(inv, Date.now());
+        if(state !== 'active') return _ootOnbInviteProblem(state, inv);
+        return _ootOnbJoinConfirm();
+      });
+    }, function(err){ return _ootOnbInviteProblem('not-found', null); });
+  }
+  if(!OOT_ONB.user) return _ootOnbWelcome();
+  return _ootOnbLoadBandsAndGo();
+}
+function _ootOnbLoadBandsAndGo(){
+  _ootOnbScreen('loading', 'Loading your bands…', '<div class="onb-muted">One moment.</div>');
+  return window.OOT_BAND_SETUP.myBands(db, OOT_ONB.user.uid).then(function(bands){
+    OOT_ONB.bands = bands;
+    if(OOT_ONB.wantBand){
+      var want = bands.find(function(b){ return b.bandId === OOT_ONB.wantBand; });
+      if(!want) return _ootOnbNotMember(OOT_ONB.wantBand);
+      return _ootOnbOpenBand(want);
+    }
+    if(!bands.length) return _ootOnbCreate();
+    if(bands.length === 1) return _ootOnbOpenBand(bands[0]);
+    return _ootOnbChooser();
+  }, function(err){
+    var card = _ootOnbScreen('error', 'Couldn\'t load your bands', '<div class="onb-error" style="display:block"></div><button class="onb-primary onb-retry" type="button">Try again</button>');
+    _ootOnbErr(card, _ootOnbSetupErrText(err));
+    card.querySelector('.onb-retry').onclick = _ootOnbLoadBandsAndGo;
+  });
+}
+
+function _ootOnbWelcome(){
+  var card = _ootOnbScreen('welcome', 'Schedules, setlists and chat for your band',
+    '<p class="onb-muted">Plan gigs and rehearsals, share setlists, and see who can make it — on every bandmate\'s phone.</p>' +
+    '<button class="onb-primary onb-go-create" type="button">Create an account</button>' +
+    '<button class="onb-secondary onb-go-signin" type="button">I already have an account</button>' +
+    _ootOnbHelp('Joining a band someone else set up?', 'Open the invitation link your bandleader sent you. It brings you straight to their band after you sign in.'));
+  card.querySelector('.onb-go-create').onclick = function(){ _ootOnbAuth('create'); };
+  card.querySelector('.onb-go-signin').onclick = function(){ _ootOnbAuth('signin'); };
+}
+/** Sign in / create account. `then` runs after success (default: route). */
+function _ootOnbAuth(mode, then){
+  var create = mode === 'create';
+  var inv = OOT_ONB.invite;
+  var card = _ootOnbScreen(create ? 'create-account' : 'sign-in', create ? 'Create your account' : 'Sign in',
+    (inv && OOT_ONB.join ? '<p class="onb-muted">To join <b>' + _ootOnbEsc(inv.bandName) + '</b>.</p>' : '') +
+    (create ? '<label class="onb-label">YOUR NAME<input class="onb-input onb-name" autocomplete="name" placeholder="How bandmates will see you"></label>' : '') +
+    '<label class="onb-label">EMAIL<input class="onb-input onb-email" type="email" autocomplete="email" inputmode="email"></label>' +
+    '<label class="onb-label">PASSWORD<input class="onb-input onb-password" type="password" autocomplete="' + (create ? 'new-password' : 'current-password') + '" placeholder="' + (create ? 'At least 6 characters' : '') + '"></label>' +
+    '<div class="onb-error" style="display:none"></div>' +
+    '<button class="onb-primary onb-submit" type="button">' + (create ? 'Create account' : 'Sign in') + '</button>' +
+    '<button class="onb-link onb-switch" type="button">' + (create ? 'I already have an account' : 'New here? Create an account') + '</button>' +
+    (create ? '' : '<button class="onb-link onb-forgot" type="button">Forgot your password?</button>'));
+  card.querySelector('.onb-switch').onclick = function(){ _ootOnbAuth(create ? 'signin' : 'create', then); };
+  var forgot = card.querySelector('.onb-forgot');
+  if(forgot) forgot.onclick = function(){
+    var email = card.querySelector('.onb-email').value.trim();
+    if(!email){ _ootOnbErr(card, 'Enter your email first, then tap "Forgot your password?".'); return; }
+    firebase.auth().sendPasswordResetEmail(email).then(function(){ _ootOnbErr(card, ''); toast('Check your email for a password reset link.', {tone:'success', duration:5000}); }, function(err){ _ootOnbErr(card, _ootOnbAuthErrText(err)); });
+  };
+  var btn = card.querySelector('.onb-submit');
+  btn.onclick = function(){
+    var email = card.querySelector('.onb-email').value.trim();
+    var pw = card.querySelector('.onb-password').value;
+    var name = create ? card.querySelector('.onb-name').value.trim() : '';
+    if(create && !name){ _ootOnbErr(card, 'Enter your name.'); return; }
+    btn.disabled = true; _ootOnbErr(card, '');
+    var auth = firebase.auth();
+    var p = create
+      ? auth.createUserWithEmailAndPassword(email, pw).then(function(c){ return c.user.updateProfile({ displayName: name }).then(function(){ return c.user; }); })
+      : auth.signInWithEmailAndPassword(email, pw).then(function(c){ return c.user; });
+    p.then(function(u){ OOT_ONB.user = u; (then || _ootOnbRoute)(); }, function(err){ btn.disabled = false; _ootOnbErr(card, _ootOnbAuthErrText(err)); });
+  };
+}
+function _ootOnbCreate(){
+  var u = OOT_ONB.user;
+  var card = _ootOnbScreen('create-band', 'Create my band',
+    '<label class="onb-label">BAND NAME<input class="onb-input onb-band-name" maxlength="60" placeholder="e.g. The Night Owls"></label>' +
+    '<label class="onb-label">YOUR NAME IN THE BAND<input class="onb-input onb-my-name" maxlength="60" value="' + _ootOnbEsc(u.displayName || '') + '"></label>' +
+    '<div class="onb-error" style="display:none"></div>' +
+    '<button class="onb-primary onb-create-band" type="button">Create my band</button>' +
+    _ootOnbHelp('What happens when I create a band?', 'You become the band\'s <b>owner</b>. The band starts empty — its own calendar, songs, setlists, chat and pay — and only people you invite can see it. Next, invite your bandmates from <b>Mates → ⋮ → Invite a musician</b>.') +
+    _ootOnbHelp('Joining an existing band instead?', 'Don\'t create a new one — open the invitation link your bandleader sent you. If it has expired, ask them for a new link.') +
+    (OOT_ONB.appStarted ? '<button class="onb-link onb-back" type="button">Back to my band</button>' : '<button class="onb-link onb-signout" type="button">Sign out (' + _ootOnbEsc(u.email || '') + ')</button>'));
+  if(card.querySelector('.onb-signout')) card.querySelector('.onb-signout').onclick = _ootAccountSignOut;
+  if(card.querySelector('.onb-back')) card.querySelector('.onb-back').onclick = _ootOnbHide;
+  var btn = card.querySelector('.onb-create-band');
+  btn.onclick = function(){
+    btn.disabled = true; _ootOnbErr(card, '');
+    window.OOT_BAND_SETUP.createBand(db, { uid: u.uid, bandName: card.querySelector('.onb-band-name').value, displayName: card.querySelector('.onb-my-name').value || u.displayName || '' })
+      .then(function(res){
+        return window.OOT_BAND_SETUP.getMembership(db, res.bandId, u.uid).then(function(m){ _ootOnbEnterBand(res.bandId, m, res.name, { created: true }); });
+      }, function(err){ btn.disabled = false; _ootOnbErr(card, _ootOnbSetupErrText(err)); });
+  };
+}
+function _ootOnbChooser(){
+  var last = '';
+  try { last = localStorage.getItem('oot_last_band') || ''; } catch(e){}
+  var bands = OOT_ONB.bands || [];
+  var card = _ootOnbScreen('choose-band', 'Choose a band',
+    '<p class="onb-muted">You\'re in ' + bands.length + ' bands.</p><div class="onb-bands">' + bands.map(function(b){
+      return '<button class="onb-band" type="button" data-band="' + _ootOnbEsc(b.bandId) + '"><b>' + _ootOnbEsc(b.name) + '</b><span>' + (b.role === 'owner' ? 'Owner' : b.role === 'admin' ? 'Admin' : 'Member') + (b.bandId === last ? ' · last opened' : '') + '</span></button>';
+    }).join('') + '</div>' +
+    '<button class="onb-link onb-new" type="button">+ Create another band</button>' +
+    (OOT_ONB.appStarted ? '<button class="onb-link onb-back" type="button">Back</button>' : ''));
+  if(card.querySelector('.onb-back')) card.querySelector('.onb-back').onclick = _ootOnbHide;
+  card.querySelectorAll('.onb-band').forEach(function(el){ el.onclick = function(){ var b = bands.find(function(x){ return x.bandId === el.getAttribute('data-band'); }); _ootOnbOpenBand(b); }; });
+  card.querySelector('.onb-new').onclick = _ootOnbCreate;
+}
+function _ootOnbOpenBand(b){
+  return window.OOT_BAND_SETUP.getMembership(db, b.bandId, OOT_ONB.user.uid).then(function(m){
+    if(!m || m.status !== 'active') return _ootOnbNotMember(b.bandId);
+    _ootOnbEnterBand(b.bandId, m, b.name);
+  });
+}
+function _ootOnbNotMember(bandId){
+  var card = _ootOnbScreen('not-member', 'You\'re not in this band',
+    '<p class="onb-muted">This link opens a band you haven\'t joined. Band pages are private to their members.</p>' +
+    _ootOnbHelp('How do I get in?', 'Ask the bandleader to send you an <b>invitation link</b> (Mates → ⋮ → Invite a musician). Open it on this phone and sign in.') +
+    '<button class="onb-primary onb-mine" type="button">Go to my bands</button>');
+  card.querySelector('.onb-mine').onclick = function(){ OOT_ONB.wantBand = ''; _ootOnbStripParams(); _ootOnbLoadBandsAndGo(); };
+}
+function _ootOnbInvitePreview(){
+  var inv = OOT_ONB.invite;
+  var state = window.OOT_BAND_SETUP.inviteState(inv, Date.now());
+  if(state !== 'active') return _ootOnbInviteProblem(state, inv);
+  var card = _ootOnbScreen('invite', 'You\'re invited to join ' + inv.bandName,
+    '<p class="onb-muted"><b>' + _ootOnbEsc(inv.invitedByName || 'The bandleader') + '</b> invited you to <b>' + _ootOnbEsc(inv.bandName) + '</b>. Sign in or create an account to join.</p>' +
+    '<button class="onb-primary onb-go-create" type="button">Create an account and join</button>' +
+    '<button class="onb-secondary onb-go-signin" type="button">Sign in and join</button>' +
+    _ootOnbHelp('Joining a band', 'You\'ll see the band\'s calendar, setlists and chat. The link works for ' + window.OOT_BAND_SETUP.INVITE_DAYS + ' days from when it was sent (this one until ' + _ootOnbEsc(new Date(inv.expiresAt).toLocaleDateString()) + ').'));
+  card.querySelector('.onb-go-create').onclick = function(){ _ootOnbAuth('create'); };
+  card.querySelector('.onb-go-signin').onclick = function(){ _ootOnbAuth('signin'); };
+}
+function _ootOnbJoinConfirm(){
+  var inv = OOT_ONB.invite, u = OOT_ONB.user, j = OOT_ONB.join;
+  var card = _ootOnbScreen('join', 'Join ' + inv.bandName + '?',
+    '<p class="onb-muted">Invited by <b>' + _ootOnbEsc(inv.invitedByName || 'the bandleader') + '</b>. You\'re signed in as ' + _ootOnbEsc(u.email || '') + '.</p>' +
+    '<label class="onb-label">YOUR NAME IN THE BAND<input class="onb-input onb-my-name" maxlength="60" value="' + _ootOnbEsc(u.displayName || '') + '"></label>' +
+    '<div class="onb-error" style="display:none"></div>' +
+    '<button class="onb-primary onb-join" type="button">Join band</button>' +
+    '<button class="onb-link onb-signout" type="button">Not you? Sign out</button>');
+  card.querySelector('.onb-signout').onclick = _ootAccountSignOut;
+  var btn = card.querySelector('.onb-join');
+  btn.onclick = function(){
+    btn.disabled = true; _ootOnbErr(card, '');
+    window.OOT_BAND_SETUP.joinBand(db, { bandId: j.bandId, token: j.token, uid: u.uid, displayName: card.querySelector('.onb-my-name').value || u.displayName || '' })
+      .then(function(res){
+        return window.OOT_BAND_SETUP.getMembership(db, j.bandId, u.uid).then(function(m){ _ootOnbEnterBand(j.bandId, m, inv.bandName, { joined: !res.already }); });
+      }, function(err){
+        btn.disabled = false;
+        var c = err && err.code || '';
+        if(c.indexOf('invite-') === 0) return _ootOnbInviteProblem(c.slice(7), inv);
+        _ootOnbErr(card, _ootOnbSetupErrText(err));
+      });
+  };
+}
+function _ootOnbInviteProblem(state, inv){
+  var who = inv && inv.invitedByName ? inv.invitedByName : 'the bandleader';
+  var title = state === 'expired' ? 'This invitation has expired' : state === 'revoked' ? 'This invitation was canceled' : 'This invitation link doesn\'t work';
+  var card = _ootOnbScreen('invite-' + state, title,
+    '<p class="onb-muted">' + (inv && inv.bandName ? 'It was for <b>' + _ootOnbEsc(inv.bandName) + '</b>. ' : '') + 'Ask ' + _ootOnbEsc(who) + ' to send you a new invitation link.</p>' +
+    _ootOnbHelp('Why did this happen?', 'Invitation links last ' + window.OOT_BAND_SETUP.INVITE_DAYS + ' days, and a bandleader can cancel one at any time (for example if it was sent to the wrong person). Links copied incompletely from a message also won\'t work — copy the whole link.') +
+    '<button class="onb-primary onb-mine" type="button">' + (OOT_ONB.user ? 'Go to my bands' : 'Continue') + '</button>');
+  card.querySelector('.onb-mine').onclick = function(){ OOT_ONB.join = null; OOT_ONB.joinParamBad = false; OOT_ONB.invite = null; _ootOnbStripParams(); _ootOnbRoute(); };
+}
+function _ootOnbStripParams(){
+  try { var u = new URL(window.location.href); u.searchParams.delete('join'); u.searchParams.delete('band'); history.replaceState(null, '', u.toString()); } catch(e){}
+}
+/** Enter a band the account belongs to (verified membership). */
+function _ootOnbEnterBand(bandId, membership, bandName, info){
+  info = info || {};
+  if(!membership || membership.status !== 'active') return _ootOnbNotMember(bandId);
+  try { localStorage.setItem('oot_last_band', bandId); } catch(e){}
+  OOT_ONB.join = null; OOT_ONB.invite = null; OOT_ONB.wantBand = '';
+  _ootOnbStripParams();
+  ME = String(membership.memberId);
+  myName = String(membership.displayName || (OOT_ONB.user && OOT_ONB.user.displayName) || 'Me');
+  _ootOnbHide();
+  if(!OOT_ONB.appStarted){
+    OOT_ONB.appStarted = true;
+    window.OOT_DATA_CONFIG = { setlists: { mode: 'band', bandId: bandId } };
+    _ootApplyBandChrome();
+    initApp();
+  } else {
+    ootSwitchBand(bandId);
+  }
+  if(info.created) setTimeout(function(){ toast('Welcome to ' + bandName + '! Invite your bandmates from Mates → ⋮ → Invite a musician.', {tone:'success', duration:6000}); }, 600);
+  else if(info.joined) setTimeout(function(){ toast('You joined ' + bandName + '.', {tone:'success', duration:4000}); }, 600);
+}
+function _ootAccountSignOut(){
+  try { localStorage.removeItem('oot_last_band'); } catch(e){}
+  firebase.auth().signOut().then(function(){ _ootOnbStripParams(); window.location.reload(); });
+}
+/** Home ⋮ → Switch band (only when the account is in more than one band). */
+function _ootOpenBandChooser(){
+  window.OOT_BAND_SETUP.myBands(db, OOT_ONB.user.uid).then(function(bands){ OOT_ONB.bands = bands; _ootOnbChooser(); });
+}
+
+// ── Invite a musician (Mates ⋮) ──
+function _ootCanInvite(){ var r = _ootMyBandRole(); return r === 'owner' || r === 'admin'; }
+function _ootOpenInviteSheet(){
+  if(!_ootIsBandMode()){ toast('Send Invite coming soon', {tone:'info'}); return; }
+  if(!_ootCanInvite()){ toast('Only the band owner can invite musicians. Ask them for an invitation link.', {tone:'info', duration:5000}); return; }
+  var st = _ootSetlistStore();
+  var bandId = st.bandId;
+  var ov = document.getElementById('oot-invite');
+  if(!ov){ ov = document.createElement('div'); ov.id = 'oot-invite'; ov.onclick = function(e){ if(e.target === ov) ov.remove(); }; document.body.appendChild(ov); }
+  function render(created){
+    window.OOT_BAND_SETUP.listInvites(db, bandId).then(function(list){
+      var now = Date.now();
+      ov.innerHTML = '<div class="onb-card inv-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">INVITE A MUSICIAN</div><button type="button" class="inv-close" aria-label="Close">×</button></div>' +
+        '<p class="onb-muted">Send a link by text or email. Whoever opens it can sign in and join <b>' + _ootOnbEsc(_ootBandName()) + '</b> as a member.</p>' +
+        (created ? '<label class="onb-label">INVITATION LINK<input class="onb-input inv-link" readonly value="' + _ootOnbEsc(created.link) + '"></label>' +
+          '<div style="display:flex;gap:8px;"><button type="button" class="onb-primary inv-copy" style="flex:1">Copy link</button>' + (navigator.share ? '<button type="button" class="onb-secondary inv-share" style="flex:1;margin-top:0">Share…</button>' : '') + '</div>' +
+          '<div class="onb-muted" style="margin-top:6px">Works until ' + _ootOnbEsc(new Date(created.expiresAt).toLocaleDateString()) + '. Anyone with this link can join, so send it only to your bandmate.</div>'
+          : '<button type="button" class="onb-primary inv-create">Create invitation link</button>') +
+        '<div class="onb-brand" style="margin-top:14px">INVITATIONS</div>' +
+        (list.length ? list.map(function(i){
+          var state = window.OOT_BAND_SETUP.inviteState(i, now);
+          return '<div class="inv-row" data-token="' + _ootOnbEsc(i.token) + '" data-state="' + state + '"><span>' + ({active:'Active until ' + new Date(i.expiresAt).toLocaleDateString(), expired:'Expired', revoked:'Canceled'})[state] + '</span>' +
+            (state === 'active' ? '<button type="button" class="onb-link inv-revoke">Cancel link</button>' : '') + '</div>';
+        }).join('') : '<div class="onb-muted">None yet.</div>') +
+        _ootOnbHelp('Sent it to the wrong person?', 'Tap <b>Cancel link</b>. Nobody can join with it after that, and you can create a new one. Links also stop working after ' + window.OOT_BAND_SETUP.INVITE_DAYS + ' days.') + '</div>';
+      ov.querySelector('.inv-close').onclick = function(){ ov.remove(); };
+      var c = ov.querySelector('.inv-create');
+      if(c) c.onclick = function(){
+        c.disabled = true;
+        window.OOT_BAND_SETUP.createInvite(db, { bandId: bandId, bandName: _ootBandName(), inviterName: myName, memberId: ME, href: window.location.href })
+          .then(function(res){ render(res); }, function(err){ c.disabled = false; toast('Not created — ' + _ootOnbSetupErrText(err), {tone:'error'}); });
+      };
+      var cp = ov.querySelector('.inv-copy');
+      if(cp) cp.onclick = function(){
+        var inp = ov.querySelector('.inv-link');
+        var done = function(){ toast('Link copied — paste it into a text or email to your bandmate.', {tone:'success'}); };
+        if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(inp.value).then(done, function(){ inp.select(); try { document.execCommand('copy'); done(); } catch(e){} });
+        else { inp.select(); try { document.execCommand('copy'); done(); } catch(e){} }
+      };
+      var sh = ov.querySelector('.inv-share');
+      if(sh) sh.onclick = function(){ navigator.share({ title: 'Join ' + _ootBandName(), text: myName + ' invited you to join ' + _ootBandName() + '.', url: ov.querySelector('.inv-link').value }).catch(function(){}); };
+      ov.querySelectorAll('.inv-revoke').forEach(function(b){
+        b.onclick = function(){
+          var token = b.closest('.inv-row').getAttribute('data-token');
+          appConfirm({ title: 'Cancel this invitation?', message: 'Nobody will be able to join with this link. People who already joined stay in the band.', okLabel: 'CANCEL LINK', cancelLabel: 'KEEP IT', destructive: true }).then(function(ok){
+            if(!ok) return;
+            window.OOT_BAND_SETUP.revokeInvite(db, bandId, token, ME).then(function(){ toast('Invitation canceled', {tone:'success'}); render(null); }, function(err){ toast('Not canceled — ' + _ootOnbSetupErrText(err), {tone:'error'}); });
+          });
+        };
+      });
+    }, function(err){ toast('Couldn\'t load invitations — ' + _ootOnbSetupErrText(err), {tone:'error'}); });
+  }
+  render(null);
+}
+
+/** Private bands: neutral look (no Out of Time logo, photo, tagline, social links). */
+function _ootApplyBandChrome(){
+  document.body.classList.add('oot-band-mode');
+  try {
+    var t = document.querySelector('#sc-home .hero-tagline');
+    if(t) t.textContent = _ootBandName();
+    var name = _ootBandName();
+    if(name && document.title.indexOf(name) < 0) document.title = name;
+  } catch(e){}
+}
+/** Features that still read Out of Time's shared data are off for private bands (recorded in the checklist). */
+function _ootSharedFeatureUnavailable(what){
+  toast((what || 'This feature') + ' isn\'t available for your band yet.', {tone:'info', duration:4000});
+}
 /** Owners, admins and members see Band Activity; guests do not. */
 function _ootBandCanSeeActivity(){
   try { var st = _ootRehStore(); return st.canPropose(); } catch(e){ return false; }
@@ -30006,6 +30414,7 @@ function _r380ReturnToGigDetailIfNeeded(){
 
 // Open modal for a specific gig event
 function openFlyerForGig(ev){
+  if(_ootIsBandMode()){ _ootSharedFeatureUnavailable('Flyers for your band (coming with band branding)'); return; }
   if(!ev) return;
   // Pre-fill from gig data
   var det = (typeof gigDetails !== 'undefined' && gigDetails[String(ev.id)]) || {};
@@ -31813,6 +32222,7 @@ function _ootBandName(){
         if(_ootBandName._loading !== st.bandId) return;
         var d = snap && snap.exists ? snap.data() : null;
         _ootBandNameCache = (d && d.name) ? String(d.name) : st.bandId;
+        try { if(document.body.classList.contains('oot-band-mode')) _ootApplyBandChrome(); } catch(e){}
       }).catch(function(){});
     }
     return (st && st.bandId) ? st.bandId : 'Band';
@@ -33519,6 +33929,7 @@ function openDayDrawer(day, de, opts){
       if(ev.type === 'custom'){
         appConfirm({title:'Delete date?', message:'Remove "' + ev.title + '" from important dates?'}).then(function(ok){
           if(!ok) return;
+          if(_ootIsBandMode()) return;
           db.collection('importantDates').doc(ev._customSourceId).delete()
             .then(function(){ toast('Date deleted', {tone:'success'}); _refreshDrawerForCurrentDay(day); })
             .catch(function(){});
@@ -33659,7 +34070,7 @@ function _renderEventTypeChooser(host){
       _confirmBlackoutConflictBeforeOpen('rehearsal', fD(CY, CM, sDay), function(){ clM('evm'); openRehearsalSheet(null); });
     }},
     {key:'blackout',  icon:'\uD83D\uDEAB', label:_ootIsBandMode() ? 'UNAVAILABLE' : 'BLACKOUT',  sub:_ootIsBandMode() ? 'Mark when you can\'t play (a date, range or evening)' : 'Unavailable date or date range',    color:'#ff4757', open:function(){ clM('evm'); openBlackoutSheet(null); }},
-    {key:'custom',    icon:'\u2B50',         label:'CUSTOM',    sub:'Anniversary, milestone, anything', color:'#06d6a0', open:function(){
+    _ootIsBandMode() ? null : {key:'custom',    icon:'\u2B50',         label:'CUSTOM',    sub:'Anniversary, milestone, anything', color:'#06d6a0', open:function(){
       // Pre-seed the important date modal with the chosen date
       var preDate = fD(CY, CM, sDay);
       clM('evm');
@@ -33671,7 +34082,7 @@ function _renderEventTypeChooser(host){
       }, 50);
     }}
   ];
-  types.forEach(function(t){
+  types.filter(Boolean).forEach(function(t){
     var btn = document.createElement('button');
     btn.type = 'button';
     btn.style.cssText = 'display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;margin-bottom:8px;'+
@@ -39256,6 +39667,7 @@ function _currentMemberBandImagePref(){
   return null;
 }
 function _resolveBandGroupImg(){
+  if(_ootIsBandMode()) return 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#16305f"/><g fill="#8fc2ff"><circle cx="22" cy="26" r="7"/><circle cx="42" cy="26" r="7"/><path d="M8 50c2-9 8-13 14-13s12 4 14 13zM28 50c2-9 8-13 14-13s12 4 14 13z"/></g></svg>');
   if(typeof CHAT_BAND_GROUP_IMAGE !== 'undefined' && CHAT_BAND_GROUP_IMAGE) return CHAT_BAND_GROUP_IMAGE;
   var imgs = (typeof BAND_GROUP_IMAGES !== 'undefined' && BAND_GROUP_IMAGES && BAND_GROUP_IMAGES.length) ? BAND_GROUP_IMAGES : ['band1.png'];
   var pref = _currentMemberBandImagePref();
@@ -39445,7 +39857,8 @@ function toggleBandRosterMenu(ev){
 
   sheet.appendChild(btn('Add Member', 'Create a new band member profile', '+', function(){ if(typeof opM === 'function') opM('mm'); }));
   sheet.appendChild(btn('Export Contacts', 'Send or download members and contacts as a contacts file (.vcf)', '⇧', function(){ if(typeof exportContactsVCF === 'function') exportContactsVCF(); }));
-  sheet.appendChild(btn('Send Invite', 'Invite a member to join the app', '✉', function(){ toast('Send Invite coming soon', {tone:'success', duration:3500}); }));
+  if(_ootIsBandMode()) sheet.appendChild(btn('Invite a musician', 'Create a link that lets a bandmate join this band', '✉', function(){ _ootOpenInviteSheet(); }));
+  else sheet.appendChild(btn('Send Invite', 'Invite a member to join the app', '✉', function(){ toast('Send Invite coming soon', {tone:'success', duration:3500}); }));
 
   wrap.appendChild(sheet);
   document.body.appendChild(wrap);
@@ -40010,6 +40423,7 @@ function _annDismissCountdown(a){
 }
 
 function _annPurgeIfFullyDismissed(){
+  if(_ootIsBandMode()) return; // Out of Time's shared data; off for private bands (CHECKLIST ISO-8/9/10)
   // Best-effort: any announcement older than 90 days where every band member
   // has dismissed it is hard-deleted. Runs on demand (e.g. when modal opens).
   try {
@@ -40087,6 +40501,7 @@ function rAnnouncements(){
 }
 
 function openAnnouncementsModal(){
+  if(_ootIsBandMode()){ _ootSharedFeatureUnavailable('Announcements'); return; }
   _annView = 'active';
   setAnnView('active'); // also calls renderAnnouncementsList
   opM('announce-modal');
@@ -40109,6 +40524,7 @@ function openAnnouncementsModal(){
 var SOFT_DELETE_GRACE_MS = 24 * 60 * 60 * 1000; // 24 hours
 
 function _softDeleteAnnouncement(aid){
+  if(_ootIsBandMode()){ _ootSharedFeatureUnavailable('Announcements'); return; }
   var ref = db.collection('announcements').doc(String(aid));
   ref.set({
     pendingDelete: true,
@@ -40123,6 +40539,7 @@ function _softDeleteAnnouncement(aid){
 }
 
 function _restoreAnnouncement(aid){
+  if(_ootIsBandMode()){ _ootSharedFeatureUnavailable('Announcements'); return; }
   var ref = db.collection('announcements').doc(String(aid));
   ref.set({
     pendingDelete: firebase.firestore.FieldValue.delete(),
@@ -40136,6 +40553,7 @@ function _restoreAnnouncement(aid){
 }
 
 function _purgeExpiredPendingDeletes(){
+  if(_ootIsBandMode()) return; // Out of Time's shared data; off for private bands (CHECKLIST ISO-8/9/10)
   // Hard-delete any soft-deleted announcement whose grace period has expired.
   // Best-effort — any client can do this; the operation is idempotent.
   if(!announcements || !announcements.length) return;
@@ -40159,6 +40577,7 @@ function _pendingDeleteCountdown(a){
 }
 
 function _dismissAnnouncement(aid){
+  if(_ootIsBandMode()){ _ootSharedFeatureUnavailable('Announcements'); return; }
   var ref = db.collection('announcements').doc(String(aid));
   ref.set({
     dismissedBy: firebase.firestore.FieldValue.arrayUnion(ME)
@@ -40168,6 +40587,7 @@ function _dismissAnnouncement(aid){
 }
 
 function _undismissAnnouncement(aid){
+  if(_ootIsBandMode()){ _ootSharedFeatureUnavailable('Announcements'); return; }
   var ref = db.collection('announcements').doc(String(aid));
   ref.set({
     dismissedBy: firebase.firestore.FieldValue.arrayRemove(ME)
@@ -40177,6 +40597,7 @@ function _undismissAnnouncement(aid){
 }
 
 function renderAnnouncementsList(){
+  if(_ootIsBandMode()) return;
   var list = document.getElementById('ann-list');
   if(!list) return;
   list.innerHTML = '';
@@ -40352,6 +40773,7 @@ function renderAnnouncementsList(){
 }
 
 function postAnnounce(){
+  if(_ootIsBandMode()){ _ootSharedFeatureUnavailable('Announcements'); return; }
   var txt = document.getElementById('ann-txt').value.trim();
   if(!txt) return;
   var ann = {
@@ -41627,12 +42049,12 @@ function toggleHomeMenu(ev){
     return b;
   }
   // r48: What\'s New
-  pop.appendChild(mk("What\u2019s New",
+  if(!_ootIsBandMode()) pop.appendChild(mk("What\u2019s New",
     '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#f5c518" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>',
     function(){ if(typeof showWhatsNewLog === 'function') showWhatsNewLog(); }
   ));
   // r908: Announcements secondary access path — keep bell shortcut, also expose in Home menu.
-  pop.appendChild(mk("Announcements",
+  if(!_ootIsBandMode()) pop.appendChild(mk("Announcements",
     '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#f5c518" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>',
     function(){ if(typeof openAnnouncementsModal === 'function') openAnnouncementsModal(); }
   ));
@@ -41661,12 +42083,12 @@ function toggleHomeMenu(ev){
     function(){ if(typeof showDisplayModeModal === 'function') showDisplayModeModal(); }
   ));
   // r67: Band Image picker (auto-rotate or pin one of the five baked images)
-  pop.appendChild(mk("Band Image",
+  if(!_ootIsBandMode()) pop.appendChild(mk("Band Image",
     '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#b388ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"></rect><circle cx="8" cy="10" r="1.5"></circle><path d="M21 15l-5-5L5 19"></path></svg>',
     function(){ if(typeof showBandImageModal === 'function') showBandImageModal(); }
   ));
   // r48: Notifications (promoted from in-modal kebab)
-  pop.appendChild(mk("Notifications",
+  if(!_ootIsBandMode()) pop.appendChild(mk("Notifications",
     '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#f5c518" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>',
     function(){ if(typeof showNotificationsModal === 'function') showNotificationsModal(); }
   ));
@@ -41686,6 +42108,15 @@ function toggleHomeMenu(ev){
       '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#06d6a0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>',
       function(){ if(typeof showNotifLogModal === 'function') showNotifLogModal(); }
     ));
+  }
+  // Accounts: switch band (only with 2+ bands) and create another band.
+  if(_ootAccountsEnabled() && OOT_ONB.user){
+    if((OOT_ONB.bands || []).length > 1) pop.appendChild(mk("Switch band",
+      '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#4a9eff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg>',
+      function(){ _ootOpenBandChooser(); }, {divider:true}));
+    pop.appendChild(mk("Create another band",
+      '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#06d6a0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>',
+      function(){ _ootOnbCreate(); }));
   }
   // r48: Sign Out (destructive — gets red color and divider above)
   pop.appendChild(mk("Sign Out",
@@ -43453,7 +43884,10 @@ function maybeShowWhatsNew(){
 
 var savedName=localStorage.getItem('oot_me');
 var savedId=localStorage.getItem('oot_me_id');
-if(savedName&&savedId){
+if(_ootAccountsEnabled() && window.OOT_BAND_SETUP){
+  // Accounts: welcome / sign in / create or join a band, then that band's Home.
+  _ootOnboardBoot();
+} else if(savedName&&savedId){
   ME=parseInt(savedId);
   myName=savedName;
   initApp();

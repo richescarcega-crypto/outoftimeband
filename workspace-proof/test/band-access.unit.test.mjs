@@ -72,16 +72,23 @@ test('U7 index.html routes setlists through the store and defaults to r968 legac
   assert.ok(html.includes('<script src="js/oot-setlist-store.js"></script>'), 'setlist store loaded');
   assert.ok(html.includes('<script src="js/oot-gig-store.js"></script>'), 'gig store loaded');
   assert.ok(html.includes('<script src="js/oot-rehearsal.js"></script>'), 'rehearsal module loaded');
+  assert.ok(html.includes('<script src="js/oot-band-setup.js"></script>'), 'band setup module loaded');
   assert.ok(!/collection\(\s*['"]setlists['"]\s*\)/.test(html), 'no direct setlists collection access left in index.html');
-  // The only place index.html sets OOT_DATA_CONFIG is ootSwitchBand(), and nothing calls it,
-  // so production (no config) stays in r968 legacy mode.
-  const assignments = html.match(/OOT_DATA_CONFIG\s*=(?!=)/g) || [];
-  assert.equal(assignments.length, 1, 'one OOT_DATA_CONFIG assignment');
-  const fnStart = html.indexOf('function ootSwitchBand(');
-  const fnEnd = html.indexOf('\n}\n', fnStart);
-  const assignAt = html.search(/OOT_DATA_CONFIG\s*=(?!=)/);
-  assert.ok(fnStart > 0 && assignAt > fnStart && assignAt < fnEnd, 'assignment is inside ootSwitchBand');
-  assert.equal((html.match(/ootSwitchBand\(/g) || []).length, 1, 'ootSwitchBand is defined but never called');
+  // Production (no OOT_ACCOUNTS flag) stays in r968 legacy mode. OOT_DATA_CONFIG is set only in
+  // ootSwitchBand() and in the accounts onboarding (_ootOnbEnterBand); onboarding starts only
+  // when the deploy sets window.OOT_ACCOUNTS, which nothing in index.html does.
+  const fnBody = (name) => { const st = html.indexOf('function ' + name + '('); return st < 0 ? '' : html.slice(st, html.indexOf('\n}\n', st)); };
+  const assignments = [...html.matchAll(/OOT_DATA_CONFIG\s*=(?!=)/g)].map((m) => m.index);
+  assert.equal(assignments.length, 2, 'two OOT_DATA_CONFIG assignments');
+  for (const at of assignments) {
+    const owner = html.slice(html.lastIndexOf('\nfunction ', at) + 10, html.indexOf('(', html.lastIndexOf('\nfunction ', at)));
+    assert.ok(['ootSwitchBand', '_ootOnbEnterBand'].includes(owner), 'assignment inside ' + owner);
+  }
+  assert.ok(!/OOT_ACCOUNTS\s*=(?!=)/.test(html), 'index.html never turns accounts on by itself');
+  const callers = [...html.matchAll(/ootSwitchBand\(/g)].map((m) => html.slice(html.lastIndexOf('\nfunction ', m.index) + 10, html.indexOf('(', html.lastIndexOf('\nfunction ', m.index))));
+  assert.deepEqual(callers.filter((c) => c !== 'ootSwitchBand'), ['_ootOnbEnterBand'], 'ootSwitchBand is called only from the accounts onboarding');
+  assert.ok(/if\(_ootAccountsEnabled\(\) && window\.OOT_BAND_SETUP\)\{\s*\/\/[^\n]*\n\s*_ootOnboardBoot\(\);/.test(html), 'onboarding boots only in accounts mode');
+  assert.ok(fnBody('_ootAccountsEnabled').includes('window.OOT_ACCOUNTS === true'));
   // Calendar data: the only direct shared-collection reads are r968's two listeners,
   // each behind a private-band early return. Everything else uses _ootBandScopedCollection.
   for (const [name, guard] of [['events', "if(_ootIsBandMode()){ _ootListenBandCalendar(); return; }"], ['gigdetails', 'if(_ootIsBandMode()) return; // filled by _ootListenBandCalendar()']]) {
@@ -93,7 +100,7 @@ test('U7 index.html routes setlists through the store and defaults to r968 legac
   }
   // Songs: every direct shared library / songdetails / songpersonal access must sit in a
   // function that checks _ootIsBandMode() before it (legacy-only branch).
-  for (const name of ['library', 'songdetails', 'songpersonal', 'messages', 'reactions', 'members', 'proposals', 'activity', 'availability']) {
+  for (const name of ['library', 'songdetails', 'songpersonal', 'messages', 'reactions', 'members', 'proposals', 'activity', 'availability', 'suggestions', 'announcements', 'importantDates', 'notifprefs']) {
     // (pay/contacts: checked below — no direct access left at all)
     const re = new RegExp(`collection\\(\\s*['"]${name}['"]\\s*\\)`, 'g');
     let m;

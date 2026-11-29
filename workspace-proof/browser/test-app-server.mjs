@@ -71,6 +71,7 @@ export function buildTestApp({ projectId, firestorePort, authPort, sourceHtml })
     "  var mode = q.get('setlists');",
     "  if(mode === 'band') window.OOT_DATA_CONFIG = { setlists: { mode: 'band', bandId: q.get('band') || '' } };",
     "  else if(mode && mode !== 'legacy') window.OOT_DATA_CONFIG = { setlists: { mode: mode } };",
+    "  if(q.get('accounts') === '1') window.OOT_ACCOUNTS = true; // stands in for the deploy setting that turns accounts on",
     "  var as = q.get('as');",
     `  if(as) firebase.auth().signInWithEmailAndPassword(as, '${TEST_PASSWORD}').catch(function(e){ console.warn('[test-build] sign-in failed', e && e.code); });`,
     '})();'

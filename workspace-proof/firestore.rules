@@ -173,6 +173,14 @@ service cloud.firestore {
         || (blackoutScope(r) == 'member' && r.get('memberId', '') == m.memberId);
     }
 
+    // An invitation that is active and not expired (token from the joiner's membership).
+    function inviteValid(bandId, token) {
+      let p = /databases/$(database)/documents/bands/$(bandId)/invites/$(token);
+      return token is string && token.size() >= 20 && exists(p)
+        && get(p).data.status == 'active'
+        && get(p).data.expiresAt > request.time.toMillis();
+    }
+
     function validNote() {
       let d = request.resource.data;
       return d.keys().hasOnly(['text', 'updatedAt'])
@@ -181,10 +189,25 @@ service cloud.firestore {
 
     // Everything not matched below is denied (Firestore default).
 
+    // "Which bands am I in?": a collection-group query over memberships, limited to your own.
+    match /{path=**}/memberships/{memberUid} {
+      allow list: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
     match /bands/{bandId} {
       allow get: if activeMember(bandId);
-      // Bands are created and ownership is transferred only by trusted server code.
-      allow list, create, delete: if false;
+      // A signed-in account creates a band together with its own owner membership
+      // (js/oot-band-setup.js createBand). Ownership is never transferred by a client.
+      allow create: if signedIn()
+        && bandId.matches('^[a-z0-9][a-z0-9-]{1,39}$')
+        && request.resource.data.keys().hasOnly(['bandId', 'name', 'ownerUid', 'createdAt', 'createdBy'])
+        && request.resource.data.bandId == bandId
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60
+        && existsAfter(membershipPath(bandId))
+        && getAfter(membershipPath(bandId)).data.role == 'owner';
+      allow list, delete: if false;
       allow update: if hasRole(bandId, ['owner'])
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['ownerUid', 'bandId']);
 
@@ -193,8 +216,20 @@ service cloud.firestore {
         // You can read your own membership; owners/admins can read the band's.
         allow get: if signedIn() && (uid == request.auth.uid || hasRole(bandId, ['owner', 'admin']));
         allow list: if hasRole(bandId, ['owner', 'admin']);
-        // Created by server code (invite / claim flow). Never by a client.
-        allow create, delete: if false;
+        // Created only by the account itself: as the founding owner in the batch that
+        // creates the band, or as a member with a valid invitation. Id = uid, so a
+        // retried join can't make a second membership. Never deleted by a client.
+        allow create: if signedIn() && uid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['uid', 'memberId', 'role', 'status', 'displayName', 'joinedAt', 'inviteToken'])
+          && request.resource.data.uid == uid
+          && request.resource.data.memberId == uid
+          && request.resource.data.status == 'active'
+          && request.resource.data.displayName is string && request.resource.data.displayName.size() > 0 && request.resource.data.displayName.size() <= 60
+          && ((request.resource.data.role == 'owner'
+                && !exists(/databases/$(database)/documents/bands/$(bandId))
+                && getAfter(/databases/$(database)/documents/bands/$(bandId)).data.ownerUid == uid)
+              || (request.resource.data.role == 'member' && inviteValid(bandId, request.resource.data.get('inviteToken', ''))));
+        allow delete: if false;
         // Owners/admins may change someone else's role or status, but nobody
         // can grant or take 'owner', and nobody can edit their own membership.
         allow update: if hasRole(bandId, ['owner', 'admin'])
@@ -381,12 +416,39 @@ service cloud.firestore {
         allow delete: if false;
       }
 
+      // ── Invitations: the token is the secret in the link. Anyone holding it may read
+      //    the invitation (band name, sender, expiry) to decide whether to join; nobody
+      //    can list them except owners/admins, who create and revoke them.
+      match /invites/{token} {
+        allow get: if true;
+        allow list: if hasRole(bandId, ['owner', 'admin']);
+        allow create: if hasRole(bandId, ['owner', 'admin'])
+          && token.size() >= 20
+          && request.resource.data.keys().hasOnly(['bandId', 'bandName', 'invitedByName', 'createdBy', 'createdAt', 'expiresAt', 'status', 'role'])
+          && request.resource.data.bandId == bandId
+          && request.resource.data.status == 'active'
+          && request.resource.data.role == 'member'
+          && request.resource.data.createdBy == myMemberId(bandId)
+          && request.resource.data.expiresAt is number
+          && request.resource.data.expiresAt <= request.time.toMillis() + 31 * 24 * 3600 * 1000;
+        allow update: if hasRole(bandId, ['owner', 'admin'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'revokedBy', 'revokedAt'])
+          && request.resource.data.status == 'revoked'
+          && request.resource.data.revokedBy == myMemberId(bandId);
+        allow delete: if false;
+      }
+
       // ── Roster profiles: readable by the band; owners/admins manage them; a member
       //    may edit their own name/instrument/colour (status and role are server-side).
       match /members/{memberId} {
         allow read: if activeMember(bandId);
-        allow create: if hasRole(bandId, ['owner', 'admin'])
-          && (!request.resource.data.keys().hasAny(['role', 'uid']) || rosterMatchesMembership(bandId, memberId));
+        allow create: if (hasRole(bandId, ['owner', 'admin'])
+              && (!request.resource.data.keys().hasAny(['role', 'uid']) || rosterMatchesMembership(bandId, memberId)))
+          // Your own profile, written with your new membership (create band / join).
+          || (signedIn() && memberId == request.auth.uid
+              && request.resource.data.keys().hasOnly(['name', 'inst', 'color', 'status', 'order', 'role', 'uid'])
+              && request.resource.data.uid == request.auth.uid
+              && rosterMatchesMembership(bandId, memberId));
         allow delete: if hasRole(bandId, ['owner', 'admin']);
         allow update: if (hasRole(bandId, ['owner', 'admin'])
               && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'status', 'uid'])

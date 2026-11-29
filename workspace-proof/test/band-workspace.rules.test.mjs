@@ -906,3 +906,66 @@ describe('R13 availability entries', () => {
     await assertFails(dbAs(MEMBERS.nlAdmin).doc(ev(NEON, 'av-1')).set(entry(A.memberId, 'nl2')));
   });
 });
+
+// ── 14. Create a band, invite, join (js/oot-band-setup.js) ────────────────
+describe('R14 create a band, invite and join through the rules', () => {
+  const SETUP = require('../../js/oot-band-setup.js');
+  const HREF = 'http://127.0.0.1/app/?x=1';
+  const RICH = 'uid-rich', MARY = 'uid-mary', DRUM = 'uid-drummer', OUT = 'uid-outsider';
+  const as = (uid) => testEnv.authenticatedContext(uid).firestore();
+  async function read(path) { let out; await testEnv.withSecurityRulesDisabled(async (ctx) => { const d = await ctx.firestore().doc(path).get(); out = d.exists ? d.data() : null; }); return out; }
+
+  test('R14.1 a signed-in account creates a band and becomes its owner; nobody can fake ownership', async () => {
+    const { bandId } = await SETUP.createBand(as(RICH), { uid: RICH, bandName: 'Out of Time', displayName: 'Rich' });
+    assert.match(bandId, /^out-of-time-[a-z0-9]{4}$/);
+    assert.deepEqual((await read(`bands/${bandId}/memberships/${RICH}`)).role, 'owner');
+    assert.deepEqual((await read(`bands/${bandId}/members/${RICH}`)).role, 'owner');
+    await assertFails(dbSignedOut().doc('bands/anon-band').set({ bandId: 'anon-band', name: 'x', ownerUid: 'x', createdAt: 1, createdBy: 'x' }));
+    // A band naming someone else as owner, or without the owner's membership, is refused.
+    await assertFails(as(MARY).doc('bands/fake-1').set({ bandId: 'fake-1', name: 'Fake', ownerUid: RICH, createdAt: 1, createdBy: MARY }));
+    await assertFails(as(MARY).doc('bands/fake-2').set({ bandId: 'fake-2', name: 'Fake', ownerUid: MARY, createdAt: 1, createdBy: MARY }));
+    // Mary can't make herself owner of Rich's existing band, or a member without an invitation.
+    await assertFails(as(MARY).doc(`bands/${bandId}/memberships/${MARY}`).set({ uid: MARY, memberId: MARY, role: 'owner', status: 'active', displayName: 'Mary', joinedAt: 1 }));
+    await assertFails(as(MARY).doc(`bands/${bandId}/memberships/${MARY}`).set({ uid: MARY, memberId: MARY, role: 'member', status: 'active', displayName: 'Mary', joinedAt: 1, inviteToken: 'x'.repeat(24) }));
+    await assertFails(as(MARY).doc(`bands/${bandId}`).get());
+  });
+
+  test('R14.2 invitations: owner creates; the link holder sees the band name; join once; expired/revoked refused', async () => {
+    const { bandId } = await SETUP.createBand(as(RICH), { uid: RICH, bandName: 'Out of Time', displayName: 'Rich' });
+    await assertFails(as(DRUM).doc(`bands/${bandId}/invites/${'y'.repeat(24)}`).set({ bandId, bandName: 'x', invitedByName: 'x', createdBy: DRUM, createdAt: 1, expiresAt: Date.now() + 1000, status: 'active', role: 'member' }), 'non-members cannot invite');
+    const inv = await SETUP.createInvite(as(RICH), { bandId, bandName: 'Out of Time', inviterName: 'Rich', memberId: RICH, href: HREF });
+    assert.equal(inv.link, `http://127.0.0.1/app/?x=1&join=${bandId}.${inv.token}`);
+    assert.deepEqual(SETUP.parseJoin(`${bandId}.${inv.token}`), { bandId, token: inv.token });
+    // Anyone with the link (even signed out) can read who invited them; nobody can list invitations.
+    assert.equal((await SETUP.readInvite(dbSignedOut(), bandId, inv.token)).bandName, 'Out of Time');
+    await assertFails(as(DRUM).collection(`bands/${bandId}/invites`).get());
+    // Drummer joins; retrying writes nothing new.
+    assert.deepEqual(await SETUP.joinBand(as(DRUM), { bandId, token: inv.token, uid: DRUM, displayName: 'Dex Drums' }), { already: false, bandId, role: 'member', bandName: 'Out of Time' });
+    assert.deepEqual(await SETUP.joinBand(as(DRUM), { bandId, token: inv.token, uid: DRUM, displayName: 'Dex Drums' }), { already: true, bandId, role: 'member' });
+    assert.equal((await read(`bands/${bandId}/members/${DRUM}`)).name, 'Dex Drums');
+    await assertSucceeds(as(DRUM).doc(`bands/${bandId}`).get());
+    // A member can't promote themselves through a second write.
+    await assertFails(as(DRUM).doc(`bands/${bandId}/memberships/${DRUM}`).update({ role: 'owner' }));
+    // Revoked: refused.
+    const inv2 = await SETUP.createInvite(as(RICH), { bandId, bandName: 'Out of Time', inviterName: 'Rich', memberId: RICH });
+    await SETUP.revokeInvite(as(RICH), bandId, inv2.token, RICH);
+    await assert.rejects(SETUP.joinBand(as(OUT), { bandId, token: inv2.token, uid: OUT, displayName: 'Outsider' }), (e) => e.code === 'invite-revoked');
+    await assertFails(as(OUT).doc(`bands/${bandId}/memberships/${OUT}`).set({ uid: OUT, memberId: OUT, role: 'member', status: 'active', displayName: 'O', joinedAt: 1, inviteToken: inv2.token }), 'rules refuse a revoked invitation too');
+    // Expired: refused by the app and the rules.
+    const old = await SETUP.createInvite(as(RICH), { bandId, bandName: 'Out of Time', inviterName: 'Rich', memberId: RICH, now: Date.now() - 8 * 24 * 3600 * 1000 });
+    await assert.rejects(SETUP.joinBand(as(OUT), { bandId, token: old.token, uid: OUT, displayName: 'Outsider' }), (e) => e.code === 'invite-expired');
+    await assertFails(as(OUT).doc(`bands/${bandId}/memberships/${OUT}`).set({ uid: OUT, memberId: OUT, role: 'member', status: 'active', displayName: 'O', joinedAt: 1, inviteToken: old.token }));
+    await assertFails(as(OUT).doc(`bands/${bandId}`).get());
+  });
+
+  test('R14.3 "my bands" lists only your own memberships, with names', async () => {
+    const a = await SETUP.createBand(as(RICH), { uid: RICH, bandName: 'Out of Time', displayName: 'Rich' });
+    const b = await SETUP.createBand(as(MARY), { uid: MARY, bandName: 'Mary and the Mavericks', displayName: 'Mary' });
+    const inv = await SETUP.createInvite(as(MARY), { bandId: b.bandId, bandName: 'Mary and the Mavericks', inviterName: 'Mary', memberId: MARY });
+    await SETUP.joinBand(as(RICH), { bandId: b.bandId, token: inv.token, uid: RICH, displayName: 'Rich' });
+    assert.deepEqual((await SETUP.myBands(as(RICH), RICH)).map((x) => [x.name, x.role]), [['Mary and the Mavericks', 'member'], ['Out of Time', 'owner']]);
+    assert.deepEqual((await SETUP.myBands(as(MARY), MARY)).map((x) => x.name), ['Mary and the Mavericks']);
+    await assertFails(as(MARY).collectionGroup('memberships').where('uid', '==', RICH).get(), 'can\'t list someone else\'s bands');
+    assert.deepEqual(await SETUP.myBands(as(OUT), OUT), []);
+  });
+});

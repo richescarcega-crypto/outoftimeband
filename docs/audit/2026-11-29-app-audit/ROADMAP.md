@@ -41,7 +41,25 @@ A fictional bandleader, "Riley of the Night Owls", hears about the app and opens
 | 11 | Get it onto a bandmate's phone | A bandmate would need the URL, an account, a membership and "Add to Home Screen". There is **no push** for private bands (ISO-13), and the manifest scope is Out of Time's. "Send to member" in chat works only between existing members. | Second Playwright context with a seeded user. | **Missing** |
 | 12 | First rehearsal | Propose → vote → confirm → Calendar → reminders and notices all work (RS1–RS10, AB1–AB4). Backend reminders are not scheduled. | `confirm()` called directly for setup (RS6, RS9). The scheduler is run with `.run()` and env flags. Proposals are seeded. | Works once inside |
 
-**Where Riley gets stuck: step 2.**
+> **Update (Release A, first usable version, on the development branch):** with accounts turned on (`OOT_ACCOUNTS`, a deploy setting), steps 2, 3, 4 and 6 now work through the screens:
+> - welcome
+> - create account / sign in
+> - Create my band (you become the owner)
+> - Mates → ⋮ → Invite a musician (copy or share the link; cancel links)
+> - the invitation shows who invited you, then you sign in and join
+> - one band opens directly; two or more get a chooser and Home ⋮ → Switch band
+>
+> Browser tests OB1–OB4 and rules R14 cover it, with no seeded accounts, bands or memberships. See "Release A status" in section 6.3.
+>
+> **New first stuck points (still open):**
+> - roles beyond owner and member (step 7: no screen to make someone an admin or remove them)
+> - the Home photo and logo (step 5: placeholders only)
+> - getting the app onto a phone's Home Screen without guidance
+> - several features are switched off for new bands because they still read Out of Time's shared data (ONB-2)
+>
+> Production (r968) is unchanged.
+
+**Where Riley gets stuck: step 2.** *(before Release A)*
 - She can't create an account; the app asks her to pick one of six strangers' names.
 - Even an account wouldn't help: steps 3, 4 and 6 have no screen or server code anywhere in the repo.
 - Everything from step 9 on is real and tested, but only for people we placed inside a band by hand.
@@ -65,6 +83,14 @@ A fictional bandleader, "Riley of the Night Owls", hears about the app and opens
 | Playwright `clock`, `navigator.share` stub, download capture | RS4, PC5–PC7 | Real time / real share sheet (real-phone checks) |
 | "TEST ONLY" open rules for r968 collections | `composeBrowserRules()` | Production rules (see finding 2) |
 | Rules loaded into the emulator; `firestore.rules` marked "never deploy" | `workspace-proof/` | A production rules file and a deploy and migration plan |
+
+> **Release A tests (OB1–OB4)** remove the first four rows of this table: accounts, sign-in, bands and memberships are created by the app's own screens.
+> - **Remaining named shortcuts:**
+>   - `?accounts=1` stands in for the deploy setting
+>   - the test build points at the emulators
+>   - a moved page clock for the expired-invitation case
+>   - clipboard permission
+> - **Still seeded** in older tests (RS/AB/PC/CH): their scenarios begin inside an existing band. New tests should start from OB-style setup where practical.
 
 > **Rule from here on:** every new end-to-end test should name its seed shortcuts. The pilot acceptance test (section 6) must use none beyond starting the emulators.
 
@@ -173,6 +199,60 @@ A fictional bandleader, "Riley of the Night Owls", hears about the app and opens
 - **Links and text:** social links, tagline and What's New become band settings (BR-1/2/4), with Out of Time's current values preserved.
 
 **Help for this feature:** see the sample guide "Change your Home photo" (3.4).
+
+### 3.2a Design: venue-aware flyers (Gigs → Make flyer) — for the branding release
+
+Rich's idea, saved here so it isn't lost; **not built yet.** Onboarding came first.
+
+**Where it lives**
+- **Gig details → Make flyer**, and the same action on the Calendar gig card.
+- It opens with what the gig already has:
+  - gig name
+  - date and set time
+  - venue
+  - public address (street + city)
+  - the gig's optional special message
+
+**Finding the right venue (e.g. the Culver City Elks Lodge)**
+1. **Find venue:** search by name and city. Candidates come from a places lookup (provider not chosen; cost and terms unverified).
+2. **Review the source:** each candidate shows where the details came from (provider and link) and when they were checked. The bandleader picks one.
+3. **Confirm:**
+   - the public address
+   - a **public event contact** (box office phone or website)
+   - whether a "last checked" date shows on the flyer screen
+4. **Save the venue to the band:** `bands/{b}/venues/{venueId}` = name, public address, public contact, source {provider, url, checkedAt}, approved artwork (media ids). The next gig at the Elks Lodge fills these in automatically.
+
+**Private vs public**
+- The gig's **booking contact** (the person who booked the band, their phone and the deal) stays private. It is a separate field, marked "Private — never printed", and is never offered to a flyer.
+- Flyers draw only on the venue's public fields and the gig's public message.
+
+**Three starting points**
+
+| Start | Uses | Notes |
+|---|---|---|
+| **Venue-branded** | The venue's logo/photo (approved artwork) + band name | Requires "The venue approved this artwork" (or "We have the right to use it") before first use; then reusable for that venue |
+| **Band-branded** | The band's logo and cover photo from the media library (3.2) | Neutral templates for every band; Out of Time keeps its own template pack |
+| **Custom artwork** | Uploaded photo or an AI-made background (made elsewhere) | Same rights checkbox and credit as 3.2 |
+
+**What stays editable:** in every design, the **date, time, location and optional message** stay editable text (never baked into the image). Text auto-fits; safe zones keep it off faces and logos.
+
+**Preview and export**
+- A toggle between **Print** and **Phone sharing**:
+  - **Print:** Letter/A4 portrait, high-resolution PNG/PDF, margin check, optional QR code to tickets/info.
+  - **Phone:** square 1:1 (feed) and story 9:16.
+- Warnings appear for text below a minimum size or low contrast.
+- Saved flyers are versions (3.2): changing the band photo or venue artwork never alters a flyer already shared.
+
+**Acceptance test (for that release)**
+1. Create the venue "Culver City Elks Lodge" from a stubbed lookup result, confirm address and public contact, and mark the booking contact private.
+2. Make a venue-branded flyer for a gig, edit the message, preview print and story, and export.
+3. A second gig at the same venue pre-fills the venue and its approved artwork.
+4. The flyer's text model never contains the booking contact.
+
+**Open decisions:**
+- places provider (cost, terms, attribution)
+- whether venue artwork needs a stored permission record
+- print format (PDF vs PNG)
 
 ### 3.3 Design: one searchable Help guide
 
@@ -462,6 +542,26 @@ Assumptions (stated so they can be replaced with measurements):
   5. B adds a gig; A sees it.
   6. A third, uninvited account is refused every read.
   7. The test fails if any fixture writes to Firestore directly.
+
+**Release A status (development branch, first usable version)**
+- **Built:**
+  - accounts turned on by a deploy setting (`OOT_ACCOUNTS`; production unchanged)
+  - email + password sign-up and sign-in, and password reset
+  - Create my band (owner)
+  - invitation links (7 days, cancelable)
+  - join with an invitation
+  - one band → straight in; several → chooser and Switch band
+  - sign out
+  - short in-context help for creating, joining and expired/canceled links
+  - neutral imagery for private bands
+  - Out of Time-only features switched off for private bands
+- **Approach change:** creating bands, invitations and joins are client writes **checked by the database rules** (R14), not Cloud Functions. Release A therefore needs **no Blaze plan and no server code**. Revisit if email invitations or server-side checks become necessary.
+- **Still to do for Release A:**
+  - deploy to a **staging Firebase project** + Firebase Hosting, with the production rules file and the `memberships.uid` collection-group index (`workspace-proof/firestore.indexes.json`)
+  - Google/Apple sign-in (optional)
+  - roles screen (make admin / remove)
+  - real-phone pass (password managers, invite links opened from Messages/WhatsApp/email, add to Home Screen)
+  - Out of Time migration plan
 
 **Release B — "Make it ours, and know how"**
 - **Musician-visible result:** the band has its own name, logo, Home photo and flyer backgrounds; members manage their profiles; every screen has a ? with searchable help; the song list imports from a paste or CSV.

@@ -303,6 +303,8 @@ Grouped by milestone, with recommended defaults: [ROADMAP.md §4.3](ROADMAP.md#4
 - [ ] **UI-2** *(C)* "Rename / Reorder" only reorders. Nothing calls `renSL()` or `toggleSLEdit()`, so there is no way to rename a setlist.
 - [ ] **UI-3** *(C)* All Events list: the button says "Remove", the dialog title "Remove event?", the message and button "Delete".
 - [ ] **UI-4** *(C)* "Send Invite" is a "coming soon" stub shown with a success-coloured toast.
+  - **Private bands:** replaced by **Invite a musician** (owners/admins; OB1).
+  - **Out of Time (r968):** the stub remains.
 - [ ] **UI-5** *(C)* Band Image text mentions an "Auto" rotation that no longer exists.
 - [ ] **UI-6** *(C)* Display Mode shows "CURRENT" next to the opposite mode.
 - [ ] **UI-7** *(C)* Build Version says "Tap Update to Latest Version", but the button reads UPDATE NOW.
@@ -352,10 +354,59 @@ Grouped by milestone, with recommended defaults: [ROADMAP.md §4.3](ROADMAP.md#4
 
 ## Commercial readiness (from the roadmap)
 
-- [ ] **COM-1** No sign-up / sign-in, band creation, ownership, invites or band picker. Every private-band test seeds them (ROADMAP §1).
+- [x] **COM-1** No sign-up / sign-in, band creation, ownership, invites or band picker. Every private-band test seeds them (ROADMAP §1).
+  - **Built (accounts mode, dev branch):** OB1–OB4 and R14 create everything through the screens.
+  - Staging deploy and real-phone checks remain (ONB-*).
 - [ ] **COM-2** Production rules: r968 collections are recorded as running on open rules (the stand-in in `composeBrowserRules`; re-verify in the Firebase console), and the band rules exist only in `workspace-proof/` (marked never-deploy).
 - [ ] **COM-3** Hosting: GitHub Pages terms exclude commercial SaaS; Blaze is needed for Functions, Storage and backups (ROADMAP §5.3).
 - [ ] **COM-4** No offline / Gig mode, error capture, backup/restore drill, CI, or accessibility checks.
 - [ ] **COM-5** No ownership transfer, member-removal UI, whole-band export, billing, cancellation, terms/privacy or account deletion.
 - [ ] **COM-6** Images are bundled Out of Time files or ~1 MB data URLs inside Firestore documents. There is no upload path, and the Home photo presets are tuned per bundled image.
 - [ ] **COM-7** No Help or support channel.
+
+## Sign in and start a band (Release A, first usable version)
+
+### Built
+
+**Tests:**
+
+| Group | Tests |
+|---|---|
+| Browser | OB1–OB5, OL1 |
+| Rules | R14.1–R14.3 |
+| Unit | U7 (updated) |
+
+**What the tests prove** (no seeded accounts, bands or memberships):
+- Rich and Mary each create a band from a blank phone and become its owners.
+- Rich invites his drummer: the drummer sees who invited him, creates an account and joins.
+- Rich shares a setlist to band chat, and the drummer receives it.
+- Mary sees only her own band.
+- An uninvited account with a copied band URL sees "You're not in this band"; direct reads are refused.
+- Canceled and expired invitations explain what to do next.
+- A valid invitation reopened after sign-in leads to Join.
+- An interrupted join, retried, makes exactly one membership.
+- With two bands: a chooser, then Home ⋮ → Switch band; Sign out returns to the welcome screen.
+- r968 still shows the name picker.
+
+### Open items
+
+- [ ] **ONB-1** *(P)* Real phones:
+  - sign-up with password managers and autofill
+  - an invitation link opened from Messages, WhatsApp and email (in-app browsers vs Safari/Chrome, then Add to Home Screen keeping the session)
+  - the password-reset email arriving and working
+- [ ] **ONB-2** *(B)* Features switched off for private bands because they still read Out of Time's shared data or show its artwork:
+  - song suggestions/votes
+  - announcements (and the Home bell)
+  - Important Dates (Calendar "Custom")
+  - notification settings
+  - What's New
+  - Band Image
+  - flyers
+
+  Each shows "isn't available for your band yet" if reached. Tests check zero shared reads (`__fsTop` only `bands` + `memberships`). They come back as band features in Release B.
+- [ ] **ONB-3** *(C)* No screen to make someone an admin or remove a member (`setMemberRole` exists; ISO-14).
+- [ ] **ONB-4** *(C)* No profile edit (name set at sign-up/join), no "leave band", no account deletion, no ownership transfer.
+- [ ] **ONB-5** *(B)* During its first ~2 seconds the app returns to Home (r968 start-up behaviour), so a tab tapped immediately after opening is undone. Seen while testing; worth fixing for new users.
+- [ ] **ONB-6** *(C)* Invitation links use the current page address. In production they must use the public domain (Firebase Hosting, COM-3). Anyone holding a link can join until it expires or is canceled (7 days).
+- [ ] **ONB-7** *(C)* Production needs the `memberships.uid` collection-group index (`workspace-proof/firestore.indexes.json`) and the band rules deployed to a staging project first. The rules file is still marked proof-only.
+- [ ] **ONB-8** *(C)* Empty Home photo panel: the "Your band photo will go here" text is not visible on all layouts; a real placeholder comes with uploads (Release B).

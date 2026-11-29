@@ -19,6 +19,10 @@
 
 | Area | Owner | Admin | Member | Guest | UI vs rules |
 |---|---|---|---|---|---|
+| **Create a band** | any signed-in account becomes the owner of a new band | — | — | — | **Match** (R14.1, OB1). Rules accept the band only together with the creator's own owner membership. |
+| **Invite a musician** | create, copy/share, cancel links | same as owner | ⛔ (told to ask the owner) | ⛔ | **Match** (R14.2, OB1, OB3). |
+| **Join with an invitation** | — | — | anyone signed in with an active, unexpired link becomes a member | — | **Match.** Canceled/expired links are refused by the rules, and the membership id is the account (one per person). |
+| **Which bands am I in?** | own memberships only | same | same | same | Collection-group query limited by the rules to your own (R14.3). |
 | Band name / profile | edit | read | read | read | No band settings screen yet. |
 | Roles and membership | change others' role or status (never "owner") | same as owner | own only | own only | No screen; invites are server-side. |
 | Roster profiles (name, instrument, colour) | add, edit, remove | add, edit, remove | edit own name/instrument/colour | edit own name/instrument/colour | **UI stricter:** every roster edit says "isn't available for private bands yet" (ISO-14). |
