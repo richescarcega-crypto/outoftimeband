@@ -17,14 +17,15 @@ Private band workspaces, built from r968 (commit `41a64c9`) and tested with
 |---|---|
 | `../js/oot-band-access.js` | Band-access module: paths, roles, `can()`, `openBand()` → setlists + private notes |
 | `../js/oot-setlist-store.js` | The Setlists screen's data path: `legacy` (r968 format) or `band` (private workspace, fail-closed) |
-| `../js/oot-gig-store.js` | Gig data for the Setlists screen (linked-gig label, LINKED GIG picker, upcoming-gig banner, create dialog): r968 rules in `legacy`, current band only in `band` |
+| `../js/oot-gig-store.js` | Gig data for Setlists (label, picker, banner, create dialog) and, in band mode, the band calendar feed behind Home and Calendar: r968 rules in `legacy`, current band only in `band` |
 | `firestore.rules` | Enforcement: band membership, roles, private notes, owner protection |
 | `test/*.unit.test.mjs` | Module and store tests (no emulator) |
-| `test/band-workspace.rules.test.mjs` | Emulator rules tests (R1–R5) |
+| `test/band-workspace.rules.test.mjs` | Emulator rules tests (R1–R6) |
 | `browser/test-app-server.mjs` | Builds a local test copy of `index.html` in memory (Firebase 10.7.1 from `node_modules`, emulator config) and serves it on 127.0.0.1 |
 | `browser/app-page.mjs` | Shared Playwright helpers (blocks and records every non-local request) |
 | `browser/setlists.browser.test.mjs` | Playwright tests of the real Setlists screen (B1–B5) |
 | `browser/gigs.browser.test.mjs` | Setlist-to-gig tests (GL1–GL2 legacy vs. the original r968 page, GB1–GB6 two bands with the same gig id and date) |
+| `browser/home-calendar.browser.test.mjs` | Home → gig → Calendar → setlist journeys (HC1–HC7, HL1–HL2), including band switching, edit/delete and legacy vs. r968 |
 
 ## Data layout
 
@@ -35,6 +36,8 @@ bands/{bandId}/memberships/{uid}                       uid, memberId, role, stat
 bands/{bandId}/setlists/{setlistId}                    shared with the band
 bands/{bandId}/events/{eventId}                        r968 event shape (type 'gig' for shows)
 bands/{bandId}/gigdetails/{eventId}                    r968 gig details (venue, city, ...)
+bands/{bandId}/agendas/{eventId}                       rehearsal agendas
+bands/{bandId}/gigdebriefs/{eventId}                   gig debriefs
 bands/{bandId}/members/{memberId}/songNotes/{songId}   private to that member
 ```
 
@@ -46,13 +49,19 @@ bands/{bandId}/members/{memberId}/songNotes/{songId}   private to that member
 | `{ setlists: { mode: 'band', bandId } }` | `band` | `bands/{bandId}/setlists` via the band-access module. Signed out, not a member, or any denied read/write shows an error. The band store never references the shared collection, so it cannot fall back. |
 | anything else | invalid | error, no reads or writes |
 
-Gigs follow the same mode. In band mode the gig store is never given the shared
-`events` / `gigDetails` lists; until the band's gigs load it shows “Loading linked
-gig…”, and a gig id the band doesn't have shows “Linked gig not found”.
-`ootSwitchBand(bandId)` (for a future band picker) stops the previous band's
-listeners and clears its setlists and gigs from the screen before loading the next
-band. Calendar still uses the shared gig list, so in band mode it does not match
-gigs to band setlists.
+Calendar data follows the same mode. In band mode:
+
+- The shared `events` and `gigdetails` listeners are not started. The app's `events`
+  and `gigDetails` (read by Home's next-gig card, the Calendar grid, drawer, gig
+  detail view and the Setlists screen) are filled only from the gig-data module's
+  band feed. Until it loads, Home shows its loading state.
+- Agendas and gig debriefs listen to the band's copies.
+- Every write to events, gig details, agendas and debriefs (gig sheet, gig edit,
+  flyer, blackouts, rehearsal confirm, deletes and their cascade) goes to the band's
+  copy. A refused write shows “Not saved — …” and no success message.
+- `ootSwitchBand(bandId)` (for a future band picker) stops the previous band's
+  listeners, clears its setlists, gigs, agendas and debriefs, closes the drawer and
+  gig views, then loads the next band.
 
 Setlist actions → **Link to Gig** opens the editor's LINKED GIG picker for an
 existing setlist (r968 only showed it right after creating a setlist).

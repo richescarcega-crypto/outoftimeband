@@ -91,7 +91,7 @@ test('G2 band mode never receives or uses the legacy getters', async () => {
   let listener = null;
   const session = {
     bandId: 'neon-lanterns',
-    gigs: { listen: (onChange) => { listener = onChange; return () => {}; } }
+    calendar: { listen: (onChange) => { listener = onChange; return () => {}; } }
   };
   const store = GIGS.create({
     config: { setlists: { mode: 'band', bandId: 'neon-lanterns' } },
@@ -104,9 +104,15 @@ test('G2 band mode never receives or uses the legacy getters', async () => {
   await new Promise((r) => setTimeout(r, 0));
   let changes = 0;
   store.listen(() => { changes++; });
-  listener({ events: [{ id: 'gig-100', type: 'gig', date: '2026-12-31', title: 'Band Show' }], details: { 'gig-100': { venue: 'Harbor Room' } } });
+  listener({ rows: [
+    { docId: 'gig-100', event: { id: 'gig-100', type: 'gig', date: '2026-12-31', title: 'Band Show' } },
+    { docId: 'reh-1', event: { id: 'reh-1', type: 'rehearsal', date: '2026-12-20', title: 'Practice' } }
+  ], details: { 'gig-100': { venue: 'Harbor Room' } } });
   assert.equal(store.status(), 'ready');
   assert.equal(changes, 1);
+  assert.deepEqual(store.allEvents().map((e) => e.id), ['gig-100', 'reh-1'], 'Home/Calendar get every band event');
+  assert.deepEqual(store.list().map((g) => g.id), ['gig-100'], 'gig views are gigs only');
+  assert.equal(store.detailsMap()['gig-100'].venue, 'Harbor Room');
   assert.equal(GIGS.linkedLabel(store.get('gig-100'), fmt), 'Band Show · Harbor Room · FMT(2026-12-31)');
 });
 
@@ -116,12 +122,12 @@ test('G3 band mode fails closed: no session, wrong band session, or read error',
   assert.equal(noSession.status(), 'error');
   assert.deepEqual(noSession.list(), []);
 
-  const wrongBand = GIGS.create({ config: { setlists: { mode: 'band', bandId: 'neon-lanterns' } }, getSession: () => Promise.resolve({ bandId: 'velvet-static', gigs: { listen: () => () => {} } }) });
+  const wrongBand = GIGS.create({ config: { setlists: { mode: 'band', bandId: 'neon-lanterns' } }, getSession: () => Promise.resolve({ bandId: 'velvet-static', calendar: { listen: () => () => {} } }) });
   await new Promise((r) => setTimeout(r, 0));
   assert.equal(wrongBand.status(), 'error');
 
   let onErr = null;
-  const readFail = GIGS.create({ config: { setlists: { mode: 'band', bandId: 'neon-lanterns' } }, getSession: () => Promise.resolve({ bandId: 'neon-lanterns', gigs: { listen: (_ok, err) => { onErr = err; return () => {}; } } }) });
+  const readFail = GIGS.create({ config: { setlists: { mode: 'band', bandId: 'neon-lanterns' } }, getSession: () => Promise.resolve({ bandId: 'neon-lanterns', calendar: { listen: (_ok, err) => { onErr = err; return () => {}; } } }) });
   await new Promise((r) => setTimeout(r, 0));
   onErr(Object.assign(new Error('denied'), { code: 'permission-denied' }));
   assert.equal(readFail.status(), 'error');
@@ -136,14 +142,15 @@ test('G4 dispose stops updates so a previous band cannot repaint the screen', as
   let unsubscribed = false;
   const store = GIGS.create({
     config: { setlists: { mode: 'band', bandId: 'neon-lanterns' } },
-    getSession: () => Promise.resolve({ bandId: 'neon-lanterns', gigs: { listen: (fn) => { listener = fn; return () => { unsubscribed = true; }; } } })
+    getSession: () => Promise.resolve({ bandId: 'neon-lanterns', calendar: { listen: (fn) => { listener = fn; return () => { unsubscribed = true; }; } } })
   });
   await new Promise((r) => setTimeout(r, 0));
   let changes = 0;
   store.listen(() => { changes++; });
   store.dispose();
   assert.equal(unsubscribed, true);
-  listener({ events: [{ id: 'gig-100', type: 'gig', date: '2026-12-31', title: 'Late show' }], details: {} });
+  listener({ rows: [{ docId: 'gig-100', event: { id: 'gig-100', type: 'gig', date: '2026-12-31', title: 'Late show' } }], details: {} });
   assert.equal(changes, 0);
   assert.deepEqual(store.list(), []);
+  assert.deepEqual(store.allEvents(), []);
 });

@@ -81,6 +81,18 @@ test('U7 index.html routes setlists through the store and defaults to r968 legac
   const assignAt = html.search(/OOT_DATA_CONFIG\s*=(?!=)/);
   assert.ok(fnStart > 0 && assignAt > fnStart && assignAt < fnEnd, 'assignment is inside ootSwitchBand');
   assert.equal((html.match(/ootSwitchBand\(/g) || []).length, 1, 'ootSwitchBand is defined but never called');
+  // Calendar data: the only direct shared-collection reads are r968's two listeners,
+  // each behind a private-band early return. Everything else uses _ootBandScopedCollection.
+  for (const [name, guard] of [['events', "if(_ootIsBandMode()){ _ootListenBandCalendar(); return; }"], ['gigdetails', 'if(_ootIsBandMode()) return; // filled by _ootListenBandCalendar()']]) {
+    const hits = html.match(new RegExp(`collection\\(\\s*['"]${name}['"]\\s*\\)`, 'g')) || [];
+    assert.equal(hits.length, 1, `one direct ${name} access`);
+    const at = html.search(new RegExp(`collection\\(\\s*['"]${name}['"]\\s*\\)`));
+    const g = html.indexOf(guard);
+    assert.ok(g > 0 && g < at && at - g < 200, `${name} listener is behind the private-band guard`);
+  }
+  for (const name of ['agendas', 'gigdebriefs']) {
+    assert.ok(!new RegExp(`collection\\(\\s*['"]${name}['"]\\s*\\)`).test(html), `no direct ${name} access`);
+  }
 });
 
 test('U8 openBand rejects without a user or a valid band id', async () => {

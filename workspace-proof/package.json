@@ -6,7 +6,7 @@
   "scripts": {
     "test:unit": "node --test test/band-access.unit.test.mjs test/setlist-store.unit.test.mjs test/gig-store.unit.test.mjs",
     "test:rules": "firebase emulators:exec --only firestore --project demo-oot-workspace \"node --test test/band-workspace.rules.test.mjs\"",
-    "test:browser": "firebase emulators:exec --only firestore,auth --project demo-oot-workspace \"node --test --test-concurrency=1 browser/setlists.browser.test.mjs browser/gigs.browser.test.mjs\"",
+    "test:browser": "firebase emulators:exec --only firestore,auth --project demo-oot-workspace \"node --test --test-concurrency=1 browser/setlists.browser.test.mjs browser/gigs.browser.test.mjs browser/home-calendar.browser.test.mjs\"",
     "test": "npm run test:unit && npm run test:rules && npm run test:browser"
   },
   "devDependencies": {

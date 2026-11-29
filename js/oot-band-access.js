@@ -59,6 +59,9 @@
   var SETLIST_SONGS_MAX = 300;
   var NOTE_TEXT_MAX = 5000;
 
+  // r968 collections that have a band-scoped copy under bands/{bandId}/.
+  var BAND_SCOPED_COLLECTIONS = ['setlists', 'events', 'gigdetails', 'gigdebriefs', 'agendas'];
+
   var BAND_ID_RE = /^[a-z0-9][a-z0-9-]{1,39}$/;
   var DOC_ID_RE = /^[A-Za-z0-9._-]{1,120}$/;
 
@@ -120,6 +123,11 @@
     },
     gigDetail: function (bandId, eventId) {
       return paths.gigDetails(bandId) + '/' + requireDocId(eventId, 'event id');
+    },
+    /** Band copy of one of the r968 calendar collections (see BAND_SCOPED_COLLECTIONS). */
+    bandCollection: function (bandId, name) {
+      if (BAND_SCOPED_COLLECTIONS.indexOf(name) < 0) throw accessError('invalid-collection', 'Not a band-scoped collection: ' + name);
+      return paths.band(bandId) + '/' + name;
     }
   };
 
@@ -279,6 +287,41 @@
         }
       },
 
+      /**
+       * Whole band calendar for Home and Calendar: every event (any type) ordered by
+       * date like r968's listener, plus gigdetails. Rows keep r968's shape
+       * (Object.assign({id: docId}, data)). onChange({ rows: [{ docId, event }], details })
+       * fires once both have loaded and on every later change.
+       */
+      calendar: {
+        listen: function (onChange, onError) {
+          var rows = null, details = null, stopped = false;
+          function emit() {
+            if (stopped || rows === null || details === null) return;
+            onChange({ rows: rows, details: details });
+          }
+          function fail(err) { if (!stopped && onError) onError(err); }
+          var unsubEvents = db.collection(paths.events(bandId)).orderBy('date').onSnapshot(function (qs) {
+            var next = [];
+            qs.forEach(function (doc) {
+              var d = doc.data() || {};
+              var ev = { id: doc.id };
+              for (var k in d) { if (Object.prototype.hasOwnProperty.call(d, k)) ev[k] = d[k]; }
+              next.push({ docId: doc.id, event: ev });
+            });
+            rows = next;
+            emit();
+          }, fail);
+          var unsubDetails = db.collection(paths.gigDetails(bandId)).onSnapshot(function (qs) {
+            var map = {};
+            qs.forEach(function (doc) { map[doc.id] = doc.data() || {}; });
+            details = map;
+            emit();
+          }, fail);
+          return function () { stopped = true; unsubEvents(); unsubDetails(); };
+        }
+      },
+
       /** Personal song notes: always scoped to the signed-in member. */
       notes: {
         get: function (songId) {
@@ -333,6 +376,7 @@
     MEMBERSHIP_STATUSES: MEMBERSHIP_STATUSES.slice(),
     PERMISSIONS: PERMISSIONS,
     SETLIST_FIELDS: SETLIST_FIELDS.slice(),
+    BAND_SCOPED_COLLECTIONS: BAND_SCOPED_COLLECTIONS.slice(),
     LIMITS: { SETLIST_NAME_MAX: SETLIST_NAME_MAX, SETLIST_SONGS_MAX: SETLIST_SONGS_MAX, NOTE_TEXT_MAX: NOTE_TEXT_MAX },
     paths: paths,
     isValidBandId: isValidBandId,

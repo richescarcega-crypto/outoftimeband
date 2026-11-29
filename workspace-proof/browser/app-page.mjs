@@ -88,7 +88,9 @@ export async function openEditor(page, setlistName) {
 
 /** Opens Setlist actions → Link to Gig, which shows the editor's LINKED GIG picker. */
 export async function openLinkGig(page, setlistName) {
-  await page.locator('#sll .slc', { hasText: setlistName }).first().click();
+  const card = page.locator('#sll .slc', { hasText: setlistName }).first();
+  // Tapping a card toggles it open/closed; only tap when it is not already open.
+  if (!(await card.evaluate((el) => el.classList.contains('expanded-setlist-header')))) await card.click();
   await page.locator('.setlist-expanded-kebab').first().click();
   await page.locator('button.songs-sheet-btn[data-action="link-gig"]').click();
   await page.waitForSelector('#sl-linked-gig', { state: 'visible' });

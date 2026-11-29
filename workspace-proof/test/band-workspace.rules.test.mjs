@@ -348,3 +348,25 @@ describe('R5 band gigs', () => {
     await assertFails(dbAs(A).doc(paths.event(NEON, GIG)).delete());
   });
 });
+
+// ── 6. Band calendar extras keyed by event id ──────────────────────────────
+describe('R6 band agendas and gig debriefs', () => {
+  test('R6.1 same event id in two bands: each band reads only its own agenda and debrief', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await db.doc(paths.bandCollection(NEON, 'agendas') + '/gig-100').set({ notes: 'Neon agenda' });
+      await db.doc(paths.bandCollection(VELVET, 'agendas') + '/gig-100').set({ notes: 'Velvet agenda' });
+      await db.doc(paths.bandCollection(VELVET, 'gigdebriefs') + '/gig-100').set({ vibe: 'great' });
+    });
+    await assertSucceeds(dbAs(A).doc(paths.bandCollection(NEON, 'agendas') + '/gig-100').get());
+    await assertFails(dbAs(A).doc(paths.bandCollection(VELVET, 'agendas') + '/gig-100').get());
+    await assertFails(dbAs(A).doc(paths.bandCollection(VELVET, 'gigdebriefs') + '/gig-100').get());
+    await assertFails(dbAs(A).doc(paths.bandCollection(VELVET, 'gigdebriefs') + '/gig-100').delete());
+    await assertFails(dbSignedOut().doc(paths.bandCollection(NEON, 'agendas') + '/gig-100').get());
+  });
+
+  test('R6.2 only listed collections have band copies', () => {
+    assert.throws(() => paths.bandCollection(NEON, 'pay'), /Not a band-scoped collection/);
+    assert.deepEqual(ACCESS.BAND_SCOPED_COLLECTIONS, ['setlists', 'events', 'gigdetails', 'gigdebriefs', 'agendas']);
+  });
+});

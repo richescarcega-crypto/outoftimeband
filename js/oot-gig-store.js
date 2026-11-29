@@ -6,8 +6,9 @@
  *   legacy  (no config, r968)   reads the app's existing in-memory `events` and
  *                               `gigDetails` (loaded by r968's own listeners), with
  *                               r968's exact lookup and label rules.
- *   band    (private workspace) listens to bands/{bandId}/events (type 'gig') and
- *                               bands/{bandId}/gigdetails through the band session.
+ *   band    (private workspace) listens to bands/{bandId}/events (all types, for
+ *                               Home and Calendar) and bands/{bandId}/gigdetails
+ *                               through the band session.
  *                               A band store is never given the legacy getters, so it
  *                               cannot show the shared gig list; until the band's gigs
  *                               load (or if they fail) it reports loading/error and
@@ -121,15 +122,16 @@
   function createLegacyStore(legacy) {
     var getEvents = legacy && legacy.getEvents;
     var getDetails = legacy && legacy.getGigDetails;
-    function list() {
-      var ev = (typeof getEvents === 'function' ? getEvents() : null) || [];
-      var det = (typeof getDetails === 'function' ? getDetails() : null) || {};
-      return gigsFrom(ev, det);
-    }
+    function allEvents() { return (typeof getEvents === 'function' ? getEvents() : null) || []; }
+    function detailsMap() { return (typeof getDetails === 'function' ? getDetails() : null) || {}; }
+    function list() { return gigsFrom(allEvents(), detailsMap()); }
     return {
       mode: 'legacy',
       bandId: null,
       status: function () { return 'ready'; },
+      allEvents: allEvents,
+      allEventRows: function () { return allEvents().map(function (ev) { return { docId: String(ev.id), event: ev }; }); },
+      detailsMap: detailsMap,
       error: function () { return null; },
       list: list,
       get: function (id) {
@@ -146,6 +148,8 @@
 
   function createBandStore(bandId, getSession) {
     var gigs = [];
+    var rows = [];
+    var details = {};
     var state = 'loading';
     var lastError = null;
     var disposed = false;
@@ -162,23 +166,25 @@
       return getSession();
     }).then(function (session) {
       if (disposed) return;
-      if (!session || !session.gigs || session.bandId !== bandId) throw gigError('no-session', 'Band session is not available');
-      unsub = session.gigs.listen(function (data) {
+      if (!session || !session.calendar || session.bandId !== bandId) throw gigError('no-session', 'Band session is not available');
+      unsub = session.calendar.listen(function (data) {
         if (disposed) return;
-        gigs = gigsFrom(data.events, data.details);
+        rows = data.rows || [];
+        details = data.details || {};
+        gigs = gigsFrom(rows.map(function (r) { return r.event; }), details);
         state = 'ready';
         lastError = null;
         notify();
       }, function (err) {
         if (disposed) return;
-        gigs = [];
+        gigs = []; rows = []; details = {};
         state = 'error';
         lastError = gigError('read-failed', 'Could not load your band\'s gigs', err);
         notify();
       });
     }).catch(function (err) {
       if (disposed) return;
-      gigs = [];
+      gigs = []; rows = []; details = {};
       state = 'error';
       lastError = err;
       notify();
@@ -189,6 +195,10 @@
       bandId: bandId,
       status: function () { return state; },
       error: function () { return lastError; },
+      /** Every band event (any type), r968 shape, ordered by date. */
+      allEvents: function () { return rows.map(function (r) { return r.event; }); },
+      allEventRows: function () { return rows.slice(); },
+      detailsMap: function () { return details; },
       list: function () { return gigs.slice(); },
       get: function (id) {
         var key = String(id || '');
@@ -202,7 +212,7 @@
       },
       dispose: function () {
         disposed = true;
-        gigs = [];
+        gigs = []; rows = []; details = {};
         listeners = [];
         if (unsub) { try { unsub(); } catch (e) {} }
       }
@@ -215,6 +225,9 @@
       bandId: null,
       status: function () { return 'error'; },
       error: function () { return err; },
+      allEvents: function () { return []; },
+      allEventRows: function () { return []; },
+      detailsMap: function () { return {}; },
       list: function () { return []; },
       get: function () { return null; },
       listen: function () { return function () {}; },

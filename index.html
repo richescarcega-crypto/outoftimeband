@@ -23837,7 +23837,7 @@ var agendas = {}; // eventId -> {songs:[], notes:'', startTime:'', endTime:'', f
 var editingAgendaId = null;
 
 function listenAgendas(){
-  db.collection('agendas').onSnapshot(function(snap){
+  _ootListenScoped('agendas', function(col){ return col.onSnapshot(function(snap){
     agendas={};
     snap.forEach(function(doc){
       var d = doc.data() || {};
@@ -23851,7 +23851,7 @@ function listenAgendas(){
     });
     if(document.getElementById('sc-cal').classList.contains('on')) rEvL();
     try { renderHomeRehearsalCue(); } catch(e){}
-  });
+  }); });
 }
 function openAgenda(evId){
   editingAgendaId=evId;
@@ -23882,7 +23882,7 @@ function rAgendaList(){
     del.onclick=(function(idx){ return function(){
       var ag2=_getAgenda(editingAgendaId);
       ag2.songs.splice(idx,1);
-      db.collection('agendas').doc(String(editingAgendaId)).set(ag2);
+      _ootBandScopedCollection('agendas').doc(String(editingAgendaId)).set(ag2);
       rAgendaList();
     }; })(i);
     row.appendChild(del);
@@ -23895,7 +23895,7 @@ function addAgendaItem(){
   if(!val)return;
   var ag=_getAgenda(editingAgendaId);
   ag.songs.push(val);
-  db.collection('agendas').doc(String(editingAgendaId)).set(ag);
+  _ootBandScopedCollection('agendas').doc(String(editingAgendaId)).set(ag);
   inp.value='';
   rAgendaList();
 }
@@ -26276,16 +26276,26 @@ function _resetCalendarScrollToTop(){
 var _eventsHasInit = false;
 var _knownEventIds = {};
 function listenEvents(){
+  // Private-band mode: the band's events come only from the gig-data module.
+  if(_ootIsBandMode()){ _ootListenBandCalendar(); return; }
   db.collection('events').orderBy('date').onSnapshot(function(snap){
+    var rows = [];
+    snap.forEach(function(doc){ rows.push({docId: doc.id, event: Object.assign({id:doc.id},doc.data())}); });
+    _ootApplyEventRows(rows);
+  });
+}
+// Same steps r968 ran on every events snapshot: rebuild `events`, banner new
+// events after the first load, then refresh Home / Calendar / Gig History.
+function _ootApplyEventRows(rows){
     var newDocs = [];
     events=[];
-    snap.forEach(function(doc){
-      var data = Object.assign({id:doc.id},doc.data());
+    rows.forEach(function(row){
+      var data = row.event;
       events.push(data);
-      if(_eventsHasInit && !_knownEventIds[doc.id]){
+      if(_eventsHasInit && !_knownEventIds[row.docId]){
         newDocs.push(data);
       }
-      _knownEventIds[doc.id] = true;
+      _knownEventIds[row.docId] = true;
     });
     if(_eventsHasInit && newDocs.length){
       // Show banner for events not created by me
@@ -26315,7 +26325,25 @@ function listenEvents(){
     rHome();
     if(document.getElementById('sc-cal').classList.contains('on'))rCal();
     if(document.getElementById('sc-pay').classList.contains('on') && typeof rGigHistory === 'function') rGigHistory();
-  });
+}
+/**
+ * Private-band mode: Home, Calendar and Setlists all read the band's events and
+ * gig details from the gig-data module. Nothing from the shared lists is loaded.
+ * Until the band's data arrives, `events` stays empty and `_eventsHasInit` false,
+ * so Home shows its loading state rather than a gig.
+ */
+function _ootListenBandCalendar(){
+  var gen = _ootBandListenerGen;
+  var gs;
+  try { gs = _ootGigStore(); } catch(e){ return; }
+  function apply(){
+    if(gen !== _ootBandListenerGen) return;
+    if(gs.status() !== 'ready') return;
+    gigDetails = JSON.parse(JSON.stringify(gs.detailsMap() || {}));
+    _ootApplyEventRows(gs.allEventRows().map(function(r){ return {docId: r.docId, event: JSON.parse(JSON.stringify(r.event))}; }));
+  }
+  _ootBandListenerUnsubs.push(gs.listen(apply));
+  if(gs.status() === 'ready') apply();
 }
 var _msgsHasInit = false;
 var _knownMsgIds = {};
@@ -26957,6 +26985,20 @@ function ootSwitchBand(bandId){
   _ootSetlistsGen++;
   if(_ootSetlistsUnsub){ try { _ootSetlistsUnsub(); } catch(e){} }
   _ootSetlistsUnsub = null;
+  // Home / Calendar data from the previous band.
+  _ootBandListenerGen++;
+  _ootBandListenerUnsubs.splice(0).forEach(function(u){ try { u(); } catch(e){} });
+  events = [];
+  gigDetails = {};
+  gigDebriefs = {};
+  agendas = {};
+  _eventsHasInit = false;
+  _knownEventIds = {};
+  if(countdownInterval){ clearInterval(countdownInterval); countdownInterval = null; }
+  try { var ngcTitle = document.getElementById('ngc-title'); if(ngcTitle) ngcTitle.innerHTML = ''; } catch(e){}
+  try { closeDayDrawer(); } catch(e){}
+  try { if(typeof _setHeaderNextGigStandaloneMode === 'function') _setHeaderNextGigStandaloneMode(false); } catch(e){}
+  ['gig-detail-modal','evm','proposal-modal','agenda-modal','flyer-modal'].forEach(function(id){ try { if(document.getElementById(id)) clM(id); } catch(e){} });
   if(_ootGigStoreInstance){ try { _ootGigStoreInstance.dispose(); } catch(e){} }
   _ootGigStoreInstance = null;
   _ootSetlistStoreInstance = null;
@@ -26974,6 +27016,11 @@ function ootSwitchBand(bandId){
   try { hidePicker(); } catch(e){}
   try { document.getElementById('si').style.display='flex'; document.getElementById('se').style.display='none'; } catch(e){}
   listenSets();
+  listenEvents();
+  listenAgendas();
+  listenGigDebriefs();
+  try { rHome(); } catch(e){}
+  try { if(document.getElementById('sc-cal').classList.contains('on')) rCal(); } catch(e){}
   try { if(document.getElementById('sc-sets').classList.contains('on')) rSets(); } catch(e){}
 }
 function _ootSetlistsLoadFailed(err){
@@ -27163,13 +27210,13 @@ function listenAvailability(){
 var gigDebriefs = {}; // eventId -> debrief object
 
 function listenGigDebriefs(){
-  db.collection('gigdebriefs').onSnapshot(function(snap){
+  _ootListenScoped('gigdebriefs', function(col){ return col.onSnapshot(function(snap){
     gigDebriefs = {};
     snap.forEach(function(doc){
       gigDebriefs[doc.id] = doc.data() || {};
     });
     if(document.getElementById('sc-pay') && document.getElementById('sc-pay').classList.contains('on') && typeof rGigHistory === 'function') rGigHistory();
-  });
+  }); });
 }
 
 function _getDebrief(eid){
@@ -27184,7 +27231,7 @@ function _saveDebriefField(eid, field, value){
   current[field] = value;
   current.lastEditedBy = ME;
   current.lastEditedAt = Date.now();
-  db.collection('gigdebriefs').doc(k).set(current).catch(function(){});
+  _ootBandScopedCollection('gigdebriefs').doc(k).set(current).catch(function(){});
 }
 
 // ── REHEARSAL PROPOSALS ────────────────────────────────────────────────────
@@ -28719,7 +28766,7 @@ function confirmProposal(propId){
       focus: p.focus || '',
       proposalId: String(p.id || '')
     };
-    db.collection('events').doc(String(newEventId)).set(ev).then(function(){
+    _ootBandScopedCollection('events').doc(String(newEventId)).set(ev).then(function(){
       // Agenda inherits all the agenda-side fields from the proposal
       var agenda = {
         songs:     Array.isArray(p.songs) ? p.songs.slice() : [],
@@ -28728,7 +28775,7 @@ function confirmProposal(propId){
         endTime:   p.endTime || '',
         focus:     p.focus || ''
       };
-      db.collection('agendas').doc(String(newEventId)).set(agenda).catch(function(){});
+      _ootBandScopedCollection('agendas').doc(String(newEventId)).set(agenda).catch(function(){});
       // Notify and remove proposal after successful confirmation. The calendar event/agenda now hold the durable record.
       toast('Rehearsal confirmed', {tone:'success'});
       notifyBand('rehearsal-proposal',
@@ -30118,7 +30165,7 @@ function _flyerAutoSaveCheap(opts){
   // NOTE: flyerData (the JPEG) is intentionally NOT updated here. It's preserved
   // from `existing` if present, refreshed on modal close.
 
-  return db.collection('gigdetails').doc(gigId).set(updated).then(function(){
+  return _ootBandScopedCollection('gigdetails').doc(gigId).set(updated).then(function(){
     gigDetails[gigId] = updated;
     _flyerAutoSaveInFlight = false;
     if(opts.field === 'announcement' || opts.field === 'template'){
@@ -30177,7 +30224,7 @@ function _flyerCommitFlyerData(){
       flyerSavedAt: Date.now()
     });
     gigDetails[gigId] = updated;
-    db.collection('gigdetails').doc(gigId).set(updated).then(function(){
+    _ootBandScopedCollection('gigdetails').doc(gigId).set(updated).then(function(){
       gigDetails[gigId] = updated;
       // Refresh drawer thumbnail so it shows the latest render
       if(typeof _refreshDrawerForCurrentDay === 'function'){
@@ -30269,7 +30316,7 @@ function _flyerSaveToGig(){
         flyerTemplateAssetVersion: _flyerCurrentAssetVersion(_flyerCtx.template),
         flyerSavedAt: Date.now()
       });
-      db.collection('gigdetails').doc(gigId).set(updated).then(function(){
+      _ootBandScopedCollection('gigdetails').doc(gigId).set(updated).then(function(){
         gigDetails[gigId] = updated;
         // r57: banner replaces toast — consistent save UX
         _flyerShowSaveBanner('Flyer saved to gig');
@@ -30456,7 +30503,7 @@ function _flyerDeleteSaved(){
     delete updated.flyerDate;
     delete updated.flyerAnnouncement;
     delete updated.flyerSavedAt;
-    db.collection('gigdetails').doc(gigId).set(updated).then(function(){
+    _ootBandScopedCollection('gigdetails').doc(gigId).set(updated).then(function(){
       gigDetails[gigId] = updated;
       toast('Saved flyer deleted', {tone:'success'});
       clM('flyer-modal');
@@ -30580,7 +30627,7 @@ function _migrateGigAddressesIfNeeded(){
         address: _combineGigAddress(parts.street, parts.city)  // normalize
       });
       gigDetails[gigId] = updated;
-      db.collection('gigdetails').doc(String(gigId)).set(updated).catch(function(){});
+      _ootBandScopedCollection('gigdetails').doc(String(gigId)).set(updated).catch(function(){});
       migrated++;
     });
 
@@ -30595,6 +30642,7 @@ function _migrateGigAddressesIfNeeded(){
 }
 
 function listenGigDetails(){
+  if(_ootIsBandMode()) return; // filled by _ootListenBandCalendar()
   db.collection('gigdetails').onSnapshot(function(snap){
     snap.forEach(function(doc){gigDetails[doc.id]=doc.data();});
     // r37: run migration after snapshot fires. Guard inside ensures
@@ -30603,9 +30651,56 @@ function listenGigDetails(){
   });
 }
 
+// ── Band-scoped calendar data ──────────────────────────────────────────────
+// events, gigdetails, gigdebriefs and agendas. With no window.OOT_DATA_CONFIG
+// (r968) these are the shared top-level collections. In private-band mode they
+// are bands/{bandId}/<name> only; a problem fails closed (error, no shared write).
+var _ootBandListenerGen = 0;
+var _ootBandListenerUnsubs = [];
+function _ootIsBandMode(){
+  return (typeof window.OOT_DATA_CONFIG !== 'undefined') && window.OOT_DATA_CONFIG != null;
+}
+function _ootBandScopedCollection(name){
+  if(!_ootIsBandMode()) return db.collection(name);
+  var store = _ootSetlistStore();
+  if(store.mode !== 'band' || !store.bandId || !window.OOT_BAND_ACCESS) throw new Error('Band workspace is not available');
+  return db.collection(window.OOT_BAND_ACCESS.paths.bandCollection(store.bandId, name));
+}
+/** attach(collectionRef) -> unsubscribe. Band mode waits until the band is open. */
+function _ootListenScoped(name, attach){
+  if(!_ootIsBandMode()){ attach(db.collection(name)); return; }
+  var gen = _ootBandListenerGen;
+  var store;
+  try { store = _ootSetlistStore(); } catch(e){ return; }
+  store.ready.then(function(){
+    if(gen !== _ootBandListenerGen) return;
+    var unsub = attach(_ootBandScopedCollection(name));
+    if(typeof unsub === 'function') _ootBandListenerUnsubs.push(unsub);
+  }, function(){});
+}
+function _ootBandWriteFailed(err){
+  try { console.warn('[band] write failed', err); } catch(e){}
+  var code = err && (err.code || (err.cause && err.cause.code));
+  var text = code === 'permission-denied' ? 'You don\'t have permission to change this event.'
+    : (code === 'unavailable' ? 'No connection. Check your signal and try again.' : 'Could not save the change.');
+  toast('Not saved — ' + text, {tone:'error', duration:5000});
+}
+/** r968 shows success right away; in private-band mode wait until the write is confirmed. */
+function _ootAfterWrite(pending, onSuccess){
+  if(!_ootIsBandMode()){ onSuccess(); return; }
+  Promise.resolve(pending).then(function(){ onSuccess(); }, function(){});
+}
+function _ootBandWrite(fn){
+  if(!_ootIsBandMode()) return fn();
+  var p;
+  try { p = fn(); } catch(err){ _ootBandWriteFailed(err); return Promise.reject(err); }
+  p.catch(_ootBandWriteFailed);
+  return p;
+}
+
 // FIREBASE SAVES
-function saveEvent(ev){db.collection('events').doc(String(ev.id)).set(ev);}
-function deleteEvent(id){db.collection('events').doc(String(id)).delete();}
+function saveEvent(ev){ return _ootBandWrite(function(){ return _ootBandScopedCollection('events').doc(String(ev.id)).set(ev); }); }
+function deleteEvent(id){ return _ootBandWrite(function(){ return _ootBandScopedCollection('events').doc(String(id)).delete(); }); }
 function saveMsg(msg){return db.collection('messages').add(Object.assign({ts:firebase.firestore.FieldValue.serverTimestamp()},msg));}
 // Setlists data path: js/oot-setlist-store.js. Without window.OOT_DATA_CONFIG it is
 // the r968 shared `setlists` collection; with a band config it is the private band
@@ -32028,7 +32123,7 @@ function showDayOptions(day, de){
     delBtn.textContent = 'Remove';
     delBtn.onclick = (function(ev){ return function(){
       appConfirm({title:'Remove event?', message:'Delete "' + ev.title + '"? This cannot be undone.'}).then(function(ok){
-        if(ok){ dEv(ev.id); clM('evm'); toast('Event deleted', {tone:'success'}); }
+        if(ok){ var pDel = dEv(ev.id); clM('evm'); _ootAfterWrite(pDel, function(){ toast('Event deleted', {tone:'success'}); }); }
       });
     }; })(e);
     btnRow.appendChild(editBtn);
@@ -32229,7 +32324,7 @@ function openDayDrawer(day, de, opts){
         });
       } else {
         appConfirm({title:'Delete event?', message:'Delete "' + ev.title + '"? This cannot be undone.'}).then(function(ok){
-          if(ok){ dEv(ev.id); toast('Event deleted', {tone:'success'}); _refreshDrawerForCurrentDay(day); }
+          if(ok){ _ootAfterWrite(dEv(ev.id), function(){ toast('Event deleted', {tone:'success'}); }); _refreshDrawerForCurrentDay(day); }
         });
       }
     }; })(e);
@@ -32269,7 +32364,7 @@ function openDayDrawer(day, de, opts){
           evt.stopPropagation();
           if(typeof openFlyerForGig === 'function') openFlyerForGig(ev);
         }; })(e);
-        var linkedSetlist = _r633CalendarSetlistForGig(e.id);
+        var linkedSetlist = _r633SetlistForGig(e.id);
         var setlistAccent = linkedSetlist ? _slGradientForId(linkedSetlist.id).stripe : '#4a9eff';
         var setlistLabel = linkedSetlist ? (linkedSetlist.name || 'Setlist') : 'ADD SETLIST';
         var setlistBtn = document.createElement('button');
@@ -32604,7 +32699,7 @@ function _r379OpenDetailOptions(ev, kind){
   sheet.appendChild(_r379DetailOptionButton('Delete', isRehearsal ? 'Delete this rehearsal event' : 'Delete this gig event', '🗑', true, function(){
     if(isRehearsal){
       appConfirm({title:'Delete event?', message:'Delete "' + (ev.title || 'this rehearsal') + '"? This cannot be undone.'}).then(function(ok){
-        if(ok){ dEv(ev.id); clM('gig-detail-modal'); toast('Event deleted', {tone:'success'}); }
+        if(ok){ var pDel = dEv(ev.id); clM('gig-detail-modal'); _ootAfterWrite(pDel, function(){ toast('Event deleted', {tone:'success'}); }); }
       });
     } else {
       _r366ConfirmDeleteGig(ev);
@@ -32641,7 +32736,7 @@ function _r379InstallDetailOptionsButton(ev, kind){
 function _r366ConfirmDeleteGig(ev){
   if(!ev) return;
   appConfirm({title:'Delete event?', message:'Delete "' + (ev.title || 'this gig') + '"? This cannot be undone.'}).then(function(ok){
-    if(ok){ dEv(ev.id); clM('gig-detail-modal'); toast('Event deleted', {tone:'success'}); }
+    if(ok){ var pDel = dEv(ev.id); clM('gig-detail-modal'); _ootAfterWrite(pDel, function(){ toast('Event deleted', {tone:'success'}); }); }
   });
 }
 function _r366OpenGigReadOnly(ev){
@@ -32753,14 +32848,14 @@ function _r366SaveGigEdit(ev){
   if(existing.flyerAnnouncement)det.flyerAnnouncement = existing.flyerAnnouncement;
   function commit(){
     try { _trackActivity('edit_gig', String(evId||'')); } catch(e){}
-    saveEvent({id:evId, date:dateStr, type:'gig', title:name, note:det.venue});
+    var pendingGig = saveEvent({id:evId, date:dateStr, type:'gig', title:name, note:det.venue});
     gigDetails[String(evId)] = det;
-    db.collection('gigdetails').doc(String(evId)).set(det);
+    _ootBandScopedCollection('gigdetails').doc(String(evId)).set(det);
     var updated = ev;
     updated.date = dateStr;
     updated.title = name;
     updated.note = det.venue;
-    toast('Gig saved', {tone:'success'});
+    _ootAfterWrite(pendingGig, function(){ toast('Gig saved', {tone:'success'}); });
     _r366OpenGigReadOnly(updated);
   }
   _confirmBlackoutConflictBeforeSave('gig', dateStr, commit);
@@ -33000,7 +33095,7 @@ function openGigSheet(ev){
     delBtn.style.cssText = 'background:#0a1628;border:1px solid #ff4757;border-radius:8px;padding:8px 12px;color:#ff4757;font-family:Russo One,sans-serif;font-size:10px;letter-spacing:1px;cursor:pointer;width:100%;margin-top:4px;margin-bottom:4px;display:inline-flex;align-items:center;justify-content:center;gap:6px;';
     delBtn.innerHTML = '<span style="font-size:13px;line-height:1;">&#128465;</span><span>DELETE EVENT</span>';
     delBtn.onclick = (function(eid, title){ return function(){
-      appConfirm({title:'Delete event?', message:'Delete "' + title + '"? This cannot be undone.'}).then(function(ok){ if(ok){ dEv(eid); clM('gig-detail-modal'); toast('Event deleted', {tone:'success'}); } });
+      appConfirm({title:'Delete event?', message:'Delete "' + title + '"? This cannot be undone.'}).then(function(ok){ if(ok){ var pDel = dEv(eid); clM('gig-detail-modal'); _ootAfterWrite(pDel, function(){ toast('Event deleted', {tone:'success'}); }); } });
     }; })(ev.id, ev.title || 'this event');
     b.appendChild(delBtn);
   }
@@ -33189,7 +33284,7 @@ function saveGigSheet(evId, isNew){
   function commitGigSave(){
     saveEvent({id:id, date:dateStr, type:'gig', title:name, note:det.venue});
     gigDetails[String(id)] = det;
-    db.collection('gigdetails').doc(String(id)).set(det);
+    _ootBandScopedCollection('gigdetails').doc(String(id)).set(det);
     clM('gig-detail-modal');
     var prettyDate = fmtGigDateForNotif(dateStr);
     var msgTail = prettyDate + (det.venue ? ' — ' + det.venue : '');
@@ -33295,7 +33390,7 @@ function openRehearsalSheet(ev){
     delBtn.setAttribute('aria-label', 'Delete event');
     delBtn.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" fill="currentColor"/></svg>';
     delBtn.onclick = (function(eid, title){ return function(){
-      appConfirm({title:'Delete event?', message:'Delete "' + title + '"? This cannot be undone.'}).then(function(ok){ if(ok){ dEv(eid); clM('gig-detail-modal'); toast('Event deleted', {tone:'success'}); } });
+      appConfirm({title:'Delete event?', message:'Delete "' + title + '"? This cannot be undone.'}).then(function(ok){ if(ok){ var pDel = dEv(eid); clM('gig-detail-modal'); _ootAfterWrite(pDel, function(){ toast('Event deleted', {tone:'success'}); }); } });
     }; })(ev.id, ev.title || 'this rehearsal');
     actionRow.appendChild(delBtn);
     b.appendChild(actionRow);
@@ -33328,7 +33423,7 @@ function renderRhAgenda(evId){
     del.onclick = (function(idx, eid){ return function(){
       var ag = _getAgenda(eid);
       ag.songs.splice(idx,1);
-      db.collection('agendas').doc(String(eid)).set(ag);
+      _ootBandScopedCollection('agendas').doc(String(eid)).set(ag);
       renderRhAgenda(eid);
     }; })(i, evId);
     row.appendChild(del);
@@ -33361,7 +33456,7 @@ function saveRehearsalSheet(evId, isNew){
     ag.focus     = v.focus;
     ag.notes     = v.notes;
     ag.songs     = v.songs;
-    db.collection('agendas').doc(String(id)).set(ag).catch(function(){});
+    _ootBandScopedCollection('agendas').doc(String(id)).set(ag).catch(function(){});
 
     if(isNew){
       clM('gig-detail-modal');
@@ -33425,7 +33520,7 @@ function openBlackoutSheet(ev){
     delBtn.style.cssText = 'background:#0a1628;border:1px solid #ff4757;border-radius:8px;padding:8px 12px;color:#ff4757;font-family:Russo One,sans-serif;font-size:10px;letter-spacing:1px;cursor:pointer;width:100%;margin-bottom:4px;display:inline-flex;align-items:center;justify-content:center;gap:6px;';
     delBtn.innerHTML = '<span style="font-size:13px;line-height:1;">&#128465;</span><span>DELETE BLACKOUT</span>';
     delBtn.onclick = (function(eid, title){ return function(){
-      appConfirm({title:'Delete event?', message:'Delete "' + title + '"? This cannot be undone.'}).then(function(ok){ if(ok){ dEv(eid); clM('gig-detail-modal'); toast('Event deleted', {tone:'success'}); } });
+      appConfirm({title:'Delete event?', message:'Delete "' + title + '"? This cannot be undone.'}).then(function(ok){ if(ok){ var pDel = dEv(eid); clM('gig-detail-modal'); _ootAfterWrite(pDel, function(){ toast('Event deleted', {tone:'success'}); }); } });
     }; })(ev.id, ev.title || 'this blackout');
     b.appendChild(delBtn);
   }
@@ -33536,11 +33631,14 @@ function adEv() {
 
 function dEv(id){
   var k = String(id);
-  db.collection('events').doc(k).delete();
-  // Best-effort cleanup of attached docs (ignored if missing)
-  db.collection('gigdetails').doc(k).delete().catch(function(){});
-  db.collection('gigdebriefs').doc(k).delete().catch(function(){});
-  db.collection('agendas').doc(k).delete().catch(function(){});
+  var p = deleteEvent(k);
+  // Best-effort cleanup of attached docs (ignored if missing). Same scope as the event.
+  try {
+    _ootBandScopedCollection('gigdetails').doc(k).delete().catch(function(){});
+    _ootBandScopedCollection('gigdebriefs').doc(k).delete().catch(function(){});
+    _ootBandScopedCollection('agendas').doc(k).delete().catch(function(){});
+  } catch(e){}
+  return p;
 }
 
 // AVAILABILITY
@@ -33642,7 +33740,7 @@ function saveGigDetail(evId) {
   if(existing.flyerDate)        det.flyerDate = existing.flyerDate;
   if(existing.flyerAnnouncement)det.flyerAnnouncement = existing.flyerAnnouncement;
   gigDetails[evId]=det;
-  db.collection('gigdetails').doc(String(evId)).set(det);
+  _ootBandScopedCollection('gigdetails').doc(String(evId)).set(det);
   clM('gig-detail-modal');
 }
 
@@ -35624,14 +35722,6 @@ function _ootGigStore(){
 function _ootSetlistGigs(){ try { return _ootGigStore().list(); } catch(e){ return []; } }
 function _ootSetlistGig(id){ try { return _ootGigStore().get(id); } catch(e){ return null; } }
 function _ootSetlistGigStatus(){ try { return _ootGigStore().status(); } catch(e){ return 'error'; } }
-function _ootSetlistsUseSharedCalendar(){
-  try { return _ootSetlistStore().mode === 'legacy'; } catch(e){ return false; }
-}
-// Calendar still shows the shared gig list. In private-band mode its gig ids are not
-// this band's gig ids, so Calendar never matches them to band setlists.
-function _r633CalendarSetlistForGig(gigId){
-  return _ootSetlistsUseSharedCalendar() ? _r633SetlistForGig(gigId) : null;
-}
 function _r633SetlistGigLine(sl){
   if(!sl || !sl.linkedGigId) return '';
   var status = _ootSetlistGigStatus();
@@ -35652,9 +35742,15 @@ function _r633SetlistGigSelectHtml(sl){
     html += '<option value="'+_r366Esc(g.id)+'" '+(String(g.id)===selected?'selected':'')+'>'+_r366Esc(label)+'</option>';
   });
   html += '</select>'+
-    '<div style="font-size:10px;color:#8aa8d6;margin-top:5px;line-height:1.35;">Links this setlist to a Calendar gig so the Event Details drawer can open it directly.</div>'+
+    '<div style="font-size:10px;color:#8aa8d6;margin-top:5px;line-height:1.35;">On Calendar, this gig’s card shows a Setlist button that opens this setlist here in Setlists.</div>'+
   '</div>';
   return html;
+}
+// Empty-setlist panel: only claim a gig link when one exists.
+function _ootEmptySetlistIntro(sl){
+  if(!sl || !sl.linkedGigId) return '';
+  if(_ootSetlistGigStatus() !== 'ready') return 'This setlist is linked to a gig. ';
+  return _ootSetlistGig(sl.linkedGigId) ? 'This setlist is linked to the gig. ' : 'This setlist’s linked gig could not be found. ';
 }
 function _r633SaveLinkedGigForActiveSetlist(){
   var s = (sets || []).find(function(x){ return String(x.id) === String(aSL); });
@@ -35669,10 +35765,6 @@ function _r633SaveLinkedGigForActiveSetlist(){
   });
 }
 function _r633OpenSetlistFromGig(gigId){
-  if(!_ootSetlistsUseSharedCalendar()){
-    toast('Link this gig from the Setlists screen. Calendar is not on your band workspace yet.', {duration:4500});
-    return;
-  }
   var sl = _r633SetlistForGig(gigId);
   if(!sl){ _r633CreateSetlistForGig(gigId); return; }
   try { closeDayDrawer(); } catch(e){}
@@ -35722,7 +35814,7 @@ function _r633CalendarGigActionRowHtml(ev){
   // yellow flyer pill here. The saved flyer card becomes the flyer action and
   // sits beside the Setlist action in the thumbnail block below.
   if(hasFlyer) return '';
-  var sl = _r633CalendarSetlistForGig(ev.id);
+  var sl = _r633SetlistForGig(ev.id);
   var setLabel = sl ? (sl.name || 'Setlist') : 'ADD SETLIST';
   var setAccent = sl ? _slGradientForId(sl.id).stripe : '#4a9eff';
   return '<div class="r633-gig-action-row" style="display:flex;gap:8px;width:100%;margin-top:2px;">'+
@@ -35817,7 +35909,7 @@ function _r636CreateSetlistModal(prefillGigId){
     '<input id="r636-setlist-name" class="mi" placeholder="e.g. Venice Beach Summerfest Set" style="width:100%;margin:0 0 10px;font-size:13px;">'+
     '<label style="display:block;font-family:Russo One,sans-serif;font-size:9px;letter-spacing:1.3px;color:#f5c518;margin:8px 0 5px;">LINKED GIG</label>'+ 
     '<select id="r636-setlist-gig" class="mi" style="width:100%;margin:0;font-size:12px;">'+options+'</select>'+ 
-    '<div style="font-size:10px;color:#8aa8d6;line-height:1.35;margin-top:6px;">If you link a gig here, that gig’s Calendar Event Details drawer will open this setlist directly.</div>'+ 
+    '<div style="font-size:10px;color:#8aa8d6;line-height:1.35;margin-top:6px;">If you link a gig here, that gig’s card on Calendar shows a Setlist button that opens this setlist.</div>'+ 
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px;">'+
       '<button type="button" id="r636-create-cancel" style="height:38px;border-radius:12px;border:1px solid rgba(138,168,214,.36);background:rgba(6,14,28,.35);color:#8aa8d6;font-family:Russo One,sans-serif;font-size:9px;letter-spacing:1px;cursor:pointer;">CANCEL</button>'+ 
       '<button type="button" id="r636-create-save" style="height:38px;border-radius:12px;border:1px solid rgba(245,197,24,.80);background:linear-gradient(135deg,#f5c518,#d49a10);color:#06101f;font-family:Russo One,sans-serif;font-size:9px;letter-spacing:1px;cursor:pointer;">CREATE</button>'+ 
@@ -35930,7 +36022,7 @@ function rEd() {
     empty.style.cssText = 'margin-top:12px;border:1px solid rgba(245,197,24,.34);border-radius:16px;padding:13px;background:linear-gradient(135deg,rgba(6,18,45,.72),rgba(8,27,70,.64));box-shadow:0 10px 24px rgba(0,0,0,.18),0 0 18px rgba(245,197,24,.08);';
     empty.innerHTML =
       '<div style="font-family:Russo One,sans-serif;font-size:11px;letter-spacing:1.4px;color:#f5c518;margin-bottom:5px;">READY TO BUILD THIS SETLIST</div>'+
-      '<div style="font-size:12px;line-height:1.4;color:#dbe8ff;margin-bottom:11px;">This setlist is linked to the gig. Add songs now, or open the full Setlist Actions menu for share, manage, rename, reorder, or delete.</div>'+
+      '<div style="font-size:12px;line-height:1.4;color:#dbe8ff;margin-bottom:11px;">'+_ootEmptySetlistIntro(s)+'Add songs now, or open the full Setlist Actions menu for share, manage, rename, reorder, or delete.</div>'+
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">'+
         '<button type="button" id="r639-empty-add-songs" style="height:40px;border-radius:13px;border:1px solid rgba(245,197,24,.75);background:linear-gradient(135deg,rgba(245,197,24,.24),rgba(6,14,28,.72));color:#f5c518;font-family:Russo One,sans-serif;font-size:10px;letter-spacing:1px;cursor:pointer;touch-action:manipulation;">+ ADD SONGS</button>'+
         '<button type="button" id="r639-empty-actions" style="height:40px;border-radius:13px;border:1px solid rgba(74,158,255,.72);background:linear-gradient(135deg,rgba(74,158,255,.18),rgba(6,14,28,.72));color:#7ab5ff;font-family:Russo One,sans-serif;font-size:10px;letter-spacing:1px;cursor:pointer;touch-action:manipulation;">SETLIST ACTIONS</button>'+

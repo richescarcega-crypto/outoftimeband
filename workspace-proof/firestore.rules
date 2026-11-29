@@ -100,6 +100,18 @@ service cloud.firestore {
         allow delete: if hasRole(bandId, ['owner', 'admin']);
       }
 
+      // Rehearsal agendas and gig debriefs, keyed by the band's event id.
+      match /agendas/{eventId} {
+        allow read: if activeMember(bandId);
+        allow create, update: if hasRole(bandId, ['owner', 'admin', 'member']);
+        allow delete: if hasRole(bandId, ['owner', 'admin']);
+      }
+      match /gigdebriefs/{eventId} {
+        allow read: if activeMember(bandId);
+        allow create, update: if hasRole(bandId, ['owner', 'admin', 'member']);
+        allow delete: if hasRole(bandId, ['owner', 'admin']);
+      }
+
       // ── Personal song notes: only the member who wrote them ──
       match /members/{memberId}/songNotes/{songId} {
         allow read, delete: if activeMember(bandId) && myMemberId(bandId) == memberId;

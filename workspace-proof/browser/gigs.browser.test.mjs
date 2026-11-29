@@ -352,9 +352,12 @@ test('GB4 switching bands in the same page never leaves the previous band\'s sho
   await s.page.waitForTimeout(1500);
   assert.deepEqual(await s.page.evaluate(() => window.__seen), [], 'Band B text never appeared after switching back');
 
-  // Calendar still uses the shared list: in band mode it must not match band setlists by id.
-  const cal = await s.page.evaluate((id) => ({ calendar: _r633CalendarSetlistForGig(id), setlists: !!_r633SetlistForGig(id) }), GIG);
-  assert.deepEqual(cal, { calendar: null, setlists: true });
+  // Calendar now reads the same band data: its gig-100 is Band A's show and maps to Band A's setlist.
+  const cal = await s.page.evaluate((id) => ({
+    gigs: events.filter((e) => e.type === 'gig' && String(e.id) === id).map((e) => e.title),
+    setlist: (_r633SetlistForGig(id) || {}).name
+  }), GIG);
+  assert.deepEqual(cal, { gigs: ['New Year Harbor Bash'], setlist: 'Friday at the Pier' });
   await s.ctx.close();
 });
 
