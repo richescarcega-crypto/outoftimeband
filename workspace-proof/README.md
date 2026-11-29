@@ -19,14 +19,16 @@ Private band workspaces, built from r968 (commit `41a64c9`) and tested with
 | `../js/oot-setlist-store.js` | The Setlists screen's data path: `legacy` (r968 format) or `band` (private workspace, fail-closed) |
 | `../js/oot-gig-store.js` | Gig data for Setlists (label, picker, banner, create dialog) and, in band mode, the band calendar feed behind Home and Calendar: r968 rules in `legacy`, current band only in `band` |
 | `../js/oot-song-store.js` | Song data for the Songs screen and the Setlists song picker: shared r968 rules in `legacy` (incl. the one-time seed); band library, song details and the member's own notes in `band` (never seeds) |
+| `../js/oot-chat-store.js` | Private-band chat: roster, band chat, DMs (participants only), reactions, read receipts, deletes; sender = band member |
 | `firestore.rules` | Enforcement: band membership, roles, private notes, owner protection |
 | `test/*.unit.test.mjs` | Module and store tests (no emulator) |
-| `test/band-workspace.rules.test.mjs` | Emulator rules tests (R1–R7) |
+| `test/band-workspace.rules.test.mjs` | Emulator rules tests (R1–R8) |
 | `browser/test-app-server.mjs` | Builds a local test copy of `index.html` in memory (Firebase 10.7.1 from `node_modules`, emulator config) and serves it on 127.0.0.1 |
 | `browser/app-page.mjs` | Shared Playwright helpers (blocks and records every non-local request) |
 | `browser/setlists.browser.test.mjs` | Playwright tests of the real Setlists screen (B1–B5) |
 | `browser/gigs.browser.test.mjs` | Setlist-to-gig tests (GL1–GL2 legacy vs. the original r968 page, GB1–GB6 two bands with the same gig id and date) |
 | `browser/songs.browser.test.mjs` | New band → add song → edit → setlist (SG1–SG6), two bands with the same song id, private notes, remove vs. delete, legacy vs. r968 (SL1–SL4) |
+| `browser/chat.browser.test.mjs` | Chat and in-app sharing (CH1–CH6, CL1): setlist share to band chat, DMs, flyer to chat, band switching, Mates roster, legacy vs. r968 |
 | `browser/home-calendar.browser.test.mjs` | Home → gig → Calendar → setlist journeys (HC1–HC7, HL1–HL2), including band switching, edit/delete and legacy vs. r968 |
 
 ## Data layout
@@ -35,6 +37,9 @@ Private band workspaces, built from r968 (commit `41a64c9`) and tested with
 setlists/{id}                                          r968 shared collection (legacy mode)
 bands/{bandId}                                         name, ownerUid
 bands/{bandId}/memberships/{uid}                       uid, memberId, role, status, displayName
+bands/{bandId}/members/{memberId}                      roster profile: name, inst, color, status
+bands/{bandId}/messages/{id}, reactions/{id}           band chat
+bands/{bandId}/dms/{a__b}/messages/{id}, reactions/{id}  direct messages (the two members only)
 bands/{bandId}/setlists/{setlistId}                    shared with the band
 bands/{bandId}/events/{eventId}                        r968 event shape (type 'gig' for shows)
 bands/{bandId}/gigdetails/{eventId}                    r968 gig details (venue, city, ...)
@@ -75,6 +80,15 @@ written only at `members/{memberId}/songNotes` for the signed-in musician.
 from library” removes only the library entry; setlists keep their own copy of the
 song (title, key and length as added), and the confirmation says so. Success is
 shown only after the delete is confirmed.
+
+Chat follows the same mode. In band mode the band membership sets who the sender is
+(`ME`/`myName`), the roster (`members`), which conversations load (band chat plus DM
+threads that include this member) and which recipients can be chosen. Band chat, DMs,
+"Send to Band Chat", "Send to a member…" and the flyer's "Send to Band Chat" all write
+to the band workspace; the shared `messages` / `reactions` / `members` collections are
+never touched. Push notifications and roster editing are unavailable in band mode for
+now (see the audit checklist). The test build counts top-level Firestore collections
+each page touches (`window.__fsTop`) so tests can prove zero shared-chat access.
 
 Setlist actions → **Link to Gig** opens the editor's LINKED GIG picker for an
 existing setlist (r968 only showed it right after creating a setlist).

@@ -64,6 +64,8 @@ export function buildTestApp({ projectId, firestorePort, authPort, sourceHtml })
     '// TEST BUILD ONLY — local emulators.',
     `db.useEmulator('127.0.0.1', ${firestorePort});`,
     `firebase.auth().useEmulator('http://127.0.0.1:${authPort}', { disableWarnings: true });`,
+    // Count every top-level collection the page touches (reads and writes both start here).
+    "(function(){ window.__fsTop = {}; ['collection','doc','collectionGroup'].forEach(function(n){ var orig = db[n]; db[n] = function(p){ try { var top = String(p).split('/')[0]; window.__fsTop[top] = (window.__fsTop[top] || 0) + 1; } catch(e){} return orig.apply(db, arguments); }; }); })();",
     '(function(){',
     '  var q = new URLSearchParams(window.location.search);',
     "  var mode = q.get('setlists');",

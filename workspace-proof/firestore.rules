@@ -41,6 +41,27 @@ service cloud.firestore {
         && d.createdBy is string;
     }
 
+    // Band roster profile for a member id (bands/{b}/members/{memberId}).
+    function rosterActive(bandId, memberId) {
+      return exists(/databases/$(database)/documents/bands/$(bandId)/members/$(memberId))
+        && get(/databases/$(database)/documents/bands/$(bandId)/members/$(memberId)).data.status == 'active';
+    }
+    // DM thread ids are the two member ids, sorted, joined by '__'.
+    function inPair(bandId, pairId) {
+      let parts = pairId.split('__');
+      return activeMember(bandId) && parts.size() == 2 && myMemberId(bandId) in parts;
+    }
+    function validMessage(bandId) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['who', 'to', 'txt', 'ts', 'time', 'day', 'notificationId', 'shareType', 'exportFilename', 'image', 'imageKind', 'seenBy'])
+        && d.who == myMemberId(bandId)
+        && d.ts == request.time
+        && (!('txt' in d) || (d.txt is string && d.txt.size() <= 20000));
+    }
+    function onlySeenByChanged() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seenBy']);
+    }
+
     function validNote() {
       let d = request.resource.data;
       return d.keys().hasOnly(['text', 'updatedAt'])
@@ -124,6 +145,41 @@ service cloud.firestore {
         allow read: if activeMember(bandId);
         allow create, update: if hasRole(bandId, ['owner', 'admin', 'member']);
         allow delete: if hasRole(bandId, ['owner', 'admin']);
+      }
+
+      // ── Roster profiles: readable by the band; owners/admins manage them; a member
+      //    may edit their own name/instrument/colour (status and role are server-side).
+      match /members/{memberId} {
+        allow read: if activeMember(bandId);
+        allow create, delete: if hasRole(bandId, ['owner', 'admin']);
+        allow update: if hasRole(bandId, ['owner', 'admin'])
+          || (activeMember(bandId) && myMemberId(bandId) == memberId
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'inst', 'av', 'color']));
+      }
+
+      // ── Band chat: the whole band; sender must be the signed-in member ──
+      match /messages/{msgId} {
+        allow read: if activeMember(bandId);
+        allow create: if activeMember(bandId) && validMessage(bandId) && request.resource.data.to == 'band';
+        allow update: if activeMember(bandId) && onlySeenByChanged();
+        allow delete: if activeMember(bandId) && resource.data.who == myMemberId(bandId);
+      }
+      match /reactions/{msgId} {
+        allow read, write: if activeMember(bandId);
+      }
+
+      // ── Direct messages: only the two members in the thread ──
+      match /dms/{pairId}/messages/{msgId} {
+        allow read: if inPair(bandId, pairId);
+        allow create: if inPair(bandId, pairId) && validMessage(bandId)
+          && request.resource.data.to in pairId.split('__')
+          && request.resource.data.to != myMemberId(bandId)
+          && rosterActive(bandId, request.resource.data.to);
+        allow update: if inPair(bandId, pairId) && onlySeenByChanged();
+        allow delete: if inPair(bandId, pairId) && resource.data.who == myMemberId(bandId);
+      }
+      match /dms/{pairId}/reactions/{msgId} {
+        allow read, write: if inPair(bandId, pairId);
       }
 
       // ── Personal song notes: only the member who wrote them ──

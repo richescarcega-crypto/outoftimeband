@@ -65,6 +65,13 @@
   var BAND_ID_RE = /^[a-z0-9][a-z0-9-]{1,39}$/;
   var DOC_ID_RE = /^[A-Za-z0-9._-]{1,120}$/;
 
+  /** Stable id for a two-member DM thread: the two member ids sorted, joined by '__'. */
+  function dmPairId(a, b) {
+    var x = String(a), y = String(b);
+    if (!x || !y || x === y || x.indexOf('__') >= 0 || y.indexOf('__') >= 0) throw accessError('invalid-dm', 'A direct message needs two different members');
+    return [x, y].sort().join('__');
+  }
+
   function accessError(code, message) {
     var e = new Error(message || code);
     e.code = code;
@@ -125,6 +132,27 @@
       return paths.gigDetails(bandId) + '/' + requireDocId(eventId, 'event id');
     },
     /** Band copy of one of the r968 calendar collections (see BAND_SCOPED_COLLECTIONS). */
+    /** Band roster profile (name, instrument, colour, status) readable by the whole band. */
+    rosterMember: function (bandId, memberId) {
+      return paths.band(bandId) + '/members/' + requireDocId(memberId, 'member id');
+    },
+    roster: function (bandId) {
+      return paths.band(bandId) + '/members';
+    },
+    /** Band chat (to: 'band'). */
+    bandMessages: function (bandId) {
+      return paths.band(bandId) + '/messages';
+    },
+    bandReactions: function (bandId) {
+      return paths.band(bandId) + '/reactions';
+    },
+    /** Direct messages between two members; readable only by those two. */
+    dmMessages: function (bandId, pairId) {
+      return paths.band(bandId) + '/dms/' + requireDocId(pairId, 'dm pair id') + '/messages';
+    },
+    dmReactions: function (bandId, pairId) {
+      return paths.band(bandId) + '/dms/' + requireDocId(pairId, 'dm pair id') + '/reactions';
+    },
     bandCollection: function (bandId, name) {
       if (BAND_SCOPED_COLLECTIONS.indexOf(name) < 0) throw accessError('invalid-collection', 'Not a band-scoped collection: ' + name);
       return paths.band(bandId) + '/' + name;
@@ -203,6 +231,7 @@
       bandId: bandId,
       uid: uid,
       memberId: memberId,
+      db: db,
       role: membership.role,
       displayName: membership.displayName || '',
       membership: membership,
@@ -408,6 +437,7 @@
     BAND_SCOPED_COLLECTIONS: BAND_SCOPED_COLLECTIONS.slice(),
     LIMITS: { SETLIST_NAME_MAX: SETLIST_NAME_MAX, SETLIST_SONGS_MAX: SETLIST_SONGS_MAX, NOTE_TEXT_MAX: NOTE_TEXT_MAX },
     paths: paths,
+    dmPairId: dmPairId,
     isValidBandId: isValidBandId,
     can: can,
     assignableRoles: assignableRoles,

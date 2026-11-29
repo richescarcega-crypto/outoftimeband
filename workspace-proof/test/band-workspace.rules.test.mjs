@@ -422,3 +422,73 @@ describe('R7 band song library', () => {
     await assertFails(dbSignedOut().doc(lib(VELVET)).get());
   });
 });
+
+// ── 8. Chat: band thread, direct messages, roster ─────────────────────────
+describe('R8 band chat and direct messages', () => {
+  // compat FieldValue from the same (ESM) firebase instance the test contexts use
+  let FieldValue = null;
+  const FV = () => FieldValue;
+  before(async () => {
+    const fb = (await import('firebase/compat/app')).default;
+    await import('firebase/compat/firestore');
+    FieldValue = fb.firestore.FieldValue;
+  });
+  async function seedRoster() {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      for (const m of Object.values(MEMBERS)) {
+        await db.doc(paths.rosterMember(m.bandId, m.memberId)).set({ name: m.displayName, status: m.status });
+      }
+    });
+  }
+  const send = (member, path, data) => dbAs(member).collection(path).add({ ...data, who: member.memberId, ts: FV().serverTimestamp() });
+
+  test('R8.1 band chat: own band reads and posts as themselves; other band and signed-out denied', async () => {
+    await seedRoster();
+    await assertSucceeds(send(A, paths.bandMessages(NEON), { to: 'band', txt: 'hi band' }));
+    await assertSucceeds(dbAs(B).collection(paths.bandMessages(NEON)).get());
+    await assertFails(dbAs(MEMBERS.vsMember).collection(paths.bandMessages(NEON)).get());
+    await assertFails(dbSignedOut().collection(paths.bandMessages(NEON)).get());
+    await assertFails(send(MEMBERS.vsMember, paths.bandMessages(NEON), { to: 'band', txt: 'intruder' }));
+    // spoofed sender
+    await assertFails(dbAs(A).collection(paths.bandMessages(NEON)).add({ who: B.memberId, to: 'band', txt: 'spoof', ts: FV().serverTimestamp() }));
+    // removed member
+    await assertFails(dbAs(MEMBERS.nlRemoved).collection(paths.bandMessages(NEON)).get());
+  });
+
+  test('R8.2 direct messages: only the two participants can read; sender must be one of them', async () => {
+    await seedRoster();
+    const pair = ACCESS.dmPairId(A.memberId, B.memberId);
+    const p = paths.dmMessages(NEON, pair);
+    await assertSucceeds(send(A, p, { to: B.memberId, txt: 'private' }));
+    await assertSucceeds(dbAs(B).collection(p).get());
+    await assertSucceeds(dbAs(A).collection(p).get());
+    await assertFails(dbAs(MEMBERS.nlOwner).collection(p).get(), 'band owner is not a participant');
+    await assertFails(dbAs(MEMBERS.nlAdmin).collection(p).get());
+    await assertFails(dbAs(MEMBERS.vsMember).collection(p).get());
+    await assertFails(send(MEMBERS.nlAdmin, p, { to: B.memberId, txt: 'third party' }));
+    await assertFails(send(A, p, { to: A.memberId, txt: 'to self' }));
+    await assertFails(send(A, p, { to: 'vs2', txt: 'outside pair' }));
+  });
+
+  test('R8.3 DM recipient must be an active member; read receipts only change seenBy; delete own only', async () => {
+    await seedRoster();
+    const toRemoved = paths.dmMessages(NEON, ACCESS.dmPairId(A.memberId, MEMBERS.nlRemoved.memberId));
+    await assertFails(send(A, toRemoved, { to: MEMBERS.nlRemoved.memberId, txt: 'gone' }));
+    const p = paths.dmMessages(NEON, ACCESS.dmPairId(A.memberId, B.memberId));
+    const ref = await send(A, p, { to: B.memberId, txt: 'read me' });
+    await assertSucceeds(dbAs(B).doc(ref.path).update({ seenBy: [B.memberId] }));
+    await assertFails(dbAs(B).doc(ref.path).update({ txt: 'edited' }));
+    await assertFails(dbAs(B).doc(ref.path).delete());
+    await assertSucceeds(dbAs(A).doc(ref.path).delete());
+  });
+
+  test('R8.4 roster: band reads it; a member edits only their own name; status is not self-editable', async () => {
+    await seedRoster();
+    await assertSucceeds(dbAs(A).collection(paths.roster(NEON)).get());
+    await assertFails(dbAs(MEMBERS.vsMember).collection(paths.roster(NEON)).get());
+    await assertSucceeds(dbAs(A).doc(paths.rosterMember(NEON, A.memberId)).update({ name: 'Blake R.' }));
+    await assertFails(dbAs(A).doc(paths.rosterMember(NEON, A.memberId)).update({ status: 'removed' }));
+    await assertFails(dbAs(A).doc(paths.rosterMember(NEON, B.memberId)).update({ name: 'Renamed' }));
+  });
+});

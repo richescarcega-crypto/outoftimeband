@@ -6,10 +6,19 @@
 
 ## Private-band data isolation
 
-- [ ] **ISO-1** *(B)* "Send to Band Chat" from a setlist writes to the shared `messages` collection; another band's chat shows it.
-- [ ] **ISO-2** *(C)* "Send to a member…" DMs and the flyer's "Send to chat" use the same shared path (`saveMsg`).
-- [ ] **ISO-3** *(B)* Chat band thread and DMs read the shared `messages` and `reactions`.
+- [x] **ISO-1** *(B)* "Send to Band Chat" from a setlist writes to the shared `messages` collection; another band's chat shows it.
+  - **Fixed (chat & sharing change):** in private-band mode band chat is `bands/{b}/messages`. Browser test CH1: an ALPHA bandmate receives the share; BRAVO cannot see it, and a direct read is refused.
+- [x] **ISO-2** *(C)* "Send to a member…" DMs and the flyer's "Send to chat" use the same shared path (`saveMsg`).
+  - **Fixed:** DMs are `bands/{b}/dms/{pair}/messages`, readable only by the two members (CH2, rules R8.2). The flyer posts to band chat (CH3).
+- [x] **ISO-3** *(B)* Chat band thread and DMs read the shared `messages` and `reactions`.
+  - **Fixed in private-band mode:** the shared listeners never start, and reactions live with their messages. Every chat test checks zero access to shared `messages`, `reactions` and `members`.
 - [ ] **ISO-4** *(B)* Roster comes from the hardcoded six Out of Time members plus the shared `members` collection; identity comes from the name picker (`oot_me`), not band membership.
+  - **Partly fixed:** in private-band mode `ME`, `myName` and `members` come from the band membership and roster (`bands/{b}/members`). That covers chat, DM recipients and Mates (CH1, CH4, CH5).
+  - **Still open:** the name picker still appears before sign-in; Pay "per member", proposals and other shared features still use the old roster.
+- [ ] **ISO-13** *(B)* Private-band mode: push notifications are switched off (no chat, gig or proposal pushes). Push targets and the notification log are Out of Time's shared setup. A band-scoped push design is needed (CH6 shows private-band pages make no push calls).
+- [ ] **ISO-14** *(C)* Private-band mode: roster editing (Add Member, rename, remove, member field edits, band-image choice saved on the member) shows "Editing the band roster isn't available for private bands yet." Roster profiles are managed in `bands/{b}/members` (owners/admins by rules); an in-app editor is needed.
+- [ ] **ISO-15** *(C)* Private-band mode: reaction documents can be written by any band member (band chat) or either DM participant. Reactions are not validated per reacting member.
+- [ ] **ISO-16** *(C)* Private-band mode: activity tracking (`activity`) is still shared; the chat send path still calls `_trackActivity`.
 - [ ] **ISO-5** *(B)* Mates contacts read the shared `contacts`.
 - [ ] **ISO-6** *(B)* Pay screen and gig history read the shared `pay`.
 - [ ] **ISO-7** *(B)* Rehearsal proposals (Calendar and the Home banner) read the shared `proposals`.

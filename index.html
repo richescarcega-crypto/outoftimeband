@@ -19440,6 +19440,7 @@ body.light #whats-new-skip-pill{
 <script src="js/oot-setlist-store.js"></script>
 <script src="js/oot-gig-store.js"></script>
 <script src="js/oot-song-store.js"></script>
+<script src="js/oot-chat-store.js"></script>
 <script>
 "use strict";
 // ── KNOWN DEAD CODE (future cleanup) ──────────────────────────────────
@@ -20802,6 +20803,7 @@ function registerServiceWorker(){
 //   result codes: 'sent' (HTTP 2xx) | 'failed' (HTTP non-2xx) | 'error' (network/exception) |
 //                 'suppressed-self-dm' | 'no-targets' | 'recipient-opted-out'
 function _writeNotifLog(entry){
+  if(typeof _ootIsBandMode === 'function' && _ootIsBandMode()) return;
   try {
     if(!db || !db.collection) return;
     entry.ts = (firebase && firebase.firestore && firebase.firestore.FieldValue)
@@ -20895,6 +20897,9 @@ function _applyNotificationFreshness(payload, category, opts){
   return payload;
 }
 function notifyBand(category, title, message, url, opts){
+  // Private-band mode: push targets and the notification log are still Out of Time's
+  // shared setup, so no push is sent (see docs/audit/.../CHECKLIST.md).
+  if(typeof _ootIsBandMode === 'function' && _ootIsBandMode()) return;
   try {
     opts = opts || {};
     // r186/r187/r188: Contacts, Band Roster, and Availability are policy log-only. Reference/calendar intelligence should not chime phones.
@@ -21235,6 +21240,7 @@ function _detectDeviceType(){
 }
 
 function _trackFirstPick(){
+  if(_ootIsBandMode()) return; // private bands: roster lives in the band workspace
   // Write firstPickAt + deviceType to the member's Firestore doc, but ONLY if
   // firstPickAt isn't already set (so re-picks via Sign Out don't overwrite).
   if(typeof db === 'undefined' || !db || !db.collection) return;
@@ -21263,6 +21269,7 @@ function _trackFirstPick(){
 }
 
 function _trackLastSeen(){
+  if(_ootIsBandMode()) return;
   if(typeof db === 'undefined' || !db || !db.collection) return;
   if(typeof ME === 'undefined' || !ME) return;
   var lastLocal = parseInt(localStorage.getItem('oot_last_seen_local') || '0', 10);
@@ -21378,6 +21385,7 @@ function listenActivity(){
 // Bootstrap admin: ensure Rich's member doc has admin:true on first run.
 // Idempotent — only writes if not already set.
 function _bootstrapAdmin(){
+  if(_ootIsBandMode()) return;
   if(typeof db === 'undefined' || !db || !db.collection) return;
   if(typeof myName === 'undefined' || !myName) return;
   if(myName !== 'Rich Escarcega') return;  // hardcoded sole admin
@@ -26352,16 +26360,24 @@ function _ootListenBandCalendar(){
 var _msgsHasInit = false;
 var _knownMsgIds = {};
 function listenMsgs(){
+  // Private-band mode: band chat + this member's DMs from the chat store only.
+  if(_ootIsBandMode()){ _ootListenBandChat(); return; }
   db.collection('messages').orderBy('ts').limitToLast(100).onSnapshot(function(snap){
+    var rows = [];
+    snap.forEach(function(doc){ rows.push(Object.assign({id:doc.id},doc.data())); });
+    _ootApplyMsgRows(rows);
+  });
+}
+// Same steps r968 ran on every messages snapshot.
+function _ootApplyMsgRows(rows){
     var newMsgs = [];
     msgs=[];
-    snap.forEach(function(doc){
-      var data = Object.assign({id:doc.id},doc.data());
+    rows.forEach(function(data){
       msgs.push(data);
-      if(_msgsHasInit && !_knownMsgIds[doc.id]){
+      if(_msgsHasInit && !_knownMsgIds[data.id]){
         newMsgs.push(data);
       }
-      _knownMsgIds[doc.id] = true;
+      _knownMsgIds[data.id] = true;
     });
     if(_msgsHasInit && newMsgs.length){
       // r60: If any new messages belong to the currently-open thread, mark them seen.
@@ -26433,7 +26449,62 @@ function listenMsgs(){
       if(document.getElementById('chat-thread-screen').style.display!=='none') rChat();
     }
     rUnreadBadges();
+}
+
+// ── Private-band chat (js/oot-chat-store.js) ──────────────────────────────
+// The band membership decides who I am (ME / myName), who is in the band
+// (members), which conversations I can see and which recipients I can pick.
+var _ootChatStoreInstance = null;
+function _ootChatStore(){
+  if(_ootChatStoreInstance) return _ootChatStoreInstance;
+  if(!window.OOT_CHAT_STORE) throw new Error('Chat store module is not loaded');
+  var setlistStore = _ootSetlistStore();
+  _ootChatStoreInstance = window.OOT_CHAT_STORE.create({
+    config: (typeof window.OOT_DATA_CONFIG !== 'undefined') ? window.OOT_DATA_CONFIG : null,
+    getSession: function(){ return setlistStore.ready; },
+    bandAccess: window.OOT_BAND_ACCESS,
+    FieldValue: firebase.firestore.FieldValue
   });
+  return _ootChatStoreInstance;
+}
+function _ootListenBandChat(){
+  var gen = _ootBandListenerGen;
+  msgs = [];
+  reactions = {};
+  members = [];
+  var st;
+  try { st = _ootChatStore(); } catch(e){ return; }
+  function apply(){
+    if(gen !== _ootBandListenerGen) return;
+    if(st.status() !== 'ready') return;
+    var me = st.me();
+    if(me && String(ME) !== String(me)){
+      ME = me;
+      myName = st.displayName();
+      try { var wi = document.getElementById('who-am-i'); if(wi) wi.textContent = 'You: ' + myName; } catch(e){}
+    } else if(me){
+      myName = st.displayName();
+    }
+    members = JSON.parse(JSON.stringify(st.roster()));
+    reactions = st.reactions();
+    _ootApplyMsgRows(st.messages());
+    var sb = document.getElementById('sc-band');
+    if(sb && sb.classList.contains('on') && typeof rBand === 'function') rBand();
+  }
+  _ootBandListenerUnsubs.push(st.listen(apply));
+  if(st.status() === 'ready') apply();
+}
+/** Firestore ref for a loaded message / its reactions (legacy: r968's shared docs). */
+function _ootChatMessageRef(id){
+  if(!_ootIsBandMode()) return db.collection('messages').doc(String(id));
+  try { return _ootChatStore().messageRef(id); } catch(e){ return null; }
+}
+function _ootChatReactionRef(id){
+  if(!_ootIsBandMode()) return db.collection('reactions').doc(String(id));
+  try { return _ootChatStore().reactionRef(id); } catch(e){ return null; }
+}
+function _ootLastReadKey(threadId){
+  return 'lastRead_' + (_ootIsBandMode() ? ('band:' + (window.OOT_DATA_CONFIG.setlists || window.OOT_DATA_CONFIG).bandId + ':') : '') + threadId;
 }
 
 function getThreadId(msg){
@@ -26467,7 +26538,7 @@ function calcUnread(){
 function markThreadRead(threadId){
   lastReadTs[threadId] = Math.floor(Date.now()/1000);
   // Persist to localStorage
-  localStorage.setItem('lastRead_'+threadId, String(lastReadTs[threadId]));
+  localStorage.setItem(_ootLastReadKey(threadId), String(lastReadTs[threadId]));
   unreadCounts[threadId] = 0;
   rUnreadBadges();
 }
@@ -26477,7 +26548,7 @@ function loadLastRead(){
   ['band'].concat(members.map(function(m){
     return [String(ME), String(m.id)].sort().join('-');
   })).forEach(function(tid){
-    var saved = localStorage.getItem('lastRead_'+tid);
+    var saved = localStorage.getItem(_ootLastReadKey(tid));
     if(saved) lastReadTs[tid] = parseInt(saved);
   });
 }
@@ -26510,6 +26581,7 @@ function rUnreadBadges(){
   });
 }
 function listenReactions(){
+  if(_ootIsBandMode()) return; // band + DM reactions arrive with the chat store
   db.collection('reactions').onSnapshot(function(snap){
     reactions={};
     snap.forEach(function(doc){ reactions[doc.id]=doc.data(); });
@@ -26525,7 +26597,8 @@ function toggleReaction(msgId, emoji){
   else r[emoji].push(ME);
   if(r[emoji].length===0) delete r[emoji];
   reactions[key]=r;
-  db.collection('reactions').doc(key).set(r);
+  var rxRef = _ootChatReactionRef(key);
+  if(rxRef) rxRef.set(r);
 }
 var EMOJIS = ['👍','❤️','😂','🔥','🎸','👏'];
 function showEmojiPicker(msgId){
@@ -26743,8 +26816,9 @@ function _deleteSelected(){
     if(mineIds.length){
       var batch = db.batch();
       mineIds.forEach(function(id){
-        batch.delete(db.collection('messages').doc(String(id)));
-        batch.delete(db.collection('reactions').doc(String(id)));
+        var _mRef2 = _ootChatMessageRef(id), _rRef2 = _ootChatReactionRef(id);
+        if(_mRef2) batch.delete(_mRef2);
+        if(_rRef2) batch.delete(_rRef2);
       });
       batch.commit()
         .then(function(){
@@ -26896,10 +26970,13 @@ function deleteChatMessage(msgId){
     message: 'It will be removed for everyone in the band. This cannot be undone.'
   }).then(function(ok){
     if(!ok) return;
-    db.collection('messages').doc(String(msgId)).delete()
+    var delRef = _ootChatMessageRef(msgId);
+    if(!delRef){ toast('Could not delete message', {tone:'error'}); return; }
+    var rxDelRef = _ootChatReactionRef(msgId);
+    delRef.delete()
       .then(function(){
         // Also remove any reactions doc for it
-        db.collection('reactions').doc(String(msgId)).delete().catch(function(){});
+        if(rxDelRef) rxDelRef.delete().catch(function(){});
         toast('Message deleted', {tone:'success'});
       })
       .catch(function(){ toast('Could not delete message', {tone:'error'}); });
@@ -26940,8 +27017,9 @@ function deleteThread(threadId){
     var promises = chunks.map(function(chunk){
       var batch = db.batch();
       chunk.forEach(function(mm){
-        batch.delete(db.collection('messages').doc(String(mm.id)));
-        batch.delete(db.collection('reactions').doc(String(mm.id)));
+        var _mRef = _ootChatMessageRef(mm.id), _rRef = _ootChatReactionRef(mm.id);
+        if(_mRef) batch.delete(_mRef);
+        if(_rRef) batch.delete(_rRef);
       });
       return batch.commit().catch(function(){});
     });
@@ -26998,6 +27076,20 @@ function ootSwitchBand(bandId){
   agendas = {};
   if(_ootSongStoreInstance){ try { _ootSongStoreInstance.dispose(); } catch(e){} }
   _ootSongStoreInstance = null;
+  if(_ootChatStoreInstance){ try { _ootChatStoreInstance.dispose(); } catch(e){} }
+  _ootChatStoreInstance = null;
+  msgs = [];
+  reactions = {};
+  members = [];
+  _knownMsgIds = {};
+  _msgsHasInit = false;
+  unreadCounts = {};
+  lastReadTs = {};
+  chatTo = 'band';
+  try { var _shareOv = document.getElementById('share-chooser-overlay'); if(_shareOv) _shareOv.remove(); } catch(e){}
+  try { document.querySelectorAll('[id^="emoji-picker-"]').forEach(function(el){ el.remove(); }); } catch(e){}
+  try { var _ts = document.getElementById('chat-thread-screen'); if(_ts) _ts.style.display = 'none'; var _tl = document.getElementById('chat-list-screen'); if(_tl) _tl.style.display = 'flex'; } catch(e){}
+  try { ['chat-threads','cmsgs'].forEach(function(id){ var el = document.getElementById(id); if(el) el.innerHTML = ''; }); } catch(e){}
   library = [];
   songDetails = {};
   personalNotes = {};
@@ -27031,7 +27123,11 @@ function ootSwitchBand(bandId){
   listenAgendas();
   listenGigDebriefs();
   listenLibrary();
+  listenMembers();
+  listenMsgs();
   try { rHome(); } catch(e){}
+  try { if(document.getElementById('sc-chat').classList.contains('on')) rChatThreads(); } catch(e){}
+  try { if(document.getElementById('sc-band').classList.contains('on')) rBand(); } catch(e){}
   try { if(document.getElementById('sc-songs').classList.contains('on')) rLib(); } catch(e){}
   try { if(document.getElementById('sc-cal').classList.contains('on')) rCal(); } catch(e){}
   try { if(document.getElementById('sc-sets').classList.contains('on')) rSets(); } catch(e){}
@@ -27056,6 +27152,7 @@ var _colorMigrationDone = false;
 var EXPECTED_MEMBER_COLORS = {1:'#ff6b6b', 2:'#06d6a0', 3:'#4a9eff', 4:'#ff8a3c', 5:'#ff9ef5', 6:'#00d4d4'};
 
 function listenMembers(){
+  if(_ootIsBandMode()){ members = []; return; } // roster arrives with the chat store
   db.collection('members').onSnapshot(function(snap){
     var seenIds = {};
     var docsToMigrate = [];
@@ -30565,7 +30662,7 @@ function _flyerSendToChat(){
         var day = now.toLocaleDateString([], {weekday:'short', month:'short', day:'numeric'});
         var caption = '📢 ' + venue + (_flyerCtx.date ? ' — ' + _flyerCtx.date : '');
         var notifId = (typeof _makeNotificationId === 'function') ? _makeNotificationId('chat','band') : '';
-        saveMsg({
+        var pendingFlyer = saveMsg({
           who: ME,
           to: 'band',
           txt: caption,
@@ -30575,7 +30672,7 @@ function _flyerSendToChat(){
           time: t,
           day: day
         });
-        toast('Flyer posted to band chat', {tone:'success'});
+        _ootAfterWrite(pendingFlyer, function(){ toast('Flyer posted to band chat', {tone:'success'}); });
         clM('flyer-modal');
         if(typeof _r380ReturnToGigDetailIfNeeded === 'function') _r380ReturnToGigDetailIfNeeded();
         // Push notification
@@ -30714,7 +30811,19 @@ function _ootBandWrite(fn, noun){
 // FIREBASE SAVES
 function saveEvent(ev){ return _ootBandWrite(function(){ return _ootBandScopedCollection('events').doc(String(ev.id)).set(ev); }); }
 function deleteEvent(id){ return _ootBandWrite(function(){ return _ootBandScopedCollection('events').doc(String(id)).delete(); }); }
-function saveMsg(msg){return db.collection('messages').add(Object.assign({ts:firebase.firestore.FieldValue.serverTimestamp()},msg));}
+function saveMsg(msg){
+  if(_ootIsBandMode()){
+    var p;
+    try { p = _ootChatStore().send(msg); } catch(err){ p = Promise.reject(err); }
+    p.catch(function(err){
+      try { console.warn('[chat] send failed', err); } catch(e){}
+      var code = err && (err.code || (err.cause && err.cause.code));
+      toast('Not sent — ' + (code === 'invalid-recipient' ? (err.message || 'That person is not in this band.') + '.' : (code === 'permission-denied' ? 'You don\'t have permission to send this message.' : 'Could not send the message.')), {tone:'error', duration:5000});
+    });
+    return p;
+  }
+  return db.collection('messages').add(Object.assign({ts:firebase.firestore.FieldValue.serverTimestamp()},msg));
+}
 // Setlists data path: js/oot-setlist-store.js. Without window.OOT_DATA_CONFIG it is
 // the r968 shared `setlists` collection; with a band config it is the private band
 // workspace and never falls back to the shared collection.
@@ -30773,7 +30882,15 @@ function saveSet(sl){
   return store.save(sl).then(function(){ return true; }, function(err){ _ootSetlistSaveFailed(err, store); return false; });
 }
 function savePay(g){db.collection('pay').doc(String(g.id)).set(g);}
-function saveMember(name,data){return db.collection('members').doc(name).set(data,{merge:true});}
+function saveMember(name,data){
+  // Private bands: the roster is band-managed (bands/{b}/members); editing it from
+  // the app is not available yet, and the shared members collection is never written.
+  if(_ootIsBandMode()){ _ootRosterEditUnavailable(); return Promise.reject(new Error('roster-edit-unavailable')); }
+  return db.collection('members').doc(name).set(data,{merge:true});
+}
+function _ootRosterEditUnavailable(){
+  toast('Editing the band roster isn\'t available for private bands yet.', {duration:4500});
+}
 
 // COLLAPSIBLE CARDS
 function _isCalendarTabActive(){
@@ -36644,14 +36761,14 @@ function _sendShareToBandChat(shareType, summaryText){
   var day = now.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'});
   var payloadText = _buildShareChatPayload(shareType, summaryText);
   var notifId = (typeof _makeNotificationId === 'function') ? _makeNotificationId('chat','band') : '';
-  saveMsg({who:ME, to:'band', txt:payloadText, notificationId:notifId, time:t, day:day, shareType:shareType, exportFilename:_shareTypeFileName(shareType)});
+  var pendingSend = saveMsg({who:ME, to:'band', txt:payloadText, notificationId:notifId, time:t, day:day, shareType:shareType, exportFilename:_shareTypeFileName(shareType)});
   // Track activity (r42)
   try { _trackActivity('send_message'); } catch(e){}
   // Push notification to others: keep push concise even when the chat message contains full exported content.
   if(typeof notifyBand === 'function'){
     try { notifyBand('chat', (typeof myName !== 'undefined' ? myName : 'Member') + ' (band chat)', summaryText, '/', {notificationId:notifId, threadKey:'band', ttlSeconds:600}); } catch(e){}
   }
-  if(typeof toast === 'function') toast('Sent to Band Chat', {tone:'success'});
+  if(typeof toast === 'function') _ootAfterWrite(pendingSend, function(){ toast('Sent to Band Chat', {tone:'success'}); });
 }
 
 // Send a DM. Same pattern — text-only, contextual.
@@ -36670,7 +36787,7 @@ function _sendShareToMember(memberId, shareType, summaryText){
   var payloadText = _buildShareChatPayload(shareType, summaryText);
   var threadKey = (typeof _chatThreadKeyForNotify === 'function') ? _chatThreadKeyForNotify(memberId) : ('dm-' + String(memberId));
   var notifId = (typeof _makeNotificationId === 'function') ? _makeNotificationId('chat',threadKey) : '';
-  saveMsg({who:ME, to:memberId, txt:payloadText, notificationId:notifId, time:t, day:day, shareType:shareType, exportFilename:_shareTypeFileName(shareType)});
+  var pendingDm = saveMsg({who:ME, to:memberId, txt:payloadText, notificationId:notifId, time:t, day:day, shareType:shareType, exportFilename:_shareTypeFileName(shareType)});
   try { _trackActivity('send_message'); } catch(e){}
   if(typeof notifyBand === 'function'){
     try {
@@ -36683,7 +36800,7 @@ function _sendShareToMember(memberId, shareType, summaryText){
     var m = members.find(function(mm){ return mm.id == memberId; });
     return m ? (m.name || 'member') : 'member';
   })();
-  if(typeof toast === 'function') toast('Sent to ' + memberName, {tone:'success'});
+  if(typeof toast === 'function') _ootAfterWrite(pendingDm, function(){ toast('Sent to ' + memberName, {tone:'success'}); });
 }
 
 // Build the per-share-type contextual summary message.
@@ -37246,7 +37363,8 @@ function _markThreadSeen(threadKey){
     if(mWho === meStr) return; // skip own messages
     var seenBy = m.seenBy || [];
     if(seenBy.indexOf(ME) >= 0) return;
-    var docRef = db.collection('messages').doc(String(m.id));
+    var docRef = _ootChatMessageRef(m.id);
+    if(!docRef) return;
     batch.update(docRef, {seenBy: firebase.firestore.FieldValue.arrayUnion(ME)});
     count++;
     if(count >= 400) return;
@@ -38506,6 +38624,7 @@ function rBand() {
   });
 }
 function renameMember(id, oldName, newName, newInst){
+  if(_ootIsBandMode()){ _ootRosterEditUnavailable(); return; }
   var m = members.find(function(x){return x.id==id;});
   if(!m) return;
   // Recompute avatar initials from new name
@@ -38530,6 +38649,7 @@ function renameMember(id, oldName, newName, newInst){
   rHome && rHome();
 }
 function deleteMember(id, name){
+  if(_ootIsBandMode()){ _ootRosterEditUnavailable(); return; }
   members = members.filter(function(x){ return x.id!=id; });
   db.collection('members').doc(name).delete().catch(function(){});
   notifyBand('roster', 'Band roster changed', name + ' removed from the roster');
@@ -38555,6 +38675,7 @@ function uM(id,f,v){
 }
 function fmtPhone(inp){var v=inp.value.replace(/\D/g,'').slice(0,10);if(v.length>=6)v='('+v.slice(0,3)+') '+v.slice(3,6)+'-'+v.slice(6);else if(v.length>=3)v='('+v.slice(0,3)+') '+v.slice(3);inp.value=v;}
 function adMem(){
+  if(_ootIsBandMode()){ _ootRosterEditUnavailable(); try { clM('mm'); } catch(e){} return; }
   var n=document.getElementById('mnam').value.trim();if(!n)return;
   var r=document.getElementById('mrol').value.trim()||'Member';
   var cl=['#f5c518','#4a9eff','#06d6a0','#ff6b6b','#c084fc','#fb923c'];

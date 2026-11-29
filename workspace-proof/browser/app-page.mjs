@@ -31,7 +31,7 @@ export async function newMusicianPage(label, origin, contextOptions) {
     const url = new URL(route.request().url());
     if (url.hostname === '127.0.0.1' || url.hostname === 'localhost') return route.continue();
     blockedHosts.add(url.hostname);
-    if (FORBIDDEN_HOST.test(url.hostname + url.pathname)) forbiddenRequests.push(url.href);
+    if (FORBIDDEN_HOST.test(url.hostname + url.pathname)) forbiddenRequests.push('[' + label + '] ' + url.href);
     return route.abort();
   });
   await ctx.addInitScript(({ version }) => {
@@ -143,9 +143,16 @@ export async function shot(page, name) {
 }
 
 /** Whole-run check: no production traffic, only expected blocked hosts, no page errors. */
-export function assertCleanRun() {
-  assert.deepEqual(forbiddenRequests, [], 'page tried to reach production endpoints');
-  const unexpected = [...blockedHosts].filter((h) => !EXPECTED_BLOCKED.has(h));
+/**
+ * Whole-run check. `allowLegacyPush` lists page-label prefixes of legacy (r968) pages
+ * whose blocked push-worker calls are r968 behaviour (never reached; blocked here).
+ */
+export function assertCleanRun({ allowLegacyPush = [] } = {}) {
+  const unexpectedForbidden = forbiddenRequests.filter((r) => !allowLegacyPush.some((p) => r.startsWith('[' + p) && r.includes('workers.dev')));
+  assert.deepEqual(unexpectedForbidden, [], 'page tried to reach production endpoints');
+  // The push host is acceptable only when every request to it came from an allowed legacy page (checked above).
+  const pushAllowed = allowLegacyPush.length > 0;
+  const unexpected = [...blockedHosts].filter((h) => !EXPECTED_BLOCKED.has(h) && !(pushAllowed && /workers\.dev$/.test(h)));
   assert.deepEqual(unexpected, [], 'unexpected external hosts');
   assert.deepEqual(pageErrors, [], 'uncaught page errors');
 }
