@@ -197,7 +197,9 @@ test('HP2 a new band sees only its own images; a pending selection can\'t land i
   await rich.page.click('#oot-media .med-library');
   await rich.page.waitForSelector('#oot-media .med-asset');
   assert.equal(await rich.page.locator('#oot-media .med-asset').count(), 1, 'only this band\'s image');
-  assert.match(await rich.page.innerText('#oot-media .med-asset'), /Band photo · on Home now\s+3000×2000|Band photo · on Home now\s+2400×1600/);
+  // The chooser shows it as a thumbnail marked Current (its size is in the label read aloud).
+  assert.equal(await rich.page.innerText('#oot-media .med-asset .med-badge'), 'Current');
+  assert.match(await rich.page.getAttribute('#oot-media .med-asset', 'aria-label'), /^Current band photo, (3000 by 2000|2400 by 1600)$/);
   // Pending selection, then a switch to the other band: the chooser closes; nothing lands there.
   await rich.page.setInputFiles('#oot-media .med-file', path.join(FIX, 'portrait-avery.jpg'));
   await rich.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });

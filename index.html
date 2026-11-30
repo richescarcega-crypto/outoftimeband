@@ -18917,7 +18917,7 @@ body.oot-band-mode #oot-home-logo[data-backdrop="0"] .oot-logo-backdrop{display:
 #oot-media .med-lib-only,#oot-media .med-lib-empty{margin-top:6px;}
 #oot-media .med-pick-row.med-attn label{outline:2px solid #f5c518;outline-offset:2px;}
 #oot-home-photo:has(.oot-home-photo-change) .oot-home-links{right:auto;left:10px;}
-#oot-home-photo .oot-links-add{position:absolute;left:10px;bottom:10px;z-index:4;padding:6px 11px;border-radius:999px;border:1px dashed rgba(255,255,255,.7);background:rgba(8,14,28,.72);color:#fff;font:700 12px 'Exo 2',sans-serif;cursor:pointer;}
+#oot-home-photo .oot-links-add{position:absolute;right:10px;top:10px;z-index:4;padding:6px 11px;border-radius:999px;border:1px dashed rgba(255,255,255,.7);background:rgba(8,14,28,.72);color:#fff;font:700 12px 'Exo 2',sans-serif;cursor:pointer;}
 .med-note{margin-top:6px;padding:8px 10px;border-radius:8px;background:rgba(245,197,24,.12);border:1px solid rgba(245,197,24,.45);color:#ffe9a6;font-size:12.5px;}
 body.light .med-note{color:#6b4d00;background:#fff6d6;}
 body.oot-band-mode #sc-home .hero.oot-has-logo .hero-tagline{display:none !important;}
@@ -30343,6 +30343,8 @@ function _ootRenderBandLinks(slot){
     // The leader sees where the band's social buttons will go, and adds them from there.
     if(_ootIsBandAdmin()){
       var add = document.createElement('button'); add.type = 'button'; add.className = 'oot-links-add'; add.textContent = '+ Social links';
+      // Pinned to the photo's top-right corner here, not only in CSS: never over the photo's middle, where a tap opens the photo.
+      add.style.cssText = 'position:absolute;top:10px;right:10px;left:auto;bottom:auto;margin:0;';
       add.setAttribute('aria-label', 'Add social links (Facebook, Instagram)');
       add.onclick = function(e){ e.stopPropagation(); _ootOpenBandLinks(); };
       slot.appendChild(add);
