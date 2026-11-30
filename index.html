@@ -18885,8 +18885,27 @@ body.oot-band-mode #sc-home:has(#home-rehearsal-cue[style*="display: block"]) .h
 body.oot-band-mode #sc-home:has(#home-rehearsal-cue[style*="display:block"]) .hero.home-hero-with-controls{height:calc(324px - var(--oot-bar-h, 41px)) !important;max-height:calc(324px - var(--oot-bar-h, 41px)) !important;}
 body.oot-band-mode #sc-home:has(#home-rehearsal-cue[style*="display: block"]) #home-alerts-row,
 body.oot-band-mode #sc-home:has(#home-rehearsal-cue[style*="display:block"]) #home-alerts-row{transform:translateY(-76px) !important;}
-body.oot-band-mode #sc-home .hero.oot-has-logo #oot-home-logo{top:6px;bottom:6px;justify-content:center;}
-body.oot-band-mode #sc-home .hero.oot-has-logo #oot-band-logo{max-height:100%;max-width:94%;height:100%;width:auto;object-fit:contain;cursor:pointer;}
+/* The logo sits on the panel as r968's does: a round logo about 398 px across, a little above centre, over a
+   soft blurred copy of itself, the panel cropping what overflows. Size and position are the band's own
+   (branding.logo.place: s = share of the panel's width, x / y = centre), set with ✎ Logo. */
+body.oot-band-mode #sc-home .hero.oot-has-logo #oot-home-logo{top:0;bottom:0;left:0;right:0;display:block;overflow:hidden;border-radius:inherit;}
+body.oot-band-mode #sc-home .hero.oot-has-logo .oot-logo-backdrop{position:absolute;inset:-24px;background-size:cover;background-position:center;filter:blur(14px) saturate(1.06) brightness(.78);opacity:.98;z-index:0;pointer-events:none;}
+body.oot-band-mode #sc-home .hero.oot-has-logo #oot-band-logo{position:absolute;z-index:1;max-height:none;max-width:none;height:auto;width:min(calc(var(--lg-s, .9) * 100%), calc(var(--lg-s, .9) * 412px));left:calc(var(--lg-x, .5) * 100%);top:calc(var(--lg-y, .5) * 100%);transform:translate(-50%,-50%);object-fit:contain;cursor:pointer;}
+body.oot-band-mode #sc-home:has(#home-rehearsal-cue[style*="display: block"]) .hero.oot-has-logo #oot-band-logo,
+body.oot-band-mode #sc-home:has(#home-rehearsal-cue[style*="display:block"]) .hero.oot-has-logo #oot-band-logo{margin-top:-24px;}
+body.oot-band-mode #sc-home .hero.oot-has-logo #oot-home-logo .oot-logo-edit{z-index:2;}
+body.oot-band-mode #sc-home:has(#home-rehearsal-cue[style*="display: block"]) #oot-home-logo .oot-logo-edit,
+body.oot-band-mode #sc-home:has(#home-rehearsal-cue[style*="display:block"]) #oot-home-logo .oot-logo-edit{bottom:86px;}
+body.oot-band-mode #oot-home-logo[data-autocircle="1"] #oot-band-logo{clip-path:circle(49.5% at 50% 50%);}
+body.oot-band-mode #oot-home-logo[data-autocircle="1"] .oot-logo-backdrop{display:none;}
+#oot-media.med-reframing .med-current,#oot-media.med-reframing .med-pick-row,#oot-media.med-reframing .med-files-help,#oot-media.med-reframing .med-or{display:none !important;}
+#oot-media .med-other{display:none;margin:6px 0 0;width:100%;}
+#oot-media.med-reframing .med-other{display:block;}
+#oot-media .med-preview{display:block;max-width:100%;max-height:42vh;margin:0 auto;object-fit:contain;}
+#oot-media .med-save{position:sticky;bottom:0;z-index:3;box-shadow:0 -10px 18px rgba(6,14,28,.85);}
+body.oot-band-mode #oot-home-logo[data-backdrop="0"] .oot-logo-backdrop{display:none;}
+.med-note{margin-top:6px;padding:8px 10px;border-radius:8px;background:rgba(245,197,24,.12);border:1px solid rgba(245,197,24,.45);color:#ffe9a6;font-size:12.5px;}
+body.light .med-note{color:#6b4d00;background:#fff6d6;}
 body.oot-band-mode #sc-home .hero.oot-has-logo .hero-tagline{display:none !important;}
 body.oot-band-mode #sc-home #home-header-row{position:relative;z-index:8;}
 #oot-home-logo .oot-logo-edit{position:absolute;right:8px;bottom:2px;padding:4px 9px;font-size:11px;border-style:solid;opacity:.9;}
@@ -30221,7 +30240,8 @@ function _ootRenderBandHomeImages(){
     var adminL = _ootIsBandAdmin();
     if(_ootBrand.logoSrc){
       ls.setAttribute('data-state', 'logo');
-      ls.innerHTML = '<img id="oot-band-logo" alt="' + _ootE(_ootBandName()) + ' logo" src="' + _ootBrand.logoSrc + '">' + (adminL ? '<button type="button" class="oot-logo-btn oot-logo-edit" aria-label="Change band logo">✎ Logo</button>' : '');
+      ls.innerHTML = '<div class="oot-logo-backdrop" style="background-image:url(\'' + _ootBrand.logoSrc + '\')"></div><img id="oot-band-logo" alt="' + _ootE(_ootBandName()) + ' logo" src="' + _ootBrand.logoSrc + '">' + (adminL ? '<button type="button" class="oot-logo-btn oot-logo-edit" aria-label="Change band logo">✎ Logo</button>' : '');
+      _ootPlaceHomeLogo(ls);
     } else if(adminL){
       ls.setAttribute('data-state', 'empty');
       ls.innerHTML = '<button type="button" class="oot-logo-btn oot-logo-add">+ Add band logo</button>';
@@ -30288,6 +30308,38 @@ function _ootRenderBandLinks(slot){
   });
   slot.appendChild(box);
 }
+
+/** Where the logo sits on Home. s = its width as a share of the panel's width; x, y = its centre (0–1). */
+function _ootLogoPlaceDefault(aspect){
+  aspect = Number(aspect) || 1;
+  if(aspect >= 1.45) return { s: 0.92, x: 0.5, y: 0.5 };                        // a wide wordmark runs across
+  if(aspect < 0.8) return { s: Math.max(0.3, 0.62 * aspect), x: 0.5, y: 0.5 };  // a tall logo fits the height
+  return { s: 0.975, x: 0.5, y: 0.54 };                                          // square or round: as r968 (398 px on a 408 px panel, a little high)
+}
+function _ootPlaceHomeLogo(ls){
+  var img = ls && ls.querySelector('#oot-band-logo'); if(!img) return;
+  var apply = function(){
+    var saved = (_ootBrand.branding && _ootBrand.branding.logo && _ootBrand.branding.logo.place) || null;
+    var p = saved || _ootLogoPlaceDefault(img.naturalWidth && img.naturalHeight ? img.naturalWidth / img.naturalHeight : 1);
+    ls.style.setProperty('--lg-s', String(p.s)); ls.style.setProperty('--lg-x', String(p.x)); ls.style.setProperty('--lg-y', String(p.y));
+    ls.setAttribute('data-place', saved ? 'saved' : 'default');
+    // A logo saved before Circle existed, still on its white square: show it round until it's reframed.
+    var shape = _ootBrand.branding && _ootBrand.branding.logo && _ootBrand.branding.logo.shape;
+    ls.setAttribute('data-autocircle', (!saved && shape !== 'circle' && img.naturalWidth && _ootSquareish(img) && _ootWhiteCorners(img)) ? '1' : '0');
+    // The soft blurred copy behind (as r968) suits a round or solid logo; a transparent wordmark sits on the plain panel.
+    ls.setAttribute('data-backdrop', (shape === 'circle' || /^data:image\/jpe?g/.test(img.src)) ? '1' : '0');
+  };
+  if(img.complete && img.naturalWidth) apply(); else { apply(); img.addEventListener('load', apply, { once: true }); }
+}
+/** A square logo whose corners are opaque white: a round logo on a white square (Circle removes the corners). */
+function _ootWhiteCorners(img){
+  try {
+    var c = document.createElement('canvas'); c.width = c.height = 32; var x = c.getContext('2d');
+    x.drawImage(img, 0, 0, 32, 32); var d = x.getImageData(0, 0, 32, 32).data;
+    return [[1, 1], [30, 1], [1, 30], [30, 30]].every(function(p){ var i = (p[1] * 32 + p[0]) * 4; return d[i + 3] > 240 && d[i] > 232 && d[i + 1] > 232 && d[i + 2] > 232; });
+  } catch(e){ return false; }
+}
+function _ootSquareish(img){ var a = img.naturalWidth / img.naturalHeight; return a > 0.85 && a < 1.18; }
 
 /** Mates ⋮ → Roles (owners/admins): admin, member or guest for each bandmate. The rules enforce it (R14/R12). */
 function _ootOpenRolesSheet(){
@@ -31213,7 +31265,7 @@ function _ootOpenMediaEditor(slot, opts){
   var cur = slot === 'home' && _ootBrand.branding && _ootBrand.branding.homePhoto ? _ootBrand.branding.homePhoto
     : (slot === 'logo' && _ootBrand.branding && _ootBrand.branding.logo ? _ootBrand.branding.logo : null);
   var curSrc = slot === 'home' ? _ootBrand.homeSrc : (slot === 'logo' ? _ootBrand.logoSrc : '');
-  _ootMedia = { slot: slot, kind: copy.kind, bandId: _ootBandIdNow(), img: null, zoom: 1, cx: 0.5, cy: 0.5, fit: false, shape: 'original', source: null, onSaved: opts.onSaved || null,
+  _ootMedia = { slot: slot, kind: copy.kind, bandId: _ootBandIdNow(), img: null, zoom: 1, cx: 0.5, cy: 0.5, fit: false, shape: 'original', source: null, onSaved: opts.onSaved || null, place: (slot === 'logo' && cur && cur.place) ? Object.assign({}, cur.place) : null,
     aspect: slot === 'home' ? _ootHomeFrameAspect() : (slot === 'portrait' ? 1 : null) };
   var ov = document.getElementById('oot-media');
   if(!ov){ ov = document.createElement('div'); ov.id = 'oot-media'; document.body.appendChild(ov); }
@@ -31221,8 +31273,9 @@ function _ootOpenMediaEditor(slot, opts){
   var accept = 'image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp';
   ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">' + copy.title + '</div><button type="button" class="inv-close med-close" aria-label="Close">×</button></div>' +
     '<div class="med-where">' + _ootE(OOT_MEDIA_WHERE[slot]()) + '</div>' +
-    (cur && curSrc ? '<div class="med-current"><img alt="' + (slot === 'logo' ? 'Current band logo' : 'Current band photo') + '" src="' + curSrc + '"><div class="fly-row" style="margin-top:6px"><button type="button" class="onb-secondary med-reframe" style="margin:0;flex:1">' + (slot === 'logo' ? 'Reframe logo' : 'Reframe this photo') + '</button>' + (slot === 'home' ? '<button type="button" class="onb-secondary med-library" style="margin:0;flex:1">Choose from band images</button>' : '') + '</div></div><div class="onb-label">OR ADD A NEW IMAGE</div>' : '') +
-    '<div class="fly-row"><label class="onb-secondary med-pick" style="margin:0;flex:1;text-align:center">Photo library<input type="file" class="med-file" accept="' + accept + '" style="display:none"></label>' +
+    (cur && curSrc ? '<div class="med-current"><img alt="' + (slot === 'logo' ? 'Current band logo' : 'Current band photo') + '" src="' + curSrc + '"><div class="fly-row" style="margin-top:6px"><button type="button" class="onb-secondary med-reframe" style="margin:0;flex:1">' + (slot === 'logo' ? 'Reframe logo' : 'Reframe this photo') + '</button>' + (slot === 'home' ? '<button type="button" class="onb-secondary med-library" style="margin:0;flex:1">Choose from band images</button>' : '') + '</div></div><div class="onb-label med-or">OR ADD A NEW IMAGE</div>' : '') +
+    (slot === 'logo' && cur && curSrc ? '<button type="button" class="onb-secondary med-other">Use a different image</button>' : '') +
+    '<div class="fly-row med-pick-row"><label class="onb-secondary med-pick" style="margin:0;flex:1;text-align:center">Photo library<input type="file" class="med-file" accept="' + accept + '" style="display:none"></label>' +
     '<label class="onb-secondary med-pick-file" style="margin:0;flex:1;text-align:center">Choose a file<input type="file" class="med-file-any" style="display:none"></label></div>' +
     '<div class="onb-muted med-files-help">Artwork in Dropbox or another app? Save a copy to your phone first (in Dropbox: ⋮ → Export → Save to device), then tap <b>Choose a file</b> and pick it from Downloads. JPEG, PNG or WebP.</div>' +
     '<div class="onb-error med-error" style="display:none"></div><div class="onb-muted med-help-format" style="display:none"></div>' +
@@ -31230,8 +31283,9 @@ function _ootOpenMediaEditor(slot, opts){
       (slot === 'home' ? '<div class="fly-seg med-fitseg"><button type="button" class="med-fit" data-v="fill" aria-pressed="true">Fill the frame</button><button type="button" class="med-fit" data-v="fit" aria-pressed="false">Show the whole photo</button></div>' : '') +
       (slot === 'logo' ? '<div class="onb-label">FRAMING FOR</div><div class="fly-seg med-targetseg"><button type="button" class="med-target" data-v="logo" aria-pressed="true">Home logo</button><button type="button" class="med-target" data-v="icon" aria-pressed="false">Band bar icon</button></div>' +
         '<div class="fly-seg med-shapeseg"><button type="button" class="med-shape" data-v="original" aria-pressed="true">Original shape</button><button type="button" class="med-shape" data-v="circle" aria-pressed="false">Circle</button></div>' +
-        '<div class="onb-muted">Round logo on a white square? Choose <b>Circle</b> and zoom until the artwork fills it — the corners become transparent. A transparent PNG keeps its own shape.</div>' +
-        '<div class="onb-label">HOW IT LOOKS IN THE APP</div><canvas class="med-sizes"></canvas>' : '') +
+        '<div class="onb-muted">Round logo on a white square? Choose <b>Circle</b> and zoom until the artwork fills it — the corners become transparent. A transparent PNG keeps its own shape.</div><div class="med-note" style="display:none"></div>' +
+        '<div class="onb-label">HOW IT LOOKS IN THE APP</div><canvas class="med-sizes" aria-label="Home preview: drag the logo to move it"></canvas>' +
+        '<label class="onb-label med-place-wrap">SIZE ON HOME<input type="range" class="med-place-size" min="0.4" max="1.6" step="0.01" value="0.975"></label><div class="onb-muted med-place-hint">Drag the logo in the Home preview to move it. Bigger than the panel is fine: Home crops what overflows, like Out of Time\'s.</div>' : '') +
       ('<label class="onb-label med-zoom-wrap">ZOOM<input type="range" class="med-zoom" min="1" max="4" step="0.05" value="1"></label><div class="onb-muted med-drag-hint">Drag the picture to choose what shows. ' + (slot === 'home' ? 'The preview has the same shape as Home on this phone.' : (slot === 'logo' ? 'Zoom in to cut away empty margins.' : '')) + '</div>') +
     '</div>' +
     '<div class="med-new-only"><label class="med-check"><input type="checkbox" class="med-rights"> I took or made this image, or have permission to use it (this includes artwork made with AI tools).</label>' +
@@ -31254,6 +31308,7 @@ function _ootOpenMediaEditor(slot, opts){
       if(!_ootMedia) return;
       _ootMedia.img = img; _ootMedia.zoom = 1; _ootMedia.cx = 0.5; _ootMedia.cy = 0.5; _ootMedia.fit = false; _ootMedia.source = { kind: 'file' };
       _ootMedia.target = 'logo'; _ootMedia.frames = { logo: null, icon: null };
+      if(_ootMedia.slot === 'logo'){ _ootMedia.place = null; _ootMedia.iconSeparate = false; _ootMediaAutoCircle(); }
       showStage();
     }, function(e){ err.textContent = e.message; err.style.display = 'block'; if(e.help){ fmt.textContent = e.help; fmt.style.display = 'block'; } });
   };
@@ -31274,6 +31329,7 @@ function _ootOpenMediaEditor(slot, opts){
       }
       _ootMedia.img = r[1]; _ootMedia.source = { kind: 'asset', assetId: assetId };
       _ootMedia.fit = !!(c && c.fit); _ootMedia.shape = c && c.shape === 'circle' ? 'circle' : 'original'; _ootMedia.zoom = c && c.zoom ? c.zoom : 1; _ootMedia.cx = c && c.cx != null ? c.cx : 0.5; _ootMedia.cy = c && c.cy != null ? c.cy : 0.5;
+      if(_ootMedia.slot === 'logo' && !(c && c.shape === 'circle') && !_ootMedia.place) _ootMediaAutoCircle();
       var z = ov.querySelector('.med-zoom'); if(z) z.value = _ootMedia.zoom;
       showStage();
     }, function(){ err.textContent = 'That image couldn\'t be loaded.'; err.style.display = 'block'; });
@@ -31300,8 +31356,38 @@ function _ootOpenMediaEditor(slot, opts){
     _ootMedia.cy = Math.min(1, Math.max(0, _ootMedia.cy - dy * c.h));
     _ootMediaDrawPreview();
   });
+  var psz = ov.querySelector('.med-place-size');
+  if(psz) psz.oninput = function(){ if(!_ootMedia || !_ootMedia.img) return; _ootMediaEnsurePlace(); _ootMedia.place.s = Number(psz.value); _ootMediaDrawPreview(); };
+  _ootDragPan(ov.querySelector('.med-sizes'), function(dx, dy){
+    if(!_ootMedia || !_ootMedia.img || (_ootMedia.target || 'logo') !== 'logo') return;
+    var cv = ov.querySelector('.med-sizes'); var g = cv && cv._ootPanel; if(!g) return;
+    _ootMediaEnsurePlace();
+    // dx, dy are shares of the whole preview; convert to shares of the Home panel inside it.
+    _ootMedia.place.x = Math.min(1, Math.max(0, _ootMedia.place.x + dx * g.cw / g.pw));
+    _ootMedia.place.y = Math.min(1, Math.max(0, _ootMedia.place.y + dy * g.ch / g.ph));
+    _ootMediaDrawPreview();
+  });
   ov.querySelector('.med-rights').onchange = _ootMediaUpdateSave;
   ov.querySelector('.med-save').onclick = _ootMediaSave;
+  // Tapping the logo (or ✎ Logo) opens the saved logo ready to reframe: no second upload, no extra step.
+  if(slot === 'logo' && cur && cur.assetId && curSrc && !opts.chooser){ ov.classList.add('med-reframing'); useAsset(cur.assetId); }
+  var other = ov.querySelector('.med-other');
+  if(other) other.onclick = function(){ ov.classList.remove('med-reframing'); var c = ov.querySelector('.oot-sheet-card'); if(c) c.scrollTop = 0; };
+}
+/** Round logo on a white square: start with Circle on, and say so (Original shape stays one tap away). */
+function _ootMediaAutoCircle(){
+  var m = _ootMedia; if(!m || !m.img || !_ootSquareish(m.img) || !_ootWhiteCorners(m.img)) return;
+  m.shape = 'circle';
+  m.frames = m.frames || {};
+  ['logo', 'icon'].forEach(function(k){ var f = m.frames[k]; m.frames[k] = Object.assign({ zoom: 1, cx: 0.5, cy: 0.5 }, f || {}, { shape: 'circle' }); });
+  m.zoom = (m.frames.logo && m.frames.logo.zoom) || 1; m.cx = (m.frames.logo && m.frames.logo.cx != null) ? m.frames.logo.cx : 0.5; m.cy = (m.frames.logo && m.frames.logo.cy != null) ? m.frames.logo.cy : 0.5;
+  var note = document.querySelector('#oot-media .med-note');
+  if(note){ note.textContent = 'White corners found around a round logo, so Circle is on: the corners become transparent and the white inside the design stays. For a rectangular wordmark, choose Original shape.'; note.style.display = 'block'; }
+}
+function _ootMediaEnsurePlace(){
+  var m = _ootMedia; if(m.place) return;
+  var a = m.shape === 'circle' ? 1 : (m.img ? m.img.naturalWidth / m.img.naturalHeight : 1);
+  m.place = _ootLogoPlaceDefault(a);
 }
 /** Logos: the Home logo and the band-bar icon each keep their own shape, zoom and position. */
 function _ootMediaFrameNow(){ return { shape: _ootMedia.shape, zoom: _ootMedia.zoom, cx: _ootMedia.cx, cy: _ootMedia.cy }; }
@@ -31377,7 +31463,8 @@ function _ootMediaDrawPreview(){
     var frames = Object.assign({}, _ootMedia.frames || {}); frames[_ootMedia.target || 'logo'] = _ootMediaFrameNow();
     var iconCanvas = _ootLogoCanvas(img, _ootMedia.iconSeparate ? (frames.icon || frames.logo) : (frames.logo || frames.icon)), homeCanvas = _ootLogoCanvas(img, frames.logo || frames.icon);
     if(sz){
-      var dpr = Math.min(3, window.devicePixelRatio || 1), W = 320, H = 230;
+      var _hero0 = document.querySelector('#sc-home .hero'); var _pr = _hero0 && _hero0.clientWidth ? _hero0.clientHeight / _hero0.clientWidth : 277 / 410;
+      var dpr = Math.min(3, window.devicePixelRatio || 1), W = 320, H = 44 + Math.round(320 * _pr);
       sz.width = W * dpr; sz.height = H * dpr; sz.style.width = W + 'px'; sz.style.height = H + 'px';
       var s2 = sz.getContext('2d'); s2.scale(dpr, dpr);
       s2.fillStyle = '#081428'; s2.fillRect(0, 0, W, 44);
@@ -31386,11 +31473,23 @@ function _ootMediaDrawPreview(){
       s2.drawImage(iconCanvas, 10, 8 + (bh - bw * ih2 / iw2) / 2, bw, bw * ih2 / iw2);
       s2.fillStyle = '#ffffff'; s2.font = '14px "Russo One",Arial,sans-serif'; s2.textBaseline = 'middle'; s2.fillText(_ootBandName(), 10 + bw + 10, 22);
       var g = s2.createLinearGradient(0, 44, 0, H); g.addColorStop(0, '#2b8cf0'); g.addColorStop(1, '#0b3a8c'); s2.fillStyle = g; s2.fillRect(0, 44, W, H - 44);
-      // Home: the logo fills the panel (scaled to this preview's height).
-      var hcw = homeCanvas.width, hch = homeCanvas.height, avH = H - 44 - 8;
-      var hw = Math.min(W * 0.94, avH * hcw / hch); var hh2 = hw * hch / hcw;
-      s2.drawImage(homeCanvas, (W - hw) / 2, 44 + (H - 44 - hh2) / 2, hw, hh2);
+      // Home: the panel at this phone's real proportions; the logo where it will sit, cropped by the panel.
+      var hero = document.querySelector('#sc-home .hero'); var PW = (hero && hero.clientWidth) || 410, PH = (hero && hero.clientHeight) || 277;
+      var ph = H - 44, k = W / PW;
+      if(!_ootMedia.place) _ootMediaEnsurePlace();
+      var pl = _ootMedia.place, hcw = homeCanvas.width, hch = homeCanvas.height;
+      s2.save(); s2.beginPath(); s2.rect(0, 44, W, ph); s2.clip();
+      try { s2.filter = 'blur(10px) saturate(1.06) brightness(0.78)'; } catch(e){}
+      var cov = Math.max(W / hcw, ph / hch); s2.drawImage(homeCanvas, (W - hcw * cov) / 2, 44 + (ph - hch * cov) / 2, hcw * cov, hch * cov);
+      try { s2.filter = 'none'; } catch(e){}
+      var hw = Math.min(pl.s * PW, pl.s * 412) * k, hh2 = hw * hch / hcw;
+      s2.drawImage(homeCanvas, pl.x * W - hw / 2, 44 + pl.y * ph - hh2 / 2, hw, hh2);
+      s2.restore();
+      sz._ootPanel = { pw: W, ph: ph, cw: W, ch: H };
+      var psz2 = ov.querySelector('.med-place-size'); if(psz2) psz2.value = pl.s;
     }
+    var onHome = (_ootMedia.target || 'logo') === 'logo';
+    ['.med-place-wrap', '.med-place-hint'].forEach(function(q){ var e = ov.querySelector(q); if(e) e.style.display = onHome ? '' : 'none'; });
     return;
   }
   var w = 600, h = a ? Math.round(600 / a) : Math.round(600 * img.naturalHeight / img.naturalWidth);
@@ -31451,7 +31550,7 @@ function _ootMediaSave(){
   saved.then(function(res){
     var next = Promise.resolve();
     if(m.slot === 'home') next = window.OOT_MEDIA.setBranding(db, bandId, { homePhoto: { assetId: res.assetId, fit: !!crop.fit, at: Date.now() } }, ME);
-    if(m.slot === 'logo') next = window.OOT_MEDIA.setBranding(db, bandId, { logo: { assetId: res.assetId, shape: crop.shape || 'original', at: Date.now() } }, ME);
+    if(m.slot === 'logo'){ if(!m.place) _ootMediaEnsurePlace(); next = window.OOT_MEDIA.setBranding(db, bandId, { logo: { assetId: res.assetId, shape: crop.shape || 'original', place: { s: Math.round(m.place.s * 1000) / 1000, x: Math.round(m.place.x * 1000) / 1000, y: Math.round(m.place.y * 1000) / 1000 }, at: Date.now() } }, ME); }
     if(m.slot === 'portrait') next = db.doc('bands/' + bandId + '/members/' + ME).update({ portraitAssetId: res.assetId });
     return next.then(function(){ return res; });
   })

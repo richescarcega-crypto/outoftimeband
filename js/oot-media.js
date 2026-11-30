@@ -25,7 +25,7 @@
   /** Display versions per slot: aspect (w/h) or null = keep the whole image ("contain"). */
   var SLOTS = {
     home: { aspect: 4 / 3, width: 1200, label: 'Home photo' },
-    logo: { aspect: null, width: 800, label: 'Band logo' },
+    logo: { aspect: null, width: 1200, label: 'Band logo' },   // ~400 CSS px on Home at 3x
     icon: { aspect: null, width: 256, label: 'Band bar icon' },
     portrait: { aspect: 1, width: 480, label: 'Portrait' }
   };
@@ -116,6 +116,15 @@
       if (!maxChars || png.length <= maxChars) return png;
       var webp = canvas.toDataURL('image/webp', 0.9);
       if (webp.indexOf('data:image/webp') === 0 && webp.length <= maxChars) return webp;
+      // Still too large for one stored part: step the size down (transparency kept) until it fits.
+      var src = canvas;
+      for (var i = 0; i < 6 && png.length > maxChars; i++) {
+        var smaller = canvasFor(Math.round(src.width * 0.85), Math.round(src.height * 0.85));
+        smaller.getContext('2d').drawImage(src, 0, 0, smaller.width, smaller.height);
+        src = smaller; png = src.toDataURL('image/png');
+        webp = src.toDataURL('image/webp', 0.9);
+        if (webp.indexOf('data:image/webp') === 0 && webp.length <= maxChars) return webp;
+      }
       return png;
     }
     var q = 0.88, out = canvas.toDataURL('image/jpeg', q);

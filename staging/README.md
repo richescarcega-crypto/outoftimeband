@@ -115,6 +115,12 @@ Use fictional images, or photos you're happy to put in a test band.
 | P20 | Home → **Next Gig** → phone **Back**: Home in one press. Calendar → a day → the gig → Back, Back: same month and day. | pending | pending |
 | P21 | Songs → search, scroll → **album art** → YouTube (4+ minutes) → Back: same row. Home ⋮ → **Band links** → add Instagram → tap it → Back: Home. | pending | pending |
 
+## Home logo (pending; added 2026-11-30)
+
+| # | Check | Samsung (Rich) | iPhone (Sara) |
+|---|---|---|---|
+| P22 | Under a minute: tap the existing logo on Home → it opens ready to reframe, **Circle** already on → **Use this framing** → Home. The logo is as big as on the original Home, no white corners, NO GIG and the photo haven't moved. | pending | — |
+
 ## Updating `oot-staging` to a newer build
 
 On the computer you deploy from, in the repository folder:
@@ -126,5 +132,17 @@ git fetch origin claude/peaceful-maxwell-hw7kjr && git checkout claude/peaceful-
 ```bash
 staging/deploy.sh
 ```
+
+On **Windows PowerShell**, in the repository folder (one line at a time):
+
+```powershell
+git fetch origin claude/peaceful-maxwell-hw7kjr
+git checkout claude/peaceful-maxwell-hw7kjr
+git pull
+git log -1 --format=%h
+powershell -ExecutionPolicy Bypass -File staging\deploy.ps1
+```
+
+The `git log` line prints the commit you're about to deploy; check it matches the one recommended. `deploy.ps1` does what `deploy.sh` does and refuses the live project.
 
 On the phone, open the staging address. If the old version still shows, close the tab (or the installed app) and open it again.

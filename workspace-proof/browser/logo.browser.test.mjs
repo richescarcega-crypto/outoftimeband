@@ -88,6 +88,10 @@ test('LG1 a round logo on a white square: reframe the saved one as a circle, zoo
   await rich.page.click('#oot-home-logo .oot-logo-add');
   await rich.page.setInputFiles('#oot-media .med-file-any', path.join(FIX, 'round-logo-white-bg.jpg'));
   await rich.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+  // Today a round logo on white starts as Circle; the earlier build saved it as it was. Choose Original
+  // shape to stand for that earlier upload.
+  assert.equal(await rich.page.getAttribute('#oot-media .med-shape[data-v="circle"]', 'aria-pressed'), 'true', 'Circle suggested for white corners');
+  await rich.page.click('#oot-media .med-shape[data-v="original"]');
   await rich.page.check('#oot-media .med-rights');
   await rich.page.click('#oot-media .med-save');
   await waitForToast(rich.page, (t) => t.text === 'Band logo saved');
@@ -101,8 +105,6 @@ test('LG1 a round logo on a white square: reframe the saved one as a circle, zoo
 
   // Change band logo (the initials/logo button) → Reframe logo → Cancel: nothing changes.
   await rich.page.click('#oot-band-bar .bb-mark');
-  await rich.page.waitForSelector('#oot-media[data-slot="logo"] .med-current');
-  await rich.page.click('#oot-media .med-reframe');
   await rich.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
   assert.ok(await rich.page.isVisible('#oot-media .med-sizes'), 'preview at the sizes used in the app');
   await rich.page.click('#oot-media .med-shape[data-v="circle"]');
@@ -113,7 +115,6 @@ test('LG1 a round logo on a white square: reframe the saved one as a circle, zoo
 
   // Reframe for real: Circle, zoomed so the red disc fills it; no new upload.
   await rich.page.click('#oot-band-bar .bb-mark');
-  await rich.page.click('#oot-media .med-reframe');
   await rich.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
   await rich.page.click('#oot-media .med-shape[data-v="circle"]');
   await rich.page.fill('#oot-media .med-zoom', '1.6');
@@ -146,7 +147,6 @@ test('LG1 a round logo on a white square: reframe the saved one as a circle, zoo
   assert.ok(src.startsWith('data:image/png'), 'the reframed circle logo after reopening');
   // Reopening the editor starts from the saved framing.
   await rich.page.click('#oot-band-bar .bb-mark');
-  await rich.page.click('#oot-media .med-reframe');
   await rich.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
   assert.equal(await rich.page.getAttribute('#oot-media .med-shape[data-v="circle"]', 'aria-pressed'), 'true');
   assert.equal(await rich.page.inputValue('#oot-media .med-zoom'), '1.6');
@@ -170,7 +170,6 @@ test('LG2 a transparent PNG wordmark keeps its transparency and shape through up
   assert.ok(L.w / L.h > 2, 'a wide wordmark stays wide');
   // Reframe, original shape, zoomed a little: still transparent and wide.
   await rich.page.click('#oot-band-bar .bb-mark');
-  await rich.page.click('#oot-media .med-reframe');
   await rich.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
   assert.equal(await rich.page.getAttribute('#oot-media .med-shape[data-v="original"]', 'aria-pressed'), 'true');
   await rich.page.fill('#oot-media .med-zoom', '1.15');

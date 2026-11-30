@@ -998,3 +998,39 @@ The browser toolbar costs the original the same space, so it isn't the band bar'
 - [ ] **BACK-P1 (Galaxy)** Home → Next Gig → phone Back: Home in one press. Then the rehearsal pill. Then Calendar → a day → the gig → Back, Back: same month and day, then the grid.
 - [ ] **BACK-P2 (Galaxy)** Songs → search, scroll down → album art → watch for 4+ minutes → Back out of YouTube: same row. Then Home → Instagram → Back.
 - [ ] **BACK-P3** Repeat P2 with the YouTube app disabled (browser): note how many Backs Chrome needs.
+
+## Home logo like the original (LOGO-HOME-*, 2026-11-30)
+
+**Compared the artwork itself** (412 × 860 Galaxy viewport, no gig, the same Out of Time round logo):
+- **r968:** draws its logo 398 px across in a 318 px panel, moved up 28 px, so the circle overflows top and bottom. Behind it is a blurred copy of the logo (`.hero-l::before`), so there is no empty blue.
+- **The band:** always shrank the logo to fit inside the panel. A round logo was at most as tall as the panel (≈265 px), with blue on both sides. Before 208579b it was capped at 64 px, which is the "small image" on Rich's phone.
+- **White corners, traced:**
+  1. The upload kept the logo as an opaque JPEG on its white square.
+  2. Circle (9561eec) only applied if chosen.
+  3. Nothing on Home hid the square.
+
+**Fixed:**
+- **LOGO-HOME-1, Home placement** (size and position, stored as `branding.logo.place`):
+  - The default for a round or square logo is r968's: about 398 px across, a little above centre, over a soft blurred copy of itself; the panel crops what overflows.
+  - A wide wordmark runs across the panel, whole, on the plain panel (no blur behind transparent text).
+  - Set with **Size on Home** and by dragging the logo in a preview drawn at this phone's real panel proportions.
+- **LOGO-HOME-2:** tapping the logo, ✎ Logo or the band-bar mark opens the saved logo ready to reframe: no upload, no extra step, **Use this framing** always on screen. **Use a different image** brings back the upload choices.
+- **LOGO-HOME-3:** a square image with opaque white corners starts with **Circle** on, and says so; Original shape is one tap away for a rectangular wordmark.
+  - Circle clips only outside the circle, so white inside the design stays, and saves as PNG with transparent corners.
+  - A transparent PNG keeps its transparency.
+  - Until it's reframed, a logo saved earlier on a white square shows round on Home.
+- **LOGO-HOME-4:** the logo file is kept at 1200 px (was 800) so it's sharp at 400 px on a 2.6× screen. A file too large for one stored part steps down in size and keeps its transparency.
+- **Unchanged:** the Home logo and the band-bar icon keep separate framings. ✎ Logo stays as a small pill (raised above the rehearsal pill when one shows).
+
+**Tests:**
+- **LF1:** r968 vs a fictional band with the same artwork saved the way Rich's was (named shortcut: the saved record's `place` is removed to match the earlier build).
+  - The retest flow: tap → Circle on → Use this framing.
+  - The saved file: PNG, transparent corner, solid inside, ≥ 1000 px.
+  - The drawn artwork: 396 vs r968's 398 px wide, covering 97% vs 98% of the panel.
+  - The logo panel, gig card, photo and tabs don't move.
+  - A bigger Home size and a separately zoomed icon are both kept.
+- **LF2:** a fictional "Night Shift" band with a wide transparent wordmark. It shows whole across the panel, stays transparent, and leaves the panels unchanged.
+- **LG1 and LG2** updated: a new round logo on white now starts in Circle; opening a saved logo goes straight to reframe.
+- **Screenshots:** [samples/homelogo/](samples/homelogo/), 1-original-r968 next to 4-staging-after-reframe; 2 is before the reframe, 3 the sheet, 5 bigger, 6 the wide wordmark.
+
+- [ ] **LOGO-HOME-P1 (Galaxy, under a minute)** Tap the existing logo → Use this framing → Home: logo as big as the original's, no white corners, nothing below moved.
