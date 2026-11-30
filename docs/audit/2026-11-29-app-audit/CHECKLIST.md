@@ -1277,3 +1277,16 @@ The browser toolbar costs the original the same space, so it isn't the band bar'
 - **Real fixes:**
   - The gig details view's own ⋮ (Edit / Delete) is no longer shown to musicians; its Delete, and the edit form's trash button, use the named confirmation.
   - The rules' proposal-confirmation check no longer looks up an empty proposal path for events without one. HC7 caught that as an "evaluation error".
+
+## Home on show day (TONIGHT-*, 2026-11-30): reproduced, design review open
+
+- **Reproduced on `eece12d`:** everything Rich saw on b863a29.
+  - **TONIGHT-1:** November Party appears twice (Next Gig card plus TONIGHT card).
+  - **TONIGHT-2:** the countdown tiles are empty.
+  - **TONIGHT-3:** "TONIGHT! 🎸" is clipped by the card.
+  - **TONIGHT-4:** the photo shrinks to 134 px and loses faces.
+- **Also reproduced:**
+  - **TONIGHT-5:** the countdown targets 8 PM regardless of show time (30 min long for a 7:30 PM gig).
+  - **TONIGHT-6:** across midnight with Home open, nothing switches to Tonight.
+- **Mockups and the recommendation (A):** `docs/design/home-tonight/`.
+- Not changed until Rich chooses A or B.
