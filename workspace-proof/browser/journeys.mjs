@@ -138,6 +138,27 @@ export function journeys(getServer) {
     await page.waitForFunction(() => !document.getElementById('gig-detail-modal').classList.contains('on'), null, { timeout: 10000 });
     await page.waitForTimeout(600);
   }
+  /** Calendar → day → REHEARSAL → New Rehearsal sheet → Add Rehearsal. */
+  async function addRehearsal(page, { months, day, title = 'Rehearsal', loc = '', start = '', end = '' }) {
+    await openTab(page, 'cal', '#sc-cal .dc');
+    await toMonth(page, months);
+    await page.locator('#sc-cal .dc', { has: page.locator('.dn', { hasText: new RegExp('^' + day + '$') }) }).first().click();
+    // A day with events opens its drawer first; its + adds another event.
+    if (!(await page.locator('#evm.on').count())) {
+      await page.waitForSelector('#cal-drawer', { state: 'visible' });
+      await page.locator('#cal-drawer .cal-drawer-add-btn').click();
+      await page.waitForSelector('#evm.on');
+    }
+    await page.locator('#evm button', { hasText: 'Practice, run-through, prep' }).click();
+    await page.waitForSelector('#rh-title');
+    await page.fill('#rh-title', title);
+    if (loc) await page.fill('#rh-loc', loc);
+    if (start) { await page.fill('#rh-start', start); await page.locator('#rh-start').blur(); }
+    if (end) { await page.fill('#rh-end', end); await page.locator('#rh-end').blur(); }
+    await page.click('#gig-detail-modal #gd-body button.r460-rehearsal-save');
+    await page.waitForFunction(() => !document.getElementById('gig-detail-modal').classList.contains('on'), null, { timeout: 10000 });
+    await page.waitForTimeout(600);
+  }
   /** Calendar day → gig card → gig details (read-only view). */
   async function openGig(page, { months, day }) {
     await openTab(page, 'cal', '#sc-cal .dc');
@@ -147,5 +168,5 @@ export function journeys(getServer) {
     await page.locator('#cal-drawer .cal-event-detail-card .cal-event-title').first().click();
     await page.waitForSelector('#gig-detail-modal.on #gd-body .r366-gig-title');
   }
-  return { appUrl, phone, waitOnb, createAccount, homeShows, startBand, closeOverlays, openTab, inviteLink, join, switchBand, openBandChat, openDm, toMonth, addGig, openGig };
+  return { appUrl, phone, waitOnb, createAccount, homeShows, startBand, closeOverlays, openTab, inviteLink, join, switchBand, openBandChat, openDm, toMonth, addGig, addRehearsal, openGig };
 }

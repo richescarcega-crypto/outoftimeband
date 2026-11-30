@@ -18793,6 +18793,14 @@ body.oot-band-mode #oot-band-bar{display:flex;flex-shrink:0;align-items:center;g
 #oot-home-notices{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;box-sizing:border-box;margin:6px 0;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,77,109,.6);background:linear-gradient(135deg,rgba(255,77,109,.18),#0a1628);color:#fff;text-align:left;cursor:pointer;font-family:'Exo 2',sans-serif;font-size:13px;}
 #oot-home-notices b{font-family:'Russo One',sans-serif;font-size:10.5px;letter-spacing:1px;color:#ffb3c0;}
 #oot-home-notices .hn-sub{font-size:11.5px;color:#b8c7e0;}
+/* Light theme: the notice reads dark on light; the reminder pill keeps its dark face, so its words stay light. */
+body.light #oot-home-notices{background:linear-gradient(135deg,#ffe3e9,#fff7f9) !important;color:#3b0a16 !important;border-color:#e0486a !important;}
+body.light #oot-home-notices b{color:#b4123a !important;-webkit-text-fill-color:#b4123a !important;}
+body.light #oot-home-notices span:not(.hn-sub){color:#3b0a16 !important;-webkit-text-fill-color:#3b0a16 !important;}
+body.light #oot-home-notices .hn-sub{color:#4a5a78 !important;-webkit-text-fill-color:#4a5a78 !important;}
+body.light.oot-band-mode #sc-home .home-alert-pill .home-alert-main{color:#fff !important;-webkit-text-fill-color:#fff !important;}
+body.light.oot-band-mode #sc-home .home-alert-pill .home-alert-sub{color:#9fc2ff !important;-webkit-text-fill-color:#9fc2ff !important;}
+body.light.oot-band-mode #sc-home .home-alert-pill .home-alert-note{color:#b8c7e0 !important;-webkit-text-fill-color:#b8c7e0 !important;}
 .ns-item{margin-top:10px;padding:10px 12px;border-radius:12px;border:1px solid rgba(74,158,255,.35);background:#0a1628;color:#fff;font-size:13.5px;line-height:1.4;}
 .ns-band,.gc-kicker{font-family:'Russo One',sans-serif;font-size:10px;letter-spacing:1px;color:#f5c518;margin-bottom:3px;}
 .ns-line,.gc-line{font-size:14px;color:#e8f0ff;}
@@ -18819,6 +18827,8 @@ body.oot-band-mode #oot-band-bar{display:flex;flex-shrink:0;align-items:center;g
 .gc-chat-update{margin-top:8px;margin-right:6px;background:rgba(255,77,109,.16);border:1px solid rgba(255,77,109,.55);border-radius:999px;padding:6px 10px;color:#ffb3c0;font-size:12px;cursor:pointer;font-family:'Exo 2',sans-serif;}
 .gc-cal-canceled{font-family:'Russo One',sans-serif;font-size:10px;color:#fff;background:#ff4757;border-radius:4px;padding:1px 5px;letter-spacing:.5px;}
 .ngc-times{font-family:'Russo One',sans-serif;font-size:12px;color:#f5c518;letter-spacing:.5px;}
+/* The countdown tiles are lifted 10px (r802); the musicians' times ride up with them, just under the title. */
+body.oot-band-mode #next-gig-countdown #ngc-detail{transform:translateY(-10px);line-height:14px;margin-bottom:4px !important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 /* Tonight's show and notes (private bands). */
 #oot-tonight{margin:6px 0;padding:10px 12px;border-radius:12px;border:1px solid rgba(6,214,160,.6);background:linear-gradient(135deg,rgba(6,214,160,.16),#0a1628);}
 #oot-tonight .tn-kicker{font-family:'Russo One',sans-serif;font-size:10.5px;letter-spacing:1px;color:#7ff0cf;}
@@ -18859,6 +18869,13 @@ body.oot-band-mode #oot-band-bar{display:flex;flex-shrink:0;align-items:center;g
 /* Private bands: the Home panel gives back the band bar's height (the photo keeps the original's room),
    and the band's logo fills it like Out of Time's does. */
 body.oot-band-mode #sc-home .hero.home-hero-with-controls{height:calc(318px - var(--oot-bar-h, 41px)) !important;max-height:calc(318px - var(--oot-bar-h, 41px)) !important;}
+/* With a rehearsal reminder the original grows its panel by 6px and pulls the pill up over the panel's
+   foot; the band's panel does the same, still giving back the band bar, and the pill stops above the
+   gig card so NEXT GIG / NO GIG stays readable. */
+body.oot-band-mode #sc-home:has(#home-rehearsal-cue[style*="display: block"]) .hero.home-hero-with-controls,
+body.oot-band-mode #sc-home:has(#home-rehearsal-cue[style*="display:block"]) .hero.home-hero-with-controls{height:calc(324px - var(--oot-bar-h, 41px)) !important;max-height:calc(324px - var(--oot-bar-h, 41px)) !important;}
+body.oot-band-mode #sc-home:has(#home-rehearsal-cue[style*="display: block"]) #home-alerts-row,
+body.oot-band-mode #sc-home:has(#home-rehearsal-cue[style*="display:block"]) #home-alerts-row{transform:translateY(-76px) !important;}
 body.oot-band-mode #sc-home .hero.oot-has-logo #oot-home-logo{top:6px;bottom:6px;justify-content:center;}
 body.oot-band-mode #sc-home .hero.oot-has-logo #oot-band-logo{max-height:100%;max-width:94%;height:100%;width:auto;object-fit:contain;cursor:pointer;}
 body.oot-band-mode #sc-home .hero.oot-has-logo .hero-tagline{display:none !important;}

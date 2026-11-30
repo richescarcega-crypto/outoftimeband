@@ -1,0 +1,262 @@
+// Browser tests: Home's event reminders in every state, for a private band, against Out of Time's
+// original (r968) Home at the same Galaxy size. Local emulators, fictional band; every event is
+// booked, added and canceled through the Calendar and gig screens, with Home open between steps.
+//
+// Shortcuts that remain (named, per CLAUDE.md):
+//   - `?accounts=1` and the emulator test build; r968 is this repo's legacy page, served the same way;
+//   - phones are emulated with Playwright at the Galaxy's 412 CSS px width; real phones are Rich's;
+//   - the r968 page reads the shared demo events, which are written straight to the emulator
+//     (seeding), because r968 has no account sign-up to book them through.
+//
+// Screenshots: OOT_WRITE_REMINDER_SAMPLES=1 writes them to docs/audit/2026-11-29-app-audit/samples/homereminders/.
+// Run with: npm run test:browser
+
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
+import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
+import { configureHarness } from './app-page.mjs';
+import { journeys } from './journeys.mjs';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+let testEnv, server, browser;
+const J = journeys(() => server);
+const VP = { width: 412, height: 860 };
+const OUT = process.env.OOT_WRITE_REMINDER_SAMPLES === '1' ? path.join(REPO_ROOT, 'docs', 'audit', '2026-11-29-app-audit', 'samples', 'homereminders') : fs.mkdtempSync(path.join(os.tmpdir(), 'oot-reminders-'));
+const GALAXY_CTX = { viewport: VP, deviceScaleFactor: 2.625, isMobile: true, hasTouch: true };
+
+before(async () => {
+  if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
+  fs.mkdirSync(OUT, { recursive: true });
+  testEnv = await initTestEnv();
+  server = await startTestAppServer({ projectId: PROJECT_ID, firestorePort: FIRESTORE.port, authPort: AUTH.port });
+  browser = await chromium.launch();
+  configureHarness({ browser, origin: server.origin });
+});
+after(async () => {
+  if (browser) await browser.close();
+  if (server) await server.close();
+  if (testEnv) await testEnv.cleanup();
+});
+
+/** What Home shows right now: the gig slot, the reminder pills, the photo panel, the tabs. */
+const homeState = (page) => page.evaluate(() => {
+  const box = (el) => { if (!el) return null; const s = getComputedStyle(el); const b = el.getBoundingClientRect(); return (s.display === 'none' || s.visibility === 'hidden' || b.height === 0) ? null : { top: Math.round(b.top), h: Math.round(b.height), bottom: Math.round(b.bottom), left: Math.round(b.left), right: Math.round(b.right) }; };
+  const txt = (el) => el ? el.textContent.replace(/\s+/g, ' ').trim() : '';
+  const gig = document.getElementById('next-gig-countdown'), none = document.getElementById('no-gigs-card');
+  const pills = Array.from(document.querySelectorAll('#home-alerts-row .home-alert-pill')).filter((p) => box(p)).map((p) => ({ cls: p.className, text: txt(p), box: box(p) }));
+  return {
+    gig: box(gig) ? txt(document.getElementById('ngc-title')) + ' | ' + txt(document.getElementById('ngc-detail')) : null,
+    gigBox: box(gig),
+    noGig: box(none) ? txt(none) : null,
+    noGigBox: box(none),
+    pills,
+    alertsRow: box(document.getElementById('home-alerts-row')),
+    photo: box(document.getElementById('home-social-row')),
+    hero: box(document.querySelector('#sc-home .hero')),
+    tabs: box(document.getElementById('tabs')),
+  };
+});
+
+const ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const seedLegacy = (docs) => testEnv.withSecurityRulesDisabled(async (ctx) => {
+  const col = ctx.firestore().collection('events');
+  const have = await col.get();
+  for (const d of have.docs) await d.ref.delete();
+  for (const [id, data] of Object.entries(docs)) await col.doc(id).set(data);
+});
+
+const inDays = (n) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + n); const now = new Date(); return { d, day: d.getDate(), months: (d.getFullYear() - now.getFullYear()) * 12 + d.getMonth() - now.getMonth() }; };
+const hideToast = (page) => page.evaluate(() => { for (const id of ['app-toast', 'app-banner']) { const t = document.getElementById(id); if (t) t.style.display = 'none'; } });
+const shot = async (page, name) => { await page.bringToFront(); await hideToast(page); await page.waitForTimeout(400); await page.screenshot({ path: path.join(OUT, name + '.png') }); };
+/** The reminders never cover each other, the gig card's label, or the tabs; nothing spills sideways. */
+function assertClean(S, label) {
+  const slot = S.gigBox || S.noGigBox;
+  assert.ok(slot, label + ': the gig slot shows (Next Gig or No Gig)');
+  for (const p of S.pills) {
+    assert.ok(p.box.bottom <= slot.top, label + ': the reminder pill stops above the gig card (' + p.box.bottom + ' > ' + slot.top + ')');
+    assert.ok(p.box.top >= S.hero.top, label + ': the pill stays inside the logo panel');
+    assert.ok(p.box.left >= 0 && p.box.right <= 412, label + ': the pill fits the width');
+  }
+  assert.ok(slot.bottom <= S.photo.top, label + ': the gig card stops above the photo');
+  assert.ok(S.photo.bottom <= S.tabs.bottom, label + ': the photo ends at the tabs');
+}
+
+let REF = null;
+test('HR1 r968 reference: no gig, gig only, rehearsal only, both; its No Gig message is fixed (no rotation) under a controlled clock', async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const { newMusicianPage, openApp } = await import('./app-page.mjs');
+  const r = await newMusicianPage('HR1-r968', server.origin, GALAXY_CTX);
+  await r.page.clock.install();
+  await openApp(r.page, '', server.origin);
+  const g = inDays(5);
+  const gig = { date: ymd(g.d), type: 'gig', title: 'Harbor Night', note: 'Harbor Lights Supper Club' };
+  const reh = { date: ymd(g.d), type: 'rehearsal', title: 'Run-through', note: 'Garage', startTime: '2:00 PM', endTime: '4:00 PM' };
+  REF = {};
+  for (const [name, docs] of [['empty', {}], ['gig', { g1: gig }], ['rehearsal', { r1: reh }], ['both', { g1: gig, r1: reh }]]) {
+    await seedLegacy(docs);
+    await r.page.clock.runFor(3000);
+    await r.page.waitForTimeout(800);
+    REF[name] = await homeState(r.page);
+    await shot(r.page, 'r968-' + name);
+    if (name === 'empty') {
+      // Controlled clock: an hour of app time passes; the message is the same words (r778 made it fixed).
+      const before = REF.empty.noGig;
+      for (let i = 0; i < 6; i++) await r.page.clock.runFor(10 * 60 * 1000);
+      assert.equal((await homeState(r.page)).noGig, before, 'r968 does not rotate its No Gig message');
+      assert.match(before, /NO GIG SCHEDULED.*THE STAGE AWAITS.*\+ BOOK.*A GIG/);
+    }
+  }
+  assert.equal(REF.both.pills.length, 1, 'r968: the rehearsal is one pill; the gig is the Next Gig card');
+  assert.ok(REF.both.gigBox, 'r968: both show');
+  await r.ctx.close();
+});
+
+/** Calendar day → the named event's card → gig details. */
+async function openNamedGig(page, when, title) {
+  await J.openTab(page, 'cal', '#sc-cal .dc');
+  await J.toMonth(page, when.months);
+  await page.locator('#sc-cal .dc', { has: page.locator('.dn', { hasText: new RegExp('^' + when.day + '$') }) }).first().click();
+  await page.waitForSelector('#cal-drawer .cal-event-detail-card', { state: 'visible' });
+  await page.locator('#cal-drawer .cal-event-detail-card .cal-event-title', { hasText: title }).first().click();
+  await page.waitForSelector('#gig-detail-modal.on #gd-body .r366-gig-title');
+}
+async function cancelGig(page, when, title) {
+  await openNamedGig(page, when, title);
+  await page.click('#oot-gc-box .gc-cancel');
+  await page.click('#oot-gc .gc-save');
+  await page.waitForTimeout(1500);
+  await J.closeOverlays(page);
+}
+const drawerTitles = (page) => page.evaluate(() => Array.from(document.querySelectorAll('#cal-drawer .cal-event-detail-card .cal-event-title')).map((e) => e.textContent.replace(/\s+/g, ' ').trim()));
+
+test('HR2 a private band through every state while a bandmate keeps Home open: empty → gig → rehearsal on the same day → a second gig → cancel → rehearsal only; each reminder opens its own event; light theme; band switch', async () => {
+  if (!REF) throw new Error('HR1 runs first');
+  const rich = await J.phone('HR2-rich', [], null, GALAXY_CTX);
+  const dana = await J.phone('HR2-dana', [], null, GALAXY_CTX);
+  const sam = await J.phone('HR2-sam', [], null, GALAXY_CTX);
+  await J.startBand(rich, 'Rich', 'rich@example.test', 'Fictional Fridays');
+  await J.startBand(sam, 'Sam', 'sam@example.test', 'Second Set');
+  await J.join(dana, await J.inviteLink(rich.page), 'Dana', 'dana@example.test', 'Fictional Fridays');
+  await J.join(dana, await J.inviteLink(sam.page), 'Dana', 'dana@example.test', 'Second Set');
+  await J.switchBand(dana.page, 'Fictional Fridays');
+  await J.openTab(dana.page, 'home', '#home-menu-btn');
+  await J.openTab(rich.page, 'home', '#oot-home-logo');
+  const state = async (want, label) => {
+    await dana.page.waitForFunction(want, null, { timeout: 15000 }).catch(async (e) => { console.log(label, JSON.stringify(await homeState(dana.page))); throw e; });
+    await dana.page.waitForTimeout(600);
+    return homeState(dana.page);
+  };
+
+  // 1) No gig, no rehearsal: the original's No Gig card; Book a Gig opens the booking flow.
+  let S = await state(() => getComputedStyle(document.getElementById('no-gigs-card')).display !== 'none', 'empty');
+  assert.equal(S.pills.length, 0, 'empty: no reminder pill');
+  assert.equal(S.noGig, REF.empty.noGig, 'empty: the same words as the original');
+  assert.equal(S.noGigBox.h, REF.empty.noGigBox.h, 'empty: the same card height');
+  assert.ok(Math.abs(S.photo.h - REF.empty.photo.h) <= 2, 'empty: the photo as tall as the original');
+  assert.ok(await dana.page.evaluate(() => Array.from(document.querySelectorAll('#no-gigs-card *')).every((e) => e.scrollWidth <= e.clientWidth + 1)), 'empty: every line fits its card');
+  assertClean(S, 'empty');
+  await shot(dana.page, 'band-1-empty');
+  await rich.page.click('#no-gigs-card .no-gigs-book-tile');
+  await rich.page.waitForSelector('#sc-cal.on .dc');
+  await rich.page.locator('#sc-cal .dc', { has: rich.page.locator('.dn', { hasText: /^\d+$/ }) }).nth(20).click();
+  assert.ok(await rich.page.isVisible('#evm button:has-text("Show, performance")'), 'Book a Gig → Calendar → a day offers GIG');
+  await rich.page.locator('#evm.on [onclick="clM(\'evm\')"]').first().click();
+
+  // 2) Rich books a gig: Dana's open Home turns the No Gig card into the countdown.
+  const A = inDays(5), B = inDays(12);
+  await J.addGig(rich.page, { months: A.months, day: A.day, name: 'Harbor Night', venue: 'Harbor Lights Supper Club', loadin: '5:30', settime: '8' });
+  S = await state(() => /Harbor Night/.test(document.getElementById('ngc-title').textContent) && getComputedStyle(document.getElementById('next-gig-countdown')).display !== 'none', 'gig');
+  assert.equal(S.noGig, null, 'gig: No Gig card gone');
+  assert.equal(S.pills.length, 0, 'gig only: no rehearsal pill');
+  assert.match(S.gig, /Load-in 5:30 PM · Show 8:00 PM/);
+  const lines = await dana.page.evaluate(() => { const b = (e) => e.getBoundingClientRect(); const t = b(document.querySelector('#ngc-title > span')), d = b(document.querySelector('#ngc-detail .ngc-times')), k = b(document.querySelector('#next-gig-countdown .ngc-tile')); return { titleBottom: t.bottom, top: d.top, bottom: d.bottom, tiles: k.top }; });
+  assert.ok(lines.bottom <= lines.tiles + 1 && lines.top >= lines.titleBottom - 1, 'gig: the Load-in · Show line sits clear between the title and the tiles ' + JSON.stringify(lines));
+  assert.equal(S.gigBox.h, REF.gig.gigBox.h, 'gig: the same card height as the original');
+  assert.ok(Math.abs(S.photo.h - REF.gig.photo.h) <= 2, 'gig: the photo as tall as the original');
+  assertClean(S, 'gig');
+  await shot(dana.page, 'band-2-gig-only');
+
+  // 3) Rich adds a rehearsal on the same day: Dana sees two reminders, neither covering the other.
+  await J.addRehearsal(rich.page, { months: A.months, day: A.day, title: 'Run-through', loc: 'Garage', start: '2', end: '4' });
+  S = await state(() => !!document.querySelector('#home-rehearsal-cue .home-alert-pill'), 'both');
+  assert.equal(S.pills.length, 1, 'both: one rehearsal pill');
+  assert.match(S.pills[0].text, /Rehearsal on Deck.*Run-through.*2:00 PM – 4:00 PM.*Garage/);
+  assert.match(S.gig, /Harbor Night/, 'both: the gig card still shows the gig');
+  assert.ok(S.photo.h >= REF.both.photo.h - 2, 'both: the photo keeps the original’s room (' + S.photo.h + ' vs ' + REF.both.photo.h + ')');
+  assertClean(S, 'both');
+  await shot(dana.page, 'band-3-gig-and-rehearsal');
+  // Each opens its own event, though both are on the same day.
+  await dana.page.click('#home-rehearsal-cue .home-alert-pill');
+  await dana.page.waitForSelector('#sc-cal.on #cal-drawer .cal-event-detail-card', { state: 'visible' });
+  assert.deepEqual((await drawerTitles(dana.page)).map((t) => /Run-through/.test(t)), [true], 'the rehearsal pill opens the rehearsal alone');
+  await J.openTab(dana.page, 'home', '#next-gig-countdown');
+  await dana.page.click('#next-gig-countdown');
+  await dana.page.waitForSelector('#sc-cal.on #cal-drawer .cal-event-detail-card', { state: 'visible' });
+  assert.deepEqual((await drawerTitles(dana.page)).map((t) => /Harbor Night/.test(t)), [true], 'the gig card opens the gig alone');
+  await J.openTab(dana.page, 'home', '#home-menu-btn');
+
+  // 4) A second gig a week later with a long name: Home still counts down to the nearest one.
+  await J.addGig(rich.page, { months: B.months, day: B.day, name: 'The Grand Reopening of the Harbor Lights Supper Club Ballroom', venue: 'The Harbor Lights Supper Club Grand Ballroom and Terrace, Upstairs', loadin: '6', settime: '9' });
+  await dana.page.waitForTimeout(2500);
+  S = await homeState(dana.page);
+  assert.match(S.gig, /^Harbor Night/, 'multiple gigs: the nearest one shows');
+
+  // 5) Rich cancels the nearest gig: the next one takes its place, the rehearsal stays.
+  await cancelGig(rich.page, A, 'Harbor Night');
+  S = await state(() => /Grand Reopening/.test(document.getElementById('ngc-title').textContent), 'after-cancel');
+  assert.equal(S.pills.length, 1, 'after cancel: the rehearsal remains');
+  assert.ok(await dana.page.evaluate(() => { const c = document.getElementById('next-gig-countdown'); return c.scrollWidth <= c.clientWidth + 1; }), 'a long gig name is shortened, not spilled');
+  assertClean(S, 'after-cancel');
+  await shot(dana.page, 'band-4-cancel-next-gig-long-name');
+
+  // Light theme on Dana's phone, same state.
+  await dana.page.click('#home-menu-btn');
+  await dana.page.locator('button:visible', { hasText: 'Display Mode' }).click();
+  await dana.page.click('#mode-btn');
+  await dana.page.waitForFunction(() => document.body.classList.contains('light'));
+  await dana.page.locator('#display-mode-modal.on [onclick*="clM"]').first().click().catch(() => dana.page.keyboard.press('Escape'));
+  await J.openTab(dana.page, 'home', '#home-menu-btn');
+  S = await homeState(dana.page);
+  assertClean(S, 'light');
+  await shot(dana.page, 'band-5-light-theme');
+
+  // 6) Rich cancels the other gig: rehearsal only, with the No Gig card.
+  await cancelGig(rich.page, B, 'Grand Reopening');
+  S = await state(() => getComputedStyle(document.getElementById('no-gigs-card')).display !== 'none', 'rehearsal-only');
+  assert.equal(S.pills.length, 1, 'rehearsal only: the pill');
+  assert.equal(S.gig, null);
+  assertClean(S, 'rehearsal-only');
+  // The cancellations wait on Home as notices; Dana reads each and taps Got it, and the photo gets its room back.
+  await shot(dana.page, 'band-6a-rehearsal-only-with-cancel-notices');
+  for (let i = 0; i < 3 && await dana.page.isVisible('#oot-home-notices'); i++) {
+    await dana.page.click('#oot-home-notices');
+    await dana.page.click('#oot-notice-sheet .ns-open');
+    await dana.page.waitForSelector('#gig-detail-modal.on #oot-gc-box .gc-ack', { timeout: 20000 });
+    await dana.page.click('#oot-gc-box .gc-ack');
+    await dana.page.waitForSelector('#oot-gc-box .gc-acked');
+    await J.openTab(dana.page, 'home', '#home-menu-btn');
+    await dana.page.waitForTimeout(1200);
+  }
+  S = await homeState(dana.page);
+  assert.equal(await dana.page.isVisible('#oot-home-notices'), false, 'every notice acknowledged');
+  assertClean(S, 'rehearsal-only');
+  assert.ok(S.photo.h >= REF.rehearsal.photo.h - 2, 'rehearsal only: the photo keeps the original\u2019s room (' + S.photo.h + ' vs ' + REF.rehearsal.photo.h + ')');
+  await shot(dana.page, 'band-6-rehearsal-only');
+
+  // 7) Band switch: Second Set has nothing booked; switching back brings Fictional Fridays' reminder back.
+  await J.switchBand(dana.page, 'Second Set');
+  await J.openTab(dana.page, 'home', '#home-menu-btn');
+  S = await state(() => !document.querySelector('#home-rehearsal-cue .home-alert-pill') || getComputedStyle(document.getElementById('home-rehearsal-cue')).display === 'none', 'second-band');
+  assert.equal(S.pills.length, 0, 'other band: no rehearsal pill from Fictional Fridays');
+  assert.ok(S.noGig, 'other band: No Gig');
+  await J.switchBand(dana.page, 'Fictional Fridays');
+  S = await state(() => !!document.querySelector('#home-rehearsal-cue .home-alert-pill'), 'back');
+  assert.equal(S.pills.length, 1, 'back in Fictional Fridays: the rehearsal returns');
+  for (const s of [rich, dana, sam]) await s.ctx.close();
+});
