@@ -160,7 +160,8 @@ test('GF1 Saturday → Sunday: book, setlist, flyer; the venue moves the show an
   await openDay(page, sun);
   await page.locator('#cal-drawer .cal-event-detail-card .cal-event-title', { hasText: 'Harbor Night' }).click();
   await page.waitForSelector('#gig-detail-modal.on #oot-gc-box .gc-status');
-  assert.match(await page.innerText('#oot-gc-box [data-group="acknowledged"]'), /Acknowledged \(1\)\s+Dana/);
+  // The leader's list is live: it fills in as the notices load.
+  await page.waitForFunction(() => /Acknowledged \(1\)\s+Dana/.test((document.querySelector('#oot-gc-box [data-group="acknowledged"]') || {}).innerText || ''), null, { timeout: 15000 });
   // Details view: ✎ Edit gig → Cancel (×) keeps the values and goes back to the details.
   await page.click('#gig-detail-modal .oot-edit-inline');
   await page.waitForSelector('#gig-detail-modal.on #gd-name');

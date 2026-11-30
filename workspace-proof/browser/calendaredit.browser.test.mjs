@@ -160,7 +160,11 @@ test('CE1 a gig: Edit gig opens it filled in; Cancel leaves it untouched; moved 
   assert.deepEqual([moved[0].docId, moved[0].date], [gig0.docId, B.key], 'the same record, on the new date');
   const det = (await listDocs(testEnv, `bands/${bandId}/gigdetails`))[gig0.docId];
   assert.deepEqual([det.venue, det.loadin, det.sc, det.settime], ['Fictional Ballroom', '5:30 PM', '6:45 PM', '8:00 PM'], 'details kept');
-  assert.equal(String(Object.values(await listDocs(testEnv, `bands/${bandId}/setlists`)).find((x) => x.name === setlist0.name).linkedGigId), String(gig0.docId), 'setlist still linked');
+  // Still linked; a setlist named for the old date is renamed for the new one (GF-3).
+  const sl1 = Object.values(await listDocs(testEnv, `bands/${bandId}/setlists`)).filter((x) => String(x.linkedGigId) === String(gig0.docId));
+  assert.equal(sl1.length, 1, 'setlist still linked');
+  const newTag = ' · ' + B.d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  assert.ok(/ · /.test(setlist0.name) ? sl1[0].name.endsWith(newTag) : sl1[0].name === setlist0.name, 'setlist name follows the date: ' + setlist0.name + ' → ' + sl1[0].name);
   // Back → Home, which now counts down to the new date; Dana's Home (open all along) too.
   await phoneBack(page);
   assert.equal(await page.evaluate(() => document.querySelector('.sc.on').id), 'sc-home', 'one Back: Home');
