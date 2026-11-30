@@ -146,7 +146,7 @@ test('HT1 the night before → midnight with Home open → Tonight in place: onc
   // The live countdown lives in the gig's own view: to load-in (5:30 PM), 17 h 33 min from 11:57 PM.
   await dana.page.click('#oot-twin .oot-pill-gig');
   await dana.page.waitForSelector('#oot-show .sv-count');
-  assert.equal(await dana.page.innerText('#oot-show .sv-count'), 'Load-in in 17 hrs 33 min');
+  assert.match(await dana.page.innerText('#oot-show .sv-count'), /^Load-in in 17 hrs 3[23] min$/, 'to load-in, 5:30 PM (from 11:57 PM, give or take the seconds the clock ran)');
   await phoneBack(dana.page);
   // Midnight passes with Home open.
   await dana.page.clock.fastForward('04:00');
