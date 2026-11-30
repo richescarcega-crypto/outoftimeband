@@ -190,6 +190,7 @@ async function journey(page, show) {
   await page.click('#next-gig-countdown');
   await page.waitForSelector('#cal-drawer .cal-event-detail-card', { state: 'visible' });
   out.drawerFromHome = await visibleText(page, '#cal-drawer');
+  out.band = await page.evaluate(() => typeof _ootIsBandMode === 'function' && _ootIsBandMode());
   out.headerWidget = await visibleText(page, '#cal-next-gig-widget');
   // Gig detail view
   await page.locator('#cal-drawer .cal-event-detail-card .cal-event-title').first().click();
@@ -218,7 +219,7 @@ async function journey(page, show) {
 
 function assertJourney(out, show, setSongs, fmt, otherMarkers) {
   assert.ok(out.home.includes(show.title.split(' ').slice(0, 4).join(' ')) && out.home.includes(homeDate(SHOW_DATE)), 'Home card: ' + out.home);
-  assert.ok(out.drawerFromHome.includes(show.title) && out.drawerFromHome.includes(show.venue) && out.drawerFromHome.includes('Set ' + show.settime), 'drawer from Home: ' + out.drawerFromHome);
+  assert.ok(out.drawerFromHome.includes(show.title) && out.drawerFromHome.includes(show.venue) && out.drawerFromHome.includes((out.band ? 'Show ' : 'Set ') + show.settime), 'drawer from Home: ' + out.drawerFromHome);
   assert.ok(out.headerWidget.includes(show.venue), 'Calendar next-gig widget: ' + out.headerWidget);
   assert.ok(out.detail.includes(show.title) && out.detail.includes(show.venue) && out.detail.includes(show.city) && out.detail.includes(fmt), 'detail view: ' + out.detail);
   assert.ok(out.cellHasMarker, 'month grid shows a gig marker on the show date');
@@ -304,6 +305,8 @@ test('HC3 switching bands in the same page: both journeys show the right band, n
 test('HC4 unlinked gig: Calendar offers ADD SETLIST and creates a band setlist linked to this band\'s gig', async () => {
   await resetData();
   const before = await sharedSnapshot();
+  // Add setlist on a gig is the bandleader's (Calendar Option A): b1 is an admin here.
+  await seed(testEnv, [[`bands/${BAND_B}/memberships/${USERS.b1.uid}`, { uid: USERS.b1.uid, memberId: 'vs2', role: 'admin', status: 'active', displayName: 'Test vs2' }]]);
   const s = await startPage('HC4', [...MARKERS.shared, ...MARKERS.a], server.origin);
   await openApp(s.page, bandQuery(BAND_B, USERS.b1), server.origin);
   await s.page.click('#tb-home');
@@ -359,34 +362,35 @@ test('HC5 empty setlist messages: unlinked says nothing about a gig; a missing g
 
 test('HC6 edit and delete from the gig views write only to the band, never to the shared gig with the same id', async () => {
   await resetData();
+  // Owners and admins edit and delete gigs (Calendar Option A; the rules agree).
+  await seed(testEnv, [[`bands/${BAND_A}/memberships/${USERS.a1.uid}`, { uid: USERS.a1.uid, memberId: 'nl3', role: 'admin', status: 'active', displayName: 'Test nl3' }]]);
   const sharedBefore = await sharedSnapshot();
   const bBefore = await bandSnapshot(BAND_B);
   const s = await startPage('HC6', [...MARKERS.shared, ...MARKERS.b], server.origin);
   await openApp(s.page, bandQuery(BAND_A, USERS.a1), server.origin);
   await s.page.click('#tb-home');
   await s.page.waitForFunction(() => document.getElementById('ngc-title').innerText.trim().length > 0, null, { timeout: 15000 });
-  // Edit gig-100 through Home → drawer → detail → Gig options → Edit → Save.
+  // Edit gig-100: Home → its details → ✎ Edit gig → Save.
   await s.page.click('#next-gig-countdown');
-  await s.page.locator('#cal-drawer .cal-event-detail-card .cal-event-title').first().click();
-  await s.page.waitForSelector('#gig-detail-modal.on #gd-body .r366-gig-title');
-  await s.page.click('#gig-detail-modal button[aria-label="Gig options"]');
-  await s.page.locator('#detail-action-backdrop .songs-sheet-btn', { hasText: 'Edit' }).click();
+  await s.page.waitForSelector('#cal-drawer .cal-ev-edit');
+  await s.page.click('#cal-drawer .cal-ev-edit');
+  await s.page.waitForSelector('#gig-detail-modal.on #gd-name');
   await s.page.fill('#gd-name', 'Neon Harbor Encore');
   await s.page.click('#r366-gig-save');
-  // Home is not on screen here, so read the card's text content.
   await s.page.waitForFunction(() => document.getElementById('ngc-title') && document.getElementById('ngc-title').textContent.includes('Neon Harbor Encore'), null, { timeout: 15000 });
   assert.equal((await waitForDoc(testEnv, `bands/${BAND_A}/events/${GIG}`, (d) => d && d.title === 'Neon Harbor Encore')).title, 'Neon Harbor Encore');
   assert.equal((await readDoc(testEnv, `bands/${BAND_A}/gigdetails/${GIG}`)).venue, SHOWS.a.venue);
-  // Delete gig-200 through the Calendar drawer's delete button (band rules: admins delete gigs).
-  await seed(testEnv, [[`bands/${BAND_A}/memberships/${USERS.a1.uid}`, { uid: USERS.a1.uid, memberId: 'nl3', role: 'admin', status: 'active', displayName: 'Test nl3' }]]);
-  await s.page.evaluate(() => { try { clM('gig-detail-modal'); } catch (e) {} });
+  // Delete gig-200: its ⋮ → Delete gig… → named confirmation.
   await s.page.click('#tb-cal');
   await s.page.evaluate(() => { try { closeDayDrawer(); } catch (e) {} });
   await clickDay(s.page, SECOND_DAY);
   assert.ok((await visibleText(s.page, '#cal-drawer')).includes(SECOND.a.title));
-  await s.page.locator('#cal-drawer .cal-event-detail-card', { hasText: SECOND.a.title }).locator('button[aria-label="Delete event"]').click();
+  await s.page.locator('#cal-drawer .cal-event-detail-card', { hasText: SECOND.a.title }).locator('.cal-ev-kebab').click();
+  await s.page.click('.cal-ev-menu .cal-ev-delete');
+  await s.page.waitForSelector('#app-confirm', { state: 'visible' });
+  assert.match(await s.page.innerText('#app-confirm-card'), new RegExp('Delete ' + SECOND.a.title + '\\?'));
   await s.page.click('#app-confirm-ok');
-  await waitForToast(s.page, (t) => isSuccess(t) && t.text === 'Event deleted');
+  await waitForToast(s.page, (t) => isSuccess(t) && t.text === SECOND.a.title + ' deleted');
   await s.page.waitForTimeout(800);
   assert.equal(await readDoc(testEnv, `bands/${BAND_A}/events/${GIG2}`), null, 'band gig deleted');
   assert.equal(await readDoc(testEnv, `bands/${BAND_A}/gigdetails/${GIG2}`), null, 'band gig details deleted');
@@ -432,7 +436,7 @@ test('HL2 legacy mode: unlinked gig and the corrected messages', async () => {
   await s.ctx.close();
 });
 
-test('HC6b a member\'s refused delete shows an error, no success, and removes nothing anywhere', async () => {
+test('HC6b a musician gets no Edit or Delete on a gig (Calendar card, its ⋮, or its details view) and nothing changes anywhere', async () => {
   await resetData();
   const sharedBefore = await sharedSnapshot();
   const bandBefore = await bandSnapshot(BAND_B);
@@ -444,16 +448,20 @@ test('HC6b a member\'s refused delete shows an error, no success, and removes no
   await s.page.waitForSelector('#cal-drawer .cal-event-detail-card', { state: 'visible' });
   await s.page.evaluate(() => { try { closeDayDrawer(); } catch (e) {} });
   await clickDay(s.page, SECOND_DAY);
-  await s.page.locator('#cal-drawer .cal-event-detail-card', { hasText: SECOND.b.title }).locator('button[aria-label="Delete event"]').click();
-  await s.page.click('#app-confirm-ok');
-  const err = await waitForToast(s.page, (t) => t.color === 'rgb(255, 71, 87)');
-  assert.equal(err.text, "Not saved — You don't have permission to change this event.");
-  await s.page.waitForTimeout(1500);
-  const all = await s.page.evaluate(() => window.__toasts.slice());
-  assert.ok(!all.some((t) => t.text === 'Event deleted'), 'no success message: ' + JSON.stringify(all));
-  assert.deepEqual(await bandSnapshot(BAND_B), bandBefore, 'band gig still there');
+  const card = s.page.locator('#cal-drawer .cal-event-detail-card', { hasText: SECOND.b.title });
+  assert.equal(await card.locator('.cal-ev-edit, button[aria-label="Delete event"]').count(), 0, 'no Edit or Delete on the card');
+  await card.locator('.cal-ev-kebab').click();
+  await s.page.waitForSelector('.cal-ev-menu');
+  assert.deepEqual(await s.page.$$eval('.cal-ev-menu .cal-ev-item', (els) => els.map((e) => e.innerText.trim())), ['↗ Share gig details'], 'the ⋮ only shares');
+  await s.page.keyboard.press('Escape');
+  await s.page.mouse.click(5, 300);   // a tap outside closes the menu
+  await card.locator('.cal-event-title').click();
+  await s.page.waitForSelector('#gig-detail-modal.on #gd-body .r366-gig-title');
+  assert.equal(await s.page.locator('#gig-detail-modal button[aria-label="Gig options"]').count(), 0, 'its details view has no Edit/Delete menu');
+  await s.page.waitForTimeout(800);
+  assert.deepEqual(await bandSnapshot(BAND_B), bandBefore, 'band gig unchanged');
   assert.deepEqual(await sharedSnapshot(), sharedBefore, 'shared data untouched');
-  await shot(s.page, 'hc6b-refused-delete');
+  await shot(s.page, 'hc6b-musician-no-edit');
   await s.ctx.close();
 });
 

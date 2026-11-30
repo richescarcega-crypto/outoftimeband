@@ -36868,6 +36868,7 @@ function _r379OpenDetailOptions(ev, kind){
       _ootRehCancelRehearsalFlow(ev, function(){ try { clM('gig-detail-modal'); } catch(_e){} });
     }));
   } else sheet.appendChild(_r379DetailOptionButton('Delete', isRehearsal ? 'Delete this rehearsal event' : 'Delete this gig event', '🗑', true, function(){
+    if(_ootIsBandMode()){ _ootConfirmDeleteEvent(ev, function(){ try { clM('gig-detail-modal'); } catch(_e){} }); return; }
     if(isRehearsal){
       appConfirm({title:'Delete event?', message:'Delete "' + (ev.title || 'this rehearsal') + '"? This cannot be undone.'}).then(function(ok){
         if(ok){ var pDel = dEv(ev.id); clM('gig-detail-modal'); _ootAfterWrite(pDel, function(){ toast('Event deleted', {tone:'success'}); }); }
@@ -36887,6 +36888,8 @@ function _r379InstallDetailOptionsButton(ev, kind){
   if(!header || !ev) return;
   var oldMenu = document.getElementById('r366-gig-menu-wrap');
   if(oldMenu) oldMenu.remove();
+  // Private bands: editing and deleting are the owners' and admins' (a musician's details view has no options menu).
+  if(_ootIsBandMode() && !_ootIsBandAdmin()) return;
   var closeBtn = header.querySelector('button[onclick*="gig-detail-modal"]');
   var wrap = document.createElement('div');
   wrap.id = 'r366-gig-menu-wrap';
@@ -36906,6 +36909,7 @@ function _r379InstallDetailOptionsButton(ev, kind){
 
 function _r366ConfirmDeleteGig(ev){
   if(!ev) return;
+  if(_ootIsBandMode()){ _ootConfirmDeleteEvent(ev, function(){ try { clM('gig-detail-modal'); } catch(_e){} }); return; }
   appConfirm({title:'Delete event?', message:'Delete "' + (ev.title || 'this gig') + '"? This cannot be undone.'}).then(function(ok){
     if(ok){ var pDel = dEv(ev.id); clM('gig-detail-modal'); _ootAfterWrite(pDel, function(){ toast('Event deleted', {tone:'success'}); }); }
   });

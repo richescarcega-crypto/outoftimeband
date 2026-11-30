@@ -1265,3 +1265,15 @@ The browser toolbar costs the original the same space, so it isn't the band bar'
   2. Back → Home shows the new date.
   3. Then a rehearsal: Edit rehearsal → new date.
   4. On a musician's phone: no Edit; ⋮ only shares.
+
+**Follow-up after the full suite on `2dc834b`** (7 of 116 browser tests failed, all in home-calendar):
+- **HC1–HC6b encoded the old policy:**
+  - a member edits and deletes gigs, and adds setlists to gigs
+  - the old drawer: "Set" first, a trash button on the card
+- **Updated:**
+  - the band drawer reads "Show …"
+  - HC4's and HC6's actor is an admin, editing through ✎ Edit gig and deleting through ⋮ with the named confirmation
+  - HC6b now proves a musician gets no Edit or Delete on the card, its ⋮, or the gig's details view, and nothing changes
+- **Real fixes:**
+  - The gig details view's own ⋮ (Edit / Delete) is no longer shown to musicians; its Delete, and the edit form's trash button, use the named confirmation.
+  - The rules' proposal-confirmation check no longer looks up an empty proposal path for events without one. HC7 caught that as an "evaluation error".

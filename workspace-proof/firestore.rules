@@ -160,10 +160,14 @@ service cloud.firestore {
     // theirs, and the same transaction marks it confirmed with this event.
     function proposerConfirmsRehearsal(bandId, eventId) {
       let d = request.resource.data;
-      let pid = d.get('proposalId', '');
+      return d.type == 'rehearsal' && d.get('proposalId', '') is string && d.get('proposalId', '').size() > 0
+        && eventId == 'reh-' + d.get('proposalId', '')
+        && myProposalConfirmedAs(bandId, d.get('proposalId', ''), eventId);
+    }
+    // Only reached for a real proposal id (no lookup of an empty path, which would be an evaluation error).
+    function myProposalConfirmedAs(bandId, pid, eventId) {
       let pPath = /databases/$(database)/documents/bands/$(bandId)/proposals/$(pid);
-      return d.type == 'rehearsal' && pid is string && pid.size() > 0 && eventId == 'reh-' + pid
-        && exists(pPath) && get(pPath).data.proposedBy == myMemberId(bandId)
+      return exists(pPath) && get(pPath).data.proposedBy == myMemberId(bandId)
         && getAfter(pPath).data.status == 'confirmed' && getAfter(pPath).data.get('confirmedEventId', '') == eventId;
     }
     function blackoutWriteOk(bandId, d) {
