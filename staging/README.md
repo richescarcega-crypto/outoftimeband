@@ -106,3 +106,17 @@ Use fictional images, or photos you're happy to put in a test band.
 | P16 | Mates ⋮ → **My portrait** → take a photo with the camera; it shows next to the name on the other phone (Mates and Chat) | pending | pending |
 | P17 | Gig → **Make flyer** → Save → **Download** phone and print; where the file lands (Gallery/Files); print the Letter PNG | pending | pending |
 | P18 | **Send to band chat**: the flyer appears in the other phone's band chat over cellular | pending | pending |
+
+## Updating `oot-staging` to a newer build
+
+On the computer you deploy from, in the repository folder:
+
+```bash
+git fetch origin claude/peaceful-maxwell-hw7kjr && git checkout claude/peaceful-maxwell-hw7kjr && git pull
+```
+
+```bash
+staging/deploy.sh
+```
+
+On the phone, open the staging address. If the old version still shows, close the tab (or the installed app) and open it again.

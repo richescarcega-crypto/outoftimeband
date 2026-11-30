@@ -8,8 +8,8 @@ export const OOT_ROSTER = ['Jim Loughrie', 'Amy Eisenberg', 'Rich Escarcega', 'E
 
 export function journeys(getServer) {
   const appUrl = () => getServer().origin + '/?accounts=1';
-  async function phone(label, forbid = [], init) {
-    const s = await startWatchedPage(label, [...OOT_ROSTER, ...forbid], getServer().origin, { permissions: ['clipboard-read', 'clipboard-write'] });
+  async function phone(label, forbid = [], init, ctxOpts) {
+    const s = await startWatchedPage(label, [...OOT_ROSTER, ...forbid], getServer().origin, Object.assign({ permissions: ['clipboard-read', 'clipboard-write'] }, ctxOpts || {}));
     if (init) await s.page.addInitScript(init);
     return s;
   }

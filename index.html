@@ -18721,6 +18721,9 @@ body.light #whats-new-skip-pill{
 .oot-sheet-card .inv-close{width:32px;height:32px;border-radius:50%;background:rgba(74,158,255,.10);border:1px solid rgba(74,158,255,.35);color:#dbe9ff;font-size:20px;cursor:pointer;flex-shrink:0;}
 .med-stage canvas,.fly-canvas{display:block;width:100%;height:auto;margin-top:10px;border-radius:10px;background:#081428;}
 .fly-canvas{max-height:52vh;object-fit:contain;width:auto;max-width:100%;margin:10px auto 0;}
+.med-where{margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(74,158,255,.10);color:#cfe0ff;font-size:12.5px;line-height:1.4;}
+.med-current img{display:block;width:100%;max-height:180px;object-fit:contain;border-radius:10px;background:#081428;margin-top:8px;}
+.med-files-help{font-size:12px;margin-top:8px;}
 .med-check{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:#d6e2f5;margin-top:12px;line-height:1.4;}
 .med-check input{margin-top:3px;}
 .med-zoom,.fly-zoom{width:100%;}
@@ -18747,12 +18750,15 @@ body.light #whats-new-skip-pill{
 #oot-flyer-view .fly-export{max-width:92vw;max-height:80vh;object-fit:contain;border-radius:8px;}
 #oot-flyer-view .onb-primary{width:auto;padding:11px 28px;margin:0;}
 body.oot-band-mode #home-social-row:has(#oot-home-photo)::after{content:none !important;}
-#oot-home-photo{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;}
-#oot-home-photo .oot-home-photo-img{width:100%;height:100%;object-fit:cover;display:block;}
+#oot-home-photo{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden;}
+/* Photo pinned edge to edge; the pill floats over the lower-right corner (never beside the photo). */
+#oot-home-photo .oot-home-photo-img{position:absolute !important;inset:0 !important;width:100% !important;height:100% !important;max-width:none !important;object-fit:cover;object-position:center center;display:block;margin:0 !important;transform:none !important;cursor:pointer;}
+#oot-home-photo[data-fit="whole"] .oot-home-photo-img{object-fit:contain;}
+#oot-home-photo .oot-home-photo-backdrop{position:absolute;inset:-24px;background-size:cover;background-position:center;filter:blur(16px) brightness(.55);}
 #oot-home-photo .oot-home-photo-add{display:flex;flex-direction:column;align-items:center;gap:4px;background:rgba(74,158,255,.08);border:1.5px dashed rgba(143,194,255,.6);border-radius:12px;color:#dbe9ff;padding:14px 18px;cursor:pointer;font-family:'Exo 2',sans-serif;font-size:12px;}
 #oot-home-photo .oot-home-photo-add b{font-family:'Russo One',sans-serif;font-size:14px;color:#f5c518;letter-spacing:.5px;}
 #oot-home-photo .oot-home-photo-empty{font-family:'Russo One',sans-serif;font-size:12px;color:#6f86ab;padding:0 16px;text-align:center;}
-#oot-home-photo .oot-home-photo-change{position:absolute;right:8px;bottom:8px;padding:6px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.55);color:#fff;font-size:11px;cursor:pointer;}
+#oot-home-photo .oot-home-photo-change{position:absolute !important;right:8px !important;bottom:8px !important;left:auto !important;top:auto !important;margin:0 !important;z-index:4;white-space:nowrap;padding:7px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.75);background:rgba(8,14,28,.78);color:#fff;font-size:12px;font-weight:700;font-family:'Exo 2',sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.45);cursor:pointer;}
 #oot-band-logo{display:block;max-height:64px;max-width:60%;margin:6px auto 0;object-fit:contain;position:relative;z-index:7;}
 /* Private bands: which band am I in? One bar above every main screen. */
 #oot-band-bar{display:none;}
@@ -21810,6 +21816,9 @@ function showDisplayModeModal(){
 
 function showBandImageModal(opts){
   opts = opts || {};
+  // Private bands: tapping the Home photo (or any old Band Image entry) opens the band's own
+  // image chooser. Out of Time's gallery of its 20 images is r968's and stays as it was.
+  if(_ootIsBandMode()){ _ootBandImageTap(); return; }
   // r260: clear any stale Calendar legend overlay before launching the image selector.
   try { closeCalLegend(); } catch(e){}
   try { if(typeof _bandImagePickerReturnTo !== 'undefined') _bandImagePickerReturnTo = opts.returnTo || 'home'; } catch(e){}
@@ -21927,7 +21936,8 @@ function renderBandImagePicker(){
     btn.type = 'button';
     btn.setAttribute('data-pref', c.val);
     btn.style.cssText = 'background:'+(on?'linear-gradient(135deg,rgba(126,87,255,.34),rgba(255,77,138,.18))':'#0a1628')+';border:1.5px solid '+(on?'#f5c518':'rgba(74,158,255,.35)')+';border-radius:14px;padding:8px;text-align:left;cursor:pointer;touch-action:manipulation;box-shadow:'+(on?'0 0 18px rgba(245,197,24,.20), inset 0 0 18px rgba(126,87,255,.16)':'0 2px 8px rgba(0,0,0,.25)')+';';
-    btn.onclick = function(){ showBandImagePreview(c); };
+    // Only offer images that actually load: a missing or failed thumbnail is removed and can't be selected.
+    btn.onclick = function(){ var im = btn.querySelector('img'); if(im && (!im.complete || !im.naturalWidth)) return; showBandImagePreview(c); };
     btn.innerHTML =
       '<img src="'+c.img+'" alt="" style="width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block;margin-bottom:8px;">'+
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">'+
@@ -21936,6 +21946,7 @@ function renderBandImagePicker(){
       '</div>'+
       '<div style="font-size:10px;color:#4a9eff;margin-top:4px;line-height:1.3;">'+c.note+'</div>';
     host.appendChild(btn);
+    (function(b){ var im = b.querySelector('img'); if(im){ im.onerror = function(){ b.remove(); }; if(im.complete && !im.naturalWidth) b.remove(); } })(btn);
   });
 }
 
@@ -29999,8 +30010,11 @@ function _ootRenderBandHomeImages(){
     if(!slot){ slot = document.createElement('div'); slot.id = 'oot-home-photo'; row.appendChild(slot); }
     var admin = _ootIsBandAdmin();
     if(_ootBrand.homeSrc){
+      var fit = !!(_ootBrand.branding.homePhoto && _ootBrand.branding.homePhoto.fit);
       slot.setAttribute('data-state', 'photo');
-      slot.innerHTML = '<img class="oot-home-photo-img" alt="Band photo" src="' + _ootBrand.homeSrc + '">' + (admin ? '<button type="button" class="oot-home-photo-change">Change photo</button>' : '');
+      slot.setAttribute('data-fit', fit ? 'whole' : 'fill');
+      slot.innerHTML = (fit ? '<div class="oot-home-photo-backdrop" style="background-image:url(\'' + _ootBrand.homeSrc + '\')"></div>' : '') +
+        '<img class="oot-home-photo-img" alt="Band photo" src="' + _ootBrand.homeSrc + '">' + (admin ? '<button type="button" class="oot-home-photo-change">Change photo</button>' : '');
     } else {
       slot.setAttribute('data-state', 'empty');
       slot.innerHTML = admin
@@ -30009,6 +30023,9 @@ function _ootRenderBandHomeImages(){
     }
     var add = slot.querySelector('.oot-home-photo-add, .oot-home-photo-change');
     if(add) add.onclick = function(e){ e.stopPropagation(); _ootOpenMediaEditor('home'); };
+    // Tapping the photo itself is the main way in (as it always was); members get a larger view.
+    var im = slot.querySelector('.oot-home-photo-img');
+    if(im) im.onclick = function(e){ e.stopPropagation(); e.preventDefault(); _ootBandImageTap(); };
   }
   var hero = document.querySelector('#sc-home .hero');
   if(hero){
@@ -30895,52 +30912,114 @@ function _ootPortraitSrc(member){
 }
 
 // ── Image editor: Home photo, logo, my portrait, flyer artwork ──
-var _ootMedia = null;   // { slot, kind, img, file, zoom, cx, cy, onSaved }
+// One workflow for every band: an empty slot offers Add; an existing Home photo offers
+// Change (new image), Reframe (the kept original, no re-upload) and Choose from band images.
+// Pick from the photo library or from files (Downloads, cloud apps shown by the phone).
+var _ootMedia = null;   // { slot, kind, bandId, img, source:{kind:'file'|'asset', assetId}, zoom, cx, cy, fit, onSaved }
 var OOT_MEDIA_COPY = {
   home: { title: 'BAND PHOTO', kind: 'photo', help: '<b>Change band photo</b> changes the photo on everyone\'s Home. Flyers you already saved keep the picture they were made with — to change one flyer, open it and choose a different image there.' },
   logo: { title: 'BAND LOGO', kind: 'logo', help: 'A PNG with a transparent background looks best on photos. The logo appears on Home and on new flyers.' },
   portrait: { title: 'MY PORTRAIT', kind: 'portrait', help: 'Your portrait shows next to your name on Mates and in Chat.' },
   artwork: { title: 'FLYER ARTWORK', kind: 'artwork', help: 'Use a photo or artwork made elsewhere (including AI tools). It\'s saved with your band\'s images and can be reused.' }
 };
+var OOT_MEDIA_WHERE = {
+  home: function(){ return 'Shows on everyone\'s Home in ' + _ootBandName() + '. Saved flyers keep their own picture.'; },
+  logo: function(){ return 'Shows on Home, the band bar and new flyers in ' + _ootBandName() + '.'; },
+  portrait: function(){ return 'Shows next to your name on Mates and in Chat in ' + _ootBandName() + '.'; },
+  artwork: function(){ return 'Saved with ' + _ootBandName() + '\'s images for flyers.'; }
+};
+/** The Home photo panel's real shape on this phone (width ÷ height), so the preview matches Home. */
+function _ootHomeFrameAspect(){
+  try {
+    var row = document.getElementById('home-social-row');
+    var r = row && row.getBoundingClientRect();
+    if(r && r.width > 40 && r.height > 40) return Math.max(0.75, Math.min(2.4, r.width / r.height));
+  } catch(e){}
+  return 4 / 3;
+}
+/** Tapping the Home photo (or any old Band Image entry) in a private band. */
+function _ootBandImageTap(){
+  if(_ootIsBandAdmin()){ _ootOpenMediaEditor('home'); return; }
+  if(_ootBrand.homeSrc){
+    var ov = document.createElement('div'); ov.id = 'oot-flyer-view';
+    ov.innerHTML = '<div class="fly-view"><img class="fly-export" alt="Band photo" src="' + _ootBrand.homeSrc + '"><div class="onb-muted" style="color:#c5cee0">Only the bandleader can change the band photo.</div><button type="button" class="onb-primary fly-view-close">Close</button></div>';
+    ov.onclick = function(e){ if(e.target === ov || e.target.classList.contains('fly-view-close')) ov.remove(); };
+    document.body.appendChild(ov);
+  } else toast('Only the bandleader (owner or admin) can add the band photo.', {tone:'info', duration:4500});
+}
 function _ootOpenMediaEditor(slot, opts){
   opts = opts || {};
   if(slot !== 'portrait' && !_ootIsBandAdmin()){ toast('Only the bandleader (owner or admin) can change the band\'s images.', {tone:'info', duration:4500}); return; }
   var copy = OOT_MEDIA_COPY[slot];
-  _ootMedia = { slot: slot, kind: copy.kind, img: null, zoom: 1, cx: 0.5, cy: 0.5, onSaved: opts.onSaved || null, assetSlot: slot === 'artwork' ? null : slot };
+  var cur = slot === 'home' && _ootBrand.branding && _ootBrand.branding.homePhoto ? _ootBrand.branding.homePhoto : null;
+  _ootMedia = { slot: slot, kind: copy.kind, bandId: _ootBandIdNow(), img: null, zoom: 1, cx: 0.5, cy: 0.5, fit: false, source: null, onSaved: opts.onSaved || null,
+    aspect: slot === 'home' ? _ootHomeFrameAspect() : (slot === 'portrait' ? 1 : null) };
   var ov = document.getElementById('oot-media');
   if(!ov){ ov = document.createElement('div'); ov.id = 'oot-media'; document.body.appendChild(ov); }
   ov.setAttribute('data-slot', slot);
+  var accept = 'image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp';
   ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">' + copy.title + '</div><button type="button" class="inv-close med-close" aria-label="Close">×</button></div>' +
-    '<label class="onb-secondary med-pick" style="text-align:center">Choose an image<input type="file" class="med-file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" style="display:none"></label>' +
+    '<div class="med-where">' + _ootE(OOT_MEDIA_WHERE[slot]()) + '</div>' +
+    (cur && _ootBrand.homeSrc ? '<div class="med-current"><img alt="Current band photo" src="' + _ootBrand.homeSrc + '"><div class="fly-row" style="margin-top:6px"><button type="button" class="onb-secondary med-reframe" style="margin:0;flex:1">Reframe this photo</button><button type="button" class="onb-secondary med-library" style="margin:0;flex:1">Choose from band images</button></div></div><div class="onb-label">OR ADD A NEW IMAGE</div>' : '') +
+    '<div class="fly-row"><label class="onb-secondary med-pick" style="margin:0;flex:1;text-align:center">Photo library<input type="file" class="med-file" accept="' + accept + '" style="display:none"></label>' +
+    '<label class="onb-secondary med-pick-file" style="margin:0;flex:1;text-align:center">Choose a file<input type="file" class="med-file-any" style="display:none"></label></div>' +
+    '<div class="onb-muted med-files-help">Artwork in Dropbox or another app? Save a copy to your phone first (in Dropbox: ⋮ → Export → Save to device), then tap <b>Choose a file</b> and pick it from Downloads. JPEG, PNG or WebP.</div>' +
     '<div class="onb-error med-error" style="display:none"></div><div class="onb-muted med-help-format" style="display:none"></div>' +
     '<div class="med-stage" style="display:none"><canvas class="med-preview"></canvas>' +
-      (slot === 'logo' ? '<div class="onb-muted">Shown on dark and light backgrounds — a transparent PNG keeps its shape.</div>' : '<label class="onb-label">ZOOM<input type="range" class="med-zoom" min="1" max="4" step="0.05" value="1"></label><div class="onb-muted">Drag the picture to choose what shows.</div>') +
+      (slot === 'home' ? '<div class="fly-seg med-fitseg"><button type="button" class="med-fit" data-v="fill" aria-pressed="true">Fill the frame</button><button type="button" class="med-fit" data-v="fit" aria-pressed="false">Show the whole photo</button></div>' : '') +
+      (slot === 'logo' ? '<div class="onb-muted">Shown on dark and light backgrounds — a transparent PNG keeps its shape.</div>' : '<label class="onb-label med-zoom-wrap">ZOOM<input type="range" class="med-zoom" min="1" max="4" step="0.05" value="1"></label><div class="onb-muted med-drag-hint">Drag the picture to choose what shows. The preview has the same shape as ' + (slot === 'home' ? 'Home on this phone' : 'the slot') + '.</div>') +
     '</div>' +
-    '<label class="med-check"><input type="checkbox" class="med-rights"> I took or made this image, or have permission to use it (this includes artwork made with AI tools).</label>' +
+    '<div class="med-new-only"><label class="med-check"><input type="checkbox" class="med-rights"> I took or made this image, or have permission to use it (this includes artwork made with AI tools).</label>' +
     '<label class="med-check"><input type="checkbox" class="med-ai"> Made with an AI tool</label>' +
-    '<label class="onb-label">CREDIT (optional)<input class="onb-input med-credit" maxlength="120" placeholder="Photographer or artist"></label>' +
+    '<label class="onb-label">CREDIT (optional)<input class="onb-input med-credit" maxlength="120" placeholder="Photographer or artist"></label></div>' +
     '<button type="button" class="onb-primary med-save" disabled>Save</button>' +
-    _ootOnbHelp(slot === 'home' ? 'Change band photo' : 'About this image', copy.help + ' Accepted: JPEG, PNG (keeps transparency) and WebP. The original is kept so you can re-crop later.') + '</div>';
+    _ootOnbHelp(slot === 'home' ? 'Change band photo' : 'About this image', copy.help + ' Accepted: JPEG, PNG (keeps transparency) and WebP. The original is kept so you can reframe it later without uploading again.') + '</div>';
   ov.style.display = 'flex';
-  ov.querySelector('.med-close').onclick = function(){ ov.remove(); _ootMedia = null; };
-  ov.onclick = function(e){ if(e.target === ov){ ov.remove(); _ootMedia = null; } };
+  var close = function(){ ov.remove(); _ootMedia = null; };
+  ov.querySelector('.med-close').onclick = close;
+  ov.onclick = function(e){ if(e.target === ov) close(); };
   var err = ov.querySelector('.med-error'), fmt = ov.querySelector('.med-help-format');
-  ov.querySelector('.med-file').onchange = function(){
-    var f = this.files && this.files[0];
+  var showStage = function(){ ov.querySelector('.med-stage').style.display = 'block'; ov.querySelector('.med-new-only').style.display = _ootMedia.source && _ootMedia.source.kind === 'asset' ? 'none' : 'block'; _ootMediaSyncFit(); _ootMediaDrawPreview(); _ootMediaUpdateSave(); };
+  var onFile = function(input){
+    var f = input.files && input.files[0];
     err.style.display = 'none'; fmt.style.display = 'none';
     var chk = window.OOT_MEDIA.checkFile(f);
     if(!chk.ok){ err.textContent = chk.message; err.style.display = 'block'; if(chk.help){ fmt.textContent = chk.help; fmt.style.display = 'block'; } return; }
     window.OOT_MEDIA.fileToImage(f).then(function(img){
-      _ootMedia.img = img; _ootMedia.zoom = 1; _ootMedia.cx = 0.5; _ootMedia.cy = 0.5;
-      ov.querySelector('.med-stage').style.display = 'block';
-      _ootMediaDrawPreview();
-      _ootMediaUpdateSave();
+      if(!_ootMedia) return;
+      _ootMedia.img = img; _ootMedia.zoom = 1; _ootMedia.cx = 0.5; _ootMedia.cy = 0.5; _ootMedia.fit = false; _ootMedia.source = { kind: 'file' };
+      showStage();
     }, function(e){ err.textContent = e.message; err.style.display = 'block'; if(e.help){ fmt.textContent = e.help; fmt.style.display = 'block'; } });
   };
+  ov.querySelector('.med-file').onchange = function(){ onFile(this); };
+  ov.querySelector('.med-file-any').onchange = function(){ onFile(this); };
+  /** Start from an image the band already has (no upload): its kept original, with its saved Home framing. */
+  var useAsset = function(assetId){
+    err.style.display = 'none';
+    Promise.all([window.OOT_MEDIA.loadAsset(db, _ootMedia.bandId, assetId), window.OOT_MEDIA.loadOriginal(db, _ootMedia.bandId, assetId).then(window.OOT_MEDIA.loadImage)]).then(function(r){
+      if(!_ootMedia) return;
+      var a = r[0], c = (a.crops || {}).home || null;
+      _ootMedia.img = r[1]; _ootMedia.source = { kind: 'asset', assetId: assetId };
+      _ootMedia.fit = !!(c && c.fit); _ootMedia.zoom = c && c.zoom ? c.zoom : 1; _ootMedia.cx = c && c.cx != null ? c.cx : 0.5; _ootMedia.cy = c && c.cy != null ? c.cy : 0.5;
+      var z = ov.querySelector('.med-zoom'); if(z) z.value = _ootMedia.zoom;
+      showStage();
+    }, function(){ err.textContent = 'That image couldn\'t be loaded.'; err.style.display = 'block'; });
+  };
+  if(ov.querySelector('.med-reframe')) ov.querySelector('.med-reframe').onclick = function(){ useAsset(cur.assetId); };
+  if(ov.querySelector('.med-library')) ov.querySelector('.med-library').onclick = function(){
+    window.OOT_MEDIA.listAssets(db, _ootMedia.bandId).then(function(list){
+      list = list.filter(function(a){ return a.kind === 'photo' || a.kind === 'artwork'; });
+      var box = document.createElement('div'); box.className = 'med-grid med-lib';
+      box.innerHTML = list.map(function(a){ return '<button type="button" class="med-asset" data-asset="' + _ootE(a.assetId) + '"><span>' + _ootE(({photo:'Band photo',artwork:'Artwork'})[a.kind]) + (a.assetId === cur.assetId ? ' · on Home now' : '') + (a.source === 'ai' ? ' · AI' : '') + '</span><span>' + a.width + '×' + a.height + (a.credit ? ' · ' + _ootE(a.credit) : '') + '</span></button>'; }).join('');
+      var host = ov.querySelector('.med-current'); var old = host.querySelector('.med-lib'); if(old) old.remove(); host.appendChild(box);
+      box.querySelectorAll('.med-asset').forEach(function(b){ b.onclick = function(){ useAsset(b.getAttribute('data-asset')); }; });
+    });
+  };
+  ov.querySelectorAll('.med-fit').forEach(function(b){ b.onclick = function(){ _ootMedia.fit = b.getAttribute('data-v') === 'fit'; _ootMediaSyncFit(); _ootMediaDrawPreview(); }; });
   var zoom = ov.querySelector('.med-zoom');
   if(zoom) zoom.oninput = function(){ _ootMedia.zoom = Number(zoom.value); _ootMediaDrawPreview(); };
   _ootDragPan(ov.querySelector('.med-preview'), function(dx, dy){
-    if(!_ootMedia || !_ootMedia.img || slot === 'logo') return;
+    if(!_ootMedia || !_ootMedia.img || slot === 'logo' || _ootMedia.fit) return;
     var c = _ootMediaCrop();
     _ootMedia.cx = Math.min(1, Math.max(0, _ootMedia.cx - dx * c.w));
     _ootMedia.cy = Math.min(1, Math.max(0, _ootMedia.cy - dy * c.h));
@@ -30949,11 +31028,25 @@ function _ootOpenMediaEditor(slot, opts){
   ov.querySelector('.med-rights').onchange = _ootMediaUpdateSave;
   ov.querySelector('.med-save').onclick = _ootMediaSave;
 }
-function _ootMediaSlotAspect(){ var s = _ootMedia.slot; return s === 'home' ? 4/3 : s === 'portrait' ? 1 : s === 'artwork' ? null : null; }
+function _ootMediaSyncFit(){
+  var ov = document.getElementById('oot-media'); if(!ov || !_ootMedia) return;
+  ov.querySelectorAll('.med-fit').forEach(function(x){ x.setAttribute('aria-pressed', String((x.getAttribute('data-v') === 'fit') === !!_ootMedia.fit)); });
+  var zw = ov.querySelector('.med-zoom-wrap'), dh = ov.querySelector('.med-drag-hint');
+  if(zw) zw.style.display = _ootMedia.fit ? 'none' : ''; if(dh) dh.style.display = _ootMedia.fit ? 'none' : '';
+}
+function _ootMediaSlotAspect(){ return _ootMedia.aspect || null; }
 function _ootMediaCrop(){
   var img = _ootMedia.img; var a = _ootMediaSlotAspect();
-  return a ? window.OOT_MEDIA.cropFromZoom(a, img.naturalWidth, img.naturalHeight, _ootMedia.zoom, _ootMedia.cx, _ootMedia.cy) : { x: 0, y: 0, w: 1, h: 1 };
+  if(_ootMedia.fit || !a) return { x: 0, y: 0, w: 1, h: 1 };
+  return window.OOT_MEDIA.cropFromZoom(a, img.naturalWidth, img.naturalHeight, _ootMedia.zoom, _ootMedia.cx, _ootMedia.cy);
 }
+/** What gets saved: the rectangle plus how to show it (frame shape, fill or whole photo, zoom/position for reframing later). */
+function _ootMediaCropRecord(){
+  var c = Object.assign({}, _ootMediaCrop());
+  if(_ootMedia.slot === 'home'){ c.aspect = _ootMedia.aspect; c.fit = !!_ootMedia.fit; c.zoom = _ootMedia.zoom; c.cx = _ootMedia.cx; c.cy = _ootMedia.cy; }
+  return c;
+}
+/** Draws exactly what Home will show: the frame's shape; whole-photo mode shows the soft backdrop too. */
 function _ootMediaDrawPreview(){
   var ov = document.getElementById('oot-media'); if(!ov || !_ootMedia || !_ootMedia.img) return;
   var cv = ov.querySelector('.med-preview'), img = _ootMedia.img;
@@ -30966,25 +31059,50 @@ function _ootMediaDrawPreview(){
   }
   var w = 600, h = a ? Math.round(600 / a) : Math.round(600 * img.naturalHeight / img.naturalWidth);
   cv.width = w; cv.height = h;
+  var ctx = cv.getContext('2d');
+  if(_ootMedia.fit){
+    _ootDrawWholePhoto(ctx, img, w, h);
+    return;
+  }
   var c = _ootMediaCrop();
-  cv.getContext('2d').drawImage(img, c.x * img.naturalWidth, c.y * img.naturalHeight, c.w * img.naturalWidth, c.h * img.naturalHeight, 0, 0, w, h);
+  ctx.drawImage(img, c.x * img.naturalWidth, c.y * img.naturalHeight, c.w * img.naturalWidth, c.h * img.naturalHeight, 0, 0, w, h);
+}
+/** Whole photo centred, with a darkened, blurred copy filling the rest of the frame edge to edge. */
+function _ootDrawWholePhoto(ctx, img, w, h){
+  var iw = img.naturalWidth, ih = img.naturalHeight;
+  var cover = Math.max(w / iw, h / ih), contain = Math.min(w / iw, h / ih);
+  ctx.save(); try { ctx.filter = 'blur(14px) brightness(0.55)'; } catch(e){}
+  ctx.drawImage(img, (w - iw * cover) / 2, (h - ih * cover) / 2, iw * cover, ih * cover);
+  ctx.restore();
+  ctx.drawImage(img, (w - iw * contain) / 2, (h - ih * contain) / 2, iw * contain, ih * contain);
 }
 function _ootMediaUpdateSave(){
   var ov = document.getElementById('oot-media'); if(!ov) return;
-  ov.querySelector('.med-save').disabled = !(_ootMedia && _ootMedia.img && ov.querySelector('.med-rights').checked);
+  var fromAsset = _ootMedia && _ootMedia.source && _ootMedia.source.kind === 'asset';
+  var btn = ov.querySelector('.med-save');
+  btn.disabled = !(_ootMedia && _ootMedia.img && (fromAsset || ov.querySelector('.med-rights').checked));
+  btn.textContent = fromAsset ? 'Use this framing' : 'Save';
 }
 function _ootMediaSave(){
   var ov = document.getElementById('oot-media'), m = _ootMedia; if(!ov || !m || !m.img) return;
+  // Never save into a band other than the one this editor was opened in.
+  if(String(m.bandId) !== String(_ootBandIdNow())){ ov.remove(); _ootMedia = null; toast('Not saved — you switched bands. Open the photo again in this band.', {tone:'error', duration:5000}); return; }
   var btn = ov.querySelector('.med-save'); btn.disabled = true; btn.textContent = 'Saving…';
-  var bandId = _ootBandIdNow();
-  var slots = {};
-  if(m.slot === 'home' || m.slot === 'portrait') slots[m.slot] = _ootMediaCrop();
-  if(m.slot === 'logo') slots.logo = { x: 0, y: 0, w: 1, h: 1 };
-  window.OOT_MEDIA.saveAsset({ db: db, bandId: bandId, memberId: ME, kind: m.kind, image: m.img, slots: slots,
-    rights: ov.querySelector('.med-rights').checked, credit: ov.querySelector('.med-credit').value, source: ov.querySelector('.med-ai').checked ? 'ai' : 'upload' })
-  .then(function(res){
+  var bandId = m.bandId;
+  var crop = _ootMediaCropRecord();
+  var saved;
+  if(m.source && m.source.kind === 'asset'){
+    saved = window.OOT_MEDIA.recrop({ db: db, bandId: bandId, assetId: m.source.assetId, slot: 'home', crop: crop, memberId: ME }).then(function(){ return { assetId: m.source.assetId }; });
+  } else {
+    var slots = {};
+    if(m.slot === 'home' || m.slot === 'portrait') slots[m.slot] = m.slot === 'home' ? crop : _ootMediaCrop();
+    if(m.slot === 'logo') slots.logo = { x: 0, y: 0, w: 1, h: 1 };
+    saved = window.OOT_MEDIA.saveAsset({ db: db, bandId: bandId, memberId: ME, kind: m.kind, image: m.img, slots: slots,
+      rights: ov.querySelector('.med-rights').checked, credit: ov.querySelector('.med-credit').value, source: ov.querySelector('.med-ai').checked ? 'ai' : 'upload' });
+  }
+  saved.then(function(res){
     var next = Promise.resolve();
-    if(m.slot === 'home') next = window.OOT_MEDIA.setBranding(db, bandId, { homePhoto: { assetId: res.assetId } }, ME);
+    if(m.slot === 'home') next = window.OOT_MEDIA.setBranding(db, bandId, { homePhoto: { assetId: res.assetId, fit: !!crop.fit, at: Date.now() } }, ME);
     if(m.slot === 'logo') next = window.OOT_MEDIA.setBranding(db, bandId, { logo: { assetId: res.assetId } }, ME);
     if(m.slot === 'portrait') next = db.doc('bands/' + bandId + '/members/' + ME).update({ portraitAssetId: res.assetId });
     return next.then(function(){ return res; });
@@ -30993,9 +31111,8 @@ function _ootMediaSave(){
     ov.remove(); _ootMedia = null;
     toast(({ home: 'Band photo saved — it\'s on everyone\'s Home', logo: 'Band logo saved', portrait: 'Portrait saved', artwork: 'Artwork saved' })[m.slot], {tone:'success'});
     if(m.onSaved) m.onSaved(res.assetId);
-  }, function(err){ btn.disabled = false; btn.textContent = 'Save'; _ootBandWriteFailed(err, 'image'); });
+  }, function(err){ btn.disabled = false; _ootMediaUpdateSave(); _ootBandWriteFailed(err, 'image'); });
 }
-/** Drag-to-pan on a canvas: calls fn(dxFraction, dyFraction). */
 function _ootDragPan(el, fn){
   if(!el) return;
   var last = null;

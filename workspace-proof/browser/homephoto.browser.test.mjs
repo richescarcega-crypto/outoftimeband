@@ -1,0 +1,225 @@
+// Browser tests: the Home band photo on a phone-width screen (Galaxy S26 Ultra class).
+// Local emulators, fictional bands and images; everything through the screens unless named.
+//
+// Shortcuts that remain (named, per CLAUDE.md):
+//   - `?accounts=1` and the emulator test build;
+//   - image files are handed to the picker with setInputFiles (a person picks them from the
+//     photo library, or from Files → Downloads with "Choose a file");
+//   - a phone is emulated with Playwright (412×915 CSS px, touch, device scale 3.5; also 384
+//     and 360 wide). Real Galaxy results are recorded separately, not here;
+//   - HP2 switches bands with page.evaluate(_ootOnbOpenBand) while the chooser is open: on a
+//     phone the chooser covers the band bar, so this stands in for a switch arriving from
+//     elsewhere (e.g. a notice);
+//   - HP1 turns on the app's light theme with page.evaluate (body.light), as Display Mode does.
+//
+// Run with: npm run test:browser
+
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
+import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, listDocs, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
+import { configureHarness, waitForToast, newMusicianPage, openApp } from './app-page.mjs';
+import { journeys } from './journeys.mjs';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+let testEnv, server, browser;
+const J = journeys(() => server);
+const FIX = path.join(path.dirname(new URL(import.meta.url).pathname), 'fixtures', 'media');
+const GALAXY = { viewport: { width: 412, height: 915 }, deviceScaleFactor: 3.5, isMobile: true, hasTouch: true };
+const SAMPLES = path.join(REPO_ROOT, 'docs', 'audit', '2026-11-29-app-audit', 'samples', 'homephoto');
+
+const homeLayout = (page) => page.evaluate(() => {
+  const r = (el) => { if (!el) return null; const b = el.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height, right: b.right, bottom: b.bottom }; };
+  const slot = document.getElementById('oot-home-photo');
+  return { row: r(document.getElementById('home-social-row')), slot: r(slot), img: r(slot && slot.querySelector('img')), pill: r(slot && slot.querySelector('.oot-home-photo-change')), fit: slot && slot.getAttribute('data-fit'), src: slot && (slot.querySelector('img') || {}).src };
+});
+function assertEdgeToEdge(L, label) {
+  assert.ok(Math.abs(L.img.x - L.slot.x) < 1 && Math.abs(L.img.right - L.slot.right) < 1, label + ': photo fills the panel edge to edge ' + JSON.stringify(L));
+  assert.ok(Math.abs(L.slot.x - L.row.x) < 2 && Math.abs(L.slot.right - L.row.right) < 2, label + ': panel fills its container');
+  if (L.pill) {
+    assert.ok(L.pill.right <= L.slot.right && L.pill.bottom <= L.slot.bottom && L.pill.x > L.slot.x + L.slot.w / 2 && L.pill.y > L.slot.y + L.slot.h / 2, label + ': pill over the lower-right corner of the photo');
+    assert.ok(L.pill.h < 34, label + ': pill on one line');
+  }
+}
+/** Colours seen at the far left and far right of the Home photo (from a real screenshot). */
+async function edgeColours(page) {
+  const L = await homeLayout(page);
+  const png = await page.screenshot({ clip: { x: L.slot.x, y: L.slot.y, width: L.slot.w, height: L.slot.h } });
+  return page.evaluate(async (b64) => {
+    const img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode();
+    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+    // Scan a band across the middle row for the fixture's yellow (left end) and cyan (right end) bars.
+    const row = x.getImageData(0, Math.floor(img.height / 2), img.width, 1).data;
+    let yellow = -1, cyan = -1;
+    for (let i = 0; i < img.width; i++) { const r = row[i * 4], g = row[i * 4 + 1], bl = row[i * 4 + 2]; if (r > 200 && g > 200 && bl < 90 && yellow < 0) yellow = i / img.width; if (r < 90 && g > 200 && bl > 200) cyan = i / img.width; }
+    return { yellow, cyan };
+  }, png.toString('base64'));
+}
+async function bandId(name) {
+  let id = null;
+  await testEnv.withSecurityRulesDisabled(async (ctx) => { const qs = await ctx.firestore().collection('bands').where('name', '==', name).get(); id = qs.docs[0] && qs.docs[0].id; });
+  return id;
+}
+const media = async (b) => Object.keys(await listDocs(testEnv, `bands/${b}/media`)).length;
+async function closeChooser(page) { await page.click('#oot-media .med-close'); await page.waitForSelector('#oot-media', { state: 'detached' }); }
+
+before(async () => {
+  if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
+  fs.mkdirSync(SAMPLES, { recursive: true });
+  testEnv = await initTestEnv();
+  server = await startTestAppServer({ projectId: PROJECT_ID, firestorePort: FIRESTORE.port, authPort: AUTH.port });
+  browser = await chromium.launch();
+  configureHarness({ browser, origin: server.origin });
+});
+after(async () => {
+  if (browser) await browser.close();
+  if (server) await server.close();
+  if (testEnv) await testEnv.cleanup();
+});
+
+test('HP1 Galaxy width: add a six-person photo from a file, whole photo shown edge to edge with the pill over the corner; tap the photo or the pill (cancel keeps it); reframe and restore without uploading again; survives reopening', async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const rich = await J.phone('HP1-rich', [], null, GALAXY);
+  await J.startBand(rich, 'Rich Rocker', 'rich@example.test', 'Out of Time Preview');
+  const B = await bandId('Out of Time Preview');
+  await J.openTab(rich.page, 'home', '#oot-home-photo');
+  assert.match(await rich.page.innerText('#oot-home-photo'), /Add band photo/, 'a new band starts with Add band photo');
+  await rich.page.click('#oot-home-photo .oot-home-photo-add');
+  await rich.page.waitForSelector('#oot-media[data-slot="home"]');
+  const chooser = await rich.page.innerText('#oot-media');
+  assert.match(chooser, /Shows on everyone's Home in Out of Time Preview\. Saved flyers keep their own picture\./);
+  assert.match(chooser, /Photo library\s+Choose a file/);
+  assert.match(chooser, /Artwork in Dropbox or another app\? Save a copy to your phone first .* then tap Choose a file and pick it from Downloads\./);
+  assert.equal(await rich.page.getAttribute('#oot-media .med-file-any', 'accept'), null, '"Choose a file" is not limited to the photo picker');
+  // "Choose a file" → the image saved in Downloads.
+  await rich.page.setInputFiles('#oot-media .med-file-any', path.join(FIX, 'group-six-landscape.jpg'));
+  await rich.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+  const shape = await rich.page.evaluate(() => { const c = document.querySelector('#oot-media .med-preview'); const r = document.getElementById('home-social-row').getBoundingClientRect(); return { preview: c.width / c.height, panel: r.width / r.height }; });
+  assert.ok(Math.abs(shape.preview - shape.panel) < 0.02, 'the preview has the Home panel\'s shape: ' + JSON.stringify(shape));
+  await rich.page.click('#oot-media .med-fit[data-v="fit"]');
+  await rich.page.check('#oot-media .med-rights');
+  await rich.page.click('#oot-media .med-save');
+  await waitForToast(rich.page, (t) => t.text.startsWith('Band photo saved'));
+  await rich.page.waitForSelector('#oot-home-photo[data-fit="whole"] img.oot-home-photo-img');
+  await rich.page.waitForTimeout(600);
+  for (const w of [412, 384, 360]) {
+    await rich.page.setViewportSize({ width: w, height: Math.round(w * 2.22) });
+    await rich.page.waitForTimeout(600);
+    assertEdgeToEdge(await homeLayout(rich.page), w + 'px');
+  }
+  await rich.page.setViewportSize(GALAXY.viewport); await rich.page.waitForTimeout(600);
+  const ends = await edgeColours(rich.page);
+  assert.ok(ends.yellow >= 0 && ends.cyan >= 0 && ends.yellow < ends.cyan, 'both end musicians (yellow and cyan edges) are visible: ' + JSON.stringify(ends));
+  await rich.page.screenshot({ path: path.join(SAMPLES, 'galaxy-412-whole-photo.png') });
+  // Light theme: the pill stays readable.
+  await rich.page.evaluate(() => document.body.classList.add('light'));
+  const pill = await rich.page.evaluate(() => { const s = getComputedStyle(document.querySelector('#oot-home-photo .oot-home-photo-change')); return { c: s.color, bg: s.backgroundColor }; });
+  assert.deepEqual(pill, { c: 'rgb(255, 255, 255)', bg: 'rgba(8, 14, 28, 0.78)' }, 'white on a dark translucent pill in either theme');
+  await rich.page.screenshot({ path: path.join(SAMPLES, 'galaxy-412-light-theme.png') });
+  await rich.page.evaluate(() => document.body.classList.remove('light'));
+  const before = (await homeLayout(rich.page)).src;
+
+  // Tap the photo itself → the same chooser (never the old 20-image gallery). Cancel keeps the photo.
+  await rich.page.click('#oot-home-photo img.oot-home-photo-img');
+  await rich.page.waitForSelector('#oot-media[data-slot="home"] .med-current');
+  assert.equal(await rich.page.locator('#band-image-modal.on').count(), 0, 'old Band Image gallery not opened');
+  await closeChooser(rich.page);
+  assert.equal((await homeLayout(rich.page)).src, before, 'cancel keeps the current photo');
+  // Tap the pill → same chooser. Cancel keeps it.
+  await rich.page.click('#oot-home-photo .oot-home-photo-change');
+  await rich.page.waitForSelector('#oot-media[data-slot="home"] .med-current');
+  await closeChooser(rich.page);
+  assert.equal((await homeLayout(rich.page)).src, before);
+
+  // Reframe (no upload): fill the frame, zoomed in.
+  await rich.page.click('#oot-home-photo img.oot-home-photo-img');
+  await rich.page.click('#oot-media .med-reframe');
+  await rich.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+  assert.equal(await rich.page.isVisible('#oot-media .med-rights'), false, 'no new upload, so no rights question');
+  await rich.page.click('#oot-media .med-fit[data-v="fill"]');
+  await rich.page.fill('#oot-media .med-zoom', '1.6');
+  assert.equal(await rich.page.innerText('#oot-media .med-save'), 'Use this framing');
+  await rich.page.click('#oot-media .med-save');
+  await waitForToast(rich.page, (t) => t.text.startsWith('Band photo saved') && t.at > Date.now() - 4000);
+  await rich.page.waitForSelector('#oot-home-photo[data-fit="fill"]', { timeout: 15000 });
+  assert.equal(await media(B), 1, 'reframing made no new upload');
+  // Restore the original (whole photo) the same way.
+  await rich.page.click('#oot-home-photo .oot-home-photo-change');
+  await rich.page.click('#oot-media .med-reframe');
+  await rich.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+  await rich.page.click('#oot-media .med-fit[data-v="fit"]');
+  await rich.page.click('#oot-media .med-save');
+  await rich.page.waitForSelector('#oot-home-photo[data-fit="whole"]', { timeout: 15000 });
+  assert.equal(await media(B), 1);
+  // Reopen the app: photo and framing persist.
+  await rich.page.reload();
+  await J.homeShows(rich.page, 'Out of Time Preview');
+  await rich.page.waitForSelector('#oot-home-photo[data-fit="whole"] img.oot-home-photo-img', { timeout: 20000 });
+  await rich.page.waitForTimeout(600);
+  assertEdgeToEdge(await homeLayout(rich.page), 'after reopening');
+  await rich.ctx.close();
+});
+
+test('HP2 a new band sees only its own images; a pending selection can\'t land in the other band after a switch', async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const rich = await J.phone('HP2-rich', [], null, GALAXY);
+  await J.startBand(rich, 'Rich Rocker', 'rich@example.test', 'Out of Time Preview');
+  await rich.page.click('#oot-home-photo .oot-home-photo-add');
+  await rich.page.setInputFiles('#oot-media .med-file', path.join(FIX, 'group-six-landscape.jpg'));
+  await rich.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+  await rich.page.check('#oot-media .med-rights');
+  await rich.page.click('#oot-media .med-save');
+  await rich.page.waitForSelector('#oot-home-photo img.oot-home-photo-img', { timeout: 20000 });
+  // A second band, started from the Home menu: neutral, Add band photo.
+  await J.openTab(rich.page, 'home', '#home-menu-btn');
+  await rich.page.click('#home-menu-btn');
+  await rich.page.locator('button:visible', { hasText: 'Create another band' }).click();
+  await J.waitOnb(rich.page, 'create-band');
+  await rich.page.fill('#oot-onboard .onb-band-name', 'Fresh Test Band');
+  await rich.page.click('#oot-onboard .onb-create-band');
+  await J.homeShows(rich.page, 'Fresh Test Band');
+  await rich.page.waitForSelector('#oot-home-photo .oot-home-photo-add');
+  const P = await bandId('Out of Time Preview'), F = await bandId('Fresh Test Band');
+  // Its first upload, then "Choose from band images" lists only its own.
+  await rich.page.click('#oot-home-photo .oot-home-photo-add');
+  await rich.page.setInputFiles('#oot-media .med-file', path.join(FIX, 'alpha-band-photo.jpg'));
+  await rich.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+  await rich.page.check('#oot-media .med-rights');
+  await rich.page.click('#oot-media .med-save');
+  await rich.page.waitForSelector('#oot-home-photo img.oot-home-photo-img', { timeout: 20000 });
+  await rich.page.click('#oot-home-photo img.oot-home-photo-img');
+  await rich.page.click('#oot-media .med-library');
+  await rich.page.waitForSelector('#oot-media .med-asset');
+  assert.equal(await rich.page.locator('#oot-media .med-asset').count(), 1, 'only this band\'s image');
+  assert.match(await rich.page.innerText('#oot-media .med-asset'), /Band photo · on Home now\s+3000×2000|Band photo · on Home now\s+2400×1600/);
+  // Pending selection, then a switch to the other band: the chooser closes; nothing lands there.
+  await rich.page.setInputFiles('#oot-media .med-file', path.join(FIX, 'portrait-avery.jpg'));
+  await rich.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+  await rich.page.check('#oot-media .med-rights');
+  const beforeP = await listDocs(testEnv, `bands/${P}/branding`);
+  await rich.page.evaluate((pid) => { const b = OOT_ONB.bands.find((x) => x.bandId === pid); _ootOnbOpenBand(b); }, P);
+  await J.homeShows(rich.page, 'Out of Time Preview');
+  assert.equal(await rich.page.locator('#oot-media').count(), 0, 'the chooser closed with the switch');
+  assert.equal(await rich.page.evaluate(() => _ootMedia), null, 'no pending selection kept');
+  assert.equal(await media(P), 1, 'nothing saved into the other band');
+  assert.deepEqual(await listDocs(testEnv, `bands/${P}/branding`), beforeP);
+  assert.equal(await media(F), 1, 'and nothing extra in the first band');
+  await rich.ctx.close();
+});
+
+test('HL1 Out of Time (r968): tapping its Home photo still opens its own gallery of 20 images, all loaded', async () => {
+  const p = await newMusicianPage('HL1', server.origin);
+  await openApp(p.page, '', server.origin);
+  await p.page.click('#home-menu-btn');
+  await p.page.locator('button', { hasText: 'Band Image' }).first().click();
+  await p.page.waitForSelector('#band-image-modal.on');
+  await p.page.waitForTimeout(1500);
+  const tiles = await p.page.$$eval('#band-image-modal button[data-pref] img', (ims) => ims.map((i) => i.complete && i.naturalWidth > 0));
+  assert.equal(tiles.length, 20);
+  assert.ok(tiles.every(Boolean), 'every offered image has loaded');
+  await p.ctx.close();
+});

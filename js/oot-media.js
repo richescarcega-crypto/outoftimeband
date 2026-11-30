@@ -134,7 +134,11 @@
   function renderSlot(img, slot, crop, alpha) {
     var spec = SLOTS[slot];
     var iw = img.naturalWidth, ih = img.naturalHeight;
-    var c0 = spec.aspect ? clampCrop(crop || defaultCrop(spec.aspect, iw, ih), spec.aspect, iw, ih) : { x: 0, y: 0, w: 1, h: 1 };
+    // A crop may carry the frame's own shape (crop.aspect: the Home panel on this phone) and
+    // "show the whole photo" (crop.fit): then the whole image is kept and Home fills around it.
+    var aspect = crop && crop.aspect ? Number(crop.aspect) : spec.aspect;
+    var c0 = (crop && crop.fit) || !aspect ? { x: 0, y: 0, w: 1, h: 1 } : clampCrop(crop || defaultCrop(aspect, iw, ih), aspect, iw, ih);
+    if (crop) ['aspect', 'fit', 'zoom', 'cx', 'cy'].forEach(function (k) { if (crop[k] != null) c0[k] = crop[k]; });
     var sw = c0.w * iw, sh = c0.h * ih;
     var outW = Math.min(spec.width, sw), outH = outW * sh / sw;
     var c = canvasFor(outW, outH);

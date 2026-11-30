@@ -737,3 +737,51 @@ None of that is possible or wanted in this build. No real accounts were touched.
   - Cross-band unread counts for chat would need listeners in every band.
 - [ ] **NOT-4** *(C)* Quiet hours and On stage use the settings of the band on screen for notices arriving from other bands.
 
+## Home band photo on Rich's Galaxy S26 Ultra (staging `65fcc8b`, 2026-11-30)
+
+Rich uploaded Out of Time's six-person artwork to a staging band and found three problems through normal use.
+
+| # | Rich saw | Cause (traced) | Fixed |
+|---|---|---|---|
+| HP-1 | Tapping **Change photo** opened the new chooser, but tapping the **photo itself** opened the old **Band Image** page: 20 blank boxes, Dismiss / Select | r968's Home handler (r297) opens the 20-image gallery on any tap in the photo area that isn't a button. The staging build doesn't ship Out of Time's 20 images, so the boxes were blank. | In private bands every old Band Image entry (photo tap, chat header, menu) opens the band's own chooser. Members get a larger view and "Only the bandleader can change the band photo". r968 keeps its gallery. Any gallery image that fails to load is now removed and can't be selected. |
+| HP-2 | The photo stopped short of the right edge; the pill sat in the blank strip | The pill was laid out **beside** the photo instead of over it. After the page settled at the phone's width, the photo was pushed ~30 px left and the pill hung off the edge, wrapping to two lines. Reproduced at 360/384/412/448 px. | Photo and pill are pinned. The photo fills the panel; the pill floats over the lower-right corner on one line, white on a dark translucent pill (readable on light and dark artwork, either theme). |
+| HP-2b | (same test) A wide group photo lost the people at both ends | Home's panel is ~1.1:1 on these phones, but photos were framed at 4:3, then trimmed again to fit. | The crop preview now has the panel's real shape. **Fill the frame** or **Show the whole photo** (the whole image, with a soft blurred copy filling the rest edge to edge). Both ends stay visible (checked from screenshot pixels). |
+| HP-3 | Choosing an image went straight to **Search Google Photos**; no Browse/Dropbox | The picker accepted images only, so Android offered its photo picker. | Two actions: **Photo library** (as before) and **Choose a file** (no type limit, so Android can offer its file browser), plus a help line on saving a copy from Dropbox to Downloads. Unsupported files are refused with help. |
+
+**Also built:**
+- An existing Home photo offers **Reframe this photo** (from the kept original, no new upload, no rights question) and **Choose from band images** (only this band's).
+- The chooser says where the change will appear.
+- It is tied to the band it was opened in: a switch closes it and nothing lands in the other band.
+
+**Automated results** (Playwright emulating a 412×915 phone, scale 3.5, touch; also 384 and 360 wide):
+- **HP1:**
+  - add from "Choose a file"
+  - whole photo, edge to edge, pill over the corner at three widths
+  - both ends visible
+  - light theme pill colours
+  - photo tap and pill tap each open the chooser; cancel keeps the photo
+  - reframe (fill, zoom 1.6) and restore the whole photo with no new upload
+  - reopen: photo and framing persist
+- **HP2:**
+  - a new band starts with Add band photo and sees only its own images
+  - a pending selection is dropped on a band switch, with nothing saved to either band
+- **HL1:** r968's gallery still shows its 20 images, all loaded.
+
+**Shortcuts:**
+- files handed to the picker
+- band switch with the chooser open via `page.evaluate` (the chooser covers the band bar on a phone)
+- light theme set with `page.evaluate`
+
+**Screenshots:**
+- [Galaxy width, whole photo](samples/homephoto/galaxy-412-whole-photo.png)
+- [Light theme](samples/homephoto/galaxy-412-light-theme.png)
+
+### Physical phone (pending — Rich's Galaxy S26 Ultra on `oot-staging`)
+
+- [ ] **HP-P1** Tap the photo → the band's chooser (not 20 boxes). Cancel → same photo.
+- [ ] **HP-P2** Tap **Change photo** → same chooser. Cancel → same photo.
+- [ ] **HP-P3** Photo edge to edge, pill over the lower-right corner on one line.
+- [ ] **HP-P4** **Show the whole photo**: all six people visible. **Fill the frame** with zoom; then Reframe back to the whole photo.
+- [ ] **HP-P5** **Choose a file** opens Android's file browser. Pick an image from Downloads, save. Does Dropbox appear in that browser's menu? (Only claim direct Dropbox selection if it does.)
+- [ ] **HP-P6** Close the app fully, reopen: same photo and framing.
+
