@@ -46,24 +46,35 @@ const shot = async (page, name) => { await hideToast(page); await page.waitForTi
 const monthsFrom = (d) => { const n = new Date(); return (d.getFullYear() - n.getFullYear()) * 12 + d.getMonth() - n.getMonth(); };
 const ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 async function openDay(page, d) {
-  await J.openTab(page, 'cal', '#sc-cal .dc');
+  await J.openTab(page, 'cal', '#calendar-hero');
   if (await page.locator('#cal-viewseg button[data-v="month"][aria-pressed="false"]').count()) await page.click('#cal-viewseg button[data-v="month"]');
+  await page.waitForSelector('#sc-cal .dc', { state: 'visible' });
   await J.toMonth(page, monthsFrom(d));
   await page.locator('#sc-cal .dc', { has: page.locator('.dn', { hasText: new RegExp('^' + d.getDate() + '$') }) }).first().click();
   await page.waitForTimeout(500);
 }
 /** Calendar → Agenda: the rows of one date, as the person reads them. */
 async function agendaDay(page, d) {
-  await J.openTab(page, 'cal', '#sc-cal .dc');
+  await J.openTab(page, 'cal', '#calendar-hero');
   await page.evaluate(() => { try { closeDayDrawer(); } catch (e) {} });
   await page.click('#cal-viewseg button[data-v="agenda"]');
   await page.waitForSelector('#cal-agenda');
   const day = page.locator('#cal-agenda .ag-day[data-date="' + ymd(d) + '"]');
+  // Wait for the band's events to arrive (an empty day stays empty).
+  await page.waitForSelector('#cal-agenda .ag-day[data-date="' + ymd(d) + '"]', { timeout: 6000 }).catch(() => {});
+  await page.waitForTimeout(800);
   if (!(await day.count())) return [];
   await day.scrollIntoViewIfNeeded();
   return day.locator('.ag-row').evaluateAll((r) => r.map((x) => x.innerText.replace(/\s+/g, ' ').trim()));
 }
-const reloadIn = async (page, band) => { await page.goto(J.appUrl() + '&agenda=1'); await J.homeShows(page, band); };
+const reloadIn = async (page, band) => {
+  await page.goto(J.appUrl() + '&agenda=1');
+  // A musician in two bands may be asked which band to open: choose it, as a person would.
+  await page.waitForFunction(() => { const o = document.getElementById('oot-onboard'); return (o && o.style.display !== 'none' && o.getAttribute('data-onb') === 'choose-band') || !!document.querySelector('#oot-band-bar .bb-name'); }, null, { timeout: 15000 });
+  if (await page.evaluate(() => { const o = document.getElementById('oot-onboard'); return !!o && o.style.display !== 'none' && o.getAttribute('data-onb') === 'choose-band'; })) await page.locator('#oot-onboard .onb-band', { hasText: band }).click();
+  await page.waitForFunction((b) => (document.querySelector('#oot-band-bar .bb-name') || {}).textContent === b, band, { timeout: 15000 });
+  if ((await page.evaluate(() => document.querySelector('#oot-band-bar .bb-name').textContent)) !== band) await J.switchBand(page, band);
+};
 
 test('PV1 Rich’s private Thursday: only he sees the 2 PM appointment; Dana sees the rehearsal only; sharing “busy” with Fictional Fridays shows Dana a busy interval and nothing else; Second Set sees nothing until Rich chooses it too; no screen, count, export or direct read leaks it', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
@@ -116,7 +127,7 @@ test('PV1 Rich’s private Thursday: only he sees the 2 PM appointment; Dana see
   assert.equal((await listDocs(testEnv, `bands/${Object.entries(await listDocs(testEnv, 'bands')).find(([, b]) => b.name === 'Fictional Fridays')[0]}/busy`)) && Object.keys(await listDocs(testEnv, `bands/${Object.entries(await listDocs(testEnv, 'bands')).find(([, b]) => b.name === 'Fictional Fridays')[0]}/busy`)).length, 0, 'nothing shared yet');
 
   // Rich shares only his availability, with Fictional Fridays only.
-  await J.openTab(page, 'cal', '#sc-cal .dc');
+  await J.openTab(page, 'cal', '#calendar-hero');
   await page.click('#cal-viewseg button[data-v="agenda"]');
   await page.locator('#cal-agenda .ag-row', { hasText: 'Dentist' }).click();
   await page.waitForSelector('#oot-personal .ps-save');
@@ -143,7 +154,7 @@ test('PV1 Rich’s private Thursday: only he sees the 2 PM appointment; Dana see
   await sam.page.locator('#gig-detail-modal.on [onclick="clM(\'gig-detail-modal\')"]').first().click();
   // Rich adds Second Set: Sam now gets a conflict naming Rich and the time — not the appointment.
   await reloadIn(page, 'Fictional Fridays');
-  await J.openTab(page, 'cal', '#sc-cal .dc');
+  await J.openTab(page, 'cal', '#calendar-hero');
   await page.click('#cal-viewseg button[data-v="agenda"]');
   await page.locator('#cal-agenda .ag-row', { hasText: 'Dentist' }).click();
   await page.locator('#oot-personal .ps-band').nth(1).check();

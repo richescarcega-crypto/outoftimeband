@@ -85,7 +85,9 @@ function _blackoutConflictMessage(kind, dateStr, conflicts, mode){
   var action = mode === 'open'
     ? 'This is a scheduling conflict. Choose a different date unless you intentionally want to continue anyway.'
     : 'This is a scheduling conflict. Choose a different date unless you intentionally want to save anyway.';
-  return 'Blackout conflict found for ' + dateStr + '.\n\n' + _blackoutConflictLine(conflicts) + '.\n\n' + action;
+  // Shared availability ("busy") says when — never what (a personal entry's details stay with its owner).
+  var busy = (conflicts || []).filter(function(c){ return c && c.title === 'Busy' && c.note; }).map(function(c){ return c.person + ': ' + c.note; });
+  return 'Blackout conflict found for ' + dateStr + '.\n\n' + _blackoutConflictLine(conflicts) + '.' + (busy.length ? '\n' + busy.join('\n') : '') + '\n\n' + action;
 }
 
 // US Federal Holidays (C4a — r957). Module-private pad/fmt; do not export window._pad.

@@ -27865,7 +27865,7 @@ function _ootListenBandChat(){
     members = JSON.parse(JSON.stringify(st.roster()));
     // Who can vote changed (joined, left, role changed): redraw every proposal count/badge.
     var rosterSig = members.map(function(m){ return m.id + ':' + m.role; }).join('|');
-    if(rosterSig !== _ootRosterSig){ _ootRosterSig = rosterSig; try { _ootAfterProposalsChange(); } catch(e){} try { _ootAvRefreshEditor(); } catch(e){} try { _ootRenderBandHomeImages(); } catch(e){} }
+    if(rosterSig !== _ootRosterSig){ _ootRosterSig = rosterSig; try { _ootAfterProposalsChange(); } catch(e){} try { _ootAvRefreshEditor(); } catch(e){} try { _ootRenderBandHomeImages(); } catch(e){} try { _ootRenderAgenda(); } catch(e){} }
     reactions = st.reactions();
     _ootApplyMsgRows(st.messages());
     var sb = document.getElementById('sc-band');
@@ -36903,7 +36903,8 @@ _ootAgendaSources.push(function(){
       sub: (p.shareWith && p.shareWith.length ? 'Shown as busy to ' + p.shareWith.map(_ootBandLabel).join(', ') : 'Nobody else sees this'), open: function(){ _ootOpenPersonalSheet(p.date, p); } };
   });
   var others = (_ootBusy || []).filter(function(b){ return String(b.memberId) !== String(me); }).map(function(b){
-    return { id: 'b-' + b.id, date: b.date, kind: 'blackout', title: _ootRehName(b.memberId) + ' · Busy', badge: 'Busy', time: b.start ? b.start + (b.end ? '–' + b.end : '') : 'All day', min: _ootTimeMin(b.start || ''),
+    var who = (members || []).find(function(x){ return String(x.id) === String(b.memberId); });
+    return { id: 'b-' + b.id, date: b.date, kind: 'blackout', title: (who && who.name ? who.name : 'A bandmate') + ' · Busy', badge: 'Busy', time: b.start ? b.start + (b.end ? '–' + b.end : '') : 'All day', min: _ootTimeMin(b.start || ''),
       sub: 'Shared availability only', open: function(){ toast(_ootRehName(b.memberId) + ' is busy then. They chose to share only that they\'re busy.', {tone:'info', duration:4500}); } };
   });
   return mine.concat(others);
@@ -38343,7 +38344,8 @@ function _blackoutConflictsForDate(dateStr){
     seen[key] = true;
     return {person:person, title:String(e.title || '').trim(), note:note, memberId:member ? member.id : null};
   }).filter(Boolean).concat((typeof _ootBusyOn === 'function' && _ootIsBandMode() ? _ootBusyOn(dateStr) : []).map(function(b){
-    return {person:_ootRehName(b.memberId), title:'Busy', note:'busy ' + (b.start ? b.start + (b.end ? '–' + b.end : '') : 'all day'), memberId:b.memberId};
+    var who = (members || []).find(function(x){ return String(x.id) === String(b.memberId); });
+    return {person:(who && who.name ? who.name : 'A bandmate'), title:'Busy', note:'busy ' + (b.start ? b.start + (b.end ? '–' + b.end : '') : 'all day'), memberId:b.memberId};
   }));
 }
 var _blackoutConflictAck = {};
