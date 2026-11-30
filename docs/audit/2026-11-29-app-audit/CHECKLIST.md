@@ -829,3 +829,38 @@ Rich uploaded Out of Time's six-person artwork to a staging band and found three
 - [ ] **FS-P4** Add Contact → tap × with the keyboard up: does it close?
 - [ ] **FS-P5** Home ⋮ → Display Mode → Light: is everything on Home, Mates, Songs and Setlists readable?
 
+## Band logo framing (Rich's Galaxy, 2026-11-30)
+
+**What Rich saw:** the logo uploaded, but his round artwork looked too small inside a visible white square. The logo editor offered no way to resize or reposition it.
+
+**Traced:**
+- The white square is the logo file's own background. A JPEG keeps its white square, and the app showed the whole image with its margins.
+- A transparent PNG stayed transparent; the app adds no background behind a logo.
+- The logo editor had no zoom, position or reframe.
+
+**Built:**
+- **Change band logo** (the initials/logo in the band bar, or the button on Home) → **Reframe logo** works from the saved original, with no new upload.
+- **Original shape** or **Circle**:
+  - Circle saves a PNG with everything outside the circle transparent, so a round logo on a white square loses its white corners while white lettering and details inside stay.
+  - Original shape keeps a wordmark's shape and a PNG's transparency.
+- Zoom and drag for both.
+- **How it looks in the app** shows the logo at its real sizes: the band bar (28 px on the dark bar) and Home (64 px on the blue panel).
+- Cancel keeps the saved framing; reopening the editor starts from it.
+
+**Tests:**
+- **LG1** (412 px phone):
+  - a round logo on a white JPEG reproduces the white corners
+  - Reframe → Circle → zoom 1.6 → cancel changes nothing → save: one image (no upload), PNG, transparent corners, white centre detail kept, red disc reaching the circle's edge
+  - band bar and Home in dark and light
+  - after reopening, the circle logo and the editor's saved shape and zoom
+- **LG2:** a transparent PNG wordmark stays transparent and wide through upload and reframing.
+- **Shortcut:** stored pixels are read by decoding the saved image in the page.
+
+**Screenshots:** [samples/logo/](samples/logo/), before vs after, dark and light, the reframe sheet, and the wordmark.
+
+### Physical phone (pending — Rich's Galaxy on `oot-staging`, with the logo he already uploaded)
+
+- [ ] **LOGO-P1** Tap the logo in the band bar → **Reframe logo**. Choose **Circle**, zoom until the artwork fills the circle, drag to centre it, and check the **How it looks in the app** preview.
+- [ ] **LOGO-P2** Save: no white corners around the circle in the band bar or on Home, in both Display Modes.
+- [ ] **LOGO-P3** Reframe again and tap ×: nothing changes. Close and reopen the app: the circle logo stays.
+

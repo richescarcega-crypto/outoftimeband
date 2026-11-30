@@ -142,8 +142,13 @@
     var sw = c0.w * iw, sh = c0.h * ih;
     var outW = Math.min(spec.width, sw), outH = outW * sh / sw;
     var c = canvasFor(outW, outH);
-    c.getContext('2d').drawImage(img, c0.x * iw, c0.y * ih, sw, sh, 0, 0, c.width, c.height);
-    return { dataUrl: encode(c, alpha, 600000), crop: c0, width: c.width, height: c.height };
+    var ctx = c.getContext('2d');
+    // Circle (logos with a baked-in background): everything outside the circle is transparent.
+    var circle = !!(crop && crop.shape === 'circle');
+    if (circle) { ctx.beginPath(); ctx.arc(c.width / 2, c.height / 2, Math.min(c.width, c.height) / 2, 0, Math.PI * 2); ctx.closePath(); ctx.clip(); }
+    ctx.drawImage(img, c0.x * iw, c0.y * ih, sw, sh, 0, 0, c.width, c.height);
+    if (crop && crop.shape) c0.shape = crop.shape;
+    return { dataUrl: encode(c, alpha || circle, 600000), crop: c0, width: c.width, height: c.height };
   }
 
   // ── Firestore ──

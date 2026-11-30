@@ -18724,6 +18724,7 @@ body.light #whats-new-skip-pill{
 .med-where{margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(74,158,255,.10);color:#cfe0ff;font-size:12.5px;line-height:1.4;}
 .med-current img{display:block;width:100%;max-height:180px;object-fit:contain;border-radius:10px;background:#081428;margin-top:8px;}
 .med-files-help{font-size:12px;margin-top:8px;}
+.med-sizes{display:block;margin-top:6px;border-radius:8px;max-width:100%;}
 .med-check{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:#d6e2f5;margin-top:12px;line-height:1.4;}
 .med-check input{margin-top:3px;}
 .med-zoom,.fly-zoom{width:100%;}
@@ -30981,8 +30982,10 @@ function _ootOpenMediaEditor(slot, opts){
   opts = opts || {};
   if(slot !== 'portrait' && !_ootIsBandAdmin()){ toast('Only the bandleader (owner or admin) can change the band\'s images.', {tone:'info', duration:4500}); return; }
   var copy = OOT_MEDIA_COPY[slot];
-  var cur = slot === 'home' && _ootBrand.branding && _ootBrand.branding.homePhoto ? _ootBrand.branding.homePhoto : null;
-  _ootMedia = { slot: slot, kind: copy.kind, bandId: _ootBandIdNow(), img: null, zoom: 1, cx: 0.5, cy: 0.5, fit: false, source: null, onSaved: opts.onSaved || null,
+  var cur = slot === 'home' && _ootBrand.branding && _ootBrand.branding.homePhoto ? _ootBrand.branding.homePhoto
+    : (slot === 'logo' && _ootBrand.branding && _ootBrand.branding.logo ? _ootBrand.branding.logo : null);
+  var curSrc = slot === 'home' ? _ootBrand.homeSrc : (slot === 'logo' ? _ootBrand.logoSrc : '');
+  _ootMedia = { slot: slot, kind: copy.kind, bandId: _ootBandIdNow(), img: null, zoom: 1, cx: 0.5, cy: 0.5, fit: false, shape: 'original', source: null, onSaved: opts.onSaved || null,
     aspect: slot === 'home' ? _ootHomeFrameAspect() : (slot === 'portrait' ? 1 : null) };
   var ov = document.getElementById('oot-media');
   if(!ov){ ov = document.createElement('div'); ov.id = 'oot-media'; document.body.appendChild(ov); }
@@ -30990,14 +30993,17 @@ function _ootOpenMediaEditor(slot, opts){
   var accept = 'image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp';
   ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">' + copy.title + '</div><button type="button" class="inv-close med-close" aria-label="Close">×</button></div>' +
     '<div class="med-where">' + _ootE(OOT_MEDIA_WHERE[slot]()) + '</div>' +
-    (cur && _ootBrand.homeSrc ? '<div class="med-current"><img alt="Current band photo" src="' + _ootBrand.homeSrc + '"><div class="fly-row" style="margin-top:6px"><button type="button" class="onb-secondary med-reframe" style="margin:0;flex:1">Reframe this photo</button><button type="button" class="onb-secondary med-library" style="margin:0;flex:1">Choose from band images</button></div></div><div class="onb-label">OR ADD A NEW IMAGE</div>' : '') +
+    (cur && curSrc ? '<div class="med-current"><img alt="' + (slot === 'logo' ? 'Current band logo' : 'Current band photo') + '" src="' + curSrc + '"><div class="fly-row" style="margin-top:6px"><button type="button" class="onb-secondary med-reframe" style="margin:0;flex:1">' + (slot === 'logo' ? 'Reframe logo' : 'Reframe this photo') + '</button>' + (slot === 'home' ? '<button type="button" class="onb-secondary med-library" style="margin:0;flex:1">Choose from band images</button>' : '') + '</div></div><div class="onb-label">OR ADD A NEW IMAGE</div>' : '') +
     '<div class="fly-row"><label class="onb-secondary med-pick" style="margin:0;flex:1;text-align:center">Photo library<input type="file" class="med-file" accept="' + accept + '" style="display:none"></label>' +
     '<label class="onb-secondary med-pick-file" style="margin:0;flex:1;text-align:center">Choose a file<input type="file" class="med-file-any" style="display:none"></label></div>' +
     '<div class="onb-muted med-files-help">Artwork in Dropbox or another app? Save a copy to your phone first (in Dropbox: ⋮ → Export → Save to device), then tap <b>Choose a file</b> and pick it from Downloads. JPEG, PNG or WebP.</div>' +
     '<div class="onb-error med-error" style="display:none"></div><div class="onb-muted med-help-format" style="display:none"></div>' +
     '<div class="med-stage" style="display:none"><canvas class="med-preview"></canvas>' +
       (slot === 'home' ? '<div class="fly-seg med-fitseg"><button type="button" class="med-fit" data-v="fill" aria-pressed="true">Fill the frame</button><button type="button" class="med-fit" data-v="fit" aria-pressed="false">Show the whole photo</button></div>' : '') +
-      (slot === 'logo' ? '<div class="onb-muted">Shown on dark and light backgrounds — a transparent PNG keeps its shape.</div>' : '<label class="onb-label med-zoom-wrap">ZOOM<input type="range" class="med-zoom" min="1" max="4" step="0.05" value="1"></label><div class="onb-muted med-drag-hint">Drag the picture to choose what shows. The preview has the same shape as ' + (slot === 'home' ? 'Home on this phone' : 'the slot') + '.</div>') +
+      (slot === 'logo' ? '<div class="fly-seg med-shapeseg"><button type="button" class="med-shape" data-v="original" aria-pressed="true">Original shape</button><button type="button" class="med-shape" data-v="circle" aria-pressed="false">Circle</button></div>' +
+        '<div class="onb-muted">Round logo on a white square? Choose <b>Circle</b> and zoom until the artwork fills it — the corners become transparent. A transparent PNG keeps its own shape.</div>' +
+        '<div class="onb-label">HOW IT LOOKS IN THE APP</div><canvas class="med-sizes"></canvas>' : '') +
+      ('<label class="onb-label med-zoom-wrap">ZOOM<input type="range" class="med-zoom" min="1" max="4" step="0.05" value="1"></label><div class="onb-muted med-drag-hint">Drag the picture to choose what shows. ' + (slot === 'home' ? 'The preview has the same shape as Home on this phone.' : (slot === 'logo' ? 'Zoom in to cut away empty margins.' : '')) + '</div>') +
     '</div>' +
     '<div class="med-new-only"><label class="med-check"><input type="checkbox" class="med-rights"> I took or made this image, or have permission to use it (this includes artwork made with AI tools).</label>' +
     '<label class="med-check"><input type="checkbox" class="med-ai"> Made with an AI tool</label>' +
@@ -31028,9 +31034,9 @@ function _ootOpenMediaEditor(slot, opts){
     err.style.display = 'none';
     Promise.all([window.OOT_MEDIA.loadAsset(db, _ootMedia.bandId, assetId), window.OOT_MEDIA.loadOriginal(db, _ootMedia.bandId, assetId).then(window.OOT_MEDIA.loadImage)]).then(function(r){
       if(!_ootMedia) return;
-      var a = r[0], c = (a.crops || {}).home || null;
+      var a = r[0], c = (a.crops || {})[_ootMedia.slot] || null;
       _ootMedia.img = r[1]; _ootMedia.source = { kind: 'asset', assetId: assetId };
-      _ootMedia.fit = !!(c && c.fit); _ootMedia.zoom = c && c.zoom ? c.zoom : 1; _ootMedia.cx = c && c.cx != null ? c.cx : 0.5; _ootMedia.cy = c && c.cy != null ? c.cy : 0.5;
+      _ootMedia.fit = !!(c && c.fit); _ootMedia.shape = c && c.shape === 'circle' ? 'circle' : 'original'; _ootMedia.zoom = c && c.zoom ? c.zoom : 1; _ootMedia.cx = c && c.cx != null ? c.cx : 0.5; _ootMedia.cy = c && c.cy != null ? c.cy : 0.5;
       var z = ov.querySelector('.med-zoom'); if(z) z.value = _ootMedia.zoom;
       showStage();
     }, function(){ err.textContent = 'That image couldn\'t be loaded.'; err.style.display = 'block'; });
@@ -31046,10 +31052,11 @@ function _ootOpenMediaEditor(slot, opts){
     });
   };
   ov.querySelectorAll('.med-fit').forEach(function(b){ b.onclick = function(){ _ootMedia.fit = b.getAttribute('data-v') === 'fit'; _ootMediaSyncFit(); _ootMediaDrawPreview(); }; });
+  ov.querySelectorAll('.med-shape').forEach(function(b){ b.onclick = function(){ _ootMedia.shape = b.getAttribute('data-v'); _ootMediaSyncFit(); _ootMediaDrawPreview(); }; });
   var zoom = ov.querySelector('.med-zoom');
   if(zoom) zoom.oninput = function(){ _ootMedia.zoom = Number(zoom.value); _ootMediaDrawPreview(); };
   _ootDragPan(ov.querySelector('.med-preview'), function(dx, dy){
-    if(!_ootMedia || !_ootMedia.img || slot === 'logo' || _ootMedia.fit) return;
+    if(!_ootMedia || !_ootMedia.img || _ootMedia.fit) return;
     var c = _ootMediaCrop();
     _ootMedia.cx = Math.min(1, Math.max(0, _ootMedia.cx - dx * c.w));
     _ootMedia.cy = Math.min(1, Math.max(0, _ootMedia.cy - dy * c.h));
@@ -31061,10 +31068,14 @@ function _ootOpenMediaEditor(slot, opts){
 function _ootMediaSyncFit(){
   var ov = document.getElementById('oot-media'); if(!ov || !_ootMedia) return;
   ov.querySelectorAll('.med-fit').forEach(function(x){ x.setAttribute('aria-pressed', String((x.getAttribute('data-v') === 'fit') === !!_ootMedia.fit)); });
+  ov.querySelectorAll('.med-shape').forEach(function(x){ x.setAttribute('aria-pressed', String(x.getAttribute('data-v') === _ootMedia.shape)); });
   var zw = ov.querySelector('.med-zoom-wrap'), dh = ov.querySelector('.med-drag-hint');
   if(zw) zw.style.display = _ootMedia.fit ? 'none' : ''; if(dh) dh.style.display = _ootMedia.fit ? 'none' : '';
 }
-function _ootMediaSlotAspect(){ return _ootMedia.aspect || null; }
+function _ootMediaSlotAspect(){
+  if(_ootMedia.slot === 'logo'){ var i = _ootMedia.img; return _ootMedia.shape === 'circle' ? 1 : (i ? i.naturalWidth / i.naturalHeight : null); }
+  return _ootMedia.aspect || null;
+}
 function _ootMediaCrop(){
   var img = _ootMedia.img; var a = _ootMediaSlotAspect();
   if(_ootMedia.fit || !a) return { x: 0, y: 0, w: 1, h: 1 };
@@ -31074,6 +31085,7 @@ function _ootMediaCrop(){
 function _ootMediaCropRecord(){
   var c = Object.assign({}, _ootMediaCrop());
   if(_ootMedia.slot === 'home'){ c.aspect = _ootMedia.aspect; c.fit = !!_ootMedia.fit; c.zoom = _ootMedia.zoom; c.cx = _ootMedia.cx; c.cy = _ootMedia.cy; }
+  if(_ootMedia.slot === 'logo'){ c.aspect = _ootMediaSlotAspect(); c.shape = _ootMedia.shape; c.zoom = _ootMedia.zoom; c.cx = _ootMedia.cx; c.cy = _ootMedia.cy; }
   return c;
 }
 /** Draws exactly what Home will show: the frame's shape; whole-photo mode shows the soft backdrop too. */
@@ -31082,9 +31094,30 @@ function _ootMediaDrawPreview(){
   var cv = ov.querySelector('.med-preview'), img = _ootMedia.img;
   var a = _ootMediaSlotAspect();
   if(_ootMedia.slot === 'logo'){
-    cv.width = 600; cv.height = 300; var x = cv.getContext('2d');
-    x.fillStyle = '#0b1633'; x.fillRect(0, 0, 300, 300); x.fillStyle = '#f2f4f8'; x.fillRect(300, 0, 300, 300);
-    [0, 300].forEach(function(off){ window.OOT_BAND_FLYER.drawImage(x, img, { x: off + 20, y: 20, w: 260, h: 260 }, null, true); });
+    var la = _ootMediaSlotAspect(), lc = _ootMediaCrop();
+    var lw = la >= 1 ? 600 : Math.round(600 * la), lh = la >= 1 ? Math.round(600 / la) : 600;
+    var logoCanvas = document.createElement('canvas'); logoCanvas.width = lw; logoCanvas.height = lh;
+    var lx = logoCanvas.getContext('2d');
+    if(_ootMedia.shape === 'circle'){ lx.beginPath(); lx.arc(lw / 2, lh / 2, Math.min(lw, lh) / 2, 0, Math.PI * 2); lx.clip(); }
+    lx.drawImage(img, lc.x * img.naturalWidth, lc.y * img.naturalHeight, lc.w * img.naturalWidth, lc.h * img.naturalHeight, 0, 0, lw, lh);
+    // Working view: a checkerboard shows what is transparent.
+    cv.width = lw; cv.height = lh; var x = cv.getContext('2d');
+    for(var yy = 0; yy < lh; yy += 20) for(var xx = 0; xx < lw; xx += 20){ x.fillStyle = ((xx + yy) / 20) % 2 ? '#c9ced8' : '#eef1f6'; x.fillRect(xx, yy, 20, 20); }
+    x.drawImage(logoCanvas, 0, 0);
+    // At the sizes the app uses: band bar (28 px tall on its dark bar) and Home (64 px on the blue panel).
+    var sz = ov.querySelector('.med-sizes');
+    if(sz){
+      var dpr = Math.min(3, window.devicePixelRatio || 1), W = 320, H = 150;
+      sz.width = W * dpr; sz.height = H * dpr; sz.style.width = W + 'px'; sz.style.height = H + 'px';
+      var s2 = sz.getContext('2d'); s2.scale(dpr, dpr);
+      s2.fillStyle = '#081428'; s2.fillRect(0, 0, W, 44);
+      var bh = 28, bw = Math.min(84, bh * lw / lh);
+      s2.drawImage(logoCanvas, 10, 8, bw, bw * lh / lw > bh ? bh : bw * lh / lw);
+      s2.fillStyle = '#ffffff'; s2.font = '14px "Russo One",Arial,sans-serif'; s2.textBaseline = 'middle'; s2.fillText(_ootBandName(), 10 + bw + 10, 22);
+      var g = s2.createLinearGradient(0, 44, 0, H); g.addColorStop(0, '#2b8cf0'); g.addColorStop(1, '#0b3a8c'); s2.fillStyle = g; s2.fillRect(0, 44, W, H - 44);
+      var hh = 64, hw = Math.min(W * 0.6, hh * lw / lh); var hh2 = hw * lh / lw;
+      s2.drawImage(logoCanvas, (W - hw) / 2, 44 + (H - 44 - hh2) / 2, hw, hh2);
+    }
     return;
   }
   var w = 600, h = a ? Math.round(600 / a) : Math.round(600 * img.naturalHeight / img.naturalWidth);
@@ -31122,24 +31155,24 @@ function _ootMediaSave(){
   var crop = _ootMediaCropRecord();
   var saved;
   if(m.source && m.source.kind === 'asset'){
-    saved = window.OOT_MEDIA.recrop({ db: db, bandId: bandId, assetId: m.source.assetId, slot: 'home', crop: crop, memberId: ME }).then(function(){ return { assetId: m.source.assetId }; });
+    saved = window.OOT_MEDIA.recrop({ db: db, bandId: bandId, assetId: m.source.assetId, slot: m.slot, crop: crop, memberId: ME }).then(function(){ return { assetId: m.source.assetId }; });
   } else {
     var slots = {};
     if(m.slot === 'home' || m.slot === 'portrait') slots[m.slot] = m.slot === 'home' ? crop : _ootMediaCrop();
-    if(m.slot === 'logo') slots.logo = { x: 0, y: 0, w: 1, h: 1 };
+    if(m.slot === 'logo') slots.logo = crop;
     saved = window.OOT_MEDIA.saveAsset({ db: db, bandId: bandId, memberId: ME, kind: m.kind, image: m.img, slots: slots,
       rights: ov.querySelector('.med-rights').checked, credit: ov.querySelector('.med-credit').value, source: ov.querySelector('.med-ai').checked ? 'ai' : 'upload' });
   }
   saved.then(function(res){
     var next = Promise.resolve();
     if(m.slot === 'home') next = window.OOT_MEDIA.setBranding(db, bandId, { homePhoto: { assetId: res.assetId, fit: !!crop.fit, at: Date.now() } }, ME);
-    if(m.slot === 'logo') next = window.OOT_MEDIA.setBranding(db, bandId, { logo: { assetId: res.assetId } }, ME);
+    if(m.slot === 'logo') next = window.OOT_MEDIA.setBranding(db, bandId, { logo: { assetId: res.assetId, shape: crop.shape || 'original', at: Date.now() } }, ME);
     if(m.slot === 'portrait') next = db.doc('bands/' + bandId + '/members/' + ME).update({ portraitAssetId: res.assetId });
     return next.then(function(){ return res; });
   })
   .then(function(res){
     ov.remove(); _ootMedia = null;
-    toast(({ home: 'Band photo saved — it\'s on everyone\'s Home', logo: 'Band logo saved', portrait: 'Portrait saved', artwork: 'Artwork saved' })[m.slot], {tone:'success'});
+    toast(({ home: 'Band photo saved — it\'s on everyone\'s Home', logo: (m.source && m.source.kind === 'asset') ? 'Band logo reframed' : 'Band logo saved', portrait: 'Portrait saved', artwork: 'Artwork saved' })[m.slot], {tone:'success'});
     if(m.onSaved) m.onSaved(res.assetId);
   }, function(err){ btn.disabled = false; _ootMediaUpdateSave(); _ootBandWriteFailed(err, 'image'); });
 }
