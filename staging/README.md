@@ -113,13 +113,15 @@ Use fictional images, or photos you're happy to put in a test band.
 |---|---|---|---|
 | P19 | One pill → two: Home open on one phone; on the other add a rehearsal on the gig's day. The **Rehearsal on Deck** pill appears above **NEXT GIG** without covering it; each opens its own event. | pending | pending |
 | P20 | Home → **Next Gig** → phone **Back**: Home in one press. Calendar → a day → the gig → Back, Back: same month and day. | pending | pending |
-| P21 | Songs → search, scroll → **album art** → YouTube (4+ minutes) → Back: same row. Home ⋮ → **Band links** → add Instagram → tap it → Back: Home. | pending | pending |
+| P21 | In a **practice band** (Home ⋮ → Create another band; Songs → **Add 20 sample songs**): search "e", scroll to Valerie → **album art** → YouTube (4+ minutes) → Back: same band, search and row. Then Home → **+ Social links** → any instagram.com address → tap the icon → Back: Home. | pending | pending |
 
 ## Home logo (pending; added 2026-11-30)
 
 | # | Check | Samsung (Rich) | iPhone (Sara) |
 |---|---|---|---|
 | P22 | Under a minute: tap the existing logo on Home → it opens ready to reframe, **Circle** already on → **Use this framing** → Home. The logo is as big as on the original Home, no white corners, NO GIG and the photo haven't moved. | pending | — |
+| P23 | No gig: keep Home open 30 s. The line under NO GIG SCHEDULED changes every 10 s; nothing else moves. | pending | pending |
+| P24 | Home photo → **Change photo** → **Choose from band images** with one photo: you see it at once, marked **Current**, with a note pointing to Photo library / Choose a file. | pending | — |
 
 ## Updating `oot-staging` to a newer build
 

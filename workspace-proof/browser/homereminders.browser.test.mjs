@@ -285,8 +285,11 @@ test('HR3 the No Gig encouragement rotates every 10 s while Home stays open (con
   await J.join(dana, await J.inviteLink(rich.page), 'Dana', 'dana@example.test', 'Fictional Fridays');
   await J.openTab(dana.page, 'home', '#home-menu-btn');
   await dana.page.clock.install();
+  // Held still at the start of a 10 s slot, so each step moves exactly one slot.
+  await dana.page.clock.pauseAt(Math.ceil((Date.now() + 2000) / 10000) * 10000 + 2000);
   const step = async () => { await dana.page.clock.fastForward(10000); await dana.page.waitForTimeout(1300); return noGigParts(dana.page); };
   // A full turn of the lines with Home open: each one new, each fits, nothing else moves.
+  await dana.page.waitForTimeout(1300);
   let P = await noGigParts(dana.page);
   assert.ok(P.shown && P.title === 'NO GIG SCHEDULED');
   const seen = [P.line];
@@ -302,6 +305,7 @@ test('HR3 the No Gig encouragement rotates every 10 s while Home stays open (con
   }
   assert.equal(new Set(seen).size, 8, 'eight different lines in a turn');
   assert.equal(seen[8], seen[0], 'then it starts over');
+  await dana.page.clock.resume();
   // Rehearsal only: the pill appears; the line keeps rotating under it, uncovered.
   const R = inDays(3);
   await J.addRehearsal(rich.page, { months: R.months, day: R.day, title: 'Run-through', loc: 'Garage', start: '7', end: '9' });
