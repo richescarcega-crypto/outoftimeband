@@ -953,3 +953,17 @@ Built on `claude/peaceful-maxwell-hw7kjr`. Local emulators, fictional people. De
   - retire ⋮ → Send a gig change (GF-6)
   - **Share to Out of Time** for photos (IMG-6) versus a Dropbox button (IMG-7)
 - **Needs live services:** phone push and email for gig changes. Staging proves only the in-app notice and band chat.
+
+## 12. Right date, and knowing when it changes (2026-11-30)
+- **Built:**
+  - correct calendar files
+  - one-time copies labelled, and tracked per phone ("My phone calendar is out of date")
+  - phone-alert requests on Save and tell, signed by the leader (off until a staging sender exists)
+  - Home twin pills
+  - the Agenda prototype
+  - Personal · Only me with busy-only sharing
+- **Next, recommended:** a subscribed band calendar (`docs/design/external-calendars/`). It needs a small server endpoint, which is Rich's choice of Cloudflare or Functions.
+- **Decisions for Rich:**
+  - the staging OneSignal app and sender (PUSH-P1)
+  - approve the Agenda as Calendar's default (AG-1)
+  - the logo panel at large text (TWIN-1)

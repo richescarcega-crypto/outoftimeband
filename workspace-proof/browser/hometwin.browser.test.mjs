@@ -244,7 +244,7 @@ test('HW1 a busy week on Home: one blue rehearsal pill and one gold gig pill; sa
   await page.waitForSelector('#cal-agenda .ag-day');
   const dayRows = (d) => page.locator('#cal-agenda .ag-day[data-date="' + ymd(d) + '"] .ag-row').evaluateAll((r) => r.map((x) => x.innerText.replace(/\s+/g, ' ').trim()));
   assert.deepEqual(await dayRows(D), ['3:00 PM–5:00 PM Sectional Garage', 'Load-in 4:30 PM Harbor Night Harbor Lights Supper Club', 'Load-in 9:00 PM Late Set CANCELED Fictional Lounge']);
-  assert.equal(await page.locator('#cal-agenda .ag-day').count(), 6, 'six dates, one circle each (D, D+1 … D+4)');
+  assert.equal(await page.locator('#cal-agenda .ag-day').count(), 5, 'five dates, one circle each (D … D+4)');
   assert.ok(await page.isVisible('#cal-agenda .ag-add'), '+ Event is visible');
   await shot(page, 'hw1-8-agenda-week');
   await page.click('#cal-agenda .ag-f[data-k="rehearsal"]');

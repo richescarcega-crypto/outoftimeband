@@ -1412,3 +1412,101 @@ Phone push and email need the live notification services, which are not configur
 - [ ] **IMG-7 Dropbox button:** Dropbox's own chooser inside the app.
   - Needs a Dropbox app key registered to the band's domain, which is an external account decision.
 - [ ] **IMG-P1 (Galaxy, staging):** **Pictures on this phone** shows Albums including Camera and Screenshots; the second button's ☰ lists Gallery and Dropbox (when installed).
+
+## A musician gets the right date and knows when it changes (CAL-*, PUSH-*, 2026-11-30)
+
+**Reproduced (EXP-1):** a Saturday gig exported on a phone in Los Angeles came out as `DTSTART;VALUE=DATE:20261205` with `DTEND;VALUE=DATE:20261205`. That's an empty all-day event, which phone calendars may drop or place on the day before.
+- **Where it shifted:** `new Date('2026-12-05')` is UTC midnight, which is 4 PM Friday in Los Angeles. The end date was built from that.
+- **Also wrong:**
+  - no times at all, with load-in, sound check and show buried in the notes
+  - canceled events exported as if they were still on
+  - a literal `\n` in the notes (EXP-2)
+
+**Fixed:** `js/oot-ics.js`.
+- Events use the leader's wall-clock times, unchanged on every phone: a gig runs from its load-in to two hours after the show, and the notes say the end is an estimate.
+- A late Los Angeles show stays on Saturday night, ending after midnight.
+- Daylight-saving nights are tested in both directions.
+- No time set → a proper one-day entry (with "Show time TBD" in the notes).
+- Each event keeps one ID per band and event, plus a version number that rises with each change.
+- Canceled → `STATUS:CANCELLED`.
+- **Proven by:** unit tests ICS1–4, run in four time zones, and PC1 on a Los Angeles phone.
+
+**One-time copies are labelled, and the app tracks them:**
+- **📅 Add to my calendar** is on the gig details, rehearsal details and the show view: "A one-time copy for your phone's calendar. It won't change by itself."
+- The all-events export reads "Calendar copy (.ics) — a one-time copy… It won't update itself."
+- This phone remembers what it copied. After a change, Home shows **📅 MY PHONE CALENDAR IS OUT OF DATE · N**. The fix list gives, for each copy:
+  - what the calendar says and what's true now
+  - **Update my calendar** (the same entry, a newer version)
+  - for removed or canceled events, **Mark canceled in my calendar** or **I deleted it**
+- **What still needs a tap:**
+  - A one-time copy never updates itself.
+  - Whether a re-shared file *replaces* the old entry depends on the calendar app. iPhone Calendar honours the ID and version; Google and Samsung Calendar may add a second entry. That's why the app says "If your calendar then shows both, delete the Saturday entry."
+  - **Not verified on physical phones (CAL-P1).**
+
+**Found and fixed along the way:**
+- **CAL-1:** deleting a directly booked rehearsal told no one. It now offers "🚫 Rehearsal canceled — … · Post in band chat".
+- **CAL-2:** opening the app and tapping a Home notice within about a second sent you back to Home, because a start-up timer forced Home. Now any real tap cancels it.
+- **CAL-3:** the phone's share sheet (Add to my calendar, Share, Invite) triggered "leaving the app → Home". You now return to the same gig.
+- **CAL-4:** moving a gig twice with ✎ Edit gig left two open notices, Sat→Sun and then Sun→Sat. The newer change now replaces the older one, as the ⋮ path already did.
+
+**Phone alerts (PUSH-*):**
+- **Traced:** Save and tell writes the change plus one notice per musician in a single transaction. Musicians see it in the app (Needs my attention, the 🔔, Got it, the show view's Latest change, and a band chat line).
+- **Built:**
+  - With a sender configured (`window.OOT_BAND_PUSH`, set by `staging/push.json`; off by default and never the live app's OneSignal app or worker), Save and tell and Cancel gig send one alert request. It names only the chosen musicians and carries the leader's Firebase sign-in token, so the sender can check it really came from a leader of that band.
+  - The leader's confirmation now says what actually happened: "told · phone alert sent", "told in the app (phone alerts aren't set up in this version)", or "the phone alert didn't go out".
+  - Musicians get **Phone alerts on this phone** in My notifications: not set up / iPhone needs Add to Home Screen (iOS 16.4+) / blocked (how to allow) / off (Turn on) / on.
+- **Simulated, not delivered:** PC2 captures the alert request with a stand-in sender. No phone was alerted.
+- **For a real lock-screen alert:**
+  1. a **staging** OneSignal app (Rich's account)
+  2. a sender that checks the sign-in token (a Cloudflare Worker or a Function)
+  3. `staging/push.json`, then a staging deploy
+  4. on **Android**: allow notifications for Chrome or the installed app
+  5. on **iPhone**: add the app to the Home Screen, open it from the icon, and allow
+- [ ] **PUSH-P1:** Rich's Galaxy and an iPhone receive "Fictional Fridays: Harbor Night changed" with the app closed.
+- [ ] **CAL-P1:** open a copied file in Samsung Calendar, Google Calendar and iPhone Calendar, then update it. Record whether each replaced the entry or added a second.
+
+**Tests:**
+- **PC1:** two gigs on one Saturday plus a rehearsal; Dana in Los Angeles; one gig moved and the rehearsal deleted while her app is closed; she sees which show moved, old and new, when to arrive, and that her calendar is stale; she fixes it; the other gig is untouched.
+- **PC2:** traces the alert request.
+- **Shortcuts:**
+  - a stand-in share sheet captures the file
+  - a stand-in sender captures the alert
+  - the sender setting is injected
+  - "app closed" means her page was closed
+
+## Home twin pills (TWIN-*, approved Option A, 2026-11-30)
+
+- **One row** under the logo and catchphrase, above the photo: **blue rehearsal** on the left, **gold gig** on the right, in fixed positions. Ten bookings still take two pills.
+- **One event opens directly:** a gig opens the show view, a rehearsal opens its details.
+- **Two or more on that date:** "2 gigs today" with "Next load-in · 4:30 PM". It opens that day's list under one date circle, giving name, venue and arrival time per entry and **CANCELED** beside a canceled gig. Back returns to the list, then to Home.
+- **One active plus a canceled gig:** the active gig stays prominent, with "1 canceled · tap to see the day".
+- **Times:** gig day shows load-in, or the labelled show time. A rehearsal moves on after its end time; one without an end stays all day.
+- **No gig:** the rotating encouragement and **+ Book a gig**.
+- **Countdown:** the live countdown is now in the show view of a future gig ("Load-in in 1 day 0 hrs 59 min").
+- **Larger text** (Chrome page zoom 130%): two readable rows. The photo then starts below the fold (TWIN-1, open).
+- **Fixed on the way:** the old rehearsal reminder kept its box under the pills and covered the catchphrase. It no longer renders in private bands.
+- **Test HW1:** three rehearsals and four gigs over a busy week.
+  - Covers two gigs plus a rehearsal on one day, overlapping times, a cancellation, and a move into and back out of the day.
+  - Checked the evening before, that morning, between the events, after them, and the next morning.
+  - Every tap opens the right event.
+- [ ] **TWIN-1:** at 130% text the photo is one scroll away. Decide whether the logo panel should shrink at large text.
+- [ ] **TWIN-P1 (Galaxy):** Rich's real phone, with the real logo and photo.
+
+## Calendar Agenda (prototype) and Personal · Only me (AG-*, PRIV-*, 2026-11-30)
+
+- **Agenda, behind `&agenda=1` until approved:**
+  - **Month | Agenda** above the grid; Month is unchanged
+  - one date circle per day (gold for gigs, blue for rehearsals, red for unavailable, violet for personal)
+  - rows in time order, a visible **+ Event**, and filter chips for Gigs, Rehearsals, Blackouts, Custom and Only me
+  - Upcoming | Past
+  - rehearsal proposals stay below
+- **Personal · Only me:**
+  - Stored at `users/{uid}/personal/{id}`. The rules allow only that account (R-PERS.1); no bandmate, owner, admin, other band or signed-out visitor.
+  - **Show me as unavailable for** is off by default. For each chosen band it writes `bands/{b}/busy/{uid}__{id}` with only memberId, date, start and end (R-PERS.2 denies a title or note).
+- **PV1, one fictional Thursday:**
+  - Rich's Agenda shows his 2 PM appointment and the 7 PM rehearsal. Dana's shows only the rehearsal.
+  - On Dana's phone, the drawer, Home, the events data and the calendar export show no trace, and a direct database read is refused.
+  - When Rich shares busy time with Fictional Fridays only: Dana sees "Rich · Busy, 2:00 PM–3:00 PM"; Second Set sees nothing, and Sam gets no conflict.
+  - When Rich adds Second Set: Sam's conflict names Rich and the time, never the appointment.
+- [ ] **AG-1:** Rich approves the Agenda layout before it replaces the default.
+- [ ] **PRIV-1:** the busy interval isn't drawn on the month grid yet; it shows in Agenda and conflicts only.
