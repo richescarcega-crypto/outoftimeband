@@ -85,7 +85,19 @@ html = replaceOnce(html, 'var db = firebase.firestore();', [
 const osStart = html.indexOf('<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>');
 const osEnd = html.indexOf('</script>', html.indexOf('OneSignal.init', osStart)) + '</script>'.length;
 if (osStart < 0 || osEnd < osStart) fail('OneSignal block not found');
-html = html.slice(0, osStart) + '<!-- staging: push (OneSignal) removed -->' + html.slice(osEnd);
+// Optional, off by default: staging/push.json { "oneSignalAppId": "<a STAGING OneSignal app>", "bandPushUrl": "<a sender that checks
+// the leader's Firebase ID token>" } turns on phone alerts for private bands in staging. Never the live app's id or worker.
+const PUSH_CFG = (() => {
+  const p = path.join(__dirname, 'push.json');
+  if (!fs.existsSync(p)) return null;
+  const c = JSON.parse(fs.readFileSync(p, 'utf8'));
+  if (!c.oneSignalAppId || !c.bandPushUrl) fail('staging/push.json needs oneSignalAppId and bandPushUrl');
+  if (c.oneSignalAppId === 'e06e94e9-9159-4218-a2e0-50a9ea8d9138' || /oot-push\.rich-escarcega/.test(c.bandPushUrl)) fail('staging/push.json must not use the live app\'s OneSignal app or push worker');
+  return c;
+})();
+html = html.slice(0, osStart) + (PUSH_CFG
+  ? '<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>\n<script>window.OOT_BAND_PUSH = ' + JSON.stringify({ url: PUSH_CFG.bandPushUrl, appId: PUSH_CFG.oneSignalAppId }) + ';\nwindow.OneSignalDeferred = window.OneSignalDeferred || [];\nOneSignalDeferred.push(async function(OneSignal){ await OneSignal.init({ appId: ' + JSON.stringify(PUSH_CFG.oneSignalAppId) + ' }); window.OneSignal = OneSignal; try { firebase.auth().onAuthStateChanged(function(u){ if(u && Notification.permission === "granted") OneSignal.login(u.uid); }); } catch(e){} });</script>'
+  : '<!-- staging: push (OneSignal) removed -->') + html.slice(osEnd);
 html = replaceOnce(html, "var PUSH_WORKER_URL = 'https://oot-push.rich-escarcega.workers.dev';", "var PUSH_WORKER_URL = ''; // staging: no push worker", 'push worker URL');
 html = html.split('https://richescarcega-crypto.github.io/outoftimeband/').join('/');
 
@@ -128,8 +140,8 @@ fs.writeFileSync(path.join(OUT, 'manifest.json'), JSON.stringify({
   background_color: '#060e1c', theme_color: '#ff7a00',
   icons: [{ src: 'icon-staging-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' }, { src: 'icon-staging.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }]
 }, null, 2));
-// Push worker file from the live app isn't needed.
-fs.rmSync(path.join(OUT, 'OneSignalSDKWorker.js'), { force: true });
+// The OneSignal service worker file is only shipped when staging push is set up (staging/push.json).
+if (!PUSH_CFG) fs.rmSync(path.join(OUT, 'OneSignalSDKWorker.js'), { force: true });
 
 // 7. Rules and index for the staging project (the tested private-band rules).
 fs.copyFileSync(path.join(ROOT, 'workspace-proof', 'firestore.rules'), path.join(__dirname, 'firestore.rules'));

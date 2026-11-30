@@ -169,7 +169,7 @@ test('NP1 a musician mutes routine chat and goes on stage in one band: chatter s
   await dana.page.waitForSelector('#oot-prefs .np-stage-off');
   await dana.page.click('#oot-prefs .np-test');
   const testOut = await dana.page.innerText('#oot-prefs .np-test-out');
-  assert.match(testOut, /in-app alerts only — phone notifications aren't connected, so a closed app gets nothing and no sound plays/);
+  assert.match(testOut, /in-app alerts only — a closed app gets nothing and no sound plays/);
   assert.match(testOut, /Schedule change: would pop up/);
   assert.match(testOut, /Band chat: kept quietly in Chat/);
   await shot(dana.page, 'np1-settings');

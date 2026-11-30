@@ -101,7 +101,7 @@ test('GC1 Dana, in BRAVO with an ALPHA draft open, gets ALPHA\'s load-in change,
   assert.equal(await avery.page.innerText('#oot-gc .gc-save'), 'Save and notify 2');
   await shot(avery.page, 'gc1-leader-change-sheet');
   await avery.page.click('#oot-gc .gc-save');
-  await waitForToast(avery.page, (t) => t.text === 'Change saved — notice sent to 2' && isSuccess(t));
+  await waitForToast(avery.page, (t) => t.text.startsWith('Change saved — notice sent to 2') && isSuccess(t));
   await avery.page.waitForFunction(() => /📌 Gig updated — Winter Supper Show/.test(document.getElementById('cmsgs').innerText), null, { timeout: 15000 });
 
   // The gig itself and its Home summary changed once.
@@ -207,7 +207,7 @@ test('GC2 a second change replaces the first (old Got it doesn\'t count); a retr
   // 1) Load-in 5:30 → 5:00 (private): Dana acknowledges. The flyer is left alone.
   let t0 = await now(avery.page);
   await (await change('loadin', '5:00')).click();
-  await toastSince(avery.page, t0, (t) => t.text === 'Change saved — notice sent to 2');
+  await toastSince(avery.page, t0, (t) => t.text.startsWith('Change saved — notice sent to 2'));
   await J.openTab(dana.page, 'home', '#oot-home-notices');
   await dana.page.click('#oot-home-notices'); await dana.page.click('#oot-notice-sheet .ns-open');
   await dana.page.waitForSelector('#oot-gc-box .gc-ack', { timeout: 20000 }); await dana.page.click('#oot-gc-box .gc-ack');
@@ -227,7 +227,7 @@ test('GC2 a second change replaces the first (old Got it doesn\'t count); a retr
   await avery.page.waitForTimeout(1500);
   t0 = await now(avery.page);
   await avery.page.click('#oot-gc .gc-save');
-  await toastSince(avery.page, t0, (t) => t.text === 'Change saved — notice sent to 2', 40000);
+  await toastSince(avery.page, t0, (t) => t.text.startsWith('Change saved — notice sent to 2'), 40000);
   let changes = await rows(`bands/${A}/gigChanges`);
   assert.equal(changes.length, 2, 'two changes in all: no duplicate from the retry');
   const latest = changes.sort((a, b) => b.at - a.at)[0];
@@ -248,7 +248,7 @@ test('GC2 a second change replaces the first (old Got it doesn\'t count); a retr
   // 3) Show time 8:00 → 8:30 (public): the flyer is flagged; a revised copy keeps the approved one.
   t0 = await now(avery.page);
   await (await change('settime', '8:30')).click();
-  await toastSince(avery.page, t0, (t) => t.text === 'Change saved — notice sent to 2');
+  await toastSince(avery.page, t0, (t) => t.text.startsWith('Change saved — notice sent to 2'));
   await avery.page.waitForSelector('#oot-gc-box .gc-flyer', { timeout: 15000 });
   assert.match(await avery.page.innerText('#oot-gc-box .gc-flyer'), /Flyer needs review\s+Show time changed from 8:00 PM to 8:30 PM/);
   await avery.page.click('#oot-gc-box .gc-flyer-open');

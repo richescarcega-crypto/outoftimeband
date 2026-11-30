@@ -19,7 +19,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
-import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
+import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
+import http from 'node:http';
 import { configureHarness, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 
@@ -134,7 +135,7 @@ test('PC1 Dana (Los Angeles) adds two Saturday gigs and a rehearsal to her phone
   await page.waitForSelector('#oot-edit-review .er-save');
   await page.fill('#oot-edit-review .er-note', 'The venue moved us to Sunday');
   await page.click('#oot-edit-review .er-save');
-  await waitForToast(page, (t) => t.text === 'Saved — 1 bandmate told');
+  await waitForToast(page, (t) => t.text.startsWith('Saved — 1 bandmate told'));
   // Brunch Set stays on Saturday, untouched.
   await openDay(page, sat);
   assert.deepEqual(await page.$$eval('#cal-drawer .cal-event-detail-card .cal-event-title', (e) => e.map((x) => x.innerText.trim())), ['Brunch Set']);
@@ -204,5 +205,91 @@ test('PC1 Dana (Los Angeles) adds two Saturday gigs and a rehearsal to her phone
   // Band chat has the rehearsal line.
   await J.openBandChat(d2);
   await d2.waitForFunction(() => /🚫 Rehearsal canceled — Run-through/.test(document.getElementById('cmsgs').innerText), null, { timeout: 15000 });
+  for (const s of [rich, dana]) await s.ctx.close();
+});
+
+// A stand-in for the phone-alert sender (the push service is not connected here): it records each request.
+function startSender() {
+  const got = [];
+  const srv = http.createServer((req, res) => {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+    if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
+    let body = '';
+    req.on('data', (c) => { body += c; });
+    req.on('end', () => { got.push({ auth: req.headers.authorization || '', body: JSON.parse(body || '{}') }); res.writeHead(200, { 'Content-Type': 'application/json' }); res.end('{"ok":true}'); });
+  });
+  return new Promise((r) => srv.listen(0, '127.0.0.1', () => r({ url: 'http://127.0.0.1:' + srv.address().port + '/push', got, close: () => new Promise((c) => srv.close(c)) })));
+}
+const jwtPayload = (h) => JSON.parse(Buffer.from(h.replace(/^Bearer /, '').split('.')[1], 'base64url').toString());
+
+test('PC2 Save and tell, traced to the phone-alert request: who it goes to, what the lock screen would say, signed by the leader; without a sender the leader is told it reached the app only; canceling one of two Saturday gigs leaves the other; Dana\'s settings say what her phone can do', async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const sender = await startSender();
+  const rich = await J.phone('PC2-rich', [], null, CTX);
+  const dana = await J.phone('PC2-dana', [], null, CTX);
+  await J.startBand(rich, 'Rich', 'rich@example.test', 'Fictional Fridays');
+  await J.join(dana, await J.inviteLink(rich.page), 'Dana', 'dana@example.test', 'Fictional Fridays');
+  const page = rich.page;
+  const bandId = Object.keys(await listDocs(testEnv, 'bands'))[0];
+  const members = Object.entries(await listDocs(testEnv, `bands/${bandId}/members`));
+  const danaId = members.find(([, m]) => m.name === 'Dana')[0], richId = members.find(([, m]) => m.name === 'Rich')[0];
+  const sat = new Date(); sat.setHours(12, 0, 0, 0); sat.setDate(sat.getDate() + 3); while (sat.getDay() !== 6) sat.setDate(sat.getDate() + 1);
+  const sun = new Date(sat); sun.setDate(sat.getDate() + 1);
+  await J.addGig(page, { months: monthsFrom(sat), day: sat.getDate(), name: 'Brunch Set', venue: 'Fictional Diner', loadin: '10:00 AM', settime: '11:30 AM' });
+  await J.addGig(page, { months: monthsFrom(sat), day: sat.getDate(), name: 'Harbor Night', venue: 'Harbor Lights Supper Club', loadin: '5:30 PM', settime: '7:30 PM' });
+
+  // No sender in this build (as in staging today): the leader is told it reached the app only.
+  const moveTo = async (d, loadin) => {
+    await openDay(page, d === sun ? sat : sun);
+    await page.locator('#cal-drawer .cal-event-detail-card', { has: page.locator('.cal-event-title', { hasText: 'Harbor Night' }) }).locator('.cal-ev-edit').click();
+    await page.waitForSelector('#gig-detail-modal.on #gd-date');
+    await page.fill('#gd-date', ymd(d));
+    await page.fill('#gd-loadin', loadin); await page.locator('#gd-loadin').blur();
+    await page.click('#r366-gig-save');
+    await page.click('#oot-edit-review .er-save');
+  };
+  await moveTo(sun, '5:00 PM');
+  await waitForToast(page, (t) => t.text === 'Saved — 1 bandmate told in the app (phone alerts aren\'t set up in this version)');
+  assert.equal(sender.got.length, 0);
+
+  // With a sender configured (named shortcut: injected config, as a staging build with staging/push.json would have).
+  await rich.ctx.addInitScript((url) => { window.OOT_BAND_PUSH = { url }; }, sender.url);
+  await page.reload(); await J.homeShows(page, 'Fictional Fridays');
+  await moveTo(sat, '5:30 PM');
+  await waitForToast(page, (t) => t.text === 'Saved — 1 bandmate told · phone alert sent');
+  assert.equal(sender.got.length, 1);
+  const [m1] = sender.got;
+  assert.deepEqual(m1.body.targetExternalIds, [danaId], 'only Dana: never the leader');
+  assert.equal(m1.body.title, 'Fictional Fridays: Harbor Night changed');
+  assert.equal(m1.body.message, 'Date: ' + pretty(sun) + ' → ' + pretty(sat) + '\nLoad-in: 5:00 PM → 5:30 PM\nOpen the app and tap Got it.');
+  assert.equal(m1.body.data.ootCategory, 'gig-change');
+  assert.equal(jwtPayload(m1.auth).user_id, richId, 'signed by the leader (the sender checks this token)');
+  // Cancel Brunch Set (same Saturday) from its own ⋮: a cancel alert; Harbor Night stays on.
+  await openDay(page, sat);
+  await page.locator('#cal-drawer .cal-event-detail-card', { has: page.locator('.cal-event-title', { hasText: 'Brunch Set' }) }).locator('.cal-ev-kebab').click();
+  await page.click('.cal-ev-menu .cal-ev-cancelgig');
+  await page.waitForSelector('#oot-gc .gc-save');
+  await page.click('#oot-gc .gc-save');
+  await waitForToast(page, (t) => t.text === 'Gig canceled — notice sent to 1 · phone alert sent');
+  const m2 = sender.got[1].body;
+  assert.equal(m2.title, 'Fictional Fridays: Brunch Set is canceled');
+  assert.match(m2.message, new RegExp('^' + pretty(sat) + ' · Fictional Diner'));
+  assert.equal(m2.data.kind, 'cancel');
+  await openDay(page, sat);
+  const titles = await page.$$eval('#cal-drawer .cal-event-detail-card .cal-event-title', (e) => e.map((x) => x.innerText.replace(/\s+/g, ' ').trim()));
+  assert.deepEqual(titles, ['CANCELED Brunch Set', 'Harbor Night']);
+
+  // Dana: the notices (newest first) and what her phone can do.
+  await dana.page.reload(); await J.homeShows(dana.page, 'Fictional Fridays');
+  await J.openTab(dana.page, 'home', '#oot-home-notices');
+  assert.match((await dana.page.innerText('#oot-home-notices')).replace(/\s+/g, ' '), /NEEDS MY ATTENTION · 2 Fictional Fridays: Canceled: Brunch Set/);
+  await dana.page.waitForFunction(() => /Harbor Night/.test(document.getElementById('ngc-title').textContent), null, { timeout: 15000 });
+  await dana.page.click('#home-menu-btn');
+  await dana.page.locator('button', { hasText: 'My notifications' }).click();
+  await dana.page.waitForSelector('#oot-prefs .np-phone');
+  assert.match((await dana.page.innerText('#oot-prefs .np-phone')).replace(/\s+/g, ' '), /Phone alerts on this phone Not set up in this version yet, so a closed app gets nothing\. Changes wait for you in Needs my attention and on the 🔔 when you open the app\./);
+  await shot(dana.page, 'pc2-dana-phone-alerts');
+  await sender.close();
   for (const s of [rich, dana]) await s.ctx.close();
 });

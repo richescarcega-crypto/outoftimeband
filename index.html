@@ -25090,7 +25090,9 @@ function _ootGigEditReview(ev, beforeDet, dateStr, name, det, commit){
       return GCm.apply({ db: db, bandId: _ootBandIdNow(), gigId: String(ev.id), expectLastChangeId: expect, built: built }).then(function(res){
         ov.remove();
         if(res && res.conflict){ toast('Saved. Someone else changed this gig a moment ago, so nobody was told — review it and send the change again.', {tone:'error', duration:6000}); return; }
-        toast('Saved — ' + rec.length + ' bandmate' + (rec.length === 1 ? '' : 's') + ' told', {tone:'success'});
+        _ootPushGigChange(Object.assign({}, ev, { title: name, date: dateStr }), built).then(function(push){
+          toast('Saved — ' + rec.length + ' bandmate' + (rec.length === 1 ? '' : 's') + ' told' + _ootToldSuffix(push), {tone:'success', duration:5000});
+        });
         var now = new Date();
         saveMsg({ who: ME, to: 'band', txt: '📌 Gig updated — ' + (name || 'Gig') + ' (' + _ootNoticeDate(dateStr) + '): ' + ch.map(GCm.line).join('; ') + (q('.er-note') && q('.er-note').value ? ' — “' + q('.er-note').value + '”' : ''), shareType: 'gig-change', exportFilename: String(ev.id), _dest: _ootBandIdNow(),
           time: now.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}), day: now.toLocaleDateString([], {weekday:'short', month:'short', day:'numeric'}) });
@@ -25100,6 +25102,39 @@ function _ootGigEditReview(ev, beforeDet, dateStr, name, det, commit){
   };
   q('.er-save').onclick = function(){ go(true); };
   q('.er-quiet').onclick = function(){ go(false); };
+}
+// ── Phone alerts for a gig change (private bands) ──
+// Configured per build: window.OOT_BAND_PUSH = { url } (staging: build flag --band-push-url; production: not set,
+// so nothing is sent from a private band). The request carries the leader's Firebase ID token so the sender can
+// check who is asking and that they lead this band before alerting anyone (the r968 worker accepts any caller).
+function _ootBandPushConfigured(){ return !!(window.OOT_BAND_PUSH && window.OOT_BAND_PUSH.url); }
+function _ootPushGigChange(ev, built, opts){
+  opts = opts || {};
+  var rec = (built.change && built.change.recipients) || [];
+  if(!rec.length) return Promise.resolve({ state: 'none' });
+  if(!_ootBandPushConfigured()) return Promise.resolve({ state: 'not-configured' });
+  var c = built.change, cancel = c.kind === 'cancel';
+  var title = _ootBandName() + ': ' + (ev.title || 'Gig') + (cancel ? ' is canceled' : ' changed');
+  var lines = cancel ? [_ootNoticeDate(ev.date) + (opts.venue ? ' · ' + opts.venue : '')] : (c.changes || []).map(GC().line);
+  var message = lines.join('\n') + (c.note ? '\n“' + c.note + '”' : '') + '\nOpen the app and tap Got it.';
+  var payload = {
+    title: title, message: message,
+    url: location.origin + location.pathname,
+    targetExternalIds: rec.map(String),
+    notificationId: 'oot-gig-change-' + built.changeId, idempotency_key: built.changeId, idempotencyKey: built.changeId,
+    data: { ootCategory: 'gig-change', bandId: _ootBandIdNow(), gigId: String(ev.id), changeId: built.changeId, kind: cancel ? 'cancel' : 'change' }
+  };
+  var user = firebase.auth().currentUser;
+  return Promise.resolve(user ? user.getIdToken() : '').then(function(tok){
+    return fetch(window.OOT_BAND_PUSH.url, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, tok ? { Authorization: 'Bearer ' + tok } : {}), body: JSON.stringify(payload) });
+  }).then(function(r){ return { state: r.ok ? 'sent' : 'failed', status: r.status }; }, function(){ return { state: 'failed' }; });
+}
+/** What the leader is told about who heard: always in the app; a phone alert only when one actually went out. */
+function _ootToldSuffix(push){
+  if(!push || push.state === 'none') return '';
+  if(push.state === 'sent') return ' · phone alert sent';
+  if(push.state === 'failed') return ' in the app — the phone alert didn\'t go out';
+  return ' in the app (phone alerts aren\'t set up in this version)';
 }
 /** A gig's saved flyer that no longer matches it: the reasons (promise, cached per gig). */
 function _ootFlyerNeeds(ev){
@@ -31373,7 +31408,9 @@ function _ootOpenGigChange(ev, opts){
       }
       ov.remove();
       var n = built.change.recipients.length;
-      toast((st.cancel ? 'Gig canceled' : 'Change saved') + (res.already ? '' : '') + (n ? ' — notice sent to ' + n : ''), {tone:'success'});
+      _ootPushGigChange(ev, built, { venue: det.venue }).then(function(push){
+        toast((st.cancel ? 'Gig canceled' : 'Change saved') + (n ? ' — notice sent to ' + n + _ootToldSuffix(push) : ''), {tone:'success', duration:5000});
+      });
       if(st.sourceMessageId){
         var now = new Date();
         saveMsg({ who: ME, to: 'band', txt: '📌 ' + (st.cancel ? 'Gig canceled' : 'Gig updated') + ' — ' + (ev.title || 'Gig') + ' (' + _ootNoticeDate(ev.date) + '): ' + (st.cancel ? 'canceled' : ch.map(GC().line).join('; ')), shareType: 'gig-change', exportFilename: String(ev.id), _dest: _ootBandIdNow(),
@@ -31793,6 +31830,29 @@ function _ootNotifAllows(cat){
   if(_ootInQuiet(p) && cat !== 'schedule') return false;
   return true;
 }
+/** Can this phone get a lock-screen alert, and what must the musician do? { state, text, action } */
+function _ootPhoneAlertState(){
+  var ua = navigator.userAgent || '';
+  var ios = /iPhone|iPad|iPod/.test(ua);
+  var standalone = !!(navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches));
+  var supported = ('Notification' in window) && ('serviceWorker' in navigator) && ('PushManager' in window);
+  var receive = !!(window.OOT_BAND_PUSH && window.OOT_BAND_PUSH.appId && window.OneSignal);
+  if(!receive) return { state: 'not-set-up', text: 'Not set up in this version yet, so a closed app gets nothing. Changes wait for you in Needs my attention and on the 🔔 when you open the app.' };
+  if(ios && !standalone) return { state: 'ios-install', text: 'On iPhone, alerts need the app on your Home Screen (iOS 16.4 or later): in Safari tap Share → Add to Home Screen, open Out of Time from that icon, then come back here.' };
+  if(!supported) return { state: 'unsupported', text: 'This browser can\'t show phone alerts. On Android use Chrome; on iPhone add the app to your Home Screen.' };
+  if(Notification.permission === 'denied') return { state: 'blocked', text: 'Alerts are blocked for this app. Android: Settings → Apps → Chrome (or Out of Time) → Notifications → Allow. iPhone: Settings → Notifications → Out of Time → Allow.' };
+  if(Notification.permission === 'granted') return { state: 'on', text: 'On for this phone. Gig changes and cancellations reach your lock screen.' };
+  return { state: 'off', text: 'Off for this phone.', action: 'Turn on phone alerts' };
+}
+function _ootTurnOnPhoneAlerts(){
+  if(!('Notification' in window)) return Promise.resolve('unsupported');
+  return Notification.requestPermission().then(function(p){
+    if(p === 'granted' && window.OneSignal && firebase.auth().currentUser){
+      try { window.OneSignal.login(firebase.auth().currentUser.uid); } catch(e){}
+    }
+    return p;
+  });
+}
 function _ootOpenNotifPrefs(){
   _ootLoadPrefs().then(function(p){
     var ov = document.getElementById('oot-prefs'); if(!ov){ ov = document.createElement('div'); ov.id = 'oot-prefs'; ov.className = 'oot-sheet-ov'; document.body.appendChild(ov); }
@@ -31807,11 +31867,13 @@ function _ootOpenNotifPrefs(){
       '<div class="np-row"><b>Quiet hours</b><label class="med-check"><input type="checkbox" class="np-quiet"' + (p.quiet.on ? ' checked' : '') + '> Only schedule changes interrupt between</label><div class="fly-row"><input class="onb-input np-from" type="time" value="' + _ootE(p.quiet.from) + '" style="margin:0"><input class="onb-input np-to" type="time" value="' + _ootE(p.quiet.to) + '" style="margin:0"></div></div>' +
       '<div class="np-row"><b>On stage</b><div class="onb-muted np-stage-state">' + (onStage ? 'On — routine alerts are silent until ' + new Date(p.onStageUntil).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '.' : 'Off.') + '</div>' +
         (onStage ? '<button type="button" class="onb-secondary np-stage-off">I\'m off stage</button>' : '<button type="button" class="onb-secondary np-stage-on">On stage for 3 hours</button>') + '</div>' +
+      (function(){ var pa = _ootPhoneAlertState(); return '<div class="np-row np-phone" data-state="' + pa.state + '"><b>Phone alerts on this phone</b><div class="onb-muted np-phone-state">' + _ootE(pa.text) + '</div>' + (pa.action ? '<button type="button" class="onb-secondary np-phone-on">' + pa.action + '</button>' : '') + '</div>'; })() +
       '<button type="button" class="onb-secondary np-test">Test my alerts</button><div class="np-test-out onb-muted"></div>' +
       '<button type="button" class="onb-primary np-save">Save</button>' +
       _ootOnbHelp('Sounds and phone notifications', 'Phone notifications for bands aren\'t switched on yet, so nothing reaches a closed app and no sound plays. These choices decide what pops up while the app is open. Sounds, vibration and badges will be checked on real phones before we promise them.') + '</div>';
     var q = function(s){ return ov.querySelector(s); };
     q('.np-close').onclick = function(){ ov.remove(); };
+    if(q('.np-phone-on')) q('.np-phone-on').onclick = function(){ _ootTurnOnPhoneAlerts().then(function(){ _ootOpenNotifPrefs(); }); };
     ov.querySelectorAll('.np-row[data-cat]').forEach(function(r){ r.querySelectorAll('.np-opt').forEach(function(b){ b.onclick = function(){ p[r.getAttribute('data-cat')] = b.getAttribute('data-v'); r.querySelectorAll('.np-opt').forEach(function(x){ x.setAttribute('aria-pressed', String(x === b)); }); }; }); });
     var save = function(extra){
       var doc = { schedule: p.schedule, setlist: p.setlist, direct: p.direct, chatter: p.chatter, quiet: { on: q('.np-quiet').checked, from: q('.np-from').value || '22:00', to: q('.np-to').value || '08:00' }, onStageUntil: p.onStageUntil || 0, updatedAt: Date.now() };
@@ -31822,7 +31884,8 @@ function _ootOpenNotifPrefs(){
     if(q('.np-stage-on')) q('.np-stage-on').onclick = function(){ p.onStageUntil = Date.now() + 3 * 3600e3; save().then(function(){ _ootOpenNotifPrefs(); toast('On stage: routine alerts are silent for 3 hours', {tone:'success'}); }); };
     if(q('.np-stage-off')) q('.np-stage-off').onclick = function(){ p.onStageUntil = 0; save().then(function(){ _ootOpenNotifPrefs(); toast('Off stage: alerts are back', {tone:'success'}); }); };
     q('.np-test').onclick = function(){
-      var lines = ['On this phone right now: in-app alerts only — phone notifications aren\'t connected, so a closed app gets nothing and no sound plays.'];
+      var pa = _ootPhoneAlertState();
+      var lines = [pa.state === 'on' ? 'On this phone: lock-screen alerts are on.' : 'On this phone right now: in-app alerts only — a closed app gets nothing and no sound plays.'];
       ['schedule', 'setlist', 'direct', 'chatter'].forEach(function(c){ lines.push(({ schedule: 'Schedule change', setlist: 'Setlist update', direct: 'Direct message', chatter: 'Band chat' })[c] + ': ' + (_ootNotifAllowsWith(p, c) ? 'would pop up' : 'kept quietly' + (c === 'schedule' || c === 'setlist' ? ' in Needs my attention' : ' in Chat'))); });
       q('.np-test-out').innerHTML = lines.map(function(l){ return '<div>' + _ootE(l) + '</div>'; }).join('');
     };
@@ -37432,6 +37495,8 @@ function _r366OpenGigReadOnly(ev){
   if(flyerCard){ flyerCard.onclick = function(){ _r380OpenFlyerFromGigDetail(ev); }; }
   opM('gig-detail-modal');
   try { if(_ootIsBandMode()){ _ootGigOpen = (_ootGigOpen && String(_ootGigOpen.ev.id) === String(ev.id)) ? _ootGigOpen : null; _ootGigChangeDecorate(ev); if(_ootGigOpen) _ootGigOpen.rendered = JSON.stringify(gigDetails[String(ev.id)] || {}); } } catch(e){ try { console.warn('[gig change] decorate failed', e); } catch(_){} }
+  // The calendar line sits right under the change box: "what changed" and "is my phone calendar current" together.
+  try { var _cb = b.querySelector('.oot-cal'), _gcb = document.getElementById('oot-gc-box'); if(_cb && _gcb && _gcb.parentNode === b) b.insertBefore(_cb, _gcb.nextSibling); } catch(e){}
 }
 function _r366OpenGigEdit(ev){
   if(!ev) return;

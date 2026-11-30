@@ -108,7 +108,7 @@ test('GF1 Saturday → Sunday: book, setlist, flyer; the venue moves the show an
   await shot(page, 'gf1-review-save-and-tell');
   await page.fill('#oot-edit-review .er-note', 'The venue moved us to Sunday');
   await page.click('#oot-edit-review .er-save');
-  await waitForToast(page, (t) => t.text === 'Saved — 1 bandmate told');
+  await waitForToast(page, (t) => t.text.startsWith('Saved — 1 bandmate told'));
   await page.waitForTimeout(1200);
   // The Calendar follows it; the old date is empty; its card says the flyer needs updating.
   assert.deepEqual(await drawerTitles(page), ['Harbor Night'], 'Sunday shows it');
