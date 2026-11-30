@@ -61,7 +61,7 @@ async function bandId(name) {
   await testEnv.withSecurityRulesDisabled(async (ctx) => { const qs = await ctx.firestore().collection('bands').where('name', '==', name).get(); id = qs.docs[0] && qs.docs[0].id; });
   return id;
 }
-const bar = (page) => page.evaluate(() => { const b = document.getElementById('oot-band-bar'); const n = b.querySelector('.bb-name'); return { name: n.textContent, title: n.title, role: (b.querySelector('.bb-role') || {}).textContent || '', logo: !!b.querySelector('.bb-mark img'), mark: b.querySelector('.bb-mark').textContent, clipped: n.scrollWidth > n.clientWidth, switchText: (b.querySelector('.bb-switch') || {}).textContent || '', visible: b.getBoundingClientRect().height > 30 }; });
+const bar = (page) => page.evaluate(() => { const b = document.getElementById('oot-band-bar'); const n = b.querySelector('.bb-name'); return { name: n.textContent, title: n.title, role: (b.querySelector('.bb-role') || {}).textContent || '', logo: !!b.querySelector('.bb-mark img'), mark: b.querySelector('.bb-mark').textContent.replace(/\+$/, ''), addLogo: !!b.querySelector('.bb-plus'), clipped: n.scrollWidth > n.clientWidth, switchText: (b.querySelector('.bb-switch') || {}).textContent || '', visible: b.getBoundingClientRect().height > 30 }; });
 
 test('MB1 drafts stay with their band and conversation (band chat and DM); switching, signing out and another account never see them', async () => {
   await resetEmulators();
@@ -172,7 +172,7 @@ test('MB2 the active band is always named: logo or initials, role per band, long
   await J.homeShows(dana.page, LONG);
   await dana.page.waitForFunction((n) => document.querySelector('#oot-band-bar .bb-name').textContent === n && /Owner/.test(document.getElementById('oot-band-bar').innerText), LONG, { timeout: 15000 });
   b = await bar(dana.page);
-  assert.equal(b.title, LONG); assert.equal(b.clipped, true, 'long name shortened with an ellipsis'); assert.equal(b.mark, 'TE');
+  assert.equal(b.title, LONG); assert.equal(b.clipped, true, 'long name shortened with an ellipsis'); assert.equal(b.mark, 'TE'); assert.equal(b.addLogo, true, 'the owner sees the add-logo badge');
   assert.match(await dana.page.getAttribute('#oot-band-bar', 'aria-label'), /Current band: The Extraordinarily Long-Named Fictional Harbor Collective \(Owner\)/);
   await shot(dana.page, 'mb2-long-name-bar');
   for (const s of [avery, emery, dana]) await s.ctx.close();
