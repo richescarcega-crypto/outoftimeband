@@ -117,7 +117,7 @@ test('FS1 a first-time bandleader finds every first action on screen: logo, invi
   await waitForToast(rich.page, (t) => t.text === 'Band logo saved');
   await rich.page.waitForSelector('#oot-band-bar .bb-mark img');
   assert.equal(await rich.page.getAttribute('#oot-band-bar .bb-mark', 'aria-label'), 'Change band logo');
-  assert.match(await rich.page.innerText('#oot-home-logo'), /Change band logo/);
+  assert.equal(await rich.page.getAttribute('#oot-home-logo .oot-logo-edit', 'aria-label'), 'Change band logo');
   assert.equal(await rich.page.locator('#oot-home-photo .oot-home-photo-add').count(), 1, 'the logo is separate from the Home photo');
 
   // Invite: from the visible button; copy; reopen shows the active invitation.

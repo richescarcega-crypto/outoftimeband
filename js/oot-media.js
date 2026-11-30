@@ -26,6 +26,7 @@
   var SLOTS = {
     home: { aspect: 4 / 3, width: 1200, label: 'Home photo' },
     logo: { aspect: null, width: 800, label: 'Band logo' },
+    icon: { aspect: null, width: 256, label: 'Band bar icon' },
     portrait: { aspect: 1, width: 480, label: 'Portrait' }
   };
 
@@ -138,7 +139,7 @@
     // "show the whole photo" (crop.fit): then the whole image is kept and Home fills around it.
     var aspect = crop && crop.aspect ? Number(crop.aspect) : spec.aspect;
     var c0 = (crop && crop.fit) || !aspect ? { x: 0, y: 0, w: 1, h: 1 } : clampCrop(crop || defaultCrop(aspect, iw, ih), aspect, iw, ih);
-    if (crop) ['aspect', 'fit', 'zoom', 'cx', 'cy'].forEach(function (k) { if (crop[k] != null) c0[k] = crop[k]; });
+    if (crop) ['aspect', 'fit', 'zoom', 'cx', 'cy', 'separate'].forEach(function (k) { if (crop[k] != null) c0[k] = crop[k]; });
     var sw = c0.w * iw, sh = c0.h * ih;
     var outW = Math.min(spec.width, sw), outH = outW * sh / sw;
     var c = canvasFor(outW, outH);

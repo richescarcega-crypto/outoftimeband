@@ -18856,6 +18856,14 @@ body.oot-band-mode #oot-band-bar{display:flex;flex-shrink:0;align-items:center;g
 #oot-show .sv-cue{color:#ffd6f0;font-size:12.5px;}
 #oot-show .sv-cue span{font-size:10px;font-family:'Russo One',sans-serif;background:#c084fc;color:#1d0b2e;border-radius:4px;padding:0 4px;}
 .vn-dest{margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(74,158,255,.10);color:#cfe0ff;font-size:12.5px;line-height:1.45;}
+/* Private bands: the Home panel gives back the band bar's height (the photo keeps the original's room),
+   and the band's logo fills it like Out of Time's does. */
+body.oot-band-mode #sc-home .hero.home-hero-with-controls{height:calc(318px - var(--oot-bar-h, 41px)) !important;max-height:calc(318px - var(--oot-bar-h, 41px)) !important;}
+body.oot-band-mode #sc-home .hero.oot-has-logo #oot-home-logo{top:6px;bottom:6px;justify-content:center;}
+body.oot-band-mode #sc-home .hero.oot-has-logo #oot-band-logo{max-height:100%;max-width:94%;height:100%;width:auto;object-fit:contain;cursor:pointer;}
+body.oot-band-mode #sc-home .hero.oot-has-logo .hero-tagline{display:none !important;}
+body.oot-band-mode #sc-home #home-header-row{position:relative;z-index:8;}
+#oot-home-logo .oot-logo-edit{position:absolute;right:8px;bottom:2px;padding:4px 9px;font-size:11px;border-style:solid;opacity:.9;}
 /* Private bands: neutral imagery — no Out of Time logo, photo, tagline or social links. */
 body.oot-band-mode #sc-home .hero-l{display:none !important;}
 body.oot-band-mode .oot-hero-logo,body.oot-band-mode .songs-hero-logo,body.oot-band-mode .songs-sheet-logo{visibility:hidden !important;}
@@ -30013,6 +30021,7 @@ function _ootListenBranding(){
       var jobs = [];
       jobs.push(b.homePhoto && b.homePhoto.assetId ? window.OOT_MEDIA.loadRendition(db, st.bandId, b.homePhoto.assetId, 'home').then(function(u){ _ootBrand.homeSrc = u; }, function(){ _ootBrand.homeSrc = ''; }) : Promise.resolve(_ootBrand.homeSrc = ''));
       jobs.push(b.logo && b.logo.assetId ? window.OOT_MEDIA.loadRendition(db, st.bandId, b.logo.assetId, 'logo').then(function(u){ _ootBrand.logoSrc = u; }, function(){ _ootBrand.logoSrc = ''; }) : Promise.resolve(_ootBrand.logoSrc = ''));
+      jobs.push(b.logo && b.logo.assetId ? window.OOT_MEDIA.loadAsset(db, st.bandId, b.logo.assetId).then(function(a){ return (a.renditions || {}).icon ? window.OOT_MEDIA.loadRendition(db, st.bandId, b.logo.assetId, 'icon') : ''; }).then(function(u){ _ootBrand.iconSrc = u || ''; }, function(){ _ootBrand.iconSrc = ''; }) : Promise.resolve(_ootBrand.iconSrc = ''));
       Promise.all(jobs).then(function(){ if(gen === _ootBandListenerGen) _ootRenderBandHomeImages(); });
     }, function(){});
     _ootBandListenerUnsubs.push(unsub);
@@ -30053,13 +30062,16 @@ function _ootRenderBandHomeImages(){
     var adminL = _ootIsBandAdmin();
     if(_ootBrand.logoSrc){
       ls.setAttribute('data-state', 'logo');
-      ls.innerHTML = '<img id="oot-band-logo" alt="Band logo" src="' + _ootBrand.logoSrc + '">' + (adminL ? '<button type="button" class="oot-logo-btn">Change band logo</button>' : '');
+      ls.innerHTML = '<img id="oot-band-logo" alt="' + _ootE(_ootBandName()) + ' logo" src="' + _ootBrand.logoSrc + '">' + (adminL ? '<button type="button" class="oot-logo-btn oot-logo-edit" aria-label="Change band logo">✎ Logo</button>' : '');
     } else if(adminL){
       ls.setAttribute('data-state', 'empty');
       ls.innerHTML = '<button type="button" class="oot-logo-btn oot-logo-add">+ Add band logo</button>';
     } else { ls.setAttribute('data-state', 'none'); ls.innerHTML = ''; }
     var lb = ls.querySelector('.oot-logo-btn');
     if(lb) lb.onclick = function(e){ e.stopPropagation(); _ootOpenMediaEditor('logo'); };
+    var limg = ls.querySelector('#oot-band-logo');
+    if(limg && adminL) limg.onclick = function(e){ e.stopPropagation(); _ootOpenMediaEditor('logo'); };
+    hero.classList.toggle('oot-has-logo', !!_ootBrand.logoSrc);
   }
 }
 
@@ -30907,8 +30919,10 @@ function _ootRenderBandBar(){
   if(!role && known) role = known.role;
   var roleText = ({ owner: 'Owner', admin: 'Admin', member: 'Member', guest: 'Guest' })[role] || '';
   var bands = (typeof OOT_ONB !== 'undefined' && OOT_ONB.user && OOT_ONB.bands) ? OOT_ONB.bands : null;
-  var logo = (_ootBrand && _ootBrand.logoSrc) ? _ootBrand.logoSrc : '';
+  var logo = (_ootBrand && (_ootBrand.iconSrc || _ootBrand.logoSrc)) ? (_ootBrand.iconSrc || _ootBrand.logoSrc) : '';
   bar.setAttribute('data-band', _ootBandIdNow());
+  // The Home panel gives back the band bar's height, so the group photo keeps the original's room.
+  try { document.documentElement.style.setProperty('--oot-bar-h', Math.round(bar.getBoundingClientRect().height || 41) + 'px'); } catch(e){}
   var canLogo = _ootIsBandAdmin();
   var markInner = (logo ? '<img alt="" src="' + logo + '">' : _ootE(window.OOT_BAND_FLYER ? window.OOT_BAND_FLYER.initials(name) : '')) + (canLogo && !logo ? '<i class="bb-plus" aria-hidden="true">+</i>' : '');
   bar.innerHTML = (canLogo ? '<button type="button" class="bb-mark' + (logo ? ' has-logo' : '') + '" aria-label="' + (logo ? 'Change band logo' : 'Add band logo') + '" title="' + (logo ? 'Change band logo' : 'Add band logo') + '">' + markInner + '</button>'
@@ -31000,7 +31014,8 @@ function _ootOpenMediaEditor(slot, opts){
     '<div class="onb-error med-error" style="display:none"></div><div class="onb-muted med-help-format" style="display:none"></div>' +
     '<div class="med-stage" style="display:none"><canvas class="med-preview"></canvas>' +
       (slot === 'home' ? '<div class="fly-seg med-fitseg"><button type="button" class="med-fit" data-v="fill" aria-pressed="true">Fill the frame</button><button type="button" class="med-fit" data-v="fit" aria-pressed="false">Show the whole photo</button></div>' : '') +
-      (slot === 'logo' ? '<div class="fly-seg med-shapeseg"><button type="button" class="med-shape" data-v="original" aria-pressed="true">Original shape</button><button type="button" class="med-shape" data-v="circle" aria-pressed="false">Circle</button></div>' +
+      (slot === 'logo' ? '<div class="onb-label">FRAMING FOR</div><div class="fly-seg med-targetseg"><button type="button" class="med-target" data-v="logo" aria-pressed="true">Home logo</button><button type="button" class="med-target" data-v="icon" aria-pressed="false">Band bar icon</button></div>' +
+        '<div class="fly-seg med-shapeseg"><button type="button" class="med-shape" data-v="original" aria-pressed="true">Original shape</button><button type="button" class="med-shape" data-v="circle" aria-pressed="false">Circle</button></div>' +
         '<div class="onb-muted">Round logo on a white square? Choose <b>Circle</b> and zoom until the artwork fills it — the corners become transparent. A transparent PNG keeps its own shape.</div>' +
         '<div class="onb-label">HOW IT LOOKS IN THE APP</div><canvas class="med-sizes"></canvas>' : '') +
       ('<label class="onb-label med-zoom-wrap">ZOOM<input type="range" class="med-zoom" min="1" max="4" step="0.05" value="1"></label><div class="onb-muted med-drag-hint">Drag the picture to choose what shows. ' + (slot === 'home' ? 'The preview has the same shape as Home on this phone.' : (slot === 'logo' ? 'Zoom in to cut away empty margins.' : '')) + '</div>') +
@@ -31024,6 +31039,7 @@ function _ootOpenMediaEditor(slot, opts){
     window.OOT_MEDIA.fileToImage(f).then(function(img){
       if(!_ootMedia) return;
       _ootMedia.img = img; _ootMedia.zoom = 1; _ootMedia.cx = 0.5; _ootMedia.cy = 0.5; _ootMedia.fit = false; _ootMedia.source = { kind: 'file' };
+      _ootMedia.target = 'logo'; _ootMedia.frames = { logo: null, icon: null };
       showStage();
     }, function(e){ err.textContent = e.message; err.style.display = 'block'; if(e.help){ fmt.textContent = e.help; fmt.style.display = 'block'; } });
   };
@@ -31035,6 +31051,13 @@ function _ootOpenMediaEditor(slot, opts){
     Promise.all([window.OOT_MEDIA.loadAsset(db, _ootMedia.bandId, assetId), window.OOT_MEDIA.loadOriginal(db, _ootMedia.bandId, assetId).then(window.OOT_MEDIA.loadImage)]).then(function(r){
       if(!_ootMedia) return;
       var a = r[0], c = (a.crops || {})[_ootMedia.slot] || null;
+      if(_ootMedia.slot === 'logo'){
+        var fr = function(x){ return x ? { shape: x.shape === 'circle' ? 'circle' : 'original', zoom: x.zoom || 1, cx: x.cx != null ? x.cx : 0.5, cy: x.cy != null ? x.cy : 0.5 } : null; };
+        var ic = (a.crops || {}).icon;
+        _ootMedia.target = 'logo'; _ootMedia.frames = { logo: fr(c), icon: fr(ic) || fr(c) };
+        // The icon follows the Home framing unless it was framed on its own before.
+        _ootMedia.iconSeparate = !!(ic && ic.separate);
+      }
       _ootMedia.img = r[1]; _ootMedia.source = { kind: 'asset', assetId: assetId };
       _ootMedia.fit = !!(c && c.fit); _ootMedia.shape = c && c.shape === 'circle' ? 'circle' : 'original'; _ootMedia.zoom = c && c.zoom ? c.zoom : 1; _ootMedia.cx = c && c.cx != null ? c.cx : 0.5; _ootMedia.cy = c && c.cy != null ? c.cy : 0.5;
       var z = ov.querySelector('.med-zoom'); if(z) z.value = _ootMedia.zoom;
@@ -31053,6 +31076,7 @@ function _ootOpenMediaEditor(slot, opts){
   };
   ov.querySelectorAll('.med-fit').forEach(function(b){ b.onclick = function(){ _ootMedia.fit = b.getAttribute('data-v') === 'fit'; _ootMediaSyncFit(); _ootMediaDrawPreview(); }; });
   ov.querySelectorAll('.med-shape').forEach(function(b){ b.onclick = function(){ _ootMedia.shape = b.getAttribute('data-v'); _ootMediaSyncFit(); _ootMediaDrawPreview(); }; });
+  ov.querySelectorAll('.med-target').forEach(function(b){ b.onclick = function(){ _ootMediaSwitchTarget(b.getAttribute('data-v')); }; });
   var zoom = ov.querySelector('.med-zoom');
   if(zoom) zoom.oninput = function(){ _ootMedia.zoom = Number(zoom.value); _ootMediaDrawPreview(); };
   _ootDragPan(ov.querySelector('.med-preview'), function(dx, dy){
@@ -31065,10 +31089,40 @@ function _ootOpenMediaEditor(slot, opts){
   ov.querySelector('.med-rights').onchange = _ootMediaUpdateSave;
   ov.querySelector('.med-save').onclick = _ootMediaSave;
 }
+/** Logos: the Home logo and the band-bar icon each keep their own shape, zoom and position. */
+function _ootMediaFrameNow(){ return { shape: _ootMedia.shape, zoom: _ootMedia.zoom, cx: _ootMedia.cx, cy: _ootMedia.cy }; }
+function _ootMediaSwitchTarget(t){
+  var m = _ootMedia; if(!m || m.slot !== 'logo' || !m.img || t === m.target) { if(m) m.target = t; _ootMediaSyncFit(); return; }
+  m.frames = m.frames || {}; m.frames[m.target] = _ootMediaFrameNow();
+  var f = m.frames[t] || _ootMediaFrameNow();
+  if(t === 'icon' && !m.iconSeparate){ f = _ootMediaFrameNow(); }   // starts from the Home framing
+  if(t === 'icon') m.iconSeparate = true;
+  m.target = t; m.shape = f.shape; m.zoom = f.zoom; m.cx = f.cx; m.cy = f.cy;
+  var ov = document.getElementById('oot-media'); var z = ov && ov.querySelector('.med-zoom'); if(z) z.value = m.zoom;
+  _ootMediaSyncFit(); _ootMediaDrawPreview();
+}
+/** A logo framing drawn on its own canvas (circle = transparent outside the circle). */
+function _ootLogoCanvas(img, f){
+  var a = f.shape === 'circle' ? 1 : img.naturalWidth / img.naturalHeight;
+  var c = window.OOT_MEDIA.cropFromZoom(a, img.naturalWidth, img.naturalHeight, f.zoom || 1, f.cx, f.cy);
+  var w = a >= 1 ? 600 : Math.round(600 * a), h = a >= 1 ? Math.round(600 / a) : 600;
+  var cv = document.createElement('canvas'); cv.width = w; cv.height = h; var x = cv.getContext('2d');
+  if(f.shape === 'circle'){ x.beginPath(); x.arc(w / 2, h / 2, Math.min(w, h) / 2, 0, Math.PI * 2); x.clip(); }
+  x.drawImage(img, c.x * img.naturalWidth, c.y * img.naturalHeight, c.w * img.naturalWidth, c.h * img.naturalHeight, 0, 0, w, h);
+  return cv;
+}
+function _ootIconFrame(m){ return m.iconSeparate ? (m.frames.icon || m.frames.logo) : (m.frames.logo || m.frames.icon); }
+function _ootLogoCropRecord(img, f){
+  var a = f.shape === 'circle' ? 1 : img.naturalWidth / img.naturalHeight;
+  var c = Object.assign({}, window.OOT_MEDIA.cropFromZoom(a, img.naturalWidth, img.naturalHeight, f.zoom || 1, f.cx, f.cy));
+  c.aspect = a; c.shape = f.shape; c.zoom = f.zoom || 1; c.cx = f.cx; c.cy = f.cy;
+  return c;
+}
 function _ootMediaSyncFit(){
   var ov = document.getElementById('oot-media'); if(!ov || !_ootMedia) return;
   ov.querySelectorAll('.med-fit').forEach(function(x){ x.setAttribute('aria-pressed', String((x.getAttribute('data-v') === 'fit') === !!_ootMedia.fit)); });
   ov.querySelectorAll('.med-shape').forEach(function(x){ x.setAttribute('aria-pressed', String(x.getAttribute('data-v') === _ootMedia.shape)); });
+  ov.querySelectorAll('.med-target').forEach(function(x){ x.setAttribute('aria-pressed', String(x.getAttribute('data-v') === (_ootMedia.target || 'logo'))); });
   var zw = ov.querySelector('.med-zoom-wrap'), dh = ov.querySelector('.med-drag-hint');
   if(zw) zw.style.display = _ootMedia.fit ? 'none' : ''; if(dh) dh.style.display = _ootMedia.fit ? 'none' : '';
 }
@@ -31106,17 +31160,22 @@ function _ootMediaDrawPreview(){
     x.drawImage(logoCanvas, 0, 0);
     // At the sizes the app uses: band bar (28 px tall on its dark bar) and Home (64 px on the blue panel).
     var sz = ov.querySelector('.med-sizes');
+    var frames = Object.assign({}, _ootMedia.frames || {}); frames[_ootMedia.target || 'logo'] = _ootMediaFrameNow();
+    var iconCanvas = _ootLogoCanvas(img, _ootMedia.iconSeparate ? (frames.icon || frames.logo) : (frames.logo || frames.icon)), homeCanvas = _ootLogoCanvas(img, frames.logo || frames.icon);
     if(sz){
-      var dpr = Math.min(3, window.devicePixelRatio || 1), W = 320, H = 150;
+      var dpr = Math.min(3, window.devicePixelRatio || 1), W = 320, H = 230;
       sz.width = W * dpr; sz.height = H * dpr; sz.style.width = W + 'px'; sz.style.height = H + 'px';
       var s2 = sz.getContext('2d'); s2.scale(dpr, dpr);
       s2.fillStyle = '#081428'; s2.fillRect(0, 0, W, 44);
-      var bh = 28, bw = Math.min(84, bh * lw / lh);
-      s2.drawImage(logoCanvas, 10, 8, bw, bw * lh / lw > bh ? bh : bw * lh / lw);
+      var iw2 = iconCanvas.width, ih2 = iconCanvas.height;
+      var bh = 28, bw = Math.min(84, bh * iw2 / ih2);
+      s2.drawImage(iconCanvas, 10, 8 + (bh - bw * ih2 / iw2) / 2, bw, bw * ih2 / iw2);
       s2.fillStyle = '#ffffff'; s2.font = '14px "Russo One",Arial,sans-serif'; s2.textBaseline = 'middle'; s2.fillText(_ootBandName(), 10 + bw + 10, 22);
       var g = s2.createLinearGradient(0, 44, 0, H); g.addColorStop(0, '#2b8cf0'); g.addColorStop(1, '#0b3a8c'); s2.fillStyle = g; s2.fillRect(0, 44, W, H - 44);
-      var hh = 64, hw = Math.min(W * 0.6, hh * lw / lh); var hh2 = hw * lh / lw;
-      s2.drawImage(logoCanvas, (W - hw) / 2, 44 + (H - 44 - hh2) / 2, hw, hh2);
+      // Home: the logo fills the panel (scaled to this preview's height).
+      var hcw = homeCanvas.width, hch = homeCanvas.height, avH = H - 44 - 8;
+      var hw = Math.min(W * 0.94, avH * hcw / hch); var hh2 = hw * hch / hcw;
+      s2.drawImage(homeCanvas, (W - hw) / 2, 44 + (H - 44 - hh2) / 2, hw, hh2);
     }
     return;
   }
@@ -31155,11 +31214,23 @@ function _ootMediaSave(){
   var crop = _ootMediaCropRecord();
   var saved;
   if(m.source && m.source.kind === 'asset'){
-    saved = window.OOT_MEDIA.recrop({ db: db, bandId: bandId, assetId: m.source.assetId, slot: m.slot, crop: crop, memberId: ME }).then(function(){ return { assetId: m.source.assetId }; });
+    if(m.slot === 'logo'){
+      m.frames = m.frames || {}; m.frames[m.target || 'logo'] = _ootMediaFrameNow();
+      var lf = m.frames.logo || m.frames.icon, icf = _ootIconFrame(m);
+      crop = _ootLogoCropRecord(m.img, lf);
+      var icRec = Object.assign(_ootLogoCropRecord(m.img, icf), { separate: !!m.iconSeparate });
+      saved = window.OOT_MEDIA.recrop({ db: db, bandId: bandId, assetId: m.source.assetId, slot: 'logo', crop: crop, memberId: ME })
+        .then(function(){ return window.OOT_MEDIA.recrop({ db: db, bandId: bandId, assetId: m.source.assetId, slot: 'icon', crop: icRec, memberId: ME }); })
+        .then(function(){ return { assetId: m.source.assetId }; });
+    } else saved = window.OOT_MEDIA.recrop({ db: db, bandId: bandId, assetId: m.source.assetId, slot: m.slot, crop: crop, memberId: ME }).then(function(){ return { assetId: m.source.assetId }; });
   } else {
     var slots = {};
     if(m.slot === 'home' || m.slot === 'portrait') slots[m.slot] = m.slot === 'home' ? crop : _ootMediaCrop();
-    if(m.slot === 'logo') slots.logo = crop;
+    if(m.slot === 'logo'){
+      m.frames = m.frames || {}; m.frames[m.target || 'logo'] = _ootMediaFrameNow();
+      var lf2 = m.frames.logo || m.frames.icon, if2 = _ootIconFrame(m);
+      crop = _ootLogoCropRecord(m.img, lf2); slots.logo = crop; slots.icon = Object.assign(_ootLogoCropRecord(m.img, if2), { separate: !!m.iconSeparate });
+    }
     saved = window.OOT_MEDIA.saveAsset({ db: db, bandId: bandId, memberId: ME, kind: m.kind, image: m.img, slots: slots,
       rights: ov.querySelector('.med-rights').checked, credit: ov.querySelector('.med-credit').value, source: ov.querySelector('.med-ai').checked ? 'ai' : 'upload' });
   }

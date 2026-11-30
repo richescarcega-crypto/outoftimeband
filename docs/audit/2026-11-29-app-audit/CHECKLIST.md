@@ -864,3 +864,44 @@ Rich uploaded Out of Time's six-person artwork to a staging band and found three
 - [ ] **LOGO-P2** Save: no white corners around the circle in the band bar or on Home, in both Display Modes.
 - [ ] **LOGO-P3** Reframe again and tap ×: nothing changes. Close and reopen the app: the circle logo stays.
 
+## Home layout matched to the original (Rich's Galaxy screenshots, 2026-11-30)
+
+**Measured like with like** (412 CSS px wide; installed app 860 tall; Chrome with its toolbar 770 tall), r968 vs a private band with the same kind of artwork and no gig:
+
+| Panel | r968, app | Before, app | After, app | r968, browser | Before, browser | After, browser |
+|---|---|---|---|---|---|---|
+| Logo panel | 318 (logo 316) | 318 (logo 64) | 277 (logo fills) | 318 | 318 (logo 64) | 277 |
+| Gig card | 144 | 144 | 144 | 144 | 144 | 144 |
+| Group photo | 351 | **310** | **351** | 261 | **220** | **261** |
+| Band bar | — | 41 | 41 | — | 41 | 41 |
+
+**Two causes:**
+- The band bar's 41 px came straight out of the group photo.
+- The logo used 64 of the panel's 318 px, on a white square, with a large Change band logo button.
+
+The browser toolbar costs the original the same space, so it isn't the band bar's doing.
+
+**Fixed:**
+- **Space:** the logo panel gives back the band bar's measured height (it adapts to the bar, not to screenshot numbers), so the group photo is exactly as tall as the original's in both modes.
+- **Logo:** fills its panel, with a discreet **✎ Logo** pill; tapping the logo also opens the editor.
+- **No duplicate band name:** the name under the logo is dropped when a logo exists (the band bar names the band). The Home ⋮ menu stays on top.
+- **Separate framings:** the Home logo and the **band bar icon** can each be framed (shape, zoom, position) with both previewed. The icon follows the Home framing until it's framed on its own.
+- **Unchanged:** band switcher, role, notifications, tap-the-photo, the Change photo pill and the saved photo framing.
+
+**Test HL1:**
+- r968 vs the private band in both modes: photo height equal, gig card and tabs identical, logo ≥ 80% of its panel, no second band name, logo editing and the ⋮ menu visible
+- a band without artwork keeps the same panel sizes
+- a scheduled gig keeps the photo's room
+- the icon's own zoom is kept separately
+
+**Screenshots:** [samples/homelayout/](samples/homelayout/)
+- original-app vs staging-after-app
+- original-browser vs staging-after-browser
+- staging-before-app and staging-before-browser
+- staging-no-artwork-app and staging-with-gig-app
+
+### Physical phone (pending)
+
+- [ ] **LAYOUT-P1** On the Galaxy, as an installed app and in Chrome: logo fills its panel, the gig card is in the same place, and the group photo is as large as on r968 without scrolling.
+- [ ] **LAYOUT-P2** ✎ Logo → frame the Home logo, then **Band bar icon** separately; check both at their real sizes.
+
