@@ -905,3 +905,96 @@ The browser toolbar costs the original the same space, so it isn't the band bar'
 - [ ] **LAYOUT-P1** On the Galaxy, as an installed app and in Chrome: logo fills its panel, the gig card is in the same place, and the group photo is as large as on r968 without scrolling.
 - [ ] **LAYOUT-P2** ✎ Logo → frame the Home logo, then **Band bar icon** separately; check both at their real sizes.
 
+
+## Home reminders in every event state (REM-*, 2026-11-30)
+
+**Traced in r968** (the reference):
+- **No gig:** one fixed card, "NO GIG · NO GIG SCHEDULED · THE STAGE AWAITS · + BOOK A GIG". **It does not rotate.** r778 replaced the earlier random headlines (the unused `NO_GIGS_HEADLINES` lists are still in the file) with fixed words so the card height never jumps. HR1 proves it under a controlled clock: an hour of app time, same words. If Rich remembers rotating messages, they predate r778 and aren't in this repository's history. **Decision for Rich:** bring rotation back (it must fit the 144 px card) or keep r968's fixed card. It stays fixed until he says.
+- **Book a Gig** opens the Calendar, where a day → GIG books it.
+- **Gig:** the Next Gig countdown card shows the nearest upcoming, not-canceled gig. A gig today shows TONIGHT.
+- **Rehearsal:** the "Rehearsal on Deck" pill over the foot of the logo panel: the next rehearsal not yet over, then a later one that day, then an open rehearsal proposal.
+- **Both:** r968 shows the gig as the countdown card and the rehearsal as one pill; a song-vote pill can sit beside it (song votes are off for private bands). So "two pills" means the countdown card plus the rehearsal pill, each opening its own event.
+
+**Found in the private band:**
+- **REM-1 (fixed):** with a rehearsal showing, the logo panel stopped giving back the band bar, so the group photo lost 47 px (r968 loses 6). It now gives the bar back in this state too.
+- **REM-2 (fixed; r968 has it too):** the pill covered the top 14 px of the gig card ("NEXT GIG" / "NO GIG"). In the band it now stops above the card. r968 is unchanged.
+- **REM-3 (fixed):** in light theme the pill's title and location went dark on its dark face.
+- **REM-4 (fixed):** in light theme the "Needs my attention" kicker and subline were pale pink on pink.
+- **REM-5 (fixed):** "Load-in · Show" sat under the countdown tiles; it now sits between the title and the tiles.
+- **REM-6 (by design):** a cancellation waits on Home as a notice until it's acknowledged, which costs the photo some height. Got it gives it back.
+
+**Tests:**
+- **HR1, r968:** all four states, screenshots, the controlled clock. Uses seeded events (r968 has no account sign-up to book through).
+- **HR2, through the screens:** Dana keeps Home open on her phone while Rich books a gig, adds a rehearsal on the same day, books a second gig with a long name, cancels the nearest, then the other. Dana's Home updates each time, without a reload.
+  - In every state: card heights and the photo match r968.
+  - No pill covers the card, and nothing spills sideways.
+  - Each reminder opens its own event, though they share a day.
+  - The nearest gig shows; a long name is shortened.
+  - Also checked: light theme, and a band switch with nothing booked and back.
+- **Screenshots:** [samples/homereminders/](samples/homereminders/)
+
+**Not covered:** a rehearsal today whose end time has passed (it drops to the next one; depends on the clock at run time) and a gig tonight.
+
+- [ ] **REM-P1 (Galaxy)** Home open on one phone; on the other, add a rehearsal on the gig's day. The pill appears above NEXT GIG without covering it; tap each, and each opens its own event.
+
+## Back returns to the point of departure (BACK-*, 2026-11-30)
+
+**Traced:**
+- **Phone Back did nothing.** r968 pushes three history entries and re-pushes on every Back, so Back never leaves the app and never closes anything.
+- **Gig details had no visible close.** The Event Details drawer lost its × in r174; tapping the date header closes it, but nothing says so.
+- **Gig details opened from Home left you on Calendar.** That happened from the gig card and from the rehearsal pill.
+- **Leaving the app returns to Home** (`_handleLifecycleLeaving` → `_forceHomeDefaultView`). The exception is a link the app itself opened (album art, social, lyrics), which returns to its source screen.
+- **Three problems with that link return:**
+  1. **BACK-3:** the saved return point expired after 3 minutes, shorter than most songs.
+  2. **BACK-4:** Songs saved the scroll of `#sc-songs`, but the list scrolls in `#library-list`, so the row was lost.
+  3. **BACK-5:** the return didn't record the band or the search.
+
+**Fixed (private bands):**
+- **BACK-1, a return trail.**
+  - Opening a gig or rehearsal from Home, or a gig's setlist from the gig, remembers where you came from.
+  - The drawer shows **‹ Home** (or **×** when opened on Calendar), and the setlist shows **‹ Back to Harbor Night** above the tabs.
+  - A tab tap starts afresh.
+- **BACK-2, phone Back.** Each press dismisses one layer:
+  1. menu, dialog or sheet
+  2. the gig sheet
+  3. the day's details
+  4. back along the trail
+  5. Calendar or any other tab → Home
+  6. On Home, Back stays in the app, as before.
+- **BACK-3:** a link return is kept for 30 minutes. A fresh launch with no pending link still opens on Home, and so does closing and reopening the app afterwards.
+- **BACK-4:** the list's own scroll is saved and restored.
+- **BACK-5:** the search is saved, and a return from another band's link is ignored.
+- **BACK-6:** switching band or signing out clears the trail and any pending link return.
+- **BACK-7, Home Facebook / Instagram links for bands.** A private band's Home hid r968's buttons because they're Out of Time's pages, so bands had no links at all. Leaders now set them from Home ⋮ → **Band links (Facebook, Instagram)**; addresses are checked, and `@name` works for Instagram. They show on the band photo and open the way r968's do.
+- **No custom edge-swipe handler.** Android's back gesture is the same Back.
+
+**Which return takes one action:**
+
+| From | Return | Actions |
+|---|---|---|
+| Gig/rehearsal details opened from Home | ‹ Home, phone Back, or tap the date | 1 |
+| Gig sheet opened from a Calendar day | ×, or phone Back → same day's details, same month | 1 per level |
+| Setlist opened from a gig | ‹ Back to the gig, or phone Back | 1 per level |
+| Album art → **YouTube app** | Android Back (or swipe) in YouTube | 1, then the app restores Songs |
+| Album art → **YouTube in a browser** (no app installed) | Back in the Chrome tab, or close the Custom Tab | depends on Chrome: a tab opened from the app closes and returns; a long browsing chain needs more Backs |
+| Home Facebook / Instagram → **the app** | Back in Facebook/Instagram | 1 if the app returns to the caller; Instagram sometimes needs a second Back (outside our control) |
+
+**Tests** (named shortcuts in the file header):
+- **HB1 Home → details:** ‹ Home, phone Back and the date header. Also the rehearsal pill.
+- **HB2 Calendar day:** × and phone Back keep the month and the selected day, one level per press. The gig sheet's × returns to the day.
+- **HB3 nested:** Home → gig → setlist → Back → gig → Back → Home, with phone Back and with the visible controls. A tab tap clears it.
+- **HB4 Songs:** a filtered, scrolled list → album art → YouTube → away 4 minutes → same band, search, row and scroll. A normal close and reopen → Home. The phone dropping the app → Songs and search. A fresh launch → Home.
+- **HB5 Home links:** set, validated, shown, opened, come back to Home. Phone Back closes the sheet.
+- **HB6 band switch:** a pending return and a trail don't follow into the other band.
+- **Shortcuts:**
+  - The phone's Back is `page.goBack()`.
+  - Leaving and returning to the app are dispatched in the page (headless Chromium never hides a page).
+  - YouTube, Facebook and Instagram are blocked.
+  - The 4 minutes are a controlled clock.
+- **Screenshots:** [samples/backnav/](samples/backnav/)
+
+**Out of Time's own mode (r968, no band) is unchanged:** phone Back still does nothing there. Whether to bring the trail to r968 is Rich's call.
+
+- [ ] **BACK-P1 (Galaxy)** Home → Next Gig → phone Back: Home in one press. Then the rehearsal pill. Then Calendar → a day → the gig → Back, Back: same month and day, then the grid.
+- [ ] **BACK-P2 (Galaxy)** Songs → search, scroll down → album art → watch for 4+ minutes → Back out of YouTube: same row. Then Home → Instagram → Back.
+- [ ] **BACK-P3** Repeat P2 with the YouTube app disabled (browser): note how many Backs Chrome needs.

@@ -107,6 +107,14 @@ Use fictional images, or photos you're happy to put in a test band.
 | P17 | Gig → **Make flyer** → Save → **Download** phone and print; where the file lands (Gallery/Files); print the Letter PNG | pending | pending |
 | P18 | **Send to band chat**: the flyer appears in the other phone's band chat over cellular | pending | pending |
 
+## Home reminders and Back (pending; added 2026-11-30)
+
+| # | Check | Samsung (Rich) | iPhone (Sara) |
+|---|---|---|---|
+| P19 | One pill → two: Home open on one phone; on the other add a rehearsal on the gig's day. The **Rehearsal on Deck** pill appears above **NEXT GIG** without covering it; each opens its own event. | pending | pending |
+| P20 | Home → **Next Gig** → phone **Back**: Home in one press. Calendar → a day → the gig → Back, Back: same month and day. | pending | pending |
+| P21 | Songs → search, scroll → **album art** → YouTube (4+ minutes) → Back: same row. Home ⋮ → **Band links** → add Instagram → tap it → Back: Home. | pending | pending |
+
 ## Updating `oot-staging` to a newer build
 
 On the computer you deploy from, in the repository folder:

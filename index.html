@@ -18793,6 +18793,15 @@ body.oot-band-mode #oot-band-bar{display:flex;flex-shrink:0;align-items:center;g
 #oot-home-notices{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;box-sizing:border-box;margin:6px 0;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,77,109,.6);background:linear-gradient(135deg,rgba(255,77,109,.18),#0a1628);color:#fff;text-align:left;cursor:pointer;font-family:'Exo 2',sans-serif;font-size:13px;}
 #oot-home-notices b{font-family:'Russo One',sans-serif;font-size:10.5px;letter-spacing:1px;color:#ffb3c0;}
 #oot-home-notices .hn-sub{font-size:11.5px;color:#b8c7e0;}
+/* Return trail: the drawer's own way out, and a Back-to chip on a screen reached from elsewhere. */
+#cal-drawer .cal-drawer-back{flex-shrink:0;min-width:44px;min-height:36px;padding:6px 12px;border-radius:18px;border:1px solid rgba(245,197,24,.55);background:rgba(6,14,28,.85);color:#f5c518;font-family:'Russo One',sans-serif;font-size:12px;letter-spacing:.5px;cursor:pointer;touch-action:manipulation;max-width:55%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+body.light #cal-drawer .cal-drawer-back{background:#fff;color:#8a6200;border-color:#c99a00;}
+#oot-trail-back{position:fixed;left:10px;bottom:calc(66px + env(safe-area-inset-bottom, 0px));z-index:900;max-width:70vw;min-height:36px;padding:7px 14px;border-radius:18px;border:1px solid rgba(245,197,24,.7);background:#0a1628;color:#f5c518;font-family:'Russo One',sans-serif;font-size:12px;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 6px 18px rgba(0,0,0,.45);cursor:pointer;touch-action:manipulation;}
+#oot-home-photo .oot-home-links{position:absolute !important;right:10px;bottom:10px;display:flex;gap:10px;z-index:4;}
+#oot-home-photo .oot-home-links a{display:flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.45);}
+#oot-home-photo .oot-home-links .oot-link-fb{background:#1877f2;}
+#oot-home-photo .oot-home-links .oot-link-ig{background:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888);}
+body.light #oot-trail-back{background:#fff;color:#8a6200;border-color:#c99a00;}
 /* Light theme: the notice reads dark on light; the reminder pill keeps its dark face, so its words stay light. */
 body.light #oot-home-notices{background:linear-gradient(135deg,#ffe3e9,#fff7f9) !important;color:#3b0a16 !important;border-color:#e0486a !important;}
 body.light #oot-home-notices b{color:#b4123a !important;-webkit-text-fill-color:#b4123a !important;}
@@ -23046,6 +23055,7 @@ function _r535PrettyRehearsalDate(ev){
   }catch(e){ return String(ev && ev.date || ''); }
 }
 function _r535OpenHomeRehearsal(eid){
+  _ootTrailStartAtHome();
   try{
     var ev = (events || []).find(function(x){ return String(x.id) === String(eid); });
     if(ev && ev.date){
@@ -24635,7 +24645,109 @@ function _r318OpenHeaderNextGig(){
   }
 }
 
+// ── Return trail (private bands) ──────────────────────────────────────
+// Where the person came from, so one Back (the visible ‹ control or the phone's Back) takes them
+// back exactly one level: Home → gig → its setlist → Back → the gig → Back → Home. A tap on a tab
+// starts a new trail; switching band or signing out clears it.
+var _ootTrail = [];
+var _ootDrawerNow = null; // the Event Details drawer that is open: {CY, CM, day, ids, standalone, label}
+function _ootTrailOn(){ try { return _ootIsBandMode(); } catch(e){ return false; } }
+function _ootTrailTop(){ return _ootTrail.length ? _ootTrail[_ootTrail.length - 1] : null; }
+function _ootTrailClear(){ _ootTrail = []; _ootRenderTrailChip(); }
+function _ootTrailStartAtHome(){
+  if(!_ootTrailOn()) return;
+  var on = document.querySelector('.sc.on');
+  _ootTrail = (on && on.id === 'sc-home') ? [{ tab: 'home', label: 'Home' }] : [];
+}
+function _ootTrailPushDrawer(){
+  if(!_ootTrailOn() || !_ootDrawerNow) return;
+  _ootTrail.push(Object.assign({ tab: 'cal' }, _ootDrawerNow));
+  if(_ootTrail.length > 8) _ootTrail.shift();
+}
+function _ootTrailLabel(p){ return p ? (p.label || 'Back') : ''; }
+function _ootTrailRestore(p){
+  if(!p) return;
+  if(p.tab === 'cal'){
+    CY = p.CY; CM = p.CM;
+    _calendarSkipTopResetOnce = true;
+    go('cal', document.getElementById('tb-cal'));
+    if(typeof rCal === 'function') rCal();
+    var ds = fD(CY, CM, p.day);
+    var de = (events || []).filter(function(e){ return (p.ids || []).indexOf(String(e.id)) >= 0; });
+    if(!de.length) de = (events || []).filter(function(e){ return e.date === ds; });
+    if(de.length) openDayDrawer(p.day, de, { skipScroll: true, standaloneEventDetail: !!p.standalone });
+    return;
+  }
+  go(p.tab, document.getElementById('tb-' + p.tab));
+}
+/** Back one level along the trail. False when there is nowhere left to go back to. */
+function _ootTrailBack(){
+  var p = _ootTrail.pop();
+  if(!p){ _ootRenderTrailChip(); return false; }
+  _ootTrailRestore(p);
+  _ootRenderTrailChip();
+  return true;
+}
+/** The drawer's own ‹ / × (and a tap on its date header): close it, and if it was opened from
+    another screen (Home), go back there. */
+function _ootCloseDrawerByPerson(){
+  var top = _ootTrailTop();
+  try { closeDayDrawer(); } catch(e){}
+  if(top && top.tab !== 'cal') _ootTrailBack();
+}
+/** On a screen reached from somewhere else (a gig's setlist), a ‹ Back to … chip. */
+function _ootRenderTrailChip(){
+  var chip = document.getElementById('oot-trail-back');
+  var top = _ootTrailTop();
+  var on = document.querySelector('.sc.on');
+  var here = on && on.id ? on.id.replace(/^sc-/, '') : '';
+  var show = _ootTrailOn() && top && top.tab !== here && !(here === 'cal' && _ootDrawerNow);
+  if(!show){ if(chip) chip.remove(); return; }
+  if(!chip){
+    chip = document.createElement('button');
+    chip.type = 'button'; chip.id = 'oot-trail-back';
+    chip.onclick = function(e){ e.stopPropagation(); _ootTrailBack(); };
+    document.body.appendChild(chip);
+  }
+  chip.textContent = '‹ Back to ' + _ootTrailLabel(top);
+  chip.setAttribute('aria-label', 'Back to ' + _ootTrailLabel(top));
+}
+/** The phone's Back: dismiss the top layer only. Never leaves the app (as r968). */
+function _ootBackOne(){
+  var vis = function(el){ return !!el && getComputedStyle(el).display !== 'none' && el.getClientRects().length > 0; };
+  var pop = document.getElementById('home-menu-popup');
+  if(pop){ pop.remove(); return 'menu'; }
+  if(vis(document.getElementById('app-prompt'))){ document.getElementById('app-prompt-cancel').click(); return 'prompt'; }
+  if(vis(document.getElementById('app-confirm'))){ document.getElementById('app-confirm-cancel').click(); return 'confirm'; }
+  var sheets = ['oot-media','oot-links','oot-invite','oot-prefs','oot-roles','oot-venue','oot-vnote','oot-flyer-view','oot-flyer','oot-stage','oot-pub','oot-social','oot-gc','oot-show','oot-tonight','oot-notice-sheet'];
+  var open = sheets.map(function(id){ return document.getElementById(id); }).filter(vis);
+  if(open.length){
+    // The most recently opened sheet is the one on top (each appends itself to the page).
+    open.sort(function(a, b){ return (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) ? -1 : 1; });
+    var top = open[open.length - 1];
+    var x = top.querySelector('[class$="-close"], [class*="-close "], [aria-label="Close"]');
+    if(x) x.click(); else top.remove();
+    return top.id;
+  }
+  var picker = document.getElementById('song-picker');
+  if(vis(picker)){ hidePicker(); return 'picker'; }
+  var ovs = Array.prototype.slice.call(document.querySelectorAll('.ov.on')).filter(vis);
+  if(ovs.length){
+    ovs.sort(function(a, b){ return (parseInt(getComputedStyle(a).zIndex, 10) || 0) - (parseInt(getComputedStyle(b).zIndex, 10) || 0); });
+    clM(ovs[ovs.length - 1].id);
+    return ovs[ovs.length - 1].id;
+  }
+  if(vis(document.getElementById('cal-drawer')) && _ootDrawerNow){ _ootCloseDrawerByPerson(); return 'drawer'; }
+  if(_ootTrail.length && _ootTrailBack()) return 'trail';
+  if(vis(document.getElementById('chat-thread-screen')) && typeof showChatList === 'function'){ showChatList(); return 'chat-thread'; }
+  if(typeof setsViewState !== 'undefined' && setsViewState === 'edit' && vis(document.getElementById('se')) && typeof clEd === 'function'){ clEd(); return 'setlist-editor'; }
+  var on = document.querySelector('.sc.on');
+  if(on && on.id !== 'sc-home'){ go('home', document.getElementById('tb-home')); return 'home'; }
+  return 'stay';
+}
+
 function _openCountdownGigBackstagePass(){
+  _ootTrailStartAtHome();
   var next = _getNextCountdownGig();
   if(!next || !next.date){
     toast('No upcoming gig to open', {tone:'info'});
@@ -25252,6 +25364,7 @@ document.addEventListener('click', function(e){
   if(!t) return;
   window._ootUserNavAt = Date.now();
   try { _cancelForceHomeDefaultTimers(); } catch(err){}
+  try { _ootTrail = []; } catch(err){}
 }, true);
 
 // TAB NAVIGATION
@@ -25273,6 +25386,7 @@ function go(id, btn) {
   var sc = document.getElementById('sc-' + id);
   if (sc) sc.classList.add('on');
   if (btn) btn.classList.add('on');
+  try { setTimeout(_ootRenderTrailChip, 0); } catch(e){}
   if (id === 'home') {
     try {
       if (typeof enterHomeTab === 'function') enterHomeTab('go');
@@ -25455,7 +25569,9 @@ function openInMaps(address){
 var _ootExternalReturnContext = null;
 var _ootExternalNavAt = 0;
 var _ootExternalHandoffSeen = false;
-var _ootExternalReturnTTL = 3 * 60 * 1000;
+// A song or a social feed easily outlasts 3 minutes; 30 keeps the place for a real listen. A fresh
+// launch (no app-launched link pending) still lands on Home.
+var _ootExternalReturnTTL = 30 * 60 * 1000;
 var _ootExternalLaunchWindow = 8000;
 // r424/r433: Android/PWA can emit multiple focus/pageshow/visibility events while
 // backing out of YouTube/Lyrics/Discography. Keep only a brief restore-stabilization
@@ -25627,6 +25743,10 @@ function _captureExternalReturnContext(extraCtx){
       activeSetlistId: (typeof aSL !== 'undefined' && aSL != null ? String(aSL) : ''),
       expandedSetlistId: (window._expandedSetlistId != null ? String(window._expandedSetlistId) : ''),
       songsScroll: (document.getElementById('sc-songs') ? document.getElementById('sc-songs').scrollTop : 0),
+      songSearch: ((document.getElementById('song-search') || {}).value || ''),
+      // The song rows scroll inside #library-list (not #sc-songs), so that is the place to keep.
+      songsListScroll: (document.getElementById('library-list') ? document.getElementById('library-list').scrollTop : 0),
+      bandId: (function(){ try { return _ootIsBandMode() ? String(_ootSetlistStore().bandId || '') : ''; } catch(e){ return ''; } })(),
       setsScroll: (document.getElementById('sc-sets') ? document.getElementById('sc-sets').scrollTop : 0)
     };
     // r435: Album-art/resource launchers may pass an explicit restore payload.
@@ -25786,9 +25906,23 @@ function _restoreExternalOpenOverlays(ctx){
     });
   } catch(e){}
 }
+function _ootExternalCtxForThisBand(ctx){
+  try {
+    if(!ctx || !ctx.bandId || !_ootIsBandMode()) return true;
+    return String(_ootSetlistStore().bandId || '') === String(ctx.bandId);
+  } catch(e){ return true; }
+}
+function _ootExternalPutSearchBack(ctx){
+  try {
+    var q = document.getElementById('song-search');
+    if(ctx && ctx.tab === 'songs' && q && ctx.songSearch && q.value !== ctx.songSearch) q.value = ctx.songSearch;
+  } catch(e){}
+}
 function _restoreExternalReturnContext(reason){
   var ctx = _consumeExternalReturnContext(reason);
   if(!ctx) return false;
+  if(!_ootExternalCtxForThisBand(ctx)) return false;
+  _ootExternalPutSearchBack(ctx);
   try {
     if(typeof _cancelForceHomeDefaultTimers === 'function') _cancelForceHomeDefaultTimers();
     if(ctx.expandedSetlistId) window._expandedSetlistId = ctx.expandedSetlistId;
@@ -25810,8 +25944,10 @@ function _restoreExternalReturnContext(reason){
           if(!window._ootExternalRestoreLockUntil || Date.now() > window._ootExternalRestoreLockUntil) return;
           if(ctx.expandedSetlistId) window._expandedSetlistId = ctx.expandedSetlistId;
           if(ctx.tab === 'sets' && typeof rSets === 'function' && (!ctx.setsViewState || ctx.setsViewState === 'list')) rSets();
+          _ootExternalPutSearchBack(ctx);
           if(ctx.tab === 'songs' && typeof rLib === 'function') rLib();
           if(ctx.tab === 'songs' && document.getElementById('sc-songs')) document.getElementById('sc-songs').scrollTop = Number(ctx.songsScroll || 0);
+          if(ctx.tab === 'songs' && ctx.songsListScroll && document.getElementById('library-list')) document.getElementById('library-list').scrollTop = Number(ctx.songsListScroll || 0);
           if(ctx.tab === 'sets' && document.getElementById('sc-sets')) document.getElementById('sc-sets').scrollTop = Number(ctx.setsScroll || 0);
           _restoreExternalOpenOverlays(ctx);
         } catch(e){}
@@ -25849,8 +25985,10 @@ function _reapplyLastExternalReturnContext(reason){
           if(ctx.setsViewState && typeof setsViewState !== 'undefined') setsViewState = ctx.setsViewState;
           if(ctx.activeSetlistId && typeof aSL !== 'undefined') aSL = ctx.activeSetlistId;
           if(ctx.tab === 'sets' && typeof rSets === 'function' && (!ctx.setsViewState || ctx.setsViewState === 'list')) rSets();
+          _ootExternalPutSearchBack(ctx);
           if(ctx.tab === 'songs' && typeof rLib === 'function') rLib();
           if(ctx.tab === 'songs' && document.getElementById('sc-songs')) document.getElementById('sc-songs').scrollTop = Number(ctx.songsScroll || 0);
+          if(ctx.tab === 'songs' && ctx.songsListScroll && document.getElementById('library-list')) document.getElementById('library-list').scrollTop = Number(ctx.songsListScroll || 0);
           if(ctx.tab === 'sets' && document.getElementById('sc-sets')) document.getElementById('sc-sets').scrollTop = Number(ctx.setsScroll || 0);
           _restoreExternalOpenOverlays(ctx);
         } catch(e){}
@@ -27393,6 +27531,8 @@ function listenSets(){
  * the new band. A future band picker calls this; nothing calls it in r968 mode.
  */
 function ootSwitchBand(bandId){
+  // Return points belong to the band they were made in.
+  try { _ootTrailClear(); _clearExternalReturnContext('band-switch'); } catch(e){}
   _ootSetlistsGen++;
   if(_ootSetlistsUnsub){ try { _ootSetlistsUnsub(); } catch(e){} }
   _ootSetlistsUnsub = null;
@@ -27439,7 +27579,7 @@ function ootSwitchBand(bandId){
   // A message about the previous band must not stay on screen in the next one.
   try { var _tst = document.getElementById('app-toast'); if(_tst){ _tst.style.opacity = '0'; _tst.style.display = 'none'; } } catch(e){}
   // Band images and flyer editors belong to the previous band: close them (unsaved changes are discarded).
-  try { ['oot-media','oot-flyer','oot-venue','oot-flyer-view','oot-home-photo','oot-band-logo','oot-show','oot-gc','oot-vnote','oot-roles','oot-tonight','oot-home-notices'].forEach(function(id){ var el = document.getElementById(id); if(el) el.remove(); }); } catch(e){}
+  try { ['oot-media','oot-flyer','oot-venue','oot-flyer-view','oot-home-photo','oot-band-logo','oot-show','oot-gc','oot-vnote','oot-roles','oot-tonight','oot-home-notices','oot-links','oot-trail-back'].forEach(function(id){ var el = document.getElementById(id); if(el) el.remove(); }); } catch(e){}
   _ootFly = null; _ootMedia = null; _ootShowGig = null; _ootGigOpen = null; _ootVenueNotesCache = null; _ootFlyerCache = {};
   try { document.querySelectorAll('[id^="emoji-picker-"]').forEach(function(el){ el.remove(); }); } catch(e){}
   try { var _ts = document.getElementById('chat-thread-screen'); if(_ts) _ts.style.display = 'none'; var _tl = document.getElementById('chat-list-screen'); if(_tl) _tl.style.display = 'flex'; } catch(e){}
@@ -29937,6 +30077,7 @@ function _ootOnbEnterBand(bandId, membership, bandName, info){
 }
 function _ootAccountSignOut(){
   try { localStorage.removeItem('oot_last_band'); } catch(e){}
+  try { _ootTrailClear(); _clearExternalReturnContext('sign-out'); } catch(e){}
   // This account's unfinished messages stay with it: removed from this phone on sign-out.
   try { _ootComposer = null; var _ci = document.getElementById('cin'); if(_ci) _ci.value = ''; window.OOT_DRAFTS.clearAccount(_ootDraftStorage(), _ootDraftUid()); } catch(e){}
   firebase.auth().signOut().then(function(){ _ootOnbStripParams(); window.location.reload(); });
@@ -30071,6 +30212,7 @@ function _ootRenderBandHomeImages(){
     // Tapping the photo itself is the main way in (as it always was); members get a larger view.
     var im = slot.querySelector('.oot-home-photo-img');
     if(im) im.onclick = function(e){ e.stopPropagation(); e.preventDefault(); _ootBandImageTap(); };
+    _ootRenderBandLinks(slot);
   }
   var hero = document.querySelector('#sc-home .hero');
   if(hero){
@@ -30090,6 +30232,61 @@ function _ootRenderBandHomeImages(){
     if(limg && adminL) limg.onclick = function(e){ e.stopPropagation(); _ootOpenMediaEditor('logo'); };
     hero.classList.toggle('oot-has-logo', !!_ootBrand.logoSrc);
   }
+}
+
+// ── Band links: the band's own Facebook and Instagram, on its Home photo (as Out of Time's are on r968). ──
+function _ootCleanBandLink(kind, raw){
+  var v = String(raw || '').trim();
+  if(!v) return '';
+  if(kind === 'instagram' && /^@?[A-Za-z0-9._]{1,30}$/.test(v)) return 'https://www.instagram.com/' + v.replace(/^@/, '') + '/';
+  if(!/^https?:\/\//i.test(v)) v = 'https://' + v;
+  var u; try { u = new URL(v); } catch(e){ return null; }
+  var host = u.hostname.toLowerCase().replace(/^(www\.|m\.)/, '');
+  var ok = kind === 'facebook' ? /(^|\.)(facebook\.com|fb\.com|fb\.me)$/.test(host) : /(^|\.)instagram\.com$/.test(host);
+  if(!ok) return null;
+  u.protocol = 'https:';
+  return u.toString();
+}
+function _ootBandLinks(){ var l = (_ootBrand.branding || {}).links || {}; return { facebook: l.facebook || '', instagram: l.instagram || '' }; }
+function _ootOpenBandLinks(){
+  var ov = document.getElementById('oot-links'); if(!ov){ ov = document.createElement('div'); ov.id = 'oot-links'; document.body.appendChild(ov); }
+  ov.className = 'oot-sheet-ov';
+  var cur = _ootBandLinks();
+  ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">BAND LINKS</div><button type="button" class="inv-close links-close" aria-label="Close">×</button></div>' +
+    '<p class="onb-muted">Shown on ' + _ootE(_ootBandName()) + '\'s Home photo for every bandmate. Leave one empty to hide it.</p>' +
+    '<label class="onb-label">Facebook page</label><input class="onb-input links-fb" type="url" inputmode="url" autocomplete="off" placeholder="facebook.com/yourband" value="' + _ootE(cur.facebook) + '">' +
+    '<label class="onb-label">Instagram</label><input class="onb-input links-ig" type="text" inputmode="url" autocomplete="off" placeholder="@yourband or instagram.com/yourband" value="' + _ootE(cur.instagram) + '">' +
+    '<div class="links-err onb-muted" style="color:#ff8a9a;min-height:1em"></div>' +
+    '<button type="button" class="onb-primary links-save">Save links</button></div>';
+  var close = function(){ ov.remove(); };
+  ov.querySelector('.links-close').onclick = close;
+  ov.onclick = function(e){ if(e.target === ov) close(); };
+  ov.querySelector('.links-save').onclick = function(){
+    var fb = _ootCleanBandLink('facebook', ov.querySelector('.links-fb').value);
+    var ig = _ootCleanBandLink('instagram', ov.querySelector('.links-ig').value);
+    var err = ov.querySelector('.links-err');
+    if(fb === null){ err.textContent = 'That Facebook link doesn\u2019t look like a facebook.com address.'; return; }
+    if(ig === null){ err.textContent = 'That Instagram link doesn\u2019t look like an instagram.com address or @name.'; return; }
+    var st; try { st = _ootSetlistStore(); } catch(e){ return; }
+    window.OOT_MEDIA.setBranding(db, st.bandId, { links: { facebook: fb, instagram: ig } }, ME).then(function(){
+      close(); toast('Band links saved', {tone:'success'});
+    }, function(){ err.textContent = 'Couldn\u2019t save. Check your connection and try again.'; });
+  };
+}
+function _ootRenderBandLinks(slot){
+  var l = _ootBandLinks();
+  var old = slot.querySelector('.oot-home-links'); if(old) old.remove();
+  if(!l.facebook && !l.instagram) return;
+  var box = document.createElement('div');
+  box.className = 'oot-home-links';
+  var fbSvg = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M13.5 21v-7.5h2.55l.38-2.94h-2.93V8.7c0-.85.24-1.43 1.46-1.43h1.55V4.66c-.27-.04-1.19-.12-2.27-.12-2.24 0-3.78 1.37-3.78 3.88v2.16H7.92v2.94h2.54V21h3.04z" fill="#fff"/></svg>';
+  var igSvg = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><rect x="3.5" y="3.5" width="17" height="17" rx="5" fill="none" stroke="#fff" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="#fff" stroke-width="2"/><circle cx="17.3" cy="6.7" r="1.2" fill="#fff"/></svg>';
+  if(l.facebook) box.innerHTML += '<a class="oot-link-fb" href="' + _ootE(l.facebook) + '" target="_blank" rel="noopener noreferrer" title="Facebook" aria-label="' + _ootE(_ootBandName()) + ' on Facebook">' + fbSvg + '</a>';
+  if(l.instagram) box.innerHTML += '<a class="oot-link-ig" href="' + _ootE(l.instagram) + '" target="_blank" rel="noopener noreferrer" title="Instagram" aria-label="' + _ootE(_ootBandName()) + ' on Instagram">' + igSvg + '</a>';
+  box.querySelectorAll('a').forEach(function(a){
+    a.onclick = function(e){ e.preventDefault(); e.stopPropagation(); _openExternalUrl(a.href, { tab: 'home', externalKind: 'home-social', restoreAfterMs: 1200 }); };
+  });
+  slot.appendChild(box);
 }
 
 /** Mates ⋮ → Roles (owners/admins): admin, member or guest for each bandmate. The rules enforce it (R14/R12). */
@@ -35644,6 +35841,7 @@ function collapseCalendarLowerAccordionsForReset(reason){
 
 function closeDayDrawer(){
   _drawerDay = null;
+  _ootDrawerNow = null;
   if(_calHeaderNextGigStandaloneDrawer && typeof _setHeaderNextGigStandaloneMode === 'function') _setHeaderNextGigStandaloneMode(false);
   var d = document.getElementById('cal-drawer');
   if(d){ d.style.display = 'none'; d.innerHTML = ''; d.classList.remove('backstage-pass','header-next-gig-detail'); }
@@ -35688,11 +35886,26 @@ function openDayDrawer(day, de, opts){
   var head = document.createElement('div');
   head.className = 'cal-drawer-head';
   head.title = 'Tap to close';
-  head.onclick = function(e){ e.stopPropagation(); closeDayDrawer(); };
+  head.onclick = function(e){ e.stopPropagation(); if(_ootTrailOn()) _ootCloseDrawerByPerson(); else closeDayDrawer(); };
   var title = document.createElement('div');
   title.className = 'cal-drawer-title';
   title.innerHTML = '<span class="cal-drawer-kicker">EVENT DETAILS</span>' + (MO[CM] + ' ' + day).toUpperCase();
   head.appendChild(title);
+  // Private bands: a visible way out, saying where it goes (r174 had only the header tap).
+  if(_ootTrailOn()){
+    var _tTop = _ootTrailTop();
+    var _back = document.createElement('button');
+    _back.type = 'button';
+    _back.className = 'cal-drawer-back';
+    var _toOther = _tTop && _tTop.tab !== 'cal';
+    _back.textContent = _toOther ? ('\u2039 ' + _ootTrailLabel(_tTop)) : '\u2715';
+    _back.setAttribute('aria-label', _toOther ? ('Back to ' + _ootTrailLabel(_tTop)) : 'Close event details');
+    _back.onclick = function(e){ e.stopPropagation(); _ootCloseDrawerByPerson(); };
+    head.appendChild(_back);
+    var _ids = (de || []).map(function(x){ return String(x.id); });
+    _ootDrawerNow = { CY: CY, CM: CM, day: day, ids: _ids, standalone: !!(opts.headerNextGigStandalone || opts.standaloneEventDetail),
+      label: (de && de.length === 1 && de[0].title) ? String(de[0].title) : (MO[CM] + ' ' + day) };
+  }
   d.appendChild(head);
 
   // Special-day notes — birthdays + holidays only.
@@ -39274,6 +39487,7 @@ function _r633SaveLinkedGigForActiveSetlist(){
 function _r633OpenSetlistFromGig(gigId){
   var sl = _r633SetlistForGig(gigId);
   if(!sl){ _r633CreateSetlistForGig(gigId); return; }
+  try { _ootTrailPushDrawer(); } catch(e){}
   try { closeDayDrawer(); } catch(e){}
   try { clM('gig-detail-modal'); } catch(e){}
   window._expandedSetlistId = String(sl.id);
@@ -43940,6 +44154,8 @@ window.history.pushState(null, '', window.location.href);
 window.addEventListener('popstate', function(e){
   // Always push back immediately
   window.history.pushState(null, '', window.location.href);
+  // Private bands: the phone's Back dismisses one level (sheet, dialog, details, then back along the trail).
+  try { if(_ootTrailOn()) window.__ootLastBack = _ootBackOne(); } catch(err){}
 });
 
 // ── Force-repick gate ─────────────────────────────────────────────
@@ -44043,6 +44259,10 @@ function toggleHomeMenu(ev){
       function(){ if(typeof showNotifLogModal === 'function') showNotifLogModal(); }
     ));
   }
+  // Private bands: the leader sets the band's own Facebook / Instagram (Home shows them on the photo).
+  if(_ootIsBandMode() && _ootIsBandAdmin()) pop.appendChild(mk("Band links (Facebook, Instagram)",
+    '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#4a9eff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/></svg>',
+    function(){ _ootOpenBandLinks(); }));
   // Accounts: switch band (only with 2+ bands) and create another band.
   if(_ootAccountsEnabled() && OOT_ONB.user){
     if((OOT_ONB.bands || []).length > 1) pop.appendChild(mk("Switch band",

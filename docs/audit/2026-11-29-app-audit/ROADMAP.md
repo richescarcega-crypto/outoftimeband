@@ -931,3 +931,11 @@ Built on `claude/peaceful-maxwell-hw7kjr`. Local emulators, fictional people. De
 - **Booking contact:** needs a leaders-only home before any pilot band enters a real phone number.
 - **After that:** offline persistence (SHOW-1) and live push (PH-16), both with phone sessions.
 
+
+## 10. Home reminders and Back (2026-11-30)
+
+- **Home reminders:** match r968 in all four event states, with the private band's fixes (REM-1…5). r968's No Gig card is fixed text since r778. **Rich decides** whether rotation comes back.
+- **Back:** a return trail and a one-level phone Back for private bands (BACK-1, BACK-2). Link returns now survive a full song and keep the band, search and row (BACK-3…6). Bands have their own Home Facebook / Instagram links (BACK-7).
+- **Open:**
+  - the r968 (no-band) Back behaviour, Rich's call
+  - offline persistence (SHOW-1), still next after the lineup and booking contact
