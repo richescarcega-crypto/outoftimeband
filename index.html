@@ -18993,12 +18993,12 @@ body:has(#oot-show) #oot-edit-review{z-index:9996;}
 /* Calendar Agenda (prototype) */
 #cal-viewseg{margin:8px 12px;}
 #sc-cal.cal-agenda-on #calendar-hero-date-row,#sc-cal.cal-agenda-on #cal-stage-summary,#sc-cal.cal-agenda-on #cgrid-wrap,#sc-cal.cal-agenda-on #cal-drawer{display:none !important;}
-#cal-agenda{margin:0 12px 12px;color:#e8eefb;}
+#cal-agenda{margin:0 12px 12px;padding-bottom:190px;color:#e8eefb;}
 #cal-agenda .ag-bar{display:flex;align-items:flex-start;gap:8px;}
 #cal-agenda .ag-filters{flex:1;display:flex;flex-wrap:wrap;gap:6px;}
-#cal-agenda .ag-f{border:1px solid var(--c);color:var(--c);background:transparent;border-radius:14px;padding:5px 10px;font-size:12px;min-height:32px;}
-#cal-agenda .ag-f[aria-pressed="true"]{background:color-mix(in srgb,var(--c) 22%,transparent);}
-#cal-agenda .ag-f[aria-pressed="false"]{opacity:.5;text-decoration:line-through;}
+#cal-agenda .ag-f{border:1.5px solid var(--c);color:#fff;background:#0a1628;border-radius:14px;padding:5px 10px;font-size:12px;min-height:32px;}
+#cal-agenda .ag-f[aria-pressed="true"]{background:color-mix(in srgb,var(--c) 30%,#0a1628);}
+#cal-agenda .ag-f[aria-pressed="false"]{opacity:.65;text-decoration:line-through;border-style:dashed;}
 #cal-agenda .ag-add{flex:0 0 auto;border:1px solid #06d6a0;color:#06d6a0;background:rgba(6,214,160,.08);border-radius:17px;padding:7px 12px;font-family:'Russo One',sans-serif;font-size:12px;min-height:36px;}
 #cal-agenda .ag-scope{margin:8px 0;}
 #cal-agenda .ag-day{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.1);}
@@ -19014,7 +19014,7 @@ body:has(#oot-show) #oot-edit-review{z-index:9996;}
 #cal-agenda .ag-rows{flex:1;min-width:0;display:flex;flex-direction:column;}
 #cal-agenda .ag-row{display:flex;gap:10px;align-items:flex-start;padding:6px 0;background:none;border:0;color:inherit;text-align:left;font:inherit;cursor:pointer;min-height:44px;}
 #cal-agenda .ag-row + .ag-row{border-top:1px dashed rgba(255,255,255,.12);}
-#cal-agenda .ag-t{flex:0 0 7.2em;font-size:12px;color:#ffe9a8;padding-top:2px;}
+#cal-agenda .ag-t{flex:0 0 8.6em;font-size:12px;color:#ffe9a8;padding-top:2px;white-space:nowrap;}
 #cal-agenda .ag-k-rehearsal .ag-t{color:#8cc4ff;}
 #cal-agenda .ag-k-blackout .ag-t{color:#ff9aa8;}
 #cal-agenda .ag-n{flex:1;min-width:0;display:flex;flex-direction:column;}
@@ -19023,6 +19023,8 @@ body:has(#oot-show) #oot-edit-review{z-index:9996;}
 #cal-agenda .ag-row[data-canceled] b{text-decoration:line-through;opacity:.75;}
 #cal-agenda .ag-badge{display:inline-block;font-size:10px;letter-spacing:.6px;border:1px solid #b9a3ff;color:#cdbdff;border-radius:8px;padding:1px 6px;margin-left:4px;}
 #cal-agenda .ag-empty{padding:14px 0;}
+#cal-agenda .dl-cx{display:inline-block;font-size:10px;letter-spacing:1px;color:#ff8a98;border:1px solid #ff8a98;border-radius:8px;padding:1px 5px;margin-left:4px;vertical-align:middle;}
+body.light #cal-agenda .ag-f{background:#fff;color:#1a2a4a;}
 body.light #cal-agenda{color:#1a2a4a;}
 body.light #cal-agenda .ag-t{color:#8a6200;}
 body.light #cal-agenda .ag-k-rehearsal .ag-t{color:#1a56b0;}
@@ -36904,7 +36906,7 @@ _ootAgendaSources.push(function(){
   });
   var others = (_ootBusy || []).filter(function(b){ return String(b.memberId) !== String(me); }).map(function(b){
     var who = (members || []).find(function(x){ return String(x.id) === String(b.memberId); });
-    return { id: 'b-' + b.id, date: b.date, kind: 'blackout', title: (who && who.name ? who.name : 'A bandmate') + ' · Busy', badge: 'Busy', time: b.start ? b.start + (b.end ? '–' + b.end : '') : 'All day', min: _ootTimeMin(b.start || ''),
+    return { id: 'b-' + b.id, date: b.date, kind: 'blackout', title: (who && who.name ? who.name : 'A bandmate') + ' · Busy', time: b.start ? b.start + (b.end ? '–' + b.end : '') : 'All day', min: _ootTimeMin(b.start || ''),
       sub: 'Shared availability only', open: function(){ toast(_ootRehName(b.memberId) + ' is busy then. They chose to share only that they\'re busy.', {tone:'info', duration:4500}); } };
   });
   return mine.concat(others);
