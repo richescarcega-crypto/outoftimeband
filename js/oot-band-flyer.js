@@ -18,7 +18,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  var FORMATS = { phone: { w: 1080, h: 1920, label: 'Phone (1080×1920)' }, print: { w: 2550, h: 3300, label: 'Print (Letter, 8.5×11 in)' } };
+  var FORMATS = { phone: { w: 1080, h: 1920, label: 'Phone (1080×1920)' }, feed: { w: 1080, h: 1350, label: 'Feed post (4:5)' }, print: { w: 2550, h: 3300, label: 'Print (Letter, 8.5×11 in)' } };
   var DESIGNS = { 'band-photo': 'Band photo', 'venue-art': 'Venue artwork', custom: 'Custom design' };
   var FONT = '"Russo One","Arial Black",Arial,sans-serif';
   var BODY = '"Exo 2",Arial,sans-serif';
@@ -213,6 +213,15 @@
       it.lines.forEach(function (line, i) { ctx.fillText(line, W / 2, it.y + i * it.lineH); });
     });
     ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+    // A cancellation (or other) stamp across the image, for a replacement post.
+    if (model.stamp) {
+      ctx.save(); ctx.translate(W / 2, H * 0.42); ctx.rotate(-0.18);
+      var sh = Math.round(H * 0.11);
+      ctx.fillStyle = 'rgba(214,40,57,0.92)'; ctx.fillRect(-W, -sh / 2, 2 * W, sh);
+      ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = Math.round(sh * 0.62) + 'px ' + FONT; ctx.fillText(String(model.stamp), 0, 0);
+      ctx.restore();
+    }
     return { layout: lay, drawn: { background: drawnBg } };
   }
 

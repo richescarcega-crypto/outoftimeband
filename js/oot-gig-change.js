@@ -74,12 +74,12 @@
   function build(opts) {
     var now = opts.now || Date.now();
     var changeId = opts.changeId || newId(now);
-    var kind = opts.kind === 'cancel' ? 'cancel' : 'change';
+    var kind = opts.kind === 'cancel' ? 'cancel' : (opts.kind === 'setlist' ? 'setlist' : 'change');
     var changes = (opts.changes || []).map(function (c) { return { field: c.field, label: c.label, audience: c.audience, from: c.from, to: c.to }; });
     if (kind === 'cancel') changes = [{ field: 'status', label: 'Gig', audience: 'public', from: 'on', to: 'canceled', kind: 'cancel' }];
     var recipients = (opts.recipients || []).map(String).filter(function (id, i, a) { return id && a.indexOf(id) === i && id !== String(opts.by); });
     var gig = opts.gig || {};
-    var title = kind === 'cancel' ? 'Canceled: ' + str(gig.title || 'gig') : headline(changes);
+    var title = opts.title ? str(opts.title) : (kind === 'cancel' ? 'Canceled: ' + str(gig.title || 'gig') : headline(changes));
     var change = {
       changeId: changeId, gigId: String(opts.gigId), kind: kind, changes: changes, recipients: recipients,
       note: str(opts.note).slice(0, 500), by: String(opts.by), at: now, supersedes: opts.supersedes || null,
@@ -88,7 +88,7 @@
     var notices = recipients.map(function (mid) {
       return { id: noticeId(changeId, mid), doc: {
         changeId: changeId, gigId: String(opts.gigId), to: mid, by: String(opts.by), at: now, kind: kind,
-        title: title, lines: changes.map(line), note: change.note, byName: str(opts.byName), gigTitle: change.gigTitle, gigDate: change.gigDate,
+        title: title, lines: opts.lines ? opts.lines.map(str) : changes.map(line), note: change.note, byName: str(opts.byName), gigTitle: change.gigTitle, gigDate: change.gigDate,
         readAt: null, ackAt: null, remindedAt: null, reminders: 0, supersededBy: null
       } };
     });
@@ -187,6 +187,7 @@
         var upd = Object.assign({}, opts.gigUpdate || {}, { lastChange: { id: built.changeId, at: built.change.at, by: built.change.by, kind: built.change.kind } });
         tx.set(gigRef, upd, { merge: true });
         if (opts.eventUpdate) tx.set(db.doc(B + '/events/' + opts.gigId), opts.eventUpdate, { merge: true });
+        (opts.extraSets || []).forEach(function (x) { tx.set(db.doc(B + '/' + x.path), x.data); });
         return { applied: true, changeId: built.changeId };
       });
     });

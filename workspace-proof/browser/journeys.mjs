@@ -38,7 +38,7 @@ export function journeys(getServer) {
     await homeShows(s.page, bandName);
   }
   async function closeOverlays(page) {
-    for (const sel of ['#oot-flyer .fly-close', '#oot-gc .gc-close', '#oot-notice-sheet .ns-close']) {
+    for (const sel of ['#oot-stage .stg-close', '#oot-pub .pub-close', '#oot-social .soc-close', '#oot-show .sv-close', '#oot-flyer .fly-close', '#oot-gc .gc-close', '#oot-notice-sheet .ns-close']) {
       if (await page.locator(sel).count()) await page.locator(sel).first().click();
     }
     const x = page.locator('#gig-detail-modal.on [onclick="clM(\'gig-detail-modal\')"]');

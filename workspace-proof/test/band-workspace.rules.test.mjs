@@ -367,7 +367,7 @@ describe('R6 band agendas and gig debriefs', () => {
 
   test('R6.2 only listed collections have band copies', () => {
     assert.throws(() => paths.bandCollection(NEON, 'announcements'), /Not a band-scoped collection/);
-    assert.deepEqual(ACCESS.BAND_SCOPED_COLLECTIONS, ['setlists', 'events', 'gigdetails', 'gigdebriefs', 'agendas', 'library', 'songdetails', 'pay', 'contacts', 'activity', 'venues', 'flyers', 'gigChanges', 'gigNotices']);
+    assert.deepEqual(ACCESS.BAND_SCOPED_COLLECTIONS, ['setlists', 'events', 'gigdetails', 'gigdebriefs', 'agendas', 'library', 'songdetails', 'pay', 'contacts', 'activity', 'venues', 'flyers', 'gigChanges', 'gigNotices', 'setlistPubs']);
   });
 });
 
@@ -1087,5 +1087,28 @@ describe('R16 gig changes, notices and acknowledgments', () => {
     assert.equal(r.applied, true);
     const stale = await send(OWNER, built('c3', [A.memberId]), { expect: 'c1' });
     assert.ok(stale.conflict && stale.conflict.id === 'c2', 'a change made from an out-of-date screen is refused');
+  });
+});
+
+// ── 17. Published setlists and personal notification settings ─────────────
+describe('R17 published setlists and notification settings', () => {
+  const P = (b, rest) => `bands/${b}/${rest}`;
+  const OWNER = MEMBERS.nlOwner;
+  const pub = (rev, by = OWNER.memberId) => ({ setlistId: 'nl-set-1', gigId: 'g1', rev, name: 'Set', songs: [{ id: 's1', t: 'Song' }], summary: ['x'], by, byName: 'x', at: 1, changeId: 'c' + rev });
+  test('R17.1 owners/admins publish versions in order; versions are never edited; members read them', async () => {
+    await assertSucceeds(dbAs(OWNER).doc(P(NEON, 'setlistPubs/nl-set-1__r1')).set(pub(1)));
+    await assertFails(dbAs(OWNER).doc(P(NEON, 'setlistPubs/nl-set-1__r3')).set(pub(3)), 'no gaps');
+    await assertFails(dbAs(OWNER).doc(P(NEON, 'setlistPubs/nl-set-1__r9')).set(pub(2)), 'id must match the version');
+    await assertFails(dbAs(A).doc(P(NEON, 'setlistPubs/nl-set-1__r2')).set(pub(2, A.memberId)), 'members don\'t publish');
+    await assertFails(dbAs(OWNER).doc(P(NEON, 'setlistPubs/nl-set-1__r1')).update({ name: 'changed' }), 'write-once');
+    await assertSucceeds(dbAs(A).doc(P(NEON, 'setlistPubs/nl-set-1__r1')).get());
+    await assertFails(dbAs(MEMBERS.vsOwner).doc(P(NEON, 'setlistPubs/nl-set-1__r1')).get(), 'other band');
+  });
+  test('R17.2 notification settings are private to each musician', async () => {
+    const ref = (m) => paths.rosterMember(NEON, m.memberId) + '/settings/notifications';
+    await assertSucceeds(dbAs(A).doc(ref(A)).set({ chatter: 'mute' }));
+    await assertFails(dbAs(B).doc(ref(A)).get(), 'a bandmate can\'t read them');
+    await assertFails(dbAs(OWNER).doc(ref(A)).get(), 'nor can the owner');
+    await assertFails(dbAs(A).doc(paths.rosterMember(NEON, A.memberId) + '/settings/other').set({ x: 1 }));
   });
 });

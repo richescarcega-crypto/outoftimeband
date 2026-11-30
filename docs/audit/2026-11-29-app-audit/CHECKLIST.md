@@ -643,3 +643,42 @@ A setlist links to a gig with `linkedGigId`. These all worked; none of them came
 - [ ] **SHOW-3** *(C)* Venue notes can be added but not edited or removed (owners/admins can delete the whole venue in the rules; no screen).
 - [ ] **SHOW-4** *(C)* The show view uses the setlist as saved, so a later edit shows at once. A **published** setlist with change summaries is M4.
 
+## Published setlists and stage exports (M4)
+
+### Audit of the existing export choices
+
+**Share Setlist** already offered Text, Spreadsheet (.csv) and Word (.rtf). All three are kept.
+
+**Bug found:** in private bands the text export was headed **"OUT OF TIME"** and every file started `OOT-`.
+- **Fixed:** private bands use their own band name and file prefix. r968 is unchanged.
+
+### Built
+
+- **Working draft vs published:**
+  - Edits to a setlist stay a working draft. **Publish for the gig** (owners/admins; Setlist ⋮) writes a write-once version (`setlistPubs/{setlist}__r{n}`).
+  - It shows what changed in musician language, e.g. "Last Call moved to the opener", "Valerie changed from G to A", "Encore removed", "Added … (number 5)".
+  - The publish sheet lets the leader choose who's told. That version gets its own Got it (gig notice of kind `setlist`); a newer version replaces the older notice.
+  - Keys come from the song's current key, so a key change in the song editor is part of the next version.
+- **Set breaks and the encore:** Setlist ⋮ → **Add set break** / **Add encore**, then Reorder.
+- **Stage setlist** (Setlist ⋮; anyone in the band):
+  - Preview of the actual pages. Choose the published version or the working draft, Print (Letter, 2550×3300) or Phone (1080×1920).
+  - Keys, tempos, timings and band song notes are each optional.
+  - Every page carries the band, gig, date and version ("Published rev 2 · Mon, Nov 30, 12:17 AM · Avery Alpha" or "WORKING DRAFT — not published") and "Page n of N". A set that runs over a page break is labelled "(continued)".
+  - Text and spreadsheet versions carry the same header rows; spreadsheet formulas are neutralised.
+  - Private cues are off by default. Turning them on marks the copy as yours ("…-MY-COPY-…" file name, "don't share it with the band").
+- **Show view** plays from the published version and tells leaders when the draft has unpublished changes.
+
+**Tests:**
+- unit SP-U1–SP-U4
+- rules R17.1
+- browser SP1: 24 songs, Set 2 and Encore; rev 1 then rev 2 with "Last Call moved to the opener; Valerie changed from G to A"; Dana's separate Got it; Dana's print, text, spreadsheet and her own phone copy downloaded and opened
+
+**Samples:** [samples/setlists/](samples/setlists/)
+
+### Open items
+
+- [ ] **SET-1** *(B)* Chat and the gig screen don't yet show "current version" beside the setlist link (the show view and exports do).
+- [ ] **SET-2** *(C)* The setlist editor shows set-break and encore rows like songs (with no key). They work, but deserve their own style and a remove action that names them.
+- [ ] **SET-3** *(C)* Word (.rtf) and the older Text/CSV share choices don't carry the version. The new Stage setlist does; consider retiring or updating the older ones.
+- [ ] **SET-4** *(C)* No PDF output; Print is a Letter-size PNG per page.
+

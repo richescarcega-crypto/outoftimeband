@@ -499,11 +499,24 @@ service cloud.firestore {
         allow create: if hasRole(bandId, ['owner', 'admin'])
           && request.resource.data.changeId == changeId
           && request.resource.data.by == myMemberId(bandId)
-          && request.resource.data.kind in ['change', 'cancel']
+          && request.resource.data.kind in ['change', 'cancel', 'setlist']
           && request.resource.data.recipients is list && request.resource.data.recipients.size() <= 60
           && request.resource.data.gigId is string
           // The gig is updated in the same write, pointing at this change.
           && getAfter(/databases/$(database)/documents/bands/$(bandId)/gigdetails/$(request.resource.data.gigId)).data.lastChange.id == changeId;
+        allow update, delete: if false;
+      }
+      // Published setlists (js/oot-setlist-publish.js): write-once versions, owners/admins.
+      match /setlistPubs/{pubId} {
+        allow read: if activeMember(bandId);
+        allow create: if hasRole(bandId, ['owner', 'admin'])
+          && pubId == request.resource.data.setlistId + '__r' + string(request.resource.data.rev)
+          && request.resource.data.rev is int && request.resource.data.rev >= 1
+          && request.resource.data.by == myMemberId(bandId)
+          && request.resource.data.songs is list && request.resource.data.songs.size() <= 300
+          && exists(/databases/$(database)/documents/bands/$(bandId)/setlists/$(request.resource.data.setlistId))
+          && (request.resource.data.rev == 1
+              || exists(/databases/$(database)/documents/bands/$(bandId)/setlistPubs/$(request.resource.data.setlistId + '__r' + string(request.resource.data.rev - 1))));
         allow update, delete: if false;
       }
       // One notice per recipient: the recipient and owners/admins read it. The recipient marks it
@@ -581,6 +594,10 @@ service cloud.firestore {
         allow read, write: if inPair(bandId, pairId);
       }
 
+      // ── Notification settings: only the member themselves ──
+      match /members/{memberId}/settings/{docId} {
+        allow read, write: if activeMember(bandId) && myMemberId(bandId) == memberId && docId == 'notifications';
+      }
       // ── Personal song notes: only the member who wrote them ──
       match /members/{memberId}/songNotes/{songId} {
         allow read, delete: if activeMember(bandId) && myMemberId(bandId) == memberId;

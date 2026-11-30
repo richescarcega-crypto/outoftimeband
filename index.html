@@ -18736,6 +18736,10 @@ body.light #whats-new-skip-pill{
 .fly-private{margin-top:10px;font-size:12px;color:#ffb4bd;}
 .fly-review{margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(245,197,24,.10);border:1px solid rgba(245,197,24,.55);color:#ffe9a8;font-size:12.5px;}
 .fly-review b{display:block;color:#f5c518;}
+.fly-posted{margin-top:4px;color:#ffd0d6;}
+.np-row{margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,.08);font-size:13.5px;color:#fff;}
+.soc-log{margin-top:8px;font-size:12.5px;color:#7ff0cf;}
+.soc-fallback{margin-top:8px;}
 .ven-cand{margin-top:10px;padding:10px;border-radius:10px;border:1px solid rgba(74,158,255,.35);background:#0a1628;color:#fff;font-size:13px;}
 .ven-cand a{color:#8fc2ff;word-break:break-all;}
 #oot-flyer-view{position:fixed;inset:0;z-index:9996;background:rgba(0,0,0,.9);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;}
@@ -18816,8 +18820,13 @@ body.oot-band-mode #oot-band-bar{display:flex;flex-shrink:0;align-items:center;g
 #oot-show .sv-maps{margin-top:8px;}
 #oot-show .sv-vnote-k{margin-top:8px;font-size:11px;color:#8aa8d6;}
 #oot-show .sv-vnote,#oot-show .sv-note{color:#e8f0ff;}
-#oot-show .sv-songs{margin:6px 0 0 18px;padding:0;}
+#oot-show .sv-songs{margin:6px 0 0 0;padding:0;list-style:none;}
+#oot-show .sv-num{color:#8aa8d6;font-family:'Russo One',sans-serif;font-size:12px;}
 #oot-show .sv-songs li{margin:6px 0;}
+#oot-show .sv-songs li.sv-div{list-style:none;margin:10px 0 4px 0;font-family:'Russo One',sans-serif;font-size:11px;letter-spacing:1px;color:#f5c518;}
+#oot-show .sv-rev{font-size:11.5px;color:#8fc2ff;margin-top:2px;}
+.stg-pages{display:flex;flex-direction:column;gap:8px;margin-top:10px;}
+.stg-canvas{width:100%;height:auto;border-radius:6px;box-shadow:0 2px 10px rgba(0,0,0,.4);}
 #oot-show .sv-key{font-family:'Russo One',sans-serif;font-size:11px;color:#0d2050;background:#f5c518;border-radius:4px;padding:0 5px;margin-left:4px;}
 #oot-show .sv-bandnote{color:#cfe0ff;font-size:12.5px;}
 #oot-show .sv-cue{color:#ffd6f0;font-size:12.5px;}
@@ -19589,6 +19598,7 @@ body.oot-band-mode #sc-home .hero-tagline{font-family:'Russo One',sans-serif;fon
 <script src="js/oot-band-flyer.js"></script>
 <script src="js/oot-drafts.js"></script>
 <script src="js/oot-gig-change.js"></script>
+<script src="js/oot-setlist-publish.js"></script>
 <script src="js/oot-availability.js"></script>
 <script src="js/oot-rehearsal.js"></script>
 <script src="js/oot-band-access.js"></script>
@@ -22020,7 +22030,7 @@ function saveBandImagePref(pref, opts){
 }
 
 function showNotificationsModal(){
-  if(_ootIsBandMode()){ _ootSharedFeatureUnavailable('Notification settings'); return; }
+  if(_ootIsBandMode()){ _ootOpenNotifPrefs(); return; }
   var ov = document.getElementById('notifications-modal');
   if(!ov) return;
   ov.classList.add('on');
@@ -26686,6 +26696,8 @@ function _ootApplyMsgRows(rows){
         }
         var sender = gM(m.who);
         var isBand = (!m.to || m.to === 'band');
+        // Private bands: the musician's own choices (muted chat, quiet hours, On stage).
+        if(_ootIsBandMode() && !_ootNotifAllows(isBand ? 'chatter' : 'direct')) return;
         var title = (sender.name || 'Member').split(' ')[0] + (isBand ? ' · band chat' : '');
         showAppBanner({
           title: title,
@@ -29941,6 +29953,7 @@ function _ootApplyBandChrome(){
   try { _ootListenBranding(); _ootRenderBandHomeImages(); } catch(e){}
   try { _ootRenderBandBar(); } catch(e){}
   try { _ootListenNotices(); _ootRenderNoticeBadges(); } catch(e){}
+  try { _ootLoadPrefs(); } catch(e){}
   try {
     var t = document.querySelector('#sc-home .hero-tagline');
     if(t) t.textContent = _ootBandName();
@@ -30062,7 +30075,7 @@ function _ootListenNotices(){
       if(!first){
         list.forEach(function(n){
           var old = prev.find(function(p){ return p.id === n.id; });
-          if(!old && !n.supersededBy && !n.ackAt && !document.getElementById('oot-notice-sheet')) toast(_ootBandLabel(b.bandId) + ': ' + n.title, {tone:'info', duration:5000});
+          if(!old && !n.supersededBy && !n.ackAt && !document.getElementById('oot-notice-sheet') && _ootNotifAllows(n.kind === 'setlist' ? 'setlist' : 'schedule')) toast(_ootBandLabel(b.bandId) + ': ' + n.title, {tone:'info', duration:5000});
           else if(old && n.reminders > (old.reminders || 0) && !n.ackAt) toast(_ootBandLabel(b.bandId) + ': ' + _ootRehName(n.remindedBy) + ' is waiting for your Got it — ' + n.title, {tone:'info', duration:6000});
         });
       }
@@ -30506,6 +30519,13 @@ function _ootRenderShow(){
   var when = function(ms){ return ms ? new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '—'; };
   var mine = (_ootNotices.byBand[bandId] || []).filter(function(n){ return String(n.gigId) === String(ev.id) && !n.supersededBy; }).sort(function(a, b){ return (b.at || 0) - (a.at || 0); })[0];
   var sl = (typeof _r633SetlistForGig === 'function') ? _r633SetlistForGig(ev.id) : null;
+  var pub = null, slSongs = sl ? sl.songs || [] : [], slLabel = '';
+  if(sl){
+    if(!_ootPubs[String(sl.id)] && !(_ootRenderShow._loading || {})[sl.id]){ (_ootRenderShow._loading = _ootRenderShow._loading || {})[sl.id] = true; _ootLoadPubs(sl.id).then(function(){ _ootRenderShow(); }, function(){}); }
+    pub = (_ootPubs[String(sl.id)] || [])[0] || null;
+    if(pub){ slSongs = pub.songs; slLabel = 'Published rev ' + pub.rev + (_ootIsBandAdmin() && !SP().sameSongs(pub.songs, _ootPlaySongs(sl.songs)) ? ' · the working draft has unpublished changes' : ''); }
+    else slLabel = 'Working draft — not published yet';
+  }
   var addr = [det.street, det.city].filter(Boolean).join(', ');
   var html = '<div class="sv-card"><div class="sv-top"><div><div class="sv-band">' + _ootE(_ootBandName()) + '</div><div class="sv-title">' + _ootE(ev.title || 'Gig') + '</div><div class="sv-date">' + _ootE(_ootNoticeDate(ev.date)) + (ev.date === _ootTodayIso() ? ' · TONIGHT' : '') + '</div></div><button type="button" class="inv-close sv-close" aria-label="Close">×</button></div>' +
     '<div class="sv-sync" data-online="' + online + '">' + (online ? 'Up to date · last checked ' + when(synced) : 'Offline — showing what this phone last loaded at ' + when(synced) + '. Changes since then aren\'t shown yet.') + (_ootSync.pending ? '<br>' + _ootSync.pending + ' change' + (_ootSync.pending === 1 ? '' : 's') + ' from you waiting to sync.' : '') + '</div>' +
@@ -30516,12 +30536,13 @@ function _ootRenderShow(){
     (mine ? '<div class="gc-mine" data-state="' + GC().state(mine) + '"><div class="gc-kicker">LATEST CHANGE · FROM ' + _ootE(_ootRehName(mine.by).toUpperCase()) + '</div>' + (mine.lines || []).map(function(l){ return '<div class="gc-line">' + _ootE(l) + '</div>'; }).join('') + (mine.note ? '<div class="ns-note">“' + _ootE(mine.note) + '”</div>' : '') +
       (mine.ackAt ? '<div class="gc-acked">✓ You acknowledged this</div>' : '<button type="button" class="onb-primary sv-ack" style="margin-top:8px">Got it</button>') + '</div>' : '') +
     (det.notes ? '<div class="sv-sec"><span>FOR THIS SHOW</span><div class="sv-note">' + _ootE(det.notes) + '</div></div>' : '') +
-    '<div class="sv-sec"><span>SETLIST</span>' + (sl ? '<b>' + _ootE(sl.name || 'Setlist') + '</b><ol class="sv-songs">' + (sl.songs || []).map(function(s){
+    '<div class="sv-sec"><span>SETLIST</span>' + (sl ? '<b>' + _ootE(sl.name || 'Setlist') + '</b><div class="sv-rev">' + _ootE(slLabel) + '</div><ol class="sv-songs">' + (function(){ var n = 0; return slSongs.map(function(s){ s = Object.assign({}, s); if(!s.divider) s._n = ++n; return s; }); })().map(function(s){
+      if(s.divider) return '<li class="sv-div">' + _ootE(String(s.t || '').toUpperCase()) + '</li>';
       var lid = s.libId != null ? String(s.libId) : '';
       var sd = lid && songDetails[lid] ? songDetails[lid] : {};
       var band = sd.notes || '';
       var cue = lid && personalNotes[lid] ? personalNotes[lid] : '';
-      return '<li><b>' + _ootE(s.t || '') + '</b>' + ((s.k || sd.key) ? ' <span class="sv-key">' + _ootE(s.k || sd.key) + '</span>' : '') +
+      return '<li><span class="sv-num">' + s._n + '.</span> <b>' + _ootE(s.t || '') + '</b>' + ((s.k || sd.key) ? ' <span class="sv-key">' + _ootE(s.k || sd.key) + '</span>' : '') +
         (band ? '<div class="sv-bandnote">' + _ootE(band) + '</div>' : '') + (cue ? '<div class="sv-cue"><span>Only you</span> ' + _ootE(cue) + '</div>' : '') + '</li>';
     }).join('') + '</ol>' : '<div class="onb-muted">No setlist is linked to this gig yet.</div>') + '</div>' +
     _ootOnbHelp('Who sees what here?', 'Song notes and this show\'s notes are the band\'s. Lines marked <b>Only you</b> are your private cues — nobody else sees them, and they\'re never in flyers, chat or band exports. Offline, this shows what your phone last loaded.') + '</div>';
@@ -30545,6 +30566,291 @@ function _ootRenderShow(){
   }, function(){});
 }
 function _ootCloseShow(){ var ov = document.getElementById('oot-show'); if(ov) ov.remove(); _ootShowGig = null; }
+// ── PUBLISHED SETLISTS AND STAGE EXPORTS (js/oot-setlist-publish.js) ──────────
+var SP = function(){ return window.OOT_SETLIST_PUBLISH; };
+var _ootPubs = {};   // setlistId -> [pub docs], newest first
+/** What the band plays now: the setlist's order, with each song's current key from the library. */
+function _ootPlaySongs(songs){
+  return SP().snapshot((songs || []).map(function(x){ var lid = x.libId != null ? String(x.libId) : ''; var k = lid && songDetails[lid] && songDetails[lid].key; return k ? Object.assign({}, x, { k: k }) : x; }));
+}
+function _ootLoadPubs(setlistId){
+  return _ootBandScopedCollection('setlistPubs').where('setlistId', '==', String(setlistId)).get().then(function(qs){
+    var l = []; qs.forEach(function(d){ l.push(Object.assign({ id: d.id }, d.data())); });
+    l.sort(function(a, b){ return b.rev - a.rev; });
+    _ootPubs[String(setlistId)] = l; return l;
+  });
+}
+function _ootPubLabel(pub){ return pub ? 'Published rev ' + pub.rev + ' · ' + new Date(pub.at).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' · ' + (pub.byName || _ootRehName(pub.by)) : 'WORKING DRAFT — not published'; }
+function _ootAddDivider(s, title){
+  s.songs = (s.songs || []).concat([{ id: 'div-' + Date.now().toString(36), t: title, divider: true, d: '', k: '', n: '', libId: null }]);
+  Promise.resolve(saveSet(s)).then(function(ok){ if(ok !== false) toast(title + ' added at the end — use Reorder to place it', {tone:'success', duration:4000}); });
+}
+/** Publish for the gig: summary of what changed since the last published version, who's told, then one write. */
+function _ootOpenPublish(s){
+  if(!s.linkedGigId){ toast('Link this setlist to a gig first (Link to Gig), then publish it for that show.', {tone:'info', duration:5000}); return; }
+  var ev = (events || []).find(function(e){ return String(e.id) === String(s.linkedGigId); });
+  if(!ev){ toast('The linked gig isn\'t on the calendar.', {tone:'error'}); return; }
+  _ootLoadPubs(s.id).then(function(pubs){
+    var last = pubs[0] || null;
+    var next = _ootPlaySongs(s.songs);
+    if(last && SP().sameSongs(last.songs, next)){ toast('Nothing changed since rev ' + last.rev + ' — musicians already have this version.', {tone:'info', duration:5000}); return; }
+    var rev = last ? last.rev + 1 : 1;
+    var summary = SP().summarize(last ? last.songs : [], next);
+    var changeId = GC().newId();
+    var det = gigDetails[String(ev.id)] || {};
+    var expect = det.lastChange ? det.lastChange.id : null;
+    var roster = (members || []).filter(function(m){ return String(m.id) !== String(ME) && (m.status || 'active') === 'active'; });
+    var defaults = GC().defaultRecipients(members, ME);
+    var ov = document.getElementById('oot-pub'); if(!ov){ ov = document.createElement('div'); ov.id = 'oot-pub'; ov.className = 'oot-sheet-ov'; document.body.appendChild(ov); }
+    ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">PUBLISH SETLIST · REV ' + rev + '</div><button type="button" class="inv-close pub-close" aria-label="Close">×</button></div>' +
+      '<div class="gc-gig"><b>' + _ootE(s.name) + '</b> for ' + _ootE(ev.title || 'the gig') + ' · ' + _ootE(_ootNoticeDate(ev.date)) + '<br><span class="onb-muted">' + _ootE(_ootBandName()) + (last ? ' · replaces rev ' + last.rev : '') + '</span></div>' +
+      '<div class="onb-label">WHAT CHANGED</div><div class="gc-pv pub-summary">' + summary.map(function(l){ return '<div class="ns-line">' + _ootE(l) + '</div>'; }).join('') + '</div>' +
+      '<div class="onb-label">WHO NEEDS TO KNOW</div>' + roster.map(function(m){ return '<label class="med-check gc-who"><input type="checkbox" class="gc-r" value="' + _ootE(m.id) + '"' + (defaults.indexOf(String(m.id)) >= 0 ? ' checked' : '') + '> ' + _ootE(m.name) + '</label>'; }).join('') +
+      '<div class="onb-error pub-err" style="display:none"></div><button type="button" class="onb-primary pub-save">Publish rev ' + rev + '</button>' +
+      _ootOnbHelp('Working draft vs. published', 'Edits to a setlist stay a <b>working draft</b>. Musicians\' show view and stage exports use the <b>published</b> version until you publish again. Each published version asks for its own Got it.') + '</div>';
+    ov.querySelector('.pub-close').onclick = function(){ ov.remove(); };
+    ov.querySelector('.pub-save').onclick = function(){
+      var btn = this; btn.disabled = true;
+      var recipients = Array.prototype.map.call(ov.querySelectorAll('.gc-r:checked'), function(c){ return c.value; });
+      var built = GC().build({ changeId: changeId, kind: 'setlist', gigId: ev.id, gig: { title: ev.title, date: ev.date }, recipients: recipients, by: ME, byName: myName,
+        changes: [{ field: 'setlist', label: 'Setlist', audience: 'band', from: last ? 'rev ' + last.rev : '', to: 'rev ' + rev }],
+        title: 'Setlist updated: ' + s.name + ' (rev ' + rev + ')', lines: summary });
+      var pub = { setlistId: String(s.id), gigId: String(ev.id), rev: rev, name: s.name, songs: next, summary: summary, by: String(ME), byName: String(myName || ''), at: Date.now(), changeId: changeId };
+      var supersede = [];
+      _ootBandScopedCollection('gigNotices').where('gigId', '==', String(ev.id)).get().then(function(qs){
+        qs.forEach(function(d){ var n = d.data(); if(n.kind === 'setlist' && !n.supersededBy) supersede.push(d.id); });
+        return GC().apply({ db: db, bandId: _ootBandIdNow(), gigId: String(ev.id), expectLastChangeId: expect, built: built, gigUpdate: {}, supersedeNotices: supersede,
+          extraSets: [{ path: 'setlistPubs/' + s.id + '__r' + rev, data: pub }] });
+      }).then(function(res){
+        if(res.conflict){ var e = ov.querySelector('.pub-err'); e.style.display = 'block'; e.textContent = 'The gig changed a moment ago. Nothing was published — close this and publish again.'; return; }
+        ov.remove(); toast('Published rev ' + rev + (recipients.length ? ' — sent to ' + recipients.length : ''), {tone:'success'});
+        _ootLoadPubs(s.id).then(function(){ try { rSets(); } catch(e){} try { _ootRenderShow(); } catch(e){} });
+      }, function(err){ btn.disabled = false; _ootBandWriteFailed(err, 'setlist'); });
+    };
+  }, function(err){ _ootBandWriteFailed(err, 'setlist'); });
+}
+/** Stage setlist: preview the actual output, choose what's on it, then download or copy. */
+function _ootOpenStage(s){
+  _ootLoadPubs(s.id).then(function(pubs){
+    var pub = pubs[0] || null;
+    var ev = s.linkedGigId ? (events || []).find(function(e){ return String(e.id) === String(s.linkedGigId); }) : null;
+    var st = { source: pub ? 'published' : 'draft', format: 'print', include: { keys: true, tempos: false, timings: true, bandNotes: false, myCues: false } };
+    var ov = document.getElementById('oot-stage'); if(!ov){ ov = document.createElement('div'); ov.id = 'oot-stage'; ov.className = 'oot-sheet-ov'; document.body.appendChild(ov); }
+    function songs(){ return st.source === 'published' && pub ? pub.songs : _ootPlaySongs(s.songs); }
+    function opts(){
+      return { band: _ootBandName(), gig: ev ? (ev.title || 'Gig') : s.name, date: ev ? _ootNoticeDate(ev.date) : '', revLabel: st.source === 'published' && pub ? _ootPubLabel(pub) : 'WORKING DRAFT — not published', format: st.format, include: st.include,
+        lookup: function(x){ var lid = x.libId != null ? String(x.libId) : ''; var d = lid && songDetails[lid] ? songDetails[lid] : {}; return { key: d.key, bpm: d.bpm, dur: d.dur, bandNote: d.notes || '', myCue: lid && personalNotes[lid] ? personalNotes[lid] : '' }; } };
+    }
+    function file(ext, page){ var safe = function(v){ return String(v || '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, ''); }; return safe(_ootBandName()) + '-' + safe(s.name) + '-' + (st.source === 'published' && pub ? 'rev' + pub.rev : 'DRAFT') + (st.include.myCues ? '-MY-COPY' : '') + (page ? '-' + st.format + '-p' + page : '') + '.' + ext; }
+    function draw(){
+      var pages = SP().stage(songs(), opts());
+      ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">STAGE SETLIST</div><button type="button" class="inv-close stg-close" aria-label="Close">×</button></div>' +
+        '<div class="onb-label">VERSION</div><div class="fly-seg">' + (pub ? '<button type="button" class="stg-src" data-v="published" aria-pressed="' + (st.source === 'published') + '">Published rev ' + pub.rev + '</button>' : '') + '<button type="button" class="stg-src" data-v="draft" aria-pressed="' + (st.source === 'draft') + '">Working draft</button></div>' +
+        '<div class="onb-label">LAYOUT</div><div class="fly-seg"><button type="button" class="stg-fmt" data-v="print" aria-pressed="' + (st.format === 'print') + '">Print (Letter)</button><button type="button" class="stg-fmt" data-v="phone" aria-pressed="' + (st.format === 'phone') + '">Phone</button></div>' +
+        '<div class="onb-label">INCLUDE</div>' + [['keys', 'Keys'], ['tempos', 'Tempos'], ['timings', 'Timings'], ['bandNotes', 'Band song notes'], ['myCues', 'My private cues (only on my copy)']].map(function(o){ return '<label class="med-check"><input type="checkbox" class="stg-inc" data-k="' + o[0] + '"' + (st.include[o[0]] ? ' checked' : '') + '> ' + o[1] + '</label>'; }).join('') +
+        (st.include.myCues ? '<div class="fly-private">This copy includes your private cues — don\'t share it with the band.</div>' : '') +
+        '<div class="stg-pages">' + pages.map(function(p, i){ return '<canvas class="stg-canvas" data-page="' + i + '"></canvas>'; }).join('') + '</div><div class="onb-muted stg-count">' + pages.length + ' page' + (pages.length === 1 ? '' : 's') + ' · ' + _ootE(pages[0].revLabel) + '</div>' +
+        '<button type="button" class="onb-primary stg-dl">Download ' + (st.format === 'print' ? 'print pages (PNG)' : 'phone image (PNG)') + '</button>' +
+        '<div class="fly-row"><button type="button" class="onb-secondary stg-txt" style="margin:0;flex:1">Text (.txt)</button><button type="button" class="onb-secondary stg-csv" style="margin:0;flex:1">Spreadsheet (.csv)</button></div></div>';
+      ov.querySelectorAll('.stg-canvas').forEach(function(c){ _ootDrawStagePage(c, pages[Number(c.getAttribute('data-page'))], st.format); });
+      ov.querySelector('.stg-close').onclick = function(){ ov.remove(); };
+      ov.querySelectorAll('.stg-src').forEach(function(b){ b.onclick = function(){ st.source = b.getAttribute('data-v'); draw(); }; });
+      ov.querySelectorAll('.stg-fmt').forEach(function(b){ b.onclick = function(){ st.format = b.getAttribute('data-v'); draw(); }; });
+      ov.querySelectorAll('.stg-inc').forEach(function(c){ c.onchange = function(){ st.include[c.getAttribute('data-k')] = c.checked; draw(); }; });
+      ov.querySelector('.stg-dl').onclick = function(){
+        ov.querySelectorAll('.stg-canvas').forEach(function(c, i){ c.toBlob(function(b){ _flyerDownloadBlob(b, file('png', i + 1)); }, 'image/png'); });
+      };
+      ov.querySelector('.stg-txt').onclick = function(){ _flyerDownloadBlob(new Blob([SP().text(songs(), opts())], { type: 'text/plain' }), file('txt')); };
+      ov.querySelector('.stg-csv').onclick = function(){ _flyerDownloadBlob(new Blob([SP().csv(songs(), Object.assign(opts(), { include: Object.assign({}, st.include, { myCues: false }) }))], { type: 'text/csv' }), file('csv')); };
+    }
+    draw();
+  }, function(err){ _ootBandWriteFailed(err, 'setlist'); });
+}
+/** One stage page: large numbered songs, sections in gold, header and version on every page. */
+function _ootDrawStagePage(c, page, format){
+  var W = format === 'phone' ? 1080 : 2550, H = format === 'phone' ? 1920 : 3300, k = W / 1080;
+  c.width = W; c.height = H;
+  var x = c.getContext('2d');
+  x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, H);
+  var m = Math.round(60 * k);
+  x.fillStyle = '#111'; x.textBaseline = 'top';
+  x.font = '700 ' + Math.round(34 * k) + 'px "Russo One",Arial,sans-serif';
+  x.fillText(page.header, m, m, W - 2 * m);
+  x.font = '600 ' + Math.round(26 * k) + 'px "Exo 2",Arial,sans-serif';
+  x.fillStyle = /DRAFT/.test(page.revLabel) ? '#c0392b' : '#555';
+  x.fillText(page.revLabel, m, m + Math.round(46 * k), W - 2 * m);
+  x.fillStyle = '#111'; x.fillRect(m, m + Math.round(86 * k), W - 2 * m, Math.max(2, Math.round(3 * k)));
+  var top = m + Math.round(110 * k), bottom = H - m - Math.round(50 * k);
+  var perRow = (bottom - top) / (format === 'phone' ? 14 : 22);
+  var y = top;
+  page.rows.forEach(function(r){
+    if(r.kind === 'section'){ x.fillStyle = '#b8860b'; x.font = '700 ' + Math.round(perRow * 0.5) + 'px "Russo One",Arial,sans-serif'; x.fillText(r.text, m, y + perRow * 0.2, W - 2 * m); }
+    else if(r.kind === 'song'){
+      var size = Math.round(perRow * 0.62);
+      x.fillStyle = '#111'; x.font = '700 ' + size + 'px "Russo One",Arial,sans-serif';
+      var num = r.num + '.'; x.fillText(num, m, y + perRow * 0.12);
+      var nx = m + x.measureText('00.').width + Math.round(28 * k);
+      var sub = r.sub || '';
+      x.font = '700 ' + Math.round(size * 0.8) + 'px "Russo One",Arial,sans-serif';
+      var sw = sub ? x.measureText(sub).width : 0;
+      x.font = '700 ' + size + 'px "Russo One",Arial,sans-serif';
+      var avail = W - m - nx - (sw ? sw + Math.round(24 * k) : 0), t = r.text;
+      while(x.measureText(t).width > avail && t.length > 3) t = t.slice(0, -2).replace(/\s+$/, '') + '…';
+      x.fillText(t, nx, y + perRow * 0.12);
+      if(sub){ x.font = '700 ' + Math.round(size * 0.8) + 'px "Russo One",Arial,sans-serif'; x.fillStyle = '#222'; x.fillText(sub, W - m - sw, y + perRow * 0.17); }
+    } else {
+      x.font = (r.kind === 'cue' ? 'italic ' : '') + '500 ' + Math.round(perRow * 0.38) + 'px "Exo 2",Arial,sans-serif';
+      x.fillStyle = r.kind === 'cue' ? '#7b2cbf' : '#444';
+      x.fillText((r.kind === 'cue' ? 'My cue: ' : '') + r.text, m + Math.round(90 * k), y + perRow * 0.2, W - 2 * m - Math.round(90 * k));
+    }
+    y += perRow;
+  });
+  x.fillStyle = '#555'; x.font = '500 ' + Math.round(22 * k) + 'px "Exo 2",Arial,sans-serif';
+  x.fillText('Page ' + page.page + ' of ' + page.pages + ' · ' + page.revLabel, m, H - m - Math.round(22 * k), W - 2 * m);
+}
+// ── NOTIFICATION PREFERENCES (per musician, per band; private) ────────────────
+// bands/{b}/members/{me}/settings/notifications. With external push off, these decide what
+// interrupts you inside the app (banners and toasts). Every gig change, cancellation and
+// setlist update is always kept in Needs my attention, whatever you choose.
+var OOT_NOTIF_DEFAULTS = { schedule: 'alert', setlist: 'alert', direct: 'alert', chatter: 'alert', quiet: { on: false, from: '22:00', to: '08:00' }, onStageUntil: 0 };
+var _ootPrefs = { bandId: '', v: null };
+function _ootPrefsRef(){ return db.doc('bands/' + _ootBandIdNow() + '/members/' + ME + '/settings/notifications'); }
+function _ootLoadPrefs(){
+  var b = _ootBandIdNow();
+  if(_ootPrefs.bandId === b && _ootPrefs.v) return Promise.resolve(_ootPrefs.v);
+  return _ootPrefsRef().get().then(function(s){ _ootPrefs = { bandId: b, v: Object.assign({}, OOT_NOTIF_DEFAULTS, s.exists ? s.data() : {}) }; return _ootPrefs.v; }, function(){ _ootPrefs = { bandId: b, v: Object.assign({}, OOT_NOTIF_DEFAULTS) }; return _ootPrefs.v; });
+}
+function _ootInQuiet(p, now){
+  if(!p || !p.quiet || !p.quiet.on) return false;
+  var d = now || new Date(), m = d.getHours() * 60 + d.getMinutes();
+  var f = String(p.quiet.from || '22:00').split(':'), t = String(p.quiet.to || '08:00').split(':');
+  var a = Number(f[0]) * 60 + Number(f[1] || 0), b = Number(t[0]) * 60 + Number(t[1] || 0);
+  return a <= b ? (m >= a && m < b) : (m >= a || m < b);
+}
+/** May this category interrupt me now (banner/toast)? The in-app record is kept either way. */
+function _ootNotifAllows(cat){
+  if(!_ootIsBandMode()) return true;
+  var p = (_ootPrefs.bandId === _ootBandIdNow() && _ootPrefs.v) ? _ootPrefs.v : OOT_NOTIF_DEFAULTS;
+  var mode = p[cat] || 'alert';
+  if(mode === 'mute' || mode === 'record') return false;
+  var onStage = p.onStageUntil && p.onStageUntil > Date.now();
+  if(onStage && cat !== 'schedule') return false;
+  if(_ootInQuiet(p) && cat !== 'schedule') return false;
+  return true;
+}
+function _ootOpenNotifPrefs(){
+  _ootLoadPrefs().then(function(p){
+    var ov = document.getElementById('oot-prefs'); if(!ov){ ov = document.createElement('div'); ov.id = 'oot-prefs'; ov.className = 'oot-sheet-ov'; document.body.appendChild(ov); }
+    var onStage = p.onStageUntil && p.onStageUntil > Date.now();
+    var row = function(key, label, opts, help){ return '<div class="np-row" data-cat="' + key + '"><b>' + label + '</b><div class="onb-muted" style="margin:2px 0 4px">' + help + '</div><div class="fly-seg">' + opts.map(function(o){ return '<button type="button" class="np-opt" data-v="' + o[0] + '" aria-pressed="' + (p[key] === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div></div>'; };
+    ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">NOTIFICATIONS · ' + _ootE(_ootBandName().toUpperCase()) + '</div><button type="button" class="inv-close np-close" aria-label="Close">×</button></div>' +
+      '<div class="onb-muted">Just for you, in ' + _ootE(_ootBandName()) + '. Your other bands keep their own settings.</div>' +
+      row('schedule', 'Schedule changes and cancellations', [['alert', 'Alert me'], ['record', 'Just keep a record']], 'Always kept in Needs my attention, even when muted or on stage.') +
+      row('setlist', 'Setlist updates', [['alert', 'Alert me'], ['record', 'Just keep a record']], 'Published setlist changes. Always kept in Needs my attention.') +
+      row('direct', 'Direct messages', [['alert', 'Alert me'], ['quiet', 'Quietly']], '') +
+      row('chatter', 'Band chat (routine)', [['alert', 'Alert me'], ['quiet', 'Quietly'], ['mute', 'Mute']], 'Muting chat never hides a gig change.') +
+      '<div class="np-row"><b>Quiet hours</b><label class="med-check"><input type="checkbox" class="np-quiet"' + (p.quiet.on ? ' checked' : '') + '> Only schedule changes interrupt between</label><div class="fly-row"><input class="onb-input np-from" type="time" value="' + _ootE(p.quiet.from) + '" style="margin:0"><input class="onb-input np-to" type="time" value="' + _ootE(p.quiet.to) + '" style="margin:0"></div></div>' +
+      '<div class="np-row"><b>On stage</b><div class="onb-muted np-stage-state">' + (onStage ? 'On — routine alerts are silent until ' + new Date(p.onStageUntil).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '.' : 'Off.') + '</div>' +
+        (onStage ? '<button type="button" class="onb-secondary np-stage-off">I\'m off stage</button>' : '<button type="button" class="onb-secondary np-stage-on">On stage for 3 hours</button>') + '</div>' +
+      '<button type="button" class="onb-secondary np-test">Test my alerts</button><div class="np-test-out onb-muted"></div>' +
+      '<button type="button" class="onb-primary np-save">Save</button>' +
+      _ootOnbHelp('Sounds and phone notifications', 'Phone notifications for bands aren\'t switched on yet, so nothing reaches a closed app and no sound plays. These choices decide what pops up while the app is open. Sounds, vibration and badges will be checked on real phones before we promise them.') + '</div>';
+    var q = function(s){ return ov.querySelector(s); };
+    q('.np-close').onclick = function(){ ov.remove(); };
+    ov.querySelectorAll('.np-row[data-cat]').forEach(function(r){ r.querySelectorAll('.np-opt').forEach(function(b){ b.onclick = function(){ p[r.getAttribute('data-cat')] = b.getAttribute('data-v'); r.querySelectorAll('.np-opt').forEach(function(x){ x.setAttribute('aria-pressed', String(x === b)); }); }; }); });
+    var save = function(extra){
+      var doc = { schedule: p.schedule, setlist: p.setlist, direct: p.direct, chatter: p.chatter, quiet: { on: q('.np-quiet').checked, from: q('.np-from').value || '22:00', to: q('.np-to').value || '08:00' }, onStageUntil: p.onStageUntil || 0, updatedAt: Date.now() };
+      Object.assign(doc, extra || {});
+      return _ootBandWrite(function(){ return _ootPrefsRef().set(doc); }, 'notification settings').then(function(){ _ootPrefs = { bandId: _ootBandIdNow(), v: Object.assign({}, OOT_NOTIF_DEFAULTS, doc) }; });
+    };
+    q('.np-save').onclick = function(){ save().then(function(){ ov.remove(); toast('Notification settings saved for ' + _ootBandName(), {tone:'success'}); }); };
+    if(q('.np-stage-on')) q('.np-stage-on').onclick = function(){ p.onStageUntil = Date.now() + 3 * 3600e3; save().then(function(){ _ootOpenNotifPrefs(); toast('On stage: routine alerts are silent for 3 hours', {tone:'success'}); }); };
+    if(q('.np-stage-off')) q('.np-stage-off').onclick = function(){ p.onStageUntil = 0; save().then(function(){ _ootOpenNotifPrefs(); toast('Off stage: alerts are back', {tone:'success'}); }); };
+    q('.np-test').onclick = function(){
+      var lines = ['On this phone right now: in-app alerts only — phone notifications aren\'t connected, so a closed app gets nothing and no sound plays.'];
+      ['schedule', 'setlist', 'direct', 'chatter'].forEach(function(c){ lines.push(({ schedule: 'Schedule change', setlist: 'Setlist update', direct: 'Direct message', chatter: 'Band chat' })[c] + ': ' + (_ootNotifAllowsWith(p, c) ? 'would pop up' : 'kept quietly' + (c === 'schedule' || c === 'setlist' ? ' in Needs my attention' : ' in Chat'))); });
+      q('.np-test-out').innerHTML = lines.map(function(l){ return '<div>' + _ootE(l) + '</div>'; }).join('');
+    };
+  });
+}
+function _ootNotifAllowsWith(p, cat){ var keep = _ootPrefs; _ootPrefs = { bandId: _ootBandIdNow(), v: p }; var r = _ootNotifAllows(cat); _ootPrefs = keep; return r; }
+// ── SHARE TO SOCIAL (fallback-first; nothing is posted by the app) ─────────────
+// Feed (4:5) and Story (9:16) images plus a caption. Status words are only what the app
+// can know: Caption copied, Downloaded, Share opened, Marked as posted by <name>.
+// Posts the leader marks are recorded on the flyer, so a correction or cancellation shows
+// which version is out there and prepares a replacement.
+function _ootSocialCaption(F, det){
+  var t = F.text || {};
+  var lines = [];
+  var lastPost = (F.saved && F.saved.posts || []).slice(-1)[0];
+  if(det && det.canceled) lines.push('CANCELED: ' + [t.band, t.venue, t.date].filter(Boolean).join(' · ') + (det.cancelNote ? ' — ' + det.cancelNote : '') + '. Sorry, and thank you!');
+  else {
+    if(lastPost && lastPost.version < (F.saved.version || 1)){
+      var r = (F.saved.changedFrom || []).join('; ');
+      lines.push('UPDATED' + (r ? ': ' + r : '') + '.');
+    }
+    lines.push([t.band, t.venue ? '— ' + t.venue : ''].filter(Boolean).join(' '));
+    lines.push([t.date, (t.time || '').replace(/^Show /, '')].filter(Boolean).join(' · '));
+    if(t.address) lines.push(t.address);
+    if(t.message) lines.push(t.message);
+  }
+  return lines.filter(Boolean).join('\n');
+}
+function _ootOpenSocial(){
+  var F = _ootFly; if(!F || !F.saved) return;
+  var det = gigDetails[String(F.ev.id)] || F.det || {};
+  var st = { format: 'feed', log: [] };
+  var ov = document.getElementById('oot-social'); if(!ov){ ov = document.createElement('div'); ov.id = 'oot-social'; ov.className = 'oot-sheet-ov'; document.body.appendChild(ov); }
+  var canShareFiles = false;
+  try { canShareFiles = !!(navigator.canShare && navigator.canShare({ files: [new File([new Blob(['x'], { type: 'image/png' })], 'x.png', { type: 'image/png' })] })); } catch(e){}
+  function file(){ var safe = function(v){ return String(v || '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, ''); }; return safe(_ootBandName()) + '-' + safe(F.text.venue || 'Gig') + '-' + (F.ev.date || '') + '-v' + (F.saved.version || 1) + '-' + st.format + '.jpg'; }
+  function render(){
+    var c = ov.querySelector('.soc-canvas');
+    var fmt = st.format === 'feed' ? 'feed' : 'phone';
+    var keep = F.format; F.format = fmt;
+    return _ootFlyerModel().then(function(model){
+      F.format = keep;
+      if(model.images.background && F.crops[fmt] && F.crops[fmt].zoom){ var k2 = F.format; F.format = fmt; model.crop = _ootFlyerCropFor(F.crops[fmt]); F.format = k2; }
+      if(det.canceled) model.stamp = 'CANCELED';
+      window.OOT_BAND_FLYER.render(c, model);
+    });
+  }
+  function log(text){ st.log.push(text); ov.querySelector('.soc-log').innerHTML = st.log.map(function(l){ return '<div>✓ ' + _ootE(l) + '</div>'; }).join(''); }
+  var posts = F.saved.posts || [];
+  ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">SHARE TO SOCIAL</div><button type="button" class="inv-close soc-close" aria-label="Close">×</button></div>' +
+    (posts.length ? '<div class="fly-status soc-posted">Last marked as posted: version ' + posts[posts.length - 1].version + ' on ' + _ootE(posts[posts.length - 1].platform) + ' by ' + _ootE(posts[posts.length - 1].byName || _ootRehName(posts[posts.length - 1].by)) + ' · ' + _ootE(new Date(posts[posts.length - 1].at).toLocaleDateString()) + (posts[posts.length - 1].version < (F.saved.version || 1) || det.canceled ? '. That post won\'t update itself — post this one as a replacement.' : '') + '</div>' : '') +
+    '<div class="fly-seg"><button type="button" class="soc-fmt" data-v="feed" aria-pressed="true">Feed post (4:5)</button><button type="button" class="soc-fmt" data-v="story" aria-pressed="false">Story (9:16)</button></div>' +
+    '<canvas class="fly-canvas soc-canvas"></canvas>' +
+    '<label class="onb-label">CAPTION<textarea class="onb-input soc-caption" rows="5">' + _ootE(_ootSocialCaption(F, det)) + '</textarea></label>' +
+    '<div class="fly-row"><button type="button" class="onb-secondary soc-copy" style="margin:0;flex:1">Copy caption</button><button type="button" class="onb-secondary soc-dl" style="margin:0;flex:1">Download image</button></div>' +
+    (canShareFiles ? '<button type="button" class="onb-secondary soc-share">Share… (opens your phone\'s share sheet)</button>' : '<div class="onb-muted soc-fallback">This browser can\'t hand the image to other apps. Download it, open Instagram or Facebook, choose the image from your photos, and paste the caption.</div>') +
+    '<div class="onb-label">AFTER YOU POST IT</div><div class="fly-row"><select class="onb-input soc-platform" style="margin:0;flex:1"><option>Instagram</option><option>Facebook</option><option>Other</option></select><button type="button" class="onb-secondary soc-mark" style="margin:0;flex:1">Mark as posted</button></div>' +
+    '<div class="soc-log"></div>' +
+    _ootOnbHelp('Why can\'t the app post for me?', 'Posting straight to Instagram or Facebook needs a business account connected to the app and Meta\'s approval. Until then the app prepares the image and caption, and you post from your phone. The app only says what it knows: copied, downloaded, share opened, or marked as posted by you.') + '</div>';
+  var q = function(s){ return ov.querySelector(s); };
+  q('.soc-close').onclick = function(){ ov.remove(); };
+  ov.querySelectorAll('.soc-fmt').forEach(function(b){ b.onclick = function(){ st.format = b.getAttribute('data-v'); ov.querySelectorAll('.soc-fmt').forEach(function(x){ x.setAttribute('aria-pressed', String(x === b)); }); render(); }; });
+  q('.soc-copy').onclick = function(){
+    var txt = q('.soc-caption').value;
+    Promise.resolve(navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function(){ log('Caption copied'); }, function(){ q('.soc-caption').select(); log('Caption selected — copy it with your phone\'s Copy'); });
+  };
+  q('.soc-dl').onclick = function(){ q('.soc-canvas').toBlob(function(b){ _flyerDownloadBlob(b, file()); log('Downloaded ' + file()); }, 'image/jpeg', 0.9); };
+  if(q('.soc-share')) q('.soc-share').onclick = function(){
+    q('.soc-canvas').toBlob(function(b){
+      var f = new File([b], file(), { type: 'image/jpeg' });
+      navigator.share({ files: [f], text: q('.soc-caption').value }).then(function(){ log('Share opened — the app can\'t see whether it was posted'); }, function(){ log('Share closed without sending'); });
+    }, 'image/jpeg', 0.9);
+  };
+  q('.soc-mark').onclick = function(){
+    var platform = q('.soc-platform').value;
+    var post = { version: F.saved.version || 1, platform: platform, format: st.format, by: String(ME), byName: String(myName || ''), at: Date.now() };
+    var next = (F.saved.posts || []).concat([post]);
+    _ootBandWrite(function(){ return _ootBandScopedCollection('flyers').doc(F.fid).set({ posts: next, updatedBy: String(ME), updatedAt: Date.now() }, { merge: true }); }, 'flyer').then(function(){
+      F.saved.posts = next; log('Marked as posted by ' + (myName || 'you') + ' on ' + platform + ' (version ' + post.version + ')');
+    });
+  };
+  render();
+}
 /** The band bar: logo (or initials), the band's written name, my role there, and Switch. */
 function _ootRenderBandBar(){
   var bar = document.getElementById('oot-band-bar');
@@ -30772,7 +31078,7 @@ function _ootFlyerDraw(){
   ov.innerHTML = '<div class="onb-card oot-sheet-card fly-card">' +
     '<div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">MAKE FLYER</div><button type="button" class="inv-close fly-close" aria-label="Close">×</button></div>' +
     (F.saved ? '<div class="fly-status">Saved flyer' + (F.saved.version > 1 ? ' (version ' + F.saved.version + ')' : '') + (F.saved.approvedBy ? ' · approved by ' + _ootE(_ootRehName(F.saved.approvedBy)) : '') + '. Changing the band photo later won\'t change it.</div>' : '') +
-    (F.review && F.review.length && !F.revising ? '<div class="fly-review"><b>Needs review</b>' + F.review.map(function(r){ return '<div>' + _ootE(r) + '</div>'; }).join('') + '<button type="button" class="onb-secondary fly-revise">Make a revised copy</button><div class="onb-muted">The approved flyer is kept as it is.</div></div>' : '') +
+    (F.review && F.review.length && !F.revising ? '<div class="fly-review"><b>Needs review</b>' + F.review.map(function(r){ return '<div>' + _ootE(r) + '</div>'; }).join('') + ((F.saved.posts || []).length ? '<div class="fly-posted">Version ' + F.saved.posts[F.saved.posts.length - 1].version + ' was marked as posted on ' + _ootE(F.saved.posts[F.saved.posts.length - 1].platform) + '. A shared image won\'t update itself — post a replacement.</div>' : '') + '<button type="button" class="onb-secondary fly-revise">Make a revised copy</button><div class="onb-muted">The approved flyer is kept as it is.</div></div>' : '') +
     (F.revising ? '<div class="fly-review fly-revising"><b>Revised copy</b><div>Updated from the gig: ' + _ootE(F.revising.join(', ')) + '. The approved version stays until you save this one, and is kept afterwards.</div></div>' : '') +
     (F.remembered ? '<div class="fly-status">Using your saved details for <b>' + _ootE(v.name) + '</b>.</div>' : '') +
     '<div class="onb-label">START FROM</div><div class="fly-seg">' + Object.keys(D).map(function(k){ return '<button type="button" class="fly-design" data-design="' + k + '" aria-pressed="' + (F.design === k) + '">' + D[k] + '</button>'; }).join('') + '</div>' +
@@ -30790,6 +31096,7 @@ function _ootFlyerDraw(){
     '<button type="button" class="onb-primary fly-save">' + (F.saved ? 'Save changes' : 'Save flyer') + '</button>' +
     '<div class="fly-row"><button type="button" class="onb-secondary fly-open" style="margin:0;flex:1"' + (F.saved ? '' : ' disabled') + '>Open flyer</button><button type="button" class="onb-secondary fly-download" style="margin:0;flex:1"' + (F.saved ? '' : ' disabled') + '>Download</button></div>' +
     '<button type="button" class="onb-secondary fly-send"' + (F.saved ? '' : ' disabled') + '>Send flyer to ' + _ootE(_ootBandName()) + '</button>' +
+    '<button type="button" class="onb-secondary fly-social"' + (F.saved ? '' : ' disabled') + '>Share to social</button>' +
     _ootOnbHelp('Make a gig flyer', 'The flyer starts from this gig: band name, date, show time, venue and public address. Pick a starting point, add an optional message, and adjust the picture for phone and print separately. <b>Save flyer</b> keeps this design; then open it, download it (phone JPEG or print PNG), or send it to band chat.') +
     _ootOnbHelp('This flyer vs. the band photo', '<b>Change image (this flyer)</b> changes only this flyer. <b>Change band photo</b> (on Home) changes the default for everyone and for <i>new</i> flyers — saved flyers keep their own picture.') +
     '</div>';
@@ -30824,6 +31131,7 @@ function _ootFlyerDraw(){
   q('.fly-open').onclick = _ootFlyerOpenExport;
   q('.fly-download').onclick = _ootFlyerDownload;
   q('.fly-send').onclick = _ootFlyerSend;
+  q('.fly-social').onclick = _ootOpenSocial;
   _ootFlyerPreview();
 }
 /** Crop record {zoom,cx,cy} -> normalised crop for the current format's aspect. */
@@ -30884,6 +31192,8 @@ function _ootFlyerSave(){
     var prev = F.saved;
     if(prev){
       doc.version = (prev.version || 1) + 1;
+      doc.changedFrom = (F.review || []).slice(0, 4);
+      doc.posts = prev.posts || [];
       doc.previous = (prev.previous || []).concat([{ id: F.fid + '__v' + (prev.version || 1), version: prev.version || 1, approvedBy: prev.approvedBy || null, approvedAt: prev.approvedAt || null }]);
     } else doc.version = 1;
     return _ootBandWrite(function(){
@@ -37227,6 +37537,14 @@ function toggleExpandedSetlistMenu(ev, setId){
     }, 0);
   };
   sheet.appendChild(shareBtn);
+  // Private bands: stage export, publishing for the gig, set breaks and the encore.
+  if(_ootIsBandMode()){
+    var _mk = function(label, sub, icon, fn){ var b = document.createElement('button'); b.type = 'button'; b.className = 'songs-sheet-btn'; b.innerHTML = '<span class="songs-sheet-btn-icon">' + icon + '</span><span style="flex:1;"><span class="songs-sheet-btn-label">' + label + '</span><span class="songs-sheet-btn-sub">' + sub + '</span></span>'; b.onclick = function(e){ e.stopPropagation(); closeExpandedSetlistMenu(); setTimeout(fn, 0); }; sheet.appendChild(b); };
+    _mk('Stage setlist', 'Print or phone version, with its version on every page', '▤', function(){ _ootOpenStage(s); });
+    if(_ootIsBandAdmin()) _mk('Publish for the gig', 'Send this version to the musicians and ask for Got it', '✓', function(){ _ootOpenPublish(s); });
+    _mk('Add set break', 'Adds "Set 2" at the end (then reorder)', '—', function(){ _ootAddDivider(s, 'Set ' + (1 + (s.songs || []).filter(function(x){ return x && x.divider && /^Set /.test(x.t); }).length + 1)); });
+    _mk('Add encore', 'Adds "Encore" at the end (then reorder)', '★', function(){ _ootAddDivider(s, 'Encore'); });
+  }
 
   var reorderBtn = document.createElement('button');
   reorderBtn.type = 'button';
@@ -40092,7 +40410,7 @@ function printSL(){
   if(!s)return;
   function genText(){
     var totalSecs=getSetDuration(s.songs);
-    var text = 'OUT OF TIME\n';
+    var text = (_ootIsBandMode() ? _ootBandName().toUpperCase() : 'OUT OF TIME') + '\n';
     text += '━━━━━━━━━━━━━━━━━━━━━━\n';
     text += s.name.toUpperCase() + '\n';
     if(totalSecs>0) text += 'Total time: ' + formatDuration(totalSecs) + '\n';
@@ -40108,6 +40426,7 @@ function printSL(){
     return text;
   }
   var safe = (s.name||'Setlist').replace(/[^\w\-]+/g,'_');
+  var _pre = _ootIsBandMode() ? _ootExportPrefix() : 'OOT';
   // r46: route through unified share sheet with shareType='setlist:<id>'
   // so chat-send shows correct setlist context in the summary message.
   _showUnifiedShareSheet('setlist:' + s.id, [
@@ -40116,11 +40435,11 @@ function printSL(){
     {key:'rtf',  label:'Word document (.rtf)', sub:'Open in Word, Pages, etc.',     icon:'&#x1F4DD;'}
   ], function(fmt){
     if(fmt === 'text'){
-      _shareDispatch('OOT-' + safe + '.txt', genText(), 'text/plain');
+      _shareDispatch(_pre + '-' + safe + '.txt', genText(), 'text/plain');
     } else if(fmt === 'csv'){
-      _shareDispatch('OOT-' + safe + '.csv', _genCSVSetlist(s), 'text/csv');
+      _shareDispatch(_pre + '-' + safe + '.csv', _genCSVSetlist(s), 'text/csv');
     } else if(fmt === 'rtf'){
-      _shareDispatch('OOT-' + safe + '.rtf', _genRTFSetlist(s), 'application/rtf');
+      _shareDispatch(_pre + '-' + safe + '.rtf', _genRTFSetlist(s), 'application/rtf');
     }
   });
 }
