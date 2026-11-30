@@ -1185,3 +1185,20 @@ The browser toolbar costs the original the same space, so it isn't the band bar'
 - **Screenshots:** `samples/homelogo/compare-tagline.png` (r968 | original logo + tagline | Rich's upload + tagline).
 
 - [ ] **LOGO-OOT-P1 (Galaxy)** Tap the logo → **Use Out of Time's original logo** → tick the rights box → Save. The blue rim and "Where Rock & Roll Meets the Dance Floor" show under TIME, once. Then **Choose from band logos** → your upload → **Use this framing**: it's back as before.
+
+## Designated band, and the phrase with both reminders (LOGO-OOT-4…5, 2026-11-30)
+
+**LOGO-OOT-4, designated by band ID, not by name.**
+- The original logo and the prefilled phrase are offered only to a band whose ID is in `OOT_R968_BAND_IDS`.
+- The staging build sets that list from `staging/oot-band.json` (`{"r968BandIds": ["…"]}`; example in `oot-band.example.json`).
+- **Finding the ID:** the logo editor shows the band's ID to its leader ("This band's ID: …").
+- Other bands still upload their own logo and type their own tagline. LF2 checks they're offered neither.
+- **Test shortcut:** LF5 and LF6 set the list in the page the way the build does.
+
+**LOGO-OOT-5, the phrase with a rehearsal reminder** (LF6, Galaxy 412 × 860, November Party; samples/homelogo/compare-reminders.png):
+- **Gig only:** the phrase sits once, one line, under TIME (TIME ends at y 258; the phrase at 277–288). Photo 351 px.
+- **Gig and rehearsal:** TIME ends at y 238 and the reminder starts at 249, an **11 px gap**, the phrase's own height.
+  - **Recommended and built:** the phrase steps aside while the reminder shows, and comes back when it goes. The artwork stays edge to edge (0.993), the clock and lettering stay clear of the reminder, and the photo is 345 px (−6, as on r968).
+  - **Option shown for comparison:** the phrase squeezed in, with the logo 10 px higher (more of OUT cropped). It's left with 6 px above and 4 px below, tight against the lettering's shadow and near ✎ Logo. Readable, but cramped.
+
+- [ ] **LOGO-OOT-P2 (Galaxy)** With November Party: the phrase under TIME. Add a rehearsal: the reminder shows and the phrase steps aside; the clock, OUT and TIME are still clear.

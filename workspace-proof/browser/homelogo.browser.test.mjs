@@ -475,7 +475,7 @@ test('LF5 Out of Time: r968’s own logo (blue rim) and its catchphrase beside R
   await rich.ctx.close();
 });
 
-test('LF6 Out of Time with the original logo and phrase: a gig, then a gig and a rehearsal; phrase readable between TIME and the reminder, nothing covering the clock, photo height unchanged; the alternative (phrase hidden) captured for comparison', async () => {
+test('LF6 Out of Time with the original logo and phrase: a gig, then a gig and a rehearsal; with the rehearsal the phrase steps aside (an 11 px gap), clock and lettering clear, photo height unchanged; the squeezed-in option captured for comparison', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const PHRASE = 'Where Rock & Roll Meets the Dance Floor';
   const rich = await J.phone('LF6-rich', [], null, GALAXY_CTX);
@@ -511,15 +511,22 @@ test('LF6 Out of Time with the original logo and phrase: a gig, then a gig and a
   await J.openTab(page, 'home', '#oot-band-logo');
   await page.waitForSelector('#home-rehearsal-cue .home-alert-pill'); await page.waitForTimeout(1200);
   const B = await look();
-  await shot(page, '16-oot-gig-and-rehearsal');
+  await shot(page, '16-oot-gig-and-rehearsal-phrase-steps-aside');
   console.log('LF6', JSON.stringify({ gig: { tag: A.tag, time: A.time.y, photo: A.m.photo, art: A.art.width }, both: { tag: B.tag, time: B.time.y, pill: B.pill, clock: B.clock, photo: B.m.photo, art: B.art.width } }));
-  assert.equal(B.tag.count, 1, 'both: phrase once'); assert.ok(B.tag.onTop && B.tag.oneLine, 'both: readable, nothing on top');
-  assert.ok(B.tag.top >= B.time.y - 2, 'both: phrase beneath TIME (' + B.tag.top + ' vs ' + B.time.y + ')');
-  assert.ok(B.tag.bottom <= B.pill.top, 'both: phrase above the rehearsal reminder (' + B.tag.bottom + ' vs ' + B.pill.top + ')');
+  // With a rehearsal reminder the phrase steps aside (only an 11 px gap between TIME and the reminder);
+  // it is back as soon as the reminder goes. The artwork and photo stay as they were.
+  assert.equal(B.tag.count, 0, 'both: the phrase steps aside while the reminder shows');
   assert.ok(B.clock.inPanel && B.clock.y < B.pill.top && B.out.inPanel, 'both: clock and lettering clear of the reminder');
+  assert.ok(B.time.y <= B.pill.top + 2, 'both: TIME stays above the reminder');
   assert.ok(Math.abs(B.m.photo.h - A.m.photo.h) <= 8, 'the photo keeps its height with the reminder (' + B.m.photo.h + ' vs ' + A.m.photo.h + ')');
-  // The alternative for comparison only (named: CSS applied by the test): the phrase hidden while a reminder shows.
-  await page.addStyleTag({ content: '#oot-home-tagline{display:none !important}' });
-  await shot(page, '17-alternative-phrase-hidden-with-rehearsal');
+  assert.ok(B.art.width >= 0.96, 'the circle still runs edge to edge');
+  // The option considered, for comparison only (named: CSS applied by the test): the phrase squeezed in,
+  // the logo 10 px higher, the line between TIME and the reminder.
+  await page.addStyleTag({ content: '#sc-home .hero.oot-has-logo #oot-band-logo{margin-top:-34px !important} #sc-home #oot-home-tagline{display:block !important;bottom:79px !important}' });
+  await page.waitForTimeout(300);
+  const C = await look();
+  assert.equal(C.tag.count, 1);
+  console.log('LF6-option', JSON.stringify({ tag: C.tag, time: C.time.y, pill: C.pill, gapAbove: C.tag.top - C.time.y, gapBelow: C.pill.top - C.tag.bottom }));
+  await shot(page, '17-option-phrase-squeezed-with-rehearsal');
   await rich.ctx.close();
 });

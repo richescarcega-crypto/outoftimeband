@@ -18920,7 +18920,7 @@ body.oot-band-mode #oot-home-logo[data-backdrop="0"] .oot-logo-backdrop{display:
 /* The band's tagline under its logo: r968's catchphrase style (Russo One, 10 px, gold italic, 1.5 px spacing). */
 body.oot-band-mode #sc-home .hero #oot-home-tagline{position:absolute;left:0;right:0;bottom:30px;z-index:8;padding:0 10px;text-align:center;font-family:'Russo One',sans-serif;font-size:10px;font-style:italic;letter-spacing:1.5px;color:#f5c518;-webkit-text-fill-color:#f5c518;text-shadow:0 1px 3px rgba(0,0,0,.78),0 0 5px rgba(0,0,0,.45);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;}
 body.oot-band-mode #sc-home:has(#home-rehearsal-cue[style*="display: block"]) #oot-home-tagline,
-body.oot-band-mode #sc-home:has(#home-rehearsal-cue[style*="display:block"]) #oot-home-tagline{bottom:var(--oot-tag-rh-bottom, 66px);}
+body.oot-band-mode #sc-home:has(#home-rehearsal-cue[style*="display:block"]) #oot-home-tagline{display:none;}   /* while a rehearsal reminder shows: only an 11 px gap (LF6); the reminder comes first */
 #oot-media .med-thumb-logo{aspect-ratio:1/1;background-size:contain;background-color:#0b1f52;}
 .med-note{margin-top:6px;padding:8px 10px;border-radius:8px;background:rgba(245,197,24,.12);border:1px solid rgba(245,197,24,.45);color:#ffe9a6;font-size:12.5px;}
 body.light .med-note{color:#6b4d00;background:#fff6d6;}
