@@ -1,0 +1,271 @@
+// Browser tests: Home on the day of a gig (Option A — the Next Gig card becomes Tonight in the same spot).
+// Galaxy width with Chrome's address bar (412 × 770), the original Out of Time logo and catchphrase, the
+// six-person photo, November Party at Load-in 5:30 · Sound check 6:45 · Show 7:30 PM. Local emulators,
+// fictional bands and events; everything is set up through the screens.
+//
+// Shortcuts that remain (named, per CLAUDE.md):
+//   - `?accounts=1` and the emulator test build; phones are emulated with Playwright;
+//   - the band is designated as Out of Time's by ID the way the staging build does (window.OOT_R968_BAND_IDS);
+//   - Dana's phone runs on a controlled clock (Playwright clock) to cross midnight; leaving and returning to
+//     the app are dispatched in the page (headless Chromium never hides a page);
+//   - the phone's Back button is Playwright's page.goBack();
+//   - the photo's left and right end bars are found by reading a screenshot's pixels in the page.
+//
+// Screenshots: OOT_WRITE_TONIGHT_SAMPLES=1 writes them to docs/audit/2026-11-29-app-audit/samples/hometonight/.
+// Run with: npm run test:browser
+
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
+import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
+import { configureHarness, waitForToast } from './app-page.mjs';
+import { journeys } from './journeys.mjs';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+let testEnv, server, browser;
+const J = journeys(() => server);
+const FIX = path.join(path.dirname(new URL(import.meta.url).pathname), 'fixtures', 'media');
+const CTX = { viewport: { width: 412, height: 770 }, deviceScaleFactor: 2.625, isMobile: true, hasTouch: true };
+const OUT = process.env.OOT_WRITE_TONIGHT_SAMPLES === '1' ? path.join(REPO_ROOT, 'docs', 'audit', '2026-11-29-app-audit', 'samples', 'hometonight') : fs.mkdtempSync(path.join(os.tmpdir(), 'oot-tonight-'));
+
+before(async () => {
+  if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
+  fs.mkdirSync(OUT, { recursive: true });
+  testEnv = await initTestEnv();
+  server = await startTestAppServer({ projectId: PROJECT_ID, firestorePort: FIRESTORE.port, authPort: AUTH.port });
+  browser = await chromium.launch();
+  configureHarness({ browser, origin: server.origin });
+});
+after(async () => {
+  if (browser) await browser.close();
+  if (server) await server.close();
+  if (testEnv) await testEnv.cleanup();
+});
+
+const hideToast = (page) => page.evaluate(() => { for (const id of ['app-toast', 'app-banner']) { const t = document.getElementById(id); if (t) t.style.display = 'none'; } });
+const shot = async (page, name) => { await hideToast(page); await page.waitForTimeout(300); await page.screenshot({ path: path.join(OUT, name + '.png') }); };
+const phoneBack = async (page) => { await page.goBack({ waitUntil: 'commit' }).catch(() => {}); await page.waitForTimeout(700); };
+const ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+
+/** Home: how often a title shows, the card's mode and parts, its tiles, clipping, the photo's box. */
+const home = (page, title) => page.evaluate((t) => {
+  const vis = (e) => { if (!e) return false; const s = getComputedStyle(e); const b = e.getBoundingClientRect(); return s.display !== 'none' && s.visibility !== 'hidden' && b.height > 0 && b.width > 0; };
+  const box = (e) => { if (!e) return null; const b = e.getBoundingClientRect(); return { top: Math.round(b.top), bottom: Math.round(b.bottom), h: Math.round(b.height) }; };
+  const sc = document.getElementById('sc-home');
+  const leaves = Array.from(sc.querySelectorAll('*')).filter((e) => vis(e) && Array.from(e.childNodes).some((n) => n.nodeType === 3 && n.textContent.includes(t)));
+  const card = document.getElementById('next-gig-countdown');
+  const panel = document.getElementById('ngc-tonight-panel');
+  const cb = card.getBoundingClientRect();
+  const clipped = Array.from(card.querySelectorAll('*')).filter((e) => vis(e) && e.getBoundingClientRect().bottom > cb.bottom + 1).map((e) => e.className || e.id);
+  return {
+    count: leaves.length,
+    tonight: card.classList.contains('ngc-tonight-mode'), canceledCard: card.classList.contains('ngc-tonight-canceled'),
+    kicker: panel ? (panel.querySelector('.tn-kick, .tn-next') || {}).textContent : null,
+    title: panel ? panel.querySelector('.tn-title').innerText.replace(/\s+/g, ' ').trim() : (document.getElementById('ngc-title') || {}).innerText,
+    venue: panel ? panel.querySelector('.tn-venue').innerText : null,
+    tiles: panel ? Array.from(panel.querySelectorAll('.tn-tile')).map((x) => x.innerText.replace(/\s+/g, ' ').trim()) : null,
+    countdown: ['ngc-days', 'ngc-hrs', 'ngc-min'].map((id) => (document.getElementById(id) || {}).textContent),
+    tbd: vis(document.getElementById('ngc-tbd')),
+    clipped, card: box(card), photo: box(document.getElementById('home-social-row')),
+    photoFit: (document.getElementById('oot-home-photo') || {}).getAttribute ? document.getElementById('oot-home-photo').getAttribute('data-fit') : null,
+    oldTonightCard: !!document.getElementById('oot-tonight'),
+    other: Array.from(document.querySelectorAll('#oot-tonight-other .tn-other')).map((b) => b.innerText.replace(/\s+/g, ' ').trim()),
+  };
+}, title);
+/** The photo slot's pixels: are the fixture's left-end (yellow) and right-end (cyan) bars on screen? */
+async function ends(page) {
+  const b = await page.locator('#oot-home-photo').boundingBox();
+  const png = await page.screenshot({ clip: { x: b.x, y: b.y, width: b.width, height: b.height } });
+  return page.evaluate(async (b64) => {
+    const img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode();
+    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+    let yellow = false, cyan = false;
+    for (const f of [0.35, 0.5, 0.65]) {
+      const row = x.getImageData(0, Math.floor(img.height * f), img.width, 1).data;
+      for (let i = 0; i < img.width; i++) { const r = row[i * 4], g = row[i * 4 + 1], bl = row[i * 4 + 2]; if (r > 200 && g > 200 && bl < 90) yellow = true; if (r < 90 && g > 200 && bl > 200) cyan = true; }
+    }
+    return { yellow, cyan };
+  }, png.toString('base64'));
+}
+/** Through the screens: designate the band (as the staging build does), the original logo, the six-person photo. */
+async function brand(page, fit) {
+  await J.openTab(page, 'home', '#oot-home-logo');
+  await page.click('#oot-home-logo .oot-logo-add');
+  await page.waitForSelector('#oot-media .med-band-id code');
+  const id = await page.innerText('#oot-media .med-band-id code');
+  await page.click('#oot-media .med-close');
+  await page.addInitScript((x) => { window.OOT_R968_BAND_IDS = [x]; }, id);
+  await page.reload(); await page.waitForSelector('#oot-home-logo');
+  await page.click('#oot-home-logo .oot-logo-add');
+  await page.click('#oot-media .med-oot-original');
+  await page.waitForFunction(() => document.querySelector('#oot-media .med-new-only') && getComputedStyle(document.querySelector('#oot-media .med-new-only')).display !== 'none');
+  await page.check('#oot-media .med-rights'); await page.click('#oot-media .med-save');
+  await waitForToast(page, (t) => t.text === 'Band logo saved');
+  await page.click('#oot-home-photo .oot-home-photo-add');
+  await page.setInputFiles('#oot-media .med-file-any', path.join(FIX, 'group-six-landscape.jpg'));
+  await page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+  if (fit) await page.click('#oot-media .med-fit[data-v="fit"]');
+  await page.check('#oot-media .med-rights'); await page.click('#oot-media .med-save');
+  await page.waitForSelector('#oot-home-photo img.oot-home-photo-img', { timeout: 20000 });
+  return id;
+}
+async function editGigDate(page, from, toKey) {
+  await J.openTab(page, 'cal', '#sc-cal .dc');
+  const now = new Date(); const months = (from.getFullYear() - now.getFullYear()) * 12 + from.getMonth() - now.getMonth();
+  await J.toMonth(page, months);
+  await page.locator('#sc-cal .dc', { has: page.locator('.dn', { hasText: new RegExp('^' + from.getDate() + '$') }) }).first().click();
+  await page.locator('#cal-drawer .cal-event-detail-card', { hasText: 'November Party' }).locator('.cal-ev-edit').click();
+  await page.waitForSelector('#gig-detail-modal.on #gd-date');
+  await page.fill('#gd-date', toKey);
+  await page.click('#r366-gig-save');
+  await waitForToast(page, (t) => /^Moved to /.test(t.text));
+}
+
+test('HT1 the night before → midnight with Home open → Tonight in place: once, Load-in · Sound check · Show 7:30 PM, nothing blank or cut off, photo unchanged; the countdown aims at 7:30 (not 8); reopening after midnight; rescheduling updates Home live; no show time = TBD; Show the whole photo kept', async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const rich = await J.phone('HT1-rich', [], null, CTX);
+  const dana = await J.phone('HT1-dana', [], null, CTX);
+  await J.startBand(rich, 'Rich', 'rich@example.test', 'OOT Staging Band');
+  await brand(rich.page, false);
+  const today = new Date(); const tomorrow = new Date(); tomorrow.setDate(today.getDate() + 1);
+  const mt = tomorrow.getMonth() !== today.getMonth() ? 1 : 0;
+  await J.addGig(rich.page, { months: mt, day: tomorrow.getDate(), name: 'November Party', venue: 'Fictional Ballroom', loadin: '5:30', sc: '6:45', settime: '7:30' });
+  await J.join(dana, await J.inviteLink(rich.page), 'Dana', 'dana@example.test', 'OOT Staging Band');
+  // Dana's phone: Home open from 11:57 PM the night before.
+  const t0 = new Date(today); t0.setHours(23, 57, 0, 0);
+  await dana.page.clock.install({ time: t0 });
+  await dana.page.reload(); await J.homeShows(dana.page, 'OOT Staging Band').catch(() => {});
+  await J.openTab(dana.page, 'home', '#home-menu-btn');
+  await dana.page.waitForFunction(() => /November Party/.test((document.getElementById('ngc-title') || {}).textContent || ''), null, { timeout: 15000 });
+  await dana.page.waitForTimeout(1500);
+  let H = await home(dana.page, 'November Party');
+  const nowMs = await dana.page.evaluate(() => Date.now());
+  const target = new Date(ymd(tomorrow) + 'T19:30:00').getTime();
+  const left = target - nowMs;
+  const want = [Math.floor(left / 86400000), Math.floor((left % 86400000) / 3600000), Math.floor((left % 3600000) / 60000)];
+  assert.equal(H.tonight, false);
+  assert.deepEqual(H.countdown.map(Number), want, 'the night before: counting down to 7:30 PM (' + H.countdown + ' vs ' + want + ')');
+  const before = H;
+  await shot(dana.page, 'ht1-night-before');
+  // Midnight passes with Home open.
+  await dana.page.clock.fastForward('04:00');
+  await dana.page.clock.runFor(31000);
+  await dana.page.waitForTimeout(800);
+  H = await home(dana.page, 'November Party');
+  assert.equal(H.tonight, true, 'after midnight, Home open: Tonight');
+  assert.equal(H.count, 1, 'November Party once on Home');
+  assert.equal(H.oldTonightCard, false, 'no second Tonight card');
+  assert.deepEqual([H.kicker, H.title, H.venue], ['TONIGHT', 'November Party', 'Fictional Ballroom']);
+  assert.deepEqual(H.tiles, ['5:30PM LOAD-IN', '6:45PM SOUND CHECK', '7:30PM SHOW'], 'Load-in → Sound check → Show');
+  assert.deepEqual(H.clipped, [], 'nothing cut off');
+  assert.deepEqual(H.card, before.card, 'same spot and size as Next Gig');
+  assert.deepEqual(H.photo, before.photo, 'the photo keeps its box');
+  await shot(dana.page, 'ht1-tonight-after-midnight');
+  // Open show → the show view; × → Home.
+  await dana.page.click('#next-gig-countdown .tn-open');
+  await dana.page.waitForSelector('#oot-show .sv-title');
+  assert.match(await dana.page.innerText('#oot-show .sv-title'), /November Party/);
+  await phoneBack(dana.page);
+  assert.equal(await dana.page.locator('#oot-show').count(), 0, 'Back closes the show');
+  // Rich moves the gig to tomorrow: Dana's Home (still open) goes back to the countdown; then back to today.
+  await editGigDate(rich.page, tomorrow, ymd(new Date(tomorrow.getTime() + 86400000)));
+  await dana.page.waitForFunction(() => !document.getElementById('next-gig-countdown').classList.contains('ngc-tonight-mode'), null, { timeout: 15000 });
+  await editGigDate(rich.page, new Date(tomorrow.getTime() + 86400000), ymd(tomorrow));
+  await dana.page.waitForFunction(() => document.getElementById('next-gig-countdown').classList.contains('ngc-tonight-mode'), null, { timeout: 15000 });
+  // Leave the app tonight… come back after the next midnight: tomorrow's state (the gig is past: no Tonight).
+  await dana.page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); });
+  await dana.page.clock.fastForward('24:00:00');
+  await dana.page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' }); document.dispatchEvent(new Event('visibilitychange')); });
+  await dana.page.clock.runFor(2000); await dana.page.waitForTimeout(800);
+  assert.equal(await dana.page.evaluate(() => document.getElementById('next-gig-countdown').classList.contains('ngc-tonight-mode')), false, 'back after the next midnight: yesterday’s gig is no longer Tonight');
+  await dana.ctx.close();
+
+  // No show time: the countdown says TBD. Rich adds a later gig without a time and moves November Party away.
+  const later = new Date(); later.setDate(later.getDate() + 3);
+  await J.addGig(rich.page, { months: later.getMonth() !== today.getMonth() ? 1 : 0, day: later.getDate(), name: 'Time TBD Show', venue: 'Somewhere', loadin: '' });
+  await editGigDate(rich.page, tomorrow, ymd(new Date(later.getTime() + 2 * 86400000)));
+  await J.openTab(rich.page, 'home', '#home-menu-btn');
+  await rich.page.waitForFunction(() => /Time TBD Show/.test(document.getElementById('ngc-title').textContent), null, { timeout: 15000 });
+  await rich.page.waitForTimeout(800);
+  H = await home(rich.page, 'Time TBD Show');
+  assert.equal(H.tbd, true, 'no show time: SHOW TIME · TBD');
+  await shot(rich.page, 'ht1-time-tbd');
+  await rich.ctx.close();
+});
+
+test('HT2 today: two gigs (one canceled) — the active one leads, the other is one tap away and labelled Canceled; the rehearsal pill opens the rehearsal; another band’s gig names the band and Back returns to this band’s Home; Show the whole photo keeps all six', async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const rich = await J.phone('HT2-rich', [], null, CTX);
+  const sam = await J.phone('HT2-sam', [], null, CTX);
+  await J.startBand(rich, 'Rich', 'rich@example.test', 'OOT Staging Band');
+  await brand(rich.page, true);
+  const page = rich.page;
+  const today = new Date();
+  await J.addGig(page, { months: 0, day: today.getDate(), name: 'Sunset Brunch', venue: 'Pier Pavilion', loadin: '11:00a', sc: '11:45a', settime: '1p' });
+  await J.addGig(page, { months: 0, day: today.getDate(), name: 'November Party', venue: 'Fictional Ballroom', loadin: '5:30', sc: '6:45', settime: '7:30' });
+  await J.addRehearsal(page, { months: 0, day: today.getDate(), title: 'Run-through', loc: 'Garage', start: '9a', end: '10a' });
+  // Another band Rich plays in has a gig today too.
+  await J.startBand(sam, 'Sam', 'sam@example.test', 'Second Set');
+  await J.addGig(sam.page, { months: 0, day: today.getDate(), name: 'Late Show', venue: 'Night Owl Club', loadin: '10', settime: '11' });
+  await J.join(rich, await J.inviteLink(sam.page), 'Rich', 'rich@example.test', 'Second Set');
+  await J.switchBand(page, 'OOT Staging Band');
+  // Cancel the brunch (⋮ → Cancel gig).
+  await J.openTab(page, 'cal', '#sc-cal .dc');
+  await J.toMonth(page, 0);
+  await page.locator('#sc-cal .dc', { has: page.locator('.dn', { hasText: new RegExp('^' + today.getDate() + '$') }) }).first().click();
+  await page.locator('#cal-drawer .cal-event-detail-card', { hasText: 'Sunset Brunch' }).locator('.cal-ev-kebab').click();
+  await page.click('.cal-ev-menu .cal-ev-cancelgig');
+  await page.waitForSelector('#oot-gc .gc-save');
+  await page.click('#oot-gc .gc-save');
+  await page.waitForTimeout(1500);
+  await J.closeOverlays(page);
+  await J.openTab(page, 'home', '#home-menu-btn');
+  await page.waitForFunction(() => document.getElementById('next-gig-countdown').classList.contains('ngc-tonight-mode') && !!document.querySelector('#oot-tonight-other .tn-other'), null, { timeout: 20000 });
+  await page.waitForTimeout(1000);
+  let H = await home(page, 'November Party');
+  assert.deepEqual([H.kicker, H.title, H.canceledCard], ['TODAY · 1 OF 2 ›', 'November Party', false], 'the active gig leads');
+  assert.equal(H.count, 1); assert.equal((await home(page, 'Sunset Brunch')).count, 0, 'the other gig is one tap away, not repeated');
+  assert.deepEqual(H.tiles, ['5:30PM LOAD-IN', '6:45PM SOUND CHECK', '7:30PM SHOW']);
+  assert.deepEqual(H.other, ['Also today · Second Set: Late Show · Load-in 10:00 PM ›'], 'another band’s gig names the band');
+  assert.ok(await page.isVisible('#home-rehearsal-cue .home-alert-pill'), 'the rehearsal reminder, separately');
+  assert.equal(H.photoFit, 'whole', 'Show the whole photo kept');
+  const e = await ends(page);
+  assert.ok(e.yellow && e.cyan, 'all six people, end to end: ' + JSON.stringify(e));
+  await shot(page, 'ht2-two-gigs-rehearsal-other-band');
+  // The other gig: one tap; labelled Canceled beside its name; it opens its own details.
+  await page.click('#next-gig-countdown .tn-next');
+  H = await home(page, 'Sunset Brunch');
+  assert.deepEqual([H.kicker, H.title, H.canceledCard], ['TODAY · 2 OF 2 ›', 'Sunset Brunch CANCELED', true]);
+  await shot(page, 'ht2-the-canceled-one');
+  await page.click('#next-gig-countdown .tn-open');
+  await page.waitForSelector('#oot-show .sv-title');
+  assert.match(await page.innerText('#oot-show .sv-title'), /Sunset Brunch/);
+  assert.match(await page.innerText('#oot-show'), /CANCELED/);
+  await phoneBack(page);
+  await page.click('#next-gig-countdown .tn-next');
+  // The rehearsal pill opens the rehearsal (not the gig).
+  await page.click('#home-rehearsal-cue .home-alert-pill');
+  await page.waitForSelector('#cal-drawer .cal-event-detail-card', { state: 'visible' });
+  assert.deepEqual(await page.$$eval('#cal-drawer .cal-event-title', (x) => x.map((t) => t.innerText.trim())), ['Run-through']);
+  await phoneBack(page);
+  assert.equal(await page.evaluate(() => document.querySelector('.sc.on').id), 'sc-home');
+  // Another band's show: its line opens it in that band; Back returns to this Home and band.
+  await page.click('#oot-tonight-other .tn-other');
+  await page.waitForSelector('#oot-show .sv-title', { timeout: 20000 });
+  assert.match(await page.innerText('#oot-show .sv-title'), /Late Show/);
+  assert.equal(await page.innerText('#oot-band-bar .bb-name'), 'Second Set');
+  await shot(page, 'ht2-other-band-show');
+  await phoneBack(page);
+  await J.homeShows(page, 'OOT Staging Band').catch(() => {});
+  await page.waitForFunction(() => (document.querySelector('#oot-band-bar .bb-name') || {}).textContent === 'OOT Staging Band', null, { timeout: 15000 });
+  await page.waitForTimeout(800);
+  assert.equal(await page.evaluate(() => document.querySelector('.sc.on').id), 'sc-home', 'back on Home');
+  H = await home(page, 'November Party');
+  assert.ok(H.tonight && H.count === 1, 'this band’s Tonight again');
+  for (const s of [rich, sam]) await s.ctx.close();
+});

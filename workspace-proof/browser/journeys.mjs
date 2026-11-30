@@ -125,6 +125,12 @@ export function journeys(getServer) {
     await openTab(page, 'cal', '#sc-cal .dc');
     await toMonth(page, months);
     await page.locator('#sc-cal .dc', { has: page.locator('.dn', { hasText: new RegExp('^' + day + '$') }) }).first().click();
+    // A day with events opens its details first; + Add event (beside the date) adds another.
+    await page.waitForSelector('#evm.on, #cal-drawer .cal-drawer-add-btn', { timeout: 5000 }).catch(() => {});
+    if (!(await page.locator('#evm.on').count()) && await page.locator('#cal-drawer .cal-drawer-add-btn').count()) {
+      await page.locator('#cal-drawer .cal-drawer-add-btn').first().click();
+      await page.waitForSelector('#evm.on');
+    }
     await page.locator('#evm button', { hasText: 'Show, performance' }).click();
     await page.waitForSelector('#gd-name');
     await page.fill('#gd-name', name);

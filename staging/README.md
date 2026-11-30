@@ -138,6 +138,7 @@ Builds after `4709043` also show the ID at the bottom of the logo editor (tap th
 | # | Check | Samsung (Rich) | iPhone (Sara) |
 |---|---|---|---|
 | P25 | Home → Next Gig → **✎ Edit gig** → move it to next month → Save. The Calendar shows it there with its setlist; Back → Home shows the new date. On Sara's phone (a musician): no Edit, the ⋮ only shares, View setlist works. | pending | pending |
+| P26 | On a gig day (a fictional gig today at 7:30 PM): Home shows **one** Tonight card in the Next Gig spot: Load-in · Sound check · Show 7:30 PM, **Open show ›**. Nothing cut off; the photo keeps everyone. The night before, the countdown ends at 7:30, not 8. | pending | pending |
 
 ## Updating `oot-staging` to a newer build
 

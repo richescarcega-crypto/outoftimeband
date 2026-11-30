@@ -18942,6 +18942,36 @@ body .cal-ev-menu .cal-ev-delete,body .cal-ev-menu .reh-cal-cancel{color:#ff8a9a
 #cal-drawer .cal-drawer-add-btn.cal-drawer-add-head{width:auto;margin:0 8px 0 0;padding:7px 12px;min-height:34px;border-radius:17px;border:1px solid #06d6a0;background:rgba(6,214,160,.08);color:#06d6a0;font-family:'Russo One',sans-serif;font-size:11px;letter-spacing:.6px;white-space:nowrap;cursor:pointer;}
 body.light .cal-ev-menu{background:#fff;border-color:#c9d6ef;}
 body.light body .cal-ev-menu .cal-ev-item{color:#1a2a4a;}
+/* Home on show day: the Next Gig card in Tonight mode (same 144 px slot). */
+#next-gig-countdown.ngc-tonight-mode > :not(#ngc-tonight-panel){display:none !important;}
+#next-gig-countdown.ngc-tonight-mode{cursor:pointer;}
+#next-gig-countdown #ngc-tonight-panel{position:relative;height:100%;display:flex;flex-direction:column;}
+#ngc-tonight-panel .tn-head{display:flex;align-items:center;gap:8px;padding-right:96px;}
+#ngc-tonight-panel .tn-rule{height:1px;flex:1;background:linear-gradient(to right,transparent,rgba(245,197,24,.45));}
+#ngc-tonight-panel .tn-rule.r{background:linear-gradient(to left,transparent,rgba(245,197,24,.45));}
+#ngc-tonight-panel .tn-kick,#ngc-tonight-panel .tn-next{font-family:'Russo One',sans-serif;font-size:13px;letter-spacing:3px;color:#f5c518;white-space:nowrap;}
+#ngc-tonight-panel .tn-next{background:rgba(245,197,24,.12);border:1px solid rgba(245,197,24,.6);border-radius:12px;padding:3px 9px;cursor:pointer;letter-spacing:1.5px;font-size:11.5px;min-height:28px;}
+#ngc-tonight-panel .tn-open{position:absolute;right:0;top:-1px;font-family:'Russo One',sans-serif;font-size:10.5px;letter-spacing:.6px;color:#06122a;background:#f5c518;border:0;border-radius:13px;padding:5px 10px;min-height:28px;cursor:pointer;}
+#ngc-tonight-panel .tn-title{text-align:center;font-family:'Russo One',sans-serif;font-size:20px;color:#fff;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15;}
+#ngc-tonight-panel .tn-cx{font-family:'Russo One',sans-serif;font-size:11px;letter-spacing:1.5px;color:#fff;background:#ff4757;border-radius:5px;padding:2px 6px;vertical-align:middle;}
+#ngc-tonight-panel .tn-venue{text-align:center;font-size:12px;color:#9fc2ff;min-height:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#ngc-tonight-panel .tn-tiles{display:flex;gap:7px;margin-top:6px;}
+#ngc-tonight-panel .tn-tile{flex:1;min-width:0;border-radius:12px;background:linear-gradient(45deg,#0a1740 0%,#1f47b8 50%,#5a8fe8 85%,#a5c4f0 100%);border:1px solid rgba(255,255,255,.22);box-shadow:0 4px 0 #08163a;text-align:center;padding:5px 2px 4px;}
+#ngc-tonight-panel .tn-n{font-family:'Russo One',sans-serif;font-size:18px;color:#f5c518;line-height:1.1;text-shadow:0 2px 0 rgba(0,0,0,.55);}
+#ngc-tonight-panel .tn-n small{font-size:10px;margin-left:1px;}
+#ngc-tonight-panel .tn-b{font-family:'Russo One',sans-serif;font-size:8.5px;letter-spacing:1.5px;color:#fff;margin-top:2px;}
+#ngc-tonight-panel .tn-show-tile{background:linear-gradient(45deg,#3a2600 0%,#a87400 55%,#f5c518 100%);}
+#ngc-tonight-panel .tn-show-tile .tn-n{color:#fff;}
+#next-gig-countdown.ngc-tonight-canceled{border-color:#ff4757 !important;box-shadow:0 0 24px rgba(255,71,87,.35) !important;}
+#next-gig-countdown.ngc-tonight-canceled .tn-tile .tn-n{text-decoration:line-through;opacity:.6;}
+#next-gig-countdown.ngc-tonight-canceled .tn-open{background:#ff8a9a;}
+body.light #ngc-tonight-panel .tn-title{color:#1a2a4a;}
+/* A gig in another band today: one line along the photo's foot, naming the band. */
+#oot-tonight-other{position:absolute;left:8px;right:8px;bottom:8px;z-index:5;display:flex;flex-direction:column;gap:4px;}
+#oot-tonight-other .tn-other{display:flex;justify-content:space-between;gap:8px;align-items:center;text-align:left;font-size:12px;color:#e8f0ff;background:rgba(6,14,28,.86);border:1px solid rgba(74,158,255,.55);border-radius:10px;padding:7px 10px;min-height:36px;cursor:pointer;font-family:'Exo 2',sans-serif;}
+#oot-tonight-other .tn-other b{color:#f5c518;}
+#oot-tonight-other .tn-other em{color:#ff8a9a;font-style:normal;font-weight:700;}
+#home-social-row:has(#oot-tonight-other) #oot-home-photo .oot-home-photo-change,#home-social-row:has(#oot-tonight-other) #oot-home-photo .oot-home-links{bottom:56px !important;}
 .med-note{margin-top:6px;padding:8px 10px;border-radius:8px;background:rgba(245,197,24,.12);border:1px solid rgba(245,197,24,.45);color:#ffe9a6;font-size:12.5px;}
 body.light .med-note{color:#6b4d00;background:#fff6d6;}
 body.oot-band-mode #sc-home .hero.oot-has-logo .hero-tagline{display:none !important;}
@@ -24997,10 +25027,102 @@ function _wireGigCounterDoubleTap(){
     try {
       ev.preventDefault();
       ev.stopPropagation();
+      var tg = card.classList.contains('ngc-tonight-mode') ? card.getAttribute('data-tonight-gig') : null;
+      if(tg){ _ootOpenShow(tg); return; }
       _openCountdownGigBackstagePass();
     } catch(e){}
   });
 }
+
+// ── Home on show day (private bands): the Next Gig card becomes Tonight in the same spot ──
+// Today's gigs in this band, the active ones first (by load-in, then show time), canceled ones after;
+// "TODAY · 1 OF 2 ›" steps through them. Times: Load-in → Sound check (if set) → Show, or "TBD".
+// Another band's gig today is one line on the photo that names the band; its show view's close
+// returns to this band's Home.
+var _ootTonightIdx = 0;
+var _ootHomeDay = null;
+var _ootReturnBand = null;   // { bandId, name }: where closing another band's show goes back to
+/** A saved show/load-in time ("7:30 PM") on a date, as a Date; null when there is none. */
+function _ootTimeOn(dateStr, t){
+  var m = String(t || '').match(/(\d{1,2}):(\d{2})\s*([AP]M)/i); if(!m) return null;
+  var d = new Date(String(dateStr) + 'T00:00:00'); if(isNaN(d.getTime())) return null;
+  d.setHours(Number(m[1]) % 12 + (/p/i.test(m[3]) ? 12 : 0), Number(m[2]), 0, 0);
+  return d;
+}
+function _ootTodaysGigs(){
+  var today = _ootTodayIso();
+  return (events || []).filter(function(e){ return e.type === 'gig' && e.date === today; }).map(function(e){
+    var d = gigDetails[String(e.id)] || {};
+    return { ev: e, id: String(e.id), title: e.title || 'Gig', venue: d.venue || e.note || '', loadin: d.loadin || '', sc: d.sc || '', settime: d.settime || '', canceled: !!(e.canceled || d.canceled) };
+  }).sort(function(a, b){
+    if(a.canceled !== b.canceled) return a.canceled ? 1 : -1;
+    return _ootTimeMin(a.loadin || a.settime) - _ootTimeMin(b.loadin || b.settime);
+  });
+}
+/** Draws the Tonight state into the Next Gig card; false when there is no gig today (normal card). */
+function _ootRenderTonightCard(card){
+  var list = _ootTodaysGigs();
+  var panel = document.getElementById('ngc-tonight-panel');
+  if(!list.length){ card.classList.remove('ngc-tonight-mode', 'ngc-tonight-canceled'); if(panel) panel.remove(); return false; }
+  if(_ootTonightIdx >= list.length) _ootTonightIdx = 0;
+  var g = list[_ootTonightIdx];
+  if(!panel){ panel = document.createElement('div'); panel.id = 'ngc-tonight-panel'; card.appendChild(panel); }
+  card.classList.add('ngc-tonight-mode');
+  card.classList.toggle('ngc-tonight-canceled', g.canceled);
+  card.style.display = 'block';
+  var kicker = list.length > 1 ? ('TODAY · ' + (_ootTonightIdx + 1) + ' OF ' + list.length) : (g.canceled ? 'TONIGHT · CANCELED' : 'TONIGHT');
+  var tile = function(label, t, cls){ var m = String(t || '').match(/^(\d{1,2}:\d{2})\s*([AP]M)$/i); return '<div class="tn-tile ' + (cls || '') + '"><div class="tn-n">' + (m ? _ootE(m[1]) + '<small>' + m[2].toUpperCase() + '</small>' : _ootE(t || 'TBD')) + '</div><div class="tn-b">' + label + '</div></div>'; };
+  panel.innerHTML =
+    '<div class="tn-head"><div class="tn-rule"></div>' +
+      (list.length > 1 ? '<button type="button" class="tn-next" aria-label="Show the other gig today">' + kicker + ' ›</button>' : '<div class="tn-kick">' + kicker + '</div>') +
+      '<div class="tn-rule r"></div></div>' +
+    '<button type="button" class="tn-open">' + (g.canceled ? 'DETAILS ›' : 'OPEN SHOW ›') + '</button>' +
+    '<div class="tn-title"><span class="tn-name">' + _ootE(g.title) + '</span>' + (g.canceled ? ' <span class="tn-cx">CANCELED</span>' : '') + '</div>' +
+    '<div class="tn-venue">' + _ootE(g.venue || '') + '</div>' +
+    '<div class="tn-tiles">' + (g.loadin ? tile('LOAD-IN', g.loadin) : '') + (g.sc ? tile('SOUND CHECK', g.sc) : '') + tile('SHOW', g.settime || 'TBD', 'tn-show-tile') + '</div>';
+  card.setAttribute('data-tonight-gig', g.id);
+  card.setAttribute('aria-label', (g.canceled ? 'Canceled tonight: ' : 'Tonight: ') + g.title + '. Tap to open the show.');
+  var nx = panel.querySelector('.tn-next');
+  if(nx) nx.onclick = function(evt){ evt.stopPropagation(); _ootTonightIdx = (_ootTonightIdx + 1) % list.length; _ootRenderTonightCard(card); };
+  panel.querySelector('.tn-open').onclick = function(evt){ evt.stopPropagation(); _ootOpenShow(g.id); };
+  return true;
+}
+/** Another band's gig today: one line on the photo, naming the band; opens that show and comes back. */
+function _ootRenderOtherBandTonight(){
+  var row = document.getElementById('home-social-row'); if(!row) return;
+  var old = document.getElementById('oot-tonight-other');
+  var mine = String(_ootBandIdNow());
+  var others = (_ootTonight.list || []).filter(function(g){ return String(g.bandId) !== mine; });
+  if(!others.length){ if(old) old.remove(); return; }
+  var el = old || document.createElement('div');
+  el.id = 'oot-tonight-other';
+  el.innerHTML = others.map(function(g){
+    return '<button type="button" class="tn-other" data-band="' + _ootE(g.bandId) + '" data-gig="' + _ootE(g.gigId) + '"><span>Also today · <b>' + _ootE(_ootBandLabel(g.bandId)) + '</b>: ' + _ootE(g.title || 'Gig') + (g.canceled ? ' — <em>CANCELED</em>' : (g.loadin ? ' · Load-in ' + _ootE(g.loadin) : (g.settime ? ' · Show ' + _ootE(g.settime) : ''))) + '</span><b>›</b></button>';
+  }).join('');
+  if(!old) row.appendChild(el);
+  el.querySelectorAll('.tn-other').forEach(function(b){ b.onclick = function(evt){
+    evt.stopPropagation();
+    var band = b.getAttribute('data-band'), gig = b.getAttribute('data-gig');
+    var bb = (OOT_ONB.bands || []).find(function(x){ return x.bandId === band; });
+    var here = (OOT_ONB.bands || []).find(function(x){ return String(x.bandId) === mine; });
+    if(!bb) return;
+    _ootReturnBand = here ? { bandId: here.bandId } : null;
+    toast('Opening ' + bb.name + '’s show', {tone:'info', duration:2500});
+    _ootOnbOpenBand(bb);
+    var tries = 0; (function wait(){ if((events || []).some(function(e){ return String(e.id) === String(gig); }) && gigDetails[String(gig)]) _ootOpenShow(gig); else if(++tries < 80) setTimeout(wait, 250); })();
+  }; });
+}
+/** Home follows the calendar day while it stays open, and when the app comes back. */
+function _ootHomeDayCheck(){
+  if(!_ootIsBandMode()) return;
+  var today = _ootTodayIso();
+  if(_ootHomeDay === today) return;
+  _ootHomeDay = today; _ootTonightIdx = 0;
+  try { updateCountdown(); } catch(e){}
+  try { _ootTonight.loading = false; _ootLoadTonight(); } catch(e){}
+}
+setInterval(_ootHomeDayCheck, 30000);
+document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible') setTimeout(_ootHomeDayCheck, 300); });
 
 var _homeGigSlotReconcileSig = null;
 function _maybeRequestHomeGigReconcile(nextState, gigKey) {
@@ -25029,6 +25151,19 @@ function updateCountdown(){
     return;
   }
 
+  // Private bands on the day of a gig: the same card becomes Tonight (once, with its times).
+  if(_ootIsBandMode()){
+    _ootHomeDay = _ootTodayIso();
+    _wireGigCounterDoubleTap();
+    if(_ootRenderTonightCard(card)){
+      if(countdownInterval) clearInterval(countdownInterval);
+      var ng0 = document.getElementById('no-gigs-card'); if(ng0){ ng0.style.display = 'none'; ng0.innerHTML = ''; }
+      try { syncGigSlotState('updateCountdown:countdown'); } catch(e){}
+      try { if (typeof notifyGigSlotChange === 'function') notifyGigSlotChange('updateCountdown:tonight'); } catch(e){}
+      try { _maybeRequestHomeGigReconcile('tonight', _ootTodayIso()); } catch(e){}
+      return;
+    }
+  }
   var upcoming = events.filter(function(e){ return e.type==='gig' && !e.canceled && dU(e.date)>=0; })
     .sort(function(a,b){ return a.date.localeCompare(b.date); });
   _wireGigCounterDoubleTap();
@@ -25073,9 +25208,22 @@ function updateCountdown(){
   } else {
     if(tonightEl) tonightEl.style.display='none';
     if(countdownInterval) clearInterval(countdownInterval);
+    // Private bands: count down to the gig's own show time; without one, the show time is TBD.
+    var _ootShowAt = _ootIsBandMode() ? _ootTimeOn(next.date, (gigDetails[String(next.id)] || {}).settime) : null;
+    var _ootTbd = _ootIsBandMode() && !_ootShowAt;
+    card.classList.toggle('ngc-tbd', _ootTbd);
+    // Days, then SHOW TIME · TBD in place of hours and minutes.
+    var hrsTile = (document.getElementById('ngc-hrs') || {}).parentNode, minTile = (document.getElementById('ngc-min') || {}).parentNode;
+    var sep2 = minTile ? minTile.previousElementSibling : null;
+    var tbdTile = document.getElementById('ngc-tbd');
+    if(_ootTbd && !tbdTile && hrsTile && hrsTile.parentNode){ tbdTile = document.createElement('div'); tbdTile.id = 'ngc-tbd'; tbdTile.className = 'ngc-tile'; tbdTile.innerHTML = '<div class="ngc-num">TBD</div><div class="ngc-lbl">SHOW TIME</div>'; hrsTile.parentNode.insertBefore(tbdTile, hrsTile); }
+    [hrsTile, minTile].forEach(function(x){ if(x && x.style) x.style.display = _ootTbd ? 'none' : ''; });
+    if(sep2 && sep2.style) sep2.style.display = _ootTbd ? 'none' : 'flex';
+    if(tbdTile) tbdTile.style.display = _ootTbd ? '' : 'none';
     function tick(){
       var now = new Date();
-      var gigDate = new Date(next.date + 'T20:00:00');
+      if(_ootIsBandMode() && _ootTodayIso() !== _ootHomeDay){ updateCountdown(); return; }
+      var gigDate = _ootIsBandMode() ? (_ootShowAt || new Date(next.date + 'T00:00:00')) : new Date(next.date + 'T20:00:00');
       var diff = gigDate - now;
       if(diff <= 0){ updateCountdown(); return; }
       var days = Math.floor(diff/86400000);
@@ -27756,6 +27904,8 @@ function listenSets(){
 function ootSwitchBand(bandId){
   // Return points belong to the band they were made in.
   try { _ootTrailClear(); _clearExternalReturnContext('band-switch'); } catch(e){}
+  // "Also today" in another band is relative to the band on screen: rebuilt for the new one.
+  try { var _oto = document.getElementById('oot-tonight-other'); if(_oto) _oto.remove(); _ootTonight.list = []; _ootTonight.loading = false; _ootTonightIdx = 0; _ootHomeDay = null; setTimeout(function(){ try { _ootLoadTonight(); } catch(e){} }, 1500); } catch(e){}
   _ootSetlistsGen++;
   if(_ootSetlistsUnsub){ try { _ootSetlistsUnsub(); } catch(e){} }
   _ootSetlistsUnsub = null;
@@ -31043,6 +31193,7 @@ function _ootLoadTonight(){
   if(!_ootIsBandMode() || _ootTonight.loading) return;
   var today = _ootTodayIso();
   var bands = _ootNoticeBands();
+  var forBand = String(_ootBandIdNow());
   _ootTonight.loading = true;
   Promise.all(bands.map(function(b){
     if(String(b.bandId) === String(_ootBandIdNow())){
@@ -31055,6 +31206,7 @@ function _ootLoadTonight(){
       return Promise.all(out.map(function(g){ return db.doc('bands/' + b.bandId + '/gigdetails/' + g.gigId).get().then(function(s){ var d = s.exists ? s.data() : {}; g.loadin = d.loadin || ''; g.settime = d.settime || ''; g.venue = d.venue || g.venue; g.canceled = g.canceled || !!d.canceled; return g; }, function(){ return g; }); }));
     }, function(){ return []; });
   })).then(function(rs){
+    if(String(_ootBandIdNow()) !== forBand){ _ootTonight.loading = false; return; }   // switched band meanwhile
     _ootTonight.list = [].concat.apply([], rs).sort(function(a, b){ return _ootTimeMin(a.loadin || a.settime) - _ootTimeMin(b.loadin || b.settime); });
     _ootTonight.at = Date.now(); _ootTonight.loading = false; _ootRenderTonight();
   }, function(){ _ootTonight.loading = false; });
@@ -31063,6 +31215,12 @@ function _ootTimeMin(t){ var m = String(t || '').match(/(\d{1,2}):(\d{2})\s*([AP
 /** Home: "Open tonight's show" — one show opens it; two show both with band and times so I choose. */
 function _ootRenderTonight(){
   if(!_ootIsBandMode()) return;
+  // Calendar day → Home: this band's gigs today are the Next Gig card in Tonight mode; another band's
+  // gig today is one line on the photo. The old separate TONIGHT card (a second copy) is gone.
+  var gone = document.getElementById('oot-tonight'); if(gone) gone.remove();
+  try { updateCountdown(); } catch(e){}
+  _ootRenderOtherBandTonight();
+  return;
   var row = document.getElementById('home-social-row'); if(!row || !row.parentNode) return;
   var card = document.getElementById('oot-tonight');
   var list = _ootTonight.list.filter(function(g){ return !g.canceled; });
@@ -31148,7 +31306,15 @@ function _ootRenderShow(){
     if(el && v && v.instructions && v.instructions.length) el.innerHTML = '<div class="sv-vnote-k">Saved for this venue</div>' + v.instructions.map(function(i){ return '<div class="sv-vnote">' + _ootE(i.text) + '</div>'; }).join('');
   }, function(){});
 }
-function _ootCloseShow(){ var ov = document.getElementById('oot-show'); if(ov) ov.remove(); _ootShowGig = null; }
+function _ootCloseShow(){
+  var ov = document.getElementById('oot-show'); if(ov) ov.remove(); _ootShowGig = null;
+  // Opened from another band's "Also today" line: back to that Home, in the band it was opened from.
+  var back = _ootReturnBand; _ootReturnBand = null;
+  if(back && String(back.bandId) !== String(_ootBandIdNow())){
+    var bb = (OOT_ONB.bands || []).find(function(x){ return String(x.bandId) === String(back.bandId); });
+    if(bb){ _ootOnbOpenBand(bb); setTimeout(function(){ try { go('home', document.getElementById('tb-home')); } catch(e){} }, 400); }
+  }
+}
 // ── PUBLISHED SETLISTS AND STAGE EXPORTS (js/oot-setlist-publish.js) ──────────
 var SP = function(){ return window.OOT_SETLIST_PUBLISH; };
 var _ootPubs = {};   // setlistId -> [pub docs], newest first

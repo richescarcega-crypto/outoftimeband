@@ -1290,3 +1290,35 @@ The browser toolbar costs the original the same space, so it isn't the band bar'
   - **TONIGHT-6:** across midnight with Home open, nothing switches to Tonight.
 - **Mockups and the recommendation (A):** `docs/design/home-tonight/`.
 - Not changed until Rich chooses A or B.
+
+**Home Tonight Option A, built** (TONIGHT-1…6 fixed, private bands; r968 mode unchanged):
+- **On a gig day, the Next Gig card becomes Tonight in the same 144 px spot.**
+  - It shows TONIGHT, **Open show ›**, the name and venue, then tiles **Load-in → Sound check (only if set) → Show**, or **TBD** without a show time.
+  - Tapping the card or Open show opens the show view.
+  - The separate TONIGHT card is gone, so the gig appears once and the photo keeps its height and framing. Show the whole photo is kept, with all six people end to end.
+- **The countdown aims at the gig's saved show time.** A gig without one shows DAYS, then **SHOW TIME · TBD**.
+- **Home re-checks the date every 30 s and when the app comes back,** so midnight turns the card into Tonight with Home open, and a return after midnight shows the right day.
+- **Rescheduling updates Home without a reload** (the events snapshot re-renders the card).
+- **Two gigs today:** the active one leads; **TODAY · 1 OF 2 ›** shows the other. A canceled one is labelled **CANCELED** beside its name, with the times struck through. Each opens its own show.
+- **The rehearsal reminder stays separate,** and opens the rehearsal.
+- **Another band's gig today:** one line on the photo, "Also today · **<band>**: <gig> · Load-in …".
+  - It opens that band's show; closing it (× or phone Back) returns to Home in the band you came from.
+  - Rebuilt on a band switch, so it never shows the band on screen.
+- **Tests:**
+  - **HT1 (Dana's phone on a controlled clock):**
+    - the night before, the countdown is exactly to 7:30 PM
+    - midnight with Home open turns it into Tonight: once, the right tiles, nothing cut off, the same card and photo boxes
+    - Open show, then Back
+    - Rich moves the gig away and back with Dana's Home open, and it follows
+    - leave the app, come back after the next midnight: no stale Tonight
+    - a gig without a show time shows TBD
+  - **HT2:**
+    - two gigs (the brunch canceled through ⋮ → Cancel gig): November Party leads, and the brunch is one tap away, labelled CANCELED, opening its own show
+    - the rehearsal reminder opens the rehearsal
+    - the other band's line names Second Set and opens its Late Show; Back returns to OOT Staging Band's Home
+    - Show the whole photo keeps both end musicians
+  - **SD1** now uses the in-place card and the "Also today" line.
+  - The reproduction script (`tonight-repro`) stays by hand.
+- **Screenshots:** [samples/hometonight/](samples/hometonight/).
+
+- [ ] **TONIGHT-P1 (Galaxy, Chrome):** on a gig day, Home shows one Tonight card with Load-in · Sound check · Show and Open show. All six people are in the photo, and nothing is cut off.

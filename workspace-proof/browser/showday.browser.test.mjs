@@ -120,17 +120,17 @@ test('SD1 rehearsal notes and a venue note come back on gig night: Dana chooses 
   await avery.page.click('#song-picker button[onclick="addPickedSongs()"]');
   await avery.page.waitForFunction(() => document.querySelectorAll('#ssl .sr').length === 1, null, { timeout: 15000 });
 
-  // Gig night. Dana is in BRAVO; Home offers both shows with band names and times.
+  // Gig night. Dana is in BRAVO: Home's Next Gig card is BRAVO's show tonight (Option A), and ALPHA's show
+  // tonight is the "Also today" line naming ALPHA — both with their times, each once.
   await J.switchBand(dana.page, 'BRAVO Unit');
-  await J.openTab(dana.page, 'home', '#oot-tonight');
-  await dana.page.waitForFunction(() => document.querySelectorAll('#oot-tonight .tn-show').length === 2, null, { timeout: 20000 });
-  const tonight = await dana.page.innerText('#oot-tonight');
-  assert.match(tonight, /TONIGHT · 2 SHOWS — CHOOSE ONE/);
-  assert.match(tonight, /ALPHA Crew · Harbor Night at Harbor Lights Supper Club\s+Load-in 5:00 PM · Show 8:00 PM/);
-  assert.match(tonight, /BRAVO Unit · Bravo Late Set at Bravo Hall\s+Load-in 9:30 PM · Show 10:30 PM/);
-  assert.ok(tonight.indexOf('ALPHA Crew') < tonight.indexOf('BRAVO Unit'), 'in order of arrival');
+  await J.openTab(dana.page, 'home', '#home-menu-btn');
+  await dana.page.waitForFunction(() => document.getElementById('next-gig-countdown').classList.contains('ngc-tonight-mode') && document.querySelectorAll('#oot-tonight-other .tn-other').length === 1, null, { timeout: 20000 });
+  const card = (await dana.page.innerText('#ngc-tonight-panel')).replace(/\s+/g, ' ');
+  assert.match(card, /TONIGHT .*Bravo Late Set Bravo Hall 9:30PM LOAD-IN 10:30PM SHOW/);
+  assert.equal(await dana.page.innerText('#oot-tonight-other .tn-other').then((t) => t.replace(/\s+/g, ' ').trim()), 'Also today · ALPHA Crew: Harbor Night · Load-in 5:00 PM ›');
+  assert.equal(await dana.page.locator('#oot-tonight').count(), 0, 'no separate Tonight list');
   await shot(dana.page, 'sd1-dana-two-shows');
-  await dana.page.locator('#oot-tonight .tn-show', { hasText: 'ALPHA Crew' }).click();
+  await dana.page.click('#oot-tonight-other .tn-other');
   await dana.page.waitForSelector('#oot-show .sv-card .sv-songs', { timeout: 20000 });
   assert.equal(await dana.page.innerText('#oot-band-bar .bb-name'), 'ALPHA Crew');
   const sv = await showText(dana.page);
