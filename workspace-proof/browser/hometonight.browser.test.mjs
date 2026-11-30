@@ -52,28 +52,22 @@ const shot = async (page, name) => { await hideToast(page); await page.waitForTi
 const phoneBack = async (page) => { await page.goBack({ waitUntil: 'commit' }).catch(() => {}); await page.waitForTimeout(700); };
 const ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 
-/** Home: how often a title shows, the card's mode and parts, its tiles, clipping, the photo's box. */
+/** Home (twin pills): how often a title shows, the gold pill's lines and box, clipping, the photo's box, other bands' lines. */
 const home = (page, title) => page.evaluate((t) => {
   const vis = (e) => { if (!e) return false; const s = getComputedStyle(e); const b = e.getBoundingClientRect(); return s.display !== 'none' && s.visibility !== 'hidden' && b.height > 0 && b.width > 0; };
   const box = (e) => { if (!e) return null; const b = e.getBoundingClientRect(); return { top: Math.round(b.top), bottom: Math.round(b.bottom), h: Math.round(b.height) }; };
   const sc = document.getElementById('sc-home');
   const leaves = Array.from(sc.querySelectorAll('*')).filter((e) => vis(e) && Array.from(e.childNodes).some((n) => n.nodeType === 3 && n.textContent.includes(t)));
-  const card = document.getElementById('next-gig-countdown');
-  const panel = document.getElementById('ngc-tonight-panel');
-  const cb = card.getBoundingClientRect();
-  const clipped = Array.from(card.querySelectorAll('*')).filter((e) => vis(e) && e.getBoundingClientRect().bottom > cb.bottom + 1).map((e) => e.className || e.id);
+  const g = document.querySelector('#oot-twin .oot-pill-gig');
+  const q = (c) => { const e = g && g.querySelector(c); return e ? e.innerText : ''; };
   return {
     count: leaves.length,
-    tonight: card.classList.contains('ngc-tonight-mode'), canceledCard: card.classList.contains('ngc-tonight-canceled'),
-    kicker: panel ? (panel.querySelector('.tn-kick, .tn-next') || {}).textContent : null,
-    title: panel ? panel.querySelector('.tn-title').innerText.replace(/\s+/g, ' ').trim() : (document.getElementById('ngc-title') || {}).innerText,
-    venue: panel ? panel.querySelector('.tn-venue').innerText : null,
-    tiles: panel ? Array.from(panel.querySelectorAll('.tn-tile')).map((x) => x.innerText.replace(/\s+/g, ' ').trim()) : null,
-    countdown: ['ngc-days', 'ngc-hrs', 'ngc-min'].map((id) => (document.getElementById(id) || {}).textContent),
-    tbd: vis(document.getElementById('ngc-tbd')),
-    clipped, card: box(card), photo: box(document.getElementById('home-social-row')),
+    tonight: /^TONIGHT/.test(q('.op-k')), state: g && g.getAttribute('data-state'),
+    kicker: q('.op-k'), title: q('.op-m'), sub: q('.op-s'), extra: q('.op-x'),
+    clipped: g ? Array.from(g.querySelectorAll('span')).filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.className) : ['no pill'],
+    card: box(document.getElementById('oot-twin')), photo: box(document.getElementById('home-social-row')),
     photoFit: (document.getElementById('oot-home-photo') || {}).getAttribute ? document.getElementById('oot-home-photo').getAttribute('data-fit') : null,
-    oldTonightCard: !!document.getElementById('oot-tonight'),
+    oldTonightCard: !!document.getElementById('oot-tonight') || (document.getElementById('next-gig-countdown') && getComputedStyle(document.getElementById('next-gig-countdown')).display !== 'none'),
     other: Array.from(document.querySelectorAll('#oot-tonight-other .tn-other')).map((b) => b.innerText.replace(/\s+/g, ' ').trim()),
   };
 }, title);
@@ -143,17 +137,17 @@ test('HT1 the night before → midnight with Home open → Tonight in place: onc
   await dana.page.clock.install({ time: t0 });
   await dana.page.reload(); await J.homeShows(dana.page, 'OOT Staging Band').catch(() => {});
   await J.openTab(dana.page, 'home', '#home-menu-btn');
-  await dana.page.waitForFunction(() => /November Party/.test((document.getElementById('ngc-title') || {}).textContent || ''), null, { timeout: 15000 });
+  await dana.page.waitForFunction(() => /November Party/.test((document.querySelector('#oot-twin .oot-pill-gig') || {}).textContent || ''), null, { timeout: 15000 });
   await dana.page.waitForTimeout(1500);
   let H = await home(dana.page, 'November Party');
-  const nowMs = await dana.page.evaluate(() => Date.now());
-  const target = new Date(ymd(tomorrow) + 'T19:30:00').getTime();
-  const left = target - nowMs;
-  const want = [Math.floor(left / 86400000), Math.floor((left % 86400000) / 3600000), Math.floor((left % 3600000) / 60000)];
-  assert.equal(H.tonight, false);
-  assert.deepEqual(H.countdown.map(Number), want, 'the night before: counting down to 7:30 PM (' + H.countdown + ' vs ' + want + ')');
+  assert.deepEqual([H.tonight, H.kicker, H.title, H.sub], [false, 'NEXT GIG', 'November Party', 'Tomorrow · Load-in 5:30 PM']);
   const before = H;
   await shot(dana.page, 'ht1-night-before');
+  // The live countdown lives in the gig's own view: to load-in (5:30 PM), 17 h 33 min from 11:57 PM.
+  await dana.page.click('#oot-twin .oot-pill-gig');
+  await dana.page.waitForSelector('#oot-show .sv-count');
+  assert.equal(await dana.page.innerText('#oot-show .sv-count'), 'Load-in in 17 hrs 33 min');
+  await phoneBack(dana.page);
   // Midnight passes with Home open.
   await dana.page.clock.fastForward('04:00');
   await dana.page.clock.runFor(31000);
@@ -162,29 +156,28 @@ test('HT1 the night before → midnight with Home open → Tonight in place: onc
   assert.equal(H.tonight, true, 'after midnight, Home open: Tonight');
   assert.equal(H.count, 1, 'November Party once on Home');
   assert.equal(H.oldTonightCard, false, 'no second Tonight card');
-  assert.deepEqual([H.kicker, H.title, H.venue], ['TONIGHT', 'November Party', 'Fictional Ballroom']);
-  assert.deepEqual(H.tiles, ['5:30PM LOAD-IN', '6:45PM SOUND CHECK', '7:30PM SHOW'], 'Load-in → Sound check → Show');
+  assert.deepEqual([H.kicker, H.title, H.sub], ['TONIGHT', 'November Party', 'Load-in 5:30 PM'], 'gig day: load-in first');
   assert.deepEqual(H.clipped, [], 'nothing cut off');
-  assert.deepEqual(H.card, before.card, 'same spot and size as Next Gig');
+  assert.deepEqual(H.card, before.card, 'the same row, same size');
   assert.deepEqual(H.photo, before.photo, 'the photo keeps its box');
   await shot(dana.page, 'ht1-tonight-after-midnight');
   // Open show → the show view; × → Home.
-  await dana.page.click('#next-gig-countdown .tn-open');
+  await dana.page.click('#oot-twin .oot-pill-gig');
   await dana.page.waitForSelector('#oot-show .sv-title');
   assert.match(await dana.page.innerText('#oot-show .sv-title'), /November Party/);
   await phoneBack(dana.page);
   assert.equal(await dana.page.locator('#oot-show').count(), 0, 'Back closes the show');
   // Rich moves the gig to tomorrow: Dana's Home (still open) goes back to the countdown; then back to today.
   await editGigDate(rich.page, tomorrow, ymd(new Date(tomorrow.getTime() + 86400000)));
-  await dana.page.waitForFunction(() => !document.getElementById('next-gig-countdown').classList.contains('ngc-tonight-mode'), null, { timeout: 15000 });
+  await dana.page.waitForFunction(() => !/^TONIGHT/.test((document.querySelector('#oot-twin .oot-pill-gig .op-k') || {}).innerText || ''), null, { timeout: 15000 });
   await editGigDate(rich.page, new Date(tomorrow.getTime() + 86400000), ymd(tomorrow));
-  await dana.page.waitForFunction(() => document.getElementById('next-gig-countdown').classList.contains('ngc-tonight-mode'), null, { timeout: 15000 });
+  await dana.page.waitForFunction(() => /^TONIGHT/.test((document.querySelector('#oot-twin .oot-pill-gig .op-k') || {}).innerText || ''), null, { timeout: 15000 });
   // Leave the app tonight… come back after the next midnight: tomorrow's state (the gig is past: no Tonight).
   await dana.page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); });
   await dana.page.clock.fastForward('24:00:00');
   await dana.page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' }); document.dispatchEvent(new Event('visibilitychange')); });
   await dana.page.clock.runFor(2000); await dana.page.waitForTimeout(800);
-  assert.equal(await dana.page.evaluate(() => document.getElementById('next-gig-countdown').classList.contains('ngc-tonight-mode')), false, 'back after the next midnight: yesterday’s gig is no longer Tonight');
+  assert.equal((await home(dana.page, 'November Party')).tonight, false, 'back after the next midnight: yesterday’s gig is no longer Tonight');
   await dana.ctx.close();
 
   // No show time: the countdown says TBD. Rich adds a later gig without a time and moves November Party away.
@@ -192,10 +185,10 @@ test('HT1 the night before → midnight with Home open → Tonight in place: onc
   await J.addGig(rich.page, { months: later.getMonth() !== today.getMonth() ? 1 : 0, day: later.getDate(), name: 'Time TBD Show', venue: 'Somewhere', loadin: '' });
   await editGigDate(rich.page, tomorrow, ymd(new Date(later.getTime() + 2 * 86400000)));
   await J.openTab(rich.page, 'home', '#home-menu-btn');
-  await rich.page.waitForFunction(() => /Time TBD Show/.test(document.getElementById('ngc-title').textContent), null, { timeout: 15000 });
+  await rich.page.waitForFunction(() => /Time TBD Show/.test((document.querySelector('#oot-twin .oot-pill-gig') || {}).textContent || ''), null, { timeout: 15000 });
   await rich.page.waitForTimeout(800);
   H = await home(rich.page, 'Time TBD Show');
-  assert.equal(H.tbd, true, 'no show time: SHOW TIME · TBD');
+  assert.match(H.sub, /· Time TBD$/, 'no times: Time TBD');
   await shot(rich.page, 'ht1-time-tbd');
   await rich.ctx.close();
 });
@@ -210,7 +203,7 @@ test('HT2 today: two gigs (one canceled) — the active one leads, the other is 
   const today = new Date();
   await J.addGig(page, { months: 0, day: today.getDate(), name: 'Sunset Brunch', venue: 'Pier Pavilion', loadin: '11:00a', sc: '11:45a', settime: '1p' });
   await J.addGig(page, { months: 0, day: today.getDate(), name: 'November Party', venue: 'Fictional Ballroom', loadin: '5:30', sc: '6:45', settime: '7:30' });
-  await J.addRehearsal(page, { months: 0, day: today.getDate(), title: 'Run-through', loc: 'Garage', start: '9a', end: '10a' });
+  await J.addRehearsal(page, { months: 0, day: today.getDate(), title: 'Run-through', loc: 'Garage', start: '11:30p', end: '11:59p' });
   // Another band Rich plays in has a gig today too.
   await J.startBand(sam, 'Sam', 'sam@example.test', 'Second Set');
   await J.addGig(sam.page, { months: 0, day: today.getDate(), name: 'Late Show', venue: 'Night Owl Club', loadin: '10', settime: '11' });
@@ -227,33 +220,31 @@ test('HT2 today: two gigs (one canceled) — the active one leads, the other is 
   await page.waitForTimeout(1500);
   await J.closeOverlays(page);
   await J.openTab(page, 'home', '#home-menu-btn');
-  await page.waitForFunction(() => document.getElementById('next-gig-countdown').classList.contains('ngc-tonight-mode') && !!document.querySelector('#oot-tonight-other .tn-other'), null, { timeout: 20000 });
+  await page.waitForFunction(() => /^TONIGHT/.test((document.querySelector('#oot-twin .oot-pill-gig .op-k') || {}).innerText || '') && !!document.querySelector('#oot-tonight-other .tn-other'), null, { timeout: 20000 });
   await page.waitForTimeout(1000);
   let H = await home(page, 'November Party');
-  assert.deepEqual([H.kicker, H.title, H.canceledCard], ['TODAY · 1 OF 2 ›', 'November Party', false], 'the active gig leads');
+  assert.deepEqual([H.kicker, H.title, H.sub, H.extra], ['TONIGHT', 'November Party', 'Load-in 5:30 PM', '1 canceled · tap to see the day'], 'the active gig leads');
   assert.equal(H.count, 1); assert.equal((await home(page, 'Sunset Brunch')).count, 0, 'the other gig is one tap away, not repeated');
-  assert.deepEqual(H.tiles, ['5:30PM LOAD-IN', '6:45PM SOUND CHECK', '7:30PM SHOW']);
   assert.deepEqual(H.other, ['Also today · Second Set: Late Show · Load-in 10:00 PM ›'], 'another band’s gig names the band');
-  assert.ok(await page.isVisible('#home-rehearsal-cue .home-alert-pill'), 'the rehearsal reminder, separately');
+  assert.equal((await page.innerText('#oot-twin .oot-pill-reh')).replace(/\s+/g, ' ').trim(), 'REHEARSAL TODAY Run-through 11:30 PM–11:59 PM', 'the rehearsal, on its own pill');
   assert.equal(H.photoFit, 'whole', 'Show the whole photo kept');
   const e = await ends(page);
   assert.ok(e.yellow && e.cyan, 'all six people, end to end: ' + JSON.stringify(e));
   await shot(page, 'ht2-two-gigs-rehearsal-other-band');
-  // The other gig: one tap; labelled Canceled beside its name; it opens its own details.
-  await page.click('#next-gig-countdown .tn-next');
-  H = await home(page, 'Sunset Brunch');
-  assert.deepEqual([H.kicker, H.title, H.canceledCard], ['TODAY · 2 OF 2 ›', 'Sunset Brunch CANCELED', true]);
+  // The other gig: one tap into the day's list, labelled Canceled beside its name; it opens its own show.
+  await page.click('#oot-twin .oot-pill-gig');
+  await page.waitForSelector('#oot-daylist .dl-row');
+  assert.deepEqual(await page.$$eval('#oot-daylist .dl-row', (r) => r.map((x) => x.innerText.replace(/\s+/g, ' ').trim())), ['Load-in 5:30 PM November Party Fictional Ballroom ›', 'Load-in 11:00 AM Sunset Brunch CANCELED Pier Pavilion ›']);
   await shot(page, 'ht2-the-canceled-one');
-  await page.click('#next-gig-countdown .tn-open');
+  await page.locator('#oot-daylist .dl-row', { hasText: 'Sunset Brunch' }).click();
   await page.waitForSelector('#oot-show .sv-title');
   assert.match(await page.innerText('#oot-show .sv-title'), /Sunset Brunch/);
   assert.match(await page.innerText('#oot-show'), /CANCELED/);
-  await phoneBack(page);
-  await page.click('#next-gig-countdown .tn-next');
+  await phoneBack(page); await phoneBack(page);
   // The rehearsal pill opens the rehearsal (not the gig).
-  await page.click('#home-rehearsal-cue .home-alert-pill');
-  await page.waitForSelector('#cal-drawer .cal-event-detail-card', { state: 'visible' });
-  assert.deepEqual(await page.$$eval('#cal-drawer .cal-event-title', (x) => x.map((t) => t.innerText.trim())), ['Run-through']);
+  await page.click('#oot-twin .oot-pill-reh');
+  await page.waitForSelector('#gig-detail-modal.on .r382-rh-hero');
+  assert.equal(await page.innerText('#gig-detail-modal .r366-gig-title'), 'Run-through');
   await phoneBack(page);
   assert.equal(await page.evaluate(() => document.querySelector('.sc.on').id), 'sc-home');
   // Another band's show: its line opens it in that band; Back returns to this Home and band.

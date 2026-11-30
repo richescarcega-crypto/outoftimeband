@@ -57,7 +57,7 @@ const measure = (page) => page.evaluate(() => {
   const drawn = (img) => { const b = r(img); if (!b || !img.naturalWidth) return b; const a = img.naturalWidth / img.naturalHeight; const w = Math.min(b.w, b.h * a), h = w / a; const cx = (b.left + b.right) / 2, cy = (b.top + b.bottom) / 2; return { top: Math.round(cy - h / 2), bottom: Math.round(cy + h / 2), left: Math.round(cx - w / 2), right: Math.round(cx + w / 2), w: Math.round(w), h: Math.round(h) }; };
   const art = drawn(document.getElementById('oot-band-logo')) || drawn(document.querySelector('#sc-home .hero-l img'));
   const cover = hero && art ? Math.round(100 * (Math.max(0, Math.min(art.right, hero.right) - Math.max(art.left, hero.left)) * Math.max(0, Math.min(art.bottom, hero.bottom) - Math.max(art.top, hero.top))) / (hero.w * hero.h)) : 0;
-  return { hero, art, cover, gig: r(vis('#next-gig-countdown') || vis('#no-gigs-card')), photo: r(document.getElementById('home-social-row')), tabs: r(document.getElementById('tabs')) };
+  return { hero, art, cover, gig: r(vis('#oot-twin') || vis('#next-gig-countdown') || vis('#no-gigs-card')), photo: r(document.getElementById('home-social-row')), tabs: r(document.getElementById('tabs')) };
 });
 const hideToast = (page) => page.evaluate(() => { for (const id of ['app-toast', 'app-banner']) { const t = document.getElementById(id); if (t) t.style.display = 'none'; } });
 const shot = async (page, name) => { await hideToast(page); await page.waitForTimeout(400); await page.screenshot({ path: path.join(OUT, name + '.png') }); };
@@ -142,8 +142,8 @@ test('LF1 Rich’s round logo fills the Home panel like the original: tap it →
   assert.ok(seen1.cornerShare < 0.002, 'no white corners showing (' + seen1.corners + ')');
   // Order and proportions: nothing below moves.
   for (const k of ['hero', 'gig', 'photo', 'tabs']) assert.deepEqual(after1[k], before[k], k + ' unchanged by reframing');
-  assert.ok(Math.abs(after1.photo.h - REF.photo.h) <= 2, 'group photo as tall as the original');
-  assert.equal(after1.gig.h, REF.gig.h);
+  assert.ok(after1.photo.h >= REF.photo.h - 2, 'group photo at least as tall as the original (' + after1.photo.h + ' vs ' + REF.photo.h + ')');
+  assert.ok(after1.gig.h <= REF.gig.h, 'the twin pills take no more room than the original gig card');
   await shot(page, '4-staging-after-reframe');
   console.log('LF1', JSON.stringify({ secs, ref: REF.art, refCover: REF.cover, before: before.art, after: after1.art, cover: after1.cover }));
 
@@ -343,8 +343,8 @@ test('LF4 regression: a round logo with a baked-in checkerboard, uploaded before
     assert.equal(origAfter, origBefore, 'the original upload is unchanged');
     // Gig card, photo and tabs in the same place throughout, and where the original has them.
     for (const k of ['gig', 'photo', 'tabs']) assert.deepEqual(panelsAfter[k], panelsNow[k], k + ' unchanged by reframing');
-    assert.equal(panelsAfter.gig.h, refPanels.gig.h);
-    assert.ok(Math.abs(panelsAfter.photo.h - refPanels.photo.h) <= 2, 'photo as tall as the original');
+    assert.ok(panelsAfter.gig.h <= refPanels.gig.h, 'the twin pills take no more room than the original gig card');
+    assert.ok(panelsAfter.photo.h >= refPanels.photo.h - 2, 'photo at least as tall as the original');
     console.log('LF4', JSON.stringify({ r968: ref, old, existing: now, after }));
     await rich.ctx.close();
   } finally { server.useBuild(null); }
@@ -432,8 +432,8 @@ test('LF5 Out of Time: r968’s own logo (blue rim) and its catchphrase beside R
   assert.equal((await brand()).tagline, PHRASE, 'the tagline is saved with it');
   await page.reload(); await J.homeShows(page, 'OOT Staging Band').catch(() => {});
   await J.openTab(page, 'home', '#oot-band-logo'); await page.waitForTimeout(1500);
-  await page.waitForSelector('#next-gig-countdown', { state: 'visible' });
-  assert.match(await page.innerText('#ngc-title'), /November Party/);
+  await page.waitForSelector('#oot-twin .oot-pill-gig', { state: 'visible' });
+  assert.match(await page.innerText('#oot-twin .oot-pill-gig'), /November Party/);
   const tag = await taglineSeen(page, PHRASE);
   const art = await visibleArt(page, '#oot-band-logo', '#sc-home .hero');
   const timeBottom = await logoPoint(page, '#oot-band-logo', 0.5, 0.665);    // under the T-I-M-E lettering
@@ -494,7 +494,7 @@ test('LF6 Out of Time with the original logo and phrase: a gig, then a gig and a
   const look = async () => {
     const tag = await taglineSeen(page, PHRASE);
     const time = await logoPoint(page, '#oot-band-logo', 0.5, 0.665), clock = await logoPoint(page, '#oot-band-logo', 0.79, 0.30), out = await logoPoint(page, '#oot-band-logo', 0.40, 0.34);
-    const pill = await page.evaluate(() => { const e = document.querySelector('#home-rehearsal-cue .home-alert-pill'); if (!e || !e.getClientRects().length) return null; const b = e.getBoundingClientRect(); return { top: Math.round(b.top), bottom: Math.round(b.bottom) }; });
+    const pill = await page.evaluate(() => { const e = document.querySelector('#oot-twin .oot-pill-reh[data-state="one"]'); if (!e || !e.getClientRects().length) return null; const b = e.getBoundingClientRect(); return { top: Math.round(b.top), bottom: Math.round(b.bottom) }; });
     return { tag, time, clock, out, pill, m: await measure(page), art: await visibleArt(page, '#oot-band-logo', '#sc-home .hero') };
   };
   const A = await look();
@@ -505,24 +505,15 @@ test('LF6 Out of Time with the original logo and phrase: a gig, then a gig and a
   const R = new Date(); R.setDate(R.getDate() + 1);
   await J.addRehearsal(page, { months, day: R.getDate(), title: 'Run-through', loc: 'Garage', start: '7', end: '9' });
   await J.openTab(page, 'home', '#oot-band-logo');
-  await page.waitForSelector('#home-rehearsal-cue .home-alert-pill'); await page.waitForTimeout(1200);
+  await page.waitForSelector('#oot-twin .oot-pill-reh[data-state="one"]'); await page.waitForTimeout(1200);
   const B = await look();
   await shot(page, '16-oot-gig-and-rehearsal-phrase-steps-aside');
   console.log('LF6', JSON.stringify({ gig: { tag: A.tag, time: A.time.y, photo: A.m.photo, art: A.art.width }, both: { tag: B.tag, time: B.time.y, pill: B.pill, clock: B.clock, photo: B.m.photo, art: B.art.width } }));
-  // With a rehearsal reminder the phrase steps aside (only an 11 px gap between TIME and the reminder);
-  // it is back as soon as the reminder goes. The artwork and photo stay as they were.
-  assert.equal(B.tag.count, 0, 'both: the phrase steps aside while the reminder shows');
-  assert.ok(B.clock.inPanel && B.clock.y < B.pill.top && B.out.inPanel, 'both: clock and lettering clear of the reminder');
-  assert.ok(B.time.y <= B.pill.top + 2, 'both: TIME stays above the reminder');
-  assert.ok(Math.abs(B.m.photo.h - A.m.photo.h) <= 8, 'the photo keeps its height with the reminder (' + B.m.photo.h + ' vs ' + A.m.photo.h + ')');
+  // With twin pills the rehearsal sits under the logo panel, beside the gig: the phrase no longer has to step aside.
+  assert.equal(B.tag.count, 1, 'both: the phrase stays (the blue pill is below the panel)');
+  assert.ok(B.pill.top >= B.m.hero.bottom - 1, 'both: the blue pill sits under the logo panel');
+  assert.ok(B.clock.inPanel && B.out.inPanel, 'both: clock and lettering in the panel');
+  assert.ok(Math.abs(B.m.photo.h - A.m.photo.h) <= 8, 'the photo keeps its height with the rehearsal (' + B.m.photo.h + ' vs ' + A.m.photo.h + ')');
   assert.ok(B.art.width >= 0.96, 'the circle still runs edge to edge');
-  // The option considered, for comparison only (named: CSS applied by the test): the phrase squeezed in,
-  // the logo 10 px higher, the line between TIME and the reminder.
-  await page.addStyleTag({ content: '#sc-home .hero.oot-has-logo #oot-band-logo{margin-top:-34px !important} #sc-home #oot-home-tagline{display:block !important;bottom:79px !important}' });
-  await page.waitForTimeout(300);
-  const C = await look();
-  assert.equal(C.tag.count, 1);
-  console.log('LF6-option', JSON.stringify({ tag: C.tag, time: C.time.y, pill: C.pill, gapAbove: C.tag.top - C.time.y, gapBelow: C.pill.top - C.tag.bottom }));
-  await shot(page, '17-option-phrase-squeezed-with-rehearsal');
   await rich.ctx.close();
 });

@@ -84,9 +84,13 @@ test('GF1 Saturday → Sunday: book, setlist, flyer; the venue moves the show an
   await page.click('#oot-flyer .fly-close');
   const gigId = Object.entries(await listDocs(testEnv, `bands/${bandId}/events`)).find(([, e]) => e.title === 'Harbor Night')[0];
 
-  // 2. The venue moves it to Sunday and load-in to 5:00. Rich: Home → Next Gig → ✎ Edit gig → change → Save.
-  await J.openTab(page, 'home', '#next-gig-countdown');
-  await page.click('#next-gig-countdown');
+  // 2. The venue moves it to Sunday and load-in to 5:00. Rich: Home's gold pill → the gig → ✎ Edit gig is there;
+  //    he makes the change from the Calendar card (so the Calendar follows it to Sunday).
+  await J.openTab(page, 'home', '#oot-twin .oot-pill-gig');
+  await page.click('#oot-twin .oot-pill-gig');
+  await page.waitForSelector('#oot-show .oot-edit-inline');
+  await page.click('#oot-show .sv-close');
+  await openDay(page, sat);
   await page.click('#cal-drawer .cal-ev-edit');
   await page.waitForSelector('#gig-detail-modal.on #gd-date');
   await page.fill('#gd-date', ymd(sun));
@@ -151,8 +155,8 @@ test('GF1 Saturday → Sunday: book, setlist, flyer; the venue moves the show an
   await dana.page.waitForSelector('#oot-gc-box .gc-acked');
   await shot(dana.page, 'gf1-dana-got-it');
   await dana.page.locator('#gig-detail-modal.on [onclick="clM(\'gig-detail-modal\')"]').first().click();
-  await J.openTab(dana.page, 'home', '#next-gig-countdown');
-  assert.match(await dana.page.innerText('#next-gig-countdown'), new RegExp('Harbor Night[\\s\\S]*Load-in 5:00 PM · Sound check 6:45 PM · Show 7:30 PM'));
+  await J.openTab(dana.page, 'home', '#oot-twin .oot-pill-gig');
+  assert.equal((await dana.page.innerText('#oot-twin .oot-pill-gig')).replace(/\s+/g, ' ').trim(), 'NEXT GIG Harbor Night ' + sunP + ' · Load-in 5:00 PM');
   await J.openBandChat(dana.page);
   await dana.page.waitForFunction(() => /Gig updated — Harbor Night/.test(document.getElementById('cmsgs').innerText), null, { timeout: 15000 });
 
@@ -179,10 +183,10 @@ test('GF1 Saturday → Sunday: book, setlist, flyer; the venue moves the show an
   for (const p of [dana.page, page]) { await p.clock.install({ time: sunMorning }); await p.reload(); }
   await J.homeShows(dana.page, 'Fictional Fridays').catch(() => {});
   await J.openTab(dana.page, 'home', '#home-menu-btn');
-  await dana.page.waitForFunction(() => document.getElementById('next-gig-countdown').classList.contains('ngc-tonight-mode'), null, { timeout: 20000 });
-  assert.deepEqual(await dana.page.$$eval('#ngc-tonight-panel .tn-tile', (t) => t.map((x) => x.innerText.replace(/\s+/g, ' ').trim())), ['5:00PM LOAD-IN', '6:45PM SOUND CHECK', '7:30PM SHOW']);
+  await dana.page.waitForFunction(() => /^TONIGHT/.test((document.querySelector('#oot-twin .oot-pill-gig .op-k') || {}).innerText || ''), null, { timeout: 20000 });
+  assert.equal((await dana.page.innerText('#oot-twin .oot-pill-gig')).replace(/\s+/g, ' ').trim(), 'TONIGHT Harbor Night Load-in 5:00 PM', 'gig day: load-in first');
   await shot(dana.page, 'gf1-dana-sunday-tonight');
-  await dana.page.click('#next-gig-countdown .tn-open');
+  await dana.page.click('#oot-twin .oot-pill-gig');
   await dana.page.waitForSelector('#oot-show .sv-title');
   const sv = (await dana.page.innerText('#oot-show')).replace(/\s+/g, ' ');
   assert.match(sv, /Harbor Night/); assert.match(sv, /TONIGHT/);
@@ -194,8 +198,8 @@ test('GF1 Saturday → Sunday: book, setlist, flyer; the venue moves the show an
   // Rich on show night: ✎ Edit gig in the show view opens above it; × returns to the show.
   await J.homeShows(page, 'Fictional Fridays').catch(() => {});
   await J.openTab(page, 'home', '#home-menu-btn');
-  await page.waitForFunction(() => document.getElementById('next-gig-countdown').classList.contains('ngc-tonight-mode'), null, { timeout: 20000 });
-  await page.click('#next-gig-countdown .tn-open');
+  await page.waitForFunction(() => /^TONIGHT/.test((document.querySelector('#oot-twin .oot-pill-gig .op-k') || {}).innerText || ''), null, { timeout: 20000 });
+  await page.click('#oot-twin .oot-pill-gig');
   await page.waitForSelector('#oot-show .oot-edit-inline');
   await page.click('#oot-show .oot-edit-inline');
   await page.waitForSelector('#gig-detail-modal.on #gd-name');
@@ -252,7 +256,7 @@ test('GF2 two gigs on one day (one with a long name), dark and light: each card 
   // Dana: told which one; Home's next gig is the one still on.
   await J.openTab(dana.page, 'home', '#home-menu-btn');
   await dana.page.waitForFunction(() => /Canceled: The Extremely Long/.test((document.getElementById('oot-home-notices') || {}).innerText || ''), null, { timeout: 15000 });
-  await dana.page.waitForFunction(() => /Brunch Set/.test(document.getElementById('ngc-title').textContent), null, { timeout: 15000 });
+  await dana.page.waitForFunction(() => /Brunch Set/.test((document.querySelector('#oot-twin .oot-pill-gig .op-m') || {}).textContent || ''), null, { timeout: 15000 });
   await shot(dana.page, 'gf2-dana-home-after-cancel');
   // IMG-5: Home photo → the picture screen: two plain choices, no AI or permission boxes (light theme here).
   await J.openTab(page, 'home', '#home-menu-btn');

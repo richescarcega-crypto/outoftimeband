@@ -99,37 +99,28 @@ async function band() {
   return S;
 }
 
-test('HB1 gig details opened from Home: the drawer says where it goes back to; its ‹ Home and the phone’s Back both return to Home; the rehearsal reminder too', async () => {
-  const { rich, A } = await band();
+test('HB1 Home’s pills open the gig and the rehearsal directly; the show’s × and the phone’s Back return to Home in one press', async () => {
+  const { rich } = await band();
   const page = rich.page;
-  await page.click('#next-gig-countdown');
-  await page.waitForSelector('#sc-cal.on #cal-drawer .cal-event-detail-card', { state: 'visible' });
-  let w = await where(page);
-  assert.deepEqual(w.drawer.map((t) => /Harbor Night/.test(t)), [true], 'the gig’s details alone');
-  assert.equal(w.drawerBack, 'Back to Home', 'the details say where Back goes');
+  await page.click('#oot-twin .oot-pill-gig');
+  await page.waitForSelector('#oot-show .sv-title');
+  assert.equal(await page.innerText('#oot-show .sv-title'), 'Harbor Night', 'the gold pill opens the gig');
   await shot(page, 'hb1-gig-from-home');
-  await page.click('#cal-drawer .cal-drawer-back');
-  await page.waitForTimeout(600);
-  w = await where(page);
-  assert.equal(w.tab, 'home', 'visible ‹ Home: back on Home'); assert.equal(w.drawer, null);
+  await page.click('#oot-show .sv-close');
+  await page.waitForTimeout(500);
+  assert.equal((await where(page)).tab, 'home'); assert.equal(await page.locator('#oot-show').count(), 0, '× : back on Home');
   // The phone's Back: one press.
-  await page.click('#next-gig-countdown');
-  await page.waitForSelector('#sc-cal.on #cal-drawer .cal-event-detail-card', { state: 'visible' });
+  await page.click('#oot-twin .oot-pill-gig');
+  await page.waitForSelector('#oot-show .sv-title');
   await phoneBack(page);
-  w = await where(page);
-  assert.equal(w.tab, 'home', 'phone Back: back on Home in one press'); assert.equal(w.drawer, null);
-  // The rehearsal reminder: the same.
-  await page.click('#home-rehearsal-cue .home-alert-pill');
-  await page.waitForSelector('#sc-cal.on #cal-drawer .cal-event-detail-card', { state: 'visible' });
-  assert.deepEqual((await where(page)).drawer.map((t) => /Run-through/.test(t)), [true]);
+  assert.equal((await where(page)).tab, 'home'); assert.equal(await page.locator('#oot-show').count(), 0, 'phone Back: Home in one press');
+  // The blue pill: the rehearsal's own details; Back → Home.
+  await page.click('#oot-twin .oot-pill-reh');
+  await page.waitForSelector('#gig-detail-modal.on .r382-rh-hero');
+  assert.equal(await page.innerText('#gig-detail-modal .r366-gig-title'), 'Run-through');
   await phoneBack(page);
-  assert.equal((await where(page)).tab, 'home', 'rehearsal details → phone Back → Home');
-  // Tapping the date header (r968's way to close) also goes back to Home.
-  await page.click('#next-gig-countdown');
-  await page.waitForSelector('#sc-cal.on #cal-drawer .cal-drawer-head', { state: 'visible' });
-  await page.click('#cal-drawer .cal-drawer-title');
-  await page.waitForTimeout(600);
-  assert.equal((await where(page)).tab, 'home', 'date header tap → Home');
+  const w = await where(page);
+  assert.equal(w.tab, 'home', 'rehearsal details → phone Back → Home'); assert.deepEqual(w.modal, []);
 });
 
 test('HB2 gig details opened from a Calendar day: closing (× or phone Back) returns to the same month and day; one Back per level; then Calendar → Back → Home', async () => {
@@ -177,12 +168,16 @@ test('HB2 gig details opened from a Calendar day: closing (× or phone Back) ret
   assert.equal((await where(page)).tab, 'home', 'Back on Home stays in the app, on Home');
 });
 
-test('HB3 nested: Home → gig → its setlist → Back → the gig → Back → Home (phone Back and the visible controls)', async () => {
-  const { rich } = await band();
+test('HB3 nested: Calendar → gig → its setlist → Back → the gig → Back → Calendar → Back → Home (phone Back and the visible controls)', async () => {
+  const { rich, A } = await band();
   const page = rich.page;
-  await goHome(page);
-  await page.click('#next-gig-countdown');
-  await page.waitForSelector('#cal-drawer .r633-setlist-pill', { state: 'visible' });
+  const openA = async () => {
+    await J.openTab(page, 'cal', '#sc-cal .dc');
+    await J.toMonth(page, A.months);
+    await page.locator('#sc-cal .dc', { has: page.locator('.dn', { hasText: new RegExp('^' + A.day + '$') }) }).first().click();
+    await page.waitForSelector('#cal-drawer .r633-setlist-pill', { state: 'visible' });
+  };
+  await openA();
   await page.click('#cal-drawer .r633-setlist-pill');
   await page.waitForSelector('#app-prompt-ok', { state: 'visible' });
   await page.click('#app-prompt-ok');
@@ -194,13 +189,13 @@ test('HB3 nested: Home → gig → its setlist → Back → the gig → Back →
   await phoneBack(page);
   w = await where(page);
   assert.equal(w.tab, 'cal'); assert.deepEqual(w.drawer.map((t) => /Harbor Night/.test(t)), [true], 'Back 1: the gig');
-  assert.equal(w.drawerBack, 'Back to Home');
   await phoneBack(page);
   w = await where(page);
-  assert.equal(w.tab, 'home', 'Back 2: Home'); assert.equal(w.chip, null);
+  assert.equal(w.tab, 'cal', 'Back 2: the Calendar'); assert.equal(w.drawer, null); assert.equal(w.chip, null);
+  await phoneBack(page);
+  assert.equal((await where(page)).tab, 'home', 'Back 3: Home');
   // The same with the visible controls (the setlist now exists, so it opens straight away).
-  await page.click('#next-gig-countdown');
-  await page.waitForSelector('#cal-drawer .r633-setlist-pill', { state: 'visible' });
+  await openA();
   await page.click('#cal-drawer .r633-setlist-pill');
   await page.waitForSelector('#oot-trail-back', { state: 'visible' });
   await page.click('#oot-trail-back');
@@ -208,10 +203,10 @@ test('HB3 nested: Home → gig → its setlist → Back → the gig → Back →
   assert.deepEqual((await where(page)).drawer.map((t) => /Harbor Night/.test(t)), [true], '‹ Back to Harbor Night: the gig');
   await page.click('#cal-drawer .cal-drawer-back');
   await page.waitForTimeout(600);
-  assert.equal((await where(page)).tab, 'home', '‹ Home: Home');
+  w = await where(page);
+  assert.equal(w.tab, 'cal'); assert.equal(w.drawer, null, 'the drawer closes in place');
   // A tab tap starts afresh: no stale chip.
-  await page.click('#next-gig-countdown');
-  await page.waitForSelector('#cal-drawer .r633-setlist-pill', { state: 'visible' });
+  await openA();
   await page.click('#cal-drawer .r633-setlist-pill');
   await page.waitForSelector('#oot-trail-back', { state: 'visible' });
   await page.click('#tb-songs'); await page.click('#tb-sets'); await page.waitForTimeout(500);
@@ -391,9 +386,11 @@ test('HB6 switching band clears return points: a pending YouTube return and a Ba
   let w = await where(page);
   assert.equal(w.tab, 'home', 'the old band’s Songs return is gone');
   assert.equal(await page.innerText('#oot-band-bar .bb-name'), 'Second Set');
-  // A trail from the old band: Home → gig → setlist (chip), then switch: no chip in the new band.
+  // A trail from the old band: Calendar → gig → setlist (chip), then switch: no chip in the new band.
   await J.switchBand(page, 'Fictional Fridays');
-  await page.click('#next-gig-countdown');
+  await J.openTab(page, 'cal', '#sc-cal .dc');
+  await J.toMonth(page, S.A.months);
+  await page.locator('#sc-cal .dc', { has: page.locator('.dn', { hasText: new RegExp('^' + S.A.day + '$') }) }).first().click();
   await page.waitForSelector('#cal-drawer .r633-setlist-pill', { state: 'visible' });
   await page.click('#cal-drawer .r633-setlist-pill');
   await page.waitForSelector('#oot-trail-back', { state: 'visible' });

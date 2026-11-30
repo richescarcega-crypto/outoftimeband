@@ -135,8 +135,26 @@ async function cancelGig(page, when, title) {
 }
 const drawerTitles = (page) => page.evaluate(() => Array.from(document.querySelectorAll('#cal-drawer .cal-event-detail-card .cal-event-title')).map((e) => e.textContent.replace(/\s+/g, ' ').trim()));
 
-test('HR2 a private band through every state while a bandmate keeps Home open: empty → gig → rehearsal on the same day → a second gig → cancel → rehearsal only; each reminder opens its own event; light theme; band switch', async () => {
-  if (!REF) throw new Error('HR1 runs first');
+/** Home's twin pills (private bands): each pill's state, text and box; the logo panel and photo; whether any old card shows. */
+const twin = (page) => page.evaluate(() => {
+  const one = (sel) => { const b = document.querySelector(sel); if (!b) return null; const r = b.getBoundingClientRect(); const m = b.querySelector('.op-m'); return { state: b.getAttribute('data-state'), text: b.innerText.replace(/\s+/g, ' ').trim(), line: m ? m.textContent : '', box: { top: Math.round(r.top), left: Math.round(r.left), right: Math.round(r.right), bottom: Math.round(r.bottom), h: Math.round(r.height) } }; };
+  const box = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), h: Math.round(r.height) }; };
+  return { reh: one('#oot-twin .oot-pill-reh'), gig: one('#oot-twin .oot-pill-gig'), hero: box(document.querySelector('#sc-home .hero')), photo: box(document.getElementById('home-social-row')), tabs: box(document.getElementById('tabs')),
+    oldShown: ['next-gig-countdown', 'no-gigs-card', 'home-rehearsal-cue'].filter((id) => { const e = document.getElementById(id); return e && getComputedStyle(e).display !== 'none'; }) };
+});
+function assertTwinClean(T, label) {
+  assert.ok(T.reh && T.gig, label + ': both pills');
+  assert.deepEqual(T.oldShown, [], label + ': no old card or reminder');
+  for (const p of [T.reh, T.gig]) {
+    assert.ok(p.box.top >= T.hero.bottom - 1, label + ': under the logo panel');
+    assert.ok(p.box.bottom <= T.photo.top + 1, label + ': above the photo');
+    assert.ok(p.box.left >= 0 && p.box.right <= 412, label + ': inside the width');
+  }
+  assert.ok(T.reh.box.left < T.gig.box.left, label + ': blue on the left, gold on the right');
+  assert.ok(T.photo.bottom <= T.tabs.bottom, label + ': the photo ends at the tabs');
+}
+
+test('HR2 a private band through every state while a bandmate keeps Home open: empty → gig → rehearsal on the same day → a second gig → cancel → rehearsal only; each pill opens its own event; light theme; band switch', async () => {
   const rich = await J.phone('HR2-rich', [], null, GALAXY_CTX);
   const dana = await J.phone('HR2-dana', [], null, GALAXY_CTX);
   const sam = await J.phone('HR2-sam', [], null, GALAXY_CTX);
@@ -148,73 +166,63 @@ test('HR2 a private band through every state while a bandmate keeps Home open: e
   await J.openTab(dana.page, 'home', '#home-menu-btn');
   await J.openTab(rich.page, 'home', '#oot-home-logo');
   const state = async (want, label) => {
-    await dana.page.waitForFunction(want, null, { timeout: 15000 }).catch(async (e) => { console.log(label, JSON.stringify(await homeState(dana.page))); throw e; });
+    await dana.page.waitForFunction(want, null, { timeout: 15000 }).catch(async (e) => { console.log(label, JSON.stringify(await twin(dana.page))); throw e; });
     await dana.page.waitForTimeout(600);
-    return homeState(dana.page);
+    return twin(dana.page);
   };
+  const pillIs = (type, st) => `(() => { const b = document.querySelector('#oot-twin .oot-pill-${type}'); return !!b && b.getAttribute('data-state') === '${st}'; })()`;
 
-  // 1) No gig, no rehearsal: the original's No Gig card; Book a Gig opens the booking flow.
-  let S = await state(() => getComputedStyle(document.getElementById('no-gigs-card')).display !== 'none', 'empty');
-  assert.equal(S.pills.length, 0, 'empty: no reminder pill');
-  // Same words as the original, except the band's encouragement line, which rotates (HR3).
-  const steady = (t) => t.replace(/NO GIG SCHEDULED.*?\+ BOOK/, 'NO GIG SCHEDULED|+ BOOK');
-  assert.equal(steady(S.noGig), steady(REF.empty.noGig), 'empty: the same steady words as the original');
-  assert.equal(S.noGigBox.h, REF.empty.noGigBox.h, 'empty: the same card height');
-  assert.ok(Math.abs(S.photo.h - REF.empty.photo.h) <= 2, 'empty: the photo as tall as the original');
-  assert.ok(await dana.page.evaluate(() => Array.from(document.querySelectorAll('#no-gigs-card *')).every((e) => e.scrollWidth <= e.clientWidth + 1)), 'empty: every line fits its card');
-  assertClean(S, 'empty');
+  // 1) Nothing booked: both pills say so; the gold one carries the rotating encouragement and + Book a gig.
+  let T = await state(`${pillIs('gig', 'none')} && ${pillIs('rehearsal', 'none')}`, 'empty');
+  assert.match(T.gig.text, /^NO GIG YET .+ \+ Book a gig$/);
+  assert.equal(T.reh.text, 'NO REHEARSAL Nothing booked + Plan one in Calendar');
+  assertTwinClean(T, 'empty');
   await shot(dana.page, 'band-1-empty');
-  await rich.page.click('#no-gigs-card .no-gigs-book-tile');
+  await rich.page.click('#oot-twin .oot-pill-gig');
   await rich.page.waitForSelector('#sc-cal.on .dc');
   await rich.page.locator('#sc-cal .dc', { has: rich.page.locator('.dn', { hasText: /^\d+$/ }) }).nth(20).click();
-  assert.ok(await rich.page.isVisible('#evm button:has-text("Show, performance")'), 'Book a Gig → Calendar → a day offers GIG');
+  assert.ok(await rich.page.isVisible('#evm button:has-text("Show, performance")'), '+ Book a gig → Calendar → a day offers GIG');
   await rich.page.locator('#evm.on [onclick="clM(\'evm\')"]').first().click();
 
-  // 2) Rich books a gig: Dana's open Home turns the No Gig card into the countdown.
+  // 2) Rich books a gig: Dana's open Home turns the gold pill into the gig.
   const A = inDays(5), B = inDays(12);
+  const aWhen = A.d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
   await J.addGig(rich.page, { months: A.months, day: A.day, name: 'Harbor Night', venue: 'Harbor Lights Supper Club', loadin: '5:30', settime: '8' });
-  S = await state(() => /Harbor Night/.test(document.getElementById('ngc-title').textContent) && getComputedStyle(document.getElementById('next-gig-countdown')).display !== 'none', 'gig');
-  assert.equal(S.noGig, null, 'gig: No Gig card gone');
-  assert.equal(S.pills.length, 0, 'gig only: no rehearsal pill');
-  assert.match(S.gig, /Load-in 5:30 PM · Show 8:00 PM/);
-  const lines = await dana.page.evaluate(() => { const b = (e) => e.getBoundingClientRect(); const t = b(document.querySelector('#ngc-title > span')), d = b(document.querySelector('#ngc-detail .ngc-times')), k = b(document.querySelector('#next-gig-countdown .ngc-tile')); return { titleBottom: t.bottom, top: d.top, bottom: d.bottom, tiles: k.top }; });
-  assert.ok(lines.bottom <= lines.tiles + 1 && lines.top >= lines.titleBottom - 1, 'gig: the Load-in · Show line sits clear between the title and the tiles ' + JSON.stringify(lines));
-  assert.equal(S.gigBox.h, REF.gig.gigBox.h, 'gig: the same card height as the original');
-  assert.ok(Math.abs(S.photo.h - REF.gig.photo.h) <= 2, 'gig: the photo as tall as the original');
-  assertClean(S, 'gig');
+  T = await state(pillIs('gig', 'one'), 'gig');
+  assert.equal(T.gig.text, 'NEXT GIG Harbor Night ' + aWhen + ' · Load-in 5:30 PM');
+  assert.equal(T.reh.state, 'none');
+  assertTwinClean(T, 'gig');
   await shot(dana.page, 'band-2-gig-only');
 
-  // 3) Rich adds a rehearsal on the same day: Dana sees two reminders, neither covering the other.
+  // 3) A rehearsal on the same day: both pills, side by side; each opens its own event.
   await J.addRehearsal(rich.page, { months: A.months, day: A.day, title: 'Run-through', loc: 'Garage', start: '2', end: '4' });
-  S = await state(() => !!document.querySelector('#home-rehearsal-cue .home-alert-pill'), 'both');
-  assert.equal(S.pills.length, 1, 'both: one rehearsal pill');
-  assert.match(S.pills[0].text, /Rehearsal on Deck.*Run-through.*2:00 PM – 4:00 PM.*Garage/);
-  assert.match(S.gig, /Harbor Night/, 'both: the gig card still shows the gig');
-  assert.ok(S.photo.h >= REF.both.photo.h - 2, 'both: the photo keeps the original’s room (' + S.photo.h + ' vs ' + REF.both.photo.h + ')');
-  assertClean(S, 'both');
+  T = await state(pillIs('rehearsal', 'one'), 'both');
+  assert.equal(T.reh.text, 'NEXT REHEARSAL Run-through ' + aWhen + ' · 2:00 PM–4:00 PM');
+  assert.match(T.gig.text, /Harbor Night/);
+  assert.equal(T.reh.box.top, T.gig.box.top, 'one row');
+  assertTwinClean(T, 'both');
   await shot(dana.page, 'band-3-gig-and-rehearsal');
-  // Each opens its own event, though both are on the same day.
-  await dana.page.click('#home-rehearsal-cue .home-alert-pill');
-  await dana.page.waitForSelector('#sc-cal.on #cal-drawer .cal-event-detail-card', { state: 'visible' });
-  assert.deepEqual((await drawerTitles(dana.page)).map((t) => /Run-through/.test(t)), [true], 'the rehearsal pill opens the rehearsal alone');
-  await J.openTab(dana.page, 'home', '#next-gig-countdown');
-  await dana.page.click('#next-gig-countdown');
-  await dana.page.waitForSelector('#sc-cal.on #cal-drawer .cal-event-detail-card', { state: 'visible' });
-  assert.deepEqual((await drawerTitles(dana.page)).map((t) => /Harbor Night/.test(t)), [true], 'the gig card opens the gig alone');
+  await dana.page.click('#oot-twin .oot-pill-reh');
+  await dana.page.waitForSelector('#gig-detail-modal.on .r382-rh-hero');
+  assert.equal(await dana.page.innerText('#gig-detail-modal .r366-gig-title'), 'Run-through', 'the blue pill opens the rehearsal');
+  await J.openTab(dana.page, 'home', '#oot-twin .oot-pill-gig');
+  await dana.page.click('#oot-twin .oot-pill-gig');
+  await dana.page.waitForSelector('#oot-show .sv-title');
+  assert.equal(await dana.page.innerText('#oot-show .sv-title'), 'Harbor Night', 'the gold pill opens the gig');
   await J.openTab(dana.page, 'home', '#home-menu-btn');
 
-  // 4) A second gig a week later with a long name: Home still counts down to the nearest one.
+  // 4) A second gig a week later with a long name: Home still shows the nearest one.
   await J.addGig(rich.page, { months: B.months, day: B.day, name: 'The Grand Reopening of the Harbor Lights Supper Club Ballroom', venue: 'The Harbor Lights Supper Club Grand Ballroom and Terrace, Upstairs', loadin: '6', settime: '9' });
   await dana.page.waitForTimeout(2500);
-  S = await homeState(dana.page);
-  assert.match(S.gig, /^Harbor Night/, 'multiple gigs: the nearest one shows');
+  T = await twin(dana.page);
+  assert.match(T.gig.text, /^NEXT GIG Harbor Night/, 'multiple gigs: the nearest one shows');
 
-  // 5) Rich cancels the nearest gig: the next one takes its place, the rehearsal stays.
+  // 5) Rich cancels the nearest gig: the next one takes its place, the rehearsal stays; the long name stays inside its pill.
   await cancelGig(rich.page, A, 'Harbor Night');
-  S = await state(() => /Grand Reopening/.test(document.getElementById('ngc-title').textContent), 'after-cancel');
-  assert.equal(S.pills.length, 1, 'after cancel: the rehearsal remains');
-  assert.ok(await dana.page.evaluate(() => { const c = document.getElementById('next-gig-countdown'); return c.scrollWidth <= c.clientWidth + 1; }), 'a long gig name is shortened, not spilled');
-  assertClean(S, 'after-cancel');
+  T = await state(`/Grand Reopening/.test((document.querySelector('#oot-twin .oot-pill-gig') || {}).innerText || '')`, 'after-cancel');
+  assert.equal(T.reh.state, 'one', 'after cancel: the rehearsal remains');
+  assert.ok(await dana.page.evaluate(() => { const b = document.querySelector('#oot-twin .oot-pill-gig'); return b.scrollWidth <= b.clientWidth + 1; }), 'a long gig name is shortened, not spilled');
+  assertTwinClean(T, 'after-cancel');
   await shot(dana.page, 'band-4-cancel-next-gig-long-name');
 
   // Light theme on Dana's phone, same state.
@@ -224,17 +232,14 @@ test('HR2 a private band through every state while a bandmate keeps Home open: e
   await dana.page.waitForFunction(() => document.body.classList.contains('light'));
   await dana.page.locator('#display-mode-modal.on [onclick*="clM"]').first().click().catch(() => dana.page.keyboard.press('Escape'));
   await J.openTab(dana.page, 'home', '#home-menu-btn');
-  S = await homeState(dana.page);
-  assertClean(S, 'light');
+  assertTwinClean(await twin(dana.page), 'light');
   await shot(dana.page, 'band-5-light-theme');
 
-  // 6) Rich cancels the other gig: rehearsal only, with the No Gig card.
+  // 6) Rich cancels the other gig: rehearsal only; the gold pill is back to No gig yet.
   await cancelGig(rich.page, B, 'Grand Reopening');
-  S = await state(() => getComputedStyle(document.getElementById('no-gigs-card')).display !== 'none', 'rehearsal-only');
-  assert.equal(S.pills.length, 1, 'rehearsal only: the pill');
-  assert.equal(S.gig, null);
-  assertClean(S, 'rehearsal-only');
-  // The cancellations wait on Home as notices; Dana reads each and taps Got it, and the photo gets its room back.
+  T = await state(pillIs('gig', 'none'), 'rehearsal-only');
+  assert.equal(T.reh.state, 'one');
+  assertTwinClean(T, 'rehearsal-only');
   await shot(dana.page, 'band-6a-rehearsal-only-with-cancel-notices');
   for (let i = 0; i < 3 && await dana.page.isVisible('#oot-home-notices'); i++) {
     await dana.page.click('#oot-home-notices');
@@ -245,39 +250,21 @@ test('HR2 a private band through every state while a bandmate keeps Home open: e
     await J.openTab(dana.page, 'home', '#home-menu-btn');
     await dana.page.waitForTimeout(1200);
   }
-  S = await homeState(dana.page);
   assert.equal(await dana.page.isVisible('#oot-home-notices'), false, 'every notice acknowledged');
-  assertClean(S, 'rehearsal-only');
-  assert.ok(S.photo.h >= REF.rehearsal.photo.h - 2, 'rehearsal only: the photo keeps the original\u2019s room (' + S.photo.h + ' vs ' + REF.rehearsal.photo.h + ')');
+  assertTwinClean(await twin(dana.page), 'rehearsal-only');
   await shot(dana.page, 'band-6-rehearsal-only');
 
-  // 7) Band switch: Second Set has nothing booked; switching back brings Fictional Fridays' reminder back.
+  // 7) Band switch: Second Set has nothing booked; switching back brings Fictional Fridays' rehearsal back.
   await J.switchBand(dana.page, 'Second Set');
   await J.openTab(dana.page, 'home', '#home-menu-btn');
-  S = await state(() => !document.querySelector('#home-rehearsal-cue .home-alert-pill') || getComputedStyle(document.getElementById('home-rehearsal-cue')).display === 'none', 'second-band');
-  assert.equal(S.pills.length, 0, 'other band: no rehearsal pill from Fictional Fridays');
-  assert.ok(S.noGig, 'other band: No Gig');
+  T = await state(`${pillIs('rehearsal', 'none')} && ${pillIs('gig', 'none')}`, 'second-band');
   await J.switchBand(dana.page, 'Fictional Fridays');
-  S = await state(() => !!document.querySelector('#home-rehearsal-cue .home-alert-pill'), 'back');
-  assert.equal(S.pills.length, 1, 'back in Fictional Fridays: the rehearsal returns');
+  T = await state(pillIs('rehearsal', 'one'), 'back');
+  assert.match(T.reh.text, /Run-through/, 'back in Fictional Fridays: the rehearsal returns');
   for (const s of [rich, dana, sam]) await s.ctx.close();
 });
 
-/** The No Gig card's parts: the steady title and Book a Gig, and the rotating line. */
-const noGigParts = (page) => page.evaluate(() => {
-  const b = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return { top: Math.round(r.top), left: Math.round(r.left), w: Math.round(r.width), h: Math.round(r.height) }; };
-  const c = document.getElementById('no-gigs-card');
-  const sub = c.querySelector('.no-gigs-slot-subtitle');
-  return {
-    shown: getComputedStyle(c).display !== 'none',
-    title: c.querySelector('.no-gigs-slot-title') ? c.querySelector('.no-gigs-slot-title').textContent : null,
-    line: sub ? sub.textContent : null,
-    fits: sub ? sub.scrollWidth <= sub.clientWidth + 1 : null,
-    boxes: { card: b(c), title: b(c.querySelector('.no-gigs-slot-title')), line: b(sub), book: b(c.querySelector('.no-gigs-book-tile')), photo: b(document.getElementById('home-social-row')), pill: b(document.querySelector('#home-rehearsal-cue .home-alert-pill')) },
-  };
-});
-
-test('HR3 the No Gig encouragement rotates every 10 s while Home stays open (controlled clock); the title, Book a Gig, pill and photo hold still; rehearsal only, booking a gig, canceling the last gig', async () => {
+test('HR3 the No Gig encouragement rotates every 10 s on the gold pill while Home stays open (controlled clock); the pills and photo hold still; rehearsal only, booking a gig, canceling the last gig', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const rich = await J.phone('HR3-rich', [], null, GALAXY_CTX);
   const dana = await J.phone('HR3-dana', [], null, GALAXY_CTX);
@@ -285,64 +272,57 @@ test('HR3 the No Gig encouragement rotates every 10 s while Home stays open (con
   await J.join(dana, await J.inviteLink(rich.page), 'Dana', 'dana@example.test', 'Fictional Fridays');
   await J.openTab(dana.page, 'home', '#home-menu-btn');
   await dana.page.clock.install();
-  // Held still at the start of a 10 s slot, so each step moves exactly one slot.
   await dana.page.clock.pauseAt(Math.ceil((Date.now() + 2000) / 10000) * 10000 + 2000);
-  const step = async () => { await dana.page.clock.fastForward(10000); await dana.page.waitForTimeout(1300); return noGigParts(dana.page); };
-  // A full turn of the lines with Home open: each one new, each fits, nothing else moves.
+  const fits = () => dana.page.evaluate(() => { const m = document.querySelector('#oot-twin .oot-pill-gig .op-m'); const b = m.parentElement.getBoundingClientRect(), r = m.getBoundingClientRect(); return m.scrollWidth <= m.clientWidth + 1 && r.bottom <= b.bottom && r.right <= b.right; });
+  const step = async () => { await dana.page.clock.fastForward(10000); await dana.page.waitForTimeout(1300); return twin(dana.page); };
   await dana.page.waitForTimeout(1300);
-  let P = await noGigParts(dana.page);
-  assert.ok(P.shown && P.title === 'NO GIG SCHEDULED');
-  const seen = [P.line];
+  let P = await twin(dana.page);
+  assert.equal(P.gig.state, 'none');
+  const seen = [P.gig.line];
   for (let i = 0; i < 8; i++) {
     const Q = await step();
-    assert.notEqual(Q.line, seen[seen.length - 1], 'the line changes after 10 s (' + Q.line + ')');
-    assert.ok(Q.fits, 'fits on one line: ' + Q.line);
-    assert.equal(Q.title, 'NO GIG SCHEDULED', 'the title stays');
-    for (const k of ['card', 'title', 'line', 'book', 'photo']) assert.deepEqual(Q.boxes[k], P.boxes[k], k + ' holds its place');
-    seen.push(Q.line);
+    assert.notEqual(Q.gig.line, seen[seen.length - 1], 'the line changes after 10 s (' + Q.gig.line + ')');
+    assert.ok(await fits(), 'the whole line shows inside the pill: ' + Q.gig.line);
+    assert.match(Q.gig.text, /^NO GIG YET .+ \+ Book a gig$/, 'the kicker and + Book a gig stay');
+    assert.deepEqual([Q.gig.box, Q.reh.box, Q.photo], [P.gig.box, P.reh.box, P.photo], 'the pills and photo hold their places');
+    seen.push(Q.gig.line);
     if (i === 0) await shot(dana.page, 'rotate-1');
     if (i === 1) await shot(dana.page, 'rotate-2');
   }
   assert.equal(new Set(seen).size, 8, 'eight different lines in a turn');
   assert.equal(seen[8], seen[0], 'then it starts over');
   await dana.page.clock.resume();
-  // Rehearsal only: the pill appears; the line keeps rotating under it, uncovered.
+  // Rehearsal only: the blue pill fills in; the gold line keeps rotating.
   const R = inDays(3);
   await J.addRehearsal(rich.page, { months: R.months, day: R.day, title: 'Run-through', loc: 'Garage', start: '7', end: '9' });
-  await dana.page.waitForFunction(() => !!document.querySelector('#home-rehearsal-cue .home-alert-pill'), null, { timeout: 15000 });
+  await dana.page.waitForFunction(() => (document.querySelector('#oot-twin .oot-pill-reh') || {}).getAttribute && document.querySelector('#oot-twin .oot-pill-reh').getAttribute('data-state') === 'one', null, { timeout: 15000 });
   await dana.page.waitForTimeout(800);
-  P = await noGigParts(dana.page);
-  assert.ok(P.boxes.pill.top + P.boxes.pill.h <= P.boxes.card.top, 'the pill stops above the card');
+  P = await twin(dana.page);
   let Q = await step();
-  assert.notEqual(Q.line, P.line, 'rehearsal only: still rotating');
-  for (const k of ['card', 'title', 'line', 'book', 'photo', 'pill']) assert.deepEqual(Q.boxes[k], P.boxes[k], 'rehearsal only: ' + k + ' holds its place');
+  assert.notEqual(Q.gig.line, P.gig.line, 'rehearsal only: still rotating');
+  assert.deepEqual([Q.gig.box, Q.reh.box, Q.photo], [P.gig.box, P.reh.box, P.photo], 'rehearsal only: nothing moves');
   await shot(dana.page, 'rotate-rehearsal-only');
-  // Rich books a gig while Dana's Home is open: the countdown takes the card's place.
+  // Rich books a gig while Dana's Home is open: the gold pill becomes the gig, in the same place.
   const A = inDays(6);
   await J.addGig(rich.page, { months: A.months, day: A.day, name: 'Harbor Night', venue: 'Harbor Lights Supper Club', loadin: '5:30', settime: '8' });
-  await dana.page.waitForFunction(() => getComputedStyle(document.getElementById('next-gig-countdown')).display !== 'none', null, { timeout: 15000 });
-  assert.equal((await noGigParts(dana.page)).shown, false, 'booked: No Gig gone');
-  const withGig = await homeState(dana.page);
-  assert.equal(withGig.gigBox.top, P.boxes.card.top, 'the countdown sits exactly where No Gig was');
-  assert.equal(withGig.photo.top, P.boxes.photo.top, 'the photo stays put');
-  // Rich cancels the last gig: No Gig comes back, rotating.
-  const openNamed = async () => {
-    await J.openTab(rich.page, 'cal', '#sc-cal .dc'); await J.toMonth(rich.page, A.months);
-    await rich.page.locator('#sc-cal .dc', { has: rich.page.locator('.dn', { hasText: new RegExp('^' + A.day + '$') }) }).first().click();
-    await rich.page.locator('#cal-drawer .cal-event-detail-card .cal-event-title', { hasText: 'Harbor Night' }).first().click();
-    await rich.page.waitForSelector('#gig-detail-modal.on #oot-gc-box .gc-cancel');
-  };
-  await openNamed();
+  await dana.page.waitForFunction(() => document.querySelector('#oot-twin .oot-pill-gig').getAttribute('data-state') === 'one', null, { timeout: 15000 });
+  const withGig = await twin(dana.page);
+  assert.deepEqual([withGig.gig.box.top, withGig.gig.box.left], [P.gig.box.top, P.gig.box.left], 'the gig sits exactly where No gig yet was');
+  assert.equal(withGig.photo.top, P.photo.top, 'the photo stays put');
+  // Rich cancels the last gig: No gig yet comes back, rotating.
+  await J.openTab(rich.page, 'cal', '#sc-cal .dc'); await J.toMonth(rich.page, A.months);
+  await rich.page.locator('#sc-cal .dc', { has: rich.page.locator('.dn', { hasText: new RegExp('^' + A.day + '$') }) }).first().click();
+  await rich.page.locator('#cal-drawer .cal-event-detail-card .cal-event-title', { hasText: 'Harbor Night' }).first().click();
+  await rich.page.waitForSelector('#gig-detail-modal.on #oot-gc-box .gc-cancel');
   await rich.page.click('#oot-gc-box .gc-cancel'); await rich.page.click('#oot-gc .gc-save');
-  await dana.page.waitForFunction(() => getComputedStyle(document.getElementById('no-gigs-card')).display !== 'none', null, { timeout: 15000 });
+  await dana.page.waitForFunction(() => document.querySelector('#oot-twin .oot-pill-gig').getAttribute('data-state') === 'none', null, { timeout: 15000 });
   await dana.page.waitForTimeout(800);
-  P = await noGigParts(dana.page);
+  P = await twin(dana.page);
   Q = await step();
-  assert.notEqual(Q.line, P.line, 'after the last gig is canceled: rotating again');
-  for (const k of ['card', 'title', 'line', 'book']) assert.deepEqual(Q.boxes[k], P.boxes[k], 'after cancel: ' + k + ' holds its place');
-  // Book a Gig still opens the booking flow.
+  assert.notEqual(Q.gig.line, P.gig.line, 'after the last gig is canceled: rotating again');
+  // + Book a gig still opens the booking flow (Dana is a musician: Calendar, where she can propose).
   await dana.page.clock.resume();
-  await dana.page.click('#no-gigs-card .no-gigs-book-tile');
+  await dana.page.click('#oot-twin .oot-pill-gig');
   await dana.page.waitForSelector('#sc-cal.on .dc');
   for (const s2 of [rich, dana]) await s2.ctx.close();
 });

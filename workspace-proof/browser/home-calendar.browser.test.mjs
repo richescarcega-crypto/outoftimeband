@@ -40,6 +40,15 @@ const SHOW_DATE = iso(SHOW_DAY);
 const SECOND_DATE = iso(SECOND_DAY);
 const homeDate = (d) => { const p = d.split('-'); return parseInt(p[1], 10) + '/' + parseInt(p[2], 10) + '/' + p[0]; };
 
+
+// Private bands show the next gig on Home's gold pill (twin pills); legacy (r968) mode keeps the Next Gig card.
+// The Calendar's next-gig pill opens the same gig's day, so the drawer journey starts there in private bands.
+const NEXT_GIG_SHOWN = () => { const p = document.querySelector('#oot-twin .oot-pill-gig'); if (p) return p.getAttribute('data-state') !== 'none' && p.innerText.trim().length > 0; const t = document.getElementById('ngc-title'); return !!t && t.innerText.trim().length > 0; };
+async function openNextGigDrawer(page) {
+  if (await page.locator('#oot-twin .oot-pill-gig').count()) { await page.click('#tb-cal'); await page.click('#cal-next-gig-widget'); }
+  else await page.click('#next-gig-countdown');
+}
+const pillDate = (d) => { const p = d.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); };
 const BAND_A = 'neon-lanterns';
 const BAND_B = 'velvet-static';
 const GIG = 'gig-100';
@@ -181,13 +190,10 @@ async function journey(page, show) {
   const out = {};
   // Home
   await page.click('#tb-home');
-  await page.waitForFunction(() => {
-    const c = document.getElementById('next-gig-countdown');
-    return c && getComputedStyle(c).display !== 'none' && document.getElementById('ngc-title').innerText.trim().length > 0;
-  }, null, { timeout: 15000 });
-  out.home = await visibleText(page, '#ngc-title');
-  // Open the gig from Home
-  await page.click('#next-gig-countdown');
+  await page.waitForFunction(NEXT_GIG_SHOWN, null, { timeout: 15000 });
+  out.home = (await page.locator('#oot-twin .oot-pill-gig').count()) ? await visibleText(page, '#oot-twin .oot-pill-gig') : await visibleText(page, '#ngc-title');
+  // Open the gig's day (private bands: from the Calendar's next-gig pill; legacy: Home's card)
+  await openNextGigDrawer(page);
   await page.waitForSelector('#cal-drawer .cal-event-detail-card', { state: 'visible' });
   out.drawerFromHome = await visibleText(page, '#cal-drawer');
   out.band = await page.evaluate(() => typeof _ootIsBandMode === 'function' && _ootIsBandMode());
@@ -218,7 +224,7 @@ async function journey(page, show) {
 }
 
 function assertJourney(out, show, setSongs, fmt, otherMarkers) {
-  assert.ok(out.home.includes(show.title.split(' ').slice(0, 4).join(' ')) && out.home.includes(homeDate(SHOW_DATE)), 'Home card: ' + out.home);
+  assert.ok(out.home.includes(show.title.split(' ').slice(0, 4).join(' ')) && out.home.includes(out.band ? pillDate(SHOW_DATE) : homeDate(SHOW_DATE)), 'Home card: ' + out.home);
   assert.ok(out.drawerFromHome.includes(show.title) && out.drawerFromHome.includes(show.venue) && out.drawerFromHome.includes((out.band ? 'Show ' : 'Set ') + show.settime), 'drawer from Home: ' + out.drawerFromHome);
   assert.ok(out.headerWidget.includes(show.venue), 'Calendar next-gig widget: ' + out.headerWidget);
   assert.ok(out.detail.includes(show.title) && out.detail.includes(show.venue) && out.detail.includes(show.city) && out.detail.includes(fmt), 'detail view: ' + out.detail);
@@ -293,7 +299,7 @@ test('HC3 switching bands in the same page: both journeys show the right band, n
 
   // And back to Band A, switching while the Calendar drawer for Band B is open.
   await s.page.click('#tb-home');
-  await s.page.click('#next-gig-countdown');
+  await openNextGigDrawer(s.page);
   await s.page.waitForSelector('#cal-drawer .cal-event-detail-card', { state: 'visible' });
   const back = await s.page.evaluate((m) => { ootSwitchBand('neon-lanterns'); window.__forbiddenSeen = []; window.__forbiddenMarkers = m; return document.body.innerText; }, [...MARKERS.shared, ...MARKERS.b]);
   assert.deepEqual(MARKERS.b.filter((m) => back.includes(m)), [], 'right after switching back');
@@ -310,8 +316,8 @@ test('HC4 unlinked gig: Calendar offers ADD SETLIST and creates a band setlist l
   const s = await startPage('HC4', [...MARKERS.shared, ...MARKERS.a], server.origin);
   await openApp(s.page, bandQuery(BAND_B, USERS.b1), server.origin);
   await s.page.click('#tb-home');
-  await s.page.waitForFunction(() => document.getElementById('ngc-title').innerText.trim().length > 0, null, { timeout: 15000 });
-  await s.page.click('#next-gig-countdown'); // opens Calendar on the show month
+  await s.page.waitForFunction(NEXT_GIG_SHOWN, null, { timeout: 15000 });
+  await openNextGigDrawer(s.page); // opens Calendar on the show month
   await s.page.waitForSelector('#cal-drawer .cal-event-detail-card', { state: 'visible' });
   await s.page.evaluate(() => { try { closeDayDrawer(); } catch (e) {} });
   await clickDay(s.page, SECOND_DAY);
@@ -369,15 +375,15 @@ test('HC6 edit and delete from the gig views write only to the band, never to th
   const s = await startPage('HC6', [...MARKERS.shared, ...MARKERS.b], server.origin);
   await openApp(s.page, bandQuery(BAND_A, USERS.a1), server.origin);
   await s.page.click('#tb-home');
-  await s.page.waitForFunction(() => document.getElementById('ngc-title').innerText.trim().length > 0, null, { timeout: 15000 });
+  await s.page.waitForFunction(NEXT_GIG_SHOWN, null, { timeout: 15000 });
   // Edit gig-100: Home → its details → ✎ Edit gig → Save.
-  await s.page.click('#next-gig-countdown');
+  await openNextGigDrawer(s.page);
   await s.page.waitForSelector('#cal-drawer .cal-ev-edit');
   await s.page.click('#cal-drawer .cal-ev-edit');
   await s.page.waitForSelector('#gig-detail-modal.on #gd-name');
   await s.page.fill('#gd-name', 'Neon Harbor Encore');
   await s.page.click('#r366-gig-save');
-  await s.page.waitForFunction(() => document.getElementById('ngc-title') && document.getElementById('ngc-title').textContent.includes('Neon Harbor Encore'), null, { timeout: 15000 });
+  await s.page.waitForFunction(() => /Neon Harbor Encore/.test(((document.querySelector('#oot-twin .oot-pill-gig') || document.getElementById('ngc-title')) || {}).textContent || ''), null, { timeout: 15000 });
   assert.equal((await waitForDoc(testEnv, `bands/${BAND_A}/events/${GIG}`, (d) => d && d.title === 'Neon Harbor Encore')).title, 'Neon Harbor Encore');
   assert.equal((await readDoc(testEnv, `bands/${BAND_A}/gigdetails/${GIG}`)).venue, SHOWS.a.venue);
   // Delete gig-200: its ⋮ → Delete gig… → named confirmation.
@@ -424,7 +430,7 @@ test('HL2 legacy mode: unlinked gig and the corrected messages', async () => {
   const s = await startPage('HL2', [...MARKERS.a, ...MARKERS.b], server.origin);
   await openApp(s.page, '', server.origin);
   await s.page.click('#tb-home');
-  await s.page.click('#next-gig-countdown');
+  await openNextGigDrawer(s.page);
   await s.page.waitForSelector('#cal-drawer .cal-event-detail-card', { state: 'visible' });
   await s.page.evaluate(() => { try { closeDayDrawer(); } catch (e) {} });
   await clickDay(s.page, SECOND_DAY);
@@ -443,8 +449,8 @@ test('HC6b a musician gets no Edit or Delete on a gig (Calendar card, its ⋮, o
   const s = await startPage('HC6b', [...MARKERS.shared, ...MARKERS.a], server.origin);
   await openApp(s.page, bandQuery(BAND_B, USERS.b1), server.origin);
   await s.page.click('#tb-home');
-  await s.page.waitForFunction(() => document.getElementById('ngc-title').innerText.trim().length > 0, null, { timeout: 15000 });
-  await s.page.click('#next-gig-countdown');
+  await s.page.waitForFunction(NEXT_GIG_SHOWN, null, { timeout: 15000 });
+  await openNextGigDrawer(s.page);
   await s.page.waitForSelector('#cal-drawer .cal-event-detail-card', { state: 'visible' });
   await s.page.evaluate(() => { try { closeDayDrawer(); } catch (e) {} });
   await clickDay(s.page, SECOND_DAY);

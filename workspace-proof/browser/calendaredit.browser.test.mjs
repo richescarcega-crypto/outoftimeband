@@ -45,6 +45,7 @@ after(async () => {
 /** A day a number of months from now: { months, day, key: 'YYYY-MM-DD' }. */
 const at = (months, day) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + months); d.setDate(day); return { months, day, key: d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0'), d }; };
 const pretty = (w) => w.d.toLocaleDateString('en-US', { month: 'numeric', day: 'numeric', year: 'numeric' });
+const nice = (w) => w.d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 const hideToast = (page) => page.evaluate(() => { for (const id of ['app-toast', 'app-banner']) { const t = document.getElementById(id); if (t) t.style.display = 'none'; } });
 const shot = async (page, name) => { await hideToast(page); await page.waitForTimeout(300); await page.screenshot({ path: path.join(OUT, name + '.png') }); };
 const phoneBack = async (page) => { await page.goBack({ waitUntil: 'commit' }).catch(() => {}); await page.waitForTimeout(700); };
@@ -133,12 +134,11 @@ test('CE1 a gig: Edit gig opens it filled in; Cancel leaves it untouched; moved 
   D = await drawer(page);
   assert.deepEqual(D.cards.map((c) => c.title), ['November Party'], 'still on its day');
 
-  // From Home: Next Gig → its details → Edit gig → move to next month's 3rd → Save.
-  await J.openTab(page, 'home', '#next-gig-countdown');
-  await page.click('#next-gig-countdown');
-  await page.waitForSelector('#cal-drawer .cal-ev-edit');
-  assert.equal((await drawer(page)).back, 'Back to Home');
-  await page.click('#cal-drawer .cal-ev-edit');
+  // From Home: the gold pill → the gig → ✎ Edit gig → move to next month's 3rd → Save.
+  await J.openTab(page, 'home', '#oot-twin .oot-pill-gig');
+  await page.click('#oot-twin .oot-pill-gig');
+  await page.waitForSelector('#oot-show .oot-edit-inline');
+  await page.click('#oot-show .oot-edit-inline');
   await page.waitForSelector('#gig-detail-modal.on #gd-date');
   await page.fill('#gd-date', B.key);
   await page.click('#gig-detail-modal #r366-gig-save');
@@ -148,10 +148,8 @@ test('CE1 a gig: Edit gig opens it filled in; Cancel leaves it untouched; moved 
   await page.click('#oot-edit-review .er-quiet');
   await waitForToast(page, (t) => /^Moved to /.test(t.text));
   await page.waitForTimeout(800);
-  D = await drawer(page);
-  assert.equal(D.month, B.d.getFullYear() * 12 + B.d.getMonth(), 'the Calendar follows it to its new month');
-  assert.deepEqual(D.cards.map((c) => c.title), ['November Party'], 'its details, on the new date');
-  assert.equal(D.back, 'Back to Home');
+  // Saved from the show: the show stays open, on its new date.
+  assert.match(await page.innerText('#oot-show .sv-date'), new RegExp('^' + nice(B)));
   await shot(page, 'ce1-moved-details');
   // Same record, setlist and details.
   const all = await eventsOn(bandId);
@@ -168,9 +166,9 @@ test('CE1 a gig: Edit gig opens it filled in; Cancel leaves it untouched; moved 
   // Back → Home, which now counts down to the new date; Dana's Home (open all along) too.
   await phoneBack(page);
   assert.equal(await page.evaluate(() => document.querySelector('.sc.on').id), 'sc-home', 'one Back: Home');
-  await page.waitForFunction((p) => document.getElementById('ngc-title').textContent.includes(p), pretty(B), { timeout: 10000 });
+  await page.waitForFunction((p) => ((document.querySelector('#oot-twin .oot-pill-gig') || {}).innerText || '').includes(p), nice(B), { timeout: 10000 });
   await J.openTab(dana.page, 'home', '#home-menu-btn');
-  await dana.page.waitForFunction((p) => document.getElementById('ngc-title').textContent.includes(p), pretty(B), { timeout: 15000 });
+  await dana.page.waitForFunction((p) => ((document.querySelector('#oot-twin .oot-pill-gig') || {}).innerText || '').includes(p), nice(B), { timeout: 15000 });
   // The old date is empty; the new date shows it once.
   await openDay(page, A);
   D = await drawer(page);
@@ -240,9 +238,9 @@ test('CE2 rehearsals: a directly booked one, edited and moved (filled in, agenda
   await page.locator('#evm.on [onclick="clM(\'evm\')"]').first().click().catch(() => {});
   // Home's rehearsal reminder follows it.
   await J.openTab(page, 'home', '#home-menu-btn');
-  await page.waitForFunction(() => /Run-through/.test((document.querySelector('#home-rehearsal-cue') || {}).innerText || ''), null, { timeout: 10000 });
+  await page.waitForFunction(() => /Run-through/.test((document.querySelector('#oot-twin .oot-pill-reh') || {}).innerText || ''), null, { timeout: 10000 });
   const dayName = Dd.d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
-  assert.ok((await page.innerText('#home-rehearsal-cue')).includes(dayName), 'Home shows the new date (' + dayName + ')');
+  assert.ok((await page.innerText('#oot-twin .oot-pill-reh')).includes(dayName), 'Home’s blue pill shows the new date (' + dayName + ')');
 
   // Dana: an empty day offers Propose rehearsal and Unavailable — no Gig or Rehearsal booking.
   await openDay(dana.page, E);

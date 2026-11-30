@@ -257,8 +257,9 @@ test('CH3 private bands: a saved gig flyer sent from Make flyer reaches only tha
   await openApp(a1.page, q(ALPHA, USERS.a1), server.origin);
   await a1.page.waitForFunction(() => String(ME) === 'a1', null, { timeout: 15000 });
   await a1.page.click('#tb-home');
-  await a1.page.waitForFunction(() => document.getElementById('ngc-title').innerText.includes('ALPHA'), null, { timeout: 15000 });
-  await a1.page.click('#next-gig-countdown');
+  await a1.page.waitForFunction(() => ((document.querySelector('#oot-twin .oot-pill-gig') || {}).innerText || '').includes('ALPHA'), null, { timeout: 15000 });
+  await a1.page.click('#tb-cal');
+  await a1.page.click('#cal-next-gig-widget');
   await a1.page.locator('#cal-drawer .cal-event-detail-card .cal-event-title').first().click();
   await a1.page.waitForSelector('#gig-detail-modal.on #r366-gig-flyer');
   await a1.page.click('#r366-gig-flyer');

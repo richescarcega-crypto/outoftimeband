@@ -124,9 +124,9 @@ test('SD1 rehearsal notes and a venue note come back on gig night: Dana chooses 
   // tonight is the "Also today" line naming ALPHA — both with their times, each once.
   await J.switchBand(dana.page, 'BRAVO Unit');
   await J.openTab(dana.page, 'home', '#home-menu-btn');
-  await dana.page.waitForFunction(() => document.getElementById('next-gig-countdown').classList.contains('ngc-tonight-mode') && document.querySelectorAll('#oot-tonight-other .tn-other').length === 1, null, { timeout: 20000 });
-  const card = (await dana.page.innerText('#ngc-tonight-panel')).replace(/\s+/g, ' ');
-  assert.match(card, /TONIGHT .*Bravo Late Set Bravo Hall 9:30PM LOAD-IN 10:30PM SHOW/);
+  await dana.page.waitForFunction(() => /^TONIGHT/.test((document.querySelector('#oot-twin .oot-pill-gig .op-k') || {}).innerText || '') && document.querySelectorAll('#oot-tonight-other .tn-other').length === 1, null, { timeout: 20000 });
+  const card = (await dana.page.innerText('#oot-twin .oot-pill-gig')).replace(/\s+/g, ' ').trim();
+  assert.equal(card, 'TONIGHT Bravo Late Set Load-in 9:30 PM', 'BRAVO’s show tonight on the gold pill, load-in first');
   assert.equal(await dana.page.innerText('#oot-tonight-other .tn-other').then((t) => t.replace(/\s+/g, ' ').trim()), 'Also today · ALPHA Crew: Harbor Night · Load-in 5:00 PM ›');
   assert.equal(await dana.page.locator('#oot-tonight').count(), 0, 'no separate Tonight list');
   await shot(dana.page, 'sd1-dana-two-shows');

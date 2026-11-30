@@ -279,7 +279,7 @@ test('GC2 a second change replaces the first (old Got it doesn\'t count); a retr
   await J.openTab(dana.page, 'home', '#home-menu-btn');
   await dana.page.waitForFunction(() => /Canceled: Winter Supper Show/.test((document.getElementById('oot-home-notices') || {}).innerText || ''), null, { timeout: 15000 });
   // Home's next-gig card no longer offers the canceled show (hidden: no other upcoming gig).
-  await dana.page.waitForFunction(() => { const c = document.getElementById('next-gig-countdown'); return getComputedStyle(c).display === 'none' || !/Winter Supper/.test(document.getElementById('ngc-title').textContent); }, null, { timeout: 15000 });
+  await dana.page.waitForFunction(() => !/Winter Supper/.test((document.querySelector('#oot-twin .oot-pill-gig') || {}).textContent || ''), null, { timeout: 15000 });
   // Calendar keeps it, marked CANCELED.
   await J.openTab(dana.page, 'cal', '#sc-cal .dc');
   await J.toMonth(dana.page, F.months);

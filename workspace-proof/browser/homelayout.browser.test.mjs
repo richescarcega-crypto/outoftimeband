@@ -35,7 +35,7 @@ const panels = (page) => page.evaluate(() => {
   const r = (el) => { if (!el) return null; const b = el.getBoundingClientRect(); return b.height > 0 ? { top: Math.round(b.top), h: Math.round(b.height), bottom: Math.round(b.bottom) } : null; };
   const vis = (sel) => Array.from(document.querySelectorAll(sel)).find((e) => getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().height > 0);
   const hero = r(document.querySelector('#sc-home .hero'));
-  const gig = r(vis('#next-gig-countdown') || vis('#no-gigs-card'));
+  const gig = r(vis('#oot-twin') || vis('#next-gig-countdown') || vis('#no-gigs-card'));
   const photo = r(document.getElementById('home-social-row'));
   const tabs = r(document.getElementById('tabs'));
   const bar = r(document.getElementById('oot-band-bar'));
@@ -104,8 +104,8 @@ test('HL1 the private-band Home matches the original: big logo panel, compact gi
   for (const [mode, vp] of Object.entries(MODES)) {
     await rich.page.setViewportSize(vp); await rich.page.waitForTimeout(1200);
     P = await panels(rich.page);
-    assert.ok(Math.abs(P.photo.h - ref[mode].photo.h) <= 2, mode + ': group photo as tall as the original (' + P.photo.h + ' vs ' + ref[mode].photo.h + ')');
-    assert.equal(P.gig.h, ref[mode].gig.h, mode + ': gig card unchanged');
+    assert.ok(P.photo.h >= ref[mode].photo.h - 2, mode + ': group photo at least as tall as the original (' + P.photo.h + ' vs ' + ref[mode].photo.h + ')');
+    assert.ok(P.gig.h <= ref[mode].gig.h, mode + ': the twin pills take no more room than the original gig card (' + P.gig.h + ' vs ' + ref[mode].gig.h + ')');
     assert.equal(P.tabs.top, ref[mode].tabs.top, mode + ': tabs in the same place');
     assert.ok(P.logo.h >= 0.8 * P.hero.h, mode + ': the logo fills its panel (' + P.logo.h + ' of ' + P.hero.h + ')');
     assert.equal(await rich.page.isVisible('#sc-home .hero-tagline'), false, mode + ': no second band name under the logo');
@@ -119,7 +119,7 @@ test('HL1 the private-band Home matches the original: big logo panel, compact gi
   const d = new Date(); d.setDate(d.getDate() + 5);
   const months = d.getMonth() !== new Date().getMonth() ? 1 : 0;
   await J.addGig(rich.page, { months, day: d.getDate(), name: 'Harbor Night', venue: 'Harbor Lights Supper Club', loadin: '5:30', settime: '8' });
-  await J.openTab(rich.page, 'home', '#next-gig-countdown');
+  await J.openTab(rich.page, 'home', '#oot-twin .oot-pill-gig');
   await rich.page.waitForTimeout(1200);
   P = await panels(rich.page);
   const refGig = ref.app;
