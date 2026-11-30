@@ -297,6 +297,7 @@ test('LF4 regression: a round logo with a baked-in checkerboard, uploaded before
     await page.click('#oot-home-logo .oot-logo-add');
     await page.setInputFiles('#oot-media .med-file-any', RICH_LOGO);
     await page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+    await page.check('#oot-media .med-rights');   // the 3d5bf16 build still had the permission box
     await page.click('#oot-media .med-save');
     await waitForToast(page, (t) => t.text === 'Band logo saved');
     await page.waitForSelector('#oot-band-logo'); await page.waitForTimeout(1200);
