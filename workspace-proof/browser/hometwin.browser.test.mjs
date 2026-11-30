@@ -237,5 +237,25 @@ test('HW1 a busy week on Home: one blue rehearsal pill and one gold gig pill; sa
   assert.ok(H.logo[2] > 40 && H.photo[2] > 100, 'logo and photo still visible: ' + JSON.stringify(H));
   await shot(bpage, 'hw1-7-larger-text');
   await bpage.close();
+  // 7. The same week on Calendar → Agenda (prototype, behind &agenda=1): one date circle per day, the day's events in time order.
+  await page.goto(J.appUrl() + '&agenda=1'); await J.homeShows(page, 'OOT Staging Band');
+  await J.openTab(page, 'cal', '#sc-cal .dc');
+  await page.click('#cal-viewseg button[data-v="agenda"]');
+  await page.waitForSelector('#cal-agenda .ag-day');
+  const dayRows = (d) => page.locator('#cal-agenda .ag-day[data-date="' + ymd(d) + '"] .ag-row').evaluateAll((r) => r.map((x) => x.innerText.replace(/\s+/g, ' ').trim()));
+  assert.deepEqual(await dayRows(D), ['3:00 PM–5:00 PM Sectional Garage', 'Load-in 4:30 PM Harbor Night Harbor Lights Supper Club', 'Load-in 9:00 PM Late Set CANCELED Fictional Lounge']);
+  assert.equal(await page.locator('#cal-agenda .ag-day').count(), 6, 'six dates, one circle each (D, D+1 … D+4)');
+  assert.ok(await page.isVisible('#cal-agenda .ag-add'), '+ Event is visible');
+  await shot(page, 'hw1-8-agenda-week');
+  await page.click('#cal-agenda .ag-f[data-k="rehearsal"]');
+  assert.deepEqual(await dayRows(D), ['Load-in 4:30 PM Harbor Night Harbor Lights Supper Club', 'Load-in 9:00 PM Late Set CANCELED Fictional Lounge'], 'filter: rehearsals off');
+  await page.click('#cal-agenda .ag-f[data-k="rehearsal"]');
+  await page.locator('#cal-agenda .ag-row', { hasText: 'Harbor Night' }).click();
+  await page.waitForSelector('#gig-detail-modal.on .r366-gig-title');
+  assert.equal(await page.innerText('#gig-detail-modal .r366-gig-title'), 'Harbor Night', 'a row opens its event');
+  await page.locator('#gig-detail-modal.on [onclick="clM(\'gig-detail-modal\')"]').first().click();
+  await page.click('#cal-viewseg button[data-v="month"]');
+  assert.ok(await page.isVisible('#cgrid-wrap'), 'Month is the same grid as before');
+  await shot(page, 'hw1-9-month-with-switch');
   for (const s of [rich, dana]) await s.ctx.close();
 });

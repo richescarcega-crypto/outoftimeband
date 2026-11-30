@@ -1126,3 +1126,35 @@ describe('R17 published setlists and notification settings', () => {
     await assertFails(dbAs(A).doc(paths.rosterMember(NEON, A.memberId) + '/settings/other').set({ x: 1 }));
   });
 });
+
+// ── Personal · Only me and shared busy intervals ─────────────────────────────
+describe('R-PERS personal calendar entries and shared availability', () => {
+  const entry = { title: 'Dentist', date: '2026-12-03', start: '2:00 PM', end: '3:00 PM', note: 'Dr. Fiction', shareWith: [NEON], updatedAt: 1 };
+  const own = (m) => dbAs(m).collection('users').doc(m.uid).collection('personal').doc('p1');
+  test('R-PERS.1 a musician keeps a private entry: they can write and read it; no bandmate, owner, admin or signed-out visitor can read or list it', async () => {
+    await assertSucceeds(own(A).set(entry));
+    await assertSucceeds(own(A).get());
+    for (const other of [B, MEMBERS.nlOwner, MEMBERS.nlAdmin, MEMBERS.vsOwner]) {
+      await assertFails(dbAs(other).collection('users').doc(A.uid).collection('personal').doc('p1').get());
+      await assertFails(dbAs(other).collection('users').doc(A.uid).collection('personal').get());
+      await assertFails(dbAs(other).collection('users').doc(A.uid).collection('personal').doc('p2').set(entry));
+    }
+    await assertFails(dbSignedOut().collection('users').doc(A.uid).collection('personal').doc('p1').get());
+    await assertFails(own(A).set({ ...entry, bandId: NEON }), 'only the personal fields');
+  });
+  test('R-PERS.2 shared availability holds only the busy interval: the musician writes their own; bandmates read it; nobody else writes it; another band cannot see it', async () => {
+    const busy = { memberId: A.memberId, date: '2026-12-03', start: '2:00 PM', end: '3:00 PM', updatedAt: 1 };
+    const ref = (m, id = A.memberId + '__p1') => dbAs(m).collection('bands').doc(NEON).collection('busy').doc(id);
+    await assertSucceeds(ref(A).set(busy));
+    await assertFails(ref(A).set({ ...busy, title: 'Dentist' }), 'no title');
+    await assertFails(ref(A).set({ ...busy, note: 'x' }), 'no note');
+    await assertSucceeds(ref(B).get());
+    await assertSucceeds(ref(MEMBERS.nlAdmin).get());
+    await assertFails(ref(MEMBERS.vsOwner).get(), 'another band');
+    await assertFails(ref(B).set(busy), 'a bandmate cannot write it for A');
+    await assertFails(ref(MEMBERS.nlAdmin).set(busy), 'nor can an admin');
+    await assertFails(ref(B, B.memberId + '__p1').set(busy), 'memberId must be the writer');
+    await assertFails(ref(MEMBERS.nlAdmin).delete());
+    await assertSucceeds(ref(A).delete());
+  });
+});
