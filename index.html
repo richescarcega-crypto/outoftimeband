@@ -770,6 +770,9 @@ body.light .ngc-lbl{ color:#fff !important; }
   color:#4a6a9a;
   margin-bottom:5px;
 }
+/* The rotating line keeps one line's height whatever it says. */
+body.oot-band-mode #no-gigs-card .no-gigs-slot-subtitle{height:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#7f9cc8;letter-spacing:.6px;}
+body.light.oot-band-mode #no-gigs-card .no-gigs-slot-subtitle{color:#4a5a78;}
 #no-gigs-card .no-gigs-book-tile{
   width:100%;
   height:55px;
@@ -18904,6 +18907,17 @@ body.oot-band-mode #oot-home-logo[data-autocircle="1"] .oot-logo-backdrop{displa
 #oot-media .med-preview{display:block;max-width:100%;max-height:42vh;margin:0 auto;object-fit:contain;}
 #oot-media .med-save{position:sticky;bottom:0;z-index:3;box-shadow:0 -10px 18px rgba(6,14,28,.85);}
 body.oot-band-mode #oot-home-logo[data-backdrop="0"] .oot-logo-backdrop{display:none;}
+#oot-media .med-lib{margin-top:8px;}
+#oot-media .med-lib .med-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+#oot-media .med-asset{position:relative;display:flex;flex-direction:column;gap:4px;padding:4px;border-radius:10px;border:1px solid rgba(74,158,255,.35);background:#0a1628;color:#cfe0ff;cursor:pointer;text-align:left;}
+#oot-media .med-asset[aria-pressed="true"],#oot-media .med-asset-current{border-color:#f5c518;box-shadow:0 0 0 2px rgba(245,197,24,.35);}
+#oot-media .med-thumb{display:block;width:100%;aspect-ratio:4/3;border-radius:7px;background:#13233f center/cover no-repeat;}
+#oot-media .med-badge{position:absolute;top:8px;left:8px;padding:2px 7px;border-radius:999px;background:#f5c518;color:#0d2050;font:700 10px/1.4 'Russo One',sans-serif;letter-spacing:.5px;}
+#oot-media .med-cap{font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#oot-media .med-lib-only,#oot-media .med-lib-empty{margin-top:6px;}
+#oot-media .med-pick-row.med-attn label{outline:2px solid #f5c518;outline-offset:2px;}
+#oot-home-photo:has(.oot-home-photo-change) .oot-home-links{right:auto;left:10px;}
+#oot-home-photo .oot-links-add{position:absolute;left:10px;bottom:10px;z-index:4;padding:6px 11px;border-radius:999px;border:1px dashed rgba(255,255,255,.7);background:rgba(8,14,28,.72);color:#fff;font:700 12px 'Exo 2',sans-serif;cursor:pointer;}
 .med-note{margin-top:6px;padding:8px 10px;border-radius:8px;background:rgba(245,197,24,.12);border:1px solid rgba(245,197,24,.45);color:#ffe9a6;font-size:12.5px;}
 body.light .med-note{color:#6b4d00;background:#fff6d6;}
 body.oot-band-mode #sc-home .hero.oot-has-logo .hero-tagline{display:none !important;}
@@ -24999,7 +25013,35 @@ function goToCalendar(){
   if(typeof go === 'function'){ go('cal', btn); }
 }
 
+// ── Private bands: the No Gig card's short encouragement line rotates. ──
+// "NO GIG SCHEDULED" and "+ BOOK A GIG" stay put; only the line under them changes, every
+// OOT_NO_GIG_ROTATE_MS (10 s), one line at a time in this order. The line is chosen from the clock
+// (time ÷ interval), so every phone shows the same one and a test can move the clock to prove it.
+// Each line fits the 412 px card on one line (the card's height never changes).
+var OOT_NO_GIG_ROTATE_MS = 10000;
+var OOT_NO_GIG_LINES = [
+  'THE STAGE AWAITS',
+  'THE CALENDAR IS WIDE OPEN',
+  'TIME TO HIT THE PHONES',
+  'THE AMPS ARE ON STANDBY',
+  'ONE CALL AWAY FROM A SHOW',
+  'THE DRUM KIT IS GETTING BORED',
+  'YOUR SETLIST IS READY TO PLAY',
+  'BOOK IT AND THEY WILL DANCE'
+];
+var _ootNoGigTicker = null;
+function _ootNoGigLine(){ return OOT_NO_GIG_LINES[Math.floor(Date.now() / OOT_NO_GIG_ROTATE_MS) % OOT_NO_GIG_LINES.length]; }
+function _ootNoGigTick(){
+  var card = document.getElementById('no-gigs-card');
+  var sub = card && card.style.display !== 'none' ? card.querySelector('.no-gigs-slot-subtitle') : null;
+  if(!sub) return;
+  var line = _ootNoGigLine();
+  if(sub.textContent !== line){ sub.textContent = line; sub.setAttribute('data-line', String(OOT_NO_GIG_LINES.indexOf(line))); }
+}
+function _ootStartNoGigRotation(){ if(!_ootNoGigTicker && _ootIsBandMode()) _ootNoGigTicker = setInterval(_ootNoGigTick, 1000); }
+
 function renderNoGigsCard(){
+  try { _ootStartNoGigRotation(); } catch(e){}
   var card = document.getElementById('no-gigs-card');
   if(!card) return;
   card.style.display = 'block';
@@ -25014,7 +25056,7 @@ function renderNoGigsCard(){
       '<div class="no-gigs-topline-rule right"></div>'+
     '</div>'+
     '<div class="no-gigs-slot-title">NO GIG SCHEDULED</div>'+
-    '<div class="no-gigs-slot-subtitle">THE STAGE AWAITS</div>'+
+    '<div class="no-gigs-slot-subtitle">' + (_ootIsBandMode() ? _ootNoGigLine() : 'THE STAGE AWAITS') + '</div>'+
     '<button class="ngc-tile no-gigs-book-tile" onclick="goToCalendar()" aria-label="Book a gig">'+
       '<div class="ngc-num">+ BOOK</div>'+
       '<div class="ngc-lbl">A GIG</div>'+
@@ -30296,7 +30338,17 @@ function _ootOpenBandLinks(){
 function _ootRenderBandLinks(slot){
   var l = _ootBandLinks();
   var old = slot.querySelector('.oot-home-links'); if(old) old.remove();
-  if(!l.facebook && !l.instagram) return;
+  var oldAdd = slot.querySelector('.oot-links-add'); if(oldAdd) oldAdd.remove();
+  if(!l.facebook && !l.instagram){
+    // The leader sees where the band's social buttons will go, and adds them from there.
+    if(_ootIsBandAdmin()){
+      var add = document.createElement('button'); add.type = 'button'; add.className = 'oot-links-add'; add.textContent = '+ Social links';
+      add.setAttribute('aria-label', 'Add social links (Facebook, Instagram)');
+      add.onclick = function(e){ e.stopPropagation(); _ootOpenBandLinks(); };
+      slot.appendChild(add);
+    }
+    return;
+  }
   var box = document.createElement('div');
   box.className = 'oot-home-links';
   var fbSvg = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M13.5 21v-7.5h2.55l.38-2.94h-2.93V8.7c0-.85.24-1.43 1.46-1.43h1.55V4.66c-.27-.04-1.19-.12-2.27-.12-2.24 0-3.78 1.37-3.78 3.88v2.16H7.92v2.94h2.54V21h3.04z" fill="#fff"/></svg>';
@@ -31336,13 +31388,39 @@ function _ootOpenMediaEditor(slot, opts){
   };
   if(ov.querySelector('.med-reframe')) ov.querySelector('.med-reframe').onclick = function(){ useAsset(cur.assetId); };
   if(ov.querySelector('.med-library')) ov.querySelector('.med-library').onclick = function(){
+    // Visible at once: the button says it's loading and the list area appears right under it.
+    var btn = this, host = ov.querySelector('.med-current');
+    var old = host.querySelector('.med-lib'); if(old) old.remove();
+    var box = document.createElement('div'); box.className = 'med-lib'; box.setAttribute('aria-live', 'polite');
+    box.innerHTML = '<div class="onb-muted med-lib-loading">Loading band images…</div>';
+    host.appendChild(box);
+    btn.disabled = true; btn.setAttribute('aria-busy', 'true'); btn.textContent = 'Loading band images…';
+    try { box.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch(e){}
+    var done = function(){ btn.disabled = false; btn.removeAttribute('aria-busy'); btn.textContent = 'Choose from band images'; };
     window.OOT_MEDIA.listAssets(db, _ootMedia.bandId).then(function(list){
       list = list.filter(function(a){ return a.kind === 'photo' || a.kind === 'artwork'; });
-      var box = document.createElement('div'); box.className = 'med-grid med-lib';
-      box.innerHTML = list.map(function(a){ return '<button type="button" class="med-asset" data-asset="' + _ootE(a.assetId) + '"><span>' + _ootE(({photo:'Band photo',artwork:'Artwork'})[a.kind]) + (a.assetId === cur.assetId ? ' · on Home now' : '') + (a.source === 'ai' ? ' · AI' : '') + '</span><span>' + a.width + '×' + a.height + (a.credit ? ' · ' + _ootE(a.credit) : '') + '</span></button>'; }).join('');
-      var host = ov.querySelector('.med-current'); var old = host.querySelector('.med-lib'); if(old) old.remove(); host.appendChild(box);
-      box.querySelectorAll('.med-asset').forEach(function(b){ b.onclick = function(){ useAsset(b.getAttribute('data-asset')); }; });
-    });
+      list.sort(function(a, b){ return (b.assetId === cur.assetId) - (a.assetId === cur.assetId); });
+      var pointToUpload = function(){ var row = ov.querySelector('.med-pick-row'); if(row){ row.classList.add('med-attn'); setTimeout(function(){ row.classList.remove('med-attn'); }, 2400); } };
+      if(!list.length){
+        box.innerHTML = '<div class="onb-muted med-lib-empty">No band images to choose from yet. Add one with <b>Photo library</b> or <b>Choose a file</b> below.</div>';
+        pointToUpload(); done(); return;
+      }
+      box.innerHTML = '<div class="med-grid">' + list.map(function(a){
+        var isCur = a.assetId === cur.assetId;
+        return '<button type="button" class="med-asset' + (isCur ? ' med-asset-current' : '') + '" data-asset="' + _ootE(a.assetId) + '" aria-label="' + (isCur ? 'Current band photo' : 'Band image') + ', ' + a.width + ' by ' + a.height + '">' +
+          '<span class="med-thumb"></span>' + (isCur ? '<span class="med-badge">Current</span>' : '') +
+          '<span class="med-cap">' + _ootE(({photo: 'Band photo', artwork: 'Artwork'})[a.kind]) + (a.source === 'ai' ? ' · AI' : '') + (a.credit ? ' · ' + _ootE(a.credit) : '') + '</span></button>';
+      }).join('') + '</div>' +
+      (list.length === 1 ? '<div class="onb-muted med-lib-only">' + (list[0].assetId === cur.assetId ? 'This is the band\'s only image so far. Tap it to reframe, or add another with <b>Photo library</b> or <b>Choose a file</b>.' : 'One band image so far. Tap it to use it on Home.') + '</div>' : '');
+      if(list.length === 1) pointToUpload();
+      box.querySelectorAll('.med-asset').forEach(function(b){
+        var id = b.getAttribute('data-asset'), th = b.querySelector('.med-thumb');
+        window.OOT_MEDIA.loadRendition(db, _ootMedia.bandId, id, 'home').catch(function(){ return window.OOT_MEDIA.loadOriginal(db, _ootMedia.bandId, id); })
+          .then(function(u){ if(u) th.style.backgroundImage = 'url(\'' + u + '\')'; }, function(){});
+        b.onclick = function(){ box.querySelectorAll('.med-asset').forEach(function(x){ x.setAttribute('aria-pressed', String(x === b)); }); useAsset(id); };
+      });
+      done();
+    }, function(){ box.innerHTML = '<div class="onb-error">Band images couldn\'t be loaded. Check your connection and try again.</div>'; done(); });
   };
   ov.querySelectorAll('.med-fit').forEach(function(b){ b.onclick = function(){ _ootMedia.fit = b.getAttribute('data-v') === 'fit'; _ootMediaSyncFit(); _ootMediaDrawPreview(); }; });
   ov.querySelectorAll('.med-shape').forEach(function(b){ b.onclick = function(){ _ootMedia.shape = b.getAttribute('data-v'); _ootMediaSyncFit(); _ootMediaDrawPreview(); }; });
@@ -43269,7 +43347,7 @@ function rLib() {
   if(!songs.length){
     el.innerHTML = (library.length || q)
       ? '<div class="song-no-results">No songs match your search.</div>'
-      : (_ootIsBandMode() ? '<div class="song-no-results oot-first" data-library-state="empty"><b>No songs yet.</b> Add the songs your band plays; then build setlists from them.<button type="button" class="onb-primary oot-first-song" onclick="showAddSongForm()">+ Add New Song</button></div>'
+      : (_ootIsBandMode() ? '<div class="song-no-results oot-first" data-library-state="empty"><b>No songs yet.</b> Add the songs your band plays; then build setlists from them.<button type="button" class="onb-primary oot-first-song" onclick="showAddSongForm()">+ Add New Song</button>' + (_ootSampleSongsOffered() ? '<button type="button" class="onb-secondary oot-sample-songs" onclick="_ootAddSampleSongs()">Add 20 sample songs (staging practice band)</button>' : '') + '</div>'
         : '<div class="song-no-results" data-library-state="empty">No songs yet. Use ⋮ → Add New Song to add your first song.</div>');
     return;
   }
@@ -43815,6 +43893,43 @@ function _ootSongDetailsWrite(songId, det, opts){
     return opts ? ref.set(det, opts) : ref.set(det);
   }, 'song');
 }
+// ── Staging only: sample songs for a practice band, so the Songs → YouTube → Back check can be done
+// without real band data. Offered on the staging build (or ?samples=1 on the local test build) to a
+// band leader whose band has no songs yet. Well-known covers, so the phone finds their album art;
+// each has a YouTube search link.
+var OOT_SAMPLE_SONGS = [
+  ['Brown Eyed Girl', 'Van Morrison', 'G', 150], ['Sweet Caroline', 'Neil Diamond', 'B', 128], ['September', 'Earth, Wind & Fire', 'A', 126],
+  ['Superstition', 'Stevie Wonder', 'Ebm', 100], ['Mustang Sally', 'Wilson Pickett', 'C', 105], ['Twist and Shout', 'The Beatles', 'D', 124],
+  ['Johnny B. Goode', 'Chuck Berry', 'Bb', 168], ['Proud Mary', 'Creedence Clearwater Revival', 'D', 122], ['Billie Jean', 'Michael Jackson', 'F#m', 117],
+  ["Don't Stop Believin'", 'Journey', 'E', 119], ['Uptown Funk', 'Mark Ronson', 'Dm', 115], ['Shut Up and Dance', 'Walk the Moon', 'Db', 128],
+  ["Livin' on a Prayer", 'Bon Jovi', 'Em', 123], ["Jessie's Girl", 'Rick Springfield', 'E', 132], ['I Wanna Dance with Somebody', 'Whitney Houston', 'Gb', 119],
+  ['Valerie', 'Amy Winehouse', 'Eb', 106], ['Get Lucky', 'Daft Punk', 'F#m', 116], ["Hold On, I'm Comin'", 'Sam & Dave', 'Ab', 99],
+  ['Respect', 'Aretha Franklin', 'C', 115], ['Celebration', 'Kool & the Gang', 'Ab', 121]
+];
+function _ootSampleSongsOffered(){
+  try {
+    var on = window.OOT_STAGING === true || /[?&]samples=1(&|$)/.test(window.location.search);
+    return on && _ootIsBandMode() && _ootIsBandAdmin() && !(library || []).length;
+  } catch(e){ return false; }
+}
+function _ootAddSampleSongs(){
+  if(!_ootSampleSongsOffered()) return;
+  appConfirm({ title: 'Add sample songs?', message: 'Adds 20 well-known cover songs, each with a YouTube link, to ' + _ootBandName() + '. Use a practice band, not your real band.', okLabel: 'ADD SONGS', destructive: false }).then(function(ok){
+    if(!ok || (library || []).length) return;
+    var t0 = Date.now();
+    OOT_SAMPLE_SONGS.forEach(function(r, i){
+      var song = { id: t0 + i, title: r[0], artist: r[1], key: r[2], bpm: r[3], vocal: '', dur: '', keys: false,
+        yt: 'https://www.youtube.com/results?search_query=' + encodeURIComponent(r[0] + ' ' + r[1]), lyrics: '', discog: '', practice: '', notes: '' };
+      library.push(song);
+      _saveLibrarySong(song);
+      _ootSongDetailsWrite(song.id, { keys: false, key: song.key, bpm: song.bpm, vocal: '', dur: '', yt: song.yt, lyrics: '', discog: '', practice: '', notes: '' });
+      songDetails[String(song.id)] = { key: song.key, bpm: song.bpm, yt: song.yt };
+    });
+    rLib();
+    toast('20 sample songs added', { tone: 'success' });
+  });
+}
+
 function saveSongInfo(){
   var newTitle = _ootTitleCaseText(document.getElementById('si-title-edit').value.trim());
   if(!newTitle){ toast('Song title is required.', {tone:'error'}); return; }
@@ -44359,7 +44474,7 @@ function toggleHomeMenu(ev){
     ));
   }
   // Private bands: the leader sets the band's own Facebook / Instagram (Home shows them on the photo).
-  if(_ootIsBandMode() && _ootIsBandAdmin()) pop.appendChild(mk("Band links (Facebook, Instagram)",
+  if(_ootIsBandMode() && _ootIsBandAdmin()) pop.appendChild(mk((function(){ var l = _ootBandLinks(); return (l.facebook || l.instagram) ? 'Band links (Facebook, Instagram)' : 'Add social links'; })(),
     '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#4a9eff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/></svg>',
     function(){ _ootOpenBandLinks(); }));
   // Accounts: switch band (only with 2+ bands) and create another band.

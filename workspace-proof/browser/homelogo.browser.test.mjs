@@ -192,3 +192,34 @@ test('LF2 a fictional band with a wide wordmark: the whole word shows across the
   await shot(page, '6-wide-wordmark');
   await sam.ctx.close();
 });
+
+test('LF3 Choose from band images with exactly one Home photo: the tap shows at once, the photo appears as a thumbnail marked Current, the note explains it is the only one and points to the upload choices; tapping it reframes', async () => {
+  const pat = await J.phone('LF3-pat', [], null, GALAXY_CTX);
+  await J.startBand(pat, 'Pat', 'pat@example.test', 'Practice Room');
+  const page = pat.page;
+  await J.openTab(page, 'home', '#oot-home-photo');
+  await page.click('#oot-home-photo .oot-home-photo-add');
+  await page.setInputFiles('#oot-media .med-file-any', path.join(FIX, 'group-six-landscape.jpg'));
+  await page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+  await page.check('#oot-media .med-rights');
+  await page.click('#oot-media .med-save');
+  await page.waitForSelector('#oot-home-photo img.oot-home-photo-img', { timeout: 20000 });
+  await page.click('#oot-home-photo .oot-home-photo-change');
+  await page.waitForSelector('#oot-media .med-library', { state: 'visible' });
+  await page.click('#oot-media .med-library');
+  // Visible feedback right away: the list area is open under the button.
+  assert.ok(await page.isVisible('#oot-media .med-lib'), 'the tap opens the band images area');
+  await page.waitForSelector('#oot-media .med-lib .med-asset-current', { state: 'visible', timeout: 15000 });
+  assert.equal(await page.locator('#oot-media .med-lib .med-asset').count(), 1, 'one band image');
+  assert.equal(await page.innerText('#oot-media .med-lib .med-badge'), 'Current');
+  await page.waitForFunction(() => /url\(/.test(getComputedStyle(document.querySelector('#oot-media .med-lib .med-thumb')).backgroundImage), null, { timeout: 15000 });
+  assert.match(await page.innerText('#oot-media .med-lib-only'), /only image so far.*Photo library.*Choose a file/s);
+  const box = await page.locator('#oot-media .med-lib').boundingBox();
+  assert.ok(box && box.y < 860 && box.y + 40 > 0, 'the list is on screen');
+  await shot(page, '7-band-images-one-current');
+  await page.click('#oot-media .med-lib .med-asset');
+  await page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+  assert.equal(await page.innerText('#oot-media .med-save'), 'Use this framing', 'tapping it reframes the current photo');
+  await page.click('#oot-media .med-close');
+  await pat.ctx.close();
+});

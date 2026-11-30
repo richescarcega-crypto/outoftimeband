@@ -1034,3 +1034,67 @@ The browser toolbar costs the original the same space, so it isn't the band bar'
 - **Screenshots:** [samples/homelogo/](samples/homelogo/), 1-original-r968 next to 4-staging-after-reframe; 2 is before the reframe, 3 the sheet, 5 bigger, 6 the wide wordmark.
 
 - [ ] **LOGO-HOME-P1 (Galaxy, under a minute)** Tap the existing logo → Use this framing → Home: logo as big as the original's, no white corners, nothing below moved.
+
+## Rotating No Gig encouragement (ROT-*, 2026-11-30)
+
+**Rich confirmed rotation is the intended behaviour** (REM above recorded r968's fixed card as his decision to make).
+
+**For private bands:**
+- **Steady:** NO GIG SCHEDULED and + BOOK A GIG.
+- **Rotating:** only the short line under them, every **10 seconds** (`OOT_NO_GIG_ROTATE_MS`), through 8 lines in a fixed order, then over again:
+  - THE STAGE AWAITS
+  - THE CALENDAR IS WIDE OPEN
+  - TIME TO HIT THE PHONES
+  - THE AMPS ARE ON STANDBY
+  - ONE CALL AWAY FROM A SHOW
+  - THE DRUM KIT IS GETTING BORED
+  - YOUR SETLIST IS READY TO PLAY
+  - BOOK IT AND THEY WILL DANCE
+- **Picked from the clock** (time ÷ 10 s), so phones agree and a test can move the clock.
+- **One line high:** the line is fixed at one line's height and never wraps, so nothing moves.
+- **Out of Time's own (r968) mode keeps its fixed line.** Changing production is a separate instruction.
+
+**HR3 (controlled clock), with Dana's Home open throughout:**
+- **A full turn:** eight different lines, each fits; the title, the line's box, Book a Gig, the card and the photo don't move by a pixel.
+- **Rehearsal only:** still rotating, the pill above the card, nothing moving.
+- **Rich books a gig:** the countdown takes exactly the No Gig card's place, and the photo stays.
+- **Rich cancels the last gig:** No Gig returns, rotating.
+- **Book a Gig** still opens the Calendar.
+- **HR2** now compares only the steady words with r968.
+
+- [ ] **ROT-P1 (Galaxy)** With no gig, keep Home open for 30 s: the line under NO GIG SCHEDULED changes; nothing else moves.
+
+## Band images chooser and social links (IMG-*, LINK-*, 2026-11-30)
+
+**IMG-1, found on Rich's phone:** with one Home photo, **Choose from band images** seemed to do nothing. The list was text only, appended below the fold, with no loading state.
+
+**Now:**
+- **On tap:** the button says "Loading band images…" and the list area opens under it, scrolled into view.
+- **Each image is a thumbnail;** the photo on Home now is marked **Current**.
+- **With one image:** "This is the band's only image so far. Tap it to reframe, or add another with Photo library or Choose a file", and the upload choices are outlined briefly.
+- **With nothing to choose:** says so and points to the same choices. Not reachable through the screens today: the chooser only shows when there is a Home photo, and that photo is itself eligible.
+- **LF3** proves the one-photo case.
+
+**LINK-1:** a band with no social links had nothing to discover.
+- **Now:** the leader sees a **+ Social links** pill on the Home photo, and Home ⋮ reads **Add social links**; it becomes **Band links (Facebook, Instagram)** once one exists.
+- **After a valid link is saved:** the pill gives way to the Facebook and/or Instagram icon, named "<band> on Facebook/Instagram", and each opens its own address.
+- **Placement:** leaders, who also have the Change photo pill bottom-right, get the icons bottom-left; members get them bottom-right as on r968.
+- **HB5** covers it.
+
+## Practice data for the Back checks (PRAC-*, 2026-11-30)
+
+**PRAC-1:** Rich's staging band has no songs, and he doesn't have its social addresses to hand.
+- **On the staging build only:** a band leader whose band has no songs gets **Add 20 sample songs (staging practice band)** in the empty Songs list. It asks first, and suggests a practice band.
+- **The songs:** well-known covers, each with a YouTube link; the phone finds their album art the usual way.
+- **To keep his staging band as it is,** create a separate practice band first: Home ⋮ → Create another band. Its links can be any facebook.com / instagram.com address.
+
+**HB4 now uses a separate fictional band, "Practice Room", with the sample songs:**
+- filtered by "e"
+- scrolled to **Valerie**, which has album art
+- its art opens its YouTube link
+- after 4 minutes away: same band, search, row and scroll
+- normal close and reopen → Home; the phone dropping the app → Songs and the search; a fresh launch → Home
+- Rich's test band is no longer used for songs.
+- **Named shortcuts:** `?samples=1` stands for the staging flag, and the iTunes artwork lookup is answered with a fixture image.
+
+**Physical handoffs stay pending:** opening the YouTube app, Facebook and Instagram, and Back from each, are only proven on a phone (BACK-P2, BACK-P3, P21).

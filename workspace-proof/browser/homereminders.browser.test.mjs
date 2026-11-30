@@ -156,7 +156,9 @@ test('HR2 a private band through every state while a bandmate keeps Home open: e
   // 1) No gig, no rehearsal: the original's No Gig card; Book a Gig opens the booking flow.
   let S = await state(() => getComputedStyle(document.getElementById('no-gigs-card')).display !== 'none', 'empty');
   assert.equal(S.pills.length, 0, 'empty: no reminder pill');
-  assert.equal(S.noGig, REF.empty.noGig, 'empty: the same words as the original');
+  // Same words as the original, except the band's encouragement line, which rotates (HR3).
+  const steady = (t) => t.replace(/NO GIG SCHEDULED.*?\+ BOOK/, 'NO GIG SCHEDULED|+ BOOK');
+  assert.equal(steady(S.noGig), steady(REF.empty.noGig), 'empty: the same steady words as the original');
   assert.equal(S.noGigBox.h, REF.empty.noGigBox.h, 'empty: the same card height');
   assert.ok(Math.abs(S.photo.h - REF.empty.photo.h) <= 2, 'empty: the photo as tall as the original');
   assert.ok(await dana.page.evaluate(() => Array.from(document.querySelectorAll('#no-gigs-card *')).every((e) => e.scrollWidth <= e.clientWidth + 1)), 'empty: every line fits its card');
@@ -259,4 +261,84 @@ test('HR2 a private band through every state while a bandmate keeps Home open: e
   S = await state(() => !!document.querySelector('#home-rehearsal-cue .home-alert-pill'), 'back');
   assert.equal(S.pills.length, 1, 'back in Fictional Fridays: the rehearsal returns');
   for (const s of [rich, dana, sam]) await s.ctx.close();
+});
+
+/** The No Gig card's parts: the steady title and Book a Gig, and the rotating line. */
+const noGigParts = (page) => page.evaluate(() => {
+  const b = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return { top: Math.round(r.top), left: Math.round(r.left), w: Math.round(r.width), h: Math.round(r.height) }; };
+  const c = document.getElementById('no-gigs-card');
+  const sub = c.querySelector('.no-gigs-slot-subtitle');
+  return {
+    shown: getComputedStyle(c).display !== 'none',
+    title: c.querySelector('.no-gigs-slot-title') ? c.querySelector('.no-gigs-slot-title').textContent : null,
+    line: sub ? sub.textContent : null,
+    fits: sub ? sub.scrollWidth <= sub.clientWidth + 1 : null,
+    boxes: { card: b(c), title: b(c.querySelector('.no-gigs-slot-title')), line: b(sub), book: b(c.querySelector('.no-gigs-book-tile')), photo: b(document.getElementById('home-social-row')), pill: b(document.querySelector('#home-rehearsal-cue .home-alert-pill')) },
+  };
+});
+
+test('HR3 the No Gig encouragement rotates every 10 s while Home stays open (controlled clock); the title, Book a Gig, pill and photo hold still; rehearsal only, booking a gig, canceling the last gig', async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const rich = await J.phone('HR3-rich', [], null, GALAXY_CTX);
+  const dana = await J.phone('HR3-dana', [], null, GALAXY_CTX);
+  await J.startBand(rich, 'Rich', 'rich@example.test', 'Fictional Fridays');
+  await J.join(dana, await J.inviteLink(rich.page), 'Dana', 'dana@example.test', 'Fictional Fridays');
+  await J.openTab(dana.page, 'home', '#home-menu-btn');
+  await dana.page.clock.install();
+  const step = async () => { await dana.page.clock.fastForward(10000); await dana.page.waitForTimeout(1300); return noGigParts(dana.page); };
+  // A full turn of the lines with Home open: each one new, each fits, nothing else moves.
+  let P = await noGigParts(dana.page);
+  assert.ok(P.shown && P.title === 'NO GIG SCHEDULED');
+  const seen = [P.line];
+  for (let i = 0; i < 8; i++) {
+    const Q = await step();
+    assert.notEqual(Q.line, seen[seen.length - 1], 'the line changes after 10 s (' + Q.line + ')');
+    assert.ok(Q.fits, 'fits on one line: ' + Q.line);
+    assert.equal(Q.title, 'NO GIG SCHEDULED', 'the title stays');
+    for (const k of ['card', 'title', 'line', 'book', 'photo']) assert.deepEqual(Q.boxes[k], P.boxes[k], k + ' holds its place');
+    seen.push(Q.line);
+    if (i === 0) await shot(dana.page, 'rotate-1');
+    if (i === 1) await shot(dana.page, 'rotate-2');
+  }
+  assert.equal(new Set(seen).size, 8, 'eight different lines in a turn');
+  assert.equal(seen[8], seen[0], 'then it starts over');
+  // Rehearsal only: the pill appears; the line keeps rotating under it, uncovered.
+  const R = inDays(3);
+  await J.addRehearsal(rich.page, { months: R.months, day: R.day, title: 'Run-through', loc: 'Garage', start: '7', end: '9' });
+  await dana.page.waitForFunction(() => !!document.querySelector('#home-rehearsal-cue .home-alert-pill'), null, { timeout: 15000 });
+  await dana.page.waitForTimeout(800);
+  P = await noGigParts(dana.page);
+  assert.ok(P.boxes.pill.top + P.boxes.pill.h <= P.boxes.card.top, 'the pill stops above the card');
+  let Q = await step();
+  assert.notEqual(Q.line, P.line, 'rehearsal only: still rotating');
+  for (const k of ['card', 'title', 'line', 'book', 'photo', 'pill']) assert.deepEqual(Q.boxes[k], P.boxes[k], 'rehearsal only: ' + k + ' holds its place');
+  await shot(dana.page, 'rotate-rehearsal-only');
+  // Rich books a gig while Dana's Home is open: the countdown takes the card's place.
+  const A = inDays(6);
+  await J.addGig(rich.page, { months: A.months, day: A.day, name: 'Harbor Night', venue: 'Harbor Lights Supper Club', loadin: '5:30', settime: '8' });
+  await dana.page.waitForFunction(() => getComputedStyle(document.getElementById('next-gig-countdown')).display !== 'none', null, { timeout: 15000 });
+  assert.equal((await noGigParts(dana.page)).shown, false, 'booked: No Gig gone');
+  const withGig = await homeState(dana.page);
+  assert.equal(withGig.gigBox.top, P.boxes.card.top, 'the countdown sits exactly where No Gig was');
+  assert.equal(withGig.photo.top, P.boxes.photo.top, 'the photo stays put');
+  // Rich cancels the last gig: No Gig comes back, rotating.
+  const openNamed = async () => {
+    await J.openTab(rich.page, 'cal', '#sc-cal .dc'); await J.toMonth(rich.page, A.months);
+    await rich.page.locator('#sc-cal .dc', { has: rich.page.locator('.dn', { hasText: new RegExp('^' + A.day + '$') }) }).first().click();
+    await rich.page.locator('#cal-drawer .cal-event-detail-card .cal-event-title', { hasText: 'Harbor Night' }).first().click();
+    await rich.page.waitForSelector('#gig-detail-modal.on #oot-gc-box .gc-cancel');
+  };
+  await openNamed();
+  await rich.page.click('#oot-gc-box .gc-cancel'); await rich.page.click('#oot-gc .gc-save');
+  await dana.page.waitForFunction(() => getComputedStyle(document.getElementById('no-gigs-card')).display !== 'none', null, { timeout: 15000 });
+  await dana.page.waitForTimeout(800);
+  P = await noGigParts(dana.page);
+  Q = await step();
+  assert.notEqual(Q.line, P.line, 'after the last gig is canceled: rotating again');
+  for (const k of ['card', 'title', 'line', 'book']) assert.deepEqual(Q.boxes[k], P.boxes[k], 'after cancel: ' + k + ' holds its place');
+  // Book a Gig still opens the booking flow.
+  await dana.page.clock.resume();
+  await dana.page.click('#no-gigs-card .no-gigs-book-tile');
+  await dana.page.waitForSelector('#sc-cal.on .dc');
+  for (const s2 of [rich, dana]) await s2.ctx.close();
 });

@@ -236,32 +236,45 @@ const songsView = (page) => page.evaluate(() => {
   return { tab: on ? on.id.replace(/^sc-/, '') : '', scroll: sc ? Math.round(sc.scrollTop) : 0, search: (document.getElementById('song-search') || {}).value, rows: rows.length, inView, band: (document.querySelector('#oot-band-bar .bb-name') || {}).textContent };
 });
 
-test('HB4 Songs: scroll down a filtered list, tap a song’s album art (YouTube), come back after a 4-minute song: same band, search, row and scroll; a normal close and reopen still lands on Home', async () => {
-  const { rich } = await band();
-  const page = rich.page;
+test('HB4 Songs in a separate practice band with the staging sample songs: filter, scroll, tap Valerie’s album art (YouTube), come back after a 4-minute song: same band, search, row and scroll; a normal close and reopen still lands on Home', async () => {
+  // A separate fictional band (Rich's band is left as it is). Named shortcuts: `samples=1` stands for the
+  // staging build's OOT_STAGING flag; the iTunes artwork lookup is answered by the test with a fixture image.
+  const pat = await J.phone('HB4-pat', [], null, GALAXY_CTX);
+  await J.startBand(pat, 'Pat', 'pat@example.test', 'Practice Room');
+  const page = pat.page;
+  await page.route('https://itunes.apple.com/**', (route) => {
+    const q = decodeURIComponent(new URL(route.request().url()).searchParams.get('term') || '');
+    return route.fulfill({ json: { results: /^Valerie/.test(q) ? [{ trackName: 'Valerie', artistName: 'Amy Winehouse', artworkUrl100: 'https://art.example.test/valerie/100x100bb.jpg' }] : [] } });
+  });
+  await page.route('https://art.example.test/**', (route) => route.fulfill({ path: path.join(path.dirname(new URL(import.meta.url).pathname), 'fixtures', 'media', 'portrait-avery.jpg'), contentType: 'image/jpeg' }));
+  await page.goto(J.appUrl() + '&samples=1'); await J.homeShows(page, 'Practice Room');
   await J.openTab(page, 'songs', '#song-search');
-  const titles = [];
-  for (let i = 1; i <= 14; i++) titles.push('Night Song ' + String(i).padStart(2, '0'));
-  for (const t of titles) await addSong(page, t, 'The Fictions');
-  for (const t of ['Day Tune A', 'Day Tune B', 'Day Tune C']) await addSong(page, t, 'Other Band');
-  await page.fill('#song-search', 'night');
-  await page.waitForFunction(() => document.querySelectorAll('#library-list .song-lib-card').length === 14);
-  // Scroll the list with the finger (wheel) until Night Song 11 is on screen.
-  for (let i = 0; i < 12; i++) {
-    await page.mouse.move(200, 600); await page.mouse.wheel(0, 250); await page.waitForTimeout(200);
-    if ((await songsView(page)).inView.some((t) => /Night Song 11/.test(t))) break;
+  await page.click('#library-list .oot-sample-songs');
+  await page.click('#app-confirm-ok');
+  await page.waitForFunction(() => document.querySelectorAll('#library-list .song-lib-card').length === 20, null, { timeout: 20000 });
+  assert.equal(await page.locator('#library-list .oot-sample-songs').count(), 0, 'offered only while the band has no songs');
+  await page.fill('#song-search', 'e');
+  await page.waitForTimeout(600);
+  const filtered = (await songsView(page)).rows;
+  assert.ok(filtered >= 12 && filtered < 20, 'the search filters the list (' + filtered + ')');
+  // Scroll the list with the finger (wheel) until Valerie is on screen.
+  for (let i = 0; i < 16; i++) {
+    if ((await songsView(page)).inView.some((t) => /Valerie/.test(t))) break;
+    await page.mouse.move(200, 600); await page.mouse.wheel(0, 220); await page.waitForTimeout(250);
   }
+  const valerie = page.locator('#library-list .song-lib-card', { hasText: 'Valerie' });
+  await valerie.locator('.song-cover-box.has-art').waitFor({ timeout: 10000 });
   const before = await songsView(page);
   assert.ok(before.scroll > 200, 'scrolled down (' + before.scroll + ')');
-  assert.ok(before.inView.some((t) => /Night Song 11/.test(t)), 'Night Song 11 on screen');
+  assert.ok(before.inView.some((t) => /Valerie/.test(t)), 'Valerie on screen, with its album art');
   await shot(page, 'hb4-songs-before');
   const seen = [];
   const onReq = (r) => { if (/youtube\.com/.test(r.url())) seen.push(r.url()); };
-  rich.ctx.on('request', onReq);
+  pat.ctx.on('request', onReq);
   await page.clock.install();
-  const [pop] = await Promise.all([rich.ctx.waitForEvent('page', { timeout: 5000 }), page.locator('#library-list .song-lib-card', { hasText: 'Night Song 11' }).locator('.song-art-tap').click()]);
+  const [pop] = await Promise.all([pat.ctx.waitForEvent('page', { timeout: 5000 }), valerie.locator('.song-art-tap').click()]);
   await page.waitForTimeout(300);
-  assert.ok(seen.some((u) => /search_query=Night(%20|\+)Song(%20|\+)11/.test(u)), 'album art opens YouTube for that song');
+  assert.ok(seen.some((u) => /search_query=Valerie(%20|\+)Amy(%20|\+)Winehouse/.test(u)), 'album art opens the song’s YouTube link');
   // Away for a 4-minute song (the old 3-minute limit dropped this return on Home).
   await leaveApp(page);
   await pop.close();
@@ -269,13 +282,13 @@ test('HB4 Songs: scroll down a filtered list, tap a song’s album art (YouTube)
   await comeBack(page);
   await page.clock.runFor(6000);
   const after = await songsView(page);
-  rich.ctx.off('request', onReq);
+  pat.ctx.off('request', onReq);
   assert.equal(after.tab, 'songs', 'back on Songs');
-  assert.equal(after.band, 'Fictional Fridays', 'same band');
-  assert.equal(after.search, 'night', 'same search');
-  assert.equal(after.rows, 14, 'same filtered list');
+  assert.equal(after.band, 'Practice Room', 'same band');
+  assert.equal(after.search, 'e', 'same search');
+  assert.equal(after.rows, filtered, 'same filtered list');
   assert.ok(Math.abs(after.scroll - before.scroll) <= 4, 'same scroll (' + after.scroll + ' vs ' + before.scroll + ')');
-  assert.ok(after.inView.some((t) => /Night Song 11/.test(t)), 'the song tapped is still on screen');
+  assert.ok(after.inView.some((t) => /Valerie/.test(t)), 'the song tapped is still on screen');
   await shot(page, 'hb4-songs-after-youtube');
   // Later the person closes the app normally and opens it again: Home, as always.
   await page.clock.runFor(15000);
@@ -284,27 +297,28 @@ test('HB4 Songs: scroll down a filtered list, tap a song’s album art (YouTube)
   await comeBack(page);
   await page.clock.runFor(3000);
   assert.equal((await songsView(page)).tab, 'home', 'a normal close and reopen lands on Home');
-  // The phone dropped the app while it was away (a reload): Songs comes back too.
+  // The phone dropped the app while it was away (a reload): Songs and the search come back.
   await page.clock.resume();
   await J.openTab(page, 'songs', '#song-search');
-  await page.fill('#song-search', 'night');
-  await page.waitForFunction(() => document.querySelectorAll('#library-list .song-lib-card').length === 14);
-  const [pop2] = await Promise.all([rich.ctx.waitForEvent('page', { timeout: 5000 }), page.locator('#library-list .song-lib-card', { hasText: 'Night Song 03' }).locator('.song-art-tap').click()]);
+  await page.fill('#song-search', 'e');
+  await page.waitForTimeout(600);
+  const [pop2] = await Promise.all([pat.ctx.waitForEvent('page', { timeout: 5000 }), page.locator('#library-list .song-lib-card').first().locator('.song-art-tap').click()]);
   await leaveApp(page); await pop2.close();
   await page.waitForTimeout(1600);
   await page.reload();
-  await J.homeShows(page, 'Fictional Fridays').catch(() => {});
+  await J.homeShows(page, 'Practice Room').catch(() => {});
   await page.waitForTimeout(5000);
   const reloaded = await songsView(page);
-  console.log('RELOADED', JSON.stringify(reloaded));
   assert.equal(reloaded.tab, 'songs', 'after the phone dropped the app: back on Songs');
-  assert.equal(reloaded.search, 'night', 'after the phone dropped the app: same search');
+  assert.equal(reloaded.search, 'e', 'after the phone dropped the app: same search');
+  assert.equal(reloaded.band, 'Practice Room');
   // A fresh launch (a new window of the app, no link pending) opens on Home.
-  const fresh = await rich.ctx.newPage();
-  await fresh.goto(J.appUrl()); await J.homeShows(fresh, 'Fictional Fridays');
+  const fresh = await pat.ctx.newPage();
+  await fresh.goto(J.appUrl()); await J.homeShows(fresh, 'Practice Room');
   await fresh.waitForTimeout(2500);
   assert.equal((await songsView(fresh)).tab, 'home', 'a fresh launch opens on Home');
   await fresh.close();
+  await pat.ctx.close();
 });
 
 test('HB5 Home social links: the leader sets the band’s Facebook and Instagram; Home shows them on the photo; each opens its page and coming back lands on Home as left', async () => {
@@ -312,8 +326,13 @@ test('HB5 Home social links: the leader sets the band’s Facebook and Instagram
   const page = rich.page;
   await goHome(page);
   assert.equal(await page.locator('#oot-home-photo .oot-home-links a').count(), 0, 'no links until the band has some');
+  // The leader sees where they go: a + Social links pill on the photo, and Home ⋮ → Add social links.
+  assert.ok(await page.isVisible('#oot-home-photo .oot-links-add'), '+ Social links on the photo for the leader');
   await page.click('#home-menu-btn');
-  await page.locator('button:visible', { hasText: 'Band links (Facebook, Instagram)' }).click();
+  assert.ok(await page.locator('button:visible', { hasText: 'Add social links' }).count(), 'Home ⋮ → Add social links');
+  await page.click('#home-menu-btn'); // the ⋮ again closes its menu
+  await page.waitForSelector('#home-menu-popup', { state: 'detached' });
+  await page.click('#oot-home-photo .oot-links-add');
   await page.fill('#oot-links .links-fb', 'instagram.com/wrong');
   await page.fill('#oot-links .links-ig', '@fictionalfridays');
   await page.click('#oot-links .links-save');
@@ -321,6 +340,9 @@ test('HB5 Home social links: the leader sets the band’s Facebook and Instagram
   await page.fill('#oot-links .links-fb', 'facebook.com/fictionalfridays');
   await page.click('#oot-links .links-save');
   await page.waitForSelector('#oot-home-photo .oot-home-links .oot-link-ig', { state: 'visible', timeout: 15000 });
+  assert.equal(await page.locator('#oot-home-photo .oot-links-add').count(), 0, 'the add pill gives way to the icons');
+  assert.equal(await page.getAttribute('#oot-home-photo .oot-link-fb', 'aria-label'), 'Fictional Fridays on Facebook');
+  assert.equal(await page.getAttribute('#oot-home-photo .oot-link-ig', 'aria-label'), 'Fictional Fridays on Instagram');
   assert.equal(await page.getAttribute('#oot-home-photo .oot-link-fb', 'href'), 'https://facebook.com/fictionalfridays');
   assert.equal(await page.getAttribute('#oot-home-photo .oot-link-ig', 'href'), 'https://www.instagram.com/fictionalfridays/');
   await shot(page, 'hb5-home-links');
@@ -357,6 +379,7 @@ test('HB6 switching band clears return points: a pending YouTube return and a Ba
   await J.switchBand(page, 'Fictional Fridays');
   // Arm a YouTube return in Fictional Fridays' Songs, then switch band before leaving.
   await J.openTab(page, 'songs', '#song-search');
+  if (!(await page.locator('#library-list .song-lib-card').count())) await addSong(page, 'Harbor Lights', 'The Fictions');
   const [pop] = await Promise.all([rich.ctx.waitForEvent('page', { timeout: 5000 }), page.locator('#library-list .song-art-tap').first().click()]);
   await pop.close();
   await J.switchBand(page, 'Second Set');
