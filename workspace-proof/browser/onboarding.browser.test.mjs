@@ -192,7 +192,7 @@ test('OB1 Rich and Mary each start a band from a blank phone; Rich invites his d
   await openTab(dex.page, 'band', '#band-roster-menu-btn');
   await dex.page.click('#band-roster-menu-btn');
   await dex.page.locator('.songs-sheet-btn', { hasText: 'Invite a musician' }).click();
-  await waitForToast(dex.page, (t) => t.text.startsWith('Only the band owner can invite musicians'));
+  await waitForToast(dex.page, (t) => t.text.startsWith('Only the bandleader (owner or admin) can invite musicians'));
   await dex.page.evaluate(() => { document.querySelectorAll('.songs-sheet-backdrop, #songs-sheet-backdrop').forEach((e) => e.remove()); });
 
   // Rich makes a setlist and sends it to band chat; Dex receives it.

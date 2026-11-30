@@ -18759,7 +18759,24 @@ body.oot-band-mode #home-social-row:has(#oot-home-photo)::after{content:none !im
 #oot-home-photo .oot-home-photo-add b{font-family:'Russo One',sans-serif;font-size:14px;color:#f5c518;letter-spacing:.5px;}
 #oot-home-photo .oot-home-photo-empty{font-family:'Russo One',sans-serif;font-size:12px;color:#6f86ab;padding:0 16px;text-align:center;}
 #oot-home-photo .oot-home-photo-change{position:absolute !important;right:8px !important;bottom:8px !important;left:auto !important;top:auto !important;margin:0 !important;z-index:4;white-space:nowrap;padding:7px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.75);background:rgba(8,14,28,.78);color:#fff;font-size:12px;font-weight:700;font-family:'Exo 2',sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.45);cursor:pointer;}
-#oot-band-logo{display:block;max-height:64px;max-width:60%;margin:6px auto 0;object-fit:contain;position:relative;z-index:7;}
+#oot-home-logo{position:absolute;left:0;right:0;bottom:112px;z-index:7;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;}
+#oot-home-logo > *{pointer-events:auto;}
+/* Private bands: the top Home panel keeps its band colours in either theme, so its white text stays readable. */
+body.oot-band-mode #sc-home .hero.home-hero-with-controls{background:linear-gradient(160deg,#2b8cf0 0%,#1258c9 55%,#0b3a8c 100%) !important;}
+body.light.oot-band-mode #sc-home .hero .hero-tagline{color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;}
+body.light.oot-band-mode #no-gigs-card .no-gigs-slot-title{color:#0d2050 !important;-webkit-text-fill-color:#0d2050 !important;text-shadow:none !important;}
+#oot-band-logo{display:block;max-height:64px;max-width:60%;object-fit:contain;}
+#oot-home-logo .oot-logo-btn{padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.75);background:rgba(8,14,28,.72);color:#fff;font-size:12px;font-weight:700;font-family:'Exo 2',sans-serif;cursor:pointer;}
+#oot-home-logo .oot-logo-add{border-style:dashed;}
+#oot-band-bar button.bb-mark{border:0;padding:0;cursor:pointer;position:relative;}
+#oot-band-bar .bb-plus{position:absolute;right:-4px;bottom:-4px;width:14px;height:14px;border-radius:50%;background:#fff;color:#0d2050;font-style:normal;font-size:12px;line-height:14px;font-weight:700;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.5);}
+.oot-first{margin:0 0 10px;padding:12px;border-radius:12px;border:1px dashed rgba(245,197,24,.6);background:rgba(245,197,24,.06);color:#e8f0ff;font-size:13px;line-height:1.45;}
+.oot-first b{color:#f5c518;}
+.oot-first .onb-primary{margin-top:10px;}
+body.light .oot-first{background:#fff8e1;color:#1a2a4a;border-color:#c99a00;}
+body.light .oot-first b{color:#7a5a00;}
+body.light .oot-first .onb-muted{color:#44556f !important;}
+body.oot-band-mode #contacts-pill .contact-icon-img::after{content:'☎';display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-size:22px;color:#f5c518;}
 /* Private bands: which band am I in? One bar above every main screen. */
 #oot-band-bar{display:none;}
 body.oot-band-mode #oot-band-bar{display:flex;flex-shrink:0;align-items:center;gap:8px;padding:6px 10px;background:#081428;border-bottom:1px solid rgba(74,158,255,.28);min-height:40px;box-sizing:border-box;}
@@ -18842,7 +18859,7 @@ body.oot-band-mode #oot-band-bar{display:flex;flex-shrink:0;align-items:center;g
 body.oot-band-mode #sc-home .hero-l{display:none !important;}
 body.oot-band-mode .oot-hero-logo,body.oot-band-mode .songs-hero-logo,body.oot-band-mode .songs-sheet-logo{visibility:hidden !important;}
 body.oot-band-mode .home-band-backdrop,body.oot-band-mode #home-band-backdrop{display:none !important;}
-body.oot-band-mode #contacts-pill .contact-icon-img img{visibility:hidden !important;}
+body.oot-band-mode #contacts-pill .contact-icon-img img{display:none !important;}
 body.oot-band-mode img[src^="Logo.png"],body.oot-band-mode img[src^="logo.jpg"],body.oot-band-mode img[src*="band_image_"],body.oot-band-mode img[src^="contact_icon"],body.oot-band-mode img[src^="band_group_chat"]{visibility:hidden !important;}
 body.oot-band-mode #ann-bell{display:none !important;}
 body.oot-band-mode #home-social-row{background-image:none !important;background:linear-gradient(135deg,#0f2246,#081428) !important;min-height:120px !important;justify-content:center !important;align-items:center !important;}
@@ -29889,7 +29906,7 @@ function _ootOnbEnterBand(bandId, membership, bandName, info){
   }
   // Keep the account's band list current (a band just created or joined; Switch band and the band bar use it).
   try { if(OOT_ONB.user) window.OOT_BAND_SETUP.myBands(db, OOT_ONB.user.uid).then(function(bands){ OOT_ONB.bands = bands; try { _ootRenderBandBar(); } catch(e){} try { _ootDraftsForgetLostBands(); } catch(e){} try { _ootListenNotices(); _ootRenderNoticeBadges(); } catch(e){} }, function(){}); } catch(e){}
-  if(info.created) setTimeout(function(){ toast('Welcome to ' + bandName + '! Invite your bandmates from Mates → ⋮ → Invite a musician.', {tone:'success', duration:6000}); }, 600);
+  if(info.created) setTimeout(function(){ toast('Welcome to ' + bandName + '! Invite your bandmates from Mates → Invite a musician.', {tone:'success', duration:6000}); }, 600);
   else if(info.joined) setTimeout(function(){ toast('You joined ' + bandName + '.', {tone:'success', duration:4000}); }, 600);
 }
 function _ootAccountSignOut(){
@@ -29907,7 +29924,7 @@ function _ootOpenBandChooser(){
 function _ootCanInvite(){ var r = _ootMyBandRole(); return r === 'owner' || r === 'admin'; }
 function _ootOpenInviteSheet(){
   if(!_ootIsBandMode()){ toast('Send Invite coming soon', {tone:'info'}); return; }
-  if(!_ootCanInvite()){ toast('Only the band owner can invite musicians. Ask them for an invitation link.', {tone:'info', duration:5000}); return; }
+  if(!_ootCanInvite()){ toast('Only the bandleader (owner or admin) can invite musicians. Ask them for an invitation link.', {tone:'info', duration:5000}); return; }
   var st = _ootSetlistStore();
   var bandId = st.bandId;
   var ov = document.getElementById('oot-invite');
@@ -29961,6 +29978,7 @@ function _ootOpenInviteSheet(){
 /** Private bands: neutral look (no Out of Time logo, photo, tagline, social links). */
 function _ootApplyBandChrome(){
   document.body.classList.add('oot-band-mode');
+  try { var _sub = document.getElementById('songs-hero-sub'); if(_sub) _sub.textContent = 'YOUR BAND\'S SONGS'; } catch(e){}
   try { _ootListenBranding(); _ootRenderBandHomeImages(); } catch(e){}
   try { _ootRenderBandBar(); } catch(e){}
   try { _ootListenNotices(); _ootRenderNoticeBadges(); } catch(e){}
@@ -30029,11 +30047,18 @@ function _ootRenderBandHomeImages(){
   }
   var hero = document.querySelector('#sc-home .hero');
   if(hero){
-    var logo = document.getElementById('oot-band-logo');
+    var ls = document.getElementById('oot-home-logo');
+    if(!ls){ ls = document.createElement('div'); ls.id = 'oot-home-logo'; var tg = hero.querySelector('.hero-tagline'); hero.insertBefore(ls, tg); }
+    var adminL = _ootIsBandAdmin();
     if(_ootBrand.logoSrc){
-      if(!logo){ logo = document.createElement('img'); logo.id = 'oot-band-logo'; logo.alt = 'Band logo'; var tg = hero.querySelector('.hero-tagline'); hero.insertBefore(logo, tg); }
-      logo.src = _ootBrand.logoSrc;
-    } else if(logo) logo.remove();
+      ls.setAttribute('data-state', 'logo');
+      ls.innerHTML = '<img id="oot-band-logo" alt="Band logo" src="' + _ootBrand.logoSrc + '">' + (adminL ? '<button type="button" class="oot-logo-btn">Change band logo</button>' : '');
+    } else if(adminL){
+      ls.setAttribute('data-state', 'empty');
+      ls.innerHTML = '<button type="button" class="oot-logo-btn oot-logo-add">+ Add band logo</button>';
+    } else { ls.setAttribute('data-state', 'none'); ls.innerHTML = ''; }
+    var lb = ls.querySelector('.oot-logo-btn');
+    if(lb) lb.onclick = function(e){ e.stopPropagation(); _ootOpenMediaEditor('logo'); };
   }
 }
 
@@ -30883,13 +30908,18 @@ function _ootRenderBandBar(){
   var bands = (typeof OOT_ONB !== 'undefined' && OOT_ONB.user && OOT_ONB.bands) ? OOT_ONB.bands : null;
   var logo = (_ootBrand && _ootBrand.logoSrc) ? _ootBrand.logoSrc : '';
   bar.setAttribute('data-band', _ootBandIdNow());
-  bar.innerHTML = '<span class="bb-mark' + (logo ? ' has-logo' : '') + '" aria-hidden="true">' + (logo ? '<img alt="" src="' + logo + '">' : _ootE(window.OOT_BAND_FLYER ? window.OOT_BAND_FLYER.initials(name) : '')) + '</span>' +
+  var canLogo = _ootIsBandAdmin();
+  var markInner = (logo ? '<img alt="" src="' + logo + '">' : _ootE(window.OOT_BAND_FLYER ? window.OOT_BAND_FLYER.initials(name) : '')) + (canLogo && !logo ? '<i class="bb-plus" aria-hidden="true">+</i>' : '');
+  bar.innerHTML = (canLogo ? '<button type="button" class="bb-mark' + (logo ? ' has-logo' : '') + '" aria-label="' + (logo ? 'Change band logo' : 'Add band logo') + '" title="' + (logo ? 'Change band logo' : 'Add band logo') + '">' + markInner + '</button>'
+      : '<span class="bb-mark' + (logo ? ' has-logo' : '') + '" aria-hidden="true">' + markInner + '</span>') +
     '<span class="bb-name" title="' + _ootE(name) + '">' + _ootE(name) + '</span>' +
     (roleText ? '<span class="bb-role">' + roleText + '</span>' : '') +
     (bands ? '<button type="button" class="bb-switch" aria-label="' + (bands.length > 1 ? 'Switch band (now ' + _ootE(name) + ')' : 'Your bands') + '">' + (bands.length > 1 ? 'Switch' : 'Bands') + '</button>' : '');
   bar.setAttribute('aria-label', 'Current band: ' + name + (roleText ? ' (' + roleText + ')' : ''));
   var sw = bar.querySelector('.bb-switch');
   if(sw) sw.onclick = function(){ _ootOpenBandChooser(); };
+  var mk = bar.querySelector('button.bb-mark');
+  if(mk) mk.onclick = function(){ _ootOpenMediaEditor('logo'); };
   try { _ootRenderNoticeBadges(); } catch(e){}
 }
 /** Portrait for a roster member (band mode): data URL once loaded, '' meanwhile. */
@@ -38886,6 +38916,11 @@ function rSets() {
     empty.style.cssText = 'color:#aaa;font-style:italic;padding:8px';
     empty.textContent = _ootSetlistsError ? ('Setlists unavailable — ' + _ootSetlistErrorText(_ootSetlistsError)) : (_ootSetlistsLoading ? 'Loading setlists…' : 'No setlists yet.');
     empty.setAttribute('data-setlists-state', _ootSetlistsError ? 'error' : (_ootSetlistsLoading ? 'loading' : 'empty'));
+    if(_ootIsBandMode() && !_ootSetlistsError && !_ootSetlistsLoading){
+      empty.className = 'oot-first'; empty.style.cssText = '';
+      empty.innerHTML = '<b>No setlists yet.</b> A setlist is the running order for a gig or rehearsal. Add songs first (Songs tab), or create the setlist now and add songs to it.<button type="button" class="onb-primary oot-first-setlist">+ Add Setlist</button>';
+      empty.querySelector('.oot-first-setlist').onclick = function(){ if(typeof nwSL === 'function') nwSL(); };
+    }
     el.appendChild(empty);
     return;
   }
@@ -41709,6 +41744,17 @@ function rBand() {
   el.innerHTML = '';
   var countEl = document.getElementById('ml-count');
   if(countEl) countEl.textContent = members.length ? ('— ' + members.length + ' member' + (members.length===1?'':'s')) : '';
+  // Private bands: inviting is visible right here (also under Mates ⋮).
+  if(_ootIsBandMode()){
+    var inv = document.createElement('div'); inv.className = 'oot-first'; inv.id = 'oot-mates-invite';
+    var alone = members.filter(function(m){ return (m.status || 'active') === 'active'; }).length <= 1;
+    if(_ootCanInvite()){
+      inv.innerHTML = (alone ? '<b>It\'s just you so far.</b> ' : '') + 'Bandmates join with their own account and see the schedule, setlists and chat. <span class="onb-muted" style="display:block;margin-top:4px">To save a venue, sound tech or promoter\'s details without them joining, open <b>Contacts</b> below and tap <b>+ Add Contact</b>.</span>' +
+        '<button type="button" class="onb-primary oot-invite-btn">Invite a musician</button>';
+      inv.querySelector('.oot-invite-btn').onclick = function(){ _ootOpenInviteSheet(); };
+    } else inv.innerHTML = 'Want someone added to ' + _ootE(_ootBandName()) + '? Ask the bandleader to send them an invitation link.';
+    el.appendChild(inv);
+  }
   members.forEach(function(m, idx){
     var _bandCardPal = _bandMemberCardPalette(idx);
     if(cardStates['mem_'+m.id] === undefined) cardStates['mem_'+m.id] = true; // collapsed
@@ -42044,7 +42090,9 @@ function rContacts() {
   var el=document.getElementById('contacts-list');if(!el)return;
   el.innerHTML='';
   if(!contacts.length){
-    el.innerHTML='<div style="color:#aaa;font-style:italic;padding:8px;font-size:13px;">No contacts yet.</div>';
+    el.innerHTML = _ootIsBandMode()
+      ? '<div class="oot-first" data-contacts-state="empty"><b>No contacts yet.</b> Venues, sound techs, promoters — people you call. Contacts don\'t join the band; to add a bandmate, use <b>Invite a musician</b> above. Tap <b>+ Add Contact</b> to save one.</div>'
+      : '<div style="color:#aaa;font-style:italic;padding:8px;font-size:13px;">No contacts yet.</div>';
     return;
   }
   contacts.forEach(function(c){
@@ -42787,7 +42835,8 @@ function rLib() {
   if(!songs.length){
     el.innerHTML = (library.length || q)
       ? '<div class="song-no-results">No songs match your search.</div>'
-      : '<div class="song-no-results" data-library-state="empty">No songs yet. Use ⋮ → Add New Song to add your first song.</div>';
+      : (_ootIsBandMode() ? '<div class="song-no-results oot-first" data-library-state="empty"><b>No songs yet.</b> Add the songs your band plays; then build setlists from them.<button type="button" class="onb-primary oot-first-song" onclick="showAddSongForm()">+ Add New Song</button></div>'
+        : '<div class="song-no-results" data-library-state="empty">No songs yet. Use ⋮ → Add New Song to add your first song.</div>');
     return;
   }
   songs.forEach(function(s){
@@ -43694,6 +43743,12 @@ function clM(id){
   }
   if(el) el.classList.remove('on');
 }
+// A form's close (×) button must not take focus from a text field when pressed: the form
+// re-lays itself out for the keyboard as focus leaves, which moved the × away mid-tap and
+// left the form open (found on the Add Contact form at phone width).
+document.addEventListener('mousedown', function(e){
+  try { if(e.target && e.target.closest && e.target.closest('.ov .moh button, .ov .mot + button')) e.preventDefault(); } catch(err){}
+}, true);
 document.querySelectorAll('.ov').forEach(function(o){o.addEventListener('click',function(e){
   if(e.target===this){
     if(this.id === 'band-image-modal'){ closeBandImageModal(); }

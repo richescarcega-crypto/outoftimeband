@@ -785,3 +785,47 @@ Rich uploaded Out of Time's six-person artwork to a staging band and found three
 - [ ] **HP-P5** **Choose a file** opens Android's file browser. Pick an image from Downloads, save. Does Dropbox appear in that browser's menu? (Only claim direct Dropbox selection if it does.)
 - [ ] **HP-P6** Close the app fully, reopen: same photo and framing.
 
+## First-time bandleader (Rich's Galaxy walkthrough as a new owner, 2026-11-30)
+
+### Milestone A — logo, invite, empty screens (built)
+
+| Rich got stuck | Traced | Now |
+|---|---|---|
+| Saw the band's initials, no way to add a logo | The logo editor was only under Mates ⋮ → Band logo | The initials in the band bar are the **Add band logo** button (small + badge) for owners/admins. Home shows **+ Add band logo** above the band name; after upload, the logo with **Change band logo**. Kept separate from the Home photo. |
+| New owner, one-person roster: where's Invite? | Only under Mates ⋮ | Mates shows "It's just you so far. Bandmates join with their own account…" and an **Invite a musician** button, with the difference from **Add Contact** spelled out. Members see "Ask the bandleader…". Menu shortcut kept. |
+| Blank Songs, Setlists, Contacts | Songs had "No songs yet. Use ⋮ → Add New Song…" in small italic. Setlists said "No setlists yet." Contacts said "No contacts yet." inside a collapsed panel. | Each empty screen says what it's for and has its first action: **+ Add New Song**, **+ Add Setlist**, and (in Contacts) what a contact is plus **+ Add Contact**. |
+
+**Found and fixed while testing:**
+- **Light theme, private bands:** the top Home panel turned near-white, so "You: Rich Rocker" and the band name (white) and "NO GIG SCHEDULED" (white) were unreadable. The Home panel now keeps its band colours in either theme; the no-gig title is dark in light theme. (r968's light theme unchanged; still worth an iPhone/Galaxy look.)
+- **Add Contact form:** tapping × left the form open. Pressing × took focus from the text field; the form re-laid itself out for the keyboard, and the release landed on the Email field. Close buttons in the app's forms no longer take focus when pressed.
+- **Songs header:** showed Out of Time's tagline "DANCEABLE CLASSIC ROCK" in other bands. Now "YOUR BAND'S SONGS".
+- **Contacts panel icon:** a blank white box in private bands. Now ☎.
+- **Welcome and invite wording:** the welcome message no longer sends people through ⋮. "Only the band owner can invite" → "Only the bandleader (owner or admin)…" (admins can invite).
+
+**Test FS1** (412×915 phone, dark and light themes via Home ⋮ → Display Mode, only visible actions):
+- empty Home, Mates, Songs and Setlists show their first actions, readable (contrast ≥ 4.5)
+- logo from the initials (cancel, then add) and from Home; band bar and Home update
+- invite from the visible button: create, copy, reopen shows it active
+- Contacts: open, cancel, save
+- song: cancel, save, the empty state goes
+- setlist: cancel, create
+- reopen: everything persists
+- a musician who joins sees "Ask the bandleader…" and the logo, but no logo or invite controls
+- a second band shows initials and Add band logo; switching back shows the logo
+
+**Screenshots:** [samples/firstsession/](samples/firstsession/)
+
+### Milestone B — menu audit and the whole first session (next)
+
+- Every ⋮ menu (Home, Calendar, Songs, Setlists, Chat, Mates, Contacts, Pay, and in editors/records): who sees each item, what it does, whether that matches its label, and dismissal, confirmations and readability.
+- Already seen: the ⋮ buttons in the screen headers are low-contrast (dark circle on a dark header).
+- Calendar booking and Pay actions after a musician joins and after switching bands.
+
+### Physical phone (pending — Rich's Galaxy on `oot-staging`)
+
+- [ ] **FS-P1** Tap the initials (top left) → logo chooser; add a logo; it shows in the band bar and on Home; close and reopen the app.
+- [ ] **FS-P2** Mates → **Invite a musician** (on the screen) → create → Copy or Share.
+- [ ] **FS-P3** Songs, Setlists, Contacts empty screens: is each first action obvious? Add one of each.
+- [ ] **FS-P4** Add Contact → tap × with the keyboard up: does it close?
+- [ ] **FS-P5** Home ⋮ → Display Mode → Light: is everything on Home, Mates, Songs and Setlists readable?
+
