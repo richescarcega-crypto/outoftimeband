@@ -1,0 +1,265 @@
+// Browser tests: one gig from booking to show night (private band, Galaxy width with Chrome's bar, 412 × 770).
+// The acceptance story: the venue moves Saturday's gig to Sunday and changes load-in. The leader makes the change
+// once, sees what else needs attention, and a bandmate opens the app and knows when and where to show up.
+// Local emulators, a fictional band, fictional events; everything through the screens.
+//
+// Shortcuts that remain (named, per CLAUDE.md):
+//   - `?accounts=1` and the emulator test build; phones are emulated with Playwright;
+//   - show day is reached with Playwright's clock on the phones (set to Sunday morning);
+//   - the phone's Back button is Playwright's page.goBack();
+//   - Firestore is read directly (rules off) only to check what was stored. Nothing is written that way.
+//
+// Screenshots: OOT_WRITE_GIGFLOW_SAMPLES=1 writes them to docs/audit/2026-11-29-app-audit/samples/gigflow/.
+// Run with: npm run test:browser
+
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
+import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
+import { configureHarness, waitForToast } from './app-page.mjs';
+import { journeys } from './journeys.mjs';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+let testEnv, server, browser;
+const J = journeys(() => server);
+const CTX = { viewport: { width: 412, height: 770 }, deviceScaleFactor: 2.625, isMobile: true, hasTouch: true };
+const OUT = process.env.OOT_WRITE_GIGFLOW_SAMPLES === '1' ? path.join(REPO_ROOT, 'docs', 'audit', '2026-11-29-app-audit', 'samples', 'gigflow') : fs.mkdtempSync(path.join(os.tmpdir(), 'oot-gigflow-'));
+
+before(async () => {
+  if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
+  fs.mkdirSync(OUT, { recursive: true });
+  testEnv = await initTestEnv();
+  server = await startTestAppServer({ projectId: PROJECT_ID, firestorePort: FIRESTORE.port, authPort: AUTH.port });
+  browser = await chromium.launch();
+  configureHarness({ browser, origin: server.origin });
+});
+after(async () => {
+  if (browser) await browser.close();
+  if (server) await server.close();
+  if (testEnv) await testEnv.cleanup();
+});
+
+const hideToast = (page) => page.evaluate(() => { for (const id of ['app-toast', 'app-banner']) { const t = document.getElementById(id); if (t) t.style.display = 'none'; } });
+const shot = async (page, name) => { await hideToast(page); await page.waitForTimeout(300); await page.screenshot({ path: path.join(OUT, name + '.png') }); };
+const phoneBack = async (page) => { await page.goBack({ waitUntil: 'commit' }).catch(() => {}); await page.waitForTimeout(700); };
+const ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const monthsFrom = (d) => { const n = new Date(); return (d.getFullYear() - n.getFullYear()) * 12 + d.getMonth() - n.getMonth(); };
+async function openDay(page, d) {
+  await J.openTab(page, 'cal', '#sc-cal .dc');
+  await J.toMonth(page, monthsFrom(d));
+  await page.locator('#sc-cal .dc', { has: page.locator('.dn', { hasText: new RegExp('^' + d.getDate() + '$') }) }).first().click();
+  await page.waitForTimeout(500);
+}
+const drawerTitles = (page) => page.evaluate(() => Array.from(document.querySelectorAll('#cal-drawer .cal-event-detail-card .cal-event-title')).map((e) => e.innerText.trim()));
+
+test('GF1 Saturday → Sunday: book, setlist, flyer; the venue moves the show and load-in; the leader changes it once and sees what needs attention (the flyer); Dana is told, confirms, and on Sunday knows when and where; Edit gig from every door', async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const rich = await J.phone('GF1-rich', [], null, CTX);
+  const dana = await J.phone('GF1-dana', [], null, CTX);
+  await J.startBand(rich, 'Rich', 'rich@example.test', 'Fictional Fridays');
+  await J.join(dana, await J.inviteLink(rich.page), 'Dana', 'dana@example.test', 'Fictional Fridays');
+  const page = rich.page;
+  const bandId = await page.evaluate(() => _ootBandIdNow());
+  // The next Saturday at least two days out, and the Sunday after it.
+  const sat = new Date(); sat.setHours(12, 0, 0, 0); sat.setDate(sat.getDate() + 2); while (sat.getDay() !== 6) sat.setDate(sat.getDate() + 1);
+  const sun = new Date(sat); sun.setDate(sat.getDate() + 1);
+
+  // 1. Book it, with the venue and times; attach a setlist; make a flyer.
+  await J.addGig(page, { months: monthsFrom(sat), day: sat.getDate(), name: 'Harbor Night', venue: 'Harbor Lights Supper Club', street: '200 Pier Road', city: 'Port Fiction', loadin: '5:30', sc: '6:45', settime: '7:30' });
+  await openDay(page, sat);
+  await page.click('#cal-drawer .r633-setlist-pill');
+  await page.waitForSelector('#app-prompt-ok', { state: 'visible' });
+  await page.click('#app-prompt-ok');
+  await page.waitForSelector('#sc-sets.on', { timeout: 15000 });
+  await openDay(page, sat);
+  await page.click('#cal-drawer .r633-flyer-pill');
+  await page.waitForSelector('#oot-flyer .fly-canvas');
+  await page.click('#oot-flyer .fly-save');
+  await waitForToast(page, (t) => t.text === 'Flyer saved');
+  await page.click('#oot-flyer .fly-close');
+  const gigId = Object.entries(await listDocs(testEnv, `bands/${bandId}/events`)).find(([, e]) => e.title === 'Harbor Night')[0];
+
+  // 2. The venue moves it to Sunday and load-in to 5:00. Rich: Home → Next Gig → ✎ Edit gig → change → Save.
+  await J.openTab(page, 'home', '#next-gig-countdown');
+  await page.click('#next-gig-countdown');
+  await page.click('#cal-drawer .cal-ev-edit');
+  await page.waitForSelector('#gig-detail-modal.on #gd-date');
+  await page.fill('#gd-date', ymd(sun));
+  await page.fill('#gd-loadin', '5:00'); await page.locator('#gd-loadin').blur();
+  await page.click('#r366-gig-save');
+  // One review: what changed, who's told, what else needs attention.
+  await page.waitForSelector('#oot-edit-review .er-save');
+  await page.waitForFunction(() => !/Checking the flyer/.test(document.querySelector('#oot-edit-review .er-attn-list').innerText), null, { timeout: 10000 });
+  const review = (await page.innerText('#oot-edit-review')).replace(/\s+/g, ' ');
+  const satP = sat.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  const sunP = sun.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  assert.ok(review.includes('Date: ' + satP + ' → ' + sunP), 'the date change: ' + review);
+  assert.ok(review.includes('Load-in: 5:30 PM → 5:00 PM'), 'the load-in change');
+  assert.match(review, /Flyer still shows the old date/, 'the flyer needs updating');
+  assert.match(review, /Flyer still shows the old date\. After saving/, 'plain wording, no garbled reason text');
+  const satT = sat.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  assert.ok(review.includes('stays linked to this gig and is renamed “Harbor Night · ' + sunP + '”'), 'the setlist name follows the date: ' + review);
+  assert.equal(await page.innerText('#oot-edit-review .er-save'), 'Save and tell 1 bandmate');
+  await shot(page, 'gf1-review-save-and-tell');
+  await page.fill('#oot-edit-review .er-note', 'The venue moved us to Sunday');
+  await page.click('#oot-edit-review .er-save');
+  await waitForToast(page, (t) => t.text === 'Saved — 1 bandmate told');
+  await page.waitForTimeout(1200);
+  // The Calendar follows it; the old date is empty; its card says the flyer needs updating.
+  assert.deepEqual(await drawerTitles(page), ['Harbor Night'], 'Sunday shows it');
+  const ev = (await listDocs(testEnv, `bands/${bandId}/events`))[gigId];
+  assert.equal(ev.date, ymd(sun), 'the same event, on Sunday');
+  assert.equal((await listDocs(testEnv, `bands/${bandId}/gigdetails`))[gigId].loadin, '5:00 PM');
+  await page.waitForSelector('#cal-drawer .cal-ev-attn', { timeout: 10000 });
+  assert.match(await page.innerText('#cal-drawer .cal-ev-attn'), /^⚠ Flyer still shows the old date — Update flyer$/);
+  assert.ok((await page.innerText('#cal-drawer')).includes('VIEW SETLIST') || (await page.$$eval('#cal-drawer .r633-setlist-pill, #cal-drawer .r633-gig-action-pill', (b) => b.map((x) => x.innerText))).some((t) => /Harbor Night/.test(t)), 'the setlist is still with the gig');
+  await shot(page, 'gf1-moved-flyer-needs-update');
+  // Update the flyer from that line: the flyer shows what changed; a revised copy picks up Sunday.
+  await page.click('#cal-drawer .cal-ev-attn');
+  await page.waitForSelector('#oot-flyer .fly-review');
+  await page.click('#oot-flyer .fly-revise');
+  assert.match(await page.inputValue('#oot-flyer .fly-text[data-key="date"]'), new RegExp(sun.toLocaleDateString('en-US', { weekday: 'long' }).slice(0, 3), 'i'));
+  await page.click('#oot-flyer .fly-save');
+  await waitForToast(page, (t) => /New flyer version saved/.test(t.text));
+  await page.click('#oot-flyer .fly-close');
+  _flyerDone: {
+    await openDay(page, sat);
+    assert.ok(!(await drawerTitles(page)).includes('Harbor Night'), 'gone from Saturday');
+    await page.locator('#evm.on [onclick="clM(\'evm\')"]').first().click().catch(() => {});
+    await openDay(page, sun);
+    await page.waitForTimeout(1500);
+    assert.equal(await page.locator('#cal-drawer .cal-ev-attn').count(), 0, 'the flyer is up to date');
+  }
+
+  // 3. Dana opens the app: a notice to confirm, the new day and load-in, the band chat line.
+  await J.openTab(dana.page, 'home', '#oot-home-notices');
+  const notice = (await dana.page.innerText('#oot-home-notices')).replace(/\s+/g, ' ');
+  assert.match(notice, /NEEDS MY ATTENTION · 1 Fictional Fridays: 2 changes: date, load-in/);
+  await shot(dana.page, 'gf1-dana-home-notice');
+  await dana.page.click('#oot-home-notices');
+  await dana.page.click('#oot-notice-sheet .ns-open');
+  await dana.page.waitForSelector('#gig-detail-modal.on #oot-gc-box .gc-mine', { timeout: 20000 });
+  const mine = (await dana.page.innerText('#oot-gc-box .gc-mine')).replace(/\s+/g, ' ');
+  assert.ok(mine.includes('Date: ' + satP + ' → ' + sunP) && mine.includes('Load-in: 5:30 PM → 5:00 PM') && mine.includes('The venue moved us to Sunday'), mine);
+  assert.equal(await dana.page.locator('#gig-detail-modal .oot-edit-inline').count(), 0, 'no Edit for a musician');
+  await dana.page.click('#oot-gc-box .gc-ack');
+  await dana.page.waitForSelector('#oot-gc-box .gc-acked');
+  await shot(dana.page, 'gf1-dana-got-it');
+  await dana.page.locator('#gig-detail-modal.on [onclick="clM(\'gig-detail-modal\')"]').first().click();
+  await J.openTab(dana.page, 'home', '#next-gig-countdown');
+  assert.match(await dana.page.innerText('#next-gig-countdown'), new RegExp('Harbor Night[\\s\\S]*Load-in 5:00 PM · Sound check 6:45 PM · Show 7:30 PM'));
+  await J.openBandChat(dana.page);
+  await dana.page.waitForFunction(() => /Gig updated — Harbor Night/.test(document.getElementById('cmsgs').innerText), null, { timeout: 15000 });
+
+  // 4. Rich sees it acknowledged; every door to the gig has ✎ Edit gig for him.
+  await openDay(page, sun);
+  await page.locator('#cal-drawer .cal-event-detail-card .cal-event-title', { hasText: 'Harbor Night' }).click();
+  await page.waitForSelector('#gig-detail-modal.on #oot-gc-box .gc-status');
+  assert.match(await page.innerText('#oot-gc-box [data-group="acknowledged"]'), /Acknowledged \(1\)\s+Dana/);
+  // Details view: ✎ Edit gig → Cancel (×) keeps the values and goes back to the details.
+  await page.click('#gig-detail-modal .oot-edit-inline');
+  await page.waitForSelector('#gig-detail-modal.on #gd-name');
+  await page.fill('#gd-name', 'Not saved');
+  await page.locator('#gig-detail-modal.on [onclick="clM(\'gig-detail-modal\')"]').first().click();
+  await page.waitForTimeout(600);
+  assert.equal((await listDocs(testEnv, `bands/${bandId}/events`))[gigId].title, 'Harbor Night', 'Cancel keeps the original');
+  // Calendar header pill → the gig → ✎ Edit gig is there.
+  await J.openTab(page, 'cal', '#cal-next-gig-widget');
+  await page.click('#cal-next-gig-widget');
+  await page.waitForSelector('#cal-drawer .cal-ev-edit');
+
+  // 5. Sunday: both phones on show day. Dana: Tonight with the new times; Open show: when and where.
+  const sunMorning = new Date(sun); sunMorning.setHours(9, 0, 0, 0);
+  for (const p of [dana.page, page]) { await p.clock.install({ time: sunMorning }); await p.reload(); }
+  await J.homeShows(dana.page, 'Fictional Fridays').catch(() => {});
+  await J.openTab(dana.page, 'home', '#home-menu-btn');
+  await dana.page.waitForFunction(() => document.getElementById('next-gig-countdown').classList.contains('ngc-tonight-mode'), null, { timeout: 20000 });
+  assert.deepEqual(await dana.page.$$eval('#ngc-tonight-panel .tn-tile', (t) => t.map((x) => x.innerText.replace(/\s+/g, ' ').trim())), ['5:00PM LOAD-IN', '6:45PM SOUND CHECK', '7:30PM SHOW']);
+  await shot(dana.page, 'gf1-dana-sunday-tonight');
+  await dana.page.click('#next-gig-countdown .tn-open');
+  await dana.page.waitForSelector('#oot-show .sv-title');
+  const sv = (await dana.page.innerText('#oot-show')).replace(/\s+/g, ' ');
+  assert.match(sv, /Harbor Night/); assert.match(sv, /TONIGHT/);
+  assert.match(sv, /LOAD-IN 5:00 PM SOUND CHECK 6:45 PM SHOW 7:30 PM/, 'the show view in playing order');
+  assert.match(sv, /Harbor Lights Supper Club 200 Pier Road, Port Fiction/);
+  assert.ok(sv.includes('SETLIST Harbor Night · ' + sunP), 'one date everywhere: the setlist follows the gig to Sunday: ' + sv);
+  assert.ok(!sv.includes('SETLIST Harbor Night · ' + satP), 'no Saturday left in the show view');
+  await shot(dana.page, 'gf1-dana-open-show');
+  // Rich on show night: ✎ Edit gig in the show view opens above it; × returns to the show.
+  await J.homeShows(page, 'Fictional Fridays').catch(() => {});
+  await J.openTab(page, 'home', '#home-menu-btn');
+  await page.waitForFunction(() => document.getElementById('next-gig-countdown').classList.contains('ngc-tonight-mode'), null, { timeout: 20000 });
+  await page.click('#next-gig-countdown .tn-open');
+  await page.waitForSelector('#oot-show .oot-edit-inline');
+  await page.click('#oot-show .oot-edit-inline');
+  await page.waitForSelector('#gig-detail-modal.on #gd-name');
+  const onTop = await page.evaluate(() => { const b = document.getElementById('gd-name').getBoundingClientRect(); const t = document.elementFromPoint(b.left + 5, b.top + 5); return t && t.id; });
+  assert.equal(onTop, 'gd-name', 'the editor opens above the show view');
+  await shot(page, 'gf1-rich-edit-from-show');
+  await phoneBack(page);
+  assert.ok(await page.isVisible('#oot-show .sv-title'), 'Back from the editor: the show view');
+  await phoneBack(page);
+  assert.equal(await page.evaluate(() => document.querySelector('.sc.on').id), 'sc-home', 'Back again: Home');
+  for (const s of [rich, dana]) await s.ctx.close();
+});
+
+test('GF2 two gigs on one day (one with a long name), dark and light: each card keeps its own Edit and ⋮; canceling one leaves the other active on Home and the Calendar, and Dana is told which one', async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const rich = await J.phone('GF2-rich', [], null, CTX);
+  const dana = await J.phone('GF2-dana', [], null, CTX);
+  await J.startBand(rich, 'Rich', 'rich@example.test', 'Fictional Fridays');
+  await J.join(dana, await J.inviteLink(rich.page), 'Dana', 'dana@example.test', 'Fictional Fridays');
+  const page = rich.page;
+  const day = new Date(); day.setHours(12, 0, 0, 0); day.setDate(day.getDate() + 3);
+  const LONG = 'The Extremely Long Harbor Lights Supper Club New Year’s Warm-Up Night';
+  await J.addGig(page, { months: monthsFrom(day), day: day.getDate(), name: 'Brunch Set', venue: 'Fictional Diner', city: 'Port Fiction', loadin: '10:00', settime: '11:30' });
+  await J.addGig(page, { months: monthsFrom(day), day: day.getDate(), name: LONG, venue: 'Harbor Lights Supper Club', city: 'Port Fiction', loadin: '5:30', sc: '6:45', settime: '7:30' });
+  await openDay(page, day);
+  assert.deepEqual(await drawerTitles(page), ['Brunch Set', LONG], 'both, in playing order');
+  // Each card: its own ✎ Edit gig beside a title that wraps; the button keeps its whole label inside the card.
+  const geo = await page.$$eval('#cal-drawer .cal-event-detail-card', (cards) => cards.map((c) => { const e = c.querySelector('.cal-ev-edit'), k = c.querySelector('.cal-ev-kebab'), cr = c.getBoundingClientRect(), er = e.getBoundingClientRect(); return { edit: e.innerText.trim(), kebab: !!k, inside: er.left >= cr.left && er.right <= cr.right + 0.5, fits: e.scrollWidth <= e.clientWidth + 1 }; }));
+  assert.deepEqual(geo, [{ edit: '✎ Edit gig', kebab: true, inside: true, fits: true }, { edit: '✎ Edit gig', kebab: true, inside: true, fits: true }]);
+  await shot(page, 'gf2-two-gigs-dark');
+  // Light theme: the same drawer.
+  await J.openTab(page, 'home', '#home-menu-btn');
+  await page.click('#home-menu-btn');
+  await page.locator('button:visible', { hasText: 'Display Mode' }).click();
+  await page.click('#mode-btn');
+  await page.waitForFunction(() => document.body.classList.contains('light'));
+  await page.locator('#display-mode-modal.on [onclick*="clM"]').first().click().catch(() => page.keyboard.press('Escape'));
+  await openDay(page, day);
+  await shot(page, 'gf2-two-gigs-light');
+  // Cancel the long one from its own ⋮: the named confirmation names that gig.
+  const longCard = page.locator('#cal-drawer .cal-event-detail-card', { has: page.locator('.cal-event-title', { hasText: 'Extremely Long' }) });
+  await longCard.locator('.cal-ev-kebab').click();
+  await page.locator('.cal-ev-menu .cal-ev-cancelgig').click();
+  await page.waitForSelector('#oot-gc .gc-save');
+  assert.match(await page.innerText('#oot-gc .gc-gig'), /Extremely Long/);
+  await page.click('#oot-gc .gc-save');
+  await page.waitForTimeout(2500);
+  // The Calendar keeps both: the long one marked CANCELED, Brunch Set unchanged and still editable.
+  await openDay(page, day);
+  const titles = await drawerTitles(page);
+  assert.ok(/CANCELED/.test(titles[1]) && !/CANCELED/.test(titles[0]), 'only the long one is canceled: ' + titles);
+  assert.equal(await page.locator('#cal-drawer .cal-event-detail-card').first().locator('.cal-ev-edit').count(), 1);
+  await shot(page, 'gf2-one-canceled-light');
+  // Dana: told which one; Home's next gig is the one still on.
+  await J.openTab(dana.page, 'home', '#home-menu-btn');
+  await dana.page.waitForFunction(() => /Canceled: The Extremely Long/.test((document.getElementById('oot-home-notices') || {}).innerText || ''), null, { timeout: 15000 });
+  await dana.page.waitForFunction(() => /Brunch Set/.test(document.getElementById('ngc-title').textContent), null, { timeout: 15000 });
+  await shot(dana.page, 'gf2-dana-home-after-cancel');
+  // IMG-5: Home photo → the picture screen: two plain choices, no AI or permission boxes (light theme here).
+  await J.openTab(page, 'home', '#home-menu-btn');
+  await page.click('#oot-home-photo');
+  await page.waitForSelector('#oot-media .med-pick');
+  assert.equal(await page.locator('#oot-media input[type=checkbox]').count(), 0, 'no checkboxes');
+  assert.deepEqual(await page.$$eval('#oot-media .med-pick-t', (e) => e.map((x) => x.innerText)), ['🖼 Pictures on this phone', '☁ Dropbox, Drive or another app']);
+  assert.equal(await page.getAttribute('#oot-media .med-file', 'accept'), 'image/*');
+  await shot(page, 'img5-photo-screen-light');
+  for (const s of [rich, dana]) await s.ctx.close();
+});

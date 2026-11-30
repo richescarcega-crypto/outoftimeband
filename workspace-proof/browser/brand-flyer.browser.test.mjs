@@ -125,10 +125,7 @@ async function uploadImage(page, file, { ai = false, zoom = null, credit = '' } 
   await page.setInputFiles('#oot-media .med-file', path.join(FIX, file));
   await page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
   if (zoom) await page.fill('#oot-media .med-zoom', String(zoom));
-  if (ai) await page.check('#oot-media .med-ai');
-  if (credit) await page.fill('#oot-media .med-credit', credit);
-  assert.equal(await page.isDisabled('#oot-media .med-save'), true, 'Save waits for the rights confirmation');
-  await page.check('#oot-media .med-rights');
+  if (credit) { await page.click('#oot-media .med-credit-wrap summary'); await page.fill('#oot-media .med-credit', credit); }
   await page.click('#oot-media .med-save');
   await page.waitForSelector('#oot-media', { state: 'detached', timeout: 20000 });
 }
@@ -438,7 +435,7 @@ test('BF1 two bands brand their app and make flyers for gigs at the same venue; 
   const BRAVO = await bandIdByName('BRAVO Unit');
   const bravoMedia = await listDocs(testEnv, `bands/${BRAVO}/media`);
   const bravoPhotoId = Object.keys(bravoMedia).find((k) => bravoMedia[k].kind === 'photo');
-  assert.equal(bravoMedia[bravoPhotoId].source, 'ai');
+  assert.equal(bravoMedia[bravoPhotoId].source, 'upload', 'no AI question any more: every new picture is an upload'); assert.equal(bravoMedia[bravoPhotoId].rights, true, 'saving is the confirmation');
   assert.equal(bravoMedia[bravoPhotoId].mime, 'image/jpeg', 'WebP artwork stored as JPEG (no transparency)');
   const bravoFlyer = Object.values(await listDocs(testEnv, `bands/${BRAVO}/flyers`))[0];
   assert.equal(bravoFlyer.backgroundAssetId, bravoPhotoId, 'BRAVO\'s flyer uses BRAVO\'s artwork');

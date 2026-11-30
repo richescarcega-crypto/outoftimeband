@@ -1322,3 +1322,93 @@ The browser toolbar costs the original the same space, so it isn't the band bar'
 - **Screenshots:** [samples/hometonight/](samples/hometonight/).
 
 - [ ] **TONIGHT-P1 (Galaxy, Chrome):** on a gig day, Home shows one Tonight card with Load-in · Sound check · Show and Open show. All six people are in the photo, and nothing is cut off.
+
+## Booking to show night (GF-*, 2026-11-30)
+
+Walked as Rich (owner) and Dana (member), at Galaxy width, through:
+- **Book:** Harbor Night next Saturday, Load-in 5:30 · Sound check 6:45 · Show 7:30.
+- **Attach:** a setlist, then a flyer.
+- **The venue moves it:** to Sunday, with load-in 5:00.
+- **Show day:** Sunday, on both phones.
+
+**Found on `d48930c` and fixed:**
+- **GF-1:** ✎ Edit gig changed the date *silently*. No notice reached any musician, and the change pipeline had no Date field.
+  - **Who got stuck:** every musician. They kept planning for Saturday.
+  - **Fix:** Save opens **Save changes to <gig>**, which lists:
+    - the changes, before → after
+    - **Tell the band**, with each bandmate ticked
+    - a note
+    - **Also needs attention**
+  - **Save and tell N bandmates** sends a Got it notice and posts a band chat line. **Save without telling anyone** stays available.
+  - Date and Sound check are now change fields.
+- **GF-2:** the flyer's "needs review" only showed inside the gig details.
+  - Now the Calendar card itself says **⚠ Flyer still shows the old date — Update flyer** until the flyer is revised, and the review sheet names it before saving.
+  - The wording was briefly a garbled lowercase reason ("old date changed from saturday, …"); it now names only what's stale.
+- **GF-3:** the linked setlist kept the old date in its name ("Harbor Night · Sat, Dec 5"), while the show view said Sun, Dec 6 TONIGHT. Two dates on one screen.
+  - Now a setlist named for the gig's date follows the gig to its new date, and the review sheet says so.
+  - A custom setlist name isn't touched.
+- **GF-4:** **✎ Edit gig** was missing from the gig details, the rehearsal details and the show view.
+  - Owners and admins now have it beside the title in every view: Home Next Gig → drawer, Calendar header pill → drawer, the drawer card, gig details, rehearsal details, and Tonight → Open show.
+  - **Cancel** keeps the originals and returns to where they started: the details, the show, or the drawer.
+  - **Phone Back** from the editor opened over the show returns to the show; the next Back returns to Home.
+- **GF-5:**
+  - The show view lacked Sound check. It now shows Load-in · Sound check · Show, in playing order.
+  - The show view and the countdown line show **Time TBD** when no show time is set.
+- **Rehearsals:** moving a rehearsal (date or time) offers **Post in band chat** ("📌 Rehearsal moved — …").
+
+**What reaches a musician in staging:**
+- the Home **Needs my attention** notice, the bell count, and the change box with **Got it**
+- the show view's **Latest change**
+- the band chat line
+- the Home countdown and Tonight card with the new times
+
+Phone push and email need the live notification services, which are not configured in staging. They are not proven here.
+
+**Tests:**
+- **GF1:** the whole story above. The leader sees Dana's acknowledgment. Every Edit door is checked, as are Cancel, Back, and Sunday's Tonight and Open show for Dana.
+- **GF2:**
+  - two gigs on one day, one with a long name, in dark and light themes
+  - canceling one from its own ⋮ leaves the other active
+  - Dana is told which one was canceled, and Home's next gig is the one still on
+- **Shortcuts:** `?accounts=1`; Playwright's clock for Sunday; `page.goBack()` for the phone's Back; Firestore read (never written) to check what was stored.
+- **Screenshots:** [samples/gigflow/](samples/gigflow/).
+- **Controls inventory:** [CONTROLS-INVENTORY.md](CONTROLS-INVENTORY.md).
+- **Design call:** [docs/design/edit-save/](../../design/edit-save/README.md).
+
+**Still open:**
+- [ ] **GF-6:** ⋮ → **⇄ Send a gig change…** now overlaps ✎ Edit gig plus the review sheet. Two routes do the same thing.
+  - **Who gets stuck:** a leader who doesn't know which one to use.
+  - **Proposed fix:** keep **Cancel gig…** in ⋮ and retire Send a gig change once Rich picks the save design.
+  - **Proven by:** a drawer-menu test that lists only Share, Cancel and Delete.
+- [ ] **GF-7:** an old flyer already posted to social media can't update itself.
+  - The app says so on the flyer screen ("post this one as a replacement"), but not on the review sheet.
+  - **Proven by:** a posted-flyer case in GF1.
+- [ ] **GF-P1 (Galaxy, staging):** Rich moves a fictional gig Saturday → Sunday; a second phone shows the notice, Got it, and Sunday's times.
+
+## Photo screen simplified (IMG-5, 2026-11-30, from Rich's Galaxy)
+
+**Rich's report:**
+- the AI and permission checkboxes were confusing
+- **Photo library** opened Google Photos, with no Gallery option
+- **Choose a file** offered only Camera, Camcorder and Files
+
+**Changed:**
+- **No checkboxes.**
+  - The "Made with AI" tick only added an "· AI" tag, so it is gone.
+  - The permission tick is replaced by one plain line: "Use pictures the band is allowed to share…". Saving stores `rights: true`, as the rules require.
+  - The photo credit is tucked under **Add a photo credit (optional)**.
+- **Two clear choices:**
+  - **🖼 Pictures on this phone** ("Gallery, camera photos, screenshots, downloads") uses `accept="image/*"`, so Android opens its own photo picker. Its **Albums** tab holds the same folders as Gallery.
+  - **☁ Dropbox, Drive or another app** opens Files, with an explanation: tap ☰ at the top left to see Gallery, Dropbox, Google Drive and your other apps.
+  - The second button stays unfiltered on purpose. The old image-filtered button is the one that went to Google Photos, and an unfiltered picker is what offers **Files**.
+
+**Can't be changed from a web page:** Android, not the app, decides which picker appears. A website can't put a "Samsung Gallery" or "Dropbox" button straight into the phone's chooser.
+
+**Options for Rich to decide:**
+- [ ] **IMG-6 Share to Out of Time:** in Gallery, Dropbox or Google Photos, tap Share → Out of Time, and the picture opens in this editor.
+  - Needs the app installed to the home screen, plus a service worker.
+  - This is the most natural fit for "use any app", and is recommended.
+  - **Proven by:** a Galaxy test sharing from Gallery and from Dropbox.
+- [ ] **IMG-7 Dropbox button:** Dropbox's own chooser inside the app.
+  - Needs a Dropbox app key registered to the band's domain, which is an external account decision.
+- [ ] **IMG-P1 (Galaxy, staging):** **Pictures on this phone** shows Albums including Camera and Screenshots; the second button's ☰ lists Gallery and Dropbox (when installed).

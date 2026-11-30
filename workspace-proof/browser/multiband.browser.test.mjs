@@ -140,7 +140,6 @@ test('MB2 the active band is always named: logo or initials, role per band, long
   await avery.page.click('#band-roster-menu-btn');
   await avery.page.locator('.songs-sheet-btn', { hasText: 'Band logo' }).click();
   await avery.page.setInputFiles('#oot-media .med-file', new URL('./fixtures/media/alpha-logo-transparent.png', import.meta.url).pathname);
-  await avery.page.check('#oot-media .med-rights');
   await avery.page.click('#oot-media .med-save');
   await waitForToast(avery.page, (t) => t.text === 'Band logo saved');
 

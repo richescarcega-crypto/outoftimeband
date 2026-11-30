@@ -24,14 +24,16 @@
   // audience: who the value is for. 'band' = musicians only (never printed),
   // 'public' = printed on flyers and posts, 'leader' = owners/admins only (never notified).
   var FIELDS = {
+    date:       { label: 'Date',             audience: 'public' },
     loadin:     { label: 'Load-in',          audience: 'band' },
+    sc:         { label: 'Sound check',      audience: 'band' },
     settime:    { label: 'Show time',        audience: 'public' },
     venue:      { label: 'Venue',            audience: 'public' },
     street:     { label: 'Street address',   audience: 'public' },
     city:       { label: 'City',             audience: 'public' },
     dayContact: { label: 'Day-of contact',   audience: 'band' }
   };
-  var ORDER = ['loadin', 'settime', 'venue', 'street', 'city', 'dayContact'];
+  var ORDER = ['date', 'loadin', 'sc', 'settime', 'venue', 'street', 'city', 'dayContact'];
 
   function str(v) { return v == null ? '' : String(v).replace(/\s+/g, ' ').trim(); }
   function newId(now) { return 'chg-' + (now || Date.now()).toString(36) + '-' + Math.random().toString(36).slice(2, 8); }

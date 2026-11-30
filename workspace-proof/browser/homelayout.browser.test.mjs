@@ -92,14 +92,12 @@ test('HL1 the private-band Home matches the original: big logo panel, compact gi
   await rich.page.fill('#oot-media .med-zoom', '2');
   await rich.page.click('#oot-media .med-target[data-v="logo"]');
   assert.equal(await rich.page.inputValue('#oot-media .med-zoom'), '1.6', 'each framing keeps its own zoom');
-  await rich.page.check('#oot-media .med-rights');
   await rich.page.click('#oot-media .med-save');
   await waitForToast(rich.page, (t) => t.text === 'Band logo saved');
   await rich.page.click('#oot-home-photo .oot-home-photo-add');
   await rich.page.setInputFiles('#oot-media .med-file-any', path.join(FIX, 'group-six-landscape.jpg'));
   await rich.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
   await rich.page.click('#oot-media .med-fit[data-v="fit"]');
-  await rich.page.check('#oot-media .med-rights');
   await rich.page.click('#oot-media .med-save');
   await rich.page.waitForSelector('#oot-home-photo img.oot-home-photo-img', { timeout: 20000 });
   await rich.page.waitForSelector('#oot-band-bar .bb-mark img');

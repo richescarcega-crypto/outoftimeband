@@ -77,7 +77,6 @@ async function uploadLogo(page, file, shape) {
   await page.setInputFiles('#oot-media .med-file-any', file);
   await page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
   if (shape) await page.click('#oot-media .med-shape[data-v="' + shape + '"]');
-  await page.check('#oot-media .med-rights');
   await page.click('#oot-media .med-save');
   await waitForToast(page, (t) => t.text === 'Band logo saved');
   await page.waitForSelector('#oot-band-logo');
@@ -116,7 +115,7 @@ test('LF1 Rich’s round logo fills the Home panel like the original: tap it →
   const t0 = Date.now();
   await page.click('#oot-band-logo');
   await page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
-  assert.equal(await page.isVisible('#oot-media .med-rights'), false, 'no rights box: it is the band’s saved logo, not a new upload');
+  assert.equal(await page.isVisible('#oot-media .med-new-only'), false, 'no rights box: it is the band’s saved logo, not a new upload');
   assert.equal(await page.getAttribute('#oot-media .med-shape[data-v="circle"]', 'aria-pressed'), 'true', 'Circle is on for a round logo with white corners');
   assert.match(await page.innerText('#oot-media .med-note'), /Background found around a round logo/);
   const sv = await page.locator('#oot-media .med-save').boundingBox();
@@ -213,7 +212,6 @@ test('LF3 Choose from band images with exactly one Home photo: the tap shows at 
   await page.click('#oot-home-photo .oot-home-photo-add');
   await page.setInputFiles('#oot-media .med-file-any', path.join(FIX, 'group-six-landscape.jpg'));
   await page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
-  await page.check('#oot-media .med-rights');
   await page.click('#oot-media .med-save');
   await page.waitForSelector('#oot-home-photo img.oot-home-photo-img', { timeout: 20000 });
   await page.click('#oot-home-photo .oot-home-photo-change');
@@ -225,7 +223,7 @@ test('LF3 Choose from band images with exactly one Home photo: the tap shows at 
   assert.equal(await page.locator('#oot-media .med-lib .med-asset').count(), 1, 'one band image');
   assert.equal(await page.innerText('#oot-media .med-lib .med-badge'), 'Current');
   await page.waitForFunction(() => /url\(/.test(getComputedStyle(document.querySelector('#oot-media .med-lib .med-thumb')).backgroundImage), null, { timeout: 15000 });
-  assert.match(await page.innerText('#oot-media .med-lib-only'), /only image so far.*Photo library.*Choose a file/s);
+  assert.match(await page.innerText('#oot-media .med-lib-only'), /only image so far.*add another picture below/s);
   const box = await page.locator('#oot-media .med-lib').boundingBox();
   assert.ok(box && box.y < 860 && box.y + 40 > 0, 'the list is on screen');
   await shot(page, '7-band-images-one-current');
@@ -299,7 +297,6 @@ test('LF4 regression: a round logo with a baked-in checkerboard, uploaded before
     await page.click('#oot-home-logo .oot-logo-add');
     await page.setInputFiles('#oot-media .med-file-any', RICH_LOGO);
     await page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
-    await page.check('#oot-media .med-rights');
     await page.click('#oot-media .med-save');
     await waitForToast(page, (t) => t.text === 'Band logo saved');
     await page.waitForSelector('#oot-band-logo'); await page.waitForTimeout(1200);
@@ -425,7 +422,6 @@ test('LF5 Out of Time: r968’s own logo (blue rim) and its catchphrase beside R
   await page.waitForFunction(() => document.querySelector('#oot-media .med-new-only') && getComputedStyle(document.querySelector('#oot-media .med-new-only')).display !== 'none');
   assert.equal(await page.getAttribute('#oot-media .med-shape[data-v="original"]', 'aria-pressed'), 'true', 'the original keeps its own square (dark corners, blue rim): no Circle');
   assert.equal(await page.inputValue('#oot-media .med-tagline'), PHRASE);
-  await page.check('#oot-media .med-rights');
   await page.click('#oot-media .med-save');
   await waitForToast(page, (t) => t.text === 'Band logo saved');
   await page.waitForTimeout(1500);
@@ -490,7 +486,6 @@ test('LF6 Out of Time with the original logo and phrase: a gig, then a gig and a
   await page.waitForSelector('#oot-media .med-oot-original');
   await page.click('#oot-media .med-oot-original');
   await page.waitForFunction(() => document.querySelector('#oot-media .med-new-only') && getComputedStyle(document.querySelector('#oot-media .med-new-only')).display !== 'none');
-  await page.check('#oot-media .med-rights');
   await page.click('#oot-media .med-save');
   await waitForToast(page, (t) => t.text === 'Band logo saved');
   await page.waitForSelector('#oot-home-tagline');

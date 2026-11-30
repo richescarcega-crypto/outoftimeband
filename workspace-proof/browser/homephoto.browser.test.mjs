@@ -94,16 +94,16 @@ test('HP1 Galaxy width: add a six-person photo from a file, whole photo shown ed
   await rich.page.waitForSelector('#oot-media[data-slot="home"]');
   const chooser = await rich.page.innerText('#oot-media');
   assert.match(chooser, /Shows on everyone's Home in Out of Time Preview\. Saved flyers keep their own picture\./);
-  assert.match(chooser, /Photo library\s+Choose a file/);
-  assert.match(chooser, /Artwork in Dropbox or another app\? Save a copy to your phone first .* then tap Choose a file and pick it from Downloads\./);
-  assert.equal(await rich.page.getAttribute('#oot-media .med-file-any', 'accept'), null, '"Choose a file" is not limited to the photo picker');
+  assert.match(chooser, /🖼 Pictures on this phone\s+Gallery, camera photos, screenshots, downloads\s+☁ Dropbox, Drive or another app\s+Tap Files, then ☰ at the top left: Gallery, Dropbox, Google Drive and your other apps are listed there/);
+  assert.equal(await rich.page.getAttribute('#oot-media .med-file', 'accept'), 'image/*', 'the phone\'s own photo picker');
+  assert.equal(await rich.page.getAttribute('#oot-media .med-file-any', 'accept'), null, 'the second choice is not limited to the photo picker, so Files is offered');
+  assert.equal(await rich.page.locator('#oot-media input[type=checkbox]').count(), 0, 'no AI or permission boxes');
   // "Choose a file" → the image saved in Downloads.
   await rich.page.setInputFiles('#oot-media .med-file-any', path.join(FIX, 'group-six-landscape.jpg'));
   await rich.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
   const shape = await rich.page.evaluate(() => { const c = document.querySelector('#oot-media .med-preview'); const r = document.getElementById('home-social-row').getBoundingClientRect(); return { preview: c.width / c.height, panel: r.width / r.height }; });
   assert.ok(Math.abs(shape.preview - shape.panel) < 0.02, 'the preview has the Home panel\'s shape: ' + JSON.stringify(shape));
   await rich.page.click('#oot-media .med-fit[data-v="fit"]');
-  await rich.page.check('#oot-media .med-rights');
   await rich.page.click('#oot-media .med-save');
   await waitForToast(rich.page, (t) => t.text.startsWith('Band photo saved'));
   await rich.page.waitForSelector('#oot-home-photo[data-fit="whole"] img.oot-home-photo-img');
@@ -141,7 +141,7 @@ test('HP1 Galaxy width: add a six-person photo from a file, whole photo shown ed
   await rich.page.click('#oot-home-photo img.oot-home-photo-img');
   await rich.page.click('#oot-media .med-reframe');
   await rich.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
-  assert.equal(await rich.page.isVisible('#oot-media .med-rights'), false, 'no new upload, so no rights question');
+  assert.equal(await rich.page.isVisible('#oot-media .med-new-only'), false, 'no new upload, so no rights question');
   await rich.page.click('#oot-media .med-fit[data-v="fill"]');
   await rich.page.fill('#oot-media .med-zoom', '1.6');
   assert.equal(await rich.page.innerText('#oot-media .med-save'), 'Use this framing');
@@ -173,7 +173,6 @@ test('HP2 a new band sees only its own images; a pending selection can\'t land i
   await rich.page.click('#oot-home-photo .oot-home-photo-add');
   await rich.page.setInputFiles('#oot-media .med-file', path.join(FIX, 'group-six-landscape.jpg'));
   await rich.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
-  await rich.page.check('#oot-media .med-rights');
   await rich.page.click('#oot-media .med-save');
   await rich.page.waitForSelector('#oot-home-photo img.oot-home-photo-img', { timeout: 20000 });
   // A second band, started from the Home menu: neutral, Add band photo.
@@ -190,7 +189,6 @@ test('HP2 a new band sees only its own images; a pending selection can\'t land i
   await rich.page.click('#oot-home-photo .oot-home-photo-add');
   await rich.page.setInputFiles('#oot-media .med-file', path.join(FIX, 'alpha-band-photo.jpg'));
   await rich.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
-  await rich.page.check('#oot-media .med-rights');
   await rich.page.click('#oot-media .med-save');
   await rich.page.waitForSelector('#oot-home-photo img.oot-home-photo-img', { timeout: 20000 });
   await rich.page.click('#oot-home-photo img.oot-home-photo-img');
@@ -203,7 +201,6 @@ test('HP2 a new band sees only its own images; a pending selection can\'t land i
   // Pending selection, then a switch to the other band: the chooser closes; nothing lands there.
   await rich.page.setInputFiles('#oot-media .med-file', path.join(FIX, 'portrait-avery.jpg'));
   await rich.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
-  await rich.page.check('#oot-media .med-rights');
   const beforeP = await listDocs(testEnv, `bands/${P}/branding`);
   await rich.page.evaluate((pid) => { const b = OOT_ONB.bands.find((x) => x.bandId === pid); _ootOnbOpenBand(b); }, P);
   await J.homeShows(rich.page, 'Out of Time Preview');

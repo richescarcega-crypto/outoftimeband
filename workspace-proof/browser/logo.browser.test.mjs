@@ -92,7 +92,6 @@ test('LG1 a round logo on a white square: reframe the saved one as a circle, zoo
   // shape to stand for that earlier upload.
   assert.equal(await rich.page.getAttribute('#oot-media .med-shape[data-v="circle"]', 'aria-pressed'), 'true', 'Circle suggested for white corners');
   await rich.page.click('#oot-media .med-shape[data-v="original"]');
-  await rich.page.check('#oot-media .med-rights');
   await rich.page.click('#oot-media .med-save');
   await waitForToast(rich.page, (t) => t.text === 'Band logo saved');
   await rich.page.waitForSelector('#oot-band-bar .bb-mark img');
@@ -162,7 +161,6 @@ test('LG2 a transparent PNG wordmark keeps its transparency and shape through up
   await rich.page.click('#oot-band-bar .bb-mark');
   await rich.page.setInputFiles('#oot-media .med-file', path.join(FIX, 'alpha-logo-transparent.png'));
   await rich.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
-  await rich.page.check('#oot-media .med-rights');
   await rich.page.click('#oot-media .med-save');
   await waitForToast(rich.page, (t) => t.text === 'Band logo saved');
   let L = await storedLogo(rich.page, B);

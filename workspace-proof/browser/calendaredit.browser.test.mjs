@@ -142,6 +142,10 @@ test('CE1 a gig: Edit gig opens it filled in; Cancel leaves it untouched; moved 
   await page.waitForSelector('#gig-detail-modal.on #gd-date');
   await page.fill('#gd-date', B.key);
   await page.click('#gig-detail-modal #r366-gig-save');
+  // Save shows the review first: the date change, Dana ticked, the linked setlist. Saved quietly here (GF1 tells the band).
+  await page.waitForSelector('#oot-edit-review .er-quiet');
+  assert.match(await page.innerText('#oot-edit-review'), /Date: /);
+  await page.click('#oot-edit-review .er-quiet');
   await waitForToast(page, (t) => /^Moved to /.test(t.text));
   await page.waitForTimeout(800);
   D = await drawer(page);
@@ -215,6 +219,11 @@ test('CE2 rehearsals: a directly booked one, edited and moved (filled in, agenda
   await page.fill('#rh-date', Dd.key);
   await page.click('#gig-detail-modal #gd-body .r387-rh-save');
   await waitForToast(page, (t) => /^Moved to /.test(t.text));
+  // A moved rehearsal offers a line in band chat, naming the old and new day.
+  await page.waitForSelector('#app-confirm', { state: 'visible' });
+  assert.match(await page.innerText('#app-confirm'), /Tell the band\?[\s\S]*📌 Rehearsal moved — Run-through: /);
+  await page.click('#app-confirm-ok');
+  await waitForToast(page, (t) => t.text === 'Posted in band chat');
   await page.waitForTimeout(800);
   D = await drawer(page);
   assert.deepEqual(D.cards.map((c) => c.title), ['Run-through'], 'on its new date');
@@ -271,6 +280,8 @@ test('CE2 rehearsals: a directly booked one, edited and moved (filled in, agenda
   await page.fill('#rh-date', F.key);
   await page.click('#gig-detail-modal #gd-body .r387-rh-save');
   await waitForToast(page, (t) => /^Moved to /.test(t.text));
+  await page.waitForSelector('#app-confirm', { state: 'visible' });
+  await page.click('#app-confirm-cancel');
   await page.waitForTimeout(800);
   all = await eventsOn(bandId);
   const movedConf = all.filter((e) => e.title === 'Harmony Session');

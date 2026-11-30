@@ -104,13 +104,13 @@ async function brand(page, fit) {
   await page.click('#oot-home-logo .oot-logo-add');
   await page.click('#oot-media .med-oot-original');
   await page.waitForFunction(() => document.querySelector('#oot-media .med-new-only') && getComputedStyle(document.querySelector('#oot-media .med-new-only')).display !== 'none');
-  await page.check('#oot-media .med-rights'); await page.click('#oot-media .med-save');
+  await page.click('#oot-media .med-save');
   await waitForToast(page, (t) => t.text === 'Band logo saved');
   await page.click('#oot-home-photo .oot-home-photo-add');
   await page.setInputFiles('#oot-media .med-file-any', path.join(FIX, 'group-six-landscape.jpg'));
   await page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
   if (fit) await page.click('#oot-media .med-fit[data-v="fit"]');
-  await page.check('#oot-media .med-rights'); await page.click('#oot-media .med-save');
+  await page.click('#oot-media .med-save');
   await page.waitForSelector('#oot-home-photo img.oot-home-photo-img', { timeout: 20000 });
   return id;
 }
@@ -123,6 +123,8 @@ async function editGigDate(page, from, toKey) {
   await page.waitForSelector('#gig-detail-modal.on #gd-date');
   await page.fill('#gd-date', toKey);
   await page.click('#r366-gig-save');
+  // The review before saving: this test checks Home, so it saves without telling anyone (GF1 covers telling).
+  await page.click('#oot-edit-review .er-quiet');
   await waitForToast(page, (t) => /^Moved to /.test(t.text));
 }
 

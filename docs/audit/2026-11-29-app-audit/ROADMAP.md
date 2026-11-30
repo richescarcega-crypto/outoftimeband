@@ -939,3 +939,17 @@ Built on `claude/peaceful-maxwell-hw7kjr`. Local emulators, fictional people. De
 - **Open:**
   - the r968 (no-band) Back behaviour, Rich's call
   - offline persistence (SHOW-1), still next after the lineup and booking contact
+
+## 11. Booking to show night (2026-11-30)
+- **Built:**
+  - ✎ Edit gig from every door
+  - **Save changes** review: what changed, who's told, and what needs attention (flyer, setlist)
+  - setlist names follow a date move
+  - flyer "Update flyer" line on the Calendar card
+  - show view with Sound check and Time TBD
+  - rehearsal moves offer a band chat line
+- **Decisions for Rich:**
+  - the save design (Alternative 2 is built and recommended; see `docs/design/edit-save/`)
+  - retire ⋮ → Send a gig change (GF-6)
+  - **Share to Out of Time** for photos (IMG-6) versus a Dropbox button (IMG-7)
+- **Needs live services:** phone push and email for gig changes. Staging proves only the in-app notice and band chat.

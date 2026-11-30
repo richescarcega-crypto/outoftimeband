@@ -112,7 +112,6 @@ test('FS1 a first-time bandleader finds every first action on screen: logo, invi
   await rich.page.click('#oot-home-logo .oot-logo-add');        // and from Home
   await rich.page.setInputFiles('#oot-media .med-file-any', path.join(FIX, 'alpha-logo-transparent.png'));
   await rich.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
-  await rich.page.check('#oot-media .med-rights');
   await rich.page.click('#oot-media .med-save');
   await waitForToast(rich.page, (t) => t.text === 'Band logo saved');
   await rich.page.waitForSelector('#oot-band-bar .bb-mark img');
