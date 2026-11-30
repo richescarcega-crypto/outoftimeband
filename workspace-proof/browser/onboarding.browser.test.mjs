@@ -120,10 +120,11 @@ async function ootArtVisible(page) {
     return r.bottom > 0 && r.top < innerHeight;
   }).map((el) => el.getAttribute('src')));
 }
-/** Only band data (and the account's own membership list) — none of Out of Time's shared collections. */
+/** Only band data, the account's own membership list and its own Personal · Only me entries (users/{uid}/personal,
+ *  owner-only by the rules) — none of Out of Time's shared collections. */
 async function onlyBandData(page, label) {
   const top = await page.evaluate(() => Object.assign({}, window.__fsTop));
-  const extra = Object.keys(top).filter((k) => !['bands', 'memberships'].includes(k));
+  const extra = Object.keys(top).filter((k) => !['bands', 'memberships', 'users'].includes(k));
   assert.deepEqual(extra, [], `${label}: touched shared collections ${JSON.stringify(top)}`);
 }
 
