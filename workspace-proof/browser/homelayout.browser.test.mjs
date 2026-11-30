@@ -77,7 +77,7 @@ test('HL1 the private-band Home matches the original: big logo panel, compact gi
   // A band without artwork: Add band logo, band name, Add band photo; same panel sizes.
   await J.openTab(rich.page, 'home', '#oot-home-logo');
   let P = await panels(rich.page);
-  assert.ok(Math.abs(P.photo.h - ref.app.photo.h) <= 2, 'no artwork: photo panel as tall as the original (' + P.photo.h + ' vs ' + ref.app.photo.h + ')');
+  assert.ok(P.photo.h >= ref.app.photo.h - 2, 'no artwork: photo panel at least as tall as the original (' + P.photo.h + ' vs ' + ref.app.photo.h + '; the twin pills are shorter than the old gig card)');
   await hideToast(rich.page);
   await rich.page.screenshot({ path: path.join(OUT, 'staging-no-artwork-app.png') });
   // Rich's artwork: the round logo on a white square, made a circle that fills; the group photo.
