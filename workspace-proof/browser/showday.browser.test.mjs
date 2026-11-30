@@ -142,7 +142,7 @@ test('SD1 rehearsal notes and a venue note come back on gig night: Dana chooses 
   await dana.page.waitForFunction(() => /Load through the alley entrance/.test(document.querySelector('#oot-show .sv-vnotes').innerText), null, { timeout: 10000 });
   assert.match(sv, /LATEST CHANGE · FROM AVERY ALPHA\s+Load-in: 5:30 PM → 5:00 PM/);
   assert.match(sv, /FOR THIS SHOW\s+Call the organizer on arrival tonight/);
-  assert.match(sv, /SETLIST\s+Harbor Night Set\s+Last Call G\s+End after the second chorus\s+Only you Watch Avery for the cutoff/);
+  assert.match(sv, /SETLIST\s+Harbor Night Set\s+Working draft — not published yet\s+1\. Last Call G\s+End after the second chorus\s+Only you Watch Avery for the cutoff/);
   await dana.page.evaluate(() => { const t = document.getElementById('app-toast'); if (t) t.style.display = 'none'; }); // screenshot only
   await shot(dana.page, 'sd1-dana-show-view');
 
