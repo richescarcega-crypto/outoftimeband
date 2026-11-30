@@ -121,7 +121,7 @@ export function journeys(getServer) {
     await page.evaluate(() => { try { closeDayDrawer(); } catch (e) {} });
   }
   /** Calendar → empty day → GIG → New Gig sheet → Add Gig. */
-  async function addGig(page, { months, day, name, venue, street = '', city = '', loadin = '', settime = '', notes = '' }) {
+  async function addGig(page, { months, day, name, venue, street = '', city = '', loadin = '', sc = '', settime = '', notes = '' }) {
     await openTab(page, 'cal', '#sc-cal .dc');
     await toMonth(page, months);
     await page.locator('#sc-cal .dc', { has: page.locator('.dn', { hasText: new RegExp('^' + day + '$') }) }).first().click();
@@ -132,6 +132,7 @@ export function journeys(getServer) {
     if (street) await page.fill('#gd-street', street);
     if (city) await page.fill('#gd-city', city);
     if (loadin) { await page.fill('#gd-loadin', loadin); await page.locator('#gd-loadin').blur(); }
+    if (sc) { await page.fill('#gd-sc', sc); await page.locator('#gd-sc').blur(); }
     if (settime) { await page.fill('#gd-settime', settime); await page.locator('#gd-settime').blur(); }
     if (notes) await page.fill('#gd-notes', notes);
     await page.click('#gig-detail-modal #gd-body button.sb');

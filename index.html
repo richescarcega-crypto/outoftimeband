@@ -18922,6 +18922,26 @@ body.oot-band-mode #sc-home .hero #oot-home-tagline{position:absolute;left:0;rig
 body.oot-band-mode #sc-home:has(#home-rehearsal-cue[style*="display: block"]) #oot-home-tagline,
 body.oot-band-mode #sc-home:has(#home-rehearsal-cue[style*="display:block"]) #oot-home-tagline{display:none;}   /* while a rehearsal reminder shows: only an 11 px gap (LF6); the reminder comes first */
 #oot-media .med-thumb-logo{aspect-ratio:1/1;background-size:contain;background-color:#0b1f52;}
+/* Calendar Option A (private bands): the event's type above its title, ✎ Edit beside it, its own ⋮. */
+#cal-drawer .cal-event-detail-card.cal-ev-gig,#cal-drawer .cal-event-detail-card.cal-ev-rehearsal{position:relative;overflow:visible;}
+#cal-drawer .cal-ev-kicker{margin-bottom:4px;line-height:1;}
+#cal-drawer .cal-ev-tag{display:inline-block;font-family:'Russo One',sans-serif;font-size:9px;letter-spacing:1.5px;padding:3px 6px;border-radius:5px;background:#f5c518;color:#0d2050;}
+#cal-drawer .cal-ev-rehearsal .cal-ev-tag{background:#4a9eff;color:#06122a;}
+#cal-drawer .cal-ev-edit{min-height:34px;border-radius:17px;padding:6px 11px;font-family:'Russo One',sans-serif;font-size:10.5px;letter-spacing:.5px;border:1px solid #f5c518;background:#f5c518;color:#0d2050;white-space:nowrap;cursor:pointer;touch-action:manipulation;}
+#cal-drawer .cal-ev-rehearsal .cal-ev-edit{background:#4a9eff;border-color:#4a9eff;color:#06122a;}
+#cal-drawer .cal-ev-kebab{width:34px;height:34px;border-radius:50%;border:1px solid rgba(138,168,214,.5);background:transparent;color:#cfe0ff;font-size:18px;line-height:1;cursor:pointer;touch-action:manipulation;display:inline-flex;align-items:center;justify-content:center;padding:0;}
+#cal-drawer .cal-ev-kebab[aria-expanded="true"]{background:rgba(245,197,24,.18);border-color:#f5c518;color:#f5c518;}
+#cal-drawer .cal-ev-below{margin-top:6px;}
+#cal-drawer .cal-ev-below .cal-event-meta{font-size:12px !important;}
+body .cal-ev-menu .reh-cal-cancel{background:transparent !important;border:0 !important;border-top:1px solid #1a3a8a !important;box-shadow:none !important;width:100% !important;text-align:left !important;font-family:'Exo 2',sans-serif !important;font-size:13.5px !important;letter-spacing:0 !important;text-transform:none !important;color:#ff8a9a !important;padding:11px 12px !important;min-height:40px;border-radius:0 0 7px 7px !important;}
+.cal-ev-menu{position:fixed;z-index:2400;min-width:230px;display:flex;flex-direction:column;background:#0a1628;border:1px solid #1a3a8a;border-radius:10px;padding:5px;box-shadow:0 12px 30px rgba(0,0,0,.7);}
+body .cal-ev-menu .cal-ev-item{display:block;width:100%;text-align:left;background:transparent;border:0;color:#e8f0ff;font-size:13.5px;font-family:'Exo 2',sans-serif;padding:11px 12px;border-radius:7px;cursor:pointer;min-height:40px;}
+body .cal-ev-menu .cal-ev-item:hover{background:rgba(74,158,255,.10);}
+body .cal-ev-menu .cal-ev-delete,body .cal-ev-menu .reh-cal-cancel{color:#ff8a9a;border-top:1px solid #1a3a8a;border-radius:0 0 7px 7px;margin-top:3px;}
+#cal-drawer .cal-drawer-head .cal-drawer-title{flex:1;min-width:0;}
+#cal-drawer .cal-drawer-add-btn.cal-drawer-add-head{width:auto;margin:0 8px 0 0;padding:7px 12px;min-height:34px;border-radius:17px;border:1px solid #06d6a0;background:rgba(6,214,160,.08);color:#06d6a0;font-family:'Russo One',sans-serif;font-size:11px;letter-spacing:.6px;white-space:nowrap;cursor:pointer;}
+body.light .cal-ev-menu{background:#fff;border-color:#c9d6ef;}
+body.light body .cal-ev-menu .cal-ev-item{color:#1a2a4a;}
 .med-note{margin-top:6px;padding:8px 10px;border-radius:8px;background:rgba(245,197,24,.12);border:1px solid rgba(245,197,24,.45);color:#ffe9a6;font-size:12.5px;}
 body.light .med-note{color:#6b4d00;background:#fff6d6;}
 body.oot-band-mode #sc-home .hero.oot-has-logo .hero-tagline{display:none !important;}
@@ -24754,6 +24774,7 @@ function _ootBackOne(){
   var vis = function(el){ return !!el && getComputedStyle(el).display !== 'none' && el.getClientRects().length > 0; };
   var pop = document.getElementById('home-menu-popup');
   if(pop){ pop.remove(); return 'menu'; }
+  if(document.querySelector('.cal-ev-menu')){ _ootCloseEventMenus(); return 'event-menu'; }
   if(vis(document.getElementById('app-prompt'))){ document.getElementById('app-prompt-cancel').click(); return 'prompt'; }
   if(vis(document.getElementById('app-confirm'))){ document.getElementById('app-confirm-cancel').click(); return 'confirm'; }
   var sheets = ['oot-media','oot-links','oot-invite','oot-prefs','oot-roles','oot-venue','oot-vnote','oot-flyer-view','oot-flyer','oot-stage','oot-pub','oot-social','oot-gc','oot-show','oot-tonight','oot-notice-sheet'];
@@ -24774,6 +24795,8 @@ function _ootBackOne(){
     clM(ovs[ovs.length - 1].id);
     return ovs[ovs.length - 1].id;
   }
+  var props = document.getElementById('proposals-list');
+  if(props && props.style.display === 'block' && typeof closeRehearsalProposalsWorkspace === 'function'){ closeRehearsalProposalsWorkspace(); return 'proposals'; }
   if(vis(document.getElementById('cal-drawer')) && _ootDrawerNow){ _ootCloseDrawerByPerson(); return 'drawer'; }
   if(_ootTrail.length && _ootTrailBack()) return 'trail';
   if(vis(document.getElementById('chat-thread-screen')) && typeof showChatList === 'function'){ showChatList(); return 'chat-thread'; }
@@ -24781,6 +24804,141 @@ function _ootBackOne(){
   var on = document.querySelector('.sc.on');
   if(on && on.id !== 'sc-home'){ go('home', document.getElementById('tb-home')); return 'home'; }
   return 'stay';
+}
+
+// ── Calendar Option A (private bands): edit, move, the event's own ⋮, named Delete ──
+var _ootEditReturn = null;   // { id }: an edit opened from the drawer's ✎ Edit goes back to the drawer
+var _ootEditFollow = null;   // { standalone }: how that drawer was showing (from Home: the one event)
+function _ootEditReturnFor(id){ var r = _ootEditReturn; if(r && String(r.id) === String(id)){ _ootEditReturn = null; return r; } return null; }
+/** The event as stored, with the edited fields on top: nothing else it carries is lost. */
+function _ootMergeEvent(id, patch){
+  if(!_ootIsBandMode() || id == null) return patch;
+  var cur = (events || []).find(function(e){ return String(e.id) === String(id); });
+  if(!cur) return patch;
+  var base = {}; Object.keys(cur).forEach(function(k){ if(k.charAt(0) !== '_') base[k] = cur[k]; });
+  var out = Object.assign(base, patch); out.id = cur.id;
+  return out;
+}
+/** After a save: the Calendar on the event's date with its details open (it leaves the old date at once). */
+function _ootFollowEvent(id, dateStr){
+  var r = _ootEditFollow || {};
+  _ootEditFollow = null;
+  var parts = String(dateStr).split('-'); if(parts.length !== 3) return;
+  var ev = (events || []).find(function(e){ return String(e.id) === String(id); });
+  if(ev) ev.date = dateStr;   // the snapshot confirms it a moment later
+  CY = parseInt(parts[0], 10); CM = parseInt(parts[1], 10) - 1;
+  var day = parseInt(parts[2], 10);
+  try { if(typeof rCal === 'function') rCal(); } catch(e){}
+  try { updateCountdown(); } catch(e){}
+  var onDay = (events || []).filter(function(e){ return e.date === dateStr; });
+  if(r.standalone && ev) onDay = [ev];
+  if(onDay.length) openDayDrawer(day, onDay, { skipScroll: true, standaloneEventDetail: !!r.standalone });
+}
+function _ootEditEvent(e){
+  if(!_ootIsBandAdmin()) return;
+  var drawer = document.getElementById('cal-drawer');
+  var standalone = !!(drawer && drawer.classList.contains('header-next-gig-detail'));
+  _ootEditReturn = { id: e.id }; _ootEditFollow = { standalone: standalone };
+  if(e.type === 'gig') _r366OpenGigEdit(e);
+  else if(e.type === 'rehearsal') openRehearsalSheet(e);
+}
+function _ootEventWhen(e){
+  try { return new Date(e.date + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'long', day: 'numeric' }); } catch(x){ return e.date; }
+}
+/** Delete, asking first by name and date. A gig's setlist and flyer are kept. */
+function _ootConfirmDeleteEvent(e, after){
+  var kind = e.type === 'gig' ? 'gig' : 'rehearsal';
+  var det = gigDetails[String(e.id)] || {};
+  var where = e.type === 'gig' ? (det.venue || e.note || '') : (e.note || '');
+  appConfirm({
+    title: 'Delete ' + (e.title || ('this ' + kind)) + '?',
+    message: _ootEventWhen(e) + (where ? ' · ' + where : '') + '\n' +
+      (kind === 'gig' ? 'Its setlist and flyer stay in Setlists and Flyers. ' : '') + 'This can\'t be undone.' +
+      (kind === 'gig' ? '\nTo tell the band it\'s off, use Cancel gig instead.' : ''),
+    okLabel: 'DELETE', cancelLabel: 'KEEP IT'
+  }).then(function(ok){
+    if(!ok) return;
+    _ootAfterWrite(dEv(e.id), function(){ toast((e.title || 'Event') + ' deleted', {tone:'success'}); });
+    if(after) after();
+  });
+}
+function _ootShareEvent(e){
+  var det = gigDetails[String(e.id)] || {};
+  var times = [];
+  if(e.type === 'gig'){ if(det.loadin) times.push('Load-in ' + det.loadin); if(det.sc) times.push('Sound check ' + det.sc); if(det.settime) times.push('Show ' + det.settime); }
+  else if(e.startTime){ times.push(e.startTime + (e.endTime ? ' – ' + e.endTime : '')); }
+  var place = e.type === 'gig' ? det.venue : e.note;
+  var text = (e.title || '') + ' · ' + _ootEventWhen(e) + (place ? ' · ' + place : '') + (times.length ? '\n' + times.join(' · ') : '');
+  if(navigator.share){ navigator.share({ title: e.title || 'Event', text: text }).catch(function(){}); return; }
+  try { navigator.clipboard.writeText(text).then(function(){ toast('Details copied', {tone:'success'}); }, function(){ toast(text, {duration:6000}); }); } catch(x){ toast(text, {duration:6000}); }
+}
+function _ootCloseEventMenus(){
+  document.querySelectorAll('.cal-ev-menu').forEach(function(m){ m.remove(); });
+  document.querySelectorAll('.cal-ev-kebab[aria-expanded="true"]').forEach(function(k){ k.setAttribute('aria-expanded', 'false'); });
+}
+document.addEventListener('click', function(evt){ try { if(!evt.target.closest('.cal-ev-menu') && !evt.target.closest('.cal-ev-kebab')) _ootCloseEventMenus(); } catch(e){} }, true);
+function _ootDecorateEventCard(card, info, btnRow, e, day){
+  var leader = _ootIsBandAdmin();
+  var kind = e.type === 'gig' ? 'gig' : 'rehearsal';
+  card.classList.add('cal-ev-' + kind);
+  card.setAttribute('data-event-id', String(e.id));
+  var tag = document.createElement('div');
+  tag.className = 'cal-ev-kicker';
+  tag.innerHTML = '<span class="cal-ev-tag">' + (kind === 'gig' ? 'GIG' : 'REHEARSAL') + '</span>';
+  info.insertBefore(tag, info.firstChild);
+  var t = info.querySelector('.cal-event-title'); if(t) t.style.fontSize = '15px';
+  // Times and place run the card's full width under the title row (not squeezed beside Edit).
+  var below = document.createElement('div'); below.className = 'cal-ev-below';
+  Array.prototype.slice.call(info.querySelectorAll('.cal-event-meta, .cal-event-note')).forEach(function(n){ below.appendChild(n); });
+  card._ootBelow = below;
+  if(leader){
+    var ed = document.createElement('button');
+    ed.type = 'button';
+    ed.className = 'cal-ev-edit';
+    ed.textContent = '✎ Edit ' + kind;
+    ed.setAttribute('aria-label', 'Edit ' + kind + ' ' + (e.title || ''));
+    ed.onclick = function(evt){ evt.stopPropagation(); _ootEditEvent(e); };
+    btnRow.appendChild(ed);
+  }
+  var kb = document.createElement('button');
+  kb.type = 'button';
+  kb.className = 'cal-ev-kebab';
+  kb.setAttribute('aria-label', (kind === 'gig' ? 'Gig' : 'Rehearsal') + ' options: ' + (e.title || ''));
+  kb.setAttribute('aria-expanded', 'false');
+  kb.innerHTML = '&#8942;';
+  kb.onclick = function(evt){
+    evt.stopPropagation();
+    var open = card.querySelector('.cal-ev-menu');
+    _ootCloseEventMenus();
+    if(open) return;
+    var m = document.createElement('div');
+    m.className = 'cal-ev-menu'; m.setAttribute('role', 'menu');
+    function item(label, cls, fn){ var b = document.createElement('button'); b.type = 'button'; b.className = 'cal-ev-item ' + (cls || ''); b.textContent = label; b.onclick = function(x){ x.stopPropagation(); _ootCloseEventMenus(); fn(); }; m.appendChild(b); return b; }
+    item('↗ Share ' + kind + ' details', 'cal-ev-share', function(){ _ootShareEvent(e); });
+    if(leader && kind === 'gig' && !e.canceled){
+      item('⇄ Send a gig change…', 'cal-ev-change', function(){ _ootOpenGigChange(e, {}); });
+      item('⊘ Cancel gig…', 'cal-ev-cancelgig', function(){ _ootOpenGigChange(e, { cancel: true }); });
+    }
+    if(_ootRehIsLinkedRehearsal(e)){
+      // Confirmed from a proposal: canceled (owners/admins), which tells the band; not deleted.
+      if(_ootRehCanCancelRehearsal()){
+        var cb = _ootRehCancelRehearsalButton(e, function(){ try { _refreshDrawerForCurrentDay(day); } catch(_e){} });
+        cb.classList.add('cal-ev-item');
+        cb.addEventListener('click', function(){ _ootCloseEventMenus(); });
+        m.appendChild(cb);
+      }
+    } else if(leader){
+      item('🗑 Delete ' + kind + '…', 'cal-ev-delete', function(){ _ootConfirmDeleteEvent(e, function(){ try { _refreshDrawerForCurrentDay(day); } catch(_e){} }); });
+    }
+    // Floating above everything (the drawer scrolls and would clip it), under the ⋮, or above it when low.
+    document.body.appendChild(m);
+    var r = kb.getBoundingClientRect(), tabs = document.getElementById('tabs'), floor = tabs ? tabs.getBoundingClientRect().top : window.innerHeight;
+    m.style.right = Math.max(8, window.innerWidth - r.right) + 'px';
+    var h = m.offsetHeight;
+    if(r.bottom + 6 + h > floor - 6) m.style.top = Math.max(8, r.top - 6 - h) + 'px'; else m.style.top = (r.bottom + 6) + 'px';
+    kb.setAttribute('aria-expanded', 'true');
+  };
+  btnRow.appendChild(kb);
 }
 
 function _openCountdownGigBackstagePass(){
@@ -29378,7 +29536,7 @@ function _ootRehSubmitVote(mode, btn){
   });
 }
 
-function _ootRehOpenForm(id){
+function _ootRehOpenForm(id, opts){
   var R = window.OOT_REHEARSAL;
   var st = _ootRehStore();
   var p = id ? (proposals || []).find(function(x){ return String(x.id) === String(id); }) : null;
@@ -29387,7 +29545,7 @@ function _ootRehOpenForm(id){
   if(!id && !st.canPropose()){ toast('Only band members can propose rehearsals.', {tone:'error'}); return; }
   var d0 = new Date(); d0.setDate(d0.getDate() + 3);
   _ootRehFormDraft = p ? { id: p.id, title: p.title || '', location: p.location || '', notes: p.notes || '', options: (p.options || []).map(function(o){ return { id: o.id, date: o.date, startTime: o.startTime || '', endTime: o.endTime || '' }; }) }
-    : { id: null, title: 'Rehearsal', location: '', notes: '', options: [{ date: _ootLocalDateKey(d0), startTime: '19:00', endTime: '21:00' }] };
+    : { id: null, title: 'Rehearsal', location: '', notes: '', options: [{ date: (opts && opts.date) || _ootLocalDateKey(d0), startTime: '19:00', endTime: '21:00' }] };
   function render(){
     _ootRehSheet(p ? 'EDIT PROPOSAL' : 'PROPOSE REHEARSAL', function(box){
       var f = _ootRehFormDraft;
@@ -36141,6 +36299,7 @@ function collapseCalendarLowerAccordionsForReset(reason){
 function closeDayDrawer(){
   _drawerDay = null;
   _ootDrawerNow = null;
+  try { _ootCloseEventMenus(); } catch(e){}
   if(_calHeaderNextGigStandaloneDrawer && typeof _setHeaderNextGigStandaloneMode === 'function') _setHeaderNextGigStandaloneMode(false);
   var d = document.getElementById('cal-drawer');
   if(d){ d.style.display = 'none'; d.innerHTML = ''; d.classList.remove('backstage-pass','header-next-gig-detail'); }
@@ -36190,6 +36349,16 @@ function openDayDrawer(day, de, opts){
   title.className = 'cal-drawer-title';
   title.innerHTML = '<span class="cal-drawer-kicker">EVENT DETAILS</span>' + (MO[CM] + ' ' + day).toUpperCase();
   head.appendChild(title);
+  // Private bands: + Add event beside the date it adds to.
+  if(_ootTrailOn()){
+    var _add = document.createElement('button');
+    _add.type = 'button';
+    _add.className = 'cal-drawer-add-btn cal-drawer-add-head';
+    _add.textContent = '+ Add event';
+    _add.setAttribute('aria-label', 'Add an event on ' + MO[CM] + ' ' + day);
+    _add.onclick = function(evt){ evt.stopPropagation(); openNewEventModal(day); };
+    head.appendChild(_add);
+  }
   // Private bands: a visible way out, saying where it goes (r174 had only the header tap).
   if(_ootTrailOn()){
     var _tTop = _ootTrailTop();
@@ -36228,9 +36397,16 @@ function openDayDrawer(day, de, opts){
     } else if(e.type === 'gig'){
       var det = gigDetails[String(e.id)] || {};
       var gparts = [];
-      if(det.settime) gparts.push('Set ' + det.settime);
-      if(det.loadin) gparts.push('Load-in ' + det.loadin);
-      if(det.sc) gparts.push('Sound check ' + det.sc);
+      if(_ootIsBandMode()){
+        // In the order a musician needs them: arrive, check, play.
+        if(det.loadin) gparts.push('Load-in ' + det.loadin);
+        if(det.sc) gparts.push('Sound check ' + det.sc);
+        if(det.settime) gparts.push('Show ' + det.settime);
+      } else {
+        if(det.settime) gparts.push('Set ' + det.settime);
+        if(det.loadin) gparts.push('Load-in ' + det.loadin);
+        if(det.sc) gparts.push('Sound check ' + det.sc);
+      }
       detailLine = gparts.join(' · ');
     } else if(e.type === 'custom'){
       // For custom: show "Annual" tag if recurring
@@ -36299,8 +36475,12 @@ function openDayDrawer(day, de, opts){
         });
       }
     }; })(e);
-    // Private bands: a confirmed rehearsal from a proposal is canceled (owners/admins), not deleted.
-    if(_ootRehIsLinkedRehearsal(e)){
+    // Private bands, gigs and rehearsals (Calendar Option A): the type above the title, ✎ Edit beside it for
+    // owners and admins, and the event's own ⋮ for everything else (Delete there, with a named confirmation).
+    if(_ootIsBandMode() && (e.type === 'gig' || e.type === 'rehearsal')){
+      _ootDecorateEventCard(card, info, btnRow, e, day);
+    } else if(_ootRehIsLinkedRehearsal(e)){
+      // Private bands: a confirmed rehearsal from a proposal is canceled (owners/admins), not deleted.
       if(_ootRehCanCancelRehearsal()) btnRow.appendChild(_ootRehCancelRehearsalButton(e, (function(d){ return function(){ try { _refreshDrawerForCurrentDay(d); } catch(_e){} }; })(day)));
     } else {
       btnRow.appendChild(delBtn);
@@ -36308,6 +36488,7 @@ function openDayDrawer(day, de, opts){
     topRow.appendChild(info);
     topRow.appendChild(btnRow);
     card.appendChild(topRow);
+    if(card._ootBelow){ card.appendChild(card._ootBelow); card._ootBelow = null; }
     if(e.type === 'gig'){
       var r633Actions = document.createElement('div');
       r633Actions.innerHTML = _r633CalendarGigActionRowHtml(e);
@@ -36360,12 +36541,14 @@ function openDayDrawer(day, de, opts){
     d.appendChild(card);
   });
 
-  // Add another event button — opens the existing creation modal
-  var addBtn = document.createElement('button');
-  addBtn.className = 'cal-drawer-add-btn';
-  addBtn.textContent = '+ ADD ANOTHER EVENT';
-  addBtn.onclick = function(evt){ evt.stopPropagation(); openNewEventModal(day); };
-  d.appendChild(addBtn);
+  // Add another event button — opens the existing creation modal (private bands have + Add event by the date)
+  if(!_ootTrailOn()){
+    var addBtn = document.createElement('button');
+    addBtn.className = 'cal-drawer-add-btn';
+    addBtn.textContent = '+ ADD ANOTHER EVENT';
+    addBtn.onclick = function(evt){ evt.stopPropagation(); openNewEventModal(day); };
+    d.appendChild(addBtn);
+  }
 
   d.style.display = 'block';
   // Smooth scroll into view so user sees expansion (skip on background refreshes)
@@ -36441,6 +36624,14 @@ function _renderEventTypeChooser(host){
       }, 50);
     }}
   ];
+  // Private bands: owners and admins book gigs and rehearsals; a musician proposes a rehearsal for this
+  // date (the band votes; confirming books it) or marks themselves unavailable.
+  if(_ootIsBandMode() && !_ootIsBandAdmin()){
+    types = types.filter(function(t){ return t && t.key !== 'gig' && t.key !== 'rehearsal'; });
+    types.unshift({key:'propose', icon:'\uD83D\uDDF3', label:'PROPOSE REHEARSAL', sub:'Suggest this date; the band votes', color:'#4a9eff', open:function(){
+      var date = fD(CY, CM, sDay); clM('evm'); _ootRehOpenForm(null, { date: date });
+    }});
+  }
   types.filter(Boolean).forEach(function(t){
     var btn = document.createElement('button');
     btn.type = 'button';
@@ -36821,6 +37012,8 @@ function _r366SaveGigEdit(ev){
     notes: (document.getElementById('gd-notes')||{value:''}).value
   };
   var existing = gigDetails[String(evId)] || {};
+  // Private bands: everything else the gig carries (cancel state, venue link, change history…) is kept.
+  if(_ootIsBandMode()) det = Object.assign({}, existing, det);
   if(existing.flyerData)        det.flyerData = existing.flyerData;
   if(existing.venueId)          det.venueId = existing.venueId;
   if(existing.flyerTemplateKey) det.flyerTemplateKey = existing.flyerTemplateKey;
@@ -36830,13 +37023,21 @@ function _r366SaveGigEdit(ev){
   if(existing.flyerAnnouncement)det.flyerAnnouncement = existing.flyerAnnouncement;
   function commit(){
     try { _trackActivity('edit_gig', String(evId||'')); } catch(e){}
-    var pendingGig = saveEvent({id:evId, date:dateStr, type:'gig', title:name, note:det.venue});
+    var fromDate = ev.date;
+    var pendingGig = saveEvent(_ootMergeEvent(evId, {id:evId, date:dateStr, type:'gig', title:name, note:det.venue}));
     gigDetails[String(evId)] = det;
     _ootBandScopedCollection('gigdetails').doc(String(evId)).set(det);
     var updated = ev;
     updated.date = dateStr;
     updated.title = name;
     updated.note = det.venue;
+    if(_ootEditReturnFor(evId)){
+      // Edited from the Calendar's ✎ Edit gig: back to the event's details, on its (new) date.
+      _ootAfterWrite(pendingGig, function(){ toast(fromDate !== dateStr ? 'Moved to ' + fmtGigDateForNotif(dateStr) : 'Gig saved', {tone:'success'}); });
+      clM('gig-detail-modal');
+      _ootFollowEvent(evId, dateStr);
+      return;
+    }
     _ootAfterWrite(pendingGig, function(){ toast('Gig saved', {tone:'success'}); });
     _r366OpenGigReadOnly(updated);
   }
@@ -37353,10 +37554,12 @@ function openRehearsalSheet(ev){
     notes:     rhAgInit.notes || ''
   };
 
+  // Private bands: an existing rehearsal can be moved to another date here too.
+  var rhDateEditable = isNew || _ootIsBandMode();
   _activeRehearsalForm = _renderRehearsalForm(b, initial, {
     idPrefix: 'rh',
-    showDate: isNew,
-    staticDateLabel: isNew ? null : ev.date
+    showDate: rhDateEditable,
+    staticDateLabel: rhDateEditable ? null : ev.date
   });
 
   // Save / Delete actions
@@ -37430,7 +37633,9 @@ function saveRehearsalSheet(evId, isNew){
   if(!dateStr){ toast('Pick a date', {tone:'error'}); return; }
   var id = evId || Date.now();
   function commitRehearsalSave(){
-    saveEvent({
+    var fromDate = isNew ? null : ((events.find(function(e){ return String(e.id) === String(evId); }) || {}).date);
+    // Editing keeps what the rehearsal already carries (e.g. the proposal it was confirmed from).
+    var pendingReh = saveEvent(_ootMergeEvent(isNew ? null : evId, {
       id:id,
       date:dateStr,
       type:'rehearsal',
@@ -37439,7 +37644,7 @@ function saveRehearsalSheet(evId, isNew){
       startTime:v.startTime || '',
       endTime:v.endTime || '',
       focus:v.focus || ''
-    });
+    }));
 
     // Persist agenda fields
     var ag = _getAgenda(id);
@@ -37452,6 +37657,10 @@ function saveRehearsalSheet(evId, isNew){
 
     if(isNew){
       clM('gig-detail-modal');
+    } else if(_ootEditReturnFor(evId)){
+      _ootAfterWrite(pendingReh, function(){ toast(fromDate && fromDate !== dateStr ? 'Moved to ' + fmtGigDateForNotif(dateStr) : 'Rehearsal saved', {tone:'success'}); });
+      clM('gig-detail-modal');
+      _ootFollowEvent(evId, dateStr);
     } else {
       toast('Rehearsal saved', {tone:'success'});
     }
@@ -39829,6 +40038,12 @@ function _r633CreateSetlistForGig(gigId){
 }
 function _r633CalendarGigActionRowHtml(ev){
   if(!ev || ev.type !== 'gig') return '';
+  // Private bands: a musician sees View setlist (when there is one); making flyers and setlists is the leaders'.
+  if(_ootIsBandMode() && !_ootIsBandAdmin()){
+    var msl = _r633SetlistForGig(ev.id);
+    if(!msl) return '';
+    return '<div class="r633-gig-action-row" style="display:flex;gap:8px;width:100%;margin-top:2px;"><button type="button" class="r633-gig-action-pill r633-setlist-pill" style="flex:1;min-width:0;background:rgba(192,132,252,.12);border:1px solid #c084fc;border-radius:8px;padding:8px 6px;color:#e9d5ff;font-family:Russo One,sans-serif;font-size:9.5px;letter-spacing:.7px;cursor:pointer;">&#9835; VIEW SETLIST \u00b7 ' + _r366Esc(msl.name || 'Setlist') + '</button></div>';
+  }
   var hasFlyer = !!(gigDetails[String(ev.id)] && gigDetails[String(ev.id)].flyerData);
   // r634: when a saved flyer thumbnail/card exists, do not render the separate
   // yellow flyer pill here. The saved flyer card becomes the flyer action and

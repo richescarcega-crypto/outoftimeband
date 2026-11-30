@@ -156,6 +156,16 @@ service cloud.firestore {
     }
     // Writing an entry: a member writes their own; owners/admins write anyone's (marked
     // onBehalf) and whole-band blackouts. The writer is always recorded in updatedBy.
+    // A musician confirming their own rehearsal proposal: the event is reh-{proposalId}, the proposal is
+    // theirs, and the same transaction marks it confirmed with this event.
+    function proposerConfirmsRehearsal(bandId, eventId) {
+      let d = request.resource.data;
+      let pid = d.get('proposalId', '');
+      let pPath = /databases/$(database)/documents/bands/$(bandId)/proposals/$(pid);
+      return d.type == 'rehearsal' && pid is string && pid.size() > 0 && eventId == 'reh-' + pid
+        && exists(pPath) && get(pPath).data.proposedBy == myMemberId(bandId)
+        && getAfter(pPath).data.status == 'confirmed' && getAfter(pPath).data.get('confirmedEventId', '') == eventId;
+    }
     function blackoutWriteOk(bandId, d) {
       let m = membership(bandId);
       let admin = m.status == 'active' && m.role in ['owner', 'admin'];
@@ -261,21 +271,28 @@ service cloud.firestore {
       match /events/{eventId} {
         allow read: if activeMember(bandId);
         // Blackouts (personal unavailability / whole-band) have their own ownership rules.
-        allow create: if hasRole(bandId, ['owner', 'admin', 'member'])
-          && request.resource.data.type is string
+        // Gigs and rehearsals are booked, edited and moved by owners and admins. A musician marks their own
+        // unavailability (blackouts), and books a rehearsal only by confirming their own proposal: the
+        // event reh-{proposalId} created in the same transaction that confirms it (js/oot-rehearsal.js).
+        allow create: if request.resource.data.type is string
           && request.resource.data.date is string
-          && (request.resource.data.type != 'blackout' || blackoutWriteOk(bandId, request.resource.data));
-        allow update: if hasRole(bandId, ['owner', 'admin', 'member'])
-          && request.resource.data.type is string
+          && ((hasRole(bandId, ['owner', 'admin'])
+                && (request.resource.data.type != 'blackout' || blackoutWriteOk(bandId, request.resource.data)))
+            || (hasRole(bandId, ['member']) && request.resource.data.type == 'blackout' && blackoutWriteOk(bandId, request.resource.data))
+            || (hasRole(bandId, ['member']) && proposerConfirmsRehearsal(bandId, eventId)));
+        allow update: if request.resource.data.type is string
           && request.resource.data.date is string
-          && (resource.data.type != 'blackout' || blackoutTouchOk(bandId, resource.data))
-          && (request.resource.data.type != 'blackout' || blackoutWriteOk(bandId, request.resource.data));
+          && ((hasRole(bandId, ['owner', 'admin'])
+                && (resource.data.type != 'blackout' || blackoutTouchOk(bandId, resource.data))
+                && (request.resource.data.type != 'blackout' || blackoutWriteOk(bandId, request.resource.data)))
+            || (hasRole(bandId, ['member']) && resource.data.type == 'blackout' && request.resource.data.type == 'blackout'
+                && blackoutTouchOk(bandId, resource.data) && blackoutWriteOk(bandId, request.resource.data)));
         allow delete: if hasRole(bandId, ['owner', 'admin'])
           || (hasRole(bandId, ['member']) && resource.data.type == 'blackout' && blackoutTouchOk(bandId, resource.data));
       }
       match /gigdetails/{eventId} {
         allow read: if activeMember(bandId);
-        allow create, update: if hasRole(bandId, ['owner', 'admin', 'member']);
+        allow create, update: if hasRole(bandId, ['owner', 'admin']);
         allow delete: if hasRole(bandId, ['owner', 'admin']);
       }
 

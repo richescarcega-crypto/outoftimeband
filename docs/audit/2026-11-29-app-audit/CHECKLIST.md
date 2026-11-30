@@ -1202,3 +1202,66 @@ The browser toolbar costs the original the same space, so it isn't the band bar'
   - **Option shown for comparison:** the phrase squeezed in, with the logo 10 px higher (more of OUT cropped). It's left with 6 px above and 4 px below, tight against the lettering's shadow and near ✎ Logo. Readable, but cramped.
 
 - [ ] **LOGO-OOT-P2 (Galaxy)** With November Party: the phrase under TIME. Add a rehearsal: the reminder shows and the phrase steps aside; the clock, OUT and TIME are still clear.
+
+## Calendar Option A: edit and move events; leaders edit (CAL-EDIT-*, 2026-11-30)
+
+**Rich chose Option A.** Musicians propose; owners and admins book, edit, move and delete.
+
+**Built (private bands; Out of Time's r968 mode unchanged):**
+- **CAL-EDIT-1, the day's details:**
+  - Header: EVENT DETAILS · date, then **+ Add event** (it adds to that day), then ✕ / ‹ Home. The bottom "+ ADD ANOTHER EVENT" is gone.
+  - Each gig or rehearsal card: its type (GIG / REHEARSAL) above the title; **✎ Edit gig** / **✎ Edit rehearsal** beside it (owners and admins); and its own **⋮**.
+  - Times have their own full-width line, in a musician's order: **Load-in · Sound check · Show**.
+  - Gigs keep **Make flyer** and **Add setlist**, which becomes **View setlist · <name>** once linked.
+- **CAL-EDIT-2, the event's ⋮:**
+  - Leaders: Share details, Send a gig change, Cancel gig, **Delete gig… / Delete rehearsal…**.
+  - Delete asks by name and date ("Delete November Party? Sun, January 3 · Fictional Ballroom… Its setlist and flyer stay… To tell the band it's off, use Cancel gig instead.", **KEEP IT / DELETE**).
+  - A rehearsal confirmed from a proposal shows **Cancel rehearsal** (it tells the band), never Delete.
+  - Musicians: Share details only.
+  - The menu floats over the drawer, so it's never clipped, and closes with a tap outside or one phone Back.
+- **CAL-EDIT-3, editing:** the edit opens with everything filled in, date included; rehearsals can now change date too.
+  - **Save keeps everything else the event carries.** The whole record used to be rewritten: a confirmed rehearsal lost its `proposalId`, and gig details kept only the flyer fields.
+  - **After saving,** the Calendar follows the event to its date, in a new month too, with its details open; the old date no longer shows it, and Home updates.
+  - **Cancel (✕ or Back)** changes nothing.
+  - **Edited from Home** (Next Gig): ‹ Home and phone Back still go back to Home.
+- **CAL-EDIT-4, musicians propose:** on an empty day a musician's "What kind of event?" offers **PROPOSE REHEARSAL** (starting on that date) and **UNAVAILABLE**, not GIG or REHEARSAL. They see **View setlist** but not Make flyer or Add setlist.
+- **CAL-EDIT-5, rules (`firestore.rules`, workspace-proof and staging):**
+  - Gig and rehearsal events, and gig details, are created and changed by owners and admins only (delete already was).
+  - A member keeps their own blackouts.
+  - A member creates a rehearsal event only by confirming their own proposal: the event `reh-{proposalId}`, in the same transaction that marks it confirmed.
+  - Rehearsal agendas stay editable by members.
+  - R5.3 rewritten; R10.4 adds "the event alone, without confirming, is refused". Rules 72/72.
+
+**Member workflows the permission change affects (flagged):**
+1. **Booking:** a musician could book a gig or a rehearsal straight from the Calendar. Now they propose a rehearsal (from the day or the Rehearsal Proposals list), or ask a leader to add a gig.
+2. **Gig details:** a musician could edit gig details (load-in, set time, venue, contact, notes). Now they can't; gig changes come from leaders through Send a gig change.
+3. **Unchanged:**
+   - musicians confirming their own proposal (still books it)
+   - voting
+   - marking themselves unavailable
+   - Got it on gig changes
+   - rehearsal agendas
+   - setlists (separate rules)
+
+**Tests:**
+- **CE1, the gig:**
+  - the day as a leader; Edit gig filled in; Cancel → untouched
+  - **from Home:** Next Gig → Edit gig → moved across a month boundary → the Calendar follows. The same record id, gig details and linked setlist are kept; the old date is empty and the new date shows it once.
+  - one Back → Home, which counts down to the new date, as does Dana's open Home
+  - ⋮ items; Delete asks by name and date; KEEP IT leaves it
+  - Dana's view: no Edit or Delete, View setlist only, ⋮ = Share
+- **CE2, the rehearsals:**
+  - a directly booked rehearsal edited (filled in) and moved: the same record, agenda kept, gone from the old date, Home's reminder shows the new date
+  - Dana's chooser offers Propose / Unavailable only
+  - Dana proposes from the day, starting on that date, and confirms her own proposal
+  - Rich moves that confirmed rehearsal: the same `reh-…` record, still tied to its proposal; ⋮ = Share + Cancel rehearsal
+  - Dana closes the proposals list with phone Back and still marks herself unavailable
+- **RS6:** opens the ⋮ for Cancel rehearsal.
+- **Back:** one phone Back now also closes the Rehearsal Proposals list and an event's ⋮.
+- **Screenshots:** [samples/calendaredit/](samples/calendaredit/).
+
+- [ ] **CAL-EDIT-P1 (Galaxy)**
+  1. Home → Next Gig → **Edit gig** → change the date to next month → Save. The Calendar shows it on the new date.
+  2. Back → Home shows the new date.
+  3. Then a rehearsal: Edit rehearsal → new date.
+  4. On a musician's phone: no Edit; ⋮ only shares.

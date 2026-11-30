@@ -123,6 +123,22 @@ Use fictional images, or photos you're happy to put in a test band.
 | P23 | No gig: keep Home open 30 s. The line under NO GIG SCHEDULED changes every 10 s; nothing else moves. | pending | pending |
 | P24 | Home photo → **Change photo** → **Choose from band images** with one photo: you see it at once, marked **Current**, with a note pointing to Photo library / Choose a file. | pending | — |
 
+## Designating Out of Time's staging band (once, before the next deployment)
+
+The original Out of Time logo and catchphrase are offered only to the band whose ID is in `staging/oot-band.json`. To find the ID on the build already on the phone:
+
+1. In that band: **Mates → ⋮ → Invite a musician** → create a link.
+2. The link ends in `?join=` followed by two parts joined by a dot. The part **before the dot** is the band ID (in `…?join=abc123XYZ.k9f2…` it is `abc123XYZ`).
+3. Copy `staging/oot-band.example.json` to `staging/oot-band.json` and put the ID in it. The invitation expires on its own; nobody joins unless they open it.
+
+Builds after `4709043` also show the ID at the bottom of the logo editor (tap the logo on Home).
+
+## Calendar editing (pending; added 2026-11-30)
+
+| # | Check | Samsung (Rich) | iPhone (Sara) |
+|---|---|---|---|
+| P25 | Home → Next Gig → **✎ Edit gig** → move it to next month → Save. The Calendar shows it there with its setlist; Back → Home shows the new date. On Sara's phone (a musician): no Edit, the ⋮ only shares, View setlist works. | pending | pending |
+
 ## Updating `oot-staging` to a newer build
 
 On the computer you deploy from, in the repository folder:

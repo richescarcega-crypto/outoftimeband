@@ -575,14 +575,22 @@ test('RS6 Cancel rehearsal on Calendar: details first, from two devices at once,
   const blake = await musician('RS6-blake', ALPHA, USERS.blake);
   // Blake (member): the rehearsal is on Home and Calendar, with no Cancel or Delete for him.
   await openRehearsalDrawer(blake.page, EV, 'ALPHA Garage Session');
-  assert.equal(await blake.page.$('#cal-drawer .reh-cal-cancel'), null, 'members get no Cancel rehearsal');
-  assert.equal(await blake.page.$('#cal-drawer button[aria-label="Delete event"]'), null, 'and no Delete event either');
+  // Calendar Option A: the event's own ⋮ holds Cancel rehearsal (owners/admins); a member's ⋮ only shares.
+  await blake.page.click('#cal-drawer .cal-ev-kebab');
+  await blake.page.waitForSelector('.cal-ev-menu');
+  assert.equal(await blake.page.$('.cal-ev-menu .reh-cal-cancel'), null, 'members get no Cancel rehearsal');
+  assert.equal(await blake.page.$('.cal-ev-menu .cal-ev-delete'), null, 'and no Delete either');
+  assert.equal(await blake.page.$('#cal-drawer .cal-ev-edit'), null, 'nor Edit');
+  assert.equal(await blake.page.$('#cal-drawer button[aria-label="Delete event"]'), null);
   // Avery opens it on two devices; both show the labeled action and the details before confirming.
   for (const d of [phone, tablet]) {
     await openRehearsalDrawer(d.page, EV, 'ALPHA Garage Session');
     assert.equal(await d.page.$('#cal-drawer button[aria-label="Delete event"]'), null);
-    assert.match((await d.page.locator('#cal-drawer .reh-cal-cancel').innerText()).replace(/\s+/g, ' ').trim(), /^✕ Cancel rehearsal$/);
-    await d.page.click('#cal-drawer .reh-cal-cancel');
+    await d.page.click('#cal-drawer .cal-ev-kebab');
+    await d.page.waitForSelector('.cal-ev-menu .reh-cal-cancel');
+    assert.equal(await d.page.$('.cal-ev-menu .cal-ev-delete'), null, 'confirmed from a proposal: canceled, not deleted');
+    assert.match((await d.page.locator('.cal-ev-menu .reh-cal-cancel').innerText()).replace(/\s+/g, ' ').trim(), /^✕ Cancel rehearsal$/);
+    await d.page.click('.cal-ev-menu .reh-cal-cancel');
     await d.page.waitForSelector('#app-confirm', { state: 'visible' });
     const txt = await d.page.evaluate(() => document.getElementById('app-confirm-card').innerText);
     assert.match(txt, /^Cancel rehearsal\?\nALPHA Garage Session\n\w{3}, \w{3} \d+ · 7:00 PM–9:00 PM\nALPHA Loft\n\nIt comes off Home and the Calendar for everyone, and 2 bandmates get a cancellation notice in the app\. The proposal stays in the list as Canceled\./);

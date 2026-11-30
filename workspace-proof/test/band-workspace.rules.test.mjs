@@ -339,13 +339,25 @@ describe('R5 band gigs', () => {
     await assertFails(db.doc(paths.gigDetail(VELVET, GIG)).set({ venue: 'Hijacked' }));
   });
 
-  test('R5.3 signed-out visitor and guest limits; members can add gigs to their own band', async () => {
+  test('R5.3 signed-out visitor and guest limits; owners and admins book, edit, move and delete gigs and rehearsals; a musician reads them', async () => {
     await seedGigs();
     await assertFails(dbSignedOut().doc(paths.event(NEON, GIG)).get());
     await assertSucceeds(dbAs(MEMBERS.nlGuest).doc(paths.event(NEON, GIG)).get());
     await assertFails(dbAs(MEMBERS.nlGuest).doc(paths.event(NEON, 'gig-new')).set({ type: 'gig', date: '2027-01-01' }));
-    await assertSucceeds(dbAs(A).doc(paths.event(NEON, 'gig-new')).set({ type: 'gig', date: '2027-01-01', title: 'New show' }));
+    // A musician (member) reads the band's gig, but doesn't book, move or edit gigs or rehearsals directly.
+    await assertSucceeds(dbAs(A).doc(paths.event(NEON, GIG)).get());
+    await assertFails(dbAs(A).doc(paths.event(NEON, 'gig-new')).set({ type: 'gig', date: '2027-01-01', title: 'New show' }), 'member books a gig');
+    await assertFails(dbAs(A).doc(paths.event(NEON, 'reh-direct')).set({ type: 'rehearsal', date: '2027-01-02', title: 'Run-through' }), 'member books a rehearsal directly');
+    await assertFails(dbAs(A).doc(paths.event(NEON, GIG)).update({ date: '2027-02-01' }), 'member moves a gig');
+    await assertFails(dbAs(A).doc(paths.event(NEON, GIG)).update({ title: 'Renamed' }), 'member edits a gig');
+    await assertFails(dbAs(A).doc(paths.gigDetail(NEON, GIG)).set({ loadin: '5:00 PM' }, { merge: true }), 'member edits gig details');
     await assertFails(dbAs(A).doc(paths.event(NEON, GIG)).delete());
+    // Owners and admins book, move (same record, new date) and delete.
+    await assertSucceeds(dbAs(MEMBERS.nlAdmin).doc(paths.event(NEON, 'gig-new')).set({ type: 'gig', date: '2027-01-01', title: 'New show' }));
+    await assertSucceeds(dbAs(MEMBERS.nlAdmin).doc(paths.event(NEON, 'gig-new')).update({ date: '2027-02-01' }));
+    await assertSucceeds(dbAs(MEMBERS.nlOwner).doc(paths.event(NEON, 'reh-direct')).set({ type: 'rehearsal', date: '2027-01-02', title: 'Run-through' }));
+    await assertSucceeds(dbAs(MEMBERS.nlOwner).doc(paths.gigDetail(NEON, GIG)).set({ loadin: '5:00 PM' }, { merge: true }));
+    await assertSucceeds(dbAs(MEMBERS.nlOwner).doc(paths.event(NEON, 'gig-new')).delete());
   });
 });
 
@@ -640,6 +652,8 @@ describe('R10 rehearsal proposals, reminders and band activity', () => {
     await seedRoster();
     const id = await proposeAs(A);
     await assertFails(dbAs(A).doc(propPath(NEON, id)).update({ status: 'confirmed', confirmedBy: A.memberId, confirmedAt: T0, confirmedOptionId: 'o1', confirmedEventId: 'reh-' + id }), 'confirm without the event');
+    // The proposer books it only by confirming it: the event alone (proposal still open) is refused.
+    await assertFails(dbAs(A).doc(`bands/${NEON}/events/reh-${id}`).set({ id: 'reh-' + id, type: 'rehearsal', date: '2026-12-10', title: 'x', proposalId: id }), 'event without confirming');
     await assert.rejects(storeAs(B).confirm(id, 'o1'), (e) => e.code === 'permission-denied');
     const st = storeAs(A);
     const [r1, r2] = await Promise.all([st.confirm(id, 'o1'), st.confirm(id, 'o1')]);
