@@ -118,7 +118,7 @@ test('LF1 Rich’s round logo fills the Home panel like the original: tap it →
   await page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
   assert.equal(await page.isVisible('#oot-media .med-rights'), false, 'no rights box: it is the band’s saved logo, not a new upload');
   assert.equal(await page.getAttribute('#oot-media .med-shape[data-v="circle"]', 'aria-pressed'), 'true', 'Circle is on for a round logo with white corners');
-  assert.match(await page.innerText('#oot-media .med-note'), /White corners found/);
+  assert.match(await page.innerText('#oot-media .med-note'), /Background found around a round logo/);
   const sv = await page.locator('#oot-media .med-save').boundingBox();
   assert.ok(sv && sv.y + sv.height <= 860, 'Use this framing is on screen without scrolling');
   assert.equal(await page.innerText('#oot-media .med-save'), 'Use this framing');
@@ -137,8 +137,10 @@ test('LF1 Rich’s round logo fills the Home panel like the original: tap it →
   assert.ok(file.w >= 1000, 'sharp at ~400 px on a 2.6x screen (' + file.w + ' px)');
   assert.equal(await page.getAttribute('#oot-home-logo', 'data-place'), 'saved');
   // Like the original: the artwork as wide as r968's, covering the panel the same way.
-  assert.ok(Math.abs(after1.art.w - REF.art.w) <= 6, 'logo artwork as wide as the original (' + after1.art.w + ' vs ' + REF.art.w + ')');
-  assert.ok(after1.cover >= REF.cover - 12, 'covers the panel like the original (' + after1.cover + '% vs ' + REF.cover + '%)');
+  // Like the original, measured on the visible artwork itself (not the image's box).
+  const seen1 = await visibleArt(page, '#oot-band-logo', '#sc-home .hero');
+  assert.ok(seen1.width >= 0.96 && seen1.width <= 0.995, 'visible artwork spans ' + seen1.width + ' of the panel (r968 ~0.97)');
+  assert.ok(seen1.cornerShare < 0.002, 'no white corners showing (' + seen1.corners + ')');
   // Order and proportions: nothing below moves.
   for (const k of ['hero', 'gig', 'photo', 'tabs']) assert.deepEqual(after1[k], before[k], k + ' unchanged by reframing');
   assert.ok(Math.abs(after1.photo.h - REF.photo.h) <= 2, 'group photo as tall as the original');
@@ -222,4 +224,118 @@ test('LF3 Choose from band images with exactly one Home photo: the tap shows at 
   assert.equal(await page.innerText('#oot-media .med-save'), 'Use this framing', 'tapping it reframes the current photo');
   await page.click('#oot-media .med-close');
   await pat.ctx.close();
+});
+
+/**
+ * The artwork as it shows on screen: its coloured part (blue disc, lettering colours), mapped from the image's
+ * pixels to the page, cut by the panel and by any circle the page clips the image to.
+ *   width:  how much of the panel's width the artwork covers (0–1)
+ *   corners: light, neutral, opaque pixels showing outside the artwork's circle (white or checkerboard corners)
+ * Read in the page (named shortcut: page.evaluate reads the displayed image's pixels).
+ */
+const visibleArt = (page, imgSel, panelSel) => page.evaluate(([is, ps]) => {
+  const img = document.querySelector(is), panel = document.querySelector(ps);
+  const nb = img.getBoundingClientRect(), pb = panel.getBoundingClientRect();
+  const a = img.naturalWidth / img.naturalHeight;
+  const dw = Math.min(nb.width, nb.height * a), dh = dw / a, dx = nb.left + (nb.width - dw) / 2, dy = nb.top + (nb.height - dh) / 2;
+  let clip = null; const m = /circle\(([\d.]+)% at ([\d.]+)% ([\d.]+)%\)/.exec(img.style.clipPath || '');
+  if (m) clip = { r: +m[1] / 100 * Math.sqrt((nb.width ** 2 + nb.height ** 2) / 2), cx: nb.left + +m[2] / 100 * nb.width, cy: nb.top + +m[3] / 100 * nb.height };
+  const W = 400, H = Math.round(400 / a), c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d'); x.drawImage(img, 0, 0, W, H); const d = x.getImageData(0, 0, W, H).data;
+  const at = (i, j) => [dx + (i + 0.5) / W * dw, dy + (j + 0.5) / H * dh];
+  const clipped = (sx, sy) => clip && (sx - clip.cx) ** 2 + (sy - clip.cy) ** 2 > clip.r ** 2;
+  let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const k = (j * W + i) * 4; if (d[k + 3] < 200) continue;
+    const mx = Math.max(d[k], d[k + 1], d[k + 2]), mn = Math.min(d[k], d[k + 1], d[k + 2]);
+    if (mx - mn <= 40) continue;
+    const [sx, sy] = at(i, j); if (clipped(sx, sy)) continue;
+    minX = Math.min(minX, sx); maxX = Math.max(maxX, sx); minY = Math.min(minY, sy); maxY = Math.max(maxY, sy);
+  }
+  const acx = (minX + maxX) / 2, acy = (minY + maxY) / 2, ar = (maxX - minX) / 2 * 1.02;
+  let shown = 0, corners = 0;
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const [sx, sy] = at(i, j);
+    if (sx < pb.left || sx > pb.right || sy < pb.top || sy > pb.bottom || clipped(sx, sy)) continue;
+    const k = (j * W + i) * 4; if (d[k + 3] < 200) continue; shown++;
+    const mx = Math.max(d[k], d[k + 1], d[k + 2]), mn = Math.min(d[k], d[k + 1], d[k + 2]);
+    if (mn >= 175 && mx - mn <= 22 && (sx - acx) ** 2 + (sy - acy) ** 2 > ar * ar) corners++;
+  }
+  return { width: Math.round(1000 * (Math.min(maxX, pb.right) - Math.max(minX, pb.left)) / pb.width) / 1000, artPx: Math.round(maxX - minX), panelPx: Math.round(pb.width), corners, cornerShare: shown ? corners / shown : 0, clip: !!clip };
+}, [imgSel, panelSel]);
+
+test('LF4 regression: a round logo with a baked-in checkerboard, uploaded before the Home framing (the 3d5bf16 build), as a returning owner: shows at the original’s width with clean corners at once, and after reframe → save → reopen; the upload is kept; gig card and photo stay put', async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const { execFileSync } = await import('node:child_process');
+  const at = (rev, file) => execFileSync('git', ['-C', REPO_ROOT, 'show', rev + ':' + file], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const RICH_LOGO = path.join(FIX, 'rich-logo-checker.png');
+
+  // The original, no gig: the artwork as drawn.
+  const r968 = await newMusicianPage('LF4-r968', server.origin, GALAXY_CTX);
+  await openApp(r968.page, '', server.origin);
+  const ref = await visibleArt(r968.page, '#sc-home .hero-l img', '#sc-home .hero');
+  const refPanels = await measure(r968.page);
+  await shot(r968.page, '8-original-r968');
+  await r968.ctx.close();
+  assert.ok(ref.width >= 0.96, 'r968: the round artwork spans the panel (' + ref.width + ')');
+
+  // Rich uploads his logo on the build staging was serving (3d5bf16): Add band logo, as it came.
+  server.useBuild({ html: at('3d5bf16', 'index.html'), files: { '/js/oot-media.js': at('3d5bf16', 'js/oot-media.js') } });
+  try {
+    const rich = await J.phone('LF4-rich', [], null, GALAXY_CTX);
+    await J.startBand(rich, 'Rich', 'rich@example.test', 'OOT Staging Band');
+    const page = rich.page;
+    await J.openTab(page, 'home', '#oot-home-logo');
+    await page.click('#oot-home-logo .oot-logo-add');
+    await page.setInputFiles('#oot-media .med-file-any', RICH_LOGO);
+    await page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+    await page.check('#oot-media .med-rights');
+    await page.click('#oot-media .med-save');
+    await waitForToast(page, (t) => t.text === 'Band logo saved');
+    await page.waitForSelector('#oot-band-logo'); await page.waitForTimeout(1200);
+    const old = await visibleArt(page, '#oot-band-logo', '#sc-home .hero');
+    await shot(page, '9-staging-3d5bf16-as-rich-saw-it');
+    // Reproduced: about two-thirds of the width, with checkerboard / white corners showing.
+    assert.ok(old.width < 0.72, 'reproduced on 3d5bf16: artwork ' + old.width + ' of the panel width');
+    assert.ok(old.corners > 500, 'reproduced on 3d5bf16: corners showing (' + old.corners + ' px samples)');
+    const bandId = await page.evaluate(() => _ootBandIdNow());
+    const origBefore = await testEnv.withSecurityRulesDisabled(async (ctx) => (await ctx.firestore().collection('bands/' + bandId + '/mediaData').get()).docs.filter((x) => /__orig__/.test(x.id)).map((x) => x.id + ':' + x.data().data.length).sort().join(','));
+
+    // Staging is updated to this build; Rich opens Home again (same phone, still signed in).
+    server.useBuild(null);
+    await page.reload(); await J.homeShows(page, 'OOT Staging Band').catch(() => {});
+    await J.openTab(page, 'home', '#oot-band-logo'); await page.waitForTimeout(1500);
+    const now = await visibleArt(page, '#oot-band-logo', '#sc-home .hero');
+    const panelsNow = await measure(page);
+    await shot(page, '10-existing-upload-on-this-build');
+    assert.ok(now.width >= 0.96 && now.width <= 0.995, 'existing upload, untouched: artwork spans ' + now.width + ' of the width (r968 ' + ref.width + ')');
+    assert.ok(now.cornerShare < 0.002, 'existing upload: no white or checkerboard corners (' + now.corners + ')');
+
+    // Rich's retest: tap the logo → Circle is on, fitted to the artwork → Use this framing → reopen Home.
+    await page.click('#oot-band-logo');
+    await page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+    assert.equal(await page.getAttribute('#oot-media .med-shape[data-v="circle"]', 'aria-pressed'), 'true', 'Circle on for a round logo on a checkerboard');
+    assert.match(await page.innerText('#oot-media .med-note'), /checkerboard/);
+    await page.click('#oot-media .med-save');
+    await waitForToast(page, (t) => t.text === 'Band logo reframed');
+    await page.reload(); await J.homeShows(page, 'OOT Staging Band').catch(() => {});
+    await J.openTab(page, 'home', '#oot-band-logo'); await page.waitForTimeout(1500);
+    const after = await visibleArt(page, '#oot-band-logo', '#sc-home .hero');
+    const panelsAfter = await measure(page);
+    await shot(page, '11-after-reframe-save-reopen');
+    assert.equal(await page.getAttribute('#oot-home-logo', 'data-place'), 'saved');
+    assert.ok(after.width >= 0.96 && after.width <= 0.995, 'after save and reopen: artwork spans ' + after.width + ' (r968 ' + ref.width + ')');
+    assert.ok(after.cornerShare < 0.002, 'after save and reopen: no white or checkerboard corners (' + after.corners + ')');
+    const file = await logoFile(page);
+    assert.equal(file.cornerAlpha, 0, 'the saved circle has transparent corners');
+    // The original upload is kept as it was.
+    const origAfter = await testEnv.withSecurityRulesDisabled(async (ctx) => (await ctx.firestore().collection('bands/' + bandId + '/mediaData').get()).docs.filter((x) => /__orig__/.test(x.id)).map((x) => x.id + ':' + x.data().data.length).sort().join(','));
+    assert.equal(origAfter, origBefore, 'the original upload is unchanged');
+    // Gig card, photo and tabs in the same place throughout, and where the original has them.
+    for (const k of ['gig', 'photo', 'tabs']) assert.deepEqual(panelsAfter[k], panelsNow[k], k + ' unchanged by reframing');
+    assert.equal(panelsAfter.gig.h, refPanels.gig.h);
+    assert.ok(Math.abs(panelsAfter.photo.h - refPanels.photo.h) <= 2, 'photo as tall as the original');
+    console.log('LF4', JSON.stringify({ r968: ref, old, existing: now, after }));
+    await rich.ctx.close();
+  } finally { server.useBuild(null); }
 });

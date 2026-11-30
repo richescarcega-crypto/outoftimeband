@@ -98,12 +98,16 @@ function send(res, status, body, type) {
 
 /** Starts the static server on 127.0.0.1 with a random port. */
 export async function startTestAppServer(opts) {
-  const html = buildTestApp(opts);
+  let html = buildTestApp(opts);
+  // A test can serve an earlier build's page and files (e.g. from a git commit) and switch back,
+  // on the same origin, so a signed-in owner keeps their session across the two builds.
+  let overrides = {};
   const vendorPrefix = `/__vendor/firebase/${FIREBASE_VERSION}/`;
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://127.0.0.1');
     let p = decodeURIComponent(url.pathname);
     if (p === '/' || p === '/index.html') return send(res, 200, html, TYPES['.html']);
+    if (Object.prototype.hasOwnProperty.call(overrides, p)) return send(res, 200, overrides[p], TYPES[path.extname(p).toLowerCase()] || 'application/octet-stream');
     if (p.startsWith(vendorPrefix)) {
       const name = p.slice(vendorPrefix.length);
       if (!/^firebase-[a-z-]+-compat\.js(\.map)?$/.test(name)) return send(res, 404, 'not found');
@@ -123,6 +127,8 @@ export async function startTestAppServer(opts) {
   const { port } = server.address();
   return {
     origin: `http://127.0.0.1:${port}`,
+    /** Serve another build: its index.html source and any files by path ({'/js/x.js': '...'}); none = this repo. */
+    useBuild: (build) => { html = buildTestApp(Object.assign({}, opts, { sourceHtml: build && build.html != null ? build.html : null })); overrides = (build && build.files) || {}; },
     close: () => new Promise((resolve) => server.close(resolve))
   };
 }

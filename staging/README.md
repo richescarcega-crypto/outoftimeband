@@ -119,7 +119,7 @@ Use fictional images, or photos you're happy to put in a test band.
 
 | # | Check | Samsung (Rich) | iPhone (Sara) |
 |---|---|---|---|
-| P22 | Under a minute: tap the existing logo on Home → it opens ready to reframe, **Circle** already on → **Use this framing** → Home. The logo is as big as on the original Home, no white corners, NO GIG and the photo haven't moved. | pending | — |
+| P22 | Under a minute. First check the orange ribbon reads **STAGING · <the commit you deployed>**. Open Home: the round logo already runs edge to edge (top and bottom cropped), with no checkerboard or white corners. Tap it → **Circle** is on → **Use this framing** → reopen Home: the same; NEXT GIG and the photo haven't moved. | pending | — |
 | P23 | No gig: keep Home open 30 s. The line under NO GIG SCHEDULED changes every 10 s; nothing else moves. | pending | pending |
 | P24 | Home photo → **Change photo** → **Choose from band images** with one photo: you see it at once, marked **Current**, with a note pointing to Photo library / Choose a file. | pending | — |
 

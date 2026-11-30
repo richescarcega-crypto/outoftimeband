@@ -106,6 +106,9 @@ test('SB1 the staging build: accounts on at its plain address, staging name/icon
   await onb(p.page, 'welcome');
   assert.equal(await p.page.title(), 'OOT Staging');
   assert.equal(await p.page.evaluate(() => getComputedStyle(document.getElementById('oot-staging-ribbon')).display !== 'none'), true, 'STAGING ribbon');
+  // The ribbon and a meta tag name the commit the build was made from (which build is staging serving?).
+  assert.match(await p.page.innerText('#oot-staging-ribbon'), /^STAGING · [0-9a-f]{7}\+?$/);
+  assert.match(await p.page.getAttribute('meta[name="oot-build"]', 'content'), /^[0-9a-f]{7}\+?$/);
   assert.equal(await p.page.evaluate(() => document.querySelector('link[rel="apple-touch-icon"]').getAttribute('href')), 'icon-staging.png');
   assert.equal(await p.page.evaluate(() => firebase.app().options.projectId), PROJECT_ID);
   await shot(p.page, 'sb1-welcome');

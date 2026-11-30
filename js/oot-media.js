@@ -78,6 +78,52 @@
     var w = base.w / z, h = base.h / z;
     return clampCrop({ x: (cx == null ? 0.5 : cx) - w / 2, y: (cy == null ? 0.5 : cy) - h / 2, w: w, h: h }, aspect, imgW, imgH);
   }
+  /**
+   * Where the artwork is, in an image that has a plain background around it: transparent, white,
+   * light grey, or a checkerboard baked into the file (a "transparent" PNG that isn't). Pure: RGBA
+   * pixel data in, shares of the image out. `round` = the artwork's bounding box is about square and
+   * its corners are background (a round logo), so a circle fitted to the box holds all of it.
+   */
+  function findArtwork(d, w, h) {
+    function clearAt(x, y) { return d[(y * w + x) * 4 + 3] < 24; }
+    function lightAt(x, y) {
+      var i = (y * w + x) * 4;
+      if (d[i + 3] < 24) return true;
+      var r = d[i], g = d[i + 1], b = d[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+      return mn >= 175 && mx - mn <= 22;
+    }
+    // What the background is, read from the border: transparent (then white in the picture is artwork,
+    // e.g. white lettering), or light and opaque (white, light grey, a baked-in checkerboard).
+    var edge = 0, edgeClear = 0, edgeLight = 0, x, y, t;
+    function tally(px, py) { edge++; if (clearAt(px, py)) edgeClear++; if (lightAt(px, py)) edgeLight++; }
+    for (x = 0; x < w; x++) for (t = 0; t < 2; t++) { tally(x, t); tally(x, h - 1 - t); }
+    for (y = 0; y < h; y++) for (t = 0; t < 2; t++) { tally(t, y); tally(w - 1 - t, y); }
+    var bgAt;
+    if (edgeClear / edge >= 0.8) bgAt = clearAt;
+    else if (edgeLight / edge >= 0.8) bgAt = lightAt;
+    else return { background: false };
+    var cols = new Array(w), rows = new Array(h);
+    for (x = 0; x < w; x++) cols[x] = 0;
+    for (y = 0; y < h; y++) rows[y] = 0;
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) if (!bgAt(x, y)) { cols[x]++; rows[y]++; }
+    var minX = -1, maxX = -1, minY = -1, maxY = -1;
+    for (x = 0; x < w; x++) if (cols[x] >= 2) { if (minX < 0) minX = x; maxX = x; }
+    for (y = 0; y < h; y++) if (rows[y] >= 2) { if (minY < 0) minY = y; maxY = y; }
+    if (minX < 0 || minY < 0) return { background: true, empty: true };
+    var bw = maxX - minX + 1, bh = maxY - minY + 1, ar = bw / bh, round = false;
+    if (ar > 0.85 && ar < 1.18) {
+      var ix = Math.max(1, Math.round(bw * 0.07)), iy = Math.max(1, Math.round(bh * 0.07)), corners = 0;
+      [[minX + ix, minY + iy], [maxX - ix, minY + iy], [minX + ix, maxY - iy], [maxX - ix, maxY - iy]].forEach(function (p) { if (bgAt(p[0], p[1])) corners++; });
+      // A round logo is a disc: points just inside its edge are artwork all the way round (text isn't).
+      var rx = bw / 2, ry = bh / 2, ccx = minX + rx, ccy = minY + ry, ring = 0;
+      for (var k = 0; k < 24; k++) {
+        var ang = k / 24 * Math.PI * 2, px = Math.round(ccx + Math.cos(ang) * rx * 0.88), py = Math.round(ccy + Math.sin(ang) * ry * 0.88);
+        if (px >= 0 && px < w && py >= 0 && py < h && !bgAt(px, py)) ring++;
+      }
+      round = corners >= 3 && ring >= 21;
+    }
+    return { background: true, round: round, x: minX / w, y: minY / h, w: bw / w, h: bh / h, cx: (minX + maxX + 1) / 2 / w, cy: (minY + maxY + 1) / 2 / h };
+  }
   function splitParts(dataUrl) {
     var out = [];
     for (var i = 0; i < dataUrl.length; i += PART_CHARS) out.push(dataUrl.slice(i, i + PART_CHARS));
@@ -264,7 +310,7 @@
 
   return {
     ACCEPT: ACCEPT.slice(), SLOTS: SLOTS, ORIGINAL_MAX: ORIGINAL_MAX, PART_CHARS: PART_CHARS,
-    checkFile: checkFile, clampCrop: clampCrop, defaultCrop: defaultCrop, cropFromZoom: cropFromZoom, splitParts: splitParts,
+    checkFile: checkFile, clampCrop: clampCrop, defaultCrop: defaultCrop, cropFromZoom: cropFromZoom, findArtwork: findArtwork, splitParts: splitParts,
     loadImage: loadImage, fileToImage: fileToImage, hasAlpha: hasAlpha, prepareOriginal: prepareOriginal, renderSlot: renderSlot,
     saveAsset: saveAsset, recrop: recrop, loadAsset: loadAsset, loadRendition: loadRendition, loadOriginal: loadOriginal,
     listAssets: listAssets, setBranding: setBranding, getBranding: getBranding

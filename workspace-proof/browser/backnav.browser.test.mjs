@@ -328,6 +328,8 @@ test('HB5 Home social links: the leader sets the band’s Facebook and Instagram
   assert.equal(await page.locator('#oot-home-photo .oot-home-links a').count(), 0, 'no links until the band has some');
   // The leader sees where they go: a + Social links pill on the photo, and Home ⋮ → Add social links.
   assert.ok(await page.isVisible('#oot-home-photo .oot-links-add'), '+ Social links on the photo for the leader');
+  const corner = await page.evaluate(() => { const s = document.getElementById('oot-home-photo').getBoundingClientRect(), b = document.querySelector('#oot-home-photo .oot-links-add').getBoundingClientRect(); return { top: b.top - s.top, right: s.right - b.right }; });
+  assert.ok(corner.top <= 14 && corner.right <= 14, 'the pill sits in the panel\'s top-right corner, not over its middle: ' + JSON.stringify(corner));
   await page.click('#home-menu-btn');
   assert.ok(await page.locator('button:visible', { hasText: 'Add social links' }).count(), 'Home ⋮ → Add social links');
   await page.click('#home-menu-btn'); // the ⋮ again closes its menu
@@ -341,6 +343,8 @@ test('HB5 Home social links: the leader sets the band’s Facebook and Instagram
   await page.click('#oot-links .links-save');
   await page.waitForSelector('#oot-home-photo .oot-home-links .oot-link-ig', { state: 'visible', timeout: 15000 });
   assert.equal(await page.locator('#oot-home-photo .oot-links-add').count(), 0, 'the add pill gives way to the icons');
+  const icons = await page.evaluate(() => { const s = document.getElementById('oot-home-photo').getBoundingClientRect(), b = document.querySelector('#oot-home-photo .oot-home-links').getBoundingClientRect(); return { bottom: s.bottom - b.bottom, right: s.right - b.right, pos: getComputedStyle(document.querySelector('#oot-home-photo .oot-link-fb')).position }; });
+  assert.ok(icons.bottom <= 14 && icons.right <= 14, 'the icons sit in the bottom-right corner, as on r968: ' + JSON.stringify(icons));
   assert.equal(await page.getAttribute('#oot-home-photo .oot-link-fb', 'aria-label'), 'Fictional Fridays on Facebook');
   assert.equal(await page.getAttribute('#oot-home-photo .oot-link-ig', 'aria-label'), 'Fictional Fridays on Instagram');
   assert.equal(await page.getAttribute('#oot-home-photo .oot-link-fb', 'href'), 'https://facebook.com/fictionalfridays');

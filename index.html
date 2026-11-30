@@ -18899,7 +18899,6 @@ body.oot-band-mode #sc-home:has(#home-rehearsal-cue[style*="display:block"]) .he
 body.oot-band-mode #sc-home .hero.oot-has-logo #oot-home-logo .oot-logo-edit{z-index:2;}
 body.oot-band-mode #sc-home:has(#home-rehearsal-cue[style*="display: block"]) #oot-home-logo .oot-logo-edit,
 body.oot-band-mode #sc-home:has(#home-rehearsal-cue[style*="display:block"]) #oot-home-logo .oot-logo-edit{bottom:86px;}
-body.oot-band-mode #oot-home-logo[data-autocircle="1"] #oot-band-logo{clip-path:circle(49.5% at 50% 50%);}
 body.oot-band-mode #oot-home-logo[data-autocircle="1"] .oot-logo-backdrop{display:none;}
 #oot-media.med-reframing .med-current,#oot-media.med-reframing .med-pick-row,#oot-media.med-reframing .med-files-help,#oot-media.med-reframing .med-or{display:none !important;}
 #oot-media .med-other{display:none;margin:6px 0 0;width:100%;}
@@ -30340,8 +30339,9 @@ function _ootRenderBandLinks(slot){
   var old = slot.querySelector('.oot-home-links'); if(old) old.remove();
   var oldAdd = slot.querySelector('.oot-links-add'); if(oldAdd) oldAdd.remove();
   if(!l.facebook && !l.instagram){
-    // The leader sees where the band's social buttons will go, and adds them from there.
-    if(_ootIsBandAdmin()){
+    // The leader sees where the band's social buttons will go, and adds them from there. Only on the empty
+    // panel: over a photo it could take the tap meant for the photo (Home ⋮ → Add social links is always there).
+    if(_ootIsBandAdmin() && !slot.querySelector('.oot-home-photo-img')){
       var add = document.createElement('button'); add.type = 'button'; add.className = 'oot-links-add'; add.textContent = '+ Social links';
       // Pinned to the photo's top-right corner here, not only in CSS: never over the photo's middle, where a tap opens the photo.
       add.style.cssText = 'position:absolute;top:10px;right:10px;left:auto;bottom:auto;margin:0;';
@@ -30368,7 +30368,7 @@ function _ootLogoPlaceDefault(aspect){
   aspect = Number(aspect) || 1;
   if(aspect >= 1.45) return { s: 0.92, x: 0.5, y: 0.5 };                        // a wide wordmark runs across
   if(aspect < 0.8) return { s: Math.max(0.3, 0.62 * aspect), x: 0.5, y: 0.5 };  // a tall logo fits the height
-  return { s: 0.975, x: 0.5, y: 0.54 };                                          // square or round: as r968 (398 px on a 408 px panel, a little high)
+  return { s: 1, x: 0.5, y: 0.54 };                                              // square or round: as r968, the circle edge to edge, a little high
 }
 function _ootPlaceHomeLogo(ls){
   var img = ls && ls.querySelector('#oot-band-logo'); if(!img) return;
@@ -30377,13 +30377,40 @@ function _ootPlaceHomeLogo(ls){
     var p = saved || _ootLogoPlaceDefault(img.naturalWidth && img.naturalHeight ? img.naturalWidth / img.naturalHeight : 1);
     ls.style.setProperty('--lg-s', String(p.s)); ls.style.setProperty('--lg-x', String(p.x)); ls.style.setProperty('--lg-y', String(p.y));
     ls.setAttribute('data-place', saved ? 'saved' : 'default');
-    // A logo saved before Circle existed, still on its white square: show it round until it's reframed.
     var shape = _ootBrand.branding && _ootBrand.branding.logo && _ootBrand.branding.logo.shape;
-    ls.setAttribute('data-autocircle', (!saved && shape !== 'circle' && img.naturalWidth && _ootSquareish(img) && _ootWhiteCorners(img)) ? '1' : '0');
+    // A logo saved before the Home framing existed (Rich's): if it's a round logo on a white, checkerboard or
+    // transparent square, Home sizes the ARTWORK (not the square) to r968's 97.5% of the panel width, a little
+    // high, and shows only the circle — no corners, the original upload untouched. ✎ Logo makes it permanent.
+    var auto = false;
+    img.style.clipPath = '';
+    if(!saved && img.naturalWidth){
+      var art = _ootArtworkOf(img);
+      if(art && art.background && art.round){
+        var ia = img.naturalHeight / img.naturalWidth, PW = ls.clientWidth || 408, PH = ls.clientHeight || 277;
+        var dW = Math.max(art.w, art.h * ia);                 // the circle's diameter, as a share of the image's width
+        var s = 1 / dW;                                       // the circle runs edge to edge, as r968's
+        ls.style.setProperty('--lg-s', String(s));
+        ls.style.setProperty('--lg-x', String(0.5 - (art.cx - 0.5) * s));
+        ls.style.setProperty('--lg-y', String(0.54 - (art.cy - 0.5) * s * PW * ia / PH));
+        var rPct = (dW / 2) / Math.sqrt((1 + ia * ia) / 2) * 100 * 0.995;
+        img.style.clipPath = 'circle(' + rPct.toFixed(3) + '% at ' + (art.cx * 100).toFixed(3) + '% ' + (art.cy * 100).toFixed(3) + '%)';
+        auto = true;
+      }
+    }
+    ls.setAttribute('data-autocircle', auto ? '1' : '0');
     // The soft blurred copy behind (as r968) suits a round or solid logo; a transparent wordmark sits on the plain panel.
     ls.setAttribute('data-backdrop', (shape === 'circle' || /^data:image\/jpe?g/.test(img.src)) ? '1' : '0');
   };
   if(img.complete && img.naturalWidth) apply(); else { apply(); img.addEventListener('load', apply, { once: true }); }
+}
+/** Where a logo's artwork is (OOT_MEDIA.findArtwork on a small copy of the image). */
+function _ootArtworkOf(img){
+  try {
+    var w = 200, h = Math.max(1, Math.round(200 * img.naturalHeight / img.naturalWidth));
+    var c = document.createElement('canvas'); c.width = w; c.height = h; var x = c.getContext('2d');
+    x.drawImage(img, 0, 0, w, h);
+    return window.OOT_MEDIA.findArtwork(x.getImageData(0, 0, w, h).data, w, h);
+  } catch(e){ return { background: false }; }
 }
 /** A square logo whose corners are opaque white: a round logo on a white square (Circle removes the corners). */
 function _ootWhiteCorners(img){
@@ -31339,7 +31366,7 @@ function _ootOpenMediaEditor(slot, opts){
         '<div class="fly-seg med-shapeseg"><button type="button" class="med-shape" data-v="original" aria-pressed="true">Original shape</button><button type="button" class="med-shape" data-v="circle" aria-pressed="false">Circle</button></div>' +
         '<div class="onb-muted">Round logo on a white square? Choose <b>Circle</b> and zoom until the artwork fills it — the corners become transparent. A transparent PNG keeps its own shape.</div><div class="med-note" style="display:none"></div>' +
         '<div class="onb-label">HOW IT LOOKS IN THE APP</div><canvas class="med-sizes" aria-label="Home preview: drag the logo to move it"></canvas>' +
-        '<label class="onb-label med-place-wrap">SIZE ON HOME<input type="range" class="med-place-size" min="0.4" max="1.6" step="0.01" value="0.975"></label><div class="onb-muted med-place-hint">Drag the logo in the Home preview to move it. Bigger than the panel is fine: Home crops what overflows, like Out of Time\'s.</div>' : '') +
+        '<label class="onb-label med-place-wrap">SIZE ON HOME<input type="range" class="med-place-size" min="0.4" max="1.6" step="0.01" value="1"></label><div class="onb-muted med-place-hint">Drag the logo in the Home preview to move it. Bigger than the panel is fine: Home crops what overflows, like Out of Time\'s.</div>' : '') +
       ('<label class="onb-label med-zoom-wrap">ZOOM<input type="range" class="med-zoom" min="1" max="4" step="0.05" value="1"></label><div class="onb-muted med-drag-hint">Drag the picture to choose what shows. ' + (slot === 'home' ? 'The preview has the same shape as Home on this phone.' : (slot === 'logo' ? 'Zoom in to cut away empty margins.' : '')) + '</div>') +
     '</div>' +
     '<div class="med-new-only"><label class="med-check"><input type="checkbox" class="med-rights"> I took or made this image, or have permission to use it (this includes artwork made with AI tools).</label>' +
@@ -31456,13 +31483,22 @@ function _ootOpenMediaEditor(slot, opts){
 }
 /** Round logo on a white square: start with Circle on, and say so (Original shape stays one tap away). */
 function _ootMediaAutoCircle(){
-  var m = _ootMedia; if(!m || !m.img || !_ootSquareish(m.img) || !_ootWhiteCorners(m.img)) return;
+  var m = _ootMedia; if(!m || !m.img) return;
+  var art = _ootArtworkOf(m.img);
+  if(!(art && art.background && art.round)) return;
+  // Circle on, fitted to the artwork: whatever was around it (white, a baked-in checkerboard, empty
+  // margin) is left outside the circle and becomes transparent; white inside the design stays.
+  var iw = m.img.naturalWidth, ih = m.img.naturalHeight;
+  var base = window.OOT_MEDIA.defaultCrop(1, iw, ih);           // the largest square, as shares of width/height
+  var dW = Math.max(art.w, art.h * ih / iw);                    // the artwork's diameter, as a share of the width
+  var fit = { shape: 'circle', zoom: Math.max(1, (base.w / dW) * 1.008), cx: art.cx, cy: art.cy };
   m.shape = 'circle';
   m.frames = m.frames || {};
-  ['logo', 'icon'].forEach(function(k){ var f = m.frames[k]; m.frames[k] = Object.assign({ zoom: 1, cx: 0.5, cy: 0.5 }, f || {}, { shape: 'circle' }); });
-  m.zoom = (m.frames.logo && m.frames.logo.zoom) || 1; m.cx = (m.frames.logo && m.frames.logo.cx != null) ? m.frames.logo.cx : 0.5; m.cy = (m.frames.logo && m.frames.logo.cy != null) ? m.frames.logo.cy : 0.5;
+  m.frames.logo = Object.assign({}, fit);
+  if(!m.iconSeparate || !m.frames.icon) m.frames.icon = Object.assign({}, fit);
+  m.zoom = fit.zoom; m.cx = fit.cx; m.cy = fit.cy;
   var note = document.querySelector('#oot-media .med-note');
-  if(note){ note.textContent = 'White corners found around a round logo, so Circle is on: the corners become transparent and the white inside the design stays. For a rectangular wordmark, choose Original shape.'; note.style.display = 'block'; }
+  if(note){ note.textContent = 'Background found around a round logo (white, a checkerboard or empty margin), so Circle is on and fitted to the artwork: the corners become transparent and the white inside the design stays. For a rectangular wordmark, choose Original shape.'; note.style.display = 'block'; }
 }
 function _ootMediaEnsurePlace(){
   var m = _ootMedia; if(m.place) return;
@@ -35028,6 +35064,9 @@ function _ensureHomeBandBackdrop(){
 
   // Ensure social icons render above the baked image.
   Array.prototype.forEach.call(row.querySelectorAll('a,button'), function(a){
+    // A private band's photo panel places its own controls (Change photo, + Social links, its links);
+    // making them relative here pulled them off their corners into the middle of the photo.
+    if(a.closest && a.closest('#oot-home-photo')) return;
     a.style.position = 'relative';
     a.style.zIndex = '3';
   });

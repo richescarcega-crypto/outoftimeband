@@ -1098,3 +1098,51 @@ The browser toolbar costs the original the same space, so it isn't the band bar'
 - **Named shortcuts:** `?samples=1` stands for the staging flag, and the iTunes artwork lookup is answered with a fixture image.
 
 **Physical handoffs stay pending:** opening the YouTube app, Facebook and Instagram, and Back from each, are only proven on a phone (BACK-P2, BACK-P3, P21).
+
+## Home logo reopened: Rich's Galaxy still showed 65% with checkerboard corners (LOGO-HOME-5…9, 2026-11-30)
+
+**What Rich's phone showed:** a square about 455 of 700 device px wide (≈65%), with blue on both sides, a white and grey checkerboard in the top corners and white at the bottom.
+
+**Which build staging serves:**
+- This session can't reach `oot-staging.web.app` (the network proxy refuses it).
+- From the screenshot: the logo is drawn as a square sized to the panel's height, which is the code before `a92e2dd`. The gig card's Load-in line sits correctly, which `46a8ea4` introduced. So staging serves `46a8ea4`–`3d5bf16`, not `a92e2dd`.
+- **LOGO-HOME-5:** the staging build now prints its commit on the ribbon (**STAGING · abc1234**, + if built from changed files) and in `<meta name="oot-build">`. SB1 checks both.
+
+**Traced, Rich's upload through to Home** (fixture `rich-logo-checker.png`: Out of Time's round logo with a checkerboard baked into the top corners and white at the bottom, as on his screen):
+1. **Original:** 1254 × 1254. The artwork circle fills about 98% of the square, and the corners are part of the file. It's a "transparent" PNG that isn't: the checkerboard is pixels, not transparency.
+2. **Saved crop on 3d5bf16:** Original shape, zoom 1, the whole square. The rendition is that square (800 px). No Home placement.
+3. **Displayed on 3d5bf16:** sized to the panel's height (277 px) → about 63% of the width (LF4 measures 0.63; Rich's photo ≈ 0.65). The checkerboard and white corners showed because they're in the image. It was not the band-bar icon.
+4. **Why `a92e2dd` wouldn't have fixed it:**
+   - Its white-corner test passed only on pure white, so a checkerboard corner never turned Circle on.
+   - Its "97%" in LF1 measured the image box, not the artwork.
+
+**Fixed:**
+- **LOGO-HOME-6:** `OOT_MEDIA.findArtwork` finds the artwork inside a plain background.
+  - It reads the background type from the border: transparent (then white in the picture is artwork, e.g. white lettering), or light and opaque (white, grey, checkerboard).
+  - It gives the artwork's box and whether it's a round logo (a disc: corners empty, its rim solid).
+  - Unit tests MD1–MD5.
+- **LOGO-HOME-7, an existing upload, untouched:** if it's a round logo on such a background, Home sizes the artwork itself (not the square) to run edge to edge like r968's, a little high, and clips to its circle.
+  - No corners can show; the original upload is unchanged.
+- **LOGO-HOME-8:** tap the logo → Circle on and fitted to the artwork (the note says a background was found) → Use this framing. The saved circle has transparent corners, and white inside the lettering stays.
+- **LOGO-HOME-9, r968's Home renderer:** it set every link and button in the photo row to `position: relative`, whenever it ran.
+  - That pulled the band's + Social links pill and its Facebook / Instagram icons off their corners. It's the root cause of HP1 failing only in full runs.
+  - It now leaves the band's own photo panel alone; r968's page has no such panel, so r968 is unchanged.
+
+**Measured on the visible artwork itself:** coloured pixels mapped to the screen, cut by the panel and any clip. Corners = light neutral opaque pixels showing outside the artwork's circle.
+
+| Galaxy 412 × 860, no gig | Artwork width / panel | Corners showing |
+|---|---|---|
+| r968 original | 0.973 | 0 |
+| 3d5bf16, as Rich saw it | 0.63 | 22% of the logo's pixels |
+| Same upload on this build, untouched | 0.973 | 0 |
+| After tap → Use this framing → reopen | 0.983 | 0 |
+
+**Also confirmed:** the gig card, photo and tabs stay put and match r968, and the original upload is unchanged.
+
+**LF4 regression test** (named shortcut: the test server serves the 3d5bf16 page and `js/oot-media.js` for the upload, then this build, on the same address so the owner stays signed in):
+- **Upload through the old screens, as Rich did:** reproduces 0.63 with corners.
+- **Same owner, this build, untouched:** 0.973, clean.
+- **Reframe → save → reopen:** 0.983, clean; transparent corners in the saved file; original kept; panels unchanged.
+- **Screenshots:** `samples/homelogo/compare-galaxy.png`.
+
+- [ ] **LOGO-HOME-P1 (Galaxy)** After updating staging, the ribbon reads **STAGING · <commit>**. Open Home without touching anything: the logo runs edge to edge with the top and bottom cropped, and no checkerboard or white corners. Then tap it → **Use this framing** → reopen Home: the same.

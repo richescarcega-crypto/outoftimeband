@@ -15,6 +15,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -82,7 +83,16 @@ html = html.split('https://richescarcega-crypto.github.io/outoftimeband/').join(
 // 5. Distinct name, icon and a visible ribbon.
 html = replaceOnce(html, '<title>Out of Time v3</title>', '<title>OOT Staging</title>', 'title');
 html = replaceOnce(html, '<link rel="apple-touch-icon" href="icon.png">', '<link rel="apple-touch-icon" href="icon-staging.png">\n<meta name="apple-mobile-web-app-title" content="OOT Staging">', 'apple-touch-icon');
-html = replaceOnce(html, '</body>', '<div id="oot-staging-ribbon" aria-hidden="true" style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:30000;background:#ff7a00;color:#000;font:700 10px/1 sans-serif;letter-spacing:2px;padding:3px 10px;border-radius:0 0 8px 8px;pointer-events:none;">STAGING</div>\n</body>', 'body end');
+// The commit this build is made from, shown on the ribbon ("STAGING · a92e2dd") and in a meta tag, so anyone
+// can tell which build oot-staging is serving. A trailing + means files were changed after that commit.
+let BUILD = 'unknown';
+try {
+  const root = path.join(__dirname, '..');
+  BUILD = execFileSync('git', ['-C', root, 'rev-parse', '--short=7', 'HEAD'], { encoding: 'utf8' }).trim();
+  if (execFileSync('git', ['-C', root, 'status', '--porcelain', '--', 'index.html', 'js'], { encoding: 'utf8' }).trim()) BUILD += '+';
+} catch (e) {}
+html = replaceOnce(html, '</head>', '<meta name="oot-build" content="' + BUILD + '">\n</head>', 'head end');
+html = replaceOnce(html, '</body>', '<div id="oot-staging-ribbon" aria-hidden="true" style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:30000;background:#ff7a00;color:#000;font:700 10px/1 sans-serif;letter-spacing:2px;padding:3px 10px;border-radius:0 0 8px 8px;pointer-events:none;">STAGING · ' + BUILD + '</div>\n</body>', 'body end');
 
 for (const m of LIVE_MARKERS) if (html.includes(m)) fail('live marker still present in index.html: ' + m);
 
