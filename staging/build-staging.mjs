@@ -104,7 +104,8 @@ for (const name of fs.readdirSync(ROOT)) {
   if (/\.(md|log)$/i.test(name) || /^index_r\d+\.html$/.test(name)) continue;
   // Out of Time's photography and flyer art: never shown to private bands, so not shipped
   // (keeps staging inside the free Hosting transfer and off Out of Time's photos).
-  if (/^(band_image_\d+|band\d*|Band|oot_flyer_.*|flyer_.*|Amy|Ed|Jim|Rachel|Rich|Zach|band_group_chat|icon|logo|Logo)\.(png|jpg)$/i.test(name)) continue;
+  // One exception: logo.jpg, r968's Home logo, which Out of Time's own band is offered in the logo editor.
+  if (name !== 'logo.jpg' && /^(band_image_\d+|band\d*|Band|oot_flyer_.*|flyer_.*|Amy|Ed|Jim|Rachel|Rich|Zach|band_group_chat|icon|logo|Logo)\.(png|jpg)$/i.test(name)) continue;
   if (/^\d\d_[A-Z_]+$/.test(name) && fs.statSync(path.join(ROOT, name)).isDirectory()) continue;
   fs.cpSync(path.join(ROOT, name), path.join(OUT, name), { recursive: true });
 }

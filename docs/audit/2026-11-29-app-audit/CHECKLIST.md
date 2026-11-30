@@ -1146,3 +1146,42 @@ The browser toolbar costs the original the same space, so it isn't the band bar'
 - **Screenshots:** `samples/homelogo/compare-galaxy.png`.
 
 - [ ] **LOGO-HOME-P1 (Galaxy)** After updating staging, the ribbon reads **STAGING · <commit>**. Open Home without touching anything: the logo runs edge to edge with the top and bottom cropped, and no checkerboard or white corners. Then tap it → **Use this framing** → reopen Home: the same.
+
+## Out of Time's original artwork and tagline (LOGO-OOT-*, 2026-11-30)
+
+**Rich accepts `b863a29`'s framing as a fallback.** He prefers r968's artwork, especially its thin blue rim and the gold line "Where Rock & Roll Meets the Dance Floor" under TIME.
+
+**Traced in r968:**
+- **The image is `logo.jpg`:** 1080 × 1080, Out of Time's circle with a thin **blue rim** on a near-black square. It's drawn 398 px across in the 318 px panel, 28 px high, over a blurred copy of itself (`.hero-l::before`).
+- **The phrase is not in the image.** It's HTML: `<div class="hero-tagline">Where Rock &amp; Roll Meets the Dance Floor</div>`. Russo One, 10 px, italic, gold `#f5c518`, letter-spacing 1.5 px, 38 px above the panel's bottom.
+- **Rich's upload is a different file**, `Logo.png`-style, with a white rim on white.
+
+**Built:**
+- **LOGO-OOT-1, tagline field (any band):** the logo editor has **Tagline under the logo** (optional, 48 characters, saved as `branding.tagline`).
+  - Home draws it once, one line, in r968's style, under the lettering and above everything else in the panel.
+  - It's hidden while a rehearsal pill covers the panel's foot.
+  - Other bands start with it empty.
+- **LOGO-OOT-2, Out of Time's own band only** (name contains "Out of Time" or "OOT"):
+  - The tagline starts as r968's line.
+  - The editor offers **Use Out of Time's original logo**. It saves r968's `logo.jpg` as a new band logo, with its own square and blue rim, no Circle.
+  - The staging build now ships `logo.jpg`, its only Out of Time image.
+- **LOGO-OOT-3, switching:** **Choose from band logos** lists the band's logos, the one on Home marked Current. Each keeps its own Home framing (`branding.logo.places`), so Rich can switch between the original and his upload and back, as he left each.
+  - While the chosen logo loads, **Use this framing** waits ("Loading logo…"), so a quick tap can't save the previous one.
+- **Fixed on the way:**
+  - A new image no longer inherits Circle from the logo open before it.
+  - LF4's "original upload unchanged" check had compared nothing (the emulator helper doesn't return the callback's value); it now really compares.
+
+**LF5** (Galaxy 412 × 860, **November Party** tomorrow on the gig card in both apps):
+- r968 draws the phrase once, as text.
+- **Out of Time's band:** Rich's current upload (Circle) first.
+  - Tap the logo: the tagline field holds r968's line.
+  - **Use Out of Time's original logo** → Original shape → Save. It's saved as a new logo on Home, with the tagline.
+- **On Home after reopening:**
+  - the phrase **once**, **one line**, nothing on top of it, r968's font and gold, beneath TIME, inside the panel
+  - the clock and the OUT lettering on screen
+  - the circle edge to edge (0.993; r968 0.973), so the side arcs show
+- **Rich's upload keeps its framing:** **Choose from band logos** → his upload → **Use this framing** brings it back with that framing, and the phrase stays once.
+- **LF2:** another band starts with no tagline and isn't offered Out of Time's logo; its own tagline shows when set.
+- **Screenshots:** `samples/homelogo/compare-tagline.png` (r968 | original logo + tagline | Rich's upload + tagline).
+
+- [ ] **LOGO-OOT-P1 (Galaxy)** Tap the logo → **Use Out of Time's original logo** → tick the rights box → Save. The blue rim and "Where Rock & Roll Meets the Dance Floor" show under TIME, once. Then **Choose from band logos** → your upload → **Use this framing**: it's back as before.

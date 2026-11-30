@@ -18917,6 +18917,11 @@ body.oot-band-mode #oot-home-logo[data-backdrop="0"] .oot-logo-backdrop{display:
 #oot-media .med-pick-row.med-attn label{outline:2px solid #f5c518;outline-offset:2px;}
 #oot-home-photo:has(.oot-home-photo-change) .oot-home-links{right:auto;left:10px;}
 #oot-home-photo .oot-links-add{position:absolute;right:10px;top:10px;z-index:4;padding:6px 11px;border-radius:999px;border:1px dashed rgba(255,255,255,.7);background:rgba(8,14,28,.72);color:#fff;font:700 12px 'Exo 2',sans-serif;cursor:pointer;}
+/* The band's tagline under its logo: r968's catchphrase style (Russo One, 10 px, gold italic, 1.5 px spacing). */
+body.oot-band-mode #sc-home .hero #oot-home-tagline{position:absolute;left:0;right:0;bottom:30px;z-index:8;padding:0 10px;text-align:center;font-family:'Russo One',sans-serif;font-size:10px;font-style:italic;letter-spacing:1.5px;color:#f5c518;-webkit-text-fill-color:#f5c518;text-shadow:0 1px 3px rgba(0,0,0,.78),0 0 5px rgba(0,0,0,.45);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;}
+body.oot-band-mode #sc-home:has(#home-rehearsal-cue[style*="display: block"]) #oot-home-tagline,
+body.oot-band-mode #sc-home:has(#home-rehearsal-cue[style*="display:block"]) #oot-home-tagline{display:none;}
+#oot-media .med-thumb-logo{aspect-ratio:1/1;background-size:contain;background-color:#0b1f52;}
 .med-note{margin-top:6px;padding:8px 10px;border-radius:8px;background:rgba(245,197,24,.12);border:1px solid rgba(245,197,24,.45);color:#ffe9a6;font-size:12.5px;}
 body.light .med-note{color:#6b4d00;background:#fff6d6;}
 body.oot-band-mode #sc-home .hero.oot-has-logo .hero-tagline{display:none !important;}
@@ -30292,6 +30297,13 @@ function _ootRenderBandHomeImages(){
     var limg = ls.querySelector('#oot-band-logo');
     if(limg && adminL) limg.onclick = function(e){ e.stopPropagation(); _ootOpenMediaEditor('logo'); };
     hero.classList.toggle('oot-has-logo', !!_ootBrand.logoSrc);
+    // The band's tagline, drawn as r968 draws its catchphrase: gold italic, one line, under the lettering.
+    var tl = document.getElementById('oot-home-tagline');
+    var tagText = String((_ootBrand.branding && _ootBrand.branding.tagline) || '').trim();
+    if(_ootBrand.logoSrc && tagText){
+      if(!tl){ tl = document.createElement('div'); tl.id = 'oot-home-tagline'; hero.appendChild(tl); }
+      tl.textContent = tagText;
+    } else if(tl){ tl.remove(); }
   }
 }
 
@@ -30363,6 +30375,15 @@ function _ootRenderBandLinks(slot){
   slot.appendChild(box);
 }
 
+/** Out of Time's own band (on staging, "OOT Staging Band" / "Out of Time Preview"): offered r968's logo and its tagline. */
+var OOT_R968_TAGLINE = 'Where Rock & Roll Meets the Dance Floor';
+function _ootIsOutOfTimeBand(){ try { return /\bout\s*of\s*time\b|\boot\b/i.test(_ootBandName() || ''); } catch(e){ return false; } }
+/** The tagline field's starting value: the band's own; for Out of Time, r968's line until they set one. */
+function _ootBandTaglineForEditor(){
+  var b = _ootBrand.branding || {};
+  if(typeof b.tagline === 'string') return b.tagline;
+  return _ootIsOutOfTimeBand() ? OOT_R968_TAGLINE : '';
+}
 /** Where the logo sits on Home. s = its width as a share of the panel's width; x, y = its centre (0–1). */
 function _ootLogoPlaceDefault(aspect){
   aspect = Number(aspect) || 1;
@@ -31356,6 +31377,8 @@ function _ootOpenMediaEditor(slot, opts){
     '<div class="med-where">' + _ootE(OOT_MEDIA_WHERE[slot]()) + '</div>' +
     (cur && curSrc ? '<div class="med-current"><img alt="' + (slot === 'logo' ? 'Current band logo' : 'Current band photo') + '" src="' + curSrc + '"><div class="fly-row" style="margin-top:6px"><button type="button" class="onb-secondary med-reframe" style="margin:0;flex:1">' + (slot === 'logo' ? 'Reframe logo' : 'Reframe this photo') + '</button>' + (slot === 'home' ? '<button type="button" class="onb-secondary med-library" style="margin:0;flex:1">Choose from band images</button>' : '') + '</div></div><div class="onb-label med-or">OR ADD A NEW IMAGE</div>' : '') +
     (slot === 'logo' && cur && curSrc ? '<button type="button" class="onb-secondary med-other">Use a different image</button>' : '') +
+    (slot === 'logo' && cur && curSrc ? '<button type="button" class="onb-secondary med-logo-library">Choose from band logos</button>' : '') +
+    (slot === 'logo' && _ootIsOutOfTimeBand() ? '<button type="button" class="onb-secondary med-oot-original">Use Out of Time\'s original logo</button>' : '') +
     '<div class="fly-row med-pick-row"><label class="onb-secondary med-pick" style="margin:0;flex:1;text-align:center">Photo library<input type="file" class="med-file" accept="' + accept + '" style="display:none"></label>' +
     '<label class="onb-secondary med-pick-file" style="margin:0;flex:1;text-align:center">Choose a file<input type="file" class="med-file-any" style="display:none"></label></div>' +
     '<div class="onb-muted med-files-help">Artwork in Dropbox or another app? Save a copy to your phone first (in Dropbox: ⋮ → Export → Save to device), then tap <b>Choose a file</b> and pick it from Downloads. JPEG, PNG or WebP.</div>' +
@@ -31366,6 +31389,7 @@ function _ootOpenMediaEditor(slot, opts){
         '<div class="fly-seg med-shapeseg"><button type="button" class="med-shape" data-v="original" aria-pressed="true">Original shape</button><button type="button" class="med-shape" data-v="circle" aria-pressed="false">Circle</button></div>' +
         '<div class="onb-muted">Round logo on a white square? Choose <b>Circle</b> and zoom until the artwork fills it — the corners become transparent. A transparent PNG keeps its own shape.</div><div class="med-note" style="display:none"></div>' +
         '<div class="onb-label">HOW IT LOOKS IN THE APP</div><canvas class="med-sizes" aria-label="Home preview: drag the logo to move it"></canvas>' +
+        '<label class="onb-label med-tagline-wrap">TAGLINE UNDER THE LOGO (optional)<input class="onb-input med-tagline" maxlength="48" autocomplete="off" placeholder="A short line, e.g. your band\'s catchphrase" value="' + _ootE(_ootBandTaglineForEditor()) + '"></label>' +
         '<label class="onb-label med-place-wrap">SIZE ON HOME<input type="range" class="med-place-size" min="0.4" max="1.6" step="0.01" value="1"></label><div class="onb-muted med-place-hint">Drag the logo in the Home preview to move it. Bigger than the panel is fine: Home crops what overflows, like Out of Time\'s.</div>' : '') +
       ('<label class="onb-label med-zoom-wrap">ZOOM<input type="range" class="med-zoom" min="1" max="4" step="0.05" value="1"></label><div class="onb-muted med-drag-hint">Drag the picture to choose what shows. ' + (slot === 'home' ? 'The preview has the same shape as Home on this phone.' : (slot === 'logo' ? 'Zoom in to cut away empty margins.' : '')) + '</div>') +
     '</div>' +
@@ -31380,8 +31404,8 @@ function _ootOpenMediaEditor(slot, opts){
   ov.onclick = function(e){ if(e.target === ov) close(); };
   var err = ov.querySelector('.med-error'), fmt = ov.querySelector('.med-help-format');
   var showStage = function(){ ov.querySelector('.med-stage').style.display = 'block'; ov.querySelector('.med-new-only').style.display = _ootMedia.source && _ootMedia.source.kind === 'asset' ? 'none' : 'block'; _ootMediaSyncFit(); _ootMediaDrawPreview(); _ootMediaUpdateSave(); };
-  var onFile = function(input){
-    var f = input.files && input.files[0];
+  var onFile = function(input){ loadFile(input.files && input.files[0]); };
+  var loadFile = function(f, after){
     err.style.display = 'none'; fmt.style.display = 'none';
     var chk = window.OOT_MEDIA.checkFile(f);
     if(!chk.ok){ err.textContent = chk.message; err.style.display = 'block'; if(chk.help){ fmt.textContent = chk.help; fmt.style.display = 'block'; } return; }
@@ -31389,8 +31413,10 @@ function _ootOpenMediaEditor(slot, opts){
       if(!_ootMedia) return;
       _ootMedia.img = img; _ootMedia.zoom = 1; _ootMedia.cx = 0.5; _ootMedia.cy = 0.5; _ootMedia.fit = false; _ootMedia.source = { kind: 'file' };
       _ootMedia.target = 'logo'; _ootMedia.frames = { logo: null, icon: null };
-      if(_ootMedia.slot === 'logo'){ _ootMedia.place = null; _ootMedia.iconSeparate = false; _ootMediaAutoCircle(); }
+      // A new image starts from its own shape: Circle from the logo open before must not carry over.
+      if(_ootMedia.slot === 'logo'){ _ootMedia.shape = 'original'; _ootMedia.place = null; _ootMedia.iconSeparate = false; var nt = ov.querySelector('.med-note'); if(nt) nt.style.display = 'none'; _ootMediaAutoCircle(); var zz = ov.querySelector('.med-zoom'); if(zz) zz.value = _ootMedia.zoom; }
       showStage();
+      if(after) after();
     }, function(e){ err.textContent = e.message; err.style.display = 'block'; if(e.help){ fmt.textContent = e.help; fmt.style.display = 'block'; } });
   };
   ov.querySelector('.med-file').onchange = function(){ onFile(this); };
@@ -31398,7 +31424,7 @@ function _ootOpenMediaEditor(slot, opts){
   /** Start from an image the band already has (no upload): its kept original, with its saved Home framing. */
   var useAsset = function(assetId){
     err.style.display = 'none';
-    Promise.all([window.OOT_MEDIA.loadAsset(db, _ootMedia.bandId, assetId), window.OOT_MEDIA.loadOriginal(db, _ootMedia.bandId, assetId).then(window.OOT_MEDIA.loadImage)]).then(function(r){
+    return Promise.all([window.OOT_MEDIA.loadAsset(db, _ootMedia.bandId, assetId), window.OOT_MEDIA.loadOriginal(db, _ootMedia.bandId, assetId).then(window.OOT_MEDIA.loadImage)]).then(function(r){
       if(!_ootMedia) return;
       var a = r[0], c = (a.crops || {})[_ootMedia.slot] || null;
       if(_ootMedia.slot === 'logo'){
@@ -31408,7 +31434,7 @@ function _ootOpenMediaEditor(slot, opts){
         // The icon follows the Home framing unless it was framed on its own before.
         _ootMedia.iconSeparate = !!(ic && ic.separate);
       }
-      _ootMedia.img = r[1]; _ootMedia.source = { kind: 'asset', assetId: assetId };
+      _ootMedia.img = r[1]; _ootMedia.source = { kind: 'asset', assetId: assetId }; ov.setAttribute('data-asset', assetId);
       _ootMedia.fit = !!(c && c.fit); _ootMedia.shape = c && c.shape === 'circle' ? 'circle' : 'original'; _ootMedia.zoom = c && c.zoom ? c.zoom : 1; _ootMedia.cx = c && c.cx != null ? c.cx : 0.5; _ootMedia.cy = c && c.cy != null ? c.cy : 0.5;
       if(_ootMedia.slot === 'logo' && !(c && c.shape === 'circle') && !_ootMedia.place) _ootMediaAutoCircle();
       var z = ov.querySelector('.med-zoom'); if(z) z.value = _ootMedia.zoom;
@@ -31476,6 +31502,46 @@ function _ootOpenMediaEditor(slot, opts){
   });
   ov.querySelector('.med-rights').onchange = _ootMediaUpdateSave;
   ov.querySelector('.med-save').onclick = _ootMediaSave;
+  // Logos the band has saved (each keeps its own Home framing): pick one to use, then Use this framing.
+  var logoLib = ov.querySelector('.med-logo-library');
+  if(logoLib) logoLib.onclick = function(){
+    var btn = this, old = ov.querySelector('.med-logo-lib'); if(old) old.remove();
+    var box = document.createElement('div'); box.className = 'med-lib med-logo-lib'; box.setAttribute('aria-live', 'polite');
+    box.innerHTML = '<div class="onb-muted med-lib-loading">Loading band logos…</div>';
+    btn.parentNode.insertBefore(box, btn.nextSibling);
+    var curId = (_ootMedia.source && _ootMedia.source.assetId) || cur.assetId;
+    window.OOT_MEDIA.listAssets(db, _ootMedia.bandId).then(function(list){
+      list = list.filter(function(a){ return a.kind === 'logo'; });
+      list.sort(function(a, b){ return (b.assetId === cur.assetId) - (a.assetId === cur.assetId); });
+      box.innerHTML = '<div class="med-grid">' + list.map(function(a){
+        var isCur = a.assetId === cur.assetId;
+        return '<button type="button" class="med-asset' + (isCur ? ' med-asset-current' : '') + '" data-asset="' + _ootE(a.assetId) + '" aria-pressed="' + (a.assetId === curId) + '" aria-label="' + (isCur ? 'Current band logo' : 'Band logo') + (a.credit ? ', ' + _ootE(a.credit) : '') + '"><span class="med-thumb med-thumb-logo"></span>' + (isCur ? '<span class="med-badge">Current</span>' : '') + '<span class="med-cap">' + _ootE(a.credit || 'Band logo') + '</span></button>';
+      }).join('') + '</div>' + (list.length === 1 ? '<div class="onb-muted med-lib-only">This is the band\'s only logo so far.</div>' : '');
+      box.querySelectorAll('.med-asset').forEach(function(b){
+        var id = b.getAttribute('data-asset'), th = b.querySelector('.med-thumb');
+        window.OOT_MEDIA.loadRendition(db, _ootMedia.bandId, id, 'logo').then(function(u){ if(u) th.style.backgroundImage = 'url(\'' + u + '\')'; }, function(){});
+        b.onclick = function(){
+          box.querySelectorAll('.med-asset').forEach(function(x){ x.setAttribute('aria-pressed', String(x === b)); });
+          var places = (_ootBrand.branding && _ootBrand.branding.logo && _ootBrand.branding.logo.places) || {};
+          _ootMedia.place = places[id] ? Object.assign({}, places[id]) : (id === cur.assetId && cur.place ? Object.assign({}, cur.place) : null);
+          // Until the chosen logo has loaded, Save would still save the one open before: hold it.
+          var sv = ov.querySelector('.med-save'); sv.disabled = true; sv.textContent = 'Loading logo…';
+          Promise.resolve(useAsset(id)).then(function(){ _ootMediaUpdateSave(); }, function(){ _ootMediaUpdateSave(); });
+        };
+      });
+    }, function(){ box.innerHTML = '<div class="onb-error">Band logos couldn\'t be loaded. Check your connection and try again.</div>'; });
+  };
+  // Out of Time only: r968's own logo file (logo.jpg, with its blue rim), as a new band logo next to the current one.
+  var ootOrig = ov.querySelector('.med-oot-original');
+  if(ootOrig) ootOrig.onclick = function(){
+    var btn = this; btn.disabled = true; btn.textContent = 'Loading the original…';
+    fetch('logo.jpg', { cache: 'no-store' }).then(function(r){ if(!r.ok) throw new Error('missing'); return r.blob(); }).then(function(b){
+      var f = new File([b], 'out-of-time-original-logo.jpg', { type: 'image/jpeg' });
+      ov.classList.remove('med-reframing');
+      loadFile(f, function(){ var c = ov.querySelector('.med-credit'); if(c && !c.value) c.value = 'Out of Time original logo (r968)'; });
+      btn.disabled = false; btn.textContent = 'Use Out of Time\'s original logo';
+    }, function(){ btn.disabled = false; btn.textContent = 'Use Out of Time\'s original logo'; err.textContent = 'The original logo couldn\'t be loaded.'; err.style.display = 'block'; });
+  };
   // Tapping the logo (or ✎ Logo) opens the saved logo ready to reframe: no second upload, no extra step.
   if(slot === 'logo' && cur && cur.assetId && curSrc && !opts.chooser){ ov.classList.add('med-reframing'); useAsset(cur.assetId); }
   var other = ov.querySelector('.med-other');
@@ -31666,7 +31732,19 @@ function _ootMediaSave(){
   saved.then(function(res){
     var next = Promise.resolve();
     if(m.slot === 'home') next = window.OOT_MEDIA.setBranding(db, bandId, { homePhoto: { assetId: res.assetId, fit: !!crop.fit, at: Date.now() } }, ME);
-    if(m.slot === 'logo'){ if(!m.place) _ootMediaEnsurePlace(); next = window.OOT_MEDIA.setBranding(db, bandId, { logo: { assetId: res.assetId, shape: crop.shape || 'original', place: { s: Math.round(m.place.s * 1000) / 1000, x: Math.round(m.place.x * 1000) / 1000, y: Math.round(m.place.y * 1000) / 1000 }, at: Date.now() } }, ME); }
+    if(m.slot === 'logo'){
+      if(!m.place) _ootMediaEnsurePlace();
+      var pl = { s: Math.round(m.place.s * 1000) / 1000, x: Math.round(m.place.x * 1000) / 1000, y: Math.round(m.place.y * 1000) / 1000 };
+      // Each logo keeps its own Home framing, so switching back to an earlier logo brings its framing back.
+      var places = Object.assign({}, (_ootBrand.branding && _ootBrand.branding.logo && _ootBrand.branding.logo.places) || {});
+      var prev = _ootBrand.branding && _ootBrand.branding.logo;
+      if(prev && prev.assetId && prev.place && !places[prev.assetId]) places[prev.assetId] = prev.place;
+      places[res.assetId] = pl;
+      var tg = ov.querySelector('.med-tagline');
+      var patch = { logo: { assetId: res.assetId, shape: crop.shape || 'original', place: pl, places: places, at: Date.now() } };
+      if(tg) patch.tagline = String(tg.value || '').replace(/\s+/g, ' ').trim().slice(0, 48);
+      next = window.OOT_MEDIA.setBranding(db, bandId, patch, ME);
+    }
     if(m.slot === 'portrait') next = db.doc('bands/' + bandId + '/members/' + ME).update({ portraitAssetId: res.assetId });
     return next.then(function(){ return res; });
   })

@@ -192,6 +192,16 @@ test('LF2 a fictional band with a wide wordmark: the whole word shows across the
   assert.equal(await page.getAttribute('#oot-home-logo', 'data-backdrop'), '0', 'a transparent wordmark sits on the plain panel');
   for (const k of ['hero', 'gig', 'photo', 'tabs']) assert.deepEqual(m[k], before[k], k + ' unchanged by the logo');
   await shot(page, '6-wide-wordmark');
+  // Any band can set its own tagline (optional): empty to start, shown once under the logo when set.
+  await page.click('#oot-band-logo');
+  await page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+  assert.equal(await page.inputValue('#oot-media .med-tagline'), '', 'no tagline until the band writes one');
+  assert.equal(await page.locator('#oot-media .med-oot-original').count(), 0, 'Out of Time\u2019s logo is only offered to Out of Time');
+  await page.fill('#oot-media .med-tagline', 'Late Shows Only');
+  await page.click('#oot-media .med-save');
+  await waitForToast(page, (t) => t.text === 'Band logo reframed');
+  await page.waitForSelector('#oot-home-tagline');
+  assert.equal(await page.innerText('#oot-home-tagline'), 'Late Shows Only');
   await sam.ctx.close();
 });
 
@@ -299,7 +309,9 @@ test('LF4 regression: a round logo with a baked-in checkerboard, uploaded before
     assert.ok(old.width < 0.72, 'reproduced on 3d5bf16: artwork ' + old.width + ' of the panel width');
     assert.ok(old.corners > 500, 'reproduced on 3d5bf16: corners showing (' + old.corners + ' px samples)');
     const bandId = await page.evaluate(() => _ootBandIdNow());
-    const origBefore = await testEnv.withSecurityRulesDisabled(async (ctx) => (await ctx.firestore().collection('bands/' + bandId + '/mediaData').get()).docs.filter((x) => /__orig__/.test(x.id)).map((x) => x.id + ':' + x.data().data.length).sort().join(','));
+    const originals = async () => { let v; await testEnv.withSecurityRulesDisabled(async (ctx) => { v = (await ctx.firestore().collection('bands/' + bandId + '/mediaData').get()).docs.filter((x) => /__orig__/.test(x.id)).map((x) => x.id + ':' + x.data().data.length).sort().join(','); }); return v; };
+    const origBefore = await originals();
+    assert.ok(origBefore && origBefore.length > 10, 'the original upload is stored (' + origBefore + ')');
 
     // Staging is updated to this build; Rich opens Home again (same phone, still signed in).
     server.useBuild(null);
@@ -329,7 +341,7 @@ test('LF4 regression: a round logo with a baked-in checkerboard, uploaded before
     const file = await logoFile(page);
     assert.equal(file.cornerAlpha, 0, 'the saved circle has transparent corners');
     // The original upload is kept as it was.
-    const origAfter = await testEnv.withSecurityRulesDisabled(async (ctx) => (await ctx.firestore().collection('bands/' + bandId + '/mediaData').get()).docs.filter((x) => /__orig__/.test(x.id)).map((x) => x.id + ':' + x.data().data.length).sort().join(','));
+    const origAfter = await originals();
     assert.equal(origAfter, origBefore, 'the original upload is unchanged');
     // Gig card, photo and tabs in the same place throughout, and where the original has them.
     for (const k of ['gig', 'photo', 'tabs']) assert.deepEqual(panelsAfter[k], panelsNow[k], k + ' unchanged by reframing');
@@ -338,4 +350,112 @@ test('LF4 regression: a round logo with a baked-in checkerboard, uploaded before
     console.log('LF4', JSON.stringify({ r968: ref, old, existing: now, after }));
     await rich.ctx.close();
   } finally { server.useBuild(null); }
+});
+
+/** The tagline line(s) showing on Home: text, box, one line or not, and every visible element carrying the phrase. */
+const taglineSeen = (page, phrase) => page.evaluate((ph) => {
+  const vis = (e) => { const s = getComputedStyle(e); const b = e.getBoundingClientRect(); return s.display !== 'none' && s.visibility !== 'hidden' && b.width > 0 && b.height > 0; };
+  const all = Array.from(document.querySelectorAll('#sc-home *')).filter((e) => e.children.length === 0 && (e.textContent || '').trim() === ph && vis(e));
+  const el = all[0]; if (!el) return { count: 0 };
+  const b = el.getBoundingClientRect(), s = getComputedStyle(el);
+  // Actually seen: nothing else is on top of it at its middle and near its ends.
+  // (it ignores taps, so it is made hit-testable just for this look, then put back)
+  const pe = el.style.pointerEvents; el.style.setProperty('pointer-events', 'auto', 'important');
+  const onTop = [0.5, 0.2, 0.8].every((f) => { const t = document.elementFromPoint(b.left + b.width * f, b.top + b.height / 2); return t === el || (t && el.contains(t)); });
+  el.style.pointerEvents = pe;
+  return { count: all.length, onTop, top: Math.round(b.top), bottom: Math.round(b.bottom), h: Math.round(b.height), oneLine: el.scrollWidth <= el.clientWidth + 1 && b.height < 2.2 * parseFloat(s.fontSize), font: s.fontFamily + ' ' + s.fontSize + ' ' + s.fontStyle, color: s.color };
+}, phrase);
+/** A point of the logo image (shares of the image) on screen, and whether the Home panel shows it. */
+const logoPoint = (page, sel, fx, fy) => page.evaluate(([q, x, y]) => {
+  const img = document.querySelector(q), b = img.getBoundingClientRect(), h = document.querySelector('#sc-home .hero').getBoundingClientRect();
+  const a = img.naturalWidth / img.naturalHeight, dw = Math.min(b.width, b.height * a), dh = dw / a;
+  const px = b.left + (b.width - dw) / 2 + x * dw, py = b.top + (b.height - dh) / 2 + y * dh;
+  return { x: Math.round(px), y: Math.round(py), inPanel: px > h.left && px < h.right && py > h.top && py < h.bottom };
+}, [sel, fx, fy]);
+
+test('LF5 Out of Time: r968’s own logo (blue rim) and its catchphrase beside Rich’s current upload; the phrase once, one line, under TIME; clock, lettering and side arcs showing; November Party on the gig card; switch back to Rich’s upload with its framing', async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const PHRASE = 'Where Rock & Roll Meets the Dance Floor';
+  // r968, with a gig, for reference.
+  // November Party tomorrow (a countdown, as on Rich's screen; today would switch both apps to TONIGHT).
+  const today = new Date(); today.setDate(today.getDate() + 1);
+  const gigMonths = today.getMonth() !== new Date().getMonth() ? 1 : 0;
+  const ymdT = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
+  await testEnv.withSecurityRulesDisabled(async (ctx) => ctx.firestore().collection('events').doc('np').set({ date: ymdT, type: 'gig', title: 'November Party', note: 'Fictional venue' }));
+  const r968 = await newMusicianPage('LF5-r968', server.origin, GALAXY_CTX);
+  await openApp(r968.page, '', server.origin);
+  const refTag = await taglineSeen(r968.page, PHRASE);
+  const refArt = await visibleArt(r968.page, '#sc-home .hero-l img', '#sc-home .hero');
+  await shot(r968.page, '12-original-r968-november-party');
+  await r968.ctx.close();
+  await testEnv.clearFirestore();
+  assert.equal(refTag.count, 1, 'r968 draws the phrase once, as text (not in logo.jpg)');
+
+  const rich = await J.phone('LF5-rich', [], null, GALAXY_CTX);
+  await J.startBand(rich, 'Rich', 'rich@example.test', 'OOT Staging Band');
+  const page = rich.page;
+  await J.addGig(page, { months: gigMonths, day: today.getDate(), name: 'November Party', venue: 'Fictional Ballroom', loadin: '5:30', settime: '8' });
+  // Rich's current upload and framing (his round logo with a checkerboard, Circle, Use this framing).
+  await J.openTab(page, 'home', '#oot-home-logo');
+  await uploadLogo(page, path.join(FIX, 'rich-logo-checker.png'));
+  const bandId = await page.evaluate(() => _ootBandIdNow());
+  const brand = async () => { let v; await testEnv.withSecurityRulesDisabled(async (ctx) => { v = (await ctx.firestore().doc('bands/' + bandId + '/branding/current').get()).data(); }); return v; };
+  const richUpload = (await brand()).logo;
+
+  // Tap the logo: the tagline field already holds r968's line; Use Out of Time's original logo.
+  await page.click('#oot-band-logo');
+  await page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+  assert.equal(await page.inputValue('#oot-media .med-tagline'), PHRASE, 'Out of Time’s tagline offered');
+  await page.click('#oot-media .med-oot-original');
+  await page.waitForFunction(() => document.querySelector('#oot-media .med-new-only') && getComputedStyle(document.querySelector('#oot-media .med-new-only')).display !== 'none');
+  assert.equal(await page.getAttribute('#oot-media .med-shape[data-v="original"]', 'aria-pressed'), 'true', 'the original keeps its own square (dark corners, blue rim): no Circle');
+  assert.equal(await page.inputValue('#oot-media .med-tagline'), PHRASE);
+  await page.check('#oot-media .med-rights');
+  await page.click('#oot-media .med-save');
+  await waitForToast(page, (t) => t.text === 'Band logo saved');
+  await page.waitForTimeout(1500);
+  const orig = (await brand()).logo;
+  assert.notEqual(orig.assetId, richUpload.assetId, 'the original is a new band logo, now on Home');
+  assert.equal(orig.shape, 'original');
+  assert.equal((await brand()).tagline, PHRASE, 'the tagline is saved with it');
+  await page.reload(); await J.homeShows(page, 'OOT Staging Band').catch(() => {});
+  await J.openTab(page, 'home', '#oot-band-logo'); await page.waitForTimeout(1500);
+  await page.waitForSelector('#next-gig-countdown', { state: 'visible' });
+  assert.match(await page.innerText('#ngc-title'), /November Party/);
+  const tag = await taglineSeen(page, PHRASE);
+  const art = await visibleArt(page, '#oot-band-logo', '#sc-home .hero');
+  const timeBottom = await logoPoint(page, '#oot-band-logo', 0.5, 0.665);    // under the T-I-M-E lettering
+  const clock = await logoPoint(page, '#oot-band-logo', 0.79, 0.30);          // the clock character
+  const outTop = await logoPoint(page, '#oot-band-logo', 0.40, 0.34);         // the OUT lettering
+  await shot(page, '13-oot-original-with-tagline-november-party');
+  console.log('LF5', JSON.stringify({ refTag, tag, refArt: refArt.width, art: art.width, timeBottom, clock }));
+  assert.equal(tag.count, 1, 'the phrase appears once');
+  assert.ok(tag.onTop, 'nothing covers it');
+  assert.ok(tag.oneLine, 'on one line');
+  assert.equal(tag.font, refTag.font, 'r968’s lettering');
+  assert.equal(tag.color, refTag.color, 'r968’s gold');
+  assert.ok(tag.top >= timeBottom.y - 2, 'beneath TIME (' + tag.top + ' vs ' + timeBottom.y + ')');
+  const hero = (await measure(page)).hero;
+  assert.ok(tag.bottom <= hero.bottom - 4, 'inside the logo panel');
+  assert.ok(clock.inPanel && outTop.inPanel, 'clock and lettering on screen');
+  assert.ok(art.width >= 0.96, 'side arcs: the circle runs edge to edge (' + art.width + ', r968 ' + refArt.width + ')');
+  assert.equal((await brand()).logo.places[richUpload.assetId].s, richUpload.place.s, 'Rich’s upload keeps its framing');
+
+  // Switch back to Rich's upload (Choose from band logos): its framing returns; the phrase stays.
+  await page.click('#oot-band-logo');
+  await page.waitForSelector('#oot-media .med-logo-library', { state: 'visible' });
+  await page.click('#oot-media .med-logo-library');
+  await page.waitForSelector('#oot-media .med-logo-lib .med-asset-current');
+  assert.equal(await page.locator('#oot-media .med-logo-lib .med-asset').count(), 2, 'both logos to choose from');
+  await page.locator('#oot-media .med-logo-lib .med-asset:not(.med-asset-current)').click();
+  await page.waitForFunction((id) => document.getElementById('oot-media').getAttribute('data-asset') === id && !document.querySelector('#oot-media .med-save').disabled, richUpload.assetId, { timeout: 15000 });
+  await page.click('#oot-media .med-save');
+  await waitForToast(page, (t) => t.text === 'Band logo reframed');
+  await page.waitForTimeout(1500);
+  const back = (await brand()).logo;
+  assert.equal(back.assetId, richUpload.assetId, 'Rich’s upload is on Home again');
+  assert.deepEqual(back.place, richUpload.place, 'with its own framing');
+  assert.equal((await taglineSeen(page, PHRASE)).count, 1, 'the phrase stays, once');
+  await shot(page, '14-rich-upload-again-with-tagline');
+  await rich.ctx.close();
 });
