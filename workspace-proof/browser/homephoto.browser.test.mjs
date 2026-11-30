@@ -17,6 +17,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
@@ -30,7 +31,8 @@ let testEnv, server, browser;
 const J = journeys(() => server);
 const FIX = path.join(path.dirname(new URL(import.meta.url).pathname), 'fixtures', 'media');
 const GALAXY = { viewport: { width: 412, height: 915 }, deviceScaleFactor: 3.5, isMobile: true, hasTouch: true };
-const SAMPLES = path.join(REPO_ROOT, 'docs', 'audit', '2026-11-29-app-audit', 'samples', 'homephoto');
+// Screenshots go to a temp folder; OOT_WRITE_HOME_SAMPLES=1 refreshes the reviewed ones in docs/.
+const SAMPLES = process.env.OOT_WRITE_HOME_SAMPLES === '1' ? path.join(REPO_ROOT, 'docs', 'audit', '2026-11-29-app-audit', 'samples', 'homephoto') : fs.mkdtempSync(path.join(os.tmpdir(), 'oot-home-'));
 
 const homeLayout = (page) => page.evaluate(() => {
   const r = (el) => { if (!el) return null; const b = el.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height, right: b.right, bottom: b.bottom }; };
