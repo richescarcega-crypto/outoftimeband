@@ -170,7 +170,7 @@ test('HR2 a private band through every state while a bandmate keeps Home open: e
     await dana.page.waitForTimeout(600);
     return twin(dana.page);
   };
-  const pillIs = (type, st) => `(() => { const b = document.querySelector('#oot-twin .oot-pill-${type}'); return !!b && b.getAttribute('data-state') === '${st}'; })()`;
+  const pillIs = (type, st) => `(() => { const b = document.querySelector('#oot-twin .oot-pill-${type === 'rehearsal' ? 'reh' : type}'); return !!b && b.getAttribute('data-state') === '${st}'; })()`;
 
   // 1) Nothing booked: both pills say so; the gold one carries the rotating encouragement and + Book a gig.
   let T = await state(`${pillIs('gig', 'none')} && ${pillIs('rehearsal', 'none')}`, 'empty');
