@@ -18990,6 +18990,45 @@ body:has(#oot-show) #oot-edit-review{z-index:9996;}
 #oot-edit-review .er-who{display:flex;flex-wrap:wrap;gap:4px 12px;margin:4px 0 6px 22px;}
 #oot-edit-review .er-attn-list>div{margin-top:4px;color:#cfe0ff;}
 #oot-edit-review .er-attn-fly{color:#ffe9a8 !important;}
+/* Home twin pills (private bands): one row, blue rehearsal left, gold gig right; two rows when text is large. */
+body.oot-twin #next-gig-countdown,body.oot-twin #no-gigs-card,body.oot-twin #home-rehearsal-cue{display:none !important;}
+#oot-twin{display:flex;flex-wrap:wrap;gap:8px;margin:8px 10px 6px;}
+#oot-twin .oot-pill{flex:1 1 12em;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:9px 12px;border-radius:16px;text-align:left;cursor:pointer;touch-action:manipulation;font-family:inherit;min-height:64px;box-sizing:border-box;}
+#oot-twin .oot-pill-reh{background:linear-gradient(135deg,#0d2c66,#081a3d);border:1.5px solid #4f9bff;color:#e6f0ff;}
+#oot-twin .oot-pill-gig{background:linear-gradient(135deg,#3a2a06,#1a1303);border:1.5px solid #f5c518;color:#fff6d6;}
+#oot-twin .oot-pill-empty{opacity:.92;border-style:dashed;}
+#oot-twin .op-k{font-family:'Russo One',sans-serif;font-size:10px;letter-spacing:1.4px;}
+#oot-twin .oot-pill-reh .op-k{color:#8cc4ff;}
+#oot-twin .oot-pill-gig .op-k{color:#f5c518;}
+#oot-twin .op-m{font-size:15px;font-weight:800;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#oot-twin .op-s{font-size:12px;opacity:.9;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#oot-twin .op-x{font-size:11px;color:#ff9aa8;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+body.light #oot-twin .op-x{color:#b4123a;}
+body.light #oot-twin .oot-pill-reh{background:#e6f0ff;color:#0b2a5c;border-color:#2f6fd0;}
+body.light #oot-twin .oot-pill-gig{background:#fff6d6;color:#3d2c00;border-color:#c99a00;}
+body.light #oot-twin .oot-pill-reh .op-k{color:#1a56b0;}
+body.light #oot-twin .oot-pill-gig .op-k{color:#8a6200;}
+/* The day's list: B's date circle beside the day's rows. */
+#oot-daylist .dl-day{display:flex;gap:12px;align-items:flex-start;margin-top:10px;}
+#oot-daylist .dl-circle{flex:0 0 auto;width:58px;height:58px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px solid #f5c518;color:#fff;}
+#oot-daylist .dl-circle.dl-reh{border-color:#4f9bff;}
+#oot-daylist .dl-circle span{font-size:10px;letter-spacing:1px;opacity:.85;}
+#oot-daylist .dl-circle b{font-size:22px;line-height:1;}
+#oot-daylist .dl-rows{flex:1;min-width:0;display:flex;flex-direction:column;}
+#oot-daylist .dl-row{display:flex;gap:10px;align-items:center;width:100%;padding:10px 0;background:none;border:0;border-bottom:1px solid rgba(255,255,255,.12);color:inherit;text-align:left;font:inherit;cursor:pointer;min-height:56px;}
+#oot-daylist .dl-t{flex:0 0 6.5em;font-size:12px;color:#ffe9a8;}
+#oot-daylist .dl-n{flex:1;min-width:0;display:flex;flex-direction:column;}
+#oot-daylist .dl-n b{font-size:15px;}
+#oot-daylist .dl-v{font-size:12px;opacity:.8;}
+#oot-daylist .dl-cx{display:inline-block;font-size:10px;letter-spacing:1px;color:#ff8a98;border:1px solid #ff8a98;border-radius:8px;padding:1px 5px;margin-left:4px;}
+#oot-daylist .dl-row[data-canceled] b{text-decoration:line-through;opacity:.75;}
+#oot-daylist .dl-go{font-size:22px;opacity:.7;}
+#oot-daylist .dl-cal{margin-top:10px;}
+body.light #oot-daylist .dl-circle{color:#1a2a4a;}
+body.light #oot-daylist .dl-t{color:#8a6200;}
+body:has(#oot-daylist) #gig-detail-modal.ov.on{z-index:9995;}
+#oot-show .sv-count{margin:6px 0 2px;font-size:14px;color:#ffe9a8;}
+
 .oot-cal{margin:10px 0;padding:10px 12px;border-radius:12px;border:1px solid rgba(110,160,230,.35);background:rgba(10,24,46,.6);color:#dbe6f7;font-size:13px;line-height:1.4;text-align:left;}
 .oot-cal[data-state="stale"]{border-color:#f5c518;background:rgba(58,42,6,.75);}
 .oot-cal .oot-cal-ok{color:#7ee2b8;font-weight:700;}
@@ -23386,6 +23425,13 @@ function renderHomeRehearsalCue(){
   var _rTargets = _rehearsalCueTargets();
   var el = _rTargets.rehearsalEl;
   if(!el) return;
+  // Private bands: the blue rehearsal pill (twin pills) replaces this reminder; it must not reserve space or shift the photo.
+  if(typeof _ootTwinEnabled === 'function' && _ootTwinEnabled()){
+    el.style.display = 'none'; el.innerHTML = '';
+    try { syncAlertRailState('renderHomeRehearsalCue:twin'); } catch(e){}
+    try { _ootRenderTwin(); } catch(e){}
+    return;
+  }
   var _rhInput = _deriveRehearsalCueInput();
   var _rhView = null;
   var _rhModuleApplied = false;
@@ -24269,7 +24315,7 @@ var editingAgendaId = null;
 
 function listenAgendas(){
   _ootListenScoped('agendas', function(col){ return col.onSnapshot(function(snap){
-    agendas={};
+    agendas={}; setTimeout(function(){ try { _ootRenderTwin(); } catch(e){} }, 0);
     snap.forEach(function(doc){
       var d = doc.data() || {};
       agendas[doc.id] = {
@@ -24845,7 +24891,7 @@ function _ootBackOne(){
   if(document.querySelector('.cal-ev-menu')){ _ootCloseEventMenus(); return 'event-menu'; }
   if(vis(document.getElementById('app-prompt'))){ document.getElementById('app-prompt-cancel').click(); return 'prompt'; }
   if(vis(document.getElementById('app-confirm'))){ document.getElementById('app-confirm-cancel').click(); return 'confirm'; }
-  var sheets = ['oot-edit-review','oot-media','oot-links','oot-invite','oot-prefs','oot-roles','oot-venue','oot-vnote','oot-flyer-view','oot-flyer','oot-stage','oot-pub','oot-social','oot-gc','oot-show','oot-tonight','oot-notice-sheet','oot-calfix'];
+  var sheets = ['oot-edit-review','oot-media','oot-links','oot-invite','oot-prefs','oot-roles','oot-venue','oot-vnote','oot-flyer-view','oot-flyer','oot-stage','oot-pub','oot-social','oot-gc','oot-show','oot-tonight','oot-notice-sheet','oot-calfix','oot-daylist'];
   var open = sheets.map(function(id){ return document.getElementById(id); }).filter(vis);
   var zOf = function(el){ return parseInt(getComputedStyle(el).zIndex, 10) || 0; };
   // An editor opened over a sheet (✎ Edit gig from the show view) is on top: close it first.
@@ -25424,6 +25470,121 @@ function _ootRenderTonightCard(card){
   panel.querySelector('.tn-open').onclick = function(evt){ evt.stopPropagation(); _ootOpenShow(g.id); };
   return true;
 }
+// ── Home twin pills (private bands, approved Option A) ──
+// One row under the logo and catchphrase, above the band photo: the next rehearsal (blue, left) and the next
+// gig (gold, right). One event opens directly; two or more on that date show the count and open a short list
+// of that day (each with its name, venue and arrival time). More bookings never add rows to Home.
+function _ootTwinEnabled(){ return typeof _ootIsBandMode === 'function' && _ootIsBandMode(); }
+/** An event as Home needs it: arrival time, whether it's canceled, whether it's over (rehearsal with an end time). */
+function _ootTwinItem(e){
+  var gig = e.type === 'gig';
+  var d = gig ? (gigDetails[String(e.id)] || {}) : {};
+  var ag = !gig && typeof _getAgenda === 'function' ? _getAgenda(e.id) : {};
+  var arrive = gig ? (d.loadin ? 'Load-in ' + d.loadin : (d.settime ? 'Show ' + d.settime : 'Time TBD')) : (ag.startTime ? ag.startTime + (ag.endTime ? '–' + ag.endTime : '') : 'Time TBD');
+  var startT = gig ? (d.loadin || d.sc || d.settime) : ag.startTime;
+  var end = !gig && ag.endTime ? _ootTimeOn(e.date, ag.endTime) : null;
+  if(end && ag.startTime){ var st = _ootTimeOn(e.date, ag.startTime); if(st && end <= st) end = new Date(end.getTime() + 864e5); }
+  return { ev: e, id: String(e.id), type: e.type, date: e.date, title: e.title || (gig ? 'Gig' : 'Rehearsal'), venue: gig ? (d.venue || e.note || '') : (e.note || ''),
+    arrive: arrive, startMin: _ootTimeMin(startT), canceled: !!(e.canceled || d.canceled), over: !!(end && Date.now() > end.getTime()) };
+}
+/** The next date with an active event of this type (today counts until a rehearsal's known end time), and every event that date. */
+function _ootTwinGroup(type){
+  var today = _ootTodayIso();
+  var all = (events || []).filter(function(e){ return e && e.type === type && e.date && e.date >= today; }).map(_ootTwinItem);
+  var live = all.filter(function(x){ return !x.canceled && !(x.date === today && x.over); });
+  if(!live.length) return null;
+  live.sort(function(a, b){ return a.date.localeCompare(b.date) || a.startMin - b.startMin; });
+  var date = live[0].date;
+  var day = all.filter(function(x){ return x.date === date && !(x.date === today && x.over && !x.canceled); });
+  day.sort(function(a, b){ return (a.canceled - b.canceled) || a.startMin - b.startMin; });
+  return { date: date, items: day, active: day.filter(function(x){ return !x.canceled; }) };
+}
+function _ootTwinWhen(date, type){
+  var today = _ootTodayIso();
+  if(date === today) return type === 'gig' ? 'Tonight' : 'Today';
+  var t = new Date(today + 'T12:00:00'); t.setDate(t.getDate() + 1);
+  var tm = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
+  if(date === tm) return 'Tomorrow';
+  return _ootNoticeDate(date);
+}
+function _ootRenderTwin(){
+  if(!_ootTwinEnabled()) return;
+  document.body.classList.add('oot-twin');
+  var row = document.getElementById('home-social-row');
+  if(!row || !row.parentNode) return;
+  var el = document.getElementById('oot-twin');
+  if(!el){ el = document.createElement('div'); el.id = 'oot-twin'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Next rehearsal and next gig'); }
+  // Right under the logo and catchphrase, above any notice lines and the photo.
+  var anchor = document.getElementById('next-gig-countdown') || row;
+  if(el.parentNode !== anchor.parentNode || el.nextSibling !== anchor) anchor.parentNode.insertBefore(el, anchor);
+  var pill = function(type){
+    var g = _ootTwinGroup(type), gig = type === 'gig';
+    var cls = 'oot-pill ' + (gig ? 'oot-pill-gig' : 'oot-pill-reh');
+    if(!g){
+      return '<button type="button" class="' + cls + ' oot-pill-empty" data-type="' + type + '" data-state="none">' +
+        '<span class="op-k">' + (gig ? 'NO GIG YET' : 'NO REHEARSAL') + '</span>' +
+        '<span class="op-m"' + (gig ? ' data-line="' + OOT_NO_GIG_LINES.indexOf(_ootNoGigLine()) + '"' : '') + '>' + _ootE(gig ? _ootNoGigLine() : 'Nothing booked') + '</span>' +
+        '<span class="op-s">' + (gig ? '+ Book a gig' : '+ Plan one in Calendar') + '</span></button>';
+    }
+    var when = _ootTwinWhen(g.date, type);
+    var n = g.items.length, cx = n - g.active.length;
+    if(n === 1){
+      var x = g.items[0];
+      return '<button type="button" class="' + cls + '" data-type="' + type + '" data-state="one" data-event="' + _ootE(x.id) + '">' +
+        '<span class="op-k">' + (gig ? (g.date === _ootTodayIso() ? 'TONIGHT' : 'NEXT GIG') : (g.date === _ootTodayIso() ? 'REHEARSAL TODAY' : 'NEXT REHEARSAL')) + '</span>' +
+        '<span class="op-m">' + _ootE(x.title) + '</span>' +
+        '<span class="op-s">' + _ootE((g.date === _ootTodayIso() ? '' : when + ' · ') + x.arrive) + '</span></button>';
+    }
+    var first = g.active[0];
+    var noun = gig ? 'gigs' : 'rehearsals';
+    // One still on and the rest canceled: the active one stays prominent; the list shows which is canceled.
+    if(g.active.length === 1){
+      return '<button type="button" class="' + cls + '" data-type="' + type + '" data-state="many" data-date="' + _ootE(g.date) + '">' +
+        '<span class="op-k">' + (gig ? (g.date === _ootTodayIso() ? 'TONIGHT' : 'NEXT GIG') : (g.date === _ootTodayIso() ? 'REHEARSAL TODAY' : 'NEXT REHEARSAL')) + '</span>' +
+        '<span class="op-m">' + _ootE(first.title) + '</span>' +
+        '<span class="op-s">' + _ootE((g.date === _ootTodayIso() ? '' : when + ' · ') + first.arrive) + '</span>' +
+        '<span class="op-x">' + cx + ' canceled · tap to see the day</span></button>';
+    }
+    return '<button type="button" class="' + cls + '" data-type="' + type + '" data-state="many" data-date="' + _ootE(g.date) + '">' +
+      '<span class="op-k">' + (gig ? 'GIGS' : 'REHEARSALS') + ' · ' + _ootE(when.toUpperCase()) + '</span>' +
+      '<span class="op-m">' + n + ' ' + noun + ' ' + (g.date === _ootTodayIso() ? 'today' : (when === 'Tomorrow' ? 'tomorrow' : 'on ' + _ootE(when))) + '</span>' +
+      '<span class="op-s">' + _ootE('Next ' + (gig ? (first.arrive.indexOf('Load-in') === 0 ? 'load-in · ' + first.arrive.slice(8) : first.arrive.toLowerCase()) : 'start · ' + first.arrive)) + '</span>' +
+      (cx ? '<span class="op-x">' + cx + ' canceled</span>' : '') + '</button>';
+  };
+  el.innerHTML = pill('rehearsal') + pill('gig');
+  el.querySelectorAll('.oot-pill').forEach(function(b){ b.onclick = function(evt){ evt.stopPropagation(); _ootTwinTap(b); }; });
+}
+function _ootTwinOpen(x){
+  if(x.type === 'gig') _ootOpenShow(x.id);
+  else { var ev = (events || []).find(function(e){ return String(e.id) === x.id; }); if(ev) _r382OpenRehearsalDetails(ev); }
+}
+function _ootTwinTap(b){
+  var st = b.getAttribute('data-state'), type = b.getAttribute('data-type');
+  if(st === 'none'){ try { goToCalendar(); } catch(e){} return; }
+  if(st === 'one'){ var g1 = _ootTwinGroup(type); if(g1 && g1.items[0]) _ootTwinOpen(g1.items[0]); return; }
+  _ootOpenDayList(type);
+}
+/** The day's events of one type, under one date circle: choose the right one. Each opens above this list, so Back returns here. */
+function _ootOpenDayList(type){
+  var g = _ootTwinGroup(type); if(!g) return;
+  var ov = document.getElementById('oot-daylist');
+  if(!ov){ ov = document.createElement('div'); ov.id = 'oot-daylist'; ov.className = 'oot-sheet-ov'; document.body.appendChild(ov); }
+  var p = g.date.split('-'), dt = new Date(+p[0], +p[1] - 1, +p[2]);
+  var gig = type === 'gig';
+  ov.setAttribute('data-type', type);
+  ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px"><div class="onb-brand" style="flex:1;margin:0">' + (gig ? 'GIGS' : 'REHEARSALS') + ' · ' + _ootE(_ootTwinWhen(g.date, type).toUpperCase()) + '</div><button type="button" class="inv-close dl-close" aria-label="Close">×</button></div>' +
+    '<div class="dl-day"><div class="dl-circle ' + (gig ? 'dl-gig' : 'dl-reh') + '"><span>' + dt.toLocaleDateString('en-US', { month: 'short' }).toUpperCase() + '</span><b>' + dt.getDate() + '</b></div><div class="dl-rows">' +
+    g.items.map(function(x){
+      return '<button type="button" class="dl-row" data-event="' + _ootE(x.id) + '"' + (x.canceled ? ' data-canceled="1"' : '') + '><span class="dl-t">' + _ootE(x.arrive) + '</span><span class="dl-n"><b>' + _ootE(x.title) + '</b>' + (x.canceled ? ' <span class="dl-cx">CANCELED</span>' : '') + '<span class="dl-v">' + _ootE(x.venue || '') + '</span></span><span class="dl-go">›</span></button>';
+    }).join('') + '</div></div>' +
+    '<button type="button" class="oot-cal-link dl-cal">Full schedule in Calendar ›</button></div>';
+  ov.style.display = 'flex';
+  ov.querySelector('.dl-close').onclick = function(){ ov.remove(); };
+  ov.onclick = function(e){ if(e.target === ov) ov.remove(); };
+  ov.querySelector('.dl-cal').onclick = function(){ ov.remove(); try { goToCalendar(); } catch(e){} };
+  ov.querySelectorAll('.dl-row').forEach(function(r){ r.onclick = function(){ var x = g.items.find(function(i){ return i.id === r.getAttribute('data-event'); }); if(x) _ootTwinOpen(x); }; });
+}
+setInterval(function(){ try { if(_ootTwinEnabled() && document.visibilityState !== 'hidden') _ootRenderTwin(); } catch(e){} }, 60000);
 /** Another band's gig today: one line on the photo, naming the band; opens that show and comes back. */
 function _ootRenderOtherBandTonight(){
   var row = document.getElementById('home-social-row'); if(!row) return;
@@ -25476,6 +25637,7 @@ function _maybeRequestHomeGigReconcile(nextState, gigKey) {
 
 function updateCountdown(){
   try { if(typeof _ootRenderCalStale === 'function') _ootRenderCalStale(); } catch(e){}
+  try { if(typeof _ootRenderTwin === 'function' && _eventsHasInit) _ootRenderTwin(); } catch(e){}
   var card = document.getElementById('next-gig-countdown');
   if(!card) return;
 
@@ -25681,6 +25843,8 @@ var OOT_NO_GIG_LINES = [
 var _ootNoGigTicker = null;
 function _ootNoGigLine(){ return OOT_NO_GIG_LINES[Math.floor(Date.now() / OOT_NO_GIG_ROTATE_MS) % OOT_NO_GIG_LINES.length]; }
 function _ootNoGigTick(){
+  var pm = document.querySelector('#oot-twin .oot-pill-gig.oot-pill-empty .op-m');
+  if(pm){ var pl = _ootNoGigLine(); if(pm.textContent !== pl){ pm.textContent = pl; pm.setAttribute('data-line', String(OOT_NO_GIG_LINES.indexOf(pl))); } }
   var card = document.getElementById('no-gigs-card');
   var sub = card && card.style.display !== 'none' ? card.querySelector('.no-gigs-slot-subtitle') : null;
   if(!sub) return;
@@ -28292,7 +28456,7 @@ function ootSwitchBand(bandId){
   // A message about the previous band must not stay on screen in the next one.
   try { var _tst = document.getElementById('app-toast'); if(_tst){ _tst.style.opacity = '0'; _tst.style.display = 'none'; } } catch(e){}
   // Band images and flyer editors belong to the previous band: close them (unsaved changes are discarded).
-  try { ['oot-media','oot-flyer','oot-venue','oot-flyer-view','oot-home-photo','oot-band-logo','oot-show','oot-gc','oot-vnote','oot-roles','oot-tonight','oot-home-notices','oot-links','oot-trail-back','oot-cal-stale','oot-calfix'].forEach(function(id){ var el = document.getElementById(id); if(el) el.remove(); }); } catch(e){}
+  try { ['oot-media','oot-flyer','oot-venue','oot-flyer-view','oot-home-photo','oot-band-logo','oot-show','oot-gc','oot-vnote','oot-roles','oot-tonight','oot-home-notices','oot-links','oot-trail-back','oot-cal-stale','oot-calfix','oot-twin','oot-daylist'].forEach(function(id){ var el = document.getElementById(id); if(el) el.remove(); }); } catch(e){}
   _ootFly = null; _ootMedia = null; _ootShowGig = null; _ootGigOpen = null; _ootVenueNotesCache = null; _ootFlyerCache = {};
   try { document.querySelectorAll('[id^="emoji-picker-"]').forEach(function(el){ el.remove(); }); } catch(e){}
   try { var _ts = document.getElementById('chat-thread-screen'); if(_ts) _ts.style.display = 'none'; var _tl = document.getElementById('chat-list-screen'); if(_tl) _tl.style.display = 'flex'; } catch(e){}
@@ -31635,6 +31799,19 @@ function _ootRenderShow(){
   ov.style.display = 'flex';
   ov.querySelector('.sv-close').onclick = _ootCloseShow;
   var _svEs = ov.querySelector('.sv-edit-slot'); if(_svEs) _svEs.appendChild(_ootEditButton(ev, 'show'));
+  // A future gig keeps its live countdown here (Home's pill is compact): to load-in, or to the show without one.
+  try {
+    if(ev.date > _ootTodayIso() && !(ev.canceled || det.canceled)){
+      var _cdT = _ootTimeOn(ev.date, det.loadin || det.settime) || new Date(ev.date + 'T00:00:00');
+      var _cdL = det.loadin ? 'Load-in' : (det.settime ? 'Show' : 'Gig day');
+      var _cd = document.createElement('div'); _cd.className = 'sv-count';
+      var _tick = function(){ var ms = Math.max(0, _cdT.getTime() - Date.now()), d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5), m = Math.floor(ms % 36e5 / 6e4);
+        _cd.textContent = _cdL + ' in ' + (d ? d + ' day' + (d === 1 ? '' : 's') + ' ' : '') + h + ' hr' + (h === 1 ? '' : 's') + ' ' + m + ' min'; };
+      _tick();
+      var _svTop = ov.querySelector('.sv-top'); if(_svTop) _svTop.parentNode.insertBefore(_cd, _svTop.nextSibling);
+      clearInterval(window._ootSvCountTimer); window._ootSvCountTimer = setInterval(function(){ if(!document.body.contains(_cd)){ clearInterval(window._ootSvCountTimer); return; } _tick(); }, 30000);
+    }
+  } catch(e){}
   try { var _svGrid = ov.querySelector('.sv-grid'); if(_svGrid && window.OOT_ICS) _svGrid.parentNode.insertBefore(_ootCalBlock(ev), _svGrid.nextSibling); } catch(e){}
   if(ov.querySelector('.sv-maps')) ov.querySelector('.sv-maps').onclick = function(){ openInMaps([det.venue, addr].filter(Boolean).join(', ')); };
   if(ov.querySelector('.sv-ack')) ov.querySelector('.sv-ack').onclick = function(){
