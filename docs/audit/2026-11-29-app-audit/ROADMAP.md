@@ -913,3 +913,21 @@ Verified on this branch (OB4, CH4, R14):
   5. My week (client-side, read-only) with the private conflict warning on rehearsal votes.
   6. **Defer:** push deep links (they need live push, PH-16); acceptance step 4 runs with the in-app inbox until then.
   7. **Defer:** ownership transfer, unless a pilot band needs it.
+
+## 9. Release status: from a changed gig plan to a prepared musician (2026-11-30)
+
+Built on `claude/peaceful-maxwell-hw7kjr`. Local emulators, fictional people. Details are in CHECKLIST.
+
+| Milestone | Commit | What works |
+|---|---|---|
+| M1 band identity and drafts | `12b3351` | Band bar on every screen; drafts per account, band and conversation; destinations named; Roles |
+| M2 gig changes | `89cffb8` | Change once; chosen recipients; Read vs Got it per change; follow-up only to those waiting; cross-band notices; cancel once; flyer review |
+| M3 notes and Tonight | `c287856` | Venue notes for next time; Tonight with two shows to choose from; show view with arrival, entrance, setlist, band notes and my cues; honest offline line |
+| M4 setlists | `648ae41` | Published versions with musician-language changes and their own Got it; set breaks and the encore; stage exports with their version on every page |
+| M5–M6 social and notifications | this commit | Share to social with truthful statuses and replacement posts; My notifications with mute, quiet hours and On stage |
+
+**Next build recommended: the lineup and the leader-only booking contact (GCH-1, GCH-2).**
+- **Lineup:** "who's playing this show" is the missing record behind notices, pay and the sub packet.
+- **Booking contact:** needs a leaders-only home before any pilot band enters a real phone number.
+- **After that:** offline persistence (SHOW-1) and live push (PH-16), both with phone sessions.
+

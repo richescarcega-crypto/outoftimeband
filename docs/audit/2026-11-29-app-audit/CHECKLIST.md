@@ -682,3 +682,58 @@ A setlist links to a gig with `linkedGigId`. These all worked; none of them came
 - [ ] **SET-3** *(C)* Word (.rtf) and the older Text/CSV share choices don't carry the version. The new Stage setlist does; consider retiring or updating the older ones.
 - [ ] **SET-4** *(C)* No PDF output; Print is a Letter-size PNG per page.
 
+## Share to social (M5) and notification choices (M6)
+
+### Platform check (2026-11-30)
+
+**Posting directly from the app** (Meta's Content Publishing API) needs:
+- an Instagram Professional account, plus Meta app permissions (`instagram_business_content_publish`) and review
+- a linked Facebook Page on the Facebook Login path
+- a two-step container → publish flow, limited to 50 posts per 24 hours
+
+None of that is possible or wanted in this build. No real accounts were touched.
+
+**Opening the phone's share sheet** with an image works only where the browser supports file sharing (`navigator.canShare({files})`). Whether Instagram or Facebook accept it from there needs the real phones.
+
+**Sources:**
+- [Content Publishing](https://developers.facebook.com/docs/instagram-platform/content-publishing/)
+- [Media Publish](https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/media_publish)
+- [Web Share files](https://web.dev/articles/files/share-files)
+
+### Built
+
+- **Flyer → Share to social:**
+  - Feed post (4:5, 1080×1350) and Story (9:16) images, with a caption built from the flyer (band, venue, date and time, address, message).
+  - **Copy caption**, **Download image**, **Share…** (only where the phone can share files; otherwise the steps to post from the app), and **Mark as posted** (Instagram / Facebook / Other), recorded on the flyer with version, who and when.
+  - Status words are only what the app knows: "Caption copied", "Downloaded …", "Share opened — the app can't see whether it was posted", "Marked as posted by Avery Alpha on Instagram (version 1)". Never "Published".
+- **Corrections:**
+  - A public change shows "Version 1 was marked as posted on Instagram. A shared image won't update itself — post a replacement."
+  - The new version's caption starts "UPDATED: Show time changed from 8:00 PM to 8:30 PM."
+  - A cancellation gives a **CANCELED** graphic and "CANCELED: … — Venue closed for repairs. Sorry, and thank you!"
+  - Every approved version is kept.
+- **Home ⋮ → My notifications** (per musician, per band; private in the rules):
+  - Schedule changes and cancellations, setlist updates, direct messages, and band chat each have their own choice.
+  - Quiet hours; **On stage** for 3 hours; **Test my alerts** says exactly what this phone does now ("in-app alerts only — phone notifications aren't connected, so a closed app gets nothing and no sound plays").
+  - Muted chat or On stage never hides a gig change; it's always kept in Needs my attention.
+- **Tests:**
+  - SS1: feed and story, copy, download, mark posted, show-time correction, cancellation; three versions kept.
+  - NP1: muted and on stage: no chat banner, gig change still recorded; off stage, banners return. Settings private.
+  - R17.2.
+- **Samples:**
+  - [Updated story](samples/social/social-story-v2-updated.jpg)
+  - [Canceled feed post](samples/social/social-feed-v3-canceled.jpg)
+  - [Share sheet](samples/social/ss1-share-sheet.png)
+  - [Settings](samples/social/np1-settings.png)
+
+### Open items
+
+- [ ] **SOC-1** *(P)* On the Galaxy and iPhone: does **Share…** appear, and do Instagram (feed / story) and Facebook accept the image from it? Record the steps for each.
+- [ ] **SOC-2** *(C)* Direct publishing needs a business account, Meta app review and a server; not planned before pilot.
+- [ ] **NOT-1** *(P)* Sounds, vibration, badges, quiet hours and Focus on real phones need live push (PH-16). Nothing is labelled "delivered to phone".
+- [ ] **NOT-2** *(B)* **Send one update** for several edits in a row isn't built. Each saved change sends its own notice; the newest replaces older ones (GCH-5).
+- [ ] **NOT-3** *(B)* Unread counts per band and per-message read lists for every bandmate are not built.
+  - Band chat already records `seenBy` and shows the sender an eye icon.
+  - Gig notices show Read and Acknowledged per recipient.
+  - Cross-band unread counts for chat would need listeners in every band.
+- [ ] **NOT-4** *(C)* Quiet hours and On stage use the settings of the band on screen for notices arriving from other bands.
+
