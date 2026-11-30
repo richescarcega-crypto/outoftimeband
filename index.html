@@ -25087,7 +25087,10 @@ function _ootGigEditReview(ev, beforeDet, dateStr, name, det, commit){
       if(slRename) saveSet(Object.assign({}, sl, { name: slRename }));
       if(!rec.length){ ov.remove(); return; }
       var built = GCm.build({ kind: 'change', gigId: ev.id, gig: { title: name, date: dateStr }, changes: ch, recipients: rec, note: q('.er-note').value, by: ME, byName: myName });
-      return GCm.apply({ db: db, bandId: _ootBandIdNow(), gigId: String(ev.id), expectLastChangeId: expect, built: built }).then(function(res){
+      // An earlier change's notices are replaced by this one: nobody is asked to confirm an out-of-date change.
+      var supersede = [];
+      var pre = expect ? _ootBandScopedCollection('gigNotices').where('changeId', '==', expect).get().then(function(qs){ qs.forEach(function(d){ if(!d.data().supersededBy) supersede.push(d.id); }); }, function(){}) : Promise.resolve();
+      return pre.then(function(){ return GCm.apply({ db: db, bandId: _ootBandIdNow(), gigId: String(ev.id), expectLastChangeId: expect, built: built, supersedeNotices: supersede }); }).then(function(res){
         ov.remove();
         if(res && res.conflict){ toast('Saved. Someone else changed this gig a moment ago, so nobody was told — review it and send the change again.', {tone:'error', duration:6000}); return; }
         _ootPushGigChange(Object.assign({}, ev, { title: name, date: dateStr }), built).then(function(push){

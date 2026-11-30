@@ -219,13 +219,16 @@ function startSender() {
     req.on('data', (c) => { body += c; });
     req.on('end', () => { got.push({ auth: req.headers.authorization || '', body: JSON.parse(body || '{}') }); res.writeHead(200, { 'Content-Type': 'application/json' }); res.end('{"ok":true}'); });
   });
-  return new Promise((r) => srv.listen(0, '127.0.0.1', () => r({ url: 'http://127.0.0.1:' + srv.address().port + '/push', got, close: () => new Promise((c) => srv.close(c)) })));
+  return new Promise((r) => srv.listen(0, '127.0.0.1', () => r({ url: 'http://127.0.0.1:' + srv.address().port + '/push', got, close: () => new Promise((c) => { srv.closeAllConnections(); srv.close(c); }) })));
 }
 const jwtPayload = (h) => JSON.parse(Buffer.from(h.replace(/^Bearer /, '').split('.')[1], 'base64url').toString());
 
 test('PC2 Save and tell, traced to the phone-alert request: who it goes to, what the lock screen would say, signed by the leader; without a sender the leader is told it reached the app only; canceling one of two Saturday gigs leaves the other; Dana\'s settings say what her phone can do', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const sender = await startSender();
+  try { await pc2(sender); } finally { await sender.close(); }
+});
+async function pc2(sender) {
   const rich = await J.phone('PC2-rich', [], null, CTX);
   const dana = await J.phone('PC2-dana', [], null, CTX);
   await J.startBand(rich, 'Rich', 'rich@example.test', 'Fictional Fridays');
@@ -290,6 +293,5 @@ test('PC2 Save and tell, traced to the phone-alert request: who it goes to, what
   await dana.page.waitForSelector('#oot-prefs .np-phone');
   assert.match((await dana.page.innerText('#oot-prefs .np-phone')).replace(/\s+/g, ' '), /Phone alerts on this phone Not set up in this version yet, so a closed app gets nothing\. Changes wait for you in Needs my attention and on the 🔔 when you open the app\./);
   await shot(dana.page, 'pc2-dana-phone-alerts');
-  await sender.close();
   for (const s of [rich, dana]) await s.ctx.close();
-});
+}
