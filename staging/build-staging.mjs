@@ -28,6 +28,13 @@ const LIVE_PROJECT = 'outoftimeband-27c19';
 const LIVE_MARKERS = [LIVE_PROJECT, 'AIzaSyCMg2p0ey80TUgsqtMc0owsxpzGoOlTyQ8', '310888502812', 'e06e94e9-9159-4218-a2e0-50a9ea8d9138', 'oot-push.rich-escarcega.workers.dev'];
 const EXCLUDE = new Set(['.git', '.github', 'docs', 'tests', 'workspace-proof', 'functions', 'staging', 'node_modules', '.firebaserc', 'firebase.json', 'CLAUDE.md', 'README.md']);
 
+// Which staging band is Out of Time's (optional): staging/oot-band.json { "r968BandIds": ["<band ID>"] }.
+const R968_BAND_IDS = (() => {
+  const p = path.join(__dirname, 'oot-band.json');
+  if (!fs.existsSync(p)) return [];
+  const ids = (JSON.parse(fs.readFileSync(p, 'utf8')).r968BandIds || []).map(String).filter((x) => /^[A-Za-z0-9_-]{4,64}$/.test(x));
+  return ids;
+})();
 function fail(msg) { console.error('staging build: ' + msg); process.exit(1); }
 function replaceOnce(html, search, replacement, label) {
   const n = html.split(search).length - 1;
@@ -69,6 +76,8 @@ html = replaceOnce(html, 'var db = firebase.firestore();', [
   '// STAGING BUILD — accounts on; separate project; no push.',
   'window.OOT_ACCOUNTS = true;',
   'window.OOT_STAGING = true;',
+  // Out of Time's own staging band (band ID from staging/oot-band.json): offered r968's logo and tagline.
+  'window.OOT_R968_BAND_IDS = ' + JSON.stringify(R968_BAND_IDS) + ';',
   EMU ? `db.useEmulator('127.0.0.1', ${Number(opt('--firestore-port', 8085))}); firebase.auth().useEmulator('http://127.0.0.1:${Number(opt('--auth-port', 9099))}', { disableWarnings: true });` : ''
 ].join('\n'), 'Firestore init line');
 

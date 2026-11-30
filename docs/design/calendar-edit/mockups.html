@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Calendar edit options</title>
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Exo+2:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#060e1c;--panel:#0a1628;--card:rgba(6,14,28,.82);--gold:#f5c518;--blue:#4a9eff;--muted:#8aa8d6;--text:#e8f0ff;--red:#ff4757;--green:#06d6a0;}
+*{box-sizing:border-box} body{margin:0;background:#1b2333;font-family:'Exo 2',sans-serif;color:var(--text);}
+.wrap{display:flex;gap:28px;padding:24px;flex-wrap:wrap;align-items:flex-start}
+.phone{width:412px;height:860px;background:linear-gradient(180deg,#0b2a66 0%,#071433 40%,#060e1c 100%);border-radius:28px;overflow:hidden;position:relative;box-shadow:0 18px 50px rgba(0,0,0,.55);border:2px solid #2a3a5c;flex:0 0 auto}
+.cap{font-family:'Russo One';font-size:15px;letter-spacing:1px;color:#fff;margin:0 0 8px 4px}
+.cap small{display:block;font-family:'Exo 2';font-size:12px;letter-spacing:0;color:#b8c7e0;margin-top:2px}
+.bar{height:41px;background:#081428;display:flex;align-items:center;gap:8px;padding:0 10px;border-bottom:1px solid rgba(74,158,255,.25)}
+.bar .mk{width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#2f66d8,#0b2a66);border:1px solid #4a9eff}
+.bar b{font-family:'Russo One';font-size:14px;color:#fff;flex:1}
+.bar .role{font-size:11px;color:var(--muted);border:1px solid rgba(74,158,255,.5);border-radius:10px;padding:1px 7px}
+.month{font-family:'Russo One';text-align:center;color:var(--gold);font-size:20px;letter-spacing:2px;margin:10px 0 6px}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:0 8px}
+.grid div{height:38px;border-radius:8px;background:rgba(10,22,40,.85);border:1px solid rgba(74,158,255,.18);font-size:12px;color:#cfe0ff;padding:3px 5px;position:relative}
+.grid .sel{border:2px solid var(--gold);background:radial-gradient(circle,rgba(245,197,24,.4),rgba(21,47,110,.9))}
+.grid .dot:after{content:'';position:absolute;right:5px;bottom:5px;width:6px;height:6px;border-radius:50%;background:var(--gold)}
+.grid .dot2:before{content:'';position:absolute;right:13px;bottom:5px;width:6px;height:6px;border-radius:50%;background:var(--blue)}
+.drawer{position:absolute;left:8px;right:8px;top:206px;bottom:62px;background:rgba(6,14,28,.94);border:1px solid rgba(245,197,24,.35);border-radius:14px;padding:10px 10px 12px;overflow:hidden}
+.dh{display:flex;align-items:center;gap:8px;border-bottom:1px solid rgba(245,197,24,.22);padding-bottom:8px;margin-bottom:10px}
+.dh .k{font-size:10px;letter-spacing:2px;color:var(--muted);font-family:'Russo One'}
+.dh .d{font-family:'Russo One';font-size:15px;color:#fff;letter-spacing:1px}
+.dh .grow{flex:1}
+.btn{border-radius:18px;padding:7px 12px;font-family:'Russo One';font-size:11px;letter-spacing:.6px;border:1px solid var(--gold);color:var(--gold);background:rgba(245,197,24,.08);white-space:nowrap}
+.btn.add{border-color:var(--green);color:var(--green);background:rgba(6,214,160,.08)}
+.x{width:34px;height:34px;border-radius:50%;border:1px solid rgba(245,197,24,.55);color:var(--gold);display:flex;align-items:center;justify-content:center;font-size:15px}
+.card{background:var(--card);border-radius:12px;padding:10px 10px 10px 12px;margin-bottom:9px;border-left:4px solid var(--gold);position:relative}
+.card.reh{border-left-color:var(--blue)}
+.tr{display:flex;align-items:center;gap:8px}
+.tag{font-family:'Russo One';font-size:9px;letter-spacing:1.5px;padding:2px 6px;border-radius:5px;background:var(--gold);color:#0d2050}
+.reh .tag{background:var(--blue);color:#06122a}
+.kick{margin-bottom:4px}
+.title{font-weight:700;font-size:16px;color:#fff;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.edit{border-radius:16px;padding:6px 10px;font-family:'Russo One';font-size:10.5px;letter-spacing:.5px;border:1px solid var(--gold);color:#0d2050;background:var(--gold);white-space:nowrap}
+.reh .edit{background:var(--blue);border-color:var(--blue);color:#06122a}
+.kebab{width:30px;height:30px;border-radius:50%;border:1px solid rgba(138,168,214,.5);color:#cfe0ff;display:flex;align-items:center;justify-content:center;font-size:17px;line-height:1}
+.kebab.on{background:rgba(245,197,24,.18);border-color:var(--gold);color:var(--gold)}
+.sub{font-size:12.5px;color:#b8c7e0;margin-top:4px}
+.times{font-size:12.5px;color:var(--gold);margin-top:5px;font-weight:600}
+.reh .times{color:#9fc2ff}
+.acts{display:flex;gap:8px;margin-top:9px}
+.pill{flex:1;text-align:center;border-radius:9px;padding:8px 6px;font-family:'Russo One';font-size:10px;letter-spacing:.7px}
+.pill.fly{border:1px solid var(--gold);color:var(--gold);background:rgba(245,197,24,.1)}
+.pill.set{border:1px solid #c084fc;color:#e9d5ff;background:rgba(192,132,252,.12)}
+.menu{position:absolute;right:8px;top:62px;width:220px;background:#0a1628;border:1px solid #1a3a8a;border-radius:10px;padding:5px;box-shadow:0 12px 30px rgba(0,0,0,.7);z-index:5}
+.menu div{padding:10px 12px;border-radius:7px;font-size:13.5px;color:#e8f0ff;display:flex;gap:10px;align-items:center}
+.menu .first{background:rgba(245,197,24,.16);color:var(--gold);font-weight:700}
+.menu .danger{color:#ff8a9a;border-top:1px solid #1a3a8a;margin-top:4px;border-radius:0 0 7px 7px}
+.tabs{position:absolute;left:0;right:0;bottom:0;height:54px;background:#060e1c;border-top:1px solid #142a55;display:flex}
+.tabs div{flex:1;text-align:center;font-size:10.5px;color:#9fb3d6;padding-top:8px}
+.tabs .on{color:var(--gold);border-top:3px solid var(--gold);margin-top:-1px}
+.note{position:absolute;left:12px;right:12px;bottom:66px;font-size:11.5px;color:#9fb3d6;line-height:1.35}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.62);z-index:6}
+.dlg{position:absolute;left:28px;right:28px;top:300px;z-index:7;background:#0a1628;border:1px solid rgba(255,71,87,.6);border-radius:16px;padding:18px 16px;text-align:center}
+.dlg h3{font-family:'Russo One';margin:0 0 8px;color:#fff;font-size:17px;letter-spacing:.5px}
+.dlg p{margin:0 0 14px;color:#cfe0ff;font-size:13.5px;line-height:1.4}
+.dlg .row{display:flex;gap:10px}
+.dlg .row div{flex:1;padding:10px;border-radius:10px;font-family:'Russo One';font-size:12px;letter-spacing:.8px}
+.dlg .keep{border:1px solid #4a6a9a;color:#cfe0ff}
+.dlg .del{background:var(--red);color:#fff}
+</style></head><body><div class="wrap">
+
+<!-- ═════════════ OPTION A ═════════════ -->
+<div><div class="cap">Option A — visible Edit<small>Bandleader. Edit beside each title; less-used actions in ⋮.</small></div>
+<div class="phone" id="optA">
+  <div class="bar"><div class="mk"></div><b>OOT Staging Band</b><span class="role">Owner</span></div>
+  <div class="month">DECEMBER 2026</div>
+  <div class="grid">
+    <div style="opacity:.0"></div><div>&nbsp;</div><div class="sel dot dot2">1</div><div>2</div><div>3</div><div>4</div><div>5</div>
+    <div>6</div><div>7</div><div>8</div><div>9</div><div>10</div><div>11</div><div class="dot">12</div>
+    <div>13</div><div>14</div><div>15</div><div>16</div><div>17</div><div>18</div><div>19</div>
+  </div>
+  <div class="drawer">
+    <div class="dh"><div class="grow"><div class="k">EVENT DETAILS</div><div class="d">TUE, DECEMBER 1</div></div><div class="btn add">+ Add event</div><div class="x">✕</div></div>
+    <div class="card">
+      <div class="kick"><span class="tag">GIG</span></div><div class="tr"><div class="title">November Party</div><div class="edit">✎ Edit gig</div><div class="kebab">⋮</div></div>
+      <div class="sub">Fictional Ballroom · 123 Harbor Ave</div>
+      <div class="times">Load-in 5:30 PM · Sound check 6:45 PM · Show 8:00 PM</div>
+      <div class="acts"><div class="pill fly">▣ MAKE FLYER</div><div class="pill set">♫ VIEW SETLIST · 18</div></div>
+    </div>
+    <div class="card reh">
+      <div class="kick"><span class="tag">REHEARSAL</span></div><div class="tr"><div class="title">Run-through</div><div class="edit">✎ Edit rehearsal</div><div class="kebab">⋮</div></div>
+      <div class="sub">Garage · Focus: new set closer</div>
+      <div class="times">2:00 PM – 4:00 PM</div>
+    </div>
+  </div>
+  <div class="tabs"><div>Home</div><div class="on">Calendar</div><div>Songs</div><div>Setlists</div><div>Chat</div><div>Mates</div><div>Pay</div></div>
+</div></div>
+
+<!-- ═════════════ OPTION B ═════════════ -->
+<div><div class="cap">Option B — Edit first in ⋮<small>Bandleader. More room for the schedule; the gig's ⋮ shown open.</small></div>
+<div class="phone" id="optB">
+  <div class="bar"><div class="mk"></div><b>OOT Staging Band</b><span class="role">Owner</span></div>
+  <div class="month">DECEMBER 2026</div>
+  <div class="grid">
+    <div style="opacity:.0"></div><div>&nbsp;</div><div class="sel dot dot2">1</div><div>2</div><div>3</div><div>4</div><div>5</div>
+    <div>6</div><div>7</div><div>8</div><div>9</div><div>10</div><div>11</div><div class="dot">12</div>
+    <div>13</div><div>14</div><div>15</div><div>16</div><div>17</div><div>18</div><div>19</div>
+  </div>
+  <div class="drawer">
+    <div class="dh"><div class="grow"><div class="k">EVENT DETAILS</div><div class="d">TUE, DECEMBER 1</div></div><div class="btn add">+ Add event</div><div class="x">✕</div></div>
+    <div class="card">
+      <div class="kick"><span class="tag">GIG</span></div><div class="tr"><div class="title">November Party</div><div class="kebab on">⋮</div></div>
+      <div class="menu">
+        <div class="first">✎ Edit gig</div>
+        <div>↗ Share gig details</div>
+        <div>⇄ Send a gig change…</div>
+        <div>⊘ Cancel gig…</div>
+        <div class="danger">🗑 Delete gig…</div>
+      </div>
+      <div class="sub">Fictional Ballroom · 123 Harbor Ave</div>
+      <div class="times">Load-in 5:30 PM · Sound check 6:45 PM · Show 8:00 PM</div>
+      <div class="acts"><div class="pill fly">▣ MAKE FLYER</div><div class="pill set">♫ VIEW SETLIST · 18</div></div>
+    </div>
+    <div class="card reh">
+      <div class="kick"><span class="tag">REHEARSAL</span></div><div class="tr"><div class="title">Run-through</div><div class="kebab">⋮</div></div>
+      <div class="sub">Garage · Focus: new set closer</div>
+      <div class="times">2:00 PM – 4:00 PM</div>
+    </div>
+  </div>
+  <div class="tabs"><div>Home</div><div class="on">Calendar</div><div>Songs</div><div>Setlists</div><div>Chat</div><div>Mates</div><div>Pay</div></div>
+</div></div>
+
+<!-- ═════════════ DELETE CONFIRMATION (both) ═════════════ -->
+<div><div class="cap">Delete (both options)<small>⋮ → Delete gig… asks first, naming the event and its date.</small></div>
+<div class="phone" id="optDelete">
+  <div class="bar"><div class="mk"></div><b>OOT Staging Band</b><span class="role">Owner</span></div>
+  <div class="month">DECEMBER 2026</div>
+  <div class="drawer" style="top:60px">
+    <div class="dh"><div class="grow"><div class="k">EVENT DETAILS</div><div class="d">TUE, DECEMBER 1</div></div><div class="btn add">+ Add event</div><div class="x">✕</div></div>
+    <div class="card"><div class="kick"><span class="tag">GIG</span></div><div class="tr"><div class="title">November Party</div><div class="edit">✎ Edit gig</div><div class="kebab">⋮</div></div><div class="times">Load-in 5:30 PM · Sound check 6:45 PM · Show 8:00 PM</div></div>
+  </div>
+  <div class="dim"></div>
+  <div class="dlg"><h3>Delete November Party?</h3><p>Tue, December 1 · Fictional Ballroom.<br>Its setlist and flyer stay in Setlists and Flyers. This can't be undone.<br><span style="color:#9fb3d6;font-size:12px">To tell the band it's off, use Cancel gig instead.</span></p><div class="row"><div class="keep">KEEP IT</div><div class="del">DELETE</div></div></div>
+  <div class="tabs" style="z-index:8"><div>Home</div><div class="on">Calendar</div><div>Songs</div><div>Setlists</div><div>Chat</div><div>Mates</div><div>Pay</div></div>
+</div></div>
+
+<!-- ═════════════ MUSICIAN VIEW ═════════════ -->
+<div><div class="cap">What a musician sees (both options)<small>No Edit, no Delete. ⋮ keeps what helps them play.</small></div>
+<div class="phone" id="optMusician">
+  <div class="bar"><div class="mk"></div><b>OOT Staging Band</b><span class="role">Member</span></div>
+  <div class="month">DECEMBER 2026</div>
+  <div class="grid">
+    <div style="opacity:.0"></div><div>&nbsp;</div><div class="sel dot dot2">1</div><div>2</div><div>3</div><div>4</div><div>5</div>
+    <div>6</div><div>7</div><div>8</div><div>9</div><div>10</div><div>11</div><div class="dot">12</div>
+    <div>13</div><div>14</div><div>15</div><div>16</div><div>17</div><div>18</div><div>19</div>
+  </div>
+  <div class="drawer">
+    <div class="dh"><div class="grow"><div class="k">EVENT DETAILS</div><div class="d">TUE, DECEMBER 1</div></div><div class="btn add">+ Add event</div><div class="x">✕</div></div>
+    <div class="card">
+      <div class="kick"><span class="tag">GIG</span></div><div class="tr"><div class="title">November Party</div><div class="kebab on">⋮</div></div>
+      <div class="menu" style="width:210px"><div>↗ Share gig details</div><div>🗓 Add to my phone's calendar</div><div>✋ I can't make it…</div></div>
+      <div class="sub">Fictional Ballroom · 123 Harbor Ave</div>
+      <div class="times">Load-in 5:30 PM · Sound check 6:45 PM · Show 8:00 PM</div>
+      <div class="acts"><div class="pill set" style="flex:1">♫ VIEW SETLIST · 18</div></div>
+    </div>
+    <div class="card reh">
+      <div class="kick"><span class="tag">REHEARSAL</span></div><div class="tr"><div class="title">Run-through</div><div class="kebab">⋮</div></div>
+      <div class="sub">Garage · Focus: new set closer</div>
+      <div class="times">2:00 PM – 4:00 PM</div>
+    </div>
+  </div>
+  <div class="tabs"><div>Home</div><div class="on">Calendar</div><div>Songs</div><div>Setlists</div><div>Chat</div><div>Mates</div><div>Pay</div></div>
+</div></div>
+
+</div></body></html>

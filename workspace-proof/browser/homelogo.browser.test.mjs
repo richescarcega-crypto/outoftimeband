@@ -352,6 +352,18 @@ test('LF4 regression: a round logo with a baked-in checkerboard, uploaded before
   } finally { server.useBuild(null); }
 });
 
+/** Designate this band as Out of Time's by ID (window.OOT_R968_BAND_IDS, as the staging build sets it); reloads. */
+async function designate(page) {
+  await J.openTab(page, 'home', '#oot-home-logo');
+  await page.click('#oot-home-logo .oot-logo-add, #oot-home-logo .oot-logo-edit');
+  await page.waitForSelector('#oot-media .med-band-id code');
+  const id = await page.innerText('#oot-media .med-band-id code');   // where Rich reads his band ID
+  assert.equal(await page.locator('#oot-media .med-oot-original').count(), 0, 'not designated: no Out of Time logo offered');
+  await page.click('#oot-media .med-close');
+  await page.addInitScript((x) => { window.OOT_R968_BAND_IDS = [x]; }, id);
+  await page.reload(); await page.waitForSelector('#oot-home-logo');
+  return id;
+}
 /** The tagline line(s) showing on Home: text, box, one line or not, and every visible element carrying the phrase. */
 const taglineSeen = (page, phrase) => page.evaluate((ph) => {
   const vis = (e) => { const s = getComputedStyle(e); const b = e.getBoundingClientRect(); return s.display !== 'none' && s.visibility !== 'hidden' && b.width > 0 && b.height > 0; };
@@ -394,6 +406,9 @@ test('LF5 Out of Time: r968’s own logo (blue rim) and its catchphrase beside R
   const rich = await J.phone('LF5-rich', [], null, GALAXY_CTX);
   await J.startBand(rich, 'Rich', 'rich@example.test', 'OOT Staging Band');
   const page = rich.page;
+  // Out of Time's band is designated by its ID (named shortcut: injected as the staging build injects
+  // staging/oot-band.json). Before that, the band is offered nothing of Out of Time's.
+  const designatedId = await designate(page);
   await J.addGig(page, { months: gigMonths, day: today.getDate(), name: 'November Party', venue: 'Fictional Ballroom', loadin: '5:30', settime: '8' });
   // Rich's current upload and framing (his round logo with a checkerboard, Circle, Use this framing).
   await J.openTab(page, 'home', '#oot-home-logo');
@@ -457,5 +472,54 @@ test('LF5 Out of Time: r968’s own logo (blue rim) and its catchphrase beside R
   assert.deepEqual(back.place, richUpload.place, 'with its own framing');
   assert.equal((await taglineSeen(page, PHRASE)).count, 1, 'the phrase stays, once');
   await shot(page, '14-rich-upload-again-with-tagline');
+  await rich.ctx.close();
+});
+
+test('LF6 Out of Time with the original logo and phrase: a gig, then a gig and a rehearsal; phrase readable between TIME and the reminder, nothing covering the clock, photo height unchanged; the alternative (phrase hidden) captured for comparison', async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const PHRASE = 'Where Rock & Roll Meets the Dance Floor';
+  const rich = await J.phone('LF6-rich', [], null, GALAXY_CTX);
+  await J.startBand(rich, 'Rich', 'rich@example.test', 'OOT Staging Band');
+  const page = rich.page;
+  await designate(page);
+  const T = new Date(); T.setDate(T.getDate() + 1);
+  const months = T.getMonth() !== new Date().getMonth() ? 1 : 0;
+  await J.addGig(page, { months, day: T.getDate(), name: 'November Party', venue: 'Fictional Ballroom', loadin: '5:30', settime: '8' });
+  await J.openTab(page, 'home', '#oot-home-logo');
+  await page.click('#oot-home-logo .oot-logo-add');
+  await page.waitForSelector('#oot-media .med-oot-original');
+  await page.click('#oot-media .med-oot-original');
+  await page.waitForFunction(() => document.querySelector('#oot-media .med-new-only') && getComputedStyle(document.querySelector('#oot-media .med-new-only')).display !== 'none');
+  await page.check('#oot-media .med-rights');
+  await page.click('#oot-media .med-save');
+  await waitForToast(page, (t) => t.text === 'Band logo saved');
+  await page.waitForSelector('#oot-home-tagline');
+  await page.waitForTimeout(1200);
+  const look = async () => {
+    const tag = await taglineSeen(page, PHRASE);
+    const time = await logoPoint(page, '#oot-band-logo', 0.5, 0.665), clock = await logoPoint(page, '#oot-band-logo', 0.79, 0.30), out = await logoPoint(page, '#oot-band-logo', 0.40, 0.34);
+    const pill = await page.evaluate(() => { const e = document.querySelector('#home-rehearsal-cue .home-alert-pill'); if (!e || !e.getClientRects().length) return null; const b = e.getBoundingClientRect(); return { top: Math.round(b.top), bottom: Math.round(b.bottom) }; });
+    return { tag, time, clock, out, pill, m: await measure(page), art: await visibleArt(page, '#oot-band-logo', '#sc-home .hero') };
+  };
+  const A = await look();
+  await shot(page, '15-oot-gig');
+  assert.equal(A.tag.count, 1); assert.ok(A.tag.onTop && A.tag.oneLine);
+  assert.ok(A.tag.top >= A.time.y - 2, 'gig: phrase beneath TIME');
+  // Add a rehearsal (the day before the gig).
+  const R = new Date(); R.setDate(R.getDate() + 1);
+  await J.addRehearsal(page, { months, day: R.getDate(), title: 'Run-through', loc: 'Garage', start: '7', end: '9' });
+  await J.openTab(page, 'home', '#oot-band-logo');
+  await page.waitForSelector('#home-rehearsal-cue .home-alert-pill'); await page.waitForTimeout(1200);
+  const B = await look();
+  await shot(page, '16-oot-gig-and-rehearsal');
+  console.log('LF6', JSON.stringify({ gig: { tag: A.tag, time: A.time.y, photo: A.m.photo, art: A.art.width }, both: { tag: B.tag, time: B.time.y, pill: B.pill, clock: B.clock, photo: B.m.photo, art: B.art.width } }));
+  assert.equal(B.tag.count, 1, 'both: phrase once'); assert.ok(B.tag.onTop && B.tag.oneLine, 'both: readable, nothing on top');
+  assert.ok(B.tag.top >= B.time.y - 2, 'both: phrase beneath TIME (' + B.tag.top + ' vs ' + B.time.y + ')');
+  assert.ok(B.tag.bottom <= B.pill.top, 'both: phrase above the rehearsal reminder (' + B.tag.bottom + ' vs ' + B.pill.top + ')');
+  assert.ok(B.clock.inPanel && B.clock.y < B.pill.top && B.out.inPanel, 'both: clock and lettering clear of the reminder');
+  assert.ok(Math.abs(B.m.photo.h - A.m.photo.h) <= 8, 'the photo keeps its height with the reminder (' + B.m.photo.h + ' vs ' + A.m.photo.h + ')');
+  // The alternative for comparison only (named: CSS applied by the test): the phrase hidden while a reminder shows.
+  await page.addStyleTag({ content: '#oot-home-tagline{display:none !important}' });
+  await shot(page, '17-alternative-phrase-hidden-with-rehearsal');
   await rich.ctx.close();
 });
