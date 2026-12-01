@@ -18982,6 +18982,8 @@ body.light #ngc-tonight-panel .tn-title{color:#1a2a4a;}
 #cal-drawer .cal-ev-attn b{color:#f5c518;}
 .r366-edit-slot,.sv-edit-slot{display:flex;justify-content:center;margin:6px 0 2px;}
 /* ✎ Edit buttons keep dark lettering on their gold/blue face in both themes, even inside headers that force white text. */
+#cal-drawer .cal-ev-sharereh{display:inline-flex;align-items:center;gap:6px;margin-top:8px;min-height:40px;padding:6px 14px;border-radius:999px;border:1.5px solid #06d6a0;background:#0b3d33;color:#eafff8;-webkit-text-fill-color:#eafff8;font-size:14px;font-weight:700;cursor:pointer;touch-action:manipulation;}
+body.light #cal-drawer .cal-ev-sharereh{background:#fff;color:#05513b;-webkit-text-fill-color:#05513b;border-color:#06a57b;}
 #gig-detail-modal .oot-share-reh,.oot-share-reh{display:inline-flex !important;align-items:center;gap:6px;margin-top:10px;min-height:40px;padding:8px 14px !important;border-radius:999px;border:1.5px solid #06d6a0 !important;background:#0b3d33 !important;color:#eafff8 !important;-webkit-text-fill-color:#eafff8 !important;font-family:system-ui,-apple-system,Roboto,sans-serif !important;font-size:14px !important;font-weight:700 !important;letter-spacing:0 !important;cursor:pointer;opacity:1 !important;}
 body.light #gig-detail-modal .oot-share-reh,body.light .oot-share-reh{background:#ffffff !important;color:#05513b !important;-webkit-text-fill-color:#05513b !important;border-color:#06a57b !important;}
 /* Light theme keeps the blue hero: its text stays light so it reads (it was navy on blue). */
@@ -19008,11 +19010,11 @@ body:has(#oot-show) #oot-edit-review{z-index:9996;}
 #cal-agenda .ag-list{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding-bottom:12px;}
 #cal-viewbar{display:flex;align-items:stretch;gap:8px;margin:8px 12px;}
 #cal-viewbar #cal-viewseg{flex:1 1 auto;margin:0;min-width:0;}
-#cal-viewbar .cal-propcircle{position:relative;flex:0 0 auto;width:42px;height:42px;border-radius:50%;border:1.5px solid #b06cff;background:rgba(42,19,79,.92);color:#efb7ff;display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer;}
+#cal-viewbar .cal-propcircle{position:relative;flex:0 0 auto;width:48px;height:48px;border-radius:50%;border:1.5px solid #b06cff;background:rgba(42,19,79,.92);color:#efb7ff;display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer;}
 #cal-viewbar .cal-propcircle svg{width:22px;height:22px;}
 #cal-viewbar .cal-propcircle .cpc-n{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:10px;padding:0 5px;box-sizing:border-box;background:#b06cff;color:#fff;font:700 12px/20px system-ui,sans-serif;text-align:center;border:2px solid #0a1628;}
 #cal-viewbar .cal-propcircle[data-due]:not([data-due="0"]) .cpc-n{background:#f5c518;color:#1a1300;}
-#cal-viewbar .cal-more{flex:0 0 auto;width:42px;height:42px;border-radius:50%;border:1px solid rgba(138,168,214,.55);background:rgba(10,22,40,.85);color:#dbe9ff;font-size:20px;line-height:1;padding:0;cursor:pointer;}
+#cal-viewbar .cal-more{flex:0 0 auto;width:48px;height:48px;border-radius:50%;border:1px solid rgba(138,168,214,.55);background:rgba(10,22,40,.85);color:#dbe9ff;font-size:20px;line-height:1;padding:0;cursor:pointer;}
 .cal-more-menu{position:fixed;z-index:9980;display:flex;flex-direction:column;min-width:220px;padding:6px;border-radius:14px;background:#10203a;border:1px solid rgba(138,168,214,.5);box-shadow:0 14px 30px rgba(0,0,0,.55);}
 .cal-more-menu button{display:block;text-align:left;background:none;border:0;color:#e8f0ff;font-size:15px;padding:12px 12px;border-radius:10px;cursor:pointer;min-height:44px;}
 .cal-more-menu button:active,.cal-more-menu button:focus-visible{background:rgba(74,158,255,.18);}
@@ -19026,6 +19028,7 @@ body.light .cal-more-menu .cmm-sub{color:#4b5d80;}
 .reh-needs-vote{display:inline-block;margin-top:4px;font-size:9px;font-family:Russo One,sans-serif;letter-spacing:.8px;color:#1a1300;background:#f5c518;border-radius:4px;padding:2px 6px;vertical-align:middle;}
 /* Private bands: Rehearsal Proposals opens from the button; its pinned bar is retired. The list opens as a sheet above the tabs. */
 body.oot-band-mode #sc-cal .proposals-head{display:none !important;}
+#proposals-list .reh-open-status::after{content:' ›';opacity:.7;}
 #proposals-list .reh-more-wrap,.oot-propstatus .reh-more-wrap{position:relative;flex-shrink:0;}
 .reh-more{width:34px;height:34px;border-radius:50%;border:1px solid rgba(196,125,255,.6);background:rgba(10,22,40,.85);color:#efb7ff;font-size:18px;line-height:1;cursor:pointer;}
 .reh-more-menu{position:absolute;right:0;top:38px;z-index:20;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:12px;background:#10203a;border:1px solid rgba(196,125,255,.5);box-shadow:0 10px 24px rgba(0,0,0,.5);min-width:180px;}
@@ -19049,6 +19052,10 @@ body.light #cal-agenda .ag-share{color:#06664a;}
 #oot-schedshare .ss-not{font-size:12px;margin:8px 0;}
 #oot-schedshare .ss-dest,#oot-schedshare .ss-members{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
 #oot-schedshare .ss-dest button,#oot-schedshare .ss-members button{margin:0;min-height:44px;}
+#oot-schedshare .ss-one{margin:8px 0 12px;padding:12px;border-radius:12px;background:rgba(74,158,255,.10);border:1px solid rgba(74,158,255,.3);}
+#oot-schedshare .ss-one-title{display:block;font-size:17px;}
+#oot-schedshare .ss-one-when{margin-top:4px;font-size:15px;font-weight:600;}
+#oot-schedshare .ss-one-where{margin-top:2px;font-size:13px;opacity:.85;}
 #oot-schedshare .ss-dest small{display:block;font-size:11px;opacity:.8;margin-top:2px;}
 .chat-link{color:#8cc4ff;text-decoration:underline;word-break:break-all;}
 #cal-agenda .ag-end{font-size:12px;opacity:.6;text-align:center;padding:12px 0 4px;}
@@ -25004,8 +25011,10 @@ function _ootBackOne(){
   var pop = document.getElementById('home-menu-popup');
   if(pop){ pop.remove(); return 'menu'; }
   if(document.querySelector('.cal-ev-menu')){ _ootCloseEventMenus(); return 'event-menu'; }
-  if(document.getElementById('cal-more-menu')){ _ootCloseCalMore(); return 'cal-menu'; }
-  var rehMenu = document.querySelector('.reh-more-menu:not([hidden])'); if(rehMenu){ rehMenu.hidden = true; return 'proposal-menu'; }
+  if(_ootOpenPopMenu()){ _ootCloseAllPopMenus(); return 'menu'; }
+  // Bottom-sheet ⋮ menus (Setlists, Songs, Pay, Roster, a gig's or rehearsal's details …): close the top one as a tap on its backdrop would.
+  var bds = Array.prototype.slice.call(document.querySelectorAll('.oot-action-backdrop'));
+  if(bds.length){ var bd = bds[bds.length - 1]; bd.dispatchEvent(new MouseEvent('click', { bubbles: true })); if(document.body.contains(bd)) bd.remove(); return bd.id || 'action-sheet'; }
   if(vis(document.getElementById('app-prompt'))){ document.getElementById('app-prompt-cancel').click(); return 'prompt'; }
   if(vis(document.getElementById('app-confirm'))){ document.getElementById('app-confirm-cancel').click(); return 'confirm'; }
   var sheets = ['oot-edit-review','oot-media','oot-links','oot-invite','oot-prefs','oot-roles','oot-venue','oot-vnote','oot-flyer-view','oot-flyer','oot-stage','oot-pub','oot-social','oot-gc','oot-show','oot-tonight','oot-notice-sheet','oot-calfix','oot-daylist','oot-personal','oot-schedshare','reh-sheet','oot-dl-offer'];
@@ -25124,7 +25133,40 @@ function _ootCloseEventMenus(){
   document.querySelectorAll('.cal-ev-menu').forEach(function(m){ m.remove(); });
   document.querySelectorAll('.cal-ev-kebab[aria-expanded="true"]').forEach(function(k){ k.setAttribute('aria-expanded', 'false'); });
 }
-document.addEventListener('click', function(evt){ try { if(!evt.target.closest('.cal-ev-menu') && !evt.target.closest('.cal-ev-kebab')) _ootCloseEventMenus(); } catch(e){} }, true);
+// ── One rule for every pop-up ⋮ menu (Home, Calendar, a drawer card, a proposal) ──
+// The same dots toggle it; a tap anywhere else only closes it (the screen underneath stays as it was, the tap isn't
+// passed on); choosing an item closes it and runs that item once; phone Back closes it (_ootBackOne).
+var OOT_POPMENUS = '#home-menu-popup, .cal-ev-menu, #cal-more-menu, .reh-more-menu:not([hidden])';
+var OOT_POPTOGGLES = '#home-menu-btn, .cal-ev-kebab, #cal-viewbar .cal-more, .reh-more';
+function _ootOpenPopMenu(){ return document.querySelector(OOT_POPMENUS); }
+function _ootCloseAllPopMenus(){
+  var p = document.getElementById('home-menu-popup'); if(p) p.remove();
+  try { _ootCloseEventMenus(); } catch(e){}
+  try { _ootCloseCalMore(); } catch(e){}
+  document.querySelectorAll('.reh-more-menu:not([hidden])').forEach(function(m){ m.hidden = true; var b = m.parentNode && m.parentNode.querySelector('.reh-more'); if(b) b.setAttribute('aria-expanded', 'false'); });
+}
+var _ootPopDownAt = 0, _ootPopWasOpen = false;
+['pointerdown', 'touchstart', 'mousedown'].forEach(function(t){
+  window.addEventListener(t, function(evt){
+    var open = _ootOpenPopMenu();
+    if(!open){ if(Date.now() - _ootPopDownAt > 700) _ootPopWasOpen = false; return; }
+    var inside = evt.target.closest && (evt.target.closest(OOT_POPMENUS) || evt.target.closest(OOT_POPTOGGLES));
+    if(!inside){ _ootPopWasOpen = true; _ootPopDownAt = Date.now(); }
+  }, true);
+});
+window.addEventListener('click', function(evt){
+  try {
+    var t = evt.target;
+    if(t.closest && (t.closest(OOT_POPMENUS) || t.closest(OOT_POPTOGGLES))) return;   // the menu itself, or its dots
+    var open = _ootOpenPopMenu();
+    var recent = _ootPopWasOpen && Date.now() - _ootPopDownAt < 1500;
+    if(open || recent){
+      _ootPopWasOpen = false;
+      _ootCloseAllPopMenus();
+      evt.preventDefault(); evt.stopPropagation(); evt.stopImmediatePropagation();
+    }
+  } catch(e){}
+}, true);
 function _ootDecorateEventCard(card, info, btnRow, e, day){
   var leader = _ootIsBandAdmin();
   var kind = e.type === 'gig' ? 'gig' : 'rehearsal';
@@ -25139,6 +25181,15 @@ function _ootDecorateEventCard(card, info, btnRow, e, day){
   var below = document.createElement('div'); below.className = 'cal-ev-below';
   Array.prototype.slice.call(info.querySelectorAll('.cal-event-meta, .cal-event-note')).forEach(function(n){ below.appendChild(n); });
   card._ootBelow = below;
+  if(kind === 'rehearsal'){
+    // One clear path: Share rehearsal on the card (the same preview as Rehearsal Details), not hidden in ⋮.
+    var sh = document.createElement('button');
+    sh.type = 'button'; sh.className = 'cal-ev-sharereh';
+    sh.innerHTML = '<span aria-hidden="true">⇧</span> Share rehearsal';
+    sh.setAttribute('aria-label', 'Share rehearsal ' + (e.title || ''));
+    sh.onclick = function(evt){ evt.stopPropagation(); _ootOpenSchedShare(e); };
+    below.appendChild(sh);
+  }
   if(leader){
     var ed = document.createElement('button');
     ed.type = 'button';
@@ -25158,6 +25209,8 @@ function _ootDecorateEventCard(card, info, btnRow, e, day){
       (card._ootBelow && card._ootBelow.parentNode ? card._ootBelow : card).appendChild(at);
     });
   }
+  // A rehearsal's ⋮ now holds only Cancel or Delete: no ⋮ at all for someone who can do neither.
+  if(kind === 'rehearsal' && !(_ootRehIsLinkedRehearsal(e) ? _ootRehCanCancelRehearsal() : leader)) return;
   var kb = document.createElement('button');
   kb.type = 'button';
   kb.className = 'cal-ev-kebab';
@@ -25166,13 +25219,13 @@ function _ootDecorateEventCard(card, info, btnRow, e, day){
   kb.innerHTML = '&#8942;';
   kb.onclick = function(evt){
     evt.stopPropagation();
-    var open = card.querySelector('.cal-ev-menu');
-    _ootCloseEventMenus();
+    var open = document.querySelector('.cal-ev-menu[data-for="' + String(e.id).replace(/"/g, '') + '"]');
+    _ootCloseAllPopMenus();
     if(open) return;
     var m = document.createElement('div');
-    m.className = 'cal-ev-menu'; m.setAttribute('role', 'menu');
+    m.className = 'cal-ev-menu'; m.setAttribute('role', 'menu'); m.setAttribute('data-for', String(e.id));
     function item(label, cls, fn){ var b = document.createElement('button'); b.type = 'button'; b.className = 'cal-ev-item ' + (cls || ''); b.textContent = label; b.onclick = function(x){ x.stopPropagation(); _ootCloseEventMenus(); fn(); }; m.appendChild(b); return b; }
-    item('↗ Share ' + kind + ' details', 'cal-ev-share', function(){ _ootShareEvent(e); });
+    if(kind !== 'rehearsal') item('↗ Share ' + kind + ' details', 'cal-ev-share', function(){ _ootShareEvent(e); });
     if(leader && kind === 'gig' && !e.canceled){
       item('⇄ Send a gig change…', 'cal-ev-change', function(){ _ootOpenGigChange(e, {}); });
       item('⊘ Cancel gig…', 'cal-ev-cancelgig', function(){ _ootOpenGigChange(e, { cancel: true }); });
@@ -25369,25 +25422,37 @@ function _ootCalStale(){
   });
   return out.sort(function(a, b){ return String(a.copy.date).localeCompare(String(b.copy.date)); });
 }
-/** Make a one-time copy (a calendar file) of these events, share it to the phone, and remember it. */
+/** The one calendar-file builder (Add to my calendar, a changed or canceled event's update, the share preview). */
+function _ootCalFile(list, opts){
+  opts = opts || {};
+  var items = list.map(function(x){ return x && x.ev ? x : _ootCalItem(x); });
+  var day = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  var text = window.OOT_ICS.build({ bandId: _ootBandIdNow(), bandName: _ootBandName(), items: items, now: Date.now(), name: opts.name,
+    copyNote: opts.copyNote || ('One-time copy from Out of Time (' + day + '). Your calendar won\'t change by itself: if the band changes this, Out of Time will tell you to update it.') });
+  var safe = function(v){ return String(v || '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'Event'; };
+  var filename = opts.filename || (items.length === 1 ? safe(_ootBandName()) + '-' + safe(items[0].ev.title) + '-' + items[0].ev.date + '.ics' : safe(_ootBandName()) + '-calendar.ics');
+  window._ootLastIcs = { filename: filename, text: text };
+  return { items: items, filename: filename, text: text };
+}
+/** "Calendar file downloaded. Open it to add this rehearsal." */
+function _ootCalDownloadedText(items, cancel){
+  var what = items.length === 1 ? 'this ' + (items[0].ev.type === 'gig' ? 'gig' : items[0].ev.type === 'rehearsal' ? 'rehearsal' : 'event') : 'these ' + items.length + ' events';
+  return cancel ? 'Calendar file downloaded. Open it to mark ' + what + ' canceled; if it\'s still in your calendar afterwards, delete it there.' : 'Calendar file downloaded. Open it to add ' + what + '.';
+}
+/** Add to my calendar: download one calendar file (one tap, one file) and remember what was downloaded on this phone. */
 function _ootAddToCalendar(list, opts){
   opts = opts || {};
   if(!window.OOT_ICS){ toast('Calendar export isn\'t available.', {tone:'error'}); return; }
-  var items = list.map(function(x){ return x && x.ev ? x : _ootCalItem(x); });
-  var day = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-  var text = window.OOT_ICS.build({ bandId: _ootBandIdNow(), bandName: _ootBandName(), items: items, now: Date.now(),
-    copyNote: 'One-time copy from Out of Time (' + day + '). Your calendar won\'t change by itself: if the band changes this, Out of Time will tell you to update it.' });
+  var f = _ootCalFile(list);
+  var items = f.items, text = f.text;
   var map = _ootCalCopies();
   items.forEach(function(it){
     if(opts.forget) { delete map[String(it.ev.id)]; return; }
     map[String(it.ev.id)] = { fp: window.OOT_ICS.fingerprint(it.ev, it.extra), label: _ootCalLabel(it), title: it.ev.title, type: it.ev.type, date: it.ev.date, at: Date.now(), item: it };
   });
   _ootCalSave(map);
-  var safe = function(v){ return String(v || '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'Event'; };
-  var fname = items.length === 1 ? safe(_ootBandName()) + '-' + safe(items[0].ev.title) + '-' + items[0].ev.date + '.ics' : safe(_ootBandName()) + '-calendar.ics';
-  window._ootLastIcs = { filename: fname, text: text };   // for tests and the "what my phone received" check
-  _shareDispatch(fname, text, 'text/calendar');
-  toast(opts.toast || (items.length === 1 ? 'Calendar copy made — open it with your calendar app. It won\'t update by itself.' : items.length + ' events copied — open the file with your calendar app. It won\'t update by itself.'), {tone:'success', duration:5000});
+  if(!_ootDownloadFile(f.filename, text, 'text/calendar', { quiet: true })) return;   // a second tap within a moment: still one file
+  toast(_ootCalDownloadedText(items, opts.forget), {tone:'success', duration:6000});
   try { _ootRenderCalStale(); } catch(e){}
   try { if(_ootShowGig) _ootRenderShow(); } catch(e){}
 }
@@ -25395,7 +25460,7 @@ function _ootAddToCalendar(list, opts){
 function _ootCalCancelCopy(id){
   var c = _ootCalCopies()[String(id)]; if(!c || !c.item) return;
   var it = JSON.parse(JSON.stringify(c.item)); it.ev.canceled = true; it.extra = it.extra || {}; it.extra.lastChange = { at: Date.now() };
-  _ootAddToCalendar([it], { forget: true, toast: 'Cancel update made — open it with your calendar app. If the entry is still there afterwards, delete it.' });
+  _ootAddToCalendar([it], { forget: true });
 }
 function _ootCalForget(id){ var map = _ootCalCopies(); delete map[String(id)]; _ootCalSave(map); try { _ootRenderCalStale(); } catch(e){} }
 /** The calendar line for one event (gig details, rehearsal details, show view). */
@@ -25407,19 +25472,20 @@ function _ootCalBlock(ev){
     st = _ootCalStatus(ev);
     if(!st){
       box.setAttribute('data-state', 'none');
-      box.innerHTML = '<button type="button" class="gc-btn oot-cal-add">📅 Add to my calendar</button><div class="oot-cal-sub">A one-time copy for your phone\'s calendar. It won\'t change by itself.</div>';
+      box.innerHTML = '<button type="button" class="gc-btn oot-cal-add">📅 Add to my calendar</button><div class="oot-cal-sub">Downloads a calendar file; open it to add this to your calendar. It won\'t change by itself.</div>';
     } else if(st.current){
       box.setAttribute('data-state', 'current');
-      box.innerHTML = '<div class="oot-cal-ok">✓ In my phone calendar · ' + _ootE(st.now) + '</div><div class="oot-cal-sub">Copied ' + _ootE(new Date(st.copy.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })) + '. Out of Time will tell you if it changes. <button type="button" class="oot-cal-link oot-cal-add">Add again</button></div>';
+      box.innerHTML = '<div class="oot-cal-ok">📅 Calendar file last downloaded ' + _ootE(new Date(st.copy.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })) + ' · ' + _ootE(st.now) + '</div><div class="oot-cal-sub">Open it from Downloads if you haven\'t added it yet. Out of Time will tell you if this changes. <button type="button" class="oot-cal-link oot-cal-add">Download again</button></div>';
     } else if(st.canceled){
       box.setAttribute('data-state', 'stale');
-      box.innerHTML = '<div class="oot-cal-warn">⚠ My phone calendar still has this on ' + _ootE(st.copy.label) + ' — it\'s canceled.</div><button type="button" class="gc-btn oot-cal-cancel">Mark canceled in my calendar</button> <button type="button" class="oot-cal-link oot-cal-forget">I deleted it</button>';
+      box.innerHTML = '<div class="oot-cal-warn">⚠ Canceled. The calendar file you downloaded had it on ' + _ootE(st.copy.label) + '.</div><button type="button" class="gc-btn oot-cal-cancel">Download cancellation file</button> <button type="button" class="oot-cal-link oot-cal-forget">I deleted it from my calendar</button>';
     } else {
       box.setAttribute('data-state', 'stale');
-      box.innerHTML = '<div class="oot-cal-warn">⚠ My phone calendar still says <b>' + _ootE(st.copy.label) + '</b>. Now: <b>' + _ootE(st.now) + '</b>.</div><button type="button" class="gc-btn oot-cal-add oot-cal-update">Update my calendar</button><div class="oot-cal-sub">If your calendar then shows both, delete the ' + _ootE(st.copy.label.split(' · ')[0]) + ' entry.</div>';
+      box.innerHTML = '<div class="oot-cal-warn">⚠ Changed since your calendar file: it said <b>' + _ootE(st.copy.label) + '</b>. Now: <b>' + _ootE(st.now) + '</b>.</div><button type="button" class="gc-btn oot-cal-add oot-cal-update">Download updated file</button><div class="oot-cal-sub">Open it to update your calendar. If your calendar then shows both, delete the ' + _ootE(st.copy.label.split(' · ')[0]) + ' entry.</div>';
     }
-    var add = box.querySelector('.oot-cal-add'); if(add) add.onclick = function(x){ x.stopPropagation(); _ootAddToCalendar([ev]); draw(); };
-    var cn = box.querySelector('.oot-cal-cancel'); if(cn) cn.onclick = function(x){ x.stopPropagation(); _ootCalCancelCopy(ev.id); draw(); };
+    // One tap, one file: the button is redrawn after a download, so a quick second tap (a double tap) is ignored here.
+    var add = box.querySelector('.oot-cal-add'); if(add) add.onclick = function(x){ x.stopPropagation(); if(Date.now() < (box._busyUntil || 0)) return; box._busyUntil = Date.now() + 1200; _ootAddToCalendar([ev]); draw(); };
+    var cn = box.querySelector('.oot-cal-cancel'); if(cn) cn.onclick = function(x){ x.stopPropagation(); if(Date.now() < (box._busyUntil || 0)) return; box._busyUntil = Date.now() + 1200; _ootCalCancelCopy(ev.id); draw(); };
     var fg = box.querySelector('.oot-cal-forget'); if(fg) fg.onclick = function(x){ x.stopPropagation(); _ootCalForget(ev.id); draw(); };
   };
   draw();
@@ -25434,7 +25500,7 @@ function _ootRenderCalStale(){
   if(!stale.length || !row || !row.parentNode){ if(el) el.remove(); if(document.getElementById('oot-calfix')) _ootOpenCalFix(true); return; }
   if(!el){ el = document.createElement('button'); el.type = 'button'; el.id = 'oot-cal-stale'; row.parentNode.insertBefore(el, row); el.onclick = _ootOpenCalFix; }
   var s0 = stale[0];
-  el.innerHTML = '<b>📅 MY PHONE CALENDAR IS OUT OF DATE · ' + stale.length + '</b><span>' + _ootE(s0.copy.title || 'Event') + ': ' + _ootE(s0.kind === 'changed' ? s0.copy.label + ' → ' + s0.now : (s0.kind === 'canceled' ? 'canceled' : 'no longer on the calendar')) + '</span>';
+  el.innerHTML = '<b>📅 CHANGED SINCE YOUR CALENDAR FILE · ' + stale.length + '</b><span>' + _ootE(s0.copy.title || 'Event') + ': ' + _ootE(s0.kind === 'changed' ? s0.copy.label + ' → ' + s0.now : (s0.kind === 'canceled' ? 'canceled' : 'no longer on the calendar')) + '</span>';
   if(document.getElementById('oot-calfix')) _ootOpenCalFix(true);
 }
 function _ootOpenCalFix(refresh){
@@ -25442,20 +25508,22 @@ function _ootOpenCalFix(refresh){
   if(refresh === true && !ov) return;
   if(!ov){ ov = document.createElement('div'); ov.id = 'oot-calfix'; ov.className = 'oot-sheet-ov'; document.body.appendChild(ov); }
   var stale = _ootCalStale();
-  ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px"><div class="onb-brand" style="flex:1;margin:0">MY PHONE CALENDAR</div><button type="button" class="inv-close cf-close" aria-label="Close">×</button></div>' +
-    '<div class="onb-muted" style="margin:6px 0 10px">These were copied to this phone\'s calendar and have changed since. Your calendar can\'t update them by itself.</div>' +
+  ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px"><div class="onb-brand" style="flex:1;margin:0">CALENDAR FILES</div><button type="button" class="inv-close cf-close" aria-label="Close">×</button></div>' +
+    '<div class="onb-muted" style="margin:6px 0 10px">You downloaded calendar files for these on this phone, and they\'ve changed since. A calendar can\'t update an imported file by itself.</div>' +
     (stale.length ? stale.map(function(s){
       return '<div class="cf-item" data-id="' + _ootE(s.id) + '"><b>' + _ootE(s.copy.title || 'Event') + '</b>' +
-        (s.kind === 'changed' ? '<div>Your calendar: ' + _ootE(s.copy.label) + '</div><div>Now: <b>' + _ootE(s.now) + '</b></div><button type="button" class="onb-primary cf-update">Update my calendar</button><div class="onb-muted cf-sub">Then delete the ' + _ootE(s.copy.label.split(' · ')[0]) + ' entry if your calendar shows both.</div>'
-          : '<div>Your calendar: ' + _ootE(s.copy.label) + '</div><div><b>' + (s.kind === 'canceled' ? 'Canceled' : 'Removed from the band\'s calendar') + '</b></div><button type="button" class="onb-primary cf-cancel">Mark canceled in my calendar</button> <button type="button" class="oot-cal-link cf-forget">I deleted it</button>') + '</div>';
-    }).join('') : '<div class="onb-muted">Your phone calendar copies are up to date.</div>') + '</div>';
+        (s.kind === 'changed' ? '<div>Your file: ' + _ootE(s.copy.label) + '</div><div>Now: <b>' + _ootE(s.now) + '</b></div><button type="button" class="onb-primary cf-update">Download updated file</button><div class="onb-muted cf-sub">Then delete the ' + _ootE(s.copy.label.split(' · ')[0]) + ' entry if your calendar shows both.</div>'
+          : '<div>Your file: ' + _ootE(s.copy.label) + '</div><div><b>' + (s.kind === 'canceled' ? 'Canceled' : 'Removed from the band\'s calendar') + '</b></div><button type="button" class="onb-primary cf-cancel">Download cancellation file</button> <button type="button" class="oot-cal-link cf-forget">I deleted it from my calendar</button>') + '</div>';
+    }).join('') : '<div class="onb-muted">Every calendar file you downloaded is up to date.</div>') + '</div>';
   ov.style.display = 'flex';
   ov.querySelector('.cf-close').onclick = function(){ ov.remove(); };
   ov.onclick = function(e){ if(e.target === ov) ov.remove(); };
   ov.querySelectorAll('.cf-item').forEach(function(item){
     var id = item.getAttribute('data-id'), s = stale.find(function(x){ return x.id === id; });
-    var u = item.querySelector('.cf-update'); if(u) u.onclick = function(){ _ootAddToCalendar([s.ev]); };
-    var c = item.querySelector('.cf-cancel'); if(c) c.onclick = function(){ _ootCalCancelCopy(id); };
+    var busy = window._ootCalFixBusy = window._ootCalFixBusy || {};   // one file per tap, per event
+    var once = function(fn){ return function(){ if(Date.now() < (busy[id] || 0)) return; busy[id] = Date.now() + 1200; fn(); }; };
+    var u = item.querySelector('.cf-update'); if(u) u.onclick = once(function(){ _ootAddToCalendar([s.ev]); });
+    var c = item.querySelector('.cf-cancel'); if(c) c.onclick = once(function(){ _ootCalCancelCopy(id); });
     var f = item.querySelector('.cf-forget'); if(f) f.onclick = function(){ _ootCalForget(id); };
   });
 }
@@ -30088,7 +30156,20 @@ function _ootRenderBandProposals(el){
     empty.textContent = st.canPropose() ? 'No open proposals. Tap + PROPOSE to suggest rehearsal dates.' : 'No open proposals.';
     el.appendChild(empty);
   }
-  open.forEach(function(p){ el.appendChild(_ootRehCard(p, st)); });
+  open.forEach(function(p){
+    var c = _ootRehCard(p, st);
+    // In the list, the title opens that proposal's own status (where Edit, Save and × come back to).
+    var t = c.querySelector('.reh-title');
+    if(t){
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'reh-title reh-open-status';
+      b.innerHTML = t.innerHTML;   // the › is drawn by CSS (.reh-open-status::after), so the title text stays the title
+      b.style.cssText = t.getAttribute('style') + 'background:none;border:0;padding:0;text-align:left;cursor:pointer;min-height:32px;';
+      b.setAttribute('aria-label', 'Open status: ' + (p.title || 'Rehearsal'));
+      b.onclick = function(ev){ ev.stopPropagation(); _ootOpenProposalStatus(p.id); };
+      t.replaceWith(b);
+    }
+    el.appendChild(c);
+  });
   if(closed.length){
     var sh = document.createElement('div');
     sh.style.cssText = 'font-family:Russo One,sans-serif;font-size:10px;letter-spacing:1.5px;color:#8aa8d6;margin:12px 2px 6px;';
@@ -30116,7 +30197,7 @@ function _ootRehCard(p, st){
   var html = '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">' +
     '<div style="min-width:0;flex:1;"><div class="reh-title" style="font-family:Russo One,sans-serif;font-size:14px;color:' + color + ';' + (p.status === 'canceled' ? 'text-decoration:line-through;' : '') + '">' + _ootRehEsc(p.title || 'Rehearsal') + '</div>' + (needsMine ? '<span class="reh-needs-vote">NEEDS YOUR VOTE</span>' : '') +
     '<div class="reh-meta" style="font-size:11px;color:#c5cee0;margin-top:3px;">' + (p.location ? _ootRehEsc(p.location) + ' · ' : '') + 'Proposed by ' + _ootRehEsc(_ootRehName(p.proposedBy)) + '</div></div>' +
-    '<span class="reh-badge" data-badge="' + badge + '" style="flex-shrink:0;font-size:9px;font-family:Russo One,sans-serif;letter-spacing:1px;border:1px solid ' + color + ';color:' + color + ';border-radius:4px;padding:2px 6px;">' + badge + '</span></div>';
+    '<span class="reh-badge" data-badge="' + badge + '" role="status" style="flex-shrink:0;display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:' + color + ';background:none;border:0;padding:2px 0;pointer-events:none;"><span aria-hidden="true" style="font-size:10px;">●</span>' + ({ OPEN:'Open', CONFIRMED:'Confirmed', CANCELED:'Canceled' })[badge] + '</span></div>';
   // Lead with the answer to "who still owes a vote?"
   html += '<div class="reh-status-lead" style="margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.22);">' +
     '<div class="reh-count" style="font-family:Russo One,sans-serif;font-size:15px;color:#fff;">' + _ootRehEsc(s.countText) + '</div>' +
@@ -30151,7 +30232,7 @@ function _ootRehCard(p, st){
     var mm = more.querySelector('.reh-more-menu');
     mm.appendChild(_ootRehBtn('edit', 'Edit proposal', function(){ mm.hidden = true; _ootRehOpenForm(p.id); }));
     mm.appendChild(_ootRehBtn('cancel', 'Cancel proposal', function(){ mm.hidden = true; _ootRehCancel(p.id); }));
-    more.querySelector('.reh-more').onclick = function(ev){ ev.stopPropagation(); mm.hidden = !mm.hidden; this.setAttribute('aria-expanded', String(!mm.hidden)); };
+    more.querySelector('.reh-more').onclick = function(ev){ ev.stopPropagation(); var wasHidden = mm.hidden; _ootCloseAllPopMenus(); mm.hidden = !wasHidden; this.setAttribute('aria-expanded', String(!mm.hidden)); };
     var badgeEl = card.querySelector('.reh-badge');
     if(badgeEl) badgeEl.parentNode.insertBefore(more, badgeEl.nextSibling); else card.appendChild(more);
   }
@@ -30247,6 +30328,9 @@ function _ootRehSheet(title, build, proposalId){
     ov.onclick = function(e){ if(e.target === ov) _ootRehCloseSheet(); };
     document.body.appendChild(ov);
   }
+  // Opened from a proposal's status (Edit, Vote, Nudge): closing it — Save, ×, phone Back — returns to that status.
+  if(ov.getAttribute('data-status-sheet') === '1') _ootRehStatusReturn = title === 'CONFIRM REHEARSAL' ? null : ov.getAttribute('data-proposal-id');
+  else if(title === 'PROPOSAL STATUS') _ootRehStatusReturn = null;
   ov.innerHTML = '';
   var box = document.createElement('div');
   box.className = 'reh-sheet-box';
@@ -30268,10 +30352,14 @@ function _ootRehSheet(title, build, proposalId){
   if(proposalId) ov.setAttribute('data-proposal-id', String(proposalId)); else ov.removeAttribute('data-proposal-id');
   return box;
 }
+var _ootRehStatusReturn = null;   // proposal id whose status a sheet was opened from
 function _ootRehCloseSheet(){
   var ov = document.getElementById('reh-sheet');
+  var back = ov && ov.getAttribute('data-status-sheet') !== '1' ? _ootRehStatusReturn : null;
+  _ootRehStatusReturn = null;
   if(ov) ov.remove();
   _ootRehVoteDraft = null; _ootRehFormDraft = null; _ootRehRemindAction = null;
+  if(back && (proposals || []).some(function(x){ return String(x.id) === String(back); })) _ootOpenProposalStatus(back);
 }
 /** Keeps an open sheet honest when the proposal changes underneath it. */
 function _ootRehRefreshOpenSheet(){
@@ -37195,12 +37283,14 @@ function _ootOpenSchedShare(only){
     ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px"><div class="onb-brand" style="flex:1;margin:0">' + (only ? 'SHARE ' + kindWord.toUpperCase() : 'SHARE BAND SCHEDULE') + '</div><button type="button" class="inv-close ss-close" aria-label="Close">×</button></div>' +
       '<div class="ss-band">' + _ootE(_ootBandName()) + '</div>' +
       (viewSame ? '' : '<div class="fly-seg ss-scope"><button type="button" data-v="view" aria-pressed="' + (st.scope === 'view') + '">What’s showing</button><button type="button" data-v="full" aria-pressed="' + (st.scope === 'full') + '">Full band schedule</button></div>') +
-      '<div class="ss-sum"><b>' + _ootE(label) + '</b><br>' + (items.length ? _ootE(_ootSchedRange(items)) + ' · ' + items.length + ' event' + (items.length === 1 ? '' : 's') : 'Nothing to share with these filters.') + '</div>' +
-      '<div class="ss-list">' + items.map(function(i){
+      (only && items[0] ? (function(i){ var pp = i.date.split('-'), dd = new Date(+pp[0], +pp[1] - 1, +pp[2]).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+        return '<div class="ss-one"><b class="ss-one-title">' + _ootE(i.title) + '</b>' + (i.canceled ? ' <span class="dl-cx">CANCELED</span>' : '') + '<div class="ss-one-when">' + _ootE(dd + (i.times ? ' · ' + i.times : '')) + '</div>' + (i.place ? '<div class="ss-one-where">' + _ootE(i.place) + '</div>' : '') + '</div>'; })(items[0]) :
+      '<div class="ss-sum"><b>' + _ootE(label) + '</b><br>' + (items.length ? _ootE(_ootSchedRange(items)) + ' · ' + items.length + ' event' + (items.length === 1 ? '' : 's') : 'Nothing to share with these filters.') + '</div>') +
+      (only ? '' : '<div class="ss-list">' + items.map(function(i){
         var p = i.date.split('-'), day = new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
         return '<div class="ss-row" data-kind="' + i.kind + '"' + (i.canceled ? ' data-canceled="1"' : '') + '><span class="ss-d">' + _ootE(day) + '</span><span class="ss-n"><b>' + _ootE(i.title) + '</b>' + (i.canceled ? ' <span class="dl-cx">CANCELED</span>' : '') + '<span>' + _ootE([i.times, i.place].filter(Boolean).join(' · ')) + '</span></span></div>';
-      }).join('') + '</div>' +
-      '<div class="onb-muted ss-not">Not included: Only me appointments, anyone’s busy time, and unavailable dates.</div>' +
+      }).join('') + '</div>') +
+      (only ? '' : '<div class="onb-muted ss-not">Not included: Only me appointments, anyone’s busy time, and unavailable dates.</div>') +
       '<div class="onb-label">SEND TO</div>' +
       '<div class="ss-dest">' +
         '<button type="button" class="onb-secondary ss-chat" data-d="chat">' + _ootE(_ootBandName()) + ' chat</button>' +
@@ -37250,18 +37340,16 @@ function _ootOpenSchedShare(only){
     q('.ss-text').onclick = function(){ shareText(_ootSchedTextCompact(items, label), subject); };
     q('.ss-email').onclick = function(){ shareText(text, subject); };
     var icsFile = function(){
-      var ics = window.OOT_ICS.build({ bandId: _ootBandIdNow(), bandName: _ootBandName(), items: items.map(function(i){ return _ootCalItem(i.ev); }), now: Date.now(),
-        name: _ootBandName() + ' schedule', copyNote: 'From ' + _ootBandName() + '’s schedule in Out of Time. A one-time copy: it won’t change if the band changes it.' });
       var safe = String(_ootBandName()).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'Band';
-      window._ootLastIcs = { filename: safe + '-schedule.ics', text: ics };
-      return window._ootLastIcs;
+      return _ootCalFile(items.map(function(i){ return i.ev; }), only ? {} : { name: _ootBandName() + ' schedule', filename: safe + '-schedule.ics',
+        copyNote: 'From ' + _ootBandName() + '’s schedule in Out of Time. A one-time copy: it won’t change if the band changes it.' });
     };
     // Share: the preview stays until the share menu finishes. Cancel → back here quietly. Failure → download offer.
     q('.ss-ics').onclick = function(){
       var f = icsFile();
       _shareDispatch(f.filename, f.text, 'text/calendar', { onDone: function(){ ov.remove(); } });
     };
-    q('.ss-icsdl').onclick = function(){ var f = icsFile(); _ootDownloadFile(f.filename, f.text, 'text/calendar'); ov.remove(); };
+    q('.ss-icsdl').onclick = function(){ var f = icsFile(); if(_ootDownloadFile(f.filename, f.text, 'text/calendar', { toast: _ootCalDownloadedText(f.items) })) ov.remove(); };
   };
   draw();
 }
@@ -37293,9 +37381,10 @@ function _ootTapPropCircle(){
   if(open.length === 1 && _ootIsBandMode()) _ootOpenProposalStatus(open[0].id);
   else _ootOpenProposals();
 }
-function _ootCloseCalMore(){ var m = document.getElementById('cal-more-menu'); if(m) m.remove(); document.removeEventListener('click', _ootCloseCalMore, true); var b = document.querySelector('#cal-viewbar .cal-more'); if(b) b.setAttribute('aria-expanded', 'false'); }
+function _ootCloseCalMore(){ var m = document.getElementById('cal-more-menu'); if(m) m.remove(); var b = document.querySelector('#cal-viewbar .cal-more'); if(b) b.setAttribute('aria-expanded', 'false'); }
 function _ootOpenCalMore(btn){
   if(document.getElementById('cal-more-menu')){ _ootCloseCalMore(); return; }
+  _ootCloseAllPopMenus();
   var menu = document.createElement('div'); menu.id = 'cal-more-menu'; menu.className = 'cal-more-menu'; menu.setAttribute('role', 'menu');
   var open = _ootOpenProposalList().length;
   var items = [{ k:'proposals', t:'Rehearsal proposals', sub: open ? open + ' open · history' : 'None open · history', fn: _ootOpenProposals }];
@@ -37313,7 +37402,6 @@ function _ootOpenCalMore(btn){
   menu.style.top = Math.round(r.bottom + 6) + 'px';
   menu.style.right = Math.max(8, Math.round(window.innerWidth - r.right)) + 'px';
   btn.setAttribute('aria-expanded', 'true');
-  setTimeout(function(){ document.addEventListener('click', _ootCloseCalMore, true); }, 0);
   var first = menu.querySelector('button'); if(first) try { first.focus({preventScroll:true}); } catch(e){}
 }
 function _ootOpenProposals(){
@@ -42090,7 +42178,8 @@ function _ootShareSheetOpen(){ window._ootShareSheetUntil = Date.now() + 10 * 60
 function _ootShareSheetClosed(){ window._ootShareSheetUntil = Date.now() + 3000; }
 function _ootShareSheetActive(){ return !!(window._ootShareSheetUntil && Date.now() < window._ootShareSheetUntil); }
 /** Save a file straight to the phone's Downloads (no share menu, no Save As picker). */
-function _ootDownloadFile(filename, text, mimeType){
+function _ootDownloadFile(filename, text, mimeType, opts){
+  opts = opts || {};
   var type = mimeType || 'text/plain;charset=utf-8';
   try {
     var u = URL.createObjectURL(new Blob([text], {type: type}));
@@ -42098,9 +42187,10 @@ function _ootDownloadFile(filename, text, mimeType){
     document.body.appendChild(a); a.click();
     setTimeout(function(){ try { document.body.removeChild(a); URL.revokeObjectURL(u); } catch(e){} }, 1500);
     window._ootLastDownload = { filename: filename, text: text, at: Date.now() };
-    var ics = /\.ics$/i.test(filename);
-    toast(ics ? 'Calendar file downloaded: ' + filename + ' — open it from Downloads or the notification to add it to your calendar.' : 'Downloaded: ' + filename, {tone:'success', duration:6000});
-  } catch(e){ toast('Could not save ' + filename + ' on this device.', {tone:'error', duration:5000}); }
+    window._ootDownloads = (window._ootDownloads || 0) + 1;
+    if(!opts.quiet) toast(opts.toast || (/\.ics$/i.test(filename) ? 'Calendar file downloaded. Open it to add ' + (opts.what || 'these events') + '.' : 'Downloaded: ' + filename), {tone:'success', duration:6000});
+    return true;
+  } catch(e){ toast('Could not save ' + filename + ' on this device.', {tone:'error', duration:5000}); return false; }
 }
 /** The share menu didn't open (not a cancel): offer the file as a download right away. */
 function _ootOfferDownload(filename, text, mimeType){
@@ -44322,7 +44412,7 @@ function rBand() {
           // Click-away to hide
           setTimeout(function(){
             var dismiss = function(e){
-              if(e.target === tBtn || tBtn.contains(e.target)) return;
+              if(e.target === tBtn || tBtn.contains(e.target) || e.target === kebab) return;   // the same ⋮ toggles it closed itself
               tBtn.style.display = 'none';
               document.removeEventListener('click', dismiss, true);
               document.removeEventListener('touchstart', dismiss, true);

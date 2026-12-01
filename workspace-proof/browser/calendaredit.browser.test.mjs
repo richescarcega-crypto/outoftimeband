@@ -293,7 +293,8 @@ test('CE2 rehearsals: a directly booked one, edited and moved (filled in, agenda
   D = await drawer(page);
   assert.deepEqual(D.cards.map((c) => c.title), ['Harmony Session']);
   const items = await menuItems(page, 'Harmony Session');
-  assert.deepEqual(items, ['↗ Share rehearsal details', '✕ Cancel rehearsal'], 'a rehearsal from a proposal is canceled, not deleted');
+  assert.deepEqual(items, ['✕ Cancel rehearsal'], 'a rehearsal from a proposal is canceled, not deleted; Share is on the card, not in ⋮');
+  assert.ok(await page.locator('#cal-drawer .cal-event-detail-card', { hasText: 'Harmony Session' }).locator('.cal-ev-sharereh').isVisible(), 'Share rehearsal on the card');
   await shot(page, 'ce2-confirmed-rehearsal-moved-menu');
   await phoneBack(page);
   await openDay(page, E);

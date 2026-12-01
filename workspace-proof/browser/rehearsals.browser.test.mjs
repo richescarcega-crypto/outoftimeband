@@ -125,7 +125,7 @@ async function cardInfo(page, id) {
     if (!c) return null;
     const txt = (sel) => { const e = c.querySelector(sel); return e ? e.innerText.replace(/\s+/g, ' ').trim() : ''; };
     return {
-      status: c.getAttribute('data-status'), badge: txt('.reh-badge'), title: txt('.reh-title'), count: txt('.reh-count'), owed: txt('.reh-owed'),
+      status: c.getAttribute('data-status'), badge: (c.querySelector('.reh-badge') || { getAttribute: () => '' }).getAttribute('data-badge'), title: txt('.reh-title'), count: txt('.reh-count'), owed: txt('.reh-owed'),
       edited: txt('.reh-edited'), closed: txt('.reh-closed'), mine: txt('.reh-mine'), received: txt('.reh-received'), reminders: txt('.reh-reminders'),
       // Vote / Confirm on the card, Edit / Cancel in the proposal's ⋮, Nudge beside the outstanding names.
       actions: ['.reh-actions', '.reh-more-menu', '.reh-nudge-slot'].flatMap((g) => Array.from(c.querySelectorAll(g + ' [data-reh-action]'))).map((b) => Array.from(b.children).map((x) => x.textContent.trim()).join(' ').replace(/^🔔 Nudge \d+ members?$/, '🔔 Nudge')),
@@ -583,11 +583,10 @@ test('RS6 Cancel rehearsal on Calendar: details first, from two devices at once,
   const blake = await musician('RS6-blake', ALPHA, USERS.blake);
   // Blake (member): the rehearsal is on Home and Calendar, with no Cancel or Delete for him.
   await openRehearsalDrawer(blake.page, EV, 'ALPHA Garage Session');
-  // Calendar Option A: the event's own ⋮ holds Cancel rehearsal (owners/admins); a member's ⋮ only shares.
-  await blake.page.click('#cal-drawer .cal-ev-kebab');
-  await blake.page.waitForSelector('.cal-ev-menu');
-  assert.equal(await blake.page.$('.cal-ev-menu .reh-cal-cancel'), null, 'members get no Cancel rehearsal');
-  assert.equal(await blake.page.$('.cal-ev-menu .cal-ev-delete'), null, 'and no Delete either');
+  // The event's own ⋮ holds Cancel rehearsal (owners/admins). A member has nothing to put in it, so no ⋮ at all;
+  // Share rehearsal is a visible button on the card for everyone.
+  assert.equal(await blake.page.$('#cal-drawer .cal-ev-kebab'), null, 'members get no ⋮ (no Cancel, no Delete) on a rehearsal');
+  assert.ok(await blake.page.isVisible('#cal-drawer .cal-ev-sharereh'), 'Share rehearsal on the card');
   assert.equal(await blake.page.$('#cal-drawer .cal-ev-edit'), null, 'nor Edit');
   assert.equal(await blake.page.$('#cal-drawer button[aria-label="Delete event"]'), null);
   // Avery opens it on two devices; both show the labeled action and the details before confirming.

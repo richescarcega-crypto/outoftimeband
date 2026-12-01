@@ -1,26 +1,20 @@
-Fictional Fridays — band schedule
-Full band schedule · Upcoming · Dec 5 – Dec 14, 2026 · 4 events
+Fictional Fridays — schedule · Dec 5 – Dec 14, 2026
 
-SAT, DEC 5
-Gig: The Extremely Long Harbor Lights Supper Club New Year’s Warm-Up Night
-  Load-in 5:30 PM · Sound check 6:45 PM · Show 7:30 PM
-  Harbor Lights Supper Club, 200 Pier Road, Port Fiction
-  Map: https://maps.google.com/?q=Harbor+Lights+Supper+Club,+200+Pier+Road,+Port+Fiction
+Sat, Dec 5 · Gig · The Extremely Long Harbor Lights Supper Club New Year’s Warm-Up Night
+Load-in 5:30 · Check 6:45 · Show 7:30 PM
+📍 Harbor Lights Supper Club
+200 Pier Road, Port Fiction · maps.google.com/?q=200+Pier+Road,+Port+Fiction
 
-TUE, DEC 8
-Rehearsal: Run-through
-  7:00 PM–9:00 PM
-  Garage
+Tue, Dec 8 · Rehearsal · Run-through
+7:00–9:00 PM
+📍 Garage
 
-THU, DEC 10
-CANCELED — Gig: Late Set
-  Load-in 9:00 PM · Show 10:30 PM
-  Fictional Lounge
+❌ CANCELED · Thu, Dec 10 · Gig · Late Set
+Load-in 9:00 · Show 10:30 PM
+📍 Fictional Lounge
 
-MON, DEC 14
-Gig: Winter Fair
-  Show 2:00 PM
-  Town Square
-  Map: https://maps.google.com/?q=Town+Square
+Mon, Dec 14 · Gig · Winter Fair
+Show 2:00 PM
+📍 Town Square
 
-Sent from Out of Time: http://127.0.0.1:42115/
+Out of Time: http://127.0.0.1:37517/

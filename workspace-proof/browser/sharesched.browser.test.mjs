@@ -150,7 +150,8 @@ test('SH1 Calendar ⋮ and the open-proposals circle (one open → its status); 
   await dp.waitForSelector('#reh-sheet .reh-vote-row');
   await dp.locator('#reh-sheet .reh-vote-row').first().locator('.reh-answer[data-answer="yes"]').click();
   await dp.click('#reh-sheet .reh-save-vote');
-  await dp.waitForSelector('#reh-sheet', { state: 'detached' });
+  await dp.waitForSelector('#reh-sheet[data-status-sheet="1"]');   // back to that proposal's status
+  await dp.click('#reh-sheet button[aria-label="Close"]');
   await dp.waitForSelector('#cal-viewbar .cal-propcircle[data-open="1"][data-due="0"]', { timeout: 15000 });
   await openProposalsMenu(dp);
   await dp.waitForSelector('#proposals-list .reh-card');

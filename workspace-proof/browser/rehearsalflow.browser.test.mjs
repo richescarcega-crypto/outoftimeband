@@ -89,6 +89,8 @@ async function status(page, root) {
 }
 /** Tap the circle → the one open proposal's status. */
 async function openStatus(page) {
+  if (await page.locator('#reh-sheet[data-status-sheet="1"] .reh-card').count()) return;   // already there (returned from Vote, Edit or Nudge)
+  if (await page.locator('#reh-sheet').count()) await page.click('#reh-sheet button[aria-label="Close"]');
   await J.openTab(page, 'cal', '#calendar-hero');
   await page.waitForSelector('#cal-viewbar .cal-propcircle', { timeout: 15000 });
   await page.click('#cal-viewbar .cal-propcircle');
@@ -103,7 +105,7 @@ async function vote(page, answers) {
     for (let i = 0; i < answers.length; i++) await rows.nth(i).locator(`.reh-answer[data-answer="${answers[i]}"]`).click();
     await page.click('#reh-sheet .reh-save-vote');
   }
-  await page.waitForSelector('#reh-sheet', { state: 'detached' });
+  await page.waitForSelector('#reh-sheet[data-status-sheet="1"] .reh-card');   // Vote returns to the same status
 }
 /** WCAG contrast of an element's text against its own background. */
 const contrast = (page, sel) => page.evaluate((s) => {

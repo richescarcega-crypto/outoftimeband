@@ -1682,3 +1682,92 @@ Story test **RF1** (`rehearsalflow.browser.test.mjs`). Five fictional musicians 
   - Nudges are in-app only, because private-band push is off (PUSH-P1).
   - **Who gets stuck:** Lee, if he doesn't open the app.
   - **Proven when:** a nudge reaches Rich's locked Galaxy.
+
+## Interaction pass: ⋮ menus, the proposal edit round trip, one Share path, calendar files (IX-*, 2026-12-01, from Rich's Galaxy)
+Test **IX1–IX3** (`interaction.browser.test.mjs`). Touch taps at Galaxy width with two fictional members. The menu results table is `samples/interaction/ix1-menus.json`.
+
+**⋮ menus (IX-MENU):**
+- **The rule now:** the first tap opens. Any of these close it and leave the screen where it was:
+  - the same dots again
+  - a tap outside (which isn't passed on)
+  - phone Back
+  Choosing an item closes the menu and runs that item once.
+- **Found in the code audit before the fix:**
+  - **Calendar ⋮ reopened on a second tap.** Its own outside-tap listener closed it, then the button reopened it.
+  - **Pop-up menus passed an outside tap through.** Calendar ⋮, the drawer card ⋮, the proposal ⋮ and Home ⋮ closed, but the screen underneath also acted on the tap (a date opened its drawer, a tab switched).
+  - **Phone Back skipped bottom-sheet menus.** It didn't close the Setlists, Songs, Band roster, Pay or details ⋮ sheets; it went past them, usually to Home.
+  - **The roster member ⋮ reopened its trash button on a second tap.**
+- **The fix:**
+  - The pop-up menus share one rule (`OOT_POPMENUS`).
+  - Back closes the top bottom sheet the way a tap on its backdrop does.
+  - The roster ⋮ ignores its own dots when dismissing.
+- **Tested in IX1 (11 rows, all pass):**
+  - Pop-ups: Calendar ⋮, drawer card ⋮, Proposal Status ⋮, proposal card ⋮ in the list, Home ⋮.
+    - The outside tap lands on a control that would act if passed on: Edit, Confirm or the Calendar tab.
+  - Bottom sheets: Setlists, Songs, Band roster, Pay and Rehearsal Details ⋮.
+    - The outside tap lands on the dimmed backdrop.
+  - **The circle and its neighbouring ⋮:** their touch areas don't overlap (each 48 px; IX1 records the gap). Each tap reaches its own control.
+- **Not exercised one by one:** the expanded-setlist ⋮, the member photo ⋮ and the band-image share ⋮. They use the same backdrop sheet (`.oot-action-backdrop`), so the Back fix covers them.
+- **IX-MENU-G1 (fixed in this pass):** the circle and Calendar ⋮ were 42 px; both are now 48 px, Android's touch-target size. IX1 asserts it.
+
+**Proposal edit round trip (IX-EDIT):**
+- From **Proposal Status → ⋮ → Edit proposal**, Save, × and phone Back each return to **the same proposal's status**. So do Vote and Nudge opened from there.
+- After Save, the new date, the CHANGED flag and the count show at once.
+- Unchanged behaviors are kept:
+  - "Save changes?" before saving
+  - "No changes to save" when nothing changed
+- **Tested with two open proposals:** each return is checked against Bravo's own id.
+- In the list, each open proposal's title (›) opens its status. That's how you reach one of several.
+- Back from the status returns to the list it came from.
+- **The status label** is now plain text, "● Open" / "● Confirmed" / "● Canceled": no border, no fill, not tappable.
+
+**Share rehearsal: one path (IX-SHARE):**
+- The **Calendar drawer's rehearsal card** has a visible **⇧ Share rehearsal**. The duplicate "Share rehearsal details" is gone from its ⋮.
+- A member who can't cancel or delete sees no ⋮ on a rehearsal card at all.
+- **Rehearsal Details** keeps ⇧ Share rehearsal. Both open the same rehearsal preview:
+  - the name, date and time (for example *Sat, Dec 5 · 7:00–9:00 PM*) and the place
+  - then the destinations
+- Android's share menu opens only after you pick Text message, Email or Share calendar file (IX3 checks nothing was shared before).
+- Back or × returns to the exact drawer or details screen.
+- The text and email formats Rich approved are unchanged.
+
+**Sending vs adding to a calendar (IX-CALFILE):**
+- **Add to my calendar** (Rehearsal Details, Gig Details, show view) downloads one calendar file.
+  - It no longer goes through the share menu, which Android refuses for .ics.
+  - A double tap still makes one file.
+  - The message: *"Calendar file downloaded. Open it to add this rehearsal."*
+- The line underneath no longer claims "✓ In my phone calendar". It says what the app knows: *"📅 Calendar file last downloaded Dec 1 · Sat, Dec 5 · 7:00 PM … Download again"*.
+- **Changed events:**
+  - On the event: *"⚠ Changed since your calendar file: it said … Now: …"* with **Download updated file**.
+  - On Home: *"📅 CHANGED SINCE YOUR CALENDAR FILE"*.
+  - The fix sheet is titled *Calendar files*.
+- **Canceled events:** **Download cancellation file**, or **I deleted it from my calendar**.
+- The share preview still offers the file for sending to someone else. Every calendar file comes from one builder (`_ootCalFile`).
+
+**Real device vs automated:**
+- **Confirmed on Rich's Galaxy (before this pass):**
+  - text and email delivery
+  - the .ics download
+- **Still to check on the Galaxy (CAL-ICS-P1):**
+  - opening the downloaded file in **Google Calendar**, and the event's date, time and location there
+  - the new menu and round-trip behavior on the real phone
+- Everything else above is automated (IX1–IX3, RF1, SH1, PC1).
+
+### Galaxy retest: what changed (about 5 minutes)
+1. Calendar ⋮: tap it, then tap it again.
+   - *Look for:* it opens, then closes.
+   - Open it, tap a date: it only closes, and no day opens.
+   - Open it, press Back: it closes and you stay on Calendar.
+2. A day with a gig: the card's ⋮, then tap it again, then press Back.
+   - *Look for:* the drawer stays put each time.
+3. With two proposals open: circle → the list → tap a title (›) → ⋮ → **Edit proposal**.
+   - Change a date → **Save**. *Look for:* back on that same proposal with the new date.
+   - Repeat with **×**, then with **Back**.
+4. A rehearsal's day: **⇧ Share rehearsal** on the card.
+   - *Look for:* the name, date and time first, and no Android chooser yet.
+   - Press Back: you're on the same day's list.
+5. Open the rehearsal → **📅 Add to my calendar**.
+   - *Look for:* "Calendar file downloaded. Open it to add this rehearsal."
+   - Open the file from the download notification → **Google Calendar**.
+   - *Check:* the event is on the right day, 7:00–9:00 PM, with the location. Note which account it went to.
+   - Back in the app, the line says "Calendar file last downloaded …".

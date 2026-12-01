@@ -993,3 +993,12 @@ Built on `claude/peaceful-maxwell-hw7kjr`. Local emulators, fictional people. De
 - **Still on Rich's Galaxy:**
   - CAL-ICS-P1: Chrome's real share and download behavior, and the Google Calendar import
   - PUSH-P1: a nudge reaching a locked phone. Private-band push is still off, so nudges are in-app only.
+
+## 15. Interaction pass (2026-12-01)
+- **Done:**
+  - One rule for ⋮ menus app-wide: the same dots, outside or Back closes; an item runs once.
+  - The Proposal Status ↔ Edit round trip.
+  - One Share rehearsal path.
+  - Add to my calendar downloads one file and claims only "last downloaded".
+- **Still on Rich's Galaxy:** the Google Calendar import of that file (CAL-ICS-P1).
+- **Next small item:** the editor's own answer after an edit (RF-G1).

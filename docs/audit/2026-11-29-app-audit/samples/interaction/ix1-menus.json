@@ -1,0 +1,123 @@
+[
+  {
+    "menu": "Calendar ⋮ (pop-up)",
+    "opens": true,
+    "sameDotsClose": true,
+    "screenAfterToggle": true,
+    "outsideTap": "point",
+    "outsideCloses": true,
+    "screenAfterOutside": true,
+    "backCloses": true,
+    "screenAfterBack": true
+  },
+  {
+    "menu": "Circle vs Calendar ⋮ (touch areas)",
+    "opens": true,
+    "sameDotsClose": true,
+    "outsideCloses": true,
+    "backCloses": true,
+    "screenAfterToggle": true,
+    "screenAfterOutside": true,
+    "screenAfterBack": true,
+    "note": "no overlap, 8 px apart"
+  },
+  {
+    "menu": "Drawer card ⋮ (pop-up)",
+    "opens": true,
+    "sameDotsClose": true,
+    "screenAfterToggle": true,
+    "outsideTap": "#cal-drawer .cal-ev-edit",
+    "outsideCloses": true,
+    "screenAfterOutside": true,
+    "backCloses": true,
+    "screenAfterBack": true
+  },
+  {
+    "menu": "Proposal Status ⋮ (pop-up)",
+    "opens": true,
+    "sameDotsClose": true,
+    "screenAfterToggle": true,
+    "outsideTap": "#reh-sheet [data-reh-action=\"confirm\"]",
+    "outsideCloses": true,
+    "screenAfterOutside": true,
+    "backCloses": true,
+    "screenAfterBack": true
+  },
+  {
+    "menu": "Proposal card ⋮ in the list (pop-up)",
+    "opens": true,
+    "sameDotsClose": true,
+    "screenAfterToggle": true,
+    "outsideTap": "#proposals-list .reh-card [data-reh-action=\"confirm\"]",
+    "outsideCloses": true,
+    "screenAfterOutside": true,
+    "backCloses": true,
+    "screenAfterBack": true
+  },
+  {
+    "menu": "Home ⋮ (pop-up)",
+    "opens": true,
+    "sameDotsClose": true,
+    "screenAfterToggle": true,
+    "outsideTap": "#tb-cal",
+    "outsideCloses": true,
+    "screenAfterOutside": true,
+    "backCloses": true,
+    "screenAfterBack": true
+  },
+  {
+    "menu": "Setlists ⋮ (bottom sheet)",
+    "opens": true,
+    "sameDotsClose": true,
+    "screenAfterToggle": true,
+    "outsideTap": "backdrop above the sheet (top 280 px)",
+    "outsideCloses": true,
+    "screenAfterOutside": true,
+    "backCloses": true,
+    "screenAfterBack": true
+  },
+  {
+    "menu": "Songs ⋮ (bottom sheet)",
+    "opens": true,
+    "sameDotsClose": true,
+    "screenAfterToggle": true,
+    "outsideTap": "backdrop above the sheet (top 129 px)",
+    "outsideCloses": true,
+    "screenAfterOutside": true,
+    "backCloses": true,
+    "screenAfterBack": true
+  },
+  {
+    "menu": "Band roster ⋮ (bottom sheet)",
+    "opens": true,
+    "sameDotsClose": true,
+    "screenAfterToggle": true,
+    "outsideTap": "backdrop above the sheet (top 116 px)",
+    "outsideCloses": true,
+    "screenAfterOutside": true,
+    "backCloses": true,
+    "screenAfterBack": true
+  },
+  {
+    "menu": "Pay ⋮ (bottom sheet)",
+    "opens": true,
+    "sameDotsClose": true,
+    "screenAfterToggle": true,
+    "outsideTap": "backdrop above the sheet (top 312 px)",
+    "outsideCloses": true,
+    "screenAfterOutside": true,
+    "backCloses": true,
+    "screenAfterBack": true
+  },
+  {
+    "menu": "Rehearsal Details ⋮ (bottom sheet)",
+    "opens": true,
+    "sameDotsClose": true,
+    "screenAfterToggle": true,
+    "outsideTap": "backdrop above the sheet (top 236 px)",
+    "outsideCloses": true,
+    "screenAfterOutside": true,
+    "backCloses": true,
+    "screenAfterBack": true
+  }
+]

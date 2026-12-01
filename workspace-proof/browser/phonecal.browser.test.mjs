@@ -52,6 +52,8 @@ const SHARE_SHEET = () => {
   Object.defineProperty(navigator, 'canShare', { configurable: true, value: (d) => !!(d && d.files && d.files.length) });
   Object.defineProperty(navigator, 'share', { configurable: true, value: async (d) => { for (const f of (d && d.files) || []) window.__shared.push({ name: f.name, type: f.type, text: await f.text() }); } });
 };
+// Add to my calendar downloads the file (one tap, one file): Playwright's download, read back from disk.
+const download = async (page, act) => { const [d] = await Promise.all([page.waitForEvent('download'), act()]); return { name: d.suggestedFilename(), type: 'text/calendar', text: fs.readFileSync(await d.path(), 'utf8') }; };
 const lastShared = async (page) => { await page.waitForFunction(() => window.__shared && window.__shared.length > 0, null, { timeout: 10000 }); return page.evaluate(() => window.__shared.pop()); };
 const hideToast = (page) => page.evaluate(() => { for (const id of ['app-toast', 'app-banner']) { const t = document.getElementById(id); if (t) t.style.display = 'none'; } });
 const shot = async (page, name) => { await hideToast(page); await page.waitForTimeout(300); await page.screenshot({ path: path.join(OUT, name + '.png') }); };
@@ -98,25 +100,24 @@ test('PC1 Dana (Los Angeles) adds two Saturday gigs and a rehearsal to her phone
   const dp = dana.page;
   await dp.reload(); await J.homeShows(dp, 'Fictional Fridays');
   await openEvent(dp, sat, 'Harbor Night');
-  assert.match(await dp.innerText('#gig-detail-modal .oot-cal'), /📅 Add to my calendar\s+A one-time copy for your phone's calendar\. It won't change by itself\./);
+  assert.match(await dp.innerText('#gig-detail-modal .oot-cal'), /📅 Add to my calendar\s+Downloads a calendar file; open it to add this to your calendar\. It won't change by itself\./);
   await shot(dp, 'pc1-dana-add-to-calendar');
-  await dp.click('#gig-detail-modal .oot-cal-add');
-  const f1 = await lastShared(dp);
+  const f1 = await download(dp, () => dp.click('#gig-detail-modal .oot-cal-add'));
+  await waitForToast(dp, (t) => t.text === 'Calendar file downloaded. Open it to add this gig.');
   assert.equal(f1.type, 'text/calendar');
   assert.equal(f1.name, 'Fictional-Fridays-Harbor-Night-' + ymd(sat) + '.ics');
   const [h1] = ICS.parse(f1.text);
   assert.deepEqual([h1.SUMMARY, h1.DTSTART, h1.DTEND, h1.LOCATION], ['Harbor Night', compact(sat) + 'T173000', compact(sat) + 'T213000', 'Harbor Lights Supper Club, 200 Pier Road, Port Fiction'], 'Saturday at load-in, Los Angeles phone or not');
   assert.match(h1.DESCRIPTION, /Load-in 5:30 PM\nSound check 6:45 PM\nShow 7:30 PM[\s\S]*One-time copy from Out of Time/);
-  assert.match(await dp.innerText('#gig-detail-modal .oot-cal'), new RegExp('✓ In my phone calendar · ' + pretty(sat) + ' · 5:30 PM'));
+  assert.match(await dp.innerText('#gig-detail-modal .oot-cal'), new RegExp('📅 Calendar file last downloaded [A-Z][a-z]{2} \\d+ · ' + pretty(sat) + ' · 5:30 PM'));
   await closeDetails(dp);
   await openEvent(dp, sat, 'Brunch Set');
-  await dp.click('#gig-detail-modal .oot-cal-add');
-  const [b1] = ICS.parse((await lastShared(dp)).text);
+  const [b1] = ICS.parse((await download(dp, () => dp.click('#gig-detail-modal .oot-cal-add'))).text);
   assert.deepEqual([b1.DTSTART, b1.DTEND], [compact(sat) + 'T100000', compact(sat) + 'T133000'], 'a morning gig stays in the morning');
   await closeDetails(dp);
   await openEvent(dp, tue, 'Run-through');
-  await dp.click('#gig-detail-modal .oot-cal-add');
-  const [r1] = ICS.parse((await lastShared(dp)).text);
+  const [r1] = ICS.parse((await download(dp, () => dp.click('#gig-detail-modal .oot-cal-add'))).text);
+  await waitForToast(dp, (t) => t.text === 'Calendar file downloaded. Open it to add this rehearsal.');
   assert.deepEqual([r1.SUMMARY, r1.DTSTART, r1.DTEND, r1.LOCATION], ['Run-through', compact(tue) + 'T190000', compact(tue) + 'T210000', 'Garage']);
   await closeDetails(dp);
   // The whole-calendar export says what it is, too.
@@ -164,7 +165,7 @@ test('PC1 Dana (Los Angeles) adds two Saturday gigs and a rehearsal to her phone
   await d2.waitForSelector('#oot-cal-stale', { timeout: 15000 });
   const home = (await d2.innerText('#sc-home')).replace(/\s+/g, ' ');
   assert.match(home, /NEEDS MY ATTENTION · 1 Fictional Fridays: 2 changes: date, load-in Harbor Night · /, 'which show moved');
-  assert.match(home, /📅 MY PHONE CALENDAR IS OUT OF DATE · 2 Harbor Night: /);
+  assert.match(home, /📅 CHANGED SINCE YOUR CALENDAR FILE · 2 Harbor Night: /);
   await shot(d2, 'pc1-dana-home-after-change');
   // Which show, old and new, when to arrive: the notice.
   await d2.click('#oot-home-notices');
@@ -173,7 +174,7 @@ test('PC1 Dana (Los Angeles) adds two Saturday gigs and a rehearsal to her phone
   const mine = (await d2.innerText('#oot-gc-box .gc-mine')).replace(/\s+/g, ' ');
   assert.ok(mine.includes('Date: ' + pretty(sat) + ' → ' + pretty(sun)) && mine.includes('Load-in: 5:30 PM → 5:00 PM'), mine);
   // The gig's own calendar line says the copy is stale, with the old and new times.
-  assert.match((await d2.innerText('#gig-detail-modal .oot-cal')).replace(/\s+/g, ' '), new RegExp('⚠ My phone calendar still says ' + pretty(sat) + ' · 5:30 PM\\. Now: ' + pretty(sun) + ' · 5:00 PM\\.\\s*Update my calendar'));
+  assert.match((await d2.innerText('#gig-detail-modal .oot-cal')).replace(/\s+/g, ' '), new RegExp('⚠ Changed since your calendar file: it said ' + pretty(sat) + ' · 5:30 PM\\. Now: ' + pretty(sun) + ' · 5:00 PM\\.\\s*Download updated file'));
   await shot(d2, 'pc1-dana-gig-calendar-stale');
   await d2.click('#oot-gc-box .gc-ack');
   await d2.waitForSelector('#oot-gc-box .gc-acked');
@@ -183,29 +184,27 @@ test('PC1 Dana (Los Angeles) adds two Saturday gigs and a rehearsal to her phone
   await d2.click('#oot-cal-stale');
   await d2.waitForSelector('#oot-calfix .cf-item');
   const fix = (await d2.innerText('#oot-calfix')).replace(/\s+/g, ' ');
-  assert.ok(fix.includes('Harbor Night Your calendar: ' + pretty(sat) + ' · 5:30 PM Now: ' + pretty(sun) + ' · 5:00 PM Update my calendar Then delete the ' + pretty(sat) + ' entry if your calendar shows both.'), fix);
-  assert.ok(fix.includes('Run-through Your calendar: ' + pretty(tue) + ' · 7:00 PM Removed from the band\'s calendar Mark canceled in my calendar I deleted it'), fix);
+  assert.ok(fix.includes('Harbor Night Your file: ' + pretty(sat) + ' · 5:30 PM Now: ' + pretty(sun) + ' · 5:00 PM Download updated file Then delete the ' + pretty(sat) + ' entry if your calendar shows both.'), fix);
+  assert.ok(fix.includes('Run-through Your file: ' + pretty(tue) + ' · 7:00 PM Removed from the band\'s calendar Download cancellation file I deleted it from my calendar'), fix);
   assert.ok(!fix.includes('Brunch Set'), 'the other gig is current');
   await shot(d2, 'pc1-dana-calendar-fix');
   // Update: the same entry (UID), a newer SEQUENCE, Sunday at 5:00.
-  await d2.locator('#oot-calfix .cf-item', { hasText: 'Harbor Night' }).locator('.cf-update').click();
-  const [h2] = ICS.parse((await lastShared(d2)).text);
+  const [h2] = ICS.parse((await download(d2, () => d2.locator('#oot-calfix .cf-item', { hasText: 'Harbor Night' }).locator('.cf-update').click())).text);
   assert.equal(h2.UID, h1.UID, 'the same calendar entry');
   assert.ok(Number(h2.SEQUENCE) > Number(h1.SEQUENCE), 'a newer version of it');
   assert.deepEqual([h2.DTSTART, h2.STATUS], [compact(sun) + 'T170000', 'CONFIRMED']);
   // The removed rehearsal: a cancel update for the same entry.
-  await d2.locator('#oot-calfix .cf-item', { hasText: 'Run-through' }).locator('.cf-cancel').click();
-  const [r2] = ICS.parse((await lastShared(d2)).text);
+  const [r2] = ICS.parse((await download(d2, () => d2.locator('#oot-calfix .cf-item', { hasText: 'Run-through' }).locator('.cf-cancel').click())).text);
   assert.deepEqual([r2.UID, r2.STATUS, r2.SUMMARY], [r1.UID, 'CANCELLED', 'CANCELED: Run-through']);
   await d2.waitForFunction(() => !document.getElementById('oot-cal-stale'), null, { timeout: 5000 });
-  assert.match(await d2.innerText('#oot-calfix'), /Your phone calendar copies are up to date\./);
+  assert.match(await d2.innerText('#oot-calfix'), /Every calendar file you downloaded is up to date\./);
   await d2.click('#oot-calfix .cf-close');
   // Brunch Set's copy is still current; Harbor Night's is now Sunday.
   await openEvent(d2, sat, 'Brunch Set');
-  assert.match(await d2.innerText('#gig-detail-modal .oot-cal'), new RegExp('✓ In my phone calendar · ' + pretty(sat) + ' · 10:00 AM'));
+  assert.match(await d2.innerText('#gig-detail-modal .oot-cal'), new RegExp('📅 Calendar file last downloaded [A-Z][a-z]{2} \\d+ · ' + pretty(sat) + ' · 10:00 AM'));
   await closeDetails(d2);
   await openEvent(d2, sun, 'Harbor Night');
-  assert.match(await d2.innerText('#gig-detail-modal .oot-cal'), new RegExp('✓ In my phone calendar · ' + pretty(sun) + ' · 5:00 PM'));
+  assert.match(await d2.innerText('#gig-detail-modal .oot-cal'), new RegExp('📅 Calendar file last downloaded [A-Z][a-z]{2} \\d+ · ' + pretty(sun) + ' · 5:00 PM'));
   await shot(d2, 'pc1-dana-gig-calendar-current');
   await closeDetails(d2);
   // Band chat has the rehearsal line.
