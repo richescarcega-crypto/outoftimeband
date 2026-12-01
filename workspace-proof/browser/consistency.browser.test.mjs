@@ -17,7 +17,7 @@ import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { CTX, BIG, BAND, capture, phoneBack, menuItems } from './consistency-capture.mjs';
+import { CTX, BIG, BAND, capture, phoneBack, menuItems, kebabs } from './consistency-capture.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -163,7 +163,12 @@ async function editors(page, C, sfx = '', opts = {}) {
   }
   // Each tab as it opens.
   for (const [tab, ready] of [['home', '#home-menu-btn'], ['cal', '#sc-cal .dc'], ['songs', '#song-search'], ['sets', '#setlists-menu-btn'], ['chat', '#chat-threads .chat-band-row'], ['band', '#band-roster-menu-btn'], ['pay', '#pay-menu-btn']]) {
-    await step('tab-' + tab, async () => { await J.openTab(page, tab, ready); await C.shot(page, 'tab-' + tab + (opts.role || ''), null); });
+    await step('tab-' + tab, async () => {
+      await J.openTab(page, tab, ready);
+      if (tab === 'sets') { const c = page.locator('#sll .slc').first(); if (await c.count()) await c.click(); }   // an open setlist card shows its ⋮
+      if (tab === 'band') { const r = page.locator('#ml [data-mid]').first(); if (await r.count()) await r.scrollIntoViewIfNeeded(); }
+      await C.shot(page, 'tab-' + tab + (opts.role || ''), null, { kebabs: await kebabs(page) });
+    });
   }
   return errs;
 }

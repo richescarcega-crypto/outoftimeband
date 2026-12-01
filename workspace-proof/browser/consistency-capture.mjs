@@ -48,6 +48,14 @@ export function capture(OUT, tag) {
   return { shot, rec, save };
 }
 
+/** Every ⋮ on screen: glyph, size, shape, colours (comparable cards and headers should match). */
+export const kebabs = (page) => page.evaluate(() => {
+  const sel = '#home-menu-btn, #songs-menu-btn, #setlists-menu-btn, #band-roster-menu-btn, #pay-menu-btn, #cal-viewbar .cal-more, .cal-ev-kebab, .oot-pop-kebab, .setlist-expanded-kebab, .oot-detail-kebab, #si-more';
+  return Array.from(document.querySelectorAll(sel)).filter((e) => e.getClientRects().length && e.offsetParent !== null).map((e) => {
+    const cs = getComputedStyle(e), b = e.getBoundingClientRect();
+    return { id: e.id || e.className.split(' ')[0], glyph: e.textContent.trim(), w: Math.round(b.width), h: Math.round(b.height), radius: cs.borderRadius, color: cs.color, bg: cs.backgroundColor, border: cs.borderTopWidth + ' ' + cs.borderTopColor, size: cs.fontSize };
+  });
+});
 /** Phone Back. */
 export const phoneBack = async (page) => { await page.goBack({ waitUntil: 'commit' }).catch(() => {}); await page.waitForTimeout(700); };
 

@@ -19045,6 +19045,10 @@ body.light.oot-band-mode .setlist-expanded-break,body.light.oot-band-mode #ssl .
 #oot-breakpick .bp-break{margin:2px 0;text-align:center;font:800 11px/1 system-ui,-apple-system,Roboto,sans-serif;letter-spacing:1.6px;color:#f5c518;}
 body.light #oot-breakpick .bp-song{background:#fff;color:#14203a;border-color:#9fb2d4;}
 body:not(.oot-band-mode) #contact-modal .oot-band-only{display:none !important;}
+/* One ⋮: the same 40 px circle, glyph and colours on every header and card (it was 28, 30, 32, 34, 40 and 48 px in five colours). */
+body.oot-band-mode :is(#home-menu-btn,#songs-menu-btn,#setlists-menu-btn,#band-roster-menu-btn,#pay-menu-btn,#cal-viewbar .cal-more,.cal-ev-kebab,.oot-pop-kebab,.setlist-expanded-kebab,.oot-detail-kebab,#song-info-modal .moh #si-more):not([hidden]):not(#oot-z1):not(#oot-z2):not(#oot-z3){width:40px !important;height:40px !important;min-width:40px !important;min-height:40px !important;padding:0 !important;border-radius:50% !important;border:1px solid rgba(138,168,214,.55) !important;background:rgba(10,22,40,.6) !important;color:#dbe9ff !important;-webkit-text-fill-color:#dbe9ff !important;font:400 20px/1 system-ui,-apple-system,Roboto,sans-serif !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;box-shadow:none !important;}
+body.light.oot-band-mode :is(#home-menu-btn,#songs-menu-btn,#setlists-menu-btn,#band-roster-menu-btn,#pay-menu-btn,#cal-viewbar .cal-more,.cal-ev-kebab,.oot-pop-kebab,.setlist-expanded-kebab,.oot-detail-kebab,#song-info-modal .moh #si-more):not([hidden]):not(#oot-z1):not(#oot-z2):not(#oot-z3){background:#fff !important;color:#1d2b4a !important;-webkit-text-fill-color:#1d2b4a !important;border-color:#9fb2d4 !important;}
+body.oot-band-mode #song-info-modal .moh #si-more[hidden]{display:none !important;}
 /* Song links: each choice's name above its explanation (they ran together: "LyricsOpen saved lyrics link"). */
 body.oot-band-mode .song-resource-name,body.oot-band-mode .song-resource-detail{display:block;}
 body.oot-band-mode .song-resource-name{letter-spacing:.5px;}
@@ -19104,6 +19108,8 @@ body:has(#oot-show) #oot-edit-review{z-index:9996;}
 .cal-more-menu button{display:block;text-align:left;background:none;border:0;color:#e8f0ff;font-size:15px;padding:12px 12px;border-radius:10px;cursor:pointer;min-height:44px;}
 .cal-more-menu button:active,.cal-more-menu button:focus-visible{background:rgba(74,158,255,.18);}
 .cal-more-menu .cmm-sub{display:block;font-size:11.5px;color:#8aa8d6;margin-top:2px;}
+.cal-more-menu button{display:flex !important;align-items:flex-start;gap:10px;}
+.cal-more-menu .cmm-ico{flex:0 0 22px;text-align:center;color:#8fc2ff;font-size:16px;line-height:1.25;}
 body.light #cal-viewbar .cal-propcircle{background:#f4ecff;color:#5a1a99;}
 body.light #cal-viewbar .cal-propcircle .cpc-n{border-color:#fff;}
 body.light #cal-viewbar .cal-more{background:#fff;color:#1d2b4a;border-color:#9fb2d4;}
@@ -37842,13 +37848,14 @@ function _ootOpenCalMore(btn){
   _ootCloseAllPopMenus();
   var menu = document.createElement('div'); menu.id = 'cal-more-menu'; menu.className = 'cal-more-menu'; menu.setAttribute('role', 'menu');
   var open = _ootOpenProposalList().length;
-  var items = [{ k:'proposals', t:'Rehearsal proposals', sub: open ? open + ' open · history' : 'None open · history', fn: _ootOpenProposals }];
+  var items = [{ k:'proposals', ico:'☰', t:'Rehearsal proposals', sub: open ? open + ' open · history' : 'None open · history', fn: _ootOpenProposals }];
   var canProp = false; try { canProp = _ootIsBandMode() ? _ootRehStore().canPropose() : true; } catch(e){}
-  if(canProp) items.push({ k:'propose', t:'Propose a rehearsal', fn: function(){ if(_ootIsBandMode()) _ootRehOpenForm(); else _ootOpenProposals(); } });
-  items.push({ k:'share', t:'Share band schedule', fn: _ootOpenSchedShare });
+  if(canProp) items.push({ k:'propose', ico:OOT_ICON.add, t:'Propose a rehearsal', fn: function(){ if(_ootIsBandMode()) _ootRehOpenForm(); else _ootOpenProposals(); } });
+  items.push({ k:'share', ico:OOT_ICON.share, t:'Share band schedule', fn: _ootOpenSchedShare });
   items.forEach(function(it){
     var b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.setAttribute('data-k', it.k);
-    b.innerHTML = _ootRehEsc(it.t) + (it.sub ? '<span class="cmm-sub">' + _ootRehEsc(it.sub) + '</span>' : '');
+    // An icon with every label, as in every other menu.
+    b.innerHTML = (_ootIsBandMode() && it.ico ? '<span class="cmm-ico" aria-hidden="true">' + it.ico + '</span>' : '') + '<span class="cmm-txt">' + _ootRehEsc(it.t) + (it.sub ? '<span class="cmm-sub">' + _ootRehEsc(it.sub) + '</span>' : '') + '</span>';
     b.onclick = function(ev){ ev.stopPropagation(); _ootCloseCalMore(); it.fn(); };
     menu.appendChild(b);
   });

@@ -1,0 +1,424 @@
+{
+  "song-links": {
+    "primary": null
+  },
+  "song-editor": {
+    "primary": {
+      "text": "Save changes",
+      "w": 269,
+      "h": 48,
+      "top": 659,
+      "left": 116,
+      "bg": "rgb(6, 214, 160)",
+      "bgImage": "",
+      "color": "rgb(4, 38, 28)",
+      "radius": "14px",
+      "font": "system-ui",
+      "size": "16px",
+      "weight": "800",
+      "transform": "none",
+      "letter": "0.2px",
+      "border": "0px rgb(4, 38, 28)",
+      "cls": "oot-save-changes"
+    }
+  },
+  "setlist-menu": {
+    "primary": null,
+    "items": [
+      "+ Add Song to Setlist Open the song picker for this setlist",
+      "♫ Link to Gig Choose the show this setlist is for",
+      "− Remove Song from Setlist Remove a song from this setlist only",
+      "⇧ Share Setlist Export or share this setlist",
+      "▤ Stage setlist Print or phone version, with its version on every page",
+      "✓ Publish for the gig Send this version to the musicians and ask for Got it",
+      "— Add set break Adds \"Set 2\" at the end (then reorder)",
+      "★ Add encore Adds \"Encore\" at the end (then reorder)",
+      "↕ Rename / Reorder Rename this setlist or drag songs into a new order",
+      "Delete Setlist Remove this setlist; songs remain in the library"
+    ]
+  },
+  "setlist-reorder": {
+    "primary": {
+      "text": "✓ Save order",
+      "w": 38,
+      "h": 38,
+      "top": 54,
+      "left": 13,
+      "bg": "rgba(0, 0, 0, 0)",
+      "bgImage": "linear-gradient(135deg, rgb(15, 184, 95), rgb(43, 224, 130))",
+      "color": "rgb(6, 20, 11)",
+      "radius": "50%",
+      "font": "Russo One",
+      "size": "22px",
+      "weight": "400",
+      "transform": "none",
+      "letter": "normal",
+      "border": "1px rgba(43, 224, 130, 0.72)",
+      "cls": "setlist-edit-save-r887"
+    }
+  },
+  "event-kind": {
+    "primary": null
+  },
+  "add-gig": {
+    "primary": {
+      "text": "Add gig",
+      "w": 358,
+      "h": 34,
+      "top": 647,
+      "left": 27,
+      "bg": "rgb(6, 214, 160)",
+      "bgImage": "",
+      "color": "rgb(4, 38, 28)",
+      "radius": "9px",
+      "font": "system-ui",
+      "size": "9.4px",
+      "weight": "800",
+      "transform": "none",
+      "letter": "0.2px",
+      "border": "0px rgb(4, 38, 28)",
+      "cls": "sb oot-save-changes oot-add-gig-save"
+    }
+  },
+  "member-menu": {
+    "primary": null,
+    "items": [
+      "✎ Edit name & instrument How Sample Jordan appears in Fictional Fridays Practice",
+      "🗑 Remove from band… Their account and other bands stay"
+    ]
+  },
+  "edit-mate": {
+    "primary": {
+      "text": "Save changes",
+      "w": 346,
+      "h": 48,
+      "top": 689,
+      "left": 33,
+      "bg": "rgb(6, 214, 160)",
+      "bgImage": "",
+      "color": "rgb(4, 38, 28)",
+      "radius": "14px",
+      "font": "system-ui",
+      "size": "16px",
+      "weight": "800",
+      "transform": "none",
+      "letter": "0.2px",
+      "border": "0px rgb(4, 38, 28)",
+      "cls": "oot-save-changes me-save"
+    }
+  },
+  "add-contact": {
+    "primary": {
+      "text": "Add contact",
+      "w": 362,
+      "h": 34,
+      "top": 523,
+      "left": 25,
+      "bg": "rgb(245, 197, 24)",
+      "bgImage": "",
+      "color": "rgb(6, 14, 28)",
+      "radius": "8px",
+      "font": "Russo One",
+      "size": "12px",
+      "weight": "700",
+      "transform": "none",
+      "letter": "normal",
+      "border": "0px rgb(6, 14, 28)",
+      "cls": "sb"
+    }
+  },
+  "setlists-menu": {
+    "primary": null,
+    "items": [
+      "+ Add Setlist Create a new setlist",
+      "⇧ Share All Setlists Export every setlist as text"
+    ]
+  },
+  "add-setlist": {
+    "primary": {
+      "text": "CREATE",
+      "w": 169,
+      "h": 38,
+      "top": 283,
+      "left": 210,
+      "bg": "rgba(0, 0, 0, 0)",
+      "bgImage": "linear-gradient(135deg, rgb(245, 197, 24), rgb(212, 154, 16)",
+      "color": "rgb(6, 16, 31)",
+      "radius": "12px",
+      "font": "Russo One",
+      "size": "9px",
+      "weight": "400",
+      "transform": "none",
+      "letter": "1px",
+      "border": "1px rgba(245, 197, 24, 0.8)",
+      "cls": ""
+    }
+  },
+  "add-rehearsal": {
+    "primary": {
+      "text": "Add rehearsal",
+      "w": 358,
+      "h": 48,
+      "top": 646,
+      "left": 27,
+      "bg": "rgb(6, 214, 160)",
+      "bgImage": "",
+      "color": "rgb(4, 38, 28)",
+      "radius": "14px",
+      "font": "system-ui",
+      "size": "16px",
+      "weight": "800",
+      "transform": "none",
+      "letter": "0.2px",
+      "border": "0px rgb(4, 38, 28)",
+      "cls": "oot-save-changes r460-rehearsal-save"
+    }
+  },
+  "band-photo": {
+    "primary": {
+      "text": "Save",
+      "w": 346,
+      "h": 42,
+      "top": 662,
+      "left": 33,
+      "bg": "rgb(245, 197, 24)",
+      "bgImage": "",
+      "color": "rgb(13, 32, 80)",
+      "radius": "12px",
+      "font": "Russo One",
+      "size": "14px",
+      "weight": "400",
+      "transform": "none",
+      "letter": "0.5px",
+      "border": "0px rgb(13, 32, 80)",
+      "cls": "onb-primary med-save"
+    }
+  },
+  "home-menu": {
+    "primary": null,
+    "items": []
+  },
+  "songs-menu": {
+    "primary": null,
+    "items": [
+      "+ Add New Song Create one song manually",
+      "⌘ Quick Paste Paste a song list into the library",
+      "♪ Suggest a Song Submit one song suggestion",
+      "✓ Vote on Suggestions Review and vote on suggested songs",
+      "🗑 Delete Songs Select multiple songs to remove",
+      "⇧ Share Library Export or share the song list"
+    ]
+  },
+  "mates-menu": {
+    "primary": null,
+    "items": [
+      "⇧ Export Contacts Send or download members and contacts as a contacts file (.vcf)",
+      "☺ My portrait Your photo next to your name on Mates and in Chat",
+      "★ Roles Make a bandmate an admin, member or guest",
+      "▣ Band photo The photo on everyone's Home",
+      "◆ Band logo Shown on Home and on new flyers"
+    ]
+  },
+  "pay-menu": {
+    "primary": null,
+    "items": [
+      "⇧ Export Pay Log Send or download as text (.txt) or spreadsheet (.csv)"
+    ]
+  },
+  "calendar-menu": {
+    "primary": null,
+    "items": []
+  },
+  "tab-home": {
+    "primary": null
+  },
+  "tab-cal": {
+    "primary": null
+  },
+  "tab-songs": {
+    "primary": null
+  },
+  "tab-sets": {
+    "primary": null
+  },
+  "tab-chat": {
+    "primary": null
+  },
+  "tab-band": {
+    "primary": null
+  },
+  "tab-pay": {
+    "primary": null
+  },
+  "song-editor-light": {
+    "primary": {
+      "text": "Save changes",
+      "w": 269,
+      "h": 48,
+      "top": 659,
+      "left": 116,
+      "bg": "rgb(6, 214, 160)",
+      "bgImage": "",
+      "color": "rgb(4, 38, 28)",
+      "radius": "14px",
+      "font": "system-ui",
+      "size": "16px",
+      "weight": "800",
+      "transform": "none",
+      "letter": "0.2px",
+      "border": "0px rgb(4, 38, 28)",
+      "cls": "oot-save-changes"
+    }
+  },
+  "setlist-reorder-light": {
+    "primary": {
+      "text": "✓ Save order",
+      "w": 38,
+      "h": 38,
+      "top": 54,
+      "left": 13,
+      "bg": "rgba(0, 0, 0, 0)",
+      "bgImage": "linear-gradient(135deg, rgb(15, 184, 95), rgb(43, 224, 130))",
+      "color": "rgb(6, 20, 11)",
+      "radius": "50%",
+      "font": "Russo One",
+      "size": "22px",
+      "weight": "400",
+      "transform": "none",
+      "letter": "normal",
+      "border": "1px rgba(43, 224, 130, 0.72)",
+      "cls": "setlist-edit-save-r887"
+    }
+  },
+  "add-gig-light": {
+    "primary": {
+      "text": "Add gig",
+      "w": 358,
+      "h": 34,
+      "top": 647,
+      "left": 27,
+      "bg": "rgb(6, 214, 160)",
+      "bgImage": "",
+      "color": "rgb(4, 38, 28)",
+      "radius": "9px",
+      "font": "system-ui",
+      "size": "9.4px",
+      "weight": "800",
+      "transform": "none",
+      "letter": "0.2px",
+      "border": "0px rgb(4, 38, 28)",
+      "cls": "sb oot-save-changes oot-add-gig-save"
+    }
+  },
+  "edit-mate-light": {
+    "primary": {
+      "text": "Save changes",
+      "w": 346,
+      "h": 48,
+      "top": 689,
+      "left": 33,
+      "bg": "rgb(6, 214, 160)",
+      "bgImage": "",
+      "color": "rgb(4, 38, 28)",
+      "radius": "14px",
+      "font": "system-ui",
+      "size": "16px",
+      "weight": "800",
+      "transform": "none",
+      "letter": "0.2px",
+      "border": "0px rgb(4, 38, 28)",
+      "cls": "oot-save-changes me-save"
+    }
+  },
+  "song-editor-large": {
+    "primary": {
+      "text": "Save changes",
+      "w": 174,
+      "h": 48,
+      "top": 492,
+      "left": 116,
+      "bg": "rgb(6, 214, 160)",
+      "bgImage": "",
+      "color": "rgb(4, 38, 28)",
+      "radius": "14px",
+      "font": "system-ui",
+      "size": "16px",
+      "weight": "800",
+      "transform": "none",
+      "letter": "0.2px",
+      "border": "0px rgb(4, 38, 28)",
+      "cls": "oot-save-changes"
+    }
+  },
+  "setlist-reorder-large": {
+    "primary": {
+      "text": "✓ Save order",
+      "w": 38,
+      "h": 38,
+      "top": 54,
+      "left": 13,
+      "bg": "rgba(0, 0, 0, 0)",
+      "bgImage": "linear-gradient(135deg, rgb(15, 184, 95), rgb(43, 224, 130))",
+      "color": "rgb(6, 20, 11)",
+      "radius": "50%",
+      "font": "Russo One",
+      "size": "22px",
+      "weight": "400",
+      "transform": "none",
+      "letter": "normal",
+      "border": "1px rgba(43, 224, 130, 0.72)",
+      "cls": "setlist-edit-save-r887"
+    }
+  },
+  "add-gig-large": {
+    "primary": {
+      "text": "Add gig",
+      "w": 263,
+      "h": 34,
+      "top": 479,
+      "left": 27,
+      "bg": "rgb(6, 214, 160)",
+      "bgImage": "",
+      "color": "rgb(4, 38, 28)",
+      "radius": "9px",
+      "font": "system-ui",
+      "size": "9.4px",
+      "weight": "800",
+      "transform": "none",
+      "letter": "0.2px",
+      "border": "0px rgb(4, 38, 28)",
+      "cls": "sb oot-save-changes oot-add-gig-save"
+    }
+  },
+  "edit-mate-large": {
+    "primary": {
+      "text": "Save changes",
+      "w": 251,
+      "h": 48,
+      "top": 511,
+      "left": 33,
+      "bg": "rgb(6, 214, 160)",
+      "bgImage": "",
+      "color": "rgb(4, 38, 28)",
+      "radius": "14px",
+      "font": "system-ui",
+      "size": "16px",
+      "weight": "800",
+      "transform": "none",
+      "letter": "0.2px",
+      "border": "0px rgb(4, 38, 28)",
+      "cls": "oot-save-changes me-save"
+    }
+  },
+  "errors": [
+    "edit-mate: Back left open oot-mbr-edit",
+    "add-setlist: Back left open r636-setlist-create-backdrop",
+    "edit-mate: Back left open oot-mbr-edit",
+    "edit-mate: Back left open oot-mbr-edit",
+    "musician add-gig: locator.click: Timeout 8000ms exceeded.",
+    "musician edit-mate: Back left open oot-mbr-edit",
+    "musician add-setlist: Back left open r636-setlist-create-backdrop",
+    "musician add-rehearsal: locator.click: Timeout 8000ms exceeded.",
+    "musician band-photo: page.click: Timeout 8000ms exceeded."
+  ]
+}
