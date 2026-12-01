@@ -2011,3 +2011,116 @@ What changed, what the other account saw, and where × lands were checked in MW1
 4. **Send flyer to …**. On the second staging login, tap the chat banner, then the flyer → Share → Messages (note what arrives).
 5. Edit the gig to a week later → **Save and tell**. On the card, tap **Update flyer** → **Make a revised copy** → **Save changes** → **Send**.
 6. On the second phone, check that the older flyer reads "replaced by version 2" and the new one "Current flyer".
+
+## One app across seven tabs: shared controls, the setlist workflow, returns, Chat and Contacts (UI-*, SET-*, RET-*, CHAT-*, CT-*, 2026-12-01)
+**Release test:** "A musician who learns how to edit a rehearsal already knows how to edit a song, a setlist, or a contact."
+- Proven in the practice band by:
+  - **CS0** (`consistency.browser.test.mjs`): a visual inventory, before and after, both roles, both themes, larger text;
+  - **SF1** (`setlistflow.browser.test.mjs`): the setlist workflow with a finger;
+  - **SR1** (`songreturn.browser.test.mjs`): returning from song links;
+  - **CC1** (`chatcontacts.browser.test.mjs`): Chat, Contacts and an invitation.
+- Before/after sheets are in `samples/consistency/compare-*.png`.
+
+**UI: the shared controls** (code: `_ootBtn('primary'|'secondary'|'danger', …)`, `_ootCloseBtn()` and `OOT_ICON`, with CSS scoped to `body.oot-band-mode`, so r968 and the tab bar are unchanged)
+
+| Action | Convention now | Was (on the d248000 Galaxy build) |
+|---|---|---|
+| Add / edit / save | One green primary: 48 px, system type, label wraps at larger text. **Add gig**, **Add rehearsal**, **Add contact**, **Create setlist**, **Save changes**, **Save order**; the main action of every sheet | Song editor 48 px; Add gig **34 px with 9 px text**; Save order a **38 px circle in the corner** with its label spilling out; Edit mate 48 px; Add contact a gold 34 px; New setlist "CREATE" in 9 px |
+| ⋮ | One style: same glyph and colours, both themes. A **screen's ⋮** (in its header) is 48 px and opens a sheet. A **card's ⋮** is a 40 px circle whose touch area still reaches 48 px, and opens a pop-up beside it. A second tap, an outside tap or Back closes it; an open ⋮ turns gold. Items depend on role | 28, 30, 32, 34, 40 and 48 px, in five colours |
+| Icons | ✎ Edit · ⇧ Share · 🗑 Delete · + Add · ≡ Reorder · × Close · ← Back, always with a word in menus | Delete setlist drawn as an SVG; Calendar ⋮ with no icons; ↕ for reorder |
+| Close / Back / Delete | × closes the layer, and Back does the same for every sheet (Edit mate and New setlist stayed open). An unsaved reorder asks "Discard the new order?". Delete is red, ends in "…", and names the item | — |
+
+- **UI-1 Fixed: the four reference editors now look the same.** Edit Song Links, Reorder setlist, Add gig and Edit mate each end in the same full-width green button.
+  - The song editor's YouTube moved above Save changes (it's a link, not a second Save).
+  - Reorder's Save order sits at the foot of the screen, above the tabs.
+  - New setlist has one **Create setlist**: no second Cancel (× does that), and no Out of Time logo in a private band.
+- **UI-2 Fixed: Song links ran each name into its explanation** ("LyricsOpen saved lyrics link").
+- **UI-3 Exceptions, and why:**
+  - **Home ⋮ is top left; each screen's ⋮ is top right.** Home's ⋮ is the whole-app menu (band, display, sign out), and moving it would rearrange the Home logo panel.
+  - **Calendar's ⋮ opens a pop-up, not a sheet.** It has three items and opens beside the Month/Agenda switch; the item style and icons now match.
+  - **Screen-level calls to action stay gold** (Invite a musician, Create my band, + Book a gig). They start something new. Green is reserved for committing or confirming inside an editor or sheet.
+  - **Onboarding keeps the brand gold** (first-run screens before there is a band).
+  - **r968 (Out of Time's own app) is unchanged**, by instruction.
+
+**SET: the setlist workflow** (SF1 with a finger, via Chrome's touch input)
+- **SET-1 Separate actions:** **Rename setlist** asks for the name. **Reorder songs** drags, then **Save order**. "Rename / Reorder" opened Reorder only.
+- **SET-2 Fixed: the floating row.**
+  - A tap on ≡, or a touch the phone cancels, now leaves no floating row and the list where it was.
+  - The old touch drag had no `touchcancel`, so Android's cancelled touch left the row floating and the page locked.
+  - Private bands now drag on pointer events. The row lifts only after a 6 px move, and the half of the row under the finger decides before or after.
+- **SET-3 Fixed: the scroll jump.**
+  - Picking up a song near the bottom of the list auto-scrolled it, even with the finger moving up.
+  - The list now auto-scrolls only toward where the finger is heading.
+- **SET-4 Unsaved order is protected:**
+  - Dropping a song no longer saves on its own.
+  - **Save order** saves it (toast "Setlist order saved"), and the order survives a reload.
+  - × or Back asks "Discard the new order?".
+- **SET-5 Set breaks:**
+  - **Add set break** asks which song it follows and inserts a gold divider.
+  - The divider has no number, album art or YouTube, and isn't counted ("12 songs").
+  - It can be dragged later; breaks are named Set 2, Set 3 … in order.
+  - The same order and breaks appear in the list, editor, chat text, .txt, .csv, .rtf, the stage export and Tonight.
+- **SET-6 Shared to band chat:**
+  - Dana opens it with **Open setlist** and sees the same songs and breaks in the same order (SF1 compares the two screens).
+  - Back returns her to the chat thread (CC1).
+
+**RET: song links and the CSV that failed in Gmail**
+- **RET-1 Reproduced and fixed: YouTube from album art in Songs landed on Home.**
+  - Android's YouTube return chain shows the app, hides it again a few seconds later (the in-between browser step), then shows it.
+  - The app protected the restored screen for only about 1.8–5 s for Songs, against 12 s for Setlists, so a slow second swipe counted as "closing the app", which goes Home.
+  - SR1's chain case fails on d248000 and passes now.
+  - Resume and a cold start (Android closed the app) also come back to the same band, tab, search and song.
+- **RET-2 Lyrics (Genius) is unchanged.** It came back to the song's menu in two swipes on the Galaxy. Its short window is deliberate, so that genuinely closing the app still goes Home.
+- **RET-3 The CSV, traced up to Gmail:**
+  - **Generate:** `_genCSVSetlist`, now in the Pay spreadsheet's format: UTF-8 mark, CRLF line ends, a final line break.
+  - **Hand to the phone:** `navigator.share({ files: [File(…, 'text/csv;charset=utf-8')] })`, named `Fictional-Fridays-Practice-Practice_Set_A_Friday.csv`.
+  - **Contents:** SF1 checks the bytes — 12 numbered songs, a `— SET 2 —` row, and the header row.
+  - The sample is `samples/setlistflow/*.csv`.
+  - **Not testable here:** Android's share sheet → Gmail compose → send → the recipient's Gmail downloading the attachment.
+    - *Likely cause:* Gmail reads the shared file when the email is sent. If the app was closed or reloaded before then, the browser's temporary file is gone, and Gmail reports "download failed".
+    - *Proof on the Galaxy:* (1) Share → **Files / Drive** (does the file arrive intact?); (2) Share → Gmail, and keep OOT open until Gmail says Sent; (3) open the email on another device.
+- **RET-4 A band invitation is a link and a sentence, never a file** (CC1): "Rich invited you to join Fictional Fridays Practice." plus the link. It can't be confused with the CSV email.
+
+**CHAT and CT**
+- **CHAT-1 Fixed: sample mates were listed as "Not yet"** under who has read a band message. They're now listed separately: "Sample mates have no account and don't read chat".
+- **CHAT-2 Fixed: a DM in a private band could never show as seen.** The recipient's id was read as a number.
+- **CHAT-3 Reactions** from either person show on both phones (CC1).
+- **CHAT-4 Fixed: Back from a setlist or gig opened from chat** returns to that chat thread.
+- **CT-1 Contacts:**
+  - New optional **Venue or company** and **Preferred contact method** (call / text / email) fields.
+  - No migration: older contacts open and save as they are.
+  - Shown on the card and in the .vcf (ORG, PREF).
+  - Leaders: Add, Edit, Delete (named). Musicians: Add and Edit, no Delete.
+  - Fixed: contact names and roles were inserted into the page unescaped.
+
+**Open (who gets stuck; how a fix would be proven):**
+- **SET-P1 In Reorder, the 🗑 on a row removes the song at once and redraws, which drops any unsaved moves.** A leader who reorders and then removes a song loses the reorder.
+  - *Proof:* Remove keeps the drawn order; SF1 adds remove-after-drag.
+- **SET-P2 A band snapshot arriving during an unsaved reorder (a bandmate edits the setlist) redraws the list.**
+  - *Proof:* a two-phone test that edits during a reorder.
+- **CHAT-P1 Photo and PDF attachments in Chat: a design and scope only (not built).**
+  - **Today:** chat images are data URLs inside the message (a flyer works because it is small). Files need Cloud Storage, which needs the Blaze plan (billing), plus Storage rules that mirror band membership.
+  - **Design:**
+    - 📎 in the composer → Photo or File (PDF up to 10 MB);
+    - upload to `bands/{b}/chat/{msgId}/{name}`, with Storage rules allowing only active members;
+    - the message carries `{ path, name, size, mime }`; a thumbnail for images, a file chip for a PDF;
+    - tapping opens the image full screen, or the PDF in the phone's viewer;
+    - Delete for everyone removes the file;
+    - a former member loses access with their membership.
+  - **Scope:** about 2–3 days to build and test.
+    - ~0.5 d: Blaze and Storage setup with Rich (billing decision: his);
+    - 1 d: upload, rules and emulator tests;
+    - 0.5 d: viewing and delete;
+    - 0.5 d: two-phone tests and the Galaxy check.
+  - **Needs Rich:** turning on billing, and a storage budget alert.
+
+### Galaxy walkthrough (about 5 minutes; Fictional Fridays Practice)
+1. Songs → search "e" → scroll to **Valerie** → tap its album art (YouTube) → swipe back however many times it takes. **Expect:** Songs, search "e", Valerie on screen.
+2. Tap Valerie → **Lyrics** → back. **Expect:** Valerie's menu (as before).
+3. Setlists → **Practice Set A** → ⋮ → **Rename setlist** → "Practice Set A · Friday" → Save.
+4. ⋮ → **Reorder songs** → tap ≡ on Brown Eyed Girl and lift your finger. **Expect:** nothing moves or floats.
+5. Hold ≡ on Brown Eyed Girl and drag it to second place → × → **Keep editing** → **Save order**.
+6. ⋮ → **Add set break** → **After Mustang Sally**. **Expect:** a gold SET 2 line with no art.
+7. ⋮ → Share Setlist → **Send to Fictional Fridays Practice chat**. On the second login: Chat → **Open setlist**, then compare the order and the SET 2 line, then phone Back. **Expect:** the chat thread.
+8. Put any two editors side by side (Add gig and Edit mate). **Expect:** the same green button.
+9. **Needs a physical phone:** steps 1 and 4 (a real finger and the YouTube app), and the Gmail CSV check in RET-3.

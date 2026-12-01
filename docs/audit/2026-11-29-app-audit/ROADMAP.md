@@ -1048,3 +1048,21 @@ Built on `claude/peaceful-maxwell-hw7kjr`. Local emulators, fictional people. De
   - a "hide band-name line" option for wordmark logos (FLY-P3).
 - **Still DEFERRED:** Google / Apple calendar sync (§17).
 
+## 19. One app across seven tabs (2026-12-01)
+- **Done (emulated; CS0, SF1, SR1, CC1):**
+  - shared primary, secondary, danger and close controls in code, with every private-band editor and sheet on them;
+  - one ⋮ everywhere, and one icon per action;
+  - Back closes every sheet;
+  - the setlist workflow: rename and reorder apart, a finger-safe drag, Save order and Discard, set breaks as dividers, shared in the same order;
+  - YouTube returns to the same song;
+  - Chat read status without sample mates; DM seen; Back from shared items;
+  - contacts with venue and preferred method.
+- **Needs Rich:**
+  - the Galaxy walkthrough (CHECKLIST, UI/SET/RET);
+  - the Gmail CSV check (RET-3);
+  - the billing decision for Chat attachments (CHAT-P1).
+- **Next candidates:**
+  - SET-P1 / SET-P2 (protecting an unsaved reorder from Remove and from remote edits);
+  - Chat photo and PDF attachments (CHAT-P1, about 2–3 days once Storage is on).
+- **Still DEFERRED:** Google / Apple calendar sync.
+
