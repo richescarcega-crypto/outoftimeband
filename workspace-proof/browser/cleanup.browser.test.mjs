@@ -119,7 +119,7 @@ test('CL1 cleanup: the rehearsal day card, Details and the editor; gigs alike; C
   assert.deepEqual(lines(await page.innerText('#gig-detail-modal .oot-cal')).slice(0, 2), ['📅 Download calendar file', 'One-time copy. Future changes won\'t update automatically.']);
   await shot(page, 'b-details-leader');
   await page.click('#gig-detail-modal #r366-gig-menu-wrap .oot-detail-kebab');
-  assert.deepEqual(await sheetItems(page), ['Edit rehearsal', 'Share rehearsal', 'Delete rehearsal…']);
+  assert.deepEqual(await sheetItems(page), ['Edit rehearsal', 'Delete rehearsal…'], 'Share rehearsal lives in the day card\'s ⋮ only');
   await shot(page, 'b2-details-menu-leader');
 
   // ── 3. The editor (from Details): one Save changes; ⋮ holds only Delete; Save / × / Back → Details ──
@@ -143,7 +143,27 @@ test('CL1 cleanup: the rehearsal day card, Details and the editor; gigs alike; C
   await page.click('#gig-detail-modal #r366-gig-menu-wrap .oot-detail-kebab');
   await page.locator('#detail-action-sheet .songs-sheet-btn', { hasText: 'Edit rehearsal' }).click();
   await page.waitForSelector('#gig-detail-modal.on .oot-save-changes');
+  // An unsaved edit: × asks Keep editing / Discard changes.
+  await page.fill('#rh-loc', 'Somewhere else (unsaved)');
   await page.locator('#gig-detail-modal.on [onclick="clM(\'gig-detail-modal\')"]').first().click();
+  await page.waitForSelector('#app-confirm', { state: 'visible' });
+  assert.match(await page.innerText('#app-confirm'), /Discard changes\?/);
+  assert.deepEqual([await page.innerText('#app-confirm-ok'), await page.innerText('#app-confirm-cancel')], ['DISCARD CHANGES', 'KEEP EDITING']);
+  await page.click('#app-confirm-cancel');
+  assert.equal(await page.innerText('#gd-title'), 'Edit Rehearsal', 'Keep editing: still editing');
+  assert.equal(await page.inputValue('#rh-loc'), 'Somewhere else (unsaved)', 'the edit is still there');
+  await page.locator('#gig-detail-modal.on [onclick="clM(\'gig-detail-modal\')"]').first().click();
+  await page.waitForSelector('#app-confirm', { state: 'visible' });
+  await page.click('#app-confirm-ok');
+  await page.waitForFunction(() => document.getElementById('gd-title').textContent.trim() === 'Rehearsal Details', null, { timeout: 5000 }).catch(() => {});
+  assert.equal(await page.innerText('#gd-title'), 'Rehearsal Details', 'Discard changes → Details');
+  assert.ok(!/Somewhere else/.test(await page.innerText('#gd-body')), 'nothing was saved');
+  // Unchanged: × returns at once (no question).
+  await page.click('#gig-detail-modal #r366-gig-menu-wrap .oot-detail-kebab');
+  await page.locator('#detail-action-sheet .songs-sheet-btn', { hasText: 'Edit rehearsal' }).click();
+  await page.waitForSelector('#gig-detail-modal.on .oot-save-changes');
+  await page.locator('#gig-detail-modal.on [onclick="clM(\'gig-detail-modal\')"]').first().click();
+  assert.equal(await page.locator('#app-confirm').isVisible(), false);
   assert.equal(await page.innerText('#gd-title'), 'Rehearsal Details', '× → Details');
   // Back → Details; Back again → the same drawer.
   await page.click('#gig-detail-modal #r366-gig-menu-wrap .oot-detail-kebab');
@@ -173,9 +193,7 @@ test('CL1 cleanup: the rehearsal day card, Details and the editor; gigs alike; C
   await shot(dp, 'd-daycard-member');
   await card(dp, 'Rehearsal').locator('.cal-ev-below').click();
   await dp.waitForSelector('#gig-detail-modal.on .r382-rh-hero');
-  await dp.click('#gig-detail-modal #r366-gig-menu-wrap .oot-detail-kebab');
-  assert.deepEqual(await sheetItems(dp), ['Share rehearsal']);
-  await dp.click('#detail-action-sheet .songs-sheet-x');
+  assert.equal(await dp.locator('#gig-detail-modal #r366-gig-menu-wrap').count(), 0, 'a musician\'s Rehearsal Details: nothing to do, so no ⋮ (Share is on the day card)');
   await shot(dp, 'd2-details-member');
 
   // ── 5. The gig card: the same shape (Cancel vs Delete kept distinct and explained) ──

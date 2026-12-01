@@ -1,0 +1,95 @@
+{
+  "songsLeader": [
+    "Add New Song",
+    "Quick Paste",
+    "Suggest a Song",
+    "Vote on Suggestions",
+    "Delete Songs",
+    "Share Library"
+  ],
+  "songEditorLeader": [
+    "🗑 Delete song…"
+  ],
+  "songsMusician": [
+    "Add New Song",
+    "Quick Paste",
+    "Suggest a Song",
+    "Vote on Suggestions",
+    "Share Library"
+  ],
+  "setlistsLeader": [
+    "Add Setlist",
+    "Share All Setlists"
+  ],
+  "setlistEditorActionsLeader": [
+    "Remove Song from Setlist",
+    "Share Setlist",
+    "Stage setlist",
+    "Publish for the gig",
+    "Add set break",
+    "Add encore",
+    "Delete Setlist"
+  ],
+  "setlistLeader": [
+    "Add Song to Setlist",
+    "Link to Gig",
+    "Remove Song from Setlist",
+    "Share Setlist",
+    "Stage setlist",
+    "Publish for the gig",
+    "Add set break",
+    "Add encore",
+    "Rename / Reorder",
+    "Delete Setlist"
+  ],
+  "setlistOthersMusician": [
+    "Add Song to Setlist",
+    "Link to Gig",
+    "Remove Song from Setlist",
+    "Share Setlist",
+    "Stage setlist",
+    "Add set break",
+    "Add encore",
+    "Rename / Reorder"
+  ],
+  "setlistOwnMusician": [
+    "Add Song to Setlist",
+    "Link to Gig",
+    "Remove Song from Setlist",
+    "Share Setlist",
+    "Stage setlist",
+    "Add set break",
+    "Add encore",
+    "Rename / Reorder",
+    "Delete Setlist"
+  ],
+  "matesLeader": [
+    "Export Contacts",
+    "My portrait",
+    "Roles",
+    "Band photo",
+    "Band logo"
+  ],
+  "sampleMateLeader": [
+    "✎ Edit name & instrument",
+    "🗑 Remove from band…"
+  ],
+  "matesMusician": [
+    "Export Contacts",
+    "My portrait"
+  ],
+  "ownCardMusician": [
+    "✎ Edit name & instrument"
+  ],
+  "contactMusician": [
+    "✎ Edit contact"
+  ],
+  "othersMessageMusician": [
+    "HIDE",
+    "SELECT"
+  ],
+  "ownMessageLeader": [
+    "🗑\nDELETE",
+    "SELECT"
+  ]
+}

@@ -28,7 +28,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast } from './app-page.mjs';
-import { journeys, openProposalsMenu, shareFromDetails, editFromDetails } from './journeys.mjs';
+import { journeys, openProposalsMenu, shareFromCard, editFromDetails } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -240,17 +240,23 @@ test('RF1 rehearsal coordination: propose two dates → yes / can\'t any / no an
   await page.click('#reh-sheet .reh-more-menu [data-reh-action="edit"]');
   await page.waitForSelector('#reh-sheet .reh-save-proposal');
   await page.locator('#reh-sheet .reh-date-row').nth(1).locator('.reh-date').fill(ymd(B2));
+  // Rich answers the date he just changed, in the same edit (Yes / Maybe / Can't / Answer later; later by default).
+  await page.waitForSelector('#reh-sheet .reh-my-answer');
+  assert.deepEqual(await page.$$eval('#reh-sheet .reh-my-answer .reh-my-chip', (cs) => cs.map((c) => c.textContent + (c.getAttribute('aria-pressed') === 'true' ? '*' : ''))), ['Yes', 'Maybe', 'Can\'t', 'Answer later*']);
+  assert.equal(await page.locator('#reh-sheet .reh-my-answer').count(), 1, 'only under the changed date');
+  await page.click('#reh-sheet .reh-my-answer .reh-my-chip[data-answer="yes"]');
   await page.click('#reh-sheet .reh-save-proposal');
   await page.waitForSelector('#app-confirm', { state: 'visible' });
   await shot(page, 'rf1-k2-save-changes-confirm');
   await page.click('#app-confirm-ok');
   const ut = await waitForToast(page, (x) => x.text.startsWith('Proposal updated'));
-  assert.equal(ut.text, 'Proposal updated — 4 need to respond again', 'Dana, Sam, Kim — and Rich himself (RF-G1)');
+  assert.equal(ut.text, 'Proposal updated — 3 need to respond again', 'Dana, Sam, Kim — Rich answered in the edit (RF-G1 fixed)');
   await openStatus(page);
   r = await status(page, '#reh-sheet');
   assert.deepEqual(r.options.map((o) => o.flag), ['', 'CHANGED']);
   assert.deepEqual(r.options[0].groups, { yes: ['Rich', 'Dana'], maybe: ['Kim'], no: ['Sam'], none: ['Lee'] }, 'answers kept for the unchanged date');
-  assert.match(r.edited, /Needs a new response from: Rich, Dana, Sam, Kim/);
+  assert.match(r.edited, /Needs a new response from: Dana, Sam, Kim/);
+  assert.deepEqual(r.options[1].groups.yes, ['Rich'], 'his Yes on the changed date');
   await shot(page, 'rf1-l-after-edit');
   await openStatus(dana.page);
   d = await status(dana.page, '#reh-sheet');
@@ -281,7 +287,11 @@ test('RF1 rehearsal coordination: propose two dates → yes / can\'t any / no an
   await dana.page.locator('#cal-drawer .cal-event-detail-card .cal-event-title', { hasText: 'Spring Set Run-through' }).first().click();
   await dana.page.waitForSelector('#gig-detail-modal.on .r382-rh-hero');
   await shot(dana.page, 'rf1-n-dana-rehearsal-details');
-  await shareFromDetails(dana.page);
+  // Share rehearsal lives in the day card's ⋮ (one place): back to the day, ⋮ → Share rehearsal.
+  await dana.page.locator('#gig-detail-modal.on [onclick="clM(\'gig-detail-modal\')"]').first().click();
+  const danaCard = dana.page.locator('#cal-drawer .cal-event-detail-card', { hasText: 'Spring Set Run-through' }).first();
+  await shareFromCard(dana.page, danaCard);
+  await dana.page.waitForSelector('#oot-schedshare .ss-one');
   assert.equal(await dana.page.innerText('#oot-schedshare .onb-brand'), 'SHARE REHEARSAL');
   await shot(dana.page, 'rf1-o-share-rehearsal-preview');
   await dana.page.click('#oot-schedshare .ss-text');
@@ -294,7 +304,8 @@ test('RF1 rehearsal coordination: propose two dates → yes / can\'t any / no an
   assert.ok(smsLines.includes('📍 The Garage, 12 Elm Street, Port Fiction'), sms.text);
   assert.ok(!/Rehearsal: Rehearsal|https:\/\/maps/.test(sms.text));
   // Download calendar file: dates, times, location.
-  await shareFromDetails(dana.page);
+  await shareFromCard(dana.page, danaCard);
+  await dana.page.waitForSelector('#oot-schedshare .ss-one');
   const [dl] = await Promise.all([dana.page.waitForEvent('download'), dana.page.click('#oot-schedshare .ss-icsdl')]);
   const icsText = fs.readFileSync(await dl.path(), 'utf8');
   fs.writeFileSync(path.join(OUT, 'rf1-rehearsal.ics'), icsText);

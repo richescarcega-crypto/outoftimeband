@@ -2,3 +2,5 @@ dist/
 firestore.rules
 firestore.indexes.json
 .firebase/
+push-worker/wrangler.toml
+push-worker/.wrangler/

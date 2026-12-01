@@ -27,7 +27,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast } from './app-page.mjs';
-import { journeys, openProposalsMenu, shareFromDetails } from './journeys.mjs';
+import { journeys, openProposalsMenu } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -316,23 +316,27 @@ test('IX1–IX3 interaction pass: ⋮ menus everywhere; Proposal Status → Edit
     dest: await page.$$eval('#oot-schedshare .ss-dest button', (bs) => bs.map((b) => b.getAttribute('data-d'))), shared: await page.evaluate(() => window.__shared.length) };
   assert.deepEqual(pv, { brand: 'SHARE REHEARSAL', title: 'Run-through', when: dayShort(R) + ' · 7:00–9:00 PM', where: 'The Garage', dest: ['chat', 'member', 'text', 'email', 'ics', 'icsdl'], shared: 0 }, 'name, date and time first; the phone\'s share menu not opened yet');
   await shot(page, 'ix3-b-preview-from-drawer');
-  await phoneBack(page);
-  assert.deepEqual(await where(page), fromDrawer, 'Back → the same drawer');
-  // The full details → Share rehearsal → the same preview → × → the details.
-  await card.locator('.cal-event-title').tap();
-  await page.waitForSelector('#gig-detail-modal.on .r382-rh-hero');
-  const fromDetails = await where(page);
-  await shareFromDetails(page);
-  assert.deepEqual({ title: await page.innerText('#oot-schedshare .ss-one-title'), when: await page.innerText('#oot-schedshare .ss-one-when') }, { title: pv.title, when: pv.when }, 'the same preview from both entry points');
   // Text message: the format Rich approved on his Galaxy (the share menu opens only now).
   await page.tap('#oot-schedshare .ss-text');
   await page.waitForFunction(() => window.__shared.length === 1);
   const sms = await page.evaluate(() => window.__shared[0].text);
   assert.ok(sms.split('\n').includes(dayShort(R) + ' · Rehearsal · Run-through') && sms.includes('\n7:00–9:00 PM\n') && sms.includes('📍 The Garage'), sms);
-  assert.deepEqual(await where(page), fromDetails, 'after sharing → the same details');
-  await shareFromDetails(page);
+  assert.deepEqual(await where(page), fromDrawer, 'after sharing → the same drawer');
+  // × and Back from the preview → the same drawer.
+  await card.locator('.cal-ev-kebab').tap(); await page.locator('.cal-ev-menu .cal-ev-share').tap();
+  await page.waitForSelector('#oot-schedshare .ss-one');
   await page.tap('#oot-schedshare .ss-close');
-  assert.deepEqual(await where(page), fromDetails, '× → the same details');
+  assert.deepEqual(await where(page), fromDrawer, '× → the same drawer');
+  await card.locator('.cal-ev-kebab').tap(); await page.locator('.cal-ev-menu .cal-ev-share').tap();
+  await page.waitForSelector('#oot-schedshare .ss-one');
+  await phoneBack(page);
+  assert.deepEqual(await where(page), fromDrawer, 'Back → the same drawer');
+  // The full details: what a musician came to read; Share lives on the card (no second Share here).
+  await card.locator('.cal-event-title').tap();
+  await page.waitForSelector('#gig-detail-modal.on .r382-rh-hero');
+  await page.click('#gig-detail-modal.on #r366-gig-menu-wrap .oot-detail-kebab');
+  assert.ok(!(await page.$$eval('#detail-action-sheet .songs-sheet-btn-label', (els) => els.map((e) => e.textContent.trim()))).includes('Share rehearsal'), 'no second Share in Details');
+  await page.click('#detail-action-sheet .songs-sheet-x');
   // Add to my calendar: a double tap downloads one file; the message says what happened, nothing more.
   const before = downloads;
   const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('#gig-detail-modal .oot-cal-add').dblclick()]);

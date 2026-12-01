@@ -1830,3 +1830,95 @@ Test **CL1** (`cleanup.browser.test.mjs`) asserts every decision below as an own
    - Edit again → ×: back on Details. Edit again → phone Back: back on Details. Back once more: the day.
 4. **Mates → Contacts →** tap a contact → its ⋮: Edit contact / Delete contact….
 5. **Songs →** a song → Edit Song Links: one **Save changes**; the ⋮ (top right) has Delete song….
+
+## Manage the band and reach the right musicians (ROSTER-*, NOTIFY-*, PRACTICE-*, 2026-12-01)
+**Release test:** "Can I add someone to my band, get a changed load-in time to them, see their acknowledgment, and stop future notices when they leave?"
+- Story **RM1** (`roster.browser.test.mjs`) passes it end to end on emulated phones.
+- **Real lock-screen alerts are not verified** (NOTIFY-P1 below).
+
+**Roster (Mates):**
+- **Invitations:**
+  - **Invite a musician** asks "Who is it for?".
+  - Each invitation shows **Pending · for Dana (drums) · works until …**, then **Accepted by Dana · Dec 1**, or **Canceled** / **Expired**.
+  - **Cancel invitation** names who it was for.
+- **Role badges:** Owner / Admin / Musician / Guest. Sample mates read "Sample · no account".
+- **A member's ⋮:**
+  - **Leaders:** Edit name & instrument (this band only), Change role…, Remove from band….
+  - **A musician:** only edits her own name and instrument.
+- **Remove from band… names the person and band**, and says exactly what happens:
+  - they lose access and stop getting the band's notices, rehearsal nudges and phone alerts;
+  - their account, personal calendar and other bands are untouched;
+  - their past messages, votes and setlists stay, marked "(left the band)".
+- **Database checks:**
+  - a musician can't rename someone else (RM1);
+  - a removed musician can't read the band (RM1);
+  - no gig notice can be written to a removed member (R16.4);
+  - who an invitation is for is limited to 60 characters (R16.5).
+
+**Schedule-change alerts:**
+- **Save and tell:** the review lists the recipients (preselected) and takes a note.
+- **One alert request per change goes to the staging sender**, signed by the leader. The sender (`staging/push-worker`) re-checks:
+  - the leader's role;
+  - that every recipient is still in the band;
+  - for a nudge, that each recipient hasn't already voted.
+
+  It then answers who got an alert (**sent**) and who has **phone alerts unavailable**.
+- **Where the leader sees what happened:**
+  - the toast, e.g. "Saved — 2 bandmates told in the app · phone alert sent to 2"
+  - the gig's status: each name under **Acknowledged / Opened / Not opened**, with **📱 alert sent / 📵 phone alerts unavailable / in app only**
+- **The alert's link** opens that gig in that band with **Got it**. That holds from another band or from the band chooser, and the link is cleared after use.
+- **Rehearsal nudges** use the same path to people who haven't voted, and open the proposal's status.
+- **Tested:**
+  - the sender itself: PW1–PW6 (stand-ins for Google's keys, Firestore and OneSignal);
+  - the app side: RM1 with a stand-in sender answering in the same format.
+
+**Practice band (staging only):**
+- Home ⋮ → **Fill practice band** works only in a band whose name includes "Practice", so a real band or "OOT Staging Band" can't be filled.
+- **It adds:**
+  - about 28 well-known songs, with album art via the usual lookup, YouTube and lyrics links, and durations
+  - **Practice Set A** (12 songs) and **Practice Set B · Acoustic** (8)
+  - three sample mates (no account: never voters, never notified)
+  - three band-chat messages, one a shared setlist with **Open setlist**
+- It's safe to run again; it only adds what's missing.
+
+**PB1 (one connected workflow):**
+- fill, then invite Dana and she joins;
+- Songs: 28 to search and scroll; album art; a filtered list → a song's **lyrics link** → back to the **same band, search, list and row**;
+- Setlists: build **Story Set**, reorder, save, reload and reopen (same order); share to band chat and directly to Dana;
+- Dana: **Open setlist** from chat → the same order, and each song's YouTube and lyrics links.
+
+**MW1 (menus on four tabs, leader and musician; throwaway records):**
+
+| Screen | Leader sees | Musician sees | Decision / fix |
+|---|---|---|---|
+| Songs ⋮ | Add New Song, Quick Paste, Suggest a Song, Vote on Suggestions, **Delete Songs**, Share Library | the same **without Delete Songs** | Fixed: Delete Songs was offered to musicians, but the rules refuse it (a dead action) |
+| Song editor | **Add song** / **Save changes**; ⋮ → Delete song… | Save changes; **no ⋮** | Fixed: Delete song… was shown to musicians. An older header style kept it visible after it was "hidden"; MW1 caught that |
+| Setlists ⋮ | Add Setlist, Share All Setlists | same | — |
+| A setlist's ⋮ | everything, incl. Delete Setlist and Publish for the gig | **someone else's:** no Delete Setlist or Publish; **her own:** Delete Setlist | Fixed: Delete Setlist was offered on others' setlists (rules: a musician deletes only her own) |
+| Setlist editor's actions | no Add Song / Link to Gig / Rename-Reorder (they're on that screen) | — | Fixed: "Remove Song from Setlist" was offered on an empty setlist |
+| Mates ⋮ | Export Contacts, My portrait, Roles, Band photo, Band logo | Export Contacts, My portrait | Invite stays on the screen (once); members see "Ask the bandleader…" |
+| Member ⋮ | Edit name & instrument, Change role…, Remove from band… | own card only: Edit name & instrument | — |
+| Contact ⋮ | Edit contact, Delete contact… | **Edit contact** only | Fixed: Delete contact… was shown to musicians (rules: owners/admins delete) |
+| Chat message | own: Delete for everyone, Select | someone else's: Hide, Select | — |
+
+What changed, what the other account saw, and where × lands were checked in MW1:
+- the deleted song is gone for Dana;
+- Dana's edit is visible to Rich;
+- × lands back on Songs or Setlists.
+
+**Agreed UI items (same build):**
+- **Share rehearsal** is in the day card's ⋮ only. A musician's Rehearsal Details has no ⋮ at all (CL1, IX3, RF1).
+- **Edit** stays in the Details ⋮ for people arriving from Home.
+- **Event editors (gig and rehearsal):**
+  - an unchanged form closes at once;
+  - with unsaved edits, × or Back asks **Discard changes?** with **Keep editing** or **Discard changes** (CL1).
+- **Changing a proposed date:** the organizer answers it in the same edit (**Yes / Maybe / Can't / Answer later**; "Answer later" by default). Votes on unchanged dates are kept, and they're no longer asked to respond again (**RF-G1 fixed**, RF1).
+
+**Physical-phone checks still open:**
+- [ ] **NOTIFY-P1:** one lock-screen alert on Rich's locked Galaxy for "Fictional Fridays Practice: … changed". Tapping it opens that gig with Got it.
+  - Needs the one-time OneSignal + Cloudflare setup in `staging/push-worker/README.md`.
+- [ ] **PRACTICE-P1:** on the Galaxy:
+  - real album art in the filled practice band;
+  - the YouTube app opening from album art;
+  - a lyrics link in Chrome, then Back to the same row.
+- [ ] **PRACTICE-P2:** a second staging login (Dana) on another phone or browser receives the shared setlist and opens it.

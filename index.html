@@ -18995,6 +18995,7 @@ body.light .oot-pop-kebab{background:#fff;color:#1d2b4a;border-color:#9fb2d4;}
 #si-action-row .oot-save-changes{flex:1 1 auto;width:auto !important;margin:0 !important;}
 #song-info-modal .moh #si-more.oot-pop-kebab{right:52px !important;top:10px !important;width:32px !important;height:32px !important;font-size:18px !important;}
 body.light #song-info-modal .moh #si-more.oot-pop-kebab{color:#1d2b4a !important;}
+#song-info-modal .moh #si-more[hidden]{display:none !important;}
 #sl-save-order-icon.setlist-edit-save-r887{width:auto !important;min-width:0 !important;padding:0 14px !important;border-radius:999px !important;display:inline-flex !important;align-items:center;gap:6px;white-space:nowrap;}
 #sl-save-order-icon .sl-save-order-lbl{font-family:system-ui,-apple-system,Roboto,sans-serif;font-size:14px;font-weight:800;color:#04261c;}
 .gc-name .gc-phone{display:block;font-size:10.5px;opacity:.85;font-weight:400;}
@@ -25173,7 +25174,7 @@ function _ootPopMenu(btn, key, items){
   if(open) return;
   var m = document.createElement('div');
   m.className = 'cal-ev-menu'; m.setAttribute('role', 'menu'); m.setAttribute('data-for', String(key));
-  items.forEach(function(it){
+  items.filter(Boolean).forEach(function(it){
     var b = document.createElement('button'); b.type = 'button'; b.className = 'cal-ev-item ' + (it.cls || '');
     b.innerHTML = _ootE(it.label) + (it.sub ? '<small class="cal-ev-sub">' + _ootE(it.sub) + '</small>' : '');
     if(it.danger) b.style.color = '#ff7180';
@@ -30672,10 +30673,15 @@ function _ootRehSubmitForm(btn){
  * After an edit: record the organizer's answers for the dates they changed (matched by date and time), keeping their
  * answers on unchanged dates. Only when every date then has an answer (a vote is all dates or none).
  */
-function _ootRehAnswerAfterEdit(st, id, mineFor){
+function _ootRehAnswerAfterEdit(st, id, mineFor, tries){
   var R = window.OOT_REHEARSAL;
   var p = st.get ? st.get(id) : (proposals || []).find(function(x){ return String(x.id) === String(id); });
-  if(!p) return Promise.resolve(false);
+  // The edited dates reach this phone's copy a moment after the save: wait for them (up to ~4 s).
+  var landed = p && mineFor.every(function(m){ return (p.options || []).some(function(o){ return o.date === m.date; }); });
+  if(!landed){
+    if((tries || 0) > 20) return Promise.resolve(false);
+    return new Promise(function(r){ setTimeout(r, 200); }).then(function(){ return _ootRehAnswerAfterEdit(st, id, mineFor, (tries || 0) + 1); });
+  }
   var have = R.answersFor(p, ME), answers = {};
   var complete = (p.options || []).every(function(o){
     var m = mineFor.find(function(x){ return x.date === o.date && x.startTime === (o.startTime || '') && x.endTime === (o.endTime || ''); });
@@ -31947,7 +31953,7 @@ function _ootOpenSetlistFromChat(slId){
   var sl = (sets || []).find(function(x){ return String(x.id) === String(slId); });
   try { go('sets', document.getElementById('tb-sets')); } catch(e){}   // (resets Setlists to its list)
   window._expandedSetlistId = sl ? sl.id : null;
-  setTimeout(function(){ try { rSets(); } catch(e){} var el = document.querySelector('[data-setlist-id="' + String(slId).replace(/"/g, '') + '"]'); if(el && el.scrollIntoView) el.scrollIntoView({ block: 'start' }); }, 120);
+  setTimeout(function(){ try { rSets(); } catch(e){} var el = document.querySelector('#sll .expanded-setlist-header'); if(el && el.scrollIntoView) el.scrollIntoView({ block: 'start' }); }, 120);
 }
 function _ootOpenGigWhenLoaded(gigId, tries){
   var ev = (events || []).find(function(e){ return String(e.id) === String(gigId); });
@@ -40323,7 +40329,7 @@ function toggleExpandedSetlistMenu(ev, setId, opts){
       openSetlistRemoveSongMenu(s.id);
     }, 0);
   };
-  sheet.appendChild(removeBtn);
+  if((s.songs || []).length) sheet.appendChild(removeBtn);   // nothing to remove from an empty setlist
 
   var shareBtn = document.createElement('button');
   shareBtn.type = 'button';
@@ -40377,7 +40383,9 @@ function toggleExpandedSetlistMenu(ev, setId, opts){
     closeExpandedSetlistMenu();
     setTimeout(function(){ _r635DeleteSetlist(s.id); }, 0);
   };
-  sheet.appendChild(deleteBtn);
+  // A musician deletes only a setlist they made (rules: setlist.delete); otherwise Delete isn't offered.
+  var _mayDeleteSl = !_ootIsBandMode() || _ootIsBandAdmin() || String(s.createdBy || '') === String(ME);
+  if(_mayDeleteSl) sheet.appendChild(deleteBtn);
 
   wrap.appendChild(sheet);
   document.body.appendChild(wrap);
@@ -40579,7 +40587,8 @@ function toggleSongsMenu(ev){
     }
   }
   sheet.appendChild(voteBtn);
-  sheet.appendChild(btn('Delete Songs', 'Select multiple songs to remove', '🗑', function(){
+  // Deleting songs is the owners' and admins' (rules): a musician isn't offered it.
+  if(!_ootIsBandMode() || _ootIsBandAdmin()) sheet.appendChild(btn('Delete Songs', 'Select multiple songs to remove', '🗑', function(){
     try { openDeleteSongsModal(); } catch(e){ console.warn('[r396 delete songs] open failed', e); toast('Delete Songs could not be opened', {tone:'error'}); }
   }));
   sheet.appendChild(btn('Share Library', 'Export or share the song list', '⇧', function(){ exportData('songs'); }));
@@ -44824,7 +44833,7 @@ function rContacts() {
       actionRow.appendChild(_ootPopKebab('Contact options: ' + (c.name || ''), (function(contact){ return function(btn){
         _ootPopMenu(btn, 'ct-' + contact.id, [
           { label: '✎ Edit contact', cls: 'oot-contact-edit', fn: function(){ openEditContactModal(contact); } },
-          { label: '🗑 Delete contact…', cls: 'oot-contact-delete', danger: true, fn: function(){
+          (_ootIsBandMode() && !_ootIsBandAdmin()) ? null : { label: '🗑 Delete contact…', cls: 'oot-contact-delete', danger: true, fn: function(){
             appConfirm({title:'Delete ' + (contact.name || 'this contact') + '?', message:'Remove "' + (contact.name || 'this contact') + '"' + (contact.role ? ' (' + contact.role + ')' : '') + ' from the band\'s contacts? This can\'t be undone.', okLabel:'DELETE', cancelLabel:'KEEP IT'}).then(function(ok){
               if(ok){
                 var pDelC = _ootBandWrite(function(){ return _ootBandScopedCollection('contacts').doc(String(contact.id)).delete(); }, 'contact');
@@ -46303,7 +46312,7 @@ function getSetDuration(songs){
 function _ootSongEditorMode(mode){
   var add = mode === 'add';
   var sv = document.getElementById('si-save-btn'); if(sv) sv.textContent = add ? 'Add song' : 'Save changes';
-  var more = document.getElementById('si-more'); if(more) more.style.display = add ? 'none' : '';
+  var more = document.getElementById('si-more'); if(more) more.hidden = !!(add || (_ootIsBandMode() && !_ootIsBandAdmin()));   // Delete song… is the owners' and admins'
   var lbl = document.getElementById('si-edit-label'); if(lbl) lbl.textContent = add ? 'SONG DETAILS' : 'EDIT DETAILS';
 }
 function _ootSongMore(btn){
@@ -46537,7 +46546,15 @@ function _ootEditorOpened(ev, kind){
   var r = _ootEditReturn && String(_ootEditReturn.id) === String(ev.id) ? _ootEditReturn : null;
   _ootEditorCtx = { id: ev.id, kind: kind, ev: ev, to: r ? (r.to || 'drawer') : 'details' };
   // What the form said when it opened: closing an unchanged form returns at once; edits ask first.
-  setTimeout(function(){ if(_ootEditorCtx && String(_ootEditorCtx.id) === String(ev.id)) _ootEditorCtx.snap = _ootEditorSnapshot(); }, 0);
+  // Taken at once, then again once the time fields have formatted their values — unless the person already typed.
+  var ctx = _ootEditorCtx;
+  setTimeout(function(){
+    if(_ootEditorCtx !== ctx) return;
+    ctx.snap = _ootEditorSnapshot();
+    var body = document.getElementById('gd-body');
+    if(body) body.addEventListener('input', function(){ ctx.touched = true; }, { once: true, capture: true });
+    setTimeout(function(){ if(_ootEditorCtx === ctx && !ctx.touched) ctx.snap = _ootEditorSnapshot(); }, 350);
+  }, 0);
 }
 /** Every field in the open editor (inputs, text areas, the agenda's song list), as one string. */
 function _ootEditorSnapshot(){

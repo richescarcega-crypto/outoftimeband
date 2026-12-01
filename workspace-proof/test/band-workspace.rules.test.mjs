@@ -1078,6 +1078,12 @@ describe('R16 gig changes, notices and acknowledgments', () => {
     const db = dbAs(member);
     return G.apply({ db, bandId: NEON, gigId: 'g1', expectLastChangeId: opts.expect || null, built: b, gigUpdate: { loadin: '5:00 PM' }, supersedeNotices: opts.supersede || [] });
   }
+  // The band's roster profiles (named seeding): a notice may only go to someone active on it.
+  beforeEach(async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      for (const m of Object.values(MEMBERS)) await ctx.firestore().doc(`bands/${m.bandId}/members/${m.memberId}`).set({ name: m.displayName, status: m.status });
+    });
+  });
   test('R16.1 owners/admins make a change with its notices in one write; members and other bands cannot', async () => {
     const r = await send(OWNER, built('c1', [A.memberId, B.memberId]));
     assert.equal(r.applied, true);
@@ -1116,6 +1122,24 @@ describe('R16 gig changes, notices and acknowledgments', () => {
     assert.equal(r.applied, true);
     const stale = await send(OWNER, built('c3', [A.memberId]), { expect: 'c1' });
     assert.ok(stale.conflict && stale.conflict.id === 'c2', 'a change made from an out-of-date screen is refused');
+  });
+  test('R16.4 roster: no new notice for someone removed from the band; leaders record each notice\'s phone-alert outcome', async () => {
+    await send(OWNER, built('c1', [A.memberId, B.memberId]));
+    // What reached each phone: leaders record it; the recipient can't; only known values.
+    await assertSucceeds(dbAs(OWNER).doc(P(NEON, 'gigNotices/c1__' + A.memberId)).update({ phone: 'sent', phoneAt: 2 }));
+    await assertSucceeds(dbAs(ADMIN).doc(P(NEON, 'gigNotices/c1__' + B.memberId)).update({ phone: 'unavailable', phoneAt: 2 }));
+    await assertFails(dbAs(A).doc(P(NEON, 'gigNotices/c1__' + A.memberId)).update({ phone: 'sent', phoneAt: 3 }), 'not the recipient');
+    await assertFails(dbAs(OWNER).doc(P(NEON, 'gigNotices/c1__' + A.memberId)).update({ phone: 'delivered!', phoneAt: 3 }), 'only sent / unavailable / not-set-up / failed');
+    // B is removed (seeded: roster status, as Remove from band writes it with the membership); a later change can't reach B.
+    await testEnv.withSecurityRulesDisabled(async (ctx) => { await ctx.firestore().doc(P(NEON, 'members/' + B.memberId)).set({ status: 'removed' }, { merge: true }); });
+    await assertFails(send(OWNER, built('c2', [A.memberId, B.memberId]), { expect: 'c1' }), 'a notice for a removed musician is refused');
+    assert.equal((await send(OWNER, built('c3', [A.memberId]), { expect: 'c1' })).applied, true, 'the remaining musician still gets it');
+  });
+  test('R16.5 invitations may say who they are for (at most 60 characters); only leaders create them', async () => {
+    const inv = (forName) => Object.assign({ bandId: NEON, bandName: 'Neon', invitedByName: 'Owner', createdBy: OWNER.memberId, createdAt: Date.now(), expiresAt: Date.now() + 86400000, status: 'active', role: 'member' }, forName == null ? {} : { forName });
+    await assertSucceeds(dbAs(OWNER).doc(P(NEON, 'invites/tok-for-dana-0123456789ab')).set(inv('Dana (drums)')));
+    await assertFails(dbAs(OWNER).doc(P(NEON, 'invites/tok-for-long-0123456789ab')).set(inv('x'.repeat(61))));
+    await assertFails(dbAs(A).doc(P(NEON, 'invites/tok-by-member-0123456789')).set(Object.assign(inv('Sam'), { createdBy: A.memberId })), 'members don\'t invite');
   });
 });
 

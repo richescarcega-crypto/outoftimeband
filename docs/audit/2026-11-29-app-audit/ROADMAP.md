@@ -1017,3 +1017,17 @@ Built on `claude/peaceful-maxwell-hw7kjr`. Local emulators, fictional people. De
   - CLEAN-G1: "Discard changes?" in the event editor
   - CLEAN-G2: member-card editing in private bands
   - RF-G1: the editor's own answer after a proposal edit
+
+## 17. Manage the band and reach the right musicians (2026-12-01)
+- **Done (emulated, RM1 / PB1 / MW1):**
+  - Roster: invitations pending / accepted, roles, edit, remove.
+  - Save and tell to the right musicians: sent, acknowledged and phone alerts unavailable, told apart.
+  - The alert opens the right gig in the right band.
+  - Nudges use the same path.
+  - A populated practice band to test with.
+  - Menus checked by role.
+- **Needs Rich:**
+  - the one-time staging push setup (OneSignal staging app + Cloudflare Worker);
+  - a second staging login;
+  - a real locked-phone alert (NOTIFY-P1).
+- **DEFERRED: Google / Apple / Outlook calendar subscriptions.** A subscribed feed would update automatically. Until then, "Download calendar file" is a one-time copy and says so.
