@@ -216,7 +216,7 @@ test('RF1 rehearsal coordination: propose two dates → yes / can\'t any / no an
   // A double tap sends once.
   await page.locator('#reh-sheet .reh-send-reminders').dblclick();
   const t = await waitForToast(page, (x) => x.text.startsWith('Nudge sent'));
-  assert.equal(t.text, 'Nudge sent to Lee · Skipped Kim (already responded)');
+  assert.equal(t.text, 'Nudge sent to Lee · Skipped Kim (already responded) (in the app; phone alerts aren\'t set up in this version)');
   let outbox = null;
   await testEnv.withSecurityRulesDisabled(async (ctx) => { outbox = (await ctx.firestore().collectionGroup('reminders').get()).docs.map((x) => x.data()); });
   assert.deepEqual(outbox.map((x) => [x.mode, x.note]), [['manual', 'Need your answer by Thursday so I can book the room']], 'one nudge, to Lee, with the note');

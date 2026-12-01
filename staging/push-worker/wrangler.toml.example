@@ -1,0 +1,11 @@
+# Copy to wrangler.toml (not committed) and fill in the three plain values.
+# The OneSignal REST API key is a SECRET: set it with `npx wrangler secret put ONESIGNAL_REST_KEY`
+# (or in the Cloudflare dashboard as an encrypted variable). Never put it in this file or in chat.
+name = "oot-staging-push"
+main = "worker.mjs"
+compatibility_date = "2024-11-01"
+
+[vars]
+FIREBASE_PROJECT_ID = "<your-staging-project-id>"        # NOT outoftimeband-27c19 (the worker refuses it)
+ONESIGNAL_APP_ID = "<your-STAGING-OneSignal-app-id>"     # NOT the live app's id (refused)
+ALLOWED_ORIGIN = "https://<your-staging-project-id>.web.app"

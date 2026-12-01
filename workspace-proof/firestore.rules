@@ -459,7 +459,8 @@ service cloud.firestore {
         allow list: if hasRole(bandId, ['owner', 'admin']);
         allow create: if hasRole(bandId, ['owner', 'admin'])
           && token.size() >= 20
-          && request.resource.data.keys().hasOnly(['bandId', 'bandName', 'invitedByName', 'createdBy', 'createdAt', 'expiresAt', 'status', 'role'])
+          && request.resource.data.keys().hasOnly(['bandId', 'bandName', 'invitedByName', 'createdBy', 'createdAt', 'expiresAt', 'status', 'role', 'forName'])
+          && (!('forName' in request.resource.data) || (request.resource.data.forName is string && request.resource.data.forName.size() <= 60))
           && request.resource.data.bandId == bandId
           && request.resource.data.status == 'active'
           && request.resource.data.role == 'member'
@@ -564,13 +565,19 @@ service cloud.firestore {
           && request.resource.data.by == myMemberId(bandId)
           && request.resource.data.ackAt == null && request.resource.data.readAt == null
           && request.resource.data.supersededBy == null
-          && request.resource.data.to in getAfter(/databases/$(database)/documents/bands/$(bandId)/gigChanges/$(request.resource.data.changeId)).data.recipients;
+          && request.resource.data.to in getAfter(/databases/$(database)/documents/bands/$(bandId)/gigChanges/$(request.resource.data.changeId)).data.recipients
+          // Only someone still in the band: a removed musician gets no new notices.
+          && rosterActive(bandId, request.resource.data.to);
         allow update: if activeMember(bandId) && (
             // Recipient: opened (once), and/or Got it (once).
             (resource.data.to == myMemberId(bandId)
               && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readAt', 'ackAt'])
               && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['readAt']) || resource.data.readAt == null)
               && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['ackAt']) || resource.data.ackAt == null))
+            // What happened to the phone alert for this notice (sent / unavailable / not set up), recorded by a leader.
+            || (hasRole(bandId, ['owner', 'admin'])
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['phone', 'phoneAt'])
+              && request.resource.data.phone in ['sent', 'unavailable', 'not-set-up', 'failed'])
             // Leader follow-up: only while still unacknowledged and current.
             || (hasRole(bandId, ['owner', 'admin'])
               && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['remindedAt', 'reminders', 'remindedBy'])

@@ -135,7 +135,7 @@
    */
   function voterIds(roster) {
     return (roster || []).filter(function (m) {
-      return m && (m.status == null || m.status === 'active') && m.role !== 'guest';
+      return m && (m.status == null || m.status === 'active') && m.role !== 'guest' && m.sample !== true;   // sample mates have no account
     }).map(function (m) { return str(m.id); });
   }
   /**

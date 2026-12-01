@@ -69,7 +69,7 @@
 
   /** Who should hear about it by default: active members and admins (not guests, not me). */
   function defaultRecipients(roster, me) {
-    return (roster || []).filter(function (m) { return String(m.id) !== String(me) && m.role !== 'guest' && (m.status || 'active') === 'active'; }).map(function (m) { return String(m.id); });
+    return (roster || []).filter(function (m) { return String(m.id) !== String(me) && m.role !== 'guest' && (m.status || 'active') === 'active' && m.sample !== true; }).map(function (m) { return String(m.id); });
   }
 
   /** The records for a change. opts: {changeId, gigId, gig:{title,date}, changes, recipients, note, by, now, supersedes, sourceMessageId, kind} */

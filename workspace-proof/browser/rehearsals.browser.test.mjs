@@ -420,7 +420,7 @@ test('RS3 BRAVO: Remind nonresponders previews names, skips someone who just ans
   // Double tap Send.
   await emery.page.locator('#reh-sheet .reh-send-reminders').dblclick();
   const t = await waitForToast(emery.page, (x) => x.text.startsWith('Nudge sent'));
-  assert.equal(t.text, 'Nudge sent to Finley Bravo, Gray Bravo · Skipped Dana Both (already responded)');
+  assert.equal(t.text, 'Nudge sent to Finley Bravo, Gray Bravo · Skipped Dana Both (already responded) (in the app; phone alerts aren\'t set up in this version)');
   const outbox = await listDocs(testEnv, `bands/${BRAVO}/reminders`);
   assert.deepEqual(Object.values(outbox).map((r) => [r.to, r.mode, r.createdBy, r.reminderNumber, r.push]).sort(), [['b2', 'manual', 'b1', 1, 'disabled'], ['b3', 'manual', 'b1', 1, 'disabled']]);
   // Retrying the same send (same action id, e.g. after a dropped connection) sends nothing more;

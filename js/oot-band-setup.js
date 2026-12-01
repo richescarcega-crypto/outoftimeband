@@ -99,6 +99,8 @@
     var expiresAt = now + (opts.days || INVITE_DAYS) * 24 * 3600 * 1000;
     var doc = { bandId: str(opts.bandId), bandName: str(opts.bandName), invitedByName: str(opts.inviterName), createdBy: str(opts.memberId),
       createdAt: now, expiresAt: expiresAt, status: 'active', role: 'member' };
+    var forName = str(opts.forName).trim().slice(0, 60);
+    if (forName) doc.forName = forName;   // who the leader sent it to (shown in Invitations: pending / accepted)
     return db.doc(bandPath(opts.bandId) + '/invites/' + token).set(doc).then(function () {
       return { token: token, expiresAt: expiresAt, link: opts.href ? inviteLink(opts.href, opts.bandId, token) : '' };
     });
@@ -112,6 +114,27 @@
       qs.forEach(function (d) { rows.push(Object.assign({ token: d.id }, d.data())); });
       return rows.sort(function (a, b) { return b.createdAt - a.createdAt; });
     });
+  }
+  /**
+   * Invitations with who joined through each (owners/admins can list the band's memberships):
+   * [{ ...invite, token, acceptedBy: [{ memberId, name, joinedAt, status }] }].
+   */
+  function listInvitesWithJoins(db, bandId) {
+    return Promise.all([listInvites(db, bandId), db.collection(bandPath(bandId) + '/memberships').get().then(function (qs) {
+      var rows = []; qs.forEach(function (d) { rows.push(d.data() || {}); }); return rows;
+    }, function () { return []; })]).then(function (r) {
+      return r[0].map(function (i) {
+        i.acceptedBy = r[1].filter(function (m) { return m.inviteToken && m.inviteToken === i.token; })
+          .map(function (m) { return { memberId: str(m.memberId), name: str(m.displayName), joinedAt: Number(m.joinedAt || 0), status: str(m.status || 'active') }; });
+        return i;
+      });
+    });
+  }
+  /** pending (active, nobody joined yet) · accepted · canceled · expired */
+  function invitationStatus(invite, nowMs) {
+    if (invite && invite.acceptedBy && invite.acceptedBy.length) return 'accepted';
+    var s = inviteState(invite, nowMs);
+    return s === 'active' ? 'pending' : (s === 'revoked' ? 'canceled' : s);
   }
   /** Anyone holding the link can read the invitation (band name, sender, expiry). */
   function readInvite(db, bandId, token) {
@@ -166,7 +189,7 @@
 
   return {
     INVITE_DAYS: INVITE_DAYS, newBandId: newBandId, parseJoin: parseJoin, inviteLink: inviteLink, inviteState: inviteState,
-    createBand: createBand, createInvite: createInvite, revokeInvite: revokeInvite, listInvites: listInvites,
+    createBand: createBand, createInvite: createInvite, revokeInvite: revokeInvite, listInvites: listInvites, listInvitesWithJoins: listInvitesWithJoins, invitationStatus: invitationStatus,
     readInvite: readInvite, getMembership: getMembership, joinBand: joinBand, myBands: myBands, randomToken: randomToken
   };
 });

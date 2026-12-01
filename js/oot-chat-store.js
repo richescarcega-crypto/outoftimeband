@@ -48,7 +48,8 @@
     var av = d.av || name.split(/\s+/).filter(Boolean).slice(0, 2).map(function (p) { return p.charAt(0).toUpperCase(); }).join('');
     // `order` is the band's roster order (pay splits give leftover cents in this order).
     // `role` mirrors the membership (owner/admin/member/guest); profiles without one are members.
-    return { id: String(docId), name: name, inst: d.inst || '', av: av, color: d.color || '#4a9eff', ph: '', em: '', addr: '', order: typeof d.order === 'number' ? d.order : 1e9, role: d.role || 'member', portraitAssetId: typeof d.portraitAssetId === 'string' ? d.portraitAssetId : '' };
+    return { id: String(docId), name: name, inst: d.inst || '', av: av, color: d.color || '#4a9eff', ph: '', em: '', addr: '', order: typeof d.order === 'number' ? d.order : 1e9, role: d.role || 'member', portraitAssetId: typeof d.portraitAssetId === 'string' ? d.portraitAssetId : '',
+      uid: typeof d.uid === 'string' ? d.uid : '', sample: d.sample === true, status: d.status || 'active' };
   }
 
   function tsSeconds(m) {
@@ -67,6 +68,7 @@
     var disposed = false;
     var listeners = [];
     var roster = [];             // active members, app shape
+    var former = [];             // removed members: their names stay on past messages, votes and setlists
     var rosterLoaded = false;
     var bandMsgs = null;         // array or null until loaded
     var bandRx = {};
@@ -142,12 +144,13 @@
       var rPath = access.paths.bandReactions(bandId);
       unsubs.push(s.db.collection(access.paths.roster(bandId)).onSnapshot(function (qs) {
         if (disposed) return;
-        var next = [];
+        var next = [], gone = [];
         qs.forEach(function (doc) {
           var d = doc.data() || {};
-          if (d.status && d.status !== 'active') return;
+          if (d.status && d.status !== 'active') { gone.push(memberFromRoster(doc.id, d)); return; }
           next.push(memberFromRoster(doc.id, d));
         });
+        former = gone;
         next.sort(function (a, b) { return (a.order - b.order) || a.name.localeCompare(b.name) || (a.id < b.id ? -1 : 1); });
         roster = next;
         rosterLoaded = true;
@@ -188,6 +191,7 @@
         return mine ? mine.name : (session.displayName || session.memberId);
       },
       roster: function () { return roster.slice(); },
+      formerRoster: function () { return former.slice(); },
       messages: function () {
         var all = (bandMsgs || []).slice();
         Object.keys(dm).forEach(function (pid) { all = all.concat(dm[pid].msgs); });
@@ -242,7 +246,7 @@
         unsubs = [];
         Object.keys(dm).forEach(function (pid) { dm[pid].unsubs.forEach(function (u) { try { u(); } catch (e) {} }); });
         dm = {};
-        roster = []; bandMsgs = null; bandRx = {}; pathById = {};
+        roster = []; former = []; bandMsgs = null; bandRx = {}; pathById = {};
       }
     };
   }

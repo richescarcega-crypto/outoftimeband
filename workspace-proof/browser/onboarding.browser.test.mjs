@@ -166,7 +166,7 @@ test('OB1 Rich and Mary each start a band from a blank phone; Rich invites his d
   await rich.page.click('#oot-invite .inv-copy');
   await waitForToast(rich.page, (t) => t.text.startsWith('Link copied') && isSuccess(t));
   assert.equal(await rich.page.evaluate(() => navigator.clipboard.readText()), link);
-  assert.match(await rich.page.evaluate(() => document.getElementById('oot-invite').innerText), /INVITATIONS\s+Active until/);
+  assert.match(await rich.page.evaluate(() => document.getElementById('oot-invite').innerText), /INVITATIONS\s+Pending · works until/);
   await shot(rich.page, 'ob1-invite-sheet');
   await rich.page.click('#oot-invite .inv-close');
 

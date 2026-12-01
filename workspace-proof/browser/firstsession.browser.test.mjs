@@ -130,7 +130,7 @@ test('FS1 a first-time bandleader finds every first action on screen: logo, invi
   assert.equal(await rich.page.evaluate(() => navigator.clipboard.readText()), link);
   await rich.page.click('#oot-invite .inv-close');
   await rich.page.click('#oot-mates-invite .oot-invite-btn');
-  await rich.page.waitForFunction(() => /Active until/.test(document.getElementById('oot-invite').innerText), null, { timeout: 10000 });
+  await rich.page.waitForFunction(() => /Pending · works until/.test(document.getElementById('oot-invite').innerText), null, { timeout: 10000 });
   await rich.page.click('#oot-invite .inv-close');
 
   // Contact: empty card says what a contact is; + Add Contact; cancel, then save.

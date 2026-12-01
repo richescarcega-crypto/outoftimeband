@@ -223,7 +223,7 @@ function startSender() {
     if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
     let body = '';
     req.on('data', (c) => { body += c; });
-    req.on('end', () => { got.push({ auth: req.headers.authorization || '', body: JSON.parse(body || '{}') }); res.writeHead(200, { 'Content-Type': 'application/json' }); res.end('{"ok":true}'); });
+    req.on('end', () => { got.push({ auth: req.headers.authorization || '', body: JSON.parse(body || '{}') }); const b = JSON.parse(body || '{}'); res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ ok: true, sent: b.targetExternalIds || [], unavailable: [] })); });   // answers like staging/push-worker
   });
   return new Promise((r) => srv.listen(0, '127.0.0.1', () => r({ url: 'http://127.0.0.1:' + srv.address().port + '/push', got, close: () => new Promise((c) => { srv.closeAllConnections(); srv.close(c); }) })));
 }
@@ -266,12 +266,12 @@ async function pc2(sender) {
   await rich.ctx.addInitScript((url) => { window.OOT_BAND_PUSH = { url }; }, sender.url);
   await page.reload(); await J.homeShows(page, 'Fictional Fridays');
   await moveTo(sat, '5:30 PM');
-  await waitForToast(page, (t) => t.text === 'Saved — 1 bandmate told · phone alert sent');
+  await waitForToast(page, (t) => t.text === 'Saved — 1 bandmate told in the app · phone alert sent to 1');
   assert.equal(sender.got.length, 1);
   const [m1] = sender.got;
   assert.deepEqual(m1.body.targetExternalIds, [danaId], 'only Dana: never the leader');
   assert.equal(m1.body.title, 'Fictional Fridays: Harbor Night changed');
-  assert.equal(m1.body.message, 'Date: ' + pretty(sun) + ' → ' + pretty(sat) + '\nLoad-in: 5:00 PM → 5:30 PM\nOpen the app and tap Got it.');
+  assert.equal(m1.body.message, 'Date: ' + pretty(sun) + ' → ' + pretty(sat) + '\nLoad-in: 5:00 PM → 5:30 PM\nTap to open it and tap Got it.');
   assert.equal(m1.body.data.ootCategory, 'gig-change');
   assert.equal(jwtPayload(m1.auth).user_id, richId, 'signed by the leader (the sender checks this token)');
   // Cancel Brunch Set (same Saturday) from its own ⋮: a cancel alert; Harbor Night stays on.
@@ -280,7 +280,7 @@ async function pc2(sender) {
   await page.click('.cal-ev-menu .cal-ev-cancelgig');
   await page.waitForSelector('#oot-gc .gc-save');
   await page.click('#oot-gc .gc-save');
-  await waitForToast(page, (t) => t.text === 'Gig canceled — notice sent to 1 · phone alert sent');
+  await waitForToast(page, (t) => t.text === 'Gig canceled — notice sent to 1 in the app · phone alert sent to 1');
   const m2 = sender.got[1].body;
   assert.equal(m2.title, 'Fictional Fridays: Brunch Set is canceled');
   assert.match(m2.message, new RegExp('^' + pretty(sat) + ' · Fictional Diner'));
