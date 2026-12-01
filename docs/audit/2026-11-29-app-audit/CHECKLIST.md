@@ -1510,3 +1510,32 @@ Phone push and email need the live notification services, which are not configur
   - When Rich adds Second Set: Sam's conflict names Rich and the time, never the appointment.
 - [ ] **AG-1:** Rich approves the Agenda layout before it replaces the default.
 - [ ] **PRIV-1:** the busy interval isn't drawn on the month grid yet; it shows in Agenda and conflicts only.
+
+## Calendar: Month | Agenda as one calendar (CV-*, 2026-12-01, approved on Rich's Galaxy)
+
+**Reproduced from Rich's report:**
+- **CV-1:** an Only me appointment for Dec 2 showed in Agenda but not when tapping Dec 2 in Month. Month never read personal entries.
+- **CV-2:** in Upcoming, the last event sat behind the All Events bar and swiping didn't bring it up. The Calendar screen is locked against scrolling, and All Events and Rehearsal Proposals are pinned above the tabs.
+- **CV-3:** typing `12` in the personal form's From field stayed "12". It didn't use the time mask the gig and rehearsal forms use.
+
+**Fixed:**
+- **Month and Agenda are two views of one calendar.** Month shows on the first visit, this phone remembers the last view, and the selected date carries across: Agenda marks its circle and scrolls to it, and Month reopens on that date.
+- **Personal entries in Month, for the owner only:**
+  - a lavender **calendar-with-person** marker in the date cell, beside the gig and rehearsal markers
+  - in the day's details in time order with the same icon and **🔒 Only me**
+  - the same icon in Agenda and in the calendar key ("Personal")
+  - opened and edited from either view; both update after a move or delete
+  - nobody else's phone ever loads these entries; their Month, Agenda and counts show nothing
+- **Agenda's list scrolls on its own** and ends above Rehearsal Proposals and the tabs. The final row is fully visible and tappable, ending with "That's everything coming up." Back from an event returns to the same scroll position.
+- **All Events is retired in private bands:**
+  - Agenda has the event types and filters, Upcoming and Past, and a **⋮** with Share All Events and Filter Events.
+  - The Month grid gets the bar's room back.
+- **Personal From and To** use the shared time mask: `12` gives 12:00 PM, `2` gives 2:00 PM, `12 AM` stays midnight, `7:30 AM` keeps its morning. Values are stored as shown.
+
+**Test CV1** follows Rich's Galaxy walkthrough:
+- Galaxy width with Chrome's bar, plus larger text (page zoom 130%).
+- Upcoming and Past.
+- Owner and bandmate views.
+- **Shortcuts:** a swipe in the list is Playwright's mouse wheel; Back is `page.goBack()`.
+
+- [ ] **CV-P1 (Galaxy):** Rich's December 2 appointment shows in Month on his phone; on a bandmate's phone December 2 shows nothing of it.

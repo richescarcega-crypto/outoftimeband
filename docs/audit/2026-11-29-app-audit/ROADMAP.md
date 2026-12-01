@@ -967,3 +967,15 @@ Built on `claude/peaceful-maxwell-hw7kjr`. Local emulators, fictional people. De
   - the staging OneSignal app and sender (PUSH-P1)
   - approve the Agenda as Calendar's default (AG-1)
   - the logo panel at large text (TWIN-1)
+
+## 13. Calendar finished, and what's next (2026-12-01)
+- **Done:**
+  - Month | Agenda as one calendar
+  - Personal entries in Month (owner only)
+  - All Events retired into Agenda
+  - Agenda scrolls to its last event
+  - the shared time mask on the personal form
+- **Rich's order for what's next:**
+  1. one real locked-phone notification test (PUSH-P1)
+  2. the subscribed band calendar
+- **Home twin pills:** at large text they stack and the page scrolls (TWIN-1 resolved by Rich's call).

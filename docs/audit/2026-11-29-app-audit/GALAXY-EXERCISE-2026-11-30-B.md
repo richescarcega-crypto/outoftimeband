@@ -19,7 +19,7 @@
    - Open the calendar line → **Update my calendar** → the calendar app.
    - Note whether the Saturday entry was **replaced** or whether you now have **two** entries (CAL-P1). Delete Saturday if it stayed.
 5. **The other gig is intact.** Saturday's second gig still says "In my phone calendar", with its own time.
-6. **Agenda preview.** Open the app at `/?agenda=1`, then Calendar → **Agenda**.
+6. **Agenda.** Calendar → **Agenda** (no switch needed any more).
    - *Expect:* date circles, rows in time order, filter chips, **+ Event**, Upcoming and Past.
    - Tap a row: its event opens.
    - Switch back to **Month**: the grid is unchanged.
