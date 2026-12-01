@@ -459,12 +459,15 @@ test('HC6b a musician gets no Edit or Delete on a gig (Calendar card, its ⋮, o
   assert.equal(await card.locator('.cal-ev-edit, button[aria-label="Delete event"]').count(), 0, 'no Edit or Delete on the card');
   await card.locator('.cal-ev-kebab').click();
   await s.page.waitForSelector('.cal-ev-menu');
-  assert.deepEqual(await s.page.$$eval('.cal-ev-menu .cal-ev-item', (els) => els.map((e) => e.innerText.trim())), ['↗ Share gig details'], 'the ⋮ only shares');
+  assert.deepEqual(await s.page.$$eval('.cal-ev-menu .cal-ev-item', (els) => els.map((e) => e.innerText.trim())), ['⇧ Share gig'], 'the ⋮ only shares');
   await s.page.keyboard.press('Escape');
   await s.page.mouse.click(5, 300);   // a tap outside closes the menu
   await card.locator('.cal-event-title').click();
   await s.page.waitForSelector('#gig-detail-modal.on #gd-body .r366-gig-title');
-  assert.equal(await s.page.locator('#gig-detail-modal button[aria-label="Gig options"]').count(), 0, 'its details view has no Edit/Delete menu');
+  // Its details ⋮ holds Share gig only: no Edit, no Delete for a musician.
+  await s.page.click('#gig-detail-modal button[aria-label="Gig options"]');
+  assert.deepEqual(await s.page.$$eval('#detail-action-sheet .songs-sheet-btn-label', (els) => els.map((e) => e.textContent.trim())), ['Share gig'], 'its details ⋮: no Edit/Delete');
+  await s.page.click('#detail-action-sheet .songs-sheet-x');
   await s.page.waitForTimeout(800);
   assert.deepEqual(await bandSnapshot(BAND_B), bandBefore, 'band gig unchanged');
   assert.deepEqual(await sharedSnapshot(), sharedBefore, 'shared data untouched');

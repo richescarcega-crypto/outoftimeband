@@ -118,7 +118,9 @@ test('CE1 a gig: Edit gig opens it filled in; Cancel leaves it untouched; moved 
   assert.ok(D.add && !D.bottomAdd, '+ Add event beside the date (not at the bottom)');
   assert.equal(D.cards.length, 1);
   assert.deepEqual([D.cards[0].tag, D.cards[0].title, D.cards[0].times, D.cards[0].edit, D.cards[0].kebab, D.cards[0].trash],
-    ['GIG', 'November Party', 'Load-in 5:30 PM · Sound check 6:45 PM · Show 8:00 PM', '✎ Edit gig', true, false]);
+    ['GIG', 'November Party', 'Load-in 5:30 PM · Sound check 6:45 PM · Show 8:00 PM', '', true, false]);   // no Edit pill: it's in the card's ⋮
+  assert.deepEqual((await menuItems(page, 'November Party')).map((t) => t.split(' — ')[0]).slice(0, 2), ['✎ Edit gig', '⇧ Share gig']);
+  await page.locator('#cal-drawer .cal-event-detail-card').first().locator('.cal-ev-kebab').click();   // the same ⋮ closes it
   assert.ok(D.cards[0].pills.some((p) => /November Party/.test(p)), 'View setlist shows its name once one exists: ' + D.cards[0].pills.join(' | '));
   await shot(page, 'ce1-day-details-leader');
 
@@ -182,7 +184,7 @@ test('CE1 a gig: Edit gig opens it filled in; Cancel leaves it untouched; moved 
 
   // Delete is in its ⋮, and asks by name and date; Keep it changes nothing.
   const items = await menuItems(page, 'November Party');
-  assert.deepEqual(items, ['↗ Share gig details', '⇄ Send a gig change…', '⊘ Cancel gig…', '🗑 Delete gig…']);
+  assert.deepEqual(items, ['✎ Edit gig', '⇧ Share gig', '⇄ Send a gig change…', '⊘ Cancel gig… Stays on the calendar as canceled; tells the band', '🗑 Delete gig… Removes the record (no notice)']);
   await shot(page, 'ce1-gig-menu-leader');
   await page.click('.cal-ev-menu .cal-ev-delete');
   await page.waitForSelector('#app-confirm', { state: 'visible' });
@@ -200,7 +202,7 @@ test('CE1 a gig: Edit gig opens it filled in; Cancel leaves it untouched; moved 
   const M = await drawer(dana.page);
   assert.deepEqual([M.cards[0].edit, M.cards[0].trash], ['', false], 'no Edit or Delete for a musician');
   assert.ok(M.cards[0].pills.length === 1 && /VIEW SETLIST/.test(M.cards[0].pills[0]), 'View setlist only: ' + M.cards[0].pills.join(' | '));
-  assert.deepEqual(await menuItems(dana.page, 'November Party'), ['↗ Share gig details']);
+  assert.deepEqual(await menuItems(dana.page, 'November Party'), ['⇧ Share gig']);
   await shot(dana.page, 'ce1-musician-view');
   await phoneBack(dana.page);   // closes the menu
 });
@@ -214,7 +216,7 @@ test('CE2 rehearsals: a directly booked one, edited and moved (filled in, agenda
   const reh0 = (await eventsOn(bandId)).find((e) => e.title === 'Run-through');
   await openDay(page, C);
   let D = await drawer(page);
-  assert.deepEqual([D.cards[0].tag, D.cards[0].edit], ['REHEARSAL', '✎ Edit rehearsal']);
+  assert.deepEqual([D.cards[0].tag, D.cards[0].edit], ['REHEARSAL', ''], 'Edit rehearsal is in the card\'s ⋮ (no pill)');
   await editFromCard(page);
   await page.waitForSelector('#gig-detail-modal.on #rh-date');
   const filled = await page.evaluate(() => ['rh-date', 'rh-title', 'rh-loc', 'rh-start', 'rh-end'].map((id) => document.getElementById(id).value));
@@ -276,7 +278,7 @@ test('CE2 rehearsals: a directly booked one, edited and moved (filled in, agenda
   // The leader moves it: filled in, same record, still tied to its proposal (⋮ cancels, not deletes).
   await openDay(page, E);
   D = await drawer(page);
-  assert.deepEqual(D.cards.map((c) => [c.title, c.edit]), [['Harmony Session', '✎ Edit rehearsal']]);
+  assert.deepEqual(D.cards.map((c) => [c.title, c.edit]), [['Harmony Session', '']]);
   await editFromCard(page);
   await page.waitForSelector('#gig-detail-modal.on #rh-date');
   assert.deepEqual(await page.evaluate(() => ['rh-date', 'rh-title', 'rh-loc'].map((id) => document.getElementById(id).value)), [E.key, 'Harmony Session', 'Studio B']);

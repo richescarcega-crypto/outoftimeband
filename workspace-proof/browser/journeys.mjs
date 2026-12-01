@@ -197,12 +197,12 @@ export async function editFromCard(page, card) {
 /** Details (gig or rehearsal) → its ⋮ → Edit gig / Edit rehearsal. */
 export async function editFromDetails(page) {
   await page.click('#gig-detail-modal.on #r366-gig-menu-wrap .oot-detail-kebab');
-  await page.locator('#detail-action-sheet .songs-sheet-btn', { hasText: /^Edit (gig|rehearsal)/ }).first().click();
+  await page.locator('#detail-action-sheet .songs-sheet-btn', { has: page.locator('.songs-sheet-btn-label', { hasText: /^Edit (gig|rehearsal)$/ }) }).first().click();
 }
 /** Rehearsal Details → its ⋮ → Share rehearsal (the share preview). */
 export async function shareFromDetails(page) {
   await page.click('#gig-detail-modal.on #r366-gig-menu-wrap .oot-detail-kebab');
-  await page.locator('#detail-action-sheet .songs-sheet-btn', { hasText: /^Share rehearsal/ }).first().click();
+  await page.locator('#detail-action-sheet .songs-sheet-btn', { has: page.locator('.songs-sheet-btn-label', { hasText: /^Share rehearsal$/ }) }).first().click();
   await page.waitForSelector('#oot-schedshare .ss-one');
 }
 /** A Calendar day card's ⋮ → Share (rehearsal or gig). */

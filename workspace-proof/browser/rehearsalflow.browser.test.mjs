@@ -28,7 +28,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast } from './app-page.mjs';
-import { journeys, openProposalsMenu, shareFromDetails } from './journeys.mjs';
+import { journeys, openProposalsMenu, shareFromDetails, editFromDetails } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -308,10 +308,15 @@ test('RF1 rehearsal coordination: propose two dates → yes / can\'t any / no an
   await J.toMonth(page, monthsFrom(A));
   await page.locator('#sc-cal .dc', { has: page.locator('.dn', { hasText: new RegExp('^' + A.getDate() + '$') }) }).first().click();
   await page.locator('#cal-drawer .cal-event-detail-card .cal-event-title', { hasText: 'Spring Set Run-through' }).first().click();
-  await page.waitForSelector('#gig-detail-modal.on .r366-edit-slot button');
-  const cDark = await contrast(page, '#gig-detail-modal .r366-edit-slot button');
-  assert.ok(cDark.ratio >= 4.5, 'Edit rehearsal, dark theme: ' + JSON.stringify(cDark));
+  await page.waitForSelector('#gig-detail-modal.on .r382-rh-hero');
   await shot(page, 'rf1-p-rehearsal-details-dark');
+  // Details ⋮ → Edit rehearsal: its Save changes reads clearly (the old yellow Edit pill is gone).
+  await editFromDetails(page);
+  await page.waitForSelector('#gig-detail-modal.on .oot-save-changes');
+  const cDark = await contrast(page, '#gig-detail-modal .oot-save-changes');
+  assert.ok(cDark.ratio >= 4.5, 'Save changes, dark theme: ' + JSON.stringify(cDark));
+  await phoneBack(page);   // editor → Details
+  assert.equal(await page.innerText('#gd-title'), 'Rehearsal Details');
   // Back closes details in one press.
   await phoneBack(page);
   assert.equal(await page.locator('#gig-detail-modal.on').count(), 0, 'Back: details closed');
@@ -319,11 +324,13 @@ test('RF1 rehearsal coordination: propose two dates → yes / can\'t any / no an
   await J.openTab(page, 'cal', '#sc-cal .dc');
   await page.locator('#sc-cal .dc', { has: page.locator('.dn', { hasText: new RegExp('^' + A.getDate() + '$') }) }).first().click();
   await page.locator('#cal-drawer .cal-event-detail-card .cal-event-title', { hasText: 'Spring Set Run-through' }).first().click();
-  await page.waitForSelector('#gig-detail-modal.on .r366-edit-slot button');
-  const cLight = await contrast(page, '#gig-detail-modal .r366-edit-slot button');
-  assert.ok(cLight.ratio >= 4.5, 'Edit rehearsal, light theme: ' + JSON.stringify(cLight));
+  await page.waitForSelector('#gig-detail-modal.on .r382-rh-hero');
   await shot(page, 'rf1-q-rehearsal-details-light');
-  await phoneBack(page);
+  await editFromDetails(page);
+  await page.waitForSelector('#gig-detail-modal.on .oot-save-changes');
+  const cLight = await contrast(page, '#gig-detail-modal .oot-save-changes');
+  assert.ok(cLight.ratio >= 4.5, 'Save changes, light theme: ' + JSON.stringify(cLight));
+  await phoneBack(page); await phoneBack(page);
 
   // 8. A second proposal; Rich cancels it from its ⋮ → the circle disappears, reminders stop.
   await J.openTab(page, 'cal', '#calendar-hero');
