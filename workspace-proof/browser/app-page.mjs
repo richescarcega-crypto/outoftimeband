@@ -82,7 +82,7 @@ export async function bannerText(page) {
 export async function openEditor(page, setlistName) {
   await page.locator('#sll .slc', { hasText: setlistName }).first().click();
   await page.locator('.setlist-expanded-kebab').first().click();
-  await page.locator('button.songs-sheet-btn', { hasText: 'Rename / Reorder' }).click();
+  await page.locator('button.songs-sheet-btn', { hasText: /Rename \/ Reorder|Reorder songs/ }).click();
   await page.waitForSelector('#ssl .sr .grip', { state: 'visible' });
 }
 

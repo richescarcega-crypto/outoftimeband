@@ -151,7 +151,7 @@ test('PB1 practice band: fill it, invite Dana; Songs search, scroll, album art, 
   await page.click('.setlist-edit-x-r886');
   await page.locator('#sll .slc', { hasText: 'Story Set' }).first().click();
   await page.locator('.setlist-expanded-kebab').first().click();
-  await page.locator('button.songs-sheet-btn', { hasText: 'Rename / Reorder' }).click();
+  await page.locator('button.songs-sheet-btn', { hasText: /Rename \/ Reorder|Reorder songs/ }).click();
   await page.waitForSelector('#ssl .sr .grip', { state: 'visible' });
   const STORY = ['September', 'Valerie', 'Proud Mary', 'Respect'];
   const titlesNow = () => page.$$eval('#ssl .sr', (rs, known) => rs.map((r) => known.find((k) => r.innerText.indexOf(k) >= 0) || '?'), STORY);
@@ -167,7 +167,7 @@ test('PB1 practice band: fill it, invite Dana; Songs search, scroll, album art, 
   await J.openTab(page, 'sets', '#setlists-menu-btn');
   await page.locator('#sll .slc', { hasText: 'Story Set' }).first().click();
   await page.locator('.setlist-expanded-kebab').first().click();
-  await page.locator('button.songs-sheet-btn', { hasText: 'Rename / Reorder' }).click();
+  await page.locator('button.songs-sheet-btn', { hasText: /Rename \/ Reorder|Reorder songs/ }).click();
   await page.waitForSelector('#ssl .sr .grip', { state: 'visible' });
   assert.deepEqual(await editorSongIds(page), ids1, 'reopened: the saved order');
   await page.click('#sl-save-order-icon');

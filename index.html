@@ -19030,6 +19030,20 @@ body.light.oot-band-mode .oot-sheet-card button.inv-close:not(#oot-z1):not(#oot-
 body.oot-band-mode .oot-editor-foot{position:sticky;bottom:-20px;margin:12px -20px -20px;padding:4px 20px 16px;background:linear-gradient(180deg,rgba(6,14,28,0),rgba(6,14,28,.96) 30%);z-index:2;}
 body.light.oot-band-mode .oot-editor-foot{background:linear-gradient(180deg,rgba(255,255,255,0),rgba(255,255,255,.96) 30%);}
 body.light.oot-band-mode #si-action-row #si-yt-btn{background:#fff !important;color:#1d3a6e !important;border-color:#8fa8d0 !important;box-shadow:none !important;}
+/* Set breaks: a divider, never a song (no number, art or YouTube). */
+body.oot-band-mode #ssl .sr.sr-break{display:flex;align-items:center;gap:10px;min-height:40px;padding:6px 10px !important;background:transparent !important;border:0 !important;box-shadow:none !important;}
+body.oot-band-mode #ssl .sr.sr-break .sr-break-label{flex:1;display:flex;align-items:center;gap:10px;font:800 12px/1 system-ui,-apple-system,Roboto,sans-serif;letter-spacing:1.6px;color:#f5c518;}
+body.oot-band-mode #ssl .sr.sr-break .sr-break-label::before,body.oot-band-mode #ssl .sr.sr-break .sr-break-label::after{content:'';flex:1;height:2px;background:linear-gradient(90deg,rgba(245,197,24,0),rgba(245,197,24,.75),rgba(245,197,24,0));}
+body.oot-band-mode #ssl .sr.sr-break .sr-break-remove{width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,71,87,.6);background:transparent;color:#ff6b7a;font-size:20px;line-height:1;cursor:pointer;}
+body.oot-band-mode .setlist-expanded-break{display:flex;align-items:center;gap:10px;margin:8px 4px;font:800 11px/1 system-ui,-apple-system,Roboto,sans-serif;letter-spacing:1.6px;color:#f5c518;}
+body.oot-band-mode .setlist-expanded-break::before,body.oot-band-mode .setlist-expanded-break::after{content:'';flex:1;height:2px;background:linear-gradient(90deg,rgba(245,197,24,0),rgba(245,197,24,.75),rgba(245,197,24,0));}
+body.light.oot-band-mode .setlist-expanded-break,body.light.oot-band-mode #ssl .sr.sr-break .sr-break-label{color:#8a6400;}
+#oot-breakpick .bp-list{display:flex;flex-direction:column;gap:6px;max-height:55vh;overflow-y:auto;}
+#oot-breakpick .bp-song{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid rgba(74,158,255,.4);background:rgba(10,22,40,.4);color:#e8f0ff;font:600 14px/1.2 system-ui,-apple-system,Roboto,sans-serif;text-align:left;cursor:pointer;}
+#oot-breakpick .bp-song:disabled{opacity:.4;cursor:default;}
+#oot-breakpick .bp-n{width:22px;color:#f5c518;font-weight:800;text-align:right;}
+#oot-breakpick .bp-break{margin:2px 0;text-align:center;font:800 11px/1 system-ui,-apple-system,Roboto,sans-serif;letter-spacing:1.6px;color:#f5c518;}
+body.light #oot-breakpick .bp-song{background:#fff;color:#14203a;border-color:#9fb2d4;}
 /* Song links: each choice's name above its explanation (they ran together: "LyricsOpen saved lyrics link"). */
 body.oot-band-mode .song-resource-name,body.oot-band-mode .song-resource-detail{display:block;}
 body.oot-band-mode .song-resource-name{letter-spacing:.5px;}
@@ -32496,6 +32510,53 @@ function _ootLoadPubs(setlistId){
   });
 }
 function _ootPubLabel(pub){ return pub ? 'Published rev ' + pub.rev + ' · ' + new Date(pub.at).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' · ' + (pub.byName || _ootRehName(pub.by)) : 'WORKING DRAFT — not published'; }
+/** Set breaks ("Set 2", "Encore") live in the setlist's song list as dividers: never a song, never numbered or counted. */
+/** Rename setlist (private bands): the name only; the songs and their order are untouched. */
+function _ootRenameSetlist(id){
+  var s = (sets || []).find(function(x){ return String(x.id) === String(id); }); if(!s) return;
+  appPrompt({ title: 'Rename setlist', message: 'The new name shows on Setlists, the gig and anything you share from now on.', defaultValue: s.name, placeholder: 'Setlist name', okLabel: 'SAVE CHANGES' }).then(function(name){
+    name = String(name || '').trim();
+    if(!name || name === s.name) return;
+    s.name = name;
+    Promise.resolve(saveSet(s)).then(function(ok){ if(ok !== false) toast('Renamed to "' + name + '"', {tone:'success'}); });
+    try { if(setsViewState === 'edit') rEd(); else rSets(); } catch(e){}
+  });
+}
+/** Add set break: choose the song it follows; it can be moved later in Reorder songs. Breaks are named in order: Set 2, Set 3 … */
+function _ootPickBreakSpot(s){
+  var songs = (s.songs || []).filter(function(x){ return !_ootIsBreak(x); });
+  if(songs.length < 2){ toast('Add at least two songs before a set break.', {tone:'info'}); return; }
+  var nums = _ootSongNumbers(s.songs);
+  var ov = document.getElementById('oot-breakpick'); if(ov) ov.remove();
+  ov = document.createElement('div'); ov.id = 'oot-breakpick'; ov.className = 'oot-sheet-ov'; document.body.appendChild(ov);
+  ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px"><div class="onb-brand" style="flex:1;margin:0">ADD A SET BREAK</div>' + _ootCloseBtn('bp-close') + '</div>' +
+    '<div class="onb-muted" style="margin:6px 0 10px">The break goes after the song you tap. It isn\'t a song: it isn\'t numbered or counted, and you can move it later with Reorder songs.</div>' +
+    '<div class="bp-list">' + (s.songs || []).map(function(x, i){
+      if(_ootIsBreak(x)) return '<div class="bp-break">' + _r366Esc(_ootBreakLabel(x)) + '</div>';
+      var lib = x.libId ? (library || []).find(function(l){ return String(l.id) === String(x.libId); }) : null;
+      var last = i === (s.songs.length - 1);
+      return '<button type="button" class="bp-song" data-i="' + i + '"' + (last ? ' disabled' : '') + '><span class="bp-n">' + nums[i] + '</span><span class="bp-t">After ' + _r366Esc(lib ? lib.title : (x.t || 'Song')) + '</span></button>';
+    }).join('') + '</div></div>';
+  ov.querySelector('.bp-close').onclick = function(){ ov.remove(); };
+  ov.onclick = function(e){ if(e.target === ov) ov.remove(); };
+  ov.querySelectorAll('.bp-song').forEach(function(b){ b.onclick = function(){
+    var at = Number(b.getAttribute('data-i')) + 1;
+    var list = (s.songs || []).slice();
+    list.splice(at, 0, { id: 'div-' + Date.now().toString(36), t: 'Set', divider: true, d: '', k: '', n: '', libId: null });
+    _ootNameBreaks(list);
+    s.songs = list;
+    ov.remove();
+    var after = list[at - 1], lib = after && after.libId ? (library || []).find(function(l){ return String(l.id) === String(after.libId); }) : null;
+    Promise.resolve(saveSet(s)).then(function(ok){ if(ok !== false) toast(list[at].t + ' starts after ' + (lib ? lib.title : 'that song'), {tone:'success'}); });
+    try { if(setsViewState === 'edit') rEd(); else rSets(); } catch(e){}
+  }; });
+}
+/** Set breaks are numbered by where they fall: the first is "Set 2", then "Set 3"; an Encore keeps its name. */
+function _ootNameBreaks(list){ var n = 1; (list || []).forEach(function(x){ if(_ootIsBreak(x) && !/^encore$/i.test(String(x.t || ''))){ n++; x.t = 'Set ' + n; } }); return list; }
+function _ootIsBreak(sg){ return !!(sg && sg.divider); }
+function _ootSongCount(list){ return (list || []).filter(function(x){ return !_ootIsBreak(x); }).length; }
+function _ootSongNumbers(list){ var n = 0; return (list || []).map(function(x){ return _ootIsBreak(x) ? null : ++n; }); }
+function _ootBreakLabel(sg){ return String((sg && sg.t) || 'Set break').toUpperCase(); }
 function _ootAddDivider(s, title){
   s.songs = (s.songs || []).concat([{ id: 'div-' + Date.now().toString(36), t: title, divider: true, d: '', k: '', n: '', libId: null }]);
   Promise.resolve(saveSet(s)).then(function(ok){ if(ok !== false) toast(title + ' added at the end — use Reorder to place it', {tone:'success', duration:4000}); });
@@ -40295,6 +40356,7 @@ function openSetlistRemoveSongMenu(setId){
 
   var removeOptions = sheet.querySelector('#setlist-remove-song-options-r886');
   s.songs.forEach(function(sg, idx){
+    if(_ootIsBreak(sg)) return;   // a set break is removed from the editor (its ×), not listed as a song
     var lib = (sg && sg.libId && typeof library !== 'undefined') ? library.find(function(x){ return String(x.id) === String(sg.libId); }) : null;
     var title = (lib && lib.title) || sg.t || sg.title || 'Untitled Song';
     var artist = (lib && lib.artist) || sg.artist || '';
@@ -40453,7 +40515,7 @@ function toggleExpandedSetlistMenu(ev, setId, opts){
     var _mk = function(label, sub, icon, fn){ var b = document.createElement('button'); b.type = 'button'; b.className = 'songs-sheet-btn'; b.innerHTML = '<span class="songs-sheet-btn-icon">' + icon + '</span><span style="flex:1;"><span class="songs-sheet-btn-label">' + label + '</span><span class="songs-sheet-btn-sub">' + sub + '</span></span>'; b.onclick = function(e){ e.stopPropagation(); closeExpandedSetlistMenu(); setTimeout(fn, 0); }; sheet.appendChild(b); };
     _mk('Stage setlist', 'Print or phone version, with its version on every page', '▤', function(){ _ootOpenStage(s); });
     if(_ootIsBandAdmin()) _mk('Publish for the gig', 'Send this version to the musicians and ask for Got it', '✓', function(){ _ootOpenPublish(s); });
-    _mk('Add set break', 'Adds "Set 2" at the end (then reorder)', '—', function(){ _ootAddDivider(s, 'Set ' + (1 + (s.songs || []).filter(function(x){ return x && x.divider && /^Set /.test(x.t); }).length + 1)); });
+    _mk('Add set break', 'A divider after the song you choose', '—', function(){ _ootPickBreakSpot(s); });
     _mk('Add encore', 'Adds "Encore" at the end (then reorder)', '★', function(){ _ootAddDivider(s, 'Encore'); });
   }
 
@@ -40475,7 +40537,17 @@ function toggleExpandedSetlistMenu(ev, setId, opts){
       }
     }, 0);
   };
-  if(!inEditor) sheet.appendChild(reorderBtn);
+  if(_ootIsBandMode()){
+    // Two separate actions: Rename setlist (asks for the name) and Reorder songs (drag, then Save order).
+    reorderBtn.innerHTML = '<span class="songs-sheet-btn-icon">≡</span><span style="flex:1;"><span class="songs-sheet-btn-label">Reorder songs</span><span class="songs-sheet-btn-sub">Drag songs and set breaks, then Save order</span></span>';
+    reorderBtn.setAttribute('data-action', 'reorder');
+    var renameBtn = document.createElement('button');
+    renameBtn.type = 'button'; renameBtn.className = 'songs-sheet-btn'; renameBtn.setAttribute('data-action', 'rename');
+    renameBtn.innerHTML = '<span class="songs-sheet-btn-icon">✎</span><span style="flex:1;"><span class="songs-sheet-btn-label">Rename setlist</span><span class="songs-sheet-btn-sub">Change the name "' + _r366Esc(s.name || 'Setlist') + '"</span></span>';
+    renameBtn.onclick = function(e){ e.stopPropagation(); closeExpandedSetlistMenu(); setTimeout(function(){ _ootRenameSetlist(s.id); }, 0); };
+    sheet.appendChild(renameBtn);
+    if((s.songs || []).length > 1) sheet.appendChild(reorderBtn);
+  } else if(!inEditor) sheet.appendChild(reorderBtn);
 
   var deleteBtn = document.createElement('button');
   deleteBtn.type = 'button';
@@ -40553,10 +40625,13 @@ function _buildAllSetlistsText(){
       var mm = Math.floor(totalSecs/60), ss = totalSecs%60;
       lines.push('  Duration: ' + mm + ':' + (ss<10?'0':'') + ss);
     }
-    lines.push('  Songs: ' + (s.songs ? s.songs.length : 0));
+    lines.push('  Songs: ' + _ootSongCount(s.songs));
     lines.push('');
     if(s.songs && s.songs.length){
+      var _nums = _ootSongNumbers(s.songs);
       s.songs.forEach(function(sg, i){
+        if(_ootIsBreak(sg)){ lines.push('    — ' + _ootBreakLabel(sg) + ' —'); return; }
+        i = _nums[i] - 1;
         var lib = (sg && sg.libId && typeof library !== 'undefined') ? library.find(function(x){return String(x.id) === String(sg.libId);}) : null;
         var title = lib ? (lib.title || '') : ((sg && (sg.t || sg.title)) || 'Untitled Song');
         var artist = lib ? (lib.artist || '') : ((sg && sg.artist) || '');
@@ -41715,7 +41790,7 @@ function rSets() {
         '<div style="display:flex;align-items:center;gap:10px;font-size:11px;color:#8aa8d6;">'+
           '<span style="display:inline-flex;align-items:center;gap:4px;">'+
             '<span style="display:inline-block;width:5px;height:5px;border-radius:50%;background:'+stripe+';opacity:.8;"></span>'+
-            s.songs.length+' song'+(s.songs.length===1?'':'s')+
+            _ootSongCount(s.songs)+' song'+(_ootSongCount(s.songs)===1?'':'s')+
           '</span>'+
           (durStr?'<span style="display:inline-flex;align-items:center;gap:4px;color:#aaa;"><span style="font-size:10px;">&#9201;</span>'+durStr+'</span>':'')+
         '</div>'+
@@ -41758,7 +41833,11 @@ function rSets() {
         panel.innerHTML = '<div style="font-size:12px;color:#8aa8d6;font-style:italic;">No songs in this setlist yet.</div>';
       } else {
         var html = '';
+        var _expNums = _ootSongNumbers(s.songs);
         s.songs.forEach(function(sg, i){
+          // A set break is a divider: no number, no album art, no YouTube.
+          if(_ootIsBreak(sg)){ html += '<div class="setlist-expanded-break" role="separator" data-break="' + _escAttr(sg.id) + '"><span>' + _r366Esc(_ootBreakLabel(sg)) + '</span></div>'; return; }
+          i = _expNums[i] - 1;
           var libSong = sg.libId ? library.find(function(l){return String(l.id)===String(sg.libId);}) : null;
           var songTitle = String(libSong ? libSong.title : (sg.t || 'Untitled Song')).trim();
           var songArtist = String(libSong ? (libSong.artist||'') : (sg.artist || '')).trim();
@@ -42168,7 +42247,7 @@ function rEd() {
       '<button type="button" class="setlist-edit-x-r886'+(_ootIsBandMode()?' oot-x':'')+'" onclick="'+(_ootIsBandMode()?'_ootSetlistEditorClose()':'clEd()')+'" aria-label="Close and return to setlists">×</button>'+
       '<div class="setlist-edit-star-r886">✨</div>'+
       '<div class="setlist-edit-title-r886" style="background:'+_slPal.gradient+';-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;text-shadow:0 0 18px '+_slPal.glow+';">'+s.name+'</div>'+
-      '<div class="setlist-edit-sub-r886">'+s.songs.length+' songs'+durStr+'</div>'+
+      '<div class="setlist-edit-sub-r886">'+_ootSongCount(s.songs)+' songs'+durStr+'</div>'+
       (reorderMode && !_ootIsBandMode() ? '<button id="sl-save-order-icon" class="setlist-edit-save-r887" onclick="finishSetlistReorderAndReturn()" type="button" title="Save order" aria-label="Save order"><span class="setlist-save-check-r887" aria-hidden="true">✓</span><span class="sl-save-order-lbl">Save order</span></button>' : '<span class="setlist-edit-save-spacer-r886" aria-hidden="true"></span>')+
     '</div>'+
     '<div class="setlist-edit-controls-r886">'+
@@ -42210,10 +42289,25 @@ function rEd() {
     }, 0);
   }
 
+  var _edNums = _ootSongNumbers(s.songs);
   s.songs.forEach(function(sg, i){
     var div = document.createElement('div');
     div.className = 'sr';
     div.setAttribute('data-song-id', sg.id);
+    // A set break: a divider row you can drag (≡) and remove (×) — no number, album art or YouTube.
+    if(_ootIsBreak(sg)){
+      div.className = 'sr sr-break';
+      div.setAttribute('role', 'separator');
+      var bGrip = document.createElement('div'); bGrip.className = 'grip'; bGrip.innerHTML = '&#8801;'; bGrip.style.display = reorderMode ? 'flex' : 'none'; bGrip.title = 'Hold to drag';
+      var bLbl = document.createElement('div'); bLbl.className = 'sr-break-label'; bLbl.textContent = _ootBreakLabel(sg);
+      var bRm = document.createElement('button'); bRm.type = 'button'; bRm.className = 'sr-break-remove'; bRm.setAttribute('aria-label', 'Remove ' + (sg.t || 'set break')); bRm.textContent = '×';
+      bRm.onclick = function(e){ e.stopPropagation(); appConfirm({ title: 'Remove ' + (sg.t || 'set break') + '?', message: 'The songs stay in the setlist, in the same order.', okLabel: 'REMOVE' }).then(function(ok){ if(ok) rmS(sg.id); }); };
+      div.appendChild(bGrip); div.appendChild(bLbl); div.appendChild(bRm);
+      if(_ootIsBandMode()) _ootInitPointerDrag(div, bGrip); else { initSongDrag(div, bGrip); initSongTouch(div, bGrip); }
+      bGrip.addEventListener('mousedown', function(){ div.draggable = true; });
+      container.appendChild(div);
+      return;
+    }
 
     if(eSID===sg.id){
       // Edit mode - no drag handle
@@ -42251,7 +42345,7 @@ function rEd() {
 
       var numDiv = document.createElement('div');
       numDiv.className = 'sn';
-      numDiv.textContent = i+1;
+      numDiv.textContent = _edNums[i];
 
       var textDiv = document.createElement('div');
       textDiv.style.cssText = 'flex:1;min-width:0;';
@@ -42335,8 +42429,8 @@ function rEd() {
       div.addEventListener('dragend', function(){ div.draggable = false; });
       initSongDrag(div, grip);
 
-      // Touch drag
-      initSongTouch(div, grip);
+      // Touch drag (private bands: pointer events, so a tap never leaves a floating row behind)
+      if(_ootIsBandMode()) _ootInitPointerDrag(div, grip); else initSongTouch(div, grip);
     }
     container.appendChild(div);
   });
@@ -42352,7 +42446,7 @@ function initSongDrag(div, grip){
     div.classList.remove('dragging');
     div.draggable = false;
     document.querySelectorAll('.sr').forEach(function(r){ r.classList.remove('drag-over'); });
-    saveSongOrder();
+    if(_ootIsBandMode()) _ootRenumberSetlistRows(); else saveSongOrder();   // private bands: Save order saves
   });
   div.addEventListener('dragover', function(e){
     e.preventDefault();
@@ -42412,6 +42506,13 @@ function initSongTouch(div, grip){
     if(targetRow && targetRow !== div) targetRow.classList.add('drag-over');
   }, {passive:true});
 
+  // A cancelled touch (the phone took it for a scroll) leaves no floating row and no locked scrolling.
+  grip.addEventListener('touchcancel', function(){
+    if(scrollEl) scrollEl.style.overflow = '';
+    if(clone && clone.parentNode){ clone.parentNode.removeChild(clone); } clone = null;
+    div.classList.remove('dragging');
+    document.querySelectorAll('.sr').forEach(function(r){ r.classList.remove('drag-over'); });
+  });
   grip.addEventListener('touchend', function(e){
     e.stopPropagation();
     if(scrollEl) scrollEl.style.overflow = '';
@@ -42445,7 +42546,7 @@ function saveSongOrder(){
     var song = s.songs.find(function(sg){ return String(sg.id)===String(id); });
     if(song) newOrder.push(song);
   });
-  s.songs = newOrder;
+  s.songs = _ootIsBandMode() ? _ootNameBreaks(newOrder) : newOrder;
   var pendingSave = saveSet(s);
   // Update just the position numbers without rebuilding - Firebase listener will sync
   var numDivs = container.querySelectorAll('.sn');
@@ -42453,8 +42554,99 @@ function saveSongOrder(){
   return pendingSave;
 }
 
-/** × or Back on the setlist editor (private bands). */
-function _ootSetlistEditorClose(){ clEd(); }
+/** Song numbers in the editor after a move (set breaks are not numbered). */
+function _ootRenumberSetlistRows(){
+  var n = 0;
+  Array.prototype.forEach.call(document.querySelectorAll('#ssl .sr'), function(r){ var sn = r.querySelector('.sn'); if(r.classList.contains('sr-break')) return; n++; if(sn) sn.textContent = n; });
+}
+/** The order shown in the editor (ids), and whether it differs from the saved setlist. */
+function _ootEditorOrder(){ return Array.prototype.map.call(document.querySelectorAll('#ssl .sr'), function(r){ return String(r.getAttribute('data-song-id')); }); }
+function _ootReorderDirty(){
+  var s = (sets || []).find(function(x){ return x.id == aSL; });
+  if(!s || !reorderMode) return false;
+  return _ootEditorOrder().join('|') !== (s.songs || []).map(function(x){ return String(x.id); }).join('|');
+}
+/**
+ * Touch drag for the setlist editor (private bands), on pointer events:
+ *  - a tap or a scroll that starts on ≡ never creates the floating row (it appears only after the finger moves 6 px);
+ *  - lifting the finger drops the row where the gap is; a cancelled touch always removes the floating row;
+ *  - holding near the top or bottom of the list scrolls it, and the page itself never scrolls under the drag.
+ * The new order is saved by Save order (and × / Back ask before discarding it).
+ */
+function _ootInitPointerDrag(div, grip){
+  var st = null;
+  var list = function(){ return document.getElementById('ssl'); };
+  var cleanup = function(){
+    if(!st) return;
+    if(st.clone && st.clone.parentNode) st.clone.parentNode.removeChild(st.clone);
+    if(st.timer) clearInterval(st.timer);
+    div.classList.remove('dragging');
+    Array.prototype.forEach.call(document.querySelectorAll('#ssl .sr.drag-over'), function(r){ r.classList.remove('drag-over'); });
+    st = null;
+  };
+  var targetRow = function(){
+    if(!st) return null;
+    if(st.clone) st.clone.style.display = 'none';
+    var el = document.elementFromPoint(st.x, st.y);
+    if(st.clone) st.clone.style.display = '';
+    return el ? el.closest('#ssl .sr') : null;
+  };
+  grip.addEventListener('pointerdown', function(e){
+    if(e.pointerType === 'mouse' || !reorderMode) return;
+    e.stopPropagation();
+    cleanup();
+    st = { id: e.pointerId, y0: e.clientY, y: e.clientY, x: e.clientX, dragging: false };
+    try { grip.setPointerCapture(e.pointerId); } catch(_){}
+  });
+  grip.addEventListener('pointermove', function(e){
+    if(!st || e.pointerId !== st.id) return;
+    st.y = e.clientY; st.x = e.clientX;
+    if(!st.dragging){
+      if(Math.abs(e.clientY - st.y0) < 6) return;
+      st.dragging = true;
+      var r = div.getBoundingClientRect();
+      st.off = st.y0 - r.top;
+      st.clone = div.cloneNode(true);
+      st.clone.classList.add('setlist-reorder-drag-clone-r888');
+      st.clone.removeAttribute('data-song-id');
+      Array.prototype.forEach.call(st.clone.querySelectorAll('.song-youtube-btn,.setlist-expanded-yt'), function(b){ b.remove(); });
+      st.clone.style.cssText = 'position:fixed;left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;z-index:9999;pointer-events:none;opacity:.9;border-radius:10px;box-shadow:0 12px 30px rgba(0,0,0,.55);';
+      document.body.appendChild(st.clone);
+      div.classList.add('dragging');
+      st.timer = setInterval(function(){
+        if(!st) return;
+        var L = list(); if(!L) return;
+        var b = L.getBoundingClientRect();
+        // Only toward where the finger is heading: picking up a song near the bottom doesn't scroll the list away.
+        if(st.y < b.top + 48 && st.y < st.y0 - 12) L.scrollTop -= 10; else if(st.y > b.bottom - 48 && st.y > st.y0 + 12) L.scrollTop += 10;
+      }, 16);
+    }
+    st.clone.style.top = (e.clientY - st.off) + 'px';
+    var t = targetRow();
+    Array.prototype.forEach.call(document.querySelectorAll('#ssl .sr.drag-over'), function(r){ if(r !== t) r.classList.remove('drag-over'); });
+    if(t && t !== div) t.classList.add('drag-over');
+  });
+  grip.addEventListener('pointerup', function(e){
+    if(!st || e.pointerId !== st.id) return;
+    if(st.dragging){
+      var t = targetRow(), L = list();
+      if(t && t !== div && L){
+        // The half of the row under the finger decides: top half → before it, bottom half → after it.
+        var tb = t.getBoundingClientRect();
+        if(st.y < tb.top + tb.height / 2) L.insertBefore(div, t); else L.insertBefore(div, t.nextSibling);
+        _ootRenumberSetlistRows();
+      }
+    }
+    cleanup();
+  });
+  grip.addEventListener('pointercancel', cleanup);
+  grip.addEventListener('lostpointercapture', function(){ if(st && !st.dragging) cleanup(); });
+}
+/** × or Back on the setlist editor (private bands): an unsaved new order asks first. */
+function _ootSetlistEditorClose(){
+  if(!_ootReorderDirty()){ clEd(); return; }
+  appConfirm({ title: 'Discard the new order?', message: 'You moved songs but didn\'t tap Save order. Discard keeps the setlist as it was.', okLabel: 'DISCARD', cancelLabel: 'KEEP EDITING', destructive: true }).then(function(ok){ if(ok) clEd(); });
+}
 function finishSetlistReorderAndReturn(){
   var pendingSave = null;
   if(reorderMode){
@@ -42782,9 +42974,12 @@ function _buildSetlistTextExportById(slId){
   text += '━━━━━━━━━━━━━━━━━━━━━━\n';
   text += String(s.name || 'Setlist').toUpperCase() + '\n';
   if(totalSecs > 0 && typeof formatDuration === 'function') text += 'Total time: ' + formatDuration(totalSecs) + '\n';
-  text += 'Songs: ' + ((s.songs || []).length) + '\n';
+  text += 'Songs: ' + _ootSongCount(s.songs) + '\n';
   text += '━━━━━━━━━━━━━━━━━━━━━━\n\n';
+  var _tNums = _ootSongNumbers(s.songs);
   (s.songs || []).forEach(function(sg,i){
+    if(_ootIsBreak(sg)){ text += '\n— ' + _ootBreakLabel(sg) + ' —\n'; return; }
+    i = _tNums[i] - 1;
     var lib = (sg && sg.libId && typeof library !== 'undefined') ? library.find(function(x){ return String(x.id) === String(sg.libId); }) : null;
     var det = (sg && sg.libId && typeof songDetails !== 'undefined') ? (songDetails[String(sg.libId)] || {}) : {};
     var title = lib ? (lib.title || '') : ((sg && (sg.t || sg.title)) || 'Untitled Song');
@@ -42939,7 +43134,7 @@ function _buildShareSummary(shareType){
     var slId = shareType.split(':')[1];
     var sl = (typeof sets !== 'undefined' && sets) ? sets.find(function(s){return String(s.id)===String(slId);}) : null;
     var slName = sl ? (sl.name || 'Setlist') : 'Setlist';
-    var slCount = sl && sl.songs ? sl.songs.length : 0;
+    var slCount = sl && sl.songs ? _ootSongCount(sl.songs) : 0;
     return '\u{1F3B6} Setlist "' + slName + '" shared \u2014 ' + slCount + ' song' + (slCount===1?'':'s') + '. Open the Setlists tab to view.';
   }
   if(shareType === 'setlists'){
@@ -43180,7 +43375,10 @@ function _genICSEvents(){
 // Generate CSV for setlist
 function _genCSVSetlist(s){
   var rows = [['#','Title','Artist','Key','Lead Vocal','BPM','Duration','Notes']];
+  var _cNums = _ootSongNumbers(s.songs);
   s.songs.forEach(function(sg, i){
+    if(_ootIsBreak(sg)){ rows.push(['', '— ' + _ootBreakLabel(sg) + ' —', '', '', '', '', '', '']); return; }
+    i = _cNums[i] - 1;
     var libSong = sg.libId ? library.find(function(l){return l.id===sg.libId;}) : null;
     var det = sg.libId ? (songDetails[String(sg.libId)]||{}) : {};
     rows.push([
@@ -43194,6 +43392,8 @@ function _genCSVSetlist(s){
       sg.n || ''
     ]);
   });
+  // Private bands: the same file format as the Pay spreadsheet (UTF-8 mark so Excel and Sheets read "—" and "·", CRLF, final line break).
+  if(_ootIsBandMode()) return '\uFEFF' + rows.map(function(r){ return r.map(_csvEscape).join(','); }).join('\r\n') + '\r\n';
   return rows.map(function(r){ return r.map(_csvEscape).join(','); }).join('\r\n');
 }
 
@@ -43250,11 +43450,14 @@ function _genRTFSetlist(s){
   var rtf = '{\\rtf1\\ansi\\deff0{\\fonttbl{\\f0 Arial;}}';
   rtf += '\\fs28\\b OUT OF TIME\\b0\\par';
   rtf += '\\fs36\\b ' + rtfEsc(s.name) + '\\b0\\par';
-  rtf += '\\fs20 ' + s.songs.length + ' songs';
+  rtf += '\\fs20 ' + _ootSongCount(s.songs) + ' songs';
   if(totalSecs>0) rtf += ' · Total: ' + rtfEsc(formatDuration(totalSecs));
   rtf += '\\par\\par';
   rtf += '\\fs22';
+  var _rNums = _ootSongNumbers(s.songs);
   s.songs.forEach(function(sg, i){
+    if(_ootIsBreak(sg)){ rtf += '\\par\\b — ' + rtfEsc(_ootBreakLabel(sg)) + ' —\\b0\\par'; return; }
+    i = _rNums[i] - 1;
     var libSong = sg.libId ? library.find(function(l){return l.id===sg.libId;}) : null;
     var det = sg.libId ? (songDetails[String(sg.libId)]||{}) : {};
     var title = libSong ? libSong.title : sg.t;
@@ -43388,9 +43591,11 @@ function printSL(){
     text += s.name.toUpperCase() + '\n';
     if(totalSecs>0) text += 'Total time: ' + formatDuration(totalSecs) + '\n';
     text += '━━━━━━━━━━━━━━━━━━━━━━\n\n';
+    var _pNums = _ootSongNumbers(s.songs);
     s.songs.forEach(function(sg,i){
+      if(_ootIsBreak(sg)){ text += '\n— ' + _ootBreakLabel(sg) + ' —\n'; return; }
       var det = songDetails[String(sg.libId)] || {};
-      text += (i+1) + '. ' + sg.t;
+      text += _pNums[i] + '. ' + sg.t;
       if(sg.k || det.key) text += '  [Key: '+(sg.k||det.key)+']';
       if(det.vocal) text += '  ['+det.vocal+']';
       if(det.dur||sg.d) text += '  ('+(det.dur||sg.d)+')';
@@ -43410,7 +43615,7 @@ function printSL(){
     if(fmt === 'text'){
       _shareDispatch(_pre + '-' + safe + '.txt', genText(), 'text/plain');
     } else if(fmt === 'csv'){
-      _shareDispatch(_pre + '-' + safe + '.csv', _genCSVSetlist(s), 'text/csv');
+      _shareDispatch(_pre + '-' + safe + '.csv', _genCSVSetlist(s), _ootIsBandMode() ? 'text/csv;charset=utf-8' : 'text/csv');
     } else if(fmt === 'rtf'){
       _shareDispatch(_pre + '-' + safe + '.rtf', _genRTFSetlist(s), 'application/rtf');
     }

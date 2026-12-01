@@ -1,0 +1,15 @@
+{
+  "chooser": [
+    "×",
+    "Send to Fictional Fridays Practice chat Posts it to everyone in Fictional Fridays Practice",
+    "Send to a member… Direct message to one band member",
+    "📄 Text Plain text · share to anything",
+    "📊 Spreadsheet (.csv) Open in Excel, Sheets, Numbers",
+    "📝 Word document (.rtf) Open in Word, Pages, etc."
+  ],
+  "csv": {
+    "name": "Fictional-Fridays-Practice-Practice_Set_A_Friday.csv",
+    "type": "text/csv;charset=utf-8",
+    "size": 608
+  }
+}

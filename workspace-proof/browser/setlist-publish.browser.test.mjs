@@ -141,7 +141,7 @@ test('SP1 publish rev 1 and rev 2 with a musician-language summary and its own G
   await dana.page.waitForSelector('#oot-gc-box .gc-acked');
 
   // Working draft: Last Call to the opener (drag), Valerie G → A (song editor).
-  await setlistMenu(avery.page, 'Harbor Night Set', 'Rename / Reorder');
+  await setlistMenu(avery.page, 'Harbor Night Set', /Rename \/ Reorder|Reorder songs/);
   await avery.page.waitForSelector('#ssl .sr .grip', { state: 'visible' });
   const ids = await editorSongIds(avery.page);
   const lastCallIdx = sl.songs.findIndex((x) => x.t === 'Last Call');
