@@ -23,7 +23,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast } from './app-page.mjs';
-import { journeys } from './journeys.mjs';
+import { journeys, openProposalsMenu } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -48,12 +48,14 @@ after(async () => {
   if (testEnv) await testEnv.cleanup();
 });
 
-// The phone's share sheet, stood in for. window.__shareCancel = true makes the next share behave like backing out.
+// The phone's share sheet, stood in for. window.__shareCancel = true makes the next share behave like backing out;
+// window.__shareFail = 'NotAllowedError' makes it behave like Android Chrome refusing a .ics file (what Rich's Galaxy did).
 const SHARE_SHEET = () => {
-  window.__shared = []; window.__shareCancel = false;
+  window.__shared = []; window.__shareCancel = false; window.__shareFail = '';
   Object.defineProperty(navigator, 'canShare', { configurable: true, value: (d) => !!(d && d.files && d.files.length) });
   Object.defineProperty(navigator, 'share', { configurable: true, value: async (d) => {
     if (window.__shareCancel) { window.__shareCancel = false; throw new DOMException('Share canceled', 'AbortError'); }
+    if (window.__shareFail) { const n = window.__shareFail; window.__shareFail = ''; throw new DOMException('Permission denied', n); }
     const files = []; for (const f of (d && d.files) || []) files.push({ name: f.name, type: f.type, text: await f.text() });
     window.__shared.push({ title: d.title || '', text: d.text || '', files });
   } });
@@ -64,6 +66,7 @@ const shot = async (page, name) => { await hideToast(page); await page.waitForTi
 const ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const plus = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 const monthsFrom = (d) => { const n = new Date(); return (d.getFullYear() - n.getFullYear()) * 12 + d.getMonth() - n.getMonth(); };
+const dayShort = (d) => d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 const dayCaps = (d) => d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }).toUpperCase();
 const LONG = 'The Extremely Long Harbor Lights Supper Club New Year’s Warm-Up Night';
 async function openDay(page, d) {
@@ -85,7 +88,7 @@ async function renderPlainMessage(page, title, text, file) {
   await page.screenshot({ path: path.join(OUT, file + '.png') });
 }
 
-test('SH1 Proposals beside Month | Agenda (Vote needed opens the right place); one Share band schedule button with a preview of exactly what goes; the filtered view or the full schedule; private time never included; what Dana receives by chat, direct message, text or email and calendar file; backing out keeps Agenda as it was', async () => {
+test('SH1 Calendar ⋮ and the open-proposals circle (one open → its status); one Share band schedule button with a preview of exactly what goes; the filtered view or the full schedule; private time never included; what Dana receives by chat, direct message, text or email and calendar file; backing out keeps Agenda as it was', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const rich = await J.phone('SH1-rich', [], null, CTX);
   const dana = await J.phone('SH1-dana', [], null, { ...CTX, timezoneId: 'America/Los_Angeles' });
@@ -120,11 +123,12 @@ test('SH1 Proposals beside Month | Agenda (Vote needed opens the right place); o
   await J.closeOverlays(page);
   await page.evaluate(() => { try { closeDayDrawer(); } catch (e) {} });
 
-  // 1. Proposals beside Month | Agenda. Rich proposes; Dana owes one vote → "Vote needed · 1" opens that proposal.
+  // 1. Calendar ⋮ → Rehearsal proposals. Rich proposes; while it's open a calendar-circle counts open proposals.
   await J.openTab(page, 'cal', '#calendar-hero');
-  assert.equal(await page.innerText('#cal-viewbar .cal-propbtn'), 'Proposals');
+  assert.equal(await page.locator('#cal-viewbar .cal-propcircle').count(), 0, 'no circle while no proposal is open');
+  assert.equal(await page.locator('#cal-viewbar .cal-propbtn').count(), 0, 'the permanent Proposals pill is gone');
   assert.equal(await page.isVisible('#sc-cal .proposals-head'), false, 'the pinned Rehearsal Proposals bar is gone');
-  await page.click('#cal-viewbar .cal-propbtn');
+  await openProposalsMenu(page);
   await page.waitForSelector('#proposals-list .r828-proposal-add-btn');
   await page.click('#proposals-list .r828-proposal-add-btn');
   await page.fill('#reh-sheet .reh-field-title', 'Harmony Session');
@@ -132,23 +136,23 @@ test('SH1 Proposals beside Month | Agenda (Vote needed opens the right place); o
   await page.click('#reh-sheet .reh-save-proposal');
   await waitForToast(page, (t) => t.text.includes('Proposal posted'));
   await page.click('#proposals-list .r828-proposal-close-btn');
+  await page.waitForSelector('#cal-viewbar .cal-propcircle[data-open="1"]');
   const dp = dana.page;
   await dp.reload(); await J.homeShows(dp, 'Fictional Fridays');
   await J.openTab(dp, 'cal', '#calendar-hero');
-  await dp.waitForFunction(() => /Vote needed · 1/.test((document.querySelector('#cal-viewbar .cal-propbtn') || {}).innerText || ''), null, { timeout: 15000 });
+  await dp.waitForSelector('#cal-viewbar .cal-propcircle[data-open="1"][data-due="1"]', { timeout: 15000 });
   await shot(dp, 'sh1-a-dana-vote-needed');
-  await dp.click('#cal-viewbar .cal-propbtn');
-  await dp.waitForSelector('#proposals-list .reh-card[data-due] [data-reh-action="vote"]');
-  assert.match(await dp.innerText('#proposals-list .reh-card[data-due]'), /Harmony Session/, 'the one that needs her vote, marked');
+  await dp.click('#cal-viewbar .cal-propcircle');
+  await dp.waitForSelector('#reh-sheet[data-status-sheet="1"] .reh-card[data-needs-vote] [data-reh-action="vote"]');
+  assert.match(await dp.innerText('#reh-sheet .reh-card'), /Harmony Session/, 'one open proposal: its status opens directly');
   await shot(dp, 'sh1-b-dana-proposal-opened');
-  await dp.locator('#proposals-list .reh-card[data-due] [data-reh-action="vote"]').click();
+  await dp.locator('#reh-sheet .reh-card [data-reh-action="vote"]').click();
   await dp.waitForSelector('#reh-sheet .reh-vote-row');
   await dp.locator('#reh-sheet .reh-vote-row').first().locator('.reh-answer[data-answer="yes"]').click();
   await dp.click('#reh-sheet .reh-save-vote');
   await dp.waitForSelector('#reh-sheet', { state: 'detached' });
-  await dp.click('#proposals-list .r828-proposal-close-btn');
-  await dp.waitForFunction(() => (document.querySelector('#cal-viewbar .cal-propbtn') || {}).innerText === 'Proposals', null, { timeout: 15000 });
-  await dp.click('#cal-viewbar .cal-propbtn');
+  await dp.waitForSelector('#cal-viewbar .cal-propcircle[data-open="1"][data-due="0"]', { timeout: 15000 });
+  await openProposalsMenu(dp);
   await dp.waitForSelector('#proposals-list .reh-card');
   assert.match(await dp.innerText('#proposals-list'), /Harmony Session/, 'still reachable after voting');
   await dp.click('#proposals-list .r828-proposal-close-btn');
@@ -173,7 +177,7 @@ test('SH1 Proposals beside Month | Agenda (Vote needed opens the right place); o
   let P = await prev();
   assert.equal(P.band, 'Fictional Fridays');
   assert.equal(P.sum, 'Rehearsals · Upcoming ' + R.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) + ' · 1 event');
-  assert.deepEqual(P.rows, [R.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + ' Run-through 7:00 PM–9:00 PM · Garage']);
+  assert.deepEqual(P.rows, [R.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + ' Run-through 7:00–9:00 PM · Garage']);
   assert.equal(P.not, 'Not included: Only me appointments, anyone’s busy time, and unavailable dates.');
   await shot(page, 'sh1-d-preview-rehearsals');
   await page.click('#oot-schedshare .ss-scope button[data-v="full"]');
@@ -194,7 +198,9 @@ test('SH1 Proposals beside Month | Agenda (Vote needed opens the right place); o
   await page.click('#cal-agenda .ag-share');
   await page.evaluate(() => { window.__shareCancel = true; });
   await page.click('#oot-schedshare .ss-text');
-  await waitForToast(page, (t) => t.text === 'Not sent — your schedule and filters are as you left them.');
+  await page.waitForFunction(() => !!window._ootLastShareText);
+  await page.waitForTimeout(400);
+  assert.ok(await page.isVisible('#oot-schedshare .ss-text'), 'backing out of the share menu returns quietly to the preview');
   await page.click('#oot-schedshare .ss-close');
   assert.equal(await page.locator('#cal-agenda .ag-list').evaluate((el) => el.scrollTop), pos, 'same Agenda position after backing out of sharing');
 
@@ -206,7 +212,7 @@ test('SH1 Proposals beside Month | Agenda (Vote needed opens the right place); o
   await J.openBandChat(dp);
   await dp.waitForFunction(() => /band schedule/.test(document.getElementById('cmsgs').innerText), null, { timeout: 15000 });
   const chatMsg = await dp.evaluate(() => { const b = Array.from(document.querySelectorAll('#cmsgs div')).filter((d) => /band schedule/.test(d.textContent) && d.children.length <= 12).pop(); const t = b.innerText; return { text: t, links: Array.from(b.querySelectorAll('a.chat-link')).map((a) => a.href) }; });
-  const want = [dayCaps(D), 'Gig: ' + LONG, 'Load-in 5:30 PM · Sound check 6:45 PM · Show 7:30 PM', 'Harbor Lights Supper Club, 200 Pier Road, Port Fiction', dayCaps(R), 'Rehearsal: Run-through', '7:00 PM–9:00 PM', 'Garage', 'CANCELED — Gig: Late Set'];
+  const want = [dayCaps(D), 'Gig: ' + LONG, 'Load-in 5:30 PM · Sound check 6:45 PM · Show 7:30 PM', 'Harbor Lights Supper Club, 200 Pier Road, Port Fiction', dayCaps(R), 'Rehearsal: Run-through', '7:00–9:00 PM', 'Garage', 'CANCELED — Gig: Late Set'];
   for (const w of want) assert.ok(chatMsg.text.includes(w), 'chat has "' + w + '"');
   assert.ok(!/Dentist|Busy|Only me/.test(chatMsg.text), 'no private time in chat');
   assert.ok(chatMsg.links.some((h) => h.startsWith('https://maps.google.com/?q=Harbor+Lights+Supper+Club,+200+Pier+Road')), 'the map link is a tappable link: ' + chatMsg.links);
@@ -219,14 +225,23 @@ test('SH1 Proposals beside Month | Agenda (Vote needed opens the right place); o
   await J.openDm(dp, 'Rich');
   await dp.waitForFunction(() => /band schedule/.test(document.getElementById('cmsgs').innerText), null, { timeout: 15000 });
   await shot(dp, 'sh1-g-dana-direct-message');
-  // c) Text or email → the phone's share sheet gets the same plain text.
+  // c) Email → the phone's share sheet gets the full format (the one that worked on the Galaxy).
+  await page.click('#cal-agenda .ag-share');
+  await page.click('#oot-schedshare .ss-email');
+  const mail = await lastShared(page);
+  assert.equal(mail.title, 'Fictional Fridays — band schedule');
+  for (const w of want) assert.ok(mail.text.includes(w), 'email has "' + w + '"');
+  assert.ok(!/Dentist|Busy/.test(mail.text));
+  assert.match(mail.text, /\nSent from Out of Time: http:\/\/127\.0\.0\.1:\d+\/\n?$/);
+  fs.writeFileSync(path.join(OUT, 'sh1-shared-email.txt'), mail.text);
+  // Text message → short lines a phone doesn't wrap awkwardly; one short map link per address.
   await page.click('#cal-agenda .ag-share');
   await page.click('#oot-schedshare .ss-text');
   const sent = await lastShared(page);
-  assert.equal(sent.title, 'Fictional Fridays — band schedule');
-  for (const w of want) assert.ok(sent.text.includes(w), 'text has "' + w + '"');
+  const tw = [dayShort(D) + ' · Gig · ' + LONG, 'Load-in 5:30 · Check 6:45 · Show 7:30 PM', '📍 Harbor Lights Supper Club', '200 Pier Road, Port Fiction · maps.google.com/?q=200+Pier+Road,+Port+Fiction', dayShort(R) + ' · Rehearsal · Run-through', '7:00–9:00 PM', '📍 Garage', '❌ CANCELED · '];
+  for (const w of tw) assert.ok(sent.text.includes(w), 'text message has "' + w + '":\n' + sent.text);
+  assert.ok(!/Rehearsal: Rehearsal|https:\/\/maps/.test(sent.text), 'no "Rehearsal: Rehearsal", no long map URL');
   assert.ok(!/Dentist|Busy/.test(sent.text));
-  assert.match(sent.text, /\nSent from Out of Time: http:\/\/127\.0\.0\.1:\d+\/\n?$/);
   fs.writeFileSync(path.join(OUT, 'sh1-shared-text.txt'), sent.text);
   // d) Calendar file → what a calendar app imports.
   await page.click('#cal-agenda .ag-share');
@@ -241,6 +256,28 @@ test('SH1 Proposals beside Month | Agenda (Vote needed opens the right place); o
   assert.equal(by[LONG].DTSTART, ymd(D).replace(/-/g, '') + 'T173000');
   assert.equal(by['CANCELED: Late Set'].STATUS, 'CANCELLED');
   assert.ok(!/Dentist|Busy/.test(file.text), 'no private time in the file');
+  // e) Android refuses the file (NotAllowedError, as on Rich's Galaxy) → the download is offered at once.
+  await page.click('#cal-agenda .ag-share');
+  await page.evaluate(() => { window.__shareFail = 'NotAllowedError'; });
+  await page.click('#oot-schedshare .ss-ics');
+  await page.waitForSelector('#oot-dl-offer .dlo-go');
+  assert.equal(await page.innerText('#oot-dl-offer .dlo-go'), 'Download calendar file (.ics)');
+  await shot(page, 'sh1-k-share-failed-download-offer');
+  const [dl1] = await Promise.all([page.waitForEvent('download'), page.click('#oot-dl-offer .dlo-go')]);
+  assert.equal(dl1.suggestedFilename(), 'Fictional-Fridays-schedule.ics');
+  const dlText = fs.readFileSync(await dl1.path(), 'utf8');
+  assert.ok(dlText.startsWith('BEGIN:VCALENDAR'), 'a calendar file was downloaded');
+  assert.deepEqual(ICS.parse(dlText).map((e) => e.SUMMARY).sort(), Object.keys(by).sort(), 'the download has the same events');
+  await page.click('#oot-schedshare .ss-close');
+  // f) Download calendar file (.ics) directly from the preview.
+  await page.click('#cal-agenda .ag-share');
+  const [dl2] = await Promise.all([page.waitForEvent('download'), page.click('#oot-schedshare .ss-icsdl')]);
+  const dl2Text = fs.readFileSync(await dl2.path(), 'utf8');
+  fs.writeFileSync(path.join(OUT, 'sh1-downloaded-schedule.ics'), dl2Text);
+  const evs2 = Object.fromEntries(ICS.parse(dl2Text).map((e) => [e.SUMMARY, e]));
+  assert.equal(evs2[LONG].DTSTART, ymd(D).replace(/-/g, '') + 'T173000');
+  assert.equal(evs2['CANCELED: Late Set'].STATUS, 'CANCELLED');
+  assert.ok(!/Dentist|Busy|Only me/.test(dl2Text), 'no personal or busy time in the download');
   // Simulated recipients for text and email, rendered at phone size from exactly what was shared.
   const view = await dana.ctx.newPage();
   await view.setViewportSize(CTX.viewport);

@@ -13,6 +13,7 @@
 
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { openProposalsMenu } from './journeys.mjs';
 import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import {
@@ -106,13 +107,18 @@ async function openProposals(page) {
   await page.click('#tb-cal');
   await page.waitForTimeout(400);
   const open = await page.evaluate(() => { const el = document.getElementById('proposals-list'); return !!el && el.style.display === 'block'; });
-  if (!open) { if (await page.locator('#cal-viewbar .cal-propbtn').count()) await page.click('#cal-viewbar .cal-propbtn'); else await page.click('.proposals-head'); }
+  if (!open) { if (await page.locator('#cal-viewbar .cal-more').count()) await openProposalsMenu(page); else await page.click('.proposals-head'); }
   await page.waitForFunction(() => {
     const el = document.getElementById('proposals-list');
     return el && el.style.display === 'block' && !el.querySelector('[data-reh-state="loading"]') && el.querySelector('.r828-proposal-workspace-head');
   }, null, { timeout: 15000 });
 }
 const card = (page, id) => page.locator(`#proposals-list .reh-card[data-proposal-id="${id}"]`);
+/** The proposal's own ⋮ → Edit proposal / Cancel proposal. */
+async function cardMenu(page, id, kind) {
+  await card(page, id).locator('.reh-more').click();
+  await card(page, id).locator(`.reh-more-menu [data-reh-action="${kind}"]`).click();
+}
 async function cardInfo(page, id) {
   return page.evaluate((pid) => {
     const c = document.querySelector(`#proposals-list .reh-card[data-proposal-id="${pid}"]`);
@@ -121,7 +127,9 @@ async function cardInfo(page, id) {
     return {
       status: c.getAttribute('data-status'), badge: txt('.reh-badge'), title: txt('.reh-title'), count: txt('.reh-count'), owed: txt('.reh-owed'),
       edited: txt('.reh-edited'), closed: txt('.reh-closed'), mine: txt('.reh-mine'), received: txt('.reh-received'), reminders: txt('.reh-reminders'),
-      actions: Array.from(c.querySelectorAll('.reh-actions [data-reh-action]')).map((b) => b.innerText.replace(/\s+/g, ' ').trim()),
+      // Vote / Confirm on the card, Edit / Cancel in the proposal's ⋮, Nudge beside the outstanding names.
+      actions: ['.reh-actions', '.reh-more-menu', '.reh-nudge-slot'].flatMap((g) => Array.from(c.querySelectorAll(g + ' [data-reh-action]'))).map((b) => Array.from(b.children).map((x) => x.textContent.trim()).join(' ').replace(/^🔔 Nudge \d+ members?$/, '🔔 Nudge')),
+      nudge: txt('.reh-nudge-slot'), cantAll: txt('.reh-cant-all'), nudges: txt('.reh-nudges'),
       options: Array.from(c.querySelectorAll('.reh-opt')).map((o) => ({
         id: o.getAttribute('data-option-id'), label: o.querySelector('.reh-opt-label').innerText.trim(), tally: o.querySelector('.reh-opt-tally').innerText.trim(),
         flag: o.querySelector('.reh-new') ? o.querySelector('.reh-new').innerText.trim() : '',
@@ -222,7 +230,7 @@ test('RS1 ALPHA: propose two dates, vote, change a vote to "can\'t", confirm onc
   let c = await waitCard(page, id, (x) => x.count === '1 of 3 responded');
   assert.equal(c.owed, 'Still to respond: Blake Alpha, Dana Both');
   assert.deepEqual(c.options.map((o) => o.people), [{ a1: 'yes', a2: 'none', a3: 'none' }, { a1: 'yes', a2: 'none', a3: 'none' }]);
-  assert.deepEqual(c.actions, ['🗳 Change vote', '✓ Confirm rehearsal', '✎ Edit proposal', '✕ Cancel proposal', '🔔 Remind nonresponders']);
+  assert.deepEqual(c.actions, ['🗳 Change vote', '✓ Confirm rehearsal', '✎ Edit proposal', '✕ Cancel proposal', '🔔 Nudge']);
   assert.match(c.reminders, /^Automatic reminders \(24 h after proposing, then every 10 h\): next to Blake Alpha/);
 
   // Blake (member, not the proposer): Vote only. Votes Yes / Maybe.
@@ -248,7 +256,7 @@ test('RS1 ALPHA: propose two dates, vote, change a vote to "can\'t", confirm onc
   c = await waitCard(page, id, (x) => x.count === '3 of 3 responded');
   assert.equal(c.owed, 'Everyone has responded');
   assert.equal(c.reminders, 'Reminders stopped — everyone has responded.');
-  assert.ok(!c.actions.includes('🔔 Remind nonresponders'));
+  assert.ok(!c.actions.includes('🔔 Nudge'));
   await shot(page, 'rs1-all-responded');
 
   // Confirm the first date; tapping twice still makes one rehearsal.
@@ -330,7 +338,7 @@ test('RS2 BRAVO: admin edits a member\'s proposal (answers kept for the unchange
   c = await cardInfo(finley.page, SAME_ID);
   // Finley is the only one still to respond, so there is nobody else to remind.
   assert.deepEqual(c.actions, ['🗳 Vote', '✓ Confirm rehearsal', '✎ Edit proposal', '✕ Cancel proposal']);
-  await card(finley.page, SAME_ID).locator('[data-reh-action="edit"]').click();
+  await cardMenu(finley.page, SAME_ID, 'edit');
   await finley.page.waitForSelector('#reh-sheet .reh-date-row');
   await finley.page.fill('#reh-sheet .reh-field-location', 'BRAVO Basement B');
   await finley.page.fill('#reh-sheet .reh-date-row >> nth=1 >> .reh-startTime', '19:00');
@@ -364,9 +372,9 @@ test('RS2 BRAVO: admin edits a member\'s proposal (answers kept for the unchange
   // Emery (owner) cancels Gray's proposal.
   await openProposals(emery.page);
   await waitCard(emery.page, SAME_ID, (x) => x.count === '1 of 4 responded');
-  await card(emery.page, SAME_ID).locator('[data-reh-action="cancel"]').click();
+  await cardMenu(emery.page, SAME_ID, 'cancel');
   await confirmDialog(emery.page, /Cancel proposal\?[\s\S]*will show as Canceled\. Voting closes and reminders stop\./);
-  await waitForToast(emery.page, (t) => t.text === 'Proposal canceled' && isSuccess(t));
+  await waitForToast(emery.page, (t) => t.text === 'Canceled "BRAVO Horn Sectional" · voting closed, reminders stopped' && isSuccess(t));
   c = await waitCard(dana.page, SAME_ID, (x) => x.status === 'canceled');
   assert.equal(c.badge, 'CANCELED');
   assert.deepEqual(c.actions, [], 'canceled: no Vote');
@@ -403,7 +411,7 @@ test('RS3 BRAVO: Remind nonresponders previews names, skips someone who just ans
   await card(emery.page, SAME_ID).locator('[data-reh-action="remind"]').click();
   await emery.page.waitForSelector('#reh-sheet .reh-remind-preview');
   const preview = await emery.page.evaluate(() => ({ count: document.querySelector('#reh-sheet .reh-remind-count').innerText, names: document.querySelector('#reh-sheet .reh-remind-names').innerText, btn: document.querySelector('#reh-sheet .reh-send-reminders').innerText }));
-  assert.deepEqual(preview, { count: '3 people haven\'t responded', names: 'Finley Bravo, Gray Bravo, Dana Both', btn: '🔔 Send reminder to 3' });
+  assert.deepEqual(preview, { count: '3 people haven\'t responded', names: 'Finley Bravo, Gray Bravo, Dana Both', btn: '🔔 Send nudge to 3' });
   await shot(emery.page, 'rs3-remind-preview');
   // Dana answers while the preview is open.
   await openProposals(dana.page);
@@ -411,8 +419,8 @@ test('RS3 BRAVO: Remind nonresponders previews names, skips someone who just ans
   await waitCard(emery.page, SAME_ID, (x) => x.count === '2 of 4 responded');
   // Double tap Send.
   await emery.page.locator('#reh-sheet .reh-send-reminders').dblclick();
-  const t = await waitForToast(emery.page, (x) => x.text.startsWith('Reminder sent'));
-  assert.equal(t.text, 'Reminder sent to Finley Bravo, Gray Bravo · Skipped Dana Both (already responded)');
+  const t = await waitForToast(emery.page, (x) => x.text.startsWith('Nudge sent'));
+  assert.equal(t.text, 'Nudge sent to Finley Bravo, Gray Bravo · Skipped Dana Both (already responded)');
   const outbox = await listDocs(testEnv, `bands/${BRAVO}/reminders`);
   assert.deepEqual(Object.values(outbox).map((r) => [r.to, r.mode, r.createdBy, r.reminderNumber, r.push]).sort(), [['b2', 'manual', 'b1', 1, 'disabled'], ['b3', 'manual', 'b1', 1, 'disabled']]);
   // Retrying the same send (same action id, e.g. after a dropped connection) sends nothing more;
@@ -656,12 +664,12 @@ test('RS8 "Still to respond" follows the membership while a proposal is open (gu
   await openProposals(emery.page);
   let c = await waitCard(emery.page, SAME_ID, (x) => x.count === '2 of 4 responded');
   assert.equal(c.owed, 'Still to respond: Finley Bravo, Gray Bravo', 'the guest is not listed; Dana answered "can\'t"');
-  assert.deepEqual(Object.keys(c.options[0].people), ['b1', 'b2', 'b3', 'b4']);
+  assert.deepEqual(Object.keys(c.options[0].people).sort(), ['b1', 'b2', 'b3', 'b4']);
   const preview = async () => {
     await card(emery.page, SAME_ID).locator('[data-reh-action="remind"]').click();
     await emery.page.waitForSelector('#reh-sheet .reh-remind-preview');
     const v = await emery.page.evaluate(() => [document.querySelector('#reh-sheet .reh-remind-count').innerText, document.querySelector('#reh-sheet .reh-remind-names').innerText]);
-    await emery.page.evaluate(() => _ootRehCloseSheet());
+    await emery.page.click('#reh-sheet button[aria-label="Close"]');
     return v;
   };
   assert.deepEqual(await preview(), ['2 people haven\'t responded', 'Finley Bravo, Gray Bravo']);
@@ -684,7 +692,7 @@ test('RS8 "Still to respond" follows the membership while a proposal is open (gu
   await emery.page.evaluate((uid) => _ootSetlistStore().session().setMemberRole(uid, null, 'removed'), USERS.gray.uid);
   c = await waitCard(emery.page, SAME_ID, (x) => x.count === '2 of 4 responded');
   assert.equal(c.owed, 'Still to respond: Finley Bravo, Harper Guest');
-  assert.deepEqual(Object.keys(c.options[0].people), ['b1', 'b2', 'b4', 'b5']);
+  assert.deepEqual(Object.keys(c.options[0].people).sort(), ['b1', 'b2', 'b4', 'b5']);
   assert.deepEqual(await preview(), ['2 people haven\'t responded', 'Finley Bravo, Harper Guest']);
   // Automatic reminders (backend, 25 h later) use the same list: Finley and Harper only.
   const tick = await schedulerTick(Date.now() - H + 25 * H);

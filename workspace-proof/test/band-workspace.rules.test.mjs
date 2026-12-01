@@ -711,6 +711,21 @@ describe('R10 rehearsal proposals, reminders and band activity', () => {
       stOwner.remind(id, ['nl2'], { mode: 'manual', actionId: 'tap1', rosterIds: ROSTER })
     ]);
     assert.deepEqual([...m1, ...m2].map((x) => x.reason).sort(), ['duplicate', 'sent']);
+    // A nudge can carry a short personal note: the recipient reads it; the history records who, when, whom, what.
+    r = await stOwner.remind(id, ['nl1'], { mode: 'manual', actionId: 'tapNote', rosterIds: ROSTER, note: 'Need your answer by Thursday' });
+    assert.deepEqual(r.map((x) => x.reason), ['self']);
+    const stAdmin = storeAs(ADMIN, at(26));
+    r = await stAdmin.remind(id, ['nl1'], { mode: 'manual', actionId: 'tapNote', rosterIds: ROSTER, note: 'Need your answer by Thursday' });
+    assert.deepEqual(r.map((x) => x.reason), ['sent']);
+    const noted = (await ids(`bands/${NEON}/reminders`)).find((x) => x[0] === REH.reminderId(id, 'nl1', 2, 'tapNote'));
+    assert.equal(noted && noted[1].note, 'Need your answer by Thursday');
+    let hist = null;
+    await testEnv.withSecurityRulesDisabled(async (ctx) => { hist = (await ctx.firestore().doc(`bands/${NEON}/proposals/${id}`).get()).data().reminderState.nl1.history; });
+    assert.deepEqual(hist.filter((h) => h.mode === 'manual').map((h) => [h.sentBy, h.note, h.actionId]), [['nl2', 'Need your answer by Thursday', 'tapNote']]);
+    // Notes only on manual nudges, at most 200 characters.
+    await assertFails(dbAs(OWNER).doc(rid('nl2', 2, 'n-auto')).set(Object.assign(outboxDoc('nl2', 2, 'auto', OWNER.memberId), { note: 'hi' })), 'no note on automatic reminders');
+    await assertFails(dbAs(OWNER).doc(rid('nl2', 2, 'n-long')).set(Object.assign(outboxDoc('nl2', 2, 'manual', OWNER.memberId), { note: 'x'.repeat(201) })), 'note too long');
+    await assertSucceeds(dbAs(OWNER).doc(rid('nl2', 2, 'n-ok')).set(Object.assign(outboxDoc('nl2', 2, 'manual', OWNER.memberId), { note: 'x'.repeat(200) })));
     // B answers; a manual reminder to B is then skipped, and refused if written directly.
     await storeAs(B).vote(id, 'cant');
     r = await stOwner.remind(id, ['nl4'], { mode: 'manual', actionId: 'tap2', rosterIds: ROSTER });

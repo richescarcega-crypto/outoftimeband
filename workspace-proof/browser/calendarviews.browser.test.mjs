@@ -91,7 +91,8 @@ test('CV1 Rich’s walkthrough: a private noon–2 PM appointment on a rehearsal
   await J.openTab(page, 'cal', '#calendar-hero');
   assert.equal(await page.getAttribute('#cal-viewseg button[data-v="month"]', 'aria-pressed'), 'true', 'Month on the first visit');
   assert.equal(await page.isVisible('#sc-cal .evl-head'), false, 'All Events is retired (Agenda is the list)');
-  assert.ok(await page.isVisible('#cal-viewbar .cal-propbtn'), 'Rehearsal Proposals: the button beside Month | Agenda');
+  assert.ok(await page.isVisible('#cal-viewbar .cal-more'), 'Calendar ⋮ beside Month | Agenda');
+  assert.equal(await page.locator('#cal-viewbar .cal-propcircle').count(), 0, 'no proposals circle while none are open');
 
   // Rich: tap the date → + Add event → Personal · Only me; From "12" → To shows 12:00 PM; To "2" → 2:00 PM.
   await monthOn(page, D);

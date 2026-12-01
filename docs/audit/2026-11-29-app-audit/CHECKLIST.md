@@ -1580,3 +1580,105 @@ Phone push and email need the live notification services, which are not configur
 4. Filter Agenda to **Rehearsals** → Share → check the preview lists only rehearsals → close with ×.
    - *Look for:* you're back where you were, filters unchanged.
 5. Make sure your Only me appointment appears in none of the above.
+
+## Rehearsal coordination, proposing through sharing (RF-*, 2026-12-01)
+Story test **RF1** (`rehearsalflow.browser.test.mjs`). Five fictional musicians on five emulated Galaxy phones: Rich proposes; Dana votes yes; Sam can't make any date; Lee doesn't answer; Kim votes while Rich's nudge preview is open.
+
+**Finding open proposals:**
+- The permanent Proposals pill is gone.
+- Calendar's **⋮** (Month and Agenda) holds:
+  - **Rehearsal proposals**: the list, with closed proposals as history
+  - **Propose a rehearsal**
+  - **Share band schedule**
+- While any proposal is open, a calendar-circle in the header shows how many are open. It stays after you vote, and turns yellow when one needs your vote.
+  - With one open proposal, tapping it opens that proposal's status.
+  - With several, it opens the list, with **NEEDS YOUR VOTE** on the right cards.
+  - When the last one closes (confirmed or canceled), the circle disappears for every bandmate (RF1 checks Dana's phone too).
+
+**Status (the same card for everyone):**
+- It leads with **"3 of 5 responded"** and **Still to respond: Lee, Kim**.
+- For each date, it lists names under **Yes / Maybe / Can't / No answer**.
+- **"Can't make any date: Sam"**, and that counts as responded.
+- Guests and removed members are left out of the count and the names (RS8 and rules R12.2; RF1 has neither).
+
+**Who can do what:**
+- Every member can see it.
+- The proposer, an owner or an admin gets **Nudge** and the proposal's **⋮ (Edit proposal, Cancel proposal)**.
+- The rules enforce the same split:
+  - R10.5: only managers can write a manual nudge
+  - R10.2–R10.4: the earlier edit, cancel and override tests
+
+**Nudge:**
+- **Nudge 2 members** sits beside the outstanding names.
+- It opens a preview with the recipients and an optional note (up to 200 characters).
+- When Kim voted while the preview was open, it said "Kim just responded — they'll be skipped." The send rechecks each person in a transaction: *"Nudge sent to Lee · Skipped Kim (already responded)."*
+- A double tap sent once.
+- **Lee** sees the note in the in-app banner and on the status: *"Reminder received … — 'Need your answer by Thursday…' (Rich)"*.
+- Everyone sees the history line: *"Rich nudged Lee · <when> — '<note>'"*.
+- The rules allow a note only on manual nudges, at most 200 characters (R10.5).
+
+**Edit:**
+- Changing the second date kept every answer on the first date.
+- The changed date is flagged **CHANGED**, and the status lists who needs to answer again.
+- Dana sees "You need to answer the changed or new date(s)" and the circle asks for her vote again.
+
+**Cancel:**
+- The proposal's ⋮ → **Cancel proposal** asks *"'Backup Session' will show as Canceled. Voting closes and reminders stop."*
+- Then: toast *Canceled "Backup Session" · voting closed, reminders stopped*, the circle clears on both phones, and the card reads "Reminders stopped — proposal canceled."
+- No new nudge was written, and the rules refuse one (R10.5).
+
+**Automatic reminders** are verified separately from nudges:
+- RS4: simulated clock
+- RS9: scheduler with every browser closed
+- `functions` tests: 57 cases, none for canceled or confirmed proposals
+
+**Phone delivery:**
+- Nudges and reminders arrive **in the app** (banner and status).
+- Phone push stays off for private bands, so nothing reaches a **locked phone**. That hasn't been tested and isn't claimed (PUSH-P1).
+
+**Share rehearsal:**
+- **Rehearsal Details → ⇧ Share rehearsal** opens the same preview as the band schedule, for that one rehearsal. The destinations are band chat, a bandmate, **Text message**, **Email**, **Share calendar file** and **Download calendar file (.ics)**.
+
+**Text message (from the Galaxy feedback):**
+- No more "Rehearsal: Rehearsal". The kind is named only when the title doesn't already say it.
+- Gig times sit on one short line: *Load-in 5:30 · Check 6:45 · Show 7:30 PM*. Rehearsal times read *7:00–9:00 PM*.
+- 📍 venue, then *street, city · maps.google.com/?q=…*: one short map link instead of several wrapped lines.
+- **Email** keeps the full format that worked, with the duplicate removed when the title already says the kind (SH1).
+
+**Edit rehearsal button contrast:**
+- The lettering is dark navy on yellow in both themes.
+- RF1 measures it at **≥ 4.5:1** in dark and in light (`rf1-p`, `rf1-q`).
+
+**Calendar file on Android (CAL-ICS-A1):**
+- **Cause:** Chrome on Android accepts the .ics file in `canShare` but `share()` rejects it (NotAllowedError, since .ics isn't on Chrome's list of shareable types). The old code turned every rejection into "Phone share was cancelled or unavailable".
+- **Now:**
+  - A real cancel (AbortError) returns quietly to the preview.
+  - Any other failure opens **Download calendar file (.ics)** at once.
+  - The preview also offers **Download calendar file (.ics)** directly.
+  - A calendar file is never sent as pasted text.
+- **Verified** by parsing the downloads (SH1 and RF1): dates, times (19:00–21:00 local), location and CANCELLED. No personal, busy or unavailable entries.
+- **Still needs Rich's Galaxy (CAL-ICS-P1):** Chrome's real behavior. See the walkthrough below.
+
+### Galaxy walkthrough: rehearsal share and calendar file (about 5 minutes; fictional rehearsal)
+1. Calendar → open a fictional rehearsal → **⇧ Share rehearsal** → **Text message** → Messages → send to yourself.
+   - *Look for:* about 5 short lines, no "Rehearsal: Rehearsal", the times on one line, and one short map link that opens Maps.
+2. Again → **Email** → Gmail → to yourself.
+   - *Look for:* the full format as before.
+3. Again → **Share calendar file (.ics)**.
+   - *Look for:* either the share menu opens, or a **Download calendar file (.ics)** sheet appears immediately. You should no longer see "Phone share was cancelled or unavailable".
+4. Again → **Download calendar file (.ics)** → open it from the download notification → **Google Calendar**.
+   - *Look for:* the rehearsal on the right day at 7:00–9:00 PM with the Garage as location.
+   - Note whether Google Calendar asks which account to add it to.
+5. Open the share menu and press Back.
+   - *Look for:* you're back on the preview with no error.
+
+**Gaps found in RF1, recorded rather than fixed in this slice:**
+- **RF-G1. The person who edits a date must answer it again too.**
+  - When Rich moved his own second date, he was listed with Dana, Sam and Kim under "Needs a new response from", and his circle asked for his vote.
+  - **Who gets stuck:** a proposer who edits. It's one extra tap, not a block.
+  - **Fix:** record the editor's own Yes on the date they changed or added. That needs the rules to allow the editor's own vote in an edit write.
+  - **Proven when:** after an edit, RF1 lists only Dana, Sam and Kim.
+- **RF-G2. Phone push for nudges.**
+  - Nudges are in-app only, because private-band push is off (PUSH-P1).
+  - **Who gets stuck:** Lee, if he doesn't open the app.
+  - **Proven when:** a nudge reaches Rich's locked Galaxy.

@@ -126,7 +126,7 @@ test('PC1 Dana (Los Angeles) adds two Saturday gigs and a rehearsal to her phone
   await dp.click('#cal-viewseg button[data-v="agenda"]');
   await dp.click('#cal-agenda .ag-share');
   await dp.waitForSelector('#oot-schedshare .ss-ics');
-  assert.match(await dp.innerText('#oot-schedshare .ss-ics'), /Calendar file \(\.ics\)\s*One-time copy — won’t update itself/);
+  assert.match(await dp.innerText('#oot-schedshare .ss-ics'), /Share calendar file \(\.ics\)\s*One-time copy — won’t update itself/);
   await shot(dp, 'pc1-dana-share-all-label');
   await dp.click('#oot-schedshare .ss-close');
   await dp.close();   // Dana's app is closed from here on.

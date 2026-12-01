@@ -979,3 +979,17 @@ Built on `claude/peaceful-maxwell-hw7kjr`. Local emulators, fictional people. De
   1. one real locked-phone notification test (PUSH-P1)
   2. the subscribed band calendar
 - **Home twin pills:** at large text they stack and the page scrolls (TWIN-1 resolved by Rich's call).
+
+## 14. Rehearsal coordination (2026-12-01)
+- **Done** (RF1 end to end):
+  - Calendar ⋮ holds Rehearsal proposals, Propose and Share.
+  - An open-proposals circle replaces the permanent pill.
+  - One status screen leads with "N of M responded" and the outstanding names.
+  - Nudge with a note, history, a recheck when sending, and one send per tap.
+  - Edit and Cancel are in the proposal's own ⋮.
+  - Share rehearsal from its details.
+  - A text message that reads cleanly, and Email unchanged.
+  - Download calendar file (.ics), with Android's share refusal handled.
+- **Still on Rich's Galaxy:**
+  - CAL-ICS-P1: Chrome's real share and download behavior, and the Google Calendar import
+  - PUSH-P1: a nudge reaching a locked phone. Private-band push is still off, so nudges are in-app only.

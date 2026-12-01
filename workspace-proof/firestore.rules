@@ -394,7 +394,8 @@ service cloud.firestore {
           && (resource.data.to == myMemberId(bandId) || resource.data.createdBy == myMemberId(bandId) || hasRole(bandId, ['owner', 'admin']));
         allow create: if hasRole(bandId, ['owner', 'admin', 'member'])
           && reminderId.matches('reh-.*')
-          && request.resource.data.keys().hasOnly(['to', 'proposalId', 'reminderNumber', 'mode', 'title', 'message', 'createdBy', 'createdAt', 'push'])
+          && request.resource.data.keys().hasOnly(['to', 'proposalId', 'reminderNumber', 'mode', 'title', 'message', 'createdBy', 'createdAt', 'push', 'note'])
+          && (!('note' in request.resource.data) || (request.resource.data.mode == 'manual' && request.resource.data.note is string && request.resource.data.note.size() <= 200))
           && request.resource.data.createdBy == myMemberId(bandId)
           && request.resource.data.to != myMemberId(bandId)
           && rosterVoter(bandId, request.resource.data.to)

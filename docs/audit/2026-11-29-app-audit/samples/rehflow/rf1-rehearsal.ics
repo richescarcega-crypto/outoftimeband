@@ -1,0 +1,21 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Out of Time//Band App//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Fictional Fridays schedule
+BEGIN:VEVENT
+UID:oot-fictional-fridays-z4nd-reh-1796100972971-3x01@outoftime.app
+DTSTAMP:20261201T045631Z
+SEQUENCE:0
+DTSTART:20261207T190000
+DTEND:20261207T210000
+SUMMARY:Spring Set Run-through
+LOCATION:The Garage\, 12 Elm Street\, Port Fiction
+DESCRIPTION:Fictional Fridays · Rehearsal\n7:00 PM–9:00 PM\n\nFrom Ficti
+ onal Fridays’s schedule in Out of Time. A one-time copy: it won’t chan
+ ge if the band changes it.
+STATUS:CONFIRMED
+TRANSP:OPAQUE
+END:VEVENT
+END:VCALENDAR

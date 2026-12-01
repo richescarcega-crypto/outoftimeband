@@ -181,3 +181,10 @@ export function journeys(getServer) {
   }
   return { appUrl, phone, waitOnb, createAccount, homeShows, startBand, closeOverlays, openTab, inviteLink, join, switchBand, openBandChat, openDm, toMonth, addGig, addRehearsal, openGig };
 }
+
+/** Calendar ⋮ → Rehearsal proposals (the list and its history). A tap a musician makes; no shortcuts. */
+export async function openProposalsMenu(page) {
+  await page.click('#cal-viewbar .cal-more');
+  await page.waitForSelector('#cal-more-menu [data-k="proposals"]');
+  await page.click('#cal-more-menu [data-k="proposals"]');
+}

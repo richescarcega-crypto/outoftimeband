@@ -18981,6 +18981,15 @@ body.light #ngc-tonight-panel .tn-title{color:#1a2a4a;}
 #cal-drawer .cal-ev-attn{display:block;width:100%;margin-top:8px;text-align:left;font-size:12.5px;font-family:'Exo 2',sans-serif;color:#ffe9a8;background:rgba(245,197,24,.10);border:1px solid rgba(245,197,24,.6);border-radius:9px;padding:8px 10px;cursor:pointer;}
 #cal-drawer .cal-ev-attn b{color:#f5c518;}
 .r366-edit-slot,.sv-edit-slot{display:flex;justify-content:center;margin:6px 0 2px;}
+/* ✎ Edit buttons keep dark lettering on their gold/blue face in both themes, even inside headers that force white text. */
+#gig-detail-modal .oot-share-reh,.oot-share-reh{display:inline-flex !important;align-items:center;gap:6px;margin-top:10px;min-height:40px;padding:8px 14px !important;border-radius:999px;border:1.5px solid #06d6a0 !important;background:#0b3d33 !important;color:#eafff8 !important;-webkit-text-fill-color:#eafff8 !important;font-family:system-ui,-apple-system,Roboto,sans-serif !important;font-size:14px !important;font-weight:700 !important;letter-spacing:0 !important;cursor:pointer;opacity:1 !important;}
+body.light #gig-detail-modal .oot-share-reh,body.light .oot-share-reh{background:#ffffff !important;color:#05513b !important;-webkit-text-fill-color:#05513b !important;border-color:#06a57b !important;}
+/* Light theme keeps the blue hero: its text stays light so it reads (it was navy on blue). */
+body.light #gig-detail-modal .r366-gig-hero .r366-gig-title,body.light #gig-detail-modal .r366-gig-hero .r366-gig-sub{color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;}
+body.light #gig-detail-modal .r366-gig-hero .r366-gig-kicker{color:#ffd76a !important;-webkit-text-fill-color:#ffd76a !important;}
+.oot-edit-inline,.oot-edit-inline *,#cal-drawer .cal-ev-edit,body.light #cal-drawer .cal-ev-edit,body.light .oot-edit-inline{color:#0d2050 !important;-webkit-text-fill-color:#0d2050 !important;}
+#cal-drawer .cal-ev-rehearsal .cal-ev-edit,body.light #cal-drawer .cal-ev-rehearsal .cal-ev-edit{color:#06122a !important;-webkit-text-fill-color:#06122a !important;}
+body.light .oot-edit-inline{background:#f5c518 !important;border-color:#b8900f !important;}
 .oot-edit-inline{min-height:34px;border-radius:17px;padding:6px 14px;font-family:'Russo One',sans-serif;font-size:11px;letter-spacing:.5px;border:1px solid #f5c518;background:#f5c518;color:#0d2050;white-space:nowrap;cursor:pointer;touch-action:manipulation;}
 /* Editing from the show view: the editor (and its review) open above it. */
 body:has(#oot-show) #gig-detail-modal.ov.on{z-index:9995;}
@@ -18999,13 +19008,29 @@ body:has(#oot-show) #oot-edit-review{z-index:9996;}
 #cal-agenda .ag-list{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding-bottom:12px;}
 #cal-viewbar{display:flex;align-items:stretch;gap:8px;margin:8px 12px;}
 #cal-viewbar #cal-viewseg{flex:1 1 auto;margin:0;min-width:0;}
-#cal-viewbar .cal-propbtn{flex:0 0 auto;max-width:44%;border:1.5px solid #b06cff;background:rgba(42,19,79,.92);color:#efb7ff;border-radius:12px;padding:6px 10px;font-size:13px;min-height:40px;line-height:1.2;}
-#cal-viewbar .cal-propbtn[data-due]:not([data-due="0"]){background:#7b2cbf;color:#fff;border-color:#e0b3ff;box-shadow:0 0 0 2px rgba(224,179,255,.35);}
-body.light #cal-viewbar .cal-propbtn{background:#f4ecff;color:#5a1a99;}
-body.light #cal-viewbar .cal-propbtn[data-due]:not([data-due="0"]){background:#7b2cbf;color:#fff;}
-@media (max-width:340px){ #cal-viewbar{flex-wrap:wrap;gap:6px;} #cal-viewbar .cal-propbtn{max-width:none;flex:1 1 100%;min-height:34px;padding:4px 10px;} }
+#cal-viewbar .cal-propcircle{position:relative;flex:0 0 auto;width:42px;height:42px;border-radius:50%;border:1.5px solid #b06cff;background:rgba(42,19,79,.92);color:#efb7ff;display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer;}
+#cal-viewbar .cal-propcircle svg{width:22px;height:22px;}
+#cal-viewbar .cal-propcircle .cpc-n{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:10px;padding:0 5px;box-sizing:border-box;background:#b06cff;color:#fff;font:700 12px/20px system-ui,sans-serif;text-align:center;border:2px solid #0a1628;}
+#cal-viewbar .cal-propcircle[data-due]:not([data-due="0"]) .cpc-n{background:#f5c518;color:#1a1300;}
+#cal-viewbar .cal-more{flex:0 0 auto;width:42px;height:42px;border-radius:50%;border:1px solid rgba(138,168,214,.55);background:rgba(10,22,40,.85);color:#dbe9ff;font-size:20px;line-height:1;padding:0;cursor:pointer;}
+.cal-more-menu{position:fixed;z-index:9980;display:flex;flex-direction:column;min-width:220px;padding:6px;border-radius:14px;background:#10203a;border:1px solid rgba(138,168,214,.5);box-shadow:0 14px 30px rgba(0,0,0,.55);}
+.cal-more-menu button{display:block;text-align:left;background:none;border:0;color:#e8f0ff;font-size:15px;padding:12px 12px;border-radius:10px;cursor:pointer;min-height:44px;}
+.cal-more-menu button:active,.cal-more-menu button:focus-visible{background:rgba(74,158,255,.18);}
+.cal-more-menu .cmm-sub{display:block;font-size:11.5px;color:#8aa8d6;margin-top:2px;}
+body.light #cal-viewbar .cal-propcircle{background:#f4ecff;color:#5a1a99;}
+body.light #cal-viewbar .cal-propcircle .cpc-n{border-color:#fff;}
+body.light #cal-viewbar .cal-more{background:#fff;color:#1d2b4a;border-color:#9fb2d4;}
+body.light .cal-more-menu{background:#fff;border-color:#9fb2d4;}
+body.light .cal-more-menu button{color:#14203a;}
+body.light .cal-more-menu .cmm-sub{color:#4b5d80;}
+.reh-needs-vote{display:inline-block;margin-top:4px;font-size:9px;font-family:Russo One,sans-serif;letter-spacing:.8px;color:#1a1300;background:#f5c518;border-radius:4px;padding:2px 6px;vertical-align:middle;}
 /* Private bands: Rehearsal Proposals opens from the button; its pinned bar is retired. The list opens as a sheet above the tabs. */
 body.oot-band-mode #sc-cal .proposals-head{display:none !important;}
+#proposals-list .reh-more-wrap,.oot-propstatus .reh-more-wrap{position:relative;flex-shrink:0;}
+.reh-more{width:34px;height:34px;border-radius:50%;border:1px solid rgba(196,125,255,.6);background:rgba(10,22,40,.85);color:#efb7ff;font-size:18px;line-height:1;cursor:pointer;}
+.reh-more-menu{position:absolute;right:0;top:38px;z-index:20;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:12px;background:#10203a;border:1px solid rgba(196,125,255,.5);box-shadow:0 10px 24px rgba(0,0,0,.5);min-width:180px;}
+.reh-more-menu[hidden]{display:none;}
+.reh-nudge-slot .reh-btn{padding:5px 10px !important;font-size:11px !important;}
 #proposals-list .reh-card[data-due]{outline:2px solid #e0b3ff;outline-offset:2px;border-radius:12px;}
 #cal-agenda .ag-scope-row{display:flex;gap:8px;align-items:stretch;margin:8px 0;}
 #cal-agenda .ag-scope-row .ag-scope{flex:1 1 auto;margin:0;}
@@ -19024,7 +19049,7 @@ body.light #cal-agenda .ag-share{color:#06664a;}
 #oot-schedshare .ss-not{font-size:12px;margin:8px 0;}
 #oot-schedshare .ss-dest,#oot-schedshare .ss-members{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
 #oot-schedshare .ss-dest button,#oot-schedshare .ss-members button{margin:0;min-height:44px;}
-#oot-schedshare .ss-ics small{display:block;font-size:11px;opacity:.8;margin-top:2px;}
+#oot-schedshare .ss-dest small{display:block;font-size:11px;opacity:.8;margin-top:2px;}
 .chat-link{color:#8cc4ff;text-decoration:underline;word-break:break-all;}
 #cal-agenda .ag-end{font-size:12px;opacity:.6;text-align:center;padding:12px 0 4px;}
 #cal-agenda .ag-actions{display:flex;gap:6px;flex:0 0 auto;}
@@ -24979,9 +25004,11 @@ function _ootBackOne(){
   var pop = document.getElementById('home-menu-popup');
   if(pop){ pop.remove(); return 'menu'; }
   if(document.querySelector('.cal-ev-menu')){ _ootCloseEventMenus(); return 'event-menu'; }
+  if(document.getElementById('cal-more-menu')){ _ootCloseCalMore(); return 'cal-menu'; }
+  var rehMenu = document.querySelector('.reh-more-menu:not([hidden])'); if(rehMenu){ rehMenu.hidden = true; return 'proposal-menu'; }
   if(vis(document.getElementById('app-prompt'))){ document.getElementById('app-prompt-cancel').click(); return 'prompt'; }
   if(vis(document.getElementById('app-confirm'))){ document.getElementById('app-confirm-cancel').click(); return 'confirm'; }
-  var sheets = ['oot-edit-review','oot-media','oot-links','oot-invite','oot-prefs','oot-roles','oot-venue','oot-vnote','oot-flyer-view','oot-flyer','oot-stage','oot-pub','oot-social','oot-gc','oot-show','oot-tonight','oot-notice-sheet','oot-calfix','oot-daylist','oot-personal','oot-schedshare'];
+  var sheets = ['oot-edit-review','oot-media','oot-links','oot-invite','oot-prefs','oot-roles','oot-venue','oot-vnote','oot-flyer-view','oot-flyer','oot-stage','oot-pub','oot-social','oot-gc','oot-show','oot-tonight','oot-notice-sheet','oot-calfix','oot-daylist','oot-personal','oot-schedshare','reh-sheet','oot-dl-offer'];
   var open = sheets.map(function(id){ return document.getElementById(id); }).filter(vis);
   var zOf = function(el){ return parseInt(getComputedStyle(el).zIndex, 10) || 0; };
   // An editor opened over a sheet (✎ Edit gig from the show view) is on top: close it first.
@@ -29972,7 +29999,7 @@ function _ootRehDeliverInApp(st){
     changed = true;
     var p = st.get(r.proposalId);
     if(!p || p.status !== 'open' || window.OOT_REHEARSAL.hasResponded(p, ME)) return; // stopped: nothing to show
-    showAppBanner({ title: 'Reminder: ' + (r.title || 'Rehearsal proposal waiting for your response'), message: r.message || '', icon: _ootRehIcons.remind, onTap: function(){ _ootRehOpen(r.proposalId); } });
+    showAppBanner({ title: 'Reminder: ' + (r.title || 'Rehearsal proposal waiting for your response'), message: r.note ? '“' + r.note + '” — ' + _ootRehName(r.createdBy) : (r.message || ''), icon: _ootRehIcons.remind, onTap: function(){ _ootRehOpen(r.proposalId); } });
   });
   if(changed){ try { localStorage.setItem('oot_reh_seen_' + st.bandId, JSON.stringify(_ootRehSeenReminders)); } catch(e){} }
 }
@@ -30084,10 +30111,18 @@ function _ootRehCard(p, st){
   var color = p.status === 'confirmed' ? '#06d6a0' : (p.status === 'canceled' ? '#8a93a6' : '#c47dff');
   card.style.cssText = 'background:linear-gradient(135deg,rgba(42,19,79,' + (open ? '.68' : '.30') + '),rgba(6,14,28,.9));border:1px solid ' + color + '55;border-left:3px solid ' + color + ';border-radius:12px;padding:12px;margin-bottom:8px;' + (p.status === 'canceled' ? 'opacity:.85;' : '');
   var badge = p.status === 'confirmed' ? 'CONFIRMED' : (p.status === 'canceled' ? 'CANCELED' : 'OPEN');
+  var needsMine = open && s.expected.indexOf(me) >= 0 && !R.hasResponded(p, me);
+  if(needsMine) card.setAttribute('data-needs-vote', '1');
   var html = '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">' +
-    '<div style="min-width:0;flex:1;"><div class="reh-title" style="font-family:Russo One,sans-serif;font-size:14px;color:' + color + ';' + (p.status === 'canceled' ? 'text-decoration:line-through;' : '') + '">' + _ootRehEsc(p.title || 'Rehearsal') + '</div>' +
+    '<div style="min-width:0;flex:1;"><div class="reh-title" style="font-family:Russo One,sans-serif;font-size:14px;color:' + color + ';' + (p.status === 'canceled' ? 'text-decoration:line-through;' : '') + '">' + _ootRehEsc(p.title || 'Rehearsal') + '</div>' + (needsMine ? '<span class="reh-needs-vote">NEEDS YOUR VOTE</span>' : '') +
     '<div class="reh-meta" style="font-size:11px;color:#c5cee0;margin-top:3px;">' + (p.location ? _ootRehEsc(p.location) + ' · ' : '') + 'Proposed by ' + _ootRehEsc(_ootRehName(p.proposedBy)) + '</div></div>' +
     '<span class="reh-badge" data-badge="' + badge + '" style="flex-shrink:0;font-size:9px;font-family:Russo One,sans-serif;letter-spacing:1px;border:1px solid ' + color + ';color:' + color + ';border-radius:4px;padding:2px 6px;">' + badge + '</span></div>';
+  // Lead with the answer to "who still owes a vote?"
+  html += '<div class="reh-status-lead" style="margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.22);">' +
+    '<div class="reh-count" style="font-family:Russo One,sans-serif;font-size:15px;color:#fff;">' + _ootRehEsc(s.countText) + '</div>' +
+    (open ? '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:4px;"><span class="reh-owed" style="font-size:12px;color:' + (s.owed.length ? '#f5c518' : '#06d6a0') + ';">' + (s.owed.length ? 'Still to respond: ' + _ootRehEsc(_ootRehNames(s.owed)) : 'Everyone has responded') + '</span><span class="reh-nudge-slot"></span></div>' : '') +
+    (s.cant && s.cant.length ? '<div class="reh-cant-all" style="font-size:11.5px;color:#ffb4bd;margin-top:4px;">Can\'t make any date: ' + _ootRehEsc(_ootRehNames(s.cant)) + '</div>' : '') +
+    '</div>';
   if(p.notes) html += '<div style="font-size:11px;color:#8aa8d6;margin-top:4px;font-style:italic;">' + _ootRehEsc(p.notes) + '</div>';
   var lastEdit = (p.editHistory || [])[(p.editHistory || []).length - 1];
   if(lastEdit){
@@ -30100,9 +30135,26 @@ function _ootRehCard(p, st){
     var co = (p.options || []).find(function(o){ return String(o.id) === String(p.confirmedOptionId); });
     html += '<div class="reh-closed" style="margin-top:8px;font-size:11px;color:#06d6a0;">' + _ootRehIcons.confirm + ' Confirmed by ' + _ootRehEsc(_ootRehName(p.confirmedBy)) + ' for ' + _ootRehEsc(co ? R.optionLabel(co) : '') + ' · on the Calendar. Reminders have stopped.</div>';
   }
-  html += '<div style="display:flex;justify-content:space-between;gap:8px;margin-top:8px;flex-wrap:wrap;"><span class="reh-count" style="font-family:Russo One,sans-serif;font-size:11px;color:#e8f0ff;">' + _ootRehEsc(s.countText) + '</span>' +
-    (open ? '<span class="reh-owed" style="font-size:11px;color:' + (s.owed.length ? '#f5c518' : '#06d6a0') + ';">' + (s.owed.length ? 'Still to respond: ' + _ootRehEsc(_ootRehNames(s.owed)) : 'Everyone has responded') + '</span>' : '') + '</div>';
   card.innerHTML = html;
+  // Nudge beside the outstanding names (the proposer, an owner or an admin).
+  var nudgeIds = s.owed.filter(function(id){ return id !== me; });
+  if(open && manager && nudgeIds.length){
+    var nb = _ootRehBtn('remind', 'Nudge ' + nudgeIds.length + ' member' + (nudgeIds.length === 1 ? '' : 's'), function(){ _ootRehOpenRemind(p.id); });
+    nb.classList.add('reh-nudge');
+    card.querySelector('.reh-nudge-slot').appendChild(nb);
+  }
+  // Edit and Cancel live in the proposal's own ⋮.
+  if(open && manager){
+    var more = document.createElement('div');
+    more.className = 'reh-more-wrap';
+    more.innerHTML = '<button type="button" class="reh-more" aria-label="Proposal options: ' + _ootRehEsc(p.title || 'Rehearsal') + '" aria-expanded="false">⋮</button><div class="reh-more-menu" hidden></div>';
+    var mm = more.querySelector('.reh-more-menu');
+    mm.appendChild(_ootRehBtn('edit', 'Edit proposal', function(){ mm.hidden = true; _ootRehOpenForm(p.id); }));
+    mm.appendChild(_ootRehBtn('cancel', 'Cancel proposal', function(){ mm.hidden = true; _ootRehCancel(p.id); }));
+    more.querySelector('.reh-more').onclick = function(ev){ ev.stopPropagation(); mm.hidden = !mm.hidden; this.setAttribute('aria-expanded', String(!mm.hidden)); };
+    var badgeEl = card.querySelector('.reh-badge');
+    if(badgeEl) badgeEl.parentNode.insertBefore(more, badgeEl.nextSibling); else card.appendChild(more);
+  }
 
   var label = { yes:'Yes', maybe:'Maybe', no:'Can\'t' };
   var mark = { yes:'✓', maybe:'?', no:'✕' };
@@ -30113,16 +30165,20 @@ function _ootRehCard(p, st){
     row.setAttribute('data-option-id', o.id);
     var confirmed = p.status === 'confirmed' && String(p.confirmedOptionId) === o.id;
     row.style.cssText = 'margin-top:8px;padding:8px;border-radius:9px;background:rgba(0,0,0,.18);border:1px solid ' + (confirmed ? '#06d6a0' : 'rgba(255,255,255,.06)') + ';';
-    var people = s.expected.map(function(mid){
-      var a = R.answersFor(p, mid)[o.id] || '';
-      return '<span class="reh-person" data-member="' + _ootRehEsc(mid) + '" data-answer="' + (a || 'none') + '" style="display:inline-flex;align-items:center;gap:3px;font-size:10.5px;padding:3px 7px;border-radius:999px;border:1px solid ' + (a ? tone[a] : '#3a4a6a') + ';color:' + (a ? tone[a] : '#8aa8d6') + ';">' + _ootRehEsc(_ootRehName(mid).split(' ')[0]) + ' ' + (a ? mark[a] : '—') + '</span>';
-    }).join(' ');
+    // Per date, names grouped by answer: Yes / Maybe / Can't / No answer yet.
+    var people = ['yes', 'maybe', 'no', 'none'].map(function(k){
+      var ids = o[k] || [];
+      if(!ids.length) return '';
+      var t = k === 'none' ? '#8aa8d6' : tone[k];
+      return '<div class="reh-opt-group" data-answer="' + k + '" style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:3px;"><span style="font-size:10.5px;color:' + t + ';min-width:62px;font-weight:700;">' + (k === 'none' ? 'No answer' : mark[k] + ' ' + label[k]) + '</span>' +
+        ids.map(function(mid){ return '<span class="reh-person" data-member="' + _ootRehEsc(mid) + '" data-answer="' + k + '" style="display:inline-flex;align-items:center;font-size:10.5px;padding:2px 7px;border-radius:999px;border:1px solid ' + (k === 'none' ? '#3a4a6a' : t) + ';color:' + t + ';">' + _ootRehEsc(_ootRehName(mid).split(' ')[0]) + '</span>'; }).join('') + '</div>';
+    }).join('');
     row.innerHTML = '<div style="display:flex;justify-content:space-between;gap:6px;align-items:center;"><span class="reh-opt-label" style="font-family:Russo One,sans-serif;font-size:12px;color:#fff;">' + _ootRehEsc(o.label) + '</span>' +
       (o.isNew && open ? '<span class="reh-new" style="font-size:9px;font-family:Russo One,sans-serif;color:#f5c518;border:1px solid #f5c518;border-radius:4px;padding:1px 5px;" title="' + _ootRehEsc(o.replaces ? 'Changed from ' + o.replaces : 'Added after the proposal was posted') + '">' + (o.replaces ? 'CHANGED' : 'NEW') + '</span>' : '') +
       (confirmed ? '<span style="font-size:9px;font-family:Russo One,sans-serif;color:#06d6a0;">CONFIRMED</span>' : '') + '</div>' +
       '<div class="reh-opt-tally" style="font-size:10.5px;color:#c5cee0;margin:4px 0 5px;">' + o.yes.length + ' yes · ' + o.maybe.length + ' maybe · ' + o.no.length + ' can\'t · ' + o.none.length + ' no answer</div>' +
       _ootRehUnavailableHtml(p, o.id) +
-      '<div style="display:flex;flex-wrap:wrap;gap:4px;">' + people + '</div>';
+      '<div class="reh-opt-people">' + people + '</div>';
     card.appendChild(row);
   });
 
@@ -30142,7 +30198,8 @@ function _ootRehCard(p, st){
       var rr = document.createElement('div');
       rr.className = 'reh-received';
       rr.style.cssText = 'margin-top:4px;font-size:10.5px;color:#f5c518;';
-      rr.textContent = _ootRehIcons.remind + ' Reminder received ' + _ootRehWhen(myRem[myRem.length - 1].createdAt) + (myRem.length > 1 ? ' (' + myRem.length + ' so far)' : '');
+      var lastRem = myRem[myRem.length - 1];
+      rr.textContent = _ootRehIcons.remind + ' Reminder received ' + _ootRehWhen(lastRem.createdAt) + (myRem.length > 1 ? ' (' + myRem.length + ' so far)' : '') + (lastRem.note ? ' — “' + lastRem.note + '” (' + _ootRehName(lastRem.createdBy) + ')' : '');
       card.appendChild(rr);
     }
   }
@@ -30152,13 +30209,17 @@ function _ootRehCard(p, st){
     acts.className = 'reh-actions';
     acts.style.cssText = 'display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;';
     if(expectedMe) acts.appendChild(_ootRehBtn('vote', (p.responses || {})[me] ? 'Change vote' : 'Vote', function(){ _ootRehOpenVote(p.id); }, {solid: !(p.responses || {})[me]}));
-    if(manager){
-      acts.appendChild(_ootRehBtn('confirm', 'Confirm rehearsal', function(){ _ootRehOpenConfirm(p.id); }));
-      acts.appendChild(_ootRehBtn('edit', 'Edit proposal', function(){ _ootRehOpenForm(p.id); }));
-      acts.appendChild(_ootRehBtn('cancel', 'Cancel proposal', function(){ _ootRehCancel(p.id); }));
-      if(s.owed.filter(function(id){ return id !== me; }).length) acts.appendChild(_ootRehBtn('remind', 'Remind nonresponders', function(){ _ootRehOpenRemind(p.id); }));
-    }
+    if(manager) acts.appendChild(_ootRehBtn('confirm', 'Confirm rehearsal', function(){ _ootRehOpenConfirm(p.id); }));
     card.appendChild(acts);
+  }
+  // Nudge history: who nudged whom, when, with what note (everyone in the band can see it).
+  var nudges = _ootRehNudgeHistory(p);
+  if(nudges.length){
+    var nh = document.createElement('div');
+    nh.className = 'reh-nudges';
+    nh.style.cssText = 'margin-top:8px;font-size:10.5px;color:#f5d97a;line-height:1.45;';
+    nh.innerHTML = nudges.map(function(n){ return '<div class="reh-nudge-line">' + _ootRehIcons.remind + ' ' + _ootRehEsc(_ootRehName(n.by)) + ' nudged ' + _ootRehEsc(_ootRehNames(n.to)) + ' · ' + _ootRehEsc(_ootRehWhen(n.at)) + (n.note ? ' — “' + _ootRehEsc(n.note) + '”' : '') + '</div>'; }).join('');
+    card.appendChild(nh);
   }
 
   var rem = document.createElement('div');
@@ -30203,6 +30264,7 @@ function _ootRehSheet(title, build, proposalId){
   build(box);
   ov.appendChild(box);
   ov.setAttribute('data-sheet', title);
+  ov.removeAttribute('data-status-sheet');
   if(proposalId) ov.setAttribute('data-proposal-id', String(proposalId)); else ov.removeAttribute('data-proposal-id');
   return box;
 }
@@ -30215,6 +30277,12 @@ function _ootRehCloseSheet(){
 function _ootRehRefreshOpenSheet(){
   var ov = document.getElementById('reh-sheet');
   if(!ov) return;
+  if(ov.getAttribute('data-status-sheet') === '1'){
+    var sid = ov.getAttribute('data-proposal-id'), old = ov.querySelector('.reh-card');
+    var sp = (proposals || []).find(function(x){ return String(x.id) === String(sid); });
+    if(old && sp){ try { old.replaceWith(_ootRehCard(sp, _ootRehStore())); } catch(e){} }
+    return;
+  }
   var id = (_ootRehVoteDraft && _ootRehVoteDraft.id) || (_ootRehRemindAction && _ootRehRemindAction.id) || ov.getAttribute('data-proposal-id');
   if(!id) return;
   var p = (proposals || []).find(function(x){ return String(x.id) === String(id); });
@@ -30224,6 +30292,12 @@ function _ootRehRefreshOpenSheet(){
   else if(p.status !== 'open') text = p.status === 'canceled' ? 'This proposal was just canceled. Voting is closed.' : 'This rehearsal was just confirmed.';
   else if(_ootRehVoteDraft && _ootRehVoteDraft.optionIds.join('|') !== (p.options || []).map(function(o){ return o.id; }).join('|')) text = 'The dates just changed. Close this and vote again.';
   if(warn) warn.textContent = text;
+  // Nudge preview: someone answered while it was open — say so; the send rechecks and skips them.
+  var live = ov.querySelector('.reh-remind-live');
+  if(live && p && _ootRehRemindAction){
+    var just = _ootRehRemindAction.memberIds.filter(function(mid){ return window.OOT_REHEARSAL.hasResponded(p, mid); });
+    live.textContent = just.length ? _ootRehNames(just) + ' just responded — ' + (just.length === 1 ? 'they' : 'they') + '’ll be skipped.' : '';
+  }
   ov.querySelectorAll('.reh-sheet-submit').forEach(function(b){ b.disabled = !!text || b.getAttribute('data-busy') === '1'; b.style.opacity = b.disabled ? '.45' : '1'; });
 }
 
@@ -30398,12 +30472,25 @@ function _ootRehSubmitForm(btn){
   });
 }
 
+/** Manual nudges on a proposal, newest first: { by, at, to:[memberId], note } (one per send). */
+function _ootRehNudgeHistory(p){
+  var groups = {};
+  Object.keys((p && p.reminderState) || {}).forEach(function(mid){
+    ((p.reminderState[mid] || {}).history || []).forEach(function(h){
+      if(h.mode !== 'manual') return;
+      var key = h.actionId || (h.sentBy + '|' + Math.round(h.sentAt / 60000));
+      var g = groups[key] || (groups[key] = { by: h.sentBy, at: h.sentAt, to: [], note: h.note || '' });
+      g.to.push(mid); if(h.sentAt < g.at) g.at = h.sentAt;
+    });
+  });
+  return Object.keys(groups).map(function(k){ return groups[k]; }).sort(function(a, b){ return b.at - a.at; });
+}
 function _ootRehCancel(id){
   var p = (proposals || []).find(function(x){ return String(x.id) === String(id); });
   if(!p) return;
   appConfirm({ title: 'Cancel proposal?', message: '"' + (p.title || 'Rehearsal') + '" will show as Canceled. Voting closes and reminders stop.', okLabel: 'CANCEL PROPOSAL', cancelLabel: 'KEEP IT', destructive: true }).then(function(ok){
     if(!ok) return;
-    _ootRehStore().cancel(id).then(function(){ toast('Proposal canceled', {tone:'success'}); }, function(err){ _ootRehFail('Not canceled', err); });
+    _ootRehStore().cancel(id).then(function(){ toast('Canceled "' + (p.title || 'Rehearsal') + '" · voting closed, reminders stopped', {tone:'success'}); }, function(err){ _ootRehFail('Not canceled', err); });
   });
 }
 
@@ -30456,13 +30543,19 @@ function _ootRehOpenRemind(id){
   var owed = R.owedIds(p, _ootRehVoterIds()).filter(function(mid){ return String(mid) !== String(ME); });
   if(!owed.length){ toast('Everyone has responded.', {tone:'success'}); return; }
   _ootRehRemindAction = { id: p.id, actionId: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), memberIds: owed, sending: false };
-  _ootRehSheet('REMIND NONRESPONDERS', function(box){
+  _ootRehSheet('NUDGE ' + owed.length + (owed.length === 1 ? ' MEMBER' : ' MEMBERS'), function(box){
     var info = document.createElement('div');
     info.className = 'reh-remind-preview';
     info.style.cssText = 'font-size:12px;color:#e8f0ff;margin-bottom:8px;line-height:1.5;';
     info.innerHTML = '<b class="reh-remind-count">' + owed.length + (owed.length === 1 ? ' person hasn\'t' : ' people haven\'t') + ' responded</b> to ' + _ootRehEsc(p.title || 'Rehearsal') + ':<br><span class="reh-remind-names">' + _ootRehEsc(_ootRehNames(owed)) + '</span>' +
-      '<div style="font-size:10.5px;color:#8aa8d6;margin-top:6px;">They get an in-app reminder. Anyone who answers before you send is skipped. Phone push is off for private bands for now.</div>';
+      '<label class="reh-note-wrap" style="display:block;margin-top:8px;font-size:11px;color:#c5cee0;">A note with it (optional)<textarea class="reh-remind-note" maxlength="200" rows="2" placeholder="e.g. Need your answer by Thursday" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;border-radius:10px;border:1px solid rgba(196,125,255,.45);background:#0a1628;color:#e8f0ff;padding:8px;font:inherit;font-size:13px;"></textarea></label>' +
+      '<div style="font-size:10.5px;color:#8aa8d6;margin-top:6px;">They get an in-app reminder with your note. Anyone who answers before you send is skipped. Phone alerts aren\'t set up for private bands yet.</div>';
     box.appendChild(info);
+    var live = document.createElement('div');
+    live.className = 'reh-remind-live';
+    live.setAttribute('role', 'status');
+    live.style.cssText = 'font-size:11.5px;color:#06d6a0;margin-top:4px;';
+    box.appendChild(live);
     var warn = document.createElement('div');
     warn.className = 'reh-sheet-warn';
     warn.style.cssText = 'font-size:11px;color:#ff8a99;min-height:14px;margin:4px 0;';
@@ -30470,7 +30563,7 @@ function _ootRehOpenRemind(id){
     var send = document.createElement('button');
     send.type = 'button';
     send.className = 'sb reh-sheet-submit reh-send-reminders';
-    send.textContent = _ootRehIcons.remind + ' Send reminder to ' + owed.length;
+    send.textContent = _ootRehIcons.remind + ' Send nudge to ' + owed.length;
     send.style.cssText = 'width:100%;';
     send.onclick = function(){ _ootRehSendReminders(send); };
     box.appendChild(send);
@@ -30482,13 +30575,15 @@ function _ootRehSendReminders(btn){
   a.sending = true;
   btn.disabled = true; btn.setAttribute('data-busy', '1');
   var names = {}; (members || []).forEach(function(m){ names[m.id] = m.name; });
-  _ootRehStore().remind(a.id, a.memberIds, { mode: 'manual', actionId: a.actionId, rosterIds: _ootRehVoterIds(), names: names }).then(function(results){
+  var noteEl = document.querySelector('#reh-sheet .reh-remind-note');
+  var note = noteEl ? noteEl.value.trim() : '';
+  _ootRehStore().remind(a.id, a.memberIds, { mode: 'manual', actionId: a.actionId, rosterIds: _ootRehVoterIds(), names: names, note: note }).then(function(results){
     _ootRehCloseSheet();
     var sent = results.filter(function(r){ return r.sent; }).map(function(r){ return _ootRehName(r.memberId); });
     var skipped = results.filter(function(r){ return !r.sent; }).map(function(r){
       return _ootRehName(r.memberId) + ' (' + ({ 'already-responded':'already responded', duplicate:'already reminded', canceled:'proposal canceled', closed:'proposal closed', 'cannot-vote':'can\'t vote' }[r.reason] || r.reason) + ')';
     });
-    var text = sent.length ? 'Reminder sent to ' + sent.join(', ') : 'No reminders sent';
+    var text = sent.length ? 'Nudge sent to ' + sent.join(', ') : 'No nudges sent';
     if(skipped.length) text += ' · Skipped ' + skipped.join(', ');
     toast(text, {tone: sent.length ? 'success' : 'info', duration: 5000});
   }, function(err){ a.sending = false; btn.disabled = false; btn.removeAttribute('data-busy'); _ootRehFail('Reminders not sent', err); });
@@ -37000,19 +37095,25 @@ function _ootRenderAgenda(opts){
 // "What's showing" follows Agenda's filters (and Upcoming or Past); "Full band schedule" is every upcoming gig and
 // rehearsal. Never included: Only me appointments, anyone's busy time, unavailable dates.
 var OOT_SCHED_KINDS = ['gig', 'rehearsal', 'custom'];
-function _ootSchedItems(scope){
+function _ootSchedItems(scope, only){
   var today = _ootTodayIso(), past = scope === 'view' && _ootAgendaPast;
   var out = [];
   var add = function(e){
     if(!e || !e.date || OOT_SCHED_KINDS.indexOf(e.type) < 0) return;
-    if(scope === 'view' && _evlFilters && _evlFilters[e.type] === false) return;
-    if(past ? e.date >= today : e.date < today) return;
+    if(only){ if(String(e.id) !== String(only.id)) return; }
+    else {
+      if(scope === 'view' && _evlFilters && _evlFilters[e.type] === false) return;
+      if(past ? e.date >= today : e.date < today) return;
+    }
     var gig = e.type === 'gig', reh = e.type === 'rehearsal';
     var d = gig ? (gigDetails[String(e.id)] || {}) : {};
     var it = (gig || reh) ? _ootTwinItem(e) : null;
     var times = gig ? [d.loadin ? 'Load-in ' + d.loadin : '', d.sc ? 'Sound check ' + d.sc : '', d.settime ? 'Show ' + d.settime : ''].filter(Boolean).join(' · ') : (it ? it.arrive : '');
     var addr = gig ? ([d.street, d.city].filter(Boolean).join(', ') || d.address || '') : '';
-    out.push({ date: e.date, kind: e.type, title: e.title || (gig ? 'Gig' : reh ? 'Rehearsal' : 'Event'), times: times || (gig ? 'Time TBD' : ''), place: gig ? (d.venue || e.note || '') : (e.note || ''), address: addr,
+    var parts = gig ? [['Load-in', d.loadin], ['Check', d.sc], ['Show', d.settime]] : [];
+    if(reh){ try { var rd = _r382RehearsalData(e); parts = rd.startTime ? [['', rd.startTime], ['', rd.endTime]] : []; if(!e.note && rd.location) e = Object.assign({}, e, { note: rd.location }); } catch(x){} }
+    if(reh && parts.length){ var ct = _ootCompactTimes(parts); if(ct) times = ct; }
+    out.push({ date: e.date, kind: e.type, title: e.title || (gig ? 'Gig' : reh ? 'Rehearsal' : 'Event'), times: times || (gig ? 'Time TBD' : ''), parts: parts, place: gig ? (d.venue || e.note || '') : (e.note || ''), address: addr,
       canceled: !!(it && it.canceled), min: it ? it.startMin : -1, ev: e });
   };
   (events || []).forEach(add);
@@ -37032,14 +37133,45 @@ function _ootSchedRange(items){
   var f = function(s, y){ var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString('en-US', y ? { month: 'short', day: 'numeric', year: 'numeric' } : { month: 'short', day: 'numeric' }); };
   return ds[0] === ds[ds.length - 1] ? f(ds[0], true) : f(ds[0], ds[0].slice(0, 4) !== ds[ds.length - 1].slice(0, 4)) + ' – ' + f(ds[ds.length - 1], true);
 }
-/** The message a bandmate receives (chat, text, email): readable dates, one event per block, map links. */
+/** "5:30 · 6:45 · 7:30 PM": one meridiem when every time shares it; "Load-in 5:30 · Check 6:45 · Show 7:30 PM". */
+function _ootCompactTimes(parts){
+  var P = window.OOT_ICS;
+  var ms = (parts || []).map(function(x){ var m = x[1] ? P.parseTime(x[1]) : null; return m == null ? null : { label: x[0], min: m }; }).filter(Boolean);
+  if(!ms.length) return '';
+  var mer = function(m){ return Math.floor(m / 60) % 24 < 12 ? 'AM' : 'PM'; };
+  var same = ms.every(function(x){ return mer(x.min) === mer(ms[0].min); });
+  var label = ms[0].label === '' ;
+  var out = ms.map(function(x, i){ var t = P.fmt12(x.min); if(same && i < ms.length - 1) t = t.replace(/\s?[AP]M$/, ''); return (x.label ? x.label + ' ' : '') + t; });
+  return label ? out.join('–') : out.join(' · ');
+}
+/** A short map link (one line on a phone): street and city only. */
+function _ootMapLink(where){ return 'maps.google.com/?q=' + encodeURIComponent(where).replace(/%20/g, '+').replace(/%2C/g, ','); }
+/** Text message: easy to scan on a phone — one line of what, one of when, one of where, one short map link. */
+function _ootSchedTextCompact(items, label){
+  var lines = [_ootBandName() + ' — ' + (items.length === 1 ? (items[0].kind === 'rehearsal' ? 'rehearsal' : 'event') : 'schedule') + (items.length > 1 ? ' · ' + _ootSchedRange(items) : '')];
+  items.forEach(function(i){
+    var p = i.date.split('-'), day = new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+    var kind = ({ gig: 'Gig', rehearsal: 'Rehearsal', custom: 'Band date' })[i.kind];
+    var what = String(i.title || '').toLowerCase().indexOf(kind.toLowerCase()) >= 0 ? i.title : kind + ' · ' + i.title;
+    lines.push('');
+    lines.push((i.canceled ? '❌ CANCELED · ' : '') + day + ' · ' + what);
+    var t = _ootCompactTimes(i.parts) || (i.kind === 'gig' ? 'Time TBD' : '');
+    if(t) lines.push(t);
+    if(i.place && i.place !== i.title) lines.push('📍 ' + i.place);
+    if(i.address && !i.canceled) lines.push(i.address + ' · ' + _ootMapLink(i.address));
+  });
+  lines.push('', 'Out of Time: ' + location.origin + location.pathname);
+  return lines.join('\n');
+}
+/** The message a bandmate receives (chat, email): readable dates, one event per block, map links. */
 function _ootSchedText(items, label){
   var lines = [_ootBandName() + ' — band schedule', label + ' · ' + _ootSchedRange(items) + ' · ' + items.length + ' event' + (items.length === 1 ? '' : 's'), ''];
   var last = '';
   items.forEach(function(i){
     var p = i.date.split('-'), day = new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
     if(day !== last){ if(last) lines.push(''); lines.push(day.toUpperCase()); last = day; }
-    lines.push((i.canceled ? 'CANCELED — ' : '') + ({ gig: 'Gig', rehearsal: 'Rehearsal', custom: 'Band date' })[i.kind] + ': ' + i.title);
+    var kn = ({ gig: 'Gig', rehearsal: 'Rehearsal', custom: 'Band date' })[i.kind];
+    lines.push((i.canceled ? 'CANCELED — ' : '') + (String(i.title || '').toLowerCase().indexOf(kn.toLowerCase()) >= 0 ? i.title : kn + ': ' + i.title));
     if(i.times) lines.push('  ' + i.times);
     var where = [i.place, i.address].filter(Boolean).join(', ');
     if(where){ lines.push('  ' + where); if(i.kind === 'gig' && !i.canceled) lines.push('  Map: https://maps.google.com/?q=' + encodeURIComponent(where).replace(/%20/g, '+').replace(/%2C/g, ',')); }
@@ -37047,16 +37179,20 @@ function _ootSchedText(items, label){
   lines.push('', 'Sent from Out of Time: ' + location.origin + location.pathname);
   return lines.join('\n');
 }
-function _ootOpenSchedShare(){
+/** Share preview. only = one event (Share rehearsal from Rehearsal Details); otherwise the band schedule. */
+function _ootOpenSchedShare(only){
+  if(only && only.type === undefined) only = null; // called as a click handler
   var st = { scope: 'view' };
-  var viewSame = _ootSchedItems('view').length === _ootSchedItems('full').length && !_ootAgendaPast && OOT_SCHED_KINDS.every(function(k){ return _evlFilters[k] !== false; });
+  var viewSame = !!only || (_ootSchedItems('view').length === _ootSchedItems('full').length && !_ootAgendaPast && OOT_SCHED_KINDS.every(function(k){ return _evlFilters[k] !== false; }));
   if(viewSame) st.scope = 'full';
   var ov = document.getElementById('oot-schedshare');
   if(!ov){ ov = document.createElement('div'); ov.id = 'oot-schedshare'; ov.className = 'oot-sheet-ov'; document.body.appendChild(ov); }
+  if(only) ov.setAttribute('data-one', String(only.id)); else ov.removeAttribute('data-one');
+  var kindWord = only ? (only.type === 'rehearsal' ? 'rehearsal' : only.type === 'gig' ? 'gig' : 'event') : 'schedule';
   var draw = function(){
-    var items = _ootSchedItems(st.scope);
-    var label = st.scope === 'full' ? 'Full band schedule · Upcoming' : _ootSchedViewLabel();
-    ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px"><div class="onb-brand" style="flex:1;margin:0">SHARE BAND SCHEDULE</div><button type="button" class="inv-close ss-close" aria-label="Close">×</button></div>' +
+    var items = _ootSchedItems(st.scope, only);
+    var label = only ? (only.title || 'Rehearsal') : (st.scope === 'full' ? 'Full band schedule · Upcoming' : _ootSchedViewLabel());
+    ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px"><div class="onb-brand" style="flex:1;margin:0">' + (only ? 'SHARE ' + kindWord.toUpperCase() : 'SHARE BAND SCHEDULE') + '</div><button type="button" class="inv-close ss-close" aria-label="Close">×</button></div>' +
       '<div class="ss-band">' + _ootE(_ootBandName()) + '</div>' +
       (viewSame ? '' : '<div class="fly-seg ss-scope"><button type="button" data-v="view" aria-pressed="' + (st.scope === 'view') + '">What’s showing</button><button type="button" data-v="full" aria-pressed="' + (st.scope === 'full') + '">Full band schedule</button></div>') +
       '<div class="ss-sum"><b>' + _ootE(label) + '</b><br>' + (items.length ? _ootE(_ootSchedRange(items)) + ' · ' + items.length + ' event' + (items.length === 1 ? '' : 's') : 'Nothing to share with these filters.') + '</div>' +
@@ -37069,8 +37205,10 @@ function _ootOpenSchedShare(){
       '<div class="ss-dest">' +
         '<button type="button" class="onb-secondary ss-chat" data-d="chat">' + _ootE(_ootBandName()) + ' chat</button>' +
         '<button type="button" class="onb-secondary ss-member" data-d="member">A bandmate…</button>' +
-        '<button type="button" class="onb-secondary ss-text" data-d="text">Text or email</button>' +
-        '<button type="button" class="onb-secondary ss-ics" data-d="ics">Calendar file (.ics)<small>One-time copy — won’t update itself</small></button>' +
+        '<button type="button" class="onb-secondary ss-text" data-d="text">Text message<small>Short and easy to scan</small></button>' +
+        '<button type="button" class="onb-secondary ss-email" data-d="email">Email<small>Full details with map links</small></button>' +
+        '<button type="button" class="onb-secondary ss-ics" data-d="ics">Share calendar file (.ics)<small>One-time copy — won’t update itself</small></button>' +
+        '<button type="button" class="onb-secondary ss-icsdl" data-d="icsdl">Download calendar file (.ics)<small>Saves to Downloads — open it to add to Google Calendar</small></button>' +
       '</div><div class="ss-members" style="display:none"></div></div>';
     ov.style.display = 'flex';
     var q = function(s){ return ov.querySelector(s); };
@@ -37082,7 +37220,7 @@ function _ootOpenSchedShare(){
     var text = _ootSchedText(items, label);
     var now = new Date(), stamp = { time: now.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}), day: now.toLocaleDateString([], {weekday:'short', month:'short', day:'numeric'}) };
     q('.ss-chat').onclick = function(){
-      _ootAfterWrite(saveMsg(Object.assign({ who: ME, to: 'band', txt: text, shareType: 'schedule', _dest: _ootBandIdNow() }, stamp)), function(){ toast('Schedule sent to ' + _ootBandName() + ' chat', {tone:'success'}); });
+      _ootAfterWrite(saveMsg(Object.assign({ who: ME, to: 'band', txt: text, shareType: 'schedule', _dest: _ootBandIdNow() }, stamp)), function(){ toast((only ? 'Rehearsal' : 'Schedule') + ' sent to ' + _ootBandName() + ' chat', {tone:'success'}); });
       ov.remove();
     };
     q('.ss-member').onclick = function(){
@@ -37091,39 +37229,92 @@ function _ootOpenSchedShare(){
       box.innerHTML = others.length ? others.map(function(m){ return '<button type="button" class="onb-secondary ss-m" data-id="' + _ootE(m.id) + '">' + _ootE(m.name) + '</button>'; }).join('') : '<div class="onb-muted">No bandmates yet.</div>';
       box.querySelectorAll('.ss-m').forEach(function(mb){ mb.onclick = function(){
         var id = mb.getAttribute('data-id'), nm = mb.textContent;
-        _ootAfterWrite(saveMsg(Object.assign({ who: ME, to: id, txt: text, shareType: 'schedule', _dest: _ootBandIdNow() }, stamp)), function(){ toast('Schedule sent to ' + nm, {tone:'success'}); });
+        _ootAfterWrite(saveMsg(Object.assign({ who: ME, to: id, txt: text, shareType: 'schedule', _dest: _ootBandIdNow() }, stamp)), function(){ toast((only ? 'Rehearsal' : 'Schedule') + ' sent to ' + nm, {tone:'success'}); });
         ov.remove();
       }; });
     };
-    q('.ss-text').onclick = function(){
+    var shareText = function(body, subject){
+      window._ootLastShareText = { subject: subject, text: body };
       if(navigator.share){
         _ootShareSheetOpen();
-        navigator.share({ title: _ootBandName() + ' — band schedule', text: text }).then(function(){ _ootShareSheetClosed(); ov.remove(); }, function(){ _ootShareSheetClosed(); toast('Not sent — your schedule and filters are as you left them.', {tone:'info'}); });
+        navigator.share({ title: subject, text: body }).then(function(){ _ootShareSheetClosed(); ov.remove(); }, function(err){
+          _ootShareSheetClosed();
+          if(err && err.name === 'AbortError') return; // back to the preview, quietly
+          try { navigator.clipboard.writeText(body).then(function(){ toast('Copied — paste it into a text or email', {tone:'success'}); }); } catch(e){}
+        });
       } else {
-        try { navigator.clipboard.writeText(text).then(function(){ toast('Schedule copied — paste it into a text or email', {tone:'success'}); ov.remove(); }); } catch(e){ toast(text, {duration:8000}); }
+        try { navigator.clipboard.writeText(body).then(function(){ toast('Copied — paste it into a text or email', {tone:'success'}); ov.remove(); }); } catch(e){ toast(body, {duration:8000}); }
       }
     };
-    q('.ss-ics').onclick = function(){
+    var subject = only ? _ootBandName() + ' — ' + (items[0] ? items[0].title + ' · ' + _ootSchedRange(items) : kindWord) : _ootBandName() + ' — band schedule';
+    q('.ss-text').onclick = function(){ shareText(_ootSchedTextCompact(items, label), subject); };
+    q('.ss-email').onclick = function(){ shareText(text, subject); };
+    var icsFile = function(){
       var ics = window.OOT_ICS.build({ bandId: _ootBandIdNow(), bandName: _ootBandName(), items: items.map(function(i){ return _ootCalItem(i.ev); }), now: Date.now(),
         name: _ootBandName() + ' schedule', copyNote: 'From ' + _ootBandName() + '’s schedule in Out of Time. A one-time copy: it won’t change if the band changes it.' });
       var safe = String(_ootBandName()).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'Band';
       window._ootLastIcs = { filename: safe + '-schedule.ics', text: ics };
-      _shareDispatch(safe + '-schedule.ics', ics, 'text/calendar');
-      ov.remove();
+      return window._ootLastIcs;
     };
+    // Share: the preview stays until the share menu finishes. Cancel → back here quietly. Failure → download offer.
+    q('.ss-ics').onclick = function(){
+      var f = icsFile();
+      _shareDispatch(f.filename, f.text, 'text/calendar', { onDone: function(){ ov.remove(); } });
+    };
+    q('.ss-icsdl').onclick = function(){ var f = icsFile(); _ootDownloadFile(f.filename, f.text, 'text/calendar'); ov.remove(); };
   };
   draw();
 }
-// ── Rehearsal Proposals: a compact button beside Month | Agenda ──
-// "Vote needed · N" when this musician owes votes: one opens that vote; several open the list. Otherwise "Proposals".
+// ── Rehearsal proposals: a calendar-circle while any are open, plus Calendar's ⋮ menu ──
+// The circle counts OPEN proposals (it stays after I vote). One open → that proposal's status; several → the list,
+// with the ones needing my vote marked. No open proposals → no circle; the history stays in ⋮ → Rehearsal proposals.
+function _ootOpenProposalList(){ return (proposals || []).filter(function(p){ return p && (p.status === 'open' || (!_ootIsBandMode() && !p.status)); }); }
+var _ootCalIcon = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8.5 15l2.2 2.2L15.5 13" stroke-width="2.2"/></svg>';
 function _ootRenderPropBtn(){
   var bar = document.getElementById('cal-viewbar'); if(!bar) return;
-  var b = bar.querySelector('.cal-propbtn');
-  if(!b){ b = document.createElement('button'); b.type = 'button'; b.className = 'cal-propbtn'; bar.appendChild(b); b.onclick = _ootOpenProposals; }
-  var ids = []; try { ids = _pendingProposalIdsForMe() || []; } catch(e){}
-  b.setAttribute('data-due', String(ids.length));
-  b.innerHTML = ids.length ? '<b>Vote needed · ' + ids.length + '</b>' : 'Proposals';
-  b.setAttribute('aria-label', ids.length ? ids.length + ' rehearsal proposal' + (ids.length === 1 ? '' : 's') + ' need your vote' : 'Rehearsal proposals');
+  var old = bar.querySelector('.cal-propbtn'); if(old) old.remove();
+  var open = _ootOpenProposalList();
+  var due = []; try { due = _pendingProposalIdsForMe() || []; } catch(e){}
+  var c = bar.querySelector('.cal-propcircle');
+  if(!open.length){ if(c) c.remove(); }
+  else {
+    if(!c){ c = document.createElement('button'); c.type = 'button'; c.className = 'cal-propcircle'; c.onclick = _ootTapPropCircle; bar.appendChild(c); }
+    c.setAttribute('data-open', String(open.length));
+    c.setAttribute('data-due', String(due.length));
+    c.innerHTML = _ootCalIcon + '<span class="cpc-n">' + open.length + '</span>';
+    c.setAttribute('aria-label', open.length + ' open rehearsal proposal' + (open.length === 1 ? '' : 's') + (due.length ? ', ' + due.length + ' need' + (due.length === 1 ? 's' : '') + ' your vote' : ''));
+  }
+  var m = bar.querySelector('.cal-more');
+  if(!m){ m = document.createElement('button'); m.type = 'button'; m.className = 'cal-more'; m.textContent = '⋮'; m.setAttribute('aria-label', 'Calendar options'); m.setAttribute('aria-haspopup', 'menu'); m.onclick = function(ev){ ev.stopPropagation(); _ootOpenCalMore(m); }; }
+  bar.appendChild(m); // always last
+}
+function _ootTapPropCircle(){
+  var open = _ootOpenProposalList();
+  if(open.length === 1 && _ootIsBandMode()) _ootOpenProposalStatus(open[0].id);
+  else _ootOpenProposals();
+}
+function _ootCloseCalMore(){ var m = document.getElementById('cal-more-menu'); if(m) m.remove(); document.removeEventListener('click', _ootCloseCalMore, true); var b = document.querySelector('#cal-viewbar .cal-more'); if(b) b.setAttribute('aria-expanded', 'false'); }
+function _ootOpenCalMore(btn){
+  if(document.getElementById('cal-more-menu')){ _ootCloseCalMore(); return; }
+  var menu = document.createElement('div'); menu.id = 'cal-more-menu'; menu.className = 'cal-more-menu'; menu.setAttribute('role', 'menu');
+  var open = _ootOpenProposalList().length;
+  var items = [{ k:'proposals', t:'Rehearsal proposals', sub: open ? open + ' open · history' : 'None open · history', fn: _ootOpenProposals }];
+  var canProp = false; try { canProp = _ootIsBandMode() ? _ootRehStore().canPropose() : true; } catch(e){}
+  if(canProp) items.push({ k:'propose', t:'Propose a rehearsal', fn: function(){ if(_ootIsBandMode()) _ootRehOpenForm(); else _ootOpenProposals(); } });
+  items.push({ k:'share', t:'Share band schedule', fn: _ootOpenSchedShare });
+  items.forEach(function(it){
+    var b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.setAttribute('data-k', it.k);
+    b.innerHTML = _ootRehEsc(it.t) + (it.sub ? '<span class="cmm-sub">' + _ootRehEsc(it.sub) + '</span>' : '');
+    b.onclick = function(ev){ ev.stopPropagation(); _ootCloseCalMore(); it.fn(); };
+    menu.appendChild(b);
+  });
+  document.body.appendChild(menu);
+  var r = btn.getBoundingClientRect();
+  menu.style.top = Math.round(r.bottom + 6) + 'px';
+  menu.style.right = Math.max(8, Math.round(window.innerWidth - r.right)) + 'px';
+  btn.setAttribute('aria-expanded', 'true');
+  setTimeout(function(){ document.addEventListener('click', _ootCloseCalMore, true); }, 0);
+  var first = menu.querySelector('button'); if(first) try { first.focus({preventScroll:true}); } catch(e){}
 }
 function _ootOpenProposals(){
   var ids = []; try { ids = _pendingProposalIdsForMe() || []; } catch(e){}
@@ -37132,12 +37323,27 @@ function _ootOpenProposals(){
   var pb = document.getElementById('propose-btn'); if(pb) pb.style.display = 'block';
   try { rProposals(); } catch(e){}
   document.body.classList.add('oot-props-open');
-  // One vote due: that proposal, in view and marked, its Vote button ready.
-  document.querySelectorAll('#proposals-list .reh-card[data-due]').forEach(function(c){ c.removeAttribute('data-due'); });
-  if(ids.length === 1) setTimeout(function(){
+  // The first proposal that needs my vote, in view.
+  if(ids.length) setTimeout(function(){
     var card = document.querySelector('#proposals-list .reh-card[data-proposal-id="' + String(ids[0]).replace(/"/g, '') + '"]');
     if(card){ card.setAttribute('data-due', '1'); var list = document.getElementById('proposals-list'); list.scrollTop = Math.max(0, card.offsetTop - list.offsetTop - 8); }
   }, 60);
+}
+/** One proposal's status: who responded, which date works, who still owes a vote. */
+function _ootOpenProposalStatus(id){
+  var st; try { st = _ootRehStore(); } catch(e){ _ootOpenProposals(); return; }
+  var p = st.get ? st.get(id) : (proposals || []).find(function(x){ return String(x.id) === String(id); });
+  if(!p){ _ootOpenProposals(); return; }
+  _ootRehSheet('PROPOSAL STATUS', function(box){
+    box.classList.add('oot-propstatus');
+    box.appendChild(_ootRehCard(p, st));
+    var all = document.createElement('button'); all.type = 'button'; all.className = 'reh-status-all';
+    all.textContent = 'All rehearsal proposals';
+    all.style.cssText = 'display:block;width:100%;margin-top:6px;min-height:42px;border-radius:12px;border:1px solid rgba(138,168,214,.45);background:none;color:#dbe9ff;font-size:13px;';
+    all.onclick = function(){ _ootRehCloseSheet(); _ootOpenProposals(); };
+    box.appendChild(all);
+  }, id);
+  document.getElementById('reh-sheet').setAttribute('data-status-sheet', '1');
 }
 // ── Personal · Only me (private bands, accounts) ──
 // The details live under the musician's account: users/{uid}/personal/{id} (rules: that account only — no band,
@@ -38766,6 +38972,12 @@ function _r382OpenRehearsalDetails(ev){
   html += '<div class="r366-gig-notes-card"><div class="r366-gig-label">Notes</div><div class="r366-gig-notes">' + _r366Esc(d.notes || '—') + '</div></div>';
   b.innerHTML = html;
   var _rs = b.querySelector('.r366-edit-slot'); if(_rs) _rs.appendChild(_ootEditButton(ev, 'details'));
+  if(_ootIsBandMode()){
+    var shr = document.createElement('button'); shr.type = 'button'; shr.className = 'oot-share-reh';
+    shr.innerHTML = '<span aria-hidden="true">⇧</span> Share rehearsal';
+    shr.onclick = function(){ _ootOpenSchedShare(ev); };
+    var hero = b.querySelector('.r382-rh-hero'); if(hero) hero.appendChild(shr);
+  }
   try { if(_ootIsBandMode() && window.OOT_ICS) b.appendChild(_ootCalBlock(ev)); } catch(e){}
   opM('gig-detail-modal');
 }
@@ -41877,30 +42089,64 @@ function _downloadTextFile(filename, text, mimeType){
 function _ootShareSheetOpen(){ window._ootShareSheetUntil = Date.now() + 10 * 60 * 1000; try { _cancelForceHomeDefaultTimers(); } catch(e){} }
 function _ootShareSheetClosed(){ window._ootShareSheetUntil = Date.now() + 3000; }
 function _ootShareSheetActive(){ return !!(window._ootShareSheetUntil && Date.now() < window._ootShareSheetUntil); }
-function _shareDispatch(filename, text, mimeType){
+/** Save a file straight to the phone's Downloads (no share menu, no Save As picker). */
+function _ootDownloadFile(filename, text, mimeType){
   var type = mimeType || 'text/plain;charset=utf-8';
-  // Modern phones: try the native OS share sheet with a real file first.
-  // This is the only reliable mobile path that lets the user choose Files, Drive, Gmail, Messages, etc.
+  try {
+    var u = URL.createObjectURL(new Blob([text], {type: type}));
+    var a = document.createElement('a'); a.href = u; a.download = filename; a.rel = 'noopener';
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ try { document.body.removeChild(a); URL.revokeObjectURL(u); } catch(e){} }, 1500);
+    window._ootLastDownload = { filename: filename, text: text, at: Date.now() };
+    var ics = /\.ics$/i.test(filename);
+    toast(ics ? 'Calendar file downloaded: ' + filename + ' — open it from Downloads or the notification to add it to your calendar.' : 'Downloaded: ' + filename, {tone:'success', duration:6000});
+  } catch(e){ toast('Could not save ' + filename + ' on this device.', {tone:'error', duration:5000}); }
+}
+/** The share menu didn't open (not a cancel): offer the file as a download right away. */
+function _ootOfferDownload(filename, text, mimeType){
+  var ov = document.getElementById('oot-dl-offer'); if(ov) ov.remove();
+  ov = document.createElement('div'); ov.id = 'oot-dl-offer'; ov.className = 'oot-sheet-ov'; ov.style.display = 'flex'; ov.style.zIndex = '10050';
+  var ics = /\.ics$/i.test(filename);
+  ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px"><div class="onb-brand" style="flex:1;margin:0">' + (ics ? 'CALENDAR FILE' : 'SAVE FILE') + '</div><button type="button" class="inv-close dlo-close" aria-label="Close">×</button></div>' +
+    '<div class="onb-muted dlo-why" style="margin:8px 0 12px">This phone’s share menu didn’t open for this file. Download it instead' + (ics ? ', then open it from your Downloads or the download notification to add it to Google Calendar or your phone’s calendar.' : '.') + '</div>' +
+    '<button type="button" class="onb-primary dlo-go">' + (ics ? 'Download calendar file (.ics)' : 'Download ' + _ootE(filename)) + '</button></div>';
+  document.body.appendChild(ov);
+  ov.querySelector('.dlo-close').onclick = function(){ ov.remove(); };
+  ov.onclick = function(e){ if(e.target === ov) ov.remove(); };
+  ov.querySelector('.dlo-go').onclick = function(){ _ootDownloadFile(filename, text, mimeType); ov.remove(); };
+}
+/**
+ * Share a file through the phone's share menu. A real cancel (AbortError) returns quietly (opts.onCancel);
+ * anything else — Android Chrome refuses some file types such as .ics with NotAllowedError — offers a download.
+ */
+function _shareDispatch(filename, text, mimeType, opts){
+  opts = opts || {};
+  var type = mimeType || 'text/plain;charset=utf-8';
+  var done = function(){ _ootShareSheetClosed(); if(opts.onDone) opts.onDone(); };
+  var failed = function(err){
+    _ootShareSheetClosed();
+    window._ootLastShareError = err && err.name || 'Error';
+    if(err && err.name === 'AbortError'){ if(opts.onCancel) opts.onCancel(); return; }
+    try { console.warn('[share] share menu failed', err && err.name, err && err.message); } catch(e){}
+    if(opts.onFail) opts.onFail(err); else _ootOfferDownload(filename, text, type);
+  };
   if(navigator.canShare && navigator.share){
     try {
-      var blob = new Blob([text], {type: type});
-      var file = new File([blob], filename, {type: type});
+      var file = new File([new Blob([text], {type: type})], filename, {type: type});
       if(navigator.canShare({files: [file]})){
         _ootShareSheetOpen();
-        navigator.share({files: [file], title: filename, text: filename})
-          .then(_ootShareSheetClosed, function(){ _ootShareSheetClosed(); toast('Phone share was canceled or unavailable', {tone:'error', duration:4200}); });
+        navigator.share({files: [file], title: filename}).then(done, failed);
         return;
       }
     } catch(e){}
   }
-  // Fallback: native text share.
+  // A calendar file can't go as plain text (it would paste the raw file): download it.
+  if(/^text\/calendar/.test(type)){ if(opts.onFail) opts.onFail({ name: 'NotSupported' }); else _ootOfferDownload(filename, text, type); return; }
   if(navigator.share){
     _ootShareSheetOpen();
-    navigator.share({title: filename, text: text})
-      .then(_ootShareSheetClosed, function(){ _ootShareSheetClosed(); toast('Phone share was canceled or unavailable', {tone:'error', duration:4200}); });
+    navigator.share({title: filename, text: text}).then(done, failed);
     return;
   }
-  // Desktop / no native share: download/save the file.
   _downloadTextFile(filename, text, type);
 }
 

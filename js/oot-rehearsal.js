@@ -412,21 +412,27 @@
     var notificationId = reminderId(fresh.id, mid, reminderNumber, opts.mode === 'manual' ? opts.actionId : '');
     if (opts.outboxExists) return { send: false, reason: 'duplicate' };
     var hist = Array.isArray(prior.history) ? prior.history.slice() : [];
-    hist.push({ reminderNumber: reminderNumber, sentAt: now, sentBy: str(opts.by), mode: opts.mode === 'manual' ? 'manual' : 'auto', notificationId: notificationId });
+    var note = opts.mode === 'manual' ? clip(str(opts.note).trim(), 200) : '';
+    var entry = { reminderNumber: reminderNumber, sentAt: now, sentBy: str(opts.by), mode: opts.mode === 'manual' ? 'manual' : 'auto', notificationId: notificationId };
+    if (note) entry.note = note;
+    if (opts.actionId) entry.actionId = str(opts.actionId);
+    hist.push(entry);
     if (hist.length > HISTORY_MAX) hist = hist.slice(hist.length - HISTORY_MAX);
     var nextState = { count: reminderNumber, lastSentAt: now, lastSentBy: str(opts.by), lastMode: opts.mode === 'manual' ? 'manual' : 'auto', policy: REMINDER_POLICY, history: hist };
     if (opts.mode === 'manual' && opts.actionId) nextState.lastActionId = str(opts.actionId);
     var msg = reminderMessage(fresh, reminderNumber);
+    var outbox = {
+      to: mid, proposalId: str(fresh.id), reminderNumber: reminderNumber,
+      mode: opts.mode === 'manual' ? 'manual' : 'auto', title: msg.title, message: msg.message,
+      createdBy: str(opts.by), createdAt: now, push: 'disabled'
+    };
+    if (note) outbox.note = note;
     return {
       send: true,
       reminderNumber: reminderNumber,
       notificationId: notificationId,
       reminderState: nextState,
-      outbox: {
-        to: mid, proposalId: str(fresh.id), reminderNumber: reminderNumber,
-        mode: opts.mode === 'manual' ? 'manual' : 'auto', title: msg.title, message: msg.message,
-        createdBy: str(opts.by), createdAt: now, push: 'disabled'
-      }
+      outbox: outbox
     };
   }
 
@@ -773,11 +779,11 @@
             return db().runTransaction(function (tx) {
               var ref = db().doc(P + '/proposals/' + requireId(id));
               return freshOrThrow(tx, ref).then(function (fresh) {
-                var pre = planReminder(fresh, mid, { mode: opts.mode, actionId: opts.actionId, now: now(), by: session.memberId, rosterIds: opts.rosterIds });
+                var pre = planReminder(fresh, mid, { mode: opts.mode, actionId: opts.actionId, now: now(), by: session.memberId, rosterIds: opts.rosterIds, note: opts.note });
                 if (!pre.send) return pre;
                 var outRef = db().doc(P + '/reminders/' + pre.notificationId);
                 return tx.get(outRef).then(function (outSnap) {
-                  var plan = planReminder(fresh, mid, { mode: opts.mode, actionId: opts.actionId, now: now(), by: session.memberId, rosterIds: opts.rosterIds, outboxExists: outSnap.exists });
+                  var plan = planReminder(fresh, mid, { mode: opts.mode, actionId: opts.actionId, now: now(), by: session.memberId, rosterIds: opts.rosterIds, outboxExists: outSnap.exists, note: opts.note });
                   if (!plan.send) return plan;
                   var rs = Object.assign({}, fresh.reminderState || {});
                   rs[str(mid)] = plan.reminderState;
