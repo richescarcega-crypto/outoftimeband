@@ -18992,6 +18992,8 @@ body:has(#oot-show) #oot-edit-review{z-index:9996;}
 #oot-edit-review .er-attn-fly{color:#ffe9a8 !important;}
 /* Calendar Agenda (prototype) */
 #cal-viewseg{margin:8px 12px;}
+/* In Agenda the month grid is hidden, so the old stack lock can't place Rehearsal Proposals under it: anchor the bar above the tabs. */
+#sc-cal.cal-header-fit.cal-agenda-on .proposals-head{top:auto !important;bottom:calc(var(--oot-tabs-h, 72px) + 2px) !important;}
 #sc-cal.cal-agenda-on #calendar-hero-date-row,#sc-cal.cal-agenda-on #cal-stage-summary,#sc-cal.cal-agenda-on #cgrid-wrap,#sc-cal.cal-agenda-on #cal-drawer{display:none !important;}
 #cal-agenda{margin:0 12px 0;color:#e8eefb;}
 #cal-agenda .ag-list{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding-bottom:12px;}
