@@ -218,8 +218,10 @@ test('SP1 publish rev 1 and rev 2 with a musician-language summary and its own G
   await dana.page.click('#oot-stage .stg-fmt[data-v="phone"]');
   assert.match(await dana.page.innerText('#oot-stage'), /This copy includes your private cues/);
   const phone = await download(dana.page, '#oot-stage .stg-dl');
-  assert.match(path.basename(phone[0]), /-rev2-MY-COPY-phone-p1\.png$/);
-  assert.deepEqual(pngSize(phone[0]), { w: 1080, h: 1920 });
+  // A multi-page phone export downloads its pages together; their order can vary, so find page 1 by name.
+  const p1 = phone.find((f) => /-p1\.png$/.test(f)) || phone[0];
+  assert.match(path.basename(p1), /-rev2-MY-COPY-phone-p1\.png$/);
+  assert.deepEqual(pngSize(p1), { w: 1080, h: 1920 });
   // The show view uses the published version.
   await J.openGig(dana.page, F);
   await dana.page.click('#oot-gc-box .gc-show-open');
