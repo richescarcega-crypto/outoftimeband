@@ -111,12 +111,14 @@ test('SP1 publish rev 1 and rev 2 with a musician-language summary and its own G
   await pick(avery.page, MAIN.map((x) => x[0]).concat(MORE.slice(0, 8).map((x) => x[0])));
   await avery.page.waitForFunction(() => document.querySelectorAll('#ssl .sr').length === 12, null, { timeout: 15000 });
   await avery.page.click('.setlist-edit-x-r886');
-  await setlistMenu(avery.page, 'Harbor Night Set', 'Add set break');
-  await waitForToast(avery.page, (t) => /^Set 2 added/.test(t.text));
   await setlistMenu(avery.page, 'Harbor Night Set', 'Add Song to Setlist');
   await pick(avery.page, MORE.slice(8).map((x) => x[0]));
   await avery.page.waitForTimeout(1200);
   await avery.page.click('.setlist-edit-x-r886').catch(() => {});
+  // Add set break → after the 12th song (the break picker), so Set 2 starts with the songs added above.
+  await setlistMenu(avery.page, 'Harbor Night Set', 'Add set break');
+  await avery.page.locator('#oot-breakpick .bp-song', { hasText: 'After ' + MORE[7][0] }).first().click();
+  await waitForToast(avery.page, (t) => t.text === 'Set 2 starts after ' + MORE[7][0]);
   await setlistMenu(avery.page, 'Harbor Night Set', 'Add encore');
   await waitForToast(avery.page, (t) => /^Encore added/.test(t.text));
   await setlistMenu(avery.page, 'Harbor Night Set', 'Add Song to Setlist');
