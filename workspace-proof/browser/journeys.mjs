@@ -210,3 +210,12 @@ export async function shareFromCard(page, card) {
   await card.locator('.cal-ev-kebab').click();
   await page.locator('.cal-ev-menu .cal-ev-share').click();
 }
+/** The event editor's ×: when there are unsaved edits it asks "Discard changes?" → Discard changes. */
+export async function closeEditorDiscarding(page) {
+  await page.locator('#gig-detail-modal.on [onclick="clM(\'gig-detail-modal\')"]').first().click();
+  try { await page.waitForSelector('#app-confirm', { state: 'visible', timeout: 1500 }); } catch (e) { return false; }
+  if (!/Discard changes\?/.test(await page.innerText('#app-confirm'))) return false;
+  await page.click('#app-confirm-ok');
+  await page.waitForTimeout(300);
+  return true;
+}

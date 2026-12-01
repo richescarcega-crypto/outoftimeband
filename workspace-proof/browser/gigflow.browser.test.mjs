@@ -21,7 +21,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast } from './app-page.mjs';
-import { journeys, editFromCard, editFromDetails } from './journeys.mjs';
+import { journeys, editFromCard, editFromDetails, closeEditorDiscarding } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -173,7 +173,7 @@ test('GF1 Saturday → Sunday: book, setlist, flyer; the venue moves the show an
   await editFromDetails(page);
   await page.waitForSelector('#gig-detail-modal.on #gd-name');
   await page.fill('#gd-name', 'Not saved');
-  await page.locator('#gig-detail-modal.on [onclick="clM(\'gig-detail-modal\')"]').first().click();
+  assert.equal(await closeEditorDiscarding(page), true, 'an unsaved edit asks first: Discard changes');
   await page.waitForTimeout(600);
   assert.equal((await listDocs(testEnv, `bands/${bandId}/events`))[gigId].title, 'Harbor Night', 'Cancel keeps the original');
   assert.equal(await page.innerText('#gd-title'), 'Gig Details', '× → back to the details it was opened from');

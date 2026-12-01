@@ -12,7 +12,7 @@
 
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { openProposalsMenu, editFromCard } from './journeys.mjs';
+import { openProposalsMenu, editFromCard, closeEditorDiscarding } from './journeys.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -131,7 +131,7 @@ test('CE1 a gig: Edit gig opens it filled in; Cancel leaves it untouched; moved 
   assert.deepEqual(filled, [A.key, 'November Party', 'Fictional Ballroom', '5:30 PM', '6:45 PM', '8:00 PM'], 'the existing details, filled in');
   await shot(page, 'ce1-edit-gig-filled');
   await page.fill('#gd-date', B.key);
-  await page.locator('#gig-detail-modal.on [onclick="clM(\'gig-detail-modal\')"]').first().click();
+  assert.equal(await closeEditorDiscarding(page), true, 'an unsaved edit asks first: Discard changes');
   await page.waitForTimeout(800);
   assert.equal((await eventsOn(bandId)).find((e) => e.docId === gig0.docId).date, A.key, 'Cancel leaves it untouched');
   D = await drawer(page);

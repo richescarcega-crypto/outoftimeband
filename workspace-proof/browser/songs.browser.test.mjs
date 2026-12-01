@@ -438,19 +438,18 @@ test('SG5 "Delete from library": accurate confirmation, success only after the d
   await s.ctx.close();
 });
 
-test('SG5b a refused library delete shows an error, no success, and the song stays', async () => {
+test('SG5b a musician isn\'t offered library delete (the rules refuse it), sees no success, and the song stays', async () => {
   await resetData(FRESH_SONGS);
   const s = await startWatchedPage('SG5b', SHARED_MARKERS, server.origin);
   await openApp(s.page, bandQuery(FRESH, USERS.member), server.origin);
   await goSongs(s.page);
   await s.page.waitForSelector('#library-list .song-lib-card');
   await openSongEditor(s.page, 'Glass Harbor');
-  await s.page.click('#si-more'); await s.page.click('.cal-ev-menu .si-delete-item');   // the song editor's ⋮ → Delete song…
-  assert.equal(await s.page.innerText('#app-confirm-message'), SONGS.deleteMessage('Glass Harbor', 1));
-  await s.page.click('#app-confirm-ok');
-  const err = await waitForToast(s.page, isError);
-  assert.equal(err.text, "Not deleted — You don't have permission to change this song.");
-  await s.page.waitForTimeout(1200);
+  // No Delete song… for a musician (it used to be offered and then refused): the editor's ⋮ isn't there.
+  assert.equal(await s.page.isVisible('#si-more'), false, 'no Delete song… for a musician');
+  assert.equal(await s.page.isVisible('#si-delete-btn'), false);
+  await s.page.locator('#song-info-modal.on [onclick="clM(\'song-info-modal\')"]').first().click();
+  await s.page.waitForTimeout(600);
   assert.ok(!(await s.page.evaluate(() => window.__toasts.slice())).some(isSuccess), 'no success message');
   assert.ok(await readDoc(testEnv, `bands/${FRESH}/library/1700000000101`), 'song still in the library');
   await s.page.waitForFunction(() => Array.from(document.querySelectorAll('#library-list .song-lib-card')).some((r) => r.innerText.includes('Glass Harbor')), null, { timeout: 10000 });

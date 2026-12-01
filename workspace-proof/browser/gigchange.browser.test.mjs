@@ -39,7 +39,7 @@ async function bandId(name) {
   return id;
 }
 async function rows(path) { return Object.entries(await listDocs(testEnv, path)).map(([id, d]) => Object.assign({ id }, d)); }
-const status = (page) => page.evaluate(() => { const g = {}; document.querySelectorAll('#oot-gc-box .gc-group').forEach((el) => { g[el.getAttribute('data-group')] = Array.from(el.querySelectorAll('.gc-name')).map((n) => n.textContent); }); return g; });
+const status = (page) => page.evaluate(() => { const g = {}; document.querySelectorAll('#oot-gc-box .gc-group').forEach((el) => { g[el.getAttribute('data-group')] = Array.from(el.querySelectorAll('.gc-name')).map((n) => n.firstChild.textContent); }); return g; });
 /** A toast shown after `since` (page clock), matching pred. */
 async function toastSince(page, since, pred, timeout = 15000) { return waitForToast(page, (t) => t.at >= since && pred(t), timeout); }
 const now = (page) => page.evaluate(() => Date.now());
