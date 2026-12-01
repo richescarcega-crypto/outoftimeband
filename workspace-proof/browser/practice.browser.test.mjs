@@ -93,8 +93,8 @@ test('PB1 practice band: fill it, invite Dana; Songs search, scroll, album art, 
   await page.waitForSelector('#app-confirm', { state: 'visible' });
   assert.match(await page.innerText('#app-confirm'), /Fill Fictional Fridays Practice\?/);
   await page.click('#app-confirm-ok');
-  const filled = await waitForToast(page, (t) => t.text.startsWith('Practice band filled'), 20000);
-  assert.match(filled.text, /^Practice band filled — 2[6-9] songs, 2 setlists, 3 sample mates, 3 chat messages$/);
+  const filled = await waitForToast(page, (t) => t.text.startsWith('Practice band filled'), 90000);
+  assert.match(filled.text, /^Practice band filled — 2[6-9] songs, 2 setlists, 3 sample mates, 3 chat messages, 8 images, 3 portraits$/);
   // Mates: the sample mates are marked as such.
   await J.openTab(page, 'band', '#band-roster-menu-btn');
   await page.waitForFunction(() => (document.getElementById('ml').innerText.match(/Sample · no account/g) || []).length === 3, null, { timeout: 15000 });

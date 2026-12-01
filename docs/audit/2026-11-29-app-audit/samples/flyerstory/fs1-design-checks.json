@@ -1,0 +1,57 @@
+{
+  "phone": {
+    "overflow": [],
+    "W": 1080,
+    "H": 1920,
+    "bottom": 1850,
+    "warnings": [],
+    "band": 81,
+    "date": 99,
+    "time": 64,
+    "venue": 57,
+    "lines": {
+      "band": [
+        "Fictional Fridays Practice"
+      ],
+      "date": [
+        "Tuesday, January 12"
+      ],
+      "time": [
+        "Show 8:00 PM"
+      ],
+      "venue": [
+        "The Lantern Room at Harbor & Vine"
+      ],
+      "address": [
+        "418 Marigold Street, Fairview"
+      ]
+    }
+  },
+  "controls": {
+    "close": {
+      "top": 101,
+      "h": 32,
+      "w": 32
+    },
+    "save": {
+      "top": 1308,
+      "h": 46,
+      "w": 346
+    },
+    "open": {
+      "top": 1364,
+      "h": 46,
+      "w": 169
+    },
+    "send": {
+      "top": 1420,
+      "h": 46,
+      "w": 346
+    },
+    "social": {
+      "top": 1476,
+      "h": 46,
+      "w": 346
+    }
+  }
+}

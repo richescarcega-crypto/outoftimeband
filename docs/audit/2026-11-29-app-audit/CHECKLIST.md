@@ -1922,3 +1922,92 @@ What changed, what the other account saw, and where × lands were checked in MW1
   - the YouTube app opening from album art;
   - a lyrics link in Chrome, then Back to the same row.
 - [ ] **PRACTICE-P2:** a second staging login (Dana) on another phone or browser receives the shared setlist and opens it.
+
+## Band images, gig flyer, share and revise (ART-*, FLY-*, 2026-12-01)
+**Release test:** "Rich opens his practice band, fills in its missing artwork with one action, makes a flyer he'd actually send, and sees exactly what a bandmate receives."
+- Story **FS1** (`flyerstory.browser.test.mjs`) passes it end to end on two emulated Galaxy-sized phones (412×770).
+- Samples, exported flyers and the tutorial footage are in `samples/flyerstory/`.
+
+**ART: Fill practice band, now with artwork (staging only):**
+- **ART-1 Artwork drawn in code** (`js/oot-practice-art.js`): no photos, fonts or artwork from anyone else, so it is cleared for the beta videos. Fill adds:
+  - a transparent PNG logo (badge and the band name);
+  - a wide 2.4:1 group photo (five players on a lit stage);
+  - a venue photo, attached as approved artwork to a fictional venue, **The Lantern Room at Harbor & Vine**, 418 Marigold Street, Fairview;
+  - two flyer backgrounds, **Neon night** and **Sunset**;
+  - a portrait for each sample mate.
+- **ART-2 Fill runs safely on a band that was already filled.** FS1 fills the band once on a build without the art, then runs Fill again on this build:
+  - it adds only the 8 images and 3 portraits;
+  - a third run adds nothing;
+  - each image is recognised by its credit ("Practice sample · Group photo"), so the image pickers never show a duplicate thumbnail.
+- **ART-3 Fill never overwrites Rich's changes:**
+  - It sets the Home photo or logo only when the band has none.
+  - Nothing existing is re-cropped: FS1 reframes the group photo, and Fill keeps that framing.
+  - FS1 replaces the band photo with a WebP image, and Fill keeps it.
+  - A sample mate who already has a portrait, or a venue that already has artwork, is left alone.
+
+**ART: what each image entry point says saving will change:**
+
+| Entry point | Who | Line at the top of the sheet | Proven in FS1 |
+|---|---|---|---|
+| Home → **Change photo** (Change band photo) | leaders | "Shows on everyone's Home in Fictional Fridays Practice. Saved flyers keep their own picture." | reframed (Fill photo, zoom 1.3); replaced with a **WebP** image. Home changes; both saved flyers don't |
+| Mates ⋮ → **My portrait** | everyone | "Shows next to your name on Mates and in Chat in Fictional Fridays Practice." | Dana sets a **JPEG** once; Rich sees it on Mates and in the Chat list |
+| Flyer → **Change image (this flyer)** | leaders | "Changes only this flyer (venue). Home and flyers you already saved keep their pictures." | picks Sunset; uploads a **transparent PNG** (kept as PNG with transparency); Home and the first flyer are unchanged |
+| …→ Upload new artwork | leaders | "Saved with Fictional Fridays Practice's images for flyers." | an iPhone **HEIC** shows "This photo is in HEIC format, which the app can't read yet." with the iPhone steps; Save stays off |
+
+- **ART-4 Fixed: the flyer's image picker was a list of grey text buttons** ("Artwork 1600×1200"). It now shows:
+  - real thumbnails with names;
+  - **This flyer** on the current image and **Home** on the band photo;
+  - this flyer's image first, then the Home photo;
+  - no portraits.
+
+**FLY: a flyer from the gig to a bandmate's phone, then revised:**
+- **FLY-1 Make it:**
+  - Calendar → the gig → **Make flyer** opens with the band photo (the group photo).
+  - The text is filled in: band, long date, "Show 8:00 PM", venue and address. The address comes from the saved venue.
+  - Switching to **Venue artwork** uses the venue's approved photo with no warnings.
+  - The phone preview, **Save flyer**, close and reopen all work. The reopened flyer reads "Saved flyer · approved by Rich", and **Open flyer** shows the exact saved export.
+- **FLY-2 Send, then receive:**
+  - Rich taps **Send flyer to Fictional Fridays Practice**.
+  - On Home, Dana's phone shows the chat banner. She taps it: band chat opens on the flyer, captioned "📢 venue — Tuesday, January 12 · Show 8:00 PM" with a green **Current flyer · Tue, Jan 12** line. She taps the image and gets the same picture full screen (the same data as the saved export).
+  - Fixed: a flyer message no longer shows the text-only **Share / Save** button, which shared the caption and not the picture. The full-screen view has the picture's own Share and Download.
+- **FLY-3 The gig moves (12th → 19th):**
+  - Save shows the review: "Flyer still shows the old **date**. After saving, update it from the gig's card: Update flyer."
+  - The saved flyer is untouched (still the 12th).
+  - The gig's card reads "⚠ Flyer still shows the old date — **Update flyer**".
+  - Dana's chat copy turns amber: "The gig moved to Tue, Jan 19 — this flyer shows the old date."
+  - Fixed: moving only the date also flagged the **address** as changed. The check compared the flyer with the gig's own (empty) address instead of the saved venue's, in the review, the card and the details. All three now use the venue the flyer was made from.
+- **FLY-4 Version 2:**
+  - Update flyer → **Needs review** → **Make a revised copy** ("Updated from the gig: date.") → **Save changes**.
+  - The toast reads "New flyer version saved — version 1 is kept", and version 1 is archived.
+  - **Send** posts "📢 Updated flyer (version 2) · venue — Tuesday, January 19 · Show 8:00 PM / This replaces the earlier flyer."
+- **FLY-5 What happens to the earlier attachment.** Chat messages can't be edited, so the version-1 image stays in the thread exactly as it was sent (FS1 checks the bytes).
+  - It is labelled grey: "Older flyer — replaced by version 2 (Tue, Jan 19) below".
+  - The new one is labelled "Current flyer · Tue, Jan 19 · version 2".
+  - Both have **Open gig**.
+  - A copy someone already saved or forwarded outside the app keeps the old date.
+  - Rich can remove his own earlier message with the chat's **Delete for everyone**. FS1 doesn't exercise that.
+- **FLY-6 Design checks** (the phone export is 1080×1920):
+  - **Text fits:** the long band and venue names fit on one line each (no overflow, photo or venue art).
+  - **Readable sizes:** date 99 px (9% of the width, gold); show time 64 px; venue 57 px.
+  - **Wide photo:** the wide group photo is cropped to the frame; drag and zoom choose what shows.
+  - **Transparent logo:** shows with no box behind it on the dark and the sunset designs.
+  - **Button order:** Save, then Open/Download, then Send, then Share to social.
+  - **Fixed:** Save was 42 px tall; the flyer's buttons are now at least 46 px.
+- **FLY-7 Fixed: Rich got a "New gig" banner for a gig he had just added himself.** The phone that adds an event now skips its own banner. Bandmates still get theirs.
+
+**Open (who gets stuck, and how a fix would be proven):**
+- **FLY-P1 Flyer × is 32 px, and Save sits below the text fields.** A leader on a small phone scrolls past six text fields to reach Save. Phone Back also closes the flyer.
+  - *Proof:* a sticky Save/Send bar at the foot of the sheet; FS1 checks it stays visible at 412×770.
+- **FLY-P2 Receiving apps tested: only this app's band chat** (emulated Chromium: banner → chat → full screen).
+  - Not tested on a real phone: the Android share sheet from the full-screen view (Messages, WhatsApp, Instagram), **Download** into Gallery, and the PNG print file in a print app.
+  - *Proof:* the Galaxy exercise below, then one real share each to Messages and Instagram Stories.
+- **FLY-P3 The venue artwork design repeats the band name** (logo wordmark plus the text line). That is intentional for logos without words, but redundant with this wordmark logo.
+  - *Proof:* a design option to hide the band-name line when the logo has text, judged on Rich's flyer.
+
+### Galaxy exercise: flyer from gig to bandmate (about 5 minutes; staging, practice band)
+1. Open **Fictional Fridays Practice** (or your practice band) → Home ⋮ → **Fill practice band**. Expect "… 8 images, 3 portraits" the first time, then all zeros.
+2. Check that Home now shows the logo and the stage illustration, and that Mates shows a portrait on each sample mate.
+3. Calendar → New gig at **The Lantern Room at Harbor & Vine**, next month, show 8 → open it → **Make flyer**. Tap **Venue artwork**, then **Save flyer** → **Open flyer**.
+4. **Send flyer to …**. On the second staging login, tap the chat banner, then the flyer → Share → Messages (note what arrives).
+5. Edit the gig to a week later → **Save and tell**. On the card, tap **Update flyer** → **Make a revised copy** → **Save changes** → **Send**.
+6. On the second phone, check that the older flyer reads "replaced by version 2" and the new one "Current flyer".

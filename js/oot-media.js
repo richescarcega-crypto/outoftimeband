@@ -234,7 +234,7 @@
     });
     batch.set(db.doc(P(opts.bandId) + '/media/' + assetId), {
       kind: str(opts.kind), mime: orig.mime, width: orig.width, height: orig.height, hasAlpha: orig.hasAlpha,
-      uploadedBy: me, createdAt: Date.now(), rights: true, credit: str(opts.credit).slice(0, 120), source: opts.source === 'ai' ? 'ai' : 'upload',
+      uploadedBy: me, createdAt: Date.now(), rights: true, credit: str(opts.credit).slice(0, 120), source: opts.source === 'ai' || opts.source === 'sample' ? opts.source : 'upload',
       parts: parts.length, crops: crops, renditions: renditions, updatedBy: me, updatedAt: Date.now()
     });
     parts.forEach(function (part, i) {

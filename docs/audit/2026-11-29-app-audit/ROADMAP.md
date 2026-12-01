@@ -1031,3 +1031,20 @@ Built on `claude/peaceful-maxwell-hw7kjr`. Local emulators, fictional people. De
   - a second staging login;
   - a real locked-phone alert (NOTIFY-P1).
 - **DEFERRED: Google / Apple / Outlook calendar subscriptions.** A subscribed feed would update automatically. Until then, "Download calendar file" is a one-time copy and says so.
+
+## 18. Band images and the gig flyer, end to end (2026-12-01)
+- **Done (emulated, FS1):**
+  - Fill practice band adds the missing artwork with one action. It runs safely again and keeps whatever Rich replaced or reframed.
+  - Each image entry point says what saving changes.
+  - JPEG, transparent PNG and WebP go through the picker; HEIC gets the iPhone guidance.
+  - A flyer goes from the gig through phone preview, save, reopen and band chat, and the bandmate opens it.
+  - When the gig moves, the leader is told and the flyer is revised to version 2. In chat, "Current" and "replaced" are told apart.
+  - Silent tutorial footage: `samples/flyerstory/flyer-tutorial.mp4`.
+- **Needs Rich:**
+  - the Galaxy exercise (CHECKLIST, ART/FLY);
+  - real receiving apps (FLY-P2).
+- **Next candidates:**
+  - a sticky Save/Send bar on the flyer sheet (FLY-P1);
+  - a "hide band-name line" option for wordmark logos (FLY-P3).
+- **Still DEFERRED:** Google / Apple calendar sync (§17).
+

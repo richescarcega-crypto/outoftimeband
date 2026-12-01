@@ -88,7 +88,7 @@ test('MW1 Songs, Setlists, Mates and Chat menus as leader and musician: each Add
   await page.click('#home-menu-btn');
   await page.locator('#home-menu-popup button', { hasText: 'Fill practice band' }).click();
   await page.click('#app-confirm-ok');
-  await waitForToast(page, (t) => t.text.startsWith('Practice band filled'), 20000);
+  await waitForToast(page, (t) => t.text.startsWith('Practice band filled'), 90000);
   await J.join(dana, await J.inviteLink(page), 'Dana', 'dana@example.test', 'Fictional Fridays Practice');
 
   // ── Songs (leader): Add, Edit → Save changes → reopen, Share Library, Delete (single) ──
