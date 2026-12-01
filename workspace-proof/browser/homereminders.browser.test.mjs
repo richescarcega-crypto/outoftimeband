@@ -197,7 +197,7 @@ test('HR2 a private band through every state while a bandmate keeps Home open: e
   // 3) A rehearsal on the same day: both pills, side by side; each opens its own event.
   await J.addRehearsal(rich.page, { months: A.months, day: A.day, title: 'Run-through', loc: 'Garage', start: '2', end: '4' });
   T = await state(pillIs('rehearsal', 'one'), 'both');
-  assert.equal(T.reh.text, 'NEXT REHEARSAL Run-through ' + aWhen + ' · 2:00 PM–4:00 PM');
+  assert.equal(T.reh.text, 'NEXT REHEARSAL Run-through ' + aWhen + ' · 2:00 PM', 'another day: when to arrive (the full time is in its details)');
   assert.match(T.gig.text, /Harbor Night/);
   assert.equal(T.reh.box.top, T.gig.box.top, 'one row');
   assertTwinClean(T, 'both');

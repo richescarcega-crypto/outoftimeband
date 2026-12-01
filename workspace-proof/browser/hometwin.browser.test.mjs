@@ -92,7 +92,7 @@ async function danaAt(dana, when, bandId, ctxPage) {
 }
 /** What Home shows: each pill's lines, and the layout boxes that must stay visible. */
 const home = (page) => page.evaluate(() => {
-  const pill = (sel) => { const b = document.querySelector(sel); if (!b) return null; const x = b.querySelector('.op-x'); return { state: b.getAttribute('data-state'), k: b.querySelector('.op-k').innerText, m: b.querySelector('.op-m').innerText, s: b.querySelector('.op-s').innerText, x: x ? x.innerText : '', box: (() => { const r = b.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)]; })(), clipped: Array.from(b.querySelectorAll('span')).some((x) => x.scrollWidth > x.clientWidth + 1) }; };
+  const pill = (sel) => { const b = document.querySelector(sel); if (!b) return null; const x = b.querySelector('.op-x'); return { state: b.getAttribute('data-state'), k: b.querySelector('.op-k').innerText, m: b.querySelector('.op-m').innerText, s: b.querySelector('.op-s').innerText, x: x ? x.innerText : '', box: (() => { const r = b.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)]; })(), clipped: Array.from(b.querySelectorAll('span')).filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => x.className + ':' + x.innerText).join(' | ') || false }; };
   const box = (id) => { const e = document.getElementById(id); if (!e) return null; const r = e.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom), Math.round(r.height)]; };
   return { reh: pill('#oot-twin .oot-pill-reh'), gig: pill('#oot-twin .oot-pill-gig'), rows: new Set(Array.from(document.querySelectorAll('#oot-twin .oot-pill')).map((b) => Math.round(b.getBoundingClientRect().top))).size,
     logo: box('oot-home-logo'), tagline: box('oot-home-tagline'), twin: box('oot-twin'), photo: box('oot-home-photo'),
@@ -122,7 +122,7 @@ test('HW1 a busy week on Home: one blue rehearsal pill and one gold gig pill; sa
   const eve = new Date(plus(D, -1)); eve.setHours(20, 0, 0, 0);
   let d1 = await danaAt(dana, eve, bandId);
   let H = await home(d1);
-  assert.deepEqual([H.reh.state, H.reh.k, H.reh.m, H.reh.s], ['one', 'NEXT REHEARSAL', 'Sectional', 'Tomorrow · 3:00 PM–5:00 PM']);
+  assert.deepEqual([H.reh.state, H.reh.k, H.reh.m, H.reh.s], ['one', 'NEXT REHEARSAL', 'Sectional', 'Tomorrow · 3:00 PM']);
   assert.deepEqual([H.gig.state, H.gig.k, H.gig.m, H.gig.s], ['many', 'GIGS · TOMORROW', '2 gigs tomorrow', 'Next load-in · 4:30 PM']);
   assert.equal(H.homeRows, 2, 'seven bookings, still two pills'); assert.equal(H.rows, 1, 'one row');
   assert.equal(H.oldCard, 'none');
@@ -176,7 +176,7 @@ test('HW1 a busy week on Home: one blue rehearsal pill and one gold gig pill; sa
   H = await home(d1);
   assert.deepEqual([H.reh.k, H.reh.m, H.reh.s], ['REHEARSAL TODAY', 'Sectional', '3:00 PM–5:00 PM']);
   assert.deepEqual([H.gig.k, H.gig.m, H.gig.s, H.gig.x], ['GIGS · TONIGHT', '3 gigs today', 'Next load-in · 10:00 AM', '1 canceled']);
-  assert.equal(H.reh.clipped || H.gig.clipped, false, 'nothing cut off');
+  assert.equal(H.reh.clipped || H.gig.clipped, false, 'nothing cut off: ' + (H.reh.clipped || H.gig.clipped));
   await shot(d1, 'hw1-3-day-morning');
   await d1.click('#oot-twin .oot-pill-gig');
   assert.deepEqual(await rows(d1), ['Load-in 10:00 AM Brunch Set Fictional Diner ›', 'Load-in 4:30 PM Harbor Night Harbor Lights Supper Club ›', 'Load-in 9:00 PM Late Set CANCELED Fictional Lounge ›'], 'Canceled beside that gig only');
@@ -194,7 +194,7 @@ test('HW1 a busy week on Home: one blue rehearsal pill and one gold gig pill; sa
   const evening = new Date(D); evening.setHours(18, 0, 0, 0);
   d1 = await danaAt(dana, evening, bandId);
   H = await home(d1);
-  assert.deepEqual([H.reh.k, H.reh.m, H.reh.s], ['NEXT REHEARSAL', 'Run-through', pretty(plus(D, 2)) + ' · 7:00 PM–9:00 PM']);
+  assert.deepEqual([H.reh.k, H.reh.m, H.reh.s], ['NEXT REHEARSAL', 'Run-through', pretty(plus(D, 2)) + ' · 7:00 PM']);
   assert.deepEqual([H.gig.m, H.gig.x], ['3 gigs today', '1 canceled']);
   await shot(d1, 'hw1-5-day-between');
   await d1.close();
@@ -210,8 +210,8 @@ test('HW1 a busy week on Home: one blue rehearsal pill and one gold gig pill; sa
   const late = new Date(D); late.setHours(23, 30, 0, 0);
   d1 = await danaAt(dana, late, bandId);
   H = await home(d1);
-  assert.deepEqual([H.gig.k, H.gig.m, H.gig.s, H.gig.x], ['TONIGHT', 'Harbor Night', 'Load-in 4:30 PM', '1 canceled · tap to see the day'], 'after the day’s events: still reachable until midnight; the active gig stays prominent');
-  assert.equal(H.reh.clipped || H.gig.clipped, false, 'nothing cut off');
+  assert.deepEqual([H.gig.k, H.gig.m, H.gig.s, H.gig.x], ['TONIGHT', 'Harbor Night', 'Load-in 4:30 PM', '1 canceled · see the day'], 'after the day’s events: still reachable until midnight; the active gig stays prominent');
+  assert.equal(H.reh.clipped || H.gig.clipped, false, 'nothing cut off: ' + (H.reh.clipped || H.gig.clipped));
   await d1.click('#oot-twin .oot-pill-gig');
   assert.deepEqual(await rows(d1), ['Load-in 4:30 PM Harbor Night Harbor Lights Supper Club ›', 'Load-in 9:00 PM Late Set CANCELED Fictional Lounge ›']);
   await phoneBack(d1);

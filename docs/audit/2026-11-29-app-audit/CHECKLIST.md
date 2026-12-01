@@ -1479,7 +1479,7 @@ Phone push and email need the live notification services, which are not configur
 - **One row** under the logo and catchphrase, above the photo: **blue rehearsal** on the left, **gold gig** on the right, in fixed positions. Ten bookings still take two pills.
 - **One event opens directly:** a gig opens the show view, a rehearsal opens its details.
 - **Two or more on that date:** "2 gigs today" with "Next load-in · 4:30 PM". It opens that day's list under one date circle, giving name, venue and arrival time per entry and **CANCELED** beside a canceled gig. Back returns to the list, then to Home.
-- **One active plus a canceled gig:** the active gig stays prominent, with "1 canceled · tap to see the day".
+- **One active plus a canceled gig:** the active gig stays prominent, with "1 canceled · see the day".
 - **Times:** gig day shows load-in, or the labelled show time. A rehearsal moves on after its end time; one without an end stays all day.
 - **No gig:** the rotating encouragement and **+ Book a gig**.
 - **Countdown:** the live countdown is now in the show view of a future gig ("Load-in in 1 day 0 hrs 59 min").

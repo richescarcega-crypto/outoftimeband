@@ -47,9 +47,13 @@ export function journeys(getServer) {
   async function openTab(page, id, readySelector) {
     await closeOverlays(page);
     const ready = async () => (await page.locator('#sc-' + id + '.on').count()) > 0 && await page.isVisible(readySelector);
+    // The Calendar remembers Month or Agenda: a date tap needs Month, as a person would switch to it.
+    const toMonth = async () => { if (id === 'cal' && /\.dc\b/.test(readySelector) && (await page.locator('#sc-cal.on #cal-viewseg button[data-v="month"][aria-pressed="false"]').count())) await page.click('#cal-viewseg button[data-v="month"]'); };
     for (let i = 0; i < 20; i++) {
+      await toMonth();
       if (await ready()) return;
       await page.click('#tb-' + id);
+      await toMonth();
       try { await page.waitForSelector('#sc-' + id + '.on ' + readySelector.replace(/^#sc-[a-z]+ /, ''), { state: 'visible', timeout: 750 }); if (await ready()) return; } catch (e) {}
     }
     throw new Error('tab ' + id + ' did not open');

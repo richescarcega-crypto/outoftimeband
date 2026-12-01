@@ -223,7 +223,7 @@ test('HT2 today: two gigs (one canceled) — the active one leads, the other is 
   await page.waitForFunction(() => /^TONIGHT/.test((document.querySelector('#oot-twin .oot-pill-gig .op-k') || {}).innerText || '') && !!document.querySelector('#oot-tonight-other .tn-other'), null, { timeout: 20000 });
   await page.waitForTimeout(1000);
   let H = await home(page, 'November Party');
-  assert.deepEqual([H.kicker, H.title, H.sub, H.extra], ['TONIGHT', 'November Party', 'Load-in 5:30 PM', '1 canceled · tap to see the day'], 'the active gig leads');
+  assert.deepEqual([H.kicker, H.title, H.sub, H.extra], ['TONIGHT', 'November Party', 'Load-in 5:30 PM', '1 canceled · see the day'], 'the active gig leads');
   assert.equal(H.count, 1); assert.equal((await home(page, 'Sunset Brunch')).count, 0, 'the other gig is one tap away, not repeated');
   assert.deepEqual(H.other, ['Also today · Second Set: Late Show · Load-in 10:00 PM ›'], 'another band’s gig names the band');
   assert.equal((await page.innerText('#oot-twin .oot-pill-reh')).replace(/\s+/g, ' ').trim(), 'REHEARSAL TODAY Run-through 11:30 PM–11:59 PM', 'the rehearsal, on its own pill');

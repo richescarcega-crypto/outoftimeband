@@ -59,9 +59,14 @@ const ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, 
 const compact = (d) => ymd(d).replace(/-/g, '');
 const monthsFrom = (d) => { const n = new Date(); return (d.getFullYear() - n.getFullYear()) * 12 + d.getMonth() - n.getMonth(); };
 const pretty = (d) => d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+/** Months from the phone's own "now" (Dana's phone runs on Los Angeles time, which can still be last month). */
+const monthsOnPhone = async (page, d) => { const [y, m] = await page.evaluate(() => [new Date().getFullYear(), new Date().getMonth()]); return (d.getFullYear() - y) * 12 + d.getMonth() - m; };
 async function openDay(page, d) {
-  await J.openTab(page, 'cal', '#sc-cal .dc');
-  await J.toMonth(page, monthsFrom(d));
+  await J.openTab(page, 'cal', '#calendar-hero');
+  // The Calendar remembers the last view: switch to Month to tap a date.
+  if (await page.locator('#cal-viewseg button[data-v="month"][aria-pressed="false"]').count()) await page.click('#cal-viewseg button[data-v="month"]');
+  await page.waitForSelector('#sc-cal .dc', { state: 'visible' });
+  await J.toMonth(page, await monthsOnPhone(page, d));
   await page.locator('#sc-cal .dc', { has: page.locator('.dn', { hasText: new RegExp('^' + d.getDate() + '$') }) }).first().click();
   await page.waitForTimeout(500);
 }
@@ -115,10 +120,11 @@ test('PC1 Dana (Los Angeles) adds two Saturday gigs and a rehearsal to her phone
   assert.deepEqual([r1.SUMMARY, r1.DTSTART, r1.DTEND, r1.LOCATION], ['Run-through', compact(tue) + 'T190000', compact(tue) + 'T210000', 'Garage']);
   await closeDetails(dp);
   // The whole-calendar export says what it is, too.
+  // (Agenda is the event list; its ⋮ has Share All Events.)
   await J.openTab(dp, 'cal', '#sc-cal .dc');
   await dp.evaluate(() => { try { closeDayDrawer(); } catch (e) {} });
-  await dp.locator('#cal-events-menu-btn').scrollIntoViewIfNeeded();
-  await dp.locator('#cal-events-menu-btn').click();
+  await dp.click('#cal-viewseg button[data-v="agenda"]');
+  await dp.click('#cal-agenda .ag-menu');
   await dp.locator('#calendar-events-action-sheet button', { hasText: 'Share All Events' }).click();
   await dp.waitForFunction(() => /Calendar copy \(\.ics\)[\s\S]*one-time copy[\s\S]*won.t update itself/i.test(document.body.innerText), null, { timeout: 5000 });
   await shot(dp, 'pc1-dana-share-all-label');

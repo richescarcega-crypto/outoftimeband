@@ -222,7 +222,7 @@ test('GF2 two gigs on one day (one with a long name), dark and light: each card 
   const page = rich.page;
   const day = new Date(); day.setHours(12, 0, 0, 0); day.setDate(day.getDate() + 3);
   const LONG = 'The Extremely Long Harbor Lights Supper Club New Year’s Warm-Up Night';
-  await J.addGig(page, { months: monthsFrom(day), day: day.getDate(), name: 'Brunch Set', venue: 'Fictional Diner', city: 'Port Fiction', loadin: '10:00', settime: '11:30' });
+  await J.addGig(page, { months: monthsFrom(day), day: day.getDate(), name: 'Brunch Set', venue: 'Fictional Diner', city: 'Port Fiction', loadin: '10:00 AM', settime: '11:30 AM' });
   await J.addGig(page, { months: monthsFrom(day), day: day.getDate(), name: LONG, venue: 'Harbor Lights Supper Club', city: 'Port Fiction', loadin: '5:30', sc: '6:45', settime: '7:30' });
   await openDay(page, day);
   assert.deepEqual(await drawerTitles(page), ['Brunch Set', LONG], 'both, in playing order');

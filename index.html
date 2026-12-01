@@ -25590,7 +25590,7 @@ function _ootRenderTwin(){
       return '<button type="button" class="' + cls + '" data-type="' + type + '" data-state="one" data-event="' + _ootE(x.id) + '">' +
         '<span class="op-k">' + (gig ? (g.date === _ootTodayIso() ? 'TONIGHT' : 'NEXT GIG') : (g.date === _ootTodayIso() ? 'REHEARSAL TODAY' : 'NEXT REHEARSAL')) + '</span>' +
         '<span class="op-m">' + _ootE(x.title) + '</span>' +
-        '<span class="op-s">' + _ootE((g.date === _ootTodayIso() ? '' : when + ' · ') + x.arrive) + '</span></button>';
+        '<span class="op-s">' + _ootE((g.date === _ootTodayIso() ? '' : when + ' · ') + (gig || g.date === _ootTodayIso() ? x.arrive : x.arrive.split('–')[0])) + '</span></button>';
     }
     var first = g.active[0];
     var noun = gig ? 'gigs' : 'rehearsals';
@@ -25600,7 +25600,7 @@ function _ootRenderTwin(){
         '<span class="op-k">' + (gig ? (g.date === _ootTodayIso() ? 'TONIGHT' : 'NEXT GIG') : (g.date === _ootTodayIso() ? 'REHEARSAL TODAY' : 'NEXT REHEARSAL')) + '</span>' +
         '<span class="op-m">' + _ootE(first.title) + '</span>' +
         '<span class="op-s">' + _ootE((g.date === _ootTodayIso() ? '' : when + ' · ') + first.arrive) + '</span>' +
-        '<span class="op-x">' + cx + ' canceled · tap to see the day</span></button>';
+        '<span class="op-x">' + cx + ' canceled · see the day</span></button>';
     }
     return '<button type="button" class="' + cls + '" data-type="' + type + '" data-state="many" data-date="' + _ootE(g.date) + '">' +
       '<span class="op-k">' + (gig ? 'GIGS' : 'REHEARSALS') + ' · ' + _ootE(when.toUpperCase()) + '</span>' +
@@ -26301,6 +26301,7 @@ document.addEventListener('click', function(e){
 
 // TAB NAVIGATION
 function go(id, btn) {
+  if(id === 'cal'){ setTimeout(function(){ try { _ootSizeAgendaList(); } catch(e){} }, 60); setTimeout(function(){ try { _ootSizeAgendaList(); } catch(e){} }, 450); }
   // r42: track tab views (debounced 30s per tab inside _trackActivity)
   try { _trackActivity('view_tab', id); } catch(e){}
   // r367: leaving Calendar should not preserve an open Event Details/day drawer.
@@ -36932,6 +36933,9 @@ function _ootRenderAgenda(opts){
   box.querySelector('.ag-add').onclick = function(){ var t = _ootCalSelDate ? _ootCalSelDate.split('-').map(Number) : null; var d = t ? new Date(t[0], t[1] - 1, t[2]) : new Date(); CY = d.getFullYear(); CM = d.getMonth(); try { rCal(); } catch(e){} openNewEventModal(d.getDate()); };
   box.querySelector('.ag-menu').onclick = function(evt){ evt.stopPropagation(); toggleCalendarEventsMenu(evt); };
   _ootSizeAgendaList();
+  // The bottom bars settle a moment after the Calendar opens: measure again once they have.
+  requestAnimationFrame(function(){ try { _ootSizeAgendaList(); } catch(e){} });
+  setTimeout(function(){ try { _ootSizeAgendaList(); } catch(e){} }, 400);
   var list = box.querySelector('.ag-list');
   if(opts.toSelected && _ootCalSelDate){
     var target = Array.prototype.find.call(box.querySelectorAll('.ag-day'), function(d){ return _ootAgendaPast ? d.getAttribute('data-date') <= _ootCalSelDate : d.getAttribute('data-date') >= _ootCalSelDate; });
