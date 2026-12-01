@@ -91,7 +91,7 @@ test('CV1 Rich’s walkthrough: a private noon–2 PM appointment on a rehearsal
   await J.openTab(page, 'cal', '#calendar-hero');
   assert.equal(await page.getAttribute('#cal-viewseg button[data-v="month"]', 'aria-pressed'), 'true', 'Month on the first visit');
   assert.equal(await page.isVisible('#sc-cal .evl-head'), false, 'All Events is retired (Agenda is the list)');
-  assert.ok(await page.isVisible('#sc-cal .proposals-head'), 'Rehearsal Proposals stays');
+  assert.ok(await page.isVisible('#cal-viewbar .cal-propbtn'), 'Rehearsal Proposals: the button beside Month | Agenda');
 
   // Rich: tap the date → + Add event → Personal · Only me; From "12" → To shows 12:00 PM; To "2" → 2:00 PM.
   await monthOn(page, D);
@@ -192,12 +192,10 @@ test('CV1 Rich’s walkthrough: a private noon–2 PM appointment on a rehearsal
   L = await lastRowReachable(page);
   assert.ok(L.inList && L.aboveBars && L.tappable && /Yesterday Brunch/.test(L.text), 'Past: ' + JSON.stringify(L));
   await page.click('#cal-agenda .ag-scope button[data-v="up"]');
-  // ⋮ in Agenda keeps Share All Events.
-  await page.click('#cal-agenda .ag-menu');
-  await page.waitForSelector('#calendar-events-action-sheet');
-  assert.ok(await page.isVisible('#calendar-events-action-sheet button:has-text("Share All Events")'));
-  await page.keyboard.press('Escape').catch(() => {});
-  await page.evaluate(() => { try { closeCalendarEventsMenu(); } catch (e) {} });
+  // Agenda's one menu action is a direct button now: Share band schedule.
+  await page.click('#cal-agenda .ag-share');
+  await page.waitForSelector('#oot-schedshare .ss-ics');
+  await page.click('#oot-schedshare .ss-close');
 
   // Larger text: Upcoming and Past, the final row still in view and tappable.
   await page.setViewportSize(BIG); await page.waitForTimeout(800);

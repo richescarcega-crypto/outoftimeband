@@ -1539,3 +1539,44 @@ Phone push and email need the live notification services, which are not configur
 - **Shortcuts:** a swipe in the list is Playwright's mouse wheel; Back is `page.goBack()`.
 
 - [ ] **CV-P1 (Galaxy):** Rich's December 2 appointment shows in Month on his phone; on a bandmate's phone December 2 shows nothing of it.
+
+## Calendar controls and sharing the schedule (SH-*, 2026-12-01)
+
+**Controls:**
+- **Proposals sits beside Month | Agenda** (design call A; see `docs/design/calendar-controls/`).
+  - It reads **Vote needed · N** when you owe votes. One due: the list opens on that proposal, outlined, with its Vote button. Several: the list opens.
+  - After voting it reads **Proposals**, still one tap away.
+  - The pinned Rehearsal Proposals bar is retired.
+- **⋮ → Filter events is removed.** Its type toggles duplicated Agenda's chips, and its Upcoming / All-events scope only drove the retired All Events list; Agenda's Upcoming | Past replaces it.
+- **Share was the only action left,** so it's now a direct **⇧ Share band schedule** button.
+- **Filter chips sit on one row** that scrolls sideways. At larger text the list then has about half the screen.
+- **The last Agenda event** is fully visible and tappable (SH1, CV1).
+
+**Share band schedule:**
+- A preview comes first: the band, **What's showing** (Agenda's filters, Upcoming or Past) or **Full band schedule**, the date range and count, and the exact events (canceled ones marked).
+- It says: "Not included: Only me appointments, anyone's busy time, and unavailable dates."
+- Those are never in any band-schedule export, including with a private appointment shared as busy on the same day as a gig (SH1).
+- **Backing out** of the preview or of the phone's share sheet returns to the same Agenda position with the same filters.
+
+**What each option sends, and what the recipient sees:**
+
+| Option | What's sent | Recipient check | Real or simulated |
+|---|---|---|---|
+| Band chat | the schedule as text | Dana's band chat on her phone: day headings, one event per block, times in playing order, venue and address, CANCELED marked, **tappable map links** (links in chat were plain text before; now http/https links open in a new tab) | **real** (Dana's app, `sh1-f`) |
+| A bandmate | the same text, as a direct message | Dana's conversation with Rich | **real** (`sh1-g`) |
+| Text or email | the same text through the phone's share sheet | the text as Messages or Gmail would show it: line breaks kept, links underlined | **simulated**: the shared text rendered at phone size (`sh1-h`, `sh1-shared-text.txt`) |
+| Calendar file (.ics) | a one-time copy of the selected events | read by the independent `icalendar` library (7.3.2): 4 events with the intended local times on the right days, the address as the location, Late Set CANCELLED | **simulated import** (`sh1-k`, `sh1-shared-schedule.ics`) |
+| PDF or image | not offered for the schedule (only setlists have them) | — | — |
+
+**Needs Rich's Galaxy (SH-P1):** delivery through Samsung Messages, Gmail and Samsung or Google Calendar; see the send-to-myself exercise below.
+
+### Send-to-myself exercise (Galaxy, about 5 minutes; fictional schedule)
+1. Calendar → Agenda → **⇧ Share band schedule** → **Full band schedule** → **Text or email** → **Messages** → send to your own number.
+   - *Look for:* one event per block, day headings, nothing cut off, the canceled gig says CANCELED. Tap a **Map** link: Maps opens on the venue.
+2. Again → **Text or email** → **Gmail** → to yourself.
+   - *Look for:* the same, with line breaks kept (not one long paragraph). Note whether Gmail made the links tappable.
+3. Again → **Calendar file (.ics)** → open it with **Samsung Calendar** (or Google Calendar).
+   - *Look for:* each event on the right day at its load-in time, the venue as location, the canceled one marked or absent. Note whether it asks before importing.
+4. Filter Agenda to **Rehearsals** → Share → check the preview lists only rehearsals → close with ×.
+   - *Look for:* you're back where you were, filters unchanged.
+5. Make sure your Only me appointment appears in none of the above.

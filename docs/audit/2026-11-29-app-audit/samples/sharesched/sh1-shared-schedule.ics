@@ -1,0 +1,65 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Out of Time//Band App//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Fictional Fridays schedule
+BEGIN:VEVENT
+UID:oot-fictional-fridays-8vm8-1796093892046@outoftime.app
+DTSTAMP:20261201T025823Z
+SEQUENCE:0
+DTSTART:20261205T173000
+DTEND:20261205T213000
+SUMMARY:The Extremely Long Harbor Lights Supper Club New Year’s Warm-Up N
+ ight
+LOCATION:Harbor Lights Supper Club\, 200 Pier Road\, Port Fiction
+DESCRIPTION:Fictional Fridays · Gig\nLoad-in 5:30 PM\nSound check 6:45 PM\
+ nShow 7:30 PM\nCalendar end time is an estimate\n\nFrom Fictional Fridays
+ ’s schedule in Out of Time. A one-time copy: it won’t change if the ba
+ nd changes it.
+STATUS:CONFIRMED
+TRANSP:OPAQUE
+END:VEVENT
+BEGIN:VEVENT
+UID:oot-fictional-fridays-8vm8-1796093892895@outoftime.app
+DTSTAMP:20261201T025823Z
+SEQUENCE:0
+DTSTART:20261208T190000
+DTEND:20261208T210000
+SUMMARY:Run-through
+LOCATION:Garage
+DESCRIPTION:Fictional Fridays · Rehearsal\n7:00 PM–9:00 PM\n\nFrom Ficti
+ onal Fridays’s schedule in Out of Time. A one-time copy: it won’t chan
+ ge if the band changes it.
+STATUS:CONFIRMED
+TRANSP:OPAQUE
+END:VEVENT
+BEGIN:VEVENT
+UID:oot-fictional-fridays-8vm8-1796093893729@outoftime.app
+DTSTAMP:20261201T025823Z
+SEQUENCE:96093895
+DTSTART:20261210T210000
+DTEND:20261211T003000
+SUMMARY:CANCELED: Late Set
+LOCATION:Fictional Lounge
+DESCRIPTION:Fictional Fridays · Gig\nLoad-in 9:00 PM\nShow 10:30 PM\nCalen
+ dar end time is an estimate\n\nFrom Fictional Fridays’s schedule in Out 
+ of Time. A one-time copy: it won’t change if the band changes it.
+STATUS:CANCELLED
+TRANSP:OPAQUE
+END:VEVENT
+BEGIN:VEVENT
+UID:oot-fictional-fridays-8vm8-1796093894544@outoftime.app
+DTSTAMP:20261201T025823Z
+SEQUENCE:0
+DTSTART:20261214T140000
+DTEND:20261214T160000
+SUMMARY:Winter Fair
+LOCATION:Town Square
+DESCRIPTION:Fictional Fridays · Gig\nShow 2:00 PM\nCalendar end time is an
+  estimate\n\nFrom Fictional Fridays’s schedule in Out of Time. A one-tim
+ e copy: it won’t change if the band changes it.
+STATUS:CONFIRMED
+TRANSP:OPAQUE
+END:VEVENT
+END:VCALENDAR

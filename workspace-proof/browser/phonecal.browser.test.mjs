@@ -120,15 +120,15 @@ test('PC1 Dana (Los Angeles) adds two Saturday gigs and a rehearsal to her phone
   assert.deepEqual([r1.SUMMARY, r1.DTSTART, r1.DTEND, r1.LOCATION], ['Run-through', compact(tue) + 'T190000', compact(tue) + 'T210000', 'Garage']);
   await closeDetails(dp);
   // The whole-calendar export says what it is, too.
-  // (Agenda is the event list; its ⋮ has Share All Events.)
+  // (Agenda is the event list; Share band schedule opens a preview of exactly what goes.)
   await J.openTab(dp, 'cal', '#sc-cal .dc');
   await dp.evaluate(() => { try { closeDayDrawer(); } catch (e) {} });
   await dp.click('#cal-viewseg button[data-v="agenda"]');
-  await dp.click('#cal-agenda .ag-menu');
-  await dp.locator('#calendar-events-action-sheet button', { hasText: 'Share All Events' }).click();
-  await dp.waitForFunction(() => /Calendar copy \(\.ics\)[\s\S]*one-time copy[\s\S]*won.t update itself/i.test(document.body.innerText), null, { timeout: 5000 });
+  await dp.click('#cal-agenda .ag-share');
+  await dp.waitForSelector('#oot-schedshare .ss-ics');
+  assert.match(await dp.innerText('#oot-schedshare .ss-ics'), /Calendar file \(\.ics\)\s*One-time copy — won’t update itself/);
   await shot(dp, 'pc1-dana-share-all-label');
-  await dp.keyboard.press('Escape').catch(() => {});
+  await dp.click('#oot-schedshare .ss-close');
   await dp.close();   // Dana's app is closed from here on.
 
   // The venue moves Harbor Night to Sunday with load-in 5:00: one change, Save and tell the band.

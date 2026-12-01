@@ -260,7 +260,7 @@ test('CE2 rehearsals: a directly booked one, edited and moved (filled in, agenda
   const [pid] = Object.keys(await listDocs(testEnv, `bands/${bandId}/proposals`));
   await J.openTab(dana.page, 'cal', '#sc-cal .dc');
   const openList = await dana.page.evaluate(() => { const el = document.getElementById('proposals-list'); return !!el && el.style.display === 'block'; });
-  if (!openList) await dana.page.click('.proposals-head');
+  if (!openList) await dana.page.click('#cal-viewbar .cal-propbtn');
   await dana.page.waitForSelector(`#proposals-list .reh-card[data-proposal-id="${pid}"] [data-reh-action="confirm"]`, { timeout: 15000 });
   await dana.page.locator(`#proposals-list .reh-card[data-proposal-id="${pid}"] [data-reh-action="confirm"]`).click();
   await dana.page.waitForSelector('#reh-sheet .reh-confirm-option');

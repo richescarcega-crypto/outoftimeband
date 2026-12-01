@@ -18997,6 +18997,35 @@ body:has(#oot-show) #oot-edit-review{z-index:9996;}
 #sc-cal.cal-agenda-on #calendar-hero-date-row,#sc-cal.cal-agenda-on #cal-stage-summary,#sc-cal.cal-agenda-on #cgrid-wrap,#sc-cal.cal-agenda-on #cal-drawer{display:none !important;}
 #cal-agenda{margin:0 12px 0;color:#e8eefb;}
 #cal-agenda .ag-list{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding-bottom:12px;}
+#cal-viewbar{display:flex;align-items:stretch;gap:8px;margin:8px 12px;}
+#cal-viewbar #cal-viewseg{flex:1 1 auto;margin:0;min-width:0;}
+#cal-viewbar .cal-propbtn{flex:0 0 auto;max-width:44%;border:1.5px solid #b06cff;background:rgba(42,19,79,.92);color:#efb7ff;border-radius:12px;padding:6px 10px;font-size:13px;min-height:40px;line-height:1.2;}
+#cal-viewbar .cal-propbtn[data-due]:not([data-due="0"]){background:#7b2cbf;color:#fff;border-color:#e0b3ff;box-shadow:0 0 0 2px rgba(224,179,255,.35);}
+body.light #cal-viewbar .cal-propbtn{background:#f4ecff;color:#5a1a99;}
+body.light #cal-viewbar .cal-propbtn[data-due]:not([data-due="0"]){background:#7b2cbf;color:#fff;}
+@media (max-width:340px){ #cal-viewbar{flex-wrap:wrap;gap:6px;} #cal-viewbar .cal-propbtn{max-width:none;flex:1 1 100%;min-height:34px;padding:4px 10px;} }
+/* Private bands: Rehearsal Proposals opens from the button; its pinned bar is retired. The list opens as a sheet above the tabs. */
+body.oot-band-mode #sc-cal .proposals-head{display:none !important;}
+#proposals-list .reh-card[data-due]{outline:2px solid #e0b3ff;outline-offset:2px;border-radius:12px;}
+#cal-agenda .ag-scope-row{display:flex;gap:8px;align-items:stretch;margin:8px 0;}
+#cal-agenda .ag-scope-row .ag-scope{flex:1 1 auto;margin:0;}
+#cal-agenda .ag-share{flex:0 0 auto;max-width:48%;border:1px solid #06d6a0;color:#e8fff7;background:rgba(6,214,160,.16);border-radius:12px;padding:6px 10px;font-size:13px;line-height:1.2;}
+body.light #cal-agenda .ag-share{color:#06664a;}
+#oot-schedshare .ss-band{font-weight:800;font-size:16px;margin:6px 0 4px;}
+#oot-schedshare .ss-scope{margin:6px 0;}
+#oot-schedshare .ss-sum{font-size:13px;margin:6px 0;line-height:1.4;}
+#oot-schedshare .ss-list{max-height:34vh;overflow-y:auto;border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:4px 8px;}
+#oot-schedshare .ss-row{display:flex;gap:10px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:13px;}
+#oot-schedshare .ss-d{flex:0 0 7.2em;color:#ffe9a8;}
+#oot-schedshare .ss-n{flex:1;min-width:0;display:flex;flex-direction:column;}
+#oot-schedshare .ss-n span{font-size:12px;opacity:.85;}
+#oot-schedshare .ss-row[data-canceled] b{text-decoration:line-through;opacity:.75;}
+#oot-schedshare .dl-cx{display:inline-block;font-size:10px;color:#ff8a98;border:1px solid #ff8a98;border-radius:8px;padding:0 5px;}
+#oot-schedshare .ss-not{font-size:12px;margin:8px 0;}
+#oot-schedshare .ss-dest,#oot-schedshare .ss-members{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+#oot-schedshare .ss-dest button,#oot-schedshare .ss-members button{margin:0;min-height:44px;}
+#oot-schedshare .ss-ics small{display:block;font-size:11px;opacity:.8;margin-top:2px;}
+.chat-link{color:#8cc4ff;text-decoration:underline;word-break:break-all;}
 #cal-agenda .ag-end{font-size:12px;opacity:.6;text-align:center;padding:12px 0 4px;}
 #cal-agenda .ag-actions{display:flex;gap:6px;flex:0 0 auto;}
 #cal-agenda .ag-menu{border:1px solid rgba(245,197,24,.55);color:#f5c518;background:#0a1628;border-radius:50%;width:36px;height:36px;font-size:20px;line-height:1;}
@@ -19010,8 +19039,10 @@ body:has(#oot-show) #oot-edit-review{z-index:9996;}
 body.oot-band-mode .cal-legend-personal{display:inline-flex !important;}
 /* Agenda is the event list in private bands: the old All Events bar and list are retired (its ⋮ lives in Agenda). */
 body.oot-band-mode #sc-cal .evl-head,body.oot-band-mode #sc-cal #evl,body.oot-band-mode #sc-cal #evl-filter-row{display:none !important;}
-#cal-agenda .ag-bar{display:flex;align-items:flex-start;gap:8px;}
-#cal-agenda .ag-filters{flex:1;display:flex;flex-wrap:wrap;gap:6px;}
+#cal-agenda .ag-bar{display:flex;align-items:center;gap:8px;}
+#cal-agenda .ag-filters{flex:1;min-width:0;display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:2px;mask-image:linear-gradient(90deg,#000 88%,transparent);}
+#cal-agenda .ag-filters::-webkit-scrollbar{display:none;}
+#cal-agenda .ag-f{flex:0 0 auto;white-space:nowrap;}
 #cal-agenda .ag-f{border:1.5px solid var(--c);color:#fff;background:#0a1628;border-radius:14px;padding:5px 10px;font-size:12px;min-height:32px;}
 #cal-agenda .ag-f[aria-pressed="true"]{background:color-mix(in srgb,var(--c) 30%,#0a1628);}
 #cal-agenda .ag-f[aria-pressed="false"]{opacity:.65;text-decoration:line-through;border-style:dashed;}
@@ -24950,7 +24981,7 @@ function _ootBackOne(){
   if(document.querySelector('.cal-ev-menu')){ _ootCloseEventMenus(); return 'event-menu'; }
   if(vis(document.getElementById('app-prompt'))){ document.getElementById('app-prompt-cancel').click(); return 'prompt'; }
   if(vis(document.getElementById('app-confirm'))){ document.getElementById('app-confirm-cancel').click(); return 'confirm'; }
-  var sheets = ['oot-edit-review','oot-media','oot-links','oot-invite','oot-prefs','oot-roles','oot-venue','oot-vnote','oot-flyer-view','oot-flyer','oot-stage','oot-pub','oot-social','oot-gc','oot-show','oot-tonight','oot-notice-sheet','oot-calfix','oot-daylist','oot-personal'];
+  var sheets = ['oot-edit-review','oot-media','oot-links','oot-invite','oot-prefs','oot-roles','oot-venue','oot-vnote','oot-flyer-view','oot-flyer','oot-stage','oot-pub','oot-social','oot-gc','oot-show','oot-tonight','oot-notice-sheet','oot-calfix','oot-daylist','oot-personal','oot-schedshare'];
   var open = sheets.map(function(id){ return document.getElementById(id); }).filter(vis);
   var zOf = function(el){ return parseInt(getComputedStyle(el).zIndex, 10) || 0; };
   // An editor opened over a sheet (✎ Edit gig from the show view) is on top: close it first.
@@ -26301,6 +26332,20 @@ document.addEventListener('click', function(e){
   try { _ootTrail = []; } catch(err){}
 }, true);
 
+/** Text with tappable web links (http/https only; everything else stays plain text). */
+function _ootLinkifyInto(el, text){
+  el.textContent = '';
+  var re = /https?:\/\/[^\s<>"']+/g, last = 0, m;
+  while((m = re.exec(text))){
+    var url = m[0].replace(/[).,;:!?]+$/, '');
+    if(m.index > last) el.appendChild(document.createTextNode(text.slice(last, m.index)));
+    var a = document.createElement('a'); a.href = url; a.textContent = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.className = 'chat-link';
+    a.addEventListener('click', function(ev){ ev.stopPropagation(); });
+    el.appendChild(a);
+    last = m.index + url.length;
+  }
+  if(last < text.length) el.appendChild(document.createTextNode(text.slice(last)));
+}
 // TAB NAVIGATION
 function go(id, btn) {
   if(id === 'cal'){ setTimeout(function(){ try { _ootSizeAgendaList(); } catch(e){} }, 60); setTimeout(function(){ try { _ootSizeAgendaList(); } catch(e){} }, 450); }
@@ -27655,6 +27700,7 @@ function renderPendingProposalCue(){
     }
     try { _notifyPendingProposalCueChange(); } catch(e){}
     try { _requestPendingProposalCueReconcileIfHomeActive(); } catch(e){}
+    try { _ootRenderPropBtn(); } catch(e){}
   }catch(e){
     try{ console.warn('[r838 pending proposal cue] render failed', e); }catch(_e){}
   }
@@ -35784,6 +35830,7 @@ function closeRehearsalProposalsWorkspace(){
     if(typeof cardStates !== 'undefined') cardStates['proposals-list'] = true;
     var el = document.getElementById('proposals-list');
     if(el) el.style.display = 'none';
+    document.body.classList.remove('oot-props-open');
     var btn = document.getElementById('propose-btn');
     if(btn) btn.style.display = 'none';
     if(typeof _closeProposalNotifLog === 'function') _closeProposalNotifLog();
@@ -36897,27 +36944,30 @@ function _ootRenderAgenda(opts){
   opts = opts || {};
   var sc = document.getElementById('sc-cal'); if(!sc) return;
   var seg = document.getElementById('cal-viewseg');
-  if(!_ootAgendaPreview()){ if(seg) seg.remove(); var a0 = document.getElementById('cal-agenda'); if(a0) a0.remove(); sc.classList.remove('cal-agenda-on'); return; }
+  if(!_ootAgendaPreview()){ var vb0 = document.getElementById('cal-viewbar'); if(vb0) vb0.remove(); var a0 = document.getElementById('cal-agenda'); if(a0) a0.remove(); sc.classList.remove('cal-agenda-on'); return; }
   var grid = document.getElementById('calendar-hero-date-row') || document.getElementById('cgrid-wrap');
   if(!seg){
+    var vbar = document.createElement('div'); vbar.id = 'cal-viewbar';
     seg = document.createElement('div'); seg.id = 'cal-viewseg'; seg.className = 'fly-seg';
     seg.innerHTML = '<button type="button" data-v="month">Month</button><button type="button" data-v="agenda">Agenda</button>';
-    grid.parentNode.insertBefore(seg, grid);
+    vbar.appendChild(seg);
+    grid.parentNode.insertBefore(vbar, grid);
     seg.querySelectorAll('button').forEach(function(b){ b.onclick = function(){ _ootSetCalView(b.getAttribute('data-v')); }; });
   }
   seg.querySelectorAll('button').forEach(function(b){ b.setAttribute('aria-pressed', String(b.getAttribute('data-v') === _ootCalView)); });
+  try { _ootRenderPropBtn(); } catch(e){}
   sc.classList.toggle('cal-agenda-on', _ootCalView === 'agenda');
   var box = document.getElementById('cal-agenda');
   if(_ootCalView !== 'agenda'){ if(box) box.remove(); return; }
   var oldList = box && box.querySelector('.ag-list');
   if(oldList) _ootAgendaScroll[_ootAgendaPast ? 'past' : 'up'] = oldList.scrollTop;
-  if(!box){ box = document.createElement('div'); box.id = 'cal-agenda'; seg.parentNode.insertBefore(box, seg.nextSibling); }
+  if(!box){ box = document.createElement('div'); box.id = 'cal-agenda'; var vbar2 = document.getElementById('cal-viewbar'); vbar2.parentNode.insertBefore(box, vbar2.nextSibling); }
   var rows = _ootAgendaRows();
   var byDay = []; rows.forEach(function(r){ var g = byDay[byDay.length - 1]; if(!g || g.date !== r.date) byDay.push(g = { date: r.date, rows: [] }); g.rows.push(r); });
   var chip = function(f){ return '<button type="button" class="ag-f" data-k="' + f.key + '" aria-pressed="' + (_evlFilters[f.key] !== false) + '" style="--c:' + f.color + '">' + (f.key === 'personal' ? _ootPersonalIcon(13) + ' ' : '') + f.label + '</button>'; };
   box.innerHTML = '<div class="ag-bar"><div class="ag-filters">' + EVL_FILTER_LABELS.concat([{ key: 'personal', label: 'Personal', color: OOT_PERSONAL_COLOR }]).map(chip).join('') + '</div>' +
-      '<div class="ag-actions"><button type="button" class="ag-add">+ Event</button><button type="button" class="ag-menu" aria-label="Calendar options">⋮</button></div></div>' +
-    '<div class="fly-seg ag-scope"><button type="button" data-v="up" aria-pressed="' + !_ootAgendaPast + '">Upcoming</button><button type="button" data-v="past" aria-pressed="' + _ootAgendaPast + '">Past</button></div>' +
+      '<div class="ag-actions"><button type="button" class="ag-add">+ Event</button></div></div>' +
+    '<div class="ag-scope-row"><div class="fly-seg ag-scope"><button type="button" data-v="up" aria-pressed="' + !_ootAgendaPast + '">Upcoming</button><button type="button" data-v="past" aria-pressed="' + _ootAgendaPast + '">Past</button></div><button type="button" class="ag-share">⇧ Share band schedule</button></div>' +
     '<div class="ag-list" tabindex="0" aria-label="Agenda">' +
     (byDay.length ? byDay.map(function(g){
       var p = g.date.split('-'), dt = new Date(+p[0], +p[1] - 1, +p[2]);
@@ -36933,7 +36983,7 @@ function _ootRenderAgenda(opts){
   box.querySelectorAll('.ag-f').forEach(function(b){ b.onclick = function(){ var k = b.getAttribute('data-k'); _evlFilters[k] = _evlFilters[k] === false; _ootRenderAgenda(); }; });
   box.querySelectorAll('.ag-scope button').forEach(function(b){ b.onclick = function(){ _ootAgendaScroll[_ootAgendaPast ? 'past' : 'up'] = box.querySelector('.ag-list').scrollTop; _ootAgendaPast = b.getAttribute('data-v') === 'past'; _ootRenderAgenda({ restore: true }); }; });
   box.querySelector('.ag-add').onclick = function(){ var t = _ootCalSelDate ? _ootCalSelDate.split('-').map(Number) : null; var d = t ? new Date(t[0], t[1] - 1, t[2]) : new Date(); CY = d.getFullYear(); CM = d.getMonth(); try { rCal(); } catch(e){} openNewEventModal(d.getDate()); };
-  box.querySelector('.ag-menu').onclick = function(evt){ evt.stopPropagation(); toggleCalendarEventsMenu(evt); };
+  box.querySelector('.ag-share').onclick = function(evt){ evt.stopPropagation(); _ootOpenSchedShare(); };
   _ootSizeAgendaList();
   // The bottom bars settle a moment after the Calendar opens: measure again once they have.
   requestAnimationFrame(function(){ try { _ootSizeAgendaList(); } catch(e){} });
@@ -36944,6 +36994,150 @@ function _ootRenderAgenda(opts){
     if(target) list.scrollTop = target.offsetTop - list.offsetTop - 4;
   } else list.scrollTop = _ootAgendaScroll[_ootAgendaPast ? 'past' : 'up'] || 0;
   list.onscroll = function(){ _ootAgendaScroll[_ootAgendaPast ? 'past' : 'up'] = list.scrollTop; };
+}
+// ── Share band schedule (private bands) ──
+// One button in Agenda. The preview shows the band, the date range and the exact events before anything is sent.
+// "What's showing" follows Agenda's filters (and Upcoming or Past); "Full band schedule" is every upcoming gig and
+// rehearsal. Never included: Only me appointments, anyone's busy time, unavailable dates.
+var OOT_SCHED_KINDS = ['gig', 'rehearsal', 'custom'];
+function _ootSchedItems(scope){
+  var today = _ootTodayIso(), past = scope === 'view' && _ootAgendaPast;
+  var out = [];
+  var add = function(e){
+    if(!e || !e.date || OOT_SCHED_KINDS.indexOf(e.type) < 0) return;
+    if(scope === 'view' && _evlFilters && _evlFilters[e.type] === false) return;
+    if(past ? e.date >= today : e.date < today) return;
+    var gig = e.type === 'gig', reh = e.type === 'rehearsal';
+    var d = gig ? (gigDetails[String(e.id)] || {}) : {};
+    var it = (gig || reh) ? _ootTwinItem(e) : null;
+    var times = gig ? [d.loadin ? 'Load-in ' + d.loadin : '', d.sc ? 'Sound check ' + d.sc : '', d.settime ? 'Show ' + d.settime : ''].filter(Boolean).join(' · ') : (it ? it.arrive : '');
+    var addr = gig ? ([d.street, d.city].filter(Boolean).join(', ') || d.address || '') : '';
+    out.push({ date: e.date, kind: e.type, title: e.title || (gig ? 'Gig' : reh ? 'Rehearsal' : 'Event'), times: times || (gig ? 'Time TBD' : ''), place: gig ? (d.venue || e.note || '') : (e.note || ''), address: addr,
+      canceled: !!(it && it.canceled), min: it ? it.startMin : -1, ev: e });
+  };
+  (events || []).forEach(add);
+  try { (_customEntriesAsRows() || []).forEach(add); } catch(e){}
+  out.sort(function(a, b){ return (past ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date)) || (a.min - b.min); });
+  return out;
+}
+/** What the current Agenda view shows, in words ("Rehearsals · Upcoming"). */
+function _ootSchedViewLabel(){
+  var on = OOT_SCHED_KINDS.filter(function(k){ return !_evlFilters || _evlFilters[k] !== false; });
+  var names = { gig: 'Gigs', rehearsal: 'Rehearsals', custom: 'Custom' };
+  return (on.length === OOT_SCHED_KINDS.length ? 'Gigs, rehearsals and band dates' : on.map(function(k){ return names[k]; }).join(' and ') || 'Nothing selected') + ' · ' + (_ootAgendaPast ? 'Past' : 'Upcoming');
+}
+function _ootSchedRange(items){
+  if(!items.length) return '';
+  var ds = items.map(function(i){ return i.date; }).sort();
+  var f = function(s, y){ var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString('en-US', y ? { month: 'short', day: 'numeric', year: 'numeric' } : { month: 'short', day: 'numeric' }); };
+  return ds[0] === ds[ds.length - 1] ? f(ds[0], true) : f(ds[0], ds[0].slice(0, 4) !== ds[ds.length - 1].slice(0, 4)) + ' – ' + f(ds[ds.length - 1], true);
+}
+/** The message a bandmate receives (chat, text, email): readable dates, one event per block, map links. */
+function _ootSchedText(items, label){
+  var lines = [_ootBandName() + ' — band schedule', label + ' · ' + _ootSchedRange(items) + ' · ' + items.length + ' event' + (items.length === 1 ? '' : 's'), ''];
+  var last = '';
+  items.forEach(function(i){
+    var p = i.date.split('-'), day = new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+    if(day !== last){ if(last) lines.push(''); lines.push(day.toUpperCase()); last = day; }
+    lines.push((i.canceled ? 'CANCELED — ' : '') + ({ gig: 'Gig', rehearsal: 'Rehearsal', custom: 'Band date' })[i.kind] + ': ' + i.title);
+    if(i.times) lines.push('  ' + i.times);
+    var where = [i.place, i.address].filter(Boolean).join(', ');
+    if(where){ lines.push('  ' + where); if(i.kind === 'gig' && !i.canceled) lines.push('  Map: https://maps.google.com/?q=' + encodeURIComponent(where).replace(/%20/g, '+').replace(/%2C/g, ',')); }
+  });
+  lines.push('', 'Sent from Out of Time: ' + location.origin + location.pathname);
+  return lines.join('\n');
+}
+function _ootOpenSchedShare(){
+  var st = { scope: 'view' };
+  var viewSame = _ootSchedItems('view').length === _ootSchedItems('full').length && !_ootAgendaPast && OOT_SCHED_KINDS.every(function(k){ return _evlFilters[k] !== false; });
+  if(viewSame) st.scope = 'full';
+  var ov = document.getElementById('oot-schedshare');
+  if(!ov){ ov = document.createElement('div'); ov.id = 'oot-schedshare'; ov.className = 'oot-sheet-ov'; document.body.appendChild(ov); }
+  var draw = function(){
+    var items = _ootSchedItems(st.scope);
+    var label = st.scope === 'full' ? 'Full band schedule · Upcoming' : _ootSchedViewLabel();
+    ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px"><div class="onb-brand" style="flex:1;margin:0">SHARE BAND SCHEDULE</div><button type="button" class="inv-close ss-close" aria-label="Close">×</button></div>' +
+      '<div class="ss-band">' + _ootE(_ootBandName()) + '</div>' +
+      (viewSame ? '' : '<div class="fly-seg ss-scope"><button type="button" data-v="view" aria-pressed="' + (st.scope === 'view') + '">What’s showing</button><button type="button" data-v="full" aria-pressed="' + (st.scope === 'full') + '">Full band schedule</button></div>') +
+      '<div class="ss-sum"><b>' + _ootE(label) + '</b><br>' + (items.length ? _ootE(_ootSchedRange(items)) + ' · ' + items.length + ' event' + (items.length === 1 ? '' : 's') : 'Nothing to share with these filters.') + '</div>' +
+      '<div class="ss-list">' + items.map(function(i){
+        var p = i.date.split('-'), day = new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+        return '<div class="ss-row" data-kind="' + i.kind + '"' + (i.canceled ? ' data-canceled="1"' : '') + '><span class="ss-d">' + _ootE(day) + '</span><span class="ss-n"><b>' + _ootE(i.title) + '</b>' + (i.canceled ? ' <span class="dl-cx">CANCELED</span>' : '') + '<span>' + _ootE([i.times, i.place].filter(Boolean).join(' · ')) + '</span></span></div>';
+      }).join('') + '</div>' +
+      '<div class="onb-muted ss-not">Not included: Only me appointments, anyone’s busy time, and unavailable dates.</div>' +
+      '<div class="onb-label">SEND TO</div>' +
+      '<div class="ss-dest">' +
+        '<button type="button" class="onb-secondary ss-chat" data-d="chat">' + _ootE(_ootBandName()) + ' chat</button>' +
+        '<button type="button" class="onb-secondary ss-member" data-d="member">A bandmate…</button>' +
+        '<button type="button" class="onb-secondary ss-text" data-d="text">Text or email</button>' +
+        '<button type="button" class="onb-secondary ss-ics" data-d="ics">Calendar file (.ics)<small>One-time copy — won’t update itself</small></button>' +
+      '</div><div class="ss-members" style="display:none"></div></div>';
+    ov.style.display = 'flex';
+    var q = function(s){ return ov.querySelector(s); };
+    q('.ss-close').onclick = function(){ ov.remove(); };
+    ov.onclick = function(e){ if(e.target === ov) ov.remove(); };
+    ov.querySelectorAll('.ss-scope button').forEach(function(b){ b.onclick = function(){ st.scope = b.getAttribute('data-v'); draw(); }; });
+    var none = !items.length;
+    ov.querySelectorAll('.ss-dest button').forEach(function(b){ b.disabled = none; });
+    var text = _ootSchedText(items, label);
+    var now = new Date(), stamp = { time: now.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}), day: now.toLocaleDateString([], {weekday:'short', month:'short', day:'numeric'}) };
+    q('.ss-chat').onclick = function(){
+      _ootAfterWrite(saveMsg(Object.assign({ who: ME, to: 'band', txt: text, shareType: 'schedule', _dest: _ootBandIdNow() }, stamp)), function(){ toast('Schedule sent to ' + _ootBandName() + ' chat', {tone:'success'}); });
+      ov.remove();
+    };
+    q('.ss-member').onclick = function(){
+      var box = q('.ss-members'); box.style.display = 'block';
+      var others = (members || []).filter(function(m){ return String(m.id) !== String(ME); });
+      box.innerHTML = others.length ? others.map(function(m){ return '<button type="button" class="onb-secondary ss-m" data-id="' + _ootE(m.id) + '">' + _ootE(m.name) + '</button>'; }).join('') : '<div class="onb-muted">No bandmates yet.</div>';
+      box.querySelectorAll('.ss-m').forEach(function(mb){ mb.onclick = function(){
+        var id = mb.getAttribute('data-id'), nm = mb.textContent;
+        _ootAfterWrite(saveMsg(Object.assign({ who: ME, to: id, txt: text, shareType: 'schedule', _dest: _ootBandIdNow() }, stamp)), function(){ toast('Schedule sent to ' + nm, {tone:'success'}); });
+        ov.remove();
+      }; });
+    };
+    q('.ss-text').onclick = function(){
+      if(navigator.share){
+        _ootShareSheetOpen();
+        navigator.share({ title: _ootBandName() + ' — band schedule', text: text }).then(function(){ _ootShareSheetClosed(); ov.remove(); }, function(){ _ootShareSheetClosed(); toast('Not sent — your schedule and filters are as you left them.', {tone:'info'}); });
+      } else {
+        try { navigator.clipboard.writeText(text).then(function(){ toast('Schedule copied — paste it into a text or email', {tone:'success'}); ov.remove(); }); } catch(e){ toast(text, {duration:8000}); }
+      }
+    };
+    q('.ss-ics').onclick = function(){
+      var ics = window.OOT_ICS.build({ bandId: _ootBandIdNow(), bandName: _ootBandName(), items: items.map(function(i){ return _ootCalItem(i.ev); }), now: Date.now(),
+        name: _ootBandName() + ' schedule', copyNote: 'From ' + _ootBandName() + '’s schedule in Out of Time. A one-time copy: it won’t change if the band changes it.' });
+      var safe = String(_ootBandName()).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'Band';
+      window._ootLastIcs = { filename: safe + '-schedule.ics', text: ics };
+      _shareDispatch(safe + '-schedule.ics', ics, 'text/calendar');
+      ov.remove();
+    };
+  };
+  draw();
+}
+// ── Rehearsal Proposals: a compact button beside Month | Agenda ──
+// "Vote needed · N" when this musician owes votes: one opens that vote; several open the list. Otherwise "Proposals".
+function _ootRenderPropBtn(){
+  var bar = document.getElementById('cal-viewbar'); if(!bar) return;
+  var b = bar.querySelector('.cal-propbtn');
+  if(!b){ b = document.createElement('button'); b.type = 'button'; b.className = 'cal-propbtn'; bar.appendChild(b); b.onclick = _ootOpenProposals; }
+  var ids = []; try { ids = _pendingProposalIdsForMe() || []; } catch(e){}
+  b.setAttribute('data-due', String(ids.length));
+  b.innerHTML = ids.length ? '<b>Vote needed · ' + ids.length + '</b>' : 'Proposals';
+  b.setAttribute('aria-label', ids.length ? ids.length + ' rehearsal proposal' + (ids.length === 1 ? '' : 's') + ' need your vote' : 'Rehearsal proposals');
+}
+function _ootOpenProposals(){
+  var ids = []; try { ids = _pendingProposalIdsForMe() || []; } catch(e){}
+  if(typeof cardStates !== 'undefined') cardStates['proposals-list'] = false;
+  var el = document.getElementById('proposals-list'); if(el) el.style.display = 'block';
+  var pb = document.getElementById('propose-btn'); if(pb) pb.style.display = 'block';
+  try { rProposals(); } catch(e){}
+  document.body.classList.add('oot-props-open');
+  // One vote due: that proposal, in view and marked, its Vote button ready.
+  document.querySelectorAll('#proposals-list .reh-card[data-due]').forEach(function(c){ c.removeAttribute('data-due'); });
+  if(ids.length === 1) setTimeout(function(){
+    var card = document.querySelector('#proposals-list .reh-card[data-proposal-id="' + String(ids[0]).replace(/"/g, '') + '"]');
+    if(card){ card.setAttribute('data-due', '1'); var list = document.getElementById('proposals-list'); list.scrollTop = Math.max(0, card.offsetTop - list.offsetTop - 8); }
+  }, 60);
 }
 // ── Personal · Only me (private bands, accounts) ──
 // The details live under the musician's account: users/{uid}/personal/{id} (rules: that account only — no band,
@@ -43016,7 +43210,7 @@ function rChat() {
     }
     var txt=document.createElement('div');
     txt.style.cssText='font-size:14px;color:#fff;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere;';
-    txt.textContent=m.txt || '';
+    _ootLinkifyInto(txt, m.txt || '');
     if(m.txt) bub.appendChild(txt);
     if(_isExportChatMessage(m)){
       var exBtn=document.createElement('button');
@@ -47941,7 +48135,7 @@ if(_ootAccountsEnabled() && window.OOT_BAND_SETUP){
     // Private bands retire All Events (Agenda is the list): a hidden bar takes no room.
     var evlHidden = getComputedStyle(evl).display === 'none';
     var evlH = evlHidden ? 0 : Math.ceil(evl.getBoundingClientRect().height || 66);
-    var proposalH = Math.ceil(proposal.getBoundingClientRect().height || 60);
+    var proposalH = getComputedStyle(proposal).display === 'none' ? 0 : Math.ceil(proposal.getBoundingClientRect().height || 60);
     var stackGap = evlHidden ? 0 : 2;
     var panelGap = 2;
     var safeBottom = 2;

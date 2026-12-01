@@ -125,7 +125,7 @@ async function openProposals(page) {
   await page.click('#tb-cal');
   await page.waitForTimeout(300);
   const open = await page.evaluate(() => { const el = document.getElementById('proposals-list'); return !!el && el.style.display === 'block'; });
-  if (!open) await page.click('.proposals-head');
+  if (!open) { if (await page.locator('#cal-viewbar .cal-propbtn').count()) await page.click('#cal-viewbar .cal-propbtn'); else await page.click('.proposals-head'); }
   await page.waitForSelector(`#proposals-list .reh-card[data-proposal-id="${SAME_ID}"]`, { timeout: 15000 });
 }
 async function optionUnavailable(page) {

@@ -106,7 +106,7 @@ async function openProposals(page) {
   await page.click('#tb-cal');
   await page.waitForTimeout(400);
   const open = await page.evaluate(() => { const el = document.getElementById('proposals-list'); return !!el && el.style.display === 'block'; });
-  if (!open) await page.click('.proposals-head');
+  if (!open) { if (await page.locator('#cal-viewbar .cal-propbtn').count()) await page.click('#cal-viewbar .cal-propbtn'); else await page.click('.proposals-head'); }
   await page.waitForFunction(() => {
     const el = document.getElementById('proposals-list');
     return el && el.style.display === 'block' && !el.querySelector('[data-reh-state="loading"]') && el.querySelector('.r828-proposal-workspace-head');
