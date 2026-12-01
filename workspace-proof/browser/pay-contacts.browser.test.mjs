@@ -235,7 +235,9 @@ test('PC3 contacts: add and edit through the screens; each band sees only its ow
   await a1.page.waitForFunction(() => document.getElementById('contacts-list').innerText.includes('ALPHA Lee Lighting'), null, { timeout: 15000 });
   // Edit the phone number.
   await a1.page.locator('#contacts-list [data-contact-id]', { hasText: 'ALPHA Lee Lighting' }).locator('[data-cid2]').click();
-  await a1.page.locator('#contacts-list [data-contact-id]', { hasText: 'ALPHA Lee Lighting' }).locator('button[aria-label="Edit contact"]').click();
+  // The contact's ⋮ → Edit contact (one ⋮ for Edit and Delete).
+  await a1.page.locator('#contacts-list [data-contact-id]', { hasText: 'ALPHA Lee Lighting' }).locator('.oot-pop-kebab').click();
+  await a1.page.click('.cal-ev-menu .oot-contact-edit');
   await a1.page.waitForSelector('#contact-modal.on #ct-ph');
   await a1.page.fill('#ct-ph', '555-0399');
   await a1.page.click('#contact-save-btn');

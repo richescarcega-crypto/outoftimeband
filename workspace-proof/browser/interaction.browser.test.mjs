@@ -27,7 +27,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast } from './app-page.mjs';
-import { journeys, openProposalsMenu } from './journeys.mjs';
+import { journeys, openProposalsMenu, shareFromDetails } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -304,14 +304,13 @@ test('IX1–IX3 interaction pass: ⋮ menus everywhere; Proposal Status → Edit
   await J.toMonth(page, monthsFrom(R));
   await page.locator('#sc-cal .dc', { has: page.locator('.dn', { hasText: new RegExp('^' + R.getDate() + '$') }) }).first().tap();
   const card = page.locator('#cal-drawer .cal-event-detail-card', { hasText: 'Run-through' }).first();
-  await card.locator('.cal-ev-sharereh').waitFor();
+  await card.locator('.cal-ev-kebab').waitFor();
   const fromDrawer = await where(page);
-  // Its ⋮ (owner): Cancel/Delete only — no second Share.
+  // Its ⋮ (owner): Edit, Share, Delete — Share once, in the card's ⋮ (the cleanup's reference layout).
   await card.locator('.cal-ev-kebab').tap();
-  assert.deepEqual(await page.$$eval('.cal-ev-menu .cal-ev-item', (els) => els.map((e) => e.innerText.trim())), ['🗑 Delete rehearsal…']);
-  await card.locator('.cal-ev-kebab').tap();
+  assert.deepEqual(await page.$$eval('.cal-ev-menu .cal-ev-item', (els) => els.map((e) => e.innerText.split('\n')[0].trim())), ['✎ Edit rehearsal', '⇧ Share rehearsal', '🗑 Delete rehearsal…']);
   await shot(page, 'ix3-a-drawer-share-rehearsal');
-  await card.locator('.cal-ev-sharereh').tap();
+  await page.locator('.cal-ev-menu .cal-ev-share').tap();
   await page.waitForSelector('#oot-schedshare .ss-one');
   const pv = { brand: await page.innerText('#oot-schedshare .onb-brand'), title: await page.innerText('#oot-schedshare .ss-one-title'), when: await page.innerText('#oot-schedshare .ss-one-when'), where: await page.innerText('#oot-schedshare .ss-one-where'),
     dest: await page.$$eval('#oot-schedshare .ss-dest button', (bs) => bs.map((b) => b.getAttribute('data-d'))), shared: await page.evaluate(() => window.__shared.length) };
@@ -321,10 +320,9 @@ test('IX1–IX3 interaction pass: ⋮ menus everywhere; Proposal Status → Edit
   assert.deepEqual(await where(page), fromDrawer, 'Back → the same drawer');
   // The full details → Share rehearsal → the same preview → × → the details.
   await card.locator('.cal-event-title').tap();
-  await page.waitForSelector('#gig-detail-modal.on .oot-share-reh');
+  await page.waitForSelector('#gig-detail-modal.on .r382-rh-hero');
   const fromDetails = await where(page);
-  await page.tap('#gig-detail-modal .oot-share-reh');
-  await page.waitForSelector('#oot-schedshare .ss-one');
+  await shareFromDetails(page);
   assert.deepEqual({ title: await page.innerText('#oot-schedshare .ss-one-title'), when: await page.innerText('#oot-schedshare .ss-one-when') }, { title: pv.title, when: pv.when }, 'the same preview from both entry points');
   // Text message: the format Rich approved on his Galaxy (the share menu opens only now).
   await page.tap('#oot-schedshare .ss-text');
@@ -332,7 +330,7 @@ test('IX1–IX3 interaction pass: ⋮ menus everywhere; Proposal Status → Edit
   const sms = await page.evaluate(() => window.__shared[0].text);
   assert.ok(sms.split('\n').includes(dayShort(R) + ' · Rehearsal · Run-through') && sms.includes('\n7:00–9:00 PM\n') && sms.includes('📍 The Garage'), sms);
   assert.deepEqual(await where(page), fromDetails, 'after sharing → the same details');
-  await page.tap('#gig-detail-modal .oot-share-reh');
+  await shareFromDetails(page);
   await page.tap('#oot-schedshare .ss-close');
   assert.deepEqual(await where(page), fromDetails, '× → the same details');
   // Add to my calendar: a double tap downloads one file; the message says what happened, nothing more.
@@ -345,7 +343,7 @@ test('IX1–IX3 interaction pass: ⋮ menus everywhere; Proposal Status → Edit
   const [ev] = ICS.parse(fs.readFileSync(await dl.path(), 'utf8'));
   assert.deepEqual([ev.SUMMARY, ev.DTSTART, ev.DTEND, ev.LOCATION], ['Run-through', ymd(R).replace(/-/g, '') + 'T190000', ymd(R).replace(/-/g, '') + 'T210000', 'The Garage']);
   const block = (await page.innerText('#gig-detail-modal .oot-cal')).replace(/\s+/g, ' ');
-  assert.match(block, /^📅 Calendar file last downloaded [A-Z][a-z]{2} \d+ · .+ Open it from Downloads if you haven't added it yet\. Out of Time will tell you if this changes\. Download again$/);
+  assert.match(block, /^📅 Calendar file last downloaded [A-Z][a-z]{2} \d+ · .+ One-time copy\. Future changes won't update automatically\. Out of Time will tell you if this changes\. Download again$/);
   assert.ok(!/In my phone calendar|In your phone calendar/.test(await page.innerText('body')), 'no claim that it is in the calendar');
   await shot(page, 'ix3-c-details-last-downloaded');
   // An intentional retry still works.

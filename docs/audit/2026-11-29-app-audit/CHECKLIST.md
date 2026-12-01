@@ -1771,3 +1771,62 @@ Test **IX1–IX3** (`interaction.browser.test.mjs`). Touch taps at Galaxy width 
    - Open the file from the download notification → **Google Calendar**.
    - *Check:* the event is on the right day, 7:00–9:00 PM, with the location. Note which account it went to.
    - Back in the app, the line says "Calendar file last downloaded …".
+
+## App-wide cleanup: repeated controls, labels and menus (CLEAN-*, 2026-12-01)
+**Reference:** a Thursday rehearsal like Rich's December 3.
+- The day card tells you what's happening.
+- Tapping its body shows the details.
+- ⋮ holds the actions.
+- Edit gives one **Save changes** and a way back to wherever it was opened.
+
+Test **CL1** (`cleanup.browser.test.mjs`) asserts every decision below as an owner (Rich) and a member (Dana), at Galaxy width, in both themes and at larger text. It also covers ⋮ dismissal (same dots, Back) and return navigation.
+
+**Screenshots** are in `samples/cleanup/`:
+- **before-\*:** taken on `f040475` through the same screens (the one-off capture script was removed after the run).
+- **after-\*:** written by CL1.
+
+| Screen | Controls found (before) | Decision |
+|---|---|---|
+| **Calendar day card, rehearsal** (leader) | "REHEARSAL" tag above the title "Rehearsal"; ✎ Edit rehearsal pill; ⇧ Share rehearsal pill; ⋮ with Delete only | Fixed. "Rehearsal" appears once; a custom title keeps a compact REHEARSAL tag. Time and place shown. Body tap → Details. ⋮: Edit rehearsal, Share rehearsal, Delete rehearsal… (named, dated confirmation) or ✕ Cancel rehearsal for one confirmed from a proposal. No pills. |
+| Calendar day card, rehearsal (member) | Share pill; no ⋮ | ⋮ with Share rehearsal only. |
+| **Calendar day card, gig** | ✎ Edit gig pill + ⋮ (Share gig details, Send a gig change, Cancel gig, Delete) | Same shape as the rehearsal card: ⋮ holds Edit gig, Share gig and Send a gig change. Cancel gig… ("Stays on the calendar as canceled; tells the band") and Delete gig… ("Removes the record (no notice)") stay **distinct and explained**. Make flyer and Add setlist stay on the card (primary). |
+| **Rehearsal Details** | "REHEARSAL" kicker + "Rehearsal" title; ✎ Edit rehearsal pill; ⇧ Share rehearsal pill; ⋮ (leaders only) | Fixed. The title appears once. No Edit or Share pills. ⋮ for everyone: Share rehearsal; leaders also get Edit rehearsal and Delete or Cancel. Works the same when Details is opened from Home or a notification. |
+| Gig Details | ✎ Edit gig pill in the hero + ⋮ (Edit, Delete) | Pill removed. ⋮: Edit gig, Share gig, Send a gig change…, Cancel gig…, Delete gig…. A musician's ⋮ shows Share gig only. |
+| **Rehearsal editor** | Title "Edit Rehearsal"; ⋮ offering **Edit** (itself) and Delete; icon-only ✓ Save beside a **red trash** | Fixed. One green **Save changes**. The editor's ⋮ holds only Delete rehearsal… (or Cancel rehearsal). Save, × and phone Back return to the screen that opened it: **Details → Details** (showing the change), **day card → day**. |
+| Gig editor | Icon-only Save beside a red trash; header ⋮ none | One **Save changes**, and the editor's ⋮ holds Delete gig…. Save from the show view returns to the show view; from the card, to the day; from Details, to Details. The change-review step is unchanged. |
+| New gig / new rehearsal | Icon-only Save | **Add gig** / **Add rehearsal**, labeled. |
+| **Contacts** (Mates → Contacts) | Expanded row: ✎ pencil and 🗑 trash side by side; editor Save labeled "Save Contact" | One ⋮: Edit contact, Delete contact… The confirmation names the contact ("Delete Pat Promoter (fictional)?"). The editor's button reads **Save changes** (and **Add contact** when adding). |
+| **Songs**: song editor | Read-only Key, BPM, vocal and duration rows **repeating** the fields below; red trash **beside** the icon-only Save | Fixed. No repeated rows. One **Save changes** (**Add song** for a new song). Single-song **Delete song…** is in the editor's ⋮ (top right, beside ×). Bulk **Delete Songs** stays in the Songs ⋮: a different job, both kept. |
+| **Setlists**: expanded setlist ⋮ | "Link to Gig" and "Rename / Reorder" both open the editor | Kept from the list: they enter the editor in different modes (linked-gig picker vs reorder). |
+| Setlists: editor's "Setlist actions" | The same menu offered **Add Song** (beside + ADD SONGS), **Link to Gig** (its picker is on that screen) and **Rename / Reorder** (reopens itself) | Fixed. Opened from inside the editor, those three are left out. |
+| Setlists: reorder | Icon-only ✓ in the corner; help said "tap the green save icon" | **✓ Save order** labeled; the help text matches. |
+| **Mates** | **Invite a musician** on the screen **and** in ⋮. Add Member in ⋮, plus the member card's pencil, ✓ and trash, all answered "isn't available for private bands yet". | Fixed. Invite appears once (on Mates; members see "Ask the bandleader…"). The non-working Add Member and member-card controls are hidden in private bands. Roles and portraits stay in ⋮. |
+| **Home** ⋮ | "Band Activity" (private bands) and "Member Activity" (admins) open the same screen | Fixed: private bands show Band Activity only. |
+| **Chat**: band thread header | "Fictional Fridays chat" / "Everyone in Fictional Fridays" | Subtitle: "Everyone in the band · 2 members". |
+| Chat: messages | Emoji, Delete (own), Hide, Select | No duplicates; unchanged. |
+| **Pay** | ⋮ with Export Pay Log; rows without actions | No duplicates; unchanged. |
+| Show view (Open show) | ✎ Edit gig (leaders) | Kept: it's the show view's only edit control, and Open show stays the primary action. |
+| **Calendar-file wording** | "Add to my calendar"; "Calendar file last downloaded … Open it from Downloads if you haven't added it yet"; "Share/Download calendar file (.ics)" with two different explanations; export chooser "Calendar copy (.ics)" | **Download calendar file** everywhere it downloads an .ics. One explanation: *"One-time copy. Future changes won't update automatically."* The share preview has **Share calendar file** ("Send the file to someone") and **Download calendar file** ("Save it on this phone") with that one line under them. **Share band schedule** and **Share rehearsal** keep their names. The approved text and email formats are unchanged (SH1, RF1, IX3). |
+
+**Not done here (recorded):**
+- **CLEAN-G1. The event editor has no "Discard changes?" prompt.** Closing it discards edits silently, as it did before; this pass kept that behavior.
+  - **Who:** a leader who taps × by mistake.
+  - **Proven when:** × or Back with changes asks first, and without changes it doesn't.
+- **CLEAN-G2. Mates member-card editing for private bands.** It's hidden rather than built.
+  - **Who:** a leader updating a bandmate's phone number.
+  - **Proven when:** a leader edits a member's contact fields and the member sees them.
+- **Automatic Google/Outlook updates:** a separate milestone (ROADMAP §16). The download is a one-time copy, and nothing here claims otherwise.
+
+### Galaxy walkthrough: what changed (about 5 minutes)
+1. **Calendar → Dec 3.**
+   - *Look for:* the "Rehearsal" card says Rehearsal once, with time and place, and no pills.
+   - Tap its ⋮: Edit rehearsal · Share rehearsal · Delete rehearsal…. Tap ⋮ again: it closes.
+2. **Tap the card itself** → Rehearsal Details.
+   - *Look for:* no Edit or Share pills, and "📅 Download calendar file — One-time copy. Future changes won't update automatically."
+3. **Details ⋮ → Edit rehearsal.**
+   - *Look for:* one green **Save changes**, and no red trash beside it.
+   - The editor's ⋮ shows only Delete rehearsal….
+   - Change the end time → **Save changes**: you're back on Details with the new time.
+   - Edit again → ×: back on Details. Edit again → phone Back: back on Details. Back once more: the day.
+4. **Mates → Contacts →** tap a contact → its ⋮: Edit contact / Delete contact….
+5. **Songs →** a song → Edit Song Links: one **Save changes**; the ⋮ (top right) has Delete song….

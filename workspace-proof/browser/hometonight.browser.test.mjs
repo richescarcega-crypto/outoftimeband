@@ -23,7 +23,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast } from './app-page.mjs';
-import { journeys } from './journeys.mjs';
+import { journeys, editFromCard } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -113,7 +113,7 @@ async function editGigDate(page, from, toKey) {
   const now = new Date(); const months = (from.getFullYear() - now.getFullYear()) * 12 + from.getMonth() - now.getMonth();
   await J.toMonth(page, months);
   await page.locator('#sc-cal .dc', { has: page.locator('.dn', { hasText: new RegExp('^' + from.getDate() + '$') }) }).first().click();
-  await page.locator('#cal-drawer .cal-event-detail-card', { hasText: 'November Party' }).locator('.cal-ev-edit').click();
+  await editFromCard(page, page.locator('#cal-drawer .cal-event-detail-card', { hasText: 'November Party' }));
   await page.waitForSelector('#gig-detail-modal.on #gd-date');
   await page.fill('#gd-date', toKey);
   await page.click('#r366-gig-save');

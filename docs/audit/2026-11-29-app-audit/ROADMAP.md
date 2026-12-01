@@ -1002,3 +1002,18 @@ Built on `claude/peaceful-maxwell-hw7kjr`. Local emulators, fictional people. De
   - Add to my calendar downloads one file and claims only "last downloaded".
 - **Still on Rich's Galaxy:** the Google Calendar import of that file (CAL-ICS-P1).
 - **Next small item:** the editor's own answer after an edit (RF-G1).
+
+## 16. Cleanup done; automatic calendar updates as their own milestone (2026-12-01)
+- **Done:** one rule across Calendar, Details, the editors, Contacts, Songs, Setlists, Mates, Home and Chat.
+  - Cards say what's happening; tapping one shows the details; ⋮ holds the actions.
+  - Editors have one labeled Save changes, and Delete sits in their ⋮.
+  - Save, × and Back return to where you came from.
+  - Duplicates are removed (table in CHECKLIST CLEAN-*).
+- **Next milestone, separate (CAL-SUB):** automatic Google and Outlook updates.
+  - A per-member subscribed calendar feed (an unguessable URL) that the phone's calendar refreshes on its own schedule.
+  - It needs a server endpoint and revocation.
+  - See `docs/design/external-calendars/README.md`. Until then, "Download calendar file" is a one-time copy and says so.
+- **Small follow-ups:**
+  - CLEAN-G1: "Discard changes?" in the event editor
+  - CLEAN-G2: member-card editing in private bands
+  - RF-G1: the editor's own answer after a proposal edit

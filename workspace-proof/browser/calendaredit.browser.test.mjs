@@ -12,7 +12,7 @@
 
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { openProposalsMenu } from './journeys.mjs';
+import { openProposalsMenu, editFromCard } from './journeys.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -123,7 +123,7 @@ test('CE1 a gig: Edit gig opens it filled in; Cancel leaves it untouched; moved 
   await shot(page, 'ce1-day-details-leader');
 
   // Edit gig: everything filled in. Cancel (×): nothing changes.
-  await page.click('#cal-drawer .cal-ev-edit');
+  await editFromCard(page);
   await page.waitForSelector('#gig-detail-modal.on #gd-name');
   const filled = await page.evaluate(() => ['gd-date', 'gd-name', 'gd-venue', 'gd-loadin', 'gd-sc', 'gd-settime'].map((id) => document.getElementById(id).value));
   assert.deepEqual(filled, [A.key, 'November Party', 'Fictional Ballroom', '5:30 PM', '6:45 PM', '8:00 PM'], 'the existing details, filled in');
@@ -215,12 +215,12 @@ test('CE2 rehearsals: a directly booked one, edited and moved (filled in, agenda
   await openDay(page, C);
   let D = await drawer(page);
   assert.deepEqual([D.cards[0].tag, D.cards[0].edit], ['REHEARSAL', '✎ Edit rehearsal']);
-  await page.click('#cal-drawer .cal-ev-edit');
+  await editFromCard(page);
   await page.waitForSelector('#gig-detail-modal.on #rh-date');
   const filled = await page.evaluate(() => ['rh-date', 'rh-title', 'rh-loc', 'rh-start', 'rh-end'].map((id) => document.getElementById(id).value));
   assert.deepEqual(filled, [C.key, 'Run-through', 'Garage', '7:00 PM', '9:00 PM'], 'the rehearsal, filled in');
   await page.fill('#rh-date', Dd.key);
-  await page.click('#gig-detail-modal #gd-body .r387-rh-save');
+  await page.click('#gig-detail-modal #gd-body .oot-rh-save');
   await waitForToast(page, (t) => /^Moved to /.test(t.text));
   // A moved rehearsal offers a line in band chat, naming the old and new day.
   await page.waitForSelector('#app-confirm', { state: 'visible' });
@@ -277,11 +277,11 @@ test('CE2 rehearsals: a directly booked one, edited and moved (filled in, agenda
   await openDay(page, E);
   D = await drawer(page);
   assert.deepEqual(D.cards.map((c) => [c.title, c.edit]), [['Harmony Session', '✎ Edit rehearsal']]);
-  await page.click('#cal-drawer .cal-ev-edit');
+  await editFromCard(page);
   await page.waitForSelector('#gig-detail-modal.on #rh-date');
   assert.deepEqual(await page.evaluate(() => ['rh-date', 'rh-title', 'rh-loc'].map((id) => document.getElementById(id).value)), [E.key, 'Harmony Session', 'Studio B']);
   await page.fill('#rh-date', F.key);
-  await page.click('#gig-detail-modal #gd-body .r387-rh-save');
+  await page.click('#gig-detail-modal #gd-body .oot-rh-save');
   await waitForToast(page, (t) => /^Moved to /.test(t.text));
   await page.waitForSelector('#app-confirm', { state: 'visible' });
   await page.click('#app-confirm-cancel');
@@ -293,8 +293,7 @@ test('CE2 rehearsals: a directly booked one, edited and moved (filled in, agenda
   D = await drawer(page);
   assert.deepEqual(D.cards.map((c) => c.title), ['Harmony Session']);
   const items = await menuItems(page, 'Harmony Session');
-  assert.deepEqual(items, ['✕ Cancel rehearsal'], 'a rehearsal from a proposal is canceled, not deleted; Share is on the card, not in ⋮');
-  assert.ok(await page.locator('#cal-drawer .cal-event-detail-card', { hasText: 'Harmony Session' }).locator('.cal-ev-sharereh').isVisible(), 'Share rehearsal on the card');
+  assert.deepEqual(items, ['✎ Edit rehearsal', '⇧ Share rehearsal', '✕ Cancel rehearsal'], 'a rehearsal from a proposal is canceled, not deleted; Edit and Share in the same ⋮');
   await shot(page, 'ce2-confirmed-rehearsal-moved-menu');
   await phoneBack(page);
   await openDay(page, E);

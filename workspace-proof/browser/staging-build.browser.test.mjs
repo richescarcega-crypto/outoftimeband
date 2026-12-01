@@ -132,8 +132,7 @@ test('SB2 on the staging build: create a band, tap Mates at once (stays), invite
   await rich.page.waitForTimeout(3000);
   assert.equal(await onTab(rich.page, 'band'), true, 'still on Mates 3 s after an immediate tap');
   // Invite.
-  await rich.page.click('#band-roster-menu-btn');
-  await rich.page.locator('.songs-sheet-btn', { hasText: 'Invite a musician' }).click();
+  await rich.page.click('#oot-mates-invite .oot-invite-btn');
   await rich.page.click('#oot-invite .inv-create');
   await rich.page.waitForSelector('#oot-invite .inv-link');
   const link = await rich.page.inputValue('#oot-invite .inv-link');

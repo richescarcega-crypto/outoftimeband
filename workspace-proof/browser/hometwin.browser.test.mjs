@@ -21,7 +21,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast } from './app-page.mjs';
-import { journeys } from './journeys.mjs';
+import { journeys, editFromCard } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -163,7 +163,7 @@ test('HW1 a busy week on Home: one blue rehearsal pill and one gold gig pill; sa
   await page.click('#oot-gc .gc-save');
   await waitForToast(page, (t) => /^Gig canceled/.test(t.text));
   await openDay(page, plus(D, 1));
-  await page.locator('#cal-drawer .cal-ev-edit').first().click();
+  await editFromCard(page);
   await page.waitForSelector('#gig-detail-modal.on #gd-date');
   await page.fill('#gd-date', ymd(D));
   await page.click('#r366-gig-save');
@@ -201,7 +201,7 @@ test('HW1 a busy week on Home: one blue rehearsal pill and one gold gig pill; sa
 
   // 5. Brunch Set moves back out to D+1: D is Harbor Night plus the canceled Late Set — Harbor Night stays prominent.
   await openDay(page, D);
-  await page.locator('#cal-drawer .cal-event-detail-card', { has: page.locator('.cal-event-title', { hasText: 'Brunch Set' }) }).locator('.cal-ev-edit').click();
+  await editFromCard(page, page.locator('#cal-drawer .cal-event-detail-card', { has: page.locator('.cal-event-title', { hasText: 'Brunch Set' }) }));
   await page.waitForSelector('#gig-detail-modal.on #gd-date');
   await page.fill('#gd-date', ymd(plus(D, 1)));
   await page.click('#r366-gig-save');

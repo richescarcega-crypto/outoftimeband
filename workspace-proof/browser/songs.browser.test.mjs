@@ -416,7 +416,7 @@ test('SG5 "Delete from library": accurate confirmation, success only after the d
   await goSongs(s.page);
   await s.page.waitForSelector('#library-list .song-lib-card');
   await openSongEditor(s.page, 'Northbound');
-  await s.page.click('#si-delete-btn');
+  await s.page.click('#si-more'); await s.page.click('.cal-ev-menu .si-delete-item');   // the song editor's ⋮ → Delete song…
   await s.page.waitForSelector('#app-confirm-ok', { state: 'visible' });
   await s.page.waitForTimeout(300); // dialog fade-in
   assert.ok(await confirmOnTop(s.page), 'confirm dialog is in front of the song editor');
@@ -445,7 +445,7 @@ test('SG5b a refused library delete shows an error, no success, and the song sta
   await goSongs(s.page);
   await s.page.waitForSelector('#library-list .song-lib-card');
   await openSongEditor(s.page, 'Glass Harbor');
-  await s.page.click('#si-delete-btn');
+  await s.page.click('#si-more'); await s.page.click('.cal-ev-menu .si-delete-item');   // the song editor's ⋮ → Delete song…
   assert.equal(await s.page.innerText('#app-confirm-message'), SONGS.deleteMessage('Glass Harbor', 1));
   await s.page.click('#app-confirm-ok');
   const err = await waitForToast(s.page, isError);
@@ -497,7 +497,7 @@ test('SL2 legacy mode: delete from library uses the accurate message and reports
   await goSongs(s.page);
   await s.page.waitForFunction(() => document.querySelectorAll('#library-list .song-lib-card').length === 2, null, { timeout: 15000 });
   await openSongEditor(s.page, 'Paper Comets');
-  await s.page.click('#si-delete-btn');
+  await s.page.click('#si-more'); await s.page.click('.cal-ev-menu .si-delete-item');   // the song editor's ⋮ → Delete song…
   assert.equal(await s.page.innerText('#app-confirm-message'), SONGS.deleteMessage('Paper Comets', 1));
   await s.page.click('#app-confirm-ok');
   await waitForToast(s.page, (t) => isSuccess(t) && t.text === 'Song deleted from library');

@@ -92,8 +92,7 @@ async function openTab(page, id, readySelector) {
 }
 async function inviteLink(page) {
   await openTab(page, 'band', '#band-roster-menu-btn');
-  await page.click('#band-roster-menu-btn');
-  await page.locator('.songs-sheet-btn', { hasText: 'Invite a musician' }).click();
+  await page.click('#oot-mates-invite .oot-invite-btn');   // Mates → Invite a musician (once on the screen, not also in ⋮)
   await page.waitForSelector('#oot-invite .inv-create');
   await page.click('#oot-invite .inv-create');
   await page.waitForSelector('#oot-invite .inv-link');
@@ -191,10 +190,11 @@ test('OB1 Rich and Mary each start a band from a blank phone; Rich invites his d
   await rich.page.click('#tb-band');
   await rich.page.waitForFunction(() => /Dex Drums/.test(document.getElementById('sc-band').innerText), null, { timeout: 15000 });
   await openTab(dex.page, 'band', '#band-roster-menu-btn');
+  assert.equal(await dex.page.locator('#oot-mates-invite .oot-invite-btn').count(), 0, 'no Invite button for a member');
+  assert.match(await dex.page.innerText('#oot-mates-invite'), /Ask the bandleader to send them an invitation link/);
   await dex.page.click('#band-roster-menu-btn');
-  await dex.page.locator('.songs-sheet-btn', { hasText: 'Invite a musician' }).click();
-  await waitForToast(dex.page, (t) => t.text.startsWith('Only the bandleader (owner or admin) can invite musicians'));
-  await dex.page.evaluate(() => { document.querySelectorAll('.songs-sheet-backdrop, #songs-sheet-backdrop').forEach((e) => e.remove()); });
+  assert.equal(await dex.page.locator('.songs-sheet-btn', { hasText: 'Invite a musician' }).count(), 0, 'and none in ⋮');
+  await dex.page.goBack({ waitUntil: 'commit' }).catch(() => {}); await dex.page.waitForTimeout(600);
 
   // Rich makes a setlist and sends it to band chat; Dex receives it.
   await rich.page.click('#tb-sets');

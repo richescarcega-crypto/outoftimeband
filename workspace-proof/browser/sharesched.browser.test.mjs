@@ -262,7 +262,7 @@ test('SH1 Calendar ⋮ and the open-proposals circle (one open → its status); 
   await page.evaluate(() => { window.__shareFail = 'NotAllowedError'; });
   await page.click('#oot-schedshare .ss-ics');
   await page.waitForSelector('#oot-dl-offer .dlo-go');
-  assert.equal(await page.innerText('#oot-dl-offer .dlo-go'), 'Download calendar file (.ics)');
+  assert.equal(await page.innerText('#oot-dl-offer .dlo-go'), 'Download calendar file');
   await shot(page, 'sh1-k-share-failed-download-offer');
   const [dl1] = await Promise.all([page.waitForEvent('download'), page.click('#oot-dl-offer .dlo-go')]);
   assert.equal(dl1.suggestedFilename(), 'Fictional-Fridays-schedule.ics');

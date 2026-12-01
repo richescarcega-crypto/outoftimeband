@@ -12,6 +12,7 @@
 
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { editFromCard } from './journeys.mjs';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
@@ -378,8 +379,8 @@ test('HC6 edit and delete from the gig views write only to the band, never to th
   await s.page.waitForFunction(NEXT_GIG_SHOWN, null, { timeout: 15000 });
   // Edit gig-100: Home → its details → ✎ Edit gig → Save.
   await openNextGigDrawer(s.page);
-  await s.page.waitForSelector('#cal-drawer .cal-ev-edit');
-  await s.page.click('#cal-drawer .cal-ev-edit');
+  await s.page.waitForSelector('#cal-drawer .cal-ev-kebab');
+  await editFromCard(s.page);
   await s.page.waitForSelector('#gig-detail-modal.on #gd-name');
   await s.page.fill('#gd-name', 'Neon Harbor Encore');
   await s.page.click('#r366-gig-save');

@@ -60,8 +60,7 @@ export function journeys(getServer) {
   }
   async function inviteLink(page) {
     await openTab(page, 'band', '#band-roster-menu-btn');
-    await page.click('#band-roster-menu-btn');
-    await page.locator('.songs-sheet-btn', { hasText: 'Invite a musician' }).click();
+    await page.click('#oot-mates-invite .oot-invite-btn');   // Mates → Invite a musician
     await page.click('#oot-invite .inv-create');
     await page.waitForSelector('#oot-invite .inv-link');
     const link = await page.inputValue('#oot-invite .inv-link');
@@ -187,4 +186,27 @@ export async function openProposalsMenu(page) {
   await page.click('#cal-viewbar .cal-more');
   await page.waitForSelector('#cal-more-menu [data-k="proposals"]');
   await page.click('#cal-more-menu [data-k="proposals"]');
+}
+
+/** A Calendar day card's ⋮ → ✎ Edit (gig or rehearsal). `card` is the card's locator, or omitted for the first card. */
+export async function editFromCard(page, card) {
+  const c = card || page.locator('#cal-drawer .cal-event-detail-card').first();
+  await c.locator('.cal-ev-kebab').click();
+  await page.locator('.cal-ev-menu .cal-ev-edit-item').click();
+}
+/** Details (gig or rehearsal) → its ⋮ → Edit gig / Edit rehearsal. */
+export async function editFromDetails(page) {
+  await page.click('#gig-detail-modal.on #r366-gig-menu-wrap .oot-detail-kebab');
+  await page.locator('#detail-action-sheet .songs-sheet-btn', { hasText: /^Edit (gig|rehearsal)/ }).first().click();
+}
+/** Rehearsal Details → its ⋮ → Share rehearsal (the share preview). */
+export async function shareFromDetails(page) {
+  await page.click('#gig-detail-modal.on #r366-gig-menu-wrap .oot-detail-kebab');
+  await page.locator('#detail-action-sheet .songs-sheet-btn', { hasText: /^Share rehearsal/ }).first().click();
+  await page.waitForSelector('#oot-schedshare .ss-one');
+}
+/** A Calendar day card's ⋮ → Share (rehearsal or gig). */
+export async function shareFromCard(page, card) {
+  await card.locator('.cal-ev-kebab').click();
+  await page.locator('.cal-ev-menu .cal-ev-share').click();
 }

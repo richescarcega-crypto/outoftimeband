@@ -28,7 +28,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast } from './app-page.mjs';
-import { journeys, openProposalsMenu } from './journeys.mjs';
+import { journeys, openProposalsMenu, shareFromDetails } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -279,10 +279,9 @@ test('RF1 rehearsal coordination: propose two dates → yes / can\'t any / no an
   await J.toMonth(dana.page, monthsFrom(A));
   await dana.page.locator('#sc-cal .dc', { has: dana.page.locator('.dn', { hasText: new RegExp('^' + A.getDate() + '$') }) }).first().click();
   await dana.page.locator('#cal-drawer .cal-event-detail-card .cal-event-title', { hasText: 'Spring Set Run-through' }).first().click();
-  await dana.page.waitForSelector('#gig-detail-modal.on .r382-rh-hero .oot-share-reh');
+  await dana.page.waitForSelector('#gig-detail-modal.on .r382-rh-hero');
   await shot(dana.page, 'rf1-n-dana-rehearsal-details');
-  await dana.page.click('#gig-detail-modal .oot-share-reh');
-  await dana.page.waitForSelector('#oot-schedshare[data-one] .ss-text');
+  await shareFromDetails(dana.page);
   assert.equal(await dana.page.innerText('#oot-schedshare .onb-brand'), 'SHARE REHEARSAL');
   await shot(dana.page, 'rf1-o-share-rehearsal-preview');
   await dana.page.click('#oot-schedshare .ss-text');
@@ -294,8 +293,8 @@ test('RF1 rehearsal coordination: propose two dates → yes / can\'t any / no an
   assert.ok(smsLines.includes('7:00–9:00 PM'), sms.text);
   assert.ok(smsLines.includes('📍 The Garage, 12 Elm Street, Port Fiction'), sms.text);
   assert.ok(!/Rehearsal: Rehearsal|https:\/\/maps/.test(sms.text));
-  // Download calendar file (.ics): dates, times, location.
-  await dana.page.click('#gig-detail-modal .oot-share-reh');
+  // Download calendar file: dates, times, location.
+  await shareFromDetails(dana.page);
   const [dl] = await Promise.all([dana.page.waitForEvent('download'), dana.page.click('#oot-schedshare .ss-icsdl')]);
   const icsText = fs.readFileSync(await dl.path(), 'utf8');
   fs.writeFileSync(path.join(OUT, 'rf1-rehearsal.ics'), icsText);

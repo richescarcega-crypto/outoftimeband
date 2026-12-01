@@ -21,7 +21,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast } from './app-page.mjs';
-import { journeys } from './journeys.mjs';
+import { journeys, editFromCard, editFromDetails } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -91,7 +91,7 @@ test('GF1 Saturday → Sunday: book, setlist, flyer; the venue moves the show an
   await page.waitForSelector('#oot-show .oot-edit-inline');
   await page.click('#oot-show .sv-close');
   await openDay(page, sat);
-  await page.click('#cal-drawer .cal-ev-edit');
+  await editFromCard(page);
   await page.waitForSelector('#gig-detail-modal.on #gd-date');
   await page.fill('#gd-date', ymd(sun));
   await page.fill('#gd-loadin', '5:00'); await page.locator('#gd-loadin').blur();
@@ -151,6 +151,9 @@ test('GF1 Saturday → Sunday: book, setlist, flyer; the venue moves the show an
   const mine = (await dana.page.innerText('#oot-gc-box .gc-mine')).replace(/\s+/g, ' ');
   assert.ok(mine.includes('Date: ' + satP + ' → ' + sunP) && mine.includes('Load-in: 5:30 PM → 5:00 PM') && mine.includes('The venue moved us to Sunday'), mine);
   assert.equal(await dana.page.locator('#gig-detail-modal .oot-edit-inline').count(), 0, 'no Edit for a musician');
+  await dana.page.click('#gig-detail-modal.on #r366-gig-menu-wrap .oot-detail-kebab');
+  assert.deepEqual(await dana.page.$$eval('#detail-action-sheet .songs-sheet-btn-label', (els) => els.map((e) => e.textContent)), ['Share gig'], 'a musician\'s ⋮: Share only');
+  await dana.page.click('#detail-action-sheet .songs-sheet-x');
   await dana.page.click('#oot-gc-box .gc-ack');
   await dana.page.waitForSelector('#oot-gc-box .gc-acked');
   await shot(dana.page, 'gf1-dana-got-it');
@@ -166,17 +169,19 @@ test('GF1 Saturday → Sunday: book, setlist, flyer; the venue moves the show an
   await page.waitForSelector('#gig-detail-modal.on #oot-gc-box .gc-status');
   // The leader's list is live: it fills in as the notices load.
   await page.waitForFunction(() => /Acknowledged \(1\)\s+Dana/.test((document.querySelector('#oot-gc-box [data-group="acknowledged"]') || {}).innerText || ''), null, { timeout: 15000 });
-  // Details view: ✎ Edit gig → Cancel (×) keeps the values and goes back to the details.
-  await page.click('#gig-detail-modal .oot-edit-inline');
+  // Details view: ⋮ → Edit gig → × keeps the values and goes back to the details.
+  await editFromDetails(page);
   await page.waitForSelector('#gig-detail-modal.on #gd-name');
   await page.fill('#gd-name', 'Not saved');
   await page.locator('#gig-detail-modal.on [onclick="clM(\'gig-detail-modal\')"]').first().click();
   await page.waitForTimeout(600);
   assert.equal((await listDocs(testEnv, `bands/${bandId}/events`))[gigId].title, 'Harbor Night', 'Cancel keeps the original');
+  assert.equal(await page.innerText('#gd-title'), 'Gig Details', '× → back to the details it was opened from');
+  await page.locator('#gig-detail-modal.on [onclick="clM(\'gig-detail-modal\')"]').first().click();
   // Calendar header pill → the gig → ✎ Edit gig is there.
   await J.openTab(page, 'cal', '#cal-next-gig-widget');
   await page.click('#cal-next-gig-widget');
-  await page.waitForSelector('#cal-drawer .cal-ev-edit');
+  await page.waitForSelector('#cal-drawer .cal-ev-kebab');
 
   // 5. Sunday: both phones on show day. Dana: Tonight with the new times; Open show: when and where.
   const sunMorning = new Date(sun); sunMorning.setHours(9, 0, 0, 0);
@@ -226,9 +231,9 @@ test('GF2 two gigs on one day (one with a long name), dark and light: each card 
   await J.addGig(page, { months: monthsFrom(day), day: day.getDate(), name: LONG, venue: 'Harbor Lights Supper Club', city: 'Port Fiction', loadin: '5:30', sc: '6:45', settime: '7:30' });
   await openDay(page, day);
   assert.deepEqual(await drawerTitles(page), ['Brunch Set', LONG], 'both, in playing order');
-  // Each card: its own ✎ Edit gig beside a title that wraps; the button keeps its whole label inside the card.
-  const geo = await page.$$eval('#cal-drawer .cal-event-detail-card', (cards) => cards.map((c) => { const e = c.querySelector('.cal-ev-edit'), k = c.querySelector('.cal-ev-kebab'), cr = c.getBoundingClientRect(), er = e.getBoundingClientRect(); return { edit: e.innerText.trim(), kebab: !!k, inside: er.left >= cr.left && er.right <= cr.right + 0.5, fits: e.scrollWidth <= e.clientWidth + 1 }; }));
-  assert.deepEqual(geo, [{ edit: '✎ Edit gig', kebab: true, inside: true, fits: true }, { edit: '✎ Edit gig', kebab: true, inside: true, fits: true }]);
+  // Each card: its own ⋮ (Edit gig inside) beside a title that wraps; the ⋮ stays inside the card.
+  const geo = await page.$$eval('#cal-drawer .cal-event-detail-card', (cards) => cards.map((c) => { const k = c.querySelector('.cal-ev-kebab'), cr = c.getBoundingClientRect(), kr = k.getBoundingClientRect(); return { pill: !!c.querySelector('.cal-ev-edit'), kebab: true, inside: kr.left >= cr.left && kr.right <= cr.right }; }));
+  assert.deepEqual(geo, [{ pill: false, kebab: true, inside: true }, { pill: false, kebab: true, inside: true }]);
   await shot(page, 'gf2-two-gigs-dark');
   // Light theme: the same drawer.
   await J.openTab(page, 'home', '#home-menu-btn');
@@ -251,7 +256,9 @@ test('GF2 two gigs on one day (one with a long name), dark and light: each card 
   await openDay(page, day);
   const titles = await drawerTitles(page);
   assert.ok(/CANCELED/.test(titles[1]) && !/CANCELED/.test(titles[0]), 'only the long one is canceled: ' + titles);
-  assert.equal(await page.locator('#cal-drawer .cal-event-detail-card').first().locator('.cal-ev-edit').count(), 1);
+  await page.locator('#cal-drawer .cal-event-detail-card').first().locator('.cal-ev-kebab').click();
+  assert.equal(await page.locator('.cal-ev-menu .cal-ev-edit-item').count(), 1, 'Brunch Set still editable (⋮ → Edit gig)');
+  await page.locator('#cal-drawer .cal-event-detail-card').first().locator('.cal-ev-kebab').click();
   await shot(page, 'gf2-one-canceled-light');
   // Dana: told which one; Home's next gig is the one still on.
   await J.openTab(dana.page, 'home', '#home-menu-btn');

@@ -102,6 +102,7 @@ async function openTab(page, id, readySelector) {
 }
 async function matesMenu(page, label) {
   await openTab(page, 'band', '#band-roster-menu-btn');
+  if (label === 'Invite a musician') { await page.click('#oot-mates-invite .oot-invite-btn'); return; }   // on Mates itself, not in ⋮
   await page.click('#band-roster-menu-btn');
   await page.locator('.songs-sheet-btn', { hasText: label }).click();
 }

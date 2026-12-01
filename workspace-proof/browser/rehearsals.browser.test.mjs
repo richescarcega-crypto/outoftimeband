@@ -583,10 +583,10 @@ test('RS6 Cancel rehearsal on Calendar: details first, from two devices at once,
   const blake = await musician('RS6-blake', ALPHA, USERS.blake);
   // Blake (member): the rehearsal is on Home and Calendar, with no Cancel or Delete for him.
   await openRehearsalDrawer(blake.page, EV, 'ALPHA Garage Session');
-  // The event's own ⋮ holds Cancel rehearsal (owners/admins). A member has nothing to put in it, so no ⋮ at all;
-  // Share rehearsal is a visible button on the card for everyone.
-  assert.equal(await blake.page.$('#cal-drawer .cal-ev-kebab'), null, 'members get no ⋮ (no Cancel, no Delete) on a rehearsal');
-  assert.ok(await blake.page.isVisible('#cal-drawer .cal-ev-sharereh'), 'Share rehearsal on the card');
+  // The event's own ⋮ holds Cancel rehearsal (owners/admins); a member's ⋮ only shares.
+  await blake.page.click('#cal-drawer .cal-ev-kebab');
+  assert.deepEqual(await blake.page.$$eval('.cal-ev-menu .cal-ev-item', (els) => els.map((e) => e.innerText.split('\n')[0].trim())), ['⇧ Share rehearsal'], 'members: Share only (no Cancel, no Delete)');
+  await blake.page.click('#cal-drawer .cal-ev-kebab');
   assert.equal(await blake.page.$('#cal-drawer .cal-ev-edit'), null, 'nor Edit');
   assert.equal(await blake.page.$('#cal-drawer button[aria-label="Delete event"]'), null);
   // Avery opens it on two devices; both show the labeled action and the details before confirming.

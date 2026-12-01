@@ -22,7 +22,7 @@ import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import http from 'node:http';
 import { configureHarness, waitForToast } from './app-page.mjs';
-import { journeys } from './journeys.mjs';
+import { journeys, editFromCard } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -100,7 +100,7 @@ test('PC1 Dana (Los Angeles) adds two Saturday gigs and a rehearsal to her phone
   const dp = dana.page;
   await dp.reload(); await J.homeShows(dp, 'Fictional Fridays');
   await openEvent(dp, sat, 'Harbor Night');
-  assert.match(await dp.innerText('#gig-detail-modal .oot-cal'), /📅 Add to my calendar\s+Downloads a calendar file; open it to add this to your calendar\. It won't change by itself\./);
+  assert.match(await dp.innerText('#gig-detail-modal .oot-cal'), /📅 Download calendar file\s+One-time copy\. Future changes won't update automatically\./);
   await shot(dp, 'pc1-dana-add-to-calendar');
   const f1 = await download(dp, () => dp.click('#gig-detail-modal .oot-cal-add'));
   await waitForToast(dp, (t) => t.text === 'Calendar file downloaded. Open it to add this gig.');
@@ -127,14 +127,15 @@ test('PC1 Dana (Los Angeles) adds two Saturday gigs and a rehearsal to her phone
   await dp.click('#cal-viewseg button[data-v="agenda"]');
   await dp.click('#cal-agenda .ag-share');
   await dp.waitForSelector('#oot-schedshare .ss-ics');
-  assert.match(await dp.innerText('#oot-schedshare .ss-ics'), /Share calendar file \(\.ics\)\s*One-time copy — won’t update itself/);
+  assert.match(await dp.innerText('#oot-schedshare .ss-ics'), /^Share calendar file\s*Send the file to someone$/);
+  assert.equal(await dp.innerText('#oot-schedshare .ss-ics-note'), 'Calendar files: one-time copy. Future changes won’t update automatically.');
   await shot(dp, 'pc1-dana-share-all-label');
   await dp.click('#oot-schedshare .ss-close');
   await dp.close();   // Dana's app is closed from here on.
 
   // The venue moves Harbor Night to Sunday with load-in 5:00: one change, Save and tell the band.
   await openDay(page, sat);
-  await page.locator('#cal-drawer .cal-event-detail-card', { has: page.locator('.cal-event-title', { hasText: 'Harbor Night' }) }).locator('.cal-ev-edit').click();
+  await editFromCard(page, page.locator('#cal-drawer .cal-event-detail-card', { has: page.locator('.cal-event-title', { hasText: 'Harbor Night' }) }));
   await page.waitForSelector('#gig-detail-modal.on #gd-date');
   await page.fill('#gd-date', ymd(sun));
   await page.fill('#gd-loadin', '5:00 PM'); await page.locator('#gd-loadin').blur();
@@ -250,7 +251,7 @@ async function pc2(sender) {
   // No sender in this build (as in staging today): the leader is told it reached the app only.
   const moveTo = async (d, loadin) => {
     await openDay(page, d === sun ? sat : sun);
-    await page.locator('#cal-drawer .cal-event-detail-card', { has: page.locator('.cal-event-title', { hasText: 'Harbor Night' }) }).locator('.cal-ev-edit').click();
+    await editFromCard(page, page.locator('#cal-drawer .cal-event-detail-card', { has: page.locator('.cal-event-title', { hasText: 'Harbor Night' }) }));
     await page.waitForSelector('#gig-detail-modal.on #gd-date');
     await page.fill('#gd-date', ymd(d));
     await page.fill('#gd-loadin', loadin); await page.locator('#gd-loadin').blur();

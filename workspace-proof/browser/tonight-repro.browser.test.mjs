@@ -7,7 +7,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast } from './app-page.mjs';
-import { journeys } from './journeys.mjs';
+import { journeys, editFromCard } from './journeys.mjs';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 let testEnv, server, browser; const J = journeys(() => server);
@@ -68,7 +68,7 @@ test('repro', async () => {
   const tm = new Date(); tm.setDate(tm.getDate() + 1);
   await J.openTab(rich.page, 'cal', '#sc-cal .dc');
   await rich.page.locator('#sc-cal .dc', { has: rich.page.locator('.dn', { hasText: new RegExp('^' + today.getDate() + '$') }) }).first().click();
-  await rich.page.click('#cal-drawer .cal-ev-edit');
+  await editFromCard(rich.page);
   const tk = tm.getFullYear() + '-' + String(tm.getMonth() + 1).padStart(2, '0') + '-' + String(tm.getDate()).padStart(2, '0');
   await rich.page.fill('#gd-date', tk); await rich.page.click('#r366-gig-save'); await rich.page.waitForTimeout(1500);
   await J.openTab(rich.page, 'home', '#home-menu-btn'); await rich.page.waitForTimeout(1500);
