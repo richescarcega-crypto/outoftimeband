@@ -19044,6 +19044,7 @@ body.light.oot-band-mode .setlist-expanded-break,body.light.oot-band-mode #ssl .
 #oot-breakpick .bp-n{width:22px;color:#f5c518;font-weight:800;text-align:right;}
 #oot-breakpick .bp-break{margin:2px 0;text-align:center;font:800 11px/1 system-ui,-apple-system,Roboto,sans-serif;letter-spacing:1.6px;color:#f5c518;}
 body.light #oot-breakpick .bp-song{background:#fff;color:#14203a;border-color:#9fb2d4;}
+body:not(.oot-band-mode) #contact-modal .oot-band-only{display:none !important;}
 /* Song links: each choice's name above its explanation (they ran together: "LyricsOpen saved lyrics link"). */
 body.oot-band-mode .song-resource-name,body.oot-band-mode .song-resource-detail{display:block;}
 body.oot-band-mode .song-resource-name{letter-spacing:.5px;}
@@ -19795,8 +19796,10 @@ body.oot-band-mode #sc-home .hero-tagline{font-family:'Russo One',sans-serif;fon
     <div class="contact-modal-body">
       <input class="mi" id="ct-name" placeholder="Name *">
       <input class="mi" id="ct-role" placeholder="Role (Venue, Sound Engineer, Promoter)">
+      <input class="mi oot-band-only" id="ct-org" placeholder="Venue or company (optional)" aria-label="Venue or company (optional)">
       <input class="mi" id="ct-ph" placeholder="Phone">
       <input class="mi" id="ct-em" placeholder="Email">
+      <select class="mi oot-band-only" id="ct-pref" aria-label="Preferred contact method (optional)"><option value="">Preferred contact (optional)</option><option value="call">Call</option><option value="text">Text</option><option value="email">Email</option></select>
       <input class="mi" id="ct-note" placeholder="Notes">
       <button class="sb" id="contact-save-btn" onclick="addContact()" style="width:100%">Add Contact</button>
     </div>
@@ -23106,7 +23109,7 @@ function _setContactModalMode(mode){
 
 function openAddContactModal(){
   editingContactId = null;
-  ['ct-name','ct-role','ct-ph','ct-em','ct-note'].forEach(function(fid){
+  ['ct-name','ct-role','ct-org','ct-ph','ct-em','ct-pref','ct-note'].forEach(function(fid){
     var el = document.getElementById(fid);
     if(el) el.value = '';
   });
@@ -23121,6 +23124,8 @@ function openEditContactModal(contact){
   document.getElementById('ct-ph').value = contact.ph || '';
   document.getElementById('ct-em').value = contact.em || '';
   document.getElementById('ct-note').value = contact.note || '';
+  document.getElementById('ct-org').value = contact.org || '';
+  document.getElementById('ct-pref').value = contact.pref || '';
   editingContactId = contact.id;
   _setContactModalMode('edit');
   opM('contact-modal');
@@ -25038,6 +25043,14 @@ function _ootTrailStartAtHome(){
   var on = document.querySelector('.sc.on');
   _ootTrail = (on && on.id === 'sc-home') ? [{ tab: 'home', label: 'Home' }] : [];
 }
+/** Leaving a chat thread for something it links to (a shared setlist, a gig): Back reopens that thread. */
+function _ootTrailPushChat(){
+  if(!_ootTrailOn()) return;
+  var ts = document.getElementById('chat-thread-screen');
+  if(!ts || getComputedStyle(ts).display === 'none') return;
+  _ootTrail.push({ tab: 'chat', chatTo: String(typeof chatTo !== 'undefined' ? chatTo : 'band'), label: 'Chat' });
+  if(_ootTrail.length > 8) _ootTrail.shift();
+}
 function _ootTrailPushDrawer(){
   if(!_ootTrailOn() || !_ootDrawerNow) return;
   _ootTrail.push(Object.assign({ tab: 'cal' }, _ootDrawerNow));
@@ -25058,6 +25071,7 @@ function _ootTrailRestore(p){
     return;
   }
   go(p.tab, document.getElementById('tb-' + p.tab));
+  if(p.tab === 'chat' && p.chatTo && typeof openThread === 'function'){ try { openThread(p.chatTo === 'band' ? 'band' : p.chatTo); } catch(e){} }
 }
 /** Back one level along the trail. False when there is nowhere left to go back to. */
 function _ootTrailBack(){
@@ -27017,7 +27031,10 @@ function _externalRestoreShieldMs(ctx){
     // album-art contexts; Song Resources keeps the short r433 behavior.
     if(ctx && (ctx.externalKind === 'setlist-art' || ctx.externalKind === 'vote-art')) return 12000;
     if(ctx && ctx.externalKind === 'suggest-youtube') return 12000;
-    if(ctx && ctx.externalKind === 'songs-art') return 5000;
+    // Private bands: the YouTube app's return chain on Android (YouTube → an in-between browser step → the app) can
+    // hide the app again several seconds after it came back; Rich's Galaxy needed three swipes and landed on Home.
+    // Songs album art gets the same 12 s as Setlists.
+    if(ctx && ctx.externalKind === 'songs-art') return (typeof _ootIsBandMode === 'function' && _ootIsBandMode()) ? 12000 : 5000;
   } catch(e){}
   return Number(_ootExternalReturnStabilizeWindow || 3200);
 }
@@ -27033,7 +27050,7 @@ function _externalRestoreNormalCloseDelay(ctx){
     if(overlays.indexOf('song-resources-modal') >= 0) return 1200;
     if(ctx && (ctx.externalKind === 'setlist-art' || ctx.externalKind === 'vote-art')) return (typeof _externalRestoreShieldMs === 'function' ? _externalRestoreShieldMs(ctx) : 12000);
     if(ctx && ctx.externalKind === 'suggest-youtube') return 12000;
-    if(ctx && ctx.externalKind === 'songs-art') return 1800;
+    if(ctx && ctx.externalKind === 'songs-art') return (typeof _ootIsBandMode === 'function' && _ootIsBandMode()) ? 12000 : 1800;
     if(ctx && (ctx.votesMode === 'vote' || ctx.votesMode === 'suggest')) return Number(_ootExternalReturnStabilizeWindow || 3200);
     if(ctx && ctx.tab === 'sets') return Number(_ootExternalReturnStabilizeWindow || 3200);
   } catch(e){}
@@ -32042,13 +32059,14 @@ window.addEventListener('load', function(){ setTimeout(function(){ _ootFollowDee
 /** Chat → Open setlist: Setlists tab with that setlist expanded (its songs in order, each opening its links). */
 function _ootOpenSetlistFromChat(slId){
   var sl = (sets || []).find(function(x){ return String(x.id) === String(slId); });
+  _ootTrailPushChat();
   try { go('sets', document.getElementById('tb-sets')); } catch(e){}   // (resets Setlists to its list)
   window._expandedSetlistId = sl ? sl.id : null;
   setTimeout(function(){ try { rSets(); } catch(e){} var el = document.querySelector('#sll .expanded-setlist-header'); if(el && el.scrollIntoView) el.scrollIntoView({ block: 'start' }); }, 120);
 }
 function _ootOpenGigWhenLoaded(gigId, tries){
   var ev = (events || []).find(function(e){ return String(e.id) === String(gigId); });
-  if(ev && gigDetails[String(gigId)]){ try { go('cal', document.getElementById('tb-cal')); } catch(e){} openGigSheet(ev); return; }
+  if(ev && gigDetails[String(gigId)]){ _ootTrailPushChat(); try { go('cal', document.getElementById('tb-cal')); } catch(e){} openGigSheet(ev); return; }
   if(tries > 60){ toast('That gig is no longer on the calendar.', {tone:'error', duration:5000}); return; }
   setTimeout(function(){ _ootOpenGigWhenLoaded(gigId, tries + 1); }, 250);
 }
@@ -43689,12 +43707,13 @@ document.addEventListener('click', function(ev){
   if(!m) return;
   if(String(m.to||'band') !== 'band') return; // DMs don't need a list
   ev.stopPropagation();
-  var seenBy = m.seenBy || [];
-  var seenNames = [], unseenNames = [];
+  var seenBy = (m.seenBy || []).map(String);
+  var seenNames = [], unseenNames = [], noAccount = [];
   if(typeof members !== 'undefined'){
     members.forEach(function(mm){
-      if(mm.id === m.who) return; // sender
-      if(seenBy.indexOf(mm.id) >= 0) seenNames.push(mm.name);
+      if(String(mm.id) === String(m.who)) return; // sender
+      if(mm.sample){ noAccount.push(mm.name); return; }   // a sample mate can't read chat: never "Not yet"
+      if(seenBy.indexOf(String(mm.id)) >= 0) seenNames.push(mm.name);
       else unseenNames.push(mm.name);
     });
   }
@@ -43705,6 +43724,7 @@ document.addEventListener('click', function(ev){
   if(unseenNames.length){
     msg += '<b style="color:#8aa8d6;">Not yet:</b><br>' + unseenNames.join(', ');
   }
+  if(noAccount.length) msg += (msg ? '<br><br>' : '') + '<span style="color:#8aa8d6;font-size:12px;">Sample mates have no account and don\'t read chat: ' + noAccount.join(', ') + '</span>';
   if(!msg) msg = 'No data yet.';
   if(typeof appConfirm === 'function'){
     appConfirm({title:'Read by', message:msg, allowHtml:true}).catch(function(){});
@@ -43756,6 +43776,11 @@ function _markThreadSeen(threadKey){
 // Build eyeball indicator HTML for a message — returns string or empty.
 // Only own messages get this. Returns '' if feature disabled or message
 // pre-dates the flip timestamp.
+/** Who can read a message: band chat → every member but the sender (no sample mates); a DM → the other person. */
+function _ootChatReaders(m){
+  if(String(m.to || 'band') !== 'band') return [_ootIsBandMode() ? String(m.to) : parseInt(m.to, 10)];
+  return (typeof members !== 'undefined' ? members : []).filter(function(mm){ return String(mm.id) !== String(m.who) && !mm.sample; }).map(function(mm){ return mm.id; });
+}
 function _renderSeenIndicator(m){
   if(!READ_RECEIPTS_ENABLED) return '';
   if(typeof ME === 'undefined' || !ME) return '';
@@ -43768,21 +43793,11 @@ function _renderSeenIndicator(m){
     else if(typeof m.ts === 'number') msgTime = m.ts;
   }
   if(msgTime && READ_RECEIPTS_ENABLED_AT && msgTime < READ_RECEIPTS_ENABLED_AT) return '';
-  var seenBy = m.seenBy || [];
-  // Determine recipients
-  var recipients = [];
-  if(String(m.to||'band') === 'band'){
-    // Band chat — everyone except the sender
-    if(typeof members !== 'undefined') {
-      members.forEach(function(mm){
-        if(mm.id !== m.who) recipients.push(mm.id);
-      });
-    }
-  } else {
-    recipients.push(parseInt(m.to, 10));
-  }
+  var seenBy = (m.seenBy || []).map(String);
+  // Determine recipients: people who can read it (private bands: not sample mates, who have no account).
+  var recipients = _ootChatReaders(m);
   if(recipients.length === 0) return '';
-  var seenCount = recipients.filter(function(rid){ return seenBy.indexOf(rid) >= 0; }).length;
+  var seenCount = recipients.filter(function(rid){ return seenBy.indexOf(String(rid)) >= 0; }).length;
   var hasAnyone = seenCount > 0;
   var color = hasAnyone ? '#06d6a0' : 'rgba(255,255,255,.4)';
   var eyeSvg = '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="'+color+'" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3" fill="'+(hasAnyone?'#06d6a0':'none')+'"></circle></svg>';
@@ -44737,8 +44752,9 @@ function exportContactsVCF(){
       var last = parts.length>1 ? parts.slice(1).join(' ') : '';
       lines.push('N:' + _vcfEscape(last) + ';' + _vcfEscape(first) + ';;;');
       if(c.role) lines.push('TITLE:' + _vcfEscape(c.role));
-      if(c.ph) lines.push('TEL;TYPE=CELL:' + _vcfEscape(c.ph));
-      if(c.em) lines.push('EMAIL:' + _vcfEscape(c.em));
+      if(c.org) lines.push('ORG:' + _vcfEscape(c.org));
+      if(c.ph) lines.push('TEL;TYPE=CELL' + (c.pref === 'call' || c.pref === 'text' ? ',PREF' : '') + ':' + _vcfEscape(c.ph));
+      if(c.em) lines.push('EMAIL' + (c.pref === 'email' ? ';TYPE=PREF' : '') + ':' + _vcfEscape(c.em));
       if(c.addr) lines.push('ADR;TYPE=HOME:;;' + _vcfEscape(c.addr) + ';;;;');
       if(c.note) lines.push('NOTE:' + _vcfEscape(c.note));
       lines.push('END:VCARD');
@@ -45164,8 +45180,8 @@ function rContacts() {
     header.style.cssText = 'display:flex;align-items:center;padding:10px 12px;cursor:pointer;gap:8px;';
     header.innerHTML =
       '<div style="flex:1;min-width:0;display:flex;align-items:center;gap:8px;">'+
-        '<span style="font-size:13px;font-weight:600;color:#e8f0ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55%;">'+c.name+'</span>'+
-        '<span style="font-size:11px;color:#f5c518;font-family:Russo One,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;">'+c.role+'</span>'+
+        '<span style="font-size:13px;font-weight:600;color:#e8f0ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55%;">'+_ootE(c.name||'')+'</span>'+
+        '<span style="font-size:11px;color:#f5c518;font-family:Russo One,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;">'+_ootE([c.role, c.org].filter(Boolean).join(' · '))+'</span>'+
       '</div>';
     header.setAttribute('data-cid2', c.id);
     header.onclick = function(){
@@ -45183,6 +45199,8 @@ function rContacts() {
       detail.style.cssText = 'padding:0 12px 12px;border-top:1px solid #0d1f3a;';
       if(c.ph){ var p=document.createElement('div'); p.style.cssText='font-size:12px;color:#e8f0ff;margin-top:8px;'; p.textContent='📞 '+c.ph; detail.appendChild(p); }
       if(c.em){ var e=document.createElement('div'); e.style.cssText='font-size:12px;color:#e8f0ff;margin-top:4px;'; e.textContent='✉️ '+c.em; detail.appendChild(e); }
+      if(c.org){ var o=document.createElement('div'); o.className='ct-org-line'; o.style.cssText='font-size:12px;color:#e8f0ff;margin-top:8px;'; o.textContent='🏢 '+c.org; detail.appendChild(o); }
+      if(c.pref){ var pr=document.createElement('div'); pr.className='ct-pref-line'; pr.style.cssText='font-size:12px;color:#06d6a0;margin-top:4px;'; pr.textContent='Prefers: '+({call:'a call', text:'a text', email:'email'})[c.pref]; detail.appendChild(pr); }
       if(c.note){ var n=document.createElement('div'); n.style.cssText='font-size:11px;color:#aaa;margin-top:4px;'; n.textContent=c.note; detail.appendChild(n); }
       // One ⋮ for the contact's actions (Edit, Delete) instead of a pencil and a trash side by side.
       var actionRow=document.createElement('div');
@@ -45211,8 +45229,14 @@ function addContact(){
   var wasEditing = !!editingContactId;
   var id = editingContactId || Date.now();
   var c={id:id,name:n,role:document.getElementById('ct-role').value.trim(),ph:document.getElementById('ct-ph').value.trim(),em:document.getElementById('ct-em').value.trim(),note:document.getElementById('ct-note').value.trim()};
+  // Private bands: two optional fields. Older contacts without them open and save as they are (no migration).
+  if(_ootIsBandMode()){
+    var org = document.getElementById('ct-org').value.trim(), pref = document.getElementById('ct-pref').value;
+    if(org) c.org = org.slice(0, 120);
+    if(pref) c.pref = pref;
+  }
   _ootBandWrite(function(){ return _ootBandScopedCollection('contacts').doc(String(id)).set(c); }, 'contact');
-  ['ct-name','ct-role','ct-ph','ct-em','ct-note'].forEach(function(fid){document.getElementById(fid).value='';});
+  ['ct-name','ct-role','ct-org','ct-ph','ct-em','ct-pref','ct-note'].forEach(function(fid){document.getElementById(fid).value='';});
   editingContactId = null;
   _setContactModalMode('add');
   clM('contact-modal');
