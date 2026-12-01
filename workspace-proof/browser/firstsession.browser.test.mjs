@@ -167,7 +167,7 @@ test('FS1 a first-time bandleader finds every first action on screen: logo, invi
   await J.openTab(rich.page, 'sets', '#sll');
   await rich.page.click('#sll .oot-first-setlist');
   await rich.page.waitForSelector('#r636-setlist-name');
-  await rich.page.click('#r636-create-cancel');
+  await rich.page.click('#r636-create-x');
   assert.ok(await inView(rich.page, '#sll .oot-first-setlist'), 'still empty after cancel');
   await rich.page.click('#sll .oot-first-setlist');
   await rich.page.fill('#r636-setlist-name', 'First Set');

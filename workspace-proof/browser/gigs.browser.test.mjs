@@ -234,7 +234,7 @@ test('GL1 legacy mode: label, picker, banner and create dialog match the origina
     await s.page.locator('#sll .r636-setlist-gig-prompt button', { hasText: 'CREATE' }).first().click();
     out.createOptions = await pickerOptions(s.page, '#r636-setlist-gig');
     out.createName = await s.page.inputValue('#r636-setlist-name');
-    await s.page.click('#r636-create-cancel');
+    await s.page.click('#r636-create-x');
     await openEditorFn(s.page);
     out.picker = await pickerOptions(s.page);
     await s.ctx.close();

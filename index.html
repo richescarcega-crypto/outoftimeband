@@ -19004,6 +19004,45 @@ body.light #song-info-modal .moh #si-more.oot-pop-kebab{color:#1d2b4a !important
 #song-info-modal .moh #si-more[hidden]{display:none !important;}
 #sl-save-order-icon.setlist-edit-save-r887{width:auto !important;min-width:0 !important;padding:0 14px !important;border-radius:999px !important;display:inline-flex !important;align-items:center;gap:6px;white-space:nowrap;}
 #sl-save-order-icon .sl-save-order-lbl{font-family:system-ui,-apple-system,Roboto,sans-serif;font-size:14px;font-weight:800;color:#04261c;}
+/* ── Shared controls (private bands only; r968 and the tab bar are untouched) ──
+   One primary (commit: Add gig / Save changes / Save order / Got it), one secondary, one danger (named Delete…),
+   one close (×). Built by _ootBtn() / _ootCloseBtn(); older screens are mapped onto the same classes. The
+   :not(#…) chain only raises specificity so legacy ID rules (e.g. the gig form's 9 px .sb) can't restyle them. */
+body.oot-band-mode button.oot-btn-primary:not(#oot-z1):not(#oot-z2):not(#oot-z3),
+body.oot-band-mode button.oot-save-changes:not(#oot-z1):not(#oot-z2):not(#oot-z3),
+body.oot-band-mode .oot-sheet-card button.onb-primary:not(#oot-z1):not(#oot-z2):not(#oot-z3){display:flex !important;align-items:center;justify-content:center;gap:8px;width:100% !important;min-width:0 !important;min-height:48px !important;height:auto !important;margin:12px 0 0 !important;padding:12px 16px !important;border-radius:14px !important;border:0 !important;background:#06d6a0 !important;color:#04261c !important;-webkit-text-fill-color:#04261c !important;font:800 16px/1.25 system-ui,-apple-system,Roboto,sans-serif !important;letter-spacing:.2px !important;text-transform:none !important;white-space:normal !important;text-align:center !important;box-shadow:0 6px 16px rgba(6,214,160,.25) !important;cursor:pointer;opacity:1;}
+body.oot-band-mode button.oot-btn-primary:disabled:not(#oot-z1):not(#oot-z2):not(#oot-z3),
+body.oot-band-mode button.oot-save-changes:disabled:not(#oot-z1):not(#oot-z2):not(#oot-z3),
+body.oot-band-mode .oot-sheet-card button.onb-primary:disabled:not(#oot-z1):not(#oot-z2):not(#oot-z3){opacity:.45 !important;box-shadow:none !important;cursor:default;}
+body.oot-band-mode button.oot-btn-secondary:not(#oot-z1):not(#oot-z2):not(#oot-z3),
+body.oot-band-mode .oot-sheet-card button.onb-secondary:not(#oot-z1):not(#oot-z2):not(#oot-z3){display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;margin:10px 0 0;padding:10px 14px;border-radius:14px;border:1px solid rgba(74,158,255,.55);background:rgba(10,22,40,.35);color:#d6e6ff;-webkit-text-fill-color:#d6e6ff;font:700 15px/1.25 system-ui,-apple-system,Roboto,sans-serif;letter-spacing:.1px;text-transform:none;white-space:normal;text-align:center;cursor:pointer;}
+body.oot-band-mode button.oot-btn-secondary:disabled:not(#oot-z1):not(#oot-z2):not(#oot-z3),
+body.oot-band-mode .oot-sheet-card button.onb-secondary:disabled:not(#oot-z1):not(#oot-z2):not(#oot-z3){opacity:.45;cursor:default;}
+body.oot-band-mode button.oot-btn-danger:not(#oot-z1):not(#oot-z2):not(#oot-z3){display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;margin:10px 0 0;padding:10px 14px;border-radius:14px;border:1px solid rgba(255,71,87,.65);background:rgba(255,71,87,.08);color:#ff6b7a;-webkit-text-fill-color:#ff6b7a;font:700 15px/1.25 system-ui,-apple-system,Roboto,sans-serif;text-transform:none;cursor:pointer;}
+body.oot-band-mode button.oot-x:not(#oot-z1):not(#oot-z2):not(#oot-z3),
+body.oot-band-mode .oot-sheet-card button.inv-close:not(#oot-z1):not(#oot-z2):not(#oot-z3){flex:0 0 auto;width:40px !important;height:40px !important;min-width:40px;padding:0 !important;border-radius:50% !important;border:1px solid rgba(245,197,24,.65) !important;background:rgba(0,0,0,.25) !important;color:#f5c518 !important;-webkit-text-fill-color:#f5c518 !important;font:400 24px/1 system-ui,-apple-system,Roboto,sans-serif !important;display:inline-flex !important;align-items:center;justify-content:center;cursor:pointer;}
+body.light.oot-band-mode button.oot-btn-secondary:not(#oot-z1):not(#oot-z2):not(#oot-z3),
+body.light.oot-band-mode .oot-sheet-card button.onb-secondary:not(#oot-z1):not(#oot-z2):not(#oot-z3){background:#fff;color:#1d3a6e;-webkit-text-fill-color:#1d3a6e;border-color:#8fa8d0;}
+body.light.oot-band-mode button.oot-btn-danger:not(#oot-z1):not(#oot-z2):not(#oot-z3){background:#fff;color:#c81e33;-webkit-text-fill-color:#c81e33;border-color:#e0707e;}
+body.light.oot-band-mode button.oot-x:not(#oot-z1):not(#oot-z2):not(#oot-z3),
+body.light.oot-band-mode .oot-sheet-card button.inv-close:not(#oot-z1):not(#oot-z2):not(#oot-z3){background:#fff !important;color:#8a6400 !important;-webkit-text-fill-color:#8a6400 !important;border-color:#d4a514 !important;}
+/* The editor's footer: the primary sits at the foot of the sheet and stays in reach while the fields scroll. */
+body.oot-band-mode .oot-editor-foot{position:sticky;bottom:-20px;margin:12px -20px -20px;padding:4px 20px 16px;background:linear-gradient(180deg,rgba(6,14,28,0),rgba(6,14,28,.96) 30%);z-index:2;}
+body.light.oot-band-mode .oot-editor-foot{background:linear-gradient(180deg,rgba(255,255,255,0),rgba(255,255,255,.96) 30%);}
+body.light.oot-band-mode #si-action-row #si-yt-btn{background:#fff !important;color:#1d3a6e !important;border-color:#8fa8d0 !important;box-shadow:none !important;}
+/* Song links: each choice's name above its explanation (they ran together: "LyricsOpen saved lyrics link"). */
+body.oot-band-mode .song-resource-name,body.oot-band-mode .song-resource-detail{display:block;}
+body.oot-band-mode .song-resource-name{letter-spacing:.5px;}
+/* Add contact and New setlist: the same primary as every editor. */
+body.oot-band-mode button#contact-save-btn:not(#oot-z1):not(#oot-z2),body.oot-band-mode button#r636-create-save:not(#oot-z1):not(#oot-z2){display:flex !important;align-items:center;justify-content:center;width:100% !important;min-height:48px !important;height:auto !important;margin:12px 0 0 !important;padding:12px 16px !important;border-radius:14px !important;border:0 !important;background:#06d6a0 !important;color:#04261c !important;-webkit-text-fill-color:#04261c !important;font:800 16px/1.25 system-ui,-apple-system,Roboto,sans-serif !important;letter-spacing:.2px !important;text-transform:none !important;box-shadow:0 6px 16px rgba(6,214,160,.25) !important;}
+/* Reorder setlist: Save order at the foot of the screen, above the tabs (not a 38 px circle in the corner). */
+body.oot-band-mode #sl-reorder-foot{flex:0 0 auto;padding:8px 10px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(6,14,28,0),rgba(6,14,28,.96) 35%);}
+body.light.oot-band-mode #sl-reorder-foot{background:linear-gradient(180deg,rgba(255,255,255,0),rgba(255,255,255,.96) 35%);}
+body.oot-band-mode #sl-reorder-foot button{margin:0 !important;}
+body.oot-band-mode #ssl .sr .grip{touch-action:none;}
+/* Song editor: YouTube is a link, not a second Save: it sits above the one Save changes. */
+body.oot-band-mode #si-action-row{flex-direction:column !important;align-items:stretch !important;gap:0 !important;}
+body.oot-band-mode #si-action-row #si-yt-btn{min-height:44px !important;border-radius:14px !important;font:700 15px/1.2 system-ui,-apple-system,Roboto,sans-serif !important;letter-spacing:.1px !important;}
 .gc-name .gc-phone{display:block;font-size:10.5px;opacity:.85;font-weight:400;}
 .mbr-role{flex:0 0 auto;font-size:10.5px;font-family:system-ui,-apple-system,Roboto,sans-serif;font-weight:700;letter-spacing:.3px;padding:2px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.35);color:#e8f0ff;background:rgba(0,0,0,.25);}
 .mbr-role[data-role="owner"]{border-color:#f5c518;color:#ffe48a;}
@@ -25051,7 +25090,10 @@ function _ootBackOne(){
   if(vis(document.getElementById('app-prompt'))){ document.getElementById('app-prompt-cancel').click(); return 'prompt'; }
   if(vis(document.getElementById('app-confirm'))){ document.getElementById('app-confirm-cancel').click(); return 'confirm'; }
   var sheets = ['oot-edit-review','oot-media','oot-links','oot-invite','oot-prefs','oot-roles','oot-venue','oot-vnote','oot-flyer-view','oot-flyer','oot-stage','oot-pub','oot-social','oot-gc','oot-show','oot-tonight','oot-notice-sheet','oot-calfix','oot-daylist','oot-personal','oot-schedshare','reh-sheet','oot-dl-offer'];
-  var open = sheets.map(function(id){ return document.getElementById(id); }).filter(vis);
+  var open = sheets.map(function(id){ return document.getElementById(id); });
+  // Any sheet built on the shared sheet layer (Edit mate, Change role, …) and the share chooser close the same way.
+  Array.prototype.forEach.call(document.querySelectorAll('.oot-sheet-ov, #share-chooser-overlay, #r636-setlist-create-backdrop'), function(el){ if(open.indexOf(el) < 0) open.push(el); });
+  open = open.filter(vis);
   var zOf = function(el){ return parseInt(getComputedStyle(el).zIndex, 10) || 0; };
   // An editor opened over a sheet (✎ Edit gig from the show view) is on top: close it first.
   var ovTop = Array.prototype.slice.call(document.querySelectorAll('.ov.on')).filter(vis).sort(function(a, b){ return zOf(a) - zOf(b); }).pop();
@@ -25077,7 +25119,7 @@ function _ootBackOne(){
   if(vis(document.getElementById('cal-drawer')) && _ootDrawerNow){ _ootCloseDrawerByPerson(); return 'drawer'; }
   if(_ootTrail.length && _ootTrailBack()) return 'trail';
   if(vis(document.getElementById('chat-thread-screen')) && typeof showChatList === 'function'){ showChatList(); return 'chat-thread'; }
-  if(typeof setsViewState !== 'undefined' && setsViewState === 'edit' && vis(document.getElementById('se')) && typeof clEd === 'function'){ clEd(); return 'setlist-editor'; }
+  if(typeof setsViewState !== 'undefined' && setsViewState === 'edit' && vis(document.getElementById('se')) && typeof clEd === 'function'){ if(_ootIsBandMode()) _ootSetlistEditorClose(); else clEd(); return 'setlist-editor'; }
   var on = document.querySelector('.sc.on');
   if(on && on.id !== 'sc-home'){ go('home', document.getElementById('tb-home')); return 'home'; }
   return 'stay';
@@ -25196,6 +25238,17 @@ function _ootPopMenu(btn, key, items){
   m.style.zIndex = '10060';
   btn.setAttribute('aria-expanded', 'true');
 }
+/**
+ * Shared controls (private bands). Every editor and sheet builds its buttons here so the next one inherits the design:
+ *   _ootBtn('primary', 'Save changes', 'me-save')   one green commit button per screen (Add gig / Save changes / Save order)
+ *   _ootBtn('secondary', 'Open flyer', …)            outlined, same height and type
+ *   _ootBtn('danger', '🗑 Delete gig…', …)           red, names the item, always asks first
+ *   _ootCloseBtn('me-close')                          the one × (dismisses this layer; Back does the same)
+ * One icon per action, paired with a word in menus.
+ */
+var OOT_ICON = { edit: '✎', share: '⇧', delete: '🗑', add: '+', back: '←', close: '×', reorder: '≡', rename: '✎' };
+function _ootBtn(kind, label, cls, attrs){ return '<button type="button" class="oot-btn-' + kind + (cls ? ' ' + cls : '') + '"' + (attrs || '') + '>' + label + '</button>'; }
+function _ootCloseBtn(cls, label){ return '<button type="button" class="oot-x ' + (cls || '') + '" aria-label="' + _ootE(label || 'Close') + '">×</button>'; }
 function _ootPopKebab(label, onTap){
   var b = document.createElement('button'); b.type = 'button'; b.className = 'oot-pop-kebab';
   b.setAttribute('aria-label', label); b.setAttribute('aria-haspopup', 'menu'); b.setAttribute('aria-expanded', 'false');
@@ -40428,7 +40481,7 @@ function toggleExpandedSetlistMenu(ev, setId, opts){
   deleteBtn.type = 'button';
   deleteBtn.className = 'songs-sheet-btn';
   deleteBtn.style.cssText = 'border-color:rgba(255,71,87,.30);background:rgba(255,71,87,.08);';
-  deleteBtn.innerHTML = '<span class="songs-sheet-btn-icon" style="color:#ff4757;display:inline-flex;align-items:center;justify-content:center;"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" focusable="false"><path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" fill="currentColor"/></svg></span><span style="flex:1;"><span class="songs-sheet-btn-label" style="color:#ff8a98;">Delete Setlist</span><span class="songs-sheet-btn-sub">Remove this setlist; songs remain in the library</span></span>';
+  deleteBtn.innerHTML = '<span class="songs-sheet-btn-icon" style="color:#ff4757;">🗑</span><span style="flex:1;"><span class="songs-sheet-btn-label" style="color:#ff8a98;">' + (_ootIsBandMode() ? 'Delete setlist…' : 'Delete Setlist') + '</span><span class="songs-sheet-btn-sub">Remove this setlist; songs remain in the library</span></span>';
   deleteBtn.onclick = function(e){
     e.stopPropagation();
     closeExpandedSetlistMenu();
@@ -42032,6 +42085,14 @@ function _r636CreateSetlistModal(prefillGigId){
   }
   document.getElementById('r636-create-x').onclick = closeR636SetlistCreateModal;
   document.getElementById('r636-create-cancel').onclick = closeR636SetlistCreateModal;
+  if(_ootIsBandMode()){
+    // The shared editor layout: × closes, one primary at the foot ("Create setlist"); no second Cancel, no Out of Time logo.
+    var lg = card.querySelector('img[alt="Out of Time"]'); if(lg) lg.remove();
+    document.getElementById('r636-create-x').className = 'oot-x';
+    document.getElementById('r636-create-cancel').style.display = 'none';
+    var cs = document.getElementById('r636-create-save'); cs.textContent = 'Create setlist'; cs.className = 'oot-btn-primary'; cs.removeAttribute('style');
+    cs.parentNode.style.display = 'block';
+  }
   document.getElementById('r636-create-save').onclick = function(){
     var name = (nameInput.value || '').trim();
     if(!name){ toast('Setlist name required', {tone:'error'}); nameInput.focus(); return; }
@@ -42089,7 +42150,7 @@ function _r636RenderSetlistGigPrompt(container){
 
 function nwSL() { _r636CreateSetlistModal(); }
 function opSL(id){aSL=id;setsViewState='edit';document.getElementById('si').style.display='none';document.getElementById('se').style.display='flex';rEd();}
-function clEd(){setsViewState='list';document.getElementById('si').style.display='flex';try{document.getElementById('se').classList.remove('setlist-reorder-r887');}catch(e){}document.getElementById('se').style.display='none';eSID=null;reorderMode=false;rSets();}
+function clEd(){try{var _f=document.getElementById('sl-reorder-foot');if(_f)_f.remove();}catch(e){}setsViewState='list';document.getElementById('si').style.display='flex';try{document.getElementById('se').classList.remove('setlist-reorder-r887');}catch(e){}document.getElementById('se').style.display='none';eSID=null;reorderMode=false;rSets();}
 function rEd() {
   var s=sets.find(function(x){return x.id==aSL;});
   if(!s)return;
@@ -42104,19 +42165,25 @@ function rEd() {
   var _slLight = _slIsLight();
   document.getElementById('eh').innerHTML =
     '<div class="setlist-edit-hero-r886 '+(reorderMode?'setlist-edit-hero-r887':'')+'">'+
-      '<button type="button" class="setlist-edit-x-r886" onclick="clEd()" aria-label="Cancel and return to setlists">×</button>'+
+      '<button type="button" class="setlist-edit-x-r886'+(_ootIsBandMode()?' oot-x':'')+'" onclick="'+(_ootIsBandMode()?'_ootSetlistEditorClose()':'clEd()')+'" aria-label="Close and return to setlists">×</button>'+
       '<div class="setlist-edit-star-r886">✨</div>'+
       '<div class="setlist-edit-title-r886" style="background:'+_slPal.gradient+';-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;text-shadow:0 0 18px '+_slPal.glow+';">'+s.name+'</div>'+
       '<div class="setlist-edit-sub-r886">'+s.songs.length+' songs'+durStr+'</div>'+
-      (reorderMode ? '<button id="sl-save-order-icon" class="setlist-edit-save-r887" onclick="finishSetlistReorderAndReturn()" type="button" title="Save order" aria-label="Save order"><span class="setlist-save-check-r887" aria-hidden="true">✓</span><span class="sl-save-order-lbl">Save order</span></button>' : '<span class="setlist-edit-save-spacer-r886" aria-hidden="true"></span>')+
+      (reorderMode && !_ootIsBandMode() ? '<button id="sl-save-order-icon" class="setlist-edit-save-r887" onclick="finishSetlistReorderAndReturn()" type="button" title="Save order" aria-label="Save order"><span class="setlist-save-check-r887" aria-hidden="true">✓</span><span class="sl-save-order-lbl">Save order</span></button>' : '<span class="setlist-edit-save-spacer-r886" aria-hidden="true"></span>')+
     '</div>'+
     '<div class="setlist-edit-controls-r886">'+
       (reorderMode ? '' : _r633SetlistGigSelectHtml(s))+
-      '<div class="setlist-edit-help-r886" style="color:'+(reorderMode?'#f5c518':'#c7d6f3')+';">'+(reorderMode?'Hold ≡ and drag to reorder · tap ✓ Save order to finish':'Use Add Songs below or Setlist Actions for share, manage, rename, reorder, and delete')+'</div>'+
+      '<div class="setlist-edit-help-r886" style="color:'+(reorderMode?'#f5c518':'#c7d6f3')+';">'+(reorderMode?(_ootIsBandMode()?'Hold ≡ and drag a song to move it · Save order keeps the new order':'Hold ≡ and drag to reorder · tap ✓ Save order to finish'):'Use Add Songs below or Setlist Actions for share, manage, rename, reorder, and delete')+'</div>'+
     '</div>';
 
   var linkedGigSel = document.getElementById('sl-linked-gig');
   if(linkedGigSel){ linkedGigSel.onchange = _r633SaveLinkedGigForActiveSetlist; }
+  // Private bands: the editor's one primary sits at the foot of the screen, like every other editor.
+  var foot = document.getElementById('sl-reorder-foot');
+  if(_ootIsBandMode() && reorderMode){
+    if(!foot){ foot = document.createElement('div'); foot.id = 'sl-reorder-foot'; document.getElementById('se').appendChild(foot); }
+    foot.innerHTML = _ootBtn('primary', 'Save order', '', ' id="sl-save-order-icon" onclick="finishSetlistReorderAndReturn()"');
+  } else if(foot) foot.remove();
 
   var container = document.getElementById('ssl');
   container.innerHTML = '';
@@ -42386,6 +42453,8 @@ function saveSongOrder(){
   return pendingSave;
 }
 
+/** × or Back on the setlist editor (private bands). */
+function _ootSetlistEditorClose(){ clEd(); }
 function finishSetlistReorderAndReturn(){
   var pendingSave = null;
   if(reorderMode){
