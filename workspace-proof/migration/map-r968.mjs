@@ -11,6 +11,7 @@
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { classifyMembers } from './members-r968.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -246,6 +247,23 @@ export function mapR968(snap, opts) {
     put(`${B}/announcements/${safeId(id)}`, { text: String(x.txt || ''), by: mid(x.who), byName: String(x.name || (byNum[String(x.who)] || {}).name || ''), createdAt: when,
       dismissedBy: [...new Set((x.dismissedBy || []).map(mid))], active: at - when <= 30 * 86400000, r968Id: String(id) });
     count('moved', 'announcements');
+  }
+
+  // ── r968's preference-only member documents (bandImagePref, written under a musician's name): kept in the archive
+  //    with the musician they belong to when exactly one has that name, else for review. Never a musician. ──
+  const memberDocs = classifyMembers(C.members);
+  for (const p of memberDocs.prefs) {
+    // Its own path: the musician's record bookkeeping is archived under members__<their name> (above), which is this
+    // document's name too.
+    put(`${B}/r968Archive/memberPrefs__${safeId(p.docId)}`, { collection: 'members', id: String(p.docId), data: clone(p.d), kind: 'member-preference', ownerR968Id: p.owner, review: p.review });
+    count('archived', 'members (preferences)');
+    if (p.owner) report.changed.push(`Member ${p.owner}'s r968 band-photo choice (bandImagePref ${p.d.bandImagePref}) is kept in the archive; the band app has one Home photo for everyone.`);
+    else report.problems.push(`A band-photo preference stored under "${p.docId}" (${p.review}) is kept in the archive for review, not linked to anyone.`);
+  }
+  for (const m of memberDocs.malformed) {
+    put(`${B}/r968Archive/memberUnrecognised__${safeId(m.docId)}`, { collection: 'members', id: String(m.docId), data: clone(m.d), kind: 'unrecognised' });
+    count('archived', 'members (unrecognised)');
+    report.problems.push(`Member document "${m.docId}" has no r968 number and isn't a known r968 preference: archived, not made a musician.`);
   }
 
   // ── r968-only features: nothing in the private band shows them yet; kept, not lost (suggestions and

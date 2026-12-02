@@ -10,6 +10,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { MINIMUM } from './export-production.mjs';
 import { isMain } from './is-main.mjs';
+import { classifyMembers } from './members-r968.mjs';
 
 const expand = (p) => (p && p.startsWith('~') ? path.join(os.homedir(), p.slice(1)) : p);
 
@@ -21,9 +22,13 @@ export function summarize(snap) {
   const check = (name, ok, detail) => checks.push({ ok: !!ok, name, detail: detail || '' });
   const missing = MINIMUM.filter((c) => !(c in C));
   check('every collection the copy needs is in the file', !missing.length, missing.length ? 'missing: ' + missing.join(', ') : MINIMUM.length + ' collections');
-  const members = Object.values(C.members || {});
-  const ids = members.map((m) => Number(m.id)).filter((x) => x >= 1).sort((a, b) => a - b);
-  check('members: each has its r968 number', members.length > 0 && ids.length === members.length, members.length + ' members, numbers ' + ids.join(','));
+  // Musicians are the numbered records; r968 also keeps preference-only documents in `members` (members-r968.mjs).
+  const cls = classifyMembers(C.members);
+  const ids = cls.records.map((r) => Number(r.d.id)).sort((a, b) => a - b);
+  check('members: each has its r968 number', cls.records.length > 0 && !cls.malformed.length,
+    cls.records.length + ' members, numbers ' + ids.join(',') + (cls.malformed.length ? '; ' + cls.malformed.length + ' document(s) with no number that are not a known r968 preference' : ''));
+  if (cls.prefs.length) check('member preferences (bandImagePref): kept, not counted as musicians', true,
+    cls.prefs.map((p) => p.owner ? 'belongs to musician ' + p.owner : 'owner unclear (' + p.review + ') — kept for review').join('; '));
   const gigs = Object.values(C.events || {}).filter((e) => e.type === 'gig');
   const dates = gigs.map((g) => g.date).filter(Boolean).sort();
   check('gigs are in the calendar', gigs.length > 0, gigs.length + ' gigs' + (dates.length ? ', ' + dates[0] + ' → ' + dates[dates.length - 1] : ''));

@@ -2492,3 +2492,16 @@ The migrated rehearsal band lives in local emulators, so the phone checks are th
   - WhatsApp, Signal and Facebook Messenger through "Other apps…" (text share).
   - Opening a `.csv` in Google Sheets and an `.rtf` in Word or Docs from Gmail.
   - "Copy text": clipboard permission on Samsung Internet if the app is opened in it rather than Chrome.
+
+## Real export: r968's band-photo preference in `members` (2026-12-03)
+- **MIG-PREF-1 The legacy `bandImagePref` document is not a musician.**
+  - **The real export:** six numbered `members` records, plus one document named after a musician whose only field is `bandImagePref`.
+  - **Where it comes from:** r968's `saveBandImagePref` → `saveMember(myName, …)`. r968's members listener never reads it back.
+  - **Who got stuck:** Rich's verification. Its only FAIL was "members: each has its r968 number", because the document was counted as a seventh musician.
+  - **Fix:** `migration/members-r968.mjs` sorts the documents into musicians (numbered), preferences (only known r968 preference fields) and malformed (anything else). It is used by:
+    - **the verifier:** the preference gets its own PASS line with its owner's number, or "owner unclear — kept for review";
+    - **the copy:** the preference goes to `r968Archive/memberPrefs__…` with `ownerR968Id` (only when exactly one musician has exactly that name), never a musician. This avoided a collision with the musician's own `members__<name>` archive document;
+    - **the rehearsal:** its roster is musicians only.
+  - Malformed documents still FAIL, and are archived and reported.
+  - *Proof:* EXP-U9 (verifier: owned, unclear, malformed and empty documents; no names printed); EXP-U10 (copy: no seventh musician, archive with owner or for review, duplicate names not linked, no two writes to one path); REH-P1 (the offline rehearsal on a fictional export of the same shape: every check passes).
+  - **Proven on Rich's snapshot:** not yet. He reruns `verify-export.mjs` on the same file (no new export).

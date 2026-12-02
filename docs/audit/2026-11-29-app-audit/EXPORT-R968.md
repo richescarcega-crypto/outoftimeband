@@ -85,6 +85,16 @@ cd workspace-proof; npx firebase emulators:exec --only firestore,auth --project 
 
 Then either paste Claude the PASS/FAIL lines plus anything that looked wrong, or open this folder in the Claude desktop app and ask Claude to run steps 5–8 with you.
 
+## Confirmed by the real export (2026-12-03)
+- **`members` holds six numbered musicians (1–6) and one document named after a musician, whose only field is `bandImagePref`.**
+  - That is r968's band-photo choice. `saveBandImagePref` saves it under the musician's own name, beside their numbered record, and r968 never reads it back.
+  - The check now counts musicians by number and lists the preference separately:
+    - "belongs to musician N" when exactly one musician has exactly that name;
+    - otherwise "owner unclear — kept for review".
+  - The copy keeps it in the band's archive. It never becomes a seventh musician, and it is never linked by a near or shared name.
+  - A `members` document that has no number and isn't a known r968 preference still FAILs.
+  - No names are printed.
+
 ## What real data must still confirm
 The rehearsal so far used representative records only. Your export settles:
 - the real counts;

@@ -110,3 +110,53 @@ test('EXP-U8 the copy tells a band\'s edit from the app\'s own bookkeeping: read
   assert.equal(hash(forCompare('bands/b/messages/m1', { ...msg, seenBy: ['a', 'b'] })), hash(forCompare('bands/b/messages/m1', msg)));
   assert.deepEqual(forCompare('bands/b/events/e1', prop), prop, 'other records compare whole');
 });
+
+// A fictional band shaped like Rich's real export (2026-12-03): numbered musicians plus one document named after a
+// musician whose only field is bandImagePref (r968's saveBandImagePref → saveMember(myName, …)).
+const FICTIONAL = ['Avery Stone', 'Blake Rivers', 'Casey Moon', 'Dakota Reyes', 'Emery Vale', 'Jordan Sub', 'Former Fiddler'];
+async function fictionalExport(extraMembers) {
+  const { representativeR968 } = await import('../migration/representative-r968.mjs');
+  const snap = representativeR968({ today: new Date(2026, 11, 3), flyerData: 'data:image/jpeg;base64,AAAA' });
+  for (const [k, m] of Object.entries(snap.collections.members)) m.name = FICTIONAL[Number(m.id) - 1] || m.name;
+  Object.assign(snap.collections.members, extraMembers || {});
+  return snap;
+}
+test('EXP-U9 verify-export: a bandImagePref document named after a musician is kept as a preference, not a 7th musician; an unclear owner is kept for review; a genuinely malformed member record still fails — and no name is printed', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'oot private '));
+  const write = async (name, extra) => { const f = path.join(dir, name); fs.writeFileSync(f, JSON.stringify(await fictionalExport(extra))); return f; };
+  const ok = run('verify-export.mjs', [await write('pref.json', { 'Casey Moon': { bandImagePref: '9' } })]);
+  assert.equal(ok.status, 0, ok.stdout + ok.stderr);
+  assert.match(ok.stdout, /PASS {2}members: each has its r968 number {2}\(7 members, numbers 1,2,3,4,5,6,7\)/);
+  assert.match(ok.stdout, /PASS {2}member preferences \(bandImagePref\): kept, not counted as musicians {2}\(belongs to musician 3\)/);
+  assert.match(ok.stdout, /The export looks complete/);
+  assert.ok(!/Casey Moon/.test(ok.stdout), 'no names in the output Rich pastes');
+  const unclear = run('verify-export.mjs', [await write('unclear.json', { 'Casey M.': { bandImagePref: '4' } })]);
+  assert.equal(unclear.status, 0, unclear.stdout);
+  assert.match(unclear.stdout, /owner unclear \(no musician on the roster has this name\) — kept for review/);
+  const bad = run('verify-export.mjs', [await write('bad.json', { 'Ghost Player': { inst: 'Bass', color: '#fff' } })]);
+  assert.equal(bad.status, 1, bad.stdout);
+  assert.match(bad.stdout, /FAIL {2}members: each has its r968 number {2}\(7 members, numbers 1,2,3,4,5,6,7; 1 document\(s\) with no number that are not a known r968 preference\)/);
+  const empty = run('verify-export.mjs', [await write('empty.json', { 'Nobody': {} })]);
+  assert.equal(empty.status, 1, 'an empty member document is not a preference');
+});
+
+test('EXP-U10 the copy keeps a bandImagePref document in the archive with its musician (or for review), never as a musician; a malformed member document is archived and reported', async () => {
+  const { mapR968 } = await import('../migration/map-r968.mjs');
+  const { classifyMembers } = await import('../migration/members-r968.mjs');
+  const snap = await fictionalExport({ 'Casey Moon': { bandImagePref: '9' }, 'Casey M.': { bandImagePref: '4' }, 'Ghost Player': { inst: 'Bass' } });
+  const r = mapR968(snap, { bandId: 'b', bandName: 'Fictional Band', ownerR968Id: 1, identity: { 1: 'uA' }, joinedRoster: { uA: {} }, images: {}, at: 7 });
+  const sets = r.ops.map((o) => o.set);
+  assert.equal(sets.filter((p) => /^bands\/b\/members\/[^/]+$/.test(p)).length, 7, 'seven musicians (six current, one former), as before — no preference became one');
+  assert.ok(!sets.some((p) => /members\/(r968-undefined|r968-NaN|Casey)/.test(p)));
+  const arch = (p) => { const hits = r.ops.filter((o) => o.set === 'bands/b/r968Archive/' + p); assert.equal(hits.length, 1, 'one document at ' + p); return hits[0].data; };
+  assert.deepEqual([arch('memberPrefs__Casey Moon').kind, arch('memberPrefs__Casey Moon').ownerR968Id, arch('memberPrefs__Casey Moon').data], ['member-preference', 3, { bandImagePref: '9' }]);
+  assert.ok(arch('members__Casey Moon').data.admin, 'the musician\'s own bookkeeping is still archived beside it, not overwritten');
+  assert.deepEqual([arch('memberPrefs__Casey M.').ownerR968Id, arch('memberPrefs__Casey M.').review], [null, 'no musician on the roster has this name']);
+  assert.equal(arch('memberUnrecognised__Ghost Player').kind, 'unrecognised');
+  const paths = r.ops.map((o) => o.set); assert.equal(paths.length, new Set(paths).size, 'no two writes to one path');
+  assert.ok(r.report.problems.some((p) => /Casey M\..*kept in the archive for review/.test(p)));
+  assert.ok(r.report.problems.some((p) => /Ghost Player.*no r968 number/.test(p)));
+  // Two musicians with the same name: the preference is not linked to either.
+  const dup = classifyMembers({ 1: { id: 1, name: 'Sam' }, 2: { id: 2, name: 'Sam' }, Sam: { bandImagePref: '2' } });
+  assert.deepEqual([dup.prefs[0].owner, dup.prefs[0].review], [null, 'more than one musician has this name']);
+});

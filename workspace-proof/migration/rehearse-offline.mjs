@@ -53,7 +53,7 @@ export async function rehearse({ snapshot, out, owner = 3, ownerEmail = 'rich@ex
   const baseline = await exportTree(db, `bands/${bandId}`);
   fs.writeFileSync(path.join(out, 'baseline.json'), JSON.stringify(baseline));
   // 3. Images and the copy.
-  const roster = Object.values(C.members || {}).map((m) => ({ id: m.id, photo: (R968_MEMBERS.find((r) => r.name === m.name) || {}).photo }));
+  const roster = Object.values(C.members || {}).filter((m) => m && m.id != null).map((m) => ({ id: m.id, photo: (R968_MEMBERS.find((r) => r.name === m.name) || {}).photo }));   // musicians only (not preference documents)
   const images = await encodeR968Images({ members: roster, homeIndex: 9, homeFrame: { w: 388, h: 277 }, ownerId: 'OWNER', at: 1 });
   const run = await migrate(db, { bandId, snapshot: snap, identity: { [owner]: uid }, ownerR968Id: owner, images, tagline: OOT_TAGLINE, manifestFile: path.join(out, 'manifest.json'),
     rosterSince, rosterHistory, log: () => {} });
