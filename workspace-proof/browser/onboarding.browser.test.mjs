@@ -157,7 +157,7 @@ test('OB1 Rich and Mary each start a band from a blank phone; Rich invites his d
   }
   await rich.page.click('#tb-home');
   assert.equal(await rich.page.evaluate(() => String(ME) === firebase.auth().currentUser.uid && myName === 'Rich Rocker'), true, 'identity is the signed-in account');
-  assert.match((await waitForToast(rich.page, (t) => t.text.startsWith('Welcome to Out of Time'))).text, /Invite your bandmates from Mates/);
+  assert.match((await waitForToast(rich.page, (t) => t.text.startsWith('Welcome to Out of Time'))).text, /Invite your first bandmate from Mates/);
   const mary = await phone('OB1-mary', { forbid: ['Out of Time', 'Rich Rocker', 'Dex Drums'] });
   await startBand(mary, 'Mary Maverick', 'mary@example.test', 'Mary and the Mavericks');
 

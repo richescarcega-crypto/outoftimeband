@@ -137,7 +137,7 @@ test('FS1 a first-time bandleader finds every first action on screen: logo, invi
   // The Contacts panel (visible, labelled) opens to its empty state and + Add Contact.
   await rich.page.click('#contacts-pill');
   await rich.page.waitForSelector('#contacts-list [data-contacts-state="empty"]', { state: 'visible' });
-  assert.match(await rich.page.innerText('#contacts-list'), /Contacts don't join the band; to add a bandmate, use Invite a musician/);
+  assert.match(await rich.page.innerText('#contacts-list'), /Contacts don't join the band; to add a bandmate, use Mates ⋮ → Invite a musician/);
   await rich.page.locator('#contacts-add-btn button').scrollIntoViewIfNeeded();
   assert.ok(await inView(rich.page, '#contacts-add-btn button'), '+ Add Contact visible once Contacts is open');
   await rich.page.click('#contacts-add-btn button');

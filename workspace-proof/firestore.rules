@@ -629,7 +629,8 @@ service cloud.firestore {
       match /suggestions/{sid} {
         allow read: if activeMember(bandId);
         allow create: if hasRole(bandId, ['owner', 'admin', 'member'])
-          && request.resource.data.keys().hasOnly(['title', 'artist', 'note', 'ref', 'by', 'byName', 'createdAt', 'yes', 'no', 'status'])
+          && request.resource.data.keys().hasOnly(['title', 'artist', 'note', 'ref', 'by', 'byName', 'createdAt', 'yes', 'no', 'status', 'videoId', 'refTitle', 'refChannel', 'version'])
+          && (!('videoId' in request.resource.data) || request.resource.data.videoId.matches('^[A-Za-z0-9_-]{11}$'))
           && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 120
           && request.resource.data.by == myMemberId(bandId)
           && request.resource.data.status == 'open'

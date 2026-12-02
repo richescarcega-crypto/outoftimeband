@@ -436,7 +436,7 @@ test('UPG8 song suggestions on the upgraded band: Rachel\'s r968 suggestion with
   await amy.click('#oot-sugg .sg-new');
   await amy.fill('#oot-sugg .sg-title', 'Northbound Train');
   await amy.fill('#oot-sugg .sg-artist', 'Mira Holt');
-  await amy.fill('#oot-sugg .sg-ref', 'https://www.youtube.com/watch?v=northDemo1');
+  await amy.fill('#oot-sugg .sg-find', 'https://www.youtube.com/watch?v=northDemo1');
   await amy.fill('#oot-sugg .sg-note', 'Opener?');
   await amy.click('#oot-sugg .sg-save');
   await rowOf(amy, 'Northbound Train').waitFor();

@@ -39,8 +39,12 @@
   function suggest(db, bandId, o) {
     var title = str(o.title).trim().slice(0, 120);
     if (!title) return Promise.reject(Object.assign(new Error('Give the song a title'), { code: 'no-title' }));
-    var doc = { title: title, artist: str(o.artist).trim().slice(0, 120), note: str(o.note).trim().slice(0, 300), ref: str(o.ref).trim().slice(0, 500),
+    var vid = youtubeId(o.ref);
+    var doc = { title: title, artist: str(o.artist).trim().slice(0, 120), note: str(o.note).trim().slice(0, 300), ref: vid ? watchUrl(vid) : str(o.ref).trim().slice(0, 500),
       by: str(o.by), byName: str(o.byName).slice(0, 60), createdAt: Number(o.now || Date.now()), yes: [str(o.by)], no: [], status: 'open' };
+    // The exact recording the band votes on (and later rehearses): its video, title, channel and version.
+    if (vid) { doc.videoId = vid; doc.refTitle = str(o.refTitle).slice(0, 200); doc.refChannel = str(o.refChannel).slice(0, 120); }
+    if (str(o.version).trim()) doc.version = str(o.version).trim().slice(0, 80);
     var ref = db.collection(col(bandId)).doc();
     return ref.set(doc).then(function () { return Object.assign({ id: ref.id }, doc); });
   }
@@ -64,6 +68,8 @@
         var now = Number(o.now || Date.now());
         tx.set(lref, { id: songId, title: s.title, artist: s.artist || '', yt: s.ref || '', key: '', bpm: 0, dur: '', vocal: '', keys: false, notes: s.note || '',
           addedBy: str(o.memberId), fromSuggestion: id, suggestedBy: s.byName || '', createdAt: now });
+        // The version the band voted for becomes the song's Practice recording.
+        if (s.ref) tx.set(db.doc('bands/' + bandId + '/songdetails/' + songId), { yt: s.ref, practice: s.ref, notes: s.note || '' });
         tx.update(sref, { status: 'accepted', songId: songId, decidedBy: str(o.memberId), decidedAt: now });
         return { songId: songId, already: false };
       });
@@ -80,5 +86,50 @@
   function decline(db, bandId, id, memberId, now) {
     return db.doc(col(bandId) + '/' + id).update({ status: 'declined', decidedBy: str(memberId), decidedAt: Number(now || Date.now()) });
   }
-  return { tally: tally, sorted: sorted, pendingFor: pendingFor, suggest: suggest, vote: vote, accept: accept, decline: decline, songIdFor: songIdFor };
+  // ── The recording: "Search YouTube or paste a link" ──
+  /** The YouTube video id in a pasted link (watch, youtu.be share links with ?si=, m., shorts, live, embed), or ''. */
+  function youtubeId(text) {
+    var t = str(text).trim();
+    var m = /(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#\s]*&)?v=|shorts\/|live\/|embed\/|v\/))([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])/i.exec(t);
+    return m ? m[1] : '';
+  }
+  function watchUrl(id) { return id ? 'https://www.youtube.com/watch?v=' + id : ''; }
+  function thumbUrl(id) { return id ? 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg' : ''; }
+  var VERSION_RE = /\b(live(?: at [^)\]]+| in [^)\]]+| from [^)\]]+| session)?|acoustic|unplugged|radio edit|extended(?: mix| version)?|remix|demo|cover|instrumental|remaster(?:ed)?(?: \d{4})?|single version|album version)\b/i;
+  var NOISE_RE = /[\(\[](?:official\s*)?(?:music\s*|lyric\s*)?(?:video|audio|visuali[sz]er|lyrics?|hd|4k|hq)[^\)\]]*[\)\]]|\bofficial (?:music )?video\b|\bofficial audio\b/gi;
+  function cleanup(x) { return str(x).replace(/\s{2,}/g, ' ').replace(/^[\s\-–—|:·]+|[\s\-–—|:·]+$/g, '').trim(); }
+  /**
+   * What a video's title and channel say: { title, artist, version, artistSure }.
+   * The channel is the uploader (a label, a festival, a fan), so the artist is offered only when the title names
+   * them ("Artist - Song") or the channel is the artist's own ("Artist - Topic", "ArtistVEVO" matching the title).
+   * Version words (Live, Acoustic, Radio Edit, …) are kept with the recording, not thrown away.
+   */
+  function fromVideo(videoTitle, channel) {
+    var raw = str(videoTitle).replace(NOISE_RE, ' ');
+    var version = '';
+    var vm = /[\(\[]([^\)\]]*)[\)\]]/g, part, keep = raw;
+    while ((part = vm.exec(raw))) { if (VERSION_RE.test(part[1])) { version = version || cleanup(part[1]); keep = keep.replace(part[0], ' '); } }
+    var song = cleanup(keep), artist = '', sure = false;
+    var dash = /^(.+?)\s+[-–—|]\s+(.+)$/.exec(song);
+    var ch = str(channel).trim();
+    var topic = /^(.+?)\s+-\s+Topic$/i.exec(ch);
+    if (dash) {
+      var a = cleanup(dash[1]), b = cleanup(dash[2]);
+      // "Song - live cover at …": the right side is a version, not a song.
+      if (VERSION_RE.test(b) && !VERSION_RE.test(a)) { song = a; version = version || cleanup(b); }
+      else { artist = a; song = b; sure = true; }
+    }
+    if (!sure && topic) { artist = cleanup(topic[1]); sure = true; }
+    var tail = VERSION_RE.exec(song);
+    if (tail && !version && /\b(live|acoustic|cover)\b/i.test(tail[0]) && tail.index > 0) { version = cleanup(song.slice(tail.index)); song = cleanup(song.slice(0, tail.index)); }
+    return { title: song, artist: sure ? artist : '', version: version, artistSure: sure };
+  }
+  /** An open (or decided) suggestion of this exact recording, if any. */
+  function sameRecording(list, videoId) {
+    if (!videoId) return null;
+    return (list || []).find(function (s) { return s.videoId === videoId || youtubeId(s.ref) === videoId; }) || null;
+  }
+
+  return { youtubeId: youtubeId, watchUrl: watchUrl, thumbUrl: thumbUrl, fromVideo: fromVideo, sameRecording: sameRecording,
+    tally: tally, sorted: sorted, pendingFor: pendingFor, suggest: suggest, vote: vote, accept: accept, decline: decline, songIdFor: songIdFor };
 });
