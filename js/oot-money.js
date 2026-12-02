@@ -65,19 +65,43 @@
 
   /**
    * Per-member totals for a list of pay entries and a roster (array of {id, name}).
-   * Returns { entries: [{entry, netCents, shares:[cents...]}], netTotal, memberTotals:[cents...] }.
+   * Returns { entries: [{entry, netCents, shares:[cents|null...], basis, others}], netTotal, memberTotals:[cents...] }.
+   *
+   * A payout moved from r968 carries the split r968 showed at the move (entry.split, reconciled to the
+   * cent). It is kept whoever joins, leaves or is renamed later:
+   *   basis 'kept'          — the stored split; `shares` are the roster members' stored cents (0 if they
+   *                           weren't in it) and `others` lists people in it who aren't on the roster now;
+   *   basis 'unestablished' — r968's records can't establish who was owed what: no shares (null), net only;
+   *   basis 'recalculated'  — the amounts were edited after the move, so the stored split no longer adds
+   *                           up: split across today's roster, as for any new payout;
+   *   basis 'live'          — every other payout: split across today's roster.
    */
   function payout(entries, roster) {
-    var n = (roster || []).length;
+    roster = roster || [];
+    var n = roster.length;
     var memberTotals = [];
     for (var i = 0; i < n; i++) memberTotals.push(0);
     var netTotal = 0;
     var rows = (entries || []).map(function (e) {
       var net = netCents(e);
       netTotal += net;
-      var shares = split(net, n);
-      shares.forEach(function (s, idx) { memberTotals[idx] += s; });
-      return { entry: e, netCents: net, shares: shares };
+      var sp = e && e.split;
+      var basis = 'live', shares, others = [];
+      if (sp && sp.status === 'unestablished') {
+        basis = 'unestablished';
+        shares = roster.map(function () { return null; });
+      } else if (sp && Array.isArray(sp.shares) && sp.netCents === net) {
+        basis = 'kept';
+        var byId = {};
+        sp.shares.forEach(function (x) { byId[String(x.memberId)] = x; });
+        shares = roster.map(function (m) { var x = byId[String(m.id)]; if (x) x.__seen = true; return x ? x.cents : 0; });
+        sp.shares.forEach(function (x) { if (!x.__seen) others.push({ memberId: x.memberId, name: x.name, cents: x.cents }); delete x.__seen; });
+      } else {
+        if (sp && Array.isArray(sp.shares)) basis = 'recalculated';
+        shares = split(net, n);
+      }
+      shares.forEach(function (s, idx) { if (typeof s === 'number') memberTotals[idx] += s; });
+      return { entry: e, netCents: net, shares: shares, basis: basis, others: others };
     });
     return { entries: rows, netTotal: netTotal, memberTotals: memberTotals };
   }

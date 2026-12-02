@@ -49,3 +49,16 @@ test('M4 payout totals per member add up to the net total', () => {
   assert.deepEqual(p.memberTotals, [335 + 3334 + 1, 335 + 3333, 335 + 3333]);
   assert.equal(p.memberTotals.reduce((a, b) => a + b, 0), p.netTotal);
 });
+
+test('MONEY-U5 a payout moved from r968 keeps its stored split when the roster changes; not on record → no shares; edited amounts → today\'s roster', () => {
+  const M = require('../../js/oot-money.js');
+  const stored = { basis: 'r968', count: 3, netCents: 1000, shares: [{ memberId: 'a', name: 'Ann', cents: 334 }, { memberId: 'b', name: 'Bo', cents: 333 }, { memberId: 'c', name: 'Cy', cents: 333 }] };
+  const kept = M.payout([{ gross: 10, exp: 0, split: stored }], [{ id: 'a' }, { id: 'c' }, { id: 'd' }]);
+  assert.equal(kept.entries[0].basis, 'kept');
+  assert.deepEqual(kept.entries[0].shares, [334, 333, 0], 'Ann and Cy keep their cut; Dee (joined later) had none');
+  assert.deepEqual(kept.entries[0].others, [{ memberId: 'b', name: 'Bo', cents: 333 }], 'Bo left but his cut is still shown');
+  const none = M.payout([{ gross: '', exp: '', split: { status: 'unestablished', reason: 'x' } }], [{ id: 'a' }, { id: 'b' }]);
+  assert.deepEqual([none.entries[0].basis, none.entries[0].shares, none.memberTotals], ['unestablished', [null, null], [0, 0]]);
+  const edited = M.payout([{ gross: 12, exp: 0, split: stored }], [{ id: 'a' }, { id: 'b' }]);
+  assert.deepEqual([edited.entries[0].basis, edited.entries[0].shares], ['recalculated', [600, 600]]);
+});

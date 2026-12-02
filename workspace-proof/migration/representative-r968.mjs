@@ -110,7 +110,11 @@ export function representativeR968({ today = new Date(), flyerData = '' } = {}) 
 
   const pay = {
     [id(-19, 10)]: { id: Number(id(-19, 10)), date: key(at(-20)), venue: 'Harbor Days Festival', gross: 875, exp: 62.5 },
-    [id(-44, 11)]: { id: Number(id(-44, 11)), date: key(at(-45)), venue: 'Riverside Grill', gross: 600, exp: 0 }
+    [id(-44, 11)]: { id: Number(id(-44, 11)), date: key(at(-45)), venue: 'Riverside Grill', gross: 600, exp: 0 },
+    // Before today's six were all in the band (the test says the roster is known only from a year ago).
+    [id(-399, 16)]: { id: Number(id(-399, 16)), date: key(at(-400)), venue: 'Spring Fling', gross: 500, exp: 20 },
+    // r968 saved it without amounts (an empty form field).
+    [id(-89, 17)]: { id: Number(id(-89, 17)), date: key(at(-90)), venue: 'Benefit Night', gross: '', exp: '' }
   };
   const contacts = {
     [id(-90, 12)]: { id: Number(id(-90, 12)), name: 'Dana Booker', role: 'Booker — The Lantern Room', ph: '555-0188', em: 'dana@lanternroom.example', note: 'Prefers texts' },

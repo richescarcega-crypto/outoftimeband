@@ -7,6 +7,7 @@
 //   node migrate-r968.mjs baseline     --project demo-y --band b --out base.json
 //   node migrate-r968.mjs migrate      --project demo-y --band b --snapshot snap.json --identity id.json --manifest man.json
 //                                      [--batch 25] [--images cache.json] [--home-frame 388x277] [--force]
+//                                      [--roster-since YYYY-MM-DD] [--roster-history history.json]   (pay splits, MIGRATION §5)
 //   node migrate-r968.mjs restore      --project demo-y --band b --baseline base.json
 //
 // Every Firestore handle comes from store.openDb, which refuses anything but a loopback emulator and a
@@ -71,7 +72,7 @@ export async function migrate(db, o) {
   const at = o.at || Number(o.snapshot.meta && o.snapshot.meta.at) || 0;
   const { ops, report } = mapR968(o.snapshot, { bandId: o.bandId, bandName, ownerR968Id: o.ownerR968Id, identity, joinedRoster,
     images: images.images, mediaDocs: images.mediaDocs.map((m) => ({ ...m, data: ownedBy(m.data, identity[o.ownerR968Id]) })),
-    tagline: o.tagline, at });
+    tagline: o.tagline, at, rosterSince: o.rosterSince, rosterHistory: o.rosterHistory });
 
   const prev = o.manifest || { runs: [], written: {} };
   const want = {}; for (const op of ops) want[op.set] = op;
@@ -137,6 +138,7 @@ async function main(argv) {
     }
     const r = await migrate(db, { bandId: a.band, snapshot: readJson(a.snapshot), identity: readJson(a.identity, {}), ownerR968Id: Number(a.owner || 3),
       manifest: readJson(a.manifest, null), manifestFile: a.manifest, images, tagline: OOT_TAGLINE, batch: Number(a.batch) || 400,
+      rosterSince: a['roster-since'] || '', rosterHistory: readJson(a['roster-history'], []),
       stopAfterBatches: Number(a['stop-after']) || 0, force: !!a.force, log, at: Number(a.at) || undefined });
     if (a.report) writeJson(a.report, r.report);
     return log(JSON.stringify({ writes: r.writes, deletes: r.deletes, conflicts: r.conflicts, batches: r.batches }));

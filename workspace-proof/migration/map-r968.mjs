@@ -158,7 +158,30 @@ export function mapR968(snap, opts) {
   }
 
   // ── Money, contacts, rehearsal agendas, debriefs ──
-  for (const col of ['pay', 'contacts', 'agendas']) for (const [id, x] of Object.entries(C[col] || {})) { put(`${B}/${col}/${safeId(id)}`, clone(x)); count('moved', col); }
+  // Pay: each payout keeps the split r968 showed (reconciled to the cent), so it doesn't change when the
+  // roster does. r968 splits every payout across its current roster; for a payout dated before the roster is
+  // known to be today's (opts.rosterSince), only a roster Rich supplies for that time (opts.rosterHistory)
+  // can establish it — otherwise it is marked "not on record" and shows its net only.
+  const finite = (v) => v !== null && v !== '' && v !== undefined && isFinite(Number(String(v).replace(/[$,\s]/g, '')));
+  const cents = (v) => Math.round(Number(String(v).replace(/[$,\s]/g, '')) * 100);
+  const splitCents = (c, n) => { const sign = c < 0 ? -1 : 1, a = Math.abs(c), base = Math.floor(a / n), extra = a - base * n; return Array.from({ length: n }, (_, i) => sign * (base + (i < extra ? 1 : 0))); };
+  report.payouts = [];
+  for (const [id, x] of Object.entries(C.pay || {})) {
+    const d = clone(x); let sp;
+    const period = (opts.rosterHistory || []).find((h) => (!h.from || String(x.date) >= h.from) && (!h.until || String(x.date) < h.until));
+    if (!finite(x.gross) || !finite(x.exp)) sp = { basis: 'r968', status: 'unestablished', reason: 'gross or expenses are missing in r968' };
+    else if (!period && opts.rosterSince && String(x.date || '') < opts.rosterSince) sp = { basis: 'r968', status: 'unestablished', reason: 'who was in the band on ' + (x.date || 'that date') + ' isn\'t on record (today\'s roster since ' + opts.rosterSince + ')' };
+    else {
+      const who = period ? period.members.map(String) : roster.map((m) => String(m.id));
+      const net = cents(x.gross) - cents(x.exp), parts = splitCents(net, who.length);
+      sp = { basis: 'r968', count: who.length, netCents: net, at, ...(period ? { rosterFrom: period.from || '', rosterUntil: period.until || '' } : {}),
+        shares: who.map((n, i) => ({ memberId: mid(n), name: (byNum[n] || {}).name || 'Member ' + n, cents: parts[i] })) };
+    }
+    d.split = sp;
+    report.payouts.push({ id, date: x.date, venue: x.venue, split: sp.status === 'unestablished' ? 'not on record: ' + sp.reason : sp.count + ' ways, ' + sp.shares.map((s) => s.cents).join('/') + ' cents' });
+    put(`${B}/pay/${safeId(id)}`, d); count('moved', 'pay');
+  }
+  for (const col of ['contacts', 'agendas']) for (const [id, x] of Object.entries(C[col] || {})) { put(`${B}/${col}/${safeId(id)}`, clone(x)); count('moved', col); }
   for (const [id, x] of Object.entries(C.gigdebriefs || {})) { const d = clone(x); if (d.lastEditedBy != null) d.lastEditedBy = mid(d.lastEditedBy); put(`${B}/gigdebriefs/${safeId(id)}`, d); count('moved', 'gigdebriefs'); }
 
   // ── r968-only features: nothing in the private band shows them yet; kept, not lost ──
@@ -179,6 +202,6 @@ export function mapR968(snap, opts) {
   for (const m of opts.mediaDocs || []) put(`${B}/${m.path}`, m.data);
 
   // Pay splits are not stored in r968: each payout's net is split live across the roster. Same here, in the same order.
-  report.changed.push('Pay: r968 stores each payout\'s gross and expenses, not the splits. The app splits the net across the band\'s active roster in r968\'s member order (leftover cents to the first in order), as r968 does. Removing a musician later changes how old payouts divide, in both apps.');
+  report.changed.push('Pay: r968 stores each payout\'s gross and expenses, not the splits, and divides every payout across whoever is in the roster today. The move records each payout\'s split as r968 showed it (to the cent), so a musician joining, leaving or being renamed later no longer changes old payouts. A payout whose split can\'t be established shows its net only, marked "split not on record".');
   return { ops, report };
 }

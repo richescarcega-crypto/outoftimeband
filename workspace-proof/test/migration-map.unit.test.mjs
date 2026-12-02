@@ -58,3 +58,21 @@ test('MAP-U4 r968-only records and personal details are archived, not dropped; p
   assert.equal(P['bands/oot/r968Archive/members__Rich Escarcega'].data.data.em, 'rich@example.test');
   assert.ok(r.report.problems.some((p) => /Message zz: sender 9/.test(p)));
 });
+
+test('MAP-U5 payouts keep the split r968 showed; a payout before the known roster, or without amounts, is "not on record"; a roster Rich supplies for that time establishes it', () => {
+  const ids = Object.entries(SNAP.collections.pay);
+  const harbor = ids.find(([, p]) => p.venue === 'Harbor Days Festival')[0], spring = ids.find(([, p]) => p.venue === 'Spring Fling')[0], benefit = ids.find(([, p]) => p.venue === 'Benefit Night')[0];
+  const r = mapR968(SNAP, { ...OPTS, rosterSince: '2026-01-01' }), P = byPath(r);
+  const h = P[`bands/oot/pay/${harbor}`].data.split;
+  assert.equal(h.netCents, 81250);
+  assert.deepEqual(h.shares.map((x) => [x.memberId, x.name, x.cents]), [['r968-1', 'Jim Loughrie', 13542], ['uAmy', 'Amy Eisenberg Ritz', 13542], ['uRich', 'Rich Escarcega', 13542], ['r968-4', 'Ed Escarcega', 13542], ['r968-5', 'Rachel Cervantes', 13541], ['r968-6', 'Zach Dennert', 13541]]);
+  assert.equal(P[`bands/oot/pay/${spring}`].data.split.status, 'unestablished');
+  assert.match(P[`bands/oot/pay/${spring}`].data.split.reason, /isn't on record/);
+  assert.equal(P[`bands/oot/pay/${benefit}`].data.split.status, 'unestablished');
+  assert.match(P[`bands/oot/pay/${benefit}`].data.split.reason, /missing/);
+  // Rich says: before 2026, the band was Jim, Amy, Rich and Ed.
+  const r2 = byPath(mapR968(SNAP, { ...OPTS, rosterSince: '2026-01-01', rosterHistory: [{ until: '2026-01-01', members: [1, 2, 3, 4] }] }));
+  const sp = r2[`bands/oot/pay/${spring}`].data.split;
+  assert.equal(sp.count, 4);
+  assert.deepEqual(sp.shares.map((x) => x.cents), [12000, 12000, 12000, 12000]);
+});

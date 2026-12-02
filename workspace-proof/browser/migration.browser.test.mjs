@@ -41,6 +41,8 @@ const WORK = fs.mkdtempSync(path.join(os.tmpdir(), 'oot-mig-work-'));
 let testEnv, server, r968Server, browser;
 const J = journeys(() => server);
 const S = {};   // shared across the story's steps
+// Rich's answer (stand-in): today's six have been the band for a year; earlier payouts' splits aren't on record.
+const ROSTER_SINCE = (() => { const d = new Date(); d.setDate(d.getDate() - 365); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })();
 
 before(async () => {
   if (!PROJECT_ID.startsWith('demo-') || !SOURCE.startsWith('demo-')) throw new Error('demo projects only');
@@ -191,7 +193,7 @@ test('MIG2 the copy: Rich makes the band and invites Amy in the app; the copy is
   S.images = images;
 
   const args = ['migrate', '--project', PROJECT_ID, '--band', B, '--snapshot', path.join(WORK, 'snapshot.json'), '--identity', path.join(WORK, 'identity.json'),
-    '--manifest', path.join(WORK, 'manifest.json'), '--images', path.join(WORK, 'images.json'), '--batch', '10', '--report', path.join(WORK, 'report.json')];
+    '--manifest', path.join(WORK, 'manifest.json'), '--images', path.join(WORK, 'images.json'), '--batch', '10', '--report', path.join(WORK, 'report.json'), '--roster-since', ROSTER_SINCE];
   // 1. Interrupted: killed (SIGKILL) as soon as its second batch is committed.
   const cut = await runTool(args, { killAfterLine: /committed batch 2 / });
   assert.equal(cut.killed, true, cut.out + cut.err);
@@ -313,9 +315,8 @@ test('MIG3 the band uses what moved (Rich): the familiar gig → its setlist (or
   await page.waitForSelector('#song-resources-modal.on .song-resource-btn[data-kind="lyrics"]');
   await ask(() => page.click('#song-resources-modal .song-resource-btn[data-kind="lyrics"]'));
   assert.deepEqual(opened, [src.songdetails['1'].yt, src.songdetails['1'].lyrics], 'the song\'s r968 YouTube and lyrics links open');
-  await page.keyboard.press('Escape').catch(() => {});
-  await J.closeOverlays(page);
-  await page.evaluate(() => { try { clM('song-resources-modal'); } catch (e) {} });
+  await page.waitForTimeout(1500);   // back from the links: the app reopens the song's links, as it does after YouTube
+  if (await page.locator('#song-resources-modal.on').count()) await page.locator('#song-resources-modal.on .song-resources-x').first().click();
 
   // Move the gig a week later: the flyer now says Update; revise it, the r968 poster stays as version 1.
   await openDay(page, gigDate);
@@ -378,11 +379,23 @@ test('MIG3 the band uses what moved (Rich): the familiar gig → its setlist (or
   // Same amounts as r968 showed Rich (r968 drops trailing zeros: "$812.5"; the app writes cents: "$812.50").
   const cents = (t) => String(t).replace(/\$([\d,]+(?:\.\d+)?)/g, (m, n) => '¢' + Math.round(Number(n.replace(/,/g, '')) * 100));
   S.newPay = pay;
-  assert.deepEqual({ total: cents(pay.total), rows: pay.rows.map(cents) }, { total: cents(S.r968Pay.total), rows: S.r968Pay.rows.map(cents) },
-    'Pay: the same total, each payout and Rich\'s cut as r968');
-  // "Your share": r968 shows whole dollars ($235); the app shows the sum of his cuts to the cent ($135.42 + $100.00).
-  const cutSum = S.r968Pay.rows.reduce((t, r) => t + Math.round(Number(r.match(/You: \$([\d.,]+)/)[1].replace(/,/g, '')) * 100), 0);
-  assert.equal(cents(pay.mine), '¢' + cutSum, 'Rich\'s share is the sum of his cuts');
+  // Payouts whose split is established: the same net and Rich's cut as r968. The other two show their net and
+  // "split not on record" (r968 showed a cut for them, split across today's six, which the records can't support).
+  const unknown = /Spring Fling|Benefit Night/;
+  const strip = (r) => cents(r.replace(/You: \$[\d.,]+|⚠ split not on record/, ''));
+  assert.deepEqual(pay.rows.filter((r) => !unknown.test(r)).map(cents), S.r968Pay.rows.filter((r) => !unknown.test(r)).map(cents), 'established payouts: same net and cut as r968');
+  assert.deepEqual(pay.rows.filter((r) => unknown.test(r)).map(strip), S.r968Pay.rows.filter((r) => unknown.test(r)).map(strip), 'the others: same net');
+  assert.ok(pay.rows.filter((r) => unknown.test(r)).every((r) => /⚠ split not on record/.test(r)), JSON.stringify(pay.rows));
+  assert.equal(cents(pay.total), cents(S.r968Pay.total), 'the band total is the same');
+  // "Your share": the sum of Rich's established cuts, to the cent (r968 shows whole dollars over all payouts).
+  const cutSum = S.r968Pay.rows.filter((r) => !unknown.test(r)).reduce((t, r) => t + Math.round(Number(r.match(/You: \$([\d.,]+)/)[1].replace(/,/g, '')) * 100), 0);
+  assert.equal(cents(pay.mine), '¢' + cutSum, 'Rich\'s share is the sum of his established cuts');
+  // Tap Spring Fling: why there is no split.
+  await page.locator('#pl .pay-log-row', { hasText: 'Spring Fling' }).click();
+  await page.waitForSelector('#oot-pay-split .ps-basis[data-basis="unestablished"]');
+  assert.match(await page.innerText('#oot-pay-split'), /isn't on record/);
+  await shot(page, 'new-i2-pay-not-on-record');
+  await page.click('#oot-pay-split .ps-close');
   const M = require(path.join(REPO_ROOT, 'js', 'oot-money.js'));
   const roster = R968_MEMBERS.map((m) => ({ id: m.id }));
   const harbor = Object.values(src.pay).find((p) => p.venue === 'Harbor Days Festival');
@@ -443,7 +456,7 @@ test('MIG5 changes made in r968 after the rehearsal come across on the next run;
   assert.ok(newMsg, 'the r968 export has Ed\'s new message');
   assert.equal(newMsg[1].who, 4);
   const run = await runTool(['migrate', '--project', PROJECT_ID, '--band', B, '--snapshot', path.join(WORK, 'snapshot2.json'), '--identity', path.join(WORK, 'identity.json'),
-    '--manifest', path.join(WORK, 'manifest.json'), '--images', path.join(WORK, 'images.json'), '--report', path.join(WORK, 'report2.json')]);
+    '--manifest', path.join(WORK, 'manifest.json'), '--images', path.join(WORK, 'images.json'), '--report', path.join(WORK, 'report2.json'), '--roster-since', ROSTER_SINCE]);
   assert.equal(run.code, 0, run.out + run.err);
   const res = JSON.parse(run.out.trim().split('\n').pop());
   S.deltaRun = res;
@@ -477,6 +490,53 @@ test('MIG5 changes made in r968 after the rehearsal come across on the next run;
   await shot(jim.page, 'new-j-jim-chat-after-linking');
   await jim.ctx.close();
   fs.writeFileSync(path.join(OUT, 'delta-run.json'), JSON.stringify({ writes: res.writes, deletes: res.deletes, conflicts: res.conflicts.map((c) => ({ ...c, path: c.path.replace(`bands/${B}/`, '') })) }, null, 1));
+});
+
+test('MIG5b old payouts keep their reconciled split after the roster changes: Amy is removed and Jim renamed; a new payout splits across today\'s roster', async () => {
+  const page = S.rich.page, B = S.band;
+  const pay = S.snap.collections.pay;
+  const harborId = Object.keys(pay).find((k) => pay[k].venue === 'Harbor Days Festival');
+  const before = (await readDoc(testEnv, `bands/${B}/pay/${harborId}`)).split;
+  // Rich renames Jim (leader ⋮ → Edit name & instrument) and removes Amy (⋮ → Remove from band).
+  await page.reload(); await J.homeShows(page, BAND);
+  // The app reopens the song's links he left for YouTube from (by design); he closes them.
+  await page.waitForTimeout(1500);
+  if (await page.locator('#song-resources-modal.on').count()) await page.locator('#song-resources-modal.on .song-resources-x').first().click();
+  await J.openTab(page, 'band', '#band-roster-menu-btn');
+  await page.locator('#ml [data-mid]', { hasText: 'Jim Loughrie' }).first().locator('.oot-pop-kebab').tap();
+  await page.click('.cal-ev-menu .mbr-edit');
+  await page.fill('#oot-mbr-edit .me-name', 'Jimmy Loughrie');
+  await page.click('#oot-mbr-edit .me-save');
+  await waitForToast(page, (t) => /^Saved — Jimmy Loughrie/.test(t.text));
+  await page.locator('#ml [data-mid]', { hasText: 'Amy Eisenberg Ritz' }).first().locator('.oot-pop-kebab').tap();
+  await page.click('.cal-ev-menu .mbr-remove');
+  await page.waitForSelector('#app-confirm', { state: 'visible' });
+  await page.click('#app-confirm-ok');
+  await page.waitForFunction(() => !/Amy Eisenberg Ritz/.test(document.getElementById('ml').innerText), null, { timeout: 15000 });
+  // Pay: Harbor Days unchanged; Amy's cut still shown, as a former member; Jim under his new name.
+  await J.openTab(page, 'pay', '#pl');
+  await page.waitForFunction(() => /5 members/.test(document.getElementById('cs').innerText), null, { timeout: 15000 });
+  const row = page.locator('#pl .pay-log-row', { hasText: 'Harbor Days Festival' });
+  assert.match(await row.innerText(), /\$812\.50[\s\S]*You: \$135\.42/);
+  await row.click();
+  await page.waitForSelector('#oot-pay-split .ps-basis[data-basis="kept"]');
+  const lines = await page.$$eval('#oot-pay-split .ps-row', (els) => els.map((e) => e.innerText.replace(/\s+/g, ' ').trim()));
+  assert.deepEqual(lines, ['Jimmy Loughrie $135.42', 'Rich Escarcega (you) $135.42', 'Ed Escarcega $135.42', 'Rachel Cervantes $135.41', 'Zach Dennert $135.41', 'Amy Eisenberg Ritz (no longer in the band) $135.42']);
+  assert.match(await page.innerText('#oot-pay-split .ps-basis'), /Split as r968 showed it when the band moved \(6 ways\)/);
+  await shot(page, 'new-k-payout-after-roster-change');
+  await page.click('#oot-pay-split .ps-close');
+  assert.deepEqual((await readDoc(testEnv, `bands/${B}/pay/${harborId}`)).split, before, 'the stored split is untouched');
+  // A new payout after the move splits across today's five.
+  await page.click('#sc-pay button.ab');
+  await page.fill('#pv', 'First Gig After The Move');
+  await page.fill('#pg', '500');
+  await page.fill('#pe', '0');
+  await page.click('#pf button.sb');
+  await page.waitForFunction(() => /First Gig After The Move/.test(document.getElementById('pl').innerText), null, { timeout: 15000 });
+  await page.locator('#pl .pay-log-row', { hasText: 'First Gig After The Move' }).click();
+  await page.waitForSelector('#oot-pay-split .ps-basis[data-basis="live"]');
+  assert.deepEqual(await page.$$eval('#oot-pay-split .ps-row b', (els) => els.map((e) => e.textContent)), ['$100.00', '$100.00', '$100.00', '$100.00', '$100.00']);
+  await page.click('#oot-pay-split .ps-close');
 });
 
 test('MIG6 restore: the destination goes back exactly to its starting state (the band as Rich made it, before any copy), checked against the baseline', async () => {

@@ -19120,6 +19120,7 @@ body.oot-band-mode #si-action-row #si-yt-btn{min-height:44px !important;border-r
 .mbr-role[data-role="admin"]{border-color:#4a9eff;color:#bcdcff;}
 .mbr-role[data-role="guest"]{border-color:#c47dff;color:#efd2ff;}
 .mbr-role[data-role="sample"]{border-style:dashed;color:#c5cee0;}
+#oot-pay-split .ps-basis{font-size:13px;color:#c5cee0;margin:4px 0 10px;line-height:1.4}#oot-pay-split .ps-basis[data-basis="unestablished"]{color:#ffb020}#oot-pay-split .ps-row{display:flex;justify-content:space-between;gap:10px;padding:8px 2px;border-bottom:1px solid rgba(255,255,255,.08);font-size:14px}#oot-pay-split .ps-former{color:#9aa6bd;font-style:italic}.pay-log-row[data-pay-id]{cursor:pointer}
 body.light .mbr-role{background:#fff;color:#1d2b4a;}
 .cal-ev-menu .cal-ev-sub{display:block;font-size:11px;opacity:.75;margin-top:2px;}
 #cal-drawer .cal-ev-plain .cal-event-title{font-size:16px !important;}
@@ -19785,7 +19786,7 @@ body.oot-band-mode #sc-home .hero-tagline{font-family:'Russo One',sans-serif;fon
     <div class="song-resources-head">
       <div class="song-resources-title" id="sr-title">Song Resources</div>
       <div class="song-resources-sub" id="sr-sub">Lyrics, album info, and practice links</div>
-      <button type="button" class="song-resources-x" aria-label="Close song resources" onclick="clM('song-resources-modal')">&#10005;</button>
+      <button type="button" class="song-resources-x" aria-label="Close song resources" onclick="try{_cancelSongResourcesExternalRestore('closed-by-musician');}catch(e){}clM('song-resources-modal')">&#10005;</button>
     </div>
     <div class="song-resources-body" id="sr-body"></div>
   </div>
@@ -43266,8 +43267,10 @@ function _buildPayTextExport(){
     var g = row.entry;
     text += (g.venue || 'Untitled gig') + (g.date ? ' (' + g.date + ')' : '') + '\n';
     text += '  Gross: ' + M.format(M.toCents(g.gross)) + ' | Expenses: ' + M.format(M.toCents(g.exp)) + ' | Net: ' + M.format(row.netCents) + '\n';
-    if(roster.length){
-      text += '  Split ' + roster.length + ' way' + (roster.length===1?'':'s') + ': ' + roster.map(function(m, i){ return m.name + ' ' + M.format(row.shares[i]); }).join(' · ') + '\n\n';
+    if(row.basis === 'unestablished'){
+      text += '  Split: not on record (' + ((g.split && g.split.reason) || 'r968\'s records can\'t establish it') + ')\n\n';
+    } else if(roster.length){
+      text += '  Split' + (row.basis === 'kept' ? ' as at the move from r968' : ' ' + roster.length + ' way' + (roster.length===1?'':'s')) + ': ' + roster.map(function(m, i){ return m.name + ' ' + M.format(row.shares[i]); }).concat((row.others || []).map(function(x){ return (x.name || 'Former member') + ' (left) ' + M.format(x.cents); })).join(' · ') + '\n\n';
     } else {
       text += '  Split: roster not loaded\n\n';
     }
@@ -43766,7 +43769,7 @@ function _genCSVPay(){
     var g = row.entry;
     grossT += M.toCents(g.gross); expT += M.toCents(g.exp);
     rows.push([g.date || '', _ootCsvText(g.venue || ''), M.plain(M.toCents(g.gross)), M.plain(M.toCents(g.exp)), M.plain(row.netCents)]
-      .concat(row.shares.map(M.plain)));
+      .concat(row.shares.map(function(c){ return c == null ? '' : M.plain(c); })));
   });
   rows.push(['TOTAL', '', M.plain(grossT), M.plain(expT), M.plain(po.netTotal)].concat(po.memberTotals.map(M.plain)));
   return '\uFEFF' + rows.map(function(r){ return r.map(_csvEscape).join(','); }).join('\r\n') + '\r\n';
@@ -47199,14 +47202,38 @@ function rPay(){
   document.getElementById('cs').textContent = roster.length ? ('/ '+roster.length+' member'+(roster.length===1?'':'s')) : 'roster loading…';
   document.getElementById('pl').innerHTML = pay.length ? po.entries.map(function(row){
     var g = row.entry;
-    var myShare = (myIdx >= 0 && row.shares.length) ? M.format(row.shares[myIdx]) : '—';
-    return '<div class="pay-log-row" style="background:#101e34;border-radius:8px;padding:9px 11px;margin-bottom:6px;display:flex;align-items:center;gap:10px;">' +
+    var myShare = row.basis === 'unestablished' ? 'split not on record' : ((myIdx >= 0 && row.shares.length) ? M.format(row.shares[myIdx]) : '—');
+    return '<div class="pay-log-row" data-pay-id="'+_r366Esc(String(g.id))+'" data-basis="'+row.basis+'" role="button" tabindex="0" style="background:#101e34;border-radius:8px;padding:9px 11px;margin-bottom:6px;display:flex;align-items:center;gap:10px;">' +
       '<div class="pay-log-icon" style="width:30px;height:30px;border-radius:7px;background:rgba(245,197,24,.1);color:#f5c518;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;">$</div>' +
       '<div style="flex:1;min-width:0;"><div style="font-size:13px;font-weight:600;color:#fff;">'+_r366Esc(g.venue)+'</div><div style="font-size:11px;color:#aaa;margin-top:2px;">'+_r366Esc(g.date)+'</div></div>' +
-      '<div style="text-align:right;flex-shrink:0;"><div style="font-family:Russo One,sans-serif;font-size:15px;color:#f5c518;" data-pay-net>'+M.format(row.netCents)+'</div><div style="font-size:10px;color:#4a9eff;">You: '+myShare+'</div></div>' +
+      '<div style="text-align:right;flex-shrink:0;"><div style="font-family:Russo One,sans-serif;font-size:15px;color:#f5c518;" data-pay-net>'+M.format(row.netCents)+'</div><div style="font-size:10px;color:'+(row.basis === 'unestablished' ? '#ffb020' : '#4a9eff')+';">'+(row.basis === 'unestablished' ? '⚠ ' + myShare : 'You: '+myShare)+'</div></div>' +
       '</div>';
   }).join('') : '<div style="color:#aaa;font-style:italic;padding:8px;">No gigs logged yet.</div>';
+  // Tap a payout: who got what, and on what basis (kept from r968, today's roster, or not on record).
+  Array.prototype.forEach.call(document.querySelectorAll('#pl .pay-log-row[data-pay-id]'), function(el){
+    el.onclick = function(){ var id = el.getAttribute('data-pay-id'); var r = po.entries.find(function(x){ return String(x.entry.id) === id; }); if(r) _ootPayBreakdown(r, roster); };
+  });
   if(typeof rGigHistory === 'function') rGigHistory();
+}
+
+/** One payout's split: each musician's cut, the basis, and anyone who has since left. */
+function _ootPayBreakdown(row, roster){
+  var M = window.OOT_MONEY, g = row.entry;
+  var ov = document.getElementById('oot-pay-split'); if(!ov){ ov = document.createElement('div'); ov.id = 'oot-pay-split'; ov.className = 'oot-sheet-ov'; document.body.appendChild(ov); }
+  var basis = {
+    kept: 'Split as r968 showed it when the band moved' + (g.split && g.split.count ? ' (' + g.split.count + ' ways)' : '') + '. It stays this way when someone joins, leaves or is renamed.',
+    live: 'Split equally across today\'s roster (' + roster.length + '). Leftover cents go one each to the first musicians listed.',
+    recalculated: 'The amounts were changed after the move, so this is split across today\'s roster (' + roster.length + ').',
+    unestablished: 'The split for this payout isn\'t on record: ' + _r366Esc((g.split && g.split.reason) || 'r968\'s records can\'t establish it') + '. Only the net is shown; ask the bandleader.'
+  }[row.basis];
+  var lines = row.basis === 'unestablished' ? '' : roster.map(function(m, i){ return '<div class="ps-row" data-member="' + _r366Esc(String(m.id)) + '"><span>' + _r366Esc(m.name) + (String(m.id) === String(ME) ? ' (you)' : '') + '</span><b>' + M.format(row.shares[i] || 0) + '</b></div>'; }).join('') +
+    (row.others || []).map(function(x){ return '<div class="ps-row ps-former" data-member="' + _r366Esc(String(x.memberId)) + '"><span>' + _r366Esc(x.name || 'Former member') + ' (no longer in the band)</span><b>' + M.format(x.cents) + '</b></div>'; }).join('');
+  ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px"><div class="onb-brand" style="flex:1;margin:0">' + _r366Esc(g.venue || 'Payout') + '</div>' + _ootCloseBtn('ps-close') + '</div>' +
+    '<div class="onb-muted" style="margin:4px 0 8px">' + _r366Esc(g.date || '') + ' · Gross ' + M.format(M.toCents(g.gross)) + ' − expenses ' + M.format(M.toCents(g.exp)) + ' = <b>' + M.format(row.netCents) + '</b></div>' +
+    '<div class="ps-basis" data-basis="' + row.basis + '">' + basis + '</div><div class="ps-rows">' + lines + '</div></div>';
+  ov.style.display = 'flex';
+  ov.querySelector('.ps-close').onclick = function(){ ov.remove(); };
+  ov.onclick = function(e){ if(e.target === ov) ov.remove(); };
 }
 
 // ── GIG HISTORY (read-only past gigs view) ─────────────────────────────────

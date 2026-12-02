@@ -3,11 +3,13 @@
   "activity": 2,
   "events": 6,
   "flyers": 1,
-  "gigdetails": 1,
+  "gigdetails": 4,
   "invites": 1,
+  "library": 4,
   "members": 6,
   "memberships": 2,
-  "r968Archive": 6
+  "r968Archive": 6,
+  "setlists": 3
  },
  "afterRerun": {
   "activity": 2,
@@ -27,7 +29,7 @@
   "members/songNotes": 1,
   "memberships": 2,
   "messages": 8,
-  "pay": 2,
+  "pay": 4,
   "r968Archive": 14,
   "reactions": 2,
   "setlists": 3,
@@ -46,7 +48,7 @@
    "messages (band chat)": 8,
    "messages (direct)": 3,
    "reactions": 2,
-   "pay": 2,
+   "pay": 4,
    "contacts": 2,
    "agendas": 1,
    "gigdebriefs": 1
@@ -65,7 +67,7 @@
    "Gig 1794139201000: r968's saved flyer is now its saved flyer (same image). Its template (story-01) has no editor here; \"Update flyer\" starts a new design and keeps the r968 image as version 1.",
    "Setlist \"Lantern Room — two sets\": 1 typed break line → set break (shown as \"Set 2\").",
    "Setlists: r968 doesn't record who made a setlist, so the band owner is recorded as the maker (members can still edit; only the maker or a leader deletes).",
-   "Pay: r968 stores each payout's gross and expenses, not the splits. The app splits the net across the band's active roster in r968's member order (leftover cents to the first in order), as r968 does. Removing a musician later changes how old payouts divide, in both apps."
+   "Pay: r968 stores each payout's gross and expenses, not the splits, and divides every payout across whoever is in the roster today. The move records each payout's split as r968 showed it (to the cent), so a musician joining, leaving or being renamed later no longer changes old payouts. A payout whose split can't be established shows its net only, marked \"split not on record\"."
   ],
   "unlinked": [
    "Jim Loughrie",
@@ -84,13 +86,13 @@
    {
     "r968": 2,
     "name": "Amy Eisenberg Ritz",
-    "memberId": "q2VVC2om79TtumONooi9PRuU2ywZ",
+    "memberId": "i3Aca4etRPxcf6WN1V7xxEBaOtBS",
     "joined": true
    },
    {
     "r968": 3,
     "name": "Rich Escarcega",
-    "memberId": "dZ9wrpmjvMMvbrRUcBjPTWTU1kLp",
+    "memberId": "1jyn9kfmCJO6Sb10BiQLsYihN15B",
     "joined": true
    },
    {
@@ -110,6 +112,32 @@
     "name": "Zach Dennert",
     "memberId": "r968-6",
     "joined": false
+   }
+  ],
+  "payouts": [
+   {
+    "id": "1791115210000",
+    "date": "2026-11-12",
+    "venue": "Harbor Days Festival",
+    "split": "6 ways, 13542/13542/13542/13542/13541/13541 cents"
+   },
+   {
+    "id": "1788955211000",
+    "date": "2026-10-18",
+    "venue": "Riverside Grill",
+    "split": "6 ways, 10000/10000/10000/10000/10000/10000 cents"
+   },
+   {
+    "id": "1758283216000",
+    "date": "2025-10-28",
+    "venue": "Spring Fling",
+    "split": "not on record: who was in the band on 2025-10-28 isn't on record (today's roster since 2025-12-02)"
+   },
+   {
+    "id": "1785067217000",
+    "date": "2026-09-03",
+    "venue": "Benefit Night",
+    "split": "not on record: gross or expenses are missing in r968"
    }
   ]
  }
