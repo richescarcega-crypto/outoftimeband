@@ -1,0 +1,97 @@
+{
+ "steps": [
+  {
+   "r968 state on Amy's phone": [
+    "darkMode",
+    "oot_me",
+    "oot_me_id",
+    "oot_welcome_seen"
+   ]
+  },
+  {
+   "opening the address again right after the switch shows": "upgrade"
+  },
+  {
+   "reloads needed to get the upgrade": 0
+  },
+  {
+   "errors on the phones across the switch": []
+  },
+  {
+   "owner view before invitations": [
+    "1:not-invited",
+    "2:not-invited",
+    "3:linked",
+    "4:not-invited",
+    "5:not-invited",
+    "6:not-invited",
+    "7:former"
+   ]
+  },
+  {
+   "owner view after joins": [
+    "1:not-invited Jim Loughrie · Lead Guitar Not invited yet Invite Jim",
+    "2:claimed Amy Eisenberg Ritz · Bass Guitar Amy Eisenberg Ritz says this is them (account: Amy Eisenberg Ritz) ⚠ Their invitation was used by 2 accounts: Amy Eisenberg Ritz, Rachel Cervantes Yes, that's Amy Not them",
+    "3:linked Rich Escarcega Linked — their account has their history",
+    "4:not-invited Ed Escarcega · Lead Guitar Not invited yet Invite Ed",
+    "5:not-invited Rachel Cervantes · Vocals Not invited yet Invite Rachel",
+    "6:claimed Zach Dennert · Keyboards Ed Escarcega says this is them (account: Ed Escarcega) ⚠ Their invitation was used by 2 accounts: Ed Escarcega, Zach Dennert ⚠ Names differ: Ed Escarcega / Zach Dennert Yes, that's Zach Not them",
+    "7:former Lee Former · Saxophone Former member — history kept under their name"
+   ]
+  },
+  {
+   "direct-message threads after the copy": [
+    "JCNCKShBt6JkEZ7npKbXQb4f9qX1__aYBapRALpAVBooDUMhubpNCuqCKa/d01",
+    "JCNCKShBt6JkEZ7npKbXQb4f9qX1__aYBapRALpAVBooDUMhubpNCuqCKa/d02",
+    "Z1PpzeA79Hdp8j0GPBa4UQecPGIu__r968-1/d03"
+   ]
+  },
+  {
+   "owner view after the copy": [
+    "1:not-invited",
+    "2:linked",
+    "3:linked",
+    "4:not-invited",
+    "5:not-invited",
+    "6:linked",
+    "7:former"
+   ]
+  },
+  {
+   "the familiar gig before / after": {
+    "r968": "Lantern Room Saturday Set 8:00 PM · Load-in 6:30 PM · Sound check 7:30 PM The Lantern Room GIG FLYER Edit / share ♫ SETLIST Lantern Room — two sets",
+    "upgraded": "GIG Lantern Room Saturday ⋮ Load-in 6:30 PM · Sound check 7:30 PM · Show 8:00 PM The Lantern Room VIEW FLYER ♫ VIEW SETLIST · Lantern Room — two sets"
+   }
+  },
+  {
+   "Back from Pay lands on": "sc-home"
+  },
+  {
+   "page errors during the story": []
+  },
+  {
+   "accept toasts on the two devices": [
+    "Northbound Train is in Songs. Add it to a rehearsal from its details.",
+    "Already in Songs — opening it."
+   ]
+  },
+  {
+   "the setlist song and its practice recording": {
+    "title": "Neon Highway",
+    "practice": "none on record"
+   }
+  },
+  {
+   "Harbor Days split": "Harbor Days Festival × 2026-11-12 · Gross $875.00 − expenses $62.50 = $812.50 Split as r968 showed it when the band moved (6 ways). It stays this way when someone joins, leaves or is renamed. Jim Loughrie $135.42 Amy Eisenberg Ritz (you) $135.42 Rich Escarcega $135.42 Ed Escarcega $135.42 Rachel Cer"
+  },
+  {
+   "recovery counts": {
+    "backport": 5,
+    "conflicts": 1,
+    "lost": 20,
+    "lateR968": 2,
+    "deletedInApp": 0
+   }
+  }
+ ]
+}
