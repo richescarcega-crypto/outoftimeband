@@ -101,6 +101,9 @@
       createdAt: now, expiresAt: expiresAt, status: 'active', role: 'member' };
     var forName = str(opts.forName).trim().slice(0, 60);
     if (forName) doc.forName = forName;   // who the leader sent it to (shown in Invitations: pending / accepted)
+    // Sent to a musician from the original Out of Time app (r968 number): after joining they're asked "Is this you?".
+    var forR968 = Number(opts.forR968);
+    if (forR968 >= 1 && forR968 <= 99 && Math.floor(forR968) === forR968) doc.forR968 = forR968;
     return db.doc(bandPath(opts.bandId) + '/invites/' + token).set(doc).then(function () {
       return { token: token, expiresAt: expiresAt, link: opts.href ? inviteLink(opts.href, opts.bandId, token) : '' };
     });
@@ -187,7 +190,77 @@
     }).then(function (rows) { return rows.sort(function (a, b) { return a.name.localeCompare(b.name); }); });
   }
 
+  // ── Musicians from the original app (r968): "that's me" (the musician) → confirmed (the owner) ──
+  // bands/{b}/r968Links/{n}: one claim per r968 musician. A claim grants nothing by itself: the musician's
+  // earlier direct messages and private notes stay under the r968 stand-in (r968-n), which no account can
+  // read, until the owner confirms AND the band's copy runs again with the confirmed links.
+  function r968LinkPath(bandId, n) { return bandPath(bandId) + '/r968Links/' + Number(n); }
+  function claimR968(db, opts) {
+    opts = opts || {};
+    var n = Number(opts.r968Id);
+    var doc = { r968Id: n, r968Name: str(opts.r968Name).slice(0, 60), uid: str(opts.uid), name: str(opts.name).slice(0, 60) || 'Musician',
+      status: 'claimed', claimedAt: Number(opts.now || Date.now()) };
+    if (opts.inviteToken) doc.inviteToken = str(opts.inviteToken);
+    // Create only: a second claim on the same musician is refused by the rules (it would be an update).
+    return db.doc(r968LinkPath(opts.bandId, n)).set(doc).then(function () { return doc; }, function (err) {
+      if (err && err.code === 'permission-denied') throw setupError('r968-taken', 'Someone already said they are ' + (doc.r968Name || 'this musician') + '. The bandleader will sort it out.');
+      throw err;
+    });
+  }
+  function myR968Link(db, bandId, n, uid) {
+    return db.doc(r968LinkPath(bandId, n)).get().then(function (s) { return s.exists ? s.data() : null; }, function () { return null; })
+      .then(function (d) { return d && d.uid === uid ? d : null; });
+  }
+  function listR968Links(db, bandId) {
+    return db.collection(bandPath(bandId) + '/r968Links').get().then(function (qs) { var rows = []; qs.forEach(function (d) { rows.push(d.data()); }); return rows; });
+  }
+  function confirmR968Link(db, bandId, n, memberId, now) {
+    return db.doc(r968LinkPath(bandId, n)).update({ status: 'confirmed', decidedBy: str(memberId), decidedAt: Number(now || Date.now()) });
+  }
+  /** "Not them" (owner) or "not me" (the musician, before it's confirmed): the claim goes; nothing else changes. */
+  function dropR968Link(db, bandId, n) { return db.doc(r968LinkPath(bandId, n)).delete(); }
+
+  /**
+   * The owner's view: for each musician from r968, where linking stands.
+   * roster: the band's members (stand-ins have sample + r968Id; linked accounts have r968Id and a uid);
+   * links: r968Links docs; invites: listInvitesWithJoins rows. ->
+   * [{ r968Id, name, inst, state, detail, attention, claim, invite }] — state is one of
+   * linked · confirmed · claimed · invited · not-invited · former.
+   */
+  function r968LinkReport(roster, links, invites, nowMs) {
+    roster = roster || []; links = links || []; invites = invites || [];
+    var byN = {};
+    roster.forEach(function (m) {
+      if (m.r968Id == null) return;
+      var k = String(m.r968Id), cur = byN[k];
+      // A musician's account (linked) wins over their stand-in.
+      if (!cur || (cur.sample && !m.sample)) byN[k] = m;
+    });
+    var claimsByUid = {};
+    links.forEach(function (l) { claimsByUid[l.uid] = (claimsByUid[l.uid] || 0) + 1; });
+    var nameOf = function (uid) { var m = roster.find(function (x) { return String(x.id) === String(uid); }); return m ? m.name : ''; };
+    return Object.keys(byN).sort(function (a, b) { return Number(a) - Number(b); }).map(function (k) {
+      var m = byN[k], n = Number(k);
+      var link = links.find(function (l) { return Number(l.r968Id) === n; }) || null;
+      var mine = invites.filter(function (i) { return Number(i.forR968) === n; });
+      var live = mine.filter(function (i) { return inviteState(i, nowMs) === 'active'; });
+      var joined = []; mine.forEach(function (i) { (i.acceptedBy || []).forEach(function (a) { if (joined.indexOf(a.name) < 0) joined.push(a.name); }); });
+      var row = { r968Id: n, name: str(m.name), inst: str(m.inst), state: '', detail: '', attention: [], claim: link, invite: live[0] || null };
+      if (!m.sample) { row.state = 'linked'; row.detail = 'Linked — their account has their history'; }
+      else if ((m.status || 'active') !== 'active') { row.state = 'former'; row.detail = 'Former member — history kept under their name'; }
+      else if (link && link.status === 'confirmed') { row.state = 'confirmed'; row.detail = 'Confirmed as ' + (link.name || nameOf(link.uid)) + ' — their messages and notes move at the next copy'; }
+      else if (link) { row.state = 'claimed'; row.detail = (link.name || nameOf(link.uid) || 'A musician') + ' says this is them'; }
+      else if (live.length) { row.state = 'invited'; row.detail = 'Invited · not joined yet'; }
+      else { row.state = 'not-invited'; row.detail = 'Not invited yet'; }
+      if (link && claimsByUid[link.uid] > 1) row.attention.push('The same account says it is ' + claimsByUid[link.uid] + ' different musicians');
+      if (joined.length > 1) row.attention.push('Their invitation was used by ' + joined.length + ' accounts: ' + joined.join(', '));
+      if (row.state === 'claimed' && link && link.name && m.name && link.name.split(' ')[0].toLowerCase() !== m.name.split(' ')[0].toLowerCase()) row.attention.push('Names differ: ' + link.name + ' / ' + m.name);
+      return row;
+    });
+  }
+
   return {
+    claimR968: claimR968, myR968Link: myR968Link, listR968Links: listR968Links, confirmR968Link: confirmR968Link, dropR968Link: dropR968Link, r968LinkReport: r968LinkReport,
     INVITE_DAYS: INVITE_DAYS, newBandId: newBandId, parseJoin: parseJoin, inviteLink: inviteLink, inviteState: inviteState,
     createBand: createBand, createInvite: createInvite, revokeInvite: revokeInvite, listInvites: listInvites, listInvitesWithJoins: listInvitesWithJoins, invitationStatus: invitationStatus,
     readInvite: readInvite, getMembership: getMembership, joinBand: joinBand, myBands: myBands, randomToken: randomToken

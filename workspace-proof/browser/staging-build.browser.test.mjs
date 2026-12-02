@@ -84,7 +84,7 @@ before(async () => {
   server = await startStatic();
   origin = `http://127.0.0.1:${server.address().port}`;
   browser = await chromium.launch();
-  configureHarness({ browser, origin });
+  configureHarness({ browser, origin, accountsBuild: true });
 });
 after(async () => {
   if (browser) await browser.close();

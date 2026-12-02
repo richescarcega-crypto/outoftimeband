@@ -123,6 +123,26 @@ export async function migrate(db, o) {
   return { report, conflicts, deletes: deletes.length, writes: writes.length, batches, manifest };
 }
 
+/**
+ * The r968 → account links the band's owner confirmed in the app (bands/{b}/r968Links, status 'confirmed').
+ * Unconfirmed claims are never used. A link is skipped (and listed) when the account is no longer an active
+ * member, or when two confirmed links name the same account. -> { identity: { n: uid }, skipped: [...] }
+ */
+export async function identityFromBand(db, bandId) {
+  const qs = await db.collection(`bands/${bandId}/r968Links`).get();
+  const identity = {}, skipped = [], byUid = {};
+  const rows = []; qs.forEach((d) => rows.push(d.data()));
+  for (const l of rows) if (l.status === 'confirmed') byUid[l.uid] = (byUid[l.uid] || 0) + 1;
+  for (const l of rows) {
+    if (l.status !== 'confirmed') { skipped.push({ r968: l.r968Id, reason: 'not confirmed' }); continue; }
+    if (byUid[l.uid] > 1) { skipped.push({ r968: l.r968Id, reason: 'the same account is confirmed for more than one musician' }); continue; }
+    const m = await db.doc(`bands/${bandId}/memberships/${l.uid}`).get();
+    if (!m.exists || m.data().status !== 'active') { skipped.push({ r968: l.r968Id, reason: 'that account is not an active member' }); continue; }
+    identity[String(l.r968Id)] = l.uid;
+  }
+  return { identity, skipped };
+}
+
 // ── CLI ──
 async function main(argv) {
   const [cmd, ...rest] = argv;
@@ -141,7 +161,10 @@ async function main(argv) {
       images = await encodeR968Images({ members: R968_MEMBERS, homeIndex: 9, homeFrame: { w, h }, ownerId: 'OWNER', at: 1 });
       if (a.images) writeJson(a.images, images);
     }
-    const r = await migrate(db, { bandId: a.band, snapshot: readJson(a.snapshot), identity: readJson(a.identity, {}), ownerR968Id: Number(a.owner || 3),
+    // --identity-from-band: add the links the owner CONFIRMED in the app (Mates → Musicians from the original app).
+    const identity = readJson(a.identity, {});
+    if (a['identity-from-band']) { const fromBand = await identityFromBand(db, a.band); for (const [k, v] of Object.entries(fromBand.identity)) if (!identity[k]) identity[k] = v; if (fromBand.skipped.length) log('# not linked: ' + JSON.stringify(fromBand.skipped)); }
+    const r = await migrate(db, { bandId: a.band, snapshot: readJson(a.snapshot), identity, ownerR968Id: Number(a.owner || 3),
       manifest: readJson(a.manifest, null), manifestFile: a.manifest, images, tagline: OOT_TAGLINE, batch: Number(a.batch) || 400,
       rosterSince: a['roster-since'] || '', rosterHistory: readJson(a['roster-history'], []),
       stopAfterBatches: Number(a['stop-after']) || 0, force: !!a.force, log, at: Number(a.at) || undefined });

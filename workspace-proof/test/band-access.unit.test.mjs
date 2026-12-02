@@ -123,3 +123,36 @@ test('U8 openBand rejects without a user or a valid band id', async () => {
   await assert.rejects(ACCESS.openBand(fakeDb, { bandId: 'neon-lanterns' }), (e) => e.code === 'not-signed-in');
   await assert.rejects(ACCESS.openBand(fakeDb, { bandId: 'BAD ID', uid: 'u' }), (e) => e.code === 'invalid-band-id');
 });
+
+// ── Musicians from the original app: the owner's linking view (js/oot-band-setup.js r968LinkReport) ──
+test('LINK-U1 who is linked and who needs attention: similar names, an invitation used twice, a former member, one account claiming two', () => {
+  const SETUP = require(path.join(ROOT, 'js/oot-band-setup.js'));
+  const now = Date.now(), day = 86400000;
+  const roster = [
+    { id: 'uid-rich', name: 'Rich E', r968Id: 3, role: 'owner', uid: 'uid-rich' },                       // linked (the owner)
+    { id: 'r968-2', name: 'Amy Ritz', inst: 'Vocals', r968Id: 2, sample: true, status: 'active' },          // claimed and confirmed
+    { id: 'r968-4', name: 'Dana Ruiz', inst: 'Bass', r968Id: 4, sample: true, status: 'active' },           // claimed by "Dan R."
+    { id: 'r968-5', name: 'Dan Ruiz-Ortega', inst: 'Keys', r968Id: 5, sample: true, status: 'active' },     // invited, link used twice
+    { id: 'r968-6', name: 'Jordan Lee', inst: 'Drums', r968Id: 6, sample: true, status: 'active' },         // not invited
+    { id: 'r968-9', name: 'Former Player', r968Id: 9, sample: true, status: 'removed' },                    // former member
+    { id: 'uid-dan', name: 'Dan R.', uid: 'uid-dan' }, { id: 'uid-sam', name: 'Sam Two', uid: 'uid-sam' }
+  ];
+  const links = [
+    { r968Id: 2, uid: 'uid-amy', name: 'Amy Ritz', status: 'confirmed' },
+    { r968Id: 4, uid: 'uid-dan', name: 'Dan R.', status: 'claimed' }
+  ];
+  const invites = [
+    { token: 't5', forR968: 5, forName: 'Dan Ruiz-Ortega', status: 'active', expiresAt: now + day, acceptedBy: [{ name: 'Dan R.' }, { name: 'Sam Two' }] },
+    { token: 't6old', forR968: 6, status: 'active', expiresAt: now - day, acceptedBy: [] }
+  ];
+  const rows = SETUP.r968LinkReport(roster, links, invites, now);
+  const by = Object.fromEntries(rows.map((r) => [r.r968Id, r]));
+  assert.deepEqual(rows.map((r) => [r.r968Id, r.state]), [[2, 'confirmed'], [3, 'linked'], [4, 'claimed'], [5, 'invited'], [6, 'not-invited'], [9, 'former']]);
+  assert.match(by[4].detail, /Dan R\. says this is them/);
+  assert.ok(by[4].attention.some((a) => /Names differ: Dan R\. \/ Dana Ruiz/.test(a)), 'similar names are flagged for the owner');
+  assert.ok(by[5].attention.some((a) => /used by 2 accounts: Dan R\., Sam Two/.test(a)), 'an invitation used twice is flagged');
+  assert.equal(by[6].invite, null, 'an expired invitation doesn\'t count: invite again');
+  assert.match(by[9].detail, /Former member/);
+  const two = SETUP.r968LinkReport(roster, links.concat([{ r968Id: 6, uid: 'uid-dan', name: 'Dan R.', status: 'claimed' }]), invites, now);
+  assert.ok(two.find((r) => r.r968Id === 4).attention.some((a) => /same account says it is 2/.test(a)));
+});

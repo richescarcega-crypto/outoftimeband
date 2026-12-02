@@ -459,8 +459,9 @@ service cloud.firestore {
         allow list: if hasRole(bandId, ['owner', 'admin']);
         allow create: if hasRole(bandId, ['owner', 'admin'])
           && token.size() >= 20
-          && request.resource.data.keys().hasOnly(['bandId', 'bandName', 'invitedByName', 'createdBy', 'createdAt', 'expiresAt', 'status', 'role', 'forName'])
+          && request.resource.data.keys().hasOnly(['bandId', 'bandName', 'invitedByName', 'createdBy', 'createdAt', 'expiresAt', 'status', 'role', 'forName', 'forR968'])
           && (!('forName' in request.resource.data) || (request.resource.data.forName is string && request.resource.data.forName.size() <= 60))
+          && (!('forR968' in request.resource.data) || (request.resource.data.forR968 is int && request.resource.data.forR968 >= 1 && request.resource.data.forR968 <= 99))
           && request.resource.data.bandId == bandId
           && request.resource.data.status == 'active'
           && request.resource.data.role == 'member'
@@ -622,6 +623,86 @@ service cloud.firestore {
           && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 120
           && request.resource.data.date is string;
         allow delete: if hasRole(bandId, ['owner', 'admin']);
+      }
+      // ── Song suggestions and votes (js/oot-suggestions.js). The band reads them; musicians suggest and
+      //    vote (each moves only their own vote); a leader accepts one into Songs once, or declines it. ──
+      match /suggestions/{sid} {
+        allow read: if activeMember(bandId);
+        allow create: if hasRole(bandId, ['owner', 'admin', 'member'])
+          && request.resource.data.keys().hasOnly(['title', 'artist', 'note', 'ref', 'by', 'byName', 'createdAt', 'yes', 'no', 'status'])
+          && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 120
+          && request.resource.data.by == myMemberId(bandId)
+          && request.resource.data.status == 'open'
+          && request.resource.data.yes == [myMemberId(bandId)] && request.resource.data.no == [];
+        allow update: if hasRole(bandId, ['owner', 'admin', 'member']) && (
+            // A vote: only my own id is added to or removed from yes / no, while it's open.
+            (resource.data.get('status', 'open') == 'open'
+              && changedKeys().hasOnly(['yes', 'no'])
+              && request.resource.data.yes is list && request.resource.data.no is list
+              && request.resource.data.yes.toSet().difference(resource.data.get('yes', []).toSet()).union(resource.data.get('yes', []).toSet().difference(request.resource.data.yes.toSet())).hasOnly([myMemberId(bandId)])
+              && request.resource.data.no.toSet().difference(resource.data.get('no', []).toSet()).union(resource.data.get('no', []).toSet().difference(request.resource.data.no.toSet())).hasOnly([myMemberId(bandId)])
+              && !(myMemberId(bandId) in request.resource.data.yes && myMemberId(bandId) in request.resource.data.no))
+            // Accepted into Songs, once, with the song written in the same batch.
+            || (hasRole(bandId, ['owner', 'admin'])
+              && resource.data.get('status', 'open') == 'open'
+              && changedKeys().hasOnly(['status', 'songId', 'decidedBy', 'decidedAt'])
+              && request.resource.data.status == 'accepted'
+              && request.resource.data.decidedBy == myMemberId(bandId)
+              && request.resource.data.songId is string
+              && existsAfter(/databases/$(database)/documents/bands/$(bandId)/library/$(request.resource.data.songId))
+              && !exists(/databases/$(database)/documents/bands/$(bandId)/library/$(request.resource.data.songId)))
+            || (hasRole(bandId, ['owner', 'admin'])
+              && resource.data.get('status', 'open') == 'open'
+              && changedKeys().hasOnly(['status', 'decidedBy', 'decidedAt'])
+              && request.resource.data.status == 'declined'
+              && request.resource.data.decidedBy == myMemberId(bandId)));
+        allow delete: if hasRole(bandId, ['owner', 'admin'])
+          || (activeMember(bandId) && resource.data.by == myMemberId(bandId) && resource.data.get('status', 'open') == 'open');
+      }
+      // ── Announcements: leaders post; each musician dismisses for themselves (their own id only);
+      //    leaders take one down. Everyone in the band (guests too) reads them. ──
+      match /announcements/{aid} {
+        allow read: if activeMember(bandId);
+        allow create: if hasRole(bandId, ['owner', 'admin'])
+          && request.resource.data.keys().hasOnly(['text', 'by', 'byName', 'createdAt', 'dismissedBy', 'active'])
+          && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 500
+          && request.resource.data.by == myMemberId(bandId)
+          && request.resource.data.dismissedBy == [] && request.resource.data.active == true;
+        allow update: if (activeMember(bandId)
+              && changedKeys().hasOnly(['dismissedBy'])
+              && request.resource.data.dismissedBy is list
+              && request.resource.data.dismissedBy.toSet().difference(resource.data.get('dismissedBy', []).toSet()).union(resource.data.get('dismissedBy', []).toSet().difference(request.resource.data.dismissedBy.toSet())).hasOnly([myMemberId(bandId)]))
+          || (hasRole(bandId, ['owner', 'admin']) && changedKeys().hasOnly(['active']) && request.resource.data.active is bool);
+        allow delete: if hasRole(bandId, ['owner', 'admin']);
+      }
+      // ── Musicians from the original app (r968): "that's me" → the owner confirms. A claim grants NOTHING:
+      //    the musician's earlier DMs and private notes stay under the stand-in id r968-<n>, which no
+      //    account's memberId can equal (memberships require memberId == uid), until the owner confirms and
+      //    the band's copy reruns with the confirmed links. One claim per musician (create only). ──
+      match /r968Links/{n} {
+        allow get: if hasRole(bandId, ['owner', 'admin']) || (activeMember(bandId) && resource.data.uid == request.auth.uid);
+        allow list: if hasRole(bandId, ['owner', 'admin']);
+        allow create: if hasRole(bandId, ['owner', 'admin', 'member'])
+          && request.resource.data.keys().hasOnly(['r968Id', 'r968Name', 'uid', 'name', 'inviteToken', 'status', 'claimedAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.status == 'claimed'
+          && request.resource.data.r968Id is int && string(request.resource.data.r968Id) == n
+          && request.resource.data.name is string && request.resource.data.name.size() <= 60
+          && request.resource.data.r968Name is string && request.resource.data.r968Name.size() <= 60
+          // Only a current musician moved from r968 who has no account yet (not a former member, not a linked one).
+          && exists(rosterPathFor(bandId, 'r968-' + n))
+          && get(rosterPathFor(bandId, 'r968-' + n)).data.get('sample', false) == true
+          && get(rosterPathFor(bandId, 'r968-' + n)).data.get('status', 'active') == 'active';
+        // The owner (or an admin) confirms someone else's claim; nothing else about it changes.
+        allow update: if hasRole(bandId, ['owner', 'admin'])
+          && resource.data.status == 'claimed'
+          && resource.data.uid != request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'decidedBy', 'decidedAt'])
+          && request.resource.data.status == 'confirmed'
+          && request.resource.data.decidedBy == myMemberId(bandId);
+        // "Not them" (a leader, any time) or "not me" (the musician, before it's confirmed).
+        allow delete: if hasRole(bandId, ['owner', 'admin'])
+          || (activeMember(bandId) && resource.data.uid == request.auth.uid && resource.data.status == 'claimed');
       }
       // ── Musicians' phone, email, address and birthday: bandmates and leaders read (not guests, not other
       //    bands); each musician writes their own; a leader writes for a mate without an account. ──

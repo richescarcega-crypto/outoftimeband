@@ -91,8 +91,8 @@ const TYPES = {
   '.map': 'application/json', '.webmanifest': 'application/manifest+json', '.ico': 'image/x-icon'
 };
 
-function send(res, status, body, type) {
-  res.writeHead(status, { 'Content-Type': type || 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+function send(res, status, body, type, cache) {
+  res.writeHead(status, { 'Content-Type': type || 'text/plain; charset=utf-8', 'Cache-Control': cache || 'no-store' });
   res.end(body);
 }
 
@@ -102,12 +102,21 @@ export async function startTestAppServer(opts) {
   // A test can serve an earlier build's page and files (e.g. from a git commit) and switch back,
   // on the same origin, so a signed-in owner keeps their session across the two builds.
   let overrides = {};
+  let cacheControl = opts.cacheControl || '';
   const vendorPrefix = `/__vendor/firebase/${FIREBASE_VERSION}/`;
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://127.0.0.1');
     let p = decodeURIComponent(url.pathname);
-    if (p === '/' || p === '/index.html') return send(res, 200, html, TYPES['.html']);
-    if (Object.prototype.hasOwnProperty.call(overrides, p)) return send(res, 200, overrides[p], TYPES[path.extname(p).toLowerCase()] || 'application/octet-stream');
+    // basePath: serve the app under a folder, as GitHub Pages serves Out of Time at /outoftimeband/.
+    const base = opts.basePath || '';
+    if (base && !p.startsWith('/__vendor/')) {
+      if (p === base) { res.writeHead(301, { Location: base + '/' + (url.search || '') }); return res.end(); }
+      if (!p.startsWith(base + '/')) return send(res, 404, 'not found');
+      p = p.slice(base.length);
+    }
+    // cacheControl: e.g. 'max-age=600', as GitHub Pages serves the original app (default: never cached).
+    if (p === '/' || p === '/index.html') return send(res, 200, html, TYPES['.html'], cacheControl);
+    if (Object.prototype.hasOwnProperty.call(overrides, p)) return send(res, 200, overrides[p], TYPES[path.extname(p).toLowerCase()] || 'application/octet-stream', cacheControl);
     if (p.startsWith(vendorPrefix)) {
       const name = p.slice(vendorPrefix.length);
       if (!/^firebase-[a-z-]+-compat\.js(\.map)?$/.test(name)) return send(res, 404, 'not found');
@@ -121,14 +130,14 @@ export async function startTestAppServer(opts) {
       return send(res, 404, 'not found');
     }
     if (!fs.existsSync(file) || !fs.statSync(file).isFile()) return send(res, 404, 'not found');
-    return send(res, 200, fs.readFileSync(file), TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream');
+    return send(res, 200, fs.readFileSync(file), TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream', cacheControl);
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const { port } = server.address();
   return {
     origin: `http://127.0.0.1:${port}`,
     /** Serve another build: its index.html source and any files by path ({'/js/x.js': '...'}); none = this repo. */
-    useBuild: (build) => { html = buildTestApp(Object.assign({}, opts, { sourceHtml: build && build.html != null ? build.html : null })); overrides = (build && build.files) || {}; },
+    useBuild: (build) => { html = buildTestApp(Object.assign({}, opts, { sourceHtml: build && build.html != null ? build.html : null })); overrides = (build && build.files) || {}; if (build && build.cacheControl != null) cacheControl = build.cacheControl; },
     close: () => new Promise((resolve) => server.close(resolve))
   };
 }

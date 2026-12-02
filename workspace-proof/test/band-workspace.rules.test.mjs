@@ -1253,3 +1253,115 @@ describe('R18 contact details, important dates and the r968 archive', () => {
     }
   });
 });
+
+// ── 19. Musicians from the original app (r968): "that's me" → the owner confirms; a claim exposes nothing ──
+describe('R19 linking a musician from r968 to their account', () => {
+  const P = (b, rest) => `bands/${b}/${rest}`;
+  const OWNER = MEMBERS.nlOwner, ADMIN = MEMBERS.nlAdmin, GUEST = MEMBERS.nlGuest;
+  const claim = (who, n, extra) => Object.assign({ r968Id: n, r968Name: 'Dana Ruiz', uid: who.uid, name: who.displayName, status: 'claimed', claimedAt: 1 }, extra || {});
+  beforeEach(async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await db.doc(paths.rosterMember(NEON, 'r968-4')).set({ name: 'Dana Ruiz', inst: 'Bass', status: 'active', sample: true, r968Id: 4 });
+      await db.doc(paths.rosterMember(NEON, 'r968-5')).set({ name: 'Dan Ruiz-Ortega', inst: 'Keys', status: 'active', sample: true, r968Id: 5 });
+      await db.doc(paths.rosterMember(NEON, 'r968-9')).set({ name: 'Former Player', status: 'removed', sample: true, r968Id: 9 });
+      // r968 history under the stand-in: a direct thread with the owner, and private song notes.
+      await db.doc(P(NEON, 'dms/' + ['nl1', 'r968-4'].sort().join('__') + '/messages/d01')).set({ who: 'r968-4', to: 'nl1', txt: 'private', ts: 1 });
+      await db.doc(P(NEON, 'members/r968-4/songNotes/s1')).set({ text: 'my private note', updatedAt: 1 });
+    });
+  });
+  test('R19.1 invitations may name the r968 musician they are for (a number 1–99)', async () => {
+    const inv = (forR968) => ({ bandId: NEON, bandName: 'Neon', invitedByName: 'Owner', createdBy: OWNER.memberId, createdAt: Date.now(), expiresAt: Date.now() + 86400000, status: 'active', role: 'member', forName: 'Dana Ruiz', forR968 });
+    await assertSucceeds(dbAs(OWNER).doc(P(NEON, 'invites/tok-r968-dana-0123456789')).set(inv(4)));
+    await assertFails(dbAs(OWNER).doc(P(NEON, 'invites/tok-r968-bad-01234567890')).set(inv('4')), 'a number');
+    await assertFails(dbAs(OWNER).doc(P(NEON, 'invites/tok-r968-big-01234567890')).set(inv(100)), 'in range');
+  });
+  test('R19.2 a musician claims a current r968 musician for their own account only, once; not a former member; not as a guest', async () => {
+    await assertFails(dbAs(A).doc(P(NEON, 'r968Links/4')).set(claim(B, 4)), 'not for someone else\'s account');
+    await assertFails(dbAs(A).doc(P(NEON, 'r968Links/5')).set(claim(A, 4)), 'the number matches the document');
+    await assertFails(dbAs(A).doc(P(NEON, 'r968Links/4')).set(claim(A, 4, { status: 'confirmed' })), 'a musician can\'t confirm themselves');
+    await assertFails(dbAs(A).doc(P(NEON, 'r968Links/9')).set(claim(A, 9)), 'a former member is not claimable');
+    await assertFails(dbAs(GUEST).doc(P(NEON, 'r968Links/4')).set(claim(GUEST, 4)), 'guests don\'t claim');
+    await assertFails(dbAs(MEMBERS.vsOwner).doc(P(NEON, 'r968Links/4')).set(claim(MEMBERS.vsOwner, 4)), 'another band');
+    await assertSucceeds(dbAs(A).doc(P(NEON, 'r968Links/4')).set(claim(A, 4)));
+    await assertFails(dbAs(B).doc(P(NEON, 'r968Links/4')).set(claim(B, 4)), 'a second claim on the same musician (e.g. the invitation used twice) is refused');
+    await assertFails(dbAs(A).doc(P(NEON, 'r968Links/4')).set(claim(A, 4, { name: 'Changed' })), 'nor rewritten by the claimant');
+  });
+  test('R19.3 only leaders see claims (besides the claimant); the owner confirms someone else\'s; "not them" removes it', async () => {
+    await assertSucceeds(dbAs(A).doc(P(NEON, 'r968Links/4')).set(claim(A, 4)));
+    await assertSucceeds(dbAs(A).doc(P(NEON, 'r968Links/4')).get(), 'the claimant sees their own');
+    await assertFails(dbAs(B).doc(P(NEON, 'r968Links/4')).get(), 'a bandmate doesn\'t');
+    await assertFails(dbAs(B).collection(P(NEON, 'r968Links')).get());
+    await assertSucceeds(dbAs(OWNER).collection(P(NEON, 'r968Links')).get());
+    await assertFails(dbAs(B).doc(P(NEON, 'r968Links/4')).update({ status: 'confirmed', decidedBy: B.memberId, decidedAt: 2 }), 'members don\'t confirm');
+    await assertFails(dbAs(OWNER).doc(P(NEON, 'r968Links/4')).update({ status: 'confirmed', decidedBy: OWNER.memberId, decidedAt: 2, uid: OWNER.uid }), 'confirming can\'t change whose claim it is');
+    await assertSucceeds(dbAs(OWNER).doc(P(NEON, 'r968Links/4')).update({ status: 'confirmed', decidedBy: OWNER.memberId, decidedAt: 2 }));
+    await assertFails(dbAs(A).doc(P(NEON, 'r968Links/4')).delete(), 'once confirmed, only a leader undoes it');
+    await assertSucceeds(dbAs(ADMIN).doc(P(NEON, 'r968Links/4')).delete());
+    // An admin's own claim is confirmed by someone else.
+    await assertSucceeds(dbAs(ADMIN).doc(P(NEON, 'r968Links/5')).set(claim(ADMIN, 5, { r968Name: 'Dan Ruiz-Ortega' })));
+    await assertFails(dbAs(ADMIN).doc(P(NEON, 'r968Links/5')).update({ status: 'confirmed', decidedBy: ADMIN.memberId, decidedAt: 2 }), 'not your own');
+  });
+  test('R19.4 a claim — even a confirmed one, even a mistaken one — exposes no r968 direct message or private note', async () => {
+    await assertSucceeds(dbAs(B).doc(P(NEON, 'r968Links/4')).set(claim(B, 4)));   // B is not Dana (mistaken)
+    await assertSucceeds(dbAs(OWNER).doc(P(NEON, 'r968Links/4')).update({ status: 'confirmed', decidedBy: OWNER.memberId, decidedAt: 2 }));
+    const pair = ['nl1', 'r968-4'].sort().join('__');
+    for (const who of [B, A, GUEST, ADMIN]) {
+      await assertFails(dbAs(who).doc(P(NEON, 'dms/' + pair + '/messages/d01')).get(), who.displayName + ' reads no r968 DM');
+      await assertFails(dbAs(who).collection(P(NEON, 'dms/' + pair + '/messages')).get(), who.displayName + ' lists no r968 DM');
+      await assertFails(dbAs(who).doc(P(NEON, 'members/r968-4/songNotes/s1')).get(), who.displayName + ' reads no r968 note');
+    }
+    // An account can't make itself "r968-4": a membership's memberId must be its own uid.
+    await assertFails(dbAs(B).doc(paths.membership(NEON, B.uid)).update({ memberId: 'r968-4' }));
+  });
+});
+
+// ── 20. Song suggestions & votes; announcements ──
+describe('R20 song suggestions, votes and announcements', () => {
+  const P = (b, rest) => `bands/${b}/${rest}`;
+  const OWNER = MEMBERS.nlOwner, ADMIN = MEMBERS.nlAdmin, GUEST = MEMBERS.nlGuest;
+  const sug = (who) => ({ title: 'Harbor Moon', artist: 'Juno Vale', note: 'Good closer?', ref: 'https://www.youtube.com/watch?v=x', by: who.memberId, byName: who.displayName, createdAt: 1, yes: [who.memberId], no: [], status: 'open' });
+  // Whole arrays (what arrayUnion/arrayRemove resolve to); the app uses arrayUnion so two votes at once both land (UPG/SUG browser story).
+  test('R20.1 musicians suggest as themselves (with their own yes); guests and other bands don\'t', async () => {
+    await assertSucceeds(dbAs(A).doc(P(NEON, 'suggestions/s1')).set(sug(A)));
+    await assertFails(dbAs(A).doc(P(NEON, 'suggestions/s2')).set({ ...sug(A), by: B.memberId }), 'as someone else');
+    await assertFails(dbAs(A).doc(P(NEON, 'suggestions/s3')).set({ ...sug(A), yes: [A.memberId, B.memberId] }), 'no votes for others');
+    await assertFails(dbAs(GUEST).doc(P(NEON, 'suggestions/s4')).set(sug(GUEST)), 'guest');
+    await assertFails(dbAs(MEMBERS.vsOwner).doc(P(NEON, 'suggestions/s5')).set(sug(MEMBERS.vsOwner)), 'other band');
+    await assertSucceeds(dbAs(GUEST).doc(P(NEON, 'suggestions/s1')).get(), 'the band reads');
+    await assertFails(dbAs(MEMBERS.vsOwner).doc(P(NEON, 'suggestions/s1')).get());
+  });
+  test('R20.2 each musician moves only their own vote; each a separate write', async () => {
+    await assertSucceeds(dbAs(A).doc(P(NEON, 'suggestions/s1')).set(sug(A)));
+    await assertSucceeds(dbAs(B).doc(P(NEON, 'suggestions/s1')).update({ yes: [A.memberId, B.memberId], no: [] }));
+    await assertSucceeds(dbAs(OWNER).doc(P(NEON, 'suggestions/s1')).update({ yes: [A.memberId, B.memberId], no: [OWNER.memberId] }));
+    let d; await testEnv.withSecurityRulesDisabled(async (ctx) => { d = (await ctx.firestore().doc(P(NEON, 'suggestions/s1')).get()).data(); });
+    assert.deepEqual([d.yes.sort(), d.no], [[A.memberId, B.memberId].sort(), [OWNER.memberId]]);
+    await assertFails(dbAs(B).doc(P(NEON, 'suggestions/s1')).update({ yes: [B.memberId] }), 'not someone else\'s vote');
+    await assertFails(dbAs(B).doc(P(NEON, 'suggestions/s1')).update({ yes: [A.memberId, B.memberId], no: [OWNER.memberId, B.memberId] }), 'not yes and no at once');
+    await assertFails(dbAs(B).doc(P(NEON, 'suggestions/s1')).update({ title: 'Changed' }));
+    await assertFails(dbAs(GUEST).doc(P(NEON, 'suggestions/s1')).update({ yes: [A.memberId, B.memberId, GUEST.memberId] }), 'guests don\'t vote');
+  });
+  test('R20.3 a leader accepts into Songs once, with the song in the same write; a second accept is refused; musicians can\'t accept', async () => {
+    await assertSucceeds(dbAs(A).doc(P(NEON, 'suggestions/s1')).set(sug(A)));
+    const accept = (who) => { const db = dbAs(who); const b = db.batch(); b.set(db.doc(P(NEON, 'library/sug-s1')), { id: 'sug-s1', title: 'Harbor Moon' }); b.update(db.doc(P(NEON, 'suggestions/s1')), { status: 'accepted', songId: 'sug-s1', decidedBy: who.memberId, decidedAt: 2 }); return b.commit(); };
+    await assertFails(accept(B), 'a musician');
+    await assertFails(dbAs(OWNER).doc(P(NEON, 'suggestions/s1')).update({ status: 'accepted', songId: 'sug-s1', decidedBy: OWNER.memberId, decidedAt: 2 }), 'not without the song');
+    await assertSucceeds(accept(OWNER));
+    await assertFails(accept(ADMIN), 'a second accept (another leader at the same time, or a second tap)');
+    await assertFails(dbAs(B).doc(P(NEON, 'suggestions/s1')).update({ yes: [A.memberId, B.memberId] }), 'no votes after it\'s decided');
+  });
+  test('R20.4 announcements: leaders post; each musician dismisses only for themselves; leaders take one down', async () => {
+    const ann = { text: 'New merch shirts arrive next week', by: OWNER.memberId, byName: OWNER.displayName, createdAt: 1, dismissedBy: [], active: true };
+    await assertFails(dbAs(A).doc(P(NEON, 'announcements/a1')).set({ ...ann, by: A.memberId }), 'musicians don\'t post');
+    await assertSucceeds(dbAs(OWNER).doc(P(NEON, 'announcements/a1')).set(ann));
+    await assertSucceeds(dbAs(GUEST).doc(P(NEON, 'announcements/a1')).get());
+    await assertSucceeds(dbAs(A).doc(P(NEON, 'announcements/a1')).update({ dismissedBy: [A.memberId] }));
+    await assertFails(dbAs(A).doc(P(NEON, 'announcements/a1')).update({ dismissedBy: [A.memberId, B.memberId] }), 'not for someone else');
+    await assertSucceeds(dbAs(A).doc(P(NEON, 'announcements/a1')).update({ dismissedBy: [] }), 'find it again');
+    await assertFails(dbAs(A).doc(P(NEON, 'announcements/a1')).update({ text: 'x' }));
+    await assertFails(dbAs(A).doc(P(NEON, 'announcements/a1')).update({ active: false }));
+    await assertSucceeds(dbAs(ADMIN).doc(P(NEON, 'announcements/a1')).update({ active: false }));
+    await assertFails(dbAs(MEMBERS.vsOwner).doc(P(NEON, 'announcements/a1')).get());
+  });
+});

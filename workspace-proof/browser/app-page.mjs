@@ -34,10 +34,14 @@ export async function newMusicianPage(label, origin, contextOptions) {
     if (FORBIDDEN_HOST.test(url.hostname + url.pathname)) forbiddenRequests.push('[' + label + '] ' + url.href);
     return route.abort();
   });
-  await ctx.addInitScript(({ version }) => {
+  await ctx.addInitScript(({ version, accountsBuild }) => {
     try {
-      localStorage.setItem('oot_me', 'Test Musician');
-      localStorage.setItem('oot_me_id', '2');
+      // The original app's "tap your name" (r968 tests only). In accounts mode a fresh phone has none:
+      // a stored name there means a returning r968 musician (the upgrade story sets it on purpose).
+      if (!accountsBuild && !/[?&]accounts=1/.test(location.search)) {
+        localStorage.setItem('oot_me', 'Test Musician');
+        localStorage.setItem('oot_me_id', '2');
+      }
       localStorage.setItem('oot_repick_version', 'v2-rollout-2026-04');
       localStorage.setItem('oot_welcome_seen', '1');
       localStorage.setItem('oot_push_prompted', '1');
@@ -52,7 +56,7 @@ export async function newMusicianPage(label, origin, contextOptions) {
         window.__toasts.push({ text: el.textContent, color: el.style.color, at: Date.now() });
       }).observe(el, { childList: true, characterData: true, subtree: true });
     });
-  }, { version: WHATS_NEW_VERSION });
+  }, { version: WHATS_NEW_VERSION, accountsBuild: !!harness.accountsBuild });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => pageErrors.push(`[${label}] ${e.message}`));
   return { ctx, page, origin: origin || harness.origin };
