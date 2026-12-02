@@ -86,6 +86,7 @@ async function startBand(s, name, email, bandName) {
   await s.page.click('#oot-onboard .onb-create-band');
   await waitOnb(s.page, 'none');
   await s.page.waitForFunction((n) => (document.querySelector('#sc-home .hero-tagline') || {}).textContent === n, bandName, { timeout: 15000 });
+  await s.page.waitForFunction(() => !!document.body.getAttribute('data-band-role'), null, { timeout: 15000 });   // Home has settled for your role
 }
 async function closeGigDetails(page) {
   const x = page.locator('#gig-detail-modal.on [onclick="clM(\'gig-detail-modal\')"]');
@@ -121,6 +122,7 @@ async function inviteAndJoin(owner, joiner, name, email) {
   await waitOnb(joiner.page, 'join');
   await joiner.page.click('#oot-onboard .onb-join');
   await waitOnb(joiner.page, 'none');
+  await joiner.page.waitForFunction(() => !!document.body.getAttribute('data-band-role'), null, { timeout: 15000 });   // Home has settled for their role
 }
 /** Image editor: choose a file, optionally zoom, confirm rights, save. */
 async function uploadImage(page, file, { ai = false, zoom = null, credit = '' } = {}) {

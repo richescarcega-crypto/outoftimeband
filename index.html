@@ -28327,6 +28327,7 @@ function _ootListenBandChat(){
     }
     members = JSON.parse(JSON.stringify(st.roster()));
     _ootApplyMemberContacts();
+    try { var _role = _ootMyBandRole(); if(_role) document.body.setAttribute('data-band-role', _role); } catch(e){}
     _ootFormerMembers = st.formerRoster ? st.formerRoster() : [];
     // Who can vote changed (joined, left, role changed): redraw every proposal count/badge.
     var rosterSig = members.map(function(m){ return m.id + ':' + m.role; }).join('|');
@@ -28948,6 +28949,7 @@ function ootSwitchBand(bandId){
   pay = [];
   contacts = [];
   importantDates = [];
+  try { document.body.removeAttribute('data-band-role'); } catch(e){}
   _ootMemberContacts = {};
   _contactsHasInit = false;
   _knownContactIds = {};
@@ -31762,6 +31764,9 @@ function _ootRenderBandHomeImages(){
       slot.setAttribute('data-fit', fit ? 'whole' : 'fill');
       slot.innerHTML = (fit ? '<div class="oot-home-photo-backdrop" style="background-image:url(\'' + _ootBrand.homeSrc + '\')"></div>' : '') +
         '<img class="oot-home-photo-img" alt="Band photo" src="' + _ootBrand.homeSrc + '">' + (admin ? '<button type="button" class="oot-home-photo-change">Change photo</button>' : '');
+    } else if(_ootMyBandRole() == null){
+      // Who you are in the band hasn't loaded yet: neither the leader's "Add band photo" nor the musician's note.
+      slot.setAttribute('data-state', 'loading'); slot.innerHTML = '';
     } else {
       slot.setAttribute('data-state', 'empty');
       slot.innerHTML = admin

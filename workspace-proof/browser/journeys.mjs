@@ -24,6 +24,8 @@ export function journeys(getServer) {
   }
   async function homeShows(page, bandName) {
     await page.waitForFunction((n) => (document.querySelector('#sc-home .hero-tagline') || {}).textContent === n, bandName, { timeout: 15000 });
+    // …and Home has settled for who you are in the band (the app marks it once your role has loaded).
+    await page.waitForFunction(() => !!document.body.getAttribute('data-band-role'), null, { timeout: 15000 });
   }
   async function startBand(s, name, email, bandName) {
     await s.page.goto(appUrl());

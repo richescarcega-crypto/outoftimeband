@@ -2295,3 +2295,6 @@ The migrated rehearsal band lives in local emulators, so the phone checks are th
 - **BETA-4 An outside band's real phones.** Gallery photos, Share to other apps, the iPhone Home-screen sign-in.
   - *Proof:* their feedback (BETA-OUTSIDE-BAND.md, "What to ask them").
 - **MIG-14 The export from production** is Rich's to run (EXPORT-R968.md). The offline rehearsal (`rehearse-offline.mjs`) checks it and serves the band beside the original r968.
+- **BETA-5 For a moment after creating a band, Home told the new owner "Your band photo will appear here once the bandleader adds one"** (their role hadn't loaded). This surfaced in the full suite once Home started showing the band's name sooner.
+  - *Fix:* while the role is unknown, the photo panel stays neutral. The app marks the page when the role is known, and the test helpers wait for that, as a person would see Home settle.
+  - *Proof:* HP1, BF1–2, CE1, HB6, PC1 in the full suite.
