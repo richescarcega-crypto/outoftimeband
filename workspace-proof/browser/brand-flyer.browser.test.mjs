@@ -35,6 +35,7 @@ import {
 import {
   configureHarness, waitForToast, isSuccess, shot, startWatchedPage, forbiddenSeen, newMusicianPage, openApp
 } from './app-page.mjs';
+import { flyerPanel, flyerDone, flyerFill, flyerShare, flyerSendToChat, flyerText as J_flyerText } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -186,14 +187,38 @@ async function makeFlyer(page, { months, day }) {
   await page.locator('#cal-drawer .cal-event-detail-card .cal-event-title').first().click();
   await page.waitForSelector('#gig-detail-modal.on #r366-gig-flyer');
   await page.click('#r366-gig-flyer');
-  await page.waitForSelector('#oot-flyer .fly-canvas');
+  await page.waitForSelector('#oot-flyer .fly-canvas, #oot-flyer[data-view="saved"] .fly-saved-img');
   await page.waitForTimeout(800);
 }
+/** The flyer's text (Details panel). From a saved poster, Edit flyer first. */
 async function flyerText(page) {
-  return page.$$eval('#oot-flyer .fly-text', (els) => Object.fromEntries(els.map((e) => [e.getAttribute('data-key'), e.value])));
+  if (await page.locator('#oot-flyer[data-view="saved"]').count()) await page.click('#oot-flyer .fly-edit');
+  const t = await J_flyerText(page);
+  delete t.catch;
+  return t;
 }
+/** The design the poster is drawn in. */
 async function designPressed(page) {
-  return page.$eval('#oot-flyer .fly-design[aria-pressed="true"]', (b) => b.getAttribute('data-design'));
+  await page.waitForTimeout(300);
+  return page.$eval('#oot-flyer .fly-canvas', (c) => c.getAttribute('data-design'));
+}
+/** Style → a design → Done. */
+async function pickStyle(page, design) {
+  await flyerPanel(page, 'style');
+  await page.click(`#oot-flyer-panel .fly-style[data-design="${design}"]`);
+  await flyerDone(page);
+}
+/** Photo → zoom → Done (for the format the poster shows). */
+async function zoomTo(page, v) {
+  await flyerPanel(page, 'photo');
+  await page.fill('#oot-flyer-panel .fly-zoom', String(v));
+  await flyerDone(page);
+}
+async function zoomNow(page) {
+  await flyerPanel(page, 'photo');
+  const v = await page.inputValue('#oot-flyer-panel .fly-zoom');
+  await flyerDone(page);
+  return v;
 }
 async function bandIdByName(name) {
   let id = null;
@@ -206,13 +231,15 @@ async function bandIdByName(name) {
 async function saveFlyer(page) {
   await page.click('#oot-flyer .fly-save');
   await waitForToast(page, (t) => t.text === 'Flyer saved' && isSuccess(t));
-  await page.waitForSelector('#oot-flyer .fly-open:not([disabled])');
+  await page.waitForSelector('#oot-flyer[data-view="saved"] .fly-share');
 }
-/** Download through the real button; returns the saved file path. */
+/** Share flyer → a format → Download (the real buttons); returns the saved file path. */
 async function download(page, format, outName) {
-  await page.click(`#oot-flyer .fly-format[data-format="${format}"]`);
-  await page.waitForTimeout(500);
-  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#oot-flyer .fly-download')]);
+  await flyerShare(page);
+  await page.click(`#oot-flyer-share .fsh-format[data-format="${format}"]`);
+  await page.waitForTimeout(700);
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#oot-flyer-share .fsh-download')]);
+  await page.click('#oot-flyer-share .fsh-close');
   const out = path.join(SAMPLES, outName || dl.suggestedFilename());
   fs.mkdirSync(path.dirname(out), { recursive: true });
   await dl.saveAs(out);
@@ -327,7 +354,7 @@ test('BF1 two bands brand their app and make flyers for gigs at the same venue; 
   assert.match(await avery.page.innerText('#oot-flyer .fly-private'), /Booking contact \(private, never printed\): Morgan Booker/);
 
   // Find venue details: candidate, source and suggested fields; the bandleader corrects the street.
-  await avery.page.click('#oot-flyer .fly-find');
+  await flyerPanel(avery.page, 'details'); await avery.page.click('#oot-flyer-panel .fly-find');
   await avery.page.click('#oot-venue .ven-search');
   await avery.page.waitForSelector('#oot-venue .ven-cand');
   const cand = await avery.page.innerText('#oot-venue .ven-cand');
@@ -342,18 +369,19 @@ test('BF1 two bands brand their app and make flyers for gigs at the same venue; 
   t = await flyerText(avery.page);
   assert.equal(t.address, '200 Pier Road, Suite B, Port Fiction, CA');
   // Approved venue artwork, saved with the venue.
-  await avery.page.click('#oot-flyer .fly-venue-art');
+  await flyerPanel(avery.page, 'photo'); await avery.page.click('#oot-flyer-panel .fly-venue-art');
   await avery.page.waitForSelector('#oot-media[data-slot="artwork"]');
   await uploadImage(avery.page, 'venue-harbor-lights.png', { credit: 'Venue-provided (fictional)' });
   await avery.page.waitForFunction(() => _ootFly && _ootFly.design === 'venue-art', null, { timeout: 15000 });
+  if (await avery.page.locator('#oot-flyer-panel').count()) await flyerDone(avery.page);
   // Back to the band photo for this flyer, with a message.
-  await avery.page.click('#oot-flyer .fly-design[data-design="band-photo"]');
-  await avery.page.fill('#oot-flyer .fly-text[data-key="message"]', 'Doors at 6 · Reservations recommended');
-  await avery.page.fill('#oot-flyer .fly-zoom', '1.15');
+  await pickStyle(avery.page, 'band-photo');
+  await flyerFill(avery.page, 'message', 'Doors at 6 · Reservations recommended');
+  await zoomTo(avery.page, 1.15);
   await avery.page.click('#oot-flyer .fly-format[data-format="print"]');
-  await avery.page.fill('#oot-flyer .fly-zoom', '1.4');
+  await zoomTo(avery.page, 1.4);
   await avery.page.click('#oot-flyer .fly-format[data-format="phone"]');
-  assert.equal(await avery.page.inputValue('#oot-flyer .fly-zoom'), '1.15', 'phone and print keep their own framing');
+  assert.equal(await zoomNow(avery.page), '1.15', 'phone and print keep their own framing');
   const lay = await layoutCheck(avery.page);
   assert.deepEqual(lay.overflow, []);
   assert.ok(lay.bottom <= lay.H, 'text inside the page');
@@ -373,7 +401,7 @@ test('BF1 two bands brand their app and make flyers for gigs at the same venue; 
   assert.ok(!JSON.stringify(venues[0]).includes('Morgan'), 'booking contact not stored with the public venue details');
 
   // Open the actual export; download phone and print samples.
-  await avery.page.click('#oot-flyer .fly-open');
+  await avery.page.click('#oot-flyer .fly-saved-tap');
   await avery.page.waitForSelector('#oot-flyer-view img.fly-export');
   assert.equal(await avery.page.getAttribute('#oot-flyer-view img.fly-export', 'src'), alphaFlyer.export);
   await shot(avery.page, 'bf1-open-export');
@@ -385,11 +413,9 @@ test('BF1 two bands brand their app and make flyers for gigs at the same venue; 
   const printDl = await download(avery.page, 'print', 'sample-print-ALPHA-Crew-Harbor-Lights.png');
   assert.match(printDl.name, /print-letter\.png$/);
   assert.deepEqual(imageSize(printDl.file), { type: 'png', w: 2550, h: 3300 });
-  await avery.page.click('#oot-flyer .fly-format[data-format="phone"]');
 
   // Send to band chat: Blake gets it on his phone.
-  await avery.page.click('#oot-flyer .fly-send');
-  await avery.page.click('#app-confirm-ok');
+  await flyerSendToChat(avery.page);
   await waitForToast(avery.page, (x) => x.text === 'Flyer posted to band chat');
   await blake.page.click('#tb-chat');
   await blake.page.locator('#chat-threads .chat-band-row .chat-thread-open').click();
@@ -404,7 +430,7 @@ test('BF1 two bands brand their app and make flyers for gigs at the same venue; 
   t = await flyerText(avery.page);
   assert.equal(t.address, '200 Pier Road, Suite B, Port Fiction, CA');
   assert.equal(await avery.page.locator('#oot-flyer .fly-private').count(), 0);
-  await avery.page.click('#oot-flyer .fly-design[data-design="venue-art"]');
+  await pickStyle(avery.page, 'venue-art');
   await avery.page.waitForTimeout(600);
   assert.equal((await avery.page.innerText('#oot-flyer .fly-warn')).trim(), '', 'approved venue artwork reused, nothing missing');
   await saveFlyer(avery.page);
@@ -418,7 +444,7 @@ test('BF1 two bands brand their app and make flyers for gigs at the same venue; 
   await addGig(emery.page, { months: 2, day: 23, name: 'Bravo at the Harbor', venue: VENUE, settime: '7:30p' });
   await makeFlyer(emery.page, { months: 2, day: 23 });
   assert.doesNotMatch(await emery.page.innerText('#oot-flyer'), /Using your saved details/, 'ALPHA\'s venue memory is private to ALPHA');
-  await emery.page.click('#oot-flyer .fly-find');
+  await flyerPanel(emery.page, 'details'); await emery.page.click('#oot-flyer-panel .fly-find');
   await emery.page.click('#oot-venue .ven-search');
   assert.match(await emery.page.innerText('#oot-venue .ven-state[data-state="not-connected"]'), /isn't connected yet/);
   await emery.page.click('#oot-venue .ven-manual');
@@ -454,10 +480,13 @@ test('BF1 two bands brand their app and make flyers for gigs at the same venue; 
   const branding = (await listDocs(testEnv, `bands/${ALPHA}/branding`)).current;
   assert.notEqual(branding.homePhoto.assetId, alphaFlyer.backgroundAssetId, 'Home now shows a different photo');
   await makeFlyer(avery.page, { months: 2, day: 16 });
-  assert.match(await avery.page.innerText('#oot-flyer .fly-status'), /Saved flyer · approved by Avery Alpha\. Changing the band photo later won't change it\./);
+  assert.match(await avery.page.innerText('#oot-flyer .fly-status'), /Saved · by Avery Alpha\. Changing the band photo later won't change it\./);
+  assert.equal(await avery.page.getAttribute('#oot-flyer .fly-saved-img', 'src'), alphaFlyer.export, 'the saved poster opens first');
   assert.equal(await avery.page.evaluate(() => _ootFly.bg), alphaFlyer.backgroundAssetId, 'editor reopens with the approved image');
   assert.equal((await flyerText(avery.page)).message, 'Doors at 6 · Reservations recommended');
-  await avery.page.click('#oot-flyer .fly-open');
+  await avery.page.click('#oot-flyer .fly-close');
+  await makeFlyer(avery.page, { months: 2, day: 16 });
+  await avery.page.click('#oot-flyer .fly-saved-tap');
   assert.equal(await avery.page.getAttribute('#oot-flyer-view img.fly-export', 'src'), alphaFlyer.export, 'the approved export is unchanged');
   assert.deepEqual(await flyerDoc('gig-' + gigs1[0]), alphaFlyer);
 
@@ -486,7 +515,7 @@ test('BF2 a member can set their own portrait but not the band\'s images; a long
   const LONG = 'The Extraordinarily Long-Named Harbor Lights Supper Club and Oyster Bar at Fictional Pier Forty-Two';
   await addGig(owner.page, { months: 1, day: 12, name: 'Long Name Night', venue: LONG, street: '42 Fictional Pier', city: 'Port Fiction', settime: '9' });
   await makeFlyer(owner.page, { months: 1, day: 12 });
-  assert.equal(await designPressed(owner.page), 'custom', 'no photo yet: plain design with the band\'s initials');
+  assert.equal(await designPressed(owner.page), 'type', 'no photo yet: the Type-led design');
   for (const format of ['phone', 'print']) {
     await owner.page.click(`#oot-flyer .fly-format[data-format="${format}"]`);
     await owner.page.waitForTimeout(500);
@@ -498,7 +527,7 @@ test('BF2 a member can set their own portrait but not the band\'s images; a long
   assert.equal((await flyerText(owner.page)).venue, LONG, 'the full name stays editable');
   await owner.page.click('#oot-flyer .fly-format[data-format="phone"]');
   // Venue search is down: the bandleader is told and finishes by hand.
-  await owner.page.click('#oot-flyer .fly-find');
+  await flyerPanel(owner.page, 'details'); await owner.page.click('#oot-flyer-panel .fly-find');
   await owner.page.click('#oot-venue .ven-search');
   await owner.page.waitForSelector('#oot-venue .ven-state[data-state="unavailable"]');
   assert.match(await owner.page.innerText('#oot-venue .ven-state'), /unavailable right now\. Enter the details yourself/);
@@ -531,7 +560,7 @@ test('BF3 a missing image is reported in the editor and the flyer still renders'
   await owner.page.waitForFunction(() => (document.querySelector('#sc-home .hero-tagline') || {}).textContent === 'Saxton Six', null, { timeout: 15000 });
   await makeFlyer(owner.page, { months: 1, day: 9 });
   await owner.page.waitForSelector('#oot-flyer .fly-warning');
-  assert.match(await owner.page.innerText('#oot-flyer .fly-warn'), /The chosen image is no longer available/);
+  assert.match(await owner.page.innerText('#oot-flyer .fly-warn'), /The chosen photo is no longer available/);
   await saveFlyer(owner.page);
   const out = await download(owner.page, 'phone', 'check-missing-image-phone.jpg');
   assert.deepEqual(imageSize(out.file), { type: 'jpeg', w: 1080, h: 1920 });

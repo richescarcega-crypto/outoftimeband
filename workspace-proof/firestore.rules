@@ -606,7 +606,10 @@ service cloud.firestore {
         allow delete: if hasRole(bandId, ['owner', 'admin']);
         allow update: if (hasRole(bandId, ['owner', 'admin'])
               && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'status', 'uid'])
-                  || rosterMatchesMembership(bandId, memberId)))
+                  || rosterMatchesMembership(bandId, memberId))
+              // A portrait is the musician's own; a leader sets one only for a sample mate (no account).
+              && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['portraitAssetId'])
+                  || myMemberId(bandId) == memberId || resource.data.get('sample', false) == true))
           || (activeMember(bandId) && myMemberId(bandId) == memberId
               && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'inst', 'av', 'color', 'portraitAssetId']));
       }

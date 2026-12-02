@@ -18,7 +18,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, listDocs, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast, isSuccess, shot, forbiddenSeen } from './app-page.mjs';
-import { journeys } from './journeys.mjs';
+import { journeys, flyerText } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -254,9 +254,9 @@ test('GC2 a second change replaces the first (old Got it doesn\'t count); a retr
   await avery.page.click('#oot-gc-box .gc-flyer-open');
   await avery.page.waitForSelector('#oot-flyer .fly-review');
   await avery.page.click('#oot-flyer .fly-revise');
-  assert.equal(await avery.page.inputValue('#oot-flyer .fly-text[data-key="time"]'), 'Show 8:30 PM');
+  assert.equal((await flyerText(avery.page)).time, 'Show 8:30 PM');
   await avery.page.click('#oot-flyer .fly-save');
-  await waitForToast(avery.page, (t) => t.text === 'New flyer version saved — version 1 is kept');
+  await waitForToast(avery.page, (t) => /^Revised flyer saved — version 2 \(version 1 is kept\)/.test(t.text));
   const flyers = await listDocs(testEnv, `bands/${A}/flyers`);
   assert.equal(flyers[flyerId].version, 2);
   assert.equal(flyers[flyerId + '__v1'].export, approved[flyerId].export, 'the approved export is preserved');

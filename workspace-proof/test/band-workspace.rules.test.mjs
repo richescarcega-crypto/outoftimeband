@@ -1064,6 +1064,17 @@ describe('R15 band images, venues and flyers', () => {
     await assertSucceeds(dbAs(A).doc(paths.rosterMember(NEON, A.memberId)).update({ portraitAssetId: 'pt1' }));
     await assertFails(dbAs(A).doc(paths.rosterMember(NEON, B.memberId)).update({ portraitAssetId: 'pt1' }));
   });
+  test('R15.6 a leader can\'t change a musician\'s portrait (only their own, and a sample mate\'s: no account)', async () => {
+    const OWNER = MEMBERS.nlOwner;
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      for (const m of [A, OWNER]) await ctx.firestore().doc(paths.rosterMember(m.bandId, m.memberId)).set({ name: m.displayName, status: 'active', role: m.role, uid: m.uid });
+      await ctx.firestore().doc(paths.rosterMember(NEON, 'sample-1')).set({ name: 'Sample Jordan', status: 'active', sample: true });
+    });
+    await assertFails(dbAs(OWNER).doc(paths.rosterMember(NEON, A.memberId)).update({ portraitAssetId: 'pt9' }), 'not someone else\'s face');
+    await assertSucceeds(dbAs(OWNER).doc(paths.rosterMember(NEON, A.memberId)).update({ name: 'Dana Diaz' }), 'leaders still edit the name');
+    await assertSucceeds(dbAs(OWNER).doc(paths.rosterMember(NEON, OWNER.memberId)).update({ portraitAssetId: 'pt8' }), 'their own');
+    await assertSucceeds(dbAs(OWNER).doc(paths.rosterMember(NEON, 'sample-1')).update({ portraitAssetId: 'pt7' }), 'a sample mate (no account)');
+  });
 });
 
 // ── 16. Gig changes and acknowledgments (js/oot-gig-change.js) ────────────

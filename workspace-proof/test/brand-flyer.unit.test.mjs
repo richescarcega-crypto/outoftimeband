@@ -95,3 +95,29 @@ test('BF-U4 initials monogram for a band with no photo', () => {
   assert.equal(F.initials('Saxton Six'), 'SS');
   assert.equal(F.initials(''), '♪');
 });
+
+test('BF-U5 three designs × Story, Feed and Print: every line fits; Venue marquee leaves room for its art; the band line can be hidden', () => {
+  const text = { band: 'Fictional Fridays Practice', catch: 'Where the Practice Pays Off', date: 'Tuesday, January 12', time: 'Show 8:00 PM', venue: 'The Lantern Room at Harbor & Vine', address: '418 Marigold Street, Fairview', details: 'Doors 7 PM · Free admission', message: '' };
+  for (const format of ['phone', 'feed', 'print']) {
+    for (const design of ['band-photo', 'venue-art', 'type']) {
+      const L = F.layoutFlyer({ format, design, text, hasLogo: true }, measure);
+      for (const it of L.items) for (const ln of it.lines) assert.ok(measure(ln, it.size, it.weight) <= it.w, `${format}/${design}/${it.key} fits`);
+      assert.deepEqual(L.warnings, [], `${format}/${design}: ${L.warnings.join('; ')}`);
+      assert.equal(L.items.find((i) => i.key === 'date').lines.length, 1, 'date on one line');
+      if (design === 'venue-art') { assert.ok(L.imageBox.h > L.H * 0.12, `${format}: room for the venue artwork`); assert.equal(L.items.find((i) => i.key === 'kicker').lines[0], 'LIVE AT'); }
+    }
+  }
+  const hidden = F.layoutFlyer({ format: 'phone', design: 'band-photo', text, hasLogo: true, hideBand: true }, measure);
+  assert.ok(!hidden.items.some((i) => i.key === 'band'), 'no band-name line when the logo spells it');
+  assert.equal(F.designOf('custom'), 'band-photo', 'older saved flyers draw as Band spotlight');
+});
+
+test('BF-U6 the caption and details line carry public details only', () => {
+  const det = { venue: 'Harbor Lights', street: '200 Pier Rd', city: 'Port Fiction', settime: '8:00 PM', loadin: '5:30 PM', sc: '6:45 PM', contact: 'Morgan 555-0142', notes: 'Load in alley' };
+  const t = Object.assign(F.gigText({ date: '2027-01-16' }, det, 'ALPHA Crew'), { catch: 'Rock & roll for the dance floor', message: 'Reservations recommended' });
+  const extras = { doors: '7 PM', cover: '$10 cover', tickets: 'harborlights.example' };
+  assert.equal(F.detailsLine(extras), 'Doors 7 PM · $10 cover · Tickets: harborlights.example');
+  const c = F.caption(t, extras);
+  assert.equal(c, 'ALPHA Crew at Harbor Lights — Rock & roll for the dance floor\nSaturday, January 16 · Show 8:00 PM\n200 Pier Rd, Port Fiction\nDoors 7 PM · $10 cover · Tickets: harborlights.example\nReservations recommended');
+  for (const secret of ['5:30', '6:45', 'Morgan', 'alley']) assert.ok(!c.includes(secret), 'never: ' + secret);
+});

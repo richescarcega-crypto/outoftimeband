@@ -21,7 +21,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast } from './app-page.mjs';
-import { journeys, editFromCard, editFromDetails, closeEditorDiscarding } from './journeys.mjs';
+import { journeys, editFromCard, editFromDetails, closeEditorDiscarding, flyerText } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -127,9 +127,9 @@ test('GF1 Saturday → Sunday: book, setlist, flyer; the venue moves the show an
   await page.click('#cal-drawer .cal-ev-attn');
   await page.waitForSelector('#oot-flyer .fly-review');
   await page.click('#oot-flyer .fly-revise');
-  assert.match(await page.inputValue('#oot-flyer .fly-text[data-key="date"]'), new RegExp(sun.toLocaleDateString('en-US', { weekday: 'long' }).slice(0, 3), 'i'));
+  assert.match((await flyerText(page)).date, new RegExp(sun.toLocaleDateString('en-US', { weekday: 'long' }).slice(0, 3), 'i'));
   await page.click('#oot-flyer .fly-save');
-  await waitForToast(page, (t) => /New flyer version saved/.test(t.text));
+  await waitForToast(page, (t) => /Revised flyer saved/.test(t.text));
   await page.click('#oot-flyer .fly-close');
   _flyerDone: {
     await openDay(page, sat);

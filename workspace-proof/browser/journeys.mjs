@@ -219,3 +219,41 @@ export async function closeEditorDiscarding(page) {
   await page.waitForTimeout(300);
   return true;
 }
+
+// ── Flyer editor (poster first): Style · Photo · Details open as panels over the poster; Save at the foot;
+//    a saved flyer opens as the saved poster with Share flyer (Band chat · Other apps · Download · Copy caption). ──
+export async function flyerPanel(page, tab) {
+  if (await page.locator('#oot-flyer .fly-tool').count()) await page.click(`#oot-flyer .fly-tool[data-tool="${tab}"]`);
+  else { await page.click('#oot-flyer .fly-customize'); if (tab !== 'style') await page.click(`#oot-flyer-panel .flp-tab[data-tab="${tab}"]`); }
+  await page.waitForSelector(`#oot-flyer-panel[data-tab="${tab}"]`);
+}
+export async function flyerDone(page) {
+  await page.click('#oot-flyer-panel .flp-done');
+  await page.waitForSelector('#oot-flyer-panel', { state: 'detached' });
+  await page.waitForTimeout(300);
+}
+/** The flyer's text as the Details panel shows it. */
+export async function flyerText(page) {
+  await flyerPanel(page, 'details');
+  const t = await page.$$eval('#oot-flyer-panel .fly-text', (els) => Object.fromEntries(els.map((e) => [e.getAttribute('data-key'), e.value])));
+  await flyerDone(page);
+  return t;
+}
+/** Details → type into a line → Done. */
+export async function flyerFill(page, key, value) {
+  await flyerPanel(page, 'details');
+  await page.fill(`#oot-flyer-panel .fly-text[data-key="${key}"], #oot-flyer-panel .fly-extra[data-key="${key}"]`, value);
+  await flyerDone(page);
+}
+/** From the saved poster: Share flyer → the share sheet. */
+export async function flyerShare(page) {
+  await page.click('#oot-flyer .fly-share');
+  await page.waitForSelector('#oot-flyer-share .fsh-chat');
+}
+/** Share flyer → Band chat → confirm. */
+export async function flyerSendToChat(page) {
+  await flyerShare(page);
+  await page.click('#oot-flyer-share .fsh-chat');
+  await page.waitForSelector('#app-confirm', { state: 'visible' });
+  await page.click('#app-confirm-ok');
+}

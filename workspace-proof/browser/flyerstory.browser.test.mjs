@@ -34,7 +34,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast, isSuccess } from './app-page.mjs';
-import { journeys, editFromCard } from './journeys.mjs';
+import { journeys, editFromCard, flyerPanel, flyerDone, flyerShare, flyerText as J_flyerText } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -128,21 +128,22 @@ async function openFlyer(page, { months, day }, beat = 0) {
   await page.waitForSelector('#gig-detail-modal.on #r366-gig-flyer');
   await pause(page, beat);
   await page.click('#r366-gig-flyer');
-  await page.waitForSelector('#oot-flyer .fly-canvas');
+  await page.waitForSelector('#oot-flyer .fly-canvas, #oot-flyer[data-view="saved"] .fly-saved-img');
   await page.waitForTimeout(900);
 }
-const flyerText = (page) => page.$$eval('#oot-flyer .fly-text', (els) => Object.fromEntries(els.map((e) => [e.getAttribute('data-key'), e.value])));
-const designPressed = (page) => page.$eval('#oot-flyer .fly-design[aria-pressed="true"]', (b) => b.getAttribute('data-design'));
+const flyerText = async (page) => { const x = await J_flyerText(page); delete x.catch; return x; };
+const designPressed = async (page) => { await page.waitForTimeout(300); return page.$eval('#oot-flyer .fly-canvas', (c) => c.getAttribute('data-design')); };
+async function pickStyle(page, design) { await flyerPanel(page, 'style'); await pause(page, 900); await page.click(`#oot-flyer-panel .fly-style[data-design="${design}"]`); await pause(page, 700); await flyerDone(page); }
 async function saveFlyer(page, toast = 'Flyer saved') {
-  await page.locator('#oot-flyer .fly-save').scrollIntoViewIfNeeded();
   const mark = await toastMark(page);
   await page.click('#oot-flyer .fly-save');
   await nextToast(page, mark, (t) => t.text.startsWith(toast) && isSuccess(t));
-  await page.waitForSelector('#oot-flyer .fly-open:not([disabled])');
+  await page.waitForSelector('#oot-flyer[data-view="saved"] .fly-share');
 }
 async function sendFlyer(page) {
-  await page.locator('#oot-flyer .fly-send').scrollIntoViewIfNeeded();
-  await page.click('#oot-flyer .fly-send');
+  await flyerShare(page);
+  await pause(page, 1200);
+  await page.click('#oot-flyer-share .fsh-chat');
   await page.waitForSelector('#app-confirm', { state: 'visible' });
   const msg = await page.innerText('#app-confirm');
   const mark = await toastMark(page);
@@ -278,7 +279,7 @@ test('FS1 practice band artwork with one action (and again, adding nothing); por
   let lay = await layoutCheck(page);
   assert.deepEqual(lay.overflow, [], 'long band and venue names fit (band photo)');
   await page.locator('#oot-flyer .fly-canvas').screenshot({ path: path.join(OUT, 'fs1-preview-group-photo.png') });
-  await page.click('#oot-flyer .fly-design[data-design="venue-art"]');
+  await pickStyle(page, 'venue-art');
   await page.waitForFunction(() => document.querySelector('#oot-flyer .fly-canvas').getAttribute('data-design') === 'venue-art', null, { timeout: 15000 });
   await page.waitForTimeout(500);
   assert.equal((await page.innerText('#oot-flyer .fly-warn')).trim(), '', 'the venue\'s approved artwork, nothing missing');
@@ -291,25 +292,23 @@ test('FS1 practice band artwork with one action (and again, adding nothing); por
   assert.ok(lay.date >= 0.045 * lay.W && lay.time >= 0.04 * lay.W, 'date and time readable at phone size: ' + lay.date + '/' + lay.time + ' px of ' + lay.W);
   const designChecks = { phone: lay };
   await page.locator('#oot-flyer .fly-canvas').screenshot({ path: path.join(OUT, 'fs1-preview-venue-art.png') });
+  // Where Save, the tools and Close sit: on screen without scrolling.
+  const rect = (s) => page.evaluate((q) => { const b = document.querySelector(q).getBoundingClientRect(); return { top: Math.round(b.top), bottom: Math.round(b.bottom), h: Math.round(b.height), w: Math.round(b.width) }; }, s);
+  designChecks.controls = { close: await rect('#oot-flyer .fly-close'), tools: await rect('#oot-flyer .fly-tool'), save: await rect('#oot-flyer .fly-save') };
+  const C = designChecks.controls;
+  assert.ok(C.save.bottom <= 770 && C.save.h >= 44 && C.tools.h >= 44 && C.close.h >= 40, 'Save, the tools and × in reach without scrolling: ' + JSON.stringify(C));
   await saveFlyer(page);
   await pause(page, 1200);
-  // Where Save, Open/Send and Back (×) sit.
-  designChecks.controls = await page.evaluate(() => {
-    const r = (s) => { const b = document.querySelector(s).getBoundingClientRect(); return { top: Math.round(b.top), h: Math.round(b.height), w: Math.round(b.width) }; };
-    return { close: r('#oot-flyer .fly-close'), save: r('#oot-flyer .fly-save'), open: r('#oot-flyer .fly-open'), send: r('#oot-flyer .fly-send'), social: r('#oot-flyer .fly-social') };
-  });
-  const C = designChecks.controls;
-  assert.ok(C.save.top < C.open.top && C.open.top < C.send.top && C.send.top < C.social.top, 'Save, then Open/Download, then Send, then Share to social');
-  for (const k of ['save', 'open', 'send', 'social']) assert.ok(C[k].h >= 44, k + ' is a full-size tap target (' + C[k].h + ')');
+  designChecks.controls.share = await rect('#oot-flyer .fly-share');
+  assert.ok(designChecks.controls.share.h >= 44 && designChecks.controls.share.bottom <= 770, 'Share flyer in reach');
   // Close and reopen from the Calendar: the saved flyer, version 1.
   await page.click('#oot-flyer .fly-close');
   await pause(page, 600);
   await openFlyer(page, { months: 1, day: 12 }, 500);
-  assert.match(await page.innerText('#oot-flyer .fly-status'), /^Saved flyer · approved by Rich\. Changing the band photo later won't change it\.$/);
-  assert.equal(await designPressed(page), 'venue-art');
-  await page.locator('#oot-flyer .fly-open').scrollIntoViewIfNeeded();
+  assert.match(await page.innerText('#oot-flyer .fly-status'), /^Saved · by Rich\. Changing the band photo later won't change it\.$/);
+  assert.equal(await page.evaluate(() => _ootFly.design), 'venue-art');
   await pause(page, 600);
-  await page.click('#oot-flyer .fly-open');
+  await page.click('#oot-flyer .fly-saved-tap');
   await page.waitForSelector('#oot-flyer-view img.fly-export');
   await pause(page, 2500);
   await shot(page, 'fs1-d-open-saved-flyer');
@@ -353,23 +352,22 @@ test('FS1 practice band artwork with one action (and again, adding nothing); por
 
   // ── 7. One flyer's own image: the second gig tries a sample background, then an upload ──
   await openFlyer(page, { months: 1, day: 26 });
-  assert.equal(await page.innerText('#oot-flyer .fly-image'), 'Change image (this flyer)');
-  await page.click('#oot-flyer .fly-image');
-  await page.waitForSelector('#oot-media[data-slot="flyer-pick"] .med-asset');
-  assert.equal(await page.innerText('#oot-media .med-where'), 'Changes only this flyer (' + VENUE + '). Home and flyers you already saved keep their pictures.');
-  const picks = await page.$$eval('#oot-media .med-asset', (bs) => bs.map((b) => b.getAttribute('aria-label')));
-  assert.deepEqual(picks, ['Group photo (sample), on this flyer, band photo on Home', 'Sunset background (sample)', 'Neon night background (sample)', 'Venue photo (sample)', 'Logo (sample)'], 'one thumbnail per image, no duplicates, no portraits');
-  await page.waitForFunction(() => Array.from(document.querySelectorAll('#oot-media .med-thumb')).every((t) => /url\(/.test(t.style.backgroundImage)), null, { timeout: 15000 });
+  await flyerPanel(page, 'photo');
+  assert.equal(await page.innerText('#oot-flyer-panel .med-where'), 'Changes only this flyer. Home, portraits and other flyers keep their pictures.');
+  await page.waitForSelector('#oot-flyer-panel .flp-assets .med-asset');
+  const picks = await page.$$eval('#oot-flyer-panel .med-asset', (bs) => bs.map((b) => b.getAttribute('aria-label')));
+  assert.deepEqual(picks, ['Group photo (sample), on this flyer, band photo on Home', 'Sunset background (sample)', 'Neon night background (sample)', 'Venue photo (sample)'], 'one thumbnail per photo, no duplicates, no portraits or logos');
+  await page.waitForFunction(() => Array.from(document.querySelectorAll('#oot-flyer-panel .med-thumb')).every((t) => /url\(/.test(t.style.backgroundImage)), null, { timeout: 15000 });
   await shot(page, 'fs1-g-image-for-this-flyer');
-  await page.locator('#oot-media .med-asset', { hasText: 'Sunset background' }).click();
+  await page.locator('#oot-flyer-panel .med-asset', { hasText: 'Sunset background' }).click();
+  await flyerDone(page);
   await page.waitForTimeout(900);
   assert.equal(await page.evaluate(() => _ootFly.bg), ids.sunset);
   assert.equal(await designPressed(page), 'band-photo', 'still the photo layout, now with this flyer\'s own image');
   await page.locator('#oot-flyer .fly-canvas').screenshot({ path: path.join(OUT, 'fs1-preview-sunset.png') });
   // An iPhone HEIC photo is explained; a transparent PNG goes in.
-  await page.click('#oot-flyer .fly-image');
-  await page.waitForSelector('#oot-media[data-slot="flyer-pick"] .med-upload');
-  await page.click('#oot-media .med-upload');
+  await flyerPanel(page, 'photo');
+  await page.click('#oot-flyer-panel .fly-upload');
   await page.waitForSelector('#oot-media[data-slot="artwork"]');
   assert.equal(await page.innerText('#oot-media .med-where'), 'Saved with ' + BAND + '\'s images for flyers.');
   await page.setInputFiles('#oot-media .med-file', path.join(FIX, 'phone-photo.heic'));
@@ -385,10 +383,10 @@ test('FS1 practice band artwork with one action (and again, adding nothing); por
   const pngId = await page.evaluate(() => _ootFly.bg);
   assert.deepEqual([media[pngId].kind, media[pngId].mime, media[pngId].hasAlpha], ['artwork', 'image/png', true], 'a transparent PNG stays transparent');
   // Back to the sunset background for this flyer, and save it.
-  await page.click('#oot-flyer .fly-image');
-  await page.waitForSelector('#oot-media[data-slot="flyer-pick"] .med-asset');
-  assert.equal(await page.locator('#oot-media .med-asset').count(), 6, 'the upload added one thumbnail');
-  await page.locator('#oot-media .med-asset', { hasText: 'Sunset background' }).click();
+  await page.waitForSelector('#oot-flyer-panel .flp-assets .med-asset');
+  assert.equal(await page.locator('#oot-flyer-panel .med-asset').count(), 5, 'the upload added one thumbnail');
+  await page.locator('#oot-flyer-panel .med-asset', { hasText: 'Sunset background' }).click();
+  await flyerDone(page);
   await page.waitForTimeout(700);
   lay = await layoutCheck(page);
   assert.deepEqual(lay.overflow, []);
@@ -455,7 +453,7 @@ test('FS1 practice band artwork with one action (and again, adding nothing); por
   // ── 10. Update flyer → Make a revised copy → Save (version 2) → Send ──
   await page.click('#cal-drawer .cal-ev-attn');
   await page.waitForSelector('#oot-flyer .fly-review');
-  assert.match(await page.innerText('#oot-flyer .fly-review'), /Needs review/);
+  assert.match(await page.innerText('#oot-flyer .fly-review'), /The gig changed — this flyer still shows the old details[\s\S]*Date: .* → /);
   await shot(page, 'fs1-m-flyer-needs-review');
   await page.click('#oot-flyer .fly-revise');
   await page.waitForSelector('#oot-flyer .fly-revising');
@@ -464,7 +462,7 @@ test('FS1 practice band artwork with one action (and again, adding nothing); por
   lay = await layoutCheck(page);
   assert.deepEqual(lay.overflow, []);
   await page.locator('#oot-flyer .fly-canvas').screenshot({ path: path.join(OUT, 'fs1-preview-v2.png') });
-  await saveFlyer(page, 'New flyer version saved — version 1 is kept');
+  await saveFlyer(page, 'Revised flyer saved — version 2 (version 1 is kept)');
   const confirm2 = await sendFlyer(page);
   assert.match(confirm2, /This posts the saved flyer/);
   flyers = await listDocs(testEnv, `bands/${B}/flyers`);
