@@ -614,6 +614,26 @@ service cloud.firestore {
               && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'inst', 'av', 'color', 'portraitAssetId']));
       }
 
+      // ── Important dates (r968's, moved with the band, or added on the Calendar): the band reads them;
+      //    musicians add and edit; leaders remove. ──
+      match /importantDates/{dateId} {
+        allow read: if activeMember(bandId);
+        allow create, update: if hasRole(bandId, ['owner', 'admin', 'member'])
+          && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 120
+          && request.resource.data.date is string;
+        allow delete: if hasRole(bandId, ['owner', 'admin']);
+      }
+      // ── Musicians' phone, email, address and birthday: bandmates and leaders read (not guests, not other
+      //    bands); each musician writes their own; a leader writes for a mate without an account. ──
+      match /memberContacts/{memberId} {
+        allow read: if hasRole(bandId, ['owner', 'admin', 'member']);
+        allow write: if activeMember(bandId)
+          && request.resource.data.keys().hasOnly(['ph', 'em', 'addr', 'bday', 'source', 'updatedBy', 'updatedAt'])
+          && (myMemberId(bandId) == memberId
+              || (hasRole(bandId, ['owner', 'admin'])
+                  && (!exists(rosterPathFor(bandId, memberId)) || get(rosterPathFor(bandId, memberId)).data.get('sample', false) == true)));
+      }
+
       // ── Band chat: the whole band; sender must be the signed-in member ──
       match /messages/{msgId} {
         allow read: if activeMember(bandId);

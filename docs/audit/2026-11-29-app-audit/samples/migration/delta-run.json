@@ -1,6 +1,6 @@
 {
- "writes": 107,
- "deletes": 2,
+ "writes": 115,
+ "deletes": 3,
  "conflicts": [
   {
    "path": "events/1794139201000",

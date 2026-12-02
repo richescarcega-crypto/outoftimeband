@@ -25487,7 +25487,9 @@ function _ootGigEditReview(ev, beforeDet, dateStr, name, det, commit){
     var evNew = Object.assign({}, ev, { date: dateStr, title: name, note: det.venue });
     var detNew = Object.assign({}, beforeDet, det);
     return _ootFlyerVenue(detNew, s.data()).then(function(v){
-      var reasons = GCm.flyerReasons((s.data() || {}).text || {}, window.OOT_BAND_FLYER.gigText(evNew, detNew, _ootBandName(), v), false);
+      var fd = s.data() || {};
+      var basis = (fd.source && typeof fd.source === 'object') ? fd.source : _ootFlyerBasis(fd, window.OOT_BAND_FLYER.gigText(ev, beforeDet, _ootBandName(), v));
+      var reasons = GCm.flyerReasons(basis, window.OOT_BAND_FLYER.gigText(evNew, detNew, _ootBandName(), v), false);
       if(reasons.length) attn.unshift('<div class="er-attn-fly"><b>Flyer</b> still shows the old ' + _ootE(_ootFlyerWhat(reasons)) + '. After saving, update it from the gig’s card: <b>Update flyer</b>.</div>');
       q('.er-attn-list').innerHTML = attn.join('') || 'Nothing else.';
     });
@@ -25638,7 +25640,7 @@ function _ootFlyerNeeds(ev){
   var calc = function(f){
     if(!f) return [];
     var det = gigDetails[String(ev.id)] || {};
-    return _ootFlyerVenue(det, f).then(function(v){ return GC().flyerReasons(f.text || {}, window.OOT_BAND_FLYER.gigText(ev, det, _ootBandName(), v), !!det.canceled) || []; });
+    return _ootFlyerVenue(det, f).then(function(v){ var nowT = window.OOT_BAND_FLYER.gigText(ev, det, _ootBandName(), v); _ootFlyerRecordSource(ev, f, nowT); return _ootFlyerStale(f, nowT, det.canceled); });
   };
   if(c !== undefined && c !== null) return Promise.resolve(calc(c)).catch(function(){ return []; });
   return _ootBandScopedCollection('flyers').doc('gig-' + ev.id).get().then(function(s){ _ootFlyerCache[String(ev.id)] = s.exists ? s.data() : false; return calc(_ootFlyerCache[String(ev.id)]); }).catch(function(){ return []; });
@@ -26364,6 +26366,7 @@ function initApp() {
   listenMembers();
   listenAnnouncements();
   listenContacts();
+  _ootListenMemberContacts();   // private bands: musicians' phone & email (no-op in r968)
   listenAvailability();
   listenProposals();
   listenGigDetails();
@@ -27499,8 +27502,12 @@ var importantDates = [];   // [{id, date:'YYYY-MM-DD' or 'MM-DD' if recurring, t
 var _idatesHasInit = false;
 var _knownIdateIds = {};
 function listenImportantDates(){
-  if(_ootIsBandMode()) return; // Out of Time's shared data; off for private bands (CHECKLIST ISO-8/9/10)
-  db.collection('importantDates').onSnapshot(function(snap){
+  // Private bands: the band's own important dates (bands/{b}/importantDates); r968: the shared collection.
+  if(_ootIsBandMode()){ importantDates = []; _idatesHasInit = false; _knownIdateIds = {}; _ootListenScoped('importantDates', _ootAttachImportantDates); return; }
+  _ootAttachImportantDates(db.collection('importantDates'));
+}
+function _ootAttachImportantDates(col){
+  return col.onSnapshot(function(snap){
     var newOnes = [];
     importantDates = [];
     snap.forEach(function(doc){
@@ -27658,8 +27665,11 @@ function _r455ApplySaveIconButton(btn, label, inlineMode){
   return btn;
 }
 
+/** Important dates live with the band in a private band (moved from r968, or added on the Calendar). */
+function _ootIDates(){ return _ootIsBandMode() ? _ootBandScopedCollection('importantDates') : db.collection('importantDates'); }
+function _ootCanWriteImportantDates(){ try { return !_ootIsBandMode() || ['owner', 'admin', 'member'].indexOf(_ootMyBandRole()) >= 0; } catch(e){ return false; } }
 function saveImportantDate(){
-  if(_ootIsBandMode()){ _ootSharedFeatureUnavailable('Important dates'); return; }
+  if(_ootIsBandMode() && !_ootCanWriteImportantDates()){ toast('Guests can see the band\'s dates but not change them.', {tone:'info'}); return; }
   var title = (document.getElementById('idate-name').value||'').trim();
   var dateRaw = document.getElementById('idate-date').value;
   if(!title){ toast('Title is required.', {tone:'error'}); return; }
@@ -27684,14 +27694,14 @@ function saveImportantDate(){
   };
   var wasEdit = !!_editingIDateId;
   if(wasEdit){
-    db.collection('importantDates').doc(_editingIDateId).set(data, {merge:true})
+    _ootIDates().doc(_editingIDateId).set(data, {merge:true})
       .then(function(){
         toast('Date updated', {tone:'success'});
         var prettyDate = _editingIDateRecurring ? ('Annual · ' + dateRaw) : dateRaw;
         notifyBand('gigs', 'Important date updated: ' + title, prettyDate);
       }).catch(function(){});
   } else {
-    db.collection('importantDates').add(data)
+    _ootIDates().add(data)
       .then(function(){
         toast('Date added', {tone:'success'});
         var prettyDate = _editingIDateRecurring ? ('Annual · ' + dateRaw.slice(5)) : dateRaw;
@@ -27702,13 +27712,13 @@ function saveImportantDate(){
 }
 
 function deleteImportantDate(){
-  if(_ootIsBandMode()){ _ootSharedFeatureUnavailable('Important dates'); return; }
+  if(_ootIsBandMode() && !_ootIsBandAdmin()){ toast('Only the band\'s leaders remove a date.', {tone:'info'}); return; }
   if(!_editingIDateId) return;
   var found = importantDates.find(function(x){return x.id===_editingIDateId;});
   var t = found ? found.title : 'this date';
   appConfirm({title:'Delete date?', message:'Remove "'+t+'" from important dates?'}).then(function(ok){
     if(!ok) return;
-    db.collection('importantDates').doc(_editingIDateId).delete()
+    _ootIDates().doc(_editingIDateId).delete()
       .then(function(){ toast('Date deleted', {tone:'success'}); }).catch(function(){});
     clM('idate-modal');
   });
@@ -28315,6 +28325,7 @@ function _ootListenBandChat(){
       myName = st.displayName();
     }
     members = JSON.parse(JSON.stringify(st.roster()));
+    _ootApplyMemberContacts();
     _ootFormerMembers = st.formerRoster ? st.formerRoster() : [];
     // Who can vote changed (joined, left, role changed): redraw every proposal count/badge.
     var rosterSig = members.map(function(m){ return m.id + ':' + m.role; }).join('|');
@@ -28935,6 +28946,8 @@ function ootSwitchBand(bandId){
   members = [];
   pay = [];
   contacts = [];
+  importantDates = [];
+  _ootMemberContacts = {};
   _contactsHasInit = false;
   _knownContactIds = {};
   _ootBandNameCache = null;
@@ -28994,6 +29007,8 @@ function ootSwitchBand(bandId){
   listenContacts();
   listenProposals();
   listenActivity();
+  listenImportantDates();   // the band's own important dates (moved from r968 or added here)
+  _ootListenMemberContacts();
   try { rHome(); } catch(e){}  // also redraws the pending-proposal badge
   try { renderHomeRehearsalCue(); } catch(e){}
   try { if(document.getElementById('sc-chat').classList.contains('on')) rChatThreads(); } catch(e){}
@@ -31934,11 +31949,54 @@ function _ootMemberMenu(btn, m){
   var leader = _ootIsBandAdmin(), self = String(m.id) === String(ME), items = [];
   if(leader || self) items.push({ label: '✎ Edit name & instrument', cls: 'mbr-edit', sub: 'How ' + (self ? 'you appear' : m.name + ' appears') + ' in ' + _ootBandName(), fn: function(){ _ootOpenMemberEdit(m); } });
   if(self || (leader && m.sample)) items.push({ label: '☺ ' + (self ? 'Change my portrait' : 'Change portrait'), cls: 'mbr-portrait', sub: self ? 'Your face on Mates and beside your messages' : m.name + ' has no account, so a leader sets it', fn: function(){ _ootOpenMediaEditor('portrait', { memberId: m.id }); } });
+  if(self || (leader && m.sample)) items.push({ label: '📞 ' + (self ? 'My phone & email' : 'Phone & email'), cls: 'mbr-contact', sub: 'Shown to bandmates on Mates', fn: function(){ _ootOpenMemberContact(m); } });
   if(leader && !self && m.role !== 'owner' && !m.sample) items.push({ label: '★ Change role…', cls: 'mbr-role-item', sub: 'Now: ' + _ootRoleLabel(m), fn: function(){ _ootOpenRolesSheet(); } });
   // A musician moved from r968 who hasn't joined yet: removing would delete the name their history shows (CHECKLIST MIG-4).
   if(leader && !self && m.sample && m.r968Id != null) items.push({ label: 'Not joined yet', cls: 'mbr-r968', sub: 'Moved from r968 with their messages and history. They appear as themselves once they join and are linked.', fn: function(){} });
   else if(leader && !self && m.role !== 'owner') items.push({ label: '🗑 Remove from band…', cls: 'mbr-remove', danger: true, sub: 'Their account and other bands stay', fn: function(){ _ootRemoveMember(m); } });
   if(items.length) _ootPopMenu(btn, 'mbr-' + m.id, items);
+}
+/**
+ * Musicians' phone, email, address and birthday (bands/{b}/memberContacts/{memberId}; moved from r968's
+ * member records). Bandmates and leaders read them; guests and other bands can't (rules). Each musician
+ * edits their own; a leader edits a mate who has no account yet.
+ */
+var _ootMemberContacts = {};
+function _ootListenMemberContacts(){
+  _ootMemberContacts = {};
+  if(!_ootIsBandMode()) return;
+  _ootListenScoped('memberContacts', function(col){
+    return col.onSnapshot(function(qs){
+      var next = {}; qs.forEach(function(d){ next[d.id] = d.data() || {}; });
+      _ootMemberContacts = next; _ootApplyMemberContacts();
+      try { if(document.getElementById('sc-band').classList.contains('on')) rBand(); } catch(e){}
+    }, function(){ _ootMemberContacts = {}; });   // guests: not theirs to read
+  });
+}
+function _ootApplyMemberContacts(){
+  if(!_ootIsBandMode() || typeof members === 'undefined') return;
+  (members || []).forEach(function(m){ var c = _ootMemberContacts[String(m.id)] || {}; m.ph = c.ph || ''; m.em = c.em || ''; m.addr = c.addr || ''; m.bday = c.bday || ''; });
+}
+function _ootOpenMemberContact(m){
+  var ov = document.getElementById('oot-mbr-contact'); if(!ov){ ov = document.createElement('div'); ov.id = 'oot-mbr-contact'; ov.className = 'oot-sheet-ov'; document.body.appendChild(ov); }
+  var self = String(m.id) === String(ME);
+  ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px"><div class="onb-brand" style="flex:1;margin:0">' + (self ? 'MY PHONE & EMAIL' : _ootE(String(m.name).toUpperCase()) + ' · PHONE & EMAIL') + '</div>' + _ootCloseBtn('mc-close') + '</div>' +
+    '<div class="onb-muted" style="margin:4px 0 8px">Bandmates in ' + _ootE(_ootBandName()) + ' see these on Mates. Guests and other bands don\'t.</div>' +
+    '<label class="onb-label">PHONE<input class="onb-input mc-ph" type="tel" maxlength="40" value="' + _ootE(m.ph || '') + '"></label>' +
+    '<label class="onb-label">EMAIL<input class="onb-input mc-em" type="email" maxlength="120" value="' + _ootE(m.em || '') + '"></label>' +
+    '<label class="onb-label">ADDRESS<input class="onb-input mc-addr" maxlength="200" value="' + _ootE(m.addr || '') + '"></label>' +
+    '<label class="onb-label">BIRTHDAY<input class="onb-input mc-bday" maxlength="10" placeholder="MM-DD" value="' + _ootE(m.bday || '') + '"></label>' +
+    _ootBtn('primary', 'Save', 'mc-save') + '</div>';
+  ov.style.display = 'flex';
+  ov.querySelector('.mc-close').onclick = function(){ ov.remove(); };
+  ov.onclick = function(e){ if(e.target === ov) ov.remove(); };
+  ov.querySelector('.mc-save').onclick = function(){
+    var v = function(c){ return ov.querySelector(c).value.trim(); };
+    var data = { ph: v('.mc-ph'), em: v('.mc-em'), addr: v('.mc-addr'), bday: v('.mc-bday'), updatedBy: String(ME), updatedAt: Date.now() };
+    var p = _ootBandWrite(function(){ return _ootBandScopedCollection('memberContacts').doc(String(m.id)).set(data, { merge: true }); }, 'contact details');
+    ov.remove();
+    _ootAfterWrite(p, function(){ toast('Phone & email saved', {tone:'success'}); });
+  };
 }
 /** The band-specific name and instrument (the roster profile): leaders for anyone, each musician for themselves. */
 function _ootOpenMemberEdit(m){
@@ -32266,6 +32324,26 @@ function _ootAckNotice(bandId, n){
   var upd = { ackAt: Date.now() }; if(!n.readAt) upd.readAt = upd.ackAt;
   _ootBandWrite(function(){ return db.doc('bands/' + bandId + '/gigNotices/' + n.id).update(upd); }, 'acknowledgment').then(function(){ toast('Acknowledged — ' + _ootRehName(n.by) + ' can see you got it', {tone:'success'}); });
 }
+/**
+ * Is a saved flyer out of date? Compare what the GIG AND VENUE SAID when the flyer was saved (flyer.source)
+ * with what they say now — never what the musician chose to print (flyer.text: they may type an address or
+ * a note the gig doesn't have, or word it differently). Flyers saved before `source` existed: only a new date
+ * counts (it comes from the gig, not from typing); the first time a musician opens one, what the gig says then
+ * is recorded as its source, so any later change shows Update flyer.
+ */
+function _ootFlyerBasis(f, nowText){
+  if(f && f.source && typeof f.source === 'object') return f.source;
+  return Object.assign({}, nowText, { date: (f && f.text && f.text.date) || nowText.date });
+}
+function _ootFlyerStale(f, nowText, canceled){ return GC().flyerReasons(_ootFlyerBasis(f, nowText), nowText, !!canceled) || []; }
+function _ootFlyerRecordSource(ev, f, nowText){
+  if(!f || (f.source && typeof f.source === 'object')) return;
+  if(!gigDetails[String(ev.id)]) return;   // the gig's details haven't loaded yet: don't record a half-read gig
+  var basis = _ootFlyerBasis(f, nowText);
+  f.source = basis; f.sourceRecordedAt = Date.now();
+  try { if(['owner', 'admin', 'member'].indexOf(_ootMyBandRole()) < 0) return; } catch(e){ return; }
+  try { _ootBandScopedCollection('flyers').doc('gig-' + ev.id).update({ source: basis, sourceRecordedAt: f.sourceRecordedAt, updatedBy: String(ME) }).catch(function(){}); } catch(e){}
+}
 function _ootFlyerReviewReasons(ev){
   var f = _ootFlyerCache[String(ev.id)];
   if(f === undefined){
@@ -32280,7 +32358,9 @@ function _ootFlyerReviewReasons(ev){
   if(vid && !(vkey in _ootVenueResolved)){ _ootFlyerVenue(det, f).then(function(){ _ootRefreshOpenGig(); }); return null; }
   var v = vid ? _ootVenueResolved[vkey] : null;
   if(v && det.venue && _ootVenueKey(v.name) !== _ootVenueKey(det.venue)) v = null;
-  return GC().flyerReasons(f.text || {}, window.OOT_BAND_FLYER.gigText(ev, det, _ootBandName(), v), !!det.canceled);
+  var nowT = window.OOT_BAND_FLYER.gigText(ev, det, _ootBandName(), v);
+  _ootFlyerRecordSource(ev, f, nowT);
+  return _ootFlyerStale(f, nowT, det.canceled);
 }
 var _ootFlyerCache = {};
 
@@ -33539,7 +33619,8 @@ function _ootOpenBandFlyer(ev, opts){
       });
       if(window.OOT_GIG_CHANGE){
         var nowText = window.OOT_BAND_FLYER.gigText(ev, det, _ootBandName(), venue);
-        _ootFly.review = window.OOT_GIG_CHANGE.flyerReasons(saved.text || {}, nowText, !!det.canceled);
+        _ootFlyerRecordSource(ev, saved, nowText);
+        _ootFly.review = _ootFlyerStale(saved, nowText, det.canceled);
         if(_ootFly.review && _ootFly.review.length) _ootFly.view = 'edit';
       }
     } else {
@@ -33644,8 +33725,10 @@ function _ootFlyerDraw(){
   if(q('.fly-revise')) q('.fly-revise').onclick = function(){
     var now = window.OOT_BAND_FLYER.gigText(F.ev, gigDetails[String(F.ev.id)] || F.det, _ootBandName(), F.venue);
     var keys = [];
-    F.oldDate = String(F.text.date || '') !== String(now.date || '') ? F.text.date : '';
-    ['date', 'time', 'venue', 'address'].forEach(function(k){ if(String(F.text[k] || '') !== String(now[k] || '')){ F.text[k] = now[k]; keys.push(({ date: 'date', time: 'show time', venue: 'venue', address: 'address' })[k]); } });
+    var was = _ootFlyerBasis(F.saved, now);
+    F.oldDate = String(was.date || '') !== String(now.date || '') ? F.text.date : '';
+    // Only what changed on the gig or venue since the flyer was saved; what the musician typed elsewhere stays.
+    ['date', 'time', 'venue', 'address'].forEach(function(k){ if(String(was[k] || '') !== String(now[k] || '')){ F.text[k] = now[k]; keys.push(({ date: 'date', time: 'show time', venue: 'venue', address: 'address' })[k]); } });
     if((gigDetails[String(F.ev.id)] || {}).canceled && !/canceled/i.test(F.text.message || '')){ F.text.message = 'CANCELED' + (F.text.message ? ' · ' + F.text.message : ''); keys.push('canceled notice'); }
     F.revising = keys; _ootFlyerDraw();
   };
@@ -33808,7 +33891,9 @@ function _ootFlyerSave(){
     if(jpg.length > 950000) jpg = c.toDataURL('image/jpeg', 0.7);
     var doc = { gigId: String(F.ev.id), design: F.design, text: Object.assign({}, F.text), extras: Object.assign({}, F.extras || {}), hideBand: !!F.hideBand, crops: JSON.parse(JSON.stringify(F.crops)),
       backgroundAssetId: F.design === 'type' ? null : (F.bg || null), logoAssetId: F.logo || null, venueArtAssetId: F.design === 'venue-art' ? (F.venueArt || null) : null,
-      venueId: F.venue ? F.venue.id : null, export: jpg, exportFormat: 'phone', approvedBy: String(ME), approvedAt: Date.now(), updatedBy: String(ME), updatedAt: Date.now() };
+      venueId: F.venue ? F.venue.id : null, export: jpg, exportFormat: 'phone', approvedBy: String(ME), approvedAt: Date.now(), updatedBy: String(ME), updatedAt: Date.now(),
+      // What the gig and venue said at this save (compared later for Update flyer), apart from what was printed.
+      source: window.OOT_BAND_FLYER.gigText(F.ev, gigDetails[String(F.ev.id)] || F.det, _ootBandName(), F.venue) };
     if(F.reusedFrom) doc.reusedFrom = String(F.reusedFrom);
     // A new approved version: the previous approved flyer (and its export) is kept as flyers/{id}__v{n}.
     var prev = F.saved;
@@ -38736,8 +38821,8 @@ function openDayDrawer(day, de, opts){
       if(ev.type === 'custom'){
         appConfirm({title:'Delete date?', message:'Remove "' + ev.title + '" from important dates?'}).then(function(ok){
           if(!ok) return;
-          if(_ootIsBandMode()) return;
-          db.collection('importantDates').doc(ev._customSourceId).delete()
+          if(_ootIsBandMode() && !_ootIsBandAdmin()){ toast('Only the band\'s leaders remove a date.', {tone:'info'}); return; }
+          _ootIDates().doc(ev._customSourceId).delete()
             .then(function(){ toast('Date deleted', {tone:'success'}); _refreshDrawerForCurrentDay(day); })
             .catch(function(){});
         });
@@ -38886,7 +38971,7 @@ function _renderEventTypeChooser(host){
       _confirmBlackoutConflictBeforeOpen('rehearsal', fD(CY, CM, sDay), function(){ clM('evm'); openRehearsalSheet(null); });
     }},
     {key:'blackout',  icon:'\uD83D\uDEAB', label:_ootIsBandMode() ? 'UNAVAILABLE' : 'BLACKOUT',  sub:_ootIsBandMode() ? 'Mark when you can\'t play (a date, range or evening)' : 'Unavailable date or date range',    color:'#ff4757', open:function(){ clM('evm'); openBlackoutSheet(null); }},
-    _ootIsBandMode() ? null : {key:'custom',    icon:'\u2B50',         label:'CUSTOM',    sub:'Anniversary, milestone, anything', color:'#06d6a0', open:function(){
+    (_ootIsBandMode() && !_ootCanWriteImportantDates()) ? null : {key:'custom',    icon:'\u2B50',         label:_ootIsBandMode() ? 'IMPORTANT DATE' : 'CUSTOM',    sub:'Birthday, anniversary, milestone', color:'#06d6a0', open:function(){
       // Pre-seed the important date modal with the chosen date
       var preDate = fD(CY, CM, sDay);
       clM('evm');

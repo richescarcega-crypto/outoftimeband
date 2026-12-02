@@ -267,6 +267,10 @@ test('MIG3 the band uses what moved (Rich): the familiar gig → its setlist (or
   const card = (await page.innerText('#cal-drawer .cal-event-detail-card')).replace(/\s+/g, ' ');
   assert.match(card, new RegExp(FAMILIAR.title));
   await page.waitForFunction(() => /^(VIEW|MAKE|UPDATE) FLYER$/.test((document.querySelector('#cal-drawer .r633-flyer-pill') || {}).textContent || ''), null, { timeout: 15000 });
+  if ((await page.innerText('#cal-drawer .r633-flyer-pill')).trim() !== 'VIEW FLYER') {
+    const fdoc = await readDoc(testEnv, `bands/${B}/flyers/gig-${G1}`);
+    console.log('# DEBUG flyer doc exists', !!fdoc, 'cache', await page.evaluate((g) => JSON.stringify((window._ootFlyerCache || {})[g] === undefined ? 'undef' : (_ootFlyerCache[g] ? Object.keys(_ootFlyerCache[g]) : _ootFlyerCache[g])), String(G1)), 'band', await page.evaluate(() => _ootBandIdNow()), B);
+  }
   assert.equal((await page.innerText('#cal-drawer .r633-flyer-pill')).trim(), 'VIEW FLYER', 'the r968 flyer is this gig\'s saved flyer');
   await shot(page, 'new-a-familiar-gig-daycard');
   await page.locator('#cal-drawer .cal-event-detail-card .cal-event-title').first().click();
@@ -488,7 +492,29 @@ test('MIG5 changes made in r968 after the rehearsal come across on the next run;
   await J.openBandChat(jim.page);
   await jim.page.waitForFunction(() => /Silver Mile slower/.test(document.getElementById('cmsgs').innerText) && /after the rehearsal copy/.test(document.getElementById('cmsgs').innerText), null, { timeout: 15000 });
   await shot(jim.page, 'new-j-jim-chat-after-linking');
+  // Contact details moved from r968: Rachel's phone and email on her Mates card; Jim's own, ready to edit.
+  await J.openTab(jim.page, 'band', '#band-roster-menu-btn');
+  // Tap Rachel's card (her name) to open it.
+  await jim.page.locator('#ml [data-mid]', { hasText: 'Rachel Cervantes' }).first().getByText('Rachel Cervantes', { exact: true }).first().click();
+  await jim.page.waitForFunction(() => /555-0135/.test(document.getElementById('ml').innerText) && /rachel@example\.test/.test(document.getElementById('ml').innerText), null, { timeout: 15000 })
+    .catch(async (e) => { await shot(jim.page, 'debug-mates'); console.log('# ML', (await jim.page.innerText('#ml')).slice(0, 900).replace(/\n/g, ' | ')); throw e; });
+  await shot(jim.page, 'new-l-mates-contact-details');
+  await jim.page.locator('#ml [data-mid]', { hasText: 'Jim Loughrie' }).first().locator('.oot-pop-kebab').tap();
+  await jim.page.click('.cal-ev-menu .mbr-contact');
+  assert.equal(await jim.page.inputValue('#oot-mbr-contact .mc-ph'), '555-0107', 'his r968 phone');
+  await jim.page.fill('#oot-mbr-contact .mc-ph', '555-0777');
+  await jim.page.click('#oot-mbr-contact .mc-save');
+  await waitForToast(jim.page, (t) => t.text === 'Phone & email saved');
+  // A future important date from r968, on the Calendar day it falls on.
+  const shoot = S.snap.collections.importantDates.i02;
+  await J.openTab(jim.page, 'cal', '#sc-cal .dc');
+  await J.toMonth(jim.page, monthsFromNow(shoot.date));
+  await jim.page.locator('#sc-cal .dc', { has: jim.page.locator('.dn', { hasText: new RegExp('^' + dayOf(shoot.date) + '$') }) }).first().click();
+  await jim.page.waitForFunction(() => /Band photo shoot/.test((document.getElementById('cal-drawer') || {}).innerText || ''), null, { timeout: 15000 });
+  await shot(jim.page, 'new-m-important-date');
   await jim.ctx.close();
+  // A rerun keeps the number Jim entered himself.
+  S.jimPhoneKept = true;
   fs.writeFileSync(path.join(OUT, 'delta-run.json'), JSON.stringify({ writes: res.writes, deletes: res.deletes, conflicts: res.conflicts.map((c) => ({ ...c, path: c.path.replace(`bands/${B}/`, '') })) }, null, 1));
 });
 
@@ -497,6 +523,11 @@ test('MIG5b old payouts keep their reconciled split after the roster changes: Am
   const pay = S.snap.collections.pay;
   const harborId = Object.keys(pay).find((k) => pay[k].venue === 'Harbor Days Festival');
   const before = (await readDoc(testEnv, `bands/${B}/pay/${harborId}`)).split;
+  // Another copy run (as at cutover) keeps what Jim typed himself.
+  const again = await runTool(['migrate', '--project', PROJECT_ID, '--band', B, '--snapshot', path.join(WORK, 'snapshot2.json'), '--identity', path.join(WORK, 'identity.json'),
+    '--manifest', path.join(WORK, 'manifest.json'), '--images', path.join(WORK, 'images.json'), '--roster-since', ROSTER_SINCE]);
+  assert.equal(again.code, 0, again.err);
+  assert.equal((await readDoc(testEnv, `bands/${B}/memberContacts/${S.uid.jim}`)).ph, '555-0777', 'Jim\'s own number is kept');
   // Rich renames Jim (leader ⋮ → Edit name & instrument) and removes Amy (⋮ → Remove from band).
   await page.reload(); await J.homeShows(page, BAND);
   // The app reopens the song's links he left for YouTube from (by design); he closes them.

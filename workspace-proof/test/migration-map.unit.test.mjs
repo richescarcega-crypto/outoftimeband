@@ -50,12 +50,20 @@ test('MAP-U3 setlists keep their gig link and order; a typed break line becomes 
   assert.ok(!Object.keys(P[`bands/oot/gigdetails/${ids.G1}`].data).some((k) => /^flyer/.test(k)), 'flyer fields leave the gig details');
 });
 
-test('MAP-U4 r968-only records and personal details are archived, not dropped; problems are reported', () => {
+test('MAP-U4 r968-only records are archived, not dropped; contact details and important dates are reachable; problems are reported', () => {
   const snap = JSON.parse(JSON.stringify(SNAP));
   snap.collections.messages.zz = { who: 9, to: 'band', txt: 'ghost', ts: { __ts: 1 } };
   const r = mapR968(snap, OPTS), P = byPath(r);
-  for (const c of ['announcements', 'suggestions', 'importantDates', 'notiflog', 'notifprefs', 'availability', 'proposals', 'activity']) assert.ok(r.report.archived[c] >= 1, c);
-  assert.equal(P['bands/oot/r968Archive/members__Rich Escarcega'].data.data.em, 'rich@example.test');
+  for (const c of ['announcements', 'suggestions', 'notiflog', 'notifprefs', 'availability', 'proposals', 'activity']) assert.ok(r.report.archived[c] >= 1, c);
+  // Contact details and important dates are reachable, not archived.
+  assert.deepEqual(P['bands/oot/memberContacts/uRich'].data, { ph: '555-0121', em: 'rich@example.test', bday: '03-13', source: 'r968' });
+  assert.equal(P['bands/oot/memberContacts/r968-5'].data.em, 'rachel@example.test');
+  assert.equal(P['bands/oot/r968Archive/members__Rich Escarcega'].data.data.admin, true);
+  assert.equal(P['bands/oot/r968Archive/members__Rich Escarcega'].data.data.em, undefined);
+  assert.equal(P['bands/oot/importantDates/i02'].data.title, 'Band photo shoot');
+  // A musician who already entered their own phone keeps it.
+  const own = byPath(mapR968(snap, { ...OPTS, joinedContacts: { uRich: { ph: '555-9999' } } }));
+  assert.deepEqual(own['bands/oot/memberContacts/uRich'].data, { em: 'rich@example.test', bday: '03-13', source: 'r968' });
   assert.ok(r.report.problems.some((p) => /Message zz: sender 9/.test(p)));
 });
 

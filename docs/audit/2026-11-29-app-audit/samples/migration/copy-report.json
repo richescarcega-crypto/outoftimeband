@@ -5,11 +5,11 @@
   "flyers": 1,
   "gigdetails": 4,
   "invites": 1,
-  "library": 4,
+  "memberContacts": 6,
   "members": 6,
   "memberships": 2,
   "r968Archive": 6,
-  "setlists": 3
+  "setlists": 1
  },
  "afterRerun": {
   "activity": 2,
@@ -21,16 +21,18 @@
   "flyers": 1,
   "gigdebriefs": 1,
   "gigdetails": 4,
+  "importantDates": 3,
   "invites": 1,
   "library": 12,
   "media": 8,
   "mediaData": 18,
+  "memberContacts": 6,
   "members": 6,
   "members/songNotes": 1,
   "memberships": 2,
   "messages": 8,
   "pay": 4,
-  "r968Archive": 14,
+  "r968Archive": 13,
   "reactions": 2,
   "setlists": 3,
   "songdetails": 12
@@ -38,6 +40,7 @@
  "report": {
   "moved": {
    "members": 6,
+   "member contact details": 6,
    "events": 6,
    "gigdetails": 4,
    "flyers (from gigdetails)": 1,
@@ -51,13 +54,13 @@
    "pay": 4,
    "contacts": 2,
    "agendas": 1,
+   "importantDates": 3,
    "gigdebriefs": 1
   },
   "archived": {
    "activity": 1,
    "announcements": 1,
    "suggestions": 1,
-   "importantDates": 1,
    "notiflog": 1,
    "notifprefs": 1,
    "availability": 1,
@@ -86,13 +89,13 @@
    {
     "r968": 2,
     "name": "Amy Eisenberg Ritz",
-    "memberId": "i3Aca4etRPxcf6WN1V7xxEBaOtBS",
+    "memberId": "ePnFKjGDJxTsltTwut3cvHP6fK4Y",
     "joined": true
    },
    {
     "r968": 3,
     "name": "Rich Escarcega",
-    "memberId": "1jyn9kfmCJO6Sb10BiQLsYihN15B",
+    "memberId": "QJYjU3d4gpPveIpB8zcwzJGYY8T1",
     "joined": true
    },
    {

@@ -125,10 +125,14 @@ export function representativeR968({ today = new Date(), flyerData = '' } = {}) 
   const activity = { 3: { memberId: 3, memberName: 'Rich Escarcega', total: { open: 40, chat: 12 }, byDay: {}, recent: [{ action: 'chat', target: 'band', ts: at(-1).getTime() }], lastSeenAt: at(-1).getTime() } };
   const songpersonal = { '5__Rich_Escarcega': { songId: '5', member: 'Rich Escarcega', notes: 'Count in at 140, half-time feel in the bridge' } };
 
-  // r968-only features (no private-band screen yet): kept in the archive, see the migration report.
+  // r968-only features without a private-band screen are kept in the archive (see the migration report); important dates move.
   const announcements = { a01: { id: at(-7).getTime(), who: 3, name: 'Rich Escarcega', txt: 'New merch shirts arrive next week', time: '9:00 AM', date: key(at(-7)), dismissedBy: [2] } };
   const suggestions = { s01: { title: 'Harbor Moon', artist: 'Juno Vale', note: 'Good closer?', ytUrl: 'https://www.youtube.com/watch?v=oot99demoX', suggestedBy: 'Rachel Cervantes', suggestedById: 5, votes: 3, voters: [5, 3, 1], created: at(-9).getTime() } };
-  const importantDates = { i01: { title: "Rachel's birthday", date: '05-15', recurring: true, allDay: true, note: '', color: '#ff9ef5', updated: at(-30).getTime() } };
+  const importantDates = {
+    i01: { title: "Rachel's birthday", date: '05-15', recurring: true, allDay: true, note: '', color: '#ff9ef5', updated: at(-30).getTime() },
+    i02: { title: 'Band photo shoot', date: key(at(9)), recurring: false, allDay: false, startTime: '17:00', endTime: '18:30', note: 'Wear the black shirts', color: '#06d6a0', updated: at(-5).getTime() },
+    i03: { title: 'Old merch deadline', date: key(at(-50)), recurring: false, allDay: true, note: '', color: '#06d6a0', updated: at(-60).getTime() }
+  };
   const notiflog = { l01: { category: 'chat', title: 'Out of Time', message: 'New setlist', sender: 'Rich Escarcega', senderId: 3, targetIds: [1, 2, 4, 5, 6], targetNames: [], result: 'sent', note: '', ts: ts(-3, 9, 30), tsClient: at(-3, 9, 30).getTime() } };
   const notifprefs = { 'Rich Escarcega': { chat: true, gigs: true, rehearsals: true, quietHours: false } };
   const availability = { [id(9, 14)]: { id: Number(id(9, 14)), who: 4, name: 'Ed Escarcega', startDate: key(at(10)), endDate: key(at(10)), note: 'Family trip' } };

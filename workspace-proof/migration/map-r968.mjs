@@ -17,8 +17,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const FLYER = require(path.join(ROOT, 'js', 'oot-band-flyer.js'));
 
 // activity: r968's per-member usage counters (rollout tracking), not band history; the new app keeps its own.
-export const ARCHIVED = ['activity', 'announcements', 'suggestions', 'importantDates', 'notiflog', 'notifprefs', 'availability', 'proposals'];
-export const MOVED = ['members', 'events', 'gigdetails', 'setlists', 'library', 'songdetails', 'songpersonal', 'messages', 'reactions', 'pay', 'contacts', 'agendas', 'gigdebriefs'];
+export const ARCHIVED = ['activity', 'announcements', 'suggestions', 'notiflog', 'notifprefs', 'availability', 'proposals'];
+export const MOVED = ['members', 'events', 'gigdetails', 'setlists', 'library', 'songdetails', 'songpersonal', 'messages', 'reactions', 'pay', 'contacts', 'agendas', 'gigdebriefs', 'importantDates'];
 const MSG_FIELDS = ['who', 'to', 'txt', 'ts', 'time', 'day', 'notificationId', 'shareType', 'exportFilename', 'image', 'imageKind', 'seenBy'];
 const BREAK_RE = /^[\s\-—–=*~_#.]*((set\s*)?break|intermission|set\s*\d+|encore)[\s\-—–=*~_#.!]*$/i;
 
@@ -70,9 +70,15 @@ export function mapR968(snap, opts) {
       report.unlinked.push(m.name);
     }
     count('moved', 'members');
-    // Contact details, birthday and r968's rollout fields have no place on the band roster: archived.
-    const personal = {}; for (const k of ['ph', 'em', 'addr', 'bday', 'admin', 'firstPickAt', 'lastSeenAt', 'deviceType', 'bandImagePref']) if (m[k] !== undefined && m[k] !== '') personal[k] = m[k];
-    if (Object.keys(personal).length) put(`${B}/r968Archive/members__${safeId(m.name)}`, { collection: 'members', id: m.name, memberId: id, data: personal });
+    // Phone, email, address and birthday: the band's memberContacts (bandmates read them; guests and other
+    // bands can't). A musician who has joined keeps anything they already entered themselves.
+    const mine = identity[n] ? ((opts.joinedContacts || {})[id] || {}) : {};
+    // (A field equal to r968's is the copy's own earlier write, so a rerun writes the same document again.)
+    const contact = {}; for (const k of ['ph', 'em', 'addr', 'bday']) if (m[k] && (!mine[k] || mine[k] === String(m[k]))) contact[k] = String(m[k]);
+    if (Object.keys(contact).length) { put(`${B}/memberContacts/${id}`, { ...contact, source: 'r968' }, true); count('moved', 'member contact details'); }
+    // r968's admin flag and rollout fields: not band history; archived.
+    const rest = {}; for (const k of ['admin', 'firstPickAt', 'lastSeenAt', 'deviceType', 'bandImagePref']) if (m[k] !== undefined && m[k] !== '') rest[k] = m[k];
+    if (Object.keys(rest).length) put(`${B}/r968Archive/members__${safeId(m.name)}`, { collection: 'members', id: m.name, memberId: id, data: rest });
   }
 
   // ── Calendar ──
@@ -98,7 +104,7 @@ export function mapR968(snap, opts) {
       const det = { ...g, venue: g.flyerVenue || g.venue, street: g.flyerStreet || g.street, city: g.flyerCity || g.city, settime: g.flyerTimeOnly || g.settime };
       const text = FLYER.gigText(ev, det, opts.bandName, null);
       put(`${B}/flyers/gig-${safeId(id)}`, {
-        gigId: String(id), design: 'r968', text, extras: {}, hideBand: false, crops: {}, backgroundAssetId: null, logoAssetId: null, venueArtAssetId: null,
+        gigId: String(id), design: 'r968', text, source: text, extras: {},   // source: what the gig said when r968 saved it (its flyer fields) hideBand: false, crops: {}, backgroundAssetId: null, logoAssetId: null, venueArtAssetId: null,
         export: g.flyerData, exportFormat: g.flyerFormat === 'square' ? 'feed' : 'story', approvedBy: owner, approvedAt: Number(g.flyerSavedAt) || at,
         version: 1, previous: [], posts: [], updatedBy: owner, updatedAt: Number(g.flyerSavedAt) || at,
         r968: { templateKey: g.flyerTemplateKey || '', templateSrc: g.flyerTemplateSrc || '', format: g.flyerFormat || '', announcement: g.flyerAnnouncement || '', savedAt: Number(g.flyerSavedAt) || 0 }
@@ -181,7 +187,7 @@ export function mapR968(snap, opts) {
     report.payouts.push({ id, date: x.date, venue: x.venue, split: sp.status === 'unestablished' ? 'not on record: ' + sp.reason : sp.count + ' ways, ' + sp.shares.map((s) => s.cents).join('/') + ' cents' });
     put(`${B}/pay/${safeId(id)}`, d); count('moved', 'pay');
   }
-  for (const col of ['contacts', 'agendas']) for (const [id, x] of Object.entries(C[col] || {})) { put(`${B}/${col}/${safeId(id)}`, clone(x)); count('moved', col); }
+  for (const col of ['contacts', 'agendas', 'importantDates']) for (const [id, x] of Object.entries(C[col] || {})) { put(`${B}/${col}/${safeId(id)}`, clone(x)); count('moved', col); }
   for (const [id, x] of Object.entries(C.gigdebriefs || {})) { const d = clone(x); if (d.lastEditedBy != null) d.lastEditedBy = mid(d.lastEditedBy); put(`${B}/gigdebriefs/${safeId(id)}`, d); count('moved', 'gigdebriefs'); }
 
   // ── r968-only features: nothing in the private band shows them yet; kept, not lost ──

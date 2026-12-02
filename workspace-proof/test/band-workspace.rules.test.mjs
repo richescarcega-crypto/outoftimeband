@@ -379,7 +379,7 @@ describe('R6 band agendas and gig debriefs', () => {
 
   test('R6.2 only listed collections have band copies', () => {
     assert.throws(() => paths.bandCollection(NEON, 'announcements'), /Not a band-scoped collection/);
-    assert.deepEqual(ACCESS.BAND_SCOPED_COLLECTIONS, ['setlists', 'events', 'gigdetails', 'gigdebriefs', 'agendas', 'library', 'songdetails', 'pay', 'contacts', 'activity', 'venues', 'flyers', 'gigChanges', 'gigNotices', 'setlistPubs', 'busy']);
+    assert.deepEqual(ACCESS.BAND_SCOPED_COLLECTIONS, ['setlists', 'events', 'gigdetails', 'gigdebriefs', 'agendas', 'library', 'songdetails', 'pay', 'contacts', 'activity', 'venues', 'flyers', 'gigChanges', 'gigNotices', 'setlistPubs', 'busy', 'importantDates', 'memberContacts']);
   });
 });
 
@@ -1206,5 +1206,50 @@ describe('R-PERS personal calendar entries and shared availability', () => {
     await assertFails(ref(B, B.memberId + '__p1').set(busy), 'memberId must be the writer');
     await assertFails(ref(MEMBERS.nlAdmin).delete());
     await assertSucceeds(ref(A).delete());
+  });
+});
+
+// ── 18. Moved from r968: musicians' contact details, important dates, the archive (MIGRATION-R968.md) ──
+describe('R18 contact details, important dates and the r968 archive', () => {
+  const P = (b, rest) => `bands/${b}/${rest}`;
+  const OWNER = MEMBERS.nlOwner, GUEST = MEMBERS.nlGuest;
+  const seedOne = async (pathStr, data) => testEnv.withSecurityRulesDisabled(async (ctx) => { await ctx.firestore().doc(pathStr).set(data); });
+  test('R18.1 a musician\'s phone and email: bandmates and leaders read them; guests, removed members, other bands and visitors can\'t', async () => {
+    await seedOne(P(NEON, 'memberContacts/' + A.memberId), { ph: '555-0101', em: 'a@example.test', source: 'r968' });
+    for (const who of [A, B, OWNER, MEMBERS.nlAdmin]) await assertSucceeds(dbAs(who).doc(P(NEON, 'memberContacts/' + A.memberId)).get(), who.displayName + ' reads');
+    await assertFails(dbAs(GUEST).doc(P(NEON, 'memberContacts/' + A.memberId)).get(), 'guest');
+    await assertFails(dbAs(MEMBERS.nlRemoved).doc(P(NEON, 'memberContacts/' + A.memberId)).get(), 'removed member');
+    await assertFails(dbAs(MEMBERS.vsOwner).doc(P(NEON, 'memberContacts/' + A.memberId)).get(), 'other band');
+    await assertFails(dbSignedOut().doc(P(NEON, 'memberContacts/' + A.memberId)).get(), 'signed out');
+    await assertFails(dbAs(GUEST).collection(P(NEON, 'memberContacts')).get(), 'guest lists none');
+  });
+  test('R18.2 each musician edits their own; a leader edits only a mate without an account; nothing else is stored there', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      for (const m of [A, OWNER]) await ctx.firestore().doc(paths.rosterMember(m.bandId, m.memberId)).set({ name: m.displayName, status: 'active', role: m.role, uid: m.uid });
+      await ctx.firestore().doc(paths.rosterMember(NEON, 'r968-5')).set({ name: 'Not Joined Yet', status: 'active', sample: true, r968Id: 5 });
+    });
+    await assertSucceeds(dbAs(A).doc(P(NEON, 'memberContacts/' + A.memberId)).set({ ph: '555-0199', updatedBy: A.memberId, updatedAt: 1 }));
+    await assertFails(dbAs(B).doc(P(NEON, 'memberContacts/' + A.memberId)).set({ ph: '555-0000' }), 'not someone else\'s');
+    await assertFails(dbAs(OWNER).doc(P(NEON, 'memberContacts/' + A.memberId)).set({ ph: '555-0000' }), 'a leader doesn\'t change a musician\'s own number');
+    await assertSucceeds(dbAs(OWNER).doc(P(NEON, 'memberContacts/r968-5')).set({ em: 'nj@example.test' }), 'a leader fills in a mate with no account');
+    await assertFails(dbAs(A).doc(P(NEON, 'memberContacts/' + A.memberId)).set({ ph: '1', ssn: 'x' }), 'contact fields only');
+    await assertFails(dbAs(GUEST).doc(P(NEON, 'memberContacts/' + GUEST.memberId)).get(), 'a guest can\'t even read their own entry');
+  });
+  test('R18.3 important dates: the whole band (guests too) reads them; musicians add and edit; leaders remove; other bands see nothing', async () => {
+    const d = { title: 'Band photo shoot', date: '2027-01-05', recurring: false, allDay: true };
+    await assertSucceeds(dbAs(A).doc(P(NEON, 'importantDates/i1')).set(d));
+    await assertSucceeds(dbAs(GUEST).doc(P(NEON, 'importantDates/i1')).get());
+    await assertFails(dbAs(GUEST).doc(P(NEON, 'importantDates/i2')).set(d), 'guests read only');
+    await assertFails(dbAs(A).doc(P(NEON, 'importantDates/i1')).delete(), 'members don\'t remove');
+    await assertFails(dbAs(MEMBERS.vsOwner).doc(P(NEON, 'importantDates/i1')).get(), 'other band');
+    await assertFails(dbAs(A).doc(P(NEON, 'importantDates/i3')).set({ ...d, title: '' }), 'needs a title');
+    await assertSucceeds(dbAs(OWNER).doc(P(NEON, 'importantDates/i1')).delete());
+  });
+  test('R18.4 the r968 archive is not readable or writable from the app — not even by the band\'s owner', async () => {
+    await seedOne(P(NEON, 'r968Archive/announcements__a01'), { collection: 'announcements', id: 'a01', data: { txt: 'x' } });
+    for (const who of [OWNER, MEMBERS.nlAdmin, A, GUEST, MEMBERS.vsOwner]) {
+      await assertFails(dbAs(who).doc(P(NEON, 'r968Archive/announcements__a01')).get(), who.displayName);
+      await assertFails(dbAs(who).doc(P(NEON, 'r968Archive/x')).set({ a: 1 }), who.displayName + ' write');
+    }
   });
 });

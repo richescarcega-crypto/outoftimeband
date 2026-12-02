@@ -66,11 +66,15 @@ export async function migrate(db, o) {
   const identity = { ...(o.identity || {}) };
   if (o.ownerR968Id != null && !identity[o.ownerR968Id]) identity[o.ownerR968Id] = ownerUid;   // the owner is always linked
   const joinedRoster = {};
-  for (const uid of Object.values(identity)) { const s = await db.doc(`${B}/members/${uid}`).get(); if (s.exists) joinedRoster[uid] = s.data(); else throw new Error(`identity maps to ${uid}, who isn't in the band yet`); }
+  const joinedContacts = {};
+  for (const uid of Object.values(identity)) {
+    const s = await db.doc(`${B}/members/${uid}`).get(); if (s.exists) joinedRoster[uid] = s.data(); else throw new Error(`identity maps to ${uid}, who isn't in the band yet`);
+    const c = await db.doc(`${B}/memberContacts/${uid}`).get(); if (c.exists) joinedContacts[uid] = c.data();
+  }
   const images = o.images || { images: {}, mediaDocs: [] };
   // Copied records carry the snapshot's time (not the clock), so a rerun of the same snapshot writes identical documents.
   const at = o.at || Number(o.snapshot.meta && o.snapshot.meta.at) || 0;
-  const { ops, report } = mapR968(o.snapshot, { bandId: o.bandId, bandName, ownerR968Id: o.ownerR968Id, identity, joinedRoster,
+  const { ops, report } = mapR968(o.snapshot, { bandId: o.bandId, bandName, ownerR968Id: o.ownerR968Id, identity, joinedRoster, joinedContacts,
     images: images.images, mediaDocs: images.mediaDocs.map((m) => ({ ...m, data: ownedBy(m.data, identity[o.ownerR968Id]) })),
     tagline: o.tagline, at, rosterSince: o.rosterSince, rosterHistory: o.rosterHistory });
 
