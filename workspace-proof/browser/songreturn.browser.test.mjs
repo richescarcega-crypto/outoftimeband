@@ -141,3 +141,105 @@ test('SR1 YouTube and lyrics links come back to the same band, tab, search and s
   }
   await rich.ctx.close();
 });
+
+// SR2 (Rich's Galaxy finding, 2026-12-03): Song details' YouTube control. The old bottom pill opened YouTube without
+// saying where to come back to. Now a compact red play icon beside the title passes the same return as Practice
+// recording and Lyrics. From Songs search, a setlist and a rehearsal: YouTube → back on the same song's details →
+// Back → the place it was opened from. After a resume and after Android closed the app (a reload).
+test('SR2 Song details → YouTube icon → back on the same song\'s details → Back → the same search and row, the same setlist, the same rehearsal', async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const rich = await J.phone('SR2-rich', [], null, CTX);
+  const page = rich.page;
+  await page.route('https://itunes.apple.com/**', (route) => route.fulfill({ json: { results: [] } }));
+  await J.startBand(rich, 'Rich', 'rich@example.test', BAND);
+  await page.goto(J.appUrl() + '&samples=1'); await J.homeShows(page, BAND);
+  await J.openTab(page, 'home', '#home-menu-btn');
+  await page.click('#home-menu-btn');
+  await page.locator('#home-menu-popup button', { hasText: 'Fill practice band' }).click();
+  await page.click('#app-confirm-ok');
+  await waitForToast(page, (t) => t.text.startsWith('Practice band filled'), 90000);
+  // A rehearsal with Valerie on it (Song details → Add to rehearsal…), for the rehearsal case.
+  const d = new Date(); d.setDate(d.getDate() + 3);
+  await J.addRehearsal(page, { months: d.getMonth() - new Date().getMonth() + 12 * (d.getFullYear() - new Date().getFullYear()), day: d.getDate(), title: 'Tuesday run-through' });
+  let v = await toValerie(page);
+  await v.locator('.song-lib-title, .song-title').first().click({ timeout: 3000 }).catch(() => v.click());
+  await page.waitForSelector('#song-info-modal.on .sd-add-reh');
+  await page.click('#song-info-modal .sd-add-reh');
+  await page.locator('#oot-song-pick .sp-row', { hasText: 'Tuesday run-through' }).click();
+  await waitForToast(page, (t) => /^Added to Tuesday run-through/.test(t.text));
+  await page.locator('#song-info-modal.on [aria-label="Close song details"]').first().click();
+  await page.fill('#song-search', '');
+
+  const detailsOpen = () => page.evaluate(() => { const m = document.querySelector('#song-info-modal.on'); return m ? document.getElementById('si-title').textContent.trim() : ''; });
+  const origins = {
+    songs: {
+      open: async () => { const r = await toValerie(page); await r.locator('.song-lib-title, .song-title').first().click({ timeout: 3000 }).catch(() => r.click()); },
+      check: async () => { const w = await where(page); return { ok: w.tab === 'songs' && w.search === 'e' && w.inView.some((t) => /Valerie/.test(t)), w }; }
+    },
+    setlist: {
+      open: async () => {
+        await J.openTab(page, 'sets', '#setlists-menu-btn');
+        const card = page.locator('#sll .slc', { hasText: 'Practice Set A' }).first();
+        if (!(await card.evaluate((el) => el.classList.contains('expanded-setlist-header')))) await card.click();
+        await page.waitForSelector('#sll .setlist-expanded-song');
+        await page.locator('#sll .setlist-expanded-song', { hasText: 'Valerie' }).first().locator('.setlist-expanded-info').click();
+      },
+      check: async () => { const s = await page.evaluate(() => ({ tab: (document.querySelector('.sc.on') || {}).id, open: !!document.querySelector('#sll .setlist-expanded-panel'), valerie: [...document.querySelectorAll('#sll .setlist-expanded-song')].some((r) => /Valerie/.test(r.innerText)) })); return { ok: s.tab === 'sc-sets' && s.open && s.valerie, w: s }; }
+    },
+    rehearsal: {
+      open: async () => {
+        await J.openTab(page, 'cal', '#sc-cal .dc');
+        await J.toMonth(page, d.getMonth() - new Date().getMonth() + 12 * (d.getFullYear() - new Date().getFullYear()));
+        // Right after a reload the calendar may still be loading: a tap on a still-empty day offers "add an event";
+        // a person closes it and taps again.
+        for (let i = 0; i < 6 && !(await page.locator('#cal-drawer .cal-event-detail-card:visible').count()); i++) {
+          if (await page.locator('#evm.on').count()) { await page.locator(`#evm [onclick="clM('evm')"]`).first().click(); await page.waitForTimeout(1000); }
+          await page.locator('#sc-cal .dc', { has: page.locator('.dn', { hasText: new RegExp('^' + d.getDate() + '$') }) }).first().click();
+          await page.waitForTimeout(1000);
+        }
+        await page.waitForSelector('#cal-drawer .cal-event-detail-card', { state: 'visible', timeout: 8000 }).catch(async (e) => { throw new Error('no drawer; results so far ' + JSON.stringify(results)); });
+        await page.locator('#cal-drawer .cal-event-detail-card', { hasText: 'Tuesday run-through' }).locator('.cal-event-title').first().click();
+        await page.waitForSelector('#gig-detail-modal.on .reh-song');
+        await page.locator('#gig-detail-modal .reh-song', { hasText: 'Valerie' }).first().click();
+      },
+      check: async () => { const s = await page.evaluate(() => ({ tab: (document.querySelector('.sc.on') || {}).id, reh: !!document.querySelector('#gig-detail-modal.on .reh-song-line'), title: ((document.querySelector('#gig-detail-modal.on') || {}).innerText || '').includes('Tuesday run-through') })); return { ok: s.tab === 'sc-cal' && s.reh && s.title, w: s }; }
+    }
+  };
+  const results = {};
+  for (const [from, o] of Object.entries(origins)) for (const mode of ['resume', 'cold']) {
+    await o.open();
+    await page.waitForSelector('#song-info-modal.on #si-yt-icon:not([hidden])');
+    assert.equal(await page.locator('#si-action-row #si-yt-btn:visible').count(), 0, 'the bottom YouTube pill is gone');
+    const box = await page.locator('#si-yt-icon').boundingBox();
+    // PROBE (read-only): nothing covers the icon (an earlier layout put it under ×, so a tap closed Song details).
+    assert.ok(await page.evaluate(() => { const r = document.getElementById('si-yt-icon').getBoundingClientRect(); const el = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!(el && el.closest('#si-yt-icon')); }), 'the YouTube icon is on top where a thumb taps it');
+    const asked = []; const onReq = (r) => { if (/youtube\.com/.test(r.url())) asked.push(r.url()); };
+    rich.ctx.on('request', onReq);
+    const [ext] = await Promise.all([rich.ctx.waitForEvent('page', { timeout: 5000 }), page.click('#si-yt-icon')]).catch(async (e) => { throw new Error('no YouTube page: ' + JSON.stringify(await page.evaluate(() => ({ wired: typeof document.getElementById('si-yt-icon').onclick, hidden: document.getElementById('si-yt-icon').hidden, ctx: localStorage.getItem('oot_external_return_ctx') })))); });
+    await page.waitForTimeout(400); rich.ctx.off('request', onReq);
+    await leaveApp(page); await page.waitForTimeout(1800); await ext.close();
+    if (mode === 'cold') { await page.reload(); await page.waitForTimeout(500); } else await comeBack(page);
+    // PROBE (read-only): which screen is showing, every half second after coming back.
+    const timeline = [];
+    for (let i = 0; i < 8; i++) { await page.waitForTimeout(500); timeline.push(await page.evaluate(() => ((document.querySelector('.sc.on') || {}).id || '-') + (document.querySelector('#song-info-modal.on') ? '+SD' : ''))); }
+    const details = await detailsOpen();
+    if (from === 'songs' && mode === 'resume') await shot(page, 'sr2-back-on-song-details');
+    // Back: Song details closes onto where it was opened.
+    await page.goBack({ waitUntil: 'commit' }).catch(() => {}); await page.waitForTimeout(900);
+    const after = await o.check();
+    const closed = !(await detailsOpen());
+    results[from + '-' + mode] = { timeline, asked: asked.slice(0, 1), icon: box && { w: Math.round(box.width), h: Math.round(box.height) }, details, closedByBack: closed, origin: after };
+    if (!closed) await page.locator('#song-info-modal.on [aria-label="Close song details"]').first().click().catch(() => {});
+    await J.closeOverlays(page);
+  }
+  fs.writeFileSync(path.join(OUT, 'sr2-results.json'), JSON.stringify(results, null, 2));
+  console.log('# SR2 ' + JSON.stringify(results));
+  for (const [k, r] of Object.entries(results)) {
+    assert.ok(r.asked.length, k + ': opened YouTube');
+    assert.ok(r.icon.w >= 44 && r.icon.h >= 44, k + ': the icon is a comfortable tap target ' + JSON.stringify(r.icon));
+    assert.equal(r.details, 'Valerie', k + ': back on the same song\'s details');
+    assert.ok(r.closedByBack, k + ': one Back closes Song details');
+    assert.ok(r.origin.ok, k + ': back where it was opened: ' + JSON.stringify(r.origin.w));
+  }
+  await rich.ctx.close();
+});

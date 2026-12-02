@@ -63,7 +63,7 @@ export function journeys(getServer) {
   }
   async function inviteLink(page) {
     await openTab(page, 'band', '#band-roster-menu-btn');
-    await page.click('#oot-mates-invite .oot-invite-btn');   // Mates → Invite a musician
+    await openInvite(page);   // Mates: the first-bandmate panel during setup, else Mates ⋮ → Invite a musician
     await page.click('#oot-invite .inv-create');
     await page.waitForSelector('#oot-invite .inv-link');
     const link = await page.inputValue('#oot-invite .inv-link');
@@ -184,6 +184,13 @@ export function journeys(getServer) {
   return { appUrl, phone, waitOnb, createAccount, homeShows, startBand, closeOverlays, openTab, inviteLink, join, switchBand, openBandChat, openDm, toMonth, addGig, addRehearsal, openGig };
 }
 
+/** Mates → Invite a musician: the "Invite your first bandmate" panel while it's showing (first-time setup), otherwise
+ *  Mates ⋮ → Invite a musician. Mates must be open. */
+export async function openInvite(page) {
+  if (await page.locator('#oot-mates-invite .oot-invite-btn:visible').count()) { await page.click('#oot-mates-invite .oot-invite-btn'); return; }
+  await page.click('#band-roster-menu-btn');
+  await page.locator('#band-roster-action-sheet .rm-invite').click();
+}
 /** Calendar ⋮ → Rehearsal proposals (the list and its history). A tap a musician makes; no shortcuts. */
 export async function openProposalsMenu(page) {
   await page.click('#cal-viewbar .cal-more');

@@ -35,7 +35,7 @@ import {
 import {
   configureHarness, waitForToast, isSuccess, shot, startWatchedPage, forbiddenSeen, newMusicianPage, openApp
 } from './app-page.mjs';
-import { flyerPanel, flyerDone, flyerFill, flyerShare, flyerSendToChat, flyerText as J_flyerText } from './journeys.mjs';
+import { flyerPanel, flyerDone, flyerFill, flyerShare, flyerSendToChat, flyerText as J_flyerText, openInvite } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -104,7 +104,7 @@ async function openTab(page, id, readySelector) {
 }
 async function matesMenu(page, label) {
   await openTab(page, 'band', '#band-roster-menu-btn');
-  if (label === 'Invite a musician') { await page.click('#oot-mates-invite .oot-invite-btn'); return; }   // on Mates itself, not in ⋮
+  if (label === 'Invite a musician') { await openInvite(page); return; }   // the setup panel, else Mates ⋮
   await page.click('#band-roster-menu-btn');
   await page.locator('.songs-sheet-btn', { hasText: label }).click();
 }

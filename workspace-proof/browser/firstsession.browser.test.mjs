@@ -19,7 +19,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, listDocs, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast, isSuccess } from './app-page.mjs';
-import { journeys } from './journeys.mjs';
+import { journeys, openInvite } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -88,7 +88,7 @@ test('FS1 a first-time bandleader finds every first action on screen: logo, invi
     assert.equal(await rich.page.getAttribute('#oot-band-bar .bb-mark', 'aria-label'), 'Add band logo', 'the initials are the logo button');
     await snap(rich.page, `home-${theme}`);
     await J.openTab(rich.page, 'band', '#oot-mates-invite');
-    assert.match(await rich.page.innerText('#oot-mates-invite'), /It's just you so far\. Bandmates join with their own account .*Add Contact.*Invite a musician/s);
+    assert.match(await rich.page.innerText('#oot-mates-invite'), /Invite your first bandmate.*It's just you so far\. Bandmates join with their own account .*Add Contact.*Mates ⋮ → Invite a musician.*Invite a musician/s);
     assert.ok(await inView(rich.page, '#oot-mates-invite .oot-invite-btn'), theme + ': Invite a musician visible on Mates');
     assert.ok(await contrast(rich.page, '#oot-mates-invite') >= 4.5, theme + ': Mates card readable ' + await contrast(rich.page, '#oot-mates-invite'));
     await snap(rich.page, `mates-${theme}`);
@@ -121,7 +121,7 @@ test('FS1 a first-time bandleader finds every first action on screen: logo, invi
 
   // Invite: from the visible button; copy; reopen shows the active invitation.
   await J.openTab(rich.page, 'band', '#oot-mates-invite');
-  await rich.page.click('#oot-mates-invite .oot-invite-btn');
+  await openInvite(rich.page);
   await rich.page.click('#oot-invite .inv-create');
   await rich.page.waitForSelector('#oot-invite .inv-link');
   const link = await rich.page.inputValue('#oot-invite .inv-link');
@@ -129,7 +129,7 @@ test('FS1 a first-time bandleader finds every first action on screen: logo, invi
   await waitForToast(rich.page, (t) => t.text.startsWith('Link copied') && isSuccess(t));
   assert.equal(await rich.page.evaluate(() => navigator.clipboard.readText()), link);
   await rich.page.click('#oot-invite .inv-close');
-  await rich.page.click('#oot-mates-invite .oot-invite-btn');
+  await openInvite(rich.page);
   await rich.page.waitForFunction(() => /Pending · works until/.test(document.getElementById('oot-invite').innerText), null, { timeout: 10000 });
   await rich.page.click('#oot-invite .inv-close');
 
@@ -185,9 +185,11 @@ test('FS1 a first-time bandleader finds every first action on screen: logo, invi
   // A musician joins: no invite button, no logo controls; the band's logo shows.
   const sam = await J.phone('FS1-sam', [], null, GALAXY);
   await J.join(sam, link, 'Sam Member', 'sam@example.test', 'Out of Time Preview');
-  await J.openTab(sam.page, 'band', '#oot-mates-invite');
-  assert.match(await sam.page.innerText('#oot-mates-invite'), /Ask the bandleader to send them an invitation link\./);
-  assert.equal(await sam.page.locator('#oot-mates-invite .oot-invite-btn').count(), 0);
+  await J.openTab(sam.page, 'band', '#band-roster-menu-btn');
+  assert.equal(await sam.page.locator('#oot-mates-invite').count(), 0, 'a musician gets the roster first, no invite panel');
+  await sam.page.click('#band-roster-menu-btn');
+  assert.equal(await sam.page.locator('#band-roster-action-sheet .rm-invite').count(), 0, 'and no Invite in ⋮');
+  await sam.page.click('#band-roster-action-sheet .songs-sheet-x');
   await J.openTab(sam.page, 'home', '#home-menu-btn');
   await sam.page.waitForSelector('#oot-band-bar .bb-mark img', { timeout: 15000 });
   assert.equal(await sam.page.locator('#oot-band-bar button.bb-mark').count(), 0, 'members can\'t change the logo');

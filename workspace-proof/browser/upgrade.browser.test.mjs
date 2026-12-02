@@ -113,7 +113,8 @@ async function copyBand(extra = []) {
 async function linkView(page) {
   if (!(await page.locator('#oot-r968-links .r968-row').count())) {
     await J.openTab(page, 'band', '#band-roster-menu-btn');
-    await page.click('#oot-mates-invite .oot-r968-btn');
+    await page.click('#band-roster-menu-btn');   // Mates ⋮ → Musicians from the original app
+    await page.locator('#band-roster-action-sheet .rm-r968').click();
   }
   await page.waitForSelector('#oot-r968-links .r968-row');
   await page.waitForTimeout(400);
@@ -386,7 +387,10 @@ test('UPG6 a brand-new outside band at the same address: the plain welcome, its 
     const t = await body(nova.page);
     for (const x of [FAMILIAR.title, 'Best crowd', 'Amy Eisenberg', 'Zach Dennert']) assert.ok(!t.includes(x), tab[0] + ': ' + x);
   }
-  assert.equal(await nova.page.locator('#oot-mates-invite .oot-r968-btn').count(), 0, 'no "Musicians from the original app" in a band that never had them');
+  await nova.page.click('#band-roster-menu-btn');
+  assert.equal(await nova.page.locator('#band-roster-action-sheet .rm-r968').count(), 0, 'no "Musicians from the original app" in a band that never had them');
+  assert.equal(await nova.page.locator('#oot-mates-invite .oot-invite-btn').count(), 1, 'a brand-new band gets the first-bandmate panel');
+  await nova.page.click('#band-roster-action-sheet .songs-sheet-x');
 });
 
 test('UPG7 Amy\'s improved app: the familiar gig with its flyer, the setlist, a song, the payout, Back from a tab stays in the app (returns Home)', async () => {

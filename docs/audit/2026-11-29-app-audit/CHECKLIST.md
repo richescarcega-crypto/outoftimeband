@@ -824,7 +824,7 @@ Rich uploaded Out of Time's six-person artwork to a staging band and found three
 ### Physical phone (pending — Rich's Galaxy on `oot-staging`)
 
 - [ ] **FS-P1** Tap the initials (top left) → logo chooser; add a logo; it shows in the band bar and on Home; close and reopen the app.
-- [ ] **FS-P2** Mates → **Invite a musician** (on the screen) → create → Copy or Share.
+- [ ] **FS-P2** Mates → **Invite a musician** (the first-bandmate panel during setup; afterwards Mates ⋮) → create → Copy or Share.
 - [ ] **FS-P3** Songs, Setlists, Contacts empty screens: is each first action obvious? Add one of each.
 - [ ] **FS-P4** Add Contact → tap × with the keyboard up: does it close?
 - [ ] **FS-P5** Home ⋮ → Display Mode → Light: is everything on Home, Mates, Songs and Setlists readable?
@@ -2404,3 +2404,32 @@ The migrated rehearsal band lives in local emulators, so the phone checks are th
 - **STORY-1 One upgraded-band story:** the familiar gig → its saved flyer (View) → setlist → Song details → rehearsal cue → Zach sees it → the Harbor Days split.
   - *Proof:* UPG11.
   - Also covered: the Dec 10 flyer regression (FS3), Month vs Agenda share (AG1), personal-event privacy (PRIV/AV tests), and Back (BACK, BAND1).
+
+## Rich's Galaxy findings on staging b32704c (2026-12-03)
+
+- **MATES-1 The invite panel is a first-time setup aid.**
+  - "Invite your first bandmate" (with **Dismiss**) shows only while no other musician is in the band.
+  - Once a real bandmate joins, or the band came from r968 with its roster, or the leader dismisses it, Mates opens on the roster.
+  - **Mates ⋮ → Invite a musician** is always there for owners and admins; musicians see neither.
+  - **Mates ⋮ → Musicians from the original app** is there for a migrated band.
+  - Dismissal is remembered per band on that phone (local storage). Another phone shows the panel again until a bandmate joins.
+  - Help text that pointed to the old panel now says Mates ⋮.
+  - *Proof:*
+    - FS1: first session (panel), then the musician (no panel, no Invite in ⋮);
+    - OB: Dex;
+    - CL: one Invite in ⋮;
+    - UPG6: a new band gets the panel, with no r968 entry;
+    - UPG3: migrated band, reached via Mates ⋮.
+- **SONG-YT-1 Song details' YouTube is a compact red play icon beside the title** (48 × 48 tap area, nothing covering it). It replaces the bottom pill.
+  - It passes the same return as Practice recording and Lyrics.
+  - The album-art shortcut is unchanged.
+  - *Proof:* SR2, with each case run after a resume and after Android closed the app (a reload):
+    - Songs search → title → YouTube → back on the same song's details → Back → the same search and row;
+    - the same from a setlist (Back → the same expanded setlist);
+    - the same from a rehearsal (Back → the same rehearsal's details).
+  - **Fixed while proving it:**
+    1. After a reload, an early page-show restored Setlists before the band was open. That broke the band's listeners, so no songs loaded and Song details never returned. The return now waits for the band.
+    2. One failing Setlists redraw no longer stops Song details from returning.
+    3. A rehearsal's details are reopened before the song's.
+  - **Emulated results (Chromium, Galaxy-width viewport):** all six cases pass.
+  - **Physical Galaxy retest:** not done (needs Rich's phone).

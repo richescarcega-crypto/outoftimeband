@@ -19,7 +19,7 @@
    - Rich taps **I'm the bandleader — create our band** → Out of Time.
    - Rich runs the copy (MIGRATION-R968.md).
    - Home shows the original logo, catchphrase and group photo.
-4. **Rich sends each musician their own link** from **Mates → Musicians from the original app → Invite Amy**. The link keeps the familiar address (`…/outoftimeband/?join=…`).
+4. **Rich sends each musician their own link** from **Mates ⋮ → Musicians from the original app → Invite Amy**. The link keeps the familiar address (`…/outoftimeband/?join=…`).
 5. **The returning musician** opens the link → **"Rich Escarcega invited you to Out of Time as Amy Eisenberg Ritz…"** → creates an account → Join → **"Are you Amy Eisenberg Ritz?"** → Yes. Their saved Light mode is still on (UPG3).
 6. **Rich confirms** in the same view (**Yes, that's Amy** or **Not them**).
 7. **The next copy run** (`--identity-from-band`) moves the musician's earlier direct messages, notes and votes to their account (UPG4).

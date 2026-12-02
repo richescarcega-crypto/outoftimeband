@@ -26,7 +26,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast } from './app-page.mjs';
-import { journeys, editFromCard } from './journeys.mjs';
+import { journeys, editFromCard, openInvite } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -94,7 +94,7 @@ async function toBand(page, name) {
 /** Mates → Invite a musician → who it's for → Create → the link. */
 async function invite(page, forName) {
   await J.openTab(page, 'band', '#band-roster-menu-btn');
-  await page.click('#oot-mates-invite .oot-invite-btn');
+  await openInvite(page);
   await page.waitForSelector('#oot-invite .inv-create');
   await page.fill('#oot-invite .inv-for', forName);
   await page.click('#oot-invite .inv-create');
@@ -149,7 +149,7 @@ async function rm1(sender) {
   const bandId = Object.entries(await listDocs(testEnv, 'bands')).find(([, b]) => b.name === 'Fictional Fridays')[0];
   // Pending → Accepted.
   await J.openTab(page, 'band', '#band-roster-menu-btn');
-  await page.click('#oot-mates-invite .oot-invite-btn');
+  await openInvite(page);
   await page.waitForSelector('#oot-invite .inv-row[data-status="accepted"]');
   const rows = await inviteRows(page);
   assert.ok(rows.some((r) => /^accepted: Accepted by Dana · .+ · for Dana \(drums\)/.test(r)), rows.join(' | '));
@@ -160,7 +160,7 @@ async function rm1(sender) {
   await page.click('#oot-invite .inv-create');
   await page.waitForSelector('#oot-invite .inv-link');
   await page.click('#oot-invite .inv-close');
-  await page.click('#oot-mates-invite .oot-invite-btn');
+  await openInvite(page);
   await page.locator('#oot-invite .inv-row[data-status="pending"]', { hasText: 'Wrong person' }).locator('.inv-revoke').click();
   assert.match(await page.innerText('#app-confirm'), /Cancel the invitation for Wrong person\?/);
   await page.click('#app-confirm-ok');

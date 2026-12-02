@@ -248,6 +248,11 @@ async function imageDiff(fileA, fileB) {
 test('MIG3 the band uses what moved (Rich): the familiar gig → its setlist (order, the break) → a song\'s links; the saved r968 flyer, the gig moved, the flyer revised with the original kept; logo, catchphrase, Home photo framing; portraits on Mates and beside a message; a payout against r968', async () => {
   const page = S.rich.page, B = S.band, src = S.snap.collections, G1 = S.ids.G1;
   await page.reload(); await J.homeShows(page, BAND);
+  // r968's announcement came across and sits at the top of Home (as in r968), which shortens the photo panel.
+  // Rich hides it (×, for him only) before the photo framing is compared like for like.
+  await page.waitForSelector('#announce-card .ann-b-card', { timeout: 15000 });
+  await page.click('#announce-card .ann-b-x');
+  await page.waitForFunction(() => !document.querySelector('#announce-card .ann-b-card'));
   // Images: r968's logo, catchphrase and Home photo.
   await page.waitForSelector('#oot-band-logo[src^="data:image"]', { timeout: 20000 });
   await page.waitForSelector('#oot-home-photo .oot-home-photo-img[src^="data:image"]', { timeout: 20000 });

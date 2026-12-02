@@ -18727,6 +18727,13 @@ body.light #whats-new-skip-pill{
 .r968-row .r968-attn{font-size:12px;color:#ffb36b;margin-top:3px;}
 .r968-row .onb-primary,.r968-row .onb-secondary{margin-top:7px;padding:8px 10px;font-size:13px;}
 .oot-r968-btn{margin-top:8px;}
+#song-info-modal .si-title-row{display:flex;align-items:center;gap:2px;min-width:0;}
+#song-info-modal .si-title-row #si-title{min-width:0;}
+#song-info-modal .moh #si-yt-icon{position:static !important;top:auto !important;right:auto !important;flex:0 0 auto;width:48px !important;height:48px !important;margin:-8px 0 -8px 0 !important;padding:0 !important;border:0 !important;border-radius:50% !important;background:transparent !important;box-shadow:none !important;display:inline-flex !important;align-items:center;justify-content:center;cursor:pointer;pointer-events:auto !important;}
+#song-info-modal .moh #si-yt-icon[hidden]{display:none !important;}
+#si-yt-icon:focus-visible{outline:2px solid #f5c518;outline-offset:2px;}
+body.oot-band-mode #si-action-row #si-yt-btn{display:none !important;}
+.oot-invite-dismiss{min-height:36px;padding:4px 12px;border-radius:18px;border:1px solid rgba(138,168,214,.55);background:transparent;color:inherit;font-size:12.5px;cursor:pointer;}
 #oot-sugg .sg-card,#oot-ann .ann-sheet{max-height:86vh;overflow-y:auto;}
 .sg-row,.ann-row{padding:10px 0;border-top:1px solid rgba(255,255,255,.08);font-size:13px;}
 .sg-row .sg-by{font-size:12px;color:#9fb3cc;margin-top:2px;}
@@ -19775,7 +19782,7 @@ body.oot-band-mode #sc-home .hero-tagline{font-family:'Russo One',sans-serif;fon
   <div class="mo">
     <div class="moh" style="position:sticky;top:-18px;background:var(--n2);z-index:5;margin:-18px -14px 12px -14px;padding:14px 14px 10px 14px;border-bottom:1px solid var(--n3);align-items:flex-start;">
       <div style="flex:1;min-width:0;">
-        <div class="mot" id="si-title" style="white-space:normal;line-height:1.15;">Song Info</div>
+        <div class="si-title-row"><div class="mot" id="si-title" style="white-space:normal;line-height:1.15;">Song Info</div><button type="button" id="si-yt-icon" hidden aria-label="Play on YouTube" title="Play on YouTube"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"><rect x="1.5" y="5" width="21" height="14" rx="4" fill="#ff0000"/><polygon points="10,9 16,12 10,15" fill="#fff"/></svg></button></div>
         <div id="si-artist-display" style="font-size:14px;color:#f5c518;margin-top:4px;font-family:'Exo 2',sans-serif;font-weight:400;"></div>
       </div>
       <button type="button" id="si-more" class="oot-pop-kebab" aria-label="Song options" aria-haspopup="menu" aria-expanded="false" onclick="event.stopPropagation();_ootSongMore(this)" style="margin-right:6px;flex-shrink:0;">&#8942;</button>
@@ -27325,8 +27332,33 @@ function _restoreExternalOpenOverlays(ctx){
           openSongResources(ctx.songResourceId);
           return;
         }
+        if(id === 'gig-detail-modal' && ctx.gigDetailId){
+          var tries2 = 0;
+          (function openEventWhenLoaded(){
+            var ev = (typeof events !== 'undefined' ? events : []).find(function(e){ return String(e.id) === String(ctx.gigDetailId); });
+            if(ev){
+              if(!document.querySelector('#gig-detail-modal.on')){ if(ev.type === 'rehearsal' && typeof _r382OpenRehearsalDetails === 'function') _r382OpenRehearsalDetails(ev); else if(typeof showGigDetail === 'function') showGigDetail(ev.id); }
+              return;
+            }
+            if(++tries2 < 40) setTimeout(openEventWhenLoaded, 250);
+          })();
+          return;
+        }
         if(id === 'song-info-modal' && ctx.songInfoId && typeof showSongInfo === 'function'){
-          showSongInfo(ctx.songInfoId);
+          // After Android closed the app (a reload), the band's songs may arrive after the first restore passes:
+          // wait for this song, then open its details once (ids compared as text: they may come back as numbers).
+          var tries = 0;
+          (function openWhenLoaded(){
+            var song = (typeof library !== 'undefined' ? library : []).find(function(x){ return String(x.id) === String(ctx.songInfoId); });
+            // Opened from a rehearsal: its details first, so Back closes Song details onto them.
+            var waitEvent = ctx.gigDetailId && !document.querySelector('#gig-detail-modal.on');
+            if(song && !waitEvent){
+              var on = document.querySelector('#song-info-modal.on');
+              if(!on || String(editingSongId) !== String(song.id)) showSongInfo(song.id);
+              return;
+            }
+            if(++tries < 40) setTimeout(openWhenLoaded, 250);
+          })();
           return;
         }
         if(id === 'votes-modal'){
@@ -27370,7 +27402,11 @@ function _ootExternalPutSearchBack(ctx){
     if(ctx && ctx.tab === 'songs' && q && ctx.songSearch && q.value !== ctx.songSearch) q.value = ctx.songSearch;
   } catch(e){}
 }
+function _ootBandNotOpenYet(){ try { return _ootAccountsEnabled() && !(OOT_ONB && OOT_ONB.appStarted); } catch(e){ return false; } }
 function _restoreExternalReturnContext(reason){
+  // Accounts: an early pageshow/focus after a reload comes before the band is open. Restoring then would draw
+  // Setlists without the band (and break its listeners); keep the return for the band's own start (initApp).
+  if(_ootBandNotOpenYet()) return false;
   var ctx = _consumeExternalReturnContext(reason);
   if(!ctx) return false;
   if(!_ootExternalCtxForThisBand(ctx)) return false;
@@ -27395,7 +27431,9 @@ function _restoreExternalReturnContext(reason){
         try {
           if(!window._ootExternalRestoreLockUntil || Date.now() > window._ootExternalRestoreLockUntil) return;
           if(ctx.expandedSetlistId) window._expandedSetlistId = ctx.expandedSetlistId;
-          if(ctx.tab === 'sets' && typeof rSets === 'function' && (!ctx.setsViewState || ctx.setsViewState === 'list')) rSets();
+          // Each step on its own: right after a reload the Setlists redraw can fail (its data isn't there yet),
+          // and that must not stop Song details from coming back.
+          try { if(ctx.tab === 'sets' && typeof rSets === 'function' && (!ctx.setsViewState || ctx.setsViewState === 'list')) rSets(); } catch(e){}
           _ootExternalPutSearchBack(ctx);
           if(ctx.tab === 'songs' && typeof rLib === 'function') rLib();
           if(ctx.tab === 'songs' && document.getElementById('sc-songs')) document.getElementById('sc-songs').scrollTop = Number(ctx.songsScroll || 0);
@@ -27405,6 +27443,9 @@ function _restoreExternalReturnContext(reason){
         } catch(e){}
       }, delay);
     });
+    // Song details (its YouTube, Practice recording or Lyrics): reopen it once the song is loaded, whatever
+    // the restore windows do — after a reload the band's songs can take longer than those windows.
+    if(ctx.externalKind === 'song-info') setTimeout(function(){ try { _restoreExternalOpenOverlays({ openOverlays: ctx.openOverlays || ['song-info-modal'], songInfoId: ctx.songInfoId, gigDetailId: ctx.gigDetailId }); } catch(e){} }, 400);
     return true;
   } catch(e){ return true; }
 }
@@ -27414,6 +27455,7 @@ function _restoreExternalReturnContext(reason){
 // return-stabilization window.  This is intentionally not general state
 // persistence; it only exists after an app-launched external URL was consumed.
 function _reapplyLastExternalReturnContext(reason){
+  if(_ootBandNotOpenYet()) return false;
   try {
     var ctx = window._ootLastExternalRestoreContext || null;
     if(!ctx || !ctx.at) return false;
@@ -27436,7 +27478,9 @@ function _reapplyLastExternalReturnContext(reason){
           if(ctx.expandedSetlistId) window._expandedSetlistId = ctx.expandedSetlistId;
           if(ctx.setsViewState && typeof setsViewState !== 'undefined') setsViewState = ctx.setsViewState;
           if(ctx.activeSetlistId && typeof aSL !== 'undefined') aSL = ctx.activeSetlistId;
-          if(ctx.tab === 'sets' && typeof rSets === 'function' && (!ctx.setsViewState || ctx.setsViewState === 'list')) rSets();
+          // Each step on its own: right after a reload the Setlists redraw can fail (its data isn't there yet),
+          // and that must not stop Song details from coming back.
+          try { if(ctx.tab === 'sets' && typeof rSets === 'function' && (!ctx.setsViewState || ctx.setsViewState === 'list')) rSets(); } catch(e){}
           _ootExternalPutSearchBack(ctx);
           if(ctx.tab === 'songs' && typeof rLib === 'function') rLib();
           if(ctx.tab === 'songs' && document.getElementById('sc-songs')) document.getElementById('sc-songs').scrollTop = Number(ctx.songsScroll || 0);
@@ -31622,7 +31666,7 @@ function _ootOnbAwaitInvite(){
   var u = OOT_ONB.user;
   var card = _ootOnbScreen('await-invite', 'Now open your invitation link',
     '<p class="onb-muted">You\'re signed in as ' + _ootOnbEsc(u.email || '') + '. To join your band, open the invitation link your bandleader sent you (text or email) on this phone.</p>' +
-    _ootOnbHelp('No link?', 'Ask your bandleader to send one from <b>Mates → Musicians from the original app</b>. Links last ' + window.OOT_BAND_SETUP.INVITE_DAYS + ' days.') +
+    _ootOnbHelp('No link?', 'Ask your bandleader to send one from <b>Mates ⋮ → Musicians from the original app</b>. Links last ' + window.OOT_BAND_SETUP.INVITE_DAYS + ' days.') +
     '<button class="onb-secondary onb-new-band" type="button">I\'m the bandleader — create our band</button>' +
     '<button class="onb-link onb-signout" type="button">Sign out (' + _ootOnbEsc(u.email || '') + ')</button>');
   card.querySelector('.onb-signout').onclick = _ootAccountSignOut;
@@ -31776,7 +31820,7 @@ function _ootOnbEnterBand(bandId, membership, bandName, info){
   try { if(OOT_ONB.user) window.OOT_BAND_SETUP.myBands(db, OOT_ONB.user.uid).then(function(bands){ OOT_ONB.bands = bands; try { _ootRenderBandBar(); } catch(e){} try { _ootDraftsForgetLostBands(); } catch(e){} try { _ootListenNotices(); _ootRenderNoticeBadges(); } catch(e){} }, function(){}); } catch(e){}
   if(info.claimed) setTimeout(function(){ toast('You joined ' + bandName + '. Your bandleader will confirm you\'re ' + info.claimed + '; your earlier messages and notes come to your account after that.', {tone:'success', duration:7000}); }, 600);
   else if(info.claimTaken) setTimeout(function(){ toast('You joined ' + bandName + '. Someone already said they\'re ' + info.claimTaken + ' — your bandleader will sort it out.', {tone:'info', duration:7000}); }, 600);
-  else if(info.created) setTimeout(function(){ toast('Welcome to ' + bandName + '! Invite your bandmates from Mates → Invite a musician.', {tone:'success', duration:6000}); }, 600);
+  else if(info.created) setTimeout(function(){ toast('Welcome to ' + bandName + '! Invite your first bandmate from Mates.', {tone:'success', duration:6000}); }, 600);
   else if(info.joined) setTimeout(function(){ toast('You joined ' + bandName + '.', {tone:'success', duration:4000}); }, 600);
 }
 function _ootAccountSignOut(){
@@ -31792,6 +31836,12 @@ function _ootOpenBandChooser(){
 }
 
 // ── Invite a musician (Mates ⋮) ──
+/** First-time setup: nobody else in the band yet (no real bandmate, no musicians moved from r968) and not dismissed. */
+function _ootInviteSetupStage(){
+  try { if(localStorage.getItem('oot_invite_panel_dismissed:' + _ootBandIdNow()) === '1') return false; } catch(e){}
+  var others = (typeof members !== 'undefined' ? members : []).filter(function(m){ return String(m.id) !== String(ME) && (m.status || 'active') === 'active' && (!m.sample || m.r968Id != null); });
+  return others.length === 0;
+}
 function _ootCanInvite(){ var r = _ootMyBandRole(); return r === 'owner' || r === 'admin'; }
 function _ootOpenInviteSheet(tries){
   if(!_ootIsBandMode()){ toast('Send Invite coming soon', {tone:'info'}); return; }
@@ -40400,7 +40450,7 @@ function _r382OpenRehearsalDetails(ev){
       var cues = (_getAgenda(ev.id).cues) || {};
       sd.innerHTML = d.songs.map(function(t, i){ var lib = _ootSongFor(t); var cue = cues[t] || '';
         return '<div class="reh-song-line">' + (lib ? '<button type="button" class="reh-song" data-i="' + i + '">' + _ootE(t) + '</button>' : '<span>' + _ootE(t) + '</span>') + (cue ? '<span class="reh-cue">' + _ootE(cue) + '</span>' : '') + '</div>'; }).join('');
-      sd.querySelectorAll('.reh-song').forEach(function(btn){ btn.onclick = function(e){ e.stopPropagation(); var lib = _ootSongFor(d.songs[+btn.getAttribute('data-i')]); if(lib) _ootOpenSong(lib.id, 'rehearsal'); }; });
+      sd.querySelectorAll('.reh-song').forEach(function(btn){ btn.onclick = function(e){ e.stopPropagation(); var lib = _ootSongFor(d.songs[+btn.getAttribute('data-i')]); if(lib) _ootOpenSong(lib.id, 'rehearsal', ev.id); }; });
     }
   } catch(e){}
   _ootEditorCtx = null;
@@ -45609,8 +45659,11 @@ function toggleBandRosterMenu(ev){
       '</div>' +
     '</div>';
 
-  // Private bands: bandmates join by invitation (the Invite a musician button on Mates itself), so no Add Member
-  // and no second Invite here.
+  // Private bands: bandmates join by invitation (Invite a musician, for owners and admins), so no Add Member.
+  if(_ootIsBandMode() && _ootCanInvite()){
+    var ib = btn('Invite a musician', 'Send a link by text or email to join ' + _ootE(_ootBandName()), '✉', function(){ _ootOpenInviteSheet(); }); ib.classList.add('rm-invite'); sheet.appendChild(ib);
+    if(_ootR968Roster().length){ var rb = btn('Musicians from the original app', 'Who is linked, who needs an invitation or your confirmation', '↺', function(){ _ootOpenR968Links(); }); rb.classList.add('rm-r968'); sheet.appendChild(rb); }
+  }
   if(!_ootIsBandMode()) sheet.appendChild(btn('Add Member', 'Create a new band member profile', '+', function(){ if(typeof opM === 'function') opM('mm'); }));
   sheet.appendChild(btn('Export Contacts', 'Send or download members and contacts as a contacts file (.vcf)', '⇧', function(){ if(typeof exportContactsVCF === 'function') exportContactsVCF(); }));
   if(_ootIsBandMode()){
@@ -45715,20 +45768,17 @@ function rBand() {
   el.innerHTML = '';
   var countEl = document.getElementById('ml-count');
   if(countEl) countEl.textContent = members.length ? ('— ' + members.length + ' member' + (members.length===1?'':'s')) : '';
-  // Private bands: inviting is visible right here (the one place for it).
-  if(_ootIsBandMode()){
+  // Private bands, first-time setup only: a prominent "Invite your first bandmate" until a real bandmate joins
+  // (or the band came from r968 with its roster) or the leader dismisses it. After that the roster comes first;
+  // Mates ⋮ → Invite a musician stays for owners and admins.
+  if(_ootIsBandMode() && _ootCanInvite() && _ootInviteSetupStage()){
     var inv = document.createElement('div'); inv.className = 'oot-first'; inv.id = 'oot-mates-invite';
-    var alone = members.filter(function(m){ return (m.status || 'active') === 'active'; }).length <= 1;
-    if(_ootCanInvite()){
-      inv.innerHTML = (alone ? '<b>It\'s just you so far.</b> ' : '') + 'Bandmates join with their own account and see the schedule, setlists and chat. <span class="onb-muted" style="display:block;margin-top:4px">To save a venue, sound tech or promoter\'s details without them joining, open <b>Contacts</b> below and tap <b>+ Add Contact</b>.</span>' +
-        '<button type="button" class="onb-primary oot-invite-btn">Invite a musician</button>';
-      inv.querySelector('.oot-invite-btn').onclick = function(){ _ootOpenInviteSheet(); };
-      if(_ootR968Roster().length){
-        var rb = document.createElement('button'); rb.type = 'button'; rb.className = 'onb-secondary oot-r968-btn'; rb.textContent = 'Musicians from the original app';
-        rb.onclick = function(){ _ootOpenR968Links(); };
-        inv.appendChild(rb);
-      }
-    } else inv.innerHTML = 'Want someone added to ' + _ootE(_ootBandName()) + '? Ask the bandleader to send them an invitation link.';
+    inv.innerHTML = '<div style="display:flex;align-items:flex-start;gap:8px"><b style="flex:1">Invite your first bandmate</b><button type="button" class="oot-invite-dismiss" aria-label="Dismiss: invite later from Mates ⋮">Dismiss</button></div>' +
+      '<div style="margin-top:4px">It\'s just you so far. Bandmates join with their own account and see the schedule, setlists and chat.</div>' +
+      '<span class="onb-muted" style="display:block;margin-top:4px">To save a venue, sound tech or promoter\'s details without them joining, open <b>Contacts</b> below and tap <b>+ Add Contact</b>. Later, invite from <b>Mates ⋮ → Invite a musician</b>.</span>' +
+      '<button type="button" class="onb-primary oot-invite-btn">Invite a musician</button>';
+    inv.querySelector('.oot-invite-btn').onclick = function(){ _ootOpenInviteSheet(); };
+    inv.querySelector('.oot-invite-dismiss').onclick = function(){ try { localStorage.setItem('oot_invite_panel_dismissed:' + _ootBandIdNow(), '1'); } catch(e){} rBand(); toast('Invite anyone later from Mates ⋮ → Invite a musician.', {tone:'info', duration:4500}); };
     el.appendChild(inv);
   }
   members.forEach(function(m, idx){
@@ -46082,7 +46132,7 @@ function rContacts() {
   el.innerHTML='';
   if(!contacts.length){
     el.innerHTML = _ootIsBandMode()
-      ? '<div class="oot-first" data-contacts-state="empty"><b>No contacts yet.</b> Venues, sound techs, promoters — people you call. Contacts don\'t join the band; to add a bandmate, use <b>Invite a musician</b> above. Tap <b>+ Add Contact</b> to save one.</div>'
+      ? '<div class="oot-first" data-contacts-state="empty"><b>No contacts yet.</b> Venues, sound techs, promoters — people you call. Contacts don\'t join the band; to add a bandmate, use <b>Mates ⋮ → Invite a musician</b>. Tap <b>+ Add Contact</b> to save one.</div>'
       : '<div style="color:#aaa;font-style:italic;padding:8px;font-size:13px;">No contacts yet.</div>';
     return;
   }
@@ -47017,6 +47067,7 @@ function showAddSongForm(){
   // Hide YouTube and Delete buttons in add-new mode (no song to act on yet)
   var ytBtn = document.getElementById('si-yt-btn');
   if(ytBtn) ytBtn.style.display = 'none';
+  var ytIcon0 = document.getElementById('si-yt-icon'); if(ytIcon0) ytIcon0.hidden = true;
   _ootSongEditorMode('add');
   // Reset keys toggle
   var toggle = document.getElementById('si-keys-toggle');
@@ -47698,11 +47749,21 @@ function _ootSongMore(btn){
  * One song screen everywhere (Songs, a setlist, a rehearsal): Song details. `from` names where it was opened
  * from; the screen is an overlay, so Back closes it and leaves that place exactly as it was.
  */
-function _ootOpenSong(id, from){
+function _ootOpenSong(id, from, eventId){
   var s = library.find(function(x){ return String(x.id) === String(id); });
   if(!s){ toast('That song isn\'t in the band\'s Songs any more.', {tone:'info'}); return; }
+  window._ootSongFromEventId = (from === 'rehearsal' && eventId != null) ? String(eventId) : '';
   try { document.getElementById('song-info-modal').setAttribute('data-from', from || 'songs'); } catch(e){}
   showSongInfo(s.id);
+}
+/** Where an outside link from Song details comes back to: this song's details, over where they were opened
+ *  (the tab; a rehearsal's details when opened from a rehearsal). */
+function _ootSongInfoReturn(s){
+  var tab = (document.querySelector('.sc.on') || {}).id ? document.querySelector('.sc.on').id.replace(/^sc-/, '') : 'songs';
+  var ret = {externalKind:'song-info', tab: tab, openOverlays:['song-info-modal'], songInfoId: s.id, restoreAfterMs:1200};
+  var evId = window._ootSongFromEventId || '';
+  if(evId && document.querySelector('#gig-detail-modal.on')){ ret.gigDetailId = evId; ret.openOverlays = ['gig-detail-modal', 'song-info-modal']; }
+  return ret;
 }
 /** The library song for a setlist row or an agenda line (by id, else by title). */
 function _ootSongFor(ref){
@@ -47726,7 +47787,7 @@ function _ootSongSummary(s, det){
       (practice ? '<button type="button" class="sd-practice">▶ Practice recording</button>' : '<button type="button" class="sd-practice" disabled title="Add the band\'s recording in Practice link below">▶ No practice recording yet</button>') +
       '<button type="button" class="sd-lyrics">♪ ' + (lyrics ? 'Lyrics' : 'Find lyrics') + '</button></div>' +
     '<div class="sd-adds"><button type="button" class="sd-add-setlist">＋ Add to setlist…</button><button type="button" class="sd-add-reh">＋ Add to rehearsal…</button></div>';
-  var ret = {externalKind:'song-info', tab: (document.querySelector('.sc.on') || {}).id ? document.querySelector('.sc.on').id.replace(/^sc-/, '') : 'songs', openOverlays:['song-info-modal'], songInfoId: s.id, restoreAfterMs:1200};
+  var ret = _ootSongInfoReturn(s);
   box.querySelector('.sd-practice').onclick = function(){ if(practice) _openExternalUrl(practice, ret); };
   box.querySelector('.sd-lyrics').onclick = function(){ _openExternalUrl(lyrics || _songResourceSearchUrl('lyrics', s, det), ret); };
   box.querySelector('.sd-add-setlist').onclick = function(){ _ootAddSongToSetlist(s); };
@@ -47812,6 +47873,17 @@ function showSongInfo(id) {
     ytBtn.onclick = function(){
       var url = savedYt || ('https://www.youtube.com/results?search_query='+encodeURIComponent(ytQuery));
       _openExternalUrl(url);  // r48b
+    };
+  }
+  // Private bands: a compact red play icon beside the title (replaces the bottom pill). It passes where to come
+  // back to, like Practice recording and Lyrics: this song's details, over the place they were opened from.
+  var ytIcon = document.getElementById('si-yt-icon');
+  if(ytIcon){
+    ytIcon.hidden = !_ootIsBandMode();
+    ytIcon.onclick = function(e){
+      if(e) e.stopPropagation();
+      var url = savedYt || ('https://www.youtube.com/results?search_query='+encodeURIComponent(ytQuery));
+      _openExternalUrl(url, _ootSongInfoReturn(s));
     };
   }
   _ootSongEditorMode('edit');
@@ -50088,6 +50160,9 @@ if(_ootAccountsEnabled() && window.OOT_BAND_SETUP){
   function _handleLifecycleReturn(reason){
     if(typeof _ootShareSheetActive === 'function' && _ootShareSheetActive()) return;
     setTimeout(function(){
+      // Accounts: before the band is open (sign-in, band loading) there is nothing to restore or reset yet;
+      // the band's start (initApp) restores the return itself.
+      try { if(typeof _ootBandNotOpenYet === 'function' && _ootBandNotOpenYet()) return; } catch(e){}
       try {
         if(typeof _restoreExternalReturnContext === 'function' && _restoreExternalReturnContext(reason)) return;
       } catch(e){}

@@ -223,11 +223,10 @@ test('CL1 cleanup: the rehearsal day card, Details and the editor; gigs alike; C
   await page.waitForSelector('#contact-modal.on #ct-name');
   assert.equal(await page.innerText('#contact-save-btn'), 'Save changes');
   await page.locator('#contact-modal.on [onclick*="clM"]').first().click().catch(() => phoneBack(page));
-  // Mates ⋮: no second Invite, no Add Member that can't work here.
+  // Mates ⋮: Invite a musician (always there for leaders; the big panel is only a first-time setup aid), no Add Member.
   await page.click('#band-roster-menu-btn');
   const matesItems = await page.$$eval('.songs-sheet-btn-label', (els) => els.map((e) => e.textContent.trim()));
-  assert.ok(!matesItems.includes('Invite a musician') && !matesItems.includes('Add Member'), JSON.stringify(matesItems));
-  assert.equal(await page.locator('#oot-mates-invite .oot-invite-btn').count(), 1, 'Invite a musician: once, on Mates');
+  assert.ok(matesItems.filter((x) => x === 'Invite a musician').length === 1 && !matesItems.includes('Add Member'), JSON.stringify(matesItems));
   await phoneBack(page);
 
   // ── 7. Songs: the editor's one Save; single-song Delete in its ⋮; bulk delete stays in the Songs ⋮ ──

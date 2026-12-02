@@ -17,6 +17,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
+import { openInvite } from './journeys.mjs';
 import {
   PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, seed, listDocs, loadRules, composeBrowserRules
 } from './emulator-helpers.mjs';
@@ -92,7 +93,7 @@ async function openTab(page, id, readySelector) {
 }
 async function inviteLink(page) {
   await openTab(page, 'band', '#band-roster-menu-btn');
-  await page.click('#oot-mates-invite .oot-invite-btn');   // Mates → Invite a musician (once on the screen, not also in ⋮)
+  await openInvite(page);   // Mates → Invite a musician (once on the screen, not also in ⋮)
   await page.waitForSelector('#oot-invite .inv-create');
   await page.click('#oot-invite .inv-create');
   await page.waitForSelector('#oot-invite .inv-link');
@@ -190,8 +191,7 @@ test('OB1 Rich and Mary each start a band from a blank phone; Rich invites his d
   await rich.page.click('#tb-band');
   await rich.page.waitForFunction(() => /Dex Drums/.test(document.getElementById('sc-band').innerText), null, { timeout: 15000 });
   await openTab(dex.page, 'band', '#band-roster-menu-btn');
-  assert.equal(await dex.page.locator('#oot-mates-invite .oot-invite-btn').count(), 0, 'no Invite button for a member');
-  assert.match(await dex.page.innerText('#oot-mates-invite'), /Ask the bandleader to send them an invitation link/);
+  assert.equal(await dex.page.locator('#oot-mates-invite').count(), 0, 'no invite panel for a member: the roster comes first');
   await dex.page.click('#band-roster-menu-btn');
   assert.equal(await dex.page.locator('.songs-sheet-btn', { hasText: 'Invite a musician' }).count(), 0, 'and none in ⋮');
   await dex.page.goBack({ waitUntil: 'commit' }).catch(() => {}); await dex.page.waitForTimeout(600);

@@ -19,6 +19,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, seed, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast, isSuccess, shot } from './app-page.mjs';
+import { openInvite } from './journeys.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '../..');
@@ -132,7 +133,7 @@ test('SB2 on the staging build: create a band, tap Mates at once (stays), invite
   await rich.page.waitForTimeout(3000);
   assert.equal(await onTab(rich.page, 'band'), true, 'still on Mates 3 s after an immediate tap');
   // Invite.
-  await rich.page.click('#oot-mates-invite .oot-invite-btn');
+  await openInvite(rich.page);
   await rich.page.click('#oot-invite .inv-create');
   await rich.page.waitForSelector('#oot-invite .inv-link');
   const link = await rich.page.inputValue('#oot-invite .inv-link');

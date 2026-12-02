@@ -21,7 +21,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast } from './app-page.mjs';
-import { journeys } from './journeys.mjs';
+import { journeys, openInvite } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -90,7 +90,7 @@ test('CC1 chat read status (no sample mates), reactions both ways, a seen DM, Ba
 
   // ── Invitation, on its own: Share… gives the phone a link and a sentence, never a file ──
   await J.openTab(page, 'band', '#band-roster-menu-btn');
-  await page.click('#oot-mates-invite .oot-invite-btn');
+  await openInvite(page);
   await page.click('#oot-invite .inv-create');
   await page.waitForSelector('#oot-invite .inv-link');
   const link = await page.inputValue('#oot-invite .inv-link');
