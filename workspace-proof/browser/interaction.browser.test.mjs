@@ -179,7 +179,15 @@ test('IX1–IX3 interaction pass: ⋮ menus everywhere; Proposal Status → Edit
   await J.openTab(page, 'cal', '#sc-cal .dc');
   await J.toMonth(page, monthsFrom(T));
   const cellAt = await center(page.locator('#sc-cal .dc', { has: page.locator('.dn', { hasText: new RegExp('^' + T.getDate() + '$') }) }).first());
-  rows.push(await menuCheck(page, 'Calendar ⋮ (pop-up)', '#cal-viewbar .cal-more', '#cal-more-menu', cellAt));
+  // The outside tap: a date cell the open menu doesn't cover (a tap on the menu itself chooses an item).
+  const outsideCell = async () => page.evaluate((fallback) => {
+    const m = document.getElementById('cal-more-menu'); const mb = m ? m.getBoundingClientRect() : null;
+    const cells = Array.from(document.querySelectorAll('#sc-cal .dc')).map((c) => c.getBoundingClientRect()).filter((b) => b.width > 20 && b.top > 0 && b.bottom < innerHeight - 60);
+    const free = mb ? cells.filter((b) => b.right < mb.left - 4 || b.left > mb.right + 4 || b.bottom < mb.top - 4 || b.top > mb.bottom + 4) : cells;
+    const b = free.find((x) => x.top > (mb ? mb.top : 0)) || free[0];
+    return b ? { x: b.left + b.width / 2, y: b.top + b.height / 2, box: { x: b.left, y: b.top, width: b.width, height: b.height } } : fallback;
+  }, cellAt);
+  rows.push(await menuCheck(page, 'Calendar ⋮ (pop-up)', '#cal-viewbar .cal-more', '#cal-more-menu', outsideCell));
   // An item runs once and closes the menu.
   await page.tap('#cal-viewbar .cal-more');
   await page.tap('#cal-more-menu [data-k="proposals"]');
