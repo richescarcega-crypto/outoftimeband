@@ -23,7 +23,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast } from './app-page.mjs';
-import { journeys, openProposalsMenu } from './journeys.mjs';
+import { journeys, openProposalsMenu, agendaFilter, shareSchedule } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -161,7 +161,7 @@ test('SH1 Calendar ⋮ and the open-proposals circle (one open → its status); 
   // 2. Agenda: one Share button, no ⋮; the last event fully visible and tappable without the old bars.
   await agenda(page);
   assert.equal(await page.locator('#cal-agenda .ag-menu').count(), 0, 'no ⋮ (its Filter Events duplicated the chips)');
-  assert.equal(await page.innerText('#cal-agenda .ag-share'), '⇧ Share band schedule');
+  assert.equal(await page.locator('#cal-agenda .ag-share').count(), 0, 'no standalone Share button: it is in Calendar ⋮');
   const lastOk = () => page.evaluate(() => { const l = document.querySelector('#cal-agenda .ag-list'); const rows = l.querySelectorAll('.ag-row'); const r = rows[rows.length - 1].getBoundingClientRect(); const L = l.getBoundingClientRect(); const t = document.getElementById('tabs').getBoundingClientRect().top; const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return r.bottom <= L.bottom + 1 && r.bottom <= t + 1 && rows[rows.length - 1].contains(hit); });
   await page.locator('#cal-agenda .ag-list').evaluate((el) => { el.scrollTop = el.scrollHeight; });
   assert.ok(await lastOk(), 'the last event is fully visible and tappable');
@@ -169,10 +169,10 @@ test('SH1 Calendar ⋮ and the open-proposals circle (one open → its status); 
 
   // 3. Filter to rehearsals → Share band schedule: the preview says exactly what goes, and can switch to the full schedule.
   await page.locator('#cal-agenda .ag-list').evaluate((el) => { el.scrollTop = 0; });
-  for (const k of ['gig', 'custom', 'personal']) await page.click('#cal-agenda .ag-f[data-k="' + k + '"]');
-  const before = await page.evaluate(() => ({ rows: Array.from(document.querySelectorAll('#cal-agenda .ag-row')).map((r) => r.innerText.replace(/\s+/g, ' ').trim()), filters: Array.from(document.querySelectorAll('#cal-agenda .ag-f')).map((f) => f.getAttribute('data-k') + ':' + f.getAttribute('aria-pressed')) }));
+  await agendaFilter(page, ['rehearsal', 'blackout']);
+  const before = await page.evaluate(() => ({ rows: Array.from(document.querySelectorAll('#cal-agenda .ag-row')).map((r) => r.innerText.replace(/\s+/g, ' ').trim()), filters: document.querySelector('#cal-agenda .ag-filter').getAttribute('data-full') }));
   assert.deepEqual(before.rows, ['7:00 PM–9:00 PM Run-through Garage']);
-  await page.click('#cal-agenda .ag-share');
+  await shareSchedule(page);
   await page.waitForSelector('#oot-schedshare .ss-row');
   const prev = async () => page.evaluate(() => ({ band: document.querySelector('#oot-schedshare .ss-band').innerText, sum: document.querySelector('#oot-schedshare .ss-sum').innerText.replace(/\s+/g, ' '), rows: Array.from(document.querySelectorAll('#oot-schedshare .ss-row')).map((r) => r.innerText.replace(/\s+/g, ' ').trim()), not: document.querySelector('#oot-schedshare .ss-not').innerText }));
   let P = await prev();
@@ -190,13 +190,13 @@ test('SH1 Calendar ⋮ and the open-proposals circle (one open → its status); 
   await shot(page, 'sh1-e-preview-full');
   // Back out: × → Agenda exactly as it was (filters, list).
   await page.click('#oot-schedshare .ss-close');
-  const after1 = await page.evaluate(() => ({ rows: Array.from(document.querySelectorAll('#cal-agenda .ag-row')).map((r) => r.innerText.replace(/\s+/g, ' ').trim()), filters: Array.from(document.querySelectorAll('#cal-agenda .ag-f')).map((f) => f.getAttribute('data-k') + ':' + f.getAttribute('aria-pressed')) }));
+  const after1 = await page.evaluate(() => ({ rows: Array.from(document.querySelectorAll('#cal-agenda .ag-row')).map((r) => r.innerText.replace(/\s+/g, ' ').trim()), filters: document.querySelector('#cal-agenda .ag-filter').getAttribute('data-full') }));
   assert.deepEqual(after1, before, 'closing the preview: same list, same filters');
   // Back out of the phone's share sheet: still the same, with a calm note.
-  for (const k of ['gig', 'custom', 'personal']) await page.click('#cal-agenda .ag-f[data-k="' + k + '"]');
+  await agendaFilter(page, []);
   await page.locator('#cal-agenda .ag-list').evaluate((el) => { el.scrollTop = 120; });
   const pos = await page.locator('#cal-agenda .ag-list').evaluate((el) => el.scrollTop);
-  await page.click('#cal-agenda .ag-share');
+  await shareSchedule(page);
   await page.evaluate(() => { window.__shareCancel = true; });
   await page.click('#oot-schedshare .ss-text');
   await page.waitForFunction(() => !!window._ootLastShareText);
@@ -207,7 +207,7 @@ test('SH1 Calendar ⋮ and the open-proposals circle (one open → its status); 
 
   // 4. Each way of sending, and what arrives.
   // a) Band chat → Dana's chat (the real recipient screen).
-  await page.click('#cal-agenda .ag-share');
+  await shareSchedule(page);
   await page.click('#oot-schedshare .ss-chat');
   await waitForToast(page, (t) => t.text === 'Schedule sent to Fictional Fridays chat');
   await J.openBandChat(dp);
@@ -219,7 +219,7 @@ test('SH1 Calendar ⋮ and the open-proposals circle (one open → its status); 
   assert.ok(chatMsg.links.some((h) => h.startsWith('https://maps.google.com/?q=Harbor+Lights+Supper+Club,+200+Pier+Road')), 'the map link is a tappable link: ' + chatMsg.links);
   await shot(dp, 'sh1-f-dana-band-chat');
   // b) A bandmate → Dana's direct message.
-  await page.click('#cal-agenda .ag-share');
+  await shareSchedule(page);
   await page.click('#oot-schedshare .ss-member');
   await page.locator('#oot-schedshare .ss-m', { hasText: 'Dana' }).click();
   await waitForToast(page, (t) => t.text === 'Schedule sent to Dana');
@@ -227,7 +227,7 @@ test('SH1 Calendar ⋮ and the open-proposals circle (one open → its status); 
   await dp.waitForFunction(() => /band schedule/.test(document.getElementById('cmsgs').innerText), null, { timeout: 15000 });
   await shot(dp, 'sh1-g-dana-direct-message');
   // c) Email → the phone's share sheet gets the full format (the one that worked on the Galaxy).
-  await page.click('#cal-agenda .ag-share');
+  await shareSchedule(page);
   await page.click('#oot-schedshare .ss-email');
   const mail = await lastShared(page);
   assert.equal(mail.title, 'Fictional Fridays — band schedule');
@@ -236,7 +236,7 @@ test('SH1 Calendar ⋮ and the open-proposals circle (one open → its status); 
   assert.match(mail.text, /\nSent from Out of Time: http:\/\/127\.0\.0\.1:\d+\/\n?$/);
   fs.writeFileSync(path.join(OUT, 'sh1-shared-email.txt'), mail.text);
   // Text message → short lines a phone doesn't wrap awkwardly; one short map link per address.
-  await page.click('#cal-agenda .ag-share');
+  await shareSchedule(page);
   await page.click('#oot-schedshare .ss-text');
   const sent = await lastShared(page);
   const tw = [dayShort(D) + ' · Gig · ' + LONG, 'Load-in 5:30 · Check 6:45 · Show 7:30 PM', '📍 Harbor Lights Supper Club', '200 Pier Road, Port Fiction · maps.google.com/?q=200+Pier+Road,+Port+Fiction', dayShort(R) + ' · Rehearsal · Run-through', '7:00–9:00 PM', '📍 Garage', '❌ CANCELED · '];
@@ -245,7 +245,7 @@ test('SH1 Calendar ⋮ and the open-proposals circle (one open → its status); 
   assert.ok(!/Dentist|Busy/.test(sent.text));
   fs.writeFileSync(path.join(OUT, 'sh1-shared-text.txt'), sent.text);
   // d) Calendar file → what a calendar app imports.
-  await page.click('#cal-agenda .ag-share');
+  await shareSchedule(page);
   await page.click('#oot-schedshare .ss-ics');
   const icsShare = await lastShared(page);
   const file = icsShare.files[0];
@@ -258,7 +258,7 @@ test('SH1 Calendar ⋮ and the open-proposals circle (one open → its status); 
   assert.equal(by['CANCELED: Late Set'].STATUS, 'CANCELLED');
   assert.ok(!/Dentist|Busy/.test(file.text), 'no private time in the file');
   // e) Android refuses the file (NotAllowedError, as on Rich's Galaxy) → the download is offered at once.
-  await page.click('#cal-agenda .ag-share');
+  await shareSchedule(page);
   await page.evaluate(() => { window.__shareFail = 'NotAllowedError'; });
   await page.click('#oot-schedshare .ss-ics');
   await page.waitForSelector('#oot-dl-offer .dlo-go');
@@ -271,7 +271,7 @@ test('SH1 Calendar ⋮ and the open-proposals circle (one open → its status); 
   assert.deepEqual(ICS.parse(dlText).map((e) => e.SUMMARY).sort(), Object.keys(by).sort(), 'the download has the same events');
   await page.click('#oot-schedshare .ss-close');
   // f) Download calendar file (.ics) directly from the preview.
-  await page.click('#cal-agenda .ag-share');
+  await shareSchedule(page);
   const [dl2] = await Promise.all([page.waitForEvent('download'), page.click('#oot-schedshare .ss-icsdl')]);
   const dl2Text = fs.readFileSync(await dl2.path(), 'utf8');
   fs.writeFileSync(path.join(OUT, 'sh1-downloaded-schedule.ics'), dl2Text);
@@ -287,7 +287,7 @@ test('SH1 Calendar ⋮ and the open-proposals circle (one open → its status); 
   await page.setViewportSize(BIG); await page.waitForTimeout(800);
   await agenda(page);
   await shot(page, 'sh1-i-controls-larger-text');
-  await page.click('#cal-agenda .ag-share');
+  await shareSchedule(page);
   await shot(page, 'sh1-j-preview-larger-text');
   await page.click('#oot-schedshare .ss-close');
   await page.setViewportSize(CTX.viewport);

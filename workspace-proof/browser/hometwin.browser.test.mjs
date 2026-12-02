@@ -21,7 +21,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast } from './app-page.mjs';
-import { journeys, editFromCard } from './journeys.mjs';
+import { journeys, editFromCard, agendaFilter } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -247,9 +247,9 @@ test('HW1 a busy week on Home: one blue rehearsal pill and one gold gig pill; sa
   assert.equal(await page.locator('#cal-agenda .ag-day').count(), 5, 'five dates, one circle each (D … D+4)');
   assert.ok(await page.isVisible('#cal-agenda .ag-add'), '+ Event is visible');
   await shot(page, 'hw1-8-agenda-week');
-  await page.click('#cal-agenda .ag-f[data-k="rehearsal"]');
+  await agendaFilter(page, ['gig', 'blackout', 'custom', 'personal']);
   assert.deepEqual(await dayRows(D), ['Load-in 4:30 PM Harbor Night Harbor Lights Supper Club', 'Load-in 9:00 PM Late Set CANCELED Fictional Lounge'], 'filter: rehearsals off');
-  await page.click('#cal-agenda .ag-f[data-k="rehearsal"]');
+  await agendaFilter(page, []);
   await page.locator('#cal-agenda .ag-row', { hasText: 'Harbor Night' }).click();
   await page.waitForSelector('#gig-detail-modal.on .r366-gig-title');
   assert.equal(await page.innerText('#gig-detail-modal .r366-gig-title'), 'Harbor Night', 'a row opens its event');

@@ -22,7 +22,7 @@ import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import http from 'node:http';
 import { configureHarness, waitForToast } from './app-page.mjs';
-import { journeys, editFromCard } from './journeys.mjs';
+import { journeys, editFromCard, shareSchedule } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -125,7 +125,7 @@ test('PC1 Dana (Los Angeles) adds two Saturday gigs and a rehearsal to her phone
   await J.openTab(dp, 'cal', '#sc-cal .dc');
   await dp.evaluate(() => { try { closeDayDrawer(); } catch (e) {} });
   await dp.click('#cal-viewseg button[data-v="agenda"]');
-  await dp.click('#cal-agenda .ag-share');
+  await shareSchedule(dp);
   await dp.waitForSelector('#oot-schedshare .ss-ics');
   assert.match(await dp.innerText('#oot-schedshare .ss-ics'), /^Share calendar file\s*Send the file to someone$/);
   assert.equal(await dp.innerText('#oot-schedshare .ss-ics-note'), 'Calendar files: one-time copy. Future changes won’t update automatically.');

@@ -19,7 +19,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast } from './app-page.mjs';
-import { journeys } from './journeys.mjs';
+import { journeys, shareSchedule } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -194,7 +194,7 @@ test('CV1 Rich’s walkthrough: a private noon–2 PM appointment on a rehearsal
   assert.ok(L.inList && L.aboveBars && L.tappable && /Yesterday Brunch/.test(L.text), 'Past: ' + JSON.stringify(L));
   await page.click('#cal-agenda .ag-scope button[data-v="up"]');
   // Agenda's one menu action is a direct button now: Share band schedule.
-  await page.click('#cal-agenda .ag-share');
+  await shareSchedule(page);
   await page.waitForSelector('#oot-schedshare .ss-ics');
   await page.click('#oot-schedshare .ss-close');
 

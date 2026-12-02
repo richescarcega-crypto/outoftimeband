@@ -16,8 +16,11 @@
  * Inline function _pad remains in index.html for Important Date modal use.
  */
 function _calTypeIcon(type){
-  if(type === 'gig') return '&#127928;';
-  if(type === 'rehearsal') return '&#129345;';
+  // Private bands: a ticket for gigs and a microphone for rehearsals (as in Agenda, day details and the key);
+  // r968 keeps its guitar and drum.
+  var band = typeof window !== 'undefined' && typeof window._ootIsBandMode === 'function' && window._ootIsBandMode();
+  if(type === 'gig') return band ? '&#127903;&#65039;' : '&#127928;';
+  if(type === 'rehearsal') return band ? '&#127908;' : '&#129345;';
   if(type === 'blackout') return '&#128683;';
   if(type === 'custom') return '&#9733;';
   if(type === 'birthday') return '<span class="icon-cake" aria-hidden="true" style="width:1.1em;height:1.1em;vertical-align:-.25em;"></span>';

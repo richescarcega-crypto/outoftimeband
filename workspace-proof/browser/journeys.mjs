@@ -260,3 +260,26 @@ export async function flyerSendToChat(page) {
   await page.waitForSelector('#app-confirm', { state: 'visible' });
   await page.click('#app-confirm-ok');
 }
+/** Calendar → Agenda: the Filter button → tick exactly `keys` (gig, rehearsal, blackout, custom, personal) → Show events. Empty = Show all types. */
+export async function agendaFilter(page, keys) {
+  await page.click('#cal-agenda .ag-filter');
+  await page.waitForSelector('#ag-filter-sheet .agf-cb');
+  if (!keys || !keys.length) { await page.click('#ag-filter-sheet .agf-all'); }
+  else {
+    for (const cb of await page.$$('#ag-filter-sheet .agf-cb')) {
+      const want = keys.includes(await cb.getAttribute('data-k'));
+      if ((await cb.isChecked()) !== want) await cb.click();
+    }
+    await page.click('#ag-filter-sheet .agf-apply');
+  }
+  await page.waitForSelector('#ag-filter-sheet', { state: 'detached' });
+}
+/** What the Agenda filter button says, and whether a filter is on (gold outline). */
+export async function agendaFilterState(page) {
+  return page.evaluate(() => ({ label: document.querySelector('#cal-agenda .ag-filter-l').textContent, active: document.querySelector('#cal-agenda .ag-filter').getAttribute('data-active') === 'true' }));
+}
+/** Calendar ⋮ → Share band schedule. */
+export async function shareSchedule(page) {
+  await page.click('#cal-viewbar .cal-more');
+  await page.click('#cal-more-menu [data-k="share"]');
+}

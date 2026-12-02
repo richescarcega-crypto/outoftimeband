@@ -19224,6 +19224,31 @@ body.oot-band-mode #sc-cal .evl-head,body.oot-band-mode #sc-cal #evl,body.oot-ba
 #cal-agenda .ag-f[aria-pressed="false"]{opacity:.65;text-decoration:line-through;border-style:dashed;}
 #cal-agenda .ag-add{flex:0 0 auto;border:1px solid #06d6a0;color:#06d6a0;background:rgba(6,214,160,.08);border-radius:17px;padding:7px 12px;font-family:'Russo One',sans-serif;font-size:12px;min-height:36px;}
 #cal-agenda .ag-scope{margin:8px 0;}
+#cal-agenda .ag-scope-row{align-items:center;}
+#cal-agenda .ag-filter{flex:1 1 0;min-width:0;display:inline-flex;align-items:center;gap:6px;border:1.5px solid rgba(74,158,255,.55);color:#e8f0ff;background:#0a1628;border-radius:17px;padding:6px 10px;font-family:'Russo One',sans-serif;font-size:12px;min-height:36px;}
+#cal-agenda .ag-filter .ag-funnel{flex:0 0 16px;color:#4a9eff;}
+#cal-agenda .ag-filter .ag-filter-l{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;}
+#cal-agenda .ag-filter[data-active="true"]{border-color:#f5c518;box-shadow:0 0 0 1px rgba(245,197,24,.35);background:color-mix(in srgb,#f5c518 12%,#0a1628);}
+#cal-agenda .ag-filter[data-active="true"] .ag-funnel{color:#f5c518;}
+#cal-agenda .ag-scope-row .ag-scope{flex:0 1 auto;}
+/* Event-type icons (drawn, not text, so titles read the same): a ticket for gigs, a microphone for rehearsals. */
+body.oot-band-mode #cal-agenda .ag-row.ag-k-gig .ag-n b::before{content:"\1F39F\FE0F";margin-right:5px;}
+body.oot-band-mode #cal-agenda .ag-row.ag-k-rehearsal .ag-n b::before{content:"\1F3A4";margin-right:5px;}
+body.oot-band-mode .cal-event-detail-card.cal-ev-gig .cal-ev-tag::before{content:"\1F39F\FE0F";margin-right:4px;}
+body.oot-band-mode .cal-event-detail-card.cal-ev-rehearsal .cal-ev-tag::before{content:"\1F3A4";margin-right:4px;}
+body.oot-band-mode .cal-event-detail-card.cal-ev-gig.cal-ev-plain .cal-event-title::before{content:"\1F39F\FE0F";margin-right:6px;}
+body.oot-band-mode .cal-event-detail-card.cal-ev-rehearsal.cal-ev-plain .cal-event-title::before{content:"\1F3A4";margin-right:6px;}
+body.light #cal-agenda .ag-filter{background:#fff;color:#1a2a4a;}
+#ag-filter-sheet{align-items:flex-end;}
+#ag-filter-sheet .ag-filter-card{width:min(480px,100%);border-radius:16px 16px 0 0;margin:0;padding-bottom:calc(14px + env(safe-area-inset-bottom));}
+#ag-filter-sheet .agf-list{display:flex;flex-direction:column;gap:4px;margin:10px 0 6px;}
+#ag-filter-sheet .agf-row{display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 10px;border-radius:10px;border:1px solid rgba(74,158,255,.25);background:#0a1628;color:#e8f0ff;font-size:15px;}
+#ag-filter-sheet .agf-row:has(.agf-cb:checked){border-color:var(--c);}
+#ag-filter-sheet .agf-cb{width:22px;height:22px;accent-color:#f5c518;flex:0 0 22px;}
+#ag-filter-sheet .agf-ico{width:24px;text-align:center;font-size:18px;display:inline-flex;justify-content:center;}
+#ag-filter-sheet .agf-hint{min-height:18px;font-size:13px;}
+#ag-filter-sheet .agf-actions{display:flex;gap:8px;margin-top:6px;}
+#ag-filter-sheet .agf-actions > button{flex:1;min-height:46px;}
 #cal-agenda .ag-day{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.1);}
 #cal-agenda .ag-circle{flex:0 0 auto;width:56px;height:56px;border-radius:50%;border:2px solid #8aa8d6;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;}
 #cal-agenda .ag-circle span{font-size:9px;letter-spacing:1px;opacity:.85;}
@@ -31708,6 +31733,16 @@ function _ootOpenInviteSheet(tries){
 /** Private bands: neutral look (no Out of Time logo, photo, tagline, social links). */
 function _ootApplyBandChrome(){
   document.body.classList.add('oot-band-mode');
+  try {
+    // The calendar key: the same icons as Month, Agenda and day details; a band's words for each type.
+    var lg = document.getElementById('cal-legend-panel');
+    if(lg && !lg.getAttribute('data-band')){
+      lg.setAttribute('data-band', '1');
+      var it = lg.querySelectorAll('.cal-legend-item');
+      var set = function(i, ico, label){ if(!it[i]) return; var s0 = it[i].querySelector('.cal-legend-ico'); if(s0 && ico) s0.textContent = ico; it[i].lastChild.textContent = label; };
+      set(0, OOT_KIND_ICON.gig, 'Gig'); set(1, OOT_KIND_ICON.rehearsal, 'Rehearsal'); set(2, null, 'Unavailable'); set(3, null, 'Important date');
+    }
+  } catch(e){}
   try { var _sub = document.getElementById('songs-hero-sub'); if(_sub) _sub.textContent = 'YOUR BAND\'S SONGS'; } catch(e){}
   try { _ootListenBranding(); _ootRenderBandHomeImages(); } catch(e){}
   try { _ootRenderBandBar(); } catch(e){}
@@ -37995,6 +38030,61 @@ function _ootSizeAgendaList(){
   list.style.height = Math.max(120, Math.floor(stop - top - 8)) + 'px';
 }
 window.addEventListener('resize', function(){ try { _ootSizeAgendaList(); } catch(e){} });
+/** Event-type icons, the same in Month, Agenda, day details and the key: a ticket for gigs, a microphone for rehearsals. */
+var OOT_KIND_ICON = { gig: '\uD83C\uDF9F\uFE0F', rehearsal: '\uD83C\uDFA4' };
+var OOT_FUNNEL = '<svg class="ag-funnel" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M3 5h18l-7 8.5V19l-4 2v-7.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+/** Agenda's event types, in the order the filter lists them (Personal: this account's Only-me entries). */
+function _ootAgendaTypes(){
+  var t = [{ key: 'gig', label: 'Gigs', color: '#f5c518' }, { key: 'rehearsal', label: 'Rehearsals', color: '#4a9eff' },
+    { key: 'blackout', label: _ootIsBandMode() ? 'Unavailable' : 'Blackouts', color: '#ff4757' }, { key: 'custom', label: _ootIsBandMode() ? 'Important dates' : 'Custom', color: '#06d6a0' }];
+  if(_ootIsBandMode()) t.push({ key: 'personal', label: 'Personal', color: OOT_PERSONAL_COLOR });
+  return t;
+}
+function _ootAgendaTypeIcon(k){ return k === 'personal' ? _ootPersonalIcon(16) : (OOT_KIND_ICON[k] || (k === 'blackout' ? '\uD83D\uDEAB' : '\u2605')); }
+/** "Filter" (everything showing), one type's name, "Gigs + Rehearsals" when two names fit, else "N event types" (categories, not events). */
+function _ootAgendaFilterLabels(){
+  var types = _ootAgendaTypes(), on = types.filter(function(t){ return _evlFilters[t.key] !== false; });
+  if(on.length === types.length) return { full: 'Filter', short: 'Filter', active: false, count: on.length };
+  if(on.length === 0) return { full: 'No event types', short: 'No event types', active: true, count: 0 };
+  if(on.length === 1) return { full: on[0].label, short: on[0].label, active: true, count: 1 };
+  return { full: on.length === 2 ? on[0].label + ' + ' + on[1].label : on.length + ' event types', short: on.length + ' event types', active: true, count: on.length };
+}
+function _ootAgendaFilterBtnHtml(){
+  var L = _ootAgendaFilterLabels();
+  return '<button type="button" class="ag-filter" aria-haspopup="dialog" data-active="' + L.active + '" data-full="' + _ootE(L.full) + '" data-short="' + _ootE(L.short) + '" aria-label="Filter event types: ' + _ootE(L.full) + '">' + OOT_FUNNEL + '<span class="ag-filter-l">' + _ootE(L.full) + '</span></button>';
+}
+/** Two names that don't fit (a narrow phone, larger text) become "2 event types"; the funnel stays where it is. */
+function _ootFitAgendaFilterLabel(btn){
+  if(!btn) return;
+  var l = btn.querySelector('.ag-filter-l'); l.textContent = btn.getAttribute('data-full');
+  if(l.scrollWidth > l.clientWidth + 1) l.textContent = btn.getAttribute('data-short');
+}
+window.addEventListener('resize', function(){ try { _ootFitAgendaFilterLabel(document.querySelector('#cal-agenda .ag-filter')); } catch(e){} });
+/** The filter panel: a checkbox per type. Show events applies; Show all types resets; × or Back leaves things as they were. */
+function _ootOpenAgendaFilter(){
+  var types = _ootAgendaTypes();
+  var pick = {}; types.forEach(function(t){ pick[t.key] = _evlFilters[t.key] !== false; });
+  var ov = document.getElementById('ag-filter-sheet'); if(ov) ov.remove();
+  ov = document.createElement('div'); ov.id = 'ag-filter-sheet'; ov.className = 'oot-sheet-ov ag-filter-ov';
+  ov.innerHTML = '<div class="onb-card oot-sheet-card ag-filter-card" role="dialog" aria-label="Show event types"><div style="display:flex;align-items:center;gap:8px"><div class="onb-brand" style="flex:1;margin:0">SHOW EVENT TYPES</div>' + _ootCloseBtn('agf-close') + '</div>' +
+    '<div class="agf-list">' + types.map(function(t){ return '<label class="agf-row" style="--c:' + t.color + '"><input type="checkbox" class="agf-cb" data-k="' + t.key + '"' + (pick[t.key] ? ' checked' : '') + '><span class="agf-ico" aria-hidden="true">' + _ootAgendaTypeIcon(t.key) + '</span><span class="agf-name">' + _ootE(t.label) + '</span></label>'; }).join('') + '</div>' +
+    '<div class="agf-hint onb-muted"></div>' +
+    '<div class="agf-actions">' + _ootBtn('secondary', 'Show all types', 'agf-all') + _ootBtn('primary', 'Show events', 'agf-apply') + '</div></div>';
+  document.body.appendChild(ov);
+  ov.style.display = 'flex';
+  var sync = function(){
+    var n = types.filter(function(t){ return pick[t.key]; }).length;
+    ov.querySelector('.agf-apply').disabled = n === 0;
+    ov.querySelector('.agf-hint').textContent = n === 0 ? 'Choose at least one type.' : '';
+  };
+  ov.querySelectorAll('.agf-cb').forEach(function(cb){ cb.onchange = function(){ pick[cb.getAttribute('data-k')] = cb.checked; sync(); }; });
+  var close = function(){ ov.remove(); };
+  ov.querySelector('.agf-close').onclick = close;
+  ov.onclick = function(e){ if(e.target === ov) close(); };
+  ov.querySelector('.agf-all').onclick = function(){ types.forEach(function(t){ _evlFilters[t.key] = true; }); close(); _ootRenderAgenda(); };
+  ov.querySelector('.agf-apply').onclick = function(){ types.forEach(function(t){ _evlFilters[t.key] = !!pick[t.key]; }); close(); _ootRenderAgenda(); };
+  sync();
+}
 function _ootRenderAgenda(opts){
   opts = opts || {};
   var sc = document.getElementById('sc-cal'); if(!sc) return;
@@ -38019,10 +38109,8 @@ function _ootRenderAgenda(opts){
   if(!box){ box = document.createElement('div'); box.id = 'cal-agenda'; var vbar2 = document.getElementById('cal-viewbar'); vbar2.parentNode.insertBefore(box, vbar2.nextSibling); }
   var rows = _ootAgendaRows();
   var byDay = []; rows.forEach(function(r){ var g = byDay[byDay.length - 1]; if(!g || g.date !== r.date) byDay.push(g = { date: r.date, rows: [] }); g.rows.push(r); });
-  var chip = function(f){ return '<button type="button" class="ag-f" data-k="' + f.key + '" aria-pressed="' + (_evlFilters[f.key] !== false) + '" style="--c:' + f.color + '">' + (f.key === 'personal' ? _ootPersonalIcon(13) + ' ' : '') + f.label + '</button>'; };
-  box.innerHTML = '<div class="ag-bar"><div class="ag-filters">' + EVL_FILTER_LABELS.concat([{ key: 'personal', label: 'Personal', color: OOT_PERSONAL_COLOR }]).map(chip).join('') + '</div>' +
-      '<div class="ag-actions"><button type="button" class="ag-add">+ Event</button></div></div>' +
-    '<div class="ag-scope-row"><div class="fly-seg ag-scope"><button type="button" data-v="up" aria-pressed="' + !_ootAgendaPast + '">Upcoming</button><button type="button" data-v="past" aria-pressed="' + _ootAgendaPast + '">Past</button></div><button type="button" class="ag-share">⇧ Share band schedule</button></div>' +
+  box.innerHTML = '<div class="ag-scope-row"><div class="fly-seg ag-scope"><button type="button" data-v="up" aria-pressed="' + !_ootAgendaPast + '">Upcoming</button><button type="button" data-v="past" aria-pressed="' + _ootAgendaPast + '">Past</button></div>' +
+      _ootAgendaFilterBtnHtml() + '<button type="button" class="ag-add">+ Event</button></div>' +
     '<div class="ag-list" tabindex="0" aria-label="Agenda">' +
     (byDay.length ? byDay.map(function(g){
       var p = g.date.split('-'), dt = new Date(+p[0], +p[1] - 1, +p[2]);
@@ -38035,10 +38123,10 @@ function _ootRenderAgenda(opts){
     '</div>';
   var flat = {}; byDay.forEach(function(g){ g.rows.forEach(function(r, i){ flat[g.date + ':' + i] = r; }); });
   box.querySelectorAll('.ag-row').forEach(function(b){ b.onclick = function(){ var r = flat[b.getAttribute('data-i')]; if(!r) return; _ootCalSelDate = r.date; if(r.open) r.open(); }; });
-  box.querySelectorAll('.ag-f').forEach(function(b){ b.onclick = function(){ var k = b.getAttribute('data-k'); _evlFilters[k] = _evlFilters[k] === false; _ootRenderAgenda(); }; });
+  box.querySelector('.ag-filter').onclick = function(){ _ootOpenAgendaFilter(); };
+  _ootFitAgendaFilterLabel(box.querySelector('.ag-filter'));
   box.querySelectorAll('.ag-scope button').forEach(function(b){ b.onclick = function(){ _ootAgendaScroll[_ootAgendaPast ? 'past' : 'up'] = box.querySelector('.ag-list').scrollTop; _ootAgendaPast = b.getAttribute('data-v') === 'past'; _ootRenderAgenda({ restore: true }); }; });
   box.querySelector('.ag-add').onclick = function(){ var t = _ootCalSelDate ? _ootCalSelDate.split('-').map(Number) : null; var d = t ? new Date(t[0], t[1] - 1, t[2]) : new Date(); CY = d.getFullYear(); CM = d.getMonth(); try { rCal(); } catch(e){} openNewEventModal(d.getDate()); };
-  box.querySelector('.ag-share').onclick = function(evt){ evt.stopPropagation(); _ootOpenSchedShare(); };
   _ootSizeAgendaList();
   // The bottom bars settle a moment after the Calendar opens: measure again once they have.
   requestAnimationFrame(function(){ try { _ootSizeAgendaList(); } catch(e){} });
@@ -38084,7 +38172,7 @@ function _ootSchedItems(scope, only){
 /** What the current Agenda view shows, in words ("Rehearsals · Upcoming"). */
 function _ootSchedViewLabel(){
   var on = OOT_SCHED_KINDS.filter(function(k){ return !_evlFilters || _evlFilters[k] !== false; });
-  var names = { gig: 'Gigs', rehearsal: 'Rehearsals', custom: 'Custom' };
+  var names = { gig: 'Gigs', rehearsal: 'Rehearsals', custom: _ootIsBandMode() ? 'Important dates' : 'Custom' };
   return (on.length === OOT_SCHED_KINDS.length ? 'Gigs, rehearsals and band dates' : on.map(function(k){ return names[k]; }).join(' and ') || 'Nothing selected') + ' · ' + (_ootAgendaPast ? 'Past' : 'Upcoming');
 }
 function _ootSchedRange(items){
@@ -38979,7 +39067,7 @@ function _renderEventTypeChooser(host){
   prompt.textContent = 'WHAT KIND OF EVENT?';
   host.appendChild(prompt);
   var types = [
-    {key:'gig',       icon:'\uD83C\uDFB8', label:'GIG',       sub:'Show, performance, paid event',     color:'#f5c518', open:function(){
+    {key:'gig',       icon:_ootIsBandMode() ? OOT_KIND_ICON.gig : '\uD83C\uDFB8', label:'GIG',       sub:'Show, performance, paid event',     color:'#f5c518', open:function(){
       _confirmBlackoutConflictBeforeOpen('gig', fD(CY, CM, sDay), function(){ clM('evm'); openGigSheet(null); });
     }},
     {key:'rehearsal', icon:'\uD83C\uDFA4', label:'REHEARSAL', sub:'Practice, run-through, prep',       color:'#4a9eff', open:function(){
