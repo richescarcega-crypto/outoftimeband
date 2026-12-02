@@ -9,6 +9,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { MINIMUM } from './export-production.mjs';
+import { isMain } from './is-main.mjs';
 
 const expand = (p) => (p && p.startsWith('~') ? path.join(os.homedir(), p.slice(1)) : p);
 
@@ -43,7 +44,7 @@ export function summarize(snap) {
   };
 }
 
-if (import.meta.url === 'file://' + process.argv[1]) {
+if (isMain(import.meta.url)) {
   const f = path.resolve(expand(process.argv[2] || ''));
   if (!process.argv[2] || !fs.existsSync(f)) { console.error('Give the export file: node workspace-proof/migration/verify-export.mjs ~/oot-private/r968-export-….json'); process.exit(2); }
   const raw = fs.readFileSync(f);

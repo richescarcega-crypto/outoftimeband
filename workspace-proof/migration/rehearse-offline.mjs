@@ -21,6 +21,7 @@ import { openDb, exportTree } from './store.mjs';
 import { loadSource, migrate, OOT_TAGLINE } from './migrate-r968.mjs';
 import { encodeR968Images } from './images-r968.mjs';
 import { R968_MEMBERS } from './representative-r968.mjs';
+import { isMain } from './is-main.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(__dirname, '..', '..');
@@ -82,11 +83,14 @@ export async function rehearse({ snapshot, out, owner = 3, ownerEmail = 'rich@ex
 
 async function main(argv) {
   const a = {}; for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) { const k = argv[i].slice(2); a[k] = argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[++i] : true; }
-  const out = path.resolve(expand(a.out || ''));
-  if (!a.snapshot || !a.out) throw new Error('give --snapshot <export.json> and --out <folder outside the repo>');
-  const rel = path.relative(REPO, out);
+  if (!a.snapshot || !a.out || a.snapshot === true || a.out === true) throw new Error('Give --snapshot <the export .json> and --out <a folder outside the repo>, e.g. --snapshot ~/oot-private/r968-export-2026-12-03.json --out ~/oot-private/rehearsal-2026-12-03');
+  const out = path.resolve(expand(a.out));
+  if (!fs.existsSync(path.resolve(expand(a.snapshot)))) throw new Error('No export at ' + path.resolve(expand(a.snapshot)) + ' — check the file name (EXPORT-R968.md step 5).');
+  const realOf = (p) => { let d = path.resolve(p), tail = []; while (!fs.existsSync(d) && path.dirname(d) !== d) { tail.unshift(path.basename(d)); d = path.dirname(d); } try { d = fs.realpathSync.native(d); } catch (e) {} return path.join(d, ...tail); };
+  const rel = path.relative(realOf(REPO), realOf(out));
   if (!rel.startsWith('..') && !path.isAbsolute(rel)) throw new Error('--out is inside the Git checkout; use a folder such as ~/oot-private/rehearsal-<date>');
   const { report } = await rehearse({ snapshot: path.resolve(expand(a.snapshot)), out, owner: Number(a.owner || 3), rosterSince: a['roster-since'] || '', rosterHistory: a['roster-history'] ? JSON.parse(fs.readFileSync(expand(a['roster-history']), 'utf8')) : [] });
+  if (!fs.existsSync(path.join(out, 'report.json'))) throw new Error('the rehearsal report was not written to ' + out);
   console.log('Checks:'); for (const c of report.checks) console.log(`  ${c.ok ? 'PASS' : 'FAIL'}  ${c.name}${c.detail ? '  (' + c.detail + ')' : ''}`);
   console.log('Payout splits not on record: ' + report.payouts.filter((p) => /^not on record/.test(p.split)).length + ' (listed in report.json)');
   console.log('Problems: ' + report.problems.length + '  ·  Report: ' + path.join(out, 'report.json'));
@@ -102,4 +106,4 @@ async function main(argv) {
     void fh; await new Promise(() => {});
   }
 }
-if (import.meta.url === 'file://' + process.argv[1]) main(process.argv.slice(2)).then(() => process.exit(0), (e) => { console.error(e.message); process.exit(1); });
+if (isMain(import.meta.url)) main(process.argv.slice(2)).then(() => process.exit(0), (e) => { console.error(e.message); process.exit(1); });

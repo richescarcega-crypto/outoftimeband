@@ -180,15 +180,16 @@ Following that gig through the new app (MIG3, as Rich):
 
 ## 7. What Rich supplies for a real rehearsal
 
-**Exact steps: [EXPORT-R968.md](EXPORT-R968.md).** There is a read-only export script (`export-production.mjs`, with guards) and an offline rehearsal script (`rehearse-offline.mjs`, which checks the result and shows it beside the original r968). The bullets below are the original outline.
+**One procedure, Windows first: [EXPORT-R968.md](EXPORT-R968.md).** It covers:
+- the read-only export, kept in `C:\Users\<you>\oot-private`, outside Git;
+- a local check with its exact success message;
+- the offline rehearsal on your PC.
 
-
-1. **A read-only export of production's r968 collections** (the list in `R968_COLLECTIONS`).
-   - Either a Firestore managed export, converted to the snapshot JSON, or the tool's `export` command pointed at production with read-only credentials.
-   - The tool refuses anything but an emulator today. Enabling that read is a deliberate one-line change for Rich to make and run.
-2. **The identity map:** each of the six, and which invitation or account is theirs.
-3. **Decisions:** §1 (archived features), §3 (linking) and §4 (the cutover time).
-4. **The r968 Home photo they actually see:** the default is photo 9. r968 never saves a musician's choice (`bandImagePref` is written but not read back).
+**Decisions only Rich can make** (§3, §5, §10):
+- the identity option, and confirming each musician;
+- `--roster-since` and any earlier rosters;
+- address and birthday visibility;
+- the cutover window.
 
 ## 8. What remains unverified
 

@@ -1,85 +1,108 @@
-# Rich: a read-only export of r968 for an offline rehearsal
+# Rich: rehearse with the band's real r968 history (Windows desktop)
 
-This takes **about 20 minutes, once**. The result is one file on your computer.
+**What this does:** makes one read-only copy of Out of Time's r968 records on your PC, checks it, then rehearses the move in local emulators on that PC. Nothing is written to production, and nobody is invited, messaged or alerted.
 
-It holds Out of Time's r968 records: gigs, setlists, songs, chat, pay, contacts, and members' phone numbers and emails. The rehearsal runs on that file in local emulators. Nothing is written to production, and nobody is invited, messaged or alerted.
+**Time:** about 20 minutes the first time.
 
-Only you run these steps. Claude doesn't connect to production.
+**Only you run this.** Claude never connects to production.
 
-## What gets exported (the minimum)
+The export holds the band's gigs, setlists, songs, chat, pay, contacts and members' phone numbers and emails. It stays in a private folder in your user profile, **outside** the app's Git folder and outside OneDrive. The tools refuse to write it inside the checkout.
 
-**Included:** `members`, `events`, `gigdetails`, `setlists`, `library`, `songdetails`, `songpersonal`, `messages`, `reactions`, `pay`, `contacts`, `agendas`, `gigdebriefs`, `importantDates`, `announcements`, `suggestions`, `availability`, `proposals`.
+## Before you start (once)
+- **Node 20 or newer:** in PowerShell, `node -v` prints `v20…` or higher.
+- **Java 11 or newer** (the local emulators need it): `java -version`.
+- **Your existing checkout** of `outoftimeband`, the folder you deploy from. Paths with spaces are fine.
 
-**Left out unless you add `--all`:** `notifprefs`, `notiflog`, `activity`. These are alert settings, a log of past alerts and usage counters, and the copy doesn't need them.
+## The procedure (PowerShell)
 
-## Where to keep it
+**1. Go to your checkout and get the tested tools.** Use your own path; keep the quotes if it has spaces.
 
-- Keep it in a private folder **outside the app's Git folder**:
-  - Mac or Linux: `~/oot-private`
-  - Windows: `C:\Users\<you>\oot-private`
-- Not inside `outoftimeband`, and preferably not in a synced folder (OneDrive, Dropbox, iCloud).
-- The export script refuses to write inside the repository or over an existing file. `.gitignore` also blocks `*r968-export*.json` and `oot-private/`.
-- Don't e-mail or upload the file. Delete it after the switch.
+```bash
+cd "C:\path\to\outoftimeband"; git fetch origin claude/peaceful-maxwell-hw7kjr; git checkout claude/peaceful-maxwell-hw7kjr; git pull
+```
 
-## Steps
+```bash
+cd functions; npm ci; cd ..\workspace-proof; npm ci; cd ..
+```
 
-1. **Make the private folder:** `mkdir -m 700 ~/oot-private` (on Windows, create the folder in Explorer).
-2. **Create a read-only key** in the Google Cloud console for the production Firebase project:
-   1. Go to **IAM & Admin → Service Accounts → Create service account**.
-   2. Name it `oot-r968-reader`.
-   3. Give it **one role: Cloud Datastore Viewer**, which reads Firestore and can't write. **Done.**
-3. **Download the key:** open `oot-r968-reader` → **Keys → Add key → Create new key → JSON**. Move the downloaded file to `~/oot-private/oot-r968-reader.json`.
-4. **Get the tools.** You need Node 20+ and Java 11+ (the Firebase emulators need Java). In your `outoftimeband` checkout, on branch `claude/peaceful-maxwell-hw7kjr`:
+**2. Make the private folder** (in your user profile, not Documents or OneDrive):
 
-   ```bash
-   cd functions && npm ci && cd ../workspace-proof && npm ci && cd ..
-   ```
+```bash
+New-Item -ItemType Directory -Force "$HOME\oot-private"
+```
 
-5. **Export** (read-only; prints the number of documents per collection, not their contents):
+**3. Make a read-only key** in the Google Cloud console for the production Firebase project:
+1. Go to **IAM & Admin → Service Accounts → Create service account**.
+2. Name it `oot-r968-reader`.
+3. Give it **one role: Cloud Datastore Viewer**, which can read Firestore and can't write. **Done.**
+4. Open it → **Keys → Add key → Create new key → JSON**.
+5. Move the downloaded file to `C:\Users\<you>\oot-private\oot-r968-reader.json`.
 
-   ```bash
-   OOT_R968_EXPORT=read-only GOOGLE_APPLICATION_CREDENTIALS=~/oot-private/oot-r968-reader.json node workspace-proof/migration/export-production.mjs --project <your production project id> --out ~/oot-private/r968-export-2026-12-05.json
-   ```
+**4. Export** (read-only). Replace `<project-id>` with the production project id:
 
-   On Windows (PowerShell):
+```bash
+$env:OOT_R968_EXPORT = "read-only"; $env:GOOGLE_APPLICATION_CREDENTIALS = "$HOME\oot-private\oot-r968-reader.json"; node workspace-proof\migration\export-production.mjs --project <project-id> --out "$HOME\oot-private\r968-export-2026-12-03.json"
+```
 
-   ```bash
-   $env:OOT_R968_EXPORT='read-only'; $env:GOOGLE_APPLICATION_CREDENTIALS="$HOME\oot-private\oot-r968-reader.json"; node workspace-proof/migration/export-production.mjs --project <your production project id> --out "$HOME\oot-private\r968-export-2026-12-05.json"
-   ```
+- **Success looks like:** `Wrote C:\Users\…\oot-private\r968-export-2026-12-03.json (owner-only). Documents per collection:`, followed by one count per collection, then `Next: delete the service-account key`.
+- **Anything else** starts with `Not exporting:` and says what to fix. It reads nothing and writes nothing in that case.
 
-5b. **Check that the export worked** (reads the file only; prints counts, date ranges and PASS/FAIL, never messages, phone numbers or emails):
+**5. Check it worked** (reads the file only; prints counts and PASS/FAIL, never messages, phone numbers or emails):
 
-   ```bash
-   node workspace-proof/migration/verify-export.mjs ~/oot-private/r968-export-2026-12-05.json
-   ```
+```bash
+node workspace-proof\migration\verify-export.mjs "$HOME\oot-private\r968-export-2026-12-03.json"
+```
 
-   It ends with **"The export looks complete"** if every check passes. Its output is safe to paste to Claude.
+- **Success looks like:** every line `PASS`, then **`The export looks complete. Next: the offline rehearsal`**.
+- This output is safe to paste to Claude.
 
-6. **Delete the key right away:** **Service Accounts → oot-r968-reader → Keys → delete**, or delete the whole service account. Then delete `~/oot-private/oot-r968-reader.json`.
-7. **Rehearse offline.** Local emulators only; it starts the band's copy and the original r968 side by side in your browser:
+**6. Delete the key right away:**
+1. In the console: **Service Accounts → oot-r968-reader → Keys → delete**, or delete the service account.
+2. Then on your PC:
 
-   ```bash
-   cd workspace-proof && npx firebase emulators:exec --only firestore,auth --project demo-oot-workspace "node migration/rehearse-offline.mjs --snapshot ~/oot-private/r968-export-2026-12-05.json --out ~/oot-private/rehearsal-2026-12-05 --roster-since 2025-01-01 --serve"
-   ```
+```bash
+Remove-Item "$HOME\oot-private\oot-r968-reader.json"; Remove-Item Env:GOOGLE_APPLICATION_CREDENTIALS; Remove-Item Env:OOT_R968_EXPORT
+```
 
-   - `--roster-since`: the date from which today's six have been the band. Payouts before it show **split not on record** unless you add `--roster-history` (see `MIGRATION-R968.md`, §5).
-   - It prints a PASS/FAIL line per check:
-     - every gig, setlist, song, song detail, payout, contact, agenda, debrief, important date and message arrives once;
-     - setlist links resolve;
-     - stored splits add up;
-     - flyers fit.
-   - Then it prints two local addresses: **New app** (sign in with the address and password it shows) and **Original r968** (tap your name).
-8. **Check a familiar gig side by side:** its Calendar card, its setlist, its flyer, the chat around it, and Pay → that payout → who got what.
-9. **Send Claude only `~/oot-private/rehearsal-…/report.json`** if you want it reviewed.
-   - It holds counts, check results, payout venues and dates, and member names.
-   - It holds no messages, phone numbers or emails.
-   - Read it first and decide.
+**7. Rehearse the move offline** (local emulators; the window stays open until Ctrl-C):
 
-Stop the rehearsal with Ctrl-C; the emulators and everything in them go away. The export file stays in `~/oot-private` until you delete it.
+```bash
+cd workspace-proof; npx firebase emulators:exec --only firestore,auth --project demo-oot-workspace "node migration/rehearse-offline.mjs --snapshot `"$HOME\oot-private\r968-export-2026-12-03.json`" --out `"$HOME\oot-private\rehearsal-2026-12-03`" --roster-since 2025-01-01 --serve"
+```
 
-## Letting Claude run the rehearsal on your computer (optional)
+- **Success looks like:**
+  - a `Checks:` list of `PASS` lines;
+  - `Problems: N  ·  Report: C:\Users\…\oot-private\rehearsal-2026-12-03\report.json`;
+  - two addresses: **New app (the migrated band)** (sign in with the address and password it prints) and **Original r968 (the same records)** (tap your name).
+- `--roster-since`: the date from which today's six have been the band. Earlier payouts show "split not on record" unless you add `--roster-history` (MIGRATION-R968.md §5).
 
-The cloud session can't reach your computer, and the export never leaves it. To have Claude run step 7 and reconcile a familiar gig with you, there are two options:
+**8. Look at one gig you know** in both addresses:
+- its Calendar card;
+- its flyer;
+- its setlist and a song's links;
+- the chat around it;
+- Pay → that payout → who got what.
 
-- **Open this work on your computer:** in the Claude desktop app, open the `outoftimeband` folder, then ask Claude to run the offline rehearsal on `~/oot-private/r968-export-….json`.
-- **Or run step 7 yourself** and paste the printed checks, plus anything that looked wrong for one gig you know well.
+Then either paste Claude the PASS/FAIL lines plus anything that looked wrong, or open this folder in the Claude desktop app and ask Claude to run steps 5–8 with you.
+
+## What real data must still confirm
+The rehearsal so far used representative records only. Your export settles:
+- the real counts;
+- any messages from people not on r968's roster;
+- flyers too large to copy;
+- payouts before `--roster-since`;
+- names that need linking to accounts.
+
+## Mac or Linux
+Use the same steps with `~/oot-private`, forward slashes, and:
+- `export OOT_R968_EXPORT=read-only GOOGLE_APPLICATION_CREDENTIALS=~/oot-private/oot-r968-reader.json` before step 4;
+- `'…'` quotes instead of PowerShell's `` `"…`" `` in step 7.
+
+## Tested here (2026-12-03) — no real Windows run was available
+- **Tested:** the commands run from a checkout path containing spaces, reached through a symlink (EXP-U4–U7):
+  - missing arguments, missing confirmation, missing key and a missing key file all stop with a message and a non-zero exit;
+  - an `--out` inside the checkout is refused even through a different path to it;
+  - a representative export passes the check;
+  - a broken export fails it.
+- **Fixed:** the scripts used to exit successfully without doing anything when the path was on Windows, had spaces, or went through a symlink.
+- **Not tested here:** an actual Windows PowerShell session, and the production read itself.

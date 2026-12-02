@@ -19,6 +19,7 @@ import { openDb, exportTree, exportRootCollections, restoreTree, commitOps, toPl
 import { mapR968, MOVED, ARCHIVED } from './map-r968.mjs';
 import { representativeR968, R968_MEMBERS, FAMILIAR } from './representative-r968.mjs';
 import { encodeR968Images, makeR968Flyer } from './images-r968.mjs';
+import { isMain } from './is-main.mjs';
 
 export const OOT_TAGLINE = 'Where Rock & Roll Meets the Dance Floor';
 export const R968_COLLECTIONS = [...MOVED, ...ARCHIVED];
@@ -149,4 +150,4 @@ async function main(argv) {
   }
   throw new Error('unknown command ' + cmd);
 }
-if (import.meta.url === 'file://' + process.argv[1]) main(process.argv.slice(2)).then(() => process.exit(0), (e) => { console.error(e.message); process.exit(e.stopped ? 3 : 1); });
+if (isMain(import.meta.url)) main(process.argv.slice(2)).then(() => process.exit(0), (e) => { console.error(e.message); process.exit(e.stopped ? 3 : 1); });

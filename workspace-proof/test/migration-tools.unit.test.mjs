@@ -43,3 +43,58 @@ test('EXP-U3 verify-export summarizes an export without its contents: counts, ra
   assert.ok(bad.checks.some((c) => !c.ok && /collection/.test(c.name)));
   assert.ok(bad.checks.some((c) => !c.ok && /sender/.test(c.name)));
 });
+
+// The commands exactly as EXPORT-R968.md gives them, run from a checkout whose path has spaces (as on a Windows
+// desktop: "C:\Users\Rich\My Projects\outoftimeband"). Before the fix, each one exited 0 having done nothing.
+import { spawnSync } from 'node:child_process';
+const SPACED = (() => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'oot checkout ')); const link = path.join(d, 'My Projects', 'outoftimeband'); fs.mkdirSync(path.dirname(link), { recursive: true }); fs.symlinkSync(REPO, link, 'dir'); return link; })();
+const run = (script, args, env = {}) => {
+  const clean = { ...process.env }; delete clean.FIRESTORE_EMULATOR_HOST; delete clean.FIREBASE_AUTH_EMULATOR_HOST; delete clean.GOOGLE_APPLICATION_CREDENTIALS; delete clean.OOT_R968_EXPORT;
+  return spawnSync(process.execPath, [path.join(SPACED, 'workspace-proof', 'migration', script), ...args], { encoding: 'utf8', env: { ...clean, ...env }, cwd: SPACED });
+};
+
+test('EXP-U4 verify-export from a path with spaces: no file → says what to give (exit 2); a representative export → "The export looks complete" (exit 0); a broken one → FAIL lines (exit 1)', async () => {
+  const none = run('verify-export.mjs', []);
+  assert.equal(none.status, 2); assert.match(none.stderr, /Give the export file/);
+  const { representativeR968 } = await import('../migration/representative-r968.mjs');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'oot private '));
+  const good = path.join(dir, 'r968-export-2026-12-03.json');
+  fs.writeFileSync(good, JSON.stringify(representativeR968({ today: new Date(2026, 11, 3), flyerData: 'data:image/jpeg;base64,AAAA' })));
+  const ok = run('verify-export.mjs', [good]);
+  assert.equal(ok.status, 0, ok.stdout + ok.stderr);
+  assert.match(ok.stdout, /The export looks complete/);
+  assert.match(ok.stdout, /PASS {2}every collection the copy needs is in the file/);
+  const snap = JSON.parse(fs.readFileSync(good, 'utf8')); delete snap.collections.pay;
+  const bad = path.join(dir, 'broken.json'); fs.writeFileSync(bad, JSON.stringify(snap));
+  const no = run('verify-export.mjs', [bad]);
+  assert.equal(no.status, 1); assert.match(no.stdout, /FAIL {2}every collection/);
+});
+
+test('EXP-U5 export-production from a path with spaces refuses before connecting: no confirmation, no key, a missing key file, the emulator, an --out inside the repo (exit 2, never 0)', () => {
+  const r1 = run('export-production.mjs', ['--project', 'real-project', '--out', path.join(os.tmpdir(), 'x-' + Date.now() + '.json')]);
+  assert.equal(r1.status, 2); assert.match(r1.stderr, /Not exporting[\s\S]*OOT_R968_EXPORT=read-only[\s\S]*GOOGLE_APPLICATION_CREDENTIALS/);
+  const r2 = run('export-production.mjs', ['--project', 'real-project', '--out', path.join(os.tmpdir(), 'y-' + Date.now() + '.json')], { OOT_R968_EXPORT: 'read-only', GOOGLE_APPLICATION_CREDENTIALS: path.join(os.tmpdir(), 'no-such-key.json') });
+  assert.equal(r2.status, 2); assert.match(r2.stderr, /key file named in GOOGLE_APPLICATION_CREDENTIALS doesn't exist/);
+  const r3 = run('export-production.mjs', ['--project', 'real-project', '--out', path.join(SPACED, 'r968-export.json')], { OOT_R968_EXPORT: 'read-only', GOOGLE_APPLICATION_CREDENTIALS: key });
+  assert.equal(r3.status, 2); assert.match(r3.stderr, /inside the Git checkout/);
+  const r4 = run('export-production.mjs', [], { OOT_R968_EXPORT: 'read-only', GOOGLE_APPLICATION_CREDENTIALS: key, FIRESTORE_EMULATOR_HOST: '127.0.0.1:8085' });
+  assert.equal(r4.status, 2); assert.match(r4.stderr, /emulator/);
+});
+
+test('EXP-U6 rehearse-offline from a path with spaces: missing arguments or a missing export say what to give (exit 1, never 0)', () => {
+  const r1 = run('rehearse-offline.mjs', []);
+  assert.equal(r1.status, 1); assert.match(r1.stderr, /Give --snapshot/);
+  const r2 = run('rehearse-offline.mjs', ['--snapshot', path.join(os.tmpdir(), 'nope.json'), '--out', path.join(os.tmpdir(), 'oot rehearsal out')]);
+  assert.equal(r2.status, 1); assert.match(r2.stderr, /No export at/);
+});
+
+test('EXP-U7 isMain: the same script on Windows-style, spaced and symlinked paths', async () => {
+  const { isMain } = await import('../migration/is-main.mjs');
+  const real = path.join(REPO, 'workspace-proof', 'migration', 'verify-export.mjs');
+  const url = (await import('node:url')).pathToFileURL(real).href;
+  assert.equal(isMain(url, real), true);
+  assert.equal(isMain(url, path.join(SPACED, 'workspace-proof', 'migration', 'verify-export.mjs')), true, 'through a symlinked path with spaces');
+  assert.equal(isMain(url, path.join(SPACED, 'workspace-proof', 'migration', 'verify-export')), true, 'without the extension');
+  assert.equal(isMain(url, path.join(REPO, 'workspace-proof', 'migration', 'migrate-r968.mjs')), false);
+  assert.equal(isMain(url, undefined), false);
+});

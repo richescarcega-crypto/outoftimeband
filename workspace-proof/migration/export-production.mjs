@@ -17,6 +17,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { isMain } from './is-main.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(__dirname, '..', '..');
@@ -37,7 +38,10 @@ export function refusals(env, args) {
   const o = expand(args.out);
   if (!o) out.push('Give --out <file outside this repository>, e.g. ~/oot-private/r968-export-2026-12-05.json');
   else {
-    const rel = path.relative(REPO, path.resolve(o));
+    // Compare real locations (a symlinked or differently-cased path to the checkout is still the checkout).
+    const realOf = (p) => { let d = path.resolve(p), tail = []; while (!fs.existsSync(d) && path.dirname(d) !== d) { tail.unshift(path.basename(d)); d = path.dirname(d); } try { d = fs.realpathSync.native(d); } catch (e) {} return path.join(d, ...tail); };
+    const repoReal = realOf(REPO), outReal = realOf(o);
+    const rel = path.relative(process.platform === 'win32' ? repoReal.toLowerCase() : repoReal, process.platform === 'win32' ? outReal.toLowerCase() : outReal);
     if (!rel.startsWith('..') && !path.isAbsolute(rel)) out.push('--out is inside the Git checkout (' + REPO + '); keep the export outside it, e.g. ~/oot-private/.');
     if (fs.existsSync(path.resolve(o))) out.push('--out already exists; choose a new file name.');
   }
@@ -70,8 +74,11 @@ async function main(argv) {
   fs.mkdirSync(path.dirname(out), { recursive: true, mode: 0o700 });
   fs.writeFileSync(out, JSON.stringify({ meta: { kind: 'read-only export of r968', project: a.project, at: Date.now(), collections: names }, collections }), { mode: 0o600, flag: 'wx' });
   await app.delete();
+  // Only announce success once the file is really there and reads back as the export.
+  let back = null; try { back = JSON.parse(fs.readFileSync(out, 'utf8')); } catch (e) {}
+  if (!back || !back.collections) { console.error('Not exported: ' + out + ' was not written correctly.'); process.exit(1); }
   console.log('Wrote ' + out + ' (owner-only). Documents per collection:');
   for (const [k, n] of Object.entries(counts)) console.log('  ' + k.padEnd(16) + n);
   console.log('Next: delete the service-account key (EXPORT-R968.md, step 6), then run the offline rehearsal.');
 }
-if (import.meta.url === 'file://' + process.argv[1]) main(process.argv.slice(2)).catch((e) => { console.error(e.message); process.exit(1); });
+if (isMain(import.meta.url)) main(process.argv.slice(2)).catch((e) => { console.error(e.message); process.exit(1); });
