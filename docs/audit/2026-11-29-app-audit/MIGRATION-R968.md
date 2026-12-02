@@ -22,7 +22,8 @@
 | r968 (root collection) | Private band | How |
 |---|---|---|
 | `members/{name}` `{id 1–6, name, inst, av, color, …}` | `bands/{b}/members/{memberId}` | Each r968 number is linked to that musician's account (§3). Their roster entry keeps the name and instrument they chose. The copy adds r968's order and photo. Anyone not joined yet becomes a named stand-in `r968-N`, labelled **From r968 · not joined yet**. |
-| `members` ph / em / addr / bday / admin / rollout fields | `bands/{b}/r968Archive/members__{name}` | No roster field exists for these, so they are **archived** (kept, not shown). |
+| `members` ph / em / addr / bday | `bands/{b}/memberContacts/{memberId}` | **Shown on Mates** (2026-12-02). Bandmates and leaders read them; guests, removed members and other bands can't (rules R18). Each musician edits their own; a leader edits a mate without an account. A rerun keeps anything a musician typed themselves. |
+| `members` admin / rollout fields | `bands/{b}/r968Archive/members__{name}` | Archived. Nobody can read the archive from the app, not even the owner (R18.4). |
 | `events/{id}` (gigs, rehearsals, blackouts) | `bands/{b}/events/{id}` | Same id and shape. Blackouts get `scope: 'member'` and the musician's member id. |
 | `gigdetails/{id}` | `bands/{b}/gigdetails/{id}` | Same, minus the `flyer*` fields. |
 | `gigdetails.flyerData` + `flyer*` (the saved r968 flyer) | `bands/{b}/flyers/gig-{id}` | The **same image** becomes the gig's saved flyer (version 1), with the text it shows. |
@@ -32,7 +33,7 @@
 | `messages` with `to:'band'` | `bands/{b}/messages/{id}` | Same id, text, time and shares (setlist, flyer image). Sender and read receipts are mapped. |
 | `messages` with `to: N` (direct) | `bands/{b}/dms/{a__b}/messages/{id}` | Moved to the pair's private thread. |
 | `reactions/{msg}` | `…/reactions/{msg}` beside its message | Members mapped. |
-| `pay/{id}` `{date, venue, gross, exp}` | `bands/{b}/pay/{id}` | Same. Splits are not stored in either app (§5). |
+| `pay/{id}` `{date, venue, gross, exp}` | `bands/{b}/pay/{id}` + `split` | The **reconciled split is stored** with each payout (§5), so roster changes don't rewrite history. |
 | `contacts`, `agendas`, `gigdebriefs` | same names under the band | Same; `lastEditedBy` mapped. |
 | `logo.jpg`, `band_image_09.png`, `Jim.png` … (bundled files) | `bands/{b}/media` + `mediaData`, `branding/current` | Encoded with the app's own image code into the band's images. The logo is left unframed, so Home fits r968's round logo edge to edge. Home photo 9 is framed as r968 frames it. Each photo becomes that musician's portrait. The catchphrase becomes the band's tagline. |
 
@@ -42,12 +43,12 @@
 |---|---|---|
 | `announcements` | No announcements screen in private bands | Re-post any current one in chat, or keep the archive |
 | `suggestions` (song votes) | No song-vote screen (r968 Home shows "Song vote pending") | Add the songs, or wait for a song-vote feature |
-| `importantDates` (birthdays, etc.) | No screen | Re-enter as personal events, or wait |
+| `importantDates` | `bands/{b}/importantDates` | **Moved, not archived** (2026-12-02). Shown on the Calendar (the day's marker and card) as in r968. Musicians add them; leaders remove them; guests read only. |
 | `proposals` (open rehearsal votes) | Single-date yes/maybe/no shape; the band uses multi-date proposals | **Close open proposals in r968 before the switch**, or re-propose |
 | `availability` ranges | r968 also writes each day as a blackout event; those move | none (the days move) |
 | `notifprefs`, `notiflog` | Different categories; a log of r968's sends | Each musician sets alerts again in the new app |
 | `activity` (usage counters) | Rollout tracking, not band history | none |
-| Member ph / email / address / birthday | No roster field | Keep archived, or add the band's own people to Contacts |
+| Member admin flag, rollout fields | Not band history | none |
 
 Each archive document holds `{collection, id, data}`, so nothing is lost and any item can be restored later.
 
@@ -134,13 +135,23 @@ The r968 proposal-reminder sweep should be stopped at the same time.
 | Typed set break | Counted as a song ("8 songs", a numbered "— SET BREAK —") | A real break, "SET 2" ("7 songs") |
 | Pay amounts | "$812.5", "$1,412.5" | "$812.50", "$1,412.50" — the same cents |
 | "Your share" on Pay | Whole dollars ("$235") | The sum of your cuts to the cent ("$235.42" = $135.42 + $100.00) |
-| Pay splits | Not stored: net ÷ roster, leftover cents to the first in order | The same rule and order (Harbor Days: $812.50 → $135.42 × 4, $135.41 × 2) |
+| Pay splits | Not stored; recomputed across **today's** roster, so a departure rewrites old payouts | **Stored at the move, as r968 showed them** (Harbor Days: $812.50 → $135.42 × 4, $135.41 × 2). They are kept when someone leaves or is renamed (MIG5b). A payout with missing amounts, or dated before `--roster-since` without a `--roster-history` period, shows **split not on record**: net only, and the reason on tap. Tap any payout for who got what. |
 | Home photo | r968's wider panel | A taller panel. r968's left-to-right framing is kept exactly, with a little more above and below. The strip r968 shows matches pixel for pixel within tolerance (MIG3). |
 | The r968 flyer | Saved image plus a template the r968 editor can reopen | The same image, viewed and shared as-is. **Update flyer** starts a new design (photo, venue or type-led) and keeps the r968 image as version 1. |
 | Home alerts for song votes and announcements | Shown | Not shown (archived, §1) |
 | Who made a setlist | Not recorded | The band owner |
 | Chat history | Last 100 messages shown | Last 100 shown (older ones are copied, not shown — same as r968) |
 | Identity | Tap a name | Own account; stand-ins until they join |
+
+### Flyers: what the gig said vs. what was printed (2026-12-02, Rich's Galaxy)
+
+A saved flyer now records what the gig and venue said at that save (`source`), separately from what the musician printed (`text`). Update flyer compares `source` with the gig now.
+
+- An address or note typed on the poster no longer reads as a change.
+- A real change does. *Use the new details* changes only what changed and keeps the note.
+- Older flyers without `source`, including Rich's December 10 one, count only a new date. They record `source` the first time a musician opens them.
+- Migrated r968 flyers carry `source` from r968's flyer fields.
+- Proof: FS3 (fails on `aeabe08`).
 
 ## 6. Side by side: one familiar gig, "Lantern Room Saturday"
 

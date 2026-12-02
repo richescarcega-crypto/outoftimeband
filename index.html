@@ -25616,6 +25616,7 @@ function _ootFlyerState(ev){
 function _ootApplyFlyerLabel(btn, ev){
   var set = function(st){
     if(!btn || !document.body.contains(btn)) return;
+    if(btn.classList.contains('r633-flyer-member')){ btn.style.display = (st === 'view' || st === 'update') ? '' : 'none'; btn.setAttribute('data-flyer-state', st); return; }
     var t = _ootFlyerLabel(st), lbl = btn.querySelector('.oot-flyer-label') || btn;
     lbl.textContent = t;
     btn.setAttribute('data-flyer-state', st);
@@ -31604,6 +31605,7 @@ function _ootOnbStripParams(){
 }
 /** Enter a band the account belongs to (verified membership). */
 function _ootOnbEnterBand(bandId, membership, bandName, info){
+  if(bandName){ OOT_ONB.lastJoinedBandId = bandId; OOT_ONB.lastJoinedName = String(bandName); }   // shown while the band's record loads
   info = info || {};
   if(!membership || membership.status !== 'active') return _ootOnbNotMember(bandId);
   try { localStorage.setItem('oot_last_band', bandId); } catch(e){}
@@ -31639,8 +31641,10 @@ function _ootOpenBandChooser(){
 
 // ── Invite a musician (Mates ⋮) ──
 function _ootCanInvite(){ var r = _ootMyBandRole(); return r === 'owner' || r === 'admin'; }
-function _ootOpenInviteSheet(){
+function _ootOpenInviteSheet(tries){
   if(!_ootIsBandMode()){ toast('Send Invite coming soon', {tone:'info'}); return; }
+  // Right after making the band, your role may still be loading: wait for it rather than say "only the bandleader".
+  if(_ootMyBandRole() == null && (tries || 0) < 20){ if(!tries) toast('One moment — opening your band…', {tone:'info', duration:1500}); setTimeout(function(){ _ootOpenInviteSheet((tries || 0) + 1); }, 300); return; }
   if(!_ootCanInvite()){ toast('Only the bandleader (owner or admin) can invite musicians. Ask them for an invitation link.', {tone:'info', duration:5000}); return; }
   var st = _ootSetlistStore();
   var bandId = st.bandId;
@@ -33621,7 +33625,8 @@ function _ootOpenBandFlyer(ev, opts){
         var nowText = window.OOT_BAND_FLYER.gigText(ev, det, _ootBandName(), venue);
         _ootFlyerRecordSource(ev, saved, nowText);
         _ootFly.review = _ootFlyerStale(saved, nowText, det.canceled);
-        if(_ootFly.review && _ootFly.review.length) _ootFly.view = 'edit';
+        if(_ootFly.review && _ootFly.review.length && !opts.viewOnly) _ootFly.view = 'edit';
+        _ootFly.viewOnly = !!opts.viewOnly;
       }
     } else {
       var design = (b.homePhoto && b.homePhoto.assetId) ? 'band-photo' : (venue && venue.artworkApproved ? 'venue-art' : 'type');
@@ -33678,13 +33683,14 @@ function _ootFlyerDraw(){
   var sub = (F.ev.title || 'Gig') + ' · ' + _ootFlyerShortDate(F.ev.date);
   if(F.view === 'saved'){
     ov.innerHTML = '<div class="onb-card oot-sheet-card fly-card">' + _ootFlyerHead('FLYER', sub) +
+      (F.viewOnly && F.review && F.review.length ? '<div class="fly-status fly-status-old">The gig has changed since this flyer was made (' + _ootE(_ootFlyerWhat(F.review)) + '). A bandleader can update it.</div>' : '') +
       '<div class="fly-status">Saved' + (F.saved.version > 1 ? ' · version ' + F.saved.version : '') + (F.saved.approvedBy ? ' · by ' + _ootE(_ootRehName(F.saved.approvedBy)) : '') + '. Changing the band photo later won\'t change it.</div>' +
       '<button type="button" class="fly-saved-tap" aria-label="Open the saved flyer full screen"><img class="fly-saved-img" alt="Saved flyer" src="' + F.saved.export + '"></button>' +
-      '<div class="oot-editor-foot fly-foot">' + _ootBtn('primary', '⇧ Share flyer', 'fly-share') + _ootBtn('secondary', '✎ Edit flyer', 'fly-edit') + '</div></div>';
+      '<div class="oot-editor-foot fly-foot">' + _ootBtn('primary', '⇧ Share flyer', 'fly-share') + (F.viewOnly ? '' : _ootBtn('secondary', '✎ Edit flyer', 'fly-edit')) + '</div></div>';
     ov.querySelector('.fly-close').onclick = _ootFlyerClose;
     ov.querySelector('.fly-saved-tap').onclick = _ootFlyerOpenExport;
     ov.querySelector('.fly-share').onclick = _ootFlyerShareSheet;
-    ov.querySelector('.fly-edit').onclick = function(){ F.view = 'edit'; _ootFlyerDraw(); };
+    if(ov.querySelector('.fly-edit')) ov.querySelector('.fly-edit').onclick = function(){ F.view = 'edit'; _ootFlyerDraw(); };
     return;
   }
   var D = window.OOT_BAND_FLYER.DESIGNS, FM = window.OOT_BAND_FLYER.FORMATS;
@@ -36527,7 +36533,11 @@ function _ootBandName(){
         try { if(document.body.classList.contains('oot-band-mode')) _ootApplyBandChrome(); } catch(e){}
       }).catch(function(){});
     }
-    return (st && st.bandId) ? st.bandId : 'Band';
+    // Still loading: the name the account already knows (its band list, or the invitation it just used) — never the band's id.
+    var known = '';
+    try { (OOT_ONB.bands || []).forEach(function(b){ if(b && String(b.bandId) === String(st.bandId) && b.name) known = String(b.name); }); } catch(e){}
+    try { if(!known && OOT_ONB.lastJoinedName && OOT_ONB.lastJoinedBandId === st.bandId) known = OOT_ONB.lastJoinedName; } catch(e){}
+    return known || 'your band';
   } catch(e){ return 'Band'; }
 }
 function _ootSlug(name){ return String(name || 'Band').trim().replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'Band'; }
@@ -42468,8 +42478,10 @@ function _r633CalendarGigActionRowHtml(ev){
   // Private bands: a musician sees View setlist (when there is one); making flyers and setlists is the leaders'.
   if(_ootIsBandMode() && !_ootIsBandAdmin()){
     var msl = _r633SetlistForGig(ev.id);
-    if(!msl) return '';
-    return '<div class="r633-gig-action-row" style="display:flex;gap:8px;width:100%;margin-top:2px;"><button type="button" class="r633-gig-action-pill r633-setlist-pill" style="flex:1;min-width:0;background:rgba(192,132,252,.12);border:1px solid #c084fc;border-radius:8px;padding:8px 6px;color:#e9d5ff;font-family:Russo One,sans-serif;font-size:9.5px;letter-spacing:.7px;cursor:pointer;">&#9835; VIEW SETLIST \u00b7 ' + _r366Esc(msl.name || 'Setlist') + '</button></div>';
+    // …and View flyer once the band has one (shown when the saved flyer is known to exist; never Make or Update).
+    var mfly = '<button type="button" class="r633-gig-action-pill r633-flyer-pill r633-flyer-member" data-flyer-gig="'+_escAttr(ev.id)+'" style="display:none;flex:1;min-width:0;background:rgba(245,197,24,.12);border:1px solid #f5c518;border-radius:8px;padding:8px 6px;color:#f5c518;font-family:Russo One,sans-serif;font-size:9.5px;letter-spacing:.7px;cursor:pointer;"><span class="oot-flyer-label">VIEW FLYER</span></button>';
+    if(!msl) return '<div class="r633-gig-action-row" style="display:flex;gap:8px;width:100%;margin-top:2px;">' + mfly + '</div>';
+    return '<div class="r633-gig-action-row" style="display:flex;gap:8px;width:100%;margin-top:2px;">' + mfly + '<button type="button" class="r633-gig-action-pill r633-setlist-pill" style="flex:1;min-width:0;background:rgba(192,132,252,.12);border:1px solid #c084fc;border-radius:8px;padding:8px 6px;color:#e9d5ff;font-family:Russo One,sans-serif;font-size:9.5px;letter-spacing:.7px;cursor:pointer;">&#9835; VIEW SETLIST \u00b7 ' + _r366Esc(msl.name || 'Setlist') + '</button></div>';
   }
   var hasFlyer = !!(gigDetails[String(ev.id)] && gigDetails[String(ev.id)].flyerData);
   // r634: when a saved flyer thumbnail/card exists, do not render the separate
@@ -42490,7 +42502,8 @@ function _r633WireCalendarGigActions(card, ev){
   if(!card || !ev || ev.type !== 'gig') return;
   var flyer = card.querySelector('.r633-flyer-pill');
   var setlist = card.querySelector('.r633-setlist-pill');
-  if(flyer){ flyer.onclick = function(evt){ evt.stopPropagation(); if(typeof openFlyerForGig === 'function') openFlyerForGig(ev); }; if(_ootIsBandMode()) _ootApplyFlyerLabel(flyer, ev); }
+  if(flyer && flyer.classList.contains('r633-flyer-member')){ flyer.onclick = function(evt){ evt.stopPropagation(); _ootOpenBandFlyer(ev, { viewOnly: true }); }; _ootApplyFlyerLabel(flyer, ev); }
+  else if(flyer){ flyer.onclick = function(evt){ evt.stopPropagation(); if(typeof openFlyerForGig === 'function') openFlyerForGig(ev); }; if(_ootIsBandMode()) _ootApplyFlyerLabel(flyer, ev); }
   if(setlist){ setlist.onclick = function(evt){ evt.stopPropagation(); _r633OpenSetlistFromGig(ev.id); }; }
 }
 

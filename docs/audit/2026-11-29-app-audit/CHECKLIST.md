@@ -2256,3 +2256,42 @@ The migrated rehearsal band lives in local emulators, so the phone checks are th
 3. Move that gig's date → its button reads **UPDATE FLYER**. Open a different gig, tap Make flyer, then × without saving: it still reads **MAKE FLYER**.
 4. **Production r968 (read-only look):** open a familiar gig you've played. Note its Calendar card, its setlist (count any typed break lines) and Pay → its payout and your cut. Compare with `samples/migration/compare-*.png` to see where those will appear after the switch.
 5. Mates in the practice band: a sample mate still reads "Sample · no account" (r968 stand-ins only appear in a migrated band).
+
+## Outside-band beta and Out of Time's history (BETA-*, FLYST-3, PAY-*, MIG-10+, 2026-12-02)
+
+**Fixed in this slice:**
+- **FLYST-3 A brand-new flyer read Update flyer** (Rich's Galaxy, `aeabe08`, "Second test gig"). The app compared the address printed on the poster with the gig's.
+  - *Fix:* flyers record what the gig and venue said at save (`source`), apart from what was printed. Older flyers count only a new date, then record their source on first open.
+  - *Proof:* FS3 — typed address and note → View after Save, after reopening and after reload, on both screens; a real address change → Update → revise keeps the note → View; an old-format flyer → View, then a later change → Update. FS3 fails on `aeabe08`.
+- **PAY-1 Old payouts changed when the roster did.** r968 divides every payout across today's roster.
+  - *Fix:* the move stores each payout's split as r968 showed it.
+  - *Proof:* MIG5b — Amy removed and Jim renamed: Harbor Days still shows $135.42 for Rich, and Amy's cut appears as a former member's. A new payout splits across today's five.
+- **PAY-2 A split that can't be established is shown honestly:** net only, "⚠ split not on record", and the reason on tap. The causes are missing amounts, or a date before the roster Rich confirms.
+  - *Proof:* MIG3 (Spring Fling, Benefit Night), MAP-U5, MONEY-U5.
+- **PAY-3 Who got what.** Tap a payout to see each cut and its basis (kept from r968, today's roster, or not on record), with former members listed.
+- **MIG-10 Musicians' phone and email were archived where nobody could see them.**
+  - *Fix:* they are now on Mates. Bandmates and leaders read them; guests, removed members and other bands can't. Each musician edits their own via ⋮ → **My phone & email**.
+  - *Proof:* R18.1–2, MIG5 (Jim sees Rachel's).
+- **MIG-11 Important dates were archived.**
+  - *Fix:* they are now the band's, on the Calendar as in r968. Musicians add them (+ → **Important date**); leaders remove them.
+  - *Proof:* R18.3, MIG5 (the photo shoot on its day).
+- **MIG-12 The r968 archive's access is verified:** no app user can read or write it, not even the owner.
+  - *Proof:* R18.4.
+- **BETA-1 A musician had no way to open the band's flyer from the gig.**
+  - *Fix:* a **VIEW FLYER** pill appears once a flyer is saved. It opens the poster with Share, never Make, Update or Edit. If the gig has changed, a line says a bandleader can update it.
+  - *Proof:* BETA1.
+- **BETA-2 Right after joining, Home showed the band's internal id** ("harbor-street-band-8kjn") until its name loaded.
+  - *Fix:* the name from the invitation or band list is shown instead.
+  - *Proof:* BETA1 footage.
+- **BETA-3 Tapping Invite right after creating a band could say "Only the bandleader can invite"** while the role was still loading.
+  - *Fix:* it waits for the role.
+  - *Proof:* BETA1 under video recording.
+- **RET-5 Closing a song's links (×) didn't cancel the pending return-from-YouTube reopen,** so the sheet could come back.
+  - *Proof:* MIG5b (after a reload).
+
+**Open:**
+- **MIG-13 Who sees a musician's address and birthday.** They follow phone and email today: bandmates yes, guests no. Rich may want the address leaders-only.
+  - *Proof:* a rules change plus R18.
+- **BETA-4 An outside band's real phones.** Gallery photos, Share to other apps, the iPhone Home-screen sign-in.
+  - *Proof:* their feedback (BETA-OUTSIDE-BAND.md, "What to ask them").
+- **MIG-14 The export from production** is Rich's to run (EXPORT-R968.md). The offline rehearsal (`rehearse-offline.mjs`) checks it and serves the band beside the original r968.

@@ -1095,3 +1095,21 @@ Built on `claude/peaceful-maxwell-hw7kjr`. Local emulators, fictional people. De
   - the cutover time;
   - deploying.
 - **Next candidates:** MIG-8 (Songs search remembered across reload); a claim invite (option B) if Rich prefers it; song votes and announcements as private-band features, if wanted before the switch.
+
+## 22. An outside band's first day; Out of Time's history ready for a real-data rehearsal (2026-12-02)
+- **Done (emulated):**
+  - **BETA1:** create a band, invite, join, book a gig, the first flyer to chat; the musician sees it.
+  - The one-minute tutorial.
+  - **FS3:** a flyer reads Update only when the gig changed.
+  - **MIG5b / PAY:** payouts keep their reconciled split, with who got what.
+  - **R18 / MIG5:** contacts on Mates, important dates on the Calendar.
+  - **EXP-U / MIG8:** a read-only export and an offline rehearsal with checks.
+- **Ready to try:** an outside band via **https://oot-staging.web.app/** after deploying the tested commit ([BETA-OUTSIDE-BAND.md](BETA-OUTSIDE-BAND.md)).
+- **Needs Rich:**
+  - the export ([EXPORT-R968.md](EXPORT-R968.md));
+  - `--roster-since` and any earlier rosters;
+  - the identity option and confirmations;
+  - who sees addresses and birthdays;
+  - archived features;
+  - the cutover window;
+  - deploying.
