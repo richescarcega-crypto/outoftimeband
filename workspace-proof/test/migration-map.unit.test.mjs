@@ -110,3 +110,17 @@ test('MAP-U6 an open r968 rehearsal vote becomes the band\'s proposal with every
   const harbor = Object.keys(snap.collections.pay).find((k) => snap.collections.pay[k].venue === 'Harbor Days Festival');
   assert.equal(P[`bands/oot/pay/${harbor}`].data.split.count, 6, 'pay still splits across r968\'s six');
 });
+
+test('MAP-U7 suggestions open in the band with who suggested and who voted; a recent announcement stays on Home with who dismissed it, an old one never comes back as new', () => {
+  const r = mapR968(SNAP, OPTS), p = byPath(r);
+  const s = p['bands/oot/suggestions/s01'].data;
+  assert.deepEqual([s.title, s.artist, s.ref, s.by, s.byName, s.status], ['Harbor Moon', 'Juno Vale', 'https://www.youtube.com/watch?v=oot99demoX', 'r968-5', 'Rachel Cervantes', 'open']);
+  assert.deepEqual(s.yes, ['r968-5', 'uRich', 'r968-1'], 'r968 voters 5, 3, 1: joined musicians by account, others by stand-in');
+  const a = p['bands/oot/announcements/a01'].data;
+  assert.deepEqual([a.text, a.by, a.byName], ['New merch shirts arrive next week', 'uRich', 'Rich Escarcega']);
+  assert.deepEqual(a.dismissedBy, ['uAmy'], 'Amy dismissed it in r968: it stays dismissed for her');
+  const old = { ...SNAP, collections: { ...SNAP.collections, announcements: { a00: { id: Date.parse('2026-06-01T12:00:00Z'), who: 3, name: 'Rich Escarcega', txt: 'Summer setlist is final', dismissedBy: [] } } } };
+  const ao = byPath(mapR968(old, { ...OPTS, at: Date.parse('2026-12-02T12:00:00Z') }))['bands/oot/announcements/a00'].data;
+  assert.equal(ao.active, false, 'six months old: kept, not shown on Home');
+  assert.equal(byPath(mapR968(SNAP, { ...OPTS, at: Number(SNAP.collections.announcements.a01.id) + 86400000 }))['bands/oot/announcements/a01'].data.active, true, 'a day old: still on Home');
+});

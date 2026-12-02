@@ -67,6 +67,14 @@
         tx.update(sref, { status: 'accepted', songId: songId, decidedBy: str(o.memberId), decidedAt: now });
         return { songId: songId, already: false };
       });
+    }).catch(function (err) {
+      // Lost a race with another leader (or this leader's other device): the rules refuse the second accept
+      // rather than retrying it. If it's accepted now, that's the same outcome: open the same song.
+      return sref.get().then(function (snap) {
+        var s = snap.exists ? snap.data() : null;
+        if (s && s.status === 'accepted') return { songId: s.songId || songId, already: true };
+        throw err;
+      }, function () { throw err; });
     });
   }
   function decline(db, bandId, id, memberId, now) {

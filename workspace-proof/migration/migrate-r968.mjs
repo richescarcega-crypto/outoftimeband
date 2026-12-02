@@ -23,12 +23,12 @@ import { isMain } from './is-main.mjs';
 
 export const OOT_TAGLINE = 'Where Rock & Roll Meets the Dance Floor';
 export const R968_COLLECTIONS = [...MOVED, ...ARCHIVED];
-const hash = (v) => crypto.createHash('sha256').update(JSON.stringify(toPlain(v))).digest('hex').slice(0, 16);
+export const hash = (v) => crypto.createHash('sha256').update(JSON.stringify(toPlain(v))).digest('hex').slice(0, 16);
 // Read receipts change whenever someone reads a message: that is not the band editing it. They are left out
 // when deciding whether a message changed, and kept (merged) when a rerun rewrites it.
-const isMsg = (p) => /\/messages\/[^/]+$/.test(p);
-const forCompare = (p, d) => { if (!d || !isMsg(p)) return d; const { seenBy, ...rest } = d; return rest; };
-const pick = (o, keys) => { const r = {}; for (const k of keys) if (o && o[k] !== undefined) r[k] = o[k]; return r; };
+export const isMsg = (p) => /\/messages\/[^/]+$/.test(p);
+export const forCompare = (p, d) => { if (!d || !isMsg(p)) return d; const { seenBy, ...rest } = d; return rest; };
+export const pick = (o, keys) => { const r = {}; for (const k of keys) if (o && o[k] !== undefined) r[k] = o[k]; return r; };
 // Images are encoded once with the placeholder uploader 'OWNER'; the band's owner is recorded as uploader.
 const ownedBy = (d, uid) => { const r = { ...d }; for (const k of ['uploadedBy', 'createdBy', 'updatedBy']) if (r[k] === 'OWNER') r[k] = uid; return r; };
 const readJson = (f, d) => (f && fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : d);

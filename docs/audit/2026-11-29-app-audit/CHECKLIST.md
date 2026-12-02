@@ -2365,3 +2365,42 @@ The migrated rehearsal band lives in local emulators, so the phone checks are th
 3. **Calendar** → the rehearsal → Rehearsal Details: the song with its **Cue**. Tap the song: Song details. Back: still on the rehearsal.
 4. **Calendar ⋮**: **Rehearsal proposals** (with **+ New proposal** inside) and **Share band schedule**. From Month, the share starts with this month.
 5. **Setlists** → the gig's setlist ⋮ → **Reorder songs** → drag one, then 🗑 another. Your order stays. **Save order**.
+
+## Upgrade at the familiar address (2026-12-03) — UPGRADE-R968.md
+
+**Proof:** `upgrade.browser.test.mjs` UPG1–UPG11, rules R19–R20, unit LINK-U1 and MAP-U7.
+
+- **UPG-1 Returning musician, first open after the upgrade.** "Welcome back, <first name>" comes from the name they tapped in r968, and it grants nothing.
+  - No band records are shown, no Out of Time collection is read, and the old number is not used as an identity.
+  - *Proof:* UPG2.
+- **UPG-2 No second Out of Time.** A returning musician who signs in before opening their link sees "Now open your invitation link". Only "I'm the bandleader — create our band" starts a band.
+  - *Proof:* UPG2 (Rich).
+- **UPG-3 Invite → "Are you …?" → owner confirms.**
+  - One claim per r968 musician. Former members can't be claimed.
+  - The owner's view flags an invitation used twice, names that differ, and one account claiming two musicians.
+  - *Proof:* UPG3, UPG5, R19, LINK-U1.
+- **UPG-4 A mistaken or unconfirmed claim exposes nothing.**
+  - DMs and notes stay under `r968-<n>` until the owner confirms and the copy reruns with `--identity-from-band`.
+  - Only confirmed links of active members are used.
+  - *Proof:* R19.4, UPG3, UPG4.
+- **UPG-5 Saved preferences.** Light mode carries over (UPG3). Tab order and other local settings are not checked.
+  - **Open:** who gets stuck — anyone who rearranged tabs in r968. Proof would be a UPG step that arranges tabs in r968 and checks them after.
+- **UPG-6 Stale page after publishing.** Not reproduced in Chromium (0 reloads), but GitHub Pages caches for 10 minutes.
+  - **Open:** version query strings on script and style tags at publish time.
+  - Who gets stuck: a phone that opens the address within 10 minutes of the publish could run a new page with an old script.
+  - Proof: serve old scripts with max-age and check the new page loads its own.
+- **SUG-1 Song suggestions & votes** (private bands): suggest with a recording, vote yes/no (two at once), the leader accepts once (two devices at once → one song), then Add to rehearsal with a cue. r968 suggestions keep their author and votes.
+  - *Proof:* UPG8, R20.1–R20.3, MAP-U7.
+  - **Open:** a vote cast in the new app before a musician is linked stays under their stand-in id if the band changed that suggestion (the copy leaves changed documents alone).
+- **ANN-1 Announcements on Home** (the original place), with the author. × hides it for you; Home ⋮ → Announcements finds it again. Leaders post and take down.
+  - r968's recent one comes across with its dismissals; older ones are never shown as new.
+  - *Proof:* UPG9, R20.4, MAP-U7.
+  - The chat-pinned alternative stays a page setting for comparison only.
+- **REC-1 Recovery after new work.**
+  - `recover-r968.mjs report|apply` lists what goes back, the conflicts Rich must decide, what is lost, late r968 edits, and payouts.
+  - It writes only to demo-* copies. Reopened r968 shows the band's work.
+  - *Proof:* UPG10.
+  - **Open:** private song notes and reactions written in the new app don't go back automatically (listed in the report).
+- **STORY-1 One upgraded-band story:** the familiar gig → its saved flyer (View) → setlist → Song details → rehearsal cue → Zach sees it → the Harbor Days split.
+  - *Proof:* UPG11.
+  - Also covered: the Dec 10 flyer regression (FS3), Month vs Agenda share (AG1), personal-event privacy (PRIV/AV tests), and Back (BACK, BAND1).

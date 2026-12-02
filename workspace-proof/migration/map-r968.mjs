@@ -231,7 +231,25 @@ export function mapR968(snap, opts) {
     report.changed.push(`Open rehearsal proposal "${p.title || 'Rehearsal'}" (${p.date}) moved with its ${Object.keys(votes).length} answer(s); r968's yes/maybe/no become the band's votes on that one date.`);
   }
 
-  // ── r968-only features: nothing in the private band shows them yet; kept, not lost ──
+  // ── Song suggestions: open in the band with who suggested and who voted (r968's yes/no voters; older
+  //    suggestions kept one "voters" list = yes). The band votes on and accepts them as on any other. ──
+  for (const [id, x] of Object.entries(C.suggestions || {})) {
+    const yes = [...new Set((x.yesVoters || x.voters || []).map(mid))], no = [...new Set((x.noVoters || []).map(mid))].filter((v) => yes.indexOf(v) < 0);
+    put(`${B}/suggestions/${safeId(id)}`, { title: String(x.title || 'Untitled'), artist: String(x.artist || ''), note: String(x.note || ''), ref: String(x.ytUrl || x.youtubeUrl || ''),
+      by: mid(x.suggestedById), byName: String(x.suggestedBy || (byNum[String(x.suggestedById)] || {}).name || ''), createdAt: Number(x.created) || at, yes, no, status: 'open', r968Id: String(id) });
+    count('moved', 'suggestions');
+  }
+  // ── Announcements: who posted, when, and who dismissed it. Only a recent one (≤ 30 days before the copy)
+  //    is still on Home; older ones are kept in the list (leaders see them) but never show up as new. ──
+  for (const [id, x] of Object.entries(C.announcements || {})) {
+    const when = Number(x.id) || (x.date ? Date.parse(x.date) : 0) || at;
+    put(`${B}/announcements/${safeId(id)}`, { text: String(x.txt || ''), by: mid(x.who), byName: String(x.name || (byNum[String(x.who)] || {}).name || ''), createdAt: when,
+      dismissedBy: [...new Set((x.dismissedBy || []).map(mid))], active: at - when <= 30 * 86400000, r968Id: String(id) });
+    count('moved', 'announcements');
+  }
+
+  // ── r968-only features: nothing in the private band shows them yet; kept, not lost (suggestions and
+  //    announcements are also kept here as r968 wrote them) ──
   for (const col of ARCHIVED) for (const [id, x] of Object.entries(C[col] || {})) {
     put(`${B}/r968Archive/${col}__${safeId(id)}`, { collection: col, id: String(id), data: clone(x) }); count('archived', col);
   }

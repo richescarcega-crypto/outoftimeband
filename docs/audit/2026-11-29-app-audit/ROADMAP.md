@@ -1136,3 +1136,24 @@ Built on `claude/peaceful-maxwell-hw7kjr`. Local emulators, fictional people. De
   - address and birthday visibility;
   - the cutover window;
   - deploying the staging candidate.
+
+## 24. Upgrade at the familiar address, rehearsed (2026-12-03)
+- **Done (emulators, representative records):**
+  - Same-origin r968 → upgrade at `/outoftimeband/`.
+  - Returning musicians are greeted, never granted access.
+  - Invite → "Are you …?" → owner confirms; the copy reruns with confirmed links.
+  - The owner's linking view.
+  - Song suggestions & votes; announcements on Home.
+  - Recovery report and back-port.
+  - One end-to-end story (UPGRADE-R968.md).
+- **Needs Rich, in order:**
+  1. The real export and offline rehearsal (EXPORT-R968.md).
+  2. Firebase: Email/Password sign-in, and github.io as an authorized domain.
+  3. Merged rules and when r968's root collections go read-only.
+  4. Publish with accounts on, ideally with version query strings.
+  5. Create the band, copy, send links, confirm, copy again.
+  6. The recovery window.
+- **Next build work:**
+  - Version query strings at publish.
+  - Optional relink in the app without the copy tool.
+  - Back-port of private notes.

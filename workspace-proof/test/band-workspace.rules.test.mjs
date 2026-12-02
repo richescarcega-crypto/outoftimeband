@@ -378,8 +378,8 @@ describe('R6 band agendas and gig debriefs', () => {
   });
 
   test('R6.2 only listed collections have band copies', () => {
-    assert.throws(() => paths.bandCollection(NEON, 'announcements'), /Not a band-scoped collection/);
-    assert.deepEqual(ACCESS.BAND_SCOPED_COLLECTIONS, ['setlists', 'events', 'gigdetails', 'gigdebriefs', 'agendas', 'library', 'songdetails', 'pay', 'contacts', 'activity', 'venues', 'flyers', 'gigChanges', 'gigNotices', 'setlistPubs', 'busy', 'importantDates', 'memberContacts']);
+    assert.throws(() => paths.bandCollection(NEON, 'notiflog'), /Not a band-scoped collection/);
+    assert.deepEqual(ACCESS.BAND_SCOPED_COLLECTIONS, ['setlists', 'events', 'gigdetails', 'gigdebriefs', 'agendas', 'library', 'songdetails', 'pay', 'contacts', 'activity', 'venues', 'flyers', 'gigChanges', 'gigNotices', 'setlistPubs', 'busy', 'importantDates', 'memberContacts', 'suggestions', 'announcements']);
   });
 });
 

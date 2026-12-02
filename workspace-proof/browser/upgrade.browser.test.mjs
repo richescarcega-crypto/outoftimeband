@@ -22,7 +22,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, startWatchedPage, pageErrors } from './app-page.mjs';
-import { journeys } from './journeys.mjs';
+import { journeys, editFromCard } from './journeys.mjs';
 import { openDb } from '../migration/store.mjs';
 import { buildRepresentativeSnapshot, loadSource, OOT_TAGLINE } from '../migration/migrate-r968.mjs';
 import { FAMILIAR } from '../migration/representative-r968.mjs';
@@ -409,4 +409,241 @@ test('UPG7 Amy\'s improved app: the familiar gig with its flyer, the setlist, a 
   assert.ok(amy.url().startsWith(server.origin + BASE + '/'), 'Back stays in the app: ' + amy.url());
   note('Back from Pay lands on', await amy.evaluate(() => (document.querySelector('.sc.on') || {}).id));   // PROBE
   note('page errors during the story', pageErrors.slice());
+});
+
+test('UPG8 song suggestions on the upgraded band: Rachel\'s r968 suggestion with its votes; Amy suggests one with a recording; Amy and Zach vote at the same moment; Rich accepts it from two devices at once — one song; into the rehearsal with a cue; Amy sees it', async () => {
+  const amy = S.phones.amy.page, zach = S.phones.zach.page, rich = S.phones.rich.page;
+  const openSugg = async (page) => {
+    if (await page.locator('#oot-sugg .sg-card').count()) return;
+    await J.openTab(page, 'songs', '#songs-menu-btn');
+    await page.click('#songs-menu-btn');
+    await page.locator('.ss-sugg').click();
+    await page.waitForSelector('#oot-sugg .sg-card');
+  };
+  const rowOf = (page, title) => page.locator('#oot-sugg .sg-row', { has: page.locator('.sg-t', { hasText: title }) });
+  for (const p of [amy, zach, rich]) { await p.reload(); await J.homeShows(p, 'Out of Time'); }
+  await openSugg(amy);
+  const moon = rowOf(amy, 'Harbor Moon');
+  await moon.waitFor();
+  assert.match(await moon.innerText(), /Suggested by Rachel Cervantes — “Good closer\?”/);
+  assert.match(await moon.locator('.sg-yes').innerText(), /👍 3/, 'r968\'s three votes came across');
+  await shot(amy, 'sugg-1-amy-list');
+  // Amy suggests a song with a reference recording.
+  await amy.click('#oot-sugg .sg-new');
+  await amy.fill('#oot-sugg .sg-title', 'Northbound Train');
+  await amy.fill('#oot-sugg .sg-artist', 'Mira Holt');
+  await amy.fill('#oot-sugg .sg-ref', 'https://www.youtube.com/watch?v=northDemo1');
+  await amy.fill('#oot-sugg .sg-note', 'Opener?');
+  await amy.click('#oot-sugg .sg-save');
+  await rowOf(amy, 'Northbound Train').waitFor();
+  assert.match(await rowOf(amy, 'Northbound Train').locator('.sg-yes').innerText(), /👍 1/, 'her own yes');
+  // Amy and Zach vote on Harbor Moon at the same moment: both count.
+  await openSugg(zach);
+  await rowOf(zach, 'Harbor Moon').waitFor();
+  await Promise.all([rowOf(amy, 'Harbor Moon').locator('.sg-yes').click(), rowOf(zach, 'Harbor Moon').locator('.sg-yes').click()]);
+  await amy.waitForFunction(() => [...document.querySelectorAll('#oot-sugg .sg-row')].some((r) => /Harbor Moon/.test(r.innerText) && /👍 5/.test(r.querySelector('.sg-yes').innerText)), null, { timeout: 10000 });
+  // Zach votes no on Northbound Train, then changes his mind (only his own vote moves).
+  await rowOf(zach, 'Northbound Train').locator('.sg-no').click();
+  await zach.waitForFunction(() => [...document.querySelectorAll('#oot-sugg .sg-row')].some((r) => /Northbound Train/.test(r.innerText) && /👎 1/.test(r.querySelector('.sg-no').innerText)));
+  await rowOf(zach, 'Northbound Train').locator('.sg-yes').click();
+  await zach.waitForFunction(() => [...document.querySelectorAll('#oot-sugg .sg-row')].some((r) => /Northbound Train/.test(r.innerText) && /👍 2/.test(r.querySelector('.sg-yes').innerText) && /👎 0/.test(r.querySelector('.sg-no').innerText)));
+  assert.equal(await rowOf(zach, 'Northbound Train').locator('.sg-accept').count(), 0, 'musicians don\'t accept');
+  // Rich, on his phone and his laptop, taps Accept on both at the same moment.
+  const laptop = await phone('rich-laptop');
+  await laptop.page.goto(APP());
+  await laptop.page.waitForFunction(() => document.getElementById('oot-onboard') && document.getElementById('oot-onboard').getAttribute('data-onb') === 'welcome', null, { timeout: 15000 });
+  await laptop.page.click('#oot-onboard .onb-go-signin');
+  await laptop.page.fill('#oot-onboard .onb-email', 'rich@example.test');
+  await laptop.page.fill('#oot-onboard .onb-password', PW);
+  await laptop.page.click('#oot-onboard .onb-submit');
+  await J.homeShows(laptop.page, 'Out of Time');
+  await openSugg(rich); await openSugg(laptop.page);
+  await rowOf(rich, 'Northbound Train').waitFor(); await rowOf(laptop.page, 'Northbound Train').waitFor();
+  await Promise.all([rowOf(rich, 'Northbound Train').locator('.sg-accept').click(), rowOf(laptop.page, 'Northbound Train').locator('.sg-accept').click()]);
+  for (const p of [rich, laptop.page]) await p.waitForSelector('#song-info-modal.on .sd-summary', { timeout: 15000 }).catch(async (e) => { throw new Error('no Song details: ' + JSON.stringify(await p.evaluate(() => window.__toasts.map((t) => t.text).slice(-4))) + ' ' + JSON.stringify(pageErrors.slice(-3))); });
+  const lib = Object.values(await listDocs(testEnv, `bands/${S.band}/library`)).filter((x) => x.title === 'Northbound Train');
+  assert.equal(lib.length, 1, 'one song, not two');
+  assert.equal(lib[0].yt, 'https://www.youtube.com/watch?v=northDemo1', 'the reference recording came along');
+  const toasts = (await rich.evaluate(() => window.__toasts.map((t) => t.text))).concat(await laptop.page.evaluate(() => window.__toasts.map((t) => t.text)));
+  note('accept toasts on the two devices', toasts.filter((t) => /Songs/.test(t)));
+  // Into the rehearsal with a cue (Song details → Add to rehearsal…).
+  await rich.click('#song-info-modal .sd-add-reh');
+  await rich.waitForSelector('#oot-song-pick .sp-row');
+  await rich.fill('#oot-song-pick .sp-cue', 'Work out the harmonies');
+  await rich.locator('#oot-song-pick .sp-row').first().click();
+  await rich.waitForFunction(() => (window.__toasts || []).some((t) => /^Added to .*Work out the harmonies/.test(t.text)), null, { timeout: 10000 });
+  // Amy: the rehearsal shows Northbound Train with Rich's cue.
+  await rich.locator('#song-info-modal.on [aria-label="Close song details"]').first().click();
+  const reh = Object.values(S.snap.collections.events).find((e) => e.type === 'rehearsal');
+  if (await amy.locator('#oot-sugg .sg-close').count()) await amy.click('#oot-sugg .sg-close');
+  await openDay(amy, reh.date);
+  await amy.locator('#cal-drawer .cal-event-detail-card .cal-event-title').first().click();
+  await amy.waitForFunction(() => /Northbound Train[\s\S]*Work out the harmonies/.test((document.querySelector('#gig-detail-modal.on') || {}).innerText || ''), null, { timeout: 15000 });
+  await shot(amy, 'sugg-2-amy-rehearsal-cue');
+  // The suggestion list shows it accepted, for everyone.
+  await J.closeOverlays(amy);
+  await openSugg(zach);
+  await zach.waitForFunction(() => [...document.querySelectorAll('#oot-sugg .sg-row')].some((r) => /Northbound Train/.test(r.innerText) && r.getAttribute('data-status') === 'accepted'));
+  await zach.click('#oot-sugg .sg-close');
+  await laptop.ctx.close(); delete S.phones['rich-laptop'];
+});
+
+test('UPG9 announcements: r968\'s active one is on Zach\'s Home with its author, already dismissed for Amy; Zach hides it and finds it again; Rich posts a new one; Home vs Chat compared at Galaxy width', async () => {
+  const amy = S.phones.amy.page, zach = S.phones.zach.page, rich = S.phones.rich.page;
+  for (const p of [amy, zach]) { await p.reload(); await J.homeShows(p, 'Out of Time'); }
+  await zach.waitForSelector('#announce-card .ann-b-card', { timeout: 15000 });
+  assert.match(await zach.innerText('#announce-card'), /Rich Escarcega ·[\s\S]*New merch shirts arrive next week/);
+  await shot(zach, 'ann-1-home-zach');
+  assert.equal(await amy.locator('#announce-card .ann-b-card').count(), 0, 'Amy dismissed it in r968: not back as new');
+  // Zach hides it; finds it in Home ⋮ → Announcements; puts it back.
+  await zach.click('#announce-card .ann-b-x');
+  await zach.waitForFunction(() => !document.querySelector('#announce-card .ann-b-card'));
+  await J.openTab(zach, 'home', '#home-menu-btn');
+  await zach.click('#home-menu-btn');
+  await zach.locator('button:visible, div[role="menuitem"]:visible', { hasText: 'Announcements' }).first().click();
+  await zach.waitForSelector('#oot-ann .ann-row[data-state="dismissed"]');
+  await zach.click('#oot-ann .ann-row[data-state="dismissed"] .ann-show');
+  await zach.waitForSelector('#oot-ann .ann-row[data-state="showing"]');
+  await zach.click('#oot-ann .ann-close');
+  await zach.waitForSelector('#announce-card .ann-b-card');
+  assert.equal(await zach.locator('#oot-ann .ann-new').count(), 0, 'musicians don\'t post');
+  // Rich posts a new one: on everyone's Home with his name.
+  await J.openTab(rich, 'home', '#home-menu-btn');
+  await rich.click('#home-menu-btn');
+  await rich.locator('button:visible, div[role="menuitem"]:visible', { hasText: 'Announcements' }).first().click();
+  await rich.fill('#oot-ann .ann-new', 'Load-in moves to 5:30 on Saturday');
+  await rich.click('#oot-ann .ann-post');
+  await rich.waitForSelector('#oot-ann .ann-row');
+  await rich.click('#oot-ann .ann-close');
+  for (const p of [amy, zach]) await p.waitForFunction(() => /Rich Escarcega[\s\S]*Load-in moves to 5:30 on Saturday/.test((document.getElementById('announce-card') || {}).innerText || ''), null, { timeout: 15000 });
+  assert.match(await amy.innerText('#announce-card'), /\+1 more|Load-in/);
+  await shot(amy, 'ann-2-home-amy-new');
+  // The same announcement pinned in band chat (the compared option; a page setting, not the default).
+  await zach.goto(APP() + '?annPlace=chat');
+  await J.homeShows(zach, 'Out of Time');
+  assert.equal(await zach.locator('#announce-card .ann-b-card').count(), 0, 'chat option: not on Home');
+  await J.openBandChat(zach);
+  await zach.waitForSelector('#oot-ann-pin .ann-b-card', { timeout: 15000 });
+  await shot(zach, 'ann-3-chat-pinned-zach');
+  await zach.goto(APP());
+  await J.homeShows(zach, 'Out of Time');
+});
+
+test('UPG11 one story on the upgraded band (Amy, then Zach): the familiar gig → its saved r968 flyer (View, not Update) → its setlist → a song\'s details and practice recording → into the rehearsal with a cue → Zach sees it → the Harbor Days payout and who got what; Back returns at each step', async () => {
+  const amy = S.phones.amy.page, zach = S.phones.zach.page;
+  const back = async (page) => { await page.goBack({ waitUntil: 'commit' }).catch(() => {}); await page.waitForTimeout(700); };
+  for (const p of [amy, zach]) { await p.reload(); await J.homeShows(p, 'Out of Time'); }
+  const G1 = S.ids.G1, gigDate = S.snap.collections.events[G1].date;
+  await openDay(amy, gigDate);
+  // The saved r968 flyer: a musician views it (the gig hasn't changed since it was made: View, not Update).
+  await amy.waitForSelector('#cal-drawer .r633-flyer-member:visible', { timeout: 15000 });
+  assert.match(await amy.innerText('#cal-drawer .r633-flyer-member'), /VIEW FLYER/i);
+  await amy.click('#cal-drawer .r633-flyer-member');
+  await amy.waitForSelector('#oot-flyer[data-view="saved"] .fly-saved-img');
+  assert.equal(await amy.locator('#oot-flyer .fly-edit').count(), 0, 'no Edit for a musician');
+  await shot(amy, 'story-1-amy-saved-flyer');
+  await amy.click('#oot-flyer .fly-close');
+  // Its setlist → a song → Song details (key, BPM, practice recording); Back returns to the setlist.
+  await amy.click('#cal-drawer .r633-setlist-pill');
+  await amy.waitForSelector('#sll .setlist-expanded-song', { timeout: 15000 });
+  const first = amy.locator('#sll .setlist-expanded-song').first();
+  const title = (await first.getAttribute('data-title')) || '';
+  await first.locator('.setlist-expanded-info').click();
+  await amy.waitForSelector('#song-info-modal.on .sd-summary');
+  const practice = await amy.isDisabled('#song-info-modal .sd-practice') ? 'none on record' : 'available';
+  note('the setlist song and its practice recording', { title, practice });
+  await shot(amy, 'story-2-amy-song-details');
+  // Into the rehearsal with a cue, from Song details.
+  await amy.click('#song-info-modal .sd-add-reh');
+  await amy.waitForSelector('#oot-song-pick .sp-row');
+  await amy.fill('#oot-song-pick .sp-cue', 'Count it in slower');
+  await amy.locator('#oot-song-pick .sp-row').first().click();
+  await amy.waitForFunction(() => (window.__toasts || []).some((t) => /Count it in slower/.test(t.text)), null, { timeout: 10000 });
+  await back(amy);
+  await amy.waitForFunction(() => !document.querySelector('#song-info-modal.on') && !!document.querySelector('#sll .setlist-expanded-song'), null, { timeout: 5000 });
+  // Zach: the rehearsal shows the song and Amy's cue.
+  const reh = Object.values(S.snap.collections.events).find((e) => e.type === 'rehearsal');
+  await openDay(zach, reh.date);
+  await zach.locator('#cal-drawer .cal-event-detail-card .cal-event-title').first().click();
+  await zach.waitForFunction((t) => new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[\\s\\S]*Count it in slower').test((document.querySelector('#gig-detail-modal.on') || {}).innerText || ''), title, { timeout: 15000 });
+  await shot(zach, 'story-3-zach-rehearsal-cue');
+  await J.closeOverlays(zach);
+  // The historical payout: Harbor Days, the split r968 showed, who got what.
+  await J.openTab(amy, 'pay', '#pl');
+  await amy.locator('#pl .pay-log-row', { hasText: 'Harbor Days' }).first().click();
+  await amy.waitForSelector('#oot-pay-split');
+  const split = (await amy.innerText('#oot-pay-split')).replace(/\s+/g, ' ');
+  note('Harbor Days split', split.slice(0, 300));
+  assert.match(split, /Amy Eisenberg Ritz/, 'Amy is in the split under her own account');
+  await shot(amy, 'story-4-amy-payout');
+  await amy.click('#oot-pay-split .ps-close');
+});
+
+test('UPG10 rollback after new work: Zach posts in chat, Rich moves the familiar gig, Amy renames its setlist; a stale r968 page edits the same gig; the recovery report shows what goes back, the conflict Rich must decide and what would be lost; the back-port; r968 reopened shows the band\'s work', async () => {
+  const amy = S.phones.amy.page, zach = S.phones.zach.page, rich = S.phones.rich.page;
+  for (const p of [amy, zach, rich]) { await p.reload(); await J.homeShows(p, 'Out of Time'); }
+  // 1. Zach posts in band chat.
+  await J.openBandChat(zach);
+  await zach.fill('#cin', 'See you at load-in, all');
+  await zach.click('#send-btn');
+  await zach.waitForFunction(() => /See you at load-in, all/.test(document.getElementById('cmsgs').innerText));
+  // 2. Rich moves the familiar gig a week later.
+  const G1 = S.ids.G1, gigDate = S.snap.collections.events[G1].date;
+  await openDay(rich, gigDate);
+  await editFromCard(rich);
+  await rich.waitForSelector('#gig-detail-modal.on #gd-date');
+  const moved = new Date(gigDate + 'T12:00:00'); moved.setDate(moved.getDate() + 7);
+  const movedKey = moved.getFullYear() + '-' + String(moved.getMonth() + 1).padStart(2, '0') + '-' + String(moved.getDate()).padStart(2, '0');
+  await rich.fill('#gd-date', movedKey);
+  await rich.click('#gig-detail-modal #r366-gig-save');
+  await rich.waitForSelector('#oot-edit-review .er-quiet', { timeout: 15000 });
+  await rich.click('#oot-edit-review .er-quiet');
+  await rich.waitForTimeout(1000);
+  // 3. Amy renames the gig's setlist.
+  await J.openTab(amy, 'sets', '#setlists-menu-btn');
+  const card = amy.locator('#sll .slc', { hasText: FAMILIAR.setlist }).first();
+  if (!(await card.evaluate((el) => el.classList.contains('expanded-setlist-header')))) await card.click();
+  await amy.locator('.setlist-expanded-kebab').first().click();
+  await amy.locator('button.songs-sheet-btn', { hasText: 'Rename setlist' }).click();
+  await amy.waitForSelector('#app-prompt', { state: 'visible' });
+  await amy.fill('#app-prompt-input', FAMILIAR.setlist + ' (final)');
+  await amy.click('#app-prompt-ok');
+  await amy.waitForSelector(`#sll .slc:has-text("${FAMILIAR.setlist} (final)")`);
+  // 4. SEEDED (stands in for a phone still running the r968 page after the final copy): r968 changes the same gig's
+  //    set time, and Jim posts in r968's chat.
+  const db = openDb(PROJECT_ID);
+  await db.doc('events/' + G1).set({ ...S.snap.collections.events[G1], settime: '9:00 PM' });
+  const { Timestamp } = await import('../migration/store.mjs');
+  await db.doc('messages/m99').set({ who: 1, to: 'band', txt: 'Can someone grab the banner?', ts: Timestamp.now(), time: '6:00 PM', day: 'Today' });
+  // 5. The recovery report (reads only), then the back-port (isolated copy).
+  const out = path.join(WORK, 'recovery');
+  const tool = (cmd) => new Promise((resolve) => { const p = spawn(process.execPath, [path.join(REPO_ROOT, 'workspace-proof', 'migration', 'recover-r968.mjs'), cmd, '--project', PROJECT_ID, '--band', S.band, '--manifest', path.join(WORK, 'manifest.json'), '--final', path.join(WORK, 'export.json'), '--out', out], { env: process.env }); let o = '', e = ''; p.stdout.on('data', (b) => { o += b; }); p.stderr.on('data', (b) => { e += b; }); p.on('close', (code) => resolve({ code, o, e })); });
+  const rep = await tool('report');
+  assert.equal(rep.code, 0, rep.e);
+  const plan = JSON.parse(fs.readFileSync(path.join(out, 'recovery.json'), 'utf8'));
+  note('recovery counts', plan.counts);
+  assert.ok(plan.conflicts.some((c) => c.r968 === 'events/' + G1), 'the moved gig is a conflict: r968 changed it too');
+  assert.ok(plan.backport.some((b) => b.path.startsWith('messages/') && b.data.txt === 'See you at load-in, all' && b.data.who === 6), 'Zach\'s message goes back as r968 member 6');
+  assert.ok(plan.backport.some((b) => b.path === 'setlists/' + S.ids.S1 && b.data.name === FAMILIAR.setlist + ' (final)'), 'the renamed setlist goes back');
+  assert.ok(plan.lateR968.some((l) => l.path === 'messages/m99'), 'Jim\'s late r968 message is listed (not in the band)');
+  assert.ok(plan.lost.some((l) => /suggestion/.test(l.why)), 'song suggestions accepted in the new app are listed as lost');
+  assert.ok(plan.lost.some((l) => /announcement/.test(l.why)), 'announcements are listed as lost');
+  assert.ok(plan.payouts.length >= 1);
+  const md = fs.readFileSync(path.join(out, 'recovery.md'), 'utf8');
+  fs.writeFileSync(path.join(OUT, 'recovery-report.md'), md);
+  assert.match(md, /Rich must decide \(conflicts\):\*\* 1/);
+  const ap = await tool('apply');
+  assert.equal(ap.code, 0, ap.e);
+  assert.equal((await db.doc('events/' + G1).get()).data().settime, '9:00 PM', 'the conflict is not written: r968\'s late edit stays until Rich decides');
+  assert.equal((await db.doc('setlists/' + S.ids.S1).get()).data().name, FAMILIAR.setlist + ' (final)');
+  // 6. The original app reopened at the same address: Zach sees the band's chat message and the renamed setlist.
+  server.useBuild(R968);
+  const old = await phone('zach-r968-again');
+  await r968TapName(old, 'Zach Dennert');
+  await J.openBandChat(old.page);
+  await old.page.waitForFunction(() => /See you at load-in, all/.test(document.getElementById('cmsgs').innerText) && /Can someone grab the banner/.test(document.getElementById('cmsgs').innerText), null, { timeout: 15000 });
+  await J.openTab(old.page, 'sets', '#setlists-menu-btn');
+  assert.match(await old.page.innerText('#sll'), new RegExp(FAMILIAR.setlist.replace(/[()]/g, '.') + ' \\(final\\)'));
+  await shot(old.page, 'recovery-r968-reopened-sets');
+  server.useBuild(UPGRADE);
 });
