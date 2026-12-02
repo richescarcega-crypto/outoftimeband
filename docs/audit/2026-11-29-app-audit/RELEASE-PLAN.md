@@ -1,0 +1,106 @@
+# Out of Time: switching to the upgraded app at the usual address — release plan (2026-12-03)
+
+**Tested code:** `c5333e9` (full suite passed). **Live today:** the original app, r968, unchanged. **Staging:** still `b32704c`, 15 commits behind.
+
+Nothing below has been deployed. Every production step waits for Rich's go-ahead.
+
+## 1. Verified so far
+- [x] Read-only export of the real r968 data (Rich, Windows desktop).
+- [x] Export verification passes on the real file, including the `bandImagePref` member document (`835e194`).
+- [x] Offline rehearsal on the real export: `Problems: 0` (`c5333e9`).
+- [x] The band's real gig history appears under Calendar → Agenda → Past. The latest gig is October 21, 2026, so Upcoming is empty.
+- [x] Switching away and back (Snipping Tool) keeps your place on the Windows desktop (`c5333e9`).
+- [x] **Upgrade at the same address**, rehearsed on sample records in emulators:
+  - returning musicians are greeted, never let in by their old name;
+  - invite → "Are you …?" → you confirm;
+  - the safety cases: an invitation used twice, the wrong link, similar names, a former member, a late joiner, an outside band;
+  - privacy;
+  - recovery after new work (UPG1–UPG11).
+- [x] **Automated and emulated only** (Rich's phone retest is in §2):
+  - Song suggestions with "Search YouTube or paste a link", votes and accept;
+  - announcements;
+  - Chat search, Shared items, View member;
+  - the share preview (Text, Email, files);
+  - the band logo on the tab headers;
+  - the Mates setup panel;
+  - the YouTube icon and its return.
+
+## 2. Still to test or fix before the band can switch
+**Build work (Claude, no desktop needed):**
+1. **A guarded live mode for the copy.** Today `migrate-r968.mjs` refuses anything but local emulators, by design. It needs:
+   - a mode that writes into the production band;
+   - a dry run first, showing what it will write;
+   - explicit confirmation and a write key Rich creates;
+   - the manifest kept on Rich's PC.
+2. **A guarded live mode for the recovery report** (read-only report against production; back-port only with confirmation).
+3. **Production rules:**
+   - one file with the band rules plus r968's collections;
+   - a switch that makes r968's collections read-only at cutover, so a phone still showing the old page can't add anything the copy would miss.
+4. **Publishing:**
+   - add version numbers to the page's script and style links, so no phone runs a new page with old files (GitHub Pages caches for 10 minutes);
+   - a publish step that turns accounts on.
+5. A **switch-over checklist and dry run** of all of the above in emulators, end to end, from the final export.
+
+**On Rich's phone, once staging is updated (§3):**
+- Mates first-bandmate panel.
+- Song details YouTube icon → YouTube → Back, from Songs, a setlist and a rehearsal.
+- Share Library → Email, and Share all setlists → Text message: the receiving apps (Samsung/Google Messages, Gmail) and long messages.
+- Chat search and Shared items.
+- Song suggestions: paste a youtu.be link.
+- Announcements on Home.
+
+**Still open (CHECKLIST):**
+- Tab order and other r968 phone settings (only Light mode is carried over).
+- Private notes and reactions written in the new app don't go back on a rollback.
+- Push alerts on production are not set up.
+
+## 3. Staging and the phone
+- **Address:** https://oot-staging.web.app/. Its orange ribbon shows the build: **STAGING · b32704c** until it's redeployed.
+- **On `b32704c` you can test today:**
+  - Calendar → Agenda Filter;
+  - Songs → a song's title → Song details;
+  - Calendar ⋮ proposals and share;
+  - setlist reordering.
+
+  It has none of this week's work (upgrade linking, suggestions, Chat search, share preview, the Mates and YouTube fixes).
+- **To update staging (desktop):** `powershell -ExecutionPolicy Bypass -File staging\deploy.ps1` from the checkout at `c5333e9` (staging/README.md).
+- **Staging never has the band's real history.** It's a separate project with sample bands. The real history is only proven in the offline rehearsal on the desktop.
+
+## 4. Switch-over day
+**Data added after the December 2 export:** nothing is lost. The copy runs from a **new export taken that day**, not the December 2 one. The order:
+1. Tell the band the switch window (about an hour).
+2. Final read-only export, then verification.
+3. Make r968's collections read-only. From here, nothing can be added that the copy would miss.
+4. Copy.
+
+The December 2 export was for rehearsal only.
+
+**Signing in:**
+1. Rich opens the usual address (now with accounts), creates his account, creates the band "Out of Time", and runs the copy.
+2. Mates ⋮ → Musicians from the original app → **Invite** each musician. Each gets their own link by text.
+3. A musician opens the link → creates an account (email and password) → "Are you Amy …?" → Yes.
+4. Rich confirms each one in the same view.
+5. The copy runs again with the confirmed links, and each musician's earlier messages and notes become theirs.
+
+Phones that used r968 show "Welcome back, <name>" and open nothing until the musician signs in.
+
+**Going back:**
+- The original page (r968 `index.html`) is kept. Rollback means:
+  1. republish it at the usual address;
+  2. make r968's collections writable again.
+- r968's own data is never changed by the switch: the copy only reads it.
+- Anything the band did in the new app is listed by the recovery report: what goes back automatically, what conflicts and needs Rich, and what would be lost.
+- Decide how long rollback stays possible (suggested: two weeks).
+
+## 5. Remaining steps, in order
+| # | Step | Who | Desktop? |
+|---|---|---|---|
+| 1 | Build the guarded live copy, live recovery report, production rules, publish step and switch-over dry run; full suite | Claude | No |
+| 2 | Deploy the new candidate to staging | Rich | **Yes** |
+| 3 | Phone retest on staging (§2 list) | Rich | No (phone) |
+| 4 | Rerun the offline rehearsal on the real export with the final candidate (`Problems: 0`) | Rich | **Yes** |
+| 5 | Production Firebase: turn on Email/Password sign-in; add `richescarcega-crypto.github.io` to Authorized domains. Optional: a YouTube Data API key; push setup | Rich | Console (desktop easier) |
+| 6 | Create the write key for the live copy (and delete it after) | Rich | **Yes** |
+| 7 | Switch-over day: export, read-only r968, publish rules and page, create the band, copy, invite | Rich (with Claude's checklist) | **Yes** |
+| 8 | Musicians join and confirm; copy again with links | Band (phones) + Rich | Copy run: **Yes** |
+| 9 | Rollback window; retire r968 after it | Rich | Rollback: **Yes** |

@@ -2504,7 +2504,7 @@ The migrated rehearsal band lives in local emulators, so the phone checks are th
     - **the rehearsal:** its roster is musicians only.
   - Malformed documents still FAIL, and are archived and reported.
   - *Proof:* EXP-U9 (verifier: owned, unclear, malformed and empty documents; no names printed); EXP-U10 (copy: no seventh musician, archive with owner or for review, duplicate names not linked, no two writes to one path); REH-P1 (the offline rehearsal on a fictional export of the same shape: every check passes).
-  - **Proven on Rich's snapshot:** not yet. He reruns `verify-export.mjs` on the same file (no new export).
+  - **Verified on Rich's real export (`835e194` / `c5333e9`):** the verification passed, the offline rehearsal reported `Problems: 0`, and his old gigs show under Calendar → Agenda → Past (the latest gig in the export is October 21, 2026, so Upcoming is empty). ✅
 
 ## Switching away and back keeps your place (2026-12-03)
 - **KEEP-1 Coming back picks up exactly where you left off.**
@@ -2522,4 +2522,4 @@ The migrated rehearsal band lives in local emulators, so the phone checks are th
     - the original app (r968) keeps its own Home-on-return rule.
   - *Proof:* KP1 (desktop 1280 × 800: focus lost, a few seconds away, another tab, a minute away, an open gig; a fresh launch → Home); HB4 updated (switching away and back keeps Songs); SR1, SR2, HB, PRAC, CS1 and the midnight check in HT still pass.
   - **Not touched:** the Home photo's "Show whole image" layout (the stretched area below the photo, as in the original desktop view), per Rich.
-  - **Needs Rich's desktop:** a real Snipping Tool and Print Screen check. The test dispatches the focus and visibility events those cause.
+  - **Verified by Rich on his Windows desktop (`c5333e9`, offline rehearsal on his real export):** Snipping Tool kept his place. ✅
