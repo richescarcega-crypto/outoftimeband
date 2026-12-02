@@ -118,7 +118,7 @@ A fictional bandleader, "Riley of the Night Owls", hears about the app and opens
 | **Knowing something broke** | No error reporting (`window.onerror` is unused) and no uptime check. Push-log diagnostics use Out of Time's shared `notiflog`. | Error capture to `bands/{b}/diagnostics` or a hosted tool; alert on spikes | Inject an error in the test build → it appears in the log within a minute |
 | **Several bands per person** | Data supports it (Dana is tested in two bands), but there is no picker. Notices and reminders are per band and only seen when that band is open. | Band switcher with unread badges per band | Dana gets a notice in ALPHA while in BRAVO → badge on ALPHA |
 | **Time zones** | Dates are local strings (`YYYY-MM-DD`, `HH:MM`). A band spanning time zones (touring, remote members) sees the same wall-clock times. | Band time zone on `bands/{b}`; show it on events | Unit: reminder due times use the band time zone |
-| **Out of Time's own migration** | Out of Time lives in the shared r968 collections. Moving it into `bands/out-of-time` needs a copy script, a cut-over date and a rollback. | One-time migration function + dry-run report | Run against an emulator copy of production; counts match; r968 tests pass on migrated data |
+| **Out of Time's own migration** | **Rehearsed 2026-12-02 on representative records (MIGRATION-R968.md):** copy tool (emulator-only, rerun-safe, conflict report, restore), identity linking with stand-ins, images. Needs a real snapshot, Rich's identity and archive decisions, and a cutover window. | Rerun on Rich's read-only export; final copy at cutover | MIG1–7 on the export; the familiar gig side by side |
 | **Account deletion & minors** | No account deletion. Store rules require in-app deletion for apps sold through the App Store. School/youth bands raise age questions. | Delete-account flow; age statement in terms | Delete account → membership removed, personal notes deleted |
 | **Image storage limits** | Flyers are JPEG data URLs inside `gigdetails` (≈0.6–0.9 MB, close to Firestore's 1 MiB document limit) and are re-read on every load. | Cloud Storage for images (section 3) | Unit: no Firestore document > 200 KB; flyer upload → Storage URL |
 
@@ -1077,3 +1077,21 @@ Built on `claude/peaceful-maxwell-hw7kjr`. Local emulators, fictional people. De
 - **Needs Rich:** the Galaxy exercise (CHECKLIST, IMG/FLY2), Gallery selection, and receiving the image in other apps.
 - **Next candidates:** FLY2-P1 (panel height over the poster); the Chat photo and PDF attachments (CHAT-P1, needs Storage).
 
+
+## 21. Moving Out of Time from r968: rehearsal (2026-12-02)
+- **Done (emulated, MIG1–7, FS2):**
+  - flyer button Make / View / Update on the day card and Gig Details, never Make before it knows;
+  - an inventory of r968's records and where each goes ([MIGRATION-R968.md](MIGRATION-R968.md));
+  - a copy tool that survives being killed and rerun, without duplicates;
+  - a conflict report for what the band changed in the new app;
+  - restore to the baseline;
+  - linking musicians who join later;
+  - the familiar gig, setlist, links, flyer, images, chat and pay checked against the original r968 app;
+  - a second band sees nothing.
+- **Needs Rich:**
+  - a read-only production export;
+  - the identity option (A/B/C) and who confirms each match;
+  - archived features (open proposals, song votes, announcements, important dates);
+  - the cutover time;
+  - deploying.
+- **Next candidates:** MIG-8 (Songs search remembered across reload); a claim invite (option B) if Rich prefers it; song votes and announcements as private-band features, if wanted before the switch.

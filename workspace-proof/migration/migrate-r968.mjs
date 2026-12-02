@@ -22,6 +22,10 @@ import { encodeR968Images, makeR968Flyer } from './images-r968.mjs';
 export const OOT_TAGLINE = 'Where Rock & Roll Meets the Dance Floor';
 export const R968_COLLECTIONS = [...MOVED, ...ARCHIVED];
 const hash = (v) => crypto.createHash('sha256').update(JSON.stringify(toPlain(v))).digest('hex').slice(0, 16);
+// Read receipts change whenever someone reads a message: that is not the band editing it. They are left out
+// when deciding whether a message changed, and kept (merged) when a rerun rewrites it.
+const isMsg = (p) => /\/messages\/[^/]+$/.test(p);
+const forCompare = (p, d) => { if (!d || !isMsg(p)) return d; const { seenBy, ...rest } = d; return rest; };
 const pick = (o, keys) => { const r = {}; for (const k of keys) if (o && o[k] !== undefined) r[k] = o[k]; return r; };
 // Images are encoded once with the placeholder uploader 'OWNER'; the band's owner is recorded as uploader.
 const ownedBy = (d, uid) => { const r = { ...d }; for (const k of ['uploadedBy', 'createdBy', 'updatedBy']) if (r[k] === 'OWNER') r[k] = uid; return r; };
@@ -80,11 +84,15 @@ export async function migrate(db, o) {
     snaps.forEach((s, j) => {
       const p = prevPaths[i + j], w = prev.written[p];
       // Planned by an interrupted run but never confirmed written: not the band's change; write it now.
-      if (w.pending) { if (!want[p] && s.exists && hash(w.fields ? pick(s.data(), w.fields) : s.data()) === w.hash) deletes.push({ del: p }); return; }
-      const now = s.exists ? (w.fields ? pick(s.data(), w.fields) : s.data()) : null;
+      if (w.pending) { if (!want[p] && s.exists && hash(forCompare(p, w.fields ? pick(s.data(), w.fields) : s.data())) === w.hash) deletes.push({ del: p }); return; }
+      const now = s.exists ? forCompare(p, w.fields ? pick(s.data(), w.fields) : s.data()) : null;
       const changed = !s.exists || hash(now) !== w.hash;
       if (changed && !o.force) { conflicts.push({ path: p, reason: s.exists ? 'changed in the app since the last copy' : 'deleted in the app since the last copy' }); delete want[p]; return; }
       if (!want[p] && s.exists) deletes.push({ del: p });
+      if (want[p] && s.exists && isMsg(p) && Array.isArray(s.data().seenBy)) {
+        const link = (id) => { const m = /^r968-(\d+)$/.exec(id); return m && identity[m[1]] ? identity[m[1]] : id; };
+        want[p] = { ...want[p], data: { ...want[p].data, seenBy: [...new Set([...(want[p].data.seenBy || []), ...s.data().seenBy].map(link))] } };
+      }
     });
   }
   const writes = Object.values(want);
@@ -92,7 +100,7 @@ export async function migrate(db, o) {
     written: { ...prev.written } };
   for (const d of deletes) delete manifest.written[d.del];
   // Record what this run will write before writing it, so an interrupted run's next attempt knows the paths.
-  for (const op of writes) manifest.written[op.set] = op.merge ? { hash: hash(op.data), fields: Object.keys(op.data), pending: true } : { hash: hash(op.data), pending: true };
+  for (const op of writes) manifest.written[op.set] = op.merge ? { hash: hash(op.data), fields: Object.keys(op.data), pending: true } : { hash: hash(forCompare(op.set, op.data)), pending: true };
   if (o.manifestFile) writeJson(o.manifestFile, manifest);
   let batches = 0;
   const all = [...deletes, ...writes];

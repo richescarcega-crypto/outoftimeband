@@ -140,6 +140,15 @@ test('MIG1 the r968 side: representative records in the original app — the fam
   await J.openTab(r.page, 'pay', '#pl');
   S.r968Pay = await r.page.evaluate(() => ({ total: document.getElementById('bt').textContent, mine: document.getElementById('mc2').textContent, rows: [...document.querySelectorAll('#pl .pay-log-row')].map((x) => x.innerText.replace(/\s+/g, ' ')) }));
   await shot(r.page, 'r968-b-pay');
+  // The familiar setlist and the band chat, for the side-by-side.
+  await J.openTab(r.page, 'sets', '#setlists-menu-btn');
+  const rsl = r.page.locator('#sll .slc', { hasText: FAMILIAR.setlist }).first();
+  if (!(await rsl.evaluate((el) => el.classList.contains('expanded-setlist-header')))) await rsl.click();
+  await r.page.waitForSelector('.setlist-expanded-panel');
+  await shot(r.page, 'r968-c-familiar-setlist');
+  await J.openBandChat(r.page);
+  await r.page.waitForFunction(() => /Best crowd of the summer/.test(document.getElementById('cmsgs').innerText), null, { timeout: 15000 });
+  await shot(r.page, 'r968-d-chat');
   await r.ctx.close();
 });
 
@@ -381,4 +390,121 @@ test('MIG3 the band uses what moved (Rich): the familiar gig → its setlist (or
   assert.equal(po.netTotal, 81250, 'Harbor Days: $875.00 − $62.50');
   assert.deepEqual(po.entries[0].shares, [13542, 13542, 13542, 13542, 13541, 13541], 'split six ways in r968\'s order; the 4 leftover cents to the first four');
   assert.ok(pay.rows.some((r) => r.includes('Harbor Days Festival') && r.includes('$812.50') && r.includes('You: $135.42')), JSON.stringify(pay.rows));
+});
+
+test('MIG4 a second band sees none of it: its owner\'s screens show no Out of Time gig, song, message or payout, and a direct read of the band is refused', async () => {
+  const { assertFails } = require('@firebase/rules-unit-testing');
+  const markers = ['Lantern Room', 'Neon Highway', 'Best crowd of the summer', 'Harbor Days', 'Dana Booker', 'Rachel Cervantes'];
+  const bravo = await startWatchedPage('MIG4-bravo', markers, server.origin, Object.assign({ permissions: ['clipboard-read', 'clipboard-write'] }, CTX));
+  await J.startBand(bravo, 'Bea Bravo', 'bea@example.test', 'Bravo Test Band');
+  for (const [tab, ready] of [['cal', '#sc-cal .dc'], ['songs', '#song-search'], ['sets', '#setlists-menu-btn'], ['chat', '#chat-threads .chat-band-row'], ['band', '#band-roster-menu-btn'], ['pay', '#pl']]) {
+    await J.openTab(bravo.page, tab, ready); await bravo.page.waitForTimeout(800);
+  }
+  // The month of Out of Time's familiar gig, on the second band's calendar: nothing there.
+  const ev = S.snap.collections.events[S.ids.G1];
+  await J.openTab(bravo.page, 'cal', '#sc-cal .dc');
+  await J.toMonth(bravo.page, monthsFromNow(ev.date));
+  assert.equal(await bravo.page.locator('#sc-cal .dc .ev-dot, #sc-cal .dc .cal-ev').count(), 0, 'no events on the second band\'s calendar');
+  assert.deepEqual(await bravo.page.evaluate(() => window.__forbiddenSeen.slice()), [], 'nothing of Out of Time on the second band\'s screens');
+  const ms = await listDocs(testEnv, 'bands');
+  const bravoId = Object.keys(ms).find((k) => ms[k].name === 'Bravo Test Band');
+  const beaUid = ms[bravoId].ownerUid;
+  const db = testEnv.authenticatedContext(beaUid).firestore();
+  for (const p of [`bands/${S.band}/events/${S.ids.G1}`, `bands/${S.band}/setlists/${S.ids.S1}`, `bands/${S.band}/messages/m02`, `bands/${S.band}/pay/${Object.keys(S.snap.collections.pay)[0]}`, `bands/${S.band}/flyers/gig-${S.ids.G1}`, `bands/${S.band}/media/r968-logo`]) await assertFails(db.doc(p).get());
+  await assertFails(db.collection(`bands/${S.band}/messages`).get());
+  await bravo.ctx.close();
+});
+
+test('MIG5 changes made in r968 after the rehearsal come across on the next run; Jim joins and his history becomes his; what the band changed in the new app is kept, not overwritten', async () => {
+  const B = S.band;
+  // In r968 (the original app, stand-in production): Ed posts in the band chat.
+  const ed = await r968Phone('MIG5-r968-ed', 'Ed Escarcega', 4);
+  await ed.page.goto(r968Server.origin + '/');
+  await ed.page.waitForSelector('#tb-home', { state: 'visible' });
+  await ed.page.waitForTimeout(2500);
+  await J.openBandChat(ed.page);
+  await ed.page.fill('#cin', 'Posted in r968 after the rehearsal copy');
+  await ed.page.click('#send-btn');
+  await ed.page.waitForTimeout(1500);
+  await ed.ctx.close();
+  // Jim joins the new band with his own account.
+  const link = await J.inviteLink(S.rich.page);
+  const jim = await phone('MIG5-jim');
+  await J.join(jim, link, 'Jim Loughrie', 'jim@example.test', BAND);
+  const ms = await listDocs(testEnv, `bands/${B}/memberships`);
+  S.uid.jim = Object.values(ms).find((m) => m.displayName === 'Jim Loughrie').uid;
+  // SHORTCUT: Rich's confirmation that this account is r968's Jim (member 1).
+  fs.writeFileSync(path.join(WORK, 'identity.json'), JSON.stringify({ 3: S.uid.rich, 2: S.uid.amy, 1: S.uid.jim }));
+  // A fresh read-only export of r968, then the same copy again.
+  const ex = await runTool(['export', '--project', SOURCE, '--out', path.join(WORK, 'snapshot2.json')]);
+  assert.equal(ex.code, 0, ex.err);
+  const snap2 = JSON.parse(fs.readFileSync(path.join(WORK, 'snapshot2.json'), 'utf8'));
+  const newMsg = Object.entries(snap2.collections.messages).find(([, m]) => /after the rehearsal copy/.test(m.txt));
+  assert.ok(newMsg, 'the r968 export has Ed\'s new message');
+  assert.equal(newMsg[1].who, 4);
+  const run = await runTool(['migrate', '--project', PROJECT_ID, '--band', B, '--snapshot', path.join(WORK, 'snapshot2.json'), '--identity', path.join(WORK, 'identity.json'),
+    '--manifest', path.join(WORK, 'manifest.json'), '--images', path.join(WORK, 'images.json'), '--report', path.join(WORK, 'report2.json')]);
+  assert.equal(run.code, 0, run.out + run.err);
+  const res = JSON.parse(run.out.trim().split('\n').pop());
+  S.deltaRun = res;
+  const conflictPaths = res.conflicts.map((c) => c.path.replace(`bands/${B}/`, ''));
+  // The gig Rich moved and the flyer he revised in the new app are not put back to r968's version.
+  assert.ok(conflictPaths.includes(`events/${S.ids.G1}`), JSON.stringify(conflictPaths));
+  assert.ok(conflictPaths.includes(`flyers/gig-${S.ids.G1}`), JSON.stringify(conflictPaths));
+  const t = (await countBand(B)).tree;
+  const moved = t[`bands/${B}/events/${S.ids.G1}`];
+  assert.notEqual(moved.date, S.snap.collections.events[S.ids.G1].date, 'the moved date stays');
+  assert.equal(t[`bands/${B}/flyers/gig-${S.ids.G1}`].version, 2, 'the revised flyer stays');
+  // Ed's new message arrived once; Jim's history is now his account's; his stand-in is gone; no duplicates.
+  assert.equal(t[`bands/${B}/messages/${newMsg[0]}`].who, 'r968-4');
+  assert.equal(t[`bands/${B}/messages/m03`].who, S.uid.jim, 'Jim\'s r968 message is his');
+  assert.ok(!t[`bands/${B}/members/r968-1`], 'the stand-in is replaced by his account');
+  assert.equal(t[`bands/${B}/members/${S.uid.jim}`].portraitAssetId, 'r968-portrait-1', 'his r968 photo is his portrait');
+  assert.equal(t[`bands/${B}/members/${S.uid.jim}`].order, 1, 'first in pay order, as in r968');
+  const jz = [S.uid.jim, 'r968-6'].sort().join('__');
+  assert.equal(t[`bands/${B}/dms/${jz}/messages/d03`].who, S.uid.jim, 'his DM to Zach moved to his thread');
+  assert.ok(!t[`bands/${B}/dms/r968-1__r968-6/messages/d03`], 'not left behind in the old thread');
+  const msgIds = Object.keys(t).filter((p) => /\/messages\/[^/]+$/.test(p)).map((p) => p.split('/').pop());
+  assert.equal(msgIds.length, new Set(msgIds).size, 'no message twice');
+  assert.equal(msgIds.length, Object.keys(snap2.collections.messages).length + 0, 'every r968 message once');
+  assert.equal(Object.keys(t).filter((p) => p.startsWith(`bands/${B}/pay/`)).length, Object.keys(snap2.collections.pay).length, 'payouts once');
+  // Jim, on his phone: his portrait on Mates, and his r968 message shown as his own.
+  await J.openTab(jim.page, 'band', '#band-roster-menu-btn');
+  await jim.page.waitForSelector('#ml .mc:has-text("Jim Loughrie") .band-member-photo-tap img[src^="data:image"]', { timeout: 20000 });
+  assert.doesNotMatch(await jim.page.innerText('#ml .mc:has-text("Jim Loughrie")'), /not joined/);
+  await J.openBandChat(jim.page);
+  await jim.page.waitForFunction(() => /Silver Mile slower/.test(document.getElementById('cmsgs').innerText) && /after the rehearsal copy/.test(document.getElementById('cmsgs').innerText), null, { timeout: 15000 });
+  await shot(jim.page, 'new-j-jim-chat-after-linking');
+  await jim.ctx.close();
+  fs.writeFileSync(path.join(OUT, 'delta-run.json'), JSON.stringify({ writes: res.writes, deletes: res.deletes, conflicts: res.conflicts.map((c) => ({ ...c, path: c.path.replace(`bands/${B}/`, '') })) }, null, 1));
+});
+
+test('MIG6 restore: the destination goes back exactly to its starting state (the band as Rich made it, before any copy), checked against the baseline', async () => {
+  const B = S.band;
+  const r = await runTool(['restore', '--project', PROJECT_ID, '--band', B, '--baseline', path.join(WORK, 'baseline.json')]);
+  assert.equal(r.code, 0, r.err);
+  const out = JSON.parse(r.out.trim().split('\n').pop());
+  assert.equal(out.matchesBaseline, true);
+  const d = diffTrees(await exportTree(openDb(PROJECT_ID), 'bands/' + B), S.baseline);
+  assert.ok(d.same, JSON.stringify(d).slice(0, 500));
+  fs.writeFileSync(path.join(OUT, 'restore.json'), JSON.stringify(out, null, 1));
+  // Rich's phone: an empty band again (no songs), as it started.
+  await S.rich.page.reload(); await J.homeShows(S.rich.page, BAND);
+  await J.openTab(S.rich.page, 'songs', '#song-search');
+  await S.rich.page.waitForFunction(() => /\b0 songs\b/.test(document.getElementById('sc-songs').innerText), null, { timeout: 15000 });   // (the earlier search is remembered)
+  await S.rich.ctx.close();
+});
+
+test('MIG7 side by side: the same records in r968 and in the new app (sample images only)', { skip: process.env.OOT_WRITE_MIGRATION_SAMPLES !== '1' }, async () => {
+  const page = await browser.newPage({ viewport: { width: 900, height: 900 } });
+  const pairs = [['home', 'r968-home', 'new-home'], ['familiar-gig', 'r968-a-familiar-gig-daycard', 'new-a-familiar-gig-daycard'], ['setlist', 'r968-c-familiar-setlist', 'new-d-familiar-setlist'], ['chat', 'r968-d-chat', 'new-h-chat'], ['pay', 'r968-b-pay', 'new-i-pay']];
+  for (const [name, a, b] of pairs) {
+    const src = (f) => 'data:image/png;base64,' + fs.readFileSync(path.join(OUT, f + '.png')).toString('base64');
+    await page.setContent(`<body style="margin:0;background:#0b1020;font:600 22px sans-serif;color:#fff;display:flex;gap:16px;padding:16px">
+      <figure style="margin:0;width:420px"><figcaption style="margin-bottom:8px">r968 (original app)</figcaption><img src="${src(a)}" style="width:420px"></figure>
+      <figure style="margin:0;width:420px"><figcaption style="margin-bottom:8px">New app (migrated band)</figcaption><img src="${src(b)}" style="width:420px"></figure></body>`);
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(OUT, 'compare-' + name + '.png'), fullPage: true });
+  }
+  await page.close();
 });

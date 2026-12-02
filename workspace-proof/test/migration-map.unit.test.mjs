@@ -1,0 +1,60 @@
+// Unit tests: the r968 → private band mapper (workspace-proof/migration/map-r968.mjs). Pure; no Firestore.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mapR968 } from '../migration/map-r968.mjs';
+import { representativeR968 } from '../migration/representative-r968.mjs';
+
+const SNAP = representativeR968({ today: new Date(2026, 11, 2), flyerData: 'data:image/jpeg;base64,AAAA' });
+const OPTS = { bandId: 'oot', bandName: 'Out of Time', ownerR968Id: 3, identity: { 3: 'uRich', 2: 'uAmy' }, joinedRoster: { uRich: {}, uAmy: {} }, images: {}, at: 7 };
+const byPath = (r) => Object.fromEntries(r.ops.map((o) => [o.set, o]));
+
+test('MAP-U1 same snapshot and identity → the same documents at the same paths (a rerun never duplicates)', () => {
+  const a = mapR968(SNAP, OPTS), b = mapR968(SNAP, OPTS);
+  assert.deepEqual(a.ops, b.ops);
+  const paths = a.ops.map((o) => o.set);
+  assert.equal(paths.length, new Set(paths).size, 'each path once');
+  for (const id of Object.keys(SNAP.collections.events)) assert.ok(byPath(a)[`bands/oot/events/${id}`], 'gig keeps its id ' + id);
+});
+
+test('MAP-U2 musicians: joined → their account (merge, r968 order, photo); not joined → a named stand-in r968-N; messages, DMs, reactions and read receipts follow', () => {
+  const r = mapR968(SNAP, { ...OPTS, images: { portraits: { 3: 'r968-portrait-3', 5: 'r968-portrait-5' } } });
+  const P = byPath(r);
+  assert.deepEqual(P['bands/oot/members/uRich'], { set: 'bands/oot/members/uRich', data: { order: 3, r968Id: 3, portraitAssetId: 'r968-portrait-3', color: '#4a9eff' }, merge: true });
+  assert.equal(P['bands/oot/members/r968-5'].data.name, 'Rachel Cervantes');
+  assert.equal(P['bands/oot/members/r968-5'].data.sample, true);
+  assert.equal(P['bands/oot/members/r968-5'].data.status, 'active', 'active, so pay still splits six ways');
+  assert.equal(P['bands/oot/messages/m02'].data.who, 'r968-5');
+  assert.deepEqual(P['bands/oot/messages/m02'].data.seenBy, ['r968-5', 'uRich', 'r968-1']);
+  assert.equal(P['bands/oot/dms/uAmy__uRich/messages/d01'].data.to, 'uAmy');
+  assert.ok(P['bands/oot/dms/r968-1__r968-6/messages/d03'], 'Jim → Zach stays between the two of them');
+  assert.deepEqual(P['bands/oot/reactions/m02'].data, { '🎉': ['uRich', 'r968-1', 'r968-6'] });
+  assert.ok(!P['bands/oot/members/uRich'].data.name, 'the account\'s own name is kept');
+  // Linking Jim later changes only his references.
+  const r2 = byPath(mapR968(SNAP, { ...OPTS, identity: { ...OPTS.identity, 1: 'uJim' }, joinedRoster: { ...OPTS.joinedRoster, uJim: {} } }));
+  assert.equal(r2['bands/oot/messages/m03'].data.who, 'uJim');
+  assert.ok(r2['bands/oot/dms/r968-6__uJim/messages/d03']);
+  assert.ok(!r2['bands/oot/members/r968-1']);
+});
+
+test('MAP-U3 setlists keep their gig link and order; a typed break line becomes a set break; the saved r968 flyer becomes the gig\'s saved flyer', () => {
+  const P = byPath(mapR968(SNAP, OPTS)), ids = SNAP.meta.ids;
+  const s1 = P[`bands/oot/setlists/${ids.S1}`].data;
+  assert.equal(s1.linkedGigId, ids.G1);
+  assert.equal(s1.createdBy, 'uRich');
+  assert.deepEqual(s1.songs.map((r) => (r.divider ? '|' + r.t : r.t)), ['Neon Highway', 'Paper Lanterns', 'Gold Coast Shuffle', 'Dance Floor Fever', '|Set 2', 'Saturday Static', 'Midnight Ferry', 'Rocket Radio']);
+  const f = P[`bands/oot/flyers/gig-${ids.G1}`].data;
+  assert.equal(f.export, 'data:image/jpeg;base64,AAAA');
+  assert.equal(f.version, 1);
+  assert.equal(f.text.venue, 'The Lantern Room');
+  assert.equal(f.text.time, 'Show 8:00 PM');
+  assert.ok(!Object.keys(P[`bands/oot/gigdetails/${ids.G1}`].data).some((k) => /^flyer/.test(k)), 'flyer fields leave the gig details');
+});
+
+test('MAP-U4 r968-only records and personal details are archived, not dropped; problems are reported', () => {
+  const snap = JSON.parse(JSON.stringify(SNAP));
+  snap.collections.messages.zz = { who: 9, to: 'band', txt: 'ghost', ts: { __ts: 1 } };
+  const r = mapR968(snap, OPTS), P = byPath(r);
+  for (const c of ['announcements', 'suggestions', 'importantDates', 'notiflog', 'notifprefs', 'availability', 'proposals', 'activity']) assert.ok(r.report.archived[c] >= 1, c);
+  assert.equal(P['bands/oot/r968Archive/members__Rich Escarcega'].data.data.em, 'rich@example.test');
+  assert.ok(r.report.problems.some((p) => /Message zz: sender 9/.test(p)));
+});

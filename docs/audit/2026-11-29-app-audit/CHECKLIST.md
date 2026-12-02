@@ -2212,3 +2212,47 @@ What changed, what the other account saw, and where × lands were checked in MW1
 3. **Share flyer → Other apps → Messages or WhatsApp.** Note what arrives: the image, and whether the caption came too.
 4. Move the gig's date → open it → **UPDATE FLYER** → **Use the new details** → **Save revised flyer** → Share → Band chat. **On Dana's phone:** "Current flyer".
 5. Book the same venue on another date → **Make flyer** → **Use last flyer for this venue** → tick what still applies → Save.
+
+## Moving an established band from r968 (MIG-*, FLYST-*, 2026-12-02)
+
+The full rehearsal is in [MIGRATION-R968.md](MIGRATION-R968.md). The proof is browser story MIG1–MIG7 and units MAP-U1–U4.
+- **Data:** representative r968-format records, not production.
+- **Shortcuts:** the records are written straight into a stand-in r968 emulator; r968's tap-a-name is set in storage; the identity map is read from memberships; the copy is an operator tool.
+
+**Fixed in this slice:**
+- **FLYST-1 The flyer button said MAKE FLYER after a flyer was saved** (Rich's Galaxy).
+  - *Fix:* the label now comes from the saved flyer (Make / View / Update) on the Calendar day card and in Gig Details. It refreshes after Save and Close.
+  - *Proof:* FS2, after Save, after leaving and returning, and after a reload. An unsaved draft stays Make.
+- **FLYST-2 Right after the app opened, a gig with a saved flyer could read MAKE FLYER.** The lookup ran before the band was open, and a failed lookup fell back to Make.
+  - *Fix:* the button shows a neutral **FLYER** until it knows, and retries.
+  - *Proof:* MIG3 after a reload; FS2.
+- **MIG-1 Read receipts made every copied message look edited in the new app,** so a rerun skipped linking them.
+  - *Fix:* receipts don't count as edits and are merged on rerun.
+  - *Proof:* MIG5 (Jim's message becomes his after Rich had read the chat).
+- **MIG-2 r968's usage counters overwrote the owner's activity record in the new band.**
+  - *Fix:* they are archived instead.
+- **MIG-3 Musicians who haven't joined yet would show as "Sample · no account".**
+  - *Fix:* they show **From r968 · not joined yet**.
+  - *Proof:* MIG3 (Mates).
+- **MIG-4 A leader could Remove a not-yet-joined r968 musician,** deleting the name their history shows. The rules allow a no-account entry only to be deleted.
+  - *Fix:* the menu shows "Not joined yet" instead of Remove.
+  - *Open:* how to retire a musician who left before the switch (decision for Rich, MIGRATION §3).
+
+**Open (decisions or real data):**
+- **MIG-5 Linking each r968 musician to their account.** Who gets stuck: every musician whose history should be theirs. Options A, B and C are in MIGRATION §3; A is built.
+  - *Proof:* MIG5 on the real roster.
+- **MIG-6 r968 features with no screen:** announcements, song votes, important dates, open proposals and member contact details are archived, not shown. Who gets stuck: anyone looking for an open rehearsal vote or a song suggestion after the switch.
+  - *Proof:* Rich's decision per feature; close open proposals before the cutover.
+- **MIG-7 A real snapshot.** Counts, sizes and odd records in production are unknown.
+  - *Proof:* a rehearsal on Rich's read-only export with MIG2's checks, plus the familiar gig side by side.
+- **MIG-8 The Search box on Songs is remembered across a reload.** After a reload, an empty band said "No songs match your search" instead of the empty-band help (seen in MIG6). Who gets stuck: a musician who searched once and reopens the app.
+  - *Proof:* reload with a search typed → the search is cleared, or the empty help shows.
+- **MIG-9 Pay "Your share" in r968 is whole dollars;** the new app shows cents. It is the same money; tell the band.
+
+### Galaxy walkthrough (about 5 minutes)
+The migrated rehearsal band lives in local emulators, so the phone checks are the flyer fix on staging and the r968 side of the familiar gig.
+1. **Staging, practice band:** Calendar → a gig → **MAKE FLYER** → **Save flyer** → ×. The gig now reads **VIEW FLYER** in Gig Details. Back out to the day card: also **VIEW FLYER**.
+2. Leave the app (Home on the phone), reopen it, and open the same day: it may say **FLYER** for a moment, then **VIEW FLYER** — never MAKE FLYER. **View flyer** opens the poster, with **Share flyer**.
+3. Move that gig's date → its button reads **UPDATE FLYER**. Open a different gig, tap Make flyer, then × without saving: it still reads **MAKE FLYER**.
+4. **Production r968 (read-only look):** open a familiar gig you've played. Note its Calendar card, its setlist (count any typed break lines) and Pay → its payout and your cut. Compare with `samples/migration/compare-*.png` to see where those will appear after the switch.
+5. Mates in the practice band: a sample mate still reads "Sample · no account" (r968 stand-ins only appear in a migrated band).

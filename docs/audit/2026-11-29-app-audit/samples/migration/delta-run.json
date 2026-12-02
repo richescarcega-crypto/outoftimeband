@@ -1,0 +1,18 @@
+{
+ "writes": 105,
+ "deletes": 2,
+ "conflicts": [
+  {
+   "path": "events/1794139201000",
+   "reason": "changed in the app since the last copy"
+  },
+  {
+   "path": "gigdetails/1794139201000",
+   "reason": "changed in the app since the last copy"
+  },
+  {
+   "path": "flyers/gig-1794139201000",
+   "reason": "changed in the app since the last copy"
+  }
+ ]
+}
