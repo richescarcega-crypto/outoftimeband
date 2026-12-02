@@ -47,6 +47,14 @@ Only you run these steps. Claude doesn't connect to production.
    $env:OOT_R968_EXPORT='read-only'; $env:GOOGLE_APPLICATION_CREDENTIALS="$HOME\oot-private\oot-r968-reader.json"; node workspace-proof/migration/export-production.mjs --project <your production project id> --out "$HOME\oot-private\r968-export-2026-12-05.json"
    ```
 
+5b. **Check that the export worked** (reads the file only; prints counts, date ranges and PASS/FAIL, never messages, phone numbers or emails):
+
+   ```bash
+   node workspace-proof/migration/verify-export.mjs ~/oot-private/r968-export-2026-12-05.json
+   ```
+
+   It ends with **"The export looks complete"** if every check passes. Its output is safe to paste to Claude.
+
 6. **Delete the key right away:** **Service Accounts → oot-r968-reader → Keys → delete**, or delete the whole service account. Then delete `~/oot-private/oot-r968-reader.json`.
 7. **Rehearse offline.** Local emulators only; it starts the band's copy and the original r968 side by side in your browser:
 
@@ -68,3 +76,10 @@ Only you run these steps. Claude doesn't connect to production.
    - Read it first and decide.
 
 Stop the rehearsal with Ctrl-C; the emulators and everything in them go away. The export file stays in `~/oot-private` until you delete it.
+
+## Letting Claude run the rehearsal on your computer (optional)
+
+The cloud session can't reach your computer, and the export never leaves it. To have Claude run step 7 and reconcile a familiar gig with you, there are two options:
+
+- **Open this work on your computer:** in the Claude desktop app, open the `outoftimeband` folder, then ask Claude to run the offline rehearsal on `~/oot-private/r968-export-….json`.
+- **Or run step 7 yourself** and paste the printed checks, plus anything that looked wrong for one gig you know well.

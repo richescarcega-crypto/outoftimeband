@@ -28,3 +28,18 @@ test('EXP-U2 the minimum export is what the copy reads; logs and usage counters 
   for (const c of ['members', 'events', 'gigdetails', 'setlists', 'library', 'songdetails', 'messages', 'reactions', 'pay', 'contacts', 'importantDates', 'proposals']) assert.ok(MINIMUM.includes(c), c);
   assert.deepEqual(OPTIONAL, ['notifprefs', 'notiflog', 'activity']);
 });
+
+test('EXP-U3 verify-export summarizes an export without its contents: counts, ranges and PASS/FAIL checks', async () => {
+  const { summarize } = await import('../migration/verify-export.mjs');
+  const { representativeR968 } = await import('../migration/representative-r968.mjs');
+  const snap = representativeR968({ today: new Date(2026, 11, 2), flyerData: 'data:image/jpeg;base64,AAAA' });
+  const s = summarize(snap);
+  assert.deepEqual(s.checks.filter((c) => !c.ok), [], JSON.stringify(s.checks));
+  assert.equal(s.counts.members, 6);
+  const text = JSON.stringify(s);
+  for (const secret of ['555-01', '@example.test', 'Best crowd', 'DI box']) assert.ok(!text.includes(secret), 'no contents: ' + secret);
+  delete snap.collections.messages.m01.who; snap.collections.messages.m02.who = 9; delete snap.collections.pay;
+  const bad = summarize(snap);
+  assert.ok(bad.checks.some((c) => !c.ok && /collection/.test(c.name)));
+  assert.ok(bad.checks.some((c) => !c.ok && /sender/.test(c.name)));
+});
