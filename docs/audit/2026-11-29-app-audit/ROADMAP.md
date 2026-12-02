@@ -1113,3 +1113,4 @@ Built on `claude/peaceful-maxwell-hw7kjr`. Local emulators, fictional people. De
   - archived features;
   - the cutover window;
   - deploying.
+- **2026-12-02 (later): Agenda** has one Filter button and a bottom panel, Share band schedule only in Calendar ⋮, and a ticket and microphone everywhere (CHECKLIST AGF-*, proof AG1). **Needs Rich:** the Galaxy acceptance check, at normal and larger text.

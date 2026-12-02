@@ -61,7 +61,7 @@ const oneRow = (page) => page.evaluate(() => {
   const list = document.querySelector('#cal-agenda .ag-list').getBoundingClientRect();
   const mid = (r) => r.top + r.height / 2;
   return { sameRow: els.every((r) => Math.abs(mid(r) - mid(els[0])) < 4), aboveList: els.every((r) => r.bottom <= list.top + 1), inView: els.every((r) => r.left >= 0 && r.right <= innerWidth),
-    labelFits: (() => { const l = document.querySelector('#cal-agenda .ag-filter-l'); return l.scrollWidth <= l.clientWidth + 1; })() };
+    labelFits: (() => { const l = document.querySelector('#cal-agenda .ag-filter-l'); const r = document.createRange(); r.selectNodeContents(l); return r.getBoundingClientRect().width <= l.clientWidth + 0.5; })() };
 });
 
 test('AG1 Agenda: one Filter button above the list (Filter / Rehearsals / Gigs + Rehearsals / N event types), a bottom panel (Show events, Show all types, × and Back dismiss), the selection and scroll survive opening an event; Share band schedule in Calendar ⋮ shares the selected band events, never personal ones; the same ticket and microphone in Month, Agenda, day details and the key; at larger text too', async () => {
@@ -75,7 +75,7 @@ test('AG1 Agenda: one Filter button above the list (Filter / Rehearsals / Gigs +
   // SHORTCUT: the schedule — 10 gigs, 7 rehearsals, 2 unavailable days, 1 important date — and Rich's own dentist visit.
   const w = [];
   for (let i = 0; i < 10; i++) { const id = 'g' + i, d = plus(2 + i * 4); w.push([`bands/${B}/events/${id}`, { id, date: ymd(d), type: 'gig', title: 'Gig ' + (i + 1), note: 'Venue ' + (i + 1) }], [`bands/${B}/gigdetails/${id}`, { venue: 'Venue ' + (i + 1), settime: '8:00 PM', loadin: '6:30 PM' }]); }
-  for (let i = 0; i < 7; i++) { const id = 'r' + i, d = plus(3 + i * 5); w.push([`bands/${B}/events/${id}`, { id, date: ymd(d), type: 'rehearsal', title: 'Rehearsal ' + (i + 1), note: 'Garage', startTime: '19:00', endTime: '21:00' }]); }
+  for (let i = 0; i < 7; i++) { const id = 'r' + i, d = plus(3 + i * 5); w.push([`bands/${B}/events/${id}`, { id, date: ymd(d), type: 'rehearsal', title: 'Rehearsal ' + (i + 1), note: 'Garage', startTime: '19:00', endTime: '21:00' }], [`bands/${B}/agendas/${id}`, { songs: [], notes: '', startTime: '7:00 PM', endTime: '9:00 PM', focus: '' }]); }
   for (let i = 0; i < 2; i++) { const id = 'b' + i; w.push([`bands/${B}/events/${id}`, { id, date: ymd(plus(5 + i * 9)), type: 'blackout', scope: 'member', memberId: uid, memberName: 'Rich', title: 'Unavailable', note: '', updatedBy: uid }]); }
   w.push([`bands/${B}/importantDates/i0`, { title: 'Band photo shoot', date: ymd(plus(11)), recurring: false, allDay: true }]);
   w.push([`users/${uid}/personal/p0`, { title: 'Dentist', date: ymd(plus(4)), start: '10:00', end: '11:00', note: '', shareWith: [], updatedAt: 1 }]);
@@ -196,9 +196,14 @@ test('AG1 Agenda: one Filter button above the list (Filter / Rehearsals / Gigs +
   await agenda(big.page);
   await agendaFilter(big.page, ['gig', 'rehearsal']);
   const st = await agendaFilterState(big.page);
+  await big.page.waitForTimeout(600);
   const fit = await oneRow(big.page);
+  const directlyAbove = await big.page.evaluate(() => { const f = document.querySelector('#cal-agenda .ag-filter').getBoundingClientRect(); const l = document.querySelector('#cal-agenda .ag-list').getBoundingClientRect(); return l.top - f.bottom; });
   assert.ok(st.label === 'Gigs + Rehearsals' || st.label === '2 event types', st.label);
-  assert.deepEqual(fit, { sameRow: true, aboveList: true, inView: true, labelFits: true }, 'at larger text: one row, the label fits');
+  // Larger text: Upcoming / Past and + Event share a line; the one Filter button runs full width right above the list.
+  assert.deepEqual({ aboveList: fit.aboveList, inView: fit.inView, labelFits: fit.labelFits }, { aboveList: true, inView: true, labelFits: true }, 'at larger text: the label fits');
+  assert.ok(directlyAbove >= 0 && directlyAbove < 24, 'the Filter button is right above the list (' + directlyAbove + ' px)');
+  assert.equal(await big.page.locator('#cal-agenda .ag-filter:visible').count(), 1);
   assert.deepEqual(await kinds(big.page), ['gig', 'rehearsal']);
   await big.page.locator('#cal-agenda .ag-list').evaluate((el) => { el.scrollTop = el.scrollHeight; });
   await big.page.waitForTimeout(300);

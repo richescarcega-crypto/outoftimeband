@@ -19231,6 +19231,13 @@ body.oot-band-mode #sc-cal .evl-head,body.oot-band-mode #sc-cal #evl,body.oot-ba
 #cal-agenda .ag-filter[data-active="true"]{border-color:#f5c518;box-shadow:0 0 0 1px rgba(245,197,24,.35);background:color-mix(in srgb,#f5c518 12%,#0a1628);}
 #cal-agenda .ag-filter[data-active="true"] .ag-funnel{color:#f5c518;}
 #cal-agenda .ag-scope-row .ag-scope{flex:0 1 auto;}
+/* Larger text (a narrow screen in CSS pixels): Upcoming / Past and + Event on one line, the Filter button the full
+   width right above the list, so its label still fits. */
+@media (max-width: 370px){
+  #cal-agenda .ag-scope-row{flex-wrap:wrap;row-gap:8px;}
+  #cal-agenda .ag-scope-row .ag-scope{flex:1 1 auto;}
+  #cal-agenda .ag-scope-row .ag-filter{order:3;flex:1 1 100%;}
+}
 /* Event-type icons (drawn, not text, so titles read the same): a ticket for gigs, a microphone for rehearsals. */
 body.oot-band-mode #cal-agenda .ag-row.ag-k-gig .ag-n b::before{content:"\1F39F\FE0F";margin-right:5px;}
 body.oot-band-mode #cal-agenda .ag-row.ag-k-rehearsal .ag-n b::before{content:"\1F3A4";margin-right:5px;}
@@ -19249,6 +19256,9 @@ body.light #cal-agenda .ag-filter{background:#fff;color:#1a2a4a;}
 #ag-filter-sheet .agf-hint{min-height:18px;font-size:13px;}
 #ag-filter-sheet .agf-actions{display:flex;gap:8px;margin-top:6px;}
 #ag-filter-sheet .agf-actions > button{flex:1;min-height:46px;}
+#ag-filter-sheet .agf-apply{background:#f5c518 !important;border-color:#f5c518 !important;color:#0a1628 !important;}
+#ag-filter-sheet .agf-apply:disabled{opacity:.45;}
+#ag-filter-sheet .agf-all{border-color:#4a9eff !important;color:#e8f0ff !important;background:#0a1628 !important;}
 #cal-agenda .ag-day{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.1);}
 #cal-agenda .ag-circle{flex:0 0 auto;width:56px;height:56px;border-radius:50%;border:2px solid #8aa8d6;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;}
 #cal-agenda .ag-circle span{font-size:9px;letter-spacing:1px;opacity:.85;}
@@ -38057,7 +38067,8 @@ function _ootAgendaFilterBtnHtml(){
 function _ootFitAgendaFilterLabel(btn){
   if(!btn) return;
   var l = btn.querySelector('.ag-filter-l'); l.textContent = btn.getAttribute('data-full');
-  if(l.scrollWidth > l.clientWidth + 1) l.textContent = btn.getAttribute('data-short');
+  var fits = function(){ var r = document.createRange(); r.selectNodeContents(l); return r.getBoundingClientRect().width <= l.clientWidth + 0.5; };
+  if(!fits()) l.textContent = btn.getAttribute('data-short');
 }
 window.addEventListener('resize', function(){ try { _ootFitAgendaFilterLabel(document.querySelector('#cal-agenda .ag-filter')); } catch(e){} });
 /** The filter panel: a checkbox per type. Show events applies; Show all types resets; × or Back leaves things as they were. */
@@ -38128,9 +38139,11 @@ function _ootRenderAgenda(opts){
   box.querySelectorAll('.ag-scope button').forEach(function(b){ b.onclick = function(){ _ootAgendaScroll[_ootAgendaPast ? 'past' : 'up'] = box.querySelector('.ag-list').scrollTop; _ootAgendaPast = b.getAttribute('data-v') === 'past'; _ootRenderAgenda({ restore: true }); }; });
   box.querySelector('.ag-add').onclick = function(){ var t = _ootCalSelDate ? _ootCalSelDate.split('-').map(Number) : null; var d = t ? new Date(t[0], t[1] - 1, t[2]) : new Date(); CY = d.getFullYear(); CM = d.getMonth(); try { rCal(); } catch(e){} openNewEventModal(d.getDate()); };
   _ootSizeAgendaList();
-  // The bottom bars settle a moment after the Calendar opens: measure again once they have.
-  requestAnimationFrame(function(){ try { _ootSizeAgendaList(); } catch(e){} });
-  setTimeout(function(){ try { _ootSizeAgendaList(); } catch(e){} }, 400);
+  // The bottom bars (and the button font) settle a moment after the Calendar opens: measure again once they have.
+  var refit = function(){ try { _ootSizeAgendaList(); _ootFitAgendaFilterLabel(document.querySelector('#cal-agenda .ag-filter')); } catch(e){} };
+  requestAnimationFrame(refit);
+  setTimeout(refit, 400);
+  try { if(document.fonts && document.fonts.ready) document.fonts.ready.then(refit); } catch(e){}
   var list = box.querySelector('.ag-list');
   if(opts.toSelected && _ootCalSelDate){
     var target = Array.prototype.find.call(box.querySelectorAll('.ag-day'), function(d){ return _ootAgendaPast ? d.getAttribute('data-date') <= _ootCalSelDate : d.getAttribute('data-date') >= _ootCalSelDate; });

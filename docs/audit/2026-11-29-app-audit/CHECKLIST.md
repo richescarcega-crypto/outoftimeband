@@ -2298,3 +2298,25 @@ The migrated rehearsal band lives in local emulators, so the phone checks are th
 - **BETA-5 For a moment after creating a band, Home told the new owner "Your band photo will appear here once the bandleader adds one"** (their role hadn't loaded). This surfaced in the full suite once Home started showing the band's name sooner.
   - *Fix:* while the role is unknown, the photo panel stays neutral. The app marks the page when the role is known, and the test helpers wait for that, as a person would see Home settle.
   - *Proof:* HP1, BF1–2, CE1, HB6, PC1 in the full suite.
+
+## Agenda: one Filter button, Share in Calendar ⋮, one set of icons (AGF-*, 2026-12-02)
+
+**Done (approved layout and colors kept):**
+- **AGF-1 One Filter button.** It replaces the row of type pills and sits right above the list, beside Upcoming / Past and + Event.
+  - Its label reads **Filter** (all types), one type's name (**Rehearsals**), **Gigs + Rehearsals** when two names fit, otherwise **2 event types**, or **N event types** (categories, not events).
+  - The funnel stays in place and the outline turns gold while filtering.
+  - At larger text the button runs full width on its own line directly above the list, so the label still fits.
+- **AGF-2 The bottom panel.**
+  - A checkbox for each of Gigs, Rehearsals, Unavailable, Important dates and Personal.
+  - **Show events** applies the selection. It is disabled, with a hint, when nothing is ticked.
+  - **Show all types** resets. **×** or Back leaves the selection as it was.
+- **AGF-3 Share band schedule** lives only in Calendar ⋮; the standalone button is gone. A filtered share previews just the selected band events and never includes personal appointments.
+- **AGF-4 Icons.** A ticket for gigs and a microphone for rehearsals in Month, Agenda, day details, the key and the new-event sheet; the personal icon stays lavender. The key now reads Unavailable and Important date. r968 keeps its guitar and drum.
+- **Proof:** AG1 — Gigs + Rehearsals together (both kinds, one button, the last event reachable); open an event, then Back keeps the selection and the scroll; × and Back dismiss; the filtered share; icons in all four places; larger text. SH1, CV, HW1 and PC1 were updated to use the panel and ⋮.
+- **Shortcuts:** the 20-event schedule is written directly; larger text is emulated as a narrower viewport.
+
+**Galaxy acceptance check (about 3 minutes, practice band):**
+1. Calendar → **Agenda** → **Filter** → tick only **Gigs** and **Rehearsals** → **Show events**. Both kinds appear and the button reads **Gigs + Rehearsals** with a gold outline. Scroll to the end: the last event is fully visible.
+2. Scroll part-way, open an event, press **Back**. The same selection and the same place in the list.
+3. Phone Settings → Display → **Font size** a few steps larger → back to Agenda. The label still reads in full, on its own line right above the list if needed.
+4. **⋮ → Share band schedule.** The preview lists only the selected gigs and rehearsals, no personal appointments.
