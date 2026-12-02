@@ -285,13 +285,14 @@ test('HB4 Songs in a separate practice band with the staging sample songs: filte
   assert.ok(Math.abs(after.scroll - before.scroll) <= 4, 'same scroll (' + after.scroll + ' vs ' + before.scroll + ')');
   assert.ok(after.inView.some((t) => /Valerie/.test(t)), 'the song tapped is still on screen');
   await shot(page, 'hb4-songs-after-youtube');
-  // Later the person closes the app normally and opens it again: Home, as always.
+  // Later the person switches to another app and comes back (the page was kept): the same place (Rich,
+  // 2026-12-03: switching away and back picks up where you left off; only a fresh launch opens on Home — KP1).
   await page.clock.runFor(15000);
   await leaveApp(page);
   await page.clock.runFor(2000);
   await comeBack(page);
   await page.clock.runFor(3000);
-  assert.equal((await songsView(page)).tab, 'home', 'a normal close and reopen lands on Home');
+  assert.equal((await songsView(page)).tab, 'songs', 'switching away and back keeps Songs');
   // The phone dropped the app while it was away (a reload): Songs and the search come back.
   await page.clock.resume();
   await J.openTab(page, 'songs', '#song-search');

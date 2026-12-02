@@ -26970,6 +26970,8 @@ function _calRefreshForTodayRollover(reason){
       return;
     }
     _calLastTodayKey = key;
+    // Private bands: the same day — leave the Calendar exactly as it is (Agenda, Past, the scroll, an open gig).
+    if(typeof _ootKeepPlaceOnReturn === 'function' && _ootKeepPlaceOnReturn()) return;
     if(_calIsVisible() && typeof rCal === 'function') rCal();
   } catch(e){}
 }
@@ -50565,6 +50567,8 @@ if(_ootAccountsEnabled() && window.OOT_BAND_SETUP){
   window.addEventListener('pageshow', function(){ scheduleCalTodayRefresh('pageshow'); });
 })();
 
+/** Private bands keep the person's place when they switch away and come back (r968 keeps its Home-on-return rule). */
+function _ootKeepPlaceOnReturn(){ try { return _ootIsBandMode(); } catch(e){ return false; } }
 // r419: App lifecycle rule, centralized and hardened.
 // Normal hide/pagehide/blur always collapses to Home unless it occurs inside the
 // app-launched external URL handoff. External return restores its captured
@@ -50589,6 +50593,10 @@ if(_ootAccountsEnabled() && window.OOT_BAND_SETUP){
       try {
         if(typeof _deferHomeForArmedExternalReturn === 'function' && _deferHomeForArmedExternalReturn(reason)) return;
       } catch(e){}
+      // Private bands: coming back (a screenshot tool, Alt+Tab, another browser tab, another app) picks up exactly
+      // where the person left off. Only a fresh launch opens on Home (initApp). Home itself is redrawn, so a
+      // countdown or "Tonight" is current after midnight.
+      if(_ootKeepPlaceOnReturn()){ try { if(document.getElementById('sc-home').classList.contains('on') && typeof rHome === 'function') rHome(); } catch(e){} return; }
       try { if(typeof _scheduleForceHomeDefault === 'function') _scheduleForceHomeDefault(reason); } catch(e){}
     }, 0);
   }
@@ -50605,6 +50613,8 @@ if(_ootAccountsEnabled() && window.OOT_BAND_SETUP){
     // external restore. Do not clear the restore lock and force Home in that
     // case; that is the observed flash-correct-screen-then-Home failure.
     try { if(typeof _handleLateExternalRestoreLeaving === 'function' && _handleLateExternalRestoreLeaving(reason)) return; } catch(e){}
+    // Private bands: switching away keeps the screen as it is (see _handleLifecycleReturn).
+    if(_ootKeepPlaceOnReturn()) return;
     // Normal close/background from ANY tab/modal/submenu becomes Home before
     // the app is even visible again.  A stale external context is cleared here.
     try { window._ootLastExternalRestoreContext = null; window._ootExternalRestoreLockUntil = 0; } catch(e){}
@@ -50650,6 +50660,7 @@ if(_ootAccountsEnabled() && window.OOT_BAND_SETUP){
 // when the app is leaving/restoring.
 (function(){
   function closeCalendarDrawerForLifecycle(reason){
+    if(typeof _ootKeepPlaceOnReturn === 'function' && _ootKeepPlaceOnReturn()) return;   // private bands: the open gig stays open
     try {
       if(typeof closeDayDrawer === 'function') closeDayDrawer();
       if(typeof collapseCalendarLowerAccordionsForReset === 'function') collapseCalendarLowerAccordionsForReset(reason || 'lifecycle');

@@ -2505,3 +2505,21 @@ The migrated rehearsal band lives in local emulators, so the phone checks are th
   - Malformed documents still FAIL, and are archived and reported.
   - *Proof:* EXP-U9 (verifier: owned, unclear, malformed and empty documents; no names printed); EXP-U10 (copy: no seventh musician, archive with owner or for review, duplicate names not linked, no two writes to one path); REH-P1 (the offline rehearsal on a fictional export of the same shape: every check passes).
   - **Proven on Rich's snapshot:** not yet. He reruns `verify-export.mjs` on the same file (no new export).
+
+## Switching away and back keeps your place (2026-12-03)
+- **KEEP-1 Coming back picks up exactly where you left off.**
+  - **Rich's report:** in Windows desktop Chrome, at Calendar → Agenda → Past, the Snipping Tool (or Print Screen, then coming back) sent the app to Home.
+  - **Cause:** a lifecycle rule inherited from the original app treated every blur or hide as leaving the app and forced Home. Calendar also closed an open gig on hide and redrew itself on every return.
+  - **Now, in the band app:** a screenshot tool, Alt+Tab, another browser tab or another phone app leaves the screen as it was:
+    - the same tab;
+    - Agenda with Past still selected;
+    - the same gig in view;
+    - an open gig still open.
+  - Home is redrawn on return only when Home is the screen showing, so a countdown or "Tonight" is current after midnight. Calendar still redraws on a new day.
+  - **Unchanged:**
+    - a fresh launch (address, bookmark, home-screen icon) opens on Home;
+    - external links (YouTube, lyrics, practice recording) and sharing still come back to where they were opened, including after Android closes the app;
+    - the original app (r968) keeps its own Home-on-return rule.
+  - *Proof:* KP1 (desktop 1280 × 800: focus lost, a few seconds away, another tab, a minute away, an open gig; a fresh launch → Home); HB4 updated (switching away and back keeps Songs); SR1, SR2, HB, PRAC, CS1 and the midnight check in HT still pass.
+  - **Not touched:** the Home photo's "Show whole image" layout (the stretched area below the photo, as in the original desktop view), per Rich.
+  - **Needs Rich's desktop:** a real Snipping Tool and Print Screen check. The test dispatches the focus and visibility events those cause.
