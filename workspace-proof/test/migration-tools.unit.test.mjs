@@ -98,3 +98,15 @@ test('EXP-U7 isMain: the same script on Windows-style, spaced and symlinked path
   assert.equal(isMain(url, path.join(REPO, 'workspace-proof', 'migration', 'migrate-r968.mjs')), false);
   assert.equal(isMain(url, undefined), false);
 });
+
+test('EXP-U8 the copy tells a band\'s edit from the app\'s own bookkeeping: read receipts and proposal reminders don\'t count as changes', async () => {
+  const { forCompare, hash } = await import('../migration/migrate-r968.mjs');
+  const prop = { title: 'Rehearsal', votes: { 'r968-2': { o1: 'yes' } }, reminderState: { 'r968-5': { count: 0, lastSentAt: 1 } } };
+  const reminded = { ...prop, reminderState: { 'r968-5': { count: 0, lastSentAt: 1 }, uNew: { count: 1, lastSentAt: 99 } } };
+  assert.equal(hash(forCompare('bands/b/proposals/p1', reminded)), hash(forCompare('bands/b/proposals/p1', prop)), 'a reminder sent to a new musician is not a band edit');
+  const voted = { ...prop, votes: { ...prop.votes, uNew: { o1: 'no' } } };
+  assert.notEqual(hash(forCompare('bands/b/proposals/p1', voted)), hash(forCompare('bands/b/proposals/p1', prop)), 'a vote is');
+  const msg = { txt: 'hi', seenBy: ['a'] };
+  assert.equal(hash(forCompare('bands/b/messages/m1', { ...msg, seenBy: ['a', 'b'] })), hash(forCompare('bands/b/messages/m1', msg)));
+  assert.deepEqual(forCompare('bands/b/events/e1', prop), prop, 'other records compare whole');
+});

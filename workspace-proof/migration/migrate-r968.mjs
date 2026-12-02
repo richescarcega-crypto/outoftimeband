@@ -27,7 +27,15 @@ export const hash = (v) => crypto.createHash('sha256').update(JSON.stringify(toP
 // Read receipts change whenever someone reads a message: that is not the band editing it. They are left out
 // when deciding whether a message changed, and kept (merged) when a rerun rewrites it.
 export const isMsg = (p) => /\/messages\/[^/]+$/.test(p);
-export const forCompare = (p, d) => { if (!d || !isMsg(p)) return d; const { seenBy, ...rest } = d; return rest; };
+// Likewise a rehearsal proposal's reminder bookkeeping: the app's automatic reminders write it (e.g. to a musician
+// who just joined), which is not the band changing the proposal.
+const isProposal = (p) => /\/proposals\/[^/]+$/.test(p);
+export const forCompare = (p, d) => {
+  if (!d) return d;
+  if (isMsg(p)) { const { seenBy, ...rest } = d; return rest; }
+  if (isProposal(p)) { const { reminderState, ...rest } = d; return rest; }
+  return d;
+};
 export const pick = (o, keys) => { const r = {}; for (const k of keys) if (o && o[k] !== undefined) r[k] = o[k]; return r; };
 // Images are encoded once with the placeholder uploader 'OWNER'; the band's owner is recorded as uploader.
 const ownedBy = (d, uid) => { const r = { ...d }; for (const k of ['uploadedBy', 'createdBy', 'updatedBy']) if (r[k] === 'OWNER') r[k] = uid; return r; };
@@ -95,6 +103,12 @@ export async function migrate(db, o) {
       const changed = !s.exists || hash(now) !== w.hash;
       if (changed && !o.force) { conflicts.push({ path: p, reason: s.exists ? 'changed in the app since the last copy' : 'deleted in the app since the last copy' }); delete want[p]; return; }
       if (!want[p] && s.exists) deletes.push({ del: p });
+      if (want[p] && s.exists && isProposal(p) && s.data().reminderState) {
+        // Keep the reminders already sent (under each musician's id now); the copy's own entries fill the rest.
+        const link = (id) => { const m = /^r968-(\d+)$/.exec(id); return m && identity[m[1]] ? identity[m[1]] : id; };
+        const sent = {}; for (const [k, v] of Object.entries(s.data().reminderState)) sent[link(k)] = v;
+        want[p] = { ...want[p], data: { ...want[p].data, reminderState: { ...(want[p].data.reminderState || {}), ...sent } } };
+      }
       if (want[p] && s.exists && isMsg(p) && Array.isArray(s.data().seenBy)) {
         const link = (id) => { const m = /^r968-(\d+)$/.exec(id); return m && identity[m[1]] ? identity[m[1]] : id; };
         want[p] = { ...want[p], data: { ...want[p].data, seenBy: [...new Set([...(want[p].data.seenBy || []), ...s.data().seenBy].map(link))] } };
