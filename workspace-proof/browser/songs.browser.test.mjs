@@ -141,8 +141,9 @@ async function addSong(page, { title, artist, key, bpm, dur, mine }) {
 }
 async function openSongEditor(page, title) {
   await page.locator('#library-list .song-lib-card', { hasText: title }).first().click();
-  await page.waitForSelector('#song-resources-modal.on .song-resource-btn[data-kind="edit"]', { state: 'visible' });
-  await page.click('#song-resources-modal .song-resource-btn[data-kind="edit"]');
+  // A private band's song title opens Song details (the editor) directly; r968 opens its links sheet → Edit Song Links.
+  await page.waitForSelector('#song-info-modal.on #si-key, #song-resources-modal.on .song-resource-btn[data-kind="edit"]', { state: 'visible' });
+  if (!(await page.locator('#song-info-modal.on').count())) await page.click('#song-resources-modal .song-resource-btn[data-kind="edit"]');
   await page.waitForSelector('#song-info-modal.on #si-key', { state: 'visible' });
 }
 async function editorValues(page) {
@@ -448,7 +449,7 @@ test('SG5b a musician isn\'t offered library delete (the rules refuse it), sees 
   // No Delete song… for a musician (it used to be offered and then refused): the editor's ⋮ isn't there.
   assert.equal(await s.page.isVisible('#si-more'), false, 'no Delete song… for a musician');
   assert.equal(await s.page.isVisible('#si-delete-btn'), false);
-  await s.page.locator('#song-info-modal.on [onclick="clM(\'song-info-modal\')"]').first().click();
+  await s.page.locator('#song-info-modal.on [aria-label="Close song details"]').first().click();
   await s.page.waitForTimeout(600);
   assert.ok(!(await s.page.evaluate(() => window.__toasts.slice())).some(isSuccess), 'no success message');
   assert.ok(await readDoc(testEnv, `bands/${FRESH}/library/1700000000101`), 'song still in the library');

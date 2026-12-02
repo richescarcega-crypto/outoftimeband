@@ -246,7 +246,7 @@ test('CL1 cleanup: the rehearsal day card, Details and the editor; gigs alike; C
   await page.click('#si-more');
   await page.evaluate(() => document.getElementById('si-action-row').scrollIntoView({ block: 'end' }));
   await shot(page, 'h-song-editor');
-  await page.locator('#song-info-modal.on [onclick="clM(\'song-info-modal\')"]').first().click();
+  await page.locator('#song-info-modal.on [aria-label="Close song details"]').first().click();
 
   // ── 8. Home ⋮: Band Activity once; Chat header says the band once ──
   await J.openTab(page, 'home', '#home-menu-btn');

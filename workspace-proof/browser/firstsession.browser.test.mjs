@@ -155,7 +155,7 @@ test('FS1 a first-time bandleader finds every first action on screen: logo, invi
   await J.openTab(rich.page, 'songs', '#library-list');
   await rich.page.click('#library-list .oot-first-song');
   await rich.page.waitForSelector('#song-info-modal.on #si-title-edit', { state: 'visible' });
-  await rich.page.click('#song-info-modal [onclick="clM(\'song-info-modal\')"]');
+  await rich.page.click('#song-info-modal [aria-label="Close song details"]');
   assert.ok(await inView(rich.page, '#library-list .oot-first-song'), 'still empty after cancel');
   await rich.page.click('#library-list .oot-first-song');
   await rich.page.fill('#si-title-edit', 'Midnight Ferry');

@@ -212,7 +212,7 @@ test('MIG2 the copy: Rich makes the band and invites Amy in the app; the copy is
   for (const col of ['events', 'setlists', 'library', 'songdetails', 'pay', 'contacts', 'agendas', 'gigdebriefs', 'gigdetails']) assert.deepEqual(ids(col), Object.keys(src[col]).sort(), col + ': each r968 record exactly once, same id');
   const msgIds = Object.keys(after.tree).filter((p) => /\/messages\/[^/]+$/.test(p) && p.startsWith(`bands/${B}/`)).map((p) => p.split('/').pop()).sort();
   assert.deepEqual(msgIds, Object.keys(src.messages).sort(), 'every message once (band chat and direct)');
-  assert.equal(ids('flyers').length, 1);
+  assert.equal(ids('flyers').length, 2, 'the familiar gig\'s flyer and an older one on a past gig');
   // Links: the familiar setlist still points at the familiar gig; Amy's DM reply is Amy's.
   const t = after.tree;
   assert.equal(t[`bands/${B}/setlists/${S.ids.S1}`].linkedGigId, S.ids.G1);
@@ -316,12 +316,13 @@ test('MIG3 the band uses what moved (Rich): the familiar gig → its setlist (or
   };
   const ytBtn = (await song.locator('.song-youtube-btn').count()) && (await song.locator('.song-youtube-btn').first().isVisible()) ? song.locator('.song-youtube-btn').first() : song.locator('.song-cover-box, .song-badge-box').first();
   await ask(() => ytBtn.click());
-  await song.click();   // a song's card opens its links
-  await page.waitForSelector('#song-resources-modal.on .song-resource-btn[data-kind="lyrics"]');
-  await ask(() => page.click('#song-resources-modal .song-resource-btn[data-kind="lyrics"]'));
+  await song.locator('.song-card-title').click();   // the title opens Song details
+  await page.waitForSelector('#song-info-modal.on .sd-lyrics');
+  await ask(() => page.click('#song-info-modal .sd-lyrics'));
   assert.deepEqual(opened, [src.songdetails['1'].yt, src.songdetails['1'].lyrics], 'the song\'s r968 YouTube and lyrics links open');
   await page.waitForTimeout(1500);   // back from the links: the app reopens the song's links, as it does after YouTube
   if (await page.locator('#song-resources-modal.on').count()) await page.locator('#song-resources-modal.on .song-resources-x').first().click();
+  if (await page.locator('#song-info-modal.on').count()) await page.locator('#song-info-modal.on [aria-label="Close song details"]').first().click();   // the song screen came back: its ×
 
   // Move the gig a week later: the flyer now says Update; revise it, the r968 poster stays as version 1.
   await openDay(page, gigDate);
@@ -554,6 +555,7 @@ test('MIG5b old payouts keep their reconciled split after the roster changes: Am
   // The app reopens the song's links he left for YouTube from (by design); he closes them.
   await page.waitForTimeout(1500);
   if (await page.locator('#song-resources-modal.on').count()) await page.locator('#song-resources-modal.on .song-resources-x').first().click();
+  if (await page.locator('#song-info-modal.on').count()) await page.locator('#song-info-modal.on [aria-label="Close song details"]').first().click();   // the song screen came back: its ×
   await J.openTab(page, 'band', '#band-roster-menu-btn');
   await page.locator('#ml [data-mid]', { hasText: 'Jim Loughrie' }).first().locator('.oot-pop-kebab').tap();
   await page.click('.cal-ev-menu .mbr-edit');

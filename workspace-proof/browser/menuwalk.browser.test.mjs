@@ -137,7 +137,7 @@ test('MW1 Songs, Setlists, Mates and Chat menus as leader and musician: each Add
   await J.openTab(page, 'songs', '#song-search');
   await openSongEditor(page, 'Dana Tune');
   assert.equal(await page.inputValue('#si-bpm'), '96', 'Rich sees Dana\'s edit');
-  await page.locator('#song-info-modal.on [onclick="clM(\'song-info-modal\')"]').first().click();
+  await page.locator('#song-info-modal.on [aria-label="Close song details"]').first().click();
   assert.equal(await tabOn(page), 'songs', '× → Songs');
   await shot(page, 'mw1-a-songs-leader');
 

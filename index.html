@@ -19139,6 +19139,7 @@ body.oot-band-mode #si-action-row #si-yt-btn{min-height:44px !important;border-r
 .reh-song{background:none;border:none;padding:6px 0;min-height:36px;color:#4a9eff;text-decoration:underline;text-underline-offset:3px;font:inherit;font-size:16px;font-weight:600;text-align:left;cursor:pointer;}
 .reh-cue{font-size:12px;color:#f5c518;border:1px solid rgba(245,197,24,.5);border-radius:10px;padding:1px 8px;}
 .reh-cue::before{content:"Cue: ";color:#c9a227;}
+#oot-new-proposal{display:block;width:100%;min-height:46px;margin:2px 0 10px;}
 #oot-pay-split .ps-basis{font-size:13px;color:#c5cee0;margin:4px 0 10px;line-height:1.4}#oot-pay-split .ps-basis[data-basis="unestablished"]{color:#ffb020}#oot-pay-split .ps-row{display:flex;justify-content:space-between;gap:10px;padding:8px 2px;border-bottom:1px solid rgba(255,255,255,.08);font-size:14px}#oot-pay-split .ps-former{color:#9aa6bd;font-style:italic}.pay-log-row[data-pay-id]{cursor:pointer}
 body.light .mbr-role{background:#fff;color:#1d2b4a;}
 .cal-ev-menu .cal-ev-sub{display:block;font-size:11px;opacity:.75;margin-top:2px;}
@@ -19747,7 +19748,7 @@ body.oot-band-mode #sc-home .hero-tagline{font-family:'Russo One',sans-serif;fon
         <div id="si-artist-display" style="font-size:14px;color:#f5c518;margin-top:4px;font-family:'Exo 2',sans-serif;font-weight:400;"></div>
       </div>
       <button type="button" id="si-more" class="oot-pop-kebab" aria-label="Song options" aria-haspopup="menu" aria-expanded="false" onclick="event.stopPropagation();_ootSongMore(this)" style="margin-right:6px;flex-shrink:0;">&#8942;</button>
-      <button style="background:none;border:none;color:#8aa8d6;font-size:18px;cursor:pointer;padding:2px 6px;flex-shrink:0;line-height:1;" onclick="clM('song-info-modal')">&#10005;</button>
+      <button style="background:none;border:none;color:#8aa8d6;font-size:18px;cursor:pointer;padding:2px 6px;flex-shrink:0;line-height:1;" onclick="try{_cancelSongResourcesExternalRestore('song-details-closed');}catch(e){}clM('song-info-modal')" aria-label="Close song details">&#10005;</button>
     </div>
     <div id="si-body"></div>
     <div class="mdi"></div>
@@ -30090,7 +30091,18 @@ function _rehearsalDrawerDetailLine(ev){
   return parts.join(' · ');
 }
 
+/** Private bands: + New proposal at the top of the Rehearsal proposals list (for anyone who can propose). */
+function _ootEnsureNewProposalBtn(){
+  if(!_ootIsBandMode()) return;
+  var el = document.getElementById('proposals-list'); if(!el) return;
+  var canProp = false; try { canProp = _ootRehStore().canPropose(); } catch(e){}
+  var b = document.getElementById('oot-new-proposal');
+  if(!canProp){ if(b) b.remove(); return; }
+  if(!b){ b = document.createElement('button'); b.type = 'button'; b.id = 'oot-new-proposal'; b.className = 'oot-btn-primary'; b.textContent = '+ New proposal'; b.onclick = function(e){ e.stopPropagation(); _ootRehOpenForm(null); }; }
+  if(el.firstChild !== b) el.insertBefore(b, el.firstChild);
+}
 function rProposals(){
+  setTimeout(_ootEnsureNewProposalBtn, 0);
   // r118: default Rehearsal Proposals drawer to COLLAPSED on app open/new deploy.
   // true = collapsed in the shared cardStates convention. Deep-links/manual taps may still open it.
   if(cardStates['proposals-list'] === undefined) cardStates['proposals-list'] = true;
@@ -38409,7 +38421,7 @@ function _ootOpenProposals(){
   if(typeof cardStates !== 'undefined') cardStates['proposals-list'] = false;
   var el = document.getElementById('proposals-list'); if(el) el.style.display = 'block';
   var canProp = true; try { canProp = _ootIsBandMode() ? _ootRehStore().canPropose() : true; } catch(e){}
-  var pb = document.getElementById('propose-btn'); if(pb){ pb.style.display = canProp ? 'block' : 'none'; if(_ootIsBandMode()) pb.textContent = '+ New proposal'; }
+  var pb = document.getElementById('propose-btn'); if(pb) pb.style.display = 'block';
   try { rProposals(); } catch(e){}
   document.body.classList.add('oot-props-open');
   // The first proposal that needs my vote, in view.
@@ -46569,7 +46581,7 @@ function _cancelSongResourcesExternalRestore(reason){
   // before opening Song Details.
   try {
     var ctx = window._ootLastExternalRestoreContext || null;
-    if(ctx && ctx.openOverlays && ctx.openOverlays.indexOf('song-resources-modal') >= 0){
+    if(ctx && ctx.openOverlays && (ctx.openOverlays.indexOf('song-resources-modal') >= 0 || ctx.openOverlays.indexOf('song-info-modal') >= 0)){
       window._ootLastExternalRestoreContext = null;
       window._ootExternalRestoreLockUntil = 0;
       window._ootExternalRestoreNormalCloseAfter = 0;
@@ -46578,7 +46590,7 @@ function _cancelSongResourcesExternalRestore(reason){
   } catch(e){}
   try {
     var ctx2 = window._ootExternalReturnContext || null;
-    if(ctx2 && ctx2.openOverlays && ctx2.openOverlays.indexOf('song-resources-modal') >= 0){
+    if(ctx2 && ctx2.openOverlays && (ctx2.openOverlays.indexOf('song-resources-modal') >= 0 || ctx2.openOverlays.indexOf('song-info-modal') >= 0)){
       if(typeof _clearExternalReturnContext === 'function') _clearExternalReturnContext(reason || 'song-resource-edit-open');
       else window._ootExternalReturnContext = null;
     }

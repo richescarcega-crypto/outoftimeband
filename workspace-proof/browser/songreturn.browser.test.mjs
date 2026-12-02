@@ -126,7 +126,7 @@ test('SR1 YouTube and lyrics links come back to the same band, tab, search and s
       results[mode + '-' + link] = { asked: asked.slice(0, 1), before: beforeLeave, back };
       await shot(page, 'sr1-' + mode + '-' + link);
       // Close the song menu (if it came back open) before the next round, like a person would.
-      if (back.menu) { await page.click('#song-resources-modal.on .song-resources-x').catch(() => {}); if (await page.locator('#song-info-modal.on').count()) await page.locator('#song-info-modal.on button[onclick="clM(\'song-info-modal\')"]').first().click(); }
+      if (back.menu) { await page.click('#song-resources-modal.on .song-resources-x').catch(() => {}); if (await page.locator('#song-info-modal.on').count()) await page.locator('#song-info-modal.on [aria-label="Close song details"]').first().click(); }
       await page.fill('#song-search', '').catch(() => {});
     }
   }

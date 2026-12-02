@@ -1,10 +1,10 @@
 {
  "partialAfterKill": {
   "activity": 2,
-  "events": 2,
+  "events": 1,
   "invites": 1,
   "memberContacts": 6,
-  "members": 6,
+  "members": 7,
   "memberships": 2,
   "r968Archive": 6
  },
@@ -15,7 +15,7 @@
   "contacts": 2,
   "dms/messages": 3,
   "events": 6,
-  "flyers": 1,
+  "flyers": 2,
   "gigdebriefs": 1,
   "gigdetails": 4,
   "importantDates": 3,
@@ -24,11 +24,12 @@
   "media": 8,
   "mediaData": 18,
   "memberContacts": 6,
-  "members": 6,
+  "members": 7,
   "members/songNotes": 1,
   "memberships": 2,
-  "messages": 8,
+  "messages": 9,
   "pay": 4,
+  "proposals": 1,
   "r968Archive": 13,
   "reactions": 2,
   "setlists": 3,
@@ -36,37 +37,41 @@
  },
  "report": {
   "moved": {
-   "members": 6,
+   "members": 7,
    "member contact details": 6,
    "events": 6,
    "gigdetails": 4,
-   "flyers (from gigdetails)": 1,
+   "flyers (from gigdetails)": 2,
    "setlists": 3,
    "library": 12,
    "songdetails": 12,
    "songpersonal": 1,
-   "messages (band chat)": 8,
+   "messages (band chat)": 9,
    "messages (direct)": 3,
    "reactions": 2,
    "pay": 4,
    "contacts": 2,
    "agendas": 1,
    "importantDates": 3,
-   "gigdebriefs": 1
+   "gigdebriefs": 1,
+   "proposals (open)": 1
   },
   "archived": {
+   "proposals": 1,
    "activity": 1,
    "announcements": 1,
    "suggestions": 1,
    "notiflog": 1,
    "notifprefs": 1,
-   "availability": 1,
-   "proposals": 1
+   "availability": 1
   },
   "changed": [
+   "Lee Former (r968 member 7) isn't on r968's current roster: moved as a former member (\"left the band\"); their history keeps their name.",
    "Gig 1794139201000: r968's saved flyer is now its saved flyer (same image). Its template (story-01) has no editor here; \"Update flyer\" starts a new design and keeps the r968 image as version 1.",
+   "Gig 1791028803000: r968's saved flyer is now its saved flyer (same image). Its template (story-01) has no editor here; \"Update flyer\" starts a new design and keeps the r968 image as version 1.",
    "Setlist \"Lantern Room — two sets\": 1 typed break line → set break (shown as \"Set 2\").",
    "Setlists: r968 doesn't record who made a setlist, so the band owner is recorded as the maker (members can still edit; only the maker or a leader deletes).",
+   "Open rehearsal proposal \"Extra rehearsal\" (2026-12-14) moved with its 2 answer(s); r968's yes/maybe/no become the band's votes on that one date.",
    "Pay: r968 stores each payout's gross and expenses, not the splits, and divides every payout across whoever is in the roster today. The move records each payout's split as r968 showed it (to the cent), so a musician joining, leaving or being renamed later no longer changes old payouts. A payout whose split can't be established shows its net only, marked \"split not on record\"."
   ],
   "unlinked": [
@@ -86,13 +91,13 @@
    {
     "r968": 2,
     "name": "Amy Eisenberg Ritz",
-    "memberId": "bNiN4iwI9A0Hi1VUJPtXuTLwoLsa",
+    "memberId": "RAN0u3LfjJ42Bhk8wezWJlmO78wp",
     "joined": true
    },
    {
     "r968": 3,
     "name": "Rich Escarcega",
-    "memberId": "VOVUGj2C0vX9TRnWXMxh3okvFQvQ",
+    "memberId": "JQfmeFqIwfgwfRC1fQtLRiedy5Bo",
     "joined": true
    },
    {
@@ -111,6 +116,12 @@
     "r968": 6,
     "name": "Zach Dennert",
     "memberId": "r968-6",
+    "joined": false
+   },
+   {
+    "r968": 7,
+    "name": "Lee Former",
+    "memberId": "r968-7",
     "joined": false
    }
   ],
