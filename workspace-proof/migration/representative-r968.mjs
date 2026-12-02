@@ -47,6 +47,8 @@ export function representativeR968({ today = new Date(), flyerData = '' } = {}) 
       firstPickAt: ts(-300), lastSeenAt: ts(-1), deviceType: m.id % 2 ? 'android' : 'iphone' };
   }
   members['Rich Escarcega'].admin = true;
+  // Someone who played with the band before and left (not on r968's built-in roster): fictional.
+  members['Lee Former'] = { id: 7, name: 'Lee Former', inst: 'Saxophone', av: 'LF', color: '#c47dff', ph: '', em: '', addr: '', bday: '' };
   members['Rich Escarcega'].bandImagePref = '9';
 
   const events = {
@@ -65,7 +67,9 @@ export function representativeR968({ today = new Date(), flyerData = '' } = {}) 
         flyerDate: at(16).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) + ' · 8:00 PM', flyerAnnouncement: 'LIVE THIS SATURDAY',
         flyerTemplateSrc: 'oot_flyer_story_01_r513.png', flyerTemplateAssetVersion: 'r513', flyerSavedAt: flyerSaved.getTime() } : {}) },
     [G2]: { venue: 'Mill Street Commons', street: '9 Mill St', city: 'Fairview', address: '', loadin: '3:00 PM', sc: '', settime: '4:30 PM', contact: '', notes: 'Outdoor stage, bring the canopy.' },
-    [G3]: { venue: 'Harbor Green', street: '1 Pier Rd', city: 'Bayside', address: '', loadin: '1:00 PM', sc: '', settime: '2:00 PM', contact: '', notes: '' },
+    [G3]: { venue: 'Harbor Green', street: '1 Pier Rd', city: 'Bayside', address: '', loadin: '1:00 PM', sc: '', settime: '2:00 PM', contact: '', notes: '',
+      // An older flyer: a past gig's saved r968 flyer.
+      ...(flyerData ? { flyerData, flyerTemplateKey: 'story-01', flyerFormat: 'story', flyerVenue: 'Harbor Green', flyerTimeOnly: '2:00 PM', flyerTemplateSrc: 'oot_flyer_story_01_r513.png', flyerSavedAt: at(-30).getTime() } : {}) },
     [G4]: { venue: 'Riverside Grill', street: '44 River Rd', city: 'Fairview', address: '', loadin: '6:00 PM', sc: '', settime: '7:00 PM', contact: '', notes: '' }
   };
 
@@ -94,6 +98,7 @@ export function representativeR968({ today = new Date(), flyerData = '' } = {}) 
 
   const msg = (d, h, m, who, to, txt, extra = {}) => { const dt = at(d, h, m); return { who, to, txt, ts: { __ts: dt.getTime() }, time: time(dt), day: day(dt), notificationId: 'n' + dt.getTime(), seenBy: extra.seenBy || [who], ...extra }; };
   const messages = {
+    m00: msg(-200, 20, 0, 7, 'band', 'Thanks for the great years — last show with you all!'),
     m01: msg(-12, 18, 2, 3, 'band', 'Harbor Days paid out — logging it in Pay tonight.'),
     m02: msg(-12, 18, 9, 5, 'band', 'Best crowd of the summer 🎉', { seenBy: [5, 3, 1] }),
     m03: msg(-6, 20, 40, 1, 'band', 'Can we run Silver Mile slower at rehearsal?'),
@@ -136,7 +141,8 @@ export function representativeR968({ today = new Date(), flyerData = '' } = {}) 
   const notiflog = { l01: { category: 'chat', title: 'Out of Time', message: 'New setlist', sender: 'Rich Escarcega', senderId: 3, targetIds: [1, 2, 4, 5, 6], targetNames: [], result: 'sent', note: '', ts: ts(-3, 9, 30), tsClient: at(-3, 9, 30).getTime() } };
   const notifprefs = { 'Rich Escarcega': { chat: true, gigs: true, rehearsals: true, quietHours: false } };
   const availability = { [id(9, 14)]: { id: Number(id(9, 14)), who: 4, name: 'Ed Escarcega', startDate: key(at(10)), endDate: key(at(10)), note: 'Family trip' } };
-  const proposals = { [id(-1, 15)]: { id: id(-1, 15), type: 'rehearsal', date: key(at(12)), title: 'Extra rehearsal', location: "Rich's garage", startTime: '19:00', endTime: '21:00', focus: 'Block Party set', songs: ['5', '11'], notes: '', proposedBy: 3, proposedAt: at(-1).getTime(), status: 'open', expectedResponderIds: ['1', '2', '4', '5', '6'], responses: { 3: 'yes', 2: 'yes' }, responseState: {} } };
+  const proposals = { [id(-30, 18)]: { id: id(-30, 18), type: 'rehearsal', date: key(at(-20)), title: 'Canceled jam', location: '', startTime: '19:00', endTime: '21:00', focus: '', songs: [], notes: '', proposedBy: 1, proposedAt: at(-30).getTime(), status: 'cancelled', expectedResponderIds: [], responses: {}, responseState: {} },
+    [id(-1, 15)]: { id: id(-1, 15), type: 'rehearsal', date: key(at(12)), title: 'Extra rehearsal', location: "Rich's garage", startTime: '19:00', endTime: '21:00', focus: 'Block Party set', songs: ['5', '11'], notes: '', proposedBy: 3, proposedAt: at(-1).getTime(), status: 'open', expectedResponderIds: ['1', '2', '4', '5', '6'], responses: { 3: 'yes', 2: 'yes' }, responseState: {} } };
 
   return {
     meta: { at: t0, kind: 'REPRESENTATIVE r968-format records (fictional except the built-in roster)', today: key(today), familiarGigId: G1, ids: { G1, G2, G3, G4, R1, B1, S1, S2, S3 } },

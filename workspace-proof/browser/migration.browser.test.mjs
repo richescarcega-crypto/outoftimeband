@@ -25,7 +25,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs, readDoc, LEGACY_COLLECTIONS } from './emulator-helpers.mjs';
 import { configureHarness, startWatchedPage, waitForToast, pageErrors } from './app-page.mjs';
-import { journeys, editFromCard } from './journeys.mjs';
+import { journeys, editFromCard, openProposalsMenu } from './journeys.mjs';
 import { openDb, exportTree, restoreTree, diffTrees, toPlain } from '../migration/store.mjs';
 import { buildRepresentativeSnapshot, loadSource, migrate, OOT_TAGLINE } from '../migration/migrate-r968.mjs';
 import { encodeR968Images, r968HomePreset, r968HomeCrop } from '../migration/images-r968.mjs';
@@ -408,6 +408,26 @@ test('MIG3 the band uses what moved (Rich): the familiar gig → its setlist (or
   assert.equal(po.netTotal, 81250, 'Harbor Days: $875.00 − $62.50');
   assert.deepEqual(po.entries[0].shares, [13542, 13542, 13542, 13542, 13541, 13541], 'split six ways in r968\'s order; the 4 leftover cents to the first four');
   assert.ok(pay.rows.some((r) => r.includes('Harbor Days Festival') && r.includes('$812.50') && r.includes('You: $135.42')), JSON.stringify(pay.rows));
+
+  // What an existing band reaches for after the move:
+  // · the open rehearsal vote, with Rich's and Amy's yes already counted;
+  await J.openTab(page, 'cal', '#sc-cal .dc');
+  await openProposalsMenu(page);
+  const prop = page.locator('#proposals-list .reh-card', { hasText: 'Extra rehearsal' });
+  await prop.waitFor({ timeout: 15000 });
+  assert.equal(await prop.getAttribute('data-status'), 'open');
+  await shot(page, 'new-n-open-proposal');
+  assert.equal(await page.locator('#proposals-list .reh-card', { hasText: 'Canceled jam' }).count(), 0, 'a closed r968 proposal stays in the archive');
+  await J.closeOverlays(page);
+  await page.keyboard.press('Escape').catch(() => {});
+  // · a former member's message, under their name;
+  await J.openBandChat(page);
+  await page.waitForFunction(() => /last show with you all/.test(document.getElementById('cmsgs').innerText), null, { timeout: 15000 });
+  assert.match(await page.locator('#cmsgs [id^="msg-"]', { hasText: 'last show with you all' }).last().innerText(), /Lee/, 'their name, not an id');
+  // · an older flyer on a past gig.
+  await openDay(page, src.events[S.ids.G3].date);
+  await page.waitForFunction(() => /VIEW FLYER/.test((document.querySelector('#cal-drawer .r633-flyer-pill') || {}).textContent || ''), null, { timeout: 15000 });
+  await shot(page, 'new-o-past-gig-flyer');
 });
 
 test('MIG4 a second band sees none of it: its owner\'s screens show no Out of Time gig, song, message or payout, and a direct read of the band is refused', async () => {

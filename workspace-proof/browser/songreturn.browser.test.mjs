@@ -62,7 +62,7 @@ const where = (page) => page.evaluate(() => {
   const on = document.querySelector('.sc.on');
   const rows = Array.from(document.querySelectorAll('#library-list .song-lib-card'));
   const inView = rows.filter((r) => { const b = r.getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight - 54; }).map((r) => r.innerText.replace(/\s+/g, ' ').trim().slice(0, 30));
-  const sr = document.getElementById('song-resources-modal');
+  const sr = document.querySelector('#song-resources-modal.on') || document.querySelector('#song-info-modal.on');
   return { tab: on ? on.id.replace(/^sc-/, '') : '', band: typeof _ootBandName === 'function' ? _ootBandName() : '', search: (document.getElementById('song-search') || {}).value, rows: rows.length, inView,
     menu: sr && sr.classList.contains('on') ? (sr.innerText.split('\n').map((x) => x.trim()).filter(Boolean)[0] || 'open') : '' };
 });
@@ -104,8 +104,9 @@ test('SR1 YouTube and lyrics links come back to the same band, tab, search and s
         [ext] = await Promise.all([rich.ctx.waitForEvent('page', { timeout: 5000 }), yt.click()]);
       } else {
         await v.locator('.song-lib-title, .song-title').first().click({ timeout: 3000 }).catch(() => v.click());
-        await page.waitForSelector('#song-resources-modal.on .song-resource-btn[data-kind="lyrics"]');
-        [ext] = await Promise.all([rich.ctx.waitForEvent('page', { timeout: 5000 }), page.click('#song-resources-modal .song-resource-btn[data-kind="lyrics"]')]);
+        // The title opens Song details (approved Songs workflow); its ♪ Lyrics opens the song's lyrics.
+        await page.waitForSelector('#song-info-modal.on .sd-lyrics');
+        [ext] = await Promise.all([rich.ctx.waitForEvent('page', { timeout: 5000 }), page.click('#song-info-modal .sd-lyrics')]);
       }
       const beforeLeave = await where(page);
       await page.waitForTimeout(400); rich.ctx.off('request', onReq);
@@ -125,7 +126,7 @@ test('SR1 YouTube and lyrics links come back to the same band, tab, search and s
       results[mode + '-' + link] = { asked: asked.slice(0, 1), before: beforeLeave, back };
       await shot(page, 'sr1-' + mode + '-' + link);
       // Close the song menu (if it came back open) before the next round, like a person would.
-      if (back.menu) await page.click('#song-resources-modal .song-resources-x').catch(() => {});
+      if (back.menu) { await page.click('#song-resources-modal.on .song-resources-x').catch(() => {}); if (await page.locator('#song-info-modal.on').count()) await page.locator('#song-info-modal.on button[onclick="clM(\'song-info-modal\')"]').first().click(); }
       await page.fill('#song-search', '').catch(() => {});
     }
   }

@@ -208,3 +208,42 @@ Following that gig through the new app (MIG3, as Rich):
 3. Decisions on the archived r968 features (§1), especially open proposals and song votes.
 4. A cutover window with r968 read-only (§4), and stopping r968's reminder sweep.
 5. Deploying the new app and rules (Rich).
+
+## 10. What an existing band will feel, record by record (2026-12-02)
+
+All results here used **representative records** (MIG1–8, MAP-U1–6). None used an actual offline export yet; that needs Rich's export (EXPORT-R968.md).
+
+| Record | Before (r968) | After (the band) | Still missing / decision |
+|---|---|---|---|
+| **Open rehearsal proposals and votes** | One proposed date; each member answers yes/maybe/no; reminders | **Moved as the band's proposal:** that date as its one option, everyone's yes/maybe/no kept, the proposer recorded. Musicians vote, edit, confirm or cancel as usual. Reminders resume 10 hours after the move, not all at once. Closed or canceled ones are archived. | Nothing for the musician. Rich: close stale ones in r968 before the switch (optional). |
+| **Announcements** | A leader posts one; everyone sees it on Home until they dismiss it | Archived (kept, not shown). The band has chat, gig change notices and Home reminders, but no "announcement" record. | **Decision:** retire it (post anything still current in chat), or build announcements for private bands. |
+| **Song suggestions and votes** | Suggest a song with a YouTube link; members vote; "Song vote pending" on Home | Archived (kept, not shown). | **Decision:** retire it (add the songs the band wants), or build song votes for private bands. |
+| **Former members' history** | r968 shows only its six; old messages from someone else lose their name | A former member is moved as **"left the band"**. Their messages keep their name. They aren't in today's roster, votes or pay splits. A sender with no member record shows as "Former member N" and is reported. | Rich gives a name if the report lists any "Former member N". |
+| **Older flyers** | One saved flyer per gig (re-saving replaced it) | Each gig's saved flyer, **past gigs too**: VIEW FLYER on its day card opens it, with Share. The first new edit keeps the r968 image as version 1. | r968's template can't be edited (a new design starts instead). |
+| **Payouts** | Split live across today's six | The split r968 showed, kept per payout; who got what on tap. "Not on record" when it can't be established. | Rich: `--roster-since` and any earlier rosters. |
+| **Members' phone, email, address, birthday** | On Mates for everyone | On Mates for bandmates and leaders (guests and other bands can't). Each musician edits their own. | **Decision:** whether address and birthday should be leaders-only. |
+| **Important dates** | Calendar, everyone | Calendar (marker and day card), as in r968. Musicians add them; leaders remove them. | — |
+
+### Tab by tab (r968 → the band)
+
+- **Home:** the same next gig and rehearsal, logo, catchphrase and photo. r968's "Song vote pending" and announcement banner have no counterpart (see above).
+- **Calendar:**
+  - Month and Agenda with one Filter;
+  - a ticket for gigs and a microphone for rehearsals;
+  - Rehearsal proposals (+ New proposal inside) and Share band schedule in ⋮;
+  - flyers read Make, View or Update correctly.
+- **Songs:**
+  - the title opens Song details, with key, BPM, lead vocal, length, practice recording and Lyrics;
+  - the album art plays YouTube;
+  - Add to setlist… and Add to rehearsal… (with a cue);
+  - band notes and my notes stay separate.
+- **Setlists:**
+  - the same songs, order and gig links;
+  - a typed break becomes a real break;
+  - an unsaved reorder now survives a removed song and a bandmate's edit.
+- **Chat:** the same messages, senders, times, reactions and flyer images. Direct messages are private to the two people.
+- **Mates:**
+  - the roster, with r968 photos as portraits;
+  - phone and email for bandmates;
+  - "From r968 · not joined yet" until each musician joins.
+- **Pay:** the same totals and cuts to the cent, kept when the roster changes; who got what on tap.

@@ -35,7 +35,7 @@ test('EXP-U3 verify-export summarizes an export without its contents: counts, ra
   const snap = representativeR968({ today: new Date(2026, 11, 2), flyerData: 'data:image/jpeg;base64,AAAA' });
   const s = summarize(snap);
   assert.deepEqual(s.checks.filter((c) => !c.ok), [], JSON.stringify(s.checks));
-  assert.equal(s.counts.members, 6);
+  assert.equal(s.counts.members, 7, 'six on the roster and one former member');
   const text = JSON.stringify(s);
   for (const secret of ['555-01', '@example.test', 'Best crowd', 'DI box']) assert.ok(!text.includes(secret), 'no contents: ' + secret);
   delete snap.collections.messages.m01.who; snap.collections.messages.m02.who = 9; delete snap.collections.pay;

@@ -54,7 +54,7 @@ test('MAP-U4 r968-only records are archived, not dropped; contact details and im
   const snap = JSON.parse(JSON.stringify(SNAP));
   snap.collections.messages.zz = { who: 9, to: 'band', txt: 'ghost', ts: { __ts: 1 } };
   const r = mapR968(snap, OPTS), P = byPath(r);
-  for (const c of ['announcements', 'suggestions', 'notiflog', 'notifprefs', 'availability', 'proposals', 'activity']) assert.ok(r.report.archived[c] >= 1, c);
+  for (const c of ['announcements', 'suggestions', 'notiflog', 'notifprefs', 'availability', 'activity']) assert.ok(r.report.archived[c] >= 1, c);
   // Contact details and important dates are reachable, not archived.
   assert.deepEqual(P['bands/oot/memberContacts/uRich'].data, { ph: '555-0121', em: 'rich@example.test', bday: '03-13', source: 'r968' });
   assert.equal(P['bands/oot/memberContacts/r968-5'].data.em, 'rachel@example.test');
@@ -83,4 +83,30 @@ test('MAP-U5 payouts keep the split r968 showed; a payout before the known roste
   const sp = r2[`bands/oot/pay/${spring}`].data.split;
   assert.equal(sp.count, 4);
   assert.deepEqual(sp.shares.map((x) => x.cents), [12000, 12000, 12000, 12000]);
+});
+
+test('MAP-U6 an open r968 rehearsal vote becomes the band\'s proposal with everyone\'s answers; a closed one is archived; a former member keeps their name, "left the band"', () => {
+  const snap = JSON.parse(JSON.stringify(SNAP));
+  const pid = Object.keys(snap.collections.proposals).find((k) => snap.collections.proposals[k].status === 'open');
+  snap.collections.proposals.closed1 = { id: 'closed1', type: 'rehearsal', date: '2026-10-01', title: 'Old idea', status: 'cancelled', proposedBy: 3, responses: {} };
+  snap.collections.members['Lee Former'] = { id: 7, name: 'Lee Former', inst: 'Sax', av: 'LF', color: '#123456' };
+  snap.collections.messages.old7 = { who: 7, to: 'band', txt: 'Last show with you all', ts: { __ts: 5 } };
+  snap.collections.messages.ghost8 = { who: 8, to: 'band', txt: 'Who am I', ts: { __ts: 6 } };
+  const r = mapR968(snap, OPTS), P = byPath(r);
+  const pr = P[`bands/oot/proposals/${pid}`].data;
+  assert.equal(pr.status, 'open');
+  assert.deepEqual(pr.options.map((o) => [o.id, o.date, o.startTime, o.endTime]), [['o1', snap.collections.proposals[pid].date, '19:00', '21:00']]);
+  assert.deepEqual(pr.votes, { uRich: { o1: 'yes' }, uAmy: { o1: 'yes' } });
+  assert.deepEqual(pr.responses, { uRich: 'answered', uAmy: 'answered' });
+  assert.equal(pr.proposedBy, 'uRich');
+  assert.ok(!pr.expectedResponderIds.includes('uRich'), 'the proposer isn\'t asked');
+  assert.match(pr.notes, /Focus: Block Party set · Songs: Back Porch Stomp, Coastline/);
+  assert.equal(pr.reminderState['r968-1'].lastSentAt, 7, 'reminders resume from the move, not all at once');
+  assert.ok(P['bands/oot/r968Archive/proposals__closed1'], 'a closed proposal is archived');
+  assert.deepEqual([P['bands/oot/members/r968-7'].data.name, P['bands/oot/members/r968-7'].data.status], ['Lee Former', 'removed']);
+  assert.equal(P['bands/oot/messages/old7'].data.who, 'r968-7');
+  assert.deepEqual([P['bands/oot/members/r968-8'].data.name, P['bands/oot/members/r968-8'].data.status], ['Former member 8', 'removed']);
+  assert.ok(r.report.problems.some((x) => /member number 8/.test(x)));
+  const harbor = Object.keys(snap.collections.pay).find((k) => snap.collections.pay[k].venue === 'Harbor Days Festival');
+  assert.equal(P[`bands/oot/pay/${harbor}`].data.split.count, 6, 'pay still splits across r968\'s six');
 });

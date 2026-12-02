@@ -17,8 +17,10 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const FLYER = require(path.join(ROOT, 'js', 'oot-band-flyer.js'));
 
 // activity: r968's per-member usage counters (rollout tracking), not band history; the new app keeps its own.
-export const ARCHIVED = ['activity', 'announcements', 'suggestions', 'notiflog', 'notifprefs', 'availability', 'proposals'];
-export const MOVED = ['members', 'events', 'gigdetails', 'setlists', 'library', 'songdetails', 'songpersonal', 'messages', 'reactions', 'pay', 'contacts', 'agendas', 'gigdebriefs', 'importantDates'];
+export const ARCHIVED = ['activity', 'announcements', 'suggestions', 'notiflog', 'notifprefs', 'availability'];
+/** r968's own roster is hardcoded (ids 1–6, index.html `var members`): any other member record is someone who left. */
+export const R968_CURRENT_IDS = [1, 2, 3, 4, 5, 6];
+export const MOVED = ['members', 'events', 'gigdetails', 'setlists', 'library', 'songdetails', 'songpersonal', 'messages', 'reactions', 'pay', 'contacts', 'agendas', 'gigdebriefs', 'importantDates', 'proposals'];
 const MSG_FIELDS = ['who', 'to', 'txt', 'ts', 'time', 'day', 'notificationId', 'shareType', 'exportFilename', 'image', 'imageKind', 'seenBy'];
 const BREAK_RE = /^[\s\-—–=*~_#.]*((set\s*)?break|intermission|set\s*\d+|encore)[\s\-—–=*~_#.!]*$/i;
 
@@ -64,6 +66,12 @@ export function mapR968(snap, opts) {
       if (portrait && !mine.portraitAssetId) patch.portraitAssetId = portrait;
       if (!mine.color && m.color) patch.color = m.color;
       put(`${B}/members/${id}`, patch, true);
+    } else if (R968_CURRENT_IDS.indexOf(Number(n)) < 0) {
+      // Not on r968's current roster: a former member. Their messages keep their name, marked "(left the band)";
+      // they are not in today's roster, pay splits or votes.
+      put(`${B}/members/${id}`, { name: m.name, inst: m.inst || '', av: m.av || '', color: m.color || '#8aa8d6', status: 'removed', role: 'member',
+        order: Number(n), sample: true, r968Id: Number(n), ...(portrait ? { portraitAssetId: portrait } : {}) });
+      report.changed.push(`${m.name} (r968 member ${n}) isn't on r968's current roster: moved as a former member ("left the band"); their history keeps their name.`);
     } else {
       put(`${B}/members/${id}`, { name: m.name, inst: m.inst || '', av: m.av || '', color: m.color || '#4a9eff', status: 'active', role: 'member',
         order: Number(n), sample: true, r968Id: Number(n), ...(portrait ? { portraitAssetId: portrait } : {}) });
@@ -141,6 +149,15 @@ export function mapR968(snap, opts) {
     put(`${B}/members/${mid(m.id)}/songNotes/${safeId(s.songId)}`, { text: String(s.notes || ''), updatedAt: at }); count('moved', 'songpersonal');
   }
 
+  // Anyone referenced by history but with no member record at all: "Former member N", so the history still reads.
+  const seen = new Set(roster.map((m) => String(m.id)));
+  const refs = new Set();
+  for (const m of Object.values(C.messages || {})) { if (m.who != null) refs.add(String(m.who)); if (m.to != null && m.to !== 'band') refs.add(String(m.to)); }
+  for (const r of refs) if (!seen.has(r) && /^\d+$/.test(r)) {
+    put(`${B}/members/r968-${r}`, { name: 'Former member ' + r, inst: '', av: 'F' + r, color: '#8aa8d6', status: 'removed', role: 'member', order: Number(r), sample: true, r968Id: Number(r) });
+    report.problems.push(`r968 member number ${r} appears in the chat history but has no member record: shown as "Former member ${r}" (Rich can give the name).`);
+  }
+
   // ── Chat: band messages stay in the band's chat; r968's direct messages move to their pair's thread ──
   const where = {};
   for (const [id, m] of Object.entries(C.messages || {})) {
@@ -178,7 +195,8 @@ export function mapR968(snap, opts) {
     if (!finite(x.gross) || !finite(x.exp)) sp = { basis: 'r968', status: 'unestablished', reason: 'gross or expenses are missing in r968' };
     else if (!period && opts.rosterSince && String(x.date || '') < opts.rosterSince) sp = { basis: 'r968', status: 'unestablished', reason: 'who was in the band on ' + (x.date || 'that date') + ' isn\'t on record (today\'s roster since ' + opts.rosterSince + ')' };
     else {
-      const who = period ? period.members.map(String) : roster.map((m) => String(m.id));
+      // r968 divides by its built-in roster (the six), whatever other member records exist.
+      const who = period ? period.members.map(String) : roster.filter((m) => R968_CURRENT_IDS.indexOf(Number(m.id)) >= 0).map((m) => String(m.id));
       const net = cents(x.gross) - cents(x.exp), parts = splitCents(net, who.length);
       sp = { basis: 'r968', count: who.length, netCents: net, at, ...(period ? { rosterFrom: period.from || '', rosterUntil: period.until || '' } : {}),
         shares: who.map((n, i) => ({ memberId: mid(n), name: (byNum[n] || {}).name || 'Member ' + n, cents: parts[i] })) };
@@ -189,6 +207,29 @@ export function mapR968(snap, opts) {
   }
   for (const col of ['contacts', 'agendas', 'importantDates']) for (const [id, x] of Object.entries(C[col] || {})) { put(`${B}/${col}/${safeId(id)}`, clone(x)); count('moved', col); }
   for (const [id, x] of Object.entries(C.gigdebriefs || {})) { const d = clone(x); if (d.lastEditedBy != null) d.lastEditedBy = mid(d.lastEditedBy); put(`${B}/gigdebriefs/${safeId(id)}`, d); count('moved', 'gigdebriefs'); }
+
+  // ── Rehearsal proposals: an open r968 vote (one date, yes/maybe/no) becomes the band's proposal with that one date
+  //    and everyone's answers; it is voted on, confirmed or canceled as any other. Closed ones are archived. ──
+  const hhmm = (t) => { const m = /^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i.exec(String(t || '').trim()); if (!m) return ''; let h = Number(m[1]); if (m[3]) { h = h % 12 + (/PM/i.test(m[3]) ? 12 : 0); } return String(h).padStart(2, '0') + ':' + m[2]; };
+  for (const [id, p] of Object.entries(C.proposals || {})) {
+    if (p.status !== 'open' || !p.date) { put(`${B}/r968Archive/proposals__${safeId(id)}`, { collection: 'proposals', id: String(id), data: clone(p) }); count('archived', 'proposals'); continue; }
+    const votes = {}, responses = {}, respondedAt = {};
+    for (const [who, v] of Object.entries(p.responses || {})) {
+      if (['yes', 'maybe', 'no'].indexOf(v) < 0) continue;
+      const m = mid(who); votes[m] = { o1: v }; responses[m] = v === 'no' ? 'cant' : 'answered';
+      const rs = (p.responseState || {})[who]; respondedAt[m] = Number(rs && rs.respondedAt) || Number(p.proposedAt) || at;
+    }
+    const expected = (p.expectedResponderIds && p.expectedResponderIds.length ? p.expectedResponderIds : roster.map((m) => m.id)).map(mid).filter((x) => x !== mid(p.proposedBy));
+    const notes = [p.notes || '', p.focus ? 'Focus: ' + p.focus : '', (p.songs || []).length ? 'Songs: ' + p.songs.map((sid) => ((C.library || {})[sid] || {}).title || sid).join(', ') : ''].filter(Boolean).join(' · ');
+    // Reminders pick up 10 hours after the move (as after any reminder), not all at once on the day of the switch.
+    const reminderState = {}; for (const e of expected) if (!responses[e]) reminderState[e] = { count: 0, lastSentAt: at, lastMode: 'r968-move', history: [] };
+    put(`${B}/proposals/${safeId(id)}`, { id: String(id), type: 'rehearsal', title: p.title || 'Rehearsal', location: p.location || '', notes,
+      options: [{ id: 'o1', date: p.date, startTime: hhmm(p.startTime), endTime: hhmm(p.endTime), addedAt: Number(p.proposedAt) || at }],
+      votes, responses, respondedAt, expectedResponderIds: expected, date: p.date, status: 'open', proposedBy: mid(p.proposedBy), proposedAt: Number(p.proposedAt) || at,
+      updatedBy: mid(p.proposedBy), updatedAt: at, editHistory: [], reminderState });
+    count('moved', 'proposals (open)');
+    report.changed.push(`Open rehearsal proposal "${p.title || 'Rehearsal'}" (${p.date}) moved with its ${Object.keys(votes).length} answer(s); r968's yes/maybe/no become the band's votes on that one date.`);
+  }
 
   // ── r968-only features: nothing in the private band shows them yet; kept, not lost ──
   for (const col of ARCHIVED) for (const [id, x] of Object.entries(C[col] || {})) {

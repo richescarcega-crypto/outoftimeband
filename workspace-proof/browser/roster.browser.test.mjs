@@ -305,7 +305,8 @@ async function rm1(sender) {
   // Rehearsal nudge: Rich proposes; Sam hasn't answered → Nudge 1 member (Sam); the alert goes to Sam only.
   await J.openTab(page, 'cal', '#calendar-hero');
   await page.click('#cal-viewbar .cal-more');
-  await page.click('#cal-more-menu [data-k="propose"]');
+  await page.click('#cal-more-menu [data-k="proposals"]');
+  await page.click('#propose-btn');   // Rehearsal proposals → + New proposal
   await page.fill('#reh-sheet .reh-field-title', 'Horn sectional');
   await page.locator('#reh-sheet .reh-date-row').first().locator('.reh-date').fill(ymd(C));
   await page.click('#reh-sheet .reh-save-proposal');

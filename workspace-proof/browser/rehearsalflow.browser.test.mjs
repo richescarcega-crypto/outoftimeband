@@ -144,9 +144,10 @@ test('RF1 rehearsal coordination: propose two dates → yes / can\'t any / no an
   await J.openTab(page, 'cal', '#calendar-hero');
   assert.equal(await page.locator('#cal-viewbar .cal-propcircle').count(), 0, 'no circle before anything is proposed');
   await page.click('#cal-viewbar .cal-more');
-  assert.deepEqual(await page.$$eval('#cal-more-menu button', (bs) => bs.map((b) => b.getAttribute('data-k'))), ['proposals', 'propose', 'share']);
+  assert.deepEqual(await page.$$eval('#cal-more-menu button', (bs) => bs.map((b) => b.getAttribute('data-k'))), ['proposals', 'share']);
   await shot(page, 'rf1-a-calendar-menu');
-  await page.click('#cal-more-menu [data-k="propose"]');
+  await page.click('#cal-more-menu [data-k="proposals"]');
+  await page.click('#propose-btn');   // Rehearsal proposals → + New proposal
   await page.waitForSelector('#reh-sheet .reh-field-title');
   await page.fill('#reh-sheet .reh-field-title', 'Spring Set Run-through');
   await page.fill('#reh-sheet .reh-field-location', 'The Garage, 12 Elm Street, Port Fiction');
@@ -346,7 +347,8 @@ test('RF1 rehearsal coordination: propose two dates → yes / can\'t any / no an
   // 8. A second proposal; Rich cancels it from its ⋮ → the circle disappears, reminders stop.
   await J.openTab(page, 'cal', '#calendar-hero');
   await page.click('#cal-viewbar .cal-more');
-  await page.click('#cal-more-menu [data-k="propose"]');
+  await page.click('#cal-more-menu [data-k="proposals"]');
+  await page.click('#propose-btn');   // Rehearsal proposals → + New proposal
   await page.fill('#reh-sheet .reh-field-title', 'Backup Session');
   await page.locator('#reh-sheet .reh-date-row').first().locator('.reh-date').fill(ymd(plus(A, 7)));
   await page.click('#reh-sheet .reh-save-proposal');
@@ -390,7 +392,7 @@ test('RF1 rehearsal coordination: propose two dates → yes / can\'t any / no an
   const lastOk = await page.evaluate(() => { const l = document.querySelector('#cal-agenda .ag-list'); l.scrollTop = l.scrollHeight; return new Promise((res) => setTimeout(() => { const rows = l.querySelectorAll('.ag-row'); const r = rows[rows.length - 1].getBoundingClientRect(); const t = document.getElementById('tabs').getBoundingClientRect().top; const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); res(r.bottom <= t + 1 && rows[rows.length - 1].contains(hit)); }, 300)); });
   assert.ok(lastOk, 'the last Agenda row is fully visible and tappable at larger text');
   await page.click('#cal-viewbar .cal-more');
-  for (const k of ['proposals', 'propose', 'share']) assert.ok(await page.isVisible('#cal-more-menu [data-k="' + k + '"]'), k + ' reachable at larger text');
+  for (const k of ['proposals', 'share']) assert.ok(await page.isVisible('#cal-more-menu [data-k="' + k + '"]'), k + ' reachable at larger text');
   await shot(page, 'rf1-t-larger-text-menu-light');
   await phoneBack(page);
   assert.equal(await page.locator('#cal-more-menu').count(), 0, 'Back closes the ⋮ menu');

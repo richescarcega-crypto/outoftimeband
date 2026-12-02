@@ -19120,6 +19120,25 @@ body.oot-band-mode #si-action-row #si-yt-btn{min-height:44px !important;border-r
 .mbr-role[data-role="admin"]{border-color:#4a9eff;color:#bcdcff;}
 .mbr-role[data-role="guest"]{border-color:#c47dff;color:#efd2ff;}
 .mbr-role[data-role="sample"]{border-style:dashed;color:#c5cee0;}
+.sd-summary{margin:2px 0 10px;}
+.sd-facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;}
+.sd-fact{background:#0a1628;border:1px solid rgba(74,158,255,.3);border-radius:10px;padding:6px 4px;text-align:center;min-width:0;}
+.sd-fact span{display:block;font-family:"Russo One",sans-serif;font-size:9px;letter-spacing:1px;color:#8aa8d6;}
+.sd-fact b{display:block;font-size:15px;color:#f5c518;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.sd-none{color:#4a6a9a;}
+.sd-links,.sd-adds{display:flex;gap:8px;margin-top:8px;}
+.sd-links button,.sd-adds button{flex:1;min-height:44px;border-radius:12px;font-size:14px;border:1.5px solid #4a9eff;background:#0a1628;color:#e8f0ff;}
+.sd-links .sd-practice:not([disabled]){border-color:#f5c518;color:#f5c518;}
+.sd-links button[disabled]{opacity:.55;font-size:12px;}
+.sd-adds button{border-color:rgba(245,197,24,.7);color:#f5c518;}
+#oot-song-pick .sp-list{display:flex;flex-direction:column;gap:6px;margin-top:10px;max-height:52vh;overflow:auto;}
+#oot-song-pick .sp-row{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;min-height:48px;padding:8px 12px;border-radius:10px;border:1px solid rgba(74,158,255,.35);background:#0a1628;color:#e8f0ff;}
+#oot-song-pick .sp-row span{font-size:12px;color:#8aa8d6;}
+#oot-song-pick .sp-row[disabled]{opacity:.55;}
+.reh-song-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;padding:3px 0;}
+.reh-song{background:none;border:none;padding:0;color:#4a9eff;text-decoration:underline;text-underline-offset:3px;font:inherit;text-align:left;cursor:pointer;}
+.reh-cue{font-size:12px;color:#f5c518;border:1px solid rgba(245,197,24,.5);border-radius:10px;padding:1px 8px;}
+.reh-cue::before{content:"Cue: ";color:#c9a227;}
 #oot-pay-split .ps-basis{font-size:13px;color:#c5cee0;margin:4px 0 10px;line-height:1.4}#oot-pay-split .ps-basis[data-basis="unestablished"]{color:#ffb020}#oot-pay-split .ps-row{display:flex;justify-content:space-between;gap:10px;padding:8px 2px;border-bottom:1px solid rgba(255,255,255,.08);font-size:14px}#oot-pay-split .ps-former{color:#9aa6bd;font-style:italic}.pay-log-row[data-pay-id]{cursor:pointer}
 body.light .mbr-role{background:#fff;color:#1d2b4a;}
 .cal-ev-menu .cal-ev-sub{display:block;font-size:11px;opacity:.75;margin-top:2px;}
@@ -24630,7 +24649,8 @@ function listenAgendas(){
         notes: d.notes || '',
         startTime: d.startTime || '',
         endTime: d.endTime || '',
-        focus: d.focus || ''
+        focus: d.focus || '',
+        cues: (d.cues && typeof d.cues === 'object') ? d.cues : {}   // a note per song for this rehearsal ("work on the ending")
       };
     });
     if(document.getElementById('sc-cal').classList.contains('on')) rEvL();
@@ -38162,6 +38182,10 @@ function _ootSchedItems(scope, only){
   var add = function(e){
     if(!e || !e.date || OOT_SCHED_KINDS.indexOf(e.type) < 0) return;
     if(only){ if(String(e.id) !== String(only.id)) return; }
+    else if(scope === 'month'){
+      // The month the Calendar is showing: every band date in it, earlier days included.
+      if(e.date.slice(0, 7) !== CY + '-' + String(CM + 1).padStart(2, '0')) return;
+    }
     else {
       if(scope === 'view' && _evlFilters && _evlFilters[e.type] === false) return;
       if(past ? e.date >= today : e.date < today) return;
@@ -38243,19 +38267,22 @@ function _ootSchedText(items, label){
 /** Share preview. only = one event (Share rehearsal from Rehearsal Details); otherwise the band schedule. */
 function _ootOpenSchedShare(only){
   if(only && only.type === undefined) only = null; // called as a click handler
-  var st = { scope: 'view' };
-  var viewSame = !!only || (_ootSchedItems('view').length === _ootSchedItems('full').length && !_ootAgendaPast && OOT_SCHED_KINDS.every(function(k){ return _evlFilters[k] !== false; }));
+  // From Month: the month on screen first. From Agenda: what its filters show (or the full schedule when that's the same).
+  var fromMonth = !only && _ootCalView !== 'agenda';
+  var st = { scope: fromMonth ? 'month' : 'view' };
+  var viewSame = !!only || (!fromMonth && _ootSchedItems('view').length === _ootSchedItems('full').length && !_ootAgendaPast && OOT_SCHED_KINDS.every(function(k){ return _evlFilters[k] !== false; }));
   if(viewSame) st.scope = 'full';
+  var monthName = new Date(CY, CM, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
   var ov = document.getElementById('oot-schedshare');
   if(!ov){ ov = document.createElement('div'); ov.id = 'oot-schedshare'; ov.className = 'oot-sheet-ov'; document.body.appendChild(ov); }
   if(only) ov.setAttribute('data-one', String(only.id)); else ov.removeAttribute('data-one');
   var kindWord = only ? (only.type === 'rehearsal' ? 'rehearsal' : only.type === 'gig' ? 'gig' : 'event') : 'schedule';
   var draw = function(){
     var items = _ootSchedItems(st.scope, only);
-    var label = only ? (only.title || 'Rehearsal') : (st.scope === 'full' ? 'Full band schedule · Upcoming' : _ootSchedViewLabel());
+    var label = only ? (only.title || 'Rehearsal') : (st.scope === 'full' ? 'Full band schedule · Upcoming' : st.scope === 'month' ? monthName + ' · Gigs, rehearsals and band dates' : _ootSchedViewLabel());
     ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px"><div class="onb-brand" style="flex:1;margin:0">' + (only ? 'SHARE ' + kindWord.toUpperCase() : 'SHARE BAND SCHEDULE') + '</div><button type="button" class="inv-close ss-close" aria-label="Close">×</button></div>' +
       '<div class="ss-band">' + _ootE(_ootBandName()) + '</div>' +
-      (viewSame ? '' : '<div class="fly-seg ss-scope"><button type="button" data-v="view" aria-pressed="' + (st.scope === 'view') + '">What’s showing</button><button type="button" data-v="full" aria-pressed="' + (st.scope === 'full') + '">Full band schedule</button></div>') +
+      (viewSame ? '' : '<div class="fly-seg ss-scope"><button type="button" data-v="' + (fromMonth ? 'month' : 'view') + '" aria-pressed="' + (st.scope !== 'full') + '">' + (fromMonth ? _ootE(monthName) : 'What’s showing') + '</button><button type="button" data-v="full" aria-pressed="' + (st.scope === 'full') + '">Full band schedule</button></div>') +
       (only && items[0] ? (function(i){ var pp = i.date.split('-'), dd = new Date(+pp[0], +pp[1] - 1, +pp[2]).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
         return '<div class="ss-one"><b class="ss-one-title">' + _ootE(i.title) + '</b>' + (i.canceled ? ' <span class="dl-cx">CANCELED</span>' : '') + '<div class="ss-one-when">' + _ootE(dd + (i.times ? ' · ' + i.times : '')) + '</div>' + (i.place ? '<div class="ss-one-where">' + _ootE(i.place) + '</div>' : '') + '</div>'; })(items[0]) :
       '<div class="ss-sum"><b>' + _ootE(label) + '</b><br>' + (items.length ? _ootE(_ootSchedRange(items)) + ' · ' + items.length + ' event' + (items.length === 1 ? '' : 's') : 'Nothing to share with these filters.') + '</div>') +
@@ -38361,8 +38388,7 @@ function _ootOpenCalMore(btn){
   var menu = document.createElement('div'); menu.id = 'cal-more-menu'; menu.className = 'cal-more-menu'; menu.setAttribute('role', 'menu');
   var open = _ootOpenProposalList().length;
   var items = [{ k:'proposals', ico:'☰', t:'Rehearsal proposals', sub: open ? open + ' open · history' : 'None open · history', fn: _ootOpenProposals }];
-  var canProp = false; try { canProp = _ootIsBandMode() ? _ootRehStore().canPropose() : true; } catch(e){}
-  if(canProp) items.push({ k:'propose', ico:OOT_ICON.add, t:'Propose a rehearsal', fn: function(){ if(_ootIsBandMode()) _ootRehOpenForm(); else _ootOpenProposals(); } });
+  // One Rehearsal proposals entry (+ New proposal is inside it) and one Share band schedule.
   items.push({ k:'share', ico:OOT_ICON.share, t:'Share band schedule', fn: _ootOpenSchedShare });
   items.forEach(function(it){
     var b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.setAttribute('data-k', it.k);
@@ -38382,7 +38408,8 @@ function _ootOpenProposals(){
   var ids = []; try { ids = _pendingProposalIdsForMe() || []; } catch(e){}
   if(typeof cardStates !== 'undefined') cardStates['proposals-list'] = false;
   var el = document.getElementById('proposals-list'); if(el) el.style.display = 'block';
-  var pb = document.getElementById('propose-btn'); if(pb) pb.style.display = 'block';
+  var canProp = true; try { canProp = _ootIsBandMode() ? _ootRehStore().canPropose() : true; } catch(e){}
+  var pb = document.getElementById('propose-btn'); if(pb){ pb.style.display = canProp ? 'block' : 'none'; if(_ootIsBandMode()) pb.textContent = '+ New proposal'; }
   try { rProposals(); } catch(e){}
   document.body.classList.add('oot-props-open');
   // The first proposal that needs my vote, in view.
@@ -40043,6 +40070,16 @@ function _r382OpenRehearsalDetails(ev){
   html += '</div>';
   html += '<div class="r366-gig-notes-card"><div class="r366-gig-label">Notes</div><div class="r366-gig-notes">' + _r366Esc(d.notes || '—') + '</div></div>';
   b.innerHTML = html;
+  // Private bands: each song opens Song details, with this rehearsal's cue beside it.
+  try {
+    var sd = _ootIsBandMode() && b.querySelector('.r385-song-display');
+    if(sd && d.songs.length){
+      var cues = (_getAgenda(ev.id).cues) || {};
+      sd.innerHTML = d.songs.map(function(t, i){ var lib = _ootSongFor(t); var cue = cues[t] || '';
+        return '<div class="reh-song-line">' + (lib ? '<button type="button" class="reh-song" data-i="' + i + '">' + _ootE(t) + '</button>' : '<span>' + _ootE(t) + '</span>') + (cue ? '<span class="reh-cue">' + _ootE(cue) + '</span>' : '') + '</div>'; }).join('');
+      sd.querySelectorAll('.reh-song').forEach(function(btn){ btn.onclick = function(e){ e.stopPropagation(); var lib = _ootSongFor(d.songs[+btn.getAttribute('data-i')]); if(lib) _ootOpenSong(lib.id, 'rehearsal'); }; });
+    }
+  } catch(e){}
   _ootEditorCtx = null;
   try { if(_ootIsBandMode() && window.OOT_ICS) b.appendChild(_ootCalBlock(ev)); } catch(e){}
   opM('gig-detail-modal');
@@ -42277,7 +42314,8 @@ function _openSetlistSongInfoFromRow(row){
 
   if(match && match.id != null){
     // r411: song title/text taps open the Song Resources/options sheet (Lyrics, Discography, Practice, Edit Links).
-    openSongResources(match.id);
+    // Private bands: the same Song details as from Songs.
+    if(_ootIsBandMode()) _ootOpenSong(match.id, 'setlists'); else openSongResources(match.id);
   } else {
     toast('Save this setlist song to the library to open song options', {tone:'info'});
   }
@@ -42775,6 +42813,22 @@ function clEd(){try{var _f=document.getElementById('sl-reorder-foot');if(_f)_f.r
 function rEd() {
   var s=sets.find(function(x){return x.id==aSL;});
   if(!s)return;
+  // An unsaved reorder survives a redraw (a song removed, or a bandmate's edit arriving): the order on screen is
+  // kept; a removed song drops out and a song someone else added goes at the end. Save order still saves it.
+  var _draftOrder = null;
+  try {
+    var _ssl = document.getElementById('ssl');
+    if(reorderMode && _ssl && _ssl.getAttribute('data-sl') === String(s.id)){
+      var shown = _ootEditorOrder(), saved = (s.songs || []).map(function(x){ return String(x.id); });
+      if(shown.length && (shown.join('|') !== saved.join('|') || _ssl.getAttribute('data-draft') === '1')) _draftOrder = shown;
+    }
+  } catch(e){}
+  var _songsView = s.songs || [];
+  if(_draftOrder){
+    var _byId = {}; _songsView.forEach(function(x){ _byId[String(x.id)] = x; });
+    _songsView = _draftOrder.filter(function(id){ return _byId[id]; }).map(function(id){ return _byId[id]; })
+      .concat(_songsView.filter(function(x){ return _draftOrder.indexOf(String(x.id)) < 0; }));
+  }
   try{
     var seEl = document.getElementById('se');
     if(seEl){ seEl.classList.toggle('setlist-reorder-r887', !!reorderMode); }
@@ -42831,8 +42885,9 @@ function rEd() {
     }, 0);
   }
 
-  var _edNums = _ootSongNumbers(s.songs);
-  s.songs.forEach(function(sg, i){
+  try { var _sslEl = document.getElementById('ssl'); if(_sslEl){ _sslEl.setAttribute('data-sl', String(s.id)); _sslEl.setAttribute('data-draft', _draftOrder && _draftOrder.join('|') !== (s.songs || []).map(function(x){ return String(x.id); }).join('|') ? '1' : '0'); } } catch(e){}
+  var _edNums = _ootSongNumbers(_songsView);
+  _songsView.forEach(function(sg, i){
     var div = document.createElement('div');
     div.className = 'sr';
     div.setAttribute('data-song-id', sg.id);
@@ -42918,7 +42973,7 @@ function rEd() {
         textDiv.onclick = (function(libId){ return function(e){
           if(reorderMode) return; // don't hijack drag mode
           e.stopPropagation();
-          openSongResources(libId);
+          if(_ootIsBandMode()) _ootOpenSong(libId, 'setlists'); else openSongResources(libId);
         }; })(libSong.id);
         var artTap = textDiv.querySelector('.song-cover-box,.song-badge-box');
         if(artTap){
@@ -42952,6 +43007,7 @@ function rEd() {
       }; })(libSong, det);
 
       var rmBtn = document.createElement('button');
+      rmBtn.type = 'button'; rmBtn.className = 'sr-rm'; rmBtn.setAttribute('aria-label', 'Remove ' + (sg.t || 'song') + ' from this setlist');
       rmBtn.style.cssText = 'background:#0a1628;border:1px solid #ff4757;border-radius:6px;width:34px;height:34px;color:#ff4757;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;touch-action:manipulation;flex-shrink:0;display:'+(reorderMode?'flex':'none')+';';
       rmBtn.innerHTML = '&#128465;';
       rmBtn.onclick = (function(id, title){ return function(e){
@@ -46452,7 +46508,8 @@ function rLib() {
       + '</div>';
 
     // r411: Song title/text tap opens the Song Resources/options sheet; album art remains YouTube.
-    row.onclick=(function(song){ return function(){ openSongResources(song.id); }; })(s);
+    // Private bands (approved): the title opens Song details; the album art (and ▶) plays it on YouTube.
+    row.onclick=(function(song){ return function(){ if(_ootIsBandMode()) _ootOpenSong(song.id, 'songs'); else openSongResources(song.id); }; })(s);
 
     var ytBtn = row.querySelector('.song-youtube-btn');
     if(ytBtn){
@@ -47304,6 +47361,87 @@ function _ootSongMore(btn){
   var title = (document.getElementById('si-title-edit') || {}).value || 'this song';
   _ootPopMenu(btn, 'song-editor', [{ label: '🗑 Delete song…', sub: 'Removes "' + title + '" from the library', cls: 'si-delete-item', danger: true, fn: function(){ var d = document.getElementById('si-delete-btn'); if(d && d.onclick) d.onclick(); } }]);
 }
+/**
+ * One song screen everywhere (Songs, a setlist, a rehearsal): Song details. `from` names where it was opened
+ * from; the screen is an overlay, so Back closes it and leaves that place exactly as it was.
+ */
+function _ootOpenSong(id, from){
+  var s = library.find(function(x){ return String(x.id) === String(id); });
+  if(!s){ toast('That song isn\'t in the band\'s Songs any more.', {tone:'info'}); return; }
+  try { document.getElementById('song-info-modal').setAttribute('data-from', from || 'songs'); } catch(e){}
+  showSongInfo(s.id);
+}
+/** The library song for a setlist row or an agenda line (by id, else by title). */
+function _ootSongFor(ref){
+  if(!ref) return null;
+  var byId = ref.libId != null ? library.find(function(x){ return String(x.id) === String(ref.libId); }) : null;
+  if(byId) return byId;
+  var t = String(ref.t || ref.title || ref || '').trim().toLowerCase();
+  return library.find(function(x){ return String(x.title || '').trim().toLowerCase() === t; }) || null;
+}
+/** Song details, top: the band's key, BPM, lead vocal and length; the exact practice recording; Lyrics; Add to …. */
+function _ootSongSummary(s, det){
+  var box = document.createElement('div'); box.className = 'sd-summary';
+  var v = function(x){ return x ? _ootE(String(x)) : '<span class="sd-none">—</span>'; };
+  var practice = det.practice || s.practice || '', lyrics = det.lyrics || s.lyrics || '';
+  box.innerHTML = '<div class="sd-facts">' +
+      '<div class="sd-fact"><span>KEY</span><b>' + v(det.key || s.key) + '</b></div>' +
+      '<div class="sd-fact"><span>BPM</span><b>' + v(det.bpm || s.bpm) + '</b></div>' +
+      '<div class="sd-fact"><span>LEAD VOCAL</span><b>' + v(det.vocal || s.vocal) + '</b></div>' +
+      '<div class="sd-fact"><span>LENGTH</span><b>' + v(det.dur || s.dur) + '</b></div></div>' +
+    '<div class="sd-links">' +
+      (practice ? '<button type="button" class="sd-practice">▶ Practice recording</button>' : '<button type="button" class="sd-practice" disabled title="Add the band\'s recording in Practice link below">▶ No practice recording yet</button>') +
+      '<button type="button" class="sd-lyrics">♪ ' + (lyrics ? 'Lyrics' : 'Find lyrics') + '</button></div>' +
+    '<div class="sd-adds"><button type="button" class="sd-add-setlist">＋ Add to setlist…</button><button type="button" class="sd-add-reh">＋ Add to rehearsal…</button></div>';
+  var ret = {externalKind:'song-info', tab: (document.querySelector('.sc.on') || {}).id ? document.querySelector('.sc.on').id.replace(/^sc-/, '') : 'songs', openOverlays:['song-info-modal'], songInfoId: s.id, restoreAfterMs:1200};
+  box.querySelector('.sd-practice').onclick = function(){ if(practice) _openExternalUrl(practice, ret); };
+  box.querySelector('.sd-lyrics').onclick = function(){ _openExternalUrl(lyrics || _songResourceSearchUrl('lyrics', s, det), ret); };
+  box.querySelector('.sd-add-setlist').onclick = function(){ _ootAddSongToSetlist(s); };
+  box.querySelector('.sd-add-reh').onclick = function(){ _ootAddSongToRehearsal(s); };
+  return box;
+}
+/** A small chooser sheet over Song details (Back or × closes it; Song details stays). */
+function _ootSongChooser(title, rows, extraHtml, onPick){
+  var ov = document.getElementById('oot-song-pick'); if(ov) ov.remove();
+  ov = document.createElement('div'); ov.id = 'oot-song-pick'; ov.className = 'oot-sheet-ov';
+  ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px"><div class="onb-brand" style="flex:1;margin:0">' + _ootE(title) + '</div>' + _ootCloseBtn('sp-close') + '</div>' + (extraHtml || '') +
+    (rows.length ? '<div class="sp-list">' + rows.map(function(r, i){ return '<button type="button" class="sp-row" data-i="' + i + '"' + (r.disabled ? ' disabled' : '') + '><b>' + _ootE(r.label) + '</b><span>' + _ootE(r.sub || '') + '</span></button>'; }).join('') + '</div>'
+      : '<div class="onb-muted" style="margin:10px 0">' + (title.indexOf('REHEARSAL') >= 0 ? 'No rehearsal coming up. Book one on the Calendar first.' : 'No setlists yet. Make one in Setlists first.') + '</div>') + '</div>';
+  document.body.appendChild(ov); ov.style.display = 'flex';
+  ov.querySelector('.sp-close').onclick = function(){ ov.remove(); };
+  ov.onclick = function(e){ if(e.target === ov) ov.remove(); };
+  ov.querySelectorAll('.sp-row').forEach(function(b){ b.onclick = function(){ var r = rows[+b.getAttribute('data-i')]; ov.remove(); onPick(r, ov); }; });
+  return ov;
+}
+function _ootAddSongToSetlist(s){
+  var today = _ootTodayIso();
+  var gigOf = function(sl){ return sl.linkedGigId ? (events || []).find(function(e){ return String(e.id) === String(sl.linkedGigId); }) : null; };
+  var list = (sets || []).slice().sort(function(a, b){ var ga = gigOf(a), gb = gigOf(b); var da = ga && ga.date >= today ? ga.date : '9999', db2 = gb && gb.date >= today ? gb.date : '9999'; return da.localeCompare(db2) || String(a.name).localeCompare(String(b.name)); });
+  var rows = list.map(function(sl){
+    var g = gigOf(sl), has = (sl.songs || []).some(function(r){ return r && !r.divider && (String(r.libId) === String(s.id) || String(r.t).toLowerCase() === String(s.title).toLowerCase()); });
+    return { sl: sl, label: sl.name, sub: (has ? 'Already in this setlist · ' : '') + (g ? (g.title || 'Gig') + ' · ' + _ootNoticeDate(g.date) : 'Not linked to a gig'), disabled: has };
+  });
+  _ootSongChooser('ADD ' + String(s.title).toUpperCase() + ' TO A SETLIST', rows, '', function(r){
+    var sl = JSON.parse(JSON.stringify(r.sl)); var det = songDetails[String(s.id)] || {};
+    sl.songs = (sl.songs || []).concat([{ id: 'r' + Date.now().toString(36), t: s.title, d: det.dur || s.dur || '', k: det.key || s.key || '', n: '', libId: String(s.id) }]);
+    _ootAfterWrite(saveSet(sl), function(){ toast('Added to ' + sl.name + ' (at the end)', {tone:'success'}); });
+  });
+}
+function _ootAddSongToRehearsal(s){
+  var today = _ootTodayIso();
+  var rehs = (events || []).filter(function(e){ return e.type === 'rehearsal' && e.date >= today; }).sort(function(a, b){ return a.date.localeCompare(b.date); });
+  var rows = rehs.map(function(e){ var ag = _getAgenda(e.id); var has = (ag.songs || []).some(function(t){ return String(t).toLowerCase() === String(s.title).toLowerCase(); }); return { ev: e, label: (e.title || 'Rehearsal') + ' · ' + _ootNoticeDate(e.date), sub: (has ? 'Already on it · ' : '') + (e.note || ''), has: has }; });
+  var ov = _ootSongChooser('ADD ' + String(s.title).toUpperCase() + ' TO A REHEARSAL', rows,
+    '<label class="onb-label">CUE FOR THIS REHEARSAL (optional)<input class="onb-input sp-cue" maxlength="140" placeholder="e.g. Work on the ending"></label>', function(r, sheet){
+    var cue = (sheet.querySelector('.sp-cue') || {}).value ? String(sheet.querySelector('.sp-cue').value).trim() : '';
+    var ag = JSON.parse(JSON.stringify(_getAgenda(r.ev.id))); ag.cues = ag.cues || {};
+    if(!r.has) ag.songs.push(s.title);
+    if(cue) ag.cues[s.title] = cue;
+    var p = _ootBandWrite(function(){ return _ootBandScopedCollection('agendas').doc(String(r.ev.id)).set(ag, { merge: true }); }, 'rehearsal');
+    _ootAfterWrite(p, function(){ toast((r.has ? 'Cue updated for ' : 'Added to ') + (r.ev.title || 'Rehearsal') + ' · ' + _ootNoticeDate(r.ev.date) + (cue ? ' — “' + cue + '”' : ''), {tone:'success'}); });
+  });
+  return ov;
+}
 function showSongInfo(id) {
   var s=library.find(function(x){return x.id===id;});if(!s)return;
   editingSongId = id;
@@ -47324,7 +47462,7 @@ function showSongInfo(id) {
   if(vocal)rows.push({l:'Lead Vocal',v:vocal});
   if(dur)rows.push({l:'Duration',v:dur});
   if(keys)rows.push({l:'Keyboards',v:'Yes'});
-  if(_ootIsBandMode()) rows = [];   // the same Key, BPM, vocal and duration are the fields right below
+  if(_ootIsBandMode()){ rows = []; b.appendChild(_ootSongSummary(s, det)); }   // what the band plays, then the editable fields below
   rows.forEach(function(r){
     var row=document.createElement('div');
     row.style.cssText='display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #0d1f3a;';
