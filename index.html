@@ -18727,6 +18727,36 @@ body.light #whats-new-skip-pill{
 .r968-row .r968-attn{font-size:12px;color:#ffb36b;margin-top:3px;}
 .r968-row .onb-primary,.r968-row .onb-secondary{margin-top:7px;padding:8px 10px;font-size:13px;}
 .oot-r968-btn{margin-top:8px;}
+#oot-chat-search .cs-card,#oot-chat-shared .cs-card,#oot-chat-ctx .cs-card{max-height:88vh;overflow-y:auto;}
+.cs-status{font-size:12.5px;margin:6px 0;}
+.cs-hit{display:flex;flex-direction:column;gap:3px;width:100%;text-align:left;padding:9px 6px;border:0;border-top:1px solid rgba(255,255,255,.08);background:transparent;color:inherit;cursor:pointer;min-height:48px;}
+.cs-meta{font-size:11.5px;color:#9fb3cc;}
+.cs-meta b{color:#e8f0ff;}
+body.light .cs-meta b{color:#1a2a4a;}
+.cs-snip{font-size:14px;line-height:1.35;}
+.cs-snip mark{background:rgba(245,197,24,.45);color:inherit;border-radius:3px;padding:0 1px;}
+.cs-item{display:flex;align-items:center;gap:6px;}
+.cs-item .cs-goto{flex:1;}
+.cs-act{flex:0 0 auto;min-height:40px;padding:0 12px;border-radius:18px;border:1px solid #06d6a0;background:transparent;color:#06d6a0;font-size:13px;cursor:pointer;}
+.cs-what{word-break:break-all;}
+.cs-ctx-msg{padding:8px;border-radius:10px;margin:6px 0;background:rgba(255,255,255,.05);font-size:14px;}
+.cs-ctx-hit{outline:2px solid #f5c518;}
+#oot-chat-tools{display:flex;gap:8px;margin:0 0 8px;}
+#oot-chat-tools .ct-tool{flex:1;min-height:44px;border-radius:12px;border:1px solid rgba(138,168,214,.5);background:rgba(10,22,40,.55);color:inherit;font-size:14px;cursor:pointer;}
+body.light #oot-chat-tools .ct-tool{background:#fff;border-color:#9fb2d4;color:#1d2b4a;}
+#chat-thread-screen #thread-more{flex:0 0 auto;}
+@keyframes chatHit{0%{box-shadow:0 0 0 3px rgba(245,197,24,.95);}100%{box-shadow:0 0 0 3px rgba(245,197,24,0);}}
+.chat-hit{animation:chatHit 2.4s ease-out 1;border-radius:14px;}
+.mbr-hit{animation:chatHit 2.4s ease-out 1;}
+#oot-share-pv .spv-card{max-height:88vh;overflow-y:auto;}
+.spv-scope{font-size:13.5px;margin:8px 0 2px;color:#e8f0ff;font-weight:600;}
+body.light .spv-scope{color:#1a2a4a;}
+.spv-text{white-space:pre-wrap;font:12.5px/1.45 ui-monospace,Menlo,Consolas,monospace;max-height:34vh;overflow:auto;margin:4px 0 10px;padding:10px;border-radius:10px;background:rgba(0,0,0,.28);border:1px solid rgba(138,168,214,.35);color:#e8f0ff;}
+body.light .spv-text{background:#f4f7fc;color:#1a2a4a;}
+.spv-acts{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px;}
+.spv-acts button{flex:1 1 44%;min-height:46px;padding:8px 10px;border-radius:12px;border:1px solid rgba(138,168,214,.5);background:rgba(10,22,40,.55);color:inherit;font-size:14px;cursor:pointer;text-align:left;}
+.spv-acts .spv-sms,.spv-acts .spv-email{border-color:#06d6a0;}
+.spv-acts .spv-file small{display:block;font-size:11px;opacity:.75;margin-top:2px;}
 #song-info-modal .si-title-row{display:flex;align-items:center;gap:2px;min-width:0;}
 #song-info-modal .si-title-row #si-title{min-width:0;}
 #song-info-modal .moh #si-yt-icon{position:static !important;top:auto !important;right:auto !important;flex:0 0 auto;width:48px !important;height:48px !important;margin:-8px 0 -8px 0 !important;padding:0 !important;border:0 !important;border-radius:50% !important;background:transparent !important;box-shadow:none !important;display:inline-flex !important;align-items:center;justify-content:center;cursor:pointer;pointer-events:auto !important;}
@@ -19429,6 +19459,13 @@ body.oot-band-mode #sc-home #home-header-row{position:relative;z-index:8;}
 /* Private bands: neutral imagery — no Out of Time logo, photo, tagline or social links. */
 body.oot-band-mode #sc-home .hero-l{display:none !important;}
 body.oot-band-mode .oot-hero-logo,body.oot-band-mode .songs-hero-logo,body.oot-band-mode .songs-sheet-logo{visibility:hidden !important;}
+/* The active band's own logo on the tab headers (or its initials while it has none). */
+/* inherit (not visible): inactive tabs are hidden with visibility, and a forced "visible" child shows through them. */
+body.oot-band-mode .oot-hero-logo.oot-band-logo-on,body.oot-band-mode #songs-hero-logo.oot-band-logo-on{visibility:inherit !important;background:#fff;object-fit:contain;}
+body.oot-band-mode img.oot-hero-logo:not(.oot-band-logo-on),body.oot-band-mode img#songs-hero-logo:not(.oot-band-logo-on){display:none !important;}
+.oot-hero-mark{display:none;}
+body.oot-band-mode .oot-hero-mark{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:72px;height:72px;border-radius:50%;border:1px solid rgba(245,197,24,.55);background:rgba(10,22,40,.75);color:#f5c518;font:700 22px/1 'Russo One',system-ui,sans-serif;letter-spacing:1px;}
+body.light.oot-band-mode .oot-hero-mark{background:#fff;color:#1a3a8a;border-color:#c99a00;}
 body.oot-band-mode .home-band-backdrop,body.oot-band-mode #home-band-backdrop{display:none !important;}
 body.oot-band-mode #contacts-pill .contact-icon-img img{display:none !important;}
 body.oot-band-mode img[src^="Logo.png"],body.oot-band-mode img[src^="logo.jpg"],body.oot-band-mode img[src*="band_image_"],body.oot-band-mode img[src^="contact_icon"],body.oot-band-mode img[src^="band_group_chat"]{visibility:hidden !important;}
@@ -19634,7 +19671,7 @@ body.oot-band-mode #sc-home .hero-tagline{font-family:'Russo One',sans-serif;fon
     <div class="chat-thread-header" style="padding:11px 12px;background:#080f1e;border-bottom:1px solid #0d1f3a;display:flex;align-items:center;gap:10px;flex-shrink:0;">
       <button class="chat-back-btn" onclick="showChatList()" aria-label="Back to chats"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg><span>Chats</span></button>
       <div id="thread-av" style="width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#000;flex-shrink:0;box-shadow:0 0 12px rgba(74,158,255,.2);"></div>
-      <div style="flex:1;min-width:0;">
+      <div style="flex:1;min-width:0;" id="thread-title-tap">
         <div id="thread-name" style="font-size:16px;font-weight:600;color:#fff;font-family:Russo One,sans-serif;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
         <div id="thread-sub" style="font-size:11px;color:#4a6a9a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
       </div>
@@ -20206,6 +20243,7 @@ body.oot-band-mode #sc-home .hero-tagline{font-family:'Russo One',sans-serif;fon
 <script src="js/oot-gig-store.js"></script>
 <script src="js/oot-song-store.js"></script>
 <script src="js/oot-suggestions.js"></script>
+<script src="js/oot-chat-search.js"></script>
 <script src="js/oot-chat-store.js"></script>
 <script>
 "use strict";
@@ -31995,6 +32033,7 @@ function _ootApplyBandChrome(){
   try { var _sub = document.getElementById('songs-hero-sub'); if(_sub) _sub.textContent = 'YOUR BAND\'S SONGS'; } catch(e){}
   try { _ootListenBranding(); _ootRenderBandHomeImages(); } catch(e){}
   try { _ootRenderBandBar(); } catch(e){}
+  try { _ootInstallChatTools(); } catch(e){}
   try { _ootListenNotices(); _ootRenderNoticeBadges(); } catch(e){}
   try { _ootLoadPrefs(); } catch(e){}
   try {
@@ -32033,10 +32072,33 @@ function _ootListenBranding(){
   }, function(){});
   _ootRenderBandHomeImages();
 }
+/**
+ * The six tab headers (Calendar, Songs, Setlists, Chat, Mates, Pay): the active band's small logo, or its initials
+ * while it has none. Never Out of Time's logo in another band; it follows a band switch (the branding listener).
+ */
+function _ootRenderTabLogos(){
+  if(!_ootIsBandMode()) return;
+  var name = _ootBandName(), logo = (_ootBrand && (_ootBrand.iconSrc || _ootBrand.logoSrc)) || '';
+  var initials = window.OOT_BAND_FLYER ? window.OOT_BAND_FLYER.initials(name) : String(name || '?').slice(0, 2).toUpperCase();
+  document.querySelectorAll('#sc-cal .oot-hero-logo, #sc-songs #songs-hero-logo, #sc-sets .oot-hero-logo, #sc-chat .oot-hero-logo, #sc-band .oot-hero-logo, #sc-pay .oot-hero-logo').forEach(function(img){
+    if(!img.getAttribute('data-oot-src')) img.setAttribute('data-oot-src', img.getAttribute('src') || '');
+    var mark = img.nextElementSibling && img.nextElementSibling.classList.contains('oot-hero-mark') ? img.nextElementSibling : null;
+    if(logo){
+      if(img.getAttribute('src') !== logo) img.setAttribute('src', logo);
+      img.alt = name + ' logo'; img.classList.add('oot-band-logo-on'); img.setAttribute('data-band', _ootBandIdNow());
+      if(mark) mark.remove();
+    } else {
+      img.classList.remove('oot-band-logo-on'); img.removeAttribute('data-band');
+      if(!mark){ mark = document.createElement('span'); mark.className = 'oot-hero-mark'; mark.setAttribute('aria-hidden', 'true'); img.parentNode.insertBefore(mark, img.nextSibling); }
+      mark.textContent = initials; mark.setAttribute('data-band', _ootBandIdNow());
+    }
+  });
+}
 /** Home: the band's photo (or a tappable placeholder) and its logo. */
 function _ootRenderBandHomeImages(){
   if(!_ootIsBandMode()) return;
   try { _ootRenderBandBar(); } catch(e){}
+  try { _ootRenderTabLogos(); } catch(e){}
   var row = document.getElementById('home-social-row');
   if(row){
     var slot = document.getElementById('oot-home-photo');
@@ -32762,6 +32824,169 @@ function _ootFollowDeepLink(tries){
 }
 window.addEventListener('load', function(){ setTimeout(function(){ _ootFollowDeepLink(0); }, 600); });
 /** Chat → Open setlist: Setlists tab with that setlist expanded (its songs in order, each opening its links). */
+// ── Chat search, Shared items, View member (private bands; js/oot-chat-search.js) ──
+var _ootChatCorpus = { at: 0, rows: null, band: '' };
+/** Every message this musician may read: the band chat and their own direct threads (the rules allow nothing else). */
+function _ootChatLoadAll(force){
+  var bandId = _ootBandIdNow();
+  if(!force && _ootChatCorpus.rows && _ootChatCorpus.band === bandId && Date.now() - _ootChatCorpus.at < 60000) return Promise.resolve(_ootChatCorpus.rows);
+  var A = window.OOT_BAND_ACCESS, me = String(ME);
+  var jobs = [db.collection(A.paths.bandMessages(bandId)).get().then(function(qs){ var r = []; qs.forEach(function(d){ r.push({ m: Object.assign({ id: d.id }, d.data()), thread: 'band' }); }); return r; })];
+  (members || []).forEach(function(mm){
+    if(String(mm.id) === me) return;
+    var pair = A.dmPairId(me, String(mm.id));
+    jobs.push(db.collection(A.paths.dmMessages(bandId, pair)).get().then(function(qs){ var r = []; qs.forEach(function(d){ r.push({ m: Object.assign({ id: d.id }, d.data()), thread: String(mm.id) }); }); return r; }, function(){ return []; }));
+  });
+  return Promise.all(jobs).then(function(parts){
+    var rows = [].concat.apply([], parts).filter(function(r){ try { return !_isHiddenForMe(r.m.id); } catch(e){ return true; } });
+    _ootChatCorpus = { at: Date.now(), rows: rows, band: bandId };
+    return rows;
+  });
+}
+function _ootChatThreadName(t){ return t === 'band' ? _ootBandName() + ' chat' : (gM(t).name || 'Direct message'); }
+function _ootChatWhen(m){ var ms = window.OOT_CHAT_SEARCH.tsMs(m); if(!ms) return m.day || ''; try { return new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: new Date(ms).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }); } catch(e){ return ''; } }
+function _ootChatSheet(id, title){
+  var ov = document.getElementById(id); if(ov) ov.remove();
+  ov = document.createElement('div'); ov.id = id; ov.className = 'oot-sheet-ov';
+  ov.innerHTML = '<div class="onb-card oot-sheet-card cs-card"><div style="display:flex;align-items:center;gap:8px"><div class="onb-brand" style="flex:1;margin:0">' + _ootE(title) + '</div>' + _ootCloseBtn('cs-close') + '</div><div class="cs-body"></div></div>';
+  document.body.appendChild(ov); ov.style.display = 'flex';
+  ov.onclick = function(e){ if(e.target === ov) ov.remove(); };
+  ov.querySelector('.cs-close').onclick = function(){ ov.remove(); };
+  return ov;
+}
+/** Chat ⋮ / chat list → Search chats: every word, any order; tap a result → the message in its conversation. */
+function _ootOpenChatSearch(q){
+  _ootChatCorpus.rows = null;   // fresh each time it's opened (then reused while typing)
+  var ov = _ootChatSheet('oot-chat-search', 'SEARCH CHATS'), body = ov.querySelector('.cs-body');
+  body.innerHTML = '<input class="onb-input cs-q" type="search" enterkeyhint="search" aria-label="Search your band chat and direct messages" placeholder="Search messages, setlists, links…"><div class="cs-status onb-muted">Searches ' + _ootE(_ootBandName()) + ' chat and your direct messages.</div><div class="cs-results"></div>';
+  var input = body.querySelector('.cs-q'), status = body.querySelector('.cs-status'), out = body.querySelector('.cs-results'), timer = null;
+  function run(){
+    var qq = input.value.trim();
+    if(!qq){ out.innerHTML = ''; status.textContent = 'Searches ' + _ootBandName() + ' chat and your direct messages.'; return; }
+    status.textContent = 'Searching…';
+    _ootChatLoadAll().then(function(rows){
+      if(input.value.trim() !== qq) return;
+      var hits = window.OOT_CHAT_SEARCH.search(rows, qq, 60);
+      status.textContent = hits.length ? hits.length + (hits.length === 60 ? '+' : '') + ' message' + (hits.length === 1 ? '' : 's') : 'No messages with "' + qq + '".';
+      out.innerHTML = hits.map(function(h, i){
+        var sn = window.OOT_CHAT_SEARCH.snippet(h.m.txt, qq, 110);
+        return '<button type="button" class="cs-hit" data-i="' + i + '" data-thread="' + _ootE(h.thread) + '" data-id="' + _ootE(h.m.id) + '"><span class="cs-meta"><b>' + _ootE(gM(h.m.who).name || 'Someone') + '</b> · ' + _ootE(_ootChatThreadName(h.thread)) + ' · ' + _ootE(_ootChatWhen(h.m)) + '</span>' +
+          '<span class="cs-snip">' + _ootE(sn.before) + '<mark>' + _ootE(sn.hit) + '</mark>' + _ootE(sn.after) + '</span></button>';
+      }).join('');
+      out.querySelectorAll('.cs-hit').forEach(function(b){ b.onclick = function(){ var h = hits[+b.getAttribute('data-i')]; ov.remove(); _ootChatGoTo(h.thread, h.m); }; });
+    }, function(){ status.textContent = 'Couldn\'t search just now. Check your connection.'; });
+  }
+  input.oninput = function(){ clearTimeout(timer); timer = setTimeout(run, 250); };
+  input.onkeydown = function(e){ if(e.key === 'Enter'){ e.preventDefault(); clearTimeout(timer); run(); } };
+  if(q){ input.value = q; run(); }
+  setTimeout(function(){ try { input.focus(); } catch(e){} }, 50);
+}
+/** Chat ⋮ / chat list → Shared items: setlists, flyers and links shared in the band chat and your direct messages. */
+function _ootOpenSharedItems(){
+  _ootChatCorpus.rows = null;
+  var ov = _ootChatSheet('oot-chat-shared', 'SHARED ITEMS'), body = ov.querySelector('.cs-body');
+  body.innerHTML = '<div class="cs-status onb-muted">Loading…</div>';
+  _ootChatLoadAll().then(function(rows){
+    var g = window.OOT_CHAT_SEARCH.shared(rows), all = [];
+    var section = function(label, list, cls){
+      if(!list.length) return '';
+      return '<div class="onb-label cs-sec ' + cls + '">' + label + ' (' + list.length + ')</div>' + list.map(function(r){
+        var i = all.push(r) - 1, m = r.m;
+        var what = r.kind === 'setlist' ? ((sets || []).find(function(x){ return String(x.id) === String(String(m.shareType).split(':')[1]); }) || {}).name || 'A setlist'
+          : r.kind === 'setlists' ? 'All setlists' : r.kind === 'flyer' ? 'Gig flyer' : r.kind === 'link' ? r.links[0] : (m.exportFilename || 'Shared');
+        var act = r.kind === 'setlist' ? 'Open setlist' : r.kind === 'flyer' ? 'Open gig' : r.kind === 'link' ? 'Open link' : '';
+        return '<div class="cs-item" data-i="' + i + '" data-kind="' + r.kind + '"><button type="button" class="cs-hit cs-goto"><span class="cs-meta"><b>' + _ootE(gM(m.who).name || 'Someone') + '</b> · ' + _ootE(_ootChatThreadName(r.thread)) + ' · ' + _ootE(_ootChatWhen(m)) + '</span><span class="cs-snip cs-what">' + _ootE(what) + '</span></button>' +
+          (act ? '<button type="button" class="cs-act">' + act + '</button>' : '') + '</div>';
+      }).join('');
+    };
+    var html = section('SETLISTS', g.setlist, 'cs-sec-setlists') + section('FLYERS', g.flyer, 'cs-sec-flyers') + section('LINKS', g.link, 'cs-sec-links') + section('OTHER', g.other, 'cs-sec-other');
+    body.innerHTML = html || '<div class="onb-muted" style="margin:12px 0">Nothing shared yet. Setlists, flyers and links sent in chat show here.</div>';
+    body.querySelectorAll('.cs-item').forEach(function(el){
+      var r = all[+el.getAttribute('data-i')];
+      el.querySelector('.cs-goto').onclick = function(){ ov.remove(); _ootChatGoTo(r.thread, r.m); };
+      var a = el.querySelector('.cs-act'); if(a) a.onclick = function(){
+        ov.remove();
+        if(r.kind === 'setlist'){ _ootChatGoTo(r.thread, r.m, function(){ _ootOpenSetlistFromChat(String(r.m.shareType).split(':')[1]); }); return; }
+        if(r.kind === 'flyer'){ _ootChatGoTo(r.thread, r.m, function(){ _ootTrailPushChat(); _ootOpenGigWhenLoaded(String(r.m.shareType).split(':')[1], 0); }); return; }
+        if(r.kind === 'link') _openExternalUrl(r.links[0], { externalKind: 'chat-link', tab: 'chat' });
+      };
+    });
+  }, function(){ body.innerHTML = '<div class="onb-muted">Couldn\'t load shared items. Check your connection.</div>'; });
+}
+/** The message in its conversation: open the thread and show it; an older one (not loaded) opens in context. */
+function _ootChatGoTo(thread, m, then){
+  try { go('chat', document.getElementById('tb-chat')); } catch(e){}
+  try { openThread(thread === 'band' ? 'band' : thread); } catch(e){}
+  var tries = 0;
+  (function find(){
+    var row = document.getElementById('msg-' + m.id);
+    if(row){
+      row.scrollIntoView({ block: 'center' });
+      row.classList.remove('chat-hit'); void row.offsetWidth; row.classList.add('chat-hit');
+      if(then) setTimeout(then, 250);
+      return;
+    }
+    if(++tries < 12){ setTimeout(find, 250); return; }
+    _ootChatContext(thread, m, then);   // older than the conversation shows: show it with the messages around it
+  })();
+}
+function _ootChatContext(thread, m, then){
+  var A = window.OOT_BAND_ACCESS, bandId = _ootBandIdNow();
+  var col = thread === 'band' ? A.paths.bandMessages(bandId) : A.paths.dmMessages(bandId, A.dmPairId(String(ME), String(thread)));
+  var ov = _ootChatSheet('oot-chat-ctx', 'IN ' + _ootChatThreadName(thread).toUpperCase()), body = ov.querySelector('.cs-body');
+  body.innerHTML = '<div class="onb-muted">Loading…</div>';
+  var ref = db.collection(col);
+  Promise.all([ref.orderBy('ts').endBefore(m.ts).limitToLast(4).get(), ref.orderBy('ts').startAfter(m.ts).limit(4).get()]).then(function(r){
+    var list = []; r[0].forEach(function(d){ list.push(Object.assign({ id: d.id }, d.data())); }); list.push(m); r[1].forEach(function(d){ list.push(Object.assign({ id: d.id }, d.data())); });
+    body.innerHTML = '<div class="onb-muted">' + _ootE(_ootChatWhen(m)) + ' — an older message, shown with the ones around it.</div>' + list.map(function(x){
+      return '<div class="cs-ctx-msg' + (x.id === m.id ? ' cs-ctx-hit' : '') + '" data-id="' + _ootE(x.id) + '"><b>' + _ootE(gM(x.who).name || 'Someone') + '</b> <span class="onb-muted">' + _ootE(x.time || '') + '</span><div>' + _ootE(x.txt || '') + '</div></div>';
+    }).join('') + '<button type="button" class="onb-primary cs-ctx-go">Back to the conversation</button>' + (then ? '<button type="button" class="onb-secondary cs-ctx-then">Open what was shared</button>' : '');
+    body.querySelector('.cs-ctx-go').onclick = function(){ ov.remove(); };
+    var t = body.querySelector('.cs-ctx-then'); if(t) t.onclick = function(){ ov.remove(); then(); };
+  }, function(){ body.innerHTML = '<div class="onb-muted">Couldn\'t load that message.</div>'; });
+}
+/** View member: Mates, their card open (its ⋮ offers what you may do: your own card, or a leader's tools). Back → the chat. */
+function _ootViewMember(id){
+  var m = (members || []).find(function(x){ return String(x.id) === String(id); });
+  if(!m){ toast('They\'re no longer in ' + _ootBandName() + '.', {tone:'info'}); return; }
+  _ootTrailPushChat();
+  try { go('band', document.getElementById('tb-band')); } catch(e){}
+  cardStates['mem_' + m.id] = false;   // open
+  try { rBand(); } catch(e){}
+  setTimeout(function(){
+    var h = document.querySelector('#ml [data-mid="' + String(m.id).replace(/"/g, '') + '"]');
+    var card = h ? (h.closest('.mc, .member-card, .band-member-card') || h) : null;
+    if(card){ card.scrollIntoView({ block: 'center' }); card.classList.remove('mbr-hit'); void card.offsetWidth; card.classList.add('mbr-hit'); }
+  }, 150);
+}
+/** Chat ⋮ in a conversation: Search chats, Shared items, and (a direct thread) View member. */
+function _ootChatThreadMenu(btn){
+  var items = [
+    { label: '🔍 Search chats', cls: 'ct-search', sub: 'Every message in ' + _ootBandName() + ' chat and your direct messages', fn: function(){ _ootOpenChatSearch(); } },
+    { label: '📎 Shared items', cls: 'ct-shared', sub: 'Setlists, flyers and links shared in chat', fn: function(){ _ootOpenSharedItems(); } }
+  ];
+  if(chatTo !== 'band'){ var who = gM(chatTo); items.push({ label: '👤 View member', cls: 'ct-member', sub: (who.name || 'This musician') + ' on Mates', fn: function(){ _ootViewMember(chatTo); } }); }
+  _ootPopMenu(btn, 'chat-thread', items);
+}
+function _ootInstallChatTools(){
+  if(!_ootIsBandMode()) return;
+  var head = document.querySelector('#chat-thread-screen .chat-thread-header');
+  if(head && !document.getElementById('thread-more')){
+    var b = document.createElement('button'); b.type = 'button'; b.id = 'thread-more'; b.className = 'oot-pop-kebab'; b.setAttribute('aria-label', 'Chat options'); b.setAttribute('aria-haspopup', 'menu'); b.innerHTML = '&#8942;';
+    b.onclick = function(e){ e.stopPropagation(); _ootChatThreadMenu(b); };
+    head.appendChild(b);
+    var tap = document.getElementById('thread-title-tap'), av = document.getElementById('thread-av');
+    [tap, av].forEach(function(el){ if(el){ el.style.cursor = 'pointer'; el.addEventListener('click', function(){ if(chatTo !== 'band') _ootViewMember(chatTo); }); } });
+  }
+  var list = document.getElementById('chat-threads');
+  if(list && !document.getElementById('oot-chat-tools')){
+    var t = document.createElement('div'); t.id = 'oot-chat-tools';
+    t.innerHTML = '<button type="button" class="ct-tool ct-search-open">🔍 Search chats</button><button type="button" class="ct-tool ct-shared-open">📎 Shared items</button>';
+    list.parentNode.insertBefore(t, list);
+    t.querySelector('.ct-search-open').onclick = function(){ _ootOpenChatSearch(); };
+    t.querySelector('.ct-shared-open').onclick = function(){ _ootOpenSharedItems(); };
+  }
+}
 function _ootOpenSetlistFromChat(slId){
   var sl = (sets || []).find(function(x){ return String(x.id) === String(slId); });
   _ootTrailPushChat();
@@ -41658,7 +41883,7 @@ function toggleSetlistEditMenu(ev){
 }
 
 function _buildAllSetlistsText(){
-  var lines = ['OUT OF TIME — ALL SETLISTS', '━━━━━━━━━━━━━━━━━━━━━━', ''];
+  var lines = [(_ootIsBandMode() ? _ootBandName().toUpperCase() : 'OUT OF TIME') + ' — ALL SETLISTS', '━━━━━━━━━━━━━━━━━━━━━━', ''];
   (sets || []).forEach(function(s, idx){
     lines.push('SETLIST ' + (idx+1) + ': ' + (s.name || 'Untitled'));
     var totalSecs = (typeof getSetDuration === 'function') ? getSetDuration(s.songs||[]) : 0;
@@ -41690,6 +41915,7 @@ function exportAllSetlistsTxt(){
     toast('No setlists to share', {tone:'error'});
     return;
   }
+  if(_ootIsBandMode()){ _ootSharePreview({ kind: 'setlists' }); return; }
   var now = new Date();
   var stamp = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0') + '-' + String(now.getDate()).padStart(2,'0') + '-' +
     String(now.getHours()).padStart(2,'0') + String(now.getMinutes()).padStart(2,'0');
@@ -44018,7 +44244,7 @@ function _buildPayTextExport(){
   return text;
 }
 function _buildSongsTextExport(){
-  var text = 'OUT OF TIME - SONG LIBRARY\n';
+  var text = (_ootIsBandMode() ? _ootBandName().toUpperCase() : 'OUT OF TIME') + ' - SONG LIBRARY\n';
   text += '━━━━━━━━━━━━━━━━━━━━━━\n\n';
   var list = (typeof library !== 'undefined' && library) ? library.slice() : [];
   list.sort(function(a,b){ return String(a.title||'').localeCompare(String(b.title||'')); });
@@ -44040,7 +44266,7 @@ function _buildSetlistTextExportById(slId){
   var s = (typeof sets !== 'undefined' && sets) ? sets.find(function(x){ return String(x.id) === String(slId); }) : null;
   if(!s) return 'OUT OF TIME - SETLIST\n━━━━━━━━━━━━━━━━━━━━━━\n\nSetlist not found.\n';
   var totalSecs = (typeof getSetDuration === 'function') ? getSetDuration(s.songs || []) : 0;
-  var text = 'OUT OF TIME\n';
+  var text = (_ootIsBandMode() ? _ootBandName().toUpperCase() : 'OUT OF TIME') + '\n';
   text += '━━━━━━━━━━━━━━━━━━━━━━\n';
   text += String(s.name || 'Setlist').toUpperCase() + '\n';
   if(totalSecs > 0 && typeof formatDuration === 'function') text += 'Total time: ' + formatDuration(totalSecs) + '\n';
@@ -44603,6 +44829,7 @@ function exportPayLog(){
 }
 function exportData(type){
   if(type === 'pay'){ exportPayLog(); return; }
+  if(type === 'songs' && _ootIsBandMode()){ _ootSharePreview({ kind: 'songs' }); return; }
   // Build the plain-text version (matches the existing format)
   function genText(){
     var text = '';
@@ -44654,6 +44881,7 @@ function exportData(type){
 function printSL(){
   var s=sets.find(function(x){return x.id==aSL;});
   if(!s)return;
+  if(_ootIsBandMode()){ _ootSharePreview({ kind: 'setlist', id: s.id }); return; }
   function genText(){
     var totalSecs=getSetDuration(s.songs);
     var text = (_ootIsBandMode() ? _ootBandName().toUpperCase() : 'OUT OF TIME') + '\n';
@@ -45187,6 +45415,7 @@ function rChat() {
     var row=document.createElement('div');
     row.style.cssText='display:flex;align-items:flex-end;gap:6px;'+(isMe?'flex-direction:row-reverse;':'');
     row.id='msg-'+m.id;
+    row.setAttribute('data-msg-id', String(m.id));
     if(!isMe){
       var av=document.createElement('div');
       av.style.cssText='width:32px;height:32px;border-radius:50%;background:'+richGrad(sender.color)+';display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:#000;flex-shrink:0;margin-bottom:2px;font-family:Russo One,sans-serif;box-shadow:0 0 8px '+sender.color+'40, inset 0 -2px 5px rgba(0,0,0,.18);';
@@ -45770,6 +45999,98 @@ function toggleBandRosterMenu(ev){
 
   wrap.appendChild(sheet);
   document.body.appendChild(wrap);
+}
+
+// ── Sharing as readable message text (private bands): what will be sent, shown first ──
+/** One song line: "September — Earth, Wind & Fire (Key E · 3:35)". */
+function _ootMsgSongLine(n, title, artist, det){
+  var x = [];
+  if(det && det.key) x.push('Key ' + det.key);
+  if(det && det.dur) x.push(det.dur);
+  return n + '. ' + title + (artist ? ' — ' + artist : '') + (x.length ? ' (' + x.join(' · ') + ')' : '');
+}
+/** A setlist as message text: name, its gig, song count and length, songs with set breaks. */
+function _ootMsgSetlist(s){
+  var lines = [], gig = s.linkedGigId ? (events || []).find(function(e){ return String(e.id) === String(s.linkedGigId); }) : null;
+  var secs = (typeof getSetDuration === 'function') ? getSetDuration(s.songs || []) : 0;
+  lines.push(String(s.name || 'Setlist') + ' · ' + _ootSongCount(s.songs) + ' song' + (_ootSongCount(s.songs) === 1 ? '' : 's') + (secs > 0 ? ' · ' + formatDuration(secs) : '') + (gig ? ' · for ' + (gig.title || 'the gig') + ', ' + _ootNoticeDate(gig.date) : ''));
+  var nums = _ootSongNumbers(s.songs || []);
+  (s.songs || []).forEach(function(sg, i){
+    if(_ootIsBreak(sg)){ lines.push('— ' + _ootBreakLabel(sg) + ' —'); return; }
+    var lib = sg.libId != null ? (library || []).find(function(x){ return String(x.id) === String(sg.libId); }) : null;
+    var det = (sg.libId != null && songDetails[String(sg.libId)]) || {};
+    lines.push(_ootMsgSongLine(nums[i], (lib && lib.title) || sg.t || 'Untitled', (lib && lib.artist) || '', { key: sg.k || det.key, dur: det.dur || sg.d }));
+  });
+  return lines.join('\n');
+}
+/** What a share sends: { title, scope, text, subject, shareType, files } for songs · setlists · setlist. */
+function _ootShareContent(o){
+  var band = _ootBandName(), pre = _ootExportPrefix();
+  var stamp = _ootLocalDateKey(new Date());
+  if(o.kind === 'songs'){
+    var list = (library || []).slice().sort(function(a, b){ return String(a.title || '').localeCompare(String(b.title || '')); });
+    var text = band + ' — song library (' + list.length + ' song' + (list.length === 1 ? '' : 's') + ')\n\n' + list.map(function(x, i){ return _ootMsgSongLine(i + 1, x.title || 'Untitled', x.artist || '', songDetails[String(x.id)] || x); }).join('\n');
+    return { title: 'SHARE THE SONG LIBRARY', scope: 'The whole song library: ' + list.length + ' song' + (list.length === 1 ? '' : 's') + ', A to Z.', text: text, subject: band + ' song library', shareType: 'songs',
+      files: [{ key: 'csv', label: 'Spreadsheet (.csv)', sub: 'For Excel, Sheets or Numbers', run: function(){ _shareDispatch(pre + '-SongLibrary.csv', _genCSVLibrary(), 'text/csv;charset=utf-8'); } },
+              { key: 'txt', label: 'Text file (.txt)', sub: 'To print or keep', run: function(){ _shareDispatch(pre + '-SongLibrary.txt', _buildSongsTextExport(), 'text/plain;charset=utf-8'); } }] };
+  }
+  if(o.kind === 'setlists'){
+    var all = (sets || []).slice();
+    return { title: 'SHARE ALL ' + all.length + ' SETLISTS', scope: 'All ' + all.length + ' setlist' + (all.length === 1 ? '' : 's') + ': ' + all.map(function(x){ return x.name + ' (' + _ootSongCount(x.songs) + ')'; }).join(', ') + '.',
+      text: band + ' — all ' + all.length + ' setlist' + (all.length === 1 ? '' : 's') + '\n\n' + all.map(_ootMsgSetlist).join('\n\n'), subject: band + ' — all setlists', shareType: 'setlists', all: true,
+      files: [{ key: 'txt', label: 'Text file (.txt)', sub: 'All setlists in one file, to print or keep', run: function(){ _shareDispatch(pre + '-AllSetlists-' + stamp + '.txt', _buildAllSetlistsText(), 'text/plain;charset=utf-8'); } }] };
+  }
+  var one = (sets || []).find(function(x){ return String(x.id) === String(o.id); });
+  if(!one) return null;
+  var safe = String(one.name || 'Setlist').replace(/[^\w\-]+/g, '_');
+  return { title: 'SHARE ONE SETLIST', scope: 'Only this setlist: ' + one.name + ' (' + _ootSongCount(one.songs) + ' songs). Not the others.', text: band + ' — setlist\n\n' + _ootMsgSetlist(one), subject: band + ' setlist: ' + one.name, shareType: 'setlist:' + one.id,
+    files: [{ key: 'csv', label: 'Spreadsheet (.csv)', sub: 'For Excel, Sheets or Numbers', run: function(){ _shareDispatch(pre + '-' + safe + '.csv', _genCSVSetlist(one), 'text/csv;charset=utf-8'); } },
+            { key: 'rtf', label: 'Word document (.rtf)', sub: 'For Word or Pages, to print', run: function(){ _shareDispatch(pre + '-' + safe + '.rtf', _genRTFSetlist(one), 'application/rtf'); } },
+            { key: 'txt', label: 'Text file (.txt)', sub: 'To print or keep', run: function(){ _shareDispatch(pre + '-' + safe + '.txt', _buildSetlistTextExportById(one.id), 'text/plain;charset=utf-8'); } }] };
+}
+/** Hand a mailto:/sms: address to the phone (its mail or messages app opens with the text filled in). */
+function _ootHandOff(url){
+  var a = document.createElement('a'); a.href = url; a.style.display = 'none'; document.body.appendChild(a);
+  try { _captureExternalReturnContext({ tab: (document.querySelector('.sc.on') || {}).id ? document.querySelector('.sc.on').id.replace(/^sc-/, '') : '', restoreAfterMs: 1200 }); } catch(e){}
+  a.click(); setTimeout(function(){ try { a.remove(); } catch(e){} }, 200);
+}
+/**
+ * The share sheet for songs and setlists: says exactly what will be shared (one setlist or all of them), shows the
+ * message text itself, and sends it as readable text (Text message, Email, other apps, Copy) or into band chat.
+ * Files stay available for a spreadsheet, document or printout.
+ */
+function _ootSharePreview(o){
+  var c = _ootShareContent(o); if(!c){ toast('That setlist isn\'t here any more.', {tone:'info'}); return; }
+  var ov = document.getElementById('oot-share-pv'); if(ov) ov.remove();
+  ov = document.createElement('div'); ov.id = 'oot-share-pv'; ov.className = 'oot-sheet-ov'; ov.setAttribute('data-kind', o.kind);
+  ov.innerHTML = '<div class="onb-card oot-sheet-card spv-card"><div style="display:flex;align-items:center;gap:8px"><div class="onb-brand spv-title" style="flex:1;margin:0">' + _ootE(c.title) + '</div>' + _ootCloseBtn('spv-close') + '</div>' +
+    '<div class="spv-scope">' + _ootE(c.scope) + '</div>' +
+    (o.kind === 'setlists' && (sets || []).length > 1 ? '<button type="button" class="onb-link spv-one">Share just one setlist instead…</button>' : '') +
+    '<div class="onb-label" style="margin-top:8px">THE MESSAGE</div><pre class="spv-text" tabindex="0">' + _ootE(c.text) + '</pre>' +
+    '<div class="onb-label">SEND AS A MESSAGE</div><div class="spv-acts">' +
+      '<button type="button" class="spv-sms">💬 Text message</button><button type="button" class="spv-email">✉ Email</button>' +
+      (navigator.share ? '<button type="button" class="spv-other">↗ Other apps…</button>' : '') + '<button type="button" class="spv-copy">⧉ Copy text</button></div>' +
+    '<div class="onb-label">IN THE BAND APP</div><div class="spv-acts"><button type="button" class="spv-chat">Send to ' + _ootE(_ootBandName()) + ' chat</button><button type="button" class="spv-dm">Send to a member…</button></div>' +
+    '<div class="onb-label">A FILE (spreadsheet, document or printout)</div><div class="spv-acts">' + c.files.map(function(f){ return '<button type="button" class="spv-file" data-key="' + f.key + '">' + _ootE(f.label) + '<small>' + _ootE(f.sub) + '</small></button>'; }).join('') + '</div></div>';
+  document.body.appendChild(ov); ov.style.display = 'flex';
+  var close = function(){ ov.remove(); };
+  ov.onclick = function(e){ if(e.target === ov) close(); };
+  ov.querySelector('.spv-close').onclick = close;
+  var one = ov.querySelector('.spv-one'); if(one) one.onclick = function(){
+    close();
+    _ootSongChooser('SHARE ONE SETLIST', (sets || []).map(function(x){ return { id: x.id, label: x.name, sub: _ootSongCount(x.songs) + ' songs' }; }), '', function(r){ _ootSharePreview({ kind: 'setlist', id: r.id }); });
+  };
+  ov.querySelector('.spv-sms').onclick = function(){ close(); _ootHandOff('sms:?body=' + encodeURIComponent(c.text)); };
+  ov.querySelector('.spv-email').onclick = function(){ close(); _ootHandOff('mailto:?subject=' + encodeURIComponent(c.subject) + '&body=' + encodeURIComponent(c.text)); };
+  var other = ov.querySelector('.spv-other'); if(other) other.onclick = function(){ close(); _ootShareSheetOpen(); navigator.share({ title: c.subject, text: c.text }).then(_ootShareSheetClosed, _ootShareSheetClosed); };
+  ov.querySelector('.spv-copy').onclick = function(){
+    var ok = function(){ toast('Copied — paste it into any message.', {tone:'success'}); };
+    if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(c.text).then(ok, function(){ toast('Couldn\'t copy here — use Text message or Email.', {tone:'info'}); });
+  };
+  ov.querySelector('.spv-chat').onclick = function(){ close(); _sendShareToBandChat(c.shareType, _buildShareSummary(c.shareType)); };
+  ov.querySelector('.spv-dm').onclick = function(){ close(); _showShareMemberPicker(c.shareType); };
+  ov.querySelectorAll('.spv-file').forEach(function(b){ b.onclick = function(){ var f = c.files.find(function(x){ return x.key === b.getAttribute('data-key'); }); close(); if(f) f.run(); }; });
+  return ov;
 }
 
 function _vcfEscape(s){

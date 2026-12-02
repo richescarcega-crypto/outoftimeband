@@ -2450,3 +2450,45 @@ The migrated rehearsal band lives in local emulators, so the phone checks are th
     - SUG-U3–U5;
     - R20 (new fields).
   - **Needs Rich:** a YouTube Data API key restricted to the app's address. The free quota is 10,000 units a day; a search costs 100, so about 100 searches a day. Paste works without it.
+
+## Chat, sharing and band branding (2026-12-03)
+
+**Proof:** `chatshare.browser.test.mjs` CS1, unit CS-U1–U3.
+
+- **CHAT-S1 Search chats** (Chat list → 🔍 Search chats, or a conversation's ⋮).
+  - **What it searches:** every message in the band chat and the musician's own direct threads — only what the rules let them read. It is not limited to the 100 a conversation loads.
+  - **Matching:** every word, in any order; accents and curly quotes don't matter.
+  - **Results:** newest first, each with sender, conversation and date, and the match highlighted.
+  - **Opening a result:** it opens in its conversation, scrolled to and highlighted. An older message opens with the messages around it and "Back to the conversation".
+  - *Proof:* CS1: Dana finds the shared setlist; Sam can't find Rich and Dana's direct message; an older message after 110 newer ones opens in context.
+  - **Fixed while proving it:** search reused messages loaded up to a minute earlier. It now reloads each time it's opened.
+- **CHAT-S2 Shared items:** setlists, flyers, links and other shares from the band chat and your direct messages, each with Open setlist / Open gig / Open link. Back returns to the conversation.
+  - *Proof:* CS1.
+- **CHAT-S3 View member:** a direct conversation's ⋮ (or a tap on the name or photo) opens Mates with that musician's card open.
+  - Their ⋮ offers only what the viewer may do: a musician sees no leader tools on Rich's card; Rich gets Change role and Remove on Dana's.
+  - Back returns to the conversation.
+  - *Proof:* CS1.
+- **BRAND-1 The active band's small logo on the six tab headers** (Calendar, Songs, Setlists, Chat, Mates, Pay), or its initials while it has none.
+  - It follows a band switch and is never Out of Time's logo in another band.
+  - *Proof:* CS1 (practice band logo → "Night Owls" initials → back).
+  - **Fixed while proving it:** the logo was forced visible, so another tab's logo showed through a conversation and covered its back button.
+- **SHARE-1 One share preview for Share Library, Share All Setlists and a setlist's Share Setlist.**
+  - **The scope comes first:**
+    - "SHARE ALL 3 SETLISTS" lists them by name;
+    - "SHARE ONE SETLIST · Only this setlist: … Not the others.";
+    - "Share just one setlist instead…".
+  - **The message text itself is shown** and is what gets sent. It uses the band's name; it used to say "OUT OF TIME" in other bands.
+  - **Send as a message:**
+    - Text message (`sms:` with the text);
+    - Email (`mailto:` with subject and body);
+    - Other apps… (the phone's share menu with text, not a file);
+    - Copy text.
+  - **In the band app:** Send to the band chat, or to a member.
+  - **A file, for a spreadsheet, document or printout:** CSV (and RTF for one setlist) or a text file.
+  - *Proof:* CS1 (Rich's two paths: Share Library → Email and Share All Setlists → Text message); SF1, PRAC, CH, MW, OB updated to the preview.
+- **Receiving apps that need Rich's Galaxy** (a test browser has no Messages, Gmail or other installed apps):
+  - Samsung Messages and Google Messages: a long setlist or library in one SMS body. Android may split it or turn it into an MMS.
+  - Gmail and Samsung Email: a long `mailto:` body. Some mail apps cut very long ones.
+  - WhatsApp, Signal and Facebook Messenger through "Other apps…" (text share).
+  - Opening a `.csv` in Google Sheets and an `.rtf` in Word or Docs from Gmail.
+  - "Copy text": clipboard permission on Samsung Internet if the app is opened in it rather than Chrome.

@@ -114,8 +114,8 @@ test('MW1 Songs, Setlists, Mates and Chat menus as leader and musician: each Add
   await page.fill('#song-search', '');
   await page.locator('#songs-menu-btn:visible, #song-search-filter-btn:visible').first().click();
   await page.locator('.songs-sheet-btn', { hasText: 'Share Library' }).first().click();
-  await page.waitForSelector('#share-chooser-overlay');
-  await page.locator('#share-chooser-overlay button', { hasText: 'Send to Fictional Fridays Practice chat' }).click();
+  await page.waitForSelector('#oot-share-pv[data-kind="songs"]');
+  await page.locator('#oot-share-pv .spv-chat').click();
   await page.waitForTimeout(800);
 
   // ── Songs (musician): no bulk or single delete; Add and Edit work ──

@@ -217,9 +217,9 @@ test('SF1 setlist: Rename and Reorder are separate; a tap leaves no floating row
   // 5. Share to band chat; Dana opens it: the same songs and breaks in the same order.
   await setlistMenu(page, SET);
   await page.locator('button.songs-sheet-btn', { hasText: 'Share Setlist' }).click();
-  await page.waitForSelector('#share-chooser-overlay');
-  const chooser = await page.$$eval('#share-chooser-overlay button', (bs) => bs.map((b) => b.innerText.replace(/\s+/g, ' ').trim()));
-  await page.locator('#share-chooser-overlay button', { hasText: 'Send to ' + BAND + ' chat' }).click();
+  await page.waitForSelector('#oot-share-pv[data-kind="setlist"]');
+  const chooser = await page.$$eval('#oot-share-pv button', (bs) => bs.map((b) => b.innerText.replace(/\s+/g, ' ').trim()));
+  await page.locator('#oot-share-pv .spv-chat').click();
   await page.waitForTimeout(800);
   await dp.reload(); await J.homeShows(dp, BAND);
   await J.openBandChat(dp);
@@ -236,12 +236,8 @@ test('SF1 setlist: Rename and Reorder are separate; a tap leaves no floating row
   // 6. The CSV a phone would hand to Gmail (Share Setlist → Spreadsheet → Send a file).
   await setlistMenu(page, SET);
   await page.locator('button.songs-sheet-btn', { hasText: 'Share Setlist' }).click();
-  await page.waitForSelector('#share-chooser-overlay');
-  const csvBtn = page.locator('#share-chooser-overlay button', { hasText: /\.csv|Spreadsheet/ }).first();
-  await csvBtn.click();
-  await page.waitForTimeout(400);
-  const sendCsv = page.locator('#share-chooser-overlay [data-export="send:csv"], #share-chooser-overlay button:has-text("Send")').first();
-  if (await sendCsv.count()) await sendCsv.click();
+  await page.waitForSelector('#oot-share-pv[data-kind="setlist"]');
+  await page.click('#oot-share-pv .spv-file[data-key="csv"]');   // A FILE → Spreadsheet (.csv) → the phone's share menu
   await page.waitForFunction(() => window.__sent.some((s) => s.files.some((f) => /\.csv$/.test(f.name))), null, { timeout: 5000 });
   const csv = (await page.evaluate(() => window.__sent)).flatMap((s) => s.files).find((f) => /\.csv$/.test(f.name));
   fs.writeFileSync(path.join(OUT, csv.name), csv.text);

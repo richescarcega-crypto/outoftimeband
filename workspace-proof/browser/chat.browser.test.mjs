@@ -121,10 +121,11 @@ async function openSetlistShare(page) {
   if (!(await card.evaluate((el) => el.classList.contains('expanded-setlist-header')))) await card.click();
   await page.locator('.setlist-expanded-kebab').first().click();
   await page.locator('button.songs-sheet-btn', { hasText: 'Share Setlist' }).click();
-  await page.waitForSelector('#share-chooser-overlay', { timeout: 5000 });
+  await page.waitForSelector('#oot-share-pv[data-kind="setlist"]', { timeout: 5000 });   // the share preview: "SHARE ONE SETLIST"
 }
 async function pickShareRow(page, label) {
-  await page.locator('#share-chooser-overlay div', { hasText: label }).last().click();
+  // In the band app: "Send to <band> chat" / "Send to a member…" (the member list then opens as before).
+  await page.locator('#oot-share-pv button', { hasText: label }).first().click();
 }
 
 // ── Setup ─────────────────────────────────────────────────────────────────

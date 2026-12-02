@@ -182,9 +182,9 @@ test('PB1 practice band: fill it, invite Dana; Songs search, scroll, album art, 
     if (!(await card.evaluate((el) => el.classList.contains('expanded-setlist-header')))) await card.click();
     await page.locator('.setlist-expanded-kebab').first().click();
     await page.locator('button.songs-sheet-btn', { hasText: 'Share Setlist' }).click();
-    await page.waitForSelector('#share-chooser-overlay');
-    if (dest === 'band') await page.locator('#share-chooser-overlay button', { hasText: 'Send to Fictional Fridays Practice chat' }).click();
-    else { await page.locator('#share-chooser-overlay button', { hasText: 'Send to a member' }).click(); await page.locator('#share-chooser-overlay button', { hasText: 'Dana' }).click(); }
+    await page.waitForSelector('#oot-share-pv[data-kind="setlist"]');
+    if (dest === 'band') await page.locator('#oot-share-pv .spv-chat').click();
+    else { await page.locator('#oot-share-pv .spv-dm').click(); await page.locator('#share-chooser-overlay button', { hasText: 'Dana' }).click(); }
     await page.waitForTimeout(800);
   };
   await share('band');
