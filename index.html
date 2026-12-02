@@ -19139,7 +19139,6 @@ body.oot-band-mode #si-action-row #si-yt-btn{min-height:44px !important;border-r
 .reh-song{background:none;border:none;padding:6px 0;min-height:36px;color:#4a9eff;text-decoration:underline;text-underline-offset:3px;font:inherit;font-size:16px;font-weight:600;text-align:left;cursor:pointer;}
 .reh-cue{font-size:12px;color:#f5c518;border:1px solid rgba(245,197,24,.5);border-radius:10px;padding:1px 8px;}
 .reh-cue::before{content:"Cue: ";color:#c9a227;}
-#oot-new-proposal{display:block;width:100%;min-height:46px;margin:2px 0 10px;}
 #oot-pay-split .ps-basis{font-size:13px;color:#c5cee0;margin:4px 0 10px;line-height:1.4}#oot-pay-split .ps-basis[data-basis="unestablished"]{color:#ffb020}#oot-pay-split .ps-row{display:flex;justify-content:space-between;gap:10px;padding:8px 2px;border-bottom:1px solid rgba(255,255,255,.08);font-size:14px}#oot-pay-split .ps-former{color:#9aa6bd;font-style:italic}.pay-log-row[data-pay-id]{cursor:pointer}
 body.light .mbr-role{background:#fff;color:#1d2b4a;}
 .cal-ev-menu .cal-ev-sub{display:block;font-size:11px;opacity:.75;margin-top:2px;}
@@ -30091,21 +30090,7 @@ function _rehearsalDrawerDetailLine(ev){
   return parts.join(' · ');
 }
 
-/** Private bands: + New proposal at the top of the Rehearsal proposals list (for anyone who can propose). */
-function _ootEnsureNewProposalBtn(){
-  if(!_ootIsBandMode()) return;
-  var el = document.getElementById('proposals-list'); if(!el) return;
-  var canProp = false; try { canProp = _ootRehStore().canPropose(); } catch(e){}
-  var b = document.getElementById('oot-new-proposal');
-  if(!canProp){ if(b) b.remove(); return; }
-  if(!b){ b = document.createElement('button'); b.type = 'button'; b.id = 'oot-new-proposal'; b.className = 'oot-btn-primary'; b.textContent = '+ New proposal'; b.onclick = function(e){ e.stopPropagation(); _ootRehOpenForm(null); }; }
-  // Right under the list's own header (its title and ×), above the proposals.
-  var close = el.querySelector('.r828-proposal-close-btn'), head = close ? close.closest('#proposals-list > *') : null;
-  var anchor = head ? head.nextSibling : el.firstChild;
-  if(b.parentNode !== el || b.previousSibling !== (head || null)) el.insertBefore(b, anchor);
-}
 function rProposals(){
-  setTimeout(_ootEnsureNewProposalBtn, 0);
   // r118: default Rehearsal Proposals drawer to COLLAPSED on app open/new deploy.
   // true = collapsed in the shared cardStates convention. Deep-links/manual taps may still open it.
   if(cardStates['proposals-list'] === undefined) cardStates['proposals-list'] = true;
@@ -30516,6 +30501,7 @@ function _ootRenderBandProposals(el){
   var head = _renderProposalsWorkspaceHeader();
   var addBtn = head.querySelector('.r828-proposal-add-btn');
   if(addBtn && !st.canPropose()) addBtn.style.display = 'none';
+  if(addBtn) addBtn.textContent = '+ NEW PROPOSAL';   // the one place to start a proposal (Calendar ⋮ → Rehearsal proposals)
   el.appendChild(head);
   var status = st.status();
   if(status !== 'ready'){

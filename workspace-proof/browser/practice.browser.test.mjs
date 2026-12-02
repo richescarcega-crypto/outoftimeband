@@ -118,12 +118,13 @@ test('PB1 practice band: fill it, invite Dana; Songs search, scroll, album art, 
   await shot(page, 'pb1-b-songs-filtered-with-art');
   const before = await songsView(page);
   await valerie.locator('.song-lib-title, .song-title').first().click().catch(() => valerie.click());
-  await page.waitForSelector('#song-resources-modal.on .song-resource-btn[data-kind="lyrics"]');
-  assert.match(await page.innerText('#song-resources-modal .song-resource-btn[data-kind="lyrics"]'), /Open saved lyrics link/);
+  // The title opens Song details; its ♪ Lyrics is the saved link ("Lyrics", not "Find lyrics").
+  await page.waitForSelector('#song-info-modal.on .sd-lyrics');
+  assert.equal((await page.innerText('#song-info-modal .sd-lyrics')).trim(), '♪ Lyrics');
   await shot(page, 'pb1-c-song-links');
   const asked = []; const onReq = (r) => { if (/genius\.com/.test(r.url())) asked.push(r.url()); };
   rich.ctx.on('request', onReq);
-  const [lyr] = await Promise.all([rich.ctx.waitForEvent('page', { timeout: 5000 }), page.click('#song-resources-modal .song-resource-btn[data-kind="lyrics"]')]);
+  const [lyr] = await Promise.all([rich.ctx.waitForEvent('page', { timeout: 5000 }), page.click('#song-info-modal .sd-lyrics')]);
   await page.waitForTimeout(400); rich.ctx.off('request', onReq);
   assert.ok(asked.some((u) => /genius\.com\/search\?q=Valerie(%20|\+)Amy(%20|\+)Winehouse/.test(u)), 'the saved lyrics link: ' + asked.join(' '));
   await leaveApp(page); await lyr.close(); await page.waitForTimeout(1500); await comeBack(page); await page.waitForTimeout(2500);
@@ -135,6 +136,7 @@ test('PB1 practice band: fill it, invite Dana; Songs search, scroll, album art, 
 
   // 3. Setlists: build "Story Set", reorder, save, reopen.
   if (await page.locator('#song-resources-modal.on').count()) await page.click('#song-resources-modal .song-resources-x');   // back where you left it: close the song's links
+  if (await page.locator('#song-info-modal.on').count()) await page.click('#song-info-modal.on [aria-label="Close song details"]');   // (Song details, in a private band)
   await J.openTab(page, 'sets', '#setlists-menu-btn');
   await page.click('#setlists-menu-btn');
   await page.locator('.songs-sheet-btn', { hasText: 'Add Setlist' }).click();
@@ -199,12 +201,12 @@ test('PB1 practice band: fill it, invite Dana; Songs search, scroll, album art, 
   assert.deepEqual(seen, order, 'Dana sees the order Rich saved');
   await shot(dp, 'pb1-g-dana-opened-setlist');
   await dp.locator('#sll .setlist-expanded-song', { hasText: 'Valerie' }).first().locator('.setlist-expanded-info').click();
-  await dp.waitForSelector('#song-resources-modal.on .song-resource-btn[data-kind="lyrics"]');
-  const links = await dp.$$eval('#song-resources-modal .song-resource-btn', (bs) => bs.map((b) => b.getAttribute('data-kind') + ': ' + b.innerText.replace(/\s+/g, ' ').trim()));
-  assert.ok(links.some((l) => /^lyrics: .*Open saved lyrics link/.test(l)), links.join(' | '));
+  // A setlist song opens the same Song details, with the saved Lyrics link.
+  await dp.waitForSelector('#song-info-modal.on .sd-lyrics');
+  assert.equal((await dp.innerText('#song-info-modal .sd-lyrics')).trim(), '♪ Lyrics');
   await shot(dp, 'pb1-h-dana-song-links');
   // …and directly: her conversation with Rich has it too.
-  await dp.locator('#song-resources-modal [onclick*="clM"], #song-resources-modal .song-resources-x').first().click();
+  await dp.locator('#song-info-modal.on [aria-label="Close song details"]').first().click();
   await J.openDm(dp, 'Rich');
   await dp.waitForFunction(() => /STORY SET/.test(document.getElementById('cmsgs').innerText), null, { timeout: 15000 });
   assert.equal(await dp.locator('#cmsgs .chat-open-setlist').count() > 0, true);

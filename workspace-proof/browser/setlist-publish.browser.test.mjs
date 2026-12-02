@@ -153,7 +153,7 @@ test('SP1 publish rev 1 and rev 2 with a musician-language summary and its own G
   await avery.page.click('.setlist-edit-x-r886').catch(() => {});
   await J.openTab(avery.page, 'songs', '#library-list');
   await avery.page.locator('#library-list .song-lib-card', { hasText: 'Valerie' }).first().click();
-  await avery.page.click('#song-resources-modal .song-resource-btn[data-kind="edit"]');
+  // The title opens Song details (the editor) in a private band.
   await avery.page.waitForSelector('#song-info-modal.on #si-key', { state: 'visible' });
   await avery.page.fill('#si-key', 'A');
   await avery.page.click('#si-save-btn');
@@ -188,7 +188,6 @@ test('SP1 publish rev 1 and rev 2 with a musician-language summary and its own G
   // Dana's private cue on Last Call.
   await J.openTab(dana.page, 'songs', '#library-list');
   await dana.page.locator('#library-list .song-lib-card', { hasText: 'Last Call' }).first().click();
-  await dana.page.click('#song-resources-modal .song-resource-btn[data-kind="edit"]');
   await dana.page.waitForSelector('#song-info-modal.on #si-key', { state: 'visible' });
   await dana.page.click('#si-notes-tab-mine');
   await dana.page.fill('#si-notes', 'Watch Avery for the cutoff');

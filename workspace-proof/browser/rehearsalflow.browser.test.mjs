@@ -147,7 +147,7 @@ test('RF1 rehearsal coordination: propose two dates → yes / can\'t any / no an
   assert.deepEqual(await page.$$eval('#cal-more-menu button', (bs) => bs.map((b) => b.getAttribute('data-k'))), ['proposals', 'share']);
   await shot(page, 'rf1-a-calendar-menu');
   await page.click('#cal-more-menu [data-k="proposals"]');
-  await page.click('#oot-new-proposal');   // Rehearsal proposals → + New proposal
+  await page.click('#proposals-list .r828-proposal-add-btn');   // Rehearsal proposals → + New proposal
   await page.waitForSelector('#reh-sheet .reh-field-title');
   await page.fill('#reh-sheet .reh-field-title', 'Spring Set Run-through');
   await page.fill('#reh-sheet .reh-field-location', 'The Garage, 12 Elm Street, Port Fiction');
@@ -348,7 +348,7 @@ test('RF1 rehearsal coordination: propose two dates → yes / can\'t any / no an
   await J.openTab(page, 'cal', '#calendar-hero');
   await page.click('#cal-viewbar .cal-more');
   await page.click('#cal-more-menu [data-k="proposals"]');
-  await page.click('#oot-new-proposal');   // Rehearsal proposals → + New proposal
+  await page.click('#proposals-list .r828-proposal-add-btn');   // Rehearsal proposals → + New proposal
   await page.fill('#reh-sheet .reh-field-title', 'Backup Session');
   await page.locator('#reh-sheet .reh-date-row').first().locator('.reh-date').fill(ymd(plus(A, 7)));
   await page.click('#reh-sheet .reh-save-proposal');

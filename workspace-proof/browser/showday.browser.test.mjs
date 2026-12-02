@@ -75,8 +75,7 @@ test('SD1 rehearsal notes and a venue note come back on gig night: Dana chooses 
   await songsTab(dana.page);
   await dana.page.waitForFunction(() => /Last Call/.test(document.getElementById('library-list').innerText), null, { timeout: 15000 });
   await dana.page.locator('#library-list .song-lib-card', { hasText: 'Last Call' }).first().click();
-  await dana.page.waitForSelector('#song-resources-modal.on .song-resource-btn[data-kind="edit"]', { state: 'visible' });
-  await dana.page.click('#song-resources-modal .song-resource-btn[data-kind="edit"]');
+  // The title opens Song details (the editor) in a private band.
   await dana.page.waitForSelector('#song-info-modal.on #si-key', { state: 'visible' });
   await dana.page.click('#si-notes-tab-mine');
   await dana.page.fill('#si-notes', 'Watch Avery for the cutoff');

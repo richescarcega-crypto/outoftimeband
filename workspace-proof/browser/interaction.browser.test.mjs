@@ -145,7 +145,7 @@ test('IX1–IX3 interaction pass: ⋮ menus everywhere; Proposal Status → Edit
     await J.openTab(page, 'cal', '#calendar-hero');
     await page.tap('#cal-viewbar .cal-more');
     await page.tap('#cal-more-menu [data-k="proposals"]');
-    await page.tap('#oot-new-proposal');   // Rehearsal proposals → + New proposal
+    await page.tap('#proposals-list .r828-proposal-add-btn');   // Rehearsal proposals → + New proposal
     await page.waitForSelector('#reh-sheet .reh-field-title');
     await page.fill('#reh-sheet .reh-field-title', title);
     for (let i = 0; i < dates.length; i++) {
