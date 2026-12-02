@@ -236,9 +236,10 @@ test('CL1 cleanup: the rehearsal day card, Details and the editor; gigs alike; C
   assert.ok((await page.$$eval('.songs-sheet-btn-label', (els) => els.map((e) => e.textContent.trim()))).some((t) => /Delete Songs/i.test(t)), 'bulk delete kept');
   await phoneBack(page);
   await page.locator('#library-list .song-lib-card', { hasText: 'Midnight Ferry' }).first().click();
-  await page.click('#song-resources-modal .song-resource-btn[data-kind="edit"]');
-  await page.waitForSelector('#song-info-modal.on #si-key');
-  assert.equal(await page.innerText('#si-body'), '', 'no read-only copy of the fields below');
+  await page.waitForSelector('#song-info-modal.on #si-key');   // the title opens Song details (the approved Songs workflow)
+  // Song details leads with the band's key, BPM, lead vocal and length, not r968's read-only rows repeating the fields below.
+  assert.equal(await page.locator('#si-body .sd-summary').count(), 1);
+  assert.doesNotMatch(await page.innerText('#si-body'), /Keyboards/, 'no read-only copy of the fields below');
   assert.equal(await page.isVisible('#si-delete-btn'), false, 'no Delete beside Save');
   assert.equal(await page.innerText('#si-save-btn'), 'Save changes');
   await page.click('#si-more');

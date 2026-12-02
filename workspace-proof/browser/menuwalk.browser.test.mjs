@@ -62,8 +62,7 @@ async function addSong(page, title) {
 async function openSongEditor(page, title) {
   await page.fill('#song-search', title); await page.waitForTimeout(400);
   await page.locator('#library-list .song-lib-card', { hasText: title }).first().locator('.song-lib-title, .song-title').first().click().catch(() => page.locator('#library-list .song-lib-card', { hasText: title }).first().click());
-  await page.waitForSelector('#song-resources-modal.on .song-resource-btn[data-kind="edit"]');
-  await page.click('#song-resources-modal .song-resource-btn[data-kind="edit"]');
+  // The title opens Song details (the editor) in a private band.
   await page.waitForSelector('#song-info-modal.on #si-key', { state: 'visible' });
 }
 async function openSetlistMenu(page, name) {

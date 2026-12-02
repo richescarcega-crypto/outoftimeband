@@ -30099,7 +30099,10 @@ function _ootEnsureNewProposalBtn(){
   var b = document.getElementById('oot-new-proposal');
   if(!canProp){ if(b) b.remove(); return; }
   if(!b){ b = document.createElement('button'); b.type = 'button'; b.id = 'oot-new-proposal'; b.className = 'oot-btn-primary'; b.textContent = '+ New proposal'; b.onclick = function(e){ e.stopPropagation(); _ootRehOpenForm(null); }; }
-  if(el.firstChild !== b) el.insertBefore(b, el.firstChild);
+  // Right under the list's own header (its title and ×), above the proposals.
+  var close = el.querySelector('.r828-proposal-close-btn'), head = close ? close.closest('#proposals-list > *') : null;
+  var anchor = head ? head.nextSibling : el.firstChild;
+  if(b.parentNode !== el || b.previousSibling !== (head || null)) el.insertBefore(b, anchor);
 }
 function rProposals(){
   setTimeout(_ootEnsureNewProposalBtn, 0);
