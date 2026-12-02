@@ -1,0 +1,210 @@
+{
+ "at": "2026-12-02T05:25:21.771Z",
+ "snapshot": "snapshot2.json",
+ "bandId": "out-of-time-rehearsal",
+ "ownerEmail": "rich-rehearsal@example.test",
+ "password": "(local emulator only)",
+ "checks": [
+  {
+   "name": "events: every r968 record once",
+   "ok": true,
+   "detail": "6 in r968, 6 in the band"
+  },
+  {
+   "name": "gigdetails: every r968 record once",
+   "ok": true,
+   "detail": "4 in r968, 4 in the band"
+  },
+  {
+   "name": "setlists: every r968 record once",
+   "ok": true,
+   "detail": "3 in r968, 3 in the band"
+  },
+  {
+   "name": "library: every r968 record once",
+   "ok": true,
+   "detail": "12 in r968, 12 in the band"
+  },
+  {
+   "name": "songdetails: every r968 record once",
+   "ok": true,
+   "detail": "12 in r968, 12 in the band"
+  },
+  {
+   "name": "pay: every r968 record once",
+   "ok": true,
+   "detail": "4 in r968, 4 in the band"
+  },
+  {
+   "name": "contacts: every r968 record once",
+   "ok": true,
+   "detail": "2 in r968, 2 in the band"
+  },
+  {
+   "name": "agendas: every r968 record once",
+   "ok": true,
+   "detail": "1 in r968, 1 in the band"
+  },
+  {
+   "name": "gigdebriefs: every r968 record once",
+   "ok": true,
+   "detail": "1 in r968, 1 in the band"
+  },
+  {
+   "name": "importantDates: every r968 record once",
+   "ok": true,
+   "detail": "3 in r968, 3 in the band"
+  },
+  {
+   "name": "messages: every r968 message once (band chat + direct)",
+   "ok": true,
+   "detail": "12 in r968, 12 in the band"
+  },
+  {
+   "name": "setlists: each linked gig exists",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "payouts: every stored split adds up to its net, to the cent",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "flyers: each saved r968 flyer fits (≤ 1 MB)",
+   "ok": true,
+   "detail": ""
+  }
+ ],
+ "counts": {
+  "r968": {
+   "members": 6,
+   "events": 6,
+   "gigdetails": 4,
+   "setlists": 3,
+   "library": 12,
+   "songdetails": 12,
+   "songpersonal": 1,
+   "messages": 12,
+   "reactions": 2,
+   "pay": 4,
+   "contacts": 2,
+   "agendas": 1,
+   "gigdebriefs": 1,
+   "importantDates": 3,
+   "activity": 2,
+   "announcements": 1,
+   "suggestions": 1,
+   "notiflog": 2,
+   "notifprefs": 1,
+   "availability": 1,
+   "proposals": 1
+  }
+ },
+ "moved": {
+  "members": 6,
+  "member contact details": 6,
+  "events": 6,
+  "gigdetails": 4,
+  "flyers (from gigdetails)": 1,
+  "setlists": 3,
+  "library": 12,
+  "songdetails": 12,
+  "songpersonal": 1,
+  "messages (direct)": 3,
+  "messages (band chat)": 9,
+  "reactions": 2,
+  "pay": 4,
+  "contacts": 2,
+  "agendas": 1,
+  "importantDates": 3,
+  "gigdebriefs": 1
+ },
+ "archived": {
+  "activity": 2,
+  "announcements": 1,
+  "suggestions": 1,
+  "notiflog": 2,
+  "notifprefs": 1,
+  "availability": 1,
+  "proposals": 1
+ },
+ "changed": [
+  "Gig 1794139201000: r968's saved flyer is now its saved flyer (same image). Its template (story-01) has no editor here; \"Update flyer\" starts a new design and keeps the r968 image as version 1.",
+  "Setlist \"Lantern Room — two sets\": 1 typed break line → set break (shown as \"Set 2\").",
+  "Setlists: r968 doesn't record who made a setlist, so the band owner is recorded as the maker (members can still edit; only the maker or a leader deletes).",
+  "Pay: r968 stores each payout's gross and expenses, not the splits, and divides every payout across whoever is in the roster today. The move records each payout's split as r968 showed it (to the cent), so a musician joining, leaving or being renamed later no longer changes old payouts. A payout whose split can't be established shows its net only, marked \"split not on record\"."
+ ],
+ "problems": [],
+ "unlinkedMusicians": [
+  "Jim Loughrie",
+  "Amy Eisenberg Ritz",
+  "Ed Escarcega",
+  "Rachel Cervantes",
+  "Zach Dennert"
+ ],
+ "payouts": [
+  {
+   "id": "1758283216000",
+   "date": "2025-10-28",
+   "venue": "Spring Fling",
+   "split": "not on record: who was in the band on 2025-10-28 isn't on record (today's roster since 2025-12-02)"
+  },
+  {
+   "id": "1785067217000",
+   "date": "2026-09-03",
+   "venue": "Benefit Night",
+   "split": "not on record: gross or expenses are missing in r968"
+  },
+  {
+   "id": "1788955211000",
+   "date": "2026-10-18",
+   "venue": "Riverside Grill",
+   "split": "6 ways, 10000/10000/10000/10000/10000/10000 cents"
+  },
+  {
+   "id": "1791115210000",
+   "date": "2026-11-12",
+   "venue": "Harbor Days Festival",
+   "split": "6 ways, 13542/13542/13542/13542/13541/13541 cents"
+  }
+ ],
+ "identity": [
+  {
+   "r968": 1,
+   "name": "Jim Loughrie",
+   "memberId": "r968-1",
+   "joined": false
+  },
+  {
+   "r968": 2,
+   "name": "Amy Eisenberg Ritz",
+   "memberId": "r968-2",
+   "joined": false
+  },
+  {
+   "r968": 3,
+   "name": "Rich Escarcega",
+   "memberId": "NWBb3UkUMiLp7CCYqGfdXBZGgA2V",
+   "joined": true
+  },
+  {
+   "r968": 4,
+   "name": "Ed Escarcega",
+   "memberId": "r968-4",
+   "joined": false
+  },
+  {
+   "r968": 5,
+   "name": "Rachel Cervantes",
+   "memberId": "r968-5",
+   "joined": false
+  },
+  {
+   "r968": 6,
+   "name": "Zach Dennert",
+   "memberId": "r968-6",
+   "joined": false
+  }
+ ]
+}

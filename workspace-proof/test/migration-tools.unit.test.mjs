@@ -1,0 +1,30 @@
+// Unit tests: the production export's guards (workspace-proof/migration/export-production.mjs). Nothing here connects.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { refusals, MINIMUM, OPTIONAL } from '../migration/export-production.mjs';
+
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const key = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'oot-key-')), 'key.json'); fs.writeFileSync(key, '{}');
+const OK_ENV = { OOT_R968_EXPORT: 'read-only', GOOGLE_APPLICATION_CREDENTIALS: key };
+const outside = () => path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'oot-private-')), 'r968-export.json');
+
+test('EXP-U1 the export refuses before connecting unless every guard holds', () => {
+  assert.deepEqual(refusals(OK_ENV, { project: 'real-project', out: outside() }), []);
+  const no = (env, args) => refusals(env, args).join(' | ');
+  assert.match(no({ ...OK_ENV, OOT_R968_EXPORT: '' }, { project: 'p', out: outside() }), /OOT_R968_EXPORT=read-only/);
+  assert.match(no({ OOT_R968_EXPORT: 'read-only' }, { project: 'p', out: outside() }), /GOOGLE_APPLICATION_CREDENTIALS/);
+  assert.match(no({ ...OK_ENV, FIRESTORE_EMULATOR_HOST: '127.0.0.1:8085' }, { project: 'p', out: outside() }), /emulator/);
+  assert.match(no(OK_ENV, { project: 'demo-x', out: outside() }), /--project/);
+  assert.match(no(OK_ENV, { project: 'p', out: path.join(REPO, 'r968-export.json') }), /inside the Git checkout/, 'never inside the repository');
+  assert.match(no(OK_ENV, { project: 'p', out: path.join(REPO, 'docs', 'x.json') }), /inside the Git checkout/);
+  assert.match(no(OK_ENV, { project: 'p', out: key }), /already exists/, 'never overwrites');
+});
+
+test('EXP-U2 the minimum export is what the copy reads; logs and usage counters are optional', () => {
+  for (const c of ['members', 'events', 'gigdetails', 'setlists', 'library', 'songdetails', 'messages', 'reactions', 'pay', 'contacts', 'importantDates', 'proposals']) assert.ok(MINIMUM.includes(c), c);
+  assert.deepEqual(OPTIONAL, ['notifprefs', 'notiflog', 'activity']);
+});

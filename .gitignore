@@ -1,0 +1,5 @@
+
+# Real band data for an offline migration rehearsal never belongs in Git (EXPORT-R968.md).
+*r968-export*.json
+oot-private/
+*service-account*.json

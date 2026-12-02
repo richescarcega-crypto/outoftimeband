@@ -1,15 +1,12 @@
 {
  "partialAfterKill": {
   "activity": 2,
-  "events": 6,
-  "flyers": 1,
-  "gigdetails": 4,
+  "events": 2,
   "invites": 1,
   "memberContacts": 6,
   "members": 6,
   "memberships": 2,
-  "r968Archive": 6,
-  "setlists": 1
+  "r968Archive": 6
  },
  "afterRerun": {
   "activity": 2,
@@ -89,13 +86,13 @@
    {
     "r968": 2,
     "name": "Amy Eisenberg Ritz",
-    "memberId": "ePnFKjGDJxTsltTwut3cvHP6fK4Y",
+    "memberId": "bNiN4iwI9A0Hi1VUJPtXuTLwoLsa",
     "joined": true
    },
    {
     "r968": 3,
     "name": "Rich Escarcega",
-    "memberId": "QJYjU3d4gpPveIpB8zcwzJGYY8T1",
+    "memberId": "VOVUGj2C0vX9TRnWXMxh3okvFQvQ",
     "joined": true
    },
    {

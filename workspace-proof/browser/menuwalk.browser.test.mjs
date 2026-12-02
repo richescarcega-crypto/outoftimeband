@@ -202,7 +202,7 @@ test('MW1 Songs, Setlists, Mates and Chat menus as leader and musician: each Add
   assert.ok(!menus.matesMusician.some((l) => /^(Roles|Band photo|Band logo|Add Member|Invite a musician)$/.test(l)), 'a musician\'s Mates ⋮: ' + menus.matesMusician.join(', '));
   await dp.locator('#ml [data-mid]', { hasText: 'Dana' }).first().locator('.oot-pop-kebab').tap();
   menus.ownCardMusician = await popLabels(dp);
-  assert.deepEqual(menus.ownCardMusician, ['✎ Edit name & instrument', '☺ Change my portrait']);
+  assert.deepEqual(menus.ownCardMusician, ['✎ Edit name & instrument', '☺ Change my portrait', '📞 My phone & email']);
   await dp.locator('#ml [data-mid]', { hasText: 'Dana' }).first().locator('.oot-pop-kebab').tap();
   assert.equal(await dp.locator('#ml [data-mid]', { hasText: 'Rich' }).first().locator('.oot-pop-kebab').count(), 0);
   if (!(await dp.locator('#contacts-add-btn button').isVisible())) await dp.click('#contacts-pill');

@@ -169,6 +169,9 @@ Following that gig through the new app (MIG3, as Rich):
 
 ## 7. What Rich supplies for a real rehearsal
 
+**Exact steps: [EXPORT-R968.md](EXPORT-R968.md).** There is a read-only export script (`export-production.mjs`, with guards) and an offline rehearsal script (`rehearse-offline.mjs`, which checks the result and shows it beside the original r968). The bullets below are the original outline.
+
+
 1. **A read-only export of production's r968 collections** (the list in `R968_COLLECTIONS`).
    - Either a Firestore managed export, converted to the snapshot JSON, or the tool's `export` command pointed at production with read-only credentials.
    - The tool refuses anything but an emulator today. Enabling that read is a deliberate one-line change for Rich to make and run.

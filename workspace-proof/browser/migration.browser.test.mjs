@@ -30,6 +30,7 @@ import { openDb, exportTree, restoreTree, diffTrees, toPlain } from '../migratio
 import { buildRepresentativeSnapshot, loadSource, migrate, OOT_TAGLINE } from '../migration/migrate-r968.mjs';
 import { encodeR968Images, r968HomePreset, r968HomeCrop } from '../migration/images-r968.mjs';
 import { R968_MEMBERS, FAMILIAR } from '../migration/representative-r968.mjs';
+import { rehearse } from '../migration/rehearse-offline.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -584,6 +585,18 @@ test('MIG6 restore: the destination goes back exactly to its starting state (the
   await J.openTab(S.rich.page, 'songs', '#song-search');
   await S.rich.page.waitForFunction(() => /\b0 songs\b/.test(document.getElementById('sc-songs').innerText), null, { timeout: 15000 });   // (the earlier search is remembered)
   await S.rich.ctx.close();
+});
+
+test('MIG8 the offline rehearsal script Rich runs on his export: every check passes on a snapshot taken from the stand-in r968, and its report lists the payouts whose split is not on record', async () => {
+  // The same JSON the read-only production export writes: here, exported from the stand-in r968 (MIG5's snapshot2).
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'oot-rehearsal-'));
+  const { report } = await rehearse({ snapshot: path.join(WORK, 'snapshot2.json'), out, owner: 3, ownerEmail: 'rich-rehearsal@example.test', rosterSince: ROSTER_SINCE });
+  assert.deepEqual(report.checks.filter((c) => !c.ok), [], JSON.stringify(report.checks, null, 1));
+  assert.ok(report.checks.length >= 14);
+  const notOnRecord = report.payouts.filter((p) => /^not on record/.test(p.split)).map((p) => p.venue).sort();
+  assert.deepEqual(notOnRecord, ['Benefit Night', 'Spring Fling']);
+  assert.ok(fs.existsSync(path.join(out, 'report.json')) && fs.existsSync(path.join(out, 'baseline.json')));
+  fs.writeFileSync(path.join(OUT, 'offline-rehearsal-report.json'), JSON.stringify({ ...report, password: '(local emulator only)' }, null, 1));
 });
 
 test('MIG7 side by side: the same records in r968 and in the new app (sample images only)', { skip: process.env.OOT_WRITE_MIGRATION_SAMPLES !== '1' }, async () => {
