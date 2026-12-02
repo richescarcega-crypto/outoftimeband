@@ -71,14 +71,14 @@ test('FS2 the flyer button: MAKE before a flyer, after a draft closed unsaved to
 
   // No saved flyer: MAKE on the day card and in Gig Details.
   await openDay(page, 1, 14);
-  assert.equal(await cardLabel(page), 'MAKE FLYER');
+  assert.equal(await cardLabel(page, 'MAKE FLYER'), 'MAKE FLYER');
   await openDetails(page);
-  assert.equal(await detailsLabel(page), 'MAKE FLYER');
+  assert.equal(await detailsLabel(page, 'MAKE FLYER'), 'MAKE FLYER');
   // A draft closed without saving: still MAKE.
   await page.click('#r366-gig-flyer');
   await page.waitForSelector('#oot-flyer .fly-canvas[data-design]');
   await page.click('#oot-flyer .fly-close');
-  assert.equal(await detailsLabel(page), 'MAKE FLYER', 'an unsaved draft leaves Make flyer');
+  assert.equal(await detailsLabel(page, 'MAKE FLYER'), 'MAKE FLYER', 'an unsaved draft leaves Make flyer');
 
   // Rich's path: Gig Details → MAKE FLYER → Save flyer → × → back on Gig Details.
   await page.click('#r366-gig-flyer');

@@ -25594,16 +25594,21 @@ function _ootFlyerVenue(det, f){
  */
 function _ootFlyerStateNow(ev){
   var f = _ootFlyerCache[String(ev.id)];
+  // Not known yet (first look after opening the app): a neutral label, never a wrong "Make flyer".
+  if(f === undefined || f === null) return 'loading';
   if(!f) return 'make';
   var r = _ootFlyerReviewReasons(ev);
-  return r && r.length ? 'update' : 'view';
+  if(r === null) return 'loading';   // the saved venue is still loading
+  return r.length ? 'update' : 'view';
 }
-function _ootFlyerLabel(state){ return ({ make: 'MAKE FLYER', view: 'VIEW FLYER', update: 'UPDATE FLYER' })[state] || 'MAKE FLYER'; }
+function _ootFlyerLabel(state){ return ({ make: 'MAKE FLYER', view: 'VIEW FLYER', update: 'UPDATE FLYER', loading: 'FLYER' })[state] || 'FLYER'; }
 function _ootFlyerState(ev){
   return _ootFlyerNeeds(ev).then(function(reasons){
     var f = _ootFlyerCache[String(ev.id)];
+    // The lookup failed (e.g. the band was still opening after the app started): not known, so not "Make".
+    if(f === undefined || f === null) return 'loading';
     return !f ? 'make' : (reasons && reasons.length ? 'update' : 'view');
-  }, function(){ return _ootFlyerCache[String(ev.id)] ? 'view' : 'make'; });
+  }, function(){ var f = _ootFlyerCache[String(ev.id)]; return f ? 'view' : (f === false ? 'make' : 'loading'); });
 }
 function _ootApplyFlyerLabel(btn, ev){
   var set = function(st){
@@ -25612,10 +25617,12 @@ function _ootApplyFlyerLabel(btn, ev){
     lbl.textContent = t;
     btn.setAttribute('data-flyer-state', st);
     btn.classList.toggle('r366-flyer-update', st === 'update');
-    btn.setAttribute('aria-label', st === 'update' ? 'Update flyer: it still shows the old details' : (st === 'view' ? 'View the saved flyer' : 'Make a flyer for this gig'));
+    btn.setAttribute('aria-label', st === 'loading' ? 'Flyer' : st === 'update' ? 'Update flyer: it still shows the old details' : (st === 'view' ? 'View the saved flyer' : 'Make a flyer for this gig'));
   };
   set(_ootFlyerStateNow(ev));
-  _ootFlyerState(ev).then(set);
+  var tries = 0;
+  var ask = function(){ _ootFlyerState(ev).then(function(st){ set(st); if(st === 'loading' && ++tries < 8 && document.body.contains(btn)) setTimeout(ask, 1200); }); };
+  ask();
 }
 /** After Save or closing the flyer: every flyer button on screen shows the new state. */
 function _ootRefreshFlyerLabels(){

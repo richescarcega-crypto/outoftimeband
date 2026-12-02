@@ -165,7 +165,16 @@ test('MIG2 the copy: Rich makes the band and invites Amy in the app; the copy is
   // The part of the photo r968 shows: its Home frame over the photo, measured on r968's screen.
   const f = S.r968Home.frame, im = S.r968Home.img;
   const x0 = Math.max(0, (f.x - im.x) / im.w), y0 = Math.max(0, (f.y - im.y) / im.h), x1 = Math.min(1, (f.x + f.w - im.x) / im.w), y1 = Math.min(1, (f.y + f.h - im.y) / im.h);
-  const homeCrop = { x: x0, y: y0, w: x1 - x0, h: y1 - y0, aspect: ((x1 - x0) * S.r968Home.nw) / ((y1 - y0) * S.r968Home.nh) };
+  S.r968Crop = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  // The band's Home panel on the same phone is a different shape (taller): keep r968's left-to-right framing
+  // exactly and show more above and below, centred on what r968 shows.
+  const nf = await rich.page.evaluate(() => { const r = document.getElementById('home-social-row').getBoundingClientRect(); return { w: r.width, h: r.height }; });
+  const aspect = nf.w / nf.h, iw = S.r968Home.nw, ih = S.r968Home.nh;
+  let w = x1 - x0, h = w * iw / (aspect * ih), x = x0;
+  if (h > 1) { h = 1; const w2 = aspect * ih / iw; x = Math.max(0, Math.min(1 - w2, x0 + (w - w2) / 2)); w = w2; }
+  const y = Math.max(0, Math.min(1 - h, (y0 + y1) / 2 - h / 2));
+  const homeCrop = { x, y, w, h, aspect };
+  S.newFrame = nf;
   S.homeCrop = homeCrop;
   console.log('# r968 Home', JSON.stringify(S.r968Home), 'crop', JSON.stringify(homeCrop), 'preset formula', JSON.stringify(r968HomeCrop(r968HomePreset(9), f.w, f.h, S.r968Home.nw, S.r968Home.nh)));
   const images = await encodeR968Images({ members: R968_MEMBERS, homeIndex: 9, homeFrame: { w: f.w, h: f.h }, homeCrop, ownerId: 'OWNER', at: 1 });
@@ -207,4 +216,169 @@ test('MIG2 the copy: Rich makes the band and invites Amy in the app; the copy is
   const d3 = diffTrees(before3, await exportTree(openDb(PROJECT_ID), 'bands/' + B));
   assert.ok(d3.same, 'third run changed nothing: ' + JSON.stringify(d3).slice(0, 400));
   fs.writeFileSync(path.join(OUT, 'copy-report.json'), JSON.stringify({ partialAfterKill: S.partialCounts, afterRerun: S.counts, report: JSON.parse(fs.readFileSync(path.join(WORK, 'report.json'), 'utf8')) }, null, 1));
+});
+
+/** Mean per-channel difference (0–255) between two screenshots, both shrunk to 48×36 (framing check). */
+async function imageDiff(fileA, fileB) {
+  const page = await browser.newPage();
+  try {
+    const url = (f) => 'data:image/png;base64,' + fs.readFileSync(f).toString('base64');
+    return await page.evaluate(async ([a, b]) => {
+      const load = (s) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.src = s; });
+      const px = (img) => { const c = document.createElement('canvas'); c.width = 48; c.height = 36; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, 48, 36); return x.getImageData(0, 0, 48, 36).data; };
+      const A = px(await load(a)), B = px(await load(b)); let s = 0, n = 0;
+      for (let i = 0; i < A.length; i += 4) { for (let k = 0; k < 3; k++) s += Math.abs(A[i + k] - B[i + k]); n += 3; }
+      return s / n;
+    }, [url(fileA), url(fileB)]);
+  } finally { await page.close(); }
+}
+
+test('MIG3 the band uses what moved (Rich): the familiar gig → its setlist (order, the break) → a song\'s links; the saved r968 flyer, the gig moved, the flyer revised with the original kept; logo, catchphrase, Home photo framing; portraits on Mates and beside a message; a payout against r968', async () => {
+  const page = S.rich.page, B = S.band, src = S.snap.collections, G1 = S.ids.G1;
+  await page.reload(); await J.homeShows(page, BAND);
+  // Images: r968's logo, catchphrase and Home photo.
+  await page.waitForSelector('#oot-band-logo[src^="data:image"]', { timeout: 20000 });
+  await page.waitForSelector('#oot-home-photo .oot-home-photo-img[src^="data:image"]', { timeout: 20000 });
+  assert.equal((await page.innerText('#oot-home-tagline')).trim(), OOT_TAGLINE, 'the catchphrase');
+  await shot(page, 'new-home');
+  await shot(page, 'new-home-photo', '#home-social-row');
+  // Compare the strip of the new panel that shows r968's view of the photo with r968's own panel.
+  const c = S.homeCrop, r = S.r968Crop;
+  const band = { top: (r.y - c.y) / c.h, bottom: (r.y + r.h - c.y) / c.h, left: (r.x - c.x) / c.w, right: (r.x + r.w - c.x) / c.w };
+  const box = await page.locator('#home-social-row').boundingBox();
+  await page.screenshot({ path: path.join(OUT, 'new-home-photo-r968-strip.png'), clip: { x: box.x + band.left * box.width, y: box.y + band.top * box.height, width: (band.right - band.left) * box.width, height: (band.bottom - band.top) * box.height } });
+  S.photoDiff = await imageDiff(path.join(OUT, 'r968-home-photo.png'), path.join(OUT, 'new-home-photo-r968-strip.png'));
+  assert.ok(S.photoDiff < 14, 'Home photo framed as on r968 (mean difference ' + S.photoDiff.toFixed(1) + ')');
+
+  // The familiar gig: day card, then Gig Details.
+  const gigDate = src.events[G1].date;
+  await openDay(page, gigDate);
+  const card = (await page.innerText('#cal-drawer .cal-event-detail-card')).replace(/\s+/g, ' ');
+  assert.match(card, new RegExp(FAMILIAR.title));
+  await page.waitForFunction(() => /^(VIEW|MAKE|UPDATE) FLYER$/.test((document.querySelector('#cal-drawer .r633-flyer-pill') || {}).textContent || ''), null, { timeout: 15000 });
+  assert.equal((await page.innerText('#cal-drawer .r633-flyer-pill')).trim(), 'VIEW FLYER', 'the r968 flyer is this gig\'s saved flyer');
+  await shot(page, 'new-a-familiar-gig-daycard');
+  await page.locator('#cal-drawer .cal-event-detail-card .cal-event-title').first().click();
+  await page.waitForSelector('#gig-detail-modal.on #r366-gig-flyer');
+  const det = (await page.innerText('#gig-detail-modal.on #gd-body')).replace(/\s+/g, ' ');
+  for (const t of ['The Lantern Room', '120 Harbor Ave', 'Fairview', '8:00 PM']) assert.ok(det.includes(t), 'Gig Details shows ' + t + ': ' + det.slice(0, 300));
+  await shot(page, 'new-b-familiar-gig-details');
+  // View the poster: exactly r968's saved image, with Share.
+  await page.click('#r366-gig-flyer');
+  await page.waitForSelector('#oot-flyer[data-view="saved"] .fly-saved-img');
+  assert.equal(await page.getAttribute('#oot-flyer .fly-saved-img', 'src'), src.gigdetails[G1].flyerData, 'the r968 poster, unchanged');
+  assert.ok(await page.isVisible('#oot-flyer .fly-share'), 'Share offered');
+  await shot(page, 'new-c-r968-flyer-saved');
+  await page.click('#oot-flyer .fly-close');
+  await page.locator('#gig-detail-modal.on [onclick="clM(\'gig-detail-modal\')"]').first().click();
+
+  // Its setlist: linked to this gig, songs in r968's order, the typed break now a real break.
+  await J.openTab(page, 'sets', '#setlists-menu-btn');
+  const sl = page.locator('#sll .slc', { hasText: FAMILIAR.setlist }).first();
+  assert.match((await sl.innerText()).replace(/\s+/g, ' '), new RegExp(FAMILIAR.title), 'the setlist card names its gig');
+  if (!(await sl.evaluate((el) => el.classList.contains('expanded-setlist-header')))) await sl.click();
+  await page.waitForSelector('.setlist-expanded-panel');
+  const rows = await page.evaluate(() => Array.from(document.querySelectorAll('.setlist-expanded-panel .setlist-expanded-song, .setlist-expanded-panel .setlist-expanded-break'))
+    .map((r) => r.classList.contains('setlist-expanded-break') ? '|' + r.textContent.trim() : r.getAttribute('data-title')));
+  const want = src.setlists[S.ids.S1].songs.map((r) => (r.libId ? r.t : '|SET 2'));
+  assert.deepEqual(rows, want, 'song order and the break');
+  await shot(page, 'new-d-familiar-setlist');
+  // A song's links (from the Songs tab): its YouTube and lyrics, as saved in r968.
+  await J.openTab(page, 'songs', '#song-search');
+  await page.fill('#song-search', 'Neon Highway'); await page.waitForTimeout(600);
+  const song = page.locator('#library-list .song-lib-card', { hasText: 'Neon Highway' }).first();
+  // YouTube: the card's YouTube button (or its album art). Lyrics: tap the card → its links → Lyrics.
+  // The test blocks outside sites, so what counts is the address the app asked for.
+  const opened = [];
+  const ask = async (click) => {
+    let url = '';
+    const onReq = (r) => { if (!url && !/127\.0\.0\.1|localhost/.test(r.url()) && /youtube\.com|example\.test|genius/.test(r.url())) url = r.url(); };
+    S.rich.ctx.on('request', onReq);
+    const [ext] = await Promise.all([S.rich.ctx.waitForEvent('page', { timeout: 5000 }), click()]);
+    await page.waitForTimeout(800); S.rich.ctx.off('request', onReq); await ext.close();
+    opened.push(url);
+  };
+  const ytBtn = (await song.locator('.song-youtube-btn').count()) && (await song.locator('.song-youtube-btn').first().isVisible()) ? song.locator('.song-youtube-btn').first() : song.locator('.song-cover-box, .song-badge-box').first();
+  await ask(() => ytBtn.click());
+  await song.click();   // a song's card opens its links
+  await page.waitForSelector('#song-resources-modal.on .song-resource-btn[data-kind="lyrics"]');
+  await ask(() => page.click('#song-resources-modal .song-resource-btn[data-kind="lyrics"]'));
+  assert.deepEqual(opened, [src.songdetails['1'].yt, src.songdetails['1'].lyrics], 'the song\'s r968 YouTube and lyrics links open');
+  await page.keyboard.press('Escape').catch(() => {});
+  await J.closeOverlays(page);
+  await page.evaluate(() => { try { clM('song-resources-modal'); } catch (e) {} });
+
+  // Move the gig a week later: the flyer now says Update; revise it, the r968 poster stays as version 1.
+  await openDay(page, gigDate);
+  await editFromCard(page);
+  await page.waitForSelector('#gig-detail-modal.on #gd-date');
+  const moved = new Date(gigDate + 'T12:00:00'); moved.setDate(moved.getDate() + 7);
+  const movedKey = moved.getFullYear() + '-' + String(moved.getMonth() + 1).padStart(2, '0') + '-' + String(moved.getDate()).padStart(2, '0');
+  await page.fill('#gd-date', movedKey);
+  await page.click('#gig-detail-modal #r366-gig-save');
+  await page.waitForSelector('#oot-edit-review .er-quiet', { timeout: 15000 });
+  await page.click('#oot-edit-review .er-quiet');   // no chat notice: the rehearsal sends nothing to anyone
+  await page.waitForTimeout(1000);
+  await openDay(page, movedKey);
+  await page.waitForFunction(() => (document.querySelector('#cal-drawer .r633-flyer-pill') || {}).textContent === 'UPDATE FLYER', null, { timeout: 15000 });
+  await page.locator('#cal-drawer .cal-event-detail-card .cal-event-title').first().click();
+  await page.waitForSelector('#gig-detail-modal.on #r366-gig-flyer');
+  await page.click('#r366-gig-flyer');
+  await page.waitForSelector('#oot-flyer .fly-review');
+  await shot(page, 'new-e-flyer-needs-update');
+  await page.click('#oot-flyer .fly-revise');
+  await page.click('#oot-flyer .fly-save');
+  await waitForToast(page, (t) => /^Revised flyer saved/.test(t.text));
+  await shot(page, 'new-f-flyer-revised');
+  await page.click('#oot-flyer .fly-close');
+  const flyers = await listDocs(testEnv, `bands/${B}/flyers`);
+  const v1 = Object.entries(flyers).find(([id]) => id === `gig-${G1}__v1`);
+  assert.ok(v1, 'the r968 flyer is kept as version 1: ' + Object.keys(flyers));
+  assert.equal(v1[1].export, src.gigdetails[G1].flyerData, 'version 1 is the r968 image');
+  assert.equal(flyers['gig-' + G1].version, 2);
+  assert.notEqual(flyers['gig-' + G1].export, src.gigdetails[G1].flyerData);
+  await page.locator('#gig-detail-modal.on [onclick="clM(\'gig-detail-modal\')"]').first().click().catch(() => {});
+
+  // Portraits: Amy (joined) and Rachel (not joined yet) on Mates, and beside Rachel's message in chat.
+  await J.openTab(page, 'band', '#band-roster-menu-btn');
+  await page.waitForSelector('#ml .mc:has-text("Rachel Cervantes") .band-member-photo-tap img[src^="data:image"]', { timeout: 20000 });
+  const rachelSrc = await page.getAttribute('#ml .mc:has-text("Rachel Cervantes") .band-member-photo-tap img', 'src');
+  assert.match(await page.innerText('#ml .mc:has-text("Rachel Cervantes")'), /From r968 · not joined yet/);
+  assert.match(await page.getAttribute('#ml .mc:has-text("Amy Eisenberg Ritz") .band-member-photo-tap img', 'src'), /^data:image/);
+  await shot(page, 'new-g-mates');
+  await J.openBandChat(page);
+  await page.waitForFunction(() => /Best crowd of the summer/.test(document.getElementById('cmsgs').innerText), null, { timeout: 15000 });
+  const rm = page.locator('#cmsgs [id^="msg-"]', { hasText: 'Best crowd of the summer' }).last();
+  assert.match(await rm.innerText(), /Rachel/, 'the message is Rachel\'s');
+  assert.equal(await rm.locator('img').first().getAttribute('src'), rachelSrc, 'her portrait beside it');
+  const order = await page.evaluate(() => Array.from(document.querySelectorAll('#cmsgs [id^="msg-"]')).map((m) => m.innerText));
+  const wantOrder = Object.entries(src.messages).filter(([, m]) => m.to === 'band').sort((a, b) => a[1].ts.__ts - b[1].ts.__ts).map(([, m]) => m.txt.slice(0, 18));
+  const seen = wantOrder.map((t) => order.findIndex((o) => o.includes(t)));
+  assert.ok(seen.every((i, k) => i >= 0 && (k === 0 || i > seen[k - 1])), 'band chat in r968\'s order: ' + JSON.stringify(seen));
+  await shot(page, 'new-h-chat');
+  // The direct message thread with Amy, not Jim's private one with Zach.
+  await J.openDm(page, 'Amy Eisenberg Ritz');
+  await page.waitForFunction(() => /spare DI box/.test(document.getElementById('cmsgs').innerText) && /already in the car/.test(document.getElementById('cmsgs').innerText), null, { timeout: 15000 });
+  assert.ok(!(await page.innerText('body')).includes('new amp'), 'Jim and Zach\'s private message is not Rich\'s to read');
+
+  // Pay: the same payout, total and Rich's share as r968 showed him.
+  await J.openTab(page, 'pay', '#pl');
+  await page.waitForFunction(() => document.querySelectorAll('#pl .pay-log-row').length >= 2, null, { timeout: 15000 });
+  const pay = await page.evaluate(() => ({ total: document.getElementById('bt').textContent, mine: document.getElementById('mc2').textContent, rows: [...document.querySelectorAll('#pl .pay-log-row')].map((x) => x.innerText.replace(/\s+/g, ' ')) }));
+  await shot(page, 'new-i-pay');
+  // Same amounts as r968 showed Rich (r968 drops trailing zeros: "$812.5"; the app writes cents: "$812.50").
+  const cents = (t) => String(t).replace(/\$([\d,]+(?:\.\d+)?)/g, (m, n) => '¢' + Math.round(Number(n.replace(/,/g, '')) * 100));
+  S.newPay = pay;
+  assert.deepEqual({ total: cents(pay.total), rows: pay.rows.map(cents) }, { total: cents(S.r968Pay.total), rows: S.r968Pay.rows.map(cents) },
+    'Pay: the same total, each payout and Rich\'s cut as r968');
+  // "Your share": r968 shows whole dollars ($235); the app shows the sum of his cuts to the cent ($135.42 + $100.00).
+  const cutSum = S.r968Pay.rows.reduce((t, r) => t + Math.round(Number(r.match(/You: \$([\d.,]+)/)[1].replace(/,/g, '')) * 100), 0);
+  assert.equal(cents(pay.mine), '¢' + cutSum, 'Rich\'s share is the sum of his cuts');
+  const M = require(path.join(REPO_ROOT, 'js', 'oot-money.js'));
+  const roster = R968_MEMBERS.map((m) => ({ id: m.id }));
+  const harbor = Object.values(src.pay).find((p) => p.venue === 'Harbor Days Festival');
+  const po = M.payout([harbor], roster);
+  assert.equal(po.netTotal, 81250, 'Harbor Days: $875.00 − $62.50');
+  assert.deepEqual(po.entries[0].shares, [13542, 13542, 13542, 13542, 13541, 13541], 'split six ways in r968\'s order; the 4 leftover cents to the first four');
+  assert.ok(pay.rows.some((r) => r.includes('Harbor Days Festival') && r.includes('$812.50') && r.includes('You: $135.42')), JSON.stringify(pay.rows));
 });

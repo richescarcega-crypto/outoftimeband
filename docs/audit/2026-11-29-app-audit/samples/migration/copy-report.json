@@ -3,7 +3,7 @@
   "activity": 2,
   "events": 6,
   "flyers": 1,
-  "gigdetails": 1,
+  "gigdetails": 4,
   "invites": 1,
   "members": 6,
   "memberships": 2,
@@ -28,7 +28,7 @@
   "memberships": 2,
   "messages": 8,
   "pay": 2,
-  "r968Archive": 13,
+  "r968Archive": 14,
   "reactions": 2,
   "setlists": 3,
   "songdetails": 12
@@ -49,10 +49,10 @@
    "pay": 2,
    "contacts": 2,
    "agendas": 1,
-   "gigdebriefs": 1,
-   "activity": 1
+   "gigdebriefs": 1
   },
   "archived": {
+   "activity": 1,
    "announcements": 1,
    "suggestions": 1,
    "importantDates": 1,
@@ -84,13 +84,13 @@
    {
     "r968": 2,
     "name": "Amy Eisenberg Ritz",
-    "memberId": "pTq2NLCrK0xYognG0FIsngIEWaT9",
+    "memberId": "XoGu7giCPP2nL681uqZVbf7o8syH",
     "joined": true
    },
    {
     "r968": 3,
     "name": "Rich Escarcega",
-    "memberId": "UbHIXA8V7Fp1VhX0kpAVuNdzglkt",
+    "memberId": "nrzoKsNqGvbJs3aACBzHfXKm9PZ3",
     "joined": true
    },
    {
