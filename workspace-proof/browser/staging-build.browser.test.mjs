@@ -168,7 +168,7 @@ test('SB2 on the staging build: create a band, tap Mates at once (stays), invite
   if (!(await card.evaluate((el) => el.classList.contains('expanded-setlist-header')))) await card.click();
   await rich.page.locator('.setlist-expanded-kebab').first().click();
   await rich.page.locator('button.songs-sheet-btn', { hasText: 'Share Setlist' }).click();
-  await rich.page.locator('#share-chooser-overlay div', { hasText: 'Send to Out of Time Test Band chat' }).last().click();
+  await rich.page.locator('#oot-share-pv .spv-chat').click();   // the share preview's "Send to … chat"
   await waitForToast(rich.page, (t) => isSuccess(t) && t.text === 'Sent to Band Chat');
   await reopened.click('#tb-chat');
   await reopened.waitForSelector('#chat-threads .chat-thread-row', { timeout: 15000 });
