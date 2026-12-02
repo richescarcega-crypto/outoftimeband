@@ -115,12 +115,39 @@ export async function migrate(db, o) {
       }
     });
   }
+  // Leave out what is already exactly so: a repeat run writes nothing, and the audit shows what really changes.
+  const unchanged = [], unchangedOps = [], willCreate = new Set();
+  const wantPaths = Object.keys(want);
+  for (let i = 0; i < wantPaths.length; i += 200) {
+    const chunk = wantPaths.slice(i, i + 200);
+    const snaps = await db.getAll(...chunk.map((p) => db.doc(p)));
+    snaps.forEach((s, j) => {
+      const p = chunk[j], op = want[p];
+      if (!s.exists) { willCreate.add(p); return; }
+      const cur = op.merge ? pick(s.data(), Object.keys(op.data)) : s.data();
+      if (hash(cur) === hash(op.data)) { unchanged.push(p); unchangedOps.push(op); delete want[p]; }
+    });
+  }
   const writes = Object.values(want);
+  // The plan's fingerprint: what this run would write, delete and leave as a conflict. The live tool's --apply
+  // refuses unless it matches the dry run the person reviewed (nothing changed in between).
+  const fingerprint = crypto.createHash('sha256').update(JSON.stringify({
+    w: writes.map((op) => [op.set, op.merge ? 'm' : 's', hash(op.data)]).sort((x, y) => (x[0] < y[0] ? -1 : 1)),
+    d: deletes.map((d) => d.del).sort(), c: conflicts.map((c) => c.path).sort() })).digest('hex').slice(0, 16);
+  const plan = { fingerprint, creates: writes.filter((op) => willCreate.has(op.set)).map((op) => op.set), updates: writes.filter((op) => !willCreate.has(op.set)).map((op) => op.set),
+    deletes: deletes.map((d) => d.del), conflicts, unchanged: unchanged.length };
+  if (o.dryRun) return { dryRun: true, report, plan, conflicts, deletes: deletes.length, writes: writes.length, unchanged: unchanged.length, fingerprint };
+  if (o.expectFingerprint && o.expectFingerprint !== fingerprint) {
+    const e = new Error(`the plan changed since the dry run (expected ${o.expectFingerprint}, now ${fingerprint}): nothing was written — dry-run again and review`);
+    e.code = 'plan-changed'; throw e;
+  }
   const manifest = { runs: prev.runs.concat([{ at, startedAt: Date.now(), planned: writes.length, deletes: deletes.length, conflicts: conflicts.length, finished: false }]),
     written: { ...prev.written } };
   for (const d of deletes) delete manifest.written[d.del];
   // Record what this run will write before writing it, so an interrupted run's next attempt knows the paths.
   for (const op of writes) manifest.written[op.set] = op.merge ? { hash: hash(op.data), fields: Object.keys(op.data), pending: true } : { hash: hash(forCompare(op.set, op.data)), pending: true };
+  // Already exactly so: recorded as written (the copy's own), nothing to do.
+  for (const op of unchangedOps) manifest.written[op.set] = op.merge ? { hash: hash(op.data), fields: Object.keys(op.data) } : { hash: hash(forCompare(op.set, op.data)) };
   if (o.manifestFile) writeJson(o.manifestFile, manifest);
   let batches = 0;
   const all = [...deletes, ...writes];
@@ -134,7 +161,7 @@ export async function migrate(db, o) {
   manifest.runs[manifest.runs.length - 1].finished = true;
   manifest.runs[manifest.runs.length - 1].finishedAt = Date.now();
   if (o.manifestFile) writeJson(o.manifestFile, manifest);
-  return { report, conflicts, deletes: deletes.length, writes: writes.length, batches, manifest };
+  return { report, conflicts, deletes: deletes.length, writes: writes.length, unchanged: unchanged.length, plan, fingerprint, batches, manifest };
 }
 
 /**

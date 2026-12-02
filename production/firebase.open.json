@@ -1,0 +1,3 @@
+{
+  "firestore": { "rules": "firestore.r968-open.rules", "indexes": "firestore.indexes.json" }
+}

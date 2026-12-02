@@ -551,7 +551,7 @@ Assumptions (stated so they can be replaced with measurements):
 
 1. No accounts or sign-in (production identity is "tap a name").
 2. No band creation, ownership, invites or band picker. Everything is seeded (section 1).
-3. Production rules: r968 collections are recorded as open (re-verify in the console), the API key is public in `index.html` (normal for Firebase, so rules are the only protection), and the band rules exist only in the proof.
+3. Production rules: r968 collections are recorded as open (re-verify in the console), the API key is public in `index.html` (normal for Firebase, so rules are the only protection). **2026-12-03:** the band rules plus r968's collections are now generated for production, open and locked (`production/`, SW-U3/SW1), with a switch-over checklist (`production/SWITCHOVER.md`); not deployed — Rich deploys them on the day (RELEASE-PLAN.md §4).
 4. Hosting: GitHub Pages' terms exclude commercial SaaS; the paid app needs Firebase Hosting (or similar) and a Blaze billing account.
 5. Out of Time branding everywhere (BR-1–4, EXP-11, manifest scope).
 6. No offline/Gig mode, no error capture, no backups drill.

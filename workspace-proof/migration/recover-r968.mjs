@@ -1,18 +1,26 @@
 #!/usr/bin/env node
 // RECOVERY after the switch: the band has worked in the new app for a while (a message, a moved gig, an edited
 // setlist…) and Rich decides to reopen the original r968 app. What can go back, what conflicts with a late edit
-// made in r968 itself, and what would be lost — on ISOLATED COPIES (demo-* emulator projects) only.
+// made in r968 itself, and what would be lost.
 //
+// Rehearsal, on an isolated emulator copy (demo-* project):
 //   node migration/recover-r968.mjs report --project demo-… --band <bandId> --manifest man.json --final export.json --out recovery
 //   node migration/recover-r968.mjs apply  --project demo-… --band <bandId> --manifest man.json --final export.json --out recovery
+// LIVE (Rich only, after a rollback decision; through live-db.mjs: a service-account key, no emulator):
+//   … report --project <live id> --band <bandId> --manifest <…> --final <…> --out <folder outside the repo>
+//        reads only; prints the Firebase project and a BACK-PORT FINGERPRINT; writes recovery.md/json to --out
+//   … apply  … the same … --plan <that fingerprint> --confirm "<live id>/<bandId>"
+//        refuses if the fingerprint no longer matches (anything changed since the report)
 //
 //  --manifest  the manifest of the LAST copy into the band (what the copy wrote, by hash);
 //  --final     the r968 export that copy was made from (to spot r968 edits made after it).
-// "report" reads only. "apply" writes the back-port into r968's root collections of the SAME isolated project
-// (never production: the tool refuses any project id that doesn't start with demo-) and skips every conflict.
+// "report" reads only. "apply" writes the back-port into r968's root collections of the same project and skips
+// every conflict.
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { openDb, exportTree, exportRootCollections, commitOps, fromPlain } from './store.mjs';
+import { openLiveDb, insideRepo, expand } from './live-db.mjs';
 import { hash, forCompare, pick, R968_COLLECTIONS } from './migrate-r968.mjs';
 import { isMain } from './is-main.mjs';
 
@@ -127,9 +135,19 @@ export async function planRecovery(db, { bandId, manifest, final }) {
   return plan;
 }
 
-/** Writes the back-port into r968's root collections (isolated demo-* projects only). Conflicts are never written. */
-export async function applyRecovery(db, projectId, plan) {
-  if (!String(projectId).startsWith('demo-')) throw new Error('recovery writes only to isolated demo-* copies; Rich runs the real one by hand after reviewing the report');
+/** The back-port's fingerprint: exactly what it would write (the live --apply must match the reviewed report). */
+export function recoveryFingerprint(plan) {
+  return crypto.createHash('sha256').update(JSON.stringify(plan.backport.map((b) => [b.path, JSON.stringify(b.data)]).sort((x, y) => (x[0] < y[0] ? -1 : 1)))).digest('hex').slice(0, 16);
+}
+/**
+ * Writes the back-port into r968's root collections. Conflicts are never written. An isolated demo-* copy needs
+ * nothing more; any other project needs { confirmed: true, expectFingerprint } from the live tool's --apply.
+ */
+export async function applyRecovery(db, projectId, plan, opts = {}) {
+  if (opts.live || !String(projectId).startsWith('demo-')) {
+    if (!opts.confirmed) throw new Error('recovery writes to a live project only with --apply --plan <fingerprint> --confirm "<project>/<band>"');
+    if (opts.expectFingerprint !== recoveryFingerprint(plan)) { const e = new Error('the back-port changed since the report you reviewed: nothing was written — run the report again'); e.code = 'plan-changed'; throw e; }
+  }
   await commitOps(db, plan.backport.map((b) => ({ set: b.path, data: fromPlain(b.data) })));
   return { written: plan.backport.length, skippedConflicts: plan.conflicts.length };
 }
@@ -159,14 +177,23 @@ export function recoveryMarkdown(plan) {
 async function main(argv) {
   const [cmd, ...rest] = argv;
   const a = {}; for (let i = 0; i < rest.length; i++) if (rest[i].startsWith('--')) { const k = rest[i].slice(2); a[k] = rest[i + 1] && !rest[i + 1].startsWith('--') ? rest[++i] : true; }
-  if (!a.project || !String(a.project).startsWith('demo-')) throw new Error('Give --project demo-… (an isolated copy); this tool never touches production.');
-  if (!process.env.FIRESTORE_EMULATOR_HOST) throw new Error('run under firebase emulators:exec');
-  const db = openDb(a.project);
-  const plan = await planRecovery(db, { bandId: a.band, manifest: JSON.parse(fs.readFileSync(a.manifest, 'utf8')), final: JSON.parse(fs.readFileSync(a.final, 'utf8')) });
-  if (a.out) { fs.mkdirSync(a.out, { recursive: true }); fs.writeFileSync(path.join(a.out, 'recovery.json'), JSON.stringify(plan, null, 1)); fs.writeFileSync(path.join(a.out, 'recovery.md'), recoveryMarkdown(plan)); }
+  if (cmd !== 'report' && cmd !== 'apply') throw new Error('report | apply');
+  // demo-* → an isolated emulator copy (rehearsal). Anything else → the LIVE project through live-db.mjs (a key,
+  // no emulator; the report only reads; apply needs --plan and --confirm).
+  // (The switch-over test sets OOT_LIVE_TOOL_TEST=1 to take the live path against a local emulator.)
+  const demo = a.project && String(a.project).startsWith('demo-') && process.env.OOT_LIVE_TOOL_TEST !== '1';
+  let db, target;
+  if (demo) { if (!process.env.FIRESTORE_EMULATOR_HOST) throw new Error('run under firebase emulators:exec'); db = openDb(a.project); target = 'LOCAL EMULATOR ' + a.project; }
+  else {
+    if (!a.out || insideRepo(a.out)) throw new Error('Give --out <a folder outside this repository> for the report.');
+    if (cmd === 'apply' && (!a.plan || a.confirm !== `${a.project}/${a.band}`)) throw new Error(`apply needs --plan <the fingerprint the report printed> and --confirm "${a.project}/${a.band}"`);
+    ({ db, target } = openLiveDb(a.project));
+  }
+  const plan = await planRecovery(db, { bandId: a.band, manifest: JSON.parse(fs.readFileSync(expand(a.manifest), 'utf8')), final: JSON.parse(fs.readFileSync(expand(a.final), 'utf8')) });
+  plan.target = target; plan.fingerprint = recoveryFingerprint(plan);
+  if (a.out) { fs.mkdirSync(expand(a.out), { recursive: true }); fs.writeFileSync(path.join(expand(a.out), 'recovery.json'), JSON.stringify(plan, null, 1)); fs.writeFileSync(path.join(expand(a.out), 'recovery.md'), `Firebase: ${target}\nBack-port fingerprint: ${plan.fingerprint}\n\n` + recoveryMarkdown(plan)); }
   let applied = null;
-  if (cmd === 'apply') applied = await applyRecovery(db, a.project, plan);
-  else if (cmd !== 'report') throw new Error('report | apply');
-  console.log(JSON.stringify({ ...plan.counts, applied }));
+  if (cmd === 'apply') applied = await applyRecovery(db, a.project, plan, { live: !demo, confirmed: !demo, expectFingerprint: a.plan });
+  console.log(JSON.stringify({ target, ...plan.counts, fingerprint: plan.fingerprint, applied }));
 }
 if (isMain(import.meta.url)) main(process.argv.slice(2)).then(() => process.exit(0), (e) => { console.error(e.message); process.exit(1); });

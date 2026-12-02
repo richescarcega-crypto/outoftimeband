@@ -1,0 +1,91 @@
+#!/usr/bin/env node
+// Builds the page to PUBLISH at the usual address (switch-over step 8) into production/dist/. Builds only — it never
+// publishes; Rich copies dist/ to the GitHub Pages branch on the day (SWITCHOVER.md).
+//
+//   node production/build-live.mjs                → production/dist/ for the LIVE project (outoftimeband-27c19)
+//   node production/build-live.mjs --emulators --project demo-x [--firestore-port 8085 --auth-port 9099]
+//                                                 → the same page talking to local emulators (tests only)
+//
+// What changes from index.html (and nothing else):
+//   - the sign-in library (firebase-auth-compat.js) is loaded; r968 never needed it
+//   - accounts are on (window.OOT_ACCOUNTS = true)
+//   - every local script and stylesheet link gets ?v=<commit>, so no phone runs the new page with old cached files
+//     (GitHub Pages caches for 10 minutes) — and a meta tag names the commit
+// The live Firebase config, push (OneSignal) and the push worker stay exactly as r968 has them.
+// Refuses: uncommitted changes to the app files (the build must be a known commit), a missing live config, or a
+// stray staging/demo project in the page.
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
+import { isMain } from '../workspace-proof/migration/is-main.mjs';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(__dirname, '..');
+export const LIVE_PROJECT = 'outoftimeband-27c19';
+const EXCLUDE = new Set(['.git', '.github', 'docs', 'tests', 'workspace-proof', 'functions', 'staging', 'production', 'node_modules', '.firebaserc', 'firebase.json', 'CLAUDE.md', 'README.md']);
+
+function replaceOnce(html, search, replacement, label) {
+  const n = html.split(search).length - 1;
+  if (n !== 1) throw new Error(`expected exactly one ${label}, found ${n}`);
+  return html.replace(search, replacement);
+}
+
+/** The commit the build is made from, and whether app files differ from it. */
+export function buildCommit(root = ROOT) {
+  const sha = execFileSync('git', ['-C', root, 'rev-parse', '--short=7', 'HEAD'], { encoding: 'utf8' }).trim();
+  const dirty = execFileSync('git', ['-C', root, 'status', '--porcelain', '--', '.', ':!docs', ':!workspace-proof', ':!staging', ':!production', ':!tests', ':!functions'], { encoding: 'utf8' }).trim();
+  return { sha, dirty };
+}
+
+/** Pure: the published page from index.html. */
+export function transformLive(src, { version, emulators = null } = {}) {
+  if (!/^[0-9a-f]{7,40}$/.test(version || '')) throw new Error('version must be a commit id');
+  let html = src;
+  const cfgAt = html.indexOf('const firebaseConfig = {'), cfg = html.slice(cfgAt, html.indexOf('};', cfgAt));
+  if (cfgAt < 0 || !cfg.includes(LIVE_PROJECT) || /staging|demo-/.test(cfg)) throw new Error('index.html\'s firebaseConfig is not the live project only');
+  html = replaceOnce(html, '<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>',
+    '<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>\n<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>', 'Firestore SDK tag');
+  html = replaceOnce(html, 'var db = firebase.firestore();', [
+    'var db = firebase.firestore();',
+    '// PUBLISHED BUILD ' + version + ' — accounts on (production/build-live.mjs).',
+    'window.OOT_ACCOUNTS = true;',
+    emulators ? `db.useEmulator('127.0.0.1', ${Number(emulators.firestorePort)}); firebase.auth().useEmulator('http://127.0.0.1:${Number(emulators.authPort)}', { disableWarnings: true }); // TEST BUILD ONLY` : ''
+  ].join('\n'), 'Firestore init line');
+  let stamped = 0;
+  html = html.replace(/(<(?:script[^>]*\ssrc|link[^>]*\shref)=")((?!https?:|\/\/|data:)[^"?#]+\.(?:js|css))(")/g, (m, a, file, z) => { stamped++; return a + file + '?v=' + version + z; });
+  if (stamped < 20) throw new Error('expected the app\'s script and style links to version, found ' + stamped);
+  html = replaceOnce(html, '</head>', '<meta name="oot-build" content="' + version + '">\n</head>', 'head end');
+  if (emulators) {
+    if (!/^demo-/.test(emulators.projectId)) throw new Error('emulator builds use a demo- project');
+    html = html.split(LIVE_PROJECT).join(emulators.projectId);
+  }
+  return { html, stamped };
+}
+
+export function buildLive({ out = path.join(__dirname, 'dist'), emulators = null, allowDirty = false } = {}) {
+  const { sha, dirty } = buildCommit();
+  if (dirty && !allowDirty) throw new Error('uncommitted changes to the app — commit first, so the published page is a known version:\n' + dirty);
+  const { html, stamped } = transformLive(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), { version: sha, emulators });
+  fs.rmSync(out, { recursive: true, force: true });
+  fs.mkdirSync(out, { recursive: true });
+  for (const name of fs.readdirSync(ROOT)) {
+    if (EXCLUDE.has(name) || name.startsWith('.') || name === 'index.html') continue;
+    if (/\.(md|log)$/i.test(name)) continue;
+    fs.cpSync(path.join(ROOT, name), path.join(out, name), { recursive: true });
+  }
+  fs.writeFileSync(path.join(out, 'index.html'), html);
+  fs.writeFileSync(path.join(out, 'BUILD.txt'), `Built from ${sha}${dirty ? ' (TEST BUILD with uncommitted changes)' : ''}${emulators ? ' for local emulators (' + emulators.projectId + ') — NOT for publishing' : ' for ' + LIVE_PROJECT}\n`);
+  return { out, sha, stamped, dirty: !!dirty };
+}
+
+if (isMain(import.meta.url)) {
+  const args = process.argv.slice(2);
+  const opt = (n, d) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : d; };
+  const emulators = args.includes('--emulators') ? { projectId: opt('--project', 'demo-oot-workspace'), firestorePort: opt('--firestore-port', 8085), authPort: opt('--auth-port', 9099) } : null;
+  try {
+    const r = buildLive({ emulators, allowDirty: !!emulators && args.includes('--allow-dirty'), out: opt('--out', undefined) });
+    console.log(`Built ${r.out} from ${r.sha} — ${r.stamped} script/style links versioned (?v=${r.sha}); accounts on; ${emulators ? 'EMULATORS (' + emulators.projectId + '), not for publishing' : 'Firebase: ' + LIVE_PROJECT}.`);
+    console.log('Nothing was published.');
+  } catch (e) { console.error('production build: ' + e.message); process.exit(1); }
+}

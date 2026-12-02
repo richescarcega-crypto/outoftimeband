@@ -1,0 +1,184 @@
+// SWITCH-OVER DRY RUN, end to end, in the order of SWITCHOVER.md — against a local Firestore emulator standing in
+// for the live project (r968's collections and the new band live side by side, as in production).
+//   2. lock r968 (the locked rules)  →  3. final export  →  4. verify  →  5. dry-run the copy  →  6. confirm
+//   →  7. live copy  →  repeat-safe rerun  →  a band edit is never overwritten  →  rollback report (read-only).
+// The tools run as Rich will run them (node … on the command line), through their live path (live-db.mjs).
+//
+// Shortcuts a customer can't take (named, per CLAUDE.md):
+//  - OOT_LIVE_TOOL_TEST=1 lets the live tools use the local emulator with no service-account key (live-db.mjs and
+//    export-production.mjs refuse it otherwise; SW-U1 and SW1 prove the refusals).
+//  - SEEDED: the fictional r968 data (representative-r968.mjs) is loaded straight into r968's collections, and the
+//    band "Out of Time" and its owner are written directly (on the day, Rich creates the band in the app).
+//  - A band edit "in the new app" is written directly with the Admin SDK.
+//  - The r968 phone's write while locked is a rules-unit-testing client with no sign-in, as r968 has none.
+// Run with: npm run test:switchover
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
+import { doc, getDoc, setDoc, addDoc, collection } from 'firebase/firestore';
+import { representativeR968 } from '../migration/representative-r968.mjs';
+import { loadSource } from '../migration/migrate-r968.mjs';
+import { exportTree, exportRootCollections } from '../migration/store.mjs';
+import { openLiveDb } from '../migration/live-db.mjs';
+import { buildRules, R968_LIVE_COLLECTIONS } from '../../production/build-rules.mjs';
+import { loadRules } from '../browser/emulator-helpers.mjs';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const MIG = path.join(__dirname, '..', 'migration');
+const PROJECT = 'demo-oot-workspace';
+const BAND = 'out-of-time-sw';
+const OWNER_UID = 'rich-uid-sw';
+if (!/^(127\.0\.0\.1|localhost):\d+$/.test(process.env.FIRESTORE_EMULATOR_HOST || '')) throw new Error('run under firebase emulators:exec (npm run test:switchover)');
+const PRIV = fs.mkdtempSync(path.join(os.tmpdir(), 'oot-private-sw-'));   // "~/oot-private" on Rich's PC: outside the repo
+const TEST_ENV = { ...process.env, OOT_LIVE_TOOL_TEST: '1' }; delete TEST_ENV.GOOGLE_APPLICATION_CREDENTIALS;
+const run = (script, args, env = TEST_ENV) => { const r = spawnSync(process.execPath, [path.join(MIG, script), ...args], { env, encoding: 'utf8', timeout: 180000 }); return { code: r.status, out: (r.stdout || '') + (r.stderr || '') }; };
+const fp = (out) => (/Plan fingerprint: ([0-9a-f]{16})/.exec(out) || [])[1];
+const counts = (out) => { const m = /New (\d+) · updated (\d+) · removed (\d+) · unchanged (\d+) · conflicts (\d+)/.exec(out); return m ? { creates: +m[1], updates: +m[2], deletes: +m[3], unchanged: +m[4], conflicts: +m[5] } : null; };
+
+let testEnv, db;
+const SNAP = representativeR968({ today: new Date(2026, 11, 5) });
+before(async () => {
+  testEnv = await initializeTestEnvironment({ projectId: PROJECT, firestore: { rules: buildRules('open') } });
+  await testEnv.clearFirestore();
+  process.env.OOT_LIVE_TOOL_TEST = '1';
+  db = openLiveDb(PROJECT).db;
+});
+after(async () => { if (testEnv) await testEnv.cleanup(); });
+const r968Now = () => exportRootCollections(db, R968_LIVE_COLLECTIONS);
+
+test('SW1 the whole switch-over in order, on a stand-in for the live project: lock, export, verify, dry run, confirm, copy, rerun, rollback report', async () => {
+  // Before: r968 in use (SEEDED), the open rules; the band exists (SEEDED: Rich creates it in the app).
+  await loadSource(db, SNAP);
+  await db.doc(`bands/${BAND}`).set({ bandId: BAND, name: 'Out of Time', ownerUid: OWNER_UID, createdAt: Date.now(), createdBy: OWNER_UID });
+  await db.doc(`bands/${BAND}/memberships/${OWNER_UID}`).set({ uid: OWNER_UID, memberId: OWNER_UID, role: 'owner', status: 'active', displayName: 'Rich', joinedAt: Date.now() });
+  await db.doc(`bands/${BAND}/members/${OWNER_UID}`).set({ name: 'Rich', inst: 'Guitar', color: '#4a9eff', status: 'active', order: 0, role: 'owner', uid: OWNER_UID });
+  const phone = testEnv.unauthenticatedContext().firestore();   // an r968 phone: no sign-in
+  await assertSucceeds(addDoc(collection(phone, 'messages'), { text: 'Before the freeze', from: 'Amy', ts: Date.now() }));
+  const beforeLock = await r968Now();
+
+  // 2. LOCK r968: the locked rules. r968 phones can still read, can't add or change anything. The band rules are unchanged.
+  await loadRules(buildRules('locked'));
+  for (const c of ['messages', 'events', 'setlists', 'pay', 'members']) {
+    await assertFails(addDoc(collection(phone, c), { text: 'Typed after the freeze', ts: Date.now() }));
+  }
+  const anyMsg = Object.keys(beforeLock.messages)[0];
+  await assertSucceeds(getDoc(doc(phone, 'messages', anyMsg)));
+  await assertFails(setDoc(doc(phone, 'messages', anyMsg), { text: 'edited after the freeze' }));
+  await assertFails(getDoc(doc(phone, `bands/${BAND}`)), 'band data still needs a member');
+  assert.deepEqual(await r968Now(), beforeLock, 'nothing reached r968 after the lock');
+
+  // 3. FINAL EXPORT (read-only; still works while locked).
+  const exportFile = path.join(PRIV, 'r968-export-final.json');
+  let r = run('export-production.mjs', ['--project', PROJECT, '--out', exportFile], { ...TEST_ENV, OOT_R968_EXPORT: 'read-only' });
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /Firebase: LOCAL EMULATOR \(test\) demo-oot-workspace — reading only/);
+  const exported = JSON.parse(fs.readFileSync(exportFile, 'utf8'));
+  assert.equal(Object.keys(exported.collections.messages).length, Object.keys(beforeLock.messages).length, 'every message, including the last one before the freeze');
+  assert.ok(Object.values(exported.collections.messages).some((m) => m.text === 'Before the freeze'));
+
+  // 4. VERIFY.
+  r = run('verify-export.mjs', [exportFile]);
+  assert.equal(r.code, 0, r.out);
+  assert.doesNotMatch(r.out, /FAIL/);
+
+  // 5. DRY RUN (the default): nothing written, a plan fingerprint and an audit report naming the project.
+  const out = path.join(PRIV, 'switchover');
+  const manifest = path.join(PRIV, 'live-manifest.json');
+  const base = ['--project', PROJECT, '--band', BAND, '--snapshot', exportFile, '--manifest', manifest, '--out', out];
+  const bandBefore = await exportTree(db, `bands/${BAND}`);
+  r = run('live-copy.mjs', base);
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /DRY RUN \(nothing written\)/);
+  assert.match(r.out, /Firebase: LOCAL EMULATOR \(test\) demo-oot-workspace/);
+  assert.match(r.out, /Band: Out of Time \(out-of-time-sw\) · owner Rich/);
+  const plan1 = fp(r.out), c1 = counts(r.out);
+  assert.ok(plan1 && c1.creates > 50 && c1.conflicts === 0, r.out);
+  assert.deepEqual(await exportTree(db, `bands/${BAND}`), bandBefore, 'the dry run wrote nothing to the band');
+  assert.ok(!fs.existsSync(manifest), 'and no manifest');
+  // 6. CONFIRM: the audit report Rich reads.
+  const md = fs.readdirSync(out).filter((f) => /^live-copy-dryrun-.*\.md$/.test(f));
+  assert.equal(md.length, 1);
+  const report = fs.readFileSync(path.join(out, md[0]), 'utf8');
+  for (const want of ['**Firebase:** LOCAL EMULATOR (test) demo-oot-workspace', 'Out of Time (`out-of-time-sw`)', 'r968-export-final.json', 'Plan fingerprint:** `' + plan1 + '`',
+    '### New, by collection', '- events:', '- messages:', '## Problems to review', '## Payouts whose split is not on record', `--apply --plan ${plan1} --confirm "${PROJECT}/${BAND}"`]) assert.ok(report.includes(want), 'audit report has: ' + want + '\n' + report);
+  const audit = JSON.parse(fs.readFileSync(path.join(out, md[0].replace(/\.md$/, '.json')), 'utf8'));
+  assert.equal(audit.plan.creates, c1.creates); assert.equal(audit.written, null);
+  assert.equal(audit.snapshot.documents.messages, Object.keys(exported.collections.messages).length);
+
+  // 7. LIVE COPY — refused without the typed confirmation, refused with a stale fingerprint, written with both.
+  r = run('live-copy.mjs', [...base, '--apply', '--plan', plan1]);
+  assert.equal(r.code, 2, r.out); assert.match(r.out, /--confirm "demo-oot-workspace\/out-of-time-sw"/);
+  r = run('live-copy.mjs', [...base, '--apply', '--plan', '0000000000000000', '--confirm', `${PROJECT}/${BAND}`]);
+  assert.equal(r.code, 1, r.out); assert.match(r.out, /changed|fingerprint/i);
+  assert.deepEqual(await exportTree(db, `bands/${BAND}`), bandBefore, 'a refused copy writes nothing');
+  r = run('live-copy.mjs', [...base, '--apply', '--plan', plan1, '--confirm', `${PROJECT}/${BAND}`]);
+  assert.equal(r.code, 0, r.out); assert.match(r.out, /APPLIED/);
+  const after1 = await exportTree(db, `bands/${BAND}`);
+  assert.ok(Object.keys(after1).length >= Object.keys(bandBefore).length + c1.creates - 1, 'the plan was written');
+  assert.ok(fs.existsSync(manifest), 'the manifest is kept outside the repo');
+  assert.ok(fs.readdirSync(out).some((f) => /^live-copy-applied-.*\.md$/.test(f)), 'an audit report of what was written');
+  assert.deepEqual(await r968Now(), beforeLock, 'the copy only read r968');
+
+  // REPEAT-SAFE: the dry run again shows nothing to do; applying it writes nothing new and duplicates nothing.
+  r = run('live-copy.mjs', base);
+  const c2 = counts(r.out), plan2 = fp(r.out);
+  assert.deepEqual([c2.creates, c2.updates, c2.deletes, c2.conflicts], [0, 0, 0, 0], r.out);
+  assert.ok(c2.unchanged >= c1.creates - 1);
+  r = run('live-copy.mjs', [...base, '--apply', '--plan', plan2, '--confirm', `${PROJECT}/${BAND}`]);
+  assert.equal(r.code, 0, r.out);
+  assert.deepEqual(await exportTree(db, `bands/${BAND}`), after1, 'a second copy changes nothing');
+
+  // A band edit in the new app (moved gig) is never overwritten by a later copy: listed as a conflict.
+  const evPath = Object.keys(after1).find((p) => new RegExp(`^bands/${BAND}/events/[^/]+$`).test(p) && after1[p].type === 'gig');
+  await db.doc(evPath).update({ venue: 'The Moved Venue' });
+  r = run('live-copy.mjs', base);
+  const c3 = counts(r.out);
+  assert.equal(c3.conflicts, 1, r.out); assert.equal(c3.creates + c3.updates + c3.deletes, 0, r.out);
+  r = run('live-copy.mjs', [...base, '--apply', '--plan', fp(r.out), '--confirm', `${PROJECT}/${BAND}`]);
+  assert.equal(r.code, 0, r.out);
+  assert.equal((await db.doc(evPath).get()).data().venue, 'The Moved Venue', 'the band\'s edit stands');
+
+  // ROLLBACK REPORT (live path): reads only, names the project, prints a back-port fingerprint; writing needs both.
+  const rec = path.join(PRIV, 'recovery');
+  const recArgs = ['--project', PROJECT, '--band', BAND, '--manifest', manifest, '--final', exportFile, '--out', rec];
+  r = run('recover-r968.mjs', ['report', ...recArgs]);
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /LOCAL EMULATOR \(test\) demo-oot-workspace/);
+  const recFp = JSON.parse(r.out.split('\n').find((l) => l.startsWith('{"target"'))).fingerprint;
+  assert.match(fs.readFileSync(path.join(rec, 'recovery.md'), 'utf8'), new RegExp('Firebase: LOCAL EMULATOR \\(test\\) demo-oot-workspace\\nBack-port fingerprint: ' + recFp));
+  assert.deepEqual(await r968Now(), beforeLock, 'the report wrote nothing to r968');
+  r = run('recover-r968.mjs', ['apply', ...recArgs]);
+  assert.equal(r.code, 1, r.out); assert.match(r.out, /--confirm/);
+  r = run('recover-r968.mjs', ['report', ...recArgs.slice(0, -1), path.join(__dirname, '..', '..', 'docs', 'rec')]);
+  assert.equal(r.code, 1, r.out); assert.match(r.out, /outside this repository/);
+  r = run('recover-r968.mjs', ['apply', ...recArgs, '--plan', '0000000000000000', '--confirm', `${PROJECT}/${BAND}`]);
+  assert.equal(r.code, 1, r.out); assert.match(r.out, /changed since the report/);
+  assert.deepEqual(await r968Now(), beforeLock, 'a refused back-port writes nothing');
+  r = run('recover-r968.mjs', ['apply', ...recArgs, '--plan', recFp, '--confirm', `${PROJECT}/${BAND}`]);
+  assert.equal(r.code, 0, r.out);
+  const back = await r968Now();
+  assert.equal(Object.values(back.events).filter((e) => e.venue === 'The Moved Venue').length, 1, 'the moved gig went back to r968, and only that');
+
+  // Rollback also reopens r968: the open rules let its phones write again.
+  await loadRules(buildRules('open'));
+  await assertSucceeds(addDoc(collection(phone, 'messages'), { text: 'Back on the old app', ts: Date.now() }));
+});
+
+test('SW2 without the test switch the live tools refuse the emulator, and with no key they refuse the live project', async () => {
+  const env = { ...process.env }; delete env.OOT_LIVE_TOOL_TEST; delete env.GOOGLE_APPLICATION_CREDENTIALS;
+  const snap = path.join(PRIV, 'any.json'); fs.writeFileSync(snap, JSON.stringify({ collections: { members: { 1: { id: 1 } } } }));
+  const args = ['--band', BAND, '--snapshot', snap, '--manifest', path.join(PRIV, 'm2.json'), '--out', path.join(PRIV, 'o2')];
+  let r = run('live-copy.mjs', ['--project', PROJECT, ...args], env);
+  assert.equal(r.code, 2, r.out); assert.match(r.out, /FIRESTORE_EMULATOR_HOST is set/);
+  const noEmu = { ...env }; delete noEmu.FIRESTORE_EMULATOR_HOST;
+  r = run('live-copy.mjs', ['--project', 'outoftimeband-27c19', ...args], noEmu);
+  assert.equal(r.code, 2, r.out); assert.match(r.out, /GOOGLE_APPLICATION_CREDENTIALS/);
+  r = run('export-production.mjs', ['--project', PROJECT, '--out', path.join(PRIV, 'x.json')], { ...env, OOT_R968_EXPORT: 'read-only' });
+  assert.equal(r.code, 2, r.out);
+  assert.ok(!fs.existsSync(path.join(PRIV, 'o2')), 'refused before writing anything');
+});

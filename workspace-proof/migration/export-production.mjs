@@ -11,6 +11,8 @@
 //    "Cloud Datastore Viewer" role, so even a mistake here can't write;
 //  - FIRESTORE_EMULATOR_HOST must NOT be set (this is not the emulator tool);
 //  - --out must be outside this Git checkout and must not exist yet (no accidental commit, no overwrite).
+// The switch-over test (test/switchover.emulator.test.mjs) runs this same script against a local emulator with
+// OOT_LIVE_TOOL_TEST=1 (no key, emulator only — the same rule as live-db.mjs); every other guard still applies.
 // The code below only calls .get(). It writes one local file (owner-only permissions) and prints counts, never contents.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -30,11 +32,15 @@ const expand = (p) => (p && p.startsWith('~') ? path.join(os.homedir(), p.slice(
 /** Every refusal, before anything connects. Returns [] when it may run. */
 export function refusals(env, args) {
   const out = [];
+  const test = env.OOT_LIVE_TOOL_TEST === '1';
+  if (test && !/^(127\.0\.0\.1|localhost|\[::1\]):\d+$/.test(env.FIRESTORE_EMULATOR_HOST || '')) out.push('OOT_LIVE_TOOL_TEST is set but no local emulator: refusing.');
   if (env.OOT_R968_EXPORT !== 'read-only') out.push('Set OOT_R968_EXPORT=read-only to confirm this is a read-only export.');
-  if (!env.GOOGLE_APPLICATION_CREDENTIALS) out.push('Set GOOGLE_APPLICATION_CREDENTIALS to the read-only service-account key (see EXPORT-R968.md).');
-  else if (!fs.existsSync(expand(env.GOOGLE_APPLICATION_CREDENTIALS))) out.push('The key file named in GOOGLE_APPLICATION_CREDENTIALS doesn\'t exist.');
-  if (env.FIRESTORE_EMULATOR_HOST) out.push('FIRESTORE_EMULATOR_HOST is set: this script reads the real project; use migrate-r968.mjs for emulators.');
-  if (!args.project || String(args.project).startsWith('demo-')) out.push('Give --project <the production project id>.');
+  if (!test) {
+    if (!env.GOOGLE_APPLICATION_CREDENTIALS) out.push('Set GOOGLE_APPLICATION_CREDENTIALS to the read-only service-account key (see EXPORT-R968.md).');
+    else if (!fs.existsSync(expand(env.GOOGLE_APPLICATION_CREDENTIALS))) out.push('The key file named in GOOGLE_APPLICATION_CREDENTIALS doesn\'t exist.');
+    if (env.FIRESTORE_EMULATOR_HOST) out.push('FIRESTORE_EMULATOR_HOST is set: this script reads the real project; use migrate-r968.mjs for emulators.');
+  }
+  if (!args.project || args.project === true || (!test && String(args.project).startsWith('demo-'))) out.push('Give --project <the production project id>.');
   const o = expand(args.out);
   if (!o) out.push('Give --out <file outside this repository>, e.g. ~/oot-private/r968-export-2026-12-05.json');
   else {
@@ -54,8 +60,10 @@ async function main(argv) {
   if (no.length) { console.error('Not exporting:\n - ' + no.join('\n - ')); process.exit(2); }
   const require = createRequire(path.join(REPO, 'functions', 'package.json'));
   const admin = require('firebase-admin');
-  process.env.GOOGLE_APPLICATION_CREDENTIALS = expand(process.env.GOOGLE_APPLICATION_CREDENTIALS);
-  const app = admin.initializeApp({ credential: admin.credential.applicationDefault(), projectId: a.project }, 'r968-readonly-export');
+  const test = process.env.OOT_LIVE_TOOL_TEST === '1';
+  if (!test) process.env.GOOGLE_APPLICATION_CREDENTIALS = expand(process.env.GOOGLE_APPLICATION_CREDENTIALS);
+  const app = admin.initializeApp(test ? { projectId: a.project } : { credential: admin.credential.applicationDefault(), projectId: a.project }, 'r968-readonly-export');
+  console.log('Firebase: ' + (test ? 'LOCAL EMULATOR (test) ' : 'LIVE PROJECT ') + a.project + ' — reading only.');
   const db = app.firestore();
   const plain = (v) => {
     if (v instanceof admin.firestore.Timestamp) return { __ts: v.toMillis() };
