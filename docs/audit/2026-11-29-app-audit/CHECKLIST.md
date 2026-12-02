@@ -2320,3 +2320,48 @@ The migrated rehearsal band lives in local emulators, so the phone checks are th
 2. Scroll part-way, open an event, press **Back**. The same selection and the same place in the list.
 3. Phone Settings → Display → **Font size** a few steps larger → back to Agenda. The label still reads in full, on its own line right above the list if needed.
 4. **⋮ → Share band schedule.** The preview lists only the selected gigs and rehearsals, no personal appointments.
+
+## Original-band upgrade first; Songs, Calendar and setlists alongside (MIG-15+, SONG-*, CALM-*, 2026-12-02)
+
+**Rich's next action:** the read-only export (EXPORT-R968.md, steps 1–7, about 20 minutes).
+- `verify-export.mjs` checks it worked without showing its contents (EXP-U3).
+- Every result below used **representative records**. None used an actual offline export yet.
+
+**Fixed or built:**
+- **MIG-15 Open r968 rehearsal votes** now move as the band's proposals, with each member's yes/maybe/no, the proposer and the notes (focus, songs). Reminders resume 10 hours after the move. Closed ones are archived.
+  - *Proof:* MAP-U6; MIG3 (Rich sees "Extra rehearsal", open; the canceled one isn't listed).
+- **MIG-16 Former members** (not on r968's built-in six) move as "left the band": their messages keep their name, and they're not in pay splits or votes. A sender with no member record shows as "Former member N" and is reported for Rich to name.
+  - *Proof:* MAP-U6; MIG3 (Lee's message under Lee's name).
+- **MIG-17 Older flyers:** a past gig's r968 flyer reads VIEW FLYER on its day card.
+  - *Proof:* MIG3.
+- **SONG-1 The approved Songs workflow** (private bands):
+  - the title opens Song details; the album art plays YouTube;
+  - Song details leads with the band's key, BPM, lead vocal and length; ▶ the exact practice recording (or "No practice recording yet"); ♪ Lyrics;
+  - band notes and my notes stay separate;
+  - ＋ Add to setlist…: the next gig's setlist first; songs already in a setlist are marked;
+  - ＋ Add to rehearsal…: upcoming rehearsals, with an optional cue for that rehearsal;
+  - Setlists (expanded and editor) and a rehearsal's Songs open the same Song details. Back closes it and leaves that place exactly as it was.
+  - *Proof:* BAND1; SR1 (Lyrics from Song details, back to the same search and row).
+- **SONG-2 The rehearsal cue:** a rehearsal's Songs show each song (tap for Song details) and its cue, e.g. "Cue: Work on the ending", to every musician.
+  - *Proof:* BAND1 (Dana).
+- **CALM-1 Calendar ⋮** has one Rehearsal proposals entry (**+ New proposal** inside, for those who can propose) and one Share band schedule.
+  - *Proof:* RF1, RM1, IX1.
+- **CALM-2 Share band schedule follows where you are.**
+  - From Month, it starts with the month on screen (its band dates, earlier days included).
+  - From Agenda, it follows the Filter.
+  - Never personal appointments.
+  - *Proof:* AG1.
+- **SET-P1 / SET-P2 (closed):** an unsaved reorder survives removing a song (🗑, now labelled for screen readers) and a bandmate's edit arriving. Their new song goes at the end; Save order saves what you see.
+  - *Proof:* BAND1 (two phones).
+- **SONG-3 The rehearsal's song names** are 16 px tap targets.
+
+**Decisions for Rich** (MIGRATION §10):
+- announcements and song votes: retire, or rebuild for private bands;
+- whether members' addresses and birthdays should be leaders-only.
+
+### Galaxy walkthrough (about 5 minutes, practice band on staging)
+1. **Songs** → tap a song's **title**: Song details shows key, BPM, lead vocal and length, plus Practice recording and Lyrics. Tap its **album art** in the list: YouTube.
+2. Song details → **＋ Add to rehearsal…** → type a cue → pick a rehearsal. Then **＋ Add to setlist…** → pick the gig's setlist. Press Back: the Songs list is where you left it.
+3. **Calendar** → the rehearsal → Rehearsal Details: the song with its **Cue**. Tap the song: Song details. Back: still on the rehearsal.
+4. **Calendar ⋮**: **Rehearsal proposals** (with **+ New proposal** inside) and **Share band schedule**. From Month, the share starts with this month.
+5. **Setlists** → the gig's setlist ⋮ → **Reorder songs** → drag one, then 🗑 another. Your order stays. **Save order**.

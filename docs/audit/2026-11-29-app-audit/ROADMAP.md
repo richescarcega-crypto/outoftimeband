@@ -1114,3 +1114,25 @@ Built on `claude/peaceful-maxwell-hw7kjr`. Local emulators, fictional people. De
   - the cutover window;
   - deploying.
 - **2026-12-02 (later): Agenda** has one Filter button and a bottom panel, Share band schedule only in Calendar ⋮, and a ticket and microphone everywhere (CHECKLIST AGF-*, proof AG1). **Needs Rich:** the Galaxy acceptance check, at normal and larger text.
+
+## 23. The original band's upgrade first; Songs, Calendar and setlists alongside (2026-12-02)
+- **Primary:** Rich's read-only export → the offline rehearsal on his real history (EXPORT-R968.md).
+- **Done on representative records:**
+  - open votes, former members and older flyers move;
+  - payouts keep their splits;
+  - contacts and important dates are reachable;
+  - the record-by-record comparison (MIGRATION §10).
+- **Done alongside:**
+  - the Songs workflow (Song details, Add to setlist/rehearsal, the cue);
+  - Calendar ⋮ (one Proposals entry, one Share; Month share uses the month on screen);
+  - the Agenda Filter;
+  - the setlist reorder fixes;
+  - BAND1 in both roles.
+- **Needs Rich:**
+  - the export;
+  - `--roster-since`;
+  - the identity option;
+  - announcements and song votes (retire or rebuild);
+  - address and birthday visibility;
+  - the cutover window;
+  - deploying the staging candidate.

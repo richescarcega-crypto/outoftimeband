@@ -92,10 +92,11 @@ test('BAND1 a leader finds a song, checks the version, adds it to a rehearsal wi
   // The gig's setlist, made from its Calendar card (ADD SETLIST).
   await openDay(page, 1, 14);
   await page.click('#cal-drawer .r633-setlist-pill');
-  await page.waitForSelector('#r636-setlist-name');
-  await page.fill('#r636-setlist-name', 'Harbor Night set');
-  await page.click('#r636-create-save');
-  await page.waitForTimeout(1200);
+  await page.waitForSelector('#app-prompt-input', { state: 'visible' });   // "Create linked setlist"
+  await page.fill('#app-prompt-input', 'Harbor Night set');
+  await page.click('#app-prompt-ok');
+  await waitForToast(page, (t) => t.text === 'Linked setlist created');
+  await page.waitForSelector('.setlist-expanded-panel, #se', { timeout: 10000 }).catch(() => {});
   await J.closeOverlays(page);
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
   const setlistId = () => listDocs(testEnv, `bands/${B}/setlists`).then((d) => Object.entries(d).find(([, s]) => s.name === 'Harbor Night set')[0]);
