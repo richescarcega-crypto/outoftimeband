@@ -25587,6 +25587,44 @@ function _ootFlyerVenue(det, f){
   var p = _ootVenueDocCache[key] || (_ootVenueDocCache[key] = _ootBandScopedCollection('venues').doc(id).get().then(function(s){ var v = s.exists ? Object.assign({ id: s.id }, s.data()) : null; _ootVenueResolved[key] = v; return v; }, function(){ delete _ootVenueDocCache[key]; return null; }));
   return p.then(function(v){ return v && (!det || !det.venue || _ootVenueKey(v.name) === _ootVenueKey(det.venue)) ? v : null; });
 }
+/**
+ * One answer for every flyer button (Calendar day card, Gig Details): 'make' (no saved flyer), 'view' (a saved flyer,
+ * current with the gig) or 'update' (saved, but the gig changed since in a way the poster shows). Read from the saved
+ * flyer itself, so it is right straight after Save, after leaving and coming back, and after a reload.
+ */
+function _ootFlyerStateNow(ev){
+  var f = _ootFlyerCache[String(ev.id)];
+  if(!f) return 'make';
+  var r = _ootFlyerReviewReasons(ev);
+  return r && r.length ? 'update' : 'view';
+}
+function _ootFlyerLabel(state){ return ({ make: 'MAKE FLYER', view: 'VIEW FLYER', update: 'UPDATE FLYER' })[state] || 'MAKE FLYER'; }
+function _ootFlyerState(ev){
+  return _ootFlyerNeeds(ev).then(function(reasons){
+    var f = _ootFlyerCache[String(ev.id)];
+    return !f ? 'make' : (reasons && reasons.length ? 'update' : 'view');
+  }, function(){ return _ootFlyerCache[String(ev.id)] ? 'view' : 'make'; });
+}
+function _ootApplyFlyerLabel(btn, ev){
+  var set = function(st){
+    if(!btn || !document.body.contains(btn)) return;
+    var t = _ootFlyerLabel(st), lbl = btn.querySelector('.oot-flyer-label') || btn;
+    lbl.textContent = t;
+    btn.setAttribute('data-flyer-state', st);
+    btn.classList.toggle('r366-flyer-update', st === 'update');
+    btn.setAttribute('aria-label', st === 'update' ? 'Update flyer: it still shows the old details' : (st === 'view' ? 'View the saved flyer' : 'Make a flyer for this gig'));
+  };
+  set(_ootFlyerStateNow(ev));
+  _ootFlyerState(ev).then(set);
+}
+/** After Save or closing the flyer: every flyer button on screen shows the new state. */
+function _ootRefreshFlyerLabels(){
+  Array.prototype.forEach.call(document.querySelectorAll('[data-flyer-gig]'), function(btn){
+    var id = btn.getAttribute('data-flyer-gig');
+    var ev = (events || []).find(function(e){ return String(e.id) === String(id); });
+    if(ev) _ootApplyFlyerLabel(btn, ev);
+  });
+}
 function _ootFlyerNeeds(ev){
   var c = _ootFlyerCache[String(ev.id)];
   var calc = function(f){
@@ -33605,6 +33643,7 @@ function _ootFlyerDraw(){
 function _ootFlyerClose(){
   ['oot-flyer-panel', 'oot-flyer-share', 'oot-flyer'].forEach(function(id){ var e = document.getElementById(id); if(e) e.remove(); });
   _ootFly = null;
+  try { _ootRefreshFlyerLabels(); } catch(e){}
 }
 /** Reuse the last flyer for this venue: its style, artwork, framing and band lettering; this gig's date, time and place.
     Promotional lines (a message, cover, tickets, doors) are shown for review, unticked, before they carry forward. */
@@ -33778,6 +33817,7 @@ function _ootFlyerSave(){
       if(remember) window.OOT_MEDIA.setBranding(db, _ootBandIdNow(), { tagline: String(F.text.catch || '').replace(/\s+/g, ' ').trim().slice(0, 48) }, ME).catch(function(){});
       var wasRevision = !!(prev && F.revising);
       F.saved = doc; F.review = []; F.revising = null; F.reuse = null; F.carry = null; F.view = 'saved'; _ootFlyerCache[String(F.ev.id)] = doc;
+      try { _ootRefreshFlyerLabels(); } catch(e){}
       toast(prev ? (wasRevision ? 'Revised flyer saved — version ' + doc.version + ' (version ' + (prev.version || 1) + ' is kept). Share it so everyone has the new details.' : 'New flyer version saved — version ' + (prev.version || 1) + ' is kept') : 'Flyer saved', {tone:'success', duration: 4500});
       _ootFlyerDraw();
     });
@@ -39183,7 +39223,7 @@ function _r366OpenGigReadOnly(ev){
   html += '<div class="r366-gig-actions">';
   html += '<button type="button" id="r366-gig-map" class="r366-gig-action-btn">OPEN IN MAPS</button>';
   if(!d.flyerData){
-    html += '<button type="button" id="r366-gig-flyer" class="r366-gig-action-btn r366-gig-action-gold">MAKE FLYER</button>';
+    html += '<button type="button" id="r366-gig-flyer" class="r366-gig-action-btn r366-gig-action-gold" data-flyer-gig="' + _r366Esc(String(ev.id)) + '">' + (_ootIsBandMode() ? _ootFlyerLabel(_ootFlyerStateNow(ev)) : 'MAKE FLYER') + '</button>';
   }
   html += '</div>';
   if(d.flyerData){
@@ -39196,15 +39236,8 @@ function _r366OpenGigReadOnly(ev){
   if(mapBtn){ mapBtn.onclick = function(){ if(!mapText){ toast('No venue or address available', {tone:'error'}); return; } openInMaps(mapText); }; }
   var flyerBtn = document.getElementById('r366-gig-flyer');
   if(flyerBtn){ flyerBtn.onclick = function(){ _r380OpenFlyerFromGigDetail(ev); }; }
-  // Private bands: the button says what it will do — Make flyer, Open flyer, or Update flyer when the gig changed since.
-  if(flyerBtn && _ootIsBandMode()){
-    _ootFlyerNeeds(ev).then(function(reasons){
-      var f = _ootFlyerCache[String(ev.id)];
-      if(!document.body.contains(flyerBtn)) return;
-      if(reasons && reasons.length){ flyerBtn.textContent = 'UPDATE FLYER'; flyerBtn.classList.add('r366-flyer-update'); flyerBtn.setAttribute('aria-label', 'Update flyer: it still shows the old ' + _ootFlyerWhat(reasons)); }
-      else if(f) flyerBtn.textContent = 'OPEN FLYER';
-    });
-  }
+  // Private bands: the button says what it will do — Make flyer, View flyer, or Update flyer when the gig changed since.
+  if(flyerBtn && _ootIsBandMode()) _ootApplyFlyerLabel(flyerBtn, ev);
   var flyerCard = document.getElementById('r366-gig-flyer-card');
   if(flyerCard){ flyerCard.onclick = function(){ _r380OpenFlyerFromGigDetail(ev); }; }
   opM('gig-detail-modal');
@@ -39535,7 +39568,7 @@ function openGigSheet(ev){
     if(!hasSavedFlyer){
       var flyerBtn = document.createElement('button');
       flyerBtn.style.cssText = 'background:rgba(245,197,24,.12);border:1px solid #f5c518;border-radius:8px;padding:9px 12px;color:#f5c518;font-family:Russo One,sans-serif;font-size:11px;letter-spacing:1px;cursor:pointer;width:100%;margin-top:4px;margin-bottom:4px;display:inline-flex;align-items:center;justify-content:center;gap:8px;touch-action:manipulation;';
-      flyerBtn.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><path d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zM5 5h14v9.59l-3.29-3.3a1 1 0 0 0-1.42 0L10 15.59l-2.29-2.3a1 1 0 0 0-1.42 0L5 14.59V5z" fill="currentColor"/></svg><span>MAKE FLYER</span>';
+      flyerBtn.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><path d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zM5 5h14v9.59l-3.29-3.3a1 1 0 0 0-1.42 0L10 15.59l-2.29-2.3a1 1 0 0 0-1.42 0L5 14.59V5z" fill="currentColor"/></svg><span class="oot-flyer-label">'+(_ootIsBandMode() ? _ootFlyerLabel(_ootFlyerStateNow(ev)) : 'MAKE FLYER')+'</span>';
       flyerBtn.onclick = (function(_ev){ return function(){
         _r380OpenFlyerFromGigDetail(_ev);
       }; })(ev);
@@ -42351,7 +42384,7 @@ function _r633CalendarGigActionRowHtml(ev){
   var setLabel = sl ? (sl.name || 'Setlist') : 'ADD SETLIST';
   var setAccent = sl ? _slGradientForId(sl.id).stripe : '#4a9eff';
   return '<div class="r633-gig-action-row" style="display:flex;gap:8px;width:100%;margin-top:2px;">'+
-    '<button type="button" class="r633-gig-action-pill r633-flyer-pill" style="flex:1;min-width:0;background:rgba(245,197,24,.12);border:1px solid #f5c518;border-radius:8px;padding:8px 6px;color:#f5c518;font-family:Russo One,sans-serif;font-size:9.5px;letter-spacing:.7px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;touch-action:manipulation;">'+
+    '<button type="button" class="r633-gig-action-pill r633-flyer-pill" data-flyer-gig="'+_escAttr(ev.id)+'" style="flex:1;min-width:0;background:rgba(245,197,24,.12);border:1px solid #f5c518;border-radius:8px;padding:8px 6px;color:#f5c518;font-family:Russo One,sans-serif;font-size:9.5px;letter-spacing:.7px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;touch-action:manipulation;">'+
       '<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" focusable="false"><path d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zM5 5h14v9.59l-3.29-3.3a1 1 0 0 0-1.42 0L10 15.59l-2.29-2.3a1 1 0 0 0-1.42 0L5 14.59V5z" fill="currentColor"/></svg><span>MAKE FLYER</span></button>'+
     '<button type="button" class="r633-gig-action-pill r633-setlist-pill" style="flex:1;min-width:0;background:rgba(74,158,255,.12);border:1px solid '+setAccent+';border-radius:8px;padding:8px 6px;color:'+setAccent+';font-family:Russo One,sans-serif;font-size:9.5px;letter-spacing:.7px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;touch-action:manipulation;box-shadow:0 0 12px '+setAccent+'22;text-align:center;">'+
       '<span style="font-size:12px;line-height:1;">&#9835;</span><span style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">'+_r366Esc(setLabel)+'</span></button>'+
@@ -42361,7 +42394,7 @@ function _r633WireCalendarGigActions(card, ev){
   if(!card || !ev || ev.type !== 'gig') return;
   var flyer = card.querySelector('.r633-flyer-pill');
   var setlist = card.querySelector('.r633-setlist-pill');
-  if(flyer){ flyer.onclick = function(evt){ evt.stopPropagation(); if(typeof openFlyerForGig === 'function') openFlyerForGig(ev); }; }
+  if(flyer){ flyer.onclick = function(evt){ evt.stopPropagation(); if(typeof openFlyerForGig === 'function') openFlyerForGig(ev); }; if(_ootIsBandMode()) _ootApplyFlyerLabel(flyer, ev); }
   if(setlist){ setlist.onclick = function(evt){ evt.stopPropagation(); _r633OpenSetlistFromGig(ev.id); }; }
 }
 
