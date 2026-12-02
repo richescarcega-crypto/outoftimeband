@@ -49,7 +49,8 @@
     // `order` is the band's roster order (pay splits give leftover cents in this order).
     // `role` mirrors the membership (owner/admin/member/guest); profiles without one are members.
     return { id: String(docId), name: name, inst: d.inst || '', av: av, color: d.color || '#4a9eff', ph: '', em: '', addr: '', order: typeof d.order === 'number' ? d.order : 1e9, role: d.role || 'member', portraitAssetId: typeof d.portraitAssetId === 'string' ? d.portraitAssetId : '',
-      uid: typeof d.uid === 'string' ? d.uid : '', sample: d.sample === true, status: d.status || 'active' };
+      uid: typeof d.uid === 'string' ? d.uid : '', sample: d.sample === true, status: d.status || 'active',
+      r968Id: typeof d.r968Id === 'number' ? d.r968Id : null };   // moved from r968 (its member number)
   }
 
   function tsSeconds(m) {

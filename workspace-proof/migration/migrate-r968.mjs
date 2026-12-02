@@ -1,0 +1,138 @@
+#!/usr/bin/env node
+// r968 → private band migration (REHEARSAL TOOL — local emulators only).
+//
+//   node migrate-r968.mjs snapshot     --out snap.json                      representative r968 records (labelled)
+//   node migrate-r968.mjs load-source  --project demo-x --snapshot snap.json  put them in an emulator "r968" (stands in for production)
+//   node migrate-r968.mjs export       --project demo-x --out snap.json       read r968's root collections (read-only)
+//   node migrate-r968.mjs baseline     --project demo-y --band b --out base.json
+//   node migrate-r968.mjs migrate      --project demo-y --band b --snapshot snap.json --identity id.json --manifest man.json
+//                                      [--batch 25] [--images cache.json] [--home-frame 388x277] [--force]
+//   node migrate-r968.mjs restore      --project demo-y --band b --baseline base.json
+//
+// Every Firestore handle comes from store.openDb, which refuses anything but a loopback emulator and a
+// demo- project. Nothing here sends invitations, chat messages, e-mails or alerts: it writes documents
+// only, and none of the band's notification paths (Cloud Functions, push) run against the emulator.
+import fs from 'node:fs';
+import crypto from 'node:crypto';
+import { openDb, exportTree, exportRootCollections, restoreTree, commitOps, toPlain, diffTrees } from './store.mjs';
+import { mapR968, MOVED, ARCHIVED } from './map-r968.mjs';
+import { representativeR968, R968_MEMBERS, FAMILIAR } from './representative-r968.mjs';
+import { encodeR968Images, makeR968Flyer } from './images-r968.mjs';
+
+export const OOT_TAGLINE = 'Where Rock & Roll Meets the Dance Floor';
+export const R968_COLLECTIONS = [...MOVED, ...ARCHIVED];
+const hash = (v) => crypto.createHash('sha256').update(JSON.stringify(toPlain(v))).digest('hex').slice(0, 16);
+const pick = (o, keys) => { const r = {}; for (const k of keys) if (o && o[k] !== undefined) r[k] = o[k]; return r; };
+// Images are encoded once with the placeholder uploader 'OWNER'; the band's owner is recorded as uploader.
+const ownedBy = (d, uid) => { const r = { ...d }; for (const k of ['uploadedBy', 'createdBy', 'updatedBy']) if (r[k] === 'OWNER') r[k] = uid; return r; };
+const readJson = (f, d) => (f && fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : d);
+const writeJson = (f, v) => fs.writeFileSync(f, JSON.stringify(v, null, 1));
+
+export async function buildRepresentativeSnapshot(today = new Date()) {
+  const probe = representativeR968({ today });
+  const g = probe.collections.events[probe.meta.familiarGigId];
+  const d = new Date(g.date + 'T12:00:00');
+  const flyerData = await makeR968Flyer({ venue: FAMILIAR.venue, date: d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }), time: '8:00 PM' });
+  return representativeR968({ today, flyerData });
+}
+
+/** Stand-in for production r968: the snapshot's records in an emulator's root collections. */
+export async function loadSource(db, snap) {
+  const ops = [];
+  for (const [col, docs] of Object.entries(snap.collections)) for (const [id, data] of Object.entries(docs)) ops.push({ set: col + '/' + id, data });
+  await commitOps(db, ops);
+  return ops.length;
+}
+
+/**
+ * Copy a snapshot into a band. Safe to interrupt and rerun:
+ *  - every document has a fixed path, so a rerun rewrites the same documents (no duplicates);
+ *  - the manifest records what the last run wrote (path → hash). On the next run, a document the band has
+ *    changed since then (its hash differs) is a conflict: it is left alone and reported, unless --force;
+ *  - a document the last run wrote that the new snapshot no longer has (deleted in r968, or a stand-in
+ *    replaced by the musician's account) is removed — unless the band changed it.
+ */
+export async function migrate(db, o) {
+  const B = 'bands/' + o.bandId;
+  const band = await db.doc(B).get();
+  if (!band.exists) throw new Error(`band ${o.bandId} doesn't exist: the band's owner creates it in the app first`);
+  const bandName = o.bandName || band.data().name;
+  const ownerUid = band.data().ownerUid;
+  const identity = { ...(o.identity || {}) };
+  if (o.ownerR968Id != null && !identity[o.ownerR968Id]) identity[o.ownerR968Id] = ownerUid;   // the owner is always linked
+  const joinedRoster = {};
+  for (const uid of Object.values(identity)) { const s = await db.doc(`${B}/members/${uid}`).get(); if (s.exists) joinedRoster[uid] = s.data(); else throw new Error(`identity maps to ${uid}, who isn't in the band yet`); }
+  const images = o.images || { images: {}, mediaDocs: [] };
+  // Copied records carry the snapshot's time (not the clock), so a rerun of the same snapshot writes identical documents.
+  const at = o.at || Number(o.snapshot.meta && o.snapshot.meta.at) || 0;
+  const { ops, report } = mapR968(o.snapshot, { bandId: o.bandId, bandName, ownerR968Id: o.ownerR968Id, identity, joinedRoster,
+    images: images.images, mediaDocs: images.mediaDocs.map((m) => ({ ...m, data: ownedBy(m.data, identity[o.ownerR968Id]) })),
+    tagline: o.tagline, at });
+
+  const prev = o.manifest || { runs: [], written: {} };
+  const want = {}; for (const op of ops) want[op.set] = op;
+  const conflicts = [], deletes = [];
+  // What the band changed since the last copy (compared field by field with what that copy wrote).
+  const prevPaths = Object.keys(prev.written);
+  for (let i = 0; i < prevPaths.length; i += 200) {
+    const refs = prevPaths.slice(i, i + 200).map((p) => db.doc(p));
+    const snaps = refs.length ? await db.getAll(...refs) : [];
+    snaps.forEach((s, j) => {
+      const p = prevPaths[i + j], w = prev.written[p];
+      // Planned by an interrupted run but never confirmed written: not the band's change; write it now.
+      if (w.pending) { if (!want[p] && s.exists && hash(w.fields ? pick(s.data(), w.fields) : s.data()) === w.hash) deletes.push({ del: p }); return; }
+      const now = s.exists ? (w.fields ? pick(s.data(), w.fields) : s.data()) : null;
+      const changed = !s.exists || hash(now) !== w.hash;
+      if (changed && !o.force) { conflicts.push({ path: p, reason: s.exists ? 'changed in the app since the last copy' : 'deleted in the app since the last copy' }); delete want[p]; return; }
+      if (!want[p] && s.exists) deletes.push({ del: p });
+    });
+  }
+  const writes = Object.values(want);
+  const manifest = { runs: prev.runs.concat([{ at, startedAt: Date.now(), planned: writes.length, deletes: deletes.length, conflicts: conflicts.length, finished: false }]),
+    written: { ...prev.written } };
+  for (const d of deletes) delete manifest.written[d.del];
+  // Record what this run will write before writing it, so an interrupted run's next attempt knows the paths.
+  for (const op of writes) manifest.written[op.set] = op.merge ? { hash: hash(op.data), fields: Object.keys(op.data), pending: true } : { hash: hash(op.data), pending: true };
+  if (o.manifestFile) writeJson(o.manifestFile, manifest);
+  let batches = 0;
+  const all = [...deletes, ...writes];
+  await commitOps(db, all, async (n, done) => {
+    batches = n;
+    for (const op of all.slice(0, done)) if (op.set && manifest.written[op.set]) delete manifest.written[op.set].pending;
+    if (o.manifestFile) writeJson(o.manifestFile, manifest);
+    if (o.log) o.log(`committed batch ${n} (${done}/${deletes.length + writes.length})`);
+    if (o.stopAfterBatches && n >= o.stopAfterBatches) { const e = new Error('stopped on purpose after batch ' + n); e.stopped = true; throw e; }
+  }, o.batch || 400);
+  manifest.runs[manifest.runs.length - 1].finished = true;
+  manifest.runs[manifest.runs.length - 1].finishedAt = Date.now();
+  if (o.manifestFile) writeJson(o.manifestFile, manifest);
+  return { report, conflicts, deletes: deletes.length, writes: writes.length, batches, manifest };
+}
+
+// ── CLI ──
+async function main(argv) {
+  const [cmd, ...rest] = argv;
+  const a = {}; for (let i = 0; i < rest.length; i++) if (rest[i].startsWith('--')) { const k = rest[i].slice(2); a[k] = rest[i + 1] && !rest[i + 1].startsWith('--') ? rest[++i] : true; }
+  const log = (s) => console.log(s);
+  if (cmd === 'snapshot') { writeJson(a.out, await buildRepresentativeSnapshot()); return log('wrote ' + a.out); }
+  if (cmd === 'load-source') return log('loaded ' + await loadSource(openDb(a.project), readJson(a.snapshot)) + ' r968 documents');
+  if (cmd === 'export') { const snap = { meta: { kind: 'export of ' + a.project, at: Date.now() }, collections: await exportRootCollections(openDb(a.project), R968_COLLECTIONS) }; writeJson(a.out, snap); return log('wrote ' + a.out); }
+  if (cmd === 'baseline') { writeJson(a.out, await exportTree(openDb(a.project), 'bands/' + a.band)); return log('wrote ' + a.out); }
+  if (cmd === 'restore') { const r = await restoreTree(openDb(a.project), 'bands/' + a.band, readJson(a.baseline)); const d = diffTrees(await exportTree(openDb(a.project), 'bands/' + a.band), readJson(a.baseline)); return log(JSON.stringify({ ...r, matchesBaseline: d.same })); }
+  if (cmd === 'migrate') {
+    const db = openDb(a.project);
+    let images = readJson(a.images, null);
+    if (!images) {
+      const [w, h] = String(a['home-frame'] || '388x277').split('x').map(Number);
+      images = await encodeR968Images({ members: R968_MEMBERS, homeIndex: 9, homeFrame: { w, h }, ownerId: 'OWNER', at: 1 });
+      if (a.images) writeJson(a.images, images);
+    }
+    const r = await migrate(db, { bandId: a.band, snapshot: readJson(a.snapshot), identity: readJson(a.identity, {}), ownerR968Id: Number(a.owner || 3),
+      manifest: readJson(a.manifest, null), manifestFile: a.manifest, images, tagline: OOT_TAGLINE, batch: Number(a.batch) || 400,
+      stopAfterBatches: Number(a['stop-after']) || 0, force: !!a.force, log, at: Number(a.at) || undefined });
+    if (a.report) writeJson(a.report, r.report);
+    return log(JSON.stringify({ writes: r.writes, deletes: r.deletes, conflicts: r.conflicts, batches: r.batches }));
+  }
+  throw new Error('unknown command ' + cmd);
+}
+if (import.meta.url === 'file://' + process.argv[1]) main(process.argv.slice(2)).then(() => process.exit(0), (e) => { console.error(e.message); process.exit(e.stopped ? 3 : 1); });

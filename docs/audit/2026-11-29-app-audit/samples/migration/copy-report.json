@@ -1,0 +1,116 @@
+{
+ "partialAfterKill": {
+  "activity": 2,
+  "events": 6,
+  "flyers": 1,
+  "gigdetails": 1,
+  "invites": 1,
+  "members": 6,
+  "memberships": 2,
+  "r968Archive": 6
+ },
+ "afterRerun": {
+  "activity": 2,
+  "agendas": 1,
+  "branding": 1,
+  "contacts": 2,
+  "dms/messages": 3,
+  "events": 6,
+  "flyers": 1,
+  "gigdebriefs": 1,
+  "gigdetails": 4,
+  "invites": 1,
+  "library": 12,
+  "media": 8,
+  "mediaData": 18,
+  "members": 6,
+  "members/songNotes": 1,
+  "memberships": 2,
+  "messages": 8,
+  "pay": 2,
+  "r968Archive": 13,
+  "reactions": 2,
+  "setlists": 3,
+  "songdetails": 12
+ },
+ "report": {
+  "moved": {
+   "members": 6,
+   "events": 6,
+   "gigdetails": 4,
+   "flyers (from gigdetails)": 1,
+   "setlists": 3,
+   "library": 12,
+   "songdetails": 12,
+   "songpersonal": 1,
+   "messages (band chat)": 8,
+   "messages (direct)": 3,
+   "reactions": 2,
+   "pay": 2,
+   "contacts": 2,
+   "agendas": 1,
+   "gigdebriefs": 1,
+   "activity": 1
+  },
+  "archived": {
+   "announcements": 1,
+   "suggestions": 1,
+   "importantDates": 1,
+   "notiflog": 1,
+   "notifprefs": 1,
+   "availability": 1,
+   "proposals": 1
+  },
+  "changed": [
+   "Gig 1794139201000: r968's saved flyer is now its saved flyer (same image). Its template (story-01) has no editor here; \"Update flyer\" starts a new design and keeps the r968 image as version 1.",
+   "Setlist \"Lantern Room — two sets\": 1 typed break line → set break (shown as \"Set 2\").",
+   "Setlists: r968 doesn't record who made a setlist, so the band owner is recorded as the maker (members can still edit; only the maker or a leader deletes).",
+   "Pay: r968 stores each payout's gross and expenses, not the splits. The app splits the net across the band's active roster in r968's member order (leftover cents to the first in order), as r968 does. Removing a musician later changes how old payouts divide, in both apps."
+  ],
+  "unlinked": [
+   "Jim Loughrie",
+   "Ed Escarcega",
+   "Rachel Cervantes",
+   "Zach Dennert"
+  ],
+  "problems": [],
+  "identity": [
+   {
+    "r968": 1,
+    "name": "Jim Loughrie",
+    "memberId": "r968-1",
+    "joined": false
+   },
+   {
+    "r968": 2,
+    "name": "Amy Eisenberg Ritz",
+    "memberId": "pTq2NLCrK0xYognG0FIsngIEWaT9",
+    "joined": true
+   },
+   {
+    "r968": 3,
+    "name": "Rich Escarcega",
+    "memberId": "UbHIXA8V7Fp1VhX0kpAVuNdzglkt",
+    "joined": true
+   },
+   {
+    "r968": 4,
+    "name": "Ed Escarcega",
+    "memberId": "r968-4",
+    "joined": false
+   },
+   {
+    "r968": 5,
+    "name": "Rachel Cervantes",
+    "memberId": "r968-5",
+    "joined": false
+   },
+   {
+    "r968": 6,
+    "name": "Zach Dennert",
+    "memberId": "r968-6",
+    "joined": false
+   }
+  ]
+ }
+}

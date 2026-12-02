@@ -1,0 +1,184 @@
+// r968 → private band: what each r968 record becomes. Pure (no Firestore, no clock): the same snapshot,
+// identity map and options always give the same documents with the same ids. That is what makes a rerun
+// safe — an interrupted copy rerun writes the same paths again, never a second gig, song, message or payout.
+//
+// Ids: every r968 document keeps its id (gig, setlist, song, message, payout, contact), so links between
+// records (a setlist's linkedGigId, a chat message's 'setlist:<id>', agendas and debriefs keyed by gig id)
+// stay correct without rewriting. Member references are the exception: r968 numbers its six musicians 1–6,
+// a private band keys each musician by their account (uid). `identity` maps r968 number → uid for the
+// musicians who have joined; anyone not yet joined is kept as a named, account-less roster entry
+// `r968-<n>` until a later run maps them (see MIGRATION-R968.md, "Linking musicians to accounts").
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const require = createRequire(import.meta.url);
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const FLYER = require(path.join(ROOT, 'js', 'oot-band-flyer.js'));
+
+// activity: r968's per-member usage counters (rollout tracking), not band history; the new app keeps its own.
+export const ARCHIVED = ['activity', 'announcements', 'suggestions', 'importantDates', 'notiflog', 'notifprefs', 'availability', 'proposals'];
+export const MOVED = ['members', 'events', 'gigdetails', 'setlists', 'library', 'songdetails', 'songpersonal', 'messages', 'reactions', 'pay', 'contacts', 'agendas', 'gigdebriefs'];
+const MSG_FIELDS = ['who', 'to', 'txt', 'ts', 'time', 'day', 'notificationId', 'shareType', 'exportFilename', 'image', 'imageKind', 'seenBy'];
+const BREAK_RE = /^[\s\-—–=*~_#.]*((set\s*)?break|intermission|set\s*\d+|encore)[\s\-—–=*~_#.!]*$/i;
+
+const clone = (v) => JSON.parse(JSON.stringify(v));
+const safeId = (s) => String(s).replace(/\//g, '_');
+
+/**
+ * @param snap   { collections: { name: { id: data } } } (r968 snapshot; Timestamps as {__ts})
+ * @param opts   { bandId, bandName, ownerR968Id, identity: { '3': uid, ... }, joinedRoster: { uid: rosterDoc },
+ *                 images: { logo, home, portraits: { '3': assetId } }, at (millis for updatedAt fields) }
+ * @returns { ops: [{ set, data, merge? }], report }
+ */
+export function mapR968(snap, opts) {
+  const C = snap.collections || {};
+  const B = 'bands/' + opts.bandId;
+  const at = Number(opts.at) || 0;
+  const identity = Object.fromEntries(Object.entries(opts.identity || {}).map(([k, v]) => [String(k), String(v)]));
+  const ops = [];
+  const report = { moved: {}, archived: {}, changed: [], unlinked: [], problems: [], identity: [] };
+  const put = (p, data, merge) => ops.push(merge ? { set: p, data, merge: true } : { set: p, data });
+  const count = (k, col) => { report[k][col] = (report[k][col] || 0) + 1; };
+
+  // ── Musicians ──
+  const roster = Object.values(C.members || {}).filter((m) => m && m.id != null).sort((a, b) => Number(a.id) - Number(b.id));
+  const byNum = Object.fromEntries(roster.map((m) => [String(m.id), m]));
+  const byName = Object.fromEntries(roster.map((m) => [m.name, m]));
+  const mid = (n) => {
+    if (n == null || n === '') return '';
+    const k = String(n);
+    if (identity[k]) return identity[k];
+    if (byNum[k]) return 'r968-' + k;
+    return 'r968-' + k;   // unknown number: still deterministic; reported below
+  };
+  const owner = mid(opts.ownerR968Id);
+  for (const m of roster) {
+    const n = String(m.id), id = mid(n), portrait = (opts.images && opts.images.portraits || {})[n] || '';
+    report.identity.push({ r968: Number(n), name: m.name, memberId: id, joined: !!identity[n] });
+    if (identity[n]) {
+      // Their account made their roster entry when they joined (name, instrument, role): keep it, and add
+      // r968's order (pay splits give leftover cents in this order), their r968 number and their photo.
+      const mine = (opts.joinedRoster || {})[id] || {};
+      const patch = { order: Number(n), r968Id: Number(n) };
+      if (portrait && !mine.portraitAssetId) patch.portraitAssetId = portrait;
+      if (!mine.color && m.color) patch.color = m.color;
+      put(`${B}/members/${id}`, patch, true);
+    } else {
+      put(`${B}/members/${id}`, { name: m.name, inst: m.inst || '', av: m.av || '', color: m.color || '#4a9eff', status: 'active', role: 'member',
+        order: Number(n), sample: true, r968Id: Number(n), ...(portrait ? { portraitAssetId: portrait } : {}) });
+      report.unlinked.push(m.name);
+    }
+    count('moved', 'members');
+    // Contact details, birthday and r968's rollout fields have no place on the band roster: archived.
+    const personal = {}; for (const k of ['ph', 'em', 'addr', 'bday', 'admin', 'firstPickAt', 'lastSeenAt', 'deviceType', 'bandImagePref']) if (m[k] !== undefined && m[k] !== '') personal[k] = m[k];
+    if (Object.keys(personal).length) put(`${B}/r968Archive/members__${safeId(m.name)}`, { collection: 'members', id: m.name, memberId: id, data: personal });
+  }
+
+  // ── Calendar ──
+  for (const [id, e] of Object.entries(C.events || {})) {
+    const d = clone(e);
+    if (d.type === 'blackout') {
+      if (d.memberId != null) d.memberId = mid(d.memberId);
+      d.scope = d.memberId ? 'member' : 'band';
+      if (d.createdBy != null) d.createdBy = mid(d.createdBy);
+      if (d.updatedBy != null) d.updatedBy = mid(d.updatedBy); else d.updatedBy = d.createdBy || owner;
+      d.onBehalf = d.scope === 'member' && d.updatedBy !== d.memberId;
+    }
+    put(`${B}/events/${safeId(id)}`, d); count('moved', 'events');
+  }
+  const flyerFields = (k) => /^flyer[A-Z]/.test(k);
+  for (const [id, g] of Object.entries(C.gigdetails || {})) {
+    const d = {}; for (const [k, v] of Object.entries(g)) if (!flyerFields(k)) d[k] = clone(v);
+    put(`${B}/gigdetails/${safeId(id)}`, d); count('moved', 'gigdetails');
+    if (g.flyerData) {
+      // The saved r968 flyer becomes the gig's saved flyer: the same image, shown and shared as-is.
+      // Its text is what the poster says, so a later date/venue change shows Update flyer.
+      const ev = (C.events || {})[id] || {};
+      const det = { ...g, venue: g.flyerVenue || g.venue, street: g.flyerStreet || g.street, city: g.flyerCity || g.city, settime: g.flyerTimeOnly || g.settime };
+      const text = FLYER.gigText(ev, det, opts.bandName, null);
+      put(`${B}/flyers/gig-${safeId(id)}`, {
+        gigId: String(id), design: 'r968', text, extras: {}, hideBand: false, crops: {}, backgroundAssetId: null, logoAssetId: null, venueArtAssetId: null,
+        export: g.flyerData, exportFormat: g.flyerFormat === 'square' ? 'feed' : 'story', approvedBy: owner, approvedAt: Number(g.flyerSavedAt) || at,
+        version: 1, previous: [], posts: [], updatedBy: owner, updatedAt: Number(g.flyerSavedAt) || at,
+        r968: { templateKey: g.flyerTemplateKey || '', templateSrc: g.flyerTemplateSrc || '', format: g.flyerFormat || '', announcement: g.flyerAnnouncement || '', savedAt: Number(g.flyerSavedAt) || 0 }
+      });
+      count('moved', 'flyers (from gigdetails)');
+      report.changed.push(`Gig ${id}: r968's saved flyer is now its saved flyer (same image). Its template (${g.flyerTemplateKey || '—'}) has no editor here; "Update flyer" starts a new design and keeps the r968 image as version 1.`);
+    }
+  }
+
+  // ── Setlists: r968 has no set breaks; a typed "SET BREAK" line becomes a real break ──
+  for (const [id, s] of Object.entries(C.setlists || {})) {
+    const d = clone(s); let breaks = 0;
+    d.songs = (d.songs || []).map((r) => {
+      if (r && !r.libId && BREAK_RE.test(String(r.t || ''))) { breaks++; return { id: r.id || 'div-' + breaks, t: /encore/i.test(r.t) ? 'Encore' : 'Set ' + (breaks + 1), divider: true, d: '', k: '', n: '', libId: null }; }
+      return r;
+    });
+    if (breaks) report.changed.push(`Setlist "${s.name}": ${breaks} typed break line${breaks > 1 ? 's' : ''} → set break (shown as "Set ${breaks + 1}").`);
+    d.createdBy = owner;   // r968 doesn't record who made a setlist; the band's owner is recorded as its maker
+    const keep = {}; for (const k of ['id', 'name', 'gd', 'songs', 'created', 'linkedGigId', 'createdBy']) if (d[k] !== undefined) keep[k] = d[k];
+    if (keep.linkedGigId && !(C.events || {})[keep.linkedGigId]) report.problems.push(`Setlist "${s.name}" links gig ${keep.linkedGigId}, which isn't in r968's calendar (shown as "Linked gig not found", as in r968).`);
+    put(`${B}/setlists/${safeId(id)}`, keep); count('moved', 'setlists');
+  }
+  if (Object.keys(C.setlists || {}).length) report.changed.push('Setlists: r968 doesn\'t record who made a setlist, so the band owner is recorded as the maker (members can still edit; only the maker or a leader deletes).');
+
+  // ── Songs ──
+  for (const [id, s] of Object.entries(C.library || {})) {
+    const d = clone(s); if (d.addedBy != null) d.addedBy = mid(d.addedBy);
+    put(`${B}/library/${safeId(id)}`, d); count('moved', 'library');
+  }
+  for (const [id, s] of Object.entries(C.songdetails || {})) { put(`${B}/songdetails/${safeId(id)}`, clone(s)); count('moved', 'songdetails'); }
+  for (const [id, s] of Object.entries(C.songpersonal || {})) {
+    const m = byName[s.member];
+    if (!m || !s.songId) { report.problems.push(`Personal note ${id}: no r968 member named "${s.member}" — archived.`); put(`${B}/r968Archive/songpersonal__${safeId(id)}`, { collection: 'songpersonal', id, data: clone(s) }); count('archived', 'songpersonal'); continue; }
+    put(`${B}/members/${mid(m.id)}/songNotes/${safeId(s.songId)}`, { text: String(s.notes || ''), updatedAt: at }); count('moved', 'songpersonal');
+  }
+
+  // ── Chat: band messages stay in the band's chat; r968's direct messages move to their pair's thread ──
+  const where = {};
+  for (const [id, m] of Object.entries(C.messages || {})) {
+    const d = {}; for (const k of MSG_FIELDS) if (m[k] !== undefined) d[k] = clone(m[k]);
+    if (m.who != null && !byNum[String(m.who)]) report.problems.push(`Message ${id}: sender ${m.who} isn't one of r968's members.`);
+    d.who = mid(m.who);
+    if (Array.isArray(d.seenBy)) d.seenBy = [...new Set(d.seenBy.map(mid))];
+    if (m.to === 'band' || m.to == null) { d.to = 'band'; where[id] = `${B}`; put(`${B}/messages/${safeId(id)}`, d); count('moved', 'messages (band chat)'); }
+    else {
+      d.to = mid(m.to);
+      const pair = [d.who, d.to].sort().join('__');
+      where[id] = `${B}/dms/${pair}`;
+      put(`${B}/dms/${pair}/messages/${safeId(id)}`, d); count('moved', 'messages (direct)');
+    }
+  }
+  for (const [id, r] of Object.entries(C.reactions || {})) {
+    const base = where[id];
+    if (!base) { report.problems.push(`Reaction on message ${id}: message not in the snapshot — skipped.`); continue; }
+    const d = {}; for (const [emo, who] of Object.entries(r || {})) d[emo] = Array.isArray(who) ? [...new Set(who.map(mid))] : who;
+    put(`${base}/reactions/${safeId(id)}`, d); count('moved', 'reactions');
+  }
+
+  // ── Money, contacts, rehearsal agendas, debriefs ──
+  for (const col of ['pay', 'contacts', 'agendas']) for (const [id, x] of Object.entries(C[col] || {})) { put(`${B}/${col}/${safeId(id)}`, clone(x)); count('moved', col); }
+  for (const [id, x] of Object.entries(C.gigdebriefs || {})) { const d = clone(x); if (d.lastEditedBy != null) d.lastEditedBy = mid(d.lastEditedBy); put(`${B}/gigdebriefs/${safeId(id)}`, d); count('moved', 'gigdebriefs'); }
+
+  // ── r968-only features: nothing in the private band shows them yet; kept, not lost ──
+  for (const col of ARCHIVED) for (const [id, x] of Object.entries(C[col] || {})) {
+    put(`${B}/r968Archive/${col}__${safeId(id)}`, { collection: col, id: String(id), data: clone(x) }); count('archived', col);
+  }
+
+  // ── Band images: the original logo, Home photo and catchphrase ──
+  const img = opts.images || {};
+  if (img.logo || img.home || opts.tagline) {
+    const b = { updatedBy: owner, updatedAt: at };
+    // Unframed, like r968's: Home finds the round artwork and runs it edge to edge (see _ootPlaceHomeLogo).
+    if (img.logo) b.logo = { assetId: img.logo, shape: 'original', at };
+    if (img.home) b.homePhoto = { assetId: img.home, fit: false, at };
+    if (opts.tagline) b.tagline = opts.tagline;
+    put(`${B}/branding/current`, b, true);
+  }
+  for (const m of opts.mediaDocs || []) put(`${B}/${m.path}`, m.data);
+
+  // Pay splits are not stored in r968: each payout's net is split live across the roster. Same here, in the same order.
+  report.changed.push('Pay: r968 stores each payout\'s gross and expenses, not the splits. The app splits the net across the band\'s active roster in r968\'s member order (leftover cents to the first in order), as r968 does. Removing a musician later changes how old payouts divide, in both apps.');
+  return { ops, report };
+}

@@ -31917,6 +31917,7 @@ function _ootSquareish(img){ var a = img.naturalWidth / img.naturalHeight; retur
 /** Mates ⋮ → Roles (owners/admins): admin, member or guest for each bandmate. The rules enforce it (R14/R12). */
 /** Owner / Admin / Musician / Guest (the band's words for its roles). */
 function _ootRoleLabel(m){
+  if(m && m.sample && m.r968Id != null) return 'From r968 · not joined yet';   // moved from r968; linked when they join
   if(m && m.sample) return 'Sample · no account';
   return ({ owner: 'Owner', admin: 'Admin', guest: 'Guest' })[(m && m.role) || 'member'] || 'Musician';
 }
@@ -31926,7 +31927,9 @@ function _ootMemberMenu(btn, m){
   if(leader || self) items.push({ label: '✎ Edit name & instrument', cls: 'mbr-edit', sub: 'How ' + (self ? 'you appear' : m.name + ' appears') + ' in ' + _ootBandName(), fn: function(){ _ootOpenMemberEdit(m); } });
   if(self || (leader && m.sample)) items.push({ label: '☺ ' + (self ? 'Change my portrait' : 'Change portrait'), cls: 'mbr-portrait', sub: self ? 'Your face on Mates and beside your messages' : m.name + ' has no account, so a leader sets it', fn: function(){ _ootOpenMediaEditor('portrait', { memberId: m.id }); } });
   if(leader && !self && m.role !== 'owner' && !m.sample) items.push({ label: '★ Change role…', cls: 'mbr-role-item', sub: 'Now: ' + _ootRoleLabel(m), fn: function(){ _ootOpenRolesSheet(); } });
-  if(leader && !self && m.role !== 'owner') items.push({ label: '🗑 Remove from band…', cls: 'mbr-remove', danger: true, sub: 'Their account and other bands stay', fn: function(){ _ootRemoveMember(m); } });
+  // A musician moved from r968 who hasn't joined yet: removing would delete the name their history shows (CHECKLIST MIG-4).
+  if(leader && !self && m.sample && m.r968Id != null) items.push({ label: 'Not joined yet', cls: 'mbr-r968', sub: 'Moved from r968 with their messages and history. They appear as themselves once they join and are linked.', fn: function(){} });
+  else if(leader && !self && m.role !== 'owner') items.push({ label: '🗑 Remove from band…', cls: 'mbr-remove', danger: true, sub: 'Their account and other bands stay', fn: function(){ _ootRemoveMember(m); } });
   if(items.length) _ootPopMenu(btn, 'mbr-' + m.id, items);
 }
 /** The band-specific name and instrument (the roster profile): leaders for anyone, each musician for themselves. */
