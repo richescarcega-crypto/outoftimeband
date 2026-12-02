@@ -1066,3 +1066,14 @@ Built on `claude/peaceful-maxwell-hw7kjr`. Local emulators, fictional people. De
   - Chat photo and PDF attachments (CHAT-P1, about 2–3 days once Storage is on).
 - **Still DEFERRED:** Google / Apple calendar sync.
 
+## 20. Band images and a flyer in under a minute (2026-12-02)
+- **Done (emulated, FK1):**
+  - portraits from your own Mates card, with initials until you add one, on Mates and in Chat; the band's logo for the band conversation; permissions in the rules;
+  - Make flyer opens a finished poster in layout A: three designs as thumbnails, hide the band line, a catchphrase, public details;
+  - Share flyer: Band chat, Other apps, Download, Copy caption, with Story, Feed and Print;
+  - a wide photo kept whole per format;
+  - Use last flyer for this venue, with old promotional lines held back;
+  - Update flyer with old and new dates, then Save revised flyer.
+- **Needs Rich:** the Galaxy exercise (CHECKLIST, IMG/FLY2), Gallery selection, and receiving the image in other apps.
+- **Next candidates:** FLY2-P1 (panel height over the poster); the Chat photo and PDF attachments (CHAT-P1, needs Storage).
+

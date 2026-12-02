@@ -1,0 +1,28 @@
+{
+  "a": {
+    "poster": "199×354",
+    "saveBottom": 761,
+    "saveH": 48
+  },
+  "a-large": {
+    "poster": "153×272",
+    "saveBottom": 583,
+    "saveH": 48
+  },
+  "a-keyboard": {
+    "doneBottom": 461
+  },
+  "b": {
+    "poster": "243×431",
+    "saveBottom": 761,
+    "saveH": 48
+  },
+  "b-large": {
+    "poster": "186×332",
+    "saveBottom": 583,
+    "saveH": 48
+  },
+  "b-keyboard": {
+    "doneBottom": 461
+  }
+}

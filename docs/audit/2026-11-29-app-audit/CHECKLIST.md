@@ -2124,3 +2124,91 @@ What changed, what the other account saw, and where × lands were checked in MW1
 7. ⋮ → Share Setlist → **Send to Fictional Fridays Practice chat**. On the second login: Chat → **Open setlist**, then compare the order and the SET 2 line, then phone Back. **Expect:** the chat thread.
 8. Put any two editors side by side (Add gig and Edit mate). **Expect:** the same green button.
 9. **Needs a physical phone:** steps 1 and 4 (a real finger and the YouTube app), and the Gmail CSV check in RET-3.
+
+## Band images and a flyer in under a minute (IMG-*, FLY2-*, 2026-12-02)
+**Acceptance test:** "Rich can make and send a good-looking flyer in under a minute without typing, recognize who received it, and send a corrected version without rebuilding the design."
+- Story **FK1** (`flyerkit.browser.test.mjs`) proves it with two signed-in accounts in the practice band:
+  - Calendar → gig → **Make flyer** → Photo → **Save flyer** → **Share flyer** → **Band chat**, typing nothing, in well under 60 s on the emulator (the test fails over 60 s);
+  - Dana opens the exact saved image.
+- Samples are in `samples/flyerkit/`:
+  - `compare-layout-a-b.png`;
+  - `compare-mates-chat.png`;
+  - `compare-export-formats.png`;
+  - `flyer-tutorial.mp4` (silent, ~28 s, Galaxy width).
+
+**IMG: which image am I changing?**
+
+| Image | Where | Save does | Proven |
+|---|---|---|---|
+| Band logo | Home logo editor (Mates ⋮ → Band logo) | Band branding and new flyers; transparency kept | LG1/LG2, FS1 (transparent PNG) |
+| Band group photo | Home → **Change photo** | Everyone's Home and future flyers; saved posters keep theirs | HP1, FS1 (WebP), FK1 (Home unchanged by a flyer photo) |
+| **My portrait** | **My card on Mates**: tap my photo, or ⋮ → ☺ **Change my portrait** | My face on my Mates card, the Chat list, beside my band-chat messages and in direct conversations | FK1: Dana's first upload and her replacement, both seen on Rich's phone |
+| Photo on this flyer | Flyer → **Photo** | This poster only | FK1/FS1: Home, portraits and other flyers unchanged |
+
+- **IMG-1 The portrait editor shows the real sizes:**
+  - "Current portrait", or "No portrait yet: your initials show until you add one";
+  - live previews at the **32 px Chat circle** and the **38 px Mates square**.
+- **IMG-2 Initials until there is a photo** (Mates and Chat), on the musician's colour. Before, Mates showed a blank square.
+- **IMG-3 The band conversation shows the band's logo** in the Chat list, not a generic drawing.
+- **IMG-4 Permission (rules R15.6):**
+  - a musician changes only their own portrait;
+  - a leader can't change another musician's;
+  - a leader may set a sample mate's (no account);
+  - the menu offers exactly that.
+
+**FLY2: poster first**
+- **FLY2-1 Make flyer opens a finished poster** from the gig (band, long date, "Show 8:00 PM", venue, saved public address). **Save flyer** is on screen without scrolling (FK1: its bottom is at 761 of 770 px).
+  - **Starting design:** Band spotlight if the band has a group photo, else Venue marquee if the venue has approved art, else Type-led.
+- **FLY2-2 Layout decision: A.**
+  - Layout A has visible **Style · Photo · Details**; layout B has one **Customize**. Both were captured on the same gig and artwork: first open, changing the photo, larger text and with the keyboard open (`compare-layout-a-b.png`).
+  - B's poster is bigger (243×431 against A's 199×354 at 412×770). But A shows a first-time user what's editable and reaches each tool in one tap. Save is in reach in both, at larger text too, and Done stays reachable with the keyboard up (461 of 470).
+  - B stays available behind `?flyerLayout=b` for Rich to try on the Galaxy.
+- **FLY2-3 Three designs, shown as thumbnails of this gig:**
+  - **Band spotlight:** group photo and band identity;
+  - **Venue marquee:** "LIVE AT" and the venue's name in lights over its approved art, with editable band lettering;
+  - **Type-led:** strong with no photo.
+- **FLY2-4 Band lettering:**
+  - **Hide the band-name line** when the logo already spells it;
+  - an optional **catchphrase**, "Use it on future flyers" (saved as the band's tagline). Out of Time's default is "Where Rock & Roll Meets the Dance Floor".
+- **FLY2-5 Details:**
+  - every line is editable;
+  - optional public **Doors**, **Cover**, **Tickets** and **Message**;
+  - "Load-in, sound check, the booking contact and private notes never go on the flyer or its caption" (unit test BF-U6).
+- **FLY2-6 Share flyer** (after Save, from the saved poster):
+  - **Band chat**, **Other apps** (the phone's share sheet, with the caption), **Download**, **Copy caption**, and Post to social (marks a version as posted);
+  - **Story 1080×1920, Feed 1080×1350, Print 2550×3300**, each previewed at its size.
+- **FLY2-7 A wide six-person photo:**
+  - Story (9:16) shows only part of the width when filled, so the end musicians are cut;
+  - **Show the whole photo** keeps everyone in for that format, and Feed keeps its own framing (FK1).
+- **FLY2-8 Preview against export:**
+  - the editor preview matches the saved Story export (compared after an averaging downscale; side by side in `compare-export-formats.png`);
+  - at chat size (the bubble is ~280 px wide), band name, date and venue stay above 11 px.
+- **FLY2-9 Repeat booking: Use last flyer for this venue** (with a thumbnail):
+  - style, photo, framing, hidden band line and catchphrase are kept;
+  - date and show time come from the new gig;
+  - last time's **Message "New Year's Eve", Doors, Cover "Free admission"** are listed **unticked** for review and are off the poster until ticked.
+- **FLY2-10 Changed date:**
+  - the gig's button reads **UPDATE FLYER**;
+  - the editor shows "Date: Tuesday, January 12 → Tuesday, January 19"; **Use the new details** → **Save revised flyer** (the design is kept) → Share → Band chat;
+  - Dana's chat marks the old copy "replaced by version 3 below" and the new one "Current flyer · Tue, Jan 19 · version 3";
+  - an image someone downloaded or forwarded outside the app stays a static copy (said on the Share sheet).
+
+**Verified in the app (emulated) vs. needs Rich's Galaxy:**
+- **Verified:** everything above, with two signed-in accounts on emulated Galaxy-sized phones.
+- **Needs the physical phone:**
+  - choosing a portrait or photo from **Gallery** (the picker is fed files in tests);
+  - **Other apps**: what WhatsApp, Messages and Instagram actually receive (image and caption);
+  - receiving the exported image through another app;
+  - real text scaling;
+  - the keyboard (emulated as a 412×470 viewport).
+
+**Open:**
+- **FLY2-P1 The Style and Photo panels cover the lower part of the poster.** The poster's top stays visible and redraws live as you pick, but the date block is hidden until Done.
+  - *Proof:* on the Galaxy, judge whether the shorter panel is enough or the poster should shrink above it.
+
+### Galaxy exercise (about 5 minutes; Fictional Fridays Practice)
+1. **Dana's login:** Mates → tap your photo → choose a picture from Gallery → Save. **On Rich's phone:** her face on Mates and beside her chat message.
+2. **Rich:** Calendar → a gig → **Make flyer** → **Photo** → pick an image → **Done** → **Save flyer** → **Share flyer** → **Band chat**. Time it: under a minute, no typing.
+3. **Share flyer → Other apps → Messages or WhatsApp.** Note what arrives: the image, and whether the caption came too.
+4. Move the gig's date → open it → **UPDATE FLYER** → **Use the new details** → **Save revised flyer** → Share → Band chat. **On Dana's phone:** "Current flyer".
+5. Book the same venue on another date → **Make flyer** → **Use last flyer for this venue** → tick what still applies → Save.
