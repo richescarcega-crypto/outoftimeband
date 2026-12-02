@@ -2433,3 +2433,20 @@ The migrated rehearsal band lives in local emulators, so the phone checks are th
     3. A rehearsal's details are reopened before the song's.
   - **Emulated results (Chromium, Galaxy-width viewport):** all six cases pass.
   - **Physical Galaxy retest:** not done (needs Rich's phone).
+- **SUG-3 Suggest a song starts from the recording.** The first field is "Search YouTube or paste a link".
+  - **Paste:** a pasted link is read without a key (YouTube's public oEmbed): title, channel, thumbnail. This covers watch links, youtu.be share links with `?si=`, mobile links and shorts.
+  - **Search:** in-app search uses the official YouTube Data API. It only needs a key (`window.OOT_YT_SEARCH_KEY`), set at deploy.
+  - **One preview for both paths, then editable fields:**
+    - Song;
+    - Artist — offered only when the title names them or it's the artist's Topic channel; otherwise "Who recorded it? (uploaded by …)";
+    - Version (Live, Acoustic, Radio Edit…, kept with the recording);
+    - Why this song?
+  - **What the musician typed is never overwritten,** and a bandmate's vote redrawing the list keeps the form.
+  - **Same video already suggested** → "Already suggested by Dana · View suggestion and vote". No second copy.
+  - **Accepted** → the song's Practice recording is that exact video.
+  - **Fallbacks:** without a key, out of quota, or when a video's details can't be read, the form says so and manual entry still suggests.
+  - *Proof:*
+    - SUG2 (a live cover pasted as a Galaxy youtu.be link; an official release found by search; the same video; quota; an unreadable link; accept → Practice recording);
+    - SUG-U3–U5;
+    - R20 (new fields).
+  - **Needs Rich:** a YouTube Data API key restricted to the app's address. The free quota is 10,000 units a day; a search costs 100, so about 100 searches a day. Paste works without it.

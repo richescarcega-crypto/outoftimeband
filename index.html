@@ -18743,6 +18743,22 @@ body.oot-band-mode #si-action-row #si-yt-btn{display:none !important;}
 .sg-acts .sg-accept{border-color:#06d6a0;color:#06d6a0;}
 .sg-row .sg-state{color:#7fd6a8;font-size:12.5px;}
 .sg-row[data-status="declined"]{opacity:.65;}
+.sg-row.sg-focus{outline:2px solid #f5c518;outline-offset:4px;border-radius:8px;}
+.sg-find-row{display:flex;gap:8px;align-items:center;margin:8px 0 4px;}
+.sg-find-row .sg-find{flex:1;margin:0;}
+.sg-find-row .sg-find-go{flex:0 0 auto;margin:0;min-height:44px;padding:0 16px;}
+.sg-msg{font-size:12.5px;color:#ffb36b;margin:4px 0;}
+.sg-results{display:flex;flex-direction:column;gap:6px;margin:6px 0;}
+.sg-result,.sg-preview{display:flex;gap:10px;align-items:center;text-align:left;padding:6px;border-radius:10px;border:1px solid rgba(138,168,214,.4);background:rgba(10,22,40,.5);color:inherit;font-size:13px;}
+.sg-result{cursor:pointer;min-height:56px;}
+.sg-result img,.sg-preview img{width:96px;height:54px;object-fit:cover;border-radius:6px;flex:0 0 auto;background:#222;}
+.sg-result span,.sg-preview span{display:flex;flex-direction:column;min-width:0;}
+.sg-result span span,.sg-preview span span{font-size:12px;color:#9fb3cc;}
+.sg-preview{border-color:#06d6a0;margin:6px 0;}
+.sg-preview > span{flex:1;}
+.sg-unpick{flex:0 0 auto;min-height:40px;padding:0 12px;border-radius:18px;border:1px solid rgba(138,168,214,.55);background:transparent;color:inherit;cursor:pointer;}
+.sg-dup{font-size:13px;margin:6px 0;padding:8px;border-radius:8px;background:rgba(245,197,24,.1);border:1px solid rgba(245,197,24,.5);}
+.sg-dup-view{background:none;border:0;color:#4a9eff;padding:4px 0;font-size:13px;cursor:pointer;text-decoration:underline;min-height:36px;}
 body.oot-band-mode #announce-card[data-band-ann]{display:block !important;margin:0 0 8px;padding:0;background:transparent;border:0;box-shadow:none;}
 .ann-b-card{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;border:1px solid rgba(245,197,24,.55);background:rgba(245,197,24,.08);}
 .ann-b-ico{font-size:18px;line-height:1.2;}
@@ -32240,7 +32256,63 @@ function _ootMemberMenu(btn, m){
  */
 var _ootMemberContacts = {};
 // ── Song suggestions & votes (private bands; js/oot-suggestions.js) ──
-var _ootSugg = { list: [], open: false, form: false };
+var _ootSugg = { list: [], open: false, form: false, draft: null, focusId: '' };
+/** The Suggest a song form's state: kept across the band's live updates (which redraw the list). */
+function _ootSuggDraft(){
+  if(!_ootSugg.draft) _ootSugg.draft = { find: '', results: null, busy: false, msg: '', pick: null, title: '', artist: '', version: '', note: '', auto: {} };
+  return _ootSugg.draft;
+}
+function _ootSuggDecode(t){ var d = document.createElement('textarea'); d.innerHTML = String(t || ''); return d.value; }
+/** What a picked or pasted video says → the editable fields; never over what the musician typed. */
+function _ootSuggApplyVideo(d, v){
+  var S = window.OOT_SUGGESTIONS;
+  d.pick = v;
+  var info = S.fromVideo(v.title || '', v.channel || '');
+  ['title', 'artist', 'version'].forEach(function(k){
+    if(!info[k]) { if(d.auto[k]) { d[k] = ''; d.auto[k] = false; } return; }
+    if(!String(d[k] || '').trim() || d.auto[k]){ d[k] = info[k]; d.auto[k] = true; }
+  });
+  d.artistHint = info.artistSure ? '' : (v.channel ? 'Who recorded it? (uploaded by ' + v.channel + ')' : 'Who recorded it?');
+}
+/** "Search YouTube or paste a link": a link → its details (oEmbed, no key); words → the YouTube Data API search. */
+function _ootSuggFind(){
+  var S = window.OOT_SUGGESTIONS, d = _ootSuggDraft(), text = String(d.find || '').trim();
+  if(!text){ d.msg = 'Type a song to search for, or paste a YouTube link.'; _ootRenderSuggestions(); return; }
+  var id = S.youtubeId(text);
+  d.msg = ''; d.busy = true;
+  if(id){
+    d.results = null;
+    var v = { videoId: id, url: S.watchUrl(id), title: '', channel: '', thumb: S.thumbUrl(id) };
+    _ootSuggApplyVideo(d, v); _ootRenderSuggestions();
+    fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent(v.url)).then(function(r){ if(!r.ok) throw new Error('oembed ' + r.status); return r.json(); }).then(function(j){
+      if(!d.pick || d.pick.videoId !== id) return;
+      v.title = String(j.title || ''); v.channel = String(j.author_name || ''); if(j.thumbnail_url) v.thumb = j.thumbnail_url;
+      d.busy = false; _ootSuggApplyVideo(d, v); _ootRenderSuggestions();
+    }).catch(function(){
+      d.busy = false; d.msg = 'Couldn\'t read that video\'s details. It\'s still the recording — fill in the song below.'; _ootRenderSuggestions();
+    });
+    return;
+  }
+  var key = window.OOT_YT_SEARCH_KEY || '';
+  if(!key){ d.busy = false; d.msg = 'Search isn\'t set up yet — paste a YouTube link, or fill in the song below.'; _ootRenderSuggestions(); return; }
+  _ootRenderSuggestions();
+  fetch('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=6&q=' + encodeURIComponent(text) + '&key=' + encodeURIComponent(key)).then(function(r){
+    return r.json().then(function(j){ return { ok: r.ok, j: j }; }, function(){ return { ok: r.ok, j: {} }; });
+  }).then(function(res){
+    d.busy = false;
+    if(!res.ok){
+      var reason = ((((res.j || {}).error || {}).errors || [])[0] || {}).reason || '';
+      d.msg = /quota|dailyLimit|rateLimit/i.test(reason) ? 'YouTube search has reached today\'s limit. Paste a link instead, or fill in the song below.' : 'Search didn\'t work just now. Paste a link instead, or fill in the song below.';
+      d.results = null; _ootRenderSuggestions(); return;
+    }
+    d.results = ((res.j || {}).items || []).filter(function(it){ return it && it.id && it.id.videoId; }).map(function(it){
+      var sn = it.snippet || {}, th = (sn.thumbnails || {}).medium || (sn.thumbnails || {})['default'] || {};
+      return { videoId: it.id.videoId, url: S.watchUrl(it.id.videoId), title: _ootSuggDecode(sn.title), channel: _ootSuggDecode(sn.channelTitle), thumb: th.url || S.thumbUrl(it.id.videoId) };
+    });
+    if(!d.results.length) d.msg = 'Nothing found. Try other words, or paste a link.';
+    _ootRenderSuggestions();
+  }).catch(function(){ d.busy = false; d.msg = 'No connection to YouTube. Paste a link, or fill in the song below.'; _ootRenderSuggestions(); });
+}
 function _ootListenSuggestions(){
   _ootSugg.list = [];
   if(!_ootIsBandMode()) return;
@@ -32263,35 +32335,55 @@ function _ootOpenSuggestions(){
 function _ootRenderSuggestions(){
   var ov = document.getElementById('oot-sugg'); if(!ov) return;
   var S = window.OOT_SUGGESTIONS, lead = _ootIsBandAdmin(), canVote = _ootMyBandRole() !== 'guest';
-  var keep = {}; ['sg-title', 'sg-artist', 'sg-ref', 'sg-note'].forEach(function(c){ var el = ov.querySelector('.' + c); if(el) keep[c] = el.value; });
+  var d = _ootSuggDraft(), dup = d.pick ? S.sameRecording(_ootSugg.list, d.pick.videoId) : null;
   var rows = S.sorted(_ootSugg.list);
   var nameOf = function(id){ var m = (members || []).find(function(x){ return String(x.id) === String(id); }); return m ? m.name : ''; };
   ov.innerHTML = '<div class="onb-card oot-sheet-card sg-card"><div style="display:flex;align-items:center;gap:8px"><div class="onb-brand" style="flex:1;margin:0">SONG SUGGESTIONS</div>' + _ootCloseBtn('sg-close') + '</div>' +
-    (canVote ? (_ootSugg.form ? '<div class="sg-form"><label class="onb-label">SONG<input class="onb-input sg-title" maxlength="120" placeholder="Title"></label><label class="onb-label">ARTIST<input class="onb-input sg-artist" maxlength="120"></label>' +
-        '<label class="onb-label">RECORDING TO LISTEN TO (link)<input class="onb-input sg-ref" maxlength="500" inputmode="url" placeholder="YouTube, Spotify…"></label><label class="onb-label">WHY? (optional)<input class="onb-input sg-note" maxlength="300" placeholder="e.g. Good closer"></label>' +
-        '<div style="display:flex;gap:8px"><button type="button" class="onb-primary sg-save" style="flex:1">Suggest it</button><button type="button" class="onb-secondary sg-cancel" style="flex:1;margin-top:0">Cancel</button></div></div>'
+    (canVote ? (_ootSugg.form ? '<div class="sg-form">' +
+        '<div class="sg-find-row"><input class="onb-input sg-find" maxlength="500" inputmode="search" enterkeyhint="search" aria-label="Search YouTube or paste a link" placeholder="Search YouTube or paste a link"><button type="button" class="onb-secondary sg-find-go">' + (d.busy ? '…' : 'Find') + '</button></div>' +
+        (d.msg ? '<div class="sg-msg" role="status">' + _ootE(d.msg) + '</div>' : '') +
+        (d.results && !d.pick ? '<div class="sg-results">' + d.results.map(function(r, i){ return '<button type="button" class="sg-result" data-i="' + i + '"><img alt="" src="' + _ootE(r.thumb) + '"><span><b>' + _ootE(r.title) + '</b><span>' + _ootE(r.channel) + '</span></span></button>'; }).join('') + '</div>' : '') +
+        (d.pick ? '<div class="sg-preview"><img alt="" src="' + _ootE(d.pick.thumb) + '"><span><b>' + _ootE(d.pick.title || 'YouTube video') + '</b><span>' + _ootE(d.pick.channel || d.pick.url) + '</span></span><button type="button" class="sg-unpick">Change</button></div>' : '') +
+        (dup ? '<div class="sg-dup">Already suggested by ' + _ootE(dup.byName || 'a bandmate') + (dup.status === 'accepted' ? ' — it\'s in Songs' : '') + '. <button type="button" class="sg-dup-view">View suggestion and vote</button></div>' : '') +
+        '<label class="onb-label">SONG<input class="onb-input sg-title" maxlength="120" placeholder="Title"></label>' +
+        '<label class="onb-label">ARTIST<input class="onb-input sg-artist" maxlength="120" placeholder="' + _ootE(d.artistHint || 'Who recorded it?') + '"></label>' +
+        '<label class="onb-label">VERSION (optional)<input class="onb-input sg-version" maxlength="80" placeholder="e.g. Live, Acoustic, Radio Edit"></label>' +
+        '<label class="onb-label">WHY THIS SONG? (optional)<input class="onb-input sg-note" maxlength="300" placeholder="e.g. Listen to the ending at 3:12"></label>' +
+        '<div style="display:flex;gap:8px"><button type="button" class="onb-primary sg-save" style="flex:1"' + (dup ? ' disabled' : '') + '>' + (dup ? 'Already suggested' : 'Suggest song') + '</button><button type="button" class="onb-secondary sg-cancel" style="flex:1;margin-top:0">Cancel</button></div></div>'
       : '<button type="button" class="onb-primary sg-new">＋ Suggest a song</button>') : '') +
     (rows.length ? rows.map(function(x){
       var t = S.tally(x, ME), st = x.status || 'open';
       var who = x.byName || nameOf(x.by) || 'A bandmate';
-      return '<div class="sg-row" data-id="' + _ootE(x.id) + '" data-status="' + st + '"><div class="sg-head"><b class="sg-t">' + _ootE(x.title) + '</b>' + (x.artist ? ' <span class="onb-muted">· ' + _ootE(x.artist) + '</span>' : '') + '</div>' +
+      return '<div class="sg-row' + (_ootSugg.focusId === x.id ? ' sg-focus' : '') + '" data-id="' + _ootE(x.id) + '" data-status="' + st + '"><div class="sg-head"><b class="sg-t">' + _ootE(x.title) + '</b>' + (x.artist || x.version ? ' <span class="onb-muted">· ' + _ootE([x.artist, x.version].filter(Boolean).join(' · ')) + '</span>' : '') + '</div>' +
         '<div class="sg-by">Suggested by ' + _ootE(who) + (x.note ? ' — “' + _ootE(x.note) + '”' : '') + '</div>' +
         '<div class="sg-acts">' + (x.ref ? '<button type="button" class="sg-listen">▶ Listen</button>' : '') +
         (st === 'open' ? (canVote ? '<button type="button" class="sg-yes" aria-pressed="' + (t.mine === 'yes') + '">👍 ' + t.yes + '</button><button type="button" class="sg-no" aria-pressed="' + (t.mine === 'no') + '">👎 ' + t.no + '</button>' : '<span class="onb-muted">👍 ' + t.yes + ' · 👎 ' + t.no + '</span>') +
             (lead ? '<button type="button" class="sg-accept">Accept into Songs</button><button type="button" class="sg-decline" aria-label="Decline ' + _ootE(x.title) + '">Decline</button>' : '')
           : st === 'accepted' ? '<span class="sg-state">✓ In Songs</span><button type="button" class="sg-open">Open song</button>' : '<span class="sg-state">Declined</span>') + '</div></div>';
     }).join('') : '<div class="onb-muted" style="margin:12px 0">No suggestions yet. Suggest a song with a recording the band can listen to.</div>') + '</div>';
-  Object.keys(keep).forEach(function(c){ var el = ov.querySelector('.' + c); if(el) el.value = keep[c]; });
+  // The form's fields come from the draft (so a bandmate's vote redrawing the list never loses what you typed).
+  var fld = { 'sg-find': 'find', 'sg-title': 'title', 'sg-artist': 'artist', 'sg-version': 'version', 'sg-note': 'note' };
+  Object.keys(fld).forEach(function(c){
+    var el = ov.querySelector('.' + c); if(!el) return;
+    el.value = d[fld[c]] || '';
+    el.oninput = function(){ d[fld[c]] = el.value; d.auto[fld[c]] = false; };
+  });
+  var fi = ov.querySelector('.sg-find'); if(fi) fi.onkeydown = function(e){ if(e.key === 'Enter'){ e.preventDefault(); _ootSuggFind(); } };
+  var fg = ov.querySelector('.sg-find-go'); if(fg) fg.onclick = function(){ _ootSuggFind(); };
+  ov.querySelectorAll('.sg-result').forEach(function(b){ b.onclick = function(){ var r = d.results[+b.getAttribute('data-i')]; if(r){ d.msg = ''; _ootSuggApplyVideo(d, r); _ootRenderSuggestions(); } }; });
+  var up = ov.querySelector('.sg-unpick'); if(up) up.onclick = function(){ d.pick = null; d.msg = ''; ['title', 'artist', 'version'].forEach(function(k){ if(d.auto[k]){ d[k] = ''; d.auto[k] = false; } }); _ootRenderSuggestions(); var f = ov.querySelector('.sg-find'); if(f) f.focus(); };
+  var dv = ov.querySelector('.sg-dup-view'); if(dv) dv.onclick = function(){ _ootSugg.focusId = dup.id; _ootSugg.form = false; _ootRenderSuggestions(); var row = ov.querySelector('.sg-row.sg-focus'); if(row) row.scrollIntoView({ block: 'center' }); };
   var bandId = _ootBandIdNow();
   ov.querySelector('.sg-close').onclick = function(){ ov.remove(); };
-  var nb = ov.querySelector('.sg-new'); if(nb) nb.onclick = function(){ _ootSugg.form = true; _ootRenderSuggestions(); var t = ov.querySelector('.sg-title'); if(t) t.focus(); };
-  var cb = ov.querySelector('.sg-cancel'); if(cb) cb.onclick = function(){ _ootSugg.form = false; _ootRenderSuggestions(); };
+  var nb = ov.querySelector('.sg-new'); if(nb) nb.onclick = function(){ _ootSugg.form = true; _ootSugg.focusId = ''; _ootRenderSuggestions(); var t = ov.querySelector('.sg-find'); if(t) t.focus(); };
+  var cb = ov.querySelector('.sg-cancel'); if(cb) cb.onclick = function(){ _ootSugg.form = false; _ootSugg.draft = null; _ootRenderSuggestions(); };
   var sv = ov.querySelector('.sg-save'); if(sv) sv.onclick = function(){
-    var v = function(c){ return ov.querySelector('.' + c).value; };
-    if(!String(v('sg-title')).trim()){ toast('Give the song a title', {tone:'info'}); return; }
+    if(!String(d.title || '').trim()){ toast('Give the song a title', {tone:'info'}); return; }
+    // A link typed or pasted but never looked up still counts as the recording.
+    var link = d.pick ? d.pick.url : (S.youtubeId(d.find) ? S.watchUrl(S.youtubeId(d.find)) : (/^https?:\/\//i.test(String(d.find || '').trim()) ? String(d.find).trim() : ''));
     sv.disabled = true;
-    S.suggest(db, bandId, { title: v('sg-title'), artist: v('sg-artist'), ref: v('sg-ref'), note: v('sg-note'), by: ME, byName: myName }).then(function(){
-      _ootSugg.form = false; _ootRenderSuggestions(); toast('Suggested — your bandmates can listen and vote.', {tone:'success'});
+    S.suggest(db, bandId, { title: d.title, artist: d.artist, version: d.version, ref: link, refTitle: d.pick ? d.pick.title : '', refChannel: d.pick ? d.pick.channel : '', note: d.note, by: ME, byName: myName }).then(function(){
+      _ootSugg.form = false; _ootSugg.draft = null; _ootRenderSuggestions(); toast('Suggested — your bandmates can listen and vote.', {tone:'success'});
     }, function(err){ sv.disabled = false; toast('Not saved — ' + _ootOnbSetupErrText(err), {tone:'error'}); });
   };
   ov.querySelectorAll('.sg-row').forEach(function(el){

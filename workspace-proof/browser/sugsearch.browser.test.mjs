@@ -102,7 +102,8 @@ test('SUG2 Search YouTube or paste a link: a live cover pasted from a Galaxy (ar
   await dp.fill('#oot-sugg .sg-find', 'https://youtu.be/LiveCov3r01?si=AbC123xyz_Q');
   await dp.click('#oot-sugg .sg-find-go');
   await dp.waitForSelector('#oot-sugg .sg-preview');
-  assert.match(await dp.innerText('#oot-sugg .sg-preview'), /Valerie \(Live at the Pier\) \| Night Owls cover[\s\S]*festivalfan88/);
+  // The preview shows at once; the video's title and channel arrive a moment later.
+  await dp.waitForFunction(() => /Valerie \(Live at the Pier\) \| Night Owls cover[\s\S]*festivalfan88/.test((document.querySelector('#oot-sugg .sg-preview') || {}).innerText || ''), null, { timeout: 10000 });
   assert.equal(await val(dp, '.sg-title'), 'Valerie');
   assert.equal(await val(dp, '.sg-artist'), '', 'a fan\'s channel is not the artist: left for Dana');
   assert.match(await dp.getAttribute('#oot-sugg .sg-artist', 'placeholder'), /Who recorded it/);
