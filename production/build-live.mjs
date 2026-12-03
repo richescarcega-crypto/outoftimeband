@@ -39,7 +39,7 @@ export function buildCommit(root = ROOT) {
 }
 
 /** Pure: the published page from index.html. */
-export function transformLive(src, { version, emulators = null } = {}) {
+export function transformLive(src, { version, emulators = null, ytKey = '' } = {}) {
   if (!/^[0-9a-f]{7,40}$/.test(version || '')) throw new Error('version must be a commit id');
   let html = src;
   const cfgAt = html.indexOf('const firebaseConfig = {'), cfg = html.slice(cfgAt, html.indexOf('};', cfgAt));
@@ -50,8 +50,9 @@ export function transformLive(src, { version, emulators = null } = {}) {
     'var db = firebase.firestore();',
     '// PUBLISHED BUILD ' + version + ' — accounts on (production/build-live.mjs).',
     'window.OOT_ACCOUNTS = true;',
+    ytKey ? 'window.OOT_YT_SEARCH_KEY = ' + JSON.stringify(ytKey) + '; // Song suggestions search (production/youtube.json)' : '',
     emulators ? `db.useEmulator('127.0.0.1', ${Number(emulators.firestorePort)}); firebase.auth().useEmulator('http://127.0.0.1:${Number(emulators.authPort)}', { disableWarnings: true }); // TEST BUILD ONLY` : ''
-  ].join('\n'), 'Firestore init line');
+  ].filter(Boolean).join('\n'), 'Firestore init line');
   let stamped = 0;
   html = html.replace(/(<(?:script[^>]*\ssrc|link[^>]*\shref)=")((?!https?:|\/\/|data:)[^"?#]+\.(?:js|css))(")/g, (m, a, file, z) => { stamped++; return a + file + '?v=' + version + z; });
   if (stamped < 20) throw new Error('expected the app\'s script and style links to version, found ' + stamped);
@@ -66,7 +67,12 @@ export function transformLive(src, { version, emulators = null } = {}) {
 export function buildLive({ out = path.join(__dirname, 'dist'), emulators = null, allowDirty = false } = {}) {
   const { sha, dirty } = buildCommit();
   if (dirty && !allowDirty) throw new Error('uncommitted changes to the app — commit first, so the published page is a known version:\n' + dirty);
-  const { html, stamped } = transformLive(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), { version: sha, emulators });
+  // Optional, gitignored: production/youtube.json { "searchKey": "…" } (a key restricted to the YouTube Data API and the
+  // usual address). Without it, pasting a link still works and Find says search isn't set up.
+  const ytFile = path.join(__dirname, 'youtube.json');
+  const ytKey = !emulators && fs.existsSync(ytFile) ? String(JSON.parse(fs.readFileSync(ytFile, 'utf8')).searchKey || '').trim() : '';
+  if (ytKey && !/^[A-Za-z0-9_-]{20,60}$/.test(ytKey)) throw new Error('production/youtube.json: searchKey doesn\'t look like an API key');
+  const { html, stamped } = transformLive(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), { version: sha, emulators, ytKey });
   fs.rmSync(out, { recursive: true, force: true });
   fs.mkdirSync(out, { recursive: true });
   for (const name of fs.readdirSync(ROOT)) {

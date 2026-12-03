@@ -18774,9 +18774,13 @@ body.oot-band-mode #si-action-row #si-yt-btn{display:none !important;}
 .sg-row .sg-state{color:#7fd6a8;font-size:12.5px;}
 .sg-row[data-status="declined"]{opacity:.65;}
 .sg-row.sg-focus{outline:2px solid #f5c518;outline-offset:4px;border-radius:8px;}
-.sg-find-row{display:flex;gap:8px;align-items:center;margin:8px 0 4px;}
-.sg-find-row .sg-find{flex:1;margin:0;}
-.sg-find-row .sg-find-go{flex:0 0 auto;margin:0;min-height:44px;padding:0 16px;}
+.sg-find-label{margin-top:8px;}
+/* The search box keeps most of the row (Find has its own size, not the shared full-width button's); on a narrow
+   phone Find wraps below the box instead of squeezing it (Rich's Galaxy, 0b11bc6). */
+.sg-find-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:5px 0 4px;}
+.sg-find-row .sg-find{flex:1 1 220px;min-width:0;margin:0;}
+.sg-find-row .sg-find-go{flex:0 0 auto;width:auto;margin:0;min-height:44px;padding:0 18px;}
+@media (max-width:340px){ .sg-find-row .sg-find-go{flex:1 1 100%;} }
 .sg-msg{font-size:12.5px;color:#ffb36b;margin:4px 0;}
 .sg-results{display:flex;flex-direction:column;gap:6px;margin:6px 0;}
 .sg-result,.sg-preview{display:flex;gap:10px;align-items:center;text-align:left;padding:6px;border-radius:10px;border:1px solid rgba(138,168,214,.4);background:rgba(10,22,40,.5);color:inherit;font-size:13px;}
@@ -32341,7 +32345,9 @@ function _ootSuggApplyVideo(d, v){
 /** "Search YouTube or paste a link": a link → its details (oEmbed, no key); words → the YouTube Data API search. */
 function _ootSuggFind(){
   var S = window.OOT_SUGGESTIONS, d = _ootSuggDraft(), text = String(d.find || '').trim();
-  if(!text){ d.msg = 'Type a song to search for, or paste a YouTube link.'; _ootRenderSuggestions(); return; }
+  // Search box empty but Song / Artist filled in → search for those (and show what was searched).
+  if(!text){ text = [d.title, d.artist].map(function(x){ return String(x || '').trim(); }).filter(Boolean).join(' '); if(text) d.find = text; }
+  if(!text){ d.msg = 'Type a song and artist to search for, paste a YouTube link, or fill in Song and Artist below.'; _ootRenderSuggestions(); return; }
   var id = S.youtubeId(text);
   d.msg = ''; d.busy = true;
   if(id){
@@ -32404,7 +32410,8 @@ function _ootRenderSuggestions(){
   var nameOf = function(id){ var m = (members || []).find(function(x){ return String(x.id) === String(id); }); return m ? m.name : ''; };
   ov.innerHTML = '<div class="onb-card oot-sheet-card sg-card"><div style="display:flex;align-items:center;gap:8px"><div class="onb-brand" style="flex:1;margin:0">SONG SUGGESTIONS</div>' + _ootCloseBtn('sg-close') + '</div>' +
     (canVote ? (_ootSugg.form ? '<div class="sg-form">' +
-        '<div class="sg-find-row"><input class="onb-input sg-find" maxlength="500" inputmode="search" enterkeyhint="search" aria-label="Search YouTube or paste a link" placeholder="Search YouTube or paste a link"><button type="button" class="onb-secondary sg-find-go">' + (d.busy ? '…' : 'Find') + '</button></div>' +
+        '<label class="onb-label sg-find-label" for="sg-find-q">SEARCH YOUTUBE OR PASTE A LINK</label>' +
+        '<div class="sg-find-row"><input id="sg-find-q" class="onb-input sg-find" maxlength="500" inputmode="search" enterkeyhint="search" placeholder="e.g. Now The Plimsouls"><button type="button" class="onb-secondary sg-find-go">' + (d.busy ? '…' : 'Find') + '</button></div>' +
         (d.msg ? '<div class="sg-msg" role="status">' + _ootE(d.msg) + '</div>' : '') +
         (d.results && !d.pick ? '<div class="sg-results">' + d.results.map(function(r, i){ return '<button type="button" class="sg-result" data-i="' + i + '"><img alt="" src="' + _ootE(r.thumb) + '"><span><b>' + _ootE(r.title) + '</b><span>' + _ootE(r.channel) + '</span></span></button>'; }).join('') + '</div>' : '') +
         (d.pick ? '<div class="sg-preview"><img alt="" src="' + _ootE(d.pick.thumb) + '"><span><b>' + _ootE(d.pick.title || 'YouTube video') + '</b><span>' + _ootE(d.pick.channel || d.pick.url) + '</span></span><button type="button" class="sg-unpick">Change</button></div>' : '') +

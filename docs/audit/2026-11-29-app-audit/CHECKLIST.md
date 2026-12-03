@@ -2537,3 +2537,17 @@ Built and rehearsed on local emulators only; nothing deployed, production not re
   - **SWO-7 Publishing is a manual copy of `production/dist/` to the Pages branch.** A stale extra file can't break the page (every local link is versioned), but the copy must replace `index.html`. *Proof:* after step 8, the page's `<meta name="oot-build">` (View source) equals the commit `build-live.mjs` printed.
   - **SWO-8 Firestore indexes.** `firebase.open.json` deploys `firestore.indexes.json` (the band app's queries). If production already has other indexes, the CLI asks before deleting any; answer No. *Proof:* the deploy output lists no deletions.
   - **SWO-9 Not rehearsed with real data.** SW1 runs on the fictional r968 band. *Proof:* Rich's offline rehearsal on the real export with this commit shows `Problems: 0` (RELEASE-PLAN §5 step 4).
+
+## Rich's Galaxy: Suggest a song search box too narrow (staging `0b11bc6`, 2026-12-03)
+- **SUG-6 The search box was squeezed to a sliver; Find took the row.** ✅
+  - **Rich's report:** Songs → Song suggestions, Android Chrome portrait. Find filled almost the whole row; the box to its left was a tiny square, so a typed search couldn't be seen. Song and Artist filled in + Find → "Type a song to search for, or paste a YouTube link." A pasted youtu.be link worked (preview, song and artist filled in).
+  - **Cause:** Find used the shared button style, which is `width:100%`; in the row that made it claim the full width and the box shrank to 26 px (reproduced at 360 px: box 26, Find 294).
+  - **Now:**
+    - the box has a visible label, "SEARCH YOUTUBE OR PASTE A LINK", and an example ("e.g. Now The Plimsouls");
+    - it keeps most of the row; on the narrowest phones Find wraps below it at full width;
+    - with the box empty, Find searches for Song + Artist and shows that search in the box;
+    - the empty message names all three ways.
+  - *Proof:* SUG3 at 360, 384 and 320 px (touch, real typing): the box is labelled and has most of the row, the whole query is visible; typing "Now The Plimsouls" + Find sends that search; Song "Now" + Artist "The Plimsouls" + Find sends the same search and keeps what was typed after a result is picked; a youtu.be link (`?si=`) fills Song and Artist. SUG3 fails on the old layout (box 26 px). SUG4: with no key, typing a song says search isn't set up and sends nothing; a link still works.
+  - **Shortcut:** YouTube's answers are fixtures; the search key is injected as a deploy with a key would set it.
+- **SUG-7 Staging returns no YouTube search results.** No build has ever set a search key (`window.OOT_YT_SEARCH_KEY`), so on staging typing a song can only say "Search isn't set up yet". *Who gets stuck:* anyone suggesting a song by title on staging or, later, production. *Now:* an optional, gitignored `staging/youtube.json` / `production/youtube.json` puts a key in the build (steps in staging/README.md: YouTube Data API v3, a key restricted to the site and that API; about 100 searches a day free). *Proof:* Rich adds a key, redeploys staging, and on the Galaxy typing "Now The Plimsouls" + Find shows results.
+- **SUG-8 Staging `0b11bc6` also serves the `production/` helper files** (rules, build scripts, indexes; no keys or band data): the staging build copied every top-level folder it didn't know. Fixed: the staging build skips `production/`; the next staging deploy removes them. *Proof:* `staging/dist` has no `production` folder (checked after the build).

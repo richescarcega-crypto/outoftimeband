@@ -49,7 +49,9 @@ const shot = async (page, name) => { await page.evaluate(() => { for (const id o
 const VIDEOS = {
   LiveCov3r01: { title: 'Valerie (Live at the Pier) | Night Owls cover', author_name: 'festivalfan88' },
   OffAud1o001: { title: 'Mira Holt – Northbound Train [Official Audio]', author_name: 'Holt Records' },
-  TopicRad1o1: { title: 'Northbound Train (Radio Edit)', author_name: 'Mira Holt - Topic' }
+  TopicRad1o1: { title: 'Northbound Train (Radio Edit)', author_name: 'Mira Holt - Topic' },
+  PlimNow0001: { title: 'The Plimsouls - Now (Official Audio)', author_name: 'The Plimsouls' },
+  PlimLive001: { title: 'Now (Live 1983)', author_name: 'The Plimsouls - Topic' }
 };
 /** YouTube as the page sees it: oEmbed for a pasted link; the Data API search (or its quota error). */
 async function fakeYouTube(page, { quota = false } = {}) {
@@ -64,7 +66,8 @@ async function fakeYouTube(page, { quota = false } = {}) {
     const u = new URL(route.request().url());
     searches.push({ q: u.searchParams.get('q'), key: u.searchParams.get('key'), type: u.searchParams.get('type') });
     if (quota) return route.fulfill({ status: 403, json: { error: { code: 403, message: 'The request cannot be completed because you have exceeded your quota.', errors: [{ reason: 'quotaExceeded', domain: 'youtube.quota' }] } } });
-    const items = ['OffAud1o001', 'TopicRad1o1'].map((id) => ({ id: { kind: 'youtube#video', videoId: id }, snippet: { title: VIDEOS[id].title.replace('–', '&ndash;'), channelTitle: VIDEOS[id].author_name, thumbnails: { medium: { url: `https://i.ytimg.com/vi/${id}/mqdefault.jpg` } } } }));
+    const ids = /plimsouls|^now\b/i.test(u.searchParams.get('q') || '') ? ['PlimNow0001', 'PlimLive001'] : ['OffAud1o001', 'TopicRad1o1'];
+    const items = ids.map((id) => ({ id: { kind: 'youtube#video', videoId: id }, snippet: { title: VIDEOS[id].title.replace('–', '&ndash;'), channelTitle: VIDEOS[id].author_name, thumbnails: { medium: { url: `https://i.ytimg.com/vi/${id}/mqdefault.jpg` } } } }));
     return route.fulfill({ json: { kind: 'youtube#searchListResponse', items } });
   });
   await page.route('https://i.ytimg.com/**', (route) => route.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect width="320" height="180" fill="#333"/></svg>' }));
@@ -97,7 +100,7 @@ test('SUG2 Search YouTube or paste a link: a live cover pasted from a Galaxy (ar
 
   // 1. Dana: types her note first, then pastes the link she copied in the YouTube app (youtu.be + ?si=).
   await openSuggest(dp);
-  assert.equal(await dp.getAttribute('#oot-sugg .sg-find', 'placeholder'), 'Search YouTube or paste a link');
+  assert.equal((await dp.innerText('#oot-sugg label[for="sg-find-q"]')).trim(), 'SEARCH YOUTUBE OR PASTE A LINK', 'the search box has a visible label');
   await dp.fill('#oot-sugg .sg-note', 'Listen to the ending at 3:12');
   await dp.fill('#oot-sugg .sg-find', 'https://youtu.be/LiveCov3r01?si=AbC123xyz_Q');
   await dp.click('#oot-sugg .sg-find-go');
@@ -184,4 +187,87 @@ test('SUG2 Search YouTube or paste a link: a live cover pasted from a Galaxy (ar
   await ext.close();
   await shot(rp, 'sug2-d-accepted-practice');
   await rich.ctx.close(); await dana.ctx.close();
+});
+
+// SUG3 (Rich's Galaxy, staging 0b11bc6, Android Chrome portrait): Find took almost the whole row and the search box was
+// squeezed to a sliver, so a typed search couldn't be seen; Song + Artist filled in and Find gave the empty-search
+// message. Now: a labelled box with most of the row (Find wraps below on the narrowest phones), real taps and typing,
+// Find uses Song + Artist when the box is empty, and a pasted youtu.be link still fills in the details.
+// Shortcuts: as SUG2 (YouTube answers are fixtures; the search key is injected as a deploy with youtube.json sets it).
+for (const [label, vp] of [['Galaxy 360', { width: 360, height: 780 }], ['Galaxy 384', { width: 384, height: 832 }], ['narrow 320', { width: 320, height: 640 }]]) {
+  test(`SUG3 ${label}: the search box is labelled and wide enough to read; typing "Now The Plimsouls" searches; Song + Artist search when the box is empty; a youtu.be link fills the details`, async () => {
+    await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+    const rich = await J.phone('SUG3-' + vp.width, [], null, { viewport: vp, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
+    await rich.ctx.addInitScript(() => { window.OOT_YT_SEARCH_KEY = 'test-key'; });
+    const searches = await fakeYouTube(rich.page);
+    await J.startBand(rich, 'Rich', 'rich@example.test', BAND);
+    const p = rich.page;
+    await openSuggest(p);
+    // PROBE (read-only): the box, Find and the row, as laid out on this screen.
+    const box = await p.evaluate(() => {
+      const r = (s) => document.querySelector('#oot-sugg ' + s).getBoundingClientRect();
+      const lab = document.querySelector('#oot-sugg label[for="sg-find-q"]');
+      return { input: r('.sg-find').width, inputTop: r('.sg-find').top, go: r('.sg-find-go').width, goTop: r('.sg-find-go').top, row: r('.sg-find-row').width, label: lab ? lab.innerText.trim() : '', labelShown: !!lab && lab.getBoundingClientRect().height > 0 };
+    });
+    assert.equal(box.label, 'SEARCH YOUTUBE OR PASTE A LINK'); assert.ok(box.labelShown);
+    assert.ok(box.input >= Math.min(220, box.row) - 1 && box.input >= box.row * 0.6, 'the search box has most of the row: ' + JSON.stringify(box));
+    assert.ok(box.go >= 44, 'Find is still a full-size tap target: ' + JSON.stringify(box));
+    if (box.goTop > box.inputTop + 10) assert.ok(box.input >= box.row - 1, 'when Find wraps below, the box has the whole row');
+    // Tap the box and type, as on the phone.
+    await p.tap('#oot-sugg .sg-find');
+    await p.keyboard.type('Now The Plimsouls');
+    assert.equal(await val(p, '.sg-find'), 'Now The Plimsouls');
+    assert.ok(await p.$eval('#oot-sugg .sg-find', (el) => el.scrollWidth <= el.clientWidth + 1), 'the whole query is visible in the box');
+    await shot(p, `sug3-${vp.width}-a-typed`);
+    await p.tap('#oot-sugg .sg-find-go');
+    await p.waitForSelector('#oot-sugg .sg-result');
+    assert.deepEqual(searches.at(-1), { q: 'Now The Plimsouls', key: 'test-key', type: 'video' });
+    assert.match(await p.locator('#oot-sugg .sg-result').first().innerText(), /The Plimsouls - Now/);
+    await shot(p, `sug3-${vp.width}-b-results`);
+    // Empty search box, Song and Artist typed → Find searches for those, and shows what it searched.
+    await p.tap('#oot-sugg .sg-cancel'); await openSuggest(p);
+    await p.tap('#oot-sugg .sg-title'); await p.keyboard.type('Now');
+    await p.tap('#oot-sugg .sg-artist'); await p.keyboard.type('The Plimsouls');
+    assert.equal(await val(p, '.sg-find'), '');
+    await p.tap('#oot-sugg .sg-find-go');
+    await p.waitForSelector('#oot-sugg .sg-result');
+    assert.equal(searches.at(-1).q, 'Now The Plimsouls');
+    assert.equal(await val(p, '.sg-find'), 'Now The Plimsouls', 'the box shows what was searched');
+    assert.doesNotMatch(await p.innerText('#oot-sugg'), /Type a song/);
+    await p.locator('#oot-sugg .sg-result').first().tap();
+    await p.waitForSelector('#oot-sugg .sg-preview');
+    assert.deepEqual([await val(p, '.sg-title'), await val(p, '.sg-artist')], ['Now', 'The Plimsouls'], 'what he typed is kept');
+    // A youtu.be link copied from the Galaxy still fills in the details.
+    await p.tap('#oot-sugg .sg-cancel'); await openSuggest(p);
+    await p.tap('#oot-sugg .sg-find');
+    await p.keyboard.insertText('https://youtu.be/PlimNow0001?si=GalaxyCopy_1');
+    await p.tap('#oot-sugg .sg-find-go');
+    await p.waitForFunction(() => /The Plimsouls - Now \(Official Audio\)/.test((document.querySelector('#oot-sugg .sg-preview') || {}).innerText || ''), null, { timeout: 10000 });
+    assert.deepEqual([await val(p, '.sg-title'), await val(p, '.sg-artist')], ['Now', 'The Plimsouls']);
+    await shot(p, `sug3-${vp.width}-c-pasted`);
+    // Nothing anywhere: the message says all three ways.
+    await p.tap('#oot-sugg .sg-cancel'); await openSuggest(p);
+    await p.tap('#oot-sugg .sg-find-go');
+    assert.match(await p.innerText('#oot-sugg .sg-msg'), /Type a song and artist to search for, paste a YouTube link, or fill in Song and Artist below/);
+    await rich.ctx.close();
+  });
+}
+
+test('SUG4 no search key (staging today): typing a song says search isn\'t set up; a pasted link still works', async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const rich = await J.phone('SUG4', [], null, { viewport: { width: 360, height: 780 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
+  const searches = await fakeYouTube(rich.page);
+  await J.startBand(rich, 'Rich', 'rich@example.test', BAND);
+  const p = rich.page;
+  await openSuggest(p);
+  await p.tap('#oot-sugg .sg-find'); await p.keyboard.type('Now The Plimsouls');
+  await p.tap('#oot-sugg .sg-find-go');
+  await p.waitForSelector('#oot-sugg .sg-msg');
+  assert.match(await p.innerText('#oot-sugg .sg-msg'), /Search isn't set up yet — paste a YouTube link, or fill in the song below/);
+  assert.equal(searches.length, 0, 'no search is sent without a key');
+  await p.fill('#oot-sugg .sg-find', 'https://youtu.be/PlimNow0001?si=GalaxyCopy_1');
+  await p.tap('#oot-sugg .sg-find-go');
+  await p.waitForFunction(() => /The Plimsouls - Now/.test((document.querySelector('#oot-sugg .sg-preview') || {}).innerText || ''), null, { timeout: 10000 });
+  assert.equal(await val(p, '.sg-title'), 'Now');
+  await rich.ctx.close();
 });

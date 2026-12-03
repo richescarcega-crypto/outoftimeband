@@ -83,8 +83,10 @@ test('SW-U4 the page to publish: live config kept, sign-in library, accounts on,
   assert.ok(html.includes('OneSignalSDK.page.js') && html.includes('oot-push.rich-escarcega.workers.dev'));
   // Only these changes: removing them gives back index.html.
   const undo = html.replace(/\?v=abc1234/g, '').replace('<meta name="oot-build" content="abc1234">\n', '').replace('\n<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>', '')
-    .replace('\n// PUBLISHED BUILD abc1234 — accounts on (production/build-live.mjs).\nwindow.OOT_ACCOUNTS = true;\n', '');
+    .replace('\n// PUBLISHED BUILD abc1234 — accounts on (production/build-live.mjs).\nwindow.OOT_ACCOUNTS = true;', '');
   assert.equal(undo, src);
+  assert.doesNotMatch(html, /window\.OOT_YT_SEARCH_KEY =/, 'no YouTube search key unless production/youtube.json gives one');
+  assert.match(transformLive(src, { version: 'abc1234', ytKey: 'AIzaTESTtestTEST1234567890abcdefghijk' }).html, /window\.OOT_YT_SEARCH_KEY = "AIzaTESTtestTEST1234567890abcdefghijk";/);
   assert.throws(() => transformLive(src, { version: 'main' }), /commit/);
   assert.throws(() => transformLive(src.replace(LIVE_PROJECT, 'oot-staging'), { version: 'abc1234' }), /live project/);
   assert.throws(() => transformLive(src, { version: 'abc1234', emulators: { projectId: 'outoftimeband-27c19', firestorePort: 1, authPort: 2 } }), /demo-/);

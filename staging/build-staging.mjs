@@ -26,7 +26,7 @@ const opt = (name, dflt) => { const i = args.indexOf(name); return i >= 0 ? args
 
 const LIVE_PROJECT = 'outoftimeband-27c19';
 const LIVE_MARKERS = [LIVE_PROJECT, 'AIzaSyCMg2p0ey80TUgsqtMc0owsxpzGoOlTyQ8', '310888502812', 'e06e94e9-9159-4218-a2e0-50a9ea8d9138', 'oot-push.rich-escarcega.workers.dev'];
-const EXCLUDE = new Set(['.git', '.github', 'docs', 'tests', 'workspace-proof', 'functions', 'staging', 'node_modules', '.firebaserc', 'firebase.json', 'CLAUDE.md', 'README.md']);
+const EXCLUDE = new Set(['.git', '.github', 'docs', 'tests', 'workspace-proof', 'functions', 'staging', 'production', 'node_modules', '.firebaserc', 'firebase.json', 'CLAUDE.md', 'README.md']);
 
 // Which staging band is Out of Time's (optional): staging/oot-band.json { "r968BandIds": ["<band ID>"] }.
 const R968_BAND_IDS = (() => {
@@ -34,6 +34,14 @@ const R968_BAND_IDS = (() => {
   if (!fs.existsSync(p)) return [];
   const ids = (JSON.parse(fs.readFileSync(p, 'utf8')).r968BandIds || []).map(String).filter((x) => /^[A-Za-z0-9_-]{4,64}$/.test(x));
   return ids;
+})();
+// YouTube search key (optional, gitignored). The key is visible in the page like any browser key: restrict it in
+// Google Cloud to the YouTube Data API and to the staging address (staging/README.md).
+const YT_KEY = (() => {
+  const p = path.join(__dirname, 'youtube.json');
+  if (!fs.existsSync(p)) return '';
+  const k = String(JSON.parse(fs.readFileSync(p, 'utf8')).searchKey || '').trim();
+  return /^[A-Za-z0-9_-]{20,60}$/.test(k) ? k : '';
 })();
 function fail(msg) { console.error('staging build: ' + msg); process.exit(1); }
 function replaceOnce(html, search, replacement, label) {
@@ -78,6 +86,9 @@ html = replaceOnce(html, 'var db = firebase.firestore();', [
   'window.OOT_STAGING = true;',
   // Out of Time's own staging band (band ID from staging/oot-band.json): offered r968's logo and tagline.
   'window.OOT_R968_BAND_IDS = ' + JSON.stringify(R968_BAND_IDS) + ';',
+  // Song suggestions' YouTube search (optional): staging/youtube.json { "searchKey": "<YouTube Data API key>" }.
+  // Without it, pasting a link still works and Find says search isn't set up.
+  YT_KEY ? 'window.OOT_YT_SEARCH_KEY = ' + JSON.stringify(YT_KEY) + ';' : '',
   EMU ? `db.useEmulator('127.0.0.1', ${Number(opt('--firestore-port', 8085))}); firebase.auth().useEmulator('http://127.0.0.1:${Number(opt('--auth-port', 9099))}', { disableWarnings: true });` : ''
 ].join('\n'), 'Firestore init line');
 

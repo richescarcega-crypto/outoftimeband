@@ -22,7 +22,8 @@ The whole sequence is rehearsed in emulators by `npm run test:switchover` (SW1) 
    ```
    Check on a phone that r968 still reads and writes (send a chat message).
 4. **Create the band** "Out of Time" on the new app **at a private preview**, not the usual address: build the page (step 8's command) and open `production\dist\index.html` through any local web server, e.g. `npx http-server production\dist -p 8080`, then `http://localhost:8080`. Sign up, Create my band. Note the band id (Mates ⋮ → Invite → the part of the link after `join=` and before the dot).
-5. Create the **write key** for the copy: Google Cloud console → IAM → Service accounts → new account with only **Cloud Datastore User** → Keys → JSON → save as `~\oot-private\oot-live-copy.json`. (The read-only export key from EXPORT-R968.md is enough for step 3.)
+5. Optional — YouTube search in Song suggestions: a YouTube Data API key restricted to `https://richescarcega-crypto.github.io/*` and the YouTube Data API v3, saved as `production\youtube.json` (`{ "searchKey": "…" }`, gitignored; same steps as staging/README.md). Without it, pasting a link still works.
+6. Create the **write key** for the copy: Google Cloud console → IAM → Service accounts → new account with only **Cloud Datastore User** → Keys → JSON → save as `~\oot-private\oot-live-copy.json`. (The read-only export key from EXPORT-R968.md is enough for step 3.)
 
 ## The day — in this order
 1. **Tell the band** the old app is freezing for about an hour.

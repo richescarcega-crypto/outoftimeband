@@ -140,6 +140,15 @@ Builds after `4709043` also show the ID at the bottom of the logo editor (tap th
 | P25 | Home → Next Gig → **✎ Edit gig** → move it to next month → Save. The Calendar shows it there with its setlist; Back → Home shows the new date. On Sara's phone (a musician): no Edit, the ⋮ only shares, View setlist works. | pending | pending |
 | P26 | On a gig day (a fictional gig today at 7:30 PM): Home shows **one** Tonight card in the Next Gig spot: Load-in · Sound check · Show 7:30 PM, **Open show ›**. Nothing cut off; the photo keeps everyone. The night before, the countdown ends at 7:30, not 8. | pending | pending |
 
+## YouTube search in Song suggestions (optional; added 2026-12-03)
+Staging has **no YouTube search key** unless you add one, so Songs → Song suggestions → Find only works with a pasted YouTube link; typing a song shows "Search isn't set up yet". To turn search on:
+1. Google Cloud console, in any project you own (the staging project is fine) → APIs & Services → Library → **YouTube Data API v3** → Enable. Free quota: 10,000 units a day, and one search costs 100 (about 100 searches a day).
+2. APIs & Services → Credentials → Create credentials → API key. Edit it:
+   - Application restrictions → **Websites** → `https://oot-staging.web.app/*`;
+   - API restrictions → **YouTube Data API v3** only.
+3. Copy `staging/youtube.example.json` to `staging/youtube.json` and paste the key (the file is gitignored).
+4. Redeploy staging. The key ends up in the page, like the Firebase key; the restrictions are what protect it.
+
 ## Updating `oot-staging` to a newer build
 
 On the computer you deploy from, in the repository folder:

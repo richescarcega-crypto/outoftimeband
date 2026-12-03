@@ -43,7 +43,7 @@ Nothing below has been deployed. Every production step waits for Rich's go-ahead
 - Song details YouTube icon → YouTube → Back, from Songs, a setlist and a rehearsal.
 - Share Library → Email, and Share all setlists → Text message: the receiving apps (Samsung/Google Messages, Gmail) and long messages.
 - Chat search and Shared items.
-- Song suggestions: paste a youtu.be link.
+- Song suggestions: paste a youtu.be link (✅ on `0b11bc6`); the search box's width and typing "Now The Plimsouls" (fixed after `0b11bc6`, SUG-6). Search results need a YouTube key on staging first (SUG-7).
 - Announcements on Home.
 
 **Still open (CHECKLIST):**
