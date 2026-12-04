@@ -25,7 +25,9 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  var NOTICE_VERSION = 1;
+  // 2: usage reporting became a condition of the private beta (Join beta / Decline). Everyone who answered
+  // version 1 (the opt-in study) sees the terms again before using a beta band. Mirrored in firestore.rules (betaClear).
+  var NOTICE_VERSION = 2;
   var ACTIVE_WINDOW_MS = 60 * 1000;
   var MIN_SEGMENT_MS = 1000;           // a screen glimpsed for under a second isn't a visit
   var REPEAT_TAP_MS = 2000;            // the same action twice within 2 s is one action
@@ -270,11 +272,38 @@
   }
 
   /**
-   * Status of one roster person. coverage: 'in' (taking part) | 'no-answer' | 'declined' | 'stopped' | 'no-account'.
+   * The private-beta gate for one musician and one band (the same test as betaClear in firestore.rules).
+   * band: the betaBands document (null when the band isn't in the beta); p: the musician's betaParticipants document.
+   * 'open' (not a beta band) | 'ok' (accepted the current terms) | 'ask' | 'renew' (accepted older terms) |
+   * 'left' (left or declined after joining) | 'revoked' (Rich ended their access) | 'removed' (Rich removed the band).
+   */
+  function gateState(band, p) {
+    if (!band) return 'open';
+    if (band.removed === true) return 'removed';
+    if (p && p.revoked === true) return 'revoked';
+    if (p && p.state === 'in' && (Number(p.notice) || 0) >= NOTICE_VERSION) return 'ok';
+    if (p && p.state === 'in') return 'renew';
+    if (p && p.everIn) return 'left';
+    return 'ask';
+  }
+  /** The fields a tester's own answer is saved with (merged, so Rich's revocation is never overwritten). */
+  function answerDoc(state, prev, serverTime) {
+    return { state: state === 'in' ? 'in' : 'out', notice: NOTICE_VERSION, at: serverTime, everIn: state === 'in' || !!(prev && prev.everIn) };
+  }
+  /** Where a person stands in the beta, for the dashboard. */
+  function coverageOf(part) {
+    if (part && part.revoked === true) return 'revoked';
+    if (!part || !part.state) return 'no-answer';
+    if (part.state === 'in') return (Number(part.notice) || 0) >= NOTICE_VERSION ? 'in' : 'renew';
+    return part.everIn ? 'stopped' : 'declined';
+  }
+
+  /**
+   * Status of one roster person. coverage: 'in' (taking part) | 'no-answer' | 'declined' | 'stopped' | 'renew' | 'revoked' | 'no-account'.
    * Only testers taking part get an activity status; everyone else is "outside the study", never "inactive".
    */
   function statusOf(p, nowMs) {
-    if (p.coverage !== 'in') return { key: 'outside', label: ({ 'no-answer': 'Hasn’t answered the study notice', declined: 'Not taking part', stopped: 'Stopped taking part', 'no-account': 'No account yet' })[p.coverage] || 'Outside the study' };
+    if (p.coverage !== 'in') return { key: 'outside', label: ({ 'removed-band': 'Band removed from the beta', 'no-answer': 'Hasn’t joined the beta yet', declined: 'Declined the beta', stopped: 'Left the beta', renew: 'Hasn’t accepted the new beta terms', revoked: 'Access revoked', 'no-account': 'No account yet' })[p.coverage] || 'Outside the study' };
     var last = p.lastMeaningful;
     if (!last) return { key: 'no-feature', label: 'Joined, hasn’t used a feature' };
     var quiet = nowMs - (p.lastUseAt || last.at); // any feature use counts as not quiet
@@ -316,7 +345,7 @@
       var active = (b.memberships || []).filter(function (m) { return m.status !== 'removed'; });
       active.forEach(function (m) {
         var part = (b.participants || {})[m.uid] || null;
-        var coverage = !part ? 'no-answer' : (part.state === 'in' ? 'in' : (part.everIn ? 'stopped' : 'declined'));
+        var coverage = b.removed ? 'removed-band' : coverageOf(part);
         var all = sortEvents(((b.events || {})[m.uid] || []).filter(function (e) { return e.b == null || e.b === b.id; }));
         var inRange = all.filter(function (e) { return e.ct >= start && e.ct <= nowMs; });
         var ss = sessions(inRange);
@@ -414,7 +443,7 @@
   }
 
   return {
-    NOTICE_VERSION: NOTICE_VERSION, ACTIVE_WINDOW_MS: ACTIVE_WINDOW_MS, MIN_SEGMENT_MS: MIN_SEGMENT_MS, REPEAT_TAP_MS: REPEAT_TAP_MS, SESSION_GAP_MS: SESSION_GAP_MS,
+    NOTICE_VERSION: NOTICE_VERSION, gateState: gateState, answerDoc: answerDoc, coverageOf: coverageOf, ACTIVE_WINDOW_MS: ACTIVE_WINDOW_MS, MIN_SEGMENT_MS: MIN_SEGMENT_MS, REPEAT_TAP_MS: REPEAT_TAP_MS, SESSION_GAP_MS: SESSION_GAP_MS,
     SCREENS: SCREENS, ACTIONS: ACTIONS, SCREEN_ACTIONS: SCREEN_ACTIONS, WORKFLOWS: WORKFLOWS, FILTERS: FILTERS,
     validName: validName, isScreen: isScreen, isAction: isAction, screenLabel: screenLabel, actionLabel: actionLabel,
     createTracker: createTracker, pendingSegments: pendingSegments, forgetSegment: forgetSegment,

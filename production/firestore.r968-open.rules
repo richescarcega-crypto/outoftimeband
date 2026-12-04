@@ -21,10 +21,28 @@ service cloud.firestore {
     function membership(bandId) {
       return get(membershipPath(bandId)).data;
     }
-    function activeMember(bandId) {
+    // An active membership, before the beta gate (enough to read your own band's beta status).
+    function memberOf(bandId) {
       return signedIn()
         && exists(membershipPath(bandId))
         && membership(bandId).status == 'active';
+    }
+    // The private-beta gate (js/oot-beta-study.js gateState). A band outside the beta is unaffected. In a band the
+    // beta administrator added, each musician uses the band only after accepting the current beta terms themselves
+    // (notice 2 or later: usage reporting is a condition of the beta), and not after Rich revokes them or removes
+    // the band. Nobody can accept for anyone else: betaParticipants/{uid} is written only by that account.
+    function betaClear(bandId) {
+      let bb = /databases/$(database)/documents/betaBands/$(bandId);
+      let pp = /databases/$(database)/documents/betaParticipants/$(request.auth.uid);
+      return !exists(bb)
+        || (get(bb).data.get('removed', false) != true
+            && exists(pp)
+            && get(pp).data.get('state', '') == 'in'
+            && get(pp).data.get('notice', 0) >= 2
+            && get(pp).data.get('revoked', false) != true);
+    }
+    function activeMember(bandId) {
+      return memberOf(bandId) && betaClear(bandId);
     }
     function hasRole(bandId, roles) {
       return activeMember(bandId) && membership(bandId).role in roles;
@@ -257,30 +275,47 @@ service cloud.firestore {
     }
     // A band is in the beta when the beta administrator adds it (with the band code its leader sends).
     match /betaBands/{bandId} {
-      allow get: if betaAdmin() || activeMember(bandId);
+      // Any member reads it, accepted or not: the app shows the beta terms (or "this band's beta has ended") from it.
+      allow get: if betaAdmin() || memberOf(bandId);
       allow list: if betaAdmin();
       allow create: if betaAdmin()
         && request.resource.data.keys().hasOnly(['name', 'addedAt', 'addedBy'])
         && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60
         && request.resource.data.addedBy == request.auth.uid
         && request.resource.data.addedAt == request.time;
+      // Rename, or remove the band from the beta (its musicians are shut out at once) and restore it.
       allow update: if betaAdmin()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
-        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60;
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'removed', 'removedAt'])
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60
+        && request.resource.data.get('removed', false) is bool
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['removed', 'removedAt'])
+            || request.resource.data.get('removedAt', null) == request.time);
       allow delete: if betaAdmin();
     }
     // Each tester's own answer to the study notice: only they write it.
     match /betaParticipants/{uid} {
       allow get: if signedIn() && (request.auth.uid == uid || betaAdmin());
       allow list: if betaAdmin();
+      // The tester's own answer (Join beta / Decline / Leave). The administrator's revocation stays as it is.
       allow create, update: if signedIn() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['state', 'notice', 'at', 'everIn'])
+        && request.resource.data.keys().hasOnly(['state', 'notice', 'at', 'everIn', 'revoked', 'revokedAt'])
         && request.resource.data.state in ['in', 'out']
         && request.resource.data.notice is int
         && request.resource.data.at == request.time
         && request.resource.data.everIn is bool
         && (request.resource.data.state != 'in' || request.resource.data.everIn == true)
-        && (resource == null || resource.data.get('everIn', false) == false || request.resource.data.everIn == true);
+        && (resource == null || resource.data.get('everIn', false) == false || request.resource.data.everIn == true)
+        && request.resource.data.get('revoked', false) == (resource == null ? false : resource.data.get('revoked', false))
+        && request.resource.data.get('revokedAt', null) == (resource == null ? null : resource.data.get('revokedAt', null));
+      // Rich revokes one tester's beta access (or restores it). Their answer is left as they gave it.
+      allow create: if betaAdmin() && request.auth.uid != uid
+        && request.resource.data.keys().hasOnly(['revoked', 'revokedAt'])
+        && request.resource.data.revoked == true
+        && request.resource.data.revokedAt == request.time;
+      allow update: if betaAdmin() && request.auth.uid != uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['revoked', 'revokedAt'])
+        && request.resource.data.revoked is bool
+        && request.resource.data.revokedAt == request.time;
       allow delete: if false;
     }
     // Activity: written only by a tester taking part, for a beta band they're in; created once (a resend of
@@ -349,7 +384,9 @@ service cloud.firestore {
     }
 
     match /bands/{bandId} {
-      allow get: if activeMember(bandId) || betaAdminFor(bandId);
+      // The band's name record (name, owner): any member, joined to the beta or not, so their band list and the
+      // beta screen can name the band. Everything inside the band is behind activeMember (the beta gate).
+      allow get: if memberOf(bandId) || betaAdminFor(bandId);
       // A signed-in account creates a band together with its own owner membership
       // (js/oot-band-setup.js createBand). Ownership is never transferred by a client.
       allow create: if signedIn()

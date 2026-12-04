@@ -2,7 +2,8 @@
  * OOT_BETA_DASH — the private Beta Dashboard (beta administrator account only; Firestore rules enforce it).
  * Bands · People · Features, for the last 7 days, the last 30 days or the whole beta. Open a band, then a tester.
  * Reads: betaBands, each beta band's memberships / roster / invitations, each member's study answer and activity.
- * Writes: betaBands (Add a band). Maths in js/oot-beta-study.js.
+ * Writes: betaBands (Add a band; Remove from the beta / Restore), betaParticipants revoked (Revoke access / Restore).
+ * Maths in js/oot-beta-study.js.
  */
 (function (root) {
   'use strict';
@@ -68,7 +69,7 @@
   function load() {
     var db = st.db; st.loading = true; render();
     return db.collection('betaBands').get().then(function (qs) {
-      var bands = []; qs.forEach(function (d) { var x = d.data() || {}; bands.push({ id: d.id, name: x.name || d.id, addedAt: ms(x.addedAt) }); });
+      var bands = []; qs.forEach(function (d) { var x = d.data() || {}; bands.push({ id: d.id, name: x.name || d.id, addedAt: ms(x.addedAt), removed: x.removed === true, removedAt: ms(x.removedAt) }); });
       return Promise.all(bands.map(function (b) {
         var base = 'bands/' + b.id;
         var rows = function (path) { return db.collection(path).get().then(function (q) { var out = []; q.forEach(function (d) { out.push(Object.assign({ _id: d.id }, d.data())); }); return out; }, function () { return []; }); };
@@ -108,10 +109,11 @@
   }
 
   function viewBands(d) {
-    if (!d.bands.length) return '<div class="bd-card">No bands in the beta yet. Add one below with the band code its bandleader sends you (⋮ → Beta study).</div>' + addBand();
+    if (!d.bands.length) return '<div class="bd-card">No bands in the beta yet. Add one below with the band code its bandleader sends you (Home ⋮ → About the beta).</div>' + addBand();
     return d.bands.map(function (b) {
-      return '<button type="button" class="bd-card bd-tap bd-band" data-band="' + esc(b.id) + '"><div class="bd-name">' + esc(b.name) + '</div>' +
-        '<div class="bd-sub">' + b.members + ' with accounts · ' + b.inStudy + ' taking part in the study · ' + b.outside + ' outside the study' + (b.rosterOnly ? ' (' + b.rosterOnly + ' without accounts)' : '') + '</div>' +
+      var raw = d.rawBands[b.id] || {};
+      return '<button type="button" class="bd-card bd-tap bd-band" data-band="' + esc(b.id) + '"><div class="bd-name">' + esc(b.name) + (raw.removed ? ' <span class="bd-pill st-outside">Removed from the beta</span>' : '') + '</div>' +
+        '<div class="bd-sub">' + b.members + ' with accounts · ' + b.inStudy + ' in the beta · ' + b.outside + ' not in the beta' + (b.rosterOnly ? ' (' + b.rosterOnly + ' without accounts)' : '') + '</div>' +
         '<div class="bd-row"><span class="bd-k">Used it in this period <span class="bd-v">' + b.usedInRange + '</span></span><span class="bd-k">Active this week <span class="bd-v">' + b.active + '</span></span>' +
         '<span class="bd-k">Quiet 7+ days <span class="bd-v">' + b.quiet + '</span></span><span class="bd-k">Haven’t used a feature <span class="bd-v">' + b.noFeature + '</span></span></div>' +
         '<div class="bd-row"><span class="bd-k">Invited by name, never joined <span class="bd-v">' + b.invitedNamed + '</span></span><span class="bd-k">Open invitation links unused <span class="bd-v">' + b.openLinks + '</span></span></div>' +
@@ -119,7 +121,7 @@
     }).join('') + addBand();
   }
   function addBand() {
-    return '<h3>Add a band to the beta</h3><div class="bd-note">The bandleader finds the band code in ⋮ → Beta study. Adding it lets you see the band’s roster and unused invitations here; each musician still decides whether to share activity.</div>' +
+    return '<h3>Add a band to the beta</h3><div class="bd-note">The bandleader finds the band code in Home ⋮ → About the beta. Once it’s added, each musician sees the beta terms (usage reporting included) and chooses Join beta or Decline; until they join, they can’t open the band.</div>' +
       '<div style="display:flex;gap:8px"><input class="bd-code" aria-label="Band code" placeholder="Band code" value="' + esc(st.codeDraft || '') + '"><button type="button" class="bd-add">Add</button></div><div class="bd-add-msg bd-note" role="status">' + esc(st.addMsg || '') + '</div>';
   }
   function viewPeople(d) {
@@ -127,7 +129,7 @@
     var rows = d.people.filter(function (p) { return (!st.band || p.bandId === st.band) && B.matchesFilter(p, st.filter); });
     var order = { active: 0, 'no-feature': 1, quiet7: 2, quiet14: 3, quiet30: 4, invited: 5, outside: 6 };
     rows.sort(function (a, b) { return (order[a.status.key] - order[b.status.key]) || String(a.name).localeCompare(b.name); });
-    return (bandName ? '<div class="bd-name" style="margin-bottom:6px">' + esc(bandName) + '</div>' : '') +
+    return (bandName ? '<div class="bd-name" style="margin-bottom:6px">' + esc(bandName) + '</div>' + bandControl(d.rawBands[st.band] || {}) : '') +
       seg('filter', B.FILTERS, st.filter) +
       (rows.length ? rows.map(function (p, i) {
         var tap = p.kind === 'person' && p.uid;
@@ -136,6 +138,22 @@
           (p.coverage === 'in' ? '<div class="bd-row"><span class="bd-k">Sessions <span class="bd-v">' + p.sessions + '</span></span><span class="bd-k">Days used <span class="bd-v">' + p.days + '</span></span><span class="bd-k">On screen <span class="bd-v">' + dur(p.visible) + '</span></span><span class="bd-k">Active <span class="bd-v">' + dur(p.active) + '</span></span></div>' : '');
         return tap ? '<button type="button" class="bd-card bd-tap bd-person" data-uid="' + esc(p.uid) + '" data-pband="' + esc(p.bandId) + '">' + inner + '</button>' : '<div class="bd-card bd-person-static">' + inner + '</div>';
       }).join('') : '<div class="bd-card">Nobody matches this filter.</div>');
+  }
+  /** Remove a band from the beta (each of its musicians is shut out of the band at once) or restore it. */
+  function bandControl(b) {
+    var c = st.confirm === 'band:' + b.id;
+    if (b.removed) return '<div class="bd-card bd-band-ctl"><div class="bd-note">Removed from the beta ' + day(b.removedAt) + '. Its musicians can’t open the band; nothing is collected.</div><button type="button" class="bd-add bd-band-restore" data-band="' + esc(b.id) + '">Restore to the beta</button> <span class="bd-ctl-msg bd-note" role="status">' + esc(st.ctlMsg || '') + '</span></div>';
+    return '<div class="bd-card bd-band-ctl">' + (c
+      ? '<div class="bd-note">Remove <b>' + esc(b.name) + '</b> from the beta? Every musician in it is shut out of the band on all their phones until you restore it. Their information is kept.</div><button type="button" class="bd-add bd-band-remove-yes" data-band="' + esc(b.id) + '">Remove from the beta</button> <button type="button" class="bd-link bd-cancel">Cancel</button>'
+      : '<button type="button" class="bd-link bd-band-remove" data-band="' + esc(b.id) + '">Remove this band from the beta…</button>') + ' <span class="bd-ctl-msg bd-note" role="status">' + esc(st.ctlMsg || '') + '</span></div>';
+  }
+  /** Revoke one tester's beta access (every beta band, every phone) or restore it. */
+  function personControl(p, part) {
+    var c = st.confirm === 'person:' + p.uid;
+    if (part && part.revoked === true) return '<div class="bd-card bd-person-ctl"><div class="bd-note">Beta access revoked ' + day(ms(part.revokedAt)) + '.</div><button type="button" class="bd-add bd-restore" data-uid="' + esc(p.uid) + '">Restore access</button> <span class="bd-ctl-msg bd-note" role="status">' + esc(st.ctlMsg || '') + '</span></div>';
+    return '<div class="bd-card bd-person-ctl">' + (c
+      ? '<div class="bd-note">Revoke <b>' + esc(p.name) + '</b>’s beta access? They’re shut out of every beta band on all their phones until you restore it. Nothing more is collected.</div><button type="button" class="bd-add bd-revoke-yes" data-uid="' + esc(p.uid) + '">Revoke access</button> <button type="button" class="bd-link bd-cancel">Cancel</button>'
+      : '<button type="button" class="bd-link bd-revoke" data-uid="' + esc(p.uid) + '">Revoke beta access…</button>') + ' <span class="bd-ctl-msg bd-note" role="status">' + esc(st.ctlMsg || '') + '</span></div>';
   }
   function viewPerson(d) {
     var p = d.people.filter(function (x) { return x.uid === st.person && x.bandId === st.band; })[0];
@@ -147,7 +165,8 @@
       '<div class="bd-path">' + lastLine(p) + '</div>' +
       '<div class="bd-row"><span class="bd-k">First used <span class="bd-v">' + day(first) + '</span></span><span class="bd-k">Days used, whole beta <span class="bd-v">' + (p.daysEver || 0) + '</span></span>' +
       '<span class="bd-k bd-cameback">Came back after first try <span class="bd-v">' + (p.cameBack ? 'Yes' : (first ? 'No' : '—')) + '</span></span></div>' +
-      (p.coverage !== 'in' ? '<div class="bd-note">' + esc(p.status.label) + ' — nothing new is collected.</div>' : '') + '</div>';
+      (p.coverage !== 'in' ? '<div class="bd-note">' + esc(p.status.label) + ' — nothing new is collected.</div>' : '') + '</div>' +
+      personControl(p, (d.rawParts[p.bandId] || {})[p.uid]);
     html += '<h3>Recent sessions</h3>' + (tl.length ? tl.map(function (s) {
       return '<div class="bd-card bd-session"><div class="bd-sub">' + when(s.start) + ' · on screen ' + dur(s.visible) + ' · active ' + dur(s.active) + '</div><div class="bd-path">' + s.steps.map(esc).join(' <b>→</b> ') + '</div></div>';
     }).join('') : '<div class="bd-card">No activity yet.</div>');
@@ -200,7 +219,7 @@
           '<div class="bd-fb-meta">' + esc(FB.cat(r.cat).label) + ' · ' + esc(r.where || '') + ' · build ' + esc(r.build || '?') + ' · ' + esc(FB.fmtWhen(r.atMs)) + '</div>' +
           '<div class="bd-fb-text">“' + esc(r.text) + '”</div>' +
           (r.shot ? '<button type="button" class="bd-link bd-fb-shot" data-id="' + esc(r.id) + '">' + (st.fbShot && st.fbShot.id === r.id ? 'Hide screenshot' : 'View screenshot') + '</button>' : '') +
-          (canAct ? '<button type="button" class="bd-link bd-fb-activity" data-uid="' + esc(r.uid) + '" data-band="' + esc(r.b) + '" data-id="' + esc(r.id) + '">Their activity</button>' : '<div class="bd-fb-meta bd-fb-noact">Not taking part in the study — no activity to show.</div>') +
+          (canAct ? '<button type="button" class="bd-link bd-fb-activity" data-uid="' + esc(r.uid) + '" data-band="' + esc(r.b) + '" data-id="' + esc(r.id) + '">Their activity</button>' : '<div class="bd-fb-meta bd-fb-noact">Not in the beta now — no activity to show.</div>') +
           (r.group ? '<button type="button" class="bd-link bd-fb-ungroup" data-id="' + esc(r.id) + '">Ungroup</button>' : '') +
           (st.fbShot && st.fbShot.id === r.id ? (st.fbShot.data ? '<img class="bd-fb-shotimg" alt="Screenshot sent by ' + esc(r.name) + '" src="' + st.fbShot.data + '">' : '<div class="bd-note">Loading screenshot…</div>') : '') +
           '</div></div>';
@@ -255,6 +274,8 @@
     if (st.error) { body.innerHTML = '<div class="bd-card">' + esc(st.error) + '</div>'; return; }
     st.nowMs = Date.now();
     var d = B.build(st.data || [], st.range, st.nowMs);
+    d.rawBands = {}; d.rawParts = {};
+    (st.data || []).forEach(function (b) { d.rawBands[b.id] = b; d.rawParts[b.id] = b.participants || {}; });
     var html = '<div class="bd-note">Visible only to this beta administrator account. Period: ' + (st.range === 'all' ? 'the whole beta, since ' + day(d.betaStart) : 'since ' + day(d.start)) + '.</div>' +
       seg('range', [['7d', 'Last 7 days'], ['30d', 'Last 30 days'], ['all', 'Full beta']], st.range) +
       (st.person ? '' : seg('view', [['bands', 'Bands'], ['people', 'People'], ['features', 'Features'], ['feedback', 'Feedback' + (function () { var n = (st.fb || []).filter(function (r) { return (r.status || 'new') === 'new'; }).length; return n ? ' (' + n + ' new)' : ''; })()]], st.view));
@@ -264,7 +285,7 @@
   }
 
   function open(db) {
-    css(); st.db = db; st.addMsg = ''; st.view = 'bands'; st.band = ''; st.person = null; st.filter = 'all'; st.fbSel = {}; st.fbDraft = {}; st.fbMsg = ''; st.fbFocus = ''; st.fbShot = null; st.codeDraft = '';
+    css(); st.db = db; st.addMsg = ''; st.confirm = ''; st.ctlMsg = ''; st.view = 'bands'; st.band = ''; st.person = null; st.filter = 'all'; st.fbSel = {}; st.fbDraft = {}; st.fbMsg = ''; st.fbFocus = ''; st.fbShot = null; st.codeDraft = '';
     var ov = document.getElementById('oot-beta-dash'); if (ov) ov.remove();
     ov = document.createElement('div'); ov.id = 'oot-beta-dash'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Beta Dashboard');
     ov.innerHTML = '<div class="bd-head"><button type="button" class="bd-back">‹ Back</button><div class="bd-title">Beta Dashboard</div><button type="button" class="bd-x" aria-label="Close">✕</button></div><div class="bd-body"></div>';
@@ -297,6 +318,11 @@
         fbGroup(all, key).then(function () { st.fbSel = {}; st.fbMsg = all.length + ' reports grouped as one issue.'; render(); }, function () { st.fbMsg = 'Not grouped — try again.'; render(); });
       }
       else if (t.classList.contains('bd-fb-save')) fbSave(ov, t.getAttribute('data-group'));
+      else if (t.classList.contains('bd-band-remove')) { st.confirm = 'band:' + t.getAttribute('data-band'); st.ctlMsg = ''; render(); }
+      else if (t.classList.contains('bd-revoke')) { st.confirm = 'person:' + t.getAttribute('data-uid'); st.ctlMsg = ''; render(); }
+      else if (t.classList.contains('bd-cancel')) { st.confirm = ''; render(); }
+      else if (t.classList.contains('bd-band-remove-yes') || t.classList.contains('bd-band-restore')) control(st.db.doc('betaBands/' + t.getAttribute('data-band')), { removed: t.classList.contains('bd-band-remove-yes') }, t.classList.contains('bd-band-remove-yes') ? 'Removed from the beta.' : 'Restored to the beta.');
+      else if (t.classList.contains('bd-revoke-yes') || t.classList.contains('bd-restore')) control(st.db.doc('betaParticipants/' + t.getAttribute('data-uid')), { revoked: t.classList.contains('bd-revoke-yes') }, t.classList.contains('bd-revoke-yes') ? 'Access revoked.' : 'Access restored.', true);
       else if (t.classList.contains('bd-add')) addBandNow(ov);
     });
     var draft = function (el) { var k = el.getAttribute('data-group'); var g = FB.groups(st.fb).filter(function (x) { return x.key === k; })[0]; return st.fbDraft[k] || (st.fbDraft[k] = { status: g ? g.status : 'new', build: (g && g.lead.fixBuild) || (root.OOT_APP_BUILD || ''), note: (g && g.lead.fixNote) || '' }); };
@@ -329,6 +355,13 @@
       if (!name) return ref.delete().then(function () { msg.textContent = 'No band has that code. Check it with the bandleader.'; });
       return ref.update({ name: name.slice(0, 60) }).then(function () { if (String(st.codeDraft || '').trim().toLowerCase() === code) st.codeDraft = ''; msg.textContent = name + ' is in the beta.'; load(); });
     }, function () { msg.textContent = 'Not added. Only the beta administrator can add bands.'; });
+  }
+  function control(ref, change, done, merge) {
+    var fv = root.firebase.firestore.FieldValue;
+    var k = Object.keys(change)[0], doc = {}; doc[k] = change[k]; doc[k === 'removed' ? 'removedAt' : 'revokedAt'] = fv.serverTimestamp();
+    st.ctlMsg = 'Saving…'; render();
+    (merge ? ref.set(doc, { merge: true }) : ref.update(doc)).then(function () { st.confirm = ''; st.ctlMsg = done; return load(); },
+      function () { st.ctlMsg = 'Not saved — try again.'; render(); });
   }
   function close() { var ov = document.getElementById('oot-beta-dash'); if (ov) ov.remove(); st.data = null; }
 

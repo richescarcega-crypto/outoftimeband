@@ -1,5 +1,5 @@
 // Browser story FB1: Send feedback in the outside-band beta, with two fictional bands.
-// Lee, a musician in Harbor Street Band who said "Not now" to the beta study, starts adding a song, hits a problem,
+// Lee, a musician in Harbor Street Band who joined the beta, starts adding a song, hits a problem,
 // opens ⋮ → Send feedback from the Add Song screen, attaches a screenshot they chose, sends it on a dead connection
 // (it waits on the phone, then one Retry sends exactly one report), and is back in their song with every word intact.
 // Rich, the beta administrator, finds it in the dashboard's Feedback inbox next to a bandmate's report about the same
@@ -68,16 +68,11 @@ async function tapHomeItem(page, label) {
   throw new Error('Home ⋮ never showed ' + label);
 }
 async function bandCode(page) {
-  await tapHomeItem(page, 'Beta study');
+  await tapHomeItem(page, 'About the beta');
   await page.waitForSelector('#oot-beta-notice .bn-code');
   const code = (await page.innerText('#oot-beta-notice .bn-code')).trim();
   await page.click('#oot-beta-notice .bn-close, #oot-beta-notice .bn-keep');
   return code;
-}
-async function answerNotice(page, yes) {
-  await page.waitForSelector('#oot-beta-notice .bn-card', { timeout: 20000 });
-  await page.click(yes ? '#oot-beta-notice .bn-yes' : '#oot-beta-notice .bn-no');
-  await page.waitForSelector('#oot-beta-notice', { state: 'detached' });
 }
 async function uidOf(email) {
   const r = await fetch(`http://${AUTH.host}:${AUTH.port}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo-api-key`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password: PW, returnSecureToken: true }) });
@@ -118,7 +113,7 @@ test('FB1 Send feedback: from a half-added song, offline then one retry, back to
   const richUid = await uidOf('rich.fb@example.test');
   await testEnv.withSecurityRulesDisabled(async (ctx) => { await ctx.firestore().doc('betaAdmins/' + richUid).set({ note: 'console' }); });
 
-  // ── Two fictional bands; each leader sends Rich the band code from ⋮ → Beta study. ──
+  // ── Two fictional bands; each leader sends Rich the band code from Home ⋮ → About the beta. ──
   const pat = await J.phone('fb-pat');
   await J.startBand(pat, 'Pat Harbor', 'pat.fb@harbor.test', 'Harbor Street Band');
   const leeLink = await J.inviteLink(pat.page);
@@ -143,10 +138,9 @@ test('FB1 Send feedback: from a half-added song, offline then one retry, back to
   }
   await rich.page.click('#oot-beta-dash .bd-x');
 
-  // ── Lee joins Harbor Street Band and says "Not now" to the study: feedback still works. ──
+  // ── Lee joins Harbor Street Band and the beta (the beta terms on Lee's own phone). ──
   const lee = await J.phone('fb-lee');
-  await J.join(lee, leeLink, 'Lee Park', 'lee.fb@harbor.test', 'Harbor Street Band');
-  await answerNotice(lee.page, false);
+  await J.join(lee, leeLink, 'Lee Park', 'lee.fb@harbor.test', 'Harbor Street Band', 'join');
   const page = lee.page;
 
   // One compact entry, at the foot of every tab's ⋮.
@@ -232,8 +226,7 @@ test('FB1 Send feedback: from a half-added song, offline then one retry, back to
   await page.locator('#library-list', { hasText: SONG }).waitFor({ timeout: 15000 });
 
   // ── Pat (bandleader, takes part in the study) reports the same problem in their own words. ──
-  await pat.page.reload(); await J.homeShows(pat.page, 'Harbor Street Band');
-  await answerNotice(pat.page, true);
+  await J.betaGate(pat.page, 'join', 'Harbor Street Band');   // Pat's open band closed itself when it joined the beta
   await J.openTab(pat.page, 'songs', '#songs-menu-btn');
   await pat.page.click('#songs-menu-btn');
   await pat.page.locator('.songs-sheet-btn', { hasText: 'Add New Song' }).first().click();
@@ -265,8 +258,7 @@ test('FB1 Send feedback: from a half-added song, offline then one retry, back to
   await J.closeOverlays(pat.page);
 
   // ── Morgan (Velvet Static Trio) sends an idea from Setlists. ──
-  await morgan.page.reload(); await J.homeShows(morgan.page, 'Velvet Static Trio');
-  await answerNotice(morgan.page, true);
+  await J.betaGate(morgan.page, 'join', 'Velvet Static Trio');
   await J.openTab(morgan.page, 'sets', '#setlists-menu-btn');
   await morgan.page.click('#setlists-menu-btn');
   await morgan.page.locator('#setlists-action-sheet .oot-fb-entry').click();
@@ -284,7 +276,7 @@ test('FB1 Send feedback: from a half-added song, offline then one retry, back to
   await R.waitForSelector('#oot-beta-dash .bd-fb');
   const leeRow = R.locator('#oot-beta-dash .bd-fb', { hasText: 'Lee Park' });
   const leeText = flat(await leeRow.innerText());
-  for (const want of ['Lee Park', 'Harbor Street Band', 'Something broke', 'Songs → Add Song', 'build ' + build, LEE_WORDS, 'Not taking part in the study']) assert.ok(leeText.includes(want), 'inbox row shows ' + want + ': ' + leeText);
+  for (const want of ['Lee Park', 'Harbor Street Band', 'Something broke', 'Songs → Add Song', 'build ' + build, LEE_WORDS]) assert.ok(leeText.includes(want), 'inbox row shows ' + want + ': ' + leeText);
   // Bugs apart from ideas; by band; by feature.
   await R.click('#oot-beta-dash [data-fbcat="bug"]');
   assert.equal(await R.locator('#oot-beta-dash .bd-fb').count(), 2);

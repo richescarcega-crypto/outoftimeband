@@ -1295,3 +1295,18 @@ Built on `claude/peaceful-maxwell-hw7kjr`. Local emulators, fictional people. De
   - bump `OOT_APP_BUILD` at every deploy (FB-2).
 - **Open:** FB-2 (automatic build stamp), FB-4 (⋮ inside a chat thread), FB-5 (entries on other sheets).
 
+## 32. Protection plan and the private-beta gate (2026-12-04)
+- **Why:** before inviting outside bands, Rich wants one affordable protection plan: protect the work in progress, protect every band's private information, and keep the original app at the address musicians already use.
+- **Built:**
+  - Usage reporting is now a condition of the beta. Each musician chooses Join beta or Decline for themselves; earlier testers re-accept first.
+  - Leave the beta; revoke a tester; remove a band.
+  - All of it enforced in the rules (R23) and proven end to end (GATE1).
+  - The builds no longer ship files the page doesn't load.
+- **Drafted:** BETA-TERMS.md, plus a private plan for Rich covering what is public, making development private at $0 while keeping the same address, live and staging data checks, console checks, costs, ownership and fees.
+- **Waiting on Rich (each needs approval):**
+  - the live data protection step from the private plan (most urgent);
+  - removing the unused r9NN files from the public site;
+  - the private development repository;
+  - deploying this build to staging, then the Galaxy test;
+  - approving the terms.
+- **Order of work changes:** the outside-band invitations wait for the items above (CHECKLIST BETA-G3 and BETA-G4).

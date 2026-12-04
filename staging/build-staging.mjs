@@ -134,11 +134,14 @@ fs.mkdirSync(OUT, { recursive: true });
 for (const name of fs.readdirSync(ROOT)) {
   if (EXCLUDE.has(name) || name.startsWith('.') || name === 'index.html' || name === 'manifest.json') continue;
   if (/\.(md|log)$/i.test(name) || /^index_r\d+\.html$/.test(name)) continue;
+  // Old r9NN files at the repo root that are not app code (the page loads only two of them): only the
+  // *_rNNN.js files this page actually loads are shipped (oot_compat_r941.js, oot_version_r941.js).
+  if (/_r\d+\.js$/i.test(name) && !(html.includes('src="' + name + '"') || html.includes('src="' + name + '?'))) continue;
   // Out of Time's photography and flyer art: never shown to private bands, so not shipped
   // (keeps staging inside the free Hosting transfer and off Out of Time's photos).
   // One exception: logo.jpg, r968's Home logo, which Out of Time's own band is offered in the logo editor.
   if (name !== 'logo.jpg' && /^(band_image_\d+|band\d*|Band|oot_flyer_.*|flyer_.*|Amy|Ed|Jim|Rachel|Rich|Zach|band_group_chat|icon|logo|Logo)\.(png|jpg)$/i.test(name)) continue;
-  if (/^\d\d_[A-Z_]+$/.test(name) && fs.statSync(path.join(ROOT, name)).isDirectory()) continue;
+  if (name === 'tools' || (/^\d\d_[A-Z_]+$/.test(name) && fs.statSync(path.join(ROOT, name)).isDirectory())) continue;
   fs.cpSync(path.join(ROOT, name), path.join(OUT, name), { recursive: true });
 }
 fs.writeFileSync(path.join(OUT, 'index.html'), html);

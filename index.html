@@ -19633,6 +19633,7 @@ body.oot-band-mode #sc-home .hero-tagline{font-family:'Russo One',sans-serif;fon
 #oot-beta-notice button.bn-primary{background:#f5c518;border-color:#f5c518;color:#0b1d40}
 #oot-beta-notice .bn-code-row{margin:8px 0;color:#c9d8f5} #oot-beta-notice .bn-code{font-family:monospace;color:#ffd84a}
 #oot-beta-notice .bn-copy{min-height:36px;padding:0 12px;margin-left:6px;font-size:13px}
+#oot-onboard .bt-box{background:rgba(10,22,40,.45);border:1px solid rgba(245,197,24,.45);border-radius:12px;padding:10px 12px;margin:10px 0;} #oot-onboard .bt-list{margin:4px 0 8px;padding-left:20px;} #oot-onboard .bt-list li{margin:2px 0;}
 #oot-beta-notice .bn-msg{color:#b7f5d3;font-size:13px;min-height:1em;margin-top:6px}
 #oot-fb{position:fixed;inset:0;z-index:30000;background:rgba(2,8,20,.72);display:flex;align-items:flex-end;justify-content:center;}
 #oot-fb .fb-card{background:#0b1d40;color:#e8f0ff;width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;border:1px solid #2b4f94;padding:12px 16px 18px;font-size:15px;line-height:1.4;box-shadow:0 -10px 30px rgba(0,0,0,.5);}
@@ -32140,7 +32141,8 @@ function _ootOnbChooser(){
       return '<button class="onb-band" type="button" data-band="' + _ootOnbEsc(b.bandId) + '"><b>' + _ootOnbEsc(b.name) + '</b><span>' + (b.role === 'owner' ? 'Owner' : b.role === 'admin' ? 'Admin' : 'Member') + (b.bandId === last ? ' · last opened' : '') + '</span></button>';
     }).join('') + '</div>' +
     '<button class="onb-link onb-new" type="button">+ Create another band</button>' +
-    (OOT_ONB.appStarted ? '<button class="onb-link onb-back" type="button">Back</button>' : ''));
+    (OOT_ONB.appStarted ? '<button class="onb-link onb-back" type="button">Back</button>' : '<button class="onb-link onb-signout" type="button">Sign out</button>'));
+  if(card.querySelector('.onb-signout')) card.querySelector('.onb-signout').onclick = _ootAccountSignOut;
   if(card.querySelector('.onb-back')) card.querySelector('.onb-back').onclick = _ootOnbHide;
   card.querySelectorAll('.onb-band').forEach(function(el){ el.onclick = function(){ var b = bands.find(function(x){ return x.bandId === el.getAttribute('data-band'); }); _ootOnbOpenBand(b); }; });
   card.querySelector('.onb-new').onclick = _ootOnbCreate;
@@ -32199,6 +32201,7 @@ function _ootOnbJoinConfirm(){
  * claim someone else already made) goes straight into the band.
  */
 function _ootOnbAskR968(bandId, m, inv, bandName, info){
+  if(m && m.status === 'active' && !_ootBetaGateCleared(bandId)) return _ootBetaGate(bandId, bandName, function(){ _ootOnbAskR968(bandId, m, inv, bandName, info); });
   var S = window.OOT_BAND_SETUP, u = OOT_ONB.user, token = OOT_ONB.join && OOT_ONB.join.token;
   if(!m || m.status !== 'active' || !inv || !inv.forR968 || !u) return _ootOnbEnterBand(bandId, m, bandName, info);
   return S.myR968Link(db, bandId, inv.forR968, u.uid).then(function(mine){
@@ -32237,6 +32240,7 @@ function _ootOnbStripParams(){
 }
 /** Enter a band the account belongs to (verified membership). */
 function _ootOnbEnterBand(bandId, membership, bandName, info){
+  if(membership && membership.status === 'active' && !_ootBetaGateCleared(bandId)) return _ootBetaGate(bandId, bandName, function(){ _ootOnbEnterBand(bandId, membership, bandName, info); });
   if(bandName){ OOT_ONB.lastJoinedBandId = bandId; OOT_ONB.lastJoinedName = String(bandName); }   // shown while the band's record loads
   info = info || {};
   if(!membership || membership.status !== 'active') return _ootOnbNotMember(bandId);
@@ -49019,9 +49023,9 @@ var OOT_TUTORIALS = {
     { title: 'Pay and contacts' }
   ]
 };
-// ── Beta study runtime (js/oot-beta-study.js). Starts only for a band in the beta, and records only after this
+// ── Beta study runtime (js/oot-beta-study.js). Starts only for a band in the beta, and only once this musician has joined the beta (the gate below; usage reporting is a condition of the beta). Was: records only after this
 //    musician says yes. Screens are recognised by what is showing; actions come from _ootBeta(name) calls. ──
-var _ootBetaRun = window._ootBetaRun = { key: '', uid: '', band: '', inBeta: false, answer: null, admin: false, adminChecked: '', tracker: null, ask: false, cand: null, docVisible: true, ticks: 0, loading: false };
+var _ootBetaRun = window._ootBetaRun = { key: '', uid: '', band: '', inBeta: false, answer: null, admin: false, adminChecked: '', tracker: null, cand: null, docVisible: true, ticks: 0, loading: false, unwatch: [], lockedOut: false };
 function _ootBetaShown(el){
   if(!el || !el.isConnected) return false;
   var cs = getComputedStyle(el); if(cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) return false;
@@ -49074,22 +49078,124 @@ function _ootBetaLoad(){
   var get = function(p){ return db.doc(p).get().then(function(s){ return s.exists ? (s.data() || {}) : null; }, function(){ return null; }); };
   Promise.all([get('betaBands/' + band), get('betaParticipants/' + uid), R.adminChecked === uid ? Promise.resolve(R.admin ? {} : null) : get('betaAdmins/' + uid)]).then(function(r){
     if(R.key !== key) return;
-    R.loading = false; R.inBeta = !!r[0]; R.answer = r[1]; R.admin = !!r[2]; R.adminChecked = uid;
-    var V = window.OOT_BETA_STUDY.NOTICE_VERSION;
-    if(R.inBeta && R.answer && R.answer.state === 'in' && (R.answer.notice || 0) >= V) _ootBetaStart();
-    else if(R.inBeta && (!R.answer || (R.answer.state === 'in' && (R.answer.notice || 0) < V))) R.ask = true;
+    R.loading = false; R.inBeta = !!r[0] && r[0].removed !== true; R.answer = r[1]; R.admin = !!r[2]; R.adminChecked = uid;
+    // Usage reporting is a condition of the beta: everyone using a beta band has accepted it (the gate), so it runs.
+    if(window.OOT_BETA_STUDY.gateState(r[0], r[1]) === 'ok') _ootBetaStart();
+    _ootBetaWatch();
   });
+}
+/** While a band is open: if Rich revokes this musician or removes the band, or they leave on another phone,
+ *  the band closes on this phone (the server already refuses its reads and writes) and the beta screen explains. */
+function _ootBetaWatch(){
+  var R = _ootBetaRun, key = R.key, uid = R.uid, band = R.band;
+  _ootBetaUnwatch();
+  if(!key) return;
+  var seen = { band: undefined, part: undefined };
+  var check = function(){
+    if(R.key !== key || seen.band === undefined || seen.part === undefined) return;
+    var g = window.OOT_BETA_STUDY.gateState(seen.band, seen.part);
+    R.inBeta = !!seen.band && seen.band.removed !== true; R.answer = seen.part;
+    if(g !== 'ok' && g !== 'open') _ootBetaLockout(band, g);
+  };
+  R.unwatch = [
+    // Only the server's answer counts (a copy cached on the phone while offline doesn't close the band).
+    db.doc('betaBands/' + band).onSnapshot(function(s){ if(s.metadata.fromCache) return; seen.band = s.exists ? (s.data() || {}) : null; check(); }, function(){}),
+    db.doc('betaParticipants/' + uid).onSnapshot(function(s){ if(s.metadata.fromCache) return; seen.part = s.exists ? (s.data() || {}) : null; check(); }, function(){})
+  ];
+}
+function _ootBetaUnwatch(){ var R = _ootBetaRun; (R.unwatch || []).forEach(function(f){ try { f(); } catch(e){} }); R.unwatch = []; }
+function _ootBetaLockout(bandId, why){
+  if(_ootBetaRun.lockedOut) return;
+  _ootBetaRun.lockedOut = true;
+  _ootBetaStop(); _ootBetaUnwatch();
+  delete OOT_BETA_GATE.cleared[bandId];
+  // Start the app afresh at this band: its listeners are closed, and the beta screen says why.
+  try { var u = new URL(window.location.href); u.searchParams.set('band', bandId); u.searchParams.delete('join'); window.location.replace(u.toString()); } catch(e){ window.location.reload(); }
+}
+
+// ── The private-beta gate (rules: betaClear in firestore.rules). In a band Rich added to the beta, each musician
+//    accepts the beta terms — usage reporting included — before using the band. Join beta enters; Decline goes back
+//    to the band list. Nobody accepts for anyone else. ──
+var OOT_BETA_GATE = window.OOT_BETA_GATE = { cleared: {}, inBeta: {} };
+function _ootBetaGateCleared(bandId){ return !!OOT_BETA_GATE.cleared[bandId]; }
+function _ootBetaGate(bandId, bandName, go){
+  var u = OOT_ONB.user, B = window.OOT_BETA_STUDY;
+  if(!u || !B){ OOT_BETA_GATE.cleared[bandId] = true; return go(); }
+  var get = function(p){ return db.doc(p).get().then(function(s){ return s.exists ? (s.data() || {}) : null; }); };
+  return Promise.all([get('betaBands/' + bandId), get('betaParticipants/' + u.uid)]).then(function(r){
+    var g = B.gateState(r[0], r[1]);
+    OOT_BETA_GATE.inBeta[bandId] = g === 'ok';   // known now: Send feedback etc. show at once, not after a second load
+    if(g === 'ok' || g === 'open'){ OOT_BETA_GATE.cleared[bandId] = true; return go(); }
+    _ootBetaGateScreen(g, bandId, bandName || bandId, r[1], go);
+  }, function(){
+    // Couldn't check (offline): go on; the server still refuses a beta band's data until the terms are accepted.
+    OOT_BETA_GATE.cleared[bandId] = true; go();
+  });
+}
+var OOT_BETA_TERMS_SHORT = [
+  'The beta is private. Please don’t share screenshots or details of unreleased features outside your band.',
+  'Your band’s songs, setlists, flyers, photos and messages stay your band’s. Share your finished flyers and setlists as you normally would.',
+  'Feedback you send may be used to improve Out of Time, without payment.',
+  'The beta app may change, break or end. Keep your own copies of anything important.',
+  'Rich can end a tester’s access or remove a band from the beta.'
+];
+function _ootBetaGateScreen(g, bandId, bandName, part, go){
+  var bn = _ootOnbEsc(bandName);
+  if(g === 'revoked' || g === 'removed'){
+    var card0 = _ootOnbScreen('beta-' + g, g === 'revoked' ? 'Your beta access has ended' : bandName + '’s beta has ended',
+      '<p class="onb-muted">' + (g === 'revoked' ? 'Rich, who runs the Out of Time beta, has ended your access to the beta' : 'Rich, who runs the Out of Time beta, has removed ' + bn + ' from the beta') + '. Nothing more is recorded about you.</p>' +
+      '<p class="onb-muted">The band’s information is kept for the band. If you think this is a mistake, ask Rich.</p>' +
+      '<button class="onb-primary onb-mine" type="button">Go to my bands</button><button class="onb-link onb-signout" type="button">Sign out</button>');
+    card0.querySelector('.onb-mine').onclick = function(){ _ootBetaToBands(bandId); };
+    card0.querySelector('.onb-signout').onclick = _ootAccountSignOut;
+    return;
+  }
+  var left = null; try { left = sessionStorage.getItem('oot-beta-left'); sessionStorage.removeItem('oot-beta-left'); } catch(e){}
+  var title = g === 'renew' ? 'The beta terms have changed' : (left !== null ? 'You’ve left the beta' : 'Join the Out of Time beta');
+  var lead = g === 'renew'
+    ? 'Usage reporting is now part of the beta. To keep using ' + bn + ' in the beta, please read and accept the terms.'
+    : left !== null
+      ? 'Nothing more is recorded about you' + (left ? ', and ' + Number(left) + ' item' + (Number(left) === 1 ? '' : 's') + ' of your usage history ' + (Number(left) === 1 ? 'was' : 'were') + ' deleted' : '') + '. To use ' + bn + ' again, join the beta.'
+      : bn + ' is in Rich’s private beta. To use the app with this band, you accept the beta terms, which include usage reporting.';
+  var card = _ootOnbScreen('beta-terms', title,
+    '<p class="onb-muted">' + lead + '</p>' +
+    '<div class="onb-muted bt-box"><b>Rich, who runs the beta, will see:</b><ul class="bt-list"><li>your name and band</li><li>the screens you visit</li><li>the features you use</li><li>the time you spend</li></ul>' +
+    '<b>Never collected:</b> message text, pay amounts, contacts, location, or recordings.</div>' +
+    '<p class="onb-muted">Only Rich’s beta administrator account sees it — not your bandmates or your bandleader. Each musician decides for themselves. You can leave the beta at any time in Home ⋮ → About the beta.</p>' +
+    _ootOnbHelp('Read the beta terms', '<ul class="bt-list">' + OOT_BETA_TERMS_SHORT.map(function(t){ return '<li>' + _ootOnbEsc(t) + '</li>'; }).join('') + '</ul>') +
+    '<div class="onb-error" style="display:none"></div>' +
+    '<button class="onb-primary onb-beta-join" type="button">Join beta</button>' +
+    '<button class="onb-secondary onb-beta-decline" type="button">Decline</button>');
+  var join = card.querySelector('.onb-beta-join'), no = card.querySelector('.onb-beta-decline');
+  var save = function(state){
+    var u = OOT_ONB.user;
+    return db.doc('betaParticipants/' + u.uid).set(window.OOT_BETA_STUDY.answerDoc(state, part, firebase.firestore.FieldValue.serverTimestamp()), { merge: true });
+  };
+  join.onclick = function(){
+    join.disabled = no.disabled = true; _ootOnbErr(card, '');
+    save('in').then(function(){ OOT_BETA_GATE.cleared[bandId] = true; OOT_BETA_GATE.inBeta[bandId] = true; _ootBetaRun.lockedOut = false; go(); },
+      function(){ join.disabled = no.disabled = false; _ootOnbErr(card, 'Not saved — check your connection and try again.'); });
+  };
+  no.onclick = function(){
+    join.disabled = no.disabled = true;
+    // Recorded so the beta dashboard can show "declined"; nothing else about this musician is.
+    save('out').then(function(){ _ootBetaToBands(bandId); }, function(){ _ootBetaToBands(bandId); });
+  };
+}
+/** Back to the entry screen: the account's band list (the declined band stays there to join later). */
+function _ootBetaToBands(bandId){
+  OOT_ONB.wantBand = ''; _ootOnbStripParams();
+  try { if(localStorage.getItem('oot_last_band') === bandId) localStorage.removeItem('oot_last_band'); } catch(e){}
+  window.OOT_BAND_SETUP.myBands(db, OOT_ONB.user.uid).then(function(bands){ OOT_ONB.bands = bands; _ootOnbChooser(); }, function(){ OOT_ONB.bands = OOT_ONB.bands || []; _ootOnbChooser(); });
 }
 function _ootBetaTick(){
   var R = _ootBetaRun;
   var u = (typeof OOT_ONB !== 'undefined' && OOT_ONB.user) || null;
   var band = (u && _ootIsBandMode()) ? _ootBandIdNow() : '';
   var key = u && band ? u.uid + '|' + band : '';
-  if(key !== R.key){ _ootBetaStop(); R.key = key; R.uid = u ? u.uid : ''; R.band = band; R.inBeta = false; R.answer = null; R.ask = false; if(key) _ootBetaLoad(); }
+  if(key !== R.key){ _ootBetaStop(); _ootBetaUnwatch(); R.key = key; R.uid = u ? u.uid : ''; R.band = band; R.inBeta = !!(typeof OOT_BETA_GATE !== 'undefined' && OOT_BETA_GATE.inBeta[band]); R.answer = null; if(key) _ootBetaLoad(); }
   try { _ootFbSync(); } catch(e){}
   var scr = key ? _ootBetaScreenNow() : null;
-  // Asked once, on Home, when nothing else is open.
-  if(R.ask && scr === 'home' && !document.querySelector('.oot-sheet-ov, #oot-invite, #app-confirm.on')){ R.ask = false; _ootBetaNotice(); return; }
   var tr = R.tracker; if(!tr) return;
   tr.visible(R.docVisible && scr !== null);
   if(scr && scr === R.cand) tr.screen(scr); // seen twice in a row (half a second apart): not a flicker
@@ -49108,51 +49214,50 @@ function _ootBetaTick(){
   document.addEventListener('click', function(e){ try { if(e.target.closest && e.target.closest('.gc-ack, .sv-ack')) _ootBeta('gig.change_acknowledged'); } catch(x){} }, true);
   setInterval(function(){ try { _ootBetaTick(); } catch(e){} }, 500);
 })();
-/** The study notice: what Rich sees, what is never collected, and yes / not now / stop. */
+/** Home ⋮ → About the beta: for a beta band, what Rich sees and Leave the beta; for any other band, the band code a
+ *  bandleader sends Rich to join. (Joining itself happens on the beta screen each musician sees: _ootBetaGate.) */
 function _ootBetaNotice(){
   try { _ootBetaTick(); } catch(e){} // the band showing now, even in the first half-second after creating it
-  var R = _ootBetaRun, V = window.OOT_BETA_STUDY.NOTICE_VERSION;
+  var R = _ootBetaRun;
   var old = document.getElementById('oot-beta-notice'); if(old) old.remove();
-  var inNow = !!(R.answer && R.answer.state === 'in');
   var ov = document.createElement('div'); ov.id = 'oot-beta-notice'; ov.className = 'oot-beta-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-labelledby', 'oot-beta-t');
   var code = '<div class="bn-code-row">Band code: <b class="bn-code">' + _ootE(R.band) + '</b> <button type="button" class="bn-copy">Copy</button></div>';
   var body;
   if(!R.inBeta){
-    body = '<h2 id="oot-beta-t">Out of Time beta study</h2><p>' + _ootE(_ootBandName()) + ' isn’t in the beta study. To join, send this band code to Rich, who runs the Out of Time beta. Each musician then decides for themselves whether to take part.</p>' + code +
+    body = '<h2 id="oot-beta-t">Out of Time beta</h2><p>' + _ootE(_ootBandName()) + ' isn’t in the beta. To join, send this band code to Rich, who runs the Out of Time beta. Each musician then reads the beta terms and decides for themselves.</p>' + code +
       '<div class="bn-btns"><button type="button" class="bn-close bn-primary">Close</button></div>';
   } else {
-    body = '<h2 id="oot-beta-t">' + (inNow ? 'You’re taking part in the beta study' : 'Help shape Out of Time') + '</h2>' +
-      '<p>' + (inNow ? 'Thanks for helping. Here’s what is shared:' : _ootE(_ootBandName()) + ' is in the Out of Time beta. If you take part, <b>Rich, who runs the beta</b>, can see:') + '</p>' +
-      '<ul><li>your name and band</li><li>the screens you open and the actions you take, like “Opened a setlist” or “Saved a flyer”</li><li>roughly how long you spend: how long a screen is showing, and how long you’re actively using it</li></ul>' +
-      '<p><b>Never collected:</b> anything you type, chat messages, your personal calendar, pay amounts, your location, or screen recordings.</p>' +
-      '<p>Only Rich’s beta administrator account can see it — not your bandmates or your bandleader. You can stop at any time in ⋮ → <b>Beta study</b>.</p>' +
+    body = '<h2 id="oot-beta-t">You’re in the Out of Time beta</h2>' +
+      '<p>Thanks for helping. <b>Rich, who runs the beta</b>, sees:</p>' +
+      '<ul><li>your name and band</li><li>the screens you visit</li><li>the features you use</li><li>the time you spend</li></ul>' +
+      '<p><b>Never collected:</b> message text, pay amounts, contacts, location, or recordings.</p>' +
+      '<p>Only Rich’s beta administrator account can see it — not your bandmates or your bandleader.</p>' +
+      '<p>Usage reporting is part of the beta, so <b>leaving the beta closes ' + _ootE(_ootBandName()) + ' on your phones</b> until you join again. Your band’s information stays with the band.</p>' +
       (_ootIsBandAdmin() ? code : '') +
-      (inNow
-        ? '<div class="bn-btns"><button type="button" class="bn-keep bn-primary">Keep taking part</button><button type="button" class="bn-stop">Stop taking part</button><button type="button" class="bn-delete">Stop and delete what I shared</button></div>'
-        : '<div class="bn-btns"><button type="button" class="bn-yes bn-primary">Take part</button><button type="button" class="bn-no">Not now</button></div>');
+      '<div class="bn-btns"><button type="button" class="bn-keep bn-primary">Stay in the beta</button><button type="button" class="bn-leave">Leave the beta</button><button type="button" class="bn-delete">Leave and delete my usage history</button></div>';
   }
   ov.innerHTML = '<div class="bn-card">' + body + '<div class="bn-msg" role="status"></div></div>';
   document.body.appendChild(ov);
   var q = function(s){ return ov.querySelector(s); };
   var close = function(){ ov.remove(); };
   var msg = function(t){ q('.bn-msg').textContent = t; };
-  var answer = function(state){
-    var everIn = state === 'in' || !!(R.answer && R.answer.everIn);
-    return db.doc('betaParticipants/' + R.uid).set({ state: state, notice: V, at: firebase.firestore.FieldValue.serverTimestamp(), everIn: everIn }).then(function(){ R.answer = { state: state, notice: V, everIn: everIn }; });
+  var leave = function(){
+    _ootBetaStop(); _ootBetaUnwatch();
+    return db.doc('betaParticipants/' + R.uid).set(window.OOT_BETA_STUDY.answerDoc('out', R.answer, firebase.firestore.FieldValue.serverTimestamp()), { merge: true });
   };
+  var gone = function(note){ try { sessionStorage.setItem('oot-beta-left', note || ''); } catch(e){} _ootBetaLockout(R.band, 'left'); };
   if(q('.bn-copy')) q('.bn-copy').onclick = function(){ try { navigator.clipboard.writeText(R.band).then(function(){ msg('Band code copied'); }, function(){ msg('Band code: ' + R.band); }); } catch(e){ msg('Band code: ' + R.band); } };
   if(q('.bn-close')) q('.bn-close').onclick = close;
   if(q('.bn-keep')) q('.bn-keep').onclick = close;
-  if(q('.bn-yes')) q('.bn-yes').onclick = function(){ answer('in').then(function(){ close(); _ootBetaStart(); toast('Thanks — you’re taking part in the beta study', {tone:'success'}); }, function(){ msg('Not saved — check your connection and try again.'); }); };
-  if(q('.bn-no')) q('.bn-no').onclick = function(){ answer('out').then(close, close); };
-  if(q('.bn-stop')) q('.bn-stop').onclick = function(){ _ootBetaStop(); answer('out').then(function(){ close(); toast('You’ve stopped taking part. Nothing more is shared.', {tone:'success'}); }, function(){ msg('Not saved — try again.'); }); };
+  if(q('.bn-leave')) q('.bn-leave').onclick = function(){ msg('Leaving…'); leave().then(function(){ gone(''); }, function(){ msg('Not saved — check your connection and try again.'); }); };
   if(q('.bn-delete')) q('.bn-delete').onclick = function(){
-    _ootBetaStop(); msg('Deleting…');
-    answer('out').then(function(){ return db.collection('betaActivity/' + R.uid + '/log').where('b', '==', R.band).get(); }).then(function(qs){
+    msg('Deleting…');
+    // Delete first (a tester may always read and delete their own history), then leave.
+    db.collection('betaActivity/' + R.uid + '/log').where('b', '==', R.band).get().then(function(qs){
       var docs = []; qs.forEach(function(d){ docs.push(d.ref); });
       var chunks = []; for(var i = 0; i < docs.length; i += 400) chunks.push(docs.slice(i, i + 400));
       return chunks.reduce(function(p, c){ return p.then(function(){ var b = db.batch(); c.forEach(function(r){ b.delete(r); }); return b.commit(); }); }, Promise.resolve()).then(function(){ return docs.length; });
-    }).then(function(n){ close(); toast('Stopped, and ' + n + ' shared item' + (n === 1 ? '' : 's') + ' deleted.', {tone:'success'}); }, function(){ msg('Not finished — try again.'); });
+    }).then(function(n){ return leave().then(function(){ gone(String(n)); }); }).then(null, function(){ msg('Not finished — try again.'); });
   };
 }
 /* ── Send feedback (outside-band beta; js/oot-beta-feedback.js). One sheet over whatever is open, so the song or
@@ -50310,9 +50415,9 @@ function toggleHomeMenu(ev){
   if(_ootIsBandMode()) pop.appendChild(mk("Help & tutorials",
     '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#f5c518" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polygon points="10 8 16 12 10 16 10 8" fill="#f5c518"/></svg>',
     function(){ _ootOpenHelp(); }));
-  // Beta study: musicians of a beta band (take part / stop); bandleaders also find the band code here.
+  // About the beta: musicians of a beta band (what Rich sees, Leave the beta); bandleaders also find the band code here.
   try { _ootBetaTick(); } catch(e){}
-  if(_ootIsBandMode() && (_ootBetaRun.inBeta || _ootIsBandAdmin())) pop.appendChild(mk("Beta study",
+  if(_ootIsBandMode() && (_ootBetaRun.inBeta || _ootIsBandAdmin())) pop.appendChild(mk("About the beta",
     '<span aria-hidden="true" style="font-size:13px">🧪</span>',
     function(){ _ootBetaNotice(); }));
   // The beta administrator account only (a betaAdmins document; Firestore rules enforce what it can read).

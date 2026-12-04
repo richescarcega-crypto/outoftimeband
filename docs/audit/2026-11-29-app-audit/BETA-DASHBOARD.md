@@ -1,37 +1,40 @@
 # Beta Dashboard and beta study — 2026-12-04
 
 **For Rich.** This page covers:
-- what each tester sees and agrees to;
+- what each tester sees and agrees to (the beta screen: Join beta / Decline);
+- revoking a tester and removing a band;
 - what you see;
 - how time is measured;
 - the two setup steps that only you can take.
 
-Everything here was tested on local emulators with two fictional bands (BD1). Nothing was published.
+Everything here was tested on local emulators with two fictional bands (BD1, GATE1). Nothing was published.
 
-## What a tester sees
-The first time a musician opens Home in a band that is **in the beta**, one card asks them. If they take part, Rich, who runs the beta, can see:
-- their name and band;
-- the screens they open and the actions they take (for example "Opened a setlist", "Saved a flyer");
-- roughly how long they spend: how long a screen is showing, and how long they are actively using it.
+## What a tester sees (updated 2026-12-04: usage reporting is a condition of the beta)
+Before a musician can open a band that is **in the beta**, the app shows one screen, the beta terms. Each musician decides for themselves; a bandleader can't decide for the band. Full text: [BETA-TERMS.md](BETA-TERMS.md).
 
-**Never collected:**
-- anything they type;
-- chat messages;
-- their personal calendar;
-- pay amounts;
-- location;
-- screen recordings.
+> **Join the Out of Time beta** — Rich, who runs the beta, will see: your name and band · the screens you visit · the features you use · the time you spend. **Never collected:** message text, pay amounts, contacts, location, or recordings. Only Rich's beta administrator account sees it — not your bandmates or your bandleader.
+> **[Join beta]** **[Decline]**
 
-Only the beta administrator account can see it. Bandmates and the bandleader cannot.
+- **Join beta** opens the band. Activity is recorded from then on, and only for beta bands: screen and action names and times. No typed text.
+- **Decline** returns to the band list (the entry screen). The band stays closed and asks again the next time it's opened. Nothing about them is recorded.
+- **Testers who said yes to the earlier opt-in card** see **"The beta terms have changed"** first. Nothing new is collected until they join (notice version 2).
+- **Leaving:** Home ⋮ → **About the beta** → **Leave the beta**, or **Leave and delete my usage history**. The band closes on their phones until they join again.
+- When Rich adds a band, its musicians' open apps close the band by themselves and show the beta screen.
+- **Revoked** tester: "Your beta access has ended". **Removed** band: "[Band]'s beta has ended". Both have **Go to my bands** and **Sign out**.
 
-The card has two buttons: **Take part** and **Not now**. **⋮ → Beta study** later shows the same text with **Stop taking part** and **Stop and delete what I shared**. Saying no is not a problem: the dashboard shows only "Not taking part", and nothing about them is collected.
+The server enforces all of this (`betaClear` in the rules, test R23). Every read and write inside a beta band needs that musician's own current acceptance, not revoked, and the band not removed. This holds even for a phone that is already signed in.
 
-Screenshot: `samples/beta-dashboard/bd-0-notice-on-sams-phone.png`.
+Screenshots (GATE1): `samples/beta-gate/`.
+
+## Revoke a tester · remove a band (Beta Dashboard)
+- **Revoke one tester:** Bands → band → the person → **Revoke beta access…** → **Revoke access**. It takes effect in every beta band, on all their phones, within seconds. **Restore access** undoes it; they then tap Join beta again.
+- **Remove a band:** Bands → band → **Remove this band from the beta…** → **Remove from the beta**. All its musicians are shut out at once, and the band card shows "Removed from the beta". **Restore to the beta** undoes it.
+- The band's own information is never deleted by either action.
 
 ## What you see (Home ⋮ → Beta Dashboard, only on the administrator account)
 - **Periods:** Last 7 days · Last 30 days · Full beta.
 - **Bands:** for each band:
-  - people with accounts, taking part, and outside the study;
+  - people with accounts, in the beta, and not in the beta;
   - who used it in the period;
   - active this week, quiet 7+ days, and haven't used a feature;
   - invited by name but never joined, and unused open invitation links;
@@ -64,9 +67,12 @@ Screenshot: `samples/beta-dashboard/bd-0-notice-on-sams-phone.png`.
 **Who counts as what:**
 - **Invited, never joined:** only an invitation made *for a named person* is shown under that name: a "Who is it for?" name, or a musician from the original app. Unnamed links are only counted.
 - **Outside the study:** removed members aren't listed, and sample mates aren't people. Everyone in this group is **never counted as inactive**:
-  - "Hasn't answered the study notice";
-  - "Not taking part";
-  - "Stopped taking part";
+  - "Hasn't joined the beta yet";
+  - "Hasn't accepted the new beta terms" (said yes to the earlier opt-in card);
+  - "Declined the beta";
+  - "Left the beta";
+  - "Access revoked";
+  - "Band removed from the beta";
   - "No account yet", for roster musicians from the original app.
 - **Active / quiet:** based on the last time they used any feature. Home on its own doesn't count.
 
@@ -91,9 +97,9 @@ Screenshot: `samples/beta-dashboard/bd-0-notice-on-sams-phone.png`.
 
    Reopen the app: **Home ⋮ → Beta Dashboard** appears.
 2. **Add each beta band.**
-   1. The bandleader opens **⋮ → Beta study**, which shows the band code and a Copy button, and sends it to you.
+   1. The bandleader opens **Home ⋮ → About the beta**, which shows the band code and a Copy button, and sends it to you.
    2. Dashboard → Bands → **Add a band to the beta** → paste → Add.
-   3. Its musicians are asked on their next visit to Home.
+   3. Each musician sees the beta screen (Join beta / Decline) before the band opens again.
 
 The rules that make this private ship in the same file as the app's rules: `workspace-proof/firestore.rules`, copied to staging and to `production/firestore.r968-*.rules`. They take effect at the next rules deploy, which needs your approval.
 

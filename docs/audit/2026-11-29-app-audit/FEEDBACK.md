@@ -11,7 +11,7 @@
 Everything here was tested on local emulators with two fictional bands (FB1). Nothing was published.
 
 ## Where testers find it
-**⋮ → Send feedback** is in every band that is in the beta, whether or not the tester takes part in the beta study. It is the last item of each menu:
+**⋮ → Send feedback** is in every band that is in the beta, for every musician who has joined the beta. It is the last item of each menu:
 
 | Where | Menu |
 |---|---|
@@ -91,7 +91,7 @@ A tester only ever sees their own reports. Bandmates and the bandleader can't re
   - **Closed** takes an optional note.
   - Only your administrator account can change a status, and nobody can change a tester's words (R22.5).
 - **Activity:** when the tester takes part in the beta study, **Their activity** opens their timeline in the dashboard. That timeline lists **Their feedback**, with **Open in Feedback** to come back.
-  - Testers outside the study show *"Not taking part in the study — no activity to show."*
+  - Someone no longer in the beta (left, revoked or band removed) shows *"Not in the beta now — no activity to show."*
   - Their feedback still arrives.
 
 Usage shows that someone stopped; their feedback says why.
@@ -104,7 +104,7 @@ Usage shows that someone stopped; their feedback says why.
    - The original app's *Build Version* string has not changed since July, so it can't tell two band-app builds apart (FB-2 in the checklist).
 
 ## The realistic case (FB1, two fictional bands)
-1. **Lee Park** (Harbor Street Band) says *Not now* to the study, then starts adding *Harbor Lights Shuffle* by *The Fictional Tides*.
+1. **Lee Park** (Harbor Street Band) joins the beta, then starts adding *Harbor Lights Shuffle* by *The Fictional Tides*.
 2. Lee opens the song's ⋮ → **Send feedback**.
    - The sheet shows *Songs → Add Song*, the build, the time and *Lee Park · Harbor Street Band*.
    - Lee picks **Something broke**, writes what happened, cancels once (the song is intact, and the words are kept), reopens, and attaches a picture of the song screen.

@@ -72,8 +72,23 @@ export function journeys(getServer) {
     await page.click('#oot-invite .inv-close');
     return link;
   }
-  /** Opens an invitation: a new account signs up; an existing signed-in account just joins. */
-  async function join(s, link, name, email, bandName) {
+  /** The beta screen (a band in Rich's private beta): checks the notice each musician reads, then taps Join beta
+   *  or Decline. Waits for the band (Join) or the band list (Decline). */
+  async function betaGate(page, choice, bandName) {
+    await waitOnb(page, 'beta-terms', 20000);
+    const text = await page.innerText('#oot-onboard');
+    assert.match(text, /Rich, who runs the beta, will see:\s*your name and band\s*the screens you visit\s*the features you use\s*the time you spend/);
+    assert.match(text, /Never collected: message text, pay amounts, contacts, location, or recordings\./);
+    assert.match(text, /not your bandmates or your bandleader/);
+    if (choice === 'decline') { await page.click('#oot-onboard .onb-beta-decline'); await waitOnb(page, 'choose-band'); return text; }
+    await page.click('#oot-onboard .onb-beta-join');
+    await waitOnb(page, 'none');
+    if (bandName) await homeShows(page, bandName);
+    return text;
+  }
+  /** Opens an invitation: a new account signs up; an existing signed-in account just joins.
+   *  beta: 'join' | 'decline' when the band is in the private beta (its beta screen comes next). */
+  async function join(s, link, name, email, bandName, beta) {
     await s.page.goto(link);
     await s.page.waitForFunction(() => { const o = document.getElementById('oot-onboard'); return o && o.style.display !== 'none' && /^(invite|join)$/.test(o.getAttribute('data-onb')); }, null, { timeout: 15000 });
     if (await s.page.evaluate(() => document.getElementById('oot-onboard').getAttribute('data-onb')) === 'invite') {
@@ -83,6 +98,7 @@ export function journeys(getServer) {
       await waitOnb(s.page, 'join');
     }
     await s.page.click('#oot-onboard .onb-join');
+    if (beta) return betaGate(s.page, beta, bandName);
     await waitOnb(s.page, 'none');
     if (bandName) await homeShows(s.page, bandName);
   }
@@ -183,7 +199,7 @@ export function journeys(getServer) {
     await page.locator('#cal-drawer .cal-event-detail-card .cal-event-title').first().click();
     await page.waitForSelector('#gig-detail-modal.on #gd-body .r366-gig-title');
   }
-  return { appUrl, phone, waitOnb, createAccount, homeShows, startBand, closeOverlays, openTab, inviteLink, join, switchBand, openBandChat, openDm, toMonth, addGig, addRehearsal, openGig };
+  return { appUrl, phone, waitOnb, createAccount, homeShows, startBand, closeOverlays, openTab, inviteLink, join, betaGate, switchBand, openBandChat, openDm, toMonth, addGig, addRehearsal, openGig };
 }
 
 /** Mates → Invite a musician: the "Invite your first bandmate" panel while it's showing (first-time setup), otherwise

@@ -73,6 +73,9 @@ async function phone(label, r968Name) {
 const onb = (page, st) => page.waitForFunction((s) => { const o = document.getElementById('oot-onboard'); return s === 'none' ? (!o || o.style.display === 'none') : (o && o.style.display !== 'none' && o.getAttribute('data-onb') === s); }, st, { timeout: 20000 });
 
 test('PUB1 the published page with r968 locked: versioned files, accounts on, an r968 phone is welcomed back and opens nothing, a new bandleader creates the band', async () => {
+  // Only app files are published: no unused *_rNNN.js files, internal planning docs or tools.
+  assert.deepEqual(fs.readdirSync(DIST).filter((n) => /_r\d+\.js$/i.test(n)).sort(), ['oot_compat_r941.js', 'oot_version_r941.js']);
+  assert.deepEqual(fs.readdirSync(DIST).filter((n) => n === 'tools' || /^\d\d_[A-Z_]+$/.test(n)), []);
   await loadRules(buildRules('locked')); await testEnv.clearFirestore(); await clearAuthUsers();
   await testEnv.withSecurityRulesDisabled(async (ctx) => {   // SEEDED: r968's data, as on the day
     await ctx.firestore().doc('members/m6').set({ id: 6, name: 'Zach', inst: 'Drums' });

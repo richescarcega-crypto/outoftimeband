@@ -2891,7 +2891,7 @@ Before/after pairs: `samples/design-review-2026-12-04/` (1–2 are frames from t
   - When the app goes to the background first (the normal case), the stretch is saved, and it stays on the phone until the server confirms it.
   - *Who it affects:* Rich, reading a slightly short time for a tester whose phone killed the app mid-screen.
   - *Proof of a fix:* a Service Worker or `sendBeacon`-style flush, tested by closing a page without a background event.
-- [ ] **BD-3 A band joins the beta when Rich adds its code; there is no "leave the beta" for a band.** The administrator can delete `betaBands/{id}` (the rules allow it), but there is no button for it.
+- [x] **BD-3 A band joins the beta when Rich adds its code; there is no "leave the beta" for a band.** *Fixed 2026-12-04:* Dashboard → band → **Remove this band from the beta…** (and Restore). Its musicians are shut out of the band at once, by the rules (R23.5) and on their open phones (GATE1). Original note: The administrator can delete `betaBands/{id}` (the rules allow it), but there is no button for it.
   - *Who gets stuck:* a band that wants out of the study as a whole. Each musician can already stop on their own.
   - *Proof:* a Remove band button, and a story where the band's musicians are no longer asked.
 - **Shortcuts in BD1:**
@@ -2931,3 +2931,21 @@ Before/after pairs: `samples/design-review-2026-12-04/` (1–2 are frames from t
   - the screenshot is handed to the file picker;
   - the one-report and no-song-text checks read stored reports with rules off.
 
+## Private-beta gate and protection plan (2026-12-04)
+Rich's protection plan before inviting outside bands. The security findings, the plan to make development private, the console checks, costs and the ownership checklist are in a **private** document given to Rich. They are not repeated here, because this repository is public. Guide: BETA-DASHBOARD.md; terms: BETA-TERMS.md.
+- [x] **BETA-G1 Usage reporting was opt-in, so a band could be in the beta with no reporting, and a bandleader's band was used by people who never saw the terms.**
+  - *Built:* each musician sees the beta screen (Join beta / Decline) before a beta band opens. Decline returns to the band list. Leave the beta (and Leave and delete my usage history) is in Home ⋮ → About the beta. Notice version 2, so earlier "yes" answers see "The beta terms have changed" before anything new is collected. Revoke one tester and remove a band are in the dashboard.
+  - *Enforced by the server:* `betaClear` in `workspace-proof/firestore.rules`. Every read and write inside a beta band needs the musician's own current acceptance, not revoked, and the band not removed. Only that account can write its answer.
+  - *Proof:* R23.1–R23.6 (rules); GATE1 (two fictional bands, an ordinary member, a revoked tester, a removed band, the administrator; a direct read and write from the revoked tester's signed-in phone is refused); BD1 and FB1 updated; BS-G (unit).
+  - *Shortcuts in GATE1:* the administrator document and Pat's earlier notice-1 answer are written directly; band codes are copied by the test; activity is read with rules off; `page.evaluate` makes direct database calls standing in for a tampered phone.
+- [x] **BETA-G2 The builds published files the page never loads (old r9NN files that are not app code), the internal planning folders and `tools/`.**
+  - *Fix:* `staging/build-staging.mjs` and `production/build-live.mjs` ship a `*_rNNN.js` file only if the page loads it, and skip the planning folders and `tools/`.
+  - *Proof:* SB1 and PUB1 list the shipped `*_rNNN.js` files (exactly the two the page loads). PUB1 first caught that the published page versions file names (`?v=`).
+  - The files are still on the public `main` branch and in its history. **Removing them needs Rich's approval.**
+- [ ] **BETA-G3 Staging still runs the build from before the gate.**
+  - *Who gets stuck:* outside testers, who would see the old opt-in card and no Join beta / Decline.
+  - *Proof of a fix:* Rich deploys with `staging/deploy.sh` and runs the Galaxy test in the private plan (Decline → band list → Join beta → revoke from the PC → "Your beta access has ended" on the Galaxy within seconds).
+- [ ] **BETA-G4 Anyone with a staging account can create a band that isn't in the beta and use the app untracked.**
+  - *Who it affects:* Rich, if the staging link spreads beyond invited bands. Nothing is collected from such bands, so it is an access question, not a privacy one.
+  - *Proof of a fix:* Rich's decision first (an allow-list of beta accounts, or create-band only by invitation on staging), then a rules test that an unlisted account can't create a band on staging.
+- [ ] **BETA-G5 Open listeners after revocation are proven on the emulator only.** The emulator stopped an open listener with permission-denied (R23.6). The app closes the band itself regardless. The real service is checked by the Galaxy test.

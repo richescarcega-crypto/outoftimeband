@@ -84,6 +84,11 @@ export function buildLive({ out = path.join(__dirname, 'dist'), emulators = null
   for (const name of fs.readdirSync(ROOT)) {
     if (EXCLUDE.has(name) || name.startsWith('.') || name === 'index.html') continue;
     if (/\.(md|log)$/i.test(name)) continue;
+    // Old r9NN files at the repo root that are not app code (the page loads only two of them): only the
+    // *_rNNN.js files the page actually loads are shipped.
+    if (/_r\d+\.js$/i.test(name) && !(html.includes('src="' + name + '"') || html.includes('src="' + name + '?'))) continue;
+    // Internal planning docs (02_HOME_…/, 03_…/, 16_…/) and the tutorial-making tools: not part of the app.
+    if (name === 'tools' || (/^\d\d_[A-Z_]+$/.test(name) && fs.statSync(path.join(ROOT, name)).isDirectory())) continue;
     fs.cpSync(path.join(ROOT, name), path.join(out, name), { recursive: true });
   }
   fs.writeFileSync(path.join(out, 'index.html'), html);

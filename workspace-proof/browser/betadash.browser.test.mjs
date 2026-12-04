@@ -56,19 +56,8 @@ async function homeMenu(page, label) {
   const item = page.locator('#home-menu-popup button', { hasText: label });
   return item;
 }
-/** The study notice appears on Home by itself once the band is in the beta; the musician answers. */
-async function answerNotice(page, yes, shotName) {
-  await page.waitForSelector('#oot-beta-notice .bn-card', { timeout: 20000 });
-  if (shotName) await shot(page, shotName);
-  const text = await page.innerText('#oot-beta-notice');
-  assert.match(text, /Rich, who runs the beta/);
-  assert.match(text, /Never collected:[^]*anything you type, chat messages, your personal calendar, pay amounts, your location, or screen recordings/);
-  assert.match(text, /Only Rich.s beta administrator account can see it/);
-  await page.click(yes ? '#oot-beta-notice .bn-yes' : '#oot-beta-notice .bn-no');
-  await page.waitForSelector('#oot-beta-notice', { state: 'detached' });
-}
 async function bandCode(page) {
-  const item = await homeMenu(page, 'Beta study');
+  const item = await homeMenu(page, 'About the beta');
   await item.click();
   await page.waitForSelector('#oot-beta-notice .bn-code');
   const code = await page.innerText('#oot-beta-notice .bn-code');
@@ -110,7 +99,7 @@ test('BD1 Beta Dashboard: two fictional bands, opt-in on each phone, a tester wh
   await pat.page.click('#oot-invite .inv-create');
   await pat.page.waitForSelector('#oot-invite .inv-link');
   await pat.page.click('#oot-invite .inv-close');
-  // Pat's band isn't in the beta yet: Beta study shows the band code to send Rich; Pat isn't asked anything.
+  // Pat's band isn't in the beta yet: About the beta shows the band code to send Rich; Pat isn't asked anything.
   const harborCode = await bandCode(pat.page);
   assert.match(harborCode, /^harbor-street-band/);
   assert.equal(await (await homeMenu(pat.page, 'Beta Dashboard')).count(), 0, 'only the administrator account has the dashboard');
@@ -135,10 +124,20 @@ test('BD1 Beta Dashboard: two fictional bands, opt-in on each phone, a tester wh
   }
   await rich.page.click('#oot-beta-dash .bd-x');
 
-  // ── Sam, 20 days ago: joins, says yes, opens Songs → Song suggestions, and leaves without suggesting. ──
+  // ── Pat and Morgan already have their band open: it closes by itself and shows them the beta terms. ──
+  await J.waitOnb(pat.page, 'beta-terms', 20000);
+  await J.waitOnb(morgan.page, 'beta-terms', 20000);
+
+  // ── Sam, 20 days ago: joins, reads the beta terms, Join beta, opens Songs → Song suggestions, leaves without suggesting. ──
   const sam = await phoneAt('sam', 20);
-  await J.join(sam, samLink, 'Sam Rivers', 'sam@harbor.test', 'Harbor Street Band');
-  await answerNotice(sam.page, true, 'bd-0-notice-on-sams-phone');
+  await sam.page.goto(samLink);
+  await J.waitOnb(sam.page, 'invite');
+  await sam.page.click('#oot-onboard .onb-go-create'); await J.waitOnb(sam.page, 'create-account');
+  await J.createAccount(sam.page, 'Sam Rivers', 'sam@harbor.test'); await J.waitOnb(sam.page, 'join');
+  await sam.page.click('#oot-onboard .onb-join');
+  await J.waitOnb(sam.page, 'beta-terms', 20000);
+  await shot(sam.page, 'bd-0-beta-terms-on-sams-phone');
+  await J.betaGate(sam.page, 'join', 'Harbor Street Band');
   await J.openTab(sam.page, 'songs', '#songs-menu-btn');
   await sam.page.waitForTimeout(1500);
   await sam.page.click('#songs-menu-btn');
@@ -150,16 +149,15 @@ test('BD1 Beta Dashboard: two fictional bands, opt-in on each phone, a tester wh
   await sam.page.waitForTimeout(2500);
   await sam.ctx.close();
 
-  // ── Lee joins today and says Not now. ──
+  // ── Lee joins the band today but declines the beta: back to the band list; the band doesn't open. ──
   const lee = await J.phone('lee');
-  await J.join(lee, leeLink, 'Lee Park', 'lee@harbor.test', 'Harbor Street Band');
-  await answerNotice(lee.page, false);
-  await J.openTab(lee.page, 'cal', '#sc-cal .dc');
-  await lee.page.waitForTimeout(1500);
+  await J.join(lee, leeLink, 'Lee Park', 'lee@harbor.test', null, 'decline');
+  await lee.page.locator('#oot-onboard .onb-band', { hasText: 'Harbor Street Band' }).click();
+  await J.waitOnb(lee.page, 'beta-terms');   // asked again; still not in
+  await lee.page.click('#oot-onboard .onb-beta-decline'); await J.waitOnb(lee.page, 'choose-band');
 
-  // ── Pat today: says yes, books a gig, makes the flyer, saves it and opens Share. ──
-  await pat.page.reload(); await J.homeShows(pat.page, 'Harbor Street Band');
-  await answerNotice(pat.page, true);
+  // ── Pat today: Join beta, books a gig, makes the flyer, saves it and opens Share. ──
+  await J.betaGate(pat.page, 'join', 'Harbor Street Band');
   await J.addGig(pat.page, { months: 1, day: 14, name: 'Harbor Street Opener', venue: 'The Copper Kettle', street: '12 Dock St', city: 'Bayview', settime: '8' });
   await J.openTab(pat.page, 'cal', '#sc-cal .dc');
   await J.toMonth(pat.page, 1);
@@ -179,11 +177,9 @@ test('BD1 Beta Dashboard: two fictional bands, opt-in on each phone, a tester wh
   await pat.page.waitForTimeout(1200);
 
   // ── Velvet: Morgan says yes; Quinn tried it 9 days ago (Setlists), and came back today to send a chat. ──
-  await morgan.page.reload(); await J.homeShows(morgan.page, 'Velvet Static Trio');
-  await answerNotice(morgan.page, true);
+  await J.betaGate(morgan.page, 'join', 'Velvet Static Trio');
   const quinn = await phoneAt('quinn', 9);
-  await J.join(quinn, quinnLink, 'Quinn Ash', 'quinn@velvet.test', 'Velvet Static Trio');
-  await answerNotice(quinn.page, true);
+  await J.join(quinn, quinnLink, 'Quinn Ash', 'quinn@velvet.test', 'Velvet Static Trio', 'join');
   await J.openTab(quinn.page, 'sets', '#sll');
   await quinn.page.waitForTimeout(3000);
   await J.openTab(quinn.page, 'home', '#home-menu-btn');
@@ -205,7 +201,7 @@ test('BD1 Beta Dashboard: two fictional bands, opt-in on each phone, a tester wh
   const harbor = await dashCard(rich.page, '.bd-band', 'Harbor Street Band');
   await dashCard(rich.page, '.bd-band', 'Velvet Static Trio');
   const harborText = await harbor.innerText();
-  assert.match(harborText, /3 with accounts · 2 taking part in the study · 1 outside the study/);
+  assert.match(harborText, /3 with accounts · 2 in the beta · 1 not in the beta/);
   assert.match(harborText, /Invited by name, never joined 1/);
   await shot(rich.page, 'bd-1-bands');
   await harbor.click();
@@ -213,7 +209,7 @@ test('BD1 Beta Dashboard: two fictional bands, opt-in on each phone, a tester wh
   const samText = await samRow.innerText();
   assert.match(samText, /Quiet 14\+ days/);
   assert.match(samText, /Last: Opened song suggestions · \w+ \d+ \(20 days ago\)/);
-  assert.match(await (await dashCard(rich.page, '.bd-person', 'Lee Park')).innerText(), /Not taking part/);
+  assert.match(await (await dashCard(rich.page, '.bd-person', 'Lee Park')).innerText(), /Declined the beta/);
   assert.match(await (await dashCard(rich.page, '.bd-card', 'Jo Rivera')).innerText(), /Invited, never joined/);
   assert.match(await (await dashCard(rich.page, '.bd-person', 'Pat Harbor')).innerText(), /Active this week[^]*Last: Opened Share · \w+ \d+ \(today\)/);
   await shot(rich.page, 'bd-2-harbor-people');
@@ -245,7 +241,7 @@ test('BD1 Beta Dashboard: two fictional bands, opt-in on each phone, a tester wh
   await rich.page.click('#oot-beta-dash .bd-back'); await rich.page.click('#oot-beta-dash .bd-back');
   await rich.page.click('#oot-beta-dash [data-view="people"]');
   await rich.page.click('#oot-beta-dash [data-range="all"]');
-  const names = async (f) => { await rich.page.click(`#oot-beta-dash [data-filter="${f}"]`); return (await dash(rich.page).locator('.bd-person, .bd-person-static').allInnerTexts()).map((t) => t.split('\n')[0].replace(/(Active|Quiet|Invited|Not taking|Hasn|Joined|No account|Stopped).*$/, '').trim()).sort(); };
+  const names = async (f) => { await rich.page.click(`#oot-beta-dash [data-filter="${f}"]`); return (await dash(rich.page).locator('.bd-person, .bd-person-static').allInnerTexts()).map((t) => t.split('\n')[0].replace(/(Active|Quiet|Invited|Declined|Left|Access|Hasn|Joined|No account|Band removed).*$/, '').trim()).sort(); };
   assert.deepEqual(await names('invited'), ['Jo Rivera']);
   assert.deepEqual(await names('quiet7'), ['Sam Rivers']);
   assert.deepEqual(await names('outside'), ['Lee Park']);

@@ -110,7 +110,7 @@ function fixture() {
       { token: 'tok-named', forName: 'Jo Rivera', createdAt: NOW - 4 * DAY, expiresAt: NOW + 5 * DAY, status: 'active' },
       { token: 'tok-revoked', forName: 'Old Name', createdAt: NOW - 4 * DAY, expiresAt: NOW + 5 * DAY, status: 'revoked' }
     ],
-    participants: { 'u-pat': { state: 'in' }, 'u-sam': { state: 'in' }, 'u-lee': { state: 'in' }, 'u-kim': { state: 'in' }, 'u-ash': { state: 'out', everIn: false } },
+    participants: { 'u-pat': { state: 'in', notice: 2 }, 'u-sam': { state: 'in', notice: 2 }, 'u-lee': { state: 'in', notice: 2 }, 'u-kim': { state: 'in', notice: 2 }, 'u-ash': { state: 'out', notice: 2, everIn: false } },
     events: { 'u-pat': pat, 'u-sam': sam, 'u-lee': lee, 'u-kim': kim }
   }];
 }
@@ -123,7 +123,7 @@ test('BS4 statuses: invited by name, outside the study, never used a feature, ac
   assert.equal(by.Lee.status.key, 'active');
   assert.equal(by.Kim.status.key, 'no-feature', 'only Home');
   assert.equal(by.Ash.status.key, 'outside', 'said no: outside the study, not inactive');
-  assert.equal(by.Ash.status.label, 'Not taking part');
+  assert.equal(by.Ash.status.label, 'Declined the beta');
   assert.equal(by['Jo (original app)'].status.label, 'No account yet');
   assert.equal(by['Jo Rivera'].kind, 'invite', 'a named invitation nobody used');
   assert.ok(!by['Old Name'], 'a cancelled invitation is not an invited person');
@@ -164,4 +164,26 @@ test('BS6 the timeline reads as a path; came back = used on two different days',
   const lee = d.people.find((p) => p.name === 'Lee');
   assert.equal(lee.cameBack, true);
   assert.equal(B.fmtDuration(65 * MIN), '1 h 5 min');
+});
+
+test('BS-G the private-beta gate: the same decision the rules make (betaClear)', () => {
+  const band = { name: 'Neon' };
+  assert.equal(B.NOTICE_VERSION, 2, 'usage reporting became a condition of the beta at notice 2');
+  assert.equal(B.gateState(null, null), 'open', 'a band outside the beta is never gated');
+  assert.equal(B.gateState(band, null), 'ask');
+  assert.equal(B.gateState(band, { state: 'in', notice: 1, everIn: true }), 'renew', 'an existing tester sees the new terms before anything new is collected');
+  assert.equal(B.gateState(band, { state: 'in', notice: 2, everIn: true }), 'ok');
+  assert.equal(B.gateState(band, { state: 'out', notice: 2, everIn: false }), 'ask', 'declined: asked again next time');
+  assert.equal(B.gateState(band, { state: 'out', notice: 2, everIn: true }), 'left');
+  assert.equal(B.gateState(band, { state: 'in', notice: 2, everIn: true, revoked: true }), 'revoked');
+  assert.equal(B.gateState(band, { revoked: true }), 'revoked', 'revoked before ever answering');
+  assert.equal(B.gateState(band, { state: 'in', notice: 2, everIn: true, revoked: false }), 'ok', 'restored');
+  assert.equal(B.gateState({ name: 'Neon', removed: true }, { state: 'in', notice: 2, everIn: true }), 'removed');
+  // The answer a tester saves never carries Rich's fields (saved with merge, so a revocation stays).
+  const a = B.answerDoc('in', { state: 'out', everIn: true, revoked: true }, 'TS');
+  assert.deepEqual(a, { state: 'in', notice: 2, at: 'TS', everIn: true });
+  assert.equal(B.answerDoc('out', { everIn: true }, 'TS').everIn, true, 'having taken part stays on record');
+  assert.equal(B.coverageOf({ state: 'in', notice: 1 }), 'renew');
+  assert.equal(B.coverageOf({ state: 'in', notice: 2, revoked: true }), 'revoked');
+  assert.equal(B.coverageOf(null), 'no-answer');
 });

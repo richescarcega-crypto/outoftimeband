@@ -1387,7 +1387,7 @@ describe('R21 beta study: opt-in, names only, admin-only reading, limited to bet
       await db.doc(paths.band(VELVET) + '/invites/tok-bbbbbbbbbbbbbbbbbbbbbb').set({ bandId: VELVET, status: 'active', createdAt: 1, expiresAt: Date.now() + 86400000, role: 'member' });
     });
   }
-  const answer = (m, state, everIn) => dbAs(m).doc('betaParticipants/' + m.uid).set({ state, notice: 1, at: FieldValue.serverTimestamp(), everIn: everIn == null ? state === 'in' : everIn });
+  const answer = (m, state, everIn) => dbAs(m).doc('betaParticipants/' + m.uid).set({ state, notice: 2, at: FieldValue.serverTimestamp(), everIn: everIn == null ? state === 'in' : everIn });
   const write = (m, id, d) => dbAs(m).doc('betaActivity/' + m.uid + '/log/' + id).set(Object.assign({ at: FieldValue.serverTimestamp() }, d));
 
   test('R21.1 nothing is recorded until the tester says yes; then names and times only', async () => {
@@ -1459,6 +1459,8 @@ describe('R22 Send feedback: beta bands only, created once, the tester reads the
       const db = ctx.firestore();
       await db.doc('betaAdmins/' + ADMIN.uid).set({ note: 'beta administrator' });
       await db.doc('betaBands/' + NEON).set({ name: 'Neon Lanterns', addedAt: 1, addedBy: ADMIN.uid });
+      // Everyone here has joined the beta (the gate: R23); seeded directly, a shortcut for their own Join beta tap.
+      for (const m of [A, B, O]) await db.doc('betaParticipants/' + m.uid).set({ state: 'in', notice: 2, at: 1, everIn: true });
     });
   }
   const fb = (m, over) => Object.assign({ uid: m.uid, name: m.displayName, b: m.bandId, bn: 'Neon Lanterns', cat: 'bug', text: 'Tapped Save on Add Song and nothing happened',
@@ -1467,9 +1469,8 @@ describe('R22 Send feedback: beta bands only, created once, the tester reads the
   const send = (m, id, over) => dbAs(m).doc('betaFeedback/' + id).set(fb(m, over));
   const JPEG = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ==';
 
-  test('R22.1 a musician of a beta band sends a report, even outside the study; not for a band outside the beta', async () => {
+  test('R22.1 a musician of a beta band sends a report; not for a band outside the beta', async () => {
     await setup();
-    // A has never answered the study notice (and could have said no): feedback doesn't depend on it.
     await assertSucceeds(send(A, 'fbaaaaaaaaaa01'));
     await assertFails(send(V, 'fbvvvvvvvvvv01'), 'Velvet Static is not in the beta');
     await assertFails(send(A, 'fbaaaaaaaaaa02', { uid: B.uid }), 'only as yourself');
@@ -1530,5 +1531,120 @@ describe('R22 Send feedback: beta bands only, created once, the tester reads the
     const r = await dbAs(A).doc('betaFeedback/fbaaaaaaaaaa41').get();
     assert.equal(r.data().fixNote, 'Save works now; try adding a song again.');
     assert.equal(r.data().text, 'Tapped Save on Add Song and nothing happened');
+  });
+});
+
+describe('R23 the private-beta gate: each musician joins for themselves; revoke a tester; remove a band', () => {
+  const ADMIN = { uid: 'uid-beta-admin' };
+  const A = MEMBERS.nlMemberA, B = MEMBERS.nlMemberB, O = MEMBERS.nlOwner, V = MEMBERS.vsMember, VO = MEMBERS.vsOwner;
+  let FieldValue = null;
+  before(async () => {
+    const fb = (await import('firebase/compat/app')).default;
+    await import('firebase/compat/firestore');
+    FieldValue = fb.firestore.FieldValue;
+  });
+  async function setup() {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await db.doc('betaAdmins/' + ADMIN.uid).set({ note: 'beta administrator' });
+      await db.doc('betaBands/' + NEON).set({ name: 'Neon Lanterns', addedAt: 1, addedBy: ADMIN.uid });
+      await db.doc(paths.band(NEON) + '/members/nl3').set({ name: 'Blake Rivers', status: 'active' });
+      await db.doc(paths.band(VELVET) + '/members/vs2').set({ name: 'Emery Vale', status: 'active' });
+    });
+  }
+  const join = (m, notice = 2) => dbAs(m).doc('betaParticipants/' + m.uid).set({ state: 'in', notice, at: FieldValue.serverTimestamp(), everIn: true }, { merge: true });
+  const leave = (m) => dbAs(m).doc('betaParticipants/' + m.uid).set({ state: 'out', notice: 2, at: FieldValue.serverTimestamp(), everIn: true }, { merge: true });
+  const readBand = (m, bandId) => dbAs(m).doc(paths.setlist(bandId, bandId === NEON ? SETLISTS.neon.id : SETLISTS.velvet.id)).get();
+  const writeBand = (m, bandId, id) => dbAs(m).doc(paths.setlist(bandId, id)).set({ name: 'Gate test', songs: [], createdBy: m.memberId });
+  const revoke = (on, who) => dbAs(who || ADMIN).doc('betaParticipants/' + on.uid).set({ revoked: true, revokedAt: FieldValue.serverTimestamp() }, { merge: true });
+
+  test('R23.1 a beta band is closed to each musician until they join; a band outside the beta is unaffected', async () => {
+    await setup();
+    await assertFails(readBand(A, NEON), 'not joined yet');
+    await assertFails(writeBand(A, NEON, 'gate-1'));
+    await assertSucceeds(dbAs(A).doc(paths.membership(NEON, A.uid)).get(), 'their own membership (to list their bands)');
+    await assertSucceeds(dbAs(A).doc('betaBands/' + NEON).get(), 'the band\'s beta status (to show the terms)');
+    await assertSucceeds(dbAs(A).doc(paths.band(NEON)).get(), 'the band\'s name record (for the band list)');
+    await assertFails(dbAs(V).doc(paths.band(NEON)).get(), 'but never another band\'s');
+    await assertSucceeds(readBand(V, VELVET), 'Velvet Static is not in the beta');
+    await assertSucceeds(join(A, 1));
+    await assertFails(readBand(A, NEON), 'accepted only the old opt-in notice: must accept the new terms');
+    await assertSucceeds(join(A));
+    await assertSucceeds(readBand(A, NEON));
+    await assertSucceeds(writeBand(A, NEON, 'gate-2'));
+    await assertFails(readBand(A, VELVET), 'joining the beta opens nothing of another band');
+    await assertFails(readBand(V, NEON));
+  });
+
+  test('R23.2 a bandleader cannot accept for anyone else', async () => {
+    await setup();
+    await assertSucceeds(join(O));
+    await assertSucceeds(readBand(O, NEON));
+    await assertFails(dbAs(O).doc('betaParticipants/' + A.uid).set({ state: 'in', notice: 2, at: FieldValue.serverTimestamp(), everIn: true }));
+    await assertFails(readBand(A, NEON), 'the owner joining doesn\'t join A');
+    await assertFails(revoke(A, O), 'nor revoke anyone');
+  });
+
+  test('R23.3 Decline or Leave closes the band; nothing more is recorded', async () => {
+    await setup();
+    await assertSucceeds(leave(A));
+    await assertFails(readBand(A, NEON), 'declined');
+    await assertSucceeds(join(A));
+    await assertSucceeds(dbAs(A).doc('betaActivity/' + A.uid + '/log/abcdef1234-a0001').set({ k: 'a', n: 'flyer.saved', sc: 'flyer_editor', b: NEON, sid: 'abcdef1234', ct: Date.now(), at: FieldValue.serverTimestamp() }));
+    await assertSucceeds(leave(A));
+    await assertFails(readBand(A, NEON), 'left');
+    await assertFails(dbAs(A).doc('betaActivity/' + A.uid + '/log/abcdef1234-a0002').set({ k: 'a', n: 'flyer.saved', sc: 'flyer_editor', b: NEON, sid: 'abcdef1234', ct: Date.now(), at: FieldValue.serverTimestamp() }));
+    await assertSucceeds(dbAs(A).doc('betaActivity/' + A.uid + '/log/abcdef1234-a0001').delete(), 'they can still delete what they shared');
+  });
+
+  test('R23.4 Rich revokes one tester: reads and writes stop; the tester can\'t undo it; Rich can restore', async () => {
+    await setup(); await join(A); await join(B);
+    await assertSucceeds(readBand(A, NEON));
+    await assertSucceeds(revoke(A));
+    await assertFails(readBand(A, NEON), 'revoked: no reads');
+    await assertFails(writeBand(A, NEON, 'gate-3'), 'revoked: no writes');
+    await assertSucceeds(readBand(B, NEON), 'a bandmate is unaffected');
+    await assertSucceeds(join(A), 'tapping Join beta again is saved…');
+    await assertFails(readBand(A, NEON), '…but the revocation stays, so the band stays closed');
+    await assertFails(dbAs(A).doc('betaParticipants/' + A.uid).set({ state: 'in', notice: 2, at: FieldValue.serverTimestamp(), everIn: true }), 'nor by overwriting the document');
+    await assertFails(dbAs(A).doc('betaParticipants/' + A.uid).update({ revoked: false }));
+    await assertSucceeds(leave(A), 'they can still say they\'re out');
+    await assertSucceeds(dbAs(A).doc('betaParticipants/' + A.uid).get());
+    await assertSucceeds(dbAs(ADMIN).doc('betaParticipants/' + A.uid).set({ revoked: false, revokedAt: FieldValue.serverTimestamp() }, { merge: true }));
+    await assertSucceeds(join(A));
+    await assertSucceeds(readBand(A, NEON), 'restored and rejoined');
+    // A tester who never answered can be revoked too (Rich's document holds only the revocation).
+    await assertSucceeds(revoke(V));
+    await assertFails(dbAs(ADMIN).doc('betaParticipants/' + V.uid).set({ revoked: true, revokedAt: FieldValue.serverTimestamp(), state: 'in' }, { merge: true }), 'Rich never answers for a tester');
+  });
+
+  test('R23.5 Rich removes a band: all its musicians are shut out at once; restore reopens it', async () => {
+    await setup(); await join(A); await join(O); await join(V);
+    await assertFails(dbAs(O).doc('betaBands/' + NEON).update({ removed: false, removedAt: FieldValue.serverTimestamp() }), 'a band can\'t change its own beta status');
+    await assertSucceeds(dbAs(ADMIN).doc('betaBands/' + NEON).update({ removed: true, removedAt: FieldValue.serverTimestamp() }));
+    await assertFails(readBand(A, NEON)); await assertFails(readBand(O, NEON), 'the owner too');
+    await assertSucceeds(dbAs(O).doc('betaBands/' + NEON).get(), 'they can read that it was removed');
+    await assertSucceeds(readBand(V, VELVET), 'other bands are unaffected');
+    await assertSucceeds(dbAs(ADMIN).doc('betaBands/' + NEON).update({ removed: false, removedAt: FieldValue.serverTimestamp() }));
+    await assertSucceeds(readBand(A, NEON));
+  });
+
+  test('R23.6 a phone already signed in and listening: after revocation every new read and write is refused', async () => {
+    await setup(); await join(A);
+    const dbA = dbAs(A);
+    const seen = []; let err = null;
+    const unsub = dbA.collection(paths.band(NEON) + '/members').onSnapshot((qs) => seen.push(qs.size), (e) => { err = e; });
+    const until = async (f) => { for (let i = 0; i < 50 && !f(); i++) await new Promise((r) => setTimeout(r, 100)); };
+    await until(() => seen.length > 0);
+    assert.ok(seen.length > 0, 'listening before revocation');
+    await revoke(A);
+    await testEnv.withSecurityRulesDisabled(async (ctx) => { await ctx.firestore().doc(paths.band(NEON) + '/members/nl9').set({ name: 'Added after', status: 'active' }); });
+    await until(() => err || seen[seen.length - 1] === 2);
+    // Record what the open listener did (the app also closes the band itself when it sees the revocation).
+    console.log('R23.6 open listener after revocation: ' + (err ? 'stopped with ' + err.code : 'still received a change (' + JSON.stringify(seen) + ')'));
+    unsub();
+    await assertFails(dbA.collection(paths.band(NEON) + '/members').get());
+    await assertFails(dbA.doc(paths.band(NEON) + '/members/nl3').update({ inst: 'Bass' }));
+    await assertFails(writeBand(A, NEON, 'gate-4'));
   });
 });
