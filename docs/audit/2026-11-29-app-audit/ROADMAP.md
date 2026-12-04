@@ -1161,5 +1161,6 @@ Built on `claude/peaceful-maxwell-hw7kjr`. Local emulators, fictional people. De
 ## 25. Flyers ready for launch (2026-12-04)
 - **Done (staging candidate, emulators):** logo traced and drawn as a clean circle or its own shape (Clean circle | Original shape); Venue marquee rebuilt around the venue image; new Club stage; three December 7 looks side by side (`samples/flyer-looks/`); Out of Time's Facebook and Instagram carried into empty Band links by the copy.
 - **Waiting on Rich:** pick the looks; the desktop diff for the setlist menu order and compact flyer controls (FLY-L8); licensed images for famous venues, if wanted (FLY-L4).
-- **After the pick:** OOT's poster collection in Band spotlight (FLY-L3); starter artwork and the four-step flow for other bands (FLY-L5); caption editing, Text/WhatsApp/Email, Galaxy posting steps, "Share opened" vs "Marked as posted" (FLY-L6); Home buttons for links (FLY-L7).
+- **Done 2026-12-04:** the desktop's controls merged (`2ccd829`); Flyer 05 in Out of Time's Photo panel (FLY-L3, OA1); the production build can designate the band (`production/oot-band.json`).
+- **After the pick:** more of OOT's poster collection; starter artwork and the four-step flow for other bands (FLY-L5); caption editing, Text/WhatsApp/Email, Galaxy posting steps, "Share opened" vs "Marked as posted" (FLY-L6); Home buttons for links (FLY-L7).
 - **Then:** the final rehearsal on Rich's real export and the switch at the usual address (RELEASE-PLAN, SWITCHOVER.md). Publishing stays a separate step for Rich's approval.

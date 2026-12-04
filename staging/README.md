@@ -125,7 +125,7 @@ Use fictional images, or photos you're happy to put in a test band.
 
 ## Designating Out of Time's staging band (once, before the next deployment)
 
-The original Out of Time logo and catchphrase are offered only to the band whose ID is in `staging/oot-band.json`. To find the ID on the build already on the phone:
+The original Out of Time logo, catchphrase and poster art (Flyer 05 under a flyer's **Photo**) are offered only to the band whose ID is in `staging/oot-band.json` (gitignored, like `firebase-web-config.json` and `youtube.json`: pulling a new commit never touches them). The art files (`oot-art/`) are part of the site, as r968's flyer art is today at the usual address; only the offer is limited to the band. To find the ID on the build already on the phone:
 
 1. In that band: **Mates → ⋮ → Invite a musician** → create a link.
 2. The link ends in `?join=` followed by two parts joined by a dot. The part **before the dot** is the band ID (in `…?join=abc123XYZ.k9f2…` it is `abc123XYZ`).

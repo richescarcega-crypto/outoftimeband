@@ -87,6 +87,8 @@ test('SW-U4 the page to publish: live config kept, sign-in library, accounts on,
   assert.equal(undo, src);
   assert.doesNotMatch(html, /window\.OOT_YT_SEARCH_KEY =/, 'no YouTube search key unless production/youtube.json gives one');
   assert.match(transformLive(src, { version: 'abc1234', ytKey: 'AIzaTESTtestTEST1234567890abcdefghijk' }).html, /window\.OOT_YT_SEARCH_KEY = "AIzaTESTtestTEST1234567890abcdefghijk";/);
+  assert.doesNotMatch(html, /window\.OOT_R968_BAND_IDS = \[/, 'no band designated as Out of Time unless production/oot-band.json names it');
+  assert.match(transformLive(src, { version: 'abc1234', ootBandIds: ['liveBand123'] }).html, /window\.OOT_R968_BAND_IDS = \["liveBand123"\]; \/\/ production\/oot-band\.json/, 'Out of Time\'s live band, by ID: its logo, tagline and poster art');
   assert.throws(() => transformLive(src, { version: 'main' }), /commit/);
   assert.throws(() => transformLive(src.replace(LIVE_PROJECT, 'oot-staging'), { version: 'abc1234' }), /live project/);
   assert.throws(() => transformLive(src, { version: 'abc1234', emulators: { projectId: 'outoftimeband-27c19', firestorePort: 1, authPort: 2 } }), /demo-/);

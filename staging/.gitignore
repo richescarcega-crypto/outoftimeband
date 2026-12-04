@@ -5,3 +5,5 @@ firestore.indexes.json
 push-worker/wrangler.toml
 push-worker/.wrangler/
 youtube.json
+oot-band.json
+firebase-web-config.json
