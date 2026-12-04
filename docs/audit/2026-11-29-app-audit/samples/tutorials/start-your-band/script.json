@@ -14,8 +14,8 @@
     { "id": "send",    "who": "pat", "text": "Send it by text with Share, or Copy link. We've blurred it here, because anyone with the link can join." },
     { "id": "card1",   "who": "card", "text": "Now, on Sam's phone." },
     { "id": "open",    "who": "sam", "text": "Sam taps the link in the text, and sees the invitation." },
-    { "id": "account", "who": "sam", "text": "New to the app, Sam taps Create an account, and fills in name, email and a password." },
-    { "id": "join",    "who": "sam", "text": "Then taps Join to accept." },
+    { "id": "account", "who": "sam", "text": "New to the app, Sam taps Create an account and join, then fills in name, email and a password." },
+    { "id": "join",    "who": "sam", "text": "Then taps Join band to accept." },
     { "id": "in",      "who": "sam", "text": "Sam is in, and lands on the band's Home." },
     { "id": "card2",   "who": "card", "text": "Back on Pat's phone." },
     { "id": "roster",  "who": "pat", "text": "Sam now shows up on Mates. Invite the rest of the band the same way." }

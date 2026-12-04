@@ -31516,8 +31516,13 @@ var _ootAvEditor = null;   // { ev, draft, roleAtOpen }
 /** My live band role: the roster mirrors the membership, so a role change shows up at once. */
 function _ootMyBandRole(){
   var me = (members || []).find(function(m){ return String(m.id) === String(ME); });
-  if(me && me.role) return me.role;
-  try { var s = _ootSetlistStore().session(); return s ? s.role : null; } catch(e){ return null; }
+  // The roster mirrors each membership's role (Mates role changes write both). A roster record without one
+  // (made by hand, or copied from r968) says nothing: then your own membership decides.
+  if(me && me.role && me.roleSet !== false) return me.role;
+  var s = null;
+  try { s = _ootSetlistStore().session(); } catch(e){}
+  if(s && s.role) return s.role;
+  return me && me.role ? me.role : null;
 }
 function _ootAvIsAdmin(){ var r = _ootMyBandRole(); return r === 'owner' || r === 'admin'; }
 
@@ -32050,7 +32055,7 @@ function _ootOpenInviteSheet(tries){
       ov.innerHTML = '<div class="onb-card inv-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">INVITE A MUSICIAN</div><button type="button" class="inv-close" aria-label="Close">×</button></div>' +
         '<p class="onb-muted">Send a link by text or email. Whoever opens it can sign in and join <b>' + _ootOnbEsc(_ootBandName()) + '</b> as a member.</p>' +
         (created ? '<label class="onb-label">INVITATION LINK<input class="onb-input inv-link" readonly value="' + _ootOnbEsc(created.link) + '"></label>' +
-          '<div style="display:flex;gap:8px;"><button type="button" class="onb-primary inv-copy" style="flex:1">Copy link</button>' + (navigator.share ? '<button type="button" class="onb-secondary inv-share" style="flex:1;margin-top:0">Share…</button>' : '') + '</div>' +
+          '<div style="display:flex;gap:8px;margin-top:12px;"><button type="button" class="onb-primary inv-copy" style="flex:1;margin-top:0">Copy link</button>' + (navigator.share ? '<button type="button" class="onb-secondary inv-share" style="flex:1;margin-top:0">Share…</button>' : '') + '</div>' +
           '<div class="onb-muted" style="margin-top:6px">Works until ' + _ootOnbEsc(new Date(created.expiresAt).toLocaleDateString()) + '. Anyone with this link can join, so send it only to your bandmate.</div>'
           : '<label class="onb-label">WHO IS IT FOR? (optional)<input class="onb-input inv-for" maxlength="60" placeholder="e.g. Dana (drums)"></label><button type="button" class="onb-primary inv-create">Create invitation link</button>') +
         '<div class="onb-brand" style="margin-top:14px">INVITATIONS</div>' +

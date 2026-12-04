@@ -41,9 +41,9 @@ const LINE = Object.fromEntries(SCRIPT.lines.map((l) => [l.id, l]));
 // How long a line holds the screen: the longer voice, or reading speed (2.6 words a second) without narration.
 const dur = (id) => Math.max(...VOICES.map((v) => DURS[v][id] || 0), LINE[id].text.split(/\s+/).length / 2.6);
 const VID = fs.mkdtempSync(path.join(os.tmpdir(), 'oot-tutvid-'));
-const W = 824, H = 1540, BAND_H = 250;   // the phone at 2× and the caption band below it
+const W = 824, H = 1540, BAND_H = 250;   // the phone (recorded at its 412×770 screen size, scaled 2×) and the caption band below it
 const CTX = { viewport: { width: 412, height: 770 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
-const VCTX = RECORD ? Object.assign({}, CTX, { recordVideo: { dir: VID, size: { width: W, height: H } } }) : CTX;
+const VCTX = RECORD ? Object.assign({}, CTX, { recordVideo: { dir: VID, size: { width: W / 2, height: H / 2 } } }) : CTX;
 const FOOTAGE = `addEventListener('pointerdown', function (e) {
   var d = document.createElement('div');
   d.style.cssText = 'position:fixed;z-index:2147483647;pointer-events:none;left:' + (e.clientX - 26) + 'px;top:' + (e.clientY - 26) + 'px;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.35);border:3px solid rgba(255,215,94,.95);transition:transform .6s ease-out,opacity .6s ease-out;';
@@ -205,7 +205,7 @@ const ass = (s) => { const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60
 function cut(vp, vs, cues, cuts) {
   fs.mkdirSync(OUT, { recursive: true });
   const segs = [];
-  const clip = (src, s, e, name) => { ff(['-ss', String(Math.max(0, s)), '-to', String(e), '-i', src, '-an', '-vf', `scale=${W}:${H},fps=30,pad=${W}:${H + BAND_H}:0:0:0x0a1020`, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '23', path.join(VID, name)]); segs.push({ name, len: e - Math.max(0, s), s: Math.max(0, s) }); };
+  const clip = (src, s, e, name) => { ff(['-ss', String(Math.max(0, s)), '-to', String(e), '-i', src, '-an', '-vf', `scale=${W}:${H}:flags=lanczos,fps=30,pad=${W}:${H + BAND_H}:0:0:0x0a1020`, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '23', path.join(VID, name)]); segs.push({ name, len: e - Math.max(0, s), s: Math.max(0, s) }); };
   const card = (id, name) => {
     const len = dur(id) + 0.9;
     const txt = path.join(VID, id + '.txt'); fs.writeFileSync(txt, LINE[id].text);

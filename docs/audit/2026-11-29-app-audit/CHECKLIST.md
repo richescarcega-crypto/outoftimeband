@@ -2696,7 +2696,16 @@ Proofs: GR1 (`galaxyreview`), FI1 (`flyerimport`), HK1 (`homelinks`), BF-U8, and
 - [x] **Fixed on the way:**
   - The chooser read "You're in 1 bands."
   - The invite help said to tap "Cancel link". The button reads "Cancel invitation".
-- [x] **CH3 (found by the full suite on f79249f):** a gig opened in the first moment after the app loads, before the leader's role arrived, was drawn as a member sees it (no Make flyer), and stayed that way.
-  - **Fix:** the open gig is redrawn when the role arrives.
-  - **Gets stuck without it:** a leader who opens a gig straight from a notification.
-  - **Proof:** CH3.
+- [x] **ROLE-1 (found by CH3 in the full suite on f79249f): the owner seen as a member.**
+  - **Cause:** a roster record with no role (made by hand, or copied from r968) defaulted to "member", and the app trusted it over the person's own membership.
+  - **Effect:** on that band the owner lost leader controls. Gig details hid Make flyer.
+  - **Fix:**
+    - A roster record without a role now defers to the membership. A role set in Mates still wins, because a role change writes both records.
+    - Separately, an open gig is redrawn when the role arrives, so a gig opened in the first moment after the app loads is not left drawn as a member sees it.
+  - **Gets stuck without it:** a bandleader whose roster came from r968 or was typed in by hand.
+  - **Proof:** CH3 (plus RS1 and the other roster stories for role changes).
+- [x] **Found in the pilot footage:** on the invitation sheet, "Copy link" sat lower than "Share…". Now aligned.
+- [ ] **VID-3 Welcome hints overlap the photo box.** On a new band's Home, and on a new member's Home, the green welcome bubble sits over the "Add band photo" / "Your band photo will appear here…" text, so both are half-hidden.
+  - **Gets stuck:** nobody, but it is the first screen in every tutorial.
+  - **Fix:** place the bubble in clear space, or hide that text while the bubble is up.
+  - **Proof:** a screenshot check that the two boxes don't intersect.
