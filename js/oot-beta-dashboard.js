@@ -6,9 +6,10 @@
  */
 (function (root) {
   'use strict';
-  var B = root.OOT_BETA_STUDY;
+  var B = root.OOT_BETA_STUDY, FB = root.OOT_BETA_FEEDBACK;
   var DAY = 24 * 3600 * 1000;
-  var st = { db: null, data: null, view: 'bands', range: '7d', filter: 'all', band: '', person: null, loading: false, nowMs: 0 };
+  var st = { db: null, data: null, view: 'bands', range: '7d', filter: 'all', band: '', person: null, loading: false, nowMs: 0,
+    fb: [], fbF: { cat: 'all', area: 'all', band: 'all', status: 'open' }, fbSel: {}, fbDraft: {}, fbMsg: '', fbFocus: '' };
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
   function day(ms) { return ms ? new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '—'; }
@@ -48,7 +49,18 @@
       '#oot-beta-dash .bd-note{color:#b9cbef;font-size:12.5px;margin:6px 0 12px}',
       '#oot-beta-dash h3{font-size:13px;letter-spacing:.8px;text-transform:uppercase;color:#ffd84a;margin:14px 0 8px}',
       '#oot-beta-dash input{background:#07122b;border:1px solid #2b4f94;color:#fff;border-radius:8px;padding:8px;min-height:40px;font:inherit;flex:1;min-width:0}',
-      '#oot-beta-dash .bd-add{background:#f5c518;border:none;color:#0b1d40;border-radius:8px;font-weight:700;padding:0 14px;min-height:40px}'
+      '#oot-beta-dash .bd-add{background:#f5c518;border:none;color:#0b1d40;border-radius:8px;font-weight:700;padding:0 14px;min-height:40px}',
+      '#oot-beta-dash select{background:#07122b;border:1px solid #2b4f94;color:#fff;border-radius:8px;padding:6px 8px;min-height:40px;font:inherit}',
+      '#oot-beta-dash .bd-fb-filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}', '#oot-beta-dash .bd-fb-filters label{display:flex;flex-direction:column;font-size:12px;color:#b9cbef;gap:2px}',
+      '#oot-beta-dash .bd-fb{border-top:1px solid #1d3a73;padding:8px 0 6px;display:flex;gap:10px}', '#oot-beta-dash .bd-fb:first-of-type{border-top:none}',
+      '#oot-beta-dash .bd-fb input[type=checkbox]{width:22px;height:22px;min-height:0;flex:0 0 22px;margin-top:2px}',
+      '#oot-beta-dash .bd-fb-text{color:#fff;margin:4px 0;white-space:pre-wrap}', '#oot-beta-dash .bd-fb-meta{color:#b9cbef;font-size:12.5px}',
+      '#oot-beta-dash .bd-link{background:none;border:none;color:#ffd84a;text-decoration:underline;padding:4px 0;min-height:32px;margin-right:12px}',
+      '#oot-beta-dash .cat-bug{background:#6b1f2a;color:#ffc9d0}', '#oot-beta-dash .cat-idea{background:#0f3d5c;color:#c5e6ff}', '#oot-beta-dash .cat-other{background:#2a3550;color:#d5def0}',
+      '#oot-beta-dash .fs-new{background:#5a4200;color:#ffe08a}', '#oot-beta-dash .fs-review,#oot-beta-dash .fs-planned{background:#3d2a6b;color:#e2d6ff}', '#oot-beta-dash .fs-fixed{background:#0f5132;color:#b7f5d3}', '#oot-beta-dash .fs-closed{background:#2a3550;color:#d5def0}',
+      '#oot-beta-dash .bd-fb-edit{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin-top:8px;border-top:1px dashed #2b4f94;padding-top:8px}',
+      '#oot-beta-dash .bd-fb-edit input{flex:1 1 140px}', '#oot-beta-dash .bd-fb-shotimg{max-width:100%;max-height:320px;border-radius:8px;border:1px solid #2b4f94;display:block;margin:6px 0}',
+      '#oot-beta-dash .bd-fb-focus{outline:2px solid #f5c518;outline-offset:2px}'
     ].join('\n');
     document.head.appendChild(s);
   }
@@ -73,6 +85,9 @@
           }));
         }).then(function () { return b; });
       }));
+    }).then(function (bands) {
+      return db.collection('betaFeedback').get().then(function (q) { var out = []; q.forEach(function (d) { out.push(Object.assign({ id: d.id }, d.data())); }); return out; }, function () { return []; })
+        .then(function (fb) { st.fb = fb; return bands; });
     }).then(function (bands) { st.data = bands; st.loading = false; st.error = ''; render(); },
       function (err) { st.loading = false; st.error = (err && err.code) === 'permission-denied' ? 'This account isn’t the beta administrator.' : 'Couldn’t load the dashboard.'; render(); });
   }
@@ -105,7 +120,7 @@
   }
   function addBand() {
     return '<h3>Add a band to the beta</h3><div class="bd-note">The bandleader finds the band code in ⋮ → Beta study. Adding it lets you see the band’s roster and unused invitations here; each musician still decides whether to share activity.</div>' +
-      '<div style="display:flex;gap:8px"><input class="bd-code" aria-label="Band code" placeholder="Band code"><button type="button" class="bd-add">Add</button></div><div class="bd-add-msg bd-note" role="status">' + esc(st.addMsg || '') + '</div>';
+      '<div style="display:flex;gap:8px"><input class="bd-code" aria-label="Band code" placeholder="Band code" value="' + esc(st.codeDraft || '') + '"><button type="button" class="bd-add">Add</button></div><div class="bd-add-msg bd-note" role="status">' + esc(st.addMsg || '') + '</div>';
   }
   function viewPeople(d) {
     var bandName = st.band ? ((d.bands.filter(function (b) { return b.id === st.band; })[0] || {}).name || '') : '';
@@ -136,6 +151,7 @@
     html += '<h3>Recent sessions</h3>' + (tl.length ? tl.map(function (s) {
       return '<div class="bd-card bd-session"><div class="bd-sub">' + when(s.start) + ' · on screen ' + dur(s.visible) + ' · active ' + dur(s.active) + '</div><div class="bd-path">' + s.steps.map(esc).join(' <b>→</b> ') + '</div></div>';
     }).join('') : '<div class="bd-card">No activity yet.</div>');
+    html += personFeedback(p);
     if (scr.length) html += '<h3>Time by screen (this period)</h3><div class="bd-card"><table><tr><th>Screen</th><th class="n">On screen</th><th class="n">Active</th></tr>' +
       scr.map(function (r) { return '<tr><td>' + esc(B.screenLabel(r[0])) + '</td><td class="n">' + dur(r[1].visible) + '</td><td class="n">' + dur(r[1].active) + '</td></tr>'; }).join('') + '</table></div>';
     return html;
@@ -153,6 +169,79 @@
       (d.screens.length ? d.screens.map(function (r) { return '<tr><td>' + esc(r.label) + '</td><td class="n">' + r.people + '</td><td class="n">' + r.visits + '</td><td class="n">' + dur(r.visible) + '</td><td class="n">' + dur(r.active) + '</td></tr>'; }).join('') : '<tr><td colspan="5">No activity in this period.</td></tr>') + '</table></div>';
     return html;
   }
+  // ── Feedback inbox ──
+  function fbPill(cls, label) { return '<span class="bd-pill ' + cls + '">' + esc(label) + '</span>'; }
+  function personFor(d, uid, band) { return d.people.filter(function (p) { return p.uid === uid && p.bandId === band && p.kind === 'person'; })[0] || null; }
+  function viewFeedback(d) {
+    var F = st.fbF, all = st.fb || [], c = FB.counts(all);
+    var bands = {}; all.forEach(function (r) { bands[r.b] = r.bn || r.b; });
+    var opt = function (v, l, cur) { return '<option value="' + esc(v) + '"' + (v === cur ? ' selected' : '') + '>' + esc(l) + '</option>'; };
+    var html = '<div class="bd-note">' + c.all + ' report' + (c.all === 1 ? '' : 's') + ' · ' + c.bug + ' bug' + (c.bug === 1 ? '' : 's') + ' · ' + c.idea + ' idea' + (c.idea === 1 ? '' : 's') + ' · ' + c.other + ' other · ' + c.open + ' open. Every band’s reports, in the tester’s own words.</div>' +
+      seg('fbcat', [['all', 'All'], ['bug', 'Bugs'], ['idea', 'Ideas'], ['other', 'Other']], F.cat) +
+      '<div class="bd-fb-filters"><label>Feature<select class="bd-fb-area">' + opt('all', 'Every feature', F.area) + FB.AREAS.map(function (a) { return opt(a, a, F.area); }).join('') + '</select></label>' +
+      '<label>Band<select class="bd-fb-band">' + opt('all', 'Every band', F.band) + Object.keys(bands).map(function (b) { return opt(b, bands[b], F.band); }).join('') + '</select></label>' +
+      '<label>Status<select class="bd-fb-st">' + opt('open', 'Open (not fixed or closed)', F.status) + opt('all', 'Any status', F.status) + FB.STATUSES.map(function (s) { return opt(s.id, s.label, F.status); }).join('') + '</select></label></div>';
+    var rows = FB.filter(all, F);
+    // A group shows when any of its reports matches; it always shows all of them.
+    var keys = {}; rows.forEach(function (r) { keys[r.groupKey] = 1; });
+    var gs = FB.groups(all).filter(function (g) { return keys[g.key]; });
+    var nSel = Object.keys(st.fbSel).filter(function (k) { return st.fbSel[k]; }).length;
+    html += '<div class="bd-note">Same issue from several testers? Tick their reports, then <b>Group as one issue</b>. Each keeps the tester’s own words; a status you set applies to the whole group.</div>' +
+      '<div style="margin:0 0 10px"><button type="button" class="bd-add bd-fb-group"' + (nSel < 2 ? ' disabled' : '') + '>Group as one issue' + (nSel ? ' (' + nSel + ')' : '') + '</button> <span class="bd-fb-msg bd-note" role="status">' + esc(st.fbMsg) + '</span></div>';
+    if (!gs.length) return html + '<div class="bd-card">' + (all.length ? 'Nothing matches these filters.' : 'No feedback yet. Testers send it from ⋮ → Send feedback on any tab.') + '</div>';
+    html += gs.map(function (g) {
+      var s = FB.status(g.status), dr = st.fbDraft[g.key] || { status: s.id, build: g.lead.fixBuild || (root.OOT_APP_BUILD || ''), note: g.lead.fixNote || '' };
+      var head = '<div class="bd-name">' + g.cats.map(function (k) { return fbPill('cat-' + k, FB.cat(k).short); }).join('') + fbPill('fs-' + s.id, s.label) + ' <span class="bd-sub">' + esc(g.lead.where || '') + '</span></div>' +
+        (g.reports.length > 1 ? '<div class="bd-sub">' + g.reports.length + ' reports · ' + g.people + ' ' + (g.people === 1 ? 'person' : 'people') + ' · ' + esc(g.bands.join(', ')) + '</div>' : '');
+      var items = g.reports.map(function (r) {
+        var p = personFor(d, r.uid, r.b), canAct = p && p.coverage === 'in';
+        return '<div class="bd-fb' + (st.fbFocus === r.id ? ' bd-fb-focus' : '') + '" data-id="' + esc(r.id) + '"><input type="checkbox" class="bd-fb-pick" data-id="' + esc(r.id) + '" aria-label="Select this report"' + (st.fbSel[r.id] ? ' checked' : '') + '>' +
+          '<div style="flex:1;min-width:0"><div><b class="bd-fb-who">' + esc(r.name || 'A tester') + '</b> <span class="bd-sub">· ' + esc(r.bn || r.b) + '</span></div>' +
+          '<div class="bd-fb-meta">' + esc(FB.cat(r.cat).label) + ' · ' + esc(r.where || '') + ' · build ' + esc(r.build || '?') + ' · ' + esc(FB.fmtWhen(r.atMs)) + '</div>' +
+          '<div class="bd-fb-text">“' + esc(r.text) + '”</div>' +
+          (r.shot ? '<button type="button" class="bd-link bd-fb-shot" data-id="' + esc(r.id) + '">' + (st.fbShot && st.fbShot.id === r.id ? 'Hide screenshot' : 'View screenshot') + '</button>' : '') +
+          (canAct ? '<button type="button" class="bd-link bd-fb-activity" data-uid="' + esc(r.uid) + '" data-band="' + esc(r.b) + '" data-id="' + esc(r.id) + '">Their activity</button>' : '<div class="bd-fb-meta bd-fb-noact">Not taking part in the study — no activity to show.</div>') +
+          (r.group ? '<button type="button" class="bd-link bd-fb-ungroup" data-id="' + esc(r.id) + '">Ungroup</button>' : '') +
+          (st.fbShot && st.fbShot.id === r.id ? (st.fbShot.data ? '<img class="bd-fb-shotimg" alt="Screenshot sent by ' + esc(r.name) + '" src="' + st.fbShot.data + '">' : '<div class="bd-note">Loading screenshot…</div>') : '') +
+          '</div></div>';
+      }).join('');
+      var edit = '<div class="bd-fb-edit" data-group="' + esc(g.key) + '"><label class="bd-k" style="display:flex;flex-direction:column">Status<select class="bd-fb-status" data-group="' + esc(g.key) + '">' +
+        FB.STATUSES.map(function (x) { return opt(x.id, x.label, dr.status); }).join('') + '</select></label>' +
+        (dr.status === 'fixed' || dr.status === 'closed' ? '<input class="bd-fb-build" data-group="' + esc(g.key) + '" aria-label="Fixed in build" placeholder="Fixed in build" value="' + esc(dr.build) + '"' + (dr.status === 'closed' ? ' hidden' : '') + '>' +
+          '<input class="bd-fb-note" data-group="' + esc(g.key) + '" maxlength="' + FB.MAX_NOTE + '" aria-label="Note for the tester" placeholder="' + (dr.status === 'fixed' ? 'What to retest, in a sentence' : 'Why it’s closed (optional)') + '" value="' + esc(dr.note) + '">' : '') +
+        '<button type="button" class="bd-add bd-fb-save" data-group="' + esc(g.key) + '">Save</button></div>';
+      return '<div class="bd-card bd-fb-card" data-group="' + esc(g.key) + '">' + head + items + edit + '</div>';
+    }).join('');
+    return html;
+  }
+  function fbSave(ov, key) {
+    var g = FB.groups(st.fb).filter(function (x) { return x.key === key; })[0]; if (!g) return;
+    var dr = st.fbDraft[key] || { status: g.status };
+    var r = FB.statusChange(dr.status, dr.build, dr.note);
+    if (dr.status === 'closed') r = { change: { status: 'closed', fixNote: String(dr.note || '').trim().slice(0, FB.MAX_NOTE) } };
+    if (r.error) { st.fbMsg = r.error; render(); return; }
+    var fv = root.firebase.firestore.FieldValue, b = st.db.batch();
+    g.reports.forEach(function (x) { b.update(st.db.doc('betaFeedback/' + x.id), Object.assign({ statusAt: fv.serverTimestamp() }, r.change)); });
+    st.fbMsg = 'Saving…'; render();
+    b.commit().then(function () {
+      g.reports.forEach(function (x) { var o = st.fb.filter(function (y) { return y.id === x.id; })[0]; if (o) Object.assign(o, r.change, { statusAt: Date.now() }); });
+      delete st.fbDraft[key];
+      st.fbMsg = 'Saved: ' + FB.status(r.change.status).label + (g.reports.length > 1 ? ' for all ' + g.reports.length + ' reports' : '') + '. ' + (g.people === 1 ? 'The tester sees' : 'Each tester sees') + ' it in My feedback.'; render();
+    }, function () { st.fbMsg = 'Not saved — try again.'; render(); });
+  }
+  function fbGroup(ids, key) {
+    var b = st.db.batch();
+    ids.forEach(function (id) { b.update(st.db.doc('betaFeedback/' + id), { group: key }); });
+    return b.commit().then(function () { st.fb.forEach(function (r) { if (ids.indexOf(r.id) >= 0) r.group = key; }); });
+  }
+  function personFeedback(p) {
+    var mine = (st.fb || []).filter(function (r) { return r.uid === p.uid && r.b === p.bandId; }).map(FB.norm).sort(function (a, b) { return b.atMs - a.atMs; });
+    if (!mine.length) return '';
+    return '<h3>Their feedback</h3>' + mine.map(function (r) {
+      return '<div class="bd-card bd-person-fb"><div class="bd-fb-meta">' + esc(FB.cat(r.cat).label) + ' · ' + esc(r.where || '') + ' · ' + esc(FB.fmtWhen(r.atMs)) + fbPill('fs-' + FB.status(r.status).id, FB.status(r.status).label) + '</div>' +
+        '<div class="bd-fb-text">“' + esc(r.text) + '”</div><button type="button" class="bd-link bd-fb-goto" data-id="' + esc(r.id) + '">Open in Feedback</button></div>';
+    }).join('');
+  }
   var RULES = '<h3>How time is measured</h3><div class="bd-note"><b>On screen</b> counts while a screen is showing in the app, and pauses when the app goes to the background or the phone locks. ' +
     '<b>Active</b> counts only while the screen is showing and the tester touched, typed or scrolled in the last 60 seconds (opening the app counts as a touch), so a setlist left open on a music stand keeps adding on-screen time but not active time. ' +
     'A screen seen for under a second isn’t a visit; the same tap twice within 2 seconds is one action; a session ends after 30 minutes with nothing. Each stretch of time is saved once, so refreshes and reconnects don’t add time. ' +
@@ -168,19 +257,20 @@
     var d = B.build(st.data || [], st.range, st.nowMs);
     var html = '<div class="bd-note">Visible only to this beta administrator account. Period: ' + (st.range === 'all' ? 'the whole beta, since ' + day(d.betaStart) : 'since ' + day(d.start)) + '.</div>' +
       seg('range', [['7d', 'Last 7 days'], ['30d', 'Last 30 days'], ['all', 'Full beta']], st.range) +
-      (st.person ? '' : seg('view', [['bands', 'Bands'], ['people', 'People'], ['features', 'Features']], st.view));
-    html += st.person ? viewPerson(d) : (st.view === 'bands' ? viewBands(d) : (st.view === 'people' ? viewPeople(d) : viewFeatures(d)));
-    body.innerHTML = html + RULES;
+      (st.person ? '' : seg('view', [['bands', 'Bands'], ['people', 'People'], ['features', 'Features'], ['feedback', 'Feedback' + (function () { var n = (st.fb || []).filter(function (r) { return (r.status || 'new') === 'new'; }).length; return n ? ' (' + n + ' new)' : ''; })()]], st.view));
+    html += st.person ? viewPerson(d) : (st.view === 'bands' ? viewBands(d) : (st.view === 'people' ? viewPeople(d) : (st.view === 'feedback' ? viewFeedback(d) : viewFeatures(d))));
+    body.innerHTML = html + (st.view === 'feedback' && !st.person ? '' : RULES);
+    if (st.view === 'feedback' && st.fbFocus && !st.person) { var el = body.querySelector('.bd-fb[data-id="' + st.fbFocus.replace(/"/g, '') + '"]'); if (el) el.scrollIntoView({ block: 'center' }); }
   }
 
   function open(db) {
-    css(); st.db = db; st.addMsg = ''; st.view = 'bands'; st.band = ''; st.person = null; st.filter = 'all';
+    css(); st.db = db; st.addMsg = ''; st.view = 'bands'; st.band = ''; st.person = null; st.filter = 'all'; st.fbSel = {}; st.fbDraft = {}; st.fbMsg = ''; st.fbFocus = ''; st.fbShot = null; st.codeDraft = '';
     var ov = document.getElementById('oot-beta-dash'); if (ov) ov.remove();
     ov = document.createElement('div'); ov.id = 'oot-beta-dash'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Beta Dashboard');
     ov.innerHTML = '<div class="bd-head"><button type="button" class="bd-back">‹ Back</button><div class="bd-title">Beta Dashboard</div><button type="button" class="bd-x" aria-label="Close">✕</button></div><div class="bd-body"></div>';
     document.body.appendChild(ov);
     ov.querySelector('.bd-x').onclick = close;
-    ov.querySelector('.bd-back').onclick = function () { if (st.person) st.person = null; else { st.band = ''; st.view = 'bands'; } render(); };
+    ov.querySelector('.bd-back').onclick = function () { if (st.person) { st.person = null; if (st.view === 'feedback') st.band = ''; } else { st.band = ''; st.view = 'bands'; } render(); };
     ov.addEventListener('click', function (e) {
       var t = e.target.closest('button'); if (!t || !ov.contains(t)) return;
       if (t.hasAttribute('data-range')) { st.range = t.getAttribute('data-range'); render(); }
@@ -188,12 +278,46 @@
       else if (t.hasAttribute('data-filter')) { st.filter = t.getAttribute('data-filter'); render(); }
       else if (t.classList.contains('bd-band')) { st.band = t.getAttribute('data-band'); st.view = 'people'; st.filter = 'all'; render(); ov.querySelector('.bd-body').scrollTop = 0; }
       else if (t.classList.contains('bd-person')) { st.person = t.getAttribute('data-uid'); st.band = t.getAttribute('data-pband'); render(); ov.querySelector('.bd-body').scrollTop = 0; }
+      else if (t.hasAttribute('data-fbcat')) { st.fbF.cat = t.getAttribute('data-fbcat'); render(); }
+      else if (t.classList.contains('bd-fb-activity')) { st.fbFocus = t.getAttribute('data-id'); st.person = t.getAttribute('data-uid'); st.band = t.getAttribute('data-band'); render(); ov.querySelector('.bd-body').scrollTop = 0; }
+      else if (t.classList.contains('bd-fb-goto')) { st.fbFocus = t.getAttribute('data-id'); st.person = null; st.band = ''; st.view = 'feedback'; st.fbF = { cat: 'all', area: 'all', band: 'all', status: 'all' }; render(); }
+      else if (t.classList.contains('bd-fb-shot')) {
+        var id = t.getAttribute('data-id');
+        if (st.fbShot && st.fbShot.id === id) { st.fbShot = null; render(); return; }
+        st.fbShot = { id: id, data: '' }; render();
+        st.db.doc('betaFeedback/' + id + '/shot/img').get().then(function (s) { if (st.fbShot && st.fbShot.id === id) { st.fbShot.data = s.exists ? String((s.data() || {}).data || '') : ''; render(); } });
+      }
+      else if (t.classList.contains('bd-fb-ungroup')) { fbGroup([t.getAttribute('data-id')], '').then(render); }
+      else if (t.classList.contains('bd-fb-group')) {
+        var ids = Object.keys(st.fbSel).filter(function (k) { return st.fbSel[k]; });
+        var picked = FB.filter(st.fb.filter(function (r) { return ids.indexOf(r.id) >= 0; }), {}).sort(function (a, b) { return a.atMs - b.atMs; });
+        if (picked.length < 2) return;
+        var key = picked[0].group || picked[0].id, all = [];
+        picked.forEach(function (r) { st.fb.forEach(function (x) { if ((x.group || x.id) === (r.group || r.id) && all.indexOf(x.id) < 0) all.push(x.id); }); });
+        fbGroup(all, key).then(function () { st.fbSel = {}; st.fbMsg = all.length + ' reports grouped as one issue.'; render(); }, function () { st.fbMsg = 'Not grouped — try again.'; render(); });
+      }
+      else if (t.classList.contains('bd-fb-save')) fbSave(ov, t.getAttribute('data-group'));
       else if (t.classList.contains('bd-add')) addBandNow(ov);
+    });
+    var draft = function (el) { var k = el.getAttribute('data-group'); var g = FB.groups(st.fb).filter(function (x) { return x.key === k; })[0]; return st.fbDraft[k] || (st.fbDraft[k] = { status: g ? g.status : 'new', build: (g && g.lead.fixBuild) || (root.OOT_APP_BUILD || ''), note: (g && g.lead.fixNote) || '' }); };
+    ov.addEventListener('change', function (e) {
+      var t = e.target;
+      if (t.classList.contains('bd-fb-pick')) { st.fbSel[t.getAttribute('data-id')] = t.checked; render(); }
+      else if (t.classList.contains('bd-fb-area')) { st.fbF.area = t.value; render(); }
+      else if (t.classList.contains('bd-fb-band')) { st.fbF.band = t.value; render(); }
+      else if (t.classList.contains('bd-fb-st')) { st.fbF.status = t.value; render(); }
+      else if (t.classList.contains('bd-fb-status')) { draft(t).status = t.value; render(); }
+    });
+    ov.addEventListener('input', function (e) {
+      var t = e.target;
+      if (t.classList.contains('bd-code')) st.codeDraft = t.value;   // kept while the list refreshes underneath
+      else if (t.classList.contains('bd-fb-build')) draft(t).build = t.value;
+      else if (t.classList.contains('bd-fb-note')) draft(t).note = t.value;
     });
     load();
   }
   function addBandNow(ov) {
-    var code = String((ov.querySelector('.bd-code') || {}).value || '').trim().toLowerCase();
+    var code = String((ov.querySelector('.bd-code') || {}).value || st.codeDraft || '').trim().toLowerCase();
     var msg = { set textContent(t) { st.addMsg = t; var el = ov.querySelector('.bd-add-msg'); if (el) el.textContent = t; } };
     if (!/^[a-z0-9][a-z0-9-]{1,39}$/.test(code)) { msg.textContent = 'That doesn\u2019t look like a band code.'; return; }
     var fv = root.firebase.firestore.FieldValue, uid = root.firebase.auth().currentUser.uid, ref = st.db.doc('betaBands/' + code);
@@ -203,7 +327,7 @@
       return st.db.doc('bands/' + code).get().then(function (s) { return s.exists ? String((s.data() || {}).name || '') : ''; }, function () { return ''; });
     }).then(function (name) {
       if (!name) return ref.delete().then(function () { msg.textContent = 'No band has that code. Check it with the bandleader.'; });
-      return ref.update({ name: name.slice(0, 60) }).then(function () { msg.textContent = name + ' is in the beta.'; load(); });
+      return ref.update({ name: name.slice(0, 60) }).then(function () { if (String(st.codeDraft || '').trim().toLowerCase() === code) st.codeDraft = ''; msg.textContent = name + ' is in the beta.'; load(); });
     }, function () { msg.textContent = 'Not added. Only the beta administrator can add bands.'; });
   }
   function close() { var ov = document.getElementById('oot-beta-dash'); if (ov) ov.remove(); st.data = null; }

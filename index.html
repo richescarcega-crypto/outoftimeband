@@ -19159,12 +19159,12 @@ body.light #oot-breakpick .bp-song{background:#fff;color:#14203a;border-color:#9
 body:not(.oot-band-mode) #contact-modal .oot-band-only{display:none !important;}
 /* One ⋮ style (glyph, colours, both themes; it was 28–48 px in five colours). Header ⋮ (a screen's menu) is 48 px,
    Android's touch target; a card's ⋮ is a 40 px circle whose touch area still reaches 48 px. */
-body.oot-band-mode :is(#home-menu-btn,#songs-menu-btn,#setlists-menu-btn,#band-roster-menu-btn,#pay-menu-btn,#cal-viewbar .cal-more,.cal-ev-kebab,.oot-pop-kebab,.setlist-expanded-kebab,.oot-detail-kebab,#song-info-modal .moh #si-more):not([hidden]):not(#oot-z1):not(#oot-z2):not(#oot-z3){width:40px !important;height:40px !important;min-width:40px !important;min-height:40px !important;padding:0 !important;border-radius:50% !important;border:1px solid rgba(138,168,214,.55) !important;background:rgba(10,22,40,.6) !important;color:#dbe9ff !important;-webkit-text-fill-color:#dbe9ff !important;font:400 20px/1 system-ui,-apple-system,Roboto,sans-serif !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;box-shadow:none !important;}
-body.oot-band-mode :is(#home-menu-btn,#songs-menu-btn,#setlists-menu-btn,#band-roster-menu-btn,#pay-menu-btn,#cal-viewbar .cal-more):not([hidden]):not(#oot-z1):not(#oot-z2):not(#oot-z3):not(#oot-z4):not(#oot-z5){width:48px !important;height:48px !important;min-width:48px !important;min-height:48px !important;font-size:22px !important;}
+body.oot-band-mode :is(#home-menu-btn,#songs-menu-btn,#setlists-menu-btn,#band-roster-menu-btn,#pay-menu-btn,#chat-menu-btn,#cal-viewbar .cal-more,.cal-ev-kebab,.oot-pop-kebab,.setlist-expanded-kebab,.oot-detail-kebab,#song-info-modal .moh #si-more):not([hidden]):not(#oot-z1):not(#oot-z2):not(#oot-z3){width:40px !important;height:40px !important;min-width:40px !important;min-height:40px !important;padding:0 !important;border-radius:50% !important;border:1px solid rgba(138,168,214,.55) !important;background:rgba(10,22,40,.6) !important;color:#dbe9ff !important;-webkit-text-fill-color:#dbe9ff !important;font:400 20px/1 system-ui,-apple-system,Roboto,sans-serif !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;box-shadow:none !important;}
+body.oot-band-mode :is(#home-menu-btn,#songs-menu-btn,#setlists-menu-btn,#band-roster-menu-btn,#pay-menu-btn,#chat-menu-btn,#cal-viewbar .cal-more):not([hidden]):not(#oot-z1):not(#oot-z2):not(#oot-z3):not(#oot-z4):not(#oot-z5){width:48px !important;height:48px !important;min-width:48px !important;min-height:48px !important;font-size:22px !important;}
 body.oot-band-mode :is(#cal-viewbar .cal-more,.cal-ev-kebab,.oot-pop-kebab,.setlist-expanded-kebab,.oot-detail-kebab)[aria-expanded="true"]:not(#oot-z1):not(#oot-z2):not(#oot-z3):not(#oot-z4):not(#oot-z5):not(#oot-z6){background:rgba(245,197,24,.18) !important;border-color:#f5c518 !important;color:#f5c518 !important;-webkit-text-fill-color:#f5c518 !important;}
 body.oot-band-mode :is(.cal-ev-kebab,.oot-pop-kebab,.setlist-expanded-kebab,.oot-detail-kebab):not(#oot-z1)::after{content:'';position:absolute;inset:-4px;border-radius:50%;}
 body.oot-band-mode :is(.cal-ev-kebab,.oot-pop-kebab,.setlist-expanded-kebab,.oot-detail-kebab):not(#oot-z1){position:relative;}
-body.light.oot-band-mode :is(#home-menu-btn,#songs-menu-btn,#setlists-menu-btn,#band-roster-menu-btn,#pay-menu-btn,#cal-viewbar .cal-more,.cal-ev-kebab,.oot-pop-kebab,.setlist-expanded-kebab,.oot-detail-kebab,#song-info-modal .moh #si-more):not([hidden]):not(#oot-z1):not(#oot-z2):not(#oot-z3){background:#fff !important;color:#1d2b4a !important;-webkit-text-fill-color:#1d2b4a !important;border-color:#9fb2d4 !important;}
+body.light.oot-band-mode :is(#home-menu-btn,#songs-menu-btn,#setlists-menu-btn,#band-roster-menu-btn,#pay-menu-btn,#chat-menu-btn,#cal-viewbar .cal-more,.cal-ev-kebab,.oot-pop-kebab,.setlist-expanded-kebab,.oot-detail-kebab,#song-info-modal .moh #si-more):not([hidden]):not(#oot-z1):not(#oot-z2):not(#oot-z3){background:#fff !important;color:#1d2b4a !important;-webkit-text-fill-color:#1d2b4a !important;border-color:#9fb2d4 !important;}
 body.oot-band-mode #song-info-modal .moh #si-more[hidden]{display:none !important;}
 /* Portraits: initials until there is a photo; the editor previews the Chat circle and the Mates square. */
 .oot-initials{display:flex;align-items:center;justify-content:center;width:100%;height:100%;border-radius:inherit;color:#06101f;font:800 13px/1 system-ui,-apple-system,Roboto,sans-serif;letter-spacing:.5px;}
@@ -19634,6 +19634,60 @@ body.oot-band-mode #sc-home .hero-tagline{font-family:'Russo One',sans-serif;fon
 #oot-beta-notice .bn-code-row{margin:8px 0;color:#c9d8f5} #oot-beta-notice .bn-code{font-family:monospace;color:#ffd84a}
 #oot-beta-notice .bn-copy{min-height:36px;padding:0 12px;margin-left:6px;font-size:13px}
 #oot-beta-notice .bn-msg{color:#b7f5d3;font-size:13px;min-height:1em;margin-top:6px}
+#oot-fb{position:fixed;inset:0;z-index:30000;background:rgba(2,8,20,.72);display:flex;align-items:flex-end;justify-content:center;}
+#oot-fb .fb-card{background:#0b1d40;color:#e8f0ff;width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;border:1px solid #2b4f94;padding:12px 16px 18px;font-size:15px;line-height:1.4;box-shadow:0 -10px 30px rgba(0,0,0,.5);}
+#oot-fb .fb-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+#oot-fb .fb-head b{font-family:Russo One,sans-serif;color:#f5c518;font-size:17px;letter-spacing:.4px;font-weight:400;}
+#oot-fb .fb-x{background:none;border:none;color:#c9d8f5;font-size:26px;min-width:44px;min-height:44px;cursor:pointer;}
+#oot-fb .fb-tabs{display:flex;gap:6px;margin-bottom:12px;}
+#oot-fb .fb-tab{flex:1;background:#10254f;border:1px solid #2b4f94;color:#dbe7ff;border-radius:999px;padding:8px 10px;min-height:40px;font:inherit;font-size:14px;cursor:pointer;}
+#oot-fb .fb-tab[aria-pressed="true"]{background:#f5c518;border-color:#f5c518;color:#0b1d40;font-weight:700;}
+#oot-fb .fb-cats{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;}
+#oot-fb .fb-cat{text-align:left;background:#0e2149;border:1px solid #2b4f94;color:#fff;border-radius:10px;padding:11px 12px;min-height:46px;font:inherit;cursor:pointer;}
+#oot-fb .fb-cat[aria-checked="true"]{border-color:#f5c518;box-shadow:inset 0 0 0 1px #f5c518;background:#1a2f5c;font-weight:700;}
+#oot-fb .fb-cat[aria-checked="true"]::before{content:'● ';color:#f5c518;}
+#oot-fb .fb-prompt{display:block;font-weight:700;margin:2px 0 6px;color:#fff;}
+#oot-fb .fb-text{width:100%;box-sizing:border-box;background:#07122b;border:1px solid #2b4f94;color:#fff;border-radius:10px;padding:10px;font:inherit;font-size:16px;resize:vertical;min-height:96px;}
+#oot-fb .fb-shot{margin:10px 0;}
+#oot-fb .fb-shot-add{display:inline-block;color:#ffd84a;font-weight:600;padding:8px 0;cursor:pointer;min-height:44px;}
+#oot-fb .fb-shot-img{display:block;max-width:100%;max-height:220px;border-radius:8px;border:1px solid #2b4f94;margin-bottom:6px;}
+#oot-fb .fb-shot-rm{background:none;border:1px solid #2b4f94;color:#dbe7ff;border-radius:8px;padding:8px 12px;min-height:40px;font:inherit;cursor:pointer;}
+#oot-fb .fb-hint{color:#b9cbef;font-size:13px;margin-top:4px;}
+#oot-fb .fb-ctx{background:#0e2149;border:1px solid #23447f;border-radius:10px;padding:10px 12px;margin:6px 0 10px;}
+#oot-fb .fb-ctx dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:6px 0 4px;font-size:14px;}
+#oot-fb .fb-ctx dt{color:#b9cbef;}
+#oot-fb .fb-ctx dd{margin:0;color:#fff;overflow-wrap:anywhere;}
+#oot-fb .fb-state{min-height:20px;color:#ffd84a;margin:4px 0;}
+#oot-fb .fb-btns{display:flex;gap:8px;margin-top:8px;}
+#oot-fb .fb-btns button{flex:1;min-height:46px;border-radius:10px;font:inherit;font-weight:700;cursor:pointer;background:none;border:1px solid #2b4f94;color:#dbe7ff;}
+#oot-fb .fb-btns .fb-primary{background:#06d6a0;border-color:#06d6a0;color:#04221a;}
+#oot-fb .fb-btns button:disabled{opacity:.6;}
+#oot-fb .fb-done{background:#0f3d2e;border:1px solid #06d6a0;border-radius:10px;padding:12px;color:#d5fbe9;}
+#oot-fb .fb-done b{color:#7ff0c7;display:block;margin-bottom:4px;}
+#oot-fb .fb-item{background:#0e2149;border:1px solid #23447f;border-radius:10px;padding:10px 12px;margin-bottom:8px;}
+#oot-fb .fb-item-top{font-size:13px;color:#b9cbef;}
+#oot-fb .fb-item-text{color:#fff;margin:4px 0;white-space:pre-wrap;}
+#oot-fb .fb-item-line{color:#ffd84a;font-size:14px;}
+#oot-fb .fb-pill{display:inline-block;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700;background:#2a3550;color:#d5def0;}
+#oot-fb .fb-st-review,#oot-fb .fb-st-planned{background:#3d2a6b;color:#e2d6ff;}
+#oot-fb .fb-st-fixed{background:#0f5132;color:#b7f5d3;}
+#oot-fb .fb-pill-wait{background:#5a4200;color:#ffe08a;}
+#oot-fb .fb-item .fb-retry{margin-top:6px;background:#f5c518;border:none;color:#0b1d40;border-radius:8px;padding:8px 14px;min-height:40px;font:inherit;font-weight:700;cursor:pointer;}
+#oot-fb .fb-empty{color:#b9cbef;padding:12px 0;}
+.songs-sheet-btn.oot-fb-entry{min-height:44px;padding-top:6px;padding-bottom:6px;margin-top:6px;}
+body.light #oot-fb .fb-card{background:#fff;color:#14203a;border-color:#9fb2d4;}
+body.light #oot-fb .fb-head b{color:#8a5a00;}
+body.light #oot-fb .fb-x{color:#1d2b4a;}
+body.light #oot-fb .fb-tab{background:#eef3fb;border-color:#9fb2d4;color:#14203a;}
+body.light #oot-fb .fb-cat,body.light #oot-fb .fb-ctx,body.light #oot-fb .fb-item{background:#f4f7fc;border-color:#9fb2d4;color:#14203a;}
+body.light #oot-fb .fb-cat[aria-checked="true"]{background:#fff6d6;border-color:#b07d00;box-shadow:inset 0 0 0 1px #b07d00;}
+body.light #oot-fb .fb-prompt,body.light #oot-fb .fb-ctx dd,body.light #oot-fb .fb-item-text{color:#14203a;}
+body.light #oot-fb .fb-text{background:#fff;color:#14203a;border-color:#9fb2d4;}
+body.light #oot-fb .fb-hint,body.light #oot-fb .fb-ctx dt,body.light #oot-fb .fb-item-top{color:#4b5d80;}
+body.light #oot-fb .fb-state,body.light #oot-fb .fb-item-line,body.light #oot-fb .fb-shot-add{color:#7a5200;}
+body.light #oot-fb .fb-btns button{color:#14203a;border-color:#9fb2d4;}
+body.light #oot-fb .fb-done{background:#e6f9f1;color:#0b4a33;}
+body.light #oot-fb .fb-done b{color:#0b6b48;}
 body.light .si-clear-link{color:#b0101e !important;}
 body.light #sll .sl-nogig{color:#3d4d6b !important;}
 body.light #oot-twin .oot-pill-gig .op-k{color:#6b4b00 !important;}
@@ -19895,6 +19949,7 @@ body.light #sc-cal .dhdr{color:#6b4d00 !important;}
   <!-- Screen 1: Conversations List -->
   <div id="chat-list-screen" style="flex:1;display:flex;flex-direction:column;min-height:0;">
     <div id="chat-hero" class="oot-hero-tab">
+      <div class="oot-hero-actions"><button id="chat-menu-btn" type="button" title="Chat options" aria-label="Chat options" onclick="toggleChatMenu(event)" hidden>&#8942;</button></div>
       <div class="oot-hero-inner">
         <img src="Logo.png?v=r142" class="oot-hero-logo" alt="Out of Time">
         <div class="oot-hero-copy">
@@ -20482,6 +20537,7 @@ body.light #sc-cal .dhdr{color:#6b4d00 !important;}
 <script src="js/oot-chat-search.js"></script>
 <script src="js/oot-chat-store.js"></script>
 <script src="js/oot-beta-study.js"></script>
+<script src="js/oot-beta-feedback.js"></script>
 <script src="js/oot-beta-dashboard.js"></script>
 <script>
 "use strict";
@@ -25573,6 +25629,7 @@ function _ootBackOne(){
   if(pop){ pop.remove(); return 'menu'; }
   if(document.querySelector('.cal-ev-menu')){ _ootCloseEventMenus(); return 'event-menu'; }
   if(_ootOpenPopMenu()){ _ootCloseAllPopMenus(); return 'menu'; }
+  if(document.getElementById('oot-fb')){ _ootFbClose(); return 'feedback'; }
   // Bottom-sheet ⋮ menus (Setlists, Songs, Pay, Roster, a gig's or rehearsal's details …): close the top one as a tap on its backdrop would.
   var bds = Array.prototype.slice.call(document.querySelectorAll('.oot-action-backdrop'));
   if(bds.length){ var bd = bds[bds.length - 1]; bd.dispatchEvent(new MouseEvent('click', { bubbles: true })); if(document.body.contains(bd)) bd.remove(); return bd.id || 'action-sheet'; }
@@ -34850,10 +34907,13 @@ function _ootFlyerDraw(){
       var more = _ootPopKebab('Flyer options', function(btn){
         _ootPopMenu(btn, 'saved-flyer', [
           { label: '✎ Edit flyer', cls: 'fly-edit', fn: function(){ F.view = 'edit'; _ootFlyerDraw(); } },
-          { label: 'View full screen', fn: _ootFlyerOpenExport }
+          { label: 'View full screen', fn: _ootFlyerOpenExport },
+          _ootFbPopItem()
         ]);
       });
       ov.querySelector('.fly-close').before(more);
+    } else if(_ootFbOn()){
+      ov.querySelector('.fly-close').before(_ootPopKebab('Flyer options', function(btn){ _ootPopMenu(btn, 'saved-flyer', [_ootFbPopItem()]); }));
     }
     return;
   }
@@ -34885,6 +34945,7 @@ function _ootFlyerDraw(){
     '</div>';
   var q = function(s){ return ov.querySelector(s); };
   q('.fly-close').onclick = _ootFlyerClose;
+  if(_ootFbOn()) q('.fly-close').before(_ootPopKebab('Flyer options', function(btn){ _ootPopMenu(btn, 'flyer-editor', [_ootFbPopItem()]); }));
   ov.querySelectorAll('.fly-format').forEach(function(b){ b.onclick = function(){ F.format = b.getAttribute('data-format'); _ootFlyerDraw(); }; });
   ov.querySelectorAll('.fly-start').forEach(function(b){ b.onclick = function(){ _ootFlyerStart(b.getAttribute('data-start')); }; });
   ov.querySelectorAll('.fly-tool').forEach(function(b){ b.onclick = function(){ _ootFlyerPanel(b.getAttribute('data-tool')); }; });
@@ -39745,6 +39806,7 @@ function _ootOpenCalMore(btn){
   var ready = _ootProposalActions().confirm.length;
   items.push({ k:'proposals', ico:'☰', t:'Rehearsal proposals', due: ready, sub: (ready ? ready + ' ready to confirm · ' : '') + (open ? open + ' open · history' : 'None open · history'), fn: _ootOpenProposals });
   items.push({ k:'share', ico:OOT_ICON.share, t:'Share band schedule', fn: _ootOpenSchedShare });
+  if(_ootFbOn()) items.push({ k:'feedback', ico:'💬', t:_ootFbEntryLabel(), fn: function(){ _ootFbOpen(); } });
   items.forEach(function(it){
     var b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.setAttribute('data-k', it.k);
     // An icon with every label, as in every other menu.
@@ -42171,6 +42233,7 @@ function toggleCalendarEventsMenu(ev){
 
     sheet.appendChild(btn('Filter Events', _calendarEventsMenuFilterSummary(), '☰', function(){ openCalendarEventsFilterDrawer(); }));
     sheet.appendChild(btn('Share All Events', 'Band Chat, member chat, text, or calendar file', '⇧', function(){ exportData('events'); }));
+    _ootFbSheetEntry(sheet, closeCalendarEventsMenu);
   }
   render();
   wrap.appendChild(sheet);
@@ -42218,6 +42281,7 @@ function togglePayMenu(ev){
       '</div>' +
     '</div>';
   sheet.appendChild(btn('Share Pay Log', _ootIsBandMode() ? 'Send or download as text (.txt) or spreadsheet (.csv)' : 'Band Chat, member chat, or send / download a .txt or .csv file', '⇧', function(){ exportData('pay'); }));
+  _ootFbSheetEntry(sheet, closePayMenu);
   wrap.appendChild(sheet);
   document.body.appendChild(wrap);
 }
@@ -42272,6 +42336,7 @@ function toggleSetlistsMenu(ev){
 
   sheet.appendChild(btn('Add Setlist', 'Create a new setlist', '+', function(){ if(typeof nwSL === 'function') nwSL(); }));
   sheet.appendChild(btn('Share All Setlists', 'Export every setlist as text', '⇧', function(){ exportAllSetlistsTxt(); }));
+  _ootFbSheetEntry(sheet, closeSetlistsMenu);
 
   wrap.appendChild(sheet);
   document.body.appendChild(wrap);
@@ -42741,6 +42806,7 @@ function toggleSongsMenu(ev){
     try { openDeleteSongsModal(); } catch(e){ console.warn('[r396 delete songs] open failed', e); toast('Delete Songs could not be opened', {tone:'error'}); }
   }));
   sheet.appendChild(btn('Share Library', 'Export or share the song list', '⇧', function(){ exportData('songs'); }));
+  _ootFbSheetEntry(sheet, closeSongsMenu);
 
   wrap.appendChild(sheet);
   document.body.appendChild(wrap);
@@ -46798,6 +46864,7 @@ function toggleBandRosterMenu(ev){
     }
   }
   else sheet.appendChild(btn('Send Invite', 'Invite a member to join the app', '✉', function(){ toast('Send Invite coming soon', {tone:'success', duration:3500}); }));
+  _ootFbSheetEntry(sheet, closeBandRosterMenu);
 
   wrap.appendChild(sheet);
   document.body.appendChild(wrap);
@@ -49019,6 +49086,7 @@ function _ootBetaTick(){
   var band = (u && _ootIsBandMode()) ? _ootBandIdNow() : '';
   var key = u && band ? u.uid + '|' + band : '';
   if(key !== R.key){ _ootBetaStop(); R.key = key; R.uid = u ? u.uid : ''; R.band = band; R.inBeta = false; R.answer = null; R.ask = false; if(key) _ootBetaLoad(); }
+  try { _ootFbSync(); } catch(e){}
   var scr = key ? _ootBetaScreenNow() : null;
   // Asked once, on Home, when nothing else is open.
   if(R.ask && scr === 'home' && !document.querySelector('.oot-sheet-ov, #oot-invite, #app-confirm.on')){ R.ask = false; _ootBetaNotice(); return; }
@@ -49042,6 +49110,7 @@ function _ootBetaTick(){
 })();
 /** The study notice: what Rich sees, what is never collected, and yes / not now / stop. */
 function _ootBetaNotice(){
+  try { _ootBetaTick(); } catch(e){} // the band showing now, even in the first half-second after creating it
   var R = _ootBetaRun, V = window.OOT_BETA_STUDY.NOTICE_VERSION;
   var old = document.getElementById('oot-beta-notice'); if(old) old.remove();
   var inNow = !!(R.answer && R.answer.state === 'in');
@@ -49085,6 +49154,192 @@ function _ootBetaNotice(){
       return chunks.reduce(function(p, c){ return p.then(function(){ var b = db.batch(); c.forEach(function(r){ b.delete(r); }); return b.commit(); }); }, Promise.resolve()).then(function(){ return docs.length; });
     }).then(function(n){ close(); toast('Stopped, and ' + n + ' shared item' + (n === 1 ? '' : 's') + ' deleted.', {tone:'success'}); }, function(){ msg('Not finished — try again.'); });
   };
+}
+/* ── Send feedback (outside-band beta; js/oot-beta-feedback.js). One sheet over whatever is open, so the song or
+ *    flyer underneath keeps its draft. A report waits on the phone until the server has it; a retry reuses its id,
+ *    so only one report is ever made. Sent whether or not the tester takes part in the beta study. ── */
+/** The band app's build, sent with every feedback report and offered as "Fixed in build". Bump it at each staging
+ *  or production deploy (the original app's WHATS_NEW_VERSION is not changed by band-app releases). */
+var OOT_APP_BUILD = window.OOT_APP_BUILD = 'band-2026-12-04.1';
+var _ootFb = { key: '', uid: '', band: '', mine: [], unsub: null, view: 'send', form: null, state: {}, toldAt: 0, shot: '' };
+function _ootFbOn(){ try { return !!(_ootIsBandMode() && OOT_ONB.user && _ootBetaRun.inBeta && _ootBetaRun.key && window.OOT_BETA_FEEDBACK); } catch(e){ return false; } }
+function _ootFbSeenKey(){ return 'oot-fb-seen:' + _ootFb.uid; }
+function _ootFbUpdates(){ try { return window.OOT_BETA_FEEDBACK.updates(_ootFb.mine, Number(_ootBetaLocal().getItem(_ootFbSeenKey())) || 0); } catch(e){ return []; } }
+function _ootFbEntryLabel(){ var n = _ootFbUpdates().length; return 'Send feedback' + (n ? ' · ' + n + ' update' + (n === 1 ? '' : 's') : ''); }
+/** The one compact entry, at the foot of each tab's ⋮ sheet. */
+function _ootFbSheetEntry(sheet, closeFn){
+  if(!_ootFbOn()) return;
+  var b = document.createElement('button'); b.type = 'button'; b.className = 'songs-sheet-btn oot-fb-entry';
+  b.innerHTML = '<span class="songs-sheet-btn-icon">💬</span><span style="flex:1;"><span class="songs-sheet-btn-label">' + _ootE(_ootFbEntryLabel()) + '</span></span>';
+  b.onclick = function(e){ e.stopPropagation(); try { closeFn(); } catch(x){} setTimeout(_ootFbOpen, 0); };
+  sheet.appendChild(b);
+}
+/** The same entry in the small ⋮ menus (Add Song, Song details, the flyer, Chat). */
+function _ootFbPopItem(){ return _ootFbOn() ? { label: '💬 ' + _ootFbEntryLabel(), cls: 'oot-fb-entry', fn: _ootFbOpen } : null; }
+function toggleChatMenu(ev){ if(ev) ev.stopPropagation(); var b = document.getElementById('chat-menu-btn'); if(b) _ootPopMenu(b, 'chat', [_ootFbPopItem()]); }
+/** Where the tester is: the screen or workflow name only (never what is on it). */
+function _ootFbWhereNow(){
+  var sc = null; try { sc = _ootBetaScreenNow(); } catch(e){}
+  if(sc === 'song_details' && !editingSongId) sc = 'song_add';
+  return sc || 'app';
+}
+/** Called with the study's half-second tick: the Chat ⋮, the tester's own reports, and anything still to send. */
+function _ootFbSync(){
+  var on = _ootFbOn(), R = _ootBetaRun, F = _ootFb;
+  var cb = document.getElementById('chat-menu-btn'); if(cb && cb.hidden === on) cb.hidden = !on;
+  var key = on ? R.key : '';
+  if(key === F.key) return;
+  if(F.unsub){ try { F.unsub(); } catch(e){} F.unsub = null; }
+  F.key = key; F.mine = []; F.uid = on ? R.uid : ''; F.band = on ? R.band : ''; F.form = null; F.shot = ''; F.state = {};
+  if(!on) return;
+  F.unsub = db.collection('betaFeedback').where('uid', '==', F.uid).onSnapshot({ includeMetadataChanges: true }, function(qs){
+    // Only what the server has: the phone's own unconfirmed copy of a report is not "sent" (it stays in the outbox).
+    var out = []; qs.forEach(function(d){ if(!d.metadata.hasPendingWrites) out.push(Object.assign({ id: d.id }, d.data())); });
+    F.mine = out;
+    // Anything the server has is no longer waiting on the phone.
+    out.forEach(function(r){ if(F.state[r.id] !== 'sent'){ F.state[r.id] = 'sent'; window.OOT_BETA_FEEDBACK.unqueue(_ootBetaLocal(), F.uid, r.id); } });
+    var ups = _ootFbUpdates();
+    var newest = ups.reduce(function(m, r){ return Math.max(m, r.statusAtMs); }, 0);
+    if(ups.length && newest > F.toldAt && !document.getElementById('oot-fb')){
+      F.toldAt = newest;
+      var fixed = ups.filter(function(r){ return r.status === 'fixed'; })[0];
+      toast(fixed ? 'Rich fixed something you reported' + (fixed.fixBuild ? ' (build ' + fixed.fixBuild + ')' : '') + '. See ⋮ → Send feedback → My feedback.' : 'Rich updated feedback you sent. See ⋮ → Send feedback → My feedback.', { tone: 'success', duration: 6000 });
+    }
+    _ootFbRender();
+  }, function(){});
+  _ootFbFlush();
+}
+/** Send everything still waiting on this phone (app start, back online, Retry). */
+function _ootFbFlush(){ var F = _ootFb; if(!F.uid) return; window.OOT_BETA_FEEDBACK.outbox(_ootBetaLocal(), F.uid).forEach(function(it){ if(F.state[it.id] !== 'sent') _ootFbPush(it); }); }
+window.addEventListener('online', function(){ try { _ootFbFlush(); } catch(e){} });
+function _ootFbPush(item){
+  var F = _ootFb, FB = window.OOT_BETA_FEEDBACK, fv = firebase.firestore.FieldValue, ref = db.doc('betaFeedback/' + item.id);
+  var doc = Object.assign({}, item.doc, { at: fv.serverTimestamp(), statusAt: fv.serverTimestamp() });
+  if(!item.shotData) doc.shot = false;
+  var batch = db.batch(); batch.set(ref, doc); if(doc.shot) batch.set(ref.collection('shot').doc('img'), { data: item.shotData });
+  F.state[item.id] = 'sending'; _ootFbRender();
+  var waiting = setTimeout(function(){ if(F.state[item.id] === 'sending'){ F.state[item.id] = 'waiting'; _ootFbRender(); } }, 6000);
+  batch.commit().then(function(){ return true; }, function(err){
+    // Refused: usually because an earlier try already arrived. Ask the server whether this report exists.
+    if(err && err.code === 'permission-denied') return ref.get({ source: 'server' }).then(function(s){ if(s.exists) return true; throw err; });
+    throw err;
+  }).then(function(){
+    clearTimeout(waiting); F.state[item.id] = 'sent'; FB.unqueue(_ootBetaLocal(), F.uid, item.id); _ootFbRender();
+    if(!document.getElementById('oot-fb')) toast('Your feedback was sent. Thank you!', { tone: 'success' });
+  }, function(){ clearTimeout(waiting); if(F.state[item.id] !== 'sent'){ F.state[item.id] = 'waiting'; _ootFbRender(); } });
+}
+function _ootFbDraftSave(){
+  var F = _ootFb; if(!F.form || !F.uid) return;
+  try { _ootBetaLocal().setItem(window.OOT_BETA_FEEDBACK.draftKey(F.uid), JSON.stringify({ id: F.form.id, cat: F.form.cat, text: F.form.text })); } catch(e){}
+}
+function _ootFbDraftClear(){ try { _ootBetaLocal().removeItem(window.OOT_BETA_FEEDBACK.draftKey(_ootFb.uid)); } catch(e){} }
+function _ootFbOpen(view){
+  var F = _ootFb, FB = window.OOT_BETA_FEEDBACK; if(!_ootFbOn()) return;
+  _ootCloseAllPopMenus();
+  var sc = _ootFbWhereNow();
+  if(!F.form || F.state[F.form.id]){   // once sent (or waiting in My feedback), the next report starts fresh
+    var d = null; try { d = JSON.parse(_ootBetaLocal().getItem(FB.draftKey(F.uid)) || 'null'); } catch(e){}
+    var fresh = !d || !FB.ID_RE.test(d.id || '') || F.state[d.id] === 'sent' || FB.outbox(_ootBetaLocal(), F.uid).some(function(x){ return x.id === d.id; });
+    F.form = fresh ? { id: FB.newId(Date.now()), cat: '', text: '' } : { id: d.id, cat: d.cat || '', text: d.text || '' };
+    if(fresh) F.shot = '';
+  }
+  F.form.sc = sc; F.form.nowMs = Date.now();
+  F.view = view || 'send';
+  var old = document.getElementById('oot-fb'); if(old) old.remove();
+  var ov = document.createElement('div'); ov.id = 'oot-fb'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-labelledby', 'oot-fb-t');
+  ov.innerHTML = '<div class="fb-card"><div class="fb-head"><b id="oot-fb-t">Send feedback</b><button type="button" class="fb-x" aria-label="Close">×</button></div>' +
+    '<div class="fb-tabs" role="group" aria-label="Feedback"><button type="button" class="fb-tab" data-v="send">Send feedback</button><button type="button" class="fb-tab fb-tab-mine" data-v="mine">My feedback</button></div><div class="fb-body"></div></div>';
+  document.body.appendChild(ov);
+  ov.querySelector('.fb-x').onclick = _ootFbClose;
+  ov.addEventListener('click', function(e){ if(e.target === ov) _ootFbClose(); });
+  ov.querySelectorAll('.fb-tab').forEach(function(t){ t.onclick = function(){ F.view = t.getAttribute('data-v'); _ootFbRender(); }; });
+  _ootFbRender();
+}
+/** Close the sheet: whatever was open underneath (Add Song, the flyer…) is exactly as it was. */
+function _ootFbClose(){ var ov = document.getElementById('oot-fb'); if(ov) ov.remove(); }
+function _ootFbCtx(){
+  var F = _ootFb;
+  return { uid: F.uid, name: String(myName || (OOT_ONB.user && OOT_ONB.user.displayName) || ''), band: F.band, bandName: _ootBandName(),
+    build: OOT_APP_BUILD, sc: F.form ? F.form.sc : 'app', nowMs: F.form ? F.form.nowMs : Date.now() };
+}
+function _ootFbRender(){
+  var ov = document.getElementById('oot-fb'), F = _ootFb, FB = window.OOT_BETA_FEEDBACK; if(!ov || !F.form) return;
+  if(F.view === 'mine'){ try { _ootBetaLocal().setItem(_ootFbSeenKey(), String(Date.now())); } catch(e){} }
+  var nUp = _ootFbUpdates().length, waiting = FB.outbox(_ootBetaLocal(), F.uid).filter(function(x){ return F.state[x.id] !== 'sent'; });
+  ov.querySelectorAll('.fb-tab').forEach(function(t){ t.setAttribute('aria-pressed', String(t.getAttribute('data-v') === F.view)); });
+  ov.querySelector('.fb-tab-mine').textContent = 'My feedback' + (nUp ? ' · ' + nUp + ' new' : '');
+  var body = ov.querySelector('.fb-body');
+  if(F.view === 'mine'){
+    var sent = F.mine.map(FB.norm).sort(function(a, b){ return b.atMs - a.atMs; });
+    var rows = waiting.map(function(it){
+      return '<div class="fb-item fb-item-wait" data-id="' + _ootE(it.id) + '"><div class="fb-item-top"><span class="fb-pill fb-pill-wait">Not sent yet</span> ' + _ootE(FB.cat(it.doc.cat).short) + ' · ' + _ootE(it.doc.where) + '</div>' +
+        '<div class="fb-item-text">' + _ootE(it.doc.text) + '</div><div class="fb-item-line">Saved on this phone. It sends when you’re back online.</div>' +
+        '<button type="button" class="fb-retry" data-id="' + _ootE(it.id) + '">Retry now</button></div>';
+    }).concat(sent.map(function(r){
+      var s = FB.status(r.status);
+      return '<div class="fb-item" data-id="' + _ootE(r.id) + '" data-status="' + _ootE(s.id) + '"><div class="fb-item-top"><span class="fb-pill fb-st-' + _ootE(s.id) + '">' + _ootE(s.label) + '</span> ' + _ootE(FB.cat(r.cat).short) + ' · ' + _ootE(r.where || '') + ' · ' + _ootE(FB.fmtWhen(r.atMs)) + '</div>' +
+        '<div class="fb-item-text">' + _ootE(r.text) + '</div><div class="fb-item-line">' + _ootE(FB.testerLine(r)) + '</div></div>';
+    }));
+    body.innerHTML = rows.length ? rows.join('') : '<div class="fb-empty">Nothing sent yet. What you send shows here with what Rich does about it.</div>';
+    body.querySelectorAll('.fb-retry').forEach(function(b){ b.onclick = function(){ var it = FB.outbox(_ootBetaLocal(), F.uid).filter(function(x){ return x.id === b.getAttribute('data-id'); })[0]; if(it) _ootFbPush(it); }; });
+    return;
+  }
+  var f = F.form, st = F.state[f.id] || '', locked = st === 'sending' || st === 'waiting' || st === 'sent';
+  var c = f.cat ? FB.cat(f.cat) : null, ctx = _ootFbCtx();
+  if(st === 'sent'){
+    body.innerHTML = '<div class="fb-done" role="status"><b>✓ Sent. Thank you!</b><div>Rich will see it with where you were. You can follow it in My feedback.</div></div>' +
+      '<div class="fb-btns"><button type="button" class="fb-ok fb-primary">Done</button></div>';
+    body.querySelector('.fb-ok').onclick = _ootFbClose; return;
+  }
+  body.innerHTML =
+    '<div class="fb-cats" role="radiogroup" aria-label="What kind of feedback">' + FB.CATEGORIES.map(function(k){
+      return '<button type="button" class="fb-cat" role="radio" data-cat="' + k.id + '" aria-checked="' + (f.cat === k.id) + '"' + (locked ? ' disabled' : '') + '>' + _ootE(k.label) + '</button>'; }).join('') + '</div>' +
+    '<label class="fb-prompt" for="oot-fb-text">' + _ootE(c ? c.prompt : 'What would you like Rich to know?') + '</label>' +
+    '<textarea id="oot-fb-text" class="fb-text" rows="4" maxlength="' + FB.MAX_TEXT + '"' + (locked ? ' readonly' : '') + '></textarea>' +
+    '<div class="fb-shot">' + (F.shot ? '<img class="fb-shot-img" alt="Screenshot you chose" src="' + F.shot + '">' + (locked ? '' : '<button type="button" class="fb-shot-rm">Remove screenshot</button>') :
+      (locked ? '' : '<label class="fb-shot-add">＋ Add a screenshot (optional)<input type="file" accept="image/*" class="fb-shot-in" hidden></label><div class="fb-hint">Only a picture you choose. Take one first with your phone, then pick it here.</div>')) + '</div>' +
+    '<div class="fb-ctx"><b>Sent with your report</b><dl>' + FB.contextLines(ctx, !!F.shot).map(function(l){ return '<dt>' + _ootE(l[0]) + '</dt><dd class="fb-ctx-' + l[0].toLowerCase() + '">' + _ootE(l[1]) + '</dd>'; }).join('') + '</dl>' +
+    '<div class="fb-hint">Nothing else from the screen is sent — not what you’ve typed in a song or flyer, and no chat messages. Feedback is sent whether or not you take part in the beta study.</div></div>' +
+    '<div class="fb-state" role="status">' + (st === 'sending' ? 'Sending…' : st === 'waiting' ? '<b>Not sent yet.</b> Your report is saved on this phone and will send when you’re back online. You can close this.' : '') + '</div>' +
+    '<div class="fb-btns">' + (st === 'waiting' ? '<button type="button" class="fb-retry fb-primary">Retry</button><button type="button" class="fb-cancel">Close</button>' :
+      '<button type="button" class="fb-send fb-primary"' + (st === 'sending' ? ' disabled' : '') + '>Send</button><button type="button" class="fb-cancel">Cancel</button>') + '</div>';
+  var ta = body.querySelector('.fb-text'); ta.value = f.text;
+  ta.oninput = function(){ f.text = ta.value; _ootFbDraftSave(); };
+  body.querySelectorAll('.fb-cat').forEach(function(b){ b.onclick = function(){ f.cat = b.getAttribute('data-cat'); _ootFbDraftSave(); var keep = ta.value; _ootFbRender(); var t2 = document.querySelector('#oot-fb .fb-text'); if(t2){ t2.value = keep; t2.focus(); } }; });
+  body.querySelector('.fb-cancel').onclick = _ootFbClose;
+  var inp = body.querySelector('.fb-shot-in');
+  if(inp) inp.onchange = function(){
+    var file = inp.files && inp.files[0]; if(!file) return;
+    _ootFbShrink(file).then(function(d){ F.shot = d; _ootFbRender(); }, function(){ toast('That picture couldn’t be used. Try another.', { tone: 'error' }); });
+  };
+  var rm = body.querySelector('.fb-shot-rm'); if(rm) rm.onclick = function(){ F.shot = ''; _ootFbRender(); };
+  var retry = body.querySelector('.fb-retry'); if(retry) retry.onclick = function(){ var it = FB.outbox(_ootBetaLocal(), F.uid).filter(function(x){ return x.id === f.id; })[0]; if(it) _ootFbPush(it); };
+  var send = body.querySelector('.fb-send'); if(send) send.onclick = function(){
+    var r = FB.report({ cat: f.cat || 'other', text: ta.value, shot: !!F.shot }, ctx);
+    var msg = body.querySelector('.fb-state');
+    if(r.error){ msg.textContent = r.error; ta.focus(); return; }
+    var item = { id: f.id, doc: r.doc, shotData: F.shot || '' };
+    FB.queue(_ootBetaLocal(), F.uid, item);   // on the phone until the server has it (the words at least, if a big screenshot doesn't fit)
+    _ootFbDraftClear();
+    _ootFbPush(item);
+  };
+}
+/** A screenshot the tester picked, made small enough to send (longest side 1280 px, JPEG). */
+function _ootFbShrink(file){
+  return new Promise(function(resolve, reject){
+    var url = URL.createObjectURL(file), img = new Image();
+    img.onload = function(){
+      var k = Math.min(1, 1280 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+      var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+      var q = 0.8, d = c.toDataURL('image/jpeg', q);
+      while(d.length > 900000 && q > 0.3){ q -= 0.15; d = c.toDataURL('image/jpeg', q); }
+      URL.revokeObjectURL(url);
+      if(d.length > 900000) reject(new Error('too big')); else resolve(d);
+    };
+    img.onerror = function(){ URL.revokeObjectURL(url); reject(new Error('not an image')); };
+    img.src = url;
+  });
 }
 function _ootOpenHelp(){
   var old = document.getElementById('oot-help'); if(old) old.remove();
@@ -49498,12 +49753,14 @@ function getSetDuration(songs){
 function _ootSongEditorMode(mode){
   var add = mode === 'add';
   var sv = document.getElementById('si-save-btn'); if(sv){ sv.textContent = 'Save'; sv.setAttribute('aria-label', add ? 'Save new song' : 'Save changes to this song'); }
-  var more = document.getElementById('si-more'); if(more) more.hidden = !!(add || (_ootIsBandMode() && !_ootIsBandAdmin()));   // Delete song… is the owners' and admins'
+  var canDelete = !add && (!_ootIsBandMode() || _ootIsBandAdmin());   // Delete song… is the owners' and admins'
+  var more = document.getElementById('si-more'); if(more) more.hidden = !(canDelete || _ootFbOn());
   var lbl = document.getElementById('si-edit-label'); if(lbl) lbl.textContent = add ? 'SONG DETAILS' : 'EDIT DETAILS';
 }
 function _ootSongMore(btn){
   var title = (document.getElementById('si-title-edit') || {}).value || 'this song';
-  _ootPopMenu(btn, 'song-editor', [{ label: '🗑 Delete song…', sub: 'Removes "' + title + '" from the library', cls: 'si-delete-item', danger: true, fn: function(){ var d = document.getElementById('si-delete-btn'); if(d && d.onclick) d.onclick(); } }]);
+  var add = !editingSongId, canDelete = !add && (!_ootIsBandMode() || _ootIsBandAdmin());
+  _ootPopMenu(btn, 'song-editor', [canDelete && { label: '🗑 Delete song…', sub: 'Removes "' + title + '" from the library', cls: 'si-delete-item', danger: true, fn: function(){ var d = document.getElementById('si-delete-btn'); if(d && d.onclick) d.onclick(); } }, _ootFbPopItem()]);
 }
 /**
  * One song screen everywhere (Songs, a setlist, a rehearsal): Song details. `from` names where it was opened
@@ -50054,6 +50311,7 @@ function toggleHomeMenu(ev){
     '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#f5c518" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polygon points="10 8 16 12 10 16 10 8" fill="#f5c518"/></svg>',
     function(){ _ootOpenHelp(); }));
   // Beta study: musicians of a beta band (take part / stop); bandleaders also find the band code here.
+  try { _ootBetaTick(); } catch(e){}
   if(_ootIsBandMode() && (_ootBetaRun.inBeta || _ootIsBandAdmin())) pop.appendChild(mk("Beta study",
     '<span aria-hidden="true" style="font-size:13px">🧪</span>',
     function(){ _ootBetaNotice(); }));
@@ -50135,6 +50393,8 @@ function toggleHomeMenu(ev){
       '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#06d6a0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>',
       function(){ _ootOnbCreate(); }));
   }
+  // Beta bands: Send feedback, at the foot of every ⋮ menu (here just above Sign Out, which stays last).
+  if(_ootFbOn()){ var fbItem = mk(_ootFbEntryLabel(), '<span aria-hidden="true" style="font-size:13px">💬</span>', function(){ _ootFbOpen(); }, {divider:true}); fbItem.classList.add('oot-fb-entry'); pop.appendChild(fbItem); }
   // r48: Sign Out (destructive — gets red color and divider above)
   pop.appendChild(mk("Sign Out",
     '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#ff8a99" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>',

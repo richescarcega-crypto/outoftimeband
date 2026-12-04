@@ -1276,3 +1276,22 @@ Built on `claude/peaceful-maxwell-hw7kjr`. Local emulators, fictional people. De
   - the candidate's rules are deployed (Rich's approval);
   - each band's code is added from the dashboard.
 - **Open:** BD-2 (seconds before a killed app), BD-3 (remove a band from the beta).
+
+## 31. Send feedback (2026-12-04)
+
+- **Why:** usage shows that people left; comments say why. Rich wants one place to send feedback from anywhere in the app, ready **before the first outside-band invitations**.
+- **Built:**
+  - ⋮ → Send feedback at the foot of every menu, including inside Add Song and Make flyer, with drafts kept underneath;
+  - three choices and one box, with an optional screenshot;
+  - the context shown to the tester;
+  - one report per Send, however many retries;
+  - My feedback with statuses and fix notes;
+  - the Feedback inbox in the Beta Dashboard;
+  - rules R22.
+- Guide: FEEDBACK.md. Proof: FB1 with two fictional bands.
+- **Found while testing:** "Sent" shown while offline (FB-3, fixed); Add a band losing the typed code (BD-4, fixed; this caused BD1's full-suite failure).
+- **Before invitations (Rich's approval):**
+  - deploy the candidate and its rules to staging (also needed before Dec 16 for JOIN-1);
+  - bump `OOT_APP_BUILD` at every deploy (FB-2).
+- **Open:** FB-2 (automatic build stamp), FB-4 (⋮ inside a chat thread), FB-5 (entries on other sheets).
+

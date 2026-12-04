@@ -294,6 +294,58 @@ service cloud.firestore {
       allow update: if false;
       allow delete: if signedIn() && request.auth.uid == uid;
     }
+    // Send feedback (js/oot-beta-feedback.js): any musician of a beta band, whether or not they take part in the
+    // study. Created once under an id made on the phone (a retry can't make a second report). The tester reads
+    // only their own; the beta administrator reads every band's and alone changes the status / fix note.
+    function validFeedback(id) {
+      let d = request.resource.data;
+      return id.matches('^fb[a-z0-9]{10,30}$')
+        && d.keys().hasOnly(['uid', 'name', 'b', 'bn', 'cat', 'text', 'sc', 'where', 'build', 'ct', 'at', 'shot', 'status', 'statusAt'])
+        && d.keys().hasAll(['uid', 'name', 'b', 'bn', 'cat', 'text', 'sc', 'where', 'build', 'ct', 'at', 'shot', 'status', 'statusAt'])
+        && d.uid == request.auth.uid
+        && d.name is string && d.name.size() <= 80
+        && d.b is string && d.b.size() > 0 && d.b.size() <= 40
+        && d.bn is string && d.bn.size() <= 80
+        && d.cat in ['bug', 'idea', 'other']
+        && d.text is string && d.text.size() > 0 && d.text.size() <= 2000
+        && d.sc is string && d.sc.matches('^[a-z][a-z0-9_]{0,31}$')
+        && d.where is string && d.where.size() <= 80
+        && d.build is string && d.build.size() <= 40
+        && d.ct is int
+        && d.at == request.time && d.statusAt == request.time
+        && d.status == 'new'
+        && d.shot is bool
+        && d.shot == existsAfter(/databases/$(database)/documents/betaFeedback/$(id)/shot/img);
+    }
+    match /betaFeedback/{id} {
+      // A get of an id that doesn't exist yet is allowed (a retry asks "did my report arrive?"); it reveals nothing.
+      allow get: if signedIn() && (resource == null || resource.data.uid == request.auth.uid || betaAdmin());
+      allow list: if signedIn() && (resource.data.uid == request.auth.uid || betaAdmin());
+      allow create: if signedIn() && validFeedback(id)
+        && inBeta(request.resource.data.b)
+        && (activeMember(request.resource.data.b) || betaAdmin());
+      allow update: if betaAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'statusAt', 'fixBuild', 'fixNote', 'group'])
+        && request.resource.data.status in ['new', 'review', 'planned', 'fixed', 'closed']
+        // A new status is stamped now; grouping alone leaves the time the tester last heard something.
+        && (request.resource.data.statusAt == request.time
+            || (request.resource.data.status == resource.data.status && request.resource.data.statusAt == resource.data.statusAt))
+        && request.resource.data.get('fixBuild', '') is string && request.resource.data.get('fixBuild', '').size() <= 40
+        && request.resource.data.get('fixNote', '') is string && request.resource.data.get('fixNote', '').size() <= 300
+        && request.resource.data.get('group', '') is string && request.resource.data.get('group', '').size() <= 40;
+      allow delete: if false;
+      // The screenshot the tester chose (an image they previewed), written with the report and never changed.
+      match /shot/{part} {
+        allow get: if signedIn() && (get(/databases/$(database)/documents/betaFeedback/$(id)).data.uid == request.auth.uid || betaAdmin());
+        allow create: if signedIn() && part == 'img'
+          && getAfter(/databases/$(database)/documents/betaFeedback/$(id)).data.uid == request.auth.uid
+          && resource == null
+          && request.resource.data.keys().hasOnly(['data'])
+          && request.resource.data.data is string && request.resource.data.data.size() < 1000000
+          && request.resource.data.data.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+');
+        allow update, delete: if false;
+      }
+    }
 
     match /bands/{bandId} {
       allow get: if activeMember(bandId) || betaAdminFor(bandId);

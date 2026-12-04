@@ -2900,3 +2900,33 @@ Before/after pairs: `samples/design-review-2026-12-04/` (1–2 are frames from t
   - one background event is simulated with `page.evaluate`;
   - band codes are copied by the test;
   - the privacy check reads the stored activity with rules off.
+
+## Send feedback (2026-12-04)
+- [x] **FB-1 Testers had no way to tell Rich what broke or what they wanted, from where they were.**
+  - *Built:*
+    - ⋮ → Send feedback as the last item of every tab's menu and of the song and flyer menus (Chat gained a ⋮ for it);
+    - three choices and one text box, with an optional screenshot the tester picks and previews;
+    - the context shown before sending (where, build, time, who);
+    - reports wait on the phone and send once (id made on the phone);
+    - My feedback with statuses and fix notes;
+    - the Feedback inbox in the Beta Dashboard: filters, grouping with original words, status, fix build and note, links to the tester's activity.
+  - Guide: FEEDBACK.md.
+  - *Proof:* FB-U1–FB-U6; R22.1–R22.5 (beta bands only, one copy, own reports only, admin-only status); FB1 (two fictional bands, end to end).
+- [x] **FB-3 Found while testing: a report showed "Sent" while the phone was offline.** The tester's own list counted the phone's unconfirmed copy as sent. Now only what the server has counts. FB1 goes offline before Send.
+- [x] **BD-4 Found while testing: Add a band could fail with "That doesn't look like a band code".** After the first band was added, the list refreshed and wiped the second code Rich was typing. This was also the cause of BD1's failure in the full suite on d8ad493. The typed code now survives the refresh.
+- [ ] **FB-2 The band app has no automatic build stamp.**
+  - *What happens:* reports carry `OOT_APP_BUILD`, a line in `index.html` that must be bumped at each deploy. The original app's Build Version string hasn't changed since July and can't tell band-app builds apart.
+  - *Who gets stuck:* Rich, if a deploy forgets the bump: "Fixed in build …" would name a build testers already have.
+  - *Proof of a fix:* the deploy script stamps the build (commit and date), and ⋮ → Build Version shows the same value.
+- [ ] **FB-4 From inside a chat conversation, Send feedback is one step away.** The Chat ⋮ sits on the chat list; a thread's header has no ⋮.
+  - *Who gets stuck:* a tester reporting a chat problem from a thread taps ‹ first, and the report says *Chat*, not the conversation.
+  - *Proof of a fix:* a ⋮ in the thread header with Send feedback, and FB1 checking where it says it came from.
+- [ ] **FB-5 Other sheets (Gig details, rehearsal, invitations, suggestions) have no ⋮ entry of their own.** A tester closes the sheet, or uses the tab's ⋮ underneath, which reports the tab rather than the sheet.
+  - *Proof of a fix:* entries on those sheets' ⋮ and a where-check per sheet.
+- **Shortcuts in FB1:**
+  - the administrator document is created directly;
+  - band codes are copied by the test;
+  - the offline switch is Playwright's;
+  - the screenshot is handed to the file picker;
+  - the one-report and no-song-text checks read stored reports with rules off.
+

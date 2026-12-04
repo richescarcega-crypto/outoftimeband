@@ -1,0 +1,348 @@
+// Browser story FB1: Send feedback in the outside-band beta, with two fictional bands.
+// Lee, a musician in Harbor Street Band who said "Not now" to the beta study, starts adding a song, hits a problem,
+// opens ⋮ → Send feedback from the Add Song screen, attaches a screenshot they chose, sends it on a dead connection
+// (it waits on the phone, then one Retry sends exactly one report), and is back in their song with every word intact.
+// Rich, the beta administrator, finds it in the dashboard's Feedback inbox next to a bandmate's report about the same
+// thing and an idea from another band, groups the two bug reports, and marks them Fixed with the build and a note.
+// Lee opens the app later and sees the fix note in My feedback. Testers see only their own reports.
+//
+// Shortcuts a customer can't take (named, per CLAUDE.md):
+//   - the beta administrator document is created directly in the emulator, standing in for Rich creating
+//     betaAdmins/{his uid} in the Firebase console (no app account can — rules test R21.5);
+//   - the band codes are copied from the leaders' phones by the test (a leader texts it to Rich);
+//   - `?accounts=1` and the emulator test build stand in for the staging build; phones are emulated;
+//   - the dead connection is Playwright's offline switch on Lee's phone (the browser's own offline mode);
+//   - the screenshot Lee "chooses" is a picture file handed to the file picker (setInputFiles);
+//   - the "only one report" and "no song text sent" checks read the stored reports with rules disabled (an auditor's
+//     read, not an app path); who may read what is proven through the rules in R22.
+// OOT_WRITE_FEEDBACK_SAMPLES=1 writes the screenshots to docs/audit/2026-11-29-app-audit/samples/feedback/.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
+import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers } from './emulator-helpers.mjs';
+import { configureHarness, waitForToast } from './app-page.mjs';
+import { journeys, PW } from './journeys.mjs';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+let testEnv, server, browser;
+const J = journeys(() => server);
+const WRITE = process.env.OOT_WRITE_FEEDBACK_SAMPLES === '1';
+const OUT = WRITE ? path.join(REPO_ROOT, 'docs', 'audit', '2026-11-29-app-audit', 'samples', 'feedback') : fs.mkdtempSync(path.join(os.tmpdir(), 'oot-feedback-'));
+const shot = async (page, name) => { await page.waitForTimeout(200); await page.screenshot({ path: path.join(OUT, name + '.png') }); };
+const flat = (t) => String(t || '').replace(/\s+/g, ' ').trim();
+const SONG = 'Harbor Lights Shuffle', ARTIST = 'The Fictional Tides';
+const LEE_WORDS = 'I typed the song name and artist, tapped Find, and the list never loaded. I waited a minute and nothing happened.';
+
+before(async () => {
+  if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
+  fs.mkdirSync(OUT, { recursive: true });
+  testEnv = await initTestEnv();
+  await testEnv.clearFirestore(); await clearAuthUsers();
+  server = await startTestAppServer({ projectId: PROJECT_ID, firestorePort: FIRESTORE.port, authPort: AUTH.port });
+  browser = await chromium.launch();
+  configureHarness({ browser, origin: server.origin });
+});
+after(async () => {
+  if (browser) await browser.close();
+  if (server) await server.close();
+  if (testEnv) await testEnv.cleanup();
+});
+
+async function homeMenu(page, label) {
+  await J.openTab(page, 'home', '#home-menu-btn');
+  await page.click('#home-menu-btn');
+  return page.locator('#home-menu-popup button', { hasText: label });
+}
+/** Tap a Home ⋮ item that appears once the account's beta status has loaded (a person closes and reopens the menu). */
+async function tapHomeItem(page, label) {
+  for (let i = 0; i < 30; i++) {
+    const item = await homeMenu(page, label);
+    if (await item.count()) { await item.first().click(); return; }
+    await page.click('#home-menu-btn'); await page.waitForTimeout(500);
+  }
+  throw new Error('Home ⋮ never showed ' + label);
+}
+async function bandCode(page) {
+  await tapHomeItem(page, 'Beta study');
+  await page.waitForSelector('#oot-beta-notice .bn-code');
+  const code = (await page.innerText('#oot-beta-notice .bn-code')).trim();
+  await page.click('#oot-beta-notice .bn-close, #oot-beta-notice .bn-keep');
+  return code;
+}
+async function answerNotice(page, yes) {
+  await page.waitForSelector('#oot-beta-notice .bn-card', { timeout: 20000 });
+  await page.click(yes ? '#oot-beta-notice .bn-yes' : '#oot-beta-notice .bn-no');
+  await page.waitForSelector('#oot-beta-notice', { state: 'detached' });
+}
+async function uidOf(email) {
+  const r = await fetch(`http://${AUTH.host}:${AUTH.port}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo-api-key`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password: PW, returnSecureToken: true }) });
+  return (await r.json()).localId;
+}
+/** Every report as stored (auditor's read with rules off — a named shortcut). */
+async function stored() {
+  let out = [];
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const qs = await ctx.firestore().collection('betaFeedback').get();
+    out = await Promise.all(qs.docs.map(async (d) => { const s = await ctx.firestore().doc('betaFeedback/' + d.id + '/shot/img').get(); return Object.assign({ id: d.id, _shot: s.exists }, d.data()); }));
+  });
+  return out;
+}
+/** The Send feedback entry is the last item of this tab's ⋮ (Home: just above Sign Out, which stays last). */
+async function entryIsLast(page, tab, ready, open, items) {
+  await J.openTab(page, tab, ready);
+  await page.click(open);
+  const labels = (await page.locator(items).allInnerTexts()).map(flat).filter(Boolean);
+  const want = tab === 'home' ? labels[labels.length - 2] : labels[labels.length - 1];
+  assert.match(want || '', /^(💬 )?Send feedback/, tab + ' ⋮ ends with Send feedback: ' + labels.join(' | '));
+  if (tab === 'home') assert.equal(labels[labels.length - 1], 'Sign Out');
+  // Close it as a person would: the backdrop of a sheet, or the same ⋮ again.
+  if (await page.locator('.oot-action-backdrop').count()) await page.mouse.click(6, 6); else await page.click(open);
+  await page.waitForFunction(() => !document.querySelector('.oot-action-backdrop, #home-menu-popup, #cal-more-menu, .cal-ev-menu'));
+}
+async function feedbackFromSongEditor(page) {
+  await page.click('#song-info-modal.on #si-more');
+  await page.locator('.cal-ev-menu[data-for="song-editor"] .oot-fb-entry').click();
+  await page.waitForSelector('#oot-fb .fb-card');
+}
+const songDraft = (page) => page.evaluate(() => ({ open: !!document.querySelector('#song-info-modal.on'), title: document.getElementById('si-title-edit').value, artist: document.getElementById('si-artist-edit').value }));
+
+test('FB1 Send feedback: from a half-added song, offline then one retry, back to the intact draft; Rich groups, fixes, and the tester sees the note', { timeout: 420000 }, async () => {
+  // ── Rich: an ordinary account, made beta administrator in the console (shortcut). ──
+  const rich = await J.phone('fb-rich');
+  await J.startBand(rich, 'Rich B', 'rich.fb@example.test', 'Beta Office Band');
+  const richUid = await uidOf('rich.fb@example.test');
+  await testEnv.withSecurityRulesDisabled(async (ctx) => { await ctx.firestore().doc('betaAdmins/' + richUid).set({ note: 'console' }); });
+
+  // ── Two fictional bands; each leader sends Rich the band code from ⋮ → Beta study. ──
+  const pat = await J.phone('fb-pat');
+  await J.startBand(pat, 'Pat Harbor', 'pat.fb@harbor.test', 'Harbor Street Band');
+  const leeLink = await J.inviteLink(pat.page);
+  // Not in the beta yet: no Send feedback anywhere.
+  await J.openTab(pat.page, 'songs', '#songs-menu-btn');
+  await pat.page.click('#songs-menu-btn');
+  assert.equal(await pat.page.locator('#songs-action-sheet .oot-fb-entry').count(), 0, 'feedback is for beta bands');
+  await pat.page.mouse.click(6, 6);
+  const harborCode = await bandCode(pat.page);
+  const morgan = await J.phone('fb-morgan');
+  await J.startBand(morgan, 'Morgan Vale', 'morgan.fb@velvet.test', 'Velvet Static Trio');
+  const velvetCode = await bandCode(morgan.page);
+
+  await rich.page.reload(); await J.homeShows(rich.page, 'Beta Office Band');
+  await tapHomeItem(rich.page, 'Beta Dashboard');
+  await rich.page.waitForSelector('#oot-beta-dash .bd-code');
+  for (const [code, name] of [[harborCode, 'Harbor Street Band'], [velvetCode, 'Velvet Static Trio']]) {
+    await rich.page.fill('#oot-beta-dash .bd-code', code);
+    await rich.page.click('#oot-beta-dash .bd-add');
+    await rich.page.locator('#oot-beta-dash .bd-add-msg', { hasText: name + ' is in the beta.' }).waitFor({ timeout: 15000 })
+      .catch(async (e) => { throw new Error('Add band ' + code + ': ' + await rich.page.innerText('#oot-beta-dash .bd-add-msg').catch(() => '?') + ' / ' + e.message); });
+  }
+  await rich.page.click('#oot-beta-dash .bd-x');
+
+  // ── Lee joins Harbor Street Band and says "Not now" to the study: feedback still works. ──
+  const lee = await J.phone('fb-lee');
+  await J.join(lee, leeLink, 'Lee Park', 'lee.fb@harbor.test', 'Harbor Street Band');
+  await answerNotice(lee.page, false);
+  const page = lee.page;
+
+  // One compact entry, at the foot of every tab's ⋮.
+  await entryIsLast(page, 'home', '#home-menu-btn', '#home-menu-btn', '#home-menu-popup button');
+  await entryIsLast(page, 'cal', '#cal-viewbar .cal-more', '#cal-viewbar .cal-more', '#cal-more-menu button');
+  await entryIsLast(page, 'songs', '#songs-menu-btn', '#songs-menu-btn', '#songs-action-sheet .songs-sheet-btn');
+  await entryIsLast(page, 'sets', '#setlists-menu-btn', '#setlists-menu-btn', '#setlists-action-sheet .songs-sheet-btn');
+  await entryIsLast(page, 'chat', '#chat-menu-btn', '#chat-menu-btn', '.cal-ev-menu[data-for="chat"] button');
+  await entryIsLast(page, 'band', '#band-roster-menu-btn', '#band-roster-menu-btn', '#band-roster-action-sheet .songs-sheet-btn');
+  if (await page.isVisible('#tb-pay')) await entryIsLast(page, 'pay', '#pay-menu-btn', '#pay-menu-btn', '#pay-action-sheet .songs-sheet-btn');
+
+  // ── Lee starts adding a song… ──
+  await J.openTab(page, 'songs', '#songs-menu-btn');
+  await page.click('#songs-menu-btn');
+  await page.locator('.songs-sheet-btn', { hasText: 'Add New Song' }).first().click();
+  await page.waitForSelector('#song-info-modal.on #si-title-edit', { state: 'visible' });
+  await page.fill('#si-title-edit', SONG);
+  await page.fill('#si-artist-edit', ARTIST);
+  await shot(page, 'fb-0-add-song-draft');
+
+  // …opens ⋮ → Send feedback from the Add Song screen. It shows exactly what will be sent with it.
+  await feedbackFromSongEditor(page);
+  assert.equal(flat(await page.innerText('#oot-fb .fb-ctx-where')), 'Songs → Add Song');
+  const build = flat(await page.innerText('#oot-fb .fb-ctx-build'));
+  assert.ok(build && build !== 'unknown', 'the app build');
+  assert.match(flat(await page.innerText('#oot-fb .fb-ctx-time')), /\d{1,2}:\d{2}/);
+  assert.match(flat(await page.innerText('#oot-fb .fb-ctx-from')), /Lee Park · Harbor Street Band/);
+  assert.match(flat(await page.innerText('#oot-fb .fb-ctx')), /not what you’ve typed in a song or flyer, and no chat messages/);
+  assert.deepEqual((await page.locator('#oot-fb .fb-cat').allInnerTexts()).map(flat), ['Something broke', 'I have an idea', 'Other feedback']);
+  await page.click('#oot-fb .fb-cat[data-cat="bug"]');
+  assert.equal(flat(await page.innerText('#oot-fb .fb-prompt')), 'What did you try, and what happened?');
+  await page.fill('#oot-fb .fb-text', LEE_WORDS);
+
+  // Cancel: back in the song, every word where it was; the feedback words are kept for next time.
+  await page.click('#oot-fb .fb-cancel');
+  await page.waitForSelector('#oot-fb', { state: 'detached' });
+  assert.deepEqual(await songDraft(page), { open: true, title: SONG, artist: ARTIST }, 'cancel returns to the intact song draft');
+  await feedbackFromSongEditor(page);
+  assert.equal(await page.inputValue('#oot-fb .fb-text'), LEE_WORDS, 'what they wrote is still there');
+  assert.equal(await page.getAttribute('#oot-fb .fb-cat[data-cat="bug"]', 'aria-checked'), 'true');
+
+  // A screenshot they choose and see before sending (a picture taken earlier with the phone).
+  const pic = path.join(OUT, 'fb-0-add-song-draft.png');   // the picture of the song screen taken earlier
+  await page.setInputFiles('#oot-fb .fb-shot-in', pic);
+  await page.waitForSelector('#oot-fb .fb-shot-img');
+  assert.equal(flat(await page.innerText('#oot-fb .fb-ctx-screenshot')), 'The one you chose');
+  await shot(page, 'fb-1-form-from-add-song');
+
+  // ── The connection drops: Send waits on the phone and says so, with the words kept. ──
+  await lee.ctx.setOffline(true);
+  await page.click('#oot-fb .fb-send');
+  await page.locator('#oot-fb .fb-state', { hasText: 'Not sent yet.' }).waitFor({ timeout: 20000 })
+    .catch(async (e) => { throw new Error('offline send: ' + flat(await page.innerText('#oot-fb').catch(() => 'no sheet')) + ' / ' + e.message); });
+  assert.equal(await page.inputValue('#oot-fb .fb-text'), LEE_WORDS);
+  assert.ok(await page.isVisible('#oot-fb .fb-retry'));
+  assert.equal((await stored()).length, 0, 'nothing reached the server');
+  await shot(page, 'fb-2-not-sent-yet');
+
+  // Lee taps Retry while still offline: still not sent, and it says so again.
+  await page.click('#oot-fb .fb-retry');
+  await page.locator('#oot-fb .fb-state', { hasText: 'Not sent yet.' }).waitFor({ timeout: 20000 });
+  assert.equal((await stored()).length, 0);
+  // Back online: the waiting report sends itself (Retry is there for anyone who doesn't want to wait). Both tries
+  // reach the server; exactly one report exists, screenshot included.
+  await lee.ctx.setOffline(false);
+  await page.waitForSelector('#oot-fb .fb-done', { timeout: 60000 });
+  await shot(page, 'fb-3-sent');
+  await page.waitForTimeout(1500);   // anything still queued from the offline try has landed or been refused by now
+  let all = await stored();
+  assert.equal(all.length, 1, 'one report, not two');
+  const leeReport = all[0];
+  assert.equal(leeReport.text, LEE_WORDS);
+  assert.equal(leeReport.where, 'Songs → Add Song');
+  assert.equal(leeReport.cat, 'bug');
+  assert.equal(leeReport.build, build);
+  assert.equal(leeReport._shot, true, 'the chosen screenshot came with it');
+  assert.ok(!JSON.stringify(leeReport).includes(SONG) && !JSON.stringify(leeReport).includes(ARTIST), 'nothing typed in the song is sent');
+
+  // Done: back in the song, intact, and Lee finishes adding it.
+  await page.click('#oot-fb .fb-ok');
+  assert.deepEqual(await songDraft(page), { open: true, title: SONG, artist: ARTIST }, 'submitting returns to the intact song draft');
+  await page.click('#si-save-btn');
+  await page.locator('#library-list', { hasText: SONG }).waitFor({ timeout: 15000 });
+
+  // ── Pat (bandleader, takes part in the study) reports the same problem in their own words. ──
+  await pat.page.reload(); await J.homeShows(pat.page, 'Harbor Street Band');
+  await answerNotice(pat.page, true);
+  await J.openTab(pat.page, 'songs', '#songs-menu-btn');
+  await pat.page.click('#songs-menu-btn');
+  await pat.page.locator('.songs-sheet-btn', { hasText: 'Add New Song' }).first().click();
+  await pat.page.waitForSelector('#song-info-modal.on #si-title-edit', { state: 'visible' });
+  await feedbackFromSongEditor(pat.page);
+  await pat.page.click('#oot-fb .fb-cat[data-cat="bug"]');
+  await pat.page.fill('#oot-fb .fb-text', 'Find on Add Song spins forever for me too.');
+  await pat.page.click('#oot-fb .fb-send');
+  await pat.page.waitForSelector('#oot-fb .fb-done', { timeout: 20000 });
+  // My feedback: Pat's own report only — never Lee's.
+  await pat.page.click('#oot-fb .fb-tab[data-v="mine"]');
+  assert.deepEqual((await pat.page.locator('#oot-fb .fb-item-text').allInnerTexts()).map(flat), ['Find on Add Song spins forever for me too.']);
+  await pat.page.click('#oot-fb .fb-x');
+  await pat.page.click('#song-info-modal.on [aria-label="Close song details"]');
+
+  // Also from Make flyer: Pat's unsaved choice is still there after Cancel.
+  const d = new Date(); d.setDate(d.getDate() + 6);
+  const months = (d.getFullYear() - new Date().getFullYear()) * 12 + d.getMonth() - new Date().getMonth();
+  await J.addGig(pat.page, { months, day: d.getDate(), name: 'Pier Party', venue: 'The Fictional Pier', settime: '8:00' });
+  await J.openGig(pat.page, { months, day: d.getDate() });
+  await pat.page.click('#r366-gig-flyer');
+  await pat.page.waitForSelector('#oot-flyer .fly-canvas');
+  await pat.page.click('#oot-flyer .fly-format[data-format="phone"]');
+  await pat.page.click('#oot-flyer .oot-pop-kebab');
+  await pat.page.locator('.cal-ev-menu[data-for="flyer-editor"] .oot-fb-entry').click();
+  assert.equal(flat(await pat.page.innerText('#oot-fb .fb-ctx-where')), 'Calendar → Make flyer');
+  await pat.page.click('#oot-fb .fb-cancel');
+  assert.equal(await pat.page.getAttribute('#oot-flyer .fly-format[data-format="phone"]', 'aria-pressed'), 'true', 'the flyer is as Pat left it');
+  await J.closeOverlays(pat.page);
+
+  // ── Morgan (Velvet Static Trio) sends an idea from Setlists. ──
+  await morgan.page.reload(); await J.homeShows(morgan.page, 'Velvet Static Trio');
+  await answerNotice(morgan.page, true);
+  await J.openTab(morgan.page, 'sets', '#setlists-menu-btn');
+  await morgan.page.click('#setlists-menu-btn');
+  await morgan.page.locator('#setlists-action-sheet .oot-fb-entry').click();
+  await morgan.page.click('#oot-fb .fb-cat[data-cat="idea"]');
+  await morgan.page.fill('#oot-fb .fb-text', 'Could a setlist show the total time of each set?');
+  await morgan.page.click('#oot-fb .fb-send');
+  await morgan.page.waitForSelector('#oot-fb .fb-done', { timeout: 20000 });
+  await morgan.page.click('#oot-fb .fb-ok');
+
+  // ── Rich's Feedback inbox. ──
+  const R = rich.page;
+  await R.reload(); await J.homeShows(R, 'Beta Office Band');
+  await tapHomeItem(R, 'Beta Dashboard');
+  await R.locator('#oot-beta-dash [data-view="feedback"]', { hasText: 'Feedback (3 new)' }).click();
+  await R.waitForSelector('#oot-beta-dash .bd-fb');
+  const leeRow = R.locator('#oot-beta-dash .bd-fb', { hasText: 'Lee Park' });
+  const leeText = flat(await leeRow.innerText());
+  for (const want of ['Lee Park', 'Harbor Street Band', 'Something broke', 'Songs → Add Song', 'build ' + build, LEE_WORDS, 'Not taking part in the study']) assert.ok(leeText.includes(want), 'inbox row shows ' + want + ': ' + leeText);
+  // Bugs apart from ideas; by band; by feature.
+  await R.click('#oot-beta-dash [data-fbcat="bug"]');
+  assert.equal(await R.locator('#oot-beta-dash .bd-fb').count(), 2);
+  await R.click('#oot-beta-dash [data-fbcat="idea"]');
+  assert.deepEqual((await R.locator('#oot-beta-dash .bd-fb .bd-fb-who').allInnerTexts()).map(flat), ['Morgan Vale']);
+  await R.click('#oot-beta-dash [data-fbcat="all"]');
+  await R.selectOption('#oot-beta-dash .bd-fb-band', velvetCode);
+  assert.equal(await R.locator('#oot-beta-dash .bd-fb').count(), 1);
+  await R.selectOption('#oot-beta-dash .bd-fb-band', 'all');
+  await R.selectOption('#oot-beta-dash .bd-fb-area', 'Songs');
+  assert.equal(await R.locator('#oot-beta-dash .bd-fb').count(), 2);
+  // The screenshot Lee chose.
+  await leeRow.locator('.bd-fb-shot').click();
+  await R.waitForSelector('#oot-beta-dash .bd-fb-shotimg');
+  // Group the two Add Song reports as one issue: each keeps its own words.
+  await R.locator('#oot-beta-dash .bd-fb', { hasText: 'Lee Park' }).locator('.bd-fb-pick').check();
+  await R.locator('#oot-beta-dash .bd-fb', { hasText: 'Pat Harbor' }).locator('.bd-fb-pick').check();
+  await R.click('#oot-beta-dash .bd-fb-group');
+  await R.locator('#oot-beta-dash .bd-fb-msg', { hasText: '2 reports grouped as one issue.' }).waitFor();
+  const card = R.locator('#oot-beta-dash .bd-fb-card', { hasText: 'Lee Park' });
+  assert.equal(await card.locator('.bd-fb').count(), 2);
+  const words = (await card.locator('.bd-fb-text').allInnerTexts()).map(flat);
+  assert.deepEqual(words, ['“' + LEE_WORDS + '”', '“Find on Add Song spins forever for me too.”']);
+  // Pat takes part in the study: from the report to Pat's activity, and back.
+  await card.locator('.bd-fb', { hasText: 'Pat Harbor' }).locator('.bd-fb-activity').click();
+  await R.waitForSelector('#oot-beta-dash .bd-person-fb');
+  assert.match(flat(await R.innerText('#oot-beta-dash .bd-body')), /Pat Harbor[^]*Their feedback[^]*Find on Add Song spins forever/i);
+  await R.click('#oot-beta-dash .bd-fb-goto');
+  await R.waitForSelector('#oot-beta-dash .bd-fb.bd-fb-focus');
+  await shot(R, 'fb-4-inbox-grouped');
+  // Fixed, with the build to retest on and a short note — for the whole group.
+  const fixBuild = 'r1002-fb';
+  const fixed = R.locator('#oot-beta-dash .bd-fb-card', { hasText: 'Lee Park' });
+  await fixed.locator('.bd-fb-status').selectOption('fixed');
+  await R.locator('#oot-beta-dash .bd-fb-card', { hasText: 'Lee Park' }).locator('.bd-fb-build').fill(fixBuild);
+  await R.locator('#oot-beta-dash .bd-fb-card', { hasText: 'Lee Park' }).locator('.bd-fb-note').fill('Find loads results again — try adding your song once more.');
+  await R.locator('#oot-beta-dash .bd-fb-card', { hasText: 'Lee Park' }).locator('.bd-fb-save').click();
+  await R.locator('#oot-beta-dash .bd-fb-msg', { hasText: 'Saved: Fixed for all 2 reports.' }).waitFor({ timeout: 15000 });
+  all = await stored();
+  assert.deepEqual(all.filter((r) => r.status === 'fixed').map((r) => r.name).sort(), ['Lee Park', 'Pat Harbor']);
+  assert.ok(all.every((r) => r.text && !r.text.startsWith('“')), 'the testers’ words are stored as they wrote them');
+
+  // ── Later, Lee opens the app: told once, and My feedback shows what to retest. ──
+  await page.reload(); await J.homeShows(page, 'Harbor Street Band');
+  await waitForToast(page, (t) => /Rich fixed something you reported \(build r1002-fb\)/.test(String(t.text || t)), 20000);
+  await J.openTab(page, 'home', '#home-menu-btn');
+  await page.click('#home-menu-btn');
+  await page.locator('#home-menu-popup .oot-fb-entry', { hasText: 'Send feedback · 1 update' }).click();
+  await page.click('#oot-fb .fb-tab[data-v="mine"]');
+  const mine = page.locator('#oot-fb .fb-item');
+  assert.equal(await mine.count(), 1, 'Lee sees only Lee’s report');
+  const line = flat(await mine.innerText());
+  assert.match(line, /Fixed/);
+  assert.ok(line.includes('Fixed in build r1002-fb — Find loads results again — try adding your song once more. Please try it again.'), line);
+  assert.ok(line.includes(LEE_WORDS));
+  await shot(page, 'fb-5-my-feedback-fixed');
+  // Seen: the entry no longer counts it as an update.
+  await page.click('#oot-fb .fb-x');
+  await page.click('#home-menu-btn');
+  assert.equal(flat(await page.locator('#home-menu-popup .oot-fb-entry').innerText()).replace(/^💬\s*/, ''), 'Send feedback');
+});

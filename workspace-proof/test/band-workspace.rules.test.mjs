@@ -1444,3 +1444,91 @@ describe('R21 beta study: opt-in, names only, admin-only reading, limited to bet
     await assertFails(dbAs(V).doc('betaBands/' + NEON).get());
   });
 });
+
+describe('R22 Send feedback: beta bands only, created once, the tester reads their own, the administrator reads all', () => {
+  const ADMIN = { uid: 'uid-beta-admin' };
+  const A = MEMBERS.nlMemberA, B = MEMBERS.nlMemberB, V = MEMBERS.vsMember, O = MEMBERS.nlOwner;
+  let FieldValue = null;
+  before(async () => {
+    const fb = (await import('firebase/compat/app')).default;
+    await import('firebase/compat/firestore');
+    FieldValue = fb.firestore.FieldValue;
+  });
+  async function setup() {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await db.doc('betaAdmins/' + ADMIN.uid).set({ note: 'beta administrator' });
+      await db.doc('betaBands/' + NEON).set({ name: 'Neon Lanterns', addedAt: 1, addedBy: ADMIN.uid });
+    });
+  }
+  const fb = (m, over) => Object.assign({ uid: m.uid, name: m.displayName, b: m.bandId, bn: 'Neon Lanterns', cat: 'bug', text: 'Tapped Save on Add Song and nothing happened',
+    sc: 'song_add', where: 'Songs → Add Song', build: 'r1001', ct: Date.now(), shot: false, status: 'new',
+    at: FieldValue.serverTimestamp(), statusAt: FieldValue.serverTimestamp() }, over || {});
+  const send = (m, id, over) => dbAs(m).doc('betaFeedback/' + id).set(fb(m, over));
+  const JPEG = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ==';
+
+  test('R22.1 a musician of a beta band sends a report, even outside the study; not for a band outside the beta', async () => {
+    await setup();
+    // A has never answered the study notice (and could have said no): feedback doesn't depend on it.
+    await assertSucceeds(send(A, 'fbaaaaaaaaaa01'));
+    await assertFails(send(V, 'fbvvvvvvvvvv01'), 'Velvet Static is not in the beta');
+    await assertFails(send(A, 'fbaaaaaaaaaa02', { uid: B.uid }), 'only as yourself');
+    await assertFails(send(A, 'fbaaaaaaaaaa03', { b: VELVET }), 'only for your own band');
+    await assertFails(send(A, 'fbaaaaaaaaaa04', { text: '' }), 'a comment is required');
+    await assertFails(send(A, 'fbaaaaaaaaaa05', { status: 'fixed' }), 'a tester can\'t set a status');
+    await assertFails(send(A, 'fbaaaaaaaaaa06', { chat: 'see you at 8' }), 'no extra fields (no chat, no drafts)');
+    await assertFails(send(A, 'fbaaaaaaaaaa07', { cat: 'rant' }));
+    await assertFails(send(A, 'NOT-AN-ID'));
+  });
+
+  test('R22.2 a retry of the same report is refused, so there is only ever one', async () => {
+    await setup();
+    await assertSucceeds(send(A, 'fbaaaaaaaaaa11'));
+    await assertFails(send(A, 'fbaaaaaaaaaa11', { text: 'second copy' }));
+    // "Did my report arrive?" — the tester can ask about their id, before and after it exists.
+    await assertSucceeds(dbAs(A).doc('betaFeedback/fbaaaaaaaaaa11').get());
+    await assertSucceeds(dbAs(A).doc('betaFeedback/fbaaaaaaaaaa99').get());
+  });
+
+  test('R22.3 the screenshot the tester chose goes with the report, once; shot:true needs one', async () => {
+    await setup();
+    const db = dbAs(A);
+    const b1 = db.batch(); b1.set(db.doc('betaFeedback/fbaaaaaaaaaa21'), fb(A, { shot: true })); b1.set(db.doc('betaFeedback/fbaaaaaaaaaa21/shot/img'), { data: JPEG });
+    await assertSucceeds(b1.commit());
+    await assertFails(send(A, 'fbaaaaaaaaaa22', { shot: true }), 'says there is a screenshot but sends none');
+    await assertFails(db.doc('betaFeedback/fbaaaaaaaaaa21/shot/img').set({ data: JPEG }), 'never replaced');
+    const b2 = db.batch(); b2.set(db.doc('betaFeedback/fbaaaaaaaaaa23'), fb(A, { shot: true })); b2.set(db.doc('betaFeedback/fbaaaaaaaaaa23/shot/img'), { data: 'hello' });
+    await assertFails(b2.commit(), 'an image only');
+    await assertSucceeds(db.doc('betaFeedback/fbaaaaaaaaaa21/shot/img').get());
+    await assertFails(dbAs(B).doc('betaFeedback/fbaaaaaaaaaa21/shot/img').get(), 'not a bandmate');
+    await assertSucceeds(dbAs(ADMIN).doc('betaFeedback/fbaaaaaaaaaa21/shot/img').get());
+  });
+
+  test('R22.4 testers see only their own reports; bandmates and the band owner can\'t; the administrator sees every band\'s', async () => {
+    await setup();
+    await send(A, 'fbaaaaaaaaaa31'); await send(B, 'fbbbbbbbbbbb31', { cat: 'idea', text: 'A metronome on the setlist' });
+    await assertSucceeds(dbAs(A).collection('betaFeedback').where('uid', '==', A.uid).get());
+    await assertFails(dbAs(A).collection('betaFeedback').get(), 'not everyone\'s');
+    await assertFails(dbAs(A).doc('betaFeedback/fbbbbbbbbbbb31').get(), 'not a bandmate\'s');
+    await assertFails(dbAs(O).doc('betaFeedback/fbaaaaaaaaaa31').get(), 'not even the band owner');
+    await assertFails(dbAs(O).collection('betaFeedback').where('b', '==', NEON).get());
+    const all = await assertSucceeds(dbAs(ADMIN).collection('betaFeedback').get());
+    assert.equal(all.size, 2);
+  });
+
+  test('R22.5 only the administrator changes the status and fix note; the tester\'s words never change', async () => {
+    await setup(); await send(A, 'fbaaaaaaaaaa41');
+    const fixed = { status: 'fixed', statusAt: FieldValue.serverTimestamp(), fixBuild: 'r1002', fixNote: 'Save works now; try adding a song again.' };
+    await assertFails(dbAs(A).doc('betaFeedback/fbaaaaaaaaaa41').update(fixed), 'not the tester');
+    await assertFails(dbAs(O).doc('betaFeedback/fbaaaaaaaaaa41').update(fixed), 'not the band owner');
+    await assertSucceeds(dbAs(ADMIN).doc('betaFeedback/fbaaaaaaaaaa41').update(fixed));
+    await assertSucceeds(dbAs(ADMIN).doc('betaFeedback/fbaaaaaaaaaa41').update({ group: 'fbaaaaaaaaaa41' }), 'grouping keeps the status and its time');
+    await assertFails(dbAs(ADMIN).doc('betaFeedback/fbaaaaaaaaaa41').update({ status: 'closed' }), 'a new status is stamped with the time');
+    await assertFails(dbAs(ADMIN).doc('betaFeedback/fbaaaaaaaaaa41').update({ text: 'reworded', statusAt: FieldValue.serverTimestamp() }), 'the original wording is kept');
+    await assertFails(dbAs(ADMIN).doc('betaFeedback/fbaaaaaaaaaa41').update({ status: 'done', statusAt: FieldValue.serverTimestamp() }));
+    await assertFails(dbAs(ADMIN).doc('betaFeedback/fbaaaaaaaaaa41').delete());
+    const r = await dbAs(A).doc('betaFeedback/fbaaaaaaaaaa41').get();
+    assert.equal(r.data().fixNote, 'Save works now; try adding a song again.');
+    assert.equal(r.data().text, 'Tapped Save on Add Song and nothing happened');
+  });
+});

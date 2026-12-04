@@ -59,6 +59,7 @@ Screenshot: `samples/beta-dashboard/bd-0-notice-on-sams-phone.png`.
   - **Use a setlist**
 
   Below the workflows, screens are listed by distinct people, visits, time on screen and active time.
+- **Feedback:** every band's reports from ⋮ → Send feedback, with filters, grouping, statuses and fix notes. When a tester takes part in the study, their report links to their activity, and back. See FEEDBACK.md.
 
 **Who counts as what:**
 - **Invited, never joined:** only an invitation made *for a named person* is shown under that name: a "Who is it for?" name, or a musician from the original app. Unnamed links are only counted.
