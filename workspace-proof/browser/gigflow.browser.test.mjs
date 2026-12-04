@@ -152,7 +152,7 @@ test('GF1 Saturday → Sunday: book, setlist, flyer; the venue moves the show an
   assert.ok(mine.includes('Date: ' + satP + ' → ' + sunP) && mine.includes('Load-in: 5:30 PM → 5:00 PM') && mine.includes('The venue moved us to Sunday'), mine);
   assert.equal(await dana.page.locator('#gig-detail-modal .oot-edit-inline').count(), 0, 'no Edit for a musician');
   await dana.page.click('#gig-detail-modal.on #r366-gig-menu-wrap .oot-detail-kebab');
-  assert.deepEqual(await dana.page.$$eval('#detail-action-sheet .songs-sheet-btn-label', (els) => els.map((e) => e.textContent)), ['Share gig'], 'a musician\'s ⋮: Share only');
+  assert.deepEqual(await dana.page.$$eval('#detail-action-sheet .songs-sheet-btn-label', (els) => els.map((e) => e.textContent)), ['Share gig', 'Open show view', 'Note for next time here', 'Download calendar file'], 'a musician\'s ⋮: no Edit; Share and the gig\'s occasional actions');
   await dana.page.click('#detail-action-sheet .songs-sheet-x');
   await dana.page.click('#oot-gc-box .gc-ack');
   await dana.page.waitForSelector('#oot-gc-box .gc-acked');
