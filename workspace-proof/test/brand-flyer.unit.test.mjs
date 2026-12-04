@@ -121,3 +121,86 @@ test('BF-U6 the caption and details line carry public details only', () => {
   assert.equal(c, 'ALPHA Crew at Harbor Lights — Rock & roll for the dance floor\nSaturday, January 16 · Show 8:00 PM\n200 Pier Rd, Port Fiction\nDoors 7 PM · $10 cover · Tickets: harborlights.example\nReservations recommended');
   for (const secret of ['5:30', '6:45', 'Morgan', 'alley']) assert.ok(!c.includes(secret), 'never: ' + secret);
 });
+
+// A synthetic logo image: RGBA pixels, background painted by `bg(x, y)`, artwork by `art(x, y)` (null = background).
+function logoPixels(w, h, bg, art) {
+  const d = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const c = art(x, y) || bg(x, y); d.set(c, (y * w + x) * 4); }
+  return d;
+}
+const disc = (w, h, r, color) => (x, y) => ((x + 0.5 - w / 2) ** 2 + (y + 0.5 - h / 2) ** 2 <= r * r ? color : null);
+const BLUE = [18, 40, 160, 255];
+
+test('BF-U7 logo artwork: a round emblem on white, on a dark checkerboard or transparent reads as a circle; a wordmark keeps its shape; empty is empty', () => {
+  const N = 160;
+  const white = F.logoArtwork(logoPixels(N, N, () => [255, 255, 255, 255], disc(N, N, 70, BLUE)), N, N);
+  assert.equal(white.background, true); assert.equal(white.round, true, 'white corners: a clean circle');
+  assert.ok(Math.abs(white.w - 140 / N) < 0.03 && Math.abs(white.cx - 0.5) < 0.02, 'traced to the disc, not the square');
+  const checker = (x, y) => (((x >> 3) + (y >> 3)) % 2 ? [40, 40, 40, 255] : [22, 22, 22, 255]);
+  const dark = F.logoArtwork(logoPixels(N, N, checker, disc(N, N, 80, BLUE)), N, N);
+  assert.equal(dark.round, true, 'a dark checkerboard and a disc touching the edges');
+  const clear = F.logoArtwork(logoPixels(N, N, () => [0, 0, 0, 0], disc(N, N, 60, BLUE)), N, N);
+  assert.equal(clear.round, true, 'transparent artwork');
+  const W = 400, H = 100;
+  const word = F.logoArtwork(logoPixels(W, H, () => [0, 0, 0, 0], (x, y) => (x > 20 && x < 380 && y > 25 && y < 75 ? BLUE : null)), W, H);
+  assert.equal(word.round, false, 'a wide wordmark is not a circle');
+  assert.ok(word.w / word.h * (W / H) > 6, 'trimmed to its own wide shape');
+  const square = F.logoArtwork(logoPixels(N, N, () => [255, 255, 255, 255], (x, y) => (x > 20 && x < 140 && y > 20 && y < 140 ? BLUE : null)), N, N);
+  assert.equal(square.round, false, 'a square badge is not cut into a circle');
+  const none = F.logoArtwork(logoPixels(N, N, () => [0, 0, 0, 0], () => null), N, N);
+  assert.equal(none.empty, true);
+  const photo = F.logoArtwork(logoPixels(N, N, (x, y) => [x, y, (x * y) % 255, 255], () => null), N, N);
+  assert.equal(photo.background, false, 'a busy image has no plain background to trim');
+});
+
+test('BF-U8 the three looks × Story, Feed and Letter: every line fits, a round logo reads at phone size, Club stage and the poster keep their zones', () => {
+  const text = { band: 'Out of Time', catch: 'Where Rock & Roll Meets the Dance Floor', date: 'Monday, December 7', time: 'Show 8:00 PM', venue: 'The Test Venue', address: '418 Marigold Street, Fairview, CA', details: 'Doors 7 PM · $10 cover · 21+', message: 'The November Party' };
+  const round = { round: true, aspect: 1 }, wide = { round: false, aspect: 4.8 };
+  for (const format of ['phone', 'feed', 'print']) {
+    for (const design of ['venue-art', 'club', 'band-photo', 'type']) {
+      for (const logo of [round, wide, null]) {
+        const L = F.layoutFlyer({ format, design, text, hasLogo: !!logo, logo }, measure);
+        const tag = `${format}/${design}/${logo ? (logo.round ? 'round' : 'wide') : 'none'}`;
+        assert.deepEqual(L.warnings, [], `${tag}: ${L.warnings.join('; ')}`);
+        for (const it of L.items) for (const ln of it.lines) assert.ok(measure(ln, it.size, it.weight) <= it.w + 0.5, `${tag}/${it.key} fits`);
+        const bottom = Math.max(...L.items.map((i) => i.y + i.lines.length * i.lineH));
+        assert.ok(bottom <= L.H - L.margin + 1, `${tag}: inside the bottom margin`);
+        for (const it of L.items) assert.ok(it.x >= L.margin - 1 && it.x + it.w <= L.W - L.margin + 1, `${tag}/${it.key}: inside the side margins`);
+        if (format === 'print') assert.ok(L.margin >= L.W * 0.05, 'Letter keeps a print margin');
+        if (logo && logo.round) {
+          assert.equal(L.logoRound, true);
+          assert.ok(Math.abs(L.logoBox.w - L.logoBox.h) < 1, `${tag}: a circle box`);
+          assert.ok(L.logoBox.w >= L.W * 0.18, `${tag}: logo ${Math.round(L.logoBox.w)} px is readable`);
+        }
+        if (logo && !logo.round) assert.ok(L.logoBox.w / L.logoBox.h > 3, `${tag}: a wide logo keeps its shape`);
+        if (!logo) assert.equal(L.logoBox, null);
+        const date = L.items.find((i) => i.key === 'date');
+        if (design === 'club') {
+          assert.ok(L.floorY > 0 && date.y >= L.floorY, `${tag}: the gig details sit below the stage floor`);
+          if (L.neonBox) assert.ok(L.neonBox.y + L.neonBox.h <= L.floorY, `${tag}: the neon sign stays above the floor`);
+          assert.ok(L.items.some((i) => i.key === 'venue'), `${tag}: the venue is named`);
+        }
+        if (design === 'venue-art') {
+          assert.ok(L.imageBox.h >= L.H * 0.3, `${tag}: room for the venue image`);
+          assert.ok(L.marqueeBox && L.marqueeBox.y < L.imageBox.y + L.imageBox.h, `${tag}: the marquee straddles the image`);
+          if (L.logoBox) assert.ok(L.logoBox.y >= L.marqueeBox.y + L.marqueeBox.h, `${tag}: the logo under the marquee`);
+        }
+      }
+    }
+  }
+  // Band spotlight on the band's own poster art: the details stay in the art's empty panel and off its divider.
+  const art = { poster: true, panelTop: 0.705, ruleAt: 0.826 };
+  const story = F.layoutFlyer({ format: 'phone', design: 'band-photo', text, hasLogo: true, logo: round, art: { ...art } }, measure);
+  assert.deepEqual(story.warnings, []); assert.equal(story.poster, true);
+  const rule = 1920 * art.ruleAt;
+  for (const it of story.items) {
+    const top = it.y, bot = it.y + it.lines.length * it.lineH;
+    assert.ok(top >= 1920 * art.panelTop - 1, `${it.key} in the panel`);
+    assert.ok(bot <= rule || top >= rule, `${it.key} doesn't cross the divider`);
+  }
+  for (const format of ['feed', 'print']) {
+    const L = F.layoutFlyer({ format, design: 'band-photo', text, hasLogo: true, logo: round, art: { poster: true, panelTop: 0.735 } }, measure);
+    assert.deepEqual(L.warnings, [], format); assert.ok(L.panelBox, `${format}: a details panel under the square art`);
+    for (const it of L.items) assert.ok(it.y >= L.panelBox.y, `${format}/${it.key} in the panel`);
+  }
+});

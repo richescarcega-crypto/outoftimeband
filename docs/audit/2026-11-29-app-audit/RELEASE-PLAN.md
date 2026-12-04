@@ -45,6 +45,9 @@ Nothing below has been deployed. Every production step waits for Rich's go-ahead
 - Chat search and Shared items.
 - Song suggestions: paste a youtu.be link (✅ on `0b11bc6`); the search box's width and typing "Now The Plimsouls" (fixed after `0b11bc6`, SUG-6). Search results need a YouTube key on staging first (SUG-7).
 - Announcements on Home.
+- **Flyer (2026-12-04, FLY-L1…L8):** pick one of the three December 7 looks; make a flyer for a gig and check the logo is a clean circle (Style → Logo shape) and Club stage is offered; Pay ⋮ reads "Share Pay Log", Mates ⋮ "Share Contacts".
+
+**Before the switch, still on this list:** the desktop diff reconciled (FLY-L8); the real-band migration rehearsal with the links carry-over (FLY-L7, MT-L1); a check of the band's images after the copy; push notifications on production.
 
 **Still open (CHECKLIST):**
 - Tab order and other r968 phone settings (only Light mode is carried over).

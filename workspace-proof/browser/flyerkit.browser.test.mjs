@@ -281,8 +281,24 @@ test('FK1 portraits on Mates and in Chat; a flyer sent in under a minute without
   // Style: three thumbnails of this gig; hide the band-name line; a remembered catchphrase.
   await flyerPanel(page, 'style');
   await page.waitForFunction(() => Array.from(document.querySelectorAll('#oot-flyer-panel .flp-thumb')).every((c) => c.width === 216), null, { timeout: 15000 });
-  assert.deepEqual(await page.$$eval('#oot-flyer-panel .fly-style span', (s) => s.map((x) => x.textContent)), ['Band spotlight', 'Venue marquee', 'Type-led']);
+  assert.deepEqual(await page.$$eval('#oot-flyer-panel .fly-style span', (s) => s.map((x) => x.textContent)), ['Band spotlight', 'Venue marquee', 'Club stage', 'Type-led']);
   await shot(page, 'fk1-i-style-thumbnails');
+  // Club stage (no venue artwork yet: an unbranded stage scene) and the logo shape choice: Clean circle | Original shape.
+  const designBefore = await page.getAttribute('#oot-flyer .fly-canvas', 'data-design');
+  await page.click('#oot-flyer-panel .fly-style[data-design="club"]');
+  await page.waitForFunction(() => document.querySelector('#oot-flyer .fly-canvas').getAttribute('data-design') === 'club', null, { timeout: 15000 });
+  assert.equal(await page.getAttribute('#oot-flyer-panel .fly-shape[data-shape="auto"]', 'aria-pressed'), 'true', 'Clean circle by default');
+  assert.equal(await page.innerText('#oot-flyer .fly-warn'), '', 'Club stage needs no venue artwork');
+  const logoShown = await page.getAttribute('#oot-flyer .fly-canvas', 'data-logo');
+  assert.ok(['circle', 'shape'].includes(logoShown), 'the band logo is on the Club stage poster: ' + logoShown);
+  await page.locator('#oot-flyer .fly-canvas').screenshot({ path: path.join(OUT, 'fk1-i2-club-stage.png') });
+  await page.click('#oot-flyer-panel .fly-shape[data-shape="original"]');
+  await page.waitForFunction(() => document.querySelector('#oot-flyer .fly-canvas').getAttribute('data-logo') === 'shape', null, { timeout: 15000 });
+  assert.equal(await page.getAttribute('#oot-flyer-panel .fly-shape[data-shape="original"]', 'aria-pressed'), 'true');
+  await page.click('#oot-flyer-panel .fly-shape[data-shape="auto"]');
+  await page.waitForFunction((s) => document.querySelector('#oot-flyer .fly-canvas').getAttribute('data-logo') === s, logoShown, { timeout: 15000 });
+  await page.click(`#oot-flyer-panel .fly-style[data-design="${designBefore}"]`);
+  await page.waitForFunction((d) => document.querySelector('#oot-flyer .fly-canvas').getAttribute('data-design') === d, designBefore, { timeout: 15000 });
   await page.check('#oot-flyer-panel .fly-hideband');
   await page.fill('#oot-flyer-panel .fly-catch', 'Where the Practice Pays Off');
   await page.check('#oot-flyer-panel .fly-catch-remember');

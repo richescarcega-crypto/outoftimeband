@@ -1,0 +1,171 @@
+[
+ {
+  "name": "1-spotlight-story",
+  "warnings": [],
+  "logo": null,
+  "W": 1080
+ },
+ {
+  "name": "2-venue-marquee-story",
+  "warnings": [],
+  "logo": {
+   "w": 324,
+   "h": 324,
+   "round": true
+  },
+  "W": 1080
+ },
+ {
+  "name": "3-club-stage-story",
+  "warnings": [],
+  "logo": {
+   "w": 367,
+   "h": 367,
+   "round": true
+  },
+  "W": 1080
+ },
+ {
+  "name": "1-spotlight-feed",
+  "warnings": [],
+  "logo": null,
+  "W": 1080
+ },
+ {
+  "name": "2-venue-marquee-feed",
+  "warnings": [],
+  "logo": {
+   "w": 200,
+   "h": 200,
+   "round": true
+  },
+  "W": 1080
+ },
+ {
+  "name": "3-club-stage-feed",
+  "warnings": [],
+  "logo": {
+   "w": 259,
+   "h": 259,
+   "round": true
+  },
+  "W": 1080
+ },
+ {
+  "name": "1-spotlight-letter",
+  "warnings": [],
+  "logo": null,
+  "W": 2550
+ },
+ {
+  "name": "2-venue-marquee-letter",
+  "warnings": [],
+  "logo": {
+   "w": 516,
+   "h": 516,
+   "round": true
+  },
+  "W": 2550
+ },
+ {
+  "name": "3-club-stage-letter",
+  "warnings": [],
+  "logo": {
+   "w": 612,
+   "h": 612,
+   "round": true
+  },
+  "W": 2550
+ },
+ {
+  "name": "logo-round-white-corners-venue-art",
+  "warnings": [],
+  "logo": {
+   "w": 324,
+   "h": 324,
+   "round": true
+  },
+  "W": 1080
+ },
+ {
+  "name": "logo-round-white-corners-club",
+  "warnings": [],
+  "logo": {
+   "w": 367,
+   "h": 367,
+   "round": true
+  },
+  "W": 1080
+ },
+ {
+  "name": "logo-round-dark-corners-venue-art",
+  "warnings": [],
+  "logo": {
+   "w": 324,
+   "h": 324,
+   "round": true
+  },
+  "W": 1080
+ },
+ {
+  "name": "logo-round-dark-corners-club",
+  "warnings": [],
+  "logo": {
+   "w": 367,
+   "h": 367,
+   "round": true
+  },
+  "W": 1080
+ },
+ {
+  "name": "logo-wide-wordmark-venue-art",
+  "warnings": [],
+  "logo": {
+   "w": 808,
+   "h": 167,
+   "round": false
+  },
+  "W": 1080
+ },
+ {
+  "name": "logo-wide-wordmark-club",
+  "warnings": [],
+  "logo": {
+   "w": 808,
+   "h": 167,
+   "round": false
+  },
+  "W": 1080
+ },
+ {
+  "name": "logo-no-logo-venue-art",
+  "warnings": [],
+  "logo": null,
+  "W": 1080
+ },
+ {
+  "name": "logo-no-logo-club",
+  "warnings": [],
+  "logo": null,
+  "W": 1080
+ },
+ {
+  "name": "logo-round-original-shape-venue-art",
+  "warnings": [],
+  "logo": {
+   "w": 324,
+   "h": 324,
+   "round": false
+  },
+  "W": 1080
+ },
+ {
+  "name": "0-before-venue-marquee-story",
+  "warnings": [],
+  "logo": {
+   "w": 540,
+   "h": 154
+  },
+  "W": 1080
+ }
+]

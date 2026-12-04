@@ -18,7 +18,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { openLiveDb, liveRefusals, insideRepo, expand } from './live-db.mjs';
-import { migrate, identityFromBand, OOT_TAGLINE } from './migrate-r968.mjs';
+import { migrate, identityFromBand, OOT_TAGLINE, OOT_LINKS } from './migrate-r968.mjs';
 import { isMain } from './is-main.mjs';
 
 const readJson = (f, dflt) => (f && fs.existsSync(expand(f)) ? JSON.parse(fs.readFileSync(expand(f), 'utf8')) : dflt);
@@ -52,7 +52,7 @@ export async function liveCopy(a, { images, log = () => {} } = {}) {
   const identity = {}, idNotes = { fromBand: {}, skipped: [] };
   if (a['identity-from-band']) { const r = await identityFromBand(db, a.band); Object.assign(identity, r.identity); idNotes.fromBand = r.identity; idNotes.skipped = r.skipped; }
   const startedAt = new Date().toISOString();
-  const res = await migrate(db, { bandId: a.band, snapshot, identity, ownerR968Id: Number(a.owner || 3), images, tagline: OOT_TAGLINE,
+  const res = await migrate(db, { bandId: a.band, snapshot, identity, ownerR968Id: Number(a.owner || 3), images, tagline: OOT_TAGLINE, links: OOT_LINKS,
     manifest: readJson(a.manifest, null), manifestFile: a.apply ? expand(a.manifest) : undefined, rosterSince: a['roster-since'] || '', rosterHistory: readJson(a['roster-history'], []),
     dryRun: !a.apply, expectFingerprint: a.apply ? a.plan : undefined, log });
   const plan = res.plan;

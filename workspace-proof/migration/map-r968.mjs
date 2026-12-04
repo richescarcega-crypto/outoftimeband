@@ -274,12 +274,13 @@ export function mapR968(snap, opts) {
 
   // ── Band images: the original logo, Home photo and catchphrase ──
   const img = opts.images || {};
-  if (img.logo || img.home || opts.tagline) {
+  if (img.logo || img.home || opts.tagline || opts.links) {
     const b = { updatedBy: owner, updatedAt: at };
     // Unframed, like r968's: Home finds the round artwork and runs it edge to edge (see _ootPlaceHomeLogo).
     if (img.logo) b.logo = { assetId: img.logo, shape: 'original', at };
     if (img.home) b.homePhoto = { assetId: img.home, fit: false, at };
     if (opts.tagline) b.tagline = opts.tagline;
+    if (opts.links) b.links = { ...opts.links };   // only the fields the band hasn't filled in (migrate-r968.mjs)
     put(`${B}/branding/current`, b, true);
   }
   for (const m of opts.mediaDocs || []) put(`${B}/${m.path}`, m.data);

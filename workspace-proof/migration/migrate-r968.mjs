@@ -22,6 +22,17 @@ import { encodeR968Images, makeR968Flyer } from './images-r968.mjs';
 import { isMain } from './is-main.mjs';
 
 export const OOT_TAGLINE = 'Where Rock & Roll Meets the Dance Floor';
+/** Out of Time's Facebook and Instagram, as r968's Home buttons opened them (tracking parameters dropped). */
+export const OOT_LINKS = { facebook: 'https://www.facebook.com/profile.php?id=61565057075702', instagram: 'https://www.instagram.com/outoftimecoverband/' };
+/** The band links to carry in: each one only where the band's field is empty (or already this value). -> {…} | null */
+export function pickLinks(current, wanted) {
+  let out = null;
+  for (const k of ['facebook', 'instagram']) {
+    const want = String((wanted || {})[k] || '').trim(), have = String((current || {})[k] || '').trim();
+    if (want && (!have || have === want)) (out = out || {})[k] = want;
+  }
+  return out;
+}
 export const R968_COLLECTIONS = [...MOVED, ...ARCHIVED];
 export const hash = (v) => crypto.createHash('sha256').update(JSON.stringify(toPlain(v))).digest('hex').slice(0, 16);
 // Read receipts change whenever someone reads a message: that is not the band editing it. They are left out
@@ -81,11 +92,17 @@ export async function migrate(db, o) {
     const c = await db.doc(`${B}/memberContacts/${uid}`).get(); if (c.exists) joinedContacts[uid] = c.data();
   }
   const images = o.images || { images: {}, mediaDocs: [] };
+  // Band links: each one only where the band's field is empty (or already this value) — a link the owner entered is kept.
+  let links = null;
+  if (o.links) {
+    const cur = ((await db.doc(`${B}/branding/current`).get()).data() || {}).links || {};
+    links = pickLinks(cur, o.links);
+  }
   // Copied records carry the snapshot's time (not the clock), so a rerun of the same snapshot writes identical documents.
   const at = o.at || Number(o.snapshot.meta && o.snapshot.meta.at) || 0;
   const { ops, report } = mapR968(o.snapshot, { bandId: o.bandId, bandName, ownerR968Id: o.ownerR968Id, identity, joinedRoster, joinedContacts,
     images: images.images, mediaDocs: images.mediaDocs.map((m) => ({ ...m, data: ownedBy(m.data, identity[o.ownerR968Id]) })),
-    tagline: o.tagline, at, rosterSince: o.rosterSince, rosterHistory: o.rosterHistory });
+    tagline: o.tagline, links, at, rosterSince: o.rosterSince, rosterHistory: o.rosterHistory });
 
   const prev = o.manifest || { runs: [], written: {} };
   const want = {}; for (const op of ops) want[op.set] = op;
@@ -206,7 +223,7 @@ async function main(argv) {
     const identity = readJson(a.identity, {});
     if (a['identity-from-band']) { const fromBand = await identityFromBand(db, a.band); for (const [k, v] of Object.entries(fromBand.identity)) if (!identity[k]) identity[k] = v; if (fromBand.skipped.length) log('# not linked: ' + JSON.stringify(fromBand.skipped)); }
     const r = await migrate(db, { bandId: a.band, snapshot: readJson(a.snapshot), identity, ownerR968Id: Number(a.owner || 3),
-      manifest: readJson(a.manifest, null), manifestFile: a.manifest, images, tagline: OOT_TAGLINE, batch: Number(a.batch) || 400,
+      manifest: readJson(a.manifest, null), manifestFile: a.manifest, images, tagline: OOT_TAGLINE, links: OOT_LINKS, batch: Number(a.batch) || 400,
       rosterSince: a['roster-since'] || '', rosterHistory: readJson(a['roster-history'], []),
       stopAfterBatches: Number(a['stop-after']) || 0, force: !!a.force, log, at: Number(a.at) || undefined });
     if (a.report) writeJson(a.report, r.report);

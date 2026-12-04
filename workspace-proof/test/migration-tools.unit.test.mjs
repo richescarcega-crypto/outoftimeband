@@ -160,3 +160,13 @@ test('EXP-U10 the copy keeps a bandImagePref document in the archive with its mu
   const dup = classifyMembers({ 1: { id: 1, name: 'Sam' }, 2: { id: 2, name: 'Sam' }, Sam: { bandImagePref: '2' } });
   assert.deepEqual([dup.prefs[0].owner, dup.prefs[0].review], [null, 'more than one musician has this name']);
 });
+
+test('MT-L1 band links: carried in only where the band\'s field is empty; a link the owner entered is kept', async () => {
+  const { pickLinks, OOT_LINKS } = await import('../migration/migrate-r968.mjs');
+  assert.deepEqual(pickLinks({}, OOT_LINKS), OOT_LINKS, 'empty band: both links');
+  assert.deepEqual(pickLinks({ facebook: '', instagram: '  ' }, OOT_LINKS), OOT_LINKS, 'blank fields count as empty');
+  assert.deepEqual(pickLinks({ instagram: 'https://www.instagram.com/owner-chose-this/' }, OOT_LINKS), { facebook: OOT_LINKS.facebook }, 'the owner\'s Instagram stays');
+  assert.deepEqual(pickLinks(OOT_LINKS, OOT_LINKS), OOT_LINKS, 'a rerun writes the same values (no change)');
+  assert.equal(pickLinks({ facebook: 'https://facebook.com/x', instagram: 'https://instagram.com/y' }, OOT_LINKS), null, 'nothing to carry');
+  assert.equal(pickLinks({}, null), null);
+});

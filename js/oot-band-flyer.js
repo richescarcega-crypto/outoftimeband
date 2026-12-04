@@ -7,7 +7,13 @@
  * Designs (what a band picks from, as thumbnails of its own gig):
  *   'band-photo'  Band spotlight — the group photo full-bleed, the band's logo and name lead.
  *   'venue-art'   Venue marquee  — the venue's name in lights over its artwork; the band lettering below.
+ *   'club'        Club stage     — a Southern California show night: lights, palms, a crowd, the band's name in neon.
+ *                                   Unbranded (no venue's sign) unless the booked venue's own picture is used.
  *   'type'        Type-led       — big lettering and colour; a strong poster with no photo at all.
+ * Band spotlight on the band's own poster artwork (model.art.poster: its logo and name are part of the art) puts the
+ * gig's details in the art's text panel instead of drawing the logo and name again.
+ * Logos: a round emblem on a plain square (white, grey, black or transparent) is cut out as a clean circle with a ring;
+ * a wordmark is trimmed of its plain margin and keeps its shape; logoShape 'original' draws the file as it is.
  *   'custom'      (older saved flyers: a chosen image, drawn as Band spotlight)
  * Formats: 'phone' (Story 1080×1920), 'feed' (1080×1350), 'print' (Letter 2550×3300). Each keeps its own framing.
  * Every text line stays editable and is laid out by layoutFlyer(), which fits each line to its box (smaller type,
@@ -23,7 +29,7 @@
   'use strict';
 
   var FORMATS = { phone: { w: 1080, h: 1920, label: 'Story', long: 'Story (1080×1920)' }, feed: { w: 1080, h: 1350, label: 'Feed', long: 'Feed post (1080×1350)' }, print: { w: 2550, h: 3300, label: 'Print', long: 'Print (Letter, 8.5×11 in)' } };
-  var DESIGNS = { 'band-photo': 'Band spotlight', 'venue-art': 'Venue marquee', type: 'Type-led' };
+  var DESIGNS = { 'band-photo': 'Band spotlight', 'venue-art': 'Venue marquee', club: 'Club stage', type: 'Type-led' };
   var FONT = '"Russo One","Arial Black",Arial,sans-serif';
   var BODY = '"Exo 2",Arial,sans-serif';
 
@@ -82,92 +88,167 @@
   // Type sizes per design (on the 1080-wide Story; scaled for other formats): [max, min, lines, weight].
   var SPECS = {
     'band-photo': { band: [112, 56, 2, 'heavy'], catch: [46, 28, 2, 'italic'], date: [104, 52, 2, 'heavy'], time: [64, 36, 1, 'bold'], venue: [72, 34, 3, 'heavy'], address: [44, 26, 2, 'normal'], details: [42, 26, 2, 'bold'], message: [50, 28, 3, 'italic'] },
-    'venue-art': { kicker: [44, 30, 1, 'bold'], venue: [104, 44, 3, 'heavy'], band: [92, 48, 2, 'heavy'], catch: [42, 26, 2, 'italic'], date: [96, 50, 2, 'heavy'], time: [60, 34, 1, 'bold'], address: [42, 26, 2, 'normal'], details: [40, 26, 2, 'bold'], message: [46, 28, 3, 'italic'] },
+    // Band spotlight on the band's own poster artwork (its logo and name are in the art): the details fill its text panel.
+    poster: { date: [100, 50, 1, 'heavy'], time: [58, 34, 1, 'bold'], venue: [74, 36, 2, 'heavy'], address: [42, 26, 2, 'normal'], details: [40, 26, 2, 'bold'], message: [44, 28, 2, 'italic'] },
+    'venue-art': { kicker: [34, 24, 1, 'bold'], venue: [76, 40, 2, 'heavy'], band: [96, 48, 2, 'heavy'], catch: [42, 26, 2, 'italic'], date: [96, 50, 2, 'heavy'], time: [60, 34, 1, 'bold'], address: [42, 26, 2, 'normal'], details: [40, 26, 2, 'bold'], message: [46, 28, 3, 'italic'] },
+    club: { band: [118, 56, 2, 'heavy'], catch: [44, 26, 2, 'italic'], date: [96, 50, 2, 'heavy'], time: [60, 34, 1, 'bold'], venue: [70, 34, 2, 'heavy'], address: [42, 26, 2, 'normal'], details: [40, 26, 2, 'bold'], message: [46, 28, 3, 'italic'] },
     type: { band: [196, 64, 3, 'heavy'], catch: [52, 30, 2, 'italic'], date: [108, 54, 2, 'heavy'], time: [70, 38, 1, 'bold'], venue: [76, 36, 3, 'heavy'], address: [44, 26, 2, 'normal'], details: [44, 26, 2, 'bold'], message: [50, 28, 3, 'italic'] }
   };
 
   /**
-   * Pure layout. model: { format, design, text:{band,catch,date,time,venue,address,details,message}, hideBand, hasLogo }
+   * Pure layout. model: { format, design, text:{band,catch,date,time,venue,address,details,message}, hideBand, hasLogo,
+   *   logo: { round, aspect } (what the logo's artwork is: a disc, or a shape w/h), art: { poster, panelTop } (Band spotlight
+   *   on poster artwork that already carries the band's logo and name; panelTop = where its text panel starts, as a share
+   *   of the artwork's height) }
    * measure(text, size, weight) -> width in px.
-   * -> { W, H, margin, design, items:[{key, lines, size, x, y, w, lineH, weight}], logoBox, imageBox, marqueeBox, textTop, warnings:[] }
+   * -> { W, H, margin, design, poster, items:[{key, lines, size, x, y, w, lineH, weight}], logoBox, logoRound, imageBox, marqueeBox,
+   *      panelBox, artBox, neonBox, floorY, textTop, warnings:[] }
    */
   function layoutFlyer(model, measure) {
     var f = FORMATS[model.format] || FORMATS.phone;
     var W = f.w, H = f.h, k = W / 1080;               // scale from the Story design
-    var short = H / W < 1.4;                           // feed (4:5) is short: smaller type, tighter gaps
-    var ks = short ? k * 0.84 : k;
+    var short = H / W < 1.4;                           // feed (4:5) and print (Letter) are shorter than Story
+    var feed = H / W < 1.3;
+    var ks = feed ? k * 0.84 : k;
     var m = Math.round(70 * k), maxW = W - 2 * m;
     var design = designOf(model.design);
-    var spec = SPECS[design];
+    var poster = design === 'band-photo' && !!(model.art && model.art.poster);
+    var spec = SPECS[poster ? 'poster' : design];
     var t = Object.assign({}, model.text || {});
     if (model.hideBand) t.band = '';
     if (design === 'venue-art') t.kicker = t.venue ? 'LIVE AT' : '';
+    var lg = model.logo || {};
+    var logoRound = !!(model.hasLogo && lg.round);
     var warnings = [];
     var fitted = {};
-    Object.keys(spec).forEach(function (key) {
-      var sp = spec[key];
-      var w = design === 'venue-art' && key === 'venue' ? maxW - Math.round(60 * k) : maxW;
-      var big = short && design === 'type' && key === 'band' ? 0.8 : 1;   // Feed and Print are shorter: the lettering steps down so the details keep their room
-      var r = fitText(key === 'kicker' ? t.kicker : t[key], w, Math.round(sp[0] * ks * big), Math.round(sp[1] * ks), sp[2], measure, sp[3]);
-      fitted[key] = { lines: r.lines, size: r.size, weight: sp[3], w: w };
-      if (r.truncated) warnings.push(key + ' was shortened to fit — edit it to say it in fewer words');
-    });
+    var fit = function (scale) {
+      fitted = {};
+      Object.keys(spec).forEach(function (key) {
+        var sp = spec[key];
+        var w = (design === 'venue-art' && (key === 'venue' || key === 'kicker')) ? maxW - Math.round(90 * k) : (design === 'club' && (key === 'band' || key === 'catch') ? maxW - Math.round(60 * k) : maxW);
+        var big = feed && design === 'type' && key === 'band' ? 0.8 : 1;   // Feed is shorter: the lettering steps down so the details keep their room
+        var r = fitText(key === 'kicker' ? t.kicker : t[key], w, Math.round(sp[0] * ks * big * scale), Math.round(sp[1] * ks), sp[2], measure, sp[3]);
+        fitted[key] = { lines: r.lines, size: r.size, weight: sp[3], w: w, truncated: r.truncated };
+      });
+    };
+    var gap = Math.round((feed ? 12 : 18) * k);
     var items = [];
-    var gap = Math.round((short ? 12 : 18) * k);
+    var lineHOf = function (it) { return Math.round(it.size * (it.weight === 'heavy' ? 1.12 : 1.18)); };
+    var heightOf = function (keys) { var h = 0, n = 0; keys.forEach(function (key) { var it = fitted[key]; if (it && it.lines.length) { h += lineHOf(it) * it.lines.length; n++; } }); return h + Math.max(0, n - 1) * gap; };
     var add = function (key, y, x) {
       var it = fitted[key]; if (!it || !it.lines.length) return y;
-      var lineH = Math.round(it.size * (it.weight === 'heavy' ? 1.12 : 1.18));
+      var lineH = lineHOf(it);
       items.push({ key: key, lines: it.lines, size: it.size, x: x || m, y: y, w: it.w, lineH: lineH, weight: it.weight });
       return y + lineH * it.lines.length;
     };
+    var stackDown = function (keys, y) { keys.forEach(function (key) { var it = fitted[key]; if (!it || !it.lines.length) return; y = add(key, y) + gap; }); return y - gap; };
     var stackUp = function (keys, bottom) {
       var y = bottom;
       keys.forEach(function (key) {
         var it = fitted[key]; if (!it || !it.lines.length) return;
-        var lineH = Math.round(it.size * (it.weight === 'heavy' ? 1.12 : 1.18));
+        var lineH = lineHOf(it);
         y -= lineH * it.lines.length;
         items.push({ key: key, lines: it.lines, size: it.size, x: m, y: y, w: it.w, lineH: lineH, weight: it.weight });
         y -= gap + (key === 'venue' ? Math.round(6 * k) : 0);
       });
       return y;
     };
-    var top = m + Math.round(model.format === 'print' ? 40 * k : (short ? 30 * k : 60 * k));
-    var logoBox = null, imageBox = null, marqueeBox = null, textTop;
+    /** A logo box of about `d` across: a disc stays square; a wordmark keeps its shape within the width. */
+    var logoBoxOf = function (d, y, maxWidth) {
+      if (logoRound) return { x: W / 2 - d / 2, y: y, w: d, h: d };
+      var a = Math.max(0.3, Math.min(6, Number(lg.aspect) || 1));
+      var w = Math.min(maxWidth || maxW * 0.86, d * Math.sqrt(a) * 1.15), h = w / a;
+      if (h > d) { h = d; w = h * a; }
+      return { x: W / 2 - w / 2, y: y, w: w, h: h };
+    };
+    var top = m + Math.round(model.format === 'print' ? 40 * k : (feed ? 30 * k : 60 * k));
+    var logoBox = null, imageBox = null, marqueeBox = null, panelBox = null, artBox = null, neonBox = null, floorY = null, textTop;
+    var bottomKeys = ['message', 'details', 'address', 'venue', 'time', 'date'];
 
-    if (design === 'venue-art') {
-      // Marquee: LIVE AT / the venue's name in a lit frame, its artwork, then the band lettering and the details.
-      var mq0 = top;
-      top = add('kicker', top + Math.round(24 * k), m) + Math.round(6 * k);
-      top = add('venue', top, m + Math.round(30 * k));
-      marqueeBox = { x: m - Math.round(10 * k), y: mq0, w: maxW + Math.round(20 * k), h: top - mq0 + Math.round(24 * k) };
-      top = marqueeBox.y + marqueeBox.h + gap;
-      textTop = stackUp(['message', 'details', 'address', 'time', 'date'], H - m);
-      // Band lettering just above the date: logo (small), band name, catchphrase.
-      var bandTop = textTop;
-      ['catch', 'band'].forEach(function (key) {
-        var it = fitted[key]; if (!it || !it.lines.length) return;
-        var lineH = Math.round(it.size * (it.weight === 'heavy' ? 1.12 : 1.18));
-        bandTop -= lineH * it.lines.length;
-        items.push({ key: key, lines: it.lines, size: it.size, x: m, y: bandTop, w: it.w, lineH: lineH, weight: it.weight });
-        bandTop -= gap;
-      });
-      if (model.hasLogo) { var lh0 = Math.round(H * (short ? 0.07 : 0.08)); bandTop -= lh0; logoBox = { x: W / 2 - W * 0.25, y: bandTop, w: W * 0.5, h: lh0 }; bandTop -= gap; }
-      textTop = bandTop;
-      var avail = textTop - top - gap;
-      imageBox = { x: m, y: top, w: maxW, h: Math.max(0, avail) };
-      if (avail < H * 0.12) warnings.push('Little room is left for the venue artwork — shorten the text');
+    if (poster) {
+      // The artwork fills the page (Story) or the top square (Feed, Print); the details sit in its text panel.
+      fit(1);
+      var artH = feed || short ? W : H;
+      artBox = { x: 0, y: 0, w: W, h: artH };
+      var pTop = Math.round(artH * (Number(model.art.panelTop) || 0.72));
+      if (artH < H) panelBox = { x: Math.round(m * 0.45), y: pTop, w: W - Math.round(m * 0.9), h: H - pTop - Math.round(m * 0.45) };
+      var keys = ['date', 'time', 'venue', 'address', 'details', 'message'];
+      var pBottom = H - Math.round(m * 0.8), pStart = pTop + Math.round(24 * k);
+      var rule = artH === H && model.art.ruleAt ? Math.round(artH * model.art.ruleAt) : 0;   // the artwork's own divider line
+      if (rule > pStart && rule < pBottom) {
+        // Date and show time above the art's divider; where and the rest below it — never text across the line.
+        var up = ['date', 'time'], down = ['venue', 'address', 'details', 'message'], ruleGap = Math.round(22 * k);
+        var roomUp = rule - ruleGap - pStart, roomDown = pBottom - (rule + ruleGap);
+        for (var sc0 = 1; sc0 >= 0.6 && (heightOf(up) > roomUp || heightOf(down) > roomDown); sc0 -= 0.04) fit(sc0);
+        if (heightOf(up) > roomUp || heightOf(down) > roomDown) warnings.push('The details don\'t fit the artwork\'s panel — shorten the message or the address');
+        stackDown(up, Math.round(pStart + Math.max(0, (roomUp - heightOf(up)) / 2)));
+        stackDown(down, Math.round(rule + ruleGap + Math.max(0, (roomDown - heightOf(down)) / 2)));
+      } else {
+        var room = pBottom - pStart;
+        for (var sc = 1; sc >= 0.6 && heightOf(keys) > room; sc -= 0.04) fit(sc);
+        var hh = heightOf(keys);
+        if (hh > room) warnings.push('The details don\'t fit the artwork\'s panel — shorten the message or the address');
+        stackDown(keys, Math.round(pStart + Math.max(0, (room - hh) / 2)));
+      }
+      textTop = pTop;
+    } else if (design === 'venue-art') {
+      // The venue's picture across the top; LIVE AT + the venue on a lit sign across its lower edge; the band's logo
+      // (a clear size) and name below; the date and details at the foot.
+      var imgH = Math.round(H * (feed ? 0.36 : (short ? 0.38 : 0.42)));
+      var done = false;
+      for (var s2 = 1; s2 >= 0.62 && !done; s2 -= 0.08) {
+        items = []; fit(s2 > 0.86 ? 1 : s2);
+        var inner = heightOf(['kicker', 'venue']);
+        var mqH = inner + Math.round(56 * k);
+        var mqTop = imgH - Math.round(mqH * 0.5);
+        marqueeBox = { x: m, y: mqTop, w: maxW, h: mqH };
+        var yy = add('kicker', mqTop + Math.round(28 * k), m);
+        add('venue', yy + Math.round(4 * k), m);
+        var cur = mqTop + mqH + Math.round(26 * k);
+        logoBox = null;
+        if (model.hasLogo) { logoBox = logoBoxOf(Math.round(W * (feed ? 0.22 : 0.3) * s2), cur); cur += logoBox.h + Math.round(14 * k); }
+        cur = add('band', cur);
+        if (fitted.catch && fitted.catch.lines.length) cur = add('catch', cur + Math.round(6 * k));
+        textTop = stackUp(['message', 'details', 'address', 'time', 'date'], H - m);
+        done = textTop >= cur;
+      }
+      imageBox = { x: 0, y: 0, w: W, h: imgH };
+      if (!done) warnings.push('The text overlaps the band name — shorten the message');
+    } else if (design === 'club') {
+      // Club stage: the logo up in the lights, the band's name in neon, a crowd at the stage's edge, details below.
+      var ok = false;
+      for (var s3 = 1; s3 >= 0.62 && !ok; s3 -= 0.08) {
+        items = []; fit(s3 > 0.86 ? 1 : s3);
+        var c = top;
+        logoBox = null;
+        if (model.hasLogo) { logoBox = logoBoxOf(Math.round(W * (feed ? 0.24 : 0.34) * s3), c); c += logoBox.h + Math.round(30 * k); }
+        var nb0 = c;
+        c = add('band', c + Math.round(22 * k));
+        if (fitted.catch && fitted.catch.lines.length) c = add('catch', c + Math.round(8 * k));
+        neonBox = { x: m - Math.round(6 * k), y: nb0, w: maxW + Math.round(12 * k), h: c - nb0 + Math.round(26 * k) };
+        if (!fitted.band.lines.length && !(fitted.catch && fitted.catch.lines.length)) neonBox = null;
+        c = (neonBox ? neonBox.y + neonBox.h : c) + Math.round(20 * k);
+        textTop = stackUp(bottomKeys, H - m);
+        floorY = Math.round(textTop - Math.round((feed ? 40 : 70) * k));
+        ok = floorY - Math.round(60 * k) >= c;
+      }
+      if (!ok) warnings.push('The text overlaps the band name — shorten the message');
     } else {
+      fit(1);
       if (model.hasLogo) {
-        logoBox = { x: W / 2 - W * 0.3, y: top, w: W * 0.6, h: Math.round(H * (design === 'type' ? 0.09 : (short ? 0.1 : 0.13))) };
+        logoBox = logoRound ? logoBoxOf(Math.round(W * (design === 'type' ? 0.26 : (feed ? 0.26 : 0.36))), top)
+          : logoBoxOf(Math.round(H * (design === 'type' ? 0.09 : (feed ? 0.1 : 0.13))), top, W * 0.6);
         top += logoBox.h + Math.round(24 * k);
       }
       top = add('band', top);
       top = add('catch', top + (fitted.catch && fitted.catch.lines.length ? Math.round(10 * k) : 0));
-      textTop = stackUp(['message', 'details', 'address', 'venue', 'time', 'date'], H - m);
+      textTop = stackUp(bottomKeys, H - m);
+      if (textTop < top) warnings.push('The text overlaps the band name — shorten the message');
     }
+    Object.keys(fitted).forEach(function (key) { if (fitted[key].truncated && items.some(function (i) { return i.key === key; })) warnings.push(key + ' was shortened to fit — edit it to say it in fewer words'); });
     items.sort(function (a, b) { return a.y - b.y; });
-    if (textTop < top) warnings.push('The text overlaps the band name — shorten the message');
-    return { W: W, H: H, margin: m, design: design, items: items, logoBox: logoBox, imageBox: imageBox, marqueeBox: marqueeBox, textTop: textTop, warnings: warnings };
+    return { W: W, H: H, margin: m, design: design, poster: poster, items: items, logoBox: logoBox, logoRound: logoRound, imageBox: imageBox, marqueeBox: marqueeBox,
+      panelBox: panelBox, artBox: artBox, neonBox: neonBox, floorY: floorY, textTop: textTop, warnings: warnings };
   }
 
   function fontFor(item) {
@@ -199,9 +280,217 @@
   function roundRect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 
   /**
+   * Pure: where a logo's artwork is, from RGBA pixels. The background is whatever plain colour runs round the border —
+   * transparent, white, a light checkerboard, grey or black (r968's logo.jpg sits on dark grey) — so a round emblem
+   * on any plain square is found and drawn as a circle, never as a square "sticker". -> { background, round, x, y, w, h,
+   * cx, cy } as shares of the image, or { background:false } (artwork to the edges: drawn as it is).
+   */
+  function logoArtwork(d, w, h) {
+    var px = function (x, y) { var i = (y * w + x) * 4; return [d[i], d[i + 1], d[i + 2], d[i + 3]]; };
+    var border = [], x, y;
+    for (x = 0; x < w; x++) { border.push(px(x, 0), px(x, h - 1)); }
+    for (y = 1; y < h - 1; y++) { border.push(px(0, y), px(w - 1, y)); }
+    var clear = border.filter(function (p) { return p[3] < 24; }).length;
+    var bgAt;
+    if (clear / border.length >= 0.8) bgAt = function (x, y) { return d[(y * w + x) * 4 + 3] < 24; };
+    else {
+      var med = [0, 1, 2].map(function (c) { var v = border.map(function (p) { return p[c]; }).sort(function (a, b) { return a - b; }); return v[v.length >> 1]; });
+      var light = Math.min(med[0], med[1], med[2]) >= 175;
+      var near = function (p) {
+        if (p[3] < 24) return true;
+        if (light) { var mn = Math.min(p[0], p[1], p[2]), mx = Math.max(p[0], p[1], p[2]); return mn >= 175 && mx - mn <= 22; }   // white / light grey / checkerboard
+        var lo = Math.min(p[0], p[1], p[2]), hi = Math.max(p[0], p[1], p[2]), lum = (p[0] + p[1] + p[2]) / 3, mlum = (med[0] + med[1] + med[2]) / 3;
+        if (hi - lo <= 14 && Math.abs(lum - mlum) <= 40) return true;   // a plain or checkered grey/black square
+        return Math.abs(p[0] - med[0]) + Math.abs(p[1] - med[1]) + Math.abs(p[2] - med[2]) <= 36;
+      };
+      if (border.filter(near).length / border.length < 0.8) return { background: false };
+      bgAt = function (x, y) { return near(px(x, y)); };
+    }
+    var cols = [], rows = [];
+    for (x = 0; x < w; x++) cols[x] = 0;
+    for (y = 0; y < h; y++) rows[y] = 0;
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) if (!bgAt(x, y)) { cols[x]++; rows[y]++; }
+    var minX = -1, maxX = -1, minY = -1, maxY = -1;
+    for (x = 0; x < w; x++) if (cols[x] >= 2) { if (minX < 0) minX = x; maxX = x; }
+    for (y = 0; y < h; y++) if (rows[y] >= 2) { if (minY < 0) minY = y; maxY = y; }
+    if (minX < 0 || minY < 0) return { background: true, empty: true };
+    var bw = maxX - minX + 1, bh = maxY - minY + 1, ar = bw / bh, round = false;
+    if (ar > 0.85 && ar < 1.18) {
+      var ix = Math.max(1, Math.round(bw * 0.07)), iy = Math.max(1, Math.round(bh * 0.07)), corners = 0;
+      [[minX + ix, minY + iy], [maxX - ix, minY + iy], [minX + ix, maxY - iy], [maxX - ix, maxY - iy]].forEach(function (p) { if (bgAt(p[0], p[1])) corners++; });
+      var rx = bw / 2, ry = bh / 2, ccx = minX + rx, ccy = minY + ry, ring = 0;
+      for (var a = 0; a < 24; a++) {
+        var ang = a / 24 * Math.PI * 2, qx = Math.round(ccx + Math.cos(ang) * rx * 0.88), qy = Math.round(ccy + Math.sin(ang) * ry * 0.88);
+        if (qx >= 0 && qx < w && qy >= 0 && qy < h && !bgAt(qx, qy)) ring++;
+      }
+      round = corners >= 3 && ring >= 21;
+    }
+    return { background: true, round: round, x: minX / w, y: minY / h, w: bw / w, h: bh / h, cx: (minX + maxX + 1) / 2 / w, cy: (minY + maxY + 1) / 2 / h };
+  }
+  /** Browser: logoArtwork for a loaded image, plus its shape for the layout: { round, aspect, art }. shape 'original' keeps it as it is. */
+  function logoInfo(img, shape) {
+    var iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+    var art = { background: false };
+    try {
+      var sw = 160, sh = Math.max(1, Math.round(160 * ih / iw));
+      var c = document.createElement('canvas'); c.width = sw; c.height = sh; var x = c.getContext('2d');
+      x.drawImage(img, 0, 0, sw, sh); art = logoArtwork(x.getImageData(0, 0, sw, sh).data, sw, sh);
+    } catch (e) {}
+    if (shape === 'original' || !art.background || art.empty) return { round: false, aspect: iw / ih, art: shape === 'original' ? null : (art.background && !art.empty ? art : null), shape: 'original' };
+    if (art.round && shape !== 'trim') return { round: true, aspect: 1, art: art, shape: 'circle' };
+    return { round: false, aspect: (art.w * iw) / (art.h * ih), art: art, shape: 'trim' };
+  }
+  /** The logo in its box: a disc cut cleanly from its square (ring and shadow); a wordmark trimmed of its plain margin. */
+  function drawLogo(ctx, img, box, info, accent, k) {
+    var iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+    info = info || { round: false };
+    if (info.round && info.art) {
+      var D = Math.min(box.w, box.h), X = box.x + box.w / 2, Y = box.y + box.h / 2;
+      var a = info.art, r = Math.max(a.w * iw, a.h * ih) / 2, scx = a.cx * iw, scy = a.cy * ih;
+      ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.65)'; ctx.shadowBlur = Math.round(D * 0.09); ctx.shadowOffsetY = Math.round(D * 0.02);
+      ctx.fillStyle = '#07112a'; ctx.beginPath(); ctx.arc(X, Y, D / 2, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      ctx.save(); ctx.beginPath(); ctx.arc(X, Y, D / 2 * 0.985, 0, Math.PI * 2); ctx.clip();
+      ctx.drawImage(img, scx - r * 0.99, scy - r * 0.99, r * 1.98, r * 1.98, X - D / 2, Y - D / 2, D, D);
+      ctx.restore();
+      ctx.save(); ctx.strokeStyle = accent; ctx.lineWidth = Math.max(2, Math.round(D * 0.022)); ctx.beginPath(); ctx.arc(X, Y, D / 2, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      return { circle: { x: X, y: Y, r: D / 2 } };
+    }
+    if (info.art && info.shape === 'trim') {
+      var b = info.art, pad = 0.02;
+      var sx = Math.max(0, (b.x - pad) * iw), sy = Math.max(0, (b.y - pad) * ih), sw2 = Math.min(iw - sx, (b.w + 2 * pad) * iw), sh2 = Math.min(ih - sy, (b.h + 2 * pad) * ih);
+      var s = Math.min(box.w / sw2, box.h / sh2), dw = sw2 * s, dh = sh2 * s;
+      ctx.drawImage(img, sx, sy, sw2, sh2, box.x + (box.w - dw) / 2, box.y + (box.h - dh) / 2, dw, dh);
+      return { rect: true };
+    }
+    drawImage(ctx, img, box, null, true);
+    return { rect: true };
+  }
+
+  /** A seeded random sequence (the club scene is the same every time it's drawn). */
+  function rnd(seed) { var s = seed >>> 0 || 1; return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+  function palm(ctx, x, baseY, h, lean, k) {
+    ctx.save(); ctx.fillStyle = '#05010d'; ctx.strokeStyle = '#05010d';
+    var topX = x + lean * h * 0.18, topY = baseY - h;
+    ctx.lineWidth = Math.max(4, h * 0.035); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x, baseY); ctx.quadraticCurveTo(x + lean * h * 0.02, baseY - h * 0.55, topX, topY); ctx.stroke();
+    for (var i = 0; i < 9; i++) {
+      var ang = -Math.PI / 2 + (i - 4) * 0.36 + lean * 0.1, len = h * (0.32 + (i % 3) * 0.05);
+      var ex = topX + Math.cos(ang) * len, ey = topY + Math.sin(ang) * len * 0.55 + len * 0.28;
+      var mx = topX + Math.cos(ang) * len * 0.5, my = topY + Math.sin(ang) * len * 0.55 - len * 0.05;
+      ctx.beginPath(); ctx.moveTo(topX, topY); ctx.quadraticCurveTo(mx, my - len * 0.08, ex, ey); ctx.quadraticCurveTo(mx, my + len * 0.06, topX, topY); ctx.fill();
+    }
+    ctx.restore();
+  }
+  /**
+   * An unbranded Southern California show night: a club stage under moving lights, palms against the sky, haze, a
+   * crowd at the stage's edge and a glossy floor. No venue's name or sign, so it never advertises the wrong place.
+   */
+  function drawClubScene(ctx, W, H, opts) {
+    var k = W / 1080, floorY = opts.floorY || H * 0.7, R = rnd(opts.seed || 7);
+    var sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, '#0b0326'); sky.addColorStop(0.45, '#2a0a4a'); sky.addColorStop(Math.min(0.95, floorY / H), '#3d0b3f'); sky.addColorStop(1, '#07020f');
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+    // Stars and a low warm horizon glow (an outdoor show after sunset).
+    ctx.save(); for (var i = 0; i < 60; i++) { ctx.globalAlpha = 0.25 + R() * 0.5; ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(R() * W, R() * floorY * 0.55, (0.8 + R() * 1.6) * k, 0, Math.PI * 2); ctx.fill(); } ctx.restore();
+    var hz = ctx.createRadialGradient(W / 2, floorY, 0, W / 2, floorY, W * 0.9);
+    hz.addColorStop(0, 'rgba(255,120,60,0.45)'); hz.addColorStop(0.4, 'rgba(255,43,140,0.18)'); hz.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = hz; ctx.fillRect(0, 0, W, H);
+    // Lighting truss and beams.
+    var trussY = Math.round(H * 0.035);
+    ctx.fillStyle = '#1a1424'; ctx.fillRect(0, trussY - 6 * k, W, 12 * k);
+    var cols = ['255,43,214', '25,227,255', '255,183,3', '140,82,255'];
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (var b = 0; b < 7; b++) {
+      var fx = W * (0.08 + b * 0.14), col = cols[b % cols.length], aim = (b - 3) * 0.11 + (R() - 0.5) * 0.12;
+      var tx = fx + Math.tan(aim) * (floorY - trussY), spread = (floorY - trussY) * 0.16;
+      var g = ctx.createLinearGradient(fx, trussY, tx, floorY);
+      g.addColorStop(0, 'rgba(' + col + ',0.55)'); g.addColorStop(0.6, 'rgba(' + col + ',0.12)'); g.addColorStop(1, 'rgba(' + col + ',0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(fx - 8 * k, trussY); ctx.lineTo(fx + 8 * k, trussY); ctx.lineTo(tx + spread, floorY); ctx.lineTo(tx - spread, floorY); ctx.closePath(); ctx.fill();
+      var lamp = ctx.createRadialGradient(fx, trussY + 6 * k, 0, fx, trussY + 6 * k, 34 * k);
+      lamp.addColorStop(0, 'rgba(255,255,255,0.95)'); lamp.addColorStop(0.3, 'rgba(' + col + ',0.8)'); lamp.addColorStop(1, 'rgba(' + col + ',0)');
+      ctx.fillStyle = lamp; ctx.beginPath(); ctx.arc(fx, trussY + 6 * k, 34 * k, 0, Math.PI * 2); ctx.fill();
+    }
+    // Haze.
+    for (var hzI = 0; hzI < 5; hzI++) { var hx = R() * W, hy = floorY * (0.35 + R() * 0.5), hr = W * (0.25 + R() * 0.3); var hg = ctx.createRadialGradient(hx, hy, 0, hx, hy, hr); hg.addColorStop(0, 'rgba(' + cols[hzI % 4] + ',0.10)'); hg.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = hg; ctx.fillRect(0, 0, W, H); }
+    ctx.restore();
+    // Palms at the edges.
+    palm(ctx, W * 0.04, floorY, floorY * 0.62, 0.6, k); palm(ctx, W * 0.15, floorY, floorY * 0.44, 0.9, k);
+    palm(ctx, W * 0.96, floorY, floorY * 0.58, -0.6, k); palm(ctx, W * 0.86, floorY, floorY * 0.40, -0.9, k);
+    // Glossy floor with the lights' reflections.
+    var fl = ctx.createLinearGradient(0, floorY, 0, H);
+    fl.addColorStop(0, '#1b0828'); fl.addColorStop(1, '#030106');
+    ctx.fillStyle = fl; ctx.fillRect(0, floorY, W, H - floorY);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (var rI = 0; rI < 7; rI++) { var rx = W * (0.08 + rI * 0.14); var rg = ctx.createLinearGradient(0, floorY, 0, Math.min(H, floorY + H * 0.18)); rg.addColorStop(0, 'rgba(' + cols[rI % 4] + ',0.28)'); rg.addColorStop(1, 'rgba(' + cols[rI % 4] + ',0)'); ctx.fillStyle = rg; ctx.fillRect(rx - 26 * k, floorY, 52 * k, H * 0.18); }
+    ctx.restore();
+    // The crowd at the stage's edge: heads, shoulders and a few raised hands.
+    ctx.save(); ctx.fillStyle = '#040108';
+    var cy = floorY + 10 * k;
+    for (var p = -1; p < 30; p++) {
+      var px0 = (p + R() * 0.6) * W / 26, hr2 = (24 + R() * 10) * k, py = cy - (R() * 26) * k;
+      ctx.beginPath(); ctx.arc(px0, py - hr2 * 1.9, hr2, 0, Math.PI * 2); ctx.fill();
+      roundRect(ctx, px0 - hr2 * 1.9, py - hr2 * 1.05, hr2 * 3.8, hr2 * 4.5, hr2 * 1.2); ctx.fill();
+      if (R() < 0.22) { ctx.save(); ctx.translate(px0 + hr2 * 1.2, py - hr2 * 1.6); ctx.rotate(-0.3 + R() * 0.6); roundRect(ctx, -6 * k, -hr2 * 3.4, 12 * k, hr2 * 3.4, 6 * k); ctx.fill(); ctx.restore(); }
+    }
+    ctx.restore();
+  }
+  /**
+   * An unbranded venue front at night (Venue marquee before a band adds the venue's own picture): a club's facade, a
+   * blank lit canopy, "LIVE MUSIC" in neon, palms and a wet street. No venue's name, so it never names the wrong place.
+   */
+  function drawVenueScene(ctx, W, H, opts) {
+    var k = W / 1080, R = rnd((opts && opts.seed) || 3), street = H * 0.8;
+    var sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, '#060c26'); sky.addColorStop(0.6, '#24124a'); sky.addColorStop(1, '#3a1636');
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+    ctx.save(); for (var i = 0; i < 40; i++) { ctx.globalAlpha = 0.3 + R() * 0.5; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(R() * W, R() * H * 0.3, (0.8 + R() * 1.4) * k, 0, Math.PI * 2); ctx.fill(); } ctx.restore();
+    // The building.
+    var bx = W * 0.12, bw = W * 0.76, top = H * 0.16;
+    var wall = ctx.createLinearGradient(0, top, 0, street); wall.addColorStop(0, '#1d1530'); wall.addColorStop(1, '#2b1a2c');
+    ctx.fillStyle = wall; ctx.fillRect(bx, top, bw, street - top);
+    ctx.fillStyle = '#120b1e'; ctx.fillRect(bx - 10 * k, top - 14 * k, bw + 20 * k, 18 * k);
+    // Warm upper windows.
+    for (var wx = 0; wx < 5; wx++) { var x0 = bx + bw * (0.08 + wx * 0.18), y0 = top + H * 0.05; var wg = ctx.createLinearGradient(0, y0, 0, y0 + H * 0.1); wg.addColorStop(0, '#ffcf7a'); wg.addColorStop(1, '#b8572a'); ctx.globalAlpha = 0.55 + R() * 0.35; ctx.fillStyle = wg; ctx.fillRect(x0, y0, bw * 0.1, H * 0.1); ctx.globalAlpha = 1; }
+    // Neon LIVE MUSIC (no venue name).
+    ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = Math.round(H * 0.075) + 'px ' + FONT;
+    [['#ff2bd6', 26], ['#ff2bd6', 10], ['#ffe6fb', 0]].forEach(function (s2) { ctx.shadowColor = s2[0]; ctx.shadowBlur = s2[1] * k * 1.6; ctx.fillStyle = s2[2] ? s2[0] : '#ffe6fb'; ctx.fillText('LIVE MUSIC', W / 2, top + H * 0.235); });
+    ctx.restore();
+    // The canopy: a blank marquee with chaser lights.
+    var cy = H * 0.42, ch = H * 0.12, cx0 = bx + bw * 0.06, cw = bw * 0.88;
+    ctx.fillStyle = '#0d0a14'; ctx.beginPath(); ctx.moveTo(cx0 - 30 * k, cy + ch); ctx.lineTo(cx0 + cw + 30 * k, cy + ch); ctx.lineTo(cx0 + cw, cy); ctx.lineTo(cx0, cy); ctx.closePath(); ctx.fill();
+    var pnl = ctx.createLinearGradient(0, cy + ch * 0.18, 0, cy + ch * 0.82); pnl.addColorStop(0, '#fff6dc'); pnl.addColorStop(1, '#f2d9a0');
+    ctx.fillStyle = pnl; ctx.fillRect(cx0 + cw * 0.06, cy + ch * 0.2, cw * 0.88, ch * 0.6);
+    ctx.fillStyle = 'rgba(40,20,0,0.25)'; for (var ln = 0; ln < 3; ln++) ctx.fillRect(cx0 + cw * 0.12, cy + ch * (0.32 + ln * 0.15), cw * 0.76, ch * 0.03);
+    ctx.save(); ctx.fillStyle = '#ffd75e'; ctx.shadowColor = '#ffb703'; ctx.shadowBlur = 10 * k;
+    for (var lx = cx0 - 20 * k; lx <= cx0 + cw + 20 * k; lx += 26 * k) { ctx.beginPath(); ctx.arc(lx, cy + ch + 6 * k, 5 * k, 0, Math.PI * 2); ctx.fill(); }
+    for (var lx2 = cx0; lx2 <= cx0 + cw; lx2 += 26 * k) { ctx.beginPath(); ctx.arc(lx2, cy + 6 * k, 4 * k, 0, Math.PI * 2); ctx.fill(); }
+    ctx.restore();
+    // Doors glowing under the canopy.
+    var dg = ctx.createLinearGradient(0, cy + ch, 0, street); dg.addColorStop(0, '#ffb35c'); dg.addColorStop(1, '#7a2a1a');
+    ctx.fillStyle = dg; ctx.fillRect(W / 2 - bw * 0.14, cy + ch + 20 * k, bw * 0.28, street - cy - ch - 20 * k);
+    ctx.fillStyle = '#1a0f18'; ctx.fillRect(W / 2 - 3 * k, cy + ch + 20 * k, 6 * k, street - cy - ch - 20 * k);
+    var spill = ctx.createRadialGradient(W / 2, street, 0, W / 2, street, W * 0.5); spill.addColorStop(0, 'rgba(255,170,80,0.45)'); spill.addColorStop(1, 'rgba(255,170,80,0)');
+    ctx.fillStyle = spill; ctx.fillRect(0, cy, W, H - cy);
+    // Palms and the wet street.
+    palm(ctx, W * 0.05, street, H * 0.62, 0.5, k); palm(ctx, W * 0.95, street, H * 0.58, -0.5, k);
+    var st = ctx.createLinearGradient(0, street, 0, H); st.addColorStop(0, '#1a1020'); st.addColorStop(1, '#07040c');
+    ctx.fillStyle = st; ctx.fillRect(0, street, W, H - street);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35;
+    var rf = ctx.createLinearGradient(0, street, 0, H); rf.addColorStop(0, '#ff9a4a'); rf.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = rf; ctx.fillRect(W / 2 - bw * 0.16, street, bw * 0.32, H - street); ctx.restore();
+  }
+  /** Neon outline (two glows and a bright core) around a box. */
+  function neonFrame(ctx, box, color, k) {
+    ctx.save(); ctx.strokeStyle = color; ctx.lineJoin = 'round';
+    [[18, 0.55, 10], [8, 0.9, 5], [0, 1, 2.5]].forEach(function (s) { ctx.shadowColor = color; ctx.shadowBlur = s[0] * k * 2; ctx.globalAlpha = s[1]; ctx.lineWidth = Math.max(1.5, s[2] * k); roundRect(ctx, box.x, box.y, box.w, box.h, Math.round(26 * k)); ctx.stroke(); });
+    ctx.restore();
+  }
+
+  /**
    * Draw the flyer. canvas sized to the format. model as layoutFlyer plus
    * images: { background, logo, venueArt } (loaded Image elements or null), crop (for this format),
-   * colors: { accent }. Returns { layout, drawn: { background:{scaleX,scaleY}|null } }.
+   * logoShape ('original' keeps the logo as it is; otherwise a round emblem on a plain square is drawn as a circle),
+   * colors: { accent }. Returns { layout, drawn: { background:{scaleX,scaleY}|null, logo } }.
    */
   function render(canvas, model) {
     var f = FORMATS[model.format] || FORMATS.phone;
@@ -210,15 +499,26 @@
     var imgs = model.images || {};
     var accent = (model.colors && model.colors.accent) || '#f5c518';
     var design = designOf(model.design);
-    var lay = layoutFlyer(Object.assign({}, model, { hasLogo: !!imgs.logo }), canvasMeasure(ctx));
+    var info = imgs.logo ? (model.logoInfo || (typeof document !== 'undefined' ? logoInfo(imgs.logo, model.logoShape) : { round: false, aspect: 1 })) : null;
+    var lay = layoutFlyer(Object.assign({}, model, { hasLogo: !!imgs.logo, logo: info }), canvasMeasure(ctx));
     var W = lay.W, H = lay.H, k = W / 1080;
-    var drawnBg = null;
+    var drawnBg = null, drawnLogo = null;
     // Background.
     var g = ctx.createLinearGradient(0, 0, W, H);
     if (design === 'type') { g.addColorStop(0, '#101a3d'); g.addColorStop(0.55, '#2a0f45'); g.addColorStop(1, '#4a0f2e'); }
     else { g.addColorStop(0, '#0b1633'); g.addColorStop(1, '#1d0b2e'); }
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    if (design === 'band-photo') {
+    if (lay.poster && imgs.background) {
+      // The band's poster artwork; on Feed and Print, its square version over a matching panel for the details.
+      if (lay.panelBox) { var nv = ctx.createLinearGradient(0, 0, 0, H); nv.addColorStop(0, '#06102b'); nv.addColorStop(1, '#030714'); ctx.fillStyle = nv; ctx.fillRect(0, 0, W, H); }
+      drawnBg = drawImage(ctx, imgs.background, lay.artBox, null, false);
+      if (lay.panelBox) {
+        var pb = lay.panelBox, pg = ctx.createLinearGradient(0, pb.y, 0, pb.y + pb.h);
+        pg.addColorStop(0, '#0a1a44'); pg.addColorStop(1, '#040a1f');
+        ctx.fillStyle = pg; roundRect(ctx, pb.x, pb.y, pb.w, pb.h, Math.round(22 * k)); ctx.fill();
+        ctx.strokeStyle = '#c9a24a'; ctx.lineWidth = Math.max(2, Math.round(3 * k)); roundRect(ctx, pb.x, pb.y, pb.w, pb.h, Math.round(22 * k)); ctx.stroke();
+      }
+    } else if (design === 'band-photo') {
       if (imgs.background && model.crop && model.crop.fit) {
         // "Show the whole photo": a wide group photo keeps everyone in, over a soft, darkened copy of itself.
         ctx.save(); try { ctx.filter = 'blur(' + Math.round(24 * k) + 'px) brightness(0.5)'; } catch (e) {}
@@ -250,28 +550,42 @@
       ctx.save(); ctx.globalAlpha = 0.07; ctx.fillStyle = '#ffffff';
       ctx.font = Math.round(W * 0.7) + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(initials((model.text || {}).band), W / 2, H * 0.52); ctx.restore();
+    } else if (design === 'club') {
+      if (imgs.venueArt) {
+        // The booked venue's own picture, pushed into night and neon.
+        drawImage(ctx, imgs.venueArt, { x: 0, y: 0, w: W, h: H }, null, false);
+        ctx.save(); ctx.globalCompositeOperation = 'multiply'; var tint = ctx.createLinearGradient(0, 0, 0, H); tint.addColorStop(0, '#3a1a8a'); tint.addColorStop(1, '#5a1050'); ctx.fillStyle = tint; ctx.fillRect(0, 0, W, H); ctx.restore();
+      } else drawClubScene(ctx, W, H, { floorY: lay.floorY, seed: 11 });
+      var cs = ctx.createLinearGradient(0, Math.max(0, lay.textTop - H * 0.08), 0, H);
+      cs.addColorStop(0, 'rgba(3,1,8,0)'); cs.addColorStop(0.3, 'rgba(3,1,8,0.72)'); cs.addColorStop(1, 'rgba(3,1,8,0.92)');
+      ctx.fillStyle = cs; ctx.fillRect(0, 0, W, H);
+      if (lay.neonBox) {
+        ctx.save(); ctx.fillStyle = imgs.venueArt ? 'rgba(8,2,20,0.82)' : 'rgba(8,2,20,0.55)'; roundRect(ctx, lay.neonBox.x, lay.neonBox.y, lay.neonBox.w, lay.neonBox.h, Math.round(26 * k)); ctx.fill(); ctx.restore();
+        neonFrame(ctx, lay.neonBox, '#19e3ff', k);
+      }
     } else {
-      // Marquee: the venue's artwork (or the band's photo, dimmed) in a framed window; the name in lights.
+      // Marquee: the venue's picture across the top, fading into the night; LIVE AT + the venue on a lit sign.
       var ib = lay.imageBox;
       if (ib && ib.h > 0) {
-        ctx.save(); roundRect(ctx, ib.x, ib.y, ib.w, ib.h, Math.round(24 * k)); ctx.clip();
-        ctx.fillStyle = '#05070f'; ctx.fillRect(ib.x, ib.y, ib.w, ib.h);
-        if (imgs.venueArt) drawImage(ctx, imgs.venueArt, ib, null, true);
-        else if (imgs.background) { drawnBg = drawImage(ctx, imgs.background, ib, model.crop, false); }
-        ctx.restore();
-        ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = Math.max(2, Math.round(3 * k)); roundRect(ctx, ib.x, ib.y, ib.w, ib.h, Math.round(24 * k)); ctx.stroke();
+        if (imgs.venueArt) drawImage(ctx, imgs.venueArt, ib, null, false);
+        else if (imgs.background) drawnBg = drawImage(ctx, imgs.background, ib, model.crop, false);
+        else { ctx.save(); ctx.beginPath(); ctx.rect(ib.x, ib.y, ib.w, ib.h); ctx.clip(); drawVenueScene(ctx, W, ib.h, { seed: 5 }); ctx.restore(); }
+        var fade = ctx.createLinearGradient(0, ib.y + ib.h * 0.55, 0, ib.y + ib.h);
+        fade.addColorStop(0, 'rgba(11,22,51,0)'); fade.addColorStop(1, 'rgba(11,22,51,1)');
+        ctx.fillStyle = fade; ctx.fillRect(ib.x, ib.y + ib.h * 0.55, ib.w, ib.h * 0.45 + 1);
       }
       var mq = lay.marqueeBox;
       if (mq) {
-        ctx.fillStyle = '#140b03'; roundRect(ctx, mq.x, mq.y, mq.w, mq.h, Math.round(18 * k)); ctx.fill();
-        ctx.strokeStyle = accent; ctx.lineWidth = Math.max(3, Math.round(6 * k)); roundRect(ctx, mq.x, mq.y, mq.w, mq.h, Math.round(18 * k)); ctx.stroke();
-        var r = Math.max(3, Math.round(7 * k)), step = Math.round(34 * k);
-        ctx.fillStyle = '#ffd75e'; ctx.shadowColor = '#ffb703'; ctx.shadowBlur = Math.round(14 * k);
-        for (var bx = mq.x + step / 2; bx < mq.x + mq.w; bx += step) { [mq.y + Math.round(12 * k), mq.y + mq.h - Math.round(12 * k)].forEach(function (by) { ctx.beginPath(); ctx.arc(bx, by, r, 0, Math.PI * 2); ctx.fill(); }); }
+        ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = Math.round(24 * k);
+        ctx.fillStyle = '#140b03'; roundRect(ctx, mq.x, mq.y, mq.w, mq.h, Math.round(16 * k)); ctx.fill(); ctx.restore();
+        ctx.strokeStyle = accent; ctx.lineWidth = Math.max(3, Math.round(5 * k)); roundRect(ctx, mq.x, mq.y, mq.w, mq.h, Math.round(16 * k)); ctx.stroke();
+        var r = Math.max(2, Math.round(5 * k)), step = Math.round(30 * k);
+        ctx.fillStyle = '#ffd75e'; ctx.shadowColor = '#ffb703'; ctx.shadowBlur = Math.round(10 * k);
+        for (var bx = mq.x + step / 2; bx < mq.x + mq.w; bx += step) { [mq.y + Math.round(11 * k), mq.y + mq.h - Math.round(11 * k)].forEach(function (yb) { ctx.beginPath(); ctx.arc(bx, yb, r, 0, Math.PI * 2); ctx.fill(); }); }
         ctx.shadowBlur = 0;
       }
     }
-    if (lay.logoBox && imgs.logo) drawImage(ctx, imgs.logo, lay.logoBox, null, true);
+    if (lay.logoBox && imgs.logo) drawnLogo = drawLogo(ctx, imgs.logo, lay.logoBox, info, accent, k);
     // Text.
     ctx.textAlign = 'center'; ctx.textBaseline = 'top';
     lay.items.forEach(function (it) {
@@ -281,10 +595,15 @@
       if (it.key === 'kicker') col = accent;
       if (it.key === 'venue' && design === 'venue-art') col = '#fff3c4';
       if (it.key === 'details') col = design === 'type' ? '#ffffff' : '#ffe9a8';
+      if (it.key === 'band' && design === 'club') col = '#ffe6fb';
       ctx.fillStyle = col;
       ctx.shadowColor = 'rgba(0,0,0,0.75)'; ctx.shadowBlur = Math.round(it.size * 0.18); ctx.shadowOffsetY = Math.round(it.size * 0.05);
       if (it.key === 'venue' && design === 'venue-art') { ctx.shadowColor = 'rgba(255,183,3,0.7)'; ctx.shadowBlur = Math.round(it.size * 0.3); ctx.shadowOffsetY = 0; }
-      it.lines.forEach(function (line, i) { ctx.fillText(line, W / 2, it.y + i * it.lineH); });
+      if (it.key === 'band' && design === 'club') { ctx.shadowColor = '#ff2bd6'; ctx.shadowBlur = Math.round(it.size * 0.45); ctx.shadowOffsetY = 0; }
+      it.lines.forEach(function (line, i) {
+        ctx.fillText(line, W / 2, it.y + i * it.lineH);
+        if (it.key === 'band' && design === 'club') ctx.fillText(line, W / 2, it.y + i * it.lineH);   // a second pass: brighter neon
+      });
     });
     ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
     // A cancellation (or other) stamp across the image, for a replacement post.
@@ -296,7 +615,7 @@
       ctx.font = Math.round(sh * 0.62) + 'px ' + FONT; ctx.fillText(String(model.stamp), 0, 0);
       ctx.restore();
     }
-    return { layout: lay, drawn: { background: drawnBg } };
+    return { layout: lay, drawn: { background: drawnBg, logo: drawnLogo } };
   }
 
   /** "Saturday, January 16" and "Show 8:00 PM" from a gig. */
@@ -336,5 +655,6 @@
     return lines.filter(Boolean).join('\n');
   }
 
-  return { FORMATS: FORMATS, DESIGNS: DESIGNS, designOf: designOf, wrap: wrap, fitText: fitText, layoutFlyer: layoutFlyer, render: render, drawImage: drawImage, gigText: gigText, detailsLine: detailsLine, caption: caption, initials: initials, fontFor: fontFor };
+  return { FORMATS: FORMATS, DESIGNS: DESIGNS, designOf: designOf, wrap: wrap, fitText: fitText, layoutFlyer: layoutFlyer, render: render, drawImage: drawImage,
+    logoArtwork: logoArtwork, logoInfo: logoInfo, drawLogo: drawLogo, drawClubScene: drawClubScene, drawVenueScene: drawVenueScene, gigText: gigText, detailsLine: detailsLine, caption: caption, initials: initials, fontFor: fontFor };
 });

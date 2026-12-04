@@ -126,12 +126,12 @@ async function sheetRows(page) {
 async function openPayExport(page) {
   await page.click('#tb-pay'); await page.waitForTimeout(500);
   await page.click('#pay-menu-btn');
-  await page.locator('.songs-sheet-btn', { hasText: 'Export Pay Log' }).click();
+  await page.locator('.songs-sheet-btn', { hasText: 'Share Pay Log' }).click();
 }
 async function openContactsExport(page) {
   await page.click('#tb-band'); await page.waitForTimeout(500);
   await page.click('#band-roster-menu-btn');
-  await page.locator('.songs-sheet-btn', { hasText: 'Export Contacts' }).click();
+  await page.locator('.songs-sheet-btn', { hasText: 'Share Contacts' }).click();
 }
 async function payScreen(page) {
   await page.click('#tb-pay');
