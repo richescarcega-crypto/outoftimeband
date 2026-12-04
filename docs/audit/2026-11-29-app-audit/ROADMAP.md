@@ -1187,13 +1187,18 @@ Built on `claude/peaceful-maxwell-hw7kjr`. Local emulators, fictional people. De
   - uses fictional bands and demo accounts, with the invitation link blurred;
   - has captions in a band under the phone (they never cover the app) and as a .vtt file;
   - passes this test: someone can repeat the task after watching once.
-- **Narration:** Rich chooses between a natural AI voice (Kokoro, made on this machine) and recording it himself (a script with timecodes over the captions-only cut).
+- **Narration (Rich's choice, 2026-12-04):** Voice A (Kokoro af_heart, made on this machine). Every video follows these rules:
+  - conversational lines;
+  - every button named exactly as it appears, which the recorder checks against the screen;
+  - captions always on;
+  - after each tap, a pause of about 1.5 s once the new screen is showing and the line has finished;
+  - speech normalised to −16 LUFS, with peaks under −1.5 dB.
 - **Order:** the pilot first; then, once the revised staging screens are approved, the welcome demo; then one-minute tutorials in Rich's order, all reached from Help (VID-1). Private busy-time sharing comes last.
 - The recorders are browser stories, so each video is also a test.
 
 | # | Video | Footage | Narration | Approved |
 |---|---|---|---|---|
-| 0 | Start your band and invite your first musician (pilot) | **v2**, TUT1: starts on Bands, ends on Pat's Mates with Sam | **3 cuts of the same clip:** captions only (+ record-it-yourself script), AI voice af_heart, AI voice am_michael | Waiting for Rich |
+| 0 | Start your band and invite your first musician (pilot) | **v3** (96 s), TUT1: starts on Bands, ends on Pat's Mates with Sam, with a pause after each tap | **Voice A**, conversational, exact button names, captions burned in + .vtt (`samples/tutorials/start-your-band/start-your-band.mp4`) | Voice approved. Waiting for Rich's verdict on v3 |
 | 1 | Welcome demo (~2 min): Home and the tabs, one gig from booking to telling the band about a change, ends on "create your band" | — | — | Waits for staging approval |
 | 2 | Add a song and find its YouTube recording | — | — | — |
 | 3 | Book a gig | — | — | — |

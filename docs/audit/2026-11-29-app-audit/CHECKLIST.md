@@ -2679,7 +2679,13 @@ Proofs: GR1 (`galaxyreview`), FI1 (`flyerimport`), HK1 (`homelinks`), BF-U8, and
     - the invitation shows as Pending for Sam (bass), then Sam is on Pat's Mates;
     - the tabs are visible at the end;
     - no page errors.
-  - **Recording:** `OOT_RECORD_TUTORIAL=1` records three cuts, one per narration option. Each control is outlined before it is tapped, and the link is blurred.
+  - **Recording:** `OOT_RECORD_TUTORIAL=1` (with `OOT_TUTORIAL_NARRATION` set) records the Voice A cut. Each control is outlined before it is tapped, and the link is blurred.
+  - **v3 (Rich chose Voice A):**
+    - one conversational line per tap;
+    - every quoted label checked against the screen. A leading icon or "+" is ignored; the words must match exactly. The check caught "Create my band", "Create account" and "Join band";
+    - a pause of about 1.5 s after each tap's result;
+    - captions burned in, plus a .vtt file.
+  - The v2 comparison cuts were removed.
   - **Still owed:** Rich's verdict, and a person who hasn't used the app repeating the task after one viewing.
 - [ ] **VID-1 No Help entry in the app.**
   - **Gets stuck:** a musician who wants the tutorials. Nothing in the app points to them.

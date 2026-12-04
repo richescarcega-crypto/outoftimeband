@@ -95,98 +95,122 @@ test('TUT1 start your band and invite your first musician: Bands → Create anot
   let cur = null;
   const say = (s, id) => { cur = { id, s, t: at(s) }; cues.push({ id, who: LINE[id].who, t: cur.t }); };
   const until = async (frac = 1, pad = 0.5) => { if (!RECORD) return; const left = cur.t + dur(cur.id) * frac + (frac === 1 ? pad : 0) - at(cur.s); if (left > 0) await cur.s.page.waitForTimeout(left * 1000); };
+  const SEEN = 1.5;   // footage: after a tap, the new screen holds this long (and the line has finished) before the next line
+  /** The label a line quotes must be the control's own words, exactly (a leading icon or "+" aside). */
+  const sameLabel = async (s, sel, label) => {
+    assert.ok(LINE[cur.id].text.includes(label), `line "${cur.id}" says "${label}"`);
+    const shown = (await s.page.locator(sel).first().innerText()).replace(/\s+/g, ' ').trim().replace(/^[^\p{L}\p{N}]+/u, '');   // a leading icon or "+" is not read out
+    assert.equal(shown, label, `the button reads exactly "${label}"`);
+  };
   /** Footage: outline the control while the line names it, then tap it near the end of the line. A plain run just taps. */
-  const tap = async (s, sel, frac = 0.8) => {
+  const tap = async (s, sel, label, frac = 0.85) => {
     const el = s.page.locator(sel).first();
     await el.waitFor({ state: 'visible', timeout: 15000 });
-    if (RECORD) { await el.scrollIntoViewIfNeeded(); const r = await el.boundingBox(); await s.page.evaluate((x) => window.__spot(x), r); await until(frac); await s.page.waitForTimeout(250); await s.page.evaluate(() => window.__spot(null)); }
+    await sameLabel(s, sel, label);
+    if (RECORD) { await el.scrollIntoViewIfNeeded(); const r = await el.boundingBox(); await s.page.evaluate((x) => window.__spot(x), r); await until(frac, 0); await s.page.waitForTimeout(300); await s.page.evaluate(() => window.__spot(null)); }
     await el.click();
   };
-  const type = (s, sel, text) => s.page.locator(sel).pressSequentially(text, { delay: RECORD ? 75 : 0 });
+  /** After a tap's result is on screen: let the line finish, then hold the new screen still. */
+  const settle = async () => { await until(1, 0); if (RECORD) await cur.s.page.waitForTimeout(SEEN * 1000); };
+  const type = (s, sel, text) => s.page.locator(sel).pressSequentially(text, { delay: RECORD ? 85 : 0 });
 
   // Off camera: Pat's demo account and first band, through the app's own sign-up.
   await J.startBand(pat, 'Pat Rivera', 'pat@example.test', 'Fictional Demo Band');
   await page.waitForSelector('#oot-band-bar .bb-switch');
-  assert.equal((await page.innerText('#oot-band-bar .bb-switch')).trim(), 'Bands', 'one band: the bar button reads Bands');
   if (RECORD) await page.waitForTimeout(1200);
 
-  // 1. Bands → Create another band → name → Create.
-  cuts.aStart = at(pat) - 0.6;
-  say(pat, 'bands'); await tap(pat, '#oot-band-bar .bb-switch');
+  // 1. Bands → Create another band → name → Create my band.
+  cuts.aStart = at(pat) - 0.8;
+  say(pat, 'bands'); await tap(pat, '#oot-band-bar .bb-switch', 'Bands');
   await J.waitOnb(page, 'choose-band');
   assert.match(await page.innerText('#oot-onboard'), /Choose a band\s+You're in 1 band\.\s+Fictional Demo Band\s+Owner/);
-  await until();
-  say(pat, 'another'); await tap(pat, '#oot-onboard .onb-new', 0.6);
+  await settle();
+  say(pat, 'another'); await tap(pat, '#oot-onboard .onb-new', 'Create another band', 0.8);
   await J.waitOnb(page, 'create-band');
-  await until();
+  await settle();
   say(pat, 'name');
   await page.locator('#oot-onboard .onb-band-name').click();
   await type(pat, '#oot-onboard .onb-band-name', SCRIPT.band);
-  await tap(pat, '#oot-onboard .onb-create-band', 0.9);
+  await tap(pat, '#oot-onboard .onb-create-band', 'Create my band', 0.95);
   await J.waitOnb(page, 'none');
   await J.homeShows(page, SCRIPT.band);
-  await until(1, 0.2);
+  await settle();
   say(pat, 'home');
   for (const t of ['#tb-home', '#tb-cal', '#tb-band', '#tb-chat']) assert.ok(await page.isVisible(t), t + ' is along the bottom');
-  await until();
+  await settle();
 
   // 2. Mates → Invite a musician → who it's for → Create invitation link.
-  say(pat, 'mates'); await tap(pat, '#tb-band', 0.5);
+  say(pat, 'mates'); await tap(pat, '#tb-band', 'Mates', 0.7);
   await page.waitForSelector('#oot-mates-invite .oot-invite-btn');
-  await until();
+  await settle();
   say(pat, 'invite');
   assert.match(await page.innerText('#ml'), /Pat Rivera/);
-  await tap(pat, '#oot-mates-invite .oot-invite-btn', 0.75);
+  await tap(pat, '#oot-mates-invite .oot-invite-btn', 'Invite a musician', 0.85);
   await page.waitForSelector('#oot-invite .inv-create');
-  await until(1, 0.2);
+  await settle();
   say(pat, 'create');
   await page.locator('#oot-invite .inv-for').click();
   await type(pat, '#oot-invite .inv-for', 'Sam (bass)');
-  await tap(pat, '#oot-invite .inv-create', 0.9);
+  await tap(pat, '#oot-invite .inv-create', 'Create invitation link', 0.95);
   await page.waitForSelector('#oot-invite .inv-link');
-  await until(1, 0.2);
+  await settle();
   say(pat, 'send');
   const link = await page.inputValue('#oot-invite .inv-link');
   assert.match(await page.innerText('#oot-invite'), /Pending · for Sam \(bass\)/);
-  if (RECORD) { await page.evaluate(async () => { const r = document.querySelector('#oot-invite .inv-copy').getBoundingClientRect(); window.__spot(r); }); }
-  await until(1, 0.8);
+  // Share… appears where the phone can share (a Galaxy; the footage's stand-in). Headless Chromium can't, so the plain run checks it only when shown.
+  if (await page.locator('#oot-invite .inv-share').count()) await sameLabel(pat, '#oot-invite .inv-share', 'Share…');
+  await sameLabel(pat, '#oot-invite .inv-copy', 'Copy link');
+  if (RECORD) {
+    // Footage: outline Share… while it's named, then Copy link (neither is tapped: the test hands the link to Sam's phone).
+    await page.evaluate(() => window.__spot(document.querySelector('#oot-invite .inv-share').getBoundingClientRect()));
+    await until(0.3, 0);
+    await page.evaluate(() => window.__spot(document.querySelector('#oot-invite .inv-copy').getBoundingClientRect()));
+    await until(0.6, 0);
+    await page.evaluate(() => window.__spot(document.querySelector('#oot-invite .inv-link').getBoundingClientRect()));
+  }
+  await settle();
   if (RECORD) await page.evaluate(() => window.__spot(null));
   cuts.aEnd = at(pat);
   await page.click('#oot-invite .inv-close');
 
-  // 3. Sam's phone: the link → Create an account → Join.
+  // 3. Sam's phone: the link → Create an account and join → Create account → Join band.
   await sp.goto(link);
   await J.waitOnb(sp, 'invite');
   if (RECORD) await sp.waitForTimeout(800);
-  cuts.bStart = at(sam) - 0.4;
+  cuts.bStart = at(sam) - 0.5;
   say(sam, 'open');
   assert.match(await sp.innerText('#oot-onboard'), new RegExp("You're invited to join " + SCRIPT.band));
-  await until();
-  say(sam, 'account'); await tap(sam, '#oot-onboard .onb-go-create', 0.3);
+  await settle();
+  say(sam, 'account'); await tap(sam, '#oot-onboard .onb-go-create', 'Create an account and join', 0.85);
   await J.waitOnb(sp, 'create-account');
+  await settle();
+  say(sam, 'form');
   await type(sam, '#oot-onboard .onb-name', 'Sam Okafor');
   await type(sam, '#oot-onboard .onb-email', 'sam@example.test');
   await type(sam, '#oot-onboard .onb-password', PW);
-  await tap(sam, '#oot-onboard .onb-submit', 0.95);
+  await tap(sam, '#oot-onboard .onb-submit', 'Create account', 0.95);
   await J.waitOnb(sp, 'join');
-  await until(1, 0.2);
-  say(sam, 'join'); await tap(sam, '#oot-onboard .onb-join', 0.7);
+  await settle();
+  say(sam, 'join'); await tap(sam, '#oot-onboard .onb-join', 'Join band', 0.8);
   await J.waitOnb(sp, 'none');
   await J.homeShows(sp, SCRIPT.band);
-  await until(1, 0.2);
+  await settle();
   say(sam, 'in');
-  await until(1, 0.9);
+  await settle();
   cuts.bEnd = at(sam);
 
   // 4. Back on Pat's phone: Mates shows Sam.
   await page.waitForFunction(() => /Sam Okafor/.test(document.getElementById('ml').innerText), null, { timeout: 20000 });
   if (RECORD) await page.waitForTimeout(500);
-  cuts.cStart = at(pat) - 0.3;
+  cuts.cStart = at(pat) - 0.4;
   say(pat, 'roster');
   if (RECORD) { const row = page.locator('#ml', { hasText: 'Sam Okafor' }).locator('text=Sam Okafor').first(); await row.scrollIntoViewIfNeeded(); await page.evaluate((x) => window.__spot(x), await row.boundingBox()); }
-  await until(1, 1.2);
+  await settle();
+  if (RECORD) await page.waitForTimeout(500);
   cuts.cEnd = at(pat);
   for (const t of ['#tb-home', '#tb-cal', '#tb-band', '#tb-chat']) assert.ok(await page.isVisible(t), 'the leader ends on the roster with the tabs visible');
+  // Every label the script quotes was checked against the screen.
+  for (const l of SCRIPT.lines) for (const t of l.taps || []) assert.ok(l.text.includes(t), l.id + ' quotes ' + t);
 
   assert.deepEqual(await page.evaluate(() => window.__forbiddenSeen.slice()), [], 'nothing of another band');
   assert.deepEqual(pageErrors, [], 'no page errors');
@@ -232,14 +256,15 @@ function cut(vp, vs, cues, cuts) {
   const assFile = path.join(VID, 'cap.ass');
   fs.writeFileSync(assFile, `[Script Info]\nScriptType: v4.00+\nPlayResX: ${W}\nPlayResY: ${H + BAND_H}\nWrapStyle: 0\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Cap,Inter,36,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,1,0,0,0,100,100,0,0,1,0,0,2,40,40,${Math.round(BAND_H / 2 - 40)},1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n` + timed.map((c) => `Dialogue: 0,${ass(c.at)},${ass(c.end)},Cap,,0,0,0,,${LINE[c.id].text}`).join('\n') + '\n');
   const base = path.join(OUT, 'start-your-band');
-  ff(['-i', silent, '-vf', `ass=${assFile}`, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '24', '-movflags', '+faststart', base + '-captions-only.mp4']);
+  const captioned = VOICES.length ? path.join(VID, 'captioned.mp4') : base + '-captions-only.mp4';
+  ff(['-i', silent, '-vf', `ass=${assFile}`, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '24', '-movflags', '+faststart', captioned]);
   for (const v of VOICES) {
     const ins = [], parts = [];
     timed.forEach((c, i) => { ins.push('-i', path.join(NARR, v, c.id + '.wav')); const ms = Math.round(c.at * 1000); parts.push(`[${i + 1}:a]adelay=${ms}|${ms},aresample=44100[a${i}]`); });
-    const mix = parts.join(';') + ';' + timed.map((_, i) => `[a${i}]`).join('') + `amix=inputs=${timed.length}:normalize=0,apad[a]`;
-    ff(['-i', base + '-captions-only.mp4', ...ins, '-filter_complex', mix, '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '128k', '-shortest', '-movflags', '+faststart', `${base}-voice-${v}.mp4`]);
+    const mix = parts.join(';') + ';' + timed.map((_, i) => `[a${i}]`).join('') + `amix=inputs=${timed.length}:normalize=0,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=44100,apad[a]`;   // speech level for phones; no clipped peaks
+    ff(['-i', captioned, ...ins, '-filter_complex', mix, '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '128k', '-shortest', '-movflags', '+faststart', VOICES.length === 1 ? base + '.mp4' : `${base}-voice-${v}.mp4`]);
   }
-  // A script with timecodes, to record the narration yourself over the captions-only clip.
-  fs.writeFileSync(path.join(OUT, 'record-it-yourself.txt'), `${SCRIPT.title}: narration to record over start-your-band-captions-only.mp4 (${ts(off)} long).\nStart each line at its time; each has room for about the seconds shown.\n\n` + timed.map((c) => `${ts(c.at)}  (${(c.end - c.at).toFixed(1)} s)  ${LINE[c.id].text}`).join('\n') + '\n');
+  // Without narration: a script with timecodes, to record it yourself over the captions-only clip.
+  if (!VOICES.length) fs.writeFileSync(path.join(OUT, 'record-it-yourself.txt'), `${SCRIPT.title}: narration to record over start-your-band-captions-only.mp4 (${ts(off)} long).\nStart each line at its time; each has room for about the seconds shown.\n\n` + timed.map((c) => `${ts(c.at)}  (${(c.end - c.at).toFixed(1)} s)  ${LINE[c.id].text}`).join('\n') + '\n');
   fs.writeFileSync(path.join(OUT, 'start-your-band.json'), JSON.stringify({ seconds: Math.round(off * 10) / 10, voices: VOICES, cues: timed, cuts }, null, 1));
 }
