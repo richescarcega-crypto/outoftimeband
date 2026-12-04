@@ -2819,14 +2819,13 @@ Before/after pairs: `samples/design-review-2026-12-04/` (1–2 are frames from t
   - **Gets stuck:** anyone who chose Light in Display Mode.
   - **Proof:** DA1 (light pass); pairs 4–5.
 - [x] **DR-7 Pay "No gigs logged yet."** was grey on bright blue (2.5:1).
-- [x] **DR-K Reviewed and kept** (DA1 allows exactly these):
-  - the disabled "No practice recording yet" (disabled on purpose);
-  - "✕ Clear saved link" (3.3:1, a text link under its field);
-  - "Share / Save" inside a blue bubble (3.4:1, bordered button);
-  - "NO GIG LINKED · OPEN TO LINK" (4.0:1);
-  - light "NEXT GIG" kicker (4.0:1);
-  - the Remove-from-band sub-line (4.3:1);
-  - "Flyer" and "Tue" (4.4:1).
+- [x] **DR-K Reviewed and kept, then fixed (Rich, 2026-12-04: "a border helps you find a button, but you still need to read what it does").**
+  - **Fixed:**
+    - **Share / Save** in chat: an opaque navy pill with bright gold text, 11.5 px. It went from 3.4:1 to 12:1 on every bubble colour.
+    - **✕ Clear saved link:** bolder and 12 px; 9.7:1 in dark mode and 7.2:1 in light (was 3.3:1).
+    - The near-misses are fixed too: NO GIG LINKED · OPEN TO LINK, the light NEXT GIG label, the Remove-from-band sub-line, Make flyer's "Flyer" and the light weekday row.
+  - **Exceptions:** none remain. KNOWN in DA1 is empty. Any future exception must name its theme, person, screen, control and wording, so the same words elsewhere are still checked.
+  - **Proof:** DA1 requires both controls to be measured in both themes and to read at AA. It also skips labels half-cut by a scrolling sheet's edge, which it had been measuring against the page behind the sheet. Before/after crops: `samples/design-review-2026-12-04/7-band-chat-dark.png` and `8-song-details-light.png`, at 412 px wide (Galaxy size).
 - **Kept on purpose:**
   - **Gold primary buttons with navy text** (Create my band, Invite a musician): about 11:1, and the one thing on each screen that should draw the eye.
   - **Coloured member names in the Chat list:** on dark rows they read at 7:1 or better and help tell people apart.
@@ -2849,14 +2848,26 @@ Before/after pairs: `samples/design-review-2026-12-04/` (1–2 are frames from t
   - **Gets stuck:** a leader trying the app with a practice band. Their first chat shows an error card.
   - **Fix:** the share text is built from the new setlist itself.
   - **Proof:** TUT0 checks band chat shows PRACTICE SET A and never "Setlist not found".
-- [ ] **OV-3 The overview runs 123 s against a target of about 90 s.** Every scene follows the approved pacing (about 1.5 s after each result). The extra time is scene count, not slack.
-  - **Options for Rich:**
-    - drop the flyer scene (it has its own lesson), saving about 14 s;
-    - drop the rehearsal scene (own lesson), saving about 20 s, including the 8 s save-and-scroll before it;
-    - or accept about 2 minutes, as row 1 of the video table first planned.
-  - **Proof:** the length printed in `overview.json`.
+- [x] **OV-3 The overview ran 123 s against a target of about 90 s.** Recut to **94 s**, keeping both rehearsal and flyer (Rich, 2026-12-04).
+  - **How:**
+    - each scene shows its result, and menu navigation happens between scenes;
+    - Sam starts from search results;
+    - the reorder is a quick drag and Save;
+    - the flyer poster stays on screen before Share;
+    - "Pat · bandleader" and "Sam · bass" labels replace three full-screen cards.
+  - **Kept:** the 8:30 change on Sam's phone through to the right setlist, the closing card, and Voice A at its natural pace (59 s of speech).
+- [ ] **OV-4 A band can't be renamed.** No screen changes a band's name after Create my band.
+  - **Gets stuck:** a leader who mistyped the name or whose band changes its name. Also, Fill practice band only works on a band whose name includes "Practice", so a practice band can't later become a showcase band.
+  - **Fix:** a Rename band item for the owner (Home ⋮ or the band bar), saved to the band and shown to every member.
+  - **Proof:** a story where the owner renames and a member's band bar, chat header and next flyer show the new name.
+- [x] **OV-5 The demo band has its own identity:** **Harbor Street Band**, with an original lighthouse badge logo and an original illustrated stage picture (`tools/tutorials/art/`, drawn from shapes; no photographs or outside artwork).
+  - Both are uploaded off camera through the app's own logo picker (Circle, size slider) and Home photo picker.
+  - The flyer uses the same picture.
+  - The marquee and the four players fit both the wide Home crop and the tall flyer crop.
+  - **Still a drawing, not a photograph.** A cleared performance photo can replace `art/harbor-street-stage.jpg`; the recorder needs no other change.
 - **Footage shortcuts (TUT0):**
-  - demo accounts and the band made through the app's own sign-up, off camera;
+  - the demo accounts, the band, its logo and Home photo, the songs (Quick Paste with recordings), Find missing times, the gig, the setlist, the proposal and Sam's answers, all made through the app's own screens off camera; the image files are handed to the picker by the test;
   - YouTube search, video lengths and thumbnails answered by a stand-in in the test;
   - the invitation link passed between phones by the test;
+  - name labels and tap outlines added for the footage only;
   - the video's position read through `page.evaluate` in HELP1.

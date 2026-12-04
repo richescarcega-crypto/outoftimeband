@@ -1,0 +1,140 @@
+<!doctype html>
+<!-- Original artwork for the fictional demo band "Harbor Street Band" (overview video). Drawn here from shapes only:
+     no photographs, fonts from the system, nothing copied. render.mjs saves #logo as PNG and #stage as JPG. -->
+<html><head><meta charset="utf-8"><style>body{margin:0;background:#222}canvas{display:block;margin:10px}</style></head>
+<body><canvas id="logo" width="1024" height="1024"></canvas><canvas id="stage" width="1600" height="1000"></canvas>
+<script>
+const FONT = '"Liberation Sans Narrow","DejaVu Sans Condensed","Liberation Sans",sans-serif';
+const rnd = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+
+// ── Logo: a round badge, lighthouse over the harbour, the name around it. ──
+(function logo(){
+  const c = document.getElementById('logo'), x = c.getContext('2d'), C = 512;
+  x.clearRect(0, 0, 1024, 1024);
+  const bg = x.createRadialGradient(C, C - 80, 60, C, C, 500); bg.addColorStop(0, '#1b3466'); bg.addColorStop(1, '#0a1530');
+  x.beginPath(); x.arc(C, C, 500, 0, Math.PI * 2); x.fillStyle = bg; x.fill();
+  x.lineWidth = 26; x.strokeStyle = '#f2c14e'; x.beginPath(); x.arc(C, C, 485, 0, Math.PI * 2); x.stroke();
+  x.lineWidth = 5; x.beginPath(); x.arc(C, C, 440, 0, Math.PI * 2); x.stroke();
+  x.beginPath(); x.arc(C, C, 300, 0, Math.PI * 2); x.stroke();
+  // Name on the ring, top and bottom.
+  const arc = (text, r, top, size, spacing) => {
+    x.save(); x.font = `bold ${size}px ${FONT}`; x.fillStyle = '#f2c14e'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    const ws = [...text].map((ch) => x.measureText(ch).width + spacing), tot = ws.reduce((a, b) => a + b, 0) - spacing;
+    let ang = (top ? -Math.PI / 2 : Math.PI / 2) + (top ? -1 : 1) * tot / 2 / r;
+    [...text].forEach((ch, i) => {
+      const a = ang + (top ? 1 : -1) * (ws[i] - spacing) / 2 / r;
+      x.save(); x.translate(C + r * Math.cos(a), C + r * Math.sin(a)); x.rotate(a + (top ? Math.PI / 2 : -Math.PI / 2)); x.fillText(ch, 0, 0); x.restore();
+      ang += (top ? 1 : -1) * ws[i] / r;
+    });
+    x.restore();
+  };
+  arc('HARBOR STREET', 372, true, 104, 10);
+  arc('BAND', 372, false, 104, 26);
+  x.fillStyle = '#f2c14e';
+  for (const s of [-1, 1]) { x.save(); x.translate(C + s * 372, C); star(x, 0, 0, 22); x.restore(); }
+  // Inside the inner ring: beams, lighthouse, waves.
+  x.save(); x.beginPath(); x.arc(C, C, 297, 0, Math.PI * 2); x.clip();
+  const sky = x.createLinearGradient(0, C - 300, 0, C + 300); sky.addColorStop(0, '#13285a'); sky.addColorStop(1, '#0b1838'); x.fillStyle = sky; x.fillRect(0, 0, 1024, 1024);
+  for (const [dx, a] of [[-1, 0.5], [1, 0.42]]) {
+    const g = x.createLinearGradient(C, C - 150, C + dx * 300, C - 220); g.addColorStop(0, `rgba(255,224,130,${a})`); g.addColorStop(1, 'rgba(255,224,130,0)');
+    x.fillStyle = g; x.beginPath(); x.moveTo(C, C - 158); x.lineTo(C + dx * 320, C - 300); x.lineTo(C + dx * 320, C - 150); x.closePath(); x.fill();
+  }
+  for (let i = 0; i < 16; i++) { x.fillStyle = 'rgba(255,255,255,.75)'; x.beginPath(); x.arc(C - 260 + rnd() * 520, C - 270 + rnd() * 150, 2 + rnd() * 2.5, 0, 7); x.fill(); }
+  // Tower: tapered, striped.
+  const top = C - 120, base = C + 150, wt = 46, wb = 84;
+  x.save(); x.beginPath(); x.moveTo(C - wt, top); x.lineTo(C + wt, top); x.lineTo(C + wb, base); x.lineTo(C - wb, base); x.closePath(); x.clip();
+  for (let i = 0; i < 6; i++) { x.fillStyle = i % 2 ? '#f4efe4' : '#d6393f'; x.fillRect(C - 100, top + i * (base - top) / 6, 200, (base - top) / 6 + 1); }
+  x.restore();
+  x.fillStyle = '#0a1530'; x.fillRect(C - 60, top - 12, 120, 14);
+  x.fillStyle = '#ffe17a'; x.shadowColor = '#ffd04a'; x.shadowBlur = 40; x.fillRect(C - 36, top - 70, 72, 58); x.shadowBlur = 0;
+  x.strokeStyle = '#0a1530'; x.lineWidth = 8; x.strokeRect(C - 36, top - 70, 72, 58); x.beginPath(); x.moveTo(C, top - 70); x.lineTo(C, top - 12); x.stroke();
+  x.fillStyle = '#0a1530'; x.beginPath(); x.moveTo(C - 52, top - 70); x.lineTo(C, top - 112); x.lineTo(C + 52, top - 70); x.closePath(); x.fill();
+  x.fillStyle = '#0a1530'; x.fillRect(C - 14, base - 60, 28, 60);
+  // Waves.
+  const wave = (y, col, amp) => { x.fillStyle = col; x.beginPath(); x.moveTo(C - 320, y); for (let i = 0; i <= 16; i++) x.quadraticCurveTo(C - 320 + i * 40 - 20, y - amp * (i % 2 ? -1 : 1), C - 320 + i * 40, y); x.lineTo(C + 320, C + 320); x.lineTo(C - 320, C + 320); x.closePath(); x.fill(); };
+  wave(base + 10, '#2b6fd6', 14); wave(base + 50, '#1e56b0', 12); wave(base + 92, '#163f86', 10);
+  // A guitar headstock silhouette as the harbour pier post: the band's mark.
+  x.restore();
+})();
+function star(x, cx, cy, r){ x.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; x.lineTo(cx + rr * Math.cos(a), cy + rr * Math.sin(a)); } x.closePath(); x.fill(); }
+
+// ── Stage: the band playing a club, backlit, crowd in front. ──
+(function stage(){
+  const c = document.getElementById('stage'), x = c.getContext('2d'), Wd = 1600, Ht = 1000;
+  const bg = x.createLinearGradient(0, 0, 0, Ht); bg.addColorStop(0, '#120a24'); bg.addColorStop(0.55, '#1a0f2e'); bg.addColorStop(1, '#07050c');
+  x.fillStyle = bg; x.fillRect(0, 0, Wd, Ht);
+  // Back wall: a compact two-line marquee, centred, so it survives both the wide Home crop and a tall flyer crop.
+  x.font = `bold 58px ${FONT}`; const tw = x.measureText('HARBOR STREET').width;
+  const mw = tw + 56, mh = 150, mx = (Wd - mw) / 2, my = 96;
+  x.fillStyle = '#1a1330'; x.fillRect(mx, my, mw, mh);
+  x.fillStyle = '#ffd36b'; x.shadowColor = '#ffb347'; x.shadowBlur = 18;
+  const nb = Math.round(mw / 26);
+  for (let i = 0; i <= nb; i++) { x.beginPath(); x.arc(mx + i * mw / nb, my, 6, 0, 7); x.fill(); x.beginPath(); x.arc(mx + i * mw / nb, my + mh, 6, 0, 7); x.fill(); }
+  for (let i = 1; i < 6; i++) { x.beginPath(); x.arc(mx, my + i * mh / 6, 6, 0, 7); x.fill(); x.beginPath(); x.arc(mx + mw, my + i * mh / 6, 6, 0, 7); x.fill(); }
+  x.shadowBlur = 24; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#ffe9b0';
+  x.fillText('HARBOR STREET', Wd / 2, my + 52); x.font = `bold 48px ${FONT}`; x.fillText('★  BAND  ★', Wd / 2, my + 108); x.shadowBlur = 0;
+  // Light beams from the rig.
+  x.globalCompositeOperation = 'lighter';
+  const beam = (sx, ex, w, col, a) => { const g = x.createLinearGradient(sx, 0, ex, 800); g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(1, `rgba(${col},0)`); x.fillStyle = g; x.beginPath(); x.moveTo(sx - 12, 0); x.lineTo(sx + 12, 0); x.lineTo(ex + w, 820); x.lineTo(ex - w, 820); x.closePath(); x.fill(); };
+  beam(260, 420, 160, '255,170,60', 0.55); beam(560, 640, 140, '230,70,190', 0.45); beam(800, 800, 170, '255,214,120', 0.6); beam(1040, 960, 140, '60,200,230', 0.42); beam(1340, 1180, 160, '255,170,60', 0.55);
+  for (let i = 0; i < 9; i++) { const g = x.createRadialGradient(200 + i * 160, 560 + rnd() * 120, 10, 200 + i * 160, 560, 260); g.addColorStop(0, 'rgba(180,140,220,.10)'); g.addColorStop(1, 'rgba(180,140,220,0)'); x.fillStyle = g; x.fillRect(0, 300, Wd, 500); }
+  for (const [lx, col] of [[260, '#ffb347'], [560, '#ff5fcf'], [800, '#ffe28a'], [1040, '#5fe0ff'], [1340, '#ffb347']]) { x.fillStyle = col; x.shadowColor = col; x.shadowBlur = 40; x.beginPath(); x.arc(lx, 14, 16, 0, 7); x.fill(); }
+  x.shadowBlur = 0; x.globalCompositeOperation = 'source-over';
+  // Stage floor and lip.
+  const fl = x.createLinearGradient(0, 760, 0, 860); fl.addColorStop(0, '#2a1c3c'); fl.addColorStop(1, '#120c1c'); x.fillStyle = fl; x.fillRect(0, 760, Wd, 100);
+  x.fillStyle = 'rgba(255,200,120,.35)'; x.fillRect(0, 758, Wd, 3);
+  // Musicians, backlit: solid silhouettes with a warm rim light.
+  const ink = '#0b0812', rim = 'rgba(255,196,110,.95)';
+  const glow = () => { x.fillStyle = ink; x.strokeStyle = rim; x.lineWidth = 3; x.shadowColor = 'rgba(255,170,80,.85)'; x.shadowBlur = 16; };
+  const limb = (pts, w) => { // a tapered limb through points
+    x.beginPath(); x.lineCap = 'round'; x.lineJoin = 'round'; x.lineWidth = w; x.strokeStyle = ink; x.moveTo(...pts[0]); for (const p of pts.slice(1)) x.lineTo(...p); x.stroke(); };
+  const figure = (cx, fy, s, o) => {
+    x.save(); x.translate(cx, fy); x.scale(s, s); glow();
+    // legs
+    const legs = new Path2D(); legs.moveTo(-40, -210); legs.lineTo(-62, 0); legs.lineTo(-30, 0); legs.lineTo(-4, -150); legs.lineTo(8, -150); legs.lineTo(34, 0); legs.lineTo(66, 0); legs.lineTo(44, -210); legs.closePath();
+    x.fill(legs); x.stroke(legs);
+    // torso
+    const t = new Path2D(); t.moveTo(-62, -380); t.quadraticCurveTo(-70, -300, -46, -200); t.lineTo(48, -200); t.quadraticCurveTo(72, -300, 62, -380); t.quadraticCurveTo(0, -402, -62, -380); t.closePath();
+    x.fill(t); x.stroke(t);
+    x.beginPath(); x.ellipse(0, -428, 32, 38, 0, 0, 7); x.fill(); x.stroke();
+    x.shadowBlur = 0;
+    if (o.arms) for (const a of o.arms) limb(a, 26);
+    x.restore();
+  };
+  const guitar = (cx, cy, s, rot, neck, col) => { x.save(); x.translate(cx, cy); x.rotate(rot); x.scale(s, s);
+    x.shadowColor = 'rgba(255,170,80,.7)'; x.shadowBlur = 12; x.fillStyle = col; x.strokeStyle = rim; x.lineWidth = 2.5;
+    const b = new Path2D(); b.ellipse(0, 0, 62, 50, 0, 0, 7); b.ellipse(62, 0, 46, 38, 0, 0, 7); x.fill(b); x.stroke(b);
+    x.shadowBlur = 0; x.fillStyle = '#1b120c'; x.fillRect(90, -8, neck, 16); x.fillStyle = '#d8d8d8'; x.fillRect(90 + neck, -12, 30, 24);
+    x.fillStyle = '#111'; x.beginPath(); x.arc(30, 0, 13, 0, 7); x.fill(); x.restore(); };
+  // Drummer on a riser, behind and left of the singer.
+  x.fillStyle = '#1b1426'; x.fillRect(560, 650, 300, 40); x.fillStyle = 'rgba(255,200,120,.3)'; x.fillRect(560, 648, 300, 3);
+  figure(700, 650, 0.48, { arms: [[[-40, -350], [-110, -300], [-160, -260]], [[40, -350], [110, -300], [170, -280]]] });
+  x.fillStyle = '#16121f'; x.strokeStyle = rim; x.lineWidth = 2;
+  for (const [dx, dy, r] of [[-90, -70, 34], [90, -66, 38], [-30, -92, 28], [40, -92, 28]]) { x.beginPath(); x.ellipse(700 + dx, 650 + dy, r, r * 0.55, 0, 0, 7); x.fill(); x.stroke(); }
+  x.beginPath(); x.ellipse(700, 618, 58, 50, 0, 0, 7); x.fillStyle = '#20182c'; x.fill(); x.stroke();
+  x.fillStyle = '#ffd36b'; x.font = `bold 24px ${FONT}`; x.textAlign = 'center'; x.fillText('HSB', 700, 622);
+  x.strokeStyle = 'rgba(255,214,120,.9)'; x.lineWidth = 3; for (const dx of [-150, 150]) { x.beginPath(); x.ellipse(700 + dx, 545, 50, 8, dx > 0 ? -0.15 : 0.15, 0, 7); x.stroke(); }
+  // Guitar (left), singer (centre right), bass (right).
+  figure(580, 860, 0.82, { arms: [[[-55, -360], [-80, -270], [-20, -230]], [[55, -360], [120, -300], [210, -330]]] });
+  guitar(557, 668, 0.82, -0.42, 170, '#8c2b1c');
+  figure(1050, 860, 0.82, { arms: [[[55, -360], [80, -270], [20, -230]], [[-55, -360], [-120, -300], [-220, -340]]] });
+  guitar(1073, 668, 0.82, Math.PI + 0.42, 200, '#1f4f8c');
+  figure(860, 880, 1.0, { arms: [[[-55, -360], [-40, -280], [-10, -330]], [[55, -360], [120, -440], [140, -530]]] });
+  x.strokeStyle = '#8c8c8c'; x.lineWidth = 5; x.beginPath(); x.moveTo(820, 880); x.lineTo(842, 560); x.stroke();
+  x.fillStyle = '#222'; x.beginPath(); x.ellipse(846, 548, 10, 16, 0.3, 0, 7); x.fill();
+  // The crowd, close and dark: heads and shoulders, some hands up holding phones.
+  for (let i = 0; i < 24; i++) {
+    const cx = -20 + i * 70 + rnd() * 24, cy = 930 + rnd() * 40, s = 0.95 + rnd() * 0.35;
+    x.fillStyle = '#040307';
+    if (rnd() < 0.3) { const hx = cx + (rnd() < 0.5 ? -1 : 1) * 40 * s; x.strokeStyle = '#040307'; x.lineWidth = 22 * s; x.lineCap = 'round'; x.beginPath(); x.moveTo(cx + (hx - cx) * 0.6, cy + 10 * s); x.lineTo(hx, cy - 150 * s); x.stroke();
+      if (rnd() < 0.6) { x.fillStyle = '#cfeeff'; x.shadowColor = '#bfe6ff'; x.shadowBlur = 18; x.fillRect(hx - 13 * s, cy - 205 * s, 26 * s, 44 * s); x.shadowBlur = 0; x.fillStyle = '#040307'; } }
+    x.beginPath(); x.ellipse(cx, cy - 46 * s, 30 * s, 36 * s, 0, 0, 7); x.fill();
+    x.beginPath(); x.ellipse(cx, cy + 60 * s, 72 * s, 66 * s, 0, 0, 7); x.fill();
+  }
+  // Bokeh and a soft vignette.
+  x.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 30; i++) { const r = 6 + rnd() * 20; x.fillStyle = `rgba(${rnd() < 0.5 ? '255,190,110' : '200,120,255'},${0.05 + rnd() * 0.1})`; x.beginPath(); x.arc(rnd() * Wd, 280 + rnd() * 450, r, 0, 7); x.fill(); }
+  x.globalCompositeOperation = 'source-over';
+  const v = x.createRadialGradient(Wd / 2, Ht / 2, 300, Wd / 2, Ht / 2, 950); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.55)'); x.fillStyle = v; x.fillRect(0, 0, Wd, Ht);
+})();
+</script></body></html>

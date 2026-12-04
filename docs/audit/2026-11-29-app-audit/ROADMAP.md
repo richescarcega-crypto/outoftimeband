@@ -1209,7 +1209,7 @@ Built on `claude/peaceful-maxwell-hw7kjr`. Local emulators, fictional people. De
 | # | Video | Footage | Narration | Approved |
 |---|---|---|---|---|
 | 0 | Start your band and invite your first musician (pilot) | **v3** (96 s), TUT1: starts on Bands, ends on Pat's Mates with Sam, with a pause after each tap. Shots refreshed 2026-12-04 on the design-review screens (same script, narration and timing) | **Voice A**, conversational, exact button names, captions burned in + .vtt (`samples/tutorials/start-your-band/start-your-band.mp4`) | **Approved by Rich (2026-12-04)**: its voice, pacing, captions, visible taps and account switches are the standard for every video |
-| 1 | **Overview:** See what your band can do with Out of Time | **First cut** (123 s), TUT0: Friday at Marigold Hall from the gig to Sam's phone (`samples/tutorials/overview/overview.mp4`, also in the app's Help) | Voice A, 21 lines, captions burned in + .vtt | Waits for Rich. Length is over the 90 s target (OV-3) |
+| 1 | **Overview:** See what your band can do with Out of Time | **Recut** (94 s), TUT0: Harbor Street Band, Friday at Marigold Hall, from the gig to Sam's phone. Name labels instead of cards (`samples/tutorials/overview/overview.mp4`, also in the app's Help) | Voice A, 14 lines, captions burned in + .vtt | Waits for Rich |
 | 2 | Add a song and find its YouTube recording | — | — | — |
 | 3 | Book a gig | — | — | — |
 | 4 | Band chat and DMs | — | — | — |
@@ -1256,4 +1256,6 @@ Built on `claude/peaceful-maxwell-hw7kjr`. Local emulators, fictional people. De
   - Gold buttons with navy text for the main action on each screen.
   - Coloured member names in the Chat list, where they sit on dark rows.
 - **Tutorial:** Start your band was re-recorded on the refined screens, with the same script, Voice A narration and timing (cues within 0.1 s).
-- **Overview:** first cut recorded on these screens (§27 row 1). Recording it found two bugs, fixed: Lead Vocal listed another band's members (OV-1), and a practice band's first chat said "Setlist not found" (OV-2).
+- **Overview:** recorded on these screens. Recording found two bugs, both fixed: Lead Vocal listed another band's members (OV-1), and a practice band's first chat said "Setlist not found" (OV-2). Recut to 94 s for a demo band with its own identity (OV-3, OV-5).
+- **Follow-up (Rich):** Share / Save and Clear saved link fixed, plus the last near-misses. DA1 now has no exceptions; any future one is scoped to its theme, screen, control and wording.
+- **Found:** a band can't be renamed (OV-4, open).

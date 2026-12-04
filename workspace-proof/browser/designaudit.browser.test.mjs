@@ -1,5 +1,5 @@
 // Design audit DA1. In the suite it fails when any label on these screens reads below WCAG AA, apart from the reviewed
-// exceptions in KNOWN (each with its reason). OOT_DESIGN_AUDIT=<dir> also keeps the screenshots and the ranked list.
+// exceptions in KNOWN (each scoped to theme, person, screen, control and wording, with its reason). OOT_DESIGN_AUDIT=<dir> also keeps the screenshots and the ranked list.
 // Pat leads a filled practice band with a gig and a rehearsal proposal; Sam has joined. The walk opens Home, Calendar
 // (Month, Agenda, ⋮, a day, Gig Details), Songs (⋮, Song details), Setlists (card, ⋮), Chat (list, band chat), Mates
 // (⋮ on a member) and Pay, as Pat, then Home and Mates as Sam, in dark and then light mode. On every screen it measures
@@ -27,15 +27,13 @@ const J = journeys(() => server);
 const OUT = process.env.OOT_DESIGN_AUDIT || fs.mkdtempSync(path.join(os.tmpdir(), 'oot-da1-'));
 // Reviewed 2026-12-04 and kept (docs/audit/2026-11-29-app-audit/CHECKLIST.md, DR-K): small secondary text within 0.3 of
 // AA, or a control whose border and shape carry it.
-const KNOWN = [
-  /No practice recording yet/,           // disabled button, shown as disabled on purpose
-  /^✕ Clear saved link$/,                 // red text link under the field, 3.3:1
-  /^Share \/ Save$/,                       // bordered button inside a blue bubble, 3.4:1
-  /^NO GIG LINKED · OPEN TO LINK$/,        // inline hint on a tinted setlist card, 4.0:1
-  /^NEXT GIG$/,                           // light-mode kicker above the gig name, 4.0:1
-  /^Their account and other bands stay$/, // sub-line under Remove from band…, 4.3:1
-  /^Flyer$/, /^Tue$/                       // 4.4:1, within rounding of AA
-];
+// Each exception names its theme, person, screen, control and wording, so the same words anywhere else are still checked.
+// None are needed today (2026-12-04). Add one only after review, in this form:
+//   { mode: 'light', who: 'pat', screen: 'song-details', sel: /^button\.sd-practice$/, text: /^▶ No practice recording yet$/ },
+const KNOWN = [];
+const known = (s, it) => KNOWN.some((k) => k.mode === s.mode && k.who === s.who && k.screen === s.screen && k.sel.test(it.sel) && k.text.test(it.text));
+// Active controls fixed in the review: each must be measured, in both themes, and read at AA.
+const MUST_PASS = [['band-chat', /^Share \/ Save$/], ['song-details', /^✕ Clear saved link$/]];
 const BAND = 'Harbor Street Practice';
 const CTX = { viewport: { width: 412, height: 915 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 const plus = (n) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + n); return d; };
@@ -76,6 +74,15 @@ export async function measure(page) {
       // What is on top at the label's centre must be the label (or inside it): skip text under a sheet or overlay.
       const top = document.elementFromPoint(Math.min(vw - 1, Math.max(0, r.left + r.width / 2)), Math.min(vh - 1, Math.max(0, r.top + r.height / 2)));
       if (!top || !(top === el || el.contains(top) || top.contains(el))) continue;
+      // A label cut off by the edge of a scrolling sheet isn't read there; it is measured once scrolled into view.
+      const mine = (y) => { const t = document.elementFromPoint(Math.min(vw - 1, Math.max(0, r.left + r.width / 2)), Math.min(vh - 1, Math.max(0, y))); return t && (t === el || el.contains(t) || t.contains(el)); };
+      if (!mine(r.top + 1) || !mine(r.bottom - 1)) continue;
+      let clipped = false;
+      for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+        const o = getComputedStyle(a); if (o.overflowY === 'visible' && o.overflowX === 'visible') continue;
+        const c = a.getBoundingClientRect(); if (r.top < c.top - 1 || r.bottom > c.bottom + 1) { clipped = true; break; }
+      }
+      if (clipped) continue;
       let op = 1; for (let a = el; a; a = a.parentElement) op *= parseFloat(getComputedStyle(a).opacity || '1');
       if (op < 0.05) continue;
       if (/text/.test(cs.backgroundClip || cs.webkitBackgroundClip || '')) continue;   // gradient text: judged by eye
@@ -125,7 +132,7 @@ async function ratios(dec, m, dpr) {
 }
 
 test('DA1 design audit: every tab, its menus and selected states, as leader and musician, dark and light', { timeout: 900000 }, async () => {
-  const report = [];
+  const report = [], chatSeen = [];
   for (const mode of ['dark', 'light']) {
     await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
     const pat = await J.phone('DA-pat-' + mode, [], null, CTX), sam = await J.phone('DA-sam-' + mode, [], null, CTX);
@@ -184,7 +191,7 @@ test('DA1 design audit: every tab, its menus and selected states, as leader and 
     await step('x', async () => { await page.locator('#sll .slc').first().click(); await snap(P, 'pat', 'setlist-open');
     await page.locator('.setlist-expanded-kebab').first().click(); await snap(P, 'pat', 'setlist-menu'); await close(page); });
     await step('s', async () => { await J.openTab(page, 'chat', '#chat-threads .chat-thread-row'); await snap(P, 'pat', 'chat'); });
-    await step('x', async () => { await J.openBandChat(page); await snap(P, 'pat', 'band-chat'); await close(page); });
+    await step('x', async () => { await J.openBandChat(page); chatSeen.push(await page.innerText('#cmsgs')); await snap(P, 'pat', 'band-chat'); await close(page); });
     await step('s', async () => { await J.openTab(page, 'band', '#ml'); await snap(P, 'pat', 'mates'); });
     const kebab = page.locator('#ml .mc', { hasText: 'Sam Okafor' }).locator('button').last();
     await step('s', async () => { if (await kebab.count()) { await kebab.click(); await snap(P, 'pat', 'mates-member-menu'); await close(page); } });
@@ -196,9 +203,17 @@ test('DA1 design audit: every tab, its menus and selected states, as leader and 
   finish(report);
   assert.deepEqual(report.filter((s) => s.error).map((s) => s.mode + '/' + s.screen + ': ' + s.error), [], 'every screen was reached');
   const low = [];
-  for (const s of report) for (const it of s.items || []) if (it.ratio < it.need && !KNOWN.some((k) => k.test(it.text))) low.push(`${s.mode}/${s.who}/${s.screen} "${it.text}" ${it.ratio}:1 (${it.fg} on ${it.bg})`);
+  for (const s of report) for (const it of s.items || []) if (it.ratio < it.need && !known(s, it)) low.push(`${s.mode}/${s.who}/${s.screen} "${it.text}" ${it.ratio}:1 (${it.fg} on ${it.bg})`);
   assert.deepEqual(low, [], 'labels below WCAG AA');
+  for (const [screen, text] of MUST_PASS) for (const mode of ['dark', 'light']) {
+    const hits = report.filter((r) => r.mode === mode && r.who === 'pat' && r.screen === screen).flatMap((r) => (r.items || []).filter((it) => text.test(it.text)));
+    assert.ok(hits.length, `${mode}/${screen}: ${text} was measured`);
+    for (const it of hits) assert.ok(it.ratio >= it.need, `${mode}/${screen} "${it.text}" ${it.ratio}:1 (${it.fg} on ${it.bg})`);
+  }
   assert.ok(report.filter((s) => s.items).length >= 36, 'all screens measured');
+  // Fill practice band's sample setlist share shows the set itself, never "Setlist not found" (OV-2).
+  for (const t of chatSeen) { assert.match(t, /PRACTICE SET A/, 'the sample setlist share is in band chat'); assert.doesNotMatch(t, /Setlist not found/); }
+  assert.equal(chatSeen.length, 2, 'band chat checked in both themes');
 });
 function finish(report) {
   fs.writeFileSync(path.join(OUT, 'contrast.json'), JSON.stringify(report, null, 1));
