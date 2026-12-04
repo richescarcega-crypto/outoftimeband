@@ -2669,3 +2669,34 @@ Proofs: GR1 (`galaxyreview`), FI1 (`flyerimport`), HK1 (`homelinks`), BF-U8, and
   - HK1 runs the copy tool's link step (pickLinks plus a rules-disabled write) instead of a full r968 copy.
   - Checks read Firestore with rules disabled.
   - home-calendar reads `_ootIsBandMode()` with page.evaluate (already named there).
+
+## Video tutorials (2026-12-04)
+- [x] **VID-0 Onboarding pilot v2** (`samples/tutorials/start-your-band/`).
+  - **Gets stuck without it:** a new bandleader who watched the old pilot. It jumped between screens and started with sign-up.
+  - **Proof:** TUT1 (in the suite) checks every screen on the way:
+    - Bands reads "Bands" with one band;
+    - the chooser says "You're in 1 band.";
+    - the invitation shows as Pending for Sam (bass), then Sam is on Pat's Mates;
+    - the tabs are visible at the end;
+    - no page errors.
+  - **Recording:** `OOT_RECORD_TUTORIAL=1` records three cuts, one per narration option. Each control is outlined before it is tapped, and the link is blurred.
+  - **Still owed:** Rich's verdict, and a person who hasn't used the app repeating the task after one viewing.
+- [ ] **VID-1 No Help entry in the app.**
+  - **Gets stuck:** a musician who wants the tutorials. Nothing in the app points to them.
+  - **Fix:** Home ⋮ → Help with a list of tutorials, each opening its video with captions.
+  - **Proof:** a browser test that opens Help, plays the clip and shows the .vtt track.
+  - Waits on the pilot being approved.
+- [ ] **VID-2 Footage shortcuts**, named in every recorder:
+  - the emulator build;
+  - the link handed from one phone to the other by the test;
+  - demo accounts prepared through the app's own sign-up off camera;
+  - footage-only outlines, rings and blur;
+  - a stand-in Share function, so the Share button a Galaxy shows also appears.
+  - **Fix:** a final take on the staging build on a real Galaxy (screen recording), before publishing any video.
+- [x] **Fixed on the way:**
+  - The chooser read "You're in 1 bands."
+  - The invite help said to tap "Cancel link". The button reads "Cancel invitation".
+- [x] **CH3 (found by the full suite on f79249f):** a gig opened in the first moment after the app loads, before the leader's role arrived, was drawn as a member sees it (no Make flyer), and stayed that way.
+  - **Fix:** the open gig is redrawn when the role arrives.
+  - **Gets stuck without it:** a leader who opens a gig straight from a notification.
+  - **Proof:** CH3.

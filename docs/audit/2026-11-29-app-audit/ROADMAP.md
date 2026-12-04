@@ -1179,3 +1179,35 @@ Built on `claude/peaceful-maxwell-hw7kjr`. Local emulators, fictional people. De
   - FLY-R4a: faces low in a photo.
   - NOTIF-1 to NOTIF-5. NOTIF-2, lock-screen alerts, waits on push.
 - **Next:** the offline rehearsal on the real export, then switch/rollback steps for Rich's approval. Nothing is published until he approves.
+
+## 27. Video tutorials (2026-12-04)
+- **The quality bar comes from one pilot.** No other video is produced until Rich approves it. Every video:
+  - shows the real phone screen with the page title and the bottom tabs;
+  - outlines the control before it is tapped and shows a ring where the tap lands;
+  - uses fictional bands and demo accounts, with the invitation link blurred;
+  - has captions in a band under the phone (they never cover the app) and as a .vtt file;
+  - passes this test: someone can repeat the task after watching once.
+- **Narration:** Rich chooses between a natural AI voice (Kokoro, made on this machine) and recording it himself (a script with timecodes over the captions-only cut).
+- **Order:** the pilot first; then, once the revised staging screens are approved, the welcome demo; then one-minute tutorials in Rich's order, all reached from Help (VID-1). Private busy-time sharing comes last.
+- The recorders are browser stories, so each video is also a test.
+
+| # | Video | Footage | Narration | Approved |
+|---|---|---|---|---|
+| 0 | Start your band and invite your first musician (pilot) | **v2**, TUT1: starts on Bands, ends on Pat's Mates with Sam | **3 cuts of the same clip:** captions only (+ record-it-yourself script), AI voice af_heart, AI voice am_michael | Waiting for Rich |
+| 1 | Welcome demo (~2 min): Home and the tabs, one gig from booking to telling the band about a change, ends on "create your band" | — | — | Waits for staging approval |
+| 2 | Add a song and find its YouTube recording | — | — | — |
+| 3 | Book a gig | — | — | — |
+| 4 | Band chat and DMs | — | — | — |
+| 5 | Rehearsal proposals | — | — | — |
+| 6 | Your personal calendar | — | — | — |
+| 7 | Build and share a setlist | — | — | — |
+| 8 | Create and share a flyer | Silent footage of an older build (`samples/flyerstory/flyer-tutorial.mp4`); redo to the pilot's standard | — | — |
+| 9 | Album art and YouTube | — | — | — |
+| 10 | Lyrics links | — | — | — |
+| 11 | Member portraits | — | — | — |
+| 12 | Private busy-time sharing (advanced, last) | — | — | — |
+
+- **Superseded:** the first pilot (`samples/beta/start-your-band-tutorial.mp4`, 54 s, captions over the app, no narration). Rich found three problems:
+  - it jumped between screens, so the taps were hard to follow;
+  - it opened with sign-up rather than the Bands screen;
+  - it had no voice option.

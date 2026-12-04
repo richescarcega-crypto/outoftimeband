@@ -28622,7 +28622,19 @@ function _ootListenBandChat(){
     }
     members = JSON.parse(JSON.stringify(st.roster()));
     _ootApplyMemberContacts();
-    try { var _role = _ootMyBandRole(); if(_role) document.body.setAttribute('data-band-role', _role); } catch(e){}
+    try {
+      var _role = _ootMyBandRole();
+      if(_role){
+        var _was = document.body.getAttribute('data-band-role');
+        document.body.setAttribute('data-band-role', _role);
+        // A gig opened before your role arrived was drawn as a member's (no Make flyer, no Add setlist): redraw it.
+        if(_was !== _role && _ootGigOpen){
+          var gm = document.getElementById('gig-detail-modal');
+          var evR = (events || []).find(function(e){ return String(e.id) === String(_ootGigOpen.ev.id); });
+          if(gm && gm.classList.contains('on') && evR && document.querySelector('#gd-body .r366-gig-hero') && !document.querySelector('#gd-body .r366-gig-edit-hero')) _r366OpenGigReadOnly(evR);
+        }
+      }
+    } catch(e){}
     _ootFormerMembers = st.formerRoster ? st.formerRoster() : [];
     // Who can vote changed (joined, left, role changed): redraw every proposal count/badge.
     var rosterSig = members.map(function(m){ return m.id + ':' + m.role; }).join('|');
@@ -31878,7 +31890,7 @@ function _ootOnbChooser(){
   try { last = localStorage.getItem('oot_last_band') || ''; } catch(e){}
   var bands = OOT_ONB.bands || [];
   var card = _ootOnbScreen('choose-band', 'Choose a band',
-    '<p class="onb-muted">You\'re in ' + bands.length + ' bands.</p><div class="onb-bands">' + bands.map(function(b){
+    '<p class="onb-muted">You\'re in ' + bands.length + (bands.length === 1 ? ' band' : ' bands') + '.</p><div class="onb-bands">' + bands.map(function(b){
       return '<button class="onb-band" type="button" data-band="' + _ootOnbEsc(b.bandId) + '"><b>' + _ootOnbEsc(b.name) + '</b><span>' + (b.role === 'owner' ? 'Owner' : b.role === 'admin' ? 'Admin' : 'Member') + (b.bandId === last ? ' · last opened' : '') + '</span></button>';
     }).join('') + '</div>' +
     '<button class="onb-link onb-new" type="button">+ Create another band</button>' +
@@ -32052,7 +32064,7 @@ function _ootOpenInviteSheet(tries){
           return '<div class="inv-row" data-token="' + _ootOnbEsc(i.token) + '" data-state="' + state + '" data-status="' + status + '"><span>' + label + '</span>' +
             (state === 'active' ? '<button type="button" class="onb-link inv-revoke">Cancel invitation</button>' : '') + '</div>';
         }).join('') : '<div class="onb-muted">None yet.</div>') +
-        _ootOnbHelp('Sent it to the wrong person?', 'Tap <b>Cancel link</b>. Nobody can join with it after that, and you can create a new one. Links also stop working after ' + window.OOT_BAND_SETUP.INVITE_DAYS + ' days.') + '</div>';
+        _ootOnbHelp('Sent it to the wrong person?', 'Tap <b>Cancel invitation</b>. Nobody can join with it after that, and you can create a new one. Links also stop working after ' + window.OOT_BAND_SETUP.INVITE_DAYS + ' days.') + '</div>';
       ov.querySelector('.inv-close').onclick = function(){ ov.remove(); };
       var c = ov.querySelector('.inv-create');
       if(c) c.onclick = function(){

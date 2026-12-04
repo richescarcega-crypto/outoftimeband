@@ -1,0 +1,23 @@
+{
+  "title": "Start your band and invite your first musician",
+  "band": "Harbor Street Band",
+  "leader": "Pat Rivera (demo account, already in Fictional Demo Band)",
+  "musician": "Sam Okafor (fictional, new to the app)",
+  "lines": [
+    { "id": "bands",   "who": "pat", "text": "This is Pat's phone. To start a new band, tap Bands at the top." },
+    { "id": "another", "who": "pat", "text": "Tap Create another band." },
+    { "id": "name",    "who": "pat", "text": "Type the band's name, then tap Create." },
+    { "id": "home",    "who": "pat", "text": "The new band opens on Home. The tabs along the bottom take you everywhere." },
+    { "id": "mates",   "who": "pat", "text": "Tap Mates. That's who's in the band." },
+    { "id": "invite",  "who": "pat", "text": "Right now it's just Pat. Tap Invite a musician." },
+    { "id": "create",  "who": "pat", "text": "Say who it's for, then tap Create invitation link." },
+    { "id": "send",    "who": "pat", "text": "Send it by text with Share, or Copy link. We've blurred it here, because anyone with the link can join." },
+    { "id": "card1",   "who": "card", "text": "Now, on Sam's phone." },
+    { "id": "open",    "who": "sam", "text": "Sam taps the link in the text, and sees the invitation." },
+    { "id": "account", "who": "sam", "text": "New to the app, Sam taps Create an account, and fills in name, email and a password." },
+    { "id": "join",    "who": "sam", "text": "Then taps Join to accept." },
+    { "id": "in",      "who": "sam", "text": "Sam is in, and lands on the band's Home." },
+    { "id": "card2",   "who": "card", "text": "Back on Pat's phone." },
+    { "id": "roster",  "who": "pat", "text": "Sam now shows up on Mates. Invite the rest of the band the same way." }
+  ]
+}
