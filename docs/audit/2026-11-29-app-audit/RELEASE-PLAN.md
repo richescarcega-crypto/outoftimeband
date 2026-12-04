@@ -106,7 +106,7 @@ Phones that used r968 show "Welcome back, <name>" and open nothing until the mus
 | 1 | ✅ Build the guarded live copy, live recovery report, production rules, publish step and switch-over dry run; full suite | Claude | No |
 | 2 | Deploy the new candidate to staging | Rich | **Yes** |
 | 3 | Phone retest on staging (§2 list) | Rich | No (phone) |
-| 4 | Rerun the offline rehearsal on the real export with the final candidate (`Problems: 0`) | Rich | **Yes** |
+| 4 | Rerun the offline rehearsal on the real export with the final candidate (`Problems: 0`). One PowerShell block, tested commit `cda7a37`: REHEARSAL-2026-12-04.md | Rich | **Yes** |
 | 5 | Production Firebase: turn on Email/Password sign-in; add `richescarcega-crypto.github.io` to Authorized domains. Optional: a YouTube Data API key; push setup | Rich | Console (desktop easier) |
 | 6 | Create the write key for the live copy (and delete it after) | Rich | **Yes** |
 | 7 | Switch-over day, in order: announce the freeze → lock r968 → final export → verify → dry-run the copy → confirm → live copy → publish the new app → invite | Rich (with Claude's checklist) | **Yes** |
