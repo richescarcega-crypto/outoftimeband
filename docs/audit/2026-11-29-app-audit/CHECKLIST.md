@@ -2786,3 +2786,4 @@ Shortcuts in the proofs (named, per CLAUDE.md): emulator accounts; YouTube searc
     - FL-S1 screenshots of every thumbnail, the large preview and the export, for a new flyer and a saved one.
 - [x] **FL-S2 Style panel's big green Done.** Now a compact **Done** in the panel header that returns to the flyer editor. **Save flyer** stays the one action that saves a version.
   - **Proof:** FK1 (Done reachable with the keyboard up), and the journeys' flyer steps.
+- [x] **SP1 drag flake (full suite on e6e276c).** The reorder drag in SP1 timed out once under full-suite load. It passed 3 of 3 alone, and this pass doesn't touch reordering. `dragSong` now retries once with a slow, step-by-step drag, and still fails unless the order changes.

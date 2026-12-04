@@ -116,11 +116,24 @@ export async function editorSongIds(page) {
 
 export async function dragSong(page, fromIndex, toIndex) {
   const before = await editorSongIds(page);
-  await page.locator('#ssl .sr .grip').nth(fromIndex).dragTo(page.locator('#ssl .sr').nth(toIndex));
-  await page.waitForFunction((b) => {
+  const moved = (t) => page.waitForFunction((b) => {
     const now = Array.from(document.querySelectorAll('#ssl .sr')).map((r) => r.getAttribute('data-song-id'));
     return now.join('|') !== b.join('|');
-  }, before, { timeout: 5000 });
+  }, before, { timeout: t }).then(() => true, () => false);
+  await page.locator('#ssl .sr .grip').nth(fromIndex).dragTo(page.locator('#ssl .sr').nth(toIndex));
+  if (!(await moved(5000))) {
+    // Under a loaded machine Playwright's one-step drag can drop before the row has picked up: drag again,
+    // slowly, the way a finger moves. The order must still change, or the test fails.
+    const g = await page.locator('#ssl .sr .grip').nth(fromIndex).boundingBox();
+    const t = await page.locator('#ssl .sr').nth(toIndex).boundingBox();
+    await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(150);
+    await page.mouse.move(t.x + t.width / 2, t.y + t.height / 2, { steps: 20 });
+    await page.waitForTimeout(150);
+    await page.mouse.up();
+    if (!(await moved(5000))) throw new Error('dragSong: the order did not change after two drags');
+  }
   return editorSongIds(page);
 }
 
