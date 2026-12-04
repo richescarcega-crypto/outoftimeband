@@ -61,7 +61,7 @@ const oneRow = (page) => page.evaluate(() => {
   const list = document.querySelector('#cal-agenda .ag-list').getBoundingClientRect();
   const mid = (r) => r.top + r.height / 2;
   return { sameRow: els.every((r) => Math.abs(mid(r) - mid(els[0])) < 4), aboveList: els.every((r) => r.bottom <= list.top + 1), inView: els.every((r) => r.left >= 0 && r.right <= innerWidth),
-    labelFits: (() => { const l = document.querySelector('#cal-agenda .ag-filter-l'); const r = document.createRange(); r.selectNodeContents(l); return r.getBoundingClientRect().width <= l.clientWidth + 0.5; })() };
+    labelFits: (() => { const f = document.querySelector('#cal-agenda .ag-filter').getBoundingClientRect(); const n = document.querySelector('#cal-agenda .ag-filter-note'); return f.width >= 44 && f.height >= 44 && (!n || n.getBoundingClientRect().right <= innerWidth); })() };
 });
 
 test('AG1 Agenda: one Filter button above the list (Filter / Rehearsals / Gigs + Rehearsals / N event types), a bottom panel (Show events, Show all types, × and Back dismiss), the selection and scroll survive opening an event; Share band schedule in Calendar ⋮ shares the selected band events, never personal ones; the same ticket and microphone in Month, Agenda, day details and the key; at larger text too', async () => {
@@ -210,7 +210,7 @@ test('AG1 Agenda: one Filter button above the list (Filter / Rehearsals / Gigs +
   const st = await agendaFilterState(big.page);
   await big.page.waitForTimeout(600);
   const fit = await oneRow(big.page);
-  const directlyAbove = await big.page.evaluate(() => { const f = document.querySelector('#cal-agenda .ag-filter').getBoundingClientRect(); const l = document.querySelector('#cal-agenda .ag-list').getBoundingClientRect(); return l.top - f.bottom; });
+  const directlyAbove = await big.page.evaluate(() => { const f = (document.querySelector('#cal-agenda .ag-filter-note') || document.querySelector('#cal-agenda .ag-filter')).getBoundingClientRect(); const l = document.querySelector('#cal-agenda .ag-list').getBoundingClientRect(); return l.top - f.bottom; });
   assert.ok(st.label === 'Gigs + Rehearsals' || st.label === '2 event types', st.label);
   // Larger text: Upcoming / Past and + Event share a line; the one Filter button runs full width right above the list.
   assert.deepEqual({ aboveList: fit.aboveList, inView: fit.inView, labelFits: fit.labelFits }, { aboveList: true, inView: true, labelFits: true }, 'at larger text: the label fits');

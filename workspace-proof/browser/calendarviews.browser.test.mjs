@@ -188,11 +188,11 @@ test('CV1 Rich’s walkthrough: a private noon–2 PM appointment on a rehearsal
   await J.openTab(page, 'cal', '#calendar-hero');
   assert.equal(await page.getAttribute('#cal-viewseg button[data-v="agenda"]', 'aria-pressed'), 'true', 'the last view used');
   // Past: yesterday's gig, reachable and tappable.
-  await page.click('#cal-agenda .ag-scope button[data-v="past"]');
+  await page.selectOption('#cal-agenda .ag-scope', 'past');
   await page.waitForSelector('#cal-agenda .ag-row');
   L = await lastRowReachable(page);
   assert.ok(L.inList && L.aboveBars && L.tappable && /Yesterday Brunch/.test(L.text), 'Past: ' + JSON.stringify(L));
-  await page.click('#cal-agenda .ag-scope button[data-v="up"]');
+  await page.selectOption('#cal-agenda .ag-scope', 'up');
   // Agenda's one menu action is a direct button now: Share band schedule.
   await shareSchedule(page);
   await page.waitForSelector('#oot-schedshare .ss-ics');
@@ -201,12 +201,12 @@ test('CV1 Rich’s walkthrough: a private noon–2 PM appointment on a rehearsal
   // Larger text: Upcoming and Past, the final row still in view and tappable.
   await page.setViewportSize(BIG); await page.waitForTimeout(800);
   await J.openTab(page, 'cal', '#calendar-hero');
-  await page.click('#cal-agenda .ag-scope button[data-v="up"]');
+  await page.selectOption('#cal-agenda .ag-scope', 'up');
   await scrollAgendaToEnd(page);
   L = await lastRowReachable(page);
   assert.ok(L.inList && L.aboveBars && L.tappable && /The Last One/.test(L.text), 'larger text, Upcoming: ' + JSON.stringify(L));
   await shot(page, 'cv1-agenda-end-larger-text');
-  await page.click('#cal-agenda .ag-scope button[data-v="past"]');
+  await page.selectOption('#cal-agenda .ag-scope', 'past');
   L = await lastRowReachable(page);
   assert.ok(L.inList && L.aboveBars && L.tappable, 'larger text, Past: ' + JSON.stringify(L));
   await page.setViewportSize(CTX.viewport);
@@ -229,7 +229,7 @@ test('CV1 Rich’s walkthrough: a private noon–2 PM appointment on a rehearsal
 
   // Delete from Agenda: gone from both views.
   await J.openTab(page, 'cal', '#calendar-hero');
-  await page.click('#cal-agenda .ag-scope button[data-v="up"]');
+  await page.selectOption('#cal-agenda .ag-scope', 'up');
   await page.locator('#cal-agenda .ag-list').evaluate((el) => { el.scrollTop = 0; });
   await page.locator('#cal-agenda .ag-row', { hasText: 'Dentist' }).click();
   await page.click('#oot-personal .ps-delete');

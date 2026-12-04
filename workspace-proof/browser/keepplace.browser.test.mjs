@@ -63,7 +63,7 @@ const where = (page) => page.evaluate(() => {   // PROBE (read-only)
   return {
     tab: (document.querySelector('.sc.on') || {}).id || '',
     view: (document.querySelector('#cal-viewseg button[aria-pressed="true"]') || {}).getAttribute ? document.querySelector('#cal-viewseg button[aria-pressed="true"]').getAttribute('data-v') : '',
-    past: (document.querySelector('#cal-agenda .ag-scope button[data-v="past"]') || { getAttribute: () => '' }).getAttribute('aria-pressed'),
+    past: String(((document.querySelector('#cal-agenda .ag-scope') || {}).value) === 'past'),
     scroll: list ? Math.round(list.scrollTop) : -1,
     firstInView: firstInView ? firstInView.innerText.replace(/\s+/g, ' ').trim().slice(0, 60) : '',
     details: gd ? gd.innerText.replace(/\s+/g, ' ').trim().slice(0, 80) : ''
@@ -90,7 +90,7 @@ test('KP1 switching away and back keeps the place: Calendar → Agenda → Past,
   // Calendar → Agenda → Past, scrolled down to an older gig.
   await J.openTab(page, 'cal', '#calendar-hero');
   if (await page.locator('#cal-viewseg button[data-v="agenda"][aria-pressed="false"]').count()) await page.click('#cal-viewseg button[data-v="agenda"]');
-  await page.click('#cal-agenda .ag-scope button[data-v="past"]');
+  await page.selectOption('#cal-agenda .ag-scope', 'past');
   await page.waitForFunction(() => document.querySelectorAll('#cal-agenda .ag-row').length >= 20, null, { timeout: 15000 });
   await page.locator('#cal-agenda .ag-row', { hasText: 'Past Show 12' }).first().scrollIntoViewIfNeeded();
   await page.locator('#cal-agenda .ag-list').evaluate((l) => { l.scrollTop += 0; });
@@ -113,6 +113,8 @@ test('KP1 switching away and back keeps the place: Calendar → Agenda → Past,
   // An open gig stays open.
   await page.locator('#cal-agenda .ag-row', { hasText: 'Past Show 12' }).first().click();
   await page.waitForSelector('#gig-detail-modal.on', { timeout: 10000 });
+  // The Flyer button settles (FLYER → MAKE FLYER) once the band's flyer state is read: compare after that.
+  await page.waitForFunction(() => /MAKE|VIEW|UPDATE/.test((document.querySelector('#gig-detail-modal.on #r366-gig-flyer .oot-flyer-label') || {}).textContent || ''), null, { timeout: 10000 });
   const opened = (await where(page)).details;
   assert.match(opened, /Past Show 12/);
   await blurFocus(page);

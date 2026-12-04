@@ -287,7 +287,7 @@ export async function agendaFilter(page, keys) {
 }
 /** What the Agenda filter button says, and whether a filter is on (gold outline). */
 export async function agendaFilterState(page) {
-  return page.evaluate(() => ({ label: document.querySelector('#cal-agenda .ag-filter-l').textContent, active: document.querySelector('#cal-agenda .ag-filter').getAttribute('data-active') === 'true' }));
+  return page.evaluate(() => ({ label: document.querySelector('#cal-agenda .ag-filter').getAttribute('data-full'), active: document.querySelector('#cal-agenda .ag-filter').getAttribute('data-active') === 'true' }));
 }
 /** Calendar ⋮ → Share band schedule. */
 export async function shareSchedule(page) {

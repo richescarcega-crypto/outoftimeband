@@ -2715,3 +2715,74 @@ Proofs: GR1 (`galaxyreview`), FI1 (`flyerimport`), HK1 (`homelinks`), BF-U8, and
   - **Gets stuck:** nobody, but it is the first screen in every tutorial.
   - **Fix:** place the bubble in clear space, or hide that text while the bubble is up.
   - **Proof:** a screenshot check that the two boxes don't intersect.
+
+## Rich's Galaxy test of 33e88ad: Agenda, Add Song, song timing, flyer Style (2026-12-04)
+
+Shortcuts in the proofs (named, per CLAUDE.md): emulator accounts; YouTube search, oEmbed and video lengths answered by the tests (page.route), sometimes slowly or failing on purpose; the search key injected (addInitScript) as a deploy configures it; ST1 replaces the trip to YouTube with a page reload (`_openExternalUrl` stubbed through `page.evaluate`), the way Android drops a backgrounded tab.
+
+- [x] **AG-T1 Agenda toolbar.** Upcoming/Past was two pills, and the Filter button carried a label that wrapped on a Galaxy.
+  - **Fix:**
+    - One compact **Upcoming ▾** selector.
+    - A 44 px round funnel with its own name ("Filter event types: showing all" / "(on): showing Rehearsals") and a gold dot while narrowing.
+    - A "Showing Rehearsals only · Show all" line under the toolbar while a filter is on.
+  - **Proof:** AG1, CV1, KP1, SS1.
+- [x] **AG-T2 Ready to confirm sat in the toolbar, away from the proposal.**
+  - **Fix:**
+    - The bar keeps only "Vote needed". Calendar ⋮ gets a green dot, says "N ready to confirm" in its name and on Rehearsal proposals, and opens at the first ready proposal.
+    - That proposal shows "✓ Ready to confirm · Everyone has answered…" beside its dates and answers, with Confirm rehearsal drawn solid.
+    - New rehearsal proposal and history are unchanged.
+  - **Gets stuck without it:** a bandleader who saw "Ready to confirm" but had to find which proposal.
+  - **Proof:** GR1 step 7, IX1 b), RF1.
+- [x] **AS-1 Add Song search.**
+  - **The gap:**
+    - six results with no way to see more;
+    - the query and results lost after Listen on YouTube;
+    - the chosen recording far down the form;
+    - a large Save at the bottom, hidden by the keyboard.
+  - **Fix:**
+    - eight results with their lengths, plus **More results** (next page, no duplicates) and a tip to refine the words;
+    - Paste a YouTube link kept;
+    - the chosen recording at the top with **Change recording** (back to the same query and results) and ▶ Listen;
+    - the draft (query, results, place in the list, fields) kept for 30 minutes in the tab's session storage, and Add Song reopened as it was when the phone reloads the app on the way back;
+    - one compact **Save** in the editor header ("Save new song" / "Save changes to this song" to screen readers).
+  - **Proof:** ST1 steps 2 and 7, GR1 step 2, MW1, CL1.
+- [x] **AS-2 (found by ST1 while building this): the new header Save sat under the editor's ✕.** Every button in that header was pinned to the top-right corner, so a tap on Save closed the song instead. Save now sits beside ✕ (and left of ⋮ when that shows). **Proof:** ST1 taps the centre of each button and checks that it reaches that button; MW1 saves through it.
+- Before/after sheets at 412 px and the ST1 screens: `samples/galaxy-33e88ad/`.
+- [x] **TM-1 Song length when picking a recording.**
+  - **The gap:** the length request already existed, but a failure left Duration blank with no word.
+  - **Fix:**
+    - On select or paste, Duration fills in minutes:seconds and the line under it says "Recording length · 4:12 · edit it if your arrangement differs".
+    - A length typed first is kept ("your 5:00 is kept · Use 3:30").
+    - Save pressed before the length arrives waits for it, up to 5 s ("Saving…").
+    - A failure says "Couldn't get the recording length. Retry or type it."
+    - The same line appears when a link is pasted into an existing song's YouTube field.
+  - **Proof:** ST1 steps 2–5: selection → 4:12 → saved → reopened → setlist total changes from "1 song · lengths needed" to "2 songs · 4 min known · 1 untimed".
+- [x] **TM-2 One "Find missing times" instead of "+ Length" on every row.**
+  - **Fix:**
+    - Untimed rows say "no time".
+    - The open setlist has one bar: "N songs without a time · ⏱ Find missing times".
+    - It looks up every linked recording in one request and saves what it finds to the songs.
+    - It reports "Found X of N … M still need a time", with the found times and, for each song left, the reason (no recording linked, not in Songs, couldn't reach YouTube) plus Open song / Type time.
+    - The total keeps counting the missing ones as untimed.
+  - **Proof:** ST1 step 6 (found 1 of 2, total 4 → 9 min known), GR1 step 4 (Type time).
+- [ ] **TM-3 BPM: no dependable source; left blank and editable.**
+  - **What was checked:**
+    - YouTube's API has no tempo or ISRC, and its terms forbid analysing the audio.
+    - Spotify's audio-features endpoint has been closed to new apps since 27 Nov 2024.
+    - Deezer's track record has a `bpm`, but it is often 0 or wrong, the API sends no CORS headers (a server would be needed) and its terms for this use are unclear.
+    - GetSongBPM needs a key and a backlink, and matches on title and artist only.
+    - AcousticBrainz is shut down.
+  - **Decision:** BPM stays blank unless the musician types it.
+  - **If revisited:** suggest a value only when artist and title match a single candidate whose duration is within ±2 s of the linked recording and whose bpm is 50–220. Label it "suggested", offer ×2 / ÷2, and never overwrite a typed value.
+  - **Gets stuck:** nobody; a drummer types it once.
+- [x] **FL-S1 White corners around the round logo in some flyer styles.**
+  - **Cause:** the band's saved logo (Out of Time's round emblem) was cropped slightly into its circle, as earlier builds' reframing could leave it.
+    - With the circle running off every edge, the check for a plain background around the emblem failed, so the flyer drew the whole square.
+    - The white corners showed on the dark styles (Club stage, Venue marquee) and blended into light ones, so only some previews looked wrong. The large preview and the export used the same drawing, so they matched the thumbnails.
+  - **Fix:** a round emblem whose circle runs off the edges is recognised by its corners (all plain white or clear) and drawn as a clean circle. Wordmarks keep their shape. "Original shape" still draws the file as is.
+  - **Proof:**
+    - BF-U7 (tight crop on white, on clear; a full square stays square);
+    - Logo.png cropped 1–5 %, re-saved as JPEG, shrunk and offset all read as round; the wide wordmark and the transparent wordmark keep their shape;
+    - FL-S1 screenshots of every thumbnail, the large preview and the export, for a new flyer and a saved one.
+- [x] **FL-S2 Style panel's big green Done.** Now a compact **Done** in the panel header that returns to the flyer editor. **Save flyer** stays the one action that saves a version.
+  - **Proof:** FK1 (Done reachable with the keyboard up), and the journeys' flyer steps.

@@ -147,6 +147,15 @@ test('BF-U7 logo artwork: a round emblem on white, on a dark checkerboard or tra
   assert.ok(word.w / word.h * (W / H) > 6, 'trimmed to its own wide shape');
   const square = F.logoArtwork(logoPixels(N, N, () => [255, 255, 255, 255], (x, y) => (x > 20 && x < 140 && y > 20 && y < 140 ? BLUE : null)), N, N);
   assert.equal(square.round, false, 'a square badge is not cut into a circle');
+  // Rich's staging logo: the round emblem cropped a little into its circle, so the circle runs off all four edges
+  // and only the corners are white. Still a clean circle (white corners were showing on the dark flyer styles).
+  const tight = F.logoArtwork(logoPixels(N, N, () => [255, 255, 255, 255], disc(N, N, 86, BLUE)), N, N);
+  assert.equal(tight.round, true, 'a circle cropped past the edges, white corners: a clean circle');
+  assert.ok(Math.abs(tight.cx - 0.5) < 0.02 && Math.abs(tight.w - 1) < 0.02, 'the image\'s inscribed circle');
+  const tightClear = F.logoArtwork(logoPixels(N, N, () => [0, 0, 0, 0], disc(N, N, 86, BLUE)), N, N);
+  assert.equal(tightClear.round, true, 'the same with clear corners');
+  const fullSquare = F.logoArtwork(logoPixels(N, N, () => [255, 255, 255, 255], (x, y) => BLUE), N, N);
+  assert.ok(!fullSquare.round, 'a square that fills its image is not cut into a circle');
   const none = F.logoArtwork(logoPixels(N, N, () => [0, 0, 0, 0], () => null), N, N);
   assert.equal(none.empty, true);
   const photo = F.logoArtwork(logoPixels(N, N, (x, y) => [x, y, (x * y) % 255, 255], () => null), N, N);

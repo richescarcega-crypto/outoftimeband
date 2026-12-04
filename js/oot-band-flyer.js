@@ -312,6 +312,21 @@
    * on any plain square is found and drawn as a circle, never as a square "sticker". -> { background, round, x, y, w, h,
    * cx, cy } as shares of the image, or { background:false } (artwork to the edges: drawn as it is).
    */
+  /**
+   * A round emblem cropped so tightly that the circle runs off the edges (a reframed or trimmed upload): the border
+   * isn't mostly background, but all four corners are plain white or clear and a ring just inside the edges is
+   * artwork. It is the image's inscribed circle.
+   */
+  function roundCropped(px, w, h) {
+    if (Math.abs(w / h - 1) > 0.06) return null;
+    var plain = function (p) { var mn = Math.min(p[0], p[1], p[2]), mx = Math.max(p[0], p[1], p[2]); return p[3] < 24 || (mn >= 175 && mx - mn <= 22); };
+    var at = function (fx, fy) { return px(Math.min(w - 1, Math.max(0, Math.round(fx * (w - 1)))), Math.min(h - 1, Math.max(0, Math.round(fy * (h - 1))))); };
+    var corners = [[0.02, 0.02], [0.98, 0.02], [0.02, 0.98], [0.98, 0.98], [0.06, 0.06], [0.94, 0.06], [0.06, 0.94], [0.94, 0.94]];
+    if (!corners.every(function (c) { return plain(at(c[0], c[1])); })) return null;
+    var ring = 0;
+    for (var a = 0; a < 24; a++) { var ang = a / 24 * Math.PI * 2; if (!plain(at(0.5 + Math.cos(ang) * 0.44, 0.5 + Math.sin(ang) * 0.44))) ring++; }
+    return ring >= 21 ? { background: true, round: true, x: 0, y: 0, w: 1, h: 1, cx: 0.5, cy: 0.5 } : null;
+  }
   function logoArtwork(d, w, h) {
     var px = function (x, y) { var i = (y * w + x) * 4; return [d[i], d[i + 1], d[i + 2], d[i + 3]]; };
     var border = [], x, y;
@@ -330,7 +345,7 @@
         if (hi - lo <= 14 && Math.abs(lum - mlum) <= 40) return true;   // a plain or checkered grey/black square
         return Math.abs(p[0] - med[0]) + Math.abs(p[1] - med[1]) + Math.abs(p[2] - med[2]) <= 36;
       };
-      if (border.filter(near).length / border.length < 0.8) return { background: false };
+      if (border.filter(near).length / border.length < 0.8) return roundCropped(px, w, h) || { background: false };
       bgAt = function (x, y) { return near(px(x, y)); };
     }
     var cols = [], rows = [];

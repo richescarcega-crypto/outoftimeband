@@ -1216,3 +1216,18 @@ Built on `claude/peaceful-maxwell-hw7kjr`. Local emulators, fictional people. De
   - it jumped between screens, so the taps were hard to follow;
   - it opened with sign-up rather than the Bands screen;
   - it had no voice option.
+
+## 28. Rich's Galaxy test of 33e88ad (2026-12-04)
+
+- **Agenda:** a compact Upcoming ▾ selector and a round funnel with a dot. Ready to confirm now sits on the proposal itself, flagged by a dot on Calendar ⋮.
+- **Add Song:**
+  - More results;
+  - the search kept across Change recording and a trip to YouTube;
+  - the chosen recording at the top;
+  - one header Save.
+- **Song timing:**
+  - Picking or pasting a recording fills its minutes and seconds (kept if typed by hand; Save waits; Retry on failure).
+  - One Find missing times per setlist.
+  - **BPM:** stays manual. No dependable source; see TM-3 in the CHECKLIST for the conditions under which a suggestion could be added.
+- **Flyer Style panel:** round logos cropped past their edges no longer show white corners. Done moved to the panel header.
+- **Video and release:** unchanged. Pilot v3 (Voice A) awaits Rich's verdict; publishing waits for staging approval.

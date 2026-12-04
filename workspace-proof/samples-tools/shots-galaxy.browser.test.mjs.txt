@@ -1,0 +1,127 @@
+// Before/after screenshots at Galaxy width (412 CSS px) for Rich's 33e88ad review. Runs unchanged on both builds.
+// Shortcuts: emulator accounts; YouTube answered by page.route with an injected key; the saved flyer's export is read
+// with page.evaluate to write it to a file. Everything else is tapping.
+import { test, before, after } from 'node:test';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { startTestAppServer } from './test-app-server.mjs';
+import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
+import { configureHarness, waitForToast } from './app-page.mjs';
+import { journeys } from './journeys.mjs';
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+let testEnv, server, browser;
+const J = journeys(() => server);
+const OUT = process.env.SHOT_OUT, LOGO = process.env.SHOT_LOGO;
+const CTX = { viewport: { width: 412, height: 860 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+before(async () => { fs.mkdirSync(OUT, { recursive: true }); testEnv = await initTestEnv(); server = await startTestAppServer({ projectId: PROJECT_ID, firestorePort: FIRESTORE.port, authPort: AUTH.port }); browser = await chromium.launch(); configureHarness({ browser, origin: server.origin }); });
+after(async () => { await browser?.close(); await server?.close(); await testEnv?.cleanup(); });
+const shot = async (page, name) => { await page.evaluate(() => { for (const id of ['app-toast', 'app-banner']) { const t = document.getElementById(id); if (t) t.style.display = 'none'; } }); await page.waitForTimeout(500); await page.screenshot({ path: path.join(OUT, name + '.png') }); };
+const vid = (n) => ('Tide' + String(n).padStart(3, '0') + 'xyzw').slice(0, 11);
+const TITLES = ['Mira Holt - Harbor Lights (Official Audio)', 'Mira Holt - Harbor Lights (Live at the Pier)', 'Harbor Lights - Mira Holt (Acoustic)', 'Mira Holt - Harbor Lights (Lyric Video)', 'Harbor Lights (cover)', 'Mira Holt Harbor Lights 2019', 'Harbor Lights karaoke', 'Harbor Lights - drum cover'];
+async function fakeYouTube(page) {
+  await page.route('https://www.googleapis.com/youtube/v3/search**', (route) => route.fulfill({ json: { nextPageToken: 'P2', items: TITLES.map((t, i) => ({ id: { videoId: vid(i + 1) }, snippet: { title: t, channelTitle: i ? 'fan channel ' + i : 'Mira Holt', thumbnails: { medium: { url: 'https://i.ytimg.com/vi/' + vid(i + 1) + '/mqdefault.jpg' } } } })) } }));
+  await page.route('https://www.googleapis.com/youtube/v3/videos**', (route) => { const ids = new URL(route.request().url()).searchParams.get('id').split(','); route.fulfill({ json: { items: ids.map((id, i) => ({ id, contentDetails: { duration: id === vid(1) ? 'PT4M12S' : 'PT3M' + (20 + i) + 'S' } })) } }); });
+  await page.route('https://www.youtube.com/oembed**', (route) => route.fulfill({ json: { title: TITLES[0], author_name: 'Mira Holt' } }));
+  await page.route('https://i.ytimg.com/**', (route) => route.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect width="320" height="180" fill="#2a3a55"/><circle cx="160" cy="90" r="40" fill="#5577aa"/></svg>' }));
+}
+async function openFlyer(page) {
+  await J.openTab(page, 'cal', '#sc-cal .dc'); await J.toMonth(page, 0);
+  if (await page.locator('#cal-viewseg button[data-v="month"][aria-pressed="false"]').count()) await page.click('#cal-viewseg button[data-v="month"]');
+  await page.locator('#sc-cal .dc', { has: page.locator('.dn', { hasText: /^7$/ }) }).first().click();
+  await page.waitForSelector('#cal-drawer .cal-event-detail-card', { state: 'visible' });
+  await page.locator('#cal-drawer .cal-event-detail-card .cal-event-title').first().click();
+  await page.waitForSelector('#gig-detail-modal.on #r366-gig-flyer');
+  await page.waitForTimeout(800);
+  await page.click('#r366-gig-flyer');
+  await page.waitForSelector('#oot-flyer .fly-canvas, #oot-flyer[data-view="saved"] .fly-saved-img');
+  await page.waitForTimeout(1500);
+}
+async function styleShot(page, name) {
+  await page.click('#oot-flyer .fly-tool[data-tool="style"]');
+  await page.waitForFunction(() => Array.from(document.querySelectorAll('#oot-flyer-panel .flp-thumb')).every((c) => c.width === 216), null, { timeout: 15000 });
+  await shot(page, name);
+  for (const c of await page.$$('#oot-flyer-panel .fly-style')) { const d = await c.getAttribute('data-design'); await c.screenshot({ path: path.join(OUT, name + '-thumb-' + d + '.png') }); }
+}
+test('shots', async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const rich = await J.phone('SH-rich', [], null, CTX);
+  await rich.ctx.addInitScript(() => { window.OOT_YT_SEARCH_KEY = 'test-key'; });
+  const page = rich.page; await fakeYouTube(page);
+  page.on('dialog', (d) => d.dismiss().catch(() => {}));
+  await J.startBand(rich, 'Rich', 'rich@example.test', 'Out of Time Preview');
+  // The logo, uploaded as it was saved on staging (the round emblem, cropped a little into its circle).
+  await J.openTab(page, 'home', '#oot-home-logo');
+  await page.click('#oot-home-logo .oot-logo-add, #oot-home-logo .oot-logo-edit');
+  await page.waitForSelector('#oot-media .med-file-any', { state: 'attached' });
+  await page.setInputFiles('#oot-media .med-file-any', LOGO);
+  await page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+  await page.click('#oot-media .med-shape[data-v="original"]').catch(() => {});
+  await page.click('#oot-media .med-save');
+  await waitForToast(page, (t) => t.text === 'Band logo saved');
+  await J.addGig(page, { months: 0, day: 7, name: 'Sunday Social', venue: 'Fictional Hall', street: '418 Marigold Street', city: 'Fairview', settime: '8' });
+  await J.addGig(page, { months: 0, day: 19, name: 'Holiday Bash', venue: 'Harbor Lights Supper Club', settime: '9' });
+  // A rehearsal proposal Rich alone has answered: ready to confirm.
+  await J.openTab(page, 'cal', '#calendar-hero');
+  await page.click('#cal-viewbar .cal-more');
+  await page.click('#cal-more-menu [data-k="newprop"]');
+  await page.waitForSelector('#reh-sheet .reh-field-title');
+  await page.fill('#reh-sheet .reh-field-title', 'Run-through');
+  const d = new Date(); d.setDate(d.getDate() + 6);
+  await page.locator('#reh-sheet .reh-date-row').first().locator('.reh-date').fill(d.toISOString().slice(0, 10));
+  await page.click('#reh-sheet .reh-save-proposal');
+  await waitForToast(page, (t) => t.text.includes('Proposal posted'));
+  if (await page.locator('#proposals-list .r828-proposal-close-btn').isVisible().catch(() => false)) await page.click('#proposals-list .r828-proposal-close-btn');
+  if (await page.locator('#reh-sheet').count()) await page.click('#reh-sheet button[aria-label="Close"]');
+  await J.openTab(page, 'cal', '#calendar-hero');
+  if (await page.locator('#cal-viewseg button[data-v="agenda"][aria-pressed="false"]').count()) await page.click('#cal-viewseg button[data-v="agenda"]');
+  await page.waitForSelector('#cal-agenda .ag-list');
+  await page.waitForTimeout(1500);
+  await shot(page, '1-agenda');
+  // Ready to confirm, where it is now (after) — on the before build this opens the proposals list from ⋮.
+  await page.click('#cal-viewbar .cal-more');
+  await page.waitForTimeout(400);
+  await shot(page, '1b-calendar-menu');
+  await page.click('#cal-more-menu [data-k="proposals"]');
+  await page.waitForTimeout(1200);
+  await shot(page, '1c-proposals');
+  if (await page.locator('#proposals-list .r828-proposal-close-btn').isVisible().catch(() => false)) await page.click('#proposals-list .r828-proposal-close-btn');
+  // Add Song, after selecting a recording.
+  await J.openTab(page, 'songs', '#songs-menu-btn');
+  await page.click('#songs-menu-btn');
+  await page.locator('.songs-sheet-btn', { hasText: 'Add New Song' }).first().click();
+  await page.waitForSelector('#si-find .af-q');
+  await page.fill('#si-find .af-q', 'Mira Holt Harbor Lights');
+  await page.click('#si-find .af-go');
+  await page.waitForSelector('#si-find .af-result, #si-find .sg-result');
+  await page.waitForTimeout(800);
+  await shot(page, '2a-add-song-results');
+  await page.locator('#si-find .af-result, #si-find .sg-result').first().click();
+  await page.waitForTimeout(1800);
+  await shot(page, '2b-add-song-selected');
+  await page.click('#song-info-modal button[aria-label="Close song details"]');
+  // Flyer Style: a new flyer, then the saved one.
+  await openFlyer(page);
+  await page.locator('#oot-flyer .fly-canvas').screenshot({ path: path.join(OUT, '3a-new-large-preview.png') });
+  await styleShot(page, '3b-new-style');
+  await page.click('#oot-flyer-panel .flp-done');
+  await page.click('#oot-flyer .fly-save');
+  await waitForToast(page, (t) => t.text === 'Flyer saved');
+  await page.waitForSelector('#oot-flyer[data-view="saved"] .fly-saved-img');
+  const exp = await page.evaluate(() => _ootFly.saved.export);
+  fs.writeFileSync(path.join(OUT, '3c-saved-export.jpg'), Buffer.from(exp.split(',')[1], 'base64'));
+  await page.click('#oot-flyer [aria-label="Flyer options"]');
+  await page.click('.fly-edit');
+  await page.waitForSelector('#oot-flyer .fly-canvas');
+  await page.waitForTimeout(1500);
+  await page.locator('#oot-flyer .fly-canvas').screenshot({ path: path.join(OUT, '3d-saved-large-preview.png') });
+  await styleShot(page, '3e-saved-style');
+  for (const k of ['club', 'venue-art']) {
+    await page.click('#oot-flyer-panel .fly-style[data-design="' + k + '"]');
+    await page.waitForFunction((k) => document.querySelector('#oot-flyer .fly-canvas').getAttribute('data-design') === k, k, { timeout: 15000 });
+    await page.waitForTimeout(1200);
+    await page.locator('#oot-flyer .fly-canvas').screenshot({ path: path.join(OUT, '3f-large-' + k + '.png') });
+  }
+  await rich.ctx.close();
+});

@@ -240,7 +240,7 @@ test('CL1 cleanup: the rehearsal day card, Details and the editor; gigs alike; C
   assert.equal(await page.locator('#si-body .sd-summary').count(), 1);
   assert.doesNotMatch(await page.innerText('#si-body'), /Keyboards/, 'no read-only copy of the fields below');
   assert.equal(await page.isVisible('#si-delete-btn'), false, 'no Delete beside Save');
-  assert.equal(await page.innerText('#si-save-btn'), 'Save changes');
+  assert.equal(await page.innerText('#si-save-btn'), 'Save');
   await page.click('#si-more');
   assert.deepEqual(await popItems(page), ['🗑 Delete song…']);
   await page.click('#si-more');

@@ -3,7 +3,7 @@
 // ("Add 4 songs"); Add Song → Find with a pasted YouTube link (the exact link kept, the uploader not taken for the
 // artist, length filled, his own typing kept) and the duplicate warning; two gigs → Setlists' one compact
 // "Needs setlist" row (nearest first, the other on request) → Add setlist with the gig preselected → it clears;
-// partial lengths on the collapsed card and "+ Length" updating the total; the gig details' labeled Flyer and
+// partial lengths on the collapsed card and Find missing times (Type time) updating the total; the gig details' labeled Flyer and
 // Setlist actions with the occasional actions under ⋮; Calendar ⋮ → New rehearsal proposal and, alone in the band,
 // "Ready to confirm"; Month's quiet Next gig shortcut (not in Agenda); a song suggestion in its own view, back to
 // Pending at the new suggestion, the auto-yes explained, Accept into Songs, then History. Then Dana joins:
@@ -113,6 +113,8 @@ test('GR1 Galaxy review: Quick Paste preview, Add Song → Find, needs-setlist r
   await page.click('#si-find .af-go');
   await page.waitForFunction(() => /Valerie \(Live at the Pier\)[\s\S]*Uploaded by festivalfan88/.test((document.querySelector('#si-find .af-preview') || {}).innerText || ''));
   await page.waitForFunction(() => document.getElementById('si-dur').value === '3:45', null, { timeout: 5000 });
+  assert.match(flat(await page.innerText('#si-dur-note')), /^Recording length · 3:45 · edit it if your arrangement differs$/);
+  assert.equal(await page.innerText('#si-find .af-change'), 'Change recording', 'the chosen recording, with a compact Change');
   assert.equal(await page.inputValue('#si-title-edit'), 'Valerie');
   assert.equal(await page.inputValue('#si-artist-edit'), '', 'the uploader is not the artist');
   assert.match(await page.getAttribute('#si-artist-edit', 'placeholder'), /Who recorded it\? \(uploaded by festivalfan88\)/);
@@ -155,7 +157,7 @@ test('GR1 Galaxy review: Quick Paste preview, Add Song → Find, needs-setlist r
   await page.waitForFunction(() => !/November Party · Needs setlist/.test((document.querySelector('#sll .oot-needsl') || {}).innerText || ''), null, { timeout: 8000 });
   assert.match(flat(await page.innerText('#sll .oot-needsl')), /Holiday Bash · Needs setlist/, 'linked: it clears; the next gig moves up');
 
-  // ── 4. Playing time: songs added from Song details; partial lengths, then "+ Length" fills one. ──
+  // ── 4. Playing time: songs added from Song details; partial lengths, then Find missing times → Type time. ──
   for (const t of ['Valerie', 'Harbor Lights', 'Paper Moon Waltz']) {
     const c = await findSong(page, t);
     await c.locator('.song-card-title').click();
@@ -169,9 +171,16 @@ test('GR1 Galaxy review: Quick Paste preview, Add Song → Find, needs-setlist r
   const card = page.locator('#sll .slc', { hasText: 'November Party set' }).first();
   await page.waitForFunction(() => /3 songs · 4 min known · 2 untimed/.test(document.getElementById('sll').innerText), null, { timeout: 8000 });
   await card.click();
-  await page.waitForSelector('.setlist-expanded-panel .sl-addlen');
-  assert.equal(await page.locator('.setlist-expanded-panel .sl-addlen').count(), 2, '+ Length on each untimed song');
-  await page.locator('.setlist-expanded-song', { hasText: 'Harbor Lights' }).locator('.sl-addlen').click();
+  // One "Find missing times" for the setlist (no per-song + Length): neither song has a recording linked, so it
+  // reports both as still needing a time and offers Type time.
+  await page.waitForSelector('.setlist-expanded-panel .sl-findtimes');
+  assert.equal(await page.locator('.setlist-expanded-panel .sl-addlen').count(), 0, 'no + Length on each row');
+  assert.equal(await page.locator('.setlist-expanded-panel .sl-notime').count(), 2, 'the untimed songs say "no time"');
+  assert.match(flat(await page.innerText('.setlist-expanded-panel .sl-findtimes-bar')), /^2 songs without a time/);
+  await page.click('.setlist-expanded-panel .sl-findtimes');
+  await page.waitForSelector('#oot-findtimes .ft-left');
+  assert.match(flat(await page.innerText('#oot-findtimes .ft-sum')), /^Found 0 of 2 from the songs' recordings\. 2 still need a time\.$/);
+  await page.locator('#oot-findtimes .ft-left', { hasText: 'Harbor Lights' }).locator('.ft-type').click();
   await page.fill('#app-prompt-input', '4:10');
   await page.click('#app-prompt-ok');
   await waitForToast(page, (t) => t.text === 'Harbor Lights: 4:10');
@@ -211,13 +220,22 @@ test('GR1 Galaxy review: Quick Paste preview, Add Song → Find, needs-setlist r
   await waitForToast(page, (t) => t.text.includes('Proposal posted'));
   if (await page.locator('#proposals-list .r828-proposal-close-btn').isVisible()) await page.click('#proposals-list .r828-proposal-close-btn');
   if (await page.locator('#reh-sheet').count()) await page.click('#reh-sheet button[aria-label="Close"]');
-  await page.waitForSelector('#cal-viewbar .cal-action[data-kind="confirm"]', { timeout: 10000 });
-  assert.equal(flat(await page.innerText('#cal-viewbar .cal-action')), 'Ready to confirm');
+  // Ready to confirm lives on the proposal itself (beside its dates and answers); ⋮ carries a dot and says so.
+  await page.waitForSelector('#cal-viewbar .cal-more[data-due="1"]', { timeout: 10000 });
+  assert.equal(await page.locator('#cal-viewbar .cal-action').count(), 0, 'no separate Ready to confirm button in the bar');
+  await page.click('#cal-viewbar .cal-more');
+  assert.match(flat(await page.innerText('#cal-more-menu [data-k="proposals"]')), /1 ready to confirm/);
+  await page.click('#cal-more-menu [data-k="proposals"]');
+  const ready = page.locator('#proposals-list .reh-card[data-ready="1"]');
+  await ready.locator('.reh-ready').waitFor();
+  assert.match(flat(await ready.locator('.reh-ready').innerText()), /^✓ Ready to confirm Everyone has answered/);
+  assert.equal(await ready.locator('[data-reh-action="confirm"]').count(), 1, 'Confirm rehearsal on the same proposal');
   await shot(page, 'gr1-f-ready-to-confirm');
-  await page.click('#cal-viewbar .cal-action');
+  await ready.locator('.reh-open-status').first().click();
   await page.waitForSelector('#reh-sheet[data-status-sheet="1"] [data-reh-action="confirm"]');
   assert.match(await page.innerText('#reh-sheet .reh-mine-state'), /^Not confirmed yet · everyone has answered: ready to confirm\.$/, '"you voted" is not "confirmed"');
   await page.click('#reh-sheet button[aria-label="Close"]');
+  if (await page.locator('#proposals-list .r828-proposal-close-btn').isVisible().catch(() => false)) await page.click('#proposals-list .r828-proposal-close-btn');
 
   // ── 8. Suggestions: the pending list first; the form on its own; back at the new suggestion; History. ──
   await songsMenu(page, 'Song suggestions');
@@ -279,7 +297,7 @@ test('GR1 Galaxy review: Quick Paste preview, Add Song → Find, needs-setlist r
     if (await dp.locator('#proposals-list .r828-proposal-close-btn').isVisible().catch(() => false)) await dp.click('#proposals-list .r828-proposal-close-btn');
   }
   await dp.waitForFunction(() => !document.querySelector('#cal-viewbar .cal-action'), null, { timeout: 15000 });
-  await page.waitForSelector('#cal-viewbar .cal-action[data-kind="confirm"][data-n="2"]', { timeout: 15000 });
-  assert.equal(flat(await page.innerText('#cal-viewbar .cal-action')), '2 ready to confirm');
+  await page.waitForSelector('#cal-viewbar .cal-more[data-due="2"]', { timeout: 15000 });
+  assert.equal(await page.locator('#cal-viewbar .cal-action').count(), 0, 'confirming is on the proposals, not a bar button');
   for (const s of [rich, dana]) await s.ctx.close();
 });

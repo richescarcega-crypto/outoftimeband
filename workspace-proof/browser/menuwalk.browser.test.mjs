@@ -53,7 +53,8 @@ async function addSong(page, title) {
   await page.locator('#songs-menu-btn:visible, #song-search-filter-btn:visible').first().click();
   await page.locator('.songs-sheet-btn', { hasText: 'Add New Song' }).first().click();
   await page.waitForSelector('#song-info-modal.on #si-title-edit', { state: 'visible' });
-  assert.equal(await page.innerText('#si-save-btn'), 'Add song');
+  assert.equal(await page.innerText('#si-save-btn'), 'Save');
+  assert.equal(await page.getAttribute('#si-save-btn', 'aria-label'), 'Save new song');
   await page.fill('#si-title-edit', title);
   await page.fill('#si-artist-edit', 'Fictional Fridays');
   await page.click('#si-save-btn');
@@ -97,7 +98,8 @@ test('MW1 Songs, Setlists, Mates and Chat menus as leader and musician: each Add
   await closeSheet(page);
   await addSong(page, 'Throwaway Tune (fictional)');
   await openSongEditor(page, 'Throwaway Tune');
-  assert.equal(await page.innerText('#si-save-btn'), 'Save changes');
+  assert.equal(await page.innerText('#si-save-btn'), 'Save');
+  assert.equal(await page.getAttribute('#si-save-btn', 'aria-label'), 'Save changes to this song');
   assert.equal(await page.isVisible('#si-delete-btn'), false, 'no Delete beside Save');
   await page.fill('#si-key', 'G');
   await page.click('#si-save-btn');

@@ -198,26 +198,29 @@ test('IX1–IX3 interaction pass: ⋮ menus everywhere; Proposal Status → Edit
   assert.equal(await page.locator('#cal-more-menu').count(), 0, 'choosing an item closes the menu');
   assert.equal(await page.locator('#proposals-list .r828-proposal-workspace-head').count(), 1, 'the list opened once');
   await page.tap('#proposals-list .r828-proposal-close-btn');
-  // b) The action button ("Ready to confirm": everyone has answered Bravo) and its neighbouring ⋮: separate touch
-  //    areas, each tap goes to its own control.
-  await page.waitForSelector('#cal-viewbar .cal-action[data-kind="confirm"][data-n="1"]', { timeout: 15000 });
-  assert.equal((await page.innerText('#cal-viewbar .cal-action')).trim(), 'Ready to confirm');
-  const cBox = (await center(page.locator('#cal-viewbar .cal-action'))).box, mBox = (await center(page.locator('#cal-viewbar .cal-more'))).box;
-  const overlap = !(cBox.x + cBox.width <= mBox.x || mBox.x + mBox.width <= cBox.x || cBox.y + cBox.height <= mBox.y || mBox.y + mBox.height <= cBox.y);
-  assert.ok(!overlap, 'action button and ⋮ touch areas don\'t overlap: ' + JSON.stringify({ cBox, mBox }));
-  assert.ok(cBox.width >= 48 && mBox.width >= 48 && cBox.height >= 44, 'both large enough to tap');
-  const gap = mBox.x - (cBox.x + cBox.width);
-  await page.tap('#cal-viewbar .cal-action');   // one proposal ready → its status
+  // b) Ready to confirm (everyone has answered Bravo) isn't a bar button any more: ⋮ carries a dot and its own
+  //    accessible name, and the proposals list puts Ready to confirm on Bravo itself, beside Confirm rehearsal.
+  await page.waitForSelector('#cal-viewbar .cal-more[data-due="1"]', { timeout: 15000 });
+  assert.equal(await page.locator('#cal-viewbar .cal-action').count(), 0, 'no action button for confirming');
+  assert.match(await page.getAttribute('#cal-viewbar .cal-more', 'aria-label'), /ready to confirm/);
+  const mBox = (await center(page.locator('#cal-viewbar .cal-more'))).box;
+  assert.ok(mBox.width >= 44 && mBox.height >= 44, 'the ⋮ is large enough to tap');
+  await page.tap('#cal-viewbar .cal-more');
+  await page.tap('#cal-more-menu [data-k="proposals"]');
+  await page.waitForSelector('#proposals-list .reh-card[data-ready="1"] .reh-ready');
+  assert.match(await page.innerText('#proposals-list .reh-card[data-ready="1"] .reh-title'), /Bravo Session/);
+  await page.locator('#proposals-list .reh-card[data-ready="1"] .reh-open-status').first().tap();
   await page.waitForSelector('#reh-sheet[data-status-sheet="1"] [data-reh-action="confirm"]');
   assert.match(await page.innerText('#reh-sheet .reh-card .reh-title'), /Bravo Session/);
-  assert.equal(await page.locator('#cal-more-menu').count(), 0, 'tapping the action button didn\'t open ⋮');
+  assert.equal(await page.locator('#cal-more-menu').count(), 0, 'choosing an item closed ⋮');
   await page.tap('#reh-sheet button[aria-label="Close"]');
+  if (await page.locator('#proposals-list .r828-proposal-close-btn').isVisible().catch(() => false)) await page.tap('#proposals-list .r828-proposal-close-btn');
   await page.tap('#cal-viewbar .cal-more');
   assert.ok(await page.isVisible('#cal-more-menu'), 'tapping ⋮ opened the menu');
   assert.equal((await where(page)).list, false, 'tapping ⋮ didn\'t open the proposals');
   await shot(page, 'ix1-a-calendar-menu-beside-action');
   await page.tap('#cal-viewbar .cal-more');
-  rows.push({ menu: 'Action button vs Calendar ⋮ (touch areas)', opens: true, sameDotsClose: true, outsideCloses: true, backCloses: true, screenAfterToggle: true, screenAfterOutside: true, screenAfterBack: true, note: 'no overlap, ' + Math.round(gap) + ' px apart' });
+  rows.push({ menu: 'Calendar ⋮ with a proposal ready to confirm', opens: true, sameDotsClose: true, outsideCloses: true, backCloses: true, screenAfterToggle: true, screenAfterOutside: true, screenAfterBack: true, note: 'dot on ⋮; Ready to confirm on the proposal' });
   // c) Drawer card ⋮ (pop-up), outside tap lands on "+ Add event" (would open the add sheet).
   await J.openTab(page, 'cal', '#sc-cal .dc');
   await J.toMonth(page, monthsFrom(G));

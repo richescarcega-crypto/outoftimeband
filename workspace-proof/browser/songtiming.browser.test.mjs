@@ -1,0 +1,277 @@
+// Browser test: automatic song timing, from the search to the setlist total, on a 412 px phone.
+// Rich (owner of a fictional band) adds songs the way he would on his Galaxy:
+//   1. a song typed by hand (no recording) goes into a gig's setlist: "1 song · lengths needed";
+//   2. Add Song → Find "Mira Holt Harbor Lights": eight results, each with its length; More results adds the next page;
+//      he picks one → the chosen recording at the top with Change recording, Duration filled from it ("Recording length
+//      · 4:12"), Save in the header → "Harbor Lights added · 4:12" → reopened, it still says 4:12 → added to the
+//      setlist, the total changes to "2 songs · 4 min known · 1 untimed";
+//   3. Save before the length arrives: the header Save waits ("Saving…") and the song is saved with its length;
+//   4. the length lookup fails: a quiet "Couldn't get the recording length. Retry or type it." → Retry → filled;
+//   5. a length he typed first is kept when he picks a recording ("your 5:00 is kept · Use 3:30");
+//   6. a linked song saved without a time → Find missing times in the setlist: "Found 1 of 2 … 1 still needs a
+//      time", the found time saved to the song and the total updated; the song with no recording stays listed.
+//   7. Change recording returns to the same results and query; Add Song comes back as it was after a trip to
+//      YouTube that reloaded the app.
+//
+// Shortcuts a customer can't take (named, per CLAUDE.md): accounts are made in the emulator; YouTube (search, oEmbed,
+// video lengths) is answered by the test (page.route), sometimes slowly or with an error on purpose; the search key
+// is injected (addInitScript) as a deploy would configure it; "Listen" is not followed to YouTube — the page is
+// reloaded instead, as Android does when it drops a backgrounded tab. Everything else is tapping and typing.
+
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { startTestAppServer } from './test-app-server.mjs';
+import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
+import { configureHarness, waitForToast } from './app-page.mjs';
+import { journeys } from './journeys.mjs';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+let testEnv, server, browser;
+const J = journeys(() => server);
+const BAND = 'Fictional Tide Six';
+const CTX = { viewport: { width: 412, height: 860 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+const OUT = process.env.OOT_ST_OUT || fs.mkdtempSync(path.join(os.tmpdir(), 'oot-st-'));
+
+before(async () => {
+  if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
+  fs.mkdirSync(OUT, { recursive: true });
+  testEnv = await initTestEnv();
+  server = await startTestAppServer({ projectId: PROJECT_ID, firestorePort: FIRESTORE.port, authPort: AUTH.port });
+  browser = await chromium.launch();
+  configureHarness({ browser, origin: server.origin });
+});
+after(async () => { if (browser) await browser.close(); if (server) await server.close(); if (testEnv) await testEnv.cleanup(); });
+
+const shot = async (page, name) => { await page.evaluate(() => { for (const id of ['app-toast', 'app-banner']) { const t = document.getElementById(id); if (t) t.style.display = 'none'; } }); await page.waitForTimeout(300); await page.screenshot({ path: path.join(OUT, name + '.png') }); };
+const plus = (n) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + n); return d; };
+const monthsFrom = (d) => { const n = new Date(); return (d.getFullYear() - n.getFullYear()) * 12 + d.getMonth() - n.getMonth(); };
+const flat = (t) => String(t || '').replace(/\s+/g, ' ').trim();
+
+// The fictional YouTube: 11 search results over two pages; lengths per video; oEmbed for pasted links.
+const vid = (n) => ('Tide' + String(n).padStart(3, '0') + 'xyzw').slice(0, 11);
+const SONGS = { 1: ['Mira Holt - Harbor Lights (Official Audio)', 'PT4M12S'], 9: ['Mira Holt - Old Pier Road', 'PT3M9S'], 13: ['Mira Holt - Northbound Train', 'PT3M5S'], 10: ['Mira Holt - Lantern Road', 'PT2M58S'], 11: ['Mira Holt - Salt Wind', 'PT3M30S'], 12: ['Mira Holt - Midnight Ferry', 'PT4M44S'] };
+SONGS[16] = ['Harbor Lights - Mira Holt (1998 demo)', 'PT3M51S']; SONGS[17] = ['Harbor Lights (choir arrangement)', 'PT5M2S'];
+for (let i = 2; i <= 8; i++) SONGS[i] = ['Mira Holt - Harbor Lights (cover ' + i + ')', 'PT3M' + (10 + i) + 'S'];
+const yt = { lengths: 'ok', delay: 0, calls: [] };
+async function fakeYouTube(page) {
+  await page.route('https://www.googleapis.com/youtube/v3/search**', (route) => {
+    const u = new URL(route.request().url());
+    const ids = u.searchParams.get('pageToken') === 'P2' ? [9, 16, 17] : [1, 2, 3, 4, 5, 6, 7, 8];
+    route.fulfill({ json: { nextPageToken: ids[0] === 1 ? 'P2' : undefined, items: ids.map((n) => ({ id: { videoId: vid(n) }, snippet: { title: SONGS[n][0], channelTitle: 'Mira Holt', thumbnails: { medium: { url: 'https://i.ytimg.com/vi/' + vid(n) + '/mqdefault.jpg' } } } })) } });
+  });
+  await page.route('https://www.googleapis.com/youtube/v3/videos**', async (route) => {
+    const ids = new URL(route.request().url()).searchParams.get('id').split(',');
+    yt.calls.push(ids);
+    if (yt.delay) await new Promise((r) => setTimeout(r, yt.delay));
+    if (yt.lengths === 'fail') return route.fulfill({ status: 503, json: { error: { message: 'backend error' } } });
+    route.fulfill({ json: { items: ids.map((id) => { const n = Object.keys(SONGS).find((k) => vid(k) === id); return n ? { id, contentDetails: { duration: SONGS[n][1] } } : null; }).filter(Boolean) } });
+  });
+  await page.route('https://www.youtube.com/oembed**', (route) => {
+    const id = (new URL(route.request().url()).searchParams.get('url').match(/v=([\w-]{11})/) || [])[1];
+    const n = Object.keys(SONGS).find((k) => vid(k) === id);
+    route.fulfill({ json: { title: n ? SONGS[n][0] : 'Unknown', author_name: 'Mira Holt', thumbnail_url: 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg' } });
+  });
+  await page.route('https://i.ytimg.com/**', (route) => route.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect width="320" height="180" fill="#2a3a55"/></svg>' }));
+}
+async function songsMenu(page, label) {
+  await J.openTab(page, 'songs', '#songs-menu-btn');
+  await page.click('#songs-menu-btn');
+  await page.locator('.songs-sheet-btn', { hasText: label }).first().click();
+}
+async function addSongOpen(page) {
+  await songsMenu(page, 'Add New Song');
+  await page.waitForSelector('#song-info-modal.on #si-find .af-q');
+}
+async function openSongDetails(page, title) {
+  await J.openTab(page, 'songs', '#song-search');
+  await page.fill('#song-search', title); await page.waitForTimeout(400);
+  await page.locator('#library-list .song-lib-card', { hasText: title }).first().locator('.song-card-title').click();
+  await page.waitForSelector('#song-info-modal.on .sd-add-setlist');
+}
+async function addToSetlist(page, title, setlist) {
+  await openSongDetails(page, title);
+  await page.click('#song-info-modal .sd-add-setlist');
+  await page.locator('#oot-song-pick .sp-row', { hasText: setlist }).click();
+  await waitForToast(page, (x) => x.text === 'Added to ' + setlist + ' (at the end)');
+  await page.click('#song-info-modal button[aria-label="Close song details"]');
+}
+const setTotal = async (page, setlist, want) => {
+  await J.openTab(page, 'sets', '#sll');
+  await page.waitForFunction(([s, w]) => Array.from(document.querySelectorAll('#sll .slc')).some((c) => c.innerText.includes(s) && new RegExp(w).test(c.innerText.replace(/\s+/g, ' '))), [setlist, want], { timeout: 10000 });
+  return flat(await page.locator('#sll .slc', { hasText: setlist }).first().innerText());
+};
+const lib = async (B) => Object.values(await listDocs(testEnv, `bands/${B}/library`));
+const details = async (B) => listDocs(testEnv, `bands/${B}/songDetails`).catch(() => ({}));
+
+test('ST1 Song timing: picking a recording fills minutes and seconds, it is saved, reopened and counted in the setlist total; Save before the length arrives; a failed lookup with Retry; a typed length kept; Find missing times; Change recording and a reload keep the search', async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const rich = await J.phone('ST-rich', [], null, CTX);
+  await rich.ctx.addInitScript(() => { window.OOT_YT_SEARCH_KEY = 'test-key'; });
+  const page = rich.page;
+  await fakeYouTube(page);
+  await J.startBand(rich, 'Rich', 'rich@example.test', BAND);
+  page.on('dialog', (d) => d.dismiss().catch(() => {}));
+  const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
+
+  // ── 1. A song typed by hand (no recording), in a gig's setlist: nothing to time it by yet. ──
+  await addSongOpen(page);
+  await page.fill('#si-title-edit', 'Paper Moon Waltz'); await page.fill('#si-artist-edit', 'The Fictionals');
+  await page.click('#si-save-btn');
+  await waitForToast(page, (t) => t.text === 'Paper Moon Waltz added');
+  const g = plus(5);
+  await J.addGig(page, { months: monthsFrom(g), day: g.getDate(), name: 'Harbor Night', venue: 'The Test Venue', settime: '8:00' });
+  await J.openTab(page, 'sets', '#sll');
+  await page.locator('#sll .oot-needsl .nsl-row', { hasText: 'Harbor Night' }).locator('.nsl-add').click();
+  await page.waitForSelector('#r636-setlist-gig');
+  await page.fill('#r636-setlist-name', 'Harbor Night set');
+  await page.click('#r636-create-save');
+  await waitForToast(page, (t) => t.text === 'Linked setlist created');
+  await page.waitForSelector('.setlist-edit-x-r886', { state: 'visible', timeout: 10000 });
+  await page.click('.setlist-edit-x-r886');
+  await addToSetlist(page, 'Paper Moon Waltz', 'Harbor Night set');
+  const t0 = await setTotal(page, 'Harbor Night set', '1 song · lengths needed');
+
+  // ── 2. Find → results with lengths → More results → pick → Duration 4:12 → header Save. ──
+  await addSongOpen(page);
+  const saveBox = await page.locator('#si-save-btn').boundingBox();
+  assert.ok(saveBox && saveBox.y < 120 && saveBox.height >= 40, 'one compact Save in the header: ' + JSON.stringify(saveBox));
+  assert.equal(await page.locator('#song-info-modal .oot-save-changes').count(), 0, 'no big Save at the bottom');
+  const hits = await page.evaluate(() => ['#si-save-btn', '#song-info-modal .moh button[aria-label="Close song details"]'].map((sel) => { const r = document.querySelector(sel).getBoundingClientRect(); const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!e && !!e.closest(sel); }));
+  assert.deepEqual(hits, [true, true], 'Save and Close each get their own taps (Close was drawn over Save)');
+  await page.fill('#si-find .af-q', 'Mira Holt Harbor Lights');
+  await page.click('#si-find .af-go');
+  await page.waitForFunction(() => document.querySelectorAll('#si-find .af-result').length === 8);
+  await page.waitForFunction(() => Array.from(document.querySelectorAll('#si-find .af-rlen')).every((s) => /^\d+:\d\d$/.test(s.textContent)), null, { timeout: 8000 });
+  assert.equal(flat(await page.locator('#si-find .af-result').first().innerText()), 'Mira Holt - Harbor Lights (Official Audio) Mira Holt 4:12', 'each result shows its length');
+  await page.click('#si-find .af-more');
+  await page.waitForFunction(() => document.querySelectorAll('#si-find .af-result').length === 11);
+  assert.equal(await page.locator('#si-find .af-more').count(), 0, 'no More results after the last page');
+  await shot(page, 'st1-a-results-with-lengths');
+  await page.locator('#si-find .af-result').first().click();
+  await page.waitForSelector('#si-find .af-chosen');
+  await page.waitForFunction(() => document.getElementById('si-dur').value === '4:12', null, { timeout: 8000 });
+  assert.equal(flat(await page.innerText('#si-dur-note')), 'Recording length · 4:12 · edit it if your arrangement differs');
+  assert.equal(await page.inputValue('#si-title-edit'), 'Harbor Lights');
+  assert.equal(await page.inputValue('#si-artist-edit'), 'Mira Holt');
+  assert.equal(await page.inputValue('#si-bpm'), '', 'BPM left blank: YouTube has no tempo');
+  const chosen = await page.locator('#si-find .af-chosen').boundingBox();
+  assert.ok(chosen.y < 300, 'the chosen recording sits near the top: ' + Math.round(chosen.y));
+  assert.equal(await page.innerText('#si-find .af-change'), 'Change recording');
+  await shot(page, 'st1-b-recording-chosen');
+  // Change recording: the same query and the same results, then back to the same pick.
+  await page.click('#si-find .af-change');
+  await page.waitForFunction(() => document.querySelectorAll('#si-find .af-result').length === 11);
+  assert.equal(await page.inputValue('#si-find .af-q'), 'Mira Holt Harbor Lights', 'the query is kept');
+  await page.locator('#si-find .af-result').first().click();
+  await page.waitForSelector('#si-find .af-chosen');
+  await page.click('#si-save-btn');
+  await waitForToast(page, (t) => t.text === 'Harbor Lights added · 4:12');
+  let L = await lib(B);
+  assert.equal(L.find((s) => s.title === 'Harbor Lights').dur, '4:12', 'saved with its minutes and seconds');
+  // Reopened: still 4:12.
+  await openSongDetails(page, 'Harbor Lights');
+  assert.match(flat(await page.innerText('#song-info-modal')), /4:12/, 'Song details show the length');
+  await page.click('#song-info-modal button[aria-label="Close song details"]');
+  // In the setlist: the total changes.
+  await addToSetlist(page, 'Harbor Lights', 'Harbor Night set');
+  const t1 = await setTotal(page, 'Harbor Night set', '2 songs · 4 min known · 1 untimed');
+  assert.notEqual(t0, t1, 'the setlist total changed');
+  await shot(page, 'st1-c-setlist-total');
+
+  // ── 3. Save before the length arrives: Save waits for it. ──
+  yt.delay = 1800;
+  await addSongOpen(page);
+  await page.fill('#si-find .af-q', 'https://www.youtube.com/watch?v=' + vid(13));   // not in the search results, so its length isn't known yet
+  await page.click('#si-find .af-go');
+  await page.waitForFunction(() => document.getElementById('si-title-edit').value === 'Northbound Train', null, { timeout: 8000 });
+  assert.equal(await page.inputValue('#si-dur'), '', 'the length is still on its way');
+  await page.click('#si-save-btn');
+  assert.equal(await page.innerText('#si-save-btn'), 'Saving…');
+  await waitForToast(page, (t) => t.text === 'Northbound Train added · 3:05');
+  yt.delay = 0;
+  L = await lib(B);
+  assert.equal(L.find((s) => s.title === 'Northbound Train').dur, '3:05');
+
+  // ── 4. The lookup fails: a quiet explanation and Retry. ──
+  yt.lengths = 'fail';
+  await addSongOpen(page);
+  await page.fill('#si-find .af-q', 'https://youtu.be/' + vid(10));
+  await page.click('#si-find .af-go');
+  await page.waitForSelector('#si-dur-note[data-state="fail"]', { timeout: 8000 });
+  assert.equal(flat(await page.innerText('#si-dur-note')), "Couldn't get the recording length. Retry or type it.");
+  await shot(page, 'st1-d-length-failed');
+  yt.lengths = 'ok';
+  await page.click('#si-dur-note .si-len-retry');
+  await page.waitForFunction(() => document.getElementById('si-dur').value === '2:58', null, { timeout: 8000 });
+  await page.click('#si-save-btn');
+  await waitForToast(page, (t) => t.text === 'Lantern Road added · 2:58');
+
+  // ── 5. A length typed first is his: picking a recording doesn't replace it. ──
+  await addSongOpen(page);
+  await page.fill('#si-dur', '5:00');
+  await page.fill('#si-find .af-q', 'https://youtu.be/' + vid(11));
+  await page.click('#si-find .af-go');
+  await page.waitForSelector('#si-dur-note[data-state="ok"]', { timeout: 8000 });
+  assert.equal(await page.inputValue('#si-dur'), '5:00', 'his 5:00 is kept');
+  assert.equal(flat(await page.innerText('#si-dur-note')), 'Recording length · 3:30 · your 5:00 is kept Use 3:30');
+  await page.click('#si-save-btn');
+  await waitForToast(page, (t) => t.text === 'Salt Wind added · 5:00');
+
+  // ── 6. A linked song saved without a time (YouTube was down), then Find missing times in the setlist. ──
+  yt.lengths = 'fail';
+  await addSongOpen(page);
+  await page.fill('#si-find .af-q', 'https://youtu.be/' + vid(12));
+  await page.click('#si-find .af-go');
+  await page.waitForSelector('#si-dur-note[data-state="fail"]', { timeout: 8000 });
+  await page.click('#si-save-btn');
+  await waitForToast(page, (t) => t.text === 'Midnight Ferry added');
+  yt.lengths = 'ok';
+  await addToSetlist(page, 'Midnight Ferry', 'Harbor Night set');
+  await setTotal(page, 'Harbor Night set', '3 songs · 4 min known · 2 untimed');
+  await page.locator('#sll .slc', { hasText: 'Harbor Night set' }).first().click();
+  await page.waitForSelector('.setlist-expanded-panel .sl-findtimes');
+  assert.equal(await page.locator('.setlist-expanded-panel .sl-notime').count(), 2, 'the two untimed songs say "no time"');
+  assert.equal(await page.locator('.setlist-expanded-panel .sl-addlen').count(), 0, 'no + Length on each row');
+  await shot(page, 'st1-e-find-missing-times-bar');
+  await page.click('.setlist-expanded-panel .sl-findtimes');
+  await page.waitForSelector('#oot-findtimes .ft-found');
+  assert.equal(flat(await page.innerText('#oot-findtimes .ft-sum')), "Found 1 of 2 from the songs' recordings and saved them. 1 still needs a time.");
+  assert.equal(flat(await page.innerText('#oot-findtimes .ft-found')), 'Midnight Ferry 4:44');
+  assert.match(flat(await page.innerText('#oot-findtimes .ft-left')), /^Paper Moon Waltz no recording linked/);
+  await shot(page, 'st1-f-find-missing-times');
+  await page.click('#oot-findtimes .ft-close');
+  await setTotal(page, 'Harbor Night set', '3 songs · 9 min known · 1 untimed');   // 4:12 + 4:44 = 8:56
+  L = await lib(B);
+  const ferry = L.find((s) => s.title === 'Midnight Ferry');
+  const det = await details(B);
+  assert.ok(ferry.dur === '4:44' || (det[ferry.id] || {}).dur === '4:44', 'the found time is saved to the song');
+
+  // ── 7. Add Song comes back as it was after the app reloaded on the way back from YouTube. ──
+  await addSongOpen(page);
+  await page.fill('#si-find .af-q', 'Mira Holt Harbor Lights');
+  await page.click('#si-find .af-go');
+  await page.waitForFunction(() => document.querySelectorAll('#si-find .af-result').length === 8);
+  await page.click('#si-find .af-more');
+  await page.waitForFunction(() => document.querySelectorAll('#si-find .af-result').length === 11);
+  await page.locator('#si-find .af-results').evaluate((el) => { el.scrollTop = 140; });
+  const scrolled = await page.locator('#si-find .af-results').evaluate((el) => el.scrollTop);
+  await page.fill('#si-notes', 'Try it in D');
+  // ▶ Listen marks the draft as away; the trip itself isn't taken (named above): the app reloads instead.
+  await page.evaluate(() => { window._openExternalUrl = () => {}; });
+  await page.locator('#si-find .af-rlisten').nth(9).click();
+  await page.reload();
+  await page.waitForSelector('#song-info-modal.on #si-find .af-result', { timeout: 20000 });
+  assert.equal(await page.inputValue('#si-find .af-q'), 'Mira Holt Harbor Lights', 'the query is back');
+  assert.equal(await page.locator('#si-find .af-result').count(), 11, 'all the results are back, More results included');
+  assert.equal(await page.inputValue('#si-notes'), 'Try it in D', 'his notes are back');
+  const back = await page.locator('#si-find .af-results').evaluate((el) => el.scrollTop);
+  assert.ok(Math.abs(back - scrolled) <= 4, 'the same place in the results: ' + back + ' vs ' + scrolled);
+  await shot(page, 'st1-g-back-from-youtube');
+  await page.click('#song-info-modal button[aria-label="Close song details"]');
+  await rich.ctx.close();
+});
