@@ -88,7 +88,7 @@ export function buildTestApp({ projectId, firestorePort, authPort, sourceHtml })
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.svg': 'image/svg+xml', '.json': 'application/json',
-  '.map': 'application/json', '.webmanifest': 'application/manifest+json', '.ico': 'image/x-icon'
+  '.map': 'application/json', '.webmanifest': 'application/manifest+json', '.ico': 'image/x-icon', '.mp4': 'video/mp4', '.vtt': 'text/vtt; charset=utf-8'
 };
 
 function send(res, status, body, type, cache) {

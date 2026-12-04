@@ -2687,11 +2687,13 @@ Proofs: GR1 (`galaxyreview`), FI1 (`flyerimport`), HK1 (`homelinks`), BF-U8, and
     - captions burned in, plus a .vtt file.
   - The v2 comparison cuts were removed.
   - **Still owed:** Rich's verdict, and a person who hasn't used the app repeating the task after one viewing.
-- [ ] **VID-1 No Help entry in the app.**
-  - **Gets stuck:** a musician who wants the tutorials. Nothing in the app points to them.
-  - **Fix:** Home ⋮ → Help with a list of tutorials, each opening its video with captions.
-  - **Proof:** a browser test that opens Help, plays the clip and shows the .vtt track.
-  - Waits on the pilot being approved.
+- [x] **VID-1 No Help entry in the app.**
+  - **Gets stuck:** a musician who wants the tutorials. Nothing in the app pointed to them.
+  - **Fix:** Home ⋮ → **Help & tutorials**:
+    - **Watch the overview** comes first, as a gold card;
+    - the lessons follow in Rich's order, and ones not recorded yet say Coming soon;
+    - videos play inside the app with English captions on, from the site's `tutorials/` folder (published with the app).
+  - **Proof:** HELP1 checks the order, that every lesson that opens has its .mp4 and .vtt in the build, and that the approved lesson plays with its captions track showing; it also checks ‹ Tutorials and ✕.
 - [ ] **VID-2 Footage shortcuts**, named in every recorder:
   - the emulator build;
   - the link handed from one phone to the other by the test;

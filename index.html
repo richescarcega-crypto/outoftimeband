@@ -19677,6 +19677,25 @@ body.light .msg-time{color:#44536e !important;}
 body.light #sc-cal .dhdr{color:#6b4d00 !important;}
 #tabs .proposal-tab-badge{background:#d62839 !important;}
 .chat-link{color:#d6e9ff;}
+/* Help & tutorials */
+#oot-help{position:fixed;inset:0;z-index:20001;display:flex;align-items:center;justify-content:center;background:rgba(2,6,16,.78);}
+#oot-help .hlp-card{background:#0a1628;border:1px solid rgba(245,197,24,.45);border-radius:16px;padding:14px;width:min(420px,94vw);max-height:88vh;overflow:auto;}
+#oot-help .hlp-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;font-family:'Russo One',sans-serif;color:#ffd84a;font-size:16px;}
+#oot-help .hlp-close,#oot-help .hlp-back{background:transparent;border:1px solid rgba(143,194,255,.55);color:#e6efff;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;}
+#oot-help .hlp-item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:rgba(6,16,40,.6);border:1px solid rgba(143,194,255,.35);border-radius:12px;padding:11px 12px;margin-bottom:8px;color:#e8f0ff;cursor:pointer;}
+#oot-help .hlp-item b{display:block;font-size:14px;}
+#oot-help .hlp-item small{display:block;font-size:12px;color:#b9cdea;margin-top:2px;}
+#oot-help .hlp-play{flex:0 0 32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(245,197,24,.16);color:#ffd84a;font-size:13px;}
+#oot-help .hlp-overview{background:#f5c518;border-color:#f5c518;color:#0d2050;padding:14px 12px;}
+#oot-help .hlp-overview b{font-size:16px;}
+#oot-help .hlp-overview small{color:#2a3550;}
+#oot-help .hlp-overview .hlp-play{background:#0d2050;color:#ffd84a;}
+#oot-help .hlp-item[disabled]{cursor:default;background:transparent;border-style:dashed;}
+#oot-help .hlp-item[disabled] .hlp-play{background:transparent;color:#8aa2c8;}
+#oot-help .hlp-soon{color:#b9cdea !important;font-style:italic;}
+#oot-help .hlp-k{font-family:'Russo One',sans-serif;font-size:11px;letter-spacing:2px;color:#ffd84a;margin:14px 2px 8px;}
+#oot-help .hlp-ptitle{color:#e8f0ff;font-size:14px;margin:10px 2px;}
+#oot-help .hlp-video{width:100%;border-radius:10px;background:#000;max-height:70vh;}
 </style>
 </head>
 <body>
@@ -48866,6 +48885,52 @@ function _ootPracticeSongRows(){
   OOT_PRACTICE_EXTRA.forEach(function(r, i){ if(!rows.some(function(x){ return x.title === r[0]; })) rows.push({ title: r[0], artist: r[1], key: ['C','G','D','A','E','F','Bb'][i % 7], bpm: 100 + i * 4 }); });
   return rows;
 }
+// ── Help & tutorials (Home ⋮). The overview first, then the lessons in Rich's order (ROADMAP §27). A lesson that
+// isn't recorded yet is listed as Coming soon, so musicians can see what's planned. Videos play here with captions on.
+var OOT_TUTORIALS = {
+  overview: { title: 'Watch the overview', sub: 'See what your band can do with Out of Time', file: 'tutorials/overview' },
+  lessons: [
+    { title: 'Start your band and invite your first musician', file: 'tutorials/start-your-band' },
+    { title: 'Book a gig and tell the band' },
+    { title: 'Find the right recording and add a song' },
+    { title: 'Build and share a timed setlist' },
+    { title: 'Find a rehearsal date everyone can make' },
+    { title: 'Make and share a gig flyer' },
+    { title: 'Chat and direct messages' },
+    { title: 'Pay and contacts' }
+  ]
+};
+function _ootOpenHelp(){
+  var old = document.getElementById('oot-help'); if(old) old.remove();
+  var T = OOT_TUTORIALS;
+  var row = function(t, i, big){
+    var ready = !!t.file;
+    return '<button type="button" class="hlp-item' + (big ? ' hlp-overview' : '') + '"' + (ready ? ' data-i="' + i + '"' : ' disabled aria-disabled="true"') + '>' +
+      '<span class="hlp-play" aria-hidden="true">' + (ready ? '▶' : '·') + '</span>' +
+      '<span class="hlp-tx"><b>' + _ootE(t.title) + '</b>' + (t.sub ? '<small>' + _ootE(t.sub) + '</small>' : '') + (ready ? '' : '<small class="hlp-soon">Coming soon</small>') + '</span></button>';
+  };
+  var box = document.createElement('div');
+  box.id = 'oot-help'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Help and tutorials');
+  box.innerHTML = '<div class="hlp-card"><div class="hlp-head"><b>Help &amp; tutorials</b><button type="button" class="hlp-close" aria-label="Close">✕</button></div>' +
+    '<div class="hlp-list">' + row(T.overview, -1, true) + '<div class="hlp-k">Lessons</div>' + T.lessons.map(function(t, i){ return row(t, i); }).join('') + '</div>' +
+    '<div class="hlp-player" hidden><button type="button" class="hlp-back">‹ Tutorials</button><div class="hlp-ptitle"></div><video class="hlp-video" controls playsinline preload="metadata"></video></div></div>';
+  document.body.appendChild(box);
+  var close = function(){ var v = box.querySelector('video'); try { v.pause(); } catch(e){} box.remove(); };
+  box.querySelector('.hlp-close').onclick = close;
+  box.addEventListener('click', function(e){ if(e.target === box) close(); });
+  var list = box.querySelector('.hlp-list'), pl = box.querySelector('.hlp-player'), v = box.querySelector('video');
+  box.querySelectorAll('.hlp-item[data-i]').forEach(function(b){
+    b.onclick = function(){
+      var i = +b.getAttribute('data-i'), t = i < 0 ? T.overview : T.lessons[i];
+      box.querySelector('.hlp-ptitle').textContent = i < 0 ? t.sub : t.title;
+      v.innerHTML = '<source src="' + t.file + '.mp4" type="video/mp4"><track kind="captions" srclang="en" label="English" src="' + t.file + '.vtt" default>';
+      v.load();
+      list.hidden = true; pl.hidden = false;
+      var p = v.play(); if(p && p.catch) p.catch(function(){});
+    };
+  });
+  box.querySelector('.hlp-back').onclick = function(){ try { v.pause(); } catch(e){} v.removeAttribute('src'); v.innerHTML = ''; pl.hidden = true; list.hidden = false; };
+}
 function _ootFillPracticeBand(){
   if(!_ootPracticeOffered()) return;
   var name = _ootBandName();
@@ -49797,6 +49862,10 @@ function toggleHomeMenu(ev){
     '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#f5c518" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>',
     function(){ if(typeof openAnnouncementsModal === 'function') openAnnouncementsModal(); }
   ));
+  // Private bands: Help — the overview video first, then the short lessons (each with captions).
+  if(_ootIsBandMode()) pop.appendChild(mk("Help & tutorials",
+    '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#f5c518" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polygon points="10 8 16 12 10 16 10 8" fill="#f5c518"/></svg>',
+    function(){ _ootOpenHelp(); }));
   // Staging / test build: fill a practice band with fictional content to test every tab.
   if(_ootPracticeOffered()) pop.appendChild(mk("Fill practice band",
     '<span aria-hidden="true" style="font-size:13px">🎸</span>',

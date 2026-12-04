@@ -1,0 +1,40 @@
+{
+  "title": "See what your band can do with Out of Time",
+  "voice": "af_heart (Voice A, approved by Rich 2026-12-04 as the standard for every video)",
+  "band": "Harbor Street Practice",
+  "leader": "Pat Rivera (leader, fictional)",
+  "musician": "Sam Okafor (bass, fictional)",
+  "show": "Friday at Marigold Hall (fictional): load-in 6:00, soundcheck 7:00, show 8:00",
+  "rules": "About 90 seconds. One upcoming show, from booking to the night. Every quoted button is checked against the screen. Setup happens off camera through the app; each switch of phone gets a card.",
+  "storyboard": [
+    "1 The next gig (Pat): Home with the show coming up, then the show's details on Calendar.",
+    "2 The music (Sam, then Pat): Sam suggests one exact recording; Pat accepts it into Songs and adds it to Friday's set; Setlists: move it up, Save, the total updates.",
+    "3 The rehearsal (Pat): two proposed nights with Sam's answers; Confirm; it's on the Calendar.",
+    "4 The promotion (Pat): Make flyer from the show; the band photo and details are already on it; Save, Share, the preview.",
+    "5 The bandmate's view: Pat posts the new start time in band chat and taps Update gig; on Sam's phone, the message, the new time, Got it, the setlist.",
+    "6 Close card: Start your band and invite your first musician (leads into the approved tutorial)."
+  ],
+  "lines": [
+    { "id": "home",     "who": "pat",  "taps": ["Calendar"], "text": "This is Out of Time. Pat's band has a show on Friday. Here's how everyone gets ready. Tap Calendar." },
+    { "id": "gig",      "who": "pat",  "text": "Tap the show. Venue, load-in, soundcheck and show time, all in one place." },
+    { "id": "card1",    "who": "card", "text": "On Sam's phone." },
+    { "id": "suggest",  "who": "sam",  "taps": ["Song suggestions"], "text": "Sam has a recording in mind. In Songs, open the menu and tap Song suggestions." },
+    { "id": "find",     "who": "sam",  "taps": ["New suggestion"], "text": "Tap New suggestion, search, and pick the exact version." },
+    { "id": "send",     "who": "sam",  "taps": ["Suggest song"], "text": "Then tap Suggest song." },
+    { "id": "card2",    "who": "card", "text": "Back to Pat." },
+    { "id": "accept",   "who": "pat",  "taps": ["Accept into Songs"], "text": "Pat likes it. Tap Accept into Songs." },
+    { "id": "addset",   "who": "pat",  "taps": ["Add to setlist…"], "text": "Tap Add to setlist… and choose Friday's set. Its length comes from the recording." },
+    { "id": "reorder",  "who": "pat",  "text": "In Setlists, drag it up where it belongs, and save. The total playing time updates." },
+    { "id": "reh",      "who": "pat",  "text": "Now a rehearsal. Pat offered two nights, and Sam answered both." },
+    { "id": "confirm",  "who": "pat",  "text": "Confirm the night that works, and it's on everyone's Calendar." },
+    { "id": "flyer",    "who": "pat",  "taps": ["Make flyer"], "text": "Time to promote it. Open the show and tap Make flyer. The band photo and gig details are already there." },
+    { "id": "share",    "who": "pat",  "taps": ["Save flyer", "Share flyer"], "text": "Tap Save flyer, then Share flyer, ready for any app." },
+    { "id": "change",   "who": "pat",  "taps": ["Update gig"], "text": "Then the venue moves the show to 8:30. Pat tells the band in chat and taps Update gig." },
+    { "id": "notify",   "who": "pat",  "text": "Check the new time, then save and notify the band." },
+    { "id": "card3",    "who": "card", "text": "Now, on Sam's phone." },
+    { "id": "read",     "who": "sam",  "taps": ["Open gig"], "text": "Sam sees the message and the update. Tap Open gig." },
+    { "id": "ack",      "who": "sam",  "taps": ["Got it"], "text": "There's the new time. Sam taps Got it, then opens the setlist." },
+    { "id": "set",      "who": "sam",  "text": "Everything for Friday, on every phone." },
+    { "id": "close",    "who": "card", "text": "Start your band and invite your first musician." }
+  ]
+}
