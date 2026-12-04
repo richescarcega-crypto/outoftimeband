@@ -121,10 +121,13 @@ async function ootArtVisible(page) {
   }).map((el) => el.getAttribute('src')));
 }
 /** Only band data, the account's own membership list and its own Personal · Only me entries (users/{uid}/personal,
- *  owner-only by the rules) — none of Out of Time's shared collections. */
+ *  owner-only by the rules) — none of Out of Time's shared collections. The beta lookups are allowed too: is this
+ *  band in the beta (betaBands/{band}), this account's own study answer and administrator check, its own feedback
+ *  and its own activity — each limited to the account or the band by the rules (R21, R22), none of them r968 data. */
+const BETA_OWN = ['betaBands', 'betaParticipants', 'betaAdmins', 'betaFeedback', 'betaActivity'];
 async function onlyBandData(page, label) {
   const top = await page.evaluate(() => Object.assign({}, window.__fsTop));
-  const extra = Object.keys(top).filter((k) => !['bands', 'memberships', 'users'].includes(k));
+  const extra = Object.keys(top).filter((k) => !['bands', 'memberships', 'users'].concat(BETA_OWN).includes(k));
   assert.deepEqual(extra, [], `${label}: touched shared collections ${JSON.stringify(top)}`);
 }
 

@@ -2914,6 +2914,7 @@ Before/after pairs: `samples/design-review-2026-12-04/` (1–2 are frames from t
   - *Proof:* FB-U1–FB-U6; R22.1–R22.5 (beta bands only, one copy, own reports only, admin-only status); FB1 (two fictional bands, end to end).
 - [x] **FB-3 Found while testing: a report showed "Sent" while the phone was offline.** The tester's own list counted the phone's unconfirmed copy as sent. Now only what the server has counts. FB1 goes offline before Send.
 - [x] **BD-4 Found while testing: Add a band could fail with "That doesn't look like a band code".** After the first band was added, the list refreshed and wiped the second code Rich was typing. This was also the cause of BD1's failure in the full suite on d8ad493. The typed code now survives the refresh.
+- [x] **FB-6 OB1's "only band data" check now allows the beta lookups.** Each one is the account's own (band in the beta, its study answer, administrator check, own feedback and activity), and private by the rules (R21, R22). The full suite on fecedf2 failed OB1 on these reads, which are new by design; no r968 collection is allowed.
 - [ ] **FB-2 The band app has no automatic build stamp.**
   - *What happens:* reports carry `OOT_APP_BUILD`, a line in `index.html` that must be bumped at each deploy. The original app's Build Version string hasn't changed since July and can't tell band-app builds apart.
   - *Who gets stuck:* Rich, if a deploy forgets the bump: "Fixed in build …" would name a build testers already have.
