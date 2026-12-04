@@ -121,7 +121,9 @@ test('SF1 setlist: Rename and Reorder are separate; a tap leaves no floating row
   // 1. Two separate, working actions.
   let items = await setlistMenu(page, 'Practice Set A');
   assert.ok(items.includes('Rename setlist') && items.includes('Reorder songs') && !items.includes('Rename / Reorder'), JSON.stringify(items));
-  assert.ok(items.indexOf('Rename setlist') < items.indexOf('Reorder songs') && items[items.length - 1] === 'Delete setlist…', 'Delete last: ' + JSON.stringify(items));
+  // Rich's tested order (desktop patch, 2ccd829): Add Song, then Reorder songs and Rename setlist at the top, Delete last.
+  assert.deepEqual(items.slice(0, 3), ['Add Song to Setlist', 'Reorder songs', 'Rename setlist'], 'Reorder and Rename near the top: ' + JSON.stringify(items));
+  assert.equal(items[items.length - 1], 'Delete setlist…', 'Delete last: ' + JSON.stringify(items));
   await shot(page, 'sf1-a-setlist-menu');
   await page.locator('button.songs-sheet-btn', { hasText: 'Rename setlist' }).click();
   await page.waitForSelector('#app-prompt', { state: 'visible' });
