@@ -487,6 +487,8 @@ test('UPG8 song suggestions on the upgraded band: Rachel\'s r968 suggestion with
   // The suggestion list shows it accepted, for everyone.
   await J.closeOverlays(amy);
   await openSugg(zach);
+  // Accepted songs leave Pending for History.
+  await zach.click('#oot-sugg .sg-tabs button[data-v="history"]');
   await zach.waitForFunction(() => [...document.querySelectorAll('#oot-sugg .sg-row')].some((r) => /Northbound Train/.test(r.innerText) && r.getAttribute('data-status') === 'accepted'));
   await zach.click('#oot-sugg .sg-close');
   await laptop.ctx.close(); delete S.phones['rich-laptop'];

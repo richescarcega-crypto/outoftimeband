@@ -305,7 +305,8 @@ test('FS1 practice band artwork with one action (and again, adding nothing); por
   await page.click('#oot-flyer .fly-close');
   await pause(page, 600);
   await openFlyer(page, { months: 1, day: 12 }, 500);
-  assert.match(await page.innerText('#oot-flyer .fly-status'), /^Saved · by Rich\. Changing the band photo later won't change it\.$/);
+  assert.match(await page.innerText('#oot-flyer .fly-status'), /^✓ Saved · by Rich$/, 'the saved confirmation sits by the header');
+  assert.match(await page.innerText('#oot-flyer .fly-saved-note'), /Changing the band photo later won't change it\./);
   assert.equal(await page.evaluate(() => _ootFly.design), 'venue-art');
   await pause(page, 600);
   await page.click('#oot-flyer .fly-saved-tap');

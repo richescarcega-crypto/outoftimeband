@@ -1164,3 +1164,18 @@ Built on `claude/peaceful-maxwell-hw7kjr`. Local emulators, fictional people. De
 - **Done 2026-12-04:** the desktop's controls merged (`2ccd829`); Flyer 05 in Out of Time's Photo panel (FLY-L3, OA1); the production build can designate the band (`production/oot-band.json`).
 - **After the pick:** more of OOT's poster collection; starter artwork and the four-step flow for other bands (FLY-L5); caption editing, Text/WhatsApp/Email, Galaxy posting steps, "Share opened" vs "Marked as posted" (FLY-L6); Home buttons for links (FLY-L7).
 - **Then:** the final rehearsal on Rich's real export and the switch at the usual address (RELEASE-PLAN, SWITCHOVER.md). Publishing stays a separate step for Rich's approval.
+
+## 26. Rich's Galaxy review of 7a11a48 (2026-12-04)
+- **Built:**
+  - Calendar: Agenda rows, one action button, ⋮ New proposal and History, Month-only Next gig shortcut, a compact gig card.
+  - Setlists: needs-setlist row, count + time, + Length.
+  - Songs: Add Song → Find, the Suggestions views, the Quick Paste preview.
+  - Flyers: three starting points, image import with fitting and a print check, an unsaved-changes prompt, spotlight composition, one Format control, the saved confirmation by the header.
+  - Sharing: editable caption, Text/WhatsApp/Email, Print, "Share opened" vs "Marked as posted".
+  - Home links tested.
+  - The notification table ([NOTIFICATIONS.md](NOTIFICATIONS.md)).
+- **Still open:**
+  - SET-R3a: total in the editor header.
+  - FLY-R4a: faces low in a photo.
+  - NOTIF-1 to NOTIF-5. NOTIF-2, lock-screen alerts, waits on push.
+- **Next:** the offline rehearsal on the real export, then switch/rollback steps for Rich's approval. Nothing is published until he approves.

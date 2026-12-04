@@ -164,7 +164,10 @@ async function linkAndVerify({ user, bandId, setName, show, ownMarkers, otherMar
   // 1) Banner: this band's upcoming show with venue and date.
   await waitForBanner(s.page, show.title);
   const banner = await bannerText(s.page);
-  assert.ok(banner.includes(`${SHOW_DATE} · ${show.title} · ${show.venue} · ${show.city}`), 'banner: ' + banner);
+  // One compact row: "Dec 7 · <show> · Needs setlist · Add setlist" (venue and city in its long label).
+  const shortDate = await s.page.evaluate((d) => _ootShortDate(d), SHOW_DATE);
+  assert.ok(banner.startsWith(`${shortDate} · ${show.title} · Needs setlist Add setlist`), 'banner: ' + banner);
+  assert.equal(await s.page.getAttribute('#sll .oot-needsl .nsl-row .nsl-txt', 'title'), `${SHOW_DATE} · ${show.title} · ${show.venue} · ${show.city}`);
   assertNone(banner + (await screenText(s.page)), [...otherMarkers, ...SHARED_MARKERS, 'Rehearsal'], 'banner/screen before linking');
 
   // 2) Picker (Link to Gig): only this band's gigs; same id as the other band.

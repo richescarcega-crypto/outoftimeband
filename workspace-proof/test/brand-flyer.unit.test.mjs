@@ -204,3 +204,25 @@ test('BF-U8 the three looks × Story, Feed and Letter: every line fits, a round 
     for (const it of L.items) assert.ok(it.y >= L.panelBox.y, `${format}/${it.key} in the panel`);
   }
 });
+
+test('BF-U8 Band spotlight over a full photo: the logo and name sit with the details at the foot (not over faces); a finished poster lays out nothing; the Format names', () => {
+  const text = { band: 'Fictional Harbor Five', date: 'Sunday, December 7', time: 'Show 8:00 PM', venue: 'The Test Venue', address: '12 Pier Road, Port Ellis' };
+  for (const format of ['phone', 'feed', 'print']) {
+    for (const round of [true, false]) {
+      const L = F.layoutFlyer({ format, design: 'band-photo', text, hasLogo: true, logo: { round, aspect: round ? 1 : 3.8 }, photoFull: true }, measure);
+      assert.ok(L.logoBox.y > L.H * 0.45, `${format}/${round ? 'round' : 'wordmark'}: the logo is in the lower half (${Math.round(L.logoBox.y)} of ${L.H})`);
+      const band = L.items.find((i) => i.key === 'band');
+      assert.ok(band.y >= L.logoBox.y + L.logoBox.h - 1, 'the name sits under the logo');
+      assert.ok(L.items.every((i) => i.y >= L.logoBox.y), 'every line is below the logo: the top of the photo stays clear');
+      assert.equal(L.warnings.length, 0, format + ': ' + L.warnings.join('; '));
+      for (const it of L.items) for (const ln of it.lines) assert.ok(measure(ln, it.size, it.weight) <= it.w, `${format}/${it.key} fits`);
+    }
+    // With the whole photo fitted (or no photo), the logo leads at the top as before.
+    assert.ok(F.layoutFlyer({ format, design: 'band-photo', text, hasLogo: true, logo: { round: true, aspect: 1 } }, measure).logoBox.y < 300 * (F.FORMATS[format].w / 1080));
+    const fin = F.layoutFlyer({ format, design: 'finished', text, hasLogo: true }, measure);
+    assert.deepEqual([fin.items.length, fin.logoBox, fin.finished], [0, null, true], 'a finished poster: nothing drawn over it');
+  }
+  assert.equal(F.designOf('finished'), 'finished');
+  assert.deepEqual(F.FORMAT_ORDER.map((k) => F.FORMATS[k].label), ['Social post', 'Full-screen story', 'Print · US Letter']);
+  assert.deepEqual(F.FORMAT_ORDER.map((k) => [F.FORMATS[k].w, F.FORMATS[k].h]), [[1080, 1350], [1080, 1920], [2550, 3300]], 'the export sizes are unchanged');
+});

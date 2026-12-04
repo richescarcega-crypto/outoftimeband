@@ -87,13 +87,18 @@ async function status(page, root) {
     };
   }, root);
 }
-/** Tap the circle → the one open proposal's status. */
+/** The one open proposal's status: the action button when I have something to do ("Vote needed" / "Ready to
+ *  confirm"), otherwise Calendar ⋮ → Rehearsal proposals → its title. */
 async function openStatus(page) {
   if (await page.locator('#reh-sheet[data-status-sheet="1"] .reh-card').count()) return;   // already there (returned from Vote, Edit or Nudge)
   if (await page.locator('#reh-sheet').count()) await page.click('#reh-sheet button[aria-label="Close"]');
-  await J.openTab(page, 'cal', '#calendar-hero');
-  await page.waitForSelector('#cal-viewbar .cal-propcircle', { timeout: 15000 });
-  await page.click('#cal-viewbar .cal-propcircle');
+  if (await page.locator('#proposals-list .reh-open-status').first().isVisible().catch(() => false)) { await page.locator('#proposals-list .reh-open-status').first().click(); }
+  else {
+    await J.openTab(page, 'cal', '#calendar-hero');
+    await page.waitForSelector('#cal-viewbar .cal-action', { timeout: 3000 }).catch(() => {});
+    if (await page.locator('#cal-viewbar .cal-action').count()) await page.click('#cal-viewbar .cal-action');
+    else { await page.click('#cal-viewbar .cal-more'); await page.click('#cal-more-menu [data-k="proposals"]'); await page.locator('#proposals-list .reh-open-status').first().click(); }
+  }
   await page.waitForSelector('#reh-sheet[data-status-sheet="1"] .reh-card');
 }
 async function vote(page, answers) {
@@ -142,12 +147,11 @@ test('RF1 rehearsal coordination: propose two dates → yes / can\'t any / no an
 
   // 1. Rich: Calendar ⋮ → Propose a rehearsal. Two dates, 7–9 PM, at the Garage.
   await J.openTab(page, 'cal', '#calendar-hero');
-  assert.equal(await page.locator('#cal-viewbar .cal-propcircle').count(), 0, 'no circle before anything is proposed');
+  assert.equal(await page.locator('#cal-viewbar .cal-action').count(), 0, 'no action button before anything is proposed');
   await page.click('#cal-viewbar .cal-more');
-  assert.deepEqual(await page.$$eval('#cal-more-menu button', (bs) => bs.map((b) => b.getAttribute('data-k'))), ['proposals', 'share']);
+  assert.deepEqual(await page.$$eval('#cal-more-menu button', (bs) => bs.map((b) => b.getAttribute('data-k'))), ['newprop', 'proposals', 'share']);
   await shot(page, 'rf1-a-calendar-menu');
-  await page.click('#cal-more-menu [data-k="proposals"]');
-  await page.click('#proposals-list .r828-proposal-add-btn');   // Rehearsal proposals → + New proposal
+  await page.click('#cal-more-menu [data-k="newprop"]');   // Calendar ⋮ → New rehearsal proposal
   await page.waitForSelector('#reh-sheet .reh-field-title');
   await page.fill('#reh-sheet .reh-field-title', 'Spring Set Run-through');
   await page.fill('#reh-sheet .reh-field-location', 'The Garage, 12 Elm Street, Port Fiction');
@@ -160,20 +164,27 @@ test('RF1 rehearsal coordination: propose two dates → yes / can\'t any / no an
   }
   await page.click('#reh-sheet .reh-save-proposal');
   await waitForToast(page, (t) => t.text.includes('Proposal posted'));
-  await page.waitForSelector('#cal-viewbar .cal-propcircle[data-open="1"]');
   if (await page.locator('#proposals-list .r828-proposal-close-btn').isVisible()) await page.click('#proposals-list .r828-proposal-close-btn');
-  await shot(page, 'rf1-b-rich-circle-1-open');
+  await page.waitForTimeout(800);
+  assert.equal(await page.locator('#cal-viewbar .cal-action').count(), 0, 'Rich proposed it and four still owe a vote: nothing for him to do yet');
+  await page.click('#cal-viewbar .cal-more');
+  assert.match(await page.innerText('#cal-more-menu [data-k="proposals"]'), /1 open · history/);
+  await page.click('#cal-viewbar .cal-more');
+  await shot(page, 'rf1-b-rich-no-action-yet');
 
   // 2. Dana: the circle (1 needs her vote) → status → Yes to both.
   await dana.page.reload(); await J.homeShows(dana.page, 'Fictional Fridays');
+  await J.openTab(dana.page, 'cal', '#calendar-hero');
+  await dana.page.waitForSelector('#cal-viewbar .cal-action[data-kind="vote"]', { timeout: 15000 });
+  assert.equal((await dana.page.innerText('#cal-viewbar .cal-action')).trim(), 'Vote needed');
   await openStatus(dana.page);
   let d = await status(dana.page, '#reh-sheet');
   assert.ok(d.needsVote && !d.hasMenu, 'Dana: needs her vote; no Edit/Cancel for a member who didn\'t propose');
   assert.equal(d.count, '1 of 5 responded');
   await shot(dana.page, 'rf1-c-dana-status-before-vote');
   await vote(dana.page, ['yes', 'yes']);
-  await dana.page.waitForSelector('#cal-viewbar .cal-propcircle[data-open="1"][data-due="0"]');
-  assert.ok(await dana.page.isVisible('#cal-viewbar .cal-propcircle'), 'the circle stays after voting');
+  await dana.page.waitForSelector('#cal-viewbar .cal-action', { state: 'detached', timeout: 15000 });
+  assert.match(await dana.page.innerText('#reh-sheet .reh-mine-state'), /^Not confirmed yet · it goes on the Calendar when Rich or an admin confirms a date\.$/, 'voted is not confirmed');
   // Sam: can't make any date.
   await sam.page.reload(); await J.homeShows(sam.page, 'Fictional Fridays');
   await openStatus(sam.page);
@@ -272,7 +283,7 @@ test('RF1 rehearsal coordination: propose two dates → yes / can\'t any / no an
   await page.locator('#reh-sheet .reh-confirm-option').first().click();
   if (await page.locator('#reh-sheet .reh-confirm-go, #app-confirm-ok').first().isVisible().catch(() => false)) await page.locator('#reh-sheet .reh-confirm-go, #app-confirm-ok').first().click();
   await waitForToast(page, (x) => /confirmed|Calendar/i.test(x.text), 15000);
-  await page.waitForSelector('#cal-viewbar .cal-propcircle', { state: 'detached', timeout: 15000 });
+  await page.waitForSelector('#cal-viewbar .cal-action', { state: 'detached', timeout: 15000 });
   if (await page.locator('#reh-sheet').count()) await page.click('#reh-sheet button[aria-label="Close"]');
   // History stays in ⋮ → Rehearsal proposals.
   await openProposalsMenu(page);
@@ -344,8 +355,9 @@ test('RF1 rehearsal coordination: propose two dates → yes / can\'t any / no an
   assert.ok(cLight.ratio >= 4.5, 'Save changes, light theme: ' + JSON.stringify(cLight));
   await phoneBack(page); await phoneBack(page);
 
-  // 8. A second proposal; Rich cancels it from its ⋮ → the circle disappears, reminders stop.
+  // 8. A second proposal; Rich cancels it from its ⋮ → nothing left to act on, reminders stop.
   await J.openTab(page, 'cal', '#calendar-hero');
+  if (await page.locator('#proposals-list .r828-proposal-close-btn').isVisible()) await page.click('#proposals-list .r828-proposal-close-btn');
   await page.click('#cal-viewbar .cal-more');
   await page.click('#cal-more-menu [data-k="proposals"]');
   await page.click('#proposals-list .r828-proposal-add-btn');   // Rehearsal proposals → + New proposal
@@ -354,15 +366,14 @@ test('RF1 rehearsal coordination: propose two dates → yes / can\'t any / no an
   await page.click('#reh-sheet .reh-save-proposal');
   await waitForToast(page, (x) => x.text.includes('Proposal posted'));
   if (await page.locator('#proposals-list .r828-proposal-close-btn').isVisible()) await page.click('#proposals-list .r828-proposal-close-btn');
-  await page.waitForSelector('#cal-viewbar .cal-propcircle[data-open="1"]');
-  await shot(page, 'rf1-r-second-proposal-circle-light');
-  await dana.page.waitForSelector('#cal-viewbar .cal-propcircle[data-open="1"]', { timeout: 15000 });
-  await page.click('#cal-viewbar .cal-propcircle');
+  await shot(page, 'rf1-r-second-proposal-light');
+  await dana.page.waitForSelector('#cal-viewbar .cal-action[data-kind="vote"]', { timeout: 15000 });
+  await openStatus(page);
   await page.waitForSelector('#reh-sheet[data-status-sheet="1"] .reh-more');
   // Back closes the status sheet.
   await phoneBack(page);
   assert.equal(await page.locator('#reh-sheet').count(), 0, 'Back: status closed');
-  await page.click('#cal-viewbar .cal-propcircle');
+  await openStatus(page);
   await page.click('#reh-sheet .reh-more');
   await page.click('#reh-sheet .reh-more-menu [data-reh-action="cancel"]');
   await page.waitForSelector('#app-confirm', { state: 'visible' });
@@ -371,8 +382,8 @@ test('RF1 rehearsal coordination: propose two dates → yes / can\'t any / no an
   await page.click('#app-confirm-ok');
   const ct = await waitForToast(page, (x) => x.text.startsWith('Canceled'));
   assert.equal(ct.text, 'Canceled "Backup Session" · voting closed, reminders stopped');
-  await page.waitForSelector('#cal-viewbar .cal-propcircle', { state: 'detached', timeout: 15000 });
-  await dana.page.waitForSelector('#cal-viewbar .cal-propcircle', { state: 'detached', timeout: 15000 });
+  await page.waitForSelector('#cal-viewbar .cal-action', { state: 'detached', timeout: 15000 });
+  await dana.page.waitForSelector('#cal-viewbar .cal-action', { state: 'detached', timeout: 15000 });
   if (await page.locator('#reh-sheet').count()) await page.click('#reh-sheet button[aria-label="Close"]');
   await openProposalsMenu(page);
   const cx = page.locator('#proposals-list .reh-card[data-status="canceled"]', { hasText: 'Backup Session' });

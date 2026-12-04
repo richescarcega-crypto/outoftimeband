@@ -109,10 +109,10 @@ test('PV1 Rich’s private Thursday: only he sees the 2 PM appointment; Dana see
 
   // Rich's Agenda and Dana's Agenda for that Thursday.
   const richRows = await agendaDay(page, thu);
-  assert.deepEqual(richRows, ['2:00 PM–3:00 PM Dentist 🔒 Only me Nobody else sees this', '7:00 PM–9:00 PM Run-through Garage']);
+  assert.deepEqual(richRows, ['2:00 PM to 3:00 PM Dentist Only me', '7:00 PM to 9:00 PM Run-through Rehearsal']);
   await shot(page, 'pv1-a-rich-agenda');
   await reloadIn(dana.page, 'Fictional Fridays');
-  assert.deepEqual(await agendaDay(dana.page, thu), ['7:00 PM–9:00 PM Run-through Garage']);
+  assert.deepEqual(await agendaDay(dana.page, thu), ['7:00 PM to 9:00 PM Run-through Rehearsal']);
   await shot(dana.page, 'pv1-b-dana-agenda-private');
   // Nothing about it anywhere on Dana's phone: the day's drawer, its count, Home, the All Events list, the calendar copy.
   await openDay(dana.page, thu);
@@ -134,10 +134,10 @@ test('PV1 Rich’s private Thursday: only he sees the 2 PM appointment; Dana see
   await page.locator('#oot-personal .ps-band').first().check();
   await page.click('#oot-personal .ps-save');
   await waitForToast(page, (t) => t.text === 'Saved — only you see it. Fictional Fridays sees only that you\'re busy.');
-  assert.deepEqual(await agendaDay(page, thu), ['2:00 PM–3:00 PM Dentist 🔒 Only me Shown as busy to Fictional Fridays', '7:00 PM–9:00 PM Run-through Garage']);
+  assert.deepEqual(await agendaDay(page, thu), ['2:00 PM to 3:00 PM Dentist Shown busy', '7:00 PM to 9:00 PM Run-through Rehearsal']);
   // Dana: exactly one new row — Rich, busy, 2–3 PM; no title, no note.
   await reloadIn(dana.page, 'Fictional Fridays');
-  assert.deepEqual(await agendaDay(dana.page, thu), ['2:00 PM–3:00 PM Rich · Busy Shared availability only', '7:00 PM–9:00 PM Run-through Garage']);
+  assert.deepEqual(await agendaDay(dana.page, thu), ['2:00 PM to 3:00 PM Rich · Busy Unavailable', '7:00 PM to 9:00 PM Run-through Rehearsal']);
   await shot(dana.page, 'pv1-c-dana-agenda-busy-shared');
   assert.equal(await dana.page.evaluate(() => /Dentist|Dr\. Fiction/.test(document.body.innerText)), false);
   const busyDocs = Object.values(await listDocs(testEnv, `bands/${Object.entries(await listDocs(testEnv, 'bands')).find(([, b]) => b.name === 'Fictional Fridays')[0]}/busy`));
@@ -161,7 +161,7 @@ test('PV1 Rich’s private Thursday: only he sees the 2 PM appointment; Dana see
   await page.click('#oot-personal .ps-save');
   await waitForToast(page, (t) => t.text === 'Saved — only you see it. Fictional Fridays and Second Set see only that you\'re busy.');
   await reloadIn(sam.page, 'Second Set');
-  assert.deepEqual(await agendaDay(sam.page, thu), ['2:00 PM–3:00 PM Rich · Busy Shared availability only']);
+  assert.deepEqual(await agendaDay(sam.page, thu), ['2:00 PM to 3:00 PM Rich · Busy Unavailable']);
   await openDay(sam.page, thu);
   await sam.page.waitForSelector('#evm.on');
   await sam.page.locator('#evm button', { hasText: 'Show, performance' }).click();

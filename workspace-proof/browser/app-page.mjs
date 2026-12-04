@@ -195,3 +195,10 @@ export async function openApp(page, query, origin) {
 export async function visibleText(page, selector) {
   return page.evaluate((sel) => { const el = document.querySelector(sel); return el ? el.innerText.replace(/\s+/g, ' ').trim() : ''; }, selector);
 }
+
+/** Gig details ⋮ → an item by its label (Send a gig change…, Cancel gig…, Open show view, Note for next time here,
+ *  Download calendar file): the occasional gig actions live in the details ⋮, not on the card. */
+export async function gigMenu(page, label) {
+  await page.click('#gig-detail-modal.on #r366-gig-menu-wrap .oot-detail-kebab');
+  await page.locator('#detail-action-sheet .songs-sheet-btn', { hasText: label }).first().click();
+}

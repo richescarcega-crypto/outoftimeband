@@ -123,9 +123,9 @@ test('SH1 Calendar ⋮ and the open-proposals circle (one open → its status); 
   await J.closeOverlays(page);
   await page.evaluate(() => { try { closeDayDrawer(); } catch (e) {} });
 
-  // 1. Calendar ⋮ → Rehearsal proposals. Rich proposes; while it's open a calendar-circle counts open proposals.
+  // 1. Calendar ⋮ → Rehearsal proposals. Rich proposes; Dana, who owes a vote, sees "Vote needed" beside the views.
   await J.openTab(page, 'cal', '#calendar-hero');
-  assert.equal(await page.locator('#cal-viewbar .cal-propcircle').count(), 0, 'no circle while no proposal is open');
+  assert.equal(await page.locator('#cal-viewbar .cal-action').count(), 0, 'no action button while no proposal is open');
   assert.equal(await page.locator('#cal-viewbar .cal-propbtn').count(), 0, 'the permanent Proposals pill is gone');
   assert.equal(await page.isVisible('#sc-cal .proposals-head'), false, 'the pinned Rehearsal Proposals bar is gone');
   await openProposalsMenu(page);
@@ -136,13 +136,13 @@ test('SH1 Calendar ⋮ and the open-proposals circle (one open → its status); 
   await page.click('#reh-sheet .reh-save-proposal');
   await waitForToast(page, (t) => t.text.includes('Proposal posted'));
   await page.click('#proposals-list .r828-proposal-close-btn');
-  await page.waitForSelector('#cal-viewbar .cal-propcircle[data-open="1"]');
   const dp = dana.page;
   await dp.reload(); await J.homeShows(dp, 'Fictional Fridays');
   await J.openTab(dp, 'cal', '#calendar-hero');
-  await dp.waitForSelector('#cal-viewbar .cal-propcircle[data-open="1"][data-due="1"]', { timeout: 15000 });
+  await dp.waitForSelector('#cal-viewbar .cal-action[data-kind="vote"][data-n="1"]', { timeout: 15000 });
+  assert.equal((await dp.innerText('#cal-viewbar .cal-action')).trim(), 'Vote needed');
   await shot(dp, 'sh1-a-dana-vote-needed');
-  await dp.click('#cal-viewbar .cal-propcircle');
+  await dp.click('#cal-viewbar .cal-action');
   await dp.waitForSelector('#reh-sheet[data-status-sheet="1"] .reh-card[data-needs-vote] [data-reh-action="vote"]');
   assert.match(await dp.innerText('#reh-sheet .reh-card'), /Harmony Session/, 'one open proposal: its status opens directly');
   await shot(dp, 'sh1-b-dana-proposal-opened');
@@ -152,7 +152,7 @@ test('SH1 Calendar ⋮ and the open-proposals circle (one open → its status); 
   await dp.click('#reh-sheet .reh-save-vote');
   await dp.waitForSelector('#reh-sheet[data-status-sheet="1"]');   // back to that proposal's status
   await dp.click('#reh-sheet button[aria-label="Close"]');
-  await dp.waitForSelector('#cal-viewbar .cal-propcircle[data-open="1"][data-due="0"]', { timeout: 15000 });
+  await dp.waitForSelector('#cal-viewbar .cal-action', { state: 'detached', timeout: 15000 });   // done: it clears
   await openProposalsMenu(dp);
   await dp.waitForSelector('#proposals-list .reh-card');
   assert.match(await dp.innerText('#proposals-list'), /Harmony Session/, 'still reachable after voting');
@@ -171,7 +171,7 @@ test('SH1 Calendar ⋮ and the open-proposals circle (one open → its status); 
   await page.locator('#cal-agenda .ag-list').evaluate((el) => { el.scrollTop = 0; });
   await agendaFilter(page, ['rehearsal', 'blackout']);
   const before = await page.evaluate(() => ({ rows: Array.from(document.querySelectorAll('#cal-agenda .ag-row')).map((r) => r.innerText.replace(/\s+/g, ' ').trim()), filters: document.querySelector('#cal-agenda .ag-filter').getAttribute('data-full') }));
-  assert.deepEqual(before.rows, ['7:00 PM–9:00 PM Run-through Garage']);
+  assert.deepEqual(before.rows, ['7:00 PM to 9:00 PM Run-through Rehearsal']);
   await shareSchedule(page);
   await page.waitForSelector('#oot-schedshare .ss-row');
   const prev = async () => page.evaluate(() => ({ band: document.querySelector('#oot-schedshare .ss-band').innerText, sum: document.querySelector('#oot-schedshare .ss-sum').innerText.replace(/\s+/g, ' '), rows: Array.from(document.querySelectorAll('#oot-schedshare .ss-row')).map((r) => r.innerText.replace(/\s+/g, ' ').trim()), not: document.querySelector('#oot-schedshare .ss-not').innerText }));

@@ -92,7 +92,7 @@ test('CV1 Rich’s walkthrough: a private noon–2 PM appointment on a rehearsal
   assert.equal(await page.getAttribute('#cal-viewseg button[data-v="month"]', 'aria-pressed'), 'true', 'Month on the first visit');
   assert.equal(await page.isVisible('#sc-cal .evl-head'), false, 'All Events is retired (Agenda is the list)');
   assert.ok(await page.isVisible('#cal-viewbar .cal-more'), 'Calendar ⋮ beside Month | Agenda');
-  assert.equal(await page.locator('#cal-viewbar .cal-propcircle').count(), 0, 'no proposals circle while none are open');
+  assert.equal(await page.locator('#cal-viewbar .cal-action').count(), 0, 'no proposal action button while none are open');
 
   // Rich: tap the date → + Add event → Personal · Only me; From "12" → To shows 12:00 PM; To "2" → 2:00 PM.
   await monthOn(page, D);
@@ -144,8 +144,8 @@ test('CV1 Rich’s walkthrough: a private noon–2 PM appointment on a rehearsal
   // Agenda: the same day (selected date carried over); scroll to the final event.
   await page.click('#cal-viewseg button[data-v="agenda"]');
   await page.waitForSelector('#cal-agenda .ag-list');
-  assert.equal(await page.getAttribute('#cal-agenda .ag-day[data-date="' + ymd(D) + '"] .ag-circle', 'data-sel'), '1', 'the selected date carries over');
-  assert.deepEqual(await page.$$eval('#cal-agenda .ag-day[data-date="' + ymd(D) + '"] .ag-row', (r) => r.map((x) => x.innerText.replace(/\s+/g, ' ').trim())), ['12:00 PM–2:00 PM Dentist (fictional) 🔒 Only me Nobody else sees this', '7:00 PM–9:00 PM Run-through Garage']);
+  assert.equal(await page.getAttribute('#cal-agenda .ag-day[data-date="' + ymd(D) + '"] .ag-dhead', 'data-sel'), '1', 'the selected date carries over');
+  assert.deepEqual(await page.$$eval('#cal-agenda .ag-day[data-date="' + ymd(D) + '"] .ag-row', (r) => r.map((x) => x.innerText.replace(/\s+/g, ' ').trim())), ['12:00 PM to 2:00 PM Dentist (fictional) Only me', '7:00 PM to 9:00 PM Run-through Rehearsal'], 'one short row each: time, name, type');
   await scrollAgendaToEnd(page);
   let L = await lastRowReachable(page);
   assert.ok(L.inList && L.aboveBars && L.tappable, 'the final event is fully in view and tappable: ' + JSON.stringify(L));
@@ -165,7 +165,7 @@ test('CV1 Rich’s walkthrough: a private noon–2 PM appointment on a rehearsal
   assert.equal(await page.inputValue('#oot-personal .ps-end'), '3:00 PM');
   await page.click('#oot-personal .ps-save');
   await waitForToast(page, (t) => t.text === 'Saved — only you see it');
-  await page.waitForFunction(() => /12:00 PM–3:00 PM/.test(document.getElementById('cal-agenda').innerText), null, { timeout: 8000 });
+  await page.waitForFunction(() => /12:00 PM\s*to 3:00 PM/.test(document.getElementById('cal-agenda').innerText), null, { timeout: 8000 });
   await page.click('#cal-viewseg button[data-v="month"]');
   await page.waitForSelector('#sc-cal .dc', { state: 'visible' });
   assert.ok(await cell(page, D).evaluate((c) => c.classList.contains('sel')), 'Month opens on the selected date');

@@ -243,12 +243,12 @@ test('HW1 a busy week on Home: one blue rehearsal pill and one gold gig pill; sa
   await page.click('#cal-viewseg button[data-v="agenda"]');
   await page.waitForSelector('#cal-agenda .ag-day');
   const dayRows = (d) => page.locator('#cal-agenda .ag-day[data-date="' + ymd(d) + '"] .ag-row').evaluateAll((r) => r.map((x) => x.innerText.replace(/\s+/g, ' ').trim()));
-  assert.deepEqual(await dayRows(D), ['3:00 PM–5:00 PM Sectional Garage', 'Load-in 4:30 PM Harbor Night Harbor Lights Supper Club', 'Load-in 9:00 PM Late Set CANCELED Fictional Lounge']);
+  assert.deepEqual(await dayRows(D), ['3:00 PM to 5:00 PM Sectional Rehearsal', '4:30 PM Load-in Harbor Night Gig', '9:00 PM Load-in Late Set CANCELED Gig'], 'one short row each: time, name, type');
   assert.equal(await page.locator('#cal-agenda .ag-day').count(), 5, 'five dates, one circle each (D … D+4)');
   assert.ok(await page.isVisible('#cal-agenda .ag-add'), '+ Event is visible');
   await shot(page, 'hw1-8-agenda-week');
   await agendaFilter(page, ['gig', 'blackout', 'custom', 'personal']);
-  assert.deepEqual(await dayRows(D), ['Load-in 4:30 PM Harbor Night Harbor Lights Supper Club', 'Load-in 9:00 PM Late Set CANCELED Fictional Lounge'], 'filter: rehearsals off');
+  assert.deepEqual(await dayRows(D), ['4:30 PM Load-in Harbor Night Gig', '9:00 PM Load-in Late Set CANCELED Gig'], 'filter: rehearsals off');
   await agendaFilter(page, []);
   await page.locator('#cal-agenda .ag-row', { hasText: 'Harbor Night' }).click();
   await page.waitForSelector('#gig-detail-modal.on .r366-gig-title');

@@ -2577,3 +2577,95 @@ Samples: `samples/flyer-looks/` (contact sheets `sheet-story-three-looks.jpg`, `
 - **FLY-L7 Social links for the real band.** ✅ in the copy tools. `migrate-r968.mjs` carries Out of Time's Facebook and Instagram links into Band links only where the field is empty (or already that link); a link the owner entered stays. *Proof:* MT-L1 (`pickLinks`). *Open:* the Home buttons for a band with links and a band without ("Open our Facebook" vs "Prepare a flyer to post" as separate actions) — not yet tested on this build. *Proof to add:* a browser test with both bands.
 - **FLY-L8 The desktop's uncommitted changes (`6aaf235+`).** ✅ Reconciled 2026-12-04: Rich's patch against `1031188` (compact ⇧ Share and Edit flyer under ⋮ on the saved flyer, the setlist action order, compact Stage setlist and chat buttons, the four tests that follow them) applied with `git apply --check` / `git apply` as `2ccd829`; the full suite runs on the combined commit. Earlier note: Rich's tested build had changes on the Windows desktop that aren't in the repo. Reconciled here from what's known: "Share Pay Log" and "Share Contacts" (the committed code said "Export …"; changed, and pay-contacts test updated). The tab-header logo is in (`9a16885`). **Not reconciled:** the setlist menu order and the compact flyer controls, which only exist on the desktop. *Stuck:* the staging candidate may differ from the tested desktop build. *Proof:* Rich's `git diff` from the desktop applied (or committed and pushed), then the full suite on the merged commit.
 - **Shortcuts a customer can't take:** the samples are rendered by calling `OOT_BAND_FLYER.render` in a local page (no sign-in, no band); the "Night Owls" wordmark is generated; the gig facts are typed into the script. FK1 SEEDS the practice band, signs in on the emulator and reads editor state with `page.evaluate` (named in its header).
+
+## Rich's Galaxy review of 7a11a48 (2026-12-04)
+Proofs: GR1 (`galaxyreview`), FI1 (`flyerimport`), HK1 (`homelinks`), BF-U8, and the calendar tests updated to the new rows (CV1, PV1, HW1, SH1, RF1, IX, HC/HL). Screens: a 412 px Galaxy-sized phone (FI1 at 360 px). Every test starts from the sign-up screen with fictional bands.
+- **CAL-R1 Agenda rows** ✅
+  - Grouped by date under a divider.
+  - Each row: time / name / type.
+  - Personal busy time shows "Only me" or "Shown busy". A bandmate's shared busy time shows "Unavailable".
+- **CAL-R2 One action button** ✅
+  - Shows only when there's something to do: **Vote needed** / **N votes needed** for a voter, **Ready to confirm** for the proposer, owner or admin once everyone has answered.
+  - At least 44 px tall.
+  - Your own answered proposal says "Not confirmed yet · …".
+- **CAL-R3 Calendar ⋮**: **New rehearsal proposal**, Rehearsal proposals (open, then **History · confirmed and canceled**, the 5 newest plus "Show N older"), Share. ✅
+- **CAL-R4 Next gig shortcut**: Month view only. It shows the show's name and "Next gig" (legacy r968 keeps venue and time). ✅
+- **CAL-R5 Compact gig card**
+  - Two labelled tiles, Flyer (Make/View/Update) and Setlist (name or Add setlist).
+  - Under ⋮: Share gig, Open show view, Note for next time here, Download calendar file, Send a gig change, Cancel gig.
+  - ✅
+- **SET-R1 Needs a setlist**
+  - One row per gig: "Dec 7 · November Party · Needs setlist" with **Add setlist**, plus "N more gigs need a setlist".
+  - Add setlist links a free setlist or makes a new one for that gig.
+  - ✅
+- **SET-R2 Count and time on each card**: "8 songs · 34 min", "26 min known · 2 untimed", or "lengths needed". ✅
+- **SET-R3 + Length** on an untimed row saves m:ss to the song. ✅
+  - *Open — SET-R3a:* the setlist editor header doesn't show the total yet. *Stuck:* a leader timing a set while editing. *Proof:* the editor header reads the same text as the card.
+- **SONG-R1 Add Song → Find**
+  - YouTube search or a pasted link, kept exact.
+  - The artist is filled only when the video is the artist's own; otherwise "Who recorded it? (uploaded by X)".
+  - The length comes from YouTube.
+  - Warns about a song already in Songs, with "Open it".
+  - ✅
+- **SONG-R2 Suggestions**
+  - Opens on Pending (n), with History (n) beside it.
+  - A compact **＋ New suggestion** opens a form view.
+  - After saving, it returns to the new suggestion.
+  - A one-member band is told it's accepted automatically.
+  - ✅
+- **SONG-R3 Quick Paste preview**
+  - Correct or skip each row.
+  - "Already in Songs" and "Pasted twice" are left out.
+  - **Add N songs**.
+  - Optional recording lookup when a YouTube key exists.
+  - A CSV file stays under Songs ⋮ → Import File.
+  - ✅
+- **FLY-R1 Three starting points**: **Use a design** (the four looks; Out of Time also has Flyer 05), **Use a photo**, **Use a finished poster** (kept exactly as it is: no logo stamp or lettering over it). ✅
+- **FLY-R2 Image import** ✅
+  - Lists the real file types; HEIC and PDF are refused with what to do instead.
+  - Shows the orientation and size.
+  - Fit whole by default, or **Fill & reposition** (zoom and drag).
+  - Print warning: "Soft in print … about 109 dpi" vs "Sharp enough for print".
+  - **Use this image** or **Discard** (the flyer is unchanged). The same import replaces a poster.
+- **FLY-R3 Unsaved edits ask first** ✅ (closes FLY-L3a)
+  - "Close without saving?" / "Discard your changes? The saved flyer (version N) stays exactly as it is." with Keep editing.
+  - The editor says "Not saved yet" / "Editing · saved version N stays until you save" / "Unsaved changes …".
+- **FLY-R4 Band spotlight over a photo**
+  - The logo and name sit with the details at the foot, so the top of the photo (faces) stays clear (BF-U8).
+  - A fitted whole photo, or no photo, keeps the logo on top.
+  - Clean circle / Original shape is unchanged.
+  - ✅
+  - *Open — FLY-R4a:* no face detection; a photo with faces at the foot still gets the text there. *Proof:* a fixture with faces low in the frame and a "Move text up" choice.
+- **FLY-R5 One Format control**
+  - **Social post** (4:5), **Full-screen story** (9:16), **Print · US Letter**, each showing its shape, with a one-line note.
+  - Same names in Share and in the social draft. Export sizes unchanged (1080×1350, 1080×1920, 2550×3300).
+  - ✅
+- **FLY-R6 Saved confirmation** by the header ("✓ Saved · version N · by Rich"), never over the art. The note about the band photo goes under the art. ✅
+- **FLY-R7 Dec 7 November Party**: FI1 saves a finished poster for "November Party" and exports all three formats. ✅
+  - The OOT Flyer 05 version in all three is OA1 and `samples/flyer-looks/`.
+  - *Open:* Rich's printed Letter check (FLY-L6).
+- **SHARE-R1 Flyer sharing** ✅
+  - Caption edited in place, then copied or shared.
+  - **Text / WhatsApp / Email** save the image first and open the message with the caption.
+  - **Print (US Letter)** opens the print dialog, or saves the file if printing isn't offered.
+  - Band chat, Other apps (falls back to Download), Instagram or Facebook draft.
+  - The log says "Share opened … the app can't see whether it was posted". **Marked as posted** stays a separate step.
+  - *Open:* a QR code once a public link exists.
+- **SHARE-R2 Home links** (closes FLY-L7's open part) ✅
+  - HK1: carried in only where empty, and the owner's Instagram is kept; a rerun writes nothing.
+  - Both buttons are labelled for the band, at least 32 px, and open the right profiles on the leader's and a member's phone.
+  - Another band shows only its own link.
+- **NOTIF-0 Notification table**: [NOTIFICATIONS.md](NOTIFICATIONS.md) (who / trigger / where / setting, quiet hours, mute, in-app vs lock screen, disabled senders).
+  - **NOTIF-1** No setting covers announcements, suggestions, proposal banners or the cancel notice. *Stuck:* a musician who wants proposals quiet at work. *Proof:* a prefs row per kind and a test that Quietly stops the banner.
+  - **NOTIF-2** No lock-screen alert on production. *Stuck:* everyone with the app closed. *Proof:* push configured on staging, then the locked-Galaxy steps in NOTIFICATIONS.md.
+  - **NOTIF-3** Guests see the suggestion dot but can't vote. *Proof:* a guest's Songs ⋮ has no dot.
+  - **NOTIF-4** A confirmed proposal, or a canceled open proposal, sends no notice. *Stuck:* a member who voted and waits. *Proof:* a notice to voters on confirm or cancel.
+  - **NOTIF-5** No whole-band mute and no per-chat mute. *Proof:* a mute toggle, and a test that a muted band raises no banner.
+- **Shortcuts a customer can't take:**
+  - All: `?accounts=1` and the emulator build; emulated phones.
+  - Files are handed to the picker with setInputFiles.
+  - GR1 injects a YouTube key and answers YouTube with stand-ins.
+  - FI1 answers wa.me with a local stand-in and reads the clipboard back.
+  - HK1 runs the copy tool's link step (pickLinks plus a rules-disabled write) instead of a full r968 copy.
+  - Checks read Firestore with rules disabled.
+  - home-calendar reads `_ootIsBandMode()` with page.evaluate (already named there).

@@ -26,7 +26,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast } from './app-page.mjs';
-import { journeys, editFromCard, openInvite } from './journeys.mjs';
+import { journeys, editFromCard, openInvite, openProposalsMenu } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -312,7 +312,8 @@ async function rm1(sender) {
   await page.click('#reh-sheet .reh-save-proposal');
   await waitForToast(page, (t) => t.text.includes('Proposal posted'));
   if (await page.locator('#proposals-list .r828-proposal-close-btn').isVisible()) await page.click('#proposals-list .r828-proposal-close-btn');
-  await page.click('#cal-viewbar .cal-propcircle');
+  await openProposalsMenu(page);   // nothing for Rich to do yet (Sam owes a vote): ⋮ → Rehearsal proposals → its title
+  await page.locator('#proposals-list .reh-open-status', { hasText: 'Horn sectional' }).click();
   await page.waitForSelector('#reh-sheet[data-status-sheet="1"] .reh-nudge');
   assert.equal(await page.innerText('#reh-sheet .reh-count'), '1 of 2 responded');
   await page.click('#reh-sheet .reh-nudge');

@@ -325,7 +325,7 @@ test('FK1 portraits on Mates and in Chat; a flyer sent in under a minute without
     dims[f] = (await page.innerText('#oot-flyer-share .fsh-dims')).trim();
     await page.locator('#oot-flyer-share .fsh-preview').screenshot({ path: path.join(OUT, 'fk1-j-share-' + f + '.png') });
   }
-  assert.deepEqual(dims, { phone: 'Story (1080×1920) · 1080×1920', feed: 'Feed post (1080×1350) · 1080×1350', print: 'Print (Letter, 8.5×11 in) · 2550×3300' });
+  assert.deepEqual(dims, { phone: 'Full-screen story · 9:16 (1080×1920) · 1080×1920', feed: 'Social post · 4:5 (1080×1350) · 1080×1350', print: 'Print · US Letter, 8.5×11 in (2550×3300) · 2550×3300' });
   await page.click('#oot-flyer-share .fsh-caption');
   await nextToast(page, 0, (t) => t.text === 'Caption copied — paste it with the image');
   const caption = await page.evaluate(() => navigator.clipboard.readText());
@@ -350,7 +350,7 @@ test('FK1 portraits on Mates and in Chat; a flyer sent in under a minute without
   await page.click('#oot-edit-review .er-save');
   await waitForToast(page, (x) => /^Saved — 1 bandmate told/.test(x.text), 15000);
   await J.openGig(page, { months: 1, day: 19 });
-  await page.waitForFunction(() => document.getElementById('r366-gig-flyer').textContent === 'UPDATE FLYER', null, { timeout: 15000 });
+  await page.waitForFunction(() => (document.querySelector('#r366-gig-flyer .oot-flyer-label') || {}).textContent === 'UPDATE FLYER', null, { timeout: 15000 });
   await page.click('#r366-gig-flyer');
   await page.waitForSelector('#oot-flyer .fly-review');
   const rv = await page.innerText('#oot-flyer .fly-review');

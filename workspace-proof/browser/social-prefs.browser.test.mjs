@@ -19,7 +19,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, listDocs, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
-import { configureHarness, waitForToast, isSuccess, shot } from './app-page.mjs';
+import { configureHarness, waitForToast, isSuccess, shot, gigMenu } from './app-page.mjs';
 import { journeys, flyerFill, flyerShare } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
@@ -47,7 +47,7 @@ function jpgSize(file) { const b = fs.readFileSync(file); for (let i = 2; i < b.
 const log = (page) => page.innerText('#oot-social .soc-log');
 async function changeGig(page, F, field, value) {
   await J.openGig(page, F);
-  await page.click('#oot-gc-box .gc-change');
+  await gigMenu(page, 'Send a gig change');
   await page.fill(`#oot-gc .gc-f[data-k="${field}"]`, value);
   await page.locator(`#oot-gc .gc-f[data-k="${field}"]`).blur();
   await page.click('#oot-gc .gc-save');
@@ -127,7 +127,7 @@ test('SS1 share to social: feed and story images with a caption, truthful status
 
   // Canceled: a replacement graphic and caption.
   await J.openGig(avery.page, F);
-  await avery.page.click('#oot-gc-box .gc-cancel');
+  await gigMenu(avery.page, 'Cancel gig');
   await avery.page.fill('#oot-gc .gc-note', 'Venue closed for repairs');
   await avery.page.click('#oot-gc .gc-save');
   await avery.page.waitForSelector('#oot-gc', { state: 'detached' });

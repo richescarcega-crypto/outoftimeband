@@ -13,7 +13,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, listDocs, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
-import { configureHarness, waitForToast, isSuccess, shot, forbiddenSeen } from './app-page.mjs';
+import { configureHarness, waitForToast, isSuccess, shot, forbiddenSeen, gigMenu } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
@@ -87,7 +87,7 @@ test('SD1 rehearsal notes and a venue note come back on gig night: Dana chooses 
   await J.addGig(emery.page, { months: 0, day: TODAY, name: 'Bravo Late Set', venue: 'Bravo Hall', loadin: '9:30', settime: '10:30' });
   // A reusable detail saved deliberately to the venue.
   await J.openGig(avery.page, { months: 0, day: TODAY });
-  await avery.page.click('#oot-gc-box .gc-vnote');
+  await gigMenu(avery.page, 'Note for next time here');
   assert.match(await avery.page.innerText('#oot-vnote .vn-dest'), /Saved to Harbor Lights Supper Club for every future gig there\.\s+Visible to ALPHA Crew/);
   await avery.page.fill('#oot-vnote .vn-text', 'Load through the alley entrance');
   await avery.page.click('#oot-vnote .vn-save');
@@ -97,7 +97,7 @@ test('SD1 rehearsal notes and a venue note come back on gig night: Dana chooses 
   const gigId = Object.entries(await listDocs(testEnv, `bands/${A}/events`)).find(([, e]) => e.title === 'Harbor Night')[0];
   assert.equal((await listDocs(testEnv, `bands/${A}/gigdetails`))[gigId].notes, 'Call the organizer on arrival tonight', 'the show note stays with this show');
   // Load-in moves to 5:00; Dana is told.
-  await avery.page.click('#oot-gc-box .gc-change');
+  await gigMenu(avery.page, 'Send a gig change');
   await avery.page.fill('#oot-gc .gc-f[data-k="loadin"]', '5:00');
   await avery.page.locator('#oot-gc .gc-f[data-k="loadin"]').blur();
   await avery.page.click('#oot-gc .gc-save');
@@ -160,7 +160,7 @@ test('SD1 rehearsal notes and a venue note come back on gig night: Dana chooses 
 
   // Avery's show view: the band's notes, but never Dana's private cue.
   await J.openGig(avery.page, { months: 0, day: TODAY });
-  await avery.page.click('#oot-gc-box .gc-show-open');
+  await gigMenu(avery.page, 'Open show view');
   await avery.page.waitForSelector('#oot-show .sv-songs');
   const asv = await showText(avery.page);
   assert.match(asv, /End after the second chorus/);

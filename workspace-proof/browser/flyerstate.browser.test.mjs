@@ -53,8 +53,8 @@ const cardLabel = async (page, want) => {
   return (await page.innerText('#cal-drawer .r633-flyer-pill')).trim();
 };
 const detailsLabel = async (page, want) => {
-  if (want) await page.waitForFunction((w) => { const b = document.getElementById('r366-gig-flyer'); return b && b.textContent.trim() === w; }, want, { timeout: 15000 }).catch(() => {});
-  return (await page.innerText('#r366-gig-flyer')).trim();
+  if (want) await page.waitForFunction((w) => { const b = document.querySelector('#r366-gig-flyer .oot-flyer-label'); return b && b.textContent.trim() === w; }, want, { timeout: 15000 }).catch(() => {});
+  return (await page.innerText('#r366-gig-flyer .oot-flyer-label')).trim();
 };
 async function openDetails(page) {
   await page.locator('#cal-drawer .cal-event-detail-card .cal-event-title').first().click();

@@ -158,13 +158,15 @@ test('IX1–IX3 interaction pass: ⋮ menus everywhere; Proposal Status → Edit
   };
   await propose('Alpha Session', [plus(T, 8), plus(T, 9)]);
   await propose('Bravo Session', [plus(T, 10)]);
-  await page.waitForSelector('#cal-viewbar .cal-propcircle[data-open="2"]');
+  await page.waitForTimeout(600);
+  assert.equal(await page.locator('#cal-viewbar .cal-action').count(), 0, 'Rich proposed both; Dana still owes votes: nothing for Rich to do');
   // Dana answers Bravo: yes (from the list → Bravo's status → Vote).
   const dp = dana.page;
   await dp.reload(); await J.homeShows(dp, 'Fictional Fridays');
   await J.openTab(dp, 'cal', '#calendar-hero');
-  await dp.waitForSelector('#cal-viewbar .cal-propcircle[data-open="2"]', { timeout: 15000 });
-  await dp.tap('#cal-viewbar .cal-propcircle');
+  await dp.waitForSelector('#cal-viewbar .cal-action[data-kind="vote"][data-n="2"]', { timeout: 15000 });
+  assert.equal((await dp.innerText('#cal-viewbar .cal-action')).trim(), '2 votes needed');
+  await dp.tap('#cal-viewbar .cal-action');   // two need her vote → the list
   await dp.waitForSelector('#proposals-list .reh-open-status');
   await dp.locator('#proposals-list .reh-open-status', { hasText: 'Bravo Session' }).tap();
   await dp.waitForSelector('#reh-sheet[data-status-sheet="1"] [data-reh-action="vote"]');
@@ -196,22 +198,26 @@ test('IX1–IX3 interaction pass: ⋮ menus everywhere; Proposal Status → Edit
   assert.equal(await page.locator('#cal-more-menu').count(), 0, 'choosing an item closes the menu');
   assert.equal(await page.locator('#proposals-list .r828-proposal-workspace-head').count(), 1, 'the list opened once');
   await page.tap('#proposals-list .r828-proposal-close-btn');
-  // b) The circle and its neighbouring ⋮: separate touch areas, each tap goes to its own control.
-  const cBox = (await center(page.locator('#cal-viewbar .cal-propcircle'))).box, mBox = (await center(page.locator('#cal-viewbar .cal-more'))).box;
+  // b) The action button ("Ready to confirm": everyone has answered Bravo) and its neighbouring ⋮: separate touch
+  //    areas, each tap goes to its own control.
+  await page.waitForSelector('#cal-viewbar .cal-action[data-kind="confirm"][data-n="1"]', { timeout: 15000 });
+  assert.equal((await page.innerText('#cal-viewbar .cal-action')).trim(), 'Ready to confirm');
+  const cBox = (await center(page.locator('#cal-viewbar .cal-action'))).box, mBox = (await center(page.locator('#cal-viewbar .cal-more'))).box;
   const overlap = !(cBox.x + cBox.width <= mBox.x || mBox.x + mBox.width <= cBox.x || cBox.y + cBox.height <= mBox.y || mBox.y + mBox.height <= cBox.y);
-  assert.ok(!overlap, 'circle and ⋮ touch areas don\'t overlap: ' + JSON.stringify({ cBox, mBox }));
-  assert.ok(cBox.width >= 48 && mBox.width >= 48, 'both at least 48 px (Android\'s 48 dp touch target)');
+  assert.ok(!overlap, 'action button and ⋮ touch areas don\'t overlap: ' + JSON.stringify({ cBox, mBox }));
+  assert.ok(cBox.width >= 48 && mBox.width >= 48 && cBox.height >= 44, 'both large enough to tap');
   const gap = mBox.x - (cBox.x + cBox.width);
-  await page.tap('#cal-viewbar .cal-propcircle');
-  await page.waitForSelector('#proposals-list .reh-card');
-  assert.equal(await page.locator('#cal-more-menu').count(), 0, 'tapping the circle didn\'t open ⋮');
-  await page.tap('#proposals-list .r828-proposal-close-btn');
+  await page.tap('#cal-viewbar .cal-action');   // one proposal ready → its status
+  await page.waitForSelector('#reh-sheet[data-status-sheet="1"] [data-reh-action="confirm"]');
+  assert.match(await page.innerText('#reh-sheet .reh-card .reh-title'), /Bravo Session/);
+  assert.equal(await page.locator('#cal-more-menu').count(), 0, 'tapping the action button didn\'t open ⋮');
+  await page.tap('#reh-sheet button[aria-label="Close"]');
   await page.tap('#cal-viewbar .cal-more');
   assert.ok(await page.isVisible('#cal-more-menu'), 'tapping ⋮ opened the menu');
   assert.equal((await where(page)).list, false, 'tapping ⋮ didn\'t open the proposals');
-  await shot(page, 'ix1-a-calendar-menu-beside-circle');
+  await shot(page, 'ix1-a-calendar-menu-beside-action');
   await page.tap('#cal-viewbar .cal-more');
-  rows.push({ menu: 'Circle vs Calendar ⋮ (touch areas)', opens: true, sameDotsClose: true, outsideCloses: true, backCloses: true, screenAfterToggle: true, screenAfterOutside: true, screenAfterBack: true, note: 'no overlap, ' + Math.round(gap) + ' px apart' });
+  rows.push({ menu: 'Action button vs Calendar ⋮ (touch areas)', opens: true, sameDotsClose: true, outsideCloses: true, backCloses: true, screenAfterToggle: true, screenAfterOutside: true, screenAfterBack: true, note: 'no overlap, ' + Math.round(gap) + ' px apart' });
   // c) Drawer card ⋮ (pop-up), outside tap lands on "+ Add event" (would open the add sheet).
   await J.openTab(page, 'cal', '#sc-cal .dc');
   await J.toMonth(page, monthsFrom(G));
@@ -220,8 +226,7 @@ test('IX1–IX3 interaction pass: ⋮ menus everywhere; Proposal Status → Edit
   rows.push(await menuCheck(page, 'Drawer card ⋮ (pop-up)', '#cal-drawer .cal-event-detail-card .cal-ev-kebab', '.cal-ev-menu', () => firstUncovered(page, ['#cal-drawer .cal-ev-edit', '#cal-drawer .cal-drawer-add-btn', '#cal-viewbar .cal-more'])));
   await page.evaluate(() => { try { closeDayDrawer(); } catch (e) {} });
   // d) Proposal Status ⋮ (pop-up inside the sheet), outside tap lands on Confirm (would open Confirm).
-  await J.openTab(page, 'cal', '#calendar-hero');
-  await page.tap('#cal-viewbar .cal-propcircle');
+  await openProposalsMenu(page);
   await page.locator('#proposals-list .reh-open-status', { hasText: 'Alpha Session' }).tap();
   await page.waitForSelector('#reh-sheet[data-status-sheet="1"] .reh-more');
   rows.push(await menuCheck(page, 'Proposal Status ⋮ (pop-up)', '#reh-sheet .reh-more', '#reh-sheet .reh-more-menu:not([hidden])', () => firstUncovered(page, ['#reh-sheet [data-reh-action="confirm"]', '#reh-sheet .reh-count'])));
@@ -256,8 +261,7 @@ test('IX1–IX3 interaction pass: ⋮ menus everywhere; Proposal Status → Edit
   }
 
   // ── IX2: Proposal Status → ⋮ → Edit proposal, with two open proposals ──
-  await J.openTab(page, 'cal', '#calendar-hero');
-  await page.tap('#cal-viewbar .cal-propcircle');
+  await openProposalsMenu(page);
   await page.waitForSelector('#proposals-list .reh-open-status');
   const bravoId = await page.locator('#proposals-list .reh-card', { hasText: 'Bravo Session' }).getAttribute('data-proposal-id');
   await page.locator('#proposals-list .reh-open-status', { hasText: 'Bravo Session' }).tap();

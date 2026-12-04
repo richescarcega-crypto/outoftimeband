@@ -21,7 +21,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import http from 'node:http';
-import { configureHarness, waitForToast } from './app-page.mjs';
+import { configureHarness, waitForToast, gigMenu } from './app-page.mjs';
 import { journeys, editFromCard, shareSchedule } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
@@ -75,7 +75,7 @@ async function openDay(page, d) {
 async function openEvent(page, d, title) {
   await openDay(page, d);
   await page.locator('#cal-drawer .cal-event-detail-card .cal-event-title', { hasText: title }).click();
-  await page.waitForSelector('#gig-detail-modal.on .oot-cal');
+  await page.waitForSelector('#gig-detail-modal.on #gd-body .r366-gig-title, #gig-detail-modal.on .oot-cal');
 }
 const closeDetails = (page) => page.locator('#gig-detail-modal.on [onclick="clM(\'gig-detail-modal\')"]').first().click();
 
@@ -100,9 +100,12 @@ test('PC1 Dana (Los Angeles) adds two Saturday gigs and a rehearsal to her phone
   const dp = dana.page;
   await dp.reload(); await J.homeShows(dp, 'Fictional Fridays');
   await openEvent(dp, sat, 'Harbor Night');
-  assert.match(await dp.innerText('#gig-detail-modal .oot-cal'), /📅 Download calendar file\s+One-time copy\. Future changes won't update automatically\./);
+  // A first download is an occasional action: the gig's ⋮ → Download calendar file (with what it is, in one line).
+  assert.equal(await dp.locator('#gig-detail-modal .oot-cal').count(), 0, 'no calendar line on the card before a download');
+  await dp.click('#gig-detail-modal.on #r366-gig-menu-wrap .oot-detail-kebab');
+  assert.match(await dp.innerText('#detail-action-sheet'), /Download calendar file\s+One-time copy for your phone’s calendar\. Future changes won’t update it\./);
   await shot(dp, 'pc1-dana-add-to-calendar');
-  const f1 = await download(dp, () => dp.click('#gig-detail-modal .oot-cal-add'));
+  const f1 = await download(dp, () => dp.locator('#detail-action-sheet .songs-sheet-btn', { hasText: 'Download calendar file' }).click());
   await waitForToast(dp, (t) => t.text === 'Calendar file downloaded. Open it to add this gig.');
   assert.equal(f1.type, 'text/calendar');
   assert.equal(f1.name, 'Fictional-Fridays-Harbor-Night-' + ymd(sat) + '.ics');
@@ -112,7 +115,7 @@ test('PC1 Dana (Los Angeles) adds two Saturday gigs and a rehearsal to her phone
   assert.match(await dp.innerText('#gig-detail-modal .oot-cal'), new RegExp('📅 Calendar file last downloaded [A-Z][a-z]{2} \\d+ · ' + pretty(sat) + ' · 5:30 PM'));
   await closeDetails(dp);
   await openEvent(dp, sat, 'Brunch Set');
-  const [b1] = ICS.parse((await download(dp, () => dp.click('#gig-detail-modal .oot-cal-add'))).text);
+  const [b1] = ICS.parse((await download(dp, () => gigMenu(dp, 'Download calendar file'))).text);
   assert.deepEqual([b1.DTSTART, b1.DTEND], [compact(sat) + 'T100000', compact(sat) + 'T133000'], 'a morning gig stays in the morning');
   await closeDetails(dp);
   await openEvent(dp, tue, 'Run-through');

@@ -227,7 +227,8 @@ async function journey(page, show) {
 function assertJourney(out, show, setSongs, fmt, otherMarkers) {
   assert.ok(out.home.includes(show.title.split(' ').slice(0, 4).join(' ')) && out.home.includes(out.band ? pillDate(SHOW_DATE) : homeDate(SHOW_DATE)), 'Home card: ' + out.home);
   assert.ok(out.drawerFromHome.includes(show.title) && out.drawerFromHome.includes(show.venue) && out.drawerFromHome.includes((out.band ? 'Show ' : 'Set ') + show.settime), 'drawer from Home: ' + out.drawerFromHome);
-  assert.ok(out.headerWidget.includes(show.venue), 'Calendar next-gig widget: ' + out.headerWidget);
+  // Private bands: the show's name and "Next gig" (a shortcut to it); legacy r968 keeps its venue and time.
+  assert.ok(out.band ? (out.headerWidget.includes(show.title) && /Next gig/i.test(out.headerWidget)) : (out.headerWidget.includes(show.venue) && out.headerWidget.includes(show.settime)), 'Calendar next-gig widget: ' + out.headerWidget);
   assert.ok(out.detail.includes(show.title) && out.detail.includes(show.venue) && out.detail.includes(show.city) && out.detail.includes(fmt), 'detail view: ' + out.detail);
   assert.ok(out.cellHasMarker, 'month grid shows a gig marker on the show date');
   assert.ok(out.drawerFromGrid.includes(show.title) && out.drawerFromGrid.includes(show.venue), 'drawer from grid: ' + out.drawerFromGrid);
@@ -466,7 +467,7 @@ test('HC6b a musician gets no Edit or Delete on a gig (Calendar card, its ⋮, o
   await s.page.waitForSelector('#gig-detail-modal.on #gd-body .r366-gig-title');
   // Its details ⋮ holds Share gig only: no Edit, no Delete for a musician.
   await s.page.click('#gig-detail-modal button[aria-label="Gig options"]');
-  assert.deepEqual(await s.page.$$eval('#detail-action-sheet .songs-sheet-btn-label', (els) => els.map((e) => e.textContent.trim())), ['Share gig'], 'its details ⋮: no Edit/Delete');
+  assert.deepEqual(await s.page.$$eval('#detail-action-sheet .songs-sheet-btn-label', (els) => els.map((e) => e.textContent.trim())), ['Share gig', 'Open show view', 'Note for next time here', 'Download calendar file'], 'its details ⋮: no Edit/Delete (Share and the occasional gig actions only)');
   await s.page.click('#detail-action-sheet .songs-sheet-x');
   await s.page.waitForTimeout(800);
   assert.deepEqual(await bandSnapshot(BAND_B), bandBefore, 'band gig unchanged');

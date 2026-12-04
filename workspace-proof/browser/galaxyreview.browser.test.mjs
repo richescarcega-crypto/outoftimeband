@@ -1,0 +1,285 @@
+// Browser test: the Galaxy review of staging 7a11a48, as a one-member band and then with a second member.
+// Rich (owner, alone at first): Quick Paste with a song already in Songs, a song pasted twice and a row he corrects
+// ("Add 4 songs"); Add Song → Find with a pasted YouTube link (the exact link kept, the uploader not taken for the
+// artist, length filled, his own typing kept) and the duplicate warning; two gigs → Setlists' one compact
+// "Needs setlist" row (nearest first, the other on request) → Add setlist with the gig preselected → it clears;
+// partial lengths on the collapsed card and "+ Length" updating the total; the gig details' labeled Flyer and
+// Setlist actions with the occasional actions under ⋮; Calendar ⋮ → New rehearsal proposal and, alone in the band,
+// "Ready to confirm"; Month's quiet Next gig shortcut (not in Agenda); a song suggestion in its own view, back to
+// Pending at the new suggestion, the auto-yes explained, Accept into Songs, then History. Then Dana joins:
+// "Vote needed" for her, nothing for Rich until she votes, then "Ready to confirm" for Rich.
+//
+// Shortcuts a customer can't take: accounts are made in the emulator; YouTube (oEmbed, search, video length) is
+// answered by the test (page.route), and the search key is injected (addInitScript) as a deploy would configure it.
+// Everything else is done by tapping and typing on a 412 px phone.
+
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { startTestAppServer } from './test-app-server.mjs';
+import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
+import { configureHarness, waitForToast, gigMenu } from './app-page.mjs';
+import { journeys } from './journeys.mjs';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+let testEnv, server, browser;
+const J = journeys(() => server);
+const BAND = 'Fictional Harbor Five';
+const CTX = { viewport: { width: 412, height: 770 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true };
+const OUT = process.env.OOT_GR_OUT || fs.mkdtempSync(path.join(os.tmpdir(), 'oot-gr-'));
+
+before(async () => {
+  if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
+  fs.mkdirSync(OUT, { recursive: true });
+  testEnv = await initTestEnv();
+  server = await startTestAppServer({ projectId: PROJECT_ID, firestorePort: FIRESTORE.port, authPort: AUTH.port });
+  browser = await chromium.launch();
+  configureHarness({ browser, origin: server.origin });
+});
+after(async () => { if (browser) await browser.close(); if (server) await server.close(); if (testEnv) await testEnv.cleanup(); });
+
+const shot = async (page, name) => { await page.evaluate(() => { for (const id of ['app-toast', 'app-banner']) { const t = document.getElementById(id); if (t) t.style.display = 'none'; } }); await page.waitForTimeout(250); await page.screenshot({ path: path.join(OUT, name + '.png') }); };
+const plus = (n) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + n); return d; };
+const ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const monthsFrom = (d) => { const n = new Date(); return (d.getFullYear() - n.getFullYear()) * 12 + d.getMonth() - n.getMonth(); };
+const flat = (t) => String(t || '').replace(/\s+/g, ' ').trim();
+
+async function fakeYouTube(page) {
+  await page.route('https://www.youtube.com/oembed**', (route) => route.fulfill({ json: { title: 'Valerie (Live at the Pier) | Night Owls cover', author_name: 'festivalfan88', thumbnail_url: 'https://i.ytimg.com/vi/LiveCov3r01/hqdefault.jpg' } }));
+  await page.route('https://www.googleapis.com/youtube/v3/videos**', (route) => route.fulfill({ json: { items: [{ id: 'LiveCov3r01', contentDetails: { duration: 'PT3M45S' } }] } }));
+  await page.route('https://i.ytimg.com/**', (route) => route.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect width="320" height="180" fill="#333"/></svg>' }));
+}
+async function songsMenu(page, label) {
+  await J.openTab(page, 'songs', '#songs-menu-btn');
+  await page.click('#songs-menu-btn');
+  await page.locator('.songs-sheet-btn', { hasText: label }).first().click();
+}
+async function findSong(page, title) {
+  await J.openTab(page, 'songs', '#song-search');
+  await page.fill('#song-search', title); await page.waitForTimeout(500);
+  return page.locator('#library-list .song-lib-card', { hasText: title }).first();
+}
+
+test('GR1 Galaxy review: Quick Paste preview, Add Song → Find, needs-setlist row, playing time, gig card actions, proposal action button, Next gig shortcut, suggestions views; then a second member', async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const rich = await J.phone('GR-rich', [], null, CTX);
+  await rich.ctx.addInitScript(() => { window.OOT_YT_SEARCH_KEY = 'test-key'; });
+  const page = rich.page;
+  await fakeYouTube(page);
+  await J.startBand(rich, 'Rich', 'rich@example.test', BAND);
+  page.on('dialog', (d) => d.dismiss().catch(() => {}));
+
+  // ── 1. Quick Paste: a preview to correct or skip rows; duplicates in the paste; "Add 4 songs". ──
+  await songsMenu(page, 'Quick Paste');
+  await page.waitForSelector('#import-songs-textarea', { state: 'visible' });
+  assert.match(await page.innerText('#import-songs-help'), /You check every song before anything is added\. \(Have a CSV file\? Songs ⋮ → Import File\.\)/, 'paste, not file import');
+  await page.fill('#import-songs-textarea', ['Harbor Lights - Mira Holt', 'Northbound Train - Mira Holt', 'harbor lights - mira holt', 'Night Owl Blues, The Fictionals', 'Paper Moon Waltz'].join('\n'));
+  await page.click('#import-songs-preview-btn');
+  await page.waitForSelector('#import-songs-preview-list .ip-row');
+  const sts = await page.$$eval('#import-songs-preview-list .ip-st', (e) => e.map((x) => x.textContent));
+  assert.deepEqual(sts, ['Ready', 'Ready', 'Pasted twice · left out', 'Ready', 'No artist (add one, or leave it blank)']);
+  assert.equal(await page.innerText('#import-songs-commit-btn'), 'Add 4 songs');
+  await page.locator('#import-songs-preview-list .ip-row').nth(4).locator('.ip-artist').fill('The Fictionals');
+  await page.locator('#import-songs-preview-list .ip-row').nth(4).locator('.ip-artist').press('Tab');
+  assert.equal(await page.locator('#import-songs-preview-list .ip-st').nth(4).innerText(), 'Ready', 'the corrected row is ready');
+  await page.locator('#import-songs-preview-list .ip-row').nth(3).locator('.import-song-check').uncheck();
+  assert.equal(await page.innerText('#import-songs-commit-btn'), 'Add 3 songs', 'a skipped row leaves the count');
+  await page.locator('#import-songs-preview-list .ip-row').nth(3).locator('.import-song-check').check();
+  assert.match(await page.innerText('#import-songs-preview-summary'), /^5 lines · 4 to add · 1 pasted twice$/);
+  await shot(page, 'gr1-a-paste-preview');
+  await page.click('#import-songs-commit-btn');
+  await waitForToast(page, (t) => t.text === 'Added 4 songs');
+  // The same song again: already in Songs, left out; nothing to add.
+  await songsMenu(page, 'Quick Paste');
+  await page.fill('#import-songs-textarea', 'Northbound Train - Mira Holt');
+  await page.click('#import-songs-preview-btn');
+  assert.equal(await page.locator('#import-songs-preview-list .ip-st').first().innerText(), 'Already in Songs · left out');
+  assert.equal(await page.innerText('#import-songs-commit-btn'), 'Choose songs to add');
+  assert.ok(await page.isDisabled('#import-songs-commit-btn'));
+  await page.click('#import-songs-modal .cb');
+  const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
+  const lib = Object.values(await listDocs(testEnv, `bands/${B}/library`));
+  assert.deepEqual(lib.map((s) => s.title + ' · ' + s.artist).sort(), ['Harbor Lights · Mira Holt', 'Night Owl Blues · The Fictionals', 'Northbound Train · Mira Holt', 'Paper Moon Waltz · The Fictionals']);
+
+  // ── 2. Add Song → Find: a pasted link is kept exactly; the fan's channel isn't the artist; length filled. ──
+  await songsMenu(page, 'Add New Song');
+  await page.waitForSelector('#si-find .af-q');
+  await page.fill('#si-notes', 'Rich typed this first');
+  await page.fill('#si-find .af-q', 'https://youtu.be/LiveCov3r01?t=42');
+  await page.click('#si-find .af-go');
+  await page.waitForFunction(() => /Valerie \(Live at the Pier\)[\s\S]*Uploaded by festivalfan88/.test((document.querySelector('#si-find .af-preview') || {}).innerText || ''));
+  await page.waitForFunction(() => document.getElementById('si-dur').value === '3:45', null, { timeout: 5000 });
+  assert.equal(await page.inputValue('#si-title-edit'), 'Valerie');
+  assert.equal(await page.inputValue('#si-artist-edit'), '', 'the uploader is not the artist');
+  assert.match(await page.getAttribute('#si-artist-edit', 'placeholder'), /Who recorded it\? \(uploaded by festivalfan88\)/);
+  assert.equal(await page.inputValue('#si-yt'), 'https://youtu.be/LiveCov3r01?t=42', 'the exact link, as pasted');
+  assert.equal(await page.inputValue('#si-notes'), 'Rich typed this first', 'his own typing kept');
+  assert.equal(await page.inputValue('#si-key'), ''); assert.equal(await page.inputValue('#si-bpm'), '', 'key and BPM left blank');
+  await page.fill('#si-artist-edit', 'Amy Winehouse');
+  await shot(page, 'gr1-b-add-song-find');
+  await page.click('#si-save-btn');
+  await page.waitForFunction(() => !document.querySelector('#song-info-modal.on'), null, { timeout: 8000 });
+  // A song already in Songs: flagged as you type.
+  await songsMenu(page, 'Add New Song');
+  await page.waitForSelector('#si-find .af-q');
+  await page.fill('#si-title-edit', 'Harbor Lights'); await page.fill('#si-artist-edit', 'Mira Holt');
+  await page.waitForSelector('#si-find .af-dup:not([hidden])');
+  assert.match(flat(await page.innerText('#si-find .af-dup')), /^Already in Songs: Harbor Lights · Mira Holt\. Open it$/);
+  await page.click('#song-info-modal button[aria-label="Close song details"]');
+
+  // ── 3. Two gigs → Setlists: one compact row for the nearest; the other on request; Add setlist with it preselected. ──
+  const g1 = plus(4), g2 = plus(11);
+  await J.addGig(page, { months: monthsFrom(g1), day: g1.getDate(), name: 'November Party', venue: 'The Test Venue', settime: '8:00' });
+  await J.addGig(page, { months: monthsFrom(g2), day: g2.getDate(), name: 'Holiday Bash', venue: 'Harbor Lights Supper Club', settime: '9:00' });
+  await J.openTab(page, 'sets', '#sll');
+  await page.waitForSelector('#sll .oot-needsl .nsl-row');
+  const short = (d) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  assert.equal(flat(await page.innerText('#sll .oot-needsl')), `${short(g1)} · November Party · Needs setlist Add setlist 1 more gig needs a setlist`, 'nearest first; the rest on request');
+  await page.click('#sll .oot-needsl .nsl-more');
+  assert.match(flat(await page.innerText('#sll .oot-needsl .nsl-rest')), new RegExp(`${short(g2)} · Holiday Bash · Needs setlist Add setlist`));
+  await shot(page, 'gr1-c-needs-setlist');
+  await page.locator('#sll .oot-needsl .nsl-row', { hasText: 'November Party' }).locator('.nsl-add').click();
+  await page.waitForSelector('#r636-setlist-gig');
+  assert.equal(await page.$eval('#r636-setlist-gig', (s) => s.options[s.selectedIndex].textContent), `${ymd(g1)} · November Party · The Test Venue`, 'the gig is preselected');
+  await page.fill('#r636-setlist-name', 'November Party set');
+  await page.click('#r636-create-save');
+  await waitForToast(page, (t) => t.text === 'Linked setlist created');
+  // The new setlist opens in its editor (as for any new setlist); its × returns to the list.
+  await page.waitForSelector('.setlist-edit-x-r886', { state: 'visible', timeout: 10000 });
+  await page.click('.setlist-edit-x-r886');
+  await J.openTab(page, 'sets', '#sll');
+  await page.waitForFunction(() => !/November Party · Needs setlist/.test((document.querySelector('#sll .oot-needsl') || {}).innerText || ''), null, { timeout: 8000 });
+  assert.match(flat(await page.innerText('#sll .oot-needsl')), /Holiday Bash · Needs setlist/, 'linked: it clears; the next gig moves up');
+
+  // ── 4. Playing time: songs added from Song details; partial lengths, then "+ Length" fills one. ──
+  for (const t of ['Valerie', 'Harbor Lights', 'Paper Moon Waltz']) {
+    const c = await findSong(page, t);
+    await c.locator('.song-card-title').click();
+    await page.waitForSelector('#song-info-modal.on .sd-add-setlist');
+    await page.click('#song-info-modal .sd-add-setlist');
+    await page.locator('#oot-song-pick .sp-row', { hasText: 'November Party set' }).click();
+    await waitForToast(page, (x) => x.text === 'Added to November Party set (at the end)');
+    await page.click('#song-info-modal button[aria-label="Close song details"]');
+  }
+  await J.openTab(page, 'sets', '#sll');
+  const card = page.locator('#sll .slc', { hasText: 'November Party set' }).first();
+  await page.waitForFunction(() => /3 songs · 4 min known · 2 untimed/.test(document.getElementById('sll').innerText), null, { timeout: 8000 });
+  await card.click();
+  await page.waitForSelector('.setlist-expanded-panel .sl-addlen');
+  assert.equal(await page.locator('.setlist-expanded-panel .sl-addlen').count(), 2, '+ Length on each untimed song');
+  await page.locator('.setlist-expanded-song', { hasText: 'Harbor Lights' }).locator('.sl-addlen').click();
+  await page.fill('#app-prompt-input', '4:10');
+  await page.click('#app-prompt-ok');
+  await waitForToast(page, (t) => t.text === 'Harbor Lights: 4:10');
+  await page.waitForFunction(() => /3 songs · 8 min known · 1 untimed/.test(document.getElementById('sll').innerText), null, { timeout: 8000 });   // 3:45 + 4:10 = 7:55 → 8 min
+  await shot(page, 'gr1-d-setlist-time');
+
+  // ── 5. Gig details: labeled Flyer and Setlist; the occasional actions under ⋮. ──
+  await J.openGig(page, { months: monthsFrom(g2), day: g2.getDate() });
+  await page.waitForSelector('#gig-detail-modal.on .gd-quick');
+  assert.equal(flat(await page.innerText('#gig-detail-modal .gd-quick')), '▣ FLYER MAKE FLYER ♫ SETLIST Add setlist');
+  assert.equal(await page.locator('#gig-detail-modal .gc-change, #gig-detail-modal .gc-cancel, #gig-detail-modal .gc-show-open, #gig-detail-modal .oot-cal-add').count(), 0, 'no management buttons on the card');
+  await page.click('#gig-detail-modal.on #r366-gig-menu-wrap .oot-detail-kebab');
+  const items = await page.$$eval('#detail-action-sheet .songs-sheet-btn-label', (e) => e.map((x) => x.textContent.trim()));
+  for (const want of ['Edit gig', 'Share gig', 'Open show view', 'Note for next time here', 'Download calendar file', 'Send a gig change…', 'Cancel gig…']) assert.ok(items.includes(want), want + ' in ⋮: ' + JSON.stringify(items));
+  await shot(page, 'gr1-e-gig-menu');
+  await page.click('#detail-action-sheet .songs-sheet-x');
+  await J.closeOverlays(page);
+
+  // ── 6. Month: a quiet Next gig shortcut (date + name), not in Agenda. ──
+  await J.openTab(page, 'cal', '#calendar-hero');
+  if (await page.locator('#cal-viewseg button[data-v="month"][aria-pressed="false"]').count()) await page.click('#cal-viewseg button[data-v="month"]');
+  assert.match(flat(await page.innerText('#cal-next-gig-widget')), /November Party Next gig$/);
+  await page.click('#cal-viewseg button[data-v="agenda"]');
+  await page.waitForSelector('#cal-agenda .ag-list');
+  assert.ok(!(await page.isVisible('#cal-next-gig-widget')), 'not repeated in Agenda');
+  // Agenda: one header per date; short rows: time · name · type.
+  assert.match(flat(await page.innerText(`#cal-agenda .ag-day[data-date="${ymd(g1)}"]`)), /^[A-Z][a-z]{2}, [A-Z][a-z]{2} \d+ In 4 days 8:00 PM Show November Party Gig$/);
+
+  // ── 7. One member: Calendar ⋮ → New rehearsal proposal → "Ready to confirm" (his yes is automatic). ──
+  await page.click('#cal-viewbar .cal-more');
+  assert.deepEqual(await page.$$eval('#cal-more-menu button', (bs) => bs.map((b) => b.getAttribute('data-k'))), ['newprop', 'proposals', 'share']);
+  await page.click('#cal-more-menu [data-k="newprop"]');
+  await page.waitForSelector('#reh-sheet .reh-field-title');
+  await page.fill('#reh-sheet .reh-field-title', 'Solo Run-through');
+  await page.locator('#reh-sheet .reh-date-row').first().locator('.reh-date').fill(ymd(plus(6)));
+  await page.click('#reh-sheet .reh-save-proposal');
+  await waitForToast(page, (t) => t.text.includes('Proposal posted'));
+  if (await page.locator('#proposals-list .r828-proposal-close-btn').isVisible()) await page.click('#proposals-list .r828-proposal-close-btn');
+  if (await page.locator('#reh-sheet').count()) await page.click('#reh-sheet button[aria-label="Close"]');
+  await page.waitForSelector('#cal-viewbar .cal-action[data-kind="confirm"]', { timeout: 10000 });
+  assert.equal(flat(await page.innerText('#cal-viewbar .cal-action')), 'Ready to confirm');
+  await shot(page, 'gr1-f-ready-to-confirm');
+  await page.click('#cal-viewbar .cal-action');
+  await page.waitForSelector('#reh-sheet[data-status-sheet="1"] [data-reh-action="confirm"]');
+  assert.match(await page.innerText('#reh-sheet .reh-mine-state'), /^Not confirmed yet · everyone has answered: ready to confirm\.$/, '"you voted" is not "confirmed"');
+  await page.click('#reh-sheet button[aria-label="Close"]');
+
+  // ── 8. Suggestions: the pending list first; the form on its own; back at the new suggestion; History. ──
+  await songsMenu(page, 'Song suggestions');
+  await page.waitForSelector('#oot-sugg .sg-card[data-view="pending"]');
+  assert.match(flat(await page.innerText('#oot-sugg .sg-tabs')), /^Pending \(0\) History \(0\)$/);
+  await page.click('#oot-sugg .sg-new');
+  await page.waitForSelector('#oot-sugg .sg-card[data-view="form"] .sg-find');
+  assert.equal(await page.locator('#oot-sugg .sg-tabs').count(), 0, 'the form is its own view');
+  await page.fill('#oot-sugg .sg-title', 'Paper Moon Waltz (slow)');
+  await page.fill('#oot-sugg .sg-artist', 'The Fictionals');
+  await page.click('#oot-sugg .sg-save');
+  await page.waitForSelector('#oot-sugg .sg-card[data-view="pending"] .sg-row.sg-focus');
+  assert.match(await page.innerText('#oot-sugg .sg-row.sg-focus .sg-auto'), /Your 👍 is counted\. You're the only member, so nobody else votes: tap Accept into Songs when you want it in Songs\./);
+  await shot(page, 'gr1-g-suggestion-solo');
+  await page.click('#oot-sugg .sg-row.sg-focus .sg-accept');
+  await waitForToast(page, (t) => /is in Songs/.test(t.text));
+  await page.waitForFunction(() => document.querySelector('#song-info-modal.on'), null, { timeout: 8000 });
+  await page.click('#song-info-modal button[aria-label="Close song details"]');
+  await songsMenu(page, 'Song suggestions');
+  await page.click('#oot-sugg .sg-tabs button[data-v="history"]');
+  await page.waitForSelector('#oot-sugg .sg-row[data-status="accepted"]');
+  assert.match(flat(await page.innerText('#oot-sugg .sg-tabs')), /^Pending \(0\) History \(1\)$/);
+  await page.click('#oot-sugg .sg-close');
+
+  // ── 9. Dana joins: "Vote needed" for her; Rich has nothing until she votes; then "Ready to confirm". ──
+  const dana = await J.phone('GR-dana', [], null, CTX);
+  await J.join(dana, await J.inviteLink(page), 'Dana', 'dana@example.test', BAND);
+  const dp = dana.page;
+  await J.openTab(page, 'cal', '#calendar-hero');
+  await page.click('#cal-viewbar .cal-more'); await page.click('#cal-more-menu [data-k="newprop"]');
+  await page.waitForSelector('#reh-sheet .reh-field-title');
+  await page.fill('#reh-sheet .reh-field-title', 'Duo Rehearsal');
+  await page.locator('#reh-sheet .reh-date-row').first().locator('.reh-date').fill(ymd(plus(8)));
+  await page.click('#reh-sheet .reh-save-proposal');
+  await waitForToast(page, (t) => t.text.includes('Proposal posted'));
+  if (await page.locator('#proposals-list .r828-proposal-close-btn').isVisible()) await page.click('#proposals-list .r828-proposal-close-btn');
+  // The proposal sheet closes itself after posting; close it only if it's still up.
+  await page.waitForTimeout(800);
+  if (await page.locator('#reh-sheet button[aria-label="Close"]').isVisible().catch(() => false)) await page.click('#reh-sheet button[aria-label="Close"]', { timeout: 5000 }).catch(() => {});
+  // Dana joined after the first proposal: it now waits for her answer too, so Rich has nothing to confirm yet.
+  await J.openTab(page, 'cal', '#calendar-hero');
+  await page.waitForFunction(() => !document.querySelector('#cal-viewbar .cal-action'), null, { timeout: 15000 });
+  await J.openTab(dp, 'cal', '#calendar-hero');
+  await dp.waitForSelector('#cal-viewbar .cal-action[data-kind="vote"][data-n="2"]', { timeout: 15000 });
+  assert.equal(flat(await dp.innerText('#cal-viewbar .cal-action')), '2 votes needed');
+  await shot(dp, 'gr1-h-dana-vote-needed');
+  for (const title of ['Duo Rehearsal', 'Solo Run-through']) {
+    // Two waiting: the button opens the list (pick one); one waiting: it opens that proposal's status.
+    await dp.click('#cal-viewbar .cal-action');
+    await dp.waitForSelector('#reh-sheet[data-status-sheet="1"] [data-reh-action="vote"], #proposals-list .reh-open-status >> visible=true');
+    if (!(await dp.locator('#reh-sheet[data-status-sheet="1"]').count())) await dp.locator('#proposals-list .reh-card', { hasText: title }).locator('.reh-open-status').click();
+    await dp.waitForSelector('#reh-sheet[data-status-sheet="1"] [data-reh-action="vote"]');
+    await dp.click('#reh-sheet [data-reh-action="vote"]');
+    await dp.locator('#reh-sheet .reh-vote-row').first().locator('.reh-answer[data-answer="yes"]').click();
+    await dp.click('#reh-sheet .reh-save-vote');
+    await dp.waitForSelector('#reh-sheet[data-status-sheet="1"] .reh-mine-state');
+    assert.match(await dp.innerText('#reh-sheet .reh-mine-state'), /^Not confirmed yet · it goes on the Calendar when Rich or an admin confirms a date\.$/);
+    await dp.click('#reh-sheet button[aria-label="Close"]');
+    if (await dp.locator('#proposals-list .r828-proposal-close-btn').isVisible().catch(() => false)) await dp.click('#proposals-list .r828-proposal-close-btn');
+  }
+  await dp.waitForFunction(() => !document.querySelector('#cal-viewbar .cal-action'), null, { timeout: 15000 });
+  await page.waitForSelector('#cal-viewbar .cal-action[data-kind="confirm"][data-n="2"]', { timeout: 15000 });
+  assert.equal(flat(await page.innerText('#cal-viewbar .cal-action')), '2 ready to confirm');
+  for (const s of [rich, dana]) await s.ctx.close();
+});

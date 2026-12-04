@@ -58,6 +58,11 @@ async function openFlyer(page, months, day) {
 }
 async function closeFlyerAndGig(page) {
   await page.click('#oot-flyer .fly-close');
+  // Edits ask first ("Discard your changes? The saved flyer … stays exactly as it is.").
+  if (await page.locator('#app-confirm-ok', { hasText: 'DISCARD CHANGES' }).isVisible().catch(() => false)) {
+    assert.match(await page.innerText('#app-confirm-message'), /stays exactly as it is/);
+    await page.click('#app-confirm-ok');
+  }
   await page.waitForSelector('#oot-flyer', { state: 'detached' });
   await J.closeOverlays(page);
 }

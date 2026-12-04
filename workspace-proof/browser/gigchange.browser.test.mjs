@@ -17,7 +17,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, listDocs, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
-import { configureHarness, waitForToast, isSuccess, shot, forbiddenSeen } from './app-page.mjs';
+import { configureHarness, waitForToast, isSuccess, shot, forbiddenSeen, gigMenu } from './app-page.mjs';
 import { journeys, flyerText } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
@@ -199,7 +199,7 @@ test('GC2 a second change replaces the first (old Got it doesn\'t count); a retr
 
   const change = async (field, value, label) => {
     await J.openGig(avery.page, F);
-    await avery.page.click('#oot-gc-box .gc-change');
+    await gigMenu(avery.page, 'Send a gig change');
     await avery.page.fill(`#oot-gc .gc-f[data-k="${field}"]`, value);
     await avery.page.locator(`#oot-gc .gc-f[data-k="${field}"]`).blur();
     return avery.page.locator('#oot-gc .gc-save');
@@ -267,7 +267,7 @@ test('GC2 a second change replaces the first (old Got it doesn\'t count); a retr
   const second = await avery.ctx.newPage();
   await second.goto(J.appUrl()); await J.homeShows(second, 'ALPHA Crew');
   await J.openGig(avery.page, F); await J.openGig(second, F);
-  await avery.page.click('#oot-gc-box .gc-cancel'); await second.click('#oot-gc-box .gc-cancel');
+  await gigMenu(avery.page, 'Cancel gig'); await gigMenu(second, 'Cancel gig');
   assert.match(await avery.page.innerText('#oot-gc .gc-gig'), /Winter Supper Show · Fri, .* · Harbor Lights Supper Club/);
   await Promise.all([avery.page.click('#oot-gc .gc-save'), second.click('#oot-gc .gc-save')]);
   await avery.page.waitForTimeout(2500);

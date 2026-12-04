@@ -18,7 +18,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, listDocs, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
-import { configureHarness, waitForToast, isSuccess, shot, dragSong, editorSongIds } from './app-page.mjs';
+import { configureHarness, waitForToast, isSuccess, shot, dragSong, editorSongIds, gigMenu } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
@@ -223,7 +223,7 @@ test('SP1 publish rev 1 and rev 2 with a musician-language summary and its own G
   assert.deepEqual(pngSize(p1), { w: 1080, h: 1920 });
   // The show view uses the published version.
   await J.openGig(dana.page, F);
-  await dana.page.click('#oot-gc-box .gc-show-open');
+  await gigMenu(dana.page, 'Open show view');
   await dana.page.waitForFunction(() => /Published rev 2/.test((document.querySelector('#oot-show .sv-rev') || {}).textContent || ''), null, { timeout: 15000 });
   assert.match(await dana.page.innerText('#oot-show .sv-songs'), /^1\. Last Call D/);
   for (const s of [avery, dana]) await s.ctx.close();

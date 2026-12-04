@@ -43,6 +43,8 @@ export function journeys(getServer) {
   async function closeOverlays(page) {
     for (const sel of ['#oot-stage .stg-close', '#oot-pub .pub-close', '#oot-social .soc-close', '#oot-show .sv-close', '#oot-flyer .fly-close', '#oot-gc .gc-close', '#oot-notice-sheet .ns-close']) {
       if (await page.locator(sel).count()) await page.locator(sel).first().click();
+      // An unsaved flyer asks first (Keep editing / Discard changes): leaving, a person discards.
+      if (sel === '#oot-flyer .fly-close' && await page.locator('#app-confirm-ok', { hasText: 'DISCARD CHANGES' }).isVisible().catch(() => false)) await page.click('#app-confirm-ok');
     }
     const x = page.locator('#gig-detail-modal.on [onclick="clM(\'gig-detail-modal\')"]');
     if (await x.count()) await x.first().click();
@@ -193,6 +195,8 @@ export async function openInvite(page) {
 }
 /** Calendar ⋮ → Rehearsal proposals (the list and its history). A tap a musician makes; no shortcuts. */
 export async function openProposalsMenu(page) {
+  // Already on the proposals list (Confirm and Vote return there): a person just keeps reading it.
+  if (await page.locator('#proposals-list .r828-proposal-close-btn').isVisible().catch(() => false)) return;
   await page.click('#cal-viewbar .cal-more');
   await page.waitForSelector('#cal-more-menu [data-k="proposals"]');
   await page.click('#cal-more-menu [data-k="proposals"]');

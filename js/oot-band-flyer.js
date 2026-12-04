@@ -28,14 +28,18 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  var FORMATS = { phone: { w: 1080, h: 1920, label: 'Story', long: 'Story (1080×1920)' }, feed: { w: 1080, h: 1350, label: 'Feed', long: 'Feed post (1080×1350)' }, print: { w: 2550, h: 3300, label: 'Print', long: 'Print (Letter, 8.5×11 in)' } };
+  // The one Format control's names (the export sizes are unchanged): a 4:5 social post, a 9:16 full-screen story, US Letter print.
+  var FORMATS = { phone: { w: 1080, h: 1920, label: 'Full-screen story', shape: '9:16', long: 'Full-screen story · 9:16 (1080×1920)' }, feed: { w: 1080, h: 1350, label: 'Social post', shape: '4:5', long: 'Social post · 4:5 (1080×1350)' }, print: { w: 2550, h: 3300, label: 'Print · US Letter', shape: '8.5×11 in', long: 'Print · US Letter, 8.5×11 in (2550×3300)' } };
+  /** The order the Format control shows them in. */
+  var FORMAT_ORDER = ['feed', 'phone', 'print'];
   var DESIGNS = { 'band-photo': 'Band spotlight', 'venue-art': 'Venue marquee', club: 'Club stage', type: 'Type-led' };
   var FONT = '"Russo One","Arial Black",Arial,sans-serif';
   var BODY = '"Exo 2",Arial,sans-serif';
 
   function str(v) { return v == null ? '' : String(v).replace(/\s+/g, ' ').trim(); }
   function initials(name) { return str(name).split(' ').filter(Boolean).slice(0, 2).map(function (w) { return w.charAt(0).toUpperCase(); }).join('') || '♪'; }
-  function designOf(d) { return d === 'custom' ? 'band-photo' : (DESIGNS[d] ? d : 'band-photo'); }
+  /** 'finished': a poster the band already made, used as it is (nothing drawn over it); not one of the four looks. */
+  function designOf(d) { return d === 'finished' ? 'finished' : (d === 'custom' ? 'band-photo' : (DESIGNS[d] ? d : 'band-photo')); }
 
   /** Pure: wrap words into at most maxLines lines of width ≤ maxW at this size. */
   function wrap(text, size, maxW, maxLines, measure, weight) {
@@ -112,6 +116,9 @@
     var ks = feed ? k * 0.84 : k;
     var m = Math.round(70 * k), maxW = W - 2 * m;
     var design = designOf(model.design);
+    // A finished poster: the band's own artwork carries every word, so nothing is laid out over it.
+    if (design === 'finished') return { W: W, H: H, margin: m, design: design, poster: false, finished: true, items: [], logoBox: null, logoRound: false, imageBox: null, marqueeBox: null,
+      panelBox: null, artBox: null, neonBox: null, floorY: null, textTop: H, warnings: [] };
     var poster = design === 'band-photo' && !!(model.art && model.art.poster);
     var spec = SPECS[poster ? 'poster' : design];
     var t = Object.assign({}, model.text || {});
@@ -233,6 +240,18 @@
         ok = floorY - Math.round(60 * k) >= c;
       }
       if (!ok) warnings.push('The text overlaps the band name — shorten the message');
+    } else if (design === 'band-photo' && model.photoFull) {
+      // Band spotlight over a full-bleed photo: faces sit in the upper and middle of a group photo, so the logo and name
+      // join the details at the foot instead of covering anyone.
+      fit(1);
+      textTop = stackUp(['catch', 'band'], stackUp(bottomKeys, H - m) - Math.round(8 * k));
+      if (model.hasLogo) {
+        var ld = logoRound ? Math.round(W * (feed ? 0.17 : 0.22)) : Math.round(H * (feed ? 0.075 : 0.085));
+        logoBox = logoRound ? logoBoxOf(ld, 0) : logoBoxOf(ld, 0, W * 0.5);
+        logoBox.y = Math.round(textTop - logoBox.h + gap);
+        textTop = logoBox.y;
+      }
+      if (textTop < m) warnings.push('The text covers the whole photo — shorten the message');
     } else {
       fit(1);
       if (model.hasLogo) {
@@ -276,6 +295,14 @@
     var sx = Math.max(0, Math.min(iw - sw, c.x * iw)), sy = Math.max(0, Math.min(ih - sh, c.y * ih));
     ctx.drawImage(img, sx, sy, sw, sh, box.x, box.y, box.w, box.h);
     return { sx: sx, sy: sy, sw: sw, sh: sh, scaleX: box.w / sw, scaleY: box.h / sh };
+  }
+  function drawStamp(ctx, W, H, stamp) {
+    ctx.save(); ctx.translate(W / 2, H * 0.42); ctx.rotate(-0.18);
+    var sh = Math.round(H * 0.11);
+    ctx.fillStyle = 'rgba(214,40,57,0.92)'; ctx.fillRect(-W, -sh / 2, 2 * W, sh);
+    ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = Math.round(sh * 0.62) + 'px ' + FONT; ctx.fillText(String(stamp), 0, 0);
+    ctx.restore();
   }
   function roundRect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 
@@ -500,9 +527,15 @@
     var accent = (model.colors && model.colors.accent) || '#f5c518';
     var design = designOf(model.design);
     var info = imgs.logo ? (model.logoInfo || (typeof document !== 'undefined' ? logoInfo(imgs.logo, model.logoShape) : { round: false, aspect: 1 })) : null;
-    var lay = layoutFlyer(Object.assign({}, model, { hasLogo: !!imgs.logo, logo: info }), canvasMeasure(ctx));
+    var photoFull = design === 'band-photo' && !!imgs.background && !(model.art && model.art.poster) && !(model.crop && model.crop.fit);
+    var lay = layoutFlyer(Object.assign({}, model, { hasLogo: design !== 'finished' && !!imgs.logo, logo: info, photoFull: photoFull }), canvasMeasure(ctx));
     var W = lay.W, H = lay.H, k = W / 1080;
     var drawnBg = null, drawnLogo = null;
+    if (lay.finished) {
+      drawnBg = renderFinished(ctx, W, H, imgs.background, model.crop, null, k);
+      if (model.stamp) drawStamp(ctx, W, H, model.stamp);
+      return { layout: lay, drawn: { background: drawnBg, logo: null } };
+    }
     // Background.
     var g = ctx.createLinearGradient(0, 0, W, H);
     if (design === 'type') { g.addColorStop(0, '#101a3d'); g.addColorStop(0.55, '#2a0f45'); g.addColorStop(1, '#4a0f2e'); }
@@ -607,15 +640,22 @@
     });
     ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
     // A cancellation (or other) stamp across the image, for a replacement post.
-    if (model.stamp) {
-      ctx.save(); ctx.translate(W / 2, H * 0.42); ctx.rotate(-0.18);
-      var sh = Math.round(H * 0.11);
-      ctx.fillStyle = 'rgba(214,40,57,0.92)'; ctx.fillRect(-W, -sh / 2, 2 * W, sh);
-      ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.font = Math.round(sh * 0.62) + 'px ' + FONT; ctx.fillText(String(model.stamp), 0, 0);
-      ctx.restore();
-    }
+    if (model.stamp) drawStamp(ctx, W, H, model.stamp);
     return { layout: lay, drawn: { background: drawnBg, logo: drawnLogo } };
+  }
+  /** A finished poster: the whole image (fit, over a soft copy of itself) or filled and repositioned (crop). */
+  function renderFinished(ctx, W, H, img, crop, stamp, k) {
+    ctx.fillStyle = '#0b1633'; ctx.fillRect(0, 0, W, H);
+    var drawn = null;
+    if (img) {
+      if (crop && !crop.fit && crop.w) drawn = drawImage(ctx, img, { x: 0, y: 0, w: W, h: H }, crop, false);
+      else {
+        ctx.save(); try { ctx.filter = 'blur(' + Math.round(28 * k) + 'px) brightness(0.55)'; } catch (e) {}
+        drawImage(ctx, img, { x: 0, y: 0, w: W, h: H }, null, false); ctx.restore();
+        drawn = drawImage(ctx, img, { x: 0, y: 0, w: W, h: H }, null, true);
+      }
+    }
+    return drawn;
   }
 
   /** "Saturday, January 16" and "Show 8:00 PM" from a gig. */
@@ -655,6 +695,6 @@
     return lines.filter(Boolean).join('\n');
   }
 
-  return { FORMATS: FORMATS, DESIGNS: DESIGNS, designOf: designOf, wrap: wrap, fitText: fitText, layoutFlyer: layoutFlyer, render: render, drawImage: drawImage,
+  return { FORMATS: FORMATS, FORMAT_ORDER: FORMAT_ORDER, DESIGNS: DESIGNS, designOf: designOf, wrap: wrap, fitText: fitText, layoutFlyer: layoutFlyer, render: render, drawImage: drawImage,
     logoArtwork: logoArtwork, logoInfo: logoInfo, drawLogo: drawLogo, drawClubScene: drawClubScene, drawVenueScene: drawVenueScene, gigText: gigText, detailsLine: detailsLine, caption: caption, initials: initials, fontFor: fontFor };
 });

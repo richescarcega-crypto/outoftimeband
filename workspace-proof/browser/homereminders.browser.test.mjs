@@ -19,7 +19,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
-import { configureHarness } from './app-page.mjs';
+import { configureHarness, gigMenu } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
@@ -128,7 +128,7 @@ async function openNamedGig(page, when, title) {
 }
 async function cancelGig(page, when, title) {
   await openNamedGig(page, when, title);
-  await page.click('#oot-gc-box .gc-cancel');
+  await gigMenu(page, 'Cancel gig');
   await page.click('#oot-gc .gc-save');
   await page.waitForTimeout(1500);
   await J.closeOverlays(page);
@@ -313,8 +313,8 @@ test('HR3 the No Gig encouragement rotates every 10 s on the gold pill while Hom
   await J.openTab(rich.page, 'cal', '#sc-cal .dc'); await J.toMonth(rich.page, A.months);
   await rich.page.locator('#sc-cal .dc', { has: rich.page.locator('.dn', { hasText: new RegExp('^' + A.day + '$') }) }).first().click();
   await rich.page.locator('#cal-drawer .cal-event-detail-card .cal-event-title', { hasText: 'Harbor Night' }).first().click();
-  await rich.page.waitForSelector('#gig-detail-modal.on #oot-gc-box .gc-cancel');
-  await rich.page.click('#oot-gc-box .gc-cancel'); await rich.page.click('#oot-gc .gc-save');
+  await rich.page.waitForSelector('#gig-detail-modal.on #r366-gig-menu-wrap .oot-detail-kebab');
+  await gigMenu(rich.page, 'Cancel gig'); await rich.page.click('#oot-gc .gc-save');
   await dana.page.waitForFunction(() => document.querySelector('#oot-twin .oot-pill-gig').getAttribute('data-state') === 'none', null, { timeout: 15000 });
   await dana.page.waitForTimeout(800);
   P = await twin(dana.page);
