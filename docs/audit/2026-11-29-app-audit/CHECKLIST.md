@@ -2787,3 +2787,53 @@ Shortcuts in the proofs (named, per CLAUDE.md): emulator accounts; YouTube searc
 - [x] **FL-S2 Style panel's big green Done.** Now a compact **Done** in the panel header that returns to the flyer editor. **Save flyer** stays the one action that saves a version.
   - **Proof:** FK1 (Done reachable with the keyboard up), and the journeys' flyer steps.
 - [x] **SP1 drag flake (full suite on e6e276c).** The reorder drag in SP1 timed out once under full-suite load. It passed 3 of 3 alone, and this pass doesn't touch reordering. `dragSong` now retries once with a slow, step-by-step drag, and still fails unless the order changes.
+
+## Design review: readability across the tabs (2026-12-04)
+Before/after pairs: `samples/design-review-2026-12-04/` (1–2 are frames from the tutorial video itself).
+- [x] **DR-1 Mates names in the member's colour on a differently coloured card** (blue on magenta, lilac on green). Hard to read in the app and worse in the video.
+  - **Gets stuck:** anyone scanning the roster; first seen in the tutorial's last shot.
+  - **Fix:** near-white names on the card, with the card tint and initials badge carrying the colour. In light mode any member colour is darkened until it reads on white (`_ootInkOnLight`).
+  - **Proof:** DA1; pair 1.
+- [x] **DR-2 Band bar Owner/Member and Bands/Switch:** 10.5–11.5px in hairline outlines. Their contrast passed, but they were too small and thin to read as buttons.
+  - **Fix:** 12–13px, heavier, tinted fill, solid gold edge on Bands/Switch.
+  - **Trade-off:** long band names truncate slightly sooner.
+  - **Proof:** pair 2; TUT1 still taps "Bands".
+- [x] **DR-3 Role pills on Mates cards:** they read differently on each card colour. Fixed with a dark backing, 11.5px.
+- [x] **DR-4 Calendar:**
+  - Unselected Month/Agenda measured 2.9:1. It now has a dark fill, shared with the flyer's matching control.
+  - The month name measured 2.9:1; the band is now a deeper blue.
+  - Next gig text was 7–8px; it is now 10.5/9px. Its day number is dark on the gold badge.
+- [x] **DR-5 Chat:**
+  - Message times were 30% white (2.4:1).
+  - List previews and times measured 3.3:1.
+  - Links in your own bubble measured 3.5:1.
+  - The new-proposal badge on Calendar is a deeper red.
+- [x] **DR-6 Light mode: text that never changed with its surface.**
+  - Song titles were white on white (1.0:1), artists gold on white (1.6:1).
+  - Chat and Pay headings were invisible.
+  - Calendar day numbers were dark on dark cells.
+  - Sheet titles, setlist numbers, Open in Maps, the selected tab, the chat thread name and the Song details fact labels were also affected.
+  - **The member menu:** its light rule had a typo (`body.light body …`) and never applied.
+  - **Gets stuck:** anyone who chose Light in Display Mode.
+  - **Proof:** DA1 (light pass); pairs 4–5.
+- [x] **DR-7 Pay "No gigs logged yet."** was grey on bright blue (2.5:1).
+- [x] **DR-K Reviewed and kept** (DA1 allows exactly these):
+  - the disabled "No practice recording yet" (disabled on purpose);
+  - "✕ Clear saved link" (3.3:1, a text link under its field);
+  - "Share / Save" inside a blue bubble (3.4:1, bordered button);
+  - "NO GIG LINKED · OPEN TO LINK" (4.0:1);
+  - light "NEXT GIG" kicker (4.0:1);
+  - the Remove-from-band sub-line (4.3:1);
+  - "Flyer" and "Tue" (4.4:1).
+- **Kept on purpose:**
+  - **Gold primary buttons with navy text** (Create my band, Invite a musician): about 11:1, and the one thing on each screen that should draw the eye.
+  - **Coloured member names in the Chat list:** on dark rows they read at 7:1 or better and help tell people apart.
+- [x] **Tutorial refreshed:** Start your band re-recorded on these screens; script, Voice A narration and cue times unchanged (within 0.1 s). The approved cut's frames and the new ones are compared in pairs 1–2.
+- **Shortcuts in DA1:**
+  - accounts in the emulator;
+  - light mode set through the app's saved preference instead of tapping Light;
+  - the measuring itself runs in the page.
+- [ ] **TM-4 An accepted song suggestion arrived in Songs without a length,** so a setlist it joined showed it untimed. Found while storyboarding the overview video.
+  - **Gets stuck:** a leader who accepts a bandmate's recording and adds it to a set; the total playing time is short.
+  - **Fix (in this commit):** Accept into Songs now fetches the recording's length, as Add Song does. A length that is already set or typed is kept.
+  - **Proof owed:** the overview recorder (TUT0) checks the set's total after Accept → Add to setlist. Left open until that test exists.

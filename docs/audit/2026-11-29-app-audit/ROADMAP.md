@@ -1193,12 +1193,22 @@ Built on `claude/peaceful-maxwell-hw7kjr`. Local emulators, fictional people. De
   - captions always on;
   - after each tap, a pause of about 1.5 s once the new screen is showing and the line has finished;
   - speech normalised to −16 LUFS, with peaks under −1.5 dB.
-- **Order:** the pilot first; then, once the revised staging screens are approved, the welcome demo; then one-minute tutorials in Rich's order, all reached from Help (VID-1). Private busy-time sharing comes last.
+- **Collection order (Rich, 2026-12-04).** Help shows **Watch the overview** first, with the short lessons underneath:
+  1. Overview, about 90 s: "See what your band can do with Out of Time". One upcoming show from booking to performance. It covers Songs, Calendar, Setlists, Flyers and Chat, ends on "Start your band and invite your first musician", and leads into the approved tutorial. It is recorded on the design-review screens.
+  2. Start your band and invite your first musician (approved).
+  3. Book a gig and tell the band.
+  4. Find the right recording and add a song.
+  5. Build and share a timed setlist.
+  6. Find a rehearsal date everyone can make.
+  7. Make and share a gig flyer.
+  8. Chat and direct messages.
+  9. Pay and contacts.
+  10. The remaining topics below.
 - The recorders are browser stories, so each video is also a test.
 
 | # | Video | Footage | Narration | Approved |
 |---|---|---|---|---|
-| 0 | Start your band and invite your first musician (pilot) | **v3** (96 s), TUT1: starts on Bands, ends on Pat's Mates with Sam, with a pause after each tap | **Voice A**, conversational, exact button names, captions burned in + .vtt (`samples/tutorials/start-your-band/start-your-band.mp4`) | Voice approved. Waiting for Rich's verdict on v3 |
+| 0 | Start your band and invite your first musician (pilot) | **v3** (96 s), TUT1: starts on Bands, ends on Pat's Mates with Sam, with a pause after each tap. Shots refreshed 2026-12-04 on the design-review screens (same script, narration and timing) | **Voice A**, conversational, exact button names, captions burned in + .vtt (`samples/tutorials/start-your-band/start-your-band.mp4`) | **Approved by Rich (2026-12-04)**: its voice, pacing, captions, visible taps and account switches are the standard for every video |
 | 1 | Welcome demo (~2 min): Home and the tabs, one gig from booking to telling the band about a change, ends on "create your band" | — | — | Waits for staging approval |
 | 2 | Add a song and find its YouTube recording | — | — | — |
 | 3 | Book a gig | — | — | — |
@@ -1231,3 +1241,19 @@ Built on `claude/peaceful-maxwell-hw7kjr`. Local emulators, fictional people. De
   - **BPM:** stays manual. No dependable source; see TM-3 in the CHECKLIST for the conditions under which a suggestion could be added.
 - **Flyer Style panel:** round logos cropped past their edges no longer show white corners. Done moved to the panel header.
 - **Video and release:** unchanged. Pilot v3 (Voice A) awaits Rich's verdict; publishing waits for staging approval.
+
+## 29. Design review (2026-12-04)
+
+- **Why:** Rich found some pills in the approved tutorial hard to read, and asked for a measured review of Home, Calendar, Songs, Setlists, Chat, Mates and Pay in dark and light mode.
+- **How it is measured:** DA1 (in the suite) walks every tab, its menus and selected states as a leader and as a musician, in both modes, on a 412 × 915 phone. Each label is measured against the pixels actually behind it. 214 labels were under WCAG AA before; 10 after, each reviewed and kept (DR-K in the CHECKLIST). DA1 fails if a new one appears.
+- **Changed:**
+  - Mates names on coloured cards.
+  - Role pills and Bands/Switch.
+  - Month | Agenda, the month band and Next gig.
+  - Chat times and links.
+  - Light mode text that stayed white on white: song titles, Chat and Pay headings, the member menu.
+- **Kept:**
+  - Gold buttons with navy text for the main action on each screen.
+  - Coloured member names in the Chat list, where they sit on dark rows.
+- **Tutorial:** Start your band was re-recorded on the refined screens, with the same script, Voice A narration and timing (cues within 0.1 s).
+- **Next:** the overview video is recorded on these screens.

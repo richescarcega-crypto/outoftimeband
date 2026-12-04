@@ -19066,7 +19066,7 @@ body .cal-ev-menu .cal-ev-delete,body .cal-ev-menu .reh-cal-cancel{color:#ff8a9a
 #cal-drawer .cal-drawer-head .cal-drawer-title{flex:1;min-width:0;}
 #cal-drawer .cal-drawer-add-btn.cal-drawer-add-head{width:auto;margin:0 8px 0 0;padding:7px 12px;min-height:34px;border-radius:17px;border:1px solid #06d6a0;background:rgba(6,214,160,.08);color:#06d6a0;font-family:'Russo One',sans-serif;font-size:11px;letter-spacing:.6px;white-space:nowrap;cursor:pointer;}
 body.light .cal-ev-menu{background:#fff;border-color:#c9d6ef;}
-body.light body .cal-ev-menu .cal-ev-item{color:#1a2a4a;}
+body.light .cal-ev-menu .cal-ev-item{color:#1a2a4a;}
 /* Home on show day: the Next Gig card in Tonight mode (same 144 px slot). */
 #next-gig-countdown.ngc-tonight-mode > :not(#ngc-tonight-panel){display:none !important;}
 #next-gig-countdown.ngc-tonight-mode{cursor:pointer;}
@@ -19620,6 +19620,63 @@ body.oot-band-mode #home-social-row{background-image:none !important;background:
 body.oot-band-mode #home-social-row > a{display:none !important;}
 body.oot-band-mode #home-social-row::after{content:'Your band photo will go here';font-family:'Russo One',sans-serif;font-size:12px;letter-spacing:1px;color:#6f86ab;}
 body.oot-band-mode #sc-home .hero-tagline{font-family:'Russo One',sans-serif;font-size:20px;color:#fff;letter-spacing:.5px;}
+
+/* ── Design review 2026-12-04 ────────────────────────────────────────────────────────────────────────────────────
+   Labels Rich found hard to read in the Voice A tutorial, and what the contrast audit (DA1) measured below WCAG AA on
+   Home, Calendar, Songs, Setlists, Chat, Mates and Pay. Dark blue and gold stay; fixes change weight, size, backing or
+   ink rather than adding new colours. */
+/* Band bar: the role and Bands/Switch were 10.5–11.5px hairline pills. Larger, heavier, with a tinted fill so they read
+   as buttons; gold stays the band-switch colour. */
+#oot-band-bar .bb-role{font-size:12px !important;font-weight:600 !important;color:#d6e8ff !important;background:rgba(143,194,255,.14) !important;border-color:rgba(143,194,255,.7) !important;padding:3px 9px !important;}
+#oot-band-bar .bb-switch{font-size:13px !important;color:#ffd84a !important;background:rgba(245,197,24,.16) !important;border:1.5px solid #f5c518 !important;padding:5px 12px !important;}
+/* Mates role pills sit on five different card tints: a dark backing makes each one read the same on all of them. */
+.mbr-role{font-size:11.5px !important;background:rgba(4,10,24,.55) !important;padding:2px 9px !important;}
+body.light .mbr-role{background:#fff !important;}
+/* Month | Agenda (and the same segmented control in the flyer): the unselected half was pale text on bright blue
+   (2.9:1). A dark fill keeps the selected gold half the one that draws the eye. */
+.fly-seg button[aria-pressed="false"]{background:rgba(6,16,40,.62);color:#e6efff;border-color:rgba(143,194,255,.55);}
+body.light .fly-seg button[aria-pressed="false"]{background:#fff !important;color:#1a3a8a !important;border-color:#8fa7cf !important;}
+/* The month name: gold on the top of a bright blue band was 2.9:1; a deeper blue band keeps the look at 5:1+. */
+#sc-cal > #calendar-hero-date-row{background:linear-gradient(180deg,#0a5ccc 0%,#084fb4 55%,#07439e 100%) !important;}
+body.light #sc-cal > #calendar-hero-date-row{background:linear-gradient(135deg,#f8fbff,#dceaff) !important;}
+/* The Next gig shortcut's words were 7–8px. */
+@media (max-width:420px){
+  #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-venue{font-size:10.5px !important;max-width:96px !important;}
+  #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-time{font-size:9px !important;max-width:96px !important;}
+}
+#sc-cal.cal-header-fit #calendar-hero .cal-next-gig-day{color:#1a1200 !important;text-shadow:none !important;}
+/* Chat: times under messages were 30% white (2.4:1). */
+body.light .msg-time{color:#5a6a85 !important;}
+/* Light mode: text that stayed white (or dark) when its surface changed. */
+body.light .song-card-title{color:#14213d !important;text-shadow:none !important;}
+body.light .song-card-artist{color:#7a5600 !important;}
+body.light #chat-hero .oot-hero-title,body.light #pay-hero .oot-hero-title{color:#14213d !important;text-shadow:none !important;}
+body.light #chat-hero .oot-hero-sub,body.light #pay-hero .oot-hero-sub{color:#7a5600 !important;}
+body.light #chat-hero .oot-hero-count,body.light #pay-hero .oot-hero-count{color:#1a4f9a !important;}
+body.light #sc-cal #cgrid .dc:not(.td):not(.has-blackout) .dn{color:#dfe8fa !important;}
+body.light .songs-sheet-title{color:#7a5600 !important;text-shadow:none !important;}
+body.light .setlist-expanded-num{color:#7a5600 !important;}
+body.light #tabs .tb.on{color:#7a5600 !important;}
+body.light #r366-gig-map{color:#1a4f9a !important;border-color:#1a4f9a !important;}
+/* Round 2: rules that lost to more specific older ones, and inline-coloured labels. */
+body.light .chat-thread-time{color:#56657f !important;}
+body.light .pay-empty{color:#3b4a66 !important;}
+body.light #songs-action-sheet .songs-sheet-title,body.light #setlist-expanded-action-sheet .songs-sheet-title,body.light .oot-action-sheet .songs-sheet-title{color:#7a5600 !important;-webkit-text-fill-color:#7a5600 !important;text-shadow:none !important;}
+body.light #gig-detail-modal #gd-body #r366-gig-map{color:#1a4f9a !important;border-color:#1a4f9a !important;background:#fff !important;}
+body.light #sc-cal #calendar-hero #cal-next-gig-venue{color:#14213d !important;-webkit-text-fill-color:#14213d !important;}
+body.light #sc-cal #calendar-hero #cal-next-gig-time{color:#5a4100 !important;-webkit-text-fill-color:#5a4100 !important;}
+#sc-cal #calendar-hero #cal-next-gig-day{color:#1a1200 !important;-webkit-text-fill-color:#1a1200 !important;text-shadow:none !important;}
+body.light #sc-cal #calendar-hero-date-nav #mlbl{color:#7a5600 !important;-webkit-text-fill-color:#7a5600 !important;}
+body.light #thread-name{color:#7a5600 !important;-webkit-text-fill-color:#7a5600 !important;}
+body.light .sd-fact span{color:#b9cdea !important;}
+body.light .sd-links .sd-practice[disabled]{opacity:1 !important;color:#3b4a66 !important;background:#e9eef7 !important;border-color:#b8c4d8 !important;}
+body.light .cal-ev-menu .mbr-remove{color:#b3122a !important;}
+body.light .cal-ev-menu .mbr-remove .cal-ev-sub{color:#9c2a3a !important;}
+body.light #si-keys-lbl{color:#1565c0 !important;}
+body.light .msg-time{color:#44536e !important;}
+body.light #sc-cal .dhdr{color:#6b4d00 !important;}
+#tabs .proposal-tab-badge{background:#d62839 !important;}
+.chat-link{color:#d6e9ff;}
 </style>
 </head>
 <body>
@@ -27183,10 +27240,23 @@ function _lightModeMemberColor(color){
   return color; // fallback — caller's color used as-is
 }
 
+/** A member's colour darkened until it reads on a white card (4.5:1), keeping its hue. */
+function _ootInkOnLight(color){
+  var m = /^#?([0-9a-f]{6})$/i.exec(String(color || '').trim()); if(!m) return '#1a3a8a';
+  var n = parseInt(m[1], 16), c = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  var lum = function(v){ return v.map(function(x){ x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }).reduce(function(a, x, i){ return a + x * [0.2126, 0.7152, 0.0722][i]; }, 0); };
+  for(var i = 0; i < 20 && 1.05 / (lum(c) + 0.05) < 4.6; i++) c = c.map(function(x){ return Math.round(x * 0.88); });
+  return '#' + c.map(function(x){ return ('0' + x.toString(16)).slice(-2); }).join('');
+}
+/** A name on a tinted Mates card: near-white in dark mode (the card's own colour already says who), readable ink in light. */
+function nameOnCardStyle(color){
+  if(document.body.classList.contains('light')) return 'color:'+_ootInkOnLight(_lightModeMemberColor(color))+';font-weight:700;';
+  return 'color:#f6f8ff;-webkit-text-fill-color:#f6f8ff;text-shadow:0 1px 2px rgba(0,0,0,.45);font-weight:700;';
+}
 function nameGradStyle(color){
   // Light mode: solid darkened member color, no gradient, no glow.
   if(document.body.classList.contains('light')){
-    return 'color:'+_lightModeMemberColor(color)+';font-weight:700;';
+    return 'color:'+_ootInkOnLight(_lightModeMemberColor(color))+';font-weight:700;';
   }
   // Dark mode: keep member color identity, but reduce neon glow for readability/accessibility.
   return 'background:linear-gradient(135deg,'+color+' 0%,#f3f7ff 58%,'+color+' 100%);'
@@ -32691,12 +32761,33 @@ function _ootRenderSuggestions(){
       b.disabled = true;
       S.accept(db, bandId, x.id, { memberId: ME }).then(function(r){
         toast(r.already ? 'Already in Songs — opening it.' : x.title + ' is in Songs. Add it to a rehearsal from its details.', {tone:'success', duration:5000});
+        if(!r.already) _ootAcceptedLength(r.songId, x);
         _ootOpenAcceptedSong(r.songId);
       }, function(err){ b.disabled = false; toast('Not accepted — ' + (err && err.message ? err.message : _ootOnbSetupErrText(err)), {tone:'error'}); });
     });
     on('.sg-decline', function(){ appConfirm({ title: 'Decline ' + x.title + '?', message: 'It stays in the list as declined, with its votes.', okLabel: 'DECLINE', cancelLabel: 'KEEP IT' }).then(function(ok){ if(ok) S.decline(db, bandId, x.id, ME).catch(function(err){ toast('Not declined — ' + _ootOnbSetupErrText(err), {tone:'error'}); }); }); });
     on('.sg-open', function(){ _ootOpenAcceptedSong(x.songId); });
   });
+}
+/** An accepted suggestion keeps its recording: its length comes with it, so setlists can time it (quietly; typed lengths win). */
+function _ootAcceptedLength(songId, x, tries){
+  var s = (library || []).find(function(l){ return String(l.id) === String(songId); });
+  if(!s){ if((tries || 0) < 20) setTimeout(function(){ _ootAcceptedLength(songId, x, (tries || 0) + 1); }, 250); return; }
+  var det = songDetails[String(s.id)] || {};
+  if(String(s.dur || det.dur || '').trim()) return;
+  var vid = _ootYtIdOf(det.yt || s.yt || (x && (x.ref || x.link || x.url)) || '');
+  if(!vid) return;
+  _ootRecLenFetch([vid]).then(function(m){
+    var du = m[vid]; if(!du) return;
+    var cur = (library || []).find(function(l){ return String(l.id) === String(songId); }) || s;
+    var d2 = songDetails[String(cur.id)] || {};
+    if(String(cur.dur || d2.dur || '').trim()) return;
+    cur.dur = du;
+    try { _saveLibrarySong(cur); } catch(e){}
+    var nd = Object.assign({}, d2, { dur: du });
+    _ootSongDetailsWrite(cur.id, nd); songDetails[String(cur.id)] = nd;
+    try { if(document.getElementById('sc-sets').classList.contains('on')) rSets(); } catch(e){}
+  }, function(){});
 }
 /** Opens the accepted song's details once it has arrived in Songs (the band's listener may lag a moment). */
 function _ootOpenAcceptedSong(songId, tries){
@@ -45991,7 +46082,7 @@ function rChatThreads(){
     }
     var _isLightChat = document.body.classList.contains('light');
     var _instrColor = _isLightChat ? '#1a3a8a' : '#c5d4ed';
-    var _previewColor = unread ? (_isLightChat ? '#1a2a4a' : '#e8f0ff') : (_isLightChat ? '#8a98b4' : '#4a6a9a');
+    var _previewColor = unread ? (_isLightChat ? '#1a2a4a' : '#e8f0ff') : (_isLightChat ? '#56657f' : '#8aa2c8');
     var nameAndInstr =
       '<span style="display:inline-flex;align-items:baseline;gap:6px;flex:1;min-width:0;overflow:hidden;">'+
         '<span style="font-size:15px;font-weight:700;font-family:Russo One,sans-serif;letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;'+nameGradStyle(t.color)+'">'+t.name+'</span>'+
@@ -45999,7 +46090,7 @@ function rChatThreads(){
     info.innerHTML =
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">'+
         nameAndInstr+
-        (lastMsg ? '<span style="font-size:10px;color:#4a6a9a;flex-shrink:0;margin-left:10px;">'+lastMsg.time+'</span>' : '')+
+        (lastMsg ? '<span class="chat-thread-time" style="font-size:10px;color:#8aa2c8;flex-shrink:0;margin-left:10px;">'+lastMsg.time+'</span>' : '')+
       '</div>'+
       '<div style="font-size:12px;color:'+_previewColor+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px;'+(lastMsg?'':'font-style:italic;')+'">'+ preview +'</div>';
 
@@ -46155,7 +46246,7 @@ function rChat() {
       bub.appendChild(rRow);
     }
     var ti=document.createElement('div');
-    ti.style.cssText='font-size:10px;color:rgba(255,255,255,.3);margin-top:3px;padding:0 4px;display:flex;align-items:center;'+(isMe?'justify-content:flex-end;':'')+'gap:0;';
+    ti.className='msg-time';ti.style.cssText='font-size:10px;color:rgba(255,255,255,.62);margin-top:3px;padding:0 4px;display:flex;align-items:center;'+(isMe?'justify-content:flex-end;':'')+'gap:0;';
     var seenHtml = _renderSeenIndicator(m);
     ti.innerHTML = (m.time||'') + seenHtml;
     bub.onclick=function(ev){
@@ -46858,7 +46949,7 @@ function rBand() {
     header.innerHTML =
       '<button type="button" class="band-member-photo-tap" data-mid="'+m.id+'" title="Tap to enlarge" aria-label="Enlarge '+m.name+' image" style="width:38px;height:38px;flex-shrink:0;display:flex;align-items:center;justify-content:center;padding:2px;border-radius:12px;border:1px solid rgba(245,197,24,.24);background:linear-gradient(180deg,rgba(18,34,60,.96),rgba(8,18,37,.96));box-shadow:0 6px 12px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.05);overflow:hidden;cursor:zoom-in;">'+_bandMemberImg+'</button>'+
       '<div style="flex:1;min-width:0;display:flex;align-items:center;gap:7px;">'+
-        '<span style="font-size:15px;font-weight:700;font-family:Russo One,sans-serif;letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;'+nameGradStyle(m.color)+'">'+m.name+'</span>'+
+        '<span style="font-size:15px;font-weight:700;font-family:Russo One,sans-serif;letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;'+nameOnCardStyle(m.color)+'">'+m.name+'</span>'+
         bdayBadge+
       '</div>';
     header.setAttribute('data-mid', m.id);
@@ -49375,7 +49466,7 @@ function rPay(){
       '<div style="flex:1;min-width:0;"><div style="font-size:13px;font-weight:600;color:#fff;">'+_r366Esc(g.venue)+'</div><div style="font-size:11px;color:#aaa;margin-top:2px;">'+_r366Esc(g.date)+'</div></div>' +
       '<div style="text-align:right;flex-shrink:0;"><div style="font-family:Russo One,sans-serif;font-size:15px;color:#f5c518;" data-pay-net>'+M.format(row.netCents)+'</div><div style="font-size:10px;color:'+(row.basis === 'unestablished' ? '#ffb020' : '#4a9eff')+';">'+(row.basis === 'unestablished' ? '⚠ ' + myShare : 'You: '+myShare)+'</div></div>' +
       '</div>';
-  }).join('') : '<div style="color:#aaa;font-style:italic;padding:8px;">No gigs logged yet.</div>';
+  }).join('') : '<div class="pay-empty" style="color:#dbe6f7;font-style:italic;padding:8px;">No gigs logged yet.</div>';
   // Tap a payout: who got what, and on what basis (kept from r968, today's roster, or not on record).
   Array.prototype.forEach.call(document.querySelectorAll('#pl .pay-log-row[data-pay-id]'), function(el){
     el.onclick = function(){ var id = el.getAttribute('data-pay-id'); var r = po.entries.find(function(x){ return String(x.entry.id) === id; }); if(r) _ootPayBreakdown(r, roster); };
