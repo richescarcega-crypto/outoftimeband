@@ -2835,7 +2835,28 @@ Before/after pairs: `samples/design-review-2026-12-04/` (1–2 are frames from t
   - accounts in the emulator;
   - light mode set through the app's saved preference instead of tapping Light;
   - the measuring itself runs in the page.
-- [ ] **TM-4 An accepted song suggestion arrived in Songs without a length,** so a setlist it joined showed it untimed. Found while storyboarding the overview video.
+- [x] **TM-4 An accepted song suggestion arrived in Songs without a length,** so a setlist it joined showed it untimed. Found while storyboarding the overview video.
   - **Gets stuck:** a leader who accepts a bandmate's recording and adds it to a set; the total playing time is short.
-  - **Fix (in this commit):** Accept into Songs now fetches the recording's length, as Add Song does. A length that is already set or typed is kept.
-  - **Proof owed:** the overview recorder (TUT0) checks the set's total after Accept → Add to setlist. Left open until that test exists.
+  - **Fix:** Accept into Songs now fetches the recording's length, as Add Song does. A length that is already set or typed is kept.
+  - **Proof:** TUT0 (in the suite) accepts Sam's suggestion, adds it to Friday's set, and checks the set reads "8 songs · N min" with every song timed.
+
+## Overview video: found while recording (2026-12-04)
+- [x] **OV-1 Song details listed the original band's six members under Lead Vocal, in every band.** The choices were written into the page, so a new band (including a practice band) saw real people's names.
+  - **Gets stuck:** any band other than the original. Its leader sees strangers' names and can't pick their own singer. It also showed another band's members, which the privacy rules forbid.
+  - **Fix:** Lead Vocal is filled from the band's own Mates each time Song details opens, plus All. A name saved earlier that is no longer on Mates stays selectable, so editing another field doesn't erase it.
+  - **Proof:** TUT0's watcher fails if any original-band name appears on screen at any frame. It caught this while Pat opened Song details.
+- [x] **OV-2 Fill practice band posted "Setlist not found" in band chat.** The sample setlist share was written before the new setlist reached the phone's list.
+  - **Gets stuck:** a leader trying the app with a practice band. Their first chat shows an error card.
+  - **Fix:** the share text is built from the new setlist itself.
+  - **Proof:** TUT0 checks band chat shows PRACTICE SET A and never "Setlist not found".
+- [ ] **OV-3 The overview runs 123 s against a target of about 90 s.** Every scene follows the approved pacing (about 1.5 s after each result). The extra time is scene count, not slack.
+  - **Options for Rich:**
+    - drop the flyer scene (it has its own lesson), saving about 14 s;
+    - drop the rehearsal scene (own lesson), saving about 20 s, including the 8 s save-and-scroll before it;
+    - or accept about 2 minutes, as row 1 of the video table first planned.
+  - **Proof:** the length printed in `overview.json`.
+- **Footage shortcuts (TUT0):**
+  - demo accounts and the band made through the app's own sign-up, off camera;
+  - YouTube search, video lengths and thumbnails answered by a stand-in in the test;
+  - the invitation link passed between phones by the test;
+  - the video's position read through `page.evaluate` in HELP1.

@@ -27,7 +27,7 @@ import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
-import { configureHarness, startWatchedPage, pageErrors, waitForToast, editorSongIds } from './app-page.mjs';
+import { configureHarness, startWatchedPage, pageErrors, waitForToast, editorSongIds, dragSong } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
@@ -135,7 +135,8 @@ test('TUT0 overview: one show from booking to the night — Calendar, a suggeste
   };
   /** A tap the line doesn't name (a ⋮, a search result): a short outline so the eye can follow. */
   const quick = async (s, loc) => { await loc.waitFor({ state: 'visible', timeout: 15000 }); if (RECORD) { await spot(s, loc); await s.page.waitForTimeout(650); await unspot(s); } await loc.click(); };
-  const settle = async () => { await until(1, 0); if (RECORD) await cur.s.page.waitForTimeout(SEEN * 1000); };
+  const SHOTS = process.env.OOT_TUT0_SHOTS || '';
+  const settle = async () => { await until(1, 0); if (RECORD) await cur.s.page.waitForTimeout(SEEN * 1000); if (SHOTS) await cur.s.page.screenshot({ path: path.join(SHOTS, String(cues.length).padStart(2, '0') + '-' + cur.id + '.png') }); };
   const hold = (s, ms) => (RECORD ? s.page.waitForTimeout(ms) : Promise.resolve());
   const type = (s, sel, text) => s.page.locator(sel).pressSequentially(text, { delay: RECORD ? 70 : 0 });
   const seg = { start: (s, who) => ({ who, s: at(s) - 0.5 }), end: (g, s) => { g.e = at(s); segs.push(g); } };
@@ -150,10 +151,13 @@ test('TUT0 overview: one show from booking to the night — Calendar, a suggeste
   await waitForToast(page, (t) => t.text.startsWith('Practice band filled'), 120000);
   await J.join(sam, await J.inviteLink(page), 'Sam Okafor', 'sam@example.test', BAND);
   const fri = nextFriday();
-  await J.addGig(page, { months: monthsFrom(fri), day: fri.getDate(), name: 'Marigold Hall', venue: 'Marigold Hall', street: '210 Harbor Street', city: 'Port Fiction', loadin: '6:00 PM', sc: '7:00 PM', settime: '8:00 PM' });
+  await J.addGig(page, { months: monthsFrom(fri), day: fri.getDate(), name: 'Friday Night Show', venue: 'Marigold Hall', street: '210 Harbor Street', city: 'Port Fiction', loadin: '6:00 PM', sc: '7:00 PM', settime: '8:00 PM' });
   const SET = 'Friday at Marigold Hall';
   await J.openTab(page, 'sets', '#sll');
-  await page.locator('#sll .oot-needsl .nsl-row', { hasText: 'Marigold Hall' }).locator('.nsl-add').click();
+  await page.locator('#sll .oot-needsl .nsl-row', { hasText: 'Friday Night Show' }).locator('.nsl-add').click();
+  // The practice band has unlinked setlists, so Add setlist offers them too: pick + New setlist.
+  await page.waitForSelector('.nsl-new, #r636-setlist-name', { timeout: 8000 });
+  if (await page.locator('.nsl-new').count()) await page.locator('.nsl-new').first().click();
   await page.fill('#r636-setlist-name', SET);
   await page.click('#r636-create-save');
   await page.waitForSelector('#r639-empty-add-songs', { state: 'visible', timeout: 15000 });
@@ -198,7 +202,7 @@ test('TUT0 overview: one show from booking to the night — Calendar, a suggeste
   // ── 1. The next gig (Pat). ──
   let g = seg.start(pat, 'pat');
   say(pat, 'home');
-  assert.match(flat(await page.innerText('#oot-twin')), /Marigold Hall/, 'Home shows the show coming up');
+  assert.match(flat(await page.innerText('#oot-twin')), /Friday Night Show/, 'Home shows the show coming up');
   await spot(pat, page.locator('#oot-twin .oot-pill-gig').first()); await until(0.45, 0); await unspot(pat);
   await tap(pat, '#tb-cal', 'Calendar', 0.9);
   await page.waitForSelector('#sc-cal.on #sc-cal .dc, #sc-cal.on .dc');
@@ -211,7 +215,7 @@ test('TUT0 overview: one show from booking to the night — Calendar, a suggeste
   await quick(pat, page.locator('#cal-drawer .cal-event-detail-card .cal-event-title').first());
   await page.waitForSelector('#gig-detail-modal.on #gd-body .r366-gig-title');
   const gd = flat(await page.innerText('#gd-body'));
-  for (const w of ['Marigold Hall', '6:00 PM', '7:00 PM', '8:00 PM']) assert.ok(gd.includes(w), 'gig details show ' + w);
+  for (const w of ['Friday Night Show', 'Marigold Hall', '6:00 PM', '7:00 PM', '8:00 PM']) assert.ok(gd.includes(w), 'gig details show ' + w);
   await spot(pat, page.locator('#gd-body .r366-gig-grid')); await settle(); await unspot(pat);
   seg.end(g, pat);
   await J.closeOverlays(page);
@@ -242,6 +246,8 @@ test('TUT0 overview: one show from booking to the night — Calendar, a suggeste
   await settle();
   seg.end(g, sam);
   segs.push({ card: 'card2' });
+  await sp.click('#oot-sugg .sg-close');
+  await sp.waitForSelector('#oot-sugg', { state: 'detached' });
 
   // ── Pat accepts it into Songs, adds it to Friday's set, moves it up. ──
   await J.openTab(page, 'songs', '#songs-menu-btn');
@@ -273,17 +279,20 @@ test('TUT0 overview: one show from booking to the night — Calendar, a suggeste
   const ids0 = await editorSongIds(page);
   const last = ids0.length - 1;
   {
+    await page.locator('#ssl .sr').nth(last).scrollIntoViewIfNeeded();
     const gr = await page.locator('#ssl .sr .grip').nth(last).boundingBox(), to = await page.locator('#ssl .sr').nth(2).boundingBox();
     await page.mouse.move(gr.x + gr.width / 2, gr.y + gr.height / 2); await page.mouse.down(); await hold(pat, 250);
     await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: RECORD ? 30 : 20 }); await hold(pat, 250); await page.mouse.up();
   }
-  await page.waitForFunction((b) => Array.from(document.querySelectorAll('#ssl .sr')).map((r) => r.getAttribute('data-song-id')).join('|') !== b, ids0.join('|'), { timeout: 5000 });
+  const movedNow = await page.waitForFunction((b) => Array.from(document.querySelectorAll('#ssl .sr')).map((r) => r.getAttribute('data-song-id')).join('|') !== b, ids0.join('|'), { timeout: 3000 }).then(() => true, () => false);
+  if (!movedNow) await dragSong(page, last, 2);   // the shared helper's drag, if the slow finger-like one didn't take
   assert.equal((await editorSongIds(page))[2], ids0[last], 'Harbor Lights moved up to third');
   await quick(pat, page.locator('#sl-save-order-icon'));
   await waitForToast(page, (t) => t.text === 'Setlist order saved');
-  if (await page.locator('.setlist-edit-x-r886').isVisible().catch(() => false)) await page.click('.setlist-edit-x-r886');
-  await J.openTab(page, 'sets', '#sll .slc');
+  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'after-save-order.png') });
+  // Saved: the set is open again in its new order, with its total in the header.
   const total = page.locator('#sll .slc', { hasText: SET }).first();
+  await total.waitFor();
   await spot(pat, total);
   assert.match(flat(await total.innerText()), /8 songs · \d+ min/, 'the set shows its total: ' + before);
   await settle(); await unspot(pat);
@@ -296,11 +305,11 @@ test('TUT0 overview: one show from booking to the night — Calendar, a suggeste
   await quick(pat, page.locator('#cal-more-menu [data-k="proposals"]'));
   await quick(pat, page.locator('#proposals-list .reh-open-status').first());
   await page.waitForSelector('#reh-sheet[data-status-sheet="1"] .reh-card');
-  assert.match(flat(await page.innerText('#reh-sheet .reh-card')), /Sam Okafor/, 'Sam\'s answers are on the proposal');
+  assert.match(flat(await page.innerText('#reh-sheet .reh-card')), /\? Maybe Sam[\s\S]*✓ Yes Pat Sam/, 'Sam\'s answers are on the proposal');
   await spot(pat, page.locator('#reh-sheet .reh-card').first());
   await settle(); await unspot(pat);
   say(pat, 'confirm');
-  await quick(pat, page.locator('#reh-sheet .reh-card [data-reh-action="confirm"]').first());
+  await tap(pat, '#reh-sheet .reh-card [data-reh-action="confirm"]', 'Confirm rehearsal', 0.3);
   await page.waitForSelector('#reh-sheet .reh-confirm-option');
   await quick(pat, page.locator('#reh-sheet .reh-confirm-option').nth(1));
   await page.waitForSelector('#app-confirm-ok', { state: 'visible' });
@@ -315,7 +324,7 @@ test('TUT0 overview: one show from booking to the night — Calendar, a suggeste
   say(pat, 'flyer');
   await quick(pat, page.locator('#sc-cal .dc', { has: page.locator('.dn', { hasText: new RegExp('^' + fri.getDate() + '$') }) }).first());
   await page.waitForSelector('#cal-drawer .cal-event-detail-card', { state: 'visible' });
-  await quick(pat, page.locator('#cal-drawer .cal-event-detail-card', { hasText: 'Marigold Hall' }).locator('.cal-event-title').first());
+  await quick(pat, page.locator('#cal-drawer .cal-event-detail-card', { hasText: 'Friday Night Show' }).locator('.cal-event-title').first());
   await page.waitForSelector('#gig-detail-modal.on #r366-gig-flyer');
   await tap(pat, '#r366-gig-flyer', 'Make flyer', 0.55, '#r366-gig-flyer b');
   await page.waitForSelector('#oot-flyer .fly-canvas', { timeout: 20000 });
@@ -323,16 +332,19 @@ test('TUT0 overview: one show from booking to the night — Calendar, a suggeste
   say(pat, 'share');
   await tap(pat, '#oot-flyer .fly-save', 'Save flyer', 0.35);
   await waitForToast(page, (t) => t.text === 'Flyer saved');
-  await tap(pat, '#oot-flyer .fly-share', 'Share flyer', 0.75);
+  await tap(pat, '#oot-flyer .fly-share', 'Share', 0.6);
   await page.waitForSelector('#oot-flyer-share', { state: 'visible' });
   await settle();
-  await J.closeOverlays(page);
-  if (await page.locator('#oot-flyer-share').count()) await page.keyboard.press('Escape');
   seg.end(g, pat);
+  await page.click('#oot-flyer-share .fsh-close');
+  await page.waitForSelector('#oot-flyer-share', { state: 'detached' });
 
   // ── 5. The bandmate's view: the start time moves; Pat tells the band and updates the gig. ──
   await J.closeOverlays(page);
   await J.openBandChat(page);
+  // Fill practice band's sample setlist share shows the set itself (it once said "Setlist not found").
+  await page.waitForFunction(() => /PRACTICE SET A/.test(document.getElementById('cmsgs').innerText), null, { timeout: 15000 });
+  assert.doesNotMatch(await page.innerText('#cmsgs'), /Setlist not found/);
   await hold(pat, 600);
   g = seg.start(pat, 'pat');
   say(pat, 'change');

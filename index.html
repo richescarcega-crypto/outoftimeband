@@ -20096,12 +20096,6 @@ body.light #sc-cal .dhdr{color:#6b4d00 !important;}
       <span style="color:#aaa;font-size:13px;">Lead Vocal</span>
       <select id="si-vocal" style="background:#060e1c;border:1px solid #1a3a8a;border-radius:6px;padding:6px 8px;color:#e8f0ff;font-family:Exo 2,sans-serif;font-size:12px;">
         <option value="">-- Select --</option>
-        <option value="Rachel Cervantes">Rachel Cervantes</option>
-        <option value="Jim Loughrie">Jim Loughrie</option>
-        <option value="Amy Eisenberg Ritz">Amy Eisenberg Ritz</option>
-        <option value="Rich Escarcega">Rich Escarcega</option>
-        <option value="Ed Escarcega">Ed Escarcega</option>
-        <option value="Zach Dennert">Zach Dennert</option>
         <option value="All">All</option>
       </select>
     </div>
@@ -27165,6 +27159,18 @@ function go(id, btn) {
     }, 0);
   }
   else if (id === 'pay') rPay();
+}
+
+// Song details → Lead Vocal lists this band's own Mates (never another band's roster). A name saved earlier that
+// isn't on the roster any more stays selectable so editing other fields doesn't wipe it.
+function _ootFillVocalOptions(cur){
+  var sel = document.getElementById('si-vocal'); if(!sel) return;
+  var names = (members || []).map(function(m){ return m && m.name; }).filter(Boolean);
+  if(cur && cur !== 'All' && names.indexOf(cur) < 0) names.push(cur);
+  sel.innerHTML = '';
+  [['', '-- Select --']].concat(names.map(function(n){ return [n, n]; })).concat([['All', 'All']]).forEach(function(o){
+    var op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; sel.appendChild(op);
+  });
 }
 
 // DATA
@@ -45013,6 +45019,14 @@ function _buildSongsTextExport(){
   });
   return text;
 }
+// The text for a setlist that may not have reached `sets` yet (just written, listener not back): build it from the
+// object itself rather than posting "Setlist not found".
+function _ootSetlistTextFor(sl){
+  if(!sl) return '';
+  if((sets || []).some(function(x){ return String(x.id) === String(sl.id); })) return _buildSetlistTextExportById(sl.id);
+  sets.push(sl);
+  try { return _buildSetlistTextExportById(sl.id); } finally { var i = sets.indexOf(sl); if(i >= 0) sets.splice(i, 1); }
+}
 function _buildSetlistTextExportById(slId){
   var s = (typeof sets !== 'undefined' && sets) ? sets.find(function(x){ return String(x.id) === String(slId); }) : null;
   if(!s) return 'OUT OF TIME - SETLIST\n━━━━━━━━━━━━━━━━━━━━━━\n\nSetlist not found.\n';
@@ -48452,6 +48466,7 @@ function showAddSongForm(restore){
   document.getElementById('si-artist-edit').value = '';
   document.getElementById('si-key').value = '';
   document.getElementById('si-bpm').value = '';
+  _ootFillVocalOptions('');
   document.getElementById('si-vocal').value = '';
   document.getElementById('si-dur').value = '';
   document.getElementById('si-yt').value = '';
@@ -48977,7 +48992,7 @@ function _ootFillPracticeBand(){
        ['Reference track for Valerie: https://www.youtube.com/results?search_query=Valerie+Amy+Winehouse', null]].forEach(function(l){
         added.chat++; writes.push(saveMsg(Object.assign({ who: ME, to: 'band', txt: l[0], _dest: _ootBandIdNow() }, stamp())));
       });
-      if(a){ added.chat++; writes.push(saveMsg(Object.assign({ who: ME, to: 'band', txt: _buildSetlistTextExportById(a.id), shareType: 'setlist:' + a.id, _dest: _ootBandIdNow() }, stamp()))); }
+      if(a){ added.chat++; writes.push(saveMsg(Object.assign({ who: ME, to: 'band', txt: _ootSetlistTextFor(a), shareType: 'setlist:' + a.id, _dest: _ootBandIdNow() }, stamp()))); }
     }
     try { rLib(); } catch(e){}
     try { rSets(); } catch(e){}
@@ -49493,6 +49508,7 @@ function showSongInfo(id) {
   document.getElementById('si-artist-edit').value = s.artist||'';
   document.getElementById('si-key').value = key;
   document.getElementById('si-bpm').value = bpm||'';
+  _ootFillVocalOptions(vocal||'');
   document.getElementById('si-vocal').value = vocal||'';
   document.getElementById('si-dur').value = dur||'';
   document.getElementById('si-yt').value = det.yt||s.yt||'';
