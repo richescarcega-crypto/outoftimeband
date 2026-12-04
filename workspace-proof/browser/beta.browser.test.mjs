@@ -196,7 +196,7 @@ test('BETA1 an outside band\'s first day: a new leader creates the band, invites
   await sp.click('#cal-drawer .r633-flyer-member');
   await sp.waitForSelector('#oot-flyer[data-view="saved"] .fly-saved-img');
   assert.ok(await sp.isVisible('#oot-flyer .fly-share'));
-  assert.equal(await sp.locator('#oot-flyer .fly-edit').count(), 0, 'no Edit for a musician');
+  assert.equal(await sp.getByRole('button', { name: 'Flyer options' }).count(), 0, 'no edit menu for a musician');
   await shot(sp, 'beta-l-sam-views-flyer');
   await sp.click('#oot-flyer .fly-close');
 

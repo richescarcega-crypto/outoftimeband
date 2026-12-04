@@ -194,7 +194,10 @@ async function makeFlyer(page, { months, day }) {
 }
 /** The flyer's text (Details panel). From a saved poster, Edit flyer first. */
 async function flyerText(page) {
-  if (await page.locator('#oot-flyer[data-view="saved"]').count()) await page.click('#oot-flyer .fly-edit');
+  if (await page.locator('#oot-flyer[data-view="saved"]').count()) {
+    await page.getByRole('button', { name: 'Flyer options' }).click();
+    await page.click('.cal-ev-menu[data-for="saved-flyer"] .fly-edit');
+  }
   const t = await J_flyerText(page);
   delete t.catch;
   return t;

@@ -249,7 +249,8 @@ test('FK1 portraits on Mates and in Chat; a flyer sent in under a minute without
   await hide(dp); await elShot(dp.locator('#cmsgs img[alt="Flyer"]').last(), path.join(OUT, 'fk1-g-chat-thumbnail.png'));
 
   // ── 3. Formats, caption, a wide six-person photo ──
-  await page.click('#oot-flyer .fly-edit');
+  await page.getByRole('button', { name: 'Flyer options' }).click();
+  await page.click('.cal-ev-menu[data-for="saved-flyer"] .fly-edit');
   await page.waitForSelector('#oot-flyer .fly-canvas[data-design]');
   await page.waitForTimeout(800);
   if (WRITE) { const png = await page.$eval('#oot-flyer .fly-canvas', (c) => c.toDataURL('image/png')); fs.writeFileSync(path.join(OUT, 'fk1-editor-preview-story.png'), Buffer.from(png.split(',')[1], 'base64')); }

@@ -544,7 +544,7 @@ test('UPG11 one story on the upgraded band (Amy, then Zach): the familiar gig �
   assert.match(await amy.innerText('#cal-drawer .r633-flyer-member'), /VIEW FLYER/i);
   await amy.click('#cal-drawer .r633-flyer-member');
   await amy.waitForSelector('#oot-flyer[data-view="saved"] .fly-saved-img');
-  assert.equal(await amy.locator('#oot-flyer .fly-edit').count(), 0, 'no Edit for a musician');
+  assert.equal(await amy.getByRole('button', { name: 'Flyer options' }).count(), 0, 'no edit menu for a musician');
   await shot(amy, 'story-1-amy-saved-flyer');
   await amy.click('#oot-flyer .fly-close');
   // Its setlist → a song → Song details (key, BPM, practice recording); Back returns to the setlist.

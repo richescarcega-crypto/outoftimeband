@@ -19154,6 +19154,11 @@ body.oot-band-mode #song-info-modal .moh #si-more[hidden]{display:none !importan
 #oot-media .med-mini-mates{width:38px;height:38px;}
 /* Flyer: the poster first, the three tools, Save at the foot (layout A); the saved poster with Share flyer. */
 #oot-flyer .fly-card,#oot-flyer-panel .flp-card,#oot-flyer-share .fsh-card{padding-bottom:0;}
+.oot-view-actions{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;}
+.oot-view-action{width:auto;max-width:100%;min-height:44px;padding:6px 12px;border:1px solid #597599;border-radius:12px;background:#14253f;color:#e8f0ff;font:600 14px/1.25 system-ui,sans-serif;cursor:pointer;}
+body.light .oot-view-action{background:#fff;color:#1d3a6e;border-color:#8fa8d0;}
+#oot-flyer[data-view="saved"] .fly-card{padding-bottom:16px;}
+#oot-flyer .fly-head .oot-pop-kebab{flex:0 0 44px;height:44px;}
 .fly-head{display:flex;align-items:center;gap:10px;}
 .fly-head-sub{font-size:12.5px;color:#8aa8d6;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 #oot-flyer .fly-stage{display:flex;justify-content:center;margin-top:8px;}
@@ -32949,7 +32954,7 @@ function _ootChatContext(thread, m, then){
     var list = []; r[0].forEach(function(d){ list.push(Object.assign({ id: d.id }, d.data())); }); list.push(m); r[1].forEach(function(d){ list.push(Object.assign({ id: d.id }, d.data())); });
     body.innerHTML = '<div class="onb-muted">' + _ootE(_ootChatWhen(m)) + ' — an older message, shown with the ones around it.</div>' + list.map(function(x){
       return '<div class="cs-ctx-msg' + (x.id === m.id ? ' cs-ctx-hit' : '') + '" data-id="' + _ootE(x.id) + '"><b>' + _ootE(gM(x.who).name || 'Someone') + '</b> <span class="onb-muted">' + _ootE(x.time || '') + '</span><div>' + _ootE(x.txt || '') + '</div></div>';
-    }).join('') + '<button type="button" class="onb-primary cs-ctx-go">Back to the conversation</button>' + (then ? '<button type="button" class="onb-secondary cs-ctx-then">Open what was shared</button>' : '');
+    }).join('') + '<div class="oot-view-actions"><button type="button" class="oot-view-action cs-ctx-go">Back to chat</button>' + (then ? '<button type="button" class="oot-view-action cs-ctx-then">Open shared item</button>' : '') + '</div>';
     body.querySelector('.cs-ctx-go').onclick = function(){ ov.remove(); };
     var t = body.querySelector('.cs-ctx-then'); if(t) t.onclick = function(){ ov.remove(); then(); };
   }, function(){ body.innerHTML = '<div class="onb-muted">Couldn\'t load that message.</div>'; });
@@ -33605,8 +33610,8 @@ function _ootOpenStage(s){
         '<div class="onb-label">INCLUDE</div>' + [['keys', 'Keys'], ['tempos', 'Tempos'], ['timings', 'Timings'], ['bandNotes', 'Band song notes'], ['myCues', 'My private cues (only on my copy)']].map(function(o){ return '<label class="med-check"><input type="checkbox" class="stg-inc" data-k="' + o[0] + '"' + (st.include[o[0]] ? ' checked' : '') + '> ' + o[1] + '</label>'; }).join('') +
         (st.include.myCues ? '<div class="fly-private">This copy includes your private cues — don\'t share it with the band.</div>' : '') +
         '<div class="stg-pages">' + pages.map(function(p, i){ return '<canvas class="stg-canvas" data-page="' + i + '"></canvas>'; }).join('') + '</div><div class="onb-muted stg-count">' + pages.length + ' page' + (pages.length === 1 ? '' : 's') + ' · ' + _ootE(pages[0].revLabel) + '</div>' +
-        '<button type="button" class="onb-primary stg-dl">Download ' + (st.format === 'print' ? 'print pages (PNG)' : 'phone image (PNG)') + '</button>' +
-        '<div class="fly-row"><button type="button" class="onb-secondary stg-txt" style="margin:0;flex:1">Text (.txt)</button><button type="button" class="onb-secondary stg-csv" style="margin:0;flex:1">Spreadsheet (.csv)</button></div></div>';
+        '<div class="onb-label">DOWNLOAD</div><div class="oot-view-actions"><button type="button" class="oot-view-action stg-dl">' + (st.format === 'print' ? 'Print pages (PNG)' : 'Phone image (PNG)') + '</button>' +
+        '<button type="button" class="oot-view-action stg-txt">Text (.txt)</button><button type="button" class="oot-view-action stg-csv">Spreadsheet (.csv)</button></div></div>';
       ov.querySelectorAll('.stg-canvas').forEach(function(c){ _ootDrawStagePage(c, pages[Number(c.getAttribute('data-page'))], st.format); });
       ov.querySelector('.stg-close').onclick = function(){ ov.remove(); };
       ov.querySelectorAll('.stg-src').forEach(function(b){ b.onclick = function(){ st.source = b.getAttribute('data-v'); draw(); }; });
@@ -34440,8 +34445,8 @@ function _ootFlyerModel(fmt, design){
     return { format: fmt, design: design, text: text, hideBand: !!F.hideBand, logoShape: F.logoShape === 'original' ? 'original' : null, crop: crop, images: { background: r[0], logo: r[1], venueArt: r[2] }, missing: missing };
   });
 }
-function _ootFlyerHead(title, sub, closeCls){
-  return '<div class="fly-head"><div style="flex:1;min-width:0"><div class="onb-brand" style="margin:0">' + _ootE(title) + '</div>' + (sub ? '<div class="fly-head-sub">' + _ootE(sub) + '</div>' : '') + '</div>' + _ootCloseBtn(closeCls || 'fly-close') + '</div>';
+function _ootFlyerHead(title, sub, closeCls, actions){
+  return '<div class="fly-head"><div style="flex:1;min-width:0"><div class="onb-brand" style="margin:0">' + _ootE(title) + '</div>' + (sub ? '<div class="fly-head-sub">' + _ootE(sub) + '</div>' : '') + '</div>' + (actions || '') + _ootCloseBtn(closeCls || 'fly-close') + '</div>';
 }
 function _ootFlyerSaveLabel(){ var F = _ootFly; return !F.saved ? 'Save flyer' : (F.revising ? 'Save revised flyer' : 'Save changes'); }
 /** The editor (a poster you could send now, the three tools, Save at the foot) or the saved poster (Share flyer). */
@@ -34453,15 +34458,23 @@ function _ootFlyerDraw(){
   ov.setAttribute('data-view', F.view); ov.setAttribute('data-layout', F.layout);
   var sub = (F.ev.title || 'Gig') + ' · ' + _ootFlyerShortDate(F.ev.date);
   if(F.view === 'saved'){
-    ov.innerHTML = '<div class="onb-card oot-sheet-card fly-card">' + _ootFlyerHead('FLYER', sub) +
+    var share = '<button type="button" class="oot-view-action fly-share" aria-label="Share flyer">⇧ Share</button>';
+    ov.innerHTML = '<div class="onb-card oot-sheet-card fly-card">' + _ootFlyerHead('FLYER', sub, 'fly-close', share) +
       (F.viewOnly && F.review && F.review.length ? '<div class="fly-status fly-status-old">The gig has changed since this flyer was made (' + _ootE(_ootFlyerWhat(F.review)) + '). A bandleader can update it.</div>' : '') +
       '<div class="fly-status">Saved' + (F.saved.version > 1 ? ' · version ' + F.saved.version : '') + (F.saved.approvedBy ? ' · by ' + _ootE(_ootRehName(F.saved.approvedBy)) : '') + '. Changing the band photo later won\'t change it.</div>' +
-      '<button type="button" class="fly-saved-tap" aria-label="Open the saved flyer full screen"><img class="fly-saved-img" alt="Saved flyer" src="' + F.saved.export + '"></button>' +
-      '<div class="oot-editor-foot fly-foot">' + _ootBtn('primary', '⇧ Share flyer', 'fly-share') + (F.viewOnly ? '' : _ootBtn('secondary', '✎ Edit flyer', 'fly-edit')) + '</div></div>';
+      '<button type="button" class="fly-saved-tap" aria-label="Open the saved flyer full screen"><img class="fly-saved-img" alt="Saved flyer" src="' + F.saved.export + '"></button></div>';
     ov.querySelector('.fly-close').onclick = _ootFlyerClose;
     ov.querySelector('.fly-saved-tap').onclick = _ootFlyerOpenExport;
     ov.querySelector('.fly-share').onclick = _ootFlyerShareSheet;
-    if(ov.querySelector('.fly-edit')) ov.querySelector('.fly-edit').onclick = function(){ F.view = 'edit'; _ootFlyerDraw(); };
+    if(!F.viewOnly){
+      var more = _ootPopKebab('Flyer options', function(btn){
+        _ootPopMenu(btn, 'saved-flyer', [
+          { label: '✎ Edit flyer', cls: 'fly-edit', fn: function(){ F.view = 'edit'; _ootFlyerDraw(); } },
+          { label: 'View full screen', fn: _ootFlyerOpenExport }
+        ]);
+      });
+      ov.querySelector('.fly-close').before(more);
+    }
     return;
   }
   var D = window.OOT_BAND_FLYER.DESIGNS, FM = window.OOT_BAND_FLYER.FORMATS;
@@ -41761,7 +41774,6 @@ function toggleExpandedSetlistMenu(ev, setId, opts){
       opSL(s.id);
     }, 0);
   };
-  if(!inEditor) sheet.appendChild(linkGigBtn);
 
   var removeBtn = document.createElement('button');
   removeBtn.type = 'button';
@@ -41775,7 +41787,6 @@ function toggleExpandedSetlistMenu(ev, setId, opts){
       openSetlistRemoveSongMenu(s.id);
     }, 0);
   };
-  if((s.songs || []).length) sheet.appendChild(removeBtn);   // nothing to remove from an empty setlist
 
   var shareBtn = document.createElement('button');
   shareBtn.type = 'button';
@@ -41789,15 +41800,6 @@ function toggleExpandedSetlistMenu(ev, setId, opts){
       printSL();
     }, 0);
   };
-  sheet.appendChild(shareBtn);
-  // Private bands: stage export, publishing for the gig, set breaks and the encore.
-  if(_ootIsBandMode()){
-    var _mk = function(label, sub, icon, fn){ var b = document.createElement('button'); b.type = 'button'; b.className = 'songs-sheet-btn'; b.innerHTML = '<span class="songs-sheet-btn-icon">' + icon + '</span><span style="flex:1;"><span class="songs-sheet-btn-label">' + label + '</span><span class="songs-sheet-btn-sub">' + sub + '</span></span>'; b.onclick = function(e){ e.stopPropagation(); closeExpandedSetlistMenu(); setTimeout(fn, 0); }; sheet.appendChild(b); };
-    _mk('Stage setlist', 'Print or phone version, with its version on every page', '▤', function(){ _ootOpenStage(s); });
-    if(_ootIsBandAdmin()) _mk('Publish for the gig', 'Send this version to the musicians and ask for Got it', '✓', function(){ _ootOpenPublish(s); });
-    _mk('Add set break', 'A divider after the song you choose', '—', function(){ _ootPickBreakSpot(s); });
-    _mk('Add encore', 'Adds "Encore" at the end (then reorder)', '★', function(){ _ootAddDivider(s, 'Encore'); });
-  }
 
   var reorderBtn = document.createElement('button');
   reorderBtn.type = 'button';
@@ -41825,9 +41827,22 @@ function toggleExpandedSetlistMenu(ev, setId, opts){
     renameBtn.type = 'button'; renameBtn.className = 'songs-sheet-btn'; renameBtn.setAttribute('data-action', 'rename');
     renameBtn.innerHTML = '<span class="songs-sheet-btn-icon">✎</span><span style="flex:1;"><span class="songs-sheet-btn-label">Rename setlist</span><span class="songs-sheet-btn-sub">Change the name "' + _r366Esc(s.name || 'Setlist') + '"</span></span>';
     renameBtn.onclick = function(e){ e.stopPropagation(); closeExpandedSetlistMenu(); setTimeout(function(){ _ootRenameSetlist(s.id); }, 0); };
-    sheet.appendChild(renameBtn);
     if((s.songs || []).length > 1) sheet.appendChild(reorderBtn);
-  } else if(!inEditor) sheet.appendChild(reorderBtn);
+    sheet.appendChild(renameBtn);
+    sheet.appendChild(shareBtn);
+    if((s.songs || []).length) sheet.appendChild(removeBtn);
+    if(!inEditor) sheet.appendChild(linkGigBtn);
+    var _mk = function(label, sub, icon, fn){ var b = document.createElement('button'); b.type = 'button'; b.className = 'songs-sheet-btn'; b.innerHTML = '<span class="songs-sheet-btn-icon">' + icon + '</span><span style="flex:1;"><span class="songs-sheet-btn-label">' + label + '</span><span class="songs-sheet-btn-sub">' + sub + '</span></span>'; b.onclick = function(e){ e.stopPropagation(); closeExpandedSetlistMenu(); setTimeout(fn, 0); }; sheet.appendChild(b); };
+    _mk('Stage setlist', 'Print or phone version, with its version on every page', '▤', function(){ _ootOpenStage(s); });
+    if(_ootIsBandAdmin()) _mk('Publish for the gig', 'Send this version to the musicians and ask for Got it', '✓', function(){ _ootOpenPublish(s); });
+    _mk('Add set break', 'A divider after the song you choose', '—', function(){ _ootPickBreakSpot(s); });
+    _mk('Add encore', 'Adds "Encore" at the end (then reorder)', '★', function(){ _ootAddDivider(s, 'Encore'); });
+  } else {
+    if(!inEditor) sheet.appendChild(linkGigBtn);
+    if((s.songs || []).length) sheet.appendChild(removeBtn);
+    sheet.appendChild(shareBtn);
+    if(!inEditor) sheet.appendChild(reorderBtn);
+  }
 
   var deleteBtn = document.createElement('button');
   deleteBtn.type = 'button';
