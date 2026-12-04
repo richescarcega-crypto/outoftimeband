@@ -1259,3 +1259,20 @@ Built on `claude/peaceful-maxwell-hw7kjr`. Local emulators, fictional people. De
 - **Overview:** recorded on these screens. Recording found two bugs, both fixed: Lead Vocal listed another band's members (OV-1), and a practice band's first chat said "Setlist not found" (OV-2). Recut to 94 s for a demo band with its own identity (OV-3, OV-5).
 - **Follow-up (Rich):** Share / Save and Clear saved link fixed, plus the last near-misses. DA1 now has no exceptions; any future one is scoped to its theme, screen, control and wording.
 - **Found:** a band can't be renamed (OV-4, open).
+
+## 30. Beta Dashboard (2026-12-04)
+
+- **Why:** Rich wants to see who uses the beta, where they go, how often and for how long, and who stopped. He also wants a reason to follow up with each person.
+- **Built:**
+  - an opt-in study on each tester's phone, with screen and action names and time only;
+  - the Beta Dashboard on the administrator account, with Bands, People and Features views, three periods, paths, funnels (people vs tries) and inactivity filters;
+  - private rules (R21).
+- Guide: BETA-DASHBOARD.md. Proof: BD1 with two fictional bands.
+- **Found while testing:** joining a band fails on about half of all dates (JOIN-1, fixed). The next bad window is **Dec 16 – Jan 9**.
+  - Staging (still 9f4d51c) has the bug.
+  - Deploying the candidate to staging before Dec 16 is now part of the release plan.
+- **Before testers see it:**
+  - Rich creates `betaAdmins/{his uid}` in the console;
+  - the candidate's rules are deployed (Rich's approval);
+  - each band's code is added from the dashboard.
+- **Open:** BD-2 (seconds before a killed app), BD-3 (remove a band from the beta).

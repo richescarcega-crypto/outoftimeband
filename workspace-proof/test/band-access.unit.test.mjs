@@ -156,3 +156,15 @@ test('LINK-U1 who is linked and who needs attention: similar names, an invitatio
   const two = SETUP.r968LinkReport(roster, links.concat([{ r968Id: 6, uid: 'uid-dan', name: 'Dan R.', status: 'claimed' }]), invites, now);
   assert.ok(two.find((r) => r.r968Id === 4).attention.some((a) => /same account says it is 2/.test(a)));
 });
+
+test('JOIN-1 joining works on every day: the new musician’s colour is always one of the palette', () => {
+  const SETUP = require('../../js/oot-band-setup.js');
+  // Every 6 hours across two years, covering the dates when the old `now >> 3` went negative
+  // (e.g. 2026-10-28 to 2026-11-21 and 2026-12-16 to 2027-01-09, when every join failed).
+  const start = Date.UTC(2026, 0, 1);
+  for (let t = start + 5; t < start + 730 * 864e5; t += 6 * 3600e3 + 13) { // not round times: the old bug hid on round ones
+    const c = SETUP.joinColor(t);
+    assert.match(String(c), /^#[0-9a-f]{6}$/, 'no colour on ' + new Date(t).toISOString());
+  }
+  assert.match(SETUP.joinColor(Date.UTC(2026, 11, 20)), /^#/);
+});

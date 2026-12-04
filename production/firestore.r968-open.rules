@@ -202,6 +202,35 @@ service cloud.firestore {
         && d.text is string && d.text.size() <= 5000;
     }
 
+    // ── Beta study (js/oot-beta-study.js). Only bands in the beta; only testers who said yes; screen and action
+    //    NAMES and times only. Individual activity is readable by the beta administrator account alone (a
+    //    betaAdmins/{uid} document, created in the Firebase console — no app account can create one). ──
+    function betaAdmin() {
+      return signedIn() && exists(/databases/$(database)/documents/betaAdmins/$(request.auth.uid));
+    }
+    function inBeta(bandId) {
+      return exists(/databases/$(database)/documents/betaBands/$(bandId));
+    }
+    function betaAdminFor(bandId) {
+      return betaAdmin() && inBeta(bandId);
+    }
+    function validBetaEvent(eventId) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['k', 'n', 'sc', 'b', 'sid', 'ct', 'at', 'v', 'a'])
+        && d.keys().hasAll(['k', 'n', 'b', 'sid', 'ct', 'at'])
+        && eventId.matches('^[a-z0-9]{6,20}-[sat][0-9]{4,6}$')
+        && d.k in ['s', 'a', 't']
+        && d.n is string && d.n.matches('^[a-z][a-z0-9_.]{0,47}$')
+        && (!('sc' in d) || (d.sc is string && d.sc.matches('^([a-z][a-z0-9_]{0,31})?$')))
+        && d.b is string && d.b.size() > 0 && d.b.size() <= 40
+        && d.sid is string && d.sid.size() <= 20
+        && d.at == request.time
+        && d.ct is int && d.ct <= request.time.toMillis() + 300000 && d.ct >= request.time.toMillis() - 30 * 86400000
+        && (d.k == 't'
+              ? (d.v is int && d.a is int && d.v >= 0 && d.v <= 86400000 && d.a >= 0 && d.a <= d.v)
+              : (!('v' in d) && !('a' in d)));
+    }
+
     // Everything not matched below is denied (Firestore default).
 
     // "Which bands am I in?": a collection-group query over memberships, limited to your own.
@@ -222,8 +251,53 @@ service cloud.firestore {
       allow list: if signedIn() && resource.data.uid == request.auth.uid;
     }
 
+    match /betaAdmins/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list, write: if false;
+    }
+    // A band is in the beta when the beta administrator adds it (with the band code its leader sends).
+    match /betaBands/{bandId} {
+      allow get: if betaAdmin() || activeMember(bandId);
+      allow list: if betaAdmin();
+      allow create: if betaAdmin()
+        && request.resource.data.keys().hasOnly(['name', 'addedAt', 'addedBy'])
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60
+        && request.resource.data.addedBy == request.auth.uid
+        && request.resource.data.addedAt == request.time;
+      allow update: if betaAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60;
+      allow delete: if betaAdmin();
+    }
+    // Each tester's own answer to the study notice: only they write it.
+    match /betaParticipants/{uid} {
+      allow get: if signedIn() && (request.auth.uid == uid || betaAdmin());
+      allow list: if betaAdmin();
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['state', 'notice', 'at', 'everIn'])
+        && request.resource.data.state in ['in', 'out']
+        && request.resource.data.notice is int
+        && request.resource.data.at == request.time
+        && request.resource.data.everIn is bool
+        && (request.resource.data.state != 'in' || request.resource.data.everIn == true)
+        && (resource == null || resource.data.get('everIn', false) == false || request.resource.data.everIn == true);
+      allow delete: if false;
+    }
+    // Activity: written only by a tester taking part, for a beta band they're in; created once (a resend of
+    // the same id is refused, so nothing counts twice); read by the beta administrator; the tester may delete theirs.
+    match /betaActivity/{uid}/log/{eventId} {
+      allow read: if betaAdmin() || (signedIn() && request.auth.uid == uid);
+      allow create: if signedIn() && request.auth.uid == uid
+        && validBetaEvent(eventId)
+        && get(/databases/$(database)/documents/betaParticipants/$(uid)).data.state == 'in'
+        && inBeta(request.resource.data.b)
+        && activeMember(request.resource.data.b);
+      allow update: if false;
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+
     match /bands/{bandId} {
-      allow get: if activeMember(bandId);
+      allow get: if activeMember(bandId) || betaAdminFor(bandId);
       // A signed-in account creates a band together with its own owner membership
       // (js/oot-band-setup.js createBand). Ownership is never transferred by a client.
       allow create: if signedIn()
@@ -242,8 +316,8 @@ service cloud.firestore {
       // ── Memberships: one document per signed-in account, keyed by uid ──
       match /memberships/{uid} {
         // You can read your own membership; owners/admins can read the band's.
-        allow get: if signedIn() && (uid == request.auth.uid || hasRole(bandId, ['owner', 'admin']));
-        allow list: if hasRole(bandId, ['owner', 'admin']);
+        allow get: if signedIn() && (uid == request.auth.uid || hasRole(bandId, ['owner', 'admin']) || betaAdminFor(bandId));
+        allow list: if hasRole(bandId, ['owner', 'admin']) || betaAdminFor(bandId);
         // Created only by the account itself: as the founding owner in the batch that
         // creates the band, or as a member with a valid invitation. Id = uid, so a
         // retried join can't make a second membership. Never deleted by a client.
@@ -457,7 +531,7 @@ service cloud.firestore {
       //    can list them except owners/admins, who create and revoke them.
       match /invites/{token} {
         allow get: if true;
-        allow list: if hasRole(bandId, ['owner', 'admin']);
+        allow list: if hasRole(bandId, ['owner', 'admin']) || betaAdminFor(bandId);
         allow create: if hasRole(bandId, ['owner', 'admin'])
           && token.size() >= 20
           && request.resource.data.keys().hasOnly(['bandId', 'bandName', 'invitedByName', 'createdBy', 'createdAt', 'expiresAt', 'status', 'role', 'forName', 'forR968'])
@@ -597,7 +671,7 @@ service cloud.firestore {
       // ── Roster profiles: readable by the band; owners/admins manage them; a member
       //    may edit their own name/instrument/colour (status and role are server-side).
       match /members/{memberId} {
-        allow read: if activeMember(bandId);
+        allow read: if activeMember(bandId) || betaAdminFor(bandId);
         allow create: if (hasRole(bandId, ['owner', 'admin'])
               && (!request.resource.data.keys().hasAny(['role', 'uid']) || rosterMatchesMembership(bandId, memberId)))
           // Your own profile, written with your new membership (create band / join).

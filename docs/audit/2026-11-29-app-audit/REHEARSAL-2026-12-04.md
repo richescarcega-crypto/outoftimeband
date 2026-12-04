@@ -84,7 +84,7 @@ npx firebase emulators:exec --only firestore,auth --project demo-oot-workspace "
 You can try steps 2–4 in the rehearsal: in the right window, Mates ⋮ → Musicians from the original app → Invite, then open the copied link in a private Edge window.
 
 ## 4. Remaining release blockers (after a clean rehearsal)
-1. **Staging is still on `9f4d51c`.** Deploy the candidate to staging (`powershell -ExecutionPolicy Bypass -File staging\deploy.ps1` from the checkout at the candidate commit) and do the phone retest in RELEASE-PLAN.md §2.
+1. **Staging is still on `9f4d51c`, which has the join bug (JOIN-1): from Dec 16 to Jan 9 almost every invitation would fail.** Deploy the candidate to staging **before Dec 16** (`powershell -ExecutionPolicy Bypass -File staging\deploy.ps1` from the checkout at the candidate commit) and do the phone retest in RELEASE-PLAN.md §2.
 2. **Production Firebase console:** turn on Email/Password sign-in, and add `richescarcega-crypto.github.io` to Authorized domains.
 3. **Before the day** (SWITCHOVER.md):
    - save today's live rules;

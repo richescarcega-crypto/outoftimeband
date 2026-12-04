@@ -2871,3 +2871,32 @@ Before/after pairs: `samples/design-review-2026-12-04/` (1–2 are frames from t
   - the invitation link passed between phones by the test;
   - name labels and tap outlines added for the footage only;
   - the video's position read through `page.evaluate` in HELP1.
+
+## Beta Dashboard and beta study (2026-12-04)
+- [x] **BD-1 Rich had no way to see who uses the beta, where they go, for how long, and who stopped.**
+  - *Built:*
+    - a beta study each tester opts into on their own phone, with a plain notice, Not now, Stop, and Stop and delete;
+    - a Beta Dashboard on the administrator account only, with Bands / People / Features views, 7 days / 30 days / full beta ranges, a band → tester drill-down, a path per session, time on screen apart from active time, workflow funnels counting people apart from tries, and inactivity filters.
+  - Guide: BETA-DASHBOARD.md.
+  - *Proof:* BS1–BS6 (time rules, statuses, funnels); R21.1–R21.5 (privacy rules); BD1 (two fictional bands, end to end, with the practical example).
+- [x] **JOIN-1 Joining a band failed on about half of all dates.**
+  - *The bug:* the new musician's colour was picked with `now >> 3`, which treats the time as a 32-bit signed number. It is negative for ~25 days out of every ~50, so the colour was `undefined` and Firestore refused the join ("Unsupported field value: undefined (found in field color)").
+  - *Windows:* joins failed Oct 28 – Nov 21 2026, and would again **Dec 16 2026 – Jan 9 2027**: 7 joins in 8 fail, every musician, every band.
+  - *Who gets stuck:* every musician opening an invitation link in those weeks; the outside-band beta on staging (still on 9f4d51c, which has the bug); and the original band's musicians if the switch lands then.
+  - *Found:* BD1, where Sam's phone clock was set 20 days back.
+  - *Fix:* a colour that never goes negative.
+  - *Proof:* JOIN-1 checks every 6 h over two years at non-round times. The old formula fails 1,304 of those moments.
+  - **Staging needs the fix before Dec 16.**
+- [ ] **BD-2 Seconds just before the app is killed are lost if the phone never opens the app again.**
+  - When the app goes to the background first (the normal case), the stretch is saved, and it stays on the phone until the server confirms it.
+  - *Who it affects:* Rich, reading a slightly short time for a tester whose phone killed the app mid-screen.
+  - *Proof of a fix:* a Service Worker or `sendBeacon`-style flush, tested by closing a page without a background event.
+- [ ] **BD-3 A band joins the beta when Rich adds its code; there is no "leave the beta" for a band.** The administrator can delete `betaBands/{id}` (the rules allow it), but there is no button for it.
+  - *Who gets stuck:* a band that wants out of the study as a whole. Each musician can already stop on their own.
+  - *Proof:* a Remove band button, and a story where the band's musicians are no longer asked.
+- **Shortcuts in BD1:**
+  - the administrator document is created directly (Rich's console step);
+  - Sam's and Quinn's phone clocks are set back (time passing);
+  - one background event is simulated with `page.evaluate`;
+  - band codes are copied by the test;
+  - the privacy check reads the stored activity with rules off.

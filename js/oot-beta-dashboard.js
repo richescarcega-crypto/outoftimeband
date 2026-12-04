@@ -1,0 +1,212 @@
+/**
+ * OOT_BETA_DASH — the private Beta Dashboard (beta administrator account only; Firestore rules enforce it).
+ * Bands · People · Features, for the last 7 days, the last 30 days or the whole beta. Open a band, then a tester.
+ * Reads: betaBands, each beta band's memberships / roster / invitations, each member's study answer and activity.
+ * Writes: betaBands (Add a band). Maths in js/oot-beta-study.js.
+ */
+(function (root) {
+  'use strict';
+  var B = root.OOT_BETA_STUDY;
+  var DAY = 24 * 3600 * 1000;
+  var st = { db: null, data: null, view: 'bands', range: '7d', filter: 'all', band: '', person: null, loading: false, nowMs: 0 };
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
+  function day(ms) { return ms ? new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '—'; }
+  function when(ms) { return ms ? new Date(ms).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '—'; }
+  function ago(ms) { if (!ms) return ''; var d = Math.floor((st.nowMs - ms) / DAY); return d <= 0 ? 'today' : (d === 1 ? 'yesterday' : d + ' days ago'); }
+  var dur = B.fmtDuration;
+
+  function css() {
+    if (document.getElementById('oot-beta-dash-css')) return;
+    var s = document.createElement('style'); s.id = 'oot-beta-dash-css';
+    s.textContent = [
+      '#oot-beta-dash{position:fixed;inset:0;z-index:9800;background:#07122b;color:#e8f0ff;display:flex;flex-direction:column;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14px;line-height:1.4}',
+      '#oot-beta-dash .bd-head{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid #1d3a73;background:#0b1d40}',
+      '#oot-beta-dash .bd-title{flex:1;font-family:Russo One,sans-serif;color:#f5c518;font-size:17px;letter-spacing:.5px}',
+      '#oot-beta-dash button{font:inherit;cursor:pointer}',
+      '#oot-beta-dash .bd-x{background:none;border:none;color:#c9d8f5;font-size:22px;min-width:44px;min-height:44px}',
+      '#oot-beta-dash .bd-back{background:none;border:none;color:#ffd84a;font-weight:600;min-height:44px;padding:0 6px}',
+      '#oot-beta-dash .bd-body{flex:1;overflow:auto;padding:12px 14px 40px}',
+      '#oot-beta-dash .bd-seg{display:flex;gap:6px;margin:0 0 10px;flex-wrap:wrap}',
+      '#oot-beta-dash .bd-seg button{background:#10254f;border:1px solid #2b4f94;color:#dbe7ff;border-radius:999px;padding:7px 12px;min-height:36px}',
+      '#oot-beta-dash .bd-seg button[aria-pressed="true"]{background:#f5c518;border-color:#f5c518;color:#0b1d40;font-weight:700}',
+      '#oot-beta-dash .bd-card{background:#0e2149;border:1px solid #23447f;border-radius:12px;padding:12px;margin:0 0 10px}',
+      '#oot-beta-dash .bd-card.bd-tap{cursor:pointer;display:block;width:100%;text-align:left;color:inherit}',
+      '#oot-beta-dash .bd-name{font-weight:700;font-size:15.5px;color:#fff}',
+      '#oot-beta-dash .bd-sub{color:#b9cbef;font-size:13px}',
+      '#oot-beta-dash .bd-row{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px}',
+      '#oot-beta-dash .bd-k{color:#b9cbef;font-size:12.5px}',
+      '#oot-beta-dash .bd-v{color:#fff;font-weight:700}',
+      '#oot-beta-dash .bd-pill{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700;margin-left:6px;vertical-align:1px}',
+      '#oot-beta-dash .st-active{background:#0f5132;color:#b7f5d3}', '#oot-beta-dash .st-no-feature{background:#5a4200;color:#ffe08a}',
+      '#oot-beta-dash .st-quiet7,#oot-beta-dash .st-quiet14,#oot-beta-dash .st-quiet30{background:#6b1f2a;color:#ffc9d0}',
+      '#oot-beta-dash .st-outside{background:#2a3550;color:#d5def0}', '#oot-beta-dash .st-invited{background:#3d2a6b;color:#e2d6ff}',
+      '#oot-beta-dash .bd-path{margin-top:4px;color:#e8f0ff}', '#oot-beta-dash .bd-path b{color:#ffd84a;font-weight:600}',
+      '#oot-beta-dash table{width:100%;border-collapse:collapse;font-size:13px}', '#oot-beta-dash th{color:#b9cbef;text-align:left;font-weight:600;padding:4px 6px 4px 0}',
+      '#oot-beta-dash td{padding:5px 6px 5px 0;border-top:1px solid #1d3a73}', '#oot-beta-dash td.n,#oot-beta-dash th.n{text-align:right}',
+      '#oot-beta-dash .bd-bar{height:8px;border-radius:4px;background:#1d3a73;overflow:hidden;margin-top:3px}', '#oot-beta-dash .bd-bar i{display:block;height:100%;background:#f5c518}',
+      '#oot-beta-dash .bd-note{color:#b9cbef;font-size:12.5px;margin:6px 0 12px}',
+      '#oot-beta-dash h3{font-size:13px;letter-spacing:.8px;text-transform:uppercase;color:#ffd84a;margin:14px 0 8px}',
+      '#oot-beta-dash input{background:#07122b;border:1px solid #2b4f94;color:#fff;border-radius:8px;padding:8px;min-height:40px;font:inherit;flex:1;min-width:0}',
+      '#oot-beta-dash .bd-add{background:#f5c518;border:none;color:#0b1d40;border-radius:8px;font-weight:700;padding:0 14px;min-height:40px}'
+    ].join('\n');
+    document.head.appendChild(s);
+  }
+
+  function load() {
+    var db = st.db; st.loading = true; render();
+    return db.collection('betaBands').get().then(function (qs) {
+      var bands = []; qs.forEach(function (d) { var x = d.data() || {}; bands.push({ id: d.id, name: x.name || d.id, addedAt: ms(x.addedAt) }); });
+      return Promise.all(bands.map(function (b) {
+        var base = 'bands/' + b.id;
+        var rows = function (path) { return db.collection(path).get().then(function (q) { var out = []; q.forEach(function (d) { out.push(Object.assign({ _id: d.id }, d.data())); }); return out; }, function () { return []; }); };
+        return Promise.all([rows(base + '/memberships'), rows(base + '/members'), rows(base + '/invites')]).then(function (r) {
+          b.memberships = r[0].map(function (m) { return { uid: m.uid || m._id, memberId: m.memberId || m._id, displayName: m.displayName || '', role: m.role, status: m.status, joinedAt: ms(m.joinedAt), inviteToken: m.inviteToken || '' }; });
+          b.roster = r[1].map(function (m) { return { id: m._id, name: m.name || '', uid: m.uid || '', sample: !!m.sample }; });
+          b.invites = r[2].map(function (i) { return { token: i._id, forName: i.forName || '', createdAt: ms(i.createdAt), expiresAt: ms(i.expiresAt), status: i.status }; });
+          b.participants = {}; b.events = {};
+          return Promise.all(b.memberships.map(function (m) {
+            return Promise.all([
+              db.doc('betaParticipants/' + m.uid).get().then(function (s) { return s.exists ? s.data() : null; }, function () { return null; }),
+              db.collection('betaActivity/' + m.uid + '/log').get().then(function (q) { var out = []; q.forEach(function (d) { var e = d.data() || {}; out.push({ id: d.id, k: e.k, n: e.n, sc: e.sc || '', b: e.b, ct: Number(e.ct) || 0, v: e.v || 0, a: e.a || 0 }); }); return out; }, function () { return []; })
+            ]).then(function (x) { if (x[0]) b.participants[m.uid] = x[0]; b.events[m.uid] = x[1]; });
+          }));
+        }).then(function () { return b; });
+      }));
+    }).then(function (bands) { st.data = bands; st.loading = false; st.error = ''; render(); },
+      function (err) { st.loading = false; st.error = (err && err.code) === 'permission-denied' ? 'This account isn’t the beta administrator.' : 'Couldn’t load the dashboard.'; render(); });
+  }
+  function ms(v) { if (!v) return 0; if (typeof v === 'number') return v; if (v.toMillis) return v.toMillis(); return Number(v) || 0; }
+
+  function seg(group, items, cur) {
+    return '<div class="bd-seg" role="group" aria-label="' + esc(group) + '">' + items.map(function (it) {
+      return '<button type="button" data-' + group + '="' + esc(it[0]) + '" aria-pressed="' + (it[0] === cur) + '">' + esc(it[1]) + '</button>';
+    }).join('') + '</div>';
+  }
+  function pill(s) { return '<span class="bd-pill st-' + esc(s.key) + '">' + esc(s.label) + '</span>'; }
+  function lastLine(p) {
+    if (p.kind === 'invite') return 'Invitation sent ' + day(p.sentAt) + ' (' + ago(p.sentAt) + ')' + (p.expired ? ' · link expired' : '');
+    if (p.coverage === 'no-account') return 'On the roster from the original app; no account yet';
+    if (p.coverage !== 'in' && !p.hasEvents) return p.joinedAt ? 'Joined ' + day(p.joinedAt) + ' · no activity collected' : 'No activity collected';
+    var l = p.lastMeaningful;
+    return l ? 'Last: <b>' + esc(l.label) + '</b> · ' + day(l.at) + ' (' + ago(l.at) + ')' : 'Joined ' + day(p.joinedAt) + ' · only opened Home';
+  }
+
+  function viewBands(d) {
+    if (!d.bands.length) return '<div class="bd-card">No bands in the beta yet. Add one below with the band code its bandleader sends you (⋮ → Beta study).</div>' + addBand();
+    return d.bands.map(function (b) {
+      return '<button type="button" class="bd-card bd-tap bd-band" data-band="' + esc(b.id) + '"><div class="bd-name">' + esc(b.name) + '</div>' +
+        '<div class="bd-sub">' + b.members + ' with accounts · ' + b.inStudy + ' taking part in the study · ' + b.outside + ' outside the study' + (b.rosterOnly ? ' (' + b.rosterOnly + ' without accounts)' : '') + '</div>' +
+        '<div class="bd-row"><span class="bd-k">Used it in this period <span class="bd-v">' + b.usedInRange + '</span></span><span class="bd-k">Active this week <span class="bd-v">' + b.active + '</span></span>' +
+        '<span class="bd-k">Quiet 7+ days <span class="bd-v">' + b.quiet + '</span></span><span class="bd-k">Haven’t used a feature <span class="bd-v">' + b.noFeature + '</span></span></div>' +
+        '<div class="bd-row"><span class="bd-k">Invited by name, never joined <span class="bd-v">' + b.invitedNamed + '</span></span><span class="bd-k">Open invitation links unused <span class="bd-v">' + b.openLinks + '</span></span></div>' +
+        '<div class="bd-row"><span class="bd-k">Sessions <span class="bd-v">' + b.sessions + '</span></span><span class="bd-k">Time on screen <span class="bd-v">' + dur(b.visible) + '</span></span><span class="bd-k">Actively using <span class="bd-v">' + dur(b.active2) + '</span></span></div></button>';
+    }).join('') + addBand();
+  }
+  function addBand() {
+    return '<h3>Add a band to the beta</h3><div class="bd-note">The bandleader finds the band code in ⋮ → Beta study. Adding it lets you see the band’s roster and unused invitations here; each musician still decides whether to share activity.</div>' +
+      '<div style="display:flex;gap:8px"><input class="bd-code" aria-label="Band code" placeholder="Band code"><button type="button" class="bd-add">Add</button></div><div class="bd-add-msg bd-note" role="status">' + esc(st.addMsg || '') + '</div>';
+  }
+  function viewPeople(d) {
+    var bandName = st.band ? ((d.bands.filter(function (b) { return b.id === st.band; })[0] || {}).name || '') : '';
+    var rows = d.people.filter(function (p) { return (!st.band || p.bandId === st.band) && B.matchesFilter(p, st.filter); });
+    var order = { active: 0, 'no-feature': 1, quiet7: 2, quiet14: 3, quiet30: 4, invited: 5, outside: 6 };
+    rows.sort(function (a, b) { return (order[a.status.key] - order[b.status.key]) || String(a.name).localeCompare(b.name); });
+    return (bandName ? '<div class="bd-name" style="margin-bottom:6px">' + esc(bandName) + '</div>' : '') +
+      seg('filter', B.FILTERS, st.filter) +
+      (rows.length ? rows.map(function (p, i) {
+        var tap = p.kind === 'person' && p.uid;
+        var inner = '<div class="bd-name">' + esc(p.name) + pill(p.status) + '</div><div class="bd-sub">' + esc(p.bandName) + (p.role && p.kind === 'person' && p.role !== 'roster' ? ' · ' + esc(p.role) : '') + '</div>' +
+          '<div class="bd-path">' + lastLine(p) + '</div>' +
+          (p.coverage === 'in' ? '<div class="bd-row"><span class="bd-k">Sessions <span class="bd-v">' + p.sessions + '</span></span><span class="bd-k">Days used <span class="bd-v">' + p.days + '</span></span><span class="bd-k">On screen <span class="bd-v">' + dur(p.visible) + '</span></span><span class="bd-k">Active <span class="bd-v">' + dur(p.active) + '</span></span></div>' : '');
+        return tap ? '<button type="button" class="bd-card bd-tap bd-person" data-uid="' + esc(p.uid) + '" data-pband="' + esc(p.bandId) + '">' + inner + '</button>' : '<div class="bd-card bd-person-static">' + inner + '</div>';
+      }).join('') : '<div class="bd-card">Nobody matches this filter.</div>');
+  }
+  function viewPerson(d) {
+    var p = d.people.filter(function (x) { return x.uid === st.person && x.bandId === st.band; })[0];
+    if (!p) return '<div class="bd-card">Not found.</div>';
+    var tl = B.timeline(p._all, 12);
+    var scr = Object.keys(p.byScreen).map(function (k) { return [k, p.byScreen[k]]; }).sort(function (a, b) { return b[1].visible - a[1].visible; });
+    var first = p._all.length ? p._all[0].ct : 0;
+    var html = '<div class="bd-card"><div class="bd-name">' + esc(p.name) + pill(p.status) + '</div><div class="bd-sub">' + esc(p.bandName) + ' · ' + esc(p.role) + ' · joined ' + day(p.joinedAt) + '</div>' +
+      '<div class="bd-path">' + lastLine(p) + '</div>' +
+      '<div class="bd-row"><span class="bd-k">First used <span class="bd-v">' + day(first) + '</span></span><span class="bd-k">Days used, whole beta <span class="bd-v">' + (p.daysEver || 0) + '</span></span>' +
+      '<span class="bd-k bd-cameback">Came back after first try <span class="bd-v">' + (p.cameBack ? 'Yes' : (first ? 'No' : '—')) + '</span></span></div>' +
+      (p.coverage !== 'in' ? '<div class="bd-note">' + esc(p.status.label) + ' — nothing new is collected.</div>' : '') + '</div>';
+    html += '<h3>Recent sessions</h3>' + (tl.length ? tl.map(function (s) {
+      return '<div class="bd-card bd-session"><div class="bd-sub">' + when(s.start) + ' · on screen ' + dur(s.visible) + ' · active ' + dur(s.active) + '</div><div class="bd-path">' + s.steps.map(esc).join(' <b>→</b> ') + '</div></div>';
+    }).join('') : '<div class="bd-card">No activity yet.</div>');
+    if (scr.length) html += '<h3>Time by screen (this period)</h3><div class="bd-card"><table><tr><th>Screen</th><th class="n">On screen</th><th class="n">Active</th></tr>' +
+      scr.map(function (r) { return '<tr><td>' + esc(B.screenLabel(r[0])) + '</td><td class="n">' + dur(r[1].visible) + '</td><td class="n">' + dur(r[1].active) + '</td></tr>'; }).join('') + '</table></div>';
+    return html;
+  }
+  function viewFeatures(d) {
+    var html = '<div class="bd-note">' + d.testers + ' tester' + (d.testers === 1 ? '' : 's') + ' taking part. <b>People</b> counts each person once; <b>tries</b> counts every attempt, so one keen tester can’t make a feature look popular.</div>';
+    html += d.features.map(function (f) {
+      var top = Math.max(1, f.steps[0].people);
+      return '<div class="bd-card bd-funnel" data-wf="' + esc(f.id) + '"><div class="bd-name">' + esc(f.label) + '</div><div class="bd-sub">Started ' + f.started + ' · finished ' + f.finished + ' · left part-way ' + f.left + '</div>' +
+        '<table><tr><th>Step</th><th class="n">People</th><th class="n">Tries</th><th class="n">Left here</th></tr>' + f.steps.map(function (s) {
+          return '<tr><td>' + esc(s.label) + '<div class="bd-bar"><i style="width:' + Math.round(100 * s.people / top) + '%"></i></div></td><td class="n">' + s.people + '</td><td class="n">' + s.tries + '</td><td class="n">' + (s.leftHere || '') + '</td></tr>';
+        }).join('') + '</table></div>';
+    }).join('');
+    html += '<h3>Screens</h3><div class="bd-card"><table><tr><th>Screen</th><th class="n">People</th><th class="n">Visits</th><th class="n">On screen</th><th class="n">Active</th></tr>' +
+      (d.screens.length ? d.screens.map(function (r) { return '<tr><td>' + esc(r.label) + '</td><td class="n">' + r.people + '</td><td class="n">' + r.visits + '</td><td class="n">' + dur(r.visible) + '</td><td class="n">' + dur(r.active) + '</td></tr>'; }).join('') : '<tr><td colspan="5">No activity in this period.</td></tr>') + '</table></div>';
+    return html;
+  }
+  var RULES = '<h3>How time is measured</h3><div class="bd-note"><b>On screen</b> counts while a screen is showing in the app, and pauses when the app goes to the background or the phone locks. ' +
+    '<b>Active</b> counts only while the screen is showing and the tester touched, typed or scrolled in the last 60 seconds (opening the app counts as a touch), so a setlist left open on a music stand keeps adding on-screen time but not active time. ' +
+    'A screen seen for under a second isn’t a visit; the same tap twice within 2 seconds is one action; a session ends after 30 minutes with nothing. Each stretch of time is saved once, so refreshes and reconnects don’t add time. ' +
+    'Only screen and action names are collected: never typed text, chat, calendar details, pay amounts, location or screen recordings. Musicians outside the study are never counted as inactive.</div>';
+
+  function render() {
+    var ov = document.getElementById('oot-beta-dash'); if (!ov) return;
+    var body = ov.querySelector('.bd-body'), back = ov.querySelector('.bd-back');
+    back.style.visibility = (st.person || (st.view === 'people' && st.band)) ? 'visible' : 'hidden';
+    if (st.loading && !st.data) { body.innerHTML = '<div class="bd-card">Loading…</div>'; return; }
+    if (st.error) { body.innerHTML = '<div class="bd-card">' + esc(st.error) + '</div>'; return; }
+    st.nowMs = Date.now();
+    var d = B.build(st.data || [], st.range, st.nowMs);
+    var html = '<div class="bd-note">Visible only to this beta administrator account. Period: ' + (st.range === 'all' ? 'the whole beta, since ' + day(d.betaStart) : 'since ' + day(d.start)) + '.</div>' +
+      seg('range', [['7d', 'Last 7 days'], ['30d', 'Last 30 days'], ['all', 'Full beta']], st.range) +
+      (st.person ? '' : seg('view', [['bands', 'Bands'], ['people', 'People'], ['features', 'Features']], st.view));
+    html += st.person ? viewPerson(d) : (st.view === 'bands' ? viewBands(d) : (st.view === 'people' ? viewPeople(d) : viewFeatures(d)));
+    body.innerHTML = html + RULES;
+  }
+
+  function open(db) {
+    css(); st.db = db; st.addMsg = ''; st.view = 'bands'; st.band = ''; st.person = null; st.filter = 'all';
+    var ov = document.getElementById('oot-beta-dash'); if (ov) ov.remove();
+    ov = document.createElement('div'); ov.id = 'oot-beta-dash'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Beta Dashboard');
+    ov.innerHTML = '<div class="bd-head"><button type="button" class="bd-back">‹ Back</button><div class="bd-title">Beta Dashboard</div><button type="button" class="bd-x" aria-label="Close">✕</button></div><div class="bd-body"></div>';
+    document.body.appendChild(ov);
+    ov.querySelector('.bd-x').onclick = close;
+    ov.querySelector('.bd-back').onclick = function () { if (st.person) st.person = null; else { st.band = ''; st.view = 'bands'; } render(); };
+    ov.addEventListener('click', function (e) {
+      var t = e.target.closest('button'); if (!t || !ov.contains(t)) return;
+      if (t.hasAttribute('data-range')) { st.range = t.getAttribute('data-range'); render(); }
+      else if (t.hasAttribute('data-view')) { st.view = t.getAttribute('data-view'); st.band = ''; render(); }
+      else if (t.hasAttribute('data-filter')) { st.filter = t.getAttribute('data-filter'); render(); }
+      else if (t.classList.contains('bd-band')) { st.band = t.getAttribute('data-band'); st.view = 'people'; st.filter = 'all'; render(); ov.querySelector('.bd-body').scrollTop = 0; }
+      else if (t.classList.contains('bd-person')) { st.person = t.getAttribute('data-uid'); st.band = t.getAttribute('data-pband'); render(); ov.querySelector('.bd-body').scrollTop = 0; }
+      else if (t.classList.contains('bd-add')) addBandNow(ov);
+    });
+    load();
+  }
+  function addBandNow(ov) {
+    var code = String((ov.querySelector('.bd-code') || {}).value || '').trim().toLowerCase();
+    var msg = { set textContent(t) { st.addMsg = t; var el = ov.querySelector('.bd-add-msg'); if (el) el.textContent = t; } };
+    if (!/^[a-z0-9][a-z0-9-]{1,39}$/.test(code)) { msg.textContent = 'That doesn\u2019t look like a band code.'; return; }
+    var fv = root.firebase.firestore.FieldValue, uid = root.firebase.auth().currentUser.uid, ref = st.db.doc('betaBands/' + code);
+    msg.textContent = 'Adding…';
+    ref.set({ name: code, addedAt: fv.serverTimestamp(), addedBy: uid }).then(function () {
+      // Now that it's in the beta, this account may read the band's own name.
+      return st.db.doc('bands/' + code).get().then(function (s) { return s.exists ? String((s.data() || {}).name || '') : ''; }, function () { return ''; });
+    }).then(function (name) {
+      if (!name) return ref.delete().then(function () { msg.textContent = 'No band has that code. Check it with the bandleader.'; });
+      return ref.update({ name: name.slice(0, 60) }).then(function () { msg.textContent = name + ' is in the beta.'; load(); });
+    }, function () { msg.textContent = 'Not added. Only the beta administrator can add bands.'; });
+  }
+  function close() { var ov = document.getElementById('oot-beta-dash'); if (ov) ov.remove(); st.data = null; }
+
+  root.OOT_BETA_DASH = { open: open, close: close, _state: st };
+})(typeof self !== 'undefined' ? self : this);

@@ -19622,6 +19622,18 @@ body.oot-band-mode #home-social-row::after{content:'Your band photo will go here
 body.oot-band-mode #sc-home .hero-tagline{font-family:'Russo One',sans-serif;font-size:20px;color:#fff;letter-spacing:.5px;}
 
 /* Design review follow-up (2026-12-04): active controls and the last near-misses read at AA. */
+/* Beta study notice (same dark card in both themes) */
+#oot-beta-notice{position:fixed;inset:0;z-index:9700;background:rgba(3,8,20,.72);display:flex;align-items:flex-end;justify-content:center;padding:12px}
+#oot-beta-notice .bn-card{background:#0b1d40;border:1.5px solid #f5c518;border-radius:16px;max-width:480px;width:100%;max-height:88vh;overflow:auto;padding:16px 16px 12px;color:#e8f0ff;font-size:14.5px;line-height:1.45}
+#oot-beta-notice h2{font-family:Russo One,sans-serif;color:#ffd84a;font-size:17px;margin:0 0 8px;letter-spacing:.3px}
+#oot-beta-notice p{margin:0 0 8px} #oot-beta-notice ul{margin:0 0 8px;padding-left:20px} #oot-beta-notice li{margin:2px 0}
+#oot-beta-notice b{color:#fff}
+#oot-beta-notice .bn-btns{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+#oot-beta-notice button{font:600 15px/1.2 system-ui,sans-serif;min-height:46px;border-radius:12px;border:1.5px solid #4b6fb3;background:#10254f;color:#e8f0ff;cursor:pointer}
+#oot-beta-notice button.bn-primary{background:#f5c518;border-color:#f5c518;color:#0b1d40}
+#oot-beta-notice .bn-code-row{margin:8px 0;color:#c9d8f5} #oot-beta-notice .bn-code{font-family:monospace;color:#ffd84a}
+#oot-beta-notice .bn-copy{min-height:36px;padding:0 12px;margin-left:6px;font-size:13px}
+#oot-beta-notice .bn-msg{color:#b7f5d3;font-size:13px;min-height:1em;margin-top:6px}
 body.light .si-clear-link{color:#b0101e !important;}
 body.light #sll .sl-nogig{color:#3d4d6b !important;}
 body.light #oot-twin .oot-pill-gig .op-k{color:#6b4b00 !important;}
@@ -20469,6 +20481,8 @@ body.light #sc-cal .dhdr{color:#6b4d00 !important;}
 <script src="js/oot-suggestions.js"></script>
 <script src="js/oot-chat-search.js"></script>
 <script src="js/oot-chat-store.js"></script>
+<script src="js/oot-beta-study.js"></script>
+<script src="js/oot-beta-dashboard.js"></script>
 <script>
 "use strict";
 // ── KNOWN DEAD CODE (future cleanup) ──────────────────────────────────
@@ -20608,6 +20622,14 @@ function appConfirm(opts){
 }
 
 var _toastTimer = null;
+// Beta study: one screen or action NAME (js/oot-beta-study.js catalogue). Nothing happens unless this musician
+// said yes to the study, for a band in the beta. Never text, amounts or places.
+function _ootBeta(name){ try {
+  var R = window._ootBetaRun; if(!R || !R.tracker) return;
+  // An action happens on the screen showing now: record that screen first, so the path reads in order.
+  var sc = _ootBetaScreenNow(); if(sc){ R.tracker.screen(sc); R.cand = sc; }
+  R.tracker.action(name);
+} catch(e){} }
 function toast(message, opts){
   opts = opts || {};
   var el = document.getElementById('app-toast');
@@ -22362,6 +22384,7 @@ function _trackActivity(action, target){
   if(typeof db === 'undefined' || !db || !db.collection) return;
   if(typeof ME === 'undefined' || !ME) return;
   if(!action) return;
+  try { var _bn = ({ send_message: 'chat.message_sent', save_setlist: 'setlist.saved', vote_proposal: 'rehearsal.responded', add_song: 'song.added', edit_gig: 'gig.saved' })[action]; if(_bn) _ootBeta(_bn); } catch(e){}
 
   // Special debounce for view_tab — don't double-count rapid switching
   if(action === 'view_tab'){
@@ -25889,6 +25912,7 @@ function _ootGigEditReview(ev, beforeDet, dateStr, name, det, commit){
         ov.remove();
         if(res && res.conflict){ toast('Saved. Someone else changed this gig a moment ago, so nobody was told — review it and send the change again.', {tone:'error', duration:6000}); return; }
         _ootPushGigChange(Object.assign({}, ev, { title: name, date: dateStr }), built).then(function(push){
+          _ootBeta('gig.change_sent');
           toast('Saved — ' + rec.length + ' bandmate' + (rec.length === 1 ? '' : 's') + ' told' + _ootToldSuffix(push), {tone:'success', duration:5000});
         });
         var now = new Date();
@@ -31359,7 +31383,7 @@ function _ootRehSubmitForm(btn){
     btn.disabled = true;
     st.create(fields, _ootRehVoterIds()).then(function(){
       _ootRehCloseSheet();
-      toast('Proposal posted', {tone:'success'});
+      _ootBeta('rehearsal.proposed'); toast('Proposal posted', {tone:'success'});
     }, function(err){ btn.disabled = false; _ootRehFail('Not posted', err); });
     return;
   }
@@ -31465,6 +31489,7 @@ function _ootRehConfirmOption(id, o, btn){
     if(btn){ btn.disabled = true; btn.setAttribute('data-busy', '1'); }
     _ootRehStore().confirm(id, o.id).then(function(res){
       _ootRehCloseSheet();
+      _ootBeta('rehearsal.confirmed');
       toast(res.already ? 'Already confirmed — it\'s on the Calendar' : 'Rehearsal confirmed — added to the Calendar', {tone:'success'});
     }, function(err){ if(btn){ btn.disabled = false; btn.removeAttribute('data-busy'); } _ootRehFail('Not confirmed', err); });
   });
@@ -32235,7 +32260,7 @@ function _ootOpenInviteSheet(tries){
         c.disabled = true;
         var forEl = ov.querySelector('.inv-for');
         window.OOT_BAND_SETUP.createInvite(db, { bandId: bandId, bandName: _ootBandName(), inviterName: myName, memberId: ME, href: window.location.href, forName: forEl ? forEl.value : '' })
-          .then(function(res){ render(res); }, function(err){ c.disabled = false; toast('Not created — ' + _ootOnbSetupErrText(err), {tone:'error'}); });
+          .then(function(res){ _ootBeta('invite.created'); render(res); }, function(err){ c.disabled = false; toast('Not created — ' + _ootOnbSetupErrText(err), {tone:'error'}); });
       };
       var cp = ov.querySelector('.inv-copy');
       if(cp) cp.onclick = function(){
@@ -32772,6 +32797,7 @@ function _ootRenderSuggestions(){
     sv.disabled = true;
     S.suggest(db, bandId, { title: d.title, artist: d.artist, version: d.version, ref: link, refTitle: d.pick ? d.pick.title : '', refChannel: d.pick ? d.pick.channel : '', note: d.note, by: ME, byName: myName }).then(function(made){
       // Back to the list, at the new suggestion.
+      _ootBeta('suggestion.sent');
       _ootSugg.form = false; _ootSugg.draft = null; _ootSugg.view = 'pending'; _ootSugg.focusId = made && made.id ? made.id : '';
       _ootRenderSuggestions();
       var fr = ov.querySelector('.sg-row.sg-focus'); if(fr) try { fr.scrollIntoView({ block: 'center' }); } catch(e){}
@@ -32794,7 +32820,7 @@ function _ootRenderSuggestions(){
       b.disabled = true;
       S.accept(db, bandId, x.id, { memberId: ME }).then(function(r){
         toast(r.already ? 'Already in Songs — opening it.' : x.title + ' is in Songs. Add it to a rehearsal from its details.', {tone:'success', duration:5000});
-        if(!r.already) _ootAcceptedLength(r.songId, x);
+        if(!r.already){ _ootAcceptedLength(r.songId, x); _ootBeta('suggestion.accepted'); }
         _ootOpenAcceptedSong(r.songId);
       }, function(err){ b.disabled = false; toast('Not accepted — ' + (err && err.message ? err.message : _ootOnbSetupErrText(err)), {tone:'error'}); });
     });
@@ -34938,6 +34964,7 @@ function _ootFlyerPreview(){
     if(!_ootFly) return;
     var res = window.OOT_BAND_FLYER.render(cv, model);
     F.lastLayout = res.layout;
+    if(!F._betaPreviewed){ F._betaPreviewed = true; _ootBeta('flyer.previewed'); }
     var warn = ov.querySelector('.fly-warn');
     var all = model.missing.concat(res.layout.warnings);
     if(warn) warn.innerHTML = all.map(function(w){ return '<div class="fly-warning">⚠ ' + _ootE(w) + '</div>'; }).join('');
@@ -35089,6 +35116,7 @@ function _ootFlyerSave(){
     }, 'flyer').then(function(){
       if(remember) window.OOT_MEDIA.setBranding(db, _ootBandIdNow(), { tagline: String(F.text.catch || '').replace(/\s+/g, ' ').trim().slice(0, 48) }, ME).catch(function(){});
       var wasRevision = !!(prev && F.revising);
+      _ootBeta('flyer.saved');
       F.saved = doc; F.touched = false; F.review = []; F.revising = null; F.reuse = null; F.carry = null; F.view = 'saved'; _ootFlyerCache[String(F.ev.id)] = doc;
       try { _ootRefreshFlyerLabels(); } catch(e){}
       toast(prev ? (wasRevision ? 'Revised flyer saved — version ' + doc.version + ' (version ' + (prev.version || 1) + ' is kept). Share it so everyone has the new details.' : 'New flyer version saved — version ' + (prev.version || 1) + ' is kept') : 'Flyer saved', {tone:'success', duration: 4500});
@@ -35364,7 +35392,7 @@ function _ootFlyerSend(){
     var txt = (ver > 1 ? '📢 Updated flyer (version ' + ver + ') · ' : '📢 ') + (F.text.venue || '') + (F.text.date ? ' — ' + F.text.date : '') + (F.text.time ? ' · ' + F.text.time : '') + (ver > 1 ? '\nThis replaces the earlier flyer.' : '');
     var p = saveMsg({ who: ME, to: 'band', txt: txt, image: F.saved.export, imageKind: 'flyer', shareType: 'flyer:' + String(F.ev.id) + ':' + ver + ':' + String(F.ev.date || ''), _dest: destBand,
       time: now.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}), day: now.toLocaleDateString([], {weekday:'short', month:'short', day:'numeric'}) });
-    _ootAfterWrite(p, function(){ toast('Flyer posted to band chat', {tone:'success'}); });
+    _ootAfterWrite(p, function(){ _ootBeta('flyer.posted_to_chat'); toast('Flyer posted to band chat', {tone:'success'}); });
   });
 }
 
@@ -48924,6 +48952,140 @@ var OOT_TUTORIALS = {
     { title: 'Pay and contacts' }
   ]
 };
+// ── Beta study runtime (js/oot-beta-study.js). Starts only for a band in the beta, and records only after this
+//    musician says yes. Screens are recognised by what is showing; actions come from _ootBeta(name) calls. ──
+var _ootBetaRun = window._ootBetaRun = { key: '', uid: '', band: '', inBeta: false, answer: null, admin: false, adminChecked: '', tracker: null, ask: false, cand: null, docVisible: true, ticks: 0, loading: false };
+function _ootBetaShown(el){
+  if(!el || !el.isConnected) return false;
+  var cs = getComputedStyle(el); if(cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) return false;
+  var r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0;
+}
+function _ootBetaScreenNow(){
+  var q = function(sel){ return document.querySelector(sel); };
+  if(_ootBetaShown(q('#oot-beta-dash')) || _ootBetaShown(q('#oot-beta-notice'))) return null; // the study's own screens aren't studied
+  if(_ootBetaShown(q('#oot-flyer-share'))) return 'flyer_share';
+  if(_ootBetaShown(q('#oot-flyer-view'))) return 'flyer_view';
+  var fl = q('#oot-flyer'); if(_ootBetaShown(fl)) return fl.getAttribute('data-view') === 'saved' ? 'flyer_view' : 'flyer_editor';
+  if(_ootBetaShown(q('#oot-media'))) return 'images';
+  if(_ootBetaShown(q('#oot-invite'))) return 'invite';
+  if(_ootBetaShown(q('#reh-sheet'))) return 'rehearsal';
+  if(document.body.classList.contains('oot-props-open')) return 'proposals';
+  if(_ootBetaShown(q('#oot-sugg'))) return 'suggestions';
+  if(_ootBetaShown(q('#oot-help'))) return 'help';
+  if(_ootBetaShown(q('#oot-show'))) return 'show';
+  if(_ootBetaShown(q('#gig-detail-modal')) || _ootBetaShown(q('#cal-drawer .cal-event-detail-card'))) return 'gig_details';
+  if(_ootBetaShown(q('#song-info-modal'))) return 'song_details';
+  var on = q('.sc.on'); var id = on ? on.id.replace('sc-', '') : 'home';
+  if(id === 'sets' && _ootBetaShown(q('#sc-sets .setlist-expanded-panel'))) return 'setlist';
+  return ({ home: 'home', cal: 'calendar', songs: 'songs', sets: 'setlists', chat: 'chat', band: 'mates', pay: 'pay' })[id] || null;
+}
+function _ootBetaStoreKey(){ return 'oot-beta-seg:' + _ootBetaRun.uid + ':' + _ootBetaRun.band; }
+function _ootBetaLocal(){ try { return window.localStorage; } catch(e){ return null; } }
+function _ootBetaSend(e){
+  var R = _ootBetaRun; if(!R.uid || !R.band) return;
+  var d = { k: e.k, n: e.n, b: R.band, sid: String(e.id).split('-')[0], ct: Math.round(e.ct), at: firebase.firestore.FieldValue.serverTimestamp() };
+  if(e.k === 'a') d.sc = e.sc || '';
+  if(e.k === 't'){ d.v = e.v; d.a = e.a; }
+  var store = _ootBetaLocal(), key = _ootBetaStoreKey(), tr = R.tracker;
+  var done = function(){ if(e.k !== 't') return; if(tr) tr.ack(e.id); else window.OOT_BETA_STUDY.forgetSegment(store, key, e.id); };
+  // Created once: a resend of the same id (refresh, reconnect) is refused by the server and simply forgotten here.
+  db.doc('betaActivity/' + R.uid + '/log/' + e.id).set(d).then(done, function(err){ if(err && err.code === 'permission-denied') done(); });
+}
+function _ootBetaStart(){
+  var R = _ootBetaRun; if(R.tracker || !window.OOT_BETA_STUDY) return;
+  var B = window.OOT_BETA_STUDY, store = _ootBetaLocal(), key = _ootBetaStoreKey();
+  B.pendingSegments(store, key).forEach(_ootBetaSend);
+  R.tracker = B.createTracker({ emit: _ootBetaSend, store: store, key: key });
+  R.cand = null;
+  R.tracker.action('app.opened');
+}
+function _ootBetaStop(){
+  var R = _ootBetaRun; if(R.tracker){ try { R.tracker.flush(); } catch(e){} } R.tracker = null;
+}
+function _ootBetaLoad(){
+  var R = _ootBetaRun, key = R.key, uid = R.uid, band = R.band; R.loading = true;
+  var get = function(p){ return db.doc(p).get().then(function(s){ return s.exists ? (s.data() || {}) : null; }, function(){ return null; }); };
+  Promise.all([get('betaBands/' + band), get('betaParticipants/' + uid), R.adminChecked === uid ? Promise.resolve(R.admin ? {} : null) : get('betaAdmins/' + uid)]).then(function(r){
+    if(R.key !== key) return;
+    R.loading = false; R.inBeta = !!r[0]; R.answer = r[1]; R.admin = !!r[2]; R.adminChecked = uid;
+    var V = window.OOT_BETA_STUDY.NOTICE_VERSION;
+    if(R.inBeta && R.answer && R.answer.state === 'in' && (R.answer.notice || 0) >= V) _ootBetaStart();
+    else if(R.inBeta && (!R.answer || (R.answer.state === 'in' && (R.answer.notice || 0) < V))) R.ask = true;
+  });
+}
+function _ootBetaTick(){
+  var R = _ootBetaRun;
+  var u = (typeof OOT_ONB !== 'undefined' && OOT_ONB.user) || null;
+  var band = (u && _ootIsBandMode()) ? _ootBandIdNow() : '';
+  var key = u && band ? u.uid + '|' + band : '';
+  if(key !== R.key){ _ootBetaStop(); R.key = key; R.uid = u ? u.uid : ''; R.band = band; R.inBeta = false; R.answer = null; R.ask = false; if(key) _ootBetaLoad(); }
+  var scr = key ? _ootBetaScreenNow() : null;
+  // Asked once, on Home, when nothing else is open.
+  if(R.ask && scr === 'home' && !document.querySelector('.oot-sheet-ov, #oot-invite, #app-confirm.on')){ R.ask = false; _ootBetaNotice(); return; }
+  var tr = R.tracker; if(!tr) return;
+  tr.visible(R.docVisible && scr !== null);
+  if(scr && scr === R.cand) tr.screen(scr); // seen twice in a row (half a second apart): not a flicker
+  R.cand = scr;
+  R.ticks += 1; if(R.ticks % 20 === 0) tr.checkpoint();
+}
+(function(){
+  var touch = function(){ var t = _ootBetaRun.tracker; if(t) t.touch(); };
+  ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(function(n){ document.addEventListener(n, touch, { capture: true, passive: true }); });
+  document.addEventListener('scroll', touch, { capture: true, passive: true });
+  var vis = function(on){ var R = _ootBetaRun; R.docVisible = on; if(R.tracker) R.tracker.visible(on && R.cand !== null); if(!on && R.tracker) R.tracker.checkpoint(); };
+  document.addEventListener('visibilitychange', function(){ vis(document.visibilityState !== 'hidden'); });
+  window.addEventListener('pagehide', function(){ vis(false); });
+  window.addEventListener('pageshow', function(){ vis(document.visibilityState !== 'hidden'); });
+  // "Got it" on a gig change (the button, whichever screen shows it).
+  document.addEventListener('click', function(e){ try { if(e.target.closest && e.target.closest('.gc-ack, .sv-ack')) _ootBeta('gig.change_acknowledged'); } catch(x){} }, true);
+  setInterval(function(){ try { _ootBetaTick(); } catch(e){} }, 500);
+})();
+/** The study notice: what Rich sees, what is never collected, and yes / not now / stop. */
+function _ootBetaNotice(){
+  var R = _ootBetaRun, V = window.OOT_BETA_STUDY.NOTICE_VERSION;
+  var old = document.getElementById('oot-beta-notice'); if(old) old.remove();
+  var inNow = !!(R.answer && R.answer.state === 'in');
+  var ov = document.createElement('div'); ov.id = 'oot-beta-notice'; ov.className = 'oot-beta-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-labelledby', 'oot-beta-t');
+  var code = '<div class="bn-code-row">Band code: <b class="bn-code">' + _ootE(R.band) + '</b> <button type="button" class="bn-copy">Copy</button></div>';
+  var body;
+  if(!R.inBeta){
+    body = '<h2 id="oot-beta-t">Out of Time beta study</h2><p>' + _ootE(_ootBandName()) + ' isn’t in the beta study. To join, send this band code to Rich, who runs the Out of Time beta. Each musician then decides for themselves whether to take part.</p>' + code +
+      '<div class="bn-btns"><button type="button" class="bn-close bn-primary">Close</button></div>';
+  } else {
+    body = '<h2 id="oot-beta-t">' + (inNow ? 'You’re taking part in the beta study' : 'Help shape Out of Time') + '</h2>' +
+      '<p>' + (inNow ? 'Thanks for helping. Here’s what is shared:' : _ootE(_ootBandName()) + ' is in the Out of Time beta. If you take part, <b>Rich, who runs the beta</b>, can see:') + '</p>' +
+      '<ul><li>your name and band</li><li>the screens you open and the actions you take, like “Opened a setlist” or “Saved a flyer”</li><li>roughly how long you spend: how long a screen is showing, and how long you’re actively using it</li></ul>' +
+      '<p><b>Never collected:</b> anything you type, chat messages, your personal calendar, pay amounts, your location, or screen recordings.</p>' +
+      '<p>Only Rich’s beta administrator account can see it — not your bandmates or your bandleader. You can stop at any time in ⋮ → <b>Beta study</b>.</p>' +
+      (_ootIsBandAdmin() ? code : '') +
+      (inNow
+        ? '<div class="bn-btns"><button type="button" class="bn-keep bn-primary">Keep taking part</button><button type="button" class="bn-stop">Stop taking part</button><button type="button" class="bn-delete">Stop and delete what I shared</button></div>'
+        : '<div class="bn-btns"><button type="button" class="bn-yes bn-primary">Take part</button><button type="button" class="bn-no">Not now</button></div>');
+  }
+  ov.innerHTML = '<div class="bn-card">' + body + '<div class="bn-msg" role="status"></div></div>';
+  document.body.appendChild(ov);
+  var q = function(s){ return ov.querySelector(s); };
+  var close = function(){ ov.remove(); };
+  var msg = function(t){ q('.bn-msg').textContent = t; };
+  var answer = function(state){
+    var everIn = state === 'in' || !!(R.answer && R.answer.everIn);
+    return db.doc('betaParticipants/' + R.uid).set({ state: state, notice: V, at: firebase.firestore.FieldValue.serverTimestamp(), everIn: everIn }).then(function(){ R.answer = { state: state, notice: V, everIn: everIn }; });
+  };
+  if(q('.bn-copy')) q('.bn-copy').onclick = function(){ try { navigator.clipboard.writeText(R.band).then(function(){ msg('Band code copied'); }, function(){ msg('Band code: ' + R.band); }); } catch(e){ msg('Band code: ' + R.band); } };
+  if(q('.bn-close')) q('.bn-close').onclick = close;
+  if(q('.bn-keep')) q('.bn-keep').onclick = close;
+  if(q('.bn-yes')) q('.bn-yes').onclick = function(){ answer('in').then(function(){ close(); _ootBetaStart(); toast('Thanks — you’re taking part in the beta study', {tone:'success'}); }, function(){ msg('Not saved — check your connection and try again.'); }); };
+  if(q('.bn-no')) q('.bn-no').onclick = function(){ answer('out').then(close, close); };
+  if(q('.bn-stop')) q('.bn-stop').onclick = function(){ _ootBetaStop(); answer('out').then(function(){ close(); toast('You’ve stopped taking part. Nothing more is shared.', {tone:'success'}); }, function(){ msg('Not saved — try again.'); }); };
+  if(q('.bn-delete')) q('.bn-delete').onclick = function(){
+    _ootBetaStop(); msg('Deleting…');
+    answer('out').then(function(){ return db.collection('betaActivity/' + R.uid + '/log').where('b', '==', R.band).get(); }).then(function(qs){
+      var docs = []; qs.forEach(function(d){ docs.push(d.ref); });
+      var chunks = []; for(var i = 0; i < docs.length; i += 400) chunks.push(docs.slice(i, i + 400));
+      return chunks.reduce(function(p, c){ return p.then(function(){ var b = db.batch(); c.forEach(function(r){ b.delete(r); }); return b.commit(); }); }, Promise.resolve()).then(function(){ return docs.length; });
+    }).then(function(n){ close(); toast('Stopped, and ' + n + ' shared item' + (n === 1 ? '' : 's') + ' deleted.', {tone:'success'}); }, function(){ msg('Not finished — try again.'); });
+  };
+}
 function _ootOpenHelp(){
   var old = document.getElementById('oot-help'); if(old) old.remove();
   var T = OOT_TUTORIALS;
@@ -49891,6 +50053,14 @@ function toggleHomeMenu(ev){
   if(_ootIsBandMode()) pop.appendChild(mk("Help & tutorials",
     '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#f5c518" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polygon points="10 8 16 12 10 16 10 8" fill="#f5c518"/></svg>',
     function(){ _ootOpenHelp(); }));
+  // Beta study: musicians of a beta band (take part / stop); bandleaders also find the band code here.
+  if(_ootIsBandMode() && (_ootBetaRun.inBeta || _ootIsBandAdmin())) pop.appendChild(mk("Beta study",
+    '<span aria-hidden="true" style="font-size:13px">🧪</span>',
+    function(){ _ootBetaNotice(); }));
+  // The beta administrator account only (a betaAdmins document; Firestore rules enforce what it can read).
+  if(_ootBetaRun.admin && window.OOT_BETA_DASH) pop.appendChild(mk("Beta Dashboard",
+    '<span aria-hidden="true" style="font-size:13px">📊</span>',
+    function(){ window.OOT_BETA_DASH.open(db); }));
   // Staging / test build: fill a practice band with fictional content to test every tab.
   if(_ootPracticeOffered()) pop.appendChild(mk("Fill practice band",
     '<span aria-hidden="true" style="font-size:13px">🎸</span>',

@@ -1,0 +1,283 @@
+// Browser story BD1: the private Beta Dashboard, with two fictional bands.
+// Rich (the beta administrator) adds Harbor Street Band and Velvet Static Trio with the band codes their leaders
+// send; each musician is asked on their own phone and decides; Rich then opens a band, finds a musician who tried
+// the app, sees where they stopped, and whether they came back.
+//
+// Shortcuts a customer can't take (named, per CLAUDE.md):
+//   - the beta administrator document is created directly in the emulator, standing in for Rich creating
+//     betaAdmins/{his uid} in the Firebase console (no app account can create one — rules test R21.5);
+//   - time passing: Sam's and Quinn's phones run with their clock set back (Playwright clock) so their first
+//     sessions are 20 and 9 days old; nothing in the app or the data is changed to fake it;
+//   - the band code is copied from the leader's phone by the test (a leader would text it to Rich);
+//   - `?accounts=1` and the emulator test build stand in for the staging build; phones are emulated;
+//   - a phone sending the app to the background is simulated with page.evaluate: it sets document.visibilityState
+//     to 'hidden' and fires the browser's own visibilitychange event (headless Chromium never backgrounds a page);
+//   - the privacy check reads the stored activity with rules disabled (an auditor's read, not an app path).
+// OOT_WRITE_BETA_DASH_SAMPLES=1 writes the screenshots to docs/audit/2026-11-29-app-audit/samples/beta-dashboard/.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
+import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers } from './emulator-helpers.mjs';
+import { configureHarness, waitForToast, pageErrors } from './app-page.mjs';
+import { journeys, openInvite, PW } from './journeys.mjs';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+let testEnv, server, browser;
+const J = journeys(() => server);
+const DAY = 24 * 3600 * 1000;
+const WRITE = process.env.OOT_WRITE_BETA_DASH_SAMPLES === '1';
+const OUT = WRITE ? path.join(REPO_ROOT, 'docs', 'audit', '2026-11-29-app-audit', 'samples', 'beta-dashboard') : fs.mkdtempSync(path.join(os.tmpdir(), 'oot-betadash-'));
+const shot = (page, name) => page.screenshot({ path: path.join(OUT, name + '.png') });
+const TYPED = ['Running ten minutes late', 'The Copper Kettle', '12 Dock St', 'Harbor Street Opener'];
+
+before(async () => {
+  if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
+  fs.mkdirSync(OUT, { recursive: true });
+  testEnv = await initTestEnv();
+  await testEnv.clearFirestore(); await clearAuthUsers();
+  server = await startTestAppServer({ projectId: PROJECT_ID, firestorePort: FIRESTORE.port, authPort: AUTH.port });
+  browser = await chromium.launch();
+  configureHarness({ browser, origin: server.origin });
+});
+after(async () => {
+  if (browser) await browser.close();
+  if (server) await server.close();
+  if (testEnv) await testEnv.cleanup();
+});
+
+async function homeMenu(page, label) {
+  await J.openTab(page, 'home', '#home-menu-btn');
+  await page.click('#home-menu-btn');
+  const item = page.locator('#home-menu-popup button', { hasText: label });
+  return item;
+}
+/** The study notice appears on Home by itself once the band is in the beta; the musician answers. */
+async function answerNotice(page, yes, shotName) {
+  await page.waitForSelector('#oot-beta-notice .bn-card', { timeout: 20000 });
+  if (shotName) await shot(page, shotName);
+  const text = await page.innerText('#oot-beta-notice');
+  assert.match(text, /Rich, who runs the beta/);
+  assert.match(text, /Never collected:[^]*anything you type, chat messages, your personal calendar, pay amounts, your location, or screen recordings/);
+  assert.match(text, /Only Rich.s beta administrator account can see it/);
+  await page.click(yes ? '#oot-beta-notice .bn-yes' : '#oot-beta-notice .bn-no');
+  await page.waitForSelector('#oot-beta-notice', { state: 'detached' });
+}
+async function bandCode(page) {
+  const item = await homeMenu(page, 'Beta study');
+  await item.click();
+  await page.waitForSelector('#oot-beta-notice .bn-code');
+  const code = await page.innerText('#oot-beta-notice .bn-code');
+  await page.click('#oot-beta-notice .bn-close, #oot-beta-notice .bn-keep');
+  return code.trim();
+}
+async function uidOf(email) {
+  const r = await fetch(`http://${AUTH.host}:${AUTH.port}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo-api-key`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password: PW, returnSecureToken: true }) });
+  return (await r.json()).localId;
+}
+/** A phone whose clock runs `daysBehind` days behind (time passing; see header). */
+async function phoneAt(label, daysBehind) {
+  const s = await J.phone(label);
+  if (daysBehind) await s.ctx.clock.setSystemTime(new Date(Date.now() - daysBehind * DAY));
+  return s;
+}
+/** The app goes to the background (another app opened, phone locked): page.evaluate, a named shortcut. */
+async function background(page) {
+  await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); });
+}
+const dash = (page) => page.locator('#oot-beta-dash');
+async function dashCard(page, sel, hasText) { const c = dash(page).locator(sel, { hasText }); await c.first().waitFor(); return c.first(); }
+
+test('BD1 Beta Dashboard: two fictional bands, opt-in on each phone, a tester who stopped and one who came back', async () => {
+  // ── Rich: an ordinary account (his own band), then made beta administrator in the console (shortcut). ──
+  const rich = await J.phone('rich');
+  await J.startBand(rich, 'Rich B', 'rich.beta@example.test', 'Beta Office Band');
+  const richUid = await uidOf('rich.beta@example.test');
+  await testEnv.withSecurityRulesDisabled(async (ctx) => { await ctx.firestore().doc('betaAdmins/' + richUid).set({ note: 'console' }); });
+
+  // ── Harbor Street Band: Pat starts it, invites Sam and Lee with links, and Jo by name. ──
+  const pat = await J.phone('pat');
+  await J.startBand(pat, 'Pat Harbor', 'pat@harbor.test', 'Harbor Street Band');
+  const samLink = await J.inviteLink(pat.page);
+  const leeLink = await J.inviteLink(pat.page);
+  await J.openTab(pat.page, 'band', '#band-roster-menu-btn');
+  await openInvite(pat.page);
+  await pat.page.fill('#oot-invite .inv-for', 'Jo Rivera');
+  await pat.page.click('#oot-invite .inv-create');
+  await pat.page.waitForSelector('#oot-invite .inv-link');
+  await pat.page.click('#oot-invite .inv-close');
+  // Pat's band isn't in the beta yet: Beta study shows the band code to send Rich; Pat isn't asked anything.
+  const harborCode = await bandCode(pat.page);
+  assert.match(harborCode, /^harbor-street-band/);
+  assert.equal(await (await homeMenu(pat.page, 'Beta Dashboard')).count(), 0, 'only the administrator account has the dashboard');
+  await pat.page.keyboard.press('Escape').catch(() => {});
+
+  // ── Velvet Static Trio: Morgan starts it and invites Quinn. ──
+  const morgan = await J.phone('morgan');
+  await J.startBand(morgan, 'Morgan Vale', 'morgan@velvet.test', 'Velvet Static Trio');
+  const quinnLink = await J.inviteLink(morgan.page);
+  const velvetCode = await bandCode(morgan.page);
+
+  // ── Rich adds both bands from the dashboard with the codes the leaders sent. ──
+  await rich.page.reload(); await J.homeShows(rich.page, 'Beta Office Band');
+  await rich.page.waitForFunction(() => window._ootBetaRun && window._ootBetaRun.admin === true, null, { timeout: 15000 });
+  await (await homeMenu(rich.page, 'Beta Dashboard')).click();
+  await dashCard(rich.page, '.bd-card', 'No bands in the beta yet');
+  for (const [code, name] of [[harborCode, 'Harbor Street Band'], [velvetCode, 'Velvet Static Trio']]) {
+    await rich.page.fill('#oot-beta-dash .bd-code', code);
+    await rich.page.click('#oot-beta-dash .bd-add');
+    await rich.page.waitForFunction((n) => (document.querySelector('#oot-beta-dash .bd-add-msg') || {}).textContent === n + ' is in the beta.', name, { timeout: 15000 })
+      .catch(async (e) => { throw new Error('Add band: ' + await rich.page.evaluate(() => (document.querySelector('#oot-beta-dash .bd-add-msg') || {}).textContent) + ' / ' + e.message); });
+  }
+  await rich.page.click('#oot-beta-dash .bd-x');
+
+  // ── Sam, 20 days ago: joins, says yes, opens Songs → Song suggestions, and leaves without suggesting. ──
+  const sam = await phoneAt('sam', 20);
+  await J.join(sam, samLink, 'Sam Rivers', 'sam@harbor.test', 'Harbor Street Band');
+  await answerNotice(sam.page, true, 'bd-0-notice-on-sams-phone');
+  await J.openTab(sam.page, 'songs', '#songs-menu-btn');
+  await sam.page.waitForTimeout(1500);
+  await sam.page.click('#songs-menu-btn');
+  await sam.page.locator('.ss-sugg').click();
+  await sam.page.waitForSelector('#oot-sugg .sg-card, #oot-sugg .sg-find, #oot-sugg', { state: 'visible' });
+  await sam.page.waitForTimeout(4000); // reads the list for a few seconds
+  // Sam switches to another app (the page goes to the background; simulated, see header), then the phone closes it.
+  await background(sam.page);
+  await sam.page.waitForTimeout(2500);
+  await sam.ctx.close();
+
+  // ── Lee joins today and says Not now. ──
+  const lee = await J.phone('lee');
+  await J.join(lee, leeLink, 'Lee Park', 'lee@harbor.test', 'Harbor Street Band');
+  await answerNotice(lee.page, false);
+  await J.openTab(lee.page, 'cal', '#sc-cal .dc');
+  await lee.page.waitForTimeout(1500);
+
+  // ── Pat today: says yes, books a gig, makes the flyer, saves it and opens Share. ──
+  await pat.page.reload(); await J.homeShows(pat.page, 'Harbor Street Band');
+  await answerNotice(pat.page, true);
+  await J.addGig(pat.page, { months: 1, day: 14, name: 'Harbor Street Opener', venue: 'The Copper Kettle', street: '12 Dock St', city: 'Bayview', settime: '8' });
+  await J.openTab(pat.page, 'cal', '#sc-cal .dc');
+  await J.toMonth(pat.page, 1);
+  await pat.page.locator('#sc-cal .dc', { has: pat.page.locator('.dn', { hasText: /^14$/ }) }).first().click();
+  await pat.page.waitForFunction(() => /MAKE FLYER/.test((document.querySelector('#cal-drawer .r633-flyer-pill') || {}).textContent || ''), null, { timeout: 15000 });
+  await pat.page.waitForTimeout(1200);
+  await pat.page.click('#cal-drawer .r633-flyer-pill');
+  await pat.page.waitForSelector('#oot-flyer .fly-canvas[data-design]');
+  await pat.page.waitForTimeout(1500);
+  await pat.page.click('#oot-flyer .fly-save');
+  await waitForToast(pat.page, (t) => t.text === 'Flyer saved');
+  await pat.page.waitForTimeout(1200);
+  await pat.page.click('#oot-flyer .fly-share');
+  await pat.page.waitForSelector('#oot-flyer-share .fsh-chat');
+  await pat.page.waitForTimeout(1500);
+  await pat.page.click('#oot-flyer-share .fsh-close').catch(() => {});
+  await pat.page.waitForTimeout(1200);
+
+  // ── Velvet: Morgan says yes; Quinn tried it 9 days ago (Setlists), and came back today to send a chat. ──
+  await morgan.page.reload(); await J.homeShows(morgan.page, 'Velvet Static Trio');
+  await answerNotice(morgan.page, true);
+  const quinn = await phoneAt('quinn', 9);
+  await J.join(quinn, quinnLink, 'Quinn Ash', 'quinn@velvet.test', 'Velvet Static Trio');
+  await answerNotice(quinn.page, true);
+  await J.openTab(quinn.page, 'sets', '#sll');
+  await quinn.page.waitForTimeout(3000);
+  await J.openTab(quinn.page, 'home', '#home-menu-btn');
+  await quinn.page.waitForTimeout(1200);
+  await quinn.ctx.clock.setSystemTime(new Date());   // nine days later
+  await quinn.page.reload(); await J.homeShows(quinn.page, 'Velvet Static Trio');
+  await quinn.page.waitForTimeout(1200);
+  await J.openBandChat(quinn.page);
+  await quinn.page.fill('#cin', 'Running ten minutes late');
+  await quinn.page.click('#send-btn');
+  await quinn.page.waitForTimeout(2500);
+  await J.openTab(quinn.page, 'home', '#home-menu-btn');
+  await quinn.page.waitForTimeout(1500);
+
+  // ── Rich's dashboard: Bands → Harbor Street Band → Sam. ──
+  await rich.page.reload(); await J.homeShows(rich.page, 'Beta Office Band');
+  await rich.page.waitForFunction(() => window._ootBetaRun && window._ootBetaRun.admin === true, null, { timeout: 15000 });
+  await (await homeMenu(rich.page, 'Beta Dashboard')).click();
+  const harbor = await dashCard(rich.page, '.bd-band', 'Harbor Street Band');
+  await dashCard(rich.page, '.bd-band', 'Velvet Static Trio');
+  const harborText = await harbor.innerText();
+  assert.match(harborText, /3 with accounts · 2 taking part in the study · 1 outside the study/);
+  assert.match(harborText, /Invited by name, never joined 1/);
+  await shot(rich.page, 'bd-1-bands');
+  await harbor.click();
+  const samRow = await dashCard(rich.page, '.bd-person', 'Sam Rivers');
+  const samText = await samRow.innerText();
+  assert.match(samText, /Quiet 14\+ days/);
+  assert.match(samText, /Last: Opened song suggestions · \w+ \d+ \(20 days ago\)/);
+  assert.match(await (await dashCard(rich.page, '.bd-person', 'Lee Park')).innerText(), /Not taking part/);
+  assert.match(await (await dashCard(rich.page, '.bd-card', 'Jo Rivera')).innerText(), /Invited, never joined/);
+  assert.match(await (await dashCard(rich.page, '.bd-person', 'Pat Harbor')).innerText(), /Active this week[^]*Last: Opened Share · \w+ \d+ \(today\)/);
+  await shot(rich.page, 'bd-2-harbor-people');
+  await samRow.click();
+  const samSession = await dashCard(rich.page, '.bd-session', 'Song suggestions');
+  const samText2 = await samSession.innerText();
+  assert.match(samText2, /Opened the app → Songs → Song suggestions$/, 'where Sam stopped: the suggestions list, nothing suggested');
+  const samOn = Number(/on screen (\d+) s/.exec(samText2)[1]);
+  assert.ok(samOn >= 4 && samOn < 15, 'the 4 s reading the list counted; the time in the other app did not (' + samOn + ' s)');
+  assert.match(await dash(rich.page).locator('.bd-cameback').innerText(), /Came back after first try\s*No/);
+  await shot(rich.page, 'bd-3-sam');
+
+  // Pat's path reads as a sentence, with time on screen apart from active time.
+  await rich.page.click('#oot-beta-dash .bd-back');
+  await (await dashCard(rich.page, '.bd-person', 'Pat Harbor')).click();
+  const patSession = await dashCard(rich.page, '.bd-session', 'Make flyer');
+  assert.match(await patSession.innerText(), /Calendar → [^]*Make flyer → Saw the poster preview → Saved a flyer → View flyer → Share flyer/);
+  assert.match(await patSession.innerText(), /on screen \d+ (s|min) · active \d+ (s|min)/);
+
+  // Quinn (the other band) came back.
+  await rich.page.click('#oot-beta-dash .bd-back'); await rich.page.click('#oot-beta-dash .bd-back');
+  await (await dashCard(rich.page, '.bd-band', 'Velvet Static Trio')).click();
+  await (await dashCard(rich.page, '.bd-person', 'Quinn Ash')).click();
+  assert.match(await dash(rich.page).locator('.bd-cameback').innerText(), /Came back after first try\s*Yes/);
+  assert.match(await (await dashCard(rich.page, '.bd-session', 'Chat')).innerText(), /Sent a chat message/);
+  await shot(rich.page, 'bd-4-quinn');
+
+  // People: filters across both bands.
+  await rich.page.click('#oot-beta-dash .bd-back'); await rich.page.click('#oot-beta-dash .bd-back');
+  await rich.page.click('#oot-beta-dash [data-view="people"]');
+  await rich.page.click('#oot-beta-dash [data-range="all"]');
+  const names = async (f) => { await rich.page.click(`#oot-beta-dash [data-filter="${f}"]`); return (await dash(rich.page).locator('.bd-person, .bd-person-static').allInnerTexts()).map((t) => t.split('\n')[0].replace(/(Active|Quiet|Invited|Not taking|Hasn|Joined|No account|Stopped).*$/, '').trim()).sort(); };
+  assert.deepEqual(await names('invited'), ['Jo Rivera']);
+  assert.deepEqual(await names('quiet7'), ['Sam Rivers']);
+  assert.deepEqual(await names('outside'), ['Lee Park']);
+  assert.deepEqual(await names('active'), ['Pat Harbor', 'Quinn Ash']);
+  assert.deepEqual(await names('no-feature'), ['Morgan Vale'], 'Morgan said yes but has only been on Home');
+  await shot(rich.page, 'bd-5-people-filter');
+
+  // Features: people and tries; where they left; ranges.
+  await rich.page.click('#oot-beta-dash [data-view="features"]');
+  const flyer = await dashCard(rich.page, '.bd-funnel[data-wf="flyer"]', 'Make a flyer');
+  assert.match(await flyer.innerText(), /Started 1 · finished 1 · left part-way 0/);
+  const sug = await dashCard(rich.page, '.bd-funnel[data-wf="suggest"]', 'Suggest a song');
+  assert.match(await sug.innerText(), /Started 1 · finished 0 · left part-way 1/);
+  await shot(rich.page, 'bd-6-features');
+  await rich.page.click('#oot-beta-dash [data-range="7d"]');
+  assert.match(await (await dashCard(rich.page, '.bd-funnel[data-wf="suggest"]', 'Suggest a song')).innerText(), /Started 0/, 'Sam’s try was 20 days ago');
+
+  // Privacy: what was stored is names and times only — nothing anyone typed (auditor's read; see header).
+  const stored = [];
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const qs = await ctx.firestore().collectionGroup('log').get();
+    qs.forEach((d) => stored.push(d.data()));
+  });
+  assert.ok(stored.length > 20, 'activity was recorded');
+  for (const d of stored) {
+    assert.ok(Object.keys(d).every((k) => ['k', 'n', 'sc', 'b', 'sid', 'ct', 'at', 'v', 'a'].includes(k)), JSON.stringify(d));
+    const flat = JSON.stringify(d);
+    for (const t of TYPED) assert.ok(!flat.includes(t), 'typed text stored: ' + t);
+    if (d.k === 't') assert.ok(d.a <= d.v);
+  }
+  assert.ok(!stored.some((d) => d.b === 'beta-office-band' || /^beta-office/.test(d.b)), 'Rich’s own band isn’t in the beta: nothing from it');
+  assert.equal(stored.filter((d) => d.n === 'chat.message_sent').length, 1, 'the message counted once, its words not at all');
+
+  assert.deepEqual(pageErrors, [], 'uncaught page errors');
+});

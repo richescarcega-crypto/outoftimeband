@@ -21,6 +21,9 @@
   var INVITE_DAYS = 7;
   var NAME_MAX = 60;
   var COLORS = ['#4a9eff', '#06d6a0', '#f5c518', '#c47dff', '#ff8a5c', '#ff6b9a', '#5ce1e6', '#a3e635'];
+  // A joining musician's colour. (Was COLORS[(now >> 3) % 8]: `>>` makes the time a signed 32-bit number, negative
+  // for ~25 of every ~50 days, so the colour was undefined and every join failed in those weeks.)
+  function joinColor(now) { var n = Math.floor(Math.abs(Number(now) || 0) / 8); return COLORS[n % COLORS.length]; }
 
   function setupError(code, message, cause) {
     var e = new Error(message || code);
@@ -169,7 +172,7 @@
         if (state !== 'active') throw setupError('invite-' + state, state === 'expired' ? 'This invitation has expired' : state === 'revoked' ? 'This invitation was canceled' : 'This invitation link is not valid');
         var batch = db.batch();
         batch.set(db.doc(bandPath(opts.bandId) + '/memberships/' + uid), { uid: uid, memberId: uid, role: 'member', status: 'active', displayName: display, joinedAt: now, inviteToken: str(opts.token) });
-        batch.set(db.doc(bandPath(opts.bandId) + '/members/' + uid), { name: display, inst: '', color: COLORS[(now >> 3) % COLORS.length], status: 'active', order: now, role: 'member', uid: uid });
+        batch.set(db.doc(bandPath(opts.bandId) + '/members/' + uid), { name: display, inst: '', color: joinColor(now), status: 'active', order: now, role: 'member', uid: uid });
         return batch.commit().then(function () { return { already: false, bandId: opts.bandId, role: 'member', bandName: inv.bandName }; });
       });
     });
@@ -263,6 +266,6 @@
     claimR968: claimR968, myR968Link: myR968Link, listR968Links: listR968Links, confirmR968Link: confirmR968Link, dropR968Link: dropR968Link, r968LinkReport: r968LinkReport,
     INVITE_DAYS: INVITE_DAYS, newBandId: newBandId, parseJoin: parseJoin, inviteLink: inviteLink, inviteState: inviteState,
     createBand: createBand, createInvite: createInvite, revokeInvite: revokeInvite, listInvites: listInvites, listInvitesWithJoins: listInvitesWithJoins, invitationStatus: invitationStatus,
-    readInvite: readInvite, getMembership: getMembership, joinBand: joinBand, myBands: myBands, randomToken: randomToken
+    readInvite: readInvite, getMembership: getMembership, joinBand: joinBand, joinColor: joinColor, myBands: myBands, randomToken: randomToken
   };
 });

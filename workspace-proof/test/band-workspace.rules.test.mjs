@@ -1365,3 +1365,82 @@ describe('R20 song suggestions, votes and announcements', () => {
     await assertFails(dbAs(MEMBERS.vsOwner).doc(P(NEON, 'announcements/a1')).get());
   });
 });
+
+describe('R21 beta study: opt-in, names only, admin-only reading, limited to beta bands', () => {
+  const ADMIN = { uid: 'uid-beta-admin' };
+  const A = MEMBERS.nlMemberA, B = MEMBERS.nlMemberB, V = MEMBERS.vsMember;
+  let FieldValue = null;
+  before(async () => {
+    const fb = (await import('firebase/compat/app')).default;
+    await import('firebase/compat/firestore');
+    FieldValue = fb.firestore.FieldValue;
+  });
+  const evt = (over) => Object.assign({ k: 'a', n: 'flyer.saved', sc: 'flyer_editor', b: NEON, sid: 'abcdef1234', ct: Date.now() }, over || {});
+  const time = (n, v, a) => ({ k: 't', n, b: NEON, sid: 'abcdef1234', ct: Date.now(), v, a });
+  async function setup() {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      // The admin document is made the way Rich makes it, in the Firebase console (no app account can).
+      await db.doc('betaAdmins/' + ADMIN.uid).set({ note: 'beta administrator' });
+      await db.doc('betaBands/' + NEON).set({ name: 'Neon Lanterns', addedAt: 1, addedBy: ADMIN.uid });
+      await db.doc(paths.band(NEON) + '/invites/tok-aaaaaaaaaaaaaaaaaaaaaa').set({ bandId: NEON, status: 'active', forName: 'Jo Rivera', createdAt: 1, expiresAt: Date.now() + 86400000, role: 'member' });
+      await db.doc(paths.band(VELVET) + '/invites/tok-bbbbbbbbbbbbbbbbbbbbbb').set({ bandId: VELVET, status: 'active', createdAt: 1, expiresAt: Date.now() + 86400000, role: 'member' });
+    });
+  }
+  const answer = (m, state, everIn) => dbAs(m).doc('betaParticipants/' + m.uid).set({ state, notice: 1, at: FieldValue.serverTimestamp(), everIn: everIn == null ? state === 'in' : everIn });
+  const write = (m, id, d) => dbAs(m).doc('betaActivity/' + m.uid + '/log/' + id).set(Object.assign({ at: FieldValue.serverTimestamp() }, d));
+
+  test('R21.1 nothing is recorded until the tester says yes; then names and times only', async () => {
+    await setup();
+    await assertFails(write(A, 'abcdef1234-a0001', evt()));
+    await assertSucceeds(answer(A, 'in'));
+    await assertSucceeds(write(A, 'abcdef1234-a0001', evt()));
+    await assertSucceeds(write(A, 'abcdef1234-t0002', time('setlist', 600000, 60000)));
+    await assertFails(write(A, 'abcdef1234-a0003', evt({ text: 'see you at 8' })), 'no typed text');
+    await assertFails(write(A, 'abcdef1234-a0004', evt({ n: 'Hey everyone, pay is $120' })), 'a name, never a sentence');
+    await assertFails(write(A, 'abcdef1234-a0005', evt({ lat: 40.1 })), 'no location');
+    await assertFails(write(A, 'abcdef1234-t0006', time('setlist', 1000, 5000)), 'active time can\'t exceed visible time');
+    await assertFails(write(A, 'abcdef1234-a0007', evt({ b: VELVET })), 'not their band');
+    await assertFails(write(B, 'abcdef1234-a0001', evt()), 'a bandmate who hasn\'t said yes');
+  });
+
+  test('R21.2 a resend of the same stretch is refused (no double counting); no edits', async () => {
+    await setup(); await answer(A, 'in');
+    await assertSucceeds(write(A, 'abcdef1234-t0001', time('chat', 30000, 30000)));
+    await assertFails(write(A, 'abcdef1234-t0001', time('chat', 90000, 90000)));
+  });
+
+  test('R21.3 only the beta administrator reads individual activity; bandmates and the band owner can\'t', async () => {
+    await setup(); await answer(A, 'in'); await write(A, 'abcdef1234-a0001', evt());
+    await assertSucceeds(dbAs(ADMIN).collection('betaActivity/' + A.uid + '/log').get());
+    await assertFails(dbAs(B).collection('betaActivity/' + A.uid + '/log').get());
+    await assertFails(dbAs(MEMBERS.nlOwner).collection('betaActivity/' + A.uid + '/log').get(), 'not even the band owner');
+    await assertFails(dbAs(B).doc('betaParticipants/' + A.uid).get());
+    await assertSucceeds(dbAs(ADMIN).doc('betaParticipants/' + A.uid).get());
+  });
+
+  test('R21.4 stopping: later writes are refused, and the tester can delete what they shared', async () => {
+    await setup(); await answer(A, 'in'); await write(A, 'abcdef1234-a0001', evt());
+    await assertSucceeds(answer(A, 'out', true));
+    await assertFails(write(A, 'abcdef1234-a0002', evt()));
+    await assertFails(answer(A, 'out', false), 'having taken part stays on record');
+    await assertSucceeds(dbAs(A).doc('betaActivity/' + A.uid + '/log/abcdef1234-a0001').delete());
+    await assertFails(dbAs(B).doc('betaActivity/' + A.uid + '/log/abcdef1234-a0001').delete());
+  });
+
+  test('R21.5 the administrator reads rosters and invitations of beta bands only; nobody becomes an administrator', async () => {
+    await setup();
+    await assertSucceeds(dbAs(ADMIN).collection(paths.band(NEON) + '/memberships').get());
+    await assertSucceeds(dbAs(ADMIN).collection(paths.band(NEON) + '/invites').get());
+    await assertSucceeds(dbAs(ADMIN).collection(paths.band(NEON) + '/members').get());
+    await assertFails(dbAs(ADMIN).collection(paths.band(VELVET) + '/memberships').get(), 'not in the beta');
+    await assertFails(dbAs(ADMIN).collection(paths.band(VELVET) + '/invites').get());
+    await assertFails(dbAs(ADMIN).collection(paths.band(NEON) + '/messages').get(), 'never chat');
+    await assertFails(dbAs(ADMIN).collection(paths.band(NEON) + '/pay').get(), 'never pay');
+    await assertFails(dbAs(A).doc('betaAdmins/' + A.uid).set({ x: 1 }));
+    await assertFails(dbAs(MEMBERS.vsOwner).doc('betaBands/' + VELVET).set({ name: 'Velvet Static', addedAt: FieldValue.serverTimestamp(), addedBy: MEMBERS.vsOwner.uid }), 'a band can\'t add itself');
+    await assertSucceeds(dbAs(ADMIN).doc('betaBands/' + VELVET).set({ name: 'Velvet Static', addedAt: FieldValue.serverTimestamp(), addedBy: ADMIN.uid }));
+    await assertSucceeds(dbAs(V).doc('betaBands/' + VELVET).get(), 'its musicians can see it is in the beta (to be asked)');
+    await assertFails(dbAs(V).doc('betaBands/' + NEON).get());
+  });
+});
