@@ -174,3 +174,14 @@ powershell -ExecutionPolicy Bypass -File staging\deploy.ps1
 The `git log` line prints the commit you're about to deploy; check it matches the one recommended. `deploy.ps1` does what `deploy.sh` does and refuses the live project.
 
 On the phone, open the staging address. If the old version still shows, close the tab (or the installed app) and open it again.
+
+## Social buttons, portraits and the roster link (pending; added 2026-12-05)
+
+Set up once, as the band's leader on the Samsung: Home ⋮ → **Add social links** → Facebook `facebook.com/profile.php?id=61565057075702`, Instagram `@outoftimecoverband` → **Save**. The two round buttons appear at the bottom right of the Home photo.
+
+| # | Check | Samsung (Rich) | iPhone |
+|---|---|---|---|
+| P27 | Home: scroll so the photo's bottom is in view. Tap **Instagram** once. Instagram opens on the band's profile, once. Make **one** Back swipe: Out of Time, on Home, scrolled where you left it. | pending | pending: needs a real iPhone (tap ◀ Out of Time at the top left instead of Back) |
+| P28 | The same with **Facebook**: one tap, the band's page, one Back swipe → Home as you left it. | pending | pending: needs a real iPhone |
+| P29 | Tap Instagram twice quickly: it opens once; one Back still returns to Home. | pending | pending: needs a real iPhone |
+| P30 | Mates → tap a bandmate's photo: it opens large (about half the screen's width) with nothing to change; Close. Tap your own: large, with the picture choices and Save underneath. Chat → the band chat → tap a bandmate's photo beside a message: the same large view. | pending | pending |
