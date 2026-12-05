@@ -114,7 +114,7 @@ html = html.split('https://richescarcega-crypto.github.io/outoftimeband/').join(
 
 // 5. Distinct name, icon and a visible ribbon.
 html = replaceOnce(html, '<title>Out of Time v3</title>', '<title>OOT Staging</title>', 'title');
-html = replaceOnce(html, '<link rel="apple-touch-icon" href="icon.png">', '<link rel="apple-touch-icon" href="icon-staging.png">\n<meta name="apple-mobile-web-app-title" content="OOT Staging">', 'apple-touch-icon');
+html = replaceOnce(html, '<link rel="apple-touch-icon" href="apple-touch-icon.png">', '<link rel="apple-touch-icon" href="icon-staging.png">\n<meta name="apple-mobile-web-app-title" content="OOT Staging">', 'apple-touch-icon');
 // The commit this build is made from, shown on the ribbon ("STAGING · a92e2dd") and in a meta tag, so anyone
 // can tell which build oot-staging is serving. A trailing + means files were changed after that commit.
 let BUILD = 'unknown';
@@ -140,7 +140,7 @@ for (const name of fs.readdirSync(ROOT)) {
   // Out of Time's photography and flyer art: never shown to private bands, so not shipped
   // (keeps staging inside the free Hosting transfer and off Out of Time's photos).
   // One exception: logo.jpg, r968's Home logo, which Out of Time's own band is offered in the logo editor.
-  if (name !== 'logo.jpg' && /^(band_image_\d+|band\d*|Band|oot_flyer_.*|flyer_.*|Amy|Ed|Jim|Rachel|Rich|Zach|band_group_chat|icon|logo|Logo)\.(png|jpg)$/i.test(name)) continue;
+  if (name !== 'logo.jpg' && /^(band_image_\d+|band\d*|Band|oot_flyer_.*|flyer_.*|Amy|Ed|Jim|Rachel|Rich|Zach|band_group_chat|icon|icon-\d+|icon-maskable-\d+|apple-touch-icon|logo|Logo)\.(png|jpg)$/i.test(name)) continue;
   if (name === 'tools' || (/^\d\d_[A-Z_]+$/.test(name) && fs.statSync(path.join(ROOT, name)).isDirectory())) continue;
   fs.cpSync(path.join(ROOT, name), path.join(OUT, name), { recursive: true });
 }

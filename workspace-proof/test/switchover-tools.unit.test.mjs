@@ -4,6 +4,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import zlib from 'node:zlib';
+import { execFileSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -103,4 +105,40 @@ test('no two tracked files differ only in capital letters (a Windows checkout wo
   const g = (...a) => execFileSync('git', ['-C', dir, ...a], { encoding: 'utf8' });
   g('init', '-q'); fs.writeFileSync(path.join(dir, 'Band.png'), 'a'); fs.writeFileSync(path.join(dir, 'band.png'), 'b'); g('add', '.');
   assert.deepEqual(caseCollisions(dir), ['Band.png / band.png']);
+});
+
+// The phone home-screen icon (round Out of Time logo, made by production/app-icon/make-icons.py). Every release
+// is built from the repository root, so these files and links are what the published app's manifest points at.
+function pngInfo(file) {
+  const b = fs.readFileSync(file);
+  assert.equal(b.toString('latin1', 1, 4), 'PNG', file + ' is a PNG');
+  const w = b.readUInt32BE(16), h = b.readUInt32BE(20), colorType = b[25];
+  const idat = [];
+  for (let o = 8; o < b.length;) { const len = b.readUInt32BE(o), type = b.toString('latin1', o + 4, o + 8); if (type === 'IDAT') idat.push(b.subarray(o + 8, o + 8 + len)); o += 12 + len; }
+  const raw = zlib.inflateSync(Buffer.concat(idat));
+  // The top-left pixel decodes to its raw bytes under every PNG filter (no left or upper neighbour).
+  const corner = [...raw.subarray(1, 1 + (colorType === 6 ? 4 : 3))];
+  return { w, h, colorType, corner };
+}
+test('SW-U5 the home-screen icon: the round logo with see-through corners, an Android shape-safe version and an iPhone one', () => {
+  const m = JSON.parse(fs.readFileSync(path.join(REPO, 'manifest.json'), 'utf8'));
+  const any = m.icons.filter((i) => i.purpose === 'any'), mask = m.icons.filter((i) => i.purpose === 'maskable');
+  assert.deepEqual(any.map((i) => i.sizes), ['192x192', '512x512']);
+  assert.deepEqual(mask.map((i) => i.sizes), ['512x512']);
+  assert.ok(!m.icons.some((i) => i.src === 'icon.png'), 'the band photo is no longer the home-screen icon');
+  for (const i of any) {
+    const p = pngInfo(path.join(REPO, i.src)); const [w] = i.sizes.split('x').map(Number);
+    assert.deepEqual([p.w, p.h, p.colorType], [w, w, 6], i.src + ' size and transparency');
+    assert.equal(p.corner[3], 0, i.src + ': the corner is see-through (no white corners)');
+  }
+  const mp = pngInfo(path.join(REPO, mask[0].src));
+  assert.deepEqual([mp.w, mp.h, mp.colorType], [512, 512, 2], 'maskable icon is solid (the phone crops it to its own shape)');
+  assert.ok(mp.corner.every((c) => c < 60), 'maskable corners are the logo navy, not white');
+  const html = fs.readFileSync(path.join(REPO, 'index.html'), 'utf8');
+  assert.ok(html.includes('<link rel="apple-touch-icon" href="apple-touch-icon.png">'), 'iPhone icon link (staging/build-staging.mjs swaps this exact line)');
+  assert.ok(html.includes('<link rel="icon" type="image/png" href="icon-192.png">'), 'browser tab icon');
+  const ap = pngInfo(path.join(REPO, 'apple-touch-icon.png'));
+  assert.deepEqual([ap.w, ap.h, ap.colorType], [180, 180, 2], 'iPhone icon: 180x180 without transparency');
+  // The artwork inside the app is unchanged.
+  assert.equal(execFileSync('git', ['-C', REPO, 'diff', '--name-only', '41a64c9', 'HEAD', '--', 'Logo.png', 'logo.jpg'], { encoding: 'utf8' }).trim(), '');
 });
