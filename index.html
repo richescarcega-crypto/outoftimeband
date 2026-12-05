@@ -19169,6 +19169,18 @@ body.light.oot-band-mode :is(#home-menu-btn,#songs-menu-btn,#setlists-menu-btn,#
 body.oot-band-mode #song-info-modal .moh #si-more[hidden]{display:none !important;}
 /* Portraits: initials until there is a photo; the editor previews the Chat circle and the Mates square. */
 .oot-initials{display:flex;align-items:center;justify-content:center;width:100%;height:100%;border-radius:inherit;color:#06101f;font:800 13px/1 system-ui,-apple-system,Roboto,sans-serif;letter-spacing:.5px;}
+/* Link this account to …? — the account and the roster entry side by side. */
+#app-confirm .lk-pair{display:flex;gap:8px;margin:4px 0 10px;text-align:left;}
+#app-confirm .lk-side{flex:1;min-width:0;padding:8px 10px;border:1px solid rgba(138,168,214,.4);border-radius:12px;display:flex;flex-direction:column;gap:2px;}
+#app-confirm .lk-k{font-size:11px;letter-spacing:.4px;color:#9fb6dc;}
+#app-confirm .lk-side b{font-size:15px;color:#fff;overflow-wrap:anywhere;}
+#app-confirm .lk-s{font-size:12px;color:#c5d4ee;}
+#app-confirm .lk-what{margin:0;}
+#oot-r968-links .r968-history{margin:6px 0;font-size:12.5px;}
+body.light #app-confirm .lk-side{border-color:#9fb2d4;}
+body.light #app-confirm .lk-k{color:#4a5f85;}
+body.light #app-confirm .lk-side b{color:#14284b;}
+body.light #app-confirm .lk-s{color:#33496e;}
 /* One tap on a portrait (Mates, Chat): the photo first, centred, about half the phone's width, all of it showing. */
 #oot-media .med-portrait-now,#oot-portrait-view .pv-stage{display:flex;flex-direction:column;align-items:center;gap:8px;margin:10px 0 12px;font-size:13px;color:#cfe0ff;text-align:center;}
 #oot-media .med-portrait-cur,#oot-portrait-view .pv-photo{width:min(50vw,260px);height:min(50vw,260px);border-radius:18px;object-fit:contain;background:rgba(0,0,0,.28);box-shadow:0 8px 22px rgba(0,0,0,.35);flex:0 0 auto;}
@@ -20682,6 +20694,7 @@ function appConfirm(opts){
     if(!ov || !okBtn || !cancelBtn) { resolve(window.confirm(opts.message || 'Are you sure?')); return; }
 
     var isDestructive = opts.destructive !== false; // default true
+    if(iconWrap) iconWrap.style.display = opts.icon === false ? 'none' : 'flex';
     titleEl.textContent = opts.title || 'Confirm';
     if(opts.allowHtml){ msgEl.innerHTML = opts.message || 'Are you sure?'; } else { msgEl.textContent = opts.message || 'Are you sure?'; };
     // Multi-line plain messages (rehearsal edit/confirm summaries) keep their line breaks.
@@ -32501,6 +32514,7 @@ function _ootOpenR968Links(focusN){
           if(x.state === 'invited') act = '<button type="button" class="onb-secondary r968-copy">Copy their link</button>';
           if(x.state === 'claimed') act = '<div style="display:flex;gap:8px"><button type="button" class="onb-primary r968-confirm" style="flex:1">Yes, that\'s ' + _ootE(x.name.split(' ')[0]) + '</button><button type="button" class="onb-secondary r968-reject" style="flex:1;margin-top:0">Not them</button></div>';
           var link = created[x.r968Id] ? '<label class="onb-label">INVITATION FOR ' + _ootE(x.name.toUpperCase()) + '<input class="onb-input r968-link" readonly value="' + _ootE(created[x.r968Id]) + '"></label>' : '';
+          if(x.state === 'invited' || x.state === 'not-invited' || created[x.r968Id]) link += '<div class="onb-muted r968-history">When ' + _ootE(x.name.split(' ')[0]) + ' joins and you confirm their account, ' + _ootE(x.name.split(' ')[0]) + '\'s existing band history from the original app is connected to it.</div>';
           return '<div class="r968-row" data-n="' + x.r968Id + '" data-state="' + x.state + '"><div class="r968-name"><b>' + _ootE(x.name) + '</b>' + (x.inst ? ' · ' + _ootE(x.inst) : '') + '</div>' +
             '<div class="r968-detail">' + _ootE(x.detail) + (x.claim && x.claim.uid && x.state === 'claimed' ? ' <span class="onb-muted">(account: ' + _ootE(x.claim.name || '') + ')</span>' : '') + '</div>' +
             x.attention.map(function(a){ return '<div class="r968-attn">⚠ ' + _ootE(a) + '</div>'; }).join('') + link + act + '</div>';
@@ -32517,9 +32531,13 @@ function _ootOpenR968Links(focusN){
         });
         on('.r968-copy', function(){ var l = S.inviteLink(window.location.href, bandId, x.invite.token); created[x.r968Id] = l; _ootR968CopyLink(l, x.name); render(); });
         on('.r968-confirm', function(){
-          appConfirm({ title: 'Is ' + (x.claim.name || 'this account') + ' really ' + x.name + '?', message: 'Their earlier direct messages and private notes from the original app will go to this account when the band\'s copy runs again. Only confirm if you know it\'s them.', okLabel: 'CONFIRM', cancelLabel: 'NOT YET' }).then(function(ok){
+          var first = x.name.split(' ')[0];
+          appConfirm({ title: 'Link this account to ' + x.name + '?', allowHtml: true, destructive: false, icon: false, okLabel: 'Link account', cancelLabel: 'Cancel',
+            message: '<div class="lk-pair"><div class="lk-side"><span class="lk-k">Account</span><b class="lk-acct">' + _ootE(x.claim.name || 'A musician') + '</b><span class="lk-s">joined with the invitation for ' + _ootE(first) + '</span></div>' +
+              '<div class="lk-side"><span class="lk-k">Roster entry from the original app</span><b class="lk-roster">' + _ootE(x.name) + '</b><span class="lk-s">' + _ootE(x.inst || 'Musician') + '</span></div></div>' +
+              '<p class="lk-what">Linking connects ' + _ootE(first) + '\'s existing band history (earlier direct messages and private notes) to this account. Only link if you know it\'s them.</p>' }).then(function(ok){
             if(!ok) return;
-            S.confirmR968Link(db, bandId, x.r968Id, ME).then(function(){ toast('Confirmed: ' + (x.claim.name || '') + ' is ' + x.name + '.', {tone:'success'}); render(); }, function(err){ toast('Not confirmed — ' + _ootOnbSetupErrText(err), {tone:'error'}); });
+            S.confirmR968Link(db, bandId, x.r968Id, ME).then(function(){ toast('Linked: ' + (x.claim.name || '') + '\'s account is ' + x.name + '.', {tone:'success'}); render(); }, function(err){ toast('Not confirmed — ' + _ootOnbSetupErrText(err), {tone:'error'}); });
           });
         });
         on('.r968-reject', function(){
@@ -32862,7 +32880,7 @@ function _ootSquareish(img){ var a = img.naturalWidth / img.naturalHeight; retur
 /** Mates ⋮ → Roles (owners/admins): admin, member or guest for each bandmate. The rules enforce it (R14/R12). */
 /** Owner / Admin / Musician / Guest (the band's words for its roles). */
 function _ootRoleLabel(m){
-  if(m && m.sample && m.r968Id != null) return 'From r968 · not joined yet';   // moved from r968; linked when they join
+  if(m && m.sample && m.r968Id != null) return 'Not joined yet';   // from the original app; linked when they join
   if(m && m.sample) return 'Sample · no account';
   return ({ owner: 'Owner', admin: 'Admin', guest: 'Guest' })[(m && m.role) || 'member'] || 'Musician';
 }

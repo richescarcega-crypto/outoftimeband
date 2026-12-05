@@ -368,7 +368,7 @@ test('MIG3 the band uses what moved (Rich): the familiar gig → its setlist (or
   await J.openTab(page, 'band', '#band-roster-menu-btn');
   await page.waitForSelector('#ml .mc:has-text("Rachel Cervantes") .band-member-photo-tap img[src^="data:image"]', { timeout: 20000 });
   const rachelSrc = await page.getAttribute('#ml .mc:has-text("Rachel Cervantes") .band-member-photo-tap img', 'src');
-  assert.match(await page.innerText('#ml .mc:has-text("Rachel Cervantes")'), /From r968 · not joined yet/);
+  assert.match(await page.innerText('#ml .mc:has-text("Rachel Cervantes")'), /Not joined yet/);
   assert.match(await page.getAttribute('#ml .mc:has-text("Amy Eisenberg Ritz") .band-member-photo-tap img', 'src'), /^data:image/);
   await shot(page, 'new-g-mates');
   await J.openBandChat(page);

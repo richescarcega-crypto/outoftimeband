@@ -2,7 +2,7 @@
 // Jo Marsh opens Out of Time for the first time: Create an account → Create account → (Jo's account is approved to
 // start a band) → band name → Create my band → Home → Mates → Invite a musician → who it's for → Create invitation
 // link → Share… / Copy link → the invitation listed as Pending. Then a band moved over from the original app: Pat opens
-// Mates ⋮ → Musicians from the original app → Invite Ed; Ed joins and says it's him; Pat taps Yes, that's Ed.
+// Mates ⋮ → Musicians from the original app → Invite Ed; Ed joins and says it's him; Pat taps Yes, that's Ed → Link this account to Ed Brooks? → Link account.
 // The rules run with the real band-start gate: Jo's band is created only because Jo was approved.
 //
 // OOT_RECORD_TUTORIAL=1 records it (tutorial-kit.mjs) into docs/.../samples/tutorials/create-band/ and tutorials/.
@@ -126,6 +126,7 @@ test('TUT-C Create your band & invite your musicians: an approved leader signs u
   await seed(testEnv, [[`bands/${band}/members/r968-2`, { name: 'Ed Brooks', inst: 'Bass', status: 'active', sample: true, r968Id: 2 }]]);   // SEEDED
   await pat.page.reload(); await J.homeShows(pat.page, 'Harbor Street Band');
   await J.openTab(pat.page, 'band', '#band-roster-menu-btn');
+  assert.match(await pat.page.innerText('#ml .mc:has-text("Ed Brooks") .mbr-role'), /^Not joined yet$/i);
   if (RECORD) await pat.page.waitForTimeout(800);
 
   const pp = pat.page;
@@ -138,6 +139,7 @@ test('TUT-C Create your band & invite your musicians: an approved leader signs u
   R.say(pat, 'r968inv');
   await R.tap(pat, '#oot-r968-links .r968-row[data-n="2"] .r968-invite', 'Invite Ed', 0.45);
   const link = await pp.locator('#oot-r968-links .r968-link').inputValue();
+  assert.match(await pp.innerText('#oot-r968-links .r968-row[data-n="2"] .r968-history'), /When Ed joins and you confirm their account, Ed's existing band history from the original app is connected to it\./);
   await R.settle();
   R.seg.end(g2, pat);
   await pp.click('#oot-r968-links .r968-close');
@@ -163,8 +165,15 @@ test('TUT-C Create your band & invite your musicians: an approved leader signs u
   R.say(pat, 'r968ok');
   await R.tap(pat, '#oot-r968-links .r968-row[data-n="2"] .r968-confirm', "Yes, that's Ed", 0.3);
   await pp.waitForSelector('#app-confirm-ok', { state: 'visible' });
-  assert.match(await pp.innerText('#app-confirm-title'), /really Ed Brooks\?/);
-  await R.tap(pat, '#app-confirm-ok', 'Confirm', 0.7);
+  // A link, not a delete: the account and the roster entry being matched, a normal Link account button and Cancel.
+  assert.equal(await pp.innerText('#app-confirm-title'), 'Link this account to Ed Brooks?');
+  assert.equal(await pp.innerText('#app-confirm .lk-acct'), 'Ed Brooks', 'the account');
+  assert.equal(await pp.innerText('#app-confirm .lk-roster'), 'Ed Brooks', 'the roster entry');
+  assert.match(await pp.innerText('#app-confirm .lk-pair'), /Roster entry from the original app[\s\S]*Bass/);
+  assert.equal(await pp.isVisible('#app-confirm-icon'), false, 'no trash icon');
+  assert.notEqual(await pp.$eval('#app-confirm-ok', (b) => getComputedStyle(b).backgroundColor), 'rgb(255, 71, 87)', 'not red');
+  assert.match(await pp.innerText('#app-confirm-cancel'), /^cancel$/i);
+  await R.tap(pat, '#app-confirm-ok', 'Link account', 0.7);
   await pp.waitForSelector('#oot-r968-links .r968-row[data-n="2"][data-state="confirmed"], #oot-r968-links .r968-row[data-n="2"][data-state="linked"]', { timeout: 15000 });
   await R.settle();
   R.seg.end(g3, pat);

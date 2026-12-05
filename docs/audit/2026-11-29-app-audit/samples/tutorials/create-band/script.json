@@ -105,9 +105,9 @@
       "who": "pat",
       "taps": [
         "Yes, that's Ed",
-        "Confirm"
+        "Link account"
       ],
-      "text": "Then it's your turn. Tap Yes, that's Ed. Make sure it really is Ed, then tap Confirm, and Ed's history from the original app goes to Ed's account."
+      "text": "Then it's your turn. Tap Yes, that's Ed. Check that the account and the roster entry are both Ed, then tap Link account. Ed's history from the original app is connected to Ed's account."
     },
     {
       "id": "end",
