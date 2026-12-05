@@ -46,14 +46,14 @@ deploy any other rules file.**
 5. **Dry-run the copy** (the default; writes nothing):
    ```powershell
    $env:GOOGLE_APPLICATION_CREDENTIALS = "$HOME\oot-private\oot-live-copy.json"
-   node workspace-proof\migration\live-copy.mjs --project outoftimeband-27c19 --band <band id> --snapshot "$HOME\oot-private\r968-export-final.json" --manifest "$HOME\oot-private\live-manifest.json" --out "$HOME\oot-private\switchover" --owner 3
+   node workspace-proof\migration\live-copy.mjs --project outoftimeband-27c19 --band <band id> --snapshot "$HOME\oot-private\r968-export-final.json" --manifest "$HOME\oot-private\live-manifest.json" --out "$HOME\oot-private\switchover" --owner 3 --roster-since 2025-01-01
    ```
 6. **Confirm the results:** open the `live-copy-dryrun-….md` it names. Check:
    - **Firebase:** says `LIVE PROJECT outoftimeband-27c19`;
    - **Band:** Out of Time, owner Rich;
    - **Export:** `r968-export-final.json`, exported a few minutes ago;
    - new documents by collection look right (events, messages, setlists, library …); conflicts 0 on the first copy; problems none;
-   - payouts listed as "not on record" are the ones you expect.
+   - payouts listed as "not on record" are the ones you expect (the same ones as in your rehearsal: `--roster-since 2025-01-01` must match it).
 7. **Run the live copy** — the same command plus the fingerprint the dry run printed and the typed project/band:
    ```powershell
    … the same arguments … --apply --plan <fingerprint> --confirm "outoftimeband-27c19/<band id>"
