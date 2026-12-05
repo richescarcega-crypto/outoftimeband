@@ -1341,3 +1341,10 @@ Containment is done (LIVE-1), the flyers check passed (FLY-R2), and the single-r
 ## 36. Security pass for the private rollout (2026-12-05)
 Only approved accounts start a band (SEC-1): built, tested and on the work branch; the live rules change waits for Rich's approval and his PC. Invitations, joining and "Are you …?" are unchanged. History holds no private keys (SEC-2). Still open: confirming the migration service accounts are gone (SEC-3), optional restriction of the web key (SEC-4), and the history cleanup (LIVE-2, BETA-G2; Rich's approval). Staging gets the same rule on its next deploy (BETA-G4). Notification security (PUSH-1/2) is another session's.
 
+
+## 37. What's New, portraits and social links (2026-12-05)
+Work branch only; each waits for the next publish Rich approves.
+- **What's New (WN-1):** Home ⋮ → What's New for private bands, dated notes newest first, the original app's history kept underneath. Writing the release's note is now a publish step (the build stops without one); Rich's admin changes go to INTERNAL-ADMIN-LOG.md. The musician's lesson ends with it.
+- **Portraits (PV-1):** one tap on a portrait on Mates or in Chat shows it large; picture controls only where that person may change it.
+- **Social links (SOC-1):** Home's Facebook and Instagram buttons open once; on Android straight to the app so Back comes home. Needs a real Galaxy and iPhone check on staging before it counts as fixed.
+- **Small label fixes found in lesson footage (R968-UI-1/2):** the musician confirm looks like a delete; "From r968" on Mates. Fix before the next lesson recording, since both show on camera.
