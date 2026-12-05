@@ -19169,9 +19169,15 @@ body.light.oot-band-mode :is(#home-menu-btn,#songs-menu-btn,#setlists-menu-btn,#
 body.oot-band-mode #song-info-modal .moh #si-more[hidden]{display:none !important;}
 /* Portraits: initials until there is a photo; the editor previews the Chat circle and the Mates square. */
 .oot-initials{display:flex;align-items:center;justify-content:center;width:100%;height:100%;border-radius:inherit;color:#06101f;font:800 13px/1 system-ui,-apple-system,Roboto,sans-serif;letter-spacing:.5px;}
-#oot-media .med-portrait-now{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:13px;color:#cfe0ff;}
-#oot-media .med-portrait-cur{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:0 0 44px;}
-#oot-media span.med-portrait-cur{display:flex;}
+/* One tap on a portrait (Mates, Chat): the photo first, centred, about half the phone's width, all of it showing. */
+#oot-media .med-portrait-now,#oot-portrait-view .pv-stage{display:flex;flex-direction:column;align-items:center;gap:8px;margin:10px 0 12px;font-size:13px;color:#cfe0ff;text-align:center;}
+#oot-media .med-portrait-cur,#oot-portrait-view .pv-photo{width:min(50vw,260px);height:min(50vw,260px);border-radius:18px;object-fit:contain;background:rgba(0,0,0,.28);box-shadow:0 8px 22px rgba(0,0,0,.35);flex:0 0 auto;}
+#oot-media span.med-portrait-cur,#oot-portrait-view span.pv-photo{display:flex;font-size:56px;}
+#oot-portrait-view .pv-name{font:800 18px/1.25 system-ui,-apple-system,Roboto,sans-serif;color:#fff;}
+#oot-portrait-view .pv-inst{font-size:13px;color:#8fb8ff;letter-spacing:.4px;}
+#oot-portrait-view .pv-why{margin-top:6px;}
+#oot-portrait-view .pv-done{margin-top:12px;}
+.chat-pv-tap{cursor:zoom-in;}
 #oot-media .med-portrait-sizes{display:flex;gap:18px;align-items:flex-end;margin:10px 0 4px;}
 #oot-media .mps-item{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11.5px;color:#8aa8d6;}
 #oot-media .med-mini-chat{width:32px;height:32px;}
@@ -34478,6 +34484,51 @@ function _ootBandImageTap(){
     document.body.appendChild(ov);
   } else toast('Only the bandleader (owner or admin) can add the band photo.', {tone:'info', duration:4500});
 }
+/** One tap on a musician's portrait on Mates or in Chat. Your own (or, for a bandleader, the portrait of a musician
+ *  who hasn't joined the app yet) opens the portrait editor with the photo first; anyone else's opens it large. */
+function _ootPortraitTap(memberId){
+  var m = (members || []).find(function(x){ return String(x.id) === String(memberId); });
+  if(!m) return;
+  if(String(m.id) === String(ME) || (m.sample && _ootIsBandAdmin())){ _ootOpenMediaEditor('portrait', { memberId: m.id }); return; }
+  _ootOpenPortraitView(m);
+}
+/** A bandmate's portrait, large: the best version the band has (the portrait as its musician framed it), all of it. */
+function _ootOpenPortraitView(m){
+  var old = document.getElementById('oot-portrait-view'); if(old) old.remove();
+  var ov = document.createElement('div'); ov.id = 'oot-portrait-view'; ov.className = 'oot-sheet-ov';
+  ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', m.name + '\'s portrait');
+  var initials = '<span class="pv-photo oot-initials" style="background:' + _ootE(m.color || '#4a9eff') + '" aria-hidden="true">' + _ootE(_ootInitials(m.name)) + '</span>';
+  var ps = _ootPortraitSrc(m);
+  var why = m.sample ? m.name + ' hasn\'t joined the app yet, so a bandleader sets this portrait.' : m.name + ' sets their own portrait.';
+  ov.innerHTML = '<div class="onb-card oot-sheet-card pv-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">PORTRAIT</div><button type="button" class="inv-close pv-close" aria-label="Close">×</button></div>' +
+    '<div class="pv-stage"><span class="pv-slot">' + (ps ? '<img class="pv-photo" alt="' + _ootE(m.name) + '" src="' + ps + '">' : initials) + '</span>' +
+    '<div class="pv-name">' + _ootE(m.name) + '</div>' + (m.inst ? '<div class="pv-inst">' + _ootE(m.inst) + '</div>' : '') +
+    (!ps && !m.portraitAssetId ? '<div class="onb-muted">No portrait yet: initials show until ' + _ootE(m.name) + ' adds one.</div>' : '') +
+    '<div class="onb-muted pv-why">' + _ootE(why) + '</div></div>' +
+    '<button type="button" class="onb-secondary pv-done">Close</button></div>';
+  var close = function(){ ov.remove(); document.removeEventListener('keydown', onKey, true); };
+  var onKey = function(e){ if(e.key === 'Escape'){ e.stopPropagation(); close(); } };
+  ov.onclick = function(e){ if(e.target === ov || (e.target.closest && e.target.closest('.pv-close,.pv-done'))) close(); };
+  document.addEventListener('keydown', onKey, true);
+  document.body.appendChild(ov);
+  try { ov.querySelector('.pv-close').focus(); } catch(e){}
+  if(!ps && m.portraitAssetId && window.OOT_MEDIA){
+    window.OOT_MEDIA.loadRendition(db, _ootBandIdNow(), m.portraitAssetId, 'portrait').then(function(u){
+      _ootBrand.portraits[m.portraitAssetId] = u;
+      var slot = ov.querySelector('.pv-slot'); if(slot && ov.isConnected) slot.innerHTML = '<img class="pv-photo" alt="' + _ootE(m.name) + '" src="' + u + '">';
+    }, function(){});
+  }
+}
+/** A portrait in Chat that opens large with one tap (keyboard too). */
+function _ootPortraitTapTarget(el, m){
+  if(!el) return;
+  if(!(_ootIsBandMode() && m && m.id != null && (members || []).some(function(x){ return String(x.id) === String(m.id); }))){
+    el.classList.remove('chat-pv-tap'); el.removeAttribute('role'); el.removeAttribute('tabindex'); el.removeAttribute('aria-label'); el.onclick = null; el.onkeydown = null; return;
+  }
+  el.classList.add('chat-pv-tap'); el.setAttribute('role', 'button'); el.setAttribute('tabindex', '0'); el.setAttribute('aria-label', 'View ' + m.name + '\'s portrait');
+  el.onclick = function(ev){ ev.stopPropagation(); _ootPortraitTap(m.id); };
+  el.onkeydown = function(ev){ if(ev.key === 'Enter' || ev.key === ' '){ ev.preventDefault(); ev.stopPropagation(); _ootPortraitTap(m.id); } };
+}
 function _ootOpenMediaEditor(slot, opts){
   opts = opts || {};
   if(slot !== 'portrait' && !_ootIsBandAdmin()){ toast('Only the bandleader (owner or admin) can change the band\'s images.', {tone:'info', duration:4500}); return; }
@@ -34495,8 +34546,8 @@ function _ootOpenMediaEditor(slot, opts){
   ov.setAttribute('data-slot', slot);
   var accept = 'image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp';
   ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">' + copy.title + '</div><button type="button" class="inv-close med-close" aria-label="Close">×</button></div>' +
+    (slot === 'portrait' ? (function(){ var ps = _ootPortraitSrc(forMember); return '<div class="med-portrait-now">' + (ps ? '<img class="med-portrait-cur" alt="' + _ootE(forMember.name) + '\'s current portrait" src="' + ps + '">' : '<span class="med-portrait-cur oot-initials" style="background:' + _ootE(forMember.color || '#4a9eff') + '">' + _ootE(_ootInitials(forMember.name)) + '</span>') + '<span>' + (ps ? 'Current portrait. Choose a new picture to replace it.' : 'No portrait yet: your initials show until you add one.') + '</span></div>'; })() : '') +
     '<div class="med-where">' + _ootE(slot === 'portrait' && forMember && String(forMember.id) !== String(ME) ? 'Shows next to ' + forMember.name + ' on Mates and in Chat in ' + _ootBandName() + '.' : OOT_MEDIA_WHERE[slot]()) + '</div>' +
-    (slot === 'portrait' ? (function(){ var ps = _ootPortraitSrc(forMember); return '<div class="med-portrait-now">' + (ps ? '<img class="med-portrait-cur" alt="Current portrait" src="' + ps + '">' : '<span class="med-portrait-cur oot-initials" style="background:' + _ootE(forMember.color || '#4a9eff') + '">' + _ootE(_ootInitials(forMember.name)) + '</span>') + '<span>' + (ps ? 'Current portrait. Choose a new picture to replace it.' : 'No portrait yet: your initials show until you add one.') + '</span></div>'; })() : '') +
     (cur && curSrc ? '<div class="med-current"><img alt="' + (slot === 'logo' ? 'Current band logo' : 'Current band photo') + '" src="' + curSrc + '"><div class="fly-row" style="margin-top:6px"><button type="button" class="onb-secondary med-reframe" style="margin:0;flex:1">' + (slot === 'logo' ? 'Reframe logo' : 'Reframe this photo') + '</button>' + (slot === 'home' ? '<button type="button" class="onb-secondary med-library" style="margin:0;flex:1">Choose from band images</button>' : '') + '</div></div><div class="onb-label med-or">OR ADD A NEW IMAGE</div>' : '') +
     (slot === 'logo' && cur && curSrc ? '<button type="button" class="onb-secondary med-other">Use a different image</button>' : '') +
     (slot === 'logo' && cur && curSrc ? '<button type="button" class="onb-secondary med-logo-library">Choose from band logos</button>' : '') +
@@ -46215,6 +46266,7 @@ function openThread(id){
     avEl.style.background = 'rgba(5,15,34,.72)';
     avEl.innerHTML = '<img src="'+((typeof _resolveBandGroupImg === 'function') ? _resolveBandGroupImg() : 'band1.png')+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">';
     avEl.classList.add('chat-photo-avatar');
+    _ootPortraitTapTarget(avEl, null);
     nameEl.textContent = _ootIsBandMode() ? _ootBandName() + ' chat' : 'Band Chat';
     subEl.textContent = _ootIsBandMode() ? 'Everyone in the band · ' + members.filter(function(m){ return (m.status || 'active') === 'active'; }).length + ' members' : 'Visible to all members';
   } else {
@@ -46222,6 +46274,7 @@ function openThread(id){
     threadColor = m.color || '#4a9eff';
     avEl.style.background = richGrad(threadColor);
     _setPhotoAvatar(avEl, m, m.av);
+    _ootPortraitTapTarget(avEl, m);
     nameEl.textContent=m.name;
     subEl.textContent = _ootIsBandMode() ? 'Private conversation · ' + _ootBandName() : 'Private conversation';
   }
@@ -46456,6 +46509,7 @@ function rChat() {
       var av=document.createElement('div');
       av.style.cssText='width:32px;height:32px;border-radius:50%;background:'+richGrad(sender.color)+';display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:#000;flex-shrink:0;margin-bottom:2px;font-family:Russo One,sans-serif;box-shadow:0 0 8px '+sender.color+'40, inset 0 -2px 5px rgba(0,0,0,.18);';
       _setPhotoAvatar(av, sender, sender.av);
+      _ootPortraitTapTarget(av, sender);
       row.appendChild(av);
     }
     var wrap=document.createElement('div');
@@ -47253,7 +47307,7 @@ function rBand() {
       ? '<img src="'+_bandMemberSrc+'" alt="" style="width:100%;height:100%;object-fit:contain;display:block;border-radius:8px;" />'
       : (_ootIsBandMode() ? '<span class="oot-initials" style="background:'+_ootE(m.color || '#4a9eff')+'">'+_ootE(_ootInitials(m.name))+'</span>' : '<span style="font-family:Russo One,sans-serif;font-size:12px;color:#060e1c;">'+m.av+'</span>');
     header.innerHTML =
-      '<button type="button" class="band-member-photo-tap" data-mid="'+m.id+'" title="Tap to enlarge" aria-label="Enlarge '+m.name+' image" style="width:38px;height:38px;flex-shrink:0;display:flex;align-items:center;justify-content:center;padding:2px;border-radius:12px;border:1px solid rgba(245,197,24,.24);background:linear-gradient(180deg,rgba(18,34,60,.96),rgba(8,18,37,.96));box-shadow:0 6px 12px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.05);overflow:hidden;cursor:zoom-in;">'+_bandMemberImg+'</button>'+
+      '<button type="button" class="band-member-photo-tap" data-mid="'+m.id+'" title="Tap to enlarge" aria-label="'+(_ootIsBandMode() ? 'View '+m.name+'\'s portrait' : 'Enlarge '+m.name+' image')+'" style="width:38px;height:38px;flex-shrink:0;display:flex;align-items:center;justify-content:center;padding:2px;border-radius:12px;border:1px solid rgba(245,197,24,.24);background:linear-gradient(180deg,rgba(18,34,60,.96),rgba(8,18,37,.96));box-shadow:0 6px 12px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.05);overflow:hidden;cursor:zoom-in;">'+_bandMemberImg+'</button>'+
       '<div style="flex:1;min-width:0;display:flex;align-items:center;gap:7px;">'+
         '<span style="font-size:15px;font-weight:700;font-family:Russo One,sans-serif;letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;'+nameOnCardStyle(m.color)+'">'+m.name+'</span>'+
         bdayBadge+
@@ -47282,8 +47336,8 @@ function rBand() {
       photoTap.onclick = (function(memId){ return function(ev){
         ev.stopPropagation();
         var mem = members.find(function(x){ return x.id == memId; });
-        // Private bands: your own photo opens your portrait (tap it to change it); anyone else's opens their card.
-        if(mem && _ootIsBandMode() && String(mem.id) === String(ME)){ _ootOpenMediaEditor('portrait', { memberId: ME }); return; }
+        // Private bands: the portrait large (your own opens with the picture choices underneath).
+        if(mem && _ootIsBandMode()){ _ootPortraitTap(mem.id); return; }
         if(mem) showMemberLightbox(mem);
       }; })(m.id);
     }

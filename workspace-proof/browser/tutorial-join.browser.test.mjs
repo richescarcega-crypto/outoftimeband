@@ -51,8 +51,6 @@ test('TUT-J Got an invite? Join your band: Ed opens his link, makes an account, 
   const R = recorder(L);
   const pat = await J.phone('TUTJ-pat', [], null, L.VCTX);
   pat.t0 = Date.now();   // its recording starts with its page
-  const ed = await J.phone('TUTJ-ed', [], RECORD ? FOOTAGE : null, L.VCTX);
-  ed.t0 = Date.now();
 
   // Off camera: Pat's band, through the app's own sign-up.
   await J.startBand(pat, 'Pat Rivera', 'pat@example.test', L.SCRIPT.band.replace(/ \(.*$/, ''));
@@ -74,6 +72,9 @@ test('TUT-J Got an invite? Join your band: Ed opens his link, makes an account, 
   const link = await pat.page.locator('#oot-r968-links .r968-link').inputValue();
 
   // On camera: Ed's phone.
+  // Opened now, not earlier: an unused page records no frames, which would shift the cut.
+  const ed = await J.phone('TUTJ-ed', [], RECORD ? FOOTAGE : null, L.VCTX);
+  ed.t0 = Date.now();
   const p = ed.page;
   await p.goto(link);
   await J.waitOnb(p, 'invite');

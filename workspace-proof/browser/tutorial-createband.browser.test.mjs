@@ -50,8 +50,6 @@ test('TUT-C Create your band & invite your musicians: an approved leader signs u
   const init = RECORD ? FOOTAGE + '\n' + BLUR : null;
   const jo = await J.phone('TUTC-jo', [], init, L.VCTX);
   jo.t0 = Date.now();   // its recording starts with its page
-  const pat = await J.phone('TUTC-pat', [], init, L.VCTX);
-  pat.t0 = Date.now();
   const ed = await J.phone('TUTC-ed');
 
   // ── Jo: first time in the app ──
@@ -110,6 +108,10 @@ test('TUT-C Create your band & invite your musicians: an approved leader signs u
   assert.equal(joBands.length, 1, 'the approved leader made exactly one band');
 
   // ── Off camera: Pat's band, moved over from the original app (Ed is on its roster). ──
+  // Pat's phone opens now: a page's recording has no frames while it sits unused, so a phone opened earlier
+  // would have a shorter recording than its clock and the cut would miss Pat's part.
+  const pat = await J.phone('TUTC-pat', [], init, L.VCTX);
+  pat.t0 = Date.now();
   await pat.page.goto(J.appUrl());
   await J.waitOnb(pat.page, 'welcome');
   await pat.page.click('#oot-onboard .onb-go-create');

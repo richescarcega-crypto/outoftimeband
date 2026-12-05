@@ -146,7 +146,7 @@ test('PV1 one tap on a portrait shows it large on Mates and in Chat; the picture
   await pat.page.fill('#cin', 'Soundcheck at 6.');
   await pat.page.click('#send-btn');
   await J.openBandChat(sp);
-  const av = sp.locator('#chat-msgs .chat-pv-tap').first();
+  const av = sp.locator('#cmsgs .chat-pv-tap').first();
   await av.waitFor({ timeout: 20000 });
   assert.match(await av.getAttribute('aria-label'), /View Pat Rivera's portrait/);
   await av.click();

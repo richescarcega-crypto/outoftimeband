@@ -1,0 +1,154 @@
+{
+  "samOwnMates": {
+    "tag": "IMG",
+    "src": "data:image/jpeg;base64,/9j/4AA",
+    "natural": [
+      480,
+      480
+    ],
+    "width": 195,
+    "frac": 0.5,
+    "centred": true,
+    "fit": "contain",
+    "topOfPanel": 196,
+    "vh": 844,
+    "save": {
+      "top": 730,
+      "bottom": 778,
+      "h": 48
+    },
+    "pick": {
+      "top": 487,
+      "bottom": 548,
+      "h": 61
+    }
+  },
+  "samViewsPat": {
+    "tag": "IMG",
+    "src": "data:image/jpeg;base64,/9j/4AA",
+    "natural": [
+      480,
+      480
+    ],
+    "width": 195,
+    "frac": 0.5,
+    "centred": true,
+    "fit": "contain",
+    "topOfPanel": 486,
+    "vh": 844,
+    "save": null,
+    "pick": null
+  },
+  "samViewsEd": {
+    "tag": "IMG",
+    "src": "data:image/jpeg;base64,/9j/4AA",
+    "natural": [
+      480,
+      480
+    ],
+    "width": 195,
+    "frac": 0.5,
+    "centred": true,
+    "fit": "contain",
+    "topOfPanel": 443,
+    "vh": 844,
+    "save": null,
+    "pick": null
+  },
+  "chatMessage": {
+    "tag": "IMG",
+    "src": "data:image/jpeg;base64,/9j/4AA",
+    "natural": [
+      480,
+      480
+    ],
+    "width": 195,
+    "frac": 0.5,
+    "centred": true,
+    "fit": "contain",
+    "topOfPanel": 486,
+    "vh": 844,
+    "save": null,
+    "pick": null
+  },
+  "chatHeaderEd": {
+    "tag": "IMG",
+    "src": "data:image/jpeg;base64,/9j/4AA",
+    "natural": [
+      480,
+      480
+    ],
+    "width": 195,
+    "frac": 0.5,
+    "centred": true,
+    "fit": "contain",
+    "topOfPanel": 443,
+    "vh": 844,
+    "save": null,
+    "pick": null
+  },
+  "patEditsEd": {
+    "tag": "IMG",
+    "src": "data:image/jpeg;base64,/9j/4AA",
+    "natural": [
+      480,
+      480
+    ],
+    "width": 195,
+    "frac": 0.5,
+    "centred": true,
+    "fit": "contain",
+    "topOfPanel": 196,
+    "vh": 844,
+    "save": {
+      "top": 730,
+      "bottom": 778,
+      "h": 48
+    },
+    "pick": {
+      "top": 487,
+      "bottom": 548,
+      "h": 61
+    }
+  },
+  "patViewsSam": {
+    "tag": "IMG",
+    "src": "data:image/jpeg;base64,/9j/4AA",
+    "natural": [
+      480,
+      480
+    ],
+    "width": 195,
+    "frac": 0.5,
+    "centred": true,
+    "fit": "contain",
+    "topOfPanel": 486,
+    "vh": 844,
+    "save": null,
+    "pick": null
+  },
+  "patOwnLight": {
+    "tag": "IMG",
+    "src": "data:image/jpeg;base64,/9j/4AA",
+    "natural": [
+      480,
+      480
+    ],
+    "width": 195,
+    "frac": 0.5,
+    "centred": true,
+    "fit": "contain",
+    "topOfPanel": 196,
+    "vh": 844,
+    "save": {
+      "top": 730,
+      "bottom": 778,
+      "h": 48
+    },
+    "pick": {
+      "top": 487,
+      "bottom": 548,
+      "h": 61
+    }
+  }
+}

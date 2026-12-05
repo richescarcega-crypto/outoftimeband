@@ -154,6 +154,9 @@ export function cut(L, src, cues, plan) {
         g.label = SCRIPT.labels[g.who];
       }
       ff(['-ss', String(g.s), '-to', String(g.e), '-i', src[g.who], '-an', '-vf', `scale=${W}:${H}:flags=lanczos,fps=30,pad=${W}:${H + BAND_H}:0:0:0x0a1020${label}`, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '23', path.join(VID, g.name)]);
+      // A section past the end of its phone's recording comes out empty: stop rather than publish a lesson missing it.
+      const got = Number(String(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', path.join(VID, g.name)])).trim());
+      assert.ok(got > g.len - 1, `${g.who}'s section ${i} (${g.s.toFixed(1)}–${g.e.toFixed(1)} s) is ${got || 0} s long: the phone's recording doesn't reach it`);
     }
     off += g.len;
   });
