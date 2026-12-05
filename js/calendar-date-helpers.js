@@ -16,8 +16,11 @@
  * Inline function _pad remains in index.html for Important Date modal use.
  */
 function _calTypeIcon(type){
-  if(type === 'gig') return '&#127928;';
-  if(type === 'rehearsal') return '&#129345;';
+  // Private bands: a ticket for gigs and a microphone for rehearsals (as in Agenda, day details and the key);
+  // r968 keeps its guitar and drum.
+  var band = typeof window !== 'undefined' && typeof window._ootIsBandMode === 'function' && window._ootIsBandMode();
+  if(type === 'gig') return band ? '&#127903;&#65039;' : '&#127928;';
+  if(type === 'rehearsal') return band ? '&#127908;' : '&#129345;';
   if(type === 'blackout') return '&#128683;';
   if(type === 'custom') return '&#9733;';
   if(type === 'birthday') return '<span class="icon-cake" aria-hidden="true" style="width:1.1em;height:1.1em;vertical-align:-.25em;"></span>';
@@ -85,7 +88,9 @@ function _blackoutConflictMessage(kind, dateStr, conflicts, mode){
   var action = mode === 'open'
     ? 'This is a scheduling conflict. Choose a different date unless you intentionally want to continue anyway.'
     : 'This is a scheduling conflict. Choose a different date unless you intentionally want to save anyway.';
-  return 'Blackout conflict found for ' + dateStr + '.\n\n' + _blackoutConflictLine(conflicts) + '.\n\n' + action;
+  // Shared availability ("busy") says when — never what (a personal entry's details stay with its owner).
+  var busy = (conflicts || []).filter(function(c){ return c && c.title === 'Busy' && c.note; }).map(function(c){ return c.person + ': ' + c.note; });
+  return 'Blackout conflict found for ' + dateStr + '.\n\n' + _blackoutConflictLine(conflicts) + '.' + (busy.length ? '\n' + busy.join('\n') : '') + '\n\n' + action;
 }
 
 // US Federal Holidays (C4a — r957). Module-private pad/fmt; do not export window._pad.

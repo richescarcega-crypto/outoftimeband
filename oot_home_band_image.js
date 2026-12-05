@@ -320,6 +320,7 @@ function _applyHomeImagePresentation(row, idx){
       bg.style.setProperty('z-index', '1', 'important');
     }
     row.querySelectorAll('a').forEach(function(a){
+      if(a.closest && a.closest('#oot-home-photo')) return;   // a private band's own links place themselves
       a.style.setProperty('width', btnSize, 'important');
       a.style.setProperty('height', btnSize, 'important');
       a.style.setProperty('transform', 'translate(' + btnX + ', ' + btnY + ') scale(' + btnScale + ')', 'important');
