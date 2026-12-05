@@ -49,7 +49,9 @@ test('TUT-C Create your band & invite your musicians: an approved leader signs u
   const R = recorder(L);
   const init = RECORD ? FOOTAGE + '\n' + BLUR : null;
   const jo = await J.phone('TUTC-jo', [], init, L.VCTX);
+  jo.t0 = Date.now();   // its recording starts with its page
   const pat = await J.phone('TUTC-pat', [], init, L.VCTX);
+  pat.t0 = Date.now();
   const ed = await J.phone('TUTC-ed');
 
   // ── Jo: first time in the app ──
@@ -157,7 +159,10 @@ test('TUT-C Create your band & invite your musicians: an approved leader signs u
   if (RECORD) await pp.waitForTimeout(700);
   const g3 = R.seg.start(pat, 'pat');
   R.say(pat, 'r968ok');
-  await R.tap(pat, '#oot-r968-links .r968-row[data-n="2"] .r968-confirm', "Yes, that's Ed", 0.6);
+  await R.tap(pat, '#oot-r968-links .r968-row[data-n="2"] .r968-confirm', "Yes, that's Ed", 0.3);
+  await pp.waitForSelector('#app-confirm-ok', { state: 'visible' });
+  assert.match(await pp.innerText('#app-confirm-title'), /really Ed Brooks\?/);
+  await R.tap(pat, '#app-confirm-ok', 'Confirm', 0.7);
   await pp.waitForSelector('#oot-r968-links .r968-row[data-n="2"][data-state="confirmed"], #oot-r968-links .r968-row[data-n="2"][data-state="linked"]', { timeout: 15000 });
   await R.settle();
   R.seg.end(g3, pat);

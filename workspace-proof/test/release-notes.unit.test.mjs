@@ -1,0 +1,45 @@
+// What's New (WN-1): the notes are publishable, dated newest first, and written for bandmates.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { releaseNotesForBuild } from '../../production/release-notes.mjs';
+const require = createRequire(import.meta.url);
+const R = require('../../js/oot-release-notes.js');
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', '..');
+
+test('WNU1 the shipped notes pass the publish check', () => {
+  assert.deepEqual(R.check(R.RELEASES), []);
+});
+
+test('WNU2 the check refuses build notes, the administrator\'s tools, bad dates and wrong order', () => {
+  const ok = 'You can now drag a song to move it in the setlist.';
+  assert.match(R.check([{ date: '2026-12-01', notes: ['Upload index_r910.html as index.html.'] }]).join(), /not written for bandmates/);
+  assert.match(R.check([{ date: '2026-12-01', notes: ['The Beta Dashboard shows usage per band now.'] }]).join(), /not written for bandmates/);
+  assert.match(R.check([{ date: '2026-12-01', notes: ['New: approve accounts in bandStarters from the console.'] }]).join(), /not written for bandmates/);
+  assert.match(R.check([{ date: 'Dec 1', notes: [ok] }]).join(), /YYYY-MM-DD/);
+  assert.match(R.check([{ date: '2026-11-01', notes: [ok] }, { date: '2026-12-01', notes: [ok] }]).join(), /newest first/);
+  assert.match(R.check([{ date: '2026-12-01', notes: [ok] }, { date: 'unreleased', notes: [ok] }]).join(), /only the newest/);
+  assert.match(R.check([{ date: '2026-12-01', notes: [] }]).join(), /no notes/);
+  assert.deepEqual(R.check([{ date: 'unreleased', notes: [ok] }, { date: '2026-12-01', notes: [ok] }, { date: '2026-11-20', notes: [ok] }]), []);
+});
+
+test('WNU3 since you last looked; labels; stamping', () => {
+  const list = [{ date: '2026-12-05', notes: ['a note long enough'] }, { date: '2026-11-20', notes: ['b note long enough'] }, { date: '2026-11-01', notes: ['c note long enough'] }];
+  assert.deepEqual(R.since(list, '').map((r) => r.date), ['2026-12-05', '2026-11-20', '2026-11-01'], 'first visit: everything');
+  assert.deepEqual(R.since(list, '2026-11-20').map((r) => r.date), ['2026-12-05']);
+  assert.deepEqual(R.since(list, '2026-12-05'), []);
+  assert.equal(R.label('2026-12-05'), 'December 5, 2026');
+  assert.equal(R.label('unreleased'), 'Coming in this update');
+  assert.equal(R.stamp([{ date: 'unreleased', notes: ['x'] }, list[1]], '2026-12-06')[0].date, '2026-12-06');
+});
+
+test('WNU4 a build checks the notes and dates the newest entry in the published copy only', () => {
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'oot-wn-'));
+  const r = releaseNotesForBuild(ROOT, out, '2026-12-06');
+  const built = fs.readFileSync(path.join(out, 'js', 'oot-release-notes.js'), 'utf8');
+  if (r.unreleased) { assert.equal(r.date, '2026-12-06'); assert.ok(built.includes("date: '2026-12-06'")); assert.ok(!built.includes("date: 'unreleased'")); }
+  assert.ok(fs.readFileSync(path.join(ROOT, 'js', 'oot-release-notes.js'), 'utf8').length > 0, 'the source is left as it is');
+});

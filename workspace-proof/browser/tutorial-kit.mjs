@@ -131,6 +131,8 @@ const ff = (args) => execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...args
 const vtt = (s) => { const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60; return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${x.toFixed(3).padStart(6, '0')}`; };
 const ass = (s) => { const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60; return `${h}:${String(m).padStart(2, '0')}:${x.toFixed(2).padStart(5, '0')}`; };
 const assEsc = (t) => t.replace(/\n/g, '\\N');
+/** Card text in lines of at most `n` characters (the card's 50px font fits about 28 across the phone). */
+const wrap = (s, n) => s.split(' ').reduce((ls, w) => { const l = ls[ls.length - 1]; if (l && (l + ' ' + w).length <= n) ls[ls.length - 1] = l + ' ' + w; else ls.push(w); return ls; }, []).join('\n');
 
 export function cut(L, src, cues, plan) {
   const { OUT, SCRIPT, LINE, dur, VID, VOICES, NARR, slug } = L;
@@ -140,7 +142,7 @@ export function cut(L, src, cues, plan) {
     g.name = 's' + i + '.mp4'; g.off = off;
     if (g.card) {
       g.len = dur(g.card) + 1.1;
-      const txt = path.join(VID, g.card + '.txt'); fs.writeFileSync(txt, LINE[g.card].text.replace(/ (and|then) /, ' $1\n'));
+      const txt = path.join(VID, g.card + '.txt'); fs.writeFileSync(txt, wrap(LINE[g.card].text, 26));
       ff(['-f', 'lavfi', '-i', `color=c=0x0a1020:s=${W}x${H + BAND_H}:r=30:d=${g.len}`, '-vf', `drawtext=fontfile=${FONT}:textfile=${txt}:fontcolor=0xffd75e:fontsize=50:line_spacing=18:x=(w-text_w)/2:y=(${H}-text_h)/2,fade=t=in:st=0:d=0.3,fade=t=out:st=${g.len - 0.3}:d=0.3`, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '23', path.join(VID, g.name)]);
     } else {
       g.s = Math.max(0, g.s); g.len = g.e - g.s;

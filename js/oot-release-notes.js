@@ -1,0 +1,73 @@
+/**
+ * OOT_RELEASE_NOTES — What's New for private bands (Home ⋮ → What's New). CHECKLIST WN-1.
+ *
+ * One entry per release that bandmates can notice, newest first. Plain language, written for musicians:
+ * what they can do now and where to tap. Never build steps, file names or version codes, and never the beta
+ * administrator's own tools (those go to docs/audit/2026-11-29-app-audit/INTERNAL-ADMIN-LOG.md).
+ *
+ * The newest entry may be dated 'unreleased' while it is being written; the build (staging/build-staging.mjs,
+ * production/build-live.mjs) stamps it with the publish date, and the release procedure then commits that date.
+ * check() is run by the builds and the unit tests: a release with notes that break these rules doesn't build.
+ */
+(function (root, factory) {
+  var api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.OOT_RELEASE_NOTES = api;
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  var RELEASES = [
+    { date: 'unreleased', notes: [
+      'What\'s New is here: Home ⋮ → What\'s New lists each update by date, newest first, and shows what changed since you last looked.',
+      'Help & tutorials is organised by topic. Start with Watch the overview; band leaders can watch Create your band & invite your musicians right below it.',
+      'Got an invitation? The invitation screen now links to a short video, Got an invite? Join your band.',
+      'Light mode is easier to read: clearer text, labels and buttons on all seven tabs.',
+      'Starting a new band is by invitation for now. If you\'re joining a band, open the invitation link your bandleader sent you.'
+    ] }
+  ];
+
+  var DATE = /^\d{4}-\d{2}-\d{2}$/;
+  // Words that mean a note was written for the developer or the beta administrator, not for bandmates.
+  var NOT_FOR_BANDMATES = [/index_r\d+/i, /\bupload\b/i, /build version/i, /\br9\d\d\b/, /\.html\b/i, /\.js\b/i, /firestore|firebase|rules?\b.*deploy/i,
+    /beta dashboard/i, /betaAdmins|bandStarters|betaBands|betaParticipants|betaActivity/i, /\badministrator\b/i, /usage (data|monitoring)/i];
+
+  /** The problems with a list of releases (empty when it's fine to publish). */
+  function check(list) {
+    var out = [], prev = null;
+    if (!Array.isArray(list) || !list.length) return ['There are no release notes.'];
+    list.forEach(function (r, i) {
+      var label = 'Release ' + (i + 1) + ' (' + (r && r.date) + ')';
+      if (!r || (r.date !== 'unreleased' && !DATE.test(r.date))) out.push(label + ': the date must be YYYY-MM-DD or \'unreleased\'.');
+      if (r && r.date === 'unreleased' && i !== 0) out.push(label + ': only the newest release can be unreleased.');
+      if (r && DATE.test(r.date) && prev && DATE.test(prev) && r.date >= prev) out.push(label + ': releases must be newest first, one entry per date.');
+      if (!r || !Array.isArray(r.notes) || !r.notes.length) out.push(label + ': it has no notes.');
+      (r && r.notes || []).forEach(function (n) {
+        if (typeof n !== 'string' || n.length < 12 || n.length > 300) out.push(label + ': each note is one or two plain sentences.');
+        NOT_FOR_BANDMATES.forEach(function (re) { if (re.test(n)) out.push(label + ': "' + n.slice(0, 50) + '…" is not written for bandmates (' + re + ').'); });
+      });
+      prev = r && r.date;
+    });
+    return out;
+  }
+
+  /** The same list with the unreleased entry dated (used by the builds). */
+  function stamp(list, isoDate) {
+    if (!DATE.test(isoDate)) throw new Error('stamp needs YYYY-MM-DD');
+    return list.map(function (r) { return r.date === 'unreleased' ? { date: isoDate, notes: r.notes.slice() } : r; });
+  }
+
+  /** Releases newer than the last one this person saw (all of them on a first visit). */
+  function since(list, seenDate) {
+    return list.filter(function (r) { return !seenDate || r.date === 'unreleased' || r.date > seenDate; });
+  }
+
+  /** "December 5, 2026" (or "Coming in this update" for an entry not yet published). */
+  function label(date) {
+    if (date === 'unreleased') return 'Coming in this update';
+    var p = date.split('-').map(Number);
+    var M = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    return M[p[1] - 1] + ' ' + p[2] + ', ' + p[0];
+  }
+
+  return { RELEASES: RELEASES, check: check, stamp: stamp, since: since, label: label };
+});

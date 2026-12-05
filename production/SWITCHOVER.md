@@ -70,12 +70,14 @@ deploy any other rules file.**
       ```powershell
       Set-Content -Encoding ascii production\oot-band.json '{ "r968BandIds": ["<band id>"] }'; node production\build-live.mjs
       ```
+   The build prints a **What's New** line: how many notes it will show and their date. If it says "no new entry" and this release changes anything bandmates use, stop and ask Claude to add the notes first (`js/oot-release-notes.js`). The build refuses notes that read like build steps or mention the beta administrator's tools.
    b. Prepare the publish commit locally (nothing public yet):
       ```powershell
       $dist = "$PWD\production\dist"; $pub = "$HOME\oot-publish"; Remove-Item -Recurse -Force $pub -ErrorAction SilentlyContinue; git clone --depth 1 --single-branch --no-checkout --branch main https://github.com/richescarcega-crypto/outoftimeband.git $pub; Set-Location $pub; git reset -q; Copy-Item -Recurse -Force "$dist\*" .; git add --ignore-removal .; git rm -q --cached --ignore-unmatch -- Band.png band.png; git commit -q -m "Publish the upgraded app"; git log --oneline -2; git diff --stat HEAD~1 HEAD | Select-Object -Last 1
       ```
       The second line of `git log` is the rollback point (today `fb266d0`).
    c. **Make it public:** `git push origin HEAD:main`. Wait ~10 minutes (Pages caching), then open the usual address on a phone.
+   d. Tell Claude the publish date: it commits that date on What's New's newest entry (`js/oot-release-notes.js`), so the next release starts a fresh entry. Changes to your own administration tools go to `docs/audit/2026-11-29-app-audit/INTERNAL-ADMIN-LOG.md`, never to What's New.
 9. **Confirm the old database is still closed:** `node production\check-public-access.mjs --project outoftimeband-27c19` must print `CLOSED`.
 10. Delete the write key: `Remove-Item "$HOME\oot-private\oot-live-copy.json"; Remove-Item Env:GOOGLE_APPLICATION_CREDENTIALS; Remove-Item Env:OOT_R968_EXPORT`, and delete the service account in the console.
 

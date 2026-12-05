@@ -14,6 +14,7 @@
 // The live Firebase config, push (OneSignal) and the push worker stay exactly as r968 has them.
 // Refuses: uncommitted changes to the app files (the build must be a known commit), a missing live config, or a
 // stray staging/demo project in the page.
+import { releaseNotesForBuild } from './release-notes.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -103,8 +104,10 @@ export function buildLive({ out = path.join(__dirname, 'dist'), emulators = null
     fs.cpSync(path.join(ROOT, name), path.join(out, name), { recursive: true });
   }
   fs.writeFileSync(path.join(out, 'index.html'), html);
+  // What's New: checked, and the newest entry dated today in the published copy (the release procedure commits that date).
+  const whatsNew = releaseNotesForBuild(ROOT, out, new Date().toISOString().slice(0, 10));
   fs.writeFileSync(path.join(out, 'BUILD.txt'), `Built from ${sha}${dirty ? ' (TEST BUILD with uncommitted changes)' : ''}${emulators ? ' for local emulators (' + emulators.projectId + ') — NOT for publishing' : ' for ' + LIVE_PROJECT}\n`);
-  return { out, sha, stamped, dirty: !!dirty };
+  return { out, sha, stamped, dirty: !!dirty, whatsNew };
 }
 
 if (isMain(import.meta.url)) {
@@ -114,6 +117,7 @@ if (isMain(import.meta.url)) {
   try {
     const r = buildLive({ emulators, allowDirty: !!emulators && args.includes('--allow-dirty'), out: opt('--out', undefined) });
     console.log(`Built ${r.out} from ${r.sha} — ${r.stamped} script/style links versioned (?v=${r.sha}); accounts on; ${emulators ? 'EMULATORS (' + emulators.projectId + '), not for publishing' : 'Firebase: ' + LIVE_PROJECT}.`);
+    console.log(`What's New: ${r.whatsNew.notes} notes dated ${r.whatsNew.date}${r.whatsNew.unreleased ? ' (stamped today: after publishing, commit that date in js/oot-release-notes.js)' : ' (no new entry: if this release changes anything bandmates use, add one first)'}.`);
     console.log('Nothing was published.');
   } catch (e) { console.error('production build: ' + e.message); process.exit(1); }
 }

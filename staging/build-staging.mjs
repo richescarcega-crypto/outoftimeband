@@ -12,6 +12,7 @@
 //   - name, title, icon and a "STAGING" ribbon so it can't be mistaken for the live app
 // The build refuses to finish if any trace of the live project remains.
 
+import { releaseNotesForBuild } from '../production/release-notes.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -145,6 +146,7 @@ for (const name of fs.readdirSync(ROOT)) {
   fs.cpSync(path.join(ROOT, name), path.join(OUT, name), { recursive: true });
 }
 fs.writeFileSync(path.join(OUT, 'index.html'), html);
+const WHATS_NEW = releaseNotesForBuild(ROOT, OUT, new Date().toISOString().slice(0, 10));
 fs.copyFileSync(path.join(__dirname, 'icon-staging.png'), path.join(OUT, 'icon-staging.png'));
 fs.copyFileSync(path.join(__dirname, 'icon-staging-192.png'), path.join(OUT, 'icon-staging-192.png'));
 fs.writeFileSync(path.join(OUT, 'manifest.json'), JSON.stringify({
@@ -168,4 +170,5 @@ for (const f of fs.readdirSync(OUT, { recursive: true })) {
   const t = fs.readFileSync(p, 'utf8');
   for (const m of LIVE_MARKERS) if (t.includes(m)) fail(`live marker in ${path.relative(OUT, p)}: ${m}`);
 }
+console.log(`What's New: ${WHATS_NEW.notes} notes dated ${WHATS_NEW.date}.`);
 console.log(`staging build: ${EMU ? 'emulator check build' : 'project ' + cfg.projectId} → ${path.relative(ROOT, OUT)}/`);

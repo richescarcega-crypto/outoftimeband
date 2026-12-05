@@ -18,6 +18,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 let testEnv, server, browser;
 const J = journeys(() => server);
+const flat = (s) => s.replace(/\s+/g, ' ').trim();
 const CTX = { viewport: { width: 412, height: 915 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true };
 
 before(async () => {
@@ -57,7 +58,8 @@ test('HELP1 Help & tutorials: the overview first, then the band leader\'s lesson
     if (l.file) { for (const ext of ['.mp4', '.vtt']) assert.ok(fs.existsSync(path.join(REPO_ROOT, l.file + ext)), l.file + ext + ' is in the build'); assert.ok(row && row.ready, l.title + ' is listed and plays'); }
     else assert.ok(!row, l.title + ' (not recorded) is not listed');
   }
-  assert.equal(await page.locator('#oot-help .hlp-jump').count(), 0, 'no "Got an invite?" link until that lesson is recorded');
+  // Musicians: the smaller link right below the leader's lesson.
+  assert.equal(flat(await page.innerText('#oot-help .hlp-jump')), 'Got an invite? Join your band ›');
 
   // The approved lesson plays here with captions showing.
   await page.locator('#oot-help .hlp-lead').click();
@@ -69,12 +71,22 @@ test('HELP1 Help & tutorials: the overview first, then the band leader\'s lesson
   const tr = await page.evaluate(() => { const t = document.querySelector('#oot-help video').textTracks[0]; return { kind: t.kind, lang: t.language, mode: t.mode, cues: t.cues ? t.cues.length : 0, first: t.cues && t.cues.length ? t.cues[0].text : '' }; });
   assert.deepEqual([tr.kind, tr.lang, tr.mode], ['captions', 'en', 'showing'], 'captions on by default');
   assert.ok(tr.cues >= 10, 'the captions loaded: ' + tr.cues + ' cues');
-  assert.match(tr.first, /Here's Pat's phone/);
+  assert.match(tr.first, /Before you start, have your band's name ready/);
 
   // ‹ Tutorials → the list again (the clip stops); ✕ closes Help.
   await page.click('#oot-help .hlp-back');
   await page.waitForSelector('#oot-help .hlp-list:not([hidden])');
   assert.equal(await page.locator('#oot-help video source').count(), 0, 'the clip is unloaded');
+  // Got an invite? Join your band › plays the musicians' lesson, with its own captions.
+  await page.click('#oot-help .hlp-jump');
+  await page.waitForSelector('#oot-help .hlp-player:not([hidden]) video');
+  assert.equal(await page.innerText('#oot-help .hlp-ptitle'), 'Got an invite? Join your band');
+  await page.waitForFunction(() => { const v = document.querySelector('#oot-help video'); return v && v.readyState >= 1 && v.duration > 30; }, null, { timeout: 15000 });
+  await page.evaluate(() => { const v = document.querySelector('#oot-help video'); v.muted = true; return v.play().catch(() => {}); });
+  await page.waitForFunction(() => { const t = document.querySelector('#oot-help video').textTracks[0]; return t && t.cues && t.cues.length > 0; }, null, { timeout: 15000 });
+  assert.match(await page.evaluate(() => document.querySelector('#oot-help video').textTracks[0].cues[0].text), /Here's Ed's phone/);
+  await page.click('#oot-help .hlp-back');
+  await page.waitForSelector('#oot-help .hlp-list:not([hidden])');
   await page.click('#oot-help .hlp-close');
   await page.waitForSelector('#oot-help', { state: 'detached' });
 
