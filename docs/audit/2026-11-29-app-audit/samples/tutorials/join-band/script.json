@@ -1,0 +1,73 @@
+{
+  "title": "Got an invite? Join your band",
+  "voice": "af_heart (Voice A)",
+  "band": "Harbor Street Band (fictional, moved from the original app)",
+  "leader": "Pat Rivera (fictional bandleader)",
+  "musician": "Ed Brooks (fictional bass player, on the band's original roster)",
+  "rules": "Conversational. Every button is named exactly as it appears; the recorder checks each 'taps' label against the screen. The link is handed from Pat's phone to Ed's by the test (a person would text it).",
+  "lines": [
+    {
+      "id": "open",
+      "who": "ed",
+      "text": "Here's Ed's phone. Pat texted Ed an invitation link, and Ed taps it."
+    },
+    {
+      "id": "invite",
+      "who": "ed",
+      "taps": [
+        "Create an account and join"
+      ],
+      "text": "It shows the band and who invited you. New to the app? Tap Create an account and join. Already have an account? Tap Sign in and join instead."
+    },
+    {
+      "id": "form",
+      "who": "ed",
+      "taps": [
+        "Create account"
+      ],
+      "text": "Fill in your name, email and a password, then tap Create account."
+    },
+    {
+      "id": "join",
+      "who": "ed",
+      "taps": [
+        "Join band"
+      ],
+      "text": "One more step. Tap Join band."
+    },
+    {
+      "id": "areyou",
+      "who": "ed",
+      "taps": [
+        "Yes, I'm Ed"
+      ],
+      "text": "Pat sent this link for Ed from the original app, so it asks: Are you Ed? Tap Yes, I'm Ed."
+    },
+    {
+      "id": "in",
+      "who": "ed",
+      "text": "Ed's in, on the band's Home. Pat confirms it's Ed, and Ed's earlier history comes across."
+    },
+    {
+      "id": "setlist",
+      "who": "ed",
+      "taps": [
+        "Setlists"
+      ],
+      "text": "To see what to learn, tap Setlists. The band's setlists are here, with every song."
+    },
+    {
+      "id": "cal",
+      "who": "ed",
+      "taps": [
+        "Calendar"
+      ],
+      "text": "And Calendar shows the next gigs and rehearsals."
+    },
+    {
+      "id": "problem",
+      "who": "card",
+      "text": "Link not working? Links last for a limited time, and the bandleader can cancel one. Ask them for a new link."
+    }
+  ]
+}

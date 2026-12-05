@@ -1,0 +1,26 @@
+{
+  "title": "Create your band & invite your musicians",
+  "voice": "af_heart (Voice A)",
+  "band": "Lantern Road (fictional)",
+  "leader": "Jo Marsh (fictional, approved to start a band)",
+  "musician": "Dana Reyes (fictional drummer, new to the app)",
+  "upgraded": "Harbor Street Band moved from the original app (fictional roster: Ed Brooks, bass)",
+  "rules": "Conversational. Every button is named exactly as it appears; the recorder checks each 'taps' label against the screen. Starting a band is by approval for now: Jo's account was approved beforehand (in the test, a stand-in for the Firebase console step).",
+  "lines": [
+    { "id": "prep",    "who": "card", "text": "Before you start, have your band's name ready, and a phone number or email for each bandmate. Starting a band is by approval for now, so use the account Out of Time approved." },
+    { "id": "welcome", "who": "jo",   "taps": ["Create an account"], "text": "Here's Jo's phone, opening Out of Time for the first time. Tap Create an account." },
+    { "id": "account", "who": "jo",   "taps": ["Create account"], "text": "Your name is how bandmates will see you. Add your email and a password, then tap Create account." },
+    { "id": "band",    "who": "jo",   "taps": ["Create my band"], "text": "Name the band, then tap Create my band." },
+    { "id": "home",    "who": "jo",   "text": "The band opens on Home. Everything else is in the tabs along the bottom." },
+    { "id": "mates",   "who": "jo",   "taps": ["Mates"], "text": "To bring your musicians in, tap Mates." },
+    { "id": "invite",  "who": "jo",   "taps": ["Invite a musician"], "text": "It's just Jo for now. Tap Invite a musician." },
+    { "id": "forwho",  "who": "jo",   "taps": ["Create invitation link"], "text": "Note who it's for, so you can keep track. Then tap Create invitation link." },
+    { "id": "send",    "who": "jo",   "taps": ["Share…", "Copy link"], "text": "Send it with Share… or Copy link. Each musician gets their own link. We've blurred it here, because anyone who has it can join." },
+    { "id": "list",    "who": "jo",   "text": "Underneath, each invitation shows Pending until that musician joins, then Accepted." },
+    { "id": "card1",   "who": "card", "text": "Moving a band over from the original Out of Time app? Your musicians are already on the roster." },
+    { "id": "r968",    "who": "pat",  "taps": ["Musicians from the original app"], "text": "In Mates, tap the three dots, then Musicians from the original app." },
+    { "id": "r968inv", "who": "pat",  "taps": ["Invite Ed"], "text": "Each musician has their own row. Tap Invite Ed, and send Ed that link. When Ed joins, the app asks Ed to confirm who they are." },
+    { "id": "r968ok",  "who": "pat",  "taps": ["Yes, that's Ed"], "text": "Then it's your turn. Tap Yes, that's Ed, and Ed's history from the original app comes to Ed's new account." },
+    { "id": "end",     "who": "card", "text": "That's it. Invite the rest of the band the same way. Your musicians can watch Got an invite? Join your band." }
+  ]
+}
