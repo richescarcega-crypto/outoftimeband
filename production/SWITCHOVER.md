@@ -63,11 +63,19 @@ deploy any other rules file.**
    ```
    It refuses if anything changed since the dry run. Then run the dry run again: it must show **0 new, 0 updated, 0 removed**.
 7b. **Take the band's first private backup** (reads only; `RESTORE-ONE-RECORD.md` step 1). This is what a lost record is restored from later.
-8. **Publish the new app** at the usual address:
-   ```powershell
-   node production\build-live.mjs
-   ```
-   First write down the Pages branch's current commit (`git rev-parse HEAD` there) — that is the rollback. Then copy everything in `production\dist\` to the GitHub Pages branch (replacing the files there) and push. Wait ~10 minutes (Pages caching), then open the usual address on a phone: it shows "Welcome back, Rich".
+8. **Publish the new app** at the usual address (Windows; rehearsed on a copy of `main` at `fb266d0`: 33 files — 28 added,
+   3 changed, the two old band images removed). The published branch `main` holds `Band.png` and `band.png`, which a
+   Windows checkout can't hold side by side, so the publish copy is made **without checking files out**.
+   a. Build with the band's original artwork turned on (in the folder of the tested build):
+      ```powershell
+      Set-Content -Encoding ascii production\oot-band.json '{ "r968BandIds": ["<band id>"] }'; node production\build-live.mjs
+      ```
+   b. Prepare the publish commit locally (nothing public yet):
+      ```powershell
+      $dist = "$PWD\production\dist"; $pub = "$HOME\oot-publish"; Remove-Item -Recurse -Force $pub -ErrorAction SilentlyContinue; git clone --depth 1 --single-branch --no-checkout --branch main https://github.com/richescarcega-crypto/outoftimeband.git $pub; Set-Location $pub; git reset -q; Copy-Item -Recurse -Force "$dist\*" .; git add --ignore-removal .; git rm -q --cached --ignore-unmatch -- Band.png band.png; git commit -q -m "Publish the upgraded app"; git log --oneline -2; git diff --stat HEAD~1 HEAD | Select-Object -Last 1
+      ```
+      The second line of `git log` is the rollback point (today `fb266d0`).
+   c. **Make it public:** `git push origin HEAD:main`. Wait ~10 minutes (Pages caching), then open the usual address on a phone.
 9. **Confirm the old database is still closed:** `node production\check-public-access.mjs --project outoftimeband-27c19` must print `CLOSED`.
 10. Delete the write key: `Remove-Item "$HOME\oot-private\oot-live-copy.json"; Remove-Item Env:GOOGLE_APPLICATION_CREDENTIALS; Remove-Item Env:OOT_R968_EXPORT`, and delete the service account in the console.
 
@@ -75,6 +83,9 @@ deploy any other rules file.**
 Mates ⋮ → Musicians from the original app → **Invite** each one → they confirm "Are you …?" → you confirm. Then repeat steps 5–7 with `--identity-from-band` (and a new write key) so their earlier messages and notes become theirs. A rerun writes only what changed and never overwrites anything the band edited in the app (listed as a conflict).
 
 ## Going back (rollback)
-1. Republish the original app: on the Pages branch, `git revert --no-edit <the commit that published the new app>` (or restore the tree of the commit you wrote down at step 8), push. Its page is r968's `index.html` (`41a64c9`) with the files it was published with.
+1. Republish the original app, from the `oot-publish` folder of step 8 (rehearsed: restores the earlier tree exactly, without checking files out):
+   ```powershell
+   Set-Location "$HOME\oot-publish"; $old = git rev-parse HEAD~1; $c = git commit-tree "$old^{tree}" -p HEAD -m "Roll back to the original app"; git push origin "${c}:main"
+   ``` Its page is r968's `index.html` (`41a64c9`) with the files it was published with.
 2. **Do not reopen r968's collections.** They stay closed; the band's records stay in place and in your private export. Republishing the original page shows it empty (see `CLOSE-OLD-DATABASE.md`). Reopening is your decision alone and makes pay, contacts and chat public again.
 3. Anything the band did in the new app: `node workspace-proof\migration\recover-r968.mjs report --project outoftimeband-27c19 --band <band id> --manifest "$HOME\oot-private\live-manifest.json" --final "$HOME\oot-private\r968-export-final.json" --out "$HOME\oot-private\recovery"` (reads only). To put back what can go back: `apply` with `--plan <fingerprint> --confirm "outoftimeband-27c19/<band id>"`.
