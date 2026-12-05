@@ -1316,3 +1316,7 @@ Built on `claude/peaceful-maxwell-hw7kjr`. Local emulators, fictional people. De
 - The switch-over itself is unchanged except: skip "Lock writes" if already closed; close for good at the end; the rollback never reopens the old collections.
 - **After containment:** the single-record restore (LIVE-3), then the push-sender fixes (PUSH-1 before lock-screen alerts, PUSH-2 tracked until the live worker's status is confirmed).
 - The saved conversation pages are off the published branch (LIVE-2); history cleanup waits for Rich's approval.
+
+## 34. Saved flyers from the original app (2026-12-05)
+- Original posters are shown, shared, printed and downloaded exactly as made; capitalization alone is no longer a change; replacing one is an explicit choice that keeps it (FLY-R1).
+- **Before the live switch:** Rich's rehearsal must show *same image · VIEW FLYER* for all five saved flyers (FLY-R2), and explain the gig missing from the old preview (FLY-R3).

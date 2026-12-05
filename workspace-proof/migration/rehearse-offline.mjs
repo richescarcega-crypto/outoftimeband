@@ -22,10 +22,48 @@ import { loadSource, migrate, OOT_TAGLINE, OOT_LINKS } from './migrate-r968.mjs'
 import { encodeR968Images } from './images-r968.mjs';
 import { R968_MEMBERS } from './representative-r968.mjs';
 import { isMain } from './is-main.mjs';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(__dirname, '..', '..');
 const SOURCE = 'demo-oot-r968', DEST = 'demo-oot-workspace', PASSWORD = 'demo-password-123';
+const FLYER = require(path.join(REPO, 'js', 'oot-band-flyer.js'));
+const GC = require(path.join(REPO, 'js', 'oot-gig-change.js'));
+/** The original app exactly as published (41a64c9): its page and the two scripts that have changed since. */
+export function r968Build() {
+  const git = (spec) => execFileSync('git', ['show', spec], { cwd: REPO, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  return { html: git('41a64c9:index.html'), files: { '/js/calendar-date-helpers.js': git('41a64c9:js/calendar-date-helpers.js'), '/oot_home_band_image.js': git('41a64c9:oot_home_band_image.js') } };
+}
+
+/**
+ * Every saved flyer in the backup, compared with the band's copy: the same image byte for byte, what the new app's
+ * button will say (View or Update, and why), and whether the gig shows on each calendar. Returns rows with ids and
+ * dates only; the images go into a private side-by-side page (flyers.html in --out).
+ */
+export function flyerRows(C, t, bandId, bandName) {
+  const rows = [];
+  for (const [id, g] of Object.entries(C.gigdetails || {})) {
+    if (!g.flyerData) continue;
+    const ev = (C.events || {})[id] || null;
+    const f = t[`bands/${bandId}/flyers/gig-${id}`] || null;
+    const bandEv = t[`bands/${bandId}/events/${id}`] || null, bandDet = t[`bands/${bandId}/gigdetails/${id}`] || {};
+    const nowText = bandEv ? FLYER.gigText(bandEv, bandDet, bandName, null) : null;
+    const reasons = f && nowText ? GC.flyerReasons(f.source || f.text, nowText, !!bandDet.canceled) : [];
+    rows.push({ id, date: (ev && ev.date) || (bandEv && bandEv.date) || '', identical: !!(f && f.export === g.flyerData), original: !!(f && f.design === 'r968'),
+      button: !f ? 'MAKE FLYER (no copy!)' : (reasons.length ? 'UPDATE FLYER' : 'VIEW FLYER'), reasons: reasons.map((r) => r.replace(/ changed from .*/, ' changed')),
+      onOldCalendar: !!(ev && typeof ev.date === 'string' && ev.date), onNewCalendar: !!(bandEv && bandEv.date), backup: g.flyerData, copy: f ? f.export : '' });
+  }
+  return rows.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+}
+export function flyersPage(rows) {
+  const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  return '<!doctype html><meta charset="utf-8"><title>Saved flyers: backup vs the band</title><style>body{font:15px system-ui;background:#111;color:#eee;margin:16px}figure{display:inline-block;margin:0 12px 0 0;vertical-align:top}img{max-height:60vh;max-width:44vw;border:1px solid #444}h2{margin:28px 0 6px}.ok{color:#5d5}.bad{color:#f66}</style>' +
+    '<h1>Saved flyers: your backup (left) and the band\'s copy (right)</h1><p>Private: keep this file in oot-private. It contains your band\'s flyer images.</p>' +
+    rows.map((r) => '<h2>' + esc(r.date) + ' · gig ' + esc(r.id) + '</h2><div class="' + (r.identical ? 'ok' : 'bad') + '">' + (r.identical ? 'Same image, byte for byte' : 'DIFFERENT image') + ' · ' + esc(r.button) + (r.reasons.length ? ' (' + esc(r.reasons.join(', ')) + ')' : '') +
+      ' · original calendar: ' + (r.onOldCalendar ? 'shown' : 'NOT shown') + ' · new calendar: ' + (r.onNewCalendar ? 'shown' : 'NOT shown') + '</div>' +
+      '<figure><img alt="backup" src="' + r.backup + '"><figcaption>Backup</figcaption></figure><figure>' + (r.copy ? '<img alt="band copy" src="' + r.copy + '">' : '<b class="bad">no copy</b>') + '<figcaption>Band copy</figcaption></figure>').join('');
+}
 const expand = (p) => (p && p.startsWith('~') ? path.join(os.homedir(), p.slice(1)) : p);
 
 async function authUser(email, displayName) {
@@ -75,8 +113,18 @@ export async function rehearse({ snapshot, out, owner = 3, ownerEmail = 'rich@ex
   check('payouts: every stored split adds up to its net, to the cent', !off.length, off.map((p) => p.venue).join(', '));
   const bigFlyers = Object.entries(C.gigdetails || {}).filter(([, g]) => g.flyerData && g.flyerData.length > 1000000).map(([id]) => id);
   check('flyers: each saved r968 flyer fits (≤ 1 MB)', !bigFlyers.length, bigFlyers.join(', '));
+  const fl = flyerRows(C, t, bandId, 'Out of Time');
+  fs.writeFileSync(path.join(out, 'flyers.html'), flyersPage(fl), { mode: 0o600 });
+  check('flyers: each saved flyer is the same image in the band, byte for byte', fl.every((r) => r.identical), fl.filter((r) => !r.identical).map((r) => r.date + ' (gig ' + r.id + ')').join(', ') || fl.length + ' flyers');
+  const flyerSummary = fl.map(({ backup, copy, ...r }) => r);
+  // A gig the original calendar can't show: r968 lists events ordered by a text date, so one without it never appears.
+  const hidden = Object.entries(C.events || {}).filter(([, e]) => !(typeof e.date === 'string' && e.date)).map(([id]) => id);
+  const detailsOnly = Object.keys(C.gigdetails || {}).filter((id) => !(C.events || {})[id]);
+  // Not a migration failure (the new calendar lists them); it explains a gig missing from the old preview.
+  const calendar = { notOnOriginalCalendar: hidden, detailsWithoutEvent: detailsOnly, notOnNewCalendar: Object.keys(C.events || {}).filter((id) => !(t[`bands/${bandId}/events/${id}`] || {}).date) };
+  check('calendar: every r968 gig is on the new calendar', !calendar.notOnNewCalendar.length, calendar.notOnNewCalendar.length ? 'gig ids ' + calendar.notOnNewCalendar.join(', ') : '');
   const report = { at: new Date().toISOString(), snapshot: path.basename(snapshot), bandId, ownerEmail, password: PASSWORD, checks, counts: { r968: Object.fromEntries(Object.entries(C).map(([k, v]) => [k, Object.keys(v).length])) },
-    moved: run.report.moved, archived: run.report.archived, changed: run.report.changed, problems: run.report.problems, unlinkedMusicians: run.report.unlinked, payouts: run.report.payouts, identity: run.report.identity };
+    flyers: flyerSummary, calendar, moved: run.report.moved, archived: run.report.archived, changed: run.report.changed, problems: run.report.problems, unlinkedMusicians: run.report.unlinked, payouts: run.report.payouts, identity: run.report.identity };
   fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 1));
   return { report, bandId, uid };
 }
@@ -92,14 +140,20 @@ async function main(argv) {
   const { report } = await rehearse({ snapshot: path.resolve(expand(a.snapshot)), out, owner: Number(a.owner || 3), rosterSince: a['roster-since'] || '', rosterHistory: a['roster-history'] ? JSON.parse(fs.readFileSync(expand(a['roster-history']), 'utf8')) : [] });
   if (!fs.existsSync(path.join(out, 'report.json'))) throw new Error('the rehearsal report was not written to ' + out);
   console.log('Checks:'); for (const c of report.checks) console.log(`  ${c.ok ? 'PASS' : 'FAIL'}  ${c.name}${c.detail ? '  (' + c.detail + ')' : ''}`);
+  console.log('Saved flyers (side by side, private): ' + path.join(out, 'flyers.html'));
+  for (const f of report.flyers) console.log(`  ${f.date}  gig ${f.id}: ${f.identical ? 'same image' : 'DIFFERENT image'} · ${f.button}${f.reasons.length ? ' (' + f.reasons.join(', ') + ')' : ''} · original calendar ${f.onOldCalendar ? 'shows it' : 'does NOT show it'}`);
+  if (report.calendar.notOnOriginalCalendar.length) console.log('The ORIGINAL app\'s calendar cannot list gig ids ' + report.calendar.notOnOriginalCalendar.join(', ') + ' (no text date); the new calendar does.');
+  if (report.calendar.detailsWithoutEvent.length) console.log('Gig details with no calendar event (neither calendar shows them): gig ids ' + report.calendar.detailsWithoutEvent.join(', '));
   console.log('Payout splits not on record: ' + report.payouts.filter((p) => /^not on record/.test(p.split)).length + ' (listed in report.json)');
   console.log('Problems: ' + report.problems.length + '  ·  Report: ' + path.join(out, 'report.json'));
   if (a.serve) {
     const { startTestAppServer } = await import('../browser/test-app-server.mjs');
     const [fh, fp] = process.env.FIRESTORE_EMULATOR_HOST.split(':'), [, ap] = process.env.FIREBASE_AUTH_EMULATOR_HOST.split(':');
     const now = await startTestAppServer({ projectId: DEST, firestorePort: Number(fp), authPort: Number(ap) });
-    const r968Html = execFileSync('git', ['show', '41a64c9:index.html'], { cwd: REPO, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
-    const old = await startTestAppServer({ projectId: SOURCE, firestorePort: Number(fp), authPort: Number(ap), sourceHtml: r968Html });
+    // The original app exactly as published: its page AND its own versions of the scripts it loads.
+    const r968 = r968Build();
+    const old = await startTestAppServer({ projectId: SOURCE, firestorePort: Number(fp), authPort: Number(ap), sourceHtml: r968.html });
+    old.useBuild(r968);
     console.log(`\nNew app (the migrated band): ${now.origin}/?accounts=1   sign in: ${report.ownerEmail} / ${PASSWORD}`);
     console.log(`Original r968 (the same records): ${old.origin}/   tap your name`);
     console.log('Both read only the local emulators. Ctrl-C to stop (the emulators and everything in them go away).');

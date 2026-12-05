@@ -69,9 +69,27 @@ npx firebase emulators:exec --only firestore,auth --project demo-oot-workspace "
 | **Gigs** | Calendar | Calendar → Month and Agenda | Pick three you know: one past, the next one, one far ahead. Date, venue, address, times and notes match. |
 | **Songs** | Songs | Songs, then tap a title | The same count. On two songs, the key, BPM, lead vocal, length and the YouTube/lyrics links match. |
 | **Setlists** | Setlists | Setlists | The same sets, in the same song order, linked to the same gig. Each set's total playing time is shown. |
-| **Saved flyers** | the gig's flyer | the gig → **View flyer** | The same image for each gig that had one. |
+| **Saved flyers** | the gig's flyer | the gig → **View flyer** | Open `flyers.html` in the report folder first (below). Then, in the app, each one says **VIEW FLYER** and shows the original. |
 | **Chat history** | Chat (band and DMs) | Chat → band chat; Chat → a musician | The same messages, in order, with the right sender. Scroll to the oldest message in both. |
 | **Pay** | Pay | Pay → a payout | Who got what, to the cent. Payouts before 2025-01-01 say "split not on record" (expected; listed in report.json). |
+
+### Saved flyers: the private side-by-side page
+The command also prints one line per saved flyer, for example
+`2026-01-21  gig 17…: same image · VIEW FLYER · original calendar shows it`,
+and writes `flyers.html` in the report folder: your backup's image on the left and the band's copy on the right, for every
+saved flyer. Open it by double-clicking it. **It contains your band's artwork. Keep it on your PC, like report.json.**
+The printed lines contain dates, gig numbers and the words *same image*, *VIEW*/*UPDATE* and the changed field names only, so they are safe to paste.
+
+- **same image** on every line: the band's copy is your backup's flyer byte for byte.
+- **VIEW FLYER:** nothing on the poster differs from the gig. Capital letters alone ("PIER HALL" and "Pier Hall") count as the same.
+  **UPDATE FLYER (Venue changed)** means the gig's venue really differs from what the poster says; the app still opens
+  the original and lists the change. A new design is made only if you tap **Make a new design…** and confirm; the original
+  stays under ⋮ → **Earlier versions**.
+- **original calendar does NOT show it:** the gig has no date the original app's calendar can sort on, so the left window
+  can't list it, while the new calendar does. That explains a gig missing from the old preview but present in the new app.
+  A line `Gig details with no calendar event` means a gig's details exist with no calendar entry in either app.
+
+The left window now runs the original app with its own published scripts (not today's copies), so what it shows is what the band saw.
 
 ## 3. What a returning musician sees on first sign-in (after the real switch)
 1. They open the usual address. A phone that used the original app shows **"Welcome back, Amy"**. It's a greeting only: nothing of the band shows until they sign in.

@@ -152,6 +152,7 @@
    * Flyer review: what printed on the saved flyer no longer matches the gig.
    * savedText/nowText: { date, time, venue, address } (OOT_BAND_FLYER.gigText shape).
    */
+  function same(a, b) { var n = function (x) { return String(x || '').toLowerCase().replace(/\s+/g, ' ').trim(); }; return n(a) === n(b); }
   function flyerReasons(savedText, nowText, canceled) {
     var out = [];
     if (canceled) out.push('The gig was canceled');
@@ -159,6 +160,8 @@
     ['date', 'time', 'venue', 'address'].forEach(function (k) {
       var a = str(savedText && savedText[k]), b = str(nowText && nowText[k]);
       if (!a && !b) return;
+      // Capital letters and spacing alone ("PIER HALL" → "Pier Hall") are the same venue, date or address.
+      if (same(a, b)) return;
       if (a !== b) out.push(L[k] + ' changed from ' + (a.replace(/^Show /, '') || '—') + ' to ' + (b.replace(/^Show /, '') || '—'));
     });
     return out;

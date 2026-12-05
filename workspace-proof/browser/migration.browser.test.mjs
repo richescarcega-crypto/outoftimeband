@@ -345,11 +345,15 @@ test('MIG3 the band uses what moved (Rich): the familiar gig → its setlist (or
   await page.locator('#cal-drawer .cal-event-detail-card .cal-event-title').first().click();
   await page.waitForSelector('#gig-detail-modal.on #r366-gig-flyer');
   await page.click('#r366-gig-flyer');
-  await page.waitForSelector('#oot-flyer .fly-review');
+  // The original artwork stays on screen with what changed; replacing it is an explicit choice.
+  await page.waitForSelector('#oot-flyer[data-view="saved"] .fly-orig-changed');
+  assert.equal(await page.getAttribute('#oot-flyer .fly-saved-img', 'src'), src.gigdetails[G1].flyerData, 'Update flyer opens the r968 poster, not the editor');
   await shot(page, 'new-e-flyer-needs-update');
-  await page.click('#oot-flyer .fly-revise');
+  await page.click('#oot-flyer .fly-orig-replace');
+  await page.click('#app-confirm-ok');
+  await page.waitForSelector('#oot-flyer[data-view="edit"]');
   await page.click('#oot-flyer .fly-save');
-  await waitForToast(page, (t) => /^Revised flyer saved/.test(t.text));
+  await page.waitForSelector('#oot-flyer[data-view="saved"]', { timeout: 20000 });
   await shot(page, 'new-f-flyer-revised');
   await page.click('#oot-flyer .fly-close');
   const flyers = await listDocs(testEnv, `bands/${B}/flyers`);
@@ -623,6 +627,13 @@ test('MIG8 the offline rehearsal script Rich runs on his export: every check pas
   const notOnRecord = report.payouts.filter((p) => /^not on record/.test(p.split)).map((p) => p.venue).sort();
   assert.deepEqual(notOnRecord, ['Benefit Night', 'Spring Fling']);
   assert.ok(fs.existsSync(path.join(out, 'report.json')) && fs.existsSync(path.join(out, 'baseline.json')));
+  // Every saved r968 flyer: the band's copy is the same image, its button says View (nothing changed), it is on both calendars,
+  // and the private side-by-side page shows both images. The report itself holds ids and dates only, not the images.
+  assert.ok(report.flyers.length >= 1);
+  for (const f of report.flyers) assert.deepEqual([f.identical, f.original, f.button, f.onOldCalendar, f.onNewCalendar], [true, true, 'VIEW FLYER', true, true], JSON.stringify(f));
+  assert.ok(!JSON.stringify(report.flyers).includes('data:image'), 'no images in report.json');
+  assert.equal((fs.readFileSync(path.join(out, 'flyers.html'), 'utf8').match(/<img /g) || []).length, report.flyers.length * 2);
+  assert.deepEqual(report.calendar, { notOnOriginalCalendar: [], detailsWithoutEvent: [], notOnNewCalendar: [] });
   fs.writeFileSync(path.join(OUT, 'offline-rehearsal-report.json'), JSON.stringify({ ...report, password: '(local emulator only)' }, null, 1));
 });
 

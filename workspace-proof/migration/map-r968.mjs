@@ -119,7 +119,7 @@ export function mapR968(snap, opts) {
         r968: { templateKey: g.flyerTemplateKey || '', templateSrc: g.flyerTemplateSrc || '', format: g.flyerFormat || '', announcement: g.flyerAnnouncement || '', savedAt: Number(g.flyerSavedAt) || 0 }
       });
       count('moved', 'flyers (from gigdetails)');
-      report.changed.push(`Gig ${id}: r968's saved flyer is now its saved flyer (same image). Its template (${g.flyerTemplateKey || '—'}) has no editor here; "Update flyer" starts a new design and keeps the r968 image as version 1.`);
+      report.changed.push(`Gig ${id}: r968's saved flyer is now its saved flyer (same image). Its template (${g.flyerTemplateKey || '—'}) has no editor here: the original stays the saved flyer until the owner chooses "Make a new design…", which keeps it as version 1.`);
     }
   }
 

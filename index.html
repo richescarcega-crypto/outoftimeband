@@ -18870,6 +18870,7 @@ body.light .ann-b-meta b{color:#9a6b00;}
 .ven-cand a{color:#8fc2ff;word-break:break-all;}
 #oot-flyer-view{position:fixed;inset:0;z-index:9996;background:rgba(0,0,0,.9);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;}
 #oot-flyer-view .fly-view{display:flex;flex-direction:column;align-items:center;gap:10px;max-width:100%;}
+#oot-flyer-view .fly-view-label{color:#fff;font-weight:700;font-size:14px;}
 #oot-flyer-view .fly-export{max-width:92vw;max-height:80vh;object-fit:contain;border-radius:8px;}
 #oot-flyer-view .onb-primary{width:auto;padding:11px 28px;margin:0;}
 #oot-flyer .fly-save,#oot-flyer .fly-send,#oot-flyer .fly-social,#oot-flyer .fly-open,#oot-flyer .fly-download,#oot-flyer .fly-image{min-height:46px;}
@@ -19205,6 +19206,7 @@ body.light #oot-flyer .fly-start span, body.light #oot-flyer .fly-edit-status{co
 .fly-fmt-note{font-size:11.5px;margin-top:4px;text-align:center;}
 #oot-flyer .fly-status{margin:2px 0 8px;}
 .fly-saved-note{margin-top:8px;font-size:12px;}
+#oot-flyer .fly-orig-actions{margin-top:8px;}
 #oot-flyer-import .fim-pick{display:flex;flex-direction:column;align-items:flex-start;gap:2px;cursor:pointer;}
 #oot-flyer-import .fim-types{margin-top:6px;font-size:12px;}
 #oot-flyer-import .fim-orient{margin-top:8px;font-size:12px;}
@@ -34821,7 +34823,9 @@ function _ootOpenBandFlyer(ev, opts){
         var nowText = window.OOT_BAND_FLYER.gigText(ev, det, _ootBandName(), venue);
         _ootFlyerRecordSource(ev, saved, nowText);
         _ootFly.review = _ootFlyerStale(saved, nowText, det.canceled);
-        if(_ootFly.review && _ootFly.review.length && !opts.viewOnly) _ootFly.view = 'edit';
+        // Original artwork carried over from the old app: always opens on that saved poster. The editor can't redraw
+        // it, so a changed gig never jumps into a new design; replacing it is an explicit choice (_ootFlyerReplaceOriginal).
+        if(_ootFly.review && _ootFly.review.length && !opts.viewOnly && !_ootFlyerIsOriginal(saved)) _ootFly.view = 'edit';
         _ootFly.viewOnly = !!opts.viewOnly;
       }
     } else {
@@ -34838,6 +34842,33 @@ function _ootOpenBandFlyer(ev, opts){
     }
     _ootFlyerDraw();
   }, function(err){ _ootBandWriteFailed(err, 'flyer'); });
+}
+/** A flyer whose saved image is the original artwork from the old app (migrated; no design here can redraw it). */
+function _ootFlyerIsOriginal(f){ return !!(f && f.design === 'r968' && f.export); }
+/** ⋮ → Earlier versions: each version this flyer replaced (the original artwork included), opened full screen. */
+function _ootFlyerEarlier(){
+  var F = _ootFly; if(!F || !F.saved) return;
+  var prev = (F.saved.previous || []).slice().reverse();
+  var col = _ootBandScopedCollection('flyers');
+  Promise.all(prev.map(function(p){ return col.doc(p.id).get().then(function(d){ return d.exists ? Object.assign({ _v: p.version }, d.data()) : null; }, function(){ return null; }); })).then(function(list){
+    list = list.filter(function(x){ return x && x.export; });
+    var ov = document.createElement('div'); ov.id = 'oot-flyer-earlier'; ov.className = 'oot-sheet-ov';
+    ov.innerHTML = '<div class="onb-card oot-sheet-card">' + _ootFlyerHead('EARLIER VERSIONS', (F.ev.title || 'Gig') + ' · ' + _ootFlyerShortDate(F.ev.date), 'fe-close') +
+      (list.length ? list.map(function(x, i){ return '<button type="button" class="songs-sheet-btn fly-earlier" data-i="' + i + '"><span style="flex:1;text-align:left">Version ' + x._v + (_ootFlyerIsOriginal(x) ? ' · original artwork' : '') + '</span></button>'; }).join('') : '<div class="onb-muted">No earlier versions.</div>') + '</div>';
+    document.body.appendChild(ov);
+    ov.querySelector('.fe-close').onclick = function(){ ov.remove(); };
+    ov.onclick = function(e){ if(e.target === ov) ov.remove(); };
+    ov.querySelectorAll('.fly-earlier').forEach(function(b){ b.onclick = function(){ var x = list[Number(b.getAttribute('data-i'))]; _ootFlyerOpenExport(x.export, 'Version ' + x._v + (_ootFlyerIsOriginal(x) ? ' · original artwork' : '')); }; });
+  });
+}
+/** Replacing original artwork: only after the bandleader says so, and the original stays as an earlier version. */
+function _ootFlyerReplaceOriginal(){
+  var F = _ootFly; if(!F) return;
+  appConfirm({
+    title: 'Replace the original artwork?',
+    message: 'This flyer is the original poster from the old app. A new design is made from the gig\'s details and becomes the flyer bandmates get once you save it.\nThe original is kept as an earlier version.',
+    okLabel: 'MAKE A NEW DESIGN', cancelLabel: 'KEEP THE ORIGINAL'
+  }).then(function(ok){ if(!ok || _ootFly !== F) return; F.replacingOriginal = true; F.view = 'edit'; _ootFlyerDraw(); });
 }
 /** A file shipped with the app (Out of Time's poster art), loaded once per editor. */
 function _ootFlyerLoadArt(src){
@@ -34900,18 +34931,22 @@ function _ootFlyerDraw(){
     var share = '<button type="button" class="oot-view-action fly-share" aria-label="Share flyer">⇧ Share</button>';
     // The saved version's confirmation sits with the header (never over the art); what it means goes under the art.
     ov.innerHTML = '<div class="onb-card oot-sheet-card fly-card">' + _ootFlyerHead('FLYER', sub, 'fly-close', share) +
-      '<div class="fly-status" role="status">✓ Saved' + (F.saved.version > 1 ? ' · version ' + F.saved.version : '') + (F.saved.approvedBy ? ' · by ' + _ootE(_ootRehName(F.saved.approvedBy)) : '') + (F.saved.design === 'finished' ? ' · your finished poster' : '') + '</div>' +
+      '<div class="fly-status" role="status">✓ Saved' + (F.saved.version > 1 ? ' · version ' + F.saved.version : '') + (F.saved.approvedBy ? ' · by ' + _ootE(_ootRehName(F.saved.approvedBy)) : '') + (F.saved.design === 'finished' ? ' · your finished poster' : '') + (_ootFlyerIsOriginal(F.saved) ? ' · original artwork' : '') + '</div>' +
       (F.viewOnly && F.review && F.review.length ? '<div class="fly-status fly-status-old">The gig has changed since this flyer was made (' + _ootE(_ootFlyerWhat(F.review)) + '). A bandleader can update it.</div>' : '') +
+      (!F.viewOnly && _ootFlyerIsOriginal(F.saved) && F.review && F.review.length ? '<div class="fly-status fly-status-old fly-orig-changed">The gig has changed since this poster was made:' + F.review.map(function(r){ return '<div class="fly-review-line">' + _ootE(String(r).replace(/ changed from /, ': ').replace(/ to /, ' → ')) + '</div>'; }).join('') + 'The original artwork stays until you choose to replace it.' +
+        '<div class="fly-orig-actions">' + _ootBtn('secondary', 'Make a new design…', 'fly-orig-replace') + '</div></div>' : '') +
       '<button type="button" class="fly-saved-tap" aria-label="Open the saved flyer full screen"><img class="fly-saved-img" alt="Saved flyer" src="' + F.saved.export + '"></button>' +
       '<div class="onb-muted fly-saved-note">This is the image bandmates get. Changing the band photo later won\'t change it.</div></div>';
     ov.querySelector('.fly-close').onclick = _ootFlyerClose;
     ov.querySelector('.fly-saved-tap').onclick = _ootFlyerOpenExport;
     ov.querySelector('.fly-share').onclick = _ootFlyerShareSheet;
+    var rep = ov.querySelector('.fly-orig-replace'); if(rep) rep.onclick = _ootFlyerReplaceOriginal;
     if(!F.viewOnly){
       var more = _ootPopKebab('Flyer options', function(btn){
         _ootPopMenu(btn, 'saved-flyer', [
-          { label: '✎ Edit flyer', cls: 'fly-edit', fn: function(){ F.view = 'edit'; _ootFlyerDraw(); } },
+          _ootFlyerIsOriginal(F.saved) ? { label: '✎ Make a new design…', cls: 'fly-edit', fn: _ootFlyerReplaceOriginal } : { label: '✎ Edit flyer', cls: 'fly-edit', fn: function(){ F.view = 'edit'; _ootFlyerDraw(); } },
           { label: 'View full screen', fn: _ootFlyerOpenExport },
+          (F.saved.previous || []).length ? { label: 'Earlier versions (' + F.saved.previous.length + ')', cls: 'fly-earlier-open', fn: _ootFlyerEarlier } : null,
           _ootFbPopItem()
         ]);
       });
@@ -35325,18 +35360,20 @@ function _ootFlyerImport(kind){
   };
 }
 /** Opens the actual saved export (the image bandmates get). */
-function _ootFlyerOpenExport(){
+function _ootFlyerOpenExport(src, label){
   var F = _ootFly; if(!F || !F.saved) return;
+  if(typeof src !== 'string') { src = F.saved.export; label = ''; }
   var ov = document.createElement('div');
   ov.id = 'oot-flyer-view';
-  ov.innerHTML = '<div class="fly-view"><img class="fly-export" alt="Saved flyer" src="' + F.saved.export + '"><button type="button" class="onb-primary fly-view-close">Close</button></div>';
+  ov.innerHTML = '<div class="fly-view">' + (label ? '<div class="fly-view-label">' + _ootE(label) + '</div>' : '') + '<img class="fly-export" alt="' + (label ? _ootE(label) : 'Saved flyer') + '" src="' + src + '"><button type="button" class="onb-primary fly-view-close">Close</button></div>';
   ov.onclick = function(e){ if(e.target === ov || e.target.classList.contains('fly-view-close')) ov.remove(); };
   document.body.appendChild(ov);
 }
 /** The saved poster as a file for a format: Story is the exact saved export; Feed and Print are drawn from the saved design. */
 function _ootFlyerExportBlob(fmt){
   var F = _ootFly;
-  if(fmt === 'phone') return fetch(F.saved.export).then(function(r){ return r.blob(); });
+  // Original artwork from the old app has no design here to redraw: every format, Print included, is that image.
+  if(fmt === 'phone' || _ootFlyerIsOriginal(F.saved)) return fetch(F.saved.export).then(function(r){ return r.blob(); });
   return _ootFlyerModel(fmt).then(function(model){
     if((gigDetails[String(F.ev.id)] || {}).canceled) model.stamp = 'CANCELED';
     var c = document.createElement('canvas');
@@ -35355,7 +35392,7 @@ function _ootFlyerShareSheet(){
   var canShareFiles = false;
   try { canShareFiles = !!(navigator.canShare && navigator.canShare({ files: [new File([new Blob(['x'], { type: 'image/jpeg' })], 'x.jpg', { type: 'image/jpeg' })] })); } catch(e){}
   ov.innerHTML = '<div class="onb-card oot-sheet-card fsh-card">' + _ootFlyerHead('SHARE FLYER', (F.ev.title || 'Gig') + ' · ' + _ootFlyerShortDate(F.ev.date), 'fsh-close') +
-    _ootFlyerFormatSeg('fsh-formats', 'fsh-format', 'phone') +
+    (_ootFlyerIsOriginal(F.saved) ? '<div class="onb-muted fsh-original">Original artwork — shared exactly as it was made.</div>' : _ootFlyerFormatSeg('fsh-formats', 'fsh-format', 'phone')) +
     '<div class="fsh-stage"><img class="fsh-preview" alt="The image that will be shared"></div>' +
     '<div class="fsh-dims onb-muted"></div>' +
     '<div class="fsh-actions">' +
@@ -35378,7 +35415,7 @@ function _ootFlyerShareSheet(){
   ov.onclick = function(e){ if(e.target === ov) ov.remove(); };
   var show = function(){
     var img = q('.fsh-preview');
-    _ootFlyerExportBlob(st.fmt).then(function(b){ var u = URL.createObjectURL(b); img.onload = function(){ q('.fsh-dims').textContent = FM[st.fmt].long + ' · ' + img.naturalWidth + '×' + img.naturalHeight; }; img.src = u; img.setAttribute('data-format', st.fmt); });
+    _ootFlyerExportBlob(st.fmt).then(function(b){ var u = URL.createObjectURL(b); img.onload = function(){ q('.fsh-dims').textContent = (_ootFlyerIsOriginal(F.saved) ? 'Original' : FM[st.fmt].long) + ' · ' + img.naturalWidth + '×' + img.naturalHeight; }; img.src = u; img.setAttribute('data-format', st.fmt); });
   };
   ov.querySelectorAll('.fsh-format').forEach(function(b){ b.onclick = function(){ st.fmt = b.getAttribute('data-format'); ov.querySelectorAll('.fsh-format').forEach(function(x){ x.setAttribute('aria-pressed', String(x === b)); }); show(); }; });
   q('.fsh-chat').onclick = function(){ ov.remove(); _ootFlyerSend(); };

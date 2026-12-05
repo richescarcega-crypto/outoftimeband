@@ -47,6 +47,9 @@ test('GC5 flyer review: only what is printed; load-in never flags the flyer', ()
   assert.deepEqual(G.flyerReasons(saved, { ...saved }), []);
   assert.deepEqual(G.flyerReasons(saved, { ...saved, time: 'Show 8:30 PM' }), ['Show time changed from 8:00 PM to 8:30 PM']);
   assert.deepEqual(G.flyerReasons(saved, { ...saved, address: '9 Side St, Port Fiction' }), ['Address changed from 1 Elm St, Port Fiction to 9 Side St, Port Fiction']);
+  // Capital letters and spacing alone are not a change (a migrated flyer typed "PIER HALL"; the gig says "Pier Hall").
+  assert.deepEqual(G.flyerReasons({ ...saved, venue: 'PIER  HALL' }, { ...saved, venue: 'Pier Hall' }), []);
+  assert.deepEqual(G.flyerReasons({ ...saved, venue: 'Pier Hall' }, { ...saved, venue: 'Pier Hall East' }).length, 1);
   assert.deepEqual(G.flyerReasons(saved, saved, true), ['The gig was canceled']);
 });
 test('GC6 default recipients: active non-guests except me', () => {
