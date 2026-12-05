@@ -2,6 +2,11 @@
 // the colour it is drawn in, measured against the pixels actually behind it. Runs in the page (page.evaluate).
 /** Every visible label on screen with the colour it is drawn in and the colour actually behind it. */
 export async function measure(page) {
+  // Let sliding banners and fading sheets finish first: the two screenshots must show the same frame.
+  await page.evaluate(() => Promise.race([
+    Promise.all(document.getAnimations().filter((a) => a.playState === 'running' && a.effect && isFinite(a.effect.getComputedTiming().endTime)).map((a) => a.finished.catch(() => {}))),
+    new Promise((r) => setTimeout(r, 2500)),
+  ])).catch(() => {});
   const items = await page.evaluate(() => {
     const out = [];
     const vw = innerWidth, vh = innerHeight;
@@ -32,7 +37,7 @@ export async function measure(page) {
       let op = 1; for (let a = el; a; a = a.parentElement) op *= parseFloat(getComputedStyle(a).opacity || '1');
       if (op < 0.05) continue;
       if (/text/.test(cs.backgroundClip || cs.webkitBackgroundClip || '')) continue;   // gradient text: judged by eye
-      seen.add(el);
+      seen.add(el); el.setAttribute('data-ctr', String(out.length));
       const fill = cs.webkitTextFillColor && cs.webkitTextFillColor !== cs.color ? cs.webkitTextFillColor : cs.color;
       const size = parseFloat(cs.fontSize), weight = parseInt(cs.fontWeight, 10) || 400;
       const id = (el.id ? '#' + el.id : '') + (typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : '');
@@ -52,6 +57,7 @@ export async function measure(page) {
       const pl = parseFloat(cs.paddingLeft) || 0, pt = parseFloat(cs.paddingTop) || 0, pb = parseFloat(cs.paddingBottom) || 0;
       const id = (el.id ? '#' + el.id : '') + (typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : '');
       const size = parseFloat(ph.fontSize || cs.fontSize);
+      el.setAttribute('data-ctr', String(out.length));
       out.push({ text: '[hint] ' + el.placeholder.slice(0, 50), sel: el.tagName.toLowerCase() + id, ctx: 'placeholder', color: ph.webkitTextFillColor && ph.webkitTextFillColor !== ph.color ? ph.webkitTextFillColor : ph.color, op, size, weight: parseInt(ph.fontWeight, 10) || 400, upper: false,
         box: { x: Math.max(0, r.left + pl), y: Math.max(0, r.top + pt), w: Math.max(8, Math.min(vw, r.right) - Math.max(0, r.left + pl) - pl), h: Math.max(8, r.height - pt - pb) } });
     }
@@ -68,17 +74,28 @@ export async function measure(page) {
       if (op < 0.05) continue;
       const pl = parseFloat(cs.paddingLeft) || 0, pt = parseFloat(cs.paddingTop) || 0, pb = parseFloat(cs.paddingBottom) || 0;
       const id = (el.id ? '#' + el.id : '') + (typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : '');
+      el.setAttribute('data-ctr', String(out.length));
       out.push({ text: '[typed] ' + String(val).slice(0, 50), sel: el.tagName.toLowerCase() + id, ctx: 'field', color: cs.webkitTextFillColor && cs.webkitTextFillColor !== cs.color ? cs.webkitTextFillColor : cs.color, op, size: parseFloat(cs.fontSize), weight: parseInt(cs.fontWeight, 10) || 400, upper: false,
         box: { x: Math.max(0, r.left + pl), y: Math.max(0, r.top + pt), w: Math.max(8, Math.min(vw, r.right) - Math.max(0, r.left + pl) - pl), h: Math.max(8, r.height - pt - pb) } });
     }
     return out;
   });
+  const at = (n) => page.evaluate((k) => Array.from({ length: k }, (_, i) => {
+    const e = document.querySelector('[data-ctr="' + i + '"]'); if (!e) return null;
+    const cs = getComputedStyle(e), r = e.getBoundingClientRect();
+    return cs.display === 'none' || cs.visibility === 'hidden' ? null : { top: r.top, left: r.left };
+  }), n);
+  const posA = await at(items.length);
   const shotA = await page.screenshot();
   await page.addStyleTag({ content: '*,*::before,*::after{color:transparent !important;-webkit-text-fill-color:transparent !important;text-shadow:none !important;caret-color:transparent !important;text-decoration-color:transparent !important}*::placeholder{color:transparent !important;-webkit-text-fill-color:transparent !important}' }).then((h) => h.evaluate((s) => { s.id = '__noText'; }));
   await page.waitForTimeout(120);
   const shotB = await page.screenshot();
   await page.evaluate(() => { const s = document.getElementById('__noText'); if (s) s.remove(); });
-  return { items, shotA, shotB };
+  // A label that left or moved between the two screenshots (a banner closing itself) can't be measured this time.
+  const posB = await at(items.length);
+  const still = posA.map((a, i) => !!(a && posB[i] && Math.abs(a.top - posB[i].top) < 2 && Math.abs(a.left - posB[i].left) < 2));
+  await page.evaluate(() => { for (const e of document.querySelectorAll('[data-ctr]')) e.removeAttribute('data-ctr'); });
+  return { items: items.filter((_, i) => still[i]), shotA, shotB };
 }
 
 /** Ratios computed in a blank page that decodes the background screenshot. */

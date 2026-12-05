@@ -70,6 +70,7 @@ const actions = (page) => page.evaluate(() => {
   const out = new Set();
   for (const e of document.querySelectorAll('button, a[href], [role="button"], select, input:not([type="hidden"]), textarea')) {
     if (!vis(e) || e.disabled) continue;
+    if (e.closest('#app-banner')) continue;   // a passing notification that closes itself on a timer, not part of the screen
     let hidden = false; for (let a = e; a; a = a.parentElement) { const s = getComputedStyle(a); if (s.display === 'none' || s.visibility === 'hidden') { hidden = true; break; } }
     if (hidden) continue;
     const w = words(e); if (w) out.add(w);

@@ -28369,7 +28369,8 @@ function showAppBanner(opts){
     var m = opts.member;
     avEl.style.background = richGrad(m.color || '#4a9eff');
     avEl.style.boxShadow = '0 0 14px '+(m.color||'#4a9eff')+'66, inset 0 -2px 6px rgba(0,0,0,.2)';
-    avEl.style.color = '#000';
+    // Initials in black on a light member colour, white on a dark one (a dark colour made black initials vanish).
+    avEl.style.color = _ootInkOn(m.color || '#4a9eff');
     avEl.style.fontSize = '12px';
     avEl.style.fontFamily = '"Russo One",sans-serif';
     avEl.textContent = m.av || '?';
@@ -32693,6 +32694,14 @@ function _ootPlaceHomeLogo(ls){
  * The radius (share of the image's width) of the largest circle about (cx, cy) — shares of width and height — whose rim
  * has no light pixels left from a white or checkerboard square: from r inwards, at most 6% in. null if it can't tell.
  */
+/** Black or white: whichever reads better on this colour (#rgb or #rrggbb). */
+function _ootInkOn(hex){
+  var h = String(hex || '').replace('#', ''); if(h.length === 3) h = h.replace(/(.)/g, '$1$1');
+  if(!/^[0-9a-f]{6}$/i.test(h)) return '#fff';
+  var lin = function(v){ v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+  var L = 0.2126 * lin(parseInt(h.slice(0, 2), 16)) + 0.7152 * lin(parseInt(h.slice(2, 4), 16)) + 0.0722 * lin(parseInt(h.slice(4, 6), 16));
+  return (L + 0.05) / 0.05 >= 1.05 / (L + 0.05) ? '#000' : '#fff';
+}
 function _ootCleanRadius(img, cx, cy, r){
   try {
     var w = 400, h = Math.max(1, Math.round(400 * img.naturalHeight / img.naturalWidth));
