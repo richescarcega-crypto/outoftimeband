@@ -1,0 +1,46 @@
+{
+ "items": [
+  {
+   "id": {
+    "videoId": "demoEgypt01"
+   },
+   "snippet": {
+    "title": "The Bangles - Walk Like an Egyptian (Official Video)",
+    "channelTitle": "DemoBanglesVEVO",
+    "thumbnails": {
+     "medium": {
+      "url": "https://i.ytimg.com/vi/demoEgypt01/mqdefault.jpg"
+     }
+    }
+   }
+  },
+  {
+   "id": {
+    "videoId": "demoEgypt02"
+   },
+   "snippet": {
+    "title": "Walk Like an Egyptian",
+    "channelTitle": "The Bangles - Topic",
+    "thumbnails": {
+     "medium": {
+      "url": "https://i.ytimg.com/vi/demoEgypt02/mqdefault.jpg"
+     }
+    }
+   }
+  },
+  {
+   "id": {
+    "videoId": "demoEgypt03"
+   },
+   "snippet": {
+    "title": "The Bangles - Walk Like an Egyptian (Live 1986)",
+    "channelTitle": "Demo Concert Archive",
+    "thumbnails": {
+     "medium": {
+      "url": "https://i.ytimg.com/vi/demoEgypt03/mqdefault.jpg"
+     }
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,141 @@
+{
+ "recordings": [
+  {
+   "id": "demo-rec-album",
+   "score": 100,
+   "title": "Walk Like an Egyptian",
+   "length": 204000,
+   "artist-credit": [
+    {
+     "name": "The Bangles",
+     "artist": {
+      "name": "The Bangles"
+     }
+    }
+   ],
+   "releases": [
+    {
+     "title": "Different Light",
+     "status": "Official",
+     "date": "1986-03-03",
+     "release-group": {
+      "primary-type": "Album",
+      "secondary-types": []
+     }
+    },
+    {
+     "title": "Greatest Hits",
+     "status": "Official",
+     "date": "1990",
+     "release-group": {
+      "primary-type": "Album",
+      "secondary-types": [
+       "Compilation"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "demo-rec-single",
+   "score": 100,
+   "title": "Walk Like an Egyptian",
+   "length": 205000,
+   "artist-credit": [
+    {
+     "name": "The Bangles",
+     "artist": {
+      "name": "The Bangles"
+     }
+    }
+   ],
+   "releases": [
+    {
+     "title": "Walk Like an Egyptian",
+     "status": "Official",
+     "date": "1986-09",
+     "release-group": {
+      "primary-type": "Single",
+      "secondary-types": []
+     }
+    }
+   ]
+  },
+  {
+   "id": "demo-rec-extended",
+   "score": 98,
+   "title": "Walk Like an Egyptian",
+   "disambiguation": "extended dance mix",
+   "length": 334000,
+   "artist-credit": [
+    {
+     "name": "The Bangles",
+     "artist": {
+      "name": "The Bangles"
+     }
+    }
+   ],
+   "releases": [
+    {
+     "title": "Walk Like an Egyptian",
+     "status": "Official",
+     "date": "1986-09",
+     "release-group": {
+      "primary-type": "Single",
+      "secondary-types": []
+     }
+    }
+   ]
+  },
+  {
+   "id": "demo-rec-live",
+   "score": 97,
+   "title": "Walk Like an Egyptian",
+   "disambiguation": "live, 1986-12-31",
+   "length": 242000,
+   "artist-credit": [
+    {
+     "name": "The Bangles",
+     "artist": {
+      "name": "The Bangles"
+     }
+    }
+   ],
+   "releases": [
+    {
+     "title": "Live at the Demo",
+     "status": "Official",
+     "date": "1987",
+     "release-group": {
+      "primary-type": "Album",
+      "secondary-types": [
+       "Live"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "demo-rec-cover",
+   "score": 90,
+   "title": "Walk Like an Egyptian",
+   "length": 210000,
+   "artist-credit": [
+    {
+     "name": "Demo Cover Band"
+    }
+   ],
+   "releases": [
+    {
+     "title": "Covers",
+     "status": "Official",
+     "date": "2004",
+     "release-group": {
+      "primary-type": "Album",
+      "secondary-types": []
+     }
+    }
+   ]
+  }
+ ]
+}

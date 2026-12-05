@@ -1,0 +1,1 @@
+Demo stand-ins for the song lookup (LOOK-1): made-up answers in each provider's response format for "Walk Like an Egyptian" by The Bangles. Video ids, lengths, BPM and the lyrics address are demo values, not looked up.

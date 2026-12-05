@@ -1,0 +1,12 @@
+{
+ "id": "demo-rec-album",
+ "relations": [
+  {
+   "type": "performance",
+   "work": {
+    "id": "demo-work-egypt",
+    "title": "Walk Like an Egyptian"
+   }
+  }
+ ]
+}

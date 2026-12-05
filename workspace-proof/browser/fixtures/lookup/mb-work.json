@@ -1,0 +1,11 @@
+{
+ "id": "demo-work-egypt",
+ "relations": [
+  {
+   "type": "lyrics",
+   "url": {
+    "resource": "https://genius.com/The-bangles-walk-like-an-egyptian-lyrics"
+   }
+  }
+ ]
+}

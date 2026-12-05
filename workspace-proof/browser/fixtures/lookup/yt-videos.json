@@ -1,0 +1,22 @@
+{
+ "items": [
+  {
+   "id": "demoEgypt01",
+   "contentDetails": {
+    "duration": "PT3M31S"
+   }
+  },
+  {
+   "id": "demoEgypt02",
+   "contentDetails": {
+    "duration": "PT3M24S"
+   }
+  },
+  {
+   "id": "demoEgypt03",
+   "contentDetails": {
+    "duration": "PT4M2S"
+   }
+  }
+ ]
+}
