@@ -32,6 +32,15 @@ function replaceOnce(html, search, replacement, label) {
 }
 
 /** The commit the build is made from, and whether app files differ from it. */
+/** Tracked files whose names differ only in capital letters: Windows and macOS keep only one of each pair, so a
+ *  checkout there always looks modified and the published copy can lose an image. */
+export function caseCollisions(root = ROOT) {
+  const files = execFileSync('git', ['-C', root, 'ls-files'], { encoding: 'utf8' }).split('\n').filter(Boolean);
+  const seen = new Map(), out = [];
+  for (const f of files) { const k = f.toLowerCase(); if (seen.has(k)) out.push(seen.get(k) + ' / ' + f); else seen.set(k, f); }
+  return out;
+}
+
 export function buildCommit(root = ROOT) {
   const sha = execFileSync('git', ['-C', root, 'rev-parse', '--short=7', 'HEAD'], { encoding: 'utf8' }).trim();
   const dirty = execFileSync('git', ['-C', root, 'status', '--porcelain', '--', '.', ':!docs', ':!workspace-proof', ':!staging', ':!production', ':!tests', ':!functions'], { encoding: 'utf8' }).trim();
@@ -67,6 +76,8 @@ export function transformLive(src, { version, emulators = null, ytKey = '', ootB
 }
 
 export function buildLive({ out = path.join(__dirname, 'dist'), emulators = null, allowDirty = false } = {}) {
+  const clash = caseCollisions();
+  if (clash.length) throw new Error('files whose names differ only in capital letters (Windows keeps only one of each): ' + clash.join(', '));
   const { sha, dirty } = buildCommit();
   if (dirty && !allowDirty) throw new Error('uncommitted changes to the app — commit first, so the published page is a known version:\n' + dirty);
   // Optional, gitignored: production/youtube.json { "searchKey": "…" } (a key restricted to the YouTube Data API and the

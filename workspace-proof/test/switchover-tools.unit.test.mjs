@@ -93,3 +93,14 @@ test('SW-U4 the page to publish: live config kept, sign-in library, accounts on,
   assert.throws(() => transformLive(src.replace(LIVE_PROJECT, 'oot-staging'), { version: 'abc1234' }), /live project/);
   assert.throws(() => transformLive(src, { version: 'abc1234', emulators: { projectId: 'outoftimeband-27c19', firestorePort: 1, authPort: 2 } }), /demo-/);
 });
+
+test('no two tracked files differ only in capital letters (a Windows checkout would always look modified and the preview build would refuse)', async () => {
+  const { caseCollisions } = await import('../../production/build-live.mjs');
+  assert.deepEqual(caseCollisions(), []);
+  // And it catches one: a throwaway repository with Band.png and band.png.
+  const { execFileSync } = await import('node:child_process');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'oot-case-'));
+  const g = (...a) => execFileSync('git', ['-C', dir, ...a], { encoding: 'utf8' });
+  g('init', '-q'); fs.writeFileSync(path.join(dir, 'Band.png'), 'a'); fs.writeFileSync(path.join(dir, 'band.png'), 'b'); g('add', '.');
+  assert.deepEqual(caseCollisions(dir), ['Band.png / band.png']);
+});
