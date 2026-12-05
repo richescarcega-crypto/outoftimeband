@@ -1742,3 +1742,87 @@ describe('R24 starting a band needs approval; an account that wasn\'t invited se
     assert.equal(await count('bands'), bands, 'no extra band');
   });
 });
+
+describe('R25 the Beta Dashboard and platform administration are Rich\'s alone; a beta band owner manages only their own band', () => {
+  const SETUP = require('../../js/oot-band-setup.js');
+  const RICH = { uid: 'uid-rich-admin' };
+  const OWNER = MEMBERS.vsOwner, MEMBER = MEMBERS.nlMemberA, VS = MEMBERS.vsMember;
+  async function setup() {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await db.doc('betaAdmins/' + RICH.uid).set({ note: 'console' });   // made in the Firebase console
+      for (const [b, name] of [[NEON, 'Neon Lanterns'], [VELVET, 'Velvet Static']]) await db.doc('betaBands/' + b).set({ name, addedAt: 1, addedBy: RICH.uid });
+      for (const m of [MEMBER, VS, OWNER]) {
+        await db.doc('betaParticipants/' + m.uid).set({ state: 'in', notice: 2, at: new Date(), everIn: true });
+        await db.doc('betaActivity/' + m.uid + '/log/abcdef1234-a0001').set({ k: 'a', n: 'app.opened', sc: 'home', b: m.bandId, sid: 'abcdef1234', ct: 1, at: new Date() });
+      }
+      await db.doc('betaFeedback/fbneonaaaaaa01').set({ uid: MEMBER.uid, b: NEON, text: 'Neon feedback', createdAt: 1 });
+      await db.doc('betaFeedback/fbvelvetaaaa01').set({ uid: VS.uid, b: VELVET, text: 'Velvet feedback', createdAt: 1 });
+      await db.doc(paths.band(NEON) + '/invites/tok-cccccccccccccccccccccc').set({ bandId: NEON, status: 'active', forName: 'Jo', createdAt: 1, expiresAt: Date.now() + 86400000, role: 'member' });
+    });
+  }
+  // Everything the Beta Dashboard reads, plus the platform switches (approvals, administrators, which bands are in the beta).
+  const dashboardReads = (db) => [
+    ['all beta bands', () => db.collection('betaBands').get()],
+    ['another band\'s beta record', () => db.doc('betaBands/' + NEON).get()],
+    ['a Neon musician\'s beta answer', () => db.doc('betaParticipants/' + MEMBER.uid).get()],
+    ['a Velvet musician\'s beta answer', () => db.doc('betaParticipants/' + VS.uid).get()],
+    ['all beta answers', () => db.collection('betaParticipants').get()],
+    ['a Neon musician\'s usage', () => db.collection('betaActivity/' + MEMBER.uid + '/log').get()],
+    ['a Velvet musician\'s usage', () => db.collection('betaActivity/' + VS.uid + '/log').get()],
+    ['all feedback', () => db.collection('betaFeedback').get()],
+    ['Neon\'s feedback', () => db.doc('betaFeedback/fbneonaaaaaa01').get()],
+    ['Neon\'s roster (memberships)', () => db.collection(paths.band(NEON) + '/memberships').get()],
+    ['Neon\'s invitations', () => db.collection(paths.band(NEON) + '/invites').get()],
+    ['the administrator list', () => db.collection('betaAdmins').get()],
+    ['Rich\'s administrator record', () => db.doc('betaAdmins/' + RICH.uid).get()],
+    ['the band-start approvals', () => db.collection('bandStarters').get()]
+  ];
+  const platformWrites = (db, uid) => [
+    ['make itself an administrator', () => db.doc('betaAdmins/' + uid).set({ note: 'me' })],
+    ['approve itself to start bands', () => db.doc('bandStarters/' + uid).set({ note: 'me' })],
+    ['approve someone else', () => db.doc('bandStarters/uid-someone').set({ note: 'x' })],
+    ['add a band to the beta', () => db.doc('betaBands/some-band').set({ name: 'X', addedAt: 1, addedBy: uid })],
+    ['remove another band from the beta', () => db.doc('betaBands/' + NEON).update({ removed: true, removedAt: 1 })],
+    ['end its own band\'s beta', () => db.doc('betaBands/' + VELVET).update({ removed: true, removedAt: 1 })],
+    ['revoke another musician', () => db.doc('betaParticipants/' + VS.uid).update({ state: 'revoked' })],
+    ['read-and-mark feedback', () => db.doc('betaFeedback/fbvelvetaaaa01').update({ status: 'seen' })]
+  ];
+
+  test('R25.1 Rich (beta administrator) reads everything the dashboard shows', async () => {
+    await setup();
+    for (const [what, p] of dashboardReads(dbAs(RICH)).filter(([w]) => !/administrator list|band-start approvals/.test(w))) await assertSucceeds(p(), 'Rich reads ' + what);
+  });
+
+  test('R25.2 another beta band\'s owner and an ordinary member get none of it, and change no platform setting', async () => {
+    await setup();
+    for (const [who, m] of [['Velvet\'s owner', OWNER], ['a Neon member', MEMBER]]) {
+      for (const [what, p] of dashboardReads(dbAs(m))) {
+        // Allowed and expected: a musician reads their own beta answer and their own band's beta record.
+        if ((what === 'a Neon musician\'s beta answer' || what === 'a Neon musician\'s usage') && m === MEMBER) continue;
+        if (what === 'another band\'s beta record' && m === MEMBER) continue;   // Neon is MEMBER's own band
+        if (what === 'Neon\'s feedback' && m === MEMBER) continue;              // MEMBER wrote it
+        await assertFails(p(), who + ' must not read ' + what);
+      }
+      for (const [what, p] of platformWrites(dbAs(m), m.uid)) await assertFails(p(), who + ' must not ' + what);
+    }
+    // The Velvet owner can't read their own musician's usage or beta answer either: monitoring is Rich's.
+    await assertFails(dbAs(OWNER).collection('betaActivity/' + VS.uid + '/log').get());
+    await assertFails(dbAs(OWNER).doc('betaParticipants/' + VS.uid).get());
+    await assertFails(dbAs(OWNER).doc('betaFeedback/fbvelvetaaaa01').get(), 'not even feedback from their own band');
+  });
+
+  test('R25.3 the beta band owner still manages their own musicians', async () => {
+    await setup();
+    const db = dbAs(OWNER);
+    await assertSucceeds(db.collection(paths.band(VELVET) + '/memberships').get(), 'their own roster');
+    const inv = await SETUP.createInvite(db, { bandId: VELVET, bandName: 'Velvet Static', inviterName: OWNER.displayName, memberId: OWNER.memberId, href: 'https://example.test/', forName: 'New drummer' });
+    assert.ok(inv && inv.token, 'invites a musician');
+    await assertSucceeds(db.collection(paths.band(VELVET) + '/invites').get(), 'sees their invitations');
+    await SETUP.revokeInvite(db, VELVET, inv.token, OWNER.memberId);
+    await assertSucceeds(db.doc(paths.band(VELVET) + '/memberships/' + VS.uid).update({ role: 'admin' }), 'changes a bandmate\'s role');
+    await assertSucceeds(db.doc(paths.band(VELVET) + '/memberships/' + VS.uid).update({ role: 'member' }));
+    await assertSucceeds(db.doc('betaBands/' + VELVET).get(), 'sees that their band is in the beta');
+    await assertFails(db.collection(paths.band(NEON) + '/memberships').get(), 'but not another band\'s roster');
+  });
+});
