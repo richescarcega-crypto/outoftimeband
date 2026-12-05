@@ -34916,7 +34916,7 @@ function _ootFlyerDraw(){
         ]);
       });
       ov.querySelector('.fly-close').before(more);
-    } else if(_ootFbOn()){
+    } else if(_ootFbOnNow()){
       ov.querySelector('.fly-close').before(_ootPopKebab('Flyer options', function(btn){ _ootPopMenu(btn, 'saved-flyer', [_ootFbPopItem()]); }));
     }
     return;
@@ -34949,7 +34949,7 @@ function _ootFlyerDraw(){
     '</div>';
   var q = function(s){ return ov.querySelector(s); };
   q('.fly-close').onclick = _ootFlyerClose;
-  if(_ootFbOn()) q('.fly-close').before(_ootPopKebab('Flyer options', function(btn){ _ootPopMenu(btn, 'flyer-editor', [_ootFbPopItem()]); }));
+  if(_ootFbOnNow()) q('.fly-close').before(_ootPopKebab('Flyer options', function(btn){ _ootPopMenu(btn, 'flyer-editor', [_ootFbPopItem()]); }));
   ov.querySelectorAll('.fly-format').forEach(function(b){ b.onclick = function(){ F.format = b.getAttribute('data-format'); _ootFlyerDraw(); }; });
   ov.querySelectorAll('.fly-start').forEach(function(b){ b.onclick = function(){ _ootFlyerStart(b.getAttribute('data-start')); }; });
   ov.querySelectorAll('.fly-tool').forEach(function(b){ b.onclick = function(){ _ootFlyerPanel(b.getAttribute('data-tool')); }; });
@@ -39810,7 +39810,7 @@ function _ootOpenCalMore(btn){
   var ready = _ootProposalActions().confirm.length;
   items.push({ k:'proposals', ico:'☰', t:'Rehearsal proposals', due: ready, sub: (ready ? ready + ' ready to confirm · ' : '') + (open ? open + ' open · history' : 'None open · history'), fn: _ootOpenProposals });
   items.push({ k:'share', ico:OOT_ICON.share, t:'Share band schedule', fn: _ootOpenSchedShare });
-  if(_ootFbOn()) items.push({ k:'feedback', ico:'💬', t:_ootFbEntryLabel(), fn: function(){ _ootFbOpen(); } });
+  if(_ootFbOnNow()) items.push({ k:'feedback', ico:'💬', t:_ootFbEntryLabel(), fn: function(){ _ootFbOpen(); } });
   items.forEach(function(it){
     var b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.setAttribute('data-k', it.k);
     // An icon with every label, as in every other menu.
@@ -49268,19 +49268,21 @@ function _ootBetaNotice(){
 var OOT_APP_BUILD = window.OOT_APP_BUILD = 'band-2026-12-04.1';
 var _ootFb = { key: '', uid: '', band: '', mine: [], unsub: null, view: 'send', form: null, state: {}, toldAt: 0, shot: '' };
 function _ootFbOn(){ try { return !!(_ootIsBandMode() && OOT_ONB.user && _ootBetaRun.inBeta && _ootBetaRun.key && window.OOT_BETA_FEEDBACK); } catch(e){ return false; } }
+/** The same, after first catching up with the band showing now (a menu opened in the first half-second after joining). */
+function _ootFbOnNow(){ try { _ootBetaTick(); } catch(e){} return _ootFbOn(); }
 function _ootFbSeenKey(){ return 'oot-fb-seen:' + _ootFb.uid; }
 function _ootFbUpdates(){ try { return window.OOT_BETA_FEEDBACK.updates(_ootFb.mine, Number(_ootBetaLocal().getItem(_ootFbSeenKey())) || 0); } catch(e){ return []; } }
 function _ootFbEntryLabel(){ var n = _ootFbUpdates().length; return 'Send feedback' + (n ? ' · ' + n + ' update' + (n === 1 ? '' : 's') : ''); }
 /** The one compact entry, at the foot of each tab's ⋮ sheet. */
 function _ootFbSheetEntry(sheet, closeFn){
-  if(!_ootFbOn()) return;
+  if(!_ootFbOnNow()) return;
   var b = document.createElement('button'); b.type = 'button'; b.className = 'songs-sheet-btn oot-fb-entry';
   b.innerHTML = '<span class="songs-sheet-btn-icon">💬</span><span style="flex:1;"><span class="songs-sheet-btn-label">' + _ootE(_ootFbEntryLabel()) + '</span></span>';
   b.onclick = function(e){ e.stopPropagation(); try { closeFn(); } catch(x){} setTimeout(_ootFbOpen, 0); };
   sheet.appendChild(b);
 }
 /** The same entry in the small ⋮ menus (Add Song, Song details, the flyer, Chat). */
-function _ootFbPopItem(){ return _ootFbOn() ? { label: '💬 ' + _ootFbEntryLabel(), cls: 'oot-fb-entry', fn: _ootFbOpen } : null; }
+function _ootFbPopItem(){ return _ootFbOnNow() ? { label: '💬 ' + _ootFbEntryLabel(), cls: 'oot-fb-entry', fn: _ootFbOpen } : null; }
 function toggleChatMenu(ev){ if(ev) ev.stopPropagation(); var b = document.getElementById('chat-menu-btn'); if(b) _ootPopMenu(b, 'chat', [_ootFbPopItem()]); }
 /** Where the tester is: the screen or workflow name only (never what is on it). */
 function _ootFbWhereNow(){
@@ -49863,7 +49865,7 @@ function _ootSongEditorMode(mode){
   var add = mode === 'add';
   var sv = document.getElementById('si-save-btn'); if(sv){ sv.textContent = 'Save'; sv.setAttribute('aria-label', add ? 'Save new song' : 'Save changes to this song'); }
   var canDelete = !add && (!_ootIsBandMode() || _ootIsBandAdmin());   // Delete song… is the owners' and admins'
-  var more = document.getElementById('si-more'); if(more) more.hidden = !(canDelete || _ootFbOn());
+  var more = document.getElementById('si-more'); if(more) more.hidden = !(canDelete || _ootFbOnNow());
   var lbl = document.getElementById('si-edit-label'); if(lbl) lbl.textContent = add ? 'SONG DETAILS' : 'EDIT DETAILS';
 }
 function _ootSongMore(btn){
@@ -50503,7 +50505,7 @@ function toggleHomeMenu(ev){
       function(){ _ootOnbCreate(); }));
   }
   // Beta bands: Send feedback, at the foot of every ⋮ menu (here just above Sign Out, which stays last).
-  if(_ootFbOn()){ var fbItem = mk(_ootFbEntryLabel(), '<span aria-hidden="true" style="font-size:13px">💬</span>', function(){ _ootFbOpen(); }, {divider:true}); fbItem.classList.add('oot-fb-entry'); pop.appendChild(fbItem); }
+  if(_ootFbOnNow()){ var fbItem = mk(_ootFbEntryLabel(), '<span aria-hidden="true" style="font-size:13px">💬</span>', function(){ _ootFbOpen(); }, {divider:true}); fbItem.classList.add('oot-fb-entry'); pop.appendChild(fbItem); }
   // r48: Sign Out (destructive — gets red color and divider above)
   pop.appendChild(mk("Sign Out",
     '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#ff8a99" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>',
