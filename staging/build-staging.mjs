@@ -44,6 +44,13 @@ const YT_KEY = (() => {
   const k = String(JSON.parse(fs.readFileSync(p, 'utf8')).searchKey || '').trim();
   return /^[A-Za-z0-9_-]{20,60}$/.test(k) ? k : '';
 })();
+// GetSongBPM key (optional, gitignored): staging/bpm.json { "apiKey": "…" }. BPM in the song lookup; without it, left blank.
+const BPM_KEY = (() => {
+  const p = path.join(__dirname, 'bpm.json');
+  if (!fs.existsSync(p)) return '';
+  const k = String(JSON.parse(fs.readFileSync(p, 'utf8')).apiKey || '').trim();
+  return /^[A-Za-z0-9_-]{16,80}$/.test(k) ? k : '';
+})();
 function fail(msg) { console.error('staging build: ' + msg); process.exit(1); }
 function replaceOnce(html, search, replacement, label) {
   const n = html.split(search).length - 1;
@@ -90,6 +97,7 @@ html = replaceOnce(html, 'var db = firebase.firestore();', [
   // Song suggestions' YouTube search (optional): staging/youtube.json { "searchKey": "<YouTube Data API key>" }.
   // Without it, pasting a link still works and Find says search isn't set up.
   YT_KEY ? 'window.OOT_YT_SEARCH_KEY = ' + JSON.stringify(YT_KEY) + ';' : '',
+  BPM_KEY ? 'window.OOT_BPM_KEY = ' + JSON.stringify(BPM_KEY) + ';' : '',
   EMU ? `db.useEmulator('127.0.0.1', ${Number(opt('--firestore-port', 8085))}); firebase.auth().useEmulator('http://127.0.0.1:${Number(opt('--auth-port', 9099))}', { disableWarnings: true });` : ''
 ].join('\n'), 'Firestore init line');
 

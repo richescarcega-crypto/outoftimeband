@@ -49,7 +49,7 @@ export function buildCommit(root = ROOT) {
 }
 
 /** Pure: the published page from index.html. */
-export function transformLive(src, { version, emulators = null, ytKey = '', ootBandIds = [] } = {}) {
+export function transformLive(src, { version, emulators = null, ytKey = '', bpmKey = '', ootBandIds = [] } = {}) {
   if (!/^[0-9a-f]{7,40}$/.test(version || '')) throw new Error('version must be a commit id');
   let html = src;
   const cfgAt = html.indexOf('const firebaseConfig = {'), cfg = html.slice(cfgAt, html.indexOf('};', cfgAt));
@@ -63,6 +63,7 @@ export function transformLive(src, { version, emulators = null, ytKey = '', ootB
     // Out of Time's own band (production/oot-band.json): offered its original logo, tagline and poster art. By band ID only.
     ootBandIds.length ? 'window.OOT_R968_BAND_IDS = ' + JSON.stringify(ootBandIds) + '; // production/oot-band.json' : '',
     ytKey ? 'window.OOT_YT_SEARCH_KEY = ' + JSON.stringify(ytKey) + '; // Song suggestions search (production/youtube.json)' : '',
+    bpmKey ? 'window.OOT_BPM_KEY = ' + JSON.stringify(bpmKey) + '; // Song lookup tempos, GetSongBPM (production/bpm.json)' : '',
     emulators ? `db.useEmulator('127.0.0.1', ${Number(emulators.firestorePort)}); firebase.auth().useEmulator('http://127.0.0.1:${Number(emulators.authPort)}', { disableWarnings: true }); // TEST BUILD ONLY` : ''
   ].filter(Boolean).join('\n'), 'Firestore init line');
   let stamped = 0;
@@ -86,11 +87,16 @@ export function buildLive({ out = path.join(__dirname, 'dist'), emulators = null
   const ytFile = path.join(__dirname, 'youtube.json');
   const ytKey = !emulators && fs.existsSync(ytFile) ? String(JSON.parse(fs.readFileSync(ytFile, 'utf8')).searchKey || '').trim() : '';
   if (ytKey && !/^[A-Za-z0-9_-]{20,60}$/.test(ytKey)) throw new Error('production/youtube.json: searchKey doesn\'t look like an API key');
+  // Optional, gitignored: production/bpm.json { "apiKey": "…" } (GetSongBPM, free; BPM in the song lookup). Without it, BPM
+  // is left for the band to type. The key is visible in the page and can't be limited to our address (docs/audit/2026-11-29-app-audit/song-lookup-providers.md).
+  const bpmFile = path.join(__dirname, 'bpm.json');
+  const bpmKey = !emulators && fs.existsSync(bpmFile) ? String(JSON.parse(fs.readFileSync(bpmFile, 'utf8')).apiKey || '').trim() : '';
+  if (bpmKey && !/^[A-Za-z0-9_-]{16,80}$/.test(bpmKey)) throw new Error('production/bpm.json: apiKey doesn\'t look like an API key');
   // Optional, gitignored: production/oot-band.json { "r968BandIds": ["<the live band's ID>"] } (SWITCHOVER.md, before the day step 4).
   const ootFile = path.join(__dirname, 'oot-band.json');
   const ootBandIds = !emulators && fs.existsSync(ootFile) ? (JSON.parse(fs.readFileSync(ootFile, 'utf8')).r968BandIds || []).map(String) : [];
   for (const id of ootBandIds) if (!/^[A-Za-z0-9_-]{4,64}$/.test(id)) throw new Error('production/oot-band.json: "' + id + '" doesn\'t look like a band ID');
-  const { html, stamped } = transformLive(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), { version: sha, emulators, ytKey, ootBandIds });
+  const { html, stamped } = transformLive(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), { version: sha, emulators, ytKey, bpmKey, ootBandIds });
   fs.rmSync(out, { recursive: true, force: true });
   fs.mkdirSync(out, { recursive: true });
   for (const name of fs.readdirSync(ROOT)) {

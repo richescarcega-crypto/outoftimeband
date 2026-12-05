@@ -804,7 +804,13 @@ service cloud.firestore {
       match /suggestions/{sid} {
         allow read: if activeMember(bandId);
         allow create: if hasRole(bandId, ['owner', 'admin', 'member'])
-          && request.resource.data.keys().hasOnly(['title', 'artist', 'note', 'ref', 'by', 'byName', 'createdAt', 'yes', 'no', 'status', 'videoId', 'refTitle', 'refChannel', 'version'])
+          && request.resource.data.keys().hasOnly(['title', 'artist', 'note', 'ref', 'by', 'byName', 'createdAt', 'yes', 'no', 'status', 'videoId', 'refTitle', 'refChannel', 'version', 'dur', 'bpm', 'lyrics', 'ytLen', 'src'])
+          // The song lookup's details (LOOK-1): a length, a tempo, an https lyrics page, the video's runtime, their sources.
+          && (!('dur' in request.resource.data) || (request.resource.data.dur is string && request.resource.data.dur.matches('^[0-9]{1,3}:[0-5][0-9]$')))
+          && (!('ytLen' in request.resource.data) || (request.resource.data.ytLen is string && request.resource.data.ytLen.matches('^[0-9]{1,3}:[0-5][0-9]$')))
+          && (!('bpm' in request.resource.data) || (request.resource.data.bpm is int && request.resource.data.bpm >= 20 && request.resource.data.bpm <= 400))
+          && (!('lyrics' in request.resource.data) || (request.resource.data.lyrics is string && request.resource.data.lyrics.size() <= 500 && request.resource.data.lyrics.matches('^https://[^ ]+$')))
+          && (!('src' in request.resource.data) || (request.resource.data.src is map && request.resource.data.src.keys().hasOnly(['title', 'artist', 'dur', 'bpm', 'lyrics'])))
           && (!('videoId' in request.resource.data) || request.resource.data.videoId.matches('^[A-Za-z0-9_-]{11}$'))
           && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 120
           && request.resource.data.by == myMemberId(bandId)

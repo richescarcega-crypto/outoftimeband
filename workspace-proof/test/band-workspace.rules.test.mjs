@@ -1359,6 +1359,16 @@ describe('R20 song suggestions, votes and announcements', () => {
     await assertFails(accept(ADMIN), 'a second accept (another leader at the same time, or a second tap)');
     await assertFails(dbAs(B).doc(P(NEON, 'suggestions/s1')).update({ yes: [A.memberId, B.memberId] }), 'no votes after it\'s decided');
   });
+  test('R20.5 a suggestion carries the looked-up details (length, BPM, https lyrics page, video runtime, sources); malformed ones are refused', async () => {
+    const det = { dur: '3:24', bpm: 103, lyrics: 'https://lyrics.example.test/walk-like-an-egyptian', ytLen: '3:31', src: { dur: 'MusicBrainz', bpm: 'GetSongBPM' } };
+    await assertSucceeds(dbAs(A).doc(P(NEON, 'suggestions/d1')).set({ ...sug(A), ...det }));
+    await assertFails(dbAs(A).doc(P(NEON, 'suggestions/d2')).set({ ...sug(A), dur: '3 min' }), 'length as m:ss');
+    await assertFails(dbAs(A).doc(P(NEON, 'suggestions/d3')).set({ ...sug(A), bpm: '103' }), 'BPM a number');
+    await assertFails(dbAs(A).doc(P(NEON, 'suggestions/d4')).set({ ...sug(A), bpm: 9000 }), 'BPM in range');
+    await assertFails(dbAs(A).doc(P(NEON, 'suggestions/d5')).set({ ...sug(A), lyrics: 'javascript:alert(1)' }), 'lyrics an https page');
+    await assertFails(dbAs(A).doc(P(NEON, 'suggestions/d6')).set({ ...sug(A), src: { owner: 'x' } }), 'sources only for the details');
+    await assertFails(dbAs(A).doc(P(NEON, 'suggestions/d7')).set({ ...sug(A), extra: 1 }), 'nothing else');
+  });
   test('R20.4 announcements: leaders post; each musician dismisses only for themselves; leaders take one down', async () => {
     const ann = { text: 'New merch shirts arrive next week', by: OWNER.memberId, byName: OWNER.displayName, createdAt: 1, dismissedBy: [], active: true };
     await assertFails(dbAs(A).doc(P(NEON, 'announcements/a1')).set({ ...ann, by: A.memberId }), 'musicians don\'t post');
