@@ -19782,6 +19782,35 @@ body.light #sc-cal .dhdr{color:#6b4d00 !important;}
 #oot-help .hlp-k{font-family:'Russo One',sans-serif;font-size:11px;letter-spacing:2px;color:#ffd84a;margin:14px 2px 8px;}
 #oot-help .hlp-ptitle{color:#e8f0ff;font-size:14px;margin:10px 2px;}
 #oot-help .hlp-video{width:100%;border-radius:10px;background:#000;max-height:70vh;}
+#oot-help .hlp-jump{display:block;width:100%;text-align:left;background:transparent;border:0;color:#cfe0ff;font-size:14px;padding:4px 4px 12px;cursor:pointer;}
+#oot-help .hlp-jump b{color:#ffd84a;}
+#oot-help .hlp-topic{border-top:1px solid rgba(143,194,255,.25);}
+#oot-help .hlp-topic:last-child{border-bottom:1px solid rgba(143,194,255,.25);}
+#oot-help .hlp-tbtn{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;background:transparent;border:0;color:#e8f0ff;text-align:left;padding:12px 4px;cursor:pointer;font-size:15px;}
+#oot-help .hlp-ttl{flex:1;font-weight:700;}
+#oot-help .hlp-n{font-size:12px;color:#b9cdea;}
+#oot-help .hlp-chev{font-size:22px;line-height:1;color:#ffd84a;transition:transform .2s;}
+#oot-help .hlp-tbtn[aria-expanded="true"] .hlp-chev{transform:rotate(90deg);}
+#oot-help .hlp-panel{padding:0 0 6px;}
+#oot-help .hlp-next{margin-top:12px;}
+#oot-help .hlp-next>span{display:block;font-family:'Russo One',sans-serif;font-size:11px;letter-spacing:2px;color:#ffd84a;margin:0 2px 8px;}
+body.light #oot-help .hlp-card{background:#ffffff;border-color:#c9a400;}
+body.light #oot-help .hlp-head{color:#6b4b00;}
+body.light #oot-help .hlp-close,body.light #oot-help .hlp-back{color:#13233f;border-color:#7a8aa6;}
+body.light #oot-help .hlp-item{background:#f3f6fb;border-color:#b8c4d8;color:#13233f;}
+body.light #oot-help .hlp-item small{color:#45526a;}
+body.light #oot-help .hlp-play{background:#13233f;color:#ffd84a;}
+body.light #oot-help .hlp-overview{background:#f5c518;border-color:#c9a400;color:#0d2050;}
+body.light #oot-help .hlp-overview small{color:#2a3550;}
+body.light #oot-help .hlp-soon{color:#45526a !important;}
+body.light #oot-help .hlp-jump{color:#13233f;}
+body.light #oot-help .hlp-jump b{color:#6b4b00;}
+body.light #oot-help .hlp-topic{border-color:#c9d2e0;}
+body.light #oot-help .hlp-tbtn{color:#13233f;}
+body.light #oot-help .hlp-n{color:#45526a;}
+body.light #oot-help .hlp-chev{color:#6b4b00;}
+body.light #oot-help .hlp-ptitle{color:#13233f;}
+body.light #oot-help .hlp-next>span{color:#6b4b00;}
 </style>
 </head>
 <body>
@@ -49115,15 +49144,40 @@ function _ootPracticeSongRows(){
 // isn't recorded yet is listed as Coming soon, so musicians can see what's planned. Videos play here with captions on.
 var OOT_TUTORIALS = {
   overview: { title: 'Watch the overview', sub: 'See what your band can do with Out of Time', file: 'tutorials/overview' },
-  lessons: [
-    { title: 'Start your band and invite your first musician', file: 'tutorials/start-your-band' },
-    { title: 'Book a gig and tell the band' },
-    { title: 'Find the right recording and add a song' },
-    { title: 'Build and share a timed setlist' },
-    { title: 'Find a rehearsal date everyone can make' },
-    { title: 'Make and share a gig flyer' },
-    { title: 'Chat and direct messages' },
-    { title: 'Pay and contacts' }
+  // Each lesson has one home (its topic). `next` links a related lesson at the end of the video. A lesson without a
+  // `file` isn't recorded yet: it is on the development checklist (VID-4) and the live screen doesn't list it.
+  topics: [
+    { id: 'start', title: 'Start here', lessons: [
+      { id: 'invited', title: 'I got a band invite — what do I do?', next: 'first5' },
+      { id: 'first5', title: 'My first five minutes as a bandmate' },
+      { id: 'start-band', title: 'Start your band and invite your first musician', file: 'tutorials/start-your-band', next: 'home-menu' },
+      { id: 'home-menu', title: 'Home and its ⋮ menu' }
+    ] },
+    { id: 'songs', title: 'Songs & setlists', lessons: [
+      { id: 'propose-song', title: 'Propose a song', next: 'find-recording' },
+      { id: 'find-recording', title: 'Find the right recording and lyrics' },
+      { id: 'library', title: 'Manage the song library' },
+      { id: 'build-setlist', title: 'Build a timed setlist', next: 'share-setlist' },
+      { id: 'share-setlist', title: 'Share your setlist' }
+    ] },
+    { id: 'gigs', title: 'Gigs, rehearsals & calendars', lessons: [
+      { id: 'book-gig', title: 'Book or change a gig' },
+      { id: 'propose-rehearsal', title: 'Propose a rehearsal', next: 'availability' },
+      { id: 'availability', title: 'Answer with your availability' },
+      { id: 'outside-calendar', title: 'Use an outside calendar' },
+      { id: 'gig-day', title: 'It\'s gig day — what do I open?' }
+    ] },
+    { id: 'share', title: 'Chat, flyers & sharing', lessons: [
+      { id: 'chat', title: 'Band chat and direct messages' },
+      { id: 'sharing', title: 'How sharing works', next: 'outside' },
+      { id: 'flyer', title: 'Make and share a gig flyer' },
+      { id: 'outside', title: 'Send something outside the app' }
+    ] },
+    { id: 'members', title: 'Members, contacts & pay', lessons: [
+      { id: 'mates', title: 'Members, invitations and roles' },
+      { id: 'contacts', title: 'Save a venue contact' },
+      { id: 'pay', title: 'Pay out a gig' }
+    ] }
   ]
 };
 // ── Beta study runtime (js/oot-beta-study.js). Starts only for a band in the beta, and only once this musician has joined the beta (the gate below; usage reporting is a condition of the beta). Was: records only after this
@@ -49555,36 +49609,85 @@ function _ootFbShrink(file){
     img.src = url;
   });
 }
+// Help & tutorials: built for someone holding a phone who wants one answer. The overview on top (one tap plays it), a
+// direct link for people who joined by invitation, then five topics that open in place, one at a time. The open topic
+// and the scroll position are kept while a video plays and the next time Help opens. Only playable lessons are listed;
+// OOT_HELP_SHOW_PLANNED (development preview only) also lists the planned ones, marked as such.
+function _ootHelpLessons(){
+  var planned = !!window.OOT_HELP_SHOW_PLANNED, out = {};
+  OOT_TUTORIALS.topics.forEach(function(tp){ tp.lessons.forEach(function(l){ out[l.id] = l; }); });
+  return { all: out, shown: function(l){ return !!l.file || planned; } };
+}
 function _ootOpenHelp(){
   var old = document.getElementById('oot-help'); if(old) old.remove();
-  var T = OOT_TUTORIALS;
-  var row = function(t, i, big){
-    var ready = !!t.file;
-    return '<button type="button" class="hlp-item' + (big ? ' hlp-overview' : '') + '"' + (ready ? ' data-i="' + i + '"' : ' disabled aria-disabled="true"') + '>' +
+  var T = OOT_TUTORIALS, L = _ootHelpLessons();
+  var st = { open: '', top: 0 };
+  try { st = Object.assign(st, JSON.parse(sessionStorage.getItem('oot_help_place') || '{}')); } catch(e){}
+  var save = function(){ try { sessionStorage.setItem('oot_help_place', JSON.stringify(st)); } catch(e){} };
+  var lessonRow = function(l){
+    var ready = !!l.file;
+    return '<button type="button" class="hlp-item"' + (ready ? ' data-l="' + l.id + '"' : ' disabled aria-disabled="true"') + '>' +
       '<span class="hlp-play" aria-hidden="true">' + (ready ? '▶' : '·') + '</span>' +
-      '<span class="hlp-tx"><b>' + _ootE(t.title) + '</b>' + (t.sub ? '<small>' + _ootE(t.sub) + '</small>' : '') + (ready ? '' : '<small class="hlp-soon">Coming soon</small>') + '</span></button>';
+      '<span class="hlp-tx"><b>' + _ootE(l.title) + '</b>' + (ready ? '' : '<small class="hlp-soon">Planned — not recorded yet (preview only)</small>') + '</span></button>';
   };
+  var topics = T.topics.map(function(tp){
+    var ls = tp.lessons.filter(L.shown);
+    if(!ls.length) return '';
+    var open = st.open === tp.id;
+    return '<div class="hlp-topic" data-t="' + tp.id + '">' +
+      '<button type="button" class="hlp-tbtn" id="hlp-t-' + tp.id + '" aria-expanded="' + open + '" aria-controls="hlp-p-' + tp.id + '">' +
+        '<span class="hlp-ttl">' + _ootE(tp.title) + '</span><span class="hlp-n">' + ls.length + (ls.length === 1 ? ' video' : ' videos') + '</span><span class="hlp-chev" aria-hidden="true">›</span></button>' +
+      '<div class="hlp-panel" id="hlp-p-' + tp.id + '" role="region" aria-labelledby="hlp-t-' + tp.id + '"' + (open ? '' : ' hidden') + '>' + ls.map(lessonRow).join('') + '</div></div>';
+  }).join('');
+  var invited = L.all.invited;
   var box = document.createElement('div');
   box.id = 'oot-help'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Help and tutorials');
   box.innerHTML = '<div class="hlp-card"><div class="hlp-head"><b>Help &amp; tutorials</b><button type="button" class="hlp-close" aria-label="Close">✕</button></div>' +
-    '<div class="hlp-list">' + row(T.overview, -1, true) + '<div class="hlp-k">Lessons</div>' + T.lessons.map(function(t, i){ return row(t, i); }).join('') + '</div>' +
-    '<div class="hlp-player" hidden><button type="button" class="hlp-back">‹ Tutorials</button><div class="hlp-ptitle"></div><video class="hlp-video" controls playsinline preload="metadata"></video></div></div>';
+    '<div class="hlp-list">' +
+      '<button type="button" class="hlp-item hlp-overview" data-l="overview"><span class="hlp-play" aria-hidden="true">▶</span><span class="hlp-tx"><b>' + _ootE(T.overview.title) + '</b><small>' + _ootE(T.overview.sub) + '</small></span></button>' +
+      (L.shown(invited) ? '<button type="button" class="hlp-jump" data-jump="invited">Joined by invitation? <b>Start here</b> ›</button>' : '') +
+      '<div class="hlp-topics">' + topics + '</div>' +
+    '</div>' +
+    '<div class="hlp-player" hidden><button type="button" class="hlp-back">‹ Tutorials</button><div class="hlp-ptitle"></div><video class="hlp-video" controls playsinline preload="metadata"></video><div class="hlp-next" hidden></div></div></div>';
   document.body.appendChild(box);
-  var close = function(){ var v = box.querySelector('video'); try { v.pause(); } catch(e){} box.remove(); };
+  var card = box.querySelector('.hlp-card'), list = box.querySelector('.hlp-list'), pl = box.querySelector('.hlp-player'), v = box.querySelector('video');
+  var close = function(){ try { v.pause(); } catch(e){} st.top = pl.hidden ? card.scrollTop : st.top; save(); box.remove(); };
   box.querySelector('.hlp-close').onclick = close;
   box.addEventListener('click', function(e){ if(e.target === box) close(); });
-  var list = box.querySelector('.hlp-list'), pl = box.querySelector('.hlp-player'), v = box.querySelector('video');
-  box.querySelectorAll('.hlp-item[data-i]').forEach(function(b){
-    b.onclick = function(){
-      var i = +b.getAttribute('data-i'), t = i < 0 ? T.overview : T.lessons[i];
-      box.querySelector('.hlp-ptitle').textContent = i < 0 ? t.sub : t.title;
-      v.innerHTML = '<source src="' + t.file + '.mp4" type="video/mp4"><track kind="captions" srclang="en" label="English" src="' + t.file + '.vtt" default>';
-      v.load();
-      list.hidden = true; pl.hidden = false;
-      var p = v.play(); if(p && p.catch) p.catch(function(){});
-    };
+  var setOpen = function(id){
+    st.open = id; save();
+    box.querySelectorAll('.hlp-topic').forEach(function(el){
+      var on = el.getAttribute('data-t') === id;
+      el.querySelector('.hlp-tbtn').setAttribute('aria-expanded', String(on));
+      el.querySelector('.hlp-panel').hidden = !on;
+    });
+  };
+  box.querySelectorAll('.hlp-tbtn').forEach(function(b){
+    b.onclick = function(){ var id = b.parentNode.getAttribute('data-t'); setOpen(st.open === id ? '' : id); if(st.open) b.scrollIntoView({ block: 'nearest' }); };
   });
-  box.querySelector('.hlp-back').onclick = function(){ try { v.pause(); } catch(e){} v.removeAttribute('src'); v.innerHTML = ''; pl.hidden = true; list.hidden = false; };
+  var play = function(l){
+    st.top = card.scrollTop; save();
+    box.querySelector('.hlp-ptitle').textContent = l === T.overview ? l.sub : l.title;
+    v.innerHTML = '<source src="' + l.file + '.mp4" type="video/mp4"><track kind="captions" srclang="en" label="English" src="' + l.file + '.vtt" default>';
+    v.load();
+    var nx = l.next && L.all[l.next], nb = box.querySelector('.hlp-next');
+    nb.hidden = !(nx && nx.file);
+    if(nx && nx.file){ nb.innerHTML = '<span>Next</span><button type="button" class="hlp-item" data-l="' + nx.id + '"><span class="hlp-play" aria-hidden="true">▶</span><span class="hlp-tx"><b>' + _ootE(nx.title) + '</b></span></button>'; nb.querySelector('button').onclick = function(){ play(nx); }; }
+    list.hidden = true; pl.hidden = false; card.scrollTop = 0;
+    var p = v.play(); if(p && p.catch) p.catch(function(){});
+  };
+  box.querySelectorAll('.hlp-list .hlp-item[data-l]').forEach(function(b){
+    b.onclick = function(){ var id = b.getAttribute('data-l'); play(id === 'overview' ? T.overview : L.all[id]); };
+  });
+  var jump = box.querySelector('.hlp-jump');
+  if(jump) jump.onclick = function(){
+    var tp = T.topics.find(function(t){ return t.lessons.some(function(l){ return l.id === 'invited'; }); });
+    setOpen(tp.id);
+    var row = box.querySelector('.hlp-item[data-l="invited"]');
+    if(row){ row.scrollIntoView({ block: 'center' }); if(invited.file) play(invited); else row.focus(); }
+  };
+  box.querySelector('.hlp-back').onclick = function(){ try { v.pause(); } catch(e){} v.removeAttribute('src'); v.innerHTML = ''; pl.hidden = true; list.hidden = false; card.scrollTop = st.top || 0; };
+  if(st.top) card.scrollTop = st.top;
 }
 function _ootFillPracticeBand(){
   if(!_ootPracticeOffered()) return;

@@ -33,7 +33,7 @@ after(async () => {
   if (testEnv) await testEnv.cleanup();
 });
 
-test('HELP1 Help & tutorials: the overview first, the lessons in order, a lesson plays with captions, back and close', async () => {
+test('HELP1 Help & tutorials: the overview first, topics closed at first and one open at a time, only playable lessons listed, a lesson plays with captions, back keeps the place, close', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const s = await J.phone('HELP1', [], null, CTX);
   const page = s.page;
@@ -41,17 +41,24 @@ test('HELP1 Help & tutorials: the overview first, the lessons in order, a lesson
   await J.openTab(page, 'home', '#home-menu-btn');
   await page.click('#home-menu-btn');
   await page.locator('#home-menu-popup button', { hasText: 'Help & tutorials' }).click();
-  await page.waitForSelector('#oot-help .hlp-item');
-  const items = await page.$$eval('#oot-help .hlp-item', (bs) => bs.map((b) => ({ t: b.querySelector('b').textContent, ready: !b.disabled, soon: /Coming soon/.test(b.textContent) })));
-  assert.equal(items[0].t, 'Watch the overview', 'the overview comes first');
-  assert.deepEqual(items.slice(1).map((x) => x.t), ['Start your band and invite your first musician', 'Book a gig and tell the band', 'Find the right recording and add a song', 'Build and share a timed setlist', 'Find a rehearsal date everyone can make', 'Make and share a gig flyer', 'Chat and direct messages', 'Pay and contacts']);
-  // Every lesson that opens has its video and captions in the build; the rest say Coming soon.
-  const files = await page.evaluate(() => [OOT_TUTORIALS.overview].concat(OOT_TUTORIALS.lessons).map((t) => t.file || ''));
-  files.forEach((f, i) => {
-    if (f) { for (const ext of ['.mp4', '.vtt']) assert.ok(fs.existsSync(path.join(REPO_ROOT, f + ext)), f + ext + ' is in the build'); assert.ok(items[i].ready && !items[i].soon, items[i].t + ' opens'); }
-    else assert.ok(!items[i].ready && items[i].soon, items[i].t + ' says Coming soon');
-  });
-  assert.ok(items[1].ready, 'the approved tutorial opens');
+  await page.waitForSelector('#oot-help .hlp-overview');
+  assert.equal(await page.locator('#oot-help .hlp-list .hlp-item').first().locator('b').innerText(), 'Watch the overview', 'the overview comes first');
+  // Topics: only those with a playable lesson, each closed at first, announced as closed.
+  const topics = await page.$$eval('#oot-help .hlp-topic', (ts) => ts.map((t) => ({ t: t.querySelector('.hlp-ttl').textContent, exp: t.querySelector('.hlp-tbtn').getAttribute('aria-expanded'), hidden: t.querySelector('.hlp-panel').hidden })));
+  assert.deepEqual(topics, [{ t: 'Start here', exp: 'false', hidden: true }], 'only topics with a playable lesson; closed');
+  // Every listed lesson plays (its video and captions are in the build); unrecorded lessons aren't listed.
+  const plan = await page.evaluate(() => [OOT_TUTORIALS.overview].concat(...OOT_TUTORIALS.topics.map((t) => t.lessons)));
+  const listed = await page.$$eval('#oot-help .hlp-item', (bs) => bs.map((b) => ({ t: b.querySelector('b').textContent, ready: !b.disabled })));
+  for (const l of plan) {
+    const row = listed.find((x) => x.t === l.title);
+    if (l.file) { for (const ext of ['.mp4', '.vtt']) assert.ok(fs.existsSync(path.join(REPO_ROOT, l.file + ext)), l.file + ext + ' is in the build'); assert.ok(row && row.ready, l.title + ' is listed and plays'); }
+    else assert.ok(!row, l.title + ' (not recorded) is not listed');
+  }
+  assert.equal(await page.locator('#oot-help .hlp-jump').count(), 0, 'no "Start here" link until that lesson is recorded');
+  // Opening a topic shows its videos and announces it open.
+  await page.click('#oot-help .hlp-tbtn');
+  assert.equal(await page.getAttribute('#oot-help .hlp-tbtn', 'aria-expanded'), 'true');
+  assert.ok(await page.isVisible('#oot-help .hlp-panel .hlp-item'));
 
   // The approved lesson plays here with captions showing.
   await page.locator('#oot-help .hlp-item', { hasText: 'Start your band and invite your first musician' }).click();
@@ -69,6 +76,7 @@ test('HELP1 Help & tutorials: the overview first, the lessons in order, a lesson
   await page.click('#oot-help .hlp-back');
   await page.waitForSelector('#oot-help .hlp-list:not([hidden])');
   assert.equal(await page.locator('#oot-help video source').count(), 0, 'the clip is unloaded');
+  assert.equal(await page.getAttribute('#oot-help .hlp-tbtn', 'aria-expanded'), 'true', 'the topic is still open');
   await page.click('#oot-help .hlp-close');
   await page.waitForSelector('#oot-help', { state: 'detached' });
   await s.ctx.close();
