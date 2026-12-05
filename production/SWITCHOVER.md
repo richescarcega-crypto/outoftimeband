@@ -19,7 +19,7 @@ The whole sequence is rehearsed in emulators by `npm run test:switchover` (SW1) 
 The old database is already closed (2026-12-05), and the closed rules already contain the band app's rules. **Do not
 deploy any other rules file.**
 1. **Rules:** nothing to deploy. Your `rules-before-close.txt` stays private; the rules to keep are the closed ones.
-2. Firebase console → Authentication: turn on **Email/Password**; add `richescarcega-crypto.github.io` to **Authorized domains**.
+2. Firebase console → Authentication → **Get started** (first time only) → **Email/Password** on; then Settings → **Authorized domains** → add `richescarcega-crypto.github.io`. Both work on the free Spark plan; nothing here needs an upgrade.
 3. **Deploy the one index the app needs** (only the index, not the rules):
    ```powershell
    npx firebase deploy --only firestore:indexes --config production\firebase.closed.json --project outoftimeband-27c19
