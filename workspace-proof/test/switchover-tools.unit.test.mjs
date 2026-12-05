@@ -133,7 +133,8 @@ test('SW-U5 the home-screen icon: the round logo with see-through corners, an An
   }
   const mp = pngInfo(path.join(REPO, mask[0].src));
   assert.deepEqual([mp.w, mp.h, mp.colorType], [512, 512, 2], 'maskable icon is solid (the phone crops it to its own shape)');
-  assert.ok(mp.corner.every((c) => c < 60), 'maskable corners are the logo navy, not white');
+  const [r, g, b] = mp.corner;
+  assert.ok(b > 150 && b > r + 100 && Math.min(r, g, b) < 120, 'maskable corners carry on the logo\'s edge blue: not white, not a dark ring (' + mp.corner + ')');
   const html = fs.readFileSync(path.join(REPO, 'index.html'), 'utf8');
   assert.ok(html.includes('<link rel="apple-touch-icon" href="apple-touch-icon.png">'), 'iPhone icon link (staging/build-staging.mjs swaps this exact line)');
   assert.ok(html.includes('<link rel="icon" type="image/png" href="icon-192.png">'), 'browser tab icon');
