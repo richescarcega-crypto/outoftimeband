@@ -2713,6 +2713,17 @@ Proofs: GR1 (`galaxyreview`), FI1 (`flyerimport`), HK1 (`homelinks`), BF-U8, and
   - **Gets stuck without it:** a bandleader whose roster came from r968 or was typed in by hand.
   - **Proof:** CH3 (plus RS1 and the other roster stories for role changes).
 - [x] **Found in the pilot footage:** on the invitation sheet, "Copy link" sat lower than "Share…". Now aligned.
+- [ ] **VID-4 Seven lessons say Coming soon** (Rich, 2026-12-05). Home ⋮ → Help & tutorials has the overview and one lesson (Start your band); the other seven are listed but can't be played.
+  - *Who gets stuck:* a musician or bandleader who opens Tutorials to learn a task and finds only "Coming soon".
+  - *To build, on the work branch, in the existing lesson's format* (412×770 phone recorded at 2×, a gold outline on each control as the narration names it, a tap ring, a caption band under the phone with burned-in captions plus a .vtt file, Voice A narration, every quoted button label checked against the screen), with a fictional demo band and the current app's menus:
+    - [ ] VID-4a **Book a gig and tell the band**
+    - [ ] VID-4b **Find the right recording and add a song**
+    - [ ] VID-4c **Build and share a timed setlist**
+    - [ ] VID-4d **Find a rehearsal date everyone can make**
+    - [ ] VID-4e **Make and share a gig flyer** (the revised flyer sequence: starting points, poster, save, share)
+    - [ ] VID-4f **Chat and direct messages**
+    - [ ] VID-4g **Pay and contacts**
+  - *Proof:* each lesson's recorder runs in the suite as a plain story test (every step and quoted label checked); HELP1 extended so that, from the release build, the overview and all eight lessons open from Home ⋮ → Help & tutorials, play the right video (its file and length), and show a captions track, at phone size; a phone-size screenshot of each lesson's captions checked for contrast. Rich approves the preview on his phone before publishing. Shortcuts as in VID-2 (emulator build, demo accounts prepared through the app off camera, links handed between phones by the test, footage-only outlines).
 - [ ] **VID-3 Welcome hints overlap the photo box.** On a new band's Home, and on a new member's Home, the green welcome bubble sits over the "Add band photo" / "Your band photo will appear here…" text, so both are half-hidden.
   - **Gets stuck:** nobody, but it is the first screen in every tutorial.
   - **Fix:** place the bubble in clear space, or hide that text while the bubble is up.
