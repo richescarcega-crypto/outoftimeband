@@ -59,11 +59,15 @@ async function pick(page, titles) {
   for (const t of titles) await page.locator('#picker-list > div', { hasText: new RegExp('^\\s*' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b') }).first().click();
   await page.click('#song-picker button[onclick="addPickedSongs()"]');
 }
-async function download(page, selector) {
+// Waits for the `expect` files the button gives (a multi-page export renders each page in turn, slower on a busy machine).
+async function download(page, selector, expect = 1) {
   const files = [];
-  page.on('download', (d) => files.push(d));
+  const on = (d) => files.push(d);
+  page.on('download', on);
   await page.click(selector);
-  await page.waitForTimeout(1500);
+  for (const end = Date.now() + 20000; files.length < expect && Date.now() < end;) await page.waitForTimeout(200);
+  await page.waitForTimeout(500);   // nothing extra arrives
+  page.off('download', on);
   const out = [];
   for (const d of files) { const p = path.join(OUT, d.suggestedFilename()); await d.saveAs(p); out.push(p); }
   return out;
@@ -200,7 +204,7 @@ test('SP1 publish rev 1 and rev 2 with a musician-language summary and its own G
   assert.match(await dana.page.innerText('#oot-stage .stg-count'), /^2 pages · Published rev 2 · /);
   assert.equal(await dana.page.isChecked('#oot-stage .stg-inc[data-k="myCues"]'), false, 'private cues are off by default');
   await shot(dana.page, 'sp1-stage-preview');
-  const pages = await download(dana.page, '#oot-stage .stg-dl');
+  const pages = await download(dana.page, '#oot-stage .stg-dl', 2);
   assert.equal(pages.length, 2);
   for (const p of pages) { assert.match(path.basename(p), /^ALPHA-Crew-Harbor-Night-Set-rev2-print-p[12]\.png$/); assert.deepEqual(pngSize(p), { w: 2550, h: 3300 }); }
   const [txt] = await download(dana.page, '#oot-stage .stg-txt');

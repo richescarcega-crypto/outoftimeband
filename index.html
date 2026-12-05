@@ -32141,8 +32141,26 @@ function _ootOnbCreate(){
     window.OOT_BAND_SETUP.createBand(db, { uid: u.uid, bandName: card.querySelector('.onb-band-name').value, displayName: card.querySelector('.onb-my-name').value || u.displayName || '' })
       .then(function(res){
         return window.OOT_BAND_SETUP.getMembership(db, res.bandId, u.uid).then(function(m){ _ootOnbEnterBand(res.bandId, m, res.name, { created: true }); });
-      }, function(err){ btn.disabled = false; _ootOnbErr(card, _ootOnbSetupErrText(err)); });
+      }, function(err){
+        btn.disabled = false;
+        // The private rollout: only approved accounts start bands (rules: mayStartBand). Explain instead of "not allowed".
+        if((err && (err.code || (err.cause && err.cause.code))) === 'permission-denied') return _ootOnbStartClosed();
+        _ootOnbErr(card, _ootOnbSetupErrText(err));
+      });
   };
+}
+/** An account that isn't approved to start a band (private rollout): join by invitation instead. Nothing was created. */
+function _ootOnbStartClosed(){
+  var u = OOT_ONB.user;
+  var card = _ootOnbScreen('start-closed', 'Starting a band is by invitation for now',
+    '<p class="onb-muted">Out of Time is in a private rollout, so only approved accounts can start a new band. No band was created.</p>' +
+    '<p class="onb-muted"><b>Joining your band?</b> Open the invitation link your bandleader sent you (text or email) on this phone. Your account is ready.</p>' +
+    _ootOnbHelp('Should you be able to start a band?', 'Ask the person who invited you to the app to approve your account (' + _ootOnbEsc(u.email || '') + '). Then tap <b>Create my band</b> again.') +
+    '<button class="onb-secondary onb-retry-create" type="button">Back to Create my band</button>' +
+    (OOT_ONB.appStarted ? '<button class="onb-link onb-back" type="button">Back to my band</button>' : '<button class="onb-link onb-signout" type="button">Sign out (' + _ootOnbEsc(u.email || '') + ')</button>'));
+  if(card.querySelector('.onb-signout')) card.querySelector('.onb-signout').onclick = _ootAccountSignOut;
+  if(card.querySelector('.onb-back')) card.querySelector('.onb-back').onclick = _ootOnbHide;
+  card.querySelector('.onb-retry-create').onclick = _ootOnbCreate;
 }
 function _ootOnbChooser(){
   var last = '';

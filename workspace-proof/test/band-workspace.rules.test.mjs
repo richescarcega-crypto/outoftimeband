@@ -944,7 +944,15 @@ describe('R14 create a band, invite and join through the rules', () => {
   const as = (uid) => testEnv.authenticatedContext(uid).firestore();
   async function read(path) { let out; await testEnv.withSecurityRulesDisabled(async (ctx) => { const d = await ctx.firestore().doc(path).get(); out = d.exists ? d.data() : null; }); return out; }
 
-  test('R14.1 a signed-in account creates a band and becomes its owner; nobody can fake ownership', async () => {
+  // Rich and Mary are approved to start bands (a bandStarters document, as Rich adds in the Firebase console). R24
+  // covers accounts that aren't.
+  beforeEach(async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      for (const uid of [RICH, MARY]) await ctx.firestore().doc('bandStarters/' + uid).set({ note: 'approved in the console' });
+    });
+  });
+
+  test('R14.1 an approved account creates a band and becomes its owner; nobody can fake ownership', async () => {
     const { bandId } = await SETUP.createBand(as(RICH), { uid: RICH, bandName: 'Out of Time', displayName: 'Rich' });
     assert.match(bandId, /^out-of-time-[a-z0-9]{4}$/);
     assert.deepEqual((await read(`bands/${bandId}/memberships/${RICH}`)).role, 'owner');
@@ -1646,5 +1654,91 @@ describe('R23 the private-beta gate: each musician joins for themselves; revoke 
     await assertFails(dbA.collection(paths.band(NEON) + '/members').get());
     await assertFails(dbA.doc(paths.band(NEON) + '/members/nl3').update({ inst: 'Bass' }));
     await assertFails(writeBand(A, NEON, 'gate-4'));
+  });
+});
+
+// ── 24. The private rollout: only approved accounts start bands; a stranger reads and changes nothing ──
+describe('R24 starting a band needs approval; an account that wasn\'t invited sees and changes nothing of a band', () => {
+  const SETUP = require('../../js/oot-band-setup.js');
+  const LEAD = 'uid-lead', NEW = 'uid-new-signup', ED = 'uid-ed';
+  const as = (uid) => testEnv.authenticatedContext(uid).firestore();
+  async function count(coll) { let n; await testEnv.withSecurityRulesDisabled(async (ctx) => { n = (await ctx.firestore().collection(coll).get()).size; }); return n; }
+  async function approve(uid) { await testEnv.withSecurityRulesDisabled(async (ctx) => { await ctx.firestore().doc('bandStarters/' + uid).set({ note: 'approved in the console' }); }); }
+  const bandDoc = (id, uid) => ({ bandId: id, name: 'Sneaky Band', ownerUid: uid, createdAt: 1, createdBy: uid });
+
+  test('R24.1 a new account that isn\'t approved can\'t start a band, by the app or directly, and can\'t approve itself', async () => {
+    const before = await count('bands');
+    await assert.rejects(SETUP.createBand(as(NEW), { uid: NEW, bandName: 'Sneaky Band', displayName: 'New' }), (e) => e.code === 'permission-denied');
+    // The same batch by hand, and the band record alone.
+    const nd = as(NEW), b = nd.batch();
+    b.set(nd.doc('bands/sneaky-1'), bandDoc('sneaky-1', NEW));
+    b.set(nd.doc('bands/sneaky-1/memberships/' + NEW), { uid: NEW, memberId: NEW, role: 'owner', status: 'active', displayName: 'New', joinedAt: 1 });
+    await assertFails(b.commit());
+    await assertFails(as(NEW).doc('bands/sneaky-2').set(bandDoc('sneaky-2', NEW)));
+    assert.equal(await count('bands'), before, 'no band was created');
+    // The approved list: an account reads only its own entry and writes none (not even its own).
+    await assertSucceeds(as(NEW).doc('bandStarters/' + NEW).get());
+    await assertFails(as(NEW).doc('bandStarters/' + NEW).set({ note: 'me' }));
+    await assertFails(as(NEW).doc('bandStarters/' + LEAD).get());
+    await assertFails(as(NEW).collection('bandStarters').get());
+    await assertFails(dbSignedOut().doc('bandStarters/' + NEW).get());
+    // Members, owners and the beta administrator can't approve anyone either.
+    await assertFails(dbAs(MEMBERS.nlOwner).doc('bandStarters/' + NEW).set({ note: 'x' }));
+    // Once Rich approves the account (console), the same request works.
+    await approve(NEW);
+    const made = await SETUP.createBand(as(NEW), { uid: NEW, bandName: 'Now Approved', displayName: 'New' });
+    assert.equal(await count('bands'), before + 1);
+    assert.match(made.bandId, /^now-approved-/);
+  });
+
+  test('R24.2 a signed-in account with no invitation reads, lists, adds, changes and deletes nothing in an existing band', async () => {
+    // One record in every part of the band (Neon Lights stands in for Out of Time).
+    const parts = ['memberships/nl-owner', 'setlists/sx', 'events/e1', 'gigdetails/e1', 'agendas/e1', 'gigdebriefs/e1', 'library/s1', 'songdetails/s1', 'pay/p1', 'contacts/c1',
+      'proposals/pr1', 'reminders/r1', 'notices/n1', 'activityLog/a1', 'activity/m1', 'invites/' + 'k'.repeat(24), 'media/i1', 'mediaData/i1', 'branding/logo', 'venues/v1', 'flyers/f1',
+      'gigChanges/g1', 'setlistPubs/sp1', 'gigNotices/gn1', 'members/m1', 'importantDates/d1', 'suggestions/su1', 'announcements/an1', 'r968Links/4', 'memberContacts/m1',
+      'messages/ms1', 'reactions/ms1', 'dms/a__b/messages/x1', 'dms/a__b/reactions/x1', 'members/m1/settings/prefs', 'busy/b1', 'members/m1/songNotes/s1'];
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      for (const p of parts) await ctx.firestore().doc(`bands/${NEON}/${p}`).set({ text: 'band private', name: 'x', status: 'active', expiresAt: Date.now() + 86400000 });
+    });
+    const S = as(NEW);
+    await assertFails(S.doc(`bands/${NEON}`).get(), 'the band record');
+    await assertFails(S.doc(`bands/${NEON}`).update({ name: 'Taken' }));
+    await assertFails(S.collection('bands').get(), 'the list of bands');
+    await assertFails(S.collectionGroup('memberships').get(), 'everyone\'s memberships');
+    for (const p of parts) {
+      const ref = S.doc(`bands/${NEON}/${p}`);
+      const coll = ref.parent;
+      // An invitation can be read by its link holder (to show who invited them), so it is checked for list/write only.
+      if (!p.startsWith('invites/')) await assertFails(ref.get(), 'read ' + p);
+      await assertFails(coll.get(), 'list ' + coll.path);
+      await assertFails(ref.set({ text: 'changed' }), 'replace ' + p);
+      await assertFails(ref.update({ text: 'changed' }), 'change ' + p);
+      await assertFails(ref.delete(), 'delete ' + p);
+      await assertFails(coll.doc('zz-new').set({ text: 'added', name: 'x', status: 'active' }), 'add to ' + coll.path);
+    }
+    // Nor make itself a member without an invitation.
+    await assertFails(S.doc(`bands/${NEON}/memberships/${NEW}`).set({ uid: NEW, memberId: NEW, role: 'member', status: 'active', displayName: 'N', joinedAt: 1 }));
+  });
+
+  test('R24.3 an invited musician (not approved to start bands) joins once, claims their original-app roster entry once, and no extra band or duplicate appears', async () => {
+    await approve(LEAD);
+    const { bandId } = await SETUP.createBand(as(LEAD), { uid: LEAD, bandName: 'Out of Time', displayName: 'Rich' });
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await ctx.firestore().doc(`bands/${bandId}/members/r968-3`).set({ name: 'Ed Escarcega', inst: 'Guitar', status: 'active', sample: true, r968Id: 3 });   // as the copy writes it
+    });
+    const bands = await count('bands');
+    const inv = await SETUP.createInvite(as(LEAD), { bandId, bandName: 'Out of Time', inviterName: 'Rich', memberId: LEAD });
+    assert.deepEqual(await SETUP.joinBand(as(ED), { bandId, token: inv.token, uid: ED, displayName: 'Ed' }), { already: false, bandId, role: 'member', bandName: 'Out of Time' });
+    assert.deepEqual(await SETUP.joinBand(as(ED), { bandId, token: inv.token, uid: ED, displayName: 'Ed' }), { already: true, bandId, role: 'member' }, 'opening the link again adds nothing');
+    assert.equal(await count(`bands/${bandId}/memberships`), 2, 'Rich and Ed, once each');
+    await assertSucceeds(as(ED).doc(`bands/${bandId}/members/r968-3`).get(), 'Ed sees the band');
+    // "Are you Ed Escarcega?" → Yes: one claim, for his own account; a second claim on Ed is refused.
+    const claim = { r968Id: 3, r968Name: 'Ed Escarcega', uid: ED, name: 'Ed', status: 'claimed', claimedAt: 1 };
+    await assertSucceeds(as(ED).doc(`bands/${bandId}/r968Links/3`).set(claim));
+    await assertFails(as(ED).doc(`bands/${bandId}/r968Links/3`).set({ ...claim, claimedAt: 2 }), 'no second claim');
+    assert.equal(await count(`bands/${bandId}/r968Links`), 1);
+    // Ed still can't start a band of his own (he wasn't approved), so no second Out of Time.
+    await assert.rejects(SETUP.createBand(as(ED), { uid: ED, bandName: 'Out of Time', displayName: 'Ed' }), (e) => e.code === 'permission-denied');
+    assert.equal(await count('bands'), bands, 'no extra band');
   });
 });

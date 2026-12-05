@@ -213,6 +213,13 @@ service cloud.firestore {
         && get(p).data.expiresAt > request.time.toMillis();
     }
 
+    // ── Who may start a new band (the private rollout). Only an account with a bandStarters/{uid} document, which Rich
+    //    adds in the Firebase console: no app account can create, change or list one. Joining a band by invitation
+    //    (and claiming your original-app roster entry) needs nothing here. ──
+    function mayStartBand() {
+      return signedIn() && exists(/databases/$(database)/documents/bandStarters/$(request.auth.uid));
+    }
+
     function validNote() {
       let d = request.resource.data;
       return d.keys().hasOnly(['text', 'updatedAt'])
@@ -268,6 +275,11 @@ service cloud.firestore {
       allow list: if signedIn() && resource.data.uid == request.auth.uid;
     }
 
+    // An account may read whether it is on the list (the app explains "starting a band is by invitation for now").
+    match /bandStarters/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list, write: if false;
+    }
     match /betaAdmins/{uid} {
       allow get: if signedIn() && request.auth.uid == uid;
       allow list, write: if false;
@@ -386,9 +398,9 @@ service cloud.firestore {
       // The band's name record (name, owner): any member, joined to the beta or not, so their band list and the
       // beta screen can name the band. Everything inside the band is behind activeMember (the beta gate).
       allow get: if memberOf(bandId) || betaAdminFor(bandId);
-      // A signed-in account creates a band together with its own owner membership
+      // An approved account (mayStartBand) creates a band together with its own owner membership
       // (js/oot-band-setup.js createBand). Ownership is never transferred by a client.
-      allow create: if signedIn()
+      allow create: if mayStartBand()
         && bandId.matches('^[a-z0-9][a-z0-9-]{1,39}$')
         && request.resource.data.keys().hasOnly(['bandId', 'name', 'ownerUid', 'createdAt', 'createdBy'])
         && request.resource.data.bandId == bandId
