@@ -160,6 +160,10 @@ test('BD1 Beta Dashboard: two fictional bands, opt-in on each phone, a tester wh
   await J.betaGate(pat.page, 'join', 'Harbor Street Band');
   await J.addGig(pat.page, { months: 1, day: 14, name: 'Harbor Street Opener', venue: 'The Copper Kettle', street: '12 Dock St', city: 'Bayview', settime: '8' });
   await J.openTab(pat.page, 'cal', '#sc-cal .dc');
+  // Pat looks at the Calendar for a moment: the study counts a screen once it has seen it twice, half a second
+  // apart, so on a slow machine a quick tap on to a day could leave Calendar out of the path. Wait until the study
+  // has it (reads the app's own tracker: page.waitForFunction).
+  await pat.page.waitForFunction(() => typeof _ootBetaRun !== 'undefined' && _ootBetaRun.tracker && _ootBetaRun.tracker.current() === 'calendar', null, { timeout: 15000 });
   await J.toMonth(pat.page, 1);
   await pat.page.locator('#sc-cal .dc', { has: pat.page.locator('.dn', { hasText: /^14$/ }) }).first().click();
   await pat.page.waitForFunction(() => /MAKE FLYER/.test((document.querySelector('#cal-drawer .r633-flyer-pill') || {}).textContent || ''), null, { timeout: 15000 });
