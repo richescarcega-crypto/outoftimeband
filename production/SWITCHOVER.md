@@ -31,7 +31,7 @@ deploy any other rules file.**
    Firestore Database → **Indexes** → **Single field** → an exemption for `memberships` · `uid` with **Collection group** enabled.
 4. **Create the band** "Out of Time" on the new app **at a private preview**, not the usual address: build the page (step 8's command) and open `production\dist\index.html` through any local web server, e.g. `npx http-server production\dist -p 8080`, then `http://localhost:8080`. Sign up, Create my band. Note the band id (Mates ⋮ → Invite → the part of the link after `join=` and before the dot, or at the bottom of the logo editor). Put it in `production\oot-band.json` (copy `production\oot-band.example.json`; gitignored): the published page then offers this band — and only this band — Out of Time's original logo, catchphrase and poster art. Without it the band still works but sees none of them.
 5. Optional — YouTube search in Song suggestions: a YouTube Data API key restricted to `https://richescarcega-crypto.github.io/*` and the YouTube Data API v3, saved as `production\youtube.json` (`{ "searchKey": "…" }`, gitignored; same steps as staging/README.md). Without it, pasting a link still works.
-6. Create the **write key** for the copy: Google Cloud console → IAM → Service accounts → new account with only **Cloud Datastore User** → Keys → JSON → save as `~\oot-private\oot-live-copy.json`. (The read-only export key from EXPORT-R968.md is enough for step 3.)
+6. Create the **write key** for the copy, on the day, just before step 7 (the dry run uses the read-only key): Google Cloud console → IAM → Service accounts → new account with only **Cloud Datastore User** → Keys → JSON → save as `~\oot-private\oot-live-copy.json`. (The read-only export key from EXPORT-R968.md is enough for step 3.)
 
 ## The day — in this order
 1. **Tell the band** the new app is coming at the usual address within the hour.
@@ -43,9 +43,10 @@ deploy any other rules file.**
    Copy-Item "$HOME\oot-private\r968-export-after-close.json" "$HOME\oot-private\r968-export-final.json"
    ```
 4. **Verify it again:** `node workspace-proof\migration\verify-export.mjs "$HOME\oot-private\r968-export-final.json"` — every check PASS.
-5. **Dry-run the copy** (the default; writes nothing):
+5. **Dry-run the copy** (the default; writes nothing). Use the **read-only** key (Cloud Datastore Viewer): a dry run only
+   reads the band (`migrate-r968.mjs` returns the plan before any write), so it never needs write access.
    ```powershell
-   $env:GOOGLE_APPLICATION_CREDENTIALS = "$HOME\oot-private\oot-live-copy.json"
+   $env:GOOGLE_APPLICATION_CREDENTIALS = "$HOME\oot-private\oot-r968-reader.json"
    node workspace-proof\migration\live-copy.mjs --project outoftimeband-27c19 --band <band id> --snapshot "$HOME\oot-private\r968-export-final.json" --manifest "$HOME\oot-private\live-manifest.json" --out "$HOME\oot-private\switchover" --owner 3 --roster-since 2025-01-01
    ```
 6. **Confirm the results:** open the `live-copy-dryrun-….md` it names. Check:
@@ -54,7 +55,9 @@ deploy any other rules file.**
    - **Export:** `r968-export-final.json`, exported a few minutes ago;
    - new documents by collection look right (events, messages, setlists, library …); conflicts 0 on the first copy; problems none;
    - payouts listed as "not on record" are the ones you expect (the same ones as in your rehearsal: `--roster-since 2025-01-01` must match it).
-7. **Run the live copy** — the same command plus the fingerprint the dry run printed and the typed project/band:
+7. **Run the live copy** with the **write** key (step 6 of "Before the day"; only now): set
+   `$env:GOOGLE_APPLICATION_CREDENTIALS = "$HOME\oot-private\oot-live-copy.json"`, then the same command plus the
+   fingerprint the dry run printed and the typed project/band:
    ```powershell
    … the same arguments … --apply --plan <fingerprint> --confirm "outoftimeband-27c19/<band id>"
    ```
