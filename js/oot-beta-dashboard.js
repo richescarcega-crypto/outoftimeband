@@ -269,6 +269,8 @@
   function render() {
     var ov = document.getElementById('oot-beta-dash'); if (!ov) return;
     var body = ov.querySelector('.bd-body'), back = ov.querySelector('.bd-back');
+    // The band-code box itself survives the rebuild (its text, cursor and focus), so nothing typed while the list refreshes is lost.
+    var liveCode = ov.querySelector('.bd-code'); if (liveCode) st.codeDraft = liveCode.value;
     back.style.visibility = (st.person || (st.view === 'people' && st.band)) ? 'visible' : 'hidden';
     if (st.loading && !st.data) { body.innerHTML = '<div class="bd-card">Loading…</div>'; return; }
     if (st.error) { body.innerHTML = '<div class="bd-card">' + esc(st.error) + '</div>'; return; }
@@ -281,6 +283,7 @@
       (st.person ? '' : seg('view', [['bands', 'Bands'], ['people', 'People'], ['features', 'Features'], ['feedback', 'Feedback' + (function () { var n = (st.fb || []).filter(function (r) { return (r.status || 'new') === 'new'; }).length; return n ? ' (' + n + ' new)' : ''; })()]], st.view));
     html += st.person ? viewPerson(d) : (st.view === 'bands' ? viewBands(d) : (st.view === 'people' ? viewPeople(d) : (st.view === 'feedback' ? viewFeedback(d) : viewFeatures(d))));
     body.innerHTML = html + (st.view === 'feedback' && !st.person ? '' : RULES);
+    var newCode = body.querySelector('.bd-code'); if (liveCode && newCode && liveCode !== newCode) newCode.replaceWith(liveCode);
     if (st.view === 'feedback' && st.fbFocus && !st.person) { var el = body.querySelector('.bd-fb[data-id="' + st.fbFocus.replace(/"/g, '') + '"]'); if (el) el.scrollIntoView({ block: 'center' }); }
   }
 
@@ -353,7 +356,7 @@
       return st.db.doc('bands/' + code).get().then(function (s) { return s.exists ? String((s.data() || {}).name || '') : ''; }, function () { return ''; });
     }).then(function (name) {
       if (!name) return ref.delete().then(function () { msg.textContent = 'No band has that code. Check it with the bandleader.'; });
-      return ref.update({ name: name.slice(0, 60) }).then(function () { if (String(st.codeDraft || '').trim().toLowerCase() === code) st.codeDraft = ''; msg.textContent = name + ' is in the beta.'; load(); });
+      return ref.update({ name: name.slice(0, 60) }).then(function () { if (String(st.codeDraft || '').trim().toLowerCase() === code) { st.codeDraft = ''; var box = ov.querySelector('.bd-code'); if (box && box.value.trim().toLowerCase() === code) box.value = ''; } msg.textContent = name + ' is in the beta.'; load(); });
     }, function () { msg.textContent = 'Not added. Only the beta administrator can add bands.'; });
   }
   function control(ref, change, done, merge) {
