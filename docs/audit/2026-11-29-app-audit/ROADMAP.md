@@ -1332,6 +1332,8 @@ Containment is done (LIVE-1), the flyers check passed (FLY-R2), and the single-r
 5. Dry-run copy → review → apply → rerun shows 0 changes → first band backup.
 6. Publish to the usual address (note the Pages commit for rollback), then a Galaxy check, then invitations.
 
+**Progress 2026-12-05:** steps 1–5 done; Rich published the upgraded app (`main` `9251c03`, build `07fc797`, rollback point `fb266d0`). Next: the Galaxy check and invitations. The new home-screen icon (ICON-1) is a separate, small publish on top, waiting for Rich's approval of the Android preview.
+
 **Checked in parallel, may add blockers:** an existing musician opening the updated app from the old icon or a cached copy (separate session), and the notification review (PUSH-1, PUSH-2, SWITCH-3; separate session).
 
 **Outside beta only (don't hold Out of Time's switch):** staging deploy and Galaxy gate test (BETA-G3, BETA-G5), closing open sign-ups on staging (BETA-G4), the two-band feedback loop test, lock-screen alerts for beta bands (PUSH-1), and the saved-conversation history cleanup (LIVE-2: a privacy item that waits for Rich's approval, independent of either switch).
