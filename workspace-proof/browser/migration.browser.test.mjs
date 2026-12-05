@@ -633,7 +633,7 @@ test('MIG8 the offline rehearsal script Rich runs on his export: every check pas
   for (const f of report.flyers) assert.deepEqual([f.identical, f.original, f.button, f.onOldCalendar, f.onNewCalendar], [true, true, 'VIEW FLYER', true, true], JSON.stringify(f));
   assert.ok(!JSON.stringify(report.flyers).includes('data:image'), 'no images in report.json');
   assert.equal((fs.readFileSync(path.join(out, 'flyers.html'), 'utf8').match(/<img /g) || []).length, report.flyers.length * 2);
-  assert.deepEqual(report.calendar, { notOnOriginalCalendar: [], detailsWithoutEvent: [], notOnNewCalendar: [] });
+  assert.deepEqual(report.calendar, { notOnOriginalCalendar: [], detailsWithoutEvent: [], detailsWithoutEventButAttached: [], notOnNewCalendar: [] });
   fs.writeFileSync(path.join(OUT, 'offline-rehearsal-report.json'), JSON.stringify({ ...report, password: '(local emulator only)' }, null, 1));
 });
 

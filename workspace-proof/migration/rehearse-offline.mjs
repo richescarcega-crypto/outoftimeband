@@ -121,7 +121,10 @@ export async function rehearse({ snapshot, out, owner = 3, ownerEmail = 'rich@ex
   const hidden = Object.entries(C.events || {}).filter(([, e]) => !(typeof e.date === 'string' && e.date)).map(([id]) => id);
   const detailsOnly = Object.keys(C.gigdetails || {}).filter((id) => !(C.events || {})[id]);
   // Not a migration failure (the new calendar lists them); it explains a gig missing from the old preview.
-  const calendar = { notOnOriginalCalendar: hidden, detailsWithoutEvent: detailsOnly, notOnNewCalendar: Object.keys(C.events || {}).filter((id) => !(t[`bands/${bandId}/events/${id}`] || {}).date) };
+  // Gig details with no event: leftovers of gigs deleted in r968 (its plain Delete removed only the event). Neither app shows
+  // them. What could still matter is anything attached to the same gig: a debrief, an agenda, a saved flyer or a setlist link.
+  const attached = detailsOnly.filter((id) => (C.gigdebriefs || {})[id] || (C.agendas || {})[id] || (C.gigdetails[id] || {}).flyerData || Object.values(C.setlists || {}).some((x) => String(x.linkedGigId) === String(id)));
+  const calendar = { notOnOriginalCalendar: hidden, detailsWithoutEvent: detailsOnly, detailsWithoutEventButAttached: attached, notOnNewCalendar: Object.keys(C.events || {}).filter((id) => !(t[`bands/${bandId}/events/${id}`] || {}).date) };
   check('calendar: every r968 gig is on the new calendar', !calendar.notOnNewCalendar.length, calendar.notOnNewCalendar.length ? 'gig ids ' + calendar.notOnNewCalendar.join(', ') : '');
   const report = { at: new Date().toISOString(), snapshot: path.basename(snapshot), bandId, ownerEmail, password: PASSWORD, checks, counts: { r968: Object.fromEntries(Object.entries(C).map(([k, v]) => [k, Object.keys(v).length])) },
     flyers: flyerSummary, calendar, moved: run.report.moved, archived: run.report.archived, changed: run.report.changed, problems: run.report.problems, unlinkedMusicians: run.report.unlinked, payouts: run.report.payouts, identity: run.report.identity };
@@ -143,7 +146,7 @@ async function main(argv) {
   console.log('Saved flyers (side by side, private): ' + path.join(out, 'flyers.html'));
   for (const f of report.flyers) console.log(`  ${f.date}  gig ${f.id}: ${f.identical ? 'same image' : 'DIFFERENT image'} · ${f.button}${f.reasons.length ? ' (' + f.reasons.join(', ') + ')' : ''} · original calendar ${f.onOldCalendar ? 'shows it' : 'does NOT show it'}`);
   if (report.calendar.notOnOriginalCalendar.length) console.log('The ORIGINAL app\'s calendar cannot list gig ids ' + report.calendar.notOnOriginalCalendar.join(', ') + ' (no text date); the new calendar does.');
-  if (report.calendar.detailsWithoutEvent.length) console.log('Gig details with no calendar event (neither calendar shows them): gig ids ' + report.calendar.detailsWithoutEvent.join(', '));
+  if (report.calendar.detailsWithoutEvent.length) console.log('Gig details with no calendar event (leftovers of deleted gigs; neither calendar shows them): ' + report.calendar.detailsWithoutEvent.length + ' · with a debrief, agenda, flyer or setlist attached: ' + (report.calendar.detailsWithoutEventButAttached.length ? 'gig ids ' + report.calendar.detailsWithoutEventButAttached.join(', ') : 'none'));
   console.log('Payout splits not on record: ' + report.payouts.filter((p) => /^not on record/.test(p.split)).length + ' (listed in report.json)');
   console.log('Problems: ' + report.problems.length + '  ·  Report: ' + path.join(out, 'report.json'));
   if (a.serve) {

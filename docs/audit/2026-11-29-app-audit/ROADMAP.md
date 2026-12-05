@@ -1320,3 +1320,18 @@ Built on `claude/peaceful-maxwell-hw7kjr`. Local emulators, fictional people. De
 ## 34. Saved flyers from the original app (2026-12-05)
 - Original posters are shown, shared, printed and downloaded exactly as made; capitalization alone is no longer a change; replacing one is an explicit choice that keeps it (FLY-R1).
 - **Before the live switch:** Rich's rehearsal must show *same image · VIEW FLYER* for all five saved flyers (FLY-R2), and explain the gig missing from the old preview (FLY-R3).
+
+## 35. Out of Time's own switch, tracked apart from the outside beta (2026-12-05)
+Containment is done (LIVE-1), the flyers check passed (FLY-R2), and the single-record restore exists (LIVE-3).
+
+**Blocks Out of Time's switch (in this order; Rich's approval at each production step):**
+1. Read-only console check: sign-in methods and authorized domain, the `memberships.uid` index (SWITCH-2), deployed Functions (SWITCH-3).
+2. Turn on Email/Password and authorize the usual address.
+3. Deploy the index only (SWITCH-2).
+4. Create the band at a private preview (the first write to the live project's band data).
+5. Dry-run copy → review → apply → rerun shows 0 changes → first band backup.
+6. Publish to the usual address (note the Pages commit for rollback), then a Galaxy check, then invitations.
+
+**Checked in parallel, may add blockers:** an existing musician opening the updated app from the old icon or a cached copy (separate session), and the notification review (PUSH-1, PUSH-2, SWITCH-3; separate session).
+
+**Outside beta only (don't hold Out of Time's switch):** staging deploy and Galaxy gate test (BETA-G3, BETA-G5), closing open sign-ups on staging (BETA-G4), the two-band feedback loop test, lock-screen alerts for beta bands (PUSH-1), and the saved-conversation history cleanup (LIVE-2: a privacy item that waits for Rich's approval, independent of either switch).

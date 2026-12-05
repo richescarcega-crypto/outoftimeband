@@ -164,9 +164,11 @@ test('SW1 the whole switch-over in order, on a stand-in for the live project: lo
   const back = await r968Now();
   assert.equal(Object.values(back.events).filter((e) => e.venue === 'The Moved Venue').length, 1, 'the moved gig went back to r968, and only that');
 
-  // Rollback also reopens r968: the open rules let its phones write again.
+  // Rollback never reopens r968 (SWITCHOVER.md "Going back"): with the closed rules its phones can neither read nor write.
+  await loadRules(buildRules('closed'));
+  await assertFails(addDoc(collection(phone, 'messages'), { text: 'Back on the old app', ts: Date.now() }));
+  await assertFails(getDocs(query(collection(phone, 'messages'), limit(1))));
   await loadRules(buildRules('open'));
-  await assertSucceeds(addDoc(collection(phone, 'messages'), { text: 'Back on the old app', ts: Date.now() }));
 });
 
 test('SW2 without the test switch the live tools refuse the emulator, and with no key they refuse the live project', async () => {
@@ -251,4 +253,65 @@ test('SW3 closing the old database: signed-out read, list and change refused for
   r = run('verify-export.mjs', [backup]);
   assert.equal(r.code, 0, r.out);
   await loadRules(buildRules('open'));
+});
+
+test('SW4 restore one record from a private band backup: a deleted payout, an overwritten setlist and a deleted setlist (song order, break, linked gig) come back, twice-safe; everything else, including a later edit, is untouched', async () => {
+  // SEEDED: a band with a few records, as the copy and the band's own use would leave it.
+  const B4 = 'out-of-time-sw4', P = `bands/${B4}`;
+  await db.doc(P).set({ bandId: B4, name: 'Fictional Four', ownerUid: 'sw4-owner', createdAt: 1 });
+  await db.doc(`${P}/memberships/sw4-owner`).set({ uid: 'sw4-owner', memberId: 'sw4-owner', role: 'owner', status: 'active' });
+  await db.doc(`${P}/pay/p1`).set({ date: '2026-11-01', venue: 'Fictional Pier', grossCents: 50000 });
+  await db.doc(`${P}/pay/p2`).set({ date: '2026-11-08', venue: 'Fictional Beach', grossCents: 40000 });
+  await db.doc(`${P}/setlists/s1`).set({ name: 'Fictional Set', songs: [{ t: 'Song A' }, { t: 'Song B' }] });
+  await db.doc(`${P}/events/e1`).set({ title: 'Fictional gig', date: '2026-12-20' });
+  const SET2 = { name: 'Fictional Saturday', linkedGigId: 'e1', songs: [{ t: 'Third' }, { t: 'First' }, { brk: 'SET 2' }, { t: 'Second' }] };   // a deliberate order and a break
+  await db.doc(`${P}/setlists/s2`).set(SET2);
+
+  const file = path.join(PRIV, 'band-backup-sw4.json');
+  let r = run('band-backup.mjs', ['backup', '--project', PROJECT, '--band', B4, '--out', path.join(__dirname, '..', 'band-backup.json')]);
+  assert.equal(r.code, 2, r.out); assert.match(r.out, /inside the Git checkout/);
+  r = run('band-backup.mjs', ['backup', '--project', PROJECT, '--band', B4, '--out', file]);
+  assert.equal(r.code, 0, r.out); assert.match(r.out, /pay: 2/); assert.match(r.out, /setlists: 2/);
+  if (process.platform !== 'win32') assert.equal(fs.statSync(file).mode & 0o077, 0, 'the backup is owner-only');
+  r = run('band-backup.mjs', ['list', '--from', file, '--collection', 'pay']);
+  assert.equal(r.code, 0, r.out); assert.match(r.out, /pay\/p1 +2026-11-01 · Fictional Pier/);
+
+  // After the backup: a payout is deleted by mistake, the setlist is overwritten, and the gig is edited on purpose.
+  await db.doc(`${P}/pay/p1`).delete();
+  await db.doc(`${P}/setlists/s1`).set({ name: 'Fictional Set', songs: [] });
+  await db.doc(`${P}/setlists/s2`).delete();
+  await db.doc(`${P}/events/e1`).set({ title: 'Fictional gig', date: '2026-12-21' });
+  const before = await exportTree(db, P);
+
+  const args = (d) => ['restore', '--project', PROJECT, '--band', B4, '--from', file, '--doc', d];
+  for (const [d, would, fields] of [['pay/p1', /bring back \(missing/, null], ['setlists/s1', /put back the backup/, /Fields that differ: songs/], ['setlists/s2', /bring back \(missing/, null]]) {
+    const pre = await exportTree(db, P);
+    r = run('band-backup.mjs', args(d));
+    assert.equal(r.code, 0, r.out); assert.match(r.out, /DRY RUN/); assert.match(r.out, would); if (fields) assert.match(r.out, fields);
+    assert.deepEqual(await exportTree(db, P), pre, 'the dry run wrote nothing');
+    const plan = fp(r.out);
+    r = run('band-backup.mjs', [...args(d), '--apply', '--plan', plan, '--confirm', `${PROJECT}/${B4}`]);
+    assert.equal(r.code, 2, r.out); assert.match(r.out, /--confirm/);
+    r = run('band-backup.mjs', [...args(d), '--apply', '--plan', '0000000000000000', '--confirm', `${PROJECT}/${B4}/${d}`]);
+    assert.equal(r.code, 1, r.out); assert.match(r.out, /changed since the dry run/);
+    r = run('band-backup.mjs', [...args(d), '--apply', '--plan', plan, '--confirm', `${PROJECT}/${B4}/${d}`]);
+    assert.equal(r.code, 0, r.out); assert.match(r.out, /Nothing else was changed/);
+  }
+  const after = await exportTree(db, P);
+  assert.deepEqual(after[`${P}/pay/p1`], { date: '2026-11-01', venue: 'Fictional Pier', grossCents: 50000 });
+  assert.equal(after[`${P}/setlists/s1`].songs.length, 2);
+  assert.deepEqual(after[`${P}/setlists/s2`], SET2, 'the deleted setlist is back: same song order, break and linked gig');
+  const others = (t) => Object.fromEntries(Object.entries(t).filter(([k]) => !/\/(pay\/p1|setlists\/s[12])$/.test(k)));
+  assert.deepEqual(others(after), others(before), 'every other record unchanged');
+  assert.equal(after[`${P}/events/e1`].date, '2026-12-21', 'the gig edited after the backup keeps its edit');
+  // Run twice: the second dry run finds nothing to do, and an apply with its fingerprint writes nothing.
+  for (const d of ['pay/p1', 'setlists/s2']) {
+    r = run('band-backup.mjs', args(d));
+    assert.match(r.out, /nothing to do/);
+    r = run('band-backup.mjs', [...args(d), '--apply', '--plan', fp(r.out), '--confirm', `${PROJECT}/${B4}/${d}`]);
+    assert.equal(r.code, 0, r.out); assert.match(r.out, /already the same/);
+  }
+  assert.deepEqual(await exportTree(db, P), after, 'running it again changed nothing');
+  r = run('band-backup.mjs', args('pay/nope'));
+  assert.equal(r.code, 2, r.out); assert.match(r.out, /no record pay\/nope/);
 });

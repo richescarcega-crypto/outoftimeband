@@ -77,12 +77,12 @@ Paste the outputs of 1 and 3 to Claude.
 - **Do not reopen the old rules to "fix" the app.** That exposes pay, contacts and chat again to anyone.
 - **A musician needs something from the old app** (a gig, a setlist, a contact): ask Claude; it reads your private export
   file on your PC (`verify-export.mjs` and the rehearsal tools) and you send them the detail directly.
-- **A record is lost or wrong in the new app later:** restore it from the private export (the single-record restore tool
-  is on the checklist, LIVE-3, and is tested before the switch-over).
+- **A record is lost or wrong in the new app later:** put back that one record from the band's private backup
+  (`RESTORE-ONE-RECORD.md`, tested in SW4).
 - **The rules deploy itself fails** (an error instead of `Deploy complete!`): nothing changed; send Claude the message.
 - **Reopening on purpose** is your decision alone: paste `rules-before-close.txt` back in the console (Rules → Publish),
   knowing it makes everything public again.
 
 ## After closing: the switch-over
 The switch-over (`SWITCHOVER.md`) still works: its export and copy use your keys, which the closed rules don't affect.
-Skip its "Lock writes" step (already closed) and its "Reopen r968" rollback step (replaced by the recovery above).
+It has been updated for the closed state: no other rules file is ever deployed, only the index.
