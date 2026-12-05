@@ -49292,6 +49292,10 @@ function _ootFbWhereNow(){
 function _ootFbSync(){
   var on = _ootFbOn(), R = _ootBetaRun, F = _ootFb;
   var cb = document.getElementById('chat-menu-btn'); if(cb && cb.hidden === on) cb.hidden = !on;
+  // The song editor's ⋮ (Send feedback, and Delete for leaders): shown as soon as the beta status is known, even if
+  // Add Song was opened in the first moment after the band loaded.
+  var sm = document.getElementById('si-more');
+  if(sm && document.querySelector('#song-info-modal.on')){ var cd = !!editingSongId && (!_ootIsBandMode() || _ootIsBandAdmin()); var hide = !(cd || on); if(sm.hidden !== hide) sm.hidden = hide; }
   var key = on ? R.key : '';
   if(key === F.key) return;
   if(F.unsub){ try { F.unsub(); } catch(e){} F.unsub = null; }
