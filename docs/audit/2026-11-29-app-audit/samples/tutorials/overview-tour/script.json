@@ -1,0 +1,18 @@
+{
+  "title": "See what your band can do with Out of Time",
+  "voice": "af_heart (Voice A)",
+  "band": "Harbor Street Band (fictional)",
+  "leader": "Pat Rivera (bandleader, fictional)",
+  "rules": "Benefit first (Rich, Dec 5). Opens with Rich's line, then all seven tabs along the bottom, one benefit each, on a band that already has a show, a setlist, songs, chat, mates and pay. Every tab tap is checked against the tab's label. Replaces the story-led overview once approved.",
+  "lines": [
+    { "id": "open",   "who": "pat",  "text": "When rehearsal starts, everyone should know when to be there, which version of the song to learn, and what's on the setlist. Out of Time puts those answers in one place." },
+    { "id": "home",   "who": "pat",  "taps": ["Home"], "text": "Home shows what's next for the band: the next show or rehearsal, and anything waiting for you." },
+    { "id": "cal",    "who": "pat",  "taps": ["Calendar"], "text": "Calendar has every gig and rehearsal, and who can make it." },
+    { "id": "songs",  "who": "pat",  "taps": ["Songs"], "text": "Songs keeps the exact recording to learn, with its key and length." },
+    { "id": "sets",   "who": "pat",  "taps": ["Setlists"], "text": "Setlists puts the songs in order for the night, with the total playing time." },
+    { "id": "chat",   "who": "pat",  "taps": ["Chat"], "text": "Chat keeps the band's conversation, and the setlists, flyers and links you share, in one thread." },
+    { "id": "mates",  "who": "pat",  "taps": ["Mates"], "text": "Mates shows everyone in the band, and how to reach them." },
+    { "id": "pay",    "who": "pat",  "taps": ["Pay"], "text": "And Pay shows who's owed what after each gig." },
+    { "id": "close",  "who": "card", "text": "Ready? Create your band and invite your musicians." }
+  ]
+}
