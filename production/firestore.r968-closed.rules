@@ -1,0 +1,935 @@
+// GENERATED — do not edit; run node production/build-rules.mjs
+rules_version = '2';
+
+// Private band workspace rules — PROOF ONLY.
+// Used by the local Firestore emulator with project "demo-oot-workspace".
+// Never deploy these to the production project: they cover only the workspace
+// paths below and would deny every legacy collection the r968 app uses.
+//
+// Mirrors js/oot-band-access.js (PERMISSIONS, SETLIST_FIELDS, LIMITS).
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── Helpers ─────────────────────────────────────────────────────────
+    function signedIn() {
+      return request.auth != null;
+    }
+    function membershipPath(bandId) {
+      return /databases/$(database)/documents/bands/$(bandId)/memberships/$(request.auth.uid);
+    }
+    function membership(bandId) {
+      return get(membershipPath(bandId)).data;
+    }
+    // An active membership, before the beta gate (enough to read your own band's beta status).
+    function memberOf(bandId) {
+      return signedIn()
+        && exists(membershipPath(bandId))
+        && membership(bandId).status == 'active';
+    }
+    // The private-beta gate (js/oot-beta-study.js gateState). A band outside the beta is unaffected. In a band the
+    // beta administrator added, each musician uses the band only after accepting the current beta terms themselves
+    // (notice 2 or later: usage reporting is a condition of the beta), and not after Rich revokes them or removes
+    // the band. Nobody can accept for anyone else: betaParticipants/{uid} is written only by that account.
+    function betaClear(bandId) {
+      let bb = /databases/$(database)/documents/betaBands/$(bandId);
+      let pp = /databases/$(database)/documents/betaParticipants/$(request.auth.uid);
+      return !exists(bb)
+        || (get(bb).data.get('removed', false) != true
+            && exists(pp)
+            && get(pp).data.get('state', '') == 'in'
+            && get(pp).data.get('notice', 0) >= 2
+            && get(pp).data.get('revoked', false) != true);
+    }
+    function activeMember(bandId) {
+      return memberOf(bandId) && betaClear(bandId);
+    }
+    function hasRole(bandId, roles) {
+      return activeMember(bandId) && membership(bandId).role in roles;
+    }
+    function myMemberId(bandId) {
+      return membership(bandId).memberId;
+    }
+
+    function validSetlist() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['id', 'name', 'gd', 'songs', 'created', 'linkedGigId', 'createdBy', 'updatedAt', 'updatedBy'])
+        && d.keys().hasAll(['name', 'songs', 'createdBy'])
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 120
+        && d.songs is list && d.songs.size() <= 300
+        && d.createdBy is string;
+    }
+
+    // Band roster profile for a member id (bands/{b}/members/{memberId}).
+    function rosterActive(bandId, memberId) {
+      return exists(/databases/$(database)/documents/bands/$(bandId)/members/$(memberId))
+        && get(/databases/$(database)/documents/bands/$(bandId)/members/$(memberId)).data.status == 'active';
+    }
+    // A bandmate who may vote on rehearsal proposals: active roster profile, not a guest.
+    // (The roster role mirrors the membership; see rosterMatchesMembership.)
+    function rosterVoter(bandId, memberId) {
+      return rosterActive(bandId, memberId)
+        && get(/databases/$(database)/documents/bands/$(bandId)/members/$(memberId)).data.get('role', 'member') != 'guest';
+    }
+    // Roster role/status/uid may only be written together with a matching membership.
+    function rosterMatchesMembership(bandId, memberId) {
+      let d = request.resource.data;
+      let mp = /databases/$(database)/documents/bands/$(bandId)/memberships/$(d.uid);
+      return d.uid is string && existsAfter(mp)
+        && getAfter(mp).data.memberId == memberId
+        && getAfter(mp).data.role == d.get('role', 'member')
+        && getAfter(mp).data.status == d.get('status', 'active');
+    }
+    function rosterPathFor(bandId, memberId) {
+      return /databases/$(database)/documents/bands/$(bandId)/members/$(memberId);
+    }
+    // DM thread ids are the two member ids, sorted, joined by '__'.
+    function inPair(bandId, pairId) {
+      let parts = pairId.split('__');
+      return activeMember(bandId) && parts.size() == 2 && myMemberId(bandId) in parts;
+    }
+    function validMessage(bandId) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['who', 'to', 'txt', 'ts', 'time', 'day', 'notificationId', 'shareType', 'exportFilename', 'image', 'imageKind', 'seenBy'])
+        && d.who == myMemberId(bandId)
+        && d.ts == request.time
+        && (!('txt' in d) || (d.txt is string && d.txt.size() <= 20000));
+    }
+    function onlySeenByChanged() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seenBy']);
+    }
+
+    // ── Rehearsal proposals (js/oot-rehearsal.js) ──
+    // The person who proposed it, or an owner/admin, manages (edits, cancels, confirms).
+    function proposalManager(bandId, p) {
+      return hasRole(bandId, ['owner', 'admin'])
+        || (hasRole(bandId, ['member']) && p.proposedBy == myMemberId(bandId));
+    }
+    function changedKeys() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+    // In map `field`, only the signed-in member's own entry changed.
+    function onlyMyEntry(bandId, field) {
+      return request.resource.data[field].diff(resource.data[field]).affectedKeys().hasOnly([myMemberId(bandId)]);
+    }
+    function validProposalBody(d) {
+      return d.title is string && d.title.size() > 0 && d.title.size() <= 120
+        && d.location is string && d.location.size() <= 200
+        && d.notes is string && d.notes.size() <= 2000
+        && d.options is list && d.options.size() >= 1 && d.options.size() <= 10
+        && d.date is string;
+    }
+    // One membership read; then the five kinds of proposal update.
+    function proposalUpdateOk(bandId, propId) {
+      let m = membership(bandId);
+      let me = m.memberId;
+      let writer = m.status == 'active' && m.role in ['owner', 'admin', 'member'];
+      let manager = writer && (m.role in ['owner', 'admin'] || resource.data.proposedBy == me);
+      let before = resource.data;
+      let after = request.resource.data;
+      let keys = after.diff(before).affectedKeys();
+      return signedIn() && writer && (
+        (before.status == 'open' && (
+          // Vote or change a vote: only my own entries.
+          (keys.hasOnly(['votes', 'responses', 'respondedAt'])
+            && after.votes.diff(before.votes).affectedKeys().hasOnly([me])
+            && after.responses.diff(before.responses).affectedKeys().hasOnly([me])
+            && after.respondedAt.diff(before.respondedAt).affectedKeys().hasOnly([me])
+            && after.responses[me] in ['answered', 'cant'])
+          // Reminder bookkeeping (automatic reminders run on any member's phone).
+          || keys.hasOnly(['reminderState'])
+          // Edit: never touches anyone's answers; may only clear "responded" marks.
+          || (manager
+            && keys.hasOnly(['title', 'location', 'notes', 'options', 'date', 'responses', 'reopenedAt', 'updatedBy', 'updatedAt', 'editHistory'])
+            && after.updatedBy == me
+            && after.responses.keys().hasOnly(before.responses.keys())
+            && validProposalBody(after))
+          // Cancel.
+          || (manager && after.status == 'canceled'
+            && keys.hasOnly(['status', 'canceledBy', 'canceledAt'])
+            && after.canceledBy == me)
+          // Confirm: the band event reh-{propId} is created in the same transaction.
+          || (manager && after.status == 'confirmed'
+            && keys.hasOnly(['status', 'confirmedBy', 'confirmedAt', 'confirmedOptionId', 'confirmedEventId'])
+            && after.confirmedBy == me
+            && after.confirmedEventId == 'reh-' + propId
+            && existsAfter(rehearsalEventPath(bandId, propId)))))
+        // A confirmed rehearsal deleted from Calendar: the proposal becomes Canceled.
+        || (before.status == 'confirmed' && manager && after.status == 'canceled'
+          && keys.hasOnly(['status', 'canceledBy', 'canceledAt', 'canceledAfterConfirm', 'canceledRehearsal'])
+          && after.canceledBy == me
+          && !existsAfter(rehearsalEventPath(bandId, propId)))
+      );
+    }
+    function proposalAt(bandId, id) {
+      return get(/databases/$(database)/documents/bands/$(bandId)/proposals/$(id)).data;
+    }
+    function rehearsalEventPath(bandId, propId) {
+      return /databases/$(database)/documents/bands/$(bandId)/events/$('reh-' + propId);
+    }
+
+    // ── Availability (blackout events) ──
+    // Old entries without `scope` are personal when they name a member.
+    function blackoutScope(d) {
+      return d.get('scope', d.get('memberId', '') != '' ? 'member' : 'band');
+    }
+    // Writing an entry: a member writes their own; owners/admins write anyone's (marked
+    // onBehalf) and whole-band blackouts. The writer is always recorded in updatedBy.
+    // A musician confirming their own rehearsal proposal: the event is reh-{proposalId}, the proposal is
+    // theirs, and the same transaction marks it confirmed with this event.
+    function proposerConfirmsRehearsal(bandId, eventId) {
+      let d = request.resource.data;
+      return d.type == 'rehearsal' && d.get('proposalId', '') is string && d.get('proposalId', '').size() > 0
+        && eventId == 'reh-' + d.get('proposalId', '')
+        && myProposalConfirmedAs(bandId, d.get('proposalId', ''), eventId);
+    }
+    // Only reached for a real proposal id (no lookup of an empty path, which would be an evaluation error).
+    function myProposalConfirmedAs(bandId, pid, eventId) {
+      let pPath = /databases/$(database)/documents/bands/$(bandId)/proposals/$(pid);
+      return exists(pPath) && get(pPath).data.proposedBy == myMemberId(bandId)
+        && getAfter(pPath).data.status == 'confirmed' && getAfter(pPath).data.get('confirmedEventId', '') == eventId;
+    }
+    function blackoutWriteOk(bandId, d) {
+      let m = membership(bandId);
+      let admin = m.status == 'active' && m.role in ['owner', 'admin'];
+      let scope = d.get('scope', 'member');
+      let owner = d.get('memberId', '');
+      return d.updatedBy == m.memberId
+        && scope in ['member', 'band']
+        && (scope == 'band' ? admin : (owner is string && owner != '' && (admin || owner == m.memberId)))
+        && d.get('onBehalf', false) == (scope == 'member' && owner != m.memberId);
+    }
+    // Changing or removing an existing entry: its musician, or an owner/admin.
+    function blackoutTouchOk(bandId, r) {
+      let m = membership(bandId);
+      return (m.status == 'active' && m.role in ['owner', 'admin'])
+        || (blackoutScope(r) == 'member' && r.get('memberId', '') == m.memberId);
+    }
+
+    // An invitation that is active and not expired (token from the joiner's membership).
+    function inviteValid(bandId, token) {
+      let p = /databases/$(database)/documents/bands/$(bandId)/invites/$(token);
+      return token is string && token.size() >= 20 && exists(p)
+        && get(p).data.status == 'active'
+        && get(p).data.expiresAt > request.time.toMillis();
+    }
+
+    function validNote() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['text', 'updatedAt'])
+        && d.text is string && d.text.size() <= 5000;
+    }
+
+    // ── Beta study (js/oot-beta-study.js). Only bands in the beta; only testers who said yes; screen and action
+    //    NAMES and times only. Individual activity is readable by the beta administrator account alone (a
+    //    betaAdmins/{uid} document, created in the Firebase console — no app account can create one). ──
+    function betaAdmin() {
+      return signedIn() && exists(/databases/$(database)/documents/betaAdmins/$(request.auth.uid));
+    }
+    function inBeta(bandId) {
+      return exists(/databases/$(database)/documents/betaBands/$(bandId));
+    }
+    function betaAdminFor(bandId) {
+      return betaAdmin() && inBeta(bandId);
+    }
+    function validBetaEvent(eventId) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['k', 'n', 'sc', 'b', 'sid', 'ct', 'at', 'v', 'a'])
+        && d.keys().hasAll(['k', 'n', 'b', 'sid', 'ct', 'at'])
+        && eventId.matches('^[a-z0-9]{6,20}-[sat][0-9]{4,6}$')
+        && d.k in ['s', 'a', 't']
+        && d.n is string && d.n.matches('^[a-z][a-z0-9_.]{0,47}$')
+        && (!('sc' in d) || (d.sc is string && d.sc.matches('^([a-z][a-z0-9_]{0,31})?$')))
+        && d.b is string && d.b.size() > 0 && d.b.size() <= 40
+        && d.sid is string && d.sid.size() <= 20
+        && d.at == request.time
+        && d.ct is int && d.ct <= request.time.toMillis() + 300000 && d.ct >= request.time.toMillis() - 30 * 86400000
+        && (d.k == 't'
+              ? (d.v is int && d.a is int && d.v >= 0 && d.v <= 86400000 && d.a >= 0 && d.a <= d.v)
+              : (!('v' in d) && !('a' in d)));
+    }
+
+    // Everything not matched below is denied (Firestore default).
+
+    // "Which bands am I in?": a collection-group query over memberships, limited to your own.
+    // ── A musician's own calendar ("Personal · Only me"): that account only — no bandmate, no band admin ──
+    function validPersonal() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['title', 'date', 'start', 'end', 'note', 'shareWith', 'updatedAt'])
+        && d.title is string && d.title.size() <= 120
+        && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && (!('note' in d) || (d.note is string && d.note.size() <= 300))
+        && (!('shareWith' in d) || (d.shareWith is list && d.shareWith.size() <= 20));
+    }
+    match /users/{uid}/personal/{entryId} {
+      allow read, delete: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid && validPersonal();
+    }
+    match /{path=**}/memberships/{memberUid} {
+      allow list: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    match /betaAdmins/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list, write: if false;
+    }
+    // A band is in the beta when the beta administrator adds it (with the band code its leader sends).
+    match /betaBands/{bandId} {
+      // Any member reads it, accepted or not: the app shows the beta terms (or "this band's beta has ended") from it.
+      allow get: if betaAdmin() || memberOf(bandId);
+      allow list: if betaAdmin();
+      allow create: if betaAdmin()
+        && request.resource.data.keys().hasOnly(['name', 'addedAt', 'addedBy'])
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60
+        && request.resource.data.addedBy == request.auth.uid
+        && request.resource.data.addedAt == request.time;
+      // Rename, or remove the band from the beta (its musicians are shut out at once) and restore it.
+      allow update: if betaAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'removed', 'removedAt'])
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60
+        && request.resource.data.get('removed', false) is bool
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['removed', 'removedAt'])
+            || request.resource.data.get('removedAt', null) == request.time);
+      allow delete: if betaAdmin();
+    }
+    // Each tester's own answer to the study notice: only they write it.
+    match /betaParticipants/{uid} {
+      allow get: if signedIn() && (request.auth.uid == uid || betaAdmin());
+      allow list: if betaAdmin();
+      // The tester's own answer (Join beta / Decline / Leave). The administrator's revocation stays as it is.
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['state', 'notice', 'at', 'everIn', 'revoked', 'revokedAt'])
+        && request.resource.data.state in ['in', 'out']
+        && request.resource.data.notice is int
+        && request.resource.data.at == request.time
+        && request.resource.data.everIn is bool
+        && (request.resource.data.state != 'in' || request.resource.data.everIn == true)
+        && (resource == null || resource.data.get('everIn', false) == false || request.resource.data.everIn == true)
+        && request.resource.data.get('revoked', false) == (resource == null ? false : resource.data.get('revoked', false))
+        && request.resource.data.get('revokedAt', null) == (resource == null ? null : resource.data.get('revokedAt', null));
+      // Rich revokes one tester's beta access (or restores it). Their answer is left as they gave it.
+      allow create: if betaAdmin() && request.auth.uid != uid
+        && request.resource.data.keys().hasOnly(['revoked', 'revokedAt'])
+        && request.resource.data.revoked == true
+        && request.resource.data.revokedAt == request.time;
+      allow update: if betaAdmin() && request.auth.uid != uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['revoked', 'revokedAt'])
+        && request.resource.data.revoked is bool
+        && request.resource.data.revokedAt == request.time;
+      allow delete: if false;
+    }
+    // Activity: written only by a tester taking part, for a beta band they're in; created once (a resend of
+    // the same id is refused, so nothing counts twice); read by the beta administrator; the tester may delete theirs.
+    match /betaActivity/{uid}/log/{eventId} {
+      allow read: if betaAdmin() || (signedIn() && request.auth.uid == uid);
+      allow create: if signedIn() && request.auth.uid == uid
+        && validBetaEvent(eventId)
+        && get(/databases/$(database)/documents/betaParticipants/$(uid)).data.state == 'in'
+        && inBeta(request.resource.data.b)
+        && activeMember(request.resource.data.b);
+      allow update: if false;
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+    // Send feedback (js/oot-beta-feedback.js): any musician of a beta band, whether or not they take part in the
+    // study. Created once under an id made on the phone (a retry can't make a second report). The tester reads
+    // only their own; the beta administrator reads every band's and alone changes the status / fix note.
+    function validFeedback(id) {
+      let d = request.resource.data;
+      return id.matches('^fb[a-z0-9]{10,30}$')
+        && d.keys().hasOnly(['uid', 'name', 'b', 'bn', 'cat', 'text', 'sc', 'where', 'build', 'ct', 'at', 'shot', 'status', 'statusAt'])
+        && d.keys().hasAll(['uid', 'name', 'b', 'bn', 'cat', 'text', 'sc', 'where', 'build', 'ct', 'at', 'shot', 'status', 'statusAt'])
+        && d.uid == request.auth.uid
+        && d.name is string && d.name.size() <= 80
+        && d.b is string && d.b.size() > 0 && d.b.size() <= 40
+        && d.bn is string && d.bn.size() <= 80
+        && d.cat in ['bug', 'idea', 'other']
+        && d.text is string && d.text.size() > 0 && d.text.size() <= 2000
+        && d.sc is string && d.sc.matches('^[a-z][a-z0-9_]{0,31}$')
+        && d.where is string && d.where.size() <= 80
+        && d.build is string && d.build.size() <= 40
+        && d.ct is int
+        && d.at == request.time && d.statusAt == request.time
+        && d.status == 'new'
+        && d.shot is bool
+        && d.shot == existsAfter(/databases/$(database)/documents/betaFeedback/$(id)/shot/img);
+    }
+    match /betaFeedback/{id} {
+      // A get of an id that doesn't exist yet is allowed (a retry asks "did my report arrive?"); it reveals nothing.
+      allow get: if signedIn() && (resource == null || resource.data.uid == request.auth.uid || betaAdmin());
+      allow list: if signedIn() && (resource.data.uid == request.auth.uid || betaAdmin());
+      allow create: if signedIn() && validFeedback(id)
+        && inBeta(request.resource.data.b)
+        && (activeMember(request.resource.data.b) || betaAdmin());
+      allow update: if betaAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'statusAt', 'fixBuild', 'fixNote', 'group'])
+        && request.resource.data.status in ['new', 'review', 'planned', 'fixed', 'closed']
+        // A new status is stamped now; grouping alone leaves the time the tester last heard something.
+        && (request.resource.data.statusAt == request.time
+            || (request.resource.data.status == resource.data.status && request.resource.data.statusAt == resource.data.statusAt))
+        && request.resource.data.get('fixBuild', '') is string && request.resource.data.get('fixBuild', '').size() <= 40
+        && request.resource.data.get('fixNote', '') is string && request.resource.data.get('fixNote', '').size() <= 300
+        && request.resource.data.get('group', '') is string && request.resource.data.get('group', '').size() <= 40;
+      allow delete: if false;
+      // The screenshot the tester chose (an image they previewed), written with the report and never changed.
+      match /shot/{part} {
+        allow get: if signedIn() && (get(/databases/$(database)/documents/betaFeedback/$(id)).data.uid == request.auth.uid || betaAdmin());
+        allow create: if signedIn() && part == 'img'
+          && getAfter(/databases/$(database)/documents/betaFeedback/$(id)).data.uid == request.auth.uid
+          && resource == null
+          && request.resource.data.keys().hasOnly(['data'])
+          && request.resource.data.data is string && request.resource.data.data.size() < 1000000
+          && request.resource.data.data.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+');
+        allow update, delete: if false;
+      }
+    }
+
+    match /bands/{bandId} {
+      // The band's name record (name, owner): any member, joined to the beta or not, so their band list and the
+      // beta screen can name the band. Everything inside the band is behind activeMember (the beta gate).
+      allow get: if memberOf(bandId) || betaAdminFor(bandId);
+      // A signed-in account creates a band together with its own owner membership
+      // (js/oot-band-setup.js createBand). Ownership is never transferred by a client.
+      allow create: if signedIn()
+        && bandId.matches('^[a-z0-9][a-z0-9-]{1,39}$')
+        && request.resource.data.keys().hasOnly(['bandId', 'name', 'ownerUid', 'createdAt', 'createdBy'])
+        && request.resource.data.bandId == bandId
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60
+        && existsAfter(membershipPath(bandId))
+        && getAfter(membershipPath(bandId)).data.role == 'owner';
+      allow list, delete: if false;
+      allow update: if hasRole(bandId, ['owner'])
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['ownerUid', 'bandId']);
+
+      // ── Memberships: one document per signed-in account, keyed by uid ──
+      match /memberships/{uid} {
+        // You can read your own membership; owners/admins can read the band's.
+        allow get: if signedIn() && (uid == request.auth.uid || hasRole(bandId, ['owner', 'admin']) || betaAdminFor(bandId));
+        allow list: if hasRole(bandId, ['owner', 'admin']) || betaAdminFor(bandId);
+        // Created only by the account itself: as the founding owner in the batch that
+        // creates the band, or as a member with a valid invitation. Id = uid, so a
+        // retried join can't make a second membership. Never deleted by a client.
+        allow create: if signedIn() && uid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['uid', 'memberId', 'role', 'status', 'displayName', 'joinedAt', 'inviteToken'])
+          && request.resource.data.uid == uid
+          && request.resource.data.memberId == uid
+          && request.resource.data.status == 'active'
+          && request.resource.data.displayName is string && request.resource.data.displayName.size() > 0 && request.resource.data.displayName.size() <= 60
+          && ((request.resource.data.role == 'owner'
+                && !exists(/databases/$(database)/documents/bands/$(bandId))
+                && getAfter(/databases/$(database)/documents/bands/$(bandId)).data.ownerUid == uid)
+              || (request.resource.data.role == 'member' && inviteValid(bandId, request.resource.data.get('inviteToken', ''))));
+        allow delete: if false;
+        // Owners/admins may change someone else's role or status, but nobody
+        // can grant or take 'owner', and nobody can edit their own membership.
+        allow update: if hasRole(bandId, ['owner', 'admin'])
+          && uid != request.auth.uid
+          && resource.data.role != 'owner'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'status'])
+          && request.resource.data.role in ['admin', 'member', 'guest']
+          && request.resource.data.status in ['active', 'removed']
+          // Bandmates read roles from the roster profile, so it must change in the same batch.
+          && (!existsAfter(rosterPathFor(bandId, resource.data.memberId))
+              || (getAfter(rosterPathFor(bandId, resource.data.memberId)).data.get('role', 'member') == request.resource.data.role
+                  && getAfter(rosterPathFor(bandId, resource.data.memberId)).data.get('status', 'active') == request.resource.data.status));
+      }
+
+      // ── Setlists: shared by the whole band ──
+      match /setlists/{setlistId} {
+        allow read: if activeMember(bandId);
+        allow create: if hasRole(bandId, ['owner', 'admin', 'member'])
+          && validSetlist()
+          && request.resource.data.createdBy == myMemberId(bandId);
+        allow update: if hasRole(bandId, ['owner', 'admin', 'member'])
+          && validSetlist()
+          && request.resource.data.createdBy == resource.data.createdBy;
+        allow delete: if hasRole(bandId, ['owner', 'admin'])
+          || (hasRole(bandId, ['member']) && resource.data.createdBy == myMemberId(bandId));
+      }
+
+      // ── Calendar events and gig details (r968 shapes, band-scoped) ──
+      match /events/{eventId} {
+        allow read: if activeMember(bandId);
+        // Blackouts (personal unavailability / whole-band) have their own ownership rules.
+        // Gigs and rehearsals are booked, edited and moved by owners and admins. A musician marks their own
+        // unavailability (blackouts), and books a rehearsal only by confirming their own proposal: the
+        // event reh-{proposalId} created in the same transaction that confirms it (js/oot-rehearsal.js).
+        allow create: if request.resource.data.type is string
+          && request.resource.data.date is string
+          && ((hasRole(bandId, ['owner', 'admin'])
+                && (request.resource.data.type != 'blackout' || blackoutWriteOk(bandId, request.resource.data)))
+            || (hasRole(bandId, ['member']) && request.resource.data.type == 'blackout' && blackoutWriteOk(bandId, request.resource.data))
+            || (hasRole(bandId, ['member']) && proposerConfirmsRehearsal(bandId, eventId)));
+        allow update: if request.resource.data.type is string
+          && request.resource.data.date is string
+          && ((hasRole(bandId, ['owner', 'admin'])
+                && (resource.data.type != 'blackout' || blackoutTouchOk(bandId, resource.data))
+                && (request.resource.data.type != 'blackout' || blackoutWriteOk(bandId, request.resource.data)))
+            || (hasRole(bandId, ['member']) && resource.data.type == 'blackout' && request.resource.data.type == 'blackout'
+                && blackoutTouchOk(bandId, resource.data) && blackoutWriteOk(bandId, request.resource.data)));
+        allow delete: if hasRole(bandId, ['owner', 'admin'])
+          || (hasRole(bandId, ['member']) && resource.data.type == 'blackout' && blackoutTouchOk(bandId, resource.data));
+      }
+      match /gigdetails/{eventId} {
+        allow read: if activeMember(bandId);
+        allow create, update: if hasRole(bandId, ['owner', 'admin']);
+        allow delete: if hasRole(bandId, ['owner', 'admin']);
+      }
+
+      // Rehearsal agendas and gig debriefs, keyed by the band's event id.
+      match /agendas/{eventId} {
+        allow read: if activeMember(bandId);
+        allow create, update: if hasRole(bandId, ['owner', 'admin', 'member']);
+        allow delete: if hasRole(bandId, ['owner', 'admin']);
+      }
+      match /gigdebriefs/{eventId} {
+        allow read: if activeMember(bandId);
+        allow create, update: if hasRole(bandId, ['owner', 'admin', 'member']);
+        allow delete: if hasRole(bandId, ['owner', 'admin']);
+      }
+
+      // Song library and song details (r968 shapes, band-scoped). Members add and
+      // edit songs; owners and admins delete them.
+      match /library/{songId} {
+        allow read: if activeMember(bandId);
+        allow create, update: if hasRole(bandId, ['owner', 'admin', 'member'])
+          && request.resource.data.title is string && request.resource.data.title.size() > 0;
+        allow delete: if hasRole(bandId, ['owner', 'admin']);
+      }
+      match /songdetails/{songId} {
+        allow read: if activeMember(bandId);
+        allow create, update: if hasRole(bandId, ['owner', 'admin', 'member']);
+        allow delete: if hasRole(bandId, ['owner', 'admin']);
+      }
+
+      // ── Pay log and contacts (r968 shapes). PROVISIONAL roles, pending a decision
+      //    (see docs/audit/.../CHECKLIST.md): owners, admins and members can see and
+      //    add; guests cannot see them; only owners/admins edit or delete pay; members
+      //    can edit contacts; only owners/admins delete contacts.
+      match /pay/{entryId} {
+        allow read: if hasRole(bandId, ['owner', 'admin', 'member']);
+        allow create: if hasRole(bandId, ['owner', 'admin', 'member'])
+          && request.resource.data.venue is string && request.resource.data.venue.size() > 0
+          && request.resource.data.gross is number && request.resource.data.exp is number
+          && request.resource.data.date is string;
+        allow update, delete: if hasRole(bandId, ['owner', 'admin']);
+      }
+      match /contacts/{contactId} {
+        allow read: if hasRole(bandId, ['owner', 'admin', 'member']);
+        allow create, update: if hasRole(bandId, ['owner', 'admin', 'member'])
+          && request.resource.data.name is string && request.resource.data.name.size() > 0;
+        allow delete: if hasRole(bandId, ['owner', 'admin']);
+      }
+
+      // ── Rehearsal proposals. Owners, admins and members see and propose; guests
+      //    do not (PROVISIONAL, see CHECKLIST.md). Votes: each member writes only their
+      //    own answers while the proposal is open. Edit / cancel / confirm: the person
+      //    who proposed it, or an owner/admin. Nobody deletes a proposal; a canceled
+      //    one stays visible as Canceled.
+      match /proposals/{propId} {
+        allow read: if hasRole(bandId, ['owner', 'admin', 'member']);
+        allow create: if hasRole(bandId, ['owner', 'admin', 'member'])
+          && request.resource.data.keys().hasOnly(['id', 'type', 'title', 'location', 'notes', 'options', 'votes', 'responses', 'respondedAt',
+               'expectedResponderIds', 'date', 'status', 'proposedBy', 'proposedAt', 'updatedBy', 'updatedAt', 'editHistory', 'reminderState'])
+          && validProposalBody(request.resource.data)
+          && request.resource.data.status == 'open'
+          && request.resource.data.proposedBy == myMemberId(bandId)
+          && request.resource.data.votes.keys().hasOnly([myMemberId(bandId)])
+          && request.resource.data.responses.keys().hasOnly([myMemberId(bandId)])
+          && request.resource.data.reminderState.size() == 0
+          && request.resource.data.expectedResponderIds is list
+          && request.resource.data.expectedResponderIds.size() <= 50;
+        allow update: if proposalUpdateOk(bandId, propId);
+        allow delete: if false;
+      }
+
+      // ── Reminder outbox: one document per reminder (id = notification id), never
+      //    rewritten, so a double tap or retry cannot send twice. The recipient must still
+      //    owe a response on an open proposal when it is written. Manual reminders: the
+      //    person who proposed it, or an owner/admin. Readable by the recipient, the
+      //    sender, and owners/admins.
+      match /reminders/{reminderId} {
+        // A band member may check that a reminder id is still unused (resource == null)
+        // before writing it; existing reminders are private as above.
+        allow get: if activeMember(bandId)
+          && (resource == null || resource.data.to == myMemberId(bandId) || resource.data.createdBy == myMemberId(bandId) || hasRole(bandId, ['owner', 'admin']));
+        allow list: if activeMember(bandId)
+          && (resource.data.to == myMemberId(bandId) || resource.data.createdBy == myMemberId(bandId) || hasRole(bandId, ['owner', 'admin']));
+        allow create: if hasRole(bandId, ['owner', 'admin', 'member'])
+          && reminderId.matches('reh-.*')
+          && request.resource.data.keys().hasOnly(['to', 'proposalId', 'reminderNumber', 'mode', 'title', 'message', 'createdBy', 'createdAt', 'push', 'note'])
+          && (!('note' in request.resource.data) || (request.resource.data.mode == 'manual' && request.resource.data.note is string && request.resource.data.note.size() <= 200))
+          && request.resource.data.createdBy == myMemberId(bandId)
+          && request.resource.data.to != myMemberId(bandId)
+          && rosterVoter(bandId, request.resource.data.to)
+          && proposalAt(bandId, request.resource.data.proposalId).status == 'open'
+          && !(request.resource.data.to in proposalAt(bandId, request.resource.data.proposalId).responses)
+          && (request.resource.data.mode == 'auto'
+              || (request.resource.data.mode == 'manual' && proposalManager(bandId, proposalAt(bandId, request.resource.data.proposalId))));
+        allow update, delete: if false;
+      }
+
+      // ── Notices (rehearsal canceled): one document per member per proposal
+      //    (id cancel-{proposalId}-{memberId}), written once, in the same transaction that
+      //    cancels the confirmed rehearsal. The recipient reads it and may only mark it seen.
+      match /notices/{noticeId} {
+        allow get: if activeMember(bandId)
+          && (resource == null || resource.data.to == myMemberId(bandId) || hasRole(bandId, ['owner', 'admin']));
+        allow list: if activeMember(bandId)
+          && (resource.data.to == myMemberId(bandId) || hasRole(bandId, ['owner', 'admin']));
+        allow create: if hasRole(bandId, ['owner', 'admin'])
+          && noticeId == 'cancel-' + request.resource.data.proposalId + '-' + request.resource.data.to
+          && request.resource.data.keys().hasOnly(['to', 'kind', 'proposalId', 'title', 'message', 'date', 'startTime', 'endTime', 'location', 'createdBy', 'createdAt', 'seenAt'])
+          && request.resource.data.kind == 'rehearsal-canceled'
+          && request.resource.data.createdBy == myMemberId(bandId)
+          && request.resource.data.seenAt == null
+          // (No per-recipient roster lookup: rules allow at most 20 document reads per transaction.)
+          && getAfter(/databases/$(database)/documents/bands/$(bandId)/proposals/$(request.resource.data.proposalId)).data.status == 'canceled'
+          && get(/databases/$(database)/documents/bands/$(bandId)/proposals/$(request.resource.data.proposalId)).data.status == 'confirmed';
+        allow update: if activeMember(bandId) && resource.data.to == myMemberId(bandId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seenAt'])
+          && request.resource.data.seenAt is number;
+        allow delete: if false;
+      }
+
+      // ── Band activity log (who did what). Members see it; each entry is written by
+      //    the member who acted and is never edited.
+      match /activityLog/{entryId} {
+        allow read: if hasRole(bandId, ['owner', 'admin', 'member']);
+        allow create: if hasRole(bandId, ['owner', 'admin', 'member'])
+          && request.resource.data.keys().hasOnly(['who', 'action', 'target', 'summary', 'ts'])
+          && request.resource.data.who == myMemberId(bandId)
+          && request.resource.data.ts == request.time
+          && request.resource.data.action is string && request.resource.data.action.size() <= 40
+          && request.resource.data.summary is string && request.resource.data.summary.size() <= 300;
+        allow update, delete: if false;
+      }
+      // ── Usage counters (r968 `activity` shape), one document per member: you write
+      //    your own; owners/admins can read everyone's.
+      match /activity/{memberId} {
+        allow get: if activeMember(bandId) && (memberId == myMemberId(bandId) || hasRole(bandId, ['owner', 'admin']));
+        allow list: if hasRole(bandId, ['owner', 'admin']);
+        allow create, update: if activeMember(bandId) && memberId == myMemberId(bandId)
+          && request.resource.data.memberId == memberId;
+        allow delete: if false;
+      }
+
+      // ── Invitations: the token is the secret in the link. Anyone holding it may read
+      //    the invitation (band name, sender, expiry) to decide whether to join; nobody
+      //    can list them except owners/admins, who create and revoke them.
+      match /invites/{token} {
+        allow get: if true;
+        allow list: if hasRole(bandId, ['owner', 'admin']) || betaAdminFor(bandId);
+        allow create: if hasRole(bandId, ['owner', 'admin'])
+          && token.size() >= 20
+          && request.resource.data.keys().hasOnly(['bandId', 'bandName', 'invitedByName', 'createdBy', 'createdAt', 'expiresAt', 'status', 'role', 'forName', 'forR968'])
+          && (!('forName' in request.resource.data) || (request.resource.data.forName is string && request.resource.data.forName.size() <= 60))
+          && (!('forR968' in request.resource.data) || (request.resource.data.forR968 is int && request.resource.data.forR968 >= 1 && request.resource.data.forR968 <= 99))
+          && request.resource.data.bandId == bandId
+          && request.resource.data.status == 'active'
+          && request.resource.data.role == 'member'
+          && request.resource.data.createdBy == myMemberId(bandId)
+          && request.resource.data.expiresAt is number
+          && request.resource.data.expiresAt <= request.time.toMillis() + 31 * 24 * 3600 * 1000;
+        allow update: if hasRole(bandId, ['owner', 'admin'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'revokedBy', 'revokedAt'])
+          && request.resource.data.status == 'revoked'
+          && request.resource.data.revokedBy == myMemberId(bandId);
+        allow delete: if false;
+      }
+
+      // ── Band images (js/oot-media.js). Private to the band. Owners/admins add band-wide
+      //    images (photo, logo, artwork); any member adds their own portrait. The original
+      //    never changes; only crops and display versions can be updated (by the uploader or
+      //    an owner/admin). Nothing is deleted by a client yet (an approved flyer may use it).
+      match /media/{assetId} {
+        allow read: if activeMember(bandId);
+        allow create: if hasRole(bandId, ['owner', 'admin', 'member'])
+          && request.resource.data.keys().hasOnly(['kind', 'mime', 'width', 'height', 'hasAlpha', 'uploadedBy', 'createdAt', 'rights', 'credit', 'source', 'parts', 'crops', 'renditions', 'updatedBy', 'updatedAt'])
+          && request.resource.data.uploadedBy == myMemberId(bandId)
+          && request.resource.data.rights == true
+          && request.resource.data.kind in ['photo', 'logo', 'portrait', 'artwork']
+          && (request.resource.data.kind == 'portrait' || hasRole(bandId, ['owner', 'admin']))
+          && request.resource.data.parts is int && request.resource.data.parts >= 1 && request.resource.data.parts <= 12;
+        allow update: if (hasRole(bandId, ['owner', 'admin']) || (activeMember(bandId) && resource.data.uploadedBy == myMemberId(bandId)))
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['crops', 'renditions', 'updatedBy', 'updatedAt'])
+          && request.resource.data.updatedBy == myMemberId(bandId);
+        allow delete: if false;
+      }
+      match /mediaData/{dataId} {
+        allow read: if activeMember(bandId);
+        allow create: if activeMember(bandId)
+          && request.resource.data.keys().hasOnly(['assetId', 'part', 'data', 'mime', 'createdBy'])
+          && request.resource.data.createdBy == myMemberId(bandId)
+          && request.resource.data.data is string && request.resource.data.data.size() <= 1000000
+          && dataId.matches(request.resource.data.assetId + '__.+')
+          && existsAfter(/databases/$(database)/documents/bands/$(bandId)/media/$(request.resource.data.assetId))
+          && (getAfter(/databases/$(database)/documents/bands/$(bandId)/media/$(request.resource.data.assetId)).data.uploadedBy == myMemberId(bandId)
+              || hasRole(bandId, ['owner', 'admin']));
+        allow update, delete: if false;
+      }
+      // The band's default images (Home photo, logo): owners/admins.
+      match /branding/{docId} {
+        allow read: if activeMember(bandId);
+        allow write: if hasRole(bandId, ['owner', 'admin']) && docId == 'current'
+          && request.resource.data.updatedBy == myMemberId(bandId);
+      }
+      // Venues the band has played: public details only (never the booking contact).
+      match /venues/{venueId} {
+        allow read: if activeMember(bandId);
+        allow create, update: if hasRole(bandId, ['owner', 'admin', 'member'])
+          && request.resource.data.keys().hasOnly(['name', 'street', 'city', 'phone', 'website', 'source', 'artworkAssetId', 'artworkApproved', 'instructions', 'updatedBy', 'updatedAt', 'createdAt'])
+          && (!('instructions' in request.resource.data) || (request.resource.data.instructions is list && request.resource.data.instructions.size() <= 20))
+          && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 120
+          && request.resource.data.updatedBy == myMemberId(bandId);
+        allow delete: if hasRole(bandId, ['owner', 'admin']);
+      }
+      // Saved flyer designs (one per gig) and their approved phone export.
+      match /flyers/{flyerId} {
+        allow read: if activeMember(bandId);
+        allow create, update: if hasRole(bandId, ['owner', 'admin', 'member'])
+          && request.resource.data.updatedBy == myMemberId(bandId)
+          && (!('export' in request.resource.data) || (request.resource.data.export is string && request.resource.data.export.size() <= 1000000));
+        allow delete: if hasRole(bandId, ['owner', 'admin']);
+      }
+
+      // ── Gig changes (js/oot-gig-change.js): made once by owners/admins, never edited. ──
+      match /gigChanges/{changeId} {
+        allow read: if activeMember(bandId);
+        allow create: if hasRole(bandId, ['owner', 'admin'])
+          && request.resource.data.changeId == changeId
+          && request.resource.data.by == myMemberId(bandId)
+          && request.resource.data.kind in ['change', 'cancel', 'setlist']
+          && request.resource.data.recipients is list && request.resource.data.recipients.size() <= 60
+          && request.resource.data.gigId is string
+          // The gig is updated in the same write, pointing at this change.
+          && getAfter(/databases/$(database)/documents/bands/$(bandId)/gigdetails/$(request.resource.data.gigId)).data.lastChange.id == changeId;
+        allow update, delete: if false;
+      }
+      // Published setlists (js/oot-setlist-publish.js): write-once versions, owners/admins.
+      match /setlistPubs/{pubId} {
+        allow read: if activeMember(bandId);
+        allow create: if hasRole(bandId, ['owner', 'admin'])
+          && pubId == request.resource.data.setlistId + '__r' + string(request.resource.data.rev)
+          && request.resource.data.rev is int && request.resource.data.rev >= 1
+          && request.resource.data.by == myMemberId(bandId)
+          && request.resource.data.songs is list && request.resource.data.songs.size() <= 300
+          && exists(/databases/$(database)/documents/bands/$(bandId)/setlists/$(request.resource.data.setlistId))
+          && (request.resource.data.rev == 1
+              || exists(/databases/$(database)/documents/bands/$(bandId)/setlistPubs/$(request.resource.data.setlistId + '__r' + string(request.resource.data.rev - 1))));
+        allow update, delete: if false;
+      }
+      // One notice per recipient: the recipient and owners/admins read it. The recipient marks it
+      // opened (readAt) and acknowledged (ackAt), once each; owners/admins follow up only while
+      // it is unacknowledged, or mark it replaced by a newer change.
+      match /gigNotices/{noticeId} {
+        allow read: if activeMember(bandId) && (resource.data.to == myMemberId(bandId) || hasRole(bandId, ['owner', 'admin']));
+        allow create: if hasRole(bandId, ['owner', 'admin'])
+          && noticeId == request.resource.data.changeId + '__' + request.resource.data.to
+          && request.resource.data.by == myMemberId(bandId)
+          && request.resource.data.ackAt == null && request.resource.data.readAt == null
+          && request.resource.data.supersededBy == null
+          && request.resource.data.to in getAfter(/databases/$(database)/documents/bands/$(bandId)/gigChanges/$(request.resource.data.changeId)).data.recipients
+          // Only someone still in the band: a removed musician gets no new notices.
+          && rosterActive(bandId, request.resource.data.to);
+        allow update: if activeMember(bandId) && (
+            // Recipient: opened (once), and/or Got it (once).
+            (resource.data.to == myMemberId(bandId)
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readAt', 'ackAt'])
+              && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['readAt']) || resource.data.readAt == null)
+              && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['ackAt']) || resource.data.ackAt == null))
+            // What happened to the phone alert for this notice (sent / unavailable / not set up), recorded by a leader.
+            || (hasRole(bandId, ['owner', 'admin'])
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['phone', 'phoneAt'])
+              && request.resource.data.phone in ['sent', 'unavailable', 'not-set-up', 'failed'])
+            // Leader follow-up: only while still unacknowledged and current.
+            || (hasRole(bandId, ['owner', 'admin'])
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['remindedAt', 'reminders', 'remindedBy'])
+              && resource.data.ackAt == null && resource.data.supersededBy == null
+              && request.resource.data.remindedBy == myMemberId(bandId))
+            // A newer change replaces it.
+            || (hasRole(bandId, ['owner', 'admin'])
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['supersededBy'])
+              && resource.data.supersededBy == null
+              && exists(/databases/$(database)/documents/bands/$(bandId)/gigChanges/$(request.resource.data.supersededBy)) == false
+              && getAfter(/databases/$(database)/documents/bands/$(bandId)/gigChanges/$(request.resource.data.supersededBy)).data.gigId == resource.data.gigId));
+        allow delete: if false;
+      }
+
+      // ── Roster profiles: readable by the band; owners/admins manage them; a member
+      //    may edit their own name/instrument/colour (status and role are server-side).
+      match /members/{memberId} {
+        allow read: if activeMember(bandId) || betaAdminFor(bandId);
+        allow create: if (hasRole(bandId, ['owner', 'admin'])
+              && (!request.resource.data.keys().hasAny(['role', 'uid']) || rosterMatchesMembership(bandId, memberId)))
+          // Your own profile, written with your new membership (create band / join).
+          || (signedIn() && memberId == request.auth.uid
+              && request.resource.data.keys().hasOnly(['name', 'inst', 'color', 'status', 'order', 'role', 'uid'])
+              && request.resource.data.uid == request.auth.uid
+              && rosterMatchesMembership(bandId, memberId));
+        allow delete: if hasRole(bandId, ['owner', 'admin']);
+        allow update: if (hasRole(bandId, ['owner', 'admin'])
+              && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'status', 'uid'])
+                  || rosterMatchesMembership(bandId, memberId))
+              // A portrait is the musician's own; a leader sets one only for a sample mate (no account).
+              && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['portraitAssetId'])
+                  || myMemberId(bandId) == memberId || resource.data.get('sample', false) == true))
+          || (activeMember(bandId) && myMemberId(bandId) == memberId
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'inst', 'av', 'color', 'portraitAssetId']));
+      }
+
+      // ── Important dates (r968's, moved with the band, or added on the Calendar): the band reads them;
+      //    musicians add and edit; leaders remove. ──
+      match /importantDates/{dateId} {
+        allow read: if activeMember(bandId);
+        allow create, update: if hasRole(bandId, ['owner', 'admin', 'member'])
+          && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 120
+          && request.resource.data.date is string;
+        allow delete: if hasRole(bandId, ['owner', 'admin']);
+      }
+      // ── Song suggestions and votes (js/oot-suggestions.js). The band reads them; musicians suggest and
+      //    vote (each moves only their own vote); a leader accepts one into Songs once, or declines it. ──
+      match /suggestions/{sid} {
+        allow read: if activeMember(bandId);
+        allow create: if hasRole(bandId, ['owner', 'admin', 'member'])
+          && request.resource.data.keys().hasOnly(['title', 'artist', 'note', 'ref', 'by', 'byName', 'createdAt', 'yes', 'no', 'status', 'videoId', 'refTitle', 'refChannel', 'version'])
+          && (!('videoId' in request.resource.data) || request.resource.data.videoId.matches('^[A-Za-z0-9_-]{11}$'))
+          && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 120
+          && request.resource.data.by == myMemberId(bandId)
+          && request.resource.data.status == 'open'
+          && request.resource.data.yes == [myMemberId(bandId)] && request.resource.data.no == [];
+        allow update: if hasRole(bandId, ['owner', 'admin', 'member']) && (
+            // A vote: only my own id is added to or removed from yes / no, while it's open.
+            (resource.data.get('status', 'open') == 'open'
+              && changedKeys().hasOnly(['yes', 'no'])
+              && request.resource.data.yes is list && request.resource.data.no is list
+              && request.resource.data.yes.toSet().difference(resource.data.get('yes', []).toSet()).union(resource.data.get('yes', []).toSet().difference(request.resource.data.yes.toSet())).hasOnly([myMemberId(bandId)])
+              && request.resource.data.no.toSet().difference(resource.data.get('no', []).toSet()).union(resource.data.get('no', []).toSet().difference(request.resource.data.no.toSet())).hasOnly([myMemberId(bandId)])
+              && !(myMemberId(bandId) in request.resource.data.yes && myMemberId(bandId) in request.resource.data.no))
+            // Accepted into Songs, once, with the song written in the same batch.
+            || (hasRole(bandId, ['owner', 'admin'])
+              && resource.data.get('status', 'open') == 'open'
+              && changedKeys().hasOnly(['status', 'songId', 'decidedBy', 'decidedAt'])
+              && request.resource.data.status == 'accepted'
+              && request.resource.data.decidedBy == myMemberId(bandId)
+              && request.resource.data.songId is string
+              && existsAfter(/databases/$(database)/documents/bands/$(bandId)/library/$(request.resource.data.songId))
+              && !exists(/databases/$(database)/documents/bands/$(bandId)/library/$(request.resource.data.songId)))
+            || (hasRole(bandId, ['owner', 'admin'])
+              && resource.data.get('status', 'open') == 'open'
+              && changedKeys().hasOnly(['status', 'decidedBy', 'decidedAt'])
+              && request.resource.data.status == 'declined'
+              && request.resource.data.decidedBy == myMemberId(bandId)));
+        allow delete: if hasRole(bandId, ['owner', 'admin'])
+          || (activeMember(bandId) && resource.data.by == myMemberId(bandId) && resource.data.get('status', 'open') == 'open');
+      }
+      // ── Announcements: leaders post; each musician dismisses for themselves (their own id only);
+      //    leaders take one down. Everyone in the band (guests too) reads them. ──
+      match /announcements/{aid} {
+        allow read: if activeMember(bandId);
+        allow create: if hasRole(bandId, ['owner', 'admin'])
+          && request.resource.data.keys().hasOnly(['text', 'by', 'byName', 'createdAt', 'dismissedBy', 'active'])
+          && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 500
+          && request.resource.data.by == myMemberId(bandId)
+          && request.resource.data.dismissedBy == [] && request.resource.data.active == true;
+        allow update: if (activeMember(bandId)
+              && changedKeys().hasOnly(['dismissedBy'])
+              && request.resource.data.dismissedBy is list
+              && request.resource.data.dismissedBy.toSet().difference(resource.data.get('dismissedBy', []).toSet()).union(resource.data.get('dismissedBy', []).toSet().difference(request.resource.data.dismissedBy.toSet())).hasOnly([myMemberId(bandId)]))
+          || (hasRole(bandId, ['owner', 'admin']) && changedKeys().hasOnly(['active']) && request.resource.data.active is bool);
+        allow delete: if hasRole(bandId, ['owner', 'admin']);
+      }
+      // ── Musicians from the original app (r968): "that's me" → the owner confirms. A claim grants NOTHING:
+      //    the musician's earlier DMs and private notes stay under the stand-in id r968-<n>, which no
+      //    account's memberId can equal (memberships require memberId == uid), until the owner confirms and
+      //    the band's copy reruns with the confirmed links. One claim per musician (create only). ──
+      match /r968Links/{n} {
+        allow get: if hasRole(bandId, ['owner', 'admin']) || (activeMember(bandId) && resource.data.uid == request.auth.uid);
+        allow list: if hasRole(bandId, ['owner', 'admin']);
+        allow create: if hasRole(bandId, ['owner', 'admin', 'member'])
+          && request.resource.data.keys().hasOnly(['r968Id', 'r968Name', 'uid', 'name', 'inviteToken', 'status', 'claimedAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.status == 'claimed'
+          && request.resource.data.r968Id is int && string(request.resource.data.r968Id) == n
+          && request.resource.data.name is string && request.resource.data.name.size() <= 60
+          && request.resource.data.r968Name is string && request.resource.data.r968Name.size() <= 60
+          // Only a current musician moved from r968 who has no account yet (not a former member, not a linked one).
+          && exists(rosterPathFor(bandId, 'r968-' + n))
+          && get(rosterPathFor(bandId, 'r968-' + n)).data.get('sample', false) == true
+          && get(rosterPathFor(bandId, 'r968-' + n)).data.get('status', 'active') == 'active';
+        // The owner (or an admin) confirms someone else's claim; nothing else about it changes.
+        allow update: if hasRole(bandId, ['owner', 'admin'])
+          && resource.data.status == 'claimed'
+          && resource.data.uid != request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'decidedBy', 'decidedAt'])
+          && request.resource.data.status == 'confirmed'
+          && request.resource.data.decidedBy == myMemberId(bandId);
+        // "Not them" (a leader, any time) or "not me" (the musician, before it's confirmed).
+        allow delete: if hasRole(bandId, ['owner', 'admin'])
+          || (activeMember(bandId) && resource.data.uid == request.auth.uid && resource.data.status == 'claimed');
+      }
+      // ── Musicians' phone, email, address and birthday: bandmates and leaders read (not guests, not other
+      //    bands); each musician writes their own; a leader writes for a mate without an account. ──
+      match /memberContacts/{memberId} {
+        allow read: if hasRole(bandId, ['owner', 'admin', 'member']);
+        allow write: if activeMember(bandId)
+          && request.resource.data.keys().hasOnly(['ph', 'em', 'addr', 'bday', 'source', 'updatedBy', 'updatedAt'])
+          && (myMemberId(bandId) == memberId
+              || (hasRole(bandId, ['owner', 'admin'])
+                  && (!exists(rosterPathFor(bandId, memberId)) || get(rosterPathFor(bandId, memberId)).data.get('sample', false) == true)));
+      }
+
+      // ── Band chat: the whole band; sender must be the signed-in member ──
+      match /messages/{msgId} {
+        allow read: if activeMember(bandId);
+        allow create: if activeMember(bandId) && validMessage(bandId) && request.resource.data.to == 'band';
+        allow update: if activeMember(bandId) && onlySeenByChanged();
+        allow delete: if activeMember(bandId) && resource.data.who == myMemberId(bandId);
+      }
+      match /reactions/{msgId} {
+        allow read, write: if activeMember(bandId);
+      }
+
+      // ── Direct messages: only the two members in the thread ──
+      match /dms/{pairId}/messages/{msgId} {
+        allow read: if inPair(bandId, pairId);
+        allow create: if inPair(bandId, pairId) && validMessage(bandId)
+          && request.resource.data.to in pairId.split('__')
+          && request.resource.data.to != myMemberId(bandId)
+          && rosterActive(bandId, request.resource.data.to);
+        allow update: if inPair(bandId, pairId) && onlySeenByChanged();
+        allow delete: if inPair(bandId, pairId) && resource.data.who == myMemberId(bandId);
+      }
+      match /dms/{pairId}/reactions/{msgId} {
+        allow read, write: if inPair(bandId, pairId);
+      }
+
+      // ── Notification settings: only the member themselves ──
+      match /members/{memberId}/settings/{docId} {
+        allow read, write: if activeMember(bandId) && myMemberId(bandId) == memberId && docId == 'notifications';
+      }
+      // ── Shared availability: only a busy interval (no title, no note), written by that musician ──
+      match /busy/{busyId} {
+        allow read: if activeMember(bandId);
+        allow delete: if activeMember(bandId) && resource.data.memberId == myMemberId(bandId);
+        allow create, update: if activeMember(bandId)
+          && request.resource.data.memberId == myMemberId(bandId)
+          && busyId.matches(myMemberId(bandId) + '__[A-Za-z0-9_-]+')
+          && request.resource.data.keys().hasOnly(['memberId', 'date', 'start', 'end', 'updatedAt'])
+          && request.resource.data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+      }
+      // ── Personal song notes: only the member who wrote them ──
+      match /members/{memberId}/songNotes/{songId} {
+        allow read, delete: if activeMember(bandId) && myMemberId(bandId) == memberId;
+        allow create, update: if activeMember(bandId) && myMemberId(bandId) == memberId && validNote();
+      }
+    }
+  
+    // r968 (the original app) — CLOSED: nobody reads or changes its 21 collections through the app or the
+    // public API, signed in or not. The final export (an admin key) still reads them. Generated by production/build-rules.mjs.
+    match /{legacyCollection}/{docId} {
+      allow read, write: if false;
+    }
+}
+}

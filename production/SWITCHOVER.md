@@ -8,7 +8,9 @@ The whole sequence is rehearsed in emulators by `npm run test:switchover` (SW1) 
 | File | What it is |
 |---|---|
 | `firestore.r968-open.rules` | The band app's rules **plus** r968's 21 collections open, as today. Deployed before the day, so the new band can exist. |
-| `firestore.r968-locked.rules` | The same, with r968's collections **read-only**. Deployed at step 2. |
+| `firestore.r968-locked.rules` | The same, with r968's collections **read-only**. Still readable by anyone: use it only if the database isn't closed yet. |
+| `firestore.r968-closed.rules` | The same, with r968's collections **closed** to everyone using the app or the public API. Your export and copy keys still read them. See `CLOSE-OLD-DATABASE.md`. |
+| `check-public-access.mjs` | Asks the public API, signed out, whether each of the 21 collections can be read, listed or changed. Touches no real record. |
 | `firebase.open.json`, `firebase.locked.json` | Which rules file each deploy uses (plus `firestore.indexes.json`). |
 | `build-rules.mjs` | Regenerates both rules files from the tested band rules (`node production/build-rules.mjs`). |
 | `build-live.mjs` | Builds the page to publish into `production/dist/` (live config kept, sign-in library, accounts on, every script and style link versioned `?v=<commit>`). Builds only; refuses uncommitted app changes. |
@@ -27,7 +29,7 @@ The whole sequence is rehearsed in emulators by `npm run test:switchover` (SW1) 
 
 ## The day — in this order
 1. **Tell the band** the old app is freezing for about an hour.
-2. **Lock writes to the old database:**
+2. **If the database is already closed** (`CLOSE-OLD-DATABASE.md`), skip this step. Otherwise **lock writes to the old database:**
    ```powershell
    npx firebase deploy --only firestore:rules --config production\firebase.locked.json --project outoftimeband-27c19
    ```
@@ -59,12 +61,13 @@ The whole sequence is rehearsed in emulators by `npm run test:switchover` (SW1) 
    node production\build-live.mjs
    ```
    First write down the Pages branch's current commit (`git rev-parse HEAD` there) — that is the rollback. Then copy everything in `production\dist\` to the GitHub Pages branch (replacing the files there) and push. Wait ~10 minutes (Pages caching), then open the usual address on a phone: it shows "Welcome back, Rich".
-9. Delete the write key: `Remove-Item "$HOME\oot-private\oot-live-copy.json"; Remove-Item Env:GOOGLE_APPLICATION_CREDENTIALS; Remove-Item Env:OOT_R968_EXPORT`, and delete the service account in the console.
+9. **Close the old database for good** if it isn't already: `CLOSE-OLD-DATABASE.md` steps 3–4 (deploy `firebase.closed.json`, then `check-public-access.mjs` must print `CLOSED`). This is the definite end of public reads and writes.
+10. Delete the write key: `Remove-Item "$HOME\oot-private\oot-live-copy.json"; Remove-Item Env:GOOGLE_APPLICATION_CREDENTIALS; Remove-Item Env:OOT_R968_EXPORT`, and delete the service account in the console.
 
 ## After: musicians join
 Mates ⋮ → Musicians from the original app → **Invite** each one → they confirm "Are you …?" → you confirm. Then repeat steps 5–7 with `--identity-from-band` (and a new write key) so their earlier messages and notes become theirs. A rerun writes only what changed and never overwrites anything the band edited in the app (listed as a conflict).
 
 ## Going back (rollback)
 1. Republish the original app: on the Pages branch, `git revert --no-edit <the commit that published the new app>` (or restore the tree of the commit you wrote down at step 8), push. Its page is r968's `index.html` (`41a64c9`) with the files it was published with.
-2. Reopen r968: paste `rules-before-switch.txt` back in the console (or deploy the open rules).
+2. **Do not reopen r968's collections.** They stay closed; the band's records stay in place and in your private export. Republishing the original page shows it empty (see `CLOSE-OLD-DATABASE.md`). Reopening is your decision alone and makes pay, contacts and chat public again.
 3. Anything the band did in the new app: `node workspace-proof\migration\recover-r968.mjs report --project outoftimeband-27c19 --band <band id> --manifest "$HOME\oot-private\live-manifest.json" --final "$HOME\oot-private\r968-export-final.json" --out "$HOME\oot-private\recovery"` (reads only). To put back what can go back: `apply` with `--plan <fingerprint> --confirm "outoftimeband-27c19/<band id>"`.

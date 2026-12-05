@@ -20,7 +20,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, addDoc, collection } from 'firebase/firestore';
+import { doc, getDoc, getDocs, setDoc, addDoc, collection, query, limit } from 'firebase/firestore';
 import { representativeR968 } from '../migration/representative-r968.mjs';
 import { loadSource } from '../migration/migrate-r968.mjs';
 import { exportTree, exportRootCollections } from '../migration/store.mjs';
@@ -181,4 +181,74 @@ test('SW2 without the test switch the live tools refuse the emulator, and with n
   r = run('export-production.mjs', ['--project', PROJECT, '--out', path.join(PRIV, 'x.json')], { ...env, OOT_R968_EXPORT: 'read-only' });
   assert.equal(r.code, 2, r.out);
   assert.ok(!fs.existsSync(path.join(PRIV, 'o2')), 'refused before writing anything');
+});
+
+// The definite shutdown point (production/SWITCHOVER.md, "Close the old database"): after the final export and the
+// copy, the closed rules refuse every signed-out read, list and change of r968's collections; Rich's export key still
+// reads them, and the band keeps working in the new app. The signed-out checker Rich runs on the desktop
+// (production/check-public-access.mjs) reports OPEN under today's rules and CLOSED under the closed rules, and its
+// probes never read or change a record.
+// Shortcuts a customer can't take: the r968 records and the band member are SEEDED with rules off; the band
+// member's sign-in is a rules-unit-testing context.
+test('SW3 closing the old database: signed-out read, list and change refused for all 21 collections; the export still reads them; the band still works', async () => {
+  const { checkPublicAccess } = await import('../../production/check-public-access.mjs');
+  // The fictional r968 band (SEEDED, as in SW1), fresh.
+  await testEnv.clearFirestore();
+  await loadSource(db, SNAP);
+  const seeded = await r968Now();
+  const firstId = (c) => Object.keys(seeded[c] || {})[0] || 'any-id';
+  const sensitive = ['pay', 'contacts', 'messages', 'members'];
+  for (const c of sensitive) assert.ok(seeded[c] && Object.keys(seeded[c]).length, 'fictional ' + c + ' seeded');
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const d = ctx.firestore();
+    await setDoc(doc(d, 'bands/' + BAND + '-closed'), { name: 'Closed Check Band', ownerUid: 'sw3-owner' });
+    await setDoc(doc(d, 'bands/' + BAND + '-closed/memberships/sw3-owner'), { role: 'owner', status: 'active', memberId: 'sw3-owner' });
+    await setDoc(doc(d, 'bands/' + BAND + '-closed/setlists/s1'), { name: 'Set one', createdBy: 'sw3-owner', songs: [] });
+    await setDoc(doc(d, 'bands/sw3-unrelated'), { name: 'Unrelated Fictional Band', ownerUid: 'sw3-other' });
+    await setDoc(doc(d, 'bands/sw3-unrelated/memberships/sw3-other'), { role: 'owner', status: 'active', memberId: 'sw3-other' });
+  });
+  const before = await r968Now();
+
+  await loadRules(buildRules('open'));
+  const open = await checkPublicAccess(PROJECT);
+  assert.equal(open.closed, false);
+  for (const r of open.rows) assert.deepEqual([r.read, r.list, r.change], ['OPEN', 'OPEN', 'OPEN'], 'today: ' + r.collection);
+
+  await loadRules(buildRules('locked'));
+  const locked = await checkPublicAccess(PROJECT);
+  for (const r of locked.rows) assert.deepEqual([r.read, r.list, r.change], ['OPEN', 'OPEN', 'refused'], 'switch-over day (locked): still readable: ' + r.collection);
+
+  await loadRules(buildRules('closed'));
+  const closed = await checkPublicAccess(PROJECT);
+  assert.equal(closed.closed, true, JSON.stringify(closed.rows.filter((r) => r.read !== 'refused' || r.list !== 'refused' || r.change !== 'refused')));
+  assert.equal(closed.rows.length, R968_LIVE_COLLECTIONS.length);
+  const stranger = testEnv.unauthenticatedContext().firestore();
+  const someone = testEnv.authenticatedContext('any-signed-in-account').firestore();
+  const otherBand = testEnv.authenticatedContext('sw3-other').firestore();   // owner of an unrelated band
+  for (const c of R968_LIVE_COLLECTIONS) {
+    const id = firstId(c);
+    for (const [who, db2] of [['signed out', stranger], ['a signed-in account in no band', someone], ['the owner of an unrelated band', otherBand]]) {
+      await assertFails(getDoc(doc(db2, c, id)), who + ' reads ' + c);
+      await assertFails(getDocs(query(collection(db2, c), limit(1))), who + ' lists ' + c);
+      await assertFails(setDoc(doc(db2, c, 'sw3-new'), { x: 1 }), who + ' writes ' + c);
+    }
+  }
+  await assertSucceeds(getDoc(doc(otherBand, 'bands/sw3-unrelated')), 'the unrelated band still opens its own band');
+  // The band keeps working in the new app.
+  const owner = testEnv.authenticatedContext('sw3-owner').firestore();
+  await assertSucceeds(getDoc(doc(owner, 'bands/' + BAND + '-closed/setlists/s1')));
+  // The probes changed nothing, and Rich's export key (the admin path the export uses) still reads every record.
+  const after = await r968Now();
+  assert.deepEqual(after, before, 'no record read by the probes was changed');
+  for (const c of sensitive) assert.ok(after[c] && Object.keys(after[c]).length === Object.keys(seeded[c]).length, 'the admin path still reads every ' + c);
+  // The private backup, taken while closed, with the same command Rich runs (export, then verify).
+  const backup = path.join(PRIV, 'r968-export-closed.json');
+  let r = run('export-production.mjs', ['--project', PROJECT, '--all', '--out', backup], { ...TEST_ENV, OOT_R968_EXPORT: 'read-only' });
+  assert.equal(r.code, 0, r.out);
+  const exported = JSON.parse(fs.readFileSync(backup, 'utf8'));
+  for (const c of sensitive) assert.ok(exported.collections[c] && Object.keys(exported.collections[c]).length, 'the closed-state backup holds ' + c);
+  for (const c of R968_LIVE_COLLECTIONS) assert.equal(Object.keys(exported.collections[c] || {}).length, Object.keys(after[c] || {}).length, 'every record in ' + c);
+  r = run('verify-export.mjs', [backup]);
+  assert.equal(r.code, 0, r.out);
+  await loadRules(buildRules('open'));
 });

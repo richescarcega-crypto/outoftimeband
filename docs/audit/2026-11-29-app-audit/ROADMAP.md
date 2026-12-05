@@ -1310,3 +1310,9 @@ Built on `claude/peaceful-maxwell-hw7kjr`. Local emulators, fictional people. De
   - deploying this build to staging, then the Galaxy test;
   - approving the terms.
 - **Order of work changes:** the outside-band invitations wait for the items above (CHECKLIST BETA-G3 and BETA-G4).
+
+## 33. Close the original app's database first (2026-12-05)
+- **Order changed:** closing public access to the original app's 21 collections (option C) now comes **before** the switch-over and before any outside beta. The switch-over's "locked" state still left pay, contacts and chat readable, so it is no longer the end point; `firestore.r968-closed.rules` is (LIVE-1, `production/CLOSE-OLD-DATABASE.md`).
+- The switch-over itself is unchanged except: skip "Lock writes" if already closed; close for good at the end; the rollback never reopens the old collections.
+- **After containment:** the single-record restore (LIVE-3), then the push-sender fixes (PUSH-1 before lock-screen alerts, PUSH-2 tracked until the live worker's status is confirmed).
+- The saved conversation pages are off the published branch (LIVE-2); history cleanup waits for Rich's approval.
