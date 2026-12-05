@@ -65,6 +65,14 @@
       "text": "And Calendar shows the next gigs and rehearsals."
     },
     {
+      "id": "wn",
+      "who": "ed",
+      "taps": [
+        "What’s New"
+      ],
+      "text": "Want to know what's changed in the app? On Home, tap the three dots, then What’s New. The newest updates are at the top, and a number shows how many are new since you last looked."
+    },
+    {
       "id": "problem",
       "who": "card",
       "text": "Link not working? Links last for a limited time, and the bandleader can cancel one. Ask them for a new link."

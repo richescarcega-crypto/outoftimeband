@@ -53,6 +53,9 @@ test('HELP1 Help & tutorials: the overview first, then the band leader\'s lesson
   // Every listed lesson plays (its video and captions are in the build); unrecorded lessons aren't listed.
   const plan = await page.evaluate(() => [OOT_TUTORIALS.overview].concat(...OOT_TUTORIALS.topics.map((t) => t.lessons)));
   const listed = await page.$$eval('#oot-help .hlp-item', (bs) => bs.map((b) => ({ t: b.querySelector('b').textContent, ready: !b.disabled })));
+  // The invited musician's lesson is offered as the small link under the leader's lesson.
+  const jump = await page.$eval('#oot-help .hlp-jump', (b) => ({ t: b.textContent.replace(/^Got an invite\? /, '').replace(/\s*›\s*$/, '').trim(), ready: !b.disabled }));
+  if (/^Join your band$/.test(jump.t)) listed.push({ t: 'Got an invite? Join your band', ready: jump.ready });
   for (const l of plan) {
     const row = listed.find((x) => x.t === l.title);
     if (l.file) { for (const ext of ['.mp4', '.vtt']) assert.ok(fs.existsSync(path.join(REPO_ROOT, l.file + ext)), l.file + ext + ' is in the build'); assert.ok(row && row.ready, l.title + ' is listed and plays'); }
