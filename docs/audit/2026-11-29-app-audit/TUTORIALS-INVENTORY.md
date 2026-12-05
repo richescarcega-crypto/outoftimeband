@@ -1,6 +1,6 @@
 # Tutorial inventory (2026-12-05)
 
-Rich's plan: the overview first, then "I got a band invite" right after it; five topics that open one at a time; each
+Rich's plan (corrected 2026-12-05 to the rollout order: the beta starts with band leaders): **1. Watch the overview**, **2. Create your band & invite your musicians** (the next visible row, one tap; the approved setup flow, what to prepare before inviting, how existing roster entries work, the first invitation), **3. Got an invite? Join your band** (a smaller link right below; the invitation screen links to the same lesson once it is recorded); then five topics that open one at a time; each
 lesson shows why a musician would use it, how, and what bandmates see afterwards. Fictional band, current release screens.
 The live Help screen lists only lessons that play; unfinished ones stay on the checklist (VID-5).
 
@@ -8,12 +8,12 @@ The live Help screen lists only lessons that play; unfinished ones stay on the c
 | Video | State | What it needs |
 |---|---|---|
 | Watch the overview (1:30) | Plays, Voice A, captions | **Update.** It follows one show from booking to the night, and shows Home, Calendar, Songs, Setlists and Chat, but not Mates or Pay. Rich's brief: short, benefit-first, the new opening line, all seven tabs with one benefit each, no menu walkthroughs. Reuse its scenes (show details, suggested recording, timed set, confirmed rehearsal, flyer, update read on Sam's phone); add Mates and Pay. |
-| Start your band and invite your first musician (TUT1) | Plays, Voice A, captions | **Check, probably keep.** The steps are still the current ones (suite passes TUT1). The new approval gate only refuses accounts that aren't approved, so the owner shown is assumed approved; say nothing about it on screen. |
+| Create your band & invite your musicians (today's video: "Start your band and invite your first musician", TUT1) | Plays, Voice A, captions; now the second row of Help | **Update.** Its taps are current (TUT1 passes), but it doesn't yet cover what a leader prepares before inviting, how existing roster entries work (Musicians from the original app), or that starting a band needs approval during the beta. Re-record with those, keeping the good footage. |
 
 ## Missing (in Rich's order)
 | Topic | Lesson | Notes / what has to be verified first |
 |---|---|---|
-| Start here | **I got a band invite — what do I do?** (Ed, returning) | First for bandmates. Ed opens his link, signs in, joins, "Are you Ed?" → Yes, opens his first setlist. Steps exist (UPG3/UPG5). |
+| Top of Help | **Got an invite? Join your band** (Ed, returning) | The smaller link under the leader's lesson; also linked from the invitation screen. Ed opens his link, signs in, joins, "Are you Ed?" → Yes, opens his first setlist. Steps exist (UPG3/UPG5). |
 | Start here | My first five minutes as a bandmate | Home, next gig, current setlist, band chat. |
 | Start here | Home and its ⋮ menu | Owner and musician views differ; record both. **Decide first:** the Beta Dashboard item shows only for the beta administrator (Rich). Proposal: leave it out of the lesson (it isn't a band feature). |
 | Songs & setlists | Propose a song | Suggest → votes → owner/admin Accept into Songs or decline. Exact recording via search or pasted link. **Verify:** where the lyrics link comes from (practice fill adds lyrics search links; a suggestion has a recording link only). |

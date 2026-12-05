@@ -33,7 +33,7 @@ after(async () => {
   if (testEnv) await testEnv.cleanup();
 });
 
-test('HELP1 Help & tutorials: the overview first, topics closed at first and one open at a time, only playable lessons listed, a lesson plays with captions, back keeps the place, close', async () => {
+test('HELP1 Help & tutorials: the overview first, then the band leader\'s lesson; topics only with playable lessons, only playable lessons listed, a lesson plays with captions, back keeps the place, close', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const s = await J.phone('HELP1', [], null, CTX);
   const page = s.page;
@@ -45,7 +45,10 @@ test('HELP1 Help & tutorials: the overview first, topics closed at first and one
   assert.equal(await page.locator('#oot-help .hlp-list .hlp-item').first().locator('b').innerText(), 'Watch the overview', 'the overview comes first');
   // Topics: only those with a playable lesson, each closed at first, announced as closed.
   const topics = await page.$$eval('#oot-help .hlp-topic', (ts) => ts.map((t) => ({ t: t.querySelector('.hlp-ttl').textContent, exp: t.querySelector('.hlp-tbtn').getAttribute('aria-expanded'), hidden: t.querySelector('.hlp-panel').hidden })));
-  assert.deepEqual(topics, [{ t: 'Start here', exp: 'false', hidden: true }], 'only topics with a playable lesson; closed');
+  // The rollout order: the overview, then the band leader's lesson one tap away (not repeated inside Start here).
+  const top = await page.$$eval('#oot-help .hlp-list > .hlp-item', (bs) => bs.map((b) => b.querySelector('b').textContent));
+  assert.deepEqual(top, ['Watch the overview', 'Create your band & invite your musicians']);
+  assert.deepEqual(topics, [], 'a topic is listed only once it has a playable lesson of its own');
   // Every listed lesson plays (its video and captions are in the build); unrecorded lessons aren't listed.
   const plan = await page.evaluate(() => [OOT_TUTORIALS.overview].concat(...OOT_TUTORIALS.topics.map((t) => t.lessons)));
   const listed = await page.$$eval('#oot-help .hlp-item', (bs) => bs.map((b) => ({ t: b.querySelector('b').textContent, ready: !b.disabled })));
@@ -54,16 +57,12 @@ test('HELP1 Help & tutorials: the overview first, topics closed at first and one
     if (l.file) { for (const ext of ['.mp4', '.vtt']) assert.ok(fs.existsSync(path.join(REPO_ROOT, l.file + ext)), l.file + ext + ' is in the build'); assert.ok(row && row.ready, l.title + ' is listed and plays'); }
     else assert.ok(!row, l.title + ' (not recorded) is not listed');
   }
-  assert.equal(await page.locator('#oot-help .hlp-jump').count(), 0, 'no "Start here" link until that lesson is recorded');
-  // Opening a topic shows its videos and announces it open.
-  await page.click('#oot-help .hlp-tbtn');
-  assert.equal(await page.getAttribute('#oot-help .hlp-tbtn', 'aria-expanded'), 'true');
-  assert.ok(await page.isVisible('#oot-help .hlp-panel .hlp-item'));
+  assert.equal(await page.locator('#oot-help .hlp-jump').count(), 0, 'no "Got an invite?" link until that lesson is recorded');
 
   // The approved lesson plays here with captions showing.
-  await page.locator('#oot-help .hlp-item', { hasText: 'Start your band and invite your first musician' }).click();
+  await page.locator('#oot-help .hlp-lead').click();
   await page.waitForSelector('#oot-help .hlp-player:not([hidden]) video');
-  assert.equal(await page.innerText('#oot-help .hlp-ptitle'), 'Start your band and invite your first musician');
+  assert.equal(await page.innerText('#oot-help .hlp-ptitle'), 'Create your band & invite your musicians');
   await page.waitForFunction(() => { const v = document.querySelector('#oot-help video'); return v && v.readyState >= 1 && v.duration > 60; }, null, { timeout: 15000 });
   await page.evaluate(() => { const v = document.querySelector('#oot-help video'); v.muted = true; return v.play().catch(() => {}); });
   await page.waitForFunction(() => document.querySelector('#oot-help video').currentTime > 1, null, { timeout: 15000 });
@@ -76,8 +75,27 @@ test('HELP1 Help & tutorials: the overview first, topics closed at first and one
   await page.click('#oot-help .hlp-back');
   await page.waitForSelector('#oot-help .hlp-list:not([hidden])');
   assert.equal(await page.locator('#oot-help video source').count(), 0, 'the clip is unloaded');
-  assert.equal(await page.getAttribute('#oot-help .hlp-tbtn', 'aria-expanded'), 'true', 'the topic is still open');
   await page.click('#oot-help .hlp-close');
   await page.waitForSelector('#oot-help', { state: 'detached' });
+
+  // The development preview (SHORTCUT: the preview flag set with page.evaluate) lists the planned lessons too, so the
+  // topics can be checked before they have videos: five, closed at first, one open at a time, announced to screen readers.
+  await page.evaluate(() => { window.OOT_HELP_SHOW_PLANNED = true; try { sessionStorage.removeItem('oot_help_place'); } catch (e) {} });
+  await page.click('#home-menu-btn');
+  await page.locator('#home-menu-popup button', { hasText: 'Help & tutorials' }).click();
+  await page.waitForSelector('#oot-help .hlp-topic');
+  assert.deepEqual(await page.$$eval('#oot-help .hlp-list > .hlp-item b, #oot-help .hlp-jump', (els) => els.map((e) => e.textContent)), ['Watch the overview', 'Create your band & invite your musicians', 'Got an invite? Join your band ›']);
+  const ttl = await page.$$eval('#oot-help .hlp-topic', (ts) => ts.map((t) => [t.querySelector('.hlp-ttl').textContent, t.querySelector('.hlp-tbtn').getAttribute('aria-expanded')]));
+  assert.deepEqual(ttl, [['Start here', 'false'], ['Songs & setlists', 'false'], ['Gigs, rehearsals & calendars', 'false'], ['Chat, flyers & sharing', 'false'], ['Members, contacts & pay', 'false']]);
+  const t = (name) => page.locator('#oot-help .hlp-topic', { hasText: name }).locator('.hlp-tbtn');
+  await t('Songs & setlists').click();
+  assert.equal(await t('Songs & setlists').getAttribute('aria-expanded'), 'true');
+  assert.deepEqual(await page.$$eval('#oot-help .hlp-panel:not([hidden]) .hlp-item b', (bs) => bs.map((b) => b.textContent)), ['Propose a song', 'Find the right recording and lyrics', 'Manage the song library', 'Build a timed setlist', 'Share your setlist']);
+  await t('Gigs, rehearsals & calendars').click();
+  assert.equal(await t('Songs & setlists').getAttribute('aria-expanded'), 'false', 'one topic open at a time');
+  assert.equal(await page.locator('#oot-help .hlp-panel:not([hidden])').count(), 1);
+  await t('Gigs, rehearsals & calendars').click();
+  assert.equal(await page.locator('#oot-help .hlp-panel:not([hidden])').count(), 0, 'tapping the open topic closes it');
+  await page.click('#oot-help .hlp-close');
   await s.ctx.close();
 });
