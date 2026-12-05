@@ -19609,7 +19609,10 @@ body.oot-band-mode #sc-home .hero-l{display:none !important;}
 body.oot-band-mode .oot-hero-logo,body.oot-band-mode .songs-hero-logo,body.oot-band-mode .songs-sheet-logo{visibility:hidden !important;}
 /* The active band's own logo on the tab headers (or its initials while it has none). */
 /* inherit (not visible): inactive tabs are hidden with visibility, and a forced "visible" child shows through them. */
-body.oot-band-mode .oot-hero-logo.oot-band-logo-on,body.oot-band-mode #songs-hero-logo.oot-band-logo-on{visibility:inherit !important;background:#fff;object-fit:contain;}
+body.oot-band-mode .oot-hero-logo.oot-band-logo-on,body.oot-band-mode #songs-hero-logo.oot-band-logo-on{visibility:inherit !important;}
+/* The band logo looks the same on every tab header as on Songs, in both themes (Rich, 2026-12-05: a white edge showed
+   on the other tabs): navy behind it, 3px inside the round frame, the whole logo shown. */
+body.oot-band-mode .oot-hero-logo.oot-band-logo-on,body.oot-band-mode #songs-hero-logo.oot-band-logo-on{background:#06142e !important;padding:3px !important;box-sizing:border-box !important;object-fit:contain !important;object-position:center !important;}
 body.oot-band-mode img.oot-hero-logo:not(.oot-band-logo-on),body.oot-band-mode img#songs-hero-logo:not(.oot-band-logo-on){display:none !important;}
 .oot-hero-mark{display:none;}
 body.oot-band-mode .oot-hero-mark{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:72px;height:72px;border-radius:50%;border:1px solid rgba(245,197,24,.55);background:rgba(10,22,40,.75);color:#f5c518;font:700 22px/1 'Russo One',system-ui,sans-serif;letter-spacing:1px;}
@@ -32662,16 +32665,46 @@ function _ootPlaceHomeLogo(ls){
         ls.style.setProperty('--lg-s', String(s));
         ls.style.setProperty('--lg-x', String(0.5 - (art.cx - 0.5) * s));
         ls.style.setProperty('--lg-y', String(0.54 - (art.cy - 0.5) * s * PW * ia / PH));
-        var rPct = (dW / 2) / Math.sqrt((1 + ia * ia) / 2) * 100 * 0.995;
+        var rPct = (_ootCleanRadius(img, art.cx, art.cy, dW / 2) || dW / 2 * 0.995) / Math.sqrt((1 + ia * ia) / 2) * 100;
         img.style.clipPath = 'circle(' + rPct.toFixed(3) + '% at ' + (art.cx * 100).toFixed(3) + '% ' + (art.cy * 100).toFixed(3) + '%)';
         auto = true;
       }
+    }
+    // A logo saved as a Circle: a round emblem that isn't quite round (Out of Time's is a little taller than wide)
+    // keeps thin slivers of its white or checkerboard square at the rim, a white edge on the big Home logo
+    // (Rich, 2026-12-05). Show the circle from just inside the last light pixels.
+    if(!auto && shape === 'circle' && img.naturalWidth && Math.abs(img.naturalWidth / img.naturalHeight - 1) < 0.02){
+      var rc = _ootCleanRadius(img, 0.5, 0.5, 0.5);
+      if(rc && rc < 0.4995) img.style.clipPath = 'circle(' + (rc * 100).toFixed(3) + '% at 50% 50%)';
     }
     ls.setAttribute('data-autocircle', auto ? '1' : '0');
     // The soft blurred copy behind (as r968) suits a round or solid logo; a transparent wordmark sits on the plain panel.
     ls.setAttribute('data-backdrop', (shape === 'circle' || /^data:image\/jpe?g/.test(img.src)) ? '1' : '0');
   };
   if(img.complete && img.naturalWidth) apply(); else { apply(); img.addEventListener('load', apply, { once: true }); }
+}
+/**
+ * The radius (share of the image's width) of the largest circle about (cx, cy) — shares of width and height — whose rim
+ * has no light pixels left from a white or checkerboard square: from r inwards, at most 6% in. null if it can't tell.
+ */
+function _ootCleanRadius(img, cx, cy, r){
+  try {
+    var w = 400, h = Math.max(1, Math.round(400 * img.naturalHeight / img.naturalWidth));
+    var c = document.createElement('canvas'); c.width = w; c.height = h; var x = c.getContext('2d');
+    x.drawImage(img, 0, 0, w, h);
+    var d = x.getImageData(0, 0, w, h).data, X = cx * w, Y = cy * h, R = r * w;
+    var light = function(px, py){
+      px = Math.round(px); py = Math.round(py); if(px < 0 || py < 0 || px >= w || py >= h) return false;
+      var i = (py * w + px) * 4, mn = Math.min(d[i], d[i+1], d[i+2]), mx = Math.max(d[i], d[i+1], d[i+2]);
+      return d[i+3] > 160 && mn >= 165 && mx - mn <= 40;
+    };
+    for(var rr = R - 0.5; rr > R * 0.94; rr -= 0.5){
+      var n = 0;
+      for(var k = 0; k < 240; k++){ var a = k / 240 * Math.PI * 2; if(light(X + Math.cos(a) * rr, Y + Math.sin(a) * rr)) n++; }
+      if(n <= 1) return (rr - 1) / w;   // one more pixel in, clear of the anti-aliased fringe
+    }
+    return null;
+  } catch(e){ return null; }
 }
 /** Where a logo's artwork is (OOT_MEDIA.findArtwork on a small copy of the image). */
 function _ootArtworkOf(img){
