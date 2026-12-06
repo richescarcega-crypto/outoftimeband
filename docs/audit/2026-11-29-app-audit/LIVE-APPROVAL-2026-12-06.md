@@ -3,7 +3,7 @@
 Status: **not deployed.** Nothing here has touched the live app or the live database. Rich runs every step on his PC,
 one at a time, and approves each one first. The project stays on Spark: none of this costs money.
 
-Candidate commit: **set after the final full run (see §2)** on `claude/peaceful-maxwell-hw7kjr` (was `e908b12`, `9fa5a84`, `3518e79`, `b9a94d2`; Rich held live approval until the final release). Since `b9a94d2`: the Facebook and Instagram buttons open the page in the same tab (SOCIAL-BACK, your staging check decides), Add to setlist / Add to rehearsal (ADD-DRAWER), the Songs ⋮ suggestion items (SUGG-MENU), Duration "from video" (DUR-VIDEO), Find lyrics (LYR-FIND), the Contacts icon (CONTACT-ICON), Calendar's Next gig (NEXTGIG-PILL), the staging key check (STAGING-KEY) and What's New notes for them; no rules change. Live today: the app published 2026-12-05 (build
+Candidate commit: **`6c5bafd`** (later commits on the branch change only this document) on `claude/peaceful-maxwell-hw7kjr` (was `e908b12`, `9fa5a84`, `3518e79`, `b9a94d2`; Rich held live approval until the final release). Since `b9a94d2`: the Facebook and Instagram buttons open the page in the same tab (SOCIAL-BACK, your staging check decides), Add to setlist / Add to rehearsal (ADD-DRAWER), the Songs ⋮ suggestion items (SUGG-MENU), Duration "from video" (DUR-VIDEO), Find lyrics (LYR-FIND), the Contacts icon (CONTACT-ICON), Calendar's Next gig (NEXTGIG-PILL), the staging key check (STAGING-KEY) and What's New notes for them; no rules change. Live today: the app published 2026-12-05 (build
 `07fc797`, Pages commit `9251c03`) and the closed rules deployed with it.
 
 ## 1. Database rules: two changes, one deploy
@@ -29,6 +29,8 @@ nothing about pay, contacts or chat changes.
 | Someone outside the band, including another band's leader | Can't see, send or vote | Unchanged: can't see or send, with or without details |
 
 ## 2. Test results (latest first)
+
+**Full suite on `6c5bafd` (the candidate): 591 passed, 0 failed, 1 skipped** (unit 150, rules 113 + 113 for production, switch-over 4, browser 211 + MIG7 skipped as always; exit code 0). It is `c1d5765` plus the What's New notes and this document.
 
 **Full suite on `c1d5765`: 591 passed, 0 failed, 1 skipped** (unit 150, rules 113 + 113 for production, switch-over 4, browser 211 + MIG7 skipped as always; exit code 0). The rules are byte-for-byte those tested on `b9a94d2`. Notes on the runs before it: on `b14a2b8` TUT-J failed for a real reason (the lesson looked for the gig's name in the old Next gig tile; fixed in `c1d5765`, NEXTGIG-LESSON). A first run on `c1d5765` stopped when the test machine's disk filled with old screenshot folders; after clearing them, the rerun is the result above. TUT-S timed out once on `cbab4dd` and passed since (FLAKE-TUTS).
 
