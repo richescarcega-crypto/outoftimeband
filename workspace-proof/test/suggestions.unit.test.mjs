@@ -58,3 +58,24 @@ test('SUG-U5 the same recording already suggested is found by its video, whateve
   assert.equal(SUG.sameRecording(list, 'ZZZZZZZZZZZ').id, 'b');
   assert.equal(SUG.sameRecording(list, 'QQQQQQQQQQQ'), null);
 });
+
+test('SUG-U6 the lookup\'s details go with a suggestion (checked), and into Songs on accept; older rules: sent without them', async () => {
+  const writes = []; let refuse = false;
+  const db = { collection: () => ({ doc: () => ({ id: 'n1', set: async (d) => { if (refuse && 'dur' in d) throw Object.assign(new Error('denied'), { code: 'permission-denied' }); writes.push(d); } }) }) };
+  const o = { title: 'Manic Monday', artist: 'The Bangles', ref: 'https://youtu.be/demoMonday2', by: 'm1', byName: 'Sam', dur: '3:10', bpm: '128', lyrics: 'https://lyrics.example.test/manic-monday', ytLen: '3:04', src: { bpm: 'GetSongBPM', lyrics: 'MusicBrainz', dur: 'Nowhere', owner: 'x' } };
+  const made = await SUG.suggest(db, 'b', o);
+  assert.deepEqual([made.dur, made.bpm, made.lyrics, made.ytLen, made.src], ['3:10', 128, 'https://lyrics.example.test/manic-monday', '3:04', { bpm: 'GetSongBPM', lyrics: 'MusicBrainz' }]);
+  const bad = await SUG.suggest(db, 'b', { ...o, dur: '3 min', bpm: 'fast', lyrics: 'javascript:alert(1)', ytLen: '', src: {} });
+  assert.deepEqual(['dur', 'bpm', 'lyrics', 'ytLen', 'src'].filter((k) => k in bad), [], 'malformed details are left out');
+  refuse = true;
+  const older = await SUG.suggest(db, 'b', o);
+  assert.equal(older.detailsDropped, true); assert.equal(older.title, 'Manic Monday'); assert.ok(!('dur' in writes[writes.length - 1]));
+  // Accept carries them into Songs.
+  const docs = { 'bands/b/suggestions/s9': { ...made, status: 'open' } };
+  const ref = (p) => ({ path: p, get: async () => ({ exists: !!docs[p], data: () => docs[p] }) });
+  const tdb = { doc: ref, runTransaction: async (fn) => { const w = []; const r = await fn({ get: (x) => x.get(), set: (x, d) => w.push([x.path, d]), update: (x, d) => w.push([x.path, { ...docs[x.path], ...d }]) }); for (const [p, d] of w) docs[p] = d; return r; } };
+  await SUG.accept(tdb, 'b', 's9', { memberId: 'u1', now: 5 });
+  const lib = docs['bands/b/library/sug-s9'], det = docs['bands/b/songdetails/sug-s9'];
+  assert.deepEqual([lib.dur, lib.bpm], ['3:10', 128]);
+  assert.deepEqual([det.dur, det.bpm, det.lyrics, det.ytLen, det.sources, det.practice], ['3:10', 128, 'https://lyrics.example.test/manic-monday', '3:04', { bpm: 'GetSongBPM', lyrics: 'MusicBrainz' }, 'https://www.youtube.com/watch?v=demoMonday2']);
+});

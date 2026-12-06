@@ -46,9 +46,13 @@
     if (vid) { doc.videoId = vid; doc.refTitle = str(o.refTitle).slice(0, 200); doc.refChannel = str(o.refChannel).slice(0, 120); }
     if (str(o.version).trim()) doc.version = str(o.version).trim().slice(0, 80);
     // The song lookup's details (and the musician's corrections), so nobody searches or types them again.
-    Object.assign(doc, details(o));
+    var extra = details(o), full = Object.assign({}, doc, extra);
     var ref = db.collection(col(bandId)).doc();
-    return ref.set(doc).then(function () { return Object.assign({ id: ref.id }, doc); });
+    return ref.set(full).then(function () { return Object.assign({ id: ref.id }, full); }, function (err) {
+      // A database whose rules predate the details refuses them: the suggestion still goes, with the recording.
+      if (!Object.keys(extra).length || !/permission/i.test(String((err && (err.code || err.message)) || ''))) throw err;
+      return ref.set(doc).then(function () { return Object.assign({ id: ref.id, detailsDropped: true }, doc); });
+    });
   }
   var SRC_FIELDS = ['title', 'artist', 'dur', 'bpm', 'lyrics'], SRC_NAMES = ['MusicBrainz', 'GetSongBPM', 'YouTube'];
   function mmssOk(v) { return /^\d{1,3}:[0-5]\d$/.test(str(v).trim()); }

@@ -1347,4 +1347,7 @@ Work branch only; each waits for the next publish Rich approves.
 - **What's New (WN-1):** Home ⋮ → What's New for private bands, dated notes newest first, the original app's history kept underneath. Writing the release's note is now a publish step (the build stops without one); Rich's admin changes go to INTERNAL-ADMIN-LOG.md. The musician's lesson ends with it.
 - **Portraits (PV-1):** one tap on a portrait on Mates or in Chat shows it large; picture controls only where that person may change it.
 - **Social links (SOC-1):** Home's Facebook and Instagram buttons open once; on Android straight to the app so Back comes home. Needs a real Galaxy and iPhone check on staging before it counts as fixed.
-- **Small label fixes found in lesson footage (R968-UI-1/2):** the musician confirm looks like a delete; "From r968" on Mates. Fix before the next lesson recording, since both show on camera.
+- **Small label fixes found in lesson footage (R968-UI-1/2):** done on the work branch with Rich's wording; lesson footage re-recorded.
+
+## 38. One song lookup (2026-12-06)
+Work branch only. Add New Song, Suggest a Song and Songs → Find missing details share one lookup: up to three YouTube versions, then title, artist, length for setlists, BPM and a verified lyrics page, each with its source; the video's runtime is kept apart; the band's own values are kept. Going live needs Rich's choices: a YouTube key (`production/youtube.json`), optionally a GetSongBPM key (`production/bpm.json`), and the suggestions rules change. See song-lookup-providers.md for costs and limits. Project stays on Spark: all three providers are free and called from the phone, with no server.
