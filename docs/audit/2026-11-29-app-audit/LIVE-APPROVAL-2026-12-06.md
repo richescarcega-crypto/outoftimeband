@@ -3,7 +3,7 @@
 Status: **not deployed.** Nothing here has touched the live app or the live database. Rich runs every step on his PC,
 one at a time, and approves each one first. The project stays on Spark: none of this costs money.
 
-Candidate commit: **`b9a94d2`** on `claude/peaceful-maxwell-hw7kjr` (was `e908b12`, then `9fa5a84`, then `3518e79`; Rich held live approval until the final release). `b9a94d2` is `ed758a6` plus this release's What's New notes, larger Home Facebook and Instagram buttons (SOCIAL-TAP) and, on Android, their pages opening in Chrome instead of the apps (SOCIAL-BACK, Rich's choice A); no rules change. Live today: the app published 2026-12-05 (build
+Candidate commit: **set after the final full run (see §2)** on `claude/peaceful-maxwell-hw7kjr` (was `e908b12`, `9fa5a84`, `3518e79`, `b9a94d2`; Rich held live approval until the final release). Since `b9a94d2`: the Facebook and Instagram buttons open the page in the same tab (SOCIAL-BACK, your staging check decides), Add to setlist / Add to rehearsal (ADD-DRAWER), the Songs ⋮ suggestion items (SUGG-MENU), Duration "from video" (DUR-VIDEO), Find lyrics (LYR-FIND), the Contacts icon (CONTACT-ICON), Calendar's Next gig (NEXTGIG-PILL), the staging key check (STAGING-KEY) and What's New notes for them; no rules change. Live today: the app published 2026-12-05 (build
 `07fc797`, Pages commit `9251c03`) and the closed rules deployed with it.
 
 ## 1. Database rules: two changes, one deploy
@@ -28,7 +28,11 @@ nothing about pay, contacts or chat changes.
 | Guest (substitute) | Can't send or vote | Unchanged |
 | Someone outside the band, including another band's leader | Can't see, send or vote | Unchanged: can't see or send, with or without details |
 
-## 2. Test results on `ed758a6`
+## 2. Test results (latest first)
+
+**Full suite on `c1d5765`: 591 passed, 0 failed, 1 skipped** (unit 150, rules 113 + 113 for production, switch-over 4, browser 211 + MIG7 skipped as always; exit code 0). The rules are byte-for-byte those tested on `b9a94d2`. Notes on the runs before it: on `b14a2b8` TUT-J failed for a real reason (the lesson looked for the gig's name in the old Next gig tile; fixed in `c1d5765`, NEXTGIG-LESSON). A first run on `c1d5765` stopped when the test machine's disk filled with old screenshot folders; after clearing them, the rerun is the result above. TUT-S timed out once on `cbab4dd` and passed since (FLAKE-TUTS).
+
+### Earlier runs
 
 **Full suite on `ed758a6`: 585 passed, 0 failed** (unit 149, rules 113 + 113 for production, switch-over 4, browser 206; exit
 code 0). **Full suite on `b9a94d2` (the candidate): 585 passed, 1 failed, 1 skipped; the one failure, BD1 (Beta Dashboard screen-time count, 3 s counted where 4 was expected, under full-suite load), then passed 3 of 3 times on its own on `b9a94d2` (FLAKE-BD1, recorded).** Earlier, on `3518e79`: 586 passed, 0 failed, 1 skipped (unit 149, rules 113 + 113 for production, switch-over 4, browser 207 + MIG7 skipped as always: it only makes side-by-side sample images when asked; exit code 0). (The earlier `e908b12` run: 573 passed, 0 failed.) The rules are byte-for-byte the
@@ -56,6 +60,13 @@ Everything since `07fc797` on the work branch, built with `production/build-live
 - Home social buttons open the band's page, now larger (50 px), further apart and clear of Change photo; a near miss opens nothing. On Android they open the band's page in place of Out of Time, in the same tab, so one Back should return Home (SOCIAL-BACK; the app and the Chrome tab both took three Backs on your Galaxy; your staging check decides); the real-iPhone check is still pending.
 - One tap on a portrait shows it large; What's New for private bands; Help lessons; "Link this account to …?".
 - "Starting a band is by invitation for now" when an account isn't approved.
+
+Added since `b9a94d2` (no rules change):
+- Add to setlist / Add to rehearsal: the drawer shows where the song goes (one choice is shown as plain text; several can be picked); nothing is added until the one Add button; ×, Back and tapping outside cancel; then "Added to Saturday Night · Set 2".
+- Songs ⋮: Suggest a song (opens with the search ready) and Song suggestions (N) (opens Pending; History one tap away).
+- Find fills a blank Duration with the recording's length, or "4:12 · from video" when only the video is known; your own duration and lyrics link are kept and carried over on accept.
+- Song details → Find lyrics fills a blank Lyrics field (Use this link when there are several) instead of only opening a web search.
+- Mates → Contacts: a contact-card icon. Calendar: a compact "Next gig · Dec 18" that jumps to the gig, hidden with no gig coming.
 
 Added since `e908b12` (no rules change):
 - Help lessons, all with Voice A narration and captions: Find the right recording and lyrics, Propose a song, Build a timed
