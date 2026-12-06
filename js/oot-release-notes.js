@@ -19,7 +19,9 @@
   var RELEASES = [
     { date: 'unreleased', notes: [
       'What\'s New is here: Home ⋮ → What\'s New lists each update by date, newest first, and shows what changed since you last looked.',
-      'Help & tutorials is organised by topic. Start with Watch the overview; band leaders can watch Create your band & invite your musicians right below it.',
+      'Help & tutorials is organised by topic, with new lessons: songs and setlists, booking a gig, finding a rehearsal date, gig day, chat, flyers, members and roles, and gig pay. Start with Watch the overview; band leaders can watch Create your band & invite your musicians right below it.',
+      'Adding or suggesting a song? Find shows a few versions with how long each runs, and fills in a blank length, artist and lyrics page. The version you pick also becomes the Practice recording if the song has none yet.',
+      'Logging gig pay? + Log Gig Pay now asks which gig, so the payout is dated and marked on that gig. Owners and admins can remove a payout logged by mistake.',
       'Got an invitation? The invitation screen now links to a short video, Got an invite? Join your band.',
       'Light mode is easier to read: clearer text, labels and buttons on all seven tabs.',
       'Starting a new band is by invitation for now. If you\'re joining a band, open the invitation link your bandleader sent you.'
