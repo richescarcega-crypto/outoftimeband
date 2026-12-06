@@ -31,7 +31,7 @@ nothing about pay, contacts or chat changes.
 ## 2. Test results on `ed758a6`
 
 **Full suite on `ed758a6`: 585 passed, 0 failed** (unit 149, rules 113 + 113 for production, switch-over 4, browser 206; exit
-code 0). **On `3518e79` (adds the What's New notes and the larger social buttons): running; the live summary waits for it.** (The earlier `e908b12` run: 573 passed, 0 failed.) The rules are byte-for-byte the
+code 0). **Full suite on `3518e79` (the candidate): 586 passed, 0 failed, 1 skipped** (unit 149, rules 113 + 113 for production, switch-over 4, browser 207 + MIG7 skipped as always: it only makes side-by-side sample images when asked; exit code 0). (The earlier `e908b12` run: 573 passed, 0 failed.) The rules are byte-for-byte the
 ones tested on `e908b12`: no rules change since. All in local emulators with fictional bands. Shortcuts a customer can't take: the browser tests seed
 fictional bands and inject sign-in and the stand-in YouTube key; provider answers (YouTube, MusicBrainz) are stand-ins in
 each provider's format.
