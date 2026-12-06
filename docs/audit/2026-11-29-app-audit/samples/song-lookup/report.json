@@ -1,0 +1,19 @@
+{
+ "story": "LOOK1",
+ "demoData": true,
+ "requests": {
+  "search": 2,
+  "videos": 6,
+  "mb": 12,
+  "bpm": 4
+ },
+ "screenshots": [
+  "look-1-three-versions.png",
+  "look-2-details-with-sources.png",
+  "look-3-suggest-filled.png",
+  "look-4-review-suggestion.png",
+  "look-5-bulk-start.png",
+  "look-6-bulk-review.png",
+  "look-7-one-song-choose.png"
+ ]
+}

@@ -98,7 +98,7 @@ async function standIns(ctx) {
     const m = u.pathname.match(/\/ws\/2\/(recording|work)(?:\/([^/]+))?$/);
     if (m[1] === 'recording' && !m[2]) {
       const q = u.searchParams.get('query') || '';
-      const k = Object.keys(MB_SEARCH).find((t) => q.includes('"' + t + '"'));
+      const k = Object.keys(MB_SEARCH).find((t) => q.toLowerCase().includes('"' + t.toLowerCase() + '"'));
       return route.fulfill({ json: k ? MB_SEARCH[k] : { recordings: [] } });
     }
     route.fulfill({ json: (m[1] === 'recording' ? MB_REC : MB_WORK)[m[2]] || { relations: [] } });
@@ -106,7 +106,7 @@ async function standIns(ctx) {
   await ctx.route('https://api.getsong.co/**', (route) => {
     seen.bpm++;
     const look = new URL(route.request().url()).searchParams.get('lookup') || '';
-    const k = Object.keys(BPMS).find((t) => look.includes('song:' + t));
+    const k = Object.keys(BPMS).find((t) => look.toLowerCase().includes('song:' + t.toLowerCase()));
     route.fulfill({ json: k ? BPMS[k] : { search: { error: 'no result' } } });
   });
 }
@@ -124,9 +124,13 @@ async function openSong(page, title) {
 const closeSong = (page) => page.click('#song-info-modal button[aria-label="Close song details"]');
 const rowText = async (page, scope, f) => flat(await page.locator(scope + ' .lk-row[data-f="' + f + '"]').innerText());
 const song = async (B, title) => {
-  const lib = Object.values(await listDocs(testEnv, `bands/${B}/library`)).find((s) => s.title === title);
-  const det = lib ? ((await listDocs(testEnv, `bands/${B}/songdetails`))[String(lib.id)] || {}) : {};
-  return { lib, det };
+  // The phone writes Songs and the song's details as two writes: wait for both.
+  for (let i = 0; ; i++) {
+    const lib = Object.values(await listDocs(testEnv, `bands/${B}/library`)).find((s) => s.title === title);
+    const det = lib ? ((await listDocs(testEnv, `bands/${B}/songdetails`))[String(lib.id)] || null) : null;
+    if ((lib && det) || i >= 40) return { lib, det: det || {} };
+    await new Promise((r) => setTimeout(r, 250));
+  }
 };
 
 test('LOOK1 one song lookup: Add New Song (three versions, sources, video runtime apart, the band\'s tempo kept), Suggest a Song carried into Songs, Find missing details for many and for one', { timeout: 300000 }, async () => {
@@ -167,8 +171,8 @@ test('LOOK1 one song lookup: Add New Song (three versions, sources, video runtim
   // Out of Time plays it faster: Rich's own tempo.
   await rp.fill('#si-bpm', '112');
   await rp.click('#si-save-btn');
-  await waitForToast(rp, (t) => t.text === 'Walk Like an Egyptian added · 3:24');
-  let S1 = await song(B, 'Walk Like an Egyptian');
+  await waitForToast(rp, (t) => t.text === 'Walk Like An Egyptian added · 3:24');
+  let S1 = await song(B, 'Walk Like An Egyptian');   // Songs capitalises each word of a title (as always)
   assert.deepEqual([S1.lib.artist, S1.lib.dur, S1.lib.bpm], ['The Bangles', '3:24', 112]);
   assert.deepEqual([S1.det.yt, S1.det.lyrics, S1.det.ytLen], ['https://www.youtube.com/watch?v=demoEgypt01', 'https://genius.com/The-bangles-walk-like-an-egyptian-lyrics', '3:31']);
   assert.deepEqual(S1.det.sources, { title: 'MusicBrainz', artist: 'MusicBrainz', dur: 'MusicBrainz', lyrics: 'MusicBrainz' }, 'Rich\'s 112 is his own, so it carries no source');
@@ -222,7 +226,7 @@ test('LOOK1 one song lookup: Add New Song (three versions, sources, video runtim
   await songsMenu(rp, 'Add New Song');
   await rp.fill('#si-title-edit', 'Hero Takes a Fall'); await rp.fill('#si-artist-edit', 'The Bangles');
   await rp.click('#si-save-btn');
-  await waitForToast(rp, (t) => t.text === 'Hero Takes a Fall added');
+  await waitForToast(rp, (t) => t.text === 'Hero Takes A Fall added');
   await songsMenu(rp, 'Add New Song');
   await rp.fill('#si-title-edit', 'Paper Moon Waltz');
   await rp.click('#si-save-btn');
@@ -240,12 +244,12 @@ test('LOOK1 one song lookup: Add New Song (three versions, sources, video runtim
   assert.equal(seen.search, searches, 'no YouTube search in bulk');
   const card = (t) => rp.locator('#oot-bulk .bk-song', { hasText: t });
   assert.equal(await card('Eternal Flame').getAttribute('data-flag'), 'clear');
-  assert.equal(await card('Hero Takes a Fall').getAttribute('data-flag'), 'choose');
+  assert.equal(await card('Hero Takes A Fall').getAttribute('data-flag'), 'choose');
   assert.equal(await card('Paper Moon Waltz').getAttribute('data-flag'), 'none');
   assert.deepEqual(await card('Eternal Flame').locator('.lk-row').evaluateAll((els) => els.map((e) => e.dataset.f + ':' + e.dataset.act + ':' + !!(e.querySelector('input:checked')))),
     ['dur:replace?:false', 'bpm:fill:true', 'lyrics:fill:true'], 'blanks ticked; the band\'s 3:59 kept unless ticked');
   assert.match(flat(await card('Eternal Flame').locator('.lk-row[data-f="dur"]').innerText()), /Yours: 3:59 \(kept\) MusicBrainz has 3:58 for the recording Replace with 3:58/);
-  assert.match(flat(await card('Hero Takes a Fall').innerText()), /More than one studio version — which one does the band play\? 2:50 · All Over the Place \(album, 1984\) 3:44 · Hero Takes a Fall \(single, 1984\).*Not found: BPM \(Left blank until the version is chosen\), Lyrics page/);
+  assert.match(flat(await card('Hero Takes A Fall').innerText()), /More than one studio version — which one does the band play\? 2:50 · All Over the Place \(album, 1984\) 3:44 · Hero Takes a Fall \(single, 1984\).*Not found: BPM \(Left blank until the version is chosen\), Lyrics page/);
   assert.match(flat(await card('Paper Moon Waltz').innerText()), /Not found: .*Length for setlists/);
   assert.equal(flat(await rp.innerText('#oot-bulk .bk-fill')), 'Fill 2 ticked details');
   await shot(rp, 'look-6-bulk-review');
@@ -258,7 +262,7 @@ test('LOOK1 one song lookup: Add New Song (three versions, sources, video runtim
   assert.equal(S3.det.sources.bpm, 'GetSongBPM'); assert.equal(S3.det.sources.lyrics, 'MusicBrainz');
 
   // ── 4. One song: Find missing details → choose the version → Fill → Save. ──
-  await openSong(rp, 'Hero Takes a Fall');
+  await openSong(rp, 'Hero Takes A Fall');
   await rp.click('#song-info-modal .sd-findmissing');
   await rp.waitForSelector('#si-lkone .lk-panel[data-state="done"]', { timeout: 20000 });
   assert.equal(flat(await rp.innerText('#si-lkone .lk-fill')), 'Nothing ticked');
@@ -267,8 +271,8 @@ test('LOOK1 one song lookup: Add New Song (three versions, sources, video runtim
   await rp.click('#si-lkone .lk-fill');
   assert.equal(await rp.inputValue('#si-dur'), '3:44');
   await rp.click('#si-save-btn');
-  let S4 = await song(B, 'Hero Takes a Fall');
-  for (let i = 0; i < 20 && S4.lib.dur !== '3:44'; i++) { await rp.waitForTimeout(250); S4 = await song(B, 'Hero Takes a Fall'); }
+  let S4 = await song(B, 'Hero Takes A Fall');
+  for (let i = 0; i < 20 && S4.lib.dur !== '3:44'; i++) { await rp.waitForTimeout(250); S4 = await song(B, 'Hero Takes A Fall'); }
   assert.equal(S4.lib.dur, '3:44'); assert.equal(S4.det.sources.dur, 'MusicBrainz');
 
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient|ERR_ABORTED/i.test(e)), [], 'no page errors');
