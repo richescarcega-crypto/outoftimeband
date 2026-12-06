@@ -271,3 +271,47 @@ test('SUG4 no search key (staging today): typing a song says search isn\'t set u
   assert.equal(await val(p, '.sg-title'), 'Now');
   await rich.ctx.close();
 });
+
+// SUG5 (Rich, Dec 6): the Songs ⋮ menu has two items. "Suggest a song" opens the form at once with the search field ready;
+// Cancel goes back to Songs. "Song suggestions" opens Pending, History one tap away, and shows how many wait for you.
+test('SUG5 Songs ⋮: Suggest a song opens the form with the search ready (Cancel back to Songs); Song suggestions (1) opens Pending, History one tap away', async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const rich = await J.phone('SUG5-rich', [], null, CTX), dana = await J.phone('SUG5-dana', [], null, CTX);
+  await fakeYouTube(rich.page); await fakeYouTube(dana.page);
+  await J.startBand(rich, 'Rich', 'rich5@example.test', BAND);
+  await J.join(dana, await J.inviteLink(rich.page), 'Dana', 'dana5@example.test', BAND);
+  const dp = dana.page, rp = rich.page;
+  const menu = async (page) => { await J.openTab(page, 'songs', '#songs-menu-btn'); await page.click('#songs-menu-btn'); await page.waitForSelector('.ss-sugg'); };
+  // Dana: two items; nothing waiting yet.
+  await menu(dp);
+  assert.match((await dp.innerText('.ss-suggest')).replace(/\s+/g, ' '), /Suggest a song/);
+  assert.match((await dp.innerText('.ss-sugg')).replace(/\s+/g, ' '), /Song suggestions Pending and History/);
+  await dp.click('.ss-suggest');
+  await dp.waitForSelector('#oot-sugg .sg-card[data-view="form"]');
+  assert.equal(await dp.evaluate(() => document.activeElement && document.activeElement.id), 'sg-find-q', 'the search field is ready to type in');
+  await dp.click('#oot-sugg .sg-cancel');
+  assert.equal(await dp.locator('#oot-sugg').count(), 0, 'Cancel goes back to Songs');
+  assert.ok(await dp.isVisible('#song-search'));
+  // Suggest one.
+  await menu(dp); await dp.click('.ss-suggest');
+  await dp.waitForSelector('#oot-sugg .sg-find');
+  await dp.fill('#oot-sugg .sg-find', 'https://youtu.be/LiveCov3r01');
+  await dp.click('#oot-sugg .sg-find-go');
+  await dp.waitForSelector('#oot-sugg .sg-preview');
+  await dp.fill('#oot-sugg .sg-artist', 'Amy Winehouse');
+  await dp.click('#oot-sugg .sg-save');
+  await rowOf(dp, 'Valerie').waitFor();
+  assert.equal(await dp.getAttribute('#oot-sugg .sg-card', 'data-view'), 'pending', 'sent: the new suggestion in Pending');
+  // Rich: Song suggestions (1), one to review; Pending first, History one tap away.
+  await menu(rp);
+  await rp.waitForFunction(() => /Song suggestions \(1\)/.test(document.querySelector('.ss-sugg').innerText), null, { timeout: 15000 });
+  assert.match((await rp.innerText('.ss-sugg')).replace(/\s+/g, ' '), /Song suggestions \(1\) 1 to review · Pending and History/);
+  await rp.click('.ss-sugg');
+  await rp.waitForSelector('#oot-sugg .sg-card[data-view="pending"]');
+  assert.equal(await rp.getAttribute('#oot-sugg .sg-tabs [data-v="pending"]', 'aria-pressed'), 'true');
+  await rowOf(rp, 'Valerie').waitFor();
+  await rp.click('#oot-sugg .sg-tabs [data-v="history"]');
+  await rp.waitForSelector('#oot-sugg .sg-card[data-view="history"]');
+  assert.match(await rp.innerText('#oot-sugg'), /Nothing accepted or declined yet/);
+  await rich.ctx.close(); await dana.ctx.close();
+});

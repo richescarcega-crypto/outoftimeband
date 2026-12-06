@@ -33160,12 +33160,22 @@ function _ootListenSuggestions(){
     }, function(){ _ootSugg.list = []; });
   });
 }
-function _ootOpenSuggestions(){
+/** opts.form: open straight on the new-suggestion form with the search field ready (Songs ⋮ → Suggest a song; Cancel
+ *  then goes back to Songs). Otherwise the list, on Pending (History one tap away). */
+function _ootOpenSuggestions(opts){
+  opts = opts || {};
   try { closeSongsMenu(); } catch(e){}
   var ov = document.getElementById('oot-sugg');
   if(!ov){ ov = document.createElement('div'); ov.id = 'oot-sugg'; ov.className = 'oot-sheet-ov'; ov.onclick = function(e){ if(e.target === ov) ov.remove(); }; document.body.appendChild(ov); }
   ov.style.display = 'flex';
+  if(opts.form && _ootMyBandRole() !== 'guest'){ _ootSugg.form = true; _ootSugg.direct = true; _ootSugg.focusId = ''; }
+  else if(opts.list){ _ootSugg.form = false; _ootSugg.direct = false; _ootSugg.view = 'pending'; }
   _ootRenderSuggestions();
+  if(_ootSugg.form){ var q = ov.querySelector('#sg-find-q'); if(q) try { q.focus(); } catch(e){} }
+}
+/** What waits for me in Song suggestions: a musician's votes; for a leader, every open suggestion (to accept or decline). */
+function _ootSuggToReview(){
+  try { return _ootIsBandAdmin() ? (_ootSugg.list || []).filter(function(x){ return (x.status || 'open') === 'open'; }).length : window.OOT_SUGGESTIONS.pendingFor(_ootSugg.list, ME).length; } catch(e){ return 0; }
 }
 function _ootRenderSuggestions(){
   var ov = document.getElementById('oot-sugg'); if(!ov) return;
@@ -33230,7 +33240,7 @@ function _ootRenderSuggestions(){
   ov.querySelector('.sg-close').onclick = function(){ ov.remove(); };
   ov.querySelectorAll('.sg-tabs button').forEach(function(b){ b.onclick = function(){ _ootSugg.view = b.getAttribute('data-v'); _ootSugg.focusId = ''; _ootRenderSuggestions(); }; });
   var nb = ov.querySelector('.sg-new'); if(nb) nb.onclick = function(){ _ootSugg.form = true; _ootSugg.focusId = ''; _ootRenderSuggestions(); var t = ov.querySelector('.sg-find'); if(t) t.focus(); };
-  var cb = ov.querySelector('.sg-cancel'); if(cb) cb.onclick = function(){ _ootSugg.form = false; _ootSugg.draft = null; _ootRenderSuggestions(); };
+  var cb = ov.querySelector('.sg-cancel'); if(cb) cb.onclick = function(){ var direct = _ootSugg.direct; _ootSugg.form = false; _ootSugg.direct = false; _ootSugg.draft = null; if(direct){ ov.remove(); return; } _ootRenderSuggestions(); };
   var sv = ov.querySelector('.sg-save'); if(sv) sv.onclick = function(){
     if(!String(d.title || '').trim()){ toast('Give the song a title', {tone:'info'}); return; }
     // A link typed or pasted but never looked up still counts as the recording.
@@ -33241,7 +33251,7 @@ function _ootRenderSuggestions(){
       dur: d.dur, bpm: d.bpm, lyrics: d.lyrics, ytLen: d.lk && d.lk.res && d.lk.res.runtime ? d.lk.res.runtime.value : (d.pick && d.pick.runtime) || '', src: lkSrc }).then(function(made){
       // Back to the list, at the new suggestion.
       _ootBeta('suggestion.sent');
-      _ootSugg.form = false; _ootSugg.draft = null; _ootSugg.view = 'pending'; _ootSugg.focusId = made && made.id ? made.id : '';
+      _ootSugg.form = false; _ootSugg.direct = false; _ootSugg.draft = null; _ootSugg.view = 'pending'; _ootSugg.focusId = made && made.id ? made.id : '';
       _ootRenderSuggestions();
       var fr = ov.querySelector('.sg-row.sg-focus'); if(fr) try { fr.scrollIntoView({ block: 'center' }); } catch(e){}
       toast(solo ? 'Suggested. You\'re the only member, so it\'s ready for Accept into Songs.' : 'Suggested — your bandmates can listen and vote.', {tone:'success'});
@@ -43240,8 +43250,13 @@ function toggleSongsMenu(ev){
     try { openQuickPasteSongs(); } catch(e){ try { showQuickPasteSongs(); } catch(e2){ toast('Import Songs is not available in this build', {tone:'info'}); } }
   }));
   if(_ootIsBandMode()){
-    var pend = window.OOT_SUGGESTIONS.pendingFor(_ootSugg.list, ME).length;
-    var sb = btn('Song suggestions', pend ? pend + ' waiting for your vote' : 'Suggest a song with a recording; vote on the band\'s', '♪', function(){ _ootOpenSuggestions(); });
+    // Two items (Rich, Dec 6): suggesting is something you do, so it opens the form; the list is where you see what happened.
+    if(_ootMyBandRole() !== 'guest'){
+      var sn = btn('Suggest a song', 'Find a recording and send it to the band', '＋', function(){ _ootOpenSuggestions({ form: true }); });
+      sn.classList.add('ss-suggest'); sheet.appendChild(sn);
+    }
+    var pend = _ootSuggToReview();
+    var sb = btn('Song suggestions' + (pend ? ' (' + pend + ')' : ''), pend ? (_ootIsBandAdmin() ? pend + ' to review · Pending and History' : pend + ' waiting for your vote · Pending and History') : 'Pending and History', '♪', function(){ _ootOpenSuggestions({ list: true }); });
     sb.classList.add('ss-sugg'); sheet.appendChild(sb);
   }
   if(_ootIsBandMode() && _ootMyBandRole() !== 'guest'){
