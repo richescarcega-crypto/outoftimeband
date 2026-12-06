@@ -3,7 +3,7 @@
 Status: **not deployed.** Nothing here has touched the live app or the live database. Rich runs every step on his PC,
 one at a time, and approves each one first. The project stays on Spark: none of this costs money.
 
-Candidate commit: `e908b12` on `claude/peaceful-maxwell-hw7kjr`. Live today: the app published 2026-12-05 (build
+Candidate commit: **`ed758a6`** on `claude/peaceful-maxwell-hw7kjr` (was `e908b12`; Rich held live approval until the final release, 2026-12-06). Live today: the app published 2026-12-05 (build
 `07fc797`, Pages commit `9251c03`) and the closed rules deployed with it.
 
 ## 1. Database rules: two changes, one deploy
@@ -28,10 +28,10 @@ nothing about pay, contacts or chat changes.
 | Guest (substitute) | Can't send or vote | Unchanged |
 | Someone outside the band, including another band's leader | Can't see, send or vote | Unchanged: can't see or send, with or without details |
 
-## 2. Test results on `e908b12`
+## 2. Test results on `ed758a6`
 
-**Full suite on `e908b12`: 573 passed, 0 failed** (unit 149, rules 113 + 113 for production, switch-over 4, browser
-194; exit code 0). All in local emulators with fictional bands. Shortcuts a customer can't take: the browser tests seed
+**Full suite on `ed758a6`: RESULT_PENDING.** (The earlier `e908b12` run: 573 passed, 0 failed.) The rules are byte-for-byte the
+ones tested on `e908b12`: no rules change since. All in local emulators with fictional bands. Shortcuts a customer can't take: the browser tests seed
 fictional bands and inject sign-in and the stand-in YouTube key; provider answers (YouTube, MusicBrainz) are stand-ins in
 each provider's format.
 
@@ -55,6 +55,18 @@ Everything since `07fc797` on the work branch, built with `production/build-live
 - Home social buttons open once, and one Back returns to Home (your Galaxy check on staging and the real-iPhone check are still pending).
 - One tap on a portrait shows it large; What's New for private bands; Help lessons; "Link this account to …?".
 - "Starting a band is by invitation for now" when an account isn't approved.
+
+Added since `e908b12` (no rules change):
+- Help lessons, all with Voice A narration and captions: Find the right recording and lyrics, Propose a song, Build a timed
+  setlist, Share your setlist, Book or change a gig, Find a rehearsal date everyone can make, It's gig day, Band chat and
+  direct messages, Make and share a gig flyer, Members, invitations and roles, Gig pay and band contacts; Create your band
+  (now with the beta approval step) and Got an invite? re-recorded.
+- Add New Song / Suggest a song: the version picked also becomes the Practice recording when that is blank (LOOK-4).
+- Pay: + Log Gig Pay asks which gig; owners and admins can remove a payout logged wrong.
+- Returning musicians: their own link can be texted with Share…; Confirmed says when the history moves; Mates shows
+  "Joined · confirm it's them" and "Confirmed · not linked yet" to leaders; the Roles sheet lists accounts only.
+- "Musician" is the role's name everywhere; Read by has one OK; the rehearsal vote cue, proposal title and 24-hour times
+  are fixed; Pick songs no longer shows the setlist editor through it; the band name survives the approval screen.
 
 **Optional:** the new home-screen icon (ICON-1) ships with this publish if you've approved the Android preview.
 
