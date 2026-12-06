@@ -2,19 +2,20 @@
 // Rich (owner of a fictional band) adds songs the way he would on his Galaxy:
 //   1. a song typed by hand (no recording) goes into a gig's setlist: "1 song · lengths needed";
 //   2. Add Song → Find "Mira Holt Harbor Lights": eight results, each with its length; More results adds the next page;
-//      he picks one → the chosen recording at the top with Change recording, Duration filled from it ("Recording length
-//      · 4:12"), Save in the header → "Harbor Lights added · 4:12" → reopened, it still says 4:12 → added to the
+//      he picks one → the chosen recording at the top with Change recording, Duration filled from it ("Video runs
+//      4:12 · used as the length for setlists"), Save in the header → "Harbor Lights added · 4:12" → reopened, it still says 4:12 → added to the
 //      setlist, the total changes to "2 songs · 4 min known · 1 untimed";
 //   3. Save before the length arrives: the header Save waits ("Saving…") and the song is saved with its length;
 //   4. the length lookup fails: a quiet "Couldn't get the recording length. Retry or type it." → Retry → filled;
-//   5. a length he typed first is kept when he picks a recording ("your 5:00 is kept · Use 3:30");
+//   5. a length he typed first is kept when he picks a recording ("Video runs 3:30 · your 5:00 is kept · Use 3:30");
 //   6. a linked song saved without a time → Find missing times in the setlist: "Found 1 of 2 … 1 still needs a
 //      time", the found time saved to the song and the total updated; the song with no recording stays listed.
 //   7. Change recording returns to the same results and query; Add Song comes back as it was after a trip to
 //      YouTube that reloaded the app.
 //
 // Shortcuts a customer can't take (named, per CLAUDE.md): accounts are made in the emulator; YouTube (search, oEmbed,
-// video lengths) is answered by the test (page.route), sometimes slowly or with an error on purpose; the search key
+// video lengths) is answered by the test (page.route; its search answers 8 a page whatever was asked); MusicBrainz and
+// GetSongBPM are unreachable (the harness blocks outside hosts), so the song lookup finds nothing and the video's runtime is used, sometimes slowly or with an error on purpose; the search key
 // is injected (addInitScript) as a deploy would configure it; "Listen" is not followed to YouTube — the page is
 // reloaded instead, as Android does when it drops a backgrounded tab. Everything else is tapping and typing.
 
@@ -155,7 +156,7 @@ test('ST1 Song timing: picking a recording fills minutes and seconds, it is save
   await page.locator('#si-find .af-result').first().click();
   await page.waitForSelector('#si-find .af-chosen');
   await page.waitForFunction(() => document.getElementById('si-dur').value === '4:12', null, { timeout: 8000 });
-  assert.equal(flat(await page.innerText('#si-dur-note')), 'Recording length · 4:12 · edit it if your arrangement differs');
+  assert.equal(flat(await page.innerText('#si-dur-note')), 'Video runs 4:12 · used as the length for setlists; edit it if your arrangement differs or the video has an intro');
   assert.equal(await page.inputValue('#si-title-edit'), 'Harbor Lights');
   assert.equal(await page.inputValue('#si-artist-edit'), 'Mira Holt');
   assert.equal(await page.inputValue('#si-bpm'), '', 'BPM left blank: YouTube has no tempo');
@@ -218,7 +219,7 @@ test('ST1 Song timing: picking a recording fills minutes and seconds, it is save
   await page.click('#si-find .af-go');
   await page.waitForSelector('#si-dur-note[data-state="ok"]', { timeout: 8000 });
   assert.equal(await page.inputValue('#si-dur'), '5:00', 'his 5:00 is kept');
-  assert.equal(flat(await page.innerText('#si-dur-note')), 'Recording length · 3:30 · your 5:00 is kept Use 3:30');
+  assert.equal(flat(await page.innerText('#si-dur-note')), 'Video runs 3:30 · your 5:00 is kept Use 3:30');
   await page.click('#si-save-btn');
   await waitForToast(page, (t) => t.text === 'Salt Wind added · 5:00');
 

@@ -61,6 +61,7 @@ test('LOOK-U4 BPM: one tempo found; versions that disagree leave it blank', () =
   assert.deepEqual(L.pickBpm(fx('bpm'), 'Walk Like an Egyptian', 'The Bangles'), { state: 'found', bpm: 103, url: 'https://getsongbpm.com/song/walk-like-an-egyptian/demo1' });
   const two = fx('bpm'); two.search.push({ title: 'Walk Like an Egyptian', tempo: '128', artist: { name: 'The Bangles' } });
   assert.equal(L.pickBpm(two, 'Walk Like an Egyptian', 'The Bangles').state, 'ambiguous');
+  assert.equal(L.pickBpm({ search: { error: 'no result' } }, 'Paper Moon Waltz', '').state, 'unavailable', 'GetSongBPM\'s "no result" answer');
 });
 
 test('LOOK-U5 the whole walkthrough: every suggestion with its source; video runtime kept apart from the setlist length', async () => {

@@ -132,7 +132,8 @@
   /** -> { state: 'found', bpm, url } | { state: 'ambiguous', note } | { state: 'unavailable', note } */
   function pickBpm(json, title, artist) {
     var t = norm(title), a = norm(artist);
-    var hits = ((json && json.search) || []).filter(function (s) { return s && norm(s.title) === t && (!a || norm((s.artist || {}).name).indexOf(a) >= 0) && +s.tempo > 0; });
+    // GetSongBPM answers { search: { error: 'no result' } } when it has nothing.
+    var hits = (Array.isArray(json && json.search) ? json.search : []).filter(function (s) { return s && norm(s.title) === t && (!a || norm((s.artist || {}).name).indexOf(a) >= 0) && +s.tempo > 0; });
     if (!hits.length) return { state: 'unavailable', note: 'No tempo listed for this recording' };
     var tempos = hits.map(function (h) { return Math.round(+h.tempo); });
     var lo = Math.min.apply(null, tempos), hi = Math.max.apply(null, tempos);

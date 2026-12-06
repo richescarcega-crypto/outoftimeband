@@ -113,7 +113,7 @@ test('GR1 Galaxy review: Quick Paste preview, Add Song → Find, needs-setlist r
   await page.click('#si-find .af-go');
   await page.waitForFunction(() => /Valerie \(Live at the Pier\)[\s\S]*Uploaded by festivalfan88/.test((document.querySelector('#si-find .af-preview') || {}).innerText || ''));
   await page.waitForFunction(() => document.getElementById('si-dur').value === '3:45', null, { timeout: 5000 });
-  assert.match(flat(await page.innerText('#si-dur-note')), /^Recording length · 3:45 · edit it if your arrangement differs$/);
+  assert.match(flat(await page.innerText('#si-dur-note')), /^Video runs 3:45 · used as the length for setlists; edit it if your arrangement differs or the video has an intro$/);
   assert.equal(await page.innerText('#si-find .af-change'), 'Change recording', 'the chosen recording, with a compact Change');
   assert.equal(await page.inputValue('#si-title-edit'), 'Valerie');
   assert.equal(await page.inputValue('#si-artist-edit'), '', 'the uploader is not the artist');

@@ -1,0 +1,277 @@
+// Browser story LOOK1 (CHECKLIST LOOK-1): one song lookup for Add New Song, Suggest a Song and the Songs library.
+//
+// Rich leads Sandline Revue (a fictional band) on a 390 px phone; Sam plays in it.
+//   1. Add New Song → Find "walk like an egyptian bangles": three versions, each with its runtime and ▶ to preview. Rich
+//      picks the official video (3:31). Title, artist, the length for setlists (3:24, the studio recording), BPM 103 and a
+//      verified lyrics page fill in, each saying where it came from; "Video runs 3:31" is shown apart. Rich plays it at
+//      112, so he types 112 before saving: his tempo is saved, the rest with their sources, the video runtime apart.
+//   2. Sam suggests Manic Monday with the same lookup, corrects the length to their arrangement (3:10) and sends it with
+//      no BPM typed by hand. On Rich's phone the suggestion shows the chosen recording and its details; Accept puts
+//      them in Songs (Sam's 3:10, BPM, lyrics page, the recording as Practice) with no search and nothing retyped.
+//   3. Songs ⋮ → Find missing details: three songs with blanks, from their saved recordings (no YouTube search). Clear
+//      matches for blanks come ticked and are filled together; a value that differs from the band's stays theirs; two
+//      studio versions are flagged to choose; a song nobody lists is flagged not found.
+//   4. One song → Find missing details: Rich chooses the version, Fill, Save.
+//
+// Demo data only: every provider answer is a made-up stand-in in that provider's format (fixtures/lookup and the tables
+// below); video ids, lengths, BPMs and lyrics addresses are demo values, not looked up. Screenshots are the phone preview.
+//
+// Shortcuts a musician can't take (named, per CLAUDE.md):
+//   - YouTube, MusicBrainz and GetSongBPM are answered by the test (page.route); no request leaves the machine;
+//   - the YouTube and GetSongBPM keys are injected (addInitScript) as a build configures them; the MusicBrainz
+//     one-request-a-second pace is the app's own;
+//   - ▶ preview isn't followed to YouTube; screenshots hide the toast through page.evaluate;
+//   - the band-start approval is off (composeBrowserRules default; proved in R24/UPG6).
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
+import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
+import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
+import { journeys } from './journeys.mjs';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+let testEnv, server, browser;
+const J = journeys(() => server);
+const BAND = 'Sandline Revue';
+const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+const OUT = process.env.OOT_LOOK_OUT || path.join(REPO_ROOT, 'docs', 'audit', '2026-11-29-app-audit', 'samples', 'song-lookup');
+const FIX = path.join(path.dirname(new URL(import.meta.url).pathname), 'fixtures', 'lookup');
+const fx = (n) => JSON.parse(fs.readFileSync(path.join(FIX, n + '.json'), 'utf8'));
+
+before(async () => {
+  if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
+  fs.mkdirSync(OUT, { recursive: true });
+  testEnv = await initTestEnv();
+  server = await startTestAppServer({ projectId: PROJECT_ID, firestorePort: FIRESTORE.port, authPort: AUTH.port });
+  browser = await chromium.launch();
+  configureHarness({ browser, origin: server.origin });
+});
+after(async () => { if (browser) await browser.close(); if (server) await server.close(); if (testEnv) await testEnv.cleanup(); });
+
+const flat = (t) => String(t || '').replace(/\s+/g, ' ').trim();
+const shot = async (page, name) => {
+  await page.evaluate(() => { for (const id of ['app-toast', 'app-banner']) { const t = document.getElementById(id); if (t) t.style.display = 'none'; } });   // shortcut (named above)
+  await page.waitForTimeout(300); await page.screenshot({ path: path.join(OUT, name + '.png') });
+};
+
+// ── The demo providers ──
+const bangles = [{ name: 'The Bangles', artist: { name: 'The Bangles' } }];
+const rel = (title, type, date) => ({ title, status: 'Official', date, 'release-group': { 'primary-type': type, 'secondary-types': [] } });
+const rec = (id, title, ms, releases, extra) => Object.assign({ id, score: 100, title, length: ms, 'artist-credit': bangles, releases }, extra || {});
+const MB_SEARCH = {
+  'Walk Like an Egyptian': fx('mb-search'),
+  'Manic Monday': { recordings: [rec('demo-rec-monday', 'Manic Monday', 184000, [rel('Different Light', 'Album', '1986-03-03')])] },
+  'Eternal Flame': { recordings: [rec('demo-rec-flame', 'Eternal Flame', 238000, [rel('Everything', 'Album', '1988-10-18')])] },
+  'Hero Takes a Fall': { recordings: [rec('demo-rec-hero-a', 'Hero Takes a Fall', 170000, [rel('All Over the Place', 'Album', '1984-05-01')]), rec('demo-rec-hero-s', 'Hero Takes a Fall', 224000, [rel('Hero Takes a Fall', 'Single', '1984-04-01')])] }
+};
+const MB_REC = { 'demo-rec-album': fx('mb-recording'), 'demo-rec-monday': { relations: [{ work: { id: 'demo-work-monday' } }] }, 'demo-rec-flame': { relations: [{ work: { id: 'demo-work-flame' } }] }, 'demo-rec-hero-a': { relations: [] }, 'demo-rec-hero-s': { relations: [] } };
+const MB_WORK = { 'demo-work-egypt': fx('mb-work'), 'demo-work-monday': { relations: [{ type: 'lyrics', url: { resource: 'https://lyrics.example.test/the-bangles/manic-monday' } }] }, 'demo-work-flame': { relations: [{ type: 'lyrics', url: { resource: 'https://lyrics.example.test/the-bangles/eternal-flame' } }] } };
+const BPMS = { 'Walk Like an Egyptian': fx('bpm'), 'Manic Monday': { search: [{ title: 'Manic Monday', tempo: '128', uri: 'https://getsongbpm.com/song/manic-monday/demo2', artist: { name: 'The Bangles' } }] }, 'Eternal Flame': { search: [{ title: 'Eternal Flame', tempo: '79', uri: 'https://getsongbpm.com/song/eternal-flame/demo3', artist: { name: 'The Bangles' } }] } };
+const ytItem = (id, title, channel) => ({ id: { videoId: id }, snippet: { title, channelTitle: channel, thumbnails: { medium: { url: 'https://i.ytimg.com/vi/' + id + '/mqdefault.jpg' } } } });
+const YT_SEARCH = { egyptian: fx('yt-search'), manic: { items: [ytItem('demoMonday1', 'The Bangles - Manic Monday (Official Video)', 'DemoBanglesVEVO'), ytItem('demoMonday2', 'Manic Monday', 'The Bangles - Topic'), ytItem('demoMonday3', 'Manic Monday (Live)', 'Demo Concert Archive')] } };
+const YT_LEN = Object.assign(Object.fromEntries(fx('yt-videos').items.map((i) => [i.id, i.contentDetails.duration])), { demoMonday1: 'PT3M12S', demoMonday2: 'PT3M4S', demoMonday3: 'PT3M40S', demoFlame01: 'PT3M59S' });
+
+const seen = { search: 0, videos: 0, mb: 0, bpm: 0 };
+async function standIns(ctx) {
+  await ctx.addInitScript(() => { window.OOT_YT_SEARCH_KEY = 'demo-yt-key-0000000000'; window.OOT_BPM_KEY = 'demo-bpm-key-00000000'; });   // shortcut (named above)
+  await ctx.route('https://www.googleapis.com/youtube/v3/**', (route) => {
+    const u = new URL(route.request().url());
+    if (u.pathname.endsWith('/search')) {
+      seen.search++;
+      assert.equal(u.searchParams.get('maxResults'), '3', 'three versions asked for');
+      const q = (u.searchParams.get('q') || '').toLowerCase();
+      return route.fulfill({ json: q.includes('manic') ? YT_SEARCH.manic : q.includes('egyptian') ? YT_SEARCH.egyptian : { items: [] } });
+    }
+    seen.videos++;
+    const ids = (u.searchParams.get('id') || '').split(',');
+    route.fulfill({ json: { items: ids.filter((id) => YT_LEN[id]).map((id) => ({ id, contentDetails: { duration: YT_LEN[id] } })) } });
+  });
+  await ctx.route('https://www.youtube.com/oembed**', (route) => route.fulfill({ json: { title: 'The Bangles - Eternal Flame (Official Video)', author_name: 'DemoBanglesVEVO' } }));
+  await ctx.route('https://i.ytimg.com/**', (route) => route.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect width="320" height="180" fill="#3a2a55"/><circle cx="160" cy="90" r="34" fill="#fff" fill-opacity=".85"/><path d="M150 72l30 18-30 18z" fill="#3a2a55"/></svg>' }));
+  await ctx.route('https://musicbrainz.org/ws/2/**', (route) => {
+    seen.mb++;
+    const u = new URL(route.request().url());
+    const m = u.pathname.match(/\/ws\/2\/(recording|work)(?:\/([^/]+))?$/);
+    if (m[1] === 'recording' && !m[2]) {
+      const q = u.searchParams.get('query') || '';
+      const k = Object.keys(MB_SEARCH).find((t) => q.includes('"' + t + '"'));
+      return route.fulfill({ json: k ? MB_SEARCH[k] : { recordings: [] } });
+    }
+    route.fulfill({ json: (m[1] === 'recording' ? MB_REC : MB_WORK)[m[2]] || { relations: [] } });
+  });
+  await ctx.route('https://api.getsong.co/**', (route) => {
+    seen.bpm++;
+    const look = new URL(route.request().url()).searchParams.get('lookup') || '';
+    const k = Object.keys(BPMS).find((t) => look.includes('song:' + t));
+    route.fulfill({ json: k ? BPMS[k] : { search: { error: 'no result' } } });
+  });
+}
+async function songsMenu(page, label) {
+  await J.openTab(page, 'songs', '#songs-menu-btn');
+  await page.click('#songs-menu-btn');
+  await page.locator('.songs-sheet-btn', { hasText: label }).first().click();
+}
+async function openSong(page, title) {
+  await J.openTab(page, 'songs', '#song-search');
+  await page.fill('#song-search', title); await page.waitForTimeout(400);
+  await page.locator('#library-list .song-lib-card', { hasText: title }).first().locator('.song-card-title').click();
+  await page.waitForSelector('#song-info-modal.on .sd-add-setlist');
+}
+const closeSong = (page) => page.click('#song-info-modal button[aria-label="Close song details"]');
+const rowText = async (page, scope, f) => flat(await page.locator(scope + ' .lk-row[data-f="' + f + '"]').innerText());
+const song = async (B, title) => {
+  const lib = Object.values(await listDocs(testEnv, `bands/${B}/library`)).find((s) => s.title === title);
+  const det = lib ? ((await listDocs(testEnv, `bands/${B}/songdetails`))[String(lib.id)] || {}) : {};
+  return { lib, det };
+};
+
+test('LOOK1 one song lookup: Add New Song (three versions, sources, video runtime apart, the band\'s tempo kept), Suggest a Song carried into Songs, Find missing details for many and for one', { timeout: 300000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const rich = await J.phone('LOOK-rich', [], null, PHONE);
+  await standIns(rich.ctx);
+  await J.startBand(rich, 'Rich Rivera', 'rich.look@example.test', BAND);
+  const rp = rich.page;
+  rp.on('dialog', (d) => d.dismiss().catch(() => {}));
+  const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
+
+  // ── 1. Add New Song: three versions → the official video → details with their sources. ──
+  await songsMenu(rp, 'Add New Song');
+  await rp.waitForSelector('#song-info-modal.on #si-find .af-q');
+  await rp.fill('#si-find .af-q', 'walk like an egyptian bangles');
+  await rp.click('#si-find .af-go');
+  await rp.waitForFunction(() => document.querySelectorAll('#si-find .af-result').length === 3);
+  await rp.waitForFunction(() => Array.from(document.querySelectorAll('#si-find .af-rlen')).every((s) => /^\d+:\d\d$/.test(s.textContent)), null, { timeout: 8000 });
+  const versions = await rp.locator('#si-find .af-result').allInnerTexts();
+  assert.deepEqual(versions.map(flat), ['The Bangles - Walk Like an Egyptian (Official Video) DemoBanglesVEVO 3:31', 'Walk Like an Egyptian The Bangles - Topic 3:24', 'The Bangles - Walk Like an Egyptian (Live 1986) Demo Concert Archive 4:02']);
+  assert.equal(await rp.locator('#si-find .af-rlisten').count(), 3, 'each version has ▶ to preview it');
+  await shot(rp, 'look-1-three-versions');
+  await rp.locator('#si-find .af-result').first().click();
+  await rp.waitForSelector('#si-find .lk-panel[data-state="done"]', { timeout: 20000 });
+  assert.equal(await rp.inputValue('#si-title-edit'), 'Walk Like an Egyptian');
+  assert.equal(await rp.inputValue('#si-artist-edit'), 'The Bangles');
+  assert.equal(await rp.inputValue('#si-dur'), '3:24', 'the length for setlists is the studio recording\'s');
+  assert.equal(await rp.inputValue('#si-bpm'), '103');
+  assert.equal(await rp.inputValue('#si-lyrics'), 'https://genius.com/The-bangles-walk-like-an-egyptian-lyrics');
+  assert.match(flat(await rp.innerText('#si-find .lk-runtime')), /^▶ Video runs 3:31 on YouTube · kept apart from the length for setlists/);
+  assert.match(await rowText(rp, '#si-find', 'dur'), /^Length for setlists 3:24 Filled · from MusicBrainz$/);
+  assert.match(await rowText(rp, '#si-find', 'bpm'), /^BPM 103 Filled · from GetSongBPM$/);
+  assert.match(await rowText(rp, '#si-find', 'lyrics'), /^Lyrics page genius\.com ↗ Filled · from MusicBrainz$/);
+  assert.equal(await rp.getAttribute('#si-find .lk-row[data-f="dur"] .lk-src', 'href'), 'https://musicbrainz.org/recording/demo-rec-album', 'the source opens the exact record');
+  assert.match(flat(await rp.innerText('#si-dur-note')), /^Video runs 3:31 · the length for setlists is the studio recording's 3:24/);
+  assert.match(flat(await rp.innerText('#si-find .lk-credit')), /Tempo data from GetSongBPM\. Song facts from MusicBrainz\./, 'GetSongBPM\'s required credit link');
+  await shot(rp, 'look-2-details-with-sources');
+  // Out of Time plays it faster: Rich's own tempo.
+  await rp.fill('#si-bpm', '112');
+  await rp.click('#si-save-btn');
+  await waitForToast(rp, (t) => t.text === 'Walk Like an Egyptian added · 3:24');
+  let S1 = await song(B, 'Walk Like an Egyptian');
+  assert.deepEqual([S1.lib.artist, S1.lib.dur, S1.lib.bpm], ['The Bangles', '3:24', 112]);
+  assert.deepEqual([S1.det.yt, S1.det.lyrics, S1.det.ytLen], ['https://www.youtube.com/watch?v=demoEgypt01', 'https://genius.com/The-bangles-walk-like-an-egyptian-lyrics', '3:31']);
+  assert.deepEqual(S1.det.sources, { title: 'MusicBrainz', artist: 'MusicBrainz', dur: 'MusicBrainz', lyrics: 'MusicBrainz' }, 'Rich\'s 112 is his own, so it carries no source');
+
+  // ── 2. Sam suggests Manic Monday with the same lookup and corrects the length; Rich sees it and accepts. ──
+  const link = await J.inviteLink(rp);
+  const sam = await J.phone('LOOK-sam', [], null, PHONE);
+  await standIns(sam.ctx);
+  await J.join(sam, link, 'Sam Okafor', 'sam.look@example.test', BAND);
+  const sp = sam.page;
+  await songsMenu(sp, 'Song suggestions');
+  await sp.click('#oot-sugg .sg-new');
+  await sp.fill('#oot-sugg .sg-find', 'manic monday bangles');
+  await sp.click('#oot-sugg .sg-find-go');
+  await sp.waitForFunction(() => document.querySelectorAll('#oot-sugg .sg-result').length === 3 && document.querySelectorAll('#oot-sugg .af-rlen').length === 3, null, { timeout: 8000 });
+  assert.equal(await sp.locator('#oot-sugg .sg-rlisten').count(), 3, '▶ on each version');
+  await sp.locator('#oot-sugg .sg-result').nth(1).click();   // the Topic upload, 3:04
+  await sp.waitForSelector('#oot-sugg .lk-panel[data-state="done"]', { timeout: 20000 });
+  assert.deepEqual(await Promise.all(['.sg-title', '.sg-artist', '.sg-dur', '.sg-bpm', '.sg-lyrics'].map((c) => sp.inputValue('#oot-sugg ' + c))),
+    ['Manic Monday', 'The Bangles', '3:04', '128', 'https://lyrics.example.test/the-bangles/manic-monday'], 'filled before sending');
+  await shot(sp, 'look-3-suggest-filled');
+  await sp.fill('#oot-sugg .sg-dur', '3:10');   // their arrangement runs a little longer
+  await sp.fill('#oot-sugg .sg-note', 'Our ending runs a bit long');
+  await sp.click('#oot-sugg .sg-save');
+  await waitForToast(sp, (t) => /^Suggested/.test(t.text));
+  // Rich reviews: the same recording and its details, nothing to look up.
+  const before = { ...seen };
+  await songsMenu(rp, 'Song suggestions');
+  const row = rp.locator('#oot-sugg .sg-row', { hasText: 'Manic Monday' });
+  await row.waitFor();
+  assert.equal(flat(await row.locator('.sg-rec').innerText()), '▶ Manic Monday · The Bangles - Topic', 'the recording Sam chose');
+  assert.equal(flat(await row.locator('.sg-details').innerText()), '3:10 for setlists · 128 BPM (GetSongBPM) · Lyrics ↗ · video runs 3:04', 'Sam\'s 3:10 (no source: it\'s theirs), the found BPM and lyrics, the video apart');
+  await shot(rp, 'look-4-review-suggestion');
+  await row.locator('.sg-accept').click();
+  await rp.waitForSelector('#song-info-modal.on .sd-add-setlist', { timeout: 10000 });
+  const S2 = await song(B, 'Manic Monday');
+  assert.deepEqual([S2.lib.artist, S2.lib.dur, S2.lib.bpm], ['The Bangles', '3:10', 128]);
+  assert.deepEqual([S2.det.yt, S2.det.practice, S2.det.lyrics, S2.det.ytLen, S2.det.dur, S2.det.bpm], ['https://www.youtube.com/watch?v=demoMonday2', 'https://www.youtube.com/watch?v=demoMonday2', 'https://lyrics.example.test/the-bangles/manic-monday', '3:04', '3:10', 128]);
+  assert.deepEqual(S2.det.sources, { title: 'MusicBrainz', artist: 'MusicBrainz', bpm: 'GetSongBPM', lyrics: 'MusicBrainz' });
+  assert.match(flat(await rp.innerText('#song-info-modal .sd-facts')), /BPM 128 .*LENGTH 3:10/, 'Song details show them at once');
+  assert.deepEqual([seen.search - before.search, seen.mb - before.mb, seen.bpm - before.bpm], [0, 0, 0], 'nobody searched again');
+  await closeSong(rp);
+
+  // ── 3. Three songs with blanks; Songs ⋮ → Find missing details. ──
+  await songsMenu(rp, 'Add New Song');
+  await rp.fill('#si-title-edit', 'Eternal Flame'); await rp.fill('#si-artist-edit', 'The Bangles');
+  await rp.fill('#si-yt', 'https://www.youtube.com/watch?v=demoFlame01');
+  await rp.waitForFunction(() => document.getElementById('si-dur').value === '3:59', null, { timeout: 8000 });
+  await rp.click('#si-save-btn');
+  await waitForToast(rp, (t) => t.text === 'Eternal Flame added · 3:59');
+  await songsMenu(rp, 'Add New Song');
+  await rp.fill('#si-title-edit', 'Hero Takes a Fall'); await rp.fill('#si-artist-edit', 'The Bangles');
+  await rp.click('#si-save-btn');
+  await waitForToast(rp, (t) => t.text === 'Hero Takes a Fall added');
+  await songsMenu(rp, 'Add New Song');
+  await rp.fill('#si-title-edit', 'Paper Moon Waltz');
+  await rp.click('#si-save-btn');
+  await waitForToast(rp, (t) => t.text === 'Paper Moon Waltz added');
+  const searches = seen.search;
+  await J.openTab(rp, 'songs', '#songs-menu-btn');
+  await rp.click('#songs-menu-btn');
+  assert.match(flat(await rp.locator('.songs-sheet-btn.ss-findmissing').innerText()), /Find missing details 3 songs have a blank/);
+  await rp.click('.songs-sheet-btn.ss-findmissing');
+  await rp.waitForSelector('#oot-bulk .bk-go');
+  assert.match(flat(await rp.innerText('#oot-bulk .bk-intro')), /^3 songs have blanks .*Starts from each song's saved recording; 2 without one are looked up by title and artist\. YouTube isn't searched\. Only blanks are filled\. What the band already has is kept\. Nothing changes until you tap Fill\./);
+  await shot(rp, 'look-5-bulk-start');
+  await rp.click('#oot-bulk .bk-go');
+  await rp.waitForSelector('#oot-bulk .bk-fill', { timeout: 60000 });
+  assert.equal(seen.search, searches, 'no YouTube search in bulk');
+  const card = (t) => rp.locator('#oot-bulk .bk-song', { hasText: t });
+  assert.equal(await card('Eternal Flame').getAttribute('data-flag'), 'clear');
+  assert.equal(await card('Hero Takes a Fall').getAttribute('data-flag'), 'choose');
+  assert.equal(await card('Paper Moon Waltz').getAttribute('data-flag'), 'none');
+  assert.deepEqual(await card('Eternal Flame').locator('.lk-row').evaluateAll((els) => els.map((e) => e.dataset.f + ':' + e.dataset.act + ':' + !!(e.querySelector('input:checked')))),
+    ['dur:replace?:false', 'bpm:fill:true', 'lyrics:fill:true'], 'blanks ticked; the band\'s 3:59 kept unless ticked');
+  assert.match(flat(await card('Eternal Flame').locator('.lk-row[data-f="dur"]').innerText()), /Yours: 3:59 \(kept\) MusicBrainz has 3:58 for the recording Replace with 3:58/);
+  assert.match(flat(await card('Hero Takes a Fall').innerText()), /More than one studio version — which one does the band play\? 2:50 · All Over the Place \(album, 1984\) 3:44 · Hero Takes a Fall \(single, 1984\).*Not found: BPM \(Left blank until the version is chosen\), Lyrics page/);
+  assert.match(flat(await card('Paper Moon Waltz').innerText()), /Not found: .*Length for setlists/);
+  assert.equal(flat(await rp.innerText('#oot-bulk .bk-fill')), 'Fill 2 ticked details');
+  await shot(rp, 'look-6-bulk-review');
+  await rp.click('#oot-bulk .bk-fill');
+  await waitForToast(rp, (t) => t.text === 'Filled 2 details in 1 song');
+  await rp.waitForFunction(() => !document.getElementById('oot-bulk'));
+  let S3 = await song(B, 'Eternal Flame');
+  for (let i = 0; i < 20 && !S3.det.lyrics; i++) { await rp.waitForTimeout(250); S3 = await song(B, 'Eternal Flame'); }
+  assert.deepEqual([S3.lib.dur, S3.lib.bpm, S3.det.bpm, S3.det.lyrics, S3.det.ytLen], ['3:59', 79, 79, 'https://lyrics.example.test/the-bangles/eternal-flame', '3:59']);
+  assert.equal(S3.det.sources.bpm, 'GetSongBPM'); assert.equal(S3.det.sources.lyrics, 'MusicBrainz');
+
+  // ── 4. One song: Find missing details → choose the version → Fill → Save. ──
+  await openSong(rp, 'Hero Takes a Fall');
+  await rp.click('#song-info-modal .sd-findmissing');
+  await rp.waitForSelector('#si-lkone .lk-panel[data-state="done"]', { timeout: 20000 });
+  assert.equal(flat(await rp.innerText('#si-lkone .lk-fill')), 'Nothing ticked');
+  await rp.locator('#si-lkone .lk-opt', { hasText: '3:44' }).click();
+  await shot(rp, 'look-7-one-song-choose');
+  await rp.click('#si-lkone .lk-fill');
+  assert.equal(await rp.inputValue('#si-dur'), '3:44');
+  await rp.click('#si-save-btn');
+  let S4 = await song(B, 'Hero Takes a Fall');
+  for (let i = 0; i < 20 && S4.lib.dur !== '3:44'; i++) { await rp.waitForTimeout(250); S4 = await song(B, 'Hero Takes a Fall'); }
+  assert.equal(S4.lib.dur, '3:44'); assert.equal(S4.det.sources.dur, 'MusicBrainz');
+
+  assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient|ERR_ABORTED/i.test(e)), [], 'no page errors');
+  fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify({ story: 'LOOK1', demoData: true, requests: seen, screenshots: fs.readdirSync(OUT).filter((f) => f.endsWith('.png')).sort() }, null, 1) + '\n');
+  await rich.ctx.close(); await sam.ctx.close();
+});
