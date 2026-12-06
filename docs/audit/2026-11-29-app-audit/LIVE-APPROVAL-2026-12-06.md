@@ -30,7 +30,10 @@ nothing about pay, contacts or chat changes.
 
 ## 2. Test results on `e908b12`
 
-All emulator tests with fictional bands. *(Full-suite totals added when the run finishes.)*
+**Full suite on `e908b12`: 573 passed, 0 failed** (unit 149, rules 113 + 113 for production, switch-over 4, browser
+194; exit code 0). All in local emulators with fictional bands. Shortcuts a customer can't take: the browser tests seed
+fictional bands and inject sign-in and the stand-in YouTube key; provider answers (YouTube, MusicBrainz) are stand-ins in
+each provider's format.
 
 | Rule | Test | Result |
 |---|---|---|
