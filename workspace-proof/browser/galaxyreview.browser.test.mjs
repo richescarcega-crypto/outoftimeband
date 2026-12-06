@@ -200,10 +200,10 @@ test('GR1 Galaxy review: Quick Paste preview, Add Song → Find, needs-setlist r
   await page.click('#detail-action-sheet .songs-sheet-x');
   await J.closeOverlays(page);
 
-  // ── 6. Month: a quiet Next gig shortcut (date + name), not in Agenda. ──
+  // ── 6. Month: a compact "Next gig · <date>" action (NEXTGIG-PILL), not in Agenda. ──
   await J.openTab(page, 'cal', '#calendar-hero');
   if (await page.locator('#cal-viewseg button[data-v="month"][aria-pressed="false"]').count()) await page.click('#cal-viewseg button[data-v="month"]');
-  assert.match(flat(await page.innerText('#cal-next-gig-widget')), /November Party Next gig$/);
+  assert.match(flat(await page.innerText('#cal-next-gig-widget')), /^Next gig · [A-Z][a-z]{2} \d{1,2}$/);   // NEXTGIG-PILL
   await page.click('#cal-viewseg button[data-v="agenda"]');
   await page.waitForSelector('#cal-agenda .ag-list');
   assert.ok(!(await page.isVisible('#cal-next-gig-widget')), 'not repeated in Agenda');

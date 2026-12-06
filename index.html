@@ -18911,7 +18911,24 @@ body.light.oot-band-mode #no-gigs-card .no-gigs-slot-title{color:#0d2050 !import
 body.light .oot-first{background:#fff8e1;color:#1a2a4a;border-color:#c99a00;}
 body.light .oot-first b{color:#7a5a00;}
 body.light .oot-first .onb-muted{color:#44556f !important;}
-body.oot-band-mode #contacts-pill .contact-icon-img::after{content:'☎';display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-size:22px;color:#f5c518;}
+/* NEXTGIG-PILL: private bands' compact Next gig action in the Calendar header. */
+body.oot-band-mode #sc-cal #calendar-hero #cal-next-gig-widget.cal-next-compact{all:unset;box-sizing:border-box;display:inline-flex !important;align-items:center;gap:6px;min-height:42px !important;max-height:none !important;padding:0 14px !important;margin:0 !important;border-radius:999px !important;border:1.5px solid #f5c518 !important;background:rgba(245,197,24,.10) !important;color:#f5c518 !important;font:800 13px/1 'Inter',system-ui,sans-serif !important;letter-spacing:.2px;cursor:pointer;width:auto !important;height:auto !important;position:absolute !important;left:50% !important;right:auto !important;top:auto !important;bottom:12px !important;transform:translateX(-50%) !important;z-index:3 !important;box-shadow:0 2px 10px rgba(0,0,0,.35) !important;background:rgba(6,14,28,.72) !important;}
+body.oot-band-mode #sc-cal #calendar-hero #cal-next-gig-widget.cal-next-compact[hidden],body.oot-band-mode #sc-cal.cal-agenda-on #calendar-hero #cal-next-gig-widget.cal-next-compact{display:none !important;}
+body.oot-band-mode #sc-cal #calendar-hero #cal-next-gig-widget.cal-next-compact::before{content:'' !important;display:block !important;position:static !important;width:16px;height:16px;flex:none;background:currentColor !important;-webkit-mask:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E") center/contain no-repeat;border:0 !important;box-shadow:none !important;inset:auto !important;}
+body.oot-band-mode #sc-cal #calendar-hero #cal-next-gig-widget.cal-next-compact::after{content:none !important;display:none !important;}
+body.oot-band-mode #sc-cal #calendar-hero #cal-next-gig-widget.cal-next-compact .cal-next-gig-date,body.oot-band-mode #sc-cal #calendar-hero #cal-next-gig-widget.cal-next-compact .cal-next-gig-time{display:none !important;}
+body.oot-band-mode #sc-cal #calendar-hero #cal-next-gig-widget.cal-next-compact .cal-next-gig-body{all:unset;display:inline !important;}
+body.oot-band-mode #sc-cal #calendar-hero #cal-next-gig-widget.cal-next-compact .cal-next-gig-body::before{content:none !important;display:none !important;}
+body.oot-band-mode #sc-cal #calendar-hero #cal-next-gig-widget.cal-next-compact .cal-next-gig-venue{all:unset;display:inline !important;color:inherit !important;font:inherit !important;white-space:nowrap;}
+/* The Calendar header stays dark in Light mode, so the action keeps its gold-on-dark look; the star rule makes room. */
+body.oot-band-mode #sc-cal #calendar-hero:has(#cal-next-gig-widget.cal-next-compact:not([hidden])) .oot-hero-rule{visibility:hidden;}
+body.oot-band-mode #sc-cal #calendar-hero #cal-next-gig-widget.cal-next-compact,body.oot-band-mode #sc-cal #calendar-hero #cal-next-gig-widget.cal-next-compact *{text-shadow:none !important;}
+html body.light.oot-band-mode #sc-cal.cal-header-fit #calendar-hero #cal-next-gig-widget.cal-next-compact,html body.light.oot-band-mode #sc-cal #calendar-hero #cal-next-gig-widget.cal-next-compact .cal-next-gig-venue,html body.light.oot-band-mode #sc-cal.cal-header-fit #calendar-hero #cal-next-gig-widget.cal-next-compact .cal-next-gig-venue{color:#f5c518 !important;-webkit-text-fill-color:#f5c518 !important;}
+/* CONTACT-ICON (Rich, Dec 6): a contact card (a person and two detail lines in a rounded rectangle) instead of the yellow
+   telephone: Contacts holds people, venues, numbers and emails. Drawn with the same 2px stroke and gold as the other controls. */
+body.oot-band-mode #contacts-pill .contact-icon-img::after{content:'';display:block;width:30px;height:30px;margin:auto;background-color:#f5c518;-webkit-mask:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2.5' y='4.5' width='19' height='15' rx='3'/%3E%3Ccircle cx='8.5' cy='10.5' r='2.2'/%3E%3Cpath d='M5 16.5c.7-1.8 2-2.7 3.5-2.7s2.8.9 3.5 2.7'/%3E%3Cpath d='M14.5 10h4.5'/%3E%3Cpath d='M14.5 14h3'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2.5' y='4.5' width='19' height='15' rx='3'/%3E%3Ccircle cx='8.5' cy='10.5' r='2.2'/%3E%3Cpath d='M5 16.5c.7-1.8 2-2.7 3.5-2.7s2.8.9 3.5 2.7'/%3E%3Cpath d='M14.5 10h4.5'/%3E%3Cpath d='M14.5 14h3'/%3E%3C/svg%3E") center/contain no-repeat;}
+body.oot-band-mode #contacts-pill .contact-icon-img{display:flex;align-items:center;justify-content:center;}
+body.light.oot-band-mode #contacts-pill .contact-icon-img::after{background-color:#9a7400;}
 /* Private bands: which band am I in? One bar above every main screen. */
 #oot-band-bar{display:none;}
 body.oot-band-mode #oot-band-bar{display:flex;flex-shrink:0;align-items:center;gap:8px;padding:6px 10px;background:#081428;border-bottom:1px solid rgba(74,158,255,.28);min-height:40px;box-sizing:border-box;}
@@ -25678,11 +25695,21 @@ function _r318UpdateHeaderNextGigWidget(){
   var gnm = gname && !/^gig$/i.test(gname) ? gname : parts.venue;
   // (The original r968 build keeps its venue + time pill.)
   if(!_ootIsBandMode()){ gnm = parts.venue; }
-  if(venue) venue.textContent = gnm;
-  if(time) time.textContent = _ootIsBandMode() ? 'Next gig' : parts.time;
+  // NEXTGIG-PILL (Rich, Dec 6): private bands get a compact header action, "Next gig · Dec 12", that jumps the calendar to
+  // that gig's month and opens it (useful when looking months ahead or behind); hidden when there's no upcoming gig.
+  var shortDate = '';
+  try { var dp = String(g && g.date || '').split('-'); shortDate = new Date(+dp[0], +dp[1] - 1, +dp[2]).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); } catch(e){}
+  btn.classList.toggle('cal-next-compact', _ootIsBandMode());
+  if(_ootIsBandMode()){
+    if(venue) venue.textContent = 'Next gig · ' + shortDate;
+    if(time) time.textContent = '';
+  } else {
+    if(venue) venue.textContent = gnm;
+    if(time) time.textContent = parts.time;
+  }
   btn.classList.toggle('cal-next-gig-empty', !g);
   btn.hidden = _ootIsBandMode() && !g;
-  btn.title = g ? ('Next gig: ' + gnm + (gnm !== parts.venue ? ' at ' + parts.venue : '') + ', ' + parts.mo + ' ' + parts.day) : 'No upcoming gig';
+  btn.title = g ? ('Next gig: ' + gnm + (gnm !== parts.venue ? ' at ' + parts.venue : '') + ', ' + parts.mo + ' ' + parts.day + (_ootIsBandMode() ? '. Jump the calendar to it' : '')) : 'No upcoming gig';
   btn.setAttribute('aria-label', btn.title);
 }
 // r347: Standalone header Next Gig Event Details mode.
