@@ -28130,19 +28130,16 @@ function _ootSocialHref(url){
     return u.toString();
   } catch(e){ return url; }
 }
-/** The address the phone is asked to open for a band's Facebook or Instagram button.
- *  Android (SOCIAL-BACK, Rich's choice A, 2026-12-06): the band's page in Chrome, not in the Facebook or Instagram app.
- *  Inside those apps Back is theirs (Facebook took three Backs; Instagram's Back went to its camera), while Chrome's
- *  page goes away with one Back. An intent: link names Chrome, so Android doesn't hand the page to the app; without
- *  Chrome, the page opens in place of Home (one Back returns too).
- *  iPhone and computers: the plain https link (an iPhone shows ◀ Out of Time at the top left). */
+/** How the phone opens a band's Facebook or Instagram button.
+ *  Android (SOCIAL-BACK, 2026-12-06): the band's page in place of Out of Time, in the same tab, so the phone's Back
+ *  returns to Home with one swipe. Rich's Galaxy tests: opening the Facebook or Instagram app (SOC1) took three Backs
+ *  (Instagram's Back went to its camera); asking for a Chrome tab (choice A) also took three, once ending on the phone's
+ *  home screen. Out of Time keeps where you were and comes back to it (the external-return context).
+ *  iPhone and computers: the plain https link in a new tab (an iPhone shows ◀ Out of Time at the top left). */
 function _ootSocialLaunchUrl(url, kind, ua){
   var clean = _ootSocialHref(url);
   if((kind !== 'instagram' && kind !== 'facebook') || !/Android/i.test(ua || '')) return { how: 'tab', url: clean };
-  try {
-    var u = new URL(clean);
-    return { how: 'browser', url: 'intent://' + u.host + u.pathname + u.search + '#Intent;scheme=https;action=android.intent.action.VIEW;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(clean) + ';end' };
-  } catch(e){ return { how: 'tab', url: clean }; }
+  return { how: 'here', url: clean };
 }
 var _ootSocialLast = { at: 0, url: '' };
 /** The phone opens a URL (one place, so the browser stories can see what was asked for). */
@@ -28153,7 +28150,7 @@ function _ootOpenSocialLink(url, kind, extraCtx){
   if(_ootSocialLast.url === url && now - _ootSocialLast.at < 1500) return;
   _ootSocialLast = { at: now, url: url };
   var go = _ootSocialLaunchUrl(url, kind, navigator.userAgent);
-  if(go.how === 'browser'){ try { _captureExternalReturnContext(extraCtx); } catch(e){} _ootLaunch(go.url); return; }
+  if(go.how === 'here'){ try { _captureExternalReturnContext(extraCtx); } catch(e){} _ootLaunch(go.url); return; }
   _openExternalUrl(go.url, extraCtx);
 }
 function _openExternalUrl(url, extraCtx){
