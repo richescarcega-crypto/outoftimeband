@@ -32606,6 +32606,7 @@ function _ootOpenR968Links(focusN){
     var roster = db.collection('bands/' + bandId + '/members').get().then(function(qs){ var a = []; qs.forEach(function(d){ a.push(Object.assign({ id: d.id }, d.data())); }); return a; }, function(){ return _ootR968Roster(); });
     return Promise.all([S.listR968Links(db, bandId).catch(function(){ return []; }), S.listInvitesWithJoins(db, bandId).catch(function(){ return []; }), roster]).then(function(r){
       var rows = S.r968LinkReport(r[2], r[0], r[1], Date.now());
+      var st = {}; r[0].forEach(function(l){ st[String(l.r968Id)] = l.status; }); _ootR968Note(st);
       var n = function(st){ return rows.filter(function(x){ return x.state === st; }).length; };
       var attn = rows.filter(function(x){ return x.state === 'claimed' || x.attention.length; }).length;
       ov.innerHTML = '<div class="onb-card inv-card r968-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">MUSICIANS FROM THE ORIGINAL APP</div><button type="button" class="inv-close r968-close" aria-label="Close">×</button></div>' +
@@ -32984,8 +32985,31 @@ function _ootSquareish(img){ var a = img.naturalWidth / img.naturalHeight; retur
 
 /** Mates ⋮ → Roles (owners/admins): admin, member or guest for each bandmate. The rules enforce it (R14/R12). */
 /** Owner / Admin / Musician / Guest (the band's words for its roles). */
+// R968-MATES: where each musician from the original app stands, as a leader sees it on Mates (bands/{b}/r968Links:
+// owners and admins can read them; musicians can't, so they keep seeing "Not joined yet").
+var _ootR968Seen = { band: '', at: 0, byN: {} };
+function _ootR968Note(states){
+  var b = _ootBandIdNow(), next = JSON.stringify(states || {});
+  if(_ootR968Seen.band === b && JSON.stringify(_ootR968Seen.byN) === next){ _ootR968Seen.at = Date.now(); return; }
+  _ootR968Seen = { band: b, at: Date.now(), byN: JSON.parse(next) };
+  if(typeof rBand === 'function' && document.getElementById('ml')) rBand();
+}
+function _ootR968Refresh(){
+  if(!_ootIsBandMode() || !_ootIsBandAdmin() || !window.OOT_BAND_SETUP) return;
+  if(!(members || []).some(function(m){ return m && m.sample && m.r968Id != null; })) return;
+  var b = _ootBandIdNow();
+  if(_ootR968Seen.band === b && Date.now() - _ootR968Seen.at < 4000) return;
+  _ootR968Seen.at = Date.now();
+  window.OOT_BAND_SETUP.listR968Links(db, b).then(function(rows){
+    if(_ootBandIdNow() !== b) return;
+    var st = {}; (rows || []).forEach(function(r){ st[String(r.r968Id)] = r.status; }); _ootR968Note(st);
+  }, function(){});
+}
 function _ootRoleLabel(m){
-  if(m && m.sample && m.r968Id != null) return 'Not joined yet';   // from the original app; linked when they join
+  if(m && m.sample && m.r968Id != null){   // from the original app; linked when they join, the leader confirms and the copy reruns
+    var st = _ootR968Seen.band === _ootBandIdNow() ? _ootR968Seen.byN[String(m.r968Id)] : '';
+    return st === 'claimed' ? 'Joined · confirm it\'s them' : st === 'confirmed' ? 'Joined · history moves at next copy' : 'Not joined yet';
+  }
   if(m && m.sample) return 'Sample · no account';
   return ({ owner: 'Owner', admin: 'Admin', guest: 'Guest' })[(m && m.role) || 'member'] || 'Musician';
 }
@@ -33417,7 +33441,9 @@ function _ootRemoveMember(m){
 function _ootOpenRolesSheet(){
   var ov = document.getElementById('oot-roles'); if(!ov){ ov = document.createElement('div'); ov.id = 'oot-roles'; document.body.appendChild(ov); }
   ov.className = 'oot-sheet-ov';
-  var others = (members || []).filter(function(m){ return String(m.id) !== String(ME) && m.role !== 'owner'; });
+  // ROLES-SAMPLE: roles belong to accounts; a roster entry without one (a sample mate, or a musician from the original app
+  // who hasn't joined) has no role to set, and listed it beside the musician's new account as a second "Ed Brooks".
+  var others = (members || []).filter(function(m){ return String(m.id) !== String(ME) && m.role !== 'owner' && !m.sample; });
   ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">ROLES IN ' + _ootE(_ootBandName().toUpperCase()) + '</div><button type="button" class="inv-close roles-close" aria-label="Close">×</button></div>' +
     (others.length ? others.map(function(m){
       return '<div class="inv-row roles-row" data-member="' + _ootE(m.id) + '"><span>' + _ootE(m.name) + '</span><span class="fly-seg" style="margin:0;flex:0 0 auto">' +
@@ -47498,6 +47524,7 @@ function rBand() {
     inv.querySelector('.oot-invite-dismiss').onclick = function(){ try { localStorage.setItem('oot_invite_panel_dismissed:' + _ootBandIdNow(), '1'); } catch(e){} rBand(); toast('Invite anyone later from Mates ⋮ → Invite a musician.', {tone:'info', duration:4500}); };
     el.appendChild(inv);
   }
+  _ootR968Refresh();
   members.forEach(function(m, idx){
     var _bandCardPal = _bandMemberCardPalette(idx);
     if(cardStates['mem_'+m.id] === undefined) cardStates['mem_'+m.id] = true; // collapsed
