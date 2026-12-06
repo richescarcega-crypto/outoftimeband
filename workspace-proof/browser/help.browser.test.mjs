@@ -104,7 +104,15 @@ test('HELP1 Help & tutorials: the overview first, then the band leader\'s lesson
   await page.waitForSelector('#oot-help .hlp-list:not([hidden])');
   // Gigs, rehearsals & calendars → Book or change a gig, Find a rehearsal date everyone can make, It's gig day.
   await page.locator('#oot-help .hlp-topic', { hasText: 'Gigs, rehearsals & calendars' }).locator('.hlp-tbtn').click();
-  assert.deepEqual(await page.$$eval('#oot-help .hlp-panel:not([hidden]) .hlp-item b', (bs) => bs.map((b) => b.textContent)), ['Book or change a gig', 'Find a rehearsal date everyone can make', 'It\'s gig day — what do I open?']);
+  assert.deepEqual(await page.$$eval('#oot-help .hlp-panel:not([hidden]) .hlp-item b', (bs) => bs.map((b) => b.textContent)), ['Book or change a gig', 'Find a rehearsal date everyone can make', 'Share a rehearsal or save it to your calendar', 'It\'s gig day — what do I open?']);
+  await page.locator('#oot-help .hlp-panel:not([hidden]) .hlp-item', { hasText: 'Share a rehearsal or save it to your calendar' }).click();
+  await page.waitForFunction(() => {
+    const v = document.querySelector('#oot-help video');
+    const captions = v && v.textTracks[0];
+    return v && v.readyState >= 1 && v.duration > 0 && captions && captions.cues && captions.cues.length > 0;
+  }, null, { timeout: 15000 });
+  assert.match(await page.evaluate(() => document.querySelector('#oot-help video').textTracks[0].cues[0].text), /tap the date of your rehearsal/);
+  await page.click('#oot-help .hlp-back');
   // Chat, flyers & sharing → Band chat and direct messages, Make and share a gig flyer.
   await page.locator('#oot-help .hlp-topic', { hasText: 'Gigs, rehearsals & calendars' }).locator('.hlp-tbtn').click();
   await page.locator('#oot-help .hlp-topic', { hasText: 'Chat, flyers & sharing' }).locator('.hlp-tbtn').click();

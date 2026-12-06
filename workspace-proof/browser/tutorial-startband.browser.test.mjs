@@ -15,6 +15,7 @@
 //   - footage only, never in the plain test run: a ring where each tap lands and a gold outline on the control about
 //     to be tapped (drawn by an init script and page.evaluate), the invitation link blurred by a stylesheet, and a
 //     stand-in navigator.share so the Share button a Galaxy shows also appears here (it is never tapped).
+import { performLessonTap, pointerStyle } from './tutorial-action.mjs';
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -39,7 +40,7 @@ const DURS = NARR && fs.existsSync(path.join(NARR, 'durations.json')) ? JSON.par
 const VOICES = Object.keys(DURS);
 const LINE = Object.fromEntries(SCRIPT.lines.map((l) => [l.id, l]));
 // How long a line holds the screen: the longer voice, or reading speed (2.6 words a second) without narration.
-const dur = (id) => Math.max(...VOICES.map((v) => DURS[v][id] || 0), LINE[id].text.split(/\s+/).length / 2.6);
+const dur = (id) => Math.max(0, ...VOICES.map(v => DURS[v][id] || 0)) || LINE[id].text.split(/\s+/).length / 2.6;
 const VID = fs.mkdtempSync(path.join(os.tmpdir(), 'oot-tutvid-'));
 const W = 824, H = 1540, BAND_H = 250;   // the phone (recorded at its 412×770 screen size, scaled 2×) and the caption band below it
 const CTX = { viewport: { width: 412, height: 770 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
@@ -55,6 +56,7 @@ if (!navigator.share) navigator.share = function () { return Promise.resolve(); 
 document.addEventListener('DOMContentLoaded', function () {
   var st = document.createElement('style');
   st.textContent = '@keyframes __tick{from{transform:translateX(0)}to{transform:translateX(-2px)}}@keyframes __pulse{0%,100%{box-shadow:0 0 0 3px rgba(255,215,94,.95),0 0 0 9px rgba(255,215,94,.25)}50%{box-shadow:0 0 0 3px rgba(255,215,94,.95),0 0 0 15px rgba(255,215,94,.08)}}#oot-invite .inv-link{filter:blur(7px)}';
+  st.textContent += ${JSON.stringify(pointerStyle)};
   document.head.appendChild(st);
   var k = document.createElement('div'); k.style.cssText = 'position:fixed;right:0;bottom:0;width:2px;height:2px;opacity:.02;z-index:2147483647;pointer-events:none;animation:__tick 1s steps(10) infinite'; document.body.appendChild(k);
 });
@@ -62,6 +64,7 @@ window.__spot = function (r) {
   var s = document.getElementById('__spot');
   if (!r) { if (s) s.remove(); return; }
   if (!s) { s = document.createElement('div'); s.id = '__spot'; (document.body || document.documentElement).appendChild(s); }
+  s.toggleAttribute('data-below', r.y < 23);
   s.style.cssText = 'position:fixed;z-index:2147483646;pointer-events:none;border-radius:12px;animation:__pulse 1s ease-in-out infinite;left:' + (r.x - 5) + 'px;top:' + (r.y - 5) + 'px;width:' + (r.width + 10) + 'px;height:' + (r.height + 10) + 'px';
 };`;
 
@@ -95,20 +98,20 @@ test('TUT1 start your band and invite your first musician: Bands → Create anot
   let cur = null;
   const say = (s, id) => { cur = { id, s, t: at(s) }; cues.push({ id, who: LINE[id].who, t: cur.t }); };
   const until = async (frac = 1, pad = 0.5) => { if (!RECORD) return; const left = cur.t + dur(cur.id) * frac + (frac === 1 ? pad : 0) - at(cur.s); if (left > 0) await cur.s.page.waitForTimeout(left * 1000); };
-  const SEEN = 1.5;   // footage: after a tap, the new screen holds this long (and the line has finished) before the next line
+  const SEEN = 0.45;   // footage: after a tap, the new screen holds this long (and the line has finished) before the next line
   /** The label a line quotes must be the control's own words, exactly (a leading icon or "+" aside). */
   const sameLabel = async (s, sel, label) => {
     assert.ok(LINE[cur.id].text.includes(label), `line "${cur.id}" says "${label}"`);
     const shown = (await s.page.locator(sel).first().innerText()).replace(/\s+/g, ' ').trim().replace(/^[^\p{L}\p{N}]+/u, '');   // a leading icon or "+" is not read out
     assert.equal(shown, label, `the button reads exactly "${label}"`);
   };
-  /** Footage: outline the control while the line names it, then tap it near the end of the line. A plain run just taps. */
+  /** Footage: outline the control while the line names it, then tap it after the spoken line. A plain run just taps. */
   const tap = async (s, sel, label, frac = 0.85) => {
     const el = s.page.locator(sel).first();
     await el.waitFor({ state: 'visible', timeout: 15000 });
     await sameLabel(s, sel, label);
-    if (RECORD) { await el.scrollIntoViewIfNeeded(); const r = await el.boundingBox(); await s.page.evaluate((x) => window.__spot(x), r); await until(frac, 0); await s.page.waitForTimeout(300); await s.page.evaluate(() => window.__spot(null)); }
-    await el.click();
+    if (RECORD) await performLessonTap(s.page, el, () => until(1, 0));
+    else await el.click();
   };
   /** After a tap's result is on screen: let the line finish, then hold the new screen still. */
   const settle = async () => { await until(1, 0); if (RECORD) await cur.s.page.waitForTimeout(SEEN * 1000); };

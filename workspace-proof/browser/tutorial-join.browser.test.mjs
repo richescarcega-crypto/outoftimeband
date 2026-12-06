@@ -116,20 +116,24 @@ test('TUT-J Got an invite? Join your band: Ed opens his link, makes an account, 
   await p.waitForSelector('#cal-next-gig-widget:visible', { timeout: 15000 });
   // The words say "Next gig"; the control adds the real date ("Next gig · Dec 18"), so they're checked here, not quoted.
   assert.match((await p.innerText('#cal-next-gig-widget')).trim(), /^Next gig\s+[A-Z][a-z]{2} \d{1,2}$/);
+  R.say(ed, 'nextgig');
   await R.tap(ed, '#cal-next-gig-widget', null, 0.5);
   await p.waitForFunction((n) => (document.getElementById('cal-drawer') || {}).innerText?.includes(n), GIG, { timeout: 15000 });
   await R.show(ed, p.locator('#cal-drawer').getByText(GIG).first(), 0.9);
   await R.settle();
   // What's New: Home ⋮ → What's New, newest first, with the count of what's new since last time.
-  R.say(ed, 'wn');
-  await J.openTab(p, 'home', '#home-menu-btn');
+  R.say(ed, 'home');
+  await R.tap(ed, '#tb-home', 'Home');
+  R.say(ed, 'menu');
   await R.quick(ed, p.locator('#home-menu-btn'));
   const wn = p.locator('#home-menu-popup .hm-whatsnew');
   await wn.waitFor({ state: 'visible' });
   assert.match(flat(await wn.innerText()), /What’s New 1$/, 'the menu says one update is new');
   assert.ok(L.LINE.wn.text.includes('What’s New'));
+  R.say(ed, 'wn');
   await R.tap(ed, wn, null, 0.45);
   await p.waitForSelector('#oot-whatsnew .wn-rel');
+  R.say(ed, 'updates');
   await R.show(ed, p.locator('#oot-whatsnew .wn-rel').first(), 0.95);
   await R.settle();
   R.seg.end(g, ed);

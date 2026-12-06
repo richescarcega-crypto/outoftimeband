@@ -21,6 +21,7 @@
 //   - footage only, never in the plain run: tap rings, a gold outline on the control about to be tapped (drawn with
 //     page.evaluate), name labels added in the cut, and a stand-in navigator.share so the Share button a Galaxy shows
 //     also appears.
+import { performLessonTap, pointerStyle } from './tutorial-action.mjs';
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -44,7 +45,7 @@ const NARR = process.env.OOT_TUTORIAL_NARRATION || '';
 const DURS = NARR && fs.existsSync(path.join(NARR, 'durations.json')) ? JSON.parse(fs.readFileSync(path.join(NARR, 'durations.json'), 'utf8')) : {};
 const VOICES = Object.keys(DURS);
 const LINE = Object.fromEntries(SCRIPT.lines.map((l) => [l.id, l]));
-const dur = (id) => Math.max(...VOICES.map((v) => DURS[v][id] || 0), LINE[id].text.split(/\s+/).length / 2.6);
+const dur = (id) => Math.max(0, ...VOICES.map(v => DURS[v][id] || 0)) || LINE[id].text.split(/\s+/).length / 2.6;
 const VID = fs.mkdtempSync(path.join(os.tmpdir(), 'oot-tut0-'));
 const W = 824, H = 1540, BAND_H = 250;
 const CTX = { viewport: { width: 412, height: 770 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
@@ -65,6 +66,7 @@ if (!navigator.share) navigator.share = function () { return Promise.resolve(); 
 document.addEventListener('DOMContentLoaded', function () {
   var st = document.createElement('style');
   st.textContent = '@keyframes __tick{from{transform:translateX(0)}to{transform:translateX(-2px)}}@keyframes __pulse{0%,100%{box-shadow:0 0 0 3px rgba(255,215,94,.95),0 0 0 9px rgba(255,215,94,.25)}50%{box-shadow:0 0 0 3px rgba(255,215,94,.95),0 0 0 15px rgba(255,215,94,.08)}}';
+  st.textContent += ${JSON.stringify(pointerStyle)};
   document.head.appendChild(st);
   var k = document.createElement('div'); k.style.cssText = 'position:fixed;right:0;bottom:0;width:2px;height:2px;opacity:.02;z-index:2147483647;pointer-events:none;animation:__tick 1s steps(10) infinite'; document.body.appendChild(k);
 });
@@ -72,6 +74,7 @@ window.__spot = function (r) {
   var s = document.getElementById('__spot');
   if (!r) { if (s) s.remove(); return; }
   if (!s) { s = document.createElement('div'); s.id = '__spot'; (document.body || document.documentElement).appendChild(s); }
+  s.toggleAttribute('data-below', r.y < 23);
   s.style.cssText = 'position:fixed;z-index:2147483646;pointer-events:none;border-radius:12px;animation:__pulse 1s ease-in-out infinite;left:' + (r.x - 5) + 'px;top:' + (r.y - 5) + 'px;width:' + (r.width + 10) + 'px;height:' + (r.height + 10) + 'px';
 };`;
 
@@ -124,7 +127,7 @@ test('TUT0 overview: one show from booking to the night — Calendar, a suggeste
   let cur = null;
   const say = (s, id) => { cur = { id, s, t: at(s) }; cues.push({ id, who: LINE[id].who, t: cur.t }); };
   const until = async (frac = 1, pad = 0.5) => { if (!RECORD) return; const left = cur.t + dur(cur.id) * frac + (frac === 1 ? pad : 0) - at(cur.s); if (left > 0) await cur.s.page.waitForTimeout(left * 1000); };
-  const SEEN = 1.2;
+  const SEEN = 0.45;
   const sameLabel = async (s, sel, label) => {
     assert.ok(LINE[cur.id].text.includes(label), `line "${cur.id}" says "${label}"`);
     const shown = flat(await s.page.locator(sel).first().innerText()).replace(/^[^\p{L}\p{N}]+/u, '');
@@ -139,16 +142,16 @@ test('TUT0 overview: one show from booking to the night — Calendar, a suggeste
     }
   };
   const unspot = async (s) => { if (RECORD) await s.page.evaluate(() => window.__spot(null)); };
-  /** Outline, then tap near the end of the line. `labelSel` is where the words are (a menu item's title line). */
+  /** Outline, then tap after the spoken line. `labelSel` is where the words are (a menu item's title line). */
   const tap = async (s, sel, label, frac = 0.85, labelSel) => {
     const el = s.page.locator(sel).first();
     await el.waitFor({ state: 'visible', timeout: 15000 });
     if (label) await sameLabel(s, labelSel || sel, label);
-    if (RECORD) { await spot(s, el); await until(frac, 0); await s.page.waitForTimeout(250); await unspot(s); }
-    await el.click();
+    if (RECORD) await performLessonTap(s.page, el, () => until(1, 0));
+    else await el.click();
   };
   /** A tap the line doesn't name (a ⋮, a search result): a short outline so the eye can follow. */
-  const quick = async (s, loc) => { await loc.waitFor({ state: 'visible', timeout: 15000 }); if (RECORD) { await spot(s, loc); await s.page.waitForTimeout(650); await unspot(s); } await loc.click(); };
+  const quick = async (s, loc) => { await loc.waitFor({ state: 'visible', timeout: 15000 }); if (RECORD) await performLessonTap(s.page, loc, () => until(1, 0)); else await loc.click(); };
   const SHOTS = process.env.OOT_TUT0_SHOTS || '';
   const settle = async () => { await until(1, 0); if (RECORD) await cur.s.page.waitForTimeout(SEEN * 1000); if (SHOTS) await cur.s.page.screenshot({ path: path.join(SHOTS, String(cues.length).padStart(2, '0') + '-' + cur.id + '.png') }); };
   const hold = (s, ms) => (RECORD ? s.page.waitForTimeout(ms) : Promise.resolve());
