@@ -157,7 +157,7 @@ test('ST1 Song timing: picking a recording fills minutes and seconds, it is save
   await page.locator('#si-find .af-result').first().click();
   await page.waitForSelector('#si-find .af-chosen');
   await page.waitForFunction(() => document.getElementById('si-dur').value === '4:12', null, { timeout: 8000 });
-  assert.equal(flat(await page.innerText('#si-dur-note')), 'Video runs 4:12 · used as the length for setlists; edit it if your arrangement differs or the video has an intro');
+  assert.equal(flat(await page.innerText('#si-dur-note')), '4:12 · from video · the length for setlists; edit it for an intro, an outro or your own arrangement');
   assert.equal(await page.inputValue('#si-title-edit'), 'Harbor Lights');
   assert.equal(await page.inputValue('#si-artist-edit'), 'Mira Holt');
   assert.equal(await page.inputValue('#si-bpm'), '', 'BPM left blank: YouTube has no tempo');

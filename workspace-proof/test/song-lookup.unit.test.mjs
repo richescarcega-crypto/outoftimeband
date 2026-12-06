@@ -82,6 +82,10 @@ test('LOOK-U6 a provider without a key or unreachable says so; the rest still an
   const off = await L.suggest({ fetch: standIn({ '/ws/2/recording': 'offline' }).fetch, keys: { yt: 'k' }, title: 'Walk Like an Egyptian', artist: 'The Bangles', videoId: 'demoEgypt01' });
   assert.equal(off.fields.dur.state, 'review', 'only the video\'s runtime: offered, not ticked');
   assert.equal(off.fields.dur.value, '3:31'); assert.match(off.fields.dur.note, /intro or credits/);
+  // DUR-VIDEO: only the video's runtime fills a blank length, marked "from video"; the band's own length is kept.
+  const offRows = L.propose({ title: 'Walk Like an Egyptian' }, off.fields), offDur = offRows.find((r) => r.field === 'dur');
+  assert.deepEqual([offDur.action, offDur.fromVideo, offDur.proposed], ['fill', true, '3:31']);
+  assert.equal(L.propose({ dur: '3:20' }, off.fields).find((r) => r.field === 'dur').action, 'replace?', 'a length the band entered is kept');
   const lim = await L.suggest({ fetch: standIn({ '/youtube/v3/videos': 403 }).fetch, keys: { yt: 'k', bpm: 'b' }, title: 'Walk Like an Egyptian', artist: 'The Bangles', videoId: 'demoEgypt01' });
   assert.equal(lim.runtime, null);
   assert.equal(lim.fields.dur.value, '3:24');
@@ -99,4 +103,41 @@ test('LOOK-U7 what changes: blanks filled and ticked; the band\'s own values kep
   const { patch, sources } = L.apply([{ field: 'artist', value: 'The Bangles', source: { name: 'MusicBrainz' } }]);
   assert.deepEqual(patch, { artist: 'The Bangles' }); assert.deepEqual(sources, { artist: 'MusicBrainz' });
   assert.equal(L.propose({}, { dur: { state: 'ambiguous', options: [] } })[0].action, 'choose');
+});
+
+test('LOOK-U9 lyrics pages linked to the song: one fills a blank; several are offered ("Use this link"); Genius via Wikidata; the band\'s own link kept', async () => {
+  const work = (rels) => ({ id: 'demo-work', relations: rels });
+  const mbLyr = (u) => ({ type: 'lyrics', url: { resource: u } });
+  const wd = { type: 'wikidata', url: { resource: 'https://www.wikidata.org/wiki/Q999001' } };
+  const wdAnswer = { entities: { Q999001: { claims: { P6218: [{ mainsnak: { datavalue: { value: 'The-bangles-walk-like-an-egyptian-lyrics' } } }] } } } };
+  const run = async (rels, wdBody) => {
+    const s = standIn({ '/ws/2/work/demo-work-a': undefined });
+    const fetch = async (url) => {
+      const u = new URL(url);
+      if (u.host === 'musicbrainz.org' && u.pathname.includes('/work/')) return { ok: true, status: 200, json: async () => work(rels) };
+      if (u.host === 'www.wikidata.org') { s.seen.push(url); return wdBody === 'offline' ? Promise.reject(new TypeError('Failed to fetch')) : { ok: true, status: 200, json: async () => wdBody }; }
+      return s.fetch(url);
+    };
+    return { r: await L.suggest({ fetch, keys: {}, title: 'Walk Like an Egyptian', artist: 'The Bangles' }), seen: s.seen };
+  };
+  // Genius, found only through Wikidata: one page, so it fills a blank.
+  let { r, seen } = await run([wd], wdAnswer);
+  assert.deepEqual([r.fields.lyrics.state, r.fields.lyrics.value, r.fields.lyrics.source.name], ['found', 'https://genius.com/The-bangles-walk-like-an-egyptian-lyrics', 'Wikidata']);
+  assert.ok(seen.some((u) => /wbgetentities&ids=Q999001/.test(u) && /origin=\*/.test(u)), 'Wikidata asked for that item only');
+  assert.equal(L.propose({}, r.fields).find((x) => x.field === 'lyrics').action, 'fill');
+  // The same Genius page from both MusicBrainz and Wikidata is one page.
+  ({ r } = await run([mbLyr('https://genius.com/The-bangles-walk-like-an-egyptian-lyrics/'), wd], wdAnswer));
+  assert.equal(r.fields.lyrics.state, 'found');
+  // Two different pages: offered to choose, nothing filled; the band's own link is kept.
+  ({ r } = await run([mbLyr('https://www.lyricsdemo.example/bangles/egypt'), wd], wdAnswer));
+  assert.equal(r.fields.lyrics.state, 'ambiguous');
+  assert.deepEqual(r.fields.lyrics.options.map((o) => o.value), ['https://www.lyricsdemo.example/bangles/egypt', 'https://genius.com/The-bangles-walk-like-an-egyptian-lyrics']);
+  assert.equal(L.propose({}, r.fields).find((x) => x.field === 'lyrics').action, 'choose');
+  assert.equal(L.propose({ lyrics: 'https://my.example/egypt' }, r.fields).find((x) => x.field === 'lyrics').action, 'same', 'a link already entered stays');
+  // Wikidata unreachable: MusicBrainz's page still counts; not a web search.
+  ({ r } = await run([mbLyr('https://www.lyricsdemo.example/bangles/egypt'), wd], 'offline'));
+  assert.deepEqual([r.fields.lyrics.state, r.fields.lyrics.value], ['found', 'https://www.lyricsdemo.example/bangles/egypt']);
+  // A Wikidata value that isn't a Genius song page name is ignored; http links aren't taken.
+  ({ r } = await run([mbLyr('http://insecure.example/x'), wd], { entities: { Q999001: { claims: { P6218: [{ mainsnak: { datavalue: { value: '../evil' } } }] } } } }));
+  assert.equal(r.fields.lyrics.state, 'unavailable');
 });

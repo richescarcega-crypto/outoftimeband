@@ -279,3 +279,82 @@ test('LOOK1 one song lookup: Add New Song (three versions, sources, video runtim
   fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify({ story: 'LOOK1', demoData: true, requests: seen, screenshots: fs.readdirSync(OUT).filter((f) => f.endsWith('.png')).sort() }, null, 1) + '\n');
   await rich.ctx.close(); await sam.ctx.close();
 });
+
+// LYR1 (LYR-FIND, Rich Dec 6): "Find lyrics" in Song details opened a web search, and a page opened in the browser can't
+// hand its address back, so Lyrics stayed blank. Now, for a song with a blank Lyrics link, it looks for a page linked to
+// this song (MusicBrainz; Genius through Wikidata): one page fills Lyrics (Save keeps it), several are offered with Use
+// this link, none offers a web search and says how to paste a link. Sam (a musician) opens the saved page from his phone.
+// Shortcuts (as above): MusicBrainz, Wikidata and the lyrics sites are local stand-ins in their formats; the invitation
+// link is handed between phones; what was saved is read from the emulator as well as on screen.
+test('LYR1 Find lyrics on an existing song: one linked page fills Lyrics, several offer Use this link, none offers a web search; saved, reopened, and opened on a bandmate\'s phone', { timeout: 300000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  MB_WORK['demo-work-monday'].relations.push({ type: 'wikidata', url: { resource: 'https://www.wikidata.org/wiki/Q999002' } });
+  const WIKI = { Q999002: { claims: { P6218: [{ mainsnak: { datavalue: { value: 'The-bangles-manic-monday-lyrics' } } }] } } };
+  const lyricsHosts = async (ctx) => {
+    await ctx.route('https://www.wikidata.org/w/api.php**', (route) => { const q = new URL(route.request().url()).searchParams.get('ids'); route.fulfill({ json: { entities: { [q]: WIKI[q] || {} } } }); });
+    await ctx.route(/^https:\/\/(lyrics\.example\.test|genius\.com)\//, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<title>lyrics (stand-in)</title>' }));
+  };
+  const rich = await J.phone('LYR-rich', [], null, PHONE), sam = await J.phone('LYR-sam', [], null, PHONE);
+  await standIns(rich.ctx); await lyricsHosts(rich.ctx); await standIns(sam.ctx); await lyricsHosts(sam.ctx);
+  await J.startBand(rich, 'Rich Rivera', 'rich.lyr@example.test', BAND);
+  const rp = rich.page; rp.on('dialog', (d) => d.dismiss().catch(() => {}));
+  await J.join(sam, await J.inviteLink(rp), 'Sam Okafor', 'sam.lyr@example.test', BAND);
+  const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
+  // Three songs typed in, no lyrics link.
+  for (const [t, a] of [['Eternal Flame', 'The Bangles'], ['Manic Monday', 'The Bangles'], ['Paper Moon Waltz', '']]) {
+    await songsMenu(rp, 'Add New Song');
+    await rp.fill('#si-title-edit', t); if (a) await rp.fill('#si-artist-edit', a);
+    await rp.click('#si-save-btn');
+    await waitForToast(rp, (x) => x.text.startsWith(t + ' added'));
+  }
+  const lyricsOf = async (title) => { for (let i = 0; i < 40; i++) { const s = await song(B, title); if (s.det.lyrics) return s.det.lyrics; await rp.waitForTimeout(250); } return ''; };
+
+  // One linked page: Find lyrics fills Lyrics; Save keeps it; reopened, Lyrics opens it.
+  await openSong(rp, 'Eternal Flame');
+  assert.equal(flat(await rp.innerText('#song-info-modal .sd-lyrics')), '♪ Find lyrics');
+  const popups = []; rich.ctx.on('page', (p) => popups.push(p));
+  await rp.click('#song-info-modal .sd-lyrics');
+  await rp.waitForFunction(() => document.getElementById('si-lyrics').value === 'https://lyrics.example.test/the-bangles/eternal-flame', null, { timeout: 15000 });
+  assert.equal(popups.length, 0, 'no web search opened');
+  assert.match(flat(await rp.innerText('#si-lyrfind')), /lyrics\.example\.test Linked to this song in MusicBrainz · filled in Lyrics below · tap Save to keep it/);
+  await rp.click('#si-save-btn');
+  assert.equal(await lyricsOf('Eternal Flame'), 'https://lyrics.example.test/the-bangles/eternal-flame', 'saved');
+  await rp.waitForTimeout(800);
+  if (await rp.locator('#song-info-modal.on').count()) await closeSong(rp);
+  await openSong(rp, 'Eternal Flame');
+  assert.equal(flat(await rp.innerText('#song-info-modal .sd-lyrics')), '♪ Lyrics', 'reopened: the link is there');
+  assert.equal(await rp.inputValue('#si-lyrics'), 'https://lyrics.example.test/the-bangles/eternal-flame');
+  await closeSong(rp);
+
+  // Several linked pages: Use this link beside the right one.
+  await openSong(rp, 'Manic Monday');
+  await rp.click('#song-info-modal .sd-lyrics');
+  await rp.waitForSelector('#si-lyrfind .lyr-use', { timeout: 15000 });
+  assert.match(flat(await rp.innerText('#si-lyrfind')), /2 lyrics pages are linked to this song\. Tap Use this link beside the right one\./);
+  assert.equal(await rp.inputValue('#si-lyrics'), '', 'nothing filled until one is chosen');
+  await rp.locator('#si-lyrfind .lk-lyr-opt', { hasText: 'genius.com' }).locator('.lyr-use').click();
+  assert.equal(await rp.inputValue('#si-lyrics'), 'https://genius.com/The-bangles-manic-monday-lyrics');
+  await rp.click('#si-save-btn');
+  assert.equal(await lyricsOf('Manic Monday'), 'https://genius.com/The-bangles-manic-monday-lyrics');
+  await rp.waitForTimeout(800);
+  if (await rp.locator('#song-info-modal.on').count()) await closeSong(rp);
+
+  // None: said so, with a web search and how to paste a link; nothing filled.
+  await openSong(rp, 'Paper Moon Waltz');
+  await rp.click('#song-info-modal .sd-lyrics');
+  await rp.waitForSelector('#si-lyrfind .lyr-web', { timeout: 15000 });
+  assert.match(flat(await rp.innerText('#si-lyrfind')), /No lyrics page is linked to this song.*Search the web for lyrics Found the page yourself\? Copy its address from the browser, come back and paste it into Lyrics below, then Save\./);
+  assert.equal(await rp.inputValue('#si-lyrics'), '');
+  await closeSong(rp);
+
+  // Sam's phone: Eternal Flame's Lyrics opens the saved page.
+  const sp = sam.page;
+  await openSong(sp, 'Eternal Flame');
+  assert.equal(flat(await sp.innerText('#song-info-modal .sd-lyrics')), '♪ Lyrics');
+  const [pop] = await Promise.all([sam.ctx.waitForEvent('page', { timeout: 8000 }), sp.click('#song-info-modal .sd-lyrics')]);
+  await pop.waitForLoadState('domcontentloaded').catch(() => {});
+  assert.equal(pop.url(), 'https://lyrics.example.test/the-bangles/eternal-flame');
+  await pop.close();
+  assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient|ERR_ABORTED/i.test(e)), [], 'no page errors');
+  await rich.ctx.close(); await sam.ctx.close();
+});

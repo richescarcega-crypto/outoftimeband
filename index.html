@@ -19324,6 +19324,11 @@ body.oot-band-mode #si-action-row #si-yt-btn{min-height:44px !important;border-r
 #oot-song-pick .sp-note{margin:8px 0 0;font-size:12px;min-height:16px;}
 #oot-song-pick .sp-add{width:100%;margin-top:10px;min-height:48px;}
 #oot-song-pick .sp-add[disabled]{opacity:.5;}
+.lk-lyr-opts{display:flex;flex-direction:column;gap:6px;margin-top:6px;width:100%;}
+.lk-lyr-opt{display:flex;align-items:center;gap:8px;}
+.lk-lyr-site{flex:1;min-width:0;font-size:12px;overflow-wrap:anywhere;}
+.lk-lyr-opt .lk-opt{flex:none;min-height:40px;}
+.lk-from,.sg-dur-from{color:#f5c518;font-weight:800;font-size:11px;margin-left:4px;letter-spacing:.3px;}
 body.light #oot-song-pick .sp-row{background:#fff;color:#173a75;}
 .reh-song-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;padding:3px 0;}
 .reh-song{background:none;border:none;padding:6px 0;min-height:36px;color:#4a9eff;text-decoration:underline;text-underline-offset:3px;font:inherit;font-size:16px;font-weight:600;text-align:left;cursor:pointer;}
@@ -33067,6 +33072,14 @@ function _ootSuggApplyVideo(d, v){
   _ootSuggLookup(d);
 }
 /** Suggest a Song uses the same lookup as Add New Song: the details fill in before the musician sends it. */
+/** Suggest a song: "· from video" beside LENGTH FOR SETLISTS while the length is the video's runtime (typing clears it). */
+function _ootSuggDurFrom(){
+  var el = document.querySelector('#oot-sugg .sg-dur'); if(!el) return;
+  var d = _ootSugg.draft || {}, lab = el.closest('label'), tag = lab && lab.querySelector('.sg-dur-from');
+  var on = !!(d.durVideo && d.auto && d.auto.dur && String(d.dur || '').trim());
+  if(on && !tag && lab){ tag = document.createElement('span'); tag.className = 'sg-dur-from'; tag.textContent = ' · from video'; lab.insertBefore(tag, el); }
+  if(!on && tag) tag.remove();
+}
 function _ootSuggLkCtx(d){
   var map = { title: 'sg-title', artist: 'sg-artist', dur: 'sg-dur', bpm: 'sg-bpm', lyrics: 'sg-lyrics' };
   return {
@@ -33079,7 +33092,9 @@ function _ootSuggLkCtx(d){
     set: function(f, v, src){
       if(!map[f]) return;
       d[f] = String(v); d.auto[f] = true;
+      if(f === 'dur') d.durVideo = !!(src && src.name === 'YouTube');
       var el = document.querySelector('#oot-sugg .' + map[f]); if(el) el.value = d[f];
+      if(f === 'dur') _ootSuggDurFrom();
     }
   };
 }
@@ -33225,8 +33240,9 @@ function _ootRenderSuggestions(){
   Object.keys(fld).forEach(function(c){
     var el = ov.querySelector('.' + c); if(!el) return;
     el.value = d[fld[c]] || '';
-    el.oninput = function(){ d[fld[c]] = el.value; d.auto[fld[c]] = false; if(d.lk && d.lk.filled) delete d.lk.filled[fld[c]]; };
+    el.oninput = function(){ d[fld[c]] = el.value; d.auto[fld[c]] = false; if(d.lk && d.lk.filled) delete d.lk.filled[fld[c]]; if(c === 'sg-dur'){ d.durVideo = false; _ootSuggDurFrom(); } };
   });
+  _ootSuggDurFrom();
   // Typing the title after picking a pasted link: look it up once the musician pauses.
   var tEl = ov.querySelector('.sg-title'); if(tEl) tEl.onchange = function(){ _ootSuggLookup(d); };
   var lkHost = ov.querySelector('.sg-lk'); if(lkHost) _ootLkRender(lkHost, d.lk, _ootSuggLkCtx(d));
@@ -48861,7 +48877,8 @@ function _ootSiLenRender(){
   else if(L.state === 'ok'){
     // The video's runtime, always labelled as the video's; the setlist length says where it came from.
     if(L.src === 'lookup' && cur) note.innerHTML = 'Video runs ' + _ootE(L.dur) + ' · the length for setlists is the studio recording\'s <b>' + _ootE(cur) + '</b> · edit it if your arrangement differs';
-    else note.innerHTML = 'Video runs <b>' + _ootE(L.dur) + '</b>' + (cur && cur !== L.dur ? ' · your ' + _ootE(cur) + ' is kept <button type="button" class="si-len-use">Use ' + _ootE(L.dur) + '</button>' : ' · used as the length for setlists; edit it if your arrangement differs or the video has an intro');
+    else note.innerHTML = cur && cur !== L.dur ? 'Video runs <b>' + _ootE(L.dur) + '</b> · your ' + _ootE(cur) + ' is kept <button type="button" class="si-len-use">Use ' + _ootE(L.dur) + '</button>'
+      : '<b>' + _ootE(L.dur) + ' · from video</b> · the length for setlists; edit it for an intro, an outro or your own arrangement';
     var u = note.querySelector('.si-len-use'); if(u) u.onclick = function(){ dur.value = L.dur; L.mine = false; L.src = 'video'; _ootSiMeta.sources.dur = 'YouTube'; _ootSiLenRender(); };
   }
   else if(L.state === 'nokey') note.innerHTML = 'Type the length (recording lengths aren\'t set up here).';
@@ -49093,12 +49110,14 @@ function _ootLkRender(host, st, ctx){
     var f = r.field, lab = '<span class="lk-l">' + _ootE(r.label) + '</span>', src = _ootLkSrc(r.source), body = '', act = r.action;
     if(st.filled[f] && act === 'same'){ act = 'filled'; body = lab + _ootLkVal(f, r.current) + '<span class="lk-why">Filled · from ' + _ootLkSrc(st.filled[f]) + '</span>'; }
     else if(act === 'same') body = lab + _ootLkVal(f, r.current) + '<span class="lk-why">✓ Matches ' + src + '</span>';
-    else if(act === 'fill' && ctx.mode === 'review') body = '<label class="lk-tickrow"><input type="checkbox" class="lk-tick" data-f="' + f + '"' + (st.ticks[f] !== false ? ' checked' : '') + '>' + lab + _ootLkVal(f, r.proposed) + '</label><span class="lk-why">Blank now · from ' + src + (r.note ? ' · ' + _ootE(r.note) : '') + '</span>';
+    else if(act === 'fill' && ctx.mode === 'review') body = '<label class="lk-tickrow"><input type="checkbox" class="lk-tick" data-f="' + f + '"' + (st.ticks[f] !== false ? ' checked' : '') + '>' + lab + _ootLkVal(f, r.proposed) + (r.fromVideo ? '<span class="lk-from">· from video</span>' : '') + '</label><span class="lk-why">Blank now · from ' + src + (r.note ? ' · ' + _ootE(r.note) : '') + '</span>';
+    else if(act === 'fill' && r.fromVideo) body = lab + _ootLkVal(f, r.proposed) + '<span class="lk-from">· from video</span><span class="lk-why">The video\'s runtime on ' + src + ' (no studio recording matched): edit it for an intro, an outro or your own arrangement</span>';
     else if(act === 'fill') body = lab + _ootLkVal(f, r.proposed) + '<span class="lk-why">from ' + src + '</span>';
     else if(act === 'replace?') body = lab + '<span class="lk-mine">Yours: <b>' + _ootE(r.current) + '</b> (kept)</span><span class="lk-why">' + src + ' has ' + _ootLkVal(f, r.proposed) + (f === 'bpm' || f === 'dur' ? ' for the recording' : '') + '</span>' +
       (ctx.mode === 'review' ? '<label class="lk-tickrow lk-replace"><input type="checkbox" class="lk-tick" data-f="' + f + '"' + (st.ticks[f] ? ' checked' : '') + '>Replace with ' + _ootE(r.proposed) + '</label>' : '<button type="button" class="lk-use" data-f="' + f + '">Use ' + _ootE(f === 'lyrics' ? 'this page' : r.proposed) + '</button>');
     else if(act === 'review') body = lab + _ootLkVal(f, r.proposed) + '<span class="lk-why">' + src + ' · ' + _ootE(r.note) + '</span>' +
       (ctx.mode === 'review' ? '<label class="lk-tickrow lk-replace"><input type="checkbox" class="lk-tick" data-f="' + f + '"' + (st.ticks[f] ? ' checked' : '') + '>Use ' + _ootE(r.proposed) + '</label>' : '<button type="button" class="lk-use" data-f="' + f + '">Use ' + _ootE(r.proposed) + '</button>');
+    else if(act === 'choose' && f === 'lyrics') body = lab + '<span class="lk-why">' + _ootE(r.note) + ' — tap Use this link beside the right one</span><span class="lk-lyr-opts">' + (r.options || []).map(function(o, i){ return '<span class="lk-lyr-opt"><span class="lk-lyr-site">' + _ootE(o.label) + '</span><button type="button" class="lk-opt" data-f="lyrics" data-i="' + i + '" aria-pressed="' + (st.chosen[f] === i) + '">' + (st.chosen[f] === i ? '✓ Using this link' : 'Use this link') + '</button></span>'; }).join('') + '</span>';
     else if(act === 'choose') body = lab + '<span class="lk-why">' + _ootE(r.note) + ' — which one does the band play?</span><span class="lk-opts">' + (r.options || []).map(function(o, i){ return '<button type="button" class="lk-opt" data-f="' + f + '" data-i="' + i + '" aria-pressed="' + (st.chosen[f] === i) + '">' + _ootE(o.label) + '</button>'; }).join('') + '</span>';
     else body = lab + '<span class="lk-none">Not found</span><span class="lk-why">' + _ootE(r.note || '') + '</span>';
     return '<div class="lk-row" data-f="' + f + '" data-act="' + act + '">' + body + '</div>';
@@ -49203,6 +49222,45 @@ function _ootAddLookupRender(){
 
 /** Song details → Find missing details: the saved recording (or the title) → the panel, ticked for blanks. */
 var _ootSiOne = null;
+/** Song details → Find lyrics (blank): one linked page fills the Lyrics field (Save keeps it); several are offered with
+ *  Use this link; none says so and offers a web search plus how to paste a link. Nothing is saved until Save. */
+function _ootSiFindLyrics(s, det, ret){
+  var body = document.getElementById('si-body'); if(!body || !window.OOT_SONG_LOOKUP) return;
+  var wrap = document.getElementById('si-lyrfind');
+  if(!wrap){ wrap = document.createElement('div'); wrap.id = 'si-lyrfind'; wrap.className = 'lk-panel'; var sum = body.querySelector('.sd-summary'); body.insertBefore(wrap, sum ? sum.nextSibling : body.firstChild); }
+  var title = String((_ootSiField('title') || {}).value || s.title || '').trim(), artist = String((_ootSiField('artist') || {}).value || s.artist || '').trim();
+  var fld = _ootSiField('lyrics');
+  var show = function(html){ wrap.innerHTML = '<div class="lk-head">LYRICS <small>for ' + _ootE(title) + (artist ? ' · ' + _ootE(artist) : '') + '</small></div>' + html; };
+  var webBtn = '<button type="button" class="onb-secondary lyr-web">Search the web for lyrics</button><div class="lk-note">Found the page yourself? Copy its address from the browser, come back and paste it into Lyrics below, then Save.</div>';
+  var fill = function(url, src){
+    if(!fld) return;
+    fld.value = url; _ootSiMeta.sources.lyrics = src || '';
+    try { _ootAddFindSave(); } catch(e){}
+    try { fld.dispatchEvent(new Event('input', { bubbles: true })); } catch(e){}
+  };
+  var wire = function(pages){
+    wrap.querySelectorAll('.lyr-use').forEach(function(b){ b.onclick = function(){ var pg = pages[+b.getAttribute('data-i')]; fill(pg.url, pg.source && pg.source.name); show('<div class="lk-row" data-act="filled"><span class="lk-l">Lyrics page</span><b class="lk-v">' + _ootE(pg.site) + '</b><span class="lk-why">Filled in Lyrics below · tap Save to keep it</span></div>'); toast('Lyrics link filled — tap Save to keep it', {tone:'success'}); }; });
+    var w = wrap.querySelector('.lyr-web'); if(w) w.onclick = function(){ _openExternalUrl(_songResourceSearchUrl('lyrics', s, det), ret); };
+  };
+  show('<div class="lk-busy" role="status">Looking for a lyrics page linked to this song…</div>');
+  try { wrap.scrollIntoView({ block: 'nearest' }); } catch(e){}
+  var L = window.OOT_SONG_LOOKUP, f = window.fetch.bind(window);
+  if(!title){ show('<div class="lk-note">Type the title first.</div>' + webBtn); wire([]); return; }
+  L.findRecording(f, title, artist, '').then(function(r){
+    if(r.state !== 'found') return { pages: [], why: r.state === 'ambiguous' ? 'More than one studio version of this song; no single lyrics page to pick.' : (r.note || 'No matching recording') + '.' };
+    return L.findLyricsPages(f, r.rec.id).then(function(pages){ return { pages: pages, rec: r.rec }; });
+  }).then(function(x){
+    var pages = x.pages;
+    if(pages.length === 1){
+      fill(pages[0].url, pages[0].source && pages[0].source.name);
+      show('<div class="lk-row" data-act="filled"><span class="lk-l">Lyrics page</span><b class="lk-v">' + _ootE(pages[0].site) + '</b><span class="lk-why">Linked to this song in ' + _ootE((pages[0].source || {}).name || 'MusicBrainz') + ' · filled in Lyrics below · tap Save to keep it</span></div>');
+      toast('Lyrics link filled — tap Save to keep it', {tone:'success'});
+    } else if(pages.length > 1){
+      show('<div class="lk-why">' + pages.length + ' lyrics pages are linked to this song. Tap Use this link beside the right one.</div><div class="lk-lyr-opts">' + pages.map(function(pg, i){ return '<span class="lk-lyr-opt"><span class="lk-lyr-site">' + _ootE(pg.site + ' · ' + pg.url.replace(/^https:\/\/(www\.)?/, '')) + '</span><button type="button" class="lk-opt lyr-use" data-i="' + i + '">Use this link</button></span>'; }).join('') + '</div>');
+    } else show('<div class="lk-note">No lyrics page is linked to this song' + (x.why ? ' (' + _ootE(x.why) + ')' : '') + '.</div>' + webBtn);
+    wire(pages);
+  }, function(e){ show('<div class="lk-note">Couldn\'t look for lyrics just now (' + (e && e.why === 'offline' ? 'no connection' : e && e.why === 'busy' ? 'MusicBrainz is busy' : 'no answer') + ').</div>' + webBtn); wire([]); });
+}
 function _ootSiFindMissing(){
   var body = document.getElementById('si-body'); if(!body) return;
   var wrap = document.getElementById('si-lkone');
@@ -50832,7 +50890,9 @@ function _ootSongSummary(s, det){
     '<div class="sd-adds"><button type="button" class="sd-add-setlist">＋ Add to setlist…</button><button type="button" class="sd-add-reh">＋ Add to rehearsal…</button></div>';
   var ret = _ootSongInfoReturn(s);
   box.querySelector('.sd-practice').onclick = function(){ if(practice) _openExternalUrl(practice, ret); };
-  box.querySelector('.sd-lyrics').onclick = function(){ _openExternalUrl(lyrics || _songResourceSearchUrl('lyrics', s, det), ret); };
+  // A saved link opens the page. Blank: look for a page linked to this song and fill Lyrics (LYR-FIND, Rich Dec 6: Find
+  // lyrics used to open a web search, and a page opened in the browser can't hand its address back to the app).
+  box.querySelector('.sd-lyrics').onclick = function(){ if(lyrics) _openExternalUrl(lyrics, ret); else _ootSiFindLyrics(s, det, ret); };
   box.querySelector('.sd-add-setlist').onclick = function(){ _ootAddSongToSetlist(s); };
   box.querySelector('.sd-add-reh').onclick = function(){ _ootAddSongToRehearsal(s); };
   return box;

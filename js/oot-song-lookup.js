@@ -6,7 +6,8 @@
  *   title, artist, length for setlists — MusicBrainz, the matching studio recording (album or single, never live);
  *   video runtime                      — YouTube, kept apart: a video can carry an intro or credits;
  *   BPM                                — GetSongBPM (needs its key; left blank when the version is uncertain);
- *   lyrics page                        — only a page MusicBrainz links to the song itself (verified), never a guess.
+ *   lyrics page                        — only pages linked to the song itself (MusicBrainz, and Genius via Wikidata), never
+ *                                        a guess; one fills a blank, several are offered to choose from.
  * What a musician already entered is kept: blanks are filled; a different value is offered, never applied, unless the
  * musician ticks Replace. Nothing here writes to the band: the screens apply what the musician approves.
  *
@@ -116,16 +117,46 @@
     var q = 'recording:"' + str(title).replace(/["\\]/g, ' ') + '"' + (artist ? ' AND artist:"' + str(artist).replace(/["\\]/g, ' ') + '"' : '');
     return mbGet(fetchFn, 'recording?limit=25&query=' + encodeURIComponent(q)).then(function (j) { return pickRecording(j, title, artist, runtime); });
   }
-  /** A lyrics page MusicBrainz links to the song (recording → work → "lyrics" URL). -> url | '' */
-  function findLyrics(fetchFn, recordingId) {
+  /** Lyrics pages linked to this exact song (never a guess from a search):
+   *   - MusicBrainz: the recording's work → its "lyrics" URLs;
+   *   - Wikidata: the work's Wikidata item (MusicBrainz links it) → its Genius song ID (P6218) → the Genius page.
+   *  -> [{ url, site, source: { name, url } }] without duplicates. */
+  var WD = 'https://www.wikidata.org/w/api.php';
+  function site(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } }
+  function key(u) { return str(u).trim().replace(/^http:/, 'https:').replace(/\/+$/, '').toLowerCase(); }
+  function findLyricsPages(fetchFn, recordingId) {
     return mbGet(fetchFn, 'recording/' + recordingId + '?inc=work-rels').then(function (j) {
       var w = ((j && j.relations) || []).find(function (r) { return r.work && r.work.id; });
-      if (!w) return '';
+      if (!w) return [];
+      var workUrl = 'https://musicbrainz.org/work/' + w.work.id;
       return mbGet(fetchFn, 'work/' + w.work.id + '?inc=url-rels').then(function (wj) {
-        var l = ((wj && wj.relations) || []).find(function (r) { return /lyrics/i.test(str(r.type)) && r.url && /^https:\/\//.test(str(r.url.resource)); });
-        return l ? str(l.url.resource) : '';
+        var rels = (wj && wj.relations) || [], out = [], seen = {};
+        var add = function (u, src) { var k = key(u); if (!/^https:\/\//i.test(str(u).trim()) || seen[k]) return; seen[k] = 1; out.push({ url: str(u).trim(), site: site(u), source: src }); };
+        rels.forEach(function (r) { if (/lyrics/i.test(str(r.type)) && r.url) add(str(r.url.resource), { name: 'MusicBrainz', url: workUrl }); });
+        var wdRel = rels.find(function (r) { return /wikidata/i.test(str(r.type)) && r.url && /wikidata\.org\/wiki\/Q\d+/.test(str(r.url.resource)); });
+        if (!wdRel) return out;
+        var q = /Q\d+/.exec(str(wdRel.url.resource))[0];
+        return getJson(fetchFn, WD + '?action=wbgetentities&ids=' + q + '&props=claims&format=json&origin=*').then(function (e) {
+          var cl = (((e && e.entities) || {})[q] || {}).claims || {};
+          (cl.P6218 || []).forEach(function (c) {
+            var v = ((c.mainsnak || {}).datavalue || {}).value;
+            if (typeof v === 'string' && /^[A-Za-z0-9][A-Za-z0-9-]*-lyrics$/.test(v)) add('https://genius.com/' + v, { name: 'Wikidata', url: 'https://www.wikidata.org/wiki/' + q });
+          });
+          return out;
+        }, function () { return out; });
       });
     });
+  }
+  /** The first verified lyrics page (kept for callers that want one). -> url | '' */
+  function findLyrics(fetchFn, recordingId) {
+    return findLyricsPages(fetchFn, recordingId).then(function (l) { return l.length ? l[0].url : ''; });
+  }
+  /** Lyrics field from the pages found: one → found (fills a blank); several → ambiguous ("Use this link" on each). */
+  function lyricsField(pages, recordingId) {
+    var rec = { name: 'MusicBrainz', url: 'https://musicbrainz.org/recording/' + recordingId };
+    if (!pages.length) return { state: 'unavailable', value: '', source: { name: 'MusicBrainz', url: '' }, note: 'No verified lyrics page for this song' };
+    if (pages.length === 1) return { state: 'found', value: pages[0].url, source: pages[0].source || rec, note: 'Linked to this song in ' + ((pages[0].source || rec).name) };
+    return { state: 'ambiguous', value: '', source: rec, note: pages.length + ' lyrics pages are linked to this song', options: pages.map(function (pg) { return { value: pg.url, label: pg.site + ' · ' + pg.url.replace(/^https:\/\/(www\.)?/, ''), source: pg.source }; }) };
   }
 
   // ── 3. BPM (GetSongBPM) ──
@@ -172,9 +203,7 @@
         }
         var named = out.fields.title ? out.fields.title.value : title, by = out.fields.artist ? out.fields.artist.value : artist;
         var lyr = r.state === 'found'
-          ? findLyrics(f, r.rec.id).then(function (url) {
-              return url ? { state: 'found', value: url, source: { name: 'MusicBrainz', url: 'https://musicbrainz.org/recording/' + r.rec.id }, note: 'Linked to this song in MusicBrainz' } : { state: 'unavailable', value: '', source: { name: 'MusicBrainz', url: '' }, note: 'No verified lyrics page for this song' };
-            }, function (e) { return { state: 'unavailable', value: '', source: { name: 'MusicBrainz', url: '' }, note: 'MusicBrainz ' + (WHY[e && e.why] || WHY.fail) }; })
+          ? findLyricsPages(f, r.rec.id).then(function (pages) { return lyricsField(pages, r.rec.id); }, function (e) { return { state: 'unavailable', value: '', source: { name: 'MusicBrainz', url: '' }, note: 'MusicBrainz ' + (WHY[e && e.why] || WHY.fail) }; })
           : Promise.resolve({ state: 'unavailable', value: '', source: { name: 'MusicBrainz', url: '' }, note: 'No verified lyrics page without a matching recording' });
         var bpm = (r.state === 'ambiguous')
           ? Promise.resolve({ state: 'unavailable', value: '', source: BPM_CREDIT, note: 'Left blank until the version is chosen' })
@@ -199,6 +228,9 @@
       else if (s.state === 'unavailable' || !s.value) row.action = 'none';
       else if (cur && same(k, cur, s.value)) row.action = 'same';
       else if (cur) row.action = 'replace?';
+      // A length known only from the video fills a blank too (DUR-VIDEO, Rich Dec 6), labelled "from video" so the band
+      // can adjust it for an intro, an outro or its own arrangement; other weaker suggestions wait for a tap.
+      else if (s.state === 'review' && k === 'dur' && s.source && s.source.name === 'YouTube') { row.action = 'fill'; row.fromVideo = true; }
       else row.action = s.state === 'review' ? 'review' : 'fill';
       return row;
     });
@@ -222,7 +254,7 @@
   }
 
   return { FIELDS: FIELDS, LABEL: LABEL, BPM_CREDIT: BPM_CREDIT, norm: norm, secs: secs, mmss: mmss, isoDur: isoDur, watchUrl: watchUrl,
-    searchVersions: searchVersions, runtimes: runtimes, pickRecording: pickRecording, findRecording: findRecording, findLyrics: findLyrics,
+    searchVersions: searchVersions, runtimes: runtimes, pickRecording: pickRecording, findRecording: findRecording, findLyrics: findLyrics, findLyricsPages: findLyricsPages, lyricsField: lyricsField,
     pickBpm: pickBpm, findBpm: findBpm, suggest: suggest, propose: propose, clearRows: clearRows, apply: apply, status: status, ytId: ytId,
     /** Tests: the MusicBrainz pace in ms (the app keeps 1100). */ _pace: function (ms) { mbNext = 0; mbGap = ms; } };
 });
