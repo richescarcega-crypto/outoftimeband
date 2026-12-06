@@ -32454,7 +32454,7 @@ function _ootOnbAskR968(bandId, m, inv, bandName, info){
     if(mine) return _ootOnbEnterBand(bandId, m, bandName, info);
     var who = inv.forName || 'this musician', by = inv.invitedByName || 'The bandleader';
     var card = _ootOnbScreen('r968-claim', 'Are you ' + who + '?',
-      '<p class="onb-muted">' + _ootOnbEsc(by) + ' sent this invitation for <b>' + _ootOnbEsc(who) + '</b> from the original Out of Time app. If that\'s you, ' + _ootOnbEsc(by) + ' confirms it, and your earlier messages and notes come to your account.</p>' +
+      '<p class="onb-muted">' + _ootOnbEsc(by) + ' sent this invitation for <b>' + _ootOnbEsc(who) + '</b> from the original Out of Time app. If that\'s you, ' + _ootOnbEsc(by) + ' confirms it, and your earlier messages and notes move to your account at the band\'s next copy from the original app.</p>' +
       '<div class="onb-error" style="display:none"></div>' +
       '<button class="onb-primary onb-r968-yes" type="button">Yes, I\'m ' + _ootOnbEsc(who.split(' ')[0]) + '</button>' +
       '<button class="onb-secondary onb-r968-no" type="button">No, I\'m someone else</button>' +
@@ -32615,8 +32615,10 @@ function _ootOpenR968Links(focusN){
           if(x.state === 'not-invited') act = '<button type="button" class="onb-primary r968-invite">Invite ' + _ootE(x.name.split(' ')[0]) + '</button>';
           if(x.state === 'invited') act = '<button type="button" class="onb-secondary r968-copy">Copy their link</button>';
           if(x.state === 'claimed') act = '<div style="display:flex;gap:8px"><button type="button" class="onb-primary r968-confirm" style="flex:1">Yes, that\'s ' + _ootE(x.name.split(' ')[0]) + '</button><button type="button" class="onb-secondary r968-reject" style="flex:1;margin-top:0">Not them</button></div>';
-          var link = created[x.r968Id] ? '<label class="onb-label">INVITATION FOR ' + _ootE(x.name.toUpperCase()) + '<input class="onb-input r968-link" readonly value="' + _ootE(created[x.r968Id]) + '"></label>' : '';
-          if(x.state === 'invited' || x.state === 'not-invited' || created[x.r968Id]) link += '<div class="onb-muted r968-history">When ' + _ootE(x.name.split(' ')[0]) + ' joins and you confirm their account, ' + _ootE(x.name.split(' ')[0]) + '\'s existing band history from the original app is connected to it.</div>';
+          var link = created[x.r968Id] ? '<label class="onb-label">INVITATION FOR ' + _ootE(x.name.toUpperCase()) + '<input class="onb-input r968-link" readonly value="' + _ootE(created[x.r968Id]) + '"></label>' +
+            // R968-SHARE: text it from here, as Invite a musician offers (the row could only copy).
+            (navigator.share ? '<button type="button" class="onb-secondary r968-share">Share…</button>' : '') : '';
+          if(x.state === 'invited' || x.state === 'not-invited' || created[x.r968Id]) link += '<div class="onb-muted r968-history">When ' + _ootE(x.name.split(' ')[0]) + ' joins and you confirm it\'s them, ' + _ootE(x.name.split(' ')[0]) + '\'s band history from the original app moves to their account at the band\'s next copy.</div>';
           return '<div class="r968-row" data-n="' + x.r968Id + '" data-state="' + x.state + '"><div class="r968-name"><b>' + _ootE(x.name) + '</b>' + (x.inst ? ' · ' + _ootE(x.inst) : '') + '</div>' +
             '<div class="r968-detail">' + _ootE(x.detail) + (x.claim && x.claim.uid && x.state === 'claimed' ? ' <span class="onb-muted">(account: ' + _ootE(x.claim.name || '') + ')</span>' : '') + '</div>' +
             x.attention.map(function(a){ return '<div class="r968-attn">⚠ ' + _ootE(a) + '</div>'; }).join('') + link + act + '</div>';
@@ -32631,15 +32633,16 @@ function _ootOpenR968Links(focusN){
           S.createInvite(db, { bandId: bandId, bandName: _ootBandName(), inviterName: myName, memberId: ME, href: window.location.href, forName: x.name, forR968: x.r968Id })
             .then(function(res){ created[x.r968Id] = res.link; _ootR968CopyLink(res.link, x.name); render(); }, function(err){ b.disabled = false; toast('Not created — ' + _ootOnbSetupErrText(err), {tone:'error'}); });
         });
+        on('.r968-share', function(){ _ootShareSheetOpen(); navigator.share({ title: 'Join ' + _ootBandName(), text: myName + ' invited you to join ' + _ootBandName() + ', as ' + x.name + '.', url: created[x.r968Id] }).then(_ootShareSheetClosed, _ootShareSheetClosed); });
         on('.r968-copy', function(){ var l = S.inviteLink(window.location.href, bandId, x.invite.token); created[x.r968Id] = l; _ootR968CopyLink(l, x.name); render(); });
         on('.r968-confirm', function(){
           var first = x.name.split(' ')[0];
-          appConfirm({ title: 'Link this account to ' + x.name + '?', allowHtml: true, destructive: false, icon: false, okLabel: 'Link account', cancelLabel: 'Cancel',
+          appConfirm({ title: 'Is this ' + x.name + '?', allowHtml: true, destructive: false, icon: false, okLabel: 'Confirm it\'s ' + first, cancelLabel: 'Cancel',
             message: '<div class="lk-pair"><div class="lk-side"><span class="lk-k">Account</span><b class="lk-acct">' + _ootE(x.claim.name || 'A musician') + '</b><span class="lk-s">joined with the invitation for ' + _ootE(first) + '</span></div>' +
               '<div class="lk-side"><span class="lk-k">Roster entry from the original app</span><b class="lk-roster">' + _ootE(x.name) + '</b><span class="lk-s">' + _ootE(x.inst || 'Musician') + '</span></div></div>' +
-              '<p class="lk-what">Linking connects ' + _ootE(first) + '\'s existing band history (earlier direct messages and private notes) to this account. Only link if you know it\'s them.</p>' }).then(function(ok){
+              '<p class="lk-what">Confirming tells the app this account is ' + _ootE(first) + '. ' + _ootE(first) + '\'s band history from the original app (earlier direct messages and private notes) moves to it the next time the band\'s copy from the original app runs; this list then says <b>Linked</b>. Only confirm if you know it\'s them.</p>' }).then(function(ok){
             if(!ok) return;
-            S.confirmR968Link(db, bandId, x.r968Id, ME).then(function(){ toast('Linked: ' + (x.claim.name || '') + '\'s account is ' + x.name + '.', {tone:'success'}); render(); }, function(err){ toast('Not confirmed — ' + _ootOnbSetupErrText(err), {tone:'error'}); });
+            S.confirmR968Link(db, bandId, x.r968Id, ME).then(function(){ toast('Confirmed: ' + (x.claim.name || 'this account') + ' is ' + x.name + '. Their history moves at the next copy.', {tone:'success', duration:5000}); render(); }, function(err){ toast('Not confirmed — ' + _ootOnbSetupErrText(err), {tone:'error'}); });
           });
         });
         on('.r968-reject', function(){
@@ -48843,7 +48846,7 @@ function _ootAddFindInit(restore){
   var body = document.getElementById('si-body'); if(!body) return;
   var box = document.createElement('div'); box.id = 'si-find'; body.appendChild(box);
   // Typing in a field makes it the musician's own: a later pick never replaces it.
-  [['si-title-edit', 'title'], ['si-artist-edit', 'artist'], ['si-dur', 'dur'], ['si-yt', 'yt'], ['si-notes', 'version']].forEach(function(p){
+  [['si-title-edit', 'title'], ['si-artist-edit', 'artist'], ['si-dur', 'dur'], ['si-yt', 'yt'], ['si-notes', 'version'], ['si-practice', 'practice']].forEach(function(p){
     var el = document.getElementById(p[0]); if(!el || el._ootAF) return; el._ootAF = 1;
     el.addEventListener('input', function(){ if(_ootAF) _ootAF.auto[p[1]] = false; if(p[1] === 'title' || p[1] === 'artist') _ootAddFindDup(); _ootAddFindSave(); });
   });
@@ -48862,6 +48865,9 @@ function _ootAddFindApply(v){
   d.hint = info.artistSure ? '' : (v.channel ? 'Who recorded it? (uploaded by ' + v.channel + ')' : 'Who recorded it?');
   var ae = document.getElementById('si-artist-edit'); if(ae) ae.placeholder = d.hint || 'Artist name';
   _ootAddFindSet('si-yt', 'yt', v.link || v.url);
+  // LOOK-4 (Rich, 2026-12-06): the version picked is also the practice reference when that is blank. It stays editable;
+  // a reference already there (typed, saved or an uploaded rehearsal recording) is never replaced.
+  _ootAddFindSet('si-practice', 'practice', v.link || v.url);
   if(info.version){ var ne = document.getElementById('si-notes'); if(ne && (!ne.value.trim() || d.auto.version)){ ne.value = 'Version: ' + info.version; d.auto.version = true; _siNotesDraft.band = ne.value; } }
   // Length: the recording's own, shown at once and editable (a length typed by hand is kept).
   _ootSiLenLookup(v.videoId);

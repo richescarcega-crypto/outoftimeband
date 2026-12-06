@@ -156,6 +156,8 @@ test('TUT-F Find the right recording and lyrics: Pat finds three versions, picks
   await R.settle();
   const S1 = await lib(B, 'Saltwater Shuffle');
   assert.deepEqual([S1.row.artist, S1.row.dur, S1.row.bpm, S1.det.lyrics, S1.det.ytLen, S1.det.yt], [ART, '3:29', 118, 'https://lyrics.example.test/the-tidewaters/saltwater-shuffle', '3:41', 'https://www.youtube.com/watch?v=SaltShuf001']);
+  // LOOK-4 (approved by Rich, 2026-12-06): the version picked is also the practice reference, since that was blank.
+  assert.equal(S1.det.practice, 'https://www.youtube.com/watch?v=SaltShuf001');
 
   R.say(pat, 'older');
   await songsMenu(R, pat, 'Find missing details');
@@ -179,10 +181,31 @@ test('TUT-F Find the right recording and lyrics: Pat finds three versions, picks
   await R.quick(pat, p.locator('#library-list .song-lib-card', { hasText: 'Saltwater Shuffle' }).first().locator('.song-card-title'));
   await p.waitForSelector('#song-info-modal.on .sd-lyrics');
   await R.sameLabel(pat, '#song-info-modal .sd-lyrics', 'Lyrics');
+  assert.equal(flat(await p.innerText('#song-info-modal .sd-practice')), '▶ Practice recording', 'LOOK-4: not "No practice recording yet"');
   await R.show(pat, p.locator('#song-info-modal .sd-lyrics'), 0.95);
   await R.settle();
   R.seg.end(g, pat);
   R.allQuotedChecked();
+
+  // Off camera, LOOK-4: a practice reference already in the form (here typed; the same for a saved or uploaded one)
+  // is kept when a version is picked; the picked version still becomes the YouTube link.
+  await J.closeOverlays(p);
+  await J.openTab(p, 'songs', '#songs-menu-btn'); await p.click('#songs-menu-btn');
+  await p.locator('.songs-sheet-btn', { hasText: 'Add New Song' }).first().click();
+  await p.waitForSelector('#song-info-modal.on #si-find .af-q');
+  await p.fill('#si-practice', 'https://drive.example.test/rehearsal-take-2.m4a');
+  await p.fill('#si-find .af-q', 'saltwater shuffle tidewaters');
+  await p.click('#si-find .af-go');
+  await p.waitForFunction(() => document.querySelectorAll('#si-find .af-result').length === 3, null, { timeout: 10000 });
+  await p.locator('#si-find .af-result').nth(2).click();
+  await p.waitForFunction(() => /SaltShuf/.test(document.getElementById('si-yt').value), null, { timeout: 10000 });
+  assert.equal(await p.inputValue('#si-practice'), 'https://drive.example.test/rehearsal-take-2.m4a', 'the band\'s own reference stays');
+  await p.fill('#si-title-edit', 'Saltwater Shuffle (Live)');
+  await p.click('#si-save-btn');
+  await waitForToast(p, (x) => x.text.startsWith('Saltwater Shuffle (Live) added'));
+  const S4 = await lib(B, 'Saltwater Shuffle (Live)');
+  assert.equal(S4.det.practice, 'https://drive.example.test/rehearsal-take-2.m4a');
+  assert.match(S4.det.yt, /SaltShuf/);
 
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient|ERR_ABORTED/i.test(e)), [], 'no page errors');
   const v = RECORD ? await p.video().path() : null;
