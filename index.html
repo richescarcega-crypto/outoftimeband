@@ -17949,6 +17949,15 @@ body.light #contact-modal #contact-save-btn.oot-contact-edit-save{
 #song-picker .song-picker-x-r886{position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:50%;border:1px solid rgba(245,197,24,.50);background:rgba(245,197,24,.10);color:#f5c518;font-size:17px;line-height:1;display:flex;align-items:center;justify-content:center;z-index:35;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 0 12px rgba(245,197,24,.14);}
 #song-picker #picker-search{flex:0 0 auto !important;margin:12px 14px 10px !important;width:calc(100% - 28px) !important;}
 #song-picker #picker-list{flex:1 1 auto !important;min-height:0 !important;overflow-y:auto !important;-webkit-overflow-scrolling:touch !important;padding:0 14px 10px !important;}
+/* PICK-1: the picker is a full screen of its own, so nothing behind it may show through (its gradient alone was 18%
+   opaque at the top in dark mode and 38% in light mode, so the setlist editor showed through the song rows). */
+#song-picker{background:radial-gradient(circle at 50% 0%,rgba(74,158,255,.18),rgba(74,158,255,0) 58%),#02060f !important;}
+body.light #song-picker{background:#eef2f8 !important;}
+body.light #song-picker .pk-a{color:#7a5200 !important;}
+body.light #song-picker .pk-t{color:#13233f !important;}
+body.light #song-picker .pk-t.pk-in{color:#55657f !important;}
+body.light #song-picker .song-picker-title-r886{color:#7a5200 !important;text-shadow:none !important;}
+body.light #song-picker .song-picker-sub-r886{color:#46587a !important;}
 #song-picker > button.sb{flex:0 0 auto !important;margin:10px 14px calc(14px + env(safe-area-inset-bottom)) !important;width:calc(100% - 28px) !important;}
 #setlist-remove-song-sheet{padding:0 14px 14px !important;overflow-y:auto !important;max-height:88vh !important;}
 #setlist-remove-song-sheet::before{display:none !important;}
@@ -46217,7 +46226,7 @@ function rPicker(){
     var already=inSet.indexOf(s.id)>=0;
     return '<div onclick="togglePick('+s.id+')" style="display:flex;align-items:center;padding:8px;border-bottom:1px solid #0d1f3a;cursor:pointer;background:'+(picked?'rgba(245,197,24,.15)':'transparent')+';">' +
       '<div style="width:20px;height:20px;border-radius:4px;border:2px solid '+(picked?'#f5c518':'#1a3a8a')+';background:'+(picked?'#f5c518':'transparent')+';display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-right:10px;font-size:12px;color:#000;">'+(picked?'&#10003;':'')+' </div>' +
-      '<div style="flex:1;min-width:0;"><div style="font-size:13px;font-weight:600;color:'+(already?'#555':'#e8f0ff')+';">'+s.title+(already?' (in set)':'')+'</div>'+(s.artist?'<div style="font-size:11px;color:#f5c518;">'+s.artist+'</div>':'')+' </div></div>';
+      '<div style="flex:1;min-width:0;"><div class="pk-t'+(already?' pk-in':'')+'" style="font-size:13px;font-weight:600;color:'+(already?'#8b9bb8':'#e8f0ff')+';">'+s.title+(already?' (in set)':'')+'</div>'+(s.artist?'<div class="pk-a" style="font-size:11px;color:#f5c518;">'+s.artist+'</div>':'')+' </div></div>';
   }).join('');
 }
 function togglePick(id){if(pickedSongs[id])delete pickedSongs[id];else pickedSongs[id]=true;rPicker();}
@@ -49733,7 +49742,7 @@ var OOT_TUTORIALS = {
       { id: 'propose-song', title: 'Propose a song', file: 'tutorials/propose-song', next: 'find-recording' },
       { id: 'find-recording', title: 'Find the right recording and lyrics', file: 'tutorials/find-recording' },
       { id: 'library', title: 'Manage the song library' },
-      { id: 'build-setlist', title: 'Build a timed setlist', next: 'share-setlist' },
+      { id: 'build-setlist', title: 'Build a timed setlist', file: 'tutorials/build-setlist', next: 'share-setlist' },
       { id: 'share-setlist', title: 'Share your setlist' }
     ] },
     { id: 'gigs', title: 'Gigs, rehearsals & calendars', lessons: [

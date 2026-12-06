@@ -1,0 +1,28 @@
+{
+  "title": "Build a timed setlist",
+  "voice": "af_heart (Voice A)",
+  "band": "Harbor Street Band (fictional)",
+  "leader": "Pat Rivera (fictional bandleader)",
+  "songs": "Five songs by The Tidewaters (fictional; recordings and lengths are made up)",
+  "rules": "Conversational. Every button is named exactly as it appears; the recorder checks each 'taps' label against the screen. YouTube is answered by the test with made-up recordings.",
+  "lines": [
+    { "id": "need", "who": "pat", "taps": ["Add setlist"],
+      "text": "Got a gig coming up? Setlists shows which gigs still need a setlist. Tap Add setlist." },
+    { "id": "create", "who": "pat", "taps": ["Create setlist"],
+      "text": "The gig is already linked. Name the set, then tap Create setlist." },
+    { "id": "add", "who": "pat", "taps": ["Add Selected Songs"],
+      "text": "Now add songs. Tap them in the order you'll play them, then tap Add Selected Songs." },
+    { "id": "order", "who": "pat",
+      "text": "There's your running order. Close the editor to see the setlist card." },
+    { "id": "times", "who": "pat", "taps": ["Find missing times"],
+      "text": "Songs without a length say no time. Tap Find missing times, and the app reads each length from the song's recording." },
+    { "id": "total", "who": "pat",
+      "text": "Now the card shows how many songs there are and the total playing time, so you know the set fits the night." },
+    { "id": "brk", "who": "pat", "taps": ["Add set break"],
+      "text": "Playing two sets? Tap the three dots, then Add set break, and choose the song it comes after." },
+    { "id": "done", "who": "pat",
+      "text": "The break shows as a divider, and the songs after it are your second set." },
+    { "id": "later", "who": "card",
+      "text": "To change the order later, tap the three dots, then Reorder songs. Publish for the gig sends the final version to the band." }
+  ]
+}

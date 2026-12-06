@@ -92,7 +92,7 @@ test('HELP1 Help & tutorials: the overview first, then the band leader\'s lesson
   await page.waitForSelector('#oot-help .hlp-list:not([hidden])');
   // Songs & setlists → its recorded lessons; Find the right recording and lyrics plays with its own captions.
   await page.locator('#oot-help .hlp-topic', { hasText: 'Songs & setlists' }).locator('.hlp-tbtn').click();
-  assert.deepEqual(await page.$$eval('#oot-help .hlp-panel:not([hidden]) .hlp-item b', (bs) => bs.map((b) => b.textContent)), ['Propose a song', 'Find the right recording and lyrics'], 'only the recorded lessons are listed');
+  assert.deepEqual(await page.$$eval('#oot-help .hlp-panel:not([hidden]) .hlp-item b', (bs) => bs.map((b) => b.textContent)), ['Propose a song', 'Find the right recording and lyrics', 'Build a timed setlist'], 'only the recorded lessons are listed');
   await page.locator('#oot-help .hlp-panel:not([hidden]) .hlp-item', { hasText: 'Find the right recording and lyrics' }).click();
   await page.waitForSelector('#oot-help .hlp-player:not([hidden]) video');
   assert.equal(await page.innerText('#oot-help .hlp-ptitle'), 'Find the right recording and lyrics');
