@@ -3,7 +3,7 @@
 Status: **not deployed.** Nothing here has touched the live app or the live database. Rich runs every step on his PC,
 one at a time, and approves each one first. The project stays on Spark: none of this costs money.
 
-Candidate commit: **`ed758a6`** on `claude/peaceful-maxwell-hw7kjr` (was `e908b12`; Rich held live approval until the final release, 2026-12-06). Live today: the app published 2026-12-05 (build
+Candidate commit: **`9fa5a84`** on `claude/peaceful-maxwell-hw7kjr` (was `e908b12`; Rich held live approval until the final release). `9fa5a84` is `ed758a6` plus this release's What's New notes (`js/oot-release-notes.js` only). Live today: the app published 2026-12-05 (build
 `07fc797`, Pages commit `9251c03`) and the closed rules deployed with it.
 
 ## 1. Database rules: two changes, one deploy
@@ -30,7 +30,8 @@ nothing about pay, contacts or chat changes.
 
 ## 2. Test results on `ed758a6`
 
-**Full suite on `ed758a6`: RESULT_PENDING.** (The earlier `e908b12` run: 573 passed, 0 failed.) The rules are byte-for-byte the
+**Full suite on `ed758a6`: 585 passed, 0 failed** (unit 149, rules 113 + 113 for production, switch-over 4, browser 206; exit
+code 0). **On `9fa5a84` (adds only the What's New notes): running; the live summary waits for it.** (The earlier `e908b12` run: 573 passed, 0 failed.) The rules are byte-for-byte the
 ones tested on `e908b12`: no rules change since. All in local emulators with fictional bands. Shortcuts a customer can't take: the browser tests seed
 fictional bands and inject sign-in and the stand-in YouTube key; provider answers (YouTube, MusicBrainz) are stand-ins in
 each provider's format.
@@ -72,7 +73,10 @@ Added since `e908b12` (no rules change):
 
 ## 4. Files on your PC (gitignored, never in chat)
 
-- `production\youtube.json` with `{ "searchKey": "…" }`: a **separate live key**, restricted to
+- `production\youtube.json` with `{ "searchKey": "…" }`: **saved by Rich on 2026-12-06 at
+  `C:\Users\riche\oot-release-prep\production\youtube.json`**, so build and publish from `C:\Users\riche\oot-release-prep`
+  (the build reads the key from `production\youtube.json` in the folder it runs in; it checks the key's format and stops if
+  it looks wrong). A **separate live key**, restricted to
   `https://richescarcega-crypto.github.io/*` and the YouTube Data API v3 only, no billing account. Without it the app
   works and search says "isn't set up yet"; pasting a YouTube link still works.
 - `production\oot-band.json`: already there from the switch-over.
@@ -100,3 +104,25 @@ Added since `e908b12` (no rules change):
 - **Rules:** Firebase console → Firestore → Rules → the previous version → Revert, or deploy
   `production/firestore.r968-closed.rules` from commit `07fc797` with the same command.
 - **App:** republish Pages commit `9251c03` (SWITCHOVER.md, rollback section).
+
+## 8. Staging first (Rich, on the PC, before any live step)
+
+Staging is a separate test project with sample bands: nothing there touches the live app or the band's data.
+
+1. In the folder that has `staging\firebase-web-config.json` (where staging was deployed from before):
+   ```powershell
+   git fetch origin claude/peaceful-maxwell-hw7kjr; git checkout --detach 9fa5a84
+   powershell -ExecutionPolicy Bypass -File staging\deploy.ps1
+   ```
+   Gitignored files (`youtube.json`, `oot-band.json`, `firebase-web-config.json`) are not touched by the checkout.
+2. Open **https://oot-staging.web.app/** in Chrome on the Galaxy. The orange ribbon must read **STAGING · 9fa5a84** (pull to
+   refresh if it shows an older build).
+3. Sign in with your staging account (Home ⋮ → Sign Out first if another account is open).
+4. Lessons: Home ⋮ → Help & tutorials. Direct previews (each plays in the phone's browser):
+   https://oot-staging.web.app/tutorials/create-band.mp4 · join-band.mp4 · members-roles.mp4 · share-setlist.mp4 ·
+   gig-day.mp4 · find-recording.mp4 · pay-contacts.mp4 (same address, swap the file name).
+5. YouTube search on staging needs its own key in `staging\youtube.json`, restricted to `https://oot-staging.web.app/*`.
+   The live key won't work there (it is restricted to the live address); without a staging key, search says it isn't set up
+   and pasting a link still works.
+6. Galaxy check: Home → the Facebook and then the Instagram button → one Back. Report: "Facebook → one Back took me to ___"
+   and "Instagram → one Back took me to ___". The real-iPhone check stays pending.
