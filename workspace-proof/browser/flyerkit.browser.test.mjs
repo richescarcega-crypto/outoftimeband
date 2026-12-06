@@ -325,7 +325,7 @@ test('FK1 portraits on Mates and in Chat; a flyer sent in under a minute without
     dims[f] = (await page.innerText('#oot-flyer-share .fsh-dims')).trim();
     await page.locator('#oot-flyer-share .fsh-preview').screenshot({ path: path.join(OUT, 'fk1-j-share-' + f + '.png') });
   }
-  assert.deepEqual(dims, { phone: 'Full-screen story · 9:16 (1080×1920) · 1080×1920', feed: 'Social post · 4:5 (1080×1350) · 1080×1350', print: 'Print · US Letter, 8.5×11 in (2550×3300) · 2550×3300' });
+  assert.deepEqual(dims, { phone: 'Full-screen story · 9:16 · 1080×1920', feed: 'Social post · 4:5 · 1080×1350', print: 'Print · US Letter · 8.5×11 in · 2550×3300' });
   await page.click('#oot-flyer-share .fsh-caption');
   await nextToast(page, 0, (t) => t.text === 'Caption copied — paste it with the image');
   const caption = await page.evaluate(() => navigator.clipboard.readText());

@@ -20791,7 +20791,7 @@ function appConfirm(opts){
       cancelBtn.style.color = '#8aa8d6';
       cancelBtn.style.boxShadow = 'none';
       iconWrap.style.background = 'rgba(255,71,87,.12)';
-      iconWrap.firstElementChild && iconWrap.firstElementChild.querySelector('path') && iconWrap.firstElementChild.querySelector('path').setAttribute('fill', '#ff4757');
+      var _ip = iconWrap.firstElementChild && iconWrap.firstElementChild.querySelector('path'); if(_ip){ _ip.setAttribute('fill', '#ff4757'); _ip.setAttribute('d', 'M3 6h18v2H3V6zm3 3h12l-1 12H7L6 9zm3-6h6v2H9V3z'); }   // a bin: this removes something
     } else {
       okBtn.style.background = '#4a9eff';
       okBtn.style.borderColor = '#4a9eff';
@@ -20801,7 +20801,7 @@ function appConfirm(opts){
       cancelBtn.style.color = '#8aa8d6';
       cancelBtn.style.boxShadow = 'none';
       iconWrap.style.background = 'rgba(74,158,255,.12)';
-      iconWrap.firstElementChild && iconWrap.firstElementChild.querySelector('path') && iconWrap.firstElementChild.querySelector('path').setAttribute('fill', '#4a9eff');
+      var _ip2 = iconWrap.firstElementChild && iconWrap.firstElementChild.querySelector('path'); if(_ip2){ _ip2.setAttribute('fill', '#4a9eff'); _ip2.setAttribute('d', 'M9 16.2l-3.5-3.5L4 14.2l5 5 11-11-1.5-1.5z'); }   // a check: Send, Confirm, Save (a bin read as Delete)
     }
     // r173: allow safety-first confirmations where Cancel is the visually primary/default action.
     if(opts.preferCancel){
@@ -31764,6 +31764,8 @@ function _ootRehConfirmOption(id, o, btn){
   appConfirm({ title: 'Confirm rehearsal?', message: o.label + ' goes on the Calendar for the whole band. Voting closes and reminders stop.' + (lines.length ? '\n\nConflicts on this date:\n' + lines.join('\n') + '\n\nYou can still confirm it.' : '\n\nNo conflicts — everyone said Yes.'), okLabel: 'CONFIRM REHEARSAL', destructive: false }).then(function(ok){
     if(!ok) return;
     if(btn){ btn.disabled = true; btn.setAttribute('data-busy', '1'); }
+    // The rehearsal this adds is mine: no "New rehearsal" banner on my own phone (its id is reh-<proposal>).
+    try { _ootMyNewEventIds['reh-' + String(id)] = true; } catch(e){}
     _ootRehStore().confirm(id, o.id).then(function(res){
       _ootRehCloseSheet();
       _ootBeta('rehearsal.confirmed');
@@ -35792,7 +35794,7 @@ function _ootFlyerShareSheet(){
   ov.onclick = function(e){ if(e.target === ov) ov.remove(); };
   var show = function(){
     var img = q('.fsh-preview');
-    _ootFlyerExportBlob(st.fmt).then(function(b){ var u = URL.createObjectURL(b); img.onload = function(){ q('.fsh-dims').textContent = (_ootFlyerIsOriginal(F.saved) ? 'Original' : FM[st.fmt].long) + ' · ' + img.naturalWidth + '×' + img.naturalHeight; }; img.src = u; img.setAttribute('data-format', st.fmt); });
+    _ootFlyerExportBlob(st.fmt).then(function(b){ var u = URL.createObjectURL(b); img.onload = function(){ q('.fsh-dims').textContent = (_ootFlyerIsOriginal(F.saved) ? 'Original' : FM[st.fmt].label + ' · ' + FM[st.fmt].shape) + ' · ' + img.naturalWidth + '×' + img.naturalHeight; }; img.src = u; img.setAttribute('data-format', st.fmt); });
   };
   ov.querySelectorAll('.fsh-format').forEach(function(b){ b.onclick = function(){ st.fmt = b.getAttribute('data-format'); ov.querySelectorAll('.fsh-format').forEach(function(x){ x.setAttribute('aria-pressed', String(x === b)); }); show(); }; });
   q('.fsh-chat').onclick = function(){ ov.remove(); _ootFlyerSend(); };
@@ -49770,7 +49772,7 @@ var OOT_TUTORIALS = {
     { id: 'share', title: 'Chat, flyers & sharing', lessons: [
       { id: 'chat', title: 'Band chat and direct messages' },
       { id: 'sharing', title: 'How sharing works', next: 'outside' },
-      { id: 'flyer', title: 'Make and share a gig flyer' },
+      { id: 'flyer', title: 'Make and share a gig flyer', file: 'tutorials/gig-flyer' },
       { id: 'outside', title: 'Send something outside the app' }
     ] },
     { id: 'members', title: 'Members, contacts & pay', lessons: [

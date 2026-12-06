@@ -7,7 +7,8 @@
 // It also proves REH-CUE: Home's "1 rehearsal response needed" was 11px tall and under the header row, so a tap on
 // it did nothing (and in a band it now opens the proposal waiting for the vote); REH-TITLE: a new proposal's title was
 // prefilled with "Rehearsal", so a typed name became "Run-through for Pier StreetRehearsal"; and REH-TIME: a confirmed rehearsal keeps its proposal's 24-hour times ("19:00"); Home showed
-// "Sat, Dec 12 · 19:00" while the proposal said 7:00 PM. Home now reads 7:00 PM too.
+// "Sat, Dec 12 · 19:00" while the proposal said 7:00 PM. Home now reads 7:00 PM too. REH-SELF: Pat's own phone
+// announced "New rehearsal" for the rehearsal Pat had just confirmed. CONFIRM-ICON: Confirm rehearsal? showed a bin.
 //
 // OOT_RECORD_TUTORIAL=1 records it (tutorial-kit.mjs) into docs/.../samples/tutorials/propose-rehearsal/ and tutorials/.
 //
@@ -160,8 +161,12 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   const go = p.locator('#app-confirm-ok');
   await go.waitFor({ state: 'visible' });
   assert.match(flat(await p.innerText('#app-confirm-modal, .app-confirm, body')), new RegExp('Confirm rehearsal\\? ' + pretty(sat) + ' · 7:00 PM–9:00 PM goes on the Calendar for the whole band'));
+  assert.equal(await p.getAttribute('#app-confirm-icon svg path', 'd'), 'M9 16.2l-3.5-3.5L4 14.2l5 5 11-11-1.5-1.5z', 'a check, not a bin');
   await R.tap(pat, go, null, 0.75);
   await waitForToast(p, (t) => t.text === 'Rehearsal confirmed — added to the Calendar');
+  // REH-SELF: no "New rehearsal" banner on Pat's own phone for the rehearsal Pat just confirmed.
+  await p.waitForTimeout(1500);
+  assert.equal(await p.locator('#app-banner:visible', { hasText: 'New rehearsal' }).count(), 0, 'no banner about my own rehearsal');
   await R.settle();
   R.seg.end(g, pat);
 
