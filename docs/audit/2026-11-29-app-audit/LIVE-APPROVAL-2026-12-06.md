@@ -3,7 +3,7 @@
 Status: **not deployed.** Nothing here has touched the live app or the live database. Rich runs every step on his PC,
 one at a time, and approves each one first. The project stays on Spark: none of this costs money.
 
-Candidate commit: **`9fa5a84`** on `claude/peaceful-maxwell-hw7kjr` (was `e908b12`; Rich held live approval until the final release). `9fa5a84` is `ed758a6` plus this release's What's New notes (`js/oot-release-notes.js` only). Live today: the app published 2026-12-05 (build
+Candidate commit: **`3518e79`** on `claude/peaceful-maxwell-hw7kjr` (was `e908b12`, then `9fa5a84`; Rich held live approval until the final release). `3518e79` is `ed758a6` plus this release's What's New notes and larger Home Facebook and Instagram buttons (SOCIAL-TAP, after Rich's Galaxy report); no rules change. Live today: the app published 2026-12-05 (build
 `07fc797`, Pages commit `9251c03`) and the closed rules deployed with it.
 
 ## 1. Database rules: two changes, one deploy
@@ -31,7 +31,7 @@ nothing about pay, contacts or chat changes.
 ## 2. Test results on `ed758a6`
 
 **Full suite on `ed758a6`: 585 passed, 0 failed** (unit 149, rules 113 + 113 for production, switch-over 4, browser 206; exit
-code 0). **On `9fa5a84` (adds only the What's New notes): running; the live summary waits for it.** (The earlier `e908b12` run: 573 passed, 0 failed.) The rules are byte-for-byte the
+code 0). **On `3518e79` (adds the What's New notes and the larger social buttons): running; the live summary waits for it.** (The earlier `e908b12` run: 573 passed, 0 failed.) The rules are byte-for-byte the
 ones tested on `e908b12`: no rules change since. All in local emulators with fictional bands. Shortcuts a customer can't take: the browser tests seed
 fictional bands and inject sign-in and the stand-in YouTube key; provider answers (YouTube, MusicBrainz) are stand-ins in
 each provider's format.
@@ -53,7 +53,7 @@ each provider's format.
 Everything since `07fc797` on the work branch, built with `production/build-live.mjs`. The changes musicians would see:
 - Song lookup: Add Song, Suggest a Song and Song details offer to fill in a blank length, artist and lyrics page; Songs ⋮
   → Find missing details does up to 25 songs at once. BPM stays typed by hand (GetSongBPM deferred).
-- Home social buttons open once, and one Back returns to Home (your Galaxy check on staging and the real-iPhone check are still pending).
+- Home social buttons open the band's page, now larger (50 px), further apart and clear of Change photo; a near miss opens nothing. Back from inside the Facebook or Instagram app is that app's own (SOCIAL-BACK, your decision); the real-iPhone check is still pending.
 - One tap on a portrait shows it large; What's New for private bands; Help lessons; "Link this account to …?".
 - "Starting a band is by invitation for now" when an account isn't approved.
 
@@ -111,11 +111,11 @@ Staging is a separate test project with sample bands: nothing there touches the 
 
 1. In the folder that has `staging\firebase-web-config.json` (where staging was deployed from before):
    ```powershell
-   git fetch origin claude/peaceful-maxwell-hw7kjr; git checkout --detach 9fa5a84
+   git fetch origin claude/peaceful-maxwell-hw7kjr; git checkout --detach 3518e79
    powershell -ExecutionPolicy Bypass -File staging\deploy.ps1
    ```
    Gitignored files (`youtube.json`, `oot-band.json`, `firebase-web-config.json`) are not touched by the checkout.
-2. Open **https://oot-staging.web.app/** in Chrome on the Galaxy. The orange ribbon must read **STAGING · 9fa5a84** (pull to
+2. Open **https://oot-staging.web.app/** in Chrome on the Galaxy. The orange ribbon must read **STAGING · 3518e79** (pull to
    refresh if it shows an older build).
 3. Sign in with your staging account (Home ⋮ → Sign Out first if another account is open).
 4. Lessons: Home ⋮ → Help & tutorials. Direct previews (each plays in the phone's browser):
@@ -124,5 +124,5 @@ Staging is a separate test project with sample bands: nothing there touches the 
 5. YouTube search on staging needs its own key in `staging\youtube.json`, restricted to `https://oot-staging.web.app/*`.
    The live key won't work there (it is restricted to the live address); without a staging key, search says it isn't set up
    and pasting a link still works.
-6. Galaxy check: Home → the Facebook and then the Instagram button → one Back. Report: "Facebook → one Back took me to ___"
-   and "Instagram → one Back took me to ___". The real-iPhone check stays pending.
+6. Galaxy check: Home → tap Facebook, then Instagram, with your thumb as usual: each opens its band page and the Band Photo
+   editor doesn't open. Then a tap just beside a button: nothing opens. The real-iPhone check stays pending.
