@@ -1352,11 +1352,15 @@ Work branch only; each waits for the next publish Rich approves.
 ## 38. One song lookup (2026-12-06)
 Work branch only. Add New Song, Suggest a Song and Songs → Find missing details share one lookup: up to three YouTube versions, then title, artist, length for setlists, BPM and a verified lyrics page, each with its source; the video's runtime is kept apart; the band's own values are kept. Going live needs Rich's choices: a YouTube key (`production/youtube.json`), optionally a GetSongBPM key (`production/bpm.json`), and the suggestions rules change. See song-lookup-providers.md for costs and limits. Project stays on Spark: all three providers are free and called from the phone, with no server.
 
-## 39. Band subscriptions and musicians in multiple bands (planning, 2026-12-06)
-Planning item only: no billing is built, and the live app and the project's Spark plan are unchanged. The private beta stays free.
-- **Model:** one sign-in per musician; one subscription per band, covering everyone the payer invites (musicians, admins, substitutes). Each band keeps its own roster, songs, chat and finances. Example: Ed joins Out of Time on Rich's subscription, later starts his own band with the same account, pays for that band and switches between the two.
-- **Test price:** $9 a month or $90 a year per band.
-- **Recommendations:** a leader with several bands pays for each separately on one Billing page; substitutes are free, unlimited Guests; a band has a payer, separate from its owner, who can transfer billing at renewal with no lapse; after a cancellation the band works to the end of the paid period, is read-only with export for 90 days, is kept 12 months for reactivation, then deleted after 30-day and 7-day warnings. Musicians' accounts and other bands are never affected.
-- **Future Help lesson:** "One account, several bands: who pays?" (Ed's example).
-- **Before any build:** payments need a server, so Blaze or an outside payment service. That decision, the provider, terms and refunds, and the beta-to-paid move are Rich's decisions.
-- Full draft and decision list: [band-subscriptions-plan.md](band-subscriptions-plan.md).
+## 39. Band subscriptions and musicians in multiple bands (planning; decisions recorded 2026-12-06)
+Planning item only: no billing is built, the live app is unchanged, the project stays on Spark and the private beta stays free. Rich approves any spending, live billing and customer-facing terms separately.
+- **Model:** one sign-in per musician; one subscription per band, covering everyone invited (musicians, admins, substitutes). A musician in several bands pays no individual fee. Each band keeps its own roster, songs, chat and finances. Ed's example: he joins Out of Time on its subscription, later starts his own band with the same account, pays for that band and switches between the two.
+- **Decisions:**
+  - **First pilot:** a manual paid pilot with a few willing leaders (Stripe invoice or payment link, band activated by hand); automated billing and Blaze decided later.
+  - **Price and beta:** $9 a month or $90 a year per band, the same price for every pilot band. Beta leaders get 30 days' notice and opt in. Out of Time is complimentary.
+  - **Who pays:** the owner by default, or a member the owner designates. Admin rights never make anyone the payer, and the payer gets no dashboard access.
+  - **Cancellation:** full access through the paid period, then 90 days read-only with owner export, kept 12 months in total, with advance notice before deletion. Other bands are unaffected.
+- **Before money or a public promise:** Rich designates the Stripe account and confirms sales tax; reviews the terms wording ([band-subscriptions-terms-draft.md](band-subscriptions-terms-draft.md)); and approves the cancellation policy after a storage-cost check.
+- **Measure in the pilot:** how many leaders personally pay for a second band, before deciding on any multi-band discount.
+- **Future Help lesson:** "One account, several bands: who pays?" (Ed's example), recorded once billing exists.
+- Full plan: [band-subscriptions-plan.md](band-subscriptions-plan.md).
