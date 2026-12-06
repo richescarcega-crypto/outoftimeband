@@ -1,0 +1,25 @@
+{
+  "title": "Gig pay and band contacts",
+  "voice": "af_heart (Voice A)",
+  "band": "Harbor Street Band (fictional)",
+  "leader": "Pat Rivera (fictional bandleader)",
+  "musician": "Sam Okafor (fictional guitarist)",
+  "labels": { "pat": "Pat's phone", "sam": "Sam's phone" },
+  "rules": "Conversational. Every button is named exactly as it appears; the recorder checks each 'taps' label against the screen (or, for a button with a number or a note under it, checks how it starts).",
+  "lines": [
+    { "id": "log", "who": "pat", "taps": ["Log Gig Pay"],
+      "text": "Got paid for a gig? On Pay, tap Log Gig Pay. It picks your last gig and fills in the venue." },
+    { "id": "amounts", "who": "pat", "taps": ["Add"],
+      "text": "Type what the gig paid and any expenses, like parking or a sound tech, then Add." },
+    { "id": "split", "who": "pat",
+      "text": "Pay shows the band's total and your cut. Tap a gig to see each musician's share." },
+    { "id": "sam", "who": "sam",
+      "text": "Sam sees the same numbers, with his own cut, and Gig History marks the gig as paid." },
+    { "id": "contact", "who": "pat", "taps": ["Add Contact"],
+      "text": "Keep the band's contacts in one place. On Mates, open Contacts and tap Add Contact. Fill in who they are and how to reach them, then Add Contact again." },
+    { "id": "samcontact", "who": "sam",
+      "text": "Now everyone in the band has the number, and how they like to be reached." },
+    { "id": "more", "who": "card",
+      "text": "Logged it wrong? An owner or admin taps the payout, removes it, and logs it again. Anyone in the band can add or update a contact." }
+  ]
+}

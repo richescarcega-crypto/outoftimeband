@@ -30,8 +30,7 @@ The live Help screen lists only lessons that play; unfinished ones stay on the c
 | Chat, flyers & sharing | Make and share a gig flyer | **Recorded 2026-12-06** (TUT-Y, 1:00, two phones): a new band with no photos; Calendar → the gig's date → Make flyer (filled from the gig; Use a design / Use a photo / Use a finished poster) → Style → Venue marquee → Done → Save flyer → Share → Band chat → Send; Sam opens the Current flyer in band chat, full size with Share and Download. Not shown: Use a photo, a finished poster, the updated copy after a gig change (named on the closing card). Waiting for Rich's phone preview. |
 | Chat, flyers & sharing | Send something outside the app | Recipient without an account: what they get, and that later edits don't follow. |
 | Members, contacts & pay | Members, invitations and roles | Who can change roles (owner/admin). |
-| Members, contacts & pay | Save a venue contact | A booker or sound engineer saved without inviting them. |
-| Members, contacts & pay | Pay out a gig | One fictional payout; owner vs musician view. |
+| Members, contacts & pay | Gig pay and band contacts | **Recorded 2026-12-06** (TUT-P, 1:05, two phones; replaces the planned "Save a venue contact" and "Pay out a gig"): Pat → Pay → + Log Gig Pay (opens on last week's gig, venue filled) → gross, expenses → Add → total, cut, each musician's share; Sam sees his cut and the gig marked paid; Pat → Mates → Contacts → + Add Contact → a fictional sound engineer → Add contact; Sam has it. Closing card: owners/admins remove a payout logged wrong; anyone adds or updates a contact. Waiting for Rich's phone preview. |
 
 ## Still to verify before recording
 - Outside calendars (Apple, Google, Outlook): import and cancel behavior on real accounts. Not possible from here.

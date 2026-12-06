@@ -1,0 +1,74 @@
+{
+ "seconds": 64.8,
+ "voices": [
+  "af_heart"
+ ],
+ "cues": [
+  {
+   "id": "log",
+   "at": 0.5,
+   "end": 9.376923076923077
+  },
+  {
+   "id": "amounts",
+   "at": 9.879000000000001,
+   "end": 16.832846153846155
+  },
+  {
+   "id": "split",
+   "at": 17.335,
+   "end": 24.288846153846155
+  },
+  {
+   "id": "sam",
+   "at": 25.329,
+   "end": 32.66746153846154
+  },
+  {
+   "id": "contact",
+   "at": 33.668000000000006,
+   "end": 45.62184615384616
+  },
+  {
+   "id": "samcontact",
+   "at": 46.626000000000005,
+   "end": 53.19523076923077
+  },
+  {
+   "id": "more",
+   "at": 53.997,
+   "end": 64.797
+  }
+ ],
+ "segments": [
+  {
+   "who": "pat",
+   "label": "Pat's phone",
+   "off": 0,
+   "len": 24.8
+  },
+  {
+   "who": "sam",
+   "label": "Sam's phone",
+   "off": 24.8,
+   "len": 8.3
+  },
+  {
+   "who": "pat",
+   "label": "Pat's phone",
+   "off": 33.2,
+   "len": 13
+  },
+  {
+   "who": "sam",
+   "label": "Sam's phone",
+   "off": 46.1,
+   "len": 7.6
+  },
+  {
+   "card": "more",
+   "off": 53.7,
+   "len": 11.1
+  }
+ ]
+}

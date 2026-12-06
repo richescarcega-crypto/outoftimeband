@@ -397,9 +397,11 @@ test('MIG3 the band uses what moved (Rich): the familiar gig → its setlist (or
   // Payouts whose split is established: the same net and Rich's cut as r968. The other two show their net and
   // "split not on record" (r968 showed a cut for them, split across today's six, which the records can't support).
   const unknown = /Spring Fling|Benefit Night/;
+  // r968 printed the stored date (2026-11-16); the app reads it as a date (Mon, Nov 16; the year only when it isn't this year).
+  const r968Rows = S.r968Pay.rows.map((r) => r.replace(/(\d{4})-(\d{2})-(\d{2})/, (m, y, mo, d) => new Date(+y, mo - 1, +d).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', ...(+y === new Date().getFullYear() ? {} : { year: 'numeric' }) })));
   const strip = (r) => cents(r.replace(/You: \$[\d.,]+|⚠ split not on record/, ''));
-  assert.deepEqual(pay.rows.filter((r) => !unknown.test(r)).map(cents), S.r968Pay.rows.filter((r) => !unknown.test(r)).map(cents), 'established payouts: same net and cut as r968');
-  assert.deepEqual(pay.rows.filter((r) => unknown.test(r)).map(strip), S.r968Pay.rows.filter((r) => unknown.test(r)).map(strip), 'the others: same net');
+  assert.deepEqual(pay.rows.filter((r) => !unknown.test(r)).map(cents), r968Rows.filter((r) => !unknown.test(r)).map(cents), 'established payouts: same net and cut as r968');
+  assert.deepEqual(pay.rows.filter((r) => unknown.test(r)).map(strip), r968Rows.filter((r) => unknown.test(r)).map(strip), 'the others: same net');
   assert.ok(pay.rows.filter((r) => unknown.test(r)).every((r) => /⚠ split not on record/.test(r)), JSON.stringify(pay.rows));
   assert.equal(cents(pay.total), cents(S.r968Pay.total), 'the band total is the same');
   // "Your share": the sum of Rich's established cuts, to the cent (r968 shows whole dollars over all payouts).
@@ -591,6 +593,7 @@ test('MIG5b old payouts keep their reconciled split after the roster changes: Am
   assert.deepEqual((await readDoc(testEnv, `bands/${B}/pay/${harborId}`)).split, before, 'the stored split is untouched');
   // A new payout after the move splits across today's five.
   await page.click('#sc-pay button.ab');
+  await page.selectOption('#pgig', '');   // not a gig on the calendar: dated today
   await page.fill('#pv', 'First Gig After The Move');
   await page.fill('#pg', '500');
   await page.fill('#pe', '0');

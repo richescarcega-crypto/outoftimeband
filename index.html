@@ -20232,12 +20232,14 @@ body.light #oot-help .hlp-next>span{color:#6b4b00;}
       <span style="flex:1;font-family:Russo One,sans-serif;font-size:11px;letter-spacing:2px;color:#f5c518;">LOG GIG PAY</span>
       <button type="button" aria-label="Close gig pay form" onclick="document.getElementById('pf').style.display='none'" style="width:30px;height:30px;border-radius:50%;border:1px solid rgba(138,168,214,.38);background:rgba(138,168,214,.10);color:#8aa8d6;font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;">×</button>
     </div>
+    <label class="pay-gig-label" for="pgig" style="font-size:11px;color:#8aa8d6;margin:0 0 4px 2px;">Which gig?</label>
+    <select class="fi2" id="pgig" onchange="_ootPayPickGig()"></select>
     <input class="fi2" id="pv" placeholder="Venue *">
     <input class="fi2" id="pg" placeholder="Gross pay ($) *" type="number">
     <input class="fi2" id="pe" placeholder="Expenses ($)" type="number">
     <div class="r2"><button class="sb" onclick="adPay()" style="width:100%;">Add</button></div>
   </div>
-  <button class="ab" onclick="document.getElementById('pf').style.display='flex';document.getElementById('pf').style.flexDirection='column'">+ Log Gig Pay</button>
+  <button class="ab" onclick="_ootPayOpenForm()">+ Log Gig Pay</button>
 
   <div class="sh" style="display:flex;justify-content:space-between;align-items:center;margin-top:18px;">
     <span onclick="toggleCard('gig-history-list')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleCard('gig-history-list');}" style="cursor:pointer;display:flex;align-items:center;gap:6px;flex:1;"><span class="tt-gold" style="font-size:12px;letter-spacing:2px;font-family:Russo One,sans-serif;">GIG HISTORY</span><span id="gig-history-count" style="font-size:10px;color:#4a9eff;font-family:'Exo 2',sans-serif;"></span></span>
@@ -47916,6 +47918,7 @@ function addContact(){
     if(org) c.org = org.slice(0, 120);
     if(pref) c.pref = pref;
   }
+  _knownContactIds[String(id)] = true;   // you just added it here: no "New contact added" banner on your own phone
   _ootBandWrite(function(){ return _ootBandScopedCollection('contacts').doc(String(id)).set(c); }, 'contact');
   ['ct-name','ct-role','ct-org','ct-ph','ct-em','ct-pref','ct-note'].forEach(function(fid){document.getElementById(fid).value='';});
   editingContactId = null;
@@ -49779,8 +49782,7 @@ var OOT_TUTORIALS = {
     ] },
     { id: 'members', title: 'Members, contacts & pay', lessons: [
       { id: 'mates', title: 'Members, invitations and roles' },
-      { id: 'contacts', title: 'Save a venue contact' },
-      { id: 'pay', title: 'Pay out a gig' }
+      { id: 'pay-contacts', title: 'Gig pay and band contacts', file: 'tutorials/pay-contacts' }   // pay and contacts, one lesson
     ] }
   ]
 };
@@ -50938,7 +50940,7 @@ function rPay(){
     var myShare = row.basis === 'unestablished' ? 'split not on record' : ((myIdx >= 0 && row.shares.length) ? M.format(row.shares[myIdx]) : '—');
     return '<div class="pay-log-row" data-pay-id="'+_r366Esc(String(g.id))+'" data-basis="'+row.basis+'" role="button" tabindex="0" style="background:#101e34;border-radius:8px;padding:9px 11px;margin-bottom:6px;display:flex;align-items:center;gap:10px;">' +
       '<div class="pay-log-icon" style="width:30px;height:30px;border-radius:7px;background:rgba(245,197,24,.1);color:#f5c518;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;">$</div>' +
-      '<div style="flex:1;min-width:0;"><div style="font-size:13px;font-weight:600;color:#fff;">'+_r366Esc(g.venue)+'</div><div style="font-size:11px;color:#aaa;margin-top:2px;">'+_r366Esc(g.date)+'</div></div>' +
+      '<div style="flex:1;min-width:0;"><div style="font-size:13px;font-weight:600;color:#fff;">'+_r366Esc(g.venue)+'</div><div style="font-size:11px;color:#aaa;margin-top:2px;">'+_r366Esc(_ootPayDateLabel(g.date))+'</div></div>' +
       '<div style="text-align:right;flex-shrink:0;"><div style="font-family:Russo One,sans-serif;font-size:15px;color:#f5c518;" data-pay-net>'+M.format(row.netCents)+'</div><div style="font-size:10px;color:'+(row.basis === 'unestablished' ? '#ffb020' : '#4a9eff')+';">'+(row.basis === 'unestablished' ? '⚠ ' + myShare : 'You: '+myShare)+'</div></div>' +
       '</div>';
   }).join('') : '<div class="pay-empty" style="color:#dbe6f7;font-style:italic;padding:8px;">No gigs logged yet.</div>';
@@ -50962,10 +50964,21 @@ function _ootPayBreakdown(row, roster){
   var lines = row.basis === 'unestablished' ? '' : roster.map(function(m, i){ return '<div class="ps-row" data-member="' + _r366Esc(String(m.id)) + '"><span>' + _r366Esc(m.name) + (String(m.id) === String(ME) ? ' (you)' : '') + '</span><b>' + M.format(row.shares[i] || 0) + '</b></div>'; }).join('') +
     (row.others || []).map(function(x){ return '<div class="ps-row ps-former" data-member="' + _r366Esc(String(x.memberId)) + '"><span>' + _r366Esc(x.name || 'Former member') + ' (no longer in the band)</span><b>' + M.format(x.cents) + '</b></div>'; }).join('');
   ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px"><div class="onb-brand" style="flex:1;margin:0">' + _r366Esc(g.venue || 'Payout') + '</div>' + _ootCloseBtn('ps-close') + '</div>' +
-    '<div class="onb-muted" style="margin:4px 0 8px">' + _r366Esc(g.date || '') + ' · Gross ' + M.format(M.toCents(g.gross)) + ' − expenses ' + M.format(M.toCents(g.exp)) + ' = <b>' + M.format(row.netCents) + '</b></div>' +
-    '<div class="ps-basis" data-basis="' + row.basis + '">' + basis + '</div><div class="ps-rows">' + lines + '</div></div>';
+    '<div class="onb-muted" style="margin:4px 0 8px">' + _r366Esc(_ootPayDateLabel(g.date || '')) + ' · Gross ' + M.format(M.toCents(g.gross)) + ' − expenses ' + M.format(M.toCents(g.exp)) + ' = <b>' + M.format(row.netCents) + '</b></div>' +
+    '<div class="ps-basis" data-basis="' + row.basis + '">' + basis + '</div><div class="ps-rows">' + lines + '</div>' +
+    // PAY-FIX: logged it wrong? Owners and admins remove it (the rules let only them) and log it again.
+    (_ootIsBandMode() && _ootIsBandAdmin() ? '<button type="button" class="ps-remove" style="margin-top:12px;width:100%;min-height:40px;border-radius:10px;border:1px solid rgba(255,107,107,.5);background:transparent;color:#ff8a8a;font-weight:700;">Remove this payout…</button>' : '') +
+    '</div>';
   ov.style.display = 'flex';
   ov.querySelector('.ps-close').onclick = function(){ ov.remove(); };
+  var rm = ov.querySelector('.ps-remove');
+  if(rm) rm.onclick = function(){
+    appConfirm({ title: 'Remove this payout?', message: (g.venue || 'This payout') + ' · ' + _ootPayDateLabel(g.date) + ' · ' + M.format(row.netCents) + ' net. It comes off the band total and everyone\'s cut. To correct it, log it again.', okLabel: 'REMOVE' }).then(function(ok){
+      if(!ok) return;
+      ov.remove();
+      _ootAfterWrite(_ootBandWrite(function(){ return _ootBandScopedCollection('pay').doc(String(g.id)).delete(); }, 'pay log'), function(){ toast('Payout removed', {tone:'info'}); });
+    });
+  };
   ov.onclick = function(e){ if(e.target === ov) ov.remove(); };
 }
 
@@ -51001,12 +51014,7 @@ function rGigHistory(){
     var det = (typeof gigDetails !== 'undefined' && gigDetails[String(ev.id)]) || {};
     var venue = det.venue || ev.title || 'Untitled';
     // Try to match a pay log entry by venue substring + date
-    var matchedPay = pay.find(function(p){
-      if(p.date !== ev.date) return false;
-      var pv = (p.venue||'').toLowerCase();
-      var ev_v = venue.toLowerCase();
-      return pv && ev_v && (pv.indexOf(ev_v) >= 0 || ev_v.indexOf(pv) >= 0);
-    });
+    var matchedPay = _ootPayFor(ev, venue);
     var net = matchedPay ? window.OOT_MONEY.netCents(matchedPay) : null;
     // Pretty date
     var dateLabel = ev.date;
@@ -51063,11 +51071,53 @@ function rGigHistory(){
     el.appendChild(card);
   });
 }
+/** PAY-GIG: the pay log's past gigs, newest first, each with its venue and whether pay is already logged for it. */
+function _ootPayPastGigs(){
+  return (typeof events !== 'undefined' ? events : []).filter(function(e){ return e && e.type === 'gig' && e.date && _isPastGig(e); })
+    .sort(function(a, b){ return b.date.localeCompare(a.date); }).slice(0, 12).map(function(ev){
+      var det = (typeof gigDetails !== 'undefined' && gigDetails[String(ev.id)]) || {};
+      var venue = det.venue || ev.title || 'Gig';
+      return { id: String(ev.id), date: ev.date, venue: venue, paid: !!_ootPayFor(ev, venue) };
+    });
+}
+/** The pay entry logged for a gig: by the gig it was logged against, else (older entries) the same date and venue. */
+function _ootPayFor(ev, venue){
+  return (typeof pay !== 'undefined' ? pay : []).find(function(p){
+    if(p.gigId) return String(p.gigId) === String(ev.id);
+    if(p.date !== ev.date) return false;
+    var pv = (p.venue||'').toLowerCase(), v = String(venue||'').toLowerCase();
+    return pv && v && (pv.indexOf(v) >= 0 || v.indexOf(pv) >= 0);
+  });
+}
+function _ootPayDateLabel(key){
+  var d = new Date(String(key) + 'T00:00:00');
+  if(isNaN(d.getTime())) return String(key || '');
+  var o = {weekday:'short', month:'short', day:'numeric'};
+  if(d.getFullYear() !== new Date().getFullYear()) o.year = 'numeric';
+  return d.toLocaleDateString(undefined, o);
+}
+/** + Log Gig Pay: the form opens on the latest past gig that has no pay yet, its venue filled in. */
+function _ootPayOpenForm(){
+  var f = document.getElementById('pf'), sel = document.getElementById('pgig');
+  var gigs = _ootPayPastGigs(), first = gigs.find(function(g){ return !g.paid; });
+  sel.innerHTML = gigs.map(function(g){ return '<option value="' + _r366Esc(g.id) + '">' + _r366Esc(g.venue + ' · ' + _ootPayDateLabel(g.date) + (g.paid ? ' (pay logged)' : '')) + '</option>'; }).join('') +
+    '<option value="">Not on the calendar (dated today)</option>';
+  sel.value = first ? first.id : '';
+  _ootPayPickGig();
+  f.style.display = 'flex'; f.style.flexDirection = 'column';
+}
+function _ootPayPickGig(){
+  var sel = document.getElementById('pgig'), g = _ootPayPastGigs().find(function(x){ return x.id === sel.value; });
+  document.getElementById('pv').value = g ? g.venue : '';
+}
 function adPay(){
   var v=document.getElementById('pv').value.trim(),g=parseFloat(document.getElementById('pg').value)||0,e=parseFloat(document.getElementById('pe').value)||0;
-  if(!v||!g)return;
-  // Local calendar date (r968 used the UTC date, which is tomorrow on US evenings).
-  var p={id:Date.now(),date:_ootLocalDateKey(new Date()),venue:v,gross:g,exp:e};
+  if(!v||!g){ toast(!v ? 'Add the venue' : 'Add the gross pay', {tone:'error'}); return; }
+  var sel = document.getElementById('pgig'), gig = sel && sel.value ? _ootPayPastGigs().find(function(x){ return x.id === sel.value; }) : null;
+  // PAY-GIG: pay is dated with the gig it was for (it used to take today's date, so the gig never showed as paid).
+  // Not on the calendar: the local date (r968 used the UTC date, which is tomorrow on US evenings).
+  var p={id:Date.now(),date:gig ? gig.date : _ootLocalDateKey(new Date()),venue:v,gross:g,exp:e};
+  if(gig) p.gigId = gig.id;
   savePay(p);
   document.getElementById('pf').style.display='none';
   document.getElementById('pv').value='';document.getElementById('pg').value='';document.getElementById('pe').value='';
