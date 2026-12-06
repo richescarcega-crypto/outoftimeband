@@ -53,7 +53,7 @@ each provider's format.
 Everything since `07fc797` on the work branch, built with `production/build-live.mjs`. The changes musicians would see:
 - Song lookup: Add Song, Suggest a Song and Song details offer to fill in a blank length, artist and lyrics page; Songs ⋮
   → Find missing details does up to 25 songs at once. BPM stays typed by hand (GetSongBPM deferred).
-- Home social buttons open the band's page, now larger (50 px), further apart and clear of Change photo; a near miss opens nothing. Back from inside the Facebook or Instagram app is that app's own (SOCIAL-BACK, your decision); the real-iPhone check is still pending.
+- Home social buttons open the band's page, now larger (50 px), further apart and clear of Change photo; a near miss opens nothing. On Android they open the band's page in Chrome, not the Facebook or Instagram app, so one Back returns (SOCIAL-BACK, your choice A; your Galaxy check on staging decides); the real-iPhone check is still pending.
 - One tap on a portrait shows it large; What's New for private bands; Help lessons; "Link this account to …?".
 - "Starting a band is by invitation for now" when an account isn't approved.
 
@@ -125,4 +125,6 @@ Staging is a separate test project with sample bands: nothing there touches the 
    The live key won't work there (it is restricted to the live address); without a staging key, search says it isn't set up
    and pasting a link still works.
 6. Galaxy check: Home → tap Facebook, then Instagram, with your thumb as usual: each opens its band page and the Band Photo
-   editor doesn't open. Then a tap just beside a button: nothing opens. The real-iPhone check stays pending.
+   editor doesn't open. Then a tap just beside a button: nothing opens. Each page should open in Chrome, not the app, and one
+   Back should land on Out of Time's Home (four tries each). Note whether either asks you to sign in or sends you into its
+   app. The real-iPhone check stays pending.
