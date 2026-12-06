@@ -38,11 +38,18 @@ const R968_BAND_IDS = (() => {
 })();
 // YouTube search key (optional, gitignored). The key is visible in the page like any browser key: restrict it in
 // Google Cloud to the YouTube Data API and to the staging address (staging/README.md).
+// The build says whether search is on, and why not, without ever printing the key.
+let YT_NOTE = 'off: no staging/youtube.json (pasting a YouTube link still works; see staging/README.md)';
 const YT_KEY = (() => {
   const p = path.join(__dirname, 'youtube.json');
   if (!fs.existsSync(p)) return '';
-  const k = String(JSON.parse(fs.readFileSync(p, 'utf8')).searchKey || '').trim();
-  return /^[A-Za-z0-9_-]{20,60}$/.test(k) ? k : '';
+  let k = '';
+  try { k = String(JSON.parse(fs.readFileSync(p, 'utf8').replace(/^\uFEFF/, '')).searchKey || '').trim(); }
+  catch (e) { YT_NOTE = 'off: staging/youtube.json isn\'t valid JSON; it should read { "searchKey": "YOUR-KEY" }'; return ''; }
+  if (!k) { YT_NOTE = 'off: staging/youtube.json has no "searchKey"'; return ''; }
+  if (!/^[A-Za-z0-9_-]{20,60}$/.test(k)) { YT_NOTE = 'off: the searchKey in staging/youtube.json doesn\'t look like a Google API key (' + k.length + ' characters; check for spaces, quotes or a partial copy)'; return ''; }
+  YT_NOTE = 'on (key ending …' + k.slice(-4) + '; restrict it to https://oot-staging.web.app/* and YouTube Data API v3)';
+  return k;
 })();
 // GetSongBPM key (optional, gitignored): staging/bpm.json { "apiKey": "…" }. BPM in the song lookup; without it, left blank.
 const BPM_KEY = (() => {
@@ -178,5 +185,6 @@ for (const f of fs.readdirSync(OUT, { recursive: true })) {
   const t = fs.readFileSync(p, 'utf8');
   for (const m of LIVE_MARKERS) if (t.includes(m)) fail(`live marker in ${path.relative(OUT, p)}: ${m}`);
 }
+console.log(`YouTube search: ${YT_NOTE}`);
 console.log(`What's New: ${WHATS_NEW.notes} notes dated ${WHATS_NEW.date}.`);
 console.log(`staging build: ${EMU ? 'emulator check build' : 'project ' + cfg.projectId} → ${path.relative(ROOT, OUT)}/`);

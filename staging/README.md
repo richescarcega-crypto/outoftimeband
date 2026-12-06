@@ -151,6 +151,42 @@ Staging has **no YouTube search key** unless you add one, so Songs → Song sugg
 
 **Keeping the key private (2026-12-06):** never paste the key into a chat, an email, an issue or a commit. It goes only into `staging\youtube.json` on the PC you deploy from (gitignored: `git status` never lists it). To get it there, open the Google Cloud console on the PC, Credentials → the key → **Show key** → copy, and paste it straight into the file in Notepad. If the key is ever exposed somewhere else, delete it in Credentials and make a new one; nothing else needs changing. Use a separate key for live (`production\youtube.json`, restricted to `https://richescarcega-crypto.github.io/*`), so testing on staging never uses up the live app's daily searches. BPM: GetSongBPM is deferred; BPM stays typed by hand and the song lookup says it isn't set up.
 
+## Songs: Find, duration, lyrics and Add (pending; added 2026-12-06)
+
+**Before you start: turn on YouTube search on staging (once).** Without a key, Find accepts only a pasted YouTube link, and typing a song shows "Search isn't set up yet". The steps are in "YouTube search in Song suggestions" above. In short:
+1. Google Cloud console → enable **YouTube Data API v3** → Credentials → **Create credentials → API key**.
+2. Restrict the key: Website restrictions `https://oot-staging.web.app/*`; API restrictions **YouTube Data API v3** only. Use a separate key from live; the live key only works at the GitHub address.
+3. In Notepad, save `staging\youtube.json` containing `{ "searchKey": "PASTE-THE-KEY-HERE" }`. Never paste the key into a chat.
+4. Deploy (commands under "Updating `oot-staging` to a newer build"). The build now prints one line about the key and never prints the key itself:
+   - **`YouTube search: on (key ending …ABCD; …)`**: the key is in the build.
+   - **`YouTube search: off: …`**: the rest of the line says why (no file, not valid JSON, no `searchKey`, or a key with spaces, quotes or a partial copy). Fix the file and deploy again.
+   - If the build says **on** but Find on the phone says the search was refused, the key's website restriction doesn't match `https://oot-staging.web.app/*`, or the API isn't enabled yet. Google can take a few minutes to apply a new key.
+
+**The checks, on the Galaxy, at the staging address (orange STAGING ribbon showing the commit), in a practice band, not the Out of Time band:**
+
+| # | Steps | What you should see | Result |
+|---|---|---|---|
+| S1 | Songs ⋮ → **Add New Song** → FIND THE SONG: `Walk Like an Egyptian Bangles` → **Find** | Several YouTube recordings with their uploader and length; **More results** at the bottom | pending |
+| S2 | Tap the official Bangles recording | It shows under RECORDING. SONG DETAILS fills the title and artist. **Duration** fills with the recording's length (about 3½ minutes) from MusicBrainz; if MusicBrainz doesn't know this exact recording, it says **"· from video"** with the video's length. If a lyrics page is linked, **Lyrics** fills; if there are several, each has **Use this link** | pending |
+| S3 | **Save** → open the song again | Duration and the lyrics link are still there; tapping Lyrics opens the page | pending |
+| S4 | Song details → **Add to setlist** | The drawer names the setlist (or lets you pick one when there are several), with one **Add to setlist** button at the bottom. Try × first: nothing added. Then **Add**: "Added to <setlist> · Set N", and the drawer closes | pending |
+| S5 | Setlists tab | That setlist's playing time went up by the song's length (write down the before and after) | pending |
+| S6 | Songs ⋮ → **Suggest a song** | The form opens with the search box ready. Same search → the same choices → choose → Duration and Lyrics fill the same way → Send | pending |
+| S7 | Songs ⋮ → **Song suggestions (N)** | Opens on Pending with the count; History is one tap away. Accepting the suggestion keeps its duration and lyrics link in Songs | pending |
+| S8 | An older song with a blank Lyrics field → Song details → **Find lyrics** | One page: the link fills, "tap Save to keep it". Several: **Use this link** on each. None: "No lyrics page is linked…" with **Search the web for lyrics** and how to paste the link back | pending |
+| S9 | Add New Song: type your own Duration (e.g. `4:30`) and paste any lyrics link **first**, then Find and choose the recording | Your duration and link stay; Find offers its own values without overwriting yours | pending |
+| S10 | Song details → **Add to rehearsal** | Same drawer: rehearsal name, cue box, one **Add to rehearsal**; ×, Back and tapping outside add nothing | pending |
+| S11 | Mates | **Contacts** has a gold contact-card icon (light and dark modes) | pending |
+| S12 | Calendar, with a gig coming up | A small **→ Next gig · <date>** in the header; from another month, one tap brings back the gig's month with the gig open. It's gone when there's no upcoming gig | pending |
+| S13 | Home → Facebook, then Instagram | Opens in the same tab; **one** Back returns to Home | pending |
+
+**What's real and what isn't checked yet.** Find uses three outside services:
+- **YouTube:** needs the staging key.
+- **MusicBrainz** (recording length, song facts): no key.
+- **Wikidata** (the Genius lyrics page linked to the song): no key.
+
+The tests stand in for all three with fictional answers, and the build machine can't reach MusicBrainz or Wikidata. So S2, S6 and S8 on your phone are the first real check of what those two return for this song. BPM (GetSongBPM) is still deferred: BPM stays typed by hand.
+
 ## Updating `oot-staging` to a newer build
 
 On the computer you deploy from, in the repository folder:
