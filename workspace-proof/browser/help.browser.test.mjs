@@ -105,10 +105,10 @@ test('HELP1 Help & tutorials: the overview first, then the band leader\'s lesson
   // Gigs, rehearsals & calendars → Book or change a gig, Find a rehearsal date everyone can make.
   await page.locator('#oot-help .hlp-topic', { hasText: 'Gigs, rehearsals & calendars' }).locator('.hlp-tbtn').click();
   assert.deepEqual(await page.$$eval('#oot-help .hlp-panel:not([hidden]) .hlp-item b', (bs) => bs.map((b) => b.textContent)), ['Book or change a gig', 'Find a rehearsal date everyone can make']);
-  // Chat, flyers & sharing → Make and share a gig flyer.
+  // Chat, flyers & sharing → Band chat and direct messages, Make and share a gig flyer.
   await page.locator('#oot-help .hlp-topic', { hasText: 'Gigs, rehearsals & calendars' }).locator('.hlp-tbtn').click();
   await page.locator('#oot-help .hlp-topic', { hasText: 'Chat, flyers & sharing' }).locator('.hlp-tbtn').click();
-  assert.deepEqual(await page.$$eval('#oot-help .hlp-panel:not([hidden]) .hlp-item b', (bs) => bs.map((b) => b.textContent)), ['Make and share a gig flyer']);
+  assert.deepEqual(await page.$$eval('#oot-help .hlp-panel:not([hidden]) .hlp-item b', (bs) => bs.map((b) => b.textContent)), ['Band chat and direct messages', 'Make and share a gig flyer']);
   await page.click('#oot-help .hlp-close');
   await page.waitForSelector('#oot-help', { state: 'detached' });
 

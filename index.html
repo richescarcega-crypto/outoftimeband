@@ -20774,14 +20774,16 @@ function appConfirm(opts){
     var iconWrap = document.getElementById('app-confirm-icon');
     if(!ov || !okBtn || !cancelBtn) { resolve(window.confirm(opts.message || 'Are you sure?')); return; }
 
-    var isDestructive = opts.destructive !== false; // default true
-    if(iconWrap) iconWrap.style.display = opts.icon === false ? 'none' : 'flex';
+    // infoOnly: something to read (Read by), not a decision: one OK button, no icon, no Cancel.
+    var isDestructive = opts.infoOnly ? false : opts.destructive !== false; // default true
+    if(iconWrap) iconWrap.style.display = (opts.icon === false || opts.infoOnly) ? 'none' : 'flex';
     titleEl.textContent = opts.title || 'Confirm';
     if(opts.allowHtml){ msgEl.innerHTML = opts.message || 'Are you sure?'; } else { msgEl.textContent = opts.message || 'Are you sure?'; };
     // Multi-line plain messages (rehearsal edit/confirm summaries) keep their line breaks.
     msgEl.style.whiteSpace = (!opts.allowHtml && String(opts.message || '').indexOf('\n') >= 0) ? 'pre-line' : '';
-    okBtn.textContent = opts.okLabel || (isDestructive ? 'DELETE' : 'CONFIRM');
+    okBtn.textContent = opts.okLabel || (opts.infoOnly ? 'OK' : (isDestructive ? 'DELETE' : 'CONFIRM'));
     cancelBtn.textContent = opts.cancelLabel || 'CANCEL';
+    cancelBtn.style.display = opts.infoOnly ? 'none' : '';
     if(isDestructive){
       okBtn.style.background = '#ff4757';
       okBtn.style.borderColor = '#ff4757';
@@ -21368,7 +21370,7 @@ function confirmSignOut(){
   appConfirm({
     title: 'Sign out?',
     message: 'You\'ll be returned to the WHO ARE YOU? screen and need to pick your name again. Your band data is unaffected — this only signs out this device.',
-    allowHtml: false
+    allowHtml: false, okLabel: 'SIGN OUT', destructive: false
   }).then(function(ok){
     if(!ok) return;
     try {
@@ -21416,7 +21418,7 @@ function renderPrivacySettings(){
       appConfirm({
         title: 'Restore all hidden messages?',
         message: 'All <b>'+hiddenCount+'</b> chat message'+(hiddenCount===1?'':'s')+' you\'ve hidden on this device will become visible again. This only affects your view.',
-        allowHtml: true
+        allowHtml: true, okLabel: 'RESTORE ALL', destructive: false
       }).then(function(ok){
         if(!ok) return;
         _hiddenMsgs = {};
@@ -29247,7 +29249,7 @@ function showEmojiPicker(msgId){
       picker.remove();
       appConfirm({
         title: 'Hide this message?',
-        message: 'It will be removed from your view only. Other band members will still see it.'
+        message: 'It will be removed from your view only. Other band members will still see it.', okLabel: 'HIDE'
       }).then(function(ok){
         if(!ok) return;
         _hideMsgForMe(msgId);
@@ -46299,7 +46301,7 @@ document.addEventListener('click', function(ev){
   if(noAccount.length) msg += (msg ? '<br><br>' : '') + '<span style="color:#8aa8d6;font-size:12px;">Sample mates have no account and don\'t read chat: ' + noAccount.join(', ') + '</span>';
   if(!msg) msg = 'No data yet.';
   if(typeof appConfirm === 'function'){
-    appConfirm({title:'Read by', message:msg, allowHtml:true}).catch(function(){});
+    appConfirm({title:'Read by', message:msg, allowHtml:true, infoOnly:true}).catch(function(){});
   }
 }, false);
 
@@ -47726,7 +47728,7 @@ function rBand() {
         }
         appConfirm({
           title: 'Remove ' + mem.name + '?',
-          message: 'They\'ll come off the roster shown in the app. Their messages and contributions stay.'
+          message: 'They\'ll come off the roster shown in the app. Their messages and contributions stay.', okLabel: 'REMOVE'
         }).then(function(ok){
           if(ok){
             deleteMember(mem.id, mem.name);
@@ -48309,7 +48311,7 @@ function renderAnnouncementsList(){
           appConfirm({
             title: 'Hide this announcement?',
             message: 'Posted by <b>'+authorName+'</b>. It will be hidden from <b>your view only</b> — other band members will still see it. You can restore it from the DISMISSED tab.',
-            allowHtml: true
+            allowHtml: true, okLabel: 'HIDE'
           }).then(function(ok){
             if(ok) _dismissAnnouncement(aid);
           });
@@ -49770,7 +49772,7 @@ var OOT_TUTORIALS = {
       { id: 'gig-day', title: 'It\'s gig day — what do I open?' }
     ] },
     { id: 'share', title: 'Chat, flyers & sharing', lessons: [
-      { id: 'chat', title: 'Band chat and direct messages' },
+      { id: 'chat', title: 'Band chat and direct messages', file: 'tutorials/chat' },
       { id: 'sharing', title: 'How sharing works', next: 'outside' },
       { id: 'flyer', title: 'Make and share a gig flyer', file: 'tutorials/gig-flyer' },
       { id: 'outside', title: 'Send something outside the app' }
