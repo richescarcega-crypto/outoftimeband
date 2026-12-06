@@ -60,22 +60,52 @@ test('NG1 Calendar header: "Next gig · <date>" jumps the calendar to the next g
   await J.openTab(p, 'cal', '#sc-cal .dc');
   assert.ok(!(await p.isVisible('#cal-next-gig-widget')), 'hidden when there is no upcoming gig');
 
+  assert.ok(!(await p.isVisible('#cal-next-rehearsal')), 'hidden when there is no booked rehearsal');
+  await J.addRehearsal(p, { months: 1, day: 8, title: 'Thursday run-through', loc: 'Practice room' });
+  await J.closeOverlays(p);
+  await p.waitForSelector('#cal-next-rehearsal:visible');
+  assert.ok(!(await p.isVisible('#cal-next-gig-widget')), 'a rehearsal can appear on its own');
+
   // A gig next month on the 12th.
   await J.addGig(p, { months: 1, day: 12, name: 'Pier Street Social', venue: 'Pier Street Hall', settime: '8:00 PM' });
   await J.closeOverlays(p);
-  const want = await p.evaluate(() => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + 1); d.setDate(12); return { label: 'Next gig · ' + d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), ym: d.getFullYear() * 12 + d.getMonth() }; });
+  const want = await p.evaluate(() => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + 1); d.setDate(12); return { label: 'Next gig ' + d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), ym: d.getFullYear() * 12 + d.getMonth() }; });
   await J.openTab(p, 'cal', '#sc-cal .dc');
   await p.waitForSelector('#cal-next-gig-widget:visible');
-  assert.equal((await p.innerText('#cal-next-gig-widget')).trim(), want.label, 'compact, with the real date');
-  const h = (await p.locator('#cal-next-gig-widget').boundingBox()).height;
-  assert.ok(h >= 40 && h <= 48, 'compact and tappable: ' + h + ' px tall');
-
+  assert.equal((await p.innerText('#cal-next-gig-widget')).trim().replace(/\s+/g, ' '), want.label, 'compact, with the real date');
   for (const mode of ['dark', 'light']) {
     await setLight(p, mode === 'light');
     await J.openTab(p, 'cal', '#sc-cal .dc');
     // Looking four months ahead, then one tap: back to the gig's month, the gig open.
     await J.toMonth(p, 5);
     await p.waitForSelector('#cal-next-gig-widget:visible');
+    for (const width of [320, 360, 412]) {
+      await p.setViewportSize({ width, height: GALAXY.viewport.height });
+      const hero = await p.locator('#calendar-hero').boundingBox();
+      const ticket = await p.locator('#cal-next-gig-widget').boundingBox();
+      const title = await p.locator('#calendar-hero .oot-hero-title').boundingBox();
+      assert.ok(Math.abs(hero.x + hero.width - ticket.x - ticket.width) < 16, 'Next gig sits at the right edge');
+      assert.ok(ticket.y <= title.y + title.height && title.y <= ticket.y + ticket.height, 'beside the title');
+      const clearsControls = await p.locator('#cal-next-gig-widget').evaluate(btn => {
+        const t = btn.getBoundingClientRect();
+        const text = document.createRange();
+        text.selectNodeContents(document.querySelector('#calendar-hero .oot-hero-title'));
+        return text.getBoundingClientRect().right < t.left &&
+          ['calendar-hero-today', 'calendar-hero-menu-btn'].every(id => document.getElementById(id).getBoundingClientRect().top >= t.bottom);
+      });
+      assert.ok(clearsControls, 'title, Today, and Calendar key clear the shortcut at ' + width);
+      for (const selector of ['#cal-next-gig-widget', '#cal-next-rehearsal']) {
+        const size = await p.locator(selector).evaluate(btn => {
+          const r = btn.getBoundingClientRect(), x = r.left + r.width / 2;
+          const label = btn.querySelector('.cal-next-gig-venue');
+          const hit = y => document.elementFromPoint(x, y)?.closest('button') === btn;
+          return { height: r.height, width: r.width, labelFits: label.scrollWidth <= label.clientWidth,
+            hitAbove: hit(r.top - 9.5), hitBelow: hit(r.bottom + 9.5), hitGap: hit(r.bottom + 12.5) };
+        });
+        assert.ok(size.width === 84 && size.height === 24 && size.labelFits, selector + ' fits at ' + width + ': ' + JSON.stringify(size));
+        assert.ok(size.hitAbove && size.hitBelow && !size.hitGap, 'distinct touch areas for ' + selector + ' ' + JSON.stringify(size));
+      }
+    }
     const hero = await p.locator('#calendar-hero').boundingBox();
     await shot(p, `ng1-calendar-header-${mode}`, { x: 0, y: Math.max(0, hero.y - 50), width: 412, height: Math.min(380, hero.height + 140) });
     await p.click('#cal-next-gig-widget');
@@ -85,15 +115,25 @@ test('NG1 Calendar header: "Next gig · <date>" jumps the calendar to the next g
     await shot(p, `ng1-after-tap-${mode}`);
     await p.evaluate(() => { try { closeDayDrawer(); } catch (e) {} });
 
-    // Mates → Contacts: a contact-card icon (a drawn mask), not the ☎ character.
+    await J.toMonth(p, 5);
+    await p.tap('#cal-next-rehearsal');
+    await p.waitForFunction((ym) => CY * 12 + CM === ym, want.ym);
+    await p.waitForSelector('#cal-drawer .cal-event-detail-card', {state:'visible'});
+    assert.match(await p.innerText('#cal-drawer'), /Thursday run-through/);
+    await p.evaluate(() => closeDayDrawer());
+
+    // The contact directory uses a profile with a conversation bubble.
     await J.openTab(p, 'band', '#contacts-pill');
-    const icon = await p.evaluate(() => { const s = getComputedStyle(document.querySelector('#contacts-pill .contact-icon-img'), '::after'); return { content: s.content, mask: (s.maskImage || s.webkitMaskImage || ''), color: s.backgroundColor }; });
-    assert.ok(!/☎/.test(icon.content), 'no telephone');
-    assert.match(icon.mask, /svg/, 'the contact card is drawn');
-    assert.equal(icon.color, mode === 'dark' ? 'rgb(245, 197, 24)' : 'rgb(154, 116, 0)', 'the controls\' gold');
+    assert.ok(await p.locator('#contacts-pill .contacts-symbol').isVisible());
+    assert.ok(!(await p.isVisible('#contacts-pill .contact-icon-img img')));
     assert.match(await p.innerText('#contacts-pill'), /CONTACTS/);
     const pill = await p.locator('#contacts-pill').boundingBox();
     await shot(p, `ng1-contacts-${mode}`, { x: 0, y: Math.max(0, pill.y - 20), width: 412, height: pill.height + 40 });
+    const contacts = p.locator('#contacts-pill');
+    if (await contacts.getAttribute('aria-expanded') === 'true') await contacts.click();
+    await contacts.tap();
+    await p.waitForSelector('#contacts-list', {state:'visible'});
+    assert.equal(await contacts.getAttribute('aria-expanded'), 'true');
   }
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient|ERR_ABORTED/i.test(e)), [], 'no page errors');
   await pat.ctx.close();

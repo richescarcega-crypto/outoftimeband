@@ -115,7 +115,7 @@ test('TUT-J Got an invite? Join your band: Ed opens his link, makes an account, 
   // The header's "Next gig · <date>" (NEXTGIG-PILL) is how a musician who just joined finds the show: one tap opens it.
   await p.waitForSelector('#cal-next-gig-widget:visible', { timeout: 15000 });
   // The words say "Next gig"; the control adds the real date ("Next gig · Dec 18"), so they're checked here, not quoted.
-  assert.match((await p.innerText('#cal-next-gig-widget')).trim(), /^Next gig · [A-Z][a-z]{2} \d{1,2}$/);
+  assert.match((await p.innerText('#cal-next-gig-widget')).trim(), /^Next gig\s+[A-Z][a-z]{2} \d{1,2}$/);
   await R.tap(ed, '#cal-next-gig-widget', null, 0.5);
   await p.waitForFunction((n) => (document.getElementById('cal-drawer') || {}).innerText?.includes(n), GIG, { timeout: 15000 });
   await R.show(ed, p.locator('#cal-drawer').getByText(GIG).first(), 0.9);

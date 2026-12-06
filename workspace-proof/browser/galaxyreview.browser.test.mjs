@@ -203,7 +203,7 @@ test('GR1 Galaxy review: Quick Paste preview, Add Song → Find, needs-setlist r
   // ── 6. Month: a compact "Next gig · <date>" action (NEXTGIG-PILL), not in Agenda. ──
   await J.openTab(page, 'cal', '#calendar-hero');
   if (await page.locator('#cal-viewseg button[data-v="month"][aria-pressed="false"]').count()) await page.click('#cal-viewseg button[data-v="month"]');
-  assert.match(flat(await page.innerText('#cal-next-gig-widget')), /^Next gig · [A-Z][a-z]{2} \d{1,2}$/);   // NEXTGIG-PILL
+  assert.match(flat(await page.innerText('#cal-next-gig-widget')), /^Next gig\s+[A-Z][a-z]{2} \d{1,2}$/);   // NEXTGIG-PILL
   await page.click('#cal-viewseg button[data-v="agenda"]');
   await page.waitForSelector('#cal-agenda .ag-list');
   assert.ok(!(await page.isVisible('#cal-next-gig-widget')), 'not repeated in Agenda');
