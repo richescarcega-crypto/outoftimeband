@@ -149,6 +149,8 @@ Staging has **no YouTube search key** unless you add one, so Songs → Song sugg
 3. Copy `staging/youtube.example.json` to `staging/youtube.json` and paste the key (the file is gitignored).
 4. Redeploy staging. The key ends up in the page, like the Firebase key; the restrictions are what protect it.
 
+**Keeping the key private (2026-12-06):** never paste the key into a chat, an email, an issue or a commit. It goes only into `staging\youtube.json` on the PC you deploy from (gitignored: `git status` never lists it). To get it there, open the Google Cloud console on the PC, Credentials → the key → **Show key** → copy, and paste it straight into the file in Notepad. If the key is ever exposed somewhere else, delete it in Credentials and make a new one; nothing else needs changing. Use a separate key for live (`production\youtube.json`, restricted to `https://richescarcega-crypto.github.io/*`), so testing on staging never uses up the live app's daily searches. BPM: GetSongBPM is deferred; BPM stays typed by hand and the song lookup says it isn't set up.
+
 ## Updating `oot-staging` to a newer build
 
 On the computer you deploy from, in the repository folder:

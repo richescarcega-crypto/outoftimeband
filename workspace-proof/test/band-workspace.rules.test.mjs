@@ -1369,6 +1369,27 @@ describe('R20 song suggestions, votes and announcements', () => {
     await assertFails(dbAs(A).doc(P(NEON, 'suggestions/d6')).set({ ...sug(A), src: { owner: 'x' } }), 'sources only for the details');
     await assertFails(dbAs(A).doc(P(NEON, 'suggestions/d7')).set({ ...sug(A), extra: 1 }), 'nothing else');
   });
+  test('R20.6 who may do what with a suggestion\'s details: a musician and a leader send them; a guest and another band\'s leader can\'t send or read them; nobody edits them afterwards; a leader still accepts', async () => {
+    const det = { dur: '3:24', bpm: 103, lyrics: 'https://lyrics.example.test/walk-like-an-egyptian', ytLen: '3:31', src: { dur: 'MusicBrainz', bpm: 'GetSongBPM' } };
+    await assertSucceeds(dbAs(A).doc(P(NEON, 'suggestions/w1')).set({ ...sug(A), ...det }), 'an ordinary musician');
+    await assertSucceeds(dbAs(OWNER).doc(P(NEON, 'suggestions/w2')).set({ ...sug(OWNER), ...det }), 'the band leader');
+    await assertFails(dbAs(GUEST).doc(P(NEON, 'suggestions/w3')).set({ ...sug(GUEST), ...det }), 'a guest (substitute)');
+    await assertFails(dbAs(MEMBERS.vsOwner).doc(P(NEON, 'suggestions/w4')).set({ ...sug(MEMBERS.vsOwner), ...det }), 'another band\'s leader');
+    await assertFails(dbAs(MEMBERS.vsOwner).doc(P(NEON, 'suggestions/w1')).get(), 'another band\'s leader can\'t read it');
+    await assertSucceeds(dbAs(B).doc(P(NEON, 'suggestions/w1')).get(), 'a bandmate reads it');
+    await assertFails(dbAs(A).doc(P(NEON, 'suggestions/w1')).update({ dur: '9:99' }), 'the suggester can\'t change the details afterwards');
+    await assertFails(dbAs(OWNER).doc(P(NEON, 'suggestions/w1')).update({ bpm: 140 }), 'nor can a leader');
+    await assertSucceeds(dbAs(B).doc(P(NEON, 'suggestions/w1')).update({ yes: [A.memberId, B.memberId], no: [] }), 'votes work as before');
+    const db = dbAs(OWNER); const b = db.batch();
+    b.set(db.doc(P(NEON, 'library/sug-w1')), { id: 'sug-w1', title: 'Harbor Moon', dur: '3:24', bpm: 103 });
+    b.set(db.doc(P(NEON, 'songdetails/sug-w1')), { dur: '3:24', bpm: 103, lyrics: det.lyrics, ytLen: '3:31', sources: det.src });
+    b.update(db.doc(P(NEON, 'suggestions/w1')), { status: 'accepted', songId: 'sug-w1', decidedBy: OWNER.memberId, decidedAt: 2 });
+    await assertSucceeds(b.commit(), 'a leader accepts it into Songs with its details');
+    const m = dbAs(A); const b2 = m.batch();
+    b2.set(m.doc(P(NEON, 'library/sug-w2')), { id: 'sug-w2', title: 'Harbor Moon' });
+    b2.update(m.doc(P(NEON, 'suggestions/w2')), { status: 'accepted', songId: 'sug-w2', decidedBy: A.memberId, decidedAt: 2 });
+    await assertFails(b2.commit(), 'a musician can\'t accept');
+  });
   test('R20.4 announcements: leaders post; each musician dismisses only for themselves; leaders take one down', async () => {
     const ann = { text: 'New merch shirts arrive next week', by: OWNER.memberId, byName: OWNER.displayName, createdAt: 1, dismissedBy: [], active: true };
     await assertFails(dbAs(A).doc(P(NEON, 'announcements/a1')).set({ ...ann, by: A.memberId }), 'musicians don\'t post');
