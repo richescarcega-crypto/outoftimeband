@@ -102,9 +102,9 @@ test('HELP1 Help & tutorials: the overview first, then the band leader\'s lesson
   assert.match(await page.evaluate(() => document.querySelector('#oot-help video').textTracks[0].cues[0].text), /Adding a song\? Let the app find the details/);
   await page.click('#oot-help .hlp-back');
   await page.waitForSelector('#oot-help .hlp-list:not([hidden])');
-  // Gigs, rehearsals & calendars → Book or change a gig.
+  // Gigs, rehearsals & calendars → Book or change a gig, Find a rehearsal date everyone can make.
   await page.locator('#oot-help .hlp-topic', { hasText: 'Gigs, rehearsals & calendars' }).locator('.hlp-tbtn').click();
-  assert.deepEqual(await page.$$eval('#oot-help .hlp-panel:not([hidden]) .hlp-item b', (bs) => bs.map((b) => b.textContent)), ['Book or change a gig']);
+  assert.deepEqual(await page.$$eval('#oot-help .hlp-panel:not([hidden]) .hlp-item b', (bs) => bs.map((b) => b.textContent)), ['Book or change a gig', 'Find a rehearsal date everyone can make']);
   await page.click('#oot-help .hlp-close');
   await page.waitForSelector('#oot-help', { state: 'detached' });
 

@@ -14110,20 +14110,21 @@ body.light #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-widget{
 }
 #home-proposal-micro-cue{
   position:absolute;
-  right:12px;
-  top:42px;
-  z-index:8;
+  right:0;
+  top:28px;
+  z-index:60;   /* above #home-header-row (z-index 58), which otherwise took the tap */
+  min-height:40px;
   border:0;
   background:transparent;
   color:#cddcff;
   font-family:"Exo 2",sans-serif;
-  font-size:10px;
+  font-size:12px;
   font-weight:700;
   letter-spacing:.25px;
   display:inline-flex;
   align-items:center;
-  gap:5px;
-  padding:0;
+  gap:6px;
+  padding:10px 12px;   /* a thumb-sized target around the words */
   cursor:pointer;
   text-shadow:0 1px 4px rgba(0,0,0,.65);
   touch-action:manipulation;
@@ -25898,7 +25899,7 @@ function _ootConfirmDeleteEvent(e, after){
     // A deleted rehearsal otherwise vanishes silently: offer the band chat line, as a moved one does.
     if(kind === 'rehearsal' && _ootIsBandMode() && _ootIsBandAdmin()){
       var ag = typeof _getAgenda === 'function' ? _getAgenda(e.id) : {};
-      var what = (e.title || 'Rehearsal') + ', ' + _ootNoticeDate(e.date) + (ag.startTime ? ' ' + ag.startTime : '') + (e.note ? ' · ' + e.note : '');
+      var what = (e.title || 'Rehearsal') + ', ' + _ootNoticeDate(e.date) + (ag.startTime ? ' ' + _ootClock(ag.startTime) : '') + (e.note ? ' · ' + e.note : '');
       setTimeout(function(){
         appConfirm({ title: 'Tell the band?', message: 'Post in band chat:\n🚫 Rehearsal canceled — ' + what, okLabel: 'POST IN BAND CHAT', cancelLabel: 'NOT NOW', destructive: false }).then(function(tell){
           if(!tell) return;
@@ -25914,7 +25915,7 @@ function _ootShareEvent(e){
   var det = gigDetails[String(e.id)] || {};
   var times = [];
   if(e.type === 'gig'){ if(det.loadin) times.push('Load-in ' + det.loadin); if(det.sc) times.push('Sound check ' + det.sc); if(det.settime) times.push('Show ' + det.settime); }
-  else if(e.startTime){ times.push(e.startTime + (e.endTime ? ' – ' + e.endTime : '')); }
+  else if(e.startTime){ times.push(_ootClock(e.startTime) + (e.endTime ? ' – ' + _ootClock(e.endTime) : '')); }
   var place = e.type === 'gig' ? det.venue : e.note;
   var text = (e.title || '') + ' · ' + _ootEventWhen(e) + (place ? ' · ' + place : '') + (times.length ? '\n' + times.join(' · ') : '');
   if(navigator.share){ _ootShareSheetOpen(); navigator.share({ title: e.title || 'Event', text: text }).then(_ootShareSheetClosed, _ootShareSheetClosed); return; }
@@ -26525,7 +26526,14 @@ var _ootTonightIdx = 0;
 var _ootHomeDay = null;
 var _ootReturnBand = null;   // { bandId, name }: where closing another band's show goes back to
 /** A saved show/load-in time ("7:30 PM") on a date, as a Date; null when there is none. */
+/** "19:00" (a confirmed rehearsal keeps its proposal's 24-hour times) → "7:00 PM"; "7:00 PM" stays as it is. */
+function _ootClock(t){
+  var m = String(t || '').trim().match(/^(\d{1,2}):(\d{2})$/); if(!m) return String(t || '');
+  var h = Number(m[1]); if(h > 23) return String(t);
+  return (h % 12 === 0 ? 12 : h % 12) + ':' + m[2] + ' ' + (h >= 12 ? 'PM' : 'AM');
+}
 function _ootTimeOn(dateStr, t){
+  t = _ootClock(t);
   var m = String(t || '').match(/(\d{1,2}):(\d{2})\s*([AP]M)/i); if(!m) return null;
   var d = new Date(String(dateStr) + 'T00:00:00'); if(isNaN(d.getTime())) return null;
   d.setHours(Number(m[1]) % 12 + (/p/i.test(m[3]) ? 12 : 0), Number(m[2]), 0, 0);
@@ -26579,7 +26587,7 @@ function _ootTwinItem(e){
   var gig = e.type === 'gig';
   var d = gig ? (gigDetails[String(e.id)] || {}) : {};
   var ag = !gig && typeof _getAgenda === 'function' ? _getAgenda(e.id) : {};
-  var arrive = gig ? (d.loadin ? 'Load-in ' + d.loadin : (d.settime ? 'Show ' + d.settime : 'Time TBD')) : (ag.startTime ? ag.startTime + (ag.endTime ? '–' + ag.endTime : '') : 'Time TBD');
+  var arrive = gig ? (d.loadin ? 'Load-in ' + d.loadin : (d.settime ? 'Show ' + d.settime : 'Time TBD')) : (ag.startTime ? _ootClock(ag.startTime) + (ag.endTime ? '–' + _ootClock(ag.endTime) : '') : 'Time TBD');
   var startT = gig ? (d.loadin || d.sc || d.settime) : ag.startTime;
   var end = !gig && ag.endTime ? _ootTimeOn(e.date, ag.endTime) : null;
   if(end && ag.startTime){ var st = _ootTimeOn(e.date, ag.startTime); if(st && end <= st) end = new Date(end.getTime() + 864e5); }
@@ -28663,6 +28671,13 @@ function _hideCalendarProposalCueWhileWorkspaceOpen(){
 }
 
 function _openPendingProposalCue(){
+  // A band's proposals live in Calendar ⋮ → Rehearsal proposals: open the one waiting for my vote (or the list, if
+  // several), as Calendar's "Vote needed" does. The page's old proposals card isn't on the Calendar any more.
+  if(typeof _ootIsBandMode === 'function' && _ootIsBandMode() && typeof _ootTapPropAction === 'function'){
+    _gotoTab('cal');
+    setTimeout(function(){ try { _ootTapPropAction(); } catch(e){} }, 80);
+    return;
+  }
   try{
     if(typeof cardStates !== 'undefined') cardStates['proposals-list'] = false;
     _calendarSkipTopResetOnce = true;
@@ -28710,7 +28725,7 @@ function _legacyRenderPendingProposalCue(ids){
         cue.onclick = function(ev){ if(ev) ev.stopPropagation(); _openPendingProposalCue(); };
         hero.appendChild(cue);
       }
-      cue.innerHTML = '<span class="home-proposal-dot"></span><span>' + count + ' rehearsal response needed</span>';
+      cue.innerHTML = '<span class="home-proposal-dot"></span><span>' + count + ' rehearsal response' + (count === 1 ? '' : 's') + ' needed</span>';
       cue.style.display = 'inline-flex';
     }else if(cue){
       cue.style.display = 'none';
@@ -30821,7 +30836,7 @@ function rProposals(){
     var sender = gM(p.proposedBy);
     var byLine = '<span style="font-size:11px;color:#8aa8d6;">Proposed by ' + (sender.name || '').split(' ')[0] + '</span>';
     var dateLine = _propPrettyDate(p.date);
-    if(p.startTime) dateLine += ' · ' + p.startTime + (p.endTime ? '–' + p.endTime : '');
+    if(p.startTime) dateLine += ' · ' + _ootClock(p.startTime) + (p.endTime ? '–' + _ootClock(p.endTime) : '');
     var locLine = p.location ? '<div style="font-size:12px;color:#c5cee0;margin-top:3px;">'+p.location+'</div>' : '';
     var noteLine = p.note ? '<div style="font-size:11px;color:#8aa8d6;margin-top:2px;font-style:italic;">'+p.note+'</div>' : '';
     var statusBadge = '';
@@ -31548,7 +31563,8 @@ function _ootRehOpenForm(id, opts){
   if(!id && !st.canPropose()){ toast('Only band members can propose rehearsals.', {tone:'error'}); return; }
   var d0 = new Date(); d0.setDate(d0.getDate() + 3);
   _ootRehFormDraft = p ? { id: p.id, title: p.title || '', location: p.location || '', notes: p.notes || '', options: (p.options || []).map(function(o){ return { id: o.id, date: o.date, startTime: o.startTime || '', endTime: o.endTime || '' }; }) }
-    : { id: null, title: 'Rehearsal', location: '', notes: '', options: [{ date: (opts && opts.date) || _ootLocalDateKey(d0), startTime: '19:00', endTime: '21:00' }] };
+    : { id: null, title: '', location: '', notes: '',   // 'Rehearsal' is the placeholder (typed names used to land in front of it)
+      options: [{ date: (opts && opts.date) || _ootLocalDateKey(d0), startTime: '19:00', endTime: '21:00' }] };
   function render(){
     _ootRehSheet(p ? 'EDIT PROPOSAL' : 'PROPOSE REHEARSAL', function(box){
       var f = _ootRehFormDraft;
@@ -31639,7 +31655,7 @@ function _ootRehSubmitForm(btn){
   var f = _ootRehFormDraft;
   if(!f) return;
   var st = _ootRehStore();
-  var fields = { title: f.title, location: f.location, notes: f.notes, options: f.options.map(function(o){ return { id: o.id, date: o.date, startTime: o.startTime, endTime: o.endTime }; }) };
+  var fields = { title: String(f.title || '').trim() || 'Rehearsal', location: f.location, notes: f.notes, options: f.options.map(function(o){ return { id: o.id, date: o.date, startTime: o.startTime, endTime: o.endTime }; }) };
   if(!f.id){
     btn.disabled = true;
     st.create(fields, _ootRehVoterIds()).then(function(){
@@ -34099,7 +34115,7 @@ function _ootLoadTonight(){
     _ootTonight.at = Date.now(); _ootTonight.loading = false; _ootRenderTonight();
   }, function(){ _ootTonight.loading = false; });
 }
-function _ootTimeMin(t){ var m = String(t || '').match(/(\d{1,2}):(\d{2})\s*([AP]M)/i); if(!m) return 9999; var h = Number(m[1]) % 12 + (/p/i.test(m[3]) ? 12 : 0); return h * 60 + Number(m[2]); }
+function _ootTimeMin(t){ t = typeof _ootClock === 'function' ? _ootClock(t) : t; var m = String(t || '').match(/(\d{1,2}):(\d{2})\s*([AP]M)/i); if(!m) return 9999; var h = Number(m[1]) % 12 + (/p/i.test(m[3]) ? 12 : 0); return h * 60 + Number(m[2]); }
 /** Home: "Open tonight's show" — one show opens it; two show both with band and times so I choose. */
 function _ootRenderTonight(){
   if(!_ootIsBandMode()) return;
@@ -39799,7 +39815,7 @@ function _ootAgendaRows(){
     var ag = type === 'blackout' ? e : {};
     rows.push({ id: String(e.id != null ? e.id : e._customSourceId), date: e.date, kind: type, title: e.title || (type === 'blackout' ? 'Unavailable' : 'Event'),
       sub: it ? it.venue : (type === 'blackout' ? (typeof _ootRehName === 'function' && e.memberId ? _ootRehName(e.memberId) : (e.note || '')) : (e.note || '')),
-      time: it ? it.arrive : (ag.startTime ? ag.startTime + (ag.endTime ? '–' + ag.endTime : '') : 'All day'), min: it ? it.startMin : _ootTimeMin(ag.startTime || ''),
+      time: it ? it.arrive : (ag.startTime ? _ootClock(ag.startTime) + (ag.endTime ? '–' + _ootClock(ag.endTime) : '') : 'All day'), min: it ? it.startMin : _ootTimeMin(ag.startTime || ''),
       canceled: !!(it && it.canceled),
       open: type === 'custom' ? function(){ openImportantDateModal(e._customSourceId); } : function(){ editEv(e.id); } });
   };
@@ -40523,7 +40539,7 @@ function showDayOptions(day, de){
       var ag = _getAgenda(e.id);
       var parts = [];
       if(ag.startTime){
-        parts.push(ag.endTime ? (ag.startTime + ' – ' + ag.endTime) : ag.startTime);
+        parts.push(ag.endTime ? (_ootClock(ag.startTime) + ' – ' + _ootClock(ag.endTime)) : _ootClock(ag.startTime));
       }
       if(ag.focus) parts.push(ag.focus);
       detailLine = parts.join(' · ');
@@ -49747,8 +49763,7 @@ var OOT_TUTORIALS = {
     ] },
     { id: 'gigs', title: 'Gigs, rehearsals & calendars', lessons: [
       { id: 'book-gig', title: 'Book or change a gig', file: 'tutorials/book-gig' },
-      { id: 'propose-rehearsal', title: 'Propose a rehearsal', next: 'availability' },
-      { id: 'availability', title: 'Answer with your availability' },
+      { id: 'propose-rehearsal', title: 'Find a rehearsal date everyone can make', file: 'tutorials/propose-rehearsal' },   // proposing and answering, one lesson
       { id: 'outside-calendar', title: 'Use an outside calendar' },
       { id: 'gig-day', title: 'It\'s gig day — what do I open?' }
     ] },
