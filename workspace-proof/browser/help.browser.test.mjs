@@ -92,7 +92,7 @@ test('HELP1 Help & tutorials: the overview first, then the band leader\'s lesson
   await page.waitForSelector('#oot-help .hlp-list:not([hidden])');
   // Songs & setlists → its recorded lessons; Find the right recording and lyrics plays with its own captions.
   await page.locator('#oot-help .hlp-topic', { hasText: 'Songs & setlists' }).locator('.hlp-tbtn').click();
-  assert.deepEqual(await page.$$eval('#oot-help .hlp-panel:not([hidden]) .hlp-item b', (bs) => bs.map((b) => b.textContent)), ['Propose a song', 'Find the right recording and lyrics', 'Build a timed setlist'], 'only the recorded lessons are listed');
+  assert.deepEqual(await page.$$eval('#oot-help .hlp-panel:not([hidden]) .hlp-item b', (bs) => bs.map((b) => b.textContent)), ['Propose a song', 'Find the right recording and lyrics', 'Build a timed setlist', 'Share your setlist'], 'only the recorded lessons are listed');
   await page.locator('#oot-help .hlp-panel:not([hidden]) .hlp-item', { hasText: 'Find the right recording and lyrics' }).click();
   await page.waitForSelector('#oot-help .hlp-player:not([hidden]) video');
   assert.equal(await page.innerText('#oot-help .hlp-ptitle'), 'Find the right recording and lyrics');
@@ -102,16 +102,16 @@ test('HELP1 Help & tutorials: the overview first, then the band leader\'s lesson
   assert.match(await page.evaluate(() => document.querySelector('#oot-help video').textTracks[0].cues[0].text), /Adding a song\? Let the app find the details/);
   await page.click('#oot-help .hlp-back');
   await page.waitForSelector('#oot-help .hlp-list:not([hidden])');
-  // Gigs, rehearsals & calendars → Book or change a gig, Find a rehearsal date everyone can make.
+  // Gigs, rehearsals & calendars → Book or change a gig, Find a rehearsal date everyone can make, It's gig day.
   await page.locator('#oot-help .hlp-topic', { hasText: 'Gigs, rehearsals & calendars' }).locator('.hlp-tbtn').click();
-  assert.deepEqual(await page.$$eval('#oot-help .hlp-panel:not([hidden]) .hlp-item b', (bs) => bs.map((b) => b.textContent)), ['Book or change a gig', 'Find a rehearsal date everyone can make']);
+  assert.deepEqual(await page.$$eval('#oot-help .hlp-panel:not([hidden]) .hlp-item b', (bs) => bs.map((b) => b.textContent)), ['Book or change a gig', 'Find a rehearsal date everyone can make', 'It\'s gig day — what do I open?']);
   // Chat, flyers & sharing → Band chat and direct messages, Make and share a gig flyer.
   await page.locator('#oot-help .hlp-topic', { hasText: 'Gigs, rehearsals & calendars' }).locator('.hlp-tbtn').click();
   await page.locator('#oot-help .hlp-topic', { hasText: 'Chat, flyers & sharing' }).locator('.hlp-tbtn').click();
   assert.deepEqual(await page.$$eval('#oot-help .hlp-panel:not([hidden]) .hlp-item b', (bs) => bs.map((b) => b.textContent)), ['Band chat and direct messages', 'Make and share a gig flyer']);
-  // Members, contacts & pay → Gig pay and band contacts.
+  // Members, contacts & pay → Members, invitations and roles; Gig pay and band contacts.
   await page.locator('#oot-help .hlp-topic', { hasText: 'Members, contacts & pay' }).locator('.hlp-tbtn').click();
-  assert.deepEqual(await page.$$eval('#oot-help .hlp-panel:not([hidden]) .hlp-item b', (bs) => bs.map((b) => b.textContent)), ['Gig pay and band contacts']);
+  assert.deepEqual(await page.$$eval('#oot-help .hlp-panel:not([hidden]) .hlp-item b', (bs) => bs.map((b) => b.textContent)), ['Members, invitations and roles', 'Gig pay and band contacts']);
   await page.click('#oot-help .hlp-close');
   await page.waitForSelector('#oot-help', { state: 'detached' });
 

@@ -114,7 +114,7 @@ test('TUT-L Share your setlist: Pat publishes rev 1, Sam says Got it; Pat moves 
   for (const [t] of SONGS) await p.locator('#picker-list > div', { hasText: new RegExp('^\\s*' + t + '\\b') }).first().click();
   await p.click('#song-picker button[onclick="addPickedSongs()"]');
   await p.waitForFunction(() => document.querySelectorAll('#ssl .sr').length === 4, null, { timeout: 15000 });
-  await p.click('.setlist-edit-x-r886').catch(() => {});
+  if (await p.locator('.setlist-edit-x-r886').isVisible()) await p.click('.setlist-edit-x-r886');   // edit mode, if it stayed open (was a silent 30-second wait)
   await J.closeOverlays(p);
   await J.openTab(p, 'home', '#home-menu-btn');
   // Off camera: the 6-second welcome toast from starting the band has finished.
@@ -153,7 +153,7 @@ test('TUT-L Share your setlist: Pat publishes rev 1, Sam says Got it; Pat moves 
   await dragSong(p, 3, 0);
   await R.quick(pat, p.locator('#sl-save-order-icon'));
   await waitForToast(p, (t) => isSuccess(t) && t.text === 'Setlist order saved');
-  await p.click('.setlist-edit-x-r886').catch(() => {});
+  if (await p.locator('.setlist-edit-x-r886').isVisible()) await p.click('.setlist-edit-x-r886');   // edit mode, if it stayed open (was a silent 30-second wait)
   await openSet(R, pat);
   await R.quick(pat, item(p, 'Publish for the gig'));
   await p.waitForSelector('#oot-pub .pub-summary');

@@ -189,6 +189,8 @@ test('TUT-F Find the right recording and lyrics: Pat finds three versions, picks
 
   // Off camera, LOOK-4: a practice reference already in the form (here typed; the same for a saved or uploaded one)
   // is kept when a version is picked; the picked version still becomes the YouTube link.
+  await p.click('#song-info-modal [aria-label="Close song details"]');
+  await p.waitForSelector('#song-info-modal.on', { state: 'detached' }).catch(() => {});
   await J.closeOverlays(p);
   await J.openTab(p, 'songs', '#songs-menu-btn'); await p.click('#songs-menu-btn');
   await p.locator('.songs-sheet-btn', { hasText: 'Add New Song' }).first().click();

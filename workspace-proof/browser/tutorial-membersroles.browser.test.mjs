@@ -159,7 +159,7 @@ test('TUT-M Members, invitations and roles: Pat texts Ed his own link, Ed joins 
   await R.show(pat, edRow(p), 0.98);
   await R.settle();
   await R.quick(pat, p.locator('#oot-r968-links .r968-close'));
-  await p.waitForFunction(() => /Joined · history moves at next copy/.test((document.querySelector('#ml [data-mid="r968-2"]') || {}).innerText || ''), null, { timeout: 10000 });
+  await p.waitForFunction(() => /Confirmed · not linked yet/.test((document.querySelector('#ml [data-mid="r968-2"]') || {}).innerText || ''), null, { timeout: 10000 });
 
   // ── Pat: makes Ed an admin. ──
   R.say(pat, 'role');

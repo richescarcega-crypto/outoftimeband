@@ -80,8 +80,8 @@ test('TUT-C Create your band & invite your musicians: a new leader signs up, is 
   await J.waitOnb(p, 'create-band');
   await R.settle();
   R.say(jo, 'again');
-  await p.locator('#oot-onboard .onb-band-name').click();
-  await R.type(jo, '#oot-onboard .onb-band-name', 'Lantern Road');
+  assert.equal(await p.inputValue('#oot-onboard .onb-band-name'), 'Lantern Road', 'CREATE-KEEP: the name typed before approval is still there');
+  await R.show(jo, p.locator('#oot-onboard .onb-band-name'), 0.5);
   await R.tap(jo, '#oot-onboard .onb-create-band', 'Create my band', 0.95);
   await J.waitOnb(p, 'none');
   await J.homeShows(p, 'Lantern Road');

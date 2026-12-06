@@ -32339,7 +32339,8 @@ function _ootOnbAwaitInvite(){
 function _ootOnbCreate(){
   var u = OOT_ONB.user;
   var card = _ootOnbScreen('create-band', 'Create my band',
-    '<label class="onb-label">BAND NAME<input class="onb-input onb-band-name" maxlength="60" placeholder="e.g. The Night Owls"></label>' +
+    // CREATE-KEEP: after "Starting a band is by invitation for now" → approval → Back, the name typed is still here.
+    '<label class="onb-label">BAND NAME<input class="onb-input onb-band-name" maxlength="60" placeholder="e.g. The Night Owls" value="' + _ootOnbEsc(OOT_ONB.draftBandName || '') + '"></label>' +
     '<label class="onb-label">YOUR NAME IN THE BAND<input class="onb-input onb-my-name" maxlength="60" value="' + _ootOnbEsc(u.displayName || '') + '"></label>' +
     '<div class="onb-error" style="display:none"></div>' +
     '<button class="onb-primary onb-create-band" type="button">Create my band</button>' +
@@ -32351,8 +32352,10 @@ function _ootOnbCreate(){
   var btn = card.querySelector('.onb-create-band');
   btn.onclick = function(){
     btn.disabled = true; _ootOnbErr(card, '');
+    OOT_ONB.draftBandName = card.querySelector('.onb-band-name').value;
     window.OOT_BAND_SETUP.createBand(db, { uid: u.uid, bandName: card.querySelector('.onb-band-name').value, displayName: card.querySelector('.onb-my-name').value || u.displayName || '' })
       .then(function(res){
+        OOT_ONB.draftBandName = '';
         return window.OOT_BAND_SETUP.getMembership(db, res.bandId, u.uid).then(function(m){ _ootOnbEnterBand(res.bandId, m, res.name, { created: true }); });
       }, function(err){
         btn.disabled = false;
@@ -32506,7 +32509,7 @@ function _ootOnbEnterBand(bandId, membership, bandName, info){
   }
   // Keep the account's band list current (a band just created or joined; Switch band and the band bar use it).
   try { if(OOT_ONB.user) window.OOT_BAND_SETUP.myBands(db, OOT_ONB.user.uid).then(function(bands){ OOT_ONB.bands = bands; try { _ootRenderBandBar(); } catch(e){} try { _ootDraftsForgetLostBands(); } catch(e){} try { _ootListenNotices(); _ootRenderNoticeBadges(); } catch(e){} }, function(){}); } catch(e){}
-  if(info.claimed) setTimeout(function(){ toast('You joined ' + bandName + '. Your bandleader will confirm you\'re ' + info.claimed + '; your earlier messages and notes come to your account after that.', {tone:'success', duration:7000}); }, 600);
+  if(info.claimed) setTimeout(function(){ toast('You joined ' + bandName + '. Your bandleader will confirm you\'re ' + info.claimed + '; your earlier messages and notes come to your account at the band\'s next copy from the original app.', {tone:'success', duration:7000}); }, 600);
   else if(info.claimTaken) setTimeout(function(){ toast('You joined ' + bandName + '. Someone already said they\'re ' + info.claimTaken + ' — your bandleader will sort it out.', {tone:'info', duration:7000}); }, 600);
   else if(info.created) setTimeout(function(){ toast('Welcome to ' + bandName + '! Invite your first bandmate from Mates.', {tone:'success', duration:6000}); }, 600);
   else if(info.joined) setTimeout(function(){ toast('You joined ' + bandName + '.', {tone:'success', duration:4000}); }, 600);
@@ -33008,7 +33011,7 @@ function _ootR968Refresh(){
 function _ootRoleLabel(m){
   if(m && m.sample && m.r968Id != null){   // from the original app; linked when they join, the leader confirms and the copy reruns
     var st = _ootR968Seen.band === _ootBandIdNow() ? _ootR968Seen.byN[String(m.r968Id)] : '';
-    return st === 'claimed' ? 'Joined · confirm it\'s them' : st === 'confirmed' ? 'Joined · history moves at next copy' : 'Not joined yet';
+    return st === 'claimed' ? 'Joined · confirm it\'s them' : st === 'confirmed' ? 'Confirmed · not linked yet' : 'Not joined yet';
   }
   if(m && m.sample) return 'Sample · no account';
   return ({ owner: 'Owner', admin: 'Admin', guest: 'Guest' })[(m && m.role) || 'member'] || 'Musician';
@@ -47319,7 +47322,7 @@ function toggleBandRosterMenu(ev){
   if(_ootIsBandMode()){
     sheet.appendChild(btn('My portrait', 'Your photo next to your name on Mates and in Chat', '☺', function(){ _ootOpenMediaEditor('portrait'); }));
     if(_ootIsBandAdmin()){
-      sheet.appendChild(btn('Roles', 'Make a bandmate an admin, member or guest', '★', function(){ _ootOpenRolesSheet(); }));
+      sheet.appendChild(btn('Roles', 'Make a bandmate an admin, musician or guest', '★', function(){ _ootOpenRolesSheet(); }));
       sheet.appendChild(btn('Band photo', 'The photo on everyone\'s Home', '▣', function(){ _ootOpenMediaEditor('home'); }));
       sheet.appendChild(btn('Band logo', 'Shown on Home and on new flyers', '◆', function(){ _ootOpenMediaEditor('logo'); }));
     }
@@ -49799,13 +49802,13 @@ var OOT_TUTORIALS = {
       { id: 'find-recording', title: 'Find the right recording and lyrics', file: 'tutorials/find-recording' },
       { id: 'library', title: 'Manage the song library' },
       { id: 'build-setlist', title: 'Build a timed setlist', file: 'tutorials/build-setlist', next: 'share-setlist' },
-      { id: 'share-setlist', title: 'Share your setlist' }
+      { id: 'share-setlist', title: 'Share your setlist', file: 'tutorials/share-setlist', next: 'gig-day' }
     ] },
     { id: 'gigs', title: 'Gigs, rehearsals & calendars', lessons: [
       { id: 'book-gig', title: 'Book or change a gig', file: 'tutorials/book-gig' },
       { id: 'propose-rehearsal', title: 'Find a rehearsal date everyone can make', file: 'tutorials/propose-rehearsal' },   // proposing and answering, one lesson
       { id: 'outside-calendar', title: 'Use an outside calendar' },
-      { id: 'gig-day', title: 'It\'s gig day — what do I open?' }
+      { id: 'gig-day', title: 'It\'s gig day — what do I open?', file: 'tutorials/gig-day' }
     ] },
     { id: 'share', title: 'Chat, flyers & sharing', lessons: [
       { id: 'chat', title: 'Band chat and direct messages', file: 'tutorials/chat' },
@@ -49814,7 +49817,7 @@ var OOT_TUTORIALS = {
       { id: 'outside', title: 'Send something outside the app' }
     ] },
     { id: 'members', title: 'Members, contacts & pay', lessons: [
-      { id: 'mates', title: 'Members, invitations and roles' },
+      { id: 'mates', title: 'Members, invitations and roles', file: 'tutorials/members-roles' },
       { id: 'pay-contacts', title: 'Gig pay and band contacts', file: 'tutorials/pay-contacts' }   // pay and contacts, one lesson
     ] }
   ]

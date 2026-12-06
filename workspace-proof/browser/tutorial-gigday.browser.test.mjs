@@ -84,7 +84,7 @@ test('TUT-D It\'s gig day: Sam opens Tonight from Home and finds the times, the 
   for (const [t] of SONGS) await p.locator('#picker-list > div', { hasText: new RegExp('^\\s*' + t + '\\b') }).first().click();
   await p.click('#song-picker button[onclick="addPickedSongs()"]');
   await p.waitForFunction(() => document.querySelectorAll('#ssl .sr').length === 3, null, { timeout: 15000 });
-  await p.click('.setlist-edit-x-r886').catch(() => {});
+  if (await p.locator('.setlist-edit-x-r886').isVisible()) await p.click('.setlist-edit-x-r886');
   await J.closeOverlays(p);
   await J.openTab(p, 'sets', '#sll .slc');
   const card = p.locator('#sll .slc', { hasText: 'Pier Street Set' }).first();
