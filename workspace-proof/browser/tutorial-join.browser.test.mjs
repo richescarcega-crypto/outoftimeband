@@ -112,8 +112,13 @@ test('TUT-J Got an invite? Join your band: Ed opens his link, makes an account, 
   await R.show(ed, p.locator('#sc-sets').getByText(SETLIST).first(), 0.9);
   await R.settle();
   R.say(ed, 'cal'); await R.tap(ed, '#tb-cal', 'Calendar', 0.4);
-  await p.waitForFunction((n) => document.getElementById('sc-cal').innerText.includes(n), GIG, { timeout: 15000 });
-  await R.show(ed, p.locator('#sc-cal').getByText(GIG).first(), 0.9);
+  // The header's "Next gig · <date>" (NEXTGIG-PILL) is how a musician who just joined finds the show: one tap opens it.
+  await p.waitForSelector('#cal-next-gig-widget:visible', { timeout: 15000 });
+  // The words say "Next gig"; the control adds the real date ("Next gig · Dec 18"), so they're checked here, not quoted.
+  assert.match((await p.innerText('#cal-next-gig-widget')).trim(), /^Next gig · [A-Z][a-z]{2} \d{1,2}$/);
+  await R.tap(ed, '#cal-next-gig-widget', null, 0.5);
+  await p.waitForFunction((n) => (document.getElementById('cal-drawer') || {}).innerText?.includes(n), GIG, { timeout: 15000 });
+  await R.show(ed, p.locator('#cal-drawer').getByText(GIG).first(), 0.9);
   await R.settle();
   // What's New: Home ⋮ → What's New, newest first, with the count of what's new since last time.
   R.say(ed, 'wn');

@@ -60,9 +60,10 @@
       "id": "cal",
       "who": "ed",
       "taps": [
-        "Calendar"
+        "Calendar",
+        "Next gig"
       ],
-      "text": "And Calendar shows the next gigs and rehearsals."
+      "text": "Calendar shows the gigs and rehearsals coming up. Tap Next gig to jump straight to the next show."
     },
     {
       "id": "wn",
