@@ -164,7 +164,8 @@ test('GR1 Galaxy review: Quick Paste preview, Add Song → Find, needs-setlist r
     await page.waitForSelector('#song-info-modal.on .sd-add-setlist');
     await page.click('#song-info-modal .sd-add-setlist');
     await page.locator('#oot-song-pick .sp-row', { hasText: 'November Party set' }).click();
-    await waitForToast(page, (x) => x.text === 'Added to November Party set (at the end)');
+    await page.click('#oot-song-pick .sp-add');   // ADD-DRAWER: nothing is written until Add
+    await waitForToast(page, (x) => x.text === 'Added to November Party set');
     await page.click('#song-info-modal button[aria-label="Close song details"]');
   }
   await J.openTab(page, 'sets', '#sll');

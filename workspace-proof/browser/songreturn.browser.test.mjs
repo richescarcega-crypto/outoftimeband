@@ -166,6 +166,7 @@ test('SR2 Song details → YouTube icon → back on the same song\'s details →
   await page.waitForSelector('#song-info-modal.on .sd-add-reh');
   await page.click('#song-info-modal .sd-add-reh');
   await page.locator('#oot-song-pick .sp-row', { hasText: 'Tuesday run-through' }).click();
+  await page.click('#oot-song-pick .sp-add');   // ADD-DRAWER: nothing is written until Add
   await waitForToast(page, (t) => /^Added to Tuesday run-through/.test(t.text));
   await page.locator('#song-info-modal.on [aria-label="Close song details"]').first().click();
   await page.fill('#song-search', '');

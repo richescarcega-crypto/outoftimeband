@@ -494,6 +494,7 @@ test('UPG8 song suggestions on the upgraded band: Rachel\'s r968 suggestion with
   await rich.waitForSelector('#oot-song-pick .sp-row');
   await rich.fill('#oot-song-pick .sp-cue', 'Work out the harmonies');
   await rich.locator('#oot-song-pick .sp-row').first().click();
+  await rich.click('#oot-song-pick .sp-add');   // ADD-DRAWER: nothing is written until Add
   await rich.waitForFunction(() => (window.__toasts || []).some((t) => /^Added to .*Work out the harmonies/.test(t.text)), null, { timeout: 10000 });
   // Amy: the rehearsal shows Northbound Train with Rich's cue.
   await rich.locator('#song-info-modal.on [aria-label="Close song details"]').first().click();
@@ -583,6 +584,7 @@ test('UPG11 one story on the upgraded band (Amy, then Zach): the familiar gig â†
   await amy.waitForSelector('#oot-song-pick .sp-row');
   await amy.fill('#oot-song-pick .sp-cue', 'Count it in slower');
   await amy.locator('#oot-song-pick .sp-row').first().click();
+  await amy.click('#oot-song-pick .sp-add');   // ADD-DRAWER: nothing is written until Add
   await amy.waitForFunction(() => (window.__toasts || []).some((t) => /Count it in slower/.test(t.text)), null, { timeout: 10000 });
   await back(amy);
   await amy.waitForFunction(() => !document.querySelector('#song-info-modal.on') && !!document.querySelector('#sll .setlist-expanded-song'), null, { timeout: 5000 });

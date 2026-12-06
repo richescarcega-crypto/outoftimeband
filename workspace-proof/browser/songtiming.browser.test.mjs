@@ -98,7 +98,8 @@ async function addToSetlist(page, title, setlist) {
   await openSongDetails(page, title);
   await page.click('#song-info-modal .sd-add-setlist');
   await page.locator('#oot-song-pick .sp-row', { hasText: setlist }).click();
-  await waitForToast(page, (x) => x.text === 'Added to ' + setlist + ' (at the end)');
+  await page.click('#oot-song-pick .sp-add');   // ADD-DRAWER: nothing is written until Add
+  await waitForToast(page, (x) => x.text === 'Added to ' + setlist );
   await page.click('#song-info-modal button[aria-label="Close song details"]');
 }
 const setTotal = async (page, setlist, want) => {

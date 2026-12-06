@@ -125,13 +125,15 @@ test('BAND1 a leader finds a song, checks the version, adds it to a rehearsal wi
   await page.waitForSelector('#oot-song-pick .sp-row');
   await page.fill('#oot-song-pick .sp-cue', 'Work on the ending');
   await page.locator('#oot-song-pick .sp-row', { hasText: 'Thursday run-through' }).click();
+  await page.click('#oot-song-pick .sp-add');   // ADD-DRAWER: nothing is written until Add
   await waitForToast(page, (t) => /^Added to Thursday run-through/.test(t.text));
   await page.click('#song-info-modal .sd-add-setlist');
   await page.waitForSelector('#oot-song-pick .sp-row');
   assert.match(await page.locator('#oot-song-pick .sp-row').first().innerText(), /Harbor Night set[\s\S]*Harbor Night/, 'the next gig\'s setlist is first');
   await shot(page, 'band1-b-add-to-setlist');
   await page.locator('#oot-song-pick .sp-row', { hasText: 'Harbor Night set' }).click();
-  await waitForToast(page, (t) => t.text === 'Added to Harbor Night set (at the end)');
+  await page.click('#oot-song-pick .sp-add');   // ADD-DRAWER: nothing is written until Add
+  await waitForToast(page, (t) => t.text === 'Added to Harbor Night set');
   // Back: Song details closes, Songs is where it was (search and scroll).
   await phoneBack(page);
   await page.waitForFunction(() => !document.querySelector('#song-info-modal.on'), null, { timeout: 5000 });
@@ -180,7 +182,8 @@ test('BAND1 a leader finds a song, checks the version, adds it to a rehearsal wi
     await page.waitForSelector('#song-info-modal.on .sd-add-setlist');
     await page.click('#song-info-modal .sd-add-setlist');
     await page.locator('#oot-song-pick .sp-row', { hasText: 'Harbor Night set' }).click();
-    await waitForToast(page, (x) => x.text === 'Added to Harbor Night set (at the end)');
+    await page.click('#oot-song-pick .sp-add');   // ADD-DRAWER: nothing is written until Add
+    await waitForToast(page, (x) => x.text === 'Added to Harbor Night set');
     await phoneBack(page);
   }
   await J.openTab(page, 'sets', '#setlists-menu-btn');
@@ -201,7 +204,8 @@ test('BAND1 a leader finds a song, checks the version, adds it to a rehearsal wi
   await dp.waitForSelector('#song-info-modal.on .sd-add-setlist');
   await dp.click('#song-info-modal .sd-add-setlist');
   await dp.locator('#oot-song-pick .sp-row', { hasText: 'Harbor Night set' }).click();
-  await waitForToast(dp, (x) => x.text === 'Added to Harbor Night set (at the end)');
+  await dp.click('#oot-song-pick .sp-add');   // ADD-DRAWER: nothing is written until Add
+  await waitForToast(dp, (x) => x.text === 'Added to Harbor Night set');
   await page.waitForFunction(() => /Brown Eyed Girl/.test(document.getElementById('ssl').innerText), null, { timeout: 15000 });
   assert.deepEqual(await editorRows(page), ['Proud Mary', 'Valerie', 'September', 'Superstition', 'Brown Eyed Girl'], 'her edit arrived; his order kept, her song at the end');
   // Rich removes September while still reordering.

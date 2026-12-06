@@ -279,6 +279,7 @@ test('TUT0 overview: one show from booking to the night — Calendar, a suggeste
   await page.waitForSelector('#song-info-modal.on .sd-add-setlist', { timeout: 15000 });
   await quick(pat, page.locator('#song-info-modal .sd-add-setlist'));
   await quick(pat, page.locator('#oot-song-pick .sp-row', { hasText: SET }));
+  await quick(pat, page.locator('#oot-song-pick .sp-add'));
   await waitForToast(page, (t) => t.text.startsWith('Added to ' + SET));
   await until(1, 0.3);
   seg.end(g, pat);

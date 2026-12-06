@@ -19318,6 +19318,13 @@ body.oot-band-mode #si-action-row #si-yt-btn{min-height:44px !important;border-r
 #oot-song-pick .sp-row{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;min-height:48px;padding:8px 12px;border-radius:10px;border:1px solid rgba(74,158,255,.35);background:#0a1628;color:#e8f0ff;}
 #oot-song-pick .sp-row span{font-size:12px;color:#8aa8d6;}
 #oot-song-pick .sp-row[disabled]{opacity:.55;}
+#oot-song-pick .sp-row.sel{border-color:#f5c518;box-shadow:0 0 0 1px #f5c518 inset;}
+#oot-song-pick .sp-row.sp-only{margin-top:6px;cursor:default;}
+#oot-song-pick .sp-dest-label{margin-top:10px;font-size:11px;letter-spacing:1px;color:#8aa8d6;font-weight:800;}
+#oot-song-pick .sp-note{margin:8px 0 0;font-size:12px;min-height:16px;}
+#oot-song-pick .sp-add{width:100%;margin-top:10px;min-height:48px;}
+#oot-song-pick .sp-add[disabled]{opacity:.5;}
+body.light #oot-song-pick .sp-row{background:#fff;color:#173a75;}
 .reh-song-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;padding:3px 0;}
 .reh-song{background:none;border:none;padding:6px 0;min-height:36px;color:#4a9eff;text-decoration:underline;text-underline-offset:3px;font:inherit;font-size:16px;font-weight:600;text-align:left;cursor:pointer;}
 .reh-cue{font-size:12px;color:#f5c518;border:1px solid rgba(245,197,24,.5);border-radius:10px;padding:1px 8px;}
@@ -50828,34 +50835,80 @@ function _ootSongChooser(title, rows, extraHtml, onPick){
   ov.querySelectorAll('.sp-row').forEach(function(b){ b.onclick = function(){ var r = rows[+b.getAttribute('data-i')]; ov.remove(); onPick(r, ov); }; });
   return ov;
 }
+/** ADD-DRAWER (Rich, Galaxy, 2026-12-06): Add to setlist and Add to rehearsal work the same way. The drawer shows where
+ *  the song goes (one destination: its name as plain text; several: tap one to choose), and nothing is written until the
+ *  one button at the bottom, Add to setlist / Add to rehearsal. ×, Back and tapping outside cancel. After Add the drawer
+ *  closes and a message says where the song went. (Before, tapping a row added it at once, so it wasn't clear when.)
+ *  rows: [{ label, sub, has }]; o: { title, kind: 'setlist' | 'rehearsal', none, extraHtml, button(row, extras) -> { label, ok }, add(row, sheet) } */
+function _ootAddDrawer(o){
+  var ov = document.getElementById('oot-song-pick'); if(ov) ov.remove();
+  ov = document.createElement('div'); ov.id = 'oot-song-pick'; ov.className = 'oot-sheet-ov'; ov.setAttribute('data-kind', o.kind);
+  var rows = o.rows || [], sel = rows.findIndex(function(r){ return !r.has; }); if(sel < 0) sel = 0;
+  var one = rows.length === 1;
+  var list = !rows.length ? '<div class="onb-muted" style="margin:10px 0">' + _ootE(o.none) + '</div>'
+    : one ? '<div class="sp-dest-label">' + (o.kind === 'setlist' ? 'SETLIST' : 'REHEARSAL') + '</div><div class="sp-row sp-only sel" data-i="0"><b>' + _ootE(rows[0].label) + '</b><span>' + _ootE(rows[0].sub || '') + '</span></div>'
+    : '<div class="sp-dest-label">CHOOSE A ' + (o.kind === 'setlist' ? 'SETLIST' : 'REHEARSAL') + '</div><div class="sp-list" role="radiogroup">' + rows.map(function(r, i){ return '<button type="button" role="radio" class="sp-row' + (i === sel ? ' sel' : '') + '" aria-checked="' + (i === sel) + '" data-i="' + i + '"><b>' + _ootE(r.label) + '</b><span>' + _ootE(r.sub || '') + '</span></button>'; }).join('') + '</div>';
+  ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px"><div class="onb-brand" style="flex:1;margin:0">' + _ootE(o.title) + '</div>' + _ootCloseBtn('sp-close') + '</div>' +
+    list + (rows.length ? (o.extraHtml || '') + '<div class="sp-note onb-muted"></div><button type="button" class="onb-btn sp-add">' + (o.kind === 'setlist' ? 'Add to setlist' : 'Add to rehearsal') + '</button>' : '') + '</div>';
+  document.body.appendChild(ov); ov.style.display = 'flex';
+  var close = function(){ ov.remove(); };
+  ov.querySelector('.sp-close').onclick = close;
+  ov.onclick = function(e){ if(e.target === ov) close(); };
+  if(!rows.length) return ov;
+  var add = ov.querySelector('.sp-add'), note = ov.querySelector('.sp-note');
+  var refresh = function(){
+    var st = o.button(rows[sel], ov);
+    add.textContent = st.label; add.disabled = !st.ok; note.textContent = st.note || '';
+  };
+  ov.querySelectorAll('button.sp-row').forEach(function(btn){ btn.onclick = function(){
+    sel = +btn.getAttribute('data-i');
+    ov.querySelectorAll('button.sp-row').forEach(function(x){ var on = x === btn; x.classList.toggle('sel', on); x.setAttribute('aria-checked', String(on)); });
+    refresh();
+  }; });
+  ov.querySelectorAll('input').forEach(function(i){ i.addEventListener('input', refresh); });
+  refresh();
+  var done = false;
+  add.onclick = function(){ if(done || add.disabled) return; done = true; add.disabled = true; var r = rows[sel]; close(); o.add(r, ov); };
+  return ov;
+}
+/** Which set a song added at the end of a setlist lands in: "Set 2" when the setlist has set breaks, else ''. */
+function _ootLastSetName(sl){
+  var n = (sl.songs || []).filter(function(r){ return r && r.divider; }).length;
+  return n ? 'Set ' + (n + 1) : '';
+}
 function _ootAddSongToSetlist(s){
   var today = _ootTodayIso();
   var gigOf = function(sl){ return sl.linkedGigId ? (events || []).find(function(e){ return String(e.id) === String(sl.linkedGigId); }) : null; };
   var list = (sets || []).slice().sort(function(a, b){ var ga = gigOf(a), gb = gigOf(b); var da = ga && ga.date >= today ? ga.date : '9999', db2 = gb && gb.date >= today ? gb.date : '9999'; return da.localeCompare(db2) || String(a.name).localeCompare(String(b.name)); });
   var rows = list.map(function(sl){
     var g = gigOf(sl), has = (sl.songs || []).some(function(r){ return r && !r.divider && (String(r.libId) === String(s.id) || String(r.t).toLowerCase() === String(s.title).toLowerCase()); });
-    return { sl: sl, label: sl.name, sub: (has ? 'Already in this setlist · ' : '') + (g ? (g.title || 'Gig') + ' · ' + _ootNoticeDate(g.date) : 'Not linked to a gig'), disabled: has };
+    return { sl: sl, label: sl.name, sub: (has ? 'Already in this setlist · ' : '') + (g ? (g.title || 'Gig') + ' · ' + _ootNoticeDate(g.date) : 'Not linked to a gig'), has: has };
   });
-  _ootSongChooser('ADD ' + String(s.title).toUpperCase() + ' TO A SETLIST', rows, '', function(r){
-    var sl = JSON.parse(JSON.stringify(r.sl)); var det = songDetails[String(s.id)] || {};
-    sl.songs = (sl.songs || []).concat([{ id: 'r' + Date.now().toString(36), t: s.title, d: det.dur || s.dur || '', k: det.key || s.key || '', n: '', libId: String(s.id) }]);
-    _ootAfterWrite(saveSet(sl), function(){ toast('Added to ' + sl.name + ' (at the end)', {tone:'success'}); });
-  });
+  return _ootAddDrawer({ kind: 'setlist', title: 'ADD ' + String(s.title).toUpperCase() + ' TO A SETLIST', rows: rows, none: 'No setlists yet. Make one in Setlists first.',
+    button: function(r){ return r.has ? { label: 'Add to setlist', ok: false, note: s.title + ' is already in ' + r.label + '.' } : { label: 'Add to setlist', ok: true, note: 'Goes at the end' + (_ootLastSetName(r.sl) ? ' of ' + _ootLastSetName(r.sl) : '') + '.' }; },
+    add: function(r){
+      var sl = JSON.parse(JSON.stringify(r.sl)); var det = songDetails[String(s.id)] || {};
+      sl.songs = (sl.songs || []).concat([{ id: 'r' + Date.now().toString(36), t: s.title, d: det.dur || s.dur || '', k: det.key || s.key || '', n: '', libId: String(s.id) }]);
+      var setName = _ootLastSetName(sl);
+      _ootAfterWrite(saveSet(sl), function(){ toast('Added to ' + sl.name + (setName ? ' · ' + setName : ''), {tone:'success'}); });
+    } });
 }
 function _ootAddSongToRehearsal(s){
   var today = _ootTodayIso();
   var rehs = (events || []).filter(function(e){ return e.type === 'rehearsal' && e.date >= today; }).sort(function(a, b){ return a.date.localeCompare(b.date); });
   var rows = rehs.map(function(e){ var ag = _getAgenda(e.id); var has = (ag.songs || []).some(function(t){ return String(t).toLowerCase() === String(s.title).toLowerCase(); }); return { ev: e, label: (e.title || 'Rehearsal') + ' · ' + _ootNoticeDate(e.date), sub: (has ? 'Already on it · ' : '') + (e.note || ''), has: has }; });
-  var ov = _ootSongChooser('ADD ' + String(s.title).toUpperCase() + ' TO A REHEARSAL', rows,
-    '<label class="onb-label">CUE FOR THIS REHEARSAL (optional)<input class="onb-input sp-cue" maxlength="140" placeholder="e.g. Work on the ending"></label>', function(r, sheet){
-    var cue = (sheet.querySelector('.sp-cue') || {}).value ? String(sheet.querySelector('.sp-cue').value).trim() : '';
-    var ag = JSON.parse(JSON.stringify(_getAgenda(r.ev.id))); ag.cues = ag.cues || {};
-    if(!r.has) ag.songs.push(s.title);
-    if(cue) ag.cues[s.title] = cue;
-    var p = _ootBandWrite(function(){ return _ootBandScopedCollection('agendas').doc(String(r.ev.id)).set(ag, { merge: true }); }, 'rehearsal');
-    _ootAfterWrite(p, function(){ toast((r.has ? 'Cue updated for ' : 'Added to ') + (r.ev.title || 'Rehearsal') + ' · ' + _ootNoticeDate(r.ev.date) + (cue ? ' — “' + cue + '”' : ''), {tone:'success'}); });
-  });
-  return ov;
+  var cueOf = function(sheet){ var c = sheet.querySelector('.sp-cue'); return c ? String(c.value || '').trim() : ''; };
+  return _ootAddDrawer({ kind: 'rehearsal', title: 'ADD ' + String(s.title).toUpperCase() + ' TO A REHEARSAL', rows: rows, none: 'No rehearsal coming up. Book one on the Calendar first.',
+    extraHtml: '<label class="onb-label">CUE FOR THIS REHEARSAL (optional)<input class="onb-input sp-cue" maxlength="140" placeholder="e.g. Work on the ending"></label>',
+    button: function(r, sheet){ return r.has ? (cueOf(sheet) ? { label: 'Save cue', ok: true, note: s.title + ' is already on it; the cue is added.' } : { label: 'Add to rehearsal', ok: false, note: s.title + ' is already on it. Type a cue to add one.' }) : { label: 'Add to rehearsal', ok: true, note: '' }; },
+    add: function(r, sheet){
+      var cue = cueOf(sheet);
+      var ag = JSON.parse(JSON.stringify(_getAgenda(r.ev.id))); ag.cues = ag.cues || {}; ag.songs = ag.songs || [];
+      if(!r.has) ag.songs.push(s.title);
+      if(cue) ag.cues[s.title] = cue;
+      var p = _ootBandWrite(function(){ return _ootBandScopedCollection('agendas').doc(String(r.ev.id)).set(ag, { merge: true }); }, 'rehearsal');
+      _ootAfterWrite(p, function(){ toast((r.has ? 'Cue updated for ' : 'Added to ') + (r.ev.title || 'Rehearsal') + ' · ' + _ootNoticeDate(r.ev.date) + (cue ? ' — “' + cue + '”' : ''), {tone:'success'}); });
+    } });
 }
 function showSongInfo(id) {
   var s=library.find(function(x){return x.id===id;});if(!s)return;
