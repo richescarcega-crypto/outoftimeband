@@ -3,7 +3,7 @@
 Status: **not deployed.** Nothing here has touched the live app or the live database. Rich runs every step on his PC,
 one at a time, and approves each one first. The project stays on Spark: none of this costs money.
 
-Candidate commit: **`3518e79`** on `claude/peaceful-maxwell-hw7kjr` (was `e908b12`, then `9fa5a84`; Rich held live approval until the final release). `3518e79` is `ed758a6` plus this release's What's New notes and larger Home Facebook and Instagram buttons (SOCIAL-TAP, after Rich's Galaxy report); no rules change. Live today: the app published 2026-12-05 (build
+Candidate commit: **`b9a94d2`** on `claude/peaceful-maxwell-hw7kjr` (was `e908b12`, then `9fa5a84`, then `3518e79`; Rich held live approval until the final release). `b9a94d2` is `ed758a6` plus this release's What's New notes, larger Home Facebook and Instagram buttons (SOCIAL-TAP) and, on Android, their pages opening in Chrome instead of the apps (SOCIAL-BACK, Rich's choice A); no rules change. Live today: the app published 2026-12-05 (build
 `07fc797`, Pages commit `9251c03`) and the closed rules deployed with it.
 
 ## 1. Database rules: two changes, one deploy
@@ -31,7 +31,7 @@ nothing about pay, contacts or chat changes.
 ## 2. Test results on `ed758a6`
 
 **Full suite on `ed758a6`: 585 passed, 0 failed** (unit 149, rules 113 + 113 for production, switch-over 4, browser 206; exit
-code 0). **Full suite on `3518e79` (the candidate): 586 passed, 0 failed, 1 skipped** (unit 149, rules 113 + 113 for production, switch-over 4, browser 207 + MIG7 skipped as always: it only makes side-by-side sample images when asked; exit code 0). (The earlier `e908b12` run: 573 passed, 0 failed.) The rules are byte-for-byte the
+code 0). **Full suite on `b9a94d2` (the candidate): 585 passed, 1 failed, 1 skipped; the one failure, BD1 (Beta Dashboard screen-time count, 3 s counted where 4 was expected, under full-suite load), then passed 3 of 3 times on its own on `b9a94d2` (FLAKE-BD1, recorded).** Earlier, on `3518e79`: 586 passed, 0 failed, 1 skipped (unit 149, rules 113 + 113 for production, switch-over 4, browser 207 + MIG7 skipped as always: it only makes side-by-side sample images when asked; exit code 0). (The earlier `e908b12` run: 573 passed, 0 failed.) The rules are byte-for-byte the
 ones tested on `e908b12`: no rules change since. All in local emulators with fictional bands. Shortcuts a customer can't take: the browser tests seed
 fictional bands and inject sign-in and the stand-in YouTube key; provider answers (YouTube, MusicBrainz) are stand-ins in
 each provider's format.
@@ -111,11 +111,11 @@ Staging is a separate test project with sample bands: nothing there touches the 
 
 1. In the folder that has `staging\firebase-web-config.json` (where staging was deployed from before):
    ```powershell
-   git fetch origin claude/peaceful-maxwell-hw7kjr; git checkout --detach 3518e79
+   git fetch origin claude/peaceful-maxwell-hw7kjr; git checkout --detach b9a94d2
    powershell -ExecutionPolicy Bypass -File staging\deploy.ps1
    ```
    Gitignored files (`youtube.json`, `oot-band.json`, `firebase-web-config.json`) are not touched by the checkout.
-2. Open **https://oot-staging.web.app/** in Chrome on the Galaxy. The orange ribbon must read **STAGING · 3518e79** (pull to
+2. Open **https://oot-staging.web.app/** in Chrome on the Galaxy. The orange ribbon must read **STAGING · b9a94d2** (pull to
    refresh if it shows an older build).
 3. Sign in with your staging account (Home ⋮ → Sign Out first if another account is open).
 4. Lessons: Home ⋮ → Help & tutorials. Direct previews (each plays in the phone's browser):
