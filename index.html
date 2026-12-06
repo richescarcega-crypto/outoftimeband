@@ -32381,7 +32381,7 @@ function _ootOnbChooser(){
   var bands = OOT_ONB.bands || [];
   var card = _ootOnbScreen('choose-band', 'Choose a band',
     '<p class="onb-muted">You\'re in ' + bands.length + (bands.length === 1 ? ' band' : ' bands') + '.</p><div class="onb-bands">' + bands.map(function(b){
-      return '<button class="onb-band" type="button" data-band="' + _ootOnbEsc(b.bandId) + '"><b>' + _ootOnbEsc(b.name) + '</b><span>' + (b.role === 'owner' ? 'Owner' : b.role === 'admin' ? 'Admin' : 'Member') + (b.bandId === last ? ' · last opened' : '') + '</span></button>';
+      return '<button class="onb-band" type="button" data-band="' + _ootOnbEsc(b.bandId) + '"><b>' + _ootOnbEsc(b.name) + '</b><span>' + (b.role === 'owner' ? 'Owner' : b.role === 'admin' ? 'Admin' : b.role === 'guest' ? 'Guest' : 'Musician') + (b.bandId === last ? ' · last opened' : '') + '</span></button>';
     }).join('') + '</div>' +
     '<button class="onb-link onb-new" type="button">+ Create another band</button>' +
     (OOT_ONB.appStarted ? '<button class="onb-link onb-back" type="button">Back</button>' : '<button class="onb-link onb-signout" type="button">Sign out</button>'));
@@ -32544,7 +32544,7 @@ function _ootOpenInviteSheet(tries){
     window.OOT_BAND_SETUP.listInvitesWithJoins(db, bandId).then(function(list){
       var now = Date.now();
       ov.innerHTML = '<div class="onb-card inv-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">INVITE A MUSICIAN</div><button type="button" class="inv-close" aria-label="Close">×</button></div>' +
-        '<p class="onb-muted">Send a link by text or email. Whoever opens it can sign in and join <b>' + _ootOnbEsc(_ootBandName()) + '</b> as a member.</p>' +
+        '<p class="onb-muted">Send a link by text or email. Whoever opens it can sign in and join <b>' + _ootOnbEsc(_ootBandName()) + '</b> as a musician.</p>' +
         (created ? '<label class="onb-label">INVITATION LINK<input class="onb-input inv-link" readonly value="' + _ootOnbEsc(created.link) + '"></label>' +
           '<div style="display:flex;gap:8px;margin-top:12px;"><button type="button" class="onb-primary inv-copy" style="flex:1;margin-top:0">Copy link</button>' + (navigator.share ? '<button type="button" class="onb-secondary inv-share" style="flex:1;margin-top:0">Share…</button>' : '') + '</div>' +
           '<div class="onb-muted" style="margin-top:6px">Works until ' + _ootOnbEsc(new Date(created.expiresAt).toLocaleDateString()) + '. Anyone with this link can join, so send it only to your bandmate.</div>'
@@ -33418,9 +33418,9 @@ function _ootOpenRolesSheet(){
   ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">ROLES IN ' + _ootE(_ootBandName().toUpperCase()) + '</div><button type="button" class="inv-close roles-close" aria-label="Close">×</button></div>' +
     (others.length ? others.map(function(m){
       return '<div class="inv-row roles-row" data-member="' + _ootE(m.id) + '"><span>' + _ootE(m.name) + '</span><span class="fly-seg" style="margin:0;flex:0 0 auto">' +
-        ['admin', 'member', 'guest'].map(function(r){ return '<button type="button" class="roles-set" data-role="' + r + '" aria-pressed="' + (m.role === r) + '">' + r.charAt(0).toUpperCase() + r.slice(1) + '</button>'; }).join('') + '</span></div>';
+        ['admin', 'member', 'guest'].map(function(r){ return '<button type="button" class="roles-set" data-role="' + r + '" aria-pressed="' + (m.role === r) + '">' + ({ admin: 'Admin', member: 'Musician', guest: 'Guest' })[r] + '</button>'; }).join('') + '</span></div>';
     }).join('') : '<div class="onb-muted">Invite bandmates first (Mates ⋮ → Invite a musician).</div>') +
-    _ootOnbHelp('What can each role do?', '<b>Admins</b> run the band with the owner: change gigs, send gig changes and follow-ups, band images and flyers. <b>Members</b> play, vote and chat. <b>Guests</b> (subs) can see the schedule but not proposals or pay.') + '</div>';
+    _ootOnbHelp('What can each role do?', '<b>Admins</b> run the band with the owner: change gigs, send gig changes and follow-ups, band images and flyers. <b>Musicians</b> play, vote and chat. <b>Guests</b> (subs) can see the schedule but not proposals or pay.') + '</div>';
   ov.querySelector('.roles-close').onclick = function(){ ov.remove(); };
   ov.querySelectorAll('.roles-set').forEach(function(b){ b.onclick = function(){
     var mid = b.closest('.roles-row').getAttribute('data-member'), role = b.getAttribute('data-role');
@@ -34611,7 +34611,7 @@ function _ootRenderBandBar(){
   var name = _ootBandNameCache || (known && known.name) || _ootBandName();
   var role = (typeof _ootMyBandRole === 'function') ? _ootMyBandRole() : null;
   if(!role && known) role = known.role;
-  var roleText = ({ owner: 'Owner', admin: 'Admin', member: 'Member', guest: 'Guest' })[role] || '';
+  var roleText = ({ owner: 'Owner', admin: 'Admin', member: 'Musician', guest: 'Guest' })[role] || '';   // ROLE-WORDS: as on Mates
   var bands = (typeof OOT_ONB !== 'undefined' && OOT_ONB.user && OOT_ONB.bands) ? OOT_ONB.bands : null;
   var logo = (_ootBrand && (_ootBrand.iconSrc || _ootBrand.logoSrc)) ? (_ootBrand.iconSrc || _ootBrand.logoSrc) : '';
   bar.setAttribute('data-band', _ootBandIdNow());

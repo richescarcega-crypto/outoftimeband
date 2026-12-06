@@ -156,9 +156,9 @@ test('MB2 the active band is always named: logo or initials, role per band, long
   await J.waitOnb(dana.page, 'choose-band');
   await dana.page.locator('#oot-onboard .onb-band', { hasText: 'ALPHA Crew' }).click();
   await J.homeShows(dana.page, 'ALPHA Crew');
-  await dana.page.waitForFunction(() => !!document.querySelector('#oot-band-bar .bb-mark img') && /Member/.test(document.getElementById('oot-band-bar').innerText), null, { timeout: 15000 });
+  await dana.page.waitForFunction(() => !!document.querySelector('#oot-band-bar .bb-mark img') && /Musician/.test(document.getElementById('oot-band-bar').innerText), null, { timeout: 15000 });
   b = await bar(dana.page);
-  assert.deepEqual([b.name, b.role, b.logo], ['ALPHA Crew', 'Member', true]);
+  assert.deepEqual([b.name, b.role, b.logo], ['ALPHA Crew', 'Musician', true]);
   await shot(dana.page, 'mb2-alpha-member-bar');
   // Dana starts a third band with a long name (58 of the 60 characters allowed): the bar keeps the name (shortened on screen, full in the label).
   const LONG = 'The Extraordinarily Long-Named Fictional Harbor Collective';

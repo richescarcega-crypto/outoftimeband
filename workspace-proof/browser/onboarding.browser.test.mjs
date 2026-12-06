@@ -349,7 +349,7 @@ test('OB4 someone in two bands gets a chooser, can switch bands from the menu, a
   const p2 = await rich.ctx.newPage();
   await p2.goto(appUrl());
   await waitOnb(p2, 'choose-band');
-  assert.match(await cardText(p2), /Choose a band You're in 2 bands\. Mary and the Mavericks Member · last opened Out of Time Owner/);
+  assert.match(await cardText(p2), /Choose a band You're in 2 bands\. Mary and the Mavericks Musician · last opened Out of Time Owner/);
   await shot(p2, 'ob4-chooser');
   await p2.locator('#oot-onboard .onb-band', { hasText: 'Out of Time' }).click();
   await p2.waitForFunction(() => (document.querySelector('#sc-home .hero-tagline') || {}).textContent === 'Out of Time', null, { timeout: 15000 });

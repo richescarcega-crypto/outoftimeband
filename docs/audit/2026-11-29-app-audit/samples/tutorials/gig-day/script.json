@@ -1,0 +1,41 @@
+{
+  "title": "It's gig day — what do I open?",
+  "voice": "af_heart (Voice A)",
+  "band": "Harbor Street Band (fictional)",
+  "leader": "Pat Rivera (fictional bandleader)",
+  "musician": "Sam Okafor (fictional guitarist)",
+  "labels": {
+    "sam": "Sam's phone"
+  },
+  "rules": "Conversational. Every button is named exactly as it appears; the recorder checks each 'taps' label against the screen (or, for a button with a number or a note under it, checks how it starts).",
+  "lines": [
+    {
+      "id": "home",
+      "who": "sam",
+      "text": "It's gig day. Home says Tonight, with the time to be there. Tap it."
+    },
+    {
+      "id": "where",
+      "who": "sam",
+      "text": "Everything for the show is on one screen: when to load in, when you play, where it is, and Directions."
+    },
+    {
+      "id": "change",
+      "who": "sam",
+      "taps": [
+        "Got it"
+      ],
+      "text": "If the plan changed, the latest change is right here. Tap Got it, so the bandleader knows you saw it."
+    },
+    {
+      "id": "set",
+      "who": "sam",
+      "text": "Below it, the bandleader's note for tonight, and the setlist the band will play, with each song's key."
+    },
+    {
+      "id": "more",
+      "who": "card",
+      "text": "No signal at the venue? The show screen keeps what your phone last loaded, and says when that was."
+    }
+  ]
+}
