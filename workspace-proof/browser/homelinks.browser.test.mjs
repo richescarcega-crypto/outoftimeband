@@ -105,3 +105,58 @@ test('HK1 Home links: carried in only where empty, the owner\'s own link kept, a
   assert.deepEqual(await homeLinks(sam.page), [['oot-link-fb', 'Fictional Second Set on Facebook', 'https://facebook.com/fictionalsecondset']]);
   for (const s of [rich, dana, sam]) await s.ctx.close();
 });
+
+// HK2 SOCIAL-TAP (Rich, Galaxy, 2026-12-06): "the social icons are too small … I tapped the photo by accident and the Band
+// Photo editor opened." A leader's Home with a band photo (added through the app's own picker) and both links, at Galaxy
+// widths: the buttons are at least 48 px, 16 px or more apart, clear of Change photo, and a near miss on the pad around
+// them opens nothing. Shortcuts (named, per CLAUDE.md): the photo is handed to the picker with setInputFiles; the
+// profiles are local stand-in pages; taps are Playwright mouse clicks at the measured spots.
+test('HK2 Home social buttons on a leader\'s photo: 48 px or more, apart, clear of Change photo; a near miss opens neither the photo editor nor a profile', { timeout: 180000 }, async () => {
+  const path = (await import('node:path')).default;
+  const FIX = path.join(path.dirname(new URL(import.meta.url).pathname), 'fixtures', 'media');
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const rich = await J.phone('HK2-rich', [], null, { viewport: { width: 412, height: 915 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+  await standIns(rich.ctx);
+  const p = rich.page;
+  await J.startBand(rich, 'Rich', 'rich@example.test', 'Fictional Out of Time');
+  await J.openTab(p, 'home', '#oot-home-photo');
+  await p.click('#oot-home-photo .oot-home-photo-add');
+  await p.setInputFiles('#oot-media .med-file', path.join(FIX, 'group-six-landscape.jpg'));
+  await p.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+  await p.click('#oot-media .med-save');
+  await waitForToast(p, (t) => t.text.startsWith('Band photo saved'));
+  await p.waitForSelector('#oot-home-photo img.oot-home-photo-img');
+  await p.click('#home-menu-btn');
+  await p.locator('button:visible', { hasText: 'Add social links' }).click();
+  await p.fill('#oot-links .links-fb', 'facebook.com/fictionaloot');
+  await p.fill('#oot-links .links-ig', '@fictionaloot');
+  await p.click('#oot-links .links-save');
+  await waitForToast(p, (t) => t.text === 'Band links saved');
+  await p.waitForSelector('#oot-home-photo .oot-home-links .oot-link-ig');
+  for (const w of [412, 360]) {
+    await p.setViewportSize({ width: w, height: 915 }); await p.waitForTimeout(500);
+    const m = await p.evaluate(() => {
+      const r = (el) => { const b = el.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom, w: b.width, h: b.height }; };
+      return { pad: r(document.querySelector('#oot-home-photo .oot-home-links')), fb: r(document.querySelector('#oot-home-photo .oot-link-fb')), ig: r(document.querySelector('#oot-home-photo .oot-link-ig')), pill: r(document.querySelector('#oot-home-photo .oot-home-photo-change')), slot: r(document.getElementById('oot-home-photo')) };
+    });
+    for (const k of ['fb', 'ig']) assert.ok(m[k].w >= 48 && m[k].h >= 48, `${w}px: ${k} is at least 48 px: ` + JSON.stringify(m[k]));
+    assert.ok(m.ig.l - m.fb.r >= 16, `${w}px: 16 px or more between the buttons: ` + (m.ig.l - m.fb.r));
+    assert.ok(m.pill.l - m.pad.r >= 16, `${w}px: the pad is 16 px or more clear of Change photo: ` + (m.pill.l - m.pad.r));
+    assert.ok(m.pad.l >= m.slot.l && m.pad.b <= m.slot.b, `${w}px: the pad is inside the photo`);
+    // Near misses: the pad's rim beside Facebook, and the gap between the buttons. Neither opens the editor or a profile.
+    let opened = 0; const onPage = () => { opened++; }; rich.ctx.on('page', onPage);
+    for (const [x, y] of [[m.pad.l + 3, (m.fb.t + m.fb.b) / 2], [(m.fb.r + m.ig.l) / 2, (m.fb.t + m.fb.b) / 2], [(m.fb.l + m.fb.r) / 2, m.pad.t + 2]]) {
+      await p.mouse.click(x, y); await p.waitForTimeout(400);
+      assert.equal(await p.locator('#oot-media').count(), 0, `${w}px: a near miss at ${Math.round(x)},${Math.round(y)} doesn't open the Band Photo editor`);
+    }
+    rich.ctx.off('page', onPage);
+    assert.equal(opened, 0, `${w}px: a near miss opens no profile`);
+  }
+  await p.setViewportSize({ width: 412, height: 915 }); await p.waitForTimeout(400);
+  assert.equal(await tapOpens(rich, '#oot-home-photo .oot-link-fb'), 'https://facebook.com/fictionaloot');
+  assert.match(await tapOpens(rich, '#oot-home-photo .oot-link-ig'), /^https:\/\/(www\.)?instagram\.com\/fictionaloot\/?$/);
+  // The photo itself still opens its editor for the leader (unchanged), and Change photo too.
+  await p.click('#oot-home-photo .oot-home-photo-change');
+  await p.waitForSelector('#oot-media[data-slot="home"]');
+  await rich.ctx.close();
+});
