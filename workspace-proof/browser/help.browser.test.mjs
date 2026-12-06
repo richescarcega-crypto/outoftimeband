@@ -49,7 +49,7 @@ test('HELP1 Help & tutorials: the overview first, then the band leader\'s lesson
   // The rollout order: the overview, then the band leader's lesson one tap away (not repeated inside Start here).
   const top = await page.$$eval('#oot-help .hlp-list > .hlp-item', (bs) => bs.map((b) => b.querySelector('b').textContent));
   assert.deepEqual(top, ['Watch the overview', 'Create your band & invite your musicians']);
-  assert.deepEqual(topics, [], 'a topic is listed only once it has a playable lesson of its own');
+  assert.deepEqual(topics, [{ t: 'Songs & setlists', exp: 'false', hidden: true }], 'a topic is listed only once it has a playable lesson of its own, closed at first');
   // Every listed lesson plays (its video and captions are in the build); unrecorded lessons aren't listed.
   const plan = await page.evaluate(() => [OOT_TUTORIALS.overview].concat(...OOT_TUTORIALS.topics.map((t) => t.lessons)));
   const listed = await page.$$eval('#oot-help .hlp-item', (bs) => bs.map((b) => ({ t: b.querySelector('b').textContent, ready: !b.disabled })));
@@ -88,6 +88,18 @@ test('HELP1 Help & tutorials: the overview first, then the band leader\'s lesson
   await page.evaluate(() => { const v = document.querySelector('#oot-help video'); v.muted = true; return v.play().catch(() => {}); });
   await page.waitForFunction(() => { const t = document.querySelector('#oot-help video').textTracks[0]; return t && t.cues && t.cues.length > 0; }, null, { timeout: 15000 });
   assert.match(await page.evaluate(() => document.querySelector('#oot-help video').textTracks[0].cues[0].text), /Here's Ed's phone/);
+  await page.click('#oot-help .hlp-back');
+  await page.waitForSelector('#oot-help .hlp-list:not([hidden])');
+  // Songs & setlists → its recorded lessons; Find the right recording and lyrics plays with its own captions.
+  await page.locator('#oot-help .hlp-topic', { hasText: 'Songs & setlists' }).locator('.hlp-tbtn').click();
+  assert.deepEqual(await page.$$eval('#oot-help .hlp-panel:not([hidden]) .hlp-item b', (bs) => bs.map((b) => b.textContent)), ['Propose a song', 'Find the right recording and lyrics'], 'only the recorded lessons are listed');
+  await page.locator('#oot-help .hlp-panel:not([hidden]) .hlp-item', { hasText: 'Find the right recording and lyrics' }).click();
+  await page.waitForSelector('#oot-help .hlp-player:not([hidden]) video');
+  assert.equal(await page.innerText('#oot-help .hlp-ptitle'), 'Find the right recording and lyrics');
+  await page.waitForFunction(() => { const v = document.querySelector('#oot-help video'); return v && v.readyState >= 1 && v.duration > 60; }, null, { timeout: 15000 });
+  await page.evaluate(() => { const v = document.querySelector('#oot-help video'); v.muted = true; return v.play().catch(() => {}); });
+  await page.waitForFunction(() => { const t = document.querySelector('#oot-help video').textTracks[0]; return t && t.cues && t.cues.length > 0; }, null, { timeout: 15000 });
+  assert.match(await page.evaluate(() => document.querySelector('#oot-help video').textTracks[0].cues[0].text), /Adding a song\? Let the app find the details/);
   await page.click('#oot-help .hlp-back');
   await page.waitForSelector('#oot-help .hlp-list:not([hidden])');
   await page.click('#oot-help .hlp-close');

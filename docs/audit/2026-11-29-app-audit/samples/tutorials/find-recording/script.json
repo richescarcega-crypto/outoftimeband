@@ -1,0 +1,32 @@
+{
+  "title": "Find the right recording and lyrics",
+  "voice": "af_heart (Voice A)",
+  "band": "Harbor Street Band (fictional)",
+  "leader": "Pat Rivera (fictional bandleader)",
+  "songs": "Saltwater Shuffle, Neon Tide and Last Ferry Home by The Tidewaters (fictional band; every video, length and lyrics page is made up)",
+  "rules": "Conversational. Every button is named exactly as it appears; the recorder checks each 'taps' label against the screen. YouTube and MusicBrainz are answered by the test with made-up recordings. BPM lookup is off (GetSongBPM deferred), so the tempo is typed.",
+  "lines": [
+    { "id": "intro", "who": "pat", "taps": ["Add New Song"],
+      "text": "Adding a song? Let the app find the details. On Songs, tap the three dots, then Add New Song." },
+    { "id": "find", "who": "pat", "taps": ["Find"],
+      "text": "Type the song and who plays it, then tap Find." },
+    { "id": "versions", "who": "pat",
+      "text": "Up to three versions come back, each with how long it runs. Tap the play button to hear one first, then pick the one your band learns from." },
+    { "id": "details", "who": "pat",
+      "text": "The app fills in what's blank: the title, the artist, the length for setlists and a lyrics page, and says where each one came from." },
+    { "id": "runtime", "who": "pat",
+      "text": "The video's own running time is kept apart, because videos often have an intro. The length for setlists comes from the studio recording. Change it if your arrangement runs longer." },
+    { "id": "bpm", "who": "pat", "taps": ["Save"],
+      "text": "Type your band's tempo, then tap Save." },
+    { "id": "older", "who": "pat", "taps": ["Find missing details"],
+      "text": "Songs already in your library with blanks? Tap the three dots on Songs, then Find missing details." },
+    { "id": "check", "who": "pat", "taps": ["Check 2 songs"],
+      "text": "It starts from each song's saved recording and doesn't search YouTube. Tap Check 2 songs." },
+    { "id": "review", "who": "pat", "taps": ["Fill 3 ticked details"],
+      "text": "Blanks with a clear match come ticked. What your band already has stays as it is. Tap Fill 3 ticked details." },
+    { "id": "lyrics", "who": "pat", "taps": ["Lyrics"],
+      "text": "Open the song again: Lyrics opens its lyrics page, for you and everyone in the band." },
+    { "id": "problem", "who": "card",
+      "text": "Nothing found? Type the details yourself. The app never replaces what your band has typed." }
+  ]
+}
