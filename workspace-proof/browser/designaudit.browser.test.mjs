@@ -34,7 +34,7 @@ const OUT = process.env.OOT_DESIGN_AUDIT || fs.mkdtempSync(path.join(os.tmpdir()
 const KNOWN = [];
 const known = (s, it) => KNOWN.some((k) => k.mode === s.mode && k.who === s.who && k.screen === s.screen && k.sel.test(it.sel) && k.text.test(it.text));
 // Active controls fixed in the review: each must be measured, in both themes, and read at AA.
-const MUST_PASS = [['band-chat', /^Share \/ Save$/], ['song-details', /^✕ Clear saved link$/]];
+const MUST_PASS = [['band-chat', /^Share \/ Save$/], ['song-details-links', /^✕ Clear saved link$/]];
 const BAND = 'Harbor Street Practice';
 const CTX = { viewport: { width: 412, height: 915 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 const plus = (n) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + n); return d; };
@@ -110,6 +110,8 @@ test('DA1 design audit: every tab, its menus and selected states, as leader and 
     await step('s', async () => { await J.openTab(page, 'songs', '#songs-menu-btn'); await snap(P, 'pat', 'songs'); });
     await step('s', async () => { await page.click('#songs-menu-btn'); await snap(P, 'pat', 'songs-menu'); await close(page); });
     await step('x', async () => { await page.locator('.song-card-title').first().click(); await page.waitForSelector('#song-info-modal.on'); await snap(P, 'pat', 'song-details');
+      // Further down the same screen (Find missing details moved the recording link's controls below the fold).
+      await page.locator('#song-info-modal .si-clear-link').scrollIntoViewIfNeeded(); await snap(P, 'pat', 'song-details-links');
     await page.locator('#song-info-modal.on [aria-label="Close song details"]').first().click(); });
     await step('s', async () => { await J.openTab(page, 'sets', '#sll'); await snap(P, 'pat', 'setlists'); });
     await step('x', async () => { await page.locator('#sll .slc').first().click(); await snap(P, 'pat', 'setlist-open');

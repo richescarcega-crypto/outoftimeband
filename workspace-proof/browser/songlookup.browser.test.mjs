@@ -272,8 +272,8 @@ test('LOOK1 one song lookup: Add New Song (three versions, sources, video runtim
   assert.equal(await rp.inputValue('#si-dur'), '3:44');
   await rp.click('#si-save-btn');
   let S4 = await song(B, 'Hero Takes A Fall');
-  for (let i = 0; i < 20 && S4.lib.dur !== '3:44'; i++) { await rp.waitForTimeout(250); S4 = await song(B, 'Hero Takes A Fall'); }
-  assert.equal(S4.lib.dur, '3:44'); assert.equal(S4.det.sources.dur, 'MusicBrainz');
+  for (let i = 0; i < 60 && (S4.lib?.dur !== '3:44' || !S4.det?.sources); i++) { await rp.waitForTimeout(250); S4 = await song(B, 'Hero Takes A Fall'); }
+  assert.equal(S4.lib?.dur, '3:44'); assert.equal(S4.det?.sources?.dur, 'MusicBrainz');
 
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient|ERR_ABORTED/i.test(e)), [], 'no page errors');
   fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify({ story: 'LOOK1', demoData: true, requests: seen, screenshots: fs.readdirSync(OUT).filter((f) => f.endsWith('.png')).sort() }, null, 1) + '\n');

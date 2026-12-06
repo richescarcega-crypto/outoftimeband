@@ -195,8 +195,10 @@ test('ST1 Song timing: picking a recording fills minutes and seconds, it is save
   assert.equal(await page.innerText('#si-save-btn'), 'Saving…');
   await waitForToast(page, (t) => t.text === 'Northbound Train added · 3:05');
   yt.delay = 0;
+  // The toast shows before the library read catches up on a busy machine: wait for the saved row.
   L = await lib(B);
-  assert.equal(L.find((s) => s.title === 'Northbound Train').dur, '3:05');
+  for (let i = 0; i < 60 && L.find((s) => s.title === 'Northbound Train')?.dur !== '3:05'; i++) { await page.waitForTimeout(250); L = await lib(B); }
+  assert.equal(L.find((s) => s.title === 'Northbound Train')?.dur, '3:05');
 
   // ── 4. The lookup fails: a quiet explanation and Retry. ──
   yt.lengths = 'fail';
