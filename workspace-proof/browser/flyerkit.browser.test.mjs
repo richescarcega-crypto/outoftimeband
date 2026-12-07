@@ -30,7 +30,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast, isSuccess } from './app-page.mjs';
-import { journeys, editFromCard, flyerPanel, flyerDone, flyerShare } from './journeys.mjs';
+import { homeMenuItem, journeys, editFromCard, flyerPanel, flyerDone, flyerShare } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -120,7 +120,7 @@ test('FK1 portraits on Mates and in Chat; a flyer sent in under a minute without
   await page.goto(J.appUrl() + '&samples=1'); await J.homeShows(page, BAND);
   await J.openTab(page, 'home', '#home-menu-btn');
   await page.click('#home-menu-btn');
-  await page.locator('#home-menu-popup button', { hasText: 'Fill practice band' }).click();
+  await (await homeMenuItem(page, 'Fill practice band')).click();
   await page.click('#app-confirm-ok');
   await waitForToast(page, (t) => t.text.startsWith('Practice band filled'), 90000);
   await J.join(dana, await J.inviteLink(page), 'Dana', 'dana@example.test', BAND);

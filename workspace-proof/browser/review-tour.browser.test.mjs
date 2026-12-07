@@ -17,7 +17,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast, openLinkGig } from './app-page.mjs';
-import { journeys, flyerPanel } from './journeys.mjs';
+import { homeMenuItem, journeys, flyerPanel } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -55,7 +55,7 @@ test('TOUR screens for review', async () => {
     await page.goto(J.appUrl() + '&samples=1'); await J.homeShows(page, 'OOT Staging Band');
     await J.openTab(page, 'home', '#home-menu-btn');
     await page.click('#home-menu-btn');
-    await page.locator('#home-menu-popup button', { hasText: 'Fill practice band' }).click();
+    await (await homeMenuItem(page, 'Fill practice band')).click();
     await page.click('#app-confirm-ok');
     await waitForToast(page, (t) => t.text.startsWith('Practice band filled'), 90000);
   });

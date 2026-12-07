@@ -25,7 +25,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast } from './app-page.mjs';
-import { journeys } from './journeys.mjs';
+import { homeMenuItem, journeys } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -73,7 +73,7 @@ test('CS1 share previews (all vs one setlist, Text message, Email, files); a sha
   await rp.goto(J.appUrl() + '&samples=1'); await J.homeShows(rp, BAND);
   await J.openTab(rp, 'home', '#home-menu-btn');
   await rp.click('#home-menu-btn');
-  await rp.locator('#home-menu-popup button', { hasText: 'Fill practice band' }).click();
+  await (await homeMenuItem(rp, 'Fill practice band')).click();
   await rp.click('#app-confirm-ok');
   await waitForToast(rp, (t) => t.text.startsWith('Practice band filled'), 90000);
   await J.join(dana, await J.inviteLink(rp), 'Dana', 'dana@example.test', BAND);

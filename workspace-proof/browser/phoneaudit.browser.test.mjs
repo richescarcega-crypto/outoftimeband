@@ -22,7 +22,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast } from './app-page.mjs';
-import { journeys } from './journeys.mjs';
+import { homeMenuItem, journeys } from './journeys.mjs';
 import { measure, ratios } from './contrast.mjs';
 
 const require = createRequire(import.meta.url);
@@ -109,7 +109,7 @@ test('PA1 phone audit: a member on iPhone, small iPhone and Galaxy screens, dark
     await page.goto(J.appUrl() + '&samples=1'); await J.homeShows(page, BAND);
     await J.openTab(page, 'home', '#home-menu-btn');
     await page.click('#home-menu-btn');
-    await page.locator('#home-menu-popup button', { hasText: 'Fill practice band' }).click();
+    await (await homeMenuItem(page, 'Fill practice band')).click();
     await page.click('#app-confirm-ok');
     await waitForToast(page, (t) => t.text.startsWith('Practice band filled'), 90000);
     const gig = plus(6);

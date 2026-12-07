@@ -34,7 +34,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast, isSuccess } from './app-page.mjs';
-import { journeys, editFromCard, flyerPanel, flyerDone, flyerShare, flyerText as J_flyerText } from './journeys.mjs';
+import { homeMenuItem, journeys, editFromCard, flyerPanel, flyerDone, flyerShare, flyerText as J_flyerText } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -98,7 +98,7 @@ async function bandId() {
 async function fill(page, timeout = 60000) {
   await J.openTab(page, 'home', '#home-menu-btn');
   await page.click('#home-menu-btn');
-  await page.locator('#home-menu-popup button', { hasText: 'Fill practice band' }).click();
+  await (await homeMenuItem(page, 'Fill practice band')).click();
   await page.waitForSelector('#app-confirm', { state: 'visible' });
   const msg = await page.innerText('#app-confirm');
   const mark = await toastMark(page);

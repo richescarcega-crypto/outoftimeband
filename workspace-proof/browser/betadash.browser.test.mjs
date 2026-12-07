@@ -23,7 +23,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast, pageErrors } from './app-page.mjs';
-import { journeys, openInvite, PW } from './journeys.mjs';
+import { homeMenuItem, journeys, openInvite, PW } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -53,7 +53,7 @@ after(async () => {
 async function homeMenu(page, label) {
   await J.openTab(page, 'home', '#home-menu-btn');
   await page.click('#home-menu-btn');
-  const item = page.locator('#home-menu-popup button', { hasText: label });
+  const item = await homeMenuItem(page, label);
   return item;
 }
 async function bandCode(page) {

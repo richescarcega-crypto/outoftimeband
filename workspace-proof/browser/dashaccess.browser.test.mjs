@@ -16,7 +16,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, seed, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors } from './app-page.mjs';
-import { journeys, openInvite } from './journeys.mjs';
+import { homeMenuItem, journeys, openInvite } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -73,7 +73,7 @@ test('DA1 the Beta Dashboard is Rich\'s alone: another beta band\'s owner and a 
   assert.ok(richItems.includes('Beta Dashboard'), 'Rich\'s Home ⋮ lists Beta Dashboard: ' + JSON.stringify(await rich.page.evaluate(() => ({ admin: _ootBetaRun.admin, uid: _ootBetaRun.uid, key: _ootBetaRun.key, dash: !!window.OOT_BETA_DASH }))) + ' seeded ' + richUid);
   await J.openTab(rich.page, 'home', '#home-menu-btn');
   await rich.page.click('#home-menu-btn');
-  await rich.page.locator('#home-menu-popup button', { hasText: 'Beta Dashboard' }).click();
+  await (await homeMenuItem(rich.page, 'Beta Dashboard')).click();
   await rich.page.waitForFunction(() => /Harbor Street Band/.test((document.getElementById('oot-beta-dash') || {}).innerText || ''), null, { timeout: 20000 });
 
   // Pat (another beta band's owner) and Sam (a member): not in the menu; opening it anyway shows nothing of anyone.

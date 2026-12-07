@@ -19488,6 +19488,31 @@ body.light #oot-song-pick .sp-row{background:#fff;color:#173a75;}
 .reh-song{background:none;border:none;padding:6px 0;min-height:36px;color:#4a9eff;text-decoration:underline;text-underline-offset:3px;font:inherit;font-size:16px;font-weight:600;text-align:left;cursor:pointer;}
 .reh-cue{font-size:12px;color:#f5c518;border:1px solid rgba(245,197,24,.5);border-radius:10px;padding:1px 8px;}
 .reh-cue::before{content:"Cue: ";color:#c9a227;}
+body.light.oot-band-mode #gig-detail-modal .r382-rh-readonly-grid .r366-gig-field:has(.r385-song-display) {
+  background:#f1f9fa !important;
+  border-color:#b0cbd3 !important;
+}
+body.light.oot-band-mode #gig-detail-modal .r382-rh-readonly-grid .r366-gig-field:has(.r385-song-display) .r366-gig-label,
+body.light.oot-band-mode #gig-detail-modal .r385-song-display .reh-song-line {
+  color:#244d57 !important;
+}
+body.light.oot-band-mode #gig-detail-modal #gd-body .r385-song-display .reh-song {
+  background:transparent !important;
+  color:#075969 !important;
+  font-size:15px !important;
+  padding:5px 0 !important;
+  box-shadow:none !important;
+  text-shadow:none !important;
+  -webkit-text-fill-color:currentColor;
+}
+body.light.oot-band-mode #gig-detail-modal .r385-song-display .reh-cue {
+  background:#f1eafa;
+  color:#533677;
+  border-color:#b49dce;
+}
+body.light.oot-band-mode #gig-detail-modal .r385-song-display .reh-cue::before {
+  color:inherit;
+}
 #oot-pay-split .ps-basis{font-size:13px;color:#c5cee0;margin:4px 0 10px;line-height:1.4}#oot-pay-split .ps-basis[data-basis="unestablished"]{color:#ffb020}#oot-pay-split .ps-row{display:flex;justify-content:space-between;gap:10px;padding:8px 2px;border-bottom:1px solid rgba(255,255,255,.08);font-size:14px}#oot-pay-split .ps-former{color:#9aa6bd;font-style:italic}.pay-log-row[data-pay-id]{cursor:pointer}
 body.light .mbr-role{background:#fff;color:#1d2b4a;}
 .cal-ev-menu .cal-ev-sub{display:block;font-size:11px;opacity:.75;margin-top:2px;}
@@ -19581,6 +19606,76 @@ body.oot-band-mode #sc-cal .proposals-head{display:none !important;}
 .song-row-duration{flex:0 0 auto;margin-inline:4px;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;color:#e8f0ff;}
 body.light .song-row-duration{color:#1a2a4a;}
 .setlist-expanded-song .sl-notime{flex:0 0 auto;font-size:10.5px;color:#f5d97a;border:1px dashed rgba(245,197,24,.5);border-radius:8px;padding:2px 6px;margin:0 4px;}
+/* Private-band setlist timing in light mode. */
+body.light.oot-band-mode #sc-sets #sll > .expanded-setlist-header {
+  border-top-color:#a1c5cb !important;
+  border-right-color:#a1c5cb !important;
+}
+body.light.oot-band-mode #sc-sets #sll > .expanded-setlist-header::after {
+  background:#b0cbd3;
+  height:1px;
+}
+body.light.oot-band-mode #sc-sets .sl-gig-line {
+  color:#315967 !important;
+}
+body.light.oot-band-mode #sc-sets .setlist-back-pill-r888 {
+  color:#165967 !important;
+  background:#e4f5f4 !important;
+  border-color:#84b9bb !important;
+}
+body.light.oot-band-mode #sc-sets .sl-findtimes-bar {
+  color:#114b55;
+  background:#e4f5f4;
+  border-color:#84b9bb;
+  font-weight:650;
+}
+body.light.oot-band-mode #sc-sets .sl-findtimes {
+  color:#fff;
+  background:#086572;
+  border-color:#086572;
+}
+body.light.oot-band-mode #sc-sets .sl-findtimes:focus-visible {
+  outline:2px solid #143c55;
+  outline-offset:2px;
+}
+body.light.oot-band-mode #sc-sets .sl-notime,
+body.light.oot-band-mode #sll .sl-time[data-untimed]:not([data-untimed="0"]) {
+  color:#533677;
+  background:#f1eafa;
+  border-radius:8px;
+}
+body.light.oot-band-mode #sc-sets .sl-notime {
+  border:1px solid #b49dce;
+  font-size:11px;
+  font-weight:650;
+}
+body.light.oot-band-mode #sll .sl-time[data-untimed]:not([data-untimed="0"]) {
+  padding:2px 6px;
+}
+body.light.oot-band-mode #sc-sets .setlist-expanded-panel,
+body.light.oot-band-mode #sc-sets .setlist-expanded-song,
+body.light.oot-band-mode #sc-sets .setlist-expanded-panel .song-cover-box {
+  border-color:#b0cbd3 !important;
+}
+body.light.oot-band-mode #sc-sets .setlist-expanded-song::before {
+  background:#b0cbd3;
+  box-shadow:none;
+  height:1px;
+}
+body.light.oot-band-mode #sc-sets .setlist-expanded-artist,
+body.light.oot-band-mode #sc-sets .setlist-expanded-break {
+  color:#315967 !important;
+}
+body.light.oot-band-mode #sc-sets .setlist-expanded-break::before,
+body.light.oot-band-mode #sc-sets .setlist-expanded-break::after {
+  background:#86aab6;
+}
+body.light.oot-band-mode #sc-sets .setlist-expanded-num {
+  color:#165967 !important;
+  background:#e4f5f4 !important;
+  border-color:#a1c5cb !important;
+  box-shadow:none !important;
+}
 #oot-findtimes .ft-sum{font-size:13px;color:#e8f0ff;margin:10px 0;}
 #oot-findtimes .ft-h{font-family:'Russo One',sans-serif;font-size:10px;letter-spacing:1.5px;color:#8aa8d6;margin:10px 0 4px;}
 #oot-findtimes .ft-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 6px;border-bottom:1px solid rgba(255,255,255,.06);font-size:13px;color:#e8f0ff;}
@@ -20111,6 +20206,34 @@ body.light #oot-help .hlp-n{color:#45526a;}
 body.light #oot-help .hlp-chev{color:#6b4b00;}
 body.light #oot-help .hlp-ptitle{color:#13233f;}
 body.light #oot-help .hlp-next>span{color:#6b4b00;}
+
+#home-menu-popup .hm-admin { border-top:1px solid #344862; margin-top:5px; }
+#home-menu-popup .hm-admin summary { padding:12px; color:#d7e4f2; font:600 14px system-ui,sans-serif; cursor:pointer; }
+#home-menu-popup .hm-admin[open] { padding-bottom:4px; }
+#home-menu-popup .hm-admin button { padding-left:24px !important; }
+
+#oot-help { --help-paper:#132238; --help-line:#415470; --help-text:#f1f5fa; --help-muted:#bfccdc; --help-accent:#8de3d5; }
+body.light #oot-help { --help-paper:#fff; --help-line:#c6d1da; --help-text:#182c40; --help-muted:#495e70; --help-accent:#145e62; }
+#oot-help .hlp-card { box-sizing:border-box; width:min(460px,calc(100vw - 24px)); padding:0; background:var(--help-paper); border:1px solid var(--help-line); border-radius:20px; color:var(--help-text); font-family:system-ui,sans-serif; }
+#oot-help .hlp-head { position:sticky; top:0; z-index:1; margin:0; padding:12px 16px; background:var(--help-paper); color:var(--help-text); font:650 20px/1.2 system-ui,sans-serif; border-bottom:1px solid var(--help-line); }
+#oot-help .hlp-close { width:40px; height:40px; border:0; color:var(--help-muted); font-size:20px; }
+#oot-help .hlp-list, #oot-help .hlp-player { padding:14px 16px 18px; }
+#oot-help .hlp-overview, body.light #oot-help .hlp-overview { min-height:84px; margin:0 0 14px; padding:16px; border:0; border-radius:14px; background:linear-gradient(115deg,#164650,#1b354e); color:#fff; }
+#oot-help .hlp-overview b { font:650 19px/1.2 system-ui,sans-serif; }
+#oot-help .hlp-overview small, body.light #oot-help .hlp-overview small { color:#dceaf0; line-height:1.45; }
+#oot-help .hlp-overview .hlp-play { background:#bdede4; color:#164650; width:40px; height:40px; flex-basis:40px; }
+#oot-help .hlp-lead, #oot-help .hlp-jump { box-sizing:border-box; width:100%; margin:0; border:1px solid var(--help-line); color:var(--help-text); background:var(--help-paper); padding:12px; }
+#oot-help .hlp-lead { border-radius:12px 12px 0 0; }
+#oot-help .hlp-jump { border-radius:0 0 12px 12px; border-top:0; min-height:46px; }
+#oot-help .hlp-jump b { color:var(--help-accent); }
+#oot-help .hlp-section-title { margin:18px 0 6px; color:var(--help-muted); font:650 13px/1.4 system-ui,sans-serif; }
+#oot-help .hlp-topics { border:1px solid var(--help-line); border-radius:12px; overflow:hidden; }
+#oot-help .hlp-topic, #oot-help .hlp-topic:last-child { border:0; }
+#oot-help .hlp-topic + .hlp-topic { border-top:1px solid var(--help-line); }
+#oot-help .hlp-tbtn { padding:12px; min-height:48px; color:var(--help-text); }
+#oot-help .hlp-n { color:var(--help-muted); white-space:nowrap; }
+#oot-help .hlp-chev { color:var(--help-accent); }
+#oot-help .hlp-panel { padding:0 10px 4px; }
 </style>
 </head>
 <body>
@@ -44562,7 +44685,7 @@ function rSets() {
       '<img src="Logo.png?v=r142" class="setlist-title-logo" alt="Out of Time" style="width:38px !important;height:38px !important;">'+
       '<div style="flex:1;min-width:0;">'+
         '<div style="background:'+titleGrad+';-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;font-weight:700;text-shadow:0 0 18px '+titleGlow+';font-family:\'Russo One\',sans-serif;font-size:17px;letter-spacing:.5px;margin-bottom:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">'+s.name+'</div>'+
-        (_r633SetlistGigLine(s)?'<div style="font-size:10px;color:#f5c518;margin:-1px 0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:Russo One,sans-serif;letter-spacing:.4px;">'+_r366Esc(_r633SetlistGigLine(s))+'</div>':'<div class="sl-nogig" style="font-size:10px;color:#b4cdf0;margin:-1px 0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:Russo One,sans-serif;letter-spacing:.4px;">NO GIG LINKED · OPEN TO LINK</div>')+
+        (_r633SetlistGigLine(s)?'<div class="sl-gig-line" style="font-size:10px;color:#f5c518;margin:-1px 0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:Russo One,sans-serif;letter-spacing:.4px;">'+_r366Esc(_r633SetlistGigLine(s))+'</div>':'<div class="sl-nogig" style="font-size:10px;color:#b4cdf0;margin:-1px 0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:Russo One,sans-serif;letter-spacing:.4px;">NO GIG LINKED · OPEN TO LINK</div>')+
         '<div style="display:flex;align-items:center;gap:10px;font-size:11px;color:#8aa8d6;">'+
           '<span style="display:inline-flex;align-items:center;gap:4px;">'+
             '<span style="display:inline-block;width:5px;height:5px;border-radius:50%;background:'+stripe+';opacity:.8;"></span>'+
@@ -50628,7 +50751,7 @@ function _ootOpenHelp(opts){
       '<button type="button" class="hlp-item hlp-overview" data-l="overview"><span class="hlp-play" aria-hidden="true">▶</span><span class="hlp-tx"><b>' + _ootE(T.overview.title) + '</b><small>' + _ootE(T.overview.sub) + '</small></span></button>' +
       (L.shown(lead) ? '<button type="button" class="hlp-item hlp-lead"' + (lead.file ? ' data-l="start-band"' : ' disabled aria-disabled="true"') + '><span class="hlp-play" aria-hidden="true">' + (lead.file ? '▶' : '·') + '</span><span class="hlp-tx"><b>' + _ootE(lead.title) + '</b><small>' + (lead.file ? 'Band leaders: set up your band, then send the first invitation' : 'Planned — not recorded yet (preview only)') + '</small></span></button>' : '') +
       (L.shown(invited) ? '<button type="button" class="hlp-jump" data-jump="invited">Got an invite? <b>Join your band</b> ›</button>' : '') +
-      '<div class="hlp-topics">' + topics + '</div>' +
+      '<h3 class="hlp-section-title">Browse by topic</h3><div class="hlp-topics">' + topics + '</div>' +
     '</div>' +
     '<div class="hlp-player" hidden><button type="button" class="hlp-back">‹ Tutorials</button><div class="hlp-ptitle"></div><video class="hlp-video" controls playsinline preload="metadata"></video><div class="hlp-next" hidden></div></div></div>';
   document.body.appendChild(box);
@@ -51699,15 +51822,35 @@ function toggleHomeMenu(ev){
     b.onclick = function(ev2){ ev2.stopPropagation(); pop.remove(); onClick(); };
     return b;
   }
-  // r48: What\'s New
-  if(!_ootIsBandMode()) pop.appendChild(mk("What\u2019s New",
-    '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#f5c518" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>',
-    function(){ if(typeof showWhatsNewLog === 'function') showWhatsNewLog(); }
-  ));
+  var admin = document.createElement('details');
+  admin.className = 'hm-admin';
+  var summary = document.createElement('summary');
+  summary.textContent = 'Admin';
+  admin.appendChild(summary);
   // r908: Announcements secondary access path — keep bell shortcut, also expose in Home menu.
   if(!_ootIsBandMode()) pop.appendChild(mk("Announcements",
     '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#f5c518" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>',
     function(){ if(typeof openAnnouncementsModal === 'function') openAnnouncementsModal(); }
+  ));
+  // Private bands: every announcement, including ones you dismissed (find it again); leaders post here.
+  if(_ootIsBandMode()) pop.appendChild(mk("Announcements",
+    '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#f5c518" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15 9a3 3 0 0 1 0 6"/></svg>',
+    function(){ _ootOpenAnnouncements(); }));
+  // Private bands: Band Activity (the band's own log) for owners, admins and members.
+  if(_ootIsBandMode() && _ootBandCanSeeActivity()){
+    pop.appendChild(mk("Band Activity",
+      '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#c47dff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 12 7 12 10 5 14 19 17 12 21 12"></polyline></svg>',
+      function(){ if(typeof showMemberActivityModal === 'function') showMemberActivityModal(); }
+    ));
+  }
+  // Private bands: Help — the overview video first, then the short lessons (each with captions).
+  if(_ootIsBandMode()) pop.appendChild(mk("Help & tutorials",
+    '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#f5c518" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polygon points="10 8 16 12 10 16 10 8" fill="#f5c518"/></svg>',
+    function(){ _ootOpenHelp(); }));
+  // r48: What\'s New
+  if(!_ootIsBandMode()) pop.appendChild(mk("What\u2019s New",
+    '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#f5c518" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>',
+    function(){ if(typeof showWhatsNewLog === 'function') showWhatsNewLog(); }
   ));
   // Private bands: What's New — the plain-language release notes, with how many updates are new since you last looked.
   if(_ootIsBandMode() && window.OOT_RELEASE_NOTES){
@@ -51717,80 +51860,26 @@ function toggleHomeMenu(ev){
       function(){ _ootOpenWhatsNew(); });
     wnB.classList.add('hm-whatsnew'); pop.appendChild(wnB);
   }
-  // Private bands: Help — the overview video first, then the short lessons (each with captions).
-  if(_ootIsBandMode()) pop.appendChild(mk("Help & tutorials",
-    '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#f5c518" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polygon points="10 8 16 12 10 16 10 8" fill="#f5c518"/></svg>',
-    function(){ _ootOpenHelp(); }));
-  // About the beta: musicians of a beta band (what Rich sees, Leave the beta); bandleaders also find the band code here.
-  try { _ootBetaTick(); } catch(e){}
-  if(_ootIsBandMode() && (_ootBetaRun.inBeta || _ootIsBandAdmin())) pop.appendChild(mk("About the beta",
-    '<span aria-hidden="true" style="font-size:13px">🧪</span>',
-    function(){ _ootBetaNotice(); }));
-  // The beta administrator account only (a betaAdmins document; Firestore rules enforce what it can read).
-  if(_ootBetaRun.admin && window.OOT_BETA_DASH) pop.appendChild(mk("Beta Dashboard",
-    '<span aria-hidden="true" style="font-size:13px">📊</span>',
-    function(){ window.OOT_BETA_DASH.open(db); }));
-  // Staging / test build: fill a practice band with fictional content to test every tab.
-  if(_ootPracticeOffered()) pop.appendChild(mk("Fill practice band",
-    '<span aria-hidden="true" style="font-size:13px">🎸</span>',
-    function(){ _ootFillPracticeBand(); }
-  ));
-  // r103: Member Activity menu item intentionally hidden; code retained for future activity tracking.
-  // Private bands: Band Activity (the band's own log) for owners, admins and members.
-  if(_ootIsBandMode() && _ootBandCanSeeActivity()){
-    pop.appendChild(mk("Band Activity",
-      '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#c47dff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 12 7 12 10 5 14 19 17 12 21 12"></polyline></svg>',
-      function(){ if(typeof showMemberActivityModal === 'function') showMemberActivityModal(); }
-    ));
-  }
-  // Build Version
-  pop.appendChild(mk("Build Version",
-    '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#8aa8d6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>',
-    function(){ if(typeof showVersionModal === 'function') showVersionModal(); }
-  ));
-  // r48: Arrange Tabs (promoted from hamburger)
-  pop.appendChild(mk("Arrange Tabs",
-    '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#4a9eff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/><polyline points="6 8 4 6 6 4"/><polyline points="18 16 20 18 18 20"/></svg>',
-    function(){ if(typeof openReorder === 'function') openReorder(); },
-    {divider:true}
+  // r48: Notifications (promoted from in-modal kebab)
+  pop.appendChild(mk(_ootIsBandMode() ? "My notifications" : "Notifications",
+    '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#f5c518" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>',
+    function(){ if(typeof showNotificationsModal === 'function') showNotificationsModal(); }
   ));
   // r48: Display Mode (promoted from in-modal kebab)
   pop.appendChild(mk("Display Mode",
     '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#4a9eff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2 M12 20v2 M2 12h2 M20 12h2 M4.93 4.93l1.41 1.41 M17.66 17.66l1.41 1.41 M4.93 19.07l1.41-1.41 M17.66 6.34l1.41-1.41"></path></svg>',
     function(){ if(typeof showDisplayModeModal === 'function') showDisplayModeModal(); }
   ));
+  // r48: Arrange Tabs (promoted from hamburger)
+  pop.appendChild(mk("Arrange Tabs",
+    '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#4a9eff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/><polyline points="6 8 4 6 6 4"/><polyline points="18 16 20 18 18 20"/></svg>',
+    function(){ if(typeof openReorder === 'function') openReorder(); }
+  ));
   // r67: Band Image picker (auto-rotate or pin one of the five baked images)
   if(!_ootIsBandMode()) pop.appendChild(mk("Band Image",
     '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#b388ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"></rect><circle cx="8" cy="10" r="1.5"></circle><path d="M21 15l-5-5L5 19"></path></svg>',
     function(){ if(typeof showBandImageModal === 'function') showBandImageModal(); }
   ));
-  // r48: Notifications (promoted from in-modal kebab)
-  pop.appendChild(mk(_ootIsBandMode() ? "My notifications" : "Notifications",
-    '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#f5c518" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>',
-    function(){ if(typeof showNotificationsModal === 'function') showNotificationsModal(); }
-  ));
-  // r48: Privacy & Data (promoted from in-modal kebab)
-  pop.appendChild(mk("Privacy & Data",
-    '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#06d6a0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>',
-    function(){ if(typeof showPrivacyModal === 'function') showPrivacyModal(); }
-  ));
-  // r48: Member Activity (admin only — promoted from in-modal kebab). Private bands already have Band Activity
-  // above, which opens the same screen: never both.
-  if(!_ootIsBandMode() && typeof isMeAdmin === 'function' && isMeAdmin()){
-    pop.appendChild(mk("Member Activity",
-      '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#06d6a0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"></path><path d="M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"></path><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"></path><path d="M16 21v-2a4 4 0 0 0-3-3.87"></path></svg>',
-      function(){ if(typeof showMemberActivityModal === 'function') showMemberActivityModal(); }
-    ));
-    // r53: Notification Log (admin only — diagnostic for active notification bug)
-    pop.appendChild(mk("Notification Log",
-      '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#06d6a0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>',
-      function(){ if(typeof showNotifLogModal === 'function') showNotifLogModal(); }
-    ));
-  }
-  // Private bands: every announcement, including ones you dismissed (find it again); leaders post here.
-  if(_ootIsBandMode()) pop.appendChild(mk("Announcements",
-    '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#f5c518" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15 9a3 3 0 0 1 0 6"/></svg>',
-    function(){ _ootOpenAnnouncements(); }));
   // Private bands: the leader sets the band's own Facebook / Instagram (Home shows them on the photo).
   if(_ootIsBandMode() && _ootIsBandAdmin()) pop.appendChild(mk((function(){ var l = _ootBandLinks(); return (l.facebook || l.instagram) ? 'Band links (Facebook, Instagram)' : 'Add social links'; })(),
     '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#4a9eff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/></svg>',
@@ -51804,7 +51893,17 @@ function toggleHomeMenu(ev){
       '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#06d6a0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>',
       function(){ _ootOnbCreate(); }));
   }
-  // Beta bands: Send feedback, at the foot of every ⋮ menu (here just above Sign Out, which stays last).
+  // r48: Privacy & Data (promoted from in-modal kebab)
+  pop.appendChild(mk("Privacy & Data",
+    '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#06d6a0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>',
+    function(){ if(typeof showPrivacyModal === 'function') showPrivacyModal(); }
+  ));
+  // About the beta: musicians of a beta band (what Rich sees, Leave the beta); bandleaders also find the band code here.
+  try { _ootBetaTick(); } catch(e){}
+  if(_ootIsBandMode() && (_ootBetaRun.inBeta || _ootIsBandAdmin())) pop.appendChild(mk("About the beta",
+    '<span aria-hidden="true" style="font-size:13px">🧪</span>',
+    function(){ _ootBetaNotice(); }));
+  // Beta bands: Send feedback, at the foot of every ⋮ menu (here just above Sign Out).
   if(_ootFbOnNow()){ var fbItem = mk(_ootFbEntryLabel(), '<span aria-hidden="true" style="font-size:13px">💬</span>', function(){ _ootFbOpen(); }, {divider:true}); fbItem.classList.add('oot-fb-entry'); pop.appendChild(fbItem); }
   // r48: Sign Out (destructive — gets red color and divider above)
   pop.appendChild(mk("Sign Out",
@@ -51812,6 +51911,33 @@ function toggleHomeMenu(ev){
     function(){ if(typeof confirmSignOut === 'function') confirmSignOut(); },
     {color:'#ff8a99', divider:true}
   ));
+  // The beta administrator account only (a betaAdmins document; Firestore rules enforce what it can read).
+  if(_ootBetaRun.admin && window.OOT_BETA_DASH) admin.appendChild(mk("Beta Dashboard",
+    '<span aria-hidden="true" style="font-size:13px">📊</span>',
+    function(){ window.OOT_BETA_DASH.open(db); }));
+  // Staging / test build: fill a practice band with fictional content to test every tab.
+  if(_ootPracticeOffered()) admin.appendChild(mk("Fill practice band",
+    '<span aria-hidden="true" style="font-size:13px">🎸</span>',
+    function(){ _ootFillPracticeBand(); }
+  ));
+  // Legacy administrators can review activity and notification delivery.
+  if(!_ootIsBandMode() && typeof isMeAdmin === 'function' && isMeAdmin()){
+    admin.appendChild(mk("Member Activity",
+      '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#06d6a0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"></path><path d="M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"></path><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"></path><path d="M16 21v-2a4 4 0 0 0-3-3.87"></path></svg>',
+      function(){ if(typeof showMemberActivityModal === 'function') showMemberActivityModal(); }
+    ));
+    // r53: Notification Log (admin only — diagnostic for active notification bug)
+    admin.appendChild(mk("Notification Log",
+      '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#06d6a0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>',
+      function(){ if(typeof showNotifLogModal === 'function') showNotifLogModal(); }
+    ));
+  }
+  // Build Version
+  admin.appendChild(mk("Build Version",
+    '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#8aa8d6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>',
+    function(){ if(typeof showVersionModal === 'function') showVersionModal(); }
+  ));
+  pop.appendChild(admin);
   // r763: append at viewport level so Home alert cards / Next Gig cannot cover or clip the menu.
   document.body.appendChild(pop);
   try{

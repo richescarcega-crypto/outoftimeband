@@ -17,7 +17,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast, pageErrors } from './app-page.mjs';
-import { journeys } from './journeys.mjs';
+import { homeMenuItem, journeys } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -57,7 +57,7 @@ test('ADD1 Add to setlist and Add to rehearsal: the destination shown, nothing s
   await page.goto(J.appUrl() + '&samples=1'); await J.homeShows(page, BAND);
   await J.openTab(page, 'home', '#home-menu-btn');
   await page.click('#home-menu-btn');
-  await page.locator('#home-menu-popup button', { hasText: 'Fill practice band' }).click();
+  await (await homeMenuItem(page, 'Fill practice band')).click();
   await page.click('#app-confirm-ok');
   await waitForToast(page, (t) => t.text.startsWith('Practice band filled'), 90000);
   await J.join(dana, await J.inviteLink(page), 'Dana', 'dana.add@example.test', BAND);
@@ -158,6 +158,11 @@ test('ADD1 Add to setlist and Add to rehearsal: the destination shown, nothing s
   await dp.locator('#cal-drawer .cal-event-detail-card .cal-event-title').first().click();
   await dp.waitForSelector('#gig-detail-modal.on .reh-song-line');
   assert.ok((await dp.locator('#gig-detail-modal .reh-song-line', { hasText: SONG }).first().innerText()).replace(/\s+/g, ' ').includes('Work on the ending'), 'Dana sees the song and the cue on the rehearsal');
+  await dp.evaluate(() => document.body.classList.add('light'));
+  const songLine = dp.locator('#gig-detail-modal .reh-song-line', { hasText: SONG }).first();
+  assert.equal(await songLine.locator('.reh-song').evaluate(el => getComputedStyle(el).webkitTextFillColor), 'rgb(7, 89, 105)');
+  assert.equal(await songLine.evaluate(el => getComputedStyle(el.closest('.r366-gig-field')).backgroundColor), 'rgb(241, 249, 250)');
+  assert.equal(await songLine.locator('.reh-cue').evaluate(el => getComputedStyle(el).color), 'rgb(83, 54, 119)');
   await dp.locator('#gig-detail-modal.on [onclick="clM(\'gig-detail-modal\')"]').first().click();
   const songsNow = ((await setlists()).find((x) => x.name === target.name).songs || []).filter((r) => r && !r.divider).length;
   await J.openTab(dp, 'sets', '#sll');

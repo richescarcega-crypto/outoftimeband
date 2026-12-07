@@ -20,7 +20,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast } from './app-page.mjs';
-import { journeys } from './journeys.mjs';
+import { homeMenuItem, journeys } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -86,7 +86,7 @@ test('SR1 YouTube and lyrics links come back to the same band, tab, search and s
   await page.goto(J.appUrl() + '&samples=1'); await J.homeShows(page, BAND);
   await J.openTab(page, 'home', '#home-menu-btn');
   await page.click('#home-menu-btn');
-  await page.locator('#home-menu-popup button', { hasText: 'Fill practice band' }).click();
+  await (await homeMenuItem(page, 'Fill practice band')).click();
   await page.click('#app-confirm-ok');
   await waitForToast(page, (t) => t.text.startsWith('Practice band filled'), 90000);
   const results = {};
@@ -155,7 +155,7 @@ test('SR2 Song details → YouTube icon → back on the same song\'s details →
   await page.goto(J.appUrl() + '&samples=1'); await J.homeShows(page, BAND);
   await J.openTab(page, 'home', '#home-menu-btn');
   await page.click('#home-menu-btn');
-  await page.locator('#home-menu-popup button', { hasText: 'Fill practice band' }).click();
+  await (await homeMenuItem(page, 'Fill practice band')).click();
   await page.click('#app-confirm-ok');
   await waitForToast(page, (t) => t.text.startsWith('Practice band filled'), 90000);
   // A rehearsal with Valerie on it (Song details → Add to rehearsal…), for the rehearsal case.

@@ -25,7 +25,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast } from './app-page.mjs';
-import { journeys, PW } from './journeys.mjs';
+import { homeMenuItem, journeys, PW } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -56,7 +56,7 @@ after(async () => {
 async function homeMenu(page, label) {
   await J.openTab(page, 'home', '#home-menu-btn');
   await page.click('#home-menu-btn');
-  return page.locator('#home-menu-popup button', { hasText: label });
+  return homeMenuItem(page, label);
 }
 /** Tap a Home ⋮ item that appears once the account's beta status has loaded (a person closes and reopens the menu). */
 async function tapHomeItem(page, label) {

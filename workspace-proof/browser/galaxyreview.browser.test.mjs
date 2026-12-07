@@ -178,6 +178,28 @@ test('GR1 Galaxy review: Quick Paste preview, Add Song → Find, needs-setlist r
   assert.equal(await page.locator('.setlist-expanded-panel .sl-addlen').count(), 0, 'no + Length on each row');
   assert.equal(await page.locator('.setlist-expanded-panel .sl-notime').count(), 2, 'the untimed songs say "no time"');
   assert.match(flat(await page.innerText('.setlist-expanded-panel .sl-findtimes-bar')), /^2 songs without a time/);
+  // The light theme needs its own legible colors on the banner, action and untimed badges.
+  const hadLightTheme = await page.evaluate(() => document.body.classList.contains('light'));
+  await page.evaluate(() => document.body.classList.add('light'));
+  const timingColors = await page.locator('#sc-sets .sl-findtimes-bar, #sc-sets .sl-findtimes, #sc-sets .sl-notime, #sc-sets .expanded-setlist-header .sl-time').evaluateAll(nodes =>
+    nodes.map(node => {
+      const style = getComputedStyle(node);
+      return { label: node.textContent, text: style.color, background: style.backgroundColor };
+    }));
+  function luminance(rgb) {
+    const [r, g, b] = rgb.match(/[0-9.]+/g).map(Number).map(value => {
+      const v = value / 255;
+      return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  }
+  for (const { label, text, background } of timingColors) {
+    assert.match(background, /^rgb\(/, label + ' has an opaque surface');
+    const [lo, hi] = [luminance(text), luminance(background)].sort((a, b) => a - b);
+    assert.ok((hi + 0.05) / (lo + 0.05) >= 4.5, label + ' should be legible in light mode');
+  }
+  await shot(page, 'gr1-setlist-timing-light');
+  await page.evaluate(on => document.body.classList.toggle('light', on), hadLightTheme);
   await page.click('.setlist-expanded-panel .sl-findtimes');
   await page.waitForSelector('#oot-findtimes .ft-left');
   assert.match(flat(await page.innerText('#oot-findtimes .ft-sum')), /^Found 0 of 2 from the songs' recordings\. 2 still need a time\.$/);

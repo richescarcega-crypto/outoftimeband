@@ -6,6 +6,14 @@ import { startWatchedPage } from './app-page.mjs';
 export const PW = 'band-pass-123';
 export const OOT_ROSTER = ['Jim Loughrie', 'Amy Eisenberg', 'Rich Escarcega', 'Ed Escarcega', 'Rachel Cervantes', 'Zach Dennert'];
 
+// The popup must already be open. Expand Admin only for entries inside it.
+export async function homeMenuItem(page, label) {
+  const item = page.locator('#home-menu-popup button', { hasText: label });
+  const closed = page.locator('#home-menu-popup details:not([open])').filter({ has: page.locator('button', { hasText: label }) });
+  if (await closed.count()) await closed.locator('summary').click();
+  return item;
+}
+
 export function journeys(getServer) {
   const appUrl = () => getServer().origin + '/?accounts=1';
   async function phone(label, forbid = [], init, ctxOpts) {
