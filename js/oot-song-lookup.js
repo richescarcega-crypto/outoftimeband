@@ -202,7 +202,7 @@
             : { state: 'unavailable', value: '', source: { name: 'MusicBrainz', url: '' }, note: r.note };
         }
         var named = out.fields.title ? out.fields.title.value : title, by = out.fields.artist ? out.fields.artist.value : artist;
-        var lyr = r.state === 'found'
+        var lyr = o.skipLyrics ? Promise.resolve(null) : r.state === 'found'
           ? findLyricsPages(f, r.rec.id).then(function (pages) { return lyricsField(pages, r.rec.id); }, function (e) { return { state: 'unavailable', value: '', source: { name: 'MusicBrainz', url: '' }, note: 'MusicBrainz ' + (WHY[e && e.why] || WHY.fail) }; })
           : Promise.resolve({ state: 'unavailable', value: '', source: { name: 'MusicBrainz', url: '' }, note: 'No verified lyrics page without a matching recording' });
         var bpm = (r.state === 'ambiguous')
@@ -211,7 +211,11 @@
               return b.state === 'found' ? { state: 'found', value: String(b.bpm), source: { name: 'GetSongBPM', url: b.url || BPM_CREDIT.url }, note: 'Tempo of the recording; your band\'s own tempo wins' }
                 : { state: b.state === 'ambiguous' ? 'ambiguous' : 'unavailable', value: '', source: BPM_CREDIT, note: b.note + (b.state === 'ambiguous' ? '; left blank' : '') };
             }, function (e) { return { state: 'unavailable', value: '', source: BPM_CREDIT, note: 'BPM lookup ' + (WHY[e && e.why] || WHY.fail) }; });
-        return Promise.all([lyr, bpm]).then(function (x) { out.fields.lyrics = x[0]; out.fields.bpm = x[1]; return out; });
+        return Promise.all([lyr, bpm]).then(function (x) {
+          if (x[0]) out.fields.lyrics = x[0];
+          out.fields.bpm = x[1];
+          return out;
+        });
       });
     });
   }

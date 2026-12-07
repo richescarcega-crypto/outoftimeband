@@ -347,6 +347,29 @@ test('LYR1 Find lyrics on an existing song: one linked page fills Lyrics, severa
   assert.equal(await rp.inputValue('#si-lyrics'), '');
   await closeSong(rp);
 
+  // A manually saved link survives a lookup, and its saved recording supplies the
+  // row image even when Apple's artwork search (a local stand-in) has no cover.
+  await rich.ctx.route('https://itunes.apple.com/**', route => route.fulfill({ json: { results: [] } }));
+  await openSong(rp, 'Paper Moon Waltz');
+  await rp.fill('#si-yt', 'https://www.youtube.com/watch?v=demoFlame01');
+  await rp.click('#si-save-btn');
+  const thumb = rp.locator('#library-list .song-lib-card', { hasText: 'Paper Moon Waltz' }).locator('.song-video-thumb');
+  await thumb.waitFor({ state: 'visible' });
+  await rp.waitForFunction(() => document.querySelector('#library-list .song-video-thumb')?.naturalWidth > 0);
+  const coverBefore = await thumb.getAttribute('src');
+  assert.match(coverBefore, /demoFlame01/);
+  await openSong(rp, 'Paper Moon Waltz');
+  await rp.fill('#si-lyrics', 'https://lyrics.example.test/paper-moon-waltz');
+  await rp.click('#si-save-btn');
+  await thumb.waitFor({ state: 'visible' });
+  assert.equal(await thumb.getAttribute('src'), coverBefore);
+  await openSong(rp, 'Paper Moon Waltz');
+  await rp.click('#song-info-modal .sd-findmissing');
+  await rp.waitForSelector('#si-lkone .lk-panel[data-state="done"]');
+  assert.equal(await rp.locator('#si-lkone [data-f="lyrics"] .lk-v').innerText(), 'Already linked');
+  assert.equal(await rp.inputValue('#si-lyrics'), 'https://lyrics.example.test/paper-moon-waltz');
+  await closeSong(rp);
+
   // Sam's phone: Eternal Flame's Lyrics opens the saved page.
   const sp = sam.page;
   await openSong(sp, 'Eternal Flame');

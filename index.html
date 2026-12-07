@@ -1751,6 +1751,8 @@ body.light .song-resource-name{color:#1a2a4a;}
   box-shadow:0 0 0 1px rgba(74,158,255,.12), 0 0 10px rgba(74,158,255,.12), inset 0 1px 0 rgba(255,255,255,.08) !important;
   flex-shrink:0 !important;
 }
+.song-cover-box .song-video-thumb{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+.song-cover-box.has-art .song-video-thumb,
 .song-cover-box.has-art .song-badge-glyph,
 .song-cover-box.has-art .song-badge-label,
 .song-cover-box.has-art .song-badge-sub{
@@ -48730,6 +48732,14 @@ function _songArtMarkup(song){
   var main = cfg.label
     ? '<span class="song-badge-label" style="color:' + (cfg.color || '#f5c518') + ';">' + cfg.label + '</span>'
     : '<span class="song-badge-glyph">' + (cfg.glyph || '🎵') + '</span>';
+  if(_ootIsBandMode() && song && song.id != null){
+    var details = songDetails[String(song.id)] || {};
+    var videoId = _ootYtIdOf(details.yt || song.yt);
+    if(videoId){
+      var thumb = window.OOT_SUGGESTIONS.thumbUrl(videoId);
+      main += '<img class="song-video-thumb" src="' + _escAttr(thumb) + '" alt="" loading="lazy" onerror="this.hidden=true">';
+    }
+  }
   var cached = _songArtCachedFor(song);
   var artStyle = cached ? "background-image:url('" + cached + "');" : "background:" + cfg.bg + ";";
   var cls = "song-cover-box" + (cached ? " has-art" : "");
@@ -48763,8 +48773,8 @@ function _hydrateSongArtwork(){
         node.classList.add('has-art');
       };
       img.onerror = function(){
-        node.style.backgroundImage = "url('" + art + "')";
-        node.classList.add('has-art');
+        node.style.backgroundImage = '';
+        node.classList.remove('has-art');
       };
       img.src = art;
       _ootPreloadImage(art);
@@ -48790,11 +48800,13 @@ function _hydrateSongArtwork(){
     var title = String(node.getAttribute('data-art-title') || '').trim();
     var artist = String(node.getAttribute('data-art-artist') || '').trim();
     if(!title) return;
-    fetch(_songArtFetchUrl(title, artist, 6)).then(function(r){ return r.json(); }).then(function(data){
+    // A YouTube upload may append display specs to the song's title.
+    var searchTitle = title.replace(/\s*[\[(]\s*(?:(?:\d+k|\d+p|\d+\s*fps|uhd|hd|hdr)\s*[|,/·-]?\s*)+[\])]\s*$/i, '').trim() || title;
+    fetch(_songArtFetchUrl(searchTitle, artist, 6)).then(function(r){ return r.json(); }).then(function(data){
       var results = (data && data.results) || [];
       var item = null;
       if(results.length){
-        results.sort(function(a,b){ return _songArtScore(b,title,artist) - _songArtScore(a,title,artist); });
+        results.sort(function(a,b){ return _songArtScore(b,searchTitle,artist) - _songArtScore(a,searchTitle,artist); });
         item = results[0];
       }
       var art = item && (item.artworkUrl100 || item.artworkUrl60 || '');
@@ -49296,7 +49308,8 @@ function _ootLkRender(host, st, ctx){
   var head = '<div class="lk-head">SONG DETAILS <small>' + (ctx.mode === 'review' ? 'found for this recording · tick what to fill' : 'found for this recording') + '</small></div>';
   if(st.busy){ host.innerHTML = '<div class="lk-panel" data-state="busy">' + head + '<div class="lk-busy" role="status">Looking up the song\'s details…</div></div>'; return; }
   if(st.err){ host.innerHTML = '<div class="lk-panel" data-state="err">' + head + '<div class="lk-note">' + _ootE(st.err) + '</div></div>'; return; }
-  var rows = L.propose(ctx.cur(), st.res.fields).filter(function(r){ return r.field !== 'yt'; });
+  var current = ctx.cur();
+  var rows = L.propose(current, st.res.fields).filter(function(r){ return r.field !== 'yt'; });
   st.ticks = st.ticks || {}; st.filled = st.filled || {}; st.chosen = st.chosen || {};
   var html = rows.map(function(r){
     var f = r.field, lab = '<span class="lk-l">' + _ootE(r.label) + '</span>', src = _ootLkSrc(r.source), body = '', act = r.action;
@@ -49314,6 +49327,9 @@ function _ootLkRender(host, st, ctx){
     else body = lab + '<span class="lk-none">Not found</span><span class="lk-why">' + _ootE(r.note || '') + '</span>';
     return '<div class="lk-row" data-f="' + f + '" data-act="' + act + '">' + body + '</div>';
   }).join('');
+  if(ctx.mode === 'review' && current.lyrics && !st.res.fields.lyrics){
+    html += '<div class="lk-row" data-f="lyrics" data-act="kept"><span class="lk-l">Lyrics page</span><b class="lk-v">Already linked</b></div>';
+  }
   var rt = st.res.runtime ? '<div class="lk-runtime">▶ Video runs <b>' + _ootE(st.res.runtime.value) + '</b> on ' + _ootLkSrc(st.res.runtime.source) + ' · kept apart from the length for setlists (a video can carry an intro or credits)</div>' : '';
   var bpmOn = !!_ootLkKeys().bpm;
   var credit = bpmOn ? '<div class="lk-credit">Tempo data from <a href="https://getsongbpm.com" target="_blank" rel="noopener">GetSongBPM</a>. Song facts from <a href="https://musicbrainz.org" target="_blank" rel="noopener">MusicBrainz</a>.</div>' : '<div class="lk-credit">Song facts from <a href="https://musicbrainz.org" target="_blank" rel="noopener">MusicBrainz</a>.</div>';
@@ -49463,7 +49479,7 @@ function _ootSiFindMissing(){
   ctx.done = function(applied){ toast(applied.length ? 'Filled ' + applied.length + ' detail' + (applied.length === 1 ? '' : 's') + ' — tap Save to keep ' + (applied.length === 1 ? 'it' : 'them') : 'Nothing filled', {tone: applied.length ? 'success' : 'info'}); };
   _ootLkRender(wrap, st, ctx);
   try { wrap.scrollIntoView({ block: 'nearest' }); } catch(e){}
-  _ootLkSuggest({ title: title, artist: artist, videoId: vid }).then(function(res){
+  _ootLkSuggest({ title: title, artist: artist, videoId: vid, skipLyrics: !!ctx.cur().lyrics }).then(function(res){
     if(_ootSiOne !== st) return;
     st.busy = false; st.res = res;
     if(res.runtime) _ootSiMeta.ytLen = res.runtime.value;
@@ -49501,7 +49517,7 @@ function _ootBulkRun(){
     if(B.stop || B.i >= todo.length){ B.running = false; B.done = true; _ootBulkRender(); return; }
     var s = todo[B.i], c = _ootBulkCur(s);
     _ootBulkRender();
-    _ootLkSuggest({ title: c.title, artist: c.artist, videoId: _ootYtIdOf(c.yt) }).then(function(res){
+    _ootLkSuggest({ title: c.title, artist: c.artist, videoId: _ootYtIdOf(c.yt), skipLyrics: !!String(c.lyrics).trim() }).then(function(res){
       var rows = window.OOT_SONG_LOOKUP.propose(c, res.fields).filter(function(r){ return _OOT_BULK_FIELDS.indexOf(r.field) >= 0; });
       var ticks = {}; rows.forEach(function(r){ if(r.action === 'fill') ticks[r.field] = true; });
       B.items.push({ s: s, cur: c, res: res, rows: rows, ticks: ticks, chosen: {}, noLink: !_ootYtIdOf(c.yt) });

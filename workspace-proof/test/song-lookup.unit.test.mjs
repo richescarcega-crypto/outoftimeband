@@ -141,3 +141,11 @@ test('LOOK-U9 lyrics pages linked to the song: one fills a blank; several are of
   ({ r } = await run([mbLyr('http://insecure.example/x'), wd], { entities: { Q999001: { claims: { P6218: [{ mainsnak: { datavalue: { value: '../evil' } } }] } } } }));
   assert.equal(r.fields.lyrics.state, 'unavailable');
 });
+
+test('Find missing details skips lyrics requests for a song that already has a link', async () => {
+  const { fetch, seen } = standIn();
+  const result = await L.suggest({ fetch, keys: { bpm: 'demo' }, title: 'Walk Like an Egyptian', artist: 'The Bangles', skipLyrics: true });
+  assert.equal(result.fields.lyrics, undefined);
+  assert.equal(result.fields.bpm.value, '103');
+  assert.ok(seen.every(url => !/\/recording\/|\/work\/|wikidata/.test(url)));
+});
