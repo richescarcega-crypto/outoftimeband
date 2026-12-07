@@ -1,0 +1,54 @@
+name: Out of Time staging checks
+
+on:
+  push:
+    branches: [claude/peaceful-maxwell-hw7kjr]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: staging-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Full staging test suite
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: workspace-proof
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Browser comparisons read the original r968 files with git show.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: workspace-proof/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install test dependencies
+        run: |
+          npm ci
+          npm install --prefix "$RUNNER_TEMP/oot-browser" --no-audit --no-fund playwright@1.65.2
+          echo "NODE_PATH=$RUNNER_TEMP/oot-browser/node_modules" >> "$GITHUB_ENV"
+          "$RUNNER_TEMP/oot-browser/node_modules/.bin/playwright" install --with-deps chromium
+          sudo apt-get install -y ffmpeg python3-pil
+          python3 -c 'from PIL import Image' || python3 -m pip install --user Pillow
+      - name: Unit tests
+        run: npm run test:unit
+      - name: Band database rules
+        run: npm run test:rules
+      - name: Live rules in the emulator
+        run: npm run test:rules:closed
+      - name: Switch-over in the emulator
+        run: npm run test:switchover
+      - name: Browser tests
+        run: npm run test:browser
