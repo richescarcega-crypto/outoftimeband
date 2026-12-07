@@ -18928,7 +18928,7 @@ body.oot-band-mode #sc-cal #calendar-hero :is(#cal-next-gig-widget, #cal-next-re
   height: 24px !important;
   min-height: 24px !important;
   max-height: none !important;
-  padding: 0 2px !important;
+  padding: 0 !important;
   margin: 0 !important;
   border: 1px solid #a7ecde !important;
   border-radius: 6px !important;
@@ -18975,6 +18975,8 @@ body.oot-band-mode #sc-cal #calendar-hero .cal-next-compact .cal-next-gig-body::
 body.oot-band-mode #sc-cal #calendar-hero :is(#cal-next-gig-widget, #cal-next-rehearsal).cal-next-compact .cal-next-gig-body {
   all: unset;
   display: grid !important;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0;
   padding: 0 !important;
   min-width: 0 !important;
@@ -18984,7 +18986,8 @@ body.oot-band-mode #sc-cal #calendar-hero :is(#cal-next-gig-widget, #cal-next-re
 body.oot-band-mode #sc-cal #calendar-hero :is(#cal-next-gig-widget, #cal-next-rehearsal).cal-next-compact .cal-next-gig-time {
   all: unset;
   display: block !important;
-  font: 600 10.5px/11px 'Inter',system-ui,sans-serif !important;
+  font: 600 10.5px/11px Arial, sans-serif !important;
+  letter-spacing: normal !important;
   color: #103e42 !important;
   -webkit-text-fill-color: currentColor !important;
   text-shadow: none !important;
