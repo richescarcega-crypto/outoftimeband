@@ -65,12 +65,13 @@ const rec = (id, title, ms, releases, extra) => Object.assign({ id, score: 100, 
 const MB_SEARCH = {
   'Walk Like an Egyptian': fx('mb-search'),
   'Manic Monday': { recordings: [rec('demo-rec-monday', 'Manic Monday', 184000, [rel('Different Light', 'Album', '1986-03-03')])] },
+  'Hazy Shade of Winter': { recordings: [rec('demo-rec-hazy', 'Hazy Shade of Winter', 149000, [rel('Less Than Zero', 'Album', '1987-11-06')])] },
   'Eternal Flame': { recordings: [rec('demo-rec-flame', 'Eternal Flame', 238000, [rel('Everything', 'Album', '1988-10-18')])] },
   'Hero Takes a Fall': { recordings: [rec('demo-rec-hero-a', 'Hero Takes a Fall', 170000, [rel('All Over the Place', 'Album', '1984-05-01')]), rec('demo-rec-hero-s', 'Hero Takes a Fall', 224000, [rel('Hero Takes a Fall', 'Single', '1984-04-01')])] }
 };
-const MB_REC = { 'demo-rec-album': fx('mb-recording'), 'demo-rec-monday': { relations: [{ work: { id: 'demo-work-monday' } }] }, 'demo-rec-flame': { relations: [{ work: { id: 'demo-work-flame' } }] }, 'demo-rec-hero-a': { relations: [] }, 'demo-rec-hero-s': { relations: [] } };
-const MB_WORK = { 'demo-work-egypt': fx('mb-work'), 'demo-work-monday': { relations: [{ type: 'lyrics', url: { resource: 'https://lyrics.example.test/the-bangles/manic-monday' } }] }, 'demo-work-flame': { relations: [{ type: 'lyrics', url: { resource: 'https://lyrics.example.test/the-bangles/eternal-flame' } }] } };
-const BPMS = { 'Walk Like an Egyptian': fx('bpm'), 'Manic Monday': { search: [{ title: 'Manic Monday', tempo: '128', uri: 'https://getsongbpm.com/song/manic-monday/demo2', artist: { name: 'The Bangles' } }] }, 'Eternal Flame': { search: [{ title: 'Eternal Flame', tempo: '79', uri: 'https://getsongbpm.com/song/eternal-flame/demo3', artist: { name: 'The Bangles' } }] } };
+const MB_REC = { 'demo-rec-album': fx('mb-recording'), 'demo-rec-monday': { relations: [{ work: { id: 'demo-work-monday' } }] }, 'demo-rec-hazy': { relations: [{ work: { id: 'demo-work-hazy' } }] }, 'demo-rec-flame': { relations: [{ work: { id: 'demo-work-flame' } }] }, 'demo-rec-hero-a': { relations: [] }, 'demo-rec-hero-s': { relations: [] } };
+const MB_WORK = { 'demo-work-egypt': fx('mb-work'), 'demo-work-monday': { relations: [{ type: 'lyrics', url: { resource: 'https://lyrics.example.test/the-bangles/manic-monday' } }] }, 'demo-work-hazy': { relations: [{ type: 'lyrics', url: { resource: 'https://lyrics.example.test/the-bangles/hazy-shade-of-winter' } }] }, 'demo-work-flame': { relations: [{ type: 'lyrics', url: { resource: 'https://lyrics.example.test/the-bangles/eternal-flame' } }] } };
+const BPMS = { 'Walk Like an Egyptian': fx('bpm'), 'Manic Monday': { search: [{ title: 'Manic Monday', tempo: '128', uri: 'https://getsongbpm.com/song/manic-monday/demo2', artist: { name: 'The Bangles' } }] }, 'Hazy Shade of Winter': { search: [{ title: 'Hazy Shade of Winter', tempo: '132', uri: 'https://getsongbpm.com/song/hazy-shade-of-winter/demo4', artist: { name: 'The Bangles' } }] }, 'Eternal Flame': { search: [{ title: 'Eternal Flame', tempo: '79', uri: 'https://getsongbpm.com/song/eternal-flame/demo3', artist: { name: 'The Bangles' } }] } };
 const ytItem = (id, title, channel) => ({ id: { videoId: id }, snippet: { title, channelTitle: channel, thumbnails: { medium: { url: 'https://i.ytimg.com/vi/' + id + '/mqdefault.jpg' } } } });
 const YT_SEARCH = { egyptian: fx('yt-search'), manic: { items: [ytItem('demoMonday1', 'The Bangles - Manic Monday (Official Video)', 'DemoBanglesVEVO'), ytItem('demoMonday2', 'Manic Monday', 'The Bangles - Topic'), ytItem('demoMonday3', 'Manic Monday (Live)', 'Demo Concert Archive')] } };
 const YT_LEN = Object.assign(Object.fromEntries(fx('yt-videos').items.map((i) => [i.id, i.contentDetails.duration])), { demoMonday1: 'PT3M12S', demoMonday2: 'PT3M4S', demoMonday3: 'PT3M40S', demoFlame01: 'PT3M59S' });
@@ -215,6 +216,62 @@ test('LOOK1 one song lookup: Add New Song (three versions, sources, video runtim
   assert.match(flat(await rp.innerText('#song-info-modal .sd-facts')), /BPM 128 .*LENGTH 3:10/, 'Song details show them at once');
   assert.deepEqual([seen.search - before.search, seen.mb - before.mb, seen.bpm - before.bpm], [0, 0, 0], 'nobody searched again');
   await closeSong(rp);
+
+  // The accepted song is immediately visible in Songs, its minutes/seconds are on the title line, and search has
+  // explicit Search and Cancel controls (Cancel restores the full list and dismisses the keyboard/search state).
+  const acceptedRow = rp.locator('#library-list .song-lib-card', { hasText: 'Manic Monday' }).first();
+  await acceptedRow.waitFor();
+  assert.equal(flat(await acceptedRow.locator('.song-card-title-row').innerText()), 'Manic Monday 3:10');
+  assert.equal(await rp.innerText('#song-search-go'), 'Search');
+  await rp.fill('#song-search', 'manic');
+  assert.equal(await rp.locator('#song-search-cancel').isVisible(), true);
+  await rp.click('#song-search-go');
+  assert.equal(await rp.locator('#library-list .song-lib-card').count(), 1);
+  await rp.click('#song-search-cancel');
+  assert.equal(await rp.inputValue('#song-search'), '');
+  assert.ok(await rp.locator('#library-list .song-lib-card').count() >= 2, 'Cancel ends the search and restores Songs');
+
+  // A provider finding nothing must not contradict values already saved on the song.
+  const savedMondaySearch = MB_SEARCH['Manic Monday'];
+  const savedMondayBpm = BPMS['Manic Monday'];
+  MB_SEARCH['Manic Monday'] = { recordings: [] };
+  BPMS['Manic Monday'] = { search: { error: 'no result' } };
+  await openSong(rp, 'Manic Monday');
+  await rp.fill('#si-yt', '');
+  await rp.click('#song-info-modal .sd-findmissing');
+  await rp.waitForSelector('#si-lkone .lk-panel[data-state="done"]', { timeout: 20000 });
+  assert.match(await rowText(rp, '#si-lkone', 'dur'), /Length for setlists 3:10 Already saved · the lookup did not find a different value, so this is kept/);
+  assert.match(await rowText(rp, '#si-lkone', 'bpm'), /BPM 128 Already saved · the lookup did not find a different value, so this is kept/);
+  await closeSong(rp);
+  MB_SEARCH['Manic Monday'] = savedMondaySearch;
+  BPMS['Manic Monday'] = savedMondayBpm;
+
+  // A title-and-artist-only suggestion is still accepted immediately, then its blank length, BPM and lyrics are
+  // completed automatically. Existing suggestion values above were not searched again; only blanks are eligible.
+  const oldSamSheet = sp.locator('#oot-sugg .sg-close'); if(await oldSamSheet.count()) await oldSamSheet.click();
+  await songsMenu(sp, 'Song suggestions');
+  await sp.click('#oot-sugg .sg-new');
+  await sp.fill('#oot-sugg .sg-title', 'Hazy Shade of Winter');
+  await sp.fill('#oot-sugg .sg-artist', 'The Bangles');
+  await sp.click('#oot-sugg .sg-save');
+  await waitForToast(sp, (t) => /^Suggested/.test(t.text));
+  const beforeBlankAccept = { ...seen };
+  await songsMenu(rp, 'Song suggestions');
+  const hazySuggestion = rp.locator('#oot-sugg .sg-row', { hasText: 'Hazy Shade of Winter' });
+  await hazySuggestion.waitFor();
+  await hazySuggestion.locator('.sg-accept').click();
+  await rp.waitForSelector('#song-info-modal.on .sd-add-setlist');
+  const SHazy = await song(B, 'Hazy Shade of Winter');
+  assert.deepEqual([SHazy.lib.dur, SHazy.lib.bpm, SHazy.det.lyrics], ['2:29', 132, 'https://lyrics.example.test/the-bangles/hazy-shade-of-winter']);
+  assert.deepEqual(SHazy.det.sources, { dur: 'MusicBrainz', bpm: 'GetSongBPM', lyrics: 'MusicBrainz' });
+  await rp.waitForFunction(() => document.getElementById('si-dur').value === '2:29' && document.getElementById('si-bpm').value === '132' && /hazy-shade-of-winter/.test(document.getElementById('si-lyrics').value), null, { timeout: 10000 });
+  assert.equal(seen.search - beforeBlankAccept.search, 0, 'accepting did not search YouTube');
+  assert.ok(seen.mb > beforeBlankAccept.mb && seen.bpm > beforeBlankAccept.bpm, 'accepting looked up the blank song facts');
+  await closeSong(rp);
+  await rp.fill('#song-search', '');
+  const hazySongRow = rp.locator('#library-list .song-lib-card', { hasText: 'Hazy Shade of Winter' }).first();
+  await hazySongRow.waitFor();
+  assert.equal(flat(await hazySongRow.locator('.song-card-title-row').innerText()), 'Hazy Shade of Winter 2:29');
 
   // ── 3. Three songs with blanks; Songs ⋮ → Find missing details. ──
   await songsMenu(rp, 'Add New Song');

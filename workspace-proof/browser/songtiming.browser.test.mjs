@@ -254,6 +254,26 @@ test('ST1 Song timing: picking a recording fills minutes and seconds, it is save
   const ferry = L.find((s) => s.title === 'Midnight Ferry');
   const det = await details(B);
   assert.ok(ferry.dur === '4:44' || (det[ferry.id] || {}).dur === '4:44', 'the found time is saved to the song');
+  const ferryRow = page.locator('.setlist-expanded-song', { hasText: 'Midnight Ferry' }).first();
+  await ferryRow.waitFor();
+  assert.match(flat(await ferryRow.innerText()), /Midnight Ferry.*4:44/, 'the found time appears on the existing setlist song line');
+  assert.equal(await ferryRow.locator('.sl-notime').count(), 0, 'the setlist line no longer says no time');
+
+  // The same connection works when the time is filled in Song Details: the already-added setlist line and total
+  // update immediately, and its missing-time control disappears.
+  const paperRow = page.locator('.setlist-expanded-song', { hasText: 'Paper Moon Waltz' }).first();
+  assert.equal(await paperRow.locator('.sl-notime').count(), 1);
+  await paperRow.click();
+  await page.waitForSelector('#song-info-modal.on #si-dur');
+  await page.fill('#si-dur', '2:30');
+  await page.click('#si-save-btn');
+  await page.waitForFunction(() => {
+    const row = Array.from(document.querySelectorAll('.setlist-expanded-song')).find((x) => x.textContent.includes('Paper Moon Waltz'));
+    return row && row.textContent.includes('2:30') && !row.querySelector('.sl-notime');
+  }, null, { timeout: 10000 });
+  assert.equal(await page.locator('.setlist-expanded-panel .sl-notime').count(), 0, 'all no-time indicators are gone');
+  assert.equal(await page.locator('.setlist-expanded-panel .sl-findtimes').count(), 0, 'Find missing times disappears when every line has a time');
+  await setTotal(page, 'Harbor Night set', '3 songs · 11 min');
 
   // ── 7. Add Song comes back as it was after the app reloaded on the way back from YouTube. ──
   await addSongOpen(page);
