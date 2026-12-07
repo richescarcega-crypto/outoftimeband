@@ -37,6 +37,7 @@ jobs:
       - name: Install test dependencies
         run: |
           npm ci
+          npm install --prefix ../functions --no-audit --no-fund --package-lock=false
           npm install --prefix "$RUNNER_TEMP/oot-browser" --no-audit --no-fund playwright@1.65.2
           echo "NODE_PATH=$RUNNER_TEMP/oot-browser/node_modules" >> "$GITHUB_ENV"
           "$RUNNER_TEMP/oot-browser/node_modules/.bin/playwright" install --with-deps chromium
