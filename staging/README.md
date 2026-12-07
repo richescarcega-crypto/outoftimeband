@@ -10,13 +10,16 @@ A separate copy of the private-band build (accounts on) for testing on real phon
 | No push | OneSignal (Out of Time's app id) and the push worker are removed from the staging build |
 | Verified locally | `workspace-proof/browser/staging-build.browser.test.mjs` (SB1–SB3) runs this exact output against the emulators |
 
+For unattended deployment after every successful full test run, use [AUTO-DEPLOY-SETUP.md](AUTO-DEPLOY-SETUP.md). It is disabled until its one-time GitHub and Google Cloud setup is completed.
+
 **Do not run `firebase deploy` from the repository root.** The root `.firebaserc` points at the live project.
 
-## Status (2026-11-29)
+## Status (2026-12-07)
 
-- **Staging project:** **none found.** This cloud session has no Google/Firebase login (its token is rejected), so it can't see your projects. It found no staging project ID anywhere in the repo.
-- **Deployed:** nothing.
-- **No staging URL yet.** After setup it will be `https://<staging-project-id>.web.app`.
+- **Staging project:** `oot-staging`, separate from the live project.
+- **Staging URL:** `https://oot-staging.web.app/`.
+- The orange ribbon on the site is the source of truth for the commit currently deployed.
+- Manual deployment still works with `deploy.sh` or `deploy.ps1`. Automatic deployment is defined in `.github/workflows/staging-checks.yml` and remains off until [AUTO-DEPLOY-SETUP.md](AUTO-DEPLOY-SETUP.md) is completed.
 
 ## Setup (once, in the Firebase console; all free, no billing)
 

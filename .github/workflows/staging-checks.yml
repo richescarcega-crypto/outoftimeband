@@ -3,6 +3,7 @@ name: Out of Time staging checks
 on:
   push:
     branches: [claude/peaceful-maxwell-hw7kjr]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -20,17 +21,17 @@ jobs:
       run:
         working-directory: workspace-proof
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # Browser comparisons read the original r968 files with git show.
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
           cache: npm
           cache-dependency-path: workspace-proof/package-lock.json
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'
@@ -53,3 +54,88 @@ jobs:
         run: npm run test:switchover
       - name: Browser tests
         run: npm run test:browser
+
+  deploy-staging:
+    name: Deploy the tested build to staging
+    needs: test
+    if: >-
+      ${{ needs.test.result == 'success' &&
+          github.ref == 'refs/heads/claude/peaceful-maxwell-hw7kjr' &&
+          vars.STAGING_AUTO_DEPLOY == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment:
+      name: staging
+      url: https://oot-staging.web.app/
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      STAGING_PROJECT_ID: oot-staging
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: workspace-proof/package-lock.json
+      - name: Install the pinned Firebase CLI
+        working-directory: workspace-proof
+        run: npm ci
+      - name: Create the staging-only configuration
+        env:
+          FIREBASE_WEB_CONFIG: ${{ secrets.STAGING_FIREBASE_WEB_CONFIG }}
+          YOUTUBE_SEARCH_KEY: ${{ secrets.STAGING_YOUTUBE_SEARCH_KEY }}
+          OOT_BAND_ID: ${{ vars.STAGING_OOT_BAND_ID }}
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const project = process.env.STAGING_PROJECT_ID;
+          if (project !== 'oot-staging') throw new Error(`Refusing unexpected project: ${project}`);
+          if (!process.env.FIREBASE_WEB_CONFIG) throw new Error('Missing staging environment secret STAGING_FIREBASE_WEB_CONFIG');
+          const config = JSON.parse(process.env.FIREBASE_WEB_CONFIG);
+          if (config.projectId !== project) throw new Error(`Firebase config is for ${config.projectId || 'no project'}, not ${project}`);
+          for (const key of ['apiKey', 'authDomain', 'projectId', 'appId']) {
+            if (!config[key]) throw new Error(`Firebase config is missing ${key}`);
+          }
+          fs.writeFileSync('staging/firebase-web-config.json', JSON.stringify(config, null, 2) + '\n');
+          const yt = String(process.env.YOUTUBE_SEARCH_KEY || '').trim();
+          if (yt) {
+            if (!/^[A-Za-z0-9_-]{20,60}$/.test(yt)) throw new Error('STAGING_YOUTUBE_SEARCH_KEY has an invalid format');
+            fs.writeFileSync('staging/youtube.json', JSON.stringify({ searchKey: yt }, null, 2) + '\n');
+          }
+          const band = String(process.env.OOT_BAND_ID || '').trim();
+          if (band) {
+            if (!/^[A-Za-z0-9_-]{4,64}$/.test(band)) throw new Error('STAGING_OOT_BAND_ID has an invalid format');
+            fs.writeFileSync('staging/oot-band.json', JSON.stringify({ r968BandIds: [band] }, null, 2) + '\n');
+          }
+          NODE
+      - name: Build the staging site before credentials exist
+        run: node staging/build-staging.mjs
+      - name: Authenticate to the staging project without a stored key
+        uses: google-github-actions/auth@v3
+        with:
+          project_id: oot-staging
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+      - name: Deploy Hosting, Firestore rules and indexes
+        working-directory: staging
+        run: >-
+          ../workspace-proof/node_modules/.bin/firebase deploy
+          --project oot-staging
+          --config firebase.json
+          --only hosting,firestore:rules,firestore:indexes
+          --non-interactive
+      - name: Verify staging serves this commit
+        run: |
+          expected="${GITHUB_SHA::7}"
+          for attempt in 1 2 3 4 5 6; do
+            page="$(curl --fail --silent --show-error --max-time 20 https://oot-staging.web.app/)"
+            if grep -Fq "name=\"oot-build\" content=\"$expected\"" <<<"$page"; then
+              echo "Verified https://oot-staging.web.app/ serves STAGING · $expected"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "Staging did not serve expected build $expected after deployment" >&2
+          exit 1

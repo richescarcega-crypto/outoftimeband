@@ -3,3 +3,6 @@
 *r968-export*.json
 oot-private/
 *service-account*.json
+
+# Short-lived credentials created by google-github-actions/auth during CI.
+gha-creds-*.json
