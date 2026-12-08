@@ -3111,6 +3111,12 @@ Fixed on the branch. Proof: before and after pictures from `workspace-proof/brow
 - [ ] **REV8-AGENDA** Rich finds the Agenda hard to read. Three designs (big date blocks, colour-band cards, timeline) were sent to Rich; build the one he picks. *Proof:* after shots plus the existing Agenda tests.
 - [ ] **REV8-SETLISTS** Old setlists sit front and centre. Proposed layout: Next up, Upcoming, Drafts, then Past setlists folded with search. Waiting on Rich. *Who'd get stuck:* a bandleader with 40+ old setlists scrolling to find Friday's set. *Proof:* a browser test with a past, a next and a draft setlist, checking their order and the fold.
 - [ ] **REV8-CHATGAP** On Chat there's about 90 px of empty space between Search chats / Shared items and Band Chat (it was there before this batch too). Find the cause and close the gap. *Proof:* a measurement in the review shots.
+- [ ] **REV8-LYRICS** Built (waiting on Rich's setup): when MusicBrainz links no lyrics page, Find asks Genius through a helper ([staging/lyrics-worker](../../../staging/lyrics-worker/README.md)). The helper holds the Genius token, accepts only signed-in app users from the app's own address, and returns a genius.com page only when title and artist match, with live, demo and remix pages ranked last. *Proof:*
+  - LW1–LW4 (worker: the match, the sign-in and origin checks, busy/down/not set up);
+  - LOOK-U10 (app: asked only when MusicBrainz has nothing, sends the sign-in, ignores non-Genius pages).
+
+  Shortcuts: Genius and Google's keys are stand-ins in both. *Still to prove:* a real Find on staging once Rich has set up the Genius key, the worker and `STAGING_LYRICS_URL`.
+- [ ] **REV8-BPM** BPM lookup is built (GetSongBPM). It waits only on Rich's free key in the GitHub `staging` environment secret `STAGING_BPM_KEY` ([staging/README.md](../../../staging/README.md)). *Proof:* a real Find on staging fills BPM with a GetSongBPM credit.
 - [ ] **REV8-SONGS** Many songs have no lyrics or time after Find missing details. Lyrics only link to Genius pages confirmed via MusicBrainz/Wikidata, and times only come from MusicBrainz studio matches. Planned:
   - use the saved video length as the time when there's no studio match (labelled "from video");
   - a results list saying why each song wasn't found;

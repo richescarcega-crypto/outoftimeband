@@ -149,3 +149,36 @@ test('Find missing details skips lyrics requests for a song that already has a l
   assert.equal(result.fields.bpm.value, '103');
   assert.ok(seen.every(url => !/\/recording\/|\/work\/|wikidata/.test(url)));
 });
+
+test('LOOK-U10 Genius through the lyrics helper: asked only when MusicBrainz links no page, with the sign-in; only genius.com pages kept', async () => {
+  const calls = [];
+  const helperFetch = async (url, init) => {
+    calls.push({ url: String(url), auth: init && init.headers && init.headers.Authorization });
+    return { ok: true, status: 200, json: async () => ({ ok: true, found: true, url: 'https://genius.com/The-bangles-manic-monday-lyrics', title: 'Manic Monday', artist: 'The Bangles' }) };
+  };
+  const helper = { url: 'https://lyrics.example.workers.dev/', token: async () => 'id-token-test' };
+  const g = await L.findGenius(helperFetch, helper, 'Manic Monday', 'The Bangles');
+  assert.deepEqual(g, { state: 'found', value: 'https://genius.com/The-bangles-manic-monday-lyrics', source: { name: 'Genius', url: 'https://genius.com/The-bangles-manic-monday-lyrics' }, note: 'Matched by title and artist on Genius' });
+  assert.equal(calls[0].url, 'https://lyrics.example.workers.dev/?title=Manic%20Monday&artist=The%20Bangles');
+  assert.equal(calls[0].auth, 'Bearer id-token-test');
+  // Not signed in: nothing asked. A page that isn't on genius.com: ignored.
+  assert.equal(await L.findGenius(helperFetch, { url: helper.url, token: async () => '' }, 'Manic Monday', 'The Bangles'), null);
+  assert.equal(calls.length, 1);
+  const odd = async () => ({ ok: true, status: 200, json: async () => ({ ok: true, found: true, url: 'https://lyrics.example/x' }) });
+  assert.equal(await L.findGenius(odd, helper, 'Manic Monday', 'The Bangles'), null);
+
+  // In suggest(): MusicBrainz's work has no lyrics link, so the helper fills it; with a link, the helper isn't asked.
+  const s = standIn({ '/ws/2/work/0f2d8f6e-0000-4000-8000-000000000001': { relations: [] } });
+  const both = async (url, init) => (String(url).startsWith(helper.url) ? helperFetch(url, init) : s.fetch(url, init));
+  calls.length = 0;
+  const work = fx('mb-work'); const noLinks = Object.assign({}, work, { relations: [] });
+  const s2 = standIn(Object.fromEntries([[new URL('https://musicbrainz.org/ws/2/work/' + (fx('mb-recording').relations || []).find((r) => r.work).work.id).pathname, noLinks]]));
+  const both2 = async (url, init) => (String(url).startsWith(helper.url) ? helperFetch(url, init) : s2.fetch(url, init));
+  const out = await L.suggest({ fetch: both2, keys: {}, title: 'Walk Like an Egyptian', artist: 'The Bangles', lyricsHelper: helper });
+  assert.equal(out.fields.lyrics.source.name, 'Genius');
+  assert.equal(calls.length, 1);
+  calls.length = 0;
+  const withLink = await L.suggest({ fetch: both, keys: {}, title: 'Walk Like an Egyptian', artist: 'The Bangles', lyricsHelper: helper });
+  assert.notEqual(withLink.fields.lyrics.source.name, 'Genius');
+  assert.equal(calls.length, 0, 'a page linked in MusicBrainz wins; Genius isn\'t asked');
+});

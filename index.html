@@ -49733,9 +49733,10 @@ document.addEventListener('visibilitychange', function(){
 // The chosen recording leads: title, artist and the length for setlists from MusicBrainz's matching studio recording,
 // BPM from GetSongBPM, a lyrics page only when MusicBrainz links it to the song; each shows where it came from. The
 // video's own runtime is shown apart. What the band already has is kept unless the musician taps Use / ticks Replace.
-function _ootLkKeys(){ return { yt: window.OOT_YT_SEARCH_KEY || '', bpm: window.OOT_BPM_KEY || '' }; }
+function _ootLkKeys(){ return { yt: window.OOT_YT_SEARCH_KEY || '', bpm: window.OOT_BPM_KEY || '', lyrics: window.OOT_LYRICS_URL || '' }; }
 function _ootLkSuggest(o){
-  return window.OOT_SONG_LOOKUP.suggest(Object.assign({ fetch: function(u, i){ return fetch(u, i); }, keys: _ootLkKeys() }, o));
+  var lyricsHelper = window.OOT_LYRICS_URL ? { url: window.OOT_LYRICS_URL, token: function(){ try { var u = firebase.auth().currentUser; return u ? u.getIdToken() : Promise.resolve(''); } catch(e){ return Promise.resolve(''); } } } : null;
+  return window.OOT_SONG_LOOKUP.suggest(Object.assign({ fetch: function(u, i){ return fetch(u, i); }, keys: _ootLkKeys(), lyricsHelper: lyricsHelper }, o));
 }
 function _ootLkSrc(src){
   if(!src || !src.name) return '';

@@ -211,12 +211,30 @@
               return b.state === 'found' ? { state: 'found', value: String(b.bpm), source: { name: 'GetSongBPM', url: b.url || BPM_CREDIT.url }, note: 'Tempo of the recording; your band\'s own tempo wins' }
                 : { state: b.state === 'ambiguous' ? 'ambiguous' : 'unavailable', value: '', source: BPM_CREDIT, note: b.note + (b.state === 'ambiguous' ? '; left blank' : '') };
             }, function (e) { return { state: 'unavailable', value: '', source: BPM_CREDIT, note: 'BPM lookup ' + (WHY[e && e.why] || WHY.fail) }; });
+        // No lyrics page linked in MusicBrainz: ask Genius through the band's lyrics helper (it holds the Genius token and
+        // checks the sign-in), which answers only a genius.com page whose title and artist both match.
+        if (o.lyricsHelper && o.lyricsHelper.url) lyr = lyr.then(function (l) {
+          if (!l || l.state !== 'unavailable') return l;
+          return findGenius(f, o.lyricsHelper, named, by).then(function (g) { return g || l; }, function (e) { return Object.assign({}, l, { note: l.note + '; Genius ' + (WHY[e && e.why] || WHY.fail) }); });
+        });
         return Promise.all([lyr, bpm]).then(function (x) {
           if (x[0]) out.fields.lyrics = x[0];
           out.fields.bpm = x[1];
           return out;
         });
       });
+    });
+  }
+
+  /** Genius through the lyrics helper. helper: { url, token: () => Promise<Firebase ID token> }. -> lyrics field | null */
+  function findGenius(fetchFn, helper, title, artist) {
+    if (!str(title).trim()) return Promise.resolve(null);
+    return Promise.resolve(helper.token ? helper.token() : '').then(function (tok) {
+      if (!tok) return null;
+      return getJson(fetchFn, str(helper.url).replace(/\/+$/, '') + '/?title=' + encodeURIComponent(title) + '&artist=' + encodeURIComponent(artist || ''), { headers: { Authorization: 'Bearer ' + tok } });
+    }).then(function (j) {
+      if (!j || !j.found || !/^https:\/\/genius\.com\/[A-Za-z0-9-]+-lyrics$/.test(str(j.url))) return null;
+      return { state: 'found', value: j.url, source: { name: 'Genius', url: j.url }, note: 'Matched by title and artist on Genius' };
     });
   }
 
@@ -254,11 +272,11 @@
   /** Which providers this build can use. */
   function status(keys) {
     keys = keys || {};
-    return { youtube: !!keys.yt, musicbrainz: true, bpm: !!keys.bpm };
+    return { youtube: !!keys.yt, musicbrainz: true, bpm: !!keys.bpm, genius: !!keys.lyrics };
   }
 
   return { FIELDS: FIELDS, LABEL: LABEL, BPM_CREDIT: BPM_CREDIT, norm: norm, secs: secs, mmss: mmss, isoDur: isoDur, watchUrl: watchUrl,
     searchVersions: searchVersions, runtimes: runtimes, pickRecording: pickRecording, findRecording: findRecording, findLyrics: findLyrics, findLyricsPages: findLyricsPages, lyricsField: lyricsField,
-    pickBpm: pickBpm, findBpm: findBpm, suggest: suggest, propose: propose, clearRows: clearRows, apply: apply, status: status, ytId: ytId,
+    pickBpm: pickBpm, findBpm: findBpm, findGenius: findGenius, suggest: suggest, propose: propose, clearRows: clearRows, apply: apply, status: status, ytId: ytId,
     /** Tests: the MusicBrainz pace in ms (the app keeps 1100). */ _pace: function (ms) { mbNext = 0; mbGap = ms; } };
 });

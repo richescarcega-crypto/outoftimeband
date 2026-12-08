@@ -115,6 +115,7 @@ jobs:
           YOUTUBE_SEARCH_KEY: ${{ secrets.STAGING_YOUTUBE_SEARCH_KEY }}
           BPM_KEY: ${{ secrets.STAGING_BPM_KEY }}
           OOT_BAND_ID: ${{ vars.STAGING_OOT_BAND_ID }}
+          LYRICS_URL: ${{ vars.STAGING_LYRICS_URL }}
         run: |
           node <<'NODE'
           const fs = require('node:fs');
@@ -137,6 +138,12 @@ jobs:
           if (bpm) {
             if (!/^[A-Za-z0-9_-]{16,80}$/.test(bpm)) throw new Error('STAGING_BPM_KEY has an invalid format');
             fs.writeFileSync('staging/bpm.json', JSON.stringify({ apiKey: bpm }, null, 2) + '\n');
+          }
+          // Lyrics helper (not secret): the Cloudflare worker that asks Genius. Without it, lyrics come from MusicBrainz only.
+          const lyrics = String(process.env.LYRICS_URL || '').trim();
+          if (lyrics) {
+            if (!/^https:\/\/[a-z0-9.-]+\.workers\.dev\/?$/.test(lyrics)) throw new Error('STAGING_LYRICS_URL must be a https://….workers.dev address');
+            fs.writeFileSync('staging/lyrics.json', JSON.stringify({ helperUrl: lyrics }, null, 2) + '\n');
           }
           const band = String(process.env.OOT_BAND_ID || '').trim();
           if (band) {

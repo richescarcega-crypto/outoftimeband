@@ -27,8 +27,10 @@ Find missing times in a setlist, and the video runtime in Find missing details.
 never searches YouTube, so a run of 25 songs costs about 25 of the 10,000 YouTube units, 25 GetSongBPM requests and
 about 75 MusicBrainz requests spread over 1½ minutes.
 
-**Not used:** Genius (its API blocks requests from web pages and would expose its token, so a lyrics page appears only
-when MusicBrainz links it); Spotify's tempo data (closed to new apps since November 2024); AcousticBrainz (shut down).
+**Genius, through a helper (Dec 8):** its API blocks requests from web pages and its token must stay secret, so the app asks
+the band's lyrics helper ([staging/lyrics-worker](../../../staging/lyrics-worker/README.md)), which holds the token, checks the sign-in and
+returns a genius.com page only when title and artist match. It's asked only when MusicBrainz links no page.
+**Not used:** Spotify's tempo data (closed to new apps since November 2024); AcousticBrainz (shut down).
 
 ## What leaves the phone
 
