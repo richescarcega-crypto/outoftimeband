@@ -32,7 +32,7 @@ musician can't: fictional bands seeded in local emulators, sign-in and the YouTu
 Genius answered by the tests in each service's own format. Real-service check: Rich's phone on staging (lyrics, 11 songs
 found; lengths after this update's fixes still to be checked on staging before publishing).
 
-RESULT: **GitHub full suite on `7529a9f`: all five parts passed** (quick checks; browser groups 1–4), then deployed to staging (`https://oot-staging.web.app` serves `7529a9f`). The local full suite on `4dbad2b` (same app; `7529a9f` changes only one test's timing, FLAKE-IX1) is recorded below when it finishes.
+RESULT: **GitHub full suite on `7529a9f`: all five parts passed** (quick checks; browser groups 1–4), then deployed to staging (`https://oot-staging.web.app` serves `7529a9f`). Local full suite on `4dbad2b` (same app; `7529a9f` changes only one test's timing, FLAKE-IX1): **615 tests, 614 passed, 0 failed, 1 skipped** (unit 168, rules 113 + 113, guards 4, browser 216 + 1 skipped).
 
 ## Steps for Rich (PowerShell on the PC, one at a time)
 
