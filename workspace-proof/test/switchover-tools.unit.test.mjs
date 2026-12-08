@@ -84,7 +84,11 @@ test('SW-U4 the page to publish: live config kept, sign-in library, accounts on,
   // Push stays as r968 has it.
   assert.ok(html.includes('OneSignalSDK.page.js') && html.includes('oot-push.rich-escarcega.workers.dev'));
   // Only these changes: removing them gives back index.html.
-  const undo = html.replace(/\?v=abc1234/g, '').replace('<meta name="oot-build" content="abc1234">\n', '').replace('\n<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>', '')
+  // UPD-1: the update marker carries the commit, so phones on an older build are told this one is ready.
+  const marker = src.match(/var WHATS_NEW_VERSION = '([^']+)';/)[1];
+  assert.ok(html.includes(`var WHATS_NEW_VERSION = '${marker}-babc1234';`), 'the update marker names the build');
+  assert.notEqual(transformLive(src, { version: 'def5678' }).html.match(/var WHATS_NEW_VERSION = '([^']+)';/)[1], marker + '-babc1234', 'a different build gets a different marker');
+  const undo = html.replace(`-babc1234';`, `';`).replace(/\?v=abc1234/g, '').replace('<meta name="oot-build" content="abc1234">\n', '').replace('\n<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>', '')
     .replace('\n// PUBLISHED BUILD abc1234 — accounts on (production/build-live.mjs).\nwindow.OOT_ACCOUNTS = true;', '');
   assert.equal(undo, src);
   assert.doesNotMatch(html, /window\.OOT_YT_SEARCH_KEY =/, 'no YouTube search key unless production/youtube.json gives one');

@@ -140,6 +140,9 @@ try {
   if (execFileSync('git', ['-C', root, 'status', '--porcelain', '--', 'index.html', 'js'], { encoding: 'utf8' }).trim()) BUILD += '+';
 } catch (e) {}
 html = replaceOnce(html, '</head>', '<meta name="oot-build" content="' + BUILD + '">\n</head>', 'head end');
+// UPD-1: each staging build has its own update marker, so open phones are told a new build is ready.
+{ const re = /var WHATS_NEW_VERSION = '([^']+)';/g; if ((html.match(re) || []).length !== 1) fail('expected exactly one WHATS_NEW_VERSION');
+  html = html.replace(re, (m, v) => "var WHATS_NEW_VERSION = '" + v + '-b' + BUILD.replace(/[^0-9A-Za-z+]/g, '') + "';"); }
 html = replaceOnce(html, '</body>', '<div id="oot-staging-ribbon" aria-hidden="true" style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:30000;background:#ff7a00;color:#000;font:700 10px/1 sans-serif;letter-spacing:2px;padding:3px 10px;border-radius:0 0 8px 8px;pointer-events:none;">STAGING · ' + BUILD + '</div>\n</body>', 'body end');
 
 for (const m of LIVE_MARKERS) if (html.includes(m)) fail('live marker still present in index.html: ' + m);

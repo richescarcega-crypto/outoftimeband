@@ -3085,7 +3085,7 @@ Rich's protection plan before inviting outside bands. The security findings, the
 
 ## Phones aren't told about band-app releases (2026-12-08)
 
-- [ ] **UPD-1 The green "A fresh update is ready" banner did not appear for the Dec 8 release, and will not appear for later ones.**
+- [x] **UPD-1 The green "A fresh update is ready" banner did not appear for the Dec 8 release, and will not appear for later ones.**
   - **Cause:** the banner fires only when the published `WHATS_NEW_VERSION` differs from the one the phone is running. Band-app releases deliberately leave it unchanged (`index.html`, comment above `OOT_APP_BUILD`), and the release step doesn't bump `OOT_APP_BUILD` either (still `band-2026-12-04.1`). Home ⋮ → Build Version shows the same marker, so it also reports "running the currently deployed build" on a phone that's behind.
   - **Who gets stuck:** a bandmate whose app stays open in memory keeps the previous build, with no prompt, until the app is fully closed and reopened. Opening an invitation link isn't affected, because it loads a fresh page.
   - **Workaround today:** Home ⋮ → Build Version → Update to Latest Version always forces a full refresh.
@@ -3095,3 +3095,4 @@ Rich's protection plan before inviting outside bands. The security findings, the
     - The original-app What's New modal does not pop for band-mode users after the bump.
     - Staging check on Rich's phone.
   - Live publish needs Rich's approval.
+  - **Fixed (staging):** both builds stamp the commit on the marker (`-b<commit>`), so every publish differs and phones still running the old update check notice too. Proof: SW-U4 (unit) and SB2b (browser: build served, marker changed on disk as the next build would, return to the app → "A fresh update is ready" → UPDATE NOW loads it). Shortcuts named in SB2b: the publish is simulated on disk and the return to the app is a `visibilitychange` sent with `page.evaluate`.

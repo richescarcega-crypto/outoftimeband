@@ -201,6 +201,44 @@ test('SB2 on the staging build: create a band, tap Mates at once (stays), invite
   for (const c of [rich, sara, eve, sara2]) await c.ctx.close();
 });
 
+test('SB2b UPD-1 a phone with the app open is told a new build is ready, and one tap loads it', async () => {
+  // Shortcuts a customer can't take: the "new publish" is the built page edited on disk (its update marker changed,
+  // as the next build's commit would change it), and coming back to the app is a visibilitychange event sent
+  // with page.evaluate instead of switching apps on a phone. The marker on the phone is read with page.evaluate.
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const file = path.join(DIST, 'index.html'), built = fs.readFileSync(file, 'utf8');
+  const marker = built.match(/var WHATS_NEW_VERSION = '([^']+)';/)[1];
+  assert.match(marker, /-b[0-9a-f]{7}\+?$/, 'the staging build stamps its commit on the update marker');
+  const p = await newPhone('SB2b');
+  try {
+    await p.page.goto(origin + '/');
+    await onb(p.page, 'welcome');
+    await p.page.click('#oot-onboard .onb-go-create');
+    await signUp(p.page, 'Una Update', 'una@example.test');
+    await onb(p.page, 'create-band');
+    await p.page.fill('#oot-onboard .onb-band-name', 'Update Test Band');
+    await p.page.click('#oot-onboard .onb-create-band');
+    await onb(p.page, 'none');
+    await tagline(p.page, 'Update Test Band');
+    await p.page.waitForTimeout(12000);   // the start-up checks (0.25 s and 10 s) find nothing new
+    assert.equal(await p.page.locator('#update-banner').count(), 0, 'no banner while the phone has the published build');
+    fs.writeFileSync(file, built.replace(`var WHATS_NEW_VERSION = '${marker}';`, `var WHATS_NEW_VERSION = '${marker}-next';`));
+    await p.page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    // What the phone shows on coming back: the green banner, and over it the "A fresh update is ready" card.
+    await p.page.waitForSelector('#update-banner', { state: 'attached', timeout: 20000 });
+    await p.page.waitForSelector('#critical-update-overlay', { state: 'visible', timeout: 5000 });
+    assert.match(await p.page.innerText('#critical-update-overlay'), /A FRESH UPDATE IS READY/);
+    await shot(p.page, 'sb2b-update-ready');
+    await Promise.all([p.page.waitForEvent('load', { timeout: 30000 }), p.page.click('#critical-update-overlay button:has-text("UPDATE NOW")')]);
+    await p.page.waitForFunction((m) => typeof WHATS_NEW_VERSION === 'string' && WHATS_NEW_VERSION === m, marker + '-next', { timeout: 20000 });
+    await tagline(p.page, 'Update Test Band');
+    assert.equal(await p.page.locator('#stuck-update-banner').count(), 0, 'the update took');
+  } finally {
+    fs.writeFileSync(file, built);
+    await p.ctx.close();
+  }
+});
+
 test('SB3 nothing left the machine except the Firebase SDK files; no page errors', () => {
   const outside = requests.filter((r) => !/\] 127\.0\.0\.1/.test(r) && !/\] www\.gstatic\.com\/firebasejs\/10\.7\.1\//.test(r));
   // Other hosts the staging page may ask for: Google Fonts, Firebase Auth's sign-in helper

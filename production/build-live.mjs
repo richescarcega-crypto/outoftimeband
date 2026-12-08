@@ -48,6 +48,16 @@ export function buildCommit(root = ROOT) {
   return { sha, dirty };
 }
 
+/** UPD-1: phones compare the published page's WHATS_NEW_VERSION with the one they run and show "A fresh update is
+ *  ready" when they differ. Each build appends its commit, so every publish is noticed, including by phones still
+ *  running an older build's update check. Pure. */
+export function stampUpdateMarker(html, build) {
+  const re = /var WHATS_NEW_VERSION = '([^']+)';/g;
+  const n = (html.match(re) || []).length;
+  if (n !== 1) throw new Error('expected exactly one WHATS_NEW_VERSION, found ' + n);
+  return html.replace(re, (m, v) => "var WHATS_NEW_VERSION = '" + v + '-b' + String(build).replace(/[^0-9A-Za-z+]/g, '') + "';");
+}
+
 /** Pure: the published page from index.html. */
 export function transformLive(src, { version, emulators = null, ytKey = '', bpmKey = '', ootBandIds = [] } = {}) {
   if (!/^[0-9a-f]{7,40}$/.test(version || '')) throw new Error('version must be a commit id');
@@ -70,6 +80,7 @@ export function transformLive(src, { version, emulators = null, ytKey = '', bpmK
   html = html.replace(/(<(?:script[^>]*\ssrc|link[^>]*\shref)=")((?!https?:|\/\/|data:)[^"?#]+\.(?:js|css))(")/g, (m, a, file, z) => { stamped++; return a + file + '?v=' + version + z; });
   if (stamped < 20) throw new Error('expected the app\'s script and style links to version, found ' + stamped);
   html = replaceOnce(html, '</head>', '<meta name="oot-build" content="' + version + '">\n</head>', 'head end');
+  html = stampUpdateMarker(html, version);
   if (emulators) {
     if (!/^demo-/.test(emulators.projectId)) throw new Error('emulator builds use a demo- project');
     html = html.split(LIVE_PROJECT).join(emulators.projectId);

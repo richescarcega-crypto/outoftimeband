@@ -50750,7 +50750,7 @@ function _ootBetaNotice(){
  *    flyer underneath keeps its draft. A report waits on the phone until the server has it; a retry reuses its id,
  *    so only one report is ever made. Sent whether or not the tester takes part in the beta study. ── */
 /** The band app's build, sent with every feedback report and offered as "Fixed in build". Bump it at each staging
- *  or production deploy (the original app's WHATS_NEW_VERSION is not changed by band-app releases). */
+ *  or production deploy. (The update banner's marker, WHATS_NEW_VERSION, is stamped with the commit by each build: UPD-1.) */
 var OOT_APP_BUILD = window.OOT_APP_BUILD = 'band-2026-12-04.1';
 var _ootFb = { key: '', uid: '', band: '', mine: [], unsub: null, view: 'send', form: null, state: {}, toldAt: 0, shot: '' };
 function _ootFbOn(){ try { return !!(_ootIsBandMode() && OOT_ONB.user && _ootBetaRun.inBeta && _ootBetaRun.key && window.OOT_BETA_FEEDBACK); } catch(e){ return false; } }
