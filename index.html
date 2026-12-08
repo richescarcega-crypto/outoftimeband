@@ -21115,7 +21115,7 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
 <script src="js/oot-beta-study.js"></script>
 <script src="js/oot-beta-feedback.js"></script>
 <script src="js/oot-beta-dashboard.js"></script>
-<script src="js/oot-release-notes.js"></script>
+<script src="js/oot-release-notes.js"></script><script src="js/oot-home-fit.js"></script>
 <script>
 "use strict";
 // ── KNOWN DEAD CODE (future cleanup) ──────────────────────────────────
@@ -33348,7 +33348,7 @@ function _ootPlaceHomeLogo(ls){
     if(!saved && img.naturalWidth){
       var art = _ootArtworkOf(img);
       if(art && art.background && art.round){
-        var ia = img.naturalHeight / img.naturalWidth, PW = ls.clientWidth || 408, PH = ls.clientHeight || 277;
+        var ia = img.naturalHeight / img.naturalWidth, PW = ls.clientWidth || 408, PH = (ls.clientHeight - (parseFloat(getComputedStyle(ls).getPropertyValue('--oot-hero-grow')) || 0)) || 277;   // the panel's base height (HOME-GAPS)
         var dW = Math.max(art.w, art.h * ia);                 // the circle's diameter, as a share of the image's width
         var s = 1 / dW;                                       // the circle runs edge to edge, as r968's
         ls.style.setProperty('--lg-s', String(s));
@@ -35354,7 +35354,8 @@ var OOT_MEDIA_WHERE = {
 function _ootHomeFrameAspect(){
   try {
     var row = document.getElementById('home-social-row');
-    var r = row && row.getBoundingClientRect();
+    var b = row && row.getBoundingClientRect(), rm = typeof window._ootHomePhotoRoom === 'function' && window._ootHomePhotoRoom();   // HOME-GAPS: the room the photo can have
+    var r = rm ? { width: rm.w, height: rm.h } : b;
     if(r && r.width > 40 && r.height > 40) return Math.max(0.75, Math.min(2.4, r.width / r.height));
   } catch(e){}
   return 4 / 3;

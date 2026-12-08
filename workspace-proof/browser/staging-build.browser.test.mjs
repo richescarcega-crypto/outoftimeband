@@ -20,6 +20,7 @@ import { fileURLToPath } from 'node:url';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, seed, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast, isSuccess, shot } from './app-page.mjs';
 import { openInvite } from './journeys.mjs';
+import { homeGeometry } from './home-geometry.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '../..');
@@ -153,6 +154,11 @@ test('SB2 on the staging build: create a band, tap Mates at once (stays), invite
   await sara.page.click('#oot-onboard .onb-join');
   await onb(sara.page, 'none');
   await tagline(sara.page, 'Out of Time Test Band');
+  // HOME-GAPS on the shipped build: logo panel, twin pills and photo panel with only thin strips between them.
+  await sara.page.waitForSelector('#oot-twin .oot-pill', { timeout: 15000 });
+  await sara.page.waitForTimeout(800);
+  const gaps = await homeGeometry(sara.page);
+  assert.ok(gaps.gapAbove <= gaps.margin + 2 && gaps.gapBelow <= gaps.margin + 2, 'thin gaps around the pills on the staging build: ' + JSON.stringify(gaps));
   // Immediate tap after reopening as well.
   const reopened = await sara.ctx.newPage();
   await reopened.goto(origin + '/');

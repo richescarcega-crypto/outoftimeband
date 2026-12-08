@@ -17,6 +17,9 @@
   'use strict';
 
   var RELEASES = [
+    { date: 'unreleased', notes: [
+      'Home: the logo and band photo are larger, with less blue between them and the Next rehearsal / Next gig boxes.'
+    ] },
     { date: '2026-12-08-2', notes: [
       'Song lengths for well-known songs: Find looks for the original studio version and checks it against the official audio on YouTube, so most songs fill in by themselves. When there are several versions, pick the one you play.',
       'On a setlist, Find missing times now looks up songs that have no recording linked, saves the times it finds and offers version buttons with each length and year.',

@@ -53,8 +53,10 @@ test('WNU5 a second publish on the same day is dated -2, shows as new and reads 
   assert.deepEqual(R.since([{ date: '2026-12-08-2', notes: [ok] }, { date: '2026-12-08', notes: [ok] }], '2026-12-08').map((r) => r.date), ['2026-12-08-2']);
   // The build: today's date already used by a published entry → -2; another day → the plain date.
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'oot-wn-'));
-  const top = R.RELEASES.find((r) => r.date !== 'unreleased').date.slice(0, 10);
+  // (-2 after a plain date, -3 after a -2, …)
+  const published = R.RELEASES.find((r) => r.date !== 'unreleased').date, top = published.slice(0, 10);
+  const nextN = (Number(published.slice(11)) || 1) + 1;
   const r = releaseNotesForBuild(ROOT, out, top);
-  if (r.unreleased) { assert.equal(r.date, top + '-2'); assert.ok(fs.readFileSync(path.join(out, 'js', 'oot-release-notes.js'), 'utf8').includes(`date: '${top}-2'`)); }
+  if (r.unreleased) { assert.equal(r.date, top + '-' + nextN); assert.ok(fs.readFileSync(path.join(out, 'js', 'oot-release-notes.js'), 'utf8').includes(`date: '${top}-${nextN}'`)); }
   assert.equal(releaseNotesForBuild(ROOT, null, '2030-01-02').date, r.unreleased ? '2030-01-02' : R.RELEASES[0].date);
 });

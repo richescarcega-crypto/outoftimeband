@@ -1,0 +1,242 @@
+// Browser tests: HOME-GAPS (Rich, Dec 8). On Home the stack is logo panel → the twin pills → band photo. Between them
+// the page's blue showed as 8 px bands (about 21 px on Rich's Galaxy) while the screen-edge margins are a 2 px strip.
+// Now the gaps above and below the pills are no wider than the side margin (+2 px), and the freed room goes to the
+// two panels: the logo keeps its width and centre (the extra height split evenly above and below it), and the band
+// photo shows at its true shape with nothing cut off its left and right edges.
+//
+// Checked in a private band (accounts version) at Galaxy (412 × 892) and iPhone (390 × 844 and Safari's 390 × 664)
+// sizes, dark and light; with no logo, no photo and no events (both pills "nothing booked" / the no-gig
+// encouragement), one pill filled, both filled; a photo framed on another phone (taller and shorter); and in the
+// original app (r968) mode, which already had 2 px gaps. The staging build itself is checked in SB2.
+//
+// Shortcuts that remain (named, per CLAUDE.md):
+//   - `?accounts=1` and the emulator test build; phones are emulated with Playwright; accounts are made in the emulator;
+//   - the bands are fictional ("OOT Staging Band", "Night Shift"); Out of Time's logo is offered through the band ID
+//     injected with an init script (as the staging build does with staging/oot-band.json);
+//   - light mode is set through the app's saved preference before load;
+//   - image files are handed to the picker with setInputFiles;
+//   - the measurements (boxes, natural sizes, object-fit, the logo's CSS variables) are read with page.evaluate
+//     (browser/home-geometry.mjs).
+//
+// Screenshots: OOT_WRITE_GAPS_SAMPLES=1 writes them to docs/audit/2026-11-29-app-audit/samples/homegaps/.
+
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
+import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
+import { configureHarness, waitForToast, newMusicianPage, openApp } from './app-page.mjs';
+import { journeys } from './journeys.mjs';
+import { homeGeometry } from './home-geometry.mjs';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+let testEnv, server, browser;
+const J = journeys(() => server);
+const FIX = path.join(path.dirname(new URL(import.meta.url).pathname), 'fixtures', 'media');
+const phoneCtx = (width, height, scale) => ({ viewport: { width, height }, deviceScaleFactor: scale, isMobile: true, hasTouch: true });
+const GALAXY = phoneCtx(412, 892, 2.625), IPHONE = phoneCtx(390, 844, 3), IPHONE_SAFARI = phoneCtx(390, 664, 3);
+const OUT = process.env.OOT_WRITE_GAPS_SAMPLES === '1' ? path.join(REPO_ROOT, 'docs', 'audit', '2026-11-29-app-audit', 'samples', 'homegaps') : fs.mkdtempSync(path.join(os.tmpdir(), 'oot-homegaps-'));
+
+before(async () => {
+  if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
+  fs.mkdirSync(OUT, { recursive: true });
+  testEnv = await initTestEnv();
+  server = await startTestAppServer({ projectId: PROJECT_ID, firestorePort: FIRESTORE.port, authPort: AUTH.port });
+  browser = await chromium.launch();
+  configureHarness({ browser, origin: server.origin });
+});
+after(async () => {
+  if (browser) await browser.close();
+  if (server) await server.close();
+  if (testEnv) await testEnv.cleanup();
+});
+
+const light = (s) => s.ctx.addInitScript(() => { try { localStorage.setItem('darkMode', '0'); } catch (e) {} });
+const shot = async (page, name) => {
+  await page.evaluate(() => { for (const id of ['app-toast', 'app-banner']) { const t = document.getElementById(id); if (t) t.style.display = 'none'; } });
+  await page.waitForTimeout(400); await page.screenshot({ path: path.join(OUT, name + '.png') });
+};
+const plus = (n) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + n); return d; };
+const monthsFrom = (d) => { const n = new Date(); return (d.getFullYear() - n.getFullYear()) * 12 + d.getMonth() - n.getMonth(); };
+/** Home, settled (the photo decoded, the panels sized). */
+async function settle(page) { await page.waitForTimeout(1200); }
+/** The logo's framing as Home applies it: its share of the width, its centre (shares), the panel's extra height. */
+const logoVars = (page) => page.evaluate(() => {
+  const ls = document.getElementById('oot-home-logo'), cs = getComputedStyle(ls);
+  return { w: ls.clientWidth, h: ls.clientHeight, s: parseFloat(cs.getPropertyValue('--lg-s')) || 0.9, y: parseFloat(cs.getPropertyValue('--lg-y')) || 0.5, grow: parseFloat(cs.getPropertyValue('--oot-hero-grow')) || 0 };
+});
+
+/** The gaps (and, where shown, the logo and photo) Rich asked for. `where` names the moment in failure messages. */
+async function checkHome(page, where, { logo = false, photo = false, wholeHeight = true } = {}) {
+  const g = await homeGeometry(page);
+  const why = where + ': ' + JSON.stringify(g);
+  assert.ok(g.margin != null && g.margin <= 4, 'thin side margins: ' + why);
+  assert.ok(g.gapAbove != null && g.gapAbove >= 0 && g.gapAbove <= g.margin + 2, 'logo panel → event row no wider than the side margin: ' + why);
+  assert.ok(g.gapBelow != null && g.gapBelow >= 0 && g.gapBelow <= g.margin + 2, 'event row → photo panel no wider than the side margin: ' + why);
+  if (g.mode === 'band') {
+    assert.equal(g.mid, 'oot-twin'); assert.equal(g.next, 'home-social-row');
+    // The twin pills keep their look and stay centred in their row.
+    const [a, b] = g.pills, row = g.event;
+    assert.ok(Math.abs((a[0] - g.hero[0]) - (g.hero[0] + g.hero[2] - (b[0] + b[2]))) <= 1, 'pills centred: ' + why);
+    assert.ok(Math.abs(a[3] - 86) <= 1 && Math.abs(a[1] - row[1]) <= 0.5, 'pills keep their size (86 px): ' + why);
+  }
+  if (logo) {
+    const L = g.logo;
+    assert.ok(L, 'logo shown: ' + why);
+    assert.ok(L.fit === 'contain' || Math.abs(L.boxRatio / L.naturalRatio - 1) <= 0.01, 'logo never stretched (contain, or a box of its own shape): ' + why);
+    assert.ok(Math.abs(L.drawnRatio / L.naturalRatio - 1) <= 0.01 && L.cutX === 0, 'logo drawn whole across: ' + why);
+    assert.ok(Math.abs(L.centreX) <= 1, 'logo centred left to right: ' + why);
+    if (g.mode === 'band') {
+      const v = await logoVars(page);
+      // Same width as before the change: its share of the panel's width (r968's ~97.5% for the round logo).
+      assert.ok(Math.abs(L.box[2] - Math.min(v.s * v.w, v.s * 412)) <= 1, 'logo width unchanged by the taller panel: ' + why);
+      // Its centre sits where its framing puts it on the panel's base height: the extra height is split evenly.
+      const baseH = v.h - v.grow;   // the panel inside its 1 px border, less what Home added
+      assert.ok(v.grow >= 6, 'the logo panel gained the freed room: ' + why);
+      assert.ok(Math.abs(L.centreY - (v.y - 0.5) * baseH) <= 1, 'extra height split evenly above and below the logo (' + L.centreY + ' vs ' + ((v.y - 0.5) * baseH).toFixed(1) + '): ' + why);
+    }
+  }
+  if (photo) {
+    const P = g.photo;
+    assert.ok(P, 'photo shown: ' + why);
+    assert.ok(Math.abs(P.drawnRatio / P.naturalRatio - 1) <= 0.01, 'photo drawn at its true shape: ' + why);
+    assert.ok(P.cutX <= 0.5, 'nothing cut off the photo\'s left and right edges: ' + why);
+    if (wholeHeight) assert.ok(P.cutY <= 1, 'the whole photo shows: ' + why);
+    else assert.ok(Math.abs(P.box[3] - (g.photoPanel[3] - 2)) <= 1.5, 'a photo taller than the room fills the panel\'s height (trimmed evenly top and bottom): ' + why);
+    if (P.fit === 'contain') assert.ok(g.photoBackdrop, 'a photo drawn inside its panel has its blurred copy around it (no blue showing): ' + why);
+    else assert.ok(Math.abs(P.box[2] - (g.photoPanel[2] - 2)) <= 1 && Math.abs(P.box[3] - (g.photoPanel[3] - 2)) <= 1, 'the photo fills its panel edge to edge: ' + why);
+  }
+  return g;
+}
+async function designateAndOriginalLogo(page) {
+  await page.click('#oot-home-logo .oot-logo-add');
+  await page.waitForSelector('#oot-media .med-band-id code');
+  const id = await page.innerText('#oot-media .med-band-id code');
+  await page.click('#oot-media .med-close');
+  await page.addInitScript((x) => { window.OOT_R968_BAND_IDS = [x]; }, id);
+  await page.reload(); await page.waitForSelector('#oot-home-logo');
+  await page.click('#oot-home-logo .oot-logo-add');
+  await page.click('#oot-media .med-oot-original');
+  await page.waitForFunction(() => document.querySelector('#oot-media .med-new-only') && getComputedStyle(document.querySelector('#oot-media .med-new-only')).display !== 'none');
+  await page.click('#oot-media .med-save');
+  await waitForToast(page, (t) => t.text === 'Band logo saved');
+  return id;
+}
+async function addPhoto(page, file, whole) {
+  await page.click('#oot-home-photo .oot-home-photo-add, #oot-home-photo .oot-home-photo-change');
+  await page.setInputFiles('#oot-media .med-file-any', path.join(FIX, file));
+  await page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+  if (whole) await page.click('#oot-media .med-fit[data-v="fit"]');
+  await page.click('#oot-media .med-save');
+  await page.waitForSelector('#oot-home-photo img.oot-home-photo-img', { timeout: 20000 });
+  await page.waitForFunction(() => { const i = document.querySelector('#oot-home-photo img.oot-home-photo-img'); return i && i.complete && i.naturalWidth > 0; });
+}
+
+test('HG1 Rich’s band on his Galaxy (dark): thin gaps from a new band with nothing booked to a logo, photo, gig and rehearsal; the logo keeps its width and centre, the photo shows whole; Dana sees the same on her iPhone (light)', async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const rich = await J.phone('HG1-rich', [], null, GALAXY);
+  const page = rich.page;
+  // 1. A brand-new band: no logo, no photo, no events — both pills say nothing is booked (the no-gig encouragement).
+  await J.startBand(rich, 'Rich', 'rich@example.test', 'OOT Staging Band');
+  await J.openTab(page, 'home', '#oot-home-logo'); await page.waitForSelector('#oot-twin .oot-pill-gig.oot-pill-empty'); await settle(page);
+  const empty = await checkHome(page, 'new band');
+  assert.equal(await page.getAttribute('#oot-twin .oot-pill-reh', 'data-state'), 'none');
+  assert.equal(empty.photoState, 'empty');
+  assert.ok(await page.isVisible('#oot-home-logo .oot-logo-add') && await page.isVisible('#oot-home-photo .oot-home-photo-add'), 'Add band logo and Add band photo show');
+  await shot(page, 'hg1-1-new-band');
+  // 2. Out of Time's logo, and a photo framed on this phone.
+  const bandId = await designateAndOriginalLogo(page);
+  await addPhoto(page, 'group-six-landscape.jpg');
+  await settle(page);
+  const framed = await checkHome(page, 'logo and photo', { logo: true, photo: true });
+  assert.ok(framed.hero[3] >= 283 - 0.5, 'the logo panel is taller than before (277 px): ' + framed.hero[3]);
+  assert.ok(framed.photoPanel[3] >= 415 - 0.5, 'the photo panel is taller than before (409 px): ' + framed.photoPanel[3]);
+  // 3. A gig (the gold pill filled, the blue one still empty), then a rehearsal (both filled).
+  const D = plus(3);
+  await J.addGig(page, { months: monthsFrom(D), day: D.getDate(), name: 'Harbor Night', venue: 'Fictional Ballroom', loadin: '5:30', settime: '8' });
+  await J.openTab(page, 'home', '#oot-band-logo'); await page.waitForSelector('#oot-twin .oot-pill-gig[data-state="one"]'); await settle(page);
+  await checkHome(page, 'gig only', { logo: true, photo: true });
+  await J.addRehearsal(page, { months: monthsFrom(D), day: D.getDate(), title: 'Run-through', loc: 'Garage', start: '1', end: '3' });
+  await J.openTab(page, 'home', '#oot-band-logo'); await page.waitForSelector('#oot-twin .oot-pill-reh[data-state="one"]'); await settle(page);
+  const both = await checkHome(page, 'gig and rehearsal', { logo: true, photo: true });
+  await shot(page, 'hg1-2-galaxy-dark');
+  // 4. Dana joins and opens Home on her iPhone in light mode: the photo Rich framed on his Galaxy, full width.
+  const dana = await J.phone('HG1-dana', [], null, IPHONE); await light(dana);
+  await dana.page.addInitScript((x) => { window.OOT_R968_BAND_IDS = [x]; }, bandId);
+  await J.join(dana, await J.inviteLink(page), 'Dana', 'dana@example.test', 'OOT Staging Band');
+  await J.openTab(dana.page, 'home', '#oot-band-logo');
+  await dana.page.waitForSelector('#oot-twin .oot-pill-reh[data-state="one"]');
+  await dana.page.waitForFunction(() => { const i = document.querySelector('#oot-home-photo img.oot-home-photo-img'); return i && i.complete && i.naturalWidth > 0; }, null, { timeout: 20000 });
+  await settle(dana.page);
+  const d = await checkHome(dana.page, 'Dana, iPhone light', { logo: true, photo: true, wholeHeight: false });
+  assert.equal(d.theme, 'light');
+  assert.ok(!(await dana.page.isVisible('#oot-home-photo .oot-home-photo-change')), 'a bandmate has no Change photo');
+  await shot(dana.page, 'hg1-3-dana-iphone-light');
+  console.log('HG1', JSON.stringify({ empty: [empty.gapAbove, empty.gapBelow, empty.margin], rich: [both.gapAbove, both.gapBelow, both.hero[3], both.photoPanel[3]], dana: [d.gapAbove, d.gapBelow, d.photo.cutX, d.photo.cutY] }));
+  await dana.ctx.close(); await rich.ctx.close();
+});
+
+test('HG2 Night Shift: Pat frames the photo on an iPhone in Safari (shorter room), Sam opens Home on a Galaxy (taller room): the photo shows whole at its own shape and the logo panel takes the rest, split evenly around the wordmark; a member’s empty photo panel', async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const pat = await J.phone('HG2-pat', [], null, IPHONE_SAFARI); await light(pat);
+  const page = pat.page;
+  await J.startBand(pat, 'Pat', 'pat@example.test', 'Night Shift');
+  await J.openTab(page, 'home', '#oot-home-logo'); await settle(page);
+  await checkHome(page, 'Pat, new band, iPhone Safari light');
+  // A member before any photo: the empty panel with its note.
+  const sam = await J.phone('HG2-sam', [], null, GALAXY);
+  await J.join(sam, await J.inviteLink(page), 'Sam', 'sam@example.test', 'Night Shift');
+  await J.openTab(sam.page, 'home', '#oot-home-photo .oot-home-photo-empty'); await settle(sam.page);
+  await checkHome(sam.page, 'Sam, no photo yet');
+  // Pat adds a wide wordmark and a photo, framed on the iPhone.
+  await J.closeOverlays(page); await J.openTab(page, 'home', '#oot-home-logo .oot-logo-add');
+  await page.click('#oot-home-logo .oot-logo-add');
+  await page.setInputFiles('#oot-media .med-file-any', path.join(FIX, 'wide-wordmark.png'));
+  await page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+  await page.click('#oot-media .med-save');
+  await waitForToast(page, (t) => t.text === 'Band logo saved');
+  await addPhoto(page, 'alpha-band-photo.jpg');
+  await settle(page);
+  await checkHome(page, 'Pat, iPhone Safari', { logo: true, photo: true });
+  await shot(page, 'hg2-1-pat-iphone-safari-light');
+  // Sam's Galaxy has more room than the photo's shape needs: the photo stays whole, the logo panel grows.
+  await sam.page.reload(); await J.homeShows(sam.page, 'Night Shift');
+  await J.openTab(sam.page, 'home', '#oot-band-logo');
+  await sam.page.waitForFunction(() => { const i = document.querySelector('#oot-home-photo img.oot-home-photo-img'); return i && i.complete && i.naturalWidth > 0; }, null, { timeout: 20000 });
+  await settle(sam.page);
+  const s = await checkHome(sam.page, 'Sam, Galaxy dark', { logo: true, photo: true });
+  const v = await logoVars(sam.page);
+  // A strip framed on a short screen leaves far more room than 48 px: the logo panel takes 48 px of it and the photo
+  // shows whole over its blurred copy.
+  assert.ok(v.grow > 6 && v.grow <= 6 + 48 + 0.5, 'the logo panel takes some of the room the photo doesn\'t need (' + v.grow + ' px)');
+  assert.equal(await sam.page.getAttribute('#oot-home-photo', 'data-room'), v.grow > 6 + 47.5 ? 'whole' : null);
+  await shot(sam.page, 'hg2-2-sam-galaxy-dark');
+  // "Show the whole photo": the panel fills the room, the whole picture inside it at its shape.
+  await addPhoto(page, 'group-six-landscape.jpg', true);
+  await sam.page.waitForSelector('#oot-home-photo[data-fit="whole"] img.oot-home-photo-img', { timeout: 20000 });
+  await settle(sam.page);
+  const w = await homeGeometry(sam.page);
+  assert.equal(w.photo.fit, 'contain');
+  assert.ok(Math.abs(w.photo.drawnRatio / w.photo.naturalRatio - 1) <= 0.01 && w.photo.drawn[0] <= w.photo.box[2] + 0.5 && w.photo.drawn[1] <= w.photo.box[3] + 0.5, 'the whole photo inside its panel: ' + JSON.stringify(w.photo));
+  assert.ok(w.gapAbove <= w.margin + 2 && w.gapBelow <= w.margin + 2, 'thin gaps: ' + JSON.stringify(w));
+  console.log('HG2', JSON.stringify({ sam: [s.gapAbove, s.gapBelow, s.hero[3], s.photoPanel[3], v.grow], whole: [w.gapAbove, w.gapBelow] }));
+  await sam.ctx.close(); await pat.ctx.close();
+});
+
+test('HG3 the original app (r968) at Galaxy and iPhone sizes, dark and light: the no-gig card sits between the logo and photo with thin gaps, the logo centred at its true shape', async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  for (const [label, ctx, theme] of [['galaxy-dark', GALAXY, 'dark'], ['iphone-light', IPHONE, 'light']]) {
+    const r = await newMusicianPage('HG3-' + label, server.origin, ctx);
+    if (theme === 'light') await light(r);
+    await openApp(r.page, '', server.origin); await settle(r.page);
+    const g = await checkHome(r.page, 'r968 ' + label, { logo: true });
+    assert.equal(g.mode, 'r968'); assert.equal(g.theme, theme);
+    assert.ok(['no-gigs-card', 'next-gig-countdown'].includes(g.mid), 'the gig card between the panels: ' + g.mid);
+    await shot(r.page, 'hg3-r968-' + label);
+    await r.ctx.close();
+  }
+});

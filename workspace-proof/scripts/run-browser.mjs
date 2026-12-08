@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 // Files that read the Home layout: a change to anything shown on Home (notices, cards, the photo panel) can move them.
 const GROUPS = {
-  home: ['migration', 'homelayout', 'homereminders', 'hometwin', 'homephoto', 'home-calendar', 'galaxyreview', 'designaudit', 'phoneaudit'],
+  home: ['migration', 'homelayout', 'homereminders', 'hometwin', 'homephoto', 'home-calendar', 'galaxyreview', 'designaudit', 'phoneaudit', 'homegaps', 'homelogo'],
   migration: ['migration', 'upgrade', 'r968closed'],
   songs: ['songs', 'songlookup', 'songtiming', 'sugsearch', 'songpicker', 'adddrawer', 'setlistflow'],
   calendar: ['calendaredit', 'calendarviews', 'nextgig', 'gigflow', 'agendafilter', 'phonecal'],
