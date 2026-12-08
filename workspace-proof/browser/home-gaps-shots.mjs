@@ -1,7 +1,8 @@
 // Before/after pictures for Rich's Home gaps (HOME-GAPS, Dec 8): the logo panel, the twin pills and the band photo at
 // Galaxy width (412 × 892 CSS px, 2× pictures), dark and light, with the gaps and image shapes measured.
 // Run inside the emulators: npx firebase emulators:exec --only firestore,auth --project demo-oot-workspace
-//   "node browser/home-gaps-shots.mjs <out-dir> <prefix>"      → <out-dir>/<prefix>-dark.png, <prefix>-light.png
+//   "node browser/home-gaps-shots.mjs <out-dir> <prefix>"      → <out-dir>/<prefix>-dark.png, <prefix>-light.png,
+//   <prefix>-dark-announcement.png (an announcement posted from the Home menu, HOME-PILLS-FILL)
 // Shortcuts a customer can't take: accounts are made in the emulator; the band ("OOT Staging Band", fictional events)
 // is designated as Out of Time's by an injected band ID (as the staging build does); light mode is set through the
 // app's saved preference before load; measurements are read with page.evaluate.
@@ -64,6 +65,21 @@ try {
     await page.evaluate(() => { for (const id of ['app-toast', 'app-banner']) { const t = document.getElementById(id); if (t) t.style.display = 'none'; } });
     measures[mode] = await homeGeometry(page);
     await page.screenshot({ path: path.join(OUT, PREFIX + '-' + mode + '.png') });
+    if (mode === 'dark') {
+      // An announcement posted from the Home menu (HOME-PILLS-FILL): where it sits on Home.
+      await page.click('#home-menu-btn');
+      await page.locator('button:visible, div[role="menuitem"]:visible', { hasText: 'Announcements' }).first().click();
+      await page.click('#oot-ann .ann-composer > summary');
+      await page.fill('#oot-ann .ann-new', 'Load-in moves to 5:30 on Saturday. Bring the long XLR cables.');
+      await page.click('#oot-ann .ann-post');
+      await page.locator('#oot-ann .ann-row', { hasText: 'Load-in moves to 5:30' }).waitFor();
+      await page.click('#oot-ann .ann-close');
+      await page.waitForSelector('#announce-card .ann-b-card');
+      await page.waitForTimeout(1500);
+      await page.evaluate(() => { for (const id of ['app-toast', 'app-banner']) { const t = document.getElementById(id); if (t) t.style.display = 'none'; } });
+      measures['dark-announcement'] = await homeGeometry(page);
+      await page.screenshot({ path: path.join(OUT, PREFIX + '-dark-announcement.png') });
+    }
     await rich.ctx.close();
   }
 } finally {

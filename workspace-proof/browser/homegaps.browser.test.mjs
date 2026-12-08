@@ -4,6 +4,13 @@
 // two panels: the logo keeps its width and centre (the extra height split evenly above and below it), and the band
 // photo shows at its true shape with nothing cut off its left and right edges.
 //
+// HOME-PILLS-FILL (Rich, Dec 8, later): the twin pills reach the same thin strip on the left and right (and are at most
+// 6 px apart), and are slimmer: at most PILL_MAX px tall (PILL_MAX_EMPTY with the two-line no-gig encouragement), never
+// under 44 px, every line inside its pill at ≥ 10 px and whole or ellipsized. The height they free goes to the logo
+// panel when the photo already shows whole (more of the logo, its width and centre unchanged), and to the photo when
+// an announcement squeezes Home (HG4: under Rich's announcement the pills and photo sit higher than HOME-GAPS left them,
+// on his Galaxy and on Dana's iPhone).
+//
 // Checked in a private band (accounts version) at Galaxy (412 × 892) and iPhone (390 × 844 and Safari's 390 × 664)
 // sizes, dark and light; with no logo, no photo and no events (both pills "nothing booked" / the no-gig
 // encouragement), one pill filled, both filled; a photo framed on another phone (taller and shorter); and in the
@@ -15,6 +22,8 @@
 //     injected with an init script (as the staging build does with staging/oot-band.json);
 //   - light mode is set through the app's saved preference before load;
 //   - image files are handed to the picker with setInputFiles;
+//   - the "before" numbers HG4 compares with were measured on the HOME-GAPS build (commit 170b361) with
+//     browser/home-gaps-shots.mjs, the same band, photo and screen;
 //   - the measurements (boxes, natural sizes, object-fit, the logo's CSS variables) are read with page.evaluate
 //     (browser/home-geometry.mjs).
 //
@@ -39,6 +48,7 @@ const J = journeys(() => server);
 const FIX = path.join(path.dirname(new URL(import.meta.url).pathname), 'fixtures', 'media');
 const phoneCtx = (width, height, scale) => ({ viewport: { width, height }, deviceScaleFactor: scale, isMobile: true, hasTouch: true });
 const GALAXY = phoneCtx(412, 892, 2.625), IPHONE = phoneCtx(390, 844, 3), IPHONE_SAFARI = phoneCtx(390, 664, 3);
+const PILL_MAX = 66, PILL_MAX_EMPTY = 76, PILL_REF = 86;   // HOME-PILLS-FILL: px (Galaxy and iPhone widths); PILL_REF: before
 const OUT = process.env.OOT_WRITE_GAPS_SAMPLES === '1' ? path.join(REPO_ROOT, 'docs', 'audit', '2026-11-29-app-audit', 'samples', 'homegaps') : fs.mkdtempSync(path.join(os.tmpdir(), 'oot-homegaps-'));
 
 before(async () => {
@@ -79,10 +89,19 @@ async function checkHome(page, where, { logo = false, photo = false, wholeHeight
   assert.ok(g.gapBelow != null && g.gapBelow >= 0 && g.gapBelow <= g.margin + 2, 'event row → photo panel no wider than the side margin: ' + why);
   if (g.mode === 'band') {
     assert.equal(g.mid, 'oot-twin'); assert.equal(g.next, 'home-social-row');
-    // The twin pills keep their look and stay centred in their row.
+    // HOME-PILLS-FILL: the pills reach the thin strip on both sides, sit close together, centred, and are slimmer.
     const [a, b] = g.pills, row = g.event;
     assert.ok(Math.abs((a[0] - g.hero[0]) - (g.hero[0] + g.hero[2] - (b[0] + b[2]))) <= 1, 'pills centred: ' + why);
-    assert.ok(Math.abs(a[3] - 86) <= 1 && Math.abs(a[1] - row[1]) <= 0.5, 'pills keep their size (86 px): ' + why);
+    assert.ok(a[0] <= g.margin + 2 && g.vw - (b[0] + b[2]) <= g.margin + 2, 'pills reach the side strip (outer margins ≤ side margin + 2 px): ' + why);
+    assert.ok(Math.abs(a[1] - b[1]) <= 0.5 && b[0] - (a[0] + a[2]) <= 6, 'one row, the pills at most 6 px apart: ' + why);
+    const empty = await page.locator('#oot-twin .oot-pill-empty').count();
+    for (const p of [a, b]) {
+      assert.ok(p[3] >= 44 && p[3] <= (empty ? PILL_MAX_EMPTY : PILL_MAX) && Math.abs(p[1] - row[1]) <= 0.5, 'slim pills (44–' + (empty ? PILL_MAX_EMPTY : PILL_MAX) + ' px): ' + why);
+    }
+    for (const t of g.pillText.flat()) {
+      assert.ok(t.font >= 10, 'readable text (≥ 10 px, the pill label\'s size before): ' + why);
+      assert.ok(t.inside && !t.overY && (!t.overX || t.ellipsis), 'every line inside its pill, whole or ellipsized: ' + JSON.stringify(t) + ' ' + why);
+    }
   }
   if (logo) {
     const L = g.logo;
@@ -136,7 +155,7 @@ async function addPhoto(page, file, whole) {
   await page.waitForFunction(() => { const i = document.querySelector('#oot-home-photo img.oot-home-photo-img'); return i && i.complete && i.naturalWidth > 0; });
 }
 
-test('HG1 Rich’s band on his Galaxy (dark): thin gaps from a new band with nothing booked to a logo, photo, gig and rehearsal; the logo keeps its width and centre, the photo shows whole; Dana sees the same on her iPhone (light)', async () => {
+test('HG1 Rich’s band on his Galaxy (dark): thin gaps and slim full-width pills from a new band with nothing booked to a logo, photo, gig and rehearsal; the logo keeps its width and centre, the photo shows whole; Dana sees the same on her iPhone (light); an announcement pushes less down', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const rich = await J.phone('HG1-rich', [], null, GALAXY);
   const page = rich.page;
@@ -153,8 +172,9 @@ test('HG1 Rich’s band on his Galaxy (dark): thin gaps from a new band with not
   await addPhoto(page, 'group-six-landscape.jpg');
   await settle(page);
   const framed = await checkHome(page, 'logo and photo', { logo: true, photo: true });
-  assert.ok(framed.hero[3] >= 283 - 0.5, 'the logo panel is taller than before (277 px): ' + framed.hero[3]);
-  assert.ok(framed.photoPanel[3] >= 415 - 0.5, 'the photo panel is taller than before (409 px): ' + framed.photoPanel[3]);
+  // HOME-GAPS: 277 → 283 px; HOME-PILLS-FILL: the photo already shows whole, so the pills' freed height goes to the logo.
+  assert.ok(framed.hero[3] >= 283 + (PILL_REF - framed.event[3]) - 1, 'the logo panel takes the height the pills freed (283 px before): ' + framed.hero[3] + ' / ' + framed.event[3]);
+  assert.ok(framed.photoPanel[3] >= 415 - 0.5, 'the photo panel keeps its HOME-GAPS height (409 px before that): ' + framed.photoPanel[3]);
   // 3. A gig (the gold pill filled, the blue one still empty), then a rehearsal (both filled).
   const D = plus(3);
   await J.addGig(page, { months: monthsFrom(D), day: D.getDate(), name: 'Harbor Night', venue: 'Fictional Ballroom', loadin: '5:30', settime: '8' });
@@ -176,7 +196,27 @@ test('HG1 Rich’s band on his Galaxy (dark): thin gaps from a new band with not
   assert.equal(d.theme, 'light');
   assert.ok(!(await dana.page.isVisible('#oot-home-photo .oot-home-photo-change')), 'a bandmate has no Change photo');
   await shot(dana.page, 'hg1-3-dana-iphone-light');
-  console.log('HG1', JSON.stringify({ empty: [empty.gapAbove, empty.gapBelow, empty.margin], rich: [both.gapAbove, both.gapBelow, both.hero[3], both.photoPanel[3]], dana: [d.gapAbove, d.gapBelow, d.photo.cutX, d.photo.cutY] }));
+  // 5. HOME-PILLS-FILL: Rich posts an announcement from the Home menu. It shows first on Home on both phones; under it
+  // the logo, the slimmer pills and the photo. HOME-GAPS (same band, photo and Galaxy screen) had the pills' top at
+  // 408.8 px and the photo panel at 496.8 px, 333.2 px tall: now they sit higher and the photo is less trimmed.
+  await page.click('#home-menu-btn');
+  await page.locator('button:visible, div[role="menuitem"]:visible', { hasText: 'Announcements' }).first().click();
+  await page.click('#oot-ann .ann-composer > summary');
+  await page.fill('#oot-ann .ann-new', 'Load-in moves to 5:30 on Saturday. Bring the long XLR cables.');
+  await page.click('#oot-ann .ann-post');
+  await page.locator('#oot-ann .ann-row', { hasText: 'Load-in moves to 5:30' }).waitFor();
+  await page.click('#oot-ann .ann-close');
+  await page.waitForSelector('#announce-card .ann-b-card'); await settle(page);
+  const ra = await checkHome(page, 'Rich, announcement', { logo: true, photo: true, wholeHeight: false });
+  assert.ok(ra.ann && ra.ann.top <= 42.5 && ra.ann.bottom <= ra.hero[1], 'the announcement first, under the band bar: ' + JSON.stringify(ra.ann));
+  assert.ok(ra.event[1] <= 408.8 - 20, 'the pills sit higher under the announcement (408.8 px before): ' + ra.event[1]);
+  assert.ok(ra.photoPanel[1] <= 496.8 - 20 && ra.photoPanel[3] >= 333.2 + 20, 'the photo starts higher and shows more (496.8 px, 333.2 px tall before): ' + ra.photoPanel);
+  await shot(page, 'hg1-4-galaxy-announcement');
+  await dana.page.waitForSelector('#announce-card .ann-b-card', { timeout: 15000 }); await settle(dana.page);
+  const da = await checkHome(dana.page, 'Dana, announcement', { logo: true, photo: true, wholeHeight: false });
+  assert.ok(da.ann && da.ann.bottom <= da.hero[1] && da.event[1] - da.hero[1] - da.hero[3] <= 4, 'Dana: the announcement, then the logo and the pills: ' + JSON.stringify(da));
+  await shot(dana.page, 'hg1-5-dana-announcement');
+  console.log('HG1', JSON.stringify({ empty: [empty.gapAbove, empty.gapBelow, empty.margin, empty.pills], rich: [both.gapAbove, both.gapBelow, both.hero[3], both.photoPanel[3], both.pills], dana: [d.gapAbove, d.gapBelow, d.photo.cutX, d.photo.cutY], ann: [ra.ann.top, ra.event[1], ra.photoPanel], danaAnn: [da.ann.top, da.event[1], da.photoPanel] }));
   await dana.ctx.close(); await rich.ctx.close();
 });
 
@@ -210,10 +250,11 @@ test('HG2 Night Shift: Pat frames the photo on an iPhone in Safari (shorter room
   await settle(sam.page);
   const s = await checkHome(sam.page, 'Sam, Galaxy dark', { logo: true, photo: true });
   const v = await logoVars(sam.page);
-  // A strip framed on a short screen leaves far more room than 48 px: the logo panel takes 48 px of it and the photo
-  // shows whole over its blurred copy.
-  assert.ok(v.grow > 6 && v.grow <= 6 + 48 + 0.5, 'the logo panel takes some of the room the photo doesn\'t need (' + v.grow + ' px)');
-  assert.equal(await sam.page.getAttribute('#oot-home-photo', 'data-room'), v.grow > 6 + 47.5 ? 'whole' : null);
+  // A strip framed on a short screen leaves far more room than 48 px: the logo panel takes 48 px of it (plus what the
+  // slimmer pills freed) and the photo shows whole over its blurred copy.
+  const fr = Math.max(0, PILL_REF - s.event[3]);
+  assert.ok(v.grow > 6 && v.grow <= 6 + 48 + fr + 0.5, 'the logo panel takes some of the room the photo doesn\'t need (' + v.grow + ' px, pills freed ' + fr + ')');
+  assert.equal(await sam.page.getAttribute('#oot-home-photo', 'data-room'), v.grow > 6 + 47.5 + fr ? 'whole' : null);
   await shot(sam.page, 'hg2-2-sam-galaxy-dark');
   // "Show the whole photo": the panel fills the room, the whole picture inside it at its shape.
   await addPhoto(page, 'group-six-landscape.jpg', true);

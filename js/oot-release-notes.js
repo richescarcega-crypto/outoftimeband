@@ -18,7 +18,8 @@
 
   var RELEASES = [
     { date: 'unreleased', notes: [
-      'Home: the logo and band photo are larger, with less blue between them and the Next rehearsal / Next gig boxes.',
+      'Home: the logo and band photo are larger. The Next rehearsal / Next gig boxes are slimmer and reach almost to the screen edges, with only a thin line of blue around them, and when an announcement is posted more of the photo still shows.',
+      'Opening the app no longer flashes an old message at the top; only messages that arrive while the app is open pop up.',
       'Opening the app no longer flashes an old message at the top; only messages that arrive while the app is open pop up.',
       'Song details: Find missing details now saves what you tick with one tap (Save 2 ticked details) and tells you what was saved. Find lyrics works the same way and also finds the song\'s page on Genius.',
       'Song titles typed without apostrophes, like Aint Talkin Bout Love, are found online too.',

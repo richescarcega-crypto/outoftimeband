@@ -4,6 +4,8 @@
 //   gapAbove    logo panel's bottom → the event row's top;  gapBelow  the event row's bottom → the next panel's top
 //   logo        the logo image: its box, natural size, ratio as drawn vs its own, width share of the panel,
 //               centre offset from the panel's centre (x), and the room above and below it inside the panel
+//   ann         the announcement card on Home (private bands), if one shows
+//   pillText    each twin pill's lines: font size, height, overflow, ellipsis, inside the pill
 //   photo       the band photo: its box, natural size, object-fit, the picture as drawn (contain or cover maths) and
 //               how much of it is cut off left/right and top/bottom by its box
 export async function homeGeometry(page) {
@@ -38,6 +40,9 @@ export async function homeGeometry(page) {
       hero: H && [r1(H.left), r1(H.top), r1(H.w), r1(H.h)], event: M && [r1(M.left), r1(M.top), r1(M.w), r1(M.h)], photoPanel: row && [r1(row.left), r1(row.top), r1(row.w), r1(row.h)],
       pills: Array.from(document.querySelectorAll('#oot-twin .oot-pill')).map((p) => { const b = p.getBoundingClientRect(); return [r1(b.left), r1(b.top), r1(b.width), r1(b.height)]; }),
       logo, photo: photoImg ? Object.assign(drawn(photoImg), { state: (document.getElementById('oot-home-photo') || {}).getAttribute?.('data-fit') || 'r968' }) : null,
+      ann: rect(Array.from(document.querySelectorAll('#announce-card .ann-b-card')).find(shown) || null),
+      pillText: Array.from(document.querySelectorAll('#oot-twin .oot-pill')).map((p) => Array.from(p.querySelectorAll('span')).map((s) => { const cs = getComputedStyle(s), b = s.getBoundingClientRect(), pb = p.getBoundingClientRect();
+        return { cls: s.className, font: parseFloat(cs.fontSize), h: r1(b.height), overY: s.scrollHeight > s.clientHeight + 1, overX: s.scrollWidth > s.clientWidth + 1, ellipsis: cs.textOverflow === 'ellipsis' && cs.whiteSpace === 'nowrap', inside: b.top >= pb.top - 0.5 && b.bottom <= pb.bottom + 0.5 }; })),
       photoBackdrop: !!document.querySelector('#oot-home-photo .oot-home-photo-backdrop'),
       photoState: (document.getElementById('oot-home-photo') || { getAttribute: () => null }).getAttribute('data-state')
     };

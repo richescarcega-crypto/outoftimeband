@@ -20,16 +20,25 @@
  * The photo editor frames a new photo to the room the photo panel can have (window._ootHomePhotoRoom), so a photo
  * framed here fills its panel exactly.
  *
+ * HOME-PILLS-FILL (Rich, Dec 8, later): the pills reach the 2 px strip on every side (4 px between them) and are
+ * slimmer (about 61 px instead of 86 px at Galaxy width; index.html's #oot-twin rules). The height they free
+ * (PILL_REF less the row's height now) is added to the photo panel's room when Home decides what to grow, but not to
+ * the room the photo editor frames to: so where the photo already shows whole, the logo panel takes it (more of the
+ * logo artwork, the logo's width and centring unchanged); when an announcement or alert squeezes Home, the photo gets
+ * it first (less trimmed). The photo editor's room stays what HOME-GAPS gave it, so photos framed before and after
+ * this change behave the same.
+ *
  * Only for private bands (body.oot-band-mode with the twin pills); the original app's Home is unchanged.
  */
 (function () {
   var GROW_BASE = 6;        // px the logo panel always gains (the space freed above the pills)
-  var EXTRA_MAX = 48;       // px more it may take from a photo panel taller than the photo needs
+  var EXTRA_MAX = 48;       // px more it may take from a photo panel taller than the photo needs (plus the pills' freed height)
+  var PILL_REF = 86;        // px: the pill row's height before HOME-PILLS-FILL
   var VAR = '--oot-hero-grow';
 
   var css =
-    // Thin strips above and below the pills (side margins stay 10 px: the pills keep their look and centring).
-    'html body.oot-band-mode #oot-twin{margin-top:2px;margin-bottom:2px;}' +
+    // Thin strips around the pills: 2 px on every side (HOME-PILLS-FILL; index.html's #oot-twin has the same).
+    'html body.oot-band-mode #oot-twin{margin:2px;}' +
     // The logo panel: its base height (318 px less the band bar) plus what Home gives it.
     'html body.oot-band-mode.oot-twin #sc-home#sc-home .hero.home-hero-with-controls{height:calc(318px - var(--oot-bar-h, 41px) + var(' + VAR + ', 0px)) !important;max-height:calc(318px - var(--oot-bar-h, 41px) + var(' + VAR + ', 0px)) !important;}' +
     // The logo: same width; its saved centre is a share of the base height, and the extra height is split evenly.
@@ -49,14 +58,22 @@
   function px(v) { var n = parseFloat(v); return isFinite(n) ? n : 0; }
   function grown(sc) { return px(sc.style.getPropertyValue(VAR)); }
 
-  /** The photo panel's height if the logo panel gained only GROW_BASE (the room a photo can have). */
+  /** The height the slimmer pills free (0 when they are as tall as before, e.g. two rows at large text). */
+  function freed() {
+    var t = document.getElementById('oot-twin');
+    if (!t || !t.offsetParent) return 0;
+    return Math.max(0, PILL_REF - t.getBoundingClientRect().height);
+  }
+
+  /** The photo panel's height if the logo panel gained GROW_BASE plus the pills' freed height: the room the photo
+   *  editor frames to (the same as before HOME-PILLS-FILL). fit() adds the freed height back when it shares out. */
   function room() {
     var sc = document.getElementById('sc-home'), row = document.getElementById('home-social-row');
     if (!sc || !row) return null;
     var r = row.getBoundingClientRect();
     if (!(r.width > 40 && r.height > 0)) return null;
     var g = grown(sc);
-    return { w: r.width, h: r.height + g - GROW_BASE };
+    return { w: r.width, h: r.height + g - GROW_BASE - freed() };
   }
 
   function fit() {
@@ -64,6 +81,7 @@
     var sc = document.getElementById('sc-home'), row = document.getElementById('home-social-row');
     if (!sc || !row) return;
     var rm = room(); if (!rm) return;
+    var fr = freed(), full = rm.h + fr, extraMax = EXTRA_MAX + fr;
     var grow = GROW_BASE, roomy = false;
     var slot = document.getElementById('oot-home-photo');
     var img = slot && slot.getAttribute('data-fit') === 'fill' ? slot.querySelector('img.oot-home-photo-img') : null;
@@ -71,9 +89,9 @@
       var ib = img.getBoundingClientRect(), rb = row.getBoundingClientRect();
       var frameX = rb.width - ib.width, frameY = rb.height - ib.height;     // the panel's border around the photo
       var whole = (rm.w - frameX) * img.naturalHeight / img.naturalWidth + frameY;
-      var spare = rm.h - whole;
-      if (spare > 0) grow += Math.min(spare, EXTRA_MAX);
-      if (spare > EXTRA_MAX + 0.5) roomy = true;
+      var spare = full - whole;
+      if (spare > 0) grow += Math.min(spare, extraMax);
+      if (spare > extraMax + 0.5) roomy = true;
     }
     if (slot) {
       var bd = slot.querySelector('.oot-home-photo-backdrop[data-home-fit]');
@@ -103,7 +121,7 @@
     if (!sc || !row) { setTimeout(watch, 300); return; }
     // The logo panel starts with its base gain so the first frame already has the thin strips.
     if (!sc.style.getPropertyValue(VAR)) sc.style.setProperty(VAR, GROW_BASE + 'px');
-    if (window.ResizeObserver) { var ro = new ResizeObserver(soon); ro.observe(sc); ro.observe(row); }
+    if (window.ResizeObserver) { var ro = new ResizeObserver(soon); ro.observe(sc); ro.observe(row); var tw = document.getElementById('oot-twin'); if (tw) ro.observe(tw); }
     new MutationObserver(soon).observe(sc, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-fit', 'data-state', 'src'] });
     new MutationObserver(soon).observe(document.body, { attributes: true, attributeFilter: ['class'] });
     // A photo that finishes loading changes nothing in the layout by itself: catch its load.

@@ -19966,20 +19966,21 @@ body.oot-band-mode #cal-agenda .ag-dhead.ag-personal{background:#b9a3ff;color:#1
 
 /* Home twin pills (private bands): one row, blue rehearsal left, gold gig right; two rows when text is large. */
 body.oot-twin #next-gig-countdown,body.oot-twin #no-gigs-card,body.oot-twin #home-rehearsal-cue{display:none !important;}
-#oot-twin{display:flex;flex-wrap:wrap;gap:8px;margin:8px 10px 8px;}
+/* Rich, Dec 8 (HOME-PILLS-FILL): the pills reach the same 2 px strip as the panels on every side, 4 px apart, and are slimmer. */
+#oot-twin{display:flex;flex-wrap:wrap;gap:4px;margin:2px;}
 /* Rich, Dec 8: the pills sit in the middle of their strip (8px above and below), and the band photo ends 8px above the
    tab bar instead of 12px under it, so Change photo and the Facebook / Instagram buttons show whole. */
 body.oot-band-mode #sc-home:has(#home-social-row) #home-social-row{margin-bottom:8px !important;}
-#oot-twin .oot-pill{flex:1 1 12em;min-width:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;padding:9px 12px;border-radius:16px;text-align:left;cursor:pointer;touch-action:manipulation;font-family:inherit;min-height:86px;box-sizing:border-box;}
+#oot-twin .oot-pill{flex:1 1 12em;min-width:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;padding:7px 12px;border-radius:16px;text-align:left;cursor:pointer;touch-action:manipulation;font-family:inherit;min-height:56px;box-sizing:border-box;}
 #oot-twin .oot-pill-reh{background:linear-gradient(135deg,#0d2c66,#081a3d);border:1.5px solid #4f9bff;color:#e6f0ff;}
 #oot-twin .oot-pill-gig{background:linear-gradient(135deg,#3a2a06,#1a1303);border:1.5px solid #f5c518;color:#fff6d6;}
 #oot-twin .oot-pill-empty{opacity:.92;border-style:dashed;}
-#oot-twin .op-k{font-family:'Russo One',sans-serif;font-size:10px;letter-spacing:1.4px;}
+#oot-twin .op-k{font-family:'Russo One',sans-serif;font-size:10px;letter-spacing:1.4px;line-height:1.1;}
 #oot-twin .oot-pill-reh .op-k{color:#8cc4ff;}
 #oot-twin .oot-pill-gig .op-k{color:#f5c518;}
-#oot-twin .op-m{font-size:15px;font-weight:800;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-#oot-twin .op-s{font-size:12px;opacity:.9;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-#oot-twin .oot-pill-empty .op-m{white-space:normal;font-size:13px;line-height:1.25;min-height:2.5em;overflow:visible;text-overflow:clip;}
+#oot-twin .op-m{font-size:15px;font-weight:800;line-height:1.15;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#oot-twin .op-s{font-size:12px;line-height:1.2;opacity:.9;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#oot-twin .oot-pill-empty .op-m{white-space:normal;font-size:13px;line-height:1.15;min-height:2.3em;overflow:visible;text-overflow:clip;}
 #oot-twin .op-x{font-size:11px;color:#ff9aa8;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 body.light #oot-twin .op-x{color:#b4123a;}
 body.light #oot-twin .oot-pill-reh{background:#e6f0ff;color:#0b2a5c;border-color:#2f6fd0;}
