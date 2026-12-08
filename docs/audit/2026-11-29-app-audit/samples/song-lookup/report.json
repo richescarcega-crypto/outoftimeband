@@ -4,8 +4,8 @@
  "requests": {
   "search": 2,
   "videos": 6,
-  "mb": 12,
-  "bpm": 4
+  "mb": 16,
+  "bpm": 6
  },
  "screenshots": [
   "look-1-three-versions.png",

@@ -54028,13 +54028,14 @@ function dismissWhatsNew(){
 function maybeShowWhatsNew(){
   try {
     _wnMigrateLegacySeen();
-    if(!_wnUnseenMajors().length) return;
+    var _wnOld = function(){ return !window.OOT_ACCOUNTS && !_ootIsBandMode(); };   // the original app's notes only; band accounts have their own What's New
+    if(!_wnOld() || !_wnUnseenMajors().length) return;
     var picker = document.getElementById('name-picker-overlay');
     if(picker && picker.style.display !== 'none' && picker.style.display !== '') return;
     setTimeout(function(){
       var picker2 = document.getElementById('name-picker-overlay');
       if(picker2 && picker2.style.display !== 'none' && picker2.style.display !== '') return;
-      if(_wnUnseenMajors().length) showWhatsNew();
+      if(_wnOld() && _wnUnseenMajors().length) showWhatsNew();
     }, 1500);
   } catch(e){}
 }

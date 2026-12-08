@@ -159,7 +159,8 @@ test('TUT-M Members, invitations and roles: Pat texts Ed his own link, Ed joins 
   await R.show(pat, edRow(p), 0.98);
   await R.settle();
   await R.quick(pat, p.locator('#oot-r968-links .r968-close'));
-  await p.waitForFunction(() => /Confirmed · not linked yet/.test((document.querySelector('#ml [data-mid="r968-2"]') || {}).innerText || ''), null, { timeout: 10000 });
+  // REV8-MERGE: once confirmed, Mates shows Ed once (his account), not his account plus the original-app entry.
+  await p.waitForFunction(() => !document.querySelector('#ml [data-mid="r968-2"]') && [...document.querySelectorAll('#ml [data-mid]')].filter((x) => /Ed Brooks/.test(x.innerText)).length === 1, null, { timeout: 10000 });
 
   // ── Pat: makes Ed an admin. ──
   R.say(pat, 'role');
