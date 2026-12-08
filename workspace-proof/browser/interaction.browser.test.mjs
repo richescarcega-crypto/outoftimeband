@@ -100,8 +100,20 @@ const where = (page) => page.evaluate(() => {
  * The four ways out of a ⋮, on a touch screen. menuSel: what must be visible while open. outside: a point that would
  * do something if the tap were passed on. Returns a row for the report.
  */
+// The ⋮ can sit in a drawer that is still sliding up: wait until it stops moving before taking its position, or a slower
+// machine taps where it used to be (the drawer's backdrop) and closes the drawer (CI, Dec 8).
+async function settled(loc) {
+  let prev = null;
+  for (let i = 0; i < 40; i++) {
+    const b = await loc.boundingBox();
+    if (b && prev && Math.abs(b.x - prev.x) < 0.5 && Math.abs(b.y - prev.y) < 0.5) return;
+    prev = b; await loc.page().waitForTimeout(50);
+  }
+  throw new Error('the ⋮ kept moving for 2 s');
+}
 async function menuCheck(page, name, dotsSel, menuSel, outside) {
   const dots = page.locator(dotsSel).first();
+  await settled(dots);
   const at = await center(dots);
   const isOpen = async () => (await page.locator(menuSel).count()) > 0 && await page.locator(menuSel).first().isVisible();
   const before = await where(page);
