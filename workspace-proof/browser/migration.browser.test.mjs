@@ -41,7 +41,7 @@ const OUT = process.env.OOT_WRITE_MIGRATION_SAMPLES === '1' ? path.join(REPO_ROO
 const WORK = fs.mkdtempSync(path.join(os.tmpdir(), 'oot-mig-work-'));
 let testEnv, server, r968Server, browser;
 const J = journeys(() => server);
-const S = {};   // shared across the story's steps
+const S = { done: {} };   // shared across the story's steps; done: which steps finished
 // Rich's answer (stand-in): today's six have been the band for a year; earlier payouts' splits aren't on record.
 const ROSTER_SINCE = (() => { const d = new Date(); d.setDate(d.getDate() - 365); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })();
 
@@ -109,6 +109,14 @@ async function countBand(B) {
   const c = {};
   for (const p of Object.keys(t)) { const parts = p.split('/'); const col = parts.length > 4 ? parts[2] + '/' + parts[parts.length - 2] : parts[2]; if (parts.length > 2) c[col] = (c[col] || 0) + 1; }
   return { tree: t, counts: c };
+}
+
+/** The MIG tests share one band and build on each other. When an earlier one stops part-way, say so plainly here
+ *  instead of failing later on missing state that looks like a data bug (Dec 8: MIG3 stopped early and MIG5/MIG5b
+ *  reported a lost gig move and a wrong phone number, which were never app defects). Still a failure, never a skip. */
+function needs(prev, what) {
+  const step = prev === 'snapshot2' ? 'MIG5\'s second r968 export' : prev;
+  assert.ok(S.done[prev], step + ' did not finish, and this test builds on it (' + what + '). Fix that first; this failure follows from it.');
 }
 
 test('MIG1 the r968 side: representative records in the original app — the familiar gig, its setlist, chat and pay; Home framing measured', async () => {
@@ -230,18 +238,20 @@ test('MIG2 the copy: Rich makes the band and invites Amy in the app; the copy is
   fs.writeFileSync(path.join(OUT, 'copy-report.json'), JSON.stringify({ partialAfterKill: S.partialCounts, afterRerun: S.counts, report: JSON.parse(fs.readFileSync(path.join(WORK, 'report.json'), 'utf8')) }, null, 1));
 });
 
-/** Mean per-channel difference (0–255) between two screenshots, both shrunk to 48×36 (framing check). */
-async function imageDiff(fileA, fileB) {
+/** Mean per-channel difference (0–255) between two screenshots, both shrunk to 48×36 (framing check). `partA`, when
+ *  given, compares only that part of A ({ top, bottom, left, right } as fractions of A): the part B shows. */
+async function imageDiff(fileA, fileB, partA = { top: 0, bottom: 1, left: 0, right: 1 }) {
   const page = await browser.newPage();
   try {
     const url = (f) => 'data:image/png;base64,' + fs.readFileSync(f).toString('base64');
-    return await page.evaluate(async ([a, b]) => {
+    return await page.evaluate(async ([a, b, p]) => {
       const load = (s) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.src = s; });
-      const px = (img) => { const c = document.createElement('canvas'); c.width = 48; c.height = 36; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, 48, 36); return x.getImageData(0, 0, 48, 36).data; };
-      const A = px(await load(a)), B = px(await load(b)); let s = 0, n = 0;
+      const px = (img, q) => { const c = document.createElement('canvas'); c.width = 48; c.height = 36; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
+        const W = img.naturalWidth, H = img.naturalHeight; x.drawImage(img, q.left * W, q.top * H, (q.right - q.left) * W, (q.bottom - q.top) * H, 0, 0, 48, 36); return x.getImageData(0, 0, 48, 36).data; };
+      const A = px(await load(a), p), B = px(await load(b), { top: 0, bottom: 1, left: 0, right: 1 }); let s = 0, n = 0;
       for (let i = 0; i < A.length; i += 4) { for (let k = 0; k < 3; k++) s += Math.abs(A[i + k] - B[i + k]); n += 3; }
       return s / n;
-    }, [url(fileA), url(fileB)]);
+    }, [url(fileA), url(fileB), partA]);
   } finally { await page.close(); }
 }
 
@@ -278,11 +288,24 @@ test('MIG3 the band uses what moved (Rich): the familiar gig → its setlist (or
   const clip = { x: geometry.x + band.left * geometry.w, y: geometry.y + band.top * geometry.h,
     width: (band.right - band.left) * geometry.w, height: (band.bottom - band.top) * geometry.h };
   const frame = geometry.frame;
-  assert.ok(clip.x >= frame.x - 2 && clip.y >= frame.y - 2 &&
-    clip.x + clip.width <= frame.x + frame.w + 2 && clip.y + clip.height <= frame.y + frame.h + 2,
-    'Original photo strip remains visible: ' + JSON.stringify({ clip, frame, crop: c }));
-  await page.screenshot({ path: path.join(OUT, 'new-home-photo-r968-strip.png'), clip });
-  S.photoDiff = await imageDiff(path.join(OUT, 'r968-home-photo.png'), path.join(OUT, 'new-home-photo-r968-strip.png'));
+  // The panel's height depends on what else Home shows. After the copy, r968's pending song suggestions add the
+  // "to review" notice above it (65385f5), so the panel can be shorter than r968's own (here 255 px against r968's
+  // 263) and object-fit: cover trims the rendition top and bottom. What r968 showed must still fill the panel at
+  // r968's scale: its full width, the panel's full height, any trim equal top and bottom (centred as on r968).
+  const vis = { x: Math.max(clip.x, frame.x), y: Math.max(clip.y, frame.y) };
+  vis.width = Math.min(clip.x + clip.width, frame.x + frame.w) - vis.x;
+  vis.height = Math.min(clip.y + clip.height, frame.y + frame.h) - vis.y;
+  const why = JSON.stringify({ clip, frame, crop: c });
+  assert.ok(vis.width >= clip.width - 2, 'r968\'s full width is shown: ' + why);
+  const cutTop = vis.y - clip.y, cutBottom = clip.y + clip.height - (vis.y + vis.height);
+  if (cutTop > 2 || cutBottom > 2) {
+    assert.ok(vis.height >= frame.h - 2, 'r968\'s view fills the panel\'s height: ' + why);
+    assert.ok(Math.abs(cutTop - cutBottom) <= 2, 'trimmed evenly top and bottom (' + cutTop.toFixed(1) + ' / ' + cutBottom.toFixed(1) + ' px): ' + why);
+  }
+  await page.screenshot({ path: path.join(OUT, 'new-home-photo-r968-strip.png'), clip: vis });
+  // The same part of r968's own panel, at the same pixel limit.
+  S.photoDiff = await imageDiff(path.join(OUT, 'r968-home-photo.png'), path.join(OUT, 'new-home-photo-r968-strip.png'),
+    { top: cutTop / clip.height, bottom: 1 - cutBottom / clip.height, left: (vis.x - clip.x) / clip.width, right: (vis.x + vis.width - clip.x) / clip.width });
   assert.ok(S.photoDiff < 14, 'Home photo framed as on r968 (mean difference ' + S.photoDiff.toFixed(1) + ')');
 
   // The familiar gig: day card, then Gig Details.
@@ -458,6 +481,7 @@ test('MIG3 the band uses what moved (Rich): the familiar gig → its setlist (or
   await openDay(page, src.events[S.ids.G3].date);
   await page.waitForFunction(() => /VIEW FLYER/.test((document.querySelector('#cal-drawer .r633-flyer-pill') || {}).textContent || ''), null, { timeout: 15000 });
   await shot(page, 'new-o-past-gig-flyer');
+  S.done.MIG3 = true;
 });
 
 test('MIG4 a second band sees none of it: its owner\'s screens show no Out of Time gig, song, message or payout, and a direct read of the band is refused', async () => {
@@ -484,6 +508,7 @@ test('MIG4 a second band sees none of it: its owner\'s screens show no Out of Ti
 });
 
 test('MIG5 changes made in r968 after the rehearsal come across on the next run; Jim joins and his history becomes his; what the band changed in the new app is kept, not overwritten', async () => {
+  needs('MIG3', 'it moves the familiar gig and revises its flyer: the changes this run must keep');
   const B = S.band;
   // In r968 (the original app, stand-in production): Ed posts in the band chat.
   const ed = await r968Phone('MIG5-r968-ed', 'Ed Escarcega', 4);
@@ -507,6 +532,7 @@ test('MIG5 changes made in r968 after the rehearsal come across on the next run;
   const ex = await runTool(['export', '--project', SOURCE, '--out', path.join(WORK, 'snapshot2.json')]);
   assert.equal(ex.code, 0, ex.err);
   const snap2 = JSON.parse(fs.readFileSync(path.join(WORK, 'snapshot2.json'), 'utf8'));
+  S.done.snapshot2 = true;   // MIG8 rehearses on this export
   const newMsg = Object.entries(snap2.collections.messages).find(([, m]) => /after the rehearsal copy/.test(m.txt));
   assert.ok(newMsg, 'the r968 export has Ed\'s new message');
   assert.equal(newMsg[1].who, 4);
@@ -567,9 +593,11 @@ test('MIG5 changes made in r968 after the rehearsal come across on the next run;
   // A rerun keeps the number Jim entered himself.
   S.jimPhoneKept = true;
   fs.writeFileSync(path.join(OUT, 'delta-run.json'), JSON.stringify({ writes: res.writes, deletes: res.deletes, conflicts: res.conflicts.map((c) => ({ ...c, path: c.path.replace(`bands/${B}/`, '') })) }, null, 1));
+  S.done.MIG5 = true;
 });
 
 test('MIG5b old payouts keep their reconciled split after the roster changes: Amy is removed and Jim renamed; a new payout splits across today\'s roster', async () => {
+  needs('MIG5', 'Jim joins, saves his own number and the roster changes there');
   const page = S.rich.page, B = S.band;
   const pay = S.snap.collections.pay;
   const harborId = Object.keys(pay).find((k) => pay[k].venue === 'Harbor Days Festival');
@@ -642,6 +670,7 @@ test('MIG6 restore: the destination goes back exactly to its starting state (the
 test('MIG8 the offline rehearsal script Rich runs on his export: every check passes on a snapshot taken from the stand-in r968, and its report lists the payouts whose split is not on record', async () => {
   // The same JSON the read-only production export writes: here, exported from the stand-in r968 (MIG5's snapshot2).
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'oot-rehearsal-'));
+  needs('snapshot2', 'it rehearses on the r968 export MIG5 takes first');
   const { report } = await rehearse({ snapshot: path.join(WORK, 'snapshot2.json'), out, owner: 3, ownerEmail: 'rich-rehearsal@example.test', rosterSince: ROSTER_SINCE });
   assert.deepEqual(report.checks.filter((c) => !c.ok), [], JSON.stringify(report.checks, null, 1));
   assert.ok(report.checks.length >= 14);
