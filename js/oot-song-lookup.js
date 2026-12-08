@@ -47,11 +47,17 @@
 
   // MusicBrainz asks for about one request a second: requests from this phone wait their turn.
   var mbNext = 0, mbGap = 1100;
-  function mbGet(fetchFn, path) {
+  // When MusicBrainz says it is busy (it often does at peak times), wait and ask again: twice, about 3 and 6 seconds later.
+  function mbGet(fetchFn, path, tries) {
+    tries = tries || 0;
     var now = Date.now(), at = Math.max(now, mbNext);
     mbNext = at + mbGap;
     return new Promise(function (res) { setTimeout(res, at - now); }).then(function () {
       return getJson(fetchFn, MB + path + (path.indexOf('?') < 0 ? '?' : '&') + 'fmt=json', { headers: { Accept: 'application/json' } });
+    }).catch(function (e) {
+      if (!e || e.why !== 'busy' || tries >= 2) throw e;
+      mbNext = Math.max(mbNext, Date.now() + mbGap * 3 * (tries + 1));
+      return mbGet(fetchFn, path, tries + 1);
     });
   }
 
@@ -83,7 +89,8 @@
   }
 
   // ── 2. The matching studio recording (MusicBrainz) ──
-  var NOT_STUDIO = /\b(live|demo|remix|mix|acoustic|instrumental|karaoke|session|rehearsal|cover|edit|a cappella)\b/i;
+  var NOT_STUDIO = /\b(live|demo|remix|mix|acoustic|instrumental|karaoke|session|rehearsal|cover|edit|a cappella|acappella|dub|teaser|medley|megamix)\b/i;
+  function extras(t) { return (str(t).match(/\([^)]*\)|\[[^\]]*\]|\s[-–]\s.*$/g) || []).join(' '); }   // "(… remix)", "[live]", " - 2011 remaster"
   function credit(rec) { return ((rec['artist-credit'] || []).map(function (c) { return str(c.name || (c.artist || {}).name) + str(c.joinphrase); }).join('')).trim(); }
   function studioReleases(rec) {
     return (rec.releases || []).filter(function (r) {
@@ -96,7 +103,7 @@
   function pickRecording(json, title, artist, runtime) {
     var t = norm(title), a = norm(artist), rt = secs(runtime);
     var cands = ((json && json.recordings) || []).filter(function (r) {
-      return (+r.score || 0) >= 80 && norm(r.title) === t && (!a || norm(credit(r)).indexOf(a) >= 0) && !r.video && !NOT_STUDIO.test(str(r.disambiguation)) && studioReleases(r).length;
+      return (+r.score || 0) >= 60 && norm(r.title) === t && (!a || norm(credit(r)).indexOf(a) >= 0) && !r.video && !NOT_STUDIO.test(str(r.disambiguation)) && !NOT_STUDIO.test(extras(r.title)) && studioReleases(r).length;
     }).map(function (r) {
       var rel = studioReleases(r).slice().sort(function (x, y) { return str(x.date || '9999').localeCompare(str(y.date || '9999')); })[0];
       return { id: r.id, title: str(r.title), artist: credit(r), len: Math.round((+r.length || 0) / 1000), release: str(rel.title), type: str((rel['release-group'] || {})['primary-type']), date: str(rel.date).slice(0, 4) };
@@ -113,9 +120,40 @@
     if (rt) { var near = groups.filter(function (g) { return Math.abs(g[0].len - rt) <= 6; }); if (near.length === 1) return { state: 'found', rec: near[0][0], note: 'Studio recording on ' + opt(near[0]).release + ', the same length as the chosen video' }; }
     return { state: 'ambiguous', options: groups.slice(0, 4).map(opt) };
   }
+  // ── 2b. The official audio on YouTube (LOOK-ORIGINAL, Rich Dec 8): the label's "Official Audio" upload or the artist's
+  // auto-generated "- Topic" track is the studio recording itself, so its length is the one a setlist wants. Used only
+  // when MusicBrainz has no single answer: a search costs 100 of the key's 10,000 daily units (about 100 songs a day).
+  /** -> { len: 'm:ss', videoId, channel, videoTitle } | null. Rejects { why } like the other YouTube calls. */
+  function officialAudio(fetchFn, key, title, artist) {
+    if (!key) return Promise.reject({ why: 'nokey' });
+    var t = norm(title), a = norm(artist);
+    if (!t) return Promise.resolve(null);
+    return getJson(fetchFn, YT + 'search?part=snippet&type=video&videoCategoryId=10&maxResults=5&q=' + encodeURIComponent((artist ? artist + ' ' : '') + title + ' official audio') + '&key=' + encodeURIComponent(key)).then(function (j) {
+      var c = ((j && j.items) || []).filter(function (it) { return it && it.id && it.id.videoId; }).map(function (it) {
+        var sn = it.snippet || {}, vt = decode(sn.title), ch = decode(sn.channelTitle);
+        return { videoId: it.id.videoId, videoTitle: vt, channel: ch, topic: /\s-\sTopic$/.test(ch), official: /official\s+audio/i.test(vt) };
+      }).filter(function (v) {
+        var nt = norm(v.videoTitle), raw = function (x) { return str(x).toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim(); }, rest = (' ' + raw(v.videoTitle) + ' ').replace(' ' + raw(title) + ' ', ' ').replace(' ' + raw(artist) + ' ', ' ');   // "(Live at …)" counts; a band called Live doesn't
+        return (v.topic || v.official) && (' ' + nt + ' ').indexOf(' ' + t + ' ') >= 0 && !NOT_STUDIO.test(rest)
+          && (a ? (norm(v.channel) + ' ' + nt).indexOf(a) >= 0 : v.topic);
+      }).sort(function (x, y) { return (y.topic ? 1 : 0) - (x.topic ? 1 : 0); });
+      if (!c.length) return null;
+      return runtimes(fetchFn, key, c.map(function (v) { return v.videoId; })).then(function (m) {
+        var hit = c.find(function (v) { var s = secs(m[v.videoId]); return s >= 45 && s <= 900; });
+        return hit ? Object.assign(hit, { len: m[hit.videoId] }) : null;
+      });
+    });
+  }
+
+  // Well-known songs have hundreds of recordings (compilations, live, DJ mixes), so the plain search's first 25 can miss
+  // the studio one. Ask for official studio albums, singles and EPs first; then the plain search (100), together.
+  var STUDIO_Q = ' AND status:official AND (primarytype:album OR primarytype:single OR primarytype:ep) AND NOT secondarytype:*';
   function findRecording(fetchFn, title, artist, runtime) {
     var q = 'recording:"' + str(title).replace(/["\\]/g, ' ') + '"' + (artist ? ' AND artist:"' + str(artist).replace(/["\\]/g, ' ') + '"' : '');
-    return mbGet(fetchFn, 'recording?limit=25&query=' + encodeURIComponent(q)).then(function (j) { return pickRecording(j, title, artist, runtime); });
+    var ask = function (query, n) { return mbGet(fetchFn, 'recording?limit=' + n + '&query=' + encodeURIComponent(query)).then(function (j) { return (j && j.recordings) || []; }); };
+    return ask(q + STUDIO_Q, 25).then(function (a) {
+      return ask(q, 100).then(function (b) { var seen = {}; return a.concat(b).filter(function (r) { return r && !seen[r.id] && (seen[r.id] = 1); }); });
+    }).then(function (all) { return pickRecording({ recordings: all }, title, artist, runtime); });
   }
   /** Lyrics pages linked to this exact song (never a guess from a search):
    *   - MusicBrainz: the recording's work → its "lyrics" URLs;
@@ -201,6 +239,16 @@
             ? { state: 'review', value: runtime, source: out.runtime.source, note: 'From the video; it may include an intro or credits you don\'t play. ' + r.note + '.' }
             : { state: 'unavailable', value: '', source: { name: 'MusicBrainz', url: '' }, note: r.note };
         }
+        // MusicBrainz without one answer: the official audio on YouTube settles it (a matching studio version, or its own length).
+        var oa = (r.state === 'found' || !title || !(o.keys && o.keys.yt)) ? Promise.resolve() : officialAudio(f, o.keys.yt, title, artist).then(function (v) {
+          if (!v) return;
+          var src = { name: 'YouTube', url: watchUrl(v.videoId) }, by = v.topic ? v.channel.replace(/\s-\sTopic$/, '') : v.channel;
+          var opt = r.state === 'ambiguous' && r.options.find(function (x) { return Math.abs(secs(x.len) - secs(v.len)) <= 3; });
+          out.fields.dur = opt
+            ? { state: 'found', value: opt.len, source: mbSrc(opt.rec), note: 'Studio recording on ' + opt.release + ', the same length as the official audio on YouTube' }
+            : { state: 'found', value: v.len, source: src, note: 'Length of the official audio on YouTube (' + by + ')' };
+        }, function (e) { if (out.fields.dur && out.fields.dur.state === 'unavailable' && e && e.why === 'limit') out.fields.dur.note += '; YouTube ' + WHY.limit; });
+        return oa.then(function () {
         var named = out.fields.title ? out.fields.title.value : title, by = out.fields.artist ? out.fields.artist.value : artist;
         var lyr = o.skipLyrics ? Promise.resolve(null) : r.state === 'found'
           ? findLyricsPages(f, r.rec.id).then(function (pages) { return lyricsField(pages, r.rec.id); }, function (e) { return { state: 'unavailable', value: '', source: { name: 'MusicBrainz', url: '' }, note: 'MusicBrainz ' + (WHY[e && e.why] || WHY.fail) }; })
@@ -211,12 +259,31 @@
               return b.state === 'found' ? { state: 'found', value: String(b.bpm), source: { name: 'GetSongBPM', url: b.url || BPM_CREDIT.url }, note: 'Tempo of the recording; your band\'s own tempo wins' }
                 : { state: b.state === 'ambiguous' ? 'ambiguous' : 'unavailable', value: '', source: BPM_CREDIT, note: b.note + (b.state === 'ambiguous' ? '; left blank' : '') };
             }, function (e) { return { state: 'unavailable', value: '', source: BPM_CREDIT, note: 'BPM lookup ' + (WHY[e && e.why] || WHY.fail) }; });
+        // No lyrics page linked in MusicBrainz: ask Genius through the band's lyrics helper (it holds the Genius token and
+        // checks the sign-in), which answers only a genius.com page whose title and artist both match.
+        if (o.lyricsHelper && o.lyricsHelper.url) lyr = lyr.then(function (l) {
+          if (!l || l.state !== 'unavailable') return l;
+          return findGenius(f, o.lyricsHelper, named, by).then(function (g) { return g || l; }, function (e) { return Object.assign({}, l, { note: l.note + '; Genius ' + (WHY[e && e.why] || WHY.fail) }); });
+        });
         return Promise.all([lyr, bpm]).then(function (x) {
           if (x[0]) out.fields.lyrics = x[0];
           out.fields.bpm = x[1];
           return out;
         });
+        });
       });
+    });
+  }
+
+  /** Genius through the lyrics helper. helper: { url, token: () => Promise<Firebase ID token> }. -> lyrics field | null */
+  function findGenius(fetchFn, helper, title, artist) {
+    if (!str(title).trim()) return Promise.resolve(null);
+    return Promise.resolve(helper.token ? helper.token() : '').then(function (tok) {
+      if (!tok) return null;
+      return getJson(fetchFn, str(helper.url).replace(/\/+$/, '') + '/?title=' + encodeURIComponent(title) + '&artist=' + encodeURIComponent(artist || ''), { headers: { Authorization: 'Bearer ' + tok } });
+    }).then(function (j) {
+      if (!j || !j.found || !/^https:\/\/genius\.com\/[A-Za-z0-9-]+-lyrics$/.test(str(j.url))) return null;
+      return { state: 'found', value: j.url, source: { name: 'Genius', url: j.url }, note: 'Matched by title and artist on Genius' };
     });
   }
 
@@ -254,11 +321,11 @@
   /** Which providers this build can use. */
   function status(keys) {
     keys = keys || {};
-    return { youtube: !!keys.yt, musicbrainz: true, bpm: !!keys.bpm };
+    return { youtube: !!keys.yt, musicbrainz: true, bpm: !!keys.bpm, genius: !!keys.lyrics };
   }
 
   return { FIELDS: FIELDS, LABEL: LABEL, BPM_CREDIT: BPM_CREDIT, norm: norm, secs: secs, mmss: mmss, isoDur: isoDur, watchUrl: watchUrl,
-    searchVersions: searchVersions, runtimes: runtimes, pickRecording: pickRecording, findRecording: findRecording, findLyrics: findLyrics, findLyricsPages: findLyricsPages, lyricsField: lyricsField,
-    pickBpm: pickBpm, findBpm: findBpm, suggest: suggest, propose: propose, clearRows: clearRows, apply: apply, status: status, ytId: ytId,
+    searchVersions: searchVersions, runtimes: runtimes, officialAudio: officialAudio, pickRecording: pickRecording, findRecording: findRecording, findLyrics: findLyrics, findLyricsPages: findLyricsPages, lyricsField: lyricsField,
+    pickBpm: pickBpm, findBpm: findBpm, findGenius: findGenius, suggest: suggest, propose: propose, clearRows: clearRows, apply: apply, status: status, ytId: ytId,
     /** Tests: the MusicBrainz pace in ms (the app keeps 1100). */ _pace: function (ms) { mbNext = 0; mbGap = ms; } };
 });

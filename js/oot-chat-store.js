@@ -50,7 +50,8 @@
     // `role` mirrors the membership (owner/admin/member/guest); profiles without one are members.
     return { id: String(docId), name: name, inst: d.inst || '', av: av, color: d.color || '#4a9eff', ph: '', em: '', addr: '', order: typeof d.order === 'number' ? d.order : 1e9, role: d.role || 'member', roleSet: !!d.role, portraitAssetId: typeof d.portraitAssetId === 'string' ? d.portraitAssetId : '',
       uid: typeof d.uid === 'string' ? d.uid : '', sample: d.sample === true, status: d.status || 'active',
-      r968Id: typeof d.r968Id === 'number' ? d.r968Id : null };   // moved from r968 (its member number)
+      r968Id: typeof d.r968Id === 'number' ? d.r968Id : null,   // moved from r968 (its member number)
+      mergedR968: typeof d.mergedR968 === 'number' ? d.mergedR968 : null };   // the leader confirmed this account is that r968 musician
   }
 
   function tsSeconds(m) {

@@ -17,6 +17,16 @@
   'use strict';
 
   var RELEASES = [
+    { date: '2026-12-08-2', notes: [
+      'Song lengths for well-known songs: Find looks for the original studio version and checks it against the official audio on YouTube, so most songs fill in by themselves. When there are several versions, pick the one you play.',
+      'On a setlist, Find missing times now looks up songs that have no recording linked, saves the times it finds and offers version buttons with each length and year.',
+      'Find lyrics also finds the song\'s page on Genius when no lyrics page is linked yet.',
+      'Setlists start with the next gig\'s set, then later gigs and drafts. Past setlists are one tap away under Past setlists.',
+      'Calendar\'s Agenda shows each date as a card that is easier to read at a glance.',
+      'A bandmate who confirmed their original account now shows once in Mates and Chat, with their old photo and messages together.',
+      'When an update is ready, the app tells you, so you\'re always on the newest version.',
+      'Saving a flyer with Use it on future flyers ticked now keeps the catchphrase for next time before it says saved.'
+    ] },
     { date: '2026-12-08', notes: [
       'What\'s New is here: Home ⋮ → What\'s New lists each update by date, newest first, and shows what changed since you last looked.',
       'Watch the overview takes you through all seven tabs at an easier pace, with a few close-ups and fewer step-by-step instructions. Create your band and Join your band are separate, matching cards right below it.',
@@ -37,7 +47,8 @@
     ] }
   ];
 
-  var DATE = /^\d{4}-\d{2}-\d{2}$/;
+  // A second publish on the same day is dated '2026-12-08-2' (the build adds the number), so phones show it as new.
+  var DATE = /^\d{4}-\d{2}-\d{2}(-[2-9])?$/;
   // Words that mean a note was written for the developer or the beta administrator, not for bandmates.
   var NOT_FOR_BANDMATES = [/index_r\d+/i, /\bupload\b/i, /build version/i, /\br9\d\d\b/, /\.html\b/i, /\.js\b/i, /firestore|firebase|rules?\b.*deploy/i,
     /beta dashboard/i, /betaAdmins|bandStarters|betaBands|betaParticipants|betaActivity/i, /\badministrator\b/i, /usage (data|monitoring)/i];
@@ -77,7 +88,7 @@
     if (date === 'unreleased') return 'Coming in this update';
     var p = date.split('-').map(Number);
     var M = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-    return M[p[1] - 1] + ' ' + p[2] + ', ' + p[0];
+    return M[p[1] - 1] + ' ' + p[2] + ', ' + p[0] + (p[3] ? ' (update ' + p[3] + ')' : '');
   }
 
   return { RELEASES: RELEASES, check: check, stamp: stamp, since: since, label: label };
