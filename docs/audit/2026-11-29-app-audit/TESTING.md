@@ -1,6 +1,6 @@
 # Finding and fixing a failing test quickly
 
-The full suite takes about 50 minutes. Most failures can be reproduced in one or two minutes. Use the full suite to confirm a fix, not to find one.
+The full suite takes about an hour in one go (about 15–20 minutes on CI, split in parallel parts). Most failures can be reproduced in one or two minutes. Use the full suite to confirm a fix, not to find one.
 
 ## When CI goes red
 
@@ -29,6 +29,10 @@ The full suite takes about 50 minutes. Most failures can be reproduced in one or
   ```
   Groups: `home` (anything shown on Home; it moves the migration, layout and audit screenshots), `migration`, `songs`, `calendar`, `tutorials`.
 - Then push. CI runs the full suite on the pushed commit and deploys staging only if everything passes.
+
+## How CI runs the suite (about 15–20 minutes)
+
+CI runs five parts side by side: the quick checks (unit tests, database rules, switch-over, the index.html size limit) and the browser files in four groups of about 15 minutes each. `scripts/browser-shard.mjs` splits them by the run times in `browser/durations.json`, keeping each file whole. Staging is deployed only when all five pass; a failing part doesn't stop the others. Run one group locally with `npm run test:browser:shard -- 2 4`. After adding or growing a browser file, refresh `browser/durations.json` from a full run so the groups stay even (a new file counts as 30 s; SHARD-U1 fails if groups drift more than 4 minutes apart). `npm test` locally still runs everything in one go.
 
 ## Shortcuts these tests take that a customer can't
 

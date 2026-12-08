@@ -13,10 +13,17 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The full suite in five parts side by side (Rich, Dec 8: an hour per staging update was too slow): the quick checks,
+  # and the browser files in four groups of about equal time (workspace-proof/scripts/browser-shard.mjs). Every part
+  # must pass before staging is deployed; one failing part doesn't stop the others, so a run shows every failure.
   test:
-    name: Full staging test suite
+    name: Staging tests (${{ matrix.part }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [checks, browser-1, browser-2, browser-3, browser-4]
     defaults:
       run:
         working-directory: workspace-proof
@@ -45,6 +52,7 @@ jobs:
           sudo apt-get install -y ffmpeg python3-pil
           python3 -c 'from PIL import Image' || python3 -m pip install --user Pillow
       - name: Keep index.html from growing
+        if: matrix.part == 'checks'
         # New features go in js/ modules (docs/audit/2026-11-29-app-audit/TESTING.md). Lower the limit as code moves out.
         run: |
           limit=54800
@@ -52,18 +60,25 @@ jobs:
           echo "index.html: $lines lines (limit $limit)"
           if [ "$lines" -gt "$limit" ]; then echo "::error file=index.html::index.html grew to $lines lines (limit $limit). Put new code in a js/ module."; exit 1; fi
       - name: Unit tests
+        if: matrix.part == 'checks'
         run: npm run test:unit
       - name: Band database rules
+        if: matrix.part == 'checks'
         run: npm run test:rules
       - name: Live rules in the emulator
+        if: matrix.part == 'checks'
         run: npm run test:rules:closed
       - name: Switch-over in the emulator
+        if: matrix.part == 'checks'
         run: npm run test:switchover
-      - name: Browser tests
+      - name: Browser tests (one group of four)
+        if: startsWith(matrix.part, 'browser-')
         shell: bash
         run: |
           set -o pipefail
-          npm run test:browser 2>&1 | tee "$RUNNER_TEMP/browser-tests.log"
+          node scripts/browser-shard.mjs "${PART#browser-}" 4 --run 2>&1 | tee "$RUNNER_TEMP/browser-tests.log"
+        env:
+          PART: ${{ matrix.part }}
       - name: List the failed browser tests at the top of this run
         if: failure()
         shell: bash
@@ -74,7 +89,7 @@ jobs:
             echo "## Failed browser tests"
             echo
             echo "Fix the first failure in a file before the ones after it: tests in one file can build on each other."
-            echo "Reproduce one locally with: npm run test:browser:some -- browser/<file> --name '<test>'"
+            echo "Reproduce one locally with: npm run test:browser:some -- browser/<file> --name '<test>' (or this whole group: npm run test:browser:shard -- <n> 4)"
             echo
             echo '```'
             # Each failed test with its error and file location (node's TAP output; the earlier steps' failures are in their own logs).

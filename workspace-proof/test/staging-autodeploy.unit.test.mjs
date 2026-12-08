@@ -38,3 +38,12 @@ test('AUTO-DEPLOY4 the exact deployed commit is checked at the staging address',
   assert.match(workflow, /https:\/\/oot-staging\.web\.app\//);
   assert.match(workflow, /name=\\"oot-build\\" content=\\"\$expected\\"/);
 });
+
+test('AUTO-DEPLOY5 the suite runs in five parts side by side and staging waits for all of them', () => {
+  const job = workflow.slice(workflow.indexOf('  test:'), workflow.indexOf('  deploy-staging:'));
+  assert.match(job, /fail-fast: false/);
+  assert.match(job, /part: \[checks, browser-1, browser-2, browser-3, browser-4\]/);
+  for (const step of ['Unit tests', 'Band database rules', 'Live rules in the emulator', 'Switch-over in the emulator', 'Keep index.html from growing'])
+    assert.match(job, new RegExp('name: ' + step + "\\n        if: matrix.part == 'checks'"), step);
+  assert.match(job, /browser-shard\.mjs "\$\{PART#browser-\}" 4 --run/);
+});
