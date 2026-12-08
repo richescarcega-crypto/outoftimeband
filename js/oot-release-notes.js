@@ -17,7 +17,7 @@
   'use strict';
 
   var RELEASES = [
-    { date: 'unreleased', notes: [
+    { date: '2026-12-08-2', notes: [
       'Song lengths for well-known songs: Find looks for the original studio version and checks it against the official audio on YouTube, so most songs fill in by themselves. When there are several versions, pick the one you play.',
       'On a setlist, Find missing times now looks up songs that have no recording linked, saves the times it finds and offers version buttons with each length and year.',
       'Find lyrics also finds the song\'s page on Genius when no lyrics page is linked yet.',
