@@ -315,6 +315,22 @@ test('UPG3 invite and confirm: Amy says "that\'s me"; her link used again by Rac
   // Confirmed, but the copy hasn't rerun: still nothing of Zach's r968 DMs for Zach's account either.
   await assertFails(testEnv.authenticatedContext(S.uid.zach).firestore().collection(dmPath('r968-1', 'r968-6')).get());   // PROBE (rules)
   await closeLinkView(rich);
+  // Rich, Dec 8 ("two Eds"): once confirmed, each musician shows as one person at once, before the copy reruns:
+  // one card on Mates (for Rich and for a bandmate), one row in Chat, and Rich's old messages with Amy in her conversation.
+  const once = (pg, sel, re) => pg.waitForFunction(([s, r]) => Array.from(document.querySelectorAll(s)).filter((c) => new RegExp(r).test(c.innerText)).length === 1, [sel, re], { timeout: 15000 })
+    .catch(async (e) => { throw new Error(re + ' once in ' + sel + ': ' + JSON.stringify(await pg.locator(sel).allInnerTexts())); });
+  for (const pg of [rich, S.phones.ed.page]) {
+    await J.openTab(pg, 'band', '#ml .mc');
+    await once(pg, '#ml .mc', 'Amy'); await once(pg, '#ml .mc', 'Zach');
+  }
+  assert.equal(await rich.innerText('#ml-count'), '— ' + (await rich.locator('#ml .mc').count()) + ' members', 'the count matches the cards shown');
+  await shot(rich, 'link-3b-mates-once');
+  await J.openTab(rich, 'chat', '#chat-threads .chat-band-row');
+  await once(rich, '#chat-threads .chat-member-row', 'Amy');
+  await J.openDm(rich, 'Amy');
+  await rich.waitForFunction(() => /spare DI box/.test(document.getElementById('cmsgs').innerText), null, { timeout: 15000 });
+  await shot(rich, 'link-3c-dm-with-amy-history');
+  await J.closeOverlays(rich);
 });
 
 test('UPG4 the copy reruns with Rich\'s confirmed links: Amy and Zach find their direct messages; Ed and Rachel still see none of them; Mates shows each musician once', async () => {

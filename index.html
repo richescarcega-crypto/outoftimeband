@@ -1562,6 +1562,11 @@ body.light #songs-find-missing{background:#eaf1ff;color:#19345d;border-color:#63
 .oot-secondary-heading{display:none;}
 body.oot-band-mode .oot-secondary-heading{display:flex;align-items:center;gap:8px;flex:0 0 auto;width:fit-content;margin:15px 10px 8px;padding:5px 10px;border-radius:8px;background:#182941;color:#d4e4ff;font:700 11px/1.3 Arial,sans-serif;letter-spacing:.07em;text-transform:uppercase;}
 body.light.oot-band-mode .oot-secondary-heading{background:#e6edf9;color:#334d75;}
+/* Rich, Dec 8: Chat (band chat | direct messages) and Mates (members | contacts) are separated by the original app's
+   gold line, not a labelled box. The words stay for screen readers. */
+.oot-vh{position:absolute !important;width:1px !important;height:1px !important;overflow:hidden !important;clip:rect(0 0 0 0) !important;white-space:nowrap !important;}
+body.oot-band-mode .oot-secondary-heading.oot-gold-divider{display:block;position:relative;margin:17px auto !important;width:min(86%,340px);height:10px;padding:0;border:0;border-radius:999px;background:linear-gradient(90deg,transparent 0%,#f5c518 18%,#f5c518 82%,transparent 100%);box-shadow:0 0 12px rgba(245,197,24,.42),inset 0 1px 0 rgba(255,255,255,.28);}
+body.light.oot-band-mode .oot-secondary-heading.oot-gold-divider{background:linear-gradient(90deg,transparent 0%,#d4a017 18%,#f5c518 50%,#d4a017 82%,transparent 100%);box-shadow:0 0 10px rgba(180,140,10,.28),inset 0 1px 0 rgba(255,255,255,.38);}
 .oot-secondary-heading svg{width:15px;height:15px;flex:none;}
 #songs-hero-actions{position:absolute;top:14px;right:14px;display:flex;align-items:center;gap:8px;z-index:2;}
 #songs-hero-actions button{
@@ -19645,6 +19650,11 @@ body.oot-band-mode #sc-cal .proposals-head{display:none !important;}
 #proposals-list .reh-card[data-due]{outline:2px solid #e0b3ff;outline-offset:2px;border-radius:12px;}
 .setlist-expanded-panel .sl-findtimes-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px;padding:6px 8px;border-radius:10px;background:rgba(245,197,24,.08);border:1px solid rgba(245,197,24,.35);font-size:12px;color:#f5d97a;}
 .setlist-expanded-panel .sl-findtimes{flex:0 0 auto;min-height:40px;padding:6px 12px;border-radius:20px;border:1px solid #f5c518;background:none;color:#f5c518;font-family:'Russo One',sans-serif;font-size:12px;}
+/* Rich, Dec 8: yellow on yellow was hard to read. The note is a calm blue box with white words and a clock; the
+   button is solid gold with dark words. No yellow outlines. */
+.setlist-expanded-panel .sl-findtimes-bar{padding:8px 8px 8px 12px;background:#123266;border:1px solid rgba(74,158,255,.55);color:#f3f7ff;font-size:13px;font-weight:600;}
+.setlist-expanded-panel .sl-findtimes-bar>span::before{content:'\23F1\FE0E';display:inline-block;margin-right:7px;color:#8cc4ff;font-weight:400;}
+.setlist-expanded-panel .sl-findtimes{border:0;background:#f5c518;color:#0d2050;font-weight:400;box-shadow:0 2px 8px rgba(0,0,0,.25);}
 .song-row-duration{flex:0 0 auto;margin-inline:4px;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;color:#e8f0ff;}
 body.light .song-row-duration{color:#1a2a4a;}
 .setlist-expanded-song .sl-notime{flex:0 0 auto;font-size:10.5px;color:#f5d97a;border:1px dashed rgba(245,197,24,.5);border-radius:8px;padding:2px 6px;margin:0 4px;}
@@ -19666,16 +19676,17 @@ body.light.oot-band-mode #sc-sets .setlist-back-pill-r888 {
   border-color:#84b9bb !important;
 }
 body.light.oot-band-mode #sc-sets .sl-findtimes-bar {
-  color:#114b55;
-  background:#e4f5f4;
-  border-color:#84b9bb;
+  color:#13233f;
+  background:#e6f0ff;
+  border-color:#9cbcf0;
   font-weight:650;
 }
 body.light.oot-band-mode #sc-sets .sl-findtimes {
-  color:#fff;
-  background:#086572;
-  border-color:#086572;
+  color:#0d2050;
+  background:#f5c518;
+  border-color:#f5c518;
 }
+body.light.oot-band-mode #sc-sets .sl-findtimes-bar>span::before{color:#1a56b0;}
 body.light.oot-band-mode #sc-sets .sl-findtimes:focus-visible {
   outline:2px solid #143c55;
   outline-offset:2px;
@@ -19830,6 +19841,10 @@ body.light .lk-replace{color:#8a6100;}
 #cal-agenda .ag-scope-wrap{position:relative;display:inline-flex;align-items:center;flex:0 0 auto;}
 #cal-agenda select.ag-scope{appearance:none;-webkit-appearance:none;margin:0;min-height:40px;padding:6px 30px 6px 12px;border-radius:20px;border:1.5px solid rgba(74,158,255,.55);background:#0a1628;color:#e8f0ff;font-family:'Russo One',sans-serif;font-size:12.5px;cursor:pointer;}
 #cal-agenda .ag-scope-caret{position:absolute;right:11px;top:50%;transform:translateY(-52%);pointer-events:none;color:#4a9eff;font-size:12px;}
+/* Rich, Dec 8: the arrow on Upcoming was too small to see. */
+#cal-agenda .ag-scope-caret{right:10px;line-height:0;color:#f5c518;transform:translateY(-50%);}
+#cal-agenda select.ag-scope{padding-right:36px;}
+body.light #cal-agenda .ag-scope-caret{color:#8a6400;}
 #cal-agenda .ag-tool-gap{flex:1 1 auto;}
 #cal-agenda .ag-scope-row .ag-filter{flex:0 0 44px;width:44px;min-width:44px;height:44px;min-height:44px;padding:0;justify-content:center;border-radius:50%;position:relative;}
 #cal-agenda .ag-filter .ag-funnel{flex:0 0 18px;width:18px;height:18px;}
@@ -19950,7 +19965,10 @@ body.light #cal-agenda .ag-day{border-color:#d0daf0;}
 
 /* Home twin pills (private bands): one row, blue rehearsal left, gold gig right; two rows when text is large. */
 body.oot-twin #next-gig-countdown,body.oot-twin #no-gigs-card,body.oot-twin #home-rehearsal-cue{display:none !important;}
-#oot-twin{display:flex;flex-wrap:wrap;gap:8px;margin:8px 10px 6px;}
+#oot-twin{display:flex;flex-wrap:wrap;gap:8px;margin:8px 10px 8px;}
+/* Rich, Dec 8: the pills sit in the middle of their strip (8px above and below), and the band photo ends 8px above the
+   tab bar instead of 12px under it, so Change photo and the Facebook / Instagram buttons show whole. */
+body.oot-band-mode #sc-home:has(#home-social-row) #home-social-row{margin-bottom:8px !important;}
 #oot-twin .oot-pill{flex:1 1 12em;min-width:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;padding:9px 12px;border-radius:16px;text-align:left;cursor:pointer;touch-action:manipulation;font-family:inherit;min-height:86px;box-sizing:border-box;}
 #oot-twin .oot-pill-reh{background:linear-gradient(135deg,#0d2c66,#081a3d);border:1.5px solid #4f9bff;color:#e6f0ff;}
 #oot-twin .oot-pill-gig{background:linear-gradient(135deg,#3a2a06,#1a1303);border:1.5px solid #f5c518;color:#fff6d6;}
@@ -20269,6 +20287,34 @@ body.light #oot-help { --help-paper:#fff; --help-line:#c6d1da; --help-text:#182c
 #oot-help .hlp-n { color:var(--help-muted); white-space:nowrap; }
 #oot-help .hlp-chev { color:var(--help-accent); }
 #oot-help .hlp-panel { padding:0 10px 4px; }
+/* Rich, Dec 8: the tutorials box was all white text — now the app's blue and gold. Gold: the title, the overview card,
+   section labels and arrows. Blue: the setup cards and play buttons. Soft blue-white for the descriptions. */
+#oot-help { --help-paper:#0b1a36; --help-line:rgba(245,197,24,.35); --help-text:#f3f7ff; --help-muted:#a9c4ee; --help-accent:#f5c518; --help-setup:#12305e; --help-setup-icon:#4a9eff; --help-setup-play:#fff; }
+#oot-help .hlp-card { background:linear-gradient(180deg,#0e2246 0%,#0a1630 100%); border:1.5px solid rgba(245,197,24,.6); box-shadow:0 18px 50px rgba(0,0,0,.55),0 0 24px rgba(245,197,24,.12); }
+#oot-help .hlp-head { background:#0e2246; color:#f5c518; font-family:'Russo One',system-ui,sans-serif; letter-spacing:.5px; border-bottom:1px solid rgba(245,197,24,.35); }
+#oot-help .hlp-close { color:#f5c518; }
+#oot-help .hlp-overview, body.light #oot-help .hlp-overview { background:linear-gradient(120deg,#f5c518,#e0a800); color:#0d2050; box-shadow:0 6px 18px rgba(245,197,24,.22); }
+#oot-help .hlp-overview small, body.light #oot-help .hlp-overview small { color:#22325a; }
+#oot-help .hlp-overview .hlp-play { background:#0d2050; color:#f5c518; }
+#oot-help .hlp-item.hlp-setup { border:1px solid rgba(74,158,255,.55); background:linear-gradient(120deg,#143a73,#0f2a55); }
+#oot-help .hlp-setup .hlp-play { background:#4a9eff; color:#fff; }
+#oot-help .hlp-section-title { color:#f5c518; font:400 12px/1.4 'Russo One',system-ui,sans-serif; letter-spacing:1.6px; text-transform:uppercase; }
+#oot-help .hlp-topics { border-color:rgba(74,158,255,.45); background:rgba(10,30,64,.55); }
+#oot-help .hlp-topic + .hlp-topic { border-top-color:rgba(74,158,255,.3); }
+#oot-help .hlp-n { color:#cfe0ff; background:rgba(74,158,255,.22); border-radius:999px; padding:2px 8px; }
+#oot-help .hlp-panel .hlp-item { background:rgba(6,16,40,.6); border-color:rgba(74,158,255,.35); }
+#oot-help .hlp-panel .hlp-play { background:rgba(245,197,24,.16); color:#f5c518; border:1px solid rgba(245,197,24,.55); }
+body.light #oot-help { --help-paper:#fff; --help-line:#d9c16a; --help-text:#13233f; --help-muted:#3f5577; --help-accent:#8a6400; --help-setup:#e6f0ff; --help-setup-icon:#1a56b0; --help-setup-play:#fff; }
+body.light #oot-help .hlp-card { background:#fff; border-color:#c99a00; box-shadow:0 18px 50px rgba(0,0,0,.25); }
+body.light #oot-help .hlp-head { background:#fff; color:#1a3a8a; border-bottom-color:#e6d48a; }
+body.light #oot-help .hlp-close { color:#8a6400; }
+body.light #oot-help .hlp-item.hlp-setup { background:#e6f0ff; border-color:#9cbcf0; color:#13233f; }
+body.light #oot-help .hlp-setup .hlp-play { background:#1a56b0; color:#fff; }
+body.light #oot-help .hlp-section-title { color:#8a6400; }
+body.light #oot-help .hlp-topics { border-color:#c9d6ec; background:#f7faff; }
+body.light #oot-help .hlp-n { color:#1a3a8a; background:#dce8fb; }
+body.light #oot-help .hlp-panel .hlp-item { background:#fff; border-color:#c9d6ec; }
+body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; border-color:#c99a00; }
 </style>
 </head>
 <body>
@@ -20509,10 +20555,7 @@ body.light #oot-help { --help-paper:#fff; --help-line:#c6d1da; --help-text:#182c
     </div>
   </div>
   <div id="ml"></div>
-  <div id="mates-contacts-heading" class="oot-secondary-heading" role="heading" aria-level="2">
-    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="12" cy="10" r="2"/><path d="M8 16c.8-2.5 7.2-2.5 8 0"/></svg>
-    Contact directory
-  </div>
+  <div id="mates-contacts-heading" class="oot-secondary-heading oot-gold-divider" role="heading" aria-level="2"><span class="oot-vh">Contact directory</span></div>
   <div class="oot-expand-pill oot-band-contacts-pill" id="contacts-pill" onclick="toggleCard('contacts-list')" role="button" aria-controls="contacts-list" aria-expanded="false" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleCard('contacts-list');}">
     <div>
       <div class="oot-expand-pill-title">CONTACTS</div>
@@ -33030,7 +33073,7 @@ function _ootOpenR968Links(focusN){
               '<div class="lk-side"><span class="lk-k">Roster entry from the original app</span><b class="lk-roster">' + _ootE(x.name) + '</b><span class="lk-s">' + _ootE(x.inst || 'Musician') + '</span></div></div>' +
               '<p class="lk-what">Confirming tells the app this account is ' + _ootE(first) + '. ' + _ootE(first) + '\'s band history from the original app (earlier direct messages and private notes) moves to it the next time the band\'s copy from the original app runs; this list then says <b>Linked</b>. Only confirm if you know it\'s them.</p>' }).then(function(ok){
             if(!ok) return;
-            S.confirmR968Link(db, bandId, x.r968Id, ME).then(function(){ toast('Confirmed: ' + (x.claim.name || 'this account') + ' is ' + x.name + '. Their history moves at the next copy.', {tone:'success', duration:5000}); render(); }, function(err){ toast('Not confirmed — ' + _ootOnbSetupErrText(err), {tone:'error'}); });
+            S.confirmR968Link(db, bandId, x.r968Id, ME).then(function(){ _ootR968MarkMerged(bandId, x.r968Id, x.claim.uid); toast('Confirmed: ' + (x.claim.name || 'this account') + ' is ' + x.name + '. Their history moves at the next copy.', {tone:'success', duration:5000}); render(); }, function(err){ toast('Not confirmed — ' + _ootOnbSetupErrText(err), {tone:'error'}); });
           });
         });
         on('.r968-reject', function(){
@@ -33391,8 +33434,32 @@ function _ootR968Refresh(){
   _ootR968Seen.at = Date.now();
   window.OOT_BAND_SETUP.listR968Links(db, b).then(function(rows){
     if(_ootBandIdNow() !== b) return;
-    var st = {}; (rows || []).forEach(function(r){ st[String(r.r968Id)] = r.status; }); _ootR968Note(st);
+    var st = {}; (rows || []).forEach(function(r){ st[String(r.r968Id)] = r.status; if(r.status === 'confirmed' && r.uid) _ootR968MarkMerged(b, r.r968Id, r.uid); }); _ootR968Note(st);
   }, function(){});
+}
+/** Rich, Dec 8: once the leader confirms a musician from the original app, their stand-in (the old roster entry, which
+ *  holds the history) is shown as that musician's account: one person on Mates and in Chat, with the old portrait and
+ *  the old direct messages, until the next copy moves the history for good. The account's roster entry records it
+ *  (mergedR968 = the r968 number; written by the leader at confirm, readable by the band). The stand-in itself is never
+ *  changed, so the copy's "changed in the app" check still holds. */
+function _ootMergedAccountFor(standIn){
+  if(!_ootIsBandMode() || !standIn || !standIn.sample || standIn.r968Id == null) return null;
+  return (members || []).find(function(x){ return x && !x.sample && x.mergedR968 != null && Number(x.mergedR968) === Number(standIn.r968Id); }) || null;
+}
+function _ootIsMergedStandIn(m){ return !!_ootMergedAccountFor(m); }
+function _ootLinkedStandIns(id){
+  if(!_ootIsBandMode() || id == null) return [];
+  var acct = (members || []).find(function(x){ return x && !x.sample && String(x.id) === String(id); });
+  if(!acct || acct.mergedR968 == null) return [];
+  return (members || []).filter(function(m){ return m && m.sample && m.r968Id != null && Number(m.r968Id) === Number(acct.mergedR968); });
+}
+function _ootRosterShown(){ return (members || []).filter(function(m){ return !_ootIsMergedStandIn(m); }); }
+/** Leaders: mark the confirmed account (also for links confirmed before this change, or on another phone). */
+function _ootR968MarkMerged(bandId, r968Id, uid){
+  var acct = (members || []).find(function(m){ return m && !m.sample && String(m.id) === String(uid); });
+  var stillThere = (members || []).some(function(m){ return m && m.sample && String(m.r968Id) === String(r968Id); });
+  if(!acct || !stillThere || Number(acct.mergedR968) === Number(r968Id)) return Promise.resolve();
+  return db.doc('bands/' + bandId + '/members/' + acct.id).update({ mergedR968: Number(r968Id) }).catch(function(){});
 }
 function _ootRoleLabel(m){
   if(m && m.sample && m.r968Id != null){   // from the original app; linked when they join, the leader confirms and the copy reruns
@@ -35238,6 +35305,10 @@ function _ootRenderBandBar(){
 function _ootInitials(name){ var w = String(name || '').replace(/^sample\s+/i, '').split(/\s+/).filter(Boolean); return (w.length ? w.slice(0, 2).map(function(x){ return x.charAt(0); }).join('') : '?').toUpperCase(); }
 /** Portrait for a roster member (band mode): data URL once loaded, '' meanwhile. */
 function _ootPortraitSrc(member){
+  if(_ootIsBandMode() && member && !member.portraitAssetId && !member.sample){
+    var _was = _ootLinkedStandIns(member.id).filter(function(x){ return x.portraitAssetId; })[0];
+    if(_was) member = _was;   // the confirmed musician's portrait from the original app, until they set their own
+  }
   if(!_ootIsBandMode() || !member || !member.portraitAssetId) return '';
   var id = member.portraitAssetId;
   if(_ootBrand.portraits[id]) return _ootBrand.portraits[id];
@@ -40541,7 +40612,7 @@ function _ootRenderAgenda(opts){
   var rows = _ootAgendaRows();
   var byDay = []; rows.forEach(function(r){ var g = byDay[byDay.length - 1]; if(!g || g.date !== r.date) byDay.push(g = { date: r.date, rows: [] }); g.rows.push(r); });
   var FL = _ootAgendaFilterLabels();
-  box.innerHTML = '<div class="ag-scope-row"><label class="ag-scope-wrap"><span class="sr-only">Show</span><select class="ag-scope" aria-label="Show upcoming or past events"><option value="up"' + (_ootAgendaPast ? '' : ' selected') + '>Upcoming</option><option value="past"' + (_ootAgendaPast ? ' selected' : '') + '>Past</option></select><span class="ag-scope-caret" aria-hidden="true">▾</span></label>' +
+  box.innerHTML = '<div class="ag-scope-row"><label class="ag-scope-wrap"><span class="sr-only">Show</span><select class="ag-scope" aria-label="Show upcoming or past events"><option value="up"' + (_ootAgendaPast ? '' : ' selected') + '>Upcoming</option><option value="past"' + (_ootAgendaPast ? ' selected' : '') + '>Past</option></select><span class="ag-scope-caret" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="display:block"><polyline points="6 9 12 15 18 9"/></svg></span></label>' +
       '<span class="ag-tool-gap"></span>' + _ootAgendaFilterBtnHtml() + '<button type="button" class="ag-add">+ Event</button></div>' +
     (FL.active ? '<div class="ag-filter-note" role="status">Showing ' + _ootE(FL.full === 'No event types' ? 'no event types' : FL.full + ' only') + ' · <button type="button" class="ag-filter-clear">Show all</button></div>' : '') +
     '<div class="ag-list" tabindex="0" aria-label="Agenda">' +
@@ -47088,7 +47159,7 @@ function openThread(id){
     avEl.classList.add('chat-photo-avatar');
     _ootPortraitTapTarget(avEl, null);
     nameEl.textContent = _ootIsBandMode() ? _ootBandName() + ' chat' : 'Band Chat';
-    subEl.textContent = _ootIsBandMode() ? 'Everyone in the band · ' + members.filter(function(m){ return (m.status || 'active') === 'active'; }).length + ' members' : 'Visible to all members';
+    subEl.textContent = _ootIsBandMode() ? 'Everyone in the band · ' + _ootRosterShown().filter(function(m){ return (m.status || 'active') === 'active'; }).length + ' members' : 'Visible to all members';
   } else {
     var m=gM(id);
     threadColor = m.color || '#4a9eff';
@@ -47168,6 +47239,7 @@ function openThread(id){
   }
   var threadId = id==='band'?'band':[String(ME),String(id)].sort().join('-');
   markThreadRead(threadId);
+  if(id!=='band') _ootLinkedStandIns(id).forEach(function(x){ markThreadRead([String(ME), String(x.id)].sort().join('-')); });
   rChat();
   rChatThreads();
   updateSendBtn();
@@ -47200,18 +47272,19 @@ function rChatThreads(){
 
   var threads = [
     {id:'band', name:'Band Chat', color:'#f5c518', av:'ALL', sub:'Group · all members'}
-  ].concat(members.filter(function(m){ return m.id!==ME; }).map(function(m){
+  ].concat(members.filter(function(m){ return m.id!==ME && !_ootIsMergedStandIn(m); }).map(function(m){
     return {id:m.id, name:m.name, color:m.color, av:m.av, sub:m.inst};
   }));
 
   threads.forEach(function(t){
     var threadId = t.id==='band' ? 'band' : [String(ME), String(t.id)].sort().join('-');
+    var ids = t.id==='band' ? [] : [String(t.id)].concat(_ootLinkedStandIns(t.id).map(function(x){ return String(x.id); }));
     var threadMsgs = msgs.filter(function(m){
       if(t.id==='band') return !m.to || m.to==='band';
-      return (m.who===ME && String(m.to)===String(t.id)) || (String(m.who)===String(t.id) && (m.to===ME || String(m.to)===String(ME)));
+      return (m.who===ME && ids.indexOf(String(m.to)) >= 0) || (ids.indexOf(String(m.who)) >= 0 && (m.to===ME || String(m.to)===String(ME)));
     });
     var lastMsg = threadMsgs[threadMsgs.length-1];
-    var unread = unreadCounts[threadId] || 0;
+    var unread = t.id==='band' ? (unreadCounts[threadId] || 0) : ids.reduce(function(n, x){ return n + (unreadCounts[[String(ME), x].sort().join('-')] || 0); }, 0);
     var isBand = t.id==='band';
 
     var row = document.createElement('div');
@@ -47278,10 +47351,10 @@ function rChatThreads(){
       if(_ootIsBandMode()){
         if(threads.length > 1){
           var label = document.createElement('div');
-          label.className = 'oot-secondary-heading';
+          label.className = 'oot-secondary-heading oot-gold-divider';   // Rich, Dec 8: the gold line, not a label
           label.setAttribute('role', 'heading');
           label.setAttribute('aria-level', '2');
-          label.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5h10a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-6l-5 3v-3a3 3 0 0 1-2-3V8a3 3 0 0 1 3-3Z"/><path d="M8 10h8m-8 3h5"/></svg>Direct messages';
+          label.innerHTML = '<span class="oot-vh">Direct messages</span>';
           el.appendChild(label);
         }
       } else {
@@ -47305,11 +47378,14 @@ function rChat() {
   // Also default to "near bottom" on first render (when scrollHeight==0)
   if(el.scrollHeight === 0 || el.scrollHeight === el.clientHeight) nearBottom = true;
   if(el.dataset) el.dataset.wasNearBottom = nearBottom ? '1' : '0';
+  // The confirmed musician's earlier messages (under their stand-in) show in the same conversation.
+  var _dmIds = chatTo==='band' ? [] : [String(chatTo)].concat(_ootLinkedStandIns(chatTo).map(function(x){ return String(x.id); }));
   var filtered = msgs.filter(function(m){
     if(_isHiddenForMe(m.id)) return false;
     var mWho=String(m.who), mTo=String(m.to||'band'), meStr=String(ME), toStr=String(chatTo);
     if(chatTo==='band') return mTo==='band'||mTo==='undefined'||mTo==='null'||!m.to;
-    return (mWho===meStr&&mTo===toStr)||(mWho===toStr&&mTo===meStr);
+    if(_dmIds.indexOf(mWho) >= 0 && mTo===meStr) return true;
+    return (mWho===meStr&&_dmIds.indexOf(mTo) >= 0);
   });
   while(el.firstChild) el.removeChild(el.firstChild);
   if(!filtered.length){
@@ -48103,7 +48179,8 @@ function rBand() {
   var el = document.getElementById('ml');
   el.innerHTML = '';
   var countEl = document.getElementById('ml-count');
-  if(countEl) countEl.textContent = members.length ? ('— ' + members.length + ' member' + (members.length===1?'':'s')) : '';
+  var _shownN = _ootRosterShown().length;
+  if(countEl) countEl.textContent = _shownN ? ('— ' + _shownN + ' member' + (_shownN===1?'':'s')) : '';
   // Private bands, first-time setup only: a prominent "Invite your first bandmate" until a real bandmate joins
   // (or the band came from r968 with its roster) or the leader dismisses it. After that the roster comes first;
   // Mates ⋮ → Invite a musician stays for owners and admins.
@@ -48118,7 +48195,7 @@ function rBand() {
     el.appendChild(inv);
   }
   _ootR968Refresh();
-  members.forEach(function(m, idx){
+  _ootRosterShown().forEach(function(m, idx){
     var _bandCardPal = _bandMemberCardPalette(idx);
     if(cardStates['mem_'+m.id] === undefined) cardStates['mem_'+m.id] = true; // collapsed
     var isOpen = !cardStates['mem_'+m.id];
@@ -52229,7 +52306,15 @@ function toggleHomeMenu(ev){
     '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#8aa8d6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>',
     function(){ if(typeof showVersionModal === 'function') showVersionModal(); }
   ));
-  pop.appendChild(admin);
+  // Rich, Dec 8: an Admin section holding only Build Version looked like missing tools. In a private band it is then a
+  // plain item, "App version & updates", above Sign Out; Admin stays for the beta administrator's tools.
+  var signOutItem = Array.prototype.filter.call(pop.children, function(c){ return /Sign Out/.test(c.textContent || ''); })[0];
+  if(_ootIsBandMode() && admin.children.length === 2){
+    var verItem = admin.children[1];
+    verItem.querySelector('span').textContent = 'App version & updates';
+    verItem.classList.add('hm-version');
+    pop.insertBefore(verItem, signOutItem || null);
+  } else pop.appendChild(admin);
   // r763: append at viewport level so Home alert cards / Next Gig cannot cover or clip the menu.
   document.body.appendChild(pop);
   try{
