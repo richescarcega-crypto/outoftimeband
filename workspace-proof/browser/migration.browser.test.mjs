@@ -253,13 +253,6 @@ test('MIG3 the band uses what moved (Rich): the familiar gig → its setlist (or
   await page.waitForSelector('#announce-card .ann-b-card', { timeout: 15000 });
   await page.click('#announce-card .ann-b-x');
   await page.waitForFunction(() => !document.querySelector('#announce-card .ann-b-card'));
-  // The hidden announcement changes the available Home height. Wait for the
-  // same photo panel geometry used to generate the migration crop before
-  // comparing the original strip; do not relax the pixel difference limit.
-  await page.waitForFunction(({ w, h }) => {
-    const r = document.getElementById('home-social-row').getBoundingClientRect();
-    return Math.abs(r.width - w) < 1 && Math.abs(r.height - h) < 1;
-  }, S.newFrame, { timeout: 15000 });
   // Images: r968's logo, catchphrase and Home photo.
   await page.waitForSelector('#oot-band-logo[src^="data:image"]', { timeout: 20000 });
   await page.waitForSelector('#oot-home-photo .oot-home-photo-img[src^="data:image"]', { timeout: 20000 });
@@ -273,8 +266,22 @@ test('MIG3 the band uses what moved (Rich): the familiar gig → its setlist (or
   // Compare the strip of the new panel that shows r968's view of the photo with r968's own panel.
   const c = S.homeCrop, r = S.r968Crop;
   const band = { top: (r.y - c.y) / c.h, bottom: (r.y + r.h - c.y) / c.h, left: (r.x - c.x) / c.w, right: (r.x + r.w - c.x) / c.w };
-  const box = await page.locator('#home-social-row').boundingBox();
-  await page.screenshot({ path: path.join(OUT, 'new-home-photo-r968-strip.png'), clip: { x: box.x + band.left * box.width, y: box.y + band.top * box.height, width: (band.right - band.left) * box.width, height: (band.bottom - band.top) * box.height } });
+  // The rendition is rendered with object-fit: cover, not stretched to the
+  // panel dimensions. Map the source strip through the actual drawn image.
+  const geometry = await page.locator('#oot-home-photo .oot-home-photo-img').evaluate(img => {
+    const r = img.getBoundingClientRect();
+    const scale = Math.max(r.width / img.naturalWidth, r.height / img.naturalHeight);
+    const w = img.naturalWidth * scale, h = img.naturalHeight * scale;
+    return { x: r.x + (r.width - w) / 2, y: r.y + (r.height - h) / 2, w, h,
+      frame: { x: r.x, y: r.y, w: r.width, h: r.height } };
+  });
+  const clip = { x: geometry.x + band.left * geometry.w, y: geometry.y + band.top * geometry.h,
+    width: (band.right - band.left) * geometry.w, height: (band.bottom - band.top) * geometry.h };
+  const frame = geometry.frame;
+  assert.ok(clip.x >= frame.x - 2 && clip.y >= frame.y - 2 &&
+    clip.x + clip.width <= frame.x + frame.w + 2 && clip.y + clip.height <= frame.y + frame.h + 2,
+    'Original photo strip remains visible: ' + JSON.stringify({ clip, frame, crop: c }));
+  await page.screenshot({ path: path.join(OUT, 'new-home-photo-r968-strip.png'), clip });
   S.photoDiff = await imageDiff(path.join(OUT, 'r968-home-photo.png'), path.join(OUT, 'new-home-photo-r968-strip.png'));
   assert.ok(S.photoDiff < 14, 'Home photo framed as on r968 (mean difference ' + S.photoDiff.toFixed(1) + ')');
 
