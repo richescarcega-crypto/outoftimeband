@@ -36277,8 +36277,8 @@ function _ootFlyerSave(){
       if(prev) batch.set(db.doc('bands/' + _ootBandIdNow() + '/flyers/' + F.fid + '__v' + (prev.version || 1)), Object.assign({}, prev, { archivedAt: Date.now(), archivedBy: String(ME), updatedBy: String(ME), supersededByVersion: doc.version }));
       batch.set(db.doc('bands/' + _ootBandIdNow() + '/flyers/' + F.fid), doc);
       return batch.commit();
-    }, 'flyer').then(function(){
-      if(remember) window.OOT_MEDIA.setBranding(db, _ootBandIdNow(), { tagline: String(F.text.catch || '').replace(/\s+/g, ' ').trim().slice(0, 48) }, ME).catch(function(){});
+    }, 'flyer').then(function(){ return remember ? window.OOT_MEDIA.setBranding(db, _ootBandIdNow(), { tagline: String(F.text.catch || '').replace(/\s+/g, ' ').trim().slice(0, 48) }, ME).then(function(){ return true; }, function(){ return false; }) : true;   // catchphrase saved before "saved" shows
+    }).then(function(catchOk){ if(!catchOk) setTimeout(function(){ toast('The flyer is saved, but the catchphrase for future flyers wasn\u2019t. Tick "Use it on future flyers" and save again.', {tone:'error', duration:6000}); }, 3200);
       var wasRevision = !!(prev && F.revising);
       _ootBeta('flyer.saved');
       F.saved = doc; F.touched = false; F.review = []; F.revising = null; F.reuse = null; F.carry = null; F.view = 'saved'; _ootFlyerCache[String(F.ev.id)] = doc;
