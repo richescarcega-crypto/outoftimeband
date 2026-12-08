@@ -4,7 +4,7 @@
 //   2. Add Song → Find "Mira Holt Harbor Lights": eight results, each with its length; More results adds the next page;
 //      he picks one → the chosen recording at the top with Change recording, Duration filled from it ("Video runs
 //      4:12 · used as the length for setlists"), Save in the header → "Harbor Lights added · 4:12" → reopened, it still says 4:12 → added to the
-//      setlist, the total changes to "2 songs · 4 min known · 1 untimed";
+//      setlist, the total changes to "2 songs · 4:12 known · 1 untimed";
 //   3. Save before the length arrives: the header Save waits ("Saving…") and the song is saved with its length;
 //   4. the length lookup fails: a quiet "Couldn't get the recording length. Retry or type it." → Retry → filled;
 //   5. a length he typed first is kept when he picks a recording ("Video runs 3:30 · your 5:00 is kept · Use 3:30");
@@ -181,7 +181,7 @@ test('ST1 Song timing: picking a recording fills minutes and seconds, it is save
   await page.click('#song-info-modal button[aria-label="Close song details"]');
   // In the setlist: the total changes.
   await addToSetlist(page, 'Harbor Lights', 'Harbor Night set');
-  const t1 = await setTotal(page, 'Harbor Night set', '2 songs · 4 min known · 1 untimed');
+  const t1 = await setTotal(page, 'Harbor Night set', '2 songs · 4:12 known · 1 untimed');
   assert.notEqual(t0, t1, 'the setlist total changed');
   await shot(page, 'st1-c-setlist-total');
 
@@ -236,7 +236,7 @@ test('ST1 Song timing: picking a recording fills minutes and seconds, it is save
   await waitForToast(page, (t) => t.text === 'Midnight Ferry added');
   yt.lengths = 'ok';
   await addToSetlist(page, 'Midnight Ferry', 'Harbor Night set');
-  await setTotal(page, 'Harbor Night set', '3 songs · 4 min known · 2 untimed');
+  await setTotal(page, 'Harbor Night set', '3 songs · 4:12 known · 2 untimed');
   await page.locator('#sll .slc', { hasText: 'Harbor Night set' }).first().click();
   await page.waitForSelector('.setlist-expanded-panel .sl-findtimes');
   assert.equal(await page.locator('.setlist-expanded-panel .sl-notime').count(), 2, 'the two untimed songs say "no time"');
@@ -249,7 +249,7 @@ test('ST1 Song timing: picking a recording fills minutes and seconds, it is save
   assert.match(flat(await page.innerText('#oot-findtimes .ft-left')), /^Paper Moon Waltz no recording linked/);
   await shot(page, 'st1-f-find-missing-times');
   await page.click('#oot-findtimes .ft-close');
-  await setTotal(page, 'Harbor Night set', '3 songs · 9 min known · 1 untimed');   // 4:12 + 4:44 = 8:56
+  await setTotal(page, 'Harbor Night set', '3 songs · 8:56 known · 1 untimed');   // 4:12 + 4:44 = 8:56
   L = await lib(B);
   const ferry = L.find((s) => s.title === 'Midnight Ferry');
   const det = await details(B);
@@ -273,7 +273,23 @@ test('ST1 Song timing: picking a recording fills minutes and seconds, it is save
   }, null, { timeout: 10000 });
   assert.equal(await page.locator('.setlist-expanded-panel .sl-notime').count(), 0, 'all no-time indicators are gone');
   assert.equal(await page.locator('.setlist-expanded-panel .sl-findtimes').count(), 0, 'Find missing times disappears when every line has a time');
-  await setTotal(page, 'Harbor Night set', '3 songs · 11 min');
+  await setTotal(page, 'Harbor Night set', '3 songs · 11:26');
+
+  // Scroll down in details, close, and reopen. The setlist stays open, but the song starts at its summary.
+  const songModal = page.locator('#song-info-modal');
+  const songBody = songModal.locator('#song-info-scroll-body');
+  const closeDetails = songModal.getByRole('button', { name: 'Close song details' });
+  await paperRow.click();
+  await songModal.locator('#si-notes').scrollIntoViewIfNeeded();
+  assert.ok(await songBody.evaluate((el) => el.scrollTop > 0), 'the lower notes field scrolled the details');
+  await closeDetails.click();
+  for (const row of [paperRow, ferryRow]) {
+    await row.click();
+    await songModal.locator('.sd-facts').waitFor();
+    assert.equal(await songBody.evaluate((el) => el.scrollTop), 0, 'details opens at the top');
+    assert.deepEqual(await songModal.locator('.sd-fact > span').allTextContents(), ['KEY', 'BPM', 'LEAD VOCAL', 'LENGTH']);
+    await closeDetails.click();
+  }
 
   // ── 7. Add Song comes back as it was after the app reloaded on the way back from YouTube. ──
   await addSongOpen(page);

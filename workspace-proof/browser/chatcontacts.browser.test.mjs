@@ -66,6 +66,8 @@ async function react(page, text, emoji) {
 const reactionsOn = (page, text) => bubble(page, text).evaluate((row) => Array.from(row.querySelectorAll('button')).map((b) => b.textContent.replace(/\s+/g, '')).filter((t) => /^[^\w\s]+\d+$/u.test(t)));
 async function openContacts(page) {
   await J.openTab(page, 'band', '#band-roster-menu-btn');
+  await page.getByRole('heading', { name: 'Contact directory' }).waitFor();
+  assert.equal(await page.locator('#mates-contacts-heading').evaluate((el) => el.previousElementSibling.id + '/' + el.nextElementSibling.id), 'ml/contacts-pill');
   if (!(await page.locator('#contacts-add-btn button').isVisible())) await page.click('#contacts-pill');
   await page.waitForSelector('#contacts-add-btn button', { state: 'visible' });
 }
@@ -75,6 +77,59 @@ async function contactMenu(page, name) {
   await row.locator('.oot-pop-kebab').tap();
   return page.$$eval('.cal-ev-menu .cal-ev-item, .cal-ev-menu button', (els) => els.map((e) => e.innerText.split('\n')[0].trim()).filter(Boolean));
 }
+
+test('CC2 review both announcements from Home, hide and restore privately, and confirm a band-wide takedown', async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const rich = await J.phone('CC2-rich', [], null, CTX), dana = await J.phone('CC2-dana', [], null, CTX);
+  const rp = rich.page, dp = dana.page;
+  await J.startBand(rich, 'Rich', 'rich.cc2@example.test', BAND);
+  await J.join(dana, await J.inviteLink(rp), 'Dana', 'dana.cc2@example.test', BAND);
+  await J.openTab(rp, 'home', '#home-menu-btn');
+  await rp.click('#home-menu-btn');
+  await (await homeMenuItem(rp, 'Announcements')).click();
+  const sheet = (p) => p.locator('#oot-ann'), banner = (p) => p.locator('#announce-card');
+  const row = (p, text) => sheet(p).locator('.ann-row', { hasText: text });
+  const first = 'Bring a spare guitar cable', second = 'Load-in moves to 5:30';
+  for (const item of [first, second]) {
+    await sheet(rp).locator('.ann-composer > summary').click();
+    await sheet(rp).getByRole('textbox', { name: 'Message' }).fill(item);
+    await sheet(rp).getByRole('button', { name: 'Post to the band' }).click();
+    await waitForToast(rp, (t) => t.text === 'Posted to the band.');
+    await row(rp, item).waitFor();
+  }
+  await sheet(rp).locator('.ann-close').click();
+  await banner(dp).getByRole('button', { name: second }).waitFor();
+  assert.match(await banner(dp).innerText(), /1 of 2/);
+  await banner(dp).getByRole('button', { name: 'Next announcement' }).click();
+  await banner(dp).getByRole('button', { name: first }).waitFor();
+  assert.match(await banner(dp).innerText(), /2 of 2/);
+  await banner(dp).getByRole('button', { name: 'Previous announcement' }).click();
+  await banner(dp).getByRole('button', { name: second }).waitFor();
+  await banner(dp).getByRole('button', { name: 'View all 2' }).click();
+  await row(dp, first).waitFor();
+  await row(dp, second).waitFor();
+  assert.equal(await sheet(dp).locator('.ann-down,.ann-composer').count(), 0, 'members cannot post or take down');
+  await row(dp, second).getByRole('button', { name: 'Hide for me' }).click();
+  await sheet(dp).getByText('Hidden for me (1)', { exact: true }).click();
+  await row(dp, second).getByRole('button', { name: 'Show on my Home' }).waitFor();
+  assert.equal(await banner(rp).getByRole('button', { name: second }).count(), 1, 'hiding affects only Dana');
+  await row(dp, second).getByRole('button', { name: 'Show on my Home' }).click();
+  await row(dp, second).getByRole('button', { name: 'Hide for me' }).waitFor();
+  await sheet(dp).locator('.ann-close').click();
+  await banner(rp).getByRole('button', { name: 'View all 2' }).click();
+  const newest = row(rp, second);
+  assert.equal(await newest.getByRole('button', { name: 'Take down for everyone' }).isVisible(), false);
+  await newest.getByText('More actions').click();
+  await newest.getByRole('button', { name: 'Take down for everyone' }).click();
+  await rp.click('#app-confirm-cancel');
+  await banner(dp).getByRole('button', { name: second }).waitFor();
+  await newest.getByRole('button', { name: 'Take down for everyone' }).click();
+  await rp.click('#app-confirm-ok');
+  await banner(dp).getByRole('button', { name: first }).waitFor();
+  await sheet(rp).getByText('Taken down (1)', { exact: true }).click();
+  await row(rp, second).waitFor();
+  await rich.ctx.close(); await dana.ctx.close();
+});
 
 test('CC1 chat read status (no sample mates), reactions both ways, a seen DM, Back from a shared setlist; contacts by role with the new optional fields; an invitation shared as a link', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
@@ -103,6 +158,11 @@ test('CC1 chat read status (no sample mates), reactions both ways, a seen DM, Ba
   await J.join(dana, link, 'Dana', 'dana@example.test', BAND);
 
   // ── Chat: read status ──
+  await J.openTab(dp, 'chat', '#chat-threads .chat-member-row');
+  const dmHeading = dp.getByRole('heading', { name: 'Direct messages' });
+  await dmHeading.waitFor();
+  assert.ok(await dmHeading.evaluate((el) => el.previousElementSibling.matches('.chat-band-row') && el.nextElementSibling.matches('.chat-member-row')));
+  assert.equal(await dp.locator('#chat-threads .chat-band-divider').count(), 0);
   await J.openBandChat(page);
   await send(page, 'Load-in at 5 on Friday');
   await J.openBandChat(dp);

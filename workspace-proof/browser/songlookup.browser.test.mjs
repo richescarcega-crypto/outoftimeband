@@ -28,7 +28,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
-import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
+import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs, seed } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 
@@ -335,6 +335,44 @@ test('LOOK1 one song lookup: Add New Song (three versions, sources, video runtim
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient|ERR_ABORTED/i.test(e)), [], 'no page errors');
   fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify({ story: 'LOOK1', demoData: true, requests: seen, screenshots: fs.readdirSync(OUT).filter((f) => f.endsWith('.png')).sort() }, null, 1) + '\n');
   await rich.ctx.close(); await sam.ctx.close();
+});
+
+test('LOOK2 one tap scans beyond 25 songs despite an active search, with exact totals and safe bulk saving', { timeout: 100000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const rich = await J.phone('LOOK2-rich', [], null, PHONE);
+  await standIns(rich.ctx);
+  const searches = seen.search;
+  await J.startBand(rich, 'Rich Rivera', 'rich.look2@example.test', BAND);
+  const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
+  const root = 'bands/' + B;
+  const songDoc = (id, title, extra = {}) => ({ id, title, artist: 'The Bangles', ...extra });
+  // Seed fictional library rows to reach the old cap without 25 identical UI setup steps.
+  await seed(testEnv, [
+    ...Array.from({ length: 25 }, (_, i) => [root + '/library/blank-' + i, songDoc('blank-' + i, 'Batch Song ' + (i + 1))]),
+    [root + '/library/last', songDoc('last', 'Walk Like an Egyptian')],
+    [root + '/library/timed', songDoc('timed', 'Festival Medley', { dur: '61:02', bpm: 120, lyrics: 'https://lyrics.example.test/medley' })]
+  ]);
+  const p = rich.page;
+  await J.openTab(p, 'songs', '#song-search');
+  await p.waitForFunction(() => document.getElementById('lib-count').textContent === '27 songs · 61:02 known · 26 untimed');
+  await p.fill('#song-search', 'Festival Medley');
+  assert.equal(await p.innerText('#lib-count'), '1 song · 61:02');
+  await p.click('#songs-find-missing');
+  await p.waitForSelector('#oot-bulk .bk-fill:not([disabled])', { timeout: 65000 });
+  assert.match(await p.innerText('#oot-bulk .bk-prog'), /^Checked 26 of 26 songs\./);
+  assert.equal(seen.search, searches, 'the whole-library scan does not search YouTube');
+  const last = p.locator('#oot-bulk .bk-song', { hasText: 'Walk Like an Egyptian' });
+  assert.equal(await last.locator('[data-f="dur"] .bk-tick').isChecked(), true, 'the last song was checked');
+  // A separate test write stands in for a bandmate saving a duration before Rich presses Fill.
+  await seed(testEnv, [[root + '/songdetails/last', { dur: '4:51' }]]);
+  await p.click('#oot-bulk .bk-fill');
+  await waitForToast(p, (t) => /1 skipped because the song changed/.test(t.text));
+  const updated = await song(B, 'Walk Like an Egyptian');
+  assert.equal(updated.det.dur, '4:51');
+  assert.ok(updated.lib.bpm > 0 && updated.det.lyrics, 'the other matched blanks still save');
+  await p.click('#song-search-cancel');
+  await p.waitForFunction(() => document.getElementById('lib-count').textContent === '27 songs · 65:53 known · 25 untimed');
+  await rich.ctx.close();
 });
 
 // LYR1 (LYR-FIND, Rich Dec 6): "Find lyrics" in Song details opened a web search, and a page opened in the browser can't

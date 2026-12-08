@@ -101,7 +101,14 @@ test('HR1 r968 reference: no gig, gig only, rehearsal only, both; its No Gig mes
   for (const [name, docs] of [['empty', {}], ['gig', { g1: gig }], ['rehearsal', { r1: reh }], ['both', { g1: gig, r1: reh }]]) {
     await seedLegacy(docs);
     await r.page.clock.runFor(3000);
-    await r.page.waitForTimeout(800);
+    // Advancing the browser clock doesn't advance the emulator's Firestore network delivery.
+    // Wait for the complete snapshot and its visible Home state instead of sleeping before the sample.
+    await r.page.waitForFunction(({ ids, hasGig, hasRehearsal }) => {
+      const visible = el => el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+      return _eventsHasInit && events.map(e => e.id).sort().join(',') === ids &&
+        !!visible(document.getElementById('next-gig-countdown')) === hasGig &&
+        !!visible(document.querySelector('#home-alerts-row .home-alert-rehearsal')) === hasRehearsal;
+    }, { ids: Object.keys(docs).sort().join(','), hasGig: !!docs.g1, hasRehearsal: !!docs.r1 }, { timeout: 15000 });
     REF[name] = await homeState(r.page);
     await shot(r.page, 'r968-' + name);
     if (name === 'empty') {

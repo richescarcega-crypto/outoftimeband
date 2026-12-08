@@ -288,7 +288,7 @@ test('TUT0 overview: one show from booking to the night — Calendar, a suggeste
   seg.end(g, pat);
   await page.locator('#song-info-modal.on [aria-label="Close song details"]').first().click();
   await J.openTab(page, 'sets', '#sll');
-  await page.waitForFunction((n) => new RegExp(n + '[\\s\\S]*8 songs · \\d+ min(?! known)').test(document.getElementById('sll').innerText), SET, { timeout: 20000 });
+  await page.waitForFunction((n) => new RegExp(n + '[\\s\\S]*8 songs · \\d+:\\d{2}(?![\\d:]| known)').test(document.getElementById('sll').innerText), SET, { timeout: 20000 });
   const card = page.locator('#sll .slc', { hasText: SET }).first();
   if (!(await card.evaluate((el) => el.classList.contains('expanded-setlist-header')))) await card.click();
   await page.locator('.setlist-expanded-kebab').first().click();
@@ -314,7 +314,7 @@ test('TUT0 overview: one show from booking to the night — Calendar, a suggeste
   await waitForToast(page, (t) => t.text === 'Setlist order saved');
   const total = page.locator('#sll .slc', { hasText: SET }).first();
   await total.waitFor();
-  assert.match(flat(await total.innerText()), /8 songs · \d+ min/, 'the set shows its total');
+  assert.match(flat(await total.innerText()), /8 songs · \d+:\d{2}(?![\d:]| known)/, 'the set shows its exact total');
   await spot(pat, total);
   await settle(); await unspot(pat);
   seg.end(g, pat);

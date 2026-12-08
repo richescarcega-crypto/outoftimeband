@@ -527,6 +527,7 @@ test('UPG9 announcements: r968\'s active one is on Zach\'s Home with its author,
   await J.openTab(zach, 'home', '#home-menu-btn');
   await zach.click('#home-menu-btn');
   await zach.locator('button:visible, div[role="menuitem"]:visible', { hasText: 'Announcements' }).first().click();
+  await zach.click('#oot-ann .ann-hidden > summary');
   await zach.waitForSelector('#oot-ann .ann-row[data-state="dismissed"]');
   await zach.click('#oot-ann .ann-row[data-state="dismissed"] .ann-show');
   await zach.waitForSelector('#oot-ann .ann-row[data-state="showing"]');
@@ -537,9 +538,10 @@ test('UPG9 announcements: r968\'s active one is on Zach\'s Home with its author,
   await J.openTab(rich, 'home', '#home-menu-btn');
   await rich.click('#home-menu-btn');
   await rich.locator('button:visible, div[role="menuitem"]:visible', { hasText: 'Announcements' }).first().click();
+  await rich.click('#oot-ann .ann-composer > summary');
   await rich.fill('#oot-ann .ann-new', 'Load-in moves to 5:30 on Saturday');
   await rich.click('#oot-ann .ann-post');
-  await rich.waitForSelector('#oot-ann .ann-row');
+  await rich.locator('#oot-ann .ann-row', { hasText: 'Load-in moves to 5:30 on Saturday' }).waitFor();
   await rich.click('#oot-ann .ann-close');
   for (const p of [amy, zach]) await p.waitForFunction(() => /Rich Escarcega[\s\S]*Load-in moves to 5:30 on Saturday/.test((document.getElementById('announce-card') || {}).innerText || ''), null, { timeout: 15000 });
   assert.match(await amy.innerText('#announce-card'), /\+1 more|Load-in/);

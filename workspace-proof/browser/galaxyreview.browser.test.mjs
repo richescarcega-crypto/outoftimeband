@@ -170,7 +170,7 @@ test('GR1 Galaxy review: Quick Paste preview, Add Song → Find, needs-setlist r
   }
   await J.openTab(page, 'sets', '#sll');
   const card = page.locator('#sll .slc', { hasText: 'November Party set' }).first();
-  await page.waitForFunction(() => /3 songs · 4 min known · 2 untimed/.test(document.getElementById('sll').innerText), null, { timeout: 8000 });
+  await page.waitForFunction(() => /3 songs · 3:45 known · 2 untimed/.test(document.getElementById('sll').innerText), null, { timeout: 8000 });
   await card.click();
   // One "Find missing times" for the setlist (no per-song + Length): neither song has a recording linked, so it
   // reports both as still needing a time and offers Type time.
@@ -207,7 +207,7 @@ test('GR1 Galaxy review: Quick Paste preview, Add Song → Find, needs-setlist r
   await page.fill('#app-prompt-input', '4:10');
   await page.click('#app-prompt-ok');
   await waitForToast(page, (t) => t.text === 'Harbor Lights: 4:10');
-  await page.waitForFunction(() => /3 songs · 8 min known · 1 untimed/.test(document.getElementById('sll').innerText), null, { timeout: 8000 });   // 3:45 + 4:10 = 7:55 → 8 min
+  await page.waitForFunction(() => /3 songs · 7:55 known · 1 untimed/.test(document.getElementById('sll').innerText), null, { timeout: 8000 });
   await shot(page, 'gr1-d-setlist-time');
 
   // ── 5. Gig details: labeled Flyer and Setlist; the occasional actions under ⋮. ──
@@ -273,8 +273,14 @@ test('GR1 Galaxy review: Quick Paste preview, Add Song → Find, needs-setlist r
   await page.waitForSelector('#oot-sugg .sg-card[data-view="pending"] .sg-row.sg-focus');
   assert.match(await page.innerText('#oot-sugg .sg-row.sg-focus .sg-auto'), /Your 👍 is counted\. You're the only member, so nobody else votes: tap Accept into Songs when you want it in Songs\./);
   await shot(page, 'gr1-g-suggestion-solo');
-  await page.click('#oot-sugg .sg-row.sg-focus .sg-accept');
-  await waitForToast(page, (t) => /is in Songs/.test(t.text));
+  await page.click('#oot-sugg .sg-close');
+  await J.openTab(page, 'home', '#home-menu-btn');
+  const review = page.getByRole('button', { name: '1 song suggestion to review', exact: true });
+  await review.waitFor();
+  await review.click();
+  await page.click('#oot-sugg .sg-row .sg-accept');
+  await waitForToast(page, (t) => t.text === 'Paper Moon Waltz (slow) was added to the song list.');
+  await page.waitForFunction(() => document.getElementById('home-suggestion-notice').hidden);
   await page.waitForFunction(() => document.querySelector('#song-info-modal.on'), null, { timeout: 8000 });
   await page.click('#song-info-modal button[aria-label="Close song details"]');
   await songsMenu(page, 'Song suggestions');

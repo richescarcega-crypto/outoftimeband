@@ -313,5 +313,24 @@ test('SUG5 Songs ⋮: Suggest a song opens the form with the search ready (Cance
   await rp.click('#oot-sugg .sg-tabs [data-v="history"]');
   await rp.waitForSelector('#oot-sugg .sg-card[data-view="history"]');
   assert.match(await rp.innerText('#oot-sugg'), /Nothing accepted or declined yet/);
+  await rp.click('#oot-sugg .sg-close');
+  await dp.click('#oot-sugg .sg-close');
+
+  // Dana has already voted on her own suggestion. Her notice appears only when Rich submits a different song.
+  await J.openTab(dp, 'home', '#home-menu-btn');
+  assert.equal(await dp.isVisible('#home-suggestion-notice'), false);
+  await menu(rp); await rp.click('.ss-suggest');
+  await rp.fill('#oot-sugg .sg-title', 'Night Market');
+  await rp.fill('#oot-sugg .sg-artist', 'Fictional Fridays');
+  await rp.click('#oot-sugg .sg-save');
+  await rowOf(rp, 'Night Market').waitFor();
+  const voteNotice = dp.getByRole('button', { name: '1 song suggestion needs your vote', exact: true });
+  await voteNotice.waitFor();
+  await voteNotice.click();
+  await rowOf(dp, 'Night Market').locator('.sg-yes').click();
+  await dp.waitForFunction(() => document.getElementById('home-suggestion-notice').hidden);
+  await rp.click('#oot-sugg .sg-close');
+  await J.openTab(rp, 'home', '#home-menu-btn');
+  await rp.getByRole('button', { name: '2 song suggestions to review', exact: true }).waitFor();
   await rich.ctx.close(); await dana.ctx.close();
 });

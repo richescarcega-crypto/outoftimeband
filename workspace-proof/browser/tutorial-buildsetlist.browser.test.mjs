@@ -34,7 +34,7 @@ const SET = 'Pier Street Social set';
 const ART = 'The Tidewaters';
 // Playing order, each with its made-up recording's length.
 const SONGS = [['Harbor Lights', 'PT4M12S', '4:12'], ['Neon Tide', 'PT4M14S', '4:14'], ['Last Ferry Home', 'PT4M05S', '4:05'], ['Saltwater Shuffle', 'PT3M29S', '3:29'], ['Pier Street Stomp', 'PT3M02S', '3:02']];
-const TOTAL = '19 min';   // 19:02 of songs, shown in whole minutes
+const TOTAL = '19:02';
 const YT = SONGS.map(([t, len], i) => ({ match: t, list: [{ id: ('Tide' + t.replace(/\W/g, '')).slice(0, 9) + String(i).padStart(2, '0'), yt: ART + ' - ' + t + ' (Official Audio)', channel: 'Tidewaters Official', len, hue: 40 + i * 60, label: t }] }));
 
 before(async () => {

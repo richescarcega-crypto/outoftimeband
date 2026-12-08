@@ -122,10 +122,11 @@ test('NG1 Calendar header: "Next gig · <date>" jumps the calendar to the next g
     assert.match(await p.innerText('#cal-drawer'), /Thursday run-through/);
     await p.evaluate(() => closeDayDrawer());
 
-    // The contact directory uses a profile with a conversation bubble.
+    // The contact directory shows a portrait. The old artwork is not used in private bands.
     await J.openTab(p, 'band', '#contacts-pill');
-    assert.ok(await p.locator('#contacts-pill .contacts-symbol').isVisible());
-    assert.ok(!(await p.isVisible('#contacts-pill .contact-icon-img img')));
+    await p.waitForFunction(() => document.querySelector('#contacts-pill .contacts-portrait')?.naturalWidth > 0);
+    assert.ok(await p.locator('#contacts-pill .contacts-portrait').isVisible());
+    assert.ok(!(await p.isVisible('#contacts-pill .contact-icon-img img:not(.contacts-portrait)')));
     assert.match(await p.innerText('#contacts-pill'), /CONTACTS/);
     const pill = await p.locator('#contacts-pill').boundingBox();
     await shot(p, `ng1-contacts-${mode}`, { x: 0, y: Math.max(0, pill.y - 20), width: 412, height: pill.height + 40 });
