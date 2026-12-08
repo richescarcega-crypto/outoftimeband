@@ -161,7 +161,13 @@ test('CC1 chat read status (no sample mates), reactions both ways, a seen DM, Ba
   await J.openTab(dp, 'chat', '#chat-threads .chat-member-row');
   const dmHeading = dp.getByRole('heading', { name: 'Direct messages' });
   await dmHeading.waitFor();
-  assert.ok(await dmHeading.evaluate((el) => el.previousElementSibling.matches('.chat-band-row') && el.nextElementSibling.matches('.chat-member-row')));
+  // Read the list in one step: Dana's list redraws as her membership arrives, and a heading found a moment earlier
+  // can already be detached (no siblings), which failed CI once (Dec 8) with nothing wrong on screen. Still fails if
+  // the order is wrong: Band Chat, then "Direct messages", then the bandmates.
+  await dp.waitForFunction(() => {
+    const h = Array.from(document.querySelectorAll('#chat-threads [role="heading"]')).find((e) => e.textContent.trim() === 'Direct messages');
+    return !!h && !!h.previousElementSibling && h.previousElementSibling.matches('.chat-band-row') && !!h.nextElementSibling && h.nextElementSibling.matches('.chat-member-row');
+  }, null, { timeout: 10000 });
   assert.equal(await dp.locator('#chat-threads .chat-band-divider').count(), 0);
   await J.openBandChat(page);
   await send(page, 'Load-in at 5 on Friday');
