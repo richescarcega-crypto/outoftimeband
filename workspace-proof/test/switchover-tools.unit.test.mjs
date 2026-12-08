@@ -95,6 +95,8 @@ test('SW-U4 the page to publish: live config kept, sign-in library, accounts on,
   assert.match(transformLive(src, { version: 'abc1234', ytKey: 'AIzaTESTtestTEST1234567890abcdefghijk' }).html, /window\.OOT_YT_SEARCH_KEY = "AIzaTESTtestTEST1234567890abcdefghijk";/);
   assert.doesNotMatch(html, /window\.OOT_R968_BAND_IDS = \[/, 'no band designated as Out of Time unless production/oot-band.json names it');
   assert.match(transformLive(src, { version: 'abc1234', ootBandIds: ['liveBand123'] }).html, /window\.OOT_R968_BAND_IDS = \["liveBand123"\]; \/\/ production\/oot-band\.json/, 'Out of Time\'s live band, by ID: its logo, tagline and poster art');
+  assert.match(transformLive(src, { version: 'abc1234', lyricsUrl: 'https://oot-lyrics.example-test.workers.dev' }).html, /window\.OOT_LYRICS_URL = "https:\/\/oot-lyrics\.example-test\.workers\.dev"; \/\/ Lyrics helper/, 'the lyrics helper (production/lyrics.json)');
+  assert.doesNotMatch(transformLive(src, { version: 'abc1234' }).html, /OOT_LYRICS_URL =/, 'no helper file: no helper');
   assert.throws(() => transformLive(src, { version: 'main' }), /commit/);
   assert.throws(() => transformLive(src.replace(LIVE_PROJECT, 'oot-staging'), { version: 'abc1234' }), /live project/);
   assert.throws(() => transformLive(src, { version: 'abc1234', emulators: { projectId: 'outoftimeband-27c19', firestorePort: 1, authPort: 2 } }), /demo-/);

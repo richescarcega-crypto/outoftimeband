@@ -43,3 +43,18 @@ test('WNU4 a build checks the notes and dates the newest entry in the published 
   if (r.unreleased) { assert.equal(r.date, '2026-12-06'); assert.ok(built.includes("date: '2026-12-06'")); assert.ok(!built.includes("date: 'unreleased'")); }
   assert.ok(fs.readFileSync(path.join(ROOT, 'js', 'oot-release-notes.js'), 'utf8').length > 0, 'the source is left as it is');
 });
+
+test('WNU5 a second publish on the same day is dated -2, shows as new and reads "(update 2)"', () => {
+  const ok = 'A note written for bandmates.';
+  assert.deepEqual(R.check([{ date: '2026-12-08-2', notes: [ok] }, { date: '2026-12-08', notes: [ok] }, { date: '2026-12-05', notes: [ok] }]), []);
+  assert.match(R.check([{ date: '2026-12-08', notes: [ok] }, { date: '2026-12-08-2', notes: [ok] }]).join(), /newest first/);
+  assert.match(R.check([{ date: '2026-12-08-1', notes: [ok] }]).join(), /YYYY-MM-DD/);
+  assert.equal(R.label('2026-12-08-2'), 'December 8, 2026 (update 2)');
+  assert.deepEqual(R.since([{ date: '2026-12-08-2', notes: [ok] }, { date: '2026-12-08', notes: [ok] }], '2026-12-08').map((r) => r.date), ['2026-12-08-2']);
+  // The build: today's date already used by a published entry → -2; another day → the plain date.
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'oot-wn-'));
+  const top = R.RELEASES.find((r) => r.date !== 'unreleased').date.slice(0, 10);
+  const r = releaseNotesForBuild(ROOT, out, top);
+  if (r.unreleased) { assert.equal(r.date, top + '-2'); assert.ok(fs.readFileSync(path.join(out, 'js', 'oot-release-notes.js'), 'utf8').includes(`date: '${top}-2'`)); }
+  assert.equal(releaseNotesForBuild(ROOT, null, '2030-01-02').date, r.unreleased ? '2030-01-02' : R.RELEASES[0].date);
+});

@@ -59,7 +59,7 @@ export function stampUpdateMarker(html, build) {
 }
 
 /** Pure: the published page from index.html. */
-export function transformLive(src, { version, emulators = null, ytKey = '', bpmKey = '', ootBandIds = [] } = {}) {
+export function transformLive(src, { version, emulators = null, ytKey = '', bpmKey = '', lyricsUrl = '', ootBandIds = [] } = {}) {
   if (!/^[0-9a-f]{7,40}$/.test(version || '')) throw new Error('version must be a commit id');
   let html = src;
   const cfgAt = html.indexOf('const firebaseConfig = {'), cfg = html.slice(cfgAt, html.indexOf('};', cfgAt));
@@ -74,6 +74,7 @@ export function transformLive(src, { version, emulators = null, ytKey = '', bpmK
     ootBandIds.length ? 'window.OOT_R968_BAND_IDS = ' + JSON.stringify(ootBandIds) + '; // production/oot-band.json' : '',
     ytKey ? 'window.OOT_YT_SEARCH_KEY = ' + JSON.stringify(ytKey) + '; // Song suggestions search (production/youtube.json)' : '',
     bpmKey ? 'window.OOT_BPM_KEY = ' + JSON.stringify(bpmKey) + '; // Song lookup tempos, GetSongBPM (production/bpm.json)' : '',
+    lyricsUrl ? 'window.OOT_LYRICS_URL = ' + JSON.stringify(lyricsUrl) + '; // Lyrics helper, Genius (production/lyrics.json)' : '',
     emulators ? `db.useEmulator('127.0.0.1', ${Number(emulators.firestorePort)}); firebase.auth().useEmulator('http://127.0.0.1:${Number(emulators.authPort)}', { disableWarnings: true }); // TEST BUILD ONLY` : ''
   ].filter(Boolean).join('\n'), 'Firestore init line');
   let stamped = 0;
@@ -103,11 +104,17 @@ export function buildLive({ out = path.join(__dirname, 'dist'), emulators = null
   const bpmFile = path.join(__dirname, 'bpm.json');
   const bpmKey = !emulators && fs.existsSync(bpmFile) ? String(JSON.parse(fs.readFileSync(bpmFile, 'utf8')).apiKey || '').trim() : '';
   if (bpmKey && !/^[A-Za-z0-9_-]{16,80}$/.test(bpmKey)) throw new Error('production/bpm.json: apiKey doesn\'t look like an API key');
+  // Optional, gitignored: production/lyrics.json { "helperUrl": "https://<name>.<you>.workers.dev" } (the Cloudflare lyrics
+  // helper, staging/lyrics-worker; not secret, it holds the Genius token itself and accepts only signed-in band members of
+  // the projects and addresses set on it). Without it, lyrics pages come only from MusicBrainz.
+  const lyFile = path.join(__dirname, 'lyrics.json');
+  const lyricsUrl = !emulators && fs.existsSync(lyFile) ? String(JSON.parse(fs.readFileSync(lyFile, 'utf8').replace(/^\uFEFF/, '')).helperUrl || '').trim() : '';
+  if (lyricsUrl && !/^https:\/\/[a-z0-9.-]+\.workers\.dev\/?$/.test(lyricsUrl)) throw new Error('production/lyrics.json: helperUrl must be a https://….workers.dev address');
   // Optional, gitignored: production/oot-band.json { "r968BandIds": ["<the live band's ID>"] } (SWITCHOVER.md, before the day step 4).
   const ootFile = path.join(__dirname, 'oot-band.json');
   const ootBandIds = !emulators && fs.existsSync(ootFile) ? (JSON.parse(fs.readFileSync(ootFile, 'utf8')).r968BandIds || []).map(String) : [];
   for (const id of ootBandIds) if (!/^[A-Za-z0-9_-]{4,64}$/.test(id)) throw new Error('production/oot-band.json: "' + id + '" doesn\'t look like a band ID');
-  const { html, stamped } = transformLive(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), { version: sha, emulators, ytKey, bpmKey, ootBandIds });
+  const { html, stamped } = transformLive(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), { version: sha, emulators, ytKey, bpmKey, lyricsUrl, ootBandIds });
   fs.rmSync(out, { recursive: true, force: true });
   fs.mkdirSync(out, { recursive: true });
   for (const name of fs.readdirSync(ROOT)) {

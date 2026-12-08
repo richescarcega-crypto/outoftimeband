@@ -13,6 +13,9 @@ export function releaseNotesForBuild(rootDir, outDir, isoDate) {
   if (problems.length) throw new Error('What\'s New (js/oot-release-notes.js) isn\'t ready to publish:\n - ' + problems.join('\n - '));
   const top = R.RELEASES[0];
   const unreleased = top.date === 'unreleased';
+  // A second publish on the same day: '2026-12-08-2' (then -3 …), so phones that saw the first one show this as new.
+  const sameDay = R.RELEASES.filter((r) => r.date === isoDate || String(r.date).startsWith(isoDate + '-')).length;
+  if (unreleased && sameDay) isoDate = isoDate + '-' + (sameDay + 1);
   if (outDir) {
     const src = fs.readFileSync(file, 'utf8');
     const n = src.split("date: 'unreleased'").length - 1;
