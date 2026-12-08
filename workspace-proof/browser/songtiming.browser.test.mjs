@@ -315,3 +315,69 @@ test('ST1 Song timing: picking a recording fills minutes and seconds, it is save
   await page.click('#song-info-modal button[aria-label="Close song details"]');
   await rich.ctx.close();
 });
+
+// ST2 (Rich, Dec 8): Find missing times on a setlist whose songs have no recording linked. It used to stop at "no
+// recording linked"; now it looks each one up online like Find details. MusicBrainz is answered by the test (page.route,
+// fictional songs; the first request answers "busy" once, as MusicBrainz does at peak times).
+const MB_REL = (title, type, date) => ({ title, status: 'Official', date, 'release-group': { 'primary-type': type, 'secondary-types': [] } });
+const MB_REC = (id, title, ms, rel) => ({ id, score: 100, title, length: ms, 'artist-credit': [{ name: 'The Fictionals' }], releases: [rel] });
+const MB_SONGS = {
+  'lantern waltz': [MB_REC('st2-lw', 'Lantern Waltz', 201000, MB_REL('Lantern Waltz', 'Single', '1977'))],
+  'harbor song': [MB_REC('st2-hs1', 'Harbor Song', 245000, MB_REL('Harbor Song', 'Single', '1979')), MB_REC('st2-hs2', 'Harbor Song', 340000, MB_REL('Long Nights', 'Album', '1981'))],
+};
+test('ST2 Find missing times looks up songs with no recording online: one clear match saved, two versions offered and the tapped one saved, an unknown song left to type', async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const rich = await J.phone('ST2-rich', [], null, CTX);
+  const page = rich.page;
+  let mbCalls = 0;
+  await page.route('https://musicbrainz.org/ws/2/**', (route) => {
+    mbCalls++;
+    if (mbCalls === 1) return route.fulfill({ status: 503, json: { error: 'The MusicBrainz web server is currently busy.' } });
+    const u = new URL(route.request().url());
+    if (!/\/recording$/.test(u.pathname)) return route.fulfill({ json: { relations: [] } });
+    const q = (u.searchParams.get('query') || '').toLowerCase();
+    const k = Object.keys(MB_SONGS).find((t) => q.includes('"' + t + '"'));
+    route.fulfill({ json: { recordings: k ? MB_SONGS[k] : [] } });
+  });
+  await J.startBand(rich, 'Rich', 'rich2@example.test', BAND);
+  page.on('dialog', (d) => d.dismiss().catch(() => {}));
+  const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
+  for (const t of ['Lantern Waltz', 'Harbor Song', 'Unknown Tune']) {
+    await addSongOpen(page);
+    await page.fill('#si-title-edit', t); await page.fill('#si-artist-edit', 'The Fictionals');
+    await page.click('#si-save-btn');
+    await waitForToast(page, (x) => x.text.startsWith(t + ' added'));
+  }
+  const g = plus(6);
+  await J.addGig(page, { months: monthsFrom(g), day: g.getDate(), name: 'Lantern Night', venue: 'The Test Venue', settime: '8:00' });
+  await J.openTab(page, 'sets', '#sll');
+  await page.locator('#sll .oot-needsl .nsl-row', { hasText: 'Lantern Night' }).locator('.nsl-add').click();
+  await page.waitForSelector('#r636-setlist-gig');
+  await page.fill('#r636-setlist-name', 'Lantern set');
+  await page.click('#r636-create-save');
+  await waitForToast(page, (t) => t.text === 'Linked setlist created');
+  await page.waitForSelector('.setlist-edit-x-r886', { state: 'visible', timeout: 10000 });
+  await page.click('.setlist-edit-x-r886');
+  for (const t of ['Lantern Waltz', 'Harbor Song', 'Unknown Tune']) await addToSetlist(page, t, 'Lantern set');
+  await setTotal(page, 'Lantern set', '3 songs · lengths needed');
+  await page.locator('#sll .slc', { hasText: 'Lantern set' }).first().click();
+  await page.click('.setlist-expanded-panel .sl-findtimes');
+  await page.waitForSelector('#oot-findtimes .ft-choose', { timeout: 30000 });
+  assert.equal(flat(await page.innerText('#oot-findtimes .ft-sum')), "Found 1 of 3 from the songs' recordings and online and saved them. 1 has more than one version: tap the one you play. 1 still needs a time.");
+  assert.match(flat(await page.innerText('#oot-findtimes .ft-found')), /^Lantern Waltz from MusicBrainz .*3:21$/);
+  const choose = page.locator('#oot-findtimes .ft-choose', { hasText: 'Harbor Song' });
+  assert.deepEqual((await choose.locator('.ft-pick b').allInnerTexts()), ['4:05', '5:40'], 'the versions, earliest first');
+  assert.match(flat(await page.innerText('#oot-findtimes .ft-left')), /^Unknown Tune no recording linked; No studio recording of this song found in MusicBrainz/);
+  assert.ok(mbCalls >= 4, 'MusicBrainz was asked again after "busy"');
+  await shot(page, 'st2-a-choose-version');
+  await choose.locator('.ft-pick').first().click();
+  await page.waitForFunction(() => /Found 2 of 3/.test((document.querySelector('#oot-findtimes .ft-sum') || {}).textContent || ''));
+  assert.match(flat(await page.innerText('#oot-findtimes .ft-group')), /Harbor Song You chose Harbor Song \(single, 1979\) 4:05/);
+  await page.click('#oot-findtimes .ft-close');
+  await setTotal(page, 'Lantern set', '3 songs · 7:26 known · 1 untimed');   // 3:21 + 4:05
+  const L2 = await lib(B), det = await details(B);
+  const dur = (t) => { const s = L2.find((x) => x.title === t); return s.dur || (det[s.id] || {}).dur || ''; };
+  assert.deepEqual([dur('Lantern Waltz'), dur('Harbor Song'), dur('Unknown Tune')], ['3:21', '4:05', ''], 'saved on the songs');
+  await rich.ctx.close();
+});
+

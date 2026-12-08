@@ -21106,7 +21106,7 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
 <script src="js/oot-rehearsal.js"></script>
 <script src="js/oot-band-access.js"></script>
 <script src="js/oot-setlist-store.js"></script>
-<script src="js/oot-gig-store.js"></script><script src="js/oot-setlist-plan.js"></script>
+<script src="js/oot-gig-store.js"></script><script src="js/oot-setlist-plan.js"></script><script src="js/oot-find-times.js"></script>
 <script src="js/oot-song-store.js"></script>
 <script src="js/oot-suggestions.js"></script>
 <script src="js/oot-song-lookup.js"></script>
@@ -51494,55 +51494,7 @@ function _ootAddSongLength(sl, sgId){
     try { rSets(); } catch(e){}
   });
 }
-/** Find missing times: the untimed songs' linked recordings give their lengths (one request); the sheet says how many
- *  were found and which songs still need a recording or a typed time. Found times are saved on the library song. */
-function _ootFindMissingTimes(sl){
-  var rows = (sl.songs || []).filter(function(sg){ return !_ootIsBreak(sg) && !_ootSetSongSecs(sg); }).map(function(sg){
-    var libS = (sg.libId != null && library.find(function(l){ return String(l.id) === String(sg.libId); })) || null;
-    var det = libS ? (songDetails[String(libS.id)] || {}) : {};
-    var link = det.yt || (libS && libS.yt) || '';
-    return { sg: sg, libS: libS, title: libS ? libS.title : (sg.t || 'Untitled song'), vid: libS ? _ootYtIdOf(link) : '' };
-  });
-  var ov = document.getElementById('oot-findtimes');
-  if(!ov){ ov = document.createElement('div'); ov.id = 'oot-findtimes'; ov.className = 'oot-sheet-ov'; ov.onclick = function(e){ if(e.target === ov) ov.remove(); }; document.body.appendChild(ov); }
-  var draw = function(state, found, why){
-    var got = rows.filter(function(r){ return found && found[r.vid]; });
-    var left = rows.filter(function(r){ return !(found && found[r.vid]); });
-    var reason = function(r){ return !r.libS ? 'not in Songs — type its time' : !r.vid ? 'no recording linked' : why === 'nokey' ? 'recording lengths aren\'t set up here' : why === 'fail' ? 'couldn\'t reach YouTube' : 'its recording has no length'; };
-    ov.innerHTML = '<div class="onb-card oot-sheet-card ft-card" role="dialog" aria-label="Find missing times"><div style="display:flex;align-items:center;gap:8px"><div class="onb-brand" style="flex:1;margin:0">FIND MISSING TIMES</div>' + _ootCloseBtn('ft-close') + '</div>' +
-      (state === 'busy' ? '<p class="onb-muted ft-sum" role="status">Checking ' + rows.filter(function(r){ return r.vid; }).length + ' linked recording' + (rows.filter(function(r){ return r.vid; }).length === 1 ? '' : 's') + '…</p>'
-        : '<p class="ft-sum" role="status"><b>Found ' + got.length + ' of ' + rows.length + '</b> from the songs\' recordings' + (got.length ? ' and saved them.' : '.') + (left.length ? ' ' + left.length + ' still need' + (left.length === 1 ? 's' : '') + ' a time.' : '') + '</p>' +
-          (got.length ? '<div class="ft-group"><div class="ft-h">FOUND</div>' + got.map(function(r){ return '<div class="ft-row ft-found"><span>' + _ootE(r.title) + '</span><b>' + _ootE(found[r.vid]) + '</b></div>'; }).join('') + '</div>' : '') +
-          (left.length ? '<div class="ft-group"><div class="ft-h">STILL NEED A TIME</div>' + left.map(function(r){ return '<div class="ft-row ft-left" data-sg="' + _ootE(r.sg.id) + '"><span>' + _ootE(r.title) + '<small>' + _ootE(reason(r)) + '</small></span><span class="ft-acts">' + (r.libS ? '<button type="button" class="ft-open">Open song</button>' : '') + '<button type="button" class="ft-type">Type time</button></span></div>'; }).join('') + '</div>' : '') +
-          (why === 'fail' ? '<button type="button" class="onb-secondary ft-retry">Try again</button>' : '') +
-          '<p class="onb-muted ft-note">A song without a time still counts in the setlist total as untimed.</p>') + '</div>';
-    ov.querySelector('.ft-close').onclick = function(){ ov.remove(); };
-    var rt = ov.querySelector('.ft-retry'); if(rt) rt.onclick = run;
-    ov.querySelectorAll('.ft-left').forEach(function(el){
-      var r = rows.find(function(x){ return String(x.sg.id) === el.getAttribute('data-sg'); }); if(!r) return;
-      var o = el.querySelector('.ft-open'); if(o) o.onclick = function(){ ov.remove(); _ootOpenSong(r.libS.id, 'setlist'); };
-      el.querySelector('.ft-type').onclick = function(){ ov.remove(); _ootAddSongLength(sl, r.sg.id); };
-    });
-  };
-  var run = function(){
-    draw('busy');
-    var ids = rows.map(function(r){ return r.vid; }).filter(Boolean);
-    _ootRecLenFetch(ids).then(function(m){
-      rows.forEach(function(r){
-        var du = m[r.vid]; if(!du || !r.libS) return;
-        var det = Object.assign({}, songDetails[String(r.libS.id)] || {}, { dur: du });
-        r.libS.dur = du;
-        try { _saveLibrarySong(r.libS); } catch(e){}
-        _ootSongDetailsWrite(r.libS.id, det);
-        songDetails[String(r.libS.id)] = det;
-      });
-      draw('done', m, '');
-      try { rSets(); } catch(e){}
-    }, function(why){ draw('done', {}, why === 'nokey' ? 'nokey' : 'fail'); });
-  };
-  if(!rows.length){ toast('Every song in this setlist has a time.', {tone:'info'}); ov.remove(); return; }
-  run();
-}
+// Find missing times (setlist): js/oot-find-times.js
 function getSetDuration(songs){
   var total = songs.reduce(function(acc, sg){
     // Look up by libId first, then by title match

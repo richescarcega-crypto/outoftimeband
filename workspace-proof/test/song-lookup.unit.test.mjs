@@ -182,3 +182,30 @@ test('LOOK-U10 Genius through the lyrics helper: asked only when MusicBrainz lin
   assert.notEqual(withLink.fields.lyrics.source.name, 'Genius');
   assert.equal(calls.length, 0, 'a page linked in MusicBrainz wins; Genius isn\'t asked');
 });
+
+test('LOOK-U11 well-known songs: studio search and the plain one together; "feat." credits kept; remixes named in the title left out; "busy" asked again', async () => {
+  const rel = (title, type, date) => ({ title, status: 'Official', date, 'release-group': { 'primary-type': type, 'secondary-types': [] } });
+  const rec = (id, title, credit, ms, release, score = 100) => ({ id, score, title, length: ms, 'artist-credit': [{ name: credit }], releases: [release] });
+  const studio = { recordings: [rec('a', 'Get Lucky', 'Fictional Duo', 237000, rel('Cover Sampler', 'EP', ''))] };
+  const plain = { recordings: [
+    rec('b', 'Get Lucky', 'Fictional Duo feat. A Singer & A Guitarist', 369000, rel('Random Access Album', 'Album', '2013'), 72),
+    rec('c', 'Get Lucky (Club remix)', 'Fictional Duo', 634000, rel('Remixes', 'Album', '2013')),
+    rec('d', 'Get Lucky [live]', 'Fictional Duo', 400000, rel('Tour', 'Album', '2014')),
+  ] };
+  let calls = 0; const urls = [];
+  const fetch = async (url) => {
+    urls.push(decodeURIComponent(url)); calls++;
+    if (calls === 1) return { ok: false, status: 503, json: async () => ({}) };   // busy once: asked again
+    return { ok: true, status: 200, json: async () => (/primarytype/.test(decodeURIComponent(url)) ? studio : plain) };
+  };
+  const r = await L.findRecording(fetch, 'Get Lucky', 'Fictional Duo', '');
+  assert.equal(calls, 3, 'busy, then the studio search again, then the plain search');
+  assert.match(urls[1], /status:official AND \(primarytype:album OR primarytype:single OR primarytype:ep\) AND NOT secondarytype:\*/);
+  assert.match(urls[2], /limit=100/);
+  assert.equal(r.state, 'ambiguous');
+  assert.deepEqual(r.options.map((o) => o.len), ['6:09', '3:57'], 'the album version (feat. credit, score 72) is offered; the remix and the live one are not');
+  // Busy three times in a row: it says so (after two more tries).
+  let n = 0;
+  await assert.rejects(L.findRecording(async () => { n++; return { ok: false, status: 503, json: async () => ({}) }; }, 'X', 'Y', ''), (e) => e.why === 'busy');
+  assert.equal(n, 3);
+});

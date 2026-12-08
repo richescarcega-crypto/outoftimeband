@@ -47,11 +47,17 @@
 
   // MusicBrainz asks for about one request a second: requests from this phone wait their turn.
   var mbNext = 0, mbGap = 1100;
-  function mbGet(fetchFn, path) {
+  // When MusicBrainz says it is busy (it often does at peak times), wait and ask again: twice, about 3 and 6 seconds later.
+  function mbGet(fetchFn, path, tries) {
+    tries = tries || 0;
     var now = Date.now(), at = Math.max(now, mbNext);
     mbNext = at + mbGap;
     return new Promise(function (res) { setTimeout(res, at - now); }).then(function () {
       return getJson(fetchFn, MB + path + (path.indexOf('?') < 0 ? '?' : '&') + 'fmt=json', { headers: { Accept: 'application/json' } });
+    }).catch(function (e) {
+      if (!e || e.why !== 'busy' || tries >= 2) throw e;
+      mbNext = Math.max(mbNext, Date.now() + mbGap * 3 * (tries + 1));
+      return mbGet(fetchFn, path, tries + 1);
     });
   }
 
@@ -83,7 +89,8 @@
   }
 
   // ── 2. The matching studio recording (MusicBrainz) ──
-  var NOT_STUDIO = /\b(live|demo|remix|mix|acoustic|instrumental|karaoke|session|rehearsal|cover|edit|a cappella)\b/i;
+  var NOT_STUDIO = /\b(live|demo|remix|mix|acoustic|instrumental|karaoke|session|rehearsal|cover|edit|a cappella|acappella|dub|teaser|medley|megamix)\b/i;
+  function extras(t) { return (str(t).match(/\([^)]*\)|\[[^\]]*\]|\s[-–]\s.*$/g) || []).join(' '); }   // "(… remix)", "[live]", " - 2011 remaster"
   function credit(rec) { return ((rec['artist-credit'] || []).map(function (c) { return str(c.name || (c.artist || {}).name) + str(c.joinphrase); }).join('')).trim(); }
   function studioReleases(rec) {
     return (rec.releases || []).filter(function (r) {
@@ -96,7 +103,7 @@
   function pickRecording(json, title, artist, runtime) {
     var t = norm(title), a = norm(artist), rt = secs(runtime);
     var cands = ((json && json.recordings) || []).filter(function (r) {
-      return (+r.score || 0) >= 80 && norm(r.title) === t && (!a || norm(credit(r)).indexOf(a) >= 0) && !r.video && !NOT_STUDIO.test(str(r.disambiguation)) && studioReleases(r).length;
+      return (+r.score || 0) >= 60 && norm(r.title) === t && (!a || norm(credit(r)).indexOf(a) >= 0) && !r.video && !NOT_STUDIO.test(str(r.disambiguation)) && !NOT_STUDIO.test(extras(r.title)) && studioReleases(r).length;
     }).map(function (r) {
       var rel = studioReleases(r).slice().sort(function (x, y) { return str(x.date || '9999').localeCompare(str(y.date || '9999')); })[0];
       return { id: r.id, title: str(r.title), artist: credit(r), len: Math.round((+r.length || 0) / 1000), release: str(rel.title), type: str((rel['release-group'] || {})['primary-type']), date: str(rel.date).slice(0, 4) };
@@ -113,9 +120,15 @@
     if (rt) { var near = groups.filter(function (g) { return Math.abs(g[0].len - rt) <= 6; }); if (near.length === 1) return { state: 'found', rec: near[0][0], note: 'Studio recording on ' + opt(near[0]).release + ', the same length as the chosen video' }; }
     return { state: 'ambiguous', options: groups.slice(0, 4).map(opt) };
   }
+  // Well-known songs have hundreds of recordings (compilations, live, DJ mixes), so the plain search's first 25 can miss
+  // the studio one. Ask for official studio albums, singles and EPs first; then the plain search (100), together.
+  var STUDIO_Q = ' AND status:official AND (primarytype:album OR primarytype:single OR primarytype:ep) AND NOT secondarytype:*';
   function findRecording(fetchFn, title, artist, runtime) {
     var q = 'recording:"' + str(title).replace(/["\\]/g, ' ') + '"' + (artist ? ' AND artist:"' + str(artist).replace(/["\\]/g, ' ') + '"' : '');
-    return mbGet(fetchFn, 'recording?limit=25&query=' + encodeURIComponent(q)).then(function (j) { return pickRecording(j, title, artist, runtime); });
+    var ask = function (query, n) { return mbGet(fetchFn, 'recording?limit=' + n + '&query=' + encodeURIComponent(query)).then(function (j) { return (j && j.recordings) || []; }); };
+    return ask(q + STUDIO_Q, 25).then(function (a) {
+      return ask(q, 100).then(function (b) { var seen = {}; return a.concat(b).filter(function (r) { return r && !seen[r.id] && (seen[r.id] = 1); }); });
+    }).then(function (all) { return pickRecording({ recordings: all }, title, artist, runtime); });
   }
   /** Lyrics pages linked to this exact song (never a guess from a search):
    *   - MusicBrainz: the recording's work → its "lyrics" URLs;
