@@ -1559,14 +1559,15 @@ body.light #sc-cal #calendar-hero-date-row .calendar-hero-arrow{color:#1a3a8a !i
 #songs-find-missing[hidden]{display:none!important;}
 body.light #songs-find-missing{background:#eaf1ff;color:#19345d;border-color:#637baa;}
 /* Shared section labels for the secondary lists on Chat and Mates. */
-.oot-secondary-heading{display:none;}
+.oot-secondary-heading,.oot-gold-word{display:none;}
+#chat-threads > .oot-gold-word{margin:18px 8px !important;border:0 !important;border-radius:0 !important;background:none !important;box-shadow:none !important;}body.oot-band-mode #cal-agenda .ag-dhead[data-sel]{box-shadow:none;}body.oot-band-mode #cal-agenda .ag-day:has(.ag-dhead[data-sel]){box-shadow:0 0 0 2px rgba(255,255,255,.8),0 6px 14px rgba(0,0,0,.22);}body.oot-band-mode #contacts-pill .oot-expand-pill-title{font-size:0 !important;}body.oot-band-mode #contacts-pill .oot-expand-pill-title::after{content:'Contact list';font-size:15px;}
 body.oot-band-mode .oot-secondary-heading{display:flex;align-items:center;gap:8px;flex:0 0 auto;width:fit-content;margin:15px 10px 8px;padding:5px 10px;border-radius:8px;background:#182941;color:#d4e4ff;font:700 11px/1.3 Arial,sans-serif;letter-spacing:.07em;text-transform:uppercase;}
 body.light.oot-band-mode .oot-secondary-heading{background:#e6edf9;color:#334d75;}
 /* Rich, Dec 8: Chat (band chat | direct messages) and Mates (members | contacts) are separated by the original app's
    gold line, not a labelled box. The words stay for screen readers. */
 .oot-vh{position:absolute !important;width:1px !important;height:1px !important;overflow:hidden !important;clip:rect(0 0 0 0) !important;white-space:nowrap !important;}
-body.oot-band-mode .oot-secondary-heading.oot-gold-divider{display:block;position:relative;margin:17px auto !important;width:min(86%,340px);height:10px;padding:0;border:0;border-radius:999px;background:linear-gradient(90deg,transparent 0%,#f5c518 18%,#f5c518 82%,transparent 100%);box-shadow:0 0 12px rgba(245,197,24,.42),inset 0 1px 0 rgba(255,255,255,.28);}
-body.light.oot-band-mode .oot-secondary-heading.oot-gold-divider{background:linear-gradient(90deg,transparent 0%,#d4a017 18%,#f5c518 50%,#d4a017 82%,transparent 100%);box-shadow:0 0 10px rgba(180,140,10,.28),inset 0 1px 0 rgba(255,255,255,.38);}
+body.oot-band-mode .oot-gold-word{display:flex;align-items:center;gap:12px;margin:18px 8px !important;padding:0 !important;border:0 !important;background:none !important;box-shadow:none !important;}body.oot-band-mode .oot-gold-word i{flex:1;height:5px;border-radius:9px;background:linear-gradient(90deg,transparent,#f5c518);box-shadow:0 0 8px rgba(245,197,24,.35);}body.oot-band-mode .oot-gold-word i:last-child{background:linear-gradient(90deg,#f5c518,transparent);}body.oot-band-mode .oot-gold-word b{font-family:'Russo One',sans-serif;font-weight:400;color:#f5c518;font-size:15px;letter-spacing:2.5px;text-transform:uppercase;white-space:nowrap;}
+body.light.oot-band-mode .oot-gold-word i{background:linear-gradient(90deg,transparent,#d4a017);box-shadow:none;}body.light.oot-band-mode .oot-gold-word i:last-child{background:linear-gradient(90deg,#d4a017,transparent);}body.light.oot-band-mode .oot-gold-word b{color:#8a6200;}
 .oot-secondary-heading svg{width:15px;height:15px;flex:none;}
 #songs-hero-actions{position:absolute;top:14px;right:14px;display:flex;align-items:center;gap:8px;z-index:2;}
 #songs-hero-actions button{
@@ -19962,6 +19963,9 @@ body.light #cal-agenda{color:#1a2a4a;}
 body.light #cal-agenda .ag-t{color:#8a6200;}
 body.light #cal-agenda .ag-k-rehearsal .ag-t{color:#1a56b0;}
 body.light #cal-agenda .ag-day{border-color:#d0daf0;}
+/* Rich, Dec 8 (Agenda B): each date is a card with a slim colour strip (key icon + date), gold for gigs, blue for rehearsals; bigger, roomier rows underneath. */
+body.oot-band-mode #cal-agenda .ag-day{margin:0 0 12px;border-radius:14px;overflow:hidden;background:linear-gradient(135deg,rgba(14,28,52,.97),rgba(8,18,37,.97));border:1px solid rgba(255,255,255,.12);box-shadow:0 6px 14px rgba(0,0,0,.22);}body.oot-band-mode #cal-agenda .ag-dhead{position:static;align-items:center;min-height:0;padding:4px 12px;border:0;border-radius:0;background:#3a4f73;color:#fff;backdrop-filter:none;-webkit-backdrop-filter:none;}body.oot-band-mode #cal-agenda .ag-dhead b{display:inline-flex;align-items:center;gap:7px;font-size:15px;font-weight:900;letter-spacing:.2px;}body.oot-band-mode #cal-agenda .ag-dhead .ag-ico{font-size:17px;line-height:1;}body.oot-band-mode #cal-agenda .ag-dhead .ag-rel{font-size:13px;font-weight:700;opacity:.9;}body.oot-band-mode #cal-agenda .ag-dhead.ag-gig{background:#f5c518;color:#0b1a33;}body.oot-band-mode #cal-agenda .ag-dhead.ag-rehearsal{background:#4a9eff;color:#06142b;}body.oot-band-mode #cal-agenda .ag-dhead.ag-blackout{background:#ff6b7a;color:#2a0509;}
+body.oot-band-mode #cal-agenda .ag-dhead.ag-personal{background:#b9a3ff;color:#1a0f3a;}body.oot-band-mode #cal-agenda .ag-dhead[data-today] .ag-rel{color:inherit;text-decoration:underline;text-underline-offset:3px;}body.oot-band-mode #cal-agenda .ag-row{min-height:58px;padding:10px 12px;grid-template-columns:5.4em minmax(0,1fr) auto;}body.oot-band-mode #cal-agenda .ag-t b{font-size:16px;}body.oot-band-mode #cal-agenda .ag-t small{font-size:12.5px;}body.oot-band-mode #cal-agenda .ag-n b{font-size:17.5px;}body.oot-band-mode #cal-agenda .ag-type{font-size:13px;font-weight:700;}body.light.oot-band-mode #cal-agenda .ag-day{background:#fff;border-color:#d0daf0;box-shadow:0 4px 12px rgba(20,40,80,.10);}body.light.oot-band-mode #cal-agenda .ag-dhead.ag-gig{background:#f5c518;color:#1d1400;}body.light.oot-band-mode #cal-agenda .ag-dhead.ag-rehearsal{background:#2f7fe0;color:#fff;}
 
 /* Home twin pills (private bands): one row, blue rehearsal left, gold gig right; two rows when text is large. */
 body.oot-twin #next-gig-countdown,body.oot-twin #no-gigs-card,body.oot-twin #home-rehearsal-cue{display:none !important;}
@@ -20555,7 +20559,7 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
     </div>
   </div>
   <div id="ml"></div>
-  <div id="mates-contacts-heading" class="oot-secondary-heading oot-gold-divider" role="heading" aria-level="2"><span class="oot-vh">Contact directory</span></div>
+  <div id="mates-contacts-heading" class="oot-gold-word" role="heading" aria-level="2"><i aria-hidden="true"></i><b>Contacts</b><i aria-hidden="true"></i></div>
   <div class="oot-expand-pill oot-band-contacts-pill" id="contacts-pill" onclick="toggleCard('contacts-list')" role="button" aria-controls="contacts-list" aria-expanded="false" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleCard('contacts-list');}">
     <div>
       <div class="oot-expand-pill-title">CONTACTS</div>
@@ -40620,7 +40624,7 @@ function _ootRenderAgenda(opts){
       var p = g.date.split('-'), dt = new Date(+p[0], +p[1] - 1, +p[2]);
       var lead = g.rows.some(function(r){ return r.kind === 'gig' && !r.canceled; }) ? 'gig' : (g.rows.some(function(r){ return r.kind === 'rehearsal'; }) ? 'rehearsal' : g.rows[0].kind);
       // One header per date (weekday, date, how far away), then one short row per event: time · name · type.
-      return '<div class="ag-day" data-date="' + g.date + '"><div class="ag-dhead ag-' + lead + '"' + (g.date === _ootTodayIso() ? ' data-today="1"' : '') + (g.date === _ootCalSelDate ? ' data-sel="1"' : '') + '><b>' + _ootE(dt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })) + '</b><span class="ag-rel">' + _ootE(_ootAgendaRel(g.date)) + '</span></div><div class="ag-rows">' +
+      return '<div class="ag-day" data-date="' + g.date + '"><div class="ag-dhead ag-' + lead + '"' + (g.date === _ootTodayIso() ? ' data-today="1"' : '') + (g.date === _ootCalSelDate ? ' data-sel="1"' : '') + '><b>' + (OOT_KIND_ICON[lead] ? '<span class="ag-ico" aria-hidden="true">' + OOT_KIND_ICON[lead] + '</span>' : '') + _ootE(dt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })) + '</b><span class="ag-rel">' + _ootE(_ootAgendaRel(g.date)) + '</span></div><div class="ag-rows">' +
         g.rows.map(function(r, i){
           var tm = _ootAgendaTime(r.time);
           return '<button type="button" class="ag-row ag-k-' + r.kind + '" data-i="' + g.date + ':' + i + '"' + (r.canceled ? ' data-canceled="1"' : '') + ' aria-label="' + _ootE([r.title, r.time, OOT_AGENDA_KIND[r.kind] || 'Event', r.sub || '', r.canceled ? 'canceled' : ''].filter(Boolean).join(', ')) + '"><span class="ag-t"><b>' + _ootE(tm.clock) + '</b>' + (tm.note ? '<small>' + _ootE(tm.note) + '</small>' : '') + '</span><span class="ag-n"><b>' + (r.kind === 'personal' ? _ootPersonalIcon(15) + ' ' : '') + _ootE(r.title) + '</b>' + (r.canceled ? '<span class="dl-cx">CANCELED</span>' : '') + (r.badge && r.kind !== 'personal' ? '<span class="ag-badge">' + _ootE(r.badge) + '</span>' : '') + '</span><span class="ag-type">' + _ootE(r.kind === 'personal' && /busy/i.test(r.sub || '') ? 'Shown busy' : (OOT_AGENDA_KIND[r.kind] || 'Event')) + '</span></button>';
@@ -47351,10 +47355,10 @@ function rChatThreads(){
       if(_ootIsBandMode()){
         if(threads.length > 1){
           var label = document.createElement('div');
-          label.className = 'chat-band-divider';   // Rich, Dec 8: the original gold line, not a label
+          label.className = 'oot-gold-word';   // Rich, Dec 8 (divider B): the gold line with a word in the middle
           label.setAttribute('role', 'heading');
           label.setAttribute('aria-level', '2');
-          label.innerHTML = '<span class="oot-vh">Direct messages</span>';
+          label.innerHTML = '<i aria-hidden="true"></i><b>Members</b><i aria-hidden="true"></i>';
           el.appendChild(label);
         }
       } else {

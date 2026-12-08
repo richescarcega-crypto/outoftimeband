@@ -66,7 +66,7 @@ async function react(page, text, emoji) {
 const reactionsOn = (page, text) => bubble(page, text).evaluate((row) => Array.from(row.querySelectorAll('button')).map((b) => b.textContent.replace(/\s+/g, '')).filter((t) => /^[^\w\s]+\d+$/u.test(t)));
 async function openContacts(page) {
   await J.openTab(page, 'band', '#band-roster-menu-btn');
-  await page.getByRole('heading', { name: 'Contact directory' }).waitFor();
+  await page.getByRole('heading', { name: 'Contacts', exact: true }).waitFor();
   assert.equal(await page.locator('#mates-contacts-heading').evaluate((el) => el.previousElementSibling.id + '/' + el.nextElementSibling.id), 'ml/contacts-pill');
   if (!(await page.locator('#contacts-add-btn button').isVisible())) await page.click('#contacts-pill');
   await page.waitForSelector('#contacts-add-btn button', { state: 'visible' });
@@ -159,13 +159,13 @@ test('CC1 chat read status (no sample mates), reactions both ways, a seen DM, Ba
 
   // ── Chat: read status ──
   await J.openTab(dp, 'chat', '#chat-threads .chat-member-row');
-  const dmHeading = dp.getByRole('heading', { name: 'Direct messages' });
+  const dmHeading = dp.getByRole('heading', { name: 'Members', exact: true });
   await dmHeading.waitFor();
   // Read the list in one step: Dana's list redraws as her membership arrives, and a heading found a moment earlier
   // can already be detached (no siblings), which failed CI once (Dec 8) with nothing wrong on screen. Still fails if
-  // the order is wrong: Band Chat, then "Direct messages", then the bandmates.
+  // the order is wrong: Band Chat, then the gold "Members" line, then the bandmates.
   await dp.waitForFunction(() => {
-    const h = Array.from(document.querySelectorAll('#chat-threads [role="heading"]')).find((e) => e.textContent.trim() === 'Direct messages');
+    const h = Array.from(document.querySelectorAll('#chat-threads [role="heading"]')).find((e) => e.textContent.trim() === 'Members');
     return !!h && !!h.previousElementSibling && h.previousElementSibling.matches('.chat-band-row') && !!h.nextElementSibling && h.nextElementSibling.matches('.chat-member-row');
   }, null, { timeout: 10000 });
   assert.equal(await dp.locator('#chat-threads .chat-band-divider').count(), 0);
