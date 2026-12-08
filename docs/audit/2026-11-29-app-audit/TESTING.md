@@ -33,3 +33,7 @@ The full suite takes about 50 minutes. Most failures can be reproduced in one or
 ## Shortcuts these tests take that a customer can't
 
 Same as everywhere in this suite: accounts are created through the Auth emulator, the test build signs in with `?as=`, bands are seeded in the emulator, and some steps call app functions through `page.evaluate`. Each test file lists its own.
+
+## index.html stays the same size or smaller
+
+CI fails if `index.html` grows past its limit (in `.github/workflows/staging-checks.yml`). Put new features in a `js/` module and load it from the page. When code moves out, lower the limit to the new size so it can't creep back.

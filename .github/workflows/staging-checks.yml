@@ -44,6 +44,13 @@ jobs:
           "$RUNNER_TEMP/oot-browser/node_modules/.bin/playwright" install --with-deps chromium
           sudo apt-get install -y ffmpeg python3-pil
           python3 -c 'from PIL import Image' || python3 -m pip install --user Pillow
+      - name: Keep index.html from growing
+        # New features go in js/ modules (docs/audit/2026-11-29-app-audit/TESTING.md). Lower the limit as code moves out.
+        run: |
+          limit=54800
+          lines=$(wc -l < ../index.html)
+          echo "index.html: $lines lines (limit $limit)"
+          if [ "$lines" -gt "$limit" ]; then echo "::error file=index.html::index.html grew to $lines lines (limit $limit). Put new code in a js/ module."; exit 1; fi
       - name: Unit tests
         run: npm run test:unit
       - name: Band database rules
@@ -106,6 +113,7 @@ jobs:
         env:
           FIREBASE_WEB_CONFIG: ${{ secrets.STAGING_FIREBASE_WEB_CONFIG }}
           YOUTUBE_SEARCH_KEY: ${{ secrets.STAGING_YOUTUBE_SEARCH_KEY }}
+          BPM_KEY: ${{ secrets.STAGING_BPM_KEY }}
           OOT_BAND_ID: ${{ vars.STAGING_OOT_BAND_ID }}
         run: |
           node <<'NODE'
@@ -123,6 +131,12 @@ jobs:
           if (yt) {
             if (!/^[A-Za-z0-9_-]{20,60}$/.test(yt)) throw new Error('STAGING_YOUTUBE_SEARCH_KEY has an invalid format');
             fs.writeFileSync('staging/youtube.json', JSON.stringify({ searchKey: yt }, null, 2) + '\n');
+          }
+          // GetSongBPM (free; answers web pages). Without it, BPM is left for the band to type.
+          const bpm = String(process.env.BPM_KEY || '').trim();
+          if (bpm) {
+            if (!/^[A-Za-z0-9_-]{16,80}$/.test(bpm)) throw new Error('STAGING_BPM_KEY has an invalid format');
+            fs.writeFileSync('staging/bpm.json', JSON.stringify({ apiKey: bpm }, null, 2) + '\n');
           }
           const band = String(process.env.OOT_BAND_ID || '').trim();
           if (band) {

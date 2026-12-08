@@ -154,6 +154,17 @@ Staging has **no YouTube search key** unless you add one, so Songs → Song sugg
 
 **Keeping the key private (2026-12-06):** never paste the key into a chat, an email, an issue or a commit. It goes only into `staging\youtube.json` on the PC you deploy from (gitignored: `git status` never lists it). To get it there, open the Google Cloud console on the PC, Credentials → the key → **Show key** → copy, and paste it straight into the file in Notepad. If the key is ever exposed somewhere else, delete it in Credentials and make a new one; nothing else needs changing. Use a separate key for live (`production\youtube.json`, restricted to `https://richescarcega-crypto.github.io/*`), so testing on staging never uses up the live app's daily searches. BPM: GetSongBPM is deferred; BPM stays typed by hand and the song lookup says it isn't set up.
 
+## BPM in the song lookup (added 2026-12-08)
+
+Checked from here on Dec 8: GetSongBPM answers web pages (`access-control-allow-origin: *`), so a key works in the app. Deezer needs no key, but it doesn't let web pages read its answers, and its tempos can be doubled (it gives "Lean on Me" as 150).
+
+**Rich, once (about 5 minutes):**
+1. Go to getsongbpm.com/api, sign up with your email and copy the API key it gives you. Don't paste it into any chat.
+2. In GitHub: the repository → Settings → Environments → **staging** → Add environment secret. Name it `STAGING_BPM_KEY`, paste the key as its value and save.
+3. Tell me it's saved. I'll start a staging deploy, and Find will fill BPM, showing "Tempo data from GetSongBPM". The service is free on condition that this credit is shown.
+
+For the live app, use the same key in `production\bpm.json` (`{ "apiKey": "…" }`, gitignored) when you build for publishing.
+
 ## Songs: Find, duration, lyrics and Add (pending; added 2026-12-06)
 
 **Before you start: turn on YouTube search on staging (once).** Without a key, Find accepts only a pasted YouTube link, and typing a song shows "Search isn't set up yet". The steps are in "YouTube search in Song suggestions" above. In short:
