@@ -253,10 +253,21 @@ test('MIG3 the band uses what moved (Rich): the familiar gig → its setlist (or
   await page.waitForSelector('#announce-card .ann-b-card', { timeout: 15000 });
   await page.click('#announce-card .ann-b-x');
   await page.waitForFunction(() => !document.querySelector('#announce-card .ann-b-card'));
+  // The hidden announcement changes the available Home height. Wait for the
+  // same photo panel geometry used to generate the migration crop before
+  // comparing the original strip; do not relax the pixel difference limit.
+  await page.waitForFunction(({ w, h }) => {
+    const r = document.getElementById('home-social-row').getBoundingClientRect();
+    return Math.abs(r.width - w) < 1 && Math.abs(r.height - h) < 1;
+  }, S.newFrame, { timeout: 15000 });
   // Images: r968's logo, catchphrase and Home photo.
   await page.waitForSelector('#oot-band-logo[src^="data:image"]', { timeout: 20000 });
   await page.waitForSelector('#oot-home-photo .oot-home-photo-img[src^="data:image"]', { timeout: 20000 });
   assert.equal((await page.innerText('#oot-home-tagline')).trim(), OOT_TAGLINE, 'the catchphrase');
+  await page.waitForFunction(() => {
+    const img = document.querySelector('#oot-home-photo .oot-home-photo-img');
+    return img && img.complete && img.naturalWidth > 0;
+  });
   await shot(page, 'new-home');
   await shot(page, 'new-home-photo', '#home-social-row');
   // Compare the strip of the new panel that shows r968's view of the photo with r968's own panel.
