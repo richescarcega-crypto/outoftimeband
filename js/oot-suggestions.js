@@ -45,8 +45,28 @@
     // The exact recording the band votes on (and later rehearses): its video, title, channel and version.
     if (vid) { doc.videoId = vid; doc.refTitle = str(o.refTitle).slice(0, 200); doc.refChannel = str(o.refChannel).slice(0, 120); }
     if (str(o.version).trim()) doc.version = str(o.version).trim().slice(0, 80);
+    // The song lookup's details (and the musician's corrections), so nobody searches or types them again.
+    var extra = details(o), full = Object.assign({}, doc, extra);
     var ref = db.collection(col(bandId)).doc();
-    return ref.set(doc).then(function () { return Object.assign({ id: ref.id }, doc); });
+    return ref.set(full).then(function () { return Object.assign({ id: ref.id }, full); }, function (err) {
+      // A database whose rules predate the details refuses them: the suggestion still goes, with the recording.
+      if (!Object.keys(extra).length || !/permission/i.test(String((err && (err.code || err.message)) || ''))) throw err;
+      return ref.set(doc).then(function () { return Object.assign({ id: ref.id, detailsDropped: true }, doc); });
+    });
+  }
+  var SRC_FIELDS = ['title', 'artist', 'dur', 'bpm', 'lyrics'], SRC_NAMES = ['MusicBrainz', 'GetSongBPM', 'YouTube'];
+  function mmssOk(v) { return /^\d{1,3}:[0-5]\d$/.test(str(v).trim()); }
+  /** The details a suggestion may carry, checked: { dur, bpm, lyrics, ytLen, src } (blank or malformed ones left out). */
+  function details(o) {
+    var out = {}, bpm = Math.round(+str(o.bpm).trim());
+    if (mmssOk(o.dur)) out.dur = str(o.dur).trim();
+    if (bpm >= 20 && bpm <= 400) out.bpm = bpm;
+    if (/^https:\/\/[^\s]{4,490}$/.test(str(o.lyrics).trim())) out.lyrics = str(o.lyrics).trim();
+    if (mmssOk(o.ytLen)) out.ytLen = str(o.ytLen).trim();
+    var src = {};
+    Object.keys(o.src || {}).forEach(function (k) { if (SRC_FIELDS.indexOf(k) >= 0 && SRC_NAMES.indexOf(o.src[k]) >= 0 && (k === 'title' || k === 'artist' || out[k] != null)) src[k] = o.src[k]; });
+    if (Object.keys(src).length) out.src = src;
+    return out;
   }
   /** choice: 'yes' | 'no' | '' (take my vote back). Only this member's id moves (arrayUnion/arrayRemove). */
   function vote(db, FieldValue, bandId, id, memberId, choice) {
@@ -66,10 +86,18 @@
         if (s.status === 'accepted') return { songId: s.songId || songId, already: true };
         if (s.status === 'declined') throw Object.assign(new Error('That suggestion was declined'), { code: 'declined' });
         var now = Number(o.now || Date.now());
-        tx.set(lref, { id: songId, title: s.title, artist: s.artist || '', yt: s.ref || '', key: '', bpm: 0, dur: '', vocal: '', keys: false, notes: s.note || '',
+        tx.set(lref, { id: songId, title: s.title, artist: s.artist || '', yt: s.ref || '', key: '', bpm: +s.bpm || 0, dur: s.dur || '', vocal: '', keys: false, notes: s.note || '',
           addedBy: str(o.memberId), fromSuggestion: id, suggestedBy: s.byName || '', createdAt: now });
-        // The version the band voted for becomes the song's Practice recording.
-        if (s.ref) tx.set(db.doc('bands/' + bandId + '/songdetails/' + songId), { yt: s.ref, practice: s.ref, notes: s.note || '' });
+        // The version the band voted for becomes the song's Practice recording, with the details the suggester
+        // looked up or corrected (length for setlists, BPM, lyrics page, the video's own runtime, their sources).
+        var det = { notes: s.note || '' };
+        if (s.ref) { det.yt = s.ref; det.practice = s.ref; }
+        if (s.dur) det.dur = s.dur;
+        if (s.bpm) det.bpm = +s.bpm;
+        if (s.lyrics) det.lyrics = s.lyrics;
+        if (s.ytLen) det.ytLen = s.ytLen;
+        if (s.src) det.sources = s.src;
+        if (s.ref || s.dur || s.bpm || s.lyrics) tx.set(db.doc('bands/' + bandId + '/songdetails/' + songId), det);
         tx.update(sref, { status: 'accepted', songId: songId, decidedBy: str(o.memberId), decidedAt: now });
         return { songId: songId, already: false };
       });
