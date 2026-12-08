@@ -76,11 +76,13 @@ const ytItem = (id, title, channel) => ({ id: { videoId: id }, snippet: { title,
 const YT_SEARCH = { egyptian: fx('yt-search'), manic: { items: [ytItem('demoMonday1', 'The Bangles - Manic Monday (Official Video)', 'DemoBanglesVEVO'), ytItem('demoMonday2', 'Manic Monday', 'The Bangles - Topic'), ytItem('demoMonday3', 'Manic Monday (Live)', 'Demo Concert Archive')] } };
 const YT_LEN = Object.assign(Object.fromEntries(fx('yt-videos').items.map((i) => [i.id, i.contentDetails.duration])), { demoMonday1: 'PT3M12S', demoMonday2: 'PT3M4S', demoMonday3: 'PT3M40S', demoFlame01: 'PT3M59S' });
 
-const seen = { search: 0, videos: 0, mb: 0, bpm: 0 };
+const seen = { search: 0, audio: 0, videos: 0, mb: 0, bpm: 0 };
 async function standIns(ctx) {
   await ctx.addInitScript(() => { window.OOT_YT_SEARCH_KEY = 'demo-yt-key-0000000000'; window.OOT_BPM_KEY = 'demo-bpm-key-00000000'; });   // shortcut (named above)
   await ctx.route('https://www.googleapis.com/youtube/v3/**', (route) => {
     const u = new URL(route.request().url());
+    // The official-audio search (LOOK-ORIGINAL), asked only when MusicBrainz has no single answer: none found here.
+    if (u.pathname.endsWith('/search') && / official audio$/i.test(u.searchParams.get('q') || '')) { seen.audio++; return route.fulfill({ json: { items: [] } }); }
     if (u.pathname.endsWith('/search')) {
       seen.search++;
       assert.equal(u.searchParams.get('maxResults'), '3', 'three versions asked for');

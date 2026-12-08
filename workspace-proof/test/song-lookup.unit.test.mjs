@@ -79,7 +79,12 @@ test('LOOK-U6 a provider without a key or unreachable says so; the rest still an
   const noBpm = await L.suggest({ fetch: standIn().fetch, keys: { yt: 'k' }, title: 'Walk Like an Egyptian', artist: 'The Bangles', videoId: 'demoEgypt02' });
   assert.equal(noBpm.fields.bpm.state, 'unavailable'); assert.match(noBpm.fields.bpm.note, /not set up/);
   assert.equal(noBpm.fields.dur.value, '3:24');
-  const off = await L.suggest({ fetch: standIn({ '/ws/2/recording': 'offline' }).fetch, keys: { yt: 'k' }, title: 'Walk Like an Egyptian', artist: 'The Bangles', videoId: 'demoEgypt01' });
+  // MusicBrainz offline, but the official audio is on YouTube: its length (LOOK-ORIGINAL).
+  const oa = await L.suggest({ fetch: standIn({ '/ws/2/recording': 'offline' }).fetch, keys: { yt: 'k' }, title: 'Walk Like an Egyptian', artist: 'The Bangles', videoId: 'demoEgypt01' });
+  assert.deepEqual([oa.fields.dur.state, oa.fields.dur.value, oa.fields.dur.source.name], ['found', '3:24', 'YouTube']);
+  assert.match(oa.fields.dur.note, /official audio on YouTube \(The Bangles\)/);
+  // No official audio either: only the video's runtime.
+  const off = await L.suggest({ fetch: standIn({ '/ws/2/recording': 'offline', '/youtube/v3/search': { items: [] } }).fetch, keys: { yt: 'k' }, title: 'Walk Like an Egyptian', artist: 'The Bangles', videoId: 'demoEgypt01' });
   assert.equal(off.fields.dur.state, 'review', 'only the video\'s runtime: offered, not ticked');
   assert.equal(off.fields.dur.value, '3:31'); assert.match(off.fields.dur.note, /intro or credits/);
   // DUR-VIDEO: only the video's runtime fills a blank length, marked "from video"; the band's own length is kept.
@@ -208,4 +213,35 @@ test('LOOK-U11 well-known songs: studio search and the plain one together; "feat
   let n = 0;
   await assert.rejects(L.findRecording(async () => { n++; return { ok: false, status: 503, json: async () => ({}) }; }, 'X', 'Y', ''), (e) => e.why === 'busy');
   assert.equal(n, 3);
+});
+
+test('LOOK-U12 the official audio settles a song MusicBrainz can\'t: a matching studio version, or its own length; live, other artists and covers left out', async () => {
+  const yt = (items, lens) => ({ '/youtube/v3/search': { items: items.map(([id, title, ch]) => ({ id: { videoId: id }, snippet: { title, channelTitle: ch } })) },
+    '/youtube/v3/videos': { items: Object.entries(lens).map(([id, d]) => ({ id, contentDetails: { duration: d } })) } });
+  const two = { recordings: [
+    { id: 'r1', score: 100, title: 'Harbor Song', length: 245000, 'artist-credit': [{ name: 'Demo Lanterns' }], releases: [{ title: 'Harbor Song', status: 'Official', date: '1979', 'release-group': { 'primary-type': 'Single' } }] },
+    { id: 'r2', score: 100, title: 'Harbor Song', length: 340000, 'artist-credit': [{ name: 'Demo Lanterns' }], releases: [{ title: 'Night Tide', status: 'Official', date: '1981', 'release-group': { 'primary-type': 'Album' } }] }] };
+  // Two studio versions; the Topic track runs 5:41: the album version (within 3 s), credited to MusicBrainz.
+  let s = standIn({ '/ws/2/recording': two, ...yt([['vLive', 'Harbor Song (Live at the Pier)', 'Demo Lanterns - Topic'], ['vTopic', 'Harbor Song', 'Demo Lanterns - Topic']], { vLive: 'PT6M2S', vTopic: 'PT5M41S' }) });
+  let r = await L.suggest({ fetch: s.fetch, keys: { yt: 'k' }, title: 'Harbor Song', artist: 'Demo Lanterns', skipLyrics: true });
+  assert.deepEqual([r.fields.dur.state, r.fields.dur.value, r.fields.dur.source.name], ['found', '5:40', 'MusicBrainz']);
+  assert.match(r.fields.dur.note, /Night Tide \(album, 1981\), the same length as the official audio/);
+  assert.equal(s.seen.filter((u) => u.includes('/youtube/v3/search')).length, 1, 'one search (100 units)');
+  assert.match(s.seen.find((u) => u.includes('/search')), /q=Demo%20Lanterns%20Harbor%20Song%20official%20audio/);
+  assert.deepEqual(new URL(s.seen.find((u) => u.includes('/videos'))).searchParams.get('id'), 'vTopic', 'the live track never measured');
+  // Nothing in MusicBrainz: the label's Official Audio upload; a cover channel and a karaoke track left out.
+  s = standIn({ '/ws/2/recording': { recordings: [] }, ...yt([['vCover', 'Harbor Song (Official Audio)', 'Someone Else Covers'], ['vKar', 'Demo Lanterns - Harbor Song (Karaoke) Official Audio', 'Demo Lanterns'], ['vOff', 'Demo Lanterns - Harbor Song (Official Audio)', 'Demo Records']], { vOff: 'PT4M7S' }) });
+  r = await L.suggest({ fetch: s.fetch, keys: { yt: 'k' }, title: 'Harbor Song', artist: 'Demo Lanterns', skipLyrics: true });
+  assert.deepEqual([r.fields.dur.state, r.fields.dur.value, r.fields.dur.source.url], ['found', '4:07', 'https://www.youtube.com/watch?v=vOff']);
+  // MusicBrainz sure of itself: no search spent.
+  s = standIn();
+  await L.suggest({ fetch: s.fetch, keys: { yt: 'k' }, title: 'Walk Like an Egyptian', artist: 'The Bangles', skipLyrics: true });
+  assert.equal(s.seen.filter((u) => u.includes('/search')).length, 0);
+  // The daily limit: the musician is told; no key: nothing asked.
+  s = standIn({ '/ws/2/recording': { recordings: [] }, '/youtube/v3/search': 403 });
+  r = await L.suggest({ fetch: s.fetch, keys: { yt: 'k' }, title: 'Harbor Song', artist: 'Demo Lanterns', skipLyrics: true });
+  assert.equal(r.fields.dur.state, 'unavailable'); assert.match(r.fields.dur.note, /YouTube daily limit reached/);
+  s = standIn({ '/ws/2/recording': { recordings: [] } });
+  await L.suggest({ fetch: s.fetch, keys: {}, title: 'Harbor Song', artist: 'Demo Lanterns', skipLyrics: true });
+  assert.equal(s.seen.filter((u) => u.includes('googleapis')).length, 0);
 });

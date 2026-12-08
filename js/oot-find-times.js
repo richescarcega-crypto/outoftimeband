@@ -3,7 +3,7 @@
  *
  *   1. Songs with a linked recording: its length, in one request (as before).
  *   2. Songs still without a time (no recording, or the recording has no length): looked up online the same way as
- *      Find details (MusicBrainz's studio recording). One clear match is saved. Several versions are offered as
+ *      Find details (MusicBrainz's studio recording; when it has no single answer, the official audio on YouTube). One clear match is saved. Several versions are offered as
  *      buttons, the earliest and most common first, and the one tapped is saved. Nothing found: Open song / Type time.
  *
  * Every time found is saved on the library song (as before), so the setlist total and every other setlist update.
@@ -83,7 +83,7 @@ function _ootFindMissingTimes(sl){
       draw('busy', 'Looking up ' + r.title + ' online (' + i + ' of ' + todo.length + ')…');
       _ootLkSuggest({ title: r.title, artist: r.artist, skipLyrics: true }).then(function(res){
         var d = res && res.fields && res.fields.dur;
-        if(d && d.state === 'found' && d.value) save(r, d.value, 'from MusicBrainz' + (d.note ? ' · ' + d.note : ''));
+        if(d && d.state === 'found' && d.value) save(r, d.value, d.source && d.source.name === 'YouTube' ? 'from ' + String(d.note || 'YouTube').replace(/^Length of /, '') : 'from MusicBrainz' + (d.note ? ' · ' + d.note : ''));
         else if(d && d.state === 'ambiguous' && d.options && d.options.length){
           r.opts = d.options.map(function(o){ return { len: o.value, release: String(o.label || '').replace(/^[^·]*·\s*/, '') }; }).filter(function(o){ return o.len; });
           if(!r.opts.length) r.opts = null;

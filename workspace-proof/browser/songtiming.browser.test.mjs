@@ -15,7 +15,7 @@
 //
 // Shortcuts a customer can't take (named, per CLAUDE.md): accounts are made in the emulator; YouTube (search, oEmbed,
 // video lengths) is answered by the test (page.route; its search answers 8 a page whatever was asked); MusicBrainz and
-// GetSongBPM are unreachable (the harness blocks outside hosts), so the song lookup finds nothing and the video's runtime is used, sometimes slowly or with an error on purpose; the search key
+// GetSongBPM are unreachable in ST1 (the harness blocks outside hosts), so the song lookup finds nothing there (its official-audio search gets the same fake YouTube answer) and the video's runtime is used, sometimes slowly or with an error on purpose; the search key
 // is injected (addInitScript) as a deploy would configure it; "Listen" is not followed to YouTube — the page is
 // reloaded instead, as Android does when it drops a backgrounded tab. Everything else is tapping and typing.
 
@@ -108,6 +108,8 @@ const setTotal = async (page, setlist, want) => {
   return flat(await page.locator('#sll .slc', { hasText: setlist }).first().innerText());
 };
 const lib = async (B) => Object.values(await listDocs(testEnv, `bands/${B}/library`));
+// The "added" toast can come before the emulator has the write: wait (up to 5 s) until the song is there.
+const libWith = async (B, title) => { for (let i = 0; i < 25; i++) { const L = await lib(B); if (L.some((s) => s.title === title)) return L; await new Promise((r) => setTimeout(r, 200)); } return lib(B); };
 const details = async (B) => listDocs(testEnv, `bands/${B}/songDetails`).catch(() => ({}));
 
 test('ST1 Song timing: picking a recording fills minutes and seconds, it is saved, reopened and counted in the setlist total; Save before the length arrives; a failed lookup with Retry; a typed length kept; Find missing times; Change recording and a reload keep the search', async () => {
@@ -173,7 +175,7 @@ test('ST1 Song timing: picking a recording fills minutes and seconds, it is save
   await page.waitForSelector('#si-find .af-chosen');
   await page.click('#si-save-btn');
   await waitForToast(page, (t) => t.text === 'Harbor Lights added · 4:12');
-  let L = await lib(B);
+  let L = await libWith(B, 'Harbor Lights');
   assert.equal(L.find((s) => s.title === 'Harbor Lights').dur, '4:12', 'saved with its minutes and seconds');
   // Reopened: still 4:12.
   await openSongDetails(page, 'Harbor Lights');
@@ -381,3 +383,79 @@ test('ST2 Find missing times looks up songs with no recording online: one clear 
   await rich.ctx.close();
 });
 
+
+// ST3 (LOOK-ORIGINAL, Rich Dec 8): the official audio on YouTube settles what MusicBrainz can't. Same setlist as ST2,
+// now with the band's YouTube key: Harbor Song's two studio versions are settled by the artist's "- Topic" track (5:41 →
+// the 5:40 album version), Paper Kite (not in MusicBrainz) takes its label's "Official Audio" length, and Unknown Tune,
+// whose only official track is live, still needs a time. Lantern Waltz, clear in MusicBrainz, spends no search.
+// Shortcuts (named): as ST2, plus YouTube answered by the test (page.route) and the key injected (addInitScript).
+const YT_AUDIO = {
+  'harbor song': [['St3HarborLv', 'Harbor Song (Live at the Pier)', 'The Fictionals - Topic', 'PT6M2S'], ['St3HarborTp', 'Harbor Song', 'The Fictionals - Topic', 'PT5M41S']],
+  'paper kite': [['St3KiteCovr', 'Paper Kite (Official Audio)', 'Someone Else Sings', 'PT3M30S'], ['St3KiteOffl', 'The Fictionals - Paper Kite (Official Audio)', 'Fictional Records', 'PT3M58S']],
+  'unknown tune': [['St3UnknLive', 'Unknown Tune (Live)', 'The Fictionals - Topic', 'PT4M44S']],
+};
+test('ST3 Find missing times: the official audio on YouTube picks the version or gives the length; a live-only song still needs a time', async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const rich = await J.phone('ST3-rich', [], null, CTX);
+  const page = rich.page;
+  await rich.ctx.addInitScript(() => { window.OOT_YT_SEARCH_KEY = 'test-key'; });
+  await page.route('https://musicbrainz.org/ws/2/**', (route) => {
+    const u = new URL(route.request().url());
+    if (!/\/recording$/.test(u.pathname)) return route.fulfill({ json: { relations: [] } });
+    const q = (u.searchParams.get('query') || '').toLowerCase();
+    const k = Object.keys(MB_SONGS).find((t) => q.includes('"' + t + '"'));
+    route.fulfill({ json: { recordings: k ? MB_SONGS[k] : [] } });
+  });
+  const searches = [];
+  await page.route('https://www.googleapis.com/youtube/v3/search**', (route) => {
+    const q = (new URL(route.request().url()).searchParams.get('q') || '').toLowerCase();
+    searches.push(q);
+    const k = Object.keys(YT_AUDIO).find((t) => q.includes(t));
+    route.fulfill({ json: { items: (YT_AUDIO[k] || []).map(([id, title, ch]) => ({ id: { videoId: id }, snippet: { title, channelTitle: ch } })) } });
+  });
+  await page.route('https://www.googleapis.com/youtube/v3/videos**', (route) => {
+    const ids = (new URL(route.request().url()).searchParams.get('id') || '').split(',');
+    const all = Object.values(YT_AUDIO).flat();
+    route.fulfill({ json: { items: ids.map((id) => all.find((v) => v[0] === id)).filter(Boolean).map((v) => ({ id: v[0], contentDetails: { duration: v[3] } })) } });
+  });
+  await J.startBand(rich, 'Rich', 'rich3@example.test', BAND);
+  page.on('dialog', (d) => d.dismiss().catch(() => {}));
+  const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
+  const titles = ['Lantern Waltz', 'Harbor Song', 'Paper Kite', 'Unknown Tune'];
+  for (const t of titles) {
+    await addSongOpen(page);
+    await page.fill('#si-title-edit', t); await page.fill('#si-artist-edit', 'The Fictionals');
+    await page.click('#si-save-btn');
+    await waitForToast(page, (x) => x.text.startsWith(t + ' added'));
+  }
+  const g = plus(6);
+  await J.addGig(page, { months: monthsFrom(g), day: g.getDate(), name: 'Kite Night', venue: 'The Test Venue', settime: '8:00' });
+  await J.openTab(page, 'sets', '#sll');
+  await page.locator('#sll .oot-needsl .nsl-row', { hasText: 'Kite Night' }).locator('.nsl-add').click();
+  await page.waitForSelector('#r636-setlist-gig');
+  await page.fill('#r636-setlist-name', 'Kite set');
+  await page.click('#r636-create-save');
+  await waitForToast(page, (t) => t.text === 'Linked setlist created');
+  await page.waitForSelector('.setlist-edit-x-r886', { state: 'visible', timeout: 10000 });
+  await page.click('.setlist-edit-x-r886');
+  for (const t of titles) await addToSetlist(page, t, 'Kite set');
+  await setTotal(page, 'Kite set', '4 songs · lengths needed');
+  const before = searches.length;
+  await page.locator('#sll .slc', { hasText: 'Kite set' }).first().click();
+  await page.click('.setlist-expanded-panel .sl-findtimes');
+  await page.waitForSelector('#oot-findtimes .ft-left', { timeout: 30000 });
+  assert.equal(flat(await page.innerText('#oot-findtimes .ft-sum')), "Found 3 of 4 from the songs' recordings and online and saved them. 1 still needs a time.");
+  const found = flat(await page.innerText('#oot-findtimes .ft-group'));
+  assert.match(found, /Harbor Song from MusicBrainz · Studio recording on Long Nights \(album, 1981\), the same length as the official audio on YouTube 5:40/);
+  assert.match(found, /Paper Kite from the official audio on YouTube \(Fictional Records\) 3:58/);
+  assert.match(flat(await page.innerText('#oot-findtimes .ft-left')), /^Unknown Tune no recording linked; No studio recording/);
+  assert.equal(await page.locator('#oot-findtimes .ft-choose').count(), 0, 'nothing left to choose');
+  assert.deepEqual(searches.slice(before).sort(), ['the fictionals harbor song official audio', 'the fictionals paper kite official audio', 'the fictionals unknown tune official audio'], 'one search per unsettled song; none for Lantern Waltz');
+  await shot(page, 'st3-official-audio');
+  await page.click('#oot-findtimes .ft-close');
+  await setTotal(page, 'Kite set', '4 songs · 12:59 known · 1 untimed');   // 3:21 + 5:40 + 3:58
+  const L2 = await lib(B), det = await details(B);
+  const dur = (t) => { const s = L2.find((x) => x.title === t); return s.dur || (det[s.id] || {}).dur || ''; };
+  assert.deepEqual(titles.map(dur), ['3:21', '5:40', '3:58', ''], 'saved on the songs');
+  await rich.ctx.close();
+});

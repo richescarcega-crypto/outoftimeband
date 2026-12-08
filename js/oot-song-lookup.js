@@ -120,6 +120,31 @@
     if (rt) { var near = groups.filter(function (g) { return Math.abs(g[0].len - rt) <= 6; }); if (near.length === 1) return { state: 'found', rec: near[0][0], note: 'Studio recording on ' + opt(near[0]).release + ', the same length as the chosen video' }; }
     return { state: 'ambiguous', options: groups.slice(0, 4).map(opt) };
   }
+  // ── 2b. The official audio on YouTube (LOOK-ORIGINAL, Rich Dec 8): the label's "Official Audio" upload or the artist's
+  // auto-generated "- Topic" track is the studio recording itself, so its length is the one a setlist wants. Used only
+  // when MusicBrainz has no single answer: a search costs 100 of the key's 10,000 daily units (about 100 songs a day).
+  /** -> { len: 'm:ss', videoId, channel, videoTitle } | null. Rejects { why } like the other YouTube calls. */
+  function officialAudio(fetchFn, key, title, artist) {
+    if (!key) return Promise.reject({ why: 'nokey' });
+    var t = norm(title), a = norm(artist);
+    if (!t) return Promise.resolve(null);
+    return getJson(fetchFn, YT + 'search?part=snippet&type=video&videoCategoryId=10&maxResults=5&q=' + encodeURIComponent((artist ? artist + ' ' : '') + title + ' official audio') + '&key=' + encodeURIComponent(key)).then(function (j) {
+      var c = ((j && j.items) || []).filter(function (it) { return it && it.id && it.id.videoId; }).map(function (it) {
+        var sn = it.snippet || {}, vt = decode(sn.title), ch = decode(sn.channelTitle);
+        return { videoId: it.id.videoId, videoTitle: vt, channel: ch, topic: /\s-\sTopic$/.test(ch), official: /official\s+audio/i.test(vt) };
+      }).filter(function (v) {
+        var nt = norm(v.videoTitle), raw = function (x) { return str(x).toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim(); }, rest = (' ' + raw(v.videoTitle) + ' ').replace(' ' + raw(title) + ' ', ' ').replace(' ' + raw(artist) + ' ', ' ');   // "(Live at …)" counts; a band called Live doesn't
+        return (v.topic || v.official) && (' ' + nt + ' ').indexOf(' ' + t + ' ') >= 0 && !NOT_STUDIO.test(rest)
+          && (a ? (norm(v.channel) + ' ' + nt).indexOf(a) >= 0 : v.topic);
+      }).sort(function (x, y) { return (y.topic ? 1 : 0) - (x.topic ? 1 : 0); });
+      if (!c.length) return null;
+      return runtimes(fetchFn, key, c.map(function (v) { return v.videoId; })).then(function (m) {
+        var hit = c.find(function (v) { var s = secs(m[v.videoId]); return s >= 45 && s <= 900; });
+        return hit ? Object.assign(hit, { len: m[hit.videoId] }) : null;
+      });
+    });
+  }
+
   // Well-known songs have hundreds of recordings (compilations, live, DJ mixes), so the plain search's first 25 can miss
   // the studio one. Ask for official studio albums, singles and EPs first; then the plain search (100), together.
   var STUDIO_Q = ' AND status:official AND (primarytype:album OR primarytype:single OR primarytype:ep) AND NOT secondarytype:*';
@@ -214,6 +239,16 @@
             ? { state: 'review', value: runtime, source: out.runtime.source, note: 'From the video; it may include an intro or credits you don\'t play. ' + r.note + '.' }
             : { state: 'unavailable', value: '', source: { name: 'MusicBrainz', url: '' }, note: r.note };
         }
+        // MusicBrainz without one answer: the official audio on YouTube settles it (a matching studio version, or its own length).
+        var oa = (r.state === 'found' || !title || !(o.keys && o.keys.yt)) ? Promise.resolve() : officialAudio(f, o.keys.yt, title, artist).then(function (v) {
+          if (!v) return;
+          var src = { name: 'YouTube', url: watchUrl(v.videoId) }, by = v.topic ? v.channel.replace(/\s-\sTopic$/, '') : v.channel;
+          var opt = r.state === 'ambiguous' && r.options.find(function (x) { return Math.abs(secs(x.len) - secs(v.len)) <= 3; });
+          out.fields.dur = opt
+            ? { state: 'found', value: opt.len, source: mbSrc(opt.rec), note: 'Studio recording on ' + opt.release + ', the same length as the official audio on YouTube' }
+            : { state: 'found', value: v.len, source: src, note: 'Length of the official audio on YouTube (' + by + ')' };
+        }, function (e) { if (out.fields.dur && out.fields.dur.state === 'unavailable' && e && e.why === 'limit') out.fields.dur.note += '; YouTube ' + WHY.limit; });
+        return oa.then(function () {
         var named = out.fields.title ? out.fields.title.value : title, by = out.fields.artist ? out.fields.artist.value : artist;
         var lyr = o.skipLyrics ? Promise.resolve(null) : r.state === 'found'
           ? findLyricsPages(f, r.rec.id).then(function (pages) { return lyricsField(pages, r.rec.id); }, function (e) { return { state: 'unavailable', value: '', source: { name: 'MusicBrainz', url: '' }, note: 'MusicBrainz ' + (WHY[e && e.why] || WHY.fail) }; })
@@ -234,6 +269,7 @@
           if (x[0]) out.fields.lyrics = x[0];
           out.fields.bpm = x[1];
           return out;
+        });
         });
       });
     });
@@ -289,7 +325,7 @@
   }
 
   return { FIELDS: FIELDS, LABEL: LABEL, BPM_CREDIT: BPM_CREDIT, norm: norm, secs: secs, mmss: mmss, isoDur: isoDur, watchUrl: watchUrl,
-    searchVersions: searchVersions, runtimes: runtimes, pickRecording: pickRecording, findRecording: findRecording, findLyrics: findLyrics, findLyricsPages: findLyricsPages, lyricsField: lyricsField,
+    searchVersions: searchVersions, runtimes: runtimes, officialAudio: officialAudio, pickRecording: pickRecording, findRecording: findRecording, findLyrics: findLyrics, findLyricsPages: findLyricsPages, lyricsField: lyricsField,
     pickBpm: pickBpm, findBpm: findBpm, findGenius: findGenius, suggest: suggest, propose: propose, clearRows: clearRows, apply: apply, status: status, ytId: ytId,
     /** Tests: the MusicBrainz pace in ms (the app keeps 1100). */ _pace: function (ms) { mbNext = 0; mbGap = ms; } };
 });
