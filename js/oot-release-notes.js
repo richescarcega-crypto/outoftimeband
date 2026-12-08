@@ -18,7 +18,8 @@
 
   var RELEASES = [
     { date: 'unreleased', notes: [
-      'Home: the logo and band photo are larger, with less blue between them and the Next rehearsal / Next gig boxes.'
+      'Home: the logo and band photo are larger, with less blue between them and the Next rehearsal / Next gig boxes.',
+      'Opening the app no longer flashes an old message at the top; only messages that arrive while the app is open pop up.'
     ] },
     { date: '2026-12-08-2', notes: [
       'Song lengths for well-known songs: Find looks for the original studio version and checks it against the official audio on YouTube, so most songs fill in by themselves. When there are several versions, pick the one you play.',

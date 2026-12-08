@@ -29373,7 +29373,16 @@ function _ootListenBandCalendar(){
 }
 var _msgsHasInit = false;
 var _knownMsgIds = {};
+var _msgsListenAt = 0;
+// CHAT-OPEN-BANNER: only news pops up. Never a message from a thread's first load (old history), nor one sent before
+// this listener started (5 s clock allowance); a message still waiting for its server time arrived just now.
+function _ootMsgIsNews(m){
+  try { if(_ootIsBandMode() && _ootChatStore().isFirstLoad(m.id)) return false; } catch(e){}
+  var ts = m && m.ts, ms = !ts ? NaN : (typeof ts.toMillis === 'function' ? ts.toMillis() : (typeof ts.seconds === 'number' ? ts.seconds * 1000 : (ts instanceof Date ? ts.getTime() : NaN)));
+  return !(ms < _msgsListenAt - 5000);
+}
 function listenMsgs(){
+  _msgsListenAt = Date.now();
   // Private-band mode: band chat + this member's DMs from the chat store only.
   if(_ootIsBandMode()){ _ootListenBandChat(); return; }
   db.collection('messages').orderBy('ts').limitToLast(100).onSnapshot(function(snap){
@@ -29431,6 +29440,7 @@ function _ootApplyMsgRows(rows){
       }
       newMsgs.forEach(function(m){
         if(m.who === ME) return; // don't banner my own messages
+        if(!_ootMsgIsNews(m)) return; // old history (CHAT-OPEN-BANNER)
         // For DMs, only show if I'm the recipient
         if(m.to && m.to !== 'band' && String(m.to) !== String(ME)) return;
         // Don't banner if the user is currently looking at this exact thread

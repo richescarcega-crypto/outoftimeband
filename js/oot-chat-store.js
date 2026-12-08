@@ -13,6 +13,11 @@
  * be active roster members. The store never references the shared chat collections,
  * and it listens only to DM threads that include the signed-in member.
  * Messages keep r968's shape: Object.assign({id: docId}, data) with who/to/txt/ts/...
+ *
+ * Opening the app (CHECKLIST CHAT-OPEN-BANNER): the store is 'ready' only once the roster, band chat and every DM
+ * thread known then have delivered their first snapshot (or DM_WAIT_MS has passed, so one slow thread can't hold
+ * chat back). Every message that came in a thread's first snapshot — including threads that open later (a new
+ * bandmate, a slow thread) — is history: isFirstLoad(id) says so, and the app never pops a banner for it.
  */
 (function (root, factory) {
   var api = factory();
@@ -65,7 +70,9 @@
   // Message fields a client may send (rules use the same list).
   var MESSAGE_FIELDS = ['who', 'to', 'txt', 'ts', 'time', 'day', 'notificationId', 'shareType', 'exportFilename', 'image', 'imageKind', 'seenBy'];
 
-  function createBandStore(bandId, getSession, access, FieldValue) {
+  var DM_WAIT_MS = 6000;
+
+  function createBandStore(bandId, getSession, access, FieldValue, dmWaitMs) {
     var session = null;
     var disposed = false;
     var listeners = [];
@@ -74,7 +81,9 @@
     var rosterLoaded = false;
     var bandMsgs = null;         // array or null until loaded
     var bandRx = {};
-    var dm = {};                 // pairId -> { msgs: [], rx: {}, unsubs: [] }
+    var dm = {};                 // pairId -> { msgs: [], rx: {}, unsubs: [], loaded }
+    var firstLoad = {};          // message id -> true: it arrived in its thread's first snapshot (history, not news)
+    var dmWaitOver = false, dmWaitTimer = null;
     var pathById = {};           // message id -> { msg: path, rx: path }
     var unsubs = [];
     var state = 'loading';
@@ -90,10 +99,14 @@
       lastError = err;
       notify();
     }
+    function dmLoaded() {
+      return dmWaitOver || Object.keys(dm).every(function (pid) { return dm[pid].loaded; });
+    }
     function maybeReady() {
-      if (rosterLoaded && bandMsgs !== null) { state = 'ready'; lastError = null; }
+      if (rosterLoaded && bandMsgs !== null && (state === 'ready' || dmLoaded())) { state = 'ready'; lastError = null; }
       notify();
     }
+    function markFirst(rows) { rows.forEach(function (r) { firstLoad[r.id] = true; }); }
     function rowsFrom(qs, msgPath, rxPath) {
       var rows = [];
       qs.forEach(function (doc) {
@@ -116,15 +129,16 @@
       });
       Object.keys(want).forEach(function (pid) {
         if (dm[pid]) return;
-        var entry = { msgs: [], rx: {}, unsubs: [] };
+        var entry = { msgs: [], rx: {}, unsubs: [], loaded: false };
         dm[pid] = entry;
         var mPath = access.paths.dmMessages(bandId, pid);
         var rPath = access.paths.dmReactions(bandId, pid);
         entry.unsubs.push(session.db.collection(mPath).orderBy('ts').limitToLast(100).onSnapshot(function (qs) {
           if (disposed || dm[pid] !== entry) return;
           entry.msgs = rowsFrom(qs, mPath, rPath);
-          notify();
-        }, function (err) { fail(chatError('read-failed', 'Could not load direct messages', err)); }));
+          if (!entry.loaded) { entry.loaded = true; markFirst(entry.msgs); }
+          maybeReady();
+        }, function (err) { entry.loaded = true; fail(chatError('read-failed', 'Could not load direct messages', err)); }));
         entry.unsubs.push(session.db.collection(rPath).onSnapshot(function (qs) {
           if (disposed || dm[pid] !== entry) return;
           var map = {};
@@ -155,13 +169,17 @@
         former = gone;
         next.sort(function (a, b) { return (a.order - b.order) || a.name.localeCompare(b.name) || (a.id < b.id ? -1 : 1); });
         roster = next;
+        if (!rosterLoaded) dmWaitTimer = setTimeout(function () { dmWaitOver = true; if (!disposed) maybeReady(); }, dmWaitMs);
+        if (dmWaitTimer && dmWaitTimer.unref) dmWaitTimer.unref();
         rosterLoaded = true;
         syncDmThreads();
         maybeReady();
       }, function (err) { fail(chatError('read-failed', 'Could not load the band roster', err)); }));
       unsubs.push(s.db.collection(mPath).orderBy('ts').limitToLast(100).onSnapshot(function (qs) {
         if (disposed) return;
+        var first = bandMsgs === null;
         bandMsgs = rowsFrom(qs, mPath, rPath);
+        if (first) markFirst(bandMsgs);
         maybeReady();
       }, function (err) { fail(chatError('read-failed', 'Could not load band chat', err)); }));
       unsubs.push(s.db.collection(rPath).onSnapshot(function (qs) {
@@ -193,6 +211,8 @@
         return mine ? mine.name : (session.displayName || session.memberId);
       },
       roster: function () { return roster.slice(); },
+      /** True for a message that came with its thread's first load (old history): never a banner. */
+      isFirstLoad: function (id) { return firstLoad[String(id)] === true; },
       formerRoster: function () { return former.slice(); },
       messages: function () {
         var all = (bandMsgs || []).slice();
@@ -244,6 +264,7 @@
       dispose: function () {
         disposed = true;
         listeners = [];
+        if (dmWaitTimer) clearTimeout(dmWaitTimer);
         unsubs.forEach(function (u) { try { u(); } catch (e) {} });
         unsubs = [];
         Object.keys(dm).forEach(function (pid) { dm[pid].unsubs.forEach(function (u) { try { u(); } catch (e) {} }); });
@@ -274,13 +295,14 @@
     try { resolved = resolveMode(opts.config); } catch (err) { return createFailedStore(err); }
     if (resolved.mode === 'legacy') return createLegacyStore();
     if (!opts.bandAccess || !opts.FieldValue) return createFailedStore(chatError('no-band-access', 'Band access is not available'));
-    return createBandStore(resolved.bandId, opts.getSession, opts.bandAccess, opts.FieldValue);
+    return createBandStore(resolved.bandId, opts.getSession, opts.bandAccess, opts.FieldValue, typeof opts.dmWaitMs === 'number' ? opts.dmWaitMs : DM_WAIT_MS);
   }
 
   return {
     resolveMode: resolveMode,
     create: create,
     memberFromRoster: memberFromRoster,
+    DM_WAIT_MS: DM_WAIT_MS,
     MESSAGE_FIELDS: MESSAGE_FIELDS.slice()
   };
 });
