@@ -3082,3 +3082,16 @@ Rich's protection plan before inviting outside bands. The security findings, the
   - *Fix (test only, no app change):* MIG3 checks that r968's full width shows, and that any height trimmed by the shorter panel is trimmed evenly, top and bottom. It then compares only the part that's visible, with the same 14-point limit. MIG5, MIG5b and MIG8 now fail at once with "MIG3 did not finish… this failure follows from it" instead of a misleading assertion. They still fail, never skip. ChatGPT's 2199d0e (Home reminders clock) was kept.
   - *Proof:* the 3 failures reproduced locally at 2e6e5af. After the fix: MIG1–3, then +MIG5, then +MIG5b passed, and the whole file passed three times in a row. A negative control showed the visible part scores 12.2, while a 10 % shift scores 29.5–32.1. With MIG3 forced to fail, MIG5, MIG5b and MIG8 each named MIG3. Then the full suite in CI.
   - *Prevention:* `npm run test:browser:some` runs one file, a group (`--group home`) or a named test in a minute or two. CI now lists each failed browser test, with its error and line, at the top of the run page. See [TESTING.md](TESTING.md).
+
+## Phones aren't told about band-app releases (2026-12-08)
+
+- [ ] **UPD-1 The green "A fresh update is ready" banner did not appear for the Dec 8 release, and will not appear for later ones.**
+  - **Cause:** the banner fires only when the published `WHATS_NEW_VERSION` differs from the one the phone is running. Band-app releases deliberately leave it unchanged (`index.html`, comment above `OOT_APP_BUILD`), and the release step doesn't bump `OOT_APP_BUILD` either (still `band-2026-12-04.1`). Home ⋮ → Build Version shows the same marker, so it also reports "running the currently deployed build" on a phone that's behind.
+  - **Who gets stuck:** a bandmate whose app stays open in memory keeps the previous build, with no prompt, until the app is fully closed and reopened. Opening an invitation link isn't affected, because it loads a fresh page.
+  - **Workaround today:** Home ⋮ → Build Version → Update to Latest Version always forces a full refresh.
+  - **Fix:** compare a band-build marker in the update check and in Build Version. Bump it at every staging and live publish (in the release prepare step), with a CI guard that fails when app files change but the marker doesn't. Bump `WHATS_NEW_VERSION` once as well, so phones still running the old update check get the banner.
+  - **Proof:**
+    - A browser test runs build A, publishes build B to the local test server, and shows the banner appears and that tapping it loads B.
+    - The original-app What's New modal does not pop for band-mode users after the bump.
+    - Staging check on Rich's phone.
+  - Live publish needs Rich's approval.
