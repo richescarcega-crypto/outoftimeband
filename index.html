@@ -1566,8 +1566,8 @@ body.light.oot-band-mode .oot-secondary-heading{background:#e6edf9;color:#334d75
 /* Rich, Dec 8: Chat (band chat | direct messages) and Mates (members | contacts) are separated by the original app's
    gold line, not a labelled box. The words stay for screen readers. */
 .oot-vh{position:absolute !important;width:1px !important;height:1px !important;overflow:hidden !important;clip:rect(0 0 0 0) !important;white-space:nowrap !important;}
-body.oot-band-mode .oot-gold-word{display:flex;align-items:center;gap:12px;margin:18px 8px !important;padding:0 !important;border:0 !important;background:none !important;box-shadow:none !important;}body.oot-band-mode .oot-gold-word i{flex:1;height:5px;border-radius:9px;background:linear-gradient(90deg,transparent,#f5c518);box-shadow:0 0 8px rgba(245,197,24,.35);}body.oot-band-mode .oot-gold-word i:last-child{background:linear-gradient(90deg,#f5c518,transparent);}body.oot-band-mode .oot-gold-word b{font-family:'Russo One',sans-serif;font-weight:400;color:#f5c518;font-size:15px;letter-spacing:2.5px;text-transform:uppercase;white-space:nowrap;}
-body.light.oot-band-mode .oot-gold-word i{background:linear-gradient(90deg,transparent,#d4a017);box-shadow:none;}body.light.oot-band-mode .oot-gold-word i:last-child{background:linear-gradient(90deg,#d4a017,transparent);}body.light.oot-band-mode .oot-gold-word b{color:#8a6200;}
+body.oot-band-mode .oot-gold-word{display:flex;align-items:center;gap:12px;margin:18px 8px !important;padding:0 !important;border:0 !important;background:none !important;box-shadow:none !important;}body.oot-band-mode .oot-gold-word i{flex:1;height:5px;border-radius:9px;background:linear-gradient(90deg,transparent,#f5c518);box-shadow:0 0 8px rgba(245,197,24,.35);}body.oot-band-mode .oot-gold-word i:last-child{background:linear-gradient(90deg,#f5c518,transparent);}body.oot-band-mode .oot-gold-word b{padding:3px 14px;border-radius:999px;background:#0b1a33;border:1px solid rgba(245,197,24,.55);font-family:'Russo One',sans-serif;font-weight:400;color:#f5c518;font-size:15px;letter-spacing:2.5px;text-transform:uppercase;white-space:nowrap;}
+body.light.oot-band-mode .oot-gold-word i{background:linear-gradient(90deg,transparent,#d4a017);box-shadow:none;}body.light.oot-band-mode .oot-gold-word i:last-child{background:linear-gradient(90deg,#d4a017,transparent);}body.light.oot-band-mode .oot-gold-word b{color:#8a6200;background:#fff8df;border-color:#d4a017;}
 .oot-secondary-heading svg{width:15px;height:15px;flex:none;}
 #songs-hero-actions{position:absolute;top:14px;right:14px;display:flex;align-items:center;gap:8px;z-index:2;}
 #songs-hero-actions button{
@@ -19654,6 +19654,9 @@ body.oot-band-mode #sc-cal .proposals-head{display:none !important;}
 /* Rich, Dec 8: yellow on yellow was hard to read. The note is a calm blue box with white words and a clock; the
    button is solid gold with dark words. No yellow outlines. */
 .setlist-expanded-panel .sl-findtimes-bar{padding:8px 8px 8px 12px;background:#123266;border:1px solid rgba(74,158,255,.55);color:#f3f7ff;font-size:13px;font-weight:600;}
+/* Rich, Dec 8 (Setlists 3): cards like Agenda B. A slim strip (drawn from data-strip/data-when, so the card's own text is unchanged): gold for the next gig, blue for later gigs, grey for drafts, dim for past; the gig line moves into the strip. */
+body.oot-band-mode #sll .slc[data-strip]{position:relative;padding:44px 14px 12px 14px !important;border:1px solid rgba(255,255,255,.12) !important;border-radius:14px !important;background:linear-gradient(135deg,rgba(14,28,52,.97),rgba(8,18,37,.97)) !important;overflow:hidden;margin-bottom:12px !important;}body.oot-band-mode #sll .slc[data-strip]::before{content:attr(data-strip);position:absolute;left:0;right:0;top:0;padding:5px 90px 5px 12px;font:900 14.5px/1.35 system-ui,-apple-system,Roboto,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#56657f;color:#fff;}body.oot-band-mode #sll .slc[data-strip]::after{content:attr(data-when);position:absolute;right:12px;top:5px;font:900 14px/1.35 system-ui,-apple-system,Roboto,sans-serif;color:inherit;}body.oot-band-mode #sll .slc.sl-k-next::before{background:#f5c518;color:#0b1a33;}body.oot-band-mode #sll .slc.sl-k-next::after{color:#0b1a33;}body.oot-band-mode #sll .slc.sl-k-later::before{background:#4a9eff;color:#06142b;}body.oot-band-mode #sll .slc.sl-k-later::after{color:#06142b;}body.oot-band-mode #sll .slc.sl-k-past::before{background:#33415c;color:#d6e2f5;}body.oot-band-mode #sll .slc.sl-k-past::after{color:#d6e2f5;}body.oot-band-mode #sll .slc.sl-k-past{opacity:.9;}body.oot-band-mode #sll .slc[data-strip]::after{z-index:1;}body.oot-band-mode #sll .slc[data-strip] .setlist-title-logo{display:none !important;}body.oot-band-mode #sll .slc[data-strip] .sl-gig-line,body.oot-band-mode #sll .slc[data-strip] .sl-nogig{position:absolute !important;width:1px !important;height:1px !important;overflow:hidden !important;clip:rect(0 0 0 0) !important;margin:0 !important;}body.oot-band-mode #sll .slc[data-strip] > div > div:first-child{font-size:19px !important;margin-bottom:3px !important;}body.oot-band-mode #sll .slc[data-strip] .sl-time{font-size:14px;color:#cfe2ff;}
+body.oot-band-mode #sll .sl-past-toggle{display:block;margin:16px auto 14px;padding:11px 22px;min-height:46px;border-radius:999px;border:2px solid #f5c518;background:transparent;color:#f5c518;font-weight:800;font-size:16px;cursor:pointer;}body.light.oot-band-mode #sll .slc[data-strip]{background:#fff !important;border-color:#d0daf0 !important;}body.light.oot-band-mode #sll .slc[data-strip] .sl-time{color:#33476b;}body.light.oot-band-mode #sll .slc.sl-k-later::before{background:#2f7fe0;color:#fff;}body.light.oot-band-mode #sll .slc.sl-k-later::after{color:#fff;}body.light.oot-band-mode #sll .sl-past-toggle{color:#8a6200;border-color:#d4a017;}
 .setlist-expanded-panel .sl-findtimes-bar>span::before{content:'\23F1\FE0E';display:inline-block;margin-right:7px;color:#8cc4ff;font-weight:400;}
 .setlist-expanded-panel .sl-findtimes{border:0;background:#f5c518;color:#0d2050;font-weight:400;box-shadow:0 2px 8px rgba(0,0,0,.25);}
 .song-row-duration{flex:0 0 auto;margin-inline:4px;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;color:#e8f0ff;}
@@ -19964,7 +19967,7 @@ body.light #cal-agenda .ag-t{color:#8a6200;}
 body.light #cal-agenda .ag-k-rehearsal .ag-t{color:#1a56b0;}
 body.light #cal-agenda .ag-day{border-color:#d0daf0;}
 /* Rich, Dec 8 (Agenda B): each date is a card with a slim colour strip (key icon + date), gold for gigs, blue for rehearsals; bigger, roomier rows underneath. */
-body.oot-band-mode #cal-agenda .ag-day{margin:0 0 12px;border-radius:14px;overflow:hidden;background:linear-gradient(135deg,rgba(14,28,52,.97),rgba(8,18,37,.97));border:1px solid rgba(255,255,255,.12);box-shadow:0 6px 14px rgba(0,0,0,.22);}body.oot-band-mode #cal-agenda .ag-dhead{position:static;align-items:center;min-height:0;padding:4px 12px;border:0;border-radius:0;background:#3a4f73;color:#fff;backdrop-filter:none;-webkit-backdrop-filter:none;}body.oot-band-mode #cal-agenda .ag-dhead b{display:inline-flex;align-items:center;gap:7px;font-size:15px;font-weight:900;letter-spacing:.2px;}body.oot-band-mode #cal-agenda .ag-dhead .ag-ico{font-size:17px;line-height:1;}body.oot-band-mode #cal-agenda .ag-dhead .ag-rel{font-size:13px;font-weight:700;opacity:.9;}body.oot-band-mode #cal-agenda .ag-dhead.ag-gig{background:#f5c518;color:#0b1a33;}body.oot-band-mode #cal-agenda .ag-dhead.ag-rehearsal{background:#4a9eff;color:#06142b;}body.oot-band-mode #cal-agenda .ag-dhead.ag-blackout{background:#ff6b7a;color:#2a0509;}
+body.oot-band-mode #cal-agenda .ag-day{margin:0 0 12px;border-radius:14px;overflow:hidden;background:linear-gradient(135deg,rgba(14,28,52,.97),rgba(8,18,37,.97));border:1px solid rgba(255,255,255,.12);box-shadow:0 6px 14px rgba(0,0,0,.22);}body.oot-band-mode #cal-agenda .ag-dhead{position:static;align-items:center;min-height:0;padding:4px 12px;border:0;border-radius:0;background:#3a4f73;color:#fff;backdrop-filter:none;-webkit-backdrop-filter:none;}body.oot-band-mode #cal-agenda .ag-dhead b{display:inline-flex;align-items:center;gap:7px;font-size:15px;font-weight:900;letter-spacing:.2px;}body.oot-band-mode #cal-agenda .ag-dhead.ag-gig b::before{content:"\1F39F\FE0F";font-size:17px;line-height:1;}body.oot-band-mode #cal-agenda .ag-dhead.ag-rehearsal b::before{content:"\1F3A4";font-size:17px;line-height:1;}body.oot-band-mode #cal-agenda .ag-dhead .ag-rel{font-size:13px;font-weight:700;opacity:.9;}body.oot-band-mode #cal-agenda .ag-dhead.ag-gig{background:#f5c518;color:#0b1a33;}body.oot-band-mode #cal-agenda .ag-dhead.ag-rehearsal{background:#4a9eff;color:#06142b;}body.oot-band-mode #cal-agenda .ag-dhead.ag-blackout{background:#ff6b7a;color:#2a0509;}
 body.oot-band-mode #cal-agenda .ag-dhead.ag-personal{background:#b9a3ff;color:#1a0f3a;}body.oot-band-mode #cal-agenda .ag-dhead[data-today] .ag-rel{color:inherit;text-decoration:underline;text-underline-offset:3px;}body.oot-band-mode #cal-agenda .ag-row{min-height:58px;padding:10px 12px;grid-template-columns:5.4em minmax(0,1fr) auto;}body.oot-band-mode #cal-agenda .ag-t b{font-size:16px;}body.oot-band-mode #cal-agenda .ag-t small{font-size:12.5px;}body.oot-band-mode #cal-agenda .ag-n b{font-size:17.5px;}body.oot-band-mode #cal-agenda .ag-type{font-size:13px;font-weight:700;}body.light.oot-band-mode #cal-agenda .ag-day{background:#fff;border-color:#d0daf0;box-shadow:0 4px 12px rgba(20,40,80,.10);}body.light.oot-band-mode #cal-agenda .ag-dhead.ag-gig{background:#f5c518;color:#1d1400;}body.light.oot-band-mode #cal-agenda .ag-dhead.ag-rehearsal{background:#2f7fe0;color:#fff;}
 
 /* Home twin pills (private bands): one row, blue rehearsal left, gold gig right; two rows when text is large. */
@@ -21103,7 +21106,7 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
 <script src="js/oot-rehearsal.js"></script>
 <script src="js/oot-band-access.js"></script>
 <script src="js/oot-setlist-store.js"></script>
-<script src="js/oot-gig-store.js"></script>
+<script src="js/oot-gig-store.js"></script><script src="js/oot-setlist-plan.js"></script>
 <script src="js/oot-song-store.js"></script>
 <script src="js/oot-suggestions.js"></script>
 <script src="js/oot-song-lookup.js"></script>
@@ -40624,7 +40627,7 @@ function _ootRenderAgenda(opts){
       var p = g.date.split('-'), dt = new Date(+p[0], +p[1] - 1, +p[2]);
       var lead = g.rows.some(function(r){ return r.kind === 'gig' && !r.canceled; }) ? 'gig' : (g.rows.some(function(r){ return r.kind === 'rehearsal'; }) ? 'rehearsal' : g.rows[0].kind);
       // One header per date (weekday, date, how far away), then one short row per event: time · name · type.
-      return '<div class="ag-day" data-date="' + g.date + '"><div class="ag-dhead ag-' + lead + '"' + (g.date === _ootTodayIso() ? ' data-today="1"' : '') + (g.date === _ootCalSelDate ? ' data-sel="1"' : '') + '><b>' + (OOT_KIND_ICON[lead] ? '<span class="ag-ico" aria-hidden="true">' + OOT_KIND_ICON[lead] + '</span>' : '') + _ootE(dt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })) + '</b><span class="ag-rel">' + _ootE(_ootAgendaRel(g.date)) + '</span></div><div class="ag-rows">' +
+      return '<div class="ag-day" data-date="' + g.date + '"><div class="ag-dhead ag-' + lead + '"' + (g.date === _ootTodayIso() ? ' data-today="1"' : '') + (g.date === _ootCalSelDate ? ' data-sel="1"' : '') + '><b>' + _ootE(dt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })) + '</b><span class="ag-rel">' + _ootE(_ootAgendaRel(g.date)) + '</span></div><div class="ag-rows">' +
         g.rows.map(function(r, i){
           var tm = _ootAgendaTime(r.time);
           return '<button type="button" class="ag-row ag-k-' + r.kind + '" data-i="' + g.date + ':' + i + '"' + (r.canceled ? ' data-canceled="1"' : '') + ' aria-label="' + _ootE([r.title, r.time, OOT_AGENDA_KIND[r.kind] || 'Event', r.sub || '', r.canceled ? 'canceled' : ''].filter(Boolean).join(', ')) + '"><span class="ag-t"><b>' + _ootE(tm.clock) + '</b>' + (tm.note ? '<small>' + _ootE(tm.note) + '</small>' : '') + '</span><span class="ag-n"><b>' + (r.kind === 'personal' ? _ootPersonalIcon(15) + ' ' : '') + _ootE(r.title) + '</b>' + (r.canceled ? '<span class="dl-cx">CANCELED</span>' : '') + (r.badge && r.kind !== 'personal' ? '<span class="ag-badge">' + _ootE(r.badge) + '</span>' : '') + '</span><span class="ag-type">' + _ootE(r.kind === 'personal' && /busy/i.test(r.sub || '') ? 'Shown busy' : (OOT_AGENDA_KIND[r.kind] || 'Event')) + '</span></button>';
@@ -44960,7 +44963,9 @@ function rSets() {
   if(typeof window._expandedSetlistId === 'undefined') window._expandedSetlistId = null;
 
   var stripeColors = _SL_STRIPE_COLORS;
-  sets.forEach(function(s, idx){
+  var _slPlan = _ootIsBandMode() ? _ootSetlistPlan(sets) : null;   // Rich, Dec 8 (Setlists 3): next gig, later gigs, drafts; past behind a button
+  var _slList = _slPlan ? _slPlan.order : sets;
+  _slList.forEach(function(s, idx){
     var totalSecs = getSetDuration(s.songs);
     var durStr = totalSecs > 0 ? formatDuration(totalSecs) : '';
     var stripe = stripeColors[idx % stripeColors.length];
@@ -44987,6 +44992,7 @@ function rSets() {
         '</div>'+
       '</div>';
     div.setAttribute('data-id', s.id);
+    if(_slPlan && !isExpanded){ var _st = _slPlan.strip[s.id]; div.classList.add('sl-k-' + _st.kind); div.setAttribute('data-strip', _st.left); div.setAttribute('data-when', _st.right); }
     if(isExpanded){
       var backBtnR888 = document.createElement('button');
       backBtnR888.type = 'button';
@@ -45105,7 +45111,10 @@ function rSets() {
       el.appendChild(panel);
     }
   });
+  if(_slPlan && _slPlan.pastCount){ var _pb = document.createElement('button'); _pb.type = 'button'; _pb.className = 'sl-past-toggle'; _pb.textContent = (window._ootShowPastSetlists ? 'Hide past setlists' : 'Show past setlists') + ' (' + _slPlan.pastCount + ')'; _pb.setAttribute('aria-expanded', String(!!window._ootShowPastSetlists)); _pb.onclick = function(){ window._ootShowPastSetlists = !window._ootShowPastSetlists; rSets(); }; /* Past setlists (when shown) come after the button, newest first. */ var _firstPast = el.querySelector('.slc.sl-k-past'); el.insertBefore(_pb, _firstPast || null); }
+
 }
+function _ootSetlistPlan(list){ return window.OOT_SETLIST_PLAN.plan(list, { gig: _ootSetlistGig, today: _ootTodayIso(), rel: _ootAgendaRel, showPast: !!window._ootShowPastSetlists, openId: window._expandedSetlistId }); }   // js/oot-setlist-plan.js
 
 /* r633: Gig ↔ Setlist link helpers. The setlist owns the link via linkedGigId so Calendar gig records remain simple. */
 function _r633GigById(gigId){
@@ -52311,14 +52320,14 @@ function toggleHomeMenu(ev){
     '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#8aa8d6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>',
     function(){ if(typeof showVersionModal === 'function') showVersionModal(); }
   ));
-  // Rich, Dec 8: an Admin section holding only Build Version looked like missing tools. In a private band it is then a
-  // plain item, "App version & updates", above Sign Out; Admin stays for the beta administrator's tools.
+  // Rich, Dec 8: an Admin section holding only Build Version looked like missing tools. In a private band it is then a plain item, "App version & updates", above About the beta; Admin stays for the beta administrator's tools.
   var signOutItem = Array.prototype.filter.call(pop.children, function(c){ return /Sign Out/.test(c.textContent || ''); })[0];
   if(_ootIsBandMode() && admin.children.length === 2){
     var verItem = admin.children[1];
     verItem.querySelector('span').textContent = 'App version & updates';
     verItem.classList.add('hm-version');
-    pop.insertBefore(verItem, signOutItem || null);
+    var _vAnchor = Array.prototype.filter.call(pop.children, function(c){ return /About the beta|Send feedback/.test(c.textContent || ''); })[0];   // Send feedback stays just above Sign Out
+    pop.insertBefore(verItem, _vAnchor || signOutItem || null);
   } else pop.appendChild(admin);
   // r763: append at viewport level so Home alert cards / Next Gig cannot cover or clip the menu.
   document.body.appendChild(pop);
