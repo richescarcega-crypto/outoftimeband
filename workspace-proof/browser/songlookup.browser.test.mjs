@@ -340,7 +340,8 @@ test('LOOK1 one song lookup: Add New Song (three versions, sources, video runtim
   for (let i = 0; i < 60 && (S4.lib?.dur !== '3:44' || !S4.det?.sources); i++) { await rp.waitForTimeout(250); S4 = await song(B, 'Hero Takes a Fall'); }
   assert.equal(S4.lib?.dur, '3:44'); assert.equal(S4.det?.sources?.dur, 'MusicBrainz');
   await closeSong(rp);
-  // Sam's phone shows the saved length.
+  // Sam's phone shows the saved length (his Song suggestions sheet from earlier closed first).
+  if (await sp.locator('#oot-sugg .sg-close').count()) await sp.click('#oot-sugg .sg-close');
   await openSong(sp, 'Hero Takes a Fall');
   await sp.waitForFunction(() => /LENGTH\s*3:44/.test(document.querySelector('#song-info-modal .sd-facts')?.innerText || ''), null, { timeout: 10000 });
   await closeSong(sp);

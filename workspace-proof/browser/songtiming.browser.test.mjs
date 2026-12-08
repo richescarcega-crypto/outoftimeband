@@ -374,7 +374,7 @@ test('ST2 Find missing times looks up songs with no recording online: one clear 
   await shot(page, 'st2-a-choose-version');
   await choose.locator('.ft-pick').first().click();
   await page.waitForFunction(() => /Found 2 of 3/.test((document.querySelector('#oot-findtimes .ft-sum') || {}).textContent || ''));
-  assert.match(flat(await page.innerText('#oot-findtimes .ft-group')), /Harbor Song You chose Harbor Song \(single, 1979\) 4:05/);
+  assert.match(flat(await page.innerText('#oot-findtimes .ft-group')), /Harbor Song from MusicBrainz · you chose Harbor Song \(single, 1979\) 4:05/);
   await page.click('#oot-findtimes .ft-close');
   await setTotal(page, 'Lantern set', '3 songs · 7:26 known · 1 untimed');   // 3:21 + 4:05
   const L2 = await lib(B), det = await details(B);
