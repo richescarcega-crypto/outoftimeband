@@ -4,7 +4,7 @@ Status: **ready for Rich to publish** (he asked on 2026-12-08: "make the changes
 band to begin using it"). Rich runs each step on his PC. Nothing here has touched the live app or the live database yet.
 Free: the project stays on Spark, Cloudflare and GitHub stay on their free plans.
 
-Candidate: the branch `claude/peaceful-maxwell-hw7kjr` at **CANDIDATE** (later commits change only this document).
+Candidate: the branch `claude/peaceful-maxwell-hw7kjr` at **7529a9f** (later commits change only this document).
 Live today: build `9934b06`, Pages commit `796c72b` (published this morning). **Rollback point: `796c72b`.**
 
 ## What bandmates get (What's New, "December 8, 2026 (update 2)")
@@ -32,7 +32,7 @@ musician can't: fictional bands seeded in local emulators, sign-in and the YouTu
 Genius answered by the tests in each service's own format. Real-service check: Rich's phone on staging (lyrics, 11 songs
 found; lengths after this update's fixes still to be checked on staging before publishing).
 
-RESULT: (pending)
+RESULT: **GitHub full suite on `7529a9f`: all five parts passed** (quick checks; browser groups 1–4), then deployed to staging (`https://oot-staging.web.app` serves `7529a9f`). The local full suite on `4dbad2b` (same app; `7529a9f` changes only one test's timing, FLAKE-IX1) is recorded below when it finishes.
 
 ## Steps for Rich (PowerShell on the PC, one at a time)
 
@@ -61,7 +61,7 @@ The file is never committed (production/.gitignore). The build stops with a clea
 ### 3. Get the candidate
 
 ```powershell
-git fetch origin claude/peaceful-maxwell-hw7kjr; git checkout --detach CANDIDATE
+git fetch origin claude/peaceful-maxwell-hw7kjr; git checkout --detach 7529a9f
 ```
 
 ### 4. Build
