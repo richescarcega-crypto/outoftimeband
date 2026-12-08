@@ -17,7 +17,7 @@
   'use strict';
 
   var RELEASES = [
-    { date: 'unreleased', notes: [
+    { date: '2026-12-08', notes: [
       'What\'s New is here: Home ⋮ → What\'s New lists each update by date, newest first, and shows what changed since you last looked.',
       'Watch the overview takes you through all seven tabs at an easier pace, with a few close-ups and fewer step-by-step instructions. Create your band and Join your band are separate, matching cards right below it.',
       'Finish or close a tutorial video to return to the same place in the tutorial list and pick your next lesson.',
