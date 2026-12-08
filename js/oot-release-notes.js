@@ -19,7 +19,12 @@
   var RELEASES = [
     { date: 'unreleased', notes: [
       'Home: the logo and band photo are larger, with less blue between them and the Next rehearsal / Next gig boxes.',
-      'Opening the app no longer flashes an old message at the top; only messages that arrive while the app is open pop up.'
+      'Opening the app no longer flashes an old message at the top; only messages that arrive while the app is open pop up.',
+      'Song details: Find missing details now saves what you tick with one tap (Save 2 ticked details) and tells you what was saved. Find lyrics works the same way and also finds the song\'s page on Genius.',
+      'Song titles typed without apostrophes, like Aint Talkin Bout Love, are found online too.',
+      'Song tempos (BPM) now come from Deezer, filling only blanks: a tempo your band typed is never replaced.',
+      'Titles with an apostrophe keep the right capitals: Don\'t Stop Believin\', not Don\'T Stop Believin\'.',
+      'Find missing times on a setlist says where each time came from.'
     ] },
     { date: '2026-12-08-2', notes: [
       'Song lengths for well-known songs: Find looks for the original studio version and checks it against the official audio on YouTube, so most songs fill in by themselves. When there are several versions, pick the one you play.',

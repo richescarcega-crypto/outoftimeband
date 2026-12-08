@@ -138,11 +138,11 @@ test('TUT-F Find the right recording and lyrics: Pat finds three versions, picks
   R.say(pat, 'details');
   assert.deepEqual(await Promise.all(['#si-title-edit', '#si-artist-edit', '#si-dur', '#si-lyrics'].map((s) => p.inputValue(s))),
     ['Saltwater Shuffle', ART, '3:29', 'https://lyrics.example.test/the-tidewaters/saltwater-shuffle']);
-  assert.match(flat(await p.innerText('#si-find .lk-row[data-f="dur"]')), /^Length for setlists 3:29 Filled · from MusicBrainz$/);
+  assert.match(flat(await p.innerText('#si-find .lk-row[data-f="dur"]')), /^Length for setlists 3:29 ✓ Added · from MusicBrainz$/);
   await R.show(pat, p.locator('#si-find .lk-panel'), 0.9);
   await R.settle();
   R.say(pat, 'runtime');
-  assert.match(flat(await p.innerText('#si-find .lk-runtime')), /^▶ Video runs 3:41 on YouTube · kept apart from the length for setlists/);
+  assert.match(flat(await p.innerText('#si-find .lk-runtime')), /^▶ Video runs 3:41 on YouTube · not used as the setlist length/);
   await R.show(pat, p.locator('#si-find .lk-runtime'), 0.45);
   await R.show(pat, p.locator('#si-dur'), 0.95);
   await R.settle();

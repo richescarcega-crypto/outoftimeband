@@ -20719,11 +20719,11 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
     <div id="si-edit-label" style="font-family:Russo One,sans-serif;font-size:9px;letter-spacing:2px;color:#4a6a9a;margin-bottom:10px;">EDIT DETAILS</div>
     <div style="padding:10px 0;border-bottom:1px solid #0d1f3a;">
       <div style="color:#aaa;font-size:13px;margin-bottom:6px;">Title</div>
-      <input id="si-title-edit" class="mi" style="width:100%;margin:0;font-size:13px;" placeholder="Song title" oninput="_ootTitleCaseField(this)">
+      <input id="si-title-edit" class="mi" style="width:100%;margin:0;font-size:13px;" placeholder="Song title" autocapitalize="words" oninput="_ootTitleCaseLater(this)" onblur="_ootSuggestTitleCommit(this)">
     </div>
     <div style="padding:10px 0;border-bottom:1px solid #0d1f3a;">
       <div style="color:#aaa;font-size:13px;margin-bottom:6px;">Artist</div>
-      <input id="si-artist-edit" class="mi" style="width:100%;margin:0;font-size:13px;" placeholder="Artist name" oninput="_ootTitleCaseField(this)">
+      <input id="si-artist-edit" class="mi" style="width:100%;margin:0;font-size:13px;" placeholder="Artist name" autocapitalize="words" oninput="_ootTitleCaseLater(this)" onblur="_ootSuggestTitleCommit(this)">
     </div>
     <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #0d1f3a;">
       <span style="color:#aaa;font-size:13px;">Keyboards / Keys</span>
@@ -20755,20 +20755,20 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
     </div>
     <div style="padding:10px 0;border-bottom:1px solid #0d1f3a;">
       <div style="color:#aaa;font-size:13px;margin-bottom:6px;">YouTube Link</div>
-      <input id="si-yt" class="mi" style="width:100%;margin:0;font-size:11px;" placeholder="Paste YouTube URL here">
+      <input id="si-yt" class="mi" style="width:100%;margin:0;font-size:11px;" placeholder="Paste YouTube URL here" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false">
       <button onclick="clearYTLink()" class="si-clear-link" style="background:none;border:none;color:#ff9aa5;font-size:12px;font-weight:600;cursor:pointer;margin-top:6px;padding:6px 0;font-family:Russo One,sans-serif;">&#10005; Clear saved link</button>
     </div>
     <div style="padding:10px 0;border-bottom:1px solid #0d1f3a;">
       <div style="color:#aaa;font-size:13px;margin-bottom:6px;">Lyrics Link</div>
-      <input id="si-lyrics" class="mi" style="width:100%;margin:0;font-size:11px;" placeholder="Paste lyrics URL here">
+      <input id="si-lyrics" class="mi" style="width:100%;margin:0;font-size:11px;" placeholder="Paste lyrics URL here" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false">
     </div>
     <div style="padding:10px 0;border-bottom:1px solid #0d1f3a;">
       <div style="color:#aaa;font-size:13px;margin-bottom:6px;">Discography / Album Info Link</div>
-      <input id="si-discog" class="mi" style="width:100%;margin:0;font-size:11px;" placeholder="Paste AllMusic, Discogs, MusicBrainz, etc.">
+      <input id="si-discog" class="mi" style="width:100%;margin:0;font-size:11px;" placeholder="Paste AllMusic, Discogs, MusicBrainz, etc." inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false">
     </div>
     <div style="padding:10px 0;border-bottom:1px solid #0d1f3a;">
       <div style="color:#aaa;font-size:13px;margin-bottom:6px;">Practice Reference Link</div>
-      <input id="si-practice" class="mi" style="width:100%;margin:0;font-size:11px;" placeholder="Paste the exact version to rehearse">
+      <input id="si-practice" class="mi" style="width:100%;margin:0;font-size:11px;" placeholder="Paste the exact version to rehearse" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false">
     </div>
     <div style="padding:10px 0;border-bottom:1px solid #0d1f3a;">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;gap:8px;">
@@ -20779,7 +20779,7 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
         </div>
       </div>
       <div id="si-notes-hint" style="font-size:10px;color:#4a6a9a;margin-bottom:6px;font-style:italic;">Visible to everyone in the band.</div>
-      <textarea id="si-notes" class="mi" style="width:100%;margin:0;font-size:13px;resize:vertical;min-height:64px;" placeholder="Anything to remember about this song..." rows="3"></textarea>
+      <textarea id="si-notes" class="mi" style="width:100%;margin:0;font-size:13px;resize:vertical;min-height:64px;" placeholder="Anything to remember about this song..." rows="3" autocapitalize="sentences"></textarea>
     </div>
     <div id="si-action-row" style="display:flex;gap:7px;margin-top:14px;align-items:center;justify-content:flex-end;">
       <button id="si-yt-btn" title="Open YouTube" aria-label="Open YouTube" style="flex:0 0 auto;min-width:82px;background:linear-gradient(135deg,rgba(12,31,65,.92),rgba(7,18,39,.95));border:1px solid rgba(245,197,24,.34);border-radius:10px;padding:7px 8px;color:#fff;font-family:Russo One,sans-serif;font-size:9px;letter-spacing:.8px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;box-shadow:0 0 0 1px rgba(74,158,255,.12), inset 0 1px 0 rgba(255,255,255,.06);">
@@ -21109,7 +21109,7 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
 <script src="js/oot-gig-store.js"></script><script src="js/oot-setlist-plan.js"></script><script src="js/oot-find-times.js"></script>
 <script src="js/oot-song-store.js"></script>
 <script src="js/oot-suggestions.js"></script>
-<script src="js/oot-song-lookup.js"></script>
+<script src="js/oot-text-case.js"></script><script src="js/oot-song-lookup.js"></script><script src="js/oot-song-panel.js"></script>
 <script src="js/oot-chat-search.js"></script>
 <script src="js/oot-chat-store.js"></script>
 <script src="js/oot-beta-study.js"></script>
@@ -33536,7 +33536,7 @@ function _ootSuggDurFrom(){
 function _ootSuggLkCtx(d){
   var map = { title: 'sg-title', artist: 'sg-artist', dur: 'sg-dur', bpm: 'sg-bpm', lyrics: 'sg-lyrics' };
   return {
-    mode: 'auto',
+    mode: 'auto', autoNote: 'filled in below · sent with your suggestion',
     cur: function(own){
       var o = { yt: d.pick ? d.pick.url : '' };
       ['title', 'artist', 'dur', 'bpm', 'lyrics'].forEach(function(f){ o[f] = own && d.auto[f] ? '' : String(d[f] || '').trim(); });
@@ -43954,12 +43954,7 @@ function _ootPreserveCursorTransform(el, fn){
     }catch(e){}
   }
 }
-function _ootTitleCaseText(v){
-  return String(v||'').replace(/(^|[\s\-\/\(\["'])((?:[a-z]))/g, function(m,p1,p2){ return p1 + p2.toUpperCase(); });
-}
-function _ootSentenceCaseText(v){
-  return String(v||'').replace(/^(\s*)([a-z])/, function(m,p1,p2){ return p1 + p2.toUpperCase(); });
-}
+// _ootTitleCaseText / _ootSentenceCaseText: js/oot-text-case.js (CAPS-APOS: no capital after an apostrophe)
 function _ootTitleCaseField(el){ _ootPreserveCursorTransform(el, _ootTitleCaseText); }
 function _ootSentenceCaseField(el){ _ootPreserveCursorTransform(el, _ootSentenceCaseText); }
 
@@ -44000,6 +43995,12 @@ function _ootSuggestSentenceInput(el){
       }catch(e){}
     }, 900);
   }catch(e){}
+}
+/** The song editor's title and artist: title case once the field is left, never while it has focus (voice dictation). */
+function _ootTitleCaseLater(el){
+  if(!el) return;
+  if(el._ootSuggestCapTimer) clearTimeout(el._ootSuggestCapTimer);
+  el._ootSuggestCapTimer = setTimeout(function(){ try { if(document.activeElement !== el) _ootPreserveCursorTransform(el, _ootTitleCaseText); } catch(e){} }, 900);
 }
 function _ootSuggestSentenceCommit(el){
   try{
@@ -49751,90 +49752,21 @@ document.addEventListener('visibilitychange', function(){
 });
 // ── LOOK-1: one song lookup (js/oot-song-lookup.js) for Add New Song, Suggest a Song and Songs → Find missing details.
 // The chosen recording leads: title, artist and the length for setlists from MusicBrainz's matching studio recording,
-// BPM from GetSongBPM, a lyrics page only when MusicBrainz links it to the song; each shows where it came from. The
+// BPM from Deezer (through the lyrics helper; GetSongBPM only with its key), a lyrics page linked to the song (MusicBrainz,
+// else Genius through the helper); each shows where it came from. The
 // video's own runtime is shown apart. What the band already has is kept unless the musician taps Use / ticks Replace.
 function _ootLkKeys(){ return { yt: window.OOT_YT_SEARCH_KEY || '', bpm: window.OOT_BPM_KEY || '', lyrics: window.OOT_LYRICS_URL || '' }; }
 function _ootLkSuggest(o){
   var lyricsHelper = window.OOT_LYRICS_URL ? { url: window.OOT_LYRICS_URL, token: function(){ try { var u = firebase.auth().currentUser; return u ? u.getIdToken() : Promise.resolve(''); } catch(e){ return Promise.resolve(''); } } } : null;
   return window.OOT_SONG_LOOKUP.suggest(Object.assign({ fetch: function(u, i){ return fetch(u, i); }, keys: _ootLkKeys(), lyricsHelper: lyricsHelper }, o));
 }
-function _ootLkSrc(src){
-  if(!src || !src.name) return '';
-  return src.url ? '<a class="lk-src" href="' + _ootE(src.url) + '" target="_blank" rel="noopener">' + _ootE(src.name) + '</a>' : '<span class="lk-src">' + _ootE(src.name) + '</span>';
-}
-function _ootLkVal(field, v){
-  if(field === 'lyrics' && v) return '<a class="lk-v lk-link" href="' + _ootE(v) + '" target="_blank" rel="noopener">' + _ootE(String(v).replace(/^https?:\/\/(www\.)?/, '').replace(/\/.*$/, '')) + ' ↗</a>';
-  return '<b class="lk-v">' + _ootE(v) + '</b>';
-}
-/**
- * The details panel. st: { busy, res, filled: { field: source }, ticks: { field: bool }, chosen: { field: option } }.
- * ctx: { cur() → the band's values (blank where nothing is the band's own yet), set(field, value, source),
- *        mode: 'auto' (blanks filled as soon as they're found: Add Song, Suggest a Song) | 'review' (ticked, then Fill),
- *        rerun(), done(applied) }
- */
-function _ootLkRender(host, st, ctx){
-  if(!host) return;
-  var L = window.OOT_SONG_LOOKUP;
-  if(!st || (!st.busy && !st.res && !st.err)){ host.innerHTML = ''; return; }
-  var head = '<div class="lk-head">SONG DETAILS <small>' + (ctx.mode === 'review' ? 'found for this recording · tick what to fill' : 'found for this recording') + '</small></div>';
-  if(st.busy){ host.innerHTML = '<div class="lk-panel" data-state="busy">' + head + '<div class="lk-busy" role="status">Looking up the song\'s details…</div></div>'; return; }
-  if(st.err){ host.innerHTML = '<div class="lk-panel" data-state="err">' + head + '<div class="lk-note">' + _ootE(st.err) + '</div></div>'; return; }
-  var current = ctx.cur();
-  var rows = L.propose(current, st.res.fields).filter(function(r){ return r.field !== 'yt'; });
-  st.ticks = st.ticks || {}; st.filled = st.filled || {}; st.chosen = st.chosen || {};
-  var html = rows.map(function(r){
-    var f = r.field, lab = '<span class="lk-l">' + _ootE(r.label) + '</span>', src = _ootLkSrc(r.source), body = '', act = r.action;
-    if(st.filled[f] && act === 'same'){ act = 'filled'; body = lab + _ootLkVal(f, r.current) + '<span class="lk-why">Filled · from ' + _ootLkSrc(st.filled[f]) + '</span>'; }
-    else if(act === 'same') body = lab + _ootLkVal(f, r.current) + '<span class="lk-why">✓ Matches ' + src + '</span>';
-    else if(act === 'fill' && ctx.mode === 'review') body = '<label class="lk-tickrow"><input type="checkbox" class="lk-tick" data-f="' + f + '"' + (st.ticks[f] !== false ? ' checked' : '') + '>' + lab + _ootLkVal(f, r.proposed) + (r.fromVideo ? '<span class="lk-from">· from video</span>' : '') + '</label><span class="lk-why">Blank now · from ' + src + (r.note ? ' · ' + _ootE(r.note) : '') + '</span>';
-    else if(act === 'fill' && r.fromVideo) body = lab + _ootLkVal(f, r.proposed) + '<span class="lk-from">· from video</span><span class="lk-why">The video\'s runtime on ' + src + ' (no studio recording matched): edit it for an intro, an outro or your own arrangement</span>';
-    else if(act === 'fill') body = lab + _ootLkVal(f, r.proposed) + '<span class="lk-why">from ' + src + '</span>';
-    else if(act === 'replace?') body = lab + '<span class="lk-mine">Yours: <b>' + _ootE(r.current) + '</b> (kept)</span><span class="lk-why">' + src + ' has ' + _ootLkVal(f, r.proposed) + (f === 'bpm' || f === 'dur' ? ' for the recording' : '') + '</span>' +
-      (ctx.mode === 'review' ? '<label class="lk-tickrow lk-replace"><input type="checkbox" class="lk-tick" data-f="' + f + '"' + (st.ticks[f] ? ' checked' : '') + '>Replace with ' + _ootE(r.proposed) + '</label>' : '<button type="button" class="lk-use" data-f="' + f + '">Use ' + _ootE(f === 'lyrics' ? 'this page' : r.proposed) + '</button>');
-    else if(act === 'review') body = lab + _ootLkVal(f, r.proposed) + '<span class="lk-why">' + src + ' · ' + _ootE(r.note) + '</span>' +
-      (ctx.mode === 'review' ? '<label class="lk-tickrow lk-replace"><input type="checkbox" class="lk-tick" data-f="' + f + '"' + (st.ticks[f] ? ' checked' : '') + '>Use ' + _ootE(r.proposed) + '</label>' : '<button type="button" class="lk-use" data-f="' + f + '">Use ' + _ootE(r.proposed) + '</button>');
-    else if(act === 'choose' && f === 'lyrics') body = lab + '<span class="lk-why">' + _ootE(r.note) + ' — tap Use this link beside the right one</span><span class="lk-lyr-opts">' + (r.options || []).map(function(o, i){ return '<span class="lk-lyr-opt"><span class="lk-lyr-site">' + _ootE(o.label) + '</span><button type="button" class="lk-opt" data-f="lyrics" data-i="' + i + '" aria-pressed="' + (st.chosen[f] === i) + '">' + (st.chosen[f] === i ? '✓ Using this link' : 'Use this link') + '</button></span>'; }).join('') + '</span>';
-    else if(act === 'choose') body = lab + '<span class="lk-why">' + _ootE(r.note) + ' — which one does the band play?</span><span class="lk-opts">' + (r.options || []).map(function(o, i){ return '<button type="button" class="lk-opt" data-f="' + f + '" data-i="' + i + '" aria-pressed="' + (st.chosen[f] === i) + '">' + _ootE(o.label) + '</button>'; }).join('') + '</span>';
-    else if(r.current) body = lab + _ootLkVal(f, r.current) + '<span class="lk-why">Already saved · the lookup did not find a different value, so this is kept' + (r.note ? ' · ' + _ootE(r.note) : '') + '</span>';
-    else body = lab + '<span class="lk-none">Not found</span><span class="lk-why">' + _ootE(r.note || '') + '</span>';
-    return '<div class="lk-row" data-f="' + f + '" data-act="' + act + '">' + body + '</div>';
-  }).join('');
-  if(ctx.mode === 'review' && current.lyrics && !st.res.fields.lyrics){
-    html += '<div class="lk-row" data-f="lyrics" data-act="kept"><span class="lk-l">Lyrics page</span><b class="lk-v">Already linked</b></div>';
-  }
-  var rt = st.res.runtime ? '<div class="lk-runtime">▶ Video runs <b>' + _ootE(st.res.runtime.value) + '</b> on ' + _ootLkSrc(st.res.runtime.source) + ' · kept apart from the length for setlists (a video can carry an intro or credits)</div>' : '';
-  var bpmOn = !!_ootLkKeys().bpm;
-  var credit = bpmOn ? '<div class="lk-credit">Tempo data from <a href="https://getsongbpm.com" target="_blank" rel="noopener">GetSongBPM</a>. Song facts from <a href="https://musicbrainz.org" target="_blank" rel="noopener">MusicBrainz</a>.</div>' : '<div class="lk-credit">Song facts from <a href="https://musicbrainz.org" target="_blank" rel="noopener">MusicBrainz</a>.</div>';
-  var nTick = ctx.mode === 'review' ? rows.filter(function(r){ return (r.action === 'fill' && st.ticks[r.field] !== false) || ((r.action === 'replace?' || r.action === 'review') && st.ticks[r.field]) || (r.action === 'choose' && st.chosen[r.field] != null); }).length : 0;
-  host.innerHTML = '<div class="lk-panel" data-state="done" data-mode="' + ctx.mode + '">' + head + rt + '<div class="lk-rows">' + html + '</div>' +
-    (ctx.mode === 'review' ? '<button type="button" class="onb-primary lk-fill"' + (nTick ? '' : ' disabled') + '>' + (nTick ? 'Fill ' + nTick + ' ticked detail' + (nTick === 1 ? '' : 's') : 'Nothing ticked') + '</button>' : '') + credit + '</div>';
-  var rowOf = function(f){ return rows.find(function(r){ return r.field === f; }); };
-  host.querySelectorAll('.lk-tick').forEach(function(c){ c.onchange = function(){ st.ticks[c.getAttribute('data-f')] = c.checked; _ootLkRender(host, st, ctx); }; });
-  host.querySelectorAll('.lk-use').forEach(function(b){ b.onclick = function(){ var r = rowOf(b.getAttribute('data-f')); if(!r) return; ctx.set(r.field, r.proposed, r.source); st.filled[r.field] = r.source; _ootLkRender(host, st, ctx); }; });
-  host.querySelectorAll('.lk-opt').forEach(function(b){ b.onclick = function(){
-    var f = b.getAttribute('data-f'), i = +b.getAttribute('data-i'), r = rowOf(f), o = r && r.options[i]; if(!o) return;
-    st.chosen[f] = i;
-    if(ctx.mode !== 'review'){ ctx.set(f, o.value, o.source); st.filled[f] = o.source; }
-    _ootLkRender(host, st, ctx);
-  }; });
-  var fill = host.querySelector('.lk-fill'); if(fill) fill.onclick = function(){
-    var applied = [];
-    rows.forEach(function(r){
-      var f = r.field, take = (r.action === 'fill' && st.ticks[f] !== false) || ((r.action === 'replace?' || r.action === 'review') && st.ticks[f]);
-      if(take){ ctx.set(f, r.proposed, r.source); st.filled[f] = r.source; applied.push(f); }
-      else if(r.action === 'choose' && st.chosen[f] != null){ var o = r.options[st.chosen[f]]; ctx.set(f, o.value, o.source); st.filled[f] = o.source; applied.push(f); }
-    });
-    st.ticks = {};
-    _ootLkRender(host, st, ctx);
-    if(ctx.done) ctx.done(applied);
-  };
-}
+// The details panel (_ootLkRender), Song details → Find lyrics and → Find missing details: js/oot-song-panel.js
 /** Auto mode: fill each blank with a clear match as soon as it's found (the band's own values stay). */
 function _ootLkAutoFill(st, ctx){
   var L = window.OOT_SONG_LOOKUP; st.filled = st.filled || {};
   L.propose(ctx.cur(true), st.res.fields).forEach(function(r){ if(r.field !== 'yt' && r.action === 'fill'){ ctx.set(r.field, r.proposed, r.source); st.filled[r.field] = r.source; } });
 }
-/** Where the values came from, for the band's record: { field: 'MusicBrainz' | 'GetSongBPM' | 'YouTube' }. */
+/** Where the values came from, for the band's record: { field: 'MusicBrainz' | 'Deezer' | 'Genius' | 'YouTube' | … }. */
 function _ootLkSources(st, values){
   var out = {};
   Object.keys((st && st.filled) || {}).forEach(function(f){
@@ -49900,64 +49832,6 @@ function _ootAddLookupRender(){
   _ootLkRender(host, d.lk, _ootSiLkCtx('auto'));
 }
 
-/** Song details → Find missing details: the saved recording (or the title) → the panel, ticked for blanks. */
-var _ootSiOne = null;
-/** Song details → Find lyrics (blank): one linked page fills the Lyrics field (Save keeps it); several are offered with
- *  Use this link; none says so and offers a web search plus how to paste a link. Nothing is saved until Save. */
-function _ootSiFindLyrics(s, det, ret){
-  var body = document.getElementById('si-body'); if(!body || !window.OOT_SONG_LOOKUP) return;
-  var wrap = document.getElementById('si-lyrfind');
-  if(!wrap){ wrap = document.createElement('div'); wrap.id = 'si-lyrfind'; wrap.className = 'lk-panel'; var sum = body.querySelector('.sd-summary'); body.insertBefore(wrap, sum ? sum.nextSibling : body.firstChild); }
-  var title = String((_ootSiField('title') || {}).value || s.title || '').trim(), artist = String((_ootSiField('artist') || {}).value || s.artist || '').trim();
-  var fld = _ootSiField('lyrics');
-  var show = function(html){ wrap.innerHTML = '<div class="lk-head">LYRICS <small>for ' + _ootE(title) + (artist ? ' · ' + _ootE(artist) : '') + '</small></div>' + html; };
-  var webBtn = '<button type="button" class="onb-secondary lyr-web">Search the web for lyrics</button><div class="lk-note">Found the page yourself? Copy its address from the browser, come back and paste it into Lyrics below, then Save.</div>';
-  var fill = function(url, src){
-    if(!fld) return;
-    fld.value = url; _ootSiMeta.sources.lyrics = src || '';
-    try { _ootAddFindSave(); } catch(e){}
-    try { fld.dispatchEvent(new Event('input', { bubbles: true })); } catch(e){}
-  };
-  var wire = function(pages){
-    wrap.querySelectorAll('.lyr-use').forEach(function(b){ b.onclick = function(){ var pg = pages[+b.getAttribute('data-i')]; fill(pg.url, pg.source && pg.source.name); show('<div class="lk-row" data-act="filled"><span class="lk-l">Lyrics page</span><b class="lk-v">' + _ootE(pg.site) + '</b><span class="lk-why">Filled in Lyrics below · tap Save to keep it</span></div>'); toast('Lyrics link filled — tap Save to keep it', {tone:'success'}); }; });
-    var w = wrap.querySelector('.lyr-web'); if(w) w.onclick = function(){ _openExternalUrl(_songResourceSearchUrl('lyrics', s, det), ret); };
-  };
-  show('<div class="lk-busy" role="status">Looking for a lyrics page linked to this song…</div>');
-  try { wrap.scrollIntoView({ block: 'nearest' }); } catch(e){}
-  var L = window.OOT_SONG_LOOKUP, f = window.fetch.bind(window);
-  if(!title){ show('<div class="lk-note">Type the title first.</div>' + webBtn); wire([]); return; }
-  L.findRecording(f, title, artist, '').then(function(r){
-    if(r.state !== 'found') return { pages: [], why: r.state === 'ambiguous' ? 'More than one studio version of this song; no single lyrics page to pick.' : (r.note || 'No matching recording') + '.' };
-    return L.findLyricsPages(f, r.rec.id).then(function(pages){ return { pages: pages, rec: r.rec }; });
-  }).then(function(x){
-    var pages = x.pages;
-    if(pages.length === 1){
-      fill(pages[0].url, pages[0].source && pages[0].source.name);
-      show('<div class="lk-row" data-act="filled"><span class="lk-l">Lyrics page</span><b class="lk-v">' + _ootE(pages[0].site) + '</b><span class="lk-why">Linked to this song in ' + _ootE((pages[0].source || {}).name || 'MusicBrainz') + ' · filled in Lyrics below · tap Save to keep it</span></div>');
-      toast('Lyrics link filled — tap Save to keep it', {tone:'success'});
-    } else if(pages.length > 1){
-      show('<div class="lk-why">' + pages.length + ' lyrics pages are linked to this song. Tap Use this link beside the right one.</div><div class="lk-lyr-opts">' + pages.map(function(pg, i){ return '<span class="lk-lyr-opt"><span class="lk-lyr-site">' + _ootE(pg.site + ' · ' + pg.url.replace(/^https:\/\/(www\.)?/, '')) + '</span><button type="button" class="lk-opt lyr-use" data-i="' + i + '">Use this link</button></span>'; }).join('') + '</div>');
-    } else show('<div class="lk-note">No lyrics page is linked to this song' + (x.why ? ' (' + _ootE(x.why) + ')' : '') + '.</div>' + webBtn);
-    wire(pages);
-  }, function(e){ show('<div class="lk-note">Couldn\'t look for lyrics just now (' + (e && e.why === 'offline' ? 'no connection' : e && e.why === 'busy' ? 'MusicBrainz is busy' : 'no answer') + ').</div>' + webBtn); wire([]); });
-}
-function _ootSiFindMissing(){
-  var body = document.getElementById('si-body'); if(!body) return;
-  var wrap = document.getElementById('si-lkone');
-  if(!wrap){ wrap = document.createElement('div'); wrap.id = 'si-lkone'; body.appendChild(wrap); }
-  var vid = _ootYtIdOf((_ootSiField('yt') || {}).value), title = String((_ootSiField('title') || {}).value || '').trim(), artist = String((_ootSiField('artist') || {}).value || '').trim();
-  var st = _ootSiOne = { busy: true, res: null, filled: {}, ticks: {} };
-  var ctx = _ootSiLkCtx('review');
-  ctx.done = function(applied){ toast(applied.length ? 'Filled ' + applied.length + ' detail' + (applied.length === 1 ? '' : 's') + ' — tap Save to keep ' + (applied.length === 1 ? 'it' : 'them') : 'Nothing filled', {tone: applied.length ? 'success' : 'info'}); };
-  _ootLkRender(wrap, st, ctx);
-  try { wrap.scrollIntoView({ block: 'nearest' }); } catch(e){}
-  _ootLkSuggest({ title: title, artist: artist, videoId: vid, skipLyrics: !!ctx.cur().lyrics }).then(function(res){
-    if(_ootSiOne !== st) return;
-    st.busy = false; st.res = res;
-    if(res.runtime) _ootSiMeta.ytLen = res.runtime.value;
-    _ootLkRender(wrap, st, ctx);
-  }, function(){ if(_ootSiOne === st){ st.busy = false; st.err = 'Couldn\'t look the song up just now.'; _ootLkRender(wrap, st, ctx); } });
-}
 
 // ── Songs ⋮ → Find missing details (LOOK-1): every song with a blank, from its saved recording (no YouTube search,
 // so no search allowance is spent). Clear matches for blanks come ticked and are filled together; a version that
@@ -50008,7 +49882,7 @@ function _ootBulkTicked(){
 }
 function _ootBulkRender(){
   var ov = document.getElementById('oot-bulk'), B = _ootBulk; if(!ov || !B) return;
-  var bpmOn = !!_ootLkKeys().bpm, todo = B.list.length;
+  var bpmOn = !!(_ootLkKeys().bpm || _ootLkKeys().lyrics), todo = B.list.length;
   var html = '<div class="onb-card oot-sheet-card bk-card"><div style="display:flex;align-items:center;gap:8px"><div class="onb-brand" style="flex:1;margin:0">FIND MISSING DETAILS</div>' + _ootCloseBtn('bk-close') + '</div>';
   if(!B.running && !B.done){
     var noLink = B.list.filter(function(s){ return !_ootYtIdOf(_ootBulkCur(s).yt); }).length;
@@ -50016,17 +49890,15 @@ function _ootBulkRender(){
       : '<div class="bk-intro"><b>' + B.list.length + ' song' + (B.list.length === 1 ? ' has' : 's have') + ' blanks</b> (artist, length for setlists, BPM or lyrics page).' +
         '<ul><li>Starts from each song\'s saved recording' + (noLink ? '; ' + noLink + ' without one ' + (noLink === 1 ? 'is' : 'are') + ' looked up by title and artist' : '') + '. YouTube isn\'t searched.</li>' +
         '<li>Only blanks are filled. What the band already has is kept.</li><li>Nothing changes until you tap Fill.</li>' +
-        (bpmOn ? '' : '<li>BPM isn\'t set up in this version, so tempos stay as they are.</li>') + '</ul>' +
+        '</ul>' +
         '<div class="onb-muted">Checks the whole library, even when Songs is filtered. Keep the app open while it checks.</div></div>' +
         '<button type="button" class="onb-primary bk-go">Check ' + todo + ' song' + (todo === 1 ? '' : 's') + '</button>';
   } else if(B.running){
     html += '<div class="bk-prog" role="status">Checking ' + Math.min(B.i + 1, todo) + ' of ' + todo + ' · ' + _ootE((B.list[B.i] || {}).title || '') + '…</div>' +
-      (bpmOn ? '' : '<div class="onb-muted">BPM lookup is not set up.</div>') +
       '<button type="button" class="onb-secondary bk-stop">Stop</button>';
   } else {
     var t = _ootBulkTicked();
-    html += '<div class="bk-prog" role="status">Checked ' + B.items.length + ' of ' + todo + ' song' + (todo === 1 ? '' : 's') + '. ' + (t.n ? t.n + ' detail' + (t.n === 1 ? '' : 's') + ' ticked in ' + t.songs + ' song' + (t.songs === 1 ? '' : 's') + '.' : 'Nothing ticked.') + '</div>' +
-      (bpmOn ? '' : '<div class="onb-muted">BPM lookup is not set up.</div>');
+    html += '<div class="bk-prog" role="status">Checked ' + B.items.length + ' of ' + todo + ' song' + (todo === 1 ? '' : 's') + '. ' + (t.n ? t.n + ' detail' + (t.n === 1 ? '' : 's') + ' ticked in ' + t.songs + ' song' + (t.songs === 1 ? '' : 's') + '.' : 'Nothing ticked.') + '</div>';
     html += '<div class="bk-list">' + B.items.map(function(it, k){
       var rows = it.rows.filter(function(r){ return r.action !== 'same'; });
       var none = rows.filter(function(r){ return r.action === 'none' && !(r.field === 'bpm' && !bpmOn); });
@@ -50039,7 +49911,7 @@ function _ootBulkRender(){
           var f = r.field, lab = '<span class="lk-l">' + _ootE(r.label) + '</span>', src = _ootLkSrc(r.source);
           if(r.action === 'choose') return '<div class="lk-row" data-f="' + f + '" data-act="choose">' + lab + '<span class="lk-why">⚠ ' + _ootE(r.note) + ' — which one does the band play?</span><span class="lk-opts">' + (r.options || []).map(function(o, i){ return '<button type="button" class="lk-opt" data-k="' + k + '" data-f="' + f + '" data-i="' + i + '" aria-pressed="' + (it.chosen[f] === i) + '">' + _ootE(o.label) + '</button>'; }).join('') + '</span></div>';
           var tick = '<input type="checkbox" class="bk-tick" data-k="' + k + '" data-f="' + f + '"' + (it.ticks[f] ? ' checked' : '') + '>';
-          if(r.action === 'fill') return '<div class="lk-row" data-f="' + f + '" data-act="fill"><label class="lk-tickrow">' + tick + lab + _ootLkVal(f, r.proposed) + '</label><span class="lk-why">Blank now · from ' + src + '</span></div>';
+          if(r.action === 'fill') return '<div class="lk-row" data-f="' + f + '" data-act="fill"><label class="lk-tickrow">' + tick + lab + _ootLkVal(f, r.proposed) + '</label><span class="lk-why">' + _ootLkFrom(f, r.source, r.fromVideo) + '</span></div>';
           if(r.action === 'replace?') return '<div class="lk-row" data-f="' + f + '" data-act="replace?">' + lab + '<span class="lk-mine">Yours: <b>' + _ootE(r.current) + '</b> (kept)</span><span class="lk-why">' + src + ' has ' + _ootLkVal(f, r.proposed) + (f === 'bpm' || f === 'dur' ? ' for the recording' : '') + '</span><label class="lk-tickrow lk-replace">' + tick + 'Replace with ' + _ootE(r.proposed) + '</label></div>';
           return '<div class="lk-row" data-f="' + f + '" data-act="review">' + lab + _ootLkVal(f, r.proposed) + '<span class="lk-why">⚠ ' + src + ' · ' + _ootE(r.note) + '</span><label class="lk-tickrow lk-replace">' + tick + 'Use ' + _ootE(r.proposed) + '</label></div>';
         }).join('') +
@@ -50047,7 +49919,7 @@ function _ootBulkRender(){
     }).join('') + '</div>';
     html += '<button type="button" class="onb-primary bk-fill"' + (t.n ? '' : ' disabled') + '>' + (t.n ? 'Fill ' + t.n + ' ticked detail' + (t.n === 1 ? '' : 's') : 'Nothing ticked') + '</button>';
   }
-  html += '<div class="lk-credit">' + (bpmOn ? 'Tempo data from <a href="https://getsongbpm.com" target="_blank" rel="noopener">GetSongBPM</a>. ' : '') + 'Song facts from <a href="https://musicbrainz.org" target="_blank" rel="noopener">MusicBrainz</a>.</div></div>';
+  html += _ootLkCredit({ fields: B.items.reduce(function(o, it, k){ (it.rows || []).forEach(function(r, n){ o[k + '-' + n] = { source: r.source, options: r.options }; }); return o; }, {}) }) + '</div>';
   var keep = ov.querySelector('.bk-list'), sc = keep ? keep.scrollTop : 0;
   ov.innerHTML = html;
   var nl = ov.querySelector('.bk-list'); if(nl) nl.scrollTop = sc;

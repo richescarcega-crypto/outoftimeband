@@ -1,11 +1,14 @@
-# Lyrics-page finder (Cloudflare Worker)
+# Lyrics helper: lyrics pages and tempos (Cloudflare Worker)
 
-When a song's lyrics page isn't linked in MusicBrainz, the app's **Find details** and **Find missing details** ask this worker. It searches Genius and answers with the song's page on genius.com only when **both the title and the artist match**. Live, demo and remix pages lose to the plain song.
+When a song's lyrics page isn't linked in MusicBrainz, the app's **Find details**, **Find missing details** and **Find lyrics** ask this worker. It searches Genius and answers with the song's page on genius.com only when **both the title and the artist match**. Live, demo and remix pages lose to the plain song.
+
+It also answers **tempos (BPM)** from Deezer at `/bpm?title=…&artist=…` (BPM-DEEZER). Deezer's public API is free and needs no key, but it sends no CORS headers, so a phone's browser can't ask it directly. The worker takes the best matching studio track (title and artist must match; live, remix and remaster versions come last), skips tracks whose tempo Deezer lists as 0 (unknown), and leaves the tempo blank when two equally good matches disagree. The app fills only a blank BPM: a tempo the band typed is never replaced.
 
 - **The Genius key stays here.** It never reaches a phone. Genius also refuses requests made straight from web pages, which is why the app can't ask Genius itself.
 - **Only people signed in to the app** (the projects you list) can use it. Requests from other websites are refused.
 - **It returns a link, never lyrics text.** The band opens the page on Genius.
-- Tests: `node --test staging/lyrics-worker/worker.test.mjs`.
+- Same sign-in and website checks for `/bpm`. It needs no Genius token.
+- Tests: `node --test staging/lyrics-worker/worker.test.mjs` (Genius and Deezer are answered by the tests in their own formats).
 
 ## One-time setup (Rich: about 10 minutes, free)
 
@@ -28,3 +31,7 @@ When a song's lyrics page isn't linked in MusicBrainz, the app's **Find details*
    - The next staging deploy turns it on.
 
 Without steps 1–3, nothing changes: lyrics pages still come from MusicBrainz, and Find says when none is linked.
+
+## Updating the worker (adds tempos from Deezer)
+
+A worker set up before December 8, 2026 answers lyrics only. To add tempos, paste the new `worker.mjs` over the old code in the Cloudflare dashboard: the step list for Rich is `docs/audit/2026-11-29-app-audit/LYRICS-HELPER-BPM-DEPLOY.md`. Nothing else changes: the same address, variables and secret. Until it is updated, the app says "Tempo lookup not set up" in the BPM row and fills nothing.

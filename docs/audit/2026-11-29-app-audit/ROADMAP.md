@@ -1238,7 +1238,7 @@ Built on `claude/peaceful-maxwell-hw7kjr`. Local emulators, fictional people. De
 - **Song timing:**
   - Picking or pasting a recording fills its minutes and seconds (kept if typed by hand; Save waits; Retry on failure).
   - One Find missing times per setlist.
-  - **BPM:** stays manual. No dependable source; see TM-3 in the CHECKLIST for the conditions under which a suggestion could be added.
+  - **BPM:** stays manual. No dependable source; see TM-3 in the CHECKLIST for the conditions under which a suggestion could be added. (Update, Dec 8: a blank BPM is now suggested from Deezer through the lyrics helper; the band's own tempo always wins. See BPM-DEEZER.)
 - **Flyer Style panel:** round logos cropped past their edges no longer show white corners. Done moved to the panel header.
 - **Video and release:** unchanged. Pilot v3 (Voice A) awaits Rich's verdict; publishing waits for staging approval.
 
@@ -1351,6 +1351,7 @@ Work branch only; each waits for the next publish Rich approves.
 
 ## 38. One song lookup (2026-12-06)
 Work branch only. Add New Song, Suggest a Song and Songs → Find missing details share one lookup: up to three YouTube versions, then title, artist, length for setlists, BPM and a verified lyrics page, each with its source; the video's runtime is kept apart; the band's own values are kept. Going live needs Rich's choices: a YouTube key (`production/youtube.json`), optionally a GetSongBPM key (`production/bpm.json`), and the suggestions rules change. See song-lookup-providers.md for costs and limits. Project stays on Spark: all three providers are free and called from the phone, with no server.
+- **Tempo source changed (Dec 8, BPM-DEEZER):** the GetSongBPM key never arrived, so BPM now comes from Deezer's free public API (no key) through the band's lyrics helper (the Cloudflare worker that already finds Genius pages), because Deezer can't be asked from a web page. Rich pastes the new worker code once (LYRICS-HELPER-BPM-DEPLOY.md); no new keys, no cost, still on Spark. `production/bpm.json` is no longer needed.
 
 ## 39. Band subscriptions and musicians in multiple bands (planning; decisions recorded 2026-12-06)
 Planning item only: no billing is built, the live app is unchanged, the project stays on Spark and the private beta stays free. Rich approves any spending, live billing and customer-facing terms separately.

@@ -247,7 +247,7 @@ test('ST1 Song timing: picking a recording fills minutes and seconds, it is save
   await page.click('.setlist-expanded-panel .sl-findtimes');
   await page.waitForSelector('#oot-findtimes .ft-found');
   assert.equal(flat(await page.innerText('#oot-findtimes .ft-sum')), "Found 1 of 2 from the songs' recordings and saved them. 1 still needs a time.");
-  assert.equal(flat(await page.innerText('#oot-findtimes .ft-found')), 'Midnight Ferry 4:44');
+  assert.equal(flat(await page.innerText('#oot-findtimes .ft-found')), "Midnight Ferry from the song's YouTube link 4:44", 'every found time says where it came from (TIMES-SRC)');
   assert.match(flat(await page.innerText('#oot-findtimes .ft-left')), /^Paper Moon Waltz no recording linked/);
   await shot(page, 'st1-f-find-missing-times');
   await page.click('#oot-findtimes .ft-close');

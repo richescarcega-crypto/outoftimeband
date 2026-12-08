@@ -77,7 +77,7 @@ test('LOOK-U5 the whole walkthrough: every suggestion with its source; video run
 
 test('LOOK-U6 a provider without a key or unreachable says so; the rest still answer', async () => {
   const noBpm = await L.suggest({ fetch: standIn().fetch, keys: { yt: 'k' }, title: 'Walk Like an Egyptian', artist: 'The Bangles', videoId: 'demoEgypt02' });
-  assert.equal(noBpm.fields.bpm.state, 'unavailable'); assert.match(noBpm.fields.bpm.note, /not set up/);
+  assert.equal(noBpm.fields.bpm, undefined, 'no tempo source (no helper, no GetSongBPM key): no BPM row and no "not set up" note (BPM-DEEZER)');
   assert.equal(noBpm.fields.dur.value, '3:24');
   // MusicBrainz offline, but the official audio is on YouTube: its length (LOOK-ORIGINAL).
   const oa = await L.suggest({ fetch: standIn({ '/ws/2/recording': 'offline' }).fetch, keys: { yt: 'k' }, title: 'Walk Like an Egyptian', artist: 'The Bangles', videoId: 'demoEgypt01' });
@@ -181,11 +181,11 @@ test('LOOK-U10 Genius through the lyrics helper: asked only when MusicBrainz lin
   const both2 = async (url, init) => (String(url).startsWith(helper.url) ? helperFetch(url, init) : s2.fetch(url, init));
   const out = await L.suggest({ fetch: both2, keys: {}, title: 'Walk Like an Egyptian', artist: 'The Bangles', lyricsHelper: helper });
   assert.equal(out.fields.lyrics.source.name, 'Genius');
-  assert.equal(calls.length, 1);
+  assert.equal(calls.filter((c) => !c.url.includes('/bpm?')).length, 1, 'Genius asked once (the helper is also asked for the tempo: BPM-DEEZER)');
   calls.length = 0;
   const withLink = await L.suggest({ fetch: both, keys: {}, title: 'Walk Like an Egyptian', artist: 'The Bangles', lyricsHelper: helper });
   assert.notEqual(withLink.fields.lyrics.source.name, 'Genius');
-  assert.equal(calls.length, 0, 'a page linked in MusicBrainz wins; Genius isn\'t asked');
+  assert.equal(calls.filter((c) => !c.url.includes('/bpm?')).length, 0, 'a page linked in MusicBrainz wins; Genius isn\'t asked');
 });
 
 test('LOOK-U11 well-known songs: studio search and the plain one together; "feat." credits kept; remixes named in the title left out; "busy" asked again', async () => {
@@ -244,4 +244,101 @@ test('LOOK-U12 the official audio settles a song MusicBrainz can\'t: a matching 
   s = standIn({ '/ws/2/recording': { recordings: [] } });
   await L.suggest({ fetch: s.fetch, keys: {}, title: 'Harbor Song', artist: 'Demo Lanterns', skipLyrics: true });
   assert.equal(s.seen.filter((u) => u.includes('googleapis')).length, 0);
+});
+
+// LOOK-APOS (Rich, Dec 8): "Aint Talkin Bout Love" by Van Halen found nothing; the real title is "Ain't Talkin' 'Bout Love".
+// MusicBrainz is answered in its own search format: the typed title's phrase search finds nothing, the restored one finds it.
+test('LOOK-U13 titles typed without apostrophes: compared with apostrophes ignored; a search that finds nothing is asked again with them restored', async () => {
+  assert.equal(L.restoreApostrophes('Aint Talkin Bout Love'), "Ain't Talkin' 'Bout Love");
+  assert.equal(L.restoreApostrophes('Dont Stop Believin'), "Don't Stop Believin'");
+  assert.equal(L.restoreApostrophes('Im Yours'), "I'm Yours");
+  assert.equal(L.restoreApostrophes('Sweet Child O Mine'), "Sweet Child O' Mine");
+  assert.equal(L.restoreApostrophes('youre so vain'), "you're so vain");
+  assert.equal(L.restoreApostrophes('Begin Again'), 'Begin Again', '"begin", "rain" and other -in words are left alone');
+  assert.equal(L.restoreApostrophes("Ain't Talkin' 'Bout Love"), "Ain't Talkin' 'Bout Love", 'already right: unchanged');
+  assert.equal(L.norm('Aint Talkin Bout Love'), L.norm("Ain't Talkin' 'Bout Love"));
+  assert.equal(L.norm('Dont Stop Believin'), L.norm('Don’t Stop Believin’'), 'typographic apostrophes too');
+
+  const vh = { recordings: [
+    { id: 'demo-rec-vh', score: 100, title: "Ain't Talkin' 'Bout Love", length: 229000, 'artist-credit': [{ name: 'Van Halen', artist: { name: 'Van Halen' } }],
+      releases: [{ title: 'Van Halen', status: 'Official', date: '1978-02-10', 'release-group': { 'primary-type': 'Album', 'secondary-types': [] } }] },
+    { id: 'demo-rec-vh-live', score: 96, title: "Ain't Talkin' 'Bout Love", length: 251000, disambiguation: 'live', 'artist-credit': [{ name: 'Van Halen' }],
+      releases: [{ title: 'Live: Right Here, Right Now', status: 'Official', date: '1993', 'release-group': { 'primary-type': 'Album', 'secondary-types': ['Live'] } }] }
+  ] };
+  const queries = [];
+  const fetch = async (url) => {
+    const u = new URL(url), q = u.searchParams.get('query') || '';
+    queries.push(q);
+    return { ok: true, status: 200, json: async () => (u.pathname === '/ws/2/recording' && q.includes("Ain't Talkin' 'Bout Love") ? vh : { recordings: [] }) };
+  };
+  const r = await L.findRecording(fetch, 'Aint Talkin Bout Love', 'Van Halen', '');
+  assert.equal(r.state, 'found');
+  assert.equal(r.rec.title, "Ain't Talkin' 'Bout Love", 'the title as MusicBrainz has it fills the song');
+  assert.equal(L.mmss(r.rec.len), '3:49');
+  assert.equal(queries.length, 3, 'the studio search and the plain one as typed, then once with apostrophes restored');
+  assert.match(queries[2], /^recording:"Ain't Talkin' 'Bout Love" AND artist:"Van Halen"$/);
+  // A title that needs nothing restored isn't asked again.
+  queries.length = 0;
+  assert.equal((await L.findRecording(fetch, 'Paper Moon Waltz', '', '')).state, 'unavailable');
+  assert.equal(queries.length, 2);
+  // MusicBrainz already matching the typed title (its index ignores the apostrophe): no extra request.
+  queries.length = 0;
+  const loose = async (url) => { queries.push(url); return { ok: true, status: 200, json: async () => vh }; };
+  assert.equal((await L.findRecording(loose, 'aint talkin bout love', 'van halen', '')).rec.id, 'demo-rec-vh');
+  assert.equal(queries.length, 2);
+});
+
+// BPM-DEEZER: the tempo comes from Deezer through the lyrics helper's /bpm (Deezer sends no CORS headers). The helper's
+// answers here are in the worker's format (staging/lyrics-worker/worker.mjs; its own tests answer Deezer in Deezer's).
+test('LOOK-U14 BPM from Deezer through the helper: signed in, rounded, credited; 0 or several tempos leave it blank with a reason; an older helper says not set up', async () => {
+  const calls = [];
+  const helperAnswer = { current: { ok: true, source: 'deezer', found: true, bpm: 140, title: "Ain't Talkin' 'Bout Love", artist: 'Van Halen', url: 'https://www.deezer.com/track/3135557' } };
+  const helper = { url: 'https://lyrics.example.workers.dev', token: async () => 'id-token-test' };
+  const s = standIn();
+  const fetch = async (url, init) => {
+    if (String(url).startsWith(helper.url)) { calls.push({ url: String(url), auth: init && init.headers && init.headers.Authorization }); return { ok: true, status: 200, json: async () => (String(url).includes('/bpm?') ? helperAnswer.current : { ok: true, found: false }) }; }
+    return s.fetch(url, init);
+  };
+  assert.deepEqual(await L.findDeezerBpm(fetch, helper, "Ain't Talkin' 'Bout Love", 'Van Halen'), { state: 'found', bpm: 140, url: 'https://www.deezer.com/track/3135557' });
+  assert.equal(calls[0].url, 'https://lyrics.example.workers.dev/bpm?title=Ain\'t%20Talkin\'%20\'Bout%20Love&artist=Van%20Halen');
+  assert.equal(calls[0].auth, 'Bearer id-token-test');
+  // In suggest(): Deezer wins over a GetSongBPM key; the note says the band's own tempo wins; never asked for GetSongBPM.
+  helperAnswer.current = { ok: true, source: 'deezer', found: true, bpm: 103, title: 'Walk Like an Egyptian', artist: 'The Bangles', url: 'https://www.deezer.com/track/7001' };
+  const r = await L.suggest({ fetch, keys: { bpm: 'old-key' }, lyricsHelper: helper, title: 'Walk Like an Egyptian', artist: 'The Bangles', skipLyrics: true });
+  assert.deepEqual([r.fields.bpm.state, r.fields.bpm.value, r.fields.bpm.source.name, r.fields.bpm.source.url, r.fields.bpm.note], ['found', '103', 'Deezer', 'https://www.deezer.com/track/7001', 'Tempo of the recording (Deezer); your band\'s own tempo wins']);
+  assert.equal(s.seen.filter((u) => u.includes('getsong')).length, 0);
+  assert.equal(L.propose({ bpm: '112' }, r.fields).find((x) => x.field === 'bpm').action, 'replace?', 'a BPM the band entered is never replaced unless they tick it');
+  // Unknown (0) or several tempos: blank, with a short reason.
+  helperAnswer.current = { ok: true, source: 'deezer', found: false, why: 'no-tempo' };
+  let b = (await L.suggest({ fetch, keys: {}, lyricsHelper: helper, title: 'Walk Like an Egyptian', artist: 'The Bangles', skipLyrics: true })).fields.bpm;
+  assert.deepEqual([b.state, b.value, b.note], ['unavailable', '', 'Deezer has no tempo for this recording']);
+  helperAnswer.current = { ok: true, source: 'deezer', found: false, why: 'several' };
+  b = (await L.suggest({ fetch, keys: {}, lyricsHelper: helper, title: 'Walk Like an Egyptian', artist: 'The Bangles', skipLyrics: true })).fields.bpm;
+  assert.match(b.note, /different tempos/);
+  // A helper deployed before /bpm answers like the lyrics route: "not set up", nothing filled.
+  helperAnswer.current = { ok: true, found: true, url: 'https://genius.com/x-lyrics' };
+  b = (await L.suggest({ fetch, keys: {}, lyricsHelper: helper, title: 'Walk Like an Egyptian', artist: 'The Bangles', skipLyrics: true })).fields.bpm;
+  assert.deepEqual([b.state, b.note], ['unavailable', 'Tempo lookup not set up']);
+  // Find lyrics (lyricsOnly): no tempo asked, no official-audio search.
+  calls.length = 0;
+  const lo = await L.suggest({ fetch, keys: { yt: 'k' }, lyricsHelper: helper, title: 'Walk Like an Egyptian', artist: 'The Bangles', lyricsOnly: true });
+  assert.equal(lo.fields.bpm, undefined);
+  assert.equal(calls.filter((c) => c.url.includes('/bpm')).length, 0);
+  assert.equal(lo.fields.lyrics.value, 'https://genius.com/The-bangles-walk-like-an-egyptian-lyrics');
+});
+
+// LYR-GENIUS-BTN: Find lyrics runs the same lookup as Find missing details, so a song MusicBrainz can't place (or links
+// no page for) gets the Genius page through the helper.
+test('LOOK-U15 Find lyrics (lyricsOnly): MusicBrainz finds no recording, so the helper\'s Genius page is the answer; no YouTube search spent', async () => {
+  const s = standIn({ '/ws/2/recording': { recordings: [] } });
+  const helper = { url: 'https://lyrics.example.workers.dev/', token: async () => 'id-token-test' };
+  const asked = [];
+  const fetch = async (url, init) => {
+    if (String(url).startsWith(helper.url)) { asked.push(String(url)); return { ok: true, status: 200, json: async () => ({ ok: true, found: true, url: 'https://genius.com/Demo-lanterns-harbor-song-lyrics', title: 'Harbor Song', artist: 'Demo Lanterns' }) }; }
+    return s.fetch(url, init);
+  };
+  const r = await L.suggest({ fetch, keys: { yt: 'k' }, lyricsHelper: helper, title: 'Harbor Song', artist: 'Demo Lanterns', lyricsOnly: true });
+  assert.deepEqual([r.fields.lyrics.state, r.fields.lyrics.value, r.fields.lyrics.source.name], ['found', 'https://genius.com/Demo-lanterns-harbor-song-lyrics', 'Genius']);
+  assert.deepEqual(asked, ['https://lyrics.example.workers.dev/?title=Harbor%20Song&artist=Demo%20Lanterns']);
+  assert.equal(s.seen.filter((u) => u.includes('googleapis')).length, 0, 'no official-audio search for lyrics');
 });

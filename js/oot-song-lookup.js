@@ -5,9 +5,12 @@
  * where it came from:
  *   title, artist, length for setlists — MusicBrainz, the matching studio recording (album or single, never live);
  *   video runtime                      — YouTube, kept apart: a video can carry an intro or credits;
- *   BPM                                — GetSongBPM (needs its key; left blank when the version is uncertain);
- *   lyrics page                        — only pages linked to the song itself (MusicBrainz, and Genius via Wikidata), never
- *                                        a guess; one fills a blank, several are offered to choose from.
+ *   BPM                                — Deezer, through the band's lyrics helper (Deezer sends no CORS headers);
+ *                                        GetSongBPM only when a build has its key; left blank when uncertain;
+ *   lyrics page                        — only pages linked to the song itself (MusicBrainz, and Genius via Wikidata), else
+ *                                        Genius through the helper when title and artist both match; never a guess.
+ * Titles typed without apostrophes ("Aint Talkin Bout Love") match: apostrophes are ignored when comparing, and a
+ * search that finds nothing is asked again with the common contractions restored ("Ain't Talkin' 'Bout Love").
  * What a musician already entered is kept: blanks are filled; a different value is offered, never applied, unless the
  * musician ticks Replace. Nothing here writes to the band: the screens apply what the musician approves.
  *
@@ -27,9 +30,12 @@
   var YT = 'https://www.googleapis.com/youtube/v3/';
   var BPM = 'https://api.getsong.co/';
   var BPM_CREDIT = { name: 'GetSongBPM', url: 'https://getsongbpm.com' };
+  var DEEZER = { name: 'Deezer', url: 'https://www.deezer.com' };
+  var BPM_NOTE = 'Tempo of the recording (Deezer); your band\'s own tempo wins';
 
   function str(v) { return v == null ? '' : String(v); }
-  function norm(s) { return str(s).toLowerCase().replace(/\([^)]*\)|\[[^\]]*\]/g, ' ').replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').replace(/^the /, '').trim(); }
+  // Apostrophes are dropped (not turned into spaces): "Ain't", "Aint" and "Ain’t" are the same word.
+  function norm(s) { return str(s).toLowerCase().replace(/['’‘`]/g, '').replace(/\([^)]*\)|\[[^\]]*\]/g, ' ').replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').replace(/^the /, '').trim(); }
   function secs(d) { var m = str(d).trim().match(/^(\d{1,3}):([0-5]\d)$/); return m ? (+m[1]) * 60 + (+m[2]) : 0; }
   function mmss(s) { s = Math.round(+s || 0); return s > 0 ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') : ''; }
   function isoDur(iso) { var m = str(iso).match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/); return m ? mmss((+(m[1] || 0)) * 3600 + (+(m[2] || 0)) * 60 + (+(m[3] || 0))) : ''; }
@@ -145,6 +151,25 @@
     });
   }
 
+  // LOOK-APOS (Rich, Dec 8): "Aint Talkin Bout Love" found nothing. The common contractions, with their apostrophes.
+  var APOS = { aint: 'ain\'t', dont: 'don\'t', cant: 'can\'t', wont: 'won\'t', im: 'I\'m', ive: 'I\'ve', youre: 'you\'re', youve: 'you\'ve', youll: 'you\'ll',
+    isnt: 'isn\'t', doesnt: 'doesn\'t', didnt: 'didn\'t', wasnt: 'wasn\'t', werent: 'weren\'t', couldnt: 'couldn\'t', wouldnt: 'wouldn\'t', shouldnt: 'shouldn\'t',
+    havent: 'haven\'t', hasnt: 'hasn\'t', theyre: 'they\'re', thats: 'that\'s', whats: 'what\'s', lets: 'let\'s', shes: 'she\'s', theres: 'there\'s',
+    bout: '\'bout', til: '\'til', em: '\'em', n: '\'n\'', o: 'o\'', ol: 'ol\'', yall: 'y\'all' };
+  // Words sung with the g dropped ("talkin'", "livin'"): a list, so "begin", "within" and "rain" stay as they are.
+  var DROPPED_G = /^(talk|walk|rock|roll|lov|liv|believ|noth|someth|go|com|runn|feel|dream|mov|cry|danc|work|mak|tak|shak|look|rambl|gambl|miss|wait|sing|rid|driv|burn|stay|play|say|try|fall|call|think|drink|smok|cruis|groov|jump|knock|kick|pick|truck|keep|sleep|hang|swing|slipp|tripp|wish|fish|push|rush|chas|bring|stand|lead|leav|ly|dy|mean|ach|break|fly|hold|turn|shin|kiss|lay|sett|gett|lett|sitt|beat|tell|ring|cheat|pray|fight|help|hurt|cook|chang|do)in$/i;
+  function caseLike(model, w) { return /^[A-Z]/.test(model) ? w.replace(/[a-z]/, function (c) { return c.toUpperCase(); }) : w; }
+  /** "Aint Talkin Bout Love" -> "Ain't Talkin' 'Bout Love" (the same text when there is nothing to restore). */
+  function restoreApostrophes(title) {
+    return str(title).replace(/[A-Za-z]+/g, function (w, at, all) {
+      if (/['’]/.test(all.charAt(at + w.length)) || /['’]/.test(all.charAt(at - 1))) return w;   // already has one
+      var low = w.toLowerCase();
+      if (APOS[low]) return low === 'im' || low === 'ive' ? APOS[low] : caseLike(w, APOS[low]);
+      if (DROPPED_G.test(w)) return w + '\'';
+      return w;
+    });
+  }
+
   // Well-known songs have hundreds of recordings (compilations, live, DJ mixes), so the plain search's first 25 can miss
   // the studio one. Ask for official studio albums, singles and EPs first; then the plain search (100), together.
   var STUDIO_Q = ' AND status:official AND (primarytype:album OR primarytype:single OR primarytype:ep) AND NOT secondarytype:*';
@@ -153,7 +178,13 @@
     var ask = function (query, n) { return mbGet(fetchFn, 'recording?limit=' + n + '&query=' + encodeURIComponent(query)).then(function (j) { return (j && j.recordings) || []; }); };
     return ask(q + STUDIO_Q, 25).then(function (a) {
       return ask(q, 100).then(function (b) { var seen = {}; return a.concat(b).filter(function (r) { return r && !seen[r.id] && (seen[r.id] = 1); }); });
-    }).then(function (all) { return pickRecording({ recordings: all }, title, artist, runtime); });
+    }).then(function (all) {
+      // Nothing matched and the title reads like it lost its apostrophes: ask once more with them put back.
+      var r = pickRecording({ recordings: all }, title, artist, runtime), fixed = restoreApostrophes(title);
+      if (r.state !== 'unavailable' || fixed === str(title)) return r;
+      var q2 = 'recording:"' + fixed.replace(/["\\]/g, ' ') + '"' + (artist ? ' AND artist:"' + str(artist).replace(/["\\]/g, ' ') + '"' : '');
+      return ask(q2, 100).then(function (more) { var r2 = pickRecording({ recordings: more }, title, artist, runtime); return r2.state === 'unavailable' ? r : r2; });
+    });
   }
   /** Lyrics pages linked to this exact song (never a guess from a search):
    *   - MusicBrainz: the recording's work → its "lyrics" URLs;
@@ -213,10 +244,25 @@
     if (!key) return Promise.reject({ why: 'nokey' });
     return getJson(fetchFn, BPM + 'search/?api_key=' + encodeURIComponent(key) + '&type=both&lookup=' + encodeURIComponent('song:' + title + ' artist:' + artist)).then(function (j) { return pickBpm(j, title, artist); });
   }
+  /** BPM-DEEZER (Rich, Dec 8: the GetSongBPM key never arrived): Deezer's tempo through the lyrics helper's /bpm (Deezer
+   *  is free and needs no key, but sends no CORS headers, so a phone can't ask it). helper: { url, token }.
+   *  -> { state: 'found', bpm, url } | { state: 'unavailable', note }. Rejects { why } (an older helper without /bpm: 'nokey'). */
+  function findDeezerBpm(fetchFn, helper, title, artist) {
+    if (!str(title).trim()) return Promise.resolve({ state: 'unavailable', note: 'Type the title first' });
+    return Promise.resolve(helper.token ? helper.token() : '').then(function (tok) {
+      if (!tok) throw { why: 'fail' };
+      return getJson(fetchFn, str(helper.url).replace(/\/+$/, '') + '/bpm?title=' + encodeURIComponent(title) + '&artist=' + encodeURIComponent(artist || ''), { headers: { Authorization: 'Bearer ' + tok } });
+    }).then(function (j) {
+      if (!j || j.source !== 'deezer') throw { why: 'nokey' };   // a helper from before /bpm answers with lyrics
+      if (j.found && Math.round(+j.bpm) > 0 && /^https:\/\/www\.deezer\.com\/track\/\d+$/.test(str(j.url))) return { state: 'found', bpm: Math.round(+j.bpm), url: j.url };
+      return { state: 'unavailable', note: j.why === 'no-tempo' ? 'Deezer has no tempo for this recording' : j.why === 'several' ? 'Deezer lists different tempos for this song; left blank' : 'Not found on Deezer' };
+    });
+  }
 
   // ── 4. All suggestions for one chosen recording ──
   var WHY = { nokey: 'not set up', limit: 'daily limit reached; try tomorrow', busy: 'busy; try again in a minute', offline: 'no connection', fail: 'didn\'t answer' };
-  /** o: { fetch, keys: { yt, bpm }, title, artist, videoId, videoTitle, channel, runtime }
+  /** o: { fetch, keys: { yt, bpm }, lyricsHelper: { url, token }, title, artist, videoId, videoTitle, channel, runtime,
+   *       skipLyrics, lyricsOnly (Song details → Find lyrics: no official-audio search, no BPM) }
    *  -> { fields: { title, artist, dur, bpm, lyrics, yt }: { state, value, source: { name, url }, note, options? }, runtime: { value, source } } */
   function suggest(o) {
     var f = o.fetch, out = { fields: {}, runtime: null };
@@ -240,7 +286,7 @@
             : { state: 'unavailable', value: '', source: { name: 'MusicBrainz', url: '' }, note: r.note };
         }
         // MusicBrainz without one answer: the official audio on YouTube settles it (a matching studio version, or its own length).
-        var oa = (r.state === 'found' || !title || !(o.keys && o.keys.yt)) ? Promise.resolve() : officialAudio(f, o.keys.yt, title, artist).then(function (v) {
+        var oa = (r.state === 'found' || !title || o.lyricsOnly || !(o.keys && o.keys.yt)) ? Promise.resolve() : officialAudio(f, o.keys.yt, title, artist).then(function (v) {
           if (!v) return;
           var src = { name: 'YouTube', url: watchUrl(v.videoId) }, by = v.topic ? v.channel.replace(/\s-\sTopic$/, '') : v.channel;
           var opt = r.state === 'ambiguous' && r.options.find(function (x) { return Math.abs(secs(x.len) - secs(v.len)) <= 3; });
@@ -253,12 +299,14 @@
         var lyr = o.skipLyrics ? Promise.resolve(null) : r.state === 'found'
           ? findLyricsPages(f, r.rec.id).then(function (pages) { return lyricsField(pages, r.rec.id); }, function (e) { return { state: 'unavailable', value: '', source: { name: 'MusicBrainz', url: '' }, note: 'MusicBrainz ' + (WHY[e && e.why] || WHY.fail) }; })
           : Promise.resolve({ state: 'unavailable', value: '', source: { name: 'MusicBrainz', url: '' }, note: 'No verified lyrics page without a matching recording' });
-        var bpm = (r.state === 'ambiguous')
-          ? Promise.resolve({ state: 'unavailable', value: '', source: BPM_CREDIT, note: 'Left blank until the version is chosen' })
-          : findBpm(f, o.keys && o.keys.bpm, named, by).then(function (b) {
-              return b.state === 'found' ? { state: 'found', value: String(b.bpm), source: { name: 'GetSongBPM', url: b.url || BPM_CREDIT.url }, note: 'Tempo of the recording; your band\'s own tempo wins' }
-                : { state: b.state === 'ambiguous' ? 'ambiguous' : 'unavailable', value: '', source: BPM_CREDIT, note: b.note + (b.state === 'ambiguous' ? '; left blank' : '') };
-            }, function (e) { return { state: 'unavailable', value: '', source: BPM_CREDIT, note: 'BPM lookup ' + (WHY[e && e.why] || WHY.fail) }; });
+        // BPM: Deezer through the helper when the build has one; GetSongBPM only with its key; neither: no BPM row at all.
+        var helperOn = !!(o.lyricsHelper && o.lyricsHelper.url), bpmKey = o.keys && o.keys.bpm, bsrc = helperOn ? DEEZER : BPM_CREDIT;
+        var bpm = (o.lyricsOnly || (!helperOn && !bpmKey)) ? Promise.resolve(null) : (r.state === 'ambiguous')
+          ? Promise.resolve({ state: 'unavailable', value: '', source: bsrc, note: 'Left blank until the version is chosen' })
+          : (helperOn ? findDeezerBpm(f, o.lyricsHelper, named, by) : findBpm(f, bpmKey, named, by)).then(function (b) {
+              return b.state === 'found' ? { state: 'found', value: String(b.bpm), source: { name: bsrc.name, url: b.url || bsrc.url }, note: helperOn ? BPM_NOTE : 'Tempo of the recording; your band\'s own tempo wins' }
+                : { state: b.state === 'ambiguous' ? 'ambiguous' : 'unavailable', value: '', source: bsrc, note: b.note + (b.state === 'ambiguous' ? '; left blank' : '') };
+            }, function (e) { return { state: 'unavailable', value: '', source: bsrc, note: (helperOn ? 'Tempo lookup ' : 'BPM lookup ') + (WHY[e && e.why] || WHY.fail) }; });
         // No lyrics page linked in MusicBrainz: ask Genius through the band's lyrics helper (it holds the Genius token and
         // checks the sign-in), which answers only a genius.com page whose title and artist both match.
         if (o.lyricsHelper && o.lyricsHelper.url) lyr = lyr.then(function (l) {
@@ -267,7 +315,7 @@
         });
         return Promise.all([lyr, bpm]).then(function (x) {
           if (x[0]) out.fields.lyrics = x[0];
-          out.fields.bpm = x[1];
+          if (x[1]) out.fields.bpm = x[1];
           return out;
         });
         });
@@ -297,7 +345,8 @@
       var s = fields[k], cur = str(current[k]).trim(), row = { field: k, label: LABEL[k], current: cur, proposed: s.value || '', source: s.source || null, state: s.state, note: s.note || '', options: s.options || null };
       if (s.state === 'ambiguous') row.action = cur ? 'same' : 'choose';
       else if (s.state === 'unavailable' || !s.value) row.action = 'none';
-      else if (cur && same(k, cur, s.value)) row.action = 'same';
+      // A title typed without its apostrophes ("Aint" for "Ain't") is the same song, but the record's spelling is offered (not ticked).
+      else if (cur && same(k, cur, s.value)) row.action = (k === 'title' && (str(s.value).match(/['’]/g) || []).length > (cur.match(/['’]/g) || []).length) ? 'replace?' : 'same';
       else if (cur) row.action = 'replace?';
       // A length known only from the video fills a blank too (DUR-VIDEO, Rich Dec 6), labelled "from video" so the band
       // can adjust it for an intro, an outro or its own arrangement; other weaker suggestions wait for a tap.
@@ -321,10 +370,10 @@
   /** Which providers this build can use. */
   function status(keys) {
     keys = keys || {};
-    return { youtube: !!keys.yt, musicbrainz: true, bpm: !!keys.bpm, genius: !!keys.lyrics };
+    return { youtube: !!keys.yt, musicbrainz: true, bpm: !!(keys.bpm || keys.lyrics), deezer: !!keys.lyrics, genius: !!keys.lyrics };
   }
 
-  return { FIELDS: FIELDS, LABEL: LABEL, BPM_CREDIT: BPM_CREDIT, norm: norm, secs: secs, mmss: mmss, isoDur: isoDur, watchUrl: watchUrl,
+  return { FIELDS: FIELDS, LABEL: LABEL, BPM_CREDIT: BPM_CREDIT, DEEZER: DEEZER, BPM_NOTE: BPM_NOTE, norm: norm, restoreApostrophes: restoreApostrophes, findDeezerBpm: findDeezerBpm, secs: secs, mmss: mmss, isoDur: isoDur, watchUrl: watchUrl,
     searchVersions: searchVersions, runtimes: runtimes, officialAudio: officialAudio, pickRecording: pickRecording, findRecording: findRecording, findLyrics: findLyrics, findLyricsPages: findLyricsPages, lyricsField: lyricsField,
     pickBpm: pickBpm, findBpm: findBpm, findGenius: findGenius, suggest: suggest, propose: propose, clearRows: clearRows, apply: apply, status: status, ytId: ytId,
     /** Tests: the MusicBrainz pace in ms (the app keeps 1100). */ _pace: function (ms) { mbNext = 0; mbGap = ms; } };

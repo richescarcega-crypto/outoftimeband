@@ -163,19 +163,20 @@ test('LOOK1 one song lookup: Add New Song (three versions, sources, video runtim
   assert.equal(await rp.inputValue('#si-dur'), '3:24', 'the length for setlists is the studio recording\'s');
   assert.equal(await rp.inputValue('#si-bpm'), '103');
   assert.equal(await rp.inputValue('#si-lyrics'), 'https://genius.com/The-bangles-walk-like-an-egyptian-lyrics');
-  assert.match(flat(await rp.innerText('#si-find .lk-runtime')), /^▶ Video runs 3:31 on YouTube · kept apart from the length for setlists/);
-  assert.match(await rowText(rp, '#si-find', 'dur'), /^Length for setlists 3:24 Filled · from MusicBrainz$/);
-  assert.match(await rowText(rp, '#si-find', 'bpm'), /^BPM 103 Filled · from GetSongBPM$/);
-  assert.match(await rowText(rp, '#si-find', 'lyrics'), /^Lyrics page genius\.com ↗ Filled · from MusicBrainz$/);
+  assert.match(flat(await rp.innerText('#si-find .lk-runtime')), /^▶ Video runs 3:31 on YouTube · not used as the setlist length \(videos can add intros\)$/);
+  assert.match(await rowText(rp, '#si-find', 'dur'), /^Length for setlists 3:24 ✓ Added · from MusicBrainz$/);
+  assert.match(await rowText(rp, '#si-find', 'bpm'), /^BPM 103 ✓ Added · Tempo of the recording \(GetSongBPM\); your band's own tempo wins$/);
+  assert.match(await rowText(rp, '#si-find', 'lyrics'), /^Lyrics page genius\.com ↗ ✓ Added · from MusicBrainz$/);
   assert.equal(await rp.getAttribute('#si-find .lk-row[data-f="dur"] .lk-src', 'href'), 'https://musicbrainz.org/recording/demo-rec-album', 'the source opens the exact record');
   assert.match(flat(await rp.innerText('#si-dur-note')), /^Video runs 3:31 · the length for setlists is the studio recording's 3:24/);
-  assert.match(flat(await rp.innerText('#si-find .lk-credit')), /Tempo data from GetSongBPM\. Song facts from MusicBrainz\./, 'GetSongBPM\'s required credit link');
+  assert.equal(flat(await rp.innerText('#si-find .lk-credit')), 'Found with MusicBrainz, YouTube and GetSongBPM.', 'each source credited (GetSongBPM\'s credit link is required)');
+  assert.match(flat(await rp.innerText('#si-find .lk-head')), /^FOUND ONLINE filled in below · nothing is saved until you tap Save$/, 'Add Song: nothing to save yet, and it says so');
   await shot(rp, 'look-2-details-with-sources');
   // Out of Time plays it faster: Rich's own tempo.
   await rp.fill('#si-bpm', '112');
   await rp.click('#si-save-btn');
-  await waitForToast(rp, (t) => t.text === 'Walk Like An Egyptian added · 3:24');
-  let S1 = await song(B, 'Walk Like An Egyptian');   // Songs capitalises each word of a title (as always)
+  await waitForToast(rp, (t) => t.text === 'Walk Like an Egyptian added · 3:24');
+  let S1 = await song(B, 'Walk Like an Egyptian');   // title case keeps small words as found (CAPS-APOS)
   assert.deepEqual([S1.lib.artist, S1.lib.dur, S1.lib.bpm], ['The Bangles', '3:24', 112]);
   assert.deepEqual([S1.det.yt, S1.det.lyrics, S1.det.ytLen], ['https://www.youtube.com/watch?v=demoEgypt01', 'https://genius.com/The-bangles-walk-like-an-egyptian-lyrics', '3:31']);
   assert.deepEqual(S1.det.sources, { title: 'MusicBrainz', artist: 'MusicBrainz', dur: 'MusicBrainz', lyrics: 'MusicBrainz' }, 'Rich\'s 112 is his own, so it carries no source');
@@ -242,8 +243,8 @@ test('LOOK1 one song lookup: Add New Song (three versions, sources, video runtim
   await rp.fill('#si-yt', '');
   await rp.click('#song-info-modal .sd-findmissing');
   await rp.waitForSelector('#si-lkone .lk-panel[data-state="done"]', { timeout: 20000 });
-  assert.match(await rowText(rp, '#si-lkone', 'dur'), /Length for setlists 3:10 Already saved · the lookup did not find a different value, so this is kept/);
-  assert.match(await rowText(rp, '#si-lkone', 'bpm'), /BPM 128 Already saved · the lookup did not find a different value, so this is kept/);
+  assert.match(await rowText(rp, '#si-lkone', 'dur'), /Length for setlists 3:10 Already saved · nothing different found, so it's kept/);
+  assert.match(await rowText(rp, '#si-lkone', 'bpm'), /BPM 128 Already saved · nothing different found, so it's kept/);
   await closeSong(rp);
   MB_SEARCH['Manic Monday'] = savedMondaySearch;
   BPMS['Manic Monday'] = savedMondayBpm;
@@ -285,7 +286,7 @@ test('LOOK1 one song lookup: Add New Song (three versions, sources, video runtim
   await songsMenu(rp, 'Add New Song');
   await rp.fill('#si-title-edit', 'Hero Takes a Fall'); await rp.fill('#si-artist-edit', 'The Bangles');
   await rp.click('#si-save-btn');
-  await waitForToast(rp, (t) => t.text === 'Hero Takes A Fall added');
+  await waitForToast(rp, (t) => t.text === 'Hero Takes a Fall added');
   await songsMenu(rp, 'Add New Song');
   await rp.fill('#si-title-edit', 'Paper Moon Waltz');
   await rp.click('#si-save-btn');
@@ -303,12 +304,12 @@ test('LOOK1 one song lookup: Add New Song (three versions, sources, video runtim
   assert.equal(seen.search, searches, 'no YouTube search in bulk');
   const card = (t) => rp.locator('#oot-bulk .bk-song', { hasText: t });
   assert.equal(await card('Eternal Flame').getAttribute('data-flag'), 'clear');
-  assert.equal(await card('Hero Takes A Fall').getAttribute('data-flag'), 'choose');
+  assert.equal(await card('Hero Takes a Fall').getAttribute('data-flag'), 'choose');
   assert.equal(await card('Paper Moon Waltz').getAttribute('data-flag'), 'none');
   assert.deepEqual(await card('Eternal Flame').locator('.lk-row').evaluateAll((els) => els.map((e) => e.dataset.f + ':' + e.dataset.act + ':' + !!(e.querySelector('input:checked')))),
     ['dur:replace?:false', 'bpm:fill:true', 'lyrics:fill:true'], 'blanks ticked; the band\'s 3:59 kept unless ticked');
   assert.match(flat(await card('Eternal Flame').locator('.lk-row[data-f="dur"]').innerText()), /Yours: 3:59 \(kept\) MusicBrainz has 3:58 for the recording Replace with 3:58/);
-  assert.match(flat(await card('Hero Takes A Fall').innerText()), /More than one studio version — which one does the band play\? 2:50 · All Over the Place \(album, 1984\) 3:44 · Hero Takes a Fall \(single, 1984\).*Not found: BPM \(Left blank until the version is chosen\), Lyrics page/);
+  assert.match(flat(await card('Hero Takes a Fall').innerText()), /More than one studio version — which one does the band play\? 2:50 · All Over the Place \(album, 1984\) 3:44 · Hero Takes a Fall \(single, 1984\).*Not found: BPM \(Left blank until the version is chosen\), Lyrics page/);
   assert.match(flat(await card('Paper Moon Waltz').innerText()), /Not found: .*Length for setlists/);
   assert.equal(flat(await rp.innerText('#oot-bulk .bk-fill')), 'Fill 2 ticked details');
   await shot(rp, 'look-6-bulk-review');
@@ -320,19 +321,29 @@ test('LOOK1 one song lookup: Add New Song (three versions, sources, video runtim
   assert.deepEqual([S3.lib.dur, S3.lib.bpm, S3.det.bpm, S3.det.lyrics, S3.det.ytLen], ['3:59', 79, 79, 'https://lyrics.example.test/the-bangles/eternal-flame', '3:59']);
   assert.equal(S3.det.sources.bpm, 'GetSongBPM'); assert.equal(S3.det.sources.lyrics, 'MusicBrainz');
 
-  // ── 4. One song: Find missing details → choose the version → Fill → Save. ──
-  await openSong(rp, 'Hero Takes A Fall');
+  // ── 4. One song: Find missing details → choose the version → "Save 1 ticked detail" saves it (LOOK-ONESAVE). ──
+  await openSong(rp, 'Hero Takes a Fall');
   await rp.click('#song-info-modal .sd-findmissing');
   await rp.waitForSelector('#si-lkone .lk-panel[data-state="done"]', { timeout: 20000 });
+  assert.match(flat(await rp.innerText('#si-lkone .lk-head')), /^FOUND ONLINE tick what to add$/);
   assert.equal(flat(await rp.innerText('#si-lkone .lk-fill')), 'Nothing ticked');
   await rp.locator('#si-lkone .lk-opt', { hasText: '3:44' }).click();
+  assert.equal(flat(await rp.innerText('#si-lkone .lk-fill')), 'Save 1 ticked detail');
   await shot(rp, 'look-7-one-song-choose');
   await rp.click('#si-lkone .lk-fill');
+  await rp.waitForSelector('#si-lkone .lk-panel[data-state="saved"]', { timeout: 15000 });
+  assert.equal(flat(await rp.innerText('#si-lkone .lk-saved')), '✓ Saved: length added');
+  await waitForToast(rp, (t) => t.text === 'Saved to Hero Takes a Fall: length added');
   assert.equal(await rp.inputValue('#si-dur'), '3:44');
-  await rp.click('#si-save-btn');
-  let S4 = await song(B, 'Hero Takes A Fall');
-  for (let i = 0; i < 60 && (S4.lib?.dur !== '3:44' || !S4.det?.sources); i++) { await rp.waitForTimeout(250); S4 = await song(B, 'Hero Takes A Fall'); }
+  assert.match(flat(await rp.innerText('#song-info-modal .sd-facts')), /LENGTH 3:44/, 'Song details show it at once, no Save at the top needed');
+  let S4 = await song(B, 'Hero Takes a Fall');
+  for (let i = 0; i < 60 && (S4.lib?.dur !== '3:44' || !S4.det?.sources); i++) { await rp.waitForTimeout(250); S4 = await song(B, 'Hero Takes a Fall'); }
   assert.equal(S4.lib?.dur, '3:44'); assert.equal(S4.det?.sources?.dur, 'MusicBrainz');
+  await closeSong(rp);
+  // Sam's phone shows the saved length.
+  await openSong(sp, 'Hero Takes a Fall');
+  await sp.waitForFunction(() => /LENGTH\s*3:44/.test(document.querySelector('#song-info-modal .sd-facts')?.innerText || ''), null, { timeout: 10000 });
+  await closeSong(sp);
 
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient|ERR_ABORTED/i.test(e)), [], 'no page errors');
   fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify({ story: 'LOOK1', demoData: true, requests: seen, screenshots: fs.readdirSync(OUT).filter((f) => f.endsWith('.png')).sort() }, null, 1) + '\n');
@@ -406,16 +417,22 @@ test('LYR1 Find lyrics on an existing song: one linked page fills Lyrics, severa
   }
   const lyricsOf = async (title) => { for (let i = 0; i < 40; i++) { const s = await song(B, title); if (s.det.lyrics) return s.det.lyrics; await rp.waitForTimeout(250); } return ''; };
 
-  // One linked page: Find lyrics fills Lyrics; Save keeps it; reopened, Lyrics opens it.
+  // One linked page: "Save this lyrics link" saves it at once (LOOK-ONESAVE); reopened, Lyrics opens it.
   await openSong(rp, 'Eternal Flame');
   assert.equal(flat(await rp.innerText('#song-info-modal .sd-lyrics')), '♪ Find lyrics');
   const popups = []; rich.ctx.on('page', (p) => popups.push(p));
   await rp.click('#song-info-modal .sd-lyrics');
-  await rp.waitForFunction(() => document.getElementById('si-lyrics').value === 'https://lyrics.example.test/the-bangles/eternal-flame', null, { timeout: 15000 });
+  await rp.waitForSelector('#si-lyrfind .lyr-save', { timeout: 15000 });
   assert.equal(popups.length, 0, 'no web search opened');
-  assert.match(flat(await rp.innerText('#si-lyrfind')), /lyrics\.example\.test Linked to this song in MusicBrainz · filled in Lyrics below · tap Save to keep it/);
-  await rp.click('#si-save-btn');
-  assert.equal(await lyricsOf('Eternal Flame'), 'https://lyrics.example.test/the-bangles/eternal-flame', 'saved');
+  assert.equal(flat(await rp.innerText('#si-lyrfind .lk-row')), 'Lyrics page lyrics.example.test ↗ from MusicBrainz');
+  assert.equal(flat(await rp.innerText('#si-lyrfind .lyr-save')), 'Save this lyrics link');
+  await rp.click('#si-lyrfind .lyr-save');
+  await rp.waitForSelector('#si-lyrfind[data-state="saved"]', { timeout: 15000 });
+  assert.equal(flat(await rp.innerText('#si-lyrfind .lk-saved')), '✓ Saved: lyrics page added');
+  await waitForToast(rp, (t) => t.text === 'Saved to Eternal Flame: lyrics page added');
+  assert.equal(flat(await rp.innerText('#song-info-modal .sd-lyrics')), '♪ Lyrics', 'the button opens the page now');
+  assert.equal(await rp.inputValue('#si-lyrics'), 'https://lyrics.example.test/the-bangles/eternal-flame');
+  assert.equal(await lyricsOf('Eternal Flame'), 'https://lyrics.example.test/the-bangles/eternal-flame', 'saved without Save at the top');
   await rp.waitForTimeout(800);
   if (await rp.locator('#song-info-modal.on').count()) await closeSong(rp);
   await openSong(rp, 'Eternal Flame');
@@ -423,15 +440,16 @@ test('LYR1 Find lyrics on an existing song: one linked page fills Lyrics, severa
   assert.equal(await rp.inputValue('#si-lyrics'), 'https://lyrics.example.test/the-bangles/eternal-flame');
   await closeSong(rp);
 
-  // Several linked pages: Use this link beside the right one.
+  // Several linked pages: Use and save beside the right one.
   await openSong(rp, 'Manic Monday');
   await rp.click('#song-info-modal .sd-lyrics');
   await rp.waitForSelector('#si-lyrfind .lyr-use', { timeout: 15000 });
-  assert.match(flat(await rp.innerText('#si-lyrfind')), /2 lyrics pages are linked to this song\. Tap Use this link beside the right one\./);
+  assert.match(flat(await rp.innerText('#si-lyrfind')), /2 lyrics pages are linked to this song\. Tap Use and save beside the right one\./);
+  assert.match(flat(await rp.innerText('#si-lyrfind')), /genius\.com\/The-bangles-manic-monday-lyrics · from Wikidata Use and save/);
   assert.equal(await rp.inputValue('#si-lyrics'), '', 'nothing filled until one is chosen');
   await rp.locator('#si-lyrfind .lk-lyr-opt', { hasText: 'genius.com' }).locator('.lyr-use').click();
+  await rp.waitForSelector('#si-lyrfind[data-state="saved"]', { timeout: 15000 });
   assert.equal(await rp.inputValue('#si-lyrics'), 'https://genius.com/The-bangles-manic-monday-lyrics');
-  await rp.click('#si-save-btn');
   assert.equal(await lyricsOf('Manic Monday'), 'https://genius.com/The-bangles-manic-monday-lyrics');
   await rp.waitForTimeout(800);
   if (await rp.locator('#song-info-modal.on').count()) await closeSong(rp);
@@ -440,7 +458,7 @@ test('LYR1 Find lyrics on an existing song: one linked page fills Lyrics, severa
   await openSong(rp, 'Paper Moon Waltz');
   await rp.click('#song-info-modal .sd-lyrics');
   await rp.waitForSelector('#si-lyrfind .lyr-web', { timeout: 15000 });
-  assert.match(flat(await rp.innerText('#si-lyrfind')), /No lyrics page is linked to this song.*Search the web for lyrics Found the page yourself\? Copy its address from the browser, come back and paste it into Lyrics below, then Save\./);
+  assert.match(flat(await rp.innerText('#si-lyrfind')), /^LYRICS for Paper Moon Waltz No lyrics page found for this song on MusicBrainz\. Search the web for lyrics Found the page yourself\? Copy its address from the browser, come back and paste it into Lyrics below, then Save\./);
   assert.equal(await rp.inputValue('#si-lyrics'), '');
   await closeSong(rp);
 
@@ -475,6 +493,144 @@ test('LYR1 Find lyrics on an existing song: one linked page fills Lyrics, severa
   await pop.waitForLoadState('domcontentloaded').catch(() => {});
   assert.equal(pop.url(), 'https://lyrics.example.test/the-bangles/eternal-flame');
   await pop.close();
+  assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient|ERR_ABORTED/i.test(e)), [], 'no page errors');
+  await rich.ctx.close(); await sam.ctx.close();
+});
+
+// LOOK3 — Rich's Dec 8 check of the live app on his Galaxy (CHECKLIST "Rich's Dec 8 live-app check"):
+//   CAPS-APOS      he types "don't stop believin'" into Add Song: nothing changes while he types (voice dictation), and on
+//                  leaving the field it reads "Don't Stop Believin'" (it used to save "Don'T Stop Believin'"). Sam sees it so.
+//   LOOK-APOS      "aint talkin bout love" by Van Halen: MusicBrainz knows it only as "Ain't Talkin' 'Bout Love"; Find
+//                  missing details finds it, and offers the record's spelling of the title (not ticked).
+//   BPM-DEEZER     the tempo comes from Deezer through the band's lyrics helper ("Tempo of the recording (Deezer); your
+//                  band's own tempo wins"); a tempo Rich typed is never replaced unless he ticks Replace.
+//   LOOK-ONESAVE   "Save 4 ticked details" saves at once and says what was saved; a key he typed but didn't save is
+//                  pointed out ("Your other edits aren't saved yet"), then kept by Save at the top.
+//   LYR-GENIUS-BTN ♪ Find lyrics on a song MusicBrainz can't place finds the Genius page (it used to say "No studio
+//                  recording of this song found in MusicBrainz"), and "Save this lyrics link" saves it.
+//   LOOK-ONEPANEL  the lyrics panel and the details panel never show together.
+// Shortcuts a musician can't take: MusicBrainz, YouTube and the band's lyrics helper are answered by the test in their real
+// formats (the helper's answers are the worker's: its Deezer and Genius calls are proved in staging/lyrics-worker tests);
+// the helper's address and the YouTube key are injected as a build sets them; the band starts fresh through the app (no
+// seeded songs); what was saved is also read from the emulator.
+test('LOOK3 Rich\'s Dec 8 check: apostrophes in titles, tempo from Deezer, Save N ticked details saves at once, Find lyrics finds Genius, one panel at a time', { timeout: 300000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const HELPER = 'https://lyrics-helper.example.test';
+  MB_SEARCH["Ain't Talkin' 'Bout Love"] = { recordings: [{ id: 'demo-rec-vh', score: 100, title: "Ain't Talkin' 'Bout Love", length: 229000, 'artist-credit': [{ name: 'Van Halen', artist: { name: 'Van Halen' } }], releases: [rel('Van Halen', 'Album', '1978-02-10')] }] };
+  MB_REC['demo-rec-vh'] = { relations: [{ work: { id: 'demo-work-vh' } }] };
+  const TEMPO = { "ain't talkin' 'bout love|van halen": { found: true, bpm: 140, title: "Ain't Talkin' 'Bout Love", artist: 'Van Halen', url: 'https://www.deezer.com/track/3135557' },
+    "don't stop believin'|journey": { found: true, bpm: 119, title: "Don't Stop Believin'", artist: 'Journey', url: 'https://www.deezer.com/track/3180040' } };
+  const GENIUS_PAGES = { "ain't talkin' 'bout love": 'https://genius.com/Van-halen-aint-talkin-bout-love-lyrics', "don't stop believin'": 'https://genius.com/Journey-dont-stop-believin-lyrics' };
+  const helperSeen = [];
+  const helper = async (ctx) => {
+    await ctx.addInitScript((u) => { window.OOT_LYRICS_URL = u; }, HELPER);   // shortcut (named above)
+    await ctx.route(HELPER + '/**', (route) => {
+      const u = new URL(route.request().url()), t = (u.searchParams.get('title') || '').toLowerCase(), a = (u.searchParams.get('artist') || '').toLowerCase();
+      helperSeen.push(u.pathname + ' ' + t);
+      const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Authorization' };
+      if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+      if (!/^Bearer \S+/.test(route.request().headers().authorization || '')) return route.fulfill({ status: 401, headers: cors, json: { ok: false, error: 'sign-in' } });
+      if (u.pathname === '/bpm') return route.fulfill({ headers: cors, json: Object.assign({ ok: true, source: 'deezer' }, TEMPO[t + '|' + a] || { found: false, why: 'no-match' }) });
+      const g = GENIUS_PAGES[t];
+      route.fulfill({ headers: cors, json: g ? { ok: true, found: true, url: g, title: t, artist: a } : { ok: true, found: false } });
+    });
+  };
+  const rich = await J.phone('LOOK3-rich', [], null, PHONE), sam = await J.phone('LOOK3-sam', [], null, PHONE);
+  for (const p of [rich, sam]) { await standIns(p.ctx); await helper(p.ctx); }
+  await J.startBand(rich, 'Rich Rivera', 'rich.look3@example.test', BAND);
+  const rp = rich.page; rp.on('dialog', (d) => d.dismiss().catch(() => {}));
+  await J.join(sam, await J.inviteLink(rp), 'Sam Okafor', 'sam.look3@example.test', BAND);
+  const sp = sam.page;
+  const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
+
+  // ── CAPS-APOS: typed on the phone's keyboard, as Rich does. ──
+  await songsMenu(rp, 'Add New Song');
+  await rp.click('#si-title-edit');
+  await rp.keyboard.type("don't stop believin'", { delay: 15 });
+  await rp.waitForTimeout(1200);
+  assert.equal(await rp.inputValue('#si-title-edit'), "don't stop believin'", 'not rewritten while he is still in the field (voice dictation)');
+  await rp.click('#si-artist-edit');
+  assert.equal(await rp.inputValue('#si-title-edit'), "Don't Stop Believin'", 'on leaving the field: no capital T after the apostrophe');
+  await rp.keyboard.type('journey');
+  await rp.click('#si-bpm');
+  assert.equal(await rp.inputValue('#si-artist-edit'), 'Journey');
+  await rp.keyboard.type('118');   // the band plays it a touch slower than the record
+  await rp.click('#si-save-btn');
+  await waitForToast(rp, (t) => t.text === "Don't Stop Believin' added");
+  await songsMenu(rp, 'Add New Song');
+  await rp.click('#si-title-edit'); await rp.keyboard.type('aint talkin bout love');
+  await rp.click('#si-artist-edit'); await rp.keyboard.type('van halen');
+  await rp.click('#si-save-btn');
+  await waitForToast(rp, (t) => t.text === 'Aint Talkin Bout Love added');
+
+  // ── LOOK-APOS + BPM-DEEZER + LOOK-ONESAVE: Find missing details on the song typed without apostrophes. ──
+  await openSong(rp, 'Aint Talkin Bout Love');
+  await rp.fill('#si-key', 'E');   // typed, not saved yet
+  await rp.click('#song-info-modal .sd-findmissing');
+  await rp.waitForSelector('#si-lkone .lk-panel[data-state="done"]', { timeout: 30000 });
+  assert.match(await rowText(rp, '#si-lkone', 'title'), /^Title Yours: Aint Talkin Bout Love \(kept\) MusicBrainz has Ain't Talkin' 'Bout Love Replace with Ain't Talkin' 'Bout Love$/);
+  assert.equal(await rp.locator('#si-lkone .lk-row[data-f="title"] input').isChecked(), false, 'the record\'s spelling is offered, not ticked');
+  assert.match(await rowText(rp, '#si-lkone', 'dur'), /^Length for setlists 3:49 from MusicBrainz$/);
+  assert.match(await rowText(rp, '#si-lkone', 'bpm'), /^BPM 140 Tempo of the recording \(Deezer\); your band's own tempo wins$/);
+  assert.equal(await rp.getAttribute('#si-lkone .lk-row[data-f="bpm"] .lk-src', 'href'), 'https://www.deezer.com/track/3135557', 'the credit opens the track on Deezer');
+  assert.match(await rowText(rp, '#si-lkone', 'lyrics'), /^Lyrics page genius\.com ↗ from Genius$/, 'MusicBrainz links no page: Genius through the helper');
+  assert.equal(flat(await rp.innerText('#si-lkone .lk-credit')), 'Found with MusicBrainz, Deezer and Genius.');
+  assert.equal(flat(await rp.innerText('#si-lkone .lk-fill')), 'Save 3 ticked details');
+  await rp.locator('#si-lkone .lk-row[data-f="title"] input').check();
+  assert.equal(flat(await rp.innerText('#si-lkone .lk-fill')), 'Save 4 ticked details');
+  await shot(rp, 'look-8-found-online-ticked');
+  await rp.click('#si-lkone .lk-fill');
+  await rp.waitForSelector('#si-lkone .lk-panel[data-state="saved"]', { timeout: 15000 });
+  assert.equal(flat(await rp.innerText('#si-lkone .lk-saved')), "✓ Saved: title updated, length added, BPM added, lyrics page added Your other edits aren't saved yet: tap Save at the top to keep them.");
+  await waitForToast(rp, (t) => t.text === "Saved to Ain't Talkin' 'Bout Love: title updated, length added, BPM added, lyrics page added");
+  assert.match(flat(await rp.innerText('#song-info-modal .sd-facts')), /BPM 140 .*LENGTH 3:49/);
+  assert.equal(flat(await rp.innerText('#song-info-modal .sd-lyrics')), '♪ Lyrics');
+  assert.match(await rowText(rp, '#si-lkone', 'bpm'), /^BPM 140 ✓ Saved · Tempo of the recording \(Deezer\); your band's own tempo wins$/);
+  await shot(rp, 'look-9-saved-at-once');
+  let VH = await song(B, "Ain't Talkin' 'Bout Love");
+  for (let i = 0; i < 40 && !VH.det.lyrics; i++) { await rp.waitForTimeout(250); VH = await song(B, "Ain't Talkin' 'Bout Love"); }
+  assert.deepEqual([VH.lib.dur, VH.lib.bpm, VH.det.dur, VH.det.bpm, VH.det.lyrics], ['3:49', 140, '3:49', 140, 'https://genius.com/Van-halen-aint-talkin-bout-love-lyrics']);
+  assert.deepEqual(VH.det.sources, { title: 'MusicBrainz', dur: 'MusicBrainz', bpm: 'Deezer', lyrics: 'Genius' });
+  assert.ok(!VH.lib.key && !VH.det.key, 'the key he typed is not saved by the panel…');
+  await rp.click('#si-save-btn');   // …Save at the top keeps it
+  for (let i = 0; i < 40 && VH.det.key !== 'E'; i++) { await rp.waitForTimeout(250); VH = await song(B, "Ain't Talkin' 'Bout Love"); }
+  assert.equal(VH.det.key, 'E');
+  assert.equal(VH.lib.title, "Ain't Talkin' 'Bout Love");
+
+  // ── LYR-GENIUS-BTN + LOOK-ONEPANEL on Don't Stop Believin' (no MusicBrainz recording here). ──
+  await openSong(rp, "Don't Stop Believin'");
+  await rp.click('#song-info-modal .sd-findmissing');
+  await rp.waitForSelector('#si-lkone .lk-panel[data-state="done"]', { timeout: 30000 });
+  assert.match(await rowText(rp, '#si-lkone', 'bpm'), /^BPM Yours: 118 \(kept\) Deezer has 119 for the recording Replace with 119$/, 'the band\'s tempo wins');
+  assert.equal(await rp.locator('#si-lkone .lk-row[data-f="bpm"] input').isChecked(), false);
+  await rp.click('#song-info-modal .sd-lyrics');   // ♪ Find lyrics
+  await rp.waitForSelector('#si-lyrfind .lyr-save', { timeout: 15000 });
+  assert.equal(await rp.locator('#si-lkone').count(), 0, 'one panel at a time: the details panel closed');
+  assert.equal(flat(await rp.innerText('#si-lyrfind')), "LYRICS for Don't Stop Believin' · Journey Lyrics page genius.com ↗ from Genius Save this lyrics link Found with MusicBrainz and Genius.");
+  await shot(rp, 'look-10-find-lyrics-genius');
+  await rp.click('#song-info-modal .sd-findmissing');
+  await rp.waitForSelector('#si-lkone .lk-panel');
+  assert.equal(await rp.locator('#si-lyrfind').count(), 0, 'and the other way round');
+  await rp.click('#song-info-modal .sd-lyrics');
+  await rp.waitForSelector('#si-lyrfind .lyr-save', { timeout: 15000 });
+  await rp.click('#si-lyrfind .lyr-save');
+  await rp.waitForSelector('#si-lyrfind[data-state="saved"]', { timeout: 15000 });
+  assert.equal(flat(await rp.innerText('#si-lyrfind .lk-saved')), '✓ Saved: lyrics page added');
+  let DS = await song(B, "Don't Stop Believin'");
+  for (let i = 0; i < 40 && !DS.det.lyrics; i++) { await rp.waitForTimeout(250); DS = await song(B, "Don't Stop Believin'"); }
+  assert.deepEqual([DS.lib.title, DS.lib.artist, DS.lib.bpm, DS.det.lyrics, DS.det.sources.lyrics], ["Don't Stop Believin'", 'Journey', 118, 'https://genius.com/Journey-dont-stop-believin-lyrics', 'Genius']);
+  await closeSong(rp);
+  assert.ok(helperSeen.some((x) => x.startsWith('/bpm ')), 'the tempo was asked of the helper, never of Deezer from the phone');
+
+  // ── What Sam sees on his phone. ──
+  await J.openTab(sp, 'songs', '#song-search');
+  await sp.waitForFunction(() => /Ain't Talkin' 'Bout Love/.test(document.getElementById('library-list').innerText) && /Don't Stop Believin'/.test(document.getElementById('library-list').innerText), null, { timeout: 15000 });
+  assert.doesNotMatch(await sp.innerText('#library-list'), /Don'T|Aint Talkin/);
+  await openSong(sp, "Ain't Talkin' 'Bout Love");
+  assert.match(flat(await sp.innerText('#song-info-modal .sd-facts')), /KEY E .*BPM 140 .*LENGTH 3:49/);
+  assert.equal(flat(await sp.innerText('#song-info-modal .sd-lyrics')), '♪ Lyrics');
+  await shot(sp, 'look-11-bandmate-sees');
+  await closeSong(sp);
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient|ERR_ABORTED/i.test(e)), [], 'no page errors');
   await rich.ctx.close(); await sam.ctx.close();
 });
