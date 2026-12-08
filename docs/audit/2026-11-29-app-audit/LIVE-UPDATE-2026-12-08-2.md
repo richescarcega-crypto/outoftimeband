@@ -1,6 +1,6 @@
 # Live update 2 of 2026-12-08: the staging work Rich tested, for the band
 
-Status: **published 2026-12-08** by Rich: Pages commit **`b9ddd15`** (from build `7529a9f`, What's New dated `2026-12-08-2`), on top of `796c72b`. Cloudflare lyrics helper now accepts the band's app. Phone check pending. Previously: ready for Rich to publish (he asked on 2026-12-08: "make the changes to the original app … the plan is for the
+Status: **published 2026-12-08** by Rich: Pages commit **`b9ddd15`** (from build `7529a9f`, What's New dated `2026-12-08-2`), on top of `796c72b`. Cloudflare lyrics helper now accepts the band's app. Phone check: Rich installed the band app fresh from Chrome (Install; the logo icon replaced an old shortcut) and What's New shows "December 8, 2026 (update 2)" with the 8 notes. Previously: ready for Rich to publish (he asked on 2026-12-08: "make the changes to the original app … the plan is for the
 band to begin using it"). Rich runs each step on his PC. Nothing here has touched the live app or the live database yet.
 Free: the project stays on Spark, Cloudflare and GitHub stay on their free plans.
 
