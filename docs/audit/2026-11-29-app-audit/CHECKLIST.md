@@ -3096,3 +3096,24 @@ Rich's protection plan before inviting outside bands. The security findings, the
     - Staging check on Rich's phone.
   - Live publish needs Rich's approval.
   - **Fixed (staging):** both builds stamp the commit on the marker (`-b<commit>`), so every publish differs and phones still running the old update check notice too. Proof: SW-U4 (unit) and SB2b (browser: build served, marker changed on disk as the next build would, return to the app → "A fresh update is ready" → UPDATE NOW loads it). Shortcuts named in SB2b: the publish is simulated on disk and the return to the app is a `visibilitychange` sent with `page.evaluate`.
+
+## Rich's Dec 8 phone review (2026-12-08)
+
+Fixed on the branch. Proof: before and after pictures from `workspace-proof/browser/review-dec8-shots.mjs` (Galaxy width, dark and light), plus UPG3. Shortcuts a customer can't take: emulator accounts, the staging "Fill practice band" (samples=1), light mode set through the saved preference, and measurements and scrolling done with page.evaluate.
+
+- [x] **REV8-HOME** The Home pills sat off-centre and "Change photo" was cut off. Now there are even 8 px gaps above and below the pills, and the photo ends 8 px above the tab bar.
+- [x] **REV8-ADMIN** In a real band, the Admin section held only Build Version. It now shows as "App version & updates" above Sign Out. The other owner tools stay in the tabs' ⋮ menus. Bands with more admin items keep the Admin section.
+- [x] **REV8-HELP** Help & tutorials was all white text. It now uses a navy and gold card, a gold overview card, blue lesson cards and topic count pills, in light and dark mode.
+- [x] **REV8-CARET** The Agenda "Upcoming" arrow was too small. It's now a bold 18 px gold chevron.
+- [x] **REV8-UNTIMED** In an open setlist, the yellow "songs without a time" text and button were hard to read. It's now a blue info bar with a solid gold "Find missing times" button.
+- [x] **REV8-DIVIDER** The Chat and Mates "Direct messages" and "Contact directory" labels are replaced by the original gold line, the same on both tabs. Screen readers still hear the heading. Options B and C were sent to Rich to choose from.
+- [x] **REV8-MERGE** A musician who confirmed their original-app account showed twice: the stand-in (with photo) and the new account. The account now records `mergedR968` on its own member doc, never the stand-in's, so the copy script's "changed in the app" guard still holds. Mates and Chat show one person with the old photo, and old and new direct messages appear in one thread. Proof: UPG3 (Amy and Zach once on Rich's and Ed's phones, count matches cards, old DM visible), and UPG4 (re-copy still clean).
+- [ ] **REV8-AGENDA** Rich finds the Agenda hard to read. Three designs (big date blocks, colour-band cards, timeline) were sent to Rich; build the one he picks. *Proof:* after shots plus the existing Agenda tests.
+- [ ] **REV8-SETLISTS** Old setlists sit front and centre. Proposed layout: Next up, Upcoming, Drafts, then Past setlists folded with search. Waiting on Rich. *Who'd get stuck:* a bandleader with 40+ old setlists scrolling to find Friday's set. *Proof:* a browser test with a past, a next and a draft setlist, checking their order and the fold.
+- [ ] **REV8-CHATGAP** On Chat there's about 90 px of empty space between Search chats / Shared items and Band Chat (it was there before this batch too). Find the cause and close the gap. *Proof:* a measurement in the review shots.
+- [ ] **REV8-SONGS** Many songs have no lyrics or time after Find missing details. Lyrics only link to Genius pages confirmed via MusicBrainz/Wikidata, and times only come from MusicBrainz studio matches. Planned:
+  - use the saved video length as the time when there's no studio match (labelled "from video");
+  - a results list saying why each song wasn't found;
+  - a Genius search fallback, which needs a free Genius API key that Rich creates and stores as a GitHub secret.
+
+  *Who'd get stuck:* a bandleader whose covers library has blanks. *Proof:* unit tests on the fallback, and a browser test with a stubbed lookup (named shortcut).

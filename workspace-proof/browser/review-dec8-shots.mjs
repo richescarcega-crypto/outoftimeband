@@ -86,12 +86,13 @@ try {
       }); });
     await step('home-menu', async () => { await page.click('#home-menu-btn'); await page.waitForTimeout(400); await snap('home-menu');
       const adm = page.locator('details.hm-admin'); if (await adm.count()) { await adm.locator('summary').click().catch(() => {}); await snap('home-menu-admin'); } await close(page); });
-    await step('help', async () => { await page.click('#home-menu-btn'); await (await homeMenuItem(page, 'Help & tutorials')).click(); await page.waitForTimeout(900); await snap('help'); await close(page); });
+    await step('help', async () => { if (await page.locator('#home-menu-popup').count()) await page.click('#home-menu-btn'); await page.click('#home-menu-btn'); await (await homeMenuItem(page, 'Help & tutorials')).click(); await page.waitForTimeout(900); await snap('help'); await page.locator('#oot-help .hlp-close').first().click().catch(() => {}); await close(page); });
     await step('agenda', async () => { await J.openTab(page, 'cal', '#sc-cal .dc'); await page.click('#cal-viewseg button[data-v="agenda"]'); await page.waitForTimeout(900); await snap('agenda');
       await page.evaluate(() => window.scrollTo(0, 500)); await snap('agenda-scrolled'); await page.evaluate(() => window.scrollTo(0, 0)); await page.click('#cal-viewseg button[data-v="month"]'); });
     await step('setlists', async () => { await J.openTab(page, 'sets', '#sll'); await snap('setlists'); });
     await step('setlist-open', async () => { await page.locator('#sll .slc').first().click(); await page.waitForTimeout(700); await snap('setlist-open'); await close(page); });
-    await step('chat', async () => { await J.openTab(page, 'chat', '#chat-threads .chat-thread-row'); await snap('chat'); });
+    await step('chat', async () => { await J.openTab(page, 'chat', '#chat-threads .chat-thread-row'); await snap('chat');
+      measures[mode + '-chat'] = await page.evaluate(() => Array.from(document.querySelectorAll('#sc-chat *')).filter((e) => { const b = e.getBoundingClientRect(); return b.height > 30 && b.top > 240 && b.top < 345 && e.children.length < 4; }).slice(0, 12).map((e) => (e.id || e.className).toString().slice(0, 40) + ' ' + Math.round(e.getBoundingClientRect().top) + '-' + Math.round(e.getBoundingClientRect().bottom))); });
     await step('mates', async () => { await J.openTab(page, 'band', '#ml'); await snap('mates'); await page.evaluate(() => window.scrollTo(0, 99999)); await snap('mates-bottom'); await page.evaluate(() => window.scrollTo(0, 0)); });
     await pat.ctx.close(); await sam.ctx.close();
   }
