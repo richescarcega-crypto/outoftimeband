@@ -295,7 +295,7 @@ async function pc2(sender) {
   // Dana: the notices (newest first) and what her phone can do.
   await dana.page.reload(); await J.homeShows(dana.page, 'Fictional Fridays');
   await J.openTab(dana.page, 'home', '#oot-home-notices');
-  assert.match((await dana.page.innerText('#oot-home-notices')).replace(/\s+/g, ' '), /NEEDS MY ATTENTION · 2 Fictional Fridays: Canceled: Brunch Set/);
+  assert.match((await dana.page.innerText('#oot-home-notices')).replace(/\s+/g, ' '), /NEEDS MY ATTENTION · 2 Brunch Set is canceled/);
   await dana.page.waitForFunction(() => /Harbor Night/.test(document.getElementById('ngc-title').textContent), null, { timeout: 15000 });
   await dana.page.click('#home-menu-btn');
   await dana.page.locator('button', { hasText: 'My notifications' }).click();

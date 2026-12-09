@@ -134,8 +134,9 @@ test('SD1 rehearsal notes and a venue note come back on gig night: Dana chooses 
   assert.equal(await dana.page.innerText('#oot-band-bar .bb-name'), 'ALPHA Crew');
   const sv = await showText(dana.page);
   assert.match(sv, /ALPHA Crew\s+Harbor Night\s+.* · TONIGHT/);
-  assert.match(sv, /Up to date · last checked/);
-  assert.match(sv, /The show is on\./);
+  // Online and up to date: no sync box; "On" is a chip by the date (Dec 9).
+  assert.equal(await dana.page.locator('#oot-show .sv-sync').count(), 0);
+  assert.equal(await dana.page.innerText('#oot-show .sv-status'), 'On');
   assert.match(sv, /LOAD-IN\s+5:00 PM\s+SHOW\s+8:00 PM/);
   assert.match(sv, /WHERE\s+Harbor Lights Supper Club\s+200 Pier Road, Port Fiction\s+Directions/);
   await dana.page.waitForFunction(() => /Load through the alley entrance/.test(document.querySelector('#oot-show .sv-vnotes').innerText), null, { timeout: 10000 });
@@ -154,7 +155,8 @@ test('SD1 rehearsal notes and a venue note come back on gig night: Dana chooses 
   let notice = Object.values(await listDocs(testEnv, `bands/${A}/gigNotices`))[0];
   assert.equal(notice.ackAt, null, 'not sent while offline');
   await dana.ctx.setOffline(false);
-  await dana.page.waitForFunction(() => /Up to date/.test(document.querySelector('#oot-show .sv-sync').innerText) && !/waiting to sync/.test(document.querySelector('#oot-show .sv-sync').innerText), null, { timeout: 30000 });
+  // Back online with nothing waiting: the sync box goes away.
+  await dana.page.waitForFunction(() => !document.querySelector('#oot-show .sv-sync') && /You acknowledged this/.test(document.getElementById('oot-show').innerText), null, { timeout: 30000 });
   notice = Object.values(await listDocs(testEnv, `bands/${A}/gigNotices`))[0];
   assert.ok(notice.ackAt, 'sent after reconnecting');
 

@@ -675,6 +675,29 @@ describe('R10 rehearsal proposals, reminders and band activity', () => {
     assert.equal((await read(propPath(NEON, id))).status, 'canceled');
   });
 
+  test('R10.4b Cancel rehearsal keeps the event: the proposal becomes Canceled only once its event is marked canceled (Dec 9)', async () => {
+    await seedRoster();
+    const id = await proposeAs(A);
+    await storeAs(A).confirm(id, 'o1');
+    const OWNER = MEMBERS.nlOwner, ev = `bands/${NEON}/events/reh-${id}`;
+    const cancelDoc = { status: 'canceled', canceledBy: OWNER.memberId, canceledAt: T0, canceledAfterConfirm: true, canceledRehearsal: { title: 'x' } };
+    // The event is still on and not canceled: refused (directly, and through the store).
+    await assertFails(dbAs(OWNER).doc(propPath(NEON, id)).update(cancelDoc), 'event still on');
+    await assert.rejects(storeAs(OWNER).cancelRehearsal(id, [], { keepEvent: true, notified: 2 }), (e) => e.code === 'not-canceled');
+    // A member can't mark the event canceled; an owner can (Cancel rehearsal's first write).
+    await assertFails(dbAs(A).doc(ev).set({ canceled: true }, { merge: true }), 'members cannot cancel calendar events');
+    await assertSucceeds(dbAs(OWNER).doc(ev).set({ canceled: true }, { merge: true }));
+    // A musician still can't mark the proposal canceled; the owner's store call can, and the event stays.
+    await assert.rejects(storeAs(A).cancelRehearsal(id, [], { keepEvent: true }), (e) => e.code === 'permission-denied');
+    const done = await storeAs(OWNER).cancelRehearsal(id, ['nl2', 'nl3'], { keepEvent: true, notified: 2 });
+    assert.deepEqual([done.already, done.notified], [false, []], 'no second (proposal) notice: the band was told with the gig-change notices');
+    const p = await read(propPath(NEON, id));
+    assert.deepEqual([p.status, p.canceledAfterConfirm, p.confirmedOptionId], ['canceled', true, 'o1']);
+    assert.equal((await read(ev)).canceled, true, 'still on the Calendar, marked canceled');
+    assert.deepEqual(await ids(`bands/${NEON}/notices`), []);
+    assert.ok((await storeAs(OWNER).cancelRehearsal(id, [], { keepEvent: true })).already, 'a second phone: already canceled');
+  });
+
   test('R10.5 reminders: only owing members, once per reminder id, manual by creator/owner/admin; recipient can read', async () => {
     await seedRoster();
     // A (nl3) proposes and has answered; nl1 (owner), nl2 (admin) and B (nl4) owe.

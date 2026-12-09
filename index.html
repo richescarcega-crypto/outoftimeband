@@ -18599,6 +18599,7 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
 <script src="js/oot-release-notes.js"></script><script src="js/oot-home-fit.js"></script>
 <script src="js/oot-contacts.js"></script>
 <script src="js/oot-close.js"></script>
+<script src="js/oot-event-cancel.js"></script>
 <script>
 "use strict";
 // ── KNOWN DEAD CODE (future cleanup) ──────────────────────────────────
@@ -23493,6 +23494,7 @@ function _r318UpdateHeaderNextGigWidget(){
   btn.title = g ? ('Next gig: ' + gnm + (gnm !== parts.venue ? ' at ' + parts.venue : '') + ', ' + parts.mo + ' ' + parts.day + (_ootIsBandMode() ? '. Jump the calendar to it' : '')) : 'No upcoming gig';
   btn.setAttribute('aria-label', btn.title);
   var rehBtn = document.getElementById('cal-next-rehearsal');
+  try { if(_ootIsBandMode()) OOT_EVENT_CANCEL.decorateHeader(); } catch(e){}
   var rehearsals = _ootIsBandMode() && _ootTwinGroup('rehearsal');
   rehBtn.hidden = !rehearsals;
   rehBtn.onclick = null;
@@ -23901,15 +23903,15 @@ function _ootDecorateEventCard(card, info, btnRow, e, day){
       item('⇄ Send a gig change…', 'cal-ev-change', function(){ _ootOpenGigChange(e, {}); });
       item('⊘ Cancel gig…', 'cal-ev-cancelgig', function(){ _ootOpenGigChange(e, { cancel: true }); }, 'Stays on the calendar as canceled; tells the band');
     }
-    if(_ootRehIsLinkedRehearsal(e)){
-      // Confirmed from a proposal: canceled (owners/admins), which tells the band; not deleted.
-      if(_ootRehCanCancelRehearsal()){
-        var cb = _ootRehCancelRehearsalButton(e, function(){ try { _refreshDrawerForCurrentDay(day); } catch(_e){} });
-        cb.classList.add('cal-ev-item');
-        cb.addEventListener('click', function(){ _ootCloseEventMenus(); });
-        m.appendChild(cb);
-      }
-    } else if(leader){
+    // Every rehearsal is canceled the same way (owners/admins): it stays marked canceled and tells the band.
+    if(kind === 'rehearsal' && leader && !OOT_EVENT_CANCEL.evCanceled(e)){
+      var cb = _ootRehCancelRehearsalButton(e, function(){ try { _refreshDrawerForCurrentDay(day); } catch(_e){} });
+      cb.classList.add('cal-ev-item');
+      cb.addEventListener('click', function(){ _ootCloseEventMenus(); });
+      m.appendChild(cb);
+    }
+    // Delete is for mistakes: hand-added events only (one confirmed from a proposal is canceled, not deleted).
+    if(leader && !_ootRehIsLinkedRehearsal(e)){
       item('🗑 Delete ' + kind + '…', 'cal-ev-delete', function(){ _ootConfirmDeleteEvent(e, function(){ try { _refreshDrawerForCurrentDay(day); } catch(_e){} }); }, kind === 'gig' ? 'Removes the record (no notice)' : '');
     }
     // Floating above everything (the drawer scrolls and would clip it), under the ⋮, or above it when low.
@@ -24473,6 +24475,7 @@ function _ootRenderTwin(){
   var pill = function(type){
     var g = _ootTwinGroup(type), gig = type === 'gig';
     var cls = 'oot-pill ' + (gig ? 'oot-pill-gig' : 'oot-pill-reh');
+    if(!g && window.OOT_EVENT_CANCEL){ var cxp = OOT_EVENT_CANCEL.twinPill(type); if(cxp) return cxp; }   // just canceled: say so until its date passes
     if(!g){
       return '<button type="button" class="' + cls + ' oot-pill-empty" data-type="' + type + '" data-state="none">' +
         '<span class="op-k">' + (gig ? 'NO GIG YET' : 'NO REHEARSAL') + '</span>' +
@@ -24505,6 +24508,7 @@ function _ootRenderTwin(){
       (cx ? '<span class="op-x">' + cx + ' canceled</span>' : '') + '</button>';
   };
   el.innerHTML = pill('rehearsal') + pill('gig');
+  try { OOT_EVENT_CANCEL.twinExtra(el); } catch(e){}
   el.querySelectorAll('.oot-pill').forEach(function(b){ b.onclick = function(evt){ evt.stopPropagation(); _ootTwinTap(b); }; });
 }
 function _ootTwinOpen(x){
@@ -24514,6 +24518,7 @@ function _ootTwinOpen(x){
 function _ootTwinTap(b){
   var st = b.getAttribute('data-state'), type = b.getAttribute('data-type');
   if(st === 'none'){ try { goToCalendar(); } catch(e){} return; }
+  if(st === 'canceled'){ _ootTwinOpen({ type: type, id: b.getAttribute('data-event') }); return; }
   if(st === 'one'){ var g1 = _ootTwinGroup(type); if(g1 && g1.items[0]) _ootTwinOpen(g1.items[0]); return; }
   _ootOpenDayList(type);
 }
@@ -29148,7 +29153,7 @@ function _ootRehCard(p, st){
       (lastEdit.needsNewResponse && lastEdit.needsNewResponse.length && open ? '<br>Needs a new response from: ' + _ootRehEsc(_ootRehNames(lastEdit.needsNewResponse.filter(function(id){ return !R.hasResponded(p, id); }))) : '') + '</div>';
   }
   if(p.status === 'canceled'){
-    html += '<div class="reh-closed" style="margin-top:8px;font-size:11px;color:#c5cee0;">' + _ootRehIcons.cancel + ' Canceled by ' + _ootRehEsc(_ootRehName(p.canceledBy)) + ' · ' + _ootRehEsc(_ootRehWhen(p.canceledAt)) + (p.canceledAfterConfirm ? ' (removed from Calendar after it was confirmed)' : '') + '. Voting is closed and reminders have stopped.</div>';
+    html += '<div class="reh-closed" style="margin-top:8px;font-size:11px;color:#c5cee0;">' + _ootRehIcons.cancel + ' Canceled by ' + _ootRehEsc(_ootRehName(p.canceledBy)) + ' · ' + _ootRehEsc(_ootRehWhen(p.canceledAt)) + (p.canceledAfterConfirm ? (p.canceledRehearsal && (events || []).some(function(e){ return String(e.id) === String(p.canceledRehearsal.eventId) && e.canceled; }) ? ' (after it was confirmed; it stays on the Calendar marked canceled)' : ' (removed from Calendar after it was confirmed)') : '') + '. Voting is closed and reminders have stopped.</div>';
   } else if(p.status === 'confirmed'){
     var co = (p.options || []).find(function(o){ return String(o.id) === String(p.confirmedOptionId); });
     html += '<div class="reh-closed" style="margin-top:8px;font-size:11px;color:#06d6a0;">' + _ootRehIcons.confirm + ' Confirmed by ' + _ootRehEsc(_ootRehName(p.confirmedBy)) + ' for ' + _ootRehEsc(co ? R.optionLabel(co) : '') + ' · on the Calendar. Reminders have stopped.</div>';
@@ -29775,6 +29780,7 @@ function _ootRehCancelRehearsalButton(ev, after){
   return b;
 }
 function _ootRehCancelRehearsalFlow(ev, after){
+  if(window.OOT_EVENT_CANCEL) return OOT_EVENT_CANCEL.openRehearsalCancel(ev, after);   // one Cancel rehearsal for every rehearsal (Dec 9)
   if(!_ootRehCanCancelRehearsal()){ toast('Only an owner or admin can cancel a confirmed rehearsal.', {tone:'error'}); return; }
   var R = window.OOT_REHEARSAL;
   var when = R.optionLabel({ date: ev.date, startTime: ev.startTime || '', endTime: ev.endTime || '' });
@@ -31571,6 +31577,7 @@ function _ootListenNotices(){
       first = false;
       _ootRenderNoticeBadges();
       try { _ootRefreshOpenGig(); } catch(e){}
+      try { OOT_EVENT_CANCEL.refreshOpen(); } catch(e){}
     }, function(err){ try { console.warn('[notices] listen failed', b.bandId, err && err.code); } catch(e){} });
     _ootNotices.unsubs.push(u);
   });
@@ -31594,8 +31601,8 @@ function _ootRenderNoticeBadges(){
   var card = document.getElementById('oot-home-notices');
   if(open.length && row && row.parentNode){
     if(!card){ card = document.createElement('button'); card.type = 'button'; card.id = 'oot-home-notices'; row.parentNode.insertBefore(card, row); card.onclick = _ootOpenNoticeSheet; }
-    var n0 = open[0];
-    card.innerHTML = '<b>NEEDS MY ATTENTION · ' + open.length + '</b><span>' + _ootE(n0.bandName) + ': ' + _ootE(n0.title) + '</span><span class="hn-sub">' + _ootE([n0.gigTitle, _ootNoticeDate(n0.gigDate)].filter(Boolean).join(' · ')) + '</span>';
+    var n0 = open[0], t0 = OOT_EVENT_CANCEL.noticeText(n0, { bandName: n0.bandName, otherBand: String(n0.bandId) !== String(_ootBandIdNow()), date: _ootNoticeDate(n0.gigDate) });
+    card.innerHTML = '<b>NEEDS MY ATTENTION · ' + open.length + '</b><span>' + _ootE(t0.head) + '</span><span class="hn-sub">' + _ootE(t0.sub) + '</span>';
   } else if(card) card.remove();
   var sheet = document.getElementById('oot-notice-sheet');
   if(sheet) _ootOpenNoticeSheet(true);
@@ -31615,12 +31622,13 @@ function _ootOpenNoticeSheet(refresh){
   Object.keys(_ootNotices.byBand).forEach(function(b){ (_ootNotices.byBand[b] || []).forEach(function(n){ if(n.ackAt && !n.supersededBy) done.push(n); }); });
   done.sort(function(a, b){ return (b.ackAt || 0) - (a.ackAt || 0); });
   var row = function(n, isOpen){
-    return '<div class="ns-item" data-notice="' + _ootE(n.id) + '" data-band="' + _ootE(n.bandId) + '"><div class="ns-band">' + _ootE(n.bandName) + '</div><b>' + _ootE(n.title) + '</b>' +
-      '<div class="onb-muted" style="margin:2px 0">' + _ootE([n.gigTitle, _ootNoticeDate(n.gigDate)].filter(Boolean).join(' · ')) + '</div>' +
-      (n.lines || []).map(function(l){ return '<div class="ns-line">' + _ootE(l) + '</div>'; }).join('') +
-      (n.note ? '<div class="ns-note">“' + _ootE(n.note) + '”</div>' : '') +
+    var cx = n.kind === 'cancel', tx = OOT_EVENT_CANCEL.noticeText(n, { date: _ootNoticeDate(n.gigDate) });
+    return '<div class="ns-item" data-notice="' + _ootE(n.id) + '" data-band="' + _ootE(n.bandId) + '"><div class="ns-band">' + _ootE(n.bandName) + '</div><b>' + _ootE(cx ? tx.head : n.title) + '</b>' +
+      '<div class="onb-muted" style="margin:2px 0">' + _ootE(cx ? tx.sub : [n.gigTitle, _ootNoticeDate(n.gigDate)].filter(Boolean).join(' · ')) + '</div>' +
+      (cx ? '' : (n.lines || []).map(function(l){ return '<div class="ns-line">' + _ootE(l) + '</div>'; }).join('')) +
+      (n.note && !cx ? '<div class="ns-note">“' + _ootE(n.note) + '”</div>' : '') +
       '<div class="ns-meta">From ' + _ootE(_ootNoticeBy(n)) + (n.reminders ? ' · reminded ' + n.reminders + '×' : '') + (isOpen ? (n.readAt ? ' · opened' : ' · not opened yet') : ' · ✓ acknowledged') + '</div>' +
-      (isOpen ? '<button type="button" class="onb-secondary ns-open" style="margin-top:6px">Open the gig in ' + _ootE(n.bandName) + '</button>' : '') + '</div>';
+      (isOpen ? '<button type="button" class="onb-secondary ns-open" style="margin-top:6px">Open the ' + (n.eventType === 'rehearsal' ? 'rehearsal' : 'gig') + ' in ' + _ootE(n.bandName) + '</button>' : '') + '</div>';
   };
   ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">Needs my attention</div>' + _ootCloseBtn('inv-close ns-close') + '</div>' +
     (open.length ? open.map(function(n){ return row(n, true); }).join('') : '<div class="onb-muted ns-empty">Nothing needs your answer right now.</div>') +
@@ -31873,7 +31881,7 @@ function _ootOpenSetlistFromChat(slId){
 }
 function _ootOpenGigWhenLoaded(gigId, tries){
   var ev = (events || []).find(function(e){ return String(e.id) === String(gigId); });
-  if(ev && gigDetails[String(gigId)]){ _ootTrailPushChat(); try { go('cal', document.getElementById('tb-cal')); } catch(e){} openGigSheet(ev); return; }
+  if(ev && gigDetails[String(gigId)]){ _ootTrailPushChat(); try { go('cal', document.getElementById('tb-cal')); } catch(e){} if(ev.type === 'rehearsal') _r382OpenRehearsalDetails(ev); else openGigSheet(ev); return; }
   if(tries > 60){ toast('That gig is no longer on the calendar.', {tone:'error', duration:5000}); return; }
   setTimeout(function(){ _ootOpenGigWhenLoaded(gigId, tries + 1); }, 250);
 }
@@ -32023,10 +32031,10 @@ function _ootOpenGigChange(ev, opts){
       : F.map(function(f){ return '<label class="onb-label">' + f[1] + '<input class="onb-input gc-f" data-k="' + f[0] + '" value="' + _ootE(next[f[0]]) + '"></label>'; }).join('') +
         '<div class="onb-muted" style="margin-top:8px">The booking contact stays with leaders and is never sent.</div>') +
     '<label class="onb-label">NOTE (optional)<input class="onb-input gc-note" maxlength="300" placeholder="' + (st.cancel ? 'e.g. Venue closed for repairs' : 'e.g. Use the side entrance') + '" value="' + _ootE(opts.note || '') + '"></label>' +
-    '<div class="onb-label">WHO NEEDS TO KNOW</div><div class="onb-muted" style="margin:2px 0 6px">Your band has no set lineup for this gig yet, so choose who gets the notice.</div>' +
+    '<div class="onb-label">WHO NEEDS TO KNOW</div><div class="onb-muted" style="margin:2px 0 6px">Choose who to tell.</div>' +
     roster.map(function(m){ return '<label class="med-check gc-who"><input type="checkbox" class="gc-r" value="' + _ootE(m.id) + '"' + (defaults.indexOf(String(m.id)) >= 0 ? ' checked' : '') + '> ' + _ootE(m.name) + (m.role === 'guest' ? ' <span class="onb-muted">(guest)</span>' : '') + '</label>'; }).join('') +
     '<div class="onb-label">PREVIEW</div><div class="gc-preview"></div><div class="onb-error gc-err" style="display:none"></div>' +
-    '<button type="button" class="onb-primary gc-save" disabled>' + (st.cancel ? 'Cancel this gig' : 'Save change') + '</button></div>';
+    '<button type="button" class="onb-primary gc-save' + (st.cancel ? ' oot-danger-btn' : '') + '" disabled>' + (st.cancel ? 'Cancel this gig' : 'Save change') + '</button></div>';
   var q = function(s){ return ov.querySelector(s); };
   q('.gc-close').onclick = function(){ ov.remove(); };
   // Prefill recipients from the previous change on this gig, if any.
@@ -32039,7 +32047,7 @@ function _ootOpenGigChange(ev, opts){
   function upd(){
     var ch = st.cancel ? null : GC().diff(cur, values());
     var r = recipients();
-    var title = st.cancel ? 'Canceled: ' + (ev.title || 'gig') : GC().headline(ch);
+    var title = st.cancel ? (ev.title || 'Gig') + ' is canceled' : GC().headline(ch);
     q('.gc-preview').innerHTML = (st.cancel || ch.length) ? '<div class="gc-pv"><div class="ns-band">' + _ootE(_ootBandName()) + '</div><b>' + _ootE(title) + '</b>' +
       (st.cancel ? '' : ch.map(function(c){ return '<div class="ns-line">' + _ootE(GC().line(c)) + (c.audience === 'public' ? ' <span class="onb-muted">(public)</span>' : '') + '</div>'; }).join('')) +
       (q('.gc-note').value.trim() ? '<div class="ns-note">“' + _ootE(q('.gc-note').value.trim()) + '”</div>' : '') +
@@ -32277,10 +32285,9 @@ function _ootRenderShow(){
     else slLabel = 'Working draft — not published yet';
   }
   var addr = [det.street, det.city].filter(Boolean).join(', ');
-  var html = '<div class="sv-card"><div class="sv-top"><div><div class="sv-band">' + _ootE(_ootBandName()) + '</div><div class="sv-title">' + _ootE(ev.title || 'Gig') + '</div><div class="sv-date">' + _ootE(_ootNoticeDate(ev.date)) + (ev.date === _ootTodayIso() ? ' · TONIGHT' : '') + '</div></div>' + _ootCloseBtn('inv-close sv-close') + '</div>' +
-    '<div class="sv-sync" data-online="' + online + '">' + (online ? 'Up to date · last checked ' + when(synced) : 'Offline — showing what this phone last loaded at ' + when(synced) + '. Changes since then aren\'t shown yet.') + (_ootSync.pending ? '<br>' + _ootSync.pending + ' change' + (_ootSync.pending === 1 ? '' : 's') + ' from you waiting to sync.' : '') + '</div>' +
-    ((ev.canceled || det.canceled) ? '<div class="gc-canceled"><b>CANCELED</b>' + (det.cancelNote ? ' — ' + _ootE(det.cancelNote) : '') + '</div>' : '<div class="sv-on">The show is on.</div>') +
-    (_ootIsBandAdmin() ? '<div class="sv-edit-slot"></div>' : '') +
+  var html = '<div class="sv-card"><div class="sv-top"><div><div class="sv-band">' + _ootE(_ootBandName()) + '</div><div class="sv-title">' + _ootE(ev.title || 'Gig') + '</div><div class="sv-date">' + _ootE(_ootNoticeDate(ev.date)) + (ev.date === _ootTodayIso() ? ' · TONIGHT' : '') + OOT_EVENT_CANCEL.statusChip(ev.canceled || det.canceled) + '</div></div>' + _ootCloseBtn('inv-close sv-close') + '</div>' +
+    (!OOT_EVENT_CANCEL.syncShown({ online: online, syncedAt: synced, pending: _ootSync.pending }) ? '' : '<div class="sv-sync" data-online="' + online + '">' + (online ? 'Up to date · last checked ' + when(synced) : 'Offline — showing what this phone last loaded at ' + when(synced) + '. Changes since then aren\'t shown yet.') + (_ootSync.pending ? '<br>' + _ootSync.pending + ' change' + (_ootSync.pending === 1 ? '' : 's') + ' from you waiting to sync.' : '') + '</div>') +
+    ((ev.canceled || det.canceled) && det.cancelNote ? '<div class="gc-canceled sv-cxnote">' + _ootE(det.cancelNote) + '</div>' : '') +
     '<div class="sv-grid"><div><span>LOAD-IN</span><b class="sv-loadin' + (det.loadin ? '">' + _ootE(det.loadin) : ' oot-empty">Not set') + '</b></div>' + (det.sc ? '<div><span>SOUND CHECK</span><b class="sv-sc">' + _ootE(det.sc) + '</b></div>' : '') + '<div><span>SHOW</span><b class="sv-settime">' + _ootE(det.settime || 'Time TBD') + '</b></div></div>' +
     '<div class="sv-sec"><span>WHERE</span>' + ((det.venue || ev.note) ? '<b>' + _ootE(det.venue || ev.note) + '</b>' : '<b class="oot-empty">Not set</b>') + (addr ? '<div>' + _ootE(addr) + '</div>' : '') + ((det.venue || addr) ? '<button type="button" class="gc-btn sv-maps">Directions</button>' : '') + '<div class="sv-vnotes"></div></div>' +
     (det.dayContact ? '<div class="sv-sec"><span>DAY-OF CONTACT</span><b>' + _ootE(det.dayContact) + '</b></div>' : '') +
@@ -32300,7 +32307,7 @@ function _ootRenderShow(){
   ov.innerHTML = html;
   ov.style.display = 'flex';
   ov.querySelector('.sv-close').onclick = _ootCloseShow;
-  var _svEs = ov.querySelector('.sv-edit-slot'); if(_svEs) _svEs.appendChild(_ootEditButton(ev, 'show'));
+  try { OOT_EVENT_CANCEL.decorateShow(ov, ev); } catch(e){}   // leaders: ⋮ Edit / Send a gig change / Cancel gig / Share
   // A future gig keeps its live countdown here (Home's pill is compact): to load-in, or to the show without one.
   try {
     if(ev.date > _ootTodayIso() && !(ev.canceled || det.canceled)){
@@ -37443,6 +37450,7 @@ function rCal() {
     var holiday = getHolidayOn(ds);
     var impDates = getImportantDatesOn(ds);
     var eventTypes=['gig','rehearsal','blackout'].filter(function(t){return de.some(function(e){return e.type===t;});});
+    var cxTypes = window.OOT_EVENT_CANCEL ? OOT_EVENT_CANCEL.dayTypes(de, OOT_EVENT_CANCEL.evCanceled || null).canceled : [];
     var markerTypes = eventTypes.slice();
     if(impDates.length) markerTypes.push('custom');
     var pipSize = markerTypes.length>1 ? '12px' : '15px';
@@ -37451,7 +37459,7 @@ function rCal() {
       var color = (t === 'custom') ? IDATE_DEFAULT_COLOR : EC[t];
       var markerSize = (t === 'blackout') ? (parseFloat(pipSize) * 0.5) + 'px' : pipSize;
       var badge=count>1?'<span style="position:absolute;top:-5px;right:-6px;background:#fff;color:#000;font-size:6px;font-weight:700;border-radius:50%;width:10px;height:10px;display:flex;align-items:center;justify-content:center;line-height:1;">'+count+'</span>':'';
-      return '<div style="position:relative;display:inline-flex;align-items:center;justify-content:center;"><span class="cal-marker" style="color:'+color+';font-size:'+markerSize+';cursor:pointer;" onclick="event.stopPropagation();oDy('+d+')" title="'+(_ootIsBandMode() ? OOT_EVT.name(t) : t)+'">'+_calTypeIcon(t)+'</span>'+badge+'</div>';
+      return '<div style="position:relative;display:inline-flex;align-items:center;justify-content:center;"><span class="cal-marker'+(cxTypes.indexOf(t)>=0?' cal-marker-cx':'')+'" style="color:'+color+';font-size:'+markerSize+';cursor:pointer;" onclick="event.stopPropagation();oDy('+d+')" title="'+(_ootIsBandMode() ? OOT_EVT.name(t) : t)+(cxTypes.indexOf(t)>=0?' (canceled)':'')+'">'+_calTypeIcon(t)+'</span>'+badge+'</div>';
     }).join('');
     var cake = bdayMembers.length ? '<span style="position:absolute;bottom:2px;right:3px;font-size:7px;line-height:1;pointer-events:none;" title="Birthday"><span class="icon-cake" aria-hidden="true"></span></span>' : '';
     var flag  = holiday ? '<span style="position:absolute;bottom:2px;left:3px;font-size:7px;line-height:1;pointer-events:none;" title="'+holiday.name+'"><span class="icon-usflag" aria-hidden="true"></span></span>' : '';
@@ -37462,7 +37470,7 @@ function rCal() {
     var busyClass = busyCount >= 3 ? ' stage-busy-3' : (busyCount === 2 ? ' stage-busy-2' : (busyCount === 1 ? ' stage-busy' : ''));
     var blackoutClass = eventTypes.indexOf('blackout') >= 0 ? ' has-blackout' : '';
     // Gold Leaf (js/oot-cal-month.js): has-gig, has-rehearsal, past, wkend.
-    var lookClass = window.OOT_CAL_MONTH ? OOT_CAL_MONTH.dayClasses({ year: CY, month: CM, day: d, col: (fd + d - 1) % 7, today: _r248Now, types: eventTypes }).map(function(c){ return ' ' + c; }).join('') : '';
+    var lookClass = window.OOT_CAL_MONTH ? OOT_CAL_MONTH.dayClasses({ year: CY, month: CM, day: d, col: (fd + d - 1) % 7, today: _r248Now, types: eventTypes.filter(function(t){ return cxTypes.indexOf(t) < 0; }) }).map(function(c){ return ' ' + c; }).join('') + (cxTypes.length ? ' has-canceled' : '') : '';
     h+='<div class="dc'+(td?' td':'')+busyClass+blackoutClass+lookClass+'" style="position:relative;" onclick="oDy('+d+')">'+flag+cake+'<span class="dn">'+d+'</span><div class="pips">'+pp+'</div></div>';
   }
   // r308: keep every calendar month at a fixed 6-week height.
@@ -38053,9 +38061,10 @@ function _ootRenderAgenda(opts){
     '<div class="ag-list" tabindex="0" aria-label="Agenda">' +
     (byDay.length ? byDay.map(function(g){
       var p = g.date.split('-'), dt = new Date(+p[0], +p[1] - 1, +p[2]);
-      var lead = g.rows.some(function(r){ return r.kind === 'gig' && !r.canceled; }) ? 'gig' : (g.rows.some(function(r){ return r.kind === 'rehearsal'; }) ? 'rehearsal' : g.rows[0].kind);
+      var allCx = g.rows.every(function(r){ return r.canceled; });
+      var lead = g.rows.some(function(r){ return r.kind === 'gig' && !r.canceled; }) ? 'gig' : (g.rows.some(function(r){ return r.kind === 'rehearsal' && (allCx || !r.canceled); }) ? 'rehearsal' : g.rows[0].kind);
       // One header per date (weekday, date, how far away), then one short row per event: time · name · type.
-      return '<div class="ag-day" data-date="' + g.date + '"><div class="ag-dhead ag-' + lead + '"' + (g.date === _ootTodayIso() ? ' data-today="1"' : '') + (g.date === _ootCalSelDate ? ' data-sel="1"' : '') + '><b>' + OOT_EVT.icon(lead, 17, 'oot-evt-inherit') + _ootE(dt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })) + '</b><span class="ag-rel">' + _ootE(_ootAgendaRel(g.date)) + '</span></div><div class="ag-rows">' +
+      return '<div class="ag-day" data-date="' + g.date + '"' + (allCx ? ' data-canceled="1"' : '') + '><div class="ag-dhead ag-' + lead + '"' + (g.date === _ootTodayIso() ? ' data-today="1"' : '') + (g.date === _ootCalSelDate ? ' data-sel="1"' : '') + '><b>' + OOT_EVT.icon(lead, 17, 'oot-evt-inherit') + _ootE(dt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })) + '</b><span class="ag-rel">' + _ootE(_ootAgendaRel(g.date)) + '</span></div><div class="ag-rows">' +
         g.rows.map(function(r, i){
           var tm = _ootAgendaTime(r.time);
           return '<button type="button" class="ag-row ag-k-' + r.kind + '" data-i="' + g.date + ':' + i + '"' + (r.canceled ? ' data-canceled="1"' : '') + ' aria-label="' + _ootE([r.title, r.time, OOT_AGENDA_KIND[r.kind] || 'Event', r.sub || '', r.canceled ? 'canceled' : ''].filter(Boolean).join(', ')) + '"><span class="ag-t"><b>' + _ootE(tm.clock) + '</b>' + (tm.note ? '<small>' + _ootE(tm.note) + '</small>' : '') + '</span><span class="ag-n"><b>' + _ootE(r.title) + '</b>' + (r.canceled ? '<span class="dl-cx">CANCELED</span>' : '') + (r.badge && r.kind !== 'personal' ? '<span class="ag-badge">' + _ootE(r.badge) + '</span>' : '') + (r.kind === 'personal' && /busy/i.test(r.sub || '') ? '<span class="ag-busy">Busy shared</span>' : '') + '</span>' + (OOT_EVT.get(r.kind) ? OOT_EVT.chip(r.kind, 'ag-type', 15) : '<span class="ag-type">Event</span>') + '</button>';
@@ -39342,11 +39351,10 @@ function _r379OpenDetailOptions(ev, kind, mode){
     sheet.appendChild(_r379DetailOptionButton('Send a gig change…', 'Tell the band what changed', '⇄', false, function(){ _ootOpenGigChange(ev, {}); }));
     sheet.appendChild(_r379DetailOptionButton('Cancel gig…', 'Stays on the calendar as canceled; tells the band', '⊘', true, function(){ _ootOpenGigChange(ev, { cancel: true }); }));
   }
-  if(_ootRehIsLinkedRehearsal(ev)){
-    if(_ootRehCanCancelRehearsal()) sheet.appendChild(_r379DetailOptionButton('Cancel rehearsal', 'Cancel it for the whole band and notify everyone', '✕', true, function(){
-      _ootRehCancelRehearsalFlow(ev, function(){ _ootEditorCtx = null; try { clM('gig-detail-modal'); } catch(_e){} });
-    }));
-  } else if(leader) sheet.appendChild(_r379DetailOptionButton('Delete ' + word + '…', isRehearsal ? 'Removes this rehearsal from the calendar' : 'Removes the record (no notice to the band)', '🗑', true, function(){
+  if(isRehearsal && band && leader && !OOT_EVENT_CANCEL.evCanceled(ev)) sheet.appendChild(_r379DetailOptionButton('Cancel rehearsal…', 'Stays on the calendar as canceled; tells the band', '⊘', true, function(){
+    _ootRehCancelRehearsalFlow(ev, function(){ _ootEditorCtx = null; try { clM('gig-detail-modal'); } catch(_e){} });
+  }));
+  if(!_ootRehIsLinkedRehearsal(ev) && leader) sheet.appendChild(_r379DetailOptionButton('Delete ' + word + '…', isRehearsal ? 'Removes this rehearsal from the calendar' : 'Removes the record (no notice to the band)', '🗑', true, function(){
     if(band){ _ootConfirmDeleteEvent(ev, function(){ _ootEditorCtx = null; try { clM('gig-detail-modal'); } catch(_e){} }); return; }
     if(isRehearsal){
       appConfirm({title:'Delete event?', message:'Delete "' + (ev.title || 'this rehearsal') + '"? This cannot be undone.'}).then(function(ok){
@@ -40070,6 +40078,7 @@ function _r382OpenRehearsalDetails(ev){
   } catch(e){}
   _ootEditorCtx = null;
   try { if(_ootIsBandMode() && window.OOT_ICS) b.appendChild(_ootCalBlock(ev)); } catch(e){}
+  try { if(_ootIsBandMode()){ OOT_EVENT_CANCEL._openReh = ev.id; OOT_EVENT_CANCEL.decorateRehearsal(ev); } } catch(e){}
   opM('gig-detail-modal');
 }
 

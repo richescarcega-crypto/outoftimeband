@@ -153,11 +153,13 @@ service cloud.firestore {
             && after.confirmedBy == me
             && after.confirmedEventId == 'reh-' + propId
             && existsAfter(rehearsalEventPath(bandId, propId)))))
-        // A confirmed rehearsal deleted from Calendar: the proposal becomes Canceled.
+        // A confirmed rehearsal deleted from Calendar, or kept there marked canceled (Cancel rehearsal, which tells the
+        // band through gigNotices): the proposal becomes Canceled.
         || (before.status == 'confirmed' && manager && after.status == 'canceled'
           && keys.hasOnly(['status', 'canceledBy', 'canceledAt', 'canceledAfterConfirm', 'canceledRehearsal'])
           && after.canceledBy == me
-          && !existsAfter(rehearsalEventPath(bandId, propId)))
+          && (!existsAfter(rehearsalEventPath(bandId, propId))
+            || getAfter(rehearsalEventPath(bandId, propId)).data.get('canceled', false) == true))
       );
     }
     function proposalAt(bandId, id) {

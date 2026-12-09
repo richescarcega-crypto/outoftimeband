@@ -570,7 +570,7 @@ async function openRehearsalDrawer(page, eventId, title) {
 }
 const noticeIds = async (page) => page.evaluate(() => { const o = document.getElementById('reh-notice'); return o ? Array.from(o.querySelectorAll('.reh-notice-item')).map((x) => x.innerText.replace(/\s+/g, ' ').trim()) : []; });
 
-test('RS6 Cancel rehearsal on Calendar: details first, from two devices at once, one notice per bandmate (offline too), stays in its band', async () => {
+test('RS6 Cancel rehearsal on Calendar: details first, from two devices at once, one notice per bandmate (offline too), labelled with its band; the event stays marked canceled (Dec 9)', async () => {
   await resetData([
     [`bands/${ALPHA}/proposals/${SAME_ID}`, seededProposal(ALPHA, 'a1', 'ALPHA Garage Session', 'ALPHA Loft', [{ date: dayKey(4), startTime: '19:00', endTime: '21:00' }], Date.now() - H, { a2: { o1: 'yes' }, a3: { o1: 'yes' } })],
     [`bands/${BRAVO}/proposals/${SAME_ID}`, seededProposal(BRAVO, 'b1', 'BRAVO Horn Sectional', 'BRAVO Basement', [{ date: dayKey(5), startTime: '18:00', endTime: '20:00' }], Date.now() - H)]
@@ -598,56 +598,49 @@ test('RS6 Cancel rehearsal on Calendar: details first, from two devices at once,
     assert.equal(await d.page.$('.cal-ev-menu .cal-ev-delete'), null, 'confirmed from a proposal: canceled, not deleted');
     assert.match((await d.page.locator('.cal-ev-menu .reh-cal-cancel').innerText()).replace(/\s+/g, ' ').trim(), /^✕ Cancel rehearsal$/);
     await d.page.click('.cal-ev-menu .reh-cal-cancel');
-    await d.page.waitForSelector('#app-confirm', { state: 'visible' });
-    const txt = await d.page.evaluate(() => document.getElementById('app-confirm-card').innerText);
-    assert.match(txt, /^Cancel rehearsal\?\nALPHA Garage Session\n\w{3}, \w{3} \d+ · 7:00 PM–9:00 PM\nALPHA Loft\n\nIt comes off Home and the Calendar for everyone, and 2 bandmates get a cancellation notice in the app\. The proposal stays in the list as Canceled\./);
-    assert.match(txt, /KEEP IT\nCANCEL REHEARSAL$/);
+    await d.page.waitForSelector('#oot-rc .rc-save', { state: 'visible' });
+    const txt = (await d.page.innerText('#oot-rc')).replace(/\s+/g, ' ');
+    assert.match(txt, /^Cancel rehearsal × ALPHA Garage Session · \w{3}, \w{3} \d+ · 7:00 PM–9:00 PM · ALPHA Loft ALPHA Crew It stays on the calendar marked Canceled\. .* Choose who to tell\. Blake Alpha Dana Both Cancel rehearsal and notify 2$/);
   }
-  await shot(phone.page, 'rs6-cancel-rehearsal-dialog');
-  // Both tap CANCEL REHEARSAL at the same moment.
-  await Promise.all([phone.page.click('#app-confirm-ok'), tablet.page.click('#app-confirm-ok')]);
-  const t1 = await waitForToast(phone.page, (t) => /^(Rehearsal canceled|Already canceled)/.test(t.text));
-  const t2 = await waitForToast(tablet.page, (t) => /^(Rehearsal canceled|Already canceled)/.test(t.text));
-  assert.deepEqual([t1.text, t2.text].sort(), ['Already canceled', 'Rehearsal canceled — 2 bandmates notified']);
-  const notices = await listDocs(testEnv, `bands/${ALPHA}/notices`);
-  assert.deepEqual(Object.keys(notices).sort(), [`cancel-${SAME_ID}-a2`, `cancel-${SAME_ID}-a3`], 'exactly one notice per bandmate');
-  assert.equal(await readDoc(testEnv, `bands/${ALPHA}/events/${EV}`), null);
-  // Blake (online): notice right away; the rehearsal leaves Home and the Calendar.
-  await blake.page.waitForSelector('#reh-notice .reh-notice-item', { timeout: 10000 });
-  const bn = await noticeIds(blake.page);
-  assert.equal(bn.length, 1);
-  assert.match(bn[0], /^ALPHA Garage Session \w{3}, \w{3} \d+ · 7:00 PM–9:00 PM · ALPHA Loft is canceled\. Canceled by Avery Alpha · /);
-  await shot(blake.page, 'rs6-cancel-notice');
-  await blake.page.click('#reh-notice .reh-notice-ok');
-  await blake.page.waitForSelector('#reh-notice', { state: 'detached' });
-  await blake.page.waitForFunction(() => !/ALPHA Garage Session/.test(document.getElementById('cal-drawer') ? document.getElementById('cal-drawer').innerText : ''), null, { timeout: 8000 });
+  await shot(phone.page, 'rs6-cancel-rehearsal-sheet');
+  // Both tap Cancel rehearsal at the same moment.
+  await Promise.all([phone.page.click('#oot-rc .rc-save'), tablet.page.click('#oot-rc .rc-save')]);
+  const said = (t) => /^(Rehearsal canceled|This rehearsal was already canceled)/.test(t.text);
+  const t1 = await waitForToast(phone.page, said, 15000);
+  const t2 = await waitForToast(tablet.page, said, 15000);
+  assert.deepEqual([t1.text, t2.text].map((x) => x.replace(/ in the app.*$/, '')).sort(), ['Rehearsal canceled — notice sent to 2', 'This rehearsal was already canceled — nothing more to do.']);
+  const notices = await listDocs(testEnv, `bands/${ALPHA}/gigNotices`);
+  assert.deepEqual(Object.values(notices).map((n) => [n.to, n.eventType, n.title, n.gigId]).sort(), [['a2', 'rehearsal', 'ALPHA Garage Session is canceled', EV], ['a3', 'rehearsal', 'ALPHA Garage Session is canceled', EV]], 'exactly one notice per bandmate');
+  assert.deepEqual(await listDocs(testEnv, `bands/${ALPHA}/notices`), {}, 'no second (old-style) notice');
+  assert.equal((await readDoc(testEnv, `bands/${ALPHA}/events/${EV}`)).canceled, true, 'kept on the Calendar, marked canceled');
+  // Blake (online): the notice on Home right away; the day card says CANCELED; Home's pill says so too.
   await blake.page.click('#tb-home');
-  await blake.page.waitForTimeout(800);
-  assert.ok(!/ALPHA Garage Session/.test(await blake.page.evaluate(() => document.getElementById('sc-home').innerText)), 'gone from Home');
+  await blake.page.waitForFunction(() => /ALPHA Garage Session is canceled/.test((document.getElementById('oot-home-notices') || {}).innerText || ''), null, { timeout: 10000 });
+  await blake.page.waitForFunction(() => { const p = document.querySelector('#oot-twin .oot-pill-reh'); return p && p.getAttribute('data-state') === 'canceled'; }, null, { timeout: 10000 });
+  await shot(blake.page, 'rs6-cancel-notice');
+  await openRehearsalDrawer(blake.page, EV, 'ALPHA Garage Session');
+  assert.match(await blake.page.innerText('#cal-drawer .cal-event-title'), /CANCELED/);
   // The proposal keeps its canceled status and history.
   await openProposals(blake.page);
   const c = await waitCard(blake.page, SAME_ID, (x) => x.status === 'canceled');
-  assert.match(c.closed, /^✕ Canceled by Avery Alpha · .* \(removed from Calendar after it was confirmed\)\./);
+  assert.match(c.closed, /^✕ Canceled by Avery Alpha · .* \(after it was confirmed; it stays on the Calendar marked canceled\)\./);
   assert.deepEqual(c.actions, []);
   const p = await readDoc(testEnv, `bands/${ALPHA}/proposals/${SAME_ID}`);
   assert.deepEqual([p.status, p.confirmedOptionId, p.canceledRehearsal.location, p.votes.a2], ['canceled', 'o1', 'ALPHA Loft', { o1: 'yes' }]);
-  // Dana was offline. She opens BRAVO first: no ALPHA notice there.
+  // Dana was offline. She opens BRAVO first: ALPHA's notice is there, labelled ALPHA (notices follow the musician).
   const dana = await musician('RS6-dana', BRAVO, USERS.dana);
-  await dana.page.waitForFunction(() => _ootRehStore().status() === 'ready', null, { timeout: 15000 });
-  await dana.page.waitForTimeout(1200);
-  assert.deepEqual(await noticeIds(dana.page), [], 'BRAVO shows no ALPHA notice');
-  await dana.page.evaluate((b) => ootSwitchBand(b), ALPHA);
-  await dana.page.waitForSelector('#reh-notice .reh-notice-item', { timeout: 10000 });
-  assert.equal((await noticeIds(dana.page)).length, 1);
-  await dana.page.click('#reh-notice .reh-notice-ok');
-  await dana.page.waitForSelector('#reh-notice', { state: 'detached' });
-  // The dialog closes on the local write; wait for the server copy.
-  await waitForDoc(testEnv, `bands/${ALPHA}/notices/cancel-${SAME_ID}-a3`, (d) => d && typeof d.seenAt === 'number');
+  await dana.page.waitForFunction(() => /ALPHA Crew: ALPHA Garage Session is canceled/.test((document.getElementById('oot-home-notices') || {}).innerText || ''), null, { timeout: 15000 });
+  // Opening it switches to ALPHA and opens the rehearsal, where Got it acknowledges it once.
+  await dana.page.click('#oot-home-notices');
+  await dana.page.click('#oot-notice-sheet .ns-open');
+  await dana.page.waitForSelector('#gig-detail-modal.on #oot-rc-box .rc-ack', { timeout: 20000 });
+  await dana.page.click('#oot-rc-box .rc-ack');
+  await waitForDoc(testEnv, `bands/${ALPHA}/gigNotices/${Object.keys(notices).find((k) => k.endsWith('__a3'))}`, (d) => d && typeof d.ackAt === 'number');
   // Next time she opens the app (another device too) it is not shown again.
   const dana2 = await musician('RS6-dana-again', ALPHA, USERS.dana);
   await dana2.page.waitForFunction(() => _ootRehStore().status() === 'ready', null, { timeout: 15000 });
   await dana2.page.waitForTimeout(1500);
-  assert.deepEqual(await noticeIds(dana2.page), []);
+  assert.equal(await dana2.page.locator('#oot-home-notices').count(), 0);
   const act = await activityRows(blake.page);
   assert.match(act.rows[0].join(' · '), /^Avery Alpha · Canceled rehearsal · canceled the confirmed rehearsal ALPHA Garage Session \(.* · 7:00 PM–9:00 PM\) · notified 2$/);
   assert.equal(act.rows.filter((r) => r[1] === 'Canceled rehearsal').length, 1);

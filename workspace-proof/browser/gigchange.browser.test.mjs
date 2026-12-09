@@ -277,9 +277,9 @@ test('GC2 a second change replaces the first (old Got it doesn\'t count); a retr
   assert.equal(det.canceled, true);
   assert.equal((await listDocs(testEnv, `bands/${A}/events`))[latest.gigId].canceled, true, 'kept on the calendar, marked canceled');
   await J.openTab(dana.page, 'home', '#home-menu-btn');
-  await dana.page.waitForFunction(() => /Canceled: Winter Supper Show/.test((document.getElementById('oot-home-notices') || {}).innerText || ''), null, { timeout: 15000 });
-  // Home's next-gig card no longer offers the canceled show (hidden: no other upcoming gig).
-  await dana.page.waitForFunction(() => !/Winter Supper/.test((document.querySelector('#oot-twin .oot-pill-gig') || {}).textContent || ''), null, { timeout: 15000 });
+  await dana.page.waitForFunction(() => /Winter Supper Show is canceled/.test((document.getElementById('oot-home-notices') || {}).innerText || ''), null, { timeout: 15000 });
+  // Home's next-gig pill no longer offers the show: it says it's canceled until its date (no other upcoming gig).
+  await dana.page.waitForFunction(() => { const p = document.querySelector('#oot-twin .oot-pill-gig'); return !!p && p.getAttribute('data-state') === 'canceled' && /^CANCELED\s+Winter Supper Show/.test(p.innerText); }, null, { timeout: 15000 });
   // Calendar keeps it, marked CANCELED.
   await J.openTab(dana.page, 'cal', '#sc-cal .dc');
   await J.toMonth(dana.page, F.months);

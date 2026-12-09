@@ -254,9 +254,11 @@ test('HR2 a private band through every state while a bandmate keeps Home open: e
   assertTwinClean(await twin(dana.page), 'light');
   await shot(dana.page, 'band-5-light-theme');
 
-  // 6) Rich cancels the other gig: rehearsal only; the gold pill is back to No gig yet.
+  // 6) Rich cancels the other gig: rehearsal only; the gold pill says the gig is canceled (until its date), never
+  //    "No gig yet" right after a cancel (Rich, Dec 9).
   await cancelGig(rich.page, B, 'Grand Reopening');
-  T = await state(pillIs('gig', 'none'), 'rehearsal-only');
+  T = await state(pillIs('gig', 'canceled'), 'rehearsal-only');
+  assert.match(T.gig.text, /^CANCELED Grand Reopening /);
   assert.equal(T.reh.state, 'one');
   assertTwinClean(T, 'rehearsal-only');
   await shot(dana.page, 'band-6a-rehearsal-only-with-cancel-notices');
@@ -283,7 +285,7 @@ test('HR2 a private band through every state while a bandmate keeps Home open: e
   for (const s of [rich, dana, sam]) await s.ctx.close();
 });
 
-test('HR3 the No Gig encouragement rotates every 10 s on the gold pill while Home stays open (controlled clock); the pills and photo hold still; rehearsal only, booking a gig, canceling the last gig', async () => {
+test('HR3 the No Gig encouragement rotates every 10 s on the gold pill while Home stays open (controlled clock); the pills and photo hold still; rehearsal only, booking a gig, canceling the last gig (then the pill says canceled)', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const rich = await J.phone('HR3-rich', [], null, GALAXY_CTX);
   const dana = await J.phone('HR3-dana', [], null, GALAXY_CTX);
@@ -328,20 +330,22 @@ test('HR3 the No Gig encouragement rotates every 10 s on the gold pill while Hom
   const withGig = await twin(dana.page);
   assert.deepEqual([withGig.gig.box.top, withGig.gig.box.left], [P.gig.box.top, P.gig.box.left], 'the gig sits exactly where No gig yet was');
   assert.equal(withGig.photo.top, P.photo.top, 'the photo stays put');
-  // Rich cancels the last gig: No gig yet comes back, rotating.
+  // Rich cancels the last gig: the pill says it's canceled, in the same place, and holds still (no rotation, no
+  // "No gig yet" right after a cancel); a tap opens the canceled gig.
   await J.openTab(rich.page, 'cal', '#sc-cal .dc'); await J.toMonth(rich.page, A.months);
   await rich.page.locator('#sc-cal .dc', { has: rich.page.locator('.dn', { hasText: new RegExp('^' + A.day + '$') }) }).first().click();
   await rich.page.locator('#cal-drawer .cal-event-detail-card .cal-event-title', { hasText: 'Harbor Night' }).first().click();
   await rich.page.waitForSelector('#gig-detail-modal.on #r366-gig-menu-wrap .oot-detail-kebab');
   await gigMenu(rich.page, 'Cancel gig'); await rich.page.click('#oot-gc .gc-save');
-  await dana.page.waitForFunction(() => document.querySelector('#oot-twin .oot-pill-gig').getAttribute('data-state') === 'none', null, { timeout: 15000 });
+  await dana.page.waitForFunction(() => document.querySelector('#oot-twin .oot-pill-gig').getAttribute('data-state') === 'canceled', null, { timeout: 15000 });
   await dana.page.waitForTimeout(800);
   P = await twin(dana.page);
+  assert.match(P.gig.text, /^CANCELED Harbor Night /);
+  assert.deepEqual([P.gig.box.top, P.gig.box.left], [withGig.gig.box.top, withGig.gig.box.left], 'the canceled pill sits where the gig was');
   Q = await step();
-  assert.notEqual(Q.gig.line, P.gig.line, 'after the last gig is canceled: rotating again');
-  // + Book a gig still opens the booking flow (Dana is a musician: Calendar, where she can propose).
+  assert.equal(Q.gig.line, P.gig.line, 'a canceled gig holds still');
   await dana.page.clock.resume();
   await dana.page.click('#oot-twin .oot-pill-gig');
-  await dana.page.waitForSelector('#sc-cal.on .dc');
+  await dana.page.waitForSelector('#oot-show .sv-status[data-status="canceled"]');
   for (const s2 of [rich, dana]) await s2.ctx.close();
 });

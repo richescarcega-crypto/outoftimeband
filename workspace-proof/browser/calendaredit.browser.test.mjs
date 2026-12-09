@@ -137,11 +137,11 @@ test('CE1 a gig: Edit gig opens it filled in; Cancel leaves it untouched; moved 
   D = await drawer(page);
   assert.deepEqual(D.cards.map((c) => c.title), ['November Party'], 'still on its day');
 
-  // From Home: the gold pill → the gig → ✎ Edit gig → move to next month's 3rd → Save.
+  // From Home: the gold pill → the gig → ⋮ → ✎ Edit gig → move to next month's 3rd → Save.
   await J.openTab(page, 'home', '#oot-twin .oot-pill-gig');
   await page.click('#oot-twin .oot-pill-gig');
-  await page.waitForSelector('#oot-show .oot-edit-inline');
-  await page.click('#oot-show .oot-edit-inline');
+  await page.click('#oot-show .sv-kebab');
+  await page.click('.cal-ev-menu .sv-m-edit');
   await page.waitForSelector('#gig-detail-modal.on #gd-date');
   await page.fill('#gd-date', B.key);
   await page.click('#gig-detail-modal #r366-gig-save');

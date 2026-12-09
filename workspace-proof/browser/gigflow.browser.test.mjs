@@ -84,11 +84,13 @@ test('GF1 Saturday → Sunday: book, setlist, flyer; the venue moves the show an
   await page.click('#oot-flyer .fly-close');
   const gigId = Object.entries(await listDocs(testEnv, `bands/${bandId}/events`)).find(([, e]) => e.title === 'Harbor Night')[0];
 
-  // 2. The venue moves it to Sunday and load-in to 5:00. Rich: Home's gold pill → the gig → ✎ Edit gig is there;
+  // 2. The venue moves it to Sunday and load-in to 5:00. Rich: Home's gold pill → the gig → ⋮ has ✎ Edit gig;
   //    he makes the change from the Calendar card (so the Calendar follows it to Sunday).
   await J.openTab(page, 'home', '#oot-twin .oot-pill-gig');
   await page.click('#oot-twin .oot-pill-gig');
-  await page.waitForSelector('#oot-show .oot-edit-inline');
+  await page.click('#oot-show .sv-kebab');
+  await page.waitForSelector('.cal-ev-menu .sv-m-edit');
+  await page.click('#oot-show .sv-kebab');
   await page.click('#oot-show .sv-close');
   await openDay(page, sat);
   await editFromCard(page);
@@ -205,8 +207,8 @@ test('GF1 Saturday → Sunday: book, setlist, flyer; the venue moves the show an
   await J.openTab(page, 'home', '#home-menu-btn');
   await page.waitForFunction(() => /^TONIGHT/.test((document.querySelector('#oot-twin .oot-pill-gig .op-k') || {}).innerText || ''), null, { timeout: 20000 });
   await page.click('#oot-twin .oot-pill-gig');
-  await page.waitForSelector('#oot-show .oot-edit-inline');
-  await page.click('#oot-show .oot-edit-inline');
+  await page.click('#oot-show .sv-kebab');
+  await page.click('.cal-ev-menu .sv-m-edit');
   await page.waitForSelector('#gig-detail-modal.on #gd-name');
   const onTop = await page.evaluate(() => { const b = document.getElementById('gd-name').getBoundingClientRect(); const t = document.elementFromPoint(b.left + 5, b.top + 5); return t && t.id; });
   assert.equal(onTop, 'gd-name', 'the editor opens above the show view');
@@ -262,7 +264,7 @@ test('GF2 two gigs on one day (one with a long name), dark and light: each card 
   await shot(page, 'gf2-one-canceled-light');
   // Dana: told which one; Home's next gig is the one still on.
   await J.openTab(dana.page, 'home', '#home-menu-btn');
-  await dana.page.waitForFunction(() => /Canceled: The Extremely Long/.test((document.getElementById('oot-home-notices') || {}).innerText || ''), null, { timeout: 15000 });
+  await dana.page.waitForFunction(() => /The Extremely Long.* is canceled/.test((document.getElementById('oot-home-notices') || {}).innerText || ''), null, { timeout: 15000 });
   await dana.page.waitForFunction(() => /Brunch Set/.test((document.querySelector('#oot-twin .oot-pill-gig .op-m') || {}).textContent || ''), null, { timeout: 15000 });
   await shot(dana.page, 'gf2-dana-home-after-cancel');
   // IMG-5: Home photo → the picture screen: two plain choices, no AI or permission boxes (light theme here).

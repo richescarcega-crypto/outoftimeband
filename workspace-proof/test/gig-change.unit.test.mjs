@@ -25,7 +25,11 @@ test('GC2 build: one notice per chosen recipient, never the sender, no duplicate
   assert.deepEqual(b.notices[0].doc.lines, ['Load-in: 5:30 PM → 5:00 PM']);
   assert.equal(b.notices[0].doc.readAt, null); assert.equal(b.notices[0].doc.ackAt, null);
   const c = G.build({ kind: 'cancel', gigId: 'g1', gig: { title: 'Winter Show' }, recipients: ['a2'], by: 'a1' });
-  assert.equal(c.notices[0].doc.title, 'Canceled: Winter Show');
+  assert.equal(c.notices[0].doc.title, 'Winter Show is canceled');
+  assert.equal(c.notices[0].doc.eventType, undefined, 'a gig\'s notice carries no event type');
+  // A rehearsal canceled through the same records (js/oot-event-cancel.js) is labelled so its notice opens the rehearsal.
+  const r = G.build({ kind: 'cancel', gigId: 'r1', gig: { title: 'Run-through', date: '2027-01-16' }, recipients: ['a2'], by: 'a1', lines: [], eventType: 'rehearsal' });
+  assert.deepEqual([r.notices[0].doc.title, r.notices[0].doc.eventType, r.change.eventType, r.notices[0].doc.lines], ['Run-through is canceled', 'rehearsal', 'rehearsal', []]);
 });
 test('GC3 unread, read and acknowledged are different; a newer change needs a new acknowledgment', () => {
   const n = (to, extra) => Object.assign({ changeId: 'c1', to, readAt: null, ackAt: null, supersededBy: null }, extra);

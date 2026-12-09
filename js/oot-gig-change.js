@@ -81,18 +81,23 @@
     if (kind === 'cancel') changes = [{ field: 'status', label: 'Gig', audience: 'public', from: 'on', to: 'canceled', kind: 'cancel' }];
     var recipients = (opts.recipients || []).map(String).filter(function (id, i, a) { return id && a.indexOf(id) === i && id !== String(opts.by); });
     var gig = opts.gig || {};
-    var title = opts.title ? str(opts.title) : (kind === 'cancel' ? 'Canceled: ' + str(gig.title || 'gig') : headline(changes));
+    // A cancellation reads "<Name> is canceled" (Rich, Dec 9; it was "Canceled: <Name>").
+    var title = opts.title ? str(opts.title) : (kind === 'cancel' ? str(gig.title || (opts.eventType === 'rehearsal' ? 'Rehearsal' : 'Gig')) + ' is canceled' : headline(changes));
     var change = {
       changeId: changeId, gigId: String(opts.gigId), kind: kind, changes: changes, recipients: recipients,
       note: str(opts.note).slice(0, 500), by: String(opts.by), at: now, supersedes: opts.supersedes || null,
       sourceMessageId: opts.sourceMessageId || null, gigTitle: str(gig.title), gigDate: str(gig.date)
     };
+    // A rehearsal canceled through the same records (js/oot-event-cancel.js) says so, for its notice's wording and link.
+    if (opts.eventType === 'rehearsal') change.eventType = 'rehearsal';
     var notices = recipients.map(function (mid) {
-      return { id: noticeId(changeId, mid), doc: {
+      var n = { id: noticeId(changeId, mid), doc: {
         changeId: changeId, gigId: String(opts.gigId), to: mid, by: String(opts.by), at: now, kind: kind,
         title: title, lines: opts.lines ? opts.lines.map(str) : changes.map(line), note: change.note, byName: str(opts.byName), gigTitle: change.gigTitle, gigDate: change.gigDate,
         readAt: null, ackAt: null, remindedAt: null, reminders: 0, supersededBy: null
       } };
+      if (change.eventType) n.doc.eventType = change.eventType;
+      return n;
     });
     return { changeId: changeId, change: change, notices: notices };
   }

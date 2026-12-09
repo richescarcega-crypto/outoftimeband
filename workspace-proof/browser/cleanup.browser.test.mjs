@@ -87,7 +87,7 @@ test('CL1 cleanup: the rehearsal day card, Details and the editor; gigs alike; C
   // ⋮: the same dots open and close it; Back closes it; the drawer stays.
   const dayBefore = await screen(page);
   await plain.locator('.cal-ev-kebab').tap();
-  assert.deepEqual(await popItems(page), ['✎ Edit rehearsal', '⇧ Share rehearsal', '🗑 Delete rehearsal…']);
+  assert.deepEqual(await popItems(page), ['✎ Edit rehearsal', '⇧ Share rehearsal', '✕ Cancel rehearsal', '🗑 Delete rehearsal…'], 'Cancel tells the band; Delete is for mistakes (Dec 9)');
   await shot(page, 'a2-daycard-menu-leader');
   await plain.locator('.cal-ev-kebab').tap();
   assert.deepEqual(await screen(page), dayBefore, 'second tap on the same ⋮ closes it; the drawer stays');
@@ -119,7 +119,7 @@ test('CL1 cleanup: the rehearsal day card, Details and the editor; gigs alike; C
   assert.deepEqual(lines(await page.innerText('#gig-detail-modal .oot-cal')).slice(0, 2), ['📅 Download calendar file', 'One-time copy. Future changes won\'t update automatically.']);
   await shot(page, 'b-details-leader');
   await page.click('#gig-detail-modal #r366-gig-menu-wrap .oot-detail-kebab');
-  assert.deepEqual(await sheetItems(page), ['Edit rehearsal', 'Delete rehearsal…'], 'Share rehearsal lives in the day card\'s ⋮ only');
+  assert.deepEqual(await sheetItems(page), ['Edit rehearsal', 'Cancel rehearsal…', 'Delete rehearsal…'], 'Share rehearsal lives in the day card\'s ⋮ only');
   await shot(page, 'b2-details-menu-leader');
 
   // ── 3. The editor (from Details): one Save changes; ⋮ holds only Delete; Save / × / Back → Details ──
@@ -130,7 +130,7 @@ test('CL1 cleanup: the rehearsal day card, Details and the editor; gigs alike; C
   await page.evaluate(() => { const b = document.querySelector('#gig-detail-modal .oot-save-changes'); b.scrollIntoView({ block: 'center' }); });
   await shot(page, 'c-editor-leader');
   await page.click('#gig-detail-modal #r366-gig-menu-wrap .oot-detail-kebab');
-  assert.deepEqual(await sheetItems(page), ['Delete rehearsal…'], 'the editor\'s ⋮: no Edit (it is the editor); Delete only');
+  assert.deepEqual(await sheetItems(page), ['Cancel rehearsal…', 'Delete rehearsal…'], 'the editor\'s ⋮: no Edit (it is the editor); Cancel and Delete only');
   await shot(page, 'c3-editor-menu-leader');
   await page.click('#detail-action-sheet .songs-sheet-x');
   // Save changes → Details, showing the change.
