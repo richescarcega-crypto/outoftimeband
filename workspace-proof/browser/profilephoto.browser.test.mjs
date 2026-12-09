@@ -122,7 +122,7 @@ test('PP1 a profile photo prompt once per musician (Not now sticks, gone once th
   assert.match(await rp.innerText('#oot-media .onb-brand'), /^MY PROFILE PHOTO$/);
   const input = await rp.evaluate(() => { const i = document.querySelector('#oot-media .med-file'); return { accept: i.getAttribute('accept'), capture: i.hasAttribute('capture') }; });   // read-only probe
   assert.deepEqual(input, { accept: 'image/*', capture: false }, 'any picture on the phone: gallery or camera, the phone offers both');
-  assert.match(await rp.innerText('#oot-media .med-pick'), /Gallery, camera photos/);
+  assert.match(await rp.innerText('#oot-media .med-pick'), /Recent photos and albums, camera photos/);
   await rp.setInputFiles('#oot-media .med-file', path.join(FIX, 'portrait-avery.jpg'));   // SHORTCUT: setInputFiles
   await rp.waitForSelector('#oot-media .med-stage', { state: 'visible' });
   await rp.click('#oot-media .med-save');

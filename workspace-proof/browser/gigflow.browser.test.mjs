@@ -270,7 +270,7 @@ test('GF2 two gigs on one day (one with a long name), dark and light: each card 
   await page.click('#oot-home-photo');
   await page.waitForSelector('#oot-media .med-pick');
   assert.equal(await page.locator('#oot-media input[type=checkbox]').count(), 0, 'no checkboxes');
-  assert.deepEqual(await page.$$eval('#oot-media .med-pick-t', (e) => e.map((x) => x.innerText)), ['🖼 Pictures on this phone', '☁ Dropbox, Drive or another app']);
+  assert.deepEqual(await page.$$eval('#oot-media .med-pick-t', (e) => e.map((x) => x.innerText)), ['🖼 Pictures on this phone', '📷 Gallery or another photo app', '☁ Dropbox, Drive or another app']);
   assert.equal(await page.getAttribute('#oot-media .med-file', 'accept'), 'image/*');
   await shot(page, 'img5-photo-screen-light');
   for (const s of [rich, dana]) await s.ctx.close();

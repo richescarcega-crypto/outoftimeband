@@ -90,8 +90,10 @@ test('HP1 Galaxy width: add a six-person photo from a file, whole photo shown ed
   await rich.page.waitForSelector('#oot-media[data-slot="home"]');
   const chooser = await rich.page.innerText('#oot-media');
   assert.match(chooser, /Shows on everyone's Home in Out of Time Preview\. Saved flyers keep their own picture\./);
-  assert.match(chooser, /🖼 Pictures on this phone\s+Gallery, camera photos, screenshots, downloads\s+☁ Dropbox, Drive or another app\s+Tap Files, then ☰ at the top left: Gallery, Dropbox, Google Drive and your other apps are listed there/);
+  assert.match(chooser, /🖼 Pictures on this phone\s+Recent photos and albums, camera photos, screenshots\s+📷 Gallery or another photo app\s+Shows a list of apps: pick Gallery\s+☁ Dropbox, Drive or another app\s+Tap Files, then ☰ at the top left: Gallery, Dropbox, Google Drive and your other apps are listed there/);
   assert.equal(await rich.page.getAttribute('#oot-media .med-file', 'accept'), 'image/*', 'the phone\'s own photo picker');
+  // PHOTO-GALLERY-APP: a non-image type beside image/* makes Chrome on Android list the phone's photo apps (Samsung Gallery).
+  assert.equal(await rich.page.getAttribute('#oot-media .med-file-gallery', 'accept'), 'image/*,application/pdf', 'the Gallery choice asks Android for its photo apps');
   assert.equal(await rich.page.getAttribute('#oot-media .med-file-any', 'accept'), null, 'the second choice is not limited to the photo picker, so Files is offered');
   assert.equal(await rich.page.locator('#oot-media input[type=checkbox]').count(), 0, 'no AI or permission boxes');
   // "Choose a file" → the image saved in Downloads.
