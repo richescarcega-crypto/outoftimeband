@@ -25,7 +25,8 @@
  * (PILL_REF less the row's height now) is added to the photo panel's room when Home decides what to grow, but not to
  * the room the photo editor frames to: so where the photo already shows whole, the logo panel takes it (more of the
  * logo artwork, the logo's width and centring unchanged); when an announcement or alert squeezes Home, the photo gets
- * it first (less trimmed). The photo editor's room stays what HOME-GAPS gave it, so photos framed before and after
+ * it first (less trimmed). With no photo framed to fill the panel (none yet, or "Show the whole photo") the logo panel
+ * takes it, so the empty panel has the shape the editor frames to. The photo editor's room stays what HOME-GAPS gave it, so photos framed before and after
  * this change behave the same.
  *
  * Only for private bands (body.oot-band-mode with the twin pills); the original app's Home is unchanged.
@@ -93,7 +94,7 @@
       var spare = full - whole;
       if (spare > 0) grow += Math.min(spare, extraMax);
       if (spare > extraMax + 0.5) roomy = true;
-    }
+    } else grow += fr;   // no photo framed to fill (empty panel, "Show the whole photo"): the logo panel takes the freed height
     if (slot) {
       var bd = slot.querySelector('.oot-home-photo-backdrop[data-home-fit]');
       if (roomy) {
