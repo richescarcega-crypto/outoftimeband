@@ -68,7 +68,6 @@
  "browser/socialopen.browser.test.mjs": 8,
  "browser/songlookup.browser.test.mjs": 114,
  "browser/foundreport.browser.test.mjs": 150,
- "browser/tutorial-startband.browser.test.mjs": 4,
  "browser/tutorial-join.browser.test.mjs": 4,
  "browser/tutorial-createband.browser.test.mjs": 3,
  "browser/tutorial-findrecording.browser.test.mjs": 17,

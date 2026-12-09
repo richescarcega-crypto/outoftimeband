@@ -20,7 +20,7 @@ const GROUPS = {
   migration: ['migration', 'upgrade', 'r968closed'],
   songs: ['songs', 'songlookup', 'songtiming', 'sugsearch', 'songpicker', 'adddrawer', 'setlistflow'],
   calendar: ['calendaredit', 'calendarviews', 'nextgig', 'gigflow', 'agendafilter', 'phonecal', 'eventtypes', 'privacy', 'sharesched'],
-  tutorials: ['help', 'tutorial-join', 'tutorial-overview', 'tutorial-startband']
+  tutorials: ['help', 'tutorial-join', 'tutorial-overview']
 };
 
 const args = process.argv.slice(2);
