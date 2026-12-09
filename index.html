@@ -26692,12 +26692,12 @@ function _lightModeMemberColor(color){
   return color; // fallback — caller's color used as-is
 }
 
-/** A member's colour darkened until it reads on a white card (4.5:1), keeping its hue. */
+/** A member's colour darkened until it reads on white and on the light grey (#f6f6f6) menus (4.5:1), keeping its hue. */
 function _ootInkOnLight(color){
   var m = /^#?([0-9a-f]{6})$/i.exec(String(color || '').trim()); if(!m) return '#1a3a8a';
   var n = parseInt(m[1], 16), c = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
   var lum = function(v){ return v.map(function(x){ x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }).reduce(function(a, x, i){ return a + x * [0.2126, 0.7152, 0.0722][i]; }, 0); };
-  for(var i = 0; i < 20 && 1.05 / (lum(c) + 0.05) < 4.6; i++) c = c.map(function(x){ return Math.round(x * 0.88); });
+  for(var i = 0; i < 20 && 0.972 / (lum(c) + 0.05) < 4.6; i++) c = c.map(function(x){ return Math.round(x * 0.88); });
   return '#' + c.map(function(x){ return ('0' + x.toString(16)).slice(-2); }).join('');
 }
 /** A name on a tinted Mates card: near-white in dark mode (the card's own colour already says who), readable ink in light. */
