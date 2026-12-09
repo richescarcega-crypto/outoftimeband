@@ -48909,11 +48909,10 @@ function showSongInfo(id) {
   if(_ootIsBandMode()){
     rows = []; b.appendChild(_ootSongSummary(s, det));
     // Only when this song has a blank artist, length, BPM or lyrics page (STILL-MISSING).
+    // Emptying one of those fields shows it at once (js/oot-song-fixes.js).
     var blank = true; try { blank = OOT_SONG_FIXES.blanks(_ootBulkCur(s)).length > 0; } catch(e){}
-    if(blank){
-      var fm = document.createElement('button'); fm.type = 'button'; fm.className = 'sd-findmissing'; fm.textContent = '🔎 Find missing details';
-      fm.onclick = function(){ _ootSiFindMissing(); }; b.appendChild(fm);
-    }
+    var fm = document.createElement('button'); fm.type = 'button'; fm.className = 'sd-findmissing'; fm.textContent = '🔎 Find missing details'; fm.hidden = !blank;
+    fm.onclick = function(){ _ootSiFindMissing(); }; b.appendChild(fm);
   }   // what the band plays, then the editable fields below
   rows.forEach(function(r){
     var row=document.createElement('div');

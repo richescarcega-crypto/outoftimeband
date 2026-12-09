@@ -177,7 +177,7 @@ for (const mode of ['dark', 'light']) {
     await J.openTab(rp, 'songs', '#song-search');
     await rp.waitForFunction(() => /^2 songs need/.test(document.getElementById('songs-missing-note')?.textContent || ''));
     await openSong(rp, 'Paper Moon Waltz');
-    assert.equal(await rp.locator('#song-info-modal .sd-findmissing').count(), 0, 'nothing blank: no Find missing details');
+    assert.equal(await rp.isVisible('#song-info-modal .sd-findmissing'), false, 'nothing blank: no Find missing details');
     assert.equal(await rp.locator('#song-info-modal .sd-fact').count(), 0, 'SONG-EDITOR-ONE: values shown once, in the fields');
     assert.equal(flat(await rp.innerText('#song-info-modal .sd-nopractice')), 'No practice recording yet');
     assert.equal(await rp.locator('#song-info-modal button.sd-practice').count(), 0, 'a status line, not a button');
@@ -189,7 +189,7 @@ for (const mode of ['dark', 'light']) {
     await shot(rp, mode + '-6-song-editor');
     await rp.click('#song-info-modal button[aria-label="Close song details"]');
     await openSong(rp, 'Harbor Lights');
-    assert.equal(await rp.locator('#song-info-modal .sd-findmissing').count(), 1, 'a blank: Find missing details is offered');
+    assert.equal(await rp.isVisible('#song-info-modal .sd-findmissing'), true, 'a blank: Find missing details is offered');
     await rp.click('#song-info-modal button[aria-label="Close song details"]');
 
     // ── 5. A setlist with its own copy of the old title. ──

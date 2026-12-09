@@ -157,7 +157,7 @@
     var D = W.document;
     var CSS =
       '#songs-missing-note{flex:0 0 auto;align-self:flex-end;margin:2px 8px 6px;font:500 12.5px/1.35 Arial,sans-serif;color:#b9cbe8;display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;}' +
-      '#songs-missing-note[hidden]{display:none!important;}' +
+      '#songs-missing-note[hidden],.sd-findmissing[hidden]{display:none!important;}' +
       '#songs-missing-note .smn-review{background:none;border:0;padding:6px 2px;min-height:32px;color:#f5c518;font:700 12.5px Arial,sans-serif;text-decoration:underline;cursor:pointer;}' +
       'body.light #songs-missing-note{color:#46597a;} body.light #songs-missing-note .smn-review{color:#143c84;}' +
       '.sm-head{margin:8px 0 4px;font-weight:700;color:var(--sh-value,#fff);font-size:15px;line-height:1.35;}' +
@@ -428,7 +428,19 @@
       });
     }
 
-    function boot() { injectCss(); tapTempo(); watchSongModal(); }
+    /** The song editor's Find missing details shows while one of artist, length, BPM or lyrics page is blank. */
+    function findButtonFollowsFields() {
+      var ids = { artist: 'si-artist-edit', dur: 'si-dur', bpm: 'si-bpm', lyrics: 'si-lyrics' };
+      var sync = function () {
+        var b = D.querySelector('#si-body .sd-findmissing'); if (!b) return;
+        var cur = {}; Object.keys(ids).forEach(function (f) { var el = D.getElementById(ids[f]); cur[f] = el ? el.value : ''; });
+        var show = blanks(cur).length > 0;
+        if (!show && D.getElementById('si-lkone')) show = true;   // a lookup already open stays reachable
+        b.hidden = !show;
+      };
+      Object.keys(ids).forEach(function (f) { var el = D.getElementById(ids[f]); if (el) el.addEventListener('input', sync); });
+    }
+    function boot() { injectCss(); tapTempo(); watchSongModal(); findButtonFollowsFields(); }
     if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', boot); else boot();
   };
   return api;

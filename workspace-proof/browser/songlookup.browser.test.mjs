@@ -242,7 +242,10 @@ test('LOOK1 one song lookup: Add New Song (three versions, sources, video runtim
   MB_SEARCH['Manic Monday'] = { recordings: [] };
   BPMS['Manic Monday'] = { search: { error: 'no result' } };
   await openSong(rp, 'Manic Monday');
+  // Every detail is filled, so the song's own Find missing details is hidden (STILL-MISSING); emptying a field shows it.
+  assert.equal(await rp.isVisible('#song-info-modal .sd-findmissing'), false, 'nothing blank: no Find missing details');
   await rp.fill('#si-yt', '');
+  await rp.fill('#si-lyrics', '');
   await rp.click('#song-info-modal .sd-findmissing');
   await rp.waitForSelector('#si-lkone .lk-panel[data-state="done"]', { timeout: 20000 });
   assert.match(await rowText(rp, '#si-lkone', 'dur'), /^Length – Not found YOURS 3:10 No studio recording of this song found in MusicBrainz · yours is kept$/);
