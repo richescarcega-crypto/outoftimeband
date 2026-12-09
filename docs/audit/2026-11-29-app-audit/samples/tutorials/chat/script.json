@@ -1,23 +1,23 @@
 {
   "title": "Band chat and direct messages",
+  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band of five)",
   "voice": "af_heart (Voice A)",
-  "band": "Harbor Street Band (fictional)",
+  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
   "leader": "Pat Rivera (fictional bandleader)",
   "musician": "Sam Okafor (fictional guitarist)",
-  "labels": { "pat": "Pat's phone", "sam": "Sam's phone" },
-  "rules": "Conversational. Every button is named exactly as it appears; the recorder checks each 'taps' label against the screen (or, for a button with a number or a note under it, checks how it starts).",
+  "note": "The script for the re-recording. The chat.mp4 and chat.vtt beside it are the lesson as shipped (first format, earlier script).",
+  "rules": "One tap per line, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript).",
   "lines": [
-    { "id": "band", "who": "pat",
-      "text": "Band chat goes to everyone in the band. On Chat, open the band's chat, type, and send." },
-    { "id": "react", "who": "sam",
-      "text": "Sam sees it straight away. Tap a message to react; a thumbs up says got it without another message." },
-    { "id": "seen", "who": "pat",
-      "text": "On Pat's phone, the eye under the message turns green once it's been read. Tap it to see who's seen it." },
-    { "id": "dm", "who": "sam",
-      "text": "For just one person, use a direct message. On Chat, tap their name, and only the two of you see it." },
-    { "id": "reply", "who": "pat",
-      "text": "Pat's Chat shows the new direct message. Open it and reply." },
-    { "id": "more", "who": "card",
-      "text": "Search chats finds an old message. Shared items collects the setlists, flyers and links posted in chat. Both are in the chat menu." }
+    { "id": "hook", "who": "pat", "text": "Need the whole band to see something? Post it in band chat." },
+    { "id": "open", "who": "pat", "text": "On Chat, open the band's chat." },
+    { "id": "send", "who": "pat", "text": "Type your message and tap send." },
+    { "id": "react", "who": "sam", "text": "On Sam's phone, it's already there. Tap the message to react." },
+    { "id": "thumb", "who": "sam", "text": "A thumbs up says got it, without another message." },
+    { "id": "seen", "who": "pat", "text": "Back on Pat's phone, the eye under the message turns green." },
+    { "id": "who", "who": "pat", "text": "Tap the eye to see who's read it." },
+    { "id": "dm", "who": "sam", "text": "For just one person, go back to Chat and tap their name." },
+    { "id": "dmsend", "who": "sam", "text": "Only the two of you see a direct message." },
+    { "id": "reply", "who": "pat", "text": "Pat's Chat shows the new message. Open it and reply." },
+    { "id": "tip", "who": "pat", "text": "Looking for an old message? Search chats is in the chat menu." }
   ]
 }
