@@ -249,7 +249,7 @@ test('CE2 rehearsals: a directly booked one, edited and moved (filled in, agenda
   // Dana: an empty day offers Propose rehearsal and Unavailable — no Gig or Rehearsal booking.
   await openDay(dana.page, E);
   await dana.page.waitForSelector('#evm.on #eex button');
-  const choices = await dana.page.$$eval('#eex button', (b) => b.map((x) => x.innerText.split('\n')[1] || x.innerText).map((t) => t.trim()));
+  const choices = await dana.page.$$eval('#eex button', (b) => b.map((x) => (x.querySelector('.evt-pick-l') || x).innerText.trim()));
   assert.ok(choices.some((c) => /PROPOSE REHEARSAL/.test(c)) && choices.some((c) => /UNAVAILABLE/.test(c)), 'propose and unavailable: ' + choices.join(' | '));
   assert.ok(!choices.some((c) => /^GIG$/.test(c)) && !choices.some((c) => /^REHEARSAL$/.test(c)), 'no direct booking for a musician');
   await shot(dana.page, 'ce2-musician-chooser');

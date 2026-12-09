@@ -68,7 +68,15 @@
     '.cal-only-me.oot-evt-chip{font-size:10.5px;margin-left:6px;vertical-align:1px;padding:1px 7px 1px 4px}',
     '.cal-only-me.oot-evt-chip .oot-evt-ico{width:12px;height:12px}',
     // + Event: the label is the type's name, set in the picker's capitals.
-    '#evm .evt-pick-l{text-transform:uppercase}'
+    '#evm .evt-pick-l{text-transform:uppercase}',
+    // Light mode: the filter panel stays a dark card, so its icons keep the bright colours; the picker's buttons
+    // become a light tint of the type's colour (they faded into navy) with the darker label.
+    TYPES.map(function (t) { return 'body.light #ag-filter-sheet .oot-evt-' + t.key + '{color:' + t.color + '}'; }).join(''),
+    TYPES.map(function (t) {
+      var sel = 'body.light #evm button[data-type="' + t.key + '"]' + (t.key === 'rehearsal' ? ',body.light #evm button[data-type="propose"]' : '');
+      return sel.split(',').map(function (s) { return s + '{background:linear-gradient(135deg,color-mix(in srgb,' + t.color + ' 16%,#fff),#fff 70%) !important;color:#1a2a4a !important}'; }).join('') +
+        sel.split(',').map(function (s) { return s + ' .evt-pick-l{color:' + t.light + ' !important}'; }).join('');
+    }).join('')
   ].join('\n');
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
