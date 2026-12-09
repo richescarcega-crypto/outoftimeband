@@ -121,7 +121,16 @@ test('SH1 every sheet: one field-label colour, one title colour, and every text 
     ['rehearsal-details', '#gig-detail-modal', (p) => openDay(p, R, 'Rehearsal')],
     ['song-editor', '#song-info-modal', (p) => openSong(p, 'Billie Jean')],
     ['show-view', '#oot-show', async (p) => { await J.openTab(p, 'home', '#oot-twin .oot-pill-gig'); await p.click('#oot-twin .oot-pill-gig'); await p.waitForSelector('#oot-show .sv-title'); }],
-    ['edit-gig', '#gig-detail-modal', async (p) => { await openDay(p, G, 'Harbor Lights Night'); await editFromDetails(p); await p.waitForSelector('#gd-name'); }],
+    ['edit-gig', '#gig-detail-modal', async (p) => { await openDay(p, G, 'Harbor Lights Night'); await editFromDetails(p); await p.waitForSelector('#gd-name');
+      // SHEET-EDITGIG-CLIP: the booking contact's label and its hint read in full (measured with the field's own font).
+      const clip = await p.evaluate(() => {
+        const inp = document.getElementById('gd-contact'), lbl = inp.parentElement.querySelector('label');
+        const cs = getComputedStyle(inp), c = document.createElement('canvas').getContext('2d'); c.font = cs.font;
+        const room = inp.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+        return { label: lbl.scrollWidth > lbl.clientWidth + 1 ? lbl.textContent : '', hint: c.measureText(inp.placeholder).width > room + 1 ? inp.placeholder : '' };
+      });
+      if (clip.label || clip.hint) throw new Error('Edit gig booking contact is cut off: ' + JSON.stringify(clip));
+    }],
     ['add-event', '#evm', async (p) => {
       await J.openTab(p, 'cal', '#sc-cal .dc'); await J.toMonth(p, E.months);
       await p.locator('#sc-cal .dc', { has: p.locator('.dn', { hasText: new RegExp('^' + E.day + '$') }) }).first().click();

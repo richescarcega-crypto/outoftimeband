@@ -40200,8 +40200,9 @@ function openGigSheet(ev){
   var row2 = document.createElement('div');
   row2.style.cssText = 'display:flex;gap:8px;';
   row2.appendChild(makeField('SET TIME','gd-settime',det.settime,'8 → 8:00 PM · 8a → 8:00 AM','time'));
-  row2.appendChild(makeField(_ootIsBandMode() ? 'BOOKING CONTACT (PRIVATE)' : 'CONTACT','gd-contact',det.contact,_ootIsBandMode() ? 'Never printed on flyers' : 'Venue contact','text'));
   b.appendChild(row2);
+  // The booking contact takes the full row, so its label and hint read in full on a phone (SHEET-EDITGIG-CLIP).
+  b.appendChild(makeField(_ootIsBandMode() ? 'BOOKING CONTACT (PRIVATE)' : 'CONTACT','gd-contact',det.contact,_ootIsBandMode() ? 'Never printed on flyers' : 'Venue contact','text'));
 
   b.appendChild(makeField('NOTES','gd-notes',det.notes,'Parking, dress code...','textarea'));
 
