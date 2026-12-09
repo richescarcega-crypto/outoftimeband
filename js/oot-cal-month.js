@@ -23,8 +23,9 @@
 
   /**
    * The look classes for one date. o: { year, month (0-11), day, col (0 = Sunday … 6 = Saturday), today (Date),
-   * types (the event types on that date: 'gig', 'rehearsal', 'blackout', …) }. Past means before today's date, in
-   * any month (a whole earlier month reads as gone).
+   * types (the event types on that date: 'gig', 'rehearsal', 'blackout', …) }. Past means an earlier day of the
+   * current month only (Rich, Dec 9, CAL-PAST-MONTHS): earlier months show at full brightness, because bandmates look
+   * back at past gigs there.
    */
   function dayClasses(o) {
     var out = [];
@@ -32,11 +33,7 @@
     if (types.indexOf('gig') >= 0) out.push('has-gig');
     if (types.indexOf('rehearsal') >= 0) out.push('has-rehearsal');
     var t = o.today;
-    if (t) {
-      var a = o.year * 10000 + (o.month + 1) * 100 + o.day;
-      var b = t.getFullYear() * 10000 + (t.getMonth() + 1) * 100 + t.getDate();
-      if (a < b) out.push('past');
-    }
+    if (t && o.year === t.getFullYear() && o.month === t.getMonth() && o.day < t.getDate()) out.push('past');
     if (o.col === 0 || o.col === 6) out.push('wkend');
     return out;
   }

@@ -16,9 +16,12 @@ test('CGL-U1 dayClasses: gig, rehearsal, past and weekend, in that order', () =>
   assert.deepEqual(c(9, 3, []), [], 'today is not past');
   assert.deepEqual(c(8, 2, []), ['past']);
   assert.deepEqual(c(6, 0, ['rehearsal']), ['has-rehearsal', 'past', 'wkend']);
-  assert.deepEqual(c(30, 3, [], 2026, 8), ['past'], 'a whole earlier month is past');
+  // CAL-PAST-MONTHS (Rich, Dec 9): only the current month dims; earlier months show normally.
+  assert.deepEqual(c(30, 3, [], 2026, 8), [], 'an earlier month is not dimmed');
+  assert.deepEqual(c(8, 2, ['gig'], 2026, 10), ['has-gig'], 'a past gig in an earlier month stays at full brightness');
   assert.deepEqual(c(1, 5, [], 2027, 0), [], 'next year is not past');
-  assert.deepEqual(c(31, 4, [], 2025, 11), ['past'], 'last year is past');
+  assert.deepEqual(c(31, 4, [], 2025, 11), [], 'last year is not dimmed');
+  assert.deepEqual(c(8, 2, [], 2025, 11), [], 'the same month a year ago is not dimmed');
   assert.deepEqual(M.dayClasses({ year: 2026, month: 11, day: 1, col: 2 }), [], 'no today, no types: nothing');
 });
 

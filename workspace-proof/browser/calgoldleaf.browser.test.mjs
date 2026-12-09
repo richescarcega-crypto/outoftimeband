@@ -146,7 +146,7 @@ test('CGL1 Gold Leaf: gig, rehearsal and unavailable days, today, past and weeke
   if (look.rehBar) assert.match(look.rehBar, /rgb\(74, 158, 255\) 0px -3px 0px 0px inset/, 'a blue bar under a rehearsal day');
   await page.screenshot({ path: path.join(OUT, 'cgl1-month-dark.png') });
 
-  // 3. Readability, dark: every month with an event, and the month before (all past).
+  // 3. Readability, dark: every month with an event, and the month before (shown normally: CAL-PAST-MONTHS).
   const seen = new Set();
   for (const d of [REH, GIG, OFF]) {
     const m = monthsFrom(d); if (seen.has(m)) continue; seen.add(m);
@@ -154,7 +154,7 @@ test('CGL1 Gold Leaf: gig, rehearsal and unavailable days, today, past and weeke
     await assertAA(page, 'dark, month ' + m);
   }
   await month(page, -1); await settle(page);
-  assert.ok(await page.evaluate(() => [...document.querySelectorAll('#cgrid .dc')].every((e) => e.classList.contains('past'))), 'last month is all past');
+  assert.equal(await page.evaluate(() => document.querySelectorAll('#cgrid .dc.past').length), 0, 'last month is not dimmed (bandmates look back at past gigs)');
   await assertAA(page, 'dark, last month');
 
   // 4. Size: the fixed six-week grid, 52 px heading, 44 px days; September at 360 px at full size.
