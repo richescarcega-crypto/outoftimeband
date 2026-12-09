@@ -596,7 +596,7 @@ test('RS6 Cancel rehearsal on Calendar: details first, from two devices at once,
     await d.page.click('#cal-drawer .cal-ev-kebab');
     await d.page.waitForSelector('.cal-ev-menu .reh-cal-cancel');
     assert.equal(await d.page.$('.cal-ev-menu .cal-ev-delete'), null, 'confirmed from a proposal: canceled, not deleted');
-    assert.match((await d.page.locator('.cal-ev-menu .reh-cal-cancel').innerText()).replace(/\s+/g, ' ').trim(), /^✕ Cancel rehearsal$/);
+    assert.match((await d.page.locator('.cal-ev-menu .reh-cal-cancel').innerText()).replace(/\s+/g, ' ').trim(), /^⊘ Cancel rehearsal… Stays on the calendar as canceled; tells the band$/);
     await d.page.click('.cal-ev-menu .reh-cal-cancel');
     await d.page.waitForSelector('#oot-rc .rc-save', { state: 'visible' });
     const txt = (await d.page.innerText('#oot-rc')).replace(/\s+/g, ' ');
@@ -627,10 +627,12 @@ test('RS6 Cancel rehearsal on Calendar: details first, from two devices at once,
   assert.deepEqual(c.actions, []);
   const p = await readDoc(testEnv, `bands/${ALPHA}/proposals/${SAME_ID}`);
   assert.deepEqual([p.status, p.confirmedOptionId, p.canceledRehearsal.location, p.votes.a2], ['canceled', 'o1', 'ALPHA Loft', { o1: 'yes' }]);
-  // Dana was offline. She opens BRAVO first: ALPHA's notice is there, labelled ALPHA (notices follow the musician).
-  const dana = await musician('RS6-dana', BRAVO, USERS.dana);
-  await dana.page.waitForFunction(() => /ALPHA Crew: ALPHA Garage Session is canceled/.test((document.getElementById('oot-home-notices') || {}).innerText || ''), null, { timeout: 15000 });
-  // Opening it switches to ALPHA and opens the rehearsal, where Got it acknowledges it once.
+  // Dana was offline. She opens ALPHA later: the notice is on Home. (Shortcut: this file signs in through the test
+  // link, which has no account band list, so notices follow the band on screen; a notice from another band, labelled
+  // with that band, is walked with a real sign-in in gigchange GC1.)
+  const dana = await musician('RS6-dana', ALPHA, USERS.dana);
+  await dana.page.waitForFunction(() => /ALPHA Garage Session is canceled/.test((document.getElementById('oot-home-notices') || {}).innerText || ''), null, { timeout: 15000 });
+  // Opening it opens the rehearsal, where Got it acknowledges it once.
   await dana.page.click('#oot-home-notices');
   await dana.page.click('#oot-notice-sheet .ns-open');
   await dana.page.waitForSelector('#gig-detail-modal.on #oot-rc-box .rc-ack', { timeout: 20000 });

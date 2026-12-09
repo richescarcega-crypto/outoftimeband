@@ -258,7 +258,7 @@ test('HR2 a private band through every state while a bandmate keeps Home open: e
   //    "No gig yet" right after a cancel (Rich, Dec 9).
   await cancelGig(rich.page, B, 'Grand Reopening');
   T = await state(pillIs('gig', 'canceled'), 'rehearsal-only');
-  assert.match(T.gig.text, /^CANCELED Grand Reopening /);
+  assert.match(T.gig.text, /^CANCELED Harbor Night .* · 1 more canceled$/, 'both gigs canceled: the nearest shows, the other is counted');
   assert.equal(T.reh.state, 'one');
   assertTwinClean(T, 'rehearsal-only');
   await shot(dana.page, 'band-6a-rehearsal-only-with-cancel-notices');

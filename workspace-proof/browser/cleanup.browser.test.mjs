@@ -87,7 +87,7 @@ test('CL1 cleanup: the rehearsal day card, Details and the editor; gigs alike; C
   // ⋮: the same dots open and close it; Back closes it; the drawer stays.
   const dayBefore = await screen(page);
   await plain.locator('.cal-ev-kebab').tap();
-  assert.deepEqual(await popItems(page), ['✎ Edit rehearsal', '⇧ Share rehearsal', '✕ Cancel rehearsal', '🗑 Delete rehearsal…'], 'Cancel tells the band; Delete is for mistakes (Dec 9)');
+  assert.deepEqual(await popItems(page), ['✎ Edit rehearsal', '⇧ Share rehearsal', '⊘ Cancel rehearsal…', '🗑 Delete rehearsal…'], 'Cancel tells the band; Delete is for mistakes (Dec 9)');
   await shot(page, 'a2-daycard-menu-leader');
   await plain.locator('.cal-ev-kebab').tap();
   assert.deepEqual(await screen(page), dayBefore, 'second tap on the same ⋮ closes it; the drawer stays');

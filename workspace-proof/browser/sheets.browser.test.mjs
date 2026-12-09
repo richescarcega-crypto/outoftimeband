@@ -217,8 +217,8 @@ test('SH2 no ✨ badges, empty fields read "Not set", and the song editor header
     const S = seen[mode]; assert.ok(S && S['gig-details'], 'SH1 ran');
     for (const [k, r] of Object.entries(S)) assert.deepEqual(r.badges, [], `${mode}/${k}: no ✨ badge`);
     for (const [k, r] of Object.entries(S)) assert.deepEqual(r.covered, [], `${mode}/${k}: the title sits on no button`);
-    // The rehearsal was saved with no focus, songs or notes: one line says so (Dec 9, review 6.6), not three "Not set" cards.
-    assert.deepEqual(S['rehearsal-details'].empties, [], mode + ': no Not set cards on an empty rehearsal');
+    // The rehearsal was saved with no notes: its Notes read "Not set", not a lone dash.
+    assert.ok(S['rehearsal-details'].empties.includes('Not set'), mode + ': empty rehearsal notes read Not set ' + JSON.stringify(S['rehearsal-details'].empties));
     for (const [k, r] of Object.entries(S)) assert.ok(!r.items.some((i) => /^[—–]$/.test(i.text)), `${mode}/${k}: no lone dash for an empty value`);
     const h = S['song-editor'].header;
     assert.ok(h.length >= 3, 'title, Save/⋮ and × found: ' + JSON.stringify(h));

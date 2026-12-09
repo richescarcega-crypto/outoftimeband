@@ -23905,10 +23905,7 @@ function _ootDecorateEventCard(card, info, btnRow, e, day){
     }
     // Every rehearsal is canceled the same way (owners/admins): it stays marked canceled and tells the band.
     if(kind === 'rehearsal' && leader && !OOT_EVENT_CANCEL.evCanceled(e)){
-      var cb = _ootRehCancelRehearsalButton(e, function(){ try { _refreshDrawerForCurrentDay(day); } catch(_e){} });
-      cb.classList.add('cal-ev-item');
-      cb.addEventListener('click', function(){ _ootCloseEventMenus(); });
-      m.appendChild(cb);
+      item('⊘ Cancel rehearsal…', 'cal-ev-cancelreh reh-cal-cancel', function(){ _ootRehCancelRehearsalFlow(e, function(){ try { _refreshDrawerForCurrentDay(day); } catch(_e){} }); }, 'Stays on the calendar as canceled; tells the band');
     }
     // Delete is for mistakes: hand-added events only (one confirmed from a proposal is canceled, not deleted).
     if(leader && !_ootRehIsLinkedRehearsal(e)){
@@ -26924,6 +26921,7 @@ function _ootListenBandChat(){
     if(me && String(ME) !== String(me)){
       ME = me;
       myName = st.displayName();
+      try { _ootListenNotices(); _ootRenderNoticeBadges(); } catch(e){}   // my notices follow who I am in this band
       try { var wi = document.getElementById('who-am-i'); if(wi) wi.textContent = 'You: ' + myName; } catch(e){}
     } else if(me){
       myName = st.displayName();
@@ -32285,9 +32283,9 @@ function _ootRenderShow(){
     else slLabel = 'Working draft — not published yet';
   }
   var addr = [det.street, det.city].filter(Boolean).join(', ');
-  var html = '<div class="sv-card"><div class="sv-top"><div><div class="sv-band">' + _ootE(_ootBandName()) + '</div><div class="sv-title">' + _ootE(ev.title || 'Gig') + '</div><div class="sv-date">' + _ootE(_ootNoticeDate(ev.date)) + (ev.date === _ootTodayIso() ? ' · TONIGHT' : '') + OOT_EVENT_CANCEL.statusChip(ev.canceled || det.canceled) + '</div></div>' + _ootCloseBtn('inv-close sv-close') + '</div>' +
+  var html = '<div class="sv-card"><div class="sv-top"><div><div class="sv-band">' + _ootE(_ootBandName()) + '</div><div class="sv-title">' + _ootE(ev.title || 'Gig') + '</div><div class="sv-date">' + _ootE(_ootNoticeDate(ev.date)) + (ev.date === _ootTodayIso() ? ' · TONIGHT' : '') + ' ' + OOT_EVENT_CANCEL.statusChip(ev.canceled || det.canceled) + '</div></div>' + _ootCloseBtn('inv-close sv-close') + '</div>' +
     (!OOT_EVENT_CANCEL.syncShown({ online: online, syncedAt: synced, pending: _ootSync.pending }) ? '' : '<div class="sv-sync" data-online="' + online + '">' + (online ? 'Up to date · last checked ' + when(synced) : 'Offline — showing what this phone last loaded at ' + when(synced) + '. Changes since then aren\'t shown yet.') + (_ootSync.pending ? '<br>' + _ootSync.pending + ' change' + (_ootSync.pending === 1 ? '' : 's') + ' from you waiting to sync.' : '') + '</div>') +
-    ((ev.canceled || det.canceled) && det.cancelNote ? '<div class="gc-canceled sv-cxnote">' + _ootE(det.cancelNote) + '</div>' : '') +
+    ((ev.canceled || det.canceled) ? '<div class="gc-canceled sv-cxnote"><b>CANCELED</b>' + (det.cancelNote ? ' — ' + _ootE(det.cancelNote) : '') + '</div>' : '') +
     '<div class="sv-grid"><div><span>LOAD-IN</span><b class="sv-loadin' + (det.loadin ? '">' + _ootE(det.loadin) : ' oot-empty">Not set') + '</b></div>' + (det.sc ? '<div><span>SOUND CHECK</span><b class="sv-sc">' + _ootE(det.sc) + '</b></div>' : '') + '<div><span>SHOW</span><b class="sv-settime">' + _ootE(det.settime || 'Time TBD') + '</b></div></div>' +
     '<div class="sv-sec"><span>WHERE</span>' + ((det.venue || ev.note) ? '<b>' + _ootE(det.venue || ev.note) + '</b>' : '<b class="oot-empty">Not set</b>') + (addr ? '<div>' + _ootE(addr) + '</div>' : '') + ((det.venue || addr) ? '<button type="button" class="gc-btn sv-maps">Directions</button>' : '') + '<div class="sv-vnotes"></div></div>' +
     (det.dayContact ? '<div class="sv-sec"><span>DAY-OF CONTACT</span><b>' + _ootE(det.dayContact) + '</b></div>' : '') +

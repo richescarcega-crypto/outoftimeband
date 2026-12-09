@@ -176,7 +176,7 @@ test('CX1 the leader cancels the next gig from Home\'s pill and the next rehears
   await sp.waitForSelector('#cal-agenda .ag-row');
   const row = sp.locator('#cal-agenda .ag-row', { hasText: 'Harbor Lights Night' });
   assert.equal(await row.getAttribute('data-canceled'), '1');
-  assert.equal(await sp.locator('#cal-agenda .ag-day', { has: row }).getAttribute('data-canceled'), '1', 'the day header is muted too');
+  assert.equal(await sp.locator('#cal-agenda .ag-day', { has: sp.locator('.ag-row', { hasText: 'Harbor Lights Night' }) }).getAttribute('data-canceled'), '1', 'the day header is muted too');
   await shot(sp, 'cx1-sam-agenda-gig-canceled-dark');
   await sp.click('#cal-viewseg button[data-v="month"]');
   // Sam opens the notice: the gig, its reason, Got it.

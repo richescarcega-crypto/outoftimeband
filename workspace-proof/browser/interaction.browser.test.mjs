@@ -336,7 +336,7 @@ test('IX1–IX3 interaction pass: ⋮ menus everywhere; Proposal Status → Edit
   const fromDrawer = await where(page);
   // Its ⋮ (owner): Edit, Share, Delete — Share once, in the card's ⋮ (the cleanup's reference layout).
   await card.locator('.cal-ev-kebab').tap();
-  assert.deepEqual(await page.$$eval('.cal-ev-menu .cal-ev-item', (els) => els.map((e) => e.innerText.split('\n')[0].trim())), ['✎ Edit rehearsal', '⇧ Share rehearsal', '✕ Cancel rehearsal', '🗑 Delete rehearsal…']);
+  assert.deepEqual(await page.$$eval('.cal-ev-menu .cal-ev-item', (els) => els.map((e) => e.innerText.split('\n')[0].trim())), ['✎ Edit rehearsal', '⇧ Share rehearsal', '⊘ Cancel rehearsal…', '🗑 Delete rehearsal…']);
   await shot(page, 'ix3-a-drawer-share-rehearsal');
   await page.locator('.cal-ev-menu .cal-ev-share').tap();
   await page.waitForSelector('#oot-schedshare .ss-one');
