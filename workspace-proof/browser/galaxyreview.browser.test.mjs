@@ -213,7 +213,8 @@ test('GR1 Galaxy review: Quick Paste preview, Add Song → Find, needs-setlist r
   // ── 5. Gig details: labeled Flyer and Setlist; the occasional actions under ⋮. ──
   await J.openGig(page, { months: monthsFrom(g2), day: g2.getDate() });
   await page.waitForSelector('#gig-detail-modal.on .gd-quick');
-  assert.equal(flat(await page.innerText('#gig-detail-modal .gd-quick')), '▣ FLYER MAKE FLYER ♫ SETLIST Add setlist');
+  // Case aside: the Stage Blue sheets draw the app's MAKE FLYER in sentence case.
+  assert.equal(flat(await page.innerText('#gig-detail-modal .gd-quick')).toUpperCase(), '▣ FLYER MAKE FLYER ♫ SETLIST ADD SETLIST');
   assert.equal(await page.locator('#gig-detail-modal .gc-change, #gig-detail-modal .gc-cancel, #gig-detail-modal .gc-show-open, #gig-detail-modal .oot-cal-add').count(), 0, 'no management buttons on the card');
   await page.click('#gig-detail-modal.on #r366-gig-menu-wrap .oot-detail-kebab');
   const items = await page.$$eval('#detail-action-sheet .songs-sheet-btn-label', (e) => e.map((x) => x.textContent.trim()));

@@ -54,7 +54,8 @@ const cardLabel = async (page, want) => {
 };
 const detailsLabel = async (page, want) => {
   if (want) await page.waitForFunction((w) => { const b = document.querySelector('#r366-gig-flyer .oot-flyer-label'); return b && b.textContent.trim() === w; }, want, { timeout: 15000 }).catch(() => {});
-  return (await page.innerText('#r366-gig-flyer .oot-flyer-label')).trim();
+  // textContent: the app's word for the state (Gig Details draws it in sentence case, the Stage Blue sheets).
+  return (await page.textContent('#r366-gig-flyer .oot-flyer-label')).trim();
 };
 async function openDetails(page) {
   await page.locator('#cal-drawer .cal-event-detail-card .cal-event-title').first().click();

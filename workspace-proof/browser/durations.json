@@ -90,5 +90,6 @@
  "browser/r968closed.browser.test.mjs": 32,
  "browser/adddrawer.browser.test.mjs": 25,
  "browser/nextgig.browser.test.mjs": 26,
- "browser/chatbanner.browser.test.mjs": 47
+ "browser/chatbanner.browser.test.mjs": 47,
+ "browser/sheets.browser.test.mjs": 150
 }

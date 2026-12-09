@@ -424,7 +424,10 @@ test('HL1 legacy mode: the same journey shows the shared show and matches the or
   };
   const original = await run(r968Server.origin, 'HL1-r968');
   const current = await run(server.origin, 'HL1-now');
-  assert.deepEqual(current, original);
+  // The same records and words. The current build draws its sheets in the Stage Blue look (css/oot-sheets.css): an
+  // empty detail reads "Not set" instead of "—", and button copy the app writes in capitals is drawn in sentence case.
+  const same = (o) => JSON.parse(JSON.stringify(o), (k, v) => (typeof v === 'string' ? v.replace(/Not set/g, '—').toUpperCase() : v));
+  assert.deepEqual(same(current), same(original));
 });
 
 test('HL2 legacy mode: unlinked gig and the corrected messages', async () => {

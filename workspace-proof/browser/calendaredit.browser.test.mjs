@@ -250,8 +250,8 @@ test('CE2 rehearsals: a directly booked one, edited and moved (filled in, agenda
   await openDay(dana.page, E);
   await dana.page.waitForSelector('#evm.on #eex button');
   const choices = await dana.page.$$eval('#eex button', (b) => b.map((x) => (x.querySelector('.evt-pick-l') || x).innerText.trim()));
-  assert.ok(choices.some((c) => /PROPOSE REHEARSAL/.test(c)) && choices.some((c) => /UNAVAILABLE/.test(c)), 'propose and unavailable: ' + choices.join(' | '));
-  assert.ok(!choices.some((c) => /^GIG$/.test(c)) && !choices.some((c) => /^REHEARSAL$/.test(c)), 'no direct booking for a musician');
+  assert.ok(choices.some((c) => /propose rehearsal/i.test(c)) && choices.some((c) => /unavailable/i.test(c)), 'propose and unavailable: ' + choices.join(' | '));
+  assert.ok(!choices.some((c) => /^gig$/i.test(c)) && !choices.some((c) => /^rehearsal$/i.test(c)), 'no direct booking for a musician');
   await shot(dana.page, 'ce2-musician-chooser');
   // She proposes this date, then confirms her own proposal (that books it, under the new rules too).
   await dana.page.locator('#eex button', { hasText: 'PROPOSE REHEARSAL' }).click();

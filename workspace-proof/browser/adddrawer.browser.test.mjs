@@ -160,8 +160,9 @@ test('ADD1 Add to setlist and Add to rehearsal: the destination shown, nothing s
   assert.ok((await dp.locator('#gig-detail-modal .reh-song-line', { hasText: SONG }).first().innerText()).replace(/\s+/g, ' ').includes('Work on the ending'), 'Dana sees the song and the cue on the rehearsal');
   await dp.evaluate(() => document.body.classList.add('light'));
   const songLine = dp.locator('#gig-detail-modal .reh-song-line', { hasText: SONG }).first();
-  assert.equal(await songLine.locator('.reh-song').evaluate(el => getComputedStyle(el).webkitTextFillColor), 'rgb(7, 89, 105)');
-  assert.equal(await songLine.evaluate(el => getComputedStyle(el.closest('.r366-gig-field')).backgroundColor), 'rgb(241, 249, 250)');
+  // Stage Blue sheets (css/oot-sheets.css): the song is drawn in the value colour (navy in light) on a white field card.
+  assert.equal(await songLine.locator('.reh-song').evaluate(el => getComputedStyle(el).webkitTextFillColor), 'rgb(11, 24, 48)');
+  assert.equal(await songLine.evaluate(el => getComputedStyle(el.closest('.r366-gig-field')).backgroundColor), 'rgb(255, 255, 255)');
   assert.equal(await songLine.locator('.reh-cue').evaluate(el => getComputedStyle(el).color), 'rgb(83, 54, 119)');
   await dp.locator('#gig-detail-modal.on [onclick="clM(\'gig-detail-modal\')"]').first().click();
   const songsNow = ((await setlists()).find((x) => x.name === target.name).songs || []).filter((r) => r && !r.divider).length;
