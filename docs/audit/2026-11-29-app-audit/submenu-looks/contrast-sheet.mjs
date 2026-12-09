@@ -48,6 +48,15 @@ export async function sheetContrast(page, rootSel, dpr = 2) {
       // Text scrolled under a sticky header (or covered by another layer) isn't what anyone reads: skip it.
       const hit = document.elementFromPoint(Math.min(innerWidth - 1, r.left + Math.min(r.width, 40) / 2), r.top + r.height / 2);
       if (!hit || !(hit === el || el.contains(hit) || hit.contains(el))) continue;
+      // …and text cut off at the bottom edge of a scrolling sheet: only text wholly inside every clipping box counts.
+      let clipped = false;
+      for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+        const ac = getComputedStyle(a);
+        if (ac.overflowY === 'visible' && ac.overflowX === 'visible') continue;
+        const b = a.getBoundingClientRect();
+        if (r.top < b.top - 1 || r.top + r.height > b.bottom + 1) { clipped = true; break; }
+      }
+      if (clipped) continue;
       const cs = getComputedStyle(el);
       let role = 'other text';
       if (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) role = (el.value || el.tagName === 'SELECT') ? 'input value' : 'input placeholder';
@@ -72,6 +81,8 @@ export async function sheetContrast(page, rootSel, dpr = 2) {
       el.__cc = s.cssText;
       for (const [k, v] of [['color', 'transparent'], ['-webkit-text-fill-color', 'transparent'], ['text-shadow', 'none'], ['-webkit-text-stroke-color', 'transparent'], ['caret-color', 'transparent']]) s.setProperty(k, v, 'important');
       if (/text/.test(cs.webkitBackgroundClip || cs.backgroundClip || '')) s.setProperty('background-image', 'none', 'important');
+      // A <select>'s text ignores color:transparent: push the text of form fields out of their box instead.
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) s.setProperty('text-indent', '2000px', 'important');
     });
     // Placeholders and emoji/SVG icons inside text would otherwise stay on the background picture.
     const st = document.createElement('style'); st.id = 'cc-hide'; st.textContent = ':root:not(#c1):not(#c2):not(#c3):not(#c4):not(#c5):not(#c6):not(#c7):not(#c8) [data-cc]::placeholder{color:transparent!important;-webkit-text-fill-color:transparent!important}[data-cc] svg,[data-cc] img{visibility:hidden!important}'; document.head.appendChild(st);
