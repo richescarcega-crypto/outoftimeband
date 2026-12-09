@@ -541,6 +541,50 @@ describe('R9 band pay and contacts', () => {
     await assertFails(dbAs(A).doc(conPath(NEON)).delete());
     await assertSucceeds(dbAs(MEMBERS.nlOwner).doc(conPath(NEON)).delete());
   });
+  // PAY-REQUEST (Dec 9): a musician asks to be paid back for themselves only; payments, reimbursements and decisions
+  // are owners' and admins'. A gig payout logged with who played (lineup, costs) is still any member's to add.
+  test('R9.3 paid-back requests: a musician asks for themselves (waiting); only owners/admins approve, decline or pay', async () => {
+    await seedSame();
+    const col = paths.bandCollection(NEON, 'pay');
+    const req = { id: 'rq-1', kind: 'request', status: 'waiting', to: A.memberId, toName: A.displayName, cents: 2499, label: 'PA cable', note: '', date: '2026-12-08', venue: 'Paid back: PA cable', gross: 0, exp: 0 };
+    await assertSucceeds(dbAs(A).doc(col + '/rq-1').set(req));
+    await assertSucceeds(dbAs(A).doc(col + '/rq-2').set({ ...req, id: 'rq-2', photo: 'data:image/jpeg;base64,' + 'A'.repeat(1000) }), 'with a receipt photo');
+    await assertFails(dbAs(A).doc(col + '/rq-3').set({ ...req, id: 'rq-3', to: MEMBERS.nlAdmin.memberId }), 'not for someone else');
+    await assertFails(dbAs(A).doc(col + '/rq-4').set({ ...req, id: 'rq-4', status: 'approved' }), 'not already approved');
+    await assertFails(dbAs(A).doc(col + '/rq-5').set({ ...req, id: 'rq-5', cents: -500 }), 'a positive amount');
+    await assertFails(dbAs(A).doc(col + '/rq-6').set({ ...req, id: 'rq-6', cents: 24.99 }), 'whole cents');
+    await assertFails(dbAs(A).doc(col + '/rq-7').set({ ...req, id: 'rq-7', photo: 'data:image/jpeg;base64,' + 'A'.repeat(290000) }), 'photo under 280 KB');
+    await assertFails(dbAs(A).doc(col + '/rq-8').set({ ...req, id: 'rq-8', photo: 'https://example.test/x.jpg' }), 'photo stored in the document');
+    await assertFails(dbAs(A).doc(col + '/rq-9').set({ ...req, id: 'rq-9', next: true }), 'no decision fields');
+    await assertFails(dbAs(MEMBERS.nlGuest).doc(col + '/rq-10').set({ ...req, id: 'rq-10', to: MEMBERS.nlGuest.memberId }), 'guests can\'t see pay');
+    // Musicians can't record payments or reimbursements, nor decide.
+    await assertFails(dbAs(A).doc(col + '/pm-1').set({ id: 'pm-1', kind: 'payment', to: A.memberId, cents: 500, method: 'cash', date: '2026-12-08', venue: 'Payment to A', gross: 0, exp: 0 }));
+    await assertFails(dbAs(A).doc(col + '/aj-1').set({ id: 'aj-1', kind: 'adjust', type: 'reimb', to: A.memberId, cents: 500, label: 'x', date: '2026-12-08', venue: 'x', gross: 0, exp: 0 }));
+    await assertFails(dbAs(A).doc(col + '/rq-1').update({ status: 'approved' }), 'not approve their own');
+    await assertFails(dbAs(A).doc(col + '/rq-1').delete());
+    // Owners and admins decide and pay.
+    await assertSucceeds(dbAs(MEMBERS.nlAdmin).doc(col + '/rq-1').update({ status: 'approved', next: true, decidedBy: MEMBERS.nlAdmin.memberId }));
+    await assertSucceeds(dbAs(MEMBERS.nlOwner).doc(col + '/rq-2').update({ status: 'declined', declineReason: 'we have a spare' }));
+    await assertSucceeds(dbAs(MEMBERS.nlOwner).doc(col + '/pm-2').set({ id: 'pm-2', kind: 'payment', to: A.memberId, cents: 2499, method: 'venmo', forPay: 'rq-1', date: '2026-12-08', venue: 'Payment to A', gross: 0, exp: 0 }));
+    await assertSucceeds(dbAs(MEMBERS.nlAdmin).doc(col + '/aj-2').set({ id: 'aj-2', kind: 'adjust', type: 'reimb', to: A.memberId, cents: 500, label: 'Strings', date: '2026-12-08', venue: 'Strings', gross: 0, exp: 0 }));
+    // A gig payout with who played and out-of-pocket costs: still any member's to add.
+    await assertSucceeds(dbAs(A).doc(col + '/9').set({ ...entry, id: 9, v: 2, lineup: [{ id: A.memberId, name: 'A', shares: 1.5, cents: 1005 }], costs: [{ label: 'Gas', cents: 4000, paidBy: A.memberId }] }));
+  });
+  test('R9.4 how to pay me: only the musician writes theirs; only they and the band\'s owners/admins read it', async () => {
+    const hp = (m) => paths.band(NEON) + '/payHandles/' + m;
+    const mine = { venmo: 'a-player', cashapp: 'aplayer', paypal: 'aplayer', zelle: '555-0101', prefer: 'venmo', updatedAt: 1 };
+    await assertSucceeds(dbAs(A).doc(hp(A.memberId)).set(mine));
+    await assertSucceeds(dbAs(A).doc(hp(A.memberId)).get());
+    await assertSucceeds(dbAs(MEMBERS.nlAdmin).doc(hp(A.memberId)).get());
+    await assertSucceeds(dbAs(MEMBERS.nlOwner).collection(paths.band(NEON) + '/payHandles').get());
+    await assertFails(dbAs(B).doc(hp(A.memberId)).get(), 'a bandmate can\'t see it');
+    await assertFails(dbAs(B).collection(paths.band(NEON) + '/payHandles').get());
+    await assertFails(dbAs(MEMBERS.vsMember).doc(hp(A.memberId)).get(), 'another band can\'t');
+    await assertFails(dbAs(MEMBERS.nlAdmin).doc(hp(A.memberId)).set(mine), 'even an admin can\'t change someone\'s');
+    await assertFails(dbAs(A).doc(hp(A.memberId)).set({ ...mine, bank: '123' }), 'only these fields');
+    await assertFails(dbAs(A).doc(hp(A.memberId)).set({ ...mine, prefer: 'crypto' }));
+    await assertFails(dbAs(A).doc(hp(A.memberId)).set({ ...mine, venmo: 'x'.repeat(81) }));
+  });
 });
 
 // ── 10. Rehearsal proposals, reminders and activity ───────────────────────
@@ -1750,7 +1794,7 @@ describe('R24 starting a band needs approval; an account that wasn\'t invited se
     const parts = ['memberships/nl-owner', 'setlists/sx', 'events/e1', 'gigdetails/e1', 'agendas/e1', 'gigdebriefs/e1', 'library/s1', 'songdetails/s1', 'pay/p1', 'contacts/c1',
       'proposals/pr1', 'reminders/r1', 'notices/n1', 'activityLog/a1', 'activity/m1', 'invites/' + 'k'.repeat(24), 'media/i1', 'mediaData/i1', 'branding/logo', 'venues/v1', 'flyers/f1',
       'gigChanges/g1', 'setlistPubs/sp1', 'gigNotices/gn1', 'members/m1', 'importantDates/d1', 'suggestions/su1', 'announcements/an1', 'r968Links/4', 'memberContacts/m1',
-      'messages/ms1', 'reactions/ms1', 'dms/a__b/messages/x1', 'dms/a__b/reactions/x1', 'members/m1/settings/prefs', 'busy/b1', 'members/m1/songNotes/s1'];
+      'messages/ms1', 'reactions/ms1', 'dms/a__b/messages/x1', 'dms/a__b/reactions/x1', 'members/m1/settings/prefs', 'busy/b1', 'members/m1/songNotes/s1', 'payHandles/m1'];
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       for (const p of parts) await ctx.firestore().doc(`bands/${NEON}/${p}`).set({ text: 'band private', name: 'x', status: 'active', expiresAt: Date.now() + 86400000 });
     });
