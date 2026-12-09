@@ -96,11 +96,11 @@ test('TUT-P Gig pay and band contacts: Pat logs last week\'s gig pay against the
   await R.settle();
   R.say(pat, 'split');
   assert.deepEqual([flat(await p.innerText('#bt')), flat(await p.innerText('#mc2')), flat(await p.innerText('#cs'))], ['$500.00', '$250.00', '/ 2 members']);
-  assert.equal(flat(await p.innerText('#pl .pay-log-row')), '$ ' + VENUE + ' ' + short + ' $500.00 You: $250.00');
+  assert.equal(flat(await p.innerText('#pl .pay-log-row')), '$ ' + VENUE + ' ' + short + ' · 2 to pay $500.00 You: $250.00');   // PAY-PAID: who's still to be paid
   await R.show(pat, p.locator('#sc-pay .fs'), 0.35);
   await R.quick(pat, p.locator('#pl .pay-log-row').first());
   await p.waitForSelector('#oot-pay-split .ps-row');
-  assert.deepEqual(await p.$$eval('#oot-pay-split .ps-row', (e) => e.map((x) => x.innerText.replace(/\s+/g, ' ').trim())), ['Pat Rivera (you) $250.00', 'Sam Okafor $250.00']);
+  assert.deepEqual(await p.$$eval('#oot-pay-split .ps-row', (e) => e.map((x) => x.innerText.replace(/\s+/g, ' ').trim())), ['Pat Rivera (you) 1 share $250.00 Owed $250.00 Mark paid', 'Sam Okafor 1 share $250.00 Owed $250.00 Mark paid']);
   assert.match(flat(await p.innerText('#oot-pay-split .onb-muted')), new RegExp('^' + short + ' · Gross \\$600\\.00 − expenses \\$100\\.00 = \\$500\\.00$'));
   assert.equal(flat(await p.innerText('#oot-pay-split .ps-remove')), 'Remove this payout…', 'PAY-FIX: an owner can remove it');
   await R.show(pat, p.locator('#oot-pay-split .oot-sheet-card'), 0.98);

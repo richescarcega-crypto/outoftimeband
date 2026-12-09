@@ -1,0 +1,391 @@
+// Browser stories PAYS1–PAYS2 (Rich, Dec 9): the Pay tab records, pays, calculates and reports equal and unequal pay,
+// extra shares, reimbursements and paid-back requests, on the bandleader's phone and a bandmate's own phone.
+//
+// PAYS1 Pat (the bandleader) logs last Saturday's gig: $800 gross, a $60 bar tab; Sam (the drummer) brought the PA and
+//   ran sound, so the band gives him 1.5 shares ("PA + sound"); Dee subs at a flat $150 off the top; Sam paid $40 gas
+//   out of pocket, paid back to him apart from his pay. Pat marks Dee paid (cash) and gives Sam $200 cash. Sam, on his
+//   own phone, sees his $235.71 pay, $40.00 paid back and "Band owes you $75.71". Pat settles up with Sam through
+//   the Venmo link Sam saved under How to pay me ("Did the payment go through?" → Yes, mark paid (Venmo)). Sam's own
+//   report and .csv and Pat's everyone report are right to the cent.
+// PAYS2 Sam asks to be paid back for a PA cable on his phone (with a receipt photo) → Waiting for approval. Pat sees
+//   "Paid-back requests (1)" and it in Needs my attention → Approve, add to the next gig pay. Sam gets a notice. Pat logs
+//   the next gig: the cable is on Sam's line as "+ $24.99 paid back" → Mark everyone paid. Sam sees "Paid back with …".
+//   A second request is declined with a reason; Sam sees the reason. Reports keep it a reimbursement.
+//
+// Shortcuts a musician can't take (named, per CLAUDE.md):
+//   - the invitation link is handed from Pat's phone to the others by the test (a person would text it);
+//   - Ana joins on a third phone only to be in the band, then that phone is closed;
+//   - the gigs are added through Calendar a few days back (as the Help lesson does off camera);
+//   - the receipt photo is a generated PNG given to the file picker (setInputFiles), as a phone's camera would;
+//   - the Venmo link opens a page the test harness blocks (no network): the test reads the address it asked for;
+//   - screenshots only (OOT_PAY_SHOTS=dir): light mode is switched with page.evaluate for the second picture.
+// No page.evaluate drives the app, no seeding, no injected sign-in: every write is a tap or typing.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import zlib from 'node:zlib';
+import { createRequire } from 'node:module';
+import { startTestAppServer } from './test-app-server.mjs';
+import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
+import { configureHarness, waitForToast, pageErrors } from './app-page.mjs';
+import { journeys } from './journeys.mjs';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+let testEnv, server, browser;
+const J = journeys(() => server);
+const BAND = 'Lantern Alley Band';
+const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+const SHOTS = process.env.OOT_PAY_SHOTS || '';
+const flat = (s) => String(s).replace(/\s+/g, ' ').trim();
+const key = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const S = {};   // what PAYS1 leaves for PAYS2
+
+before(async () => {
+  if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
+  testEnv = await initTestEnv();
+  server = await startTestAppServer({ projectId: PROJECT_ID, firestorePort: FIRESTORE.port, authPort: AUTH.port });
+  browser = await chromium.launch();
+  configureHarness({ browser, origin: server.origin });
+});
+after(async () => {
+  if (browser) await browser.close();
+  if (server) await server.close();
+  if (testEnv) await testEnv.cleanup();
+});
+
+async function shot(page, name) {
+  if (!SHOTS) return;
+  fs.mkdirSync(SHOTS, { recursive: true });
+  await page.addStyleTag({ content: '#app-toast{visibility:hidden!important}' });   // screenshot only: a passing toast hides the sheet
+  await page.waitForTimeout(250);
+  await page.screenshot({ path: path.join(SHOTS, name + '-dark.png') });
+  await page.evaluate(() => document.body.classList.add('light'));   // screenshot only
+  await page.waitForTimeout(150);
+  await page.screenshot({ path: path.join(SHOTS, name + '-light.png') });
+  await page.evaluate(() => { document.body.classList.remove('light'); document.querySelectorAll('style').forEach((x) => { if (x.textContent.startsWith('#app-toast{visibility:hidden')) x.remove(); }); });
+}
+/** A table's cells as written (the column heads are drawn in capitals by CSS, which innerText would report). */
+const tableText = (page, sel) => page.$eval(sel, (t) => [...t.querySelectorAll('th, td')].map((c) => c.textContent.replace(/\s+/g, ' ').trim()).join(' '));
+/** Waits until an element's text matches; on timeout the assertion shows what the phone showed. */
+async function waitText(page, sel, re, ms = 15000) {
+  const end = Date.now() + ms; let t = '';
+  while (Date.now() < end) { t = flat(await page.locator(sel).first().innerText().catch(() => '')); if (re.test(t)) return t; await page.waitForTimeout(200); }
+  assert.match(t, re);
+}
+async function scrollTo(page, sel) { await page.locator(sel).first().scrollIntoViewIfNeeded(); }
+const months = (d) => { const n = new Date(); return (d.getFullYear() - n.getFullYear()) * 12 + d.getMonth() - n.getMonth(); };
+async function openPay(page) { await J.openTab(page, 'pay', '#sc-pay button.ab'); }
+const row = (page, text) => page.locator('#pl .pay-log-row', { hasText: text });
+const splitLine = (page, name) => page.locator('#oot-pay-split .ps-row', { hasText: name });
+async function download(page, click) {
+  const [dl] = await Promise.all([page.waitForEvent('download'), click()]);
+  return { name: dl.suggestedFilename(), text: fs.readFileSync(await dl.path(), 'utf8') };
+}
+
+/** A real photo file (a 600×800 striped "receipt" PNG), as a phone's camera roll would hand the file picker. */
+function receiptPng() {
+  const w = 600, h = 800, raw = Buffer.alloc((w * 3 + 1) * h);
+  for (let y = 0; y < h; y++) {
+    raw[y * (w * 3 + 1)] = 0;
+    for (let x = 0; x < w; x++) { const o = y * (w * 3 + 1) + 1 + x * 3, v = (y % 40 < 6 && x > 60 && x < 540) ? 60 : 245 - (x % 7); raw[o] = v; raw[o + 1] = v; raw[o + 2] = v - 5; }
+  }
+  const chunk = (type, data) => { const len = Buffer.alloc(4); len.writeUInt32BE(data.length); const td = Buffer.concat([Buffer.from(type), data]); const crc = Buffer.alloc(4); crc.writeUInt32BE(zlib.crc32(td) >>> 0); return Buffer.concat([len, td, crc]); };
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 2;
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
+}
+
+test('PAYS1 Pat logs a gig with 1.5 shares for the PA, a flat-fee sub and Sam\'s gas; marks people paid; Sam sees his pay, paid back and balance; settle up by Venmo; reports to the cent', { timeout: 420000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const pat = await J.phone('PAYS-pat', [], null, PHONE), p = pat.page;
+  p.on('dialog', (x) => x.dismiss().catch(() => {}));
+  await J.startBand(pat, 'Pat Rivera', 'pat@example.test', BAND);
+  const sam = await J.phone('PAYS-sam', [], null, PHONE), sp = sam.page;
+  await J.join(sam, await J.inviteLink(p), 'Sam Okafor', 'sam@example.test', BAND);
+  const ana = await J.phone('PAYS-ana', [], null, PHONE);
+  await J.join(ana, await J.inviteLink(p), 'Ana Cruz', 'ana@example.test', BAND);
+  await ana.ctx.close();
+  const gd = new Date(Date.now() - 3 * 864e5);
+  await J.addGig(p, { months: months(gd), day: gd.getDate(), name: 'Saturday at the Pier', venue: 'Pier Street Hall', settime: '8:00 PM' });
+  await J.closeOverlays(p);
+
+  // Sam saves how to pay him (Pay → How to pay me): only he and the leaders can see it.
+  await openPay(sp);
+  await sp.click('#pay-more .pm-handles');
+  await sp.waitForSelector('#oot-pay-handles .hp-venmo');
+  assert.match(flat(await sp.innerText('#oot-pay-handles')), /Only you and the band’s owners and admins can see this\./);
+  await sp.fill('#oot-pay-handles .hp-venmo', '@sam-drums-fictional');
+  await sp.fill('#oot-pay-handles .hp-zelle', '555-0142');
+  await sp.click('#oot-pay-handles .hp-prefer button[data-m="venmo"]');
+  await shot(sp, 'pay-how-to-pay-me');
+  await sp.click('#oot-pay-handles .hp-save');
+  await waitForToast(sp, (t) => /Saved: how to pay you/.test(t.text));
+
+  // ── Pat logs the gig. ──
+  await openPay(p);
+  await p.click('#sc-pay button.ab');
+  await p.waitForSelector('#pf #pay-split .psx-change', { state: 'visible' });
+  assert.equal(await p.inputValue('#pv'), 'Pier Street Hall', 'the form picked the gig');
+  // Visible labels on the amount fields (not only "600" placeholders).
+  assert.deepEqual(await p.$$eval('#pf label.pay-field-label', (l) => l.map((x) => x.textContent)), ['Venue', 'Gross pay ($)', 'Expenses taken off the top ($)']);
+  await p.fill('#pg', '800');
+  await p.fill('#pe', '60');
+  // The one-tap default: an equal split, said in one line.
+  assert.equal(flat(await p.innerText('#pay-split [data-split-line]')), 'Split equally · 3 players');
+  assert.equal(flat(await p.innerText('#pay-split [data-split-sub]')), '$246.66 each (leftover cents to the first listed)');
+  await scrollTo(p, '#pay-split .psx-change');
+  await shot(p, 'pay-log-default');
+  await p.click('#pay-split .psx-change');
+  const samRow = p.locator('#pay-split .psx-p', { hasText: 'Sam Okafor' });
+  await samRow.locator('.psx-plus').click();
+  assert.equal(await samRow.locator('.psx-shares').inputValue(), '1.5');
+  await samRow.locator('.psx-note').fill('PA + sound');
+  await p.click('#pay-split .psx-addsub');
+  const subRow = p.locator('#pay-split .psx-p').last();
+  await subRow.locator('.psx-subname').fill('Dee Lane');
+  await subRow.locator('.psx-flat').fill('150');
+  await p.click('#pay-split .psx-addcost');
+  const cost = p.locator('#pay-split .psx-cost').last();
+  await cost.locator('.psx-paidby').selectOption({ label: 'Sam Okafor' });
+  await cost.locator('.psx-clabel').fill('Gas for the PA run');
+  await cost.locator('.psx-camt').fill('40');
+  await cost.locator('.psx-camt').blur();
+  assert.equal(flat(await p.innerText('#pay-split [data-split-sum]')),
+    'Gross $800.00 − Expenses $60.00 − Paid back $40.00 − Flat amounts $150.00 To split · 3.5 shares $550.00 A share $157.14');
+  assert.equal(flat(await samRow.locator('.psx-amt').innerText()), '$235.71');
+  await scrollTo(p, '#pay-split .psx-p');
+  await shot(p, 'pay-log-shares');
+  await scrollTo(p, '#pay-split [data-split-sum]');
+  await shot(p, 'pay-log-sum');
+  await p.click('#pf button.sb');
+  await waitForToast(p, (t) => /Pier Street Hall logged/.test(t.text));
+  await row(p, 'Pier Street Hall').waitFor();
+  assert.equal(flat(await p.innerText('#bt')), '$700.00', 'band total as r968 counts it: $800 gross − $100 expenses (the $60 off the top and Sam’s $40 gas); Dee’s $150 is pay to a player');
+  // Saved as logged: who played and each person's amount, frozen on the payout.
+  const stored = Object.values(await listDocs(testEnv, 'bands/' + Object.keys(await listDocs(testEnv, 'bands'))[0] + '/pay'))[0];
+  assert.equal(stored.exp, 100);
+  assert.deepEqual(stored.lineup.map((x) => [x.name, x.shares ?? 'flat', x.flat ?? null, x.cents, x.note ?? '']),
+    [['Pat Rivera', 1, null, 15715, ''], ['Sam Okafor', 1.5, null, 23571, 'PA + sound'], ['Ana Cruz', 1, null, 15714, ''], ['Dee Lane', 'flat', 15000, 15000, '']]);
+  assert.deepEqual(stored.costs.map((c) => [c.label, c.cents, c.paidByName || '']), [['Expenses', 6000, ''], ['Gas for the PA run', 4000, 'Sam Okafor']]);
+  S.bandId = Object.keys(await listDocs(testEnv, 'bands'))[0];
+
+  // The payout sheet: each line, paid back, owed; Pat marks Dee paid (cash) and gives Sam $200 cash.
+  await row(p, 'Pier Street Hall').click();
+  await p.waitForSelector('#oot-pay-split .ps-basis[data-basis="lineup"]');
+  assert.match(flat(await p.innerText('#oot-pay-split .ps-basis')), /^Split by shares: 3\.5 shares at \$157\.14 a share, after \$150\.00 in flat amounts off the top\./);
+  assert.match(flat(await splitLine(p, 'Sam Okafor').innerText()), /^Sam Okafor 1\.5 shares · PA \+ sound \+ \$40\.00 paid back \(Gas for the PA run\) \$235\.71 Owed \$275\.71 Mark paid$/);
+  assert.match(flat(await splitLine(p, 'Dee Lane').innerText()), /^Dee Lane \(sub\) Flat \$150\.00 \$150\.00 Owed \$150\.00 Mark paid$/);
+  await shot(p, 'pay-payout-sheet');
+  await splitLine(p, 'Dee Lane').locator('.ps-mark').click();
+  await p.waitForSelector('#oot-pay-mark .pm-go');
+  await shot(p, 'pay-mark-paid');
+  await p.click('#oot-pay-mark .pm-go');   // cash (the default with no handle)
+  await waitForToast(p, (t) => /Paid: Dee Lane \$150\.00 · Cash/.test(t.text));
+  await p.waitForFunction(() => /Paid · Cash/.test((document.querySelector('#oot-pay-split') || {}).innerText || ''), null, { timeout: 10000 });
+  await splitLine(p, 'Sam Okafor').locator('.ps-mark').click();
+  await p.waitForSelector('#oot-pay-mark .pm-link');
+  // Sam saved Venmo: Pay with a tap is offered, and Venmo is the chosen way.
+  assert.deepEqual(await p.$$eval('#oot-pay-mark .pm-link', (b) => b.map((x) => x.textContent)), ['Pay $275.71 with Venmo']);
+  assert.match(flat(await p.innerText('#oot-pay-mark .pm-zelle')), /Zelle: 555-0142 Copy/);
+  assert.match(flat(await p.innerText('#oot-pay-mark .pm-never')), /never moves money and can’t see whether it went through/);
+  assert.equal(await p.getAttribute('#oot-pay-mark .pm-how button[data-m="venmo"]', 'aria-pressed'), 'true');
+  await shot(p, 'pay-mark-paid-links');
+  await p.fill('#oot-pay-mark .pm-amt', '200');
+  await p.click('#oot-pay-mark .pm-how button[data-m="cash"]');
+  await p.click('#oot-pay-mark .pm-go');
+  await waitForToast(p, (t) => /Paid: Sam Okafor \$200\.00 · Cash/.test(t.text));
+  await p.waitForFunction(() => /\$75\.71 still owed/.test((document.querySelector('#oot-pay-split') || {}).innerText || ''), null, { timeout: 10000 });
+  await p.click('#oot-pay-split .ps-close');
+
+  // ── Sam, on his own phone. ──
+  await openPay(sp);
+  await row(sp, 'Pier Street Hall').waitFor();
+  assert.match(flat(await row(sp, 'Pier Street Hall').innerText()), /Owed \$75\.71 \$700\.00 You: \$235\.71$/);
+  assert.equal(flat(await sp.innerText('#mc2')), '$235.71');
+  assert.equal(flat(await sp.innerText('#pay-balances')), 'Band owes you $75.71 ›');
+  await shot(sp, 'pay-tab-member');
+  await row(sp, 'Pier Street Hall').click();
+  await sp.waitForSelector('#oot-pay-split .ps-row');
+  assert.match(flat(await splitLine(sp, 'Sam Okafor').innerText()), /^Sam Okafor \(you\) 1\.5 shares · PA \+ sound \+ \$40\.00 paid back \(Gas for the PA run\) \$235\.71 \$75\.71 still owed$/);
+  assert.equal(await sp.locator('#oot-pay-split .ps-mark, #oot-pay-split .ps-remove, #oot-pay-split .ps-markall').count(), 0, 'musicians don\'t mark paid or remove');
+  await sp.click('#oot-pay-split .ps-close');
+  await sp.click('#pay-balances .pb-row');
+  await sp.waitForSelector('#oot-pay-person .ps-big');
+  assert.equal(flat(await sp.innerText('#oot-pay-person .ps-big')), 'Band owes you $75.71');
+  assert.match(flat(await sp.innerText('#oot-pay-person')), /Pay \$235\.71 · paid back \$40\.00 · paid \$200\.00\./);
+  assert.equal(await sp.locator('#oot-pay-person .pp-settle').count(), 0);
+  await shot(sp, 'pay-person-member');
+  await sp.click('#oot-pay-person .ps-close');
+
+  // ── Pat settles up with Sam by Venmo, and marks his own share (kept from the cash). ──
+  await openPay(p);
+  assert.match(flat(await p.innerText('#pay-balances')), /Who’s owed Pat Rivera \(you\) \$157\.15 › Sam Okafor \$75\.71 › Ana Cruz \$157\.14 ›/i);   // the section title is drawn in capitals (CSS)
+  await shot(p, 'pay-tab-leader');
+  await p.locator('#pay-balances .pb-row', { hasText: 'Sam Okafor' }).click();
+  await p.waitForSelector('#oot-pay-person .pp-settle');
+  assert.equal(flat(await p.innerText('#oot-pay-person .pp-settle')), 'Settle up $75.71');
+  await shot(p, 'pay-person-leader');
+  await p.click('#oot-pay-person .pp-settle');
+  await p.waitForSelector('#oot-pay-mark .pm-link');
+  const venmo = p.context().waitForEvent('request', (r) => /venmo\.com/.test(r.url()));
+  await p.click('#oot-pay-mark .pm-link');
+  assert.equal((await venmo).url(), 'https://venmo.com/sam-drums-fictional?txn=pay&amount=75.71&note=Settle%20up%20%C2%B7%20' + encodeURIComponent(BAND));
+  await p.bringToFront();
+  await p.waitForSelector('#oot-pay-mark .pm-ask:not([hidden])');
+  assert.match(flat(await p.innerText('#oot-pay-mark .pm-ask')), /^Did the payment go through\? You opened Venmo to pay Sam Okafor \$75\.71\. Out of Time can’t see whether it went through: check Venmo, then answer here\. Yes, mark paid \(Venmo\) Not yet$/);
+  await shot(p, 'pay-did-it-go-through');
+  await p.click('#oot-pay-mark .pm-yes');
+  await waitForToast(p, (t) => /Paid: Sam Okafor \$75\.71 · Venmo/.test(t.text));
+  await p.waitForFunction(() => /Sam Okafor is all square/.test((document.querySelector('#oot-pay-person') || {}).innerText || ''), null, { timeout: 10000 });
+  await p.click('#oot-pay-person .ps-close');
+  await row(p, 'Pier Street Hall').click();
+  await splitLine(p, 'Pat Rivera').locator('.ps-mark').click();
+  await p.click('#oot-pay-mark .pm-go');
+  await waitForToast(p, (t) => /Paid: Pat Rivera \$157\.15 · Cash/.test(t.text));
+  await p.click('#oot-pay-split .ps-close');
+  assert.match(flat(await p.innerText('#pay-balances')), /^Who’s owed Ana Cruz \$157\.14 ›$/i);
+
+  // ── Sam: all square; his report and .csv. ──
+  await sp.waitForFunction(() => /You’re all square/.test(document.getElementById('pay-balances').innerText), null, { timeout: 15000 });
+  assert.match(flat(await row(sp, 'Pier Street Hall').innerText()), /You’re paid/);
+  await sp.click('#pay-more .pm-report');
+  await sp.waitForSelector('#oot-pay-report .pr-table');
+  const yr = gd.getFullYear(), mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][gd.getMonth()];
+  assert.equal(await sp.locator('#oot-pay-report .pr-who').count(), 0, 'a musician sees only their own report');
+  assert.equal(await tableText(sp, '#oot-pay-report .pr-table'), `Month Pay Paid back Paid ${mon} $235.71 $40.00 $275.71 ${yr} $235.71 $40.00 $275.71`);
+  await shot(sp, 'pay-report-member');
+  const csv = await download(sp, () => sp.click('#oot-pay-report .pr-csv'));
+  assert.equal(csv.name, 'Lantern-Alley-Band-Pay-' + yr + '-Sam-Okafor.csv');
+  const g = key(gd);
+  const lines = csv.text.replace(/^﻿/, '').split('\r\n');
+  assert.deepEqual(lines.slice(0, 3), ['Date,Person,Type,Gig or note,Shares,Amount,How paid',
+    `${g},Sam Okafor,Pay,Pier Street Hall (PA + sound),1.5 shares,235.71,`, `${g},Sam Okafor,Reimbursement,Gas for the PA run · Pier Street Hall,,40.00,`]);
+  assert.ok(lines.includes(`Totals ${yr},Person,Pay,Reimbursements,Paid,Balance now (band owes)`));
+  assert.ok(lines.includes(',Sam Okafor,235.71,40.00,275.71,0.00'));
+  assert.equal(lines.filter((l) => /,Sam Okafor,Payment,/.test(l)).map((l) => l.split(',').slice(5).join(',')).sort().join(' | '), '200.00,Cash | 75.71,Venmo');
+  await sp.click('#oot-pay-report .ps-close');
+
+  // ── Pat's report: everyone, exact to the cent (the pay adds up to the net). ──
+  await p.click('#pay-more .pm-report');
+  await p.waitForSelector('#oot-pay-report .pr-table');
+  assert.equal(await tableText(p, '#oot-pay-report .pr-table'),
+    'Person Pay Paid back Paid Pat Rivera $157.15 $0.00 $157.15 Sam Okafor $235.71 $40.00 $275.71 Ana Cruz $157.14 $0.00 $0.00 Dee Lane (sub) $150.00 $0.00 $150.00 Everyone $700.00 $40.00 $582.86');
+  await shot(p, 'pay-report-leader');
+  const all = await download(p, () => p.click('#oot-pay-report .pr-csv'));
+  assert.ok(all.text.includes(',Everyone,700.00,40.00,582.86,'));
+  assert.ok(all.text.includes(',Ana Cruz,157.14,0.00,0.00,157.14'));
+  assert.ok(all.text.includes(`${g},Dee Lane (sub),Pay,Pier Street Hall,Flat $150.00,150.00,`));
+  await p.click('#oot-pay-report .ps-close');
+  assert.deepEqual(pageErrors.filter((e) => /oot-pay|OOT_PAY/.test(e)), []);
+  Object.assign(S, { pat, sam });
+});
+
+test('PAYS2 Sam asks to be paid back for a PA cable (receipt photo); Pat approves it into the next gig pay and pays; Sam sees it paid; a second request is declined with a reason', { timeout: 420000 }, async () => {
+  assert.ok(S.pat && S.sam, 'PAYS1 must run first (same band)');
+  const p = S.pat.page, sp = S.sam.page;
+  // ── Sam asks, on his own phone. ──
+  await openPay(sp);
+  await sp.click('#pay-more .pm-ask-btn');
+  await sp.waitForSelector('#oot-pay-ask .rq-label');
+  await sp.fill('#oot-pay-ask .rq-label', 'PA cable');
+  await sp.fill('#oot-pay-ask .rq-amt', '24.99');
+  await sp.fill('#oot-pay-ask .rq-note', 'Replaced the one that died at the Pier');
+  await sp.setInputFiles('#oot-pay-ask .rq-photo', { name: 'receipt.png', mimeType: 'image/png', buffer: receiptPng() });
+  await sp.waitForSelector('#oot-pay-ask .rq-photo-preview:not([hidden])');
+  await shot(sp, 'pay-ask-paid-back');
+  await sp.click('#oot-pay-ask .rq-go');
+  await waitForToast(sp, (t) => /Sent: PA cable \$24\.99\. Waiting for approval\./.test(t.text));
+  await sp.waitForSelector('#pay-balances .pb-mine');
+  assert.match(flat(await sp.innerText('#pay-balances .pb-mine')), /^My requests PA cable · \$24\.99 Waiting for approval ›/i);
+  const reqDoc = Object.values(await listDocs(testEnv, `bands/${S.bandId}/pay`)).find((d) => d.kind === 'request');
+  assert.match(reqDoc.photo, /^data:image\/jpeg;base64,/);
+  assert.ok(reqDoc.photo.length < 200000);
+  // A second one, to be declined.
+  await sp.click('#pay-more .pm-ask-btn');
+  await sp.fill('#oot-pay-ask .rq-label', 'Business cards');
+  await sp.fill('#oot-pay-ask .rq-amt', '60');
+  await sp.click('#oot-pay-ask .rq-go');
+  await waitForToast(sp, (t) => /Sent: Business cards/.test(t.text));
+  await J.openTab(sp, 'home', '#home-menu-btn');   // Sam puts his phone away
+
+  // ── Pat: Needs my attention and Paid-back requests (2). ──
+  await J.openTab(p, 'home', '#home-menu-btn');
+  await p.waitForFunction(() => /NEEDS MY ATTENTION · 2/.test((document.getElementById('oot-home-notices') || {}).innerText || ''), null, { timeout: 15000 });
+  await p.click('#oot-home-notices');
+  await p.waitForSelector('#oot-notice-sheet .ns-pay');
+  assert.match(flat(await p.innerText('#oot-notice-sheet')), /Sam Okafor asks to be paid back \$24\.99 PA cable/);
+  await shot(p, 'pay-needs-attention-leader');
+  await p.locator('#oot-notice-sheet .ns-pay', { hasText: 'PA cable' }).locator('.ns-pay-open').click();
+  await p.waitForSelector('#oot-pay-req .rq-next');
+  assert.equal(await p.locator('#oot-pay-req img.rq-receipt').count(), 1, 'the receipt photo');
+  assert.match(flat(await p.innerText('#oot-pay-req')), /\$24\.99 Sam Okafor · paid .* “Replaced the one that died at the Pier” Waiting for approval/);
+  await shot(p, 'pay-request-decide');
+  await p.click('#oot-pay-req .rq-next');
+  await waitForToast(p, (t) => /Approved: Sam Okafor’s PA cable goes in the next gig pay/.test(t.text));
+  await openPay(p);
+  assert.match(flat(await p.innerText('#pay-balances .pb-requests')), /^Paid-back requests \(1\) Sam Okafor · Business cards \$60\.00 ›$/i);
+  await p.locator('#pay-balances .pb-requests .pb-row').click();
+  await p.click('#oot-pay-req .rq-decline');
+  await p.click('#oot-pay-req .rq-decline-go');
+  await waitForToast(p, (t) => /Say why/.test(t.text));
+  await p.fill('#oot-pay-req .rq-why', 'The band ordered cards in October');
+  await shot(p, 'pay-request-decline');
+  await p.click('#oot-pay-req .rq-decline-go');
+  await waitForToast(p, (t) => /Declined: Business cards/.test(t.text));
+
+  // ── Sam is told: Needs my attention, and My requests. ──
+  await J.openTab(sp, 'home', '#home-menu-btn');
+  await sp.waitForFunction(() => /NEEDS MY ATTENTION · 2/.test((document.getElementById('oot-home-notices') || {}).innerText || ''), null, { timeout: 15000 });
+  await sp.click('#oot-home-notices');
+  await sp.waitForSelector('#oot-notice-sheet .ns-pay');
+  const notes = flat(await sp.innerText('#oot-notice-sheet'));
+  assert.match(notes, /Paid-back request: Approved · paid with the next gig pay PA cable · \$24\.99/);
+  assert.match(notes, /Paid-back request: Declined: The band ordered cards in October Business cards · \$60\.00/);
+  await shot(sp, 'pay-needs-attention-member');
+  await sp.click('#oot-notice-sheet .ns-close');
+
+  // ── Pat logs the next gig: the cable rides on Sam's line; Mark everyone paid. ──
+  const gd = new Date(Date.now() - 1 * 864e5);
+  await J.addGig(p, { months: months(gd), day: gd.getDate(), name: 'Friday at the Lantern', venue: 'Lantern Room', settime: '9:00 PM' });
+  await J.closeOverlays(p);
+  await openPay(p);
+  await p.click('#sc-pay button.ab');
+  await p.waitForSelector('#pay-split .psx-locked');
+  assert.equal(await p.inputValue('#pv'), 'Lantern Room');
+  assert.equal(flat(await p.innerText('#pay-split .psx-locked')), 'Sam Okafor · PA cable Approved paid-back request $24.99');
+  await p.fill('#pg', '400');
+  await p.fill('#pe', '0');
+  assert.equal(flat(await p.innerText('#pay-split [data-split-sub]')), '$125.00 each (leftover cents to the first listed)');   // $400 less the $24.99 cable, three ways
+  await scrollTo(p, '#pay-split .psx-locked');
+  await shot(p, 'pay-log-with-request');
+  await p.click('#pf button.sb');
+  await row(p, 'Lantern Room').waitFor();
+  await row(p, 'Lantern Room').click();
+  await p.waitForSelector('#oot-pay-split .ps-markall');
+  assert.match(flat(await splitLine(p, 'Sam Okafor').innerText()), /\+ \$24\.99 paid back \(PA cable\) \$125\.00 Owed \$149\.99/);
+  await p.click('#oot-pay-split .ps-markall');
+  await p.waitForSelector('#oot-pay-mark .pm-go');
+  assert.match(flat(await p.innerText('#oot-pay-mark .ps-rows')), /Pat Rivera \(you\) \$125\.01 Sam Okafor \$149\.99 Ana Cruz \$125\.00 Total \$400\.00/);
+  await p.click('#oot-pay-mark .pm-how button[data-m="zelle"]');
+  await p.click('#oot-pay-mark .pm-go');
+  await waitForToast(p, (t) => /3 people marked paid/.test(t.text));
+
+  // ── Sam sees it paid back with that gig; reports keep it a reimbursement. ──
+  await openPay(sp);
+  await waitText(sp, '#pay-balances .pb-mine', /PA cable · \$24\.99 (New · )?Paid back with Lantern Room/);
+  assert.match(flat(await sp.innerText('#pay-balances .pb-mine')), /Business cards · \$60\.00 (New · )?Declined: The band ordered cards in October/);
+  await shot(sp, 'pay-my-requests');
+  await sp.locator('#pay-balances .pb-mine .pb-row', { hasText: 'PA cable' }).click();
+  await sp.waitForSelector('#oot-pay-req .rq-state[data-state="paid"]');
+  assert.equal(await sp.locator('#oot-pay-req .rq-paynow, #oot-pay-req .rq-next, #oot-pay-req .rq-decline').count(), 0);
+  await sp.click('#oot-pay-req .ps-close');
+  await sp.click('#pay-more .pm-report');
+  await sp.waitForSelector('#oot-pay-report .pr-table');
+  const csv = await download(sp, () => sp.click('#oot-pay-report .pr-csv'));
+  assert.ok(csv.text.includes(`${key(gd)},Sam Okafor,Reimbursement,PA cable · Lantern Room,,24.99,`), 'a reimbursement, never pay');
+  assert.ok(!/Business cards/.test(csv.text), 'declined: not in the money');
+  assert.ok(csv.text.includes(',Sam Okafor,360.71,64.99,425.70,0.00'));
+  await sp.click('#oot-pay-report .ps-close');
+  await S.pat.ctx.close(); await S.sam.ctx.close();
+});

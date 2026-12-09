@@ -637,7 +637,7 @@ test('MIG5b old payouts keep their reconciled split after the roster changes: Am
   await shot(page, 'new-k-payout-after-roster-change');
   await page.click('#oot-pay-split .ps-close');
   assert.deepEqual((await readDoc(testEnv, `bands/${B}/pay/${harborId}`)).split, before, 'the stored split is untouched');
-  // A new payout after the move splits across today's five.
+  // A new payout after the move splits across today's five, and is saved as logged (PAY-FROZEN: who played and each amount).
   await page.click('#sc-pay button.ab');
   await page.selectOption('#pgig', '');   // not a gig on the calendar: dated today
   await page.fill('#pv', 'First Gig After The Move');
@@ -646,7 +646,7 @@ test('MIG5b old payouts keep their reconciled split after the roster changes: Am
   await page.click('#pf button.sb');
   await page.waitForFunction(() => /First Gig After The Move/.test(document.getElementById('pl').innerText), null, { timeout: 15000 });
   await page.locator('#pl .pay-log-row', { hasText: 'First Gig After The Move' }).click();
-  await page.waitForSelector('#oot-pay-split .ps-basis[data-basis="live"]');
+  await page.waitForSelector('#oot-pay-split .ps-basis[data-basis="lineup"]');
   assert.deepEqual(await page.$$eval('#oot-pay-split .ps-row b', (els) => els.map((e) => e.textContent)), ['$100.00', '$100.00', '$100.00', '$100.00', '$100.00']);
   await page.click('#oot-pay-split .ps-close');
 });

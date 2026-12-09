@@ -18144,7 +18144,7 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
     <input class="fi2" id="pe" placeholder="Expenses ($)" type="number">
     <div class="r2"><button class="sb" onclick="adPay()" style="width:100%;">Add</button></div>
   </div>
-  <button class="ab" onclick="_ootPayOpenForm()">+ Log Gig Pay</button>
+  <button class="ab" onclick="_ootPayOpenForm()">+ Log gig pay</button>
 
   <div class="sh" style="display:flex;justify-content:space-between;align-items:center;margin-top:18px;">
     <span onclick="toggleCard('gig-history-list')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleCard('gig-history-list');}" style="cursor:pointer;display:flex;align-items:center;gap:6px;flex:1;"><span class="tt-gold" style="font-size:12px;letter-spacing:2px;font-family:Russo One,sans-serif;">GIG HISTORY</span><span id="gig-history-count" style="font-size:10px;color:#4a9eff;font-family:'Exo 2',sans-serif;"></span></span>
@@ -18574,7 +18574,7 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
 <script src="js/flyer-template-adapter.js"></script>
 <script src="js/flyer-layer-helpers.js"></script>
 <script src="js/calendar-date-helpers.js"></script><script src="js/oot-event-types.js"></script><script src="js/oot-cal-month.js"></script>
-<script src="js/oot-money.js"></script>
+<script src="js/oot-money.js"></script><script src="js/oot-pay-ledger.js"></script><script src="js/oot-pay.js"></script>
 <script src="js/oot-band-setup.js"></script>
 <script src="js/oot-media.js"></script>
 <script src="js/oot-band-flyer.js"></script>
@@ -27657,6 +27657,7 @@ function listenPay(){
     pay=[];
     snap.forEach(function(doc){pay.push(Object.assign({id:doc.id},doc.data()));});
     if(document.getElementById('sc-pay').classList.contains('on'))rPay();
+    try { if(window.OOT_PAY_UI && _ootIsBandMode()){ window.OOT_PAY_UI.onPay(); _ootRenderNoticeBadges(); } } catch(e){}
   }); });
 }
 var _colorMigrationDone = false;
@@ -31588,6 +31589,7 @@ function _ootOpenNotices(){
 }
 function _ootRenderNoticeBadges(){
   var open = _ootOpenNotices();
+  try { if(window.OOT_PAY_UI) open = open.concat(window.OOT_PAY_UI.attention()); } catch(e){}
   var bar = document.getElementById('oot-band-bar');
   if(bar){
     var bell = bar.querySelector('.bb-bell');
@@ -31628,12 +31630,14 @@ function _ootOpenNoticeSheet(refresh){
       '<div class="ns-meta">From ' + _ootE(_ootNoticeBy(n)) + (n.reminders ? ' · reminded ' + n.reminders + '×' : '') + (isOpen ? (n.readAt ? ' · opened' : ' · not opened yet') : ' · ✓ acknowledged') + '</div>' +
       (isOpen ? '<button type="button" class="onb-secondary ns-open" style="margin-top:6px">Open the ' + (n.eventType === 'rehearsal' ? 'rehearsal' : 'gig') + ' in ' + _ootE(n.bandName) + '</button>' : '') + '</div>';
   };
-  ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">Needs my attention</div>' + _ootCloseBtn('inv-close ns-close') + '</div>' +
-    (open.length ? open.map(function(n){ return row(n, true); }).join('') : '<div class="onb-muted ns-empty">Nothing needs your answer right now.</div>') +
+  var payRows = ''; try { if(window.OOT_PAY_UI) payRows = window.OOT_PAY_UI.attentionHtml(); } catch(e){}
+  ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">Needs my attention</div>' + _ootCloseBtn('inv-close ns-close') + '</div>' + payRows +
+    (open.length || payRows ? open.map(function(n){ return row(n, true); }).join('') : '<div class="onb-muted ns-empty">Nothing needs your answer right now.</div>') +
     (done.length ? '<div class="onb-label">ACKNOWLEDGED</div>' + done.slice(0, 5).map(function(n){ return row(n, false); }).join('') : '') +
     _ootOnbHelp('Read vs. Got it', 'Opening a notice tells the bandleader you\'ve <b>seen</b> it. <b>Got it</b> (on the gig) tells them you\'ve <b>acknowledged</b> the change. If the gig changes again, they\'ll ask again. Phone notifications aren\'t on yet; changes always show here.') + '</div>';
   ov.querySelector('.ns-close').onclick = function(){ ov.remove(); };
   ov.querySelectorAll('.ns-open').forEach(function(b){ b.onclick = function(){ var it = b.closest('.ns-item'); _ootOpenNotice(it.getAttribute('data-band'), it.getAttribute('data-notice')); }; });
+  try { if(window.OOT_PAY_UI) window.OOT_PAY_UI.wireAttention(ov); } catch(e){}
 }
 function _ootNoticeBy(n){
   // The sender's name in that band (my roster when it's the band on screen).
@@ -45442,6 +45446,7 @@ function toggleBandRosterMenu(ev){
   sheet.appendChild(btn('Share Contacts', 'Send or download members and contacts as a contacts file (.vcf)', '⇧', function(){ if(typeof exportContactsVCF === 'function') exportContactsVCF(); }));
   if(_ootIsBandMode()){
     sheet.appendChild(btn('My profile photo', 'Your picture next to your name on Mates and in Chat', '☺', function(){ _ootOpenMediaEditor('portrait'); }));
+    if(window.OOT_PAY_UI) sheet.appendChild(btn('How to pay me', 'Venmo, Cash App, PayPal or Zelle: only you and the band\'s leaders see it', '$', function(){ window.OOT_PAY_UI.handlesSheet(); }));
     if(_ootIsBandAdmin()){
       sheet.appendChild(btn('Roles', 'Make a bandmate an admin, musician or guest', '★', function(){ _ootOpenRolesSheet(); }));
       sheet.appendChild(btn('Band photo', 'The photo on everyone\'s Home', '▣', function(){ _ootOpenMediaEditor('home'); }));
@@ -49030,11 +49035,14 @@ function rPay(){
   Array.prototype.forEach.call(document.querySelectorAll('#pl .pay-log-row[data-pay-id]'), function(el){
     el.onclick = function(){ var id = el.getAttribute('data-pay-id'); var r = po.entries.find(function(x){ return String(x.entry.id) === id; }); if(r) _ootPayBreakdown(r, roster); };
   });
+  try { if(window.OOT_PAY_UI) window.OOT_PAY_UI.afterRender(po, roster); } catch(e){ try { console.warn('[pay] afterRender', e); } catch(_){} }
   if(typeof rGigHistory === 'function') rGigHistory();
 }
 
 /** One payout's split: each musician's cut, the basis, and anyone who has since left. */
 function _ootPayBreakdown(row, roster){
+  // PAY-SHARES: a payout logged with who played has its own sheet (shares, paid back, paid or owed): js/oot-pay.js.
+  if(row.basis === 'lineup' && window.OOT_PAY_UI) return window.OOT_PAY_UI.breakdown(row, roster);
   var M = window.OOT_MONEY, g = row.entry;
   var ov = document.getElementById('oot-pay-split'); if(!ov){ ov = document.createElement('div'); ov.id = 'oot-pay-split'; ov.className = 'oot-sheet-ov'; document.body.appendChild(ov); }
   var basis = {
@@ -49165,6 +49173,7 @@ function _ootPayPastGigs(){
 /** The pay entry logged for a gig: by the gig it was logged against, else (older entries) the same date and venue. */
 function _ootPayFor(ev, venue){
   return (typeof pay !== 'undefined' ? pay : []).find(function(p){
+    if(!window.OOT_MONEY.isGig(p)) return false;   // payments and paid-back requests are not gig pay
     if(p.gigId) return String(p.gigId) === String(ev.id);
     if(p.date !== ev.date) return false;
     var pv = (p.venue||'').toLowerCase(), v = String(venue||'').toLowerCase();
@@ -49187,10 +49196,12 @@ function _ootPayOpenForm(){
   sel.value = first ? first.id : '';
   _ootPayPickGig();
   f.style.display = 'flex'; f.style.flexDirection = 'column';
+  if(window.OOT_PAY_UI) window.OOT_PAY_UI.formOpened();   // who played, shares, out of pocket (private bands)
 }
 function _ootPayPickGig(){
   var sel = document.getElementById('pgig'), g = _ootPayPastGigs().find(function(x){ return x.id === sel.value; });
   document.getElementById('pv').value = g ? g.venue : '';
+  if(window.OOT_PAY_UI) window.OOT_PAY_UI.gigPicked();
 }
 function adPay(){
   var v=document.getElementById('pv').value.trim(),g=parseFloat(document.getElementById('pg').value)||0,e=parseFloat(document.getElementById('pe').value)||0;
@@ -49200,7 +49211,8 @@ function adPay(){
   // Not on the calendar: the local date (r968 used the UTC date, which is tomorrow on US evenings).
   var p={id:Date.now(),date:gig ? gig.date : _ootLocalDateKey(new Date()),venue:v,gross:g,exp:e};
   if(gig) p.gigId = gig.id;
-  savePay(p);
+  if(window.OOT_PAY_UI){ p = window.OOT_PAY_UI.decorate(p); if(!p) return; }   // who played and each person's amount, frozen
+  if(!(window.OOT_PAY_UI && window.OOT_PAY_UI.save(p))) savePay(p);
   document.getElementById('pf').style.display='none';
   document.getElementById('pv').value='';document.getElementById('pg').value='';document.getElementById('pe').value='';
 }
