@@ -133,7 +133,7 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   await sp.waitForFunction(() => /2 of 2 responded/.test((document.getElementById('reh-sheet') || {}).innerText || ''), null, { timeout: 15000 });
   await R.settle();
   R.seg.end(g, sam);
-  await sp.locator('#reh-sheet button', { hasText: /^×$/ }).first().click();   // off camera: Sam closes the sheet
+  await sp.locator('#reh-sheet button[aria-label^="Close"]').first().click();   // off camera: Sam closes the sheet
 
   // ── Pat confirms. ──
   g = R.seg.start(pat, 'pat');
