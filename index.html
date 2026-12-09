@@ -18597,7 +18597,7 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
 <script src="js/oot-beta-feedback.js"></script>
 <script src="js/oot-beta-dashboard.js"></script>
 <script src="js/oot-release-notes.js"></script><script src="js/oot-home-fit.js"></script>
-<script src="js/oot-contacts.js"></script>
+<script src="js/oot-contacts.js"></script><script src="js/oot-help.js"></script>
 <script src="js/oot-close.js"></script>
 <script src="js/oot-event-cancel.js"></script>
 <script>
@@ -30276,7 +30276,7 @@ function _ootOnbInvitePreview(){
     '<button class="onb-secondary onb-go-signin" type="button">Sign in and join</button>' +
     _ootOnbHelp('Joining a band', 'You\'ll see the band\'s calendar, setlists and chat. The link works for ' + window.OOT_BAND_SETUP.INVITE_DAYS + ' days from when it was sent (this one until ' + _ootOnbEsc(new Date(inv.expiresAt).toLocaleDateString()) + ').') +
     // The same lesson Help lists as "Got an invite? Join your band", once it is recorded.
-    (_ootHelpLessons().all.invited.file ? '<button class="onb-link onb-watch-join" type="button">▶ Watch: Got an invite? Join your band</button>' : ''));
+    (window.OOT_HELP.byId(OOT_TUTORIALS, 'invited').file ? '<button class="onb-link onb-watch-join" type="button">▶ Watch: Got an invite? Join your band</button>' : ''));
   if(card.querySelector('.onb-watch-join')) card.querySelector('.onb-watch-join').onclick = function(){ _ootOpenHelp({ play: 'invited' }); };
   card.querySelector('.onb-go-create').onclick = function(){ _ootOnbAuth('create'); };
   card.querySelector('.onb-go-signin').onclick = function(){ _ootOnbAuth('signin'); };
@@ -47800,47 +47800,8 @@ function _ootPracticeSongRows(){
   OOT_PRACTICE_EXTRA.forEach(function(r, i){ if(!rows.some(function(x){ return x.title === r[0]; })) rows.push({ title: r[0], artist: r[1], key: ['C','G','D','A','E','F','Bb'][i % 7], bpm: 100 + i * 4 }); });
   return rows;
 }
-// ── Help & tutorials (Home ⋮). The overview first, then the lessons in Rich's order (ROADMAP §27). A lesson that
-// isn't recorded yet is listed as Coming soon, so musicians can see what's planned. Videos play here with captions on.
-var OOT_TUTORIALS = {
-  overview: { title: 'Watch the overview', sub: 'From first rehearsal to show night. A tour of all seven tabs.', file: 'tutorials/overview', rev: 'tab-tour-1' },
-  // Each lesson has one home (its topic). `next` links a related lesson at the end of the video. A lesson without a
-  // `file` isn't recorded yet: it is on the development checklist (VID-4) and the live screen doesn't list it.
-  topics: [
-    { id: 'start', title: 'Start here', lessons: [
-      { id: 'start-band', title: 'Create your band & invite your musicians', file: 'tutorials/create-band', next: 'home-menu' },
-      { id: 'invited', title: 'Got an invite? Join your band', file: 'tutorials/join-band', next: 'first5' },
-      { id: 'first5', title: 'My first five minutes as a bandmate' },
-      { id: 'home-menu', title: 'Home and its ⋮ menu' },
-      // Rich, Dec 8 (TUT-PHOTOS): every place a picture goes in — band logo and photo (Home ⋮), my profile photo (Mates ⋮), flyer photos.
-      { id: 'photos', title: 'Adding photos and images', file: 'tutorials/photos-images' }
-    ] },
-    { id: 'songs', title: 'Songs & setlists', lessons: [
-      { id: 'propose-song', title: 'Propose a song', file: 'tutorials/propose-song', next: 'find-recording' },
-      { id: 'find-recording', title: 'Find the right recording and lyrics', file: 'tutorials/find-recording' },
-      { id: 'library', title: 'Manage the song library' },
-      { id: 'build-setlist', title: 'Build a timed setlist', file: 'tutorials/build-setlist', next: 'share-setlist' },
-      { id: 'share-setlist', title: 'Share your setlist', file: 'tutorials/share-setlist', next: 'gig-day' }
-    ] },
-    { id: 'gigs', title: 'Gigs, rehearsals & calendars', lessons: [
-      { id: 'book-gig', title: 'Book or change a gig', file: 'tutorials/book-gig' },
-      { id: 'propose-rehearsal', title: 'Find a rehearsal date everyone can make', file: 'tutorials/propose-rehearsal' },   // proposing and answering, one lesson
-      { id: 'share-rehearsal', title: 'Share a rehearsal or save it to your calendar', file: 'tutorials/share-rehearsal-options' },
-      { id: 'outside-calendar', title: 'Use an outside calendar' },
-      { id: 'gig-day', title: 'It\'s gig day — what do I open?', file: 'tutorials/gig-day' }
-    ] },
-    { id: 'share', title: 'Chat, flyers & sharing', lessons: [
-      { id: 'chat', title: 'Band chat and direct messages', file: 'tutorials/chat' },
-      { id: 'sharing', title: 'How sharing works', next: 'outside' },
-      { id: 'flyer', title: 'Make and share a gig flyer', file: 'tutorials/gig-flyer' },
-      { id: 'outside', title: 'Send something outside the app' }
-    ] },
-    { id: 'members', title: 'Members, contacts & pay', lessons: [
-      { id: 'mates', title: 'Members, invitations and roles', file: 'tutorials/members-roles' },
-      { id: 'pay-contacts', title: 'Gig pay and band contacts', file: 'tutorials/pay-contacts' }   // pay and contacts, one lesson
-    ] }
-  ]
-};
+// ── Help & tutorials (Home ⋮): the lessons, the list and the player live in js/oot-help.js (OOT_HELP).
+var OOT_TUTORIALS = window.OOT_HELP.TUTORIALS;
 // ── Beta study runtime (js/oot-beta-study.js). Starts only for a band in the beta, and only once this musician has joined the beta (the gate below; usage reporting is a condition of the beta). Was: records only after this
 //    musician says yes. Screens are recognised by what is showing; actions come from _ootBeta(name) calls. ──
 var _ootBetaRun = window._ootBetaRun = { key: '', uid: '', band: '', inBeta: false, answer: null, admin: false, adminChecked: '', tracker: null, cand: null, docVisible: true, ticks: 0, loading: false, unwatch: [], lockedOut: false };
@@ -48270,15 +48231,6 @@ function _ootFbShrink(file){
     img.src = url;
   });
 }
-// Help & tutorials: built for someone holding a phone who wants one answer. The overview on top (one tap plays it), a
-// direct link for people who joined by invitation, then five topics that open in place, one at a time. The open topic
-// and the scroll position are kept while a video plays and the next time Help opens. Only playable lessons are listed;
-// OOT_HELP_SHOW_PLANNED (development preview only) also lists the planned ones, marked as such.
-function _ootHelpLessons(){
-  var planned = !!window.OOT_HELP_SHOW_PLANNED, out = {};
-  OOT_TUTORIALS.topics.forEach(function(tp){ tp.lessons.forEach(function(l){ out[l.id] = l; }); });
-  return { all: out, shown: function(l){ return !!l.file || planned; } };
-}
 // ── What's New (private bands; CHECKLIST WN-1). The notes live in js/oot-release-notes.js. "Since you last looked" is
 //    remembered on this phone for this account (opening What's New marks everything in it as seen). ──
 function _ootWnSeenKey(){ var u = (typeof OOT_ONB !== 'undefined' && OOT_ONB.user) || null; return 'oot_wn_seen:' + (u ? u.uid : 'anon'); }
@@ -48320,93 +48272,10 @@ function _ootOpenWhatsNew(){
   try { localStorage.setItem(_ootWnSeenKey(), JSON.stringify(all.map(_ootWnKey))); } catch(e){}
   try { ov.querySelector('.wn-close').focus(); } catch(e){}
 }
+/** Help & tutorials (js/oot-help.js). The original-app lesson is listed only for a band whose roster has musicians from
+ *  the original app; OOT_HELP_SHOW_PLANNED (development preview only) also lists the lessons not recorded yet. */
 function _ootOpenHelp(opts){
-  opts = opts || {};
-  var old = document.getElementById('oot-help'); if(old) old.remove();
-  var T = OOT_TUTORIALS, L = _ootHelpLessons();
-  var st = { open: '', top: 0 };
-  try { st = Object.assign(st, JSON.parse(sessionStorage.getItem('oot_help_place') || '{}')); } catch(e){}
-  var save = function(){ try { sessionStorage.setItem('oot_help_place', JSON.stringify(st)); } catch(e){} };
-  var lessonRow = function(l){
-    var ready = !!l.file;
-    return '<button type="button" class="hlp-item"' + (ready ? ' data-l="' + l.id + '"' : ' disabled aria-disabled="true"') + '>' +
-      '<span class="hlp-play" aria-hidden="true">' + (ready ? '▶' : '·') + '</span>' +
-      '<span class="hlp-tx"><b>' + _ootE(l.title) + '</b>' + (ready ? '' : '<small class="hlp-soon">Planned — not recorded yet (preview only)</small>') + '</span></button>';
-  };
-  var topics = T.topics.map(function(tp){
-    var ls = tp.lessons.filter(function(l){ return L.shown(l) && l.id !== 'start-band' && l.id !== 'invited'; });
-    if(!ls.length) return '';
-    var open = st.open === tp.id;
-    return '<div class="hlp-topic" data-t="' + tp.id + '">' +
-      '<button type="button" class="hlp-tbtn" id="hlp-t-' + tp.id + '" aria-expanded="' + open + '" aria-controls="hlp-p-' + tp.id + '">' +
-        '<span class="hlp-ttl">' + _ootE(tp.title) + '</span><span class="hlp-n">' + ls.length + (ls.length === 1 ? ' video' : ' videos') + '</span><span class="hlp-chev" aria-hidden="true">›</span></button>' +
-      '<div class="hlp-panel" id="hlp-p-' + tp.id + '" role="region" aria-labelledby="hlp-t-' + tp.id + '"' + (open ? '' : ' hidden') + '>' + ls.map(lessonRow).join('') + '</div></div>';
-  }).join('');
-  var invited = L.all.invited, lead = L.all['start-band'];
-  var setupRow = function(l, cls, sub){
-    return !L.shown(l) ? '' : '<button type="button" class="hlp-item hlp-setup ' + cls + '"' +
-      (l.file ? ' data-l="' + l.id + '"' : ' disabled aria-disabled="true"') + '><span class="hlp-play" aria-hidden="true">' +
-      (l.file ? '▶' : '·') + '</span><span class="hlp-tx"><b>' + _ootE(l.title) + '</b><small>' +
-      _ootE(l.file ? sub : 'Planned — not recorded yet (preview only)') + '</small></span></button>';
-  };
-  var box = document.createElement('div');
-  box.id = 'oot-help'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Help and tutorials');
-  box.innerHTML = '<div class="hlp-card"><div class="hlp-head"><b>Help &amp; tutorials</b><button type="button" class="hlp-close" aria-label="Close">✕</button></div>' +
-    '<div class="hlp-list">' +
-      '<button type="button" class="hlp-item hlp-overview" data-l="overview"><span class="hlp-play" aria-hidden="true">▶</span><span class="hlp-tx"><b>' + _ootE(T.overview.title) + '</b><small>' + _ootE(T.overview.sub) + '</small></span></button>' +
-      setupRow(lead, 'hlp-lead', 'For band leaders setting up a new band') +
-      setupRow(invited, 'hlp-join', 'For musicians who received an invitation') +
-      '<h3 class="hlp-section-title">Browse by topic</h3><div class="hlp-topics">' + topics + '</div>' +
-    '</div>' +
-    '<div class="hlp-player" hidden><button type="button" class="hlp-back">‹ Tutorials</button><div class="hlp-ptitle"></div><video class="hlp-video" controls playsinline preload="metadata"></video><div class="hlp-next" hidden></div></div></div>';
-  document.body.appendChild(box);
-  var card = box.querySelector('.hlp-card'), list = box.querySelector('.hlp-list'), pl = box.querySelector('.hlp-player'), v = box.querySelector('video');
-  var x = box.querySelector('.hlp-close'), opener;
-  var tutorials = function(){
-    if(pl.hidden || !box.isConnected) return;
-    pl.hidden = true; card.classList.remove('hlp-playing');
-    v.pause(); v.removeAttribute('src'); v.replaceChildren(); v.load();
-    list.hidden = false;
-    x.setAttribute('aria-label', 'Close Help & tutorials');
-    card.scrollTop = st.top || 0;
-    (opener || x).focus({ preventScroll: true });
-  };
-  var close = function(){ if(!pl.hidden){ tutorials(); return; } st.top = card.scrollTop; save(); box.remove(); };
-  x.setAttribute('aria-label', 'Close Help & tutorials');
-  x.onclick = close;
-  box.querySelector('.hlp-back').onclick = tutorials;
-  v.addEventListener('ended', function(){ if(v.ended) tutorials(); });
-  box.addEventListener('click', function(e){ if(e.target === box) close(); });
-  var setOpen = function(id){
-    st.open = id; save();
-    box.querySelectorAll('.hlp-topic').forEach(function(el){
-      var on = el.getAttribute('data-t') === id;
-      el.querySelector('.hlp-tbtn').setAttribute('aria-expanded', String(on));
-      el.querySelector('.hlp-panel').hidden = !on;
-    });
-  };
-  box.querySelectorAll('.hlp-tbtn').forEach(function(b){
-    b.onclick = function(){ var id = b.parentNode.getAttribute('data-t'); setOpen(st.open === id ? '' : id); if(st.open) b.scrollIntoView({ block: 'nearest' }); };
-  });
-  var play = function(l, from){
-    if(pl.hidden){ opener = from; st.top = card.scrollTop; save(); }
-    box.querySelector('.hlp-ptitle').textContent = l === T.overview ? l.sub : l.title;
-    var rev = l.rev ? '?v=' + encodeURIComponent(l.rev) : '';
-    v.innerHTML = '<source src="' + l.file + '.mp4' + rev + '" type="video/mp4"><track kind="captions" srclang="en" label="English" src="' + l.file + '.vtt' + rev + '" default>';
-    v.load();
-    var nx = l.next && L.all[l.next], nb = box.querySelector('.hlp-next');
-    nb.hidden = !(nx && nx.file);
-    if(nx && nx.file){ nb.innerHTML = '<span>Next</span><button type="button" class="hlp-item" data-l="' + nx.id + '"><span class="hlp-play" aria-hidden="true">▶</span><span class="hlp-tx"><b>' + _ootE(nx.title) + '</b></span></button>'; nb.querySelector('button').onclick = function(){ play(nx); }; }
-    list.hidden = true; pl.hidden = false; card.classList.add('hlp-playing'); card.scrollTop = 0;
-    x.setAttribute('aria-label', 'Close video and return to tutorials');
-    box.querySelector('.hlp-back').focus({ preventScroll: true });
-    var p = v.play(); if(p && p.catch) p.catch(function(){});
-  };
-  box.querySelectorAll('.hlp-list .hlp-item[data-l]').forEach(function(b){
-    b.onclick = function(){ var id = b.getAttribute('data-l'); play(id === 'overview' ? T.overview : L.all[id], b); };
-  });
-  if(st.top) card.scrollTop = st.top;
-  if(opts.play && L.all[opts.play] && L.all[opts.play].file) play(L.all[opts.play]);
+  return window.OOT_HELP.open(opts, { planned: !!window.OOT_HELP_SHOW_PLANNED, migrating: function(){ try { return _ootR968Roster().length > 0; } catch(e){ return false; } } });
 }
 function _ootFillPracticeBand(){
   if(!_ootPracticeOffered()) return;

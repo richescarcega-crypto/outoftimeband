@@ -1,0 +1,72 @@
+// HELP-U unit test: the Help lesson list (js/oot-help.js) — the plan's menu order, who each lesson is for, its length,
+// cache rev and poster; Next order; the original-app topic only for bands moving from it; the caption reader.
+// No shortcuts: the module the app loads, and the video files the app ships (lengths read with ffprobe).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+
+const require = createRequire(import.meta.url);
+const H = require('../../js/oot-help.js');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const T = H.TUTORIALS;
+const all = [T.overview, ...T.topics.flatMap((t) => t.lessons)];
+
+test('HELP-U1 the menu: the plan\'s groups and order; only the original-app topic is conditional', () => {
+  assert.deepEqual(T.topics.map((t) => t.title), ['Start here', 'Gigs & rehearsals', 'Songs & setlists', 'Chat, flyers & sharing', 'Running the band', 'Moving from the original app']);
+  assert.deepEqual(T.topics.filter((t) => t.migrating).map((t) => t.id), ['moving']);
+  assert.deepEqual(T.topics[0].lessons.map((l) => l.title), ['Create your band & invite your musicians', 'Got an invite? Join your band', 'Get alerts on your phone', 'Bandleader quick start: songs, first gig, invites', 'Add your profile photo']);
+  const ids = all.map((l) => l.id);
+  assert.equal(new Set(ids).size, ids.length, 'ids are unique');
+  for (const l of all) assert.ok(['leader', 'everyone'].includes(l.aud), l.id + ' says who it is for');
+  assert.equal(T.overview.title, 'Watch the overview');
+  assert.equal(T.overview.sub, 'One app for the whole band: plan it once, everyone knows what\'s next.');
+  assert.equal(all.some((l) => /start-your-band/.test(l.file || '')), false, 'the orphan is gone');
+});
+
+test('HELP-U2 every recorded lesson: its length, a rev that changes with the video, a small poster, captions flag', () => {
+  for (const l of all.filter((x) => x.file)) {
+    const mp4 = path.join(ROOT, l.file + '.mp4');
+    assert.ok(fs.existsSync(mp4) && fs.existsSync(path.join(ROOT, l.file + '.vtt')), l.file + ' .mp4 and .vtt ship');
+    const d = Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', mp4], { encoding: 'utf8' }).trim());
+    assert.equal(l.len, H.fmtLen(d), l.id + ' length');
+    assert.equal(l.rev, crypto.createHash('sha1').update(fs.readFileSync(mp4)).digest('hex').slice(0, 8), l.id + ' rev is its video\'s (run tools/tutorials/posters.mjs after re-recording)');
+    const poster = path.join(ROOT, H.posterOf(l));
+    assert.ok(fs.existsSync(poster) && fs.statSync(poster).size <= 60 * 1024, H.posterOf(l) + ' exists, at most 60 KB');
+    assert.equal(typeof l.burned, 'boolean', l.id + ' says whether its captions are burned in');
+  }
+  // Until the re-recording, every lesson has captions in the picture; the overview never did.
+  assert.deepEqual(all.filter((l) => l.file && !l.burned).map((l) => l.id), ['overview']);
+});
+
+test('HELP-U3 Next follows the listed order; the original-app lesson only for a band moving from it; planned ones never play', () => {
+  const plain = H.order(T, {}).map((l) => l.id);
+  assert.deepEqual(plain, ['overview', 'start-band', 'invited', 'gig-day', 'book-gig', 'propose-rehearsal', 'share-rehearsal', 'propose-song', 'find-recording', 'build-setlist', 'share-setlist', 'chat', 'flyer', 'photos', 'pay-contacts']);
+  assert.deepEqual(H.order(T, { planned: true }).map((l) => l.id), plain, 'the planned-lessons preview lists them but Next never lands on one');
+  assert.deepEqual(H.order(T, { migrating: () => true }).map((l) => l.id), [...plain, 'mates']);
+  assert.equal(H.nextOf(T, 'overview', {}).id, 'start-band');
+  assert.equal(H.nextOf(T, 'invited', {}).id, 'gig-day');
+  assert.equal(H.nextOf(T, 'pay-contacts', {}), null);
+  assert.equal(H.nextOf(T, 'pay-contacts', { migrating: () => true }).id, 'mates');
+  assert.equal(H.nextOf(T, 'mates', { migrating: () => true }), null);
+});
+
+test('HELP-U4 the caption strip reads the .vtt: the cue playing now, nothing between cues', () => {
+  const cues = H.parseVtt('WEBVTT\n\n00:00:00.600 --> 00:00:04.358\nWhere\'s the setlist? Who can make\nrehearsal?\n\n00:00:05.000 --> 00:01:02.500\nNext line.\n');
+  assert.deepEqual(cues, [{ start: 0.6, end: 4.358, text: 'Where\'s the setlist? Who can make\nrehearsal?' }, { start: 5, end: 62.5, text: 'Next line.' }]);
+  assert.equal(H.cueAt(cues, 0.5), '');
+  assert.match(H.cueAt(cues, 1), /^Where/);
+  assert.equal(H.cueAt(cues, 4.6), '');
+  assert.equal(H.cueAt(cues, 62), 'Next line.');
+  assert.equal(H.fmtLen(41.7), '0:42');
+  assert.equal(H.fmtLen(145), '2:25');
+  // The overview's own captions (shown in the strip) fit: at most 2 lines of at most 42 characters.
+  for (const c of H.parseVtt(fs.readFileSync(path.join(ROOT, 'tutorials/overview.vtt'), 'utf8'))) {
+    const lines = c.text.split('\n');
+    assert.ok(lines.length <= 2 && lines.every((x) => x.length <= 42), JSON.stringify(c.text));
+  }
+});
