@@ -287,9 +287,9 @@ test('ST1 Song timing: picking a recording fills minutes and seconds, it is save
   await closeDetails.click();
   for (const row of [paperRow, ferryRow]) {
     await row.click();
-    await songModal.locator('.sd-facts').waitFor();
+    await songModal.locator('.sd-summary').waitFor();
     assert.equal(await songBody.evaluate((el) => el.scrollTop), 0, 'details opens at the top');
-    assert.deepEqual(await songModal.locator('.sd-fact > span').allTextContents(), ['KEY', 'BPM', 'LEAD VOCAL', 'LENGTH']);
+    assert.equal(await songModal.locator('.sd-fact').count(), 0, 'SONG-EDITOR-ONE: no read-only summary repeating the fields');
     await closeDetails.click();
   }
 

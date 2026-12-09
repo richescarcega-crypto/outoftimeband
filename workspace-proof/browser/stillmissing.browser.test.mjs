@@ -1,0 +1,246 @@
+// Browser story STILL1 (CHECKLIST STILL-MISSING, CAPS-FIX, SONG-EDITOR-ONE; Rich, Dec 9): "I need a list that tells me
+// what needs to be filled so I can do it manually one at a time… will the Find missing details button go away?"
+//
+// Rich leads Quayside Lanterns (a fictional band) on a 390 px phone; Sam plays in it and joins by the invitation link.
+//   1. Rich Quick Pastes three songs, one with a title from before the Dec 8 capitals fix ("Don'T Stop Believin'": a list
+//      copied from the old app keeps its capitals, so pasting it is how a band gets one; no seeding).
+//   2. Songs: "Find missing details (3)" → it checks → Fill 1 ticked detail → the Still missing sheet: "Filled 1 detail
+//      in 1 song · 3 songs still need something.", one row per song naming its blanks.
+//   3. The Songs tab's button is gone: "3 songs need details you add yourself · Review" (every blank has been looked up).
+//   4. Fill in on Paper Moon Waltz opens it with the cursor in Length; he types the length, taps the tempo, pastes the
+//      lyrics page and saves: back on the list, the row has dropped off ("2 songs still need something.").
+//      Its song editor has no Find missing details button any more (nothing blank) and no read-only summary.
+//   5. "+ Setlist" puts Don'T Stop Believin' in the Friday set (the setlist keeps its own copy of the title).
+//   6. Songs ⋮ → Fix capitals (1): before → after, where (Songs, the setlist), nothing changed until Fix; Fix.
+//   7. Sam's phone: the setlist and Songs read "Don't Stop Believin'"; his Songs ⋮ has Still missing (2) and no Fix
+//      capitals (leaders only).
+// Run once in dark and once in light mode; screenshots of each changed screen go to OOT_STILL_OUT (default: samples).
+//
+// Shortcuts a musician can't take (named, per CLAUDE.md):
+//   - MusicBrainz, YouTube and GetSongBPM are answered by the test (page.route): nothing leaves the machine; their keys
+//     are injected (addInitScript) as a build configures them;
+//   - light mode is set through localStorage before the app loads (a person uses the theme switch);
+//   - what was saved is also read from the emulator; screenshots hide the toast through page.evaluate;
+//   - the band-start approval is off (composeBrowserRules default; proved in R24/UPG6).
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
+import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
+import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
+import { journeys } from './journeys.mjs';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+let testEnv, server, browser;
+const J = journeys(() => server);
+const BAND = 'Quayside Lanterns';
+const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+const OUT = process.env.OOT_STILL_OUT || path.join(REPO_ROOT, 'docs', 'audit', '2026-11-29-app-audit', 'samples', 'still-missing');
+const OLD = "Don'T Stop Believin'", NEW = "Don't Stop Believin'";
+
+before(async () => {
+  if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
+  fs.mkdirSync(OUT, { recursive: true });
+  testEnv = await initTestEnv();
+  server = await startTestAppServer({ projectId: PROJECT_ID, firestorePort: FIRESTORE.port, authPort: AUTH.port });
+  browser = await chromium.launch();
+  configureHarness({ browser, origin: server.origin });
+});
+after(async () => { if (browser) await browser.close(); if (server) await server.close(); if (testEnv) await testEnv.cleanup(); });
+
+const flat = (t) => String(t || '').replace(/\s+/g, ' ').trim();
+const shot = async (page, name) => {
+  await page.evaluate(() => { for (const id of ['app-toast', 'app-banner']) { const t = document.getElementById(id); if (t) t.style.display = 'none'; } });   // shortcut (named above)
+  await page.waitForTimeout(300); await page.screenshot({ path: path.join(OUT, name + '.png') });
+};
+
+// The demo providers: MusicBrainz knows Harbor Lights' recording (its length); nothing else is found anywhere.
+async function standIns(ctx, seen) {
+  await ctx.addInitScript(() => { window.OOT_YT_SEARCH_KEY = 'demo-yt-key-0000000000'; window.OOT_BPM_KEY = 'demo-bpm-key-00000000'; });   // shortcut (named above)
+  await ctx.route('https://www.googleapis.com/youtube/v3/**', (route) => { seen.yt++; route.fulfill({ json: { items: [] } }); });
+  await ctx.route('https://www.youtube.com/oembed**', (route) => route.fulfill({ status: 404, body: '' }));
+  await ctx.route('https://musicbrainz.org/ws/2/**', (route) => {
+    seen.mb++;
+    const u = new URL(route.request().url());
+    if (/\/recording$/.test(u.pathname) && /"harbor lights"/i.test(u.searchParams.get('query') || '')) {
+      return route.fulfill({ json: { recordings: [{ id: 'demo-rec-harbor', score: 100, title: 'Harbor Lights', length: 251000, 'artist-credit': [{ name: 'The Tidewaters', artist: { name: 'The Tidewaters' } }], releases: [{ title: 'Low Tide', status: 'Official', date: '2019-05-03', 'release-group': { 'primary-type': 'Album', 'secondary-types': [] } }] }] } });
+    }
+    if (/\/recording$/.test(u.pathname)) return route.fulfill({ json: { recordings: [] } });
+    route.fulfill({ json: { relations: [] } });
+  });
+  await ctx.route('https://api.getsong.co/**', (route) => { seen.bpm++; route.fulfill({ json: { search: { error: 'no result' } } }); });
+}
+async function songsMenu(page) {
+  await J.openTab(page, 'songs', '#songs-menu-btn');
+  await page.click('#songs-menu-btn');
+  await page.waitForSelector('#songs-action-sheet');
+}
+async function openSong(page, title) {
+  await J.openTab(page, 'songs', '#song-search');
+  await page.fill('#song-search', title); await page.waitForTimeout(400);
+  await page.locator('#library-list .song-lib-card', { hasText: title }).first().locator('.song-card-title').click();
+  await page.waitForSelector('#song-info-modal.on .sd-add-setlist');
+}
+const libRow = async (B, title) => Object.values(await listDocs(testEnv, `bands/${B}/library`)).find((s) => s.title === title);
+
+for (const mode of ['dark', 'light']) {
+  test('STILL1 ' + mode + ': Find missing details → Still missing → fill one in by hand (tap tempo) → the button steps back → Fix capitals; Sam sees it', { timeout: 300000 }, async () => {
+    await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+    const seen = { yt: 0, mb: 0, bpm: 0 };
+    const light = mode === 'light' ? () => { try { localStorage.setItem('darkMode', '0'); } catch (e) {} } : null;   // shortcut (named above)
+    const rich = await J.phone('STILL1-rich-' + mode, [], light, PHONE), sam = await J.phone('STILL1-sam-' + mode, [], light, PHONE);
+    for (const p of [rich, sam]) await standIns(p.ctx, seen);
+    const rp = rich.page, sp = sam.page;
+    for (const p of [rp, sp]) p.on('dialog', (d) => d.dismiss().catch(() => {}));
+    await J.startBand(rich, 'Rich Rivera', 'rich.still.' + mode + '@example.test', BAND);
+    await J.join(sam, await J.inviteLink(rp), 'Sam Okafor', 'sam.still.' + mode + '@example.test', BAND);
+    assert.equal(await rp.evaluate(() => document.body.classList.contains('light')), mode === 'light', mode + ' mode');   // reads the theme (page.evaluate)
+    const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
+
+    // ── 1. Quick Paste, with one title from before the capitals fix. ──
+    await songsMenu(rp);
+    await rp.locator('.songs-sheet-btn', { hasText: 'Quick Paste' }).first().click();
+    await rp.fill('#import-songs-textarea', [OLD + ' - Journey', 'Harbor Lights - The Tidewaters', 'Paper Moon Waltz - The Tidewaters'].join('\n'));
+    await rp.click('#import-songs-preview-btn'); await rp.click('#import-songs-commit-btn');
+    await waitForToast(rp, (t) => /3 songs/.test(t.text), 20000);
+    assert.ok(await libRow(B, OLD), 'the old capitals came in as pasted');
+
+    // ── 2. The Songs tab: Find missing details (3) → Fill → Still missing. ──
+    await J.openTab(rp, 'songs', '#song-search');
+    await rp.waitForFunction(() => document.getElementById('songs-find-missing')?.textContent === 'Find missing details (3)', null, { timeout: 10000 });
+    assert.equal(await rp.isVisible('#songs-missing-note'), false);
+    await shot(rp, mode + '-1-songs-find-3');
+    await rp.click('#songs-find-missing');
+    await rp.waitForSelector('#oot-bulk .bk-fill:not([disabled])', { timeout: 60000 });
+    assert.match(await rp.innerText('#oot-bulk .bk-prog'), /^Checked 3 of 3 songs\./);
+    assert.equal(seen.yt, 0, 'no YouTube search');
+    assert.equal(flat(await rp.innerText('#oot-bulk .bk-fill')), 'Fill 1 ticked detail');
+    await rp.click('#oot-bulk .bk-fill');
+    await rp.waitForSelector('#oot-still .sm-row');
+    await rp.waitForFunction(() => /Filled 1 detail in 1 song · 3 songs still need something\./.test(document.querySelector('#oot-still .sm-head')?.textContent || ''), null, { timeout: 10000 });
+    const rows = async () => (await rp.locator('#oot-still .sm-row').allInnerTexts()).map(flat);
+    assert.deepEqual(await rows(), [
+      OLD + ' BPM, Lyrics page Not found online · add it yourself Fill in',
+      'Harbor Lights BPM, Lyrics page Not found online · add it yourself Fill in',
+      'Paper Moon Waltz Length, BPM, Lyrics page Not found online · add it yourself Fill in']);
+    await shot(rp, mode + '-2-still-missing');
+    // What wasn't found is remembered on the song's details record.
+    const paper = await libRow(B, 'Paper Moon Waltz');
+    let det = (await listDocs(testEnv, `bands/${B}/songdetails`))[String(paper.id)] || {};
+    assert.deepEqual([det.lookup?.checked, det.lookup?.notFound], [['dur', 'bpm', 'lyrics'], ['dur', 'bpm', 'lyrics']]);
+
+    // ── 3. The button steps back to a quiet line (its Review opens the same list). ──
+    await rp.click('#oot-still .sm-close');
+    await J.openTab(rp, 'songs', '#song-search');
+    await rp.waitForSelector('#songs-missing-note:not([hidden])');
+    assert.equal(await rp.isVisible('#songs-find-missing'), false, 'no Find missing details button: nothing new to look up');
+    assert.equal(flat(await rp.innerText('#songs-missing-note')), '3 songs need details you add yourself · Review');
+    await shot(rp, mode + '-3-songs-quiet-line');
+    await rp.click('#songs-missing-note .smn-review');
+    await rp.waitForSelector('#oot-still .sm-row');
+    assert.equal(flat(await rp.innerText('#oot-still .sm-head')), '3 songs still need something.');
+
+    // ── 4. Fill in Paper Moon Waltz by hand: length, tap tempo, lyrics page, Save → back, the row is gone. ──
+    await rp.locator('#oot-still .sm-row', { hasText: 'Paper Moon Waltz' }).locator('.sm-fill').click();
+    await rp.waitForSelector('#song-info-modal.on');
+    await rp.waitForFunction(() => document.activeElement && document.activeElement.id === 'si-dur', null, { timeout: 5000 });
+    assert.equal(await rp.isVisible('#oot-still'), false, 'the list steps aside while he fills the song in');
+    await rp.keyboard.type('310');   // the length field formats 3:10
+    assert.equal(await rp.inputValue('#si-dur'), '3:10');
+    for (let i = 0; i < 5; i++) { await rp.click('#si-tap-tempo'); if (i < 4) await rp.waitForTimeout(500); }
+    const tapped = Number(await rp.inputValue('#si-bpm'));
+    assert.ok(tapped >= 105 && tapped <= 135, 'tapped about 120 BPM: ' + tapped);
+    assert.match(flat(await rp.innerText('#si-tap-tempo')), /^Tap · \d+$/);
+    await rp.locator('#si-tap-tempo').scrollIntoViewIfNeeded();
+    await shot(rp, mode + '-4-tap-tempo');
+    await rp.fill('#si-bpm', '118');   // he settles on the band's own tempo by typing it
+    await rp.fill('#si-lyrics', 'https://lyrics.example.test/the-tidewaters/paper-moon-waltz');
+    await rp.click('#si-save-btn');
+    await rp.waitForSelector('#oot-still .sm-row', { state: 'visible' });
+    await rp.waitForFunction(() => /^2 songs still need something\./.test(document.querySelector('#oot-still .sm-head')?.textContent || ''), null, { timeout: 10000 });
+    assert.equal(await rp.locator('#oot-still .sm-row', { hasText: 'Paper Moon Waltz' }).count(), 0, 'the row dropped off');
+    det = (await listDocs(testEnv, `bands/${B}/songdetails`))[String(paper.id)] || {};
+    assert.deepEqual([det.dur, det.bpm, det.lyrics], ['3:10', 118, 'https://lyrics.example.test/the-tidewaters/paper-moon-waltz']);
+    await shot(rp, mode + '-5-row-dropped');
+    await rp.click('#oot-still .sm-close');
+    // The quiet line counts two now; a filled-in song has no Find missing details and no read-only summary.
+    await J.openTab(rp, 'songs', '#song-search');
+    await rp.waitForFunction(() => /^2 songs need/.test(document.getElementById('songs-missing-note')?.textContent || ''));
+    await openSong(rp, 'Paper Moon Waltz');
+    assert.equal(await rp.locator('#song-info-modal .sd-findmissing').count(), 0, 'nothing blank: no Find missing details');
+    assert.equal(await rp.locator('#song-info-modal .sd-fact').count(), 0, 'SONG-EDITOR-ONE: values shown once, in the fields');
+    assert.equal(flat(await rp.innerText('#song-info-modal .sd-nopractice')), 'No practice recording yet');
+    assert.equal(await rp.locator('#song-info-modal button.sd-practice').count(), 0, 'a status line, not a button');
+    assert.deepEqual((await rp.locator('#song-info-modal .sd-adds button').allInnerTexts()).map(flat), ['＋ Setlist', '＋ Rehearsal']);
+    for (const sel of ['.sd-add-setlist', '.sd-add-reh', '.sd-lyrics']) {
+      const cut = await rp.$eval('#song-info-modal ' + sel, (b) => b.scrollWidth > b.clientWidth + 1);   // measures the label (page.evaluate)
+      assert.equal(cut, false, sel + ' is not cut off at 390 px');
+    }
+    await shot(rp, mode + '-6-song-editor');
+    await rp.click('#song-info-modal button[aria-label="Close song details"]');
+    await openSong(rp, 'Harbor Lights');
+    assert.equal(await rp.locator('#song-info-modal .sd-findmissing').count(), 1, 'a blank: Find missing details is offered');
+    await rp.click('#song-info-modal button[aria-label="Close song details"]');
+
+    // ── 5. A setlist with its own copy of the old title. ──
+    await J.openTab(rp, 'sets', '#sll');
+    await rp.locator('#sc-sets button', { hasText: /^\+ Add Setlist$/ }).first().click();
+    await rp.fill('#r636-setlist-name', 'Friday set');
+    await rp.click('#r636-create-save');
+    await rp.waitForSelector('#r639-empty-add-songs', { state: 'visible', timeout: 15000 });
+    await openSong(rp, OLD);
+    await rp.click('#song-info-modal .sd-add-setlist');
+    await rp.waitForSelector('#oot-song-pick .sp-add');
+    await rp.click('#oot-song-pick .sp-add');
+    await waitForToast(rp, (t) => t.text === 'Added to Friday set');
+    await rp.click('#song-info-modal button[aria-label="Close song details"]');
+    let setl = Object.values(await listDocs(testEnv, `bands/${B}/setlists`)).find((s) => s.name === 'Friday set');
+    for (let i = 0; i < 20 && !(setl?.songs || []).length; i++) { await rp.waitForTimeout(250); setl = Object.values(await listDocs(testEnv, `bands/${B}/setlists`)).find((s) => s.name === 'Friday set'); }
+    assert.equal(setl.songs[0].t, OLD);
+
+    // ── 6. Fix capitals: a preview, then Fix. ──
+    await songsMenu(rp);
+    assert.equal(flat(await rp.locator('.songs-sheet-btn.ss-stillmissing .songs-sheet-btn-label').innerText()), 'Still missing (2)');
+    assert.equal(flat(await rp.locator('.songs-sheet-btn.ss-fixcaps .songs-sheet-btn-label').innerText()), 'Fix capitals (1)');
+    await shot(rp, mode + '-7-songs-menu');
+    await rp.click('.songs-sheet-btn.ss-fixcaps');
+    await rp.waitForSelector('#oot-fixcaps .fc-go');
+    assert.deepEqual((await rp.locator('#oot-fixcaps .fc-row').allInnerTexts()).map(flat), [OLD + ' → ' + NEW + ' Songs · Setlist: Friday set']);
+    assert.equal(flat(await rp.innerText('#oot-fixcaps .fc-go')), 'Fix 1 title');
+    assert.ok(await libRow(B, OLD), 'nothing changed by the preview');
+    await shot(rp, mode + '-8-fix-capitals');
+    await rp.click('#oot-fixcaps .fc-go');
+    await waitForToast(rp, (t) => t.text === 'Fixed capitals in 2 places');
+    let fixed = await libRow(B, NEW);
+    for (let i = 0; i < 20 && !fixed; i++) { await rp.waitForTimeout(250); fixed = await libRow(B, NEW); }
+    assert.ok(fixed && !(await libRow(B, OLD)), 'Songs has the fixed title');
+    setl = Object.values(await listDocs(testEnv, `bands/${B}/setlists`)).find((s) => s.name === 'Friday set');
+    assert.equal(setl.songs[0].t, NEW, 'the setlist\'s copy is fixed');
+    await songsMenu(rp);
+    assert.equal(await rp.locator('.songs-sheet-btn.ss-fixcaps').count(), 0, 'nothing left to fix: the entry is gone');
+    await rp.click('#songs-action-sheet .songs-sheet-x');
+    // The lookup memory survived the capitals fix (capitals don't count as a new title).
+    await J.openTab(rp, 'songs', '#song-search');
+    assert.equal(await rp.isVisible('#songs-find-missing'), false);
+
+    // ── 7. Sam's phone. ──
+    await J.openTab(sp, 'songs', '#song-search');
+    await sp.waitForFunction((t) => document.getElementById('library-list').innerText.includes(t), NEW, { timeout: 15000 });
+    assert.doesNotMatch(await sp.innerText('#library-list'), /Don'T/);
+    await J.openTab(sp, 'sets', '#sll');
+    await sp.waitForFunction((t) => document.getElementById('sll').innerText.includes('Friday set'), null, { timeout: 15000 });
+    await sp.locator('#sll', { hasText: 'Friday set' }).getByText('Friday set').first().click();
+    await sp.waitForFunction((t) => (document.getElementById('sc-sets').innerText || '').includes(t), NEW, { timeout: 15000 });
+    assert.doesNotMatch(await sp.innerText('#sc-sets'), /Don'T/);
+    await shot(sp, mode + '-9-sam-setlist');
+    await songsMenu(sp);
+    assert.equal(flat(await sp.locator('.songs-sheet-btn.ss-stillmissing .songs-sheet-btn-label').innerText()), 'Still missing (2)');
+    assert.equal(await sp.locator('.songs-sheet-btn.ss-fixcaps').count(), 0, 'Fix capitals is the leaders\'');
+
+    assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient|ERR_ABORTED/i.test(e)), [], 'no page errors');
+    await rich.ctx.close(); await sam.ctx.close();
+  });
+}

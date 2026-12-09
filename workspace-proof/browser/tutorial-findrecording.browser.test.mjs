@@ -171,6 +171,7 @@ test('TUT-F Find the right recording and lyrics: Pat finds three versions, picks
   await R.show(pat, p.locator('#oot-bulk .bk-song').first(), 0.5);
   await R.tap(pat, '#oot-bulk .bk-fill', 'Fill 3 ticked details', 0.95);
   await waitForToast(p, (x) => x.text === 'Filled 3 details in 2 songs');
+  await p.click('#oot-still .sm-close');   // STILL-MISSING opens after Fill
   await R.settle();
   const S2 = await lib(B, 'Neon Tide'), S3 = await lib(B, 'Last Ferry Home');
   assert.deepEqual([S2.row.dur, S2.det.lyrics], ['4:14', 'https://lyrics.example.test/the-tidewaters/neon-tide']);

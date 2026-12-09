@@ -218,7 +218,7 @@ test('LOOK1 one song lookup: Add New Song (three versions, sources, video runtim
   assert.deepEqual([S2.lib.artist, S2.lib.dur, S2.lib.bpm], ['The Bangles', '3:10', 128]);
   assert.deepEqual([S2.det.yt, S2.det.practice, S2.det.lyrics, S2.det.ytLen, S2.det.dur, S2.det.bpm], ['https://www.youtube.com/watch?v=demoMonday2', 'https://www.youtube.com/watch?v=demoMonday2', 'https://lyrics.example.test/the-bangles/manic-monday', '3:04', '3:10', 128]);
   assert.deepEqual(S2.det.sources, { title: 'MusicBrainz', artist: 'MusicBrainz', bpm: 'GetSongBPM', lyrics: 'MusicBrainz' });
-  assert.match(flat(await rp.innerText('#song-info-modal .sd-facts')), /BPM 128 .*LENGTH 3:10/, 'Song details show them at once');
+  assert.deepEqual([await rp.inputValue('#si-bpm'), await rp.inputValue('#si-dur')], ['128', '3:10'], 'Song details show them at once');   // SONG-EDITOR-ONE: the values show once, in the fields (no read-only summary above them).
   assert.deepEqual([seen.search - before.search, seen.mb - before.mb, seen.bpm - before.bpm], [0, 0, 0], 'nobody searched again');
   await closeSong(rp);
 
@@ -318,6 +318,10 @@ test('LOOK1 one song lookup: Add New Song (three versions, sources, video runtim
   await rp.click('#oot-bulk .bk-fill');
   await waitForToast(rp, (t) => t.text === 'Filled 2 details in 1 song');
   await rp.waitForFunction(() => !document.getElementById('oot-bulk'));
+  // STILL-MISSING: what's left opens in its place.
+  await rp.waitForSelector('#oot-still .sm-head');
+  assert.equal(flat(await rp.innerText('#oot-still .sm-head')), 'Filled 2 details in 1 song · 2 songs still need something.');
+  await rp.click('#oot-still .sm-close');
   let S3 = await song(B, 'Eternal Flame');
   for (let i = 0; i < 20 && !S3.det.lyrics; i++) { await rp.waitForTimeout(250); S3 = await song(B, 'Eternal Flame'); }
   assert.deepEqual([S3.lib.dur, S3.lib.bpm, S3.det.bpm, S3.det.lyrics, S3.det.ytLen], ['3:59', 79, 79, 'https://lyrics.example.test/the-bangles/eternal-flame', '3:59']);
@@ -338,7 +342,7 @@ test('LOOK1 one song lookup: Add New Song (three versions, sources, video runtim
   assert.equal(flat(await rp.innerText('#si-lkone .lk-saved')), '✓ Saved: length added');
   await waitForToast(rp, (t) => t.text === 'Saved to Hero Takes a Fall: length added');
   assert.equal(await rp.inputValue('#si-dur'), '3:44');
-  assert.match(flat(await rp.innerText('#song-info-modal .sd-facts')), /LENGTH 3:44/, 'Song details show it at once, no Save at the top needed');
+  assert.equal(await rp.inputValue('#si-dur'), '3:44', 'Song details show it at once, no Save at the top needed');
   let S4 = await song(B, 'Hero Takes a Fall');
   for (let i = 0; i < 60 && (S4.lib?.dur !== '3:44' || !S4.det?.sources); i++) { await rp.waitForTimeout(250); S4 = await song(B, 'Hero Takes a Fall'); }
   assert.equal(S4.lib?.dur, '3:44'); assert.equal(S4.det?.sources?.dur, 'MusicBrainz');
@@ -346,7 +350,7 @@ test('LOOK1 one song lookup: Add New Song (three versions, sources, video runtim
   // Sam's phone shows the saved length (his Song suggestions sheet from earlier closed first).
   if (await sp.locator('#oot-sugg .sg-close').count()) await sp.click('#oot-sugg .sg-close');
   await openSong(sp, 'Hero Takes a Fall');
-  await sp.waitForFunction(() => /LENGTH\s*3:44/.test(document.querySelector('#song-info-modal .sd-facts')?.innerText || ''), null, { timeout: 10000 });
+  await sp.waitForFunction(() => document.getElementById('si-dur')?.value === '3:44', null, { timeout: 10000 });
   await closeSong(sp);
 
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient|ERR_ABORTED/i.test(e)), [], 'no page errors');
@@ -384,6 +388,7 @@ test('LOOK2 one tap scans beyond 25 songs despite an active search, with exact t
   await seed(testEnv, [[root + '/songdetails/last', { dur: '4:51' }]]);
   await p.click('#oot-bulk .bk-fill');
   await waitForToast(p, (t) => /1 skipped because the song changed/.test(t.text));
+  await p.click('#oot-still .sm-close');   // STILL-MISSING opens after Fill
   const updated = await song(B, 'Walk Like an Egyptian');
   assert.equal(updated.det.dur, '4:51');
   assert.ok(updated.lib.bpm > 0 && updated.det.lyrics, 'the other matched blanks still save');
@@ -587,7 +592,7 @@ test('LOOK3 Rich\'s Dec 8 check: apostrophes in titles, tempo from Deezer, Save 
   await rp.waitForSelector('#si-lkone .lk-panel[data-state="saved"]', { timeout: 15000 });
   assert.equal(flat(await rp.innerText('#si-lkone .lk-saved')), "✓ Saved: title updated, length added, BPM added, lyrics page added Your other edits aren't saved yet: tap Save at the top to keep them.");
   await waitForToast(rp, (t) => t.text === "Saved to Ain't Talkin' 'Bout Love: title updated, length added, BPM added, lyrics page added");
-  assert.match(flat(await rp.innerText('#song-info-modal .sd-facts')), /BPM 140 .*LENGTH 3:49/);
+  assert.deepEqual([await rp.inputValue('#si-bpm'), await rp.inputValue('#si-dur')], ['140', '3:49']);
   assert.equal(flat(await rp.innerText('#song-info-modal .sd-lyrics')), '♪ Lyrics');
   assert.match(await rowText(rp, '#si-lkone', 'bpm'), /^BPM ✓ Saved 140 from Deezer · the record's tempo; your band's own wins$/);
   await shot(rp, 'look-9-saved-at-once');
@@ -631,7 +636,7 @@ test('LOOK3 Rich\'s Dec 8 check: apostrophes in titles, tempo from Deezer, Save 
   await sp.waitForFunction(() => /Ain't Talkin' 'Bout Love/.test(document.getElementById('library-list').innerText) && /Don't Stop Believin'/.test(document.getElementById('library-list').innerText), null, { timeout: 15000 });
   assert.doesNotMatch(await sp.innerText('#library-list'), /Don'T|Aint Talkin/);
   await openSong(sp, "Ain't Talkin' 'Bout Love");
-  assert.match(flat(await sp.innerText('#song-info-modal .sd-facts')), /KEY E .*BPM 140 .*LENGTH 3:49/);
+  assert.deepEqual([await sp.inputValue('#si-key'), await sp.inputValue('#si-bpm'), await sp.inputValue('#si-dur')], ['E', '140', '3:49']);
   assert.equal(flat(await sp.innerText('#song-info-modal .sd-lyrics')), '♪ Lyrics');
   await shot(sp, 'look-11-bandmate-sees');
   await closeSong(sp);

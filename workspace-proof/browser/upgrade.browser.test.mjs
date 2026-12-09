@@ -594,7 +594,7 @@ test('UPG11 one story on the upgraded band (Amy, then Zach): the familiar gig â†
   const title = (await first.getAttribute('data-title')) || '';
   await first.locator('.setlist-expanded-info').click();
   await amy.waitForSelector('#song-info-modal.on .sd-summary');
-  const practice = await amy.isDisabled('#song-info-modal .sd-practice') ? 'none on record' : 'available';
+  const practice = await amy.locator('#song-info-modal .sd-nopractice').count() ? 'none on record' : 'available';
   note('the setlist song and its practice recording', { title, practice });
   await shot(amy, 'story-2-amy-song-details');
   // Into the rehearsal with a cue, from Song details.

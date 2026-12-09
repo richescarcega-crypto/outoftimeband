@@ -279,11 +279,11 @@ test('FR1 the Found online report: a card per field, Length, BPM and Lyrics firs
     // What Sam sees on his phone.
     const sp = sam.page;
     await openSong(sp, 'Now');
-    assert.match(flat(await sp.innerText('#song-info-modal .sd-facts')), /BPM 141 .*LENGTH 2:57/);
+    assert.deepEqual([await sp.inputValue('#si-bpm'), await sp.inputValue('#si-dur')], ['141', '2:57']);
     await closeSong(sp);
     await openSong(sp, 'Since U Been Gone');
     assert.equal(await sp.inputValue('#si-title-edit'), 'Since U Been Gone');
-    assert.match(flat(await sp.innerText('#song-info-modal .sd-facts')), /BPM 131 .*LENGTH 3:09/);
+    assert.deepEqual([await sp.inputValue('#si-bpm'), await sp.inputValue('#si-dur')], ['131', '3:09']);
     assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient|ERR_ABORTED/i.test(e)), [], 'no page errors');
   }
   await rich.ctx.close(); await sam.ctx.close();

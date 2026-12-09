@@ -107,13 +107,14 @@ test('BAND1 a leader finds a song, checks the version, adds it to a rehearsal wi
   const scroll0 = await page.evaluate(() => document.getElementById('sc-songs').scrollTop);
   await song.locator('.song-card-title').click();
   await page.waitForSelector('#song-info-modal.on .sd-summary');
-  const facts = await page.$$eval('#song-info-modal .sd-fact', (fs) => fs.map((f) => f.innerText.replace(/\s+/g, ' ').trim()));
-  assert.deepEqual(facts.map((f) => f.split(' ')[0]), ['KEY', 'BPM', 'LEAD', 'LENGTH'], JSON.stringify(facts));
+  // SONG-EDITOR-ONE: key, BPM, lead vocal and length are the editor's fields, shown once.
+  assert.equal(await page.locator('#song-info-modal .sd-fact').count(), 0, 'no read-only summary repeating the fields');
+  for (const id of ['#si-key', '#si-bpm', '#si-vocal', '#si-dur']) assert.equal(await page.locator(id).count(), 1, id);
   await shot(page, 'band1-a-song-details');
   const lib = Object.entries(await listDocs(testEnv, `bands/${B}/library`)).find(([, s]) => s.title === 'Valerie');
   const sd = (await listDocs(testEnv, `bands/${B}/songdetails`))[lib[0]] || {};
   if (sd.practice) assert.equal(await askedFor(rich.ctx, page, () => page.click('#song-info-modal .sd-practice')), sd.practice, 'the exact practice recording');
-  else assert.ok(await page.isDisabled('#song-info-modal .sd-practice'), 'no practice recording yet: said so');
+  else assert.equal((await page.innerText('#song-info-modal .sd-nopractice')).trim(), 'No practice recording yet', 'no practice recording yet: said so (status text, not a button)');
   if (sd.lyrics) assert.equal(await askedFor(rich.ctx, page, () => page.click('#song-info-modal .sd-lyrics')), sd.lyrics, 'its lyrics link');
   await page.waitForTimeout(1500);
   if (!(await page.locator('#song-info-modal.on').count())) { await song.locator('.song-card-title').click(); await page.waitForSelector('#song-info-modal.on .sd-summary'); }

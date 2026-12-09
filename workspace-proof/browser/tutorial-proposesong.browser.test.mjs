@@ -137,7 +137,7 @@ test('TUT-P Propose a song: Sam finds a version (length and lyrics page filled) 
   R.say(pat, 'accept');
   await R.tap(pat, row.locator('.sg-accept'), 'Accept into Songs', 0.55);
   await pp.waitForSelector('#song-info-modal.on .sd-add-setlist', { timeout: 10000 });
-  await R.show(pat, pp.locator('#song-info-modal .sd-facts'), 0.95);
+  await R.show(pat, pp.locator('#song-info-modal #si-bpm'), 0.95);
   await R.settle();
   R.seg.end(g2, pat);
   R.allQuotedChecked();
