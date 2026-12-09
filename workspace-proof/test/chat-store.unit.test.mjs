@@ -41,7 +41,7 @@ async function openStore(roster = { a1: { name: 'Avery', status: 'active' }, a2:
   });
   await store.ready;
   // Roster, then each DM thread's first load (one more hop): ready waits for both (CHAT-OPEN-BANNER).
-  await new Promise((r) => setTimeout(r, 25));
+  for (let i = 0; i < 100 && store.status() !== 'ready'; i++) await new Promise((r) => setTimeout(r, 10));
   return { db, store };
 }
 
