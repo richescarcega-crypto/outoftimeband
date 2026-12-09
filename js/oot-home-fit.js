@@ -21,7 +21,7 @@
  * framed here fills its panel exactly.
  *
  * HOME-PILLS-FILL (Rich, Dec 8, later): the pills reach the 2 px strip on every side (4 px between them) and are
- * slimmer (about 61 px instead of 86 px at Galaxy width; index.html's #oot-twin rules). The height they free
+ * slimmer (64 px instead of 86 px, booked or empty; index.html's #oot-twin rules). The height they free
  * (PILL_REF less the row's height now) is added to the photo panel's room when Home decides what to grow, but not to
  * the room the photo editor frames to: so where the photo already shows whole, the logo panel takes it (more of the
  * logo artwork, the logo's width and centring unchanged); when an announcement or alert squeezes Home, the photo gets
@@ -47,6 +47,9 @@
     'html body.oot-band-mode #sc-home .hero.oot-has-logo #oot-band-logo{top:calc(var(--lg-y, .5) * (100% - var(' + VAR + ', 0px)) + var(' + VAR + ', 0px) / 2);}' +
     'html body.oot-band-mode #sc-home .hero #oot-home-tagline{bottom:calc(30px + var(' + VAR + ', 0px) / 2);}' +
     'html body.oot-band-mode #sc-home .hero:not(.oot-has-logo) #oot-home-logo{bottom:calc(112px + var(' + VAR + ', 0px) / 2);}' +
+    // The "1 rehearsal response needed" cue sits over the logo artwork, which now shows further down the taller panel
+    // (a bright part of a round logo can sit behind it): a soft dark backing keeps it readable (WCAG AA, DA1).
+    'html body.oot-band-mode #home-proposal-micro-cue > span:last-child{background:rgba(6,14,28,.62);border-radius:10px;padding:2px 8px;}' +
     // A photo with more room than its shape needs: whole, centred, over a blurred copy of itself.
     'html body.oot-band-mode #oot-home-photo[data-room="whole"] .oot-home-photo-img{object-fit:contain;}';
 

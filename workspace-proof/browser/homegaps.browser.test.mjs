@@ -5,7 +5,7 @@
 // photo shows at its true shape with nothing cut off its left and right edges.
 //
 // HOME-PILLS-FILL (Rich, Dec 8, later): the twin pills reach the same thin strip on the left and right (and are at most
-// 6 px apart), and are slimmer: at most PILL_MAX px tall (PILL_MAX_EMPTY with the two-line no-gig encouragement), never
+// 6 px apart), and are slimmer: at most PILL_MAX px tall (the same with the two-line no-gig encouragement), never
 // under 44 px, every line inside its pill at ≥ 10 px and whole or ellipsized. The height they free goes to the logo
 // panel when the photo already shows whole (more of the logo, its width and centre unchanged), and to the photo when
 // an announcement squeezes Home (HG1 step 5: under Rich's announcement the photo starts higher and shows more than HOME-GAPS left it,
@@ -48,7 +48,7 @@ const J = journeys(() => server);
 const FIX = path.join(path.dirname(new URL(import.meta.url).pathname), 'fixtures', 'media');
 const phoneCtx = (width, height, scale) => ({ viewport: { width, height }, deviceScaleFactor: scale, isMobile: true, hasTouch: true });
 const GALAXY = phoneCtx(412, 892, 2.625), IPHONE = phoneCtx(390, 844, 3), IPHONE_SAFARI = phoneCtx(390, 664, 3);
-const PILL_MAX = 66, PILL_MAX_EMPTY = 76, PILL_REF = 86;   // HOME-PILLS-FILL: px (Galaxy and iPhone widths); PILL_REF: before
+const PILL_MAX = 66, PILL_MAX_EMPTY = 66, PILL_REF = 86;   // HOME-PILLS-FILL: px (Galaxy and iPhone widths); PILL_REF: before
 const OUT = process.env.OOT_WRITE_GAPS_SAMPLES === '1' ? path.join(REPO_ROOT, 'docs', 'audit', '2026-11-29-app-audit', 'samples', 'homegaps') : fs.mkdtempSync(path.join(os.tmpdir(), 'oot-homegaps-'));
 
 before(async () => {
