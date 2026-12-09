@@ -296,7 +296,7 @@ test('CE2 rehearsals: a directly booked one, edited and moved (filled in, agenda
   D = await drawer(page);
   assert.deepEqual(D.cards.map((c) => c.title), ['Harmony Session']);
   const items = await menuItems(page, 'Harmony Session');
-  assert.deepEqual(items, ['✎ Edit rehearsal', '⇧ Share rehearsal', '✕ Cancel rehearsal'], 'a rehearsal from a proposal is canceled, not deleted; Edit and Share in the same ⋮');
+  assert.deepEqual(items, ['✎ Edit rehearsal', '⇧ Share rehearsal', '⊘ Cancel rehearsal… Stays on the calendar as canceled; tells the band'], 'a rehearsal from a proposal is canceled, not deleted; Edit and Share in the same ⋮');
   await shot(page, 'ce2-confirmed-rehearsal-moved-menu');
   await phoneBack(page);
   await openDay(page, E);

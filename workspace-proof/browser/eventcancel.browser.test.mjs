@@ -220,7 +220,7 @@ test('CX1 the leader cancels the next gig from Home\'s pill and the next rehears
   await J.openTab(sp, 'home', '#oot-home-notices');
   assert.equal(flat(await sp.innerText('#oot-home-notices')), 'NEEDS MY ATTENTION · 1 Rehearsal is canceled ' + short(R.date) + ' · Drummer is sick');
   await sp.waitForFunction(() => document.querySelector('#oot-twin .oot-pill-reh').getAttribute('data-state') === 'canceled', null, { timeout: 10000 });
-  assert.match((await pill(sp, 'rehearsal')).text, /^CANCELED Rehearsal /);
+  assert.match((await pill(sp, 'reh')).text, /^CANCELED Rehearsal /);
   await shot(sp, 'cx1-sam-home-after-both-dark');
   const sr = await openDay(sp, R);
   assert.deepEqual(await sr.evaluate((d) => ({ reh: d.classList.contains('has-rehearsal'), mark: !!d.querySelector('.cal-marker.cal-marker-cx') })), { reh: false, mark: true });
