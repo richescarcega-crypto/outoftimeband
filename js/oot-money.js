@@ -74,7 +74,11 @@
    *   basis 'unestablished' — r968's records can't establish who was owed what: no shares (null), net only;
    *   basis 'recalculated'  — the amounts were edited after the move, so the stored split no longer adds
    *                           up: split across today's roster, as for any new payout;
-   *   basis 'live'          — every other payout: split across today's roster.
+   *   basis 'live'          — every other payout logged before who-played was recorded: split across today's
+   *                           roster (unchanged, so old payouts read and total exactly as they always have);
+   *   basis 'lineup'        — logged with who played (PAY-SHARES): the amounts frozen on the entry; people who
+   *                           aren't on the roster now (subs, former members) are listed in `others`.
+   * Payment and reimbursement records (entries with a `kind`) are not payouts and are left out.
    */
   function payout(entries, roster) {
     roster = roster || [];
@@ -82,12 +86,20 @@
     var memberTotals = [];
     for (var i = 0; i < n; i++) memberTotals.push(0);
     var netTotal = 0;
-    var rows = (entries || []).map(function (e) {
+    var rows = (entries || []).filter(isGig).map(function (e) {
       var net = netCents(e);
       netTotal += net;
       var sp = e && e.split;
       var basis = 'live', shares, others = [];
-      if (sp && sp.status === 'unestablished') {
+      var lu = hasLineup(e) ? lineupCents(e) : null;
+      if (lu) {
+        // A payout logged with who played: its people and amounts are frozen on the entry (PAY-SHARES).
+        basis = 'lineup';
+        var byPerson = {};
+        lu.rows.forEach(function (x) { byPerson[String(x.id)] = x; });
+        shares = roster.map(function (m) { var x = byPerson[String(m.id)]; if (x) x.__seen = true; return x ? x.cents : 0; });
+        lu.rows.forEach(function (x) { if (!x.__seen) others.push({ memberId: x.id, name: x.name, cents: x.cents, sub: !!x.sub }); delete x.__seen; });
+      } else if (sp && sp.status === 'unestablished') {
         basis = 'unestablished';
         shares = roster.map(function () { return null; });
       } else if (sp && Array.isArray(sp.shares) && sp.netCents === net) {
@@ -101,10 +113,88 @@
         shares = split(net, n);
       }
       shares.forEach(function (s, idx) { if (typeof s === 'number') memberTotals[idx] += s; });
-      return { entry: e, netCents: net, shares: shares, basis: basis, others: others };
+      return { entry: e, netCents: net, shares: shares, basis: basis, others: others, recomputed: !!(lu && lu.recomputed) };
     });
     return { entries: rows, netTotal: netTotal, memberTotals: memberTotals };
   }
 
-  return { toCents: toCents, netCents: netCents, plain: plain, format: format, split: split, payout: payout };
+  // ── PAY-SHARES: who played, shares, flat amounts (Dec 9) ─────────────────────────────────────────────────────────
+
+  /** A gig payout (not a payment or reimbursement record: those carry `kind`). */
+  function isGig(e) { return !e || !e.kind || e.kind === 'gig'; }
+  /** Logged with who played (the new form): its people and amounts are frozen on the entry. */
+  function hasLineup(e) { return !!e && isGig(e) && Array.isArray(e.lineup) && e.lineup.length > 0; }
+
+  /** Shares → whole hundredths (1.5 → 150). Blank, zero, negative or not a number → 0 (no share). */
+  function shareUnits(v) {
+    var n = Number(v);
+    if (v == null || v === '' || !isFinite(n) || n <= 0) return 0;
+    return Math.round(n * 100);
+  }
+  /** A person's flat amount in cents, or null when they're paid by shares. */
+  function flatOf(p) {
+    if (!p || p.flat == null || p.flat === '') return null;
+    var n = Number(p.flat);
+    return isFinite(n) ? Math.round(n) : null;
+  }
+
+  /**
+   * Split a net (cents) across who played. Flat amounts (cents) come off the top first; the rest (the pool) is split by
+   * shares. Each part is rounded down to the cent and the leftover cents go one each to the share-holders in lineup
+   * (roster) order, so equal shares give exactly split(); a loss splits the same way. The parts always add back to the
+   * net, unless nobody holds a share (then `unallocated` is the part nobody was given).
+   * lineup: [{shares, flat}]  →  { cents: [...], pool, flatTotal, shares (total), perShare, unallocated }
+   */
+  function shareSplit(net, lineup) {
+    lineup = lineup || [];
+    net = Math.round(net || 0);
+    var flats = lineup.map(flatOf);
+    var flatTotal = flats.reduce(function (a, f) { return a + (f || 0); }, 0);
+    var pool = net - flatTotal;
+    var units = lineup.map(function (p, i) { return flats[i] != null ? 0 : shareUnits(p && p.shares); });
+    var U = units.reduce(function (a, u) { return a + u; }, 0);
+    var out = flats.map(function (f) { return f != null ? f : 0; });
+    if (U > 0) {
+      var sign = pool < 0 ? -1 : 1, abs = Math.abs(pool), given = 0;
+      var base = units.map(function (u) { var x = abs * u; return (x - (x % U)) / U; });   // exact whole-number floor
+      base.forEach(function (b) { given += b; });
+      var left = abs - given;   // always fewer than the number of share-holders
+      units.forEach(function (u, i) {
+        if (!u) return;
+        out[i] = sign * (base[i] + (left > 0 ? 1 : 0));
+        if (left > 0) left--;
+      });
+    }
+    return { cents: out, pool: pool, flatTotal: flatTotal, shares: U / 100, perShare: U > 0 ? Math.round(pool * 100 / U) : 0, unallocated: U > 0 ? 0 : pool };
+  }
+
+  /**
+   * Each person's pay on a payout logged with who played. The amounts saved with it (frozen when it was logged, so a
+   * later roster change never moves them) are used while they still add up; if the gross or expenses were changed
+   * afterwards, the shares are worked out again and `recomputed` says so.
+   * → { rows: [{id, name, shares, flat, note, sub, cents}], split, recomputed }
+   */
+  function lineupCents(e) {
+    var net = netCents(e);
+    var sp = shareSplit(net, e.lineup);
+    var stored = e.lineup.every(function (p) { return p && typeof p.cents === 'number' && Math.round(p.cents) === p.cents; });
+    var storedSum = stored ? e.lineup.reduce(function (a, p) { return a + p.cents; }, 0) : null;
+    var useStored = stored && storedSum === net - sp.unallocated;
+    var rows = e.lineup.map(function (p, i) {
+      var f = flatOf(p);
+      return { id: String(p.id), name: p.name || '', shares: f != null ? 0 : (Number(p.shares) || 0), flat: f, note: p.note || '', sub: !!p.sub, cents: useStored ? p.cents : sp.cents[i] };
+    });
+    return { rows: rows, split: sp, recomputed: !useStored && e.lineup.some(function (p) { return p && typeof p.cents === 'number'; }) };
+  }
+
+  /** "1 share", "1.5 shares", "Flat $150.00". */
+  function shareLabel(p) {
+    var f = flatOf(p);
+    if (f != null) return 'Flat ' + format(f);
+    var n = Math.round((Number(p && p.shares) || 0) * 100) / 100;
+    return String(n) + (n === 1 ? ' share' : ' shares');
+  }
+
+  return { toCents: toCents, netCents: netCents, plain: plain, format: format, split: split, payout: payout,
+    isGig: isGig, hasLineup: hasLineup, shareUnits: shareUnits, flatOf: flatOf, shareSplit: shareSplit, lineupCents: lineupCents, shareLabel: shareLabel };
 });
