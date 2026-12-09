@@ -40038,8 +40038,9 @@ function _r366OpenGigEdit(ev){
   html += _r366InputHtml('Load-In','gd-loadin',d.loadin,'530 → 5:30 PM · 530a → 5:30 AM','text');
   html += _r366InputHtml('Sound Check','gd-sc',d.sc,'630 → 6:30 PM · 630a → 6:30 AM','text');
   html += _r366InputHtml('Set Time','gd-settime',d.settime,'8 → 8:00 PM · 8a → 8:00 AM','text');
-  html += _r366InputHtml(_ootIsBandMode() ? 'Booking contact (private)' : 'Contact','gd-contact',d.contact,_ootIsBandMode() ? 'Never printed on flyers' : 'Venue contact','text');
   html += '</div>';
+  // Full width, so the label and hint read in full on a phone (SHEET-EDITGIG-CLIP).
+  html += _r366InputHtml(_ootIsBandMode() ? 'Booking contact (private)' : 'Contact','gd-contact',d.contact,_ootIsBandMode() ? 'Never printed on flyers' : 'Venue contact','text');
   html += _r366InputHtml('Notes','gd-notes',d.notes,'Parking, dress code, special instructions...','textarea');
   html += '<div class="oot-editor-actions">';
   html += '<button type="button" id="r366-gig-save" class="oot-save-changes">Save changes</button>';
