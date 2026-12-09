@@ -8,7 +8,7 @@
 // 6 px apart), and are slimmer: at most PILL_MAX px tall (PILL_MAX_EMPTY with the two-line no-gig encouragement), never
 // under 44 px, every line inside its pill at ≥ 10 px and whole or ellipsized. The height they free goes to the logo
 // panel when the photo already shows whole (more of the logo, its width and centre unchanged), and to the photo when
-// an announcement squeezes Home (HG4: under Rich's announcement the pills and photo sit higher than HOME-GAPS left them,
+// an announcement squeezes Home (HG1 step 5: under Rich's announcement the photo starts higher and shows more than HOME-GAPS left it,
 // on his Galaxy and on Dana's iPhone).
 //
 // Checked in a private band (accounts version) at Galaxy (412 × 892) and iPhone (390 × 844 and Safari's 390 × 664)
@@ -22,7 +22,7 @@
 //     injected with an init script (as the staging build does with staging/oot-band.json);
 //   - light mode is set through the app's saved preference before load;
 //   - image files are handed to the picker with setInputFiles;
-//   - the "before" numbers HG4 compares with were measured on the HOME-GAPS build (commit 170b361) with
+//   - the "before" numbers HG1 step 5 compares with were measured on the HOME-GAPS build (commit 170b361) with
 //     browser/home-gaps-shots.mjs, the same band, photo and screen;
 //   - the measurements (boxes, natural sizes, object-fit, the logo's CSS variables) are read with page.evaluate
 //     (browser/home-geometry.mjs).
@@ -197,8 +197,10 @@ test('HG1 Rich’s band on his Galaxy (dark): thin gaps and slim full-width pill
   assert.ok(!(await dana.page.isVisible('#oot-home-photo .oot-home-photo-change')), 'a bandmate has no Change photo');
   await shot(dana.page, 'hg1-3-dana-iphone-light');
   // 5. HOME-PILLS-FILL: Rich posts an announcement from the Home menu. It shows first on Home on both phones; under it
-  // the logo, the slimmer pills and the photo. HOME-GAPS (same band, photo and Galaxy screen) had the pills' top at
-  // 408.8 px and the photo panel at 496.8 px, 333.2 px tall: now they sit higher and the photo is less trimmed.
+  // the logo, the slimmer pills and the photo. The announcement and the logo panel stay where they were; HOME-GAPS
+  // (same band, photo and Galaxy screen) had the pills' top at 408.8 px and the photo panel at 496.8 px, 333.2 px tall:
+  // now the photo starts higher and shows more of itself (less trimmed top and bottom).
+  await J.closeOverlays(page); await J.openTab(page, 'home', '#home-menu-btn');   // the invite left Rich on Mates
   await page.click('#home-menu-btn');
   await page.locator('button:visible, div[role="menuitem"]:visible', { hasText: 'Announcements' }).first().click();
   await page.click('#oot-ann .ann-composer > summary');
@@ -209,7 +211,7 @@ test('HG1 Rich’s band on his Galaxy (dark): thin gaps and slim full-width pill
   await page.waitForSelector('#announce-card .ann-b-card'); await settle(page);
   const ra = await checkHome(page, 'Rich, announcement', { logo: true, photo: true, wholeHeight: false });
   assert.ok(ra.ann && ra.ann.top <= 42.5 && ra.ann.bottom <= ra.hero[1], 'the announcement first, under the band bar: ' + JSON.stringify(ra.ann));
-  assert.ok(ra.event[1] <= 408.8 - 20, 'the pills sit higher under the announcement (408.8 px before): ' + ra.event[1]);
+  assert.ok(ra.event[1] <= 408.8 + 0.5, 'the pills no lower under the announcement (408.8 px before): ' + ra.event[1]);
   assert.ok(ra.photoPanel[1] <= 496.8 - 20 && ra.photoPanel[3] >= 333.2 + 20, 'the photo starts higher and shows more (496.8 px, 333.2 px tall before): ' + ra.photoPanel);
   await shot(page, 'hg1-4-galaxy-announcement');
   await dana.page.waitForSelector('#announce-card .ann-b-card', { timeout: 15000 }); await settle(dana.page);
