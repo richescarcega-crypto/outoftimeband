@@ -1,10 +1,11 @@
-// Browser story PV1 (PV-1): one tap on a musician's portrait shows it large, on Mates and in Chat.
-// Pat (bandleader) adds his portrait from Mates; Sam joins and adds his. Ed Brooks came over from the original app with
-// his photo and has no account yet. On Sam's phone: Mates → tap Sam's own photo → the photo large at the top, the
-// picture choices, credit and Save underneath; tap Pat's photo → Pat's photo large, nothing to change; tap Ed's →
-// Ed's photo large, nothing to change. In Chat the same tap works on a message's portrait and on the conversation's
-// header. On Pat's phone, Ed's photo opens large with the controls underneath (a leader sets the portrait of a
-// musician who has no account), while Sam's opens large with nothing to change.
+// Browser story PV1 (PV-1, PROFILE-PHOTO): one tap on a musician's profile photo shows it large, on Mates and in Chat.
+// Pat (bandleader) adds his profile photo from Mates; Sam joins and adds his. Ed Brooks came over from the original app
+// with his photo and has no account yet. On Sam's phone: Mates → tap Sam's own photo → the photo large with
+// "Change my profile photo", which opens the photo first, the picture choices, credit and Save underneath; tap Pat's
+// photo → Pat's photo large, nothing to change; tap Ed's → Ed's photo large, nothing to change. In Chat the same tap
+// works on a message's profile photo and on the conversation's header. On Pat's phone, Ed's photo opens large with
+// "Change profile photo" (a leader sets the photo of a musician who has no account), while Sam's opens large with
+// nothing to change.
 // Phone-size screenshots (390×844) of each go to docs/.../samples/portrait-view/.
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
@@ -55,6 +56,7 @@ const card = (page, name) => page.locator('#ml .mc', { hasText: name }).first();
 async function addMyPortrait(page, name) {
   await J.openTab(page, 'band', '#band-roster-menu-btn');
   await card(page, name).locator('.band-member-photo-tap').click();
+  await page.click('#oot-portrait-view .pv-change:has-text("Add my profile photo")');
   await page.waitForSelector('#oot-media[data-slot="portrait"]');
   await page.setInputFiles('#oot-media .med-file', path.join(FIX, 'portrait-avery.jpg'));
   await page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
@@ -108,8 +110,11 @@ test('PV1 one tap on a portrait shows it large on Mates and in Chat; the picture
   await J.openTab(sp, 'band', '#band-roster-menu-btn');
   for (const n of ['Pat Rivera', 'Sam Okafor', 'Ed Brooks']) await sp.waitForSelector(`#ml .mc:has-text("${n}") .band-member-photo-tap img[src^="data:image"]`, { timeout: 20000 });
 
-  // Sam's own photo: large at the top, then the choices, credit and Save.
+  // Sam's own photo: large, with Change my profile photo; that opens it large at the top, then the choices, credit and Save.
   await card(sp, 'Sam Okafor').locator('.band-member-photo-tap').click();
+  await sp.waitForSelector('#oot-portrait-view img.pv-photo[src^="data:image"]');
+  assert.match(await sp.innerText('#oot-portrait-view'), /Only you can change your profile photo/);
+  await sp.click('#oot-portrait-view .pv-change:has-text("Change my profile photo")');
   await sp.waitForSelector('#oot-media[data-slot="portrait"] img.med-portrait-cur[src^="data:image"]');
   const own = results.samOwnMates = await measure(sp, '#oot-media');
   assert.equal(own.tag, 'IMG');
@@ -124,7 +129,7 @@ test('PV1 one tap on a portrait shows it large on Mates and in Chat; the picture
   await sp.waitForSelector('#oot-media', { state: 'detached' });
 
   // Someone else's photo and Ed's (from the original app, no account yet): large, nothing to change.
-  for (const [who, key, why] of [['Pat Rivera', 'samViewsPat', /Pat Rivera sets their own portrait/], ['Ed Brooks', 'samViewsEd', /Ed Brooks hasn't joined the app yet, so a bandleader sets this portrait/]]) {
+  for (const [who, key, why] of [['Pat Rivera', 'samViewsPat', /Pat Rivera sets their own profile photo/], ['Ed Brooks', 'samViewsEd', /Ed Brooks hasn't joined the app yet, so a bandleader sets this profile photo/]]) {
     await card(sp, who).locator('.band-member-photo-tap').click();
     await sp.waitForSelector('#oot-portrait-view img.pv-photo[src^="data:image"]');
     const m = results[key] = await measure(sp, '#oot-portrait-view');
@@ -133,6 +138,7 @@ test('PV1 one tap on a portrait shows it large on Mates and in Chat; the picture
     assert.match(m.text, new RegExp(who));
     assert.match(m.text, why);
     assert.equal(await sp.locator('#oot-portrait-view input[type=file]').count(), 0, 'no picture choices');
+    assert.equal(await sp.locator('#oot-portrait-view .pv-change').count(), 0, 'no Change on someone else\'s photo');
     await shot(sp, 'mates-' + key);
     await sp.click('#oot-portrait-view .pv-close');
     await sp.waitForSelector('#oot-portrait-view', { state: 'detached' });
@@ -148,7 +154,7 @@ test('PV1 one tap on a portrait shows it large on Mates and in Chat; the picture
   await J.openBandChat(sp);
   const av = sp.locator('#cmsgs .chat-pv-tap').first();
   await av.waitFor({ timeout: 20000 });
-  assert.match(await av.getAttribute('aria-label'), /View Pat Rivera's portrait/);
+  assert.match(await av.getAttribute('aria-label'), /View Pat Rivera's profile photo/);
   await av.click();
   await sp.waitForSelector('#oot-portrait-view img.pv-photo[src^="data:image"]');
   results.chatMessage = await measure(sp, '#oot-portrait-view');
@@ -168,6 +174,7 @@ test('PV1 one tap on a portrait shows it large on Mates and in Chat; the picture
   await J.openTab(pp, 'band', '#band-roster-menu-btn');
   await pp.waitForSelector('#ml .mc:has-text("Ed Brooks") .band-member-photo-tap img[src^="data:image"]', { timeout: 20000 });
   await card(pp, 'Ed Brooks').locator('.band-member-photo-tap').click();
+  await pp.click('#oot-portrait-view .pv-change:has-text("Change profile photo")');
   await pp.waitForSelector('#oot-media[data-slot="portrait"] img.med-portrait-cur[src^="data:image"]');
   results.patEditsEd = await measure(pp, '#oot-media');
   assert.ok(results.patEditsEd.frac >= 0.45 && results.patEditsEd.save, 'large, with Save');
@@ -182,6 +189,7 @@ test('PV1 one tap on a portrait shows it large on Mates and in Chat; the picture
   // Light mode, for the look.
   await pp.evaluate(() => document.body.classList.add('light'));   // shortcut: the Appearance setting, for the screenshot only
   await card(pp, 'Pat Rivera').locator('.band-member-photo-tap').click();
+  await pp.click('#oot-portrait-view .pv-change:has-text("Change my profile photo")');
   await pp.waitForSelector('#oot-media[data-slot="portrait"] img.med-portrait-cur[src^="data:image"]');
   results.patOwnLight = await measure(pp, '#oot-media');
   await shot(pp, 'mates-own-pat-light');

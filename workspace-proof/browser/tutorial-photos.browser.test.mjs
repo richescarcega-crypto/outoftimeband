@@ -115,13 +115,13 @@ test('TUT-P Adding photos and images: Pat changes the band logo and band photo f
   await R.settle();
   await p.click('#oot-media .med-close');
 
-  // ── My portrait: Mates ⋮ → My portrait. ──
+  // ── My profile photo: Mates ⋮ → My profile photo. ──
   R.say(pat, 'portrait');
   await R.quick(pat, p.locator('#tb-band'));
   await p.waitForSelector('#band-roster-menu-btn', { state: 'visible' });
   await R.quick(pat, p.locator('#band-roster-menu-btn'));
-  const mine = p.locator('#band-roster-action-sheet .songs-sheet-btn', { hasText: 'My portrait' });
-  await R.tap(pat, mine, 'My portrait', 0.9, mine.locator('.songs-sheet-btn-label'));
+  const mine = p.locator('#band-roster-action-sheet .songs-sheet-btn', { hasText: 'My profile photo' });
+  await R.tap(pat, mine, 'My profile photo', 0.9, mine.locator('.songs-sheet-btn-label'));
   await p.waitForSelector('#oot-media[data-slot="portrait"]');
   await R.settle();
   R.say(pat, 'face');

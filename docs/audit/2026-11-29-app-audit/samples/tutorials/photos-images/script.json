@@ -4,7 +4,7 @@
   "band": "Harbor Street Band (fictional)",
   "leader": "Pat Rivera (fictional bandleader)",
   "labels": { "pat": "Pat's phone" },
-  "rules": "Conversational. Every button is named exactly as it appears; the recorder checks each 'taps' label against the screen. Covers every place a musician adds or changes a picture: band logo and band photo (Home ⋮), my portrait (Mates ⋮), flyer photos (Make flyer → Use a photo); the closing card says who can do each, and that song art and Chat pictures aren't uploaded by hand.",
+  "rules": "Conversational. Every button is named exactly as it appears; the recorder checks each 'taps' label against the screen. Covers every place a musician adds or changes a picture: band logo and band photo (Home ⋮), my profile photo (Mates ⋮), flyer photos (Make flyer → Use a photo); the closing card says who can do each, and that song art and Chat pictures aren't uploaded by hand.",
   "lines": [
     { "id": "logo", "who": "pat", "taps": ["Change logo"],
       "text": "Want your band's own look? Start on Home. Tap the three dots, then Change logo." },
@@ -18,8 +18,8 @@
       "text": "Choose a picture, then Show the whole photo so nobody's cut off, and Save. Everyone's Home shows it." },
     { "id": "undo", "who": "pat",
       "text": "Changed your mind? Come back the same way. Reframe this photo adjusts it, or Choose from band images brings back an earlier one." },
-    { "id": "portrait", "who": "pat", "taps": ["My portrait"],
-      "text": "Your own face: on Mates, tap the three dots, then My portrait." },
+    { "id": "portrait", "who": "pat", "taps": ["My profile photo"],
+      "text": "Your own face: on Mates, tap the three dots, then My profile photo." },
     { "id": "face", "who": "pat", "taps": ["Save"],
       "text": "Drag your photo into the circle and Save. It shows beside your name on Mates and in Chat." },
     { "id": "flyer", "who": "pat", "taps": ["Make flyer", "Use a photo"],
@@ -27,6 +27,6 @@
     { "id": "fit", "who": "pat", "taps": ["Use this image"],
       "text": "Choose your photo, fit it whole or fill and reposition, then Use this image. The gig's details go on top." },
     { "id": "who", "who": "card",
-      "text": "Logo, band photo and flyers: the bandleader and admins. Every musician sets their own portrait. Song art arrives by itself, and Chat shows the flyers your band shares." }
+      "text": "Logo, band photo and flyers: the bandleader and admins. Every musician sets their own profile photo. Song art arrives by itself, and Chat shows the flyers your band shares." }
   ]
 }

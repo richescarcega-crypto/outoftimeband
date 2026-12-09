@@ -188,7 +188,7 @@ test('FS1 practice band artwork with one action (and again, adding nothing); por
   await J.startBand(rich, 'Rich', 'rich@example.test', BAND);
   await page.goto(J.appUrl() + '&samples=1'); await J.homeShows(page, BAND);
   const f0 = await fill(page);
-  assert.match(f0.toast, /^Practice band filled — 2[6-9] songs, 2 setlists, 3 sample mates, 3 chat messages, 0 images, 0 portraits$/, f0.toast);
+  assert.match(f0.toast, /^Practice band filled — 2[6-9] songs, 2 setlists, 3 sample mates, 3 chat messages, 0 images, 0 profile photos$/, f0.toast);
   const B = await bandId();
   assert.equal(Object.keys(await listDocs(testEnv, `bands/${B}/media`)).length, 0, 'the old build adds no images');
 
@@ -196,9 +196,9 @@ test('FS1 practice band artwork with one action (and again, adding nothing); por
   await page.unroute('**/js/oot-practice-art.js');
   await page.reload(); await J.homeShows(page, BAND);
   const f1 = await fill(page, 90000);
-  assert.match(f1.confirm, /sample artwork drawn for this app — a transparent logo, a wide group photo, a venue photo with its venue, two flyer backgrounds and a portrait for each sample mate/);
+  assert.match(f1.confirm, /sample artwork drawn for this app — a transparent logo, a wide group photo, a venue photo with its venue, two flyer backgrounds and a profile photo for each sample mate/);
   assert.match(f1.confirm, /images you replaced or reframed stay as they are/);
-  assert.equal(f1.toast, 'Practice band filled — 0 songs, 0 setlists, 0 sample mates, 0 chat messages, 8 images, 3 portraits');
+  assert.equal(f1.toast, 'Practice band filled — 0 songs, 0 setlists, 0 sample mates, 0 chat messages, 8 images, 3 profile photos');
   let media = await listDocs(testEnv, `bands/${B}/media`);
   const byCredit = (c) => Object.keys(media).find((k) => media[k].credit === 'Practice sample · ' + c);
   const ids = { logo: byCredit('Logo'), group: byCredit('Group photo'), venue: byCredit('Venue photo'), neon: byCredit('Neon night background'), sunset: byCredit('Sunset background') };
@@ -234,7 +234,7 @@ test('FS1 practice band artwork with one action (and again, adding nothing); por
   const reframed = JSON.stringify(media[ids.group].crops.home);
   assert.equal(media[ids.group].crops.home.zoom, 1.3);
   const f2 = await fill(page);
-  assert.equal(f2.toast, 'Practice band filled — 0 songs, 0 setlists, 0 sample mates, 0 chat messages, 0 images, 0 portraits');
+  assert.equal(f2.toast, 'Practice band filled — 0 songs, 0 setlists, 0 sample mates, 0 chat messages, 0 images, 0 profile photos');
   media = await listDocs(testEnv, `bands/${B}/media`);
   assert.equal(Object.keys(media).length, 8, 'no duplicates');
   assert.equal(JSON.stringify(media[ids.group].crops.home), reframed, 'his framing kept');
@@ -244,12 +244,12 @@ test('FS1 practice band artwork with one action (and again, adding nothing); por
   await J.join(dana, await J.inviteLink(page), 'Dana', 'dana@example.test', BAND);
   await J.openTab(dp, 'band', '#band-roster-menu-btn');
   await dp.click('#band-roster-menu-btn');
-  await dp.locator('.songs-sheet-btn', { hasText: 'My portrait' }).click();
+  await dp.locator('.songs-sheet-btn', { hasText: 'My profile photo' }).click();
   await dp.waitForSelector('#oot-media[data-slot="portrait"]');
   assert.equal(await dp.innerText('#oot-media .med-where'), 'Shows next to your name on Mates and in Chat in ' + BAND + '.');
   await uploadIn(dp, 'portrait-avery.jpg');
   await saveMedia(dp);
-  await nextToast(dp, dp.__mark, (t) => t.text === 'Portrait saved');
+  await nextToast(dp, dp.__mark, (t) => t.text === 'Profile photo saved');
   // Rich sees it on Mates and in Chat.
   await J.openTab(page, 'band', '#band-roster-menu-btn');
   await page.waitForFunction(() => document.querySelectorAll('#sc-band .band-member-photo-tap img[src^="data:image"]').length === 4, null, { timeout: 20000 });
@@ -353,7 +353,7 @@ test('FS1 practice band artwork with one action (and again, adding nothing); por
   // ── 7. One flyer's own image: the second gig tries a sample background, then an upload ──
   await openFlyer(page, { months: 1, day: 26 });
   await flyerPanel(page, 'photo');
-  assert.equal(await page.innerText('#oot-flyer-panel .med-where'), 'Changes only this flyer. Home, portraits and other flyers keep their pictures.');
+  assert.equal(await page.innerText('#oot-flyer-panel .med-where'), 'Changes only this flyer. Home, profile photos and other flyers keep their pictures.');
   await page.waitForSelector('#oot-flyer-panel .flp-assets .med-asset');
   const picks = await page.$$eval('#oot-flyer-panel .med-asset', (bs) => bs.map((b) => b.getAttribute('aria-label')));
   assert.deepEqual(picks, ['Group photo (sample), on this flyer, band photo on Home', 'Sunset background (sample)', 'Neon night background (sample)', 'Venue photo (sample)'], 'one thumbnail per photo, no duplicates, no portraits or logos');
@@ -412,7 +412,7 @@ test('FS1 practice band artwork with one action (and again, adding nothing); por
   assert.equal(flyers['gig-' + gigA].export, v1.export, 'saved flyer A unchanged by the new band photo');
   assert.equal(flyers['gig-' + gigB].backgroundAssetId, ids.sunset, 'saved flyer B unchanged');
   const f3 = await fill(page);
-  assert.equal(f3.toast, 'Practice band filled — 0 songs, 0 setlists, 0 sample mates, 0 chat messages, 0 images, 0 portraits');
+  assert.equal(f3.toast, 'Practice band filled — 0 songs, 0 setlists, 0 sample mates, 0 chat messages, 0 images, 0 profile photos');
   assert.equal((await listDocs(testEnv, `bands/${B}/branding`)).current.homePhoto.assetId, webpId, 'the photo he chose stays on Home');
   await shot(page, 'fs1-i-home-webp-band-photo');
 

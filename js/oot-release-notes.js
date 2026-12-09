@@ -20,7 +20,8 @@
     { date: 'unreleased', notes: [
       'Home: the logo and band photo are larger. The Next rehearsal / Next gig boxes are slimmer and reach almost to the screen edges, with only a thin line of blue around them, and when an announcement is posted more of the photo still shows.',
       'Bandleaders: Change logo and Change band photo are now in the Home ⋮ menu, so nothing covers your logo or photo. A new band\'s empty Home says Add your logo and Add a band photo; tap either to start.',
-      'New lesson in Help & tutorials: Adding photos and images. Your logo, band photo, your own portrait and flyer photos, and who can change each.',
+      'New lesson in Help & tutorials: Adding photos and images. Your logo, band photo, your own profile photo and flyer photos, and who can change each.',
+      'Profile photos: Mates and Chat now call your picture your profile photo. If you don\'t have one yet, Mates offers Add photo (or Not now), and tapping your own photo shows it large with Change my profile photo.',
       'Opening the app no longer flashes an old message at the top; only messages that arrive while the app is open pop up.',
       'Song details: Find missing details now saves what you tick with one tap (Save 2 ticked details) and tells you what was saved. Find lyrics works the same way and also finds the song\'s page on Genius.',
       'Song titles typed without apostrophes, like Aint Talkin Bout Love, are found online too.',

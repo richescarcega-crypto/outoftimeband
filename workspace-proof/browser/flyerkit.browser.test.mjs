@@ -133,17 +133,17 @@ test('FK1 portraits on Mates and in Chat; a flyer sent in under a minute without
   assert.equal((await page.innerText('#ml .mc:has-text("Dana") .oot-initials')).trim(), 'D');
   // Rich (leader) can't change Dana's portrait; he can a sample mate's (no account); his own card offers his.
   await page.locator('#ml [data-mid]', { hasText: 'Dana' }).first().locator('.oot-pop-kebab').tap();
-  assert.ok(!(await page.$$eval('.cal-ev-menu .cal-ev-item', (els) => els.map((e) => e.innerText))).some((t) => /portrait/i.test(t)), 'no portrait item on another musician');
+  assert.ok(!(await page.$$eval('.cal-ev-menu .cal-ev-item', (els) => els.map((e) => e.innerText))).some((t) => /profile photo/i.test(t)), 'no profile photo item on another musician');
   await page.keyboard.press('Escape').catch(() => {}); await page.mouse.click(5, 300);
   await page.locator('#ml [data-mid]', { hasText: 'Sample Jordan' }).first().locator('.oot-pop-kebab').tap();
-  assert.ok((await page.$$eval('.cal-ev-menu .cal-ev-item', (els) => els.map((e) => e.innerText))).some((t) => /Change portrait/.test(t)), 'a sample mate\'s portrait is the leader\'s to set');
+  assert.ok((await page.$$eval('.cal-ev-menu .cal-ev-item', (els) => els.map((e) => e.innerText))).some((t) => /Change profile photo/.test(t)), 'a sample mate\'s profile photo is the leader\'s to set');
   await page.mouse.click(5, 300);
-  // Dana: her own card → ☺ Change my portrait. The editor shows her initials now and previews Chat and Mates sizes.
+  // Dana: her own card → ☺ Change my profile photo. The editor shows her initials now and previews Chat and Mates sizes.
   await J.openTab(dp, 'band', '#band-roster-menu-btn');
   await dp.locator('#ml [data-mid]', { hasText: 'Dana' }).first().locator('.oot-pop-kebab').tap();
   await dp.click('.cal-ev-menu .mbr-portrait');
   await dp.waitForSelector('#oot-media[data-slot="portrait"]');
-  assert.match(await dp.innerText('#oot-media .med-portrait-now'), /No portrait yet: your initials show until you add one\./);
+  assert.match(await dp.innerText('#oot-media .med-portrait-now'), /No profile photo yet: your initials show until you add one\./);
   await dp.setInputFiles('#oot-media .med-file', path.join(FIX, 'portrait-avery.jpg'));
   await dp.waitForSelector('#oot-media .med-stage', { state: 'visible' });
   const mini = await dp.$eval('#oot-media .med-mini-chat', (c) => { const b = c.getBoundingClientRect(); const d = c.getContext('2d').getImageData(48, 48, 1, 1).data; return { w: Math.round(b.width), h: Math.round(b.height), painted: d[3] > 0, corner: c.getContext('2d').getImageData(2, 2, 1, 1).data[3] }; });
@@ -152,7 +152,7 @@ test('FK1 portraits on Mates and in Chat; a flyer sent in under a minute without
   await shot(dp, 'fk1-a-portrait-editor');
   let m0 = await mark(dp);
   await dp.click('#oot-media .med-save');
-  await nextToast(dp, m0, (t) => t.text === 'Portrait saved');
+  await nextToast(dp, m0, (t) => t.text === 'Profile photo saved');
   // Rich sees it on Mates and in Chat (list row and beside her band-chat message).
   await J.openBandChat(dp);
   await dp.fill('#cin', 'New photo, who dis'); await dp.click('#send-btn');
@@ -174,14 +174,15 @@ test('FK1 portraits on Mates and in Chat; a flyer sent in under a minute without
   await elShot(page.locator('#cmsgs [id^="msg-"]', { hasText: 'New photo, who dis' }).last(), path.join(OUT, 'fk1-b-dana-in-chat.png'));
   await J.openTab(page, 'band', '#band-roster-menu-btn');
   await elShot(page.locator('#ml .mc:has-text("Dana")').first(), path.join(OUT, 'fk1-b-dana-on-mates.png'));
-  // Dana replaces it (tap her own photo on Mates); Rich sees the new face.
+  // Dana replaces it (tap her own photo on Mates → Change my profile photo); Rich sees the new face.
   await J.openTab(dp, 'band', '#band-roster-menu-btn');
   await dp.locator('#ml .mc:has-text("Dana") .band-member-photo-tap').first().click();
+  await dp.click('#oot-portrait-view .pv-change:has-text("Change my profile photo")');
   await dp.waitForSelector('#oot-media[data-slot="portrait"] .med-portrait-cur[src^="data:image"]');
-  assert.match(await dp.innerText('#oot-media .med-portrait-now'), /Current portrait\. Choose a new picture to replace it\./);
+  assert.match(await dp.innerText('#oot-media .med-portrait-now'), /Current profile photo\. Choose a new picture to replace it\./);
   await dp.setInputFiles('#oot-media .med-file', path.join(FIX, 'alpha-band-photo.jpg'));
   await dp.waitForSelector('#oot-media .med-stage', { state: 'visible' });
-  m0 = await mark(dp); await dp.click('#oot-media .med-save'); await nextToast(dp, m0, (t) => t.text === 'Portrait saved');
+  m0 = await mark(dp); await dp.click('#oot-media .med-save'); await nextToast(dp, m0, (t) => t.text === 'Profile photo saved');
   await page.waitForFunction((old) => { const i = document.querySelector('#ml .mc .band-member-photo-tap img'); const all = Array.from(document.querySelectorAll('#ml .mc')).find((c) => /Dana/.test(c.innerText)); const im = all && all.querySelector('.band-member-photo-tap img'); return im && im.src !== old; }, matesSrc1, { timeout: 20000 });
 
   // ── 2. A flyer in under a minute, no typing: Calendar → gig → Make flyer → Photo → Save → Share → Band chat ──

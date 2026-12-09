@@ -180,11 +180,11 @@ test('HM1–HM4 Home ⋮ → Change logo / Change band photo for the leader only
   await closeMenu(p);
   await J.openTab(p, 'band', '#band-roster-menu-btn');
   await p.click('#band-roster-menu-btn');
-  assert.equal(await p.locator('#band-roster-action-sheet .songs-sheet-btn-label', { hasText: /^My portrait$/ }).count(), 1);
+  assert.equal(await p.locator('#band-roster-action-sheet .songs-sheet-btn-label', { hasText: /^My profile photo$/ }).count(), 1);
   // …and for Sam: My portrait too (every musician sets their own).
   await J.openTab(sp, 'band', '#band-roster-menu-btn');
   await sp.click('#band-roster-menu-btn');
-  assert.equal(await sp.locator('#band-roster-action-sheet .songs-sheet-btn-label', { hasText: /^My portrait$/ }).count(), 1);
+  assert.equal(await sp.locator('#band-roster-action-sheet .songs-sheet-btn-label', { hasText: /^My profile photo$/ }).count(), 1);
 
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
   await rich.ctx.close(); await sam.ctx.close();

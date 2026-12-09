@@ -313,7 +313,7 @@ test('BF1 two bands brand their app and make flyers for gigs at the same venue; 
   await matesMenu(avery.page, 'Band logo');
   await avery.page.waitForSelector('#oot-media[data-slot="logo"]');
   await uploadImage(avery.page, 'alpha-logo-transparent.png');
-  await matesMenu(avery.page, 'My portrait');
+  await matesMenu(avery.page, 'My profile photo');
   await avery.page.waitForSelector('#oot-media[data-slot="portrait"]');
   await uploadImage(avery.page, 'portrait-avery.jpg');
   await avery.page.waitForSelector('#sc-band .band-member-photo-tap img[src^="data:image"]', { timeout: 15000 });
@@ -514,10 +514,10 @@ test('BF2 a member can set their own portrait but not the band\'s images; a long
   await openTab(mem.page, 'band', '#band-roster-menu-btn');
   await mem.page.click('#band-roster-menu-btn');
   assert.equal(await mem.page.locator('.songs-sheet-btn', { hasText: 'Band photo' }).count(), 0);
-  await mem.page.locator('.songs-sheet-btn', { hasText: 'My portrait' }).click();
+  await mem.page.locator('.songs-sheet-btn', { hasText: 'My profile photo' }).click();
   await mem.page.waitForSelector('#oot-media[data-slot="portrait"]');
   await uploadImage(mem.page, 'portrait-avery.jpg');
-  await waitForToast(mem.page, (x) => x.text === 'Portrait saved');
+  await waitForToast(mem.page, (x) => x.text === 'Profile photo saved');
 
   // Long venue name, no band photo and no logo: the first draft still looks intentional.
   const LONG = 'The Extraordinarily Long-Named Harbor Lights Supper Club and Oyster Bar at Fictional Pier Forty-Two';

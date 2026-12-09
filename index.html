@@ -21100,7 +21100,7 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
 <script src="js/oot-song-store.js"></script>
 <script src="js/oot-suggestions.js"></script>
 <script src="js/oot-text-case.js"></script><script src="js/oot-song-lookup.js"></script><script src="js/oot-song-panel.js"></script>
-<script src="js/oot-chat-search.js"></script>
+<script src="js/oot-chat-search.js"></script><script src="js/oot-profile-photo.js"></script>
 <script src="js/oot-chat-store.js"></script>
 <script src="js/oot-beta-study.js"></script>
 <script src="js/oot-beta-feedback.js"></script>
@@ -33479,7 +33479,7 @@ function _ootRoleLabel(m){
 function _ootMemberMenu(btn, m){
   var leader = _ootIsBandAdmin(), self = String(m.id) === String(ME), items = [];
   if(leader || self) items.push({ label: '✎ Edit name & instrument', cls: 'mbr-edit', sub: 'How ' + (self ? 'you appear' : m.name + ' appears') + ' in ' + _ootBandName(), fn: function(){ _ootOpenMemberEdit(m); } });
-  if(self || (leader && m.sample)) items.push({ label: '☺ ' + (self ? 'Change my portrait' : 'Change portrait'), cls: 'mbr-portrait', sub: self ? 'Your face on Mates and beside your messages' : m.name + ' has no account, so a leader sets it', fn: function(){ _ootOpenMediaEditor('portrait', { memberId: m.id }); } });
+  if(self || (leader && m.sample)) items.push({ label: '☺ ' + (self ? 'Change my profile photo' : 'Change profile photo'), cls: 'mbr-portrait', sub: self ? 'Your picture on Mates and beside your messages' : m.name + ' has no account, so a leader sets it', fn: function(){ _ootOpenMediaEditor('portrait', { memberId: m.id }); } });
   if(self || (leader && m.sample)) items.push({ label: '📞 ' + (self ? 'My phone & email' : 'Phone & email'), cls: 'mbr-contact', sub: 'Shown to bandmates on Mates', fn: function(){ _ootOpenMemberContact(m); } });
   if(leader && !self && m.role !== 'owner' && !m.sample) items.push({ label: '★ Change role…', cls: 'mbr-role-item', sub: 'Now: ' + _ootRoleLabel(m), fn: function(){ _ootOpenRolesSheet(); } });
   // A musician moved from r968 who hasn't joined yet: removing would delete the name their history shows (CHECKLIST MIG-4).
@@ -35340,7 +35340,7 @@ var _ootMedia = null;   // { slot, kind, bandId, img, source:{kind:'file'|'asset
 var OOT_MEDIA_COPY = {
   home: { title: 'BAND PHOTO', kind: 'photo', help: '<b>Change band photo</b> changes the photo on everyone\'s Home. Flyers you already saved keep the picture they were made with — to change one flyer, open it and choose a different image there.' },
   logo: { title: 'BAND LOGO', kind: 'logo', help: 'A PNG with a transparent background looks best on photos. The logo appears on Home and on new flyers.' },
-  portrait: { title: 'MY PORTRAIT', kind: 'portrait', help: 'Your portrait shows next to your name on Mates and in Chat.' },
+  portrait: { title: 'MY PROFILE PHOTO', kind: 'portrait', help: 'Your profile photo shows next to your name on Mates and in Chat. Pick one from your phone\'s photos or take a new one.' },
   artwork: { title: 'FLYER ARTWORK', kind: 'artwork', help: 'Use a photo or artwork made elsewhere (including AI tools). It\'s saved with your band\'s images and can be reused.' }
 };
 var OOT_MEDIA_WHERE = {
@@ -35369,31 +35369,32 @@ function _ootBandImageTap(){
     document.body.appendChild(ov);
   } else toast('Only the bandleader (owner or admin) can add the band photo.', {tone:'info', duration:4500});
 }
-/** One tap on a musician's portrait on Mates or in Chat. Your own (or, for a bandleader, the portrait of a musician
- *  who hasn't joined the app yet) opens the portrait editor with the photo first; anyone else's opens it large. */
+/** One tap on a musician's profile photo on Mates or in Chat: it opens large. On your own (or, for a bandleader, the
+ *  photo of a musician who hasn't joined the app yet) the preview also offers Change, like other apps (PROFILE-PHOTO). */
 function _ootPortraitTap(memberId){
   var m = (members || []).find(function(x){ return String(x.id) === String(memberId); });
   if(!m) return;
-  if(String(m.id) === String(ME) || (m.sample && _ootIsBandAdmin())){ _ootOpenMediaEditor('portrait', { memberId: m.id }); return; }
   _ootOpenPortraitView(m);
 }
 /** A bandmate's portrait, large: the best version the band has (the portrait as its musician framed it), all of it. */
 function _ootOpenPortraitView(m){
   var old = document.getElementById('oot-portrait-view'); if(old) old.remove();
   var ov = document.createElement('div'); ov.id = 'oot-portrait-view'; ov.className = 'oot-sheet-ov';
-  ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', m.name + '\'s portrait');
+  ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', m.name + '\'s profile photo');
   var initials = '<span class="pv-photo oot-initials" style="background:' + _ootE(m.color || '#4a9eff') + '" aria-hidden="true">' + _ootE(_ootInitials(m.name)) + '</span>';
   var ps = _ootPortraitSrc(m);
-  var why = m.sample ? m.name + ' hasn\'t joined the app yet, so a bandleader sets this portrait.' : m.name + ' sets their own portrait.';
-  ov.innerHTML = '<div class="onb-card oot-sheet-card pv-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">PORTRAIT</div><button type="button" class="inv-close pv-close" aria-label="Close">×</button></div>' +
+  var self = String(m.id) === String(ME), canEdit = self || (m.sample && _ootIsBandAdmin());
+  var why = self ? 'Only you can change your profile photo.' : (m.sample ? m.name + ' hasn\'t joined the app yet, so a bandleader sets this profile photo.' : m.name + ' sets their own profile photo.');
+  var change = canEdit ? '<button type="button" class="onb-primary pv-change">' + ((ps || m.portraitAssetId) ? 'Change ' : 'Add ') + (self ? 'my ' : '') + 'profile photo</button>' : '';
+  ov.innerHTML = '<div class="onb-card oot-sheet-card pv-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">PROFILE PHOTO</div><button type="button" class="inv-close pv-close" aria-label="Close">×</button></div>' +
     '<div class="pv-stage"><span class="pv-slot">' + (ps ? '<img class="pv-photo" alt="' + _ootE(m.name) + '" src="' + ps + '">' : initials) + '</span>' +
     '<div class="pv-name">' + _ootE(m.name) + '</div>' + (m.inst ? '<div class="pv-inst">' + _ootE(m.inst) + '</div>' : '') +
-    (!ps && !m.portraitAssetId ? '<div class="onb-muted">No portrait yet: initials show until ' + _ootE(m.name) + ' adds one.</div>' : '') +
-    '<div class="onb-muted pv-why">' + _ootE(why) + '</div></div>' +
+    (!ps && !m.portraitAssetId ? '<div class="onb-muted">No profile photo yet: initials show until ' + (self ? 'you add' : _ootE(m.name) + ' adds') + ' one.</div>' : '') +
+    '<div class="onb-muted pv-why">' + _ootE(why) + '</div></div>' + change +
     '<button type="button" class="onb-secondary pv-done">Close</button></div>';
   var close = function(){ ov.remove(); document.removeEventListener('keydown', onKey, true); };
   var onKey = function(e){ if(e.key === 'Escape'){ e.stopPropagation(); close(); } };
-  ov.onclick = function(e){ if(e.target === ov || (e.target.closest && e.target.closest('.pv-close,.pv-done'))) close(); };
+  ov.onclick = function(e){ if(e.target === ov || (e.target.closest && e.target.closest('.pv-close,.pv-done'))) close(); else if(e.target.closest && e.target.closest('.pv-change')){ close(); _ootOpenMediaEditor('portrait', { memberId: m.id }); } };
   document.addEventListener('keydown', onKey, true);
   document.body.appendChild(ov);
   try { ov.querySelector('.pv-close').focus(); } catch(e){}
@@ -35410,7 +35411,7 @@ function _ootPortraitTapTarget(el, m){
   if(!(_ootIsBandMode() && m && m.id != null && (members || []).some(function(x){ return String(x.id) === String(m.id); }))){
     el.classList.remove('chat-pv-tap'); el.removeAttribute('role'); el.removeAttribute('tabindex'); el.removeAttribute('aria-label'); el.onclick = null; el.onkeydown = null; return;
   }
-  el.classList.add('chat-pv-tap'); el.setAttribute('role', 'button'); el.setAttribute('tabindex', '0'); el.setAttribute('aria-label', 'View ' + m.name + '\'s portrait');
+  el.classList.add('chat-pv-tap'); el.setAttribute('role', 'button'); el.setAttribute('tabindex', '0'); el.setAttribute('aria-label', 'View ' + m.name + '\'s profile photo');
   el.onclick = function(ev){ ev.stopPropagation(); _ootPortraitTap(m.id); };
   el.onkeydown = function(ev){ if(ev.key === 'Enter' || ev.key === ' '){ ev.preventDefault(); ev.stopPropagation(); _ootPortraitTap(m.id); } };
 }
@@ -35423,15 +35424,15 @@ function _ootOpenMediaEditor(slot, opts){
   var curSrc = slot === 'home' ? _ootBrand.homeSrc : (slot === 'logo' ? _ootBrand.logoSrc : '');
   // A portrait is yours (or, for a leader, a sample mate's: no account). Nobody changes another musician's face.
   var forMember = slot === 'portrait' ? ((members || []).find(function(x){ return String(x.id) === String(opts.memberId || ME); }) || { id: ME, name: myName }) : null;
-  if(forMember && String(forMember.id) !== String(ME) && !(forMember.sample && _ootIsBandAdmin())){ toast('Each musician sets their own portrait.', {tone:'info', duration:4500}); return; }
+  if(forMember && String(forMember.id) !== String(ME) && !(forMember.sample && _ootIsBandAdmin())){ toast('Each musician sets their own profile photo.', {tone:'info', duration:4500}); return; }
   _ootMedia = { slot: slot, kind: copy.kind, bandId: _ootBandIdNow(), img: null, memberId: forMember ? String(forMember.id) : null, zoom: 1, cx: 0.5, cy: 0.5, fit: false, shape: 'original', source: null, onSaved: opts.onSaved || null, place: (slot === 'logo' && cur && cur.place) ? Object.assign({}, cur.place) : null,
     aspect: slot === 'home' ? _ootHomeFrameAspect() : (slot === 'portrait' ? 1 : null) };
   var ov = document.getElementById('oot-media');
   if(!ov){ ov = document.createElement('div'); ov.id = 'oot-media'; document.body.appendChild(ov); }
   ov.setAttribute('data-slot', slot);
   var accept = 'image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp';
-  ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">' + copy.title + '</div><button type="button" class="inv-close med-close" aria-label="Close">×</button></div>' +
-    (slot === 'portrait' ? (function(){ var ps = _ootPortraitSrc(forMember); return '<div class="med-portrait-now">' + (ps ? '<img class="med-portrait-cur" alt="' + _ootE(forMember.name) + '\'s current portrait" src="' + ps + '">' : '<span class="med-portrait-cur oot-initials" style="background:' + _ootE(forMember.color || '#4a9eff') + '">' + _ootE(_ootInitials(forMember.name)) + '</span>') + '<span>' + (ps ? 'Current portrait. Choose a new picture to replace it.' : 'No portrait yet: your initials show until you add one.') + '</span></div>'; })() : '') +
+  ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">' + (forMember && String(forMember.id) !== String(ME) ? 'PROFILE PHOTO' : copy.title) + '</div><button type="button" class="inv-close med-close" aria-label="Close">×</button></div>' +
+    (slot === 'portrait' ? (function(){ var ps = _ootPortraitSrc(forMember); return '<div class="med-portrait-now">' + (ps ? '<img class="med-portrait-cur" alt="' + _ootE(forMember.name) + '\'s current profile photo" src="' + ps + '">' : '<span class="med-portrait-cur oot-initials" style="background:' + _ootE(forMember.color || '#4a9eff') + '">' + _ootE(_ootInitials(forMember.name)) + '</span>') + '<span>' + (ps ? 'Current profile photo. Choose a new picture to replace it.' : (String(forMember.id) === String(ME) ? 'No profile photo yet: your initials show until you add one.' : 'No profile photo yet: initials show until one is added.')) + '</span></div>'; })() : '') +
     '<div class="med-where">' + _ootE(slot === 'portrait' && forMember && String(forMember.id) !== String(ME) ? 'Shows next to ' + forMember.name + ' on Mates and in Chat in ' + _ootBandName() + '.' : OOT_MEDIA_WHERE[slot]()) + '</div>' +
     (cur && curSrc ? '<div class="med-current"><img alt="' + (slot === 'logo' ? 'Current band logo' : 'Current band photo') + '" src="' + curSrc + '"><div class="fly-row" style="margin-top:6px"><button type="button" class="onb-secondary med-reframe" style="margin:0;flex:1">' + (slot === 'logo' ? 'Reframe logo' : 'Reframe this photo') + '</button>' + (slot === 'home' ? '<button type="button" class="onb-secondary med-library" style="margin:0;flex:1">Choose from band images</button>' : '') + '</div></div><div class="onb-label med-or">OR ADD A NEW IMAGE</div>' : '') +
     (slot === 'logo' && cur && curSrc ? '<button type="button" class="onb-secondary med-other">Use a different image</button>' : '') +
@@ -35813,7 +35814,7 @@ function _ootMediaSave(){
   })
   .then(function(res){
     ov.remove(); _ootMedia = null;
-    toast(({ home: 'Band photo saved — it\'s on everyone\'s Home', logo: (m.source && m.source.kind === 'asset') ? 'Band logo reframed' : 'Band logo saved', portrait: 'Portrait saved', artwork: 'Artwork saved' })[m.slot], {tone:'success'});
+    toast(({ home: 'Band photo saved — it\'s on everyone\'s Home', logo: (m.source && m.source.kind === 'asset') ? 'Band logo reframed' : 'Band logo saved', portrait: 'Profile photo saved', artwork: 'Artwork saved' })[m.slot], {tone:'success'});
     if(m.onSaved) m.onSaved(res.assetId);
   }, function(err){ btn.disabled = false; _ootMediaUpdateSave(); _ootBandWriteFailed(err, 'image'); });
 }
@@ -36178,7 +36179,7 @@ function _ootFlyerPanel(tab){
     var artHtml = arts.length && F.design !== 'venue-art' && F.design !== 'club' ? '<div class="onb-label">OUT OF TIME POSTER ART</div><div class="onb-muted">The band, logo and tagline are in the art; the gig details go in its panel.</div><div class="med-grid flp-arts">' +
       arts.map(function(a){ var on = F.design === 'band-photo' && F.poster === a.id; return '<button type="button" class="med-asset fly-art' + (on ? ' med-asset-current' : '') + '" data-art="' + _ootE(a.id) + '" aria-pressed="' + on + '" aria-label="' + _ootE(a.name) + (on ? ', on this flyer' : '') + '"><span class="med-thumb" style="background-image:url(\'' + _ootE(a.story.src) + '\')"></span>' + (on ? '<span class="med-badge">This flyer</span>' : '') + '<span class="med-cap">' + _ootE(a.name) + '</span></button>'; }).join('') + '</div>' : '';
     if(F.design === 'type' && arts.length) body += artHtml;
-    if(F.design !== 'type') body = '<div class="med-where">Changes only this flyer. Home, portraits and other flyers keep their pictures.</div>' + artHtml +
+    if(F.design !== 'type') body = '<div class="med-where">Changes only this flyer. Home, profile photos and other flyers keep their pictures.</div>' + artHtml +
       (F.design === 'venue-art' ? venueHtml : '<div class="onb-label">' + (arts.length ? 'OR A BAND PHOTO' : 'BAND PHOTOS') + '</div>') +
       '<div class="med-grid flp-assets"><div class="onb-muted">Loading the band\'s images…</div></div>' +
       _ootBtn('secondary', 'Upload a photo for this flyer', 'fly-upload') +
@@ -48001,7 +48002,7 @@ function toggleBandRosterMenu(ev){
   if(!_ootIsBandMode()) sheet.appendChild(btn('Add Member', 'Create a new band member profile', '+', function(){ if(typeof opM === 'function') opM('mm'); }));
   sheet.appendChild(btn('Share Contacts', 'Send or download members and contacts as a contacts file (.vcf)', '⇧', function(){ if(typeof exportContactsVCF === 'function') exportContactsVCF(); }));
   if(_ootIsBandMode()){
-    sheet.appendChild(btn('My portrait', 'Your photo next to your name on Mates and in Chat', '☺', function(){ _ootOpenMediaEditor('portrait'); }));
+    sheet.appendChild(btn('My profile photo', 'Your picture next to your name on Mates and in Chat', '☺', function(){ _ootOpenMediaEditor('portrait'); }));
     if(_ootIsBandAdmin()){
       sheet.appendChild(btn('Roles', 'Make a bandmate an admin, musician or guest', '★', function(){ _ootOpenRolesSheet(); }));
       sheet.appendChild(btn('Band photo', 'The photo on everyone\'s Home', '▣', function(){ _ootOpenMediaEditor('home'); }));
@@ -48208,6 +48209,8 @@ function rBand() {
     inv.querySelector('.oot-invite-btn').onclick = function(){ _ootOpenInviteSheet(); };
     inv.querySelector('.oot-invite-dismiss').onclick = function(){ try { localStorage.setItem('oot_invite_panel_dismissed:' + _ootBandIdNow(), '1'); } catch(e){} rBand(); toast('Invite anyone later from Mates ⋮ → Invite a musician.', {tone:'info', duration:4500}); };
     el.appendChild(inv);
+  } else if(_ootIsBandMode() && window.OOT_PROFILE_PHOTO){   // PROFILE-PHOTO: no photo yet: a small card (Add photo / Not now)
+    window.OOT_PROFILE_PHOTO.mount(el, { bandMode: true, bandId: _ootBandIdNow(), uid: ME, me: (members || []).find(function(x){ return String(x.id) === String(ME); }), linked: _ootLinkedStandIns(ME), onAdd: function(){ _ootOpenMediaEditor('portrait'); } });
   }
   _ootR968Refresh();
   _ootRosterShown().forEach(function(m, idx){
@@ -48231,7 +48234,7 @@ function rBand() {
       ? '<img src="'+_bandMemberSrc+'" alt="" style="width:100%;height:100%;object-fit:contain;display:block;border-radius:8px;" />'
       : (_ootIsBandMode() ? '<span class="oot-initials" style="background:'+_ootE(m.color || '#4a9eff')+'">'+_ootE(_ootInitials(m.name))+'</span>' : '<span style="font-family:Russo One,sans-serif;font-size:12px;color:#060e1c;">'+m.av+'</span>');
     header.innerHTML =
-      '<button type="button" class="band-member-photo-tap" data-mid="'+m.id+'" title="Tap to enlarge" aria-label="'+(_ootIsBandMode() ? 'View '+m.name+'\'s portrait' : 'Enlarge '+m.name+' image')+'" style="width:38px;height:38px;flex-shrink:0;display:flex;align-items:center;justify-content:center;padding:2px;border-radius:12px;border:1px solid rgba(245,197,24,.24);background:linear-gradient(180deg,rgba(18,34,60,.96),rgba(8,18,37,.96));box-shadow:0 6px 12px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.05);overflow:hidden;cursor:zoom-in;">'+_bandMemberImg+'</button>'+
+      '<button type="button" class="band-member-photo-tap" data-mid="'+m.id+'" title="Tap to enlarge" aria-label="'+(_ootIsBandMode() ? 'View '+m.name+'\'s profile photo' : 'Enlarge '+m.name+' image')+'" style="width:38px;height:38px;flex-shrink:0;display:flex;align-items:center;justify-content:center;padding:2px;border-radius:12px;border:1px solid rgba(245,197,24,.24);background:linear-gradient(180deg,rgba(18,34,60,.96),rgba(8,18,37,.96));box-shadow:0 6px 12px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.05);overflow:hidden;cursor:zoom-in;">'+_bandMemberImg+'</button>'+
       '<div style="flex:1;min-width:0;display:flex;align-items:center;gap:7px;">'+
         '<span style="font-size:15px;font-weight:700;font-family:Russo One,sans-serif;letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;'+nameOnCardStyle(m.color)+'">'+m.name+'</span>'+
         bdayBadge+
@@ -48260,7 +48263,7 @@ function rBand() {
       photoTap.onclick = (function(memId){ return function(ev){
         ev.stopPropagation();
         var mem = members.find(function(x){ return x.id == memId; });
-        // Private bands: the portrait large (your own opens with the picture choices underneath).
+        // Private bands: the profile photo large (on your own, the preview offers Change my profile photo).
         if(mem && _ootIsBandMode()){ _ootPortraitTap(mem.id); return; }
         if(mem) showMemberLightbox(mem);
       }; })(m.id);
@@ -50446,7 +50449,7 @@ var OOT_TUTORIALS = {
       { id: 'invited', title: 'Got an invite? Join your band', file: 'tutorials/join-band', next: 'first5' },
       { id: 'first5', title: 'My first five minutes as a bandmate' },
       { id: 'home-menu', title: 'Home and its ⋮ menu' },
-      // Rich, Dec 8 (TUT-PHOTOS): every place a picture goes in — band logo and photo (Home ⋮), my portrait (Mates ⋮), flyer photos.
+      // Rich, Dec 8 (TUT-PHOTOS): every place a picture goes in — band logo and photo (Home ⋮), my profile photo (Mates ⋮), flyer photos.
       { id: 'photos', title: 'Adding photos and images', file: 'tutorials/photos-images' }
     ] },
     { id: 'songs', title: 'Songs & setlists', lessons: [
@@ -51049,7 +51052,7 @@ function _ootFillPracticeBand(){
     appConfirm({ title: 'Use a practice band', message: 'Practice content only goes into a band whose name includes "Practice" (for example "Fictional Fridays Practice"), so ' + name + ' stays as it is.\nCreate one from the band bar → Bands → Start a new band.', okLabel: 'OK', cancelLabel: 'CLOSE', destructive: false });
     return;
   }
-  appConfirm({ title: 'Fill ' + name + '?', message: 'Adds fictional practice content you can test with: about 30 well-known songs (album art, YouTube and lyrics links), two setlists, three sample mates (no accounts), a few band-chat messages, and sample artwork drawn for this app — a transparent logo, a wide group photo, a venue photo with its venue, two flyer backgrounds and a portrait for each sample mate.\nOnly what\'s missing is added: images you replaced or reframed stay as they are.', okLabel: 'FILL PRACTICE BAND', destructive: false }).then(function(ok){
+  appConfirm({ title: 'Fill ' + name + '?', message: 'Adds fictional practice content you can test with: about 30 well-known songs (album art, YouTube and lyrics links), two setlists, three sample mates (no accounts), a few band-chat messages, and sample artwork drawn for this app — a transparent logo, a wide group photo, a venue photo with its venue, two flyer backgrounds and a profile photo for each sample mate.\nOnly what\'s missing is added: images you replaced or reframed stay as they are.', okLabel: 'FILL PRACTICE BAND', destructive: false }).then(function(ok){
     if(!ok) return;
     var t0 = Date.now(), added = { songs: 0, setlists: 0, mates: 0, chat: 0 };
     var writes = [];
@@ -51096,7 +51099,7 @@ function _ootFillPracticeBand(){
     Promise.all(writes.map(function(w){ return Promise.resolve(w).catch(function(){ return false; }); })).then(function(){
       return _ootPracticeArt().catch(function(e){ console.warn('[practice art]', e); return { images: 0, portraits: 0, failed: true }; });
     }).then(function(art){
-      var bits = [added.songs + ' songs', added.setlists + ' setlists', added.mates + ' sample mates', added.chat + ' chat messages', art.images + ' images', art.portraits + ' portraits'];
+      var bits = [added.songs + ' songs', added.setlists + ' setlists', added.mates + ' sample mates', added.chat + ' chat messages', art.images + ' images', art.portraits + ' profile photos'];
       toast('Practice band filled — ' + bits.join(', ') + (art.failed ? '. Some artwork couldn\'t be saved — run Fill practice band again.' : ''), {tone: art.failed ? 'error' : 'success', duration:7000});
     });
   });
