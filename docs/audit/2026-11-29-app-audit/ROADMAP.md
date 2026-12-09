@@ -1227,6 +1227,34 @@ Built on `claude/peaceful-maxwell-hw7kjr`. Local emulators, fictional people. De
   - it opened with sign-up rather than the Bands screen;
   - it had no voice option.
 
+### 27a. Tutorial library rebuild (Dec 9)
+
+Three evaluators (a musician, a bandleader and an instructional designer) reviewed all 17 lessons. The rebuild replaces the collection order above.
+- **Menu:**
+  - the overview, then **Start here**, **Gigs & rehearsals**, **Songs & setlists**, **Chat, flyers & sharing** and **Running the band**: 25 lessons;
+  - **Bring your band over from the original app** is listed only for a band with musicians from the original app.
+  - The list is `OOT_TUTORIALS` in `js/oot-help.js`.
+  - The lesson-by-lesson scripts are in the tutorial-review notes (SCRIPTS.md).
+- **Player (done Dec 9):**
+  - Captions show in a strip under the video, with a CC button.
+  - The end of a lesson offers Next, Replay and All tutorials.
+  - Every row shows who the lesson is for and its length.
+  - Every lesson has a cache rev and a poster.
+  - Start here is open the first time someone opens Help.
+- **Template 2 for every re-recording** (`tutorial-kit.mjs`, `lesson(slug, { v2: true })`):
+  - 824×1780 at 30 fps; the phone screen only, under a whose-phone badge;
+  - no burned-in captions; no cards (tips are said over the live screen);
+  - a gold ring with a 30 % dim, and auto-zoom on targets under 32 px;
+  - the clock fixed at Thursday 6:20 PM;
+  - the five-person Harbor Street Band;
+  - at most 15 words a line, with banned words checked.
+  - It supersedes the pilot's "captions in a band under the phone" rule above.
+  - The chat lesson is the first recorder moved to it.
+- **Order:**
+  - Wave 1: the overview and lessons 1–3, 6, 7 and 8, once the Cancel gig, songs and Pay tracks have merged.
+  - Wave 2: the rest.
+  - After each recording: `node tools/tutorials/posters.mjs`, copy its `len`/`rev` into `js/oot-help.js`, and set `burned: false`.
+
 ## 28. Rich's Galaxy test of 33e88ad (2026-12-04)
 
 - **Agenda:** a compact Upcoming ▾ selector and a round funnel with a dot. Ready to confirm now sits on the proposal itself, flagged by a dot on Calendar ⋮.
