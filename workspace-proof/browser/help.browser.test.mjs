@@ -1,27 +1,39 @@
-// Browser story HELP1 (VID-1): a musician finds the tutorials. Home ⋮ → Help & tutorials lists Watch the overview
-// first, then the lessons in Rich's order (ones not recorded yet say Coming soon and can't be opened); a lesson plays
-// in the app with English captions on; ‹ Tutorials, ✕, phone Back and video completion return to the list.
-// ✕ on the list closes Help.
+// Browser story HELP1 (VID-1, tutorial track): a bandleader finds the tutorials. Home ⋮ → Help & tutorials lists Watch
+// the overview first (title, a benefit line, Everyone · 2:25), then the plan's topics; the first time, Start here is
+// open. Every row says who the lesson is for and how long it is. The overview plays with its captions in a strip under
+// the video (a CC button turns them off); a lesson with captions in its picture has no strip and its CC is off. The
+// browser never draws the captions itself. At the end of a lesson an end panel offers Next (in the list's order),
+// Replay and All tutorials. The playing lesson fits one phone screen (TUT-FIT). ‹ Tutorials, ✕ and phone Back return to
+// the list. The original-app lesson is listed only once the band has musicians from the original app.
 //
-// Shortcuts: the account and band are made through the app's own sign-up in the emulator; the clip's playback is
-// read from the <video> element (currentTime, its captions track's cues) through page.evaluate.
-// The test server does not support byte ranges, so use a seekable copy of the same clip to reach its actual end.
-// page.goBack() acts as the phone's Back.
+// Shortcuts a customer can't take (named, per CLAUDE.md):
+//   - the account and band are made through the app's own sign-up in the emulator;
+//   - playback is started muted and read from the <video> element (currentTime, its track's mode and cues) through
+//     page.evaluate; a phone plays it with a tap on ▶;
+//   - the end of a lesson is reached by seeking the <video> element through page.evaluate, on a seekable copy of the same
+//     clip (the test server does not answer byte ranges); a person watches to the end;
+//   - the band "moving from the original app" gets Ed's roster entry as the copy from the original app leaves it,
+//     written straight to the emulator (seed), then the page is reloaded;
+//   - page.goBack() acts as the phone's Back; the planned-lessons preview flag and sessionStorage are set through
+//     page.evaluate for the last part only.
+// OOT_HELP_SHOTS=<dir> also saves the Help list, the playing overview at 390×844 and the end panel there.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
-import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
+import { startTestAppServer } from './test-app-server.mjs';
+import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, seed, listDocs } from './emulator-helpers.mjs';
 import { configureHarness } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
+const H = require('../../js/oot-help.js');
 let testEnv, server, browser;
 const J = journeys(() => server);
 const CTX = { viewport: { width: 412, height: 915 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true };
+const SHOTS = process.env.OOT_HELP_SHOTS || '';
 
 before(async () => {
   if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
@@ -36,164 +48,176 @@ after(async () => {
   if (testEnv) await testEnv.cleanup();
 });
 
-test('HELP1 Help & tutorials: playable lessons with captions, return to the list on close, finish and phone Back', async () => {
+const openHelp = async (page) => {
+  await page.click('#home-menu-btn');
+  await page.locator('#home-menu-popup button', { hasText: 'Help & tutorials' }).click();
+  await page.waitForSelector('#oot-help .hlp-overview');
+};
+const rows = (page, sel) => page.$$eval(sel, (bs) => bs.map((b) => [b.querySelector('b').textContent, b.querySelector('.hlp-aud').textContent, (b.querySelector('.hlp-len') || {}).textContent || '']));
+const topicsOf = (page) => page.$$eval('#oot-help .hlp-topic', (ts) => ts.map((t) => [t.querySelector('.hlp-ttl').textContent, t.querySelector('.hlp-tbtn').getAttribute('aria-expanded'), t.querySelector('.hlp-panel').hidden]));
+const ready = (page, min) => page.waitForFunction((m) => { const v = document.querySelector('#oot-help video'); return v && v.readyState >= 1 && v.duration > m; }, min, { timeout: 15000 });
+const playMuted = (page) => page.evaluate(() => { const v = document.querySelector('#oot-help video'); v.muted = true; return v.play().catch(() => {}); });   // SHORTCUT
+/** SHORTCUT: to the last moment of the clip, on a seekable copy (the test server has no byte ranges). */
+const seekToEnd = (page) => page.evaluate(async () => {
+  const v = document.querySelector('#oot-help video');
+  const file = await fetch(v.currentSrc);
+  if (!file.ok) throw new Error('Could not fetch the lesson for the end-of-video check');
+  const clip = URL.createObjectURL(await file.blob());
+  await new Promise((resolve, reject) => { v.addEventListener('loadedmetadata', resolve, { once: true }); v.addEventListener('error', () => reject(v.error), { once: true }); v.src = clip; });
+  v.muted = true; v.currentTime = v.duration - 0.35;
+  await v.play();
+});
+const fitAt = (page) => page.evaluate(() => {
+  const q = (s) => document.querySelector('#oot-help ' + s);
+  const c = q('.hlp-card'), r = c.getBoundingClientRect(), cap = q('.hlp-cap'), tx = q('.hlp-cap>span'), end = q('.hlp-end');
+  const lh = parseFloat(getComputedStyle(tx).lineHeight) || parseFloat(getComputedStyle(tx).fontSize) * 1.3;
+  return { top: r.top, bottom: r.bottom, vh: innerHeight, scroll: c.scrollHeight - c.clientHeight, video: q('video').getBoundingClientRect().height,
+    cap: cap.hidden ? null : { bottom: cap.getBoundingClientRect().bottom, lines: tx.textContent ? Math.round(tx.offsetHeight / lh) : 0, font: parseFloat(getComputedStyle(tx).fontSize), text: tx.textContent },
+    end: end.hidden ? null : { bottom: end.getBoundingClientRect().bottom, scroll: end.scrollHeight - end.clientHeight } };
+});
+
+test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here open the first time, the caption strip, the end panel, fits a phone', { timeout: 240000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const s = await J.phone('HELP1', [], null, CTX);
   const page = s.page;
   await J.startBand(s, 'Pat Rivera', 'pat@example.test', 'Harbor Street Band');
   await J.openTab(page, 'home', '#home-menu-btn');
-  await page.click('#home-menu-btn');
-  await page.locator('#home-menu-popup button', { hasText: 'Help & tutorials' }).click();
-  await page.waitForSelector('#oot-help .hlp-overview');
-  assert.equal(await page.locator('#oot-help .hlp-list .hlp-item').first().locator('b').innerText(), 'Watch the overview', 'the overview comes first');
-  // Topics: only those with a playable lesson, each closed at first, announced as closed.
-  const topics = await page.$$eval('#oot-help .hlp-topic', (ts) => ts.map((t) => ({ t: t.querySelector('.hlp-ttl').textContent, exp: t.querySelector('.hlp-tbtn').getAttribute('aria-expanded'), hidden: t.querySelector('.hlp-panel').hidden })));
-  // The overview leads; both setup lessons are full cards and aren't repeated inside Start here.
-  const top = await page.$$eval('#oot-help .hlp-list > .hlp-item', (bs) => bs.map((b) => b.querySelector('b').textContent));
-  assert.deepEqual(top, ['Watch the overview', 'Create your band & invite your musicians', 'Got an invite? Join your band']);
-  const styles = await page.evaluate(() => {
-    const read = q => [...document.querySelectorAll(q)].map(el => {
-      const s = getComputedStyle(el);
-      return [s.backgroundColor, s.backgroundImage, s.borderRadius, el.offsetHeight];
-    });
-    const old = document.body.classList.contains('light');
-    const result = [false, true].map(light => {
-      document.body.classList.toggle('light', light);
-      return { setup: read('#oot-help .hlp-setup'), overview: read('#oot-help .hlp-overview')[0] };
-    });
-    document.body.classList.toggle('light', old);
-    return result;
-  });
-  for (const { setup, overview } of styles) {
-    assert.equal(setup.length, 2);
-    assert.deepEqual(setup[0], setup[1], 'create and join use matching cards');
-    assert.notEqual(overview[1], setup[0][1], 'the overview has its own prominent treatment');
-    assert.ok(overview[3] > setup[0][3], 'the overview is visually larger');
-  }
-  assert.deepEqual(topics, [{ t: 'Start here', exp: 'false', hidden: true }, { t: 'Songs & setlists', exp: 'false', hidden: true }, { t: 'Gigs, rehearsals & calendars', exp: 'false', hidden: true }, { t: 'Chat, flyers & sharing', exp: 'false', hidden: true }, { t: 'Members, contacts & pay', exp: 'false', hidden: true }], 'a topic is listed only once it has a playable lesson of its own, closed at first');
-  // Every listed lesson plays (its video and captions are in the build); unrecorded lessons aren't listed.
-  const plan = await page.evaluate(() => [OOT_TUTORIALS.overview].concat(...OOT_TUTORIALS.topics.map((t) => t.lessons)));
-  const listed = await page.$$eval('#oot-help .hlp-item', (bs) => bs.map((b) => ({ t: b.querySelector('b').textContent, ready: !b.disabled })));
-  for (const l of plan) {
-    const row = listed.find((x) => x.t === l.title);
-    if (l.file) { for (const ext of ['.mp4', '.vtt']) assert.ok(fs.existsSync(path.join(REPO_ROOT, l.file + ext)), l.file + ext + ' is in the build'); assert.ok(row && row.ready, l.title + ' is listed and plays'); }
-    else assert.ok(!row, l.title + ' (not recorded) is not listed');
-  }
-  await page.click('#oot-help .hlp-overview');
-  await page.waitForFunction(() => {
-    const v = document.querySelector('#oot-help video');
-    return v && v.readyState >= 1 && v.duration >= 130 && v.duration < 180 && v.textTracks[0]?.cues?.length;
-  }, null, { timeout: 15000 });
-  assert.match(await page.evaluate(() => Array.from(document.querySelector('#oot-help video').textTracks[0].cues)
-    .slice(0, 4).map(c => c.text).join(' ').replace(/\s+/g, ' ')), /Where.s the setlist\? Who can make rehearsal\?/);
-  // TUT-FIT (Rich, Dec 9): the playing lesson fits one phone screen with nothing to scroll, Galaxy, iPhone and a short phone.
+  await openHelp(page);
+
+  // ── The list: the overview leads with a benefit line; the plan's topics; the first time, Start here is open. ──
+  const ov = page.locator('#oot-help .hlp-overview');
+  assert.equal(await ov.locator('b').innerText(), 'Watch the overview');
+  assert.equal(await ov.locator('small').first().innerText(), 'One app for the whole band: plan it once, everyone knows what\'s next.');
+  assert.deepEqual(await rows(page, '#oot-help .hlp-overview'), [['Watch the overview', 'Everyone', '2:25']]);
+  assert.deepEqual(await topicsOf(page), [['Start here', 'true', false], ['Gigs & rehearsals', 'false', true], ['Songs & setlists', 'false', true], ['Chat, flyers & sharing', 'false', true], ['Running the band', 'false', true]],
+    'the plan\'s topics, Start here open the first time; no original-app topic for a new band');
+  // Every row: who it is for and how long. Only lessons with a video are listed.
+  assert.deepEqual(await rows(page, '#hlp-p-start .hlp-item'), [['Create your band & invite your musicians', 'Bandleader', '1:46'], ['Got an invite? Join your band', 'Everyone', '1:12']]);
+  const want = {};
+  for (const tp of H.TUTORIALS.topics.filter((t) => !t.migrating)) want[tp.id] = tp.lessons.filter((l) => l.file).map((l) => [l.title, H.AUD[l.aud], l.len]);
+  for (const id of Object.keys(want)) assert.deepEqual(await rows(page, `#hlp-p-${id} .hlp-item`), want[id], id + ': every recorded lesson, with who and how long');
+  assert.deepEqual(want.gigs.map((r) => r[0]), ['It\'s gig day: what do I open?', 'Book or change a gig', 'Find a rehearsal date everyone can make', 'Share a rehearsal or save it to your calendar']);
+  assert.equal(await page.locator('#oot-help .hlp-item[disabled]').count(), 0, 'lessons not recorded yet are not listed');
+  if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(300); await page.screenshot({ path: path.join(SHOTS, 'help-list-390x844.png') }); await page.setViewportSize(CTX.viewport); }
+
+  // ── The overview: its title (not its subtitle), a poster, and its captions in the strip, never drawn by the browser. ──
+  await ov.click();
+  await page.waitForSelector('#oot-help .hlp-player:not([hidden]) video');
+  assert.equal(await page.innerText('#oot-help .hlp-ptitle'), 'Watch the overview');
+  const media = await page.evaluate(() => { const v = document.querySelector('#oot-help video'), t = v.querySelector('track'); return { poster: v.getAttribute('poster'), src: v.querySelector('source').getAttribute('src'), def: t.hasAttribute('default'), vtt: t.getAttribute('src') }; });
+  assert.deepEqual(media, { poster: 'tutorials/posters/overview.jpg?v=cec11282', src: 'tutorials/overview.mp4?v=cec11282', def: false, vtt: 'tutorials/overview.vtt?v=cec11282' });
+  assert.equal((await page.request.get(server.origin + '/' + media.poster)).status(), 200, 'the poster is served');
+  await ready(page, 130);
+  await playMuted(page);
+  await page.waitForFunction(() => /Where.s the setlist\?/.test(document.querySelector('#oot-help .hlp-cap>span').textContent), null, { timeout: 15000 });
+  const cc = page.locator('#oot-help .hlp-cc');
+  assert.deepEqual([await cc.getAttribute('aria-pressed'), await cc.isDisabled()], ['true', false], 'captions on by default');
+  assert.equal(await page.evaluate(() => document.querySelector('#oot-help video').textTracks[0].mode), 'hidden', 'the browser does not draw the captions a second time');
+  // TUT-FIT (Rich, Dec 9): the playing lesson fits one phone screen with nothing to scroll; the strip is on screen, two lines at most.
   const vp0 = page.viewportSize();
   for (const [w, h] of [[360, 780], [390, 844], [375, 667]]) {
-    await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(250);
-    const fit = await page.evaluate(() => { const c = document.querySelector('#oot-help .hlp-card'), v = document.querySelector('#oot-help video'), r = c.getBoundingClientRect(), n = document.querySelector('#oot-help .hlp-next'); return { top: r.top, bottom: r.bottom, vh: innerHeight, scroll: c.scrollHeight - c.clientHeight, video: v.getBoundingClientRect().height, next: n.hidden ? 0 : n.getBoundingClientRect().bottom }; });
-    assert.ok(fit.top >= 0 && fit.bottom <= fit.vh && fit.scroll <= 1 && fit.next <= fit.vh, `${w}×${h}: the lesson fits the screen ${JSON.stringify(fit)}`);
+    await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(300);
+    const fit = await fitAt(page);
+    assert.ok(fit.top >= 0 && fit.bottom <= fit.vh && fit.scroll <= 1, `${w}×${h}: the lesson fits the screen ${JSON.stringify(fit)}`);
     assert.ok(fit.video >= h * 0.5, `${w}×${h}: the video gets most of the screen (${fit.video}px)`);
+    assert.ok(fit.cap && fit.cap.bottom <= fit.bottom && fit.cap.lines >= 1 && fit.cap.lines <= 2 && fit.cap.font >= 14, `${w}×${h}: the caption strip shows the cue in two lines at most ${JSON.stringify(fit.cap)}`);
+    if (SHOTS && w === 390) await page.screenshot({ path: path.join(SHOTS, 'help-overview-playing-390x844.png') });
   }
   await page.setViewportSize(vp0);
+  // CC off: no strip and a bigger video; the choice is remembered on this phone; CC on again.
+  const before = (await fitAt(page)).video;
+  await cc.click();
+  assert.equal(await cc.getAttribute('aria-pressed'), 'false');
+  assert.equal(await page.isVisible('#oot-help .hlp-cap'), false, 'CC off hides the strip');
+  assert.ok((await fitAt(page)).video > before, 'the video takes the strip\'s room');
+  await cc.click();
+  assert.equal(await page.isVisible('#oot-help .hlp-cap'), true);
   await page.click('#oot-help .hlp-back');
+  await page.waitForSelector('#oot-help .hlp-list:not([hidden])');
 
-  // The approved lesson plays here with captions showing.
-  await page.locator('#oot-help .hlp-lead').click();
+  // ── A lesson with captions in its picture: no strip, CC shows off; the track is still not drawn. ──
+  await page.locator('#hlp-p-start .hlp-item', { hasText: 'Create your band & invite your musicians' }).click();
   await page.waitForSelector('#oot-help .hlp-player:not([hidden]) video');
   assert.equal(await page.innerText('#oot-help .hlp-ptitle'), 'Create your band & invite your musicians');
-  await page.waitForFunction(() => { const v = document.querySelector('#oot-help video'); return v && v.readyState >= 1 && v.duration > 60; }, null, { timeout: 15000 });
-  await page.evaluate(() => { const v = document.querySelector('#oot-help video'); v.muted = true; return v.play().catch(() => {}); });
+  await ready(page, 60);
+  await playMuted(page);
   await page.waitForFunction(() => document.querySelector('#oot-help video').currentTime > 1, null, { timeout: 15000 });
   const tr = await page.evaluate(() => { const t = document.querySelector('#oot-help video').textTracks[0]; return { kind: t.kind, lang: t.language, mode: t.mode, cues: t.cues ? t.cues.length : 0, first: t.cues && t.cues.length ? t.cues[0].text : '' }; });
-  assert.deepEqual([tr.kind, tr.lang, tr.mode], ['captions', 'en', 'showing'], 'captions on by default');
+  assert.deepEqual([tr.kind, tr.lang, tr.mode], ['captions', 'en', 'hidden'], 'the lesson\'s own captions are in the picture; the browser adds none');
   assert.ok(tr.cues >= 10, 'the captions loaded: ' + tr.cues + ' cues');
   assert.match(tr.first, /Before you start, have your band's name ready/);
-
+  assert.deepEqual([await cc.getAttribute('aria-pressed'), await cc.isDisabled(), await page.isVisible('#oot-help .hlp-cap')], ['false', true, false], 'no strip for burned-in captions; CC shows off');
   // The player's ✕ returns to the list and unloads the clip.
   await page.click('#oot-help .hlp-close');
   await page.waitForSelector('#oot-help .hlp-list:not([hidden])');
   assert.equal(await page.locator('#oot-help video source').count(), 0, 'the player close unloads the clip without exiting tutorials');
-  // Got an invite? Join your band › plays the musicians' lesson, with its own captions.
-  await page.click('#oot-help .hlp-join');
-  await page.waitForSelector('#oot-help .hlp-player:not([hidden]) video');
-  assert.equal(await page.innerText('#oot-help .hlp-ptitle'), 'Got an invite? Join your band');
-  await page.waitForFunction(() => { const v = document.querySelector('#oot-help video'); return v && v.readyState >= 1 && v.duration > 30; }, null, { timeout: 15000 });
-  await page.evaluate(() => { const v = document.querySelector('#oot-help video'); v.muted = true; return v.play().catch(() => {}); });
-  await page.waitForFunction(() => { const t = document.querySelector('#oot-help video').textTracks[0]; return t && t.cues && t.cues.length > 0; }, null, { timeout: 15000 });
-  assert.match(await page.evaluate(() => document.querySelector('#oot-help video').textTracks[0].cues[0].text), /Here's Ed's phone/);
-  await page.click('#oot-help .hlp-back');
+
+  // ── The end of a lesson: Next (the list's order), Replay, All tutorials. ──
+  await page.locator('#oot-help .hlp-topic[data-t="gigs"] .hlp-tbtn').click();
+  assert.deepEqual(await topicsOf(page).then((t) => t.filter((x) => x[1] === 'true').map((x) => x[0])), ['Gigs & rehearsals'], 'one topic open at a time');
+  await page.locator('#hlp-p-gigs [data-l="gig-day"]').click();
+  await ready(page, 30);
+  await seekToEnd(page);
+  await page.waitForSelector('#oot-help .hlp-end:not([hidden])', { timeout: 15000 });
+  assert.deepEqual(await page.$$eval('#oot-help .hlp-end button', (bs) => bs.map((b) => b.innerText.replace(/\s+/g, ' ').trim())), ['▶ Next: Book or change a gig Bandleader · 1:13', '↺ Replay', '‹ All tutorials']);
+  assert.equal(await page.evaluate(() => document.activeElement.className), 'hlp-end-next', 'Next has the focus');
+  for (const [w, h] of [[360, 780], [390, 844], [375, 667]]) {
+    await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(250);
+    const fit = await fitAt(page);
+    assert.ok(fit.end && fit.end.bottom <= fit.vh && fit.end.scroll <= 1 && fit.scroll <= 1, `${w}×${h}: the end panel fits ${JSON.stringify(fit)}`);
+    if (SHOTS && w === 390) await page.screenshot({ path: path.join(SHOTS, 'help-end-panel-390x844.png') });
+  }
+  await page.setViewportSize(vp0);
+  await page.click('#oot-help .hlp-end-replay');
+  assert.equal(await page.isVisible('#oot-help .hlp-end'), false, 'Replay hides the panel');
+  await page.waitForFunction(() => { const v = document.querySelector('#oot-help video'); return v.currentTime < 5 && !v.paused; }, null, { timeout: 10000 });
+  await seekToEnd(page);
+  await page.waitForSelector('#oot-help .hlp-end:not([hidden])', { timeout: 15000 });
+  await page.click('#oot-help .hlp-end-next');
+  await page.waitForFunction(() => document.querySelector('#oot-help .hlp-ptitle').textContent === 'Book or change a gig');
+  assert.equal(await page.isVisible('#oot-help .hlp-end'), false);
+  await ready(page, 60);
+  assert.match(await page.evaluate(() => document.querySelector('#oot-help video').currentSrc), /tutorials\/book-gig\.mp4\?v=452f641f$/, 'Next plays the next lesson\'s file');
+  await seekToEnd(page);
+  await page.waitForSelector('#oot-help .hlp-end:not([hidden])', { timeout: 15000 });
+  await page.click('#oot-help .hlp-end-list');
   await page.waitForSelector('#oot-help .hlp-list:not([hidden])');
-  // Songs & setlists → its recorded lessons; Find the right recording and lyrics plays with its own captions.
-  await page.locator('#oot-help .hlp-topic', { hasText: 'Songs & setlists' }).locator('.hlp-tbtn').click();
-  assert.deepEqual(await page.$$eval('#oot-help .hlp-panel:not([hidden]) .hlp-item b', (bs) => bs.map((b) => b.textContent)), ['Propose a song', 'Find the right recording and lyrics', 'Build a timed setlist', 'Share your setlist'], 'only the recorded lessons are listed');
-  await page.locator('#oot-help .hlp-panel:not([hidden]) .hlp-item', { hasText: 'Find the right recording and lyrics' }).click();
+  assert.equal(await page.locator('#hlp-t-gigs').getAttribute('aria-expanded'), 'true', 'All tutorials keeps the topic open');
+
+  // ── Phone Back from a lesson returns to the list; ✕ closes Help. ──
+  await page.locator('#hlp-p-gigs [data-l="propose-rehearsal"]').click();
   await page.waitForSelector('#oot-help .hlp-player:not([hidden]) video');
-  assert.equal(await page.innerText('#oot-help .hlp-ptitle'), 'Find the right recording and lyrics');
-  await page.waitForFunction(() => { const v = document.querySelector('#oot-help video'); return v && v.readyState >= 1 && v.duration > 60; }, null, { timeout: 15000 });
-  await page.evaluate(() => { const v = document.querySelector('#oot-help video'); v.muted = true; return v.play().catch(() => {}); });
-  await page.waitForFunction(() => { const t = document.querySelector('#oot-help video').textTracks[0]; return t && t.cues && t.cues.length > 0; }, null, { timeout: 15000 });
-  assert.match(await page.evaluate(() => document.querySelector('#oot-help video').textTracks[0].cues[0].text), /Adding a song\? Let the app find the details/);
-  await page.evaluate(async () => {
-    const v = document.querySelector('#oot-help video');
-    const file = await fetch(v.currentSrc);
-    if (!file.ok) throw new Error('Could not fetch tutorial for the end-of-video check');
-    const clip = URL.createObjectURL(await file.blob());
-    v.addEventListener('ended', () => URL.revokeObjectURL(clip), { once: true });
-    await new Promise((resolve, reject) => {
-      v.addEventListener('loadedmetadata', resolve, { once: true });
-      v.addEventListener('error', () => reject(v.error), { once: true });
-      v.src = clip;
-    });
-    v.currentTime = v.duration - 0.35;
-    await v.play();
-  });
-  await page.waitForSelector('#oot-help .hlp-list:not([hidden])');
-  assert.equal(await page.locator('#hlp-t-songs').getAttribute('aria-expanded'), 'true', 'finishing a video keeps the topic open');
-  await page.locator('#hlp-p-songs [data-l="build-setlist"]').click();
-  await page.waitForSelector('#oot-help .hlp-player:not([hidden]) video');
-  assert.equal(await page.innerText('#oot-help .hlp-ptitle'), 'Build a timed setlist');
   await page.goBack({ waitUntil: 'commit', timeout: 10000 });
   await page.waitForSelector('#oot-help .hlp-list:not([hidden])');
-  assert.equal(await page.locator('#hlp-t-songs').getAttribute('aria-expanded'), 'true', 'phone Back keeps the topic open');
-  // Gigs, rehearsals & calendars → Book or change a gig, Find a rehearsal date everyone can make, It's gig day.
-  await page.locator('#oot-help .hlp-topic', { hasText: 'Gigs, rehearsals & calendars' }).locator('.hlp-tbtn').click();
-  assert.deepEqual(await page.$$eval('#oot-help .hlp-panel:not([hidden]) .hlp-item b', (bs) => bs.map((b) => b.textContent)), ['Book or change a gig', 'Find a rehearsal date everyone can make', 'Share a rehearsal or save it to your calendar', 'It\'s gig day — what do I open?']);
-  await page.locator('#oot-help .hlp-panel:not([hidden]) .hlp-item', { hasText: 'Share a rehearsal or save it to your calendar' }).click();
-  await page.waitForFunction(() => {
-    const v = document.querySelector('#oot-help video');
-    const captions = v && v.textTracks[0];
-    return v && v.readyState >= 1 && v.duration > 0 && captions && captions.cues && captions.cues.length > 0;
-  }, null, { timeout: 15000 });
-  assert.match(await page.evaluate(() => document.querySelector('#oot-help video').textTracks[0].cues[0].text), /tap the date of your rehearsal/);
-  await page.click('#oot-help .hlp-back');
-  // Chat, flyers & sharing → Band chat and direct messages, Make and share a gig flyer.
-  await page.locator('#oot-help .hlp-topic', { hasText: 'Gigs, rehearsals & calendars' }).locator('.hlp-tbtn').click();
-  await page.locator('#oot-help .hlp-topic', { hasText: 'Chat, flyers & sharing' }).locator('.hlp-tbtn').click();
-  assert.deepEqual(await page.$$eval('#oot-help .hlp-panel:not([hidden]) .hlp-item b', (bs) => bs.map((b) => b.textContent)), ['Band chat and direct messages', 'Make and share a gig flyer']);
-  // Members, contacts & pay → Members, invitations and roles; Gig pay and band contacts.
-  await page.locator('#oot-help .hlp-topic', { hasText: 'Members, contacts & pay' }).locator('.hlp-tbtn').click();
-  assert.deepEqual(await page.$$eval('#oot-help .hlp-panel:not([hidden]) .hlp-item b', (bs) => bs.map((b) => b.textContent)), ['Members, invitations and roles', 'Gig pay and band contacts']);
+  assert.equal(await page.locator('#hlp-t-gigs').getAttribute('aria-expanded'), 'true', 'phone Back keeps the topic open');
+  // Not the first time any more: Help opens as it was left (here, every topic closed), not on Start here.
+  await page.locator('#hlp-t-gigs').click();
+  await page.click('#oot-help .hlp-close');
+  await page.waitForSelector('#oot-help', { state: 'detached' });
+  await openHelp(page);
+  assert.deepEqual((await topicsOf(page)).map((t) => t[1]), ['false', 'false', 'false', 'false', 'false'], 'Start here opens by itself only the first time');
+  await page.click('#oot-help .hlp-close');
+
+  // ── A band moving from the original app sees one more topic (SHORTCUT: Ed's roster entry is seeded). ──
+  const band = Object.keys(await listDocs(testEnv, 'bands'))[0];
+  await seed(testEnv, [[`bands/${band}/members/r968-2`, { name: 'Ed Brooks', inst: 'Bass', status: 'active', sample: true, r968Id: 2 }]]);   // SEEDED
+  await page.reload(); await J.openTab(page, 'home', '#home-menu-btn');
+  await page.waitForFunction(() => typeof _ootR968Roster === 'function' && _ootR968Roster().length > 0, null, { timeout: 15000 });
+  await openHelp(page);
+  assert.deepEqual((await topicsOf(page)).map((t) => t[0]).pop(), 'Moving from the original app');
+  await page.locator('#hlp-t-moving').click();
+  assert.deepEqual(await rows(page, '#hlp-p-moving .hlp-item'), [['Bring your band over from the original app', 'Bandleader', '2:13']]);
   await page.click('#oot-help .hlp-close');
   await page.waitForSelector('#oot-help', { state: 'detached' });
 
-  // The development preview (SHORTCUT: the preview flag set with page.evaluate) lists the planned lessons too, so the
-  // topics can be checked before they have videos: five, closed at first, one open at a time, announced to screen readers.
+  // ── The development preview (SHORTCUT: the preview flag and a cleared sessionStorage, set with page.evaluate) lists
+  //    the planned lessons too, marked as such, so the plan's whole menu can be checked before it has videos. ──
   await page.evaluate(() => { window.OOT_HELP_SHOW_PLANNED = true; try { sessionStorage.removeItem('oot_help_place'); } catch (e) {} });
-  await page.click('#home-menu-btn');
-  await page.locator('#home-menu-popup button', { hasText: 'Help & tutorials' }).click();
-  await page.waitForSelector('#oot-help .hlp-topic');
-  assert.deepEqual(await page.$$eval('#oot-help .hlp-list > .hlp-item b', (els) => els.map((e) => e.textContent)), ['Watch the overview', 'Create your band & invite your musicians', 'Got an invite? Join your band']);
-  const ttl = await page.$$eval('#oot-help .hlp-topic', (ts) => ts.map((t) => [t.querySelector('.hlp-ttl').textContent, t.querySelector('.hlp-tbtn').getAttribute('aria-expanded')]));
-  assert.deepEqual(ttl, [['Start here', 'false'], ['Songs & setlists', 'false'], ['Gigs, rehearsals & calendars', 'false'], ['Chat, flyers & sharing', 'false'], ['Members, contacts & pay', 'false']]);
-  const t = (name) => page.locator('#oot-help .hlp-topic', { hasText: name }).locator('.hlp-tbtn');
-  await t('Songs & setlists').click();
-  assert.equal(await t('Songs & setlists').getAttribute('aria-expanded'), 'true');
-  assert.deepEqual(await page.$$eval('#oot-help .hlp-panel:not([hidden]) .hlp-item b', (bs) => bs.map((b) => b.textContent)), ['Propose a song', 'Find the right recording and lyrics', 'Manage the song library', 'Build a timed setlist', 'Share your setlist']);
-  await t('Gigs, rehearsals & calendars').click();
-  assert.equal(await t('Songs & setlists').getAttribute('aria-expanded'), 'false', 'one topic open at a time');
-  assert.equal(await page.locator('#oot-help .hlp-panel:not([hidden])').count(), 1);
-  await t('Gigs, rehearsals & calendars').click();
-  assert.equal(await page.locator('#oot-help .hlp-panel:not([hidden])').count(), 0, 'tapping the open topic closes it');
+  await openHelp(page);
+  await page.locator('#hlp-t-start').click();
+  assert.deepEqual(await page.$$eval('#hlp-p-start .hlp-item', (bs) => bs.map((b) => [b.querySelector('b').textContent, b.disabled])),
+    [['Create your band & invite your musicians', false], ['Got an invite? Join your band', false], ['Get alerts on your phone', true], ['Bandleader quick start: songs, first gig, invites', true], ['Add your profile photo', true]]);
+  assert.match(await page.locator('#hlp-p-start .hlp-item[disabled]').first().innerText(), /Everyone\s*Planned — not recorded yet/);
   await page.click('#oot-help .hlp-close');
   await s.ctx.close();
 });
