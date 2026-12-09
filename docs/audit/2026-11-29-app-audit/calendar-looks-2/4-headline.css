@@ -1,0 +1,92 @@
+/* Concept 4: "Headline" (fresh idea: the month as the headline, the days as an open page).
+   The month name is set big, in raised gold, into a royal-blue band, with the year small above it, like a poster
+   headline. Below it the tiles go away: the days sit on open navy with thin week rules, and the events are discs
+   behind the date: a gold disc for a gig, a blue disc for a rehearsal, a gold ring for today.
+   Mockup only: injected with page.addStyleTag over the running app, with shim.js for the classes and the year span. */
+
+/* ---------- Headline band ---------- */
+html body #sc-cal #calendar-hero-date-row:not(#oot-x){
+  height:auto !important; min-height:96px !important; overflow:hidden !important;
+  background:radial-gradient(ellipse 70% 120% at 50% 0%, rgba(120,175,255,.45), rgba(120,175,255,0) 65%),
+             linear-gradient(180deg, #1d56c9 0%, #13409e 55%, #0d2f7a 100%) !important;
+  box-shadow: inset 0 -2px 0 #f5c518, inset 0 -3px 0 rgba(0,0,0,.35) !important;
+}
+html body #sc-cal #calendar-hero-date-row:not(#oot-x) #calendar-hero-date-nav{ height:96px !important; }
+html body #sc-cal #calendar-hero-date-row:not(#oot-x) .calendar-hero-month-stack{ display:flex !important; justify-content:center !important; align-items:center !important; }
+html body #sc-cal #calendar-hero-date-row:not(#oot-x) .mlbl{
+  display:flex !important; flex-direction:column-reverse !important; align-items:center !important; gap:0 !important;
+  font-family:"Russo One",sans-serif !important; font-size:44px !important; letter-spacing:1px !important; line-height:1 !important; white-space:nowrap !important;
+  background:linear-gradient(180deg, #fff8dc 0%, #ffe680 30%, #ffd23a 50%, #f5c518 66%, #ffe27a 100%) !important;
+  -webkit-background-clip:text !important; background-clip:text !important;
+  color:transparent !important; -webkit-text-fill-color:transparent !important; text-shadow:none !important;
+  filter: drop-shadow(0 -0.7px 0 rgba(255,252,235,.8)) drop-shadow(0 1px 0 #a06e00) drop-shadow(0 1px 0 #7a5200) drop-shadow(0 1px 0 #5a3c00) drop-shadow(0 5px 6px rgba(0,10,40,.55)) !important;
+}
+html body #sc-cal #calendar-hero-date-row:not(#oot-x) .mlbl .mock-yr{
+  display:block !important; font-family:"Exo 2",sans-serif !important; font-weight:700 !important; font-size:13px !important; letter-spacing:6px !important;
+  margin:0 0 4px 6px !important; background:none !important; color:#ffffff !important; -webkit-text-fill-color:#ffffff !important;
+}
+
+/* ---------- Open page: no tiles, thin week rules ---------- */
+html body #sc-cal #cgrid-wrap #cgrid{
+  background:linear-gradient(180deg, #0a1c48 0%, #071433 100%) !important; row-gap:0 !important; column-gap:0 !important; padding-top:2px !important; grid-template-rows:36px repeat(6, 1fr) !important;
+  box-shadow: inset 1px 0 0 rgba(90,160,255,.35), inset -1px 0 0 rgba(90,160,255,.35), inset 0 -1px 0 rgba(90,160,255,.5) !important;
+}
+html body #sc-cal #cgrid-wrap #cgrid .dhdr{
+  background:none !important; border:0 !important; box-shadow:none !important; border-radius:0 !important;
+  height:30px !important; margin:4px 0 2px !important; display:flex !important; align-items:center !important; justify-content:center !important;
+  font-family:"Exo 2",sans-serif !important; font-weight:700 !important; font-size:12px !important; letter-spacing:1.4px !important; text-transform:uppercase !important;
+  color:#c3d6fa !important; -webkit-text-fill-color:#c3d6fa !important; text-shadow:none !important;
+}
+html body #sc-cal #cgrid-wrap #cgrid .dc{
+  border-radius:0 !important; border:0 !important; background:none !important; box-shadow: inset 0 1px 0 rgba(120,170,255,.16) !important;
+  display:flex !important; flex-direction:column !important; align-items:center !important; padding-top:6px !important;
+}
+html body #sc-cal #cgrid-wrap #cgrid .dc .dn{
+  width:36px !important; height:36px !important; min-width:36px !important; flex:none !important; border-radius:50% !important; margin:0 auto !important; padding:0 !important;
+  display:flex !important; align-items:center !important; justify-content:center !important;
+  font-family:"Exo 2",sans-serif !important; font-weight:700 !important; font-size:18px !important;
+  color:#eef3ff !important; -webkit-text-fill-color:#eef3ff !important; text-shadow:none !important;
+}
+html body #sc-cal #cgrid-wrap #cgrid .dc.wkend{ background:rgba(90,150,255,.06) !important; }
+html body #sc-cal #cgrid-wrap #cgrid .dc.wkend .dn{ color:#bcd6ff !important; -webkit-text-fill-color:#bcd6ff !important; }
+html body #sc-cal #cgrid-wrap #cgrid .dc.past .dn{ color:#8596ba !important; -webkit-text-fill-color:#8596ba !important; font-weight:600 !important; }
+html body #sc-cal #cgrid-wrap #cgrid .dc .pips{ margin-top:3px !important; }
+
+html body #sc-cal #cgrid-wrap #cgrid .dc.has-gig .dn{
+  background:radial-gradient(circle at 50% 30%, #fff2b0 0%, #ffd84a 40%, #f5c518 65%, #d9a10a 100%) !important;
+  box-shadow: 0 1px 0 #7a5200, 0 0 10px rgba(245,197,24,.45) !important;
+  color:#0a1a3f !important; -webkit-text-fill-color:#0a1a3f !important; font-weight:800 !important;
+}
+html body #sc-cal #cgrid-wrap #cgrid .dc.has-rehearsal:not(.has-gig) .dn{
+  background:radial-gradient(circle at 50% 30%, #3570d8 0%, #2459c0 60%, #1b47a0 100%) !important; box-shadow: 0 1px 0 #0b2a70 !important;
+  color:#ffffff !important; -webkit-text-fill-color:#ffffff !important;
+}
+html body #sc-cal #cgrid-wrap #cgrid .dc.has-blackout .dn{ color:#ffb0b8 !important; -webkit-text-fill-color:#ffb0b8 !important; box-shadow: inset 0 0 0 1.5px rgba(255,140,150,.8) !important; }
+html body #sc-cal #cgrid-wrap #cgrid .cal-marker svg.oot-evt-blackout{ width:11px !important; height:11px !important; }
+html body #sc-cal #cgrid-wrap #cgrid .dc.td{ background:linear-gradient(180deg, rgba(245,197,24,.10), rgba(245,197,24,0)) !important; }
+html body #sc-cal #cgrid-wrap #cgrid .dc.td .dn{
+  box-shadow: inset 0 0 0 2.5px #f5c518, 0 0 12px rgba(245,197,24,.4) !important; background:#0a1c48 !important;
+  color:#ffd84a !important; -webkit-text-fill-color:#ffd84a !important; font-weight:800 !important;
+}
+html body #sc-cal #cgrid-wrap #cgrid .cal-marker{ filter:none !important; }
+
+/* ================= Light theme ================= */
+html body.light #sc-cal #calendar-hero-date-row:not(#oot-x){
+  background:radial-gradient(ellipse 70% 120% at 50% 0%, rgba(140,190,255,.25), rgba(140,190,255,0) 65%), linear-gradient(180deg, #1a4fbb 0%, #13409e 100%) !important;
+}
+html body.light #sc-cal #cgrid-wrap #cgrid{ background:#f7f9ff !important; box-shadow: inset 1px 0 0 rgba(26,86,176,.3), inset -1px 0 0 rgba(26,86,176,.3), inset 0 -1px 0 rgba(26,86,176,.4) !important; }
+html body.light #sc-cal #cgrid-wrap #cgrid .dhdr{ color:#2b4478 !important; -webkit-text-fill-color:#2b4478 !important; }
+html body.light #sc-cal #cgrid-wrap #cgrid .dc{ box-shadow: inset 0 1px 0 rgba(26,86,176,.14) !important; }
+html body.light #sc-cal #cgrid-wrap #cgrid .dc .dn{ color:#0f1f45 !important; -webkit-text-fill-color:#0f1f45 !important; }
+html body.light #sc-cal #cgrid-wrap #cgrid .dc.wkend{ background:rgba(26,86,176,.05) !important; }
+html body.light #sc-cal #cgrid-wrap #cgrid .dc.wkend .dn{ color:#1a3f86 !important; -webkit-text-fill-color:#1a3f86 !important; }
+html body.light #sc-cal #cgrid-wrap #cgrid .dc.past .dn{ color:#5b6886 !important; -webkit-text-fill-color:#5b6886 !important; }
+html body.light #sc-cal #cgrid-wrap #cgrid .dc.has-gig .dn{ color:#0a1a3f !important; -webkit-text-fill-color:#0a1a3f !important; box-shadow: 0 1px 0 #8a6200 !important; }
+html body.light #sc-cal #cgrid-wrap #cgrid .dc.has-rehearsal:not(.has-gig) .dn{ background:#1a56b0 !important; color:#ffffff !important; -webkit-text-fill-color:#ffffff !important; }
+html body.light #sc-cal #cgrid-wrap #cgrid .dc.has-blackout .dn{ color:#a00d25 !important; -webkit-text-fill-color:#a00d25 !important; box-shadow: inset 0 0 0 1.5px rgba(200,16,46,.7) !important; }
+html body.light #sc-cal #cgrid-wrap #cgrid .dc.td{ background:linear-gradient(180deg, rgba(201,151,0,.12), rgba(201,151,0,0)) !important; }
+html body.light #sc-cal #cgrid-wrap #cgrid .dc.td .dn{ background:#ffffff !important; box-shadow: inset 0 0 0 2.5px #c99700 !important; color:#6b4c00 !important; -webkit-text-fill-color:#6b4c00 !important; }
+html body.light #sc-cal #cgrid-wrap #cgrid .cal-marker:has(.oot-evt-gig), html body.light #sc-cal #cgrid-wrap #cgrid .cal-marker svg.oot-evt-gig{ color:#8a6200 !important; }
+html body.light #sc-cal #cgrid-wrap #cgrid .cal-marker:has(.oot-evt-rehearsal), html body.light #sc-cal #cgrid-wrap #cgrid .cal-marker svg.oot-evt-rehearsal{ color:#1a56b0 !important; }
+html body.light #sc-cal #cgrid-wrap #cgrid .cal-marker:has(.oot-evt-blackout), html body.light #sc-cal #cgrid-wrap #cgrid .cal-marker svg.oot-evt-blackout{ color:#c8102e !important; }
+html body.light #sc-cal #cgrid-wrap #cgrid .cal-pip-personal svg{ color:#6a4fd6 !important; }
