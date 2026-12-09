@@ -35,7 +35,7 @@ import {
 import {
   configureHarness, waitForToast, isSuccess, shot, startWatchedPage, forbiddenSeen, newMusicianPage, openApp
 } from './app-page.mjs';
-import { flyerPanel, flyerDone, flyerFill, flyerShare, flyerSendToChat, flyerText as J_flyerText, openInvite } from './journeys.mjs';
+import { homeMenuImage, flyerPanel, flyerDone, flyerFill, flyerShare, flyerSendToChat, flyerText as J_flyerText, openInvite } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -135,7 +135,7 @@ async function uploadImage(page, file, { ai = false, zoom = null, credit = '' } 
 }
 async function addBandPhotoFromHome(page, file, opts) {
   await openTab(page, 'home', '#oot-home-photo');
-  await page.click('#oot-home-photo .oot-home-photo-add, #oot-home-photo .oot-home-photo-change');
+  if (await page.locator('#oot-home-photo .oot-home-photo-add').count()) await page.click('#oot-home-photo .oot-home-photo-add'); else await homeMenuImage(page, 'home');
   await page.waitForSelector('#oot-media[data-slot="home"]');
   await uploadImage(page, file, opts);
   await waitForToast(page, (t) => t.text.startsWith('Band photo saved'));
@@ -295,7 +295,7 @@ test('BF1 two bands brand their app and make flyers for gigs at the same venue; 
   const avery = await phone('BF1-avery', ['BRAVO Unit', 'Emery Bravo'], PROVIDER.ok);
   await startBand(avery, 'Avery Alpha', 'avery@alpha.example.test', 'ALPHA Crew');
   await openTab(avery.page, 'home', '#oot-home-photo');
-  assert.match(await avery.page.innerText('#oot-home-photo'), /Add band photo/);
+  assert.match(await avery.page.innerText('#oot-home-photo'), /Add a band photo/);
 
   // An iPhone HEIC photo is explained, not accepted.
   await avery.page.click('#oot-home-photo .oot-home-photo-add');
@@ -342,7 +342,9 @@ test('BF1 two bands brand their app and make flyers for gigs at the same venue; 
   const blake = await phone('BF1-blake', ['BRAVO Unit', 'Emery Bravo']);
   await inviteAndJoin(avery, blake, 'Blake Alpha', 'blake@alpha.example.test');
   await openTab(blake.page, 'home', '#oot-home-photo img.oot-home-photo-img');
-  assert.equal(await blake.page.locator('#oot-home-photo .oot-home-photo-change').count(), 0, 'members don\'t get Change photo');
+  await blake.page.click('#home-menu-btn');
+  assert.equal(await blake.page.locator('#home-menu-popup .hm-change-photo, #home-menu-popup .hm-change-logo').count(), 0, 'members don\'t get Change band photo or Change logo in Home ⋮');
+  await blake.page.click('#home-menu-btn');
   await openTab(blake.page, 'band', '#band-roster-menu-btn');
   await blake.page.waitForSelector('#sc-band .band-member-photo-tap img[src^="data:image"]', { timeout: 15000 });
   await blake.page.click('#tb-chat');

@@ -16,7 +16,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast } from './app-page.mjs';
-import { homeMenuItem, journeys } from './journeys.mjs';
+import { homeMenuImage, homeMenuItem, journeys } from './journeys.mjs';
 import { CTX, BIG, BAND, capture, phoneBack, menuItems, kebabs } from './consistency-capture.mjs';
 
 const require = createRequire(import.meta.url);
@@ -149,7 +149,7 @@ async function editors(page, C, sfx = '', opts = {}) {
   });
   await step('band-photo', async () => {
     await J.openTab(page, 'home', '#oot-home-photo');
-    await page.click('#oot-home-photo .oot-home-photo-add, #oot-home-photo .oot-home-photo-change');
+    if (await page.locator('#oot-home-photo .oot-home-photo-add').count()) await page.click('#oot-home-photo .oot-home-photo-add'); else await homeMenuImage(page, 'home');
     await page.waitForSelector('#oot-media .med-save');
     await C.shot(page, 'band-photo', '#oot-media .med-save');
   });

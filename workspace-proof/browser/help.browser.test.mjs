@@ -70,7 +70,7 @@ test('HELP1 Help & tutorials: playable lessons with captions, return to the list
     assert.notEqual(overview[1], setup[0][1], 'the overview has its own prominent treatment');
     assert.ok(overview[3] > setup[0][3], 'the overview is visually larger');
   }
-  assert.deepEqual(topics, [{ t: 'Songs & setlists', exp: 'false', hidden: true }, { t: 'Gigs, rehearsals & calendars', exp: 'false', hidden: true }, { t: 'Chat, flyers & sharing', exp: 'false', hidden: true }, { t: 'Members, contacts & pay', exp: 'false', hidden: true }], 'a topic is listed only once it has a playable lesson of its own, closed at first');
+  assert.deepEqual(topics, [{ t: 'Start here', exp: 'false', hidden: true }, { t: 'Songs & setlists', exp: 'false', hidden: true }, { t: 'Gigs, rehearsals & calendars', exp: 'false', hidden: true }, { t: 'Chat, flyers & sharing', exp: 'false', hidden: true }, { t: 'Members, contacts & pay', exp: 'false', hidden: true }], 'a topic is listed only once it has a playable lesson of its own, closed at first');
   // Every listed lesson plays (its video and captions are in the build); unrecorded lessons aren't listed.
   const plan = await page.evaluate(() => [OOT_TUTORIALS.overview].concat(...OOT_TUTORIALS.topics.map((t) => t.lessons)));
   const listed = await page.$$eval('#oot-help .hlp-item', (bs) => bs.map((b) => ({ t: b.querySelector('b').textContent, ready: !b.disabled })));

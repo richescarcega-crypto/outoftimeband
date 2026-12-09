@@ -29,7 +29,8 @@ Galaxy width (412 × 770, Chrome's bar showing). **Leader** = owner or admin; **
 | Rehearsal details | **✎ Edit rehearsal** | ✓ | — | event | including rehearsals confirmed from a proposal |
 | Edit sheet → Save | **Review: Save and tell N / Save without telling anyone** | ✓ | — | event | |
 | Home ⋮ | Switch band, settings | ✓ | ✓ | band | |
-| Home photo | Change photo | ✓ | view only | band | simplified 2026-11-30 (IMG-5) |
+| Home ⋮ | Change logo, Change band photo | ✓ | hidden | band | moved from the pills on Home, Dec 9 (HOME-EDIT-MENU) |
+| Home logo / photo (empty) | + Add your logo / Add a band photo | ✓ | plain note | band | HOME-EDIT-MENU |
 
 ## Cases checked
 - **Long gig name:** "The Extremely Long Harbor Lights Supper Club New Year's Warm-Up Night". The title wraps beside **✎ Edit gig**; the button doesn't shrink below its label (CE1 and HT screens).

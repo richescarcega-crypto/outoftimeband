@@ -109,7 +109,7 @@ test('HL1 the private-band Home matches the original: big logo panel, compact gi
     assert.equal(P.tabs.top, ref[mode].tabs.top, mode + ': tabs in the same place');
     assert.ok(P.logo.h >= 0.8 * P.hero.h, mode + ': the logo fills its panel (' + P.logo.h + ' of ' + P.hero.h + ')');
     assert.equal(await rich.page.isVisible('#sc-home .hero-tagline'), false, mode + ': no second band name under the logo');
-    assert.ok(await rich.page.isVisible('#oot-home-logo .oot-logo-edit'), mode + ': logo editing still discoverable');
+    assert.equal(await rich.page.locator('#oot-home-logo .oot-logo-btn').count(), 0, mode + ': nothing drawn over the logo (Change logo is in Home ⋮)');
     assert.ok(await rich.page.isVisible('#home-menu-btn'), mode + ': Home menu reachable above the logo');
     await hideToast(rich.page);
     await rich.page.screenshot({ path: path.join(OUT, `staging-after-${mode}.png`) });

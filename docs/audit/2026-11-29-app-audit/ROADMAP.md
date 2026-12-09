@@ -1219,7 +1219,7 @@ Built on `claude/peaceful-maxwell-hw7kjr`. Local emulators, fictional people. De
 | 8 | Create and share a flyer | Silent footage of an older build (`samples/flyerstory/flyer-tutorial.mp4`); redo to the pilot's standard | — | — |
 | 9 | Album art and YouTube | — | — | — |
 | 10 | Lyrics links | — | — | — |
-| 11 | Member portraits | — | — | — |
+| 11 | Member portraits → **Adding photos and images** (TUT-PHOTOS: logo, band photo, portrait, flyer photos) | **Recorded** (94 s), TUT-P: Harbor Street Band on Pat's phone (`samples/tutorials/photos-images/`) | Voice A, captions | awaiting Rich |
 | 12 | Private busy-time sharing (advanced, last) | — | — | — |
 
 - **Superseded:** the first pilot (`samples/beta/start-your-band-tutorial.mp4`, 54 s, captions over the app, no narration). Rich found three problems:

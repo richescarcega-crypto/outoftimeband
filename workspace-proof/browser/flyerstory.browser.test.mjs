@@ -34,7 +34,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast, isSuccess } from './app-page.mjs';
-import { homeMenuItem, journeys, editFromCard, flyerPanel, flyerDone, flyerShare, flyerText as J_flyerText } from './journeys.mjs';
+import { homeMenuImage, homeMenuItem, journeys, editFromCard, flyerPanel, flyerDone, flyerShare, flyerText as J_flyerText } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -222,8 +222,7 @@ test('FS1 practice band artwork with one action (and again, adding nothing); por
 
   // Rich reframes the Home photo (Change band photo → Reframe this photo); running Fill again keeps it, adds nothing.
   await J.openTab(page, 'home', '#oot-home-photo');
-  await page.click('#oot-home-photo .oot-home-photo-change');
-  await page.waitForSelector('#oot-media[data-slot="home"]');
+  await homeMenuImage(page, 'home');
   assert.equal(await page.innerText('#oot-media .med-where'), 'Shows on everyone\'s Home in ' + BAND + '. Saved flyers keep their own picture.');
   await page.click('#oot-media .med-reframe');
   await page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
@@ -401,8 +400,7 @@ test('FS1 practice band artwork with one action (and again, adding nothing); por
 
   // ── 8. Change band photo from Home with a WebP image: Home changes, saved flyers don't; Fill keeps it ──
   await J.openTab(page, 'home', '#oot-home-photo');
-  await page.click('#oot-home-photo .oot-home-photo-change');
-  await page.waitForSelector('#oot-media[data-slot="home"]');
+  await homeMenuImage(page, 'home');
   await uploadIn(page, 'bravo-ai-artwork.webp');
   await saveMedia(page);
   await nextToast(page, page.__mark, (x) => x.text === 'Band photo saved — it\'s on everyone\'s Home');

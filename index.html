@@ -18935,7 +18935,6 @@ body.oot-band-mode #home-social-row:has(#oot-home-photo)::after{content:none !im
 #oot-home-photo .oot-home-photo-add{display:flex;flex-direction:column;align-items:center;gap:4px;background:rgba(74,158,255,.08);border:1.5px dashed rgba(143,194,255,.6);border-radius:12px;color:#dbe9ff;padding:14px 18px;cursor:pointer;font-family:'Exo 2',sans-serif;font-size:12px;}
 #oot-home-photo .oot-home-photo-add b{font-family:'Russo One',sans-serif;font-size:14px;color:#f5c518;letter-spacing:.5px;}
 #oot-home-photo .oot-home-photo-empty{font-family:'Russo One',sans-serif;font-size:12px;color:#6f86ab;padding:0 16px;text-align:center;}
-#oot-home-photo .oot-home-photo-change{position:absolute !important;right:8px !important;bottom:8px !important;left:auto !important;top:auto !important;margin:0 !important;z-index:4;white-space:nowrap;padding:7px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.75);background:rgba(8,14,28,.78);color:#fff;font-size:12px;font-weight:700;font-family:'Exo 2',sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.45);cursor:pointer;}
 #oot-home-logo{position:absolute;left:0;right:0;bottom:112px;z-index:7;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;}
 #oot-home-logo > *{pointer-events:auto;}
 /* Private bands: the top Home panel keeps its band colours in either theme, so its white text stays readable. */
@@ -19135,7 +19134,7 @@ body.light #cal-drawer .cal-drawer-back{background:#fff;color:#8a6200;border-col
 #oot-trail-back{position:fixed;left:10px;bottom:calc(66px + env(safe-area-inset-bottom, 0px));z-index:900;max-width:70vw;min-height:36px;padding:7px 14px;border-radius:18px;border:1px solid rgba(245,197,24,.7);background:#0a1628;color:#f5c518;font-family:'Russo One',sans-serif;font-size:12px;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 6px 18px rgba(0,0,0,.45);cursor:pointer;touch-action:manipulation;}
 /* SOCIAL-TAP (Rich, Galaxy, 2026-12-06): 38 px buttons on the photo were easy to miss, and a near miss opened the leader's
    Band Photo editor. Now 50 px buttons, 18 px apart, on a dark pad whose 8 px rim catches a near miss (it never reaches the
-   photo), kept clear of Change photo. */
+   photo), kept clear of the photo's edge. */
 #oot-home-photo .oot-home-links{position:absolute !important;right:8px;bottom:8px;display:flex;gap:18px;z-index:5;padding:8px;border-radius:999px;background:rgba(6,14,28,.55);box-shadow:0 2px 12px rgba(0,0,0,.35);}
 /* !important: the older #home-social-row a rules (r968's row, several screen sizes) force 34–42 px on every link in the row, and a rehearsal reminder scales them to 92%. */
 #sc-home #home-social-row #oot-home-photo .oot-home-links a{transform:none !important;display:flex !important;align-items:center;justify-content:center;width:50px !important;height:50px !important;min-width:50px !important;min-height:50px !important;margin:0 !important;padding:0 !important;border-radius:50% !important;text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.45);}
@@ -19228,15 +19227,12 @@ body.oot-band-mode #sc-home:has(#home-rehearsal-cue[style*="display: block"]) #h
 body.oot-band-mode #sc-home:has(#home-rehearsal-cue[style*="display:block"]) #home-alerts-row{transform:translateY(-76px) !important;}
 /* The logo sits on the panel as r968's does: a round logo about 398 px across, a little above centre, over a
    soft blurred copy of itself, the panel cropping what overflows. Size and position are the band's own
-   (branding.logo.place: s = share of the panel's width, x / y = centre), set with ✎ Logo. */
+   (branding.logo.place: s = share of the panel's width, x / y = centre), set with Home ⋮ → Change logo. */
 body.oot-band-mode #sc-home .hero.oot-has-logo #oot-home-logo{top:0;bottom:0;left:0;right:0;display:block;overflow:hidden;border-radius:inherit;}
 body.oot-band-mode #sc-home .hero.oot-has-logo .oot-logo-backdrop{position:absolute;inset:-24px;background-size:cover;background-position:center;filter:blur(14px) saturate(1.06) brightness(.78);opacity:.98;z-index:0;pointer-events:none;}
 body.oot-band-mode #sc-home .hero.oot-has-logo #oot-band-logo{position:absolute;z-index:1;max-height:none;max-width:none;height:auto;width:min(calc(var(--lg-s, .9) * 100%), calc(var(--lg-s, .9) * 412px));left:calc(var(--lg-x, .5) * 100%);top:calc(var(--lg-y, .5) * 100%);transform:translate(-50%,-50%);object-fit:contain;cursor:pointer;}
 body.oot-band-mode #sc-home:has(#home-rehearsal-cue[style*="display: block"]) .hero.oot-has-logo #oot-band-logo,
 body.oot-band-mode #sc-home:has(#home-rehearsal-cue[style*="display:block"]) .hero.oot-has-logo #oot-band-logo{margin-top:-24px;}
-body.oot-band-mode #sc-home .hero.oot-has-logo #oot-home-logo .oot-logo-edit{z-index:2;}
-body.oot-band-mode #sc-home:has(#home-rehearsal-cue[style*="display: block"]) #oot-home-logo .oot-logo-edit,
-body.oot-band-mode #sc-home:has(#home-rehearsal-cue[style*="display:block"]) #oot-home-logo .oot-logo-edit{bottom:86px;}
 body.oot-band-mode #oot-home-logo[data-autocircle="1"] .oot-logo-backdrop{display:none;}
 #oot-media.med-reframing .med-current,#oot-media.med-reframing .med-pick-row,#oot-media.med-reframing .med-files-help,#oot-media.med-reframing .med-or{display:none !important;}
 #oot-media .med-other{display:none;margin:6px 0 0;width:100%;}
@@ -19258,7 +19254,6 @@ body.oot-band-mode #oot-home-logo[data-backdrop="0"] .oot-logo-backdrop{display:
 #oot-media .med-cap,#oot-flyer-panel .med-cap{font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 #oot-media .med-lib-only,#oot-media .med-lib-empty{margin-top:6px;}
 #oot-media .med-pick-row.med-attn label{outline:2px solid #f5c518;outline-offset:2px;}
-#oot-home-photo:has(.oot-home-photo-change) .oot-home-links{right:auto;left:8px;}
 #oot-home-photo .oot-links-add{position:absolute;right:10px;top:10px;z-index:4;padding:6px 11px;border-radius:999px;border:1px dashed rgba(255,255,255,.7);background:rgba(8,14,28,.72);color:#fff;font:700 12px 'Exo 2',sans-serif;cursor:pointer;}
 /* The band's tagline under its logo: r968's catchphrase style (Russo One, 10 px, gold italic, 1.5 px spacing). */
 body.oot-band-mode #sc-home .hero #oot-home-tagline{position:absolute;left:0;right:0;bottom:30px;z-index:8;padding:0 10px;text-align:center;font-family:'Russo One',sans-serif;font-size:10px;font-style:italic;letter-spacing:1.5px;color:#f5c518;-webkit-text-fill-color:#f5c518;text-shadow:0 1px 3px rgba(0,0,0,.78),0 0 5px rgba(0,0,0,.45);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;}
@@ -19314,7 +19309,7 @@ body.light #ngc-tonight-panel .tn-title{color:#1a2a4a;}
 #oot-tonight-other .tn-other{display:flex;justify-content:space-between;gap:8px;align-items:center;text-align:left;font-size:12px;color:#e8f0ff;background:rgba(6,14,28,.86);border:1px solid rgba(74,158,255,.55);border-radius:10px;padding:7px 10px;min-height:36px;cursor:pointer;font-family:'Exo 2',sans-serif;}
 #oot-tonight-other .tn-other b{color:#f5c518;}
 #oot-tonight-other .tn-other em{color:#ff8a9a;font-style:normal;font-weight:700;}
-#home-social-row:has(#oot-tonight-other) #oot-home-photo .oot-home-photo-change,#home-social-row:has(#oot-tonight-other) #oot-home-photo .oot-home-links{bottom:56px !important;}
+#home-social-row:has(#oot-tonight-other) #oot-home-photo .oot-home-links{bottom:56px !important;}
 #cal-drawer .cal-ev-attn{display:block;width:100%;margin-top:8px;text-align:left;font-size:12.5px;font-family:'Exo 2',sans-serif;color:#ffe9a8;background:rgba(245,197,24,.10);border:1px solid rgba(245,197,24,.6);border-radius:9px;padding:8px 10px;cursor:pointer;}
 #cal-drawer .cal-ev-attn b{color:#f5c518;}
 .r366-edit-slot,.sv-edit-slot{display:flex;justify-content:center;margin:6px 0 2px;}
@@ -19970,7 +19965,7 @@ body.oot-twin #next-gig-countdown,body.oot-twin #no-gigs-card,body.oot-twin #hom
    64 px whether booked or empty (the two-line no-gig line is 12 px in a tighter pill), so booking a gig moves nothing. */
 #oot-twin{display:flex;flex-wrap:wrap;gap:4px;margin:2px 0;}
 /* Rich, Dec 8: the pills sit in the middle of their strip (8px above and below), and the band photo ends 8px above the
-   tab bar instead of 12px under it, so Change photo and the Facebook / Instagram buttons show whole. */
+   tab bar instead of 12px under it, so the Facebook / Instagram buttons show whole. */
 body.oot-band-mode #sc-home:has(#home-social-row) #home-social-row{margin-bottom:8px !important;}
 #oot-twin .oot-pill{flex:1 1 12em;min-width:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;padding:7px 12px;border-radius:16px;text-align:left;cursor:pointer;touch-action:manipulation;font-family:inherit;min-height:64px;box-sizing:border-box;}
 #oot-twin .oot-pill-reh{background:linear-gradient(135deg,#0d2c66,#081a3d);border:1.5px solid #4f9bff;color:#e6f0ff;}
@@ -20032,7 +20027,6 @@ body.light #oot-cal-stale b{color:#8a6200;}
 body.light .med-note{color:#6b4d00;background:#fff6d6;}
 body.oot-band-mode #sc-home .hero.oot-has-logo .hero-tagline{display:none !important;}
 body.oot-band-mode #sc-home #home-header-row{position:relative;z-index:8;}
-#oot-home-logo .oot-logo-edit{position:absolute;right:8px;bottom:2px;padding:4px 9px;font-size:11px;border-style:solid;opacity:.9;}
 /* Private bands: neutral imagery — no Out of Time logo, photo, tagline or social links. */
 body.oot-band-mode #sc-home .hero-l{display:none !important;}
 body.oot-band-mode .oot-hero-logo,body.oot-band-mode .songs-hero-logo,body.oot-band-mode .songs-sheet-logo{visibility:hidden !important;}
@@ -33194,17 +33188,17 @@ function _ootRenderBandHomeImages(){
       slot.setAttribute('data-state', 'photo');
       slot.setAttribute('data-fit', fit ? 'whole' : 'fill');
       slot.innerHTML = (fit ? '<div class="oot-home-photo-backdrop" style="background-image:url(\'' + _ootBrand.homeSrc + '\')"></div>' : '') +
-        '<img class="oot-home-photo-img" alt="Band photo" src="' + _ootBrand.homeSrc + '">' + (admin ? '<button type="button" class="oot-home-photo-change">Change photo</button>' : '');
+        '<img class="oot-home-photo-img" alt="Band photo" src="' + _ootBrand.homeSrc + '">';   // Change band photo is in Home ⋮ (Rich, Dec 8: HOME-EDIT-MENU)
     } else if(_ootMyBandRole() == null){
       // Who you are in the band hasn't loaded yet: neither the leader's "Add band photo" nor the musician's note.
       slot.setAttribute('data-state', 'loading'); slot.innerHTML = '';
     } else {
       slot.setAttribute('data-state', 'empty');
       slot.innerHTML = admin
-        ? '<button type="button" class="oot-home-photo-add"><span aria-hidden="true">📷</span><b>Add band photo</b><span>Your band\'s photo shows here for everyone</span></button>'
+        ? '<button type="button" class="oot-home-photo-add"><span aria-hidden="true">📷</span><b>Add a band photo</b><span>Your band\'s photo shows here for everyone</span></button>'
         : '<div class="oot-home-photo-empty">Your band photo will appear here once the bandleader adds one.</div>';
     }
-    var add = slot.querySelector('.oot-home-photo-add, .oot-home-photo-change');
+    var add = slot.querySelector('.oot-home-photo-add');
     if(add) add.onclick = function(e){ e.stopPropagation(); _ootOpenMediaEditor('home'); };
     // Tapping the photo itself is the main way in (as it always was); members get a larger view.
     var im = slot.querySelector('.oot-home-photo-img');
@@ -33218,11 +33212,11 @@ function _ootRenderBandHomeImages(){
     var adminL = _ootIsBandAdmin();
     if(_ootBrand.logoSrc){
       ls.setAttribute('data-state', 'logo');
-      ls.innerHTML = '<div class="oot-logo-backdrop" style="background-image:url(\'' + _ootBrand.logoSrc + '\')"></div><img id="oot-band-logo" alt="' + _ootE(_ootBandName()) + ' logo" src="' + _ootBrand.logoSrc + '">' + (adminL ? '<button type="button" class="oot-logo-btn oot-logo-edit" aria-label="Change band logo">✎ Logo</button>' : '');
+      ls.innerHTML = '<div class="oot-logo-backdrop" style="background-image:url(\'' + _ootBrand.logoSrc + '\')"></div><img id="oot-band-logo" alt="' + _ootE(_ootBandName()) + ' logo" src="' + _ootBrand.logoSrc + '">';   // Change logo is in Home ⋮ (HOME-EDIT-MENU)
       _ootPlaceHomeLogo(ls);
     } else if(adminL){
       ls.setAttribute('data-state', 'empty');
-      ls.innerHTML = '<button type="button" class="oot-logo-btn oot-logo-add">+ Add band logo</button>';
+      ls.innerHTML = '<button type="button" class="oot-logo-btn oot-logo-add">+ Add your logo</button>';
     } else { ls.setAttribute('data-state', 'none'); ls.innerHTML = ''; }
     var lb = ls.querySelector('.oot-logo-btn');
     if(lb) lb.onclick = function(e){ e.stopPropagation(); _ootOpenMediaEditor('logo'); };
@@ -33347,7 +33341,7 @@ function _ootPlaceHomeLogo(ls){
     var shape = _ootBrand.branding && _ootBrand.branding.logo && _ootBrand.branding.logo.shape;
     // A logo saved before the Home framing existed (Rich's): if it's a round logo on a white, checkerboard or
     // transparent square, Home sizes the ARTWORK (not the square) to r968's 97.5% of the panel width, a little
-    // high, and shows only the circle — no corners, the original upload untouched. ✎ Logo makes it permanent.
+    // high, and shows only the circle — no corners, the original upload untouched. Home ⋮ → Change logo makes it permanent.
     var auto = false;
     img.style.clipPath = '';
     if(!saved && img.naturalWidth){
@@ -35605,7 +35599,7 @@ function _ootOpenMediaEditor(slot, opts){
       btn.disabled = false; btn.textContent = 'Use Out of Time\'s original logo';
     }, function(){ btn.disabled = false; btn.textContent = 'Use Out of Time\'s original logo'; err.textContent = 'The original logo couldn\'t be loaded.'; err.style.display = 'block'; });
   };
-  // Tapping the logo (or ✎ Logo) opens the saved logo ready to reframe: no second upload, no extra step.
+  // Tapping the logo (or Home ⋮ → Change logo) opens the saved logo ready to reframe: no second upload, no extra step.
   if(slot === 'logo' && cur && cur.assetId && curSrc && !opts.chooser){ ov.classList.add('med-reframing'); useAsset(cur.assetId); }
   var other = ov.querySelector('.med-other');
   if(other) other.onclick = function(){ ov.classList.remove('med-reframing'); var c = ov.querySelector('.oot-sheet-card'); if(c) c.scrollTop = 0; };
@@ -39715,7 +39709,7 @@ function _ensureHomeBandBackdrop(){
 
   // Ensure social icons render above the baked image.
   Array.prototype.forEach.call(row.querySelectorAll('a,button'), function(a){
-    // A private band's photo panel places its own controls (Change photo, + Social links, its links);
+    // A private band's photo panel places its own controls (+ Social links, its links);
     // making them relative here pulled them off their corners into the middle of the photo.
     if(a.closest && a.closest('#oot-home-photo')) return;
     a.style.position = 'relative';
@@ -50451,7 +50445,9 @@ var OOT_TUTORIALS = {
       { id: 'start-band', title: 'Create your band & invite your musicians', file: 'tutorials/create-band', next: 'home-menu' },
       { id: 'invited', title: 'Got an invite? Join your band', file: 'tutorials/join-band', next: 'first5' },
       { id: 'first5', title: 'My first five minutes as a bandmate' },
-      { id: 'home-menu', title: 'Home and its ⋮ menu' }
+      { id: 'home-menu', title: 'Home and its ⋮ menu' },
+      // Rich, Dec 8 (TUT-PHOTOS): every place a picture goes in — band logo and photo (Home ⋮), my portrait (Mates ⋮), flyer photos.
+      { id: 'photos', title: 'Adding photos and images', file: 'tutorials/photos-images' }
     ] },
     { id: 'songs', title: 'Songs & setlists', lessons: [
       { id: 'propose-song', title: 'Propose a song', file: 'tutorials/propose-song', next: 'find-recording' },
@@ -52094,10 +52090,21 @@ function toggleHomeMenu(ev){
     '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#b388ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"></rect><circle cx="8" cy="10" r="1.5"></circle><path d="M21 15l-5-5L5 19"></path></svg>',
     function(){ if(typeof showBandImageModal === 'function') showBandImageModal(); }
   ));
-  // Private bands: the leader sets the band's own Facebook / Instagram (Home shows them on the photo).
-  if(_ootIsBandMode() && _ootIsBandAdmin()) pop.appendChild(mk((function(){ var l = _ootBandLinks(); return (l.facebook || l.instagram) ? 'Band links (Facebook, Instagram)' : 'Add social links'; })(),
-    '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#4a9eff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/></svg>',
-    function(){ _ootOpenBandLinks(); }));
+  // Private bands, owners and admins: the band's identity together — its logo, its Home photo (they moved here from the pills on
+  // Home: Rich, Dec 8, HOME-EDIT-MENU; the same editors, the same permission) and its own Facebook / Instagram (shown on the photo).
+  if(_ootIsBandMode() && _ootIsBandAdmin()){
+    var lgItem = mk('Change logo',
+      '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#f5c518" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5l1.4 2.9 3.1.4-2.3 2.2.6 3.1-2.8-1.5-2.8 1.5.6-3.1-2.3-2.2 3.1-.4z"/></svg>',
+      function(){ _ootOpenMediaEditor('logo'); }, {divider:true});
+    lgItem.classList.add('hm-change-logo'); pop.appendChild(lgItem);
+    var phItem = mk('Change band photo',
+      '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#b388ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"></rect><circle cx="8" cy="10" r="1.5"></circle><path d="M21 15l-5-5L5 19"></path></svg>',
+      function(){ _ootOpenMediaEditor('home'); });
+    phItem.classList.add('hm-change-photo'); pop.appendChild(phItem);
+    pop.appendChild(mk((function(){ var l = _ootBandLinks(); return (l.facebook || l.instagram) ? 'Band links (Facebook, Instagram)' : 'Add social links'; })(),
+      '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#4a9eff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/></svg>',
+      function(){ _ootOpenBandLinks(); }));
+  }
   // Accounts: switch band (only with 2+ bands) and create another band.
   if(_ootAccountsEnabled() && OOT_ONB.user){
     if((OOT_ONB.bands || []).length > 1) pop.appendChild(mk("Switch band",
@@ -52105,7 +52112,7 @@ function toggleHomeMenu(ev){
       function(){ _ootOpenBandChooser(); }, {divider:true}));
     pop.appendChild(mk("Create another band",
       '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#06d6a0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>',
-      function(){ _ootOnbCreate(); }));
+      function(){ _ootOnbCreate(); }, {divider: (OOT_ONB.bands || []).length <= 1}));
   }
   // r48: Privacy & Data (promoted from in-modal kebab)
   pop.appendChild(mk("Privacy & Data",

@@ -14,6 +14,13 @@ export async function homeMenuItem(page, label) {
   return item;
 }
 
+// Home ⋮ → Change logo / Change band photo (owners and admins; HOME-EDIT-MENU): opens the band image editor.
+export async function homeMenuImage(page, which) {
+  if (!(await page.locator('#home-menu-popup').count())) await page.click('#home-menu-btn');
+  await page.click(which === 'logo' ? '#home-menu-popup .hm-change-logo' : '#home-menu-popup .hm-change-photo');
+  await page.waitForSelector('#oot-media[data-slot="' + (which === 'logo' ? 'logo' : 'home') + '"]');
+}
+
 export function journeys(getServer) {
   const appUrl = () => getServer().origin + '/?accounts=1';
   async function phone(label, forbid = [], init, ctxOpts) {

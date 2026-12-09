@@ -1,0 +1,191 @@
+// Browser story HOME-EDIT-MENU + TUT-PHOTOS (Rich, Dec 8): Home's "✎ Logo" and "Change photo" pills moved into the Home ⋮
+// menu as Change logo and Change band photo, for owners and admins only; a new band's empty panels say "Add your logo" /
+// "Add a band photo" to the leader (a tap opens the picker) and stay plain for a musician; and Help & tutorials lists the
+// lesson "Adding photos and images", which plays with captions.
+//
+// The whole task, from nothing: Rich signs up and starts a band (no seeded users, roles or records), invites Sam, who
+// joins with his own account on his own phone; Rich adds the logo and photo through Home ⋮; Sam's Home shows them.
+//
+// Shortcuts a musician can't take (named, per CLAUDE.md):
+//   - `?accounts=1` and the emulator test build stand in for staging; emulator accounts; a fictional band;
+//   - phones are emulated (Galaxy width: 412×915 CSS px, 2×, touch);
+//   - pictures are handed to the picker with setInputFiles (a person picks them from the gallery or Files);
+//   - the invitation link is handed from Rich's phone to Sam's by the test (a person would text it);
+//   - the light theme for screenshots is turned on with page.evaluate (body.light), as Display Mode does;
+//   - the Help video is muted and started with page.evaluate (a person taps play), to read its captions track.
+// Screenshots (dark and light) go to OOT_HOME_MENU_SHOTS when set.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
+import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
+import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
+import { journeys, homeMenuImage } from './journeys.mjs';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+let testEnv, server, browser;
+const J = journeys(() => server);
+const GALAXY = { viewport: { width: 412, height: 915 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+const BAND = 'Fictional Harbor Lights';
+const ART = path.join(REPO_ROOT, 'docs', 'audit', '2026-11-29-app-audit', 'samples', 'tutorials', 'overview', 'art');
+const SHOTS = process.env.OOT_HOME_MENU_SHOTS || '';
+
+before(async () => {
+  if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
+  testEnv = await initTestEnv();
+  server = await startTestAppServer({ projectId: PROJECT_ID, firestorePort: FIRESTORE.port, authPort: AUTH.port });
+  browser = await chromium.launch();
+  configureHarness({ browser, origin: server.origin });
+});
+after(async () => {
+  if (browser) await browser.close();
+  if (server) await server.close();
+  if (testEnv) await testEnv.cleanup();
+});
+
+/** Dark and light screenshots (SHORTCUT: body.light set with page.evaluate). */
+async function shots(page, name) {
+  if (!SHOTS) return;
+  fs.mkdirSync(SHOTS, { recursive: true });
+  for (const light of [false, true]) {
+    await page.evaluate((l) => document.body.classList.toggle('light', l), light);
+    await page.waitForTimeout(250);
+    await page.screenshot({ path: path.join(SHOTS, name + (light ? '-light' : '-dark') + '.png') });
+  }
+  await page.evaluate(() => document.body.classList.remove('light'));
+}
+const menuLabels = (page) => page.$$eval('#home-menu-popup > button', (bs) => bs.map((b) => b.textContent.trim()));
+async function closeMenu(page) { if (await page.locator('#home-menu-popup').count()) await page.click('#home-menu-btn'); }
+
+test('HM1–HM4 Home ⋮ → Change logo / Change band photo for the leader only; empty-state hints for the leader, plain for a musician; the photos lesson in Help', { timeout: 300000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const rich = await J.phone('HM-rich', [], null, GALAXY);
+  const p = rich.page;
+  await J.startBand(rich, 'Rich Rivera', 'rich@example.test', BAND);
+  await J.openTab(p, 'home', '#home-menu-btn');
+
+  // ── HM3: a new band. The leader sees what to add; a tap opens the right picker. ──
+  assert.equal((await p.innerText('#oot-home-logo .oot-logo-add')).trim(), '+ Add your logo');
+  assert.match(await p.innerText('#oot-home-photo .oot-home-photo-add'), /Add a band photo/);
+  await shots(p, 'hm3-leader-empty-hints');
+  await p.click('#oot-home-logo .oot-logo-add');
+  await p.waitForSelector('#oot-media[data-slot="logo"] .med-pick');
+  await p.click('#oot-media .med-close');
+  await p.click('#oot-home-photo .oot-home-photo-add');
+  await p.waitForSelector('#oot-media[data-slot="home"] .med-pick');
+  await p.click('#oot-media .med-close');
+
+  // Sam joins the empty band: plain empty panels, no edit hints, nothing to change in ⋮.
+  const link = await J.inviteLink(p);
+  const sam = await J.phone('HM-sam', [], null, GALAXY);
+  const sp = sam.page;
+  await J.join(sam, link, 'Sam Okafor', 'sam@example.test', BAND);
+  await J.openTab(sp, 'home', '#home-menu-btn');
+  await sp.waitForSelector('#oot-home-photo[data-state="empty"]');
+  assert.equal(await sp.locator('#oot-home-logo button, #oot-home-photo button').count(), 0, 'a musician gets no edit hints');
+  assert.equal(await sp.getAttribute('#oot-home-logo', 'data-state'), 'none');
+  assert.match(await sp.innerText('#oot-home-photo'), /Your band photo will appear here once the bandleader adds one\./);
+  await shots(sp, 'hm3-member-empty');
+
+  // ── HM1: the leader's ⋮: band identity together (Change logo, Change band photo, social links), after Arrange Tabs. ──
+  await J.openTab(p, 'home', '#home-menu-btn');
+  await p.click('#home-menu-btn');
+  const L = await menuLabels(p);
+  const i = L.indexOf('Change logo');
+  assert.ok(i > L.indexOf('Arrange Tabs'), 'after Arrange Tabs: ' + L.join(' | '));
+  assert.deepEqual(L.slice(i, i + 3), ['Change logo', 'Change band photo', 'Add social links']);
+  assert.ok(L[i + 3] === 'Create another band' || L[i + 3] === 'Switch band', 'then the band switcher group: ' + L[i + 3]);
+  assert.equal(await p.$eval('#home-menu-popup .hm-change-logo', (b) => getComputedStyle(b).borderTopStyle), 'solid', 'a divider starts the group');
+  await shots(p, 'hm1-leader-menu');
+  await closeMenu(p);
+
+  // Change logo → the logo picker; saving puts it on Home, with nothing drawn over it.
+  await homeMenuImage(p, 'logo');
+  await p.setInputFiles('#oot-media .med-file', path.join(ART, 'harbor-street-logo.png'));   // SHORTCUT: setInputFiles
+  await p.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+  await p.click('#oot-media .med-save');
+  await waitForToast(p, (t) => t.text === 'Band logo saved');
+  await p.waitForSelector('#oot-band-logo');
+  // Change band photo → the band photo picker; saving puts it on Home.
+  await homeMenuImage(p, 'home');
+  await p.setInputFiles('#oot-media .med-file', path.join(ART, 'harbor-street-stage.jpg'));   // SHORTCUT: setInputFiles
+  await p.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+  await p.click('#oot-media .med-save');
+  await waitForToast(p, (t) => t.text.startsWith('Band photo saved'));
+  await p.waitForSelector('#oot-home-photo img.oot-home-photo-img');
+  // No Logo or Change photo pills; the hints are gone; Facebook / Instagram stay on the photo.
+  assert.equal(await p.locator('#oot-home-logo button, #oot-home-photo .oot-home-photo-change, #oot-home-photo .oot-home-photo-add').count(), 0);
+  assert.equal(await p.locator('#oot-home-photo .oot-links-add').count(), 0, 'no + Social links over a photo (it stays in ⋮)');
+  await p.click('#home-menu-btn');
+  await p.locator('#home-menu-popup button', { hasText: 'Add social links' }).click();
+  await p.fill('#oot-links .links-fb', 'facebook.com/fictionalharborlights');
+  await p.fill('#oot-links .links-ig', '@fictionalharborlights');
+  await p.click('#oot-links .links-save');
+  await waitForToast(p, (t) => t.text === 'Band links saved');
+  await p.waitForSelector('#oot-home-photo .oot-home-links .oot-link-ig');
+  await p.waitForTimeout(600);
+  await shots(p, 'hm1-leader-home');
+  // Reopening each item shows the saved image, ready to reframe or replace.
+  await homeMenuImage(p, 'home');
+  await p.waitForSelector('#oot-media .med-current .med-reframe');
+  await p.click('#oot-media .med-close');
+  await homeMenuImage(p, 'logo');
+  await p.waitForSelector('#oot-media .med-stage', { state: 'visible' });   // the saved logo, ready to reframe
+  await p.click('#oot-media .med-close');
+  await p.click('#home-menu-btn');
+  assert.ok((await menuLabels(p)).includes('Band links (Facebook, Instagram)'));
+  await closeMenu(p);
+
+  // ── HM2: Sam (musician) sees the band's logo and photo, and neither item in ⋮. ──
+  await sp.waitForSelector('#oot-band-logo', { timeout: 20000 });
+  await sp.waitForSelector('#oot-home-photo img.oot-home-photo-img', { timeout: 20000 });
+  await sp.waitForSelector('#oot-home-photo .oot-link-fb', { timeout: 20000 });
+  assert.equal(await sp.locator('#oot-home-logo button, #oot-home-photo button').count(), 0);
+  await sp.click('#home-menu-btn');
+  const SL = await menuLabels(sp);
+  for (const x of ['Change logo', 'Change band photo', 'Add social links', 'Band links (Facebook, Instagram)']) assert.ok(!SL.includes(x), 'a musician has no ' + x + ': ' + SL.join(' | '));
+  assert.equal(await sp.locator('#home-menu-popup .hm-change-logo, #home-menu-popup .hm-change-photo').count(), 0);
+  await shots(sp, 'hm2-member-menu');
+  await closeMenu(sp);
+  await shots(sp, 'hm2-member-home');
+
+  // ── HM4: Help & tutorials → Start here → Adding photos and images: listed, plays with captions; the places it names exist. ──
+  await p.click('#home-menu-btn');
+  await p.locator('#home-menu-popup button', { hasText: 'Help & tutorials' }).click();
+  await p.waitForSelector('#oot-help .hlp-topic');
+  const start = p.locator('#oot-help .hlp-topic[data-t="start"] .hlp-tbtn');
+  assert.match(await start.innerText(), /Start here\s*1 video/);
+  await start.click();
+  const row = p.locator('#oot-help .hlp-panel:not([hidden]) .hlp-item', { hasText: 'Adding photos and images' });
+  assert.equal(await row.count(), 1);
+  await shots(p, 'hm4-help-list');
+  await row.click();
+  await p.waitForSelector('#oot-help .hlp-player:not([hidden]) video');
+  assert.equal(await p.innerText('#oot-help .hlp-ptitle'), 'Adding photos and images');
+  await p.waitForFunction(() => { const v = document.querySelector('#oot-help video'); return v && v.readyState >= 1 && v.duration > 60; }, null, { timeout: 15000 });
+  await p.evaluate(() => { const v = document.querySelector('#oot-help video'); v.muted = true; return v.play().catch(() => {}); });   // SHORTCUT
+  await p.waitForFunction(() => { const t = document.querySelector('#oot-help video').textTracks[0]; return t && t.cues && t.cues.length > 0; }, null, { timeout: 15000 });
+  assert.match(await p.evaluate(() => document.querySelector('#oot-help video').textTracks[0].cues[0].text), /Start on Home\. Tap the three dots, then Change logo\./);
+  await p.waitForFunction(() => document.querySelector('#oot-help video').currentTime > 2, null, { timeout: 15000 });
+  await shots(p, 'hm4-help-lesson');
+  await p.click('#oot-help .hlp-close');
+  await p.click('#oot-help .hlp-close');
+  // The places the lesson names, on the leader's phone (tutorial-photos.browser.test.mjs taps each one).
+  await p.click('#home-menu-btn');
+  assert.equal(await p.locator('#home-menu-popup .hm-change-logo').innerText(), 'Change logo');
+  assert.equal(await p.locator('#home-menu-popup .hm-change-photo').innerText(), 'Change band photo');
+  await closeMenu(p);
+  await J.openTab(p, 'band', '#band-roster-menu-btn');
+  await p.click('#band-roster-menu-btn');
+  assert.equal(await p.locator('#band-roster-action-sheet .songs-sheet-btn-label', { hasText: /^My portrait$/ }).count(), 1);
+  // …and for Sam: My portrait too (every musician sets their own).
+  await J.openTab(sp, 'band', '#band-roster-menu-btn');
+  await sp.click('#band-roster-menu-btn');
+  assert.equal(await sp.locator('#band-roster-action-sheet .songs-sheet-btn-label', { hasText: /^My portrait$/ }).count(), 1);
+
+  assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
+  await rich.ctx.close(); await sam.ctx.close();
+});

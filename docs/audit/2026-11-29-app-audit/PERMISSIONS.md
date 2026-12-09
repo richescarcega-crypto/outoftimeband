@@ -45,7 +45,7 @@
 | Cancellation notices | read all; written by the cancel | same as owner | read own; mark seen | read own; mark seen | Written once per bandmate inside the cancel; a second cancel can't add more (R12.3). |
 | Reminder outbox | read all | read all | read ones sent to or by them | ⛔ | Each reminder is written once and never changed. |
 | Band activity log | read | read | read | ⛔ | Entries are written by the person who acted and are never edited (R10.6). |
-| **Band photo (Home) and logo** | add/replace (Home **Add band photo**, Mates ⋮ → Band photo / Band logo) | same as owner | ⛔ (Home shows a note; no menu items) | ⛔ | **Match** (BF1, BF2, R15.1, R15.4). Images can't be deleted by anyone yet (BRD-3). |
+| **Band photo (Home) and logo** | add/replace (Home ⋮ → **Change logo** / **Change band photo**; a new band's empty Home: **Add your logo** / **Add a band photo**; Mates ⋮ → Band photo / Band logo) | same as owner | ⛔ (Home shows a note; no menu items) | ⛔ | **Match** (BF1, BF2, R15.1, R15.4). Images can't be deleted by anyone yet (BRD-3). |
 | **My portrait** | own | own | own (Mates ⋮ → My portrait) | ⛔ | **Match** (BF2, R15.1, R15.5). Shown to the whole band on Mates and Chat. |
 | **Band images (read)** | ✅ | ✅ | ✅ | ✅ | Private to the band; other bands, removed members and signed-out visitors are refused (R15.3). |
 | **Flyers** | make, save (approve), send to band chat | same as owner | same as owner | ⛔ save; can view | Members' saves count as approval (BRD-7, decision). Delete: owners/admins in the rules, no screen. |

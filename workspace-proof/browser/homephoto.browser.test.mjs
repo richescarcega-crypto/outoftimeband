@@ -23,7 +23,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, listDocs, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast, newMusicianPage, openApp } from './app-page.mjs';
-import { journeys } from './journeys.mjs';
+import { homeMenuImage, journeys } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -37,15 +37,11 @@ const SAMPLES = process.env.OOT_WRITE_HOME_SAMPLES === '1' ? path.join(REPO_ROOT
 const homeLayout = (page) => page.evaluate(() => {
   const r = (el) => { if (!el) return null; const b = el.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height, right: b.right, bottom: b.bottom }; };
   const slot = document.getElementById('oot-home-photo');
-  return { row: r(document.getElementById('home-social-row')), slot: r(slot), img: r(slot && slot.querySelector('img')), pill: r(slot && slot.querySelector('.oot-home-photo-change')), fit: slot && slot.getAttribute('data-fit'), src: slot && (slot.querySelector('img') || {}).src };
+  return { row: r(document.getElementById('home-social-row')), slot: r(slot), img: r(slot && slot.querySelector('img')), fit: slot && slot.getAttribute('data-fit'), src: slot && (slot.querySelector('img') || {}).src };
 });
 function assertEdgeToEdge(L, label) {
   assert.ok(Math.abs(L.img.x - L.slot.x) < 1 && Math.abs(L.img.right - L.slot.right) < 1, label + ': photo fills the panel edge to edge ' + JSON.stringify(L));
   assert.ok(Math.abs(L.slot.x - L.row.x) < 2 && Math.abs(L.slot.right - L.row.right) < 2, label + ': panel fills its container');
-  if (L.pill) {
-    assert.ok(L.pill.right <= L.slot.right && L.pill.bottom <= L.slot.bottom && L.pill.x > L.slot.x + L.slot.w / 2 && L.pill.y > L.slot.y + L.slot.h / 2, label + ': pill over the lower-right corner of the photo');
-    assert.ok(L.pill.h < 34, label + ': pill on one line');
-  }
 }
 /** Colours seen at the far left and far right of the Home photo (from a real screenshot). */
 async function edgeColours(page) {
@@ -83,13 +79,13 @@ after(async () => {
   if (testEnv) await testEnv.cleanup();
 });
 
-test('HP1 Galaxy width: add a six-person photo from a file, whole photo shown edge to edge with the pill over the corner; tap the photo or the pill (cancel keeps it); reframe and restore without uploading again; survives reopening', async () => {
+test('HP1 Galaxy width: add a six-person photo from a file, whole photo shown edge to edge with nothing over it; tap the photo or Home ⋮ → Change band photo (cancel keeps it); reframe and restore without uploading again; survives reopening', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const rich = await J.phone('HP1-rich', [], null, GALAXY);
   await J.startBand(rich, 'Rich Rocker', 'rich@example.test', 'Out of Time Preview');
   const B = await bandId('Out of Time Preview');
   await J.openTab(rich.page, 'home', '#oot-home-photo');
-  assert.match(await rich.page.innerText('#oot-home-photo'), /Add band photo/, 'a new band starts with Add band photo');
+  assert.match(await rich.page.innerText('#oot-home-photo'), /Add a band photo/, 'a new band starts with Add a band photo');
   await rich.page.click('#oot-home-photo .oot-home-photo-add');
   await rich.page.waitForSelector('#oot-media[data-slot="home"]');
   const chooser = await rich.page.innerText('#oot-media');
@@ -117,10 +113,9 @@ test('HP1 Galaxy width: add a six-person photo from a file, whole photo shown ed
   const ends = await edgeColours(rich.page);
   assert.ok(ends.yellow >= 0 && ends.cyan >= 0 && ends.yellow < ends.cyan, 'both end musicians (yellow and cyan edges) are visible: ' + JSON.stringify(ends));
   await rich.page.screenshot({ path: path.join(SAMPLES, 'galaxy-412-whole-photo.png') });
-  // Light theme: the pill stays readable.
+  // Light theme: nothing is drawn over the photo (Change band photo is in Home ⋮: HOME-EDIT-MENU).
   await rich.page.evaluate(() => document.body.classList.add('light'));
-  const pill = await rich.page.evaluate(() => { const s = getComputedStyle(document.querySelector('#oot-home-photo .oot-home-photo-change')); return { c: s.color, bg: s.backgroundColor }; });
-  assert.deepEqual(pill, { c: 'rgb(255, 255, 255)', bg: 'rgba(8, 14, 28, 0.78)' }, 'white on a dark translucent pill in either theme');
+  assert.equal(await rich.page.locator('#oot-home-photo button').count(), 0, 'no buttons over the photo');
   await rich.page.screenshot({ path: path.join(SAMPLES, 'galaxy-412-light-theme.png') });
   await rich.page.evaluate(() => document.body.classList.remove('light'));
   const before = (await homeLayout(rich.page)).src;
@@ -131,8 +126,8 @@ test('HP1 Galaxy width: add a six-person photo from a file, whole photo shown ed
   assert.equal(await rich.page.locator('#band-image-modal.on').count(), 0, 'old Band Image gallery not opened');
   await closeChooser(rich.page);
   assert.equal((await homeLayout(rich.page)).src, before, 'cancel keeps the current photo');
-  // Tap the pill → same chooser. Cancel keeps it.
-  await rich.page.click('#oot-home-photo .oot-home-photo-change');
+  // Home ⋮ → Change band photo → same chooser. Cancel keeps it.
+  await homeMenuImage(rich.page, 'home');
   await rich.page.waitForSelector('#oot-media[data-slot="home"] .med-current');
   await closeChooser(rich.page);
   assert.equal((await homeLayout(rich.page)).src, before);
@@ -150,7 +145,7 @@ test('HP1 Galaxy width: add a six-person photo from a file, whole photo shown ed
   await rich.page.waitForSelector('#oot-home-photo[data-fit="fill"]', { timeout: 15000 });
   assert.equal(await media(B), 1, 'reframing made no new upload');
   // Restore the original (whole photo) the same way.
-  await rich.page.click('#oot-home-photo .oot-home-photo-change');
+  await homeMenuImage(rich.page, 'home');
   await rich.page.click('#oot-media .med-reframe');
   await rich.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
   await rich.page.click('#oot-media .med-fit[data-v="fit"]');

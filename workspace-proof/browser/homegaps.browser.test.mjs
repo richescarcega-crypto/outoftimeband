@@ -38,7 +38,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast, newMusicianPage, openApp } from './app-page.mjs';
-import { journeys } from './journeys.mjs';
+import { homeMenuImage, journeys } from './journeys.mjs';
 import { homeGeometry } from './home-geometry.mjs';
 
 const require = createRequire(import.meta.url);
@@ -146,7 +146,7 @@ async function designateAndOriginalLogo(page) {
   return id;
 }
 async function addPhoto(page, file, whole) {
-  await page.click('#oot-home-photo .oot-home-photo-add, #oot-home-photo .oot-home-photo-change');
+  if (await page.locator('#oot-home-photo .oot-home-photo-add').count()) await page.click('#oot-home-photo .oot-home-photo-add'); else await homeMenuImage(page, 'home');
   await page.setInputFiles('#oot-media .med-file-any', path.join(FIX, file));
   await page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
   if (whole) await page.click('#oot-media .med-fit[data-v="fit"]');
@@ -194,7 +194,9 @@ test('HG1 Rich’s band on his Galaxy (dark): thin gaps and slim full-width pill
   await settle(dana.page);
   const d = await checkHome(dana.page, 'Dana, iPhone light', { logo: true, photo: true, wholeHeight: false });
   assert.equal(d.theme, 'light');
-  assert.ok(!(await dana.page.isVisible('#oot-home-photo .oot-home-photo-change')), 'a bandmate has no Change photo');
+  await dana.page.click('#home-menu-btn');
+  assert.equal(await dana.page.locator('#home-menu-popup .hm-change-photo, #home-menu-popup .hm-change-logo').count(), 0, 'a bandmate has no Change band photo or Change logo');
+  await dana.page.click('#home-menu-btn');
   await shot(dana.page, 'hg1-3-dana-iphone-light');
   // 5. HOME-PILLS-FILL: Rich posts an announcement from the Home menu. It shows first on Home on both phones; under it
   // the logo, the slimmer pills and the photo. The announcement and the logo panel stay where they were; HOME-GAPS

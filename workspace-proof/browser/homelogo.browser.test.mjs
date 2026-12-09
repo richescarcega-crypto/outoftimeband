@@ -22,7 +22,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast, newMusicianPage, openApp } from './app-page.mjs';
-import { journeys } from './journeys.mjs';
+import { homeMenuImage, journeys } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -72,7 +72,7 @@ const logoFile = (page) => page.evaluate(() => new Promise((res) => {
 }));
 
 async function uploadLogo(page, file, shape) {
-  await page.click('#oot-home-logo .oot-logo-add, #oot-home-logo .oot-logo-edit');
+  if (await page.locator('#oot-home-logo .oot-logo-add').count()) await page.click('#oot-home-logo .oot-logo-add'); else await homeMenuImage(page, 'logo');
   await page.waitForSelector('#oot-media .med-file-any', { state: 'attached' });
   await page.setInputFiles('#oot-media .med-file-any', file);
   await page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
@@ -169,7 +169,9 @@ test('LF1 Rich’s round logo fills the Home panel like the original: tap it →
   await page.click('#oot-media .med-target[data-v="icon"]');
   assert.equal(await page.inputValue('#oot-media .med-zoom'), '1.5', 'the icon keeps its own zoom');
   await page.click('#oot-media .med-close');
-  assert.ok(await page.isVisible('#oot-home-logo .oot-logo-edit'), '✎ Logo stays discoverable');
+  await page.click('#home-menu-btn');
+  assert.ok(await page.isVisible('#home-menu-popup .hm-change-logo'), 'Change logo stays discoverable (Home ⋮)');
+  await page.click('#home-menu-btn');
   await shot(page, '5-staging-bigger');
   await rich.ctx.close();
 });
@@ -214,7 +216,7 @@ test('LF3 Choose from band images with exactly one Home photo: the tap shows at 
   await page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
   await page.click('#oot-media .med-save');
   await page.waitForSelector('#oot-home-photo img.oot-home-photo-img', { timeout: 20000 });
-  await page.click('#oot-home-photo .oot-home-photo-change');
+  await homeMenuImage(page, 'home');
   await page.waitForSelector('#oot-media .med-library', { state: 'visible' });
   await page.click('#oot-media .med-library');
   // Visible feedback right away: the list area is open under the button.
@@ -353,7 +355,7 @@ test('LF4 regression: a round logo with a baked-in checkerboard, uploaded before
 /** Designate this band as Out of Time's by ID (window.OOT_R968_BAND_IDS, as the staging build sets it); reloads. */
 async function designate(page) {
   await J.openTab(page, 'home', '#oot-home-logo');
-  await page.click('#oot-home-logo .oot-logo-add, #oot-home-logo .oot-logo-edit');
+  if (await page.locator('#oot-home-logo .oot-logo-add').count()) await page.click('#oot-home-logo .oot-logo-add'); else await homeMenuImage(page, 'logo');
   await page.waitForSelector('#oot-media .med-band-id code');
   const id = await page.innerText('#oot-media .med-band-id code');   // where Rich reads his band ID
   assert.equal(await page.locator('#oot-media .med-oot-original').count(), 0, 'not designated: no Out of Time logo offered');

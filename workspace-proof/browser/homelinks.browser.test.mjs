@@ -17,7 +17,7 @@ import assert from 'node:assert/strict';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast } from './app-page.mjs';
-import { journeys } from './journeys.mjs';
+import { homeMenuImage, journeys } from './journeys.mjs';
 import { pickLinks, OOT_LINKS } from '../migration/migrate-r968.mjs';
 
 let testEnv, server;
@@ -108,10 +108,10 @@ test('HK1 Home links: carried in only where empty, the owner\'s own link kept, a
 
 // HK2 SOCIAL-TAP (Rich, Galaxy, 2026-12-06): "the social icons are too small … I tapped the photo by accident and the Band
 // Photo editor opened." A leader's Home with a band photo (added through the app's own picker) and both links, at Galaxy
-// widths: the buttons are at least 48 px, 16 px or more apart, clear of Change photo, and a near miss on the pad around
+// widths: the buttons are at least 48 px, 16 px or more apart, and a near miss on the pad around
 // them opens nothing. Shortcuts (named, per CLAUDE.md): the photo is handed to the picker with setInputFiles; the
 // profiles are local stand-in pages; taps are Playwright mouse clicks at the measured spots.
-test('HK2 Home social buttons on a leader\'s photo: 48 px or more, apart, clear of Change photo; a near miss opens neither the photo editor nor a profile', { timeout: 180000 }, async () => {
+test('HK2 Home social buttons on a leader\'s photo: 48 px or more, apart, inside the photo; a near miss opens neither the photo editor nor a profile', { timeout: 180000 }, async () => {
   const path = (await import('node:path')).default;
   const FIX = path.join(path.dirname(new URL(import.meta.url).pathname), 'fixtures', 'media');
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
@@ -137,11 +137,11 @@ test('HK2 Home social buttons on a leader\'s photo: 48 px or more, apart, clear 
     await p.setViewportSize({ width: w, height: 915 }); await p.waitForTimeout(500);
     const m = await p.evaluate(() => {
       const r = (el) => { const b = el.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom, w: b.width, h: b.height }; };
-      return { pad: r(document.querySelector('#oot-home-photo .oot-home-links')), fb: r(document.querySelector('#oot-home-photo .oot-link-fb')), ig: r(document.querySelector('#oot-home-photo .oot-link-ig')), pill: r(document.querySelector('#oot-home-photo .oot-home-photo-change')), slot: r(document.getElementById('oot-home-photo')) };
+      return { pad: r(document.querySelector('#oot-home-photo .oot-home-links')), fb: r(document.querySelector('#oot-home-photo .oot-link-fb')), ig: r(document.querySelector('#oot-home-photo .oot-link-ig')), slot: r(document.getElementById('oot-home-photo')) };
     });
     for (const k of ['fb', 'ig']) assert.ok(m[k].w >= 48 && m[k].h >= 48, `${w}px: ${k} is at least 48 px: ` + JSON.stringify(m[k]));
     assert.ok(m.ig.l - m.fb.r >= 16, `${w}px: 16 px or more between the buttons: ` + (m.ig.l - m.fb.r));
-    assert.ok(m.pill.l - m.pad.r >= 16, `${w}px: the pad is 16 px or more clear of Change photo: ` + (m.pill.l - m.pad.r));
+    assert.ok(m.slot.r - m.pad.r >= 4, `${w}px: the pad keeps clear of the photo's right edge`);
     assert.ok(m.pad.l >= m.slot.l && m.pad.b <= m.slot.b, `${w}px: the pad is inside the photo`);
     // Near misses: the pad's rim beside Facebook, and the gap between the buttons. Neither opens the editor or a profile.
     let opened = 0; const onPage = () => { opened++; }; rich.ctx.on('page', onPage);
@@ -155,8 +155,8 @@ test('HK2 Home social buttons on a leader\'s photo: 48 px or more, apart, clear 
   await p.setViewportSize({ width: 412, height: 915 }); await p.waitForTimeout(400);
   assert.equal(await tapOpens(rich, '#oot-home-photo .oot-link-fb'), 'https://facebook.com/fictionaloot');
   assert.match(await tapOpens(rich, '#oot-home-photo .oot-link-ig'), /^https:\/\/(www\.)?instagram\.com\/fictionaloot\/?$/);
-  // The photo itself still opens its editor for the leader (unchanged), and Change photo too.
-  await p.click('#oot-home-photo .oot-home-photo-change');
-  await p.waitForSelector('#oot-media[data-slot="home"]');
+  // No Change photo pill on the photo any more; Home ⋮ → Change band photo opens its editor (HOME-EDIT-MENU).
+  assert.equal(await p.locator('#oot-home-photo .oot-home-photo-change').count(), 0);
+  await homeMenuImage(p, 'home');
   await rich.ctx.close();
 });
