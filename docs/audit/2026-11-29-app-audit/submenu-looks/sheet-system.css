@@ -1,0 +1,240 @@
+/* ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+   SHEET SYSTEM (mockup) — one set of rules for every pop-up "sub-menu", driven only by --sh-* tokens.
+   A direction (tokens-stage-blue.css, tokens-night-set.css, tokens-daylight.css) sets the tokens; this file never
+   names a colour. The roles, the same everywhere:
+     title ............ the sheet's name and the record's name           --sh-title
+     field label ...... "DATE", "VENUE", "KEY", "PHONE"                  --sh-label   (one colour, every sheet)
+     value ............ what the band wrote: dates, times, places        --sh-value   (one colour, one weight)
+     muted ............ help lines, sub-titles, "Not set"                --sh-muted
+     primary button ... the one thing to do here (Save, Edit gig)        --sh-primary-*   (the only filled button)
+     secondary button . other actions (Directions, Lyrics, Add to…)      --sh-secondary-* (outline)
+     quiet button ..... close, ⋮, small links                            --sh-quiet-*     (no outline)
+     status ........... "The show is on", calendar file status           --sh-ok / --sh-warn / --sh-bad
+   Specificity: the app stacks 20+ generations of rules per sheet (r3xx/r4xx blocks, many !important). The prefix
+   `:root:not(#_1)…:not(#_4)` adds four IDs so these mockup rules win; a real merge replaces those blocks instead.
+   ───────────────────────────────────────────────────────────────────────────────────────────────────────────── */
+
+/* ── 1. The sheet surface ─────────────────────────────────────────────────────────────────────────────────── */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.ov > .mo, .oot-sheet-card, .oot-action-sheet, #oot-show){
+  background: var(--sh-bg) !important;
+  border: 1px solid var(--sh-edge) !important;
+  box-shadow: 0 24px 60px rgba(0,0,0,.45) !important;
+  color: var(--sh-value) !important;
+  font-family: 'Exo 2', sans-serif !important;
+}
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.ov > .mo, .oot-sheet-card, .oot-action-sheet){ border-radius: 20px !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-show{ border: 0 !important; border-radius: 0 !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-show .sv-card{ background: transparent !important; color: var(--sh-value) !important; }
+/* No sparkle badge, no glow, no corner gradients: the title is the header. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.ov > .mo, .ov .moh, .ov .mot, .oot-sheet-card, .oot-action-sheet, .r366-gig-hero, .songs-sheet-head)::before,
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.ov > .mo, .ov .moh, .ov .mot, .oot-sheet-card, .oot-action-sheet, .r366-gig-hero, .songs-sheet-head)::after{
+  content: none !important; display: none !important;
+}
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .songs-sheet-logo{ display: none !important; }
+
+/* ── 2. Header: title left, quiet ⋮ and × right, one hairline under it ────────────────────────────────────── */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .ov .moh{
+  background: var(--sh-bg) !important; border-bottom: 1px solid var(--sh-line) !important;
+  display: flex !important; align-items: center !important; gap: 8px !important;
+  min-height: 0 !important; padding-top: 14px !important; padding-bottom: 12px !important; text-align: left !important;
+  box-shadow: none !important; background-image: none !important;
+}
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.ov .mot, .sv-title, .songs-sheet-title, .oot-sheet-card > div:first-child > .onb-brand, #oot-song-pick .sp-title){
+  color: var(--sh-title) !important; -webkit-text-fill-color: var(--sh-title) !important;
+  background: none !important; text-shadow: none !important; filter: none !important;
+  font-family: 'Russo One', 'Exo 2', sans-serif !important; font-size: 20px !important; font-weight: 400 !important;
+  letter-spacing: .01em !important; text-transform: none !important; line-height: 1.2 !important; text-align: left !important;
+  margin: 0 !important; padding: 0 !important; flex: 1 1 auto !important; position: static !important; transform: none !important;
+}
+/* Sheet titles written in capitals by the app (GIG OPTIONS, NEW SUGGESTION): drawn in title case size, not shouted. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.songs-sheet-title, .oot-sheet-card > div:first-child > .onb-brand){ text-transform: none !important; font-size: 18px !important; letter-spacing: .03em !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .oot-sheet-card > div:first-child{ display: flex !important; align-items: center !important; gap: 8px !important; padding-bottom: 12px !important; margin-bottom: 14px !important; border-bottom: 1px solid var(--sh-line) !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .songs-sheet-head{ background: none !important; border: 0 !important; border-bottom: 1px solid var(--sh-line) !important; border-radius: 0 !important; padding: 10px 48px 12px 12px !important; margin-bottom: 8px !important; box-shadow: none !important; text-align: left !important; justify-content: flex-start !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .songs-sheet-sub{ -webkit-text-fill-color: var(--sh-muted) !important; background: none !important; display: block !important; color: var(--sh-muted) !important; font-size: 13px !important; letter-spacing: 0 !important; text-transform: none !important; }
+/* Song editor: title + artist on the left, Save · ⋮ · × on the right of the same row. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #song-info-modal .moh{ align-items: flex-start !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #si-artist-display{ color: var(--sh-muted) !important; font-size: 14px !important; margin-top: 2px !important; text-align: left !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #song-info-modal .si-title-row{ justify-content: flex-start !important; text-align: left !important; }
+
+/* ── 3. Quiet buttons: close ×, ⋮, small links ────────────────────────────────────────────────────────────── */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.ov .moh button[onclick*="clM"], .oot-detail-kebab, #si-more, .oot-x, .inv-close, .sv-close, .songs-sheet-x, .sp-close){
+  background: var(--sh-quiet-bg) !important; border: 0 !important; box-shadow: none !important;
+  color: var(--sh-quiet-ink) !important; -webkit-text-fill-color: var(--sh-quiet-ink) !important;
+  width: 36px !important; height: 36px !important; min-width: 36px !important; border-radius: 50% !important; padding: 0 !important;
+  font-size: 18px !important; line-height: 36px !important; display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  position: static !important; flex: 0 0 auto !important; margin: 0 !important; transform: none !important;
+}
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .songs-sheet-x{ position: absolute !important; top: 14px !important; right: 14px !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #r366-gig-menu-wrap{ margin: 0 !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.si-clear-link, .oot-cal-link, .onb-help summary, .oot-cal-forget, .oot-cal-update){
+  background: none !important; border: 0 !important; color: var(--sh-quiet-ink) !important; -webkit-text-fill-color: var(--sh-quiet-ink) !important;
+  text-decoration: underline !important; text-decoration-color: var(--sh-line-strong) !important; text-underline-offset: 3px !important;
+  font-weight: 600 !important; font-size: 14px !important; box-shadow: none !important; padding: 6px 0 !important; font-family: 'Exo 2', sans-serif !important;
+}
+
+/* ── 4. The record's name at the top (the old gradient "hero" card becomes plain text) ────────────────────── */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .r366-gig-hero{
+  background: none !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important;
+  padding: 4px 2px 14px !important; margin: 0 0 4px !important; min-height: 0 !important;
+}
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .r366-gig-hero .r366-gig-title,
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-show .sv-title{
+  color: var(--sh-value) !important; -webkit-text-fill-color: var(--sh-value) !important; text-shadow: none !important;
+  font-family: 'Exo 2', sans-serif !important; font-size: 24px !important; font-weight: 700 !important; letter-spacing: 0 !important; line-height: 1.2 !important;
+}
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .r366-gig-sub, :root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-show :is(.sv-date, .sv-count){
+  color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; font-size: 15px !important; font-weight: 400 !important; margin-top: 4px !important;
+}
+/* The sheet's own name in the header is the title colour; the record's name under it is a value. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-show .sv-top{ border-bottom: 1px solid var(--sh-line) !important; padding-bottom: 12px !important; margin-bottom: 12px !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-show .sv-band{ color: var(--sh-title) !important; font-family: 'Russo One','Exo 2',sans-serif !important; font-size: 16px !important; letter-spacing: .02em !important; text-transform: none !important; }
+
+/* ── 5. Field labels: one colour, one size, never wrapping ────────────────────────────────────────────────── */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(
+  .r366-gig-label, .r366-gig-kicker, #oot-show .sv-grid span, #oot-show .sv-sec > span, .sd-fact > span,
+  .onb-label, #si-edit-label, #eex > div:first-child, #evm .mo > div:not([class]):not([id]),
+  #song-info-scroll-body > div:not([id]):not(.mdi) > div:first-child:not([id]):not(:has(*)),
+  #song-info-scroll-body > div:not([id]):not(.mdi) > span:first-child,
+  #song-info-scroll-body > div:not([id]):not(.mdi) > div:first-child > div:first-child:not([id]),
+  .gd-q-txt small, .gc-kicker, .sp-dest-label){
+  color: var(--sh-label) !important; -webkit-text-fill-color: var(--sh-label) !important; text-shadow: none !important; background: none !important;
+  font-family: 'Exo 2', sans-serif !important; font-size: 11.5px !important; font-weight: 700 !important; font-style: normal !important;
+  text-transform: uppercase !important; letter-spacing: .08em !important; line-height: 1.3 !important; opacity: 1 !important;
+}
+/* Labels stay on one line; a long one ends in "…" rather than wrapping to two. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.r366-gig-label, #oot-show .sv-grid span, .sd-fact > span){ white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; display: block !important; }
+/* Inputs inside a <label> keep the value style, not the label style. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .onb-label > :is(input, select, textarea){ text-transform: none !important; letter-spacing: 0 !important; margin-top: 6px !important; }
+
+/* ── 6. Values: one colour, one weight ────────────────────────────────────────────────────────────────────── */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.r366-gig-value, .r366-gig-notes, #oot-show .sv-grid b, #oot-show .sv-sec > b, #oot-show .sv-sec > div:not([class]), #oot-show .sv-note, .sd-fact > b, .gd-q-txt b, #si-keys-lbl, .sp-row b){
+  color: var(--sh-value) !important; -webkit-text-fill-color: var(--sh-value) !important; text-shadow: none !important; background: none !important;
+  font-family: 'Exo 2', sans-serif !important; font-size: 16px !important; font-weight: 600 !important; letter-spacing: 0 !important;
+  text-transform: none !important; line-height: 1.35 !important; margin-top: 3px !important;
+}
+/* The run sheet's three times are the reason the page exists: same colour and weight, a size up. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(#oot-show .sv-grid b, .sd-fact > b){ font-size: 20px !important; }
+/* Song links inside a value (rehearsal songs): value colour, a hairline underline, no gold. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .r385-song-display :is(a, .reh-song, button){ color: var(--sh-value) !important; -webkit-text-fill-color: var(--sh-value) !important; background: none !important; border: 0 !important; text-decoration: underline !important; text-decoration-color: var(--sh-line-strong) !important; text-underline-offset: 3px !important; font-weight: 600 !important; padding: 0 !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .r385-song-display{ max-height: none !important; padding: 0 !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .r385-song-display *{ font-size: 16px !important; font-family: 'Exo 2', sans-serif !important; }
+/* Empty values: one short muted line, not a dash in a full box. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) [data-empty="1"]{ font-size: 0 !important; line-height: 0 !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) [data-empty="1"]::after{ content: "Not set"; font-size: 14px; line-height: 1.35; font-style: italic; font-weight: 400; color: var(--sh-muted); -webkit-text-fill-color: var(--sh-muted); letter-spacing: 0; text-transform: none; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.r366-gig-field, .r366-gig-notes-card):has([data-empty="1"]){ padding-top: 8px !important; padding-bottom: 8px !important; min-height: 0 !important; }
+
+/* ── 7. Field groups: the direction decides cards (Stage Blue, Daylight) or rows (Night Set) ──────────────── */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.r366-gig-field, .r366-gig-notes-card, #oot-show .sv-grid > div, #oot-show .sv-sec, .sd-fact, .r366-gig-edit-field, #oot-show .sv-sync, .oot-cal){
+  background: var(--sh-field-bg) !important; background-image: none !important;
+  border: var(--sh-field-ring) !important; border-bottom: var(--sh-field-line) !important;
+  border-radius: var(--sh-field-radius) !important; box-shadow: none !important;
+  padding: var(--sh-field-pad) !important; min-height: 0 !important;
+}
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .r366-gig-edit-field{ background: none !important; border: 0 !important; padding: 0 0 4px !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.r366-gig-grid, .r366-gig-edit-grid, #oot-show .sv-grid, .sd-facts){ gap: var(--sh-field-gap) !important; margin-bottom: var(--sh-field-gap) !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.r366-gig-notes-card, #oot-show .sv-sec, #oot-show .sv-sync, .oot-cal){ margin: 0 0 var(--sh-field-gap) !important; }
+/* A field whose label can't fit half the width takes the whole row (Booking contact (leaders only)). */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .r366-gig-grid:not(.r382-rh-readonly-grid) > .r366-gig-field:nth-child(8){ grid-column: 1 / -1 !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .ov .mdi{ background: var(--sh-line) !important; height: 1px !important; border: 0 !important; box-shadow: none !important; }
+
+/* ── 8. Inputs ────────────────────────────────────────────────────────────────────────────────────────────── */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.ov .mi, .onb-input, .r366-gig-input, #song-info-modal select, #oot-song-pick input){
+  background: var(--sh-input-bg) !important; border: 1px solid var(--sh-input-line) !important; border-radius: 10px !important;
+  color: var(--sh-value) !important; -webkit-text-fill-color: var(--sh-value) !important; box-shadow: none !important;
+  font-family: 'Exo 2', sans-serif !important; font-size: 16px !important; font-weight: 500 !important; min-height: 44px !important;
+}
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.ov .mi, .onb-input, .r366-gig-input, #oot-song-pick input)::placeholder{ color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; opacity: 1 !important; font-style: italic; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.ov .mi, .onb-input, .r366-gig-input):focus{ border-color: var(--sh-focus) !important; outline: 2px solid var(--sh-focus) !important; outline-offset: 1px !important; }
+
+/* ── 9. Buttons: exactly three tiers ──────────────────────────────────────────────────────────────────────── */
+/* Primary: the one filled button on a sheet. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.ov .sb, .si-head-save, .oot-save-changes, .r460-rehearsal-save, .onb-primary, .oot-btn-primary, .oot-edit-inline, .sp-add, .sg-save){
+  background: var(--sh-primary-bg) !important; background-image: none !important; color: var(--sh-primary-ink) !important; -webkit-text-fill-color: var(--sh-primary-ink) !important;
+  border: 0 !important; border-radius: 12px !important; box-shadow: none !important; text-shadow: none !important;
+  font-family: 'Exo 2', sans-serif !important; font-size: 16px !important; font-weight: 700 !important; letter-spacing: .01em !important; text-transform: none !important;
+  min-height: 48px !important; padding: 0 20px !important; opacity: 1 !important; filter: none !important;
+}
+/* The song editor's header Save: same button, header size. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .si-head-save{ min-height: 36px !important; height: 36px !important; padding: 0 16px !important; border-radius: 10px !important; position: static !important; margin: 0 !important; flex: 0 0 auto !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-show .oot-edit-inline{ min-height: 44px !important; width: 100% !important; margin: 4px 0 12px !important; }
+/* Secondary: outlined, the sheet's other actions. One style for maps, calendar file, lyrics, add-to, quick tiles. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.gc-btn, .onb-secondary, .r366-gig-action-btn, .sd-practice, .sd-lyrics, .sd-add-setlist, .sd-add-reh, .sd-findmissing, .gd-q, #si-yt-btn, #evm .etb, .sp-row){
+  background: var(--sh-secondary-bg) !important; background-image: none !important;
+  border: 1.5px solid var(--sh-secondary-line) !important; border-style: solid !important; border-radius: 12px !important; box-shadow: none !important;
+  color: var(--sh-secondary-ink) !important; -webkit-text-fill-color: var(--sh-secondary-ink) !important; text-shadow: none !important;
+  font-family: 'Exo 2', sans-serif !important; font-size: 15px !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important;
+  min-height: 44px !important; opacity: 1 !important;
+}
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .sd-practice[disabled]{ border-style: dashed !important; color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .gd-q :is(.gd-q-ico){ color: var(--sh-label) !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .gd-q-txt b{ font-size: 15px !important; margin-top: 0 !important; }
+
+/* ── 10. Lists of choices (⋮ menus, "What kind of event?") : rows, not cards ──────────────────────────────── */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.oot-action-sheet .songs-sheet-btn, #eex > button){
+  background: var(--sh-field-bg) !important; background-image: none !important; border: 0 !important; border-bottom: 1px solid var(--sh-line) !important;
+  border-radius: 0 !important; box-shadow: none !important; margin: 0 !important; padding: 12px 8px !important; min-height: 56px !important; text-align: left !important;
+}
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.oot-action-sheet .songs-sheet-btn, #eex > button):last-of-type{ border-bottom: 0 !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.songs-sheet-btn-label, .evt-pick-l){
+  color: var(--sh-value) !important; -webkit-text-fill-color: var(--sh-value) !important; text-shadow: none !important;
+  font-family: 'Exo 2', sans-serif !important; font-size: 16px !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important;
+}
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.songs-sheet-btn-sub, #eex > button > div > div:not(.evt-pick-l)){
+  color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; font-size: 13px !important; font-weight: 400 !important; letter-spacing: 0 !important; text-transform: none !important;
+}
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .songs-sheet-btn-icon{ background: var(--sh-quiet-bg) !important; border: 0 !important; color: var(--sh-label) !important; box-shadow: none !important; }
+/* Event types keep their own colour on the icon only: it is what they mean on the calendar. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .evt-pick-i{ background: var(--sh-quiet-bg) !important; border: 0 !important; box-shadow: none !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #evm :is(.etr, #etit, #enot, #blackout-range, .sb){ }
+
+/* ── 11. Muted text and status ───────────────────────────────────────────────────────────────────────────── */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.onb-muted, .oot-cal-sub, #si-notes-hint, .sv-rev, .sp-note, .sp-row span, .onb-help > div){
+  color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; font-size: 14px !important; font-weight: 400 !important; font-style: normal !important;
+}
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(#oot-show .sv-on, .oot-cal .oot-cal-ok, .gc-acked){
+  color: var(--sh-ok) !important; -webkit-text-fill-color: var(--sh-ok) !important; font-size: 15px !important; font-weight: 600 !important;
+}
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-show .sv-on::before, :root:not(#_1):not(#_2):not(#_3):not(#_4) .oot-cal .oot-cal-ok::before{ content: "●  "; font-size: 11px; vertical-align: 1px; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .oot-cal-warn{ color: var(--sh-warn) !important; -webkit-text-fill-color: var(--sh-warn) !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .gc-canceled{ color: var(--sh-bad) !important; background: none !important; border: 1px solid var(--sh-bad) !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-show .sv-sync{ color: var(--sh-muted) !important; font-size: 14px !important; }
+
+/* ── 12. Exceptions to the lists above (three IDs more, so they win over the :is() lists, which take the specificity
+         of their most specific member) ─────────────────────────────────────────────────────────────────────── */
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) .ov .moh{ padding-left: 16px !important; padding-right: 12px !important; justify-content: flex-start !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) .ov .moh > *{ position: static !important; transform: none !important; inset: auto !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) .ov .moh > :is(.mot, div:first-child:not([id])){ order: 0 !important; flex: 1 1 auto !important; min-width: 0 !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) .ov .moh > :is(#r366-gig-menu-wrap, .si-head-save){ order: 1 !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) .ov .moh > #si-more{ order: 2 !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) .ov .moh > button[onclick*="clM"]{ order: 3 !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) .ov .mot{ white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) .oot-action-sheet{ padding-top: 14px !important; }
+/* Fields: let the label and value take their natural height. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) :is(.r366-gig-field, .r366-gig-notes-card, .r366-gig-edit-field){ height: auto !important; max-height: none !important; overflow: visible !important; display: block !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) :is(.r366-gig-label, .r366-gig-kicker){ position: static !important; transform: none !important; margin: 0 0 3px !important; height: auto !important; visibility: visible !important; padding: 0 !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) .r366-gig-edit-field{ background: none !important; border: 0 !important; padding: 0 0 4px !important; border-radius: 0 !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) .r366-gig-edit-field > .r366-gig-label{ display: block !important; font-size: 11.5px !important; }
+/* Empty values. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) [data-empty="1"]{ font-size: 0 !important; line-height: 0 !important; color: transparent !important; -webkit-text-fill-color: transparent !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) [data-empty="1"]::after{ font-weight: 400 !important; font-style: italic !important; }
+/* Quiet buttons win over the per-sheet kebab and close styles. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) :is(.ov .moh button[onclick*="clM"], .oot-detail-kebab, #si-more, .oot-x, .inv-close, .sv-close, .songs-sheet-x, .sp-close){
+  background: var(--sh-quiet-bg) !important; border: 0 !important; box-shadow: none !important; color: var(--sh-quiet-ink) !important; -webkit-text-fill-color: var(--sh-quiet-ink) !important;
+}
+/* Song editor: Save · ⋮ · × on the first line, the song's name on its own full line under them. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) #song-info-modal .moh{ height: auto !important; min-height: 0 !important; max-height: none !important; overflow: visible !important; contain: none !important; padding-right: 12px !important; flex-wrap: wrap !important; justify-content: flex-end !important; row-gap: 6px !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) #song-info-modal .moh > div:first-child{ order: 5 !important; flex: 1 0 100% !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) #song-info-modal .mot{ white-space: normal !important; font-size: 22px !important; flex: 0 1 auto !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) #song-info-modal .si-title-row{ display: flex !important; align-items: center !important; gap: 10px !important; flex-wrap: nowrap !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) #song-info-modal #si-yt-icon{ position: static !important; flex: 0 0 auto !important; margin: 0 !important; transform: none !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) :is(#eex > div:first-child, #evm .mo > div:not([class]):not([id])){ text-align: left !important; padding-left: 2px !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) .songs-sheet-head{ min-height: 0 !important; height: auto !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) .r366-gig-edit-grid{ column-gap: 10px !important; row-gap: 6px !important; }
+/* Band / Mine notes switch: a two-part control in the label colour; the chosen half is filled. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) #si-notes-toggle{ border: 1.5px solid var(--sh-label) !important; border-radius: 10px !important; background: none !important; overflow: hidden !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) #si-notes-toggle button{ background: transparent !important; color: var(--sh-label) !important; -webkit-text-fill-color: var(--sh-label) !important; font-family: 'Exo 2', sans-serif !important; font-size: 12px !important; font-weight: 700 !important; letter-spacing: .08em !important; border: 0 !important; box-shadow: none !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) #si-notes-toggle button[style*="26, 58, 138"]{ background: var(--sh-label) !important; color: var(--sh-bg) !important; -webkit-text-fill-color: var(--sh-bg) !important; }
+/* Copy written in capitals by the app: drawn as sentence case where it's a button, not a name. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) :is(.r366-gig-action-btn, .oot-flyer-label){ text-transform: lowercase !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) :is(.r366-gig-action-btn, .oot-flyer-label)::first-letter{ text-transform: uppercase !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) .oot-sheet-card > div:first-child > .onb-brand{ font-size: 16px !important; }

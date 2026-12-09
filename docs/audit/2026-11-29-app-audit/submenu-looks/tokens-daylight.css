@@ -1,0 +1,25 @@
+/* C: DAYLIGHT — the sheet is pale blue paper over the dark app (in both themes): navy ink, slate-blue labels,
+   near-white field cards. The primary button is navy with gold lettering: the one place gold appears. */
+:root, body.light{
+  --sh-bg: #e3edfa;
+  --sh-edge: #b9cde8;
+  --sh-line: #c9d8ee;
+  --sh-line-strong: #5d7cab;
+  --sh-title: #0d2b5e;
+  --sh-label: #3a5a8a;
+  --sh-value: #0b1830;
+  --sh-muted: #43597c;
+  --sh-field-bg: #f4f8fe;
+  --sh-field-ring: 0;
+  --sh-field-line: 0;
+  --sh-field-radius: 12px;
+  --sh-field-pad: 10px 12px;
+  --sh-field-gap: 8px;
+  --sh-input-bg: #ffffff;
+  --sh-input-line: #9fb6d8;
+  --sh-focus: #0f2f66;
+  --sh-primary-bg: #0f2f66;  --sh-primary-ink: #f5c518;
+  --sh-secondary-bg: transparent; --sh-secondary-line: #5d7cab; --sh-secondary-ink: #0d2b5e;
+  --sh-quiet-bg: #d2e0f4; --sh-quiet-ink: #1d3c6e;
+  --sh-ok: #0a6e4c; --sh-warn: #6b4d00; --sh-bad: #a8241c;
+}

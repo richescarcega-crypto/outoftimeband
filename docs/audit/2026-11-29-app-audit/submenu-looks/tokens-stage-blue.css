@@ -1,0 +1,44 @@
+/* A: STAGE BLUE (recommended) — a lighter, richer cobalt sheet; gold titles; ice-blue labels; white values only.
+   Fields sit on soft tinted cards with no outlines. Gold appears twice: the sheet title and the one primary button.
+   Light theme: a pale blue sheet with white field cards, cobalt titles, navy ink; the primary button stays gold. */
+:root{
+  --sh-bg: #1d3d73;                       /* cobalt, two steps lighter than today's #0a1a3a navy */
+  --sh-edge: rgba(169,201,242,.28);
+  --sh-line: rgba(255,255,255,.14);
+  --sh-line-strong: rgba(255,255,255,.45);
+  --sh-title: #f5c518;                    /* gold: titles only */
+  --sh-label: #a9c9f2;                    /* ice blue: every field label */
+  --sh-value: #ffffff;                    /* white: values only */
+  --sh-muted: #c2d2ea;
+  --sh-field-bg: rgba(255,255,255,.07);
+  --sh-field-ring: 0;
+  --sh-field-line: 0;
+  --sh-field-radius: 12px;
+  --sh-field-pad: 10px 12px;
+  --sh-field-gap: 8px;
+  --sh-input-bg: #14305d;
+  --sh-input-line: rgba(169,201,242,.45);
+  --sh-focus: #f5c518;
+  --sh-primary-bg: #f5c518;  --sh-primary-ink: #0b1a36;
+  --sh-secondary-bg: transparent; --sh-secondary-line: rgba(169,201,242,.75); --sh-secondary-ink: #e6f0ff;
+  --sh-quiet-bg: rgba(255,255,255,.10); --sh-quiet-ink: #d6e4f7;
+  --sh-ok: #6fe3b8; --sh-warn: #ffd36b; --sh-bad: #ffb0b6;
+}
+body.light{
+  --sh-bg: #eaf1fb;
+  --sh-edge: #c3d4ec;
+  --sh-line: #cfdcef;
+  --sh-line-strong: #6f8fbf;
+  --sh-title: #143c84;                    /* cobalt: gold text can't be read on a pale sheet */
+  --sh-label: #41639a;
+  --sh-value: #0b1830;
+  --sh-muted: #46597a;
+  --sh-field-bg: #ffffff;                 /* white kept for the field cards, nowhere else */
+  --sh-input-bg: #ffffff;
+  --sh-input-line: #9db4d6;
+  --sh-focus: #143c84;
+  --sh-primary-bg: #f5c518;  --sh-primary-ink: #0b1a36;
+  --sh-secondary-bg: transparent; --sh-secondary-line: #5b7fb6; --sh-secondary-ink: #12346e;
+  --sh-quiet-bg: #dce7f6; --sh-quiet-ink: #1e3f74;
+  --sh-ok: #0a6e4c; --sh-warn: #6b4d00; --sh-bad: #a8241c;
+}
