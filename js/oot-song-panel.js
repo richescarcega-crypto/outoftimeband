@@ -373,5 +373,13 @@ function _ootSiFindMissing(){
     st.busy = false; st.res = res;
     if(res.runtime) _ootSiMeta.ytLen = res.runtime.value;
     _ootLkRender(wrap, st, ctx);
+    // Remember what this lookup checked and couldn't find (STILL-MISSING, js/oot-song-fixes.js), for the saved song.
+    try {
+      var saved = sid != null && (library || []).find(function(x){ return String(x.id) === String(sid); });
+      if(saved && _ootSiCanSave()){
+        var cur = _ootBulkCur(saved), rows = window.OOT_SONG_LOOKUP.propose(cur, res.fields);
+        if(window.OOT_SONG_FIXES.sig(cur) === window.OOT_SONG_FIXES.sig({ title: title, artist: artist, yt: cur.yt })) window.OOT_SONG_FIXES.rememberLookups([{ s: saved, cur: cur, rows: rows }]);
+      }
+    } catch(e){}
   }, function(){ if(_ootSiOne === st){ st.busy = false; st.err = 'Couldn\'t look the song up just now.'; _ootLkRender(wrap, st, ctx); } });
 }

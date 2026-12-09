@@ -18106,7 +18106,7 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
     <button id="song-search-cancel" type="button" onclick="_ootEndSongSearch()" hidden>Cancel</button>
     <button id="song-search-filter-btn" type="button" title="Library options" aria-label="Library options" onclick="toggleSongsMenu(event)"><svg viewBox="0 0 24 24" fill="none"><path d="M4 7h10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M18 7h2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="15" cy="7" r="2.2" stroke="currentColor" stroke-width="2"/><path d="M4 12h3" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M11 12h9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="9" cy="12" r="2.2" stroke="currentColor" stroke-width="2"/><path d="M4 17h9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M17 17h3" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="15" cy="17" r="2.2" stroke="currentColor" stroke-width="2"/></svg></button>
   </div>
-  <button id="songs-find-missing" type="button" hidden onclick="_ootOpenBulkMissing(true)">Find missing details</button>
+  <button id="songs-find-missing" type="button" hidden onclick="_ootOpenBulkMissing(true, true)">Find missing details</button>
   <div id="library-list"></div>
 
 </div>
@@ -18590,7 +18590,7 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
 <script src="js/oot-gig-store.js"></script><script src="js/oot-setlist-plan.js"></script><script src="js/oot-find-times.js"></script>
 <script src="js/oot-song-store.js"></script>
 <script src="js/oot-suggestions.js"></script>
-<script src="js/oot-text-case.js"></script><script src="js/oot-song-lookup.js"></script><script src="js/oot-song-panel.js"></script>
+<script src="js/oot-text-case.js"></script><script src="js/oot-song-lookup.js"></script><script src="js/oot-song-panel.js"></script><script src="js/oot-song-fixes.js"></script>
 <script src="js/oot-chat-search.js"></script><script src="js/oot-profile-photo.js"></script>
 <script src="js/oot-chat-store.js"></script>
 <script src="js/oot-beta-study.js"></script>
@@ -31053,6 +31053,8 @@ function _ootListenSuggestions(){
     return col.onSnapshot(function(qs){
       if(gen !== _ootBandListenerGen) return;
       var a = []; qs.forEach(function(d){ a.push(Object.assign({ id: d.id }, d.data())); });
+      // Suggestions can't be renamed (firestore.rules): old "Don'T" capitals are shown fixed, and Accept saves them fixed (CAPS-FIX).
+      try { a.forEach(function(x){ if(x.title) x.title = OOT_SONG_FIXES.fixCaps(x.title); if(x.artist) x.artist = OOT_SONG_FIXES.fixCaps(x.artist); }); } catch(e){}
       _ootSugg.list = a;
       _ootRenderSuggestionNotice();
       if(document.getElementById('oot-sugg')) _ootRenderSuggestions();
@@ -32348,6 +32350,8 @@ function _ootPlaySongs(songs){
 function _ootLoadPubs(setlistId){
   return _ootBandScopedCollection('setlistPubs').where('setlistId', '==', String(setlistId)).get().then(function(qs){
     var l = []; qs.forEach(function(d){ l.push(Object.assign({ id: d.id }, d.data())); });
+    // Published versions are write-once: titles saved before CAPS-APOS are shown with the fixed capitals (CAPS-FIX).
+    try { var fx = OOT_SONG_FIXES.fixCaps; l.forEach(function(p){ (p.songs || []).forEach(function(x){ if(x && !x.divider && x.t) x.t = fx(x.t); }); }); } catch(e){}
     l.sort(function(a, b){ return b.rev - a.rev; });
     _ootPubs[String(setlistId)] = l; return l;
   });
@@ -41322,6 +41326,7 @@ function toggleSongsMenu(ev){
     var fm = btn('Find missing details', nMiss ? nMiss + ' song' + (nMiss === 1 ? ' has' : 's have') + ' a blank length, BPM, artist or lyrics page' : 'Every song has its details', '🔎', function(){ _ootOpenBulkMissing(); });
     fm.classList.add('ss-findmissing'); sheet.appendChild(fm);
   }
+  try { if(window.OOT_SONG_FIXES) OOT_SONG_FIXES.menu(sheet, btn, sheet.querySelector('.ss-findmissing')); } catch(e){}   // Still missing (N), Fix capitals (N)
   if(!_ootIsBandMode()) sheet.appendChild(btn('Suggest a Song', 'Submit one song suggestion', '♪', function(){
     try { openSongSuggestModal(); } catch(e){ toast('Suggest a Song is not available in this build', {tone:'info'}); }
   }));
@@ -46653,6 +46658,7 @@ function rLib() {
   if(countEl) countEl.textContent = _ootIsBandMode() ? _ootTimedSongsSummary(songs, function(s){ return _ootParseLen(getSongDuration(s)); }).text : songs.length + ' songs';
   var findMissing = document.getElementById('songs-find-missing');
   if(findMissing) findMissing.hidden = !_ootIsBandMode() || !library.length || ['owner', 'admin', 'member'].indexOf(_ootMyBandRole()) < 0;
+  try { if(window.OOT_SONG_FIXES && OOT_SONG_FIXES.refresh) OOT_SONG_FIXES.refresh(); } catch(e){}   // STILL-MISSING: (N), or the quiet line
   if(!songs.length){
     el.innerHTML = (library.length || q)
       ? '<div class="song-no-results">No songs match your search.</div>'
@@ -47177,10 +47183,12 @@ function _ootBulkCandidates(){
   return (library || []).filter(function(s){ var c = _ootBulkCur(s); return _OOT_BULK_FIELDS.some(function(f){ return !String(c[f] || '').trim(); }); })
     .sort(function(a, b){ return String(a.title).localeCompare(String(b.title)); });
 }
-function _ootOpenBulkMissing(startNow){
+function _ootOpenBulkMissing(startNow, onlyNew){
   try { closeSongsMenu(); } catch(e){}
   if(!_ootIsBandMode() || ['owner', 'admin', 'member'].indexOf(_ootMyBandRole()) < 0) return;
   var list = _ootBulkCandidates();
+  // The Songs tab's button looks up only blanks not looked up yet (STILL-MISSING); Songs ⋮ re-checks every blank.
+  if(onlyNew && window.OOT_SONG_FIXES && OOT_SONG_FIXES.hasUnchecked) list = list.filter(OOT_SONG_FIXES.hasUnchecked);
   _ootBulk = { list: list, items: [], i: 0, running: false, stop: false, done: false, band: _ootBandIdNow() };
   var ov = document.getElementById('oot-bulk');
   if(!ov){ ov = document.createElement('div'); ov.id = 'oot-bulk'; ov.className = 'oot-sheet-ov'; ov.onclick = function(e){ if(e.target === ov && !(_ootBulk && _ootBulk.running)) ov.remove(); }; document.body.appendChild(ov); }
@@ -47193,7 +47201,7 @@ function _ootBulkRun(){
   var todo = B.list;
   var next = function(){
     if(_ootBulk !== B || B.band !== _ootBandIdNow()) return;
-    if(B.stop || B.i >= todo.length){ B.running = false; B.done = true; _ootBulkRender(); return; }
+    if(B.stop || B.i >= todo.length){ B.running = false; B.done = true; _ootBulkRender(); try { OOT_SONG_FIXES.rememberLookups(B.items); } catch(e){} return; }
     var s = todo[B.i], c = _ootBulkCur(s);
     _ootBulkRender();
     _ootLkSuggest({ title: c.title, artist: c.artist, videoId: _ootYtIdOf(c.yt), skipLyrics: !!String(c.lyrics).trim() }).then(function(res){
@@ -47250,6 +47258,7 @@ function _ootBulkRender(){
         (none.length ? '<div class="bk-none">Not found: ' + none.map(function(r){ return _ootE(r.label) + (r.note ? ' <small>(' + _ootE(r.note) + ')</small>' : ''); }).join(', ') + '</div>' : '') + '</div>';
     }).join('') + '</div>';
     html += '<button type="button" class="onb-primary bk-fill"' + (t.n ? '' : ' disabled') + '>' + (t.n ? 'Fill ' + t.n + ' ticked detail' + (t.n === 1 ? '' : 's') : 'Nothing ticked') + '</button>';
+    if(!t.n) html += '<button type="button" class="onb-secondary bk-still">See what\'s still missing</button>';
   }
   html += _ootLkCredit({ fields: B.items.reduce(function(o, it, k){ (it.rows || []).forEach(function(r, n){ o[k + '-' + n] = { source: r.source, options: r.options }; }); return o; }, {}) }) + '</div>';
   var keep = ov.querySelector('.bk-list'), sc = keep ? keep.scrollTop : 0;
@@ -47261,6 +47270,7 @@ function _ootBulkRender(){
   ov.querySelectorAll('.bk-tick').forEach(function(c){ c.onchange = function(){ var it = B.items[+c.getAttribute('data-k')]; if(it){ it.ticks[c.getAttribute('data-f')] = c.checked; _ootBulkRender(); } }; });
   ov.querySelectorAll('.lk-opt[data-k]').forEach(function(b){ b.onclick = function(){ var it = B.items[+b.getAttribute('data-k')], f = b.getAttribute('data-f'), i = +b.getAttribute('data-i'); if(!it) return; it.chosen[f] = it.chosen[f] === i ? null : i; _ootBulkRender(); }; });
   var fill = ov.querySelector('.bk-fill'); if(fill) fill.onclick = function(){ fill.disabled = true; _ootBulkApply(); };
+  var still = ov.querySelector('.bk-still'); if(still) still.onclick = function(){ ov.remove(); _ootBulk = null; try { OOT_SONG_FIXES.openStillMissing({ filled: 0 }); } catch(e){} };
 }
 function _ootBulkApply(){
   var B = _ootBulk; if(!B || B.band !== _ootBandIdNow()) return;
@@ -47296,6 +47306,7 @@ function _ootBulkApply(){
         if(patch.lyrics != null) nd.lyrics = patch.lyrics;
         if(it.res && it.res.runtime && !det.ytLen) nd.ytLen = it.res.runtime.value;
         if(Object.keys(out.sources).length) nd.sources = out.sources;
+        try { var lk = det.lookup && OOT_SONG_FIXES.resig(det.lookup, cur, lp); if(lk) nd.lookup = lk; } catch(e){}   // a filled artist keeps what was looked up
         if(Object.keys(lp).length) tx.update(lref, lp);
         if(Object.keys(nd).length) tx.set(dref, nd, { merge:true });
         return take.length;
@@ -47308,6 +47319,7 @@ function _ootBulkApply(){
     if(skipped) message += ' · ' + skipped + ' skipped because the song changed';
     if(failed) message += ' · Could not save ' + failed + (failed === 1 ? ' song' : ' songs');
     toast(message, { tone:failed ? 'error' : n ? 'success' : 'info', duration:5000 });
+    try { OOT_SONG_FIXES.openStillMissing({ filled: n, songs: songs }); } catch(e){}   // STILL-MISSING: what's left, to fill in by hand
   });
 }
 function _ootSiMetaReset(det){
@@ -48599,6 +48611,8 @@ function _ootSaveSongInfoNow(){
     notes: newBandNotes
   };
   Object.assign(det, _ootSiMetaOut());
+  // What lookups couldn't find stays remembered while the title, artist and recording are unchanged (STILL-MISSING).
+  try { var keepLk = OOT_SONG_FIXES.keepLookup(songDetails[String(editingSongId)], { title: newTitle, artist: newArtist, yt: det.yt || det.practice }); if(keepLk) det.lookup = keepLk; } catch(e){}
   // Also update library item
   var s = library.find(function(x){return x.id===editingSongId;});
   if(s){
@@ -48768,19 +48782,15 @@ function _ootSongFor(ref){
 /** Song details, top: the band's key, BPM, lead vocal and length; the exact practice recording; Lyrics; Add to …. */
 function _ootSongSummary(s, det){
   var box = document.createElement('div'); box.className = 'sd-summary';
-  var v = function(x){ return x ? _ootE(String(x)) : '<span class="sd-none oot-empty">Not set</span>'; };
   var practice = det.practice || s.practice || '', lyrics = det.lyrics || s.lyrics || '';
-  box.innerHTML = '<div class="sd-facts">' +
-      '<div class="sd-fact"><span>KEY</span><b>' + v(det.key || s.key) + '</b></div>' +
-      '<div class="sd-fact"><span>BPM</span><b>' + v(det.bpm || s.bpm) + '</b></div>' +
-      '<div class="sd-fact"><span>LEAD VOCAL</span><b>' + v(det.vocal || s.vocal) + '</b></div>' +
-      '<div class="sd-fact"><span>LENGTH</span><b>' + v(det.dur || s.dur) + '</b></div></div>' +
-    '<div class="sd-links">' +
-      (practice ? '<button type="button" class="sd-practice">▶ Practice recording</button>' : '<button type="button" class="sd-practice" disabled title="Add the band\'s recording in Practice link below">▶ No practice recording yet</button>') +
+  // SONG-EDITOR-ONE (Dec 9 review 6.3): the key, BPM, lead vocal and length are the fields below, shown once (they were
+  // also a read-only summary here). No practice recording is a status line, not a button; short labels fit at 360 px.
+  box.innerHTML = '<div class="sd-links">' +
+      (practice ? '<button type="button" class="sd-practice">▶ Practice recording</button>' : '<span class="sd-nopractice" role="note">No practice recording yet</span>') +
       '<button type="button" class="sd-lyrics">♪ ' + (lyrics ? 'Lyrics' : 'Find lyrics') + '</button></div>' +
-    '<div class="sd-adds"><button type="button" class="sd-add-setlist">＋ Add to setlist…</button><button type="button" class="sd-add-reh">＋ Add to rehearsal…</button></div>';
+    '<div class="sd-adds"><button type="button" class="sd-add-setlist" aria-label="Add to setlist">＋ Setlist</button><button type="button" class="sd-add-reh" aria-label="Add to rehearsal">＋ Rehearsal</button></div>';
   var ret = _ootSongInfoReturn(s);
-  box.querySelector('.sd-practice').onclick = function(){ if(practice) _openExternalUrl(practice, ret); };
+  if(practice) box.querySelector('.sd-practice').onclick = function(){ _openExternalUrl(practice, ret); };
   // A saved link opens the page. Blank: look for a page linked to this song and fill Lyrics (LYR-FIND, Rich Dec 6: Find
   // lyrics used to open a web search, and a page opened in the browser can't hand its address back to the app).
   box.querySelector('.sd-lyrics').onclick = function(){ if(lyrics) _openExternalUrl(lyrics, ret); else _ootSiFindLyrics(s, det, ret); };
@@ -48898,8 +48908,12 @@ function showSongInfo(id) {
   if(keys)rows.push({l:'Keyboards',v:'Yes'});
   if(_ootIsBandMode()){
     rows = []; b.appendChild(_ootSongSummary(s, det));
-    var fm = document.createElement('button'); fm.type = 'button'; fm.className = 'sd-findmissing'; fm.textContent = '🔎 Find missing details';
-    fm.onclick = function(){ _ootSiFindMissing(); }; b.appendChild(fm);
+    // Only when this song has a blank artist, length, BPM or lyrics page (STILL-MISSING).
+    var blank = true; try { blank = OOT_SONG_FIXES.blanks(_ootBulkCur(s)).length > 0; } catch(e){}
+    if(blank){
+      var fm = document.createElement('button'); fm.type = 'button'; fm.className = 'sd-findmissing'; fm.textContent = '🔎 Find missing details';
+      fm.onclick = function(){ _ootSiFindMissing(); }; b.appendChild(fm);
+    }
   }   // what the band plays, then the editable fields below
   rows.forEach(function(r){
     var row=document.createElement('div');
