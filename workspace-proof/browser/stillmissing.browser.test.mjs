@@ -60,7 +60,13 @@ const shot = async (page, name) => {
 // The demo providers: MusicBrainz knows Harbor Lights' recording (its length); nothing else is found anywhere.
 async function standIns(ctx, seen) {
   await ctx.addInitScript(() => { window.OOT_YT_SEARCH_KEY = 'demo-yt-key-0000000000'; window.OOT_BPM_KEY = 'demo-bpm-key-00000000'; });   // shortcut (named above)
-  await ctx.route('https://www.googleapis.com/youtube/v3/**', (route) => { seen.yt++; route.fulfill({ json: { items: [] } }); });
+  await ctx.route('https://www.googleapis.com/youtube/v3/**', (route) => {
+    // The official-audio search (LOOK-ORIGINAL) is the lookup's own, asked when MusicBrainz has no single answer; a YouTube
+    // search for versions is what Find missing details never does.
+    const u = new URL(route.request().url());
+    if (u.pathname.endsWith('/search') && !/ official audio$/i.test(u.searchParams.get('q') || '')) seen.yt++;
+    route.fulfill({ json: { items: [] } });
+  });
   await ctx.route('https://www.youtube.com/oembed**', (route) => route.fulfill({ status: 404, body: '' }));
   await ctx.route('https://musicbrainz.org/ws/2/**', (route) => {
     seen.mb++;
@@ -123,7 +129,7 @@ for (const mode of ['dark', 'light']) {
     await rp.waitForFunction(() => /Filled 1 detail in 1 song · 3 songs still need something\./.test(document.querySelector('#oot-still .sm-head')?.textContent || ''), null, { timeout: 10000 });
     const rows = async () => (await rp.locator('#oot-still .sm-row').allInnerTexts()).map(flat);
     assert.deepEqual(await rows(), [
-      OLD + ' BPM, Lyrics page Not found online · add it yourself Fill in',
+      OLD + ' Length, BPM, Lyrics page Not found online · add it yourself Fill in',
       'Harbor Lights BPM, Lyrics page Not found online · add it yourself Fill in',
       'Paper Moon Waltz Length, BPM, Lyrics page Not found online · add it yourself Fill in']);
     await shot(rp, mode + '-2-still-missing');
@@ -162,7 +168,8 @@ for (const mode of ['dark', 'light']) {
     await rp.waitForSelector('#oot-still .sm-row', { state: 'visible' });
     await rp.waitForFunction(() => /^2 songs still need something\./.test(document.querySelector('#oot-still .sm-head')?.textContent || ''), null, { timeout: 10000 });
     assert.equal(await rp.locator('#oot-still .sm-row', { hasText: 'Paper Moon Waltz' }).count(), 0, 'the row dropped off');
-    det = (await listDocs(testEnv, `bands/${B}/songdetails`))[String(paper.id)] || {};
+    for (let i = 0; i < 40; i++) { det = (await listDocs(testEnv, `bands/${B}/songdetails`))[String(paper.id)] || {}; if (det.lyrics) break; await rp.waitForTimeout(250); }
+    assert.deepEqual(det.lookup?.checked, ['dur', 'bpm', 'lyrics'], 'Save keeps the memory (same title, artist, recording)');
     assert.deepEqual([det.dur, det.bpm, det.lyrics], ['3:10', 118, 'https://lyrics.example.test/the-tidewaters/paper-moon-waltz']);
     await shot(rp, mode + '-5-row-dropped');
     await rp.click('#oot-still .sm-close');
