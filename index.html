@@ -48210,7 +48210,7 @@ function rBand() {
     inv.querySelector('.oot-invite-dismiss').onclick = function(){ try { localStorage.setItem('oot_invite_panel_dismissed:' + _ootBandIdNow(), '1'); } catch(e){} rBand(); toast('Invite anyone later from Mates ⋮ → Invite a musician.', {tone:'info', duration:4500}); };
     el.appendChild(inv);
   } else if(_ootIsBandMode() && window.OOT_PROFILE_PHOTO){   // PROFILE-PHOTO: no photo yet: a small card (Add photo / Not now)
-    window.OOT_PROFILE_PHOTO.mount(el, { bandMode: true, bandId: _ootBandIdNow(), uid: ME, me: (members || []).find(function(x){ return String(x.id) === String(ME); }), linked: _ootLinkedStandIns(ME), onAdd: function(){ _ootOpenMediaEditor('portrait'); } });
+    window.OOT_PROFILE_PHOTO.mount(el, { bandMode: true, bandId: _ootBandIdNow(), uid: ME, me: (members || []).find(function(x){ return String(x.id) === String(ME); }), linked: _ootLinkedStandIns(ME), members: members || [], onAdd: function(){ _ootOpenMediaEditor('portrait'); } });
   }
   _ootR968Refresh();
   _ootRosterShown().forEach(function(m, idx){

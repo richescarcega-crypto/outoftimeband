@@ -39,3 +39,10 @@ test('PP-U4 Not now is kept per musician per band; storage that throws (private 
   assert.equal(PP.isDismissed(broken, 'b1', 'u1'), false);
   assert.equal(PP.isDismissed(null, 'b1', 'u1'), false);
 });
+
+test('PPU5: no prompt while the band still has original-app musicians waiting to be linked', () => {
+  const base = { bandMode: true, bandId: 'b1', uid: 'u9', me: { id: 'u9', name: 'Sam' } };
+  assert.equal(PP.shouldPrompt({ ...base, members: [{ id: 'r968-3', sample: true, r968Id: 3 }] }), false);
+  assert.equal(PP.shouldPrompt({ ...base, members: [{ id: 'r968-3', sample: true, r968Id: 3, status: 'removed' }] }), true);
+  assert.equal(PP.shouldPrompt({ ...base, members: [{ id: 's1', sample: true }] }), true);
+});

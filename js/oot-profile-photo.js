@@ -29,13 +29,16 @@
     if (!o.bandMode || !o.bandId || !o.uid || !me || me.sample || me.status === 'removed') return false;
     if (me.portraitAssetId) return false;
     if ((o.linked || []).some(function (m) { return m && m.portraitAssetId; })) return false;   // from the original app
+    // A band copied from the original app that still has musicians waiting to be linked: their old photo arrives
+    // when the leader reruns the copy, and the copy never replaces a photo someone already set. Don't ask yet.
+    if ((o.members || []).some(function (m) { return m && m.sample && m.r968Id != null && m.status !== 'removed'; })) return false;
     return !o.dismissed;
   }
   /** Puts the card at the top of `list` (Mates) when shouldPrompt says so. Returns the card or null. */
   function mount(list, o) {
     if (!list || typeof document === 'undefined') return null;
     var store = null; try { store = o.storage || window.localStorage; } catch (e) {}
-    if (!shouldPrompt({ bandMode: o.bandMode, bandId: o.bandId, uid: o.uid, me: o.me, linked: o.linked, dismissed: isDismissed(store, o.bandId, o.uid) })) return null;
+    if (!shouldPrompt({ bandMode: o.bandMode, bandId: o.bandId, uid: o.uid, me: o.me, linked: o.linked, members: o.members, dismissed: isDismissed(store, o.bandId, o.uid) })) return null;
     var card = document.createElement('div');
     card.className = 'oot-first oot-pphoto-prompt'; card.id = 'oot-pphoto-prompt';
     card.setAttribute('role', 'region'); card.setAttribute('aria-label', 'Add a profile photo');
