@@ -71,7 +71,8 @@ test('TUT-G Book or change a gig: Pat adds a gig, Sam\'s Home shows it; Pat send
   await R.tap(pat, dateCell(), null, 0.6);
   await p.waitForSelector('#evm.on');
   const gigBtn = p.locator('#evm button', { hasText: 'Show, performance' }).first();
-  assert.match(flat(await gigBtn.innerText()), /^🎟️ GIG Show, performance, paid event$/, 'the option reads Gig');
+  assert.match(flat(await gigBtn.innerText()), /^GIG Show, performance, paid event$/, 'the option reads Gig');
+  assert.equal(await gigBtn.locator('svg[data-evt="gig"] use').getAttribute('href'), '#oot-evt-gig', 'with the Gig ticket icon');
   await R.tap(pat, gigBtn, null, 0.95);
   await p.waitForSelector('#gd-name');
   await R.settle();

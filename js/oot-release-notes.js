@@ -24,7 +24,8 @@
       'Song titles typed without apostrophes, like Aint Talkin Bout Love, are found online too.',
       'Song tempos (BPM) now come from Deezer, filling only blanks: a tempo your band typed is never replaced.',
       'Titles with an apostrophe keep the right capitals: Don\'t Stop Believin\', not Don\'T Stop Believin\'.',
-      'Find missing times on a setlist says where each time came from.'
+      'Find missing times on a setlist says where each time came from.',
+      'Every event type has one name and one icon in the calendar key, + Event, Agenda and the filter: Gig, Rehearsal, Unavailable, Important date and Personal. Personal events are still seen only by you.'
     ] },
     { date: '2026-12-08-2', notes: [
       'Song lengths for well-known songs: Find looks for the original studio version and checks it against the official audio on YouTube, so most songs fill in by themselves. When there are several versions, pick the one you play.',

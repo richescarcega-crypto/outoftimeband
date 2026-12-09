@@ -96,7 +96,7 @@ test('AG1 Agenda: one Filter button above the list (Filter / Rehearsals / Gigs +
   // 2. The panel: Rehearsals only → "Rehearsals", gold.
   await page.click('#cal-agenda .ag-filter');
   await page.waitForSelector('#ag-filter-sheet .agf-cb');
-  assert.deepEqual(await page.$$eval('#ag-filter-sheet .agf-name', (e) => e.map((x) => x.textContent)), ['Gigs', 'Rehearsals', 'Unavailable', 'Important dates', 'Personal']);
+  assert.deepEqual(await page.$$eval('#ag-filter-sheet .agf-name', (e) => e.map((x) => x.textContent)), ['Gig', 'Rehearsal', 'Unavailable', 'Important date', 'Personal']);
   await shot(page, 'ag1-b-panel');
   await page.click('#ag-filter-sheet .agf-close');
   await agendaFilter(page, ['rehearsal']);
@@ -162,12 +162,12 @@ test('AG1 Agenda: one Filter button above the list (Filter / Rehearsals / Gigs +
   await agendaFilter(page, []);
   assert.deepEqual(await agendaFilterState(page), { label: 'Filter', active: false });
 
-  // 6. Icons: a ticket for gigs, a microphone for rehearsals, everywhere.
-  const TICKET = '🎟', MIC = '🎤';
-  const pseudo = (sel) => page.$eval(sel, (e) => getComputedStyle(e, '::before').content);
-  assert.match(await pseudo('#cal-agenda .ag-row.ag-k-gig .ag-n b'), new RegExp(TICKET));
-  assert.match(await pseudo('#cal-agenda .ag-row.ag-k-rehearsal .ag-n b'), new RegExp(MIC));
-  assert.match(await page.innerText('#cal-legend-panel'), new RegExp(`${TICKET}[\\s\\S]*Gig[\\s\\S]*${MIC}[\\s\\S]*Rehearsal[\\s\\S]*Unavailable[\\s\\S]*Important date`), 'the key');
+  // 6. Icons: the same ticket for gigs and microphone for rehearsals (one SVG each) in Agenda, the key, Month and day details.
+  const useOf = (loc) => loc.first().locator('svg.oot-evt-ico use').first().getAttribute('href');
+  assert.equal(await useOf(page.locator('#cal-agenda .ag-row.ag-k-gig .ag-type')), '#oot-evt-gig');
+  assert.equal(await useOf(page.locator('#cal-agenda .ag-row.ag-k-rehearsal .ag-type')), '#oot-evt-rehearsal');
+  assert.deepEqual(await page.$$eval('#cal-legend-panel .cal-legend-item[data-evt]', (e) => e.map((x) => [x.querySelector('use').getAttribute('href'), x.textContent.trim()])),
+    [['#oot-evt-gig', 'Gig'], ['#oot-evt-rehearsal', 'Rehearsal'], ['#oot-evt-blackout', 'Unavailable'], ['#oot-evt-custom', 'Important date'], ['#oot-evt-personal', 'Personal']], 'the key');
   await page.click('#cal-viewseg button[data-v="month"]');
   const g0 = plus(2), r0 = plus(3);
   await J.toMonth(page, (g0.getFullYear() - new Date().getFullYear()) * 12 + g0.getMonth() - new Date().getMonth());
@@ -175,7 +175,7 @@ test('AG1 Agenda: one Filter button above the list (Filter / Rehearsals / Gigs +
   await shareSchedule(page);
   await page.waitForSelector('#oot-schedshare .ss-sum');
   const monthName = g0.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-  assert.match((await page.innerText('#oot-schedshare .ss-sum')).replace(/\s+/g, ' '), new RegExp('^' + monthName + ' · Gigs, rehearsals and band dates'));
+  assert.match((await page.innerText('#oot-schedshare .ss-sum')).replace(/\s+/g, ' '), new RegExp('^' + monthName + ' · Gigs, rehearsals and important dates'));
   assert.equal(await page.getAttribute('#oot-schedshare .ss-scope button[aria-pressed="true"]', 'data-v'), 'month');
   const mRows = await page.$$eval('#oot-schedshare .ss-row', (r) => r.map((x) => x.innerText.replace(/\s+/g, ' ')));
   const mon = g0.toLocaleDateString('en-US', { month: 'short' });
@@ -184,12 +184,11 @@ test('AG1 Agenda: one Filter button above the list (Filter / Rehearsals / Gigs +
   await shot(page, 'ag1-f0-share-month');
   await page.click('#oot-schedshare .ss-close');
   const cell = (d) => page.locator('#sc-cal .dc', { has: page.locator('.dn', { hasText: new RegExp('^' + d.getDate() + '$') }) }).first();
-  assert.match(await cell(g0).innerText(), new RegExp(TICKET), 'Month: a gig');
-  if (r0.getMonth() === g0.getMonth()) assert.match(await cell(r0).innerText(), new RegExp(MIC), 'Month: a rehearsal');
+  assert.equal(await cell(g0).locator('.cal-marker use').first().getAttribute('href'), '#oot-evt-gig', 'Month: a gig');
+  if (r0.getMonth() === g0.getMonth()) assert.equal(await cell(r0).locator('.cal-marker use').first().getAttribute('href'), '#oot-evt-rehearsal', 'Month: a rehearsal');
   await cell(g0).click();
   await page.waitForSelector('#cal-drawer .cal-event-detail-card');
-  const dd = await page.$eval('#cal-drawer .cal-event-detail-card', (c) => { const t = c.querySelector('.cal-ev-tag') || c.querySelector('.cal-event-title'); return getComputedStyle(t, '::before').content; });
-  assert.match(dd, new RegExp(TICKET), 'day details');
+  assert.equal(await page.locator('#cal-drawer .cal-event-detail-card .cal-event-title use').first().getAttribute('href'), '#oot-evt-gig', 'day details');
   await shot(page, 'ag1-f-month-day-details');
   const personalLavender = await page.$eval('#cal-legend-panel .cal-legend-personal svg', (s) => getComputedStyle(s).color);
   assert.equal(personalLavender, 'rgb(185, 163, 255)', 'the personal icon stays lavender');

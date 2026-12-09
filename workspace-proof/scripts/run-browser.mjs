@@ -19,7 +19,7 @@ const GROUPS = {
   home: ['migration', 'homelayout', 'homereminders', 'hometwin', 'homephoto', 'home-calendar', 'galaxyreview', 'designaudit', 'phoneaudit', 'homegaps', 'homelogo'],
   migration: ['migration', 'upgrade', 'r968closed'],
   songs: ['songs', 'songlookup', 'songtiming', 'sugsearch', 'songpicker', 'adddrawer', 'setlistflow'],
-  calendar: ['calendaredit', 'calendarviews', 'nextgig', 'gigflow', 'agendafilter', 'phonecal'],
+  calendar: ['calendaredit', 'calendarviews', 'nextgig', 'gigflow', 'agendafilter', 'phonecal', 'eventtypes', 'privacy', 'sharesched'],
   tutorials: ['help', 'tutorial-join', 'tutorial-overview', 'tutorial-startband']
 };
 

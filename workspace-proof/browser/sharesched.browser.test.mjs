@@ -114,7 +114,7 @@ test('SH1 Calendar ⋮ and the open-proposals circle (one open → its status); 
   // Rich's private appointment the same Saturday, shown to the band only as busy time.
   await openDay(page, D);
   await page.locator('#cal-drawer .cal-drawer-add-btn').first().click();
-  await page.locator('#evm button', { hasText: 'PERSONAL · ONLY ME' }).click();
+  await page.locator('#evm button[data-type="personal"]').click();
   await page.fill('#oot-personal .ps-title', 'Dentist (fictional)');
   await page.fill('#oot-personal .ps-start', '1'); await page.fill('#oot-personal .ps-end', '2');
   await page.locator('#oot-personal .ps-band').first().check();
@@ -179,7 +179,7 @@ test('SH1 Calendar ⋮ and the open-proposals circle (one open → its status); 
   assert.equal(P.band, 'Fictional Fridays');
   assert.equal(P.sum, 'Rehearsals · Upcoming ' + R.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) + ' · 1 event');
   assert.deepEqual(P.rows, [R.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + ' Run-through 7:00–9:00 PM · Garage']);
-  assert.equal(P.not, 'Not included: Only me appointments, anyone’s busy time, and unavailable dates.');
+  assert.equal(P.not, 'Not included: Personal events, anyone’s busy time, and unavailable dates.');
   await shot(page, 'sh1-d-preview-rehearsals');
   await page.click('#oot-schedshare .ss-scope button[data-v="full"]');
   P = await prev();

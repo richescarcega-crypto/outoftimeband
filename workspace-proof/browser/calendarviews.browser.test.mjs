@@ -99,7 +99,7 @@ test('CV1 Rich’s walkthrough: a private noon–2 PM appointment on a rehearsal
   await cell(page, D).click();
   await page.waitForSelector('#cal-drawer .cal-drawer-add-btn');
   await page.locator('#cal-drawer .cal-drawer-add-btn').first().click();
-  await page.locator('#evm button', { hasText: 'PERSONAL · ONLY ME' }).click();
+  await page.locator('#evm button[data-type="personal"]').click();
   await page.waitForSelector('#oot-personal .ps-start');
   await page.fill('#oot-personal .ps-title', 'Dentist (fictional)');
   await page.fill('#oot-personal .ps-start', '12');
@@ -132,7 +132,7 @@ test('CV1 Rich’s walkthrough: a private noon–2 PM appointment on a rehearsal
   await shot(page, 'cv1-month-owner');
   await cell(page, D).click();
   await page.waitForSelector('#cal-drawer .cal-event-detail-card');
-  assert.deepEqual(await drawerTitles(page), ['Dentist (fictional) 🔒 Only me', 'Run-through'], 'the day: mine and the band’s, in time order');
+  assert.deepEqual(await drawerTitles(page), ['Dentist (fictional) Personal', 'Run-through'], 'the day: mine and the band’s, in time order');
   assert.equal(await page.locator('#cal-drawer .cal-event-detail-card').first().locator('svg.oot-pers-ico').count(), 1, 'the same icon in the day’s details');
   await shot(page, 'cv1-day-owner');
   // Open it from Month: the saved times come back exactly.
@@ -145,7 +145,7 @@ test('CV1 Rich’s walkthrough: a private noon–2 PM appointment on a rehearsal
   await page.click('#cal-viewseg button[data-v="agenda"]');
   await page.waitForSelector('#cal-agenda .ag-list');
   assert.equal(await page.getAttribute('#cal-agenda .ag-day[data-date="' + ymd(D) + '"] .ag-dhead', 'data-sel'), '1', 'the selected date carries over');
-  assert.deepEqual(await page.$$eval('#cal-agenda .ag-day[data-date="' + ymd(D) + '"] .ag-row', (r) => r.map((x) => x.innerText.replace(/\s+/g, ' ').trim())), ['12:00 PM to 2:00 PM Dentist (fictional) Only me', '7:00 PM to 9:00 PM Run-through Rehearsal'], 'one short row each: time, name, type');
+  assert.deepEqual(await page.$$eval('#cal-agenda .ag-day[data-date="' + ymd(D) + '"] .ag-row', (r) => r.map((x) => x.innerText.replace(/\s+/g, ' ').trim())), ['12:00 PM to 2:00 PM Dentist (fictional) Personal', '7:00 PM to 9:00 PM Run-through Rehearsal'], 'one short row each: time, name, type');
   await scrollAgendaToEnd(page);
   let L = await lastRowReachable(page);
   assert.ok(L.inList && L.aboveBars && L.tappable, 'the final event is fully in view and tappable: ' + JSON.stringify(L));

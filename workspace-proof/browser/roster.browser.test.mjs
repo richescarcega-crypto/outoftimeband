@@ -129,7 +129,7 @@ async function rm1(sender) {
   await openDay(dp, A);
   // An empty day opens "Add an event" straight away; a day with events opens its list (+ Add event).
   if (!(await dp.locator('#evm.on').count())) await dp.locator('#cal-drawer .cal-drawer-add-btn').first().click();
-  await dp.locator('#evm button', { hasText: 'PERSONAL · ONLY ME' }).click();
+  await dp.locator('#evm button[data-type="personal"]').click();
   await dp.fill('#oot-personal .ps-title', 'Dentist (fictional)');
   await dp.fill('#oot-personal .ps-start', '9'); await dp.fill('#oot-personal .ps-end', '10');
   await dp.click('#oot-personal .ps-save');

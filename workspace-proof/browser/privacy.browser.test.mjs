@@ -96,7 +96,7 @@ test('PV1 Rich’s private Thursday: only he sees the 2 PM appointment; Dana see
   await openDay(page, thu);
   await page.locator('#cal-drawer .cal-drawer-add-btn').first().click();
   await page.waitForSelector('#evm.on');
-  await page.locator('#evm button', { hasText: 'PERSONAL · ONLY ME' }).click();
+  await page.locator('#evm button[data-type="personal"]').click();
   await page.waitForSelector('#oot-personal .ps-save');
   assert.match(await page.innerText('#oot-personal'), /Only you see this — not your bandmates, not band admins\./);
   await page.fill('#oot-personal .ps-title', 'Dentist');
@@ -109,7 +109,7 @@ test('PV1 Rich’s private Thursday: only he sees the 2 PM appointment; Dana see
 
   // Rich's Agenda and Dana's Agenda for that Thursday.
   const richRows = await agendaDay(page, thu);
-  assert.deepEqual(richRows, ['2:00 PM to 3:00 PM Dentist Only me', '7:00 PM to 9:00 PM Run-through Rehearsal']);
+  assert.deepEqual(richRows, ['2:00 PM to 3:00 PM Dentist Personal', '7:00 PM to 9:00 PM Run-through Rehearsal']);
   await shot(page, 'pv1-a-rich-agenda');
   await reloadIn(dana.page, 'Fictional Fridays');
   assert.deepEqual(await agendaDay(dana.page, thu), ['7:00 PM to 9:00 PM Run-through Rehearsal']);
@@ -134,7 +134,7 @@ test('PV1 Rich’s private Thursday: only he sees the 2 PM appointment; Dana see
   await page.locator('#oot-personal .ps-band').first().check();
   await page.click('#oot-personal .ps-save');
   await waitForToast(page, (t) => t.text === 'Saved — only you see it. Fictional Fridays sees only that you\'re busy.');
-  assert.deepEqual(await agendaDay(page, thu), ['2:00 PM to 3:00 PM Dentist Shown busy', '7:00 PM to 9:00 PM Run-through Rehearsal']);
+  assert.deepEqual(await agendaDay(page, thu), ['2:00 PM to 3:00 PM Dentist Busy shared Personal', '7:00 PM to 9:00 PM Run-through Rehearsal']);
   // Dana: exactly one new row — Rich, busy, 2–3 PM; no title, no note.
   await reloadIn(dana.page, 'Fictional Fridays');
   assert.deepEqual(await agendaDay(dana.page, thu), ['2:00 PM to 3:00 PM Rich · Busy Unavailable', '7:00 PM to 9:00 PM Run-through Rehearsal']);
