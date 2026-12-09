@@ -29,8 +29,9 @@ export async function measure(page) {
       const mine = (y) => { const t = document.elementFromPoint(Math.min(vw - 1, Math.max(0, r.left + r.width / 2)), Math.min(vh - 1, Math.max(0, y))); return t && (t === el || el.contains(t) || t.contains(el)); };
       if (!mine(r.top + 1) || !mine(r.bottom - 1)) continue;
       let clipped = false;
-      for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
-        const o = getComputedStyle(a); if (o.overflowY === 'visible' && o.overflowX === 'visible') continue;
+      for (let a = el.parentElement, fixedSeen = false; a && a !== document.body && !fixedSeen; a = a.parentElement) {
+        // A fixed overlay (a full-screen picker) is not cut off by the page sections it is written inside.
+        const o = getComputedStyle(a); fixedSeen = o.position === 'fixed'; if (o.overflowY === 'visible' && o.overflowX === 'visible') continue;
         const c = a.getBoundingClientRect(); if (r.top < c.top - 1 || r.bottom > c.bottom + 1) { clipped = true; break; }
       }
       if (clipped) continue;
