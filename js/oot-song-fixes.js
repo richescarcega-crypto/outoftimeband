@@ -364,7 +364,7 @@
       ov.onclick = function (e) { if (e.target === ov) ov.remove(); };
       var n = plan.changes.length, places = plan.edits.length;
       ov.innerHTML = '<div class="onb-card oot-sheet-card fc-card" role="dialog" aria-modal="true" aria-labelledby="oot-fixcaps-title"><div style="display:flex;align-items:center;gap:8px"><div class="onb-brand" id="oot-fixcaps-title" style="flex:1;margin:0">Fix capitals</div>' + (fn('_ootCloseBtn') ? W._ootCloseBtn('fc-close', 'Close Fix capitals') : '<button type="button" class="oot-x fc-close" aria-label="Close Fix capitals">×</button>') + '</div>' +
-        (n ? '<div class="onb-muted fc-note">Titles saved before the Dec 8 fix have a capital after an apostrophe. Only those letters change; names like O\'Brien stay as they are. Nothing changes until you tap Fix.</div>' +
+        (n ? '<div class="onb-muted fc-note">Some older titles have a capital after an apostrophe, like Don\'T. Only those letters change; names like O\'Brien stay as they are. Nothing changes until you tap Fix.</div>' +
           '<div class="fc-list">' + plan.changes.map(function (c) { return '<div class="fc-row"><span class="fc-ba"><span class="fc-before">' + esc(c.before) + '</span> <span class="fc-arrow" aria-hidden="true">→</span> <span class="fc-after">' + esc(c.after) + '</span></span><span class="fc-where">' + esc(c.where.join(' · ')) + '</span></div>'; }).join('') + '</div>' +
           '<div class="onb-muted fc-note">Published setlists and song suggestions keep their saved copy; the app already shows them corrected.</div>' +
           '<div class="onb-error fc-err" style="display:none"></div><button type="button" class="onb-primary fc-go">Fix ' + plural(n, 'title') + '</button>'
