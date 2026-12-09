@@ -86,6 +86,15 @@ test('HELP1 Help & tutorials: playable lessons with captions, return to the list
   }, null, { timeout: 15000 });
   assert.match(await page.evaluate(() => Array.from(document.querySelector('#oot-help video').textTracks[0].cues)
     .slice(0, 4).map(c => c.text).join(' ').replace(/\s+/g, ' ')), /Where.s the setlist\? Who can make rehearsal\?/);
+  // TUT-FIT (Rich, Dec 9): the playing lesson fits one phone screen with nothing to scroll, Galaxy, iPhone and a short phone.
+  const vp0 = page.viewportSize();
+  for (const [w, h] of [[360, 780], [390, 844], [375, 667]]) {
+    await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(250);
+    const fit = await page.evaluate(() => { const c = document.querySelector('#oot-help .hlp-card'), v = document.querySelector('#oot-help video'), r = c.getBoundingClientRect(), n = document.querySelector('#oot-help .hlp-next'); return { top: r.top, bottom: r.bottom, vh: innerHeight, scroll: c.scrollHeight - c.clientHeight, video: v.getBoundingClientRect().height, next: n.hidden ? 0 : n.getBoundingClientRect().bottom }; });
+    assert.ok(fit.top >= 0 && fit.bottom <= fit.vh && fit.scroll <= 1 && fit.next <= fit.vh, `${w}×${h}: the lesson fits the screen ${JSON.stringify(fit)}`);
+    assert.ok(fit.video >= h * 0.5, `${w}×${h}: the video gets most of the screen (${fit.video}px)`);
+  }
+  await page.setViewportSize(vp0);
   await page.click('#oot-help .hlp-back');
 
   // The approved lesson plays here with captions showing.
