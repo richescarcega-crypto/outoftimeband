@@ -88,6 +88,7 @@ async function checkHome(page, where, { logo = false, photo = false, wholeHeight
   assert.ok(g.gapAbove != null && g.gapAbove >= 0 && g.gapAbove <= g.margin + 2, 'logo panel → event row no wider than the side margin: ' + why);
   assert.ok(g.gapBelow != null && g.gapBelow >= 0 && g.gapBelow <= g.margin + 2, 'event row → photo panel no wider than the side margin: ' + why);
   if (g.mode === 'band') {
+    assert.ok(g.gapTabs != null && g.gapTabs >= 0 && g.gapTabs <= g.margin + 2, 'photo panel → tab bar no wider than the side margin (HOME-PHOTO-BOTTOM): ' + why);
     assert.equal(g.mid, 'oot-twin'); assert.equal(g.next, 'home-social-row');
     // HOME-PILLS-FILL: the pills reach the thin strip on both sides, sit close together, centred, and are slimmer.
     const [a, b] = g.pills, row = g.event;

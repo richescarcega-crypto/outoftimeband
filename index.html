@@ -17949,9 +17949,9 @@ body.oot-twin #next-gig-countdown,body.oot-twin #no-gigs-card,body.oot-twin #hom
 /* Rich, Dec 8 (HOME-PILLS-FILL): the pills line up with the panels' 2 px edge strip, 2 px above and below, 4 px apart, and are slimmer:
    64 px whether booked or empty (the two-line no-gig line is 12 px in a tighter pill), so booking a gig moves nothing. */
 #oot-twin{display:flex;flex-wrap:wrap;gap:4px;margin:2px 0;}
-/* Rich, Dec 8: the pills sit in the middle of their strip (8px above and below), and the band photo ends 8px above the
-   tab bar instead of 12px under it, so the Facebook / Instagram buttons show whole. */
-body.oot-band-mode #sc-home:has(#home-social-row) #home-social-row{margin-bottom:8px !important;}
+/* Rich, Dec 8: the band photo ends above the tab bar (not under it), so the Facebook / Instagram buttons show whole.
+   Rich, Dec 9 (HOME-PHOTO-BOTTOM): the gap above the tab bar matches the other Home gaps (the 2 px edge strip), not 8 px. */
+body.oot-band-mode #sc-home:has(#home-social-row) #home-social-row{margin-bottom:2px !important;}
 #oot-twin .oot-pill{flex:1 1 12em;min-width:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;padding:7px 12px;border-radius:16px;text-align:left;cursor:pointer;touch-action:manipulation;font-family:inherit;min-height:64px;box-sizing:border-box;}
 #oot-twin .oot-pill-reh{background:linear-gradient(135deg,#0d2c66,#081a3d);border:1.5px solid #4f9bff;color:#e6f0ff;}
 #oot-twin .oot-pill-gig{background:linear-gradient(135deg,#3a2a06,#1a1303);border:1.5px solid #f5c518;color:#fff6d6;}
@@ -33413,7 +33413,11 @@ function _ootOpenMediaEditor(slot, opts){
     (slot === 'logo' && cur && curSrc ? '<button type="button" class="onb-secondary med-other">Use a different image</button>' : '') +
     (slot === 'logo' && cur && curSrc ? '<button type="button" class="onb-secondary med-logo-library">Choose from band logos</button>' : '') +
     (slot === 'logo' && _ootIsOutOfTimeBand() ? '<button type="button" class="onb-secondary med-oot-original">Use Out of Time\'s original logo</button>' : '') +
-    '<div class="med-pick-row"><label class="onb-secondary med-pick"><span class="med-pick-t">🖼 Pictures on this phone</span><span class="med-pick-s">Gallery, camera photos, screenshots, downloads</span><input type="file" class="med-file" accept="image/*" style="display:none"></label>' +
+    '<div class="med-pick-row"><label class="onb-secondary med-pick"><span class="med-pick-t">🖼 Pictures on this phone</span><span class="med-pick-s">Recent photos and albums, camera photos, screenshots</span><input type="file" class="med-file" accept="image/*" style="display:none"></label>' +
+    // Rich, Dec 9 (PHOTO-GALLERY-APP): Chrome on Android answers "image/*" with its own photo picker, never the phone's
+    // Gallery app. Adding a non-image type makes Chrome ask Android instead, which lists the photo apps (Samsung Gallery).
+    // A PDF picked here is turned away by the same format check as any other file.
+    '<label class="onb-secondary med-pick-gallery"><span class="med-pick-t">📷 Gallery or another photo app</span><span class="med-pick-s">Shows a list of apps: pick <b>Gallery</b></span><input type="file" class="med-file-gallery" accept="image/*,application/pdf" style="display:none"></label>' +
     '<label class="onb-secondary med-pick-file"><span class="med-pick-t">☁ Dropbox, Drive or another app</span><span class="med-pick-s">Tap <b>Files</b>, then ☰ at the top left: Gallery, Dropbox, Google Drive and your other apps are listed there</span><input type="file" class="med-file-any" style="display:none"></label></div>' +
     '<div class="onb-error med-error" style="display:none"></div><div class="onb-muted med-help-format" style="display:none"></div>' +
     '<div class="med-stage" style="display:none"><canvas class="med-preview"></canvas>' +
@@ -33455,6 +33459,7 @@ function _ootOpenMediaEditor(slot, opts){
   };
   ov.querySelector('.med-file').onchange = function(){ onFile(this); };
   ov.querySelector('.med-file-any').onchange = function(){ onFile(this); };
+  ov.querySelector('.med-file-gallery').onchange = function(){ onFile(this); };
   /** Start from an image the band already has (no upload): its kept original, with its saved Home framing. */
   var useAsset = function(assetId){
     err.style.display = 'none';

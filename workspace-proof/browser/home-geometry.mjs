@@ -43,6 +43,8 @@ export async function homeGeometry(page) {
       ann: rect(Array.from(document.querySelectorAll('#announce-card .ann-b-card')).find(shown) || null),
       pillText: Array.from(document.querySelectorAll('#oot-twin .oot-pill')).map((p) => Array.from(p.querySelectorAll('span')).map((s) => { const cs = getComputedStyle(s), b = s.getBoundingClientRect(), pb = p.getBoundingClientRect();
         return { cls: s.className, font: parseFloat(cs.fontSize), h: r1(b.height), overY: s.scrollHeight > s.clientHeight + 1, overX: s.scrollWidth > s.clientWidth + 1, ellipsis: cs.textOverflow === 'ellipsis' && cs.whiteSpace === 'nowrap', inside: b.top >= pb.top - 0.5 && b.bottom <= pb.bottom + 0.5 }; })),
+      // HOME-PHOTO-BOTTOM: the photo panel's bottom → the tab bar's top (the same thin gap as the others).
+      gapTabs: (() => { const t = rect(document.getElementById('tabs')); return row && t ? r1(t.top - row.bottom) : null; })(),
       photoBackdrop: !!document.querySelector('#oot-home-photo .oot-home-photo-backdrop'),
       photoState: (document.getElementById('oot-home-photo') || { getAttribute: () => null }).getAttribute('data-state')
     };
