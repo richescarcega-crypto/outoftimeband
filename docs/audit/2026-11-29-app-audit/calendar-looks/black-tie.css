@@ -1,0 +1,106 @@
+/* Concept B — "Black Tie" (refined / minimal luxury).
+   An engraved invitation, not a widget: ink-black panel, double gold hairline frame, the month set in Cinzel in
+   polished gold leaf with one soft specular line, weekdays as small engraved capitals on a single rule, day tiles
+   reduced to whisper-thin outlines so the numbers breathe. Gig nights get a champagne wash and a gold base rule;
+   today is a fine gold ring around its number. Nothing moves. Mockup only: injected with page.addStyleTag. */
+
+/* ---------- Month heading ---------- */
+html body #sc-cal #calendar-hero-date-row:not(#oot-x){
+  height:76px !important; min-height:76px !important; margin:0 !important; padding:0 !important; overflow:hidden !important; position:relative !important;
+  border-radius:18px 18px 0 0 !important;
+  background:radial-gradient(ellipse 70% 120% at 50% 0%, rgba(214,178,94,.10), rgba(214,178,94,0) 70%), #0b0d14 !important;
+  box-shadow: inset 1px 1px 0 rgba(214,178,94,.55), inset -1px 0 0 rgba(214,178,94,.55), inset 5px 5px 0 #0b0d14, inset -5px 0 0 #0b0d14, inset 5px 5px 0 -0px rgba(0,0,0,0) !important;
+  border:0 !important;
+}
+/* a centred hairline with a small lozenge, under the month */
+html body #sc-cal #calendar-hero-date-row:not(#oot-x)::after{
+  content:"" !important; display:block !important; position:absolute !important; left:50% !important; bottom:11px !important; top:auto !important;
+  width:132px !important; height:7px !important; transform:translateX(-50%) !important; pointer-events:none; border:0 !important; box-shadow:none !important;
+  background:linear-gradient(90deg, rgba(214,178,94,0), rgba(214,178,94,.85) 40%, rgba(214,178,94,0) 46%, rgba(214,178,94,0) 54%, rgba(214,178,94,.85) 60%, rgba(214,178,94,0)) 0 50%/100% 1px no-repeat !important;
+}
+html body #sc-cal #calendar-hero-date-row:not(#oot-x)::before{
+  content:"" !important; display:block !important; position:absolute !important; left:50% !important; bottom:12.5px !important; top:auto !important;
+  width:5px !important; height:5px !important; transform:translateX(-50%) rotate(45deg) !important; background:#d6b25e !important; border:0 !important; box-shadow:none !important; pointer-events:none;
+}
+html body #sc-cal #calendar-hero-date-row:not(#oot-x) #calendar-hero-date-nav{ height:64px !important; }
+html body #sc-cal #calendar-hero-date-row:not(#oot-x) .mlbl{
+  font-family:"Cinzel",serif !important; font-weight:700 !important; font-size:26px !important; letter-spacing:5px !important; line-height:1.2 !important;
+  padding:0 0 2px 5px !important;
+  background:linear-gradient(180deg, #f9eac0 0%, #e6c676 30%, #c9a04a 48%, #f3dc9a 52%, #b98d3a 78%, #e2c27a 100%) !important;
+  -webkit-background-clip:text !important; background-clip:text !important;
+  color:transparent !important; -webkit-text-fill-color:transparent !important; text-shadow:none !important;
+  filter: drop-shadow(0 1px 0 rgba(0,0,0,.9)) drop-shadow(0 -0.5px 0 rgba(255,244,210,.35)) !important;
+}
+
+/* ---------- Weekday rule + tiles ---------- */
+html body #sc-cal #cgrid-wrap #cgrid{
+  background:linear-gradient(90deg, rgba(214,178,94,0), rgba(214,178,94,.6) 12%, rgba(214,178,94,.6) 88%, rgba(214,178,94,0)) 12px 36px/calc(100% - 24px) 1px no-repeat,
+             linear-gradient(180deg, #0b0d14 0%, #090b11 100%) !important;
+  box-shadow: inset 1px 0 0 rgba(214,178,94,.55), inset -1px 0 0 rgba(214,178,94,.55), inset 0 -1px 0 rgba(214,178,94,.55) !important;
+  padding:0 12px 14px !important; row-gap:6px !important; column-gap:5px !important;
+}
+html body #sc-cal #cgrid-wrap #cgrid .dhdr{
+  margin:4px 0 6px !important; height:28px !important; padding:0 !important; border:0 !important; border-radius:0 !important; background:none !important;
+  box-shadow:none !important;
+  display:flex !important; align-items:center !important; justify-content:center !important;
+  font-family:"Cinzel",serif !important; font-weight:700 !important; font-size:12px !important; letter-spacing:1.6px !important; text-transform:uppercase !important;
+  color:#d9bd77 !important; -webkit-text-fill-color:#d9bd77 !important; text-shadow:none !important;
+}
+html body #sc-cal #cgrid-wrap #cgrid .dc{
+  border-radius:3px !important; border:1px solid rgba(214,178,94,.14) !important;
+  background:linear-gradient(180deg, rgba(255,255,255,.028), rgba(255,255,255,.008)) !important; box-shadow:none !important;
+}
+html body #sc-cal #cgrid-wrap #cgrid .dc .dn{
+  font-family:"Cinzel",serif !important; font-weight:600 !important; font-size:16px !important; letter-spacing:0 !important;
+  color:#efe8d6 !important; -webkit-text-fill-color:#efe8d6 !important; text-shadow:none !important;
+}
+html body #sc-cal #cgrid-wrap #cgrid .dc:has(.oot-evt-gig){
+  border-color:rgba(214,178,94,.55) !important;
+  background:linear-gradient(180deg, rgba(214,178,94,.16), rgba(214,178,94,.05)) !important;
+  box-shadow: inset 0 -2px 0 #d6b25e !important;
+}
+html body #sc-cal #cgrid-wrap #cgrid .dc:has(.oot-evt-gig) .dn{ color:#f0d58e !important; -webkit-text-fill-color:#f0d58e !important; }
+html body #sc-cal #cgrid-wrap #cgrid .dc.td{ border:1px solid rgba(214,178,94,.55) !important; background:rgba(214,178,94,.06) !important; box-shadow:none !important; }
+html body #sc-cal #cgrid-wrap #cgrid .dc.td .dn{
+  width:28px !important; height:28px !important; border-radius:50% !important; margin:0 auto !important; padding:0 !important;
+  display:flex !important; align-items:center !important; justify-content:center !important;
+  box-shadow: 0 0 0 1.5px #d6b25e, 0 0 0 3.5px #0b0d14, 0 0 0 4.5px rgba(214,178,94,.45) !important;
+  background:none !important; color:#f3dc9a !important; -webkit-text-fill-color:#f3dc9a !important; font-weight:700 !important;
+}
+
+/* ================= Light theme: ivory card stock ================= */
+html body.light #sc-cal #calendar-hero-date-row:not(#oot-x){
+  background:radial-gradient(ellipse 70% 120% at 50% 0%, rgba(176,138,52,.10), rgba(176,138,52,0) 70%), #fbf7ec !important;
+  box-shadow: inset 1px 1px 0 rgba(150,112,32,.65), inset -1px 0 0 rgba(150,112,32,.65) !important;
+}
+html body.light #sc-cal #calendar-hero-date-row:not(#oot-x)::after{
+  background:
+    linear-gradient(90deg, rgba(154,116,37,0), rgba(154,116,37,.85) 40%, rgba(154,116,37,0) 46%, rgba(154,116,37,0) 54%, rgba(154,116,37,.85) 60%, rgba(154,116,37,0)) 0 50%/100% 1px no-repeat !important;
+}
+html body.light #sc-cal #calendar-hero-date-row:not(#oot-x)::before{ background:#9a7425 !important; }
+html body.light #sc-cal #calendar-hero-date-row:not(#oot-x) .mlbl{
+  background:linear-gradient(180deg, #8a6418 0%, #a87d24 35%, #6f4f10 50%, #9c7420 54%, #5e430d 100%) !important;
+  -webkit-background-clip:text !important; background-clip:text !important;
+  filter: drop-shadow(0 1px 0 rgba(255,255,255,.9)) !important;
+}
+html body.light #sc-cal #cgrid-wrap #cgrid{
+  background:linear-gradient(90deg, rgba(150,112,32,0), rgba(150,112,32,.6) 12%, rgba(150,112,32,.6) 88%, rgba(150,112,32,0)) 12px 36px/calc(100% - 24px) 1px no-repeat, #fbf7ec !important;
+  box-shadow: inset 1px 0 0 rgba(150,112,32,.65), inset -1px 0 0 rgba(150,112,32,.65), inset 0 -1px 0 rgba(150,112,32,.65), 0 6px 18px rgba(60,45,10,.12) !important;
+}
+html body.light #sc-cal #cgrid-wrap #cgrid .dhdr{
+  color:#7a5a16 !important; -webkit-text-fill-color:#7a5a16 !important;
+}
+html body.light #sc-cal #cgrid-wrap #cgrid .dc{ border:1px solid rgba(150,112,32,.20) !important; background:#fffdf7 !important; }
+html body.light #sc-cal #cgrid-wrap #cgrid .dc .dn{ color:#1c2234 !important; -webkit-text-fill-color:#1c2234 !important; }
+html body.light #sc-cal #cgrid-wrap #cgrid .dc:has(.oot-evt-gig){ border-color:rgba(150,112,32,.6) !important; background:linear-gradient(180deg, #f6e8c2, #fbf2da) !important; box-shadow: inset 0 -2px 0 #9a7425 !important; }
+html body.light #sc-cal #cgrid-wrap #cgrid .dc:has(.oot-evt-gig) .dn{ color:#5e430d !important; -webkit-text-fill-color:#5e430d !important; }
+html body.light #sc-cal #cgrid-wrap #cgrid .dc.td{ border-color:rgba(150,112,32,.6) !important; background:#fffaf0 !important; }
+html body.light #sc-cal #cgrid-wrap #cgrid .dc.td .dn{ color:#5e430d !important; -webkit-text-fill-color:#5e430d !important; box-shadow: 0 0 0 1.5px #9a7425, 0 0 0 3.5px #fffaf0, 0 0 0 4.5px rgba(154,116,37,.45) !important; }
+html body.light #sc-cal #cgrid-wrap #cgrid .cal-marker:has(.oot-evt-gig), html body.light #sc-cal #cgrid-wrap #cgrid .cal-marker svg.oot-evt-gig{ color:#8a6200 !important; }
+html body.light #sc-cal #cgrid-wrap #cgrid .cal-marker:has(.oot-evt-rehearsal), html body.light #sc-cal #cgrid-wrap #cgrid .cal-marker svg.oot-evt-rehearsal{ color:#1a56b0 !important; }
+html body.light #sc-cal #cgrid-wrap #cgrid .cal-marker:has(.oot-evt-blackout), html body.light #sc-cal #cgrid-wrap #cgrid .cal-marker svg.oot-evt-blackout{ color:#c8102e !important; }
+html body.light #sc-cal #cgrid-wrap #cgrid .cal-pip-personal svg{ color:#6a4fd6 !important; }
+html body.light #sc-cal #cgrid-wrap #cgrid .dc.has-blackout .dn{ color:#b01a26 !important; -webkit-text-fill-color:#b01a26 !important; }
+html body #sc-cal #cgrid-wrap #cgrid .cal-marker{ filter:none !important; }
+/* An unavailable day keeps the app's red date (light-red on dark tiles). */
+html body:not(.light) #sc-cal #cgrid-wrap #cgrid .dc.has-blackout .dn{ color:#ff8f98 !important; -webkit-text-fill-color:#ff8f98 !important; }

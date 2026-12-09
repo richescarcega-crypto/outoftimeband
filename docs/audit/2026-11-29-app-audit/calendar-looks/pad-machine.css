@@ -1,0 +1,117 @@
+/* Concept D — "Pad Machine" (music gear).
+   The month becomes a drum machine: a brushed-metal faceplate with corner screws, the month on a raised gold
+   nameplate with stamped letters (Rich's "3D gold", built like a real amp badge), weekdays screen-printed on the
+   panel, and every day a soft rubber pad. Gig nights are pads lit amber from inside, rehearsals glow blue at the
+   rim, today wears a lit LED ring that breathes. Mockup only: injected with page.addStyleTag. */
+
+/* ---------- Faceplate + gold nameplate ---------- */
+html body #sc-cal #calendar-hero-date-row:not(#oot-x){
+  height:72px !important; min-height:72px !important; margin:0 !important; padding:0 !important; overflow:hidden !important; position:relative !important;
+  border-radius:14px 14px 0 0 !important; border:0 !important;
+  --screw: radial-gradient(circle at 45% 40%, #c9ced8 0 1.2px, #7d838f 2.4px, #2a2e36 3.6px, rgba(0,0,0,0) 4.2px);
+  background:
+    var(--screw) 10px 10px/9px 9px no-repeat, var(--screw) calc(100% - 10px) 10px/9px 9px no-repeat, var(--screw) 10px calc(100% - 10px)/9px 9px no-repeat, var(--screw) calc(100% - 10px) calc(100% - 10px)/9px 9px no-repeat,
+    repeating-linear-gradient(90deg, rgba(255,255,255,.035) 0 1px, rgba(255,255,255,0) 1px 3px),
+    linear-gradient(180deg, #2b2f38 0%, #1d2027 100%) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.14), inset 0 -1px 0 rgba(0,0,0,.6) !important;
+}
+html body #sc-cal #calendar-hero-date-row:not(#oot-x)::before,
+html body #sc-cal #calendar-hero-date-row:not(#oot-x)::after{ content:none !important; display:none !important; }
+html body #sc-cal #calendar-hero-date-row:not(#oot-x) #calendar-hero-date-nav{ height:72px !important; }
+html body #sc-cal #calendar-hero-date-row:not(#oot-x) .mlbl{
+  font-family:"Russo One",sans-serif !important; font-size:22px !important; letter-spacing:3px !important; line-height:1 !important;
+  padding:9px 16px 8px 19px !important; border-radius:7px !important; display:inline-block !important; width:auto !important; flex:0 0 auto !important;
+  background:linear-gradient(180deg, #fff3c2 0%, #f6d266 18%, #e5b12a 50%, #c99316 51%, #e8b832 82%, #f7d36b 100%) !important;
+  -webkit-background-clip:border-box !important; background-clip:border-box !important;
+  color:#141a33 !important; -webkit-text-fill-color:#141a33 !important; -webkit-text-stroke:0 !important;
+  text-shadow: 0 1px 0 rgba(255,246,205,.75), 0 -1px 0 rgba(90,60,0,.35) !important;
+  box-shadow: inset 0 1px 0 #fff8d8, inset 0 -1px 0 #9a6b00, 0 0 0 1px #7a5300, 0 3px 0 #6a4800, 0 5px 10px rgba(0,0,0,.6) !important;
+  filter:none !important;
+}
+
+/* ---------- Pad bank ---------- */
+html body #sc-cal #cgrid-wrap #cgrid{
+  background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,.02) 0 1px, rgba(255,255,255,0) 1px 3px),
+    linear-gradient(180deg, #1b1e25 0%, #14161b 100%) !important;
+  box-shadow: 0 8px 22px rgba(0,0,0,.5) !important;
+  padding:0 8px 12px !important; row-gap:7px !important; column-gap:6px !important;
+}
+html body #sc-cal #cgrid-wrap #cgrid .dhdr{
+  margin:6px 0 2px !important; height:28px !important; padding:0 0 2px !important; border:0 !important; border-radius:0 !important; background:none !important; box-shadow:none !important;
+  display:flex !important; align-items:center !important; justify-content:center !important;
+  font-family:"Russo One",sans-serif !important; font-size:11px !important; letter-spacing:1.6px !important; text-transform:uppercase !important;
+  color:#ece4cf !important; -webkit-text-fill-color:#ece4cf !important; text-shadow:none !important;
+  background:linear-gradient(90deg, rgba(229,177,42,0) 18%, rgba(229,177,42,.85) 18% 82%, rgba(229,177,42,0) 82%) 50% 100%/100% 2px no-repeat !important;
+}
+html body #sc-cal #cgrid-wrap #cgrid .dc{
+  border-radius:10px !important; border:0 !important;
+  background:radial-gradient(ellipse 90% 70% at 50% 30%, #3c414c 0%, #2b2f38 60%, #23262e 100%) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.13), inset 0 -3px 4px rgba(0,0,0,.45), 0 2px 0 #0a0b0e, 0 3px 6px rgba(0,0,0,.45) !important;
+}
+html body #sc-cal #cgrid-wrap #cgrid .dc .dn{
+  font-family:"Russo One",sans-serif !important; font-size:15px !important; color:#eef0f4 !important; -webkit-text-fill-color:#eef0f4 !important;
+  text-shadow:0 1px 1px rgba(0,0,0,.6) !important;
+}
+html body #sc-cal #cgrid-wrap #cgrid .cal-marker{ filter:none !important; }
+/* Gig: lit amber pad */
+html body #sc-cal #cgrid-wrap #cgrid .dc:has(.oot-evt-gig){
+  background:radial-gradient(ellipse 85% 70% at 50% 40%, #fff0b8 0%, #ffd04a 42%, #f0a800 85%, #d48f00 100%) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.6), inset 0 -3px 4px rgba(140,80,0,.45), 0 2px 0 #0a0b0e, 0 0 16px rgba(255,190,40,.55) !important;
+}
+html body #sc-cal #cgrid-wrap #cgrid .dc:has(.oot-evt-gig) .dn{ color:#1d1300 !important; -webkit-text-fill-color:#1d1300 !important; text-shadow:0 1px 0 rgba(255,245,200,.6) !important; }
+html body #sc-cal #cgrid-wrap #cgrid .dc:has(.oot-evt-gig) .cal-marker:has(.oot-evt-gig), html body #sc-cal #cgrid-wrap #cgrid .dc .cal-marker svg.oot-evt-gig{ color:#3a2500 !important; }
+/* Rehearsal: blue rim light */
+html body #sc-cal #cgrid-wrap #cgrid .dc:has(.oot-evt-rehearsal):not(:has(.oot-evt-gig)){
+  box-shadow: inset 0 0 0 1.5px rgba(90,165,255,.9), inset 0 -3px 4px rgba(0,0,0,.45), 0 2px 0 #0a0b0e, 0 0 10px rgba(74,158,255,.35) !important;
+}
+/* Today: LED ring */
+html body #sc-cal #cgrid-wrap #cgrid .dc.td{ outline:2px solid #8fd0ff !important; outline-offset:1px !important; }
+html body #sc-cal #cgrid-wrap #cgrid .dc.td .dn{ color:#bfe6ff !important; -webkit-text-fill-color:#bfe6ff !important; text-shadow:0 0 8px rgba(143,208,255,.8) !important; }
+html body #sc-cal #cgrid-wrap #cgrid .dc.td{ box-shadow: inset 0 1px 0 rgba(255,255,255,.13), inset 0 -3px 4px rgba(0,0,0,.45), 0 0 14px rgba(143,208,255,.55) !important; }
+@media (prefers-reduced-motion: no-preference){
+  html body #sc-cal #cgrid-wrap #cgrid .dc.td{ animation: oot-pad-led 2.4s ease-in-out infinite; }
+}
+@keyframes oot-pad-led{ 0%,100%{ outline-color:#8fd0ff; } 50%{ outline-color:rgba(143,208,255,.45); } }
+
+/* ================= Light theme: vintage beige gear ================= */
+html body.light #sc-cal #calendar-hero-date-row:not(#oot-x){
+  --screw: radial-gradient(circle at 45% 40%, #ffffff 0 1.2px, #a9a49a 2.4px, #6e695f 3.6px, rgba(0,0,0,0) 4.2px);
+  background:
+    var(--screw) 10px 10px/9px 9px no-repeat, var(--screw) calc(100% - 10px) 10px/9px 9px no-repeat, var(--screw) 10px calc(100% - 10px)/9px 9px no-repeat, var(--screw) calc(100% - 10px) calc(100% - 10px)/9px 9px no-repeat,
+    repeating-linear-gradient(90deg, rgba(0,0,0,.025) 0 1px, rgba(0,0,0,0) 1px 3px),
+    linear-gradient(180deg, #efebe2 0%, #e2ddd1 100%) !important;
+  box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 rgba(0,0,0,.15) !important;
+}
+html body.light #sc-cal #cgrid-wrap #cgrid{
+  background:repeating-linear-gradient(90deg, rgba(0,0,0,.02) 0 1px, rgba(0,0,0,0) 1px 3px), linear-gradient(180deg, #e2ddd1 0%, #d8d3c6 100%) !important;
+  box-shadow: 0 8px 18px rgba(40,30,10,.18) !important;
+}
+html body.light #sc-cal #cgrid-wrap #cgrid .dhdr{
+  color:#262a35 !important; -webkit-text-fill-color:#262a35 !important;
+  background:linear-gradient(90deg, rgba(176,122,0,0) 18%, rgba(176,122,0,.9) 18% 82%, rgba(176,122,0,0) 82%) 50% 100%/100% 2px no-repeat !important;
+}
+html body.light #sc-cal #cgrid-wrap #cgrid .dc{
+  background:radial-gradient(ellipse 90% 70% at 50% 30%, #fbfaf6 0%, #efece4 60%, #e6e2d8 100%) !important;
+  box-shadow: inset 0 1px 0 #fff, inset 0 -3px 4px rgba(90,80,60,.18), 0 2px 0 #b9b3a5, 0 3px 6px rgba(60,50,30,.15) !important;
+}
+html body.light #sc-cal #cgrid-wrap #cgrid .dc .dn{ color:#1e222c !important; -webkit-text-fill-color:#1e222c !important; text-shadow:none !important; }
+html body.light #sc-cal #cgrid-wrap #cgrid .dc:has(.oot-evt-gig){
+  background:radial-gradient(ellipse 85% 70% at 50% 40%, #fff0b8 0%, #ffd04a 42%, #f0a800 85%, #d48f00 100%) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.7), inset 0 -3px 4px rgba(140,80,0,.35), 0 2px 0 #a87400, 0 0 12px rgba(240,168,0,.45) !important;
+}
+html body.light #sc-cal #cgrid-wrap #cgrid .dc:has(.oot-evt-gig) .dn{ color:#1d1300 !important; -webkit-text-fill-color:#1d1300 !important; }
+html body.light #sc-cal #cgrid-wrap #cgrid .dc:has(.oot-evt-gig) .cal-marker svg.oot-evt-gig{ color:#3a2500 !important; }
+html body.light #sc-cal #cgrid-wrap #cgrid .dc:has(.oot-evt-rehearsal):not(:has(.oot-evt-gig)){
+  box-shadow: inset 0 0 0 1.5px #2f7be0, inset 0 -3px 4px rgba(90,80,60,.18), 0 2px 0 #b9b3a5, 0 0 8px rgba(47,123,224,.3) !important;
+}
+html body.light #sc-cal #cgrid-wrap #cgrid .dc.td{ outline-color:#1f6fd6 !important; box-shadow: inset 0 1px 0 #fff, inset 0 -3px 4px rgba(90,80,60,.18), 0 0 12px rgba(31,111,214,.45) !important; }
+html body.light #sc-cal #cgrid-wrap #cgrid .dc.td .dn{ color:#0d4fa8 !important; -webkit-text-fill-color:#0d4fa8 !important; text-shadow:none !important; }
+@keyframes oot-pad-led-l{ 0%,100%{ outline-color:#1f6fd6; } 50%{ outline-color:rgba(31,111,214,.45); } }
+@media (prefers-reduced-motion: no-preference){ html body.light #sc-cal #cgrid-wrap #cgrid .dc.td{ animation-name: oot-pad-led-l; } }
+html body.light #sc-cal #cgrid-wrap #cgrid .cal-marker:has(.oot-evt-rehearsal), html body.light #sc-cal #cgrid-wrap #cgrid .cal-marker svg.oot-evt-rehearsal{ color:#1a56b0 !important; }
+html body.light #sc-cal #cgrid-wrap #cgrid .cal-marker:has(.oot-evt-blackout), html body.light #sc-cal #cgrid-wrap #cgrid .cal-marker svg.oot-evt-blackout{ color:#c8102e !important; }
+html body.light #sc-cal #cgrid-wrap #cgrid .cal-pip-personal svg{ color:#6a4fd6 !important; }
+html body.light #sc-cal #cgrid-wrap #cgrid .dc.has-blackout .dn{ color:#b01a26 !important; -webkit-text-fill-color:#b01a26 !important; }
+/* An unavailable day keeps the app's red date (light-red on dark tiles). */
+html body:not(.light) #sc-cal #cgrid-wrap #cgrid .dc.has-blackout .dn{ color:#ff8f98 !important; -webkit-text-fill-color:#ff8f98 !important; }
