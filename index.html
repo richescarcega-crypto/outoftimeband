@@ -505,10 +505,6 @@ body.light .slm{color:#555;}
 body.light .st{color:#1a2a4a;}
 body.light .sd{color:#555;}
 body.light .sn{color:#1565c0;}
-body.light .dn{color:#1a2a4a;}
-body.light .dc{background:#e8eef8;}
-body.light .dc:hover{background:#d0daf0;}
-body.light .dc.td{background:#0d2050 !important;border:2px solid #f5c518 !important;}
 body.light #cal-legend-important{color:#1a3a8a !important;}
 body.light #setlists-menu-btn,
 body.light #band-roster-menu-btn,
@@ -577,7 +573,6 @@ body.light .mb.them .mt{color:#1a2a4a !important;}
 body.light .mb.me .mt{color:#fff !important;}
 body.light #next-gig-countdown{background:linear-gradient(135deg,#0d2b6b,#1a56c4) !important;}
 body.light #next-gig-countdown *{color:#fff !important;}
-body.light .cnav *{color:#f5c518 !important;}
 body.light button.sb{color:#060e1c !important;}
 body.light .avmd{color:#000 !important;}
 body.light .mrav{color:#000 !important;}
@@ -817,7 +812,6 @@ body.light.oot-band-mode #no-gigs-card .no-gigs-slot-subtitle{color:#4a5a78;}
 .ri{position:relative;padding:10px 12px;background:linear-gradient(135deg,rgba(74,158,255,.22) 0%,rgba(74,158,255,.06) 45%,#0a1628 100%);border-radius:10px;margin-bottom:7px;border-left:4px solid #4a9eff;box-shadow:0 0 18px rgba(74,158,255,.18),inset 0 0 22px rgba(74,158,255,.06);}
 .mr{display:flex;align-items:center;gap:8px;padding:5px 8px;background:var(--n2);border-radius:6px;margin-bottom:3px;}
 .mrav{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:700;color:#000;flex-shrink:0;}
-.cnav{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;background:linear-gradient(135deg,#0d2b6b,#1a56c4);border-radius:14px;padding:8px 8px;border:1px solid rgba(74,158,255,.25);box-shadow:0 0 22px rgba(74,158,255,.12);}
 .cnav-icon{background:rgba(10,22,40,.6);border:1px solid rgba(74,158,255,.4);border-radius:50%;width:30px;height:30px;font-size:16px;display:flex;align-items:center;justify-content:center;line-height:1;cursor:pointer;touch-action:manipulation;transition:all .25s;flex-shrink:0;user-select:none;-webkit-user-select:none;}
 .cnav-icon:hover{background:rgba(74,158,255,.18);border-color:#4a9eff;transform:scale(1.05);}
 .cnav-icon:active{transform:scale(.9);}
@@ -828,13 +822,8 @@ body.light.oot-band-mode #no-gigs-card .no-gigs-slot-subtitle{color:#4a5a78;}
   0%,100%{box-shadow:0 0 14px rgba(245,197,24,.4);}
   50%{box-shadow:0 0 24px rgba(245,197,24,.7);}
 }
-.mlbl{flex:1;text-align:center;font-family:"Russo One",sans-serif;font-size:24px;letter-spacing:3.5px;background:linear-gradient(135deg,#ffb800 0%,#ffd84a 45%,#fff39a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;text-shadow:0 0 22px rgba(245,197,24,.45);position:relative;transition:transform .35s cubic-bezier(.2,.8,.3,1.1),opacity .25s;}
-.mlbl::before,.mlbl::after{content:"";position:absolute;top:50%;width:18%;height:1px;background:linear-gradient(to right,transparent,rgba(245,197,24,.5));}
-.mlbl::before{left:8%;}
-.mlbl::after{right:8%;background:linear-gradient(to left,transparent,rgba(245,197,24,.5));}
 
 /* Calendar swipe + slide animation */
-.cgrid-wrap{position:relative;overflow:hidden;border-radius:14px;margin-bottom:12px;}
 .cgrid-wrap.no-trans .cgrid{transition:none !important;}
 .cgrid-trail{position:absolute;top:0;left:0;right:0;pointer-events:none;opacity:0;}
 .cgrid-trail.show{opacity:.4;}
@@ -852,20 +841,10 @@ body.light.oot-band-mode #no-gigs-card .no-gigs-slot-subtitle{color:#4a5a78;}
 @keyframes mlblFlip{ 0%{transform:translateY(0);opacity:1;} 35%{transform:translateY(-6px);opacity:0;} 65%{transform:translateY(8px);opacity:0;} 100%{transform:translateY(0);opacity:1;} }
 .mlbl.flip{animation:mlblFlip .45s ease-out;}
 
-.cgrid{position:relative;display:grid;grid-template-columns:repeat(7,1fr);gap:3px;background:radial-gradient(circle at 50% 30%,rgba(74,158,255,.18) 0%,rgba(13,43,107,.85) 50%,#0a1628 100%),linear-gradient(135deg,#0d2b6b,#1a56c4);border:1px solid rgba(74,158,255,.3);border-radius:14px;padding:10px 7px;box-shadow:0 0 26px rgba(74,158,255,.18),inset 0 1px 0 rgba(255,255,255,.04);will-change:transform,opacity;}
-.dhdr{text-align:center;font-size:13px;font-weight:700;color:#bcd5ff;font-family:"Russo One",sans-serif;padding-bottom:7px;margin-bottom:4px;border-bottom:1px solid rgba(74,158,255,.35);letter-spacing:.5px;text-shadow:0 0 8px rgba(188,213,255,.25);}
-.dc{min-height:60px;background:rgba(10,22,40,.85);border-radius:7px;padding:5px 2px;display:flex;flex-direction:column;align-items:center;touch-action:manipulation;cursor:pointer;transition:all .15s;border:1px solid rgba(74,158,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.04);}
-.dc:hover{background:#132040;border-color:rgba(74,158,255,.5);transform:scale(1.05);}
-.dc:active{background:#1a3a8a;}
-.dc.td{background:radial-gradient(circle at 50% 50%,rgba(245,197,24,.32) 0%,rgba(245,197,24,.12) 60%,rgba(10,22,40,.85) 100%);border:2px solid #f5c518;animation:todayPulse 2.6s ease-in-out infinite;}
-.dc.sel{background:radial-gradient(circle at 50% 50%,rgba(74,158,255,.45) 0%,rgba(21,101,192,.7) 70%,#1565c0 100%);border:2px solid #4a9eff;box-shadow:0 0 16px rgba(74,158,255,.5),inset 0 0 14px rgba(74,158,255,.2);}
 @keyframes todayPulse{
   0%,100%{box-shadow:0 0 8px rgba(245,197,24,.35),inset 0 0 12px rgba(245,197,24,.1);}
   50%{box-shadow:0 0 22px rgba(245,197,24,.7),inset 0 0 18px rgba(245,197,24,.18);}
 }
-.dn{font-family:"Russo One",sans-serif;font-size:16px;color:#c5cee0;font-weight:400;letter-spacing:.5px;text-shadow:0 1px 3px rgba(0,0,0,.5),0 0 8px rgba(197,206,224,.18);}
-.dc.td .dn{color:#f5c518;font-weight:700;text-shadow:0 0 12px rgba(245,197,24,.7),0 1px 3px rgba(0,0,0,.4);}
-.dc.sel .dn{color:#fff;text-shadow:0 0 10px rgba(255,255,255,.5),0 1px 3px rgba(0,0,0,.5);}
 .pips{display:flex;gap:1px;margin-top:2px;align-items:center;justify-content:center;flex-wrap:nowrap;max-width:100%;overflow:hidden;}
 .pips>div{flex:0 1 auto;min-width:0;}
 .pip{width:9px;height:9px;border-radius:50%;cursor:pointer;box-shadow:0 0 4px rgba(0,0,0,.6);}
@@ -981,9 +960,6 @@ body.light.oot-band-mode #no-gigs-card .no-gigs-slot-subtitle{color:#4a5a78;}
   #home-social-row{min-height:340px !important;}
 }
 /* r75 Calendar Brand Refresh */
-.cnav{background:linear-gradient(135deg,#112a66 0%,#1e52bf 46%,#14337e 100%) !important;border:1px solid rgba(245,197,24,.55) !important;box-shadow:0 0 24px rgba(27,90,210,.32),0 0 14px rgba(245,197,24,.10),inset 0 1px 0 rgba(255,255,255,.08) !important;padding:7px 9px !important;margin-bottom:0 !important;}
-.mlbl{font-family:"Russo One",sans-serif !important;font-size:19px !important;letter-spacing:4px !important;color:#f5c518 !important;text-shadow:0 0 14px rgba(245,197,24,.42),0 2px 4px rgba(0,0,0,.38) !important;position:relative;}
-.mlbl:before{content:"OUT OF TIME CALENDAR";display:block;font-family:"Exo 2",sans-serif;font-size:8px;letter-spacing:2.1px;color:#c4d7ff;text-align:center;margin-bottom:1px;text-shadow:none;opacity:.92;}
 .cnav-icon{background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.16),rgba(8,20,52,.78)) !important;border:1px solid rgba(245,197,24,.36) !important;box-shadow:0 0 14px rgba(245,197,24,.12), inset 0 1px 0 rgba(255,255,255,.06);}
 #cal-stage-summary{margin:0 0 7px;}
 .cal-next-up-card{border-radius:13px;padding:9px 11px;background:linear-gradient(135deg,rgba(16,41,101,.98),rgba(8,22,54,.98) 58%,rgba(15,36,88,.94));border:1px solid rgba(245,197,24,.45);box-shadow:0 10px 18px rgba(0,0,0,.22),0 0 16px rgba(27,90,210,.22),inset 0 1px 0 rgba(255,255,255,.06);position:relative;overflow:hidden;cursor:pointer;touch-action:manipulation;}
@@ -993,32 +969,9 @@ body.light.oot-band-mode #no-gigs-card .no-gigs-slot-subtitle{color:#4a5a78;}
 .cal-next-up-detail{font-size:10px;color:#cddcff;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative;}
 #cal-this-week{display:none !important;}
 .cal-marker{font-size:13px;line-height:1;filter:drop-shadow(0 0 5px rgba(255,255,255,.25));}
-.cgrid{background:linear-gradient(180deg,rgba(14,42,104,.95) 0%,rgba(12,34,88,.96) 36%,rgba(7,18,45,.98) 100%) !important;border:1px solid rgba(74,158,255,.26) !important;box-shadow:0 0 24px rgba(0,0,0,.30),0 0 16px rgba(27,90,210,.18),inset 0 1px 0 rgba(255,255,255,.05) !important;padding:9px 7px !important;}
-.dhdr{color:#e6d287 !important;border-bottom:1px solid rgba(245,197,24,.18) !important;text-shadow:0 0 8px rgba(245,197,24,.18) !important;}
 /* r234: Calendar cobalt background scope — ONLY nav bar + empty calendar-grid background.
    Do not alter weekday header labels (.dhdr), date tiles (.dc), All Events, Rehearsal Proposals, or top hero/header. */
-body:not(.light) #sc-cal .cnav{
-  background:linear-gradient(135deg,#0056c9 0%,#008dff 46%,#0047b8 100%) !important;
-  border-color:rgba(0,174,255,.82) !important;
-  box-shadow:0 0 24px rgba(0,128,255,.42),0 0 14px rgba(0,216,255,.18),inset 0 1px 0 rgba(255,255,255,.16) !important;
-}
-body:not(.light) #sc-cal .cgrid{
-  background:
-    linear-gradient(to bottom,
-      rgba(14,42,104,.95) 0,
-      rgba(12,34,88,.96) 52px,
-      rgba(12,34,88,0) 52px),
-    radial-gradient(circle at 45% 28%,rgba(0,150,255,.72) 0%,rgba(0,92,220,.88) 42%,rgba(6,45,125,.96) 72%,rgba(7,18,45,.98) 100%),
-    linear-gradient(180deg,#006cff 0%,#0054d6 46%,#06388f 100%) !important;
-}
 
-.dc{background:linear-gradient(180deg,rgba(7,16,38,.96),rgba(5,11,28,.98)) !important;border:1px solid rgba(92,155,255,.10) !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.03) !important;}
-.dc:hover{background:linear-gradient(180deg,rgba(10,22,52,.98),rgba(7,15,36,.99)) !important;border-color:rgba(245,197,24,.28) !important;}
-.dc.stage-busy{box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 0 10px rgba(74,158,255,.08) !important;}
-.dc.stage-busy-2{box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 0 13px rgba(74,158,255,.12) !important;}
-.dc.stage-busy-3{box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 0 18px rgba(245,197,24,.18),0 0 10px rgba(74,158,255,.12) !important;}
-.dc.sel{background:radial-gradient(circle at 50% 50%,rgba(245,197,24,.54) 0%,rgba(245,197,24,.18) 42%,rgba(21,47,110,.94) 100%) !important;border:2px solid #f5c518 !important;box-shadow:0 0 22px rgba(245,197,24,.56),0 0 10px rgba(74,158,255,.18),inset 0 0 16px rgba(245,197,24,.14) !important;}
-.dc.sel:after{content:"";position:absolute;inset:4px;border-radius:6px;background:radial-gradient(circle at 50% 36%,rgba(255,255,255,.18),transparent 58%);pointer-events:none;animation:calSpotlight 2.8s ease-in-out infinite;}
 @keyframes calSpotlight{0%,100%{opacity:.55;}50%{opacity:1;}}
 #cal-drawer.backstage-pass{background:linear-gradient(135deg,rgba(7,17,42,.98),rgba(13,34,80,.96)) !important;border:1px solid rgba(74,158,255,.28) !important;box-shadow:0 12px 28px rgba(0,0,0,.34),0 0 20px rgba(74,158,255,.10),inset 0 1px 0 rgba(255,255,255,.05);}
 .cal-accordion-head{display:flex;align-items:center;justify-content:space-between;gap:10px;border-radius:13px;padding:10px 12px;margin-top:2px;box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 8px 18px rgba(0,0,0,.18);}
@@ -1043,7 +996,6 @@ body:not(.light) #sc-cal .cgrid{
 #cal-legend-panel{background:linear-gradient(135deg,rgba(9,22,52,.96),rgba(10,29,70,.96)) !important;border:1px solid rgba(74,158,255,.26) !important;border-radius:12px !important;box-shadow:0 10px 20px rgba(0,0,0,.18),0 0 12px rgba(74,158,255,.08);color:#d7e2f5 !important;}
 /* r155: calendar key moved into month header; legend row collapses completely when closed. */
 .cal-title-key-group{flex:1;display:flex;align-items:center;justify-content:center;min-width:0;}
-.cal-title-key-group .mlbl{flex:0 1 auto !important;}
 #cal-legend-btn.cal-key-btn{width:36px !important;height:36px !important;min-width:36px !important;padding:0 !important;margin:0 2px 0 3px !important;border:0 !important;border-radius:0 !important;background:transparent !important;box-shadow:none !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;cursor:pointer !important;touch-action:manipulation;overflow:visible;}
 #cal-legend-btn.cal-key-btn img{width:31px;height:31px;object-fit:contain;display:block;filter:drop-shadow(0 0 7px rgba(245,197,24,.48));pointer-events:none;transform:rotate(45deg);transform-origin:center center;}
 #cal-legend-btn.cal-key-btn[aria-expanded="true"]{border:0 !important;background:transparent !important;box-shadow:none !important;}
@@ -1059,9 +1011,6 @@ body:not(.light) #sc-cal .cgrid{
 body.light #cal-legend-btn.cal-key-btn{background:transparent !important;border:0 !important;box-shadow:none !important;}
 body.light #cal-legend-panel.cal-legend-row{background:#fff !important;border-color:#c8d4e8 !important;color:#1a2a4a !important;}
 body.light #cal-legend-panel.cal-legend-row .cal-legend-item{color:#1a2a4a !important;}
-body.light .cnav{background:linear-gradient(135deg,#f8fbff,#deeaff) !important;border-color:#d4a017 !important;box-shadow:none !important;}
-body.light .mlbl{color:#9a6a00 !important;text-shadow:none !important;}
-body.light .mlbl:before{color:#5a6a85;}
 body.light #cal-stage-summary .cal-next-up-card,
 body.light .cal-accordion-head{background:#fff;border-color:#c8d4e8;box-shadow:0 6px 14px rgba(20,40,80,.10);}
 body.light .cal-next-up-title{color:#1a2a4a;}
@@ -1472,13 +1421,7 @@ body.light #cmsgs{background:linear-gradient(180deg,#f7f9ff,#eef3ff) !important;
 #sc-cal #calendar-hero .oot-hero-title{font-size:36px;}
 #sc-cal #calendar-hero .oot-hero-sub{font-size:10px;letter-spacing:3px;margin-top:8px;}
 #sc-cal #calendar-hero .oot-hero-rule{margin-top:8px;}
-#sc-cal.cal-header-fit .cnav{margin-bottom:6px !important;}
 #sc-cal.cal-header-fit #cal-stage-summary{margin-bottom:5px !important;}
-#sc-cal.cal-header-fit .cgrid-wrap{margin-bottom:8px !important;}
-#sc-cal.cal-header-fit .cgrid{padding:7px 6px !important;gap:3px !important;}
-#sc-cal.cal-header-fit .dhdr{font-size:11px !important;padding-bottom:4px !important;margin-bottom:2px !important;}
-#sc-cal.cal-header-fit .dc{min-height:43px !important;padding:3px 2px !important;border-radius:6px !important;}
-#sc-cal.cal-header-fit .dn{font-size:14px !important;}
 #sc-cal.cal-header-fit .pip{width:7px !important;height:7px !important;}
 #sc-cal.cal-header-fit .cal-accordion-head{padding:8px 10px !important;}
 #sc-cal.cal-header-fit .cal-accordion-title{font-size:11px !important;}
@@ -1489,7 +1432,6 @@ body.light #cmsgs{background:linear-gradient(180deg,#f7f9ff,#eef3ff) !important;
   #sc-cal #calendar-hero .oot-hero-title{font-size:32px;}
   #sc-cal #calendar-hero .oot-hero-sub{font-size:9px;letter-spacing:2.3px;}
   #sc-cal #calendar-hero .oot-hero-copy{padding-right:48px;}
-  #sc-cal.cal-header-fit .dc{min-height:40px !important;}
 }
 @media (max-height:760px){
   #sc-cal #calendar-hero{padding:10px 12px 9px;margin-bottom:6px;}
@@ -1498,50 +1440,22 @@ body.light #cmsgs{background:linear-gradient(180deg,#f7f9ff,#eef3ff) !important;
   #sc-cal #calendar-hero .oot-hero-title{font-size:30px;}
   #sc-cal #calendar-hero .oot-hero-sub{font-size:8px;letter-spacing:2px;margin-top:6px;}
   #sc-cal #calendar-hero .oot-hero-rule{margin-top:6px;}
-  #sc-cal.cal-header-fit .dc{min-height:36px !important;}
-  #sc-cal.cal-header-fit .dn{font-size:13px !important;}
-  #sc-cal.cal-header-fit .dhdr{font-size:10px !important;}
 }
 
 /* r236: Calendar header-only refinement. Move the approved Month/Year + Today + Next Up strip into the Calendar hero. Scope is #sc-cal only. */
 #sc-cal #calendar-hero{margin-bottom:8px;}
 #sc-cal #calendar-hero .oot-hero-inner{position:relative;z-index:2;}
-#sc-cal #calendar-hero-date-row{position:relative;z-index:2;display:flex;align-items:stretch;gap:10px;margin-top:10px;}
-#sc-cal #calendar-hero-date-row #calendar-hero-date-nav{flex:1 1 100%;min-width:0;margin:0 !important;padding:7px 10px !important;border-radius:18px !important;}
-#sc-cal #calendar-hero-date-row .calendar-hero-month-stack{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:0 10px;}
-#sc-cal #calendar-hero-date-row .mlbl{font-size:17px !important;letter-spacing:4px !important;line-height:1 !important;white-space:nowrap;text-align:center;}
-#sc-cal #calendar-hero-date-row .mlbl:before,#sc-cal #calendar-hero-date-row .mlbl:after{content:none !important;display:none !important;}
 #sc-cal #calendar-hero-today{display:inline-flex;align-items:center;justify-content:center;min-width:78px;height:30px;padding:0 14px;border-radius:999px;border:1px solid rgba(74,158,255,.55);background:linear-gradient(180deg,rgba(9,26,63,.95),rgba(4,14,38,.92));color:#29a0ff;font-family:"Russo One",sans-serif;font-size:11px;letter-spacing:.7px;box-shadow:0 0 16px rgba(27,90,210,.22),inset 0 1px 0 rgba(255,255,255,.05);}
 #sc-cal #calendar-hero-today:active{transform:scale(.98);}
-#sc-cal #calendar-hero-date-row .calendar-hero-arrow,#sc-cal #calendar-hero-date-row #cnav-right-slot .calendar-hero-arrow{width:34px !important;height:34px !important;min-width:34px !important;border-radius:50% !important;font-size:28px !important;line-height:1 !important;color:#39a1ff !important;background:transparent !important;border:none !important;box-shadow:none !important;display:inline-flex;align-items:center;justify-content:center;padding:0 !important;}
-#sc-cal #calendar-hero-date-row #cnav-right-slot{width:34px !important;height:34px !important;}
 /* r237: Next Up pill removed from visible Calendar header; restore template kept in markup for easy recall. */
 #sc-cal #calendar-hero-date-row #cal-stage-summary{display:none !important;}
-#sc-cal #calendar-hero-date-row #cal-stage-summary .cal-next-up-card{width:100%;min-height:100%;display:flex;flex-direction:column;justify-content:center;border-radius:18px;padding:10px 13px 10px 46px;}
-#sc-cal #calendar-hero-date-row #cal-stage-summary .cal-next-up-card:after{content:"📅";position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:21px;line-height:1;filter:drop-shadow(0 0 6px rgba(74,158,255,.35));}
-#sc-cal #calendar-hero-date-row #cal-stage-summary .cal-next-up-kicker{font-size:8px;letter-spacing:1.3px;margin-bottom:4px;}
-#sc-cal #calendar-hero-date-row #cal-stage-summary .cal-next-up-title{font-size:12px;line-height:1.15;}
-#sc-cal #calendar-hero-date-row #cal-stage-summary .cal-next-up-detail{font-size:10px;line-height:1.15;margin-top:3px;}
 @media (max-width:420px){
-  #sc-cal #calendar-hero-date-row{gap:8px;margin-top:8px;}
-  #sc-cal #calendar-hero-date-row #calendar-hero-date-nav{flex-basis:100%;padding:6px 8px !important;border-radius:8px !important;}
-  #sc-cal #calendar-hero-date-row .mlbl{font-size:15px !important;letter-spacing:3.1px !important;}
   #sc-cal #calendar-hero-today{min-width:70px;height:28px;font-size:10px;padding:0 12px;}
-  #sc-cal #calendar-hero-date-row .calendar-hero-arrow,#sc-cal #calendar-hero-date-row #cnav-right-slot .calendar-hero-arrow{width:30px !important;height:30px !important;min-width:30px !important;font-size:25px !important;}
-  #sc-cal #calendar-hero-date-row #cnav-right-slot{width:30px !important;height:30px !important;}
-  #sc-cal #calendar-hero-date-row #cal-stage-summary .cal-next-up-card{padding:9px 10px 9px 40px;border-radius:8px;}
-  #sc-cal #calendar-hero-date-row #cal-stage-summary .cal-next-up-card:after{left:11px;font-size:19px;}
-  #sc-cal #calendar-hero-date-row #cal-stage-summary .cal-next-up-title{font-size:11px;}
-  #sc-cal #calendar-hero-date-row #cal-stage-summary .cal-next-up-detail{font-size:9px;}
 }
 @media (max-height:760px){
-  #sc-cal #calendar-hero-date-row{margin-top:7px;}
-  #sc-cal #calendar-hero-date-row #calendar-hero-date-nav{padding:5px 7px !important;}
   #sc-cal #calendar-hero-today{height:20px;font-size:9px;}
-  #sc-cal #calendar-hero-date-row #cal-stage-summary .cal-next-up-card{padding-top:8px;padding-bottom:8px;}
 }
 body.light #sc-cal #calendar-hero-today{background:linear-gradient(180deg,#ffffff,#edf3ff);color:#1a3a8a;border-color:rgba(21,101,192,.32);box-shadow:none;}
-body.light #sc-cal #calendar-hero-date-row .calendar-hero-arrow{color:#1a3a8a !important;}
 @media (max-width:420px){.oot-hero-title{font-size:35px;}.oot-hero-logo{width:84px;height:84px;}.oot-hero-copy{padding-right:62px;}.oot-hero-inner{min-height:102px;}.oot-hero-sub{font-size:10px;letter-spacing:2.8px;}}
 #songs-hero-copy{flex:1;min-width:0;padding-top:2px;padding-right:88px;}
 #songs-hero-title{
@@ -2061,7 +1975,6 @@ body.light .oot-expand-pill-icon.contact-photo img{box-shadow:0 6px 14px rgba(20
     max-height:calc(100dvh - 76px - env(safe-area-inset-bottom)) !important;
   }
 }
-
 
 
 /* r677: consistency pass — apply Songs sticky header/X + scroll-safe mobile action-window behavior to top-tab kebab sheets only */
@@ -2707,10 +2620,6 @@ body.light #member-activity-modal .moh button{
   border-color:rgba(26,58,138,.25) !important;
   background:rgba(26,58,138,.06) !important;
 }
-
-
-
-
 
 
 /* r707: Calendar Add/Edit Event modal premium consistency.
@@ -3483,7 +3392,6 @@ body.light #delete-songs-modal .moh .mot{
 }
 
 
-
 /* r893: Pay Log Gig Pay inline header adopts compact What’s-New-style treatment.
    Scope: Pay tab #pf header only. Add button remains a create CTA. */
 #sc-pay #pf.fb > div:first-child{
@@ -4117,7 +4025,6 @@ body.light #sc-band #contacts-list .oot-contact-trash-icon{background:rgba(255,7
 }
 
 
-
 /* r141: Chat + Pay adopt the shared Songs/Setlists/Band header style */
 #sc-chat{padding:12px !important;display:flex !important;flex-direction:column !important;overflow:hidden !important;}
 #sc-chat .oot-hero-tab{margin:0 0 10px !important;flex-shrink:0;}
@@ -4128,7 +4035,6 @@ body.light #sc-band #contacts-list .oot-contact-trash-icon{background:rgba(255,7
 #pay-hero .oot-hero-sub{letter-spacing:3.2px;}
 body.light #sc-chat .oot-hero-tab,
 body.light #pay-hero{background:#fff !important;border-color:#c8d4e8 !important;box-shadow:0 6px 14px rgba(20,40,80,.10) !important;}
-
 
 
 /* r203: targeted Light Mode modal/action-sheet readability pass.
@@ -4215,7 +4121,6 @@ body.light .ov button.cb{
 body.light .ov .none{
   color:#5a6a85 !important;
 }
-
 
 
 /* r204: Light Mode main-screen list/card readability sweep (Songs, Setlists, Band, Pay) */
@@ -4379,8 +4284,6 @@ body.light .home-summary-card [style*="color:#e8f0ff"]{color:#1a2a4a !important;
 body.light .home-summary-card [style*="color:#aaa"],
 body.light .home-summary-card [style*="color:#8aa8d6"],
 body.light .home-summary-card [style*="color:rgba(255,255,255"]{color:#5a6a85 !important;-webkit-text-fill-color:#5a6a85 !important;text-shadow:none !important;}
-
-
 
 
 /* r448: Edit Saved Flyer balanced static fit.
@@ -4818,97 +4721,19 @@ body.light #whats-new-card [style*="color:#aaa"]{
 
 /* r238: Calendar approved mockup header. Scope is Calendar header only. */
 #sc-cal #calendar-hero{margin-bottom:8px !important;}
-#sc-cal #calendar-hero-date-row{
-  position:relative;z-index:2;display:flex;align-items:stretch;gap:10px;margin-top:10px;
-  padding:8px 10px !important;border-radius:20px !important;
-  background:linear-gradient(135deg,#0066dc 0%,#008cff 42%,#005bd8 70%,#06409d 100%) !important;
-  border:1px solid rgba(0,174,255,.88) !important;
-  box-shadow:0 0 26px rgba(0,128,255,.38), inset 0 1px 0 rgba(255,255,255,.16) !important;
-  overflow:hidden;
-}
-#sc-cal #calendar-hero-date-row:before{
-  content:"";position:absolute;inset:-38px 20% auto -10%;height:95px;
-  background:radial-gradient(ellipse at center,rgba(75,190,255,.34),transparent 68%);pointer-events:none;
-}
-#sc-cal #calendar-hero-date-row #calendar-hero-date-nav{
-  position:relative;z-index:1;flex:0 0 48%;min-width:0;margin:0 !important;padding:0 2px !important;
-  background:transparent !important;border:0 !important;box-shadow:none !important;border-radius:0 !important;
-}
-#sc-cal #calendar-hero-date-row .calendar-hero-month-stack{gap:12px;padding:0 8px !important;transform:translateY(4px);}
-#sc-cal #calendar-hero-date-row .mlbl{
-  font-size:18px !important;letter-spacing:4.4px !important;line-height:1 !important;
-  color:#f5c518 !important;-webkit-text-fill-color:#f5c518 !important;text-shadow:0 0 14px rgba(245,197,24,.42),0 2px 5px rgba(0,0,0,.45) !important;
-}
-#sc-cal #calendar-hero-date-row .mlbl:before,#sc-cal #calendar-hero-date-row .mlbl:after{content:none !important;display:none !important;}
 #sc-cal #calendar-hero-today{
   min-width:62px;height:22px;padding:0 10px;border-radius:999px;border:1px solid rgba(0,174,255,.74);
   background:linear-gradient(180deg,rgba(7,24,58,.96),rgba(3,12,35,.96));color:#1da7ff;
   font-family:"Russo One",sans-serif;font-size:9px;letter-spacing:.15px;box-shadow:0 0 14px rgba(0,128,255,.32),inset 0 1px 0 rgba(255,255,255,.07);
 }
-#sc-cal #calendar-hero-date-row .calendar-hero-arrow,#sc-cal #calendar-hero-date-row #cnav-right-slot .calendar-hero-arrow{
-  width:36px !important;height:36px !important;min-width:36px !important;font-size:36px !important;line-height:1 !important;
-  color:#17a7ff !important;background:transparent !important;border:none !important;box-shadow:none !important;padding:0 !important;
-  display:inline-flex;align-items:center;justify-content:center;text-shadow:0 0 12px rgba(0,174,255,.36);
-}
-#sc-cal #calendar-hero-date-row #cnav-right-slot{width:36px !important;height:36px !important;}
-#sc-cal #calendar-hero-date-row #cal-stage-summary{
-  position:relative;z-index:1;display:flex !important;flex:1 1 52%;min-width:0;margin:0 !important;
-}
-#sc-cal #calendar-hero-date-row #cal-stage-summary .cal-next-up-card{
-  width:100%;min-height:66px;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:12px;
-  border-radius:18px;padding:10px 13px 10px 13px;background:linear-gradient(135deg,rgba(4,16,43,.98),rgba(8,24,61,.97) 58%,rgba(5,16,43,.98));
-  border:1px solid rgba(0,142,255,.86) !important;box-shadow:0 10px 20px rgba(0,0,0,.24),0 0 16px rgba(0,128,255,.24),inset 0 1px 0 rgba(255,255,255,.08);
-  overflow:hidden;cursor:pointer;touch-action:manipulation;
-}
-#sc-cal #calendar-hero-date-row #cal-stage-summary .cal-next-up-card:before{content:"";position:absolute;top:-42px;right:-52px;width:150px;height:120px;background:radial-gradient(circle,rgba(0,174,255,.16),transparent 66%);pointer-events:none;}
 #sc-cal #calendar-hero-date-row #cal-stage-summary .cal-next-up-card:after{content:none !important;display:none !important;}
-#sc-cal #calendar-hero-date-row .cal-next-up-icon{display:inline-flex;align-items:center;justify-content:center;flex:0 0 34px;width:34px;height:34px;color:#16a8ff;filter:drop-shadow(0 0 8px rgba(0,174,255,.34));}
-#sc-cal #calendar-hero-date-row .cal-next-up-icon svg{width:34px;height:34px;display:block;}
-#sc-cal #calendar-hero-date-row .cal-next-up-copy{display:flex;flex-direction:column;justify-content:center;min-width:0;gap:4px;position:relative;z-index:1;}
-#sc-cal #calendar-hero-date-row #cal-stage-summary .cal-next-up-kicker{
-  font-family:"Russo One",sans-serif;font-size:14px;line-height:1;color:#f5c518 !important;letter-spacing:.2px;margin:0 !important;text-transform:none;
-}
 #sc-cal #calendar-hero-date-row #cal-stage-summary .cal-next-up-title{display:none !important;}
-#sc-cal #calendar-hero-date-row #cal-stage-summary .cal-next-up-detail{
-  font-size:12px;line-height:1.18;margin:0;color:#ffffff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 4px rgba(0,0,0,.45);
-}
-#sc-cal #calendar-hero-date-row .next-up-dot{color:#00a5ff;font-weight:800;margin:0 4px;}
 @media (max-width:420px){
-  #sc-cal #calendar-hero-date-row{gap:8px;margin-top:8px;padding:7px 8px !important;border-radius:18px !important;}
-  #sc-cal #calendar-hero-date-row #calendar-hero-date-nav{flex-basis:48%;padding:0 !important;}
-  #sc-cal #calendar-hero-date-row .calendar-hero-month-stack{gap:10px;padding:0 4px !important;transform:translateY(4px);}
-  #sc-cal #calendar-hero-date-row .mlbl{font-size:16px !important;letter-spacing:3.3px !important;}
   #sc-cal #calendar-hero-today{min-width:58px;height:20px;font-size:9px;padding:0 9px;}
-  #sc-cal #calendar-hero-date-row .calendar-hero-arrow,#sc-cal #calendar-hero-date-row #cnav-right-slot .calendar-hero-arrow{width:29px !important;height:29px !important;min-width:29px !important;font-size:30px !important;}
-  #sc-cal #calendar-hero-date-row #cnav-right-slot{width:29px !important;height:29px !important;}
-  #sc-cal #calendar-hero-date-row #cal-stage-summary .cal-next-up-card{min-height:58px;border-radius:8px;padding:8px 10px;gap:9px;}
-  #sc-cal #calendar-hero-date-row .cal-next-up-icon{flex-basis:29px;width:29px;height:29px;}
-  #sc-cal #calendar-hero-date-row .cal-next-up-icon svg{width:29px;height:29px;}
-  #sc-cal #calendar-hero-date-row #cal-stage-summary .cal-next-up-kicker{font-size:12px;}
-  #sc-cal #calendar-hero-date-row #cal-stage-summary .cal-next-up-detail{font-size:10px;}
 }
-@media (max-height:760px){
-  #sc-cal #calendar-hero-date-row{margin-top:7px;padding-top:6px !important;padding-bottom:6px !important;}
-  #sc-cal #calendar-hero-date-row #cal-stage-summary .cal-next-up-card{min-height:54px;padding-top:7px;padding-bottom:7px;}
-}
-body.light #sc-cal #calendar-hero-date-row{background:linear-gradient(135deg,#f8fbff,#dceaff) !important;border-color:#d4a017 !important;box-shadow:none !important;}
-body.light #sc-cal #calendar-hero-date-row .mlbl{color:#9a6a00 !important;-webkit-text-fill-color:#9a6a00 !important;text-shadow:none !important;}
-body.light #sc-cal #calendar-hero-date-row .calendar-hero-arrow{color:#1a3a8a !important;text-shadow:none !important;}
 body.light #sc-cal #calendar-hero-today{background:linear-gradient(180deg,#ffffff,#edf3ff);color:#1a3a8a;border-color:rgba(21,101,192,.32);box-shadow:none;}
-body.light #sc-cal #calendar-hero-date-row #cal-stage-summary .cal-next-up-card{background:linear-gradient(135deg,#ffffff,#edf3ff) !important;border-color:rgba(21,101,192,.32) !important;box-shadow:none !important;}
-body.light #sc-cal #calendar-hero-date-row #cal-stage-summary .cal-next-up-detail{color:#1a2a4a !important;text-shadow:none !important;}
 
-/* r240: Calendar Month/Year gold lock. Scope: month/year text only. */
-#sc-cal #calendar-hero-date-row .mlbl{
-  color:#ffd51b !important;
-  -webkit-text-fill-color:#ffd51b !important;
-}
 /* r241: Calendar Month/Year +30% size, remove month-nav arrows only. */
-#sc-cal #calendar-hero-date-row .mlbl{
-  font-size:23.4px !important;
-  color:#ffd51b !important;
-  -webkit-text-fill-color:#ffd51b !important;
-}
 #sc-cal #calendar-hero-date-row #cnav-left,
 #sc-cal #calendar-hero-date-row #cnav-right-slot,
 #sc-cal #calendar-hero-date-row .calendar-hero-arrow,
@@ -4921,9 +4746,6 @@ body.light #sc-cal #calendar-hero-date-row #cal-stage-summary .cal-next-up-detai
   margin:0 !important;
   border:0 !important;
   overflow:hidden !important;
-}
-@media (max-width:420px){
-  #sc-cal #calendar-hero-date-row .mlbl{font-size:20.8px !important;}
 }
 
 
@@ -4989,15 +4811,6 @@ body.light #sc-cal #calendar-hero-menu-btn[aria-expanded="true"]{color:#b8860b !
 #sc-cal.cal-current-month #calendar-hero-today{
   display:none !important;
 }
-#sc-cal.cal-current-month #calendar-hero-date-row .calendar-hero-month-stack{
-  gap:0 !important;
-  transform:none !important;
-  justify-content:center !important;
-}
-#sc-cal.cal-current-month #calendar-hero-date-row .mlbl{
-  font-size:26.9px !important;
-  line-height:1.1 !important;
-}
 @media (max-width:420px){
   #sc-cal #calendar-hero-today{
     min-width:44px !important;
@@ -5005,13 +4818,8 @@ body.light #sc-cal #calendar-hero-menu-btn[aria-expanded="true"]{color:#b8860b !
     padding:0 6px !important;
     font-size:7px !important;
   }
-  #sc-cal.cal-current-month #calendar-hero-date-row .mlbl{
-    font-size:23.9px !important;
-  }
 }
 body.light #sc-cal #calendar-hero-menu-btn{background:transparent !important;border:0 !important;box-shadow:none !important;}
-
-
 
 
 /* r249: Calendar blue date-row redesign only.
@@ -5020,123 +4828,6 @@ body.light #sc-cal #calendar-hero-menu-btn{background:transparent !important;bor
    - Return-to-current-month moves out of the blue row into the upper-right hero space.
    Scope: #sc-cal Calendar header/date-row only. */
 #sc-cal #calendar-hero{position:relative !important;}
-#sc-cal #calendar-hero-date-row{
-  display:flex !important;
-  flex-direction:column !important;
-  align-items:stretch !important;
-  justify-content:space-between !important;
-  gap:6px !important;
-  min-height:92px !important;
-  padding:10px 13px 8px 13px !important;
-  overflow:hidden !important;
-}
-#sc-cal #calendar-hero-date-row #calendar-hero-date-nav{
-  flex:1 1 auto !important;
-  width:100% !important;
-  min-height:50px !important;
-  display:flex !important;
-  align-items:center !important;
-  justify-content:center !important;
-  padding:0 !important;
-  margin:0 !important;
-}
-#sc-cal #calendar-hero-date-row .calendar-hero-month-stack{
-  width:100% !important;
-  max-width:100% !important;
-  display:flex !important;
-  align-items:center !important;
-  justify-content:center !important;
-  padding:0 2px !important;
-  gap:0 !important;
-  transform:none !important;
-}
-#sc-cal #calendar-hero-date-row .mlbl{
-  display:block !important;
-  width:100% !important;
-  max-width:100% !important;
-  min-width:0 !important;
-  text-align:center !important;
-  white-space:nowrap !important;
-  overflow:visible !important;
-  text-overflow:clip !important;
-  font-size:clamp(25px,6.7vw,34px) !important;
-  line-height:.98 !important;
-  letter-spacing:clamp(1.5px,.62vw,3.2px) !important;
-  font-weight:900 !important;
-  color:#ffd51b !important;
-  -webkit-text-fill-color:#ffd51b !important;
-  -webkit-text-stroke:.35px rgba(255,246,157,.45) !important;
-  text-shadow:
-    0 2px 0 rgba(83,54,0,.85),
-    0 4px 8px rgba(0,0,0,.55),
-    0 0 14px rgba(245,197,24,.55),
-    0 0 28px rgba(0,128,255,.18) !important;
-}
-#sc-cal #calendar-hero-date-row #cal-stage-summary{
-  width:100% !important;
-  flex:0 0 auto !important;
-  min-width:0 !important;
-  display:flex !important;
-  align-items:center !important;
-  justify-content:stretch !important;
-  margin:0 !important;
-}
-#sc-cal #calendar-hero-date-row #cal-stage-summary .cal-next-up-card{
-  width:100% !important;
-  min-height:26px !important;
-  height:26px !important;
-  display:flex !important;
-  flex-direction:row !important;
-  align-items:center !important;
-  justify-content:flex-start !important;
-  gap:7px !important;
-  border-radius:999px !important;
-  padding:0 12px !important;
-  background:linear-gradient(135deg,rgba(2,13,39,.92),rgba(7,25,64,.92) 55%,rgba(2,13,39,.94)) !important;
-  border:1px solid rgba(0,174,255,.70) !important;
-  box-shadow:0 0 13px rgba(0,128,255,.24), inset 0 1px 0 rgba(255,255,255,.10) !important;
-  overflow:hidden !important;
-}
-#sc-cal #calendar-hero-date-row #cal-stage-summary .cal-next-up-card:before{
-  top:-34px !important;right:-34px;width:95px !important;height:72px !important;
-  background:radial-gradient(circle,rgba(245,197,24,.13),transparent 66%) !important;
-}
-#sc-cal #calendar-hero-date-row .cal-next-up-icon{
-  flex:0 0 18px !important;
-  width:18px !important;
-  height:18px !important;
-  color:#18b6ff !important;
-  filter:drop-shadow(0 0 5px rgba(0,174,255,.42)) !important;
-}
-#sc-cal #calendar-hero-date-row .cal-next-up-icon svg{width:18px !important;height:18px !important;}
-#sc-cal #calendar-hero-date-row .cal-next-up-copy{
-  display:flex !important;
-  flex-direction:row !important;
-  align-items:center !important;
-  justify-content:flex-start !important;
-  gap:6px !important;
-  min-width:0 !important;
-  width:100% !important;
-}
-#sc-cal #calendar-hero-date-row #cal-stage-summary .cal-next-up-kicker{
-  flex:0 0 auto !important;
-  font-size:10px !important;
-  line-height:1 !important;
-  letter-spacing:.2px !important;
-  color:#ffd51b !important;
-  text-shadow:0 1px 3px rgba(0,0,0,.55),0 0 8px rgba(245,197,24,.28) !important;
-}
-#sc-cal #calendar-hero-date-row #cal-stage-summary .cal-next-up-detail{
-  flex:1 1 auto !important;
-  min-width:0 !important;
-  font-size:10px !important;
-  line-height:1 !important;
-  color:#ffffff !important;
-  white-space:nowrap !important;
-  overflow:hidden !important;
-  text-overflow:ellipsis !important;
-}
-#sc-cal #calendar-hero-date-row .next-up-dot{margin:0 4px !important;color:#12b5ff !important;}
 #sc-cal #calendar-hero-today{
   position:absolute !important;
   top:66px !important;
@@ -5163,36 +4854,15 @@ body.light #sc-cal #calendar-hero-menu-btn{background:transparent !important;bor
 #sc-cal #calendar-hero-today span{display:block !important;transform:translateY(-1px) !important;}
 #sc-cal.cal-current-month #calendar-hero-today{display:none !important;}
 @media (max-width:420px){
-  #sc-cal #calendar-hero-date-row{min-height:86px !important;padding:9px 11px 7px 11px !important;gap:5px !important;}
-  #sc-cal #calendar-hero-date-row #calendar-hero-date-nav{min-height:47px !important;}
-  #sc-cal #calendar-hero-date-row .mlbl{font-size:clamp(23px,6.2vw,29px) !important;letter-spacing:clamp(1.2px,.48vw,2.4px) !important;}
-  #sc-cal #calendar-hero-date-row #cal-stage-summary .cal-next-up-card{height:24px !important;min-height:24px !important;padding:0 10px !important;gap:6px !important;}
-  #sc-cal #calendar-hero-date-row .cal-next-up-icon{flex-basis:16px !important;width:16px !important;height:16px !important;}
-  #sc-cal #calendar-hero-date-row .cal-next-up-icon svg{width:16px !important;height:16px !important;}
-  #sc-cal #calendar-hero-date-row #cal-stage-summary .cal-next-up-kicker{font-size:9px !important;}
-  #sc-cal #calendar-hero-date-row #cal-stage-summary .cal-next-up-detail{font-size:9px !important;}
   #sc-cal #calendar-hero-today{top:62px !important;right:60px !important;width:25px !important;height:25px !important;min-width:25px !important;font-size:16px !important;}
-}
-body.light #sc-cal #calendar-hero-date-row .mlbl{
-  color:#9a6a00 !important;-webkit-text-fill-color:#9a6a00 !important;-webkit-text-stroke:0 !important;text-shadow:none !important;
 }
 body.light #sc-cal #calendar-hero-today{
   background:linear-gradient(180deg,#ffffff,#edf3ff) !important;color:#1a3a8a !important;border-color:rgba(21,101,192,.42) !important;box-shadow:0 3px 8px rgba(20,40,80,.12) !important;
 }
-body.light #sc-cal #calendar-hero-date-row #cal-stage-summary .cal-next-up-card{background:linear-gradient(135deg,#ffffff,#edf3ff) !important;border-color:rgba(21,101,192,.32) !important;box-shadow:none !important;}
 
 
 /* r250: Calendar header polish and blackout date-number emphasis.
    Scope: Calendar header/date-row return icon, Next Up strip styling, month label sizing, blackout date numbers. */
-#sc-cal #calendar-hero-date-row .mlbl{
-  font-size:clamp(28px,7.4vw,37px) !important;
-  letter-spacing:clamp(1.1px,.46vw,2.7px) !important;
-  text-shadow:
-    0 2px 0 rgba(73,47,0,.9),
-    0 5px 8px rgba(0,0,0,.58),
-    0 0 17px rgba(245,197,24,.66),
-    0 0 32px rgba(0,128,255,.22) !important;
-}
 #sc-cal #calendar-hero-today{
   top:52px !important;
   right:86px !important;
@@ -5216,200 +4886,14 @@ body.light #sc-cal #calendar-hero-date-row #cal-stage-summary .cal-next-up-card{
   -webkit-user-drag:none !important;
 }
 #sc-cal #calendar-hero-today span{display:none !important;}
-#sc-cal #calendar-hero-date-row #cal-stage-summary .cal-next-up-card{
-  background:
-    linear-gradient(90deg,rgba(4,14,42,.98) 0%,rgba(7,30,74,.98) 48%,rgba(3,15,44,.99) 100%) !important;
-  border:1px solid rgba(245,197,24,.54) !important;
-  box-shadow:
-    0 0 15px rgba(0,145,255,.30),
-    0 0 10px rgba(245,197,24,.12),
-    inset 0 1px 0 rgba(255,255,255,.18),
-    inset 0 -1px 0 rgba(245,197,24,.18) !important;
-}
-#sc-cal #calendar-hero-date-row #cal-stage-summary .cal-next-up-card:before{
-  top:-28px !important;
-  right:-18px !important;
-  width:115px !important;
-  height:29px !important;
-  background:radial-gradient(circle,rgba(245,197,24,.22),transparent 64%) !important;
-}
-#sc-cal #calendar-hero-date-row #cal-stage-summary .cal-next-up-card:after{
-  content:"" !important;
-  position:absolute !important;
-  left:0 !important;
-  top:0 !important;
-  bottom:0 !important;
-  width:3px !important;
-  background:linear-gradient(180deg,#fff6a5,#f5c518,#118dff) !important;
-  display:block !important;
-  opacity:.95 !important;
-}
-#sc-cal #calendar-hero-date-row .cal-next-up-icon{
-  flex:0 0 22px !important;
-  width:22px !important;
-  height:22px !important;
-  filter:drop-shadow(0 0 6px rgba(245,197,24,.26)) drop-shadow(0 0 5px rgba(0,174,255,.28)) !important;
-}
-#sc-cal #calendar-hero-date-row .cal-next-up-img{
-  width:22px !important;
-  height:22px !important;
-  display:block !important;
-  object-fit:contain !important;
-  border-radius:4px !important;
-}
-#sc-cal #calendar-hero-date-row #cal-stage-summary .cal-next-up-kicker{
-  font-size:10.5px !important;
-  color:#ffe061 !important;
-  text-transform:none !important;
-  text-shadow:0 1px 3px rgba(0,0,0,.65),0 0 10px rgba(245,197,24,.38) !important;
-}
-#sc-cal #calendar-hero-date-row #cal-stage-summary .cal-next-up-detail{
-  font-size:10.2px !important;
-  color:#f4f8ff !important;
-  text-shadow:0 1px 3px rgba(0,0,0,.55) !important;
-}
-#sc-cal .dc.has-blackout .dn{
-  color:#c5cee0 !important;
-  -webkit-text-fill-color:#c5cee0 !important;
-  text-shadow:0 1px 3px rgba(0,0,0,.5),0 0 8px rgba(197,206,224,.18) !important;
-  display:inline-flex !important;
-  align-items:center !important;
-  justify-content:center !important;
-  min-width:26px !important;
-  height:26px !important;
-  padding:0 3px !important;
-  border-radius:999px !important;
-  box-shadow:inset 0 0 0 2px rgba(255,71,87,.95),0 0 8px rgba(255,71,87,.22) !important;
-}
 @media (max-width:420px){
-  #sc-cal #calendar-hero-date-row .mlbl{font-size:clamp(25.5px,6.85vw,32px) !important;letter-spacing:clamp(.8px,.34vw,1.9px) !important;}
   #sc-cal #calendar-hero-today{top:50px !important;right:76px !important;width:29px !important;height:29px !important;min-width:29px !important;}
-  #sc-cal #calendar-hero-date-row .cal-next-up-icon,
-  #sc-cal #calendar-hero-date-row .cal-next-up-img{width:20px !important;height:20px !important;flex-basis:20px !important;}
-  #sc-cal #calendar-hero-date-row #cal-stage-summary .cal-next-up-kicker{font-size:9.6px !important;}
-  #sc-cal #calendar-hero-date-row #cal-stage-summary .cal-next-up-detail{font-size:9.4px !important;}
 }
 body.light #sc-cal #calendar-hero-today .calendar-return-img{filter:none !important;}
-body.light #sc-cal #calendar-hero-date-row #cal-stage-summary .cal-next-up-card{background:linear-gradient(135deg,#ffffff,#edf4ff) !important;border-color:rgba(180,130,0,.38) !important;box-shadow:0 4px 10px rgba(20,40,80,.10) !important;}
-body.light #sc-cal .dc.has-blackout .dn{color:#1a2a4a !important;-webkit-text-fill-color:#1a2a4a !important;text-shadow:none !important;box-shadow:inset 0 0 0 2px rgba(199,34,51,.95),0 0 6px rgba(199,34,51,.16) !important;}
-
 
 
 /* r251: Calendar compact date-row + restored stacked Next Up reference style.
    Scope: Calendar hero/date-row only. Uses existing StepBackicon.png and Calendaricon.png assets. */
-#sc-cal #calendar-hero-date-row{
-  min-height:72px !important;
-  padding:6px 10px 6px 10px !important;
-  gap:3px !important;
-  border-radius:17px !important;
-  justify-content:space-between !important;
-}
-#sc-cal #calendar-hero-date-row:before{
-  height:70px !important;
-  inset:-28px 18% auto -8% !important;
-}
-#sc-cal #calendar-hero-date-row #calendar-hero-date-nav{
-  min-height:31px !important;
-  flex:0 0 auto !important;
-}
-#sc-cal #calendar-hero-date-row .calendar-hero-month-stack{
-  min-height:31px !important;
-}
-#sc-cal #calendar-hero-date-row .mlbl{
-  font-size:clamp(26px,7.15vw,35px) !important;
-  line-height:.95 !important;
-  letter-spacing:clamp(.8px,.34vw,2.1px) !important;
-}
-#sc-cal #calendar-hero-date-row #cal-stage-summary{
-  height:34px !important;
-  min-height:34px !important;
-  flex:0 0 34px !important;
-}
-#sc-cal #calendar-hero-date-row #cal-stage-summary .cal-next-up-card{
-  min-height:34px !important;
-  height:34px !important;
-  border-radius:14px !important;
-  padding:4px 10px 4px 44px !important;
-  gap:0 !important;
-  display:flex !important;
-  flex-direction:column !important;
-  align-items:flex-start !important;
-  justify-content:center !important;
-  background:
-    radial-gradient(circle at 15% 50%, rgba(0,174,255,.20), transparent 30%),
-    linear-gradient(180deg, rgba(8,31,78,.98) 0%, rgba(5,18,50,.99) 100%) !important;
-  border:1px solid rgba(0,142,255,.86) !important;
-  box-shadow:
-    0 0 16px rgba(0,142,255,.34),
-    inset 0 1px 0 rgba(255,255,255,.14),
-    inset 0 -1px 0 rgba(0,142,255,.30) !important;
-}
-#sc-cal #calendar-hero-date-row #cal-stage-summary .cal-next-up-card:before{
-  content:"" !important;
-  position:absolute !important;
-  top:-24px !important;
-  right:-30px !important;
-  width:105px !important;
-  height:70px !important;
-  background:radial-gradient(circle,rgba(0,174,255,.18),transparent 67%) !important;
-  pointer-events:none !important;
-}
-#sc-cal #calendar-hero-date-row #cal-stage-summary .cal-next-up-card:after{
-  content:"" !important;
-  position:absolute !important;
-  inset:auto 10px 0 44px !important;
-  height:1px !important;
-  width:auto !important;
-  background:linear-gradient(90deg,transparent,rgba(0,174,255,.7),transparent) !important;
-  display:block !important;
-  opacity:.85 !important;
-}
-#sc-cal #calendar-hero-date-row .cal-next-up-icon{
-  position:absolute !important;
-  left:10px !important;
-  top:50% !important;
-  transform:translateY(-50%) !important;
-  flex:0 0 25px !important;
-  width:25px !important;
-  height:25px !important;
-  filter:drop-shadow(0 0 7px rgba(0,174,255,.52)) !important;
-}
-#sc-cal #calendar-hero-date-row .cal-next-up-img{
-  width:25px !important;
-  height:25px !important;
-  object-fit:contain !important;
-  border-radius:4px !important;
-}
-#sc-cal #calendar-hero-date-row .cal-next-up-copy{
-  display:flex !important;
-  flex-direction:column !important;
-  align-items:flex-start !important;
-  justify-content:center !important;
-  gap:2px !important;
-  width:100% !important;
-  min-width:0 !important;
-}
-#sc-cal #calendar-hero-date-row #cal-stage-summary .cal-next-up-kicker{
-  display:block !important;
-  font-family:"Russo One",sans-serif !important;
-  font-size:10px !important;
-  line-height:1 !important;
-  color:#ffd51b !important;
-  letter-spacing:.15px !important;
-  text-shadow:0 1px 3px rgba(0,0,0,.70),0 0 10px rgba(245,197,24,.42) !important;
-}
-#sc-cal #calendar-hero-date-row #cal-stage-summary .cal-next-up-detail{
-  display:block !important;
-  width:100% !important;
-  font-size:10.5px !important;
-  line-height:1 !important;
-  color:#ffffff !important;
-  white-space:nowrap !important;
-  overflow:hidden !important;
-  text-overflow:ellipsis !important;
-  text-shadow:0 1px 3px rgba(0,0,0,.65) !important;
-}
-#sc-cal #calendar-hero-date-row .next-up-dot{color:#16a8ff !important;margin:0 5px !important;}
 #sc-cal #calendar-hero-today{
   top:24px !important;
   right:50px !important;
@@ -5419,33 +4903,6 @@ body.light #sc-cal .dc.has-blackout .dn{color:#1a2a4a !important;-webkit-text-fi
   padding:2px !important;
 }
 @media (max-width:420px){
-  #sc-cal #calendar-hero-date-row{
-    min-height:68px !important;
-    padding:5px 9px 5px 9px !important;
-    gap:2px !important;
-  }
-  #sc-cal #calendar-hero-date-row #calendar-hero-date-nav{min-height:30px !important;}
-  #sc-cal #calendar-hero-date-row .mlbl{
-    font-size:clamp(24px,6.65vw,31px) !important;
-    letter-spacing:clamp(.55px,.25vw,1.5px) !important;
-  }
-  #sc-cal #calendar-hero-date-row #cal-stage-summary,
-  #sc-cal #calendar-hero-date-row #cal-stage-summary .cal-next-up-card{
-    min-height:32px !important;
-    height:32px !important;
-  }
-  #sc-cal #calendar-hero-date-row #cal-stage-summary .cal-next-up-card{
-    padding:3px 8px 3px 39px !important;
-  }
-  #sc-cal #calendar-hero-date-row .cal-next-up-icon,
-  #sc-cal #calendar-hero-date-row .cal-next-up-img{
-    width:23px !important;
-    height:23px !important;
-    flex-basis:23px !important;
-  }
-  #sc-cal #calendar-hero-date-row .cal-next-up-icon{left:9px !important;}
-  #sc-cal #calendar-hero-date-row #cal-stage-summary .cal-next-up-kicker{font-size:9.4px !important;}
-  #sc-cal #calendar-hero-date-row #cal-stage-summary .cal-next-up-detail{font-size:9.8px !important;}
   #sc-cal #calendar-hero-today{
     top:22px !important;
     right:43px !important;
@@ -5454,63 +4911,16 @@ body.light #sc-cal .dc.has-blackout .dn{color:#1a2a4a !important;-webkit-text-fi
     min-width:29px !important;
   }
 }
-body.light #sc-cal #calendar-hero-date-row #cal-stage-summary .cal-next-up-card{
-  background:linear-gradient(180deg,#ffffff,#edf4ff) !important;
-  border-color:rgba(21,101,192,.36) !important;
-  box-shadow:0 4px 10px rgba(20,40,80,.10) !important;
-}
 
 /* r253: Calendar header micro-polish + blackout-number cue adjustment.
    Scope: Calendar header date-row/return icon and blackout day-number visual only. */
 #sc-cal #calendar-hero-today{
   top:18px !important; /* moved up only; right/size unchanged from r251 */
 }
-#sc-cal #calendar-hero-date-row .mlbl{
-  font-size:clamp(28px,7.45vw,37px) !important;
-  letter-spacing:clamp(.55px,.25vw,1.55px) !important;
-  background:linear-gradient(180deg,#fff0a8 0%,#d4a017 42%,#b77706 78%,#8b5a00 100%) !important;
-  -webkit-background-clip:text !important;
-  background-clip:text !important;
-  color:transparent !important;
-  -webkit-text-fill-color:transparent !important;
-  text-shadow:
-    0 1px 0 rgba(255,244,190,.22),
-    0 2px 3px rgba(0,0,0,.62),
-    0 0 14px rgba(212,160,23,.42) !important;
-}
-#sc-cal .dc.has-blackout .dn{
-  color:#ff9aa2 !important;
-  -webkit-text-fill-color:#ff9aa2 !important;
-  text-shadow:
-    0 1px 3px rgba(0,0,0,.55),
-    0 0 7px rgba(255,92,105,.18) !important;
-  display:inline !important;
-  min-width:0 !important;
-  height:auto !important;
-  padding:0 !important;
-  border-radius:0 !important;
-  box-shadow:none !important;
-}
 @media (max-width:420px){
   #sc-cal #calendar-hero-today{
     top:16px !important; /* moved up only; right/size unchanged from r251 mobile */
   }
-  #sc-cal #calendar-hero-date-row .mlbl{
-    font-size:clamp(26.5px,7.05vw,34px) !important;
-    letter-spacing:clamp(.45px,.20vw,1.25px) !important;
-  }
-}
-body.light #sc-cal #calendar-hero-date-row .mlbl{
-  background:none !important;
-  color:#a87400 !important;
-  -webkit-text-fill-color:#a87400 !important;
-  text-shadow:none !important;
-}
-body.light #sc-cal .dc.has-blackout .dn{
-  color:#c24a55 !important;
-  -webkit-text-fill-color:#c24a55 !important;
-  text-shadow:none !important;
-  box-shadow:none !important;
 }
 
 
@@ -5521,163 +4931,16 @@ body.light #sc-cal .dc.has-blackout .dn{
   /* Same vertical position as r253; moved left to center between the key and the Calendar title's "r". */
   right:76px !important;
 }
-#sc-cal #calendar-hero-date-row #calendar-hero-date-nav{
-  display:flex !important;
-  align-items:center !important;
-  justify-content:center !important;
-}
-#sc-cal #calendar-hero-date-row .calendar-hero-month-stack{
-  justify-content:center !important;
-  transform:translateY(-2px) !important;
-}
-#sc-cal #calendar-hero-date-row .mlbl{
-  font-size:clamp(29px,7.75vw,39px) !important;
-  letter-spacing:clamp(.35px,.16vw,1.05px) !important;
-  line-height:.95 !important;
-  background:none !important;
-  color:#f5c518 !important;
-  -webkit-text-fill-color:#f5c518 !important;
-  text-shadow:
-    0 1px 0 rgba(255,244,190,.16),
-    0 2px 4px rgba(0,0,0,.68),
-    0 0 15px rgba(245,197,24,.42) !important;
-}
 @media (max-width:420px){
   #sc-cal #calendar-hero-today{
     right:68px !important;
   }
-  #sc-cal #calendar-hero-date-row .calendar-hero-month-stack{
-    transform:translateY(-1px) !important;
-  }
-  #sc-cal #calendar-hero-date-row .mlbl{
-    font-size:clamp(27.5px,7.25vw,36px) !important;
-    letter-spacing:clamp(.25px,.12vw,.80px) !important;
-  }
 }
-body.light #sc-cal #calendar-hero-date-row .mlbl{
-  background:none !important;
-  color:#a87400 !important;
-  -webkit-text-fill-color:#a87400 !important;
-  text-shadow:none !important;
-}
-
-
-
-/* r256: Calendar month vertical-centering + lower-calendar extension.
-   Scope: #sc-cal month/year vertical alignment, calendar panel depth, and resulting lower-pill position only. */
-#sc-cal #calendar-hero-date-row #calendar-hero-date-nav{
-  min-height:36px !important;
-}
-#sc-cal #calendar-hero-date-row .calendar-hero-month-stack{
-  min-height:36px !important;
-  transform:translateY(4px) !important;
-}
-#sc-cal #calendar-hero-date-row .mlbl{
-  line-height:.94 !important;
-}
-#sc-cal .cgrid-wrap{
-  margin-bottom:8px !important;
-}
-#sc-cal .cgrid{
-  align-content:start !important;
-  padding-bottom:102px !important;
-}
-@media (max-width:420px){
-  #sc-cal #calendar-hero-date-row .calendar-hero-month-stack{
-    transform:translateY(5px) !important;
-  }
-  #sc-cal .cgrid{
-    padding-bottom:118px !important;
-  }
-}
-
 
 
 /* r257: specificity correction for r256 Calendar lower-fill.
    Scope: Calendar only. This intentionally targets .cal-header-fit so it wins
    over the older header-fit padding rule that blocked r256 from rendering. */
-#sc-cal.cal-header-fit #calendar-hero-date-row .calendar-hero-month-stack{
-  transform:translateY(5px) !important;
-}
-#sc-cal.cal-header-fit .cgrid-wrap{
-  margin-bottom:8px !important;
-}
-#sc-cal.cal-header-fit .cgrid{
-  align-content:start !important;
-  padding:7px 6px 118px 6px !important;
-}
-@media (max-width:420px){
-  #sc-cal.cal-header-fit #calendar-hero-date-row .calendar-hero-month-stack{
-    transform:translateY(6px) !important;
-  }
-  #sc-cal.cal-header-fit .cgrid{
-    padding:7px 6px 132px 6px !important;
-  }
-}
-
-
-
-/* r258: Calendar vertical rebalance after r257.
-   Scope: Calendar only. Condense the over-extended calendar panel so the
-   lower pills rise back into view, while moving the date grid down visually
-   by increasing top padding and reducing excess bottom void. */
-#sc-cal.cal-header-fit .cgrid-wrap{
-  margin-bottom:6px !important;
-}
-#sc-cal.cal-header-fit .cgrid{
-  align-content:start !important;
-  padding:18px 6px 54px 6px !important;
-}
-@media (max-width:420px){
-  #sc-cal.cal-header-fit .cgrid-wrap{
-    margin-bottom:6px !important;
-  }
-  #sc-cal.cal-header-fit .cgrid{
-    padding:19px 6px 58px 6px !important;
-  }
-}
-
-
-
-/* r259: Calendar fill correction after phone test.
-   Scope: Calendar only. Move the date tile rows down, extend the calendar enough
-   to push All Events/Rehearsal Proposals lower without clipping, and enrich the
-   Month/Year gold with bronze depth. */
-#sc-cal.cal-header-fit .cgrid-wrap{
-  margin-bottom:7px !important;
-}
-#sc-cal.cal-header-fit .cgrid{
-  align-content:start !important;
-  padding:32px 6px 92px 6px !important;
-}
-#sc-cal.cal-header-fit .dhdr{
-  padding-bottom:8px !important;
-  margin-bottom:7px !important;
-}
-#sc-cal #calendar-hero-date-row .mlbl{
-  background:linear-gradient(180deg,#fff0a3 0%,#ffd85a 28%,#d49a20 58%,#9b5a16 100%) !important;
-  -webkit-background-clip:text !important;
-  background-clip:text !important;
-  color:transparent !important;
-  -webkit-text-fill-color:transparent !important;
-  text-shadow:
-    0 2px 0 rgba(77,38,8,.70),
-    0 4px 8px rgba(45,20,5,.44),
-    0 0 18px rgba(217,145,32,.42) !important;
-}
-@media (max-width:420px){
-  #sc-cal.cal-header-fit .cgrid-wrap{
-    margin-bottom:7px !important;
-  }
-  #sc-cal.cal-header-fit .cgrid{
-    padding:34px 6px 104px 6px !important;
-  }
-  #sc-cal.cal-header-fit .dhdr{
-    padding-bottom:8px !important;
-    margin-bottom:8px !important;
-  }
-}
-
 
 
 /* r265: Arrange Tabs static/no-bounce modal.
@@ -5702,7 +4965,6 @@ body.light #sc-cal #calendar-hero-date-row .mlbl{
 }
 
 
-
 /* r266: Pay tab header top alignment.
    Scope: Pay tab only. Songs is the approved reference. Pay content moves up
    with the header by matching Songs' tab top padding; internal Pay spacing and
@@ -5712,14 +4974,12 @@ body.light #sc-cal #calendar-hero-date-row .mlbl{
 }
 
 
-
 /* r267: Setlists tab header top alignment.
    Scope: Setlists tab only. Songs remains the reference. Entire Setlists content
    moves up with the header so relative spacing below it is preserved. */
 #sc-sets{
   padding-top:2px !important;
 }
-
 
 
 /* r268: Band tab header-only top alignment.
@@ -5745,7 +5005,6 @@ body.light #sc-cal #calendar-hero-date-row .mlbl{
 #sc-chat{
   padding-top:2px !important;
 }
-
 
 
 /* r296: Chat list stack centering.
@@ -5888,113 +5147,12 @@ body:not(.light) #sc-pay{
 }
 
 
-
-/* r306: Calendar Month/Year text reset only.
-   Scope: #sc-cal #calendar-hero-date-row .mlbl only.
-   Purpose: remove gradient fill, special text fill, stroke, and shadow so Month/Year starts from a plain text-only baseline.
-   No layout, banner, grid, lower Calendar sections, or other tabs are changed. */
-#sc-cal #calendar-hero-date-row .mlbl{
-  background:none !important;
-  -webkit-background-clip:initial !important;
-  background-clip:initial !important;
-  color:#e8f0ff !important;
-  -webkit-text-fill-color:#e8f0ff !important;
-  -webkit-text-stroke:0 !important;
-  text-shadow:none !important;
-}
-body.light #sc-cal #calendar-hero-date-row .mlbl{
-  background:none !important;
-  -webkit-background-clip:initial !important;
-  background-clip:initial !important;
-  color:#1a2a4a !important;
-  -webkit-text-fill-color:#1a2a4a !important;
-  -webkit-text-stroke:0 !important;
-  text-shadow:none !important;
-}
-
-
-
-/* r308: Calendar fixed six-week grid filler cells.
-   Invisible placeholders reserve height for months that only need 4 or 5 weeks. */
-#sc-cal #cgrid .cal-pad{
-  min-height:60px !important;
-  visibility:hidden !important;
-  pointer-events:none !important;
-}
-
 /* r307: Calendar Month/Year row placement correction.
    Scope: Calendar Month/Year row + its immediate calendar-grid join only.
    Purpose: visually remove Month/Year from the Calendar header and attach it to the top of the calendar grid/card.
    Preserves r306 plain Month/Year text reset; hides Next Up from this row; does not affect other tabs. */
 #sc-cal #calendar-hero{
   margin-bottom:8px !important;
-}
-#sc-cal > #calendar-hero-date-row{
-  position:relative !important;
-  z-index:2 !important;
-  display:flex !important;
-  align-items:center !important;
-  justify-content:center !important;
-  gap:0 !important;
-  margin:0 !important;
-  padding:0 !important;
-  min-height:52px !important;
-  border-radius:14px 14px 0 0 !important;
-  background:linear-gradient(180deg,#079cff 0%,#0076ec 55%,#0064d8 100%) !important;
-  border:1px solid rgba(74,158,255,.55) !important;
-  border-bottom:0 !important;
-  box-shadow:0 0 24px rgba(74,158,255,.18), inset 0 1px 0 rgba(255,255,255,.16) !important;
-  overflow:hidden !important;
-}
-#sc-cal > #calendar-hero-date-row:before{
-  content:none !important;
-  display:none !important;
-}
-#sc-cal > #calendar-hero-date-row #calendar-hero-date-nav{
-  position:relative !important;
-  z-index:1 !important;
-  flex:1 1 100% !important;
-  min-width:0 !important;
-  width:100% !important;
-  margin:0 !important;
-  padding:0 10px !important;
-  min-height:52px !important;
-  display:flex !important;
-  align-items:center !important;
-  justify-content:center !important;
-  background:transparent !important;
-  border:0 !important;
-  box-shadow:none !important;
-  border-radius:0 !important;
-}
-#sc-cal > #calendar-hero-date-row .calendar-hero-month-stack{
-  flex:0 1 auto !important;
-  min-width:0 !important;
-  display:flex !important;
-  align-items:center !important;
-  justify-content:center !important;
-  gap:0 !important;
-  padding:0 !important;
-  transform:none !important;
-}
-#sc-cal > #calendar-hero-date-row .mlbl{
-  background:none !important;
-  -webkit-background-clip:initial !important;
-  background-clip:initial !important;
-  color:#e8f0ff !important;
-  -webkit-text-fill-color:#e8f0ff !important;
-  -webkit-text-stroke:0 !important;
-  text-shadow:none !important;
-  font-size:23.4px !important;
-  letter-spacing:1.8px !important;
-  line-height:1 !important;
-  white-space:nowrap !important;
-  text-align:center !important;
-}
-#sc-cal > #calendar-hero-date-row .mlbl:before,
-#sc-cal > #calendar-hero-date-row .mlbl:after{
-  content:none !important;
-  display:none !important;
 }
 #sc-cal > #calendar-hero-date-row #cal-stage-summary{
   display:none !important;
@@ -6011,48 +5169,6 @@ body.light #sc-cal #calendar-hero-date-row .mlbl{
   margin:0 !important;
   border:0 !important;
   overflow:hidden !important;
-}
-#sc-cal > #cgrid-wrap{
-  margin-top:0 !important;
-  border-radius:0 0 14px 14px !important;
-}
-#sc-cal > #cgrid-wrap > #cgrid{
-  border-top-left-radius:0 !important;
-  border-top-right-radius:0 !important;
-  border-top:0 !important;
-}
-body.light #sc-cal > #calendar-hero-date-row{
-  background:linear-gradient(135deg,#f8fbff,#dceaff) !important;
-  border-color:#d4a017 !important;
-  box-shadow:none !important;
-}
-body.light #sc-cal > #calendar-hero-date-row .mlbl{
-  background:none !important;
-  -webkit-background-clip:initial !important;
-  background-clip:initial !important;
-  color:#1a2a4a !important;
-  -webkit-text-fill-color:#1a2a4a !important;
-  -webkit-text-stroke:0 !important;
-  text-shadow:none !important;
-}
-
-
-
-/* r309: Calendar bottom-clearance correction.
-   Scope: Calendar tab grid depth only.
-   Keeps the r308 fixed 6-week slot model but removes excess calendar-card bottom padding
-   that was pushing Rehearsal Proposals underneath the fixed bottom tab bar. */
-#sc-cal.cal-header-fit .cgrid-wrap{
-  margin-bottom:7px !important;
-}
-#sc-cal.cal-header-fit .cgrid{
-  align-content:start !important;
-  padding:34px 6px 48px 6px !important;
-}
-@media (max-width:420px){
-  #sc-cal.cal-header-fit .cgrid{
-    padding:34px 6px 48px 6px !important;
-  }
 }
 
 
@@ -6089,42 +5205,6 @@ body.light #sc-cal.cal-header-fit .proposals-head{
 }
 
 
-
-/* r312: Calendar date-grid proportional fill.
-   Scope: the date grid inside the existing blue Calendar panel only.
-   Calendar header, Month/Year banner, All Events/Rehearsal Proposals stack,
-   bottom tabs, and other tabs are intentionally untouched.
-   The six date rows now use proportional grid rows, so if the blue panel is
-   later compressed or extended, the date tiles can scale with it instead of
-   remaining crowded near the top. */
-#sc-cal.cal-header-fit .cgrid{
-  grid-template-rows:auto repeat(6, minmax(50px, 1fr)) !important;
-  align-content:stretch !important;
-  gap:4px 4px !important;
-  padding:34px 6px 6px 6px !important;
-}
-#sc-cal.cal-header-fit .dc,
-#sc-cal.cal-header-fit .cal-pad{
-  min-height:50px !important;
-  height:100% !important;
-}
-#sc-cal.cal-header-fit .cal-pad{
-  visibility:hidden !important;
-  pointer-events:none !important;
-}
-@media (max-width:420px){
-  #sc-cal.cal-header-fit .cgrid{
-    grid-template-rows:auto repeat(6, minmax(50px, 1fr)) !important;
-    gap:4px 4px !important;
-    padding:34px 6px 6px 6px !important;
-  }
-  #sc-cal.cal-header-fit .dc,
-  #sc-cal.cal-header-fit .cal-pad{
-    min-height:50px !important;
-  }
-}
-
-
 /* r313: Calendar viewport lock and dynamic blue date-panel fit.
    Scope: Calendar tab only.
    Keeps the All Events/Rehearsal Proposals stack locked from r310/r311,
@@ -6142,42 +5222,6 @@ body.light #sc-cal.cal-header-fit .proposals-head{
 #sc-cal.cal-header-fit #calendar-hero-date-row{
   flex:0 0 auto !important;
 }
-#sc-cal.cal-header-fit #cgrid-wrap{
-  height:var(--oot-cal-grid-wrap-h, 58vh) !important;
-  max-height:var(--oot-cal-grid-wrap-h, 58vh) !important;
-  min-height:320px !important;
-  margin-bottom:0 !important;
-  overflow:hidden !important;
-}
-#sc-cal.cal-header-fit #cgrid{
-  height:100% !important;
-  min-height:0 !important;
-  box-sizing:border-box !important;
-  grid-template-rows:auto repeat(6, minmax(0, 1fr)) !important;
-  align-content:stretch !important;
-  gap:4px 4px !important;
-  padding:34px 6px 10px 6px !important;
-}
-#sc-cal.cal-header-fit #cgrid .dc,
-#sc-cal.cal-header-fit #cgrid .cal-pad{
-  min-height:0 !important;
-  height:100% !important;
-}
-#sc-cal.cal-header-fit #cgrid .cal-pad{
-  visibility:hidden !important;
-  pointer-events:none !important;
-}
-@media (max-width:420px){
-  #sc-cal.cal-header-fit #cgrid-wrap{
-    min-height:300px !important;
-  }
-  #sc-cal.cal-header-fit #cgrid{
-    grid-template-rows:auto repeat(6, minmax(0, 1fr)) !important;
-    gap:4px 4px !important;
-    padding:34px 6px 10px 6px !important;
-  }
-}
-
 
 
 /* r314: Calendar lower pill stack locked directly under the blue date panel.
@@ -6275,7 +5319,6 @@ body.light #sc-cal.cal-header-fit #evl{
   border-color:#c8d4e8 !important;
   box-shadow:0 14px 30px rgba(20,40,80,.18) !important;
 }
-
 
 
 /* r316: Calendar lower drawers restored to downward deployment with stack shift.
@@ -6385,7 +5428,6 @@ body.light #sc-cal.cal-header-fit #evl{
 #sc-cal.cal-header-fit #evl{
   min-height:260px !important;
 }
-
 
 
 /* r317: Calendar header dimensions normalized to match other hero tabs.
@@ -6688,7 +5730,6 @@ body.light #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-time{
 }
 
 
-
 /* r324: Calendar header Next Gig widget downward nudge only.
    Keep same size and same left/right under-logo placement from r322.
    Move only slightly closer to the Calendar header bottom border. */
@@ -6831,7 +5872,6 @@ body.light #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-widget{
 }
 
 
-
 /* r325: Calendar lower pill stack containment fix.
    Scope: visibility only. The fixed-position Calendar lower controls must not
    render on Home/Songs/Setlists/Chat/Band/Pay. Do not move or resize anything. */
@@ -6880,7 +5920,6 @@ body.light #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-widget{
 }
 
 
-
 /* r333: Calendar return-to-current-month icon replacement and placement.
    Scope: Calendar header return control only. Uses return_current_month_icon.png. */
 #sc-cal #calendar-hero #calendar-hero-today{
@@ -6925,237 +5964,6 @@ body.light #sc-cal #calendar-hero #calendar-hero-today{background:transparent !i
 body.light #sc-cal #calendar-hero #calendar-hero-today .calendar-return-img{filter:none !important;}
 
 
-
-/* r334: Calendar Month/Year text color and size only.
-   Scope: #sc-cal > #calendar-hero-date-row .mlbl only.
-   User selected the last mockup: warm gold Month/Year, with both month and year font increased by 5px. */
-#sc-cal > #calendar-hero-date-row .mlbl{
-  background:none !important;
-  -webkit-background-clip:initial !important;
-  background-clip:initial !important;
-  color:#ffc94f !important;
-  -webkit-text-fill-color:#ffc94f !important;
-  -webkit-text-stroke:0 !important;
-  text-shadow:none !important;
-  font-size:28.4px !important;
-}
-body.light #sc-cal > #calendar-hero-date-row .mlbl{
-  color:#b8860b !important;
-  -webkit-text-fill-color:#b8860b !important;
-  text-shadow:none !important;
-}
-
-
-/* r335: Calendar weekday-band compression and proportional date-grid fill.
-   Scope: Calendar blue date panel only. Compresses the upper blue weekday/spacer
-   area by reducing the grid top padding from 34px to 19px (~45%). Weekday labels
-   are vertically centered in a slimmer row, and the six proportional date rows
-   reclaim the space so date tiles scale larger while the lower pill stack stays
-   fixed exactly where r314/r325 locked it. */
-#sc-cal.cal-header-fit #cgrid{
-  padding:19px 6px 10px 6px !important;
-  grid-template-rows:minmax(24px, auto) repeat(6, minmax(0, 1fr)) !important;
-  align-content:stretch !important;
-  gap:4px 4px !important;
-}
-#sc-cal.cal-header-fit #cgrid .dhdr{
-  min-height:24px !important;
-  height:24px !important;
-  display:flex !important;
-  align-items:center !important;
-  justify-content:center !important;
-  padding:0 0 4px 0 !important;
-  margin:0 0 2px 0 !important;
-  line-height:1 !important;
-  box-sizing:border-box !important;
-}
-#sc-cal.cal-header-fit #cgrid .dc,
-#sc-cal.cal-header-fit #cgrid .cal-pad{
-  min-height:0 !important;
-  height:100% !important;
-}
-@media (max-width:420px){
-  #sc-cal.cal-header-fit #cgrid{
-    padding:19px 6px 10px 6px !important;
-    grid-template-rows:minmax(24px, auto) repeat(6, minmax(0, 1fr)) !important;
-    gap:4px 4px !important;
-  }
-  #sc-cal.cal-header-fit #cgrid .dhdr{
-    min-height:24px !important;
-    height:24px !important;
-    padding:0 0 4px 0 !important;
-    margin:0 0 2px 0 !important;
-  }
-}
-
-
-/* r336: Calendar date-box top-clearance correction after r335.
-   Scope: Calendar blue date panel only.
-   The r335 compression made the first week row start too tightly under the
-   weekday label band, causing the top of the date boxes to appear hidden behind
-   the weekday row on every month. This preserves the condensed weekday band
-   direction, but restores a small protected buffer below the weekday labels so
-   date tiles begin fully inside the bright blue date area. Lower pill stack,
-   Calendar header, Month/Year text, gig widget, return icon, drawers, tabs, and
-   non-Calendar sections remain untouched. */
-#sc-cal.cal-header-fit #cgrid{
-  padding:16px 6px 10px 6px !important;
-  grid-template-rows:minmax(42px, auto) repeat(6, minmax(0, 1fr)) !important;
-  align-content:stretch !important;
-  gap:4px 4px !important;
-}
-#sc-cal.cal-header-fit #cgrid .dhdr{
-  min-height:30px !important;
-  height:30px !important;
-  display:flex !important;
-  align-items:center !important;
-  justify-content:center !important;
-  padding:0 0 8px 0 !important;
-  margin:0 0 8px 0 !important;
-  line-height:1 !important;
-  box-sizing:border-box !important;
-}
-#sc-cal.cal-header-fit #cgrid .dc,
-#sc-cal.cal-header-fit #cgrid .cal-pad{
-  min-height:0 !important;
-  height:100% !important;
-}
-@media (max-width:420px){
-  #sc-cal.cal-header-fit #cgrid{
-    padding:16px 6px 10px 6px !important;
-    grid-template-rows:minmax(42px, auto) repeat(6, minmax(0, 1fr)) !important;
-    gap:4px 4px !important;
-  }
-  #sc-cal.cal-header-fit #cgrid .dhdr{
-    min-height:30px !important;
-    height:30px !important;
-    padding:0 0 8px 0 !important;
-    margin:0 0 8px 0 !important;
-  }
-}
-
-
-/* r338: Calendar weekday boxes + brighter Month/Year gold.
-   Scope: Calendar visual CSS only.
-   Keeps the r336 Calendar grid outer metrics locked: #cgrid padding,
-   grid-template-rows, gaps, date tiles, lower All Events/Rehearsal Proposals
-   stack, Calendar header structure, bottom tabs, and non-Calendar sections are
-   not changed. The weekday boxes are centered inside the existing 42px weekday
-   row footprint by using 34px boxes with equal 4px top/bottom margins. */
-#sc-cal > #calendar-hero-date-row .mlbl{
-  color:#ffd84a !important;
-  -webkit-text-fill-color:#ffd84a !important;
-  text-shadow:0 0 16px rgba(255,216,74,.58),0 2px 5px rgba(0,0,0,.42) !important;
-}
-#sc-cal.cal-header-fit #cgrid .dhdr{
-  min-height:34px !important;
-  height:34px !important;
-  display:flex !important;
-  align-items:center !important;
-  justify-content:center !important;
-  padding:0 !important;
-  margin:4px 0 4px 0 !important;
-  box-sizing:border-box !important;
-  border:1px solid rgba(74,158,255,.72) !important;
-  border-radius:8px !important;
-  background:linear-gradient(180deg,#06142f 0%,#1266d6 50%,#06142f 100%) !important;
-  color:#ffd84a !important;
-  -webkit-text-fill-color:#ffd84a !important;
-  font-family:"Russo One",sans-serif !important;
-  font-size:11px !important;
-  letter-spacing:.7px !important;
-  line-height:1 !important;
-  text-shadow:0 0 9px rgba(255,216,74,.36),0 1px 2px rgba(0,0,0,.60) !important;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.15),inset 0 -1px 0 rgba(0,0,0,.35),0 0 10px rgba(74,158,255,.18) !important;
-}
-body.light #sc-cal > #calendar-hero-date-row .mlbl{
-  color:#b8860b !important;
-  -webkit-text-fill-color:#b8860b !important;
-  text-shadow:none !important;
-}
-body.light #sc-cal.cal-header-fit #cgrid .dhdr{
-  background:linear-gradient(180deg,#dbeaff 0%,#ffffff 50%,#dbeaff 100%) !important;
-  color:#8a6200 !important;
-  -webkit-text-fill-color:#8a6200 !important;
-  border-color:rgba(26,58,138,.32) !important;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.65),0 1px 4px rgba(20,40,80,.08) !important;
-  text-shadow:none !important;
-}
-
-
-/* r340: Calendar weekday box gap-balance refinement.
-   Scope: Calendar weekday labels only. r338 created the right box/color treatment,
-   but the visible boxes sat low in the dark weekday band because the band includes
-   top padding outside the CSS grid row. This visual-only transform moves the day
-   boxes upward inside the existing band without changing the grid row, date tiles,
-   panel size, lower cards, Calendar HTML, bottom tabs, or any JavaScript. */
-#sc-cal.cal-header-fit #cgrid .dhdr{
-  transform:translateY(-4px) !important;
-  will-change:transform !important;
-}
-
-
-
-/* r341: Calendar weekday-row real centering fix.
-   Deep-dive finding: r339/r340 used transform-only visual offsets on .dhdr.
-   That was the wrong lever because the visible weekday band is controlled by
-   #cgrid's top padding + first grid row + the first row gap, not by the label
-   paint position alone. This keeps the date tile start position locked by
-   preserving the same first-band total: r336/r338/r340 used 16px top padding +
-   42px first row + 4px gap = 62px before the date rows. r341 changes that to
-   0px top padding + 58px first row + 4px gap = the same 62px, then centers
-   the 34px weekday boxes inside the 58px first row. Date tiles should not move. */
-#sc-cal.cal-header-fit #cgrid{
-  padding:0 6px 10px 6px !important;
-  grid-template-rows:minmax(58px, auto) repeat(6, minmax(0, 1fr)) !important;
-  align-content:stretch !important;
-  gap:4px 4px !important;
-}
-#sc-cal.cal-header-fit #cgrid .dhdr{
-  min-height:34px !important;
-  height:34px !important;
-  align-self:center !important;
-  padding:0 !important;
-  margin:0 !important;
-  transform:none !important;
-  will-change:auto !important;
-}
-@media (max-width:420px){
-  #sc-cal.cal-header-fit #cgrid{
-    padding:0 6px 10px 6px !important;
-    grid-template-rows:minmax(58px, auto) repeat(6, minmax(0, 1fr)) !important;
-    gap:4px 4px !important;
-  }
-  #sc-cal.cal-header-fit #cgrid .dhdr{
-    min-height:34px !important;
-    height:34px !important;
-    align-self:center !important;
-    padding:0 !important;
-    margin:0 !important;
-    transform:none !important;
-  }
-}
-
-
-/* r343: Calendar weekday final downward centering adjustment.
-   Scope: Calendar weekday labels only. r342 improved the position but the
-   user confirmed the boxes still sat slightly high in the visible dark band.
-   This moves only the painted weekday boxes down 3px from r342 by changing
-   the visual transform from -6px to -3px. It does not change grid rows,
-   grid padding, date-tile positions, Calendar HTML, lower cards, tabs, or
-   JavaScript. */
-#sc-cal.cal-header-fit #cgrid .dhdr{
-  transform:translateY(-3px) !important;
-  will-change:transform !important;
-}
-@media (max-width:420px){
-  #sc-cal.cal-header-fit #cgrid .dhdr{
-    transform:translateY(-3px) !important;
-  }
-}
-
-
-
 /* r348: Calendar blue-panel gap equalization.
    Scope: Calendar lower blue calendar panel and its stack spacing only.
    User marked the outside gaps above and below the full Calendar block; top gap
@@ -7167,37 +5975,12 @@ body.light #sc-cal.cal-header-fit #cgrid .dhdr{
 #sc-cal.cal-header-fit #calendar-hero{
   margin-bottom:4px !important;
 }
-#sc-cal.cal-header-fit #cgrid-wrap{
-  height:var(--oot-cal-grid-wrap-h, calc(58vh + 8px)) !important;
-  max-height:var(--oot-cal-grid-wrap-h, calc(58vh + 8px)) !important;
-  min-height:328px !important;
-}
-@media (max-width:420px){
-  #sc-cal.cal-header-fit #cgrid-wrap{
-    min-height:308px !important;
-  }
-}
-
 
 
 /* r349: Restore visible gold border on the automatic current-date tile.
    Scope: Calendar date tile styling only. The current day already receives
    the .td class dynamically in rCal(); this restores the visible border that
    later .dc override rules had visually suppressed. */
-#sc-cal.cal-header-fit #cgrid .dc.td{
-  border:2px solid #f5c518 !important;
-  box-shadow:
-    0 0 0 1px rgba(245,197,24,.28),
-    0 0 18px rgba(245,197,24,.52),
-    inset 0 0 16px rgba(245,197,24,.16) !important;
-}
-#sc-cal.cal-header-fit #cgrid .dc.td .dn{
-  color:#f5c518 !important;
-  -webkit-text-fill-color:#f5c518 !important;
-}
-body.light #sc-cal.cal-header-fit #cgrid .dc.td{
-  border:2px solid #f5c518 !important;
-}
 
 
 /* r366 Premium Gig detail/read-only + edit page */
@@ -7562,7 +6345,6 @@ body.light .r366-gig-hero{background:linear-gradient(135deg,#173b8c,#245ecf 58%,
 }
 
 
-
 /* r369: Readability rebalance for r368 static Gig/Rehearsal pages only.
    Keep the full-page fit goal, but back off the over-compressed tiny text.
    Blackout remains untouched. No event data/save/delete/routing changes. */
@@ -7783,7 +6565,6 @@ body.light .r366-gig-hero{background:linear-gradient(135deg,#173b8c,#245ecf 58%,
 }
 
 
-
 /* r371: Gig/Rehearsal visual rebalance after r370.
    Reduce the stretched field boxes to a more premium/readable static card layout,
    keep all information visible without modal scrolling, and improve contrast with
@@ -7927,7 +6708,6 @@ body.light .r366-gig-hero{background:linear-gradient(135deg,#173b8c,#245ecf 58%,
   #gig-detail-modal.r368-fit-rehearsal #gd-body{gap:6px !important;}
   #gig-detail-modal.r368-fit-rehearsal #rh-agenda-list{max-height:62px !important;}
 }
-
 
 
 /* r373: Center Gig/Rehearsal detail window deployment.
@@ -8204,7 +6984,6 @@ body.light .r366-gig-hero{background:linear-gradient(135deg,#173b8c,#245ecf 58%,
   opacity:.72 !important;
   filter:saturate(.82) brightness(.98) !important;
 }
-
 
 
 /* r375: Gig/Rehearsal detail kebab dropdown polish only.
@@ -8804,7 +7583,6 @@ body.light .r366-gig-hero{background:linear-gradient(135deg,#173b8c,#245ecf 58%,
 }
 
 
-
 /* r568 Home scenic image app-side zoom/framing
    Goal: keep the stronger r567 no-rehearsal framing, but soften the shorter
    Rehearsal On Deck state so the scene has more breathing room and the social
@@ -8856,7 +7634,6 @@ body.light .r366-gig-hero{background:linear-gradient(135deg,#173b8c,#245ecf 58%,
     transform:translateY(5px) scale(.92) !important;
   }
 }
-
 
 
 /* r569 Home social-button polish
@@ -8977,7 +7754,6 @@ body.light .r366-gig-hero{background:linear-gradient(135deg,#173b8c,#245ecf 58%,
     transform:translate(calc(-50% + 6px),-58%) !important;
   }
 }
-
 
 
 /* r574 Home image 01 cleaner horizontal framing method
@@ -9150,7 +7926,6 @@ body.light .r366-gig-hero{background:linear-gradient(135deg,#173b8c,#245ecf 58%,
   letter-spacing:.7px;
   box-shadow:0 3px 12px rgba(0,0,0,.38);
 }
-
 
 
 /* r656 Home top-gap calibration.
@@ -9375,7 +8150,6 @@ body.light .r366-gig-hero{background:linear-gradient(135deg,#173b8c,#245ecf 58%,
 }
 
 
-
 /* r757: Home bottom-gap restoration for dual-alert state.
    r756 only changed the Song Vote Pending visual scheme, but in the dual-alert Home
    state the final band-image-to-tab gap visually reopened. Keep the r756 pill colors
@@ -9538,7 +8312,6 @@ body.light #sc-sets #sll > .slc.expanded-setlist-header{
 }
 
 
-
 /* r665: Songs sticky header only — keep hero/search fixed; song list scrolls. */
 #sc-songs{
   display:flex !important;
@@ -9627,11 +8400,6 @@ body:not(.light) #sc-cal{
 
 /* r675 CSS lift was superseded by r676. Root cause: the r594 HOME_IMAGE_PRESENTATION
    inline-important renderer reapplies button transforms after CSS, so the lift must live in that renderer. */
-
-
-
-
-
 
 
 /* r695: Rehearsal Agenda modal consistency only.
@@ -9772,7 +8540,6 @@ body.light #contact-modal .moh button{
   border-color:rgba(180,134,11,.38) !important;
   box-shadow:none !important;
 }
-
 
 
 /* r739: Mates/Band Contact Add/Edit keyboard viewport polish.
@@ -10263,7 +9030,6 @@ body.light #whats-new-version-line{
 }
 
 
-
 /* r697: Important Date modal consistency — premium sticky header/X and scroll-safe card only */
 #idate-modal.r453-idate-visual .mo{
   max-height:calc(100vh - 28px) !important;
@@ -10407,8 +9173,6 @@ body.light #proposal-modal .moh button{
 }
 
 
-
-
 /* r712: Chat thread chrome polish only.
    Presentation-only: make the open-chat header and composer bar match the
    premium gold-accented app family while preserving message/send behavior. */
@@ -10537,7 +9301,6 @@ body.light #chat-threads .chat-thread-art.band{
   border-color:rgba(184,134,11,.24) !important;
   box-shadow:0 4px 10px rgba(20,40,80,.08),inset 0 1px 0 rgba(255,255,255,.75) !important;
 }
-
 
 
 /* r715: Calendar All Events list-card polish only. Keeps All Events filtering, row taps, and event data unchanged. */
@@ -10843,7 +9606,6 @@ body.light #sc-pay #pf.fb:focus-within{
 }
 
 
-
 /* r709: Pay list card consistency only.
    Presentation-only: polish generated Pay payout rows and Gig History rows.
    Keeps data, totals, row tap behavior, and pay/history logic unchanged. */
@@ -11044,7 +9806,6 @@ body.light #sc-songs #library-list .song-set-row::before{
 }
 
 
-
 /* r724: Songs search bar premium polish only.
    Scope: Songs tab search bar wrapper/icon/input presentation. Preserves search behavior and song rows. */
 #sc-songs #song-search-wrap{
@@ -11212,7 +9973,6 @@ body.light #sc-band #ml > .mc .band-member-photo-tap{
 }
 
 
-
 /* r721: Bottom tab bar premium polish only.
    Visual treatment only: no tab order, tap handling, sizing, content, or routing changes. */
 #tabs{
@@ -11241,7 +10001,6 @@ body.light .tb.on{
 body.light .tb.on .i{
   filter:drop-shadow(0 0 5px rgba(184,134,11,.18));
 }
-
 
 
 /* r723: Calendar key/legend premium polish only.
@@ -11379,7 +10138,6 @@ body.light .home-summary-card::before{
 }
 
 
-
 /* r725: Setlists linked-gig prompt/card premium polish only.
    Presentation-only: preserves linked-gig creation/linking behavior. */
 #sc-sets .r636-setlist-gig-prompt,
@@ -11435,7 +10193,6 @@ body.light #sc-sets .r633-linked-gig-wrap select{
   background:#fff !important;
   border-color:rgba(184,134,11,.35) !important;
 }
-
 
 
 /* r726: Mates/Band CONTACTS expandable pill premium polish only.
@@ -11886,7 +10643,6 @@ body.light #member-lightbox-card{
 }
 
 
-
 /* r732: Home alerts row.
    Single alert remains full-width. When rehearsal and song-vote alerts are both visible,
    they share one compact 50/50 row so Home geometry, Next Gig, band image, and social
@@ -11998,7 +10754,6 @@ body.light #member-lightbox-card{
 }
 
 
-
 /* r734: Songs library row flex-shrink fix.
    Root cause: #library-list is both the scroll container and a flex column.
    Song rows were flex children with default flex-shrink:1; with many songs,
@@ -12078,7 +10833,6 @@ body.light #sc-songs #song-search{
 body.light #sc-songs #song-search::placeholder{
   color:#315f9f !important;
 }
-
 
 
 /* r741: Editable modal keyboard/title hardening.
@@ -12233,7 +10987,6 @@ body.light #contact-modal .moh{
 }
 
 
-
 /* r746: Setlists expanded-song panel blue-gradient + Songs search pill refinement.
    Scope locked to #sc-sets expanded setlist panel background and #sc-songs search pill only.
    Preserves Setlists data/actions, song row behavior, and Songs search behavior. */
@@ -12288,7 +11041,6 @@ body.light #sc-sets .setlist-expanded-panel{
 }
 
 
-
 /* r747: Songs bottom list-to-tab gap calibration.
    Deep-dive result: the circled blue band was not a row-card border. Songs uses
    #library-list as the internal scroll container, and the visible bottom band was
@@ -12304,7 +11056,6 @@ body.light #sc-sets .setlist-expanded-panel{
   padding-bottom:2px !important;
   scroll-padding-bottom:2px !important;
 }
-
 
 
 /* r749: Suggest-a-Song modal: sticky heading, visible form capacity, YouTube icon helper */
@@ -12610,7 +11361,6 @@ body.light #votes-modal .suggestion-delete-icon{
 }
 
 
-
 /* r798: Safe Home alert overlay retry.
    This avoids the r796 failure mode by NOT absolute-positioning the alert row
    against the whole #sc-home flex container. Instead, the alert row stays in the
@@ -12706,7 +11456,6 @@ body.light #votes-modal .suggestion-delete-icon{
   max-height:none !important;
   overflow:visible !important;
 }
-
 
 
 /* r814: Calendar header Next Gig widget redesign.
@@ -12890,7 +11639,6 @@ body.light #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-widget{
   background:linear-gradient(180deg,#ffffff 0%,#eef4ff 44%,#d9e7ff 100%) !important;
   border-color:rgba(191,143,35,.72) !important;
 }
-
 
 
 /* r815: Calendar header Next Gig pill compact fit.
@@ -13171,7 +11919,6 @@ body.light #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-widget{
     width:142px !important;
   }
 }
-
 
 
 /* r823: Home alert-to-Next-Gig gap correction.
@@ -17895,7 +16642,6 @@ body.light #idate-modal.r453-idate-visual #idate-action-row.r453-idate-actions #
 }
 
 
-
 /* r884: targeted save/header audit pass.
    Scope: Home kebab layering and Contact edit true-save action only.
    Do not change Home logo sizing/border, default gaps, Home cards, image registry,
@@ -17965,7 +16711,6 @@ body.light #contact-modal #contact-save-btn.oot-contact-edit-save{
 }
 
 
-
 /* r886: Setlists targeted header/scroll pass.
    Scope: Pick Songs overlay, Remove Song sheet, and Setlist Rename/Reorder edit view only. */
 #song-picker{padding:0 !important;display:none;overflow:hidden !important;background:radial-gradient(circle at 50% 0%,rgba(74,158,255,.18),rgba(0,0,0,.93) 58%,rgba(0,0,0,.97)) !important;}
@@ -18030,7 +16775,6 @@ body.light #se.setlist-reorder-r887 #eh{background:linear-gradient(180deg,rgba(2
 body.light #se.setlist-reorder-r887 .setlist-edit-hero-r886.setlist-edit-hero-r887{background:linear-gradient(180deg,#ffffff,#eef4ff) !important;border-color:rgba(26,58,138,.36) !important;box-shadow:0 10px 24px rgba(20,40,80,.12) !important;}
 
 
-
 /* r888: Setlists expanded-header back affordance + reorder drag clone cleanup. */
 #sc-sets .setlist-back-pill-r888{
   height:28px !important;
@@ -18065,7 +16809,6 @@ body.light #sc-sets .setlist-back-pill-r888{
   color:#9a6a00 !important;
   border-color:rgba(154,106,0,.45) !important;
 }
-
 
 
 /* r898: Safe rebuild of rolled-back Calendar filter/options + Setlists action notice fixes.
@@ -18303,7 +17046,6 @@ body.light #calendar-events-filter-sheet.cal-filter-dot-sheet{
 }
 
 
-
 /* r902: Rehearsal Agenda modal header audit pass */
 #agenda-modal .mo{
   overflow:hidden !important;
@@ -18386,7 +17128,6 @@ body.light #agenda-modal .moh button{
   color:#b8860b !important;
   background:rgba(212,160,23,.13) !important;
 }
-
 
 
 /* r903: Make/Edit Flyer modal compact What’s-New-style header audit pass.
@@ -18490,7 +17231,6 @@ body.light #flyer-modal .moh > button:not(#flyer-more-btn){
   background:rgba(180,134,11,.10) !important;
   box-shadow:none !important;
 }
-
 
 
 /* r906: Home Announcements modal adopts compact new-style header only */
@@ -20128,7 +18868,6 @@ body.light #oot-fb .fb-done b{color:#0b6b48;}
 body.light .si-clear-link{color:#b0101e !important;}
 body.light #sll .sl-nogig{color:#3d4d6b !important;}
 body.light #oot-twin .oot-pill-gig .op-k{color:#6b4b00 !important;}
-body.light #sc-cal.cal-header-fit #cgrid .dhdr{color:#6b4b00 !important;-webkit-text-fill-color:#6b4b00 !important;}
 .cal-ev-menu .mbr-remove .cal-ev-sub{opacity:1;color:#f0a3ae;}
 body.light .cal-ev-menu .mbr-remove .cal-ev-sub{color:#8f1f2e !important;}
 body.light #r366-gig-flyer small{color:#5e4a12 !important;}
@@ -20147,9 +18886,6 @@ body.light .mbr-role{background:#fff !important;}
    (2.9:1). A dark fill keeps the selected gold half the one that draws the eye. */
 .fly-seg button[aria-pressed="false"]{background:rgba(6,16,40,.62);color:#e6efff;border-color:rgba(143,194,255,.55);}
 body.light .fly-seg button[aria-pressed="false"]{background:#fff !important;color:#1a3a8a !important;border-color:#8fa7cf !important;}
-/* The month name: gold on the top of a bright blue band was 2.9:1; a deeper blue band keeps the look at 5:1+. */
-#sc-cal > #calendar-hero-date-row{background:linear-gradient(180deg,#0a5ccc 0%,#084fb4 55%,#07439e 100%) !important;}
-body.light #sc-cal > #calendar-hero-date-row{background:linear-gradient(135deg,#f8fbff,#dceaff) !important;}
 /* The Next gig shortcut's words were 7–8px. */
 @media (max-width:420px){
   #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-venue{font-size:10.5px !important;max-width:96px !important;}
@@ -20164,7 +18900,6 @@ body.light .song-card-artist{color:#7a5600 !important;}
 body.light #chat-hero .oot-hero-title,body.light #pay-hero .oot-hero-title{color:#14213d !important;text-shadow:none !important;}
 body.light #chat-hero .oot-hero-sub,body.light #pay-hero .oot-hero-sub{color:#7a5600 !important;}
 body.light #chat-hero .oot-hero-count,body.light #pay-hero .oot-hero-count{color:#1a4f9a !important;}
-body.light #sc-cal #cgrid .dc:not(.td):not(.has-blackout) .dn{color:#dfe8fa !important;}
 body.light .songs-sheet-title{color:#7a5600 !important;text-shadow:none !important;}
 body.light .setlist-expanded-num{color:#7a5600 !important;}
 body.light #tabs .tb.on{color:#7a5600 !important;}
@@ -20177,7 +18912,6 @@ body.light #gig-detail-modal #gd-body #r366-gig-map{color:#1a4f9a !important;bor
 body.light #sc-cal #calendar-hero #cal-next-gig-venue{color:#14213d !important;-webkit-text-fill-color:#14213d !important;}
 body.light #sc-cal #calendar-hero #cal-next-gig-time{color:#5a4100 !important;-webkit-text-fill-color:#5a4100 !important;}
 #sc-cal #calendar-hero #cal-next-gig-day{color:#1a1200 !important;-webkit-text-fill-color:#1a1200 !important;text-shadow:none !important;}
-body.light #sc-cal #calendar-hero-date-nav #mlbl{color:#7a5600 !important;-webkit-text-fill-color:#7a5600 !important;}
 body.light #thread-name{color:#7a5600 !important;-webkit-text-fill-color:#7a5600 !important;}
 body.light .sd-fact span{color:#b9cdea !important;}
 body.light .sd-links .sd-practice[disabled]{opacity:1 !important;color:#3b4a66 !important;background:#e9eef7 !important;border-color:#b8c4d8 !important;}
@@ -20185,7 +18919,6 @@ body.light .cal-ev-menu .mbr-remove{color:#b3122a !important;}
 body.light .cal-ev-menu .mbr-remove .cal-ev-sub{color:#9c2a3a !important;}
 body.light #si-keys-lbl{color:#1565c0 !important;}
 body.light .msg-time{color:#44536e !important;}
-body.light #sc-cal .dhdr{color:#6b4d00 !important;}
 #tabs .proposal-tab-badge{background:#d62839 !important;}
 .chat-link{color:#d6e9ff;}
 /* What's New (private bands) */
@@ -21084,7 +19817,7 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
 <script src="js/flyer-template-manifest.js"></script>
 <script src="js/flyer-template-adapter.js"></script>
 <script src="js/flyer-layer-helpers.js"></script>
-<script src="js/calendar-date-helpers.js"></script><script src="js/oot-event-types.js"></script>
+<script src="js/calendar-date-helpers.js"></script><script src="js/oot-event-types.js"></script><script src="js/oot-cal-month.js"></script>
 <script src="js/oot-money.js"></script>
 <script src="js/oot-band-setup.js"></script>
 <script src="js/oot-media.js"></script>
@@ -40033,7 +38766,9 @@ function rCal() {
     var busyCount = markerTypes.length + (mine.length ? 1 : 0) + bdayMembers.length + (holiday?1:0);
     var busyClass = busyCount >= 3 ? ' stage-busy-3' : (busyCount === 2 ? ' stage-busy-2' : (busyCount === 1 ? ' stage-busy' : ''));
     var blackoutClass = eventTypes.indexOf('blackout') >= 0 ? ' has-blackout' : '';
-    h+='<div class="dc'+(td?' td':'')+busyClass+blackoutClass+'" style="position:relative;" onclick="oDy('+d+')">'+flag+cake+'<span class="dn">'+d+'</span><div class="pips">'+pp+'</div></div>';
+    // Gold Leaf (js/oot-cal-month.js): has-gig, has-rehearsal, past, wkend.
+    var lookClass = window.OOT_CAL_MONTH ? OOT_CAL_MONTH.dayClasses({ year: CY, month: CM, day: d, col: (fd + d - 1) % 7, today: _r248Now, types: eventTypes }).map(function(c){ return ' ' + c; }).join('') : '';
+    h+='<div class="dc'+(td?' td':'')+busyClass+blackoutClass+lookClass+'" style="position:relative;" onclick="oDy('+d+')">'+flag+cake+'<span class="dn">'+d+'</span><div class="pips">'+pp+'</div></div>';
   }
   // r308: keep every calendar month at a fixed 6-week height.
   // The app always renders 42 day slots (7 days x 6 rows): actual leading blanks + dates + invisible trailing placeholders.

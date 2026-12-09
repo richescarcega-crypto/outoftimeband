@@ -29,7 +29,8 @@
       'Find missing details shows a clear card for Length, BPM and Lyrics first, each marked Found, Already set, Different or Not found. More tempos are found, even for titles copied from a YouTube video, and a tidier title is offered for you to tick.',
       'Titles with an apostrophe keep the right capitals: Don\'t Stop Believin\', not Don\'T Stop Believin\'.',
       'Find missing times on a setlist says where each time came from.',
-      'Every event type has one name and one icon in the calendar key, + Event, Agenda and the filter: Gig, Rehearsal, Unavailable, Important date and Personal. Personal events are still seen only by you.'
+      'Every event type has one name and one icon in the calendar key, + Event, Agenda and the filter: Gig, Rehearsal, Unavailable, Important date and Personal. Personal events are still seen only by you.',
+      'Calendar has a fresh look: the month name in gold, gig days in gold and rehearsal days in blue with a bar underneath, today in a gold circle, and days already gone dimmed. Light mode is easier to read too.'
     ] },
     { date: '2026-12-08-2', notes: [
       'Song lengths for well-known songs: Find looks for the original studio version and checks it against the official audio on YouTube, so most songs fill in by themselves. When there are several versions, pick the one you play.',
