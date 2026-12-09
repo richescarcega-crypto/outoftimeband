@@ -8618,24 +8618,6 @@ body.light #votes-modal:not(.suggest-keyboard-active) #votes-modal-subtitle{colo
   text-align:center !important;
   padding:14px 52px 12px !important;
 }
-#votes-modal:not(.suggest-keyboard-active) #votes-modal-card > .moh::before{
-  content:"✨";
-  position:absolute !important;
-  top:12px !important;
-  left:50% !important;
-  transform:translateX(-50%) !important;
-  width:38px !important;
-  height:38px !important;
-  border-radius:50% !important;
-  display:flex !important;
-  align-items:center !important;
-  justify-content:center !important;
-  background:radial-gradient(circle at 35% 25%,rgba(74,158,255,.34),rgba(13,43,107,.74)) !important;
-  border:1px solid rgba(74,158,255,.35) !important;
-  box-shadow:0 0 18px rgba(74,158,255,.22) !important;
-  font-size:21px !important;
-  line-height:1 !important;
-}
 #votes-modal:not(.suggest-keyboard-active) #votes-modal-title{
   display:block !important;
   width:100% !important;
@@ -8730,33 +8712,12 @@ body.light #app-prompt-cancel{color:#3a4a6a !important;border-color:#c8d4e8 !imp
    buttons, prompt handlers, destructive confirm dialog, flyer workflow, and data. */
 #app-prompt-card{
   position:relative !important;
-  padding:104px 20px 20px !important;
+  padding:20px !important;
   max-width:390px !important;
   border-color:rgba(74,158,255,.70) !important;
   background:
     radial-gradient(circle at 50% 16px,rgba(74,158,255,.18),transparent 88px),
     linear-gradient(180deg,rgba(10,22,40,.98),rgba(5,12,28,.99)) !important;
-}
-#app-prompt-card::before{
-  content:"✨" !important;
-  position:absolute !important;
-  top:14px !important;
-  left:50% !important;
-  transform:translateX(-50%) !important;
-  width:46px !important;
-  height:46px !important;
-  border-radius:50% !important;
-  display:flex !important;
-  align-items:center !important;
-  justify-content:center !important;
-  background:rgba(74,158,255,.16) !important;
-  box-shadow:0 0 24px rgba(74,158,255,.25),inset 0 1px 0 rgba(255,255,255,.06) !important;
-  color:#ffffff !important;
-  font-size:24px !important;
-  line-height:1 !important;
-  margin:0 !important;
-  pointer-events:none !important;
-  z-index:2 !important;
 }
 #app-prompt-icon{display:none !important;}
 #app-prompt-title{
@@ -13068,7 +13029,7 @@ body.light #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-widget{
     radial-gradient(circle at 50% 16px,rgba(74,158,255,.18),transparent 88px),
     linear-gradient(180deg,rgba(10,22,40,.98),rgba(5,12,28,.99)) !important;
   box-shadow:0 24px 80px rgba(0,0,0,.70),0 0 0 1px rgba(74,158,255,.18),inset 0 1px 0 rgba(255,255,255,.05) !important;
-  padding:104px 18px 16px !important;
+  padding:18px 18px 16px !important;
   overflow-y:auto !important;
   -webkit-overflow-scrolling:touch !important;
   overscroll-behavior:contain !important;
@@ -13077,32 +13038,6 @@ body.light #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-widget{
   display:flex !important;
   flex-direction:column !important;
   overflow:hidden !important;
-}
-#version-modal .mo::before,
-#display-mode-modal .mo::before,
-#notifications-modal .mo::before,
-#privacy-modal .mo::before,
-#reorder-modal .mo::before,
-#member-activity-modal .mo::before,
-#notiflog-modal .mo::before{
-  content:"✨" !important;
-  position:absolute !important;
-  top:14px !important;
-  left:50% !important;
-  transform:translateX(-50%) !important;
-  width:46px !important;
-  height:46px !important;
-  border-radius:50% !important;
-  display:flex !important;
-  align-items:center !important;
-  justify-content:center !important;
-  background:rgba(74,158,255,.16) !important;
-  box-shadow:0 0 24px rgba(74,158,255,.25),inset 0 1px 0 rgba(255,255,255,.06) !important;
-  color:#ffffff !important;
-  font-size:24px !important;
-  line-height:1 !important;
-  z-index:2 !important;
-  pointer-events:none !important;
 }
 #version-modal .moh,
 #display-mode-modal .moh,
@@ -13230,30 +13165,10 @@ body.light #notiflog-modal .moh button{
     radial-gradient(circle at 50% 16px,rgba(74,158,255,.18),transparent 88px),
     linear-gradient(180deg,rgba(10,22,40,.98),rgba(5,12,28,.99)) !important;
   box-shadow:0 24px 80px rgba(0,0,0,.70),0 0 0 1px rgba(74,158,255,.18),inset 0 1px 0 rgba(255,255,255,.05) !important;
-  padding:104px 0 0 !important;
+  padding:0 !important;
   overflow:hidden !important;
   display:flex !important;
   flex-direction:column !important;
-}
-#band-image-modal .band-image-modal-card::before{
-  content:"✨" !important;
-  position:absolute !important;
-  top:14px !important;
-  left:50% !important;
-  transform:translateX(-50%) !important;
-  width:46px !important;
-  height:46px !important;
-  border-radius:50% !important;
-  display:flex !important;
-  align-items:center !important;
-  justify-content:center !important;
-  background:rgba(74,158,255,.16) !important;
-  box-shadow:0 0 24px rgba(74,158,255,.25),inset 0 1px 0 rgba(255,255,255,.06) !important;
-  color:#ffffff !important;
-  font-size:24px !important;
-  line-height:1 !important;
-  z-index:2 !important;
-  pointer-events:none !important;
 }
 #band-image-modal .band-image-modal-head{
   position:absolute !important;
@@ -13508,29 +13423,9 @@ body.light #band-image-modal .band-image-modal-x{
     radial-gradient(circle at 50% 16px,rgba(74,158,255,.18),transparent 88px),
     linear-gradient(180deg,rgba(10,22,40,.98),rgba(5,12,28,.99)) !important;
   box-shadow:0 24px 80px rgba(0,0,0,.70),0 0 0 1px rgba(74,158,255,.18),inset 0 1px 0 rgba(255,255,255,.05) !important;
-  padding:104px 14px 14px !important;
+  padding:14px !important;
   overflow-y:auto !important;
   -webkit-overflow-scrolling:touch !important;
-}
-#share-chooser-overlay > div::before{
-  content:"✨" !important;
-  position:absolute !important;
-  top:14px !important;
-  left:50% !important;
-  transform:translateX(-50%) !important;
-  width:46px !important;
-  height:46px !important;
-  border-radius:50% !important;
-  display:flex !important;
-  align-items:center !important;
-  justify-content:center !important;
-  background:rgba(74,158,255,.16) !important;
-  box-shadow:0 0 24px rgba(74,158,255,.25),inset 0 1px 0 rgba(255,255,255,.06) !important;
-  color:#ffffff !important;
-  font-size:24px !important;
-  line-height:1 !important;
-  pointer-events:none !important;
-  z-index:2 !important;
 }
 #share-chooser-overlay > div > div:first-child{
   position:absolute !important;
@@ -13647,30 +13542,10 @@ body.light #share-chooser-overlay > div > div:first-child button{
     radial-gradient(circle at 50% 16px,rgba(74,158,255,.18),transparent 88px),
     linear-gradient(180deg,rgba(10,22,40,.98),rgba(5,12,28,.99)) !important;
   box-shadow:0 24px 80px rgba(0,0,0,.70),0 0 0 1px rgba(74,158,255,.18),inset 0 1px 0 rgba(255,255,255,.05) !important;
-  padding:104px 0 0 !important;
+  padding:0 !important;
   overflow:hidden !important;
   display:flex !important;
   flex-direction:column !important;
-}
-#song-resources-modal .song-resources-card::before{
-  content:"✨" !important;
-  position:absolute !important;
-  top:14px !important;
-  left:50% !important;
-  transform:translateX(-50%) !important;
-  width:46px !important;
-  height:46px !important;
-  border-radius:50% !important;
-  display:flex !important;
-  align-items:center !important;
-  justify-content:center !important;
-  background:rgba(74,158,255,.16) !important;
-  box-shadow:0 0 24px rgba(74,158,255,.25),inset 0 1px 0 rgba(255,255,255,.06) !important;
-  color:#ffffff !important;
-  font-size:24px !important;
-  line-height:1 !important;
-  pointer-events:none !important;
-  z-index:2 !important;
 }
 #song-resources-modal .song-resources-head{
   position:absolute !important;
@@ -13892,32 +13767,12 @@ body.light #member-lightbox-actions button{
     radial-gradient(circle at 50% 16px,rgba(74,158,255,.18),transparent 88px),
     linear-gradient(180deg,rgba(10,22,40,.98),rgba(5,12,28,.99)) !important;
   box-shadow:0 24px 80px rgba(0,0,0,.70),0 0 0 1px rgba(74,158,255,.18),inset 0 1px 0 rgba(255,255,255,.05) !important;
-  padding:104px 12px 16px !important;
+  padding:14px 12px 16px !important;
   overflow-y:auto !important;
   -webkit-overflow-scrolling:touch !important;
   overscroll-behavior:contain !important;
   cursor:default !important;
   gap:8px !important;
-}
-#member-lightbox-card::before{
-  content:"✨" !important;
-  position:absolute !important;
-  top:14px !important;
-  left:50% !important;
-  transform:translateX(-50%) !important;
-  width:46px !important;
-  height:46px !important;
-  border-radius:50% !important;
-  display:flex !important;
-  align-items:center !important;
-  justify-content:center !important;
-  background:rgba(74,158,255,.16) !important;
-  box-shadow:0 0 24px rgba(74,158,255,.25),inset 0 1px 0 rgba(255,255,255,.06) !important;
-  color:#ffffff !important;
-  font-size:24px !important;
-  line-height:1 !important;
-  pointer-events:none !important;
-  z-index:2 !important;
 }
 .member-lightbox-head{
   position:absolute !important;
@@ -14620,26 +14475,6 @@ body.light #sc-cal.cal-header-fit.on #proposals-list .r828-proposal-add-btn{
   z-index:20 !important;
   display:block !important;
 }
-#proposal-modal .moh::before{
-  content:"✨" !important;
-  position:absolute !important;
-  top:14px !important;
-  left:50% !important;
-  transform:translateX(-50%) !important;
-  width:46px !important;
-  height:46px !important;
-  border-radius:50% !important;
-  display:flex !important;
-  align-items:center !important;
-  justify-content:center !important;
-  background:rgba(74,158,255,.16) !important;
-  box-shadow:0 0 24px rgba(74,158,255,.25),inset 0 1px 0 rgba(255,255,255,.06) !important;
-  color:#ffffff !important;
-  font-size:24px !important;
-  line-height:1 !important;
-  z-index:21 !important;
-  pointer-events:none !important;
-}
 #proposal-modal .moh .mot{
   position:absolute !important;
   top:64px !important;
@@ -14762,26 +14597,6 @@ body.light #proposal-modal .moh button{
   box-shadow:0 6px 16px rgba(0,0,0,.20),inset 0 1px 0 rgba(255,255,255,.045) !important;
   z-index:20 !important;
   display:block !important;
-}
-#contact-modal .moh::before{
-  content:"✨" !important;
-  position:absolute !important;
-  top:14px !important;
-  left:50% !important;
-  transform:translateX(-50%) !important;
-  width:46px !important;
-  height:46px !important;
-  border-radius:50% !important;
-  display:flex !important;
-  align-items:center !important;
-  justify-content:center !important;
-  background:rgba(74,158,255,.16) !important;
-  box-shadow:0 0 24px rgba(74,158,255,.25),inset 0 1px 0 rgba(255,255,255,.06) !important;
-  color:#ffffff !important;
-  font-size:24px !important;
-  line-height:1 !important;
-  z-index:21 !important;
-  pointer-events:none !important;
 }
 #contact-modal .moh .mot{
   position:absolute !important;
@@ -14919,26 +14734,6 @@ body.light #contact-modal .mi{
   z-index:20 !important;
   display:block !important;
 }
-#mm .moh::before{
-  content:"✨" !important;
-  position:absolute !important;
-  top:14px !important;
-  left:50% !important;
-  transform:translateX(-50%) !important;
-  width:46px !important;
-  height:46px !important;
-  border-radius:50% !important;
-  display:flex !important;
-  align-items:center !important;
-  justify-content:center !important;
-  background:rgba(74,158,255,.16) !important;
-  box-shadow:0 0 24px rgba(74,158,255,.25),inset 0 1px 0 rgba(255,255,255,.06) !important;
-  color:#ffffff !important;
-  font-size:24px !important;
-  line-height:1 !important;
-  z-index:21 !important;
-  pointer-events:none !important;
-}
 #mm .moh .mot{
   position:absolute !important;
   top:64px !important;
@@ -15070,26 +14865,6 @@ body.light #mm .mi{
   z-index:20 !important;
   display:block !important;
 }
-#idate-modal .moh::before{
-  content:"✨" !important;
-  position:absolute !important;
-  top:14px !important;
-  left:50% !important;
-  transform:translateX(-50%) !important;
-  width:46px !important;
-  height:46px !important;
-  border-radius:50% !important;
-  display:flex !important;
-  align-items:center !important;
-  justify-content:center !important;
-  background:rgba(74,158,255,.16) !important;
-  box-shadow:0 0 24px rgba(74,158,255,.25),inset 0 1px 0 rgba(255,255,255,.06) !important;
-  color:#ffffff !important;
-  font-size:24px !important;
-  line-height:1 !important;
-  z-index:21 !important;
-  pointer-events:none !important;
-}
 #idate-modal .moh .mot{
   position:absolute !important;
   top:64px !important;
@@ -15201,26 +14976,6 @@ body.light #idate-modal .mi{
   box-shadow:0 6px 16px rgba(0,0,0,.20),inset 0 1px 0 rgba(255,255,255,.045) !important;
   z-index:20 !important;
   display:block !important;
-}
-#agenda-modal .moh::before{
-  content:"✨" !important;
-  position:absolute !important;
-  top:14px !important;
-  left:50% !important;
-  transform:translateX(-50%) !important;
-  width:46px !important;
-  height:46px !important;
-  border-radius:50% !important;
-  display:flex !important;
-  align-items:center !important;
-  justify-content:center !important;
-  background:rgba(74,158,255,.16) !important;
-  box-shadow:0 0 24px rgba(74,158,255,.25),inset 0 1px 0 rgba(255,255,255,.06) !important;
-  color:#ffffff !important;
-  font-size:24px !important;
-  line-height:1 !important;
-  z-index:21 !important;
-  pointer-events:none !important;
 }
 #agenda-modal .moh .mot{
   position:absolute !important;
@@ -15536,31 +15291,11 @@ body.light #agenda-modal .fi2{
     radial-gradient(circle at 50% 16px,rgba(74,158,255,.18),transparent 88px),
     linear-gradient(180deg,rgba(10,22,40,.98),rgba(5,12,28,.99)) !important;
   box-shadow:0 24px 80px rgba(0,0,0,.70),0 0 0 1px rgba(74,158,255,.18),inset 0 1px 0 rgba(255,255,255,.05) !important;
-  padding:104px 14px 14px !important;
+  padding:14px !important;
   overflow:hidden !important;
   display:flex !important;
   flex-direction:column !important;
   gap:10px !important;
-}
-#r384-rh-song-picker > div::before{
-  content:"✨" !important;
-  position:absolute !important;
-  top:14px !important;
-  left:50% !important;
-  transform:translateX(-50%) !important;
-  width:46px !important;
-  height:46px !important;
-  border-radius:50% !important;
-  display:flex !important;
-  align-items:center !important;
-  justify-content:center !important;
-  background:rgba(74,158,255,.16) !important;
-  box-shadow:0 0 24px rgba(74,158,255,.25),inset 0 1px 0 rgba(255,255,255,.06) !important;
-  color:#ffffff !important;
-  font-size:24px !important;
-  line-height:1 !important;
-  pointer-events:none !important;
-  z-index:2 !important;
 }
 #r384-rh-song-picker > div > div:first-child{
   position:absolute !important;
@@ -16306,10 +16041,9 @@ body.light #contact-modal #contact-save-btn.oot-contact-edit-save{
 /* r886: Setlists targeted header/scroll pass.
    Scope: Pick Songs overlay, Remove Song sheet, and Setlist Rename/Reorder edit view only. */
 #song-picker{padding:0 !important;display:none;overflow:hidden !important;background:radial-gradient(circle at 50% 0%,rgba(74,158,255,.18),rgba(0,0,0,.93) 58%,rgba(0,0,0,.97)) !important;}
-#song-picker .song-picker-head-r886{position:sticky !important;top:0 !important;z-index:30 !important;height:104px !important;min-height:104px !important;flex:0 0 auto !important;background:linear-gradient(180deg,rgba(10,22,40,.99),rgba(5,12,28,.99)) !important;border-bottom:1px solid rgba(74,158,255,.55) !important;box-shadow:0 10px 24px rgba(0,0,0,.38),0 0 18px rgba(74,158,255,.12) !important;}
-#song-picker .song-picker-star-r886{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(74,158,255,.16);box-shadow:0 0 22px rgba(74,158,255,.24),inset 0 1px 0 rgba(255,255,255,.06);font-size:23px;color:#fff;}
-#song-picker .song-picker-title-r886{position:absolute;top:62px;left:44px;right:44px;text-align:center;font-family:"Russo One",sans-serif;font-size:15px;line-height:1.1;letter-spacing:1.5px;color:#f5c518;text-shadow:0 0 14px rgba(245,197,24,.24);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-#song-picker .song-picker-sub-r886{position:absolute;top:80px;left:36px;right:36px;text-align:center;font-size:10px;letter-spacing:.4px;color:#8aa8d6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#song-picker .song-picker-head-r886{position:sticky !important;top:0 !important;z-index:30 !important;height:64px !important;min-height:64px !important;flex:0 0 auto !important;background:linear-gradient(180deg,rgba(10,22,40,.99),rgba(5,12,28,.99)) !important;border-bottom:1px solid rgba(74,158,255,.55) !important;box-shadow:0 10px 24px rgba(0,0,0,.38),0 0 18px rgba(74,158,255,.12) !important;}
+#song-picker .song-picker-title-r886{position:absolute;top:16px;left:44px;right:44px;text-align:center;font-family:"Russo One",sans-serif;font-size:15px;line-height:1.1;letter-spacing:1.5px;color:#f5c518;text-shadow:0 0 14px rgba(245,197,24,.24);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#song-picker .song-picker-sub-r886{position:absolute;top:36px;left:36px;right:36px;text-align:center;font-size:10px;letter-spacing:.4px;color:#8aa8d6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 #song-picker .song-picker-x-r886{position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:50%;border:1px solid rgba(245,197,24,.50);background:rgba(245,197,24,.10);color:#f5c518;font-size:17px;line-height:1;display:flex;align-items:center;justify-content:center;z-index:35;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 0 12px rgba(245,197,24,.14);}
 #song-picker #picker-search{flex:0 0 auto !important;margin:12px 14px 10px !important;width:calc(100% - 28px) !important;}
 #song-picker #picker-list{flex:1 1 auto !important;min-height:0 !important;overflow-y:auto !important;-webkit-overflow-scrolling:touch !important;padding:0 14px 10px !important;}
@@ -16325,18 +16059,16 @@ body.light #song-picker .song-picker-sub-r886{color:#46587a !important;}
 #song-picker > button.sb{flex:0 0 auto !important;margin:10px 14px calc(14px + env(safe-area-inset-bottom)) !important;width:calc(100% - 28px) !important;}
 #setlist-remove-song-sheet{padding:0 14px 14px !important;overflow-y:auto !important;max-height:88vh !important;}
 #setlist-remove-song-sheet::before{display:none !important;}
-#setlist-remove-song-sheet .setlist-remove-sticky-head-r886{position:sticky !important;top:0 !important;z-index:30 !important;height:104px !important;margin:0 -14px 12px !important;background:linear-gradient(180deg,rgba(10,22,40,.99),rgba(5,12,28,.99)) !important;border-bottom:1px solid rgba(74,158,255,.55) !important;box-shadow:0 10px 24px rgba(0,0,0,.38),0 0 18px rgba(74,158,255,.12) !important;}
-#setlist-remove-song-sheet .setlist-remove-star-r886{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(74,158,255,.16);box-shadow:0 0 22px rgba(74,158,255,.24),inset 0 1px 0 rgba(255,255,255,.06);font-size:23px;color:#fff;}
-#setlist-remove-song-sheet .setlist-remove-title-r886{position:absolute !important;top:62px !important;left:44px !important;right:44px !important;text-align:center !important;font-family:"Russo One",sans-serif !important;font-size:15px !important;line-height:1.1 !important;letter-spacing:1.5px !important;color:#f5c518 !important;text-shadow:0 0 14px rgba(245,197,24,.24) !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important;}
-#setlist-remove-song-sheet .setlist-remove-sub-r886{position:absolute;top:80px;left:36px;right:36px;text-align:center;font-size:10px;letter-spacing:.4px;color:#8aa8d6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#setlist-remove-song-sheet .setlist-remove-sticky-head-r886{position:sticky !important;top:0 !important;z-index:30 !important;height:64px !important;margin:0 -14px 12px !important;background:linear-gradient(180deg,rgba(10,22,40,.99),rgba(5,12,28,.99)) !important;border-bottom:1px solid rgba(74,158,255,.55) !important;box-shadow:0 10px 24px rgba(0,0,0,.38),0 0 18px rgba(74,158,255,.12) !important;}
+#setlist-remove-song-sheet .setlist-remove-title-r886{position:absolute !important;top:16px !important;left:44px !important;right:44px !important;text-align:center !important;font-family:"Russo One",sans-serif !important;font-size:15px !important;line-height:1.1 !important;letter-spacing:1.5px !important;color:#f5c518 !important;text-shadow:0 0 14px rgba(245,197,24,.24) !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important;}
+#setlist-remove-song-sheet .setlist-remove-sub-r886{position:absolute;top:36px;left:36px;right:36px;text-align:center;font-size:10px;letter-spacing:.4px;color:#8aa8d6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 #setlist-remove-song-sheet .setlist-remove-x-r886{position:absolute !important;top:10px !important;right:10px !important;width:34px !important;height:34px !important;min-width:34px !important;min-height:34px !important;z-index:35 !important;}
 #setlist-remove-song-sheet .setlist-remove-options-r886{display:flex;flex-direction:column;gap:8px;padding-bottom:2px;}
 #sc-sets #se{height:100% !important;min-height:0 !important;flex-direction:column !important;overflow:hidden !important;padding:0 !important;}
 #sc-sets #eh{flex:0 0 auto !important;position:sticky !important;top:0 !important;z-index:40 !important;background:#060e1c !important;padding:0 0 8px !important;box-shadow:0 8px 18px rgba(0,0,0,.24) !important;}
 #sc-sets #ssl{flex:1 1 auto !important;min-height:0 !important;overflow-y:auto !important;-webkit-overflow-scrolling:touch !important;padding:8px 4px calc(92px + env(safe-area-inset-bottom)) !important;}
-.setlist-edit-hero-r886{position:relative;min-height:112px;border:1px solid rgba(74,158,255,.62);border-radius:14px;background:radial-gradient(circle at 50% 16px,rgba(74,158,255,.18),transparent 86px),linear-gradient(180deg,rgba(10,22,40,.98),rgba(5,12,28,.99));box-shadow:0 16px 48px rgba(0,0,0,.34),0 0 0 1px rgba(74,158,255,.12),inset 0 1px 0 rgba(255,255,255,.05);margin:0 0 8px;}
-.setlist-edit-star-r886{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(74,158,255,.16);box-shadow:0 0 22px rgba(74,158,255,.24),inset 0 1px 0 rgba(255,255,255,.06);font-size:23px;color:#fff;}
-.setlist-edit-title-r886{position:absolute;top:62px;left:46px;right:46px;text-align:center;font-family:"Russo One",sans-serif;font-size:16px;line-height:1.12;letter-spacing:1px;white-space:normal;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}
+.setlist-edit-hero-r886{position:relative;min-height:72px;border:1px solid rgba(74,158,255,.62);border-radius:14px;background:radial-gradient(circle at 50% 16px,rgba(74,158,255,.18),transparent 86px),linear-gradient(180deg,rgba(10,22,40,.98),rgba(5,12,28,.99));box-shadow:0 16px 48px rgba(0,0,0,.34),0 0 0 1px rgba(74,158,255,.12),inset 0 1px 0 rgba(255,255,255,.05);margin:0 0 8px;}
+.setlist-edit-title-r886{position:absolute;top:16px;left:46px;right:46px;text-align:center;font-family:"Russo One",sans-serif;font-size:16px;line-height:1.12;letter-spacing:1px;white-space:normal;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}
 .setlist-edit-sub-r886{position:absolute;left:42px;right:42px;bottom:8px;text-align:center;font-size:10px;color:#8aa8d6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .setlist-edit-x-r886{position:absolute;top:10px;left:10px;width:34px;height:34px;border-radius:50%;border:1px solid rgba(245,197,24,.50);background:rgba(245,197,24,.10);color:#f5c518;font-size:19px;line-height:1;display:flex;align-items:center;justify-content:center;z-index:45;}
 .setlist-edit-save-r886{position:absolute !important;top:10px !important;right:10px !important;z-index:45 !important;}
@@ -16354,7 +16086,6 @@ body.light #song-picker .song-picker-head-r886, body.light #setlist-remove-song-
 #se.setlist-reorder-r887{padding-top:8px !important;}
 #se.setlist-reorder-r887 #eh{position:sticky !important;top:0 !important;z-index:80 !important;background:linear-gradient(180deg,rgba(6,14,28,.98),rgba(6,14,28,.92)) !important;padding:0 0 8px !important;}
 #se.setlist-reorder-r887 .setlist-edit-hero-r886.setlist-edit-hero-r887{position:relative !important;min-height:118px !important;border-radius:14px !important;margin:0 0 8px !important;padding:12px 58px 12px !important;display:flex !important;flex-direction:column !important;align-items:center !important;justify-content:center !important;gap:5px !important;}
-#se.setlist-reorder-r887 .setlist-edit-hero-r887 .setlist-edit-star-r886{position:static !important;transform:none !important;width:36px !important;height:36px !important;min-width:36px !important;font-size:20px !important;margin:0 auto 1px !important;}
 #se.setlist-reorder-r887 .setlist-edit-hero-r887 .setlist-edit-title-r886{position:static !important;left:auto !important;right:auto !important;top:auto !important;bottom:auto !important;width:100% !important;max-width:100% !important;text-align:center !important;font-size:17px !important;line-height:1.16 !important;letter-spacing:.8px !important;white-space:normal !important;overflow:hidden !important;display:-webkit-box !important;-webkit-line-clamp:2 !important;-webkit-box-orient:vertical !important;}
 #se.setlist-reorder-r887 .setlist-edit-hero-r887 .setlist-edit-sub-r886{position:static !important;left:auto !important;right:auto !important;top:auto !important;bottom:auto !important;width:100% !important;text-align:center !important;font-size:11px !important;line-height:1.2 !important;color:#8aa8d6 !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important;}
 #se.setlist-reorder-r887 .setlist-edit-x-r886{left:auto !important;right:10px !important;top:10px !important;width:38px !important;height:38px !important;border-radius:50% !important;color:#f5c518 !important;border:1px solid rgba(245,197,24,.58) !important;background:rgba(6,14,28,.72) !important;box-shadow:0 0 16px rgba(245,197,24,.18) !important;z-index:95 !important;}
@@ -16701,24 +16432,6 @@ body.light #agenda-modal .moh button{
     radial-gradient(circle at 50% 14px,rgba(74,158,255,.18),transparent 74px),
     linear-gradient(180deg,rgba(10,22,40,.99),rgba(7,18,42,.96)) !important;
   box-shadow:0 6px 16px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.045) !important;
-}
-#flyer-modal .moh::before{
-  content:"✨" !important;
-  position:absolute !important;
-  top:15px !important;
-  left:14px !important;
-  width:34px !important;
-  height:34px !important;
-  border-radius:50% !important;
-  display:flex !important;
-  align-items:center !important;
-  justify-content:center !important;
-  background:rgba(74,158,255,.16) !important;
-  box-shadow:0 0 18px rgba(74,158,255,.22),inset 0 1px 0 rgba(255,255,255,.06) !important;
-  color:#ffffff !important;
-  font-size:18px !important;
-  line-height:1 !important;
-  pointer-events:none !important;
 }
 #flyer-modal .moh .mot{
   position:absolute !important;
@@ -18747,7 +18460,6 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
   <div id="song-picker" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.95);z-index:600;flex-direction:column;padding:16px;max-width:480px;margin:0 auto;">
     <div class="song-picker-head-r886">
       <button type="button" class="song-picker-x-r886" onclick="hidePicker()" aria-label="Close Pick Songs">&#10005;</button>
-      <div class="song-picker-star-r886">✨</div>
       <div class="song-picker-title-r886">PICK SONGS</div>
       <div class="song-picker-sub-r886">Add songs to this setlist</div>
     </div>
@@ -19208,9 +18920,6 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
     <button id="whats-new-skip-pill" onclick="dismissWhatsNew()" aria-label="Close What\'s New" style="position:absolute;top:10px;right:10px;width:32px;height:32px;border-radius:50%;background:rgba(74,158,255,.10);border:1px solid rgba(74,158,255,.26);color:#8aa8d6;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;touch-action:manipulation;line-height:1;box-shadow:inset 0 1px 0 rgba(255,255,255,.06);">
       <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
     </button>
-    <div style="display:flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:50%;background:rgba(74,158,255,.16);margin:0 auto 10px;box-shadow:0 0 24px rgba(74,158,255,.25);">
-      <span style="font-size:24px;line-height:1;">✨</span>
-    </div>
     <div id="whats-new-title" style="font-family:Russo One,sans-serif;font-size:17px;color:#f5c518;letter-spacing:1.5px;margin-bottom:4px;text-align:center;">WHAT'S NEW</div>
     <div id="whats-new-version-line" style="font-size:11px;color:#8aa8d6;text-align:center;margin-bottom:14px;font-style:italic;"></div>
     <div id="whats-new-list" style="margin-bottom:12px;"></div>
@@ -41749,7 +41458,6 @@ function openSetlistRemoveSongMenu(setId){
   sheet.innerHTML =
     '<div class="setlist-remove-sticky-head-r886">' +
       '<button type="button" class="songs-sheet-x setlist-remove-x-r886" aria-label="Close remove song menu" onclick="closeSetlistRemoveSongMenu()">×</button>' +
-      '<div class="setlist-remove-star-r886">✨</div>' +
       '<div class="songs-sheet-title setlist-remove-title-r886">Remove song</div>' +
       '<div class="setlist-remove-sub-r886">Remove from ' + (s.name || 'this setlist') + ' only</div>' +
     '</div>' +
@@ -43789,7 +43497,6 @@ function rEd() {
   document.getElementById('eh').innerHTML =
     '<div class="setlist-edit-hero-r886 '+(reorderMode?'setlist-edit-hero-r887':'')+'">'+
       '<button type="button" class="setlist-edit-x-r886'+(_ootIsBandMode()?' oot-x':'')+'" onclick="'+(_ootIsBandMode()?'_ootSetlistEditorClose()':'clEd()')+'" aria-label="Close and return to setlists">×</button>'+
-      '<div class="setlist-edit-star-r886">✨</div>'+
       '<div class="setlist-edit-title-r886" style="background:'+_slPal.gradient+';-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;text-shadow:0 0 18px '+_slPal.glow+';">'+s.name+'</div>'+
       '<div class="setlist-edit-sub-r886">'+_ootSongCount(s.songs)+' songs'+durStr+'</div>'+
       (reorderMode && !_ootIsBandMode() ? '<button id="sl-save-order-icon" class="setlist-edit-save-r887" onclick="finishSetlistReorderAndReturn()" type="button" title="Save order" aria-label="Save order"><span class="setlist-save-check-r887" aria-hidden="true">✓</span><span class="sl-save-order-lbl">Save order</span></button>' : '<span class="setlist-edit-save-spacer-r886" aria-hidden="true"></span>')+

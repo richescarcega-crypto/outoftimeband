@@ -3,8 +3,9 @@
 // A bandleader starts a band, fills it as a practice band, books a gig with every field, a rehearsal with its notes
 // left empty, and puts a song on the rehearsal, all through the app's screens. Then, in dark and in light, he opens
 // Gig Details, Rehearsal Details, the song editor, the gig page from Home, Edit gig, Add event, the gig's ⋮ menu, the
-// Songs, Setlists and Mates ⋮ menus, Add to rehearsal, Suggest a song, a mate's phone & email and Home ⋮ → My
-// notifications. Across all of them:
+// Songs, Setlists and Mates ⋮ menus, Add to rehearsal, Suggest a song, a mate's phone & email, Home ⋮ → My notifications,
+// Display Mode and Arrange Tabs, and the confirmation before deleting the gig (never answered: the next sheet reloads
+// the app, so the gig stays). Across all of them:
 //   - every field label is drawn in one colour, every sheet title in one colour (SH1);
 //   - no text in any open sheet reads under WCAG AA, measured against the pixels behind it (SH1);
 //   - no ✨ badge on any sheet, no title sitting on a button; an empty field reads "Not set"; the song editor's header Save, ⋮ and × don't overlap
@@ -36,7 +37,7 @@ const CTX = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMob
 
 // The roles, as the sheet system names them (css/oot-sheets.css sections 2 and 5).
 const LABELS = '.r366-gig-label, .r366-gig-kicker, #si-edit-label, .si-flabel, #oot-show .sv-grid span, #oot-show .sv-sec > span, .sd-fact > span, .onb-label, .sp-dest-label';
-const TITLES = '.ov.on .mot, .oot-action-sheet .songs-sheet-title, .oot-sheet-card > div:first-child > .onb-brand, #oot-show .sv-band';
+const TITLES = '.ov.on .mot, #app-confirm-title, .oot-action-sheet .songs-sheet-title, .oot-sheet-card > div:first-child > .onb-brand, #oot-show .sv-band';
 
 function dayFromToday(n) {
   const t = new Date(), d = new Date(t.getFullYear(), t.getMonth(), t.getDate() + n);
@@ -140,6 +141,14 @@ test('SH1 every sheet: one field-label colour, one title colour, and every text 
     ['setlists-menu', '#setlists-action-sheet', async (p) => { await J.openTab(p, 'sets', '#setlists-menu-btn'); await p.click('#setlists-menu-btn'); await p.waitForSelector('#setlists-action-sheet .songs-sheet-btn'); }],
     ['band-menu', '#band-roster-action-sheet', async (p) => { await J.openTab(p, 'band', '#band-roster-menu-btn'); await p.click('#band-roster-menu-btn'); await p.waitForSelector('#band-roster-action-sheet .songs-sheet-btn'); }],
     ['my-notifications', '#oot-prefs .oot-sheet-card', async (p) => { await J.openTab(p, 'home', '#home-menu-btn'); await p.click('#home-menu-btn'); await (await homeMenuItem(p, 'My notifications')).click(); await p.waitForSelector('#oot-prefs .np-row'); }],
+    // The original app's own pop-ups (phase 3): Home ⋮ entries, and the named confirmation before deleting a gig.
+    ...[['display-mode', 'Display Mode'], ['reorder', 'Arrange Tabs']].map(([id, label]) => [id, '#' + id + '-modal > .mo', async (p) => {
+      await J.openTab(p, 'home', '#home-menu-btn'); await p.click('#home-menu-btn'); await (await homeMenuItem(p, label)).click(); await p.waitForSelector('#' + id + '-modal.on');
+    }]),
+    ['confirm-delete', '#app-confirm-card', async (p) => {
+      await openDay(p, G, 'Harbor Lights Night'); await p.click('#gig-detail-modal.on #r366-gig-menu-wrap .oot-detail-kebab');
+      await p.locator('#detail-action-sheet .songs-sheet-btn', { hasText: 'Delete gig' }).first().click(); await p.waitForSelector('#app-confirm-ok', { state: 'visible' });
+    }],
   ];
   const errors = [];
   for (const mode of ['dark', 'light']) {

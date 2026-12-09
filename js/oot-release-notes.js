@@ -18,7 +18,7 @@
 
   var RELEASES = [
     { date: 'unreleased', notes: [
-      'Gig Details, Rehearsal Details, Song details, the gig page, Edit gig, Add event and ⋮ menus have one calmer look: a lighter blue sheet, headings in one colour, your details in white, one gold button for the main thing to do. Empty details say Not set, and it is all easier to read in light mode.',
+      'Pop-ups and ⋮ menus have one calmer look: a lighter blue sheet, every heading in one colour, your details in white, and one gold button for the main thing to do. Empty details say Not set, and all of it is easier to read in light mode.',
       'Home: the logo and band photo are larger. The Next rehearsal / Next gig boxes are slimmer and reach almost to the screen edges, with only a thin line of blue around them, and when an announcement is posted more of the photo still shows.',
       'Bandleaders: Change logo and Change band photo are now in the Home ⋮ menu, so nothing covers your logo or photo. A new band\'s empty Home says Add your logo and Add a band photo; tap either to start.',
       'New lesson in Help & tutorials: Adding photos and images. Your logo, band photo, your own profile photo and flyer photos, and who can change each.',
