@@ -1802,13 +1802,6 @@ body.light .oot-expand-pill-icon.contact-photo img{box-shadow:0 6px 14px rgba(20
   border-bottom:1px solid rgba(245,197,24,.20) !important;
   margin-bottom:10px !important;
 }
-.songs-sheet-title{
-  color:#f5c518 !important;
-  text-shadow:0 0 12px rgba(245,197,24,.18) !important;
-}
-.songs-sheet-sub{
-  color:#b8c9e8 !important;
-}
 .songs-sheet-x{
   position:absolute;
   top:14px;
@@ -1827,11 +1820,6 @@ body.light .oot-expand-pill-icon.contact-photo img{box-shadow:0 6px 14px rgba(20
   cursor:pointer;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.08), 0 0 12px rgba(0,0,0,.22);
 }
-.songs-sheet-x:hover{
-  border-color:rgba(245,197,24,.48);
-  color:#f5c518;
-  background:rgba(245,197,24,.08);
-}
 .songs-sheet-btn{
   border:1px solid rgba(74,158,255,.32) !important;
   background:
@@ -1842,12 +1830,6 @@ body.light .oot-expand-pill-icon.contact-photo img{box-shadow:0 6px 14px rgba(20
   margin:8px 0 !important;
   color:#f1f6ff !important;
   box-shadow:0 8px 18px rgba(0,0,0,.20), inset 0 1px 0 rgba(255,255,255,.04) !important;
-}
-.songs-sheet-btn:hover{
-  border-color:rgba(245,197,24,.46) !important;
-  background:
-    radial-gradient(circle at 92% 18%, rgba(245,197,24,.12), transparent 35%),
-    linear-gradient(135deg, rgba(13,39,88,.96) 0%, rgba(6,19,44,.98) 100%) !important;
 }
 .songs-sheet-btn-icon{
   color:#f5c518 !important;
@@ -1894,16 +1876,6 @@ body.light .oot-expand-pill-icon.contact-photo img{box-shadow:0 6px 14px rgba(20
 }
 
 /* r100 Songs drawer app-consistent colors */
-#songs-action-sheet{
-  background:
-    radial-gradient(circle at 88% 4%, rgba(74,158,255,.22), transparent 34%),
-    linear-gradient(180deg, rgba(7,26,62,.99) 0%, rgba(4,13,31,.99) 100%) !important;
-}
-.songs-sheet-btn{
-  border-color:rgba(74,158,255,.34) !important;
-  background:
-    linear-gradient(135deg, rgba(9,30,70,.94) 0%, rgba(5,17,40,.98) 100%) !important;
-}
 .songs-sheet-btn-label{
   color:#cfe3ff !important;
   font-family:Russo One,sans-serif !important;
@@ -1911,22 +1883,12 @@ body.light .oot-expand-pill-icon.contact-photo img{box-shadow:0 6px 14px rgba(20
   letter-spacing:1.2px !important;
   font-weight:500 !important;
 }
-.songs-sheet-btn-sub{
-  color:#87a9df !important;
-}
 .songs-sheet-btn-icon{
   color:#4a9eff !important;
   background:
     radial-gradient(circle at 35% 28%, rgba(255,255,255,.10), rgba(8,20,52,.82)) !important;
   border:1px solid rgba(74,158,255,.42) !important;
   box-shadow:0 0 0 1px rgba(245,197,24,.08), inset 0 1px 0 rgba(255,255,255,.05) !important;
-}
-.songs-sheet-btn:hover .songs-sheet-btn-icon{
-  color:#f5c518 !important;
-  border-color:rgba(245,197,24,.44) !important;
-}
-.songs-sheet-btn:hover .songs-sheet-btn-label{
-  color:#ffffff !important;
 }
 
 
@@ -13432,33 +13394,6 @@ body.light #band-image-modal .band-image-modal-x{
   -webkit-overflow-scrolling:touch !important;
   overscroll-behavior:contain !important;
 }
-.oot-action-sheet::before,
-#songs-action-sheet::before,
-#setlists-action-sheet::before,
-#band-roster-action-sheet::before,
-#pay-action-sheet::before,
-#calendar-events-filter-sheet::before,
-#setlist-expanded-action-sheet::before,
-#setlist-remove-song-sheet::before{
-  content:"✨" !important;
-  position:absolute !important;
-  top:14px !important;
-  left:50% !important;
-  transform:translateX(-50%) !important;
-  width:46px !important;
-  height:46px !important;
-  border-radius:50% !important;
-  display:flex !important;
-  align-items:center !important;
-  justify-content:center !important;
-  background:rgba(74,158,255,.16) !important;
-  box-shadow:0 0 24px rgba(74,158,255,.25),inset 0 1px 0 rgba(255,255,255,.06) !important;
-  color:#ffffff !important;
-  font-size:24px !important;
-  line-height:1 !important;
-  pointer-events:none !important;
-  z-index:2 !important;
-}
 .oot-action-sheet .songs-sheet-head,
 #songs-action-sheet .songs-sheet-head,
 #setlists-action-sheet .songs-sheet-head,
@@ -13551,19 +13486,6 @@ body.light #band-image-modal .band-image-modal-x{
   font-size:18px !important;
   z-index:5 !important;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 0 12px rgba(245,197,24,.14) !important;
-}
-.oot-action-sheet .songs-sheet-btn,
-#songs-action-sheet .songs-sheet-btn,
-#setlists-action-sheet .songs-sheet-btn,
-#band-roster-action-sheet .songs-sheet-btn,
-#pay-action-sheet .songs-sheet-btn,
-#calendar-events-filter-sheet .songs-sheet-btn,
-#setlist-expanded-action-sheet .songs-sheet-btn,
-#setlist-remove-song-sheet .songs-sheet-btn{
-  border-color:rgba(74,158,255,.26) !important;
-  background:
-    radial-gradient(circle at 92% 18%,rgba(74,158,255,.10),transparent 34%),
-    linear-gradient(135deg,rgba(9,28,63,.82),rgba(5,16,35,.90)) !important;
 }
 
 /* Unified share chooser: same header language and centered X. */
@@ -16497,26 +16419,6 @@ body.light #sc-sets .setlist-back-pill-r888{
   -webkit-overflow-scrolling:touch !important;
   overscroll-behavior:contain !important;
 }
-#calendar-events-action-sheet::before{
-  content:"✨" !important;
-  position:absolute !important;
-  top:14px !important;
-  left:50% !important;
-  transform:translateX(-50%) !important;
-  width:46px !important;
-  height:46px !important;
-  border-radius:50% !important;
-  display:flex !important;
-  align-items:center !important;
-  justify-content:center !important;
-  background:rgba(74,158,255,.16) !important;
-  box-shadow:0 0 24px rgba(74,158,255,.25),inset 0 1px 0 rgba(255,255,255,.06) !important;
-  color:#fff !important;
-  font-size:24px !important;
-  line-height:1 !important;
-  pointer-events:none !important;
-  z-index:2 !important;
-}
 #calendar-events-action-sheet .songs-sheet-head{
   position:absolute !important;
   top:0 !important;
@@ -16587,26 +16489,6 @@ body.light #sc-sets .setlist-back-pill-r888{
   background:radial-gradient(circle at 50% 16px,rgba(74,158,255,.18),transparent 88px),linear-gradient(180deg,rgba(8,24,56,.99) 0%,rgba(5,14,32,.99) 100%) !important;
   border:1px solid rgba(245,197,24,.48) !important;
   box-shadow:0 22px 54px rgba(0,0,0,.62),0 0 28px rgba(245,197,24,.10),0 0 24px rgba(74,158,255,.13),inset 0 1px 0 rgba(255,255,255,.07) !important;
-}
-#calendar-events-filter-sheet.cal-filter-dot-sheet::before{
-  content:"✨" !important;
-  position:absolute !important;
-  top:14px !important;
-  left:50% !important;
-  transform:translateX(-50%) !important;
-  width:46px !important;
-  height:46px !important;
-  border-radius:50% !important;
-  display:flex !important;
-  align-items:center !important;
-  justify-content:center !important;
-  background:rgba(74,158,255,.16) !important;
-  box-shadow:0 0 24px rgba(74,158,255,.25),inset 0 1px 0 rgba(255,255,255,.06) !important;
-  color:#fff !important;
-  font-size:24px !important;
-  line-height:1 !important;
-  pointer-events:none !important;
-  z-index:2 !important;
 }
 #calendar-events-filter-sheet.cal-filter-dot-sheet > .songs-sheet-head.cal-filter-head-r898{
   position:absolute !important;
@@ -18548,14 +18430,12 @@ body.light .song-card-artist{color:#7a5600 !important;}
 body.light #chat-hero .oot-hero-title,body.light #pay-hero .oot-hero-title{color:#14213d !important;text-shadow:none !important;}
 body.light #chat-hero .oot-hero-sub,body.light #pay-hero .oot-hero-sub{color:#7a5600 !important;}
 body.light #chat-hero .oot-hero-count,body.light #pay-hero .oot-hero-count{color:#1a4f9a !important;}
-body.light .songs-sheet-title{color:#7a5600 !important;text-shadow:none !important;}
 body.light .setlist-expanded-num{color:#7a5600 !important;}
 body.light #tabs .tb.on{color:#7a5600 !important;}
 body.light #r366-gig-map{color:#1a4f9a !important;border-color:#1a4f9a !important;}
 /* Round 2: rules that lost to more specific older ones, and inline-coloured labels. */
 body.light .chat-thread-time{color:#56657f !important;}
 body.light .pay-empty{color:#3b4a66 !important;}
-body.light #songs-action-sheet .songs-sheet-title,body.light #setlist-expanded-action-sheet .songs-sheet-title,body.light .oot-action-sheet .songs-sheet-title{color:#7a5600 !important;-webkit-text-fill-color:#7a5600 !important;text-shadow:none !important;}
 body.light #sc-cal #calendar-hero #cal-next-gig-venue{color:#14213d !important;-webkit-text-fill-color:#14213d !important;}
 body.light #sc-cal #calendar-hero #cal-next-gig-time{color:#5a4100 !important;-webkit-text-fill-color:#5a4100 !important;}
 #sc-cal #calendar-hero #cal-next-gig-day{color:#1a1200 !important;-webkit-text-fill-color:#1a1200 !important;text-shadow:none !important;}
@@ -21786,7 +21666,7 @@ function toggleBandImageShareMenu(ev){
   sheet.innerHTML =
     '<div class="songs-sheet-head">' +
       '<button type="button" class="songs-sheet-x" aria-label="Close" onclick="closeBandImageShareMenu();event.stopPropagation()">×</button>' +
-      '<div class="songs-sheet-title">BAND IMAGE OPTIONS</div>' +
+      '<div class="songs-sheet-title">Band image options</div>' +
     '</div>';
 
   sheet.appendChild(btn('Share', 'Send or post the selected band image', '↗', _lightboxShare));
@@ -37237,7 +37117,7 @@ function toggleMemberLightboxMenu(ev){
   sheet.innerHTML =
     '<div class="songs-sheet-head">' +
       '<button type="button" class="songs-sheet-x" aria-label="Close" onclick="closeMemberLightboxMenu();event.stopPropagation()">×</button>' +
-      '<div class="songs-sheet-title">IMAGE OPTIONS</div>' +
+      '<div class="songs-sheet-title">Image options</div>' +
     '</div>';
 
   sheet.appendChild(btn('Share', 'Send the current image', '↗', _lightboxShare));
@@ -41602,7 +41482,7 @@ function openCalendarEventsFilterDrawer(){
     head.className = 'songs-sheet-head cal-filter-head-r898';
     head.innerHTML =
       '<button type="button" class="songs-sheet-x" aria-label="Close filters">×</button>'+
-      '<div class="songs-sheet-title">FILTER EVENTS</div>'+
+      '<div class="songs-sheet-title">Filter events</div>'+
       '<div class="songs-sheet-sub">'+_calendarEventsMenuFilterSummary()+'</div>';
     head.querySelector('button').onclick = function(e){ e.stopPropagation(); closeCalendarEventsFilterDrawer(); };
     sheet.appendChild(head);
@@ -41720,7 +41600,7 @@ function toggleCalendarEventsMenu(ev){
       '<div class="songs-sheet-head">' +
         '<img src="Logo.png?v=r142" class="songs-sheet-logo" alt="Out of Time">' +
         '<div style="flex:1;min-width:0;">' +
-          '<div class="songs-sheet-title">ALL EVENTS OPTIONS</div>' +
+          '<div class="songs-sheet-title">All events options</div>' +
           '<div class="songs-sheet-sub">' + _calendarEventsMenuFilterSummary() + '</div>' +
         '</div>' +
       '</div>';
@@ -41770,7 +41650,7 @@ function togglePayMenu(ev){
     '<div class="songs-sheet-head">' +
       '<img src="Logo.png?v=r142" class="songs-sheet-logo" alt="Out of Time">' +
       '<div style="flex:1;min-width:0;">' +
-        '<div class="songs-sheet-title">PAY OPTIONS</div>' +
+        '<div class="songs-sheet-title">Pay options</div>' +
         '<div class="songs-sheet-sub">Share or export gig payout information</div>' +
       '</div>' +
     '</div>';
@@ -41823,7 +41703,7 @@ function toggleSetlistsMenu(ev){
     '<div class="songs-sheet-head">' +
       '<img src="Logo.png?v=r142" class="songs-sheet-logo" alt="Out of Time">' +
       '<div style="flex:1;min-width:0;">' +
-        '<div class="songs-sheet-title">SETLIST OPTIONS</div>' +
+        '<div class="songs-sheet-title">Setlist options</div>' +
         '<div class="songs-sheet-sub">Create, manage, or share setlists</div>' +
       '</div>' +
     '</div>';
@@ -41870,7 +41750,7 @@ function openSetlistRemoveSongMenu(setId){
     '<div class="setlist-remove-sticky-head-r886">' +
       '<button type="button" class="songs-sheet-x setlist-remove-x-r886" aria-label="Close remove song menu" onclick="closeSetlistRemoveSongMenu()">×</button>' +
       '<div class="setlist-remove-star-r886">✨</div>' +
-      '<div class="songs-sheet-title setlist-remove-title-r886">REMOVE SONG</div>' +
+      '<div class="songs-sheet-title setlist-remove-title-r886">Remove song</div>' +
       '<div class="setlist-remove-sub-r886">Remove from ' + (s.name || 'this setlist') + ' only</div>' +
     '</div>' +
     '<div id="setlist-remove-song-options-r886" class="setlist-remove-options-r886"></div>';
@@ -41969,7 +41849,7 @@ function toggleExpandedSetlistMenu(ev, setId, opts){
     '<div class="songs-sheet-head">' +
       '<img src="Logo.png?v=r142" class="songs-sheet-logo" alt="Out of Time">' +
       '<div style="flex:1;min-width:0;">' +
-        '<div class="songs-sheet-title">SETLIST ACTIONS</div>' +
+        '<div class="songs-sheet-title">Setlist actions</div>' +
         '<div class="songs-sheet-sub">' + (s.name || 'Setlist') + '</div>' +
       '</div>' +
     '</div>';
@@ -42125,7 +42005,7 @@ function toggleSetlistEditMenu(ev){
     '<div class="songs-sheet-head">' +
       '<img src="Logo.png?v=r142" class="songs-sheet-logo" alt="Out of Time">' +
       '<div style="flex:1;min-width:0;">' +
-        '<div class="songs-sheet-title">SETLIST EDIT ACTIONS</div>' +
+        '<div class="songs-sheet-title">Setlist edit actions</div>' +
         '<div class="songs-sheet-sub">' + (s.name || 'Setlist') + '</div>' +
       '</div>' +
     '</div>';
@@ -42256,7 +42136,7 @@ function toggleSongsMenu(ev){
     '<div class="songs-sheet-head">' +
       '<img src="Logo.png?v=r142" class="songs-sheet-logo" alt="Out of Time">' +
       '<div style="flex:1;min-width:0;">' +
-        '<div class="songs-sheet-title">SONG OPTIONS</div>' +
+        '<div class="songs-sheet-title">Song options</div>' +
         '<div class="songs-sheet-sub">' + (pendingSuggestionVotes > 0 ? pendingVoteText : 'Add, import, suggest, vote, delete, or share songs') + '</div>' +
       '</div>' +
     '</div>';
@@ -46375,7 +46255,7 @@ function toggleBandRosterMenu(ev){
     '<div class="songs-sheet-head">' +
       '<img src="Logo.png?v=r142" class="songs-sheet-logo" alt="Out of Time">' +
       '<div style="flex:1;min-width:0;">' +
-        '<div class="songs-sheet-title">BAND OPTIONS</div>' +
+        '<div class="songs-sheet-title">Band options</div>' +
         '<div class="songs-sheet-sub">Add members, send invites, or manage roster tools</div>' +
       '</div>' +
     '</div>';

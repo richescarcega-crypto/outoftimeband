@@ -1376,4 +1376,5 @@ Rich (Dec 9) wants people to pick a colour scheme they like, in the band app as 
 ## 42. One look for every pop-up: Stage Blue (2026-12-09)
 Rich picked **A, Stage Blue** from the [sheet mockups](submenu-looks/README.md) (SHEET-CONSISTENCY, SHEET-LIGHT-CONTRAST). Work branch only; it ships with the next publish Rich approves.
 - **Phase 1 (built):** the shared sheet system in `css/oot-sheets.css`, and the six sheets bandmates use most: Gig Details, Rehearsal Details, the song editor, the gig page from Home, Edit gig and Add event. One title colour, one label colour, one value style, *Not set* for empty details, one gold primary button, and AA contrast in dark and light (SH1/SH2).
-- **Next:** the module sheets and ⋮ menus (phase 2), then the original app's one-off pop-ups and the full-screen pages (phase 3). The lesson videos show the old look and are re-recorded afterwards (SHEET-RERECORD).
+- **Phase 2 (built):** the module sheets (Suggest a song, Add to rehearsal, a member's contact card, the share and picker sheets) and every ⋮ menu, with sentence-case menu titles.
+- **Next:** the original app's one-off pop-ups and the full-screen pages (phase 3). The lesson videos show the old look and are re-recorded afterwards (SHEET-RERECORD).

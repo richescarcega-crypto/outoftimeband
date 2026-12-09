@@ -2,10 +2,12 @@
 // Dec 9: "the headings of the fields should be the same color across, the titles should be a certain color").
 // A bandleader starts a band, fills it as a practice band, books a gig with every field, a rehearsal with its notes
 // left empty, and puts a song on the rehearsal, all through the app's screens. Then, in dark and in light, he opens
-// Gig Details, Rehearsal Details, the song editor, the gig page from Home, Edit gig and Add event. Across all of them:
+// Gig Details, Rehearsal Details, the song editor, the gig page from Home, Edit gig, Add event, the gig's ⋮ menu, the
+// Songs, Setlists and Mates ⋮ menus, Add to rehearsal, Suggest a song, a mate's phone & email and Home ⋮ → My
+// notifications. Across all of them:
 //   - every field label is drawn in one colour, every sheet title in one colour (SH1);
 //   - no text in any open sheet reads under WCAG AA, measured against the pixels behind it (SH1);
-//   - no ✨ badge on any sheet; an empty field reads "Not set"; the song editor's header Save, ⋮ and × don't overlap
+//   - no ✨ badge on any sheet, no title sitting on a button; an empty field reads "Not set"; the song editor's header Save, ⋮ and × don't overlap
 //     each other or the title (SH2).
 //
 // Shortcuts a customer can't take: accounts are made in the emulator; `samples=1` stands for the staging build's flag
@@ -65,7 +67,12 @@ async function roles(page, sel) {
     // The ✨ badge: a ::before / ::after on the sheet, its card or its header that draws something.
     const badges = [root, ...root.querySelectorAll('.mo, .moh, .mot, .oot-sheet-card, .songs-sheet-head')].flatMap((el) => ['::before', '::after'].map((pe) => {
       const c = getComputedStyle(el, pe); return c.display !== 'none' && /✨/.test(c.content || '') ? (el.id || el.className) + pe : null; })).filter(Boolean);
-    return { labels: pick(LABELS), titles: pick(TITLES), badges, sparkles: /✨/.test(root.innerText) };
+    // The title must not sit on a button (the old ⋮ menus placed it 64 px down, over the first row).
+    const box = (el) => el.getBoundingClientRect();
+    const hit = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+    const covered = [...root.querySelectorAll(TITLES), ...(root.matches(TITLES) ? [root] : [])].filter(shown).flatMap((t) => [...root.querySelectorAll('button')].filter(shown)
+      .filter((b) => !b.contains(t) && !t.contains(b) && hit(box(t), box(b))).map((b) => t.textContent.trim().slice(0, 20) + ' on ' + b.textContent.trim().slice(0, 20)));
+    return { labels: pick(LABELS), titles: pick(TITLES), badges, covered, sparkles: /✨/.test(root.innerText) };
   }, { sel, LABELS, TITLES });
 }
 
@@ -121,6 +128,18 @@ test('SH1 every sheet: one field-label colour, one title colour, and every text 
       if (!(await p.locator('#evm.on').count())) await p.locator('#cal-drawer .cal-drawer-add-btn').first().click();
       await p.waitForSelector('#evm.on');
     }],
+    ['gig-menu', '#detail-action-sheet', async (p) => { await openDay(p, G, 'Harbor Lights Night'); await p.click('#gig-detail-modal.on #r366-gig-menu-wrap .oot-detail-kebab'); await p.waitForSelector('#detail-action-sheet .songs-sheet-btn'); }],
+    ['songs-menu', '#songs-action-sheet', async (p) => { await J.openTab(p, 'songs', '#songs-menu-btn'); await p.click('#songs-menu-btn'); await p.waitForSelector('#songs-action-sheet .songs-sheet-btn'); }],
+    ['add-to-rehearsal', '#oot-song-pick', async (p) => { await openSong(p, 'Valerie'); await p.click('#song-info-modal .sd-add-reh'); await p.waitForSelector('#oot-song-pick .sp-add'); }],
+    ['suggest-song', '#oot-sugg', async (p) => { await J.openTab(p, 'songs', '#songs-menu-btn'); await p.click('#songs-menu-btn'); await p.locator('.songs-sheet-btn', { hasText: 'Suggest a song' }).first().click(); await p.waitForSelector('#oot-sugg .sg-card[data-view="form"]'); }],
+    ['member-contact', '#oot-mbr-contact', async (p) => {
+      await J.openTab(p, 'band', '#band-roster-menu-btn');
+      await p.locator('#ml [data-mid]', { hasText: 'Sample Jordan' }).first().locator('.oot-pop-kebab').tap();
+      await p.click('.cal-ev-menu .mbr-contact'); await p.waitForSelector('#oot-mbr-contact .mc-ph');
+    }],
+    ['setlists-menu', '#setlists-action-sheet', async (p) => { await J.openTab(p, 'sets', '#setlists-menu-btn'); await p.click('#setlists-menu-btn'); await p.waitForSelector('#setlists-action-sheet .songs-sheet-btn'); }],
+    ['band-menu', '#band-roster-action-sheet', async (p) => { await J.openTab(p, 'band', '#band-roster-menu-btn'); await p.click('#band-roster-menu-btn'); await p.waitForSelector('#band-roster-action-sheet .songs-sheet-btn'); }],
+    ['my-notifications', '#oot-prefs .oot-sheet-card', async (p) => { await J.openTab(p, 'home', '#home-menu-btn'); await p.click('#home-menu-btn'); await (await homeMenuItem(p, 'My notifications')).click(); await p.waitForSelector('#oot-prefs .np-row'); }],
   ];
   const errors = [];
   for (const mode of ['dark', 'light']) {
@@ -179,6 +198,7 @@ test('SH2 no ✨ badges, empty fields read "Not set", and the song editor header
   for (const mode of ['dark', 'light']) {
     const S = seen[mode]; assert.ok(S && S['gig-details'], 'SH1 ran');
     for (const [k, r] of Object.entries(S)) assert.deepEqual(r.badges, [], `${mode}/${k}: no ✨ badge`);
+    for (const [k, r] of Object.entries(S)) assert.deepEqual(r.covered, [], `${mode}/${k}: the title sits on no button`);
     // The rehearsal was saved with no notes: its Notes read "Not set", not a lone dash.
     assert.ok(S['rehearsal-details'].empties.includes('Not set'), mode + ': empty rehearsal notes read Not set ' + JSON.stringify(S['rehearsal-details'].empties));
     for (const [k, r] of Object.entries(S)) assert.ok(!r.items.some((i) => /^[—–]$/.test(i.text)), `${mode}/${k}: no lone dash for an empty value`);
