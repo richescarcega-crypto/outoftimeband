@@ -3219,3 +3219,22 @@ Song details and setlists (Rich tried them on the live app on his Galaxy). Fixed
 - [x] **PROFILE-PHOTO-R968-PENDING** A musician from the original app who joined before the leader reran the copy would have seen the prompt, and a photo they added then would have kept their original-app picture from arriving (the copy never replaces a photo someone set). *Who'd notice:* Jim, Rachel and the other r968 members, losing the pictures Rich made for them. *Fixed (2026-12-09):* the prompt stays hidden while the band still has any original-app musician waiting to be linked (a stand-in with an r968 number that isn't removed). Once everyone is linked, the prompt shows only to someone still without a photo. *Proof:* unit test PPU5; PP1 and the MIG browser tests still pass (9 pass, 1 skipped). Not yet tested in a browser: the case where a stand-in is waiting while a new member opens Mates.
 - [ ] **PROFILE-PHOTO-OTHER-BANDS** A musician in several bands sets a profile photo per band (ROADMAP: "Reuse my profile… Portrait: uploaded per band"), and the card asks in each band. *Fix (if wanted):* the card offers "Use my photo from <other band>". *Proof:* a multiband browser test.
 - [ ] **CAL-LIGHT-MARKS** *(B)* Light theme, Calendar → Month: the day tiles stay dark navy, but the event marks are drawn in the light-mode palette (`js/oot-event-types.js` `light` colours), which is meant for light backgrounds. Measured at 412 px: the rehearsal mark is 2.73:1 (icons need 3:1), and the unavailable day's red date is 4.01:1 (text needs 4.5:1). The gig mark (3.49) and personal mark (3.40) only just pass. *Who gets stuck:* a musician using light mode in daylight, who can barely see which days have rehearsals. *Fix:* either light tiles in light mode (all four concepts in [calendar-looks/](calendar-looks/README.md) do this), or keep the dark-palette mark colours on the dark tiles. *Proof:* `calendar-looks/contrast-cal.mjs` reading every mark and date in light mode at 3:1 / 4.5:1 or better, run from `calendar-looks/shots.mjs` (found Dec 9 while making the calendar-looks mockups).
+- [ ] **SHEET-CONSISTENCY** *(B)* (Rich, Dec 9: "a lot of inconsistency in presentation, use of color… my eyes don't know where to be drawn") The pop-up sheets have no shared look. There are 75 of them in four families (18 legacy modals, 30 module sheets, 13 ⋮ menus, 14 full-screen pages). Measured over ten sheets at 390 px:
+  - field labels in 6 colours (12 in light mode)
+  - values in 6 colours and three weights
+  - 2 title colours
+  - 4 primary-button and 7 secondary-button styles
+  - 23 ✨ badges
+  - empty fields shown as a bare "—"
+
+  *Who gets stuck:* every bandmate reading a gig or rehearsal, who can't tell where to look. *Fix:* one token-driven sheet system, mocked up in three directions in [submenu-looks/](submenu-looks/README.md). The recommendation is A, Stage Blue: a lighter blue sheet, gold only for the title and the one primary button, one label colour, one value style, empty fields shown as *Not set*, and three button tiers. Rich picks a direction first; the effort is about 3–5 days. *Proof:* `submenu-looks/contrast-sheet.mjs`, run from `submenu-looks/shots.mjs`, passes WCAG AA for every text in dark and light, plus a browser test that opens each sheet family and checks that every field label has one computed colour.
+- [ ] **SHEET-LIGHT-CONTRAST** *(B)* Light theme, today's sheets: 32 texts across ten sheets are under WCAG AA. Measured at 390 px by `submenu-looks/contrast-sheet.mjs`:
+  - Edit Gig field labels: 1.20–1.45:1 (dark-blue labels on dark-blue field cards)
+  - the rehearsal's "Download again" link: 1.24:1
+  - the song editor's BAND/MINE toggle: 1.37:1
+  - the song editor's labels: 2.32:1
+  - "GIG OPTIONS": 2.75:1
+  - Add to rehearsal muted text: 2.43:1
+  - placeholders: 3.37:1
+
+  In dark, the song editor's "Visible to everyone in the band" hint is 3.51:1. *Who gets stuck:* a musician using light mode who is editing a gig, and who can't read which box is which. *Fix:* SHEET-CONSISTENCY fixes these with it. If that waits, give the edit-gig field cards and the listed texts the light palette. *Proof:* `submenu-looks/shots.mjs` with `MODES=light` reports 0 texts under AA for today's look (found Dec 9 while making the submenu-looks mockups).
