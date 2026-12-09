@@ -119,7 +119,7 @@ test('PP1 a profile photo prompt once per musician (Not now sticks, gone once th
   await rp.waitForSelector(PROMPT);
   await rp.click(PROMPT + ' .oot-pphoto-add');
   await rp.waitForSelector('#oot-media[data-slot="portrait"]');
-  assert.match(await rp.innerText('#oot-media .onb-brand'), /^MY PROFILE PHOTO$/);
+  assert.match(await rp.innerText('#oot-media .onb-brand'), /^My profile photo$/);
   const input = await rp.evaluate(() => { const i = document.querySelector('#oot-media .med-file'); return { accept: i.getAttribute('accept'), capture: i.hasAttribute('capture') }; });   // read-only probe
   assert.deepEqual(input, { accept: 'image/*', capture: false }, 'any picture on the phone: gallery or camera, the phone offers both');
   assert.match(await rp.innerText('#oot-media .med-pick'), /Recent photos and albums, camera photos/);

@@ -176,7 +176,7 @@ test('GF1 Saturday → Sunday: book, setlist, flyer; the venue moves the show an
   assert.equal(await closeEditorDiscarding(page), true, 'an unsaved edit asks first: Discard changes');
   await page.waitForTimeout(600);
   assert.equal((await listDocs(testEnv, `bands/${bandId}/events`))[gigId].title, 'Harbor Night', 'Cancel keeps the original');
-  assert.equal(await page.innerText('#gd-title'), 'Gig Details', '× → back to the details it was opened from');
+  assert.equal(await page.innerText('#gd-title'), 'Gig details', '× → back to the details it was opened from');
   await page.locator('#gig-detail-modal.on [onclick="clM(\'gig-detail-modal\')"]').first().click();
   // Calendar header pill → the gig → ✎ Edit gig is there.
   await J.openTab(page, 'cal', '#cal-next-gig-widget');

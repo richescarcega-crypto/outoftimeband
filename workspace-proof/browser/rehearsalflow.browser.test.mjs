@@ -339,7 +339,7 @@ test('RF1 rehearsal coordination: propose two dates → yes / can\'t any / no an
   const cDark = await contrast(page, '#gig-detail-modal .oot-save-changes');
   assert.ok(cDark.ratio >= 4.5, 'Save changes, dark theme: ' + JSON.stringify(cDark));
   await phoneBack(page);   // editor → Details
-  assert.equal(await page.innerText('#gd-title'), 'Rehearsal Details');
+  assert.equal(await page.innerText('#gd-title'), 'Rehearsal details');
   // Back closes details in one press.
   await phoneBack(page);
   assert.equal(await page.locator('#gig-detail-modal.on').count(), 0, 'Back: details closed');

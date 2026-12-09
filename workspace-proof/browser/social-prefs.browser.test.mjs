@@ -162,7 +162,7 @@ test('NP1 a musician mutes routine chat and goes on stage in one band: chatter s
   await dana.page.click('#home-menu-btn');
   await dana.page.locator('button', { hasText: 'My notifications' }).click();
   await dana.page.waitForSelector('#oot-prefs .np-row');
-  assert.match(await dana.page.innerText('#oot-prefs'), /NOTIFICATIONS · ALPHA CREW\s+×\s+Just for you, in ALPHA Crew\. Your other bands keep their own settings\./);
+  assert.match(await dana.page.innerText('#oot-prefs'), /Notifications · ALPHA Crew\s+Just for you, in ALPHA Crew\. Your other bands keep their own settings\./);
   await dana.page.locator('#oot-prefs .np-row[data-cat="chatter"] .np-opt[data-v="mute"]').click();
   await dana.page.click('#oot-prefs .np-stage-on');
   await waitForToast(dana.page, (t) => t.text === 'On stage: routine alerts are silent for 3 hours');

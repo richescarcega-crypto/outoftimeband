@@ -81,7 +81,7 @@ test('TUT-Y Make and share a gig flyer: Pat makes one from the gig, changes its 
   await p.waitForSelector('#oot-flyer .fly-canvas');
   await R.settle();
   R.say(pat, 'start');
-  assert.match(flat(await p.innerText('#oot-flyer')), new RegExp('^FLYER ' + GIG + ' · \\w{3}, \\w{3} ' + day + ' × Not saved yet Use a design Made from the gig Use a photo Your photo \\+ the details Use a finished poster Kept exactly as it is'));
+  assert.match(flat(await p.innerText('#oot-flyer')), new RegExp('^Flyer ' + GIG + ' · \\w{3}, \\w{3} ' + day + ' Not saved yet Use a design Made from the gig Use a photo Your photo \\+ the details Use a finished poster Kept exactly as it is'));
   assert.equal(await p.getAttribute('#oot-flyer .fly-start[aria-pressed="true"]', 'data-start'), 'design', 'a new band starts from a design');
   await R.show(pat, p.locator('#oot-flyer .fly-starts'), 0.55);
   await R.show(pat, p.locator('#oot-flyer .fly-canvas'), 0.98);

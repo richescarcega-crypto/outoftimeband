@@ -164,7 +164,7 @@
       ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-labelledby', 'contact-modal-title');
       ov.innerHTML = '<div class="onb-card oot-sheet-card ct-card">' +
         '<div class="ct-top"><div class="onb-brand" id="contact-modal-title">Add contact</div>' +
-        '<button type="button" class="inv-close" aria-label="Close" onclick="clM(\'contact-modal\')">✕</button></div>' +
+        window._ootCloseHtml({ cls: 'inv-close', onclick: "clM('contact-modal')" }) + '</div>' +   // the one close (js/oot-close.js)
         '<label class="onb-label">Name<input class="onb-input" id="ct-name" maxlength="120" autocomplete="off"></label>' +
         '<div class="onb-label" id="ct-role-label">Role</div>' +
         '<div class="ct-chips" role="group" aria-labelledby="ct-role-label">' +
@@ -359,7 +359,7 @@
       var list = (win.contacts || []).slice().sort(function (a, b) { return String(a.name || '').localeCompare(String(b.name || '')); });
       var ov = $('oot-ct-pick'); if (ov) ov.remove();
       ov = doc.createElement('div'); ov.id = 'oot-ct-pick'; ov.className = 'oot-sheet-ov';
-      ov.innerHTML = '<div class="onb-card oot-sheet-card" role="dialog" aria-modal="true" aria-labelledby="oot-ct-pick-t"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" id="oot-ct-pick-t" style="flex:1;margin:0">Pick from Contacts</div><button type="button" class="inv-close ct-pick-close" aria-label="Close">✕</button></div>' +
+      ov.innerHTML = '<div class="onb-card oot-sheet-card" role="dialog" aria-modal="true" aria-labelledby="oot-ct-pick-t"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" id="oot-ct-pick-t" style="flex:1;margin:0">Pick from Contacts</div>' + window._ootCloseHtml({ cls: 'inv-close ct-pick-close' }) + '</div>' +
         (list.length ? list.map(function (c, i) {
           var sub = [c.role, c.org, c.ph || c.em].filter(Boolean).join(' · ');
           return '<button type="button" class="onb-secondary ct-pick-row" data-i="' + i + '">' + E(c.name || '') + (sub ? '<span>' + E(sub) + '</span>' : '') + '</button>';

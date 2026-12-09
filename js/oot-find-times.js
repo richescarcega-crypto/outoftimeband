@@ -44,7 +44,7 @@ function _ootFindMissingTimes(sl){
     var choose = rows.filter(function(r){ return !r.dur && r.opts; });
     var left = rows.filter(function(r){ return !r.dur && !r.opts; });
     var fromRec = got.filter(function(r){ return r.from === _OOT_FT_REC; }).length, online = got.length - fromRec;
-    ov.innerHTML = '<div class="onb-card oot-sheet-card ft-card" role="dialog" aria-label="Find missing times"><div style="display:flex;align-items:center;gap:8px"><div class="onb-brand" style="flex:1;margin:0">FIND MISSING TIMES</div>' + _ootCloseBtn('ft-close') + '</div>' +
+    ov.innerHTML = '<div class="onb-card oot-sheet-card ft-card" role="dialog" aria-label="Find missing times"><div style="display:flex;align-items:center;gap:8px"><div class="onb-brand" style="flex:1;margin:0">Find missing times</div>' + _ootCloseBtn('ft-close') + '</div>' +
       (state === 'busy' ? '<p class="onb-muted ft-sum" role="status">' + _ootE(msg) + '</p>'
         : '<p class="ft-sum" role="status"><b>Found ' + got.length + ' of ' + rows.length + '</b> from the songs\' recordings' + (online ? ' and online' : '') + (got.length ? ' and saved them.' : '.') +
             (choose.length ? ' ' + choose.length + ' ha' + (choose.length === 1 ? 's' : 've') + ' more than one version: tap the one you play.' : '') +

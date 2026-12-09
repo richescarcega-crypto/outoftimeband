@@ -113,7 +113,7 @@ test('CL1 cleanup: the rehearsal day card, Details and the editor; gigs alike; C
   // ── 2. Details: tap the card body ──
   await plain.locator('.cal-ev-below').click();
   await page.waitForSelector('#gig-detail-modal.on .r382-rh-hero');
-  assert.equal(await page.innerText('#gd-title'), 'Rehearsal Details');
+  assert.equal(await page.innerText('#gd-title'), 'Rehearsal details');
   assert.equal(await page.locator('#gig-detail-modal .r366-gig-kicker').count(), 0, 'Details: "Rehearsal" once');
   assert.equal(await page.locator('#gig-detail-modal .oot-edit-inline, #gig-detail-modal .oot-share-reh').count(), 0, 'no Edit or Share pills in Details');
   assert.deepEqual(lines(await page.innerText('#gig-detail-modal .oot-cal')).slice(0, 2), ['📅 Download calendar file', 'One-time copy. Future changes won\'t update automatically.']);
@@ -125,7 +125,7 @@ test('CL1 cleanup: the rehearsal day card, Details and the editor; gigs alike; C
   // ── 3. The editor (from Details): one Save changes; ⋮ holds only Delete; Save / × / Back → Details ──
   await page.locator('#detail-action-sheet .songs-sheet-btn', { hasText: 'Edit rehearsal' }).click();
   await page.waitForSelector('#gig-detail-modal.on .oot-save-changes');
-  assert.equal(await page.innerText('#gd-title'), 'Edit Rehearsal');
+  assert.equal(await page.innerText('#gd-title'), 'Edit rehearsal');
   assert.deepEqual(await page.$$eval('#gig-detail-modal #gd-body button', (bs) => bs.filter((b) => /save|delete|trash/i.test(b.className + ' ' + (b.getAttribute('aria-label') || '') + ' ' + b.textContent)).map((b) => b.textContent.trim())), ['Save changes'], 'one Save changes, no Delete beside it');
   await page.evaluate(() => { const b = document.querySelector('#gig-detail-modal .oot-save-changes'); b.scrollIntoView({ block: 'center' }); });
   await shot(page, 'c-editor-leader');
@@ -136,7 +136,7 @@ test('CL1 cleanup: the rehearsal day card, Details and the editor; gigs alike; C
   // Save changes → Details, showing the change.
   await page.fill('#rh-end', '9:30 PM').catch(async () => { await page.locator('#gig-detail-modal input[id$="end"], #gig-detail-modal input[aria-label*="End"]').first().fill('9:30 PM'); });
   await page.click('#gig-detail-modal .oot-save-changes');
-  await page.waitForFunction(() => document.getElementById('gd-title').textContent.trim() === 'Rehearsal Details', null, { timeout: 10000 });
+  await page.waitForFunction(() => document.getElementById('gd-title').textContent.trim() === 'Rehearsal details', null, { timeout: 10000 });
   await page.waitForFunction(() => /9:30 PM/.test(document.getElementById('gd-body').innerText), null, { timeout: 10000 });
   await notNow(page);   // "Tell the band?" (Not now)
   // × → Details.
@@ -150,13 +150,13 @@ test('CL1 cleanup: the rehearsal day card, Details and the editor; gigs alike; C
   assert.match(await page.innerText('#app-confirm'), /Discard changes\?/);
   assert.deepEqual([await page.innerText('#app-confirm-ok'), await page.innerText('#app-confirm-cancel')], ['DISCARD CHANGES', 'KEEP EDITING']);
   await page.click('#app-confirm-cancel');
-  assert.equal(await page.innerText('#gd-title'), 'Edit Rehearsal', 'Keep editing: still editing');
+  assert.equal(await page.innerText('#gd-title'), 'Edit rehearsal', 'Keep editing: still editing');
   assert.equal(await page.inputValue('#rh-loc'), 'Somewhere else (unsaved)', 'the edit is still there');
   await page.locator('#gig-detail-modal.on [onclick="clM(\'gig-detail-modal\')"]').first().click();
   await page.waitForSelector('#app-confirm', { state: 'visible' });
   await page.click('#app-confirm-ok');
-  await page.waitForFunction(() => document.getElementById('gd-title').textContent.trim() === 'Rehearsal Details', null, { timeout: 5000 }).catch(() => {});
-  assert.equal(await page.innerText('#gd-title'), 'Rehearsal Details', 'Discard changes → Details');
+  await page.waitForFunction(() => document.getElementById('gd-title').textContent.trim() === 'Rehearsal details', null, { timeout: 5000 }).catch(() => {});
+  assert.equal(await page.innerText('#gd-title'), 'Rehearsal details', 'Discard changes → Details');
   assert.ok(!/Somewhere else/.test(await page.innerText('#gd-body')), 'nothing was saved');
   // Unchanged: × returns at once (no question).
   await page.click('#gig-detail-modal #r366-gig-menu-wrap .oot-detail-kebab');
@@ -164,13 +164,13 @@ test('CL1 cleanup: the rehearsal day card, Details and the editor; gigs alike; C
   await page.waitForSelector('#gig-detail-modal.on .oot-save-changes');
   await page.locator('#gig-detail-modal.on [onclick="clM(\'gig-detail-modal\')"]').first().click();
   assert.equal(await page.locator('#app-confirm').isVisible(), false);
-  assert.equal(await page.innerText('#gd-title'), 'Rehearsal Details', '× → Details');
+  assert.equal(await page.innerText('#gd-title'), 'Rehearsal details', '× → Details');
   // Back → Details; Back again → the same drawer.
   await page.click('#gig-detail-modal #r366-gig-menu-wrap .oot-detail-kebab');
   await page.locator('#detail-action-sheet .songs-sheet-btn', { hasText: 'Edit rehearsal' }).click();
   await page.waitForSelector('#gig-detail-modal.on .oot-save-changes');
   await phoneBack(page);
-  assert.equal(await page.innerText('#gd-title'), 'Rehearsal Details', 'Back → Details');
+  assert.equal(await page.innerText('#gd-title'), 'Rehearsal details', 'Back → Details');
   await phoneBack(page);
   assert.equal((await screen(page)).modal, null);
   assert.ok((await screen(page)).drawer, 'Back from Details → the drawer');
