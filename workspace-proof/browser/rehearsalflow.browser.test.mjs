@@ -304,7 +304,7 @@ test('RF1 rehearsal coordination: propose two dates → yes / can\'t any / no an
   const danaCard = dana.page.locator('#cal-drawer .cal-event-detail-card', { hasText: 'Spring Set Run-through' }).first();
   await shareFromCard(dana.page, danaCard);
   await dana.page.waitForSelector('#oot-schedshare .ss-one');
-  assert.equal(await dana.page.innerText('#oot-schedshare .onb-brand'), 'SHARE REHEARSAL');
+  assert.equal(await dana.page.innerText('#oot-schedshare .onb-brand'), 'Share rehearsal');
   await shot(dana.page, 'rf1-o-share-rehearsal-preview');
   await dana.page.click('#oot-schedshare .ss-text');
   const sms = await lastShared(dana.page);

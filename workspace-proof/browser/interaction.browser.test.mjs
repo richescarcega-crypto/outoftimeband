@@ -342,7 +342,7 @@ test('IX1–IX3 interaction pass: ⋮ menus everywhere; Proposal Status → Edit
   await page.waitForSelector('#oot-schedshare .ss-one');
   const pv = { brand: await page.innerText('#oot-schedshare .onb-brand'), title: await page.innerText('#oot-schedshare .ss-one-title'), when: await page.innerText('#oot-schedshare .ss-one-when'), where: await page.innerText('#oot-schedshare .ss-one-where'),
     dest: await page.$$eval('#oot-schedshare .ss-dest button', (bs) => bs.map((b) => b.getAttribute('data-d'))), shared: await page.evaluate(() => window.__shared.length) };
-  assert.deepEqual(pv, { brand: 'SHARE REHEARSAL', title: 'Run-through', when: dayShort(R) + ' · 7:00–9:00 PM', where: 'The Garage', dest: ['chat', 'member', 'text', 'email', 'ics', 'icsdl'], shared: 0 }, 'name, date and time first; the phone\'s share menu not opened yet');
+  assert.deepEqual(pv, { brand: 'Share rehearsal', title: 'Run-through', when: dayShort(R) + ' · 7:00–9:00 PM', where: 'The Garage', dest: ['chat', 'member', 'text', 'email', 'ics', 'icsdl'], shared: 0 }, 'name, date and time first; the phone\'s share menu not opened yet');
   await shot(page, 'ix3-b-preview-from-drawer');
   // Text message: the format Rich approved on his Galaxy (the share menu opens only now).
   await page.tap('#oot-schedshare .ss-text');
