@@ -36,6 +36,31 @@
   function str(v) { return v == null ? '' : String(v); }
   // Apostrophes are dropped (not turned into spaces): "Ain't", "Aint" and "Ain’t" are the same word.
   function norm(s) { return str(s).toLowerCase().replace(/['’‘`]/g, '').replace(/\([^)]*\)|\[[^\]]*\]/g, ' ').replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').replace(/^the /, '').trim(); }
+  // BPM-SEARCH (Rich, Dec 8): a title saved from a YouTube video ("Since U Been Gone ( 4K | 60 Fps )"). The video's
+  // words are dropped before searching; the same rules as the lyrics helper's cleanTitle (staging/lyrics-worker/worker.mjs).
+  var JUNK_WORD = /^(official|officiel|oficial|video|videoclip|clip|music|lyric|lyrics|audio|hd|hq|4k|8k|uhd|\d{3,4}p|\d+|fps|visuali[sz]er|remaster|remastered|version|explicit|with|full|mv|in|high|quality|definition)$/;
+  var JUNK_STRONG = /\b(official|oficial|video|lyrics?|audio|hd|hq|4k|8k|uhd|fps|\d{3,4}p|visuali[sz]er|remaster(ed)?|mv|quality)\b/i;
+  function junk(s) {
+    s = str(s).trim();
+    if (/^(ft|feat|featuring)\b/i.test(s)) return true;
+    var words = s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+    return words.length > 0 && JUNK_STRONG.test(s) && words.every(function (w) { return JUNK_WORD.test(w); });
+  }
+  /** "Since U Been Gone ( 4K | 60 Fps )" -> "Since U Been Gone"; "Now - Remastered 2011" -> "Now"; "Artist - Song" -> "Song"
+   *  when the part before the dash is the artist; "Song ft. X" -> "Song". "(Live at …)" and song words stay. */
+  function cleanTitle(title, artist) {
+    var orig = str(title).replace(/\s+/g, ' ').trim(), t = orig;
+    if (artist) { var m = t.match(/^(.+?)\s+[-–—]\s+(.+)$/); if (m && norm(m[1]) && norm(m[1]) === norm(artist)) t = m[2]; }
+    for (var i = 0; i < 4; i++) {
+      var before = t;
+      t = t.replace(/\s*[([]([^)\]]*)[)\]]\s*/g, function (all, inner) { return junk(inner) ? ' ' : all; });
+      t = t.replace(/\s+(?:[-–—|]|\/\/)\s+([^-–—|]+)$/, function (all, tail) { return junk(tail) ? '' : all; });
+      t = t.replace(/\s+(?:ft\.?|feat\.?|featuring)\s+.+$/i, '');
+      t = t.replace(/\s+/g, ' ').trim();
+      if (t === before) break;
+    }
+    return t || orig;
+  }
   function secs(d) { var m = str(d).trim().match(/^(\d{1,3}):([0-5]\d)$/); return m ? (+m[1]) * 60 + (+m[2]) : 0; }
   function mmss(s) { s = Math.round(+s || 0); return s > 0 ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') : ''; }
   function isoDur(iso) { var m = str(iso).match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/); return m ? mmss((+(m[1] || 0)) * 3600 + (+(m[2] || 0)) * 60 + (+(m[3] || 0))) : ''; }
@@ -254,7 +279,7 @@
       return getJson(fetchFn, str(helper.url).replace(/\/+$/, '') + '/bpm?title=' + encodeURIComponent(title) + '&artist=' + encodeURIComponent(artist || ''), { headers: { Authorization: 'Bearer ' + tok } });
     }).then(function (j) {
       if (!j || j.source !== 'deezer') throw { why: 'nokey' };   // a helper from before /bpm answers with lyrics
-      if (j.found && Math.round(+j.bpm) > 0 && /^https:\/\/www\.deezer\.com\/track\/\d+$/.test(str(j.url))) return { state: 'found', bpm: Math.round(+j.bpm), url: j.url };
+      if (j.found && Math.round(+j.bpm) > 0 && /^https:\/\/www\.deezer\.com\/track\/\d+$/.test(str(j.url))) return { state: 'found', bpm: Math.round(+j.bpm), url: j.url, title: str(j.title) };
       return { state: 'unavailable', note: j.why === 'no-tempo' ? 'Deezer has no tempo for this recording' : j.why === 'several' ? 'Deezer lists different tempos for this song; left blank' : 'Not found on Deezer' };
     });
   }
@@ -266,7 +291,7 @@
    *  -> { fields: { title, artist, dur, bpm, lyrics, yt }: { state, value, source: { name, url }, note, options? }, runtime: { value, source } } */
   function suggest(o) {
     var f = o.fetch, out = { fields: {}, runtime: null };
-    var title = str(o.title).trim(), artist = str(o.artist).trim();
+    var artist = str(o.artist).trim(), typed = str(o.title).trim(), title = cleanTitle(typed, artist);   // searched without a video's extra words
     if (o.videoId) out.fields.yt = { state: 'found', value: watchUrl(o.videoId), source: { name: 'YouTube', url: watchUrl(o.videoId) }, note: o.videoTitle ? '“' + o.videoTitle + '”' + (o.channel ? ' · ' + o.channel : '') : '' };
     var rt = o.runtime ? Promise.resolve(o.runtime) : (o.videoId && o.keys && o.keys.yt ? runtimes(f, o.keys.yt, [o.videoId]).then(function (m) { return m[o.videoId] || ''; }, function () { return ''; }) : Promise.resolve(''));
     return rt.then(function (runtime) {
@@ -304,6 +329,9 @@
         var bpm = (o.lyricsOnly || (!helperOn && !bpmKey)) ? Promise.resolve(null) : (r.state === 'ambiguous')
           ? Promise.resolve({ state: 'unavailable', value: '', source: bsrc, note: 'Left blank until the version is chosen' })
           : (helperOn ? findDeezerBpm(f, o.lyricsHelper, named, by) : findBpm(f, bpmKey, named, by)).then(function (b) {
+              // A title saved from a video, which MusicBrainz didn't place: Deezer's spelling of it is offered (never applied).
+              var dt = b.state === 'found' && b.title ? cleanTitle(b.title) : '';
+              if (dt && !out.fields.title && typed !== title && norm(dt) === norm(title)) out.fields.title = { state: 'found', value: dt, source: { name: 'Deezer', url: b.url }, note: 'The title as Deezer lists it' };
               return b.state === 'found' ? { state: 'found', value: String(b.bpm), source: { name: bsrc.name, url: b.url || bsrc.url }, note: helperOn ? BPM_NOTE : 'Tempo of the recording; your band\'s own tempo wins' }
                 : { state: b.state === 'ambiguous' ? 'ambiguous' : 'unavailable', value: '', source: bsrc, note: b.note + (b.state === 'ambiguous' ? '; left blank' : '') };
             }, function (e) { return { state: 'unavailable', value: '', source: bsrc, note: (helperOn ? 'Tempo lookup ' : 'BPM lookup ') + (WHY[e && e.why] || WHY.fail) }; });
@@ -346,6 +374,8 @@
       if (s.state === 'ambiguous') row.action = cur ? 'same' : 'choose';
       else if (s.state === 'unavailable' || !s.value) row.action = 'none';
       // A title typed without its apostrophes ("Aint" for "Ain't") is the same song, but the record's spelling is offered (not ticked).
+      // A title saved with a video's extra words ("Since U Been Gone ( 4K | 60 Fps )"): the clean one is offered, not ticked.
+      else if (k === 'title' && cur && cleanTitle(cur) !== cur && same(k, cleanTitle(cur), s.value)) { row.action = 'replace?'; row.tidy = true; }
       else if (cur && same(k, cur, s.value)) row.action = (k === 'title' && (str(s.value).match(/['’]/g) || []).length > (cur.match(/['’]/g) || []).length) ? 'replace?' : 'same';
       else if (cur) row.action = 'replace?';
       // A length known only from the video fills a blank too (DUR-VIDEO, Rich Dec 6), labelled "from video" so the band
@@ -373,7 +403,7 @@
     return { youtube: !!keys.yt, musicbrainz: true, bpm: !!(keys.bpm || keys.lyrics), deezer: !!keys.lyrics, genius: !!keys.lyrics };
   }
 
-  return { FIELDS: FIELDS, LABEL: LABEL, BPM_CREDIT: BPM_CREDIT, DEEZER: DEEZER, BPM_NOTE: BPM_NOTE, norm: norm, restoreApostrophes: restoreApostrophes, findDeezerBpm: findDeezerBpm, secs: secs, mmss: mmss, isoDur: isoDur, watchUrl: watchUrl,
+  return { FIELDS: FIELDS, LABEL: LABEL, BPM_CREDIT: BPM_CREDIT, DEEZER: DEEZER, BPM_NOTE: BPM_NOTE, norm: norm, cleanTitle: cleanTitle, restoreApostrophes: restoreApostrophes, findDeezerBpm: findDeezerBpm, secs: secs, mmss: mmss, isoDur: isoDur, watchUrl: watchUrl,
     searchVersions: searchVersions, runtimes: runtimes, officialAudio: officialAudio, pickRecording: pickRecording, findRecording: findRecording, findLyrics: findLyrics, findLyricsPages: findLyricsPages, lyricsField: lyricsField,
     pickBpm: pickBpm, findBpm: findBpm, findGenius: findGenius, suggest: suggest, propose: propose, clearRows: clearRows, apply: apply, status: status, ytId: ytId,
     /** Tests: the MusicBrainz pace in ms (the app keeps 1100). */ _pace: function (ms) { mbNext = 0; mbGap = ms; } };

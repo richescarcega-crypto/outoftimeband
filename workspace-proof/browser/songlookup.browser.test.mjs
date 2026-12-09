@@ -164,13 +164,15 @@ test('LOOK1 one song lookup: Add New Song (three versions, sources, video runtim
   assert.equal(await rp.inputValue('#si-bpm'), '103');
   assert.equal(await rp.inputValue('#si-lyrics'), 'https://genius.com/The-bangles-walk-like-an-egyptian-lyrics');
   assert.match(flat(await rp.innerText('#si-find .lk-runtime')), /^▶ Video runs 3:31 on YouTube · not used as the setlist length \(videos can add intros\)$/);
-  assert.match(await rowText(rp, '#si-find', 'dur'), /^Length for setlists 3:24 ✓ Added · from MusicBrainz$/);
-  assert.match(await rowText(rp, '#si-find', 'bpm'), /^BPM 103 ✓ Added · Tempo of the recording \(GetSongBPM\); your band's own tempo wins$/);
-  assert.match(await rowText(rp, '#si-find', 'lyrics'), /^Lyrics page genius\.com ↗ ✓ Added · from MusicBrainz$/);
+  // FOUND-REPORT: a card per field (Length, BPM, Lyrics first), the status chip beside the field's name.
+  assert.match(await rowText(rp, '#si-find', 'dur'), /^Length ✓ Added 3:24 from MusicBrainz · for setlists ▶ Video runs 3:31 on YouTube/);
+  assert.match(await rowText(rp, '#si-find', 'bpm'), /^BPM ✓ Added 103 from GetSongBPM · the record's tempo; your band's own wins$/);
+  assert.match(await rowText(rp, '#si-find', 'lyrics'), /^Lyrics ✓ Added genius\.com ↗ from MusicBrainz$/);
+  assert.deepEqual(await rp.locator('#si-find .lk-row').evaluateAll((els) => els.map((e) => e.dataset.f)), ['dur', 'bpm', 'lyrics', 'title', 'artist']);
   assert.equal(await rp.getAttribute('#si-find .lk-row[data-f="dur"] .lk-src', 'href'), 'https://musicbrainz.org/recording/demo-rec-album', 'the source opens the exact record');
   assert.match(flat(await rp.innerText('#si-dur-note')), /^Video runs 3:31 · the length for setlists is the studio recording's 3:24/);
   assert.equal(flat(await rp.innerText('#si-find .lk-credit')), 'Found with MusicBrainz, YouTube and GetSongBPM.', 'each source credited (GetSongBPM\'s credit link is required)');
-  assert.match(flat(await rp.innerText('#si-find .lk-head')), /^FOUND ONLINE filled in below · nothing is saved until you tap Save$/, 'Add Song: nothing to save yet, and it says so');
+  assert.match(flat(await rp.innerText('#si-find .lk-head')), /^Found online filled in below · nothing is saved until you tap Save$/, 'Add Song: nothing to save yet, and it says so');
   await shot(rp, 'look-2-details-with-sources');
   // Out of Time plays it faster: Rich's own tempo.
   await rp.fill('#si-bpm', '112');
@@ -243,8 +245,8 @@ test('LOOK1 one song lookup: Add New Song (three versions, sources, video runtim
   await rp.fill('#si-yt', '');
   await rp.click('#song-info-modal .sd-findmissing');
   await rp.waitForSelector('#si-lkone .lk-panel[data-state="done"]', { timeout: 20000 });
-  assert.match(await rowText(rp, '#si-lkone', 'dur'), /Length for setlists 3:10 Already saved · nothing different found, so it's kept/);
-  assert.match(await rowText(rp, '#si-lkone', 'bpm'), /BPM 128 Already saved · nothing different found, so it's kept/);
+  assert.match(await rowText(rp, '#si-lkone', 'dur'), /^Length – Not found YOURS 3:10 No studio recording of this song found in MusicBrainz · yours is kept$/);
+  assert.match(await rowText(rp, '#si-lkone', 'bpm'), /^BPM – Not found YOURS 128 .* · yours is kept$/);
   await closeSong(rp);
   MB_SEARCH['Manic Monday'] = savedMondaySearch;
   BPMS['Manic Monday'] = savedMondayBpm;
@@ -325,10 +327,11 @@ test('LOOK1 one song lookup: Add New Song (three versions, sources, video runtim
   await openSong(rp, 'Hero Takes a Fall');
   await rp.click('#song-info-modal .sd-findmissing');
   await rp.waitForSelector('#si-lkone .lk-panel[data-state="done"]', { timeout: 20000 });
-  assert.match(flat(await rp.innerText('#si-lkone .lk-head')), /^FOUND ONLINE tick what to add$/);
-  assert.equal(flat(await rp.innerText('#si-lkone .lk-fill')), 'Nothing ticked');
+  assert.match(flat(await rp.innerText('#si-lkone .lk-head')), /^Found online Tick what to add, then save$/);
+  assert.equal(flat(await rp.innerText('#si-lkone .lk-fill')), 'Nothing to add');
+  assert.match(await rowText(rp, '#si-lkone', 'dur'), /^Length \? Pick one More than one version — which one does the band play\?/);
   await rp.locator('#si-lkone .lk-opt', { hasText: '3:44' }).click();
-  assert.equal(flat(await rp.innerText('#si-lkone .lk-fill')), 'Save 1 ticked detail');
+  assert.equal(flat(await rp.innerText('#si-lkone .lk-fill')), 'Save 1 detail to the song');
   await shot(rp, 'look-7-one-song-choose');
   await rp.click('#si-lkone .lk-fill');
   await rp.waitForSelector('#si-lkone .lk-panel[data-state="saved"]', { timeout: 15000 });
@@ -482,7 +485,7 @@ test('LYR1 Find lyrics on an existing song: one linked page fills Lyrics, severa
   await openSong(rp, 'Paper Moon Waltz');
   await rp.click('#song-info-modal .sd-findmissing');
   await rp.waitForSelector('#si-lkone .lk-panel[data-state="done"]');
-  assert.equal(await rp.locator('#si-lkone [data-f="lyrics"] .lk-v').innerText(), 'Already linked');
+  assert.equal(await rowText(rp, '#si-lkone', 'lyrics'), 'Lyrics = Already set lyrics.example.test ↗ already linked, so not looked up again');
   assert.equal(await rp.inputValue('#si-lyrics'), 'https://lyrics.example.test/paper-moon-waltz');
   await closeSong(rp);
 
@@ -569,16 +572,16 @@ test('LOOK3 Rich\'s Dec 8 check: apostrophes in titles, tempo from Deezer, Save 
   await rp.fill('#si-key', 'E');   // typed, not saved yet
   await rp.click('#song-info-modal .sd-findmissing');
   await rp.waitForSelector('#si-lkone .lk-panel[data-state="done"]', { timeout: 30000 });
-  assert.match(await rowText(rp, '#si-lkone', 'title'), /^Title Yours: Aint Talkin Bout Love \(kept\) MusicBrainz has Ain't Talkin' 'Bout Love Replace with Ain't Talkin' 'Bout Love$/);
+  assert.match(await rowText(rp, '#si-lkone', 'title'), /^Title ≠ Different YOURS Aint Talkin Bout Love FOUND Ain't Talkin' 'Bout Love from MusicBrainz · yours is kept Replace with Ain't Talkin' 'Bout Love$/);
   assert.equal(await rp.locator('#si-lkone .lk-row[data-f="title"] input').isChecked(), false, 'the record\'s spelling is offered, not ticked');
-  assert.match(await rowText(rp, '#si-lkone', 'dur'), /^Length for setlists 3:49 from MusicBrainz$/);
-  assert.match(await rowText(rp, '#si-lkone', 'bpm'), /^BPM 140 Tempo of the recording \(Deezer\); your band's own tempo wins$/);
+  assert.match(await rowText(rp, '#si-lkone', 'dur'), /^Length \+ Found 3:49 from MusicBrainz · for setlists Add it$/);
+  assert.match(await rowText(rp, '#si-lkone', 'bpm'), /^BPM \+ Found 140 from Deezer · the record's tempo; your band's own wins Add it$/);
   assert.equal(await rp.getAttribute('#si-lkone .lk-row[data-f="bpm"] .lk-src', 'href'), 'https://www.deezer.com/track/3135557', 'the credit opens the track on Deezer');
-  assert.match(await rowText(rp, '#si-lkone', 'lyrics'), /^Lyrics page genius\.com ↗ from Genius$/, 'MusicBrainz links no page: Genius through the helper');
+  assert.match(await rowText(rp, '#si-lkone', 'lyrics'), /^Lyrics \+ Found genius\.com ↗ from Genius Add it$/, 'MusicBrainz links no page: Genius through the helper');
   assert.equal(flat(await rp.innerText('#si-lkone .lk-credit')), 'Found with MusicBrainz, Deezer and Genius.');
-  assert.equal(flat(await rp.innerText('#si-lkone .lk-fill')), 'Save 3 ticked details');
+  assert.equal(flat(await rp.innerText('#si-lkone .lk-fill')), 'Save 3 details to the song');
   await rp.locator('#si-lkone .lk-row[data-f="title"] input').check();
-  assert.equal(flat(await rp.innerText('#si-lkone .lk-fill')), 'Save 4 ticked details');
+  assert.equal(flat(await rp.innerText('#si-lkone .lk-fill')), 'Save 4 details to the song');
   await shot(rp, 'look-8-found-online-ticked');
   await rp.click('#si-lkone .lk-fill');
   await rp.waitForSelector('#si-lkone .lk-panel[data-state="saved"]', { timeout: 15000 });
@@ -586,7 +589,7 @@ test('LOOK3 Rich\'s Dec 8 check: apostrophes in titles, tempo from Deezer, Save 
   await waitForToast(rp, (t) => t.text === "Saved to Ain't Talkin' 'Bout Love: title updated, length added, BPM added, lyrics page added");
   assert.match(flat(await rp.innerText('#song-info-modal .sd-facts')), /BPM 140 .*LENGTH 3:49/);
   assert.equal(flat(await rp.innerText('#song-info-modal .sd-lyrics')), '♪ Lyrics');
-  assert.match(await rowText(rp, '#si-lkone', 'bpm'), /^BPM 140 ✓ Saved · Tempo of the recording \(Deezer\); your band's own tempo wins$/);
+  assert.match(await rowText(rp, '#si-lkone', 'bpm'), /^BPM ✓ Saved 140 from Deezer · the record's tempo; your band's own wins$/);
   await shot(rp, 'look-9-saved-at-once');
   let VH = await song(B, "Ain't Talkin' 'Bout Love");
   for (let i = 0; i < 40 && !VH.det.lyrics; i++) { await rp.waitForTimeout(250); VH = await song(B, "Ain't Talkin' 'Bout Love"); }
@@ -602,7 +605,7 @@ test('LOOK3 Rich\'s Dec 8 check: apostrophes in titles, tempo from Deezer, Save 
   await openSong(rp, "Don't Stop Believin'");
   await rp.click('#song-info-modal .sd-findmissing');
   await rp.waitForSelector('#si-lkone .lk-panel[data-state="done"]', { timeout: 30000 });
-  assert.match(await rowText(rp, '#si-lkone', 'bpm'), /^BPM Yours: 118 \(kept\) Deezer has 119 for the recording Replace with 119$/, 'the band\'s tempo wins');
+  assert.match(await rowText(rp, '#si-lkone', 'bpm'), /^BPM ≠ Different YOURS 118 FOUND 119 from Deezer, for the recording · yours is kept Replace with 119$/, 'the band\'s tempo wins');
   assert.equal(await rp.locator('#si-lkone .lk-row[data-f="bpm"] input').isChecked(), false);
   await rp.click('#song-info-modal .sd-lyrics');   // ♪ Find lyrics
   await rp.waitForSelector('#si-lyrfind .lyr-save', { timeout: 15000 });

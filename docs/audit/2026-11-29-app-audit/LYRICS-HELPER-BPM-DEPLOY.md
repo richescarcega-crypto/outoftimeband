@@ -1,5 +1,10 @@
 # Turn on song tempos (BPM) from Deezer — Rich's steps
 
+> **Dec 9 — paste it once more.** The worker code changed again (BPM-SEARCH: it now finds tempos for titles copied
+> from YouTube videos, like "Since U Been Gone ( 4K | 60 Fps )", and for songs Deezer's strict search misses, like
+> "Now" by The Plimsouls). If you already did these steps on Dec 8, do sections A and B again with the newest
+> worker.mjs. Nothing else changes: same worker, same address, same variables and secret.
+
 **What this does:** after these steps, Find missing details, Add Song and Suggest a Song fill a blank BPM with the
 recording's tempo from Deezer. A tempo your band typed is never replaced.
 **Time:** about 5 minutes, on a computer (the Cloudflare code editor is hard to use on a phone).

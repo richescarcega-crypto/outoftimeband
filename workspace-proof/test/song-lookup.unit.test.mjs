@@ -299,7 +299,7 @@ test('LOOK-U14 BPM from Deezer through the helper: signed in, rounded, credited;
     if (String(url).startsWith(helper.url)) { calls.push({ url: String(url), auth: init && init.headers && init.headers.Authorization }); return { ok: true, status: 200, json: async () => (String(url).includes('/bpm?') ? helperAnswer.current : { ok: true, found: false }) }; }
     return s.fetch(url, init);
   };
-  assert.deepEqual(await L.findDeezerBpm(fetch, helper, "Ain't Talkin' 'Bout Love", 'Van Halen'), { state: 'found', bpm: 140, url: 'https://www.deezer.com/track/3135557' });
+  assert.deepEqual(await L.findDeezerBpm(fetch, helper, "Ain't Talkin' 'Bout Love", 'Van Halen'), { state: 'found', bpm: 140, url: 'https://www.deezer.com/track/3135557', title: "Ain't Talkin' 'Bout Love" });
   assert.equal(calls[0].url, 'https://lyrics.example.workers.dev/bpm?title=Ain\'t%20Talkin\'%20\'Bout%20Love&artist=Van%20Halen');
   assert.equal(calls[0].auth, 'Bearer id-token-test');
   // In suggest(): Deezer wins over a GetSongBPM key; the note says the band's own tempo wins; never asked for GetSongBPM.
@@ -341,4 +341,44 @@ test('LOOK-U15 Find lyrics (lyricsOnly): MusicBrainz finds no recording, so the 
   assert.deepEqual([r.fields.lyrics.state, r.fields.lyrics.value, r.fields.lyrics.source.name], ['found', 'https://genius.com/Demo-lanterns-harbor-song-lyrics', 'Genius']);
   assert.deepEqual(asked, ['https://lyrics.example.workers.dev/?title=Harbor%20Song&artist=Demo%20Lanterns']);
   assert.equal(s.seen.filter((u) => u.includes('googleapis')).length, 0, 'no official-audio search for lyrics');
+});
+
+// BPM-SEARCH (Rich, Dec 8): "Since U Been Gone ( 4K | 60 Fps )" was saved from a YouTube video's title. The lookup searches
+// without the video's words (the same rules as the helper's cleanTitle), and offers the clean title, never applies it.
+// Shortcut: MusicBrainz and the helper are answered by a stand-in fetch in their formats.
+test('LOOK-U16 a title with a video\'s extra words: searched clean everywhere; the clean title offered (not ticked) from MusicBrainz or Deezer', async () => {
+  assert.equal(L.cleanTitle('Since U Been Gone ( 4K | 60 Fps )'), 'Since U Been Gone');
+  assert.equal(L.cleanTitle('Kelly Clarkson - Since U Been Gone (Official Video)', 'Kelly Clarkson'), 'Since U Been Gone');
+  assert.equal(L.cleanTitle('(I Can\'t Get No) Satisfaction'), '(I Can\'t Get No) Satisfaction');
+  assert.equal(L.cleanTitle('Now (Live at the Roxy)'), 'Now (Live at the Roxy)');
+  const saved = 'Since U Been Gone ( 4K | 60 Fps )';
+  const helper = { url: 'https://lyrics.example.workers.dev', token: async () => 'id-token-test' };
+  const asked = [];
+  const mk = (recordings) => {
+    const s = standIn({ '/ws/2/recording': { recordings } });
+    return { s, fetch: async (url, init) => {
+      if (String(url).startsWith(helper.url)) { asked.push(decodeURIComponent(String(url))); return { ok: true, status: 200, json: async () => (String(url).includes('/bpm?') ? { ok: true, source: 'deezer', found: true, bpm: 131, title: 'Since U Been Gone', artist: 'Kelly Clarkson', url: 'https://www.deezer.com/track/15392707' } : { ok: true, found: false }) }; }
+      return s.fetch(url, init);
+    } };
+  };
+  // MusicBrainz doesn't place it: Deezer's title is offered.
+  let w = mk([]);
+  let r = await L.suggest({ fetch: w.fetch, keys: {}, lyricsHelper: helper, title: saved, artist: 'Kelly Clarkson', skipLyrics: true });
+  assert.ok(asked.includes('https://lyrics.example.workers.dev/bpm?title=Since U Been Gone&artist=Kelly Clarkson'), 'the helper is asked with the clean title');
+  assert.ok(w.s.seen.filter((u) => u.includes('/recording?')).every((u) => /recording:"Since U Been Gone"/.test(decodeURIComponent(u))), 'MusicBrainz too');
+  assert.deepEqual([r.fields.bpm.value, r.fields.title.value, r.fields.title.source.name], ['131', 'Since U Been Gone', 'Deezer']);
+  let rows = L.propose({ title: saved, artist: 'Kelly Clarkson' }, r.fields);
+  let t = rows.find((x) => x.field === 'title');
+  assert.deepEqual([t.action, t.tidy, t.proposed], ['replace?', true, 'Since U Been Gone'], 'offered, not ticked');
+  assert.deepEqual(L.clearRows(rows).map((x) => x.field), ['bpm']);
+  // MusicBrainz places it: its title is offered the same way (a clean saved title just matches).
+  const rec = { id: 'demo-rec-subg', score: 100, title: 'Since U Been Gone', length: 189000, 'artist-credit': [{ name: 'Kelly Clarkson', artist: { name: 'Kelly Clarkson' } }], releases: [{ title: 'Breakaway', status: 'Official', date: '2004-11-30', 'release-group': { 'primary-type': 'Album', 'secondary-types': [] } }] };
+  w = mk([rec]);
+  r = await L.suggest({ fetch: w.fetch, keys: {}, lyricsHelper: helper, title: saved, artist: 'Kelly Clarkson', skipLyrics: true });
+  assert.equal(r.fields.title.source.name, 'MusicBrainz');
+  assert.equal(L.propose({ title: saved }, r.fields).find((x) => x.field === 'title').action, 'replace?');
+  assert.equal(L.propose({ title: 'Since U Been Gone' }, r.fields).find((x) => x.field === 'title').action, 'same');
+  // A clean title typed by the band: no title offered from Deezer.
+  r = await L.suggest({ fetch: mk([]).fetch, keys: {}, lyricsHelper: helper, title: 'Since U Been Gone', artist: 'Kelly Clarkson', skipLyrics: true });
+  assert.equal(r.fields.title, undefined);
 });

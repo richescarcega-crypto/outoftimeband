@@ -3,7 +3,7 @@
 // Songs and bands are fictional or public song titles; no real member data.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { handle, pickHit, _test } from './worker.mjs';
+import { handle, pickHit, cleanTitle, _test } from './worker.mjs';
 
 const P = 'oot-staging-test';
 const ORIGIN = 'https://oot-staging-test.web.app';
@@ -150,4 +150,71 @@ test('LW7 /bpm keeps the lyrics route\'s rules: sign-in and origin checked befor
   assert.equal(w.calls.length, 0);
   assert.equal((await handle(bpmReq(await token(), '?title=x'), { FIREBASE_PROJECT_IDS: P, ALLOWED_ORIGINS: ORIGIN }, w.deps)).status, 200, 'no GENIUS_TOKEN needed for tempo');
   assert.equal((await handle(req(await token()), { FIREBASE_PROJECT_IDS: P, ALLOWED_ORIGINS: ORIGIN }, world().deps)).status, 500, 'lyrics still need it');
+});
+
+// ── BPM-SEARCH (Rich, Dec 8): two songs Deezer has that the strict search missed. The search answers below follow what
+// Deezer gave on Dec 9 for these searches (track ids and tempos as api.deezer.com listed them), trimmed to the fields the
+// worker reads. Shortcut: Deezer and Google's keys are answered by a fetch stub; no request leaves the machine.
+function deezerBy(searches, tracks) {
+  const calls = [];
+  const fetch = async (url) => {
+    url = String(url);
+    if (url.startsWith('https://www.googleapis.com/')) return { ok: true, status: 200, json: async () => ({ keys: [jwk] }) };
+    calls.push(url);
+    const m = url.match(/^https:\/\/api\.deezer\.com\/track\/(\d+)$/);
+    if (m) return { ok: true, status: 200, json: async () => ({ id: +m[1], bpm: tracks[m[1]] }) };
+    const q = new URL(url).searchParams.get('q');
+    return { ok: true, status: 200, json: async () => ({ data: searches[q] || [] }) };
+  };
+  return { deps: { fetch, now: () => NOW }, calls };
+}
+const qOf = (u) => new URL(u).searchParams.get('q');
+const plim = async (w) => (await handle(bpmReq(await token(), '?title=Now&artist=The%20Plimsouls'), ENV, w.deps)).json();
+
+test('LW8 /bpm: the strict search finds nothing ("Now" by The Plimsouls): the plain search does; a first match with tempo 0 is skipped', async () => {
+  _test.resetKeys();
+  const w = deezerBy({ 'The Plimsouls Now': [dz(2199511277, 'Now', 'Now', 'The Plimsouls'), dz(64844357, 'Now', 'Now', 'The Plimsouls'), dz(64844358, 'A Million Miles Away', 'A Million Miles Away', 'The Plimsouls')] },
+    { 2199511277: 0, 64844357: 140.6 });
+  assert.deepEqual(await plim(w), { ok: true, source: 'deezer', found: true, bpm: 141, title: 'Now', artist: 'The Plimsouls', url: 'https://www.deezer.com/track/64844357' });
+  assert.deepEqual(w.calls.map((u) => (/\/search\?/.test(u) ? 'search ' + qOf(u) : u.replace('https://api.deezer.com/', ''))),
+    ['search artist:"The Plimsouls" track:"Now"', 'search The Plimsouls Now', 'track/2199511277', 'track/64844357']);
+  // Up to five matches are tried: four with tempo 0, then the fifth has it; a sixth is never asked.
+  const zeros = [1, 2, 3, 4, 5, 6].map((i) => dz(i, 'Now', 'Now', 'The Plimsouls'));
+  const w2 = deezerBy({ 'The Plimsouls Now': zeros }, { 1: 0, 2: 0, 3: 0, 4: 0, 5: 99.6, 6: 120 });
+  assert.equal((await plim(w2)).bpm, 100);
+  assert.equal(w2.calls.filter((u) => /\/track\//.test(u)).length, 5);
+  // Two real tempos that disagree still mean "several".
+  assert.deepEqual(await plim(deezerBy({ 'The Plimsouls Now': zeros.slice(0, 3) }, { 1: 0, 2: 140.6, 3: 70.3 })), { ok: true, source: 'deezer', found: false, why: 'several' });
+  // Nothing in either search: no-match; a match with no tempo: no-tempo.
+  assert.equal((await plim(deezerBy({}, {}))).why, 'no-match');
+  assert.equal((await plim(deezerBy({ 'The Plimsouls Now': zeros.slice(0, 1) }, { 1: 0 }))).why, 'no-tempo');
+});
+
+test('LW9 /bpm: a title saved from a YouTube video ("Since U Been Gone ( 4K | 60 Fps )") is cleaned before searching', async () => {
+  _test.resetKeys();
+  const w = deezerBy({ 'artist:"Kelly Clarkson" track:"Since U Been Gone"': [dz(15392707, 'Since U Been Gone', 'Since U Been Gone', 'Kelly Clarkson')] }, { 15392707: 130.8 });
+  const r = await handle(bpmReq(await token(), '?title=' + encodeURIComponent('Since U Been Gone ( 4K | 60 Fps )') + '&artist=Kelly%20Clarkson'), ENV, w.deps);
+  assert.deepEqual(await r.json(), { ok: true, source: 'deezer', found: true, bpm: 131, title: 'Since U Been Gone', artist: 'Kelly Clarkson', url: 'https://www.deezer.com/track/15392707' });
+  assert.equal(qOf(w.calls[0]), 'artist:"Kelly Clarkson" track:"Since U Been Gone"', 'the video\'s words are not sent to Deezer');
+  assert.equal(w.calls.length, 2, 'found by the strict search: no plain search');
+  // "(Live at …)" is kept at first; when nothing has it, the bracket is dropped as a last try.
+  const w2 = deezerBy({ 'Pretenders Back on the Chain Gang': [dz(7, 'Back on the Chain Gang', 'Back on the Chain Gang', 'Pretenders')] }, { 7: 153.1 });
+  const r2 = await (await handle(bpmReq(await token(), '?title=' + encodeURIComponent('Back on the Chain Gang (Live at the Paradiso)') + '&artist=Pretenders'), ENV, w2.deps)).json();
+  assert.equal(r2.bpm, 153);
+  assert.deepEqual(w2.calls.filter((u) => /search/.test(u)).map(qOf), ['artist:"Pretenders" track:"Back on the Chain Gang (Live at the Paradiso)"', 'Pretenders Back on the Chain Gang (Live at the Paradiso)', 'Pretenders Back on the Chain Gang']);
+});
+
+test('LW10 cleanTitle: video and reissue words go; song words, live and other brackets stay', () => {
+  const cases = [
+    ['Since U Been Gone ( 4K | 60 Fps )', 'Since U Been Gone'],
+    ['Now (Official Video)', 'Now'], ['Now (Official Music Video)', 'Now'], ['Now (Lyric Video)', 'Now'], ['Now (Lyrics)', 'Now'],
+    ['Now (Audio)', 'Now'], ['Now (HD)', 'Now'], ['Now [HD]', 'Now'], ['Now (Official Video) [4K]', 'Now'], ['Now (Remastered 2011)', 'Now'],
+    ['Now - Remastered 2011', 'Now'], ['Now - 2011 Remaster', 'Now'], ['Now | Official Audio', 'Now'], ['Now ft. Somebody Else', 'Now'],
+    ['Now (feat. Somebody)', 'Now'], ['Now featuring Somebody', 'Now'], ['Now (1080p HD)', 'Now'], ['Now (Official Visualizer)', 'Now'],
+    ['(I Can\'t Get No) Satisfaction', '(I Can\'t Get No) Satisfaction'], ['Now (Live at the Roxy)', 'Now (Live at the Roxy)'], ['Now - Live', 'Now - Live'],
+    ['Video Killed the Radio Star', 'Video Killed the Radio Star'], ['Radio (2011)', 'Radio (2011)'], ['Love Song (Acoustic)', 'Love Song (Acoustic)'], ['(Official Video)', '(Official Video)']
+  ];
+  for (const [inp, out] of cases) assert.equal(cleanTitle(inp), out, inp);
+  assert.equal(cleanTitle('Kelly Clarkson - Since U Been Gone (Official Video)', 'Kelly Clarkson'), 'Since U Been Gone');
+  assert.equal(cleanTitle('Mr. Blue Sky - Electric Light Orchestra', 'Kelly Clarkson'), 'Mr. Blue Sky - Electric Light Orchestra', 'a dash tail that isn\'t video talk stays');
 });

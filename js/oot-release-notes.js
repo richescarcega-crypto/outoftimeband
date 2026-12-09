@@ -23,9 +23,10 @@
       'New lesson in Help & tutorials: Adding photos and images. Your logo, band photo, your own profile photo and flyer photos, and who can change each.',
       'Profile photos: Mates and Chat now call your picture your profile photo. If you don\'t have one yet, Mates offers Add photo (or Not now), and tapping your own photo shows it large with Change my profile photo.',
       'Opening the app no longer flashes an old message at the top; only messages that arrive while the app is open pop up.',
-      'Song details: Find missing details now saves what you tick with one tap (Save 2 ticked details) and tells you what was saved. Find lyrics works the same way and also finds the song\'s page on Genius.',
+      'Song details: Find missing details now saves what you tick with one tap (Save 2 details to the song) and tells you what was saved. Find lyrics works the same way and also finds the song\'s page on Genius.',
       'Song titles typed without apostrophes, like Aint Talkin Bout Love, are found online too.',
       'Song tempos (BPM) now come from Deezer, filling only blanks: a tempo your band typed is never replaced.',
+      'Find missing details shows a clear card for Length, BPM and Lyrics first, each marked Found, Already set, Different or Not found. More tempos are found, even for titles copied from a YouTube video, and a tidier title is offered for you to tick.',
       'Titles with an apostrophe keep the right capitals: Don\'t Stop Believin\', not Don\'T Stop Believin\'.',
       'Find missing times on a setlist says where each time came from.',
       'Every event type has one name and one icon in the calendar key, + Event, Agenda and the filter: Gig, Rehearsal, Unavailable, Important date and Personal. Personal events are still seen only by you.'

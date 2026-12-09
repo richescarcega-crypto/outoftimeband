@@ -11,6 +11,11 @@
  *     lyrics: "Save this lyrics link" / "Use and save". Add Song (nothing to save yet) still fills the form, and says so.
  *   - LOOK-ONEPANEL: the lyrics panel and the details panel never show together: opening one closes the other.
  *   - LOOK-WORDS: "FOUND ONLINE · tick what to add", a short "from …" line per row, the sources linked.
+ *   - FOUND-REPORT: "way too hard to read". The report is a card per field (Length, BPM, Lyrics first, then Title and
+ *     Artist), every searched field shown found or not: the field and value big and bold, a status chip with icon and
+ *     word (+ Found, ✓ Added/Saved, = Already set, ≠ Different, ? Pick one, – Not found), the source small beneath, the
+ *     video's runtime inside the Length card. The button says what it does ("Save 2 details to the song"; nothing
+ *     ticked: a quiet "Nothing to add"). The same report in Add Song, Suggest a Song and Find missing details.
  * Uses the app's globals: _ootE, toast, db, library, songDetails, editingSongId, _ootBandScopedCollection, _ootSiField,
  * _ootSiLkCtx, _ootSiMeta, _ootLkSuggest, _ootLkKeys, _ootBulkCur, _ootSongSummary, _openExternalUrl, …
  */
@@ -22,9 +27,71 @@ var _OOT_LK_SAY = { title: 'title', artist: 'artist', dur: 'length', bpm: 'BPM',
   var st = document.createElement('style'); st.id = 'oot-lk-style';
   st.textContent = '.lk-saved{color:#06d6a0;font-weight:700;padding:6px 0 4px}.lk-saved small{display:block;font-weight:400;color:#c9d6ea;font-size:11.5px;margin-top:2px}.lk-saved[data-ok="false"]{color:#ffb4a8}' +
     '.lk-lyr-opt{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:4px 0}.lk-lyr-site{word-break:break-all}.lyr-save{width:100%;margin-top:8px}' +
-    'body.light .lk-saved{color:#0a7a5c}body.light .lk-saved small{color:#41557a}body.light .lk-saved[data-ok="false"]{color:#a3271b}';
+    'body.light .lk-saved{color:#0a7a5c}body.light .lk-saved small{color:#41557a}body.light .lk-saved[data-ok="false"]{color:#a3271b}' +
+    // FOUND-REPORT: one card per field; name and value big and bold; a status chip with icon and word; the source small.
+    '.lk-panel.fr{padding:10px;background:#0b1830;border-color:rgba(138,168,214,.4);font-size:13px}' +
+    '.fr .fr-head{font-family:inherit;margin:0 2px 8px;display:flex;flex-direction:column;gap:1px;letter-spacing:0}' +
+    '.fr .fr-h{font-size:16px;font-weight:800;color:#fff}.fr .fr-head small{margin:0;font-size:12px;color:#b9c7dd;letter-spacing:0}' +
+    '.fr .fr-cards{display:flex;flex-direction:column;gap:8px}' +
+    '.fr .fr-card{display:block;padding:9px 12px 10px;border:1px solid rgba(138,168,214,.28);border-left:4px solid #5d6f8c;border-radius:12px;background:#11223f}' +
+    '.fr .fr-card[data-st="new"],.fr .fr-card[data-st="added"]{border-left-color:#06d6a0}.fr .fr-card[data-st="set"]{border-left-color:#4a9eff}' +
+    '.fr .fr-card[data-st="diff"],.fr .fr-card[data-st="check"],.fr .fr-card[data-st="choose"]{border-left-color:#f5c518}' +
+    '.fr .fr-top{display:flex;align-items:center;justify-content:space-between;gap:8px}' +
+    '.fr .fr-name{min-width:0;font-size:15px;font-weight:800;color:#fff;letter-spacing:.2px}' +
+    '.fr .fr-chip{flex:none;font-size:12px;font-weight:800;line-height:1;padding:5px 9px;border-radius:999px;border:1px solid;white-space:nowrap}' +
+    '.fr .fr-chip[data-st="new"],.fr .fr-chip[data-st="added"]{color:#6ff2c9;background:rgba(6,214,160,.14);border-color:rgba(6,214,160,.55)}' +
+    '.fr .fr-chip[data-st="set"]{color:#a9cdff;background:rgba(74,158,255,.16);border-color:rgba(74,158,255,.55)}' +
+    '.fr .fr-chip[data-st="diff"],.fr .fr-chip[data-st="check"],.fr .fr-chip[data-st="choose"]{color:#ffd666;background:rgba(245,197,24,.13);border-color:rgba(245,197,24,.55)}' +
+    '.fr .fr-chip[data-st="none"]{color:#cdd6e4;background:rgba(205,214,228,.08);border-color:rgba(205,214,228,.35)}' +
+    '.fr .fr-val{margin-top:3px;font-size:21px;line-height:1.2}.fr .fr-val .lk-v,.fr .fr-cmp .lk-v{color:#fff;font-weight:800}.fr a.lk-v{color:#8fd3ff;font-size:18px}' +
+    '.fr .fr-cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}.fr .fr-side{display:flex;flex-direction:column;min-width:0}' +
+    '.fr .fr-side small,.fr .fr-yours small{font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:#b9c7dd}' +
+    '.fr .fr-side b,.fr .fr-yours b{font-size:19px;font-weight:800;color:#fff;overflow-wrap:anywhere}.fr .fr-side .lk-mine{color:#d6deea;font-weight:700}.fr .fr-side a.lk-v{font-size:16px}' +
+    '.fr .fr-yours{display:flex;align-items:baseline;gap:8px}.fr .fr-yours b{font-size:17px;color:#d6deea}' +
+    '.lk-panel.fr .fr-card .fr-src{margin-top:3px;font-size:12px;color:#b9c7dd}.fr .fr-src .lk-src{color:#8fd3ff}.lk-panel.fr .fr-card[data-st="set"] .fr-val,.lk-panel.fr .fr-card[data-f="title"] .fr-val,.lk-panel.fr .fr-card[data-f="artist"] .fr-val{font-size:18px}' +
+    '.fr .fr-note{margin-top:6px;padding:0;border:0;font-size:12px;color:#b9c7dd}.fr .fr-note b{color:#e8f0ff}' +
+    '.fr .fr-tick{margin-top:8px;min-height:40px;padding:6px 10px;border-radius:10px;border:1px solid rgba(6,214,160,.45);background:rgba(6,214,160,.07);color:#e8f0ff;font-size:14px;font-weight:700;flex-wrap:nowrap}' +
+    '.fr .fr-tick.lk-replace{border-color:rgba(245,197,24,.5);background:rgba(245,197,24,.07);color:#ffe7a0}' +
+    '.fr .fr-tick input{width:22px;height:22px;flex:none;accent-color:#06d6a0}' +
+    '.fr .fr-use,.fr .lk-opts,.fr .lk-lyr-opts{margin-top:8px}.fr .lk-use,.fr .lk-opt{min-height:40px;font-size:13px}' +
+    '.fr .fr-go{width:100%;margin-top:10px}.fr .fr-idle{padding:11px;border-radius:12px;border:1px dashed rgba(143,180,255,.45);background:transparent;color:#b9c7dd;font:inherit;font-size:14px;font-weight:700;opacity:1;cursor:default}' +
+    '.fr .lk-credit{margin-top:8px;font-size:11px;color:#a9b8cf}' +
+    'body.light .lk-panel.fr{background:#eef2f8;border-color:#c4d0e2}body.light .fr .fr-h{color:#0f1c30}body.light .fr .fr-head small{color:#44597d}' +
+    'body.light .fr .fr-card{background:#fff;border-color:#c9d4e6;border-left-color:#8a97ad}' +
+    'body.light .fr .fr-card[data-st="new"],body.light .fr .fr-card[data-st="added"]{border-left-color:#0a9a74}body.light .fr .fr-card[data-st="set"]{border-left-color:#2f6fd0}' +
+    'body.light .fr .fr-card[data-st="diff"],body.light .fr .fr-card[data-st="check"],body.light .fr .fr-card[data-st="choose"]{border-left-color:#d4a200}' +
+    'body.light .fr .fr-name,body.light .fr .fr-val .lk-v,body.light .fr .fr-cmp .lk-v,body.light .fr .fr-side b,body.light .fr .fr-yours b{color:#0f1c30}' +
+    'body.light .fr a.lk-v,body.light .fr .fr-src .lk-src{color:#1557b0}body.light .fr .fr-side .lk-mine,body.light .fr .fr-yours b{color:#2a3a55}' +
+    'body.light .fr .fr-side small,body.light .fr .fr-yours small,body.light .lk-panel.fr .fr-card .fr-src,body.light .fr .fr-note,body.light .fr .lk-credit{color:#44597d}body.light .fr .fr-note b{color:#0f1c30}' +
+    'body.light .fr .fr-chip[data-st="new"],body.light .fr .fr-chip[data-st="added"]{color:#075e47;background:#d9f6ec;border-color:#7fd3b8}' +
+    'body.light .fr .fr-chip[data-st="set"]{color:#12458f;background:#e1ecfc;border-color:#9cbfee}' +
+    'body.light .fr .fr-chip[data-st="diff"],body.light .fr .fr-chip[data-st="check"],body.light .fr .fr-chip[data-st="choose"]{color:#664700;background:#fdf1cc;border-color:#e3c35a}' +
+    'body.light .fr .fr-chip[data-st="none"]{color:#3f4c63;background:#eef1f5;border-color:#c3cad6}' +
+    'body.light .fr .fr-tick{color:#0f1c30;background:#effbf6;border-color:#8fd8bf}body.light .fr .fr-tick.lk-replace{color:#4d3600;background:#fff8e2;border-color:#e3c35a}' +
+    'body.light .fr .fr-idle{color:#44597d;border-color:#9fb2d4}';
   (document.head || document.documentElement).appendChild(st);
 })();
+/** FOUND-REPORT (Rich, Dec 8: "way too hard to read … my eyes should be drawn to Length, BPM, Lyrics"): a card per field,
+ *  Length, BPM and Lyrics first; the status in one of a few chips, each with an icon and a word as well as a colour. */
+var _OOT_FR_ORDER = ['dur', 'bpm', 'lyrics', 'title', 'artist'];
+var _OOT_FR_NAME = { dur: 'Length', bpm: 'BPM', lyrics: 'Lyrics', title: 'Title', artist: 'Artist' };
+var _OOT_FR_CHIP = { 'new': ['+', 'Found'], added: ['✓', 'Added'], set: ['=', 'Already set'], diff: ['≠', 'Different'], check: ['?', 'Check it'], choose: ['?', 'Pick one'], none: ['–', 'Not found'] };
+/** A card's small source line: "from MusicBrainz · for setlists", "from Deezer · the recording's tempo; your band's own wins". */
+function _ootFrFrom(f, src, fromVideo){
+  if(!src || !src.name) return '';
+  if(fromVideo) return 'from the video on ' + _ootLkSrc(src) + ' · edit it for an intro or outro you don\'t play';
+  return 'from ' + _ootLkSrc(src) + (f === 'bpm' ? ' · the record\'s tempo; your band\'s own wins' : f === 'dur' ? ' · for setlists' : '');
+}
+/** One card. c: { f, act, st, chip?, val? (html), cmp? [yours, found], mine?, src? (html), act_? (html) } */
+function _ootFrCard(c, extra){
+  var chip = _OOT_FR_CHIP[c.st] || _OOT_FR_CHIP.none;
+  var val = c.cmp ? '<div class="fr-cmp"><span class="fr-side"><small>Yours</small>' + (c.f === 'lyrics' ? _ootLkVal('lyrics', c.cmp[0]) : '<b class="lk-mine">' + _ootE(c.cmp[0]) + '</b>') + '</span><span class="fr-side"><small>Found</small>' + _ootLkVal(c.f, c.cmp[1]) + '</span></div>'
+    : c.val ? '<div class="fr-val">' + c.val + '</div>'
+    : c.mine ? '<div class="fr-yours"><small>Yours</small><b class="lk-mine">' + _ootE(c.mine) + '</b></div>' : '';
+  return '<div class="lk-row fr-card" data-f="' + c.f + '" data-act="' + c.act + '" data-st="' + c.st + '"><div class="fr-top"><span class="lk-l fr-name">' + _ootE(_OOT_FR_NAME[c.f] || c.f) + '</span>' +
+    '<span class="fr-chip" data-st="' + c.st + '"><span aria-hidden="true">' + chip[0] + '</span> ' + _ootE(c.chip || chip[1]) + '</span></div>' +
+    val + (c.src ? '<div class="lk-why fr-src">' + c.src + '</div>' : '') + (c.act_ || '') + (extra || '') + '</div>';
+}
 
 function _ootLkSrc(src){
   if(!src || !src.name) return '';
@@ -76,40 +143,50 @@ function _ootLkRender(host, st, ctx){
   var L = window.OOT_SONG_LOOKUP;
   if(!st || (!st.busy && !st.res && !st.err)){ host.innerHTML = ''; return; }
   var review = ctx.mode === 'review';
-  var head = '<div class="lk-head">FOUND ONLINE <small>' + (review ? 'tick what to add' : (ctx.autoNote || 'filled in below · nothing is saved until you tap Save')) + '</small></div>';
-  if(st.busy){ host.innerHTML = '<div class="lk-panel" data-state="busy">' + head + '<div class="lk-busy" role="status">Looking the song up online…</div></div>'; return; }
-  if(st.err){ host.innerHTML = '<div class="lk-panel" data-state="err">' + head + '<div class="lk-note">' + _ootE(st.err) + '</div></div>'; return; }
+  var head = '<div class="lk-head fr-head"><span class="fr-h">Found online</span><small>' + (review ? (ctx.readOnly ? 'What the lookup found' : 'Tick what to add' + (ctx.save ? ', then save' : '')) : (ctx.autoNote || 'filled in below · nothing is saved until you tap Save')) + '</small></div>';
+  if(st.busy){ host.innerHTML = '<div class="lk-panel fr" data-state="busy">' + head + '<div class="lk-busy" role="status">Looking the song up online…</div></div>'; return; }
+  if(st.err){ host.innerHTML = '<div class="lk-panel fr" data-state="err">' + head + '<div class="lk-note">' + _ootE(st.err) + '</div></div>'; return; }
   var current = ctx.cur();
   var rows = L.propose(current, st.res.fields).filter(function(r){ return r.field !== 'yt'; });
   st.ticks = st.ticks || {}; st.filled = st.filled || {}; st.chosen = st.chosen || {};
-  var done = function(f){ return !ctx.save ? '✓ Added' : (st.saved && (st.saved.saved || []).indexOf(f) >= 0) ? '✓ Saved' : '✓ Filled in below'; };
+  var doneWord = function(f){ return !ctx.save ? 'Added' : (st.saved && (st.saved.saved || []).indexOf(f) >= 0) ? 'Saved' : 'Filled in'; };
   var tickBox = function(f, on){ return '<input type="checkbox" class="lk-tick" data-f="' + f + '"' + (on ? ' checked' : '') + (ctx.readOnly ? ' disabled' : '') + '>'; };
-  var html = rows.map(function(r){
-    var f = r.field, lab = '<span class="lk-l">' + _ootE(r.label) + '</span>', src = _ootLkSrc(r.source), body = '', act = r.action;
-    var from = _ootLkFrom(f, r.source, r.fromVideo);
-    if(st.filled[f] && act === 'same'){ act = 'filled'; body = lab + _ootLkVal(f, r.current) + '<span class="lk-why">' + done(f) + ' · ' + (_ootLkFrom(f, st.filled[f]) || 'from the lookup') + '</span>'; }
-    else if(act === 'same') body = lab + _ootLkVal(f, r.current) + '<span class="lk-why">✓ Matches ' + src + '</span>';
-    else if(act === 'fill' && review) body = '<label class="lk-tickrow">' + tickBox(f, st.ticks[f] !== false) + lab + _ootLkVal(f, r.proposed) + '</label><span class="lk-why">' + from + '</span>';
-    else if(act === 'fill') body = lab + _ootLkVal(f, r.proposed) + '<span class="lk-why">' + from + '</span>';
-    else if(act === 'replace?') body = lab + '<span class="lk-mine">Yours: <b>' + _ootE(r.current) + '</b> (kept)</span><span class="lk-why">' + src + ' has ' + _ootLkVal(f, r.proposed) + (f === 'bpm' || f === 'dur' ? ' for the recording' : '') + '</span>' +
-      (review ? '<label class="lk-tickrow lk-replace">' + tickBox(f, st.ticks[f]) + 'Replace with ' + _ootE(r.proposed) + '</label>' : '<button type="button" class="lk-use" data-f="' + f + '">Use ' + _ootE(f === 'lyrics' ? 'this page' : r.proposed) + '</button>');
-    else if(act === 'review') body = lab + _ootLkVal(f, r.proposed) + '<span class="lk-why">' + (from || src) + (r.note && !r.fromVideo ? ' · ' + _ootE(r.note) : '') + '</span>' +
-      (review ? '<label class="lk-tickrow lk-replace">' + tickBox(f, st.ticks[f]) + 'Use ' + _ootE(r.proposed) + '</label>' : '<button type="button" class="lk-use" data-f="' + f + '">Use ' + _ootE(r.proposed) + '</button>');
-    else if(act === 'choose' && f === 'lyrics') body = lab + '<span class="lk-why">' + _ootE(r.note) + ' — tap the right one</span><span class="lk-lyr-opts">' + (r.options || []).map(function(o, i){ return '<span class="lk-lyr-opt"><span class="lk-lyr-site">' + _ootE(o.label) + '</span><button type="button" class="lk-opt" data-f="lyrics" data-i="' + i + '" aria-pressed="' + (st.chosen[f] === i) + '"' + (ctx.readOnly ? ' disabled' : '') + '>' + (st.chosen[f] === i ? '✓ This one' : 'Use this link') + '</button></span>'; }).join('') + '</span>';
-    else if(act === 'choose') body = lab + '<span class="lk-why">More than one version — which one does the band play?</span><span class="lk-opts">' + (r.options || []).map(function(o, i){ return '<button type="button" class="lk-opt" data-f="' + f + '" data-i="' + i + '" aria-pressed="' + (st.chosen[f] === i) + '"' + (ctx.readOnly ? ' disabled' : '') + '>' + _ootE(o.label) + '</button>'; }).join('') + '</span>';
-    else if(r.current) body = lab + _ootLkVal(f, r.current) + '<span class="lk-why">Already saved · nothing different found, so it\'s kept</span>';
-    else body = lab + '<span class="lk-none">Not found</span><span class="lk-why">' + _ootE(r.note || '') + '</span>';
-    return '<div class="lk-row" data-f="' + f + '" data-act="' + act + '">' + body + '</div>';
-  }).join('');
-  if(review && current.lyrics && !st.res.fields.lyrics){
-    html += '<div class="lk-row" data-f="lyrics" data-act="kept"><span class="lk-l">Lyrics page</span><b class="lk-v">Already linked</b></div>';
-  }
-  var rt = st.res.runtime ? '<div class="lk-runtime">▶ Video runs <b>' + _ootE(st.res.runtime.value) + '</b> on ' + _ootLkSrc(st.res.runtime.source) + ' · not used as the setlist length (videos can add intros)</div>' : '';
+  var tick = function(f, on, words, cls){ return '<label class="lk-tickrow fr-tick' + (cls ? ' ' + cls : '') + '">' + tickBox(f, on) + '<span>' + words + '</span></label>'; };
+  var use = function(f, v){ return '<button type="button" class="lk-use fr-use" data-f="' + f + '">Use ' + _ootE(f === 'lyrics' ? 'this page' : v) + '</button>'; };
+  var cards = rows.map(function(r){
+    var f = r.field, act = r.action, src = _ootLkSrc(r.source), c = { f: f, act: act };
+    if(st.filled[f] && act === 'same'){ c.act = 'filled'; c.st = 'added'; c.chip = doneWord(f); c.val = _ootLkVal(f, r.current); c.src = _ootFrFrom(f, st.filled[f]); }
+    else if(act === 'same'){ c.st = 'set'; c.val = _ootLkVal(f, r.current); c.src = src ? 'matches ' + src : ''; }
+    else if(act === 'fill'){ c.st = review ? 'new' : 'added'; c.chip = review ? '' : doneWord(f); c.val = _ootLkVal(f, r.proposed); c.src = _ootFrFrom(f, r.source, r.fromVideo);
+      if(review) c.act_ = tick(f, st.ticks[f] !== false, 'Add it'); }
+    else if(act === 'replace?'){ c.st = 'diff'; c.cmp = [r.current, r.proposed];
+      c.src = (src ? 'from ' + src + (f === 'bpm' || f === 'dur' ? ', for the recording' : '') + ' · ' : '') + (r.tidy ? 'yours has a video\'s extra words' : 'yours is kept');
+      c.act_ = review ? tick(f, st.ticks[f], (r.tidy ? 'Fix it: ' : 'Replace with ') + _ootE(r.proposed), 'lk-replace') : use(f, r.proposed); }
+    else if(act === 'review'){ c.st = 'check'; c.val = _ootLkVal(f, r.proposed); c.src = _ootFrFrom(f, r.source, r.fromVideo) + (r.note && !r.fromVideo ? ' · ' + _ootE(r.note) : '');
+      c.act_ = review ? tick(f, st.ticks[f], 'Use ' + _ootE(r.proposed), 'lk-replace') : use(f, r.proposed); }
+    else if(act === 'choose'){ c.st = 'choose';
+      if(f === 'lyrics'){ c.src = _ootE(r.note) + ' — tap the right one'; c.act_ = '<span class="lk-lyr-opts">' + (r.options || []).map(function(o, i){ return '<span class="lk-lyr-opt"><span class="lk-lyr-site">' + _ootE(o.label) + '</span><button type="button" class="lk-opt" data-f="lyrics" data-i="' + i + '" aria-pressed="' + (st.chosen[f] === i) + '"' + (ctx.readOnly ? ' disabled' : '') + '>' + (st.chosen[f] === i ? '✓ This one' : 'Use this link') + '</button></span>'; }).join('') + '</span>'; }
+      else { c.src = 'More than one version — which one does the band play?'; c.act_ = '<span class="lk-opts">' + (r.options || []).map(function(o, i){ return '<button type="button" class="lk-opt" data-f="' + f + '" data-i="' + i + '" aria-pressed="' + (st.chosen[f] === i) + '"' + (ctx.readOnly ? ' disabled' : '') + '>' + _ootE(o.label) + '</button>'; }).join('') + '</span>'; } }
+    else if(r.current){ c.st = 'none'; c.mine = r.current; c.src = _ootE(r.note || 'Nothing found online') + ' · yours is kept'; }
+    else { c.st = 'none'; c.src = _ootE(r.note || ''); }
+    return c;
+  });
+  // Every field the lookup looks for gets a card, found or not (FOUND-REPORT): a lyrics page already linked isn't searched
+  // again; a title and artist MusicBrainz couldn't place say so.
+  var has = function(f){ return cards.some(function(c){ return c.f === f; }); };
+  if(current.lyrics && !has('lyrics')) cards.push({ f: 'lyrics', act: 'kept', st: 'set', val: _ootLkVal('lyrics', current.lyrics), src: 'already linked, so not looked up again' });
+  if(st.res.fields.dur) ['title', 'artist'].forEach(function(f){ if(!has(f)) cards.push({ f: f, act: 'none', st: 'none', mine: current[f] || '', src: 'Not found in MusicBrainz' + (current[f] ? ' · yours is kept' : '') }); });
+  cards.sort(function(a, b){ return _OOT_FR_ORDER.indexOf(a.f) - _OOT_FR_ORDER.indexOf(b.f); });
+  var rt = st.res.runtime ? '<div class="lk-runtime fr-note">▶ Video runs <b>' + _ootE(st.res.runtime.value) + '</b> on ' + _ootLkSrc(st.res.runtime.source) + ' · not used as the setlist length (videos can add intros)</div>' : '';
+  var html = cards.map(function(c){ return _ootFrCard(c, c.f === 'dur' ? rt : ''); }).join('');
+  if(rt && !has('dur')) html = rt + html;
   var nTick = review ? rows.filter(function(r){ return (r.action === 'fill' && st.ticks[r.field] !== false) || ((r.action === 'replace?' || r.action === 'review') && st.ticks[r.field]) || (r.action === 'choose' && st.chosen[r.field] != null); }).length : 0;
-  var word = ctx.save ? 'Save' : 'Fill';
+  var n = nTick + ' detail' + (nTick === 1 ? '' : 's');
   var btn = !review ? '' : ctx.readOnly ? '<div class="lk-note">Only the band\'s members can save song details.</div>'
-    : '<button type="button" class="onb-primary lk-fill"' + (nTick && !st.saving ? '' : ' disabled') + '>' + (st.saving ? 'Saving…' : nTick ? word + ' ' + nTick + ' ticked detail' + (nTick === 1 ? '' : 's') : 'Nothing ticked') + '</button>';
-  host.innerHTML = '<div class="lk-panel" data-state="' + (st.saved ? 'saved' : 'done') + '" data-mode="' + ctx.mode + '">' + head + _ootLkSavedHtml(st) + rt + '<div class="lk-rows">' + html + '</div>' + btn + _ootLkCredit(st.res) + '</div>';
+    : st.saving ? '<button type="button" class="onb-primary lk-fill fr-go" disabled>Saving…</button>'
+    : nTick ? '<button type="button" class="onb-primary lk-fill fr-go">' + (ctx.save ? 'Save ' + n + ' to the song' : 'Fill in ' + n) + '</button>'
+    : '<button type="button" class="lk-fill fr-go fr-idle" disabled>Nothing to add</button>';
+  host.innerHTML = '<div class="lk-panel fr" data-state="' + (st.saved ? 'saved' : 'done') + '" data-mode="' + ctx.mode + '">' + head + _ootLkSavedHtml(st) + '<div class="lk-rows fr-cards">' + html + '</div>' + btn + _ootLkCredit(st.res) + '</div>';
   var rowOf = function(f){ return rows.find(function(r){ return r.field === f; }); };
   host.querySelectorAll('.lk-tick').forEach(function(c){ c.onchange = function(){ st.ticks[c.getAttribute('data-f')] = c.checked; _ootLkRender(host, st, ctx); }; });
   host.querySelectorAll('.lk-use').forEach(function(b){ b.onclick = function(){ var r = rowOf(b.getAttribute('data-f')); if(!r) return; ctx.set(r.field, r.proposed, r.source); st.filled[r.field] = r.source; _ootLkRender(host, st, ctx); }; });

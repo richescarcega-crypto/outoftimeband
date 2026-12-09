@@ -84,16 +84,46 @@ export function pickHit(json, title, artist) {
   return { url: ok[0].url, title: String(ok[0].title || ''), artist: String((ok[0].primary_artist || {}).name || '') };
 }
 
-/** Deezer search hits for this song, best first: same title (title_short or title), the artist's name contained either
- *  way; the plain studio track before live, remix, demo, acoustic, edit and remaster versions. -> [{ id, title, artist }] */
+// BPM-SEARCH (Rich, Dec 8): a title saved from a YouTube video ("Since U Been Gone ( 4K | 60 Fps )") found no tempo.
+// The video's extra words are dropped before searching. Conservative: a bracket or a " - …" tail goes only when every
+// word in it is video or reissue talk (official, video, lyrics, audio, HD, 4K, 60 fps, remastered 2011…), so
+// "(I Can't Get No) Satisfaction" and "(Live at …)" stay. Same rules as cleanTitle in the app's js/oot-song-lookup.js.
+const JUNK_WORD = /^(official|officiel|oficial|video|videoclip|clip|music|lyric|lyrics|audio|hd|hq|4k|8k|uhd|\d{3,4}p|\d+|fps|visuali[sz]er|remaster|remastered|version|explicit|with|full|mv|in|high|quality|definition)$/;
+const JUNK_STRONG = /\b(official|oficial|video|lyrics?|audio|hd|hq|4k|8k|uhd|fps|\d{3,4}p|visuali[sz]er|remaster(ed)?|mv|quality)\b/i;
+function junk(s) {
+  s = String(s || '').trim();
+  if (/^(ft|feat|featuring)\b/i.test(s)) return true;
+  const words = s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  return words.length > 0 && JUNK_STRONG.test(s) && words.every((w) => JUNK_WORD.test(w));
+}
+/** "Since U Been Gone ( 4K | 60 Fps )" -> "Since U Been Gone"; "Now - Remastered 2011" -> "Now"; "Kelly Clarkson - X" -> "X"
+ *  when the part before the dash is the artist; "X ft. Y" -> "X". Anything else is left as it is. */
+export function cleanTitle(title, artist) {
+  const orig = String(title == null ? '' : title).replace(/\s+/g, ' ').trim();
+  let t = orig;
+  if (artist) { const m = t.match(/^(.+?)\s+[-–—]\s+(.+)$/); if (m && norm(m[1]) && norm(m[1]) === norm(artist)) t = m[2]; }
+  for (let i = 0; i < 4; i++) {
+    const before = t;
+    t = t.replace(/\s*[([]([^)\]]*)[)\]]\s*/g, (all, inner) => (junk(inner) ? ' ' : all));
+    t = t.replace(/\s+(?:[-–—|]|\/\/)\s+([^-–—|]+)$/, (all, tail) => (junk(tail) ? '' : all));
+    t = t.replace(/\s+(?:ft\.?|feat\.?|featuring)\s+.+$/i, '');
+    t = t.replace(/\s+/g, ' ').trim();
+    if (t === before) break;
+  }
+  return t || orig;
+}
+
+/** Deezer search hits for this song, best first: same title (title_short or title, both cleaned as above), the artist's
+ *  name contained either way; the plain studio track before live, remix, demo, acoustic, edit and remaster versions.
+ *  -> [{ id, title, artist, rank }] */
 export function rankDeezer(json, title, artist) {
-  const t = norm(title), a = norm(artist);
+  const clean = cleanTitle(title), t = norm(clean), a = norm(artist);
   const odd = /\b(live|remix|mix|demo|acoustic|edit|version|instrumental|karaoke|remaster(ed)?|mono|session)\b/i;
-  const raw = String(title || '').trim().toLowerCase();
+  const raw = clean.toLowerCase();
   return (((json || {}).data) || []).filter((d) => {
     if (!d || !d.id) return false;
     const ra = norm((d.artist || {}).name);
-    return (norm(d.title_short) === t || norm(d.title) === t) && (!a || (ra && (ra.indexOf(a) >= 0 || a.indexOf(ra) >= 0)));
+    return (norm(cleanTitle(d.title_short)) === t || norm(cleanTitle(d.title)) === t) && (!a || (ra && (ra.indexOf(a) >= 0 || a.indexOf(ra) >= 0)));
   }).map((d, i) => ({ d, i, rank: (odd.test(String(d.title || '')) ? 2 : 0) + (String(d.title_short || d.title || '').trim().toLowerCase() === raw ? 0 : 1) }))
     .sort((x, y) => x.rank - y.rank || x.i - y.i)
     .map(({ d, rank }) => ({ id: d.id, rank, title: String(d.title || ''), artist: String((d.artist || {}).name || '') }));
@@ -111,28 +141,40 @@ async function deezerJson(deps, url) {
   return { j };
 }
 
-/** The tempo of this song's recording on Deezer: the best matches in turn (at most 3) until one has a tempo above 0
- *  ("0" is Deezer's "unknown"). When the next match is just as good and Deezer gives it a different tempo (more than 3
- *  BPM apart, e.g. half time), nothing is suggested: the band types its own. */
+/** The tempo of this song's recording on Deezer. The title is cleaned first (cleanTitle). Deezer's strict search
+ *  (artist:"…" track:"…") is asked first; when it gives no tempo, the plain search ("artist title"), which finds songs the
+ *  strict one misses ("Now" by The Plimsouls); a bracket still left (e.g. "(Live at …)") is dropped as a last try. The
+ *  best matches are tried in turn, at most 5 tracks in all, until one has a tempo above 0 ("0" is Deezer's "unknown").
+ *  When the next equally good match has a different tempo (more than 3 BPM apart, e.g. half time), nothing is
+ *  suggested: the band types its own. */
 export async function findBpm(title, artist, deps) {
-  const q = (artist ? 'artist:"' + artist.replace(/"/g, ' ') + '" ' : '') + 'track:"' + title.replace(/"/g, ' ') + '"';
-  const s = await deezerJson(deps, DEEZER + 'search?q=' + encodeURIComponent(q) + '&limit=5');
-  if (s.error) return s;
-  const hits = rankDeezer(s.j, title, artist);
-  if (!hits.length) return { body: { found: false, why: 'no-match' } };
-  let got = null;
-  for (const h of hits.slice(0, 3)) {
-    if (got && h.rank !== got.h.rank) break;
-    const t = await deezerJson(deps, DEEZER + 'track/' + encodeURIComponent(h.id));
-    if (t.error) { if (got) break; return t; }
-    const bpm = Math.round(+((t.j || {}).bpm) || 0);
-    if (!(bpm > 0)) continue;
-    if (!got) { got = { h, bpm }; continue; }
-    if (Math.abs(bpm - got.bpm) > 3) return { body: { found: false, why: 'several' } };
-    break;
+  const clean = cleanTitle(title, artist), by = artist ? artist + ' ' : '';
+  const strict = (artist ? 'artist:"' + artist.replace(/"/g, ' ') + '" ' : '') + 'track:"' + clean.replace(/"/g, ' ') + '"';
+  const queries = [strict, (by + clean).trim()];
+  const bare = clean.replace(/\([^)]*\)|\[[^\]]*\]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (bare && bare !== clean) queries.push((by + bare).trim());
+  const asked = {};
+  let got = null, tried = 0, matched = false;
+  for (const q of queries) {
+    const s = await deezerJson(deps, DEEZER + 'search?q=' + encodeURIComponent(q) + '&limit=' + (q === strict ? 5 : 10));
+    if (s.error) { if (q === strict) return s; break; }
+    const hits = rankDeezer(s.j, clean, artist).filter((h) => !asked[h.id]);
+    if (hits.length) matched = true;
+    for (const h of hits) {
+      if (tried >= 5 || (got && h.rank !== got.h.rank)) break;
+      asked[h.id] = 1; tried++;
+      const t = await deezerJson(deps, DEEZER + 'track/' + encodeURIComponent(h.id));
+      if (t.error) { if (got || tried > 1) break; return t; }
+      const bpm = Math.round(+((t.j || {}).bpm) || 0);
+      if (!(bpm > 0)) continue;
+      if (!got) { got = { h, bpm }; continue; }
+      if (Math.abs(bpm - got.bpm) > 3) return { body: { found: false, why: 'several' } };
+      break;
+    }
+    if (got || tried >= 5) break;
   }
   if (got) return { body: { found: true, bpm: got.bpm, title: got.h.title, artist: got.h.artist, url: 'https://www.deezer.com/track/' + got.h.id } };
-  return { body: { found: false, why: 'no-tempo' } };
+  return { body: { found: false, why: matched ? 'no-tempo' : 'no-match' } };
 }
 
 const list = (v) => String(v || '').split(',').map((x) => x.trim()).filter(Boolean);
