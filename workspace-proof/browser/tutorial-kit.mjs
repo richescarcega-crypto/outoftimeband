@@ -1,22 +1,41 @@
 // Shared by the lesson recorders (TUT2–TUT8): one way to drive a lesson at the pace of its narration, outline each
-// control as it is named, check every quoted label against the screen, and cut the clip in the format of the approved
-// lessons (412×770 phone recorded at 2×, a caption band under the phone with burned-in captions, a .vtt, Voice A).
+// control as it is named, check every quoted label against the screen, and cut the clip.
+//
+// Two formats. The lessons recorded before Dec 9 use the first (lesson(slug)): a 412×770 phone recorded at 2×, captions
+// burned into a band under the phone, cards between scenes. Every re-recording uses TEMPLATE 2 (lesson(slug, { v2: true }),
+// the instructional designer's spec, tutorial-review eval3 §7):
+//   - 824×1780 at 30 fps, H.264, +faststart; the frame is the phone screen (412×850 at 2×) under an 80 px bar that holds
+//     the whose-phone badge ("PAT · bandleader" in gold, "SAM · musician" in blue), so the badge never covers the app;
+//   - no captions in the picture: the .vtt is written (cues of at most 2 lines × 42 characters, 1.5–6 s each) and the
+//     Help player shows it; no cards: a tip is a line said over the live screen;
+//   - one highlight: a 3 px gold ring around the target (never on it) with the rest of the screen dimmed 30 %, then a tap
+//     ripple; a target under 32 px is zoomed 1.6× (2× under 20 px) in the cut; toasts are cleared before each tap;
+//   - the phones' clock reads Thursday, Dec 10, 6:20 PM (Chicago) and runs from there;
+//   - the cast is Harbor Street Band: Pat Rivera (bandleader), Sam Okafor (musician), Ed Brooks, Jo Marsh and Dana Reyes
+//     (harborStreet() makes the band and its four musicians off camera, through the app's own sign-up and invitations);
+//   - the script is checked before anything is recorded: at most 15 words a line, none of the banned words (rev,
+//     MusicBrainz, sync, console, "copy from the original app"), every quoted label tapped and on screen (sameLabel).
 //
 // OOT_RECORD_TUTORIAL=1 records; OOT_TUTORIAL_NARRATION_ROOT=<dir> holds each lesson's narration (<dir>/<slug>/, made by
-// tools/tutorials/narrate.py). The finished clip goes to docs/.../samples/tutorials/<slug>/ and, for the app, tutorials/.
+// tools/tutorials/narrate.py). The finished clip goes to docs/.../samples/tutorials/<slug>/ and, with narration, to
+// tutorials/ (with its poster). OOT_TUTORIAL_OUT=<dir> sends a template-2 cut to <dir>/<slug>/ instead and leaves
+// tutorials/ alone (a trial recording). Without narration a template-2 cut is silent, paced at reading speed.
 //
 // Shortcuts the recorders take (named, per CLAUDE.md): the emulator test build stands in for staging and the phones are
 // emulated; setup that isn't the lesson happens off camera through the app's own screens; links are handed from one
 // phone to the other by the test; YouTube is answered by the test with fictional recordings (page.route) and its search
-// key injected as a deploy configures it; footage only (never in the plain run): tap rings, a gold outline drawn with
-// page.evaluate, name labels added in the cut, and a stand-in navigator.share so the Share button a Galaxy shows appears.
+// key injected as a deploy configures it; footage only (never in the plain run): tap rings, the gold ring and dim drawn
+// with page.evaluate, toasts hidden before a tap, zoom and name badges added in the cut, and a stand-in navigator.share
+// so the Share button a Galaxy shows appears. Template 2 also sets the phones' clock with an init script (both runs).
 import { performLessonTap, pointerStyle } from './tutorial-action.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
+import crypto from 'node:crypto';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { REPO_ROOT } from './test-app-server.mjs';
+import { makePoster } from '../../tools/tutorials/posters.mjs';
 
 export const RECORD = process.env.OOT_RECORD_TUTORIAL === '1';
 export const W = 824, H = 1540, BAND_H = 250;
@@ -25,9 +44,11 @@ export const flat = (s) => String(s).replace(/\s+/g, ' ').trim();
 const SAMPLES = path.join(REPO_ROOT, 'docs', 'audit', '2026-11-29-app-audit', 'samples', 'tutorials');
 
 /** A lesson's script, narration timings and video folder. */
-export function lesson(slug) {
-  const OUT = path.join(SAMPLES, slug);
-  const SCRIPT = JSON.parse(fs.readFileSync(path.join(OUT, 'script.json'), 'utf8'));
+export function lesson(slug, opts = {}) {
+  const v2 = !!opts.v2;
+  const OUT = v2 && process.env.OOT_TUTORIAL_OUT ? path.join(process.env.OOT_TUTORIAL_OUT, slug) : path.join(SAMPLES, slug);
+  const SCRIPT = JSON.parse(fs.readFileSync(path.join(SAMPLES, slug, 'script.json'), 'utf8'));
+  if (v2) checkScript(SCRIPT);
   const root = process.env.OOT_TUTORIAL_NARRATION_ROOT || '';
   const NARR = root ? path.join(root, slug) : '';
   const DURS = NARR && fs.existsSync(path.join(NARR, 'durations.json')) ? JSON.parse(fs.readFileSync(path.join(NARR, 'durations.json'), 'utf8')) : {};
@@ -36,8 +57,11 @@ export function lesson(slug) {
   // How long a line holds the screen: its narration, or reading speed (2.6 words a second) without narration.
   const dur = (id) => Math.max(0, ...VOICES.map(v => DURS[v][id] || 0)) || LINE[id].text.split(/\s+/).length / 2.6;
   const VID = fs.mkdtempSync(path.join(os.tmpdir(), 'oot-tut-' + slug + '-'));
-  const VCTX = RECORD ? Object.assign({}, CTX, { recordVideo: { dir: VID, size: { width: W / 2, height: H / 2 } } }) : CTX;
-  return { slug, OUT, SCRIPT, NARR, VOICES, LINE, dur, VID, VCTX };
+  const base = v2 ? CTX2 : CTX;
+  const VCTX = RECORD ? Object.assign({}, base, { recordVideo: { dir: VID, size: v2 ? CTX2.viewport : { width: W / 2, height: H / 2 } } }) : base;
+  // Template 2: the fixed clock in every run; the footage helpers only when recording.
+  const INIT = v2 ? clockScript(CLOCK) + (RECORD ? '\n' + FOOTAGE2 : '') : (RECORD ? FOOTAGE : null);
+  return { slug, v2, OUT, SCRIPT, NARR, VOICES, LINE, dur, VID, VCTX, INIT };
 }
 
 export const FOOTAGE = `addEventListener('pointerdown', function (e) {
@@ -107,15 +131,27 @@ export function recorder(L) {
   };
   const unspot = async (s) => { if (RECORD) await s.page.evaluate(() => window.__spot(null)); };
   /** Outline, then tap after the spoken line. `labelSel` is where the words are, when not the control itself. */
+  const zooms = [];
+  /** Template 2, recording only: clear toasts, and note a zoom on a target under 32 px for the cut. */
+  const pressed = async (s, el) => {
+    if (!L.v2) return performLessonTap(s.page, el, () => until(1, 0));
+    await s.page.evaluate(() => window.__clearToasts && window.__clearToasts());
+    await el.scrollIntoViewIfNeeded();
+    const b = await el.boundingBox();
+    const small = b && Math.min(b.width, b.height) < 32;
+    const z = small ? { who: LINE[cur.id].who, a: at(s), z: Math.min(b.width, b.height) < 20 ? 2 : 1.6, cx: b.x + b.width / 2, cy: b.y + b.height / 2 } : null;
+    await performLessonTap(s.page, el, () => until(1, 0));
+    if (z) { await s.page.waitForTimeout(500); z.b = at(s); zooms.push(z); }
+  };
   const tap = async (s, sel, label, frac = 0.85, labelSel) => {
     const el = typeof sel === 'string' ? s.page.locator(sel).first() : sel;
     await el.waitFor({ state: 'visible', timeout: 15000 });
     if (label) await sameLabel(s, labelSel || el, label);
-    if (RECORD) await performLessonTap(s.page, el, () => until(1, 0));
+    if (RECORD) await pressed(s, el);
     else await el.click();
   };
   /** A tap the line doesn't name (a ⋮, a row): a short outline so the eye can follow. */
-  const quick = async (s, loc) => { await loc.waitFor({ state: 'visible', timeout: 15000 }); if (RECORD) await performLessonTap(s.page, loc, () => until(1, 0)); else await loc.click(); };
+  const quick = async (s, loc) => { await loc.waitFor({ state: 'visible', timeout: 15000 }); if (RECORD) await pressed(s, loc); else await loc.click(); };
   /** Point at something the line talks about without tapping it. */
   const show = async (s, loc, frac = 0.7) => { await loc.waitFor({ state: 'visible', timeout: 15000 }); if (RECORD) { await spot(s, loc); await until(1, 0); await s.page.waitForTimeout(400); await unspot(s); } };
   const settle = async () => { await until(1, 0); if (RECORD) await cur.s.page.waitForTimeout(SEEN * 1000); };
@@ -124,7 +160,7 @@ export function recorder(L) {
   const seg = { start: (s, who) => ({ who, s: at(s) - 0.5 }), end: (g, s) => { g.e = at(s); segs.push(g); } };
   /** Every quoted label in the script was said by a line that tapped it (checked by sameLabel as it ran). */
   const allQuotedChecked = () => { for (const l of L.SCRIPT.lines) for (const t of l.taps || []) assert.ok(l.text.includes(t), l.id + ' quotes ' + t); };
-  return { at, say, until, sameLabel, spot, unspot, tap, quick, show, settle, hold, type, seg, cues, segs, allQuotedChecked };
+  return { at, say, until, sameLabel, spot, unspot, tap, quick, show, settle, hold, type, seg, cues, segs, zooms, allQuotedChecked };
 }
 
 // ── Cutting the clip (footage only): phone segments in story order, a name label when the phone changes, a closing
@@ -187,4 +223,162 @@ export function cut(L, src, cues, plan) {
     fs.copyFileSync(base + '.vtt', path.join(REPO_ROOT, 'tutorials', slug + '.vtt'));
   }
   fs.writeFileSync(path.join(OUT, slug + '.json'), JSON.stringify({ seconds: Math.round(off * 10) / 10, voices: VOICES, cues: timed, segments: plan.map((g) => ({ card: g.card, who: g.who, label: g.label, off: Math.round(g.off * 10) / 10, len: Math.round(g.len * 10) / 10 })) }, null, 1));
+}
+
+// ── Template 2 (eval3 §7, Dec 9): see the top of this file. ─────────────────────────────────────────────────────────
+export const T2 = { W: 824, H: 1780, BAR: 80, PHONE_H: 1700, FPS: 30, CAP_CHARS: 42, CAP_LINES: 2, CUE_MIN: 1.5, CUE_MAX: 6, WORDS: 15, CARD_MAX: 2 };
+export const CTX2 = { viewport: { width: 412, height: 850 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, timezoneId: 'America/Chicago', locale: 'en-US' };
+export const CLOCK = '2026-12-10T18:20:00-06:00';   // Thursday, Dec 10, 6:20 PM in Chicago
+export const BAND = 'Harbor Street Band';
+export const CAST = {
+  pat: { name: 'Pat Rivera', email: 'pat@example.test', badge: 'PAT · bandleader', bg: '0xf5c518', ink: '0x0d2050' },
+  sam: { name: 'Sam Okafor', email: 'sam@example.test', badge: 'SAM · musician', bg: '0x4a9eff', ink: '0xffffff' },
+  ed: { name: 'Ed Brooks', email: 'ed@example.test', badge: 'ED · musician', bg: '0x4a9eff', ink: '0xffffff' },
+  jo: { name: 'Jo Marsh', email: 'jo@example.test', badge: 'JO · musician', bg: '0x4a9eff', ink: '0xffffff' },
+  dana: { name: 'Dana Reyes', email: 'dana@example.test', badge: 'DANA · musician', bg: '0x4a9eff', ink: '0xffffff' }
+};
+export const BANNED = [[/\brevs?\b/i, 'rev'], [/musicbrainz/i, 'MusicBrainz'], [/\bsync/i, 'sync'], [/\bconsole\b/i, 'console'], [/copy from the original app/i, 'copy from the original app']];
+
+/** The phones' clock: Date reads `iso` when the page loads and runs on from there (timers are untouched). */
+export function clockScript(iso) {
+  return `(function () { var R = Date, off = R.parse(${JSON.stringify(iso)}) - R.now();
+  function D() { if (!(this instanceof D)) return new R(R.now() + off).toString(); var a = Array.prototype.slice.call(arguments); return a.length ? new (Function.prototype.bind.apply(R, [null].concat(a)))() : new R(R.now() + off); }
+  D.prototype = R.prototype; D.now = function () { return R.now() + off; }; D.UTC = R.UTC; D.parse = R.parse; window.Date = D; })();`;
+}
+
+/** Footage helpers for template 2: the gold ring with the 30 % dim, the tap ripple, toast clearing, a stand-in share. */
+export const FOOTAGE2 = `addEventListener('pointerdown', function (e) {
+  var d = document.createElement('div');
+  d.style.cssText = 'position:fixed;z-index:2147483647;pointer-events:none;left:' + (e.clientX - 26) + 'px;top:' + (e.clientY - 26) + 'px;width:52px;height:52px;border-radius:50%;background:rgba(245,197,24,.28);border:3px solid #f5c518;transition:transform .6s ease-out,opacity .6s ease-out;';
+  (document.body || document.documentElement).appendChild(d);
+  setTimeout(function () { d.style.transform = 'scale(1.7)'; d.style.opacity = '0'; }, 150);
+  setTimeout(function () { d.remove(); }, 900);
+}, true);
+if (!navigator.share) navigator.share = function () { return Promise.resolve(); };
+document.addEventListener('DOMContentLoaded', function () {
+  var st = document.createElement('style'); st.textContent = '@keyframes __tick{from{transform:translateX(0)}to{transform:translateX(-2px)}}'; document.head.appendChild(st);
+  var k = document.createElement('div'); k.style.cssText = 'position:fixed;right:0;bottom:0;width:2px;height:2px;opacity:.02;z-index:2147483647;pointer-events:none;animation:__tick 1s steps(10) infinite'; document.body.appendChild(k);
+});
+window.__spot = function (r) {
+  var s = document.getElementById('__spot');
+  if (!r) { if (s) s.remove(); return; }
+  if (!s) { s = document.createElement('div'); s.id = '__spot'; (document.body || document.documentElement).appendChild(s); }
+  s.style.cssText = 'position:fixed;z-index:2147483646;pointer-events:none;box-sizing:border-box;border-radius:12px;border:3px solid #f5c518;box-shadow:0 0 0 2px rgba(13,32,80,.85),0 0 0 200vmax rgba(0,0,0,.3);left:' + (r.x - 7) + 'px;top:' + (r.y - 7) + 'px;width:' + (r.width + 14) + 'px;height:' + (r.height + 14) + 'px';
+};
+window.__clearToasts = function () { var t = document.getElementById('app-toast'); if (t) { t.style.opacity = '0'; t.style.display = 'none'; } };`;
+
+/** The script rules, checked before anything is recorded. */
+export function checkScript(SCRIPT) {
+  const bad = [];
+  SCRIPT.lines.forEach((l) => {
+    if (l.who === 'card') bad.push(`${l.id}: template 2 has no cards; say the tip over the live screen`);
+    const words = l.text.split(/\s+/).filter(Boolean).length;
+    if (words > T2.WORDS) bad.push(`${l.id}: ${words} words (at most ${T2.WORDS})`);
+    for (const [re, w] of BANNED) if (re.test(l.text)) bad.push(`${l.id}: says "${w}"`);
+    for (const t of l.taps || []) if (!l.text.includes(t)) bad.push(`${l.id}: quotes "${t}" but doesn't say it`);
+  });
+  assert.deepEqual(bad, [], 'the script follows template 2');
+}
+
+/** A line's words as caption cues: lines of at most 42 characters, two lines a cue, the line's time shared by length. */
+export function captionCues(text, at, end) {
+  const lines = text.split(/\s+/).reduce((ls, w) => { const l = ls[ls.length - 1]; if (l && (l + ' ' + w).length <= T2.CAP_CHARS) ls[ls.length - 1] = l + ' ' + w; else ls.push(w); return ls; }, []);
+  const groups = []; for (let i = 0; i < lines.length; i += T2.CAP_LINES) groups.push(lines.slice(i, i + T2.CAP_LINES).join('\n'));
+  const total = groups.reduce((n, g) => n + g.length, 0); let t = at;
+  return groups.map((g, i) => { const e = i === groups.length - 1 ? end : t + (end - at) * g.length / total; const c = { at: t, end: e, text: g }; t = e; return c; });
+}
+/** Every cue: at most 2 lines of at most 42 characters, on screen 1.5–6 s. */
+export function checkCaptions(cues) {
+  const bad = [];
+  for (const c of cues) {
+    const ls = c.text.split('\n'), d = c.end - c.at;
+    if (ls.length > T2.CAP_LINES || ls.some((l) => l.length > T2.CAP_CHARS)) bad.push(`"${c.text}": more than ${T2.CAP_LINES} lines or ${T2.CAP_CHARS} characters a line`);
+    if (d < T2.CUE_MIN - 1e-6 || d > T2.CUE_MAX + 1e-6) bad.push(`"${c.text}": ${d.toFixed(2)} s on screen (${T2.CUE_MIN}–${T2.CUE_MAX})`);
+  }
+  assert.deepEqual(bad, [], 'the captions follow template 2');
+}
+
+/** Harbor Street Band with all five people, off camera, through the app's own sign-up and invitations: Pat starts the
+ *  band; Sam (on the phone passed in) and Ed, Jo and Dana (on phones closed straight after) join by their links. */
+export async function harborStreet(J, pat, sam, opts = {}) {
+  await J.startBand(pat, CAST.pat.name, CAST.pat.email, BAND);
+  for (const k of ['sam', 'ed', 'jo', 'dana']) {
+    const link = await J.inviteLink(pat.page);
+    const s = k === 'sam' ? sam : await J.phone('cast-' + k, [], opts.init || null, CTX2);
+    await J.join(s, link, CAST[k].name, CAST[k].email, BAND);
+    if (k !== 'sam') await s.ctx.close();
+  }
+}
+
+/** Is the file's moov atom ahead of its mdat (+faststart)? */
+export function fastStart(file) {
+  const b = fs.readFileSync(file); let i = 0;
+  while (i + 8 <= b.length) { const size = b.readUInt32BE(i), type = b.toString('latin1', i + 4, i + 8); if (type === 'moov') return true; if (type === 'mdat') return false; if (size < 8) return false; i += size; }
+  return false;
+}
+const probe = (file) => JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_type,width,height,r_frame_rate:format=duration', '-of', 'json', file], { encoding: 'utf8' }));
+/** ffmpeg's zoompan for the zooms in one segment (times relative to the segment), or '' for none. */
+function zoomFilter(zs) {
+  if (!zs.length) return '';
+  const r = (x) => x.toFixed(3), ramp = 0.4;
+  const Z = '1' + zs.map((z) => `+${z.z - 1}*clip(min((it-${r(z.a)})/${ramp}\\,(${r(z.b + ramp)}-it)/${ramp})\\,0\\,1)`).join('');
+  const pick = (k, dflt) => zs.reduceRight((acc, z) => `if(between(it\\,${r(z.a)}\\,${r(z.b + ramp)})\\,${Math.round(z[k] * 2)}\\,${acc})`, dflt);
+  return `,zoompan=z='${Z}':x='max(0\\,min(iw-iw/zoom\\,${pick('cx', 'iw/2')}-iw/zoom/2))':y='max(0\\,min(ih-ih/zoom\\,${pick('cy', 'ih/2')}-ih/zoom/2))':d=1:s=${T2.W}x${T2.PHONE_H}:fps=${T2.FPS}`;
+}
+
+/** Cut a template-2 lesson: phone segments in story order, each under its whose-phone badge, zooms applied; the .vtt
+ *  in short cues; narration mixed in when there is some; a poster; then the format is checked. Returns the summary. */
+export function cut2(L, src, cues, plan, zooms = []) {
+  const { OUT, LINE, dur, VID, VOICES, NARR, slug } = L;
+  assert.ok(plan.every((g) => !g.card), 'template 2 has no cards');
+  fs.mkdirSync(OUT, { recursive: true });
+  let off = 0;
+  plan.forEach((g, i) => {
+    g.name = 's' + i + '.mp4'; g.off = off; g.s = Math.max(0, g.s); g.len = g.e - g.s;
+    const who = CAST[g.who];
+    const lf = path.join(VID, 'badge' + i + '.txt'); fs.writeFileSync(lf, who.badge);
+    const zs = zooms.filter((z) => z.who === g.who && z.b > g.s && z.a < g.e).map((z) => ({ ...z, a: z.a - g.s, b: z.b - g.s }));
+    const badge = `drawtext=fontfile=${FONT}:textfile=${lf}:fontcolor=${who.ink}:fontsize=32:box=1:boxcolor=${who.bg}:boxborderw=12:x=(w-text_w)/2:y=(${T2.BAR}-text_h)/2`;
+    ff(['-ss', String(g.s), '-to', String(g.e), '-i', src[g.who], '-an', '-vf', `fps=${T2.FPS},scale=${T2.W}:${T2.PHONE_H}:flags=lanczos${zoomFilter(zs)},pad=${T2.W}:${T2.H}:0:${T2.BAR}:0x0a1020,${badge}`, '-r', String(T2.FPS), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '22', path.join(VID, g.name)]);
+    const got = Number(probe(path.join(VID, g.name)).format.duration);
+    assert.ok(got > g.len - 1, `${g.who}'s section ${i} (${g.s.toFixed(1)}–${g.e.toFixed(1)} s) is ${got || 0} s long: the phone's recording doesn't reach it`);
+    g.zooms = zs.length; off += g.len;
+  });
+  fs.writeFileSync(path.join(VID, 'list.txt'), plan.map((x) => `file '${x.name}'`).join('\n'));
+  const silent = path.join(VID, 'silent.mp4');
+  ff(['-f', 'concat', '-safe', '0', '-i', path.join(VID, 'list.txt'), '-c', 'copy', silent]);
+  const timed = [];
+  for (const c of cues) { const g = plan.find((x) => x.who === c.who && c.t >= x.s && c.t < x.e); if (g) timed.push({ id: c.id, at: g.off + (c.t - g.s) }); }
+  timed.sort((a, b) => a.at - b.at);
+  assert.ok(timed.length && timed[0].at <= 4, 'the hook is said in the first 4 s');
+  timed.forEach((c, i) => { c.end = Math.min(i + 1 < timed.length ? timed[i + 1].at - 0.05 : off, c.at + dur(c.id) + 0.6); });
+  const caps = timed.flatMap((c) => captionCues(LINE[c.id].text, c.at, c.end));
+  for (const c of caps) if (c.end - c.at > T2.CUE_MAX) c.end = c.at + T2.CUE_MAX;   // a long pause: the cue leaves after 6 s
+  checkCaptions(caps);
+  fs.writeFileSync(path.join(OUT, slug + '.vtt'), 'WEBVTT\n\n' + caps.map((c) => `${vtt(c.at)} --> ${vtt(c.end)}\n${c.text}\n`).join('\n'));
+  const final = path.join(OUT, slug + '.mp4');
+  if (VOICES.length) {
+    const v = VOICES[0], ins = [], parts = [];
+    timed.forEach((c, i) => { ins.push('-i', path.join(NARR, v, c.id + '.wav')); const ms = Math.round(c.at * 1000); parts.push(`[${i + 1}:a]adelay=${ms}|${ms},aresample=44100[a${i}]`); });
+    const mix = parts.join(';') + ';' + timed.map((_, i) => `[a${i}]`).join('') + `amix=inputs=${timed.length}:normalize=0,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=44100,apad[a]`;
+    ff(['-i', silent, ...ins, '-filter_complex', mix, '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '128k', '-shortest', '-movflags', '+faststart', final]);
+  } else ff(['-i', silent, '-c', 'copy', '-movflags', '+faststart', final]);
+  // The format, checked on the file itself.
+  const p = probe(final), vs = p.streams.find((x) => x.codec_type === 'video');
+  assert.deepEqual([vs.width, vs.height, vs.r_frame_rate], [T2.W, T2.H, `${T2.FPS}/1`], 'template 2 is 824×1780 at 30 fps');
+  assert.ok(fastStart(final), '+faststart: the index comes first, so Help starts playing before the whole file arrives');
+  const last = plan[plan.length - 1];
+  const poster = path.join(OUT, 'posters', slug + '.jpg');
+  makePoster(final, Math.max(0, last.off + last.len - 1), poster);
+  const summary = { seconds: Math.round(off * 10) / 10, voices: VOICES, len: Math.floor(Math.round(off) / 60) + ':' + String(Math.round(off) % 60).padStart(2, '0'),
+    rev: crypto.createHash('sha1').update(fs.readFileSync(final)).digest('hex').slice(0, 8), cues: caps.length, zooms: zooms.length,
+    segments: plan.map((g) => ({ who: g.who, off: Math.round(g.off * 10) / 10, len: Math.round(g.len * 10) / 10, zooms: g.zooms })) };
+  fs.writeFileSync(path.join(OUT, slug + '.json'), JSON.stringify(summary, null, 1));
+  // With narration, and not a trial: the app plays it from tutorials/ (then copy len and rev into js/oot-help.js).
+  if (VOICES.length && !process.env.OOT_TUTORIAL_OUT) {
+    fs.copyFileSync(final, path.join(REPO_ROOT, 'tutorials', slug + '.mp4'));
+    fs.copyFileSync(path.join(OUT, slug + '.vtt'), path.join(REPO_ROOT, 'tutorials', slug + '.vtt'));
+    fs.copyFileSync(poster, path.join(REPO_ROOT, 'tutorials', 'posters', slug + '.jpg'));
+  }
+  return summary;
 }

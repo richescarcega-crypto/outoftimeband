@@ -13,7 +13,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const H = createRequire(import.meta.url)(path.join(ROOT, 'js', 'oot-help.js'));
@@ -21,12 +21,11 @@ const SAMPLES = path.join(ROOT, 'docs', 'audit', '2026-11-29-app-audit', 'sample
 // Seconds. No segment file for the first two; the other two end on a menu or a blurred link, so an earlier payoff.
 const AT = { overview: 140, 'share-rehearsal-options': 40, 'join-band': 42, 'create-band': 60 };
 const MAX = 60 * 1024;
-const check = process.argv.includes('--check');
 
 export function lessons() { return [H.TUTORIALS.overview, ...H.TUTORIALS.topics.flatMap((t) => t.lessons)].filter((l) => l.file); }
 export function duration(file) { return Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file], { encoding: 'utf8' }).trim()); }
 export function rev(file) { return crypto.createHash('sha1').update(fs.readFileSync(file)).digest('hex').slice(0, 8); }
-function posterAt(slug, len) {
+export function posterAt(slug, len) {
   if (AT[slug] != null) return AT[slug];
   const j = path.join(SAMPLES, slug, slug + '.json');
   const segs = fs.existsSync(j) ? (JSON.parse(fs.readFileSync(j, 'utf8')).segments || []) : [];
@@ -43,15 +42,20 @@ export function makePoster(mp4, t, out) {
   throw new Error(out + ' is over 60 KB');
 }
 
-const bad = [];
-for (const l of lessons()) {
-  const slug = path.basename(l.file), mp4 = path.join(ROOT, l.file + '.mp4');
-  const d = duration(mp4), r = rev(mp4), out = path.join(ROOT, H.posterOf(l));
-  if (!check) makePoster(mp4, posterAt(slug, d), out);
-  const size = fs.existsSync(out) ? fs.statSync(out).size : 0;
-  console.log(`${l.id.padEnd(18)} len '${H.fmtLen(d)}' rev '${r}'  poster ${(size / 1024).toFixed(1)} KB`);
-  if (H.fmtLen(d) !== l.len) bad.push(`${l.id}: len is ${l.len} in oot-help.js, the video is ${H.fmtLen(d)}`);
-  if (r !== l.rev) bad.push(`${l.id}: rev is ${l.rev} in oot-help.js, the video's is ${r}`);
-  if (!size || size > MAX) bad.push(`${l.id}: poster ${size ? 'over 60 KB' : 'missing'}`);
+/** The CLI (only when run, not when the recording kit imports makePoster). */
+function main() {
+  const check = process.argv.includes('--check');
+  const bad = [];
+  for (const l of lessons()) {
+    const slug = path.basename(l.file), mp4 = path.join(ROOT, l.file + '.mp4');
+    const d = duration(mp4), r = rev(mp4), out = path.join(ROOT, H.posterOf(l));
+    if (!check) makePoster(mp4, posterAt(slug, d), out);
+    const size = fs.existsSync(out) ? fs.statSync(out).size : 0;
+    console.log(`${l.id.padEnd(18)} len '${H.fmtLen(d)}' rev '${r}'  poster ${(size / 1024).toFixed(1)} KB`);
+    if (H.fmtLen(d) !== l.len) bad.push(`${l.id}: len is ${l.len} in oot-help.js, the video is ${H.fmtLen(d)}`);
+    if (r !== l.rev) bad.push(`${l.id}: rev is ${l.rev} in oot-help.js, the video's is ${r}`);
+    if (!size || size > MAX) bad.push(`${l.id}: poster ${size ? 'over 60 KB' : 'missing'}`);
+  }
+  if (bad.length) { console.error(bad.join('\n')); process.exit(1); }
 }
-if (bad.length) { console.error(bad.join('\n')); process.exit(1); }
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) main();
