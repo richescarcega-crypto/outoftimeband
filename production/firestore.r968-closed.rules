@@ -521,13 +521,40 @@ service cloud.firestore {
       //    (see docs/audit/.../CHECKLIST.md): owners, admins and members can see and
       //    add; guests cannot see them; only owners/admins edit or delete pay; members
       //    can edit contacts; only owners/admins delete contacts.
+      //    PAY-REQUEST (Dec 9): payments, reimbursements and decisions (entries with a `kind`) are owners' and admins'
+      //    only. A musician may add a gig payout (no `kind`, as before) or ask to be paid back: a request for
+      //    themselves, waiting, a positive amount in cents, an optional receipt photo (a JPEG data URL under 280 KB).
       match /pay/{entryId} {
         allow read: if hasRole(bandId, ['owner', 'admin', 'member']);
         allow create: if hasRole(bandId, ['owner', 'admin', 'member'])
           && request.resource.data.venue is string && request.resource.data.venue.size() > 0
           && request.resource.data.gross is number && request.resource.data.exp is number
-          && request.resource.data.date is string;
+          && request.resource.data.date is string
+          && (hasRole(bandId, ['owner', 'admin'])
+              || !('kind' in request.resource.data)
+              || (request.resource.data.kind == 'request'
+                  && request.resource.data.to == myMemberId(bandId)
+                  && request.resource.data.status == 'waiting'
+                  && request.resource.data.cents is int && request.resource.data.cents > 0
+                  && request.resource.data.label is string && request.resource.data.label.size() > 0
+                  && !('inPay' in request.resource.data) && !('next' in request.resource.data)
+                  && !('decidedBy' in request.resource.data)
+                  && (!('photo' in request.resource.data)
+                      || (request.resource.data.photo is string && request.resource.data.photo.size() < 280000
+                          && request.resource.data.photo.matches('^data:image/jpeg;base64,.*')))));
         allow update, delete: if hasRole(bandId, ['owner', 'admin']);
+      }
+      // ── How to pay me (PAY-HANDLES, Dec 9): Venmo, Cash App, PayPal.me, Zelle and a preferred way. Only the
+      //    musician and the band's owners and admins read it; only the musician writes their own. ──
+      match /payHandles/{memberId} {
+        allow read: if activeMember(bandId) && (myMemberId(bandId) == memberId || hasRole(bandId, ['owner', 'admin']));
+        allow write: if activeMember(bandId) && myMemberId(bandId) == memberId
+          && request.resource.data.keys().hasOnly(['venmo', 'cashapp', 'paypal', 'zelle', 'prefer', 'updatedAt'])
+          && (!('venmo' in request.resource.data) || (request.resource.data.venmo is string && request.resource.data.venmo.size() <= 80))
+          && (!('cashapp' in request.resource.data) || (request.resource.data.cashapp is string && request.resource.data.cashapp.size() <= 80))
+          && (!('paypal' in request.resource.data) || (request.resource.data.paypal is string && request.resource.data.paypal.size() <= 80))
+          && (!('zelle' in request.resource.data) || (request.resource.data.zelle is string && request.resource.data.zelle.size() <= 80))
+          && (!('prefer' in request.resource.data) || request.resource.data.prefer in ['', 'venmo', 'cashapp', 'paypal', 'zelle', 'cash', 'check']);
       }
       match /contacts/{contactId} {
         allow read: if hasRole(bandId, ['owner', 'admin', 'member']);
