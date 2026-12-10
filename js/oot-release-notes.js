@@ -21,7 +21,12 @@
       'Inviting someone? The invite sheet has Text it next to Copy link: it opens your messages with the invitation and link ready to send.',
       'Schedules, the song library and pay logs shared to band chat read cleanly on a phone, like setlists: no all-caps title or long lines.',
       'The last ALL-CAPS buttons are gone: Open in Maps, Delete / Keep it, the update banner and the rest now use normal capitals.',
-      'Pay is tidier: one + New pay entry button opens Split gig pay or Request reimbursement. Pay report, How to pay me, Past gigs and your requests are in Pay ⋮, and an empty Pay log says so.'
+      'Pay is tidier: one + New pay entry button opens Split gig pay or Request reimbursement. Pay report, How to pay me, Past gigs and your requests are in Pay ⋮, and an empty Pay log says so.',
+      'Split gig pay keeps its title and ✕ at the top while you scroll the form.',
+      'Contacts has one Show picker (Promoter, Venue…) instead of a row of buttons.',
+      'Chat ⋮ is in every band, with Search chats and Shared items.',
+      'Show night puts the setlist first.',
+      'Another band you play in has a gig today? Its line on Home takes you to that band\'s Home, and its ✕ hides it for the day.'
     ] },
     { date: '2026-12-10', notes: [
       'Pay: bought something for the band? Pay ⋮ → Ask to be paid back, with a receipt photo from your camera or gallery. A bandleader approves it from the notice on Home.',
