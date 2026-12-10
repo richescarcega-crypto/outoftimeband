@@ -14,7 +14,8 @@
 //   FH4 sentence case: the labels and titles Rich listed read in sentence case on screen ("Venue · public", "Who needs
 //       to know", "Band photo", "Or add a new image", "Add Twist and Shout to a rehearsal", "Cue for this rehearsal
 //       (optional)", "Phone", "Email", "Edit details", "Title", the gig page's "Load-in" / "Show"), and no shared label
-//       class draws capitals; the Home pills keep their tag capitals.
+//       class draws capitals; the Home pills keep their tag capitals. CAPS-LEFT: the gig page's "Open in Maps", Mates'
+//       "Contact list" pill and the + event choices (Gig, Unavailable…) read as written, with no CSS case change.
 //
 // Shortcuts a customer can't take: accounts are made in the emulator; `samples=1` stands for the staging build's flag
 // that offers Home ⋮ → Fill practice band (tapped like a person would); light mode is set through the app's saved
@@ -293,4 +294,21 @@ test('FH4 labels and sheet titles read in sentence case; tags keep their capital
   // Tags designed as tags keep their capitals: the Home pills (NEXT GIG).
   await page.goto(J.appUrl()); await J.homeShows(page, BAND);
   assert.match(await page.innerText('#sc-home'), /NEXT GIG/, 'the Home pill keeps its tag capitals');
+  // CAPS-LEFT (Dec 10): button copy is written in sentence case at the source, not lowercased by CSS.
+  await openDay(page, G, GIG);
+  const map = page.locator('#gig-detail-modal.on #r366-gig-map');
+  assert.equal((await map.innerText()).trim(), 'Open in Maps', 'the gig page\'s map button');
+  assert.equal(await map.evaluate((e) => getComputedStyle(e).textTransform), 'none', 'no CSS case change on the gig page buttons');
+  await page.goto(J.appUrl()); await J.homeShows(page, BAND);
+  await J.openTab(page, 'band', '#band-roster-menu-btn');
+  assert.equal((await page.innerText('#contacts-pill .oot-expand-pill-title')).trim(), 'Contact list', 'Mates\' contacts pill, as written');
+  // Calendar → an empty day → + : the event choices read as written (Gig, Rehearsal, Unavailable…).
+  const empty = dayFromToday(41);
+  await J.openTab(page, 'cal', '#sc-cal .dc');
+  await J.toMonth(page, empty.months);
+  await page.locator('#sc-cal .dc', { has: page.locator('.dn', { hasText: new RegExp('^' + empty.day + '$') }) }).first().click();
+  await page.waitForSelector('#evm.on, #cal-drawer .cal-drawer-add-btn', { timeout: 5000 });
+  if (!(await page.locator('#evm.on').count())) { await page.locator('#cal-drawer .cal-drawer-add-btn').first().click(); await page.waitForSelector('#evm.on'); }
+  const picks = await page.$$eval('#evm.on .evt-pick-l', (e) => e.map((x) => [x.innerText.trim(), getComputedStyle(x).textTransform]));
+  assert.ok(picks.length >= 2 && picks.every(([, t]) => t === 'none') && picks.some(([n]) => n === 'Gig') && picks.some(([n]) => n === 'Unavailable'), '+ event choices in sentence case: ' + JSON.stringify(picks));
 });

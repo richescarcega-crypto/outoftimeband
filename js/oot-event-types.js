@@ -67,8 +67,7 @@
     '#cal-drawer .cal-event-title .oot-evt-ico{margin-right:5px;vertical-align:-3px}',
     '.cal-only-me.oot-evt-chip{font-size:10.5px;margin-left:6px;vertical-align:1px;padding:1px 7px 1px 4px}',
     '.cal-only-me.oot-evt-chip .oot-evt-ico{width:12px;height:12px}',
-    // + Event: the label is the type's name, set in the picker's capitals.
-    '#evm .evt-pick-l{text-transform:uppercase}',
+    // + Event: the label is the type's name as written (sentence case since CAPS-LEFT, Dec 10).
     // Light mode: the filter panel stays a dark card, so its icons keep the bright colours; the picker's buttons
     // become a light tint of the type's colour (they faded into navy) with the darker label.
     TYPES.map(function (t) { return 'body.light #ag-filter-sheet .oot-evt-' + t.key + '{color:' + t.color + '}'; }).join(''),

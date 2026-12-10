@@ -193,7 +193,7 @@ test('CE1 a gig: Edit gig opens it filled in; Cancel leaves it untouched; moved 
   const confirmText = await page.innerText('#app-confirm-card');
   assert.match(confirmText, /Delete November Party\?/);
   assert.match(confirmText, new RegExp(B.d.toLocaleDateString(undefined, { month: 'long', day: 'numeric' }).replace(' ', '\\s+') + '.*Fictional Ballroom', 's'));
-  assert.match(confirmText, /KEEP IT[\s\S]*DELETE|DELETE[\s\S]*KEEP IT/);
+  assert.match(confirmText, /Keep it[\s\S]*Delete|Delete[\s\S]*Keep it/);
   await shot(page, 'ce1-delete-asks-by-name');
   await page.click('#app-confirm-cancel');
   await page.waitForTimeout(500);

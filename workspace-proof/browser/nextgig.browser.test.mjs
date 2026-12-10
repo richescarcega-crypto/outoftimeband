@@ -127,7 +127,7 @@ test('NG1 Calendar header: "Next gig · <date>" jumps the calendar to the next g
     await p.waitForFunction(() => document.querySelector('#contacts-pill .contacts-portrait')?.naturalWidth > 0);
     assert.ok(await p.locator('#contacts-pill .contacts-portrait').isVisible());
     assert.ok(!(await p.isVisible('#contacts-pill .contact-icon-img img:not(.contacts-portrait)')));
-    assert.match(await p.innerText('#contacts-pill'), /CONTACTS/);
+    assert.match(await p.innerText('#contacts-pill'), /Contact list/);
     const pill = await p.locator('#contacts-pill').boundingBox();
     await shot(p, `ng1-contacts-${mode}`, { x: 0, y: Math.max(0, pill.y - 20), width: 412, height: pill.height + 40 });
     const contacts = p.locator('#contacts-pill');

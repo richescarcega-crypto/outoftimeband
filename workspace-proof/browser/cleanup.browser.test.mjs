@@ -148,7 +148,7 @@ test('CL1 cleanup: the rehearsal day card, Details and the editor; gigs alike; C
   await page.locator('#gig-detail-modal.on [onclick="clM(\'gig-detail-modal\')"]').first().click();
   await page.waitForSelector('#app-confirm', { state: 'visible' });
   assert.match(await page.innerText('#app-confirm'), /Discard changes\?/);
-  assert.deepEqual([await page.innerText('#app-confirm-ok'), await page.innerText('#app-confirm-cancel')], ['DISCARD CHANGES', 'KEEP EDITING']);
+  assert.deepEqual([await page.innerText('#app-confirm-ok'), await page.innerText('#app-confirm-cancel')], ['Discard changes', 'Keep editing']);
   await page.click('#app-confirm-cancel');
   assert.equal(await page.innerText('#gd-title'), 'Edit rehearsal', 'Keep editing: still editing');
   assert.equal(await page.inputValue('#rh-loc'), 'Somewhere else (unsaved)', 'the edit is still there');

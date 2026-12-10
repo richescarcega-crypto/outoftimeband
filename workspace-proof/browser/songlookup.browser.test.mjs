@@ -470,7 +470,7 @@ test('LYR1 Find lyrics on an existing song: one linked page fills Lyrics, severa
   await openSong(rp, 'Paper Moon Waltz');
   await rp.click('#song-info-modal .sd-lyrics');
   await rp.waitForSelector('#si-lyrfind .lyr-web', { timeout: 15000 });
-  assert.match(flat(await rp.innerText('#si-lyrfind')), /^LYRICS for Paper Moon Waltz No lyrics page found for this song on MusicBrainz\. Search the web for lyrics Found the page yourself\? Copy its address from the browser, come back and paste it into Lyrics below, then Save\./);
+  assert.match(flat(await rp.innerText('#si-lyrfind')), /^Lyrics for Paper Moon Waltz No lyrics page found for this song on MusicBrainz\. Search the web for lyrics Found the page yourself\? Copy its address from the browser, come back and paste it into Lyrics below, then Save\./);
   assert.equal(await rp.inputValue('#si-lyrics'), '');
   await closeSong(rp);
 
@@ -618,7 +618,7 @@ test('LOOK3 Rich\'s Dec 8 check: apostrophes in titles, tempo from Deezer, Save 
   await rp.click('#song-info-modal .sd-lyrics');   // ♪ Find lyrics
   await rp.waitForSelector('#si-lyrfind .lyr-save', { timeout: 15000 });
   assert.equal(await rp.locator('#si-lkone').count(), 0, 'one panel at a time: the details panel closed');
-  assert.equal(flat(await rp.innerText('#si-lyrfind')), "LYRICS for Don't Stop Believin' · Journey Lyrics page genius.com ↗ from Genius Save this lyrics link Found with MusicBrainz and Genius.");
+  assert.equal(flat(await rp.innerText('#si-lyrfind')), "Lyrics for Don't Stop Believin' · Journey Lyrics page genius.com ↗ from Genius Save this lyrics link Found with MusicBrainz and Genius.");
   await shot(rp, 'look-10-find-lyrics-genius');
   await rp.click('#song-info-modal .sd-findmissing');
   await rp.waitForSelector('#si-lkone .lk-panel');

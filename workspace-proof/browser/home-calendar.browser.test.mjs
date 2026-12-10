@@ -366,7 +366,7 @@ test('HC5 empty setlist messages: unlinked says nothing about a gig; a missing g
   await openLinkGig(s.page, 'Empty Unlinked');
   const unlinked = await visibleText(s.page, '.r639-empty-setlist-actions');
   assert.ok(!/linked/i.test(unlinked), unlinked);
-  assert.match(unlinked, /^READY TO BUILD THIS SETLIST Add songs now/);
+  assert.match(unlinked, /^Ready to build this setlist Add songs now/);
   await s.page.click('.setlist-edit-x-r886');
   await s.page.click('.setlist-back-pill-r888'); // collapse the expanded card back to the list
   await openLinkGig(s.page, 'Lost Link Set');

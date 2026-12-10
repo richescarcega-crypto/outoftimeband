@@ -49,13 +49,13 @@ function _ootFindMissingTimes(sl){
         : '<p class="ft-sum" role="status"><b>Found ' + got.length + ' of ' + rows.length + '</b> from the songs\' recordings' + (online ? ' and online' : '') + (got.length ? ' and saved them.' : '.') +
             (choose.length ? ' ' + choose.length + ' ha' + (choose.length === 1 ? 's' : 've') + ' more than one version: tap the one you play.' : '') +
             (left.length ? ' ' + left.length + ' still need' + (left.length === 1 ? 's' : '') + ' a time.' : '') + '</p>' +
-          (got.length ? '<div class="ft-group"><div class="ft-h">FOUND</div>' + got.map(function(r){ return '<div class="ft-row ft-found"><span>' + _ootE(r.title) + '<small>' + _ootE(r.from) + '</small></span><b>' + _ootE(r.dur) + '</b></div>'; }).join('') + '</div>' : '') +
-          (choose.length ? '<div class="ft-group"><div class="ft-h">CHOOSE THE VERSION YOU PLAY</div>' + choose.map(function(r){
+          (got.length ? '<div class="ft-group"><div class="ft-h">Found</div>' + got.map(function(r){ return '<div class="ft-row ft-found"><span>' + _ootE(r.title) + '<small>' + _ootE(r.from) + '</small></span><b>' + _ootE(r.dur) + '</b></div>'; }).join('') + '</div>' : '') +
+          (choose.length ? '<div class="ft-group"><div class="ft-h">Choose the version you play</div>' + choose.map(function(r){
             return '<div class="ft-row ft-choose" data-sg="' + _ootE(r.sg.id) + '"><span>' + _ootE(r.title) + '<small>From MusicBrainz · earliest and most common first</small></span><span class="ft-acts ft-vers">' +
               r.opts.map(function(o, i){ return '<button type="button" class="ft-pick" data-i="' + i + '" aria-label="' + _ootE(o.len + ', ' + o.release) + '"><b>' + _ootE(o.len) + '</b><span>' + _ootE(o.release) + '</span></button>'; }).join('') +
               '<button type="button" class="ft-type">Type time</button></span></div>';
           }).join('') + '</div>' : '') +
-          (left.length ? '<div class="ft-group"><div class="ft-h">STILL NEED A TIME</div>' + left.map(function(r){ return '<div class="ft-row ft-left" data-sg="' + _ootE(r.sg.id) + '"><span>' + _ootE(r.title) + '<small>' + _ootE(reason(r)) + '</small></span><span class="ft-acts">' + (r.libS ? '<button type="button" class="ft-open">Open song</button>' : '') + '<button type="button" class="ft-type">Type time</button></span></div>'; }).join('') + '</div>' : '') +
+          (left.length ? '<div class="ft-group"><div class="ft-h">Still need a time</div>' + left.map(function(r){ return '<div class="ft-row ft-left" data-sg="' + _ootE(r.sg.id) + '"><span>' + _ootE(r.title) + '<small>' + _ootE(reason(r)) + '</small></span><span class="ft-acts">' + (r.libS ? '<button type="button" class="ft-open">Open song</button>' : '') + '<button type="button" class="ft-type">Type time</button></span></div>'; }).join('') + '</div>' : '') +
           (why === 'fail' ? '<button type="button" class="onb-secondary ft-retry">Try again</button>' : '') +
           '<p class="onb-muted ft-note">A song without a time still counts in the setlist total as untimed.' + '</p>') + '</div>';
     ov.querySelector('.ft-close').onclick = function(){ ov.remove(); };

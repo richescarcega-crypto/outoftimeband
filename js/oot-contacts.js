@@ -367,7 +367,7 @@
             win._ootPopMenu(btn, 'ct-' + contact.id, [
               { label: '✎ Edit contact', cls: 'oot-contact-edit', fn: function () { win.openEditContactModal(contact); } },
               (bandMode() && !win._ootIsBandAdmin()) ? null : { label: '🗑 Delete contact…', cls: 'oot-contact-delete', danger: true, fn: function () {
-                win.appConfirm({ title: 'Delete ' + (contact.name || 'this contact') + '?', message: 'Remove "' + (contact.name || 'this contact') + '"' + (contact.role ? ' (' + contact.role + ')' : '') + ' from the band\'s contacts? This can\'t be undone.', okLabel: 'DELETE', cancelLabel: 'KEEP IT' }).then(function (ok) {
+                win.appConfirm({ title: 'Delete ' + (contact.name || 'this contact') + '?', message: 'Remove "' + (contact.name || 'this contact') + '"' + (contact.role ? ' (' + contact.role + ')' : '') + ' from the band\'s contacts? This can\'t be undone.', okLabel: 'Delete', cancelLabel: 'Keep it' }).then(function (ok) {
                   if (!ok) return;
                   var p = win._ootBandWrite(function () { return win._ootBandScopedCollection('contacts').doc(String(contact.id)).delete(); }, 'contact');
                   win._ootAfterWrite(p, function () { win.toast((contact.name || 'Contact') + ' deleted', { tone: 'success' }); });

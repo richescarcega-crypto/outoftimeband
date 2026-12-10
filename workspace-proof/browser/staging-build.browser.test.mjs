@@ -233,9 +233,9 @@ test('SB2b UPD-1 a phone with the app open is told a new build is ready, and one
     // What the phone shows on coming back: the green banner, and over it the "A fresh update is ready" card.
     await p.page.waitForSelector('#update-banner', { state: 'attached', timeout: 20000 });
     await p.page.waitForSelector('#critical-update-overlay', { state: 'visible', timeout: 5000 });
-    assert.match(await p.page.innerText('#critical-update-overlay'), /A FRESH UPDATE IS READY/);
+    assert.match(await p.page.innerText('#critical-update-overlay'), /A fresh update is ready/);
     await shot(p.page, 'sb2b-update-ready');
-    await Promise.all([p.page.waitForEvent('load', { timeout: 30000 }), p.page.click('#critical-update-overlay button:has-text("UPDATE NOW")')]);
+    await Promise.all([p.page.waitForEvent('load', { timeout: 30000 }), p.page.click('#critical-update-overlay button:has-text("Update now")')]);
     await p.page.waitForFunction((m) => typeof WHATS_NEW_VERSION === 'string' && WHATS_NEW_VERSION === m, marker + '-next', { timeout: 20000 });
     await tagline(p.page, 'Update Test Band');
     assert.equal(await p.page.locator('#stuck-update-banner').count(), 0, 'the update took');

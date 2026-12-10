@@ -216,7 +216,7 @@ test('RF1 rehearsal coordination: propose two dates → yes / can\'t any / no an
   // 4. Rich: Nudge 2 members → preview with recipients and a note. Kim votes while the preview is open.
   await page.locator('#reh-sheet .reh-nudge').click();
   await page.waitForSelector('#reh-sheet .reh-remind-preview');
-  assert.equal(await page.innerText('#reh-sheet .reh-sheet-title'), 'NUDGE 2 MEMBERS');
+  assert.equal(await page.innerText('#reh-sheet .reh-sheet-title'), 'Nudge 2 members');
   assert.equal(await page.innerText('#reh-sheet .reh-remind-names'), 'Lee, Kim');
   await page.fill('#reh-sheet .reh-remind-note', 'Need your answer by Thursday so I can book the room');
   await shot(page, 'rf1-g-nudge-preview');

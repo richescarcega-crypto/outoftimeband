@@ -128,7 +128,7 @@ test('FI1 flyer starting points: design, photo or a finished poster; fitting, pr
 
   // 3. Closing before Save asks first; Keep editing keeps everything.
   await page.click('#oot-flyer .fly-close');
-  assert.deepEqual(await confirmDialog(page), { title: 'Close without saving?', message: 'This flyer isn\'t saved yet. Your choices will be lost.', ok: 'DISCARD CHANGES', cancel: 'KEEP EDITING' });
+  assert.deepEqual(await confirmDialog(page), { title: 'Close without saving?', message: 'This flyer isn\'t saved yet. Your choices will be lost.', ok: 'Discard changes', cancel: 'Keep editing' });
   await page.click('#app-confirm-cancel');
   assert.equal(await page.isVisible('#oot-flyer .fly-canvas[data-design="finished"]'), true, 'still editing');
   await page.click('#oot-flyer .fly-save');
@@ -191,7 +191,7 @@ test('FI1 flyer starting points: design, photo or a finished poster; fitting, pr
   await page.waitForFunction(() => document.querySelector('#oot-flyer .fly-canvas[data-design="band-photo"]'));
   assert.equal(flat(await page.innerText('#oot-flyer .fly-edit-status')), 'Unsaved changes · saved version 1 stays until you save');
   await page.click('#oot-flyer .fly-close');
-  assert.deepEqual(await confirmDialog(page), { title: 'Discard your changes?', message: 'The saved flyer (version 1) stays exactly as it is. Your changes since then will be lost.', ok: 'DISCARD CHANGES', cancel: 'KEEP EDITING' });
+  assert.deepEqual(await confirmDialog(page), { title: 'Discard your changes?', message: 'The saved flyer (version 1) stays exactly as it is. Your changes since then will be lost.', ok: 'Discard changes', cancel: 'Keep editing' });
   await page.click('#app-confirm-ok');
   await page.waitForSelector('#oot-flyer', { state: 'detached' });
   assert.equal((await flyerDoc()).design, 'finished', 'nothing saved');

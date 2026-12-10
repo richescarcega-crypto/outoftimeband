@@ -251,7 +251,9 @@ test('GL1 legacy mode: label, picker, banner and create dialog match the origina
   assert.equal(current.createName, original.createName.replace(/ · [^·]+$/, ''), 'the gig title alone: ' + current.createName);
   assert.ok(gigShow && current.createName === gigShow.text.split(' · ')[1], 'named after the chosen gig');
   const unmark = (opts) => opts.map((o) => ({ ...o, text: o.text.replace(/ · has a setlist$/, '') }));
-  assert.deepEqual({ ...current, createName: undefined, createOptions: unmark(current.createOptions), picker: unmark(current.picker) }, { ...original, createName: undefined });
+  // CAPS-LEFT (Dec 10): button and caption copy is sentence case ("No gig linked · open to link", the banner's Create).
+  const sentence = { cards: original.cards.map((c) => c.replace('NO GIG LINKED · OPEN TO LINK', 'No gig linked · open to link')), banner: original.banner.replace(/ CREATE$/, ' Create') };
+  assert.deepEqual({ ...current, createName: undefined, createOptions: unmark(current.createOptions), picker: unmark(current.picker) }, { ...original, ...sentence, createName: undefined });
   assert.ok(original.cards.some((c) => c.includes('Shared List Show · Shared Hall · Sharedville')), JSON.stringify(original.cards));
   assert.ok(original.cards.some((c) => c.startsWith('Shared Missing Gig Set') && c.includes('Linked gig not found')));
 });

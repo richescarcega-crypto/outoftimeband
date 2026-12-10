@@ -170,6 +170,18 @@ test('OB1 Rich and Mary each start a band from a blank phone; Rich invites his d
   await rich.page.click('#oot-invite .inv-copy');
   await waitForToast(rich.page, (t) => t.text.startsWith('Link copied') && isSuccess(t));
   assert.equal(await rich.page.evaluate(() => navigator.clipboard.readText()), link);
+  // INVITE-TEXT-IT: "Text it" beside Copy link opens Messages with a short invitation and the link (sms:?&body=, Android
+  // and iOS); the link itself stays on screen as text. The href is read, not followed (headless Chromium has no Messages).
+  const textIt = rich.page.locator('#oot-invite a.inv-text');
+  assert.ok(await textIt.isVisible(), 'Text it shows beside Copy link');
+  assert.equal((await textIt.innerText()).trim(), 'Text it');
+  const smsHref = await textIt.getAttribute('href');
+  assert.equal(smsHref, 'sms:?&body=' + encodeURIComponent('Rich Rocker invited you to join Out of Time. Tap to join: ' + link));
+  assert.equal(decodeURIComponent(smsHref.slice('sms:?&body='.length)).endsWith(link), true, 'the message ends with the whole link');
+  assert.ok(!/[\s&?#]/.test(smsHref.slice('sms:?&body='.length)), 'the body is fully encoded (no raw space, &, ? or #)');
+  assert.equal(await rich.page.inputValue('#oot-invite .inv-link'), link, 'the link stays visible as text');
+  const row = await rich.page.evaluate(() => { const a = document.querySelector('#oot-invite .inv-copy').getBoundingClientRect(), b = document.querySelector('#oot-invite .inv-text').getBoundingClientRect(); return { sameRow: Math.abs(a.top - b.top) < 2, fits: b.right <= window.innerWidth }; });
+  assert.deepEqual(row, { sameRow: true, fits: true }, 'Text it sits beside Copy link, on screen');
   assert.match(await rich.page.evaluate(() => document.getElementById('oot-invite').innerText), /Invitations\s+Pending · works until/);
   await shot(rich.page, 'ob1-invite-sheet');
   await rich.page.click('#oot-invite .inv-close');

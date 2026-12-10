@@ -299,7 +299,7 @@ test('PC5 Pay exports: clear choices; the .txt and .csv show $10.05, penny split
     ['send:txt', 'Send pay log as text (.txt)'], ['send:csv', 'Send pay log spreadsheet (.csv)'],
     ['save:txt', 'Download pay log as text (.txt)'], ['save:csv', 'Download pay log spreadsheet (.csv)']
   ]);
-  assert.match(sheet.text, /SEND A FILE .*SAVE TO THIS DEVICE/);
+  assert.match(sheet.text, /Send a file .*Save to this device/);
   await shot(s.page, 'pc5-pay-export-sheet');
   await s.page.locator('#share-chooser-overlay [data-export="save:txt"]').click();
   await waitFiles(s, 1);
@@ -377,7 +377,7 @@ test('PC7 a device that cannot send files shows only Download choices', async ()
   await openPayExport(s.page);
   const pay = await sheetRows(s.page);
   assert.deepEqual(pay.rows.map((r) => r[0]), ['save:txt', 'save:csv']);
-  assert.ok(!/SEND A FILE/.test(pay.text));
+  assert.ok(!/Send a file/.test(pay.text));
   await s.page.evaluate(() => document.getElementById('share-chooser-overlay').remove());
   await openContactsExport(s.page);
   assert.deepEqual((await sheetRows(s.page)).rows.map((r) => r[0]), ['save:vcf']);

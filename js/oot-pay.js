@@ -471,7 +471,7 @@
     var rm = ov.querySelector('.ps-remove');
     if (rm) rm.onclick = function () {
       var linked = entries().filter(function (e) { return e && e.kind === 'payment' && String(e.forPay) === String(g.id); });
-      appConfirm({ title: 'Remove this payout?', message: (g.venue || 'This payout') + ' · ' + dateLabel(g.date) + ' · ' + fmt(row.netCents) + ' net. It comes off the band total and everyone’s pay.' + (linked.length ? ' The ' + linked.length + ' payment' + (linked.length === 1 ? '' : 's') + ' recorded for it stay as payments.' : '') + ' To correct it, log it again.', okLabel: 'REMOVE' }).then(function (ok) {
+      appConfirm({ title: 'Remove this payout?', message: (g.venue || 'This payout') + ' · ' + dateLabel(g.date) + ' · ' + fmt(row.netCents) + ' net. It comes off the band total and everyone’s pay.' + (linked.length ? ' The ' + linked.length + ' payment' + (linked.length === 1 ? '' : 's') + ' recorded for it stay as payments.' : '') + ' To correct it, log it again.', okLabel: 'Remove' }).then(function (ok) {
         if (!ok) return;
         ov.remove();
         _ootAfterWrite(_ootBandWrite(function () { return col().doc(String(g.id)).delete(); }, 'pay log'), function () { toast('Payout removed', { tone: 'info' }); });

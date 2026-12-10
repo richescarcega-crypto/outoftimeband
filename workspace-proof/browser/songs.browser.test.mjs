@@ -385,7 +385,7 @@ const FRESH_SONGS = [
   ] }]
 ];
 
-test('SG4 "Remove from setlist" says REMOVE and keeps the song in the library', async () => {
+test('SG4 "Remove from setlist" says Remove and keeps the song in the library', async () => {
   await resetData(FRESH_SONGS);
   const s = await startWatchedPage('SG4', SHARED_MARKERS, server.origin);
   await openApp(s.page, bandQuery(FRESH, USERS.owner), server.origin);
@@ -398,7 +398,7 @@ test('SG4 "Remove from setlist" says REMOVE and keeps the song in the library', 
   await s.page.waitForSelector('#app-confirm-ok', { state: 'visible' });
   await s.page.waitForTimeout(300);
   assert.ok(await confirmOnTop(s.page), 'confirm dialog is in front of the Remove Song sheet');
-  assert.equal((await s.page.innerText('#app-confirm-ok')).trim(), 'REMOVE');
+  assert.equal((await s.page.innerText('#app-confirm-ok')).trim(), 'Remove');
   assert.match(await s.page.innerText('#app-confirm-message'), /will not delete it from the Songs library/);
   await shot(s.page, 'sg4-remove-confirm');
   await s.page.click('#app-confirm-ok');
@@ -422,7 +422,7 @@ test('SG5 "Delete from library": accurate confirmation, success only after the d
   await s.page.waitForTimeout(300); // dialog fade-in
   assert.ok(await confirmOnTop(s.page), 'confirm dialog is in front of the song editor');
   assert.equal(await s.page.innerText('#app-confirm-message'), SONGS.deleteMessage('Northbound', 1));
-  assert.equal((await s.page.innerText('#app-confirm-ok')).trim(), 'DELETE');
+  assert.equal((await s.page.innerText('#app-confirm-ok')).trim(), 'Delete');
   await shot(s.page, 'sg5-delete-confirm');
   await s.page.click('#app-confirm-ok');
   const ok = await waitForToast(s.page, (t) => isSuccess(t));
@@ -529,7 +529,7 @@ test('SL3 legacy: r968\'s Remove Song sheet hid its confirm dialog; the current 
     return out;
   };
   assert.deepEqual(await run(r968Server.origin, 'sl3-r968-confirm-hidden'), { onTop: false, label: 'DELETE' }, 'r968: confirm hidden behind the sheet, labelled DELETE');
-  assert.deepEqual(await run(server.origin, 'sl3-now-confirm-visible'), { onTop: true, label: 'REMOVE' });
+  assert.deepEqual(await run(server.origin, 'sl3-now-confirm-visible'), { onTop: true, label: 'Remove' });
 });
 
 test('SL4 legacy: r968\'s song editor dropped the band note and missed MINE taps; the current build shows both notes', async () => {
