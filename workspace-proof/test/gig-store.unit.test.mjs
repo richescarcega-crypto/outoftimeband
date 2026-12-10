@@ -154,3 +154,16 @@ test('G4 dispose stops updates so a previous band cannot repaint the screen', as
   assert.deepEqual(store.list(), []);
   assert.deepEqual(store.allEvents(), []);
 });
+
+test('G5 the setlist header does not say the gig title twice (SETLIST-PILL-NAME)', () => {
+  const g = { id: 'g1', title: 'Harbor Night', venue: 'Pier Room', city: 'Bayview', date: '2026-12-31' };
+  const f = () => 'Thu, Dec 31';
+  assert.equal(GIGS.linkedLabel(g, f, 'Harbor Night'), 'Gig · Pier Room · Bayview · Thu, Dec 31', 'named after the gig');
+  assert.equal(GIGS.linkedLabel(g, f, '  harbor NIGHT '), 'Gig · Pier Room · Bayview · Thu, Dec 31', 'trimmed, any case');
+  assert.equal(GIGS.linkedLabel(g, f, 'Harbor Night · Thu, Dec 31'), 'Gig · Pier Room · Bayview · Thu, Dec 31', 'an older "<title> · <date>" name');
+  assert.equal(GIGS.linkedLabel(g, f, 'Harbor Night set'), 'Harbor Night · Pier Room · Bayview · Thu, Dec 31', 'a different name keeps the title');
+  assert.equal(GIGS.linkedLabel(g, f, 'Harbor Night · Fri, Jan 1'), 'Harbor Night · Pier Room · Bayview · Thu, Dec 31', 'another date is another name');
+  assert.equal(GIGS.linkedLabel(g, f), 'Harbor Night · Pier Room · Bayview · Thu, Dec 31', 'no name given: unchanged');
+  assert.equal(GIGS.linkedLabel({ ...g, title: 'Harbor Night (late)' }, f, 'Harbor Night'), 'Harbor Night (late) · Pier Room · Bayview · Thu, Dec 31', 'the gig renamed: its live title shows again');
+  assert.equal(GIGS.linkedLabel({ id: 'g2', title: '', venue: 'Pier Room' }, f, ''), 'Gig · Pier Room', 'untitled gig, unnamed setlist');
+});

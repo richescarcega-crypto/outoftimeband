@@ -213,6 +213,7 @@ async function journey(page, show) {
   // Open its setlist from the gig card
   const pill = page.locator('#cal-drawer .r633-setlist-pill').first();
   out.pill = (await pill.innerText()).replace(/\s+/g, ' ').trim();
+  out.pillName = await pill.getAttribute('aria-label');
   await pill.click();
   await page.waitForFunction((name) => {
     const sc = document.getElementById('sc-sets');
@@ -224,7 +225,7 @@ async function journey(page, show) {
   return out;
 }
 
-function assertJourney(out, show, setSongs, fmt, otherMarkers) {
+function assertJourney(out, show, setSongs, fmt, otherMarkers, { r968 = false } = {}) {
   assert.ok(out.home.includes(show.title.split(' ').slice(0, 4).join(' ')) && out.home.includes(out.band ? pillDate(SHOW_DATE) : homeDate(SHOW_DATE)), 'Home card: ' + out.home);
   assert.ok(out.drawerFromHome.includes(show.title) && out.drawerFromHome.includes(show.venue) && out.drawerFromHome.includes((out.band ? 'Show ' : 'Set ') + show.settime), 'drawer from Home: ' + out.drawerFromHome);
   // Private bands: the show's name and "Next gig" (a shortcut to it); legacy r968 keeps its venue and time.
@@ -232,7 +233,12 @@ function assertJourney(out, show, setSongs, fmt, otherMarkers) {
   assert.ok(out.detail.includes(show.title) && out.detail.includes(show.venue) && out.detail.includes(show.city) && out.detail.includes(fmt), 'detail view: ' + out.detail);
   assert.ok(out.cellHasMarker, 'month grid shows a gig marker on the show date');
   assert.ok(out.drawerFromGrid.includes(show.title) && out.drawerFromGrid.includes(show.venue), 'drawer from grid: ' + out.drawerFromGrid);
-  assert.ok(out.pill.includes(show.setlist), 'setlist button: ' + out.pill);
+  if (r968) assert.ok(out.pill.includes(show.setlist), 'r968 setlist button: ' + out.pill);
+  else {
+    // SETLIST-PILL-NAME: the button says what it does; the setlist's name is its accessible name and tooltip.
+    assert.match(out.pill, /View setlist$/, 'setlist button: ' + out.pill);
+    assert.equal(out.pillName, 'View setlist: ' + show.setlist, 'its name is the button\'s accessible name');
+  }
   assert.ok(out.setlistCard.includes(`${show.title} · ${show.venue} · ${show.city} · ${fmt}`), 'setlist card: ' + out.setlistCard);
   assert.ok(setSongs.every((t) => out.setlistsScreen.includes(t)), 'expanded setlist songs: ' + out.setlistsScreen);
   const all = Object.values(out).filter((v) => typeof v === 'string').join(' | ');
@@ -310,7 +316,7 @@ test('HC3 switching bands in the same page: both journeys show the right band, n
   await s.ctx.close();
 });
 
-test('HC4 unlinked gig: Calendar offers ADD SETLIST and creates a band setlist linked to this band\'s gig', async () => {
+test('HC4 unlinked gig: Calendar offers Add setlist and creates a band setlist linked to this band\'s gig', async () => {
   await resetData();
   const before = await sharedSnapshot();
   // Add setlist on a gig is the bandleader's (Calendar Option A): b1 is an admin here.
@@ -326,15 +332,15 @@ test('HC4 unlinked gig: Calendar offers ADD SETLIST and creates a band setlist l
   const drawer = await visibleText(s.page, '#cal-drawer');
   assert.ok(drawer.includes(SECOND.b.title) && drawer.includes(SECOND.b.venue), drawer);
   const pill = s.page.locator('#cal-drawer .r633-setlist-pill').first();
-  assert.match(await pill.innerText(), /ADD SETLIST/);
+  assert.match(await pill.innerText(), /Add setlist/);
   await pill.click();
   await s.page.waitForSelector('#app-prompt.on, #app-prompt[style*="flex"]', { timeout: 5000 }).catch(() => {});
   const defaultName = await s.page.inputValue('#app-prompt-input');
-  assert.ok(defaultName.startsWith(SECOND.b.title), 'prompt default name from this band\'s gig: ' + defaultName);
+  assert.equal(defaultName, SECOND.b.title, 'prompt default name is this band\'s gig title alone (no date): ' + defaultName);
   await s.page.click('#app-prompt-ok');
   await waitForToast(s.page, (t) => isSuccess(t) && t.text === 'Linked setlist created');
   const fmt = await fmtDate(s.page, SECOND_DATE);
-  const label = `${SECOND.b.title} · ${SECOND.b.venue} · ${fmt}`; // second shows have no city
+  const label = `Gig · ${SECOND.b.venue} · ${fmt}`; // named after the gig, so the title is not said twice; second shows have no city
   await s.page.waitForFunction((l) => Array.from(document.querySelectorAll('#sll .slc')).some((c) => c.innerText.includes(l)), label, { timeout: 15000 });
   const cards = await s.page.$$eval('#sll .slc', (cs) => cs.map((c) => c.innerText.replace(/\s+/g, ' ')));
   assert.ok(cards.some((c) => c.includes(defaultName) && c.includes(label)), JSON.stringify(cards));
@@ -417,7 +423,7 @@ test('HL1 legacy mode: the same journey shows the shared show and matches the or
     await openApp(s.page, '', origin);
     const fmt = await fmtDate(s.page, SHOW_DATE);
     const out = await journey(s.page, SHOWS.shared);
-    assertJourney(out, SHOWS.shared, songs('s').map((x) => x.t), fmt, [...MARKERS.a, ...MARKERS.b]);
+    assertJourney(out, SHOWS.shared, songs('s').map((x) => x.t), fmt, [...MARKERS.a, ...MARKERS.b], { r968: origin === r968Server.origin });
     assert.deepEqual(await forbiddenSeen(s.page), [], 'no band data in legacy mode');
     await s.ctx.close();
     return out;
@@ -426,8 +432,10 @@ test('HL1 legacy mode: the same journey shows the shared show and matches the or
   const current = await run(server.origin, 'HL1-now');
   // The same records and words. The current build draws its sheets in the Stage Blue look (css/oot-sheets.css): an
   // empty detail reads "Not set" instead of "—", and button copy the app writes in capitals is drawn in sentence case.
-  const same = (o) => JSON.parse(JSON.stringify(o), (k, v) => (typeof v === 'string' ? v.replace(/Not set/g, '—').toUpperCase() : v));
-  assert.deepEqual(same(current), same(original));
+  // The setlist button now reads "View setlist" (its name moved to the accessible name: SETLIST-PILL-NAME), checked above.
+  // On the drawer text, the current button's words are read as r968's (the setlist's name).
+  const same = (o, pillWords) => JSON.parse(JSON.stringify({ ...o, pill: undefined, pillName: undefined }), (k, v) => (typeof v === 'string' ? (pillWords ? v.replace(pillWords, SHOWS.shared.setlist) : v).replace(/Not set/g, '—').toUpperCase() : v));
+  assert.deepEqual(same(current, /View setlist/g), same(original));
 });
 
 test('HL2 legacy mode: unlinked gig and the corrected messages', async () => {
@@ -439,7 +447,7 @@ test('HL2 legacy mode: unlinked gig and the corrected messages', async () => {
   await s.page.waitForSelector('#cal-drawer .cal-event-detail-card', { state: 'visible' });
   await s.page.evaluate(() => { try { closeDayDrawer(); } catch (e) {} });
   await clickDay(s.page, SECOND_DAY);
-  assert.match(await s.page.locator('#cal-drawer .r633-setlist-pill').first().innerText(), /ADD SETLIST/);
+  assert.match(await s.page.locator('#cal-drawer .r633-setlist-pill').first().innerText(), /Add setlist/);
   await s.page.click('#tb-sets');
   await openLinkGig(s.page, 'Shared Unlinked Set');
   assert.ok(!/linked/i.test(await visibleText(s.page, '.r639-empty-setlist-actions')));

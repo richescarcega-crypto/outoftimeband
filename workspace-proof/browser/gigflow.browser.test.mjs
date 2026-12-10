@@ -74,6 +74,10 @@ test('GF1 Saturday → Sunday: book, setlist, flyer; the venue moves the show an
   await openDay(page, sat);
   await page.click('#cal-drawer .r633-setlist-pill');
   await page.waitForSelector('#app-prompt-ok', { state: 'visible' });
+  // The name offered is the gig's title alone (SETLIST-PILL-NAME); Rich types the older "<title> · <date>" style, as
+  // setlists made before Dec 10 are named, so the rename-with-the-date below is still proven for them.
+  assert.equal(await page.inputValue('#app-prompt-input'), 'Harbor Night');
+  await page.fill('#app-prompt-input', 'Harbor Night · ' + sat.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }));
   await page.click('#app-prompt-ok');
   await page.waitForSelector('#sc-sets.on', { timeout: 15000 });
   await openDay(page, sat);
@@ -123,7 +127,8 @@ test('GF1 Saturday → Sunday: book, setlist, flyer; the venue moves the show an
   assert.equal((await listDocs(testEnv, `bands/${bandId}/gigdetails`))[gigId].loadin, '5:00 PM');
   await page.waitForSelector('#cal-drawer .cal-ev-attn', { timeout: 10000 });
   assert.match(await page.innerText('#cal-drawer .cal-ev-attn'), /^⚠ Flyer still shows the old date — Update flyer$/);
-  assert.ok((await page.innerText('#cal-drawer')).includes('VIEW SETLIST') || (await page.$$eval('#cal-drawer .r633-setlist-pill, #cal-drawer .r633-gig-action-pill', (b) => b.map((x) => x.innerText))).some((t) => /Harbor Night/.test(t)), 'the setlist is still with the gig');
+  assert.match(await page.innerText('#cal-drawer .r633-setlist-pill'), /View setlist/, 'the setlist is still with the gig');
+  assert.match(await page.getAttribute('#cal-drawer .r633-setlist-pill', 'aria-label'), /^View setlist: .*Harbor Night/i);
   await shot(page, 'gf1-moved-flyer-needs-update');
   // Update the flyer from that line: the flyer shows what changed; a revised copy picks up Sunday.
   await page.click('#cal-drawer .cal-ev-attn');

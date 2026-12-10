@@ -24087,7 +24087,7 @@ function _ootFlyerStateNow(ev){
   if(r === null) return 'loading';   // the saved venue is still loading
   return r.length ? 'update' : 'view';
 }
-function _ootFlyerLabel(state){ return ({ make: 'MAKE FLYER', view: 'VIEW FLYER', update: 'UPDATE FLYER', loading: 'FLYER' })[state] || 'FLYER'; }
+function _ootFlyerLabel(state){ return ({ make: 'Make flyer', view: 'View flyer', update: 'Update flyer', loading: 'Flyer' })[state] || 'Flyer'; }
 function _ootFlyerState(ev){
   return _ootFlyerNeeds(ev).then(function(reasons){
     var f = _ootFlyerCache[String(ev.id)];
@@ -39008,12 +39008,13 @@ function openDayDrawer(day, de, opts){
         }; })(e);
         var linkedSetlist = _r633SetlistForGig(e.id);
         var setlistAccent = linkedSetlist ? _slGradientForId(linkedSetlist.id).stripe : '#4a9eff';
-        var setlistLabel = linkedSetlist ? (linkedSetlist.name || 'Setlist') : 'ADD SETLIST';
+        var setlistLabel = _ootSetlistPillLabel(linkedSetlist);
         var setlistBtn = document.createElement('button');
         setlistBtn.type = 'button';
         setlistBtn.className = 'r633-gig-action-pill r633-setlist-pill r634-setlist-action-card';
         setlistBtn.style.cssText = 'flex:1;min-width:0;background:linear-gradient(135deg,rgba(74,158,255,.16),rgba(5,18,42,.90));border:1px solid '+setlistAccent+';border-radius:10px;padding:7px 8px;color:'+setlistAccent+';font-family:Exo 2,sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;touch-action:manipulation;box-shadow:0 0 14px '+setlistAccent+'26;text-align:left;';
-        setlistBtn.innerHTML = '<span style="font-size:14px;line-height:1;color:'+setlistAccent+';flex:0 0 auto;">&#9835;</span><span style="min-width:0;display:flex;flex-direction:column;align-items:flex-start;line-height:1.05;"><span style="font-family:Russo One,sans-serif;font-size:8px;letter-spacing:1.3px;color:#8aa8d6;white-space:nowrap;">SETLIST</span><span style="font-family:Russo One,sans-serif;font-size:10px;letter-spacing:.7px;color:'+setlistAccent+';max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px;">' + _r366Esc(setlistLabel) + '</span></span>';
+        if(linkedSetlist){ setlistBtn.setAttribute('aria-label', 'View setlist: ' + (linkedSetlist.name || 'Setlist')); setlistBtn.title = 'View setlist: ' + (linkedSetlist.name || 'Setlist'); }
+        setlistBtn.innerHTML = '<span style="font-size:14px;line-height:1;color:'+setlistAccent+';flex:0 0 auto;" aria-hidden="true">&#9835;</span><span style="font-family:Russo One,sans-serif;font-size:10px;letter-spacing:.7px;color:'+setlistAccent+';min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + _r366Esc(setlistLabel) + '</span>';
         setlistBtn.onclick = (function(ev){ return function(evt){
           evt.stopPropagation();
           _r633OpenSetlistFromGig(ev.id);
@@ -39438,8 +39439,8 @@ function _ootGigQuickHtml(ev, d){
   var h = '<div class="gd-quick">';
   var thumb = d.flyerData ? '<img class="gd-q-thumb" src="' + _r366Esc(_flyerPreviewSrcForDetails(d)) + '" alt="">' : '<span class="gd-q-ico" aria-hidden="true">▣</span>';
   // Members see View flyer only once there is one; leaders Make / View / Update.
-  h += '<button type="button" id="r366-gig-flyer" class="gd-q gd-q-flyer' + (admin ? '' : ' r633-flyer-member') + '" data-flyer-gig="' + _r366Esc(String(ev.id)) + '"' + (admin || d.flyerData ? '' : ' style="display:none"') + '>' + thumb + '<span class="gd-q-txt"><small>Flyer</small><b class="oot-flyer-label">' + (admin ? _ootFlyerLabel(_ootFlyerStateNow(ev)) : 'VIEW FLYER') + '</b></span></button>';
-  if(sl || admin) h += '<button type="button" id="r366-gig-setlist" class="gd-q gd-q-setlist"><span class="gd-q-ico" aria-hidden="true">♫</span><span class="gd-q-txt"><small>Setlist</small><b>' + (sl ? _r366Esc(sl.name || 'Setlist') : 'Add setlist') + '</b></span></button>';
+  h += '<button type="button" id="r366-gig-flyer" class="gd-q gd-q-flyer' + (admin ? '' : ' r633-flyer-member') + '" data-flyer-gig="' + _r366Esc(String(ev.id)) + '"' + (admin || d.flyerData ? '' : ' style="display:none"') + '>' + thumb + '<span class="gd-q-txt"><small>Flyer</small><b class="oot-flyer-label">' + (admin ? _ootFlyerLabel(_ootFlyerStateNow(ev)) : 'View flyer') + '</b></span></button>';
+  if(sl || admin) h += '<button type="button" id="r366-gig-setlist" class="gd-q gd-q-setlist"' + _ootSetlistPillAttrs(sl) + '><span class="gd-q-ico" aria-hidden="true">♫</span><span class="gd-q-txt"><small>Setlist</small><b>' + _ootSetlistPillLabel(sl) + '</b></span></button>';
   return h + '</div>';
 }
 function _r366OpenGigReadOnly(ev){
@@ -39473,7 +39474,7 @@ function _r366OpenGigReadOnly(ev){
   html += '<div class="r366-gig-actions">';
   html += '<button type="button" id="r366-gig-map" class="r366-gig-action-btn">OPEN IN MAPS</button>';
   if(!d.flyerData && !_ootIsBandMode()){
-    html += '<button type="button" id="r366-gig-flyer" class="r366-gig-action-btn r366-gig-action-gold" data-flyer-gig="' + _r366Esc(String(ev.id)) + '">' + (_ootIsBandMode() ? _ootFlyerLabel(_ootFlyerStateNow(ev)) : 'MAKE FLYER') + '</button>';
+    html += '<button type="button" id="r366-gig-flyer" class="r366-gig-action-btn r366-gig-action-gold" data-flyer-gig="' + _r366Esc(String(ev.id)) + '">' + (_ootIsBandMode() ? _ootFlyerLabel(_ootFlyerStateNow(ev)) : 'Make flyer') + '</button>';
   }
   html += '</div>';
   if(d.flyerData && !_ootIsBandMode()){
@@ -39823,7 +39824,7 @@ function openGigSheet(ev){
     if(!hasSavedFlyer){
       var flyerBtn = document.createElement('button');
       flyerBtn.style.cssText = 'background:rgba(245,197,24,.12);border:1px solid #f5c518;border-radius:8px;padding:9px 12px;color:#f5c518;font-family:Russo One,sans-serif;font-size:11px;letter-spacing:1px;cursor:pointer;width:100%;margin-top:4px;margin-bottom:4px;display:inline-flex;align-items:center;justify-content:center;gap:8px;touch-action:manipulation;';
-      flyerBtn.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><path d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zM5 5h14v9.59l-3.29-3.3a1 1 0 0 0-1.42 0L10 15.59l-2.29-2.3a1 1 0 0 0-1.42 0L5 14.59V5z" fill="currentColor"/></svg><span class="oot-flyer-label">'+(_ootIsBandMode() ? _ootFlyerLabel(_ootFlyerStateNow(ev)) : 'MAKE FLYER')+'</span>';
+      flyerBtn.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><path d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zM5 5h14v9.59l-3.29-3.3a1 1 0 0 0-1.42 0L10 15.59l-2.29-2.3a1 1 0 0 0-1.42 0L5 14.59V5z" fill="currentColor"/></svg><span class="oot-flyer-label">'+(_ootIsBandMode() ? _ootFlyerLabel(_ootFlyerStateNow(ev)) : 'Make flyer')+'</span>';
       flyerBtn.onclick = (function(_ev){ return function(){
         _r380OpenFlyerFromGigDetail(_ev);
       }; })(ev);
@@ -42630,7 +42631,7 @@ function _r633SetlistGigLine(sl){
   if(status === 'error') return 'Linked gig unavailable';
   var g = _ootSetlistGig(sl.linkedGigId);
   if(!g) return 'Linked gig not found';
-  return window.OOT_GIG_STORE.linkedLabel(g, fmtGigDateForNotif);
+  return window.OOT_GIG_STORE.linkedLabel(g, fmtGigDateForNotif, sl.name);   // a setlist named after its gig: "Gig · venue · city · date"
 }
 function _r633SetlistGigSelectHtml(sl){
   var selected = String((sl && sl.linkedGigId) || '');
@@ -42640,6 +42641,8 @@ function _r633SetlistGigSelectHtml(sl){
     '<option value="">No linked gig</option>';
   window.OOT_GIG_STORE.sortForPicker(_ootSetlistGigs()).forEach(function(g){
     var label = window.OOT_GIG_STORE.pickerLabel(g);
+    // SETLIST-ONE-PER-GIG: a gig shows one setlist, so say when another setlist already has it.
+    label += _ootGigHasSetlistNote(g.id, sl && sl.id);
     html += '<option value="'+_r366Esc(g.id)+'" '+(String(g.id)===selected?'selected':'')+'>'+_r366Esc(label)+'</option>';
   });
   html += '</select>'+
@@ -42659,12 +42662,33 @@ function _r633SaveLinkedGigForActiveSetlist(){
   var sel = document.getElementById('sl-linked-gig');
   if(!sel) return;
   var val = sel.value || '';
-  if(String(s.linkedGigId || '') === String(val)) return;
-  s.linkedGigId = val;
-  saveSet(s).then(function(saved){
-    if(saved) toast(val ? 'Setlist linked to gig' : 'Setlist unlinked from gig', {tone:'success'});
+  var prev = String(s.linkedGigId || '');
+  if(prev === String(val)) return;
+  var link = function(){
+    s.linkedGigId = val;
+    return saveSet(s).then(function(saved){
+      if(saved) toast(val ? 'Setlist linked to gig' : 'Setlist unlinked from gig', {tone:'success'});
+      return saved;
+    });
+  };
+  _ootReplaceGigSetlist(val, s.id).then(function(ok){
+    if(ok) link();
+    else { var cur = document.getElementById('sl-linked-gig'); if(cur) cur.value = prev; }
   });
 }
+/** SETLIST-ONE-PER-GIG: a gig shows one setlist. When another setlist already has this gig, ask; on Replace that one is
+ *  unlinked (kept) and this resolves true; on Keep it (or a failed save) false. No other setlist: true. */
+function _ootReplaceGigSetlist(gigId, selfId){
+  var other = gigId ? (sets || []).find(function(x){ return x && String(x.id) !== String(selfId) && String(x.linkedGigId || '') === String(gigId); }) : null;
+  if(!other) return Promise.resolve(true);
+  return appConfirm({ title: 'Replace setlist?', message: 'Replace “' + (other.name || 'Setlist') + '” as this gig’s setlist?', okLabel: 'Replace', cancelLabel: 'Keep it', destructive: false, icon: false }).then(function(ok){
+    if(!ok) return false;
+    var was = other.linkedGigId;
+    other.linkedGigId = '';
+    return saveSet(other).then(function(saved){ if(!saved) other.linkedGigId = was; return !!saved; });
+  });
+}
+function _ootGigHasSetlistNote(gigId, selfId){ var o = _r633SetlistForGig(gigId); return (o && String(o.id) !== String(selfId)) ? ' · has a setlist' : ''; }
 function _r633OpenSetlistFromGig(gigId){
   var sl = _r633SetlistForGig(gigId);
   if(!sl){ _r633CreateSetlistForGig(gigId); return; }
@@ -42688,8 +42712,8 @@ function _r633CreateSetlistForGig(gigId){
   var ev = _r633GigById(gigId);
   if(!ev){ toast('Gig not found', {tone:'error'}); return; }
   var det = (gigDetails && gigDetails[String(ev.id)]) || {};
-  var baseName = (ev.title || det.venue || ev.note || 'Gig Setlist');
-  var defaultName = baseName + (ev.date ? (' · ' + fmtGigDateForNotif(ev.date)) : '');
+  // The gig's title alone (no " · date"): the setlist header says the date, and a renamed gig is read live.
+  var defaultName = String(ev.title || det.venue || ev.note || 'Gig setlist').trim();
   appPrompt({
     title: 'Create linked setlist',
     message: 'No setlist is linked to this gig yet. Create one now?',
@@ -42709,15 +42733,19 @@ function _r633CreateSetlistForGig(gigId){
     });
   });
 }
+/** SETLIST-PILL-NAME: a gig's setlist button reads the same for leaders and members — "View setlist" (its name is the
+ *  button's accessible name and tooltip, "View setlist: <name>") or "Add setlist" — on Calendar, the gig page and the flyer card. */
+function _ootSetlistPillLabel(sl){ return sl ? 'View setlist' : 'Add setlist'; }
+function _ootSetlistPillAttrs(sl){ if(!sl) return ''; var t = _escAttr('View setlist: ' + (sl.name || 'Setlist')); return ' aria-label="' + t + '" title="' + t + '"'; }
 function _r633CalendarGigActionRowHtml(ev){
   if(!ev || ev.type !== 'gig') return '';
   // Private bands: a musician sees View setlist (when there is one); making flyers and setlists is the leaders'.
   if(_ootIsBandMode() && !_ootIsBandAdmin()){
     var msl = _r633SetlistForGig(ev.id);
     // …and View flyer once the band has one (shown when the saved flyer is known to exist; never Make or Update).
-    var mfly = '<button type="button" class="r633-gig-action-pill r633-flyer-pill r633-flyer-member" data-flyer-gig="'+_escAttr(ev.id)+'" style="display:none;flex:1;min-width:0;background:rgba(245,197,24,.12);border:1px solid #f5c518;border-radius:8px;padding:8px 6px;color:#f5c518;font-family:Russo One,sans-serif;font-size:9.5px;letter-spacing:.7px;cursor:pointer;"><span class="oot-flyer-label">VIEW FLYER</span></button>';
+    var mfly = '<button type="button" class="r633-gig-action-pill r633-flyer-pill r633-flyer-member" data-flyer-gig="'+_escAttr(ev.id)+'" style="display:none;flex:1;min-width:0;background:rgba(245,197,24,.12);border:1px solid #f5c518;border-radius:8px;padding:8px 6px;color:#f5c518;font-family:Russo One,sans-serif;font-size:9.5px;letter-spacing:.7px;cursor:pointer;"><span class="oot-flyer-label">View flyer</span></button>';
     if(!msl) return '<div class="r633-gig-action-row" style="display:flex;gap:8px;width:100%;margin-top:2px;">' + mfly + '</div>';
-    return '<div class="r633-gig-action-row" style="display:flex;gap:8px;width:100%;margin-top:2px;">' + mfly + '<button type="button" class="r633-gig-action-pill r633-setlist-pill" style="flex:1;min-width:0;background:rgba(192,132,252,.12);border:1px solid #c084fc;border-radius:8px;padding:8px 6px;color:#e9d5ff;font-family:Russo One,sans-serif;font-size:9.5px;letter-spacing:.7px;cursor:pointer;">&#9835; VIEW SETLIST \u00b7 ' + _r366Esc(msl.name || 'Setlist') + '</button></div>';
+    return '<div class="r633-gig-action-row" style="display:flex;gap:8px;width:100%;margin-top:2px;">' + mfly + '<button type="button" class="r633-gig-action-pill r633-setlist-pill"' + _ootSetlistPillAttrs(msl) + ' style="flex:1;min-width:0;background:rgba(192,132,252,.12);border:1px solid #c084fc;border-radius:8px;padding:8px 6px;color:#e9d5ff;font-family:Russo One,sans-serif;font-size:9.5px;letter-spacing:.7px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;touch-action:manipulation;"><span style="font-size:12px;line-height:1;" aria-hidden="true">&#9835;</span><span style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + _ootSetlistPillLabel(msl) + '</span></button></div>';
   }
   var hasFlyer = !!(gigDetails[String(ev.id)] && gigDetails[String(ev.id)].flyerData);
   // r634: when a saved flyer thumbnail/card exists, do not render the separate
@@ -42725,13 +42753,13 @@ function _r633CalendarGigActionRowHtml(ev){
   // sits beside the Setlist action in the thumbnail block below.
   if(hasFlyer) return '';
   var sl = _r633SetlistForGig(ev.id);
-  var setLabel = sl ? (sl.name || 'Setlist') : 'ADD SETLIST';
+  var setLabel = _ootSetlistPillLabel(sl);
   var setAccent = sl ? _slGradientForId(sl.id).stripe : '#4a9eff';
   return '<div class="r633-gig-action-row" style="display:flex;gap:8px;width:100%;margin-top:2px;">'+
     '<button type="button" class="r633-gig-action-pill r633-flyer-pill" data-flyer-gig="'+_escAttr(ev.id)+'" style="flex:1;min-width:0;background:rgba(245,197,24,.12);border:1px solid #f5c518;border-radius:8px;padding:8px 6px;color:#f5c518;font-family:Russo One,sans-serif;font-size:9.5px;letter-spacing:.7px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;touch-action:manipulation;">'+
-      '<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" focusable="false"><path d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zM5 5h14v9.59l-3.29-3.3a1 1 0 0 0-1.42 0L10 15.59l-2.29-2.3a1 1 0 0 0-1.42 0L5 14.59V5z" fill="currentColor"/></svg><span>MAKE FLYER</span></button>'+
-    '<button type="button" class="r633-gig-action-pill r633-setlist-pill" style="flex:1;min-width:0;background:rgba(74,158,255,.12);border:1px solid '+setAccent+';border-radius:8px;padding:8px 6px;color:'+setAccent+';font-family:Russo One,sans-serif;font-size:9.5px;letter-spacing:.7px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;touch-action:manipulation;box-shadow:0 0 12px '+setAccent+'22;text-align:center;">'+
-      '<span style="font-size:12px;line-height:1;">&#9835;</span><span style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">'+_r366Esc(setLabel)+'</span></button>'+
+      '<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" focusable="false"><path d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zM5 5h14v9.59l-3.29-3.3a1 1 0 0 0-1.42 0L10 15.59l-2.29-2.3a1 1 0 0 0-1.42 0L5 14.59V5z" fill="currentColor"/></svg><span>Make flyer</span></button>'+
+    '<button type="button" class="r633-gig-action-pill r633-setlist-pill"' + _ootSetlistPillAttrs(sl) + ' style="flex:1;min-width:0;background:rgba(74,158,255,.12);border:1px solid '+setAccent+';border-radius:8px;padding:8px 6px;color:'+setAccent+';font-family:Russo One,sans-serif;font-size:9.5px;letter-spacing:.7px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;touch-action:manipulation;box-shadow:0 0 12px '+setAccent+'22;text-align:center;">'+
+      '<span style="font-size:12px;line-height:1;" aria-hidden="true">&#9835;</span><span style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">'+_r366Esc(setLabel)+'</span></button>'+
   '</div>';
 }
 function _r633WireCalendarGigActions(card, ev){
@@ -42805,7 +42833,7 @@ function _r636CreateSetlistModal(prefillGigId){
   var options = '<option value="">No linked gig yet</option>';
   gigs.forEach(function(g){
     var selected = (prefillGigId && String(g.id) === String(prefillGigId)) ? ' selected' : '';
-    options += '<option value="'+_escAttr(g.id)+'"'+selected+'>'+_r366Esc(_r636GigLabel(g))+'</option>';
+    options += '<option value="'+_escAttr(g.id)+'"'+selected+'>'+_r366Esc(_r636GigLabel(g) + _ootGigHasSetlistNote(g.id, null))+'</option>';
   });
   card.innerHTML =
     '<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">'+
@@ -42832,7 +42860,7 @@ function _r636CreateSetlistModal(prefillGigId){
   var pref = prefillGigId ? _ootSetlistGig(prefillGigId) : null;
   if(pref){
     var det = pref.details || {};
-    nameInput.value = (pref.title || det.venue || 'Gig Setlist') + (pref.date ? (' · ' + fmtGigDateForNotif(pref.date)) : '');
+    nameInput.value = String(pref.title || det.venue || 'Gig setlist').trim();   // the gig's title alone, no " · date"
   }
   document.getElementById('r636-create-x').onclick = closeR636SetlistCreateModal;
   document.getElementById('r636-create-cancel').onclick = closeR636SetlistCreateModal;
@@ -42848,6 +42876,9 @@ function _r636CreateSetlistModal(prefillGigId){
     var name = (nameInput.value || '').trim();
     if(!name){ toast('Setlist name required', {tone:'error'}); nameInput.focus(); return; }
     var linkedGigId = gigSel ? (gigSel.value || '') : '';
+    // SETLIST-ONE-PER-GIG: linking to a gig that has a setlist asks first; Keep it leaves the sheet open.
+    _ootReplaceGigSetlist(linkedGigId, null).then(function(ok){
+    if(!ok) return;
     var n = {id:Date.now(), name:name, gd:'', songs:[], created:Date.now()};
     if(linkedGigId) n.linkedGigId = String(linkedGigId);
     var pendingCreate = saveSet(n);
@@ -42860,6 +42891,7 @@ function _r636CreateSetlistModal(prefillGigId){
         if(sl) opSL(sl.id);
         else { aSL = n.id; setsViewState = 'edit'; }
       }, 650);
+    });
     });
   };
   setTimeout(function(){ try { nameInput.focus(); nameInput.select(); if(typeof _r842SetlistCreateKeyboardActive === 'function') _r842SetlistCreateKeyboardActive(); } catch(e){} }, 60);

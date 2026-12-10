@@ -113,8 +113,8 @@ test('KP1 switching away and back keeps the place: Calendar → Agenda → Past,
   // An open gig stays open.
   await page.locator('#cal-agenda .ag-row', { hasText: 'Past Show 12' }).first().click();
   await page.waitForSelector('#gig-detail-modal.on', { timeout: 10000 });
-  // The Flyer button settles (FLYER → MAKE FLYER) once the band's flyer state is read: compare after that.
-  await page.waitForFunction(() => /MAKE|VIEW|UPDATE/.test((document.querySelector('#gig-detail-modal.on #r366-gig-flyer .oot-flyer-label') || {}).textContent || ''), null, { timeout: 10000 });
+  // The Flyer button settles (Flyer → Make flyer) once the band's flyer state is read: compare after that.
+  await page.waitForFunction(() => /Make|View|Update/.test((document.querySelector('#gig-detail-modal.on #r366-gig-flyer .oot-flyer-label') || {}).textContent || ''), null, { timeout: 10000 });
   const opened = (await where(page)).details;
   assert.match(opened, /Past Show 12/);
   await blurFocus(page);

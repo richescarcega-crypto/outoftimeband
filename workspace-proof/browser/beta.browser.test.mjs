@@ -169,7 +169,7 @@ test('BETA1 an outside band\'s first day: a new leader creates the band, invites
   await J.toMonth(page, 1);
   await page.locator('#sc-cal .dc', { has: page.locator('.dn', { hasText: /^14$/ }) }).first().click();
   await page.waitForSelector('#cal-drawer .r633-flyer-pill');
-  await page.waitForFunction(() => /MAKE FLYER/.test(document.querySelector('#cal-drawer .r633-flyer-pill').textContent), null, { timeout: 15000 });
+  await page.waitForFunction(() => /Make flyer/.test(document.querySelector('#cal-drawer .r633-flyer-pill').textContent), null, { timeout: 15000 });
   await shot(page, 'beta-h-gig-booked');
   await page.click('#cal-drawer .r633-flyer-pill');
   await page.waitForSelector('#oot-flyer .fly-canvas[data-design]');
@@ -180,7 +180,7 @@ test('BETA1 an outside band\'s first day: a new leader creates the band, invites
   await waitForToast(page, (t) => /sent to/i.test(t.text) || /Band chat/i.test(t.text), 15000).catch(() => {});
   const firstFlyerSecs = Math.round((Date.now() - t1) / 1000);
   await page.click('#oot-flyer .fly-close').catch(() => {});
-  await page.waitForFunction(() => /VIEW FLYER/.test((document.querySelector('#cal-drawer .r633-flyer-pill') || {}).textContent || ''), null, { timeout: 15000 });
+  await page.waitForFunction(() => /View flyer/.test((document.querySelector('#cal-drawer .r633-flyer-pill') || {}).textContent || ''), null, { timeout: 15000 });
 
   // 5. Sam sees the gig on the Calendar and the flyer in the band chat.
   await J.openBandChat(sp);

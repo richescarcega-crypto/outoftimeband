@@ -351,7 +351,7 @@ test('FK1 portraits on Mates and in Chat; a flyer sent in under a minute without
   await page.click('#oot-edit-review .er-save');
   await waitForToast(page, (x) => /^Saved — 1 bandmate told/.test(x.text), 15000);
   await J.openGig(page, { months: 1, day: 19 });
-  await page.waitForFunction(() => (document.querySelector('#r366-gig-flyer .oot-flyer-label') || {}).textContent === 'UPDATE FLYER', null, { timeout: 15000 });
+  await page.waitForFunction(() => (document.querySelector('#r366-gig-flyer .oot-flyer-label') || {}).textContent === 'Update flyer', null, { timeout: 15000 });
   await page.click('#r366-gig-flyer');
   await page.waitForSelector('#oot-flyer .fly-review');
   const rv = await page.innerText('#oot-flyer .fly-review');

@@ -121,7 +121,8 @@ test('CE1 a gig: Edit gig opens it filled in; Cancel leaves it untouched; moved 
     ['GIG', 'November Party', 'Load-in 5:30 PM · Sound check 6:45 PM · Show 8:00 PM', '', true, false]);   // no Edit pill: it's in the card's ⋮
   assert.deepEqual((await menuItems(page, 'November Party')).map((t) => t.split(' — ')[0]).slice(0, 2), ['✎ Edit gig', '⇧ Share gig']);
   await page.locator('#cal-drawer .cal-event-detail-card').first().locator('.cal-ev-kebab').click();   // the same ⋮ closes it
-  assert.ok(D.cards[0].pills.some((p) => /November Party/.test(p)), 'View setlist shows its name once one exists: ' + D.cards[0].pills.join(' | '));
+  assert.ok(D.cards[0].pills.some((p) => /^♫ ?View setlist$/.test(p)), 'View setlist once one exists: ' + D.cards[0].pills.join(' | '));
+  assert.equal(await page.getAttribute('#cal-drawer .r633-setlist-pill', 'aria-label'), 'View setlist: November Party', 'its name is the button\'s accessible name');
   await shot(page, 'ce1-day-details-leader');
 
   // Edit gig: everything filled in. Cancel (×): nothing changes.
@@ -180,7 +181,8 @@ test('CE1 a gig: Edit gig opens it filled in; Cancel leaves it untouched; moved 
   await openDay(page, B);
   D = await drawer(page);
   assert.equal(D.cards.filter((c) => c.title === 'November Party').length, 1, 'once on the new date');
-  assert.ok(D.cards[0].pills.some((p) => /November Party/.test(p)), 'its setlist shows with it');
+  assert.ok(D.cards[0].pills.some((p) => /^♫ ?View setlist$/.test(p)), 'its setlist shows with it');
+  assert.equal(await page.getAttribute('#cal-drawer .r633-setlist-pill', 'aria-label'), 'View setlist: November Party');
 
   // Delete is in its ⋮, and asks by name and date; Keep it changes nothing.
   const items = await menuItems(page, 'November Party');
@@ -202,7 +204,7 @@ test('CE1 a gig: Edit gig opens it filled in; Cancel leaves it untouched; moved 
   const M = await drawer(dana.page);
   assert.deepEqual([M.cards[0].edit, M.cards[0].trash], ['', false], 'no Edit or Delete for a musician');
   // A musician: View setlist, and View flyer when the band has saved one (never Make or Update flyer).
-  assert.ok(M.cards[0].pills.some((p) => /VIEW SETLIST/.test(p)) && M.cards[0].pills.every((p) => /VIEW SETLIST|^VIEW FLYER$/.test(p)), 'View setlist (and View flyer) only: ' + M.cards[0].pills.join(' | '));
+  assert.ok(M.cards[0].pills.some((p) => /^♫ ?View setlist$/.test(p)) && M.cards[0].pills.every((p) => /^♫ ?View setlist$|^View flyer$/.test(p)), 'View setlist (and View flyer) only: ' + M.cards[0].pills.join(' | '));
   assert.deepEqual(await menuItems(dana.page, 'November Party'), ['⇧ Share gig']);
   await shot(dana.page, 'ce1-musician-view');
   await phoneBack(dana.page);   // closes the menu

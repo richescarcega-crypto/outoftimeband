@@ -72,14 +72,14 @@ test('FS2 the flyer button: MAKE before a flyer, after a draft closed unsaved to
 
   // No saved flyer: MAKE on the day card and in Gig Details.
   await openDay(page, 1, 14);
-  assert.equal(await cardLabel(page, 'MAKE FLYER'), 'MAKE FLYER');
+  assert.equal(await cardLabel(page, 'Make flyer'), 'Make flyer');
   await openDetails(page);
-  assert.equal(await detailsLabel(page, 'MAKE FLYER'), 'MAKE FLYER');
+  assert.equal(await detailsLabel(page, 'Make flyer'), 'Make flyer');
   // A draft closed without saving: still MAKE.
   await page.click('#r366-gig-flyer');
   await page.waitForSelector('#oot-flyer .fly-canvas[data-design]');
   await page.click('#oot-flyer .fly-close');
-  assert.equal(await detailsLabel(page, 'MAKE FLYER'), 'MAKE FLYER', 'an unsaved draft leaves Make flyer');
+  assert.equal(await detailsLabel(page, 'Make flyer'), 'Make flyer', 'an unsaved draft leaves Make flyer');
 
   // Rich's path: Gig Details → MAKE FLYER → Save flyer → × → back on Gig Details.
   await page.click('#r366-gig-flyer');
@@ -88,7 +88,7 @@ test('FS2 the flyer button: MAKE before a flyer, after a draft closed unsaved to
   await waitForToast(page, (t) => t.text === 'Flyer saved');
   await page.waitForSelector('#oot-flyer[data-view="saved"]');
   await page.click('#oot-flyer .fly-close');
-  assert.equal(await detailsLabel(page, 'VIEW FLYER'), 'VIEW FLYER', 'straight after Save, back on Gig Details');
+  assert.equal(await detailsLabel(page, 'View flyer'), 'View flyer', 'straight after Save, back on Gig Details');
   await shot(page, 'fs2-a-details-view-flyer');
   // VIEW opens that exact poster, with Share.
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
@@ -100,23 +100,23 @@ test('FS2 the flyer button: MAKE before a flyer, after a draft closed unsaved to
   assert.equal(await page.isVisible('#oot-flyer .fly-share'), true, 'Share flyer offered');
   await page.click('#oot-flyer .fly-close');
   await closeDetails(page);
-  assert.equal(await cardLabel(page, 'VIEW FLYER'), 'VIEW FLYER', 'the day card too');
+  assert.equal(await cardLabel(page, 'View flyer'), 'View flyer', 'the day card too');
   await shot(page, 'fs2-b-daycard-view-flyer');
 
   // Leave (Home) and come back.
   await J.openTab(page, 'home', '#home-menu-btn');
   await openDay(page, 1, 14);
-  assert.equal(await cardLabel(page, 'VIEW FLYER'), 'VIEW FLYER', 'after leaving and coming back');
+  assert.equal(await cardLabel(page, 'View flyer'), 'View flyer', 'after leaving and coming back');
   await openDetails(page);
-  assert.equal(await detailsLabel(page, 'VIEW FLYER'), 'VIEW FLYER');
+  assert.equal(await detailsLabel(page, 'View flyer'), 'View flyer');
   await closeDetails(page);
 
   // After a reload (nothing in memory).
   await page.reload(); await J.homeShows(page, BAND);
   await openDay(page, 1, 14);
-  assert.equal(await cardLabel(page, 'VIEW FLYER'), 'VIEW FLYER', 'after a reload');
+  assert.equal(await cardLabel(page, 'View flyer'), 'View flyer', 'after a reload');
   await openDetails(page);
-  assert.equal(await detailsLabel(page, 'VIEW FLYER'), 'VIEW FLYER');
+  assert.equal(await detailsLabel(page, 'View flyer'), 'View flyer');
   await closeDetails(page);
 
   // The gig moves: UPDATE on both.
@@ -129,9 +129,9 @@ test('FS2 the flyer button: MAKE before a flyer, after a draft closed unsaved to
   await page.click('#oot-edit-review .er-quiet');
   await page.waitForTimeout(1000);
   await openDay(page, 1, 21);
-  assert.equal(await cardLabel(page, 'UPDATE FLYER'), 'UPDATE FLYER', 'the moved gig\'s card');
+  assert.equal(await cardLabel(page, 'Update flyer'), 'Update flyer', 'the moved gig\'s card');
   await openDetails(page);
-  assert.equal(await detailsLabel(page, 'UPDATE FLYER'), 'UPDATE FLYER');
+  assert.equal(await detailsLabel(page, 'Update flyer'), 'Update flyer');
   await shot(page, 'fs2-c-details-update-flyer');
   await page.click('#r366-gig-flyer');
   await page.waitForSelector('#oot-flyer .fly-review');
@@ -139,7 +139,7 @@ test('FS2 the flyer button: MAKE before a flyer, after a draft closed unsaved to
   await page.click('#oot-flyer .fly-save');
   await waitForToast(page, (t) => /^Revised flyer saved/.test(t.text));
   await page.click('#oot-flyer .fly-close');
-  assert.equal(await detailsLabel(page, 'VIEW FLYER'), 'VIEW FLYER', 'revised: back to View');
+  assert.equal(await detailsLabel(page, 'View flyer'), 'View flyer', 'revised: back to View');
   await rich.ctx.close();
 });
 
@@ -172,14 +172,14 @@ test('FS3 Rich\'s Galaxy (aeabe08): a new flyer with an address and note typed o
   await page.click('#oot-flyer .fly-save');
   await waitForToast(page, (t) => t.text === 'Flyer saved');
   await page.click('#oot-flyer .fly-close');
-  assert.equal(await detailsLabel(page, 'VIEW FLYER'), 'VIEW FLYER', 'Gig Details straight after Save');
+  assert.equal(await detailsLabel(page, 'View flyer'), 'View flyer', 'Gig Details straight after Save');
   await closeDetails(page);
-  assert.equal(await cardLabel(page, 'VIEW FLYER'), 'VIEW FLYER', 'day card');
+  assert.equal(await cardLabel(page, 'View flyer'), 'View flyer', 'day card');
   await page.reload(); await J.homeShows(page, BAND);
   await openDay(page, 1, 10);
-  assert.equal(await cardLabel(page, 'VIEW FLYER'), 'VIEW FLYER', 'day card after reload');
+  assert.equal(await cardLabel(page, 'View flyer'), 'View flyer', 'day card after reload');
   await openDetails(page);
-  assert.equal(await detailsLabel(page, 'VIEW FLYER'), 'VIEW FLYER', 'Gig Details after reload');
+  assert.equal(await detailsLabel(page, 'View flyer'), 'View flyer', 'Gig Details after reload');
   await shot(page, 'fs3-a-typed-address-view-flyer');
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
   const gigId = Object.entries(await listDocs(testEnv, `bands/${B}/events`)).find(([, e]) => e.title === 'Second test gig')[0];
@@ -192,9 +192,9 @@ test('FS3 Rich\'s Galaxy (aeabe08): a new flyer with an address and note typed o
   // A real change: the gig gets an address. UPDATE on both; the revision takes the gig's address and keeps the note.
   await moveAddress(page, 1, 10, '9 Harbor St', 'Seaside');
   await openDay(page, 1, 10);
-  assert.equal(await cardLabel(page, 'UPDATE FLYER'), 'UPDATE FLYER', 'a real address change');
+  assert.equal(await cardLabel(page, 'Update flyer'), 'Update flyer', 'a real address change');
   await openDetails(page);
-  assert.equal(await detailsLabel(page, 'UPDATE FLYER'), 'UPDATE FLYER');
+  assert.equal(await detailsLabel(page, 'Update flyer'), 'Update flyer');
   await page.click('#r366-gig-flyer');
   await page.waitForSelector('#oot-flyer .fly-review');
   assert.match(await page.innerText('#oot-flyer .fly-review'), /Address: — → 9 Harbor St, Seaside/);
@@ -203,9 +203,9 @@ test('FS3 Rich\'s Galaxy (aeabe08): a new flyer with an address and note typed o
   await page.click('#oot-flyer .fly-save');
   await waitForToast(page, (t) => /^Revised flyer saved/.test(t.text));
   await page.click('#oot-flyer .fly-close');
-  assert.equal(await detailsLabel(page, 'VIEW FLYER'), 'VIEW FLYER', 'revised: View again');
+  assert.equal(await detailsLabel(page, 'View flyer'), 'View flyer', 'revised: View again');
   await closeDetails(page);
-  assert.equal(await cardLabel(page, 'VIEW FLYER'), 'VIEW FLYER');
+  assert.equal(await cardLabel(page, 'View flyer'), 'View flyer');
   f = await readDoc(testEnv, `bands/${B}/flyers/gig-${gigId}`);
   assert.deepEqual([f.text.address, f.text.message, f.source.address, f.version], ['9 Harbor St, Seaside', 'All ages · free entry', '9 Harbor St, Seaside', 2]);
 
@@ -219,14 +219,14 @@ test('FS3 Rich\'s Galaxy (aeabe08): a new flyer with an address and note typed o
   await seed(testEnv, [[`bands/${B}/flyers/gig-${oldId}`, { gigId: oldId, design: 'type', text: { band: BAND, date: dLabel, time: 'Show 8:00 PM', venue: 'Pier Hall', address: 'Typed on the poster, 1 Main St', message: 'Old flyer' }, extras: {}, crops: {}, export: f.export, version: 1, updatedBy: owner, updatedAt: 1, approvedBy: owner, approvedAt: 1 }]]);
   await page.reload(); await J.homeShows(page, BAND);
   await openDay(page, 1, 12);
-  assert.equal(await cardLabel(page, 'VIEW FLYER'), 'VIEW FLYER', 'the old flyer is not called out of date');
+  assert.equal(await cardLabel(page, 'View flyer'), 'View flyer', 'the old flyer is not called out of date');
   await openDetails(page);
-  assert.equal(await detailsLabel(page, 'VIEW FLYER'), 'VIEW FLYER');
+  assert.equal(await detailsLabel(page, 'View flyer'), 'View flyer');
   await closeDetails(page);
   await page.waitForTimeout(800);
   assert.ok((await readDoc(testEnv, `bands/${B}/flyers/gig-${oldId}`)).source, 'what the gig says now is recorded for it');
   await moveAddress(page, 1, 12, '77 New Rd', 'Seaside');
   await openDay(page, 1, 12);
-  assert.equal(await cardLabel(page, 'UPDATE FLYER'), 'UPDATE FLYER', 'a later real change is caught');
+  assert.equal(await cardLabel(page, 'Update flyer'), 'Update flyer', 'a later real change is caught');
   await rich.ctx.close();
 });

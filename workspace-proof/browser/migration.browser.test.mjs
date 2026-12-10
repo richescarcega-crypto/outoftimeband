@@ -313,12 +313,12 @@ test('MIG3 the band uses what moved (Rich): the familiar gig → its setlist (or
   await openDay(page, gigDate);
   const card = (await page.innerText('#cal-drawer .cal-event-detail-card')).replace(/\s+/g, ' ');
   assert.match(card, new RegExp(FAMILIAR.title));
-  await page.waitForFunction(() => /^(VIEW|MAKE|UPDATE) FLYER$/.test((document.querySelector('#cal-drawer .r633-flyer-pill') || {}).textContent || ''), null, { timeout: 15000 });
-  if ((await page.innerText('#cal-drawer .r633-flyer-pill')).trim() !== 'VIEW FLYER') {
+  await page.waitForFunction(() => /^(View|Make|Update) flyer$/.test((document.querySelector('#cal-drawer .r633-flyer-pill') || {}).textContent || ''), null, { timeout: 15000 });
+  if ((await page.innerText('#cal-drawer .r633-flyer-pill')).trim() !== 'View flyer') {
     const fdoc = await readDoc(testEnv, `bands/${B}/flyers/gig-${G1}`);
     console.log('# DEBUG flyer doc exists', !!fdoc, 'cache', await page.evaluate((g) => JSON.stringify((window._ootFlyerCache || {})[g] === undefined ? 'undef' : (_ootFlyerCache[g] ? Object.keys(_ootFlyerCache[g]) : _ootFlyerCache[g])), String(G1)), 'band', await page.evaluate(() => _ootBandIdNow()), B);
   }
-  assert.equal((await page.innerText('#cal-drawer .r633-flyer-pill')).trim(), 'VIEW FLYER', 'the r968 flyer is this gig\'s saved flyer');
+  assert.equal((await page.innerText('#cal-drawer .r633-flyer-pill')).trim(), 'View flyer', 'the r968 flyer is this gig\'s saved flyer');
   await shot(page, 'new-a-familiar-gig-daycard');
   await page.locator('#cal-drawer .cal-event-detail-card .cal-event-title').first().click();
   await page.waitForSelector('#gig-detail-modal.on #r366-gig-flyer');
@@ -382,7 +382,7 @@ test('MIG3 the band uses what moved (Rich): the familiar gig → its setlist (or
   await page.click('#oot-edit-review .er-quiet');   // no chat notice: the rehearsal sends nothing to anyone
   await page.waitForTimeout(1000);
   await openDay(page, movedKey);
-  await page.waitForFunction(() => (document.querySelector('#cal-drawer .r633-flyer-pill') || {}).textContent === 'UPDATE FLYER', null, { timeout: 15000 });
+  await page.waitForFunction(() => (document.querySelector('#cal-drawer .r633-flyer-pill') || {}).textContent === 'Update flyer', null, { timeout: 15000 });
   await page.locator('#cal-drawer .cal-event-detail-card .cal-event-title').first().click();
   await page.waitForSelector('#gig-detail-modal.on #r366-gig-flyer');
   await page.click('#r366-gig-flyer');
@@ -479,7 +479,7 @@ test('MIG3 the band uses what moved (Rich): the familiar gig → its setlist (or
   assert.match(await page.locator('#cmsgs [id^="msg-"]', { hasText: 'last show with you all' }).last().innerText(), /Lee/, 'their name, not an id');
   // · an older flyer on a past gig.
   await openDay(page, src.events[S.ids.G3].date);
-  await page.waitForFunction(() => /VIEW FLYER/.test((document.querySelector('#cal-drawer .r633-flyer-pill') || {}).textContent || ''), null, { timeout: 15000 });
+  await page.waitForFunction(() => /View flyer/.test((document.querySelector('#cal-drawer .r633-flyer-pill') || {}).textContent || ''), null, { timeout: 15000 });
   await shot(page, 'new-o-past-gig-flyer');
   S.done.MIG3 = true;
 });

@@ -245,7 +245,13 @@ test('GL1 legacy mode: label, picker, banner and create dialog match the origina
   };
   const original = await read(r968Server.origin, 'GL1-r968', (p) => p.evaluate(() => opSL('legacy-1')));
   const current = await read(server.origin, 'GL1-now', (p) => openLinkGig(p, 'Shared Linked Set'));
-  assert.deepEqual(current, original);
+  // Changed on purpose since r968 (SETLIST-PILL-NAME, SETLIST-ONE-PER-GIG): the name offered for a gig's setlist is the
+  // gig's title alone (r968 added " · date"), and gig pickers mark a gig another setlist already has.
+  const gigShow = current.createOptions.find((o) => o.selected);
+  assert.equal(current.createName, original.createName.replace(/ · [^·]+$/, ''), 'the gig title alone: ' + current.createName);
+  assert.ok(gigShow && current.createName === gigShow.text.split(' · ')[1], 'named after the chosen gig');
+  const unmark = (opts) => opts.map((o) => ({ ...o, text: o.text.replace(/ · has a setlist$/, '') }));
+  assert.deepEqual({ ...current, createName: undefined, createOptions: unmark(current.createOptions), picker: unmark(current.picker) }, { ...original, createName: undefined });
   assert.ok(original.cards.some((c) => c.includes('Shared List Show · Shared Hall · Sharedville')), JSON.stringify(original.cards));
   assert.ok(original.cards.some((c) => c.startsWith('Shared Missing Gig Set') && c.includes('Linked gig not found')));
 });

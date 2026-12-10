@@ -117,7 +117,7 @@ test('FO1 original artwork from the old app: capitalization reads VIEW; owner an
   // Owner: capitalization alone is the same venue.
   await page.reload(); await J.homeShows(page, BAND);
   await openDay(page, 1, 21);
-  assert.equal(await cardLabel(page, 'VIEW FLYER'), 'VIEW FLYER', '"FICTIONAL BEACH" vs "Fictional Beach" is not a change');
+  assert.equal(await cardLabel(page, 'View flyer'), 'View flyer', '"FICTIONAL BEACH" vs "Fictional Beach" is not a change');
   await page.click('#cal-drawer .r633-flyer-pill');
   await provesOriginal(page, 'owner');
   await J.closeOverlays(page);
@@ -142,7 +142,7 @@ test('FO1 original artwork from the old app: capitalization reads VIEW; owner an
   await page.waitForTimeout(800);
   await J.closeOverlays(page);
   await openDay(page, 1, 21);
-  assert.equal(await cardLabel(page, 'UPDATE FLYER'), 'UPDATE FLYER', 'a real venue change is caught');
+  assert.equal(await cardLabel(page, 'Update flyer'), 'Update flyer', 'a real venue change is caught');
   await page.click('#cal-drawer .r633-flyer-pill');
   await page.waitForSelector('#oot-flyer[data-view="saved"] .fly-orig-changed', { timeout: 15000 });
   assert.equal(await page.getAttribute('#oot-flyer .fly-saved-img', 'src'), POSTER_URL, 'Update flyer still opens the original, not the editor');

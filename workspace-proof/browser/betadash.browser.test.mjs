@@ -166,7 +166,7 @@ test('BD1 Beta Dashboard: two fictional bands, opt-in on each phone, a tester wh
   await pat.page.waitForFunction(() => typeof _ootBetaRun !== 'undefined' && _ootBetaRun.tracker && _ootBetaRun.tracker.current() === 'calendar', null, { timeout: 15000 });
   await J.toMonth(pat.page, 1);
   await pat.page.locator('#sc-cal .dc', { has: pat.page.locator('.dn', { hasText: /^14$/ }) }).first().click();
-  await pat.page.waitForFunction(() => /MAKE FLYER/.test((document.querySelector('#cal-drawer .r633-flyer-pill') || {}).textContent || ''), null, { timeout: 15000 });
+  await pat.page.waitForFunction(() => /Make flyer/.test((document.querySelector('#cal-drawer .r633-flyer-pill') || {}).textContent || ''), null, { timeout: 15000 });
   await pat.page.waitForTimeout(1200);
   await pat.page.click('#cal-drawer .r633-flyer-pill');
   await pat.page.waitForSelector('#oot-flyer .fly-canvas[data-design]');

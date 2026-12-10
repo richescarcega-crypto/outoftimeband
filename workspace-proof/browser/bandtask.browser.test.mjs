@@ -89,7 +89,7 @@ test('BAND1 a leader finds a song, checks the version, adds it to a rehearsal wi
   // The week: a rehearsal on the 10th and a gig on the 14th, next month.
   await J.addRehearsal(page, { months: 1, day: 10, title: 'Thursday run-through', loc: 'Garage', start: '7:00 PM', end: '9:00 PM' });
   await J.addGig(page, { months: 1, day: 14, name: 'Harbor Night', venue: 'Harbor Lights', settime: '8:00 PM' });
-  // The gig's setlist, made from its Calendar card (ADD SETLIST).
+  // The gig's setlist, made from its Calendar card (Add setlist).
   await openDay(page, 1, 14);
   await page.click('#cal-drawer .r633-setlist-pill');
   await page.waitForSelector('#app-prompt-input', { state: 'visible' });   // "Create linked setlist"
@@ -143,7 +143,8 @@ test('BAND1 a leader finds a song, checks the version, adds it to a rehearsal wi
 
   // 3. Rich opens the gig from the Calendar: its setlist pill, Valerie at the end.
   await openDay(page, 1, 14);
-  assert.match(await page.innerText('#cal-drawer .r633-setlist-pill'), /Harbor Night set/);
+  assert.match(await page.innerText('#cal-drawer .r633-setlist-pill'), /View setlist/);
+  assert.equal(await page.getAttribute('#cal-drawer .r633-setlist-pill', 'aria-label'), 'View setlist: Harbor Night set');
   await page.click('#cal-drawer .r633-setlist-pill');
   await page.waitForSelector('.setlist-expanded-panel');
   const titles = await page.$$eval('.setlist-expanded-panel .setlist-expanded-song', (r) => r.map((x) => x.getAttribute('data-title')));
