@@ -42,6 +42,7 @@ async function openMenu(page) {
   await page.waitForSelector('#home-menu-popup .hm-whatsnew');
   return page.locator('#home-menu-popup .hm-whatsnew');
 }
+const label = (item) => item.locator('.songs-sheet-btn-label').innerText();
 
 test('WN1 What\'s New: dated plain-language notes newest first, the original app\'s history kept, and on returning only what shipped since', { timeout: 240000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
@@ -55,7 +56,7 @@ test('WN1 What\'s New: dated plain-language notes newest first, the original app
   // First visit: the menu marks the newest update as new; What's New lists every release, newest first.
   const releases = NOTES.RELEASES.length;
   let item = await openMenu(page);
-  assert.equal(flat(await item.innerText()).replace(/^\W+/, ''), 'What’s New 1');
+  assert.equal(flat(await label(item)), 'What’s New 1');
   await item.click();
   await page.waitForSelector('#oot-whatsnew .wn-rel');
   const first = await page.$$eval('#oot-whatsnew .wn-rel', (rs) => rs.map((r) => ({ date: r.querySelector('.wn-date').textContent, notes: r.querySelectorAll('li').length })));
@@ -72,8 +73,8 @@ test('WN1 What\'s New: dated plain-language notes newest first, the original app
   await page.click('#oot-whatsnew .wn-close');
   await page.waitForSelector('#oot-whatsnew', { state: 'detached' });
   item = await openMenu(page);
-  assert.equal(flat(await item.innerText()).replace(/^\W+/, ''), 'What’s New', 'opening it cleared the count');
-  await page.click('#home-menu-btn');
+  assert.equal(flat(await label(item)), 'What’s New', 'opening it cleared the count');
+  await J.closeSheet(page);
 
   // A new release ships (shortcut: its notes added before the page loads), and Sam comes back.
   await page.addInitScript(() => {
@@ -84,7 +85,7 @@ test('WN1 What\'s New: dated plain-language notes newest first, the original app
   await page.reload();
   await J.homeShows(page, 'Harbor Street Band');
   item = await openMenu(page);
-  assert.equal(flat(await item.innerText()).replace(/^\W+/, ''), 'What’s New 1');
+  assert.equal(flat(await label(item)), 'What’s New 1');
   assert.equal(await item.locator('.oot-wn-count').getAttribute('aria-label'), '1 new update');
   await item.click();
   await page.waitForSelector('#oot-whatsnew .wn-rel');

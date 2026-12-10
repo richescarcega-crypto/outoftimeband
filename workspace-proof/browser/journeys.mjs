@@ -14,6 +14,23 @@ export async function homeMenuItem(page, label) {
   return item;
 }
 
+// Home ⋮ is a bottom sheet (#home-menu-popup backdrop covers the ⋮ button while open): open it with ⋮ if closed.
+export async function openHomeMenu(page) {
+  if (!(await page.locator('#home-menu-popup').count())) await page.click('#home-menu-btn');
+  await page.waitForSelector('#home-menu-popup #home-action-sheet');
+}
+// Close whichever bottom sheet is open with its ×, as a person would, and wait for it to go.
+export async function closeSheet(page) {
+  const x = page.locator('.oot-action-backdrop .songs-sheet-x');
+  if (await x.count()) await x.first().click();
+  await page.waitForFunction(() => !document.querySelector('.oot-action-backdrop'));
+}
+// The Home ⋮ item labels as a person reads them (no icon or sub-line). Opens the sheet when closed.
+export async function homeMenuLabels(page) {
+  await openHomeMenu(page);
+  return page.$$eval('#home-menu-popup .songs-sheet-btn-label', (els) => els.map((e) => e.textContent.trim()));
+}
+
 // Home ⋮ → Change logo / Change band photo (owners and admins; HOME-EDIT-MENU): opens the band image editor.
 export async function homeMenuImage(page, which) {
   if (!(await page.locator('#home-menu-popup').count())) await page.click('#home-menu-btn');
@@ -214,7 +231,7 @@ export function journeys(getServer) {
     await page.locator('#cal-drawer .cal-event-detail-card .cal-event-title').first().click();
     await page.waitForSelector('#gig-detail-modal.on #gd-body .r366-gig-title');
   }
-  return { appUrl, phone, waitOnb, createAccount, homeShows, startBand, closeOverlays, openTab, inviteLink, join, betaGate, switchBand, openBandChat, openDm, toMonth, addGig, addRehearsal, openGig };
+  return { appUrl, phone, waitOnb, createAccount, homeShows, startBand, closeOverlays, openTab, inviteLink, join, betaGate, switchBand, openBandChat, openDm, toMonth, addGig, addRehearsal, openGig, openHomeMenu, closeSheet, homeMenuLabels };
 }
 
 /** Mates → Invite a musician: the "Invite your first bandmate" panel while it's showing (first-time setup), otherwise

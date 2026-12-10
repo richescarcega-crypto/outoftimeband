@@ -70,7 +70,7 @@ test('TUT-P Adding photos and images: Pat changes the band logo and band photo f
   const g = R.seg.start(pat, 'pat');
   R.say(pat, 'logo');
   await R.quick(pat, p.locator('#home-menu-btn'));
-  await R.tap(pat, '#home-menu-popup .hm-change-logo', 'Change logo', 0.9);
+  await R.tap(pat, '#home-menu-popup .hm-change-logo', 'Change logo', 0.9, '#home-menu-popup .hm-change-logo .songs-sheet-btn-label');
   await p.waitForSelector('#oot-media[data-slot="logo"]');
   await R.settle();
   R.say(pat, 'pick');
@@ -93,7 +93,7 @@ test('TUT-P Adding photos and images: Pat changes the band logo and band photo f
   // ── Band photo: Home ⋮ → Change band photo. ──
   R.say(pat, 'photo');
   await R.quick(pat, p.locator('#home-menu-btn'));
-  await R.tap(pat, '#home-menu-popup .hm-change-photo', 'Change band photo', 0.9);
+  await R.tap(pat, '#home-menu-popup .hm-change-photo', 'Change band photo', 0.9, '#home-menu-popup .hm-change-photo .songs-sheet-btn-label');
   await p.waitForSelector('#oot-media[data-slot="home"]');
   await R.settle();
   R.say(pat, 'whole');

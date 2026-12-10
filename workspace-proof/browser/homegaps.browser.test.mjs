@@ -197,7 +197,7 @@ test('HG1 Rich’s band on his Galaxy (dark): thin gaps and slim full-width pill
   assert.equal(d.theme, 'light');
   await dana.page.click('#home-menu-btn');
   assert.equal(await dana.page.locator('#home-menu-popup .hm-change-photo, #home-menu-popup .hm-change-logo').count(), 0, 'a bandmate has no Change band photo or Change logo');
-  await dana.page.click('#home-menu-btn');
+  await J.closeSheet(dana.page);
   await shot(dana.page, 'hg1-3-dana-iphone-light');
   // 5. HOME-PILLS-FILL: Rich posts an announcement from the Home menu. It shows first on Home on both phones; under it
   // the logo, the slimmer pills and the photo. The announcement and the logo panel stay where they were; HOME-GAPS

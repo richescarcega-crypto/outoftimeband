@@ -81,7 +81,7 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   R.say(pat, 'propose');
   await R.quick(pat, p.locator('#cal-viewbar .cal-more'));
   const np = p.locator('#cal-more-menu [data-k="newprop"]');
-  await R.tap(pat, np, 'New rehearsal proposal', 0.9, np.locator('.cmm-txt'));
+  await R.tap(pat, np, 'New rehearsal proposal', 0.9, np.locator('.songs-sheet-btn-label'));
   await p.waitForSelector('#reh-sheet .reh-field-title');
   await R.settle();
   R.say(pat, 'dates');

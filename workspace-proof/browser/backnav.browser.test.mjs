@@ -328,7 +328,7 @@ test('HB5 Home social links: the leader sets the band’s Facebook and Instagram
   assert.ok(corner.top <= 14 && corner.right <= 14, 'the pill sits in the panel\'s top-right corner, not over its middle: ' + JSON.stringify(corner));
   await page.click('#home-menu-btn');
   assert.ok(await page.locator('button:visible', { hasText: 'Add social links' }).count(), 'Home ⋮ → Add social links');
-  await page.click('#home-menu-btn'); // the ⋮ again closes its menu
+  await J.closeSheet(page); // the sheet's × closes it (its backdrop covers the ⋮)
   await page.waitForSelector('#home-menu-popup', { state: 'detached' });
   await page.click('#oot-home-photo .oot-links-add');
   await page.fill('#oot-links .links-fb', 'instagram.com/wrong');

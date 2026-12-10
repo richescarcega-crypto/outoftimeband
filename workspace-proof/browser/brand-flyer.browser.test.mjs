@@ -35,7 +35,7 @@ import {
 import {
   configureHarness, waitForToast, isSuccess, shot, startWatchedPage, forbiddenSeen, newMusicianPage, openApp
 } from './app-page.mjs';
-import { homeMenuImage, flyerPanel, flyerDone, flyerFill, flyerShare, flyerSendToChat, flyerText as J_flyerText, openInvite } from './journeys.mjs';
+import { homeMenuImage, closeSheet, flyerPanel, flyerDone, flyerFill, flyerShare, flyerSendToChat, flyerText as J_flyerText, openInvite } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -344,7 +344,7 @@ test('BF1 two bands brand their app and make flyers for gigs at the same venue; 
   await openTab(blake.page, 'home', '#oot-home-photo img.oot-home-photo-img');
   await blake.page.click('#home-menu-btn');
   assert.equal(await blake.page.locator('#home-menu-popup .hm-change-photo, #home-menu-popup .hm-change-logo').count(), 0, 'members don\'t get Change band photo or Change logo in Home ⋮');
-  await blake.page.click('#home-menu-btn');
+  await closeSheet(blake.page);
   await openTab(blake.page, 'band', '#band-roster-menu-btn');
   await blake.page.waitForSelector('#sc-band .band-member-photo-tap img[src^="data:image"]', { timeout: 15000 });
   await blake.page.click('#tb-chat');

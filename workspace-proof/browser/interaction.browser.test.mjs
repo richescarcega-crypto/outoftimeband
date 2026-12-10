@@ -120,7 +120,12 @@ async function menuCheck(page, name, dotsSel, menuSel, outside) {
   const row = { menu: name };
   await tapAt(page, at); await page.waitForTimeout(250);
   row.opens = await isOpen();
-  await tapAt(page, at); await page.waitForTimeout(350);
+  // A tall bottom sheet can reach over its own ⋮ (Home ⋮ since Dec 10): a tap there would land on the sheet, so a person
+  // closes it with its × instead. Otherwise the tap lands on the backdrop (or the pop-up's dots) and closes it.
+  const dotsUnderSheet = await page.evaluate(({ x, y }) => { const el = document.elementFromPoint(x, y); return !!(el && el.closest('.oot-action-sheet')); }, at);
+  if (dotsUnderSheet) { row.dotsCovered = 'the sheet covers the ⋮: closed with its ×'; await page.locator('.oot-action-backdrop .songs-sheet-x').last().tap(); }
+  else await tapAt(page, at);
+  await page.waitForTimeout(350);
   row.sameDotsClose = !(await isOpen());
   row.screenAfterToggle = JSON.stringify(await where(page)) === JSON.stringify(before);
   if (outside) {
@@ -190,19 +195,12 @@ test('IX1–IX3 interaction pass: ⋮ menus everywhere; Proposal Status → Edit
 
   // ── IX1: every distinct ⋮ on a touch screen ──
   const rows = [];
-  // a) Calendar ⋮ (pop-up), outside tap lands on a date cell that would open the day drawer.
+  // a) Calendar ⋮.
   await J.openTab(page, 'cal', '#sc-cal .dc');
   await J.toMonth(page, monthsFrom(T));
-  const cellAt = await center(page.locator('#sc-cal .dc', { has: page.locator('.dn', { hasText: new RegExp('^' + T.getDate() + '$') }) }).first());
-  // The outside tap: a date cell the open menu doesn't cover (a tap on the menu itself chooses an item).
-  const outsideCell = async () => page.evaluate((fallback) => {
-    const m = document.getElementById('cal-more-menu'); const mb = m ? m.getBoundingClientRect() : null;
-    const cells = Array.from(document.querySelectorAll('#sc-cal .dc')).map((c) => c.getBoundingClientRect()).filter((b) => b.width > 20 && b.top > 0 && b.bottom < innerHeight - 60);
-    const free = mb ? cells.filter((b) => b.right < mb.left - 4 || b.left > mb.right + 4 || b.bottom < mb.top - 4 || b.top > mb.bottom + 4) : cells;
-    const b = free.find((x) => x.top > (mb ? mb.top : 0)) || free[0];
-    return b ? { x: b.left + b.width / 2, y: b.top + b.height / 2, box: { x: b.left, y: b.top, width: b.width, height: b.height } } : fallback;
-  }, cellAt);
-  rows.push(await menuCheck(page, 'Calendar ⋮ (pop-up)', '#cal-viewbar .cal-more', '#cal-more-menu', outsideCell));
+  // Calendar ⋮ is a bottom sheet since Dec 10: its backdrop covers every date cell, so the outside tap is the backdrop
+  // above the sheet (a date cell low on the screen sits under the sheet itself, where a tap chooses an item).
+  rows.push(await menuCheck(page, 'Calendar ⋮ (bottom sheet)', '#cal-viewbar .cal-more', '#cal-more-menu', () => aboveSheet(page)));
   // An item runs once and closes the menu.
   await page.tap('#cal-viewbar .cal-more');
   await page.tap('#cal-more-menu [data-k="proposals"]');
@@ -238,7 +236,9 @@ test('IX1–IX3 interaction pass: ⋮ menus everywhere; Proposal Status → Edit
   await J.toMonth(page, monthsFrom(G));
   await page.locator('#sc-cal .dc', { has: page.locator('.dn', { hasText: new RegExp('^' + G.getDate() + '$') }) }).first().tap();
   await page.waitForSelector('#cal-drawer .cal-event-detail-card .cal-ev-kebab');
-  rows.push(await menuCheck(page, 'Drawer card ⋮ (pop-up)', '#cal-drawer .cal-event-detail-card .cal-ev-kebab', '.cal-ev-menu', () => firstUncovered(page, ['#cal-drawer .cal-ev-edit', '#cal-drawer .cal-drawer-add-btn', '#cal-viewbar .cal-more'])));
+  // Not Calendar ⋮ as the outside point: it is another menu's dots (a tap there opens that menu, by design), and its
+  // bottom sheet then covers this card's ⋮, so every later step would be off by one. Agenda would switch the view.
+  rows.push(await menuCheck(page, 'Drawer card ⋮ (pop-up)', '#cal-drawer .cal-event-detail-card .cal-ev-kebab', '.cal-ev-menu', () => firstUncovered(page, ['#cal-drawer .cal-ev-edit', '#cal-drawer .cal-drawer-add-btn', '#cal-viewseg [data-v="agenda"]'])));
   await page.evaluate(() => { try { closeDayDrawer(); } catch (e) {} });
   // d) Proposal Status ⋮ (pop-up inside the sheet), outside tap lands on Confirm (would open Confirm).
   await openProposalsMenu(page);
@@ -252,9 +252,9 @@ test('IX1–IX3 interaction pass: ⋮ menus everywhere; Proposal Status → Edit
   await page.waitForSelector('#proposals-list .reh-card .reh-more');
   rows.push(await menuCheck(page, 'Proposal card ⋮ in the list (pop-up)', '#proposals-list .reh-card .reh-more', '#proposals-list .reh-more-menu:not([hidden])', () => firstUncovered(page, ['#proposals-list .reh-card [data-reh-action="confirm"]', '#proposals-list .reh-count'])));
   await page.tap('#proposals-list .r828-proposal-close-btn');
-  // f) Home ⋮ (pop-up), outside tap lands on the Calendar tab (would switch tabs).
+  // f) Home ⋮ (a bottom sheet since Dec 10, like the others): the outside tap lands on the backdrop above the sheet.
   await J.openTab(page, 'home', '#home-menu-btn');
-  rows.push(await menuCheck(page, 'Home ⋮ (pop-up)', '#home-menu-btn', '#home-menu-popup', () => firstUncovered(page, ['#tb-cal', '#tb-songs'])));
+  rows.push(await menuCheck(page, 'Home ⋮ (bottom sheet)', '#home-menu-btn', '#home-menu-popup', () => aboveSheet(page)));
   // g) Bottom-sheet ⋮ menus (backdrop): Setlists, Songs, Band roster, Pay, a rehearsal's details.
   for (const [tab, btn, sheet, label] of [['sets', '#setlists-menu-btn', '#setlists-action-backdrop', 'Setlists ⋮ (bottom sheet)'], ['songs', '#songs-menu-btn', '#songs-action-backdrop', 'Songs ⋮ (bottom sheet)'], ['band', '#band-roster-menu-btn', '#band-roster-action-backdrop', 'Band roster ⋮ (bottom sheet)'], ['pay', '#pay-menu-btn', '#pay-action-backdrop', 'Pay ⋮ (bottom sheet)']]) {
     try { await J.openTab(page, tab, btn); } catch (e) { rows.push({ menu: label, note: 'not shown in this band' }); continue; }

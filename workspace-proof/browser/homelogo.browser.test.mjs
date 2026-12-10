@@ -22,7 +22,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast, newMusicianPage, openApp } from './app-page.mjs';
-import { homeMenuImage, journeys } from './journeys.mjs';
+import { homeMenuImage, closeSheet, journeys } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -171,7 +171,7 @@ test('LF1 Rich’s round logo fills the Home panel like the original: tap it →
   await page.click('#oot-media .med-close');
   await page.click('#home-menu-btn');
   assert.ok(await page.isVisible('#home-menu-popup .hm-change-logo'), 'Change logo stays discoverable (Home ⋮)');
-  await page.click('#home-menu-btn');
+  await closeSheet(page);
   await shot(page, '5-staging-bigger');
   await rich.ctx.close();
 });

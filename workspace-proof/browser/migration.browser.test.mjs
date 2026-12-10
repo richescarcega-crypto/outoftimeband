@@ -263,6 +263,13 @@ test('MIG3 the band uses what moved (Rich): the familiar gig → its setlist (or
   await page.waitForSelector('#announce-card .ann-b-card', { timeout: 15000 });
   await page.click('#announce-card .ann-b-x');
   await page.waitForFunction(() => !document.querySelector('#announce-card .ann-b-card'));
+  // Rich's membership in the new app is minutes old, so Home offers "New here?" along the top of the photo (870be97).
+  // He has used the app for years: he taps Not now (✕), as he would, before the framing is compared.
+  // (Recorded as NEW-HERE-MIGRATED: a band moved from r968 sees it for 14 days.)
+  if (await page.waitForSelector('#oot-newhere .nh-x', { timeout: 5000 }).catch(() => null)) {
+    await page.click('#oot-newhere .nh-x');
+    await page.waitForSelector('#oot-newhere', { state: 'detached' });
+  }
   // Images: r968's logo, catchphrase and Home photo.
   await page.waitForSelector('#oot-band-logo[src^="data:image"]', { timeout: 20000 });
   await page.waitForSelector('#oot-home-photo .oot-home-photo-img[src^="data:image"]', { timeout: 20000 });

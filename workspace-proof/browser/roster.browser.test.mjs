@@ -281,7 +281,7 @@ async function rm1(sender) {
     assert.ok(!/Fictional Fridays/.test(await dp.innerText('#oot-onboard')), 'Fictional Fridays is no longer among her bands');
     await dp.locator('#oot-onboard .onb-band', { hasText: 'Dana Duo' }).click();
     await J.homeShows(dp, 'Dana Duo');
-  } else await dp.click('#home-menu-btn');
+  } else await J.closeSheet(dp);
   await openDay(dp, A);
   assert.match(await dp.innerText('#cal-drawer'), /Dentist \(fictional\)/, 'her personal calendar is untouched');
   let lost = false;

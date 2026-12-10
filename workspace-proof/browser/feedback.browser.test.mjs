@@ -63,7 +63,7 @@ async function tapHomeItem(page, label) {
   for (let i = 0; i < 30; i++) {
     const item = await homeMenu(page, label);
     if (await item.count()) { await item.first().click(); return; }
-    await page.click('#home-menu-btn'); await page.waitForTimeout(500);
+    await J.closeSheet(page); await page.waitForTimeout(500);
   }
   throw new Error('Home ⋮ never showed ' + label);
 }
@@ -347,5 +347,5 @@ test('FB1 Send feedback: from a half-added song, offline then one retry, back to
   // Seen: the entry no longer counts it as an update.
   await page.click('#oot-fb .fb-x');
   await page.click('#home-menu-btn');
-  assert.equal(flat(await page.locator('#home-menu-popup .oot-fb-entry').innerText()).replace(/^💬\s*/, ''), 'Send feedback');
+  assert.equal(flat(await page.locator('#home-menu-popup .oot-fb-entry .songs-sheet-btn-label').innerText()), 'Send feedback');
 });

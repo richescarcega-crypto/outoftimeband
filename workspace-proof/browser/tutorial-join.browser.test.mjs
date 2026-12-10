@@ -128,7 +128,7 @@ test('TUT-J Got an invite? Join your band: Ed opens his link, makes an account, 
   await R.quick(ed, p.locator('#home-menu-btn'));
   const wn = p.locator('#home-menu-popup .hm-whatsnew');
   await wn.waitFor({ state: 'visible' });
-  assert.match(flat(await wn.innerText()), /What’s New 1$/, 'the menu says one update is new');
+  assert.match(flat(await wn.locator('.songs-sheet-btn-label').innerText()), /What’s New 1$/, 'the menu says one update is new');
   assert.ok(L.LINE.wn.text.includes('What’s New'));
   R.say(ed, 'wn');
   await R.tap(ed, wn, null, 0.45);

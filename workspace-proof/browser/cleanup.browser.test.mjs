@@ -250,10 +250,9 @@ test('CL1 cleanup: the rehearsal day card, Details and the editor; gigs alike; C
 
   // ── 8. Home ⋮: Band Activity once; Chat header says the band once ──
   await J.openTab(page, 'home', '#home-menu-btn');
-  await page.click('#home-menu-btn');
-  const homeItems = await page.$$eval('#home-menu-popup button', (bs) => bs.map((b) => b.innerText.split('\n')[0].trim()));
+  const homeItems = await J.homeMenuLabels(page);
   assert.equal(homeItems.filter((t) => /Activity/.test(t)).length, 1, JSON.stringify(homeItems));
-  await page.click('#home-menu-btn');
+  await J.closeSheet(page);
   await J.openBandChat(page);
   assert.match(await page.innerText('#chat-thread-screen'), /Everyone in the band · 2 members/);
 

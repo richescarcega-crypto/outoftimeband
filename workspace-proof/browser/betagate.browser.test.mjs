@@ -58,10 +58,10 @@ after(async () => {
 async function homeMenu(page, label) {
   for (let i = 0; i < 30; i++) {
     await J.openTab(page, 'home', '#home-menu-btn');
-    await page.click('#home-menu-btn');
+    await J.openHomeMenu(page);
     const item = await homeMenuItem(page, label);
     if (await item.count()) return item.first();
-    await page.click('#home-menu-btn'); await page.waitForTimeout(500);
+    await J.closeSheet(page); await page.waitForTimeout(500);
   }
   throw new Error('Home ⋮ never showed ' + label);
 }
@@ -185,7 +185,7 @@ test('GATE1 the private beta: each musician joins for themselves; collection aft
   assert.equal(await direct(lee.page, 'read', 'betaActivity/' + samUid + '/log'), 'permission-denied', 'not a bandmate');
   await J.openTab(pat.page, 'home', '#home-menu-btn'); await pat.page.click('#home-menu-btn');
   assert.equal(await pat.page.locator('#home-menu-popup button', { hasText: 'Beta Dashboard' }).count(), 0);
-  await pat.page.click('#home-menu-btn');
+  await J.closeSheet(pat.page);
   await (await homeMenu(rich.page, 'Beta Dashboard')).click();
   await (await dashCard(rich.page, '.bd-band', 'Harbor Street Band')).click();
   await (await dashCard(rich.page, '.bd-person', 'Sam Rivers')).click();

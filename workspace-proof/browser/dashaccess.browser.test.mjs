@@ -38,11 +38,8 @@ after(async () => {
 
 async function menuItems(page) {
   await J.openTab(page, 'home', '#home-menu-btn');
-  await page.click('#home-menu-btn');
-  await page.waitForSelector('#home-menu-popup button');
-  const items = await page.$$eval('#home-menu-popup button', (bs) => bs.map((b) => b.textContent.replace(/[^\p{L}\p{N}&' ]+/gu, ' ').replace(/\s+/g, ' ').trim()));
-  await page.keyboard.press('Escape').catch(() => {});
-  await page.click('#home-menu-btn').catch(() => {});
+  const items = (await J.homeMenuLabels(page)).map((t) => t.replace(/[^\p{L}\p{N}&' ]+/gu, ' ').replace(/\s+/g, ' ').trim());
+  await J.closeSheet(page);
   return items;
 }
 const uidOf = async (band, name) => Object.values(await listDocs(testEnv, `bands/${band}/memberships`)).find((m) => m.displayName === name).uid;

@@ -29,16 +29,34 @@
     var j = firstJoined();
     return j > SHIPPED && now - j < DAYS14;
   }
+  /** Never over a control on the photo panel (+ Social links, Add a band photo, the band's links): the first free spot
+   *  of top, below the corner pill, bottom, above the bottom links. If none is free it sits at the top (✕ clears it). */
+  var SPOTS = [{ top: '8px', bottom: 'auto' }, { top: '48px', bottom: 'auto' }, { top: 'auto', bottom: '8px' }, { top: 'auto', bottom: '64px' }];
+  function place(row, el) {
+    var ctl = Array.prototype.filter.call(row.querySelectorAll('button, a, [role="button"]'), function (c) {
+      return !el.contains(c) && c.getClientRects().length > 0;
+    }).map(function (c) { return c.getBoundingClientRect(); });
+    var rb = row.getBoundingClientRect();
+    for (var i = 0; i < SPOTS.length; i++) {
+      el.style.top = SPOTS[i].top; el.style.bottom = SPOTS[i].bottom;
+      var b = el.getBoundingClientRect();
+      if (b.top < rb.top || b.bottom > rb.bottom) continue;
+      var hit = ctl.some(function (c) { return c.left < b.right && c.right > b.left && c.top < b.bottom && c.bottom > b.top; });
+      if (!hit) return;
+    }
+    el.style.top = SPOTS[0].top; el.style.bottom = SPOTS[0].bottom;
+  }
   function render() {
     var row = document.getElementById('home-social-row');
     var el = document.getElementById('oot-newhere');
     if (!row || !due()) { if (el) el.remove(); return; }
-    if (el) return;
+    if (el) { place(row, el); return; }
     el = document.createElement('div');
     el.id = 'oot-newhere';
     el.innerHTML = '<button type="button" class="nh-go"><span class="nh-play" aria-hidden="true">▶</span><span><b>New here?</b> Watch the 2-minute overview</span></button>' +
       '<button type="button" class="nh-x" aria-label="Not now">✕</button>';
     row.appendChild(el);
+    place(row, el);
     el.querySelector('.nh-go').onclick = function (e) { e.stopPropagation(); el.remove(); try { window._ootOpenHelp({ play: 'overview' }); } catch (x) {} };
     el.querySelector('.nh-x').onclick = function (e) { e.stopPropagation(); set(OFF, '1'); el.remove(); };
   }

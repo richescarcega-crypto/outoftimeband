@@ -53,10 +53,8 @@ after(async () => { if (browser) await browser.close(); if (server) await server
 
 async function menuLabels(page) {
   await J.openTab(page, 'home', '#home-menu-btn');
-  await page.click('#home-menu-btn');
-  await page.waitForSelector('#home-menu-popup');
-  const labels = await page.locator('#home-menu-popup button').allInnerTexts();
-  await page.click('#home-menu-btn');   // closes it
+  const labels = await J.homeMenuLabels(page);
+  await J.closeSheet(page);   // its × closes it
   return labels.map((s) => s.trim());
 }
 async function openSheet(page) {
