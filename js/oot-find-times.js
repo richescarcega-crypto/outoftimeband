@@ -7,8 +7,10 @@
  *      buttons, the earliest and most common first, and the one tapped is saved. Nothing found: Open song / Type time.
  *
  * Every time found is saved on the library song (as before), so the setlist total and every other setlist update.
+ * Every found row says where its time came from (TIMES-SRC, Rich Dec 8: times from a song's own YouTube link had none).
  * Uses the app's globals: library, songDetails, _ootRecLenFetch, _ootLkSuggest, _saveLibrarySong, _ootSongDetailsWrite, …
  */
+var _OOT_FT_REC = 'from the song\'s YouTube link';
 function _ootFindMissingTimes(sl){
   var rows = (sl.songs || []).filter(function(sg){ return !_ootIsBreak(sg) && !_ootSetSongSecs(sg); }).map(function(sg){
     var libS = (sg.libId != null && library.find(function(l){ return String(l.id) === String(sg.libId); })) || null;
@@ -41,13 +43,13 @@ function _ootFindMissingTimes(sl){
     var got = rows.filter(function(r){ return r.dur; });
     var choose = rows.filter(function(r){ return !r.dur && r.opts; });
     var left = rows.filter(function(r){ return !r.dur && !r.opts; });
-    var fromRec = got.filter(function(r){ return r.from === 'rec'; }).length, online = got.length - fromRec;
-    ov.innerHTML = '<div class="onb-card oot-sheet-card ft-card" role="dialog" aria-label="Find missing times"><div style="display:flex;align-items:center;gap:8px"><div class="onb-brand" style="flex:1;margin:0">FIND MISSING TIMES</div>' + _ootCloseBtn('ft-close') + '</div>' +
+    var fromRec = got.filter(function(r){ return r.from === _OOT_FT_REC; }).length, online = got.length - fromRec;
+    ov.innerHTML = '<div class="onb-card oot-sheet-card ft-card" role="dialog" aria-label="Find missing times"><div style="display:flex;align-items:center;gap:8px"><div class="onb-brand" style="flex:1;margin:0">Find missing times</div>' + _ootCloseBtn('ft-close') + '</div>' +
       (state === 'busy' ? '<p class="onb-muted ft-sum" role="status">' + _ootE(msg) + '</p>'
         : '<p class="ft-sum" role="status"><b>Found ' + got.length + ' of ' + rows.length + '</b> from the songs\' recordings' + (online ? ' and online' : '') + (got.length ? ' and saved them.' : '.') +
             (choose.length ? ' ' + choose.length + ' ha' + (choose.length === 1 ? 's' : 've') + ' more than one version: tap the one you play.' : '') +
             (left.length ? ' ' + left.length + ' still need' + (left.length === 1 ? 's' : '') + ' a time.' : '') + '</p>' +
-          (got.length ? '<div class="ft-group"><div class="ft-h">FOUND</div>' + got.map(function(r){ return '<div class="ft-row ft-found"><span>' + _ootE(r.title) + (r.from !== 'rec' ? '<small>' + _ootE(r.from) + '</small>' : '') + '</span><b>' + _ootE(r.dur) + '</b></div>'; }).join('') + '</div>' : '') +
+          (got.length ? '<div class="ft-group"><div class="ft-h">FOUND</div>' + got.map(function(r){ return '<div class="ft-row ft-found"><span>' + _ootE(r.title) + '<small>' + _ootE(r.from) + '</small></span><b>' + _ootE(r.dur) + '</b></div>'; }).join('') + '</div>' : '') +
           (choose.length ? '<div class="ft-group"><div class="ft-h">CHOOSE THE VERSION YOU PLAY</div>' + choose.map(function(r){
             return '<div class="ft-row ft-choose" data-sg="' + _ootE(r.sg.id) + '"><span>' + _ootE(r.title) + '<small>From MusicBrainz · earliest and most common first</small></span><span class="ft-acts ft-vers">' +
               r.opts.map(function(o, i){ return '<button type="button" class="ft-pick" data-i="' + i + '" aria-label="' + _ootE(o.len + ', ' + o.release) + '"><b>' + _ootE(o.len) + '</b><span>' + _ootE(o.release) + '</span></button>'; }).join('') +
@@ -65,7 +67,7 @@ function _ootFindMissingTimes(sl){
       el.querySelectorAll('.ft-pick').forEach(function(b){
         b.onclick = function(){
           var op = r.opts[+b.getAttribute('data-i')]; if(!op) return;
-          save(r, op.len, 'You chose ' + op.release);
+          save(r, op.len, 'from MusicBrainz · you chose ' + op.release);
           draw('done');
           try { rSets(); } catch(e){}
         };
@@ -83,7 +85,7 @@ function _ootFindMissingTimes(sl){
       draw('busy', 'Looking up ' + r.title + ' online (' + i + ' of ' + todo.length + ')…');
       _ootLkSuggest({ title: r.title, artist: r.artist, skipLyrics: true }).then(function(res){
         var d = res && res.fields && res.fields.dur;
-        if(d && d.state === 'found' && d.value) save(r, d.value, d.source && d.source.name === 'YouTube' ? 'from ' + String(d.note || 'YouTube').replace(/^Length of /, '') : 'from MusicBrainz' + (d.note ? ' · ' + d.note : ''));
+        if(d && d.state === 'found' && d.value) save(r, d.value, d.source && d.source.name === 'YouTube' ? 'from ' + (String(d.note || '').replace(/^Length of /, '') || 'YouTube') : 'from MusicBrainz' + (d.note ? ' · ' + d.note : ''));
         else if(d && d.state === 'ambiguous' && d.options && d.options.length){
           r.opts = d.options.map(function(o){ return { len: o.value, release: String(o.label || '').replace(/^[^·]*·\s*/, '') }; }).filter(function(o){ return o.len; });
           if(!r.opts.length) r.opts = null;
@@ -98,7 +100,7 @@ function _ootFindMissingTimes(sl){
     var ids = rows.filter(function(r){ return !r.dur; }).map(function(r){ return r.vid; }).filter(Boolean);
     draw('busy', 'Checking ' + ids.length + ' linked recording' + (ids.length === 1 ? '' : 's') + '…');
     (ids.length ? _ootRecLenFetch(ids) : Promise.resolve({})).then(function(m){
-      rows.forEach(function(r){ var du = m[r.vid]; if(du && r.libS && !r.dur) save(r, du, 'rec'); });
+      rows.forEach(function(r){ var du = m[r.vid]; if(du && r.libS && !r.dur) save(r, du, _OOT_FT_REC); });
     }, function(w){ why = w === 'nokey' ? 'nokey' : 'fail'; }).then(function(){
       try { rSets(); } catch(e){}
       online();

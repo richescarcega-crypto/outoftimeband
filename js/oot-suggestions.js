@@ -54,7 +54,7 @@
       return ref.set(doc).then(function () { return Object.assign({ id: ref.id, detailsDropped: true }, doc); });
     });
   }
-  var SRC_FIELDS = ['title', 'artist', 'dur', 'bpm', 'lyrics'], SRC_NAMES = ['MusicBrainz', 'GetSongBPM', 'YouTube'];
+  var SRC_FIELDS = ['title', 'artist', 'dur', 'bpm', 'lyrics'], SRC_NAMES = ['MusicBrainz', 'Deezer', 'GetSongBPM', 'Genius', 'Wikidata', 'YouTube'];
   function mmssOk(v) { return /^\d{1,3}:[0-5]\d$/.test(str(v).trim()); }
   /** The details a suggestion may carry, checked: { dur, bpm, lyrics, ytLen, src } (blank or malformed ones left out). */
   function details(o) {

@@ -94,10 +94,24 @@
     });
   }
 
-  function linkedLabel(gig, formatDate) {
+  /** True when a setlist is simply named after its gig: the gig's title, or (older setlists) "<title> · <date>".
+   *  Compared trimmed and case-insensitive, against the live gig, so renaming the gig ends the match. */
+  function nameIsGigTitle(name, gig, formatDate) {
+    var norm = function (x) { return String(x == null ? '' : x).trim().replace(/\s+/g, ' ').toLowerCase(); };
+    var t = norm(gig && gig.title), n = norm(name);
+    if (!t || !n) return false;
+    if (n === t) return true;
+    if (!gig.date) return false;
+    var date = typeof formatDate === 'function' ? formatDate(gig.date) : gig.date;
+    return n === t + ' · ' + norm(date) || n === t + ' · ' + norm(gig.date);
+  }
+  /** The setlist header's gig line. Given the setlist's name and it repeats the gig title, the title is not said twice:
+   *  "Gig · venue · city · date". */
+  function linkedLabel(gig, formatDate, setlistName) {
     if (!gig) return '';
     var date = gig.date ? (typeof formatDate === 'function' ? formatDate(gig.date) : gig.date) : '';
-    return [gig.title || 'Gig', gig.venue, gig.city, date].filter(Boolean).join(' · ');
+    var first = nameIsGigTitle(setlistName, gig, formatDate) ? 'Gig' : (gig.title || 'Gig');
+    return [first, gig.venue, gig.city, date].filter(Boolean).join(' · ');
   }
   function pickerLabel(gig) {
     if (!gig) return '';
@@ -255,6 +269,7 @@
     sortForPicker: sortForPicker,
     sortSoonestFirst: sortSoonestFirst,
     linkedLabel: linkedLabel,
+    nameIsGigTitle: nameIsGigTitle,
     pickerLabel: pickerLabel,
     bannerLabel: bannerLabel,
     upcomingUnlinked: upcomingUnlinked

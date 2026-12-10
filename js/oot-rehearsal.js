@@ -709,7 +709,10 @@
        * reported as already canceled, so nobody gets two notices.
        * recipientIds: bandmates to notify (the canceler is skipped).
        */
-      cancelRehearsal: function (id, recipientIds) {
+      cancelRehearsal: function (id, recipientIds, opts) {
+        // opts.keepEvent (js/oot-event-cancel.js, Dec 9): the Calendar event stays, already marked canceled in an earlier
+        // write that also sent the notices; only the proposal is marked Canceled here (opts.notified: how many were told).
+        opts = opts || {};
         return inTx(function (tx) {
           var ref = db().doc(P + '/proposals/' + requireId(id));
           return freshOrThrow(tx, ref).then(function (fresh) {
@@ -724,11 +727,13 @@
               var what = { title: str(ev.title || fresh.title || 'Rehearsal'), date: str(ev.date || o.date), startTime: str(ev.startTime || o.startTime),
                 endTime: str(ev.endTime || o.endTime), location: str(ev.note != null ? ev.note : fresh.location), eventId: eventId };
               var t = now();
-              if (evSnap.exists) {
+              if (opts.keepEvent && !(evSnap.exists && ev.canceled)) throw rehError('not-canceled', 'Mark the rehearsal canceled on the Calendar first');
+              if (evSnap.exists && !opts.keepEvent) {
                 tx.delete(evRef);
                 tx.delete(db().doc(P + '/agendas/' + requireId(eventId)));
               }
               tx.update(ref, { status: 'canceled', canceledBy: session.memberId, canceledAt: t, canceledAfterConfirm: true, canceledRehearsal: what });
+              if (opts.keepEvent) recipientIds = [];
               var label = optionLabel({ date: what.date, startTime: what.startTime, endTime: what.endTime });
               var sent = [];
               (recipientIds || []).map(str).forEach(function (mid) {
@@ -741,7 +746,8 @@
                   createdBy: str(session.memberId), createdAt: t, seenAt: null
                 });
               });
-              activityDoc(tx, 'rehearsal.cancel', fresh.id, 'canceled the confirmed rehearsal ' + what.title + ' (' + label + ')' + (sent.length ? ' · notified ' + sent.length : ''));
+              var told = opts.keepEvent ? Number(opts.notified || 0) : sent.length;
+              activityDoc(tx, 'rehearsal.cancel', fresh.id, 'canceled the confirmed rehearsal ' + what.title + ' (' + label + ')' + (told ? ' · notified ' + told : ''));
               return { already: false, notified: sent, rehearsal: what };
             });
           });

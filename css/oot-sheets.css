@@ -1,0 +1,418 @@
+/* Out of Time — the sheet system: every pop-up ("sub-menu"), ⋮ menu and full-screen sheet drawn from one set of rules.
+   Look "A · Stage Blue", picked by the bandleader on Dec 9 from the mockups in
+   docs/audit/2026-11-29-app-audit/submenu-looks/ (README.md there has the inventory of every sheet).
+
+   Roles. Each has exactly one colour in dark and one in light:
+     sheet ............ one surface, one hairline edge, 20 px corners; no glow, no ✨ badge     --sh-bg, --sh-edge
+     title ............ the sheet's name, left in the header (gold; cobalt in light)             --sh-title
+     record name ...... the gig's or rehearsal's own name under the header                       --sh-value
+     field label ...... "DATE", "VENUE", "KEY": one colour, 11.5 px bold capitals, every sheet   --sh-label
+     value ............ what the band wrote: one colour, weight 600                              --sh-value
+     muted ............ help lines, sub-titles, and "Not set" for an empty value (.oot-empty)    --sh-muted
+     buttons .......... exactly three tiers: primary (the one filled button, gold), secondary
+                        (outlined), quiet (close ×, ⋮, small links)                              --sh-primary-*, --sh-secondary-*, --sh-quiet-*
+     status ........... a dot and plain text: on / warning / canceled                            --sh-ok, --sh-warn, --sh-bad
+   Gold is spent on the title and the one primary button only.
+
+   Specificity. index.html still carries generations of per-sheet rules (r3xx–r9xx blocks, most !important, some
+   with three IDs). Every rule here starts with `:root:not(#_1)…:not(#_4)` (four IDs, so it wins), and the
+   exceptions in section 12 with seven. The per-sheet paint rules these replace are deleted from index.html as each
+   family moves over; layout rules that still size the old sheets stay until their sheet is rebuilt.
+   Linked after index.html's own <style> blocks; the staging and live builds version it (?v=<commit>) like js/. */
+
+/* ── 0. Stage Blue tokens ─────────────────────────────────────────────────────────────────────────────────── */
+:root{
+  --sh-bg: #1d3d73;                       /* cobalt, two steps lighter than the app's #0a1a3a navy */
+  --sh-edge: rgba(169,201,242,.28);
+  --sh-line: rgba(255,255,255,.14);
+  --sh-line-strong: rgba(255,255,255,.45);
+  --sh-title: #f5c518;                    /* gold: titles only */
+  --sh-label: #a9c9f2;                    /* ice blue: every field label */
+  --sh-value: #ffffff;                    /* white: values only */
+  --sh-muted: #c2d2ea;
+  --sh-field-bg: rgba(255,255,255,.07);
+  --sh-field-radius: 12px;
+  --sh-field-pad: 10px 12px;
+  --sh-field-gap: 8px;
+  --sh-input-bg: #14305d;
+  --sh-input-line: rgba(169,201,242,.45);
+  --sh-focus: #f5c518;
+  --sh-primary-bg: #f5c518;  --sh-primary-ink: #0b1a36;
+  --sh-secondary-bg: transparent; --sh-secondary-line: rgba(169,201,242,.75); --sh-secondary-ink: #e6f0ff;
+  --sh-quiet-bg: rgba(255,255,255,.10); --sh-quiet-ink: #d6e4f7;
+  --sh-ok: #6fe3b8; --sh-warn: #ffd36b; --sh-bad: #ffb0b6;
+}
+/* Light: a pale blue sheet, white field cards, cobalt titles (gold can't be read as text on a pale sheet), navy ink. */
+body.light{
+  --sh-bg: #eaf1fb;
+  --sh-edge: #c3d4ec;
+  --sh-line: #cfdcef;
+  --sh-line-strong: #6f8fbf;
+  --sh-title: #143c84;
+  --sh-label: #41639a;
+  --sh-value: #0b1830;
+  --sh-muted: #46597a;
+  --sh-field-bg: #ffffff;
+  --sh-input-bg: #ffffff;
+  --sh-input-line: #9db4d6;
+  --sh-focus: #143c84;
+  --sh-primary-bg: #f5c518;  --sh-primary-ink: #0b1a36;
+  --sh-secondary-bg: transparent; --sh-secondary-line: #5b7fb6; --sh-secondary-ink: #12346e;
+  --sh-quiet-bg: #dce7f6; --sh-quiet-ink: #1e3f74;
+  --sh-ok: #0a6e4c; --sh-warn: #6b4d00; --sh-bad: #a8241c;
+}
+
+/* ── 1. The sheet surface ─────────────────────────────────────────────────────────────────────────────────── */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.ov > .mo, #oot-show){
+  background: var(--sh-bg) !important; background-image: none !important;
+  border: 1px solid var(--sh-edge) !important;
+  box-shadow: 0 24px 60px rgba(0,0,0,.45) !important;
+  color: var(--sh-value) !important;
+  font-family: 'Exo 2', sans-serif !important;
+}
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .ov > .mo{ border-radius: 20px !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-show{ border: 0 !important; border-radius: 0 !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-show .sv-card{ background: transparent !important; color: var(--sh-value) !important; }
+/* No sparkle badge, no glow, no corner gradient: the title is the header. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.ov > .mo, .ov .moh, .ov .mot, .r366-gig-hero)::before,
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.ov > .mo, .ov .moh, .ov .mot, .r366-gig-hero)::after{ content: none !important; display: none !important; }
+
+/* ── 2. Header: title left, quiet ⋮ and × right, one hairline under it ────────────────────────────────────── */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .ov .moh{
+  background: var(--sh-bg) !important; background-image: none !important; border: 0 !important; border-bottom: 1px solid var(--sh-line) !important;
+  display: flex !important; align-items: center !important; gap: 8px !important; box-shadow: none !important;
+  height: auto !important; min-height: 0 !important; max-height: none !important; flex: 0 0 auto !important; contain: none !important;
+  padding: 14px 12px 12px 16px !important; text-align: left !important; justify-content: flex-start !important;
+}
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.ov .mot, #oot-show .sv-band){
+  color: var(--sh-title) !important; -webkit-text-fill-color: var(--sh-title) !important;
+  background: none !important; text-shadow: none !important; filter: none !important;
+  font-family: 'Russo One', 'Exo 2', sans-serif !important; font-size: 20px !important; font-weight: 400 !important;
+  letter-spacing: .01em !important; text-transform: none !important; line-height: 1.2 !important; text-align: left !important;
+}
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .ov .mot{ margin: 0 !important; padding: 0 !important; flex: 1 1 auto !important; position: static !important; transform: none !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-show .sv-band{ font-size: 16px !important; letter-spacing: .02em !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-show .sv-top{ border-bottom: 1px solid var(--sh-line) !important; padding-bottom: 12px !important; margin-bottom: 12px !important; }
+/* Song editor: Save · ⋮ · × on the first line, the song's name (and artist) on its own full line under them. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #si-artist-display{ color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; font-size: 14px !important; margin-top: 2px !important; text-align: left !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #song-info-modal .si-title-row{ justify-content: flex-start !important; text-align: left !important; }
+
+/* ── 3. Quiet buttons: close ×, ⋮, small links ────────────────────────────────────────────────────────────── */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.ov .moh button[onclick*="clM"], .ov .moh [aria-label^="Close"], .oot-detail-kebab, #si-more, .sv-close){
+  background: var(--sh-quiet-bg) !important; border: 0 !important; box-shadow: none !important;
+  color: var(--sh-quiet-ink) !important; -webkit-text-fill-color: var(--sh-quiet-ink) !important;
+  width: 40px !important; height: 40px !important; min-width: 40px !important; border-radius: 50% !important; padding: 0 !important;
+  font-size: 18px !important; line-height: 40px !important; display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  position: relative !important; inset: auto !important; flex: 0 0 auto !important; margin: 0 !important; transform: none !important;
+}
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #r366-gig-menu-wrap{ margin: 0 !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.si-clear-link, .oot-cal-link, .oot-cal-forget, .oot-cal-update, #oot-show .onb-help summary){
+  background: none !important; border: 0 !important; color: var(--sh-quiet-ink) !important; -webkit-text-fill-color: var(--sh-quiet-ink) !important;
+  text-decoration: underline !important; text-decoration-color: var(--sh-line-strong) !important; text-underline-offset: 3px !important;
+  font-weight: 600 !important; font-size: 14px !important; box-shadow: none !important; padding: 6px 0 !important; font-family: 'Exo 2', sans-serif !important;
+}
+
+/* ── 4. The record's name at the top (the old gradient "hero" card becomes plain text) ────────────────────── */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .r366-gig-hero{
+  background: none !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important;
+  padding: 4px 2px 14px !important; margin: 0 0 4px !important; min-height: 0 !important;
+}
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.r366-gig-hero .r366-gig-title, #oot-show .sv-title){
+  color: var(--sh-value) !important; -webkit-text-fill-color: var(--sh-value) !important; text-shadow: none !important; background: none !important;
+  font-family: 'Exo 2', sans-serif !important; font-size: 24px !important; font-weight: 700 !important; letter-spacing: 0 !important; line-height: 1.2 !important; text-transform: none !important;
+}
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.r366-gig-sub, #oot-show .sv-date, #oot-show .sv-count){
+  color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; font-size: 15px !important; font-weight: 400 !important; margin-top: 4px !important;
+}
+
+/* ── 5. Field labels: one colour, one size, never wrapping ────────────────────────────────────────────────── */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(
+  .r366-gig-label, .r366-gig-kicker, #oot-show .sv-grid span, #oot-show .sv-sec > span, .sd-fact > span,
+  #si-edit-label, #eex > div:first-child, #evm .mo > div:not([class]):not([id]),
+  .si-flabel,
+  .gd-q-txt small, #oot-show .gc-kicker){
+  color: var(--sh-label) !important; -webkit-text-fill-color: var(--sh-label) !important; text-shadow: none !important; background: none !important;
+  font-family: 'Exo 2', sans-serif !important; font-size: 11.5px !important; font-weight: 700 !important; font-style: normal !important;
+  text-transform: uppercase !important; letter-spacing: .08em !important; line-height: 1.3 !important; opacity: 1 !important;
+}
+/* Labels stay on one line; a long one takes the whole row (below) or ends in "…". */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.r366-gig-label, #oot-show .sv-grid span, .sd-fact > span){ white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; display: block !important; }
+
+/* ── 6. Values: one colour, one weight ────────────────────────────────────────────────────────────────────── */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.r366-gig-value, .r366-gig-notes, #oot-show .sv-grid b, #oot-show .sv-sec > b, #oot-show .sv-sec > div:not([class]), #oot-show .sv-note, .sd-fact > b, .gd-q-txt b, #si-keys-lbl){
+  color: var(--sh-value) !important; -webkit-text-fill-color: var(--sh-value) !important; text-shadow: none !important; background: none !important;
+  font-family: 'Exo 2', sans-serif !important; font-size: 16px !important; font-weight: 600 !important; letter-spacing: 0 !important;
+  text-transform: none !important; line-height: 1.35 !important; margin-top: 3px !important;
+}
+/* The run sheet's times and the song's key / BPM are the reason those sheets exist: same colour and weight, a size up. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(#oot-show .sv-grid b, .sd-fact > b){ font-size: 20px !important; }
+/* Song links inside a value (rehearsal songs): value colour, a hairline underline, no gold. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .r385-song-display :is(a, .reh-song, button){ color: var(--sh-value) !important; -webkit-text-fill-color: var(--sh-value) !important; background: none !important; border: 0 !important; text-decoration: underline !important; text-decoration-color: var(--sh-line-strong) !important; text-underline-offset: 3px !important; font-weight: 600 !important; padding: 0 !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .r385-song-display{ max-height: none !important; padding: 0 !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .r385-song-display *{ font-size: 16px !important; font-family: 'Exo 2', sans-serif !important; }
+/* Empty values: "Not set", one short muted line, not a dash in a full box (_r366FieldHtml, the show view, .sd-fact). */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.oot-empty, .sd-fact > b > .oot-empty){
+  color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; font-family: 'Exo 2', sans-serif !important;
+  font-size: 14px !important; font-style: italic !important; font-weight: 400 !important; letter-spacing: 0 !important; text-transform: none !important;
+}
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.r366-gig-field, .r366-gig-notes-card):has(.oot-empty){ padding-top: 8px !important; padding-bottom: 8px !important; min-height: 0 !important; }
+
+/* ── 7. Field cards: soft tinted, no outline ──────────────────────────────────────────────────────────────── */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.r366-gig-field, .r366-gig-notes-card, #oot-show .sv-grid > div, #oot-show .sv-sec, .sd-fact, #oot-show .sv-sync, .oot-cal){
+  background: var(--sh-field-bg) !important; background-image: none !important; border: 0 !important;
+  border-radius: var(--sh-field-radius) !important; box-shadow: none !important;
+  padding: var(--sh-field-pad) !important; min-height: 0 !important;
+}
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .r366-gig-edit-field{ background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 0 4px !important; border-radius: 0 !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.r366-gig-grid, .r366-gig-edit-grid, #oot-show .sv-grid, .sd-facts){ gap: var(--sh-field-gap) !important; margin-bottom: var(--sh-field-gap) !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.r366-gig-notes-card, #oot-show .sv-sec, #oot-show .sv-sync, .oot-cal){ margin: 0 0 var(--sh-field-gap) !important; }
+/* A field whose label can't fit half the width takes the whole row (Booking contact (leaders only)). */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .r366-gig-grid:not(.r382-rh-readonly-grid) > .r366-gig-field:nth-child(8){ grid-column: 1 / -1 !important; }
+/* The song's four facts: two by two, so "LEAD VOCAL" fits on one line. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .sd-facts{ display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .sd-fact{ text-align: left !important; min-width: 0 !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .sd-fact > b{ display: block !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .ov .mdi{ background: var(--sh-line) !important; height: 1px !important; border: 0 !important; box-shadow: none !important; }
+
+/* ── 8. Inputs ────────────────────────────────────────────────────────────────────────────────────────────── */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.ov .mi, .r366-gig-input, #song-info-modal select){
+  background: var(--sh-input-bg) !important; border: 1px solid var(--sh-input-line) !important; border-radius: 10px !important;
+  color: var(--sh-value) !important; -webkit-text-fill-color: var(--sh-value) !important; box-shadow: none !important;
+  font-family: 'Exo 2', sans-serif !important; font-size: 16px !important; font-weight: 500 !important; min-height: 44px !important;
+}
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.ov .mi, .r366-gig-input)::placeholder{ color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; opacity: 1 !important; font-style: italic; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.ov .mi, .r366-gig-input):focus{ border-color: var(--sh-focus) !important; outline: 2px solid var(--sh-focus) !important; outline-offset: 1px !important; }
+
+/* ── 9. Buttons: exactly three tiers ──────────────────────────────────────────────────────────────────────── */
+/* Primary: the one filled button on a sheet. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.ov .sb, .si-head-save, .oot-save-changes, .r460-rehearsal-save, #oot-show .oot-edit-inline){
+  background: var(--sh-primary-bg) !important; background-image: none !important; color: var(--sh-primary-ink) !important; -webkit-text-fill-color: var(--sh-primary-ink) !important;
+  border: 0 !important; border-radius: 12px !important; box-shadow: none !important; text-shadow: none !important;
+  font-family: 'Exo 2', sans-serif !important; font-size: 16px !important; font-weight: 700 !important; letter-spacing: .01em !important; text-transform: none !important;
+  min-height: 48px !important; padding: 0 20px !important; opacity: 1 !important; filter: none !important;
+}
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.ov .sb, .si-head-save):disabled{ opacity: .55 !important; }
+/* The song editor's header Save: the same button at header size, in the header row (never over the title). */
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) .si-head-save{ min-height: 40px !important; height: 40px !important; padding: 0 16px !important; border-radius: 10px !important; position: relative !important; inset: auto !important; margin: 0 !important; flex: 0 0 auto !important; transform: none !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-show .oot-edit-inline{ min-height: 44px !important; width: 100% !important; margin: 4px 0 12px !important; }
+/* Secondary: outlined. One style for maps, calendar file, lyrics, add-to, the Flyer / Setlist tiles. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(#oot-show .gc-btn, .r366-gig-action-btn, .sd-practice, .sd-lyrics, .sd-add-setlist, .sd-add-reh, .sd-findmissing, .gd-q, #si-yt-btn, #evm .etb, .oot-cal-add){
+  background: var(--sh-secondary-bg) !important; background-image: none !important;
+  border: 1.5px solid var(--sh-secondary-line) !important; border-radius: 12px !important; box-shadow: none !important;
+  color: var(--sh-secondary-ink) !important; -webkit-text-fill-color: var(--sh-secondary-ink) !important; text-shadow: none !important;
+  font-family: 'Exo 2', sans-serif !important; font-size: 15px !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important;
+  min-height: 44px !important; opacity: 1 !important;
+}
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .sd-practice[disabled]{ border-style: dashed !important; color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .gd-q .gd-q-ico{ color: var(--sh-label) !important; background: none !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .gd-q-txt b{ font-size: 15px !important; margin-top: 0 !important; }
+
+/* ── 10. Lists of choices ("What kind of event?"): rows split by hairlines, not cards ─────────────────────── */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #eex > button{
+  background: var(--sh-field-bg) !important; background-image: none !important; border: 0 !important; border-bottom: 1px solid var(--sh-line) !important;
+  border-radius: 0 !important; box-shadow: none !important; margin: 0 !important; padding: 12px 8px !important; min-height: 56px !important; text-align: left !important;
+}
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #eex > button:last-of-type{ border-bottom: 0 !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .evt-pick-l{
+  color: var(--sh-value) !important; -webkit-text-fill-color: var(--sh-value) !important; text-shadow: none !important;
+  font-family: 'Exo 2', sans-serif !important; font-size: 16px !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important;
+}
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #eex > button > div > div:not(.evt-pick-l){
+  color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; font-size: 13px !important; font-weight: 400 !important; letter-spacing: 0 !important; text-transform: none !important;
+}
+/* Event types keep their own colour on the icon only: it is what they mean on the calendar. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .evt-pick-i{ background: var(--sh-quiet-bg) !important; border: 0 !important; box-shadow: none !important; }
+
+/* ── 11. Muted text and status ───────────────────────────────────────────────────────────────────────────── */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.oot-cal-sub, #si-notes-hint, #oot-show .sv-rev, #oot-show .onb-muted, #oot-show .onb-help > div){
+  color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; font-size: 14px !important; font-weight: 400 !important; font-style: normal !important;
+}
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(#oot-show .sv-on, .oot-cal .oot-cal-ok){ color: var(--sh-ok) !important; -webkit-text-fill-color: var(--sh-ok) !important; font-size: 15px !important; font-weight: 600 !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(#oot-show .sv-on, .oot-cal .oot-cal-ok)::before{ content: "●  "; font-size: 11px; vertical-align: 1px; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .oot-cal-warn{ color: var(--sh-warn) !important; -webkit-text-fill-color: var(--sh-warn) !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-show .gc-canceled{ color: var(--sh-bad) !important; -webkit-text-fill-color: var(--sh-bad) !important; background: none !important; border: 1px solid var(--sh-bad) !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-show .sv-sync{ color: var(--sh-muted) !important; font-size: 14px !important; }
+
+/* ── 12. Exceptions to the lists above (three IDs more, so they win over the :is() lists, which take the
+         specificity of their most specific member) ─────────────────────────────────────────────────────────── */
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) .ov .moh > *{ position: relative !important; transform: none !important; inset: auto !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) .ov .moh > :is(.mot, div:first-child:not([id])){ order: 0 !important; flex: 1 1 auto !important; min-width: 0 !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) .ov .moh > :is(#r366-gig-menu-wrap, .si-head-save){ order: 1 !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) .ov .moh > #si-more{ order: 2 !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) .ov .moh > :is(button[onclick*="clM"], [aria-label^="Close"]){ order: 3 !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) .ov .mot{ white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+/* Whatever the app hides (hidden, or an inline display:none: the ⋮ a musician doesn't get, a field not used) stays hidden,
+   although the role rules above give buttons, labels and fields a display. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) :is(.ov, .oot-sheet-card, .oot-action-sheet, #oot-show) :is([hidden], [style*="display:none"], [style*="display: none"]){ display: none !important; }
+/* Fields: the label and value take their natural height (the old fixed 50 px boxes are gone). */
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) :is(.r366-gig-field, .r366-gig-notes-card, .r366-gig-edit-field){ height: auto !important; max-height: none !important; overflow: visible !important; display: block !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) :is(.r366-gig-label, .r366-gig-kicker){ position: static !important; transform: none !important; margin: 0 0 3px !important; height: auto !important; visibility: visible !important; padding: 0 !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) .r366-gig-edit-field > .r366-gig-label{ display: block !important; font-size: 11.5px !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) :is(.oot-empty, .sd-fact > b > .oot-empty){ color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; font-size: 14px !important; font-weight: 400 !important; font-style: italic !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) :is(.ov .moh button[onclick*="clM"], .ov .moh [aria-label^="Close"], .oot-detail-kebab, #si-more, .sv-close){
+  background: var(--sh-quiet-bg) !important; border: 0 !important; box-shadow: none !important; color: var(--sh-quiet-ink) !important; -webkit-text-fill-color: var(--sh-quiet-ink) !important;
+}
+/* Song editor header: Save · ⋮ · × on the first line, right; the song's name on its own full line under them,
+   with room before the facts (the old header was a fixed 98 px box). The ID is doubled to outrank the .ov rules above. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) #song-info-modal#song-info-modal .moh{ height: auto !important; min-height: 0 !important; max-height: none !important; flex: 0 0 auto !important; overflow: visible !important; contain: none !important; flex-wrap: wrap !important; justify-content: flex-end !important; align-items: center !important; row-gap: 8px !important; padding-bottom: 14px !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) #song-info-modal#song-info-modal .moh > div:first-child{ order: 5 !important; flex: 1 0 100% !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) #song-info-modal#song-info-modal .mot{ white-space: normal !important; font-size: 22px !important; flex: 0 1 auto !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) #song-info-modal#song-info-modal .si-title-row{ display: flex !important; align-items: center !important; gap: 10px !important; flex-wrap: nowrap !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) #song-info-modal #si-yt-icon{ position: static !important; flex: 0 0 auto !important; margin: 0 !important; transform: none !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) #song-info-modal#song-info-modal .sd-summary{ margin-top: 12px !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) :is(#eex > div:first-child, #evm .mo > div:not([class]):not([id])){ text-align: left !important; padding-left: 2px !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) .r366-gig-edit-grid{ column-gap: 10px !important; row-gap: 6px !important; }
+/* Band / Mine notes switch: a two-part control in the label colour; the chosen half is filled. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) #si-notes-toggle{ border: 1.5px solid var(--sh-label) !important; border-radius: 10px !important; background: none !important; overflow: hidden !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) #si-notes-toggle button{ background: transparent !important; color: var(--sh-label) !important; -webkit-text-fill-color: var(--sh-label) !important; font-family: 'Exo 2', sans-serif !important; font-size: 12px !important; font-weight: 700 !important; letter-spacing: .08em !important; border: 0 !important; box-shadow: none !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) #si-notes-toggle button[style*="26, 58, 138"]{ background: var(--sh-label) !important; color: var(--sh-bg) !important; -webkit-text-fill-color: var(--sh-bg) !important; }
+/* Button copy the app writes in capitals (OPEN IN MAPS, MAKE FLYER): drawn in sentence case inside sheets. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) :is(.r366-gig-action-btn, #gig-detail-modal .oot-flyer-label){ text-transform: lowercase !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) :is(.r366-gig-action-btn, #gig-detail-modal .oot-flyer-label)::first-letter{ text-transform: uppercase !important; }
+
+/* ── 13. Module sheets (.oot-sheet-card) and ⋮ menus (.oot-action-sheet): the same roles ─────────────────── */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.oot-sheet-card, .oot-action-sheet){
+  background: var(--sh-bg) !important; background-image: none !important; border: 1px solid var(--sh-edge) !important; border-radius: 20px !important;
+  box-shadow: 0 24px 60px rgba(0,0,0,.45) !important; color: var(--sh-value) !important; font-family: 'Exo 2', sans-serif !important;
+}
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.oot-sheet-card, .oot-action-sheet, .songs-sheet-head)::before, :root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.oot-sheet-card, .oot-action-sheet, .songs-sheet-head)::after{ content: none !important; display: none !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .songs-sheet-logo{ display: none !important; }
+/* Header: the module sheets' first row (title + ×), and the ⋮ menus' head (title, a muted line under it). */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .oot-sheet-card > div:first-child{ display: flex !important; align-items: center !important; gap: 8px !important; padding-bottom: 12px !important; margin-bottom: 14px !important; border-bottom: 1px solid var(--sh-line) !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.oot-sheet-card > div:first-child > .onb-brand, .oot-sheet-card > .onb-brand:first-child, .songs-sheet-title, #oot-song-pick .sp-title){
+  color: var(--sh-title) !important; -webkit-text-fill-color: var(--sh-title) !important; background: none !important; text-shadow: none !important; filter: none !important;
+  font-family: 'Russo One', 'Exo 2', sans-serif !important; font-size: 18px !important; font-weight: 400 !important; letter-spacing: .03em !important;
+  line-height: 1.2 !important; text-align: left !important; text-transform: none !important; margin: 0 !important; padding: 0 !important;
+}
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .oot-sheet-card > div:first-child > .onb-brand{ flex: 1 1 auto !important; min-width: 0 !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .oot-action-sheet .songs-sheet-head{ background: none !important; border: 0 !important; border-bottom: 1px solid var(--sh-line) !important; border-radius: 0 !important; padding: 2px 52px 12px 4px !important; margin: 0 0 6px !important; box-shadow: none !important; text-align: left !important; justify-content: flex-start !important; min-height: 0 !important; height: auto !important; display: flex !important; align-items: center !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .oot-action-sheet .songs-sheet-sub{ color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; background: none !important; display: block !important; font-family: 'Exo 2', sans-serif !important; font-size: 13px !important; font-weight: 400 !important; letter-spacing: 0 !important; text-transform: none !important; margin-top: 3px !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .oot-action-sheet{ padding: 14px 12px 12px !important; }
+/* Quiet: ×, small links. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.oot-x, .inv-close, .songs-sheet-x, .sp-close){
+  background: var(--sh-quiet-bg) !important; border: 0 !important; box-shadow: none !important; color: var(--sh-quiet-ink) !important; -webkit-text-fill-color: var(--sh-quiet-ink) !important;
+  width: 40px !important; height: 40px !important; min-width: 40px !important; border-radius: 50% !important; padding: 0 !important; font-size: 18px !important; line-height: 40px !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important; flex: 0 0 auto !important; margin: 0 !important; transform: none !important;
+}
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) .oot-action-sheet > .songs-sheet-x{ position: absolute !important; top: 12px !important; right: 12px !important; left: auto !important; bottom: auto !important; z-index: 2 !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.oot-sheet-card .onb-help summary, .oot-sheet-card .oot-cal-link){ background: none !important; border: 0 !important; color: var(--sh-quiet-ink) !important; -webkit-text-fill-color: var(--sh-quiet-ink) !important; text-decoration: underline !important; text-decoration-color: var(--sh-line-strong) !important; text-underline-offset: 3px !important; font-weight: 600 !important; box-shadow: none !important; }
+/* Labels, values, muted. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.oot-sheet-card .onb-label, .gc-kicker, .sp-dest-label){
+  color: var(--sh-label) !important; -webkit-text-fill-color: var(--sh-label) !important; text-shadow: none !important; background: none !important;
+  font-family: 'Exo 2', sans-serif !important; font-size: 11.5px !important; font-weight: 700 !important; font-style: normal !important;
+  text-transform: uppercase !important; letter-spacing: .08em !important; line-height: 1.3 !important; opacity: 1 !important;
+}
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .oot-sheet-card .onb-label > :is(input, select, textarea){ text-transform: none !important; letter-spacing: 0 !important; margin-top: 6px !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.oot-sheet-card .onb-muted, .oot-sheet-card .onb-help > div, .sp-note, .sp-row span){ color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; font-weight: 400 !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .sp-row b{ color: var(--sh-value) !important; -webkit-text-fill-color: var(--sh-value) !important; font-weight: 600 !important; }
+/* Inputs. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.oot-sheet-card .onb-input, #oot-song-pick input){
+  background: var(--sh-input-bg) !important; border: 1px solid var(--sh-input-line) !important; border-radius: 10px !important;
+  color: var(--sh-value) !important; -webkit-text-fill-color: var(--sh-value) !important; box-shadow: none !important; font-family: 'Exo 2', sans-serif !important;
+}
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.oot-sheet-card .onb-input, #oot-song-pick input)::placeholder{ color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; opacity: 1 !important; font-style: italic; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .oot-sheet-card .onb-input:focus{ border-color: var(--sh-focus) !important; outline: 2px solid var(--sh-focus) !important; outline-offset: 1px !important; }
+/* Buttons: primary (filled gold), secondary (outlined). */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.oot-sheet-card .onb-primary, .oot-sheet-card .oot-btn-primary, .sp-add, .sg-save){
+  background: var(--sh-primary-bg) !important; background-image: none !important; color: var(--sh-primary-ink) !important; -webkit-text-fill-color: var(--sh-primary-ink) !important;
+  border: 0 !important; border-radius: 12px !important; box-shadow: none !important; text-shadow: none !important;
+  font-family: 'Exo 2', sans-serif !important; font-weight: 700 !important; letter-spacing: .01em !important; text-transform: none !important; opacity: 1 !important; filter: none !important;
+}
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.oot-sheet-card .onb-primary, .sp-add, .sg-save):disabled{ opacity: .55 !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.oot-sheet-card .onb-secondary, .gc-btn, .sp-row){
+  background: var(--sh-secondary-bg) !important; background-image: none !important; border: 1.5px solid var(--sh-secondary-line) !important; border-radius: 12px !important; box-shadow: none !important;
+  color: var(--sh-secondary-ink) !important; -webkit-text-fill-color: var(--sh-secondary-ink) !important; text-shadow: none !important; font-family: 'Exo 2', sans-serif !important; font-weight: 600 !important; text-transform: none !important; opacity: 1 !important;
+}
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .gc-acked{ color: var(--sh-ok) !important; -webkit-text-fill-color: var(--sh-ok) !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .gc-canceled{ color: var(--sh-bad) !important; -webkit-text-fill-color: var(--sh-bad) !important; background: none !important; border: 1px solid var(--sh-bad) !important; }
+/* ⋮ menus: rows split by hairlines, value-colour label, muted description. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .oot-action-sheet .songs-sheet-btn{
+  background: var(--sh-field-bg) !important; background-image: none !important; border: 0 !important; border-bottom: 1px solid var(--sh-line) !important;
+  border-radius: 0 !important; box-shadow: none !important; margin: 0 !important; padding: 12px 8px !important; min-height: 56px !important; text-align: left !important;
+}
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .oot-action-sheet .songs-sheet-btn:last-of-type{ border-bottom: 0 !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .oot-action-sheet .songs-sheet-btn-label{ color: var(--sh-value) !important; -webkit-text-fill-color: var(--sh-value) !important; text-shadow: none !important; font-family: 'Exo 2', sans-serif !important; font-size: 16px !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .oot-action-sheet .songs-sheet-btn-sub{ color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; font-size: 13px !important; font-weight: 400 !important; letter-spacing: 0 !important; text-transform: none !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .oot-action-sheet .songs-sheet-btn-icon{ background: var(--sh-quiet-bg) !important; border: 0 !important; color: var(--sh-label) !important; -webkit-text-fill-color: var(--sh-label) !important; box-shadow: none !important; }
+
+/* The ⋮ menus' head was laid out round the old badge (an absolute 98 px box, the title at 64 px): it is a plain row now. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .oot-action-sheet .songs-sheet-head{ position: relative !important; top: auto !important; left: auto !important; right: auto !important; height: auto !important; z-index: auto !important; display: block !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .oot-action-sheet .songs-sheet-title{ position: static !important; inset: auto !important; transform: none !important; display: block !important; white-space: normal !important; overflow: visible !important; }
+/* Two- and three-way choices (My notifications: Alert me / Quietly / Mute): outlined; the chosen one filled in the label colour, not gold. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .oot-sheet-card .fly-seg button{ background: var(--sh-secondary-bg) !important; border: 1.5px solid var(--sh-secondary-line) !important; color: var(--sh-secondary-ink) !important; -webkit-text-fill-color: var(--sh-secondary-ink) !important; font-family: 'Exo 2', sans-serif !important; font-size: 14px !important; font-weight: 600 !important; letter-spacing: 0 !important; box-shadow: none !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .oot-sheet-card .fly-seg button[aria-pressed="true"]{ background: var(--sh-label) !important; border-color: var(--sh-label) !important; color: var(--sh-bg) !important; -webkit-text-fill-color: var(--sh-bg) !important; font-weight: 700 !important; }
+/* Row names and tick-box lines inside module sheets (My notifications): the value colour, which light mode turns navy. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.oot-sheet-card .np-row, .oot-sheet-card .np-row > b, .oot-sheet-card label:not(.onb-label)){ color: var(--sh-value) !important; -webkit-text-fill-color: var(--sh-value) !important; }
+/* ── 14. The original app's one-off pop-ups (every .ov above now means all of them), confirm and prompt dialogs ── */
+/* Cards that are not a .mo: the same surface, title and quiet ×. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(#app-confirm-card, #app-prompt-card, #share-chooser-overlay > div, #song-resources-modal .song-resources-card, #r384-rh-song-picker > div){
+  background: var(--sh-bg) !important; background-image: none !important; border: 1px solid var(--sh-edge) !important; border-radius: 20px !important;
+  box-shadow: 0 24px 60px rgba(0,0,0,.45) !important; color: var(--sh-value) !important; font-family: 'Exo 2', sans-serif !important;
+}
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(#app-confirm-card, #app-prompt-card, #share-chooser-overlay > div, .song-resources-card, .song-resources-head, #r384-rh-song-picker > div, #r384-rh-song-picker > div > div:first-child)::before,
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(#app-confirm-card, #app-prompt-card, #share-chooser-overlay > div, .song-resources-card, .song-resources-head, #r384-rh-song-picker > div, #r384-rh-song-picker > div > div:first-child)::after{ content: none !important; display: none !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(#app-confirm-title, #app-prompt-title, #share-chooser-overlay > div > div:first-child > div, .song-resources-title, #r384-rh-song-picker > div > div:first-child > div:first-child, #r384-rh-song-picker > div > div:first-child > div:first-child > div:first-child){
+  color: var(--sh-title) !important; -webkit-text-fill-color: var(--sh-title) !important; background: none !important; text-shadow: none !important;
+  font-family: 'Russo One', 'Exo 2', sans-serif !important; font-size: 18px !important; font-weight: 400 !important; letter-spacing: .02em !important; text-transform: none !important; text-align: left !important;
+}
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(#app-confirm-message, #app-prompt-message, .song-resources-sub, #share-chooser-overlay > div > button > div:last-child > div:nth-child(2), .ov > .mo > p, .ov > .mo > div > p){
+  color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; background-color: transparent !important; border-color: var(--sh-line) !important; font-size: 14px !important;
+}
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #app-confirm-message{ color: var(--sh-value) !important; -webkit-text-fill-color: var(--sh-value) !important; font-size: 15px !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .song-resources-head{ background: none !important; border-bottom: 1px solid var(--sh-line) !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.song-resources-x, .band-image-modal-x, #band-image-share-kebab, #share-chooser-overlay > div > div:first-child button, #r384-rh-song-picker > div > div:first-child > button[aria-label*="Close"]){
+  background: var(--sh-quiet-bg) !important; border: 0 !important; box-shadow: none !important; color: var(--sh-quiet-ink) !important; -webkit-text-fill-color: var(--sh-quiet-ink) !important;
+  width: 40px !important; height: 40px !important; border-radius: 50% !important; padding: 0 !important; display: inline-flex !important; align-items: center !important; justify-content: center !important;
+}
+/* The share chooser's rows: tinted, no outline; the format's name in the value colour. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #share-chooser-overlay > div > button{ background: var(--sh-field-bg) !important; border: 0 !important; color: var(--sh-value) !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #share-chooser-overlay > div > button > div:last-child > div:first-child{ color: var(--sh-value) !important; -webkit-text-fill-color: var(--sh-value) !important; font-size: 16px !important; font-weight: 600 !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #share-chooser-overlay > div > button > div:first-child{ background: var(--sh-quiet-bg) !important; color: var(--sh-label) !important; }
+/* The rehearsal song picker: the header becomes a row (title left, Save and × right); no room left for a badge. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) #r384-rh-song-picker > div > div:first-child{ position: static !important; height: auto !important; display: flex !important; align-items: center !important; gap: 8px !important; padding: 0 0 12px !important; border-bottom: 1px solid var(--sh-line) !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) #r384-rh-song-picker > div > div:first-child > *{ position: relative !important; inset: auto !important; transform: none !important; margin: 0 !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) #r384-rh-song-picker > div > div:first-child > div:first-child{ order: 0 !important; flex: 1 1 auto !important; min-width: 0 !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) #r384-rh-song-picker > div > div:first-child > button{ order: 1 !important; flex: 0 0 auto !important; }
+/* Confirm and prompt: Cancel is secondary, OK the gold primary; a destructive OK (Delete) stays red, a red the
+   white word can be read on (5.6:1). */
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) :is(#app-confirm-cancel, #app-prompt-cancel){
+  background: var(--sh-secondary-bg) !important; border: 1.5px solid var(--sh-secondary-line) !important; color: var(--sh-secondary-ink) !important; -webkit-text-fill-color: var(--sh-secondary-ink) !important;
+  border-radius: 12px !important; box-shadow: none !important; font-family: 'Exo 2', sans-serif !important; font-size: 15px !important; font-weight: 600 !important; letter-spacing: .02em !important; min-height: 48px !important;
+}
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) :is(#app-confirm-ok, #app-prompt-ok){
+  background: var(--sh-primary-bg) !important; border: 0 !important; color: var(--sh-primary-ink) !important; -webkit-text-fill-color: var(--sh-primary-ink) !important;
+  border-radius: 12px !important; box-shadow: none !important; font-family: 'Exo 2', sans-serif !important; font-size: 15px !important; font-weight: 700 !important; letter-spacing: .02em !important; min-height: 48px !important;
+}
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) :is(#app-confirm-ok, #app-confirm-cancel, .ov .sb)[style*="255, 71, 87"], :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) .ov .sb[style*="#d92638"]{ background: #c8202f !important; color: #fff !important; -webkit-text-fill-color: #fff !important; border: 0 !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) #app-confirm-icon{ box-shadow: none !important; }
+/* Inline-styled copy inside the old pop-ups: gold captions become labels, the faint blue help lines muted. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .ov > .mo :is(span, div, label)[style*="color:#f5c518"]:not(.mot), :root:not(#_1):not(#_2):not(#_3):not(#_4) .ov > .mo :is(span, div, label)[style*="color: rgb(245, 197, 24)"]:not(.mot){
+  color: var(--sh-label) !important; -webkit-text-fill-color: var(--sh-label) !important; font-family: 'Exo 2', sans-serif !important; font-size: 11.5px !important; font-weight: 700 !important; letter-spacing: .08em !important; text-shadow: none !important;
+}
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .ov > .mo :is(span, div, p, small)[style*="color:#4a6a9a"], :root:not(#_1):not(#_2):not(#_3):not(#_4) .ov > .mo :is(span, div, p, small)[style*="color:#8aa8d6"], :root:not(#_1):not(#_2):not(#_3):not(#_4) .ov > .mo :is(span, div, p, small)[style*="color: rgb(74, 106, 154)"], :root:not(#_1):not(#_2):not(#_3):not(#_4) .ov > .mo :is(span, div, p, small)[style*="color: rgb(138, 168, 214)"]{
+  color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important;
+}
+/* Headers the badge layout made absolute (Display Mode, My notifications, Arrange Tabs, Privacy, Member activity, the
+   prompt): back in the flow, so they no longer cover the first row. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .ov:not(#gig-detail-modal):not(#song-info-modal):not(#evm) .moh{ position: relative !important; inset: auto !important; padding: 0 0 12px !important; margin: 0 0 14px !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) :is(#app-prompt-title, #app-confirm-title){ position: static !important; inset: auto !important; transform: none !important; white-space: normal !important; overflow: visible !important; margin: 0 0 8px !important; display: block !important; }
+/* Arrange Tabs: each tab a tinted row with its name in the value colour. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #reorder-list > div{ background: var(--sh-field-bg) !important; border-radius: 12px !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #reorder-list > div > span:nth-child(2){ color: var(--sh-value) !important; -webkit-text-fill-color: var(--sh-value) !important; font-size: 16px !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #reorder-list > div > button{ width: 40px !important; height: 40px !important; background: var(--sh-quiet-bg) !important; border: 0 !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #reorder-list > div > button svg{ stroke: var(--sh-quiet-ink) !important; }
+/* Display Mode's switch: a secondary button. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #mode-btn{ background: var(--sh-secondary-bg) !important; border: 1.5px solid var(--sh-secondary-line) !important; color: var(--sh-secondary-ink) !important; -webkit-text-fill-color: var(--sh-secondary-ink) !important; font-family: 'Exo 2', sans-serif !important; font-size: 15px !important; font-weight: 600 !important; border-radius: 12px !important; min-height: 44px !important; padding: 0 16px !important; }
+/* The ✓ save button of the old pop-ups (Arrange Tabs, Agenda…): the sheet's one gold primary, its dark tick on gold. */
+/* (A dark tick on the dark sheet could hardly be seen.) */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .ov > .mo .oot-save-icon-btn{ background: var(--sh-primary-bg) !important; border: 0 !important; border-radius: 12px !important; box-shadow: none !important; min-width: 64px !important; min-height: 48px !important; filter: none !important; opacity: 1 !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .ov > .mo .oot-save-icon-btn img{ filter: none !important; opacity: 1 !important; }
+/* The share chooser's head was an absolute 98 px box over the first rows (Send to…: it covered a bandmate's name): */
+/* a plain row again, title left, × right. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #share-chooser-overlay > div > div:first-child{ position: relative !important; inset: auto !important; height: auto !important; display: flex !important; align-items: center !important; gap: 8px !important; padding: 0 0 12px !important; margin: 0 0 12px !important; border-bottom: 1px solid var(--sh-line) !important; z-index: auto !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #share-chooser-overlay > div > div:first-child > *{ position: relative !important; inset: auto !important; transform: none !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #share-chooser-overlay > div > div:first-child > div{ flex: 1 1 auto !important; min-width: 0 !important; white-space: normal !important; }
+/* The song resources card's head, likewise laid out round the badge: a plain block, title and sub left, × top-right. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #song-resources-modal .song-resources-head{ position: relative !important; inset: auto !important; height: auto !important; padding: 16px 60px 12px 16px !important; z-index: auto !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #song-resources-modal :is(.song-resources-title, .song-resources-sub){ position: static !important; inset: auto !important; transform: none !important; text-align: left !important; white-space: normal !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #song-resources-modal .song-resources-x{ position: absolute !important; top: 12px !important; right: 12px !important; left: auto !important; }

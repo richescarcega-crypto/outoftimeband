@@ -17,6 +17,29 @@
   'use strict';
 
   var RELEASES = [
+    { date: '2026-12-10', notes: [
+      'Pay: bought something for the band? Pay ⋮ → Ask to be paid back, with a receipt photo from your camera or gallery. A bandleader approves it from the notice on Home.',
+      'Pay ⋮ → How to pay me: save your Venmo, Cash App, PayPal or Zelle so a bandleader can pay you with a tap. The app records payments; it never moves money itself.',
+      'Bandleaders can cancel a gig or a rehearsal from its ⋮ menu. It stays on the calendar marked canceled, and the bandmates you pick get a notice.',
+      'Contacts: phone numbers format as you type, a spoken email is tidied right away, the preferred way to reach someone comes first, and Copy puts an email address on your clipboard.',
+      'A gig with a setlist shows ♫ View setlist. A new setlist for a gig takes the gig\'s name, and each gig has one setlist.',
+      'Setlists shared to band chat read cleanly on a phone: no all-caps title or long lines.',
+      'Buttons and labels across the app use normal capitals instead of ALL CAPS, and the calendar key sits on the left of the Calendar header.',
+      'Pop-ups and ⋮ menus have one calmer look: a lighter blue sheet, every heading in one colour, your details in white, and one gold button for the main thing to do. Empty details say Not set, and all of it is easier to read in light mode.',
+      'Home: the logo and band photo are larger. The Next rehearsal / Next gig boxes are slimmer and reach almost to the screen edges, with only a thin line of blue around them, and when an announcement is posted more of the photo still shows.',
+      'Bandleaders: Change logo and Change band photo are now in the Home ⋮ menu, so nothing covers your logo or photo. A new band\'s empty Home says Add your logo and Add a band photo; tap either to start.',
+      'New lesson in Help & tutorials: Adding photos and images. Your logo, band photo, your own profile photo and flyer photos, and who can change each.',
+      'Profile photos: Mates and Chat now call your picture your profile photo. If you don\'t have one yet, Mates offers Add photo (or Not now), and tapping your own photo shows it large with Change my profile photo.',
+      'Opening the app no longer flashes an old message at the top; only messages that arrive while the app is open pop up.',
+      'Song details: Find missing details now saves what you tick with one tap (Save 2 details to the song) and tells you what was saved. Find lyrics works the same way and also finds the song\'s page on Genius.',
+      'Song titles typed without apostrophes, like Aint Talkin Bout Love, are found online too.',
+      'Song tempos (BPM) now come from Deezer, filling only blanks: a tempo your band typed is never replaced.',
+      'Find missing details shows a clear card for Length, BPM and Lyrics first, each marked Found, Already set, Different or Not found. More tempos are found, even for titles copied from a YouTube video, and a tidier title is offered for you to tick.',
+      'Titles with an apostrophe keep the right capitals: Don\'t Stop Believin\', not Don\'T Stop Believin\'.',
+      'Find missing times on a setlist says where each time came from.',
+      'Every event type has one name and one icon in the calendar key, + Event, Agenda and the filter: Gig, Rehearsal, Unavailable, Important date and Personal. Personal events are still seen only by you.',
+      'Calendar has a fresh look: the month name in gold, gig days in gold and rehearsal days in blue with a bar underneath, today in a gold circle, and days already gone dimmed. Light mode is easier to read too.'
+    ] },
     { date: '2026-12-08-2', notes: [
       'Song lengths for well-known songs: Find looks for the original studio version and checks it against the official audio on YouTube, so most songs fill in by themselves. When there are several versions, pick the one you play.',
       'On a setlist, Find missing times now looks up songs that have no recording linked, saves the times it finds and offers version buttons with each length and year.',
