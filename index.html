@@ -18604,7 +18604,7 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
 <script src="js/oot-contact-format.js"></script>
 <script src="js/oot-photo-choices.js"></script>
 <script src="js/oot-contacts.js"></script><script src="js/oot-help.js"></script>
-<script src="js/oot-close.js"></script><script src="js/oot-fixed-heads.js"></script>
+<script src="js/oot-close.js"></script><script src="js/oot-fixed-heads.js"></script><script src="js/oot-switch-account.js"></script>
 <script src="js/oot-event-cancel.js"></script>
 <script src="js/oot-pickers.js"></script>
 <script>
@@ -30095,6 +30095,7 @@ function _ootOnboardBoot(){
   var first = true;
   firebase.auth().onAuthStateChanged(function(u){
     OOT_ONB.user = u || null;
+    try { if(window.OOT_SWITCH) window.OOT_SWITCH.signedIn(u); } catch(e){}   // staging only: the accounts used on this phone
     if(first){ first = false; _ootOnbRoute(); }
   });
 }
@@ -30141,6 +30142,8 @@ function _ootOnbLoadBandsAndGo(){
 /** The name this phone used in the original app (r968's "tap your name"). Shown as a greeting only: it grants nothing. */
 function _ootOnbR968Name(){ try { var n = localStorage.getItem('oot_me'); return n && localStorage.getItem('oot_me_id') ? String(n).slice(0, 60) : ''; } catch(e){ return ''; } }
 function _ootOnbWelcome(){
+  // Staging only (STAGING-SWITCH): just signed out to switch accounts → Sign in, with the chosen email filled in.
+  try { if(window.OOT_SWITCH && window.OOT_SWITCH.resume()) return; } catch(e){}
   var was = _ootOnbR968Name();
   if(was){
     // Returning musician: the shortest path is the invitation link their bandleader sends. Their old
@@ -30170,7 +30173,7 @@ function _ootOnbAuth(mode, then){
   var card = _ootOnbScreen(create ? 'create-account' : 'sign-in', create ? 'Create your account' : 'Sign in',
     (inv && OOT_ONB.join ? '<p class="onb-muted">To join <b>' + _ootOnbEsc(inv.bandName) + '</b>.</p>' : '') +
     (create ? '<label class="onb-label">Your name<input class="onb-input onb-name" autocomplete="name" placeholder="How bandmates will see you"></label>' : '') +
-    '<label class="onb-label">Email<input class="onb-input onb-email" type="email" autocomplete="email" inputmode="email"></label>' +
+    '<label class="onb-label">Email<input class="onb-input onb-email" type="email" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false"></label>' +
     '<label class="onb-label">Password<input class="onb-input onb-password" type="password" autocomplete="' + (create ? 'new-password' : 'current-password') + '" placeholder="' + (create ? 'At least 6 characters' : '') + '"></label>' +
     '<div class="onb-error" style="display:none"></div>' +
     '<button class="onb-primary onb-submit" type="button">' + (create ? 'Create account' : 'Sign in') + '</button>' +
@@ -49334,6 +49337,10 @@ function toggleHomeMenu(ev){
   if(_ootIsBandMode() && (_ootBetaRun.inBeta || _ootIsBandAdmin())) pop.appendChild(mk("About the beta",
     '<span aria-hidden="true" style="font-size:13px">🧪</span>',
     function(){ _ootBetaNotice(); }));
+  // Staging build only (STAGING-SWITCH): sign out and back in as another account on this phone (js/oot-switch-account.js).
+  if(window.OOT_SWITCH && window.OOT_SWITCH.offered()){ var swItem = mk('Switch account (staging)',
+    '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#ff7a00" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M3 20v-1a5 5 0 0 1 5-5h2"/><polyline points="15 13 18 10 21 13"/><polyline points="21 17 18 20 15 17"/><line x1="18" y1="10" x2="18" y2="20"/></svg>',
+    function(){ window.OOT_SWITCH.open(); }, {divider:true}); swItem.classList.add('hm-switch-account'); pop.appendChild(swItem); }
   // Beta bands: Send feedback, at the foot of every ⋮ menu (here just above Sign Out).
   if(_ootFbOnNow()){ var fbItem = mk(_ootFbEntryLabel(), '<span aria-hidden="true" style="font-size:13px">💬</span>', function(){ _ootFbOpen(); }, {divider:true}); fbItem.classList.add('oot-fb-entry'); pop.appendChild(fbItem); }
   // r48: Sign Out (destructive — gets red color and divider above)
