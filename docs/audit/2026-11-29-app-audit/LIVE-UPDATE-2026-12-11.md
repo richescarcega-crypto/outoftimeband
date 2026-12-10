@@ -1,4 +1,4 @@
-# Live update, next (prepared Dec 10 PST): app only, no database rules
+# Live update 2 of Dec 10 (published 11:2x AM PST, Dec 10): app only, no database rules
 
 **Candidate:** `4ec6762` on `claude/peaceful-maxwell-hw7kjr`. All 10 staging checks passed on `4ec6762`
 (Dec 10). It is live on staging as `STAGING · 4ec6762`.
@@ -74,3 +74,12 @@ That republishes `c49db6a`. No rules to revert.
 
 - In `js/oot-release-notes.js`, commit the release under the date the build stamped.
 - Record the Pages commit and the phone check here.
+
+## Published (Dec 10, about 11:25 AM PST)
+
+- The owner did steps 1–4 from `C:\Users\riche\oot-release-prep`. At first he ran step 1 in `oot-publish` by mistake. That
+  was harmless: step 3 deletes and re-clones that folder, and nothing was pushed from it.
+- Build: 60 links `?v=4ec6762`, What's New 9 notes dated `2026-12-10-2`.
+- Pages: `c49db6a..af96746` on `main` ("Publish update 2 of Dec 10"). The rollback point is `c49db6a`.
+- `js/oot-release-notes.js`: release committed as `2026-12-10-2`.
+- Phone check: pending.

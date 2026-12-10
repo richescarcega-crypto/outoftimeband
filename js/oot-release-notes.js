@@ -17,7 +17,7 @@
   'use strict';
 
   var RELEASES = [
-    { date: 'unreleased', notes: [
+    { date: '2026-12-10-2', notes: [
       'Inviting someone? The invite sheet has Text it next to Copy link: it opens your messages with the invitation and link ready to send.',
       'Schedules, the song library and pay logs shared to band chat read cleanly on a phone, like setlists: no all-caps title or long lines.',
       'The last ALL-CAPS buttons are gone: Open in Maps, Delete / Keep it, the update banner and the rest now use normal capitals.',
