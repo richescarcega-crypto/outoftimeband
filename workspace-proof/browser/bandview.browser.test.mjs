@@ -184,6 +184,14 @@ test('BV1 after saving a profile photo the bandleader sees how bandmates see him
   assert.ok(face && face.width <= 24 && face.height <= 24, 'a small face beside the name');
   await shot(lp, 'bv1-d-lee-read-by-dark');
   await lp.click('#app-confirm-ok');
+  // On Jo's phone, Read by on his own message lists Lee, who has no photo yet: initials, and the list reads as a name.
+  await J.openBandChat(jp);
+  await jp.waitForFunction(() => { const m = Array.from(document.querySelectorAll('#cmsgs [id^="msg-"]')).filter((e) => /Load-in at 5/.test(e.innerText)).pop(); const e = m && m.querySelector('.seen-eye'); return e && /#06d6a0/.test(e.innerHTML); }, null, { timeout: 20000 });
+  await joMine.locator('.seen-eye').click();
+  await jp.waitForSelector('#app-confirm', { state: 'visible' });
+  assert.match(await jp.innerText('#app-confirm'), /Seen by:\s*Lee Example/);
+  assert.equal(await jp.getAttribute('#app-confirm .oot-bv-chip .oot-bv-ini', 'data-i'), 'LE');
+  await jp.click('#app-confirm-ok');
 
   // The Chat list: Jo's row shows his photo; a tap opens it large, with nothing to change.
   await J.openTab(lp, 'chat', '#chat-threads .chat-member-row');

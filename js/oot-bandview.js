@@ -34,7 +34,7 @@
     return (list || []).map(function (m) {
       var src = srcOf ? srcOf(m) : '';
       var face = src ? '<img class="oot-bv-face" alt="" width="22" height="22" src="' + esc(src) + '">'
-        : '<span class="oot-bv-face oot-bv-ini" style="background:' + esc(m.color || '#4a9eff') + '">' + esc((g('_ootInitials') || initials)(m.name)) + '</span>';
+        : '<span class="oot-bv-face oot-bv-ini" aria-hidden="true" data-i="' + esc((g('_ootInitials') || initials)(m.name)) + '" style="background:' + esc(m.color || '#4a9eff') + '"></span>';   // initials drawn by CSS: the list reads as names
       return '<span class="oot-bv-chip">' + face + esc(m.name) + '</span>';
     }).join(', ');
   }
@@ -53,7 +53,7 @@
     '.oot-bv-actions{display:flex;gap:8px;margin-top:12px;}.oot-bv-actions button{margin:0 !important;flex:1;}' +
     '.oot-bv-chip{display:inline-flex;align-items:center;gap:6px;vertical-align:middle;margin:2px 0;}' +
     '.oot-bv-face{width:22px;height:22px;border-radius:50%;object-fit:cover;flex:0 0 auto;border:1px solid rgba(245,197,24,.3);}' +
-    '.oot-bv-ini{display:inline-flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:#060e1c;}';
+    '.oot-bv-ini{display:inline-flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:#060e1c;}.oot-bv-ini::before{content:attr(data-i);}';
   function style() {
     if (typeof document === 'undefined' || document.getElementById('oot-bv-css')) return;
     var st = document.createElement('style'); st.id = 'oot-bv-css'; st.textContent = CSS; document.head.appendChild(st);
