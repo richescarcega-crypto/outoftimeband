@@ -306,7 +306,7 @@
     return api.multiAdd({ kind: 'rehearsal', title: 'Add ' + s.title + ' to a rehearsal', rows: rows, none: 'No rehearsal coming up. Book one on the Calendar first.',
       allIn: s.title + ' is already on every upcoming rehearsal. Type a cue to change it there.',
       cueSel: '.sp-cue',
-      extraHtml: '<label class="onb-label">Cue for these rehearsals (optional)<input class="onb-input sp-cue" maxlength="140" placeholder="e.g. Work on the ending"></label>',
+      extraHtml: '<label class="onb-label">Cue for ' + (rows.length === 1 ? 'this rehearsal' : 'these rehearsals') + ' (optional)<input class="onb-input sp-cue" maxlength="140" placeholder="e.g. Work on the ending"></label>',
       add: function (picked, sheet) {
         var c = sheet.querySelector('.sp-cue'), cue = c ? String(c.value || '').trim() : '';
         var writes = picked.map(function (r) {
