@@ -142,7 +142,7 @@
     '#oot-help .hlp-stage{position:relative;display:flex;flex-direction:column;min-height:0;}',
     '#oot-help .hlp-card.hlp-playing .hlp-stage{flex:1 1 auto;}',
     '#oot-help .hlp-stage .hlp-video{width:100%;}',
-    '#oot-help .hlp-cap{flex:0 0 auto;box-sizing:border-box;height:56px;margin:8px -8px 0;padding:4px 8px;overflow:hidden;border-radius:10px;background:#050b18;color:#fff;font:600 17px/1.3 system-ui,sans-serif;text-align:center;display:flex;align-items:center;justify-content:center;}',
+    '#oot-help .hlp-cap{flex:0 0 auto;box-sizing:border-box;height:56px;margin:8px -8px 0;padding:4px 8px;overflow:hidden;border-radius:10px;background:#050b18;color:#fff;font:600 clamp(14px,4.1vw,17px)/1.3 system-ui,sans-serif;text-align:center;display:flex;align-items:center;justify-content:center;}',
     '#oot-help .hlp-cap[hidden]{display:none;}',
     '#oot-help .hlp-cap>span{display:block;max-width:100%;}',
     '#oot-help .hlp-end{position:absolute;inset:0;display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:10px;padding:18px;border-radius:10px;background:rgba(5,11,24,.86);}',
