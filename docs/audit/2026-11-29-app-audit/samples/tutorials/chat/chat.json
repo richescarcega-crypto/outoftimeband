@@ -1,75 +1,42 @@
 {
- "seconds": 53.8,
+ "seconds": 59.6,
  "voices": [
   "af_heart"
  ],
- "cues": [
-  {
-   "id": "band",
-   "at": 0.5010000000000012,
-   "end": 7.839461538461539
-  },
-  {
-   "id": "react",
-   "at": 8.842000000000002,
-   "end": 16.94969230769231
-  },
-  {
-   "id": "seen",
-   "at": 17.953000000000003,
-   "end": 26.82992307692308
-  },
-  {
-   "id": "dm",
-   "at": 27.831000000000007,
-   "end": 36.70792307692308
-  },
-  {
-   "id": "reply",
-   "at": 37.71000000000001,
-   "end": 42.74076923076924
-  },
-  {
-   "id": "more",
-   "at": 44.185,
-   "end": 53.831153846153846
-  }
- ],
+ "len": "1:00",
+ "rev": "b3707ced",
+ "cues": 11,
+ "zooms": 2,
  "segments": [
   {
    "who": "pat",
-   "label": "Pat's phone",
    "off": 0,
-   "len": 8.3
+   "len": 14.5,
+   "zooms": 0
   },
   {
    "who": "sam",
-   "label": "Sam's phone",
-   "off": 8.3,
-   "len": 9.1
+   "off": 14.5,
+   "len": 12.1,
+   "zooms": 1
   },
   {
    "who": "pat",
-   "label": "Pat's phone",
-   "off": 17.5,
-   "len": 9.9
+   "off": 26.5,
+   "len": 8.2,
+   "zooms": 1
   },
   {
    "who": "sam",
-   "label": "Sam's phone",
-   "off": 27.3,
-   "len": 9.9
+   "off": 34.8,
+   "len": 10.7,
+   "zooms": 0
   },
   {
    "who": "pat",
-   "label": "Pat's phone",
-   "off": 37.2,
-   "len": 6.7
-  },
-  {
-   "card": "more",
-   "off": 43.9,
-   "len": 9.9
+   "off": 45.4,
+   "len": 14.1,
+   "zooms": 0
   }
  ]
 }
