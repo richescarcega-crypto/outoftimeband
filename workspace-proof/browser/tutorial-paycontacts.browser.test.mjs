@@ -129,7 +129,7 @@ test('TUT-P Gig pay and band contacts: Pat logs last week\'s gig pay against the
   await R.quick(pat, p.locator('#tb-band'));
   await p.waitForSelector('#contacts-pill', { state: 'visible' });
   await R.quick(pat, p.locator('#contacts-pill'));
-  await R.tap(pat, '#contacts-add-btn button', 'Add Contact', 0.4);
+  await R.tap(pat, '#contacts-add-btn button', 'Add contact', 0.4);
   await p.waitForSelector('#contact-modal.on #ct-name');
   await R.type(pat, '#ct-name', CONTACT);
   await R.type(pat, '#ct-role', 'Sound engineer');

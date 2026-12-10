@@ -3612,16 +3612,13 @@ body.light #proposal-modal .moh button{
   backdrop-filter:blur(10px);
   -webkit-backdrop-filter:blur(10px);
 }
+/* Dec 10 (CONTACTS-NESTED-SCROLL): the list flows in #band-body, the tab's one scroller. It used to be its own
+   max-height box with overscroll-behavior:contain, so a swipe on a card stopped at the box's end instead of moving the tab. */
+#sc-band.contacts-open #contacts-pill.oot-band-contacts-pill{position:sticky !important;top:0 !important;z-index:30 !important;}
 #sc-band.contacts-open #contacts-list{
-  max-height:min(64vh,620px);
-  overflow-y:auto;
-  -webkit-overflow-scrolling:touch;
-  overscroll-behavior:contain;
-  padding:6px 2px 92px;
+  padding:6px 2px 8px;
   margin-top:8px;
   border-radius:14px;
-  scroll-padding-top:8px;
-  scroll-padding-bottom:96px;
 }
 #sc-band.contacts-open #contacts-add-btn{
   position:sticky;
@@ -18080,7 +18077,7 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
     </div>
   </div>
   <div id="contacts-list"></div>
-  <div id="contacts-add-btn"><button class="ab" onclick="openAddContactModal()">+ Add Contact</button></div>
+  <div id="contacts-add-btn"><button class="ab" onclick="openAddContactModal()">+ Add contact</button></div>
   </div>
 </div>
 
@@ -37021,22 +37018,14 @@ function toggleCard(contentId, arrowId) {
 
 
 function _layoutBandContactsDrawer(){
-  // r440: Use actual rendered measurements, not a guessed drawer height.
+  // Dec 10 (CONTACTS-NESTED-SCROLL): the list no longer has a height of its own (it flows in #band-body);
+  // clear what r440 used to set on it so a list opened before an update doesn't keep an inner scroller.
   try{
-    var sc = document.getElementById('sc-band');
-    var pill = document.getElementById('contacts-pill');
     var list = document.getElementById('contacts-list');
-    var addBtn = document.getElementById('contacts-add-btn');
-    if(!sc || !pill || !list || !addBtn || !sc.classList.contains('contacts-open')) return;
-    var scRect = sc.getBoundingClientRect();
-    var pillRect = pill.getBoundingClientRect();
-    var addH = Math.max(56, addBtn.offsetHeight || 0);
-    var available = Math.floor(scRect.bottom - pillRect.bottom - addH - 18);
-    if(!isFinite(available) || available < 220) available = Math.floor(window.innerHeight * 0.52);
-    var maxH = Math.max(240, Math.min(available, Math.floor(window.innerHeight * 0.66), 620));
-    list.style.maxHeight = maxH + 'px';
-    list.style.paddingBottom = (addH + 22) + 'px';
-    list.style.scrollPaddingBottom = (addH + 26) + 'px';
+    if(!list) return;
+    list.style.removeProperty('max-height');
+    list.style.removeProperty('padding-bottom');
+    list.style.removeProperty('scroll-padding-bottom');
   }catch(e){}
 }
 
@@ -37059,33 +37048,37 @@ function _scrollBandContactsIntoView(){
 }
 
 function _scrollBandContactDetailIntoView(contactId){
-  // r440: When an individual contact opens, measure the actual card/list/add-button
-  // positions and scroll the list enough to keep the opened details above Add Contact.
-  function doScroll(){
+  // Dec 10 (CONTACTS-NESTED-SCROLL): scroll #band-body (the tab's one scroller) just enough to show the whole opened
+  // card between the sticky Contacts pill and the sticky + Add contact bar. A card taller than that space is lined up
+  // under the pill instead. Nothing moves if the card is already in view; collapsing never calls this.
+  function doScroll(smooth){
     try{
       _layoutBandContactsDrawer();
+      var body = document.getElementById('band-body');
       var list = document.getElementById('contacts-list');
-      if(!list) return;
-      var cards = list.querySelectorAll('[data-contact-id]');
-      var card = null;
+      if(!body || !list) return;
+      var card = null, cards = list.querySelectorAll('[data-contact-id]');
       for(var i=0;i<cards.length;i++){
         if(String(cards[i].getAttribute('data-contact-id')) === String(contactId)){ card = cards[i]; break; }
       }
       if(!card) return;
-      var listRect = list.getBoundingClientRect();
-      var cardRect = card.getBoundingClientRect();
-      var topPad = 8;
-      var bottomPad = 14;
-      if(cardRect.bottom > listRect.bottom - bottomPad){
-        list.scrollTop += Math.ceil(cardRect.bottom - listRect.bottom + bottomPad);
-      }
-      if(cardRect.top < listRect.top + topPad){
-        list.scrollTop -= Math.ceil(listRect.top + topPad - cardRect.top);
-      }
+      var pill = document.getElementById('contacts-pill');
+      var addBtn = document.getElementById('contacts-add-btn');
+      var b = body.getBoundingClientRect(), c = card.getBoundingClientRect(), pad = 8;
+      var top = b.top + (pill && pill.offsetParent ? pill.offsetHeight : 0) + pad;
+      var bottom = b.bottom - (addBtn && addBtn.offsetParent ? addBtn.offsetHeight : 0) - pad;
+      var delta = 0;
+      if(c.bottom - c.top > bottom - top || c.top < top) delta = c.top - top;
+      else if(c.bottom > bottom) delta = c.bottom - bottom;
+      if(Math.abs(delta) < 1) return;
+      var to = Math.max(0, Math.min(body.scrollHeight - body.clientHeight, body.scrollTop + delta));
+      if(typeof body.scrollTo === 'function') body.scrollTo({top: to, behavior: smooth ? 'smooth' : 'auto'});
+      else body.scrollTop = to;
     }catch(e){}
   }
-  setTimeout(doScroll, 40);
-  setTimeout(doScroll, 180);
+  // After the expand has rendered; a second, later pass catches a layout that settles late (fonts, images).
+  setTimeout(function(){ doScroll(true); }, 40);
+  setTimeout(function(){ doScroll(true); }, 450);
 }
 
 window.addEventListener('resize', function(){
@@ -45737,7 +45730,7 @@ function rBand() {
     var inv = document.createElement('div'); inv.className = 'oot-first'; inv.id = 'oot-mates-invite';
     inv.innerHTML = '<div style="display:flex;align-items:flex-start;gap:8px"><b style="flex:1">Invite your first bandmate</b><button type="button" class="oot-invite-dismiss" aria-label="Dismiss: invite later from Mates ⋮">Dismiss</button></div>' +
       '<div style="margin-top:4px">It\'s just you so far. Bandmates join with their own account and see the schedule, setlists and chat.</div>' +
-      '<span class="onb-muted" style="display:block;margin-top:4px">To save a venue, sound tech or promoter\'s details without them joining, open <b>Contacts</b> below and tap <b>+ Add Contact</b>. Later, invite from <b>Mates ⋮ → Invite a musician</b>.</span>' +
+      '<span class="onb-muted" style="display:block;margin-top:4px">To save a venue, sound tech or promoter\'s details without them joining, open <b>Contacts</b> below and tap <b>+ Add contact</b>. Later, invite from <b>Mates ⋮ → Invite a musician</b>.</span>' +
       '<button type="button" class="onb-primary oot-invite-btn">Invite a musician</button>';
     inv.querySelector('.oot-invite-btn').onclick = function(){ _ootOpenInviteSheet(); };
     inv.querySelector('.oot-invite-dismiss').onclick = function(){ try { localStorage.setItem('oot_invite_panel_dismissed:' + _ootBandIdNow(), '1'); } catch(e){} rBand(); toast('Invite anyone later from Mates ⋮ → Invite a musician.', {tone:'info', duration:4500}); };

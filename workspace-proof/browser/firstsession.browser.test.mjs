@@ -88,7 +88,7 @@ test('FS1 a first-time bandleader finds every first action on screen: logo, invi
     assert.equal(await rich.page.getAttribute('#oot-band-bar .bb-mark', 'aria-label'), 'Add band logo', 'the initials are the logo button');
     await snap(rich.page, `home-${theme}`);
     await J.openTab(rich.page, 'band', '#oot-mates-invite');
-    assert.match(await rich.page.innerText('#oot-mates-invite'), /Invite your first bandmate.*It's just you so far\. Bandmates join with their own account .*Add Contact.*Mates ⋮ → Invite a musician.*Invite a musician/s);
+    assert.match(await rich.page.innerText('#oot-mates-invite'), /Invite your first bandmate.*It's just you so far\. Bandmates join with their own account .*Add contact.*Mates ⋮ → Invite a musician.*Invite a musician/s);
     assert.ok(await inView(rich.page, '#oot-mates-invite .oot-invite-btn'), theme + ': Invite a musician visible on Mates');
     assert.ok(await contrast(rich.page, '#oot-mates-invite') >= 4.5, theme + ': Mates card readable ' + await contrast(rich.page, '#oot-mates-invite'));
     await snap(rich.page, `mates-${theme}`);
@@ -142,7 +142,7 @@ test('FS1 a first-time bandleader finds every first action on screen: logo, invi
   await rich.page.waitForSelector('#contacts-list [data-contacts-state="empty"]', { state: 'visible' });
   assert.match(await rich.page.innerText('#contacts-list'), /Contacts don't join the band; to add a bandmate, use Mates ⋮ → Invite a musician/);
   await rich.page.locator('#contacts-add-btn button').scrollIntoViewIfNeeded();
-  assert.ok(await inView(rich.page, '#contacts-add-btn button'), '+ Add Contact visible once Contacts is open');
+  assert.ok(await inView(rich.page, '#contacts-add-btn button'), '+ Add contact visible once Contacts is open');
   await rich.page.click('#contacts-add-btn button');
   await rich.page.waitForSelector('#contact-modal.on #ct-name');
   await rich.page.click('#contact-modal [onclick="clM(\'contact-modal\')"]');

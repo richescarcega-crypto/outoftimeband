@@ -300,3 +300,137 @@ test('CT4 the same in light mode', { timeout: 200000 }, async () => {
   await ct3(s.page, null, 'after-light-ct3');
   await s.ctx.close();
 });
+
+// CT5 CONTACTS-NESTED-SCROLL (bandleader's Galaxy, Chrome, 412 px wide, Dec 10): with Contacts open he tapped a contact
+// near the bottom; its details opened below the fold, and swiping on the card did nothing; only a swipe on the
+// "Contact list" pill moved the screen. The list was its own max-height box (overscroll-behavior: contain) inside the
+// Mates body. From sign-up:
+//   - the leader (412 × 915) adds 12 contacts through + Add contact, the last with a role, phone, email, Prefers a text
+//     and a two-line note: 12 is about what it takes for the list to run past a 412 × 915 screen;
+//   - a bandmate who joined from the invitation link opens the same list on her own 360 × 780 phone;
+//   - on each phone: no element between a card and #band-body has a scroll range of its own; a touch swipe that starts on
+//     a card scrolls #band-body; they swipe to the end, tap the last contact, and without any more scrolling its ⋮ and
+//     its note are whole below the Contact list pill (which stays at the top) and above + Add contact; a swipe that starts on the
+//     open card's details scrolls the tab back; the call / text / email links and the ⋮ menu still work.
+// Shortcuts a customer can't take: accounts are made in the emulator with the test build's `?accounts=1`; the phones
+// are Playwright's emulated touch phones; the swipes are touches sent straight to Chrome
+// (CDP Input.dispatchTouchEvent: touchStart on a card, twelve touchMoves, touchEnd); positions, scrollTop and computed overflow are read from
+// the page (boundingBox, evaluate on an element). Nothing is seeded and no app function is called through page.evaluate.
+const CREW = ['Ada Amps', 'Ben Booker', 'Cy Cables', 'Dee Drums Tech', 'Eli Engineer', 'Fay Flyers', 'Gus Gaffer',
+  'Hal Hall Manager', 'Ivy Ink Printer', 'Jo Joiner', 'Kit Keys Rental'].map((n) => n + ' (fictional)');
+const LAST = 'Zoe Zenith Promoter (fictional)';
+const NOTE = 'Books the Saturday late slot.\nLoad in through the alley door, ask for Mo.';
+const bandBody = (page) => page.locator('#band-body');
+const scrollTopOf = (page) => bandBody(page).evaluate((el) => el.scrollTop);
+async function settled(page) {
+  let last = -1, same = 0;
+  for (let i = 0; i < 40 && same < 3; i++) { const t = await scrollTopOf(page); same = Math.abs(t - last) < 0.5 ? same + 1 : 0; last = t; await page.waitForTimeout(120); }
+  return last;
+}
+async function swipe(page, cdp, box, dy) {
+  // dy < 0: the thumb moves up and the content scrolls down. The swipe starts at the middle of the given box.
+  const x = Math.round(box.x + box.width / 2), y = Math.round(box.y + box.height / 2), steps = 12;
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+  for (let i = 1; i <= steps; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: Math.round(y + dy * i / steps) }] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  return settled(page);
+}
+// The part of the list a person can actually see: below the sticky pill, above the sticky + Add contact bar.
+async function visibleBand(page) {
+  const b = await bandBody(page).boundingBox(), pill = await page.locator('#contacts-pill').boundingBox(), add = await page.locator('#contacts-add-btn').boundingBox();
+  return { top: Math.max(b.y, pill.y + pill.height), bottom: Math.min(b.y + b.height, add.y) };
+}
+const inside = (box, v) => !!box && box.y >= v.top - 0.5 && box.y + box.height <= v.bottom + 0.5;
+async function addContact(page, c) {
+  await page.locator('#contacts-add-btn button').click();
+  await page.waitForSelector('#contact-modal.on #ct-name');
+  await page.fill('#ct-name', c.name);
+  if (c.role) await sheet(page).getByRole('button', { name: c.role, exact: true }).click();
+  await page.fill('#ct-ph', c.ph);
+  if (c.em) await page.fill('#ct-em', c.em);
+  if (c.pref) await page.selectOption('#ct-pref', c.pref);
+  if (c.note) await page.fill('#ct-note', c.note);
+  await page.click('#contact-save-btn');
+  await row(page, c.name).waitFor();
+}
+async function ct5(s, label) {
+  const page = s.page, cdp = await s.ctx.newCDPSession(page);
+  await openContacts(page);
+  await row(page, LAST).waitFor({ timeout: 15000 });
+  await settled(page);
+  const first = page.locator('#contacts-list [data-contact-id]').first();
+  // One scroller: nothing between a card and #band-body scrolls on its own.
+  const nested = await first.evaluate((card) => {
+    const out = [], stop = document.getElementById('band-body');
+    for (let el = card.parentElement; el && el !== stop; el = el.parentElement) {
+      const oy = getComputedStyle(el).overflowY;
+      if ((oy === 'auto' || oy === 'scroll') && el.scrollHeight > el.clientHeight + 1) out.push(el.id || el.className);
+    }
+    return { out, reached: !!stop && stop.contains(card) };
+  });
+  assert.ok(nested.reached, 'the cards are inside #band-body');
+  assert.deepEqual(nested.out, [], label + ': no box between a card and #band-body scrolls on its own');
+  assert.equal(await page.locator('#contacts-list').evaluate((el) => getComputedStyle(el).maxHeight), 'none', label + ': the list has no height cap');
+  const lastRow = row(page, LAST);
+  let v = await visibleBand(page);
+  assert.ok((await lastRow.boundingBox()).y > v.bottom, label + ': the list runs past the screen (the last contact starts below the fold)');
+  // A swipe that starts on a card's body scrolls the tab.
+  const t0 = await scrollTopOf(page);
+  const t1 = await swipe(page, cdp, await first.locator('.ct-id').boundingBox(), -250);
+  assert.ok(t1 > t0 + 50, label + ': a swipe starting on a card scrolls #band-body (' + t0 + ' → ' + t1 + ')');
+  // Keep swiping on cards to the end of the list, as a person would.
+  for (let i = 0; i < 12; i++) {
+    v = await visibleBand(page);
+    const lb = await lastRow.boundingBox();
+    if (lb.y + lb.height <= v.bottom) break;
+    const cards = page.locator('#contacts-list [data-contact-id] .ct-id');
+    let target = null;
+    for (let k = 0; k < await cards.count(); k++) { const bb = await cards.nth(k).boundingBox(); if (bb && bb.y > v.top + 10 && bb.y + bb.height < v.bottom - 10) { target = bb; break; } }
+    assert.ok(target, label + ': a card on screen to swipe on');
+    await swipe(page, cdp, target, -250);
+  }
+  v = await visibleBand(page);
+  assert.ok(inside(await lastRow.locator('[data-cid2]').boundingBox(), v), label + ': the last contact\'s row is on screen');
+  const pillNow = await page.locator('#contacts-pill').boundingBox(), bodyNow = await bandBody(page).boundingBox();
+  assert.ok(Math.abs(pillNow.y - bodyNow.y) < 2, label + ': the Contact list pill stays at the top of the tab body while the list scrolls under it');
+  // Tap it: its details open and come into view by themselves.
+  const before = await scrollTopOf(page);
+  await lastRow.locator('.ct-id').tap();
+  await lastRow.locator('.ct-note-line').waitFor();
+  const after = await settled(page);
+  v = await visibleBand(page);
+  const kebab = await lastRow.locator('.oot-pop-kebab').boundingBox(), note = await lastRow.locator('.ct-note-line').boundingBox();
+  assert.ok(after > before, label + ': opening the last contact scrolled the tab to show it (' + before + ' → ' + after + ')');
+  assert.ok(inside(kebab, v), label + ': the ⋮ is whole on screen ' + JSON.stringify({ kebab, v }));
+  assert.ok(inside(note, v), label + ': the note is whole on screen ' + JSON.stringify({ note, v }));
+  assert.match(await lastRow.innerText(), /Prefers: a text/);
+  await page.waitForTimeout(300);
+  await shot(page, 'after-dark-ct5-' + label + '-last-open');
+  // A swipe that starts on the open card's details scrolls the tab back.
+  const t2 = await swipe(page, cdp, note, 250);
+  assert.ok(t2 < after - 50, label + ': a swipe starting on the open details scrolls #band-body (' + after + ' → ' + t2 + ')');
+  // Call / text / email and the ⋮ still work.
+  assert.deepEqual(await lastRow.locator('.ct-acts a').evaluateAll((as) => as.map((a) => a.getAttribute('href'))), ['sms:5550199', 'tel:5550199', 'mailto:zoe@example.test']);
+  await lastRow.locator('.oot-pop-kebab').tap();
+  await page.waitForSelector('.cal-ev-menu .oot-contact-edit', { state: 'visible' });
+  await page.locator('.cal-ev-menu .oot-contact-edit').tap();
+  await page.waitForSelector('#contact-modal.on #ct-name');
+  assert.equal(await page.inputValue('#ct-name'), LAST);
+}
+
+test('CT5 a long contact list scrolls with the tab: swipe on a card, open the last contact and see all of it (412 and 360 wide)', { timeout: 400000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const GALAXY = { viewport: { width: 412, height: 915 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+  const SMALL = { viewport: { width: 360, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+  const rich = await J.phone('CT5-rich', [], null, GALAXY), dana = await J.phone('CT5-dana', [], null, SMALL);
+  await J.startBand(rich, 'Rich', 'rich.ct5@example.test', BAND);
+  await J.join(dana, await J.inviteLink(rich.page), 'Dana', 'dana.ct5@example.test', BAND);
+  await openContacts(rich.page);
+  for (const [i, name] of CREW.entries()) await addContact(rich.page, { name, ph: '555-01' + String(10 + i) });
+  await addContact(rich.page, { name: LAST, role: 'Promoter', ph: '555-0199', em: 'zoe@example.test', pref: 'text', note: NOTE });
+  // Leave Mates and come back, as he would the next time (leaving closes the list).
+  await J.openTab(rich.page, 'home', '#home-menu-btn');
+  await ct5(rich, '412');
+  await ct5(dana, '360');
+  for (const s of [rich, dana]) await s.ctx.close();
+});
