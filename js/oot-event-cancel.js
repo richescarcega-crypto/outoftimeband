@@ -170,7 +170,7 @@
     ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">Cancel rehearsal</div>' + g('_ootCloseBtn')('inv-close rc-close') + '</div>' +
       '<div class="gc-gig"><b>' + esc(ev.title || 'Rehearsal') + '</b> · ' + esc(when) + (ev.note ? ' · ' + esc(ev.note) : '') + '<br><span class="onb-muted">' + esc(g('_ootBandName')()) + '</span></div>' +
       '<div class="onb-muted">It stays on the calendar marked <b>Canceled</b>. The people below get a notice in the app and a phone alert where they have them turned on.</div>' +
-      '<label class="onb-label">REASON (optional)<input class="onb-input rc-note" maxlength="300" placeholder="e.g. Drummer is sick"></label>' +
+      '<label class="onb-label">Reason (optional)<input class="onb-input rc-note" maxlength="300" placeholder="e.g. Drummer is sick"></label>' +
       '<div class="rc-who-box"></div>' +
       '<div class="onb-error rc-err" style="display:none"></div>' +
       '<button type="button" class="onb-primary oot-danger-btn rc-save"></button></div>';

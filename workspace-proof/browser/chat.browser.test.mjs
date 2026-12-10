@@ -204,7 +204,7 @@ test('CH2 share to a member: recipients are the band roster; only the two partic
   await a1.page.waitForFunction(() => String(ME) === 'a1', null, { timeout: 15000 });
   await openSetlistShare(a1.page);
   await pickShareRow(a1.page, 'Send to a member');
-  await a1.page.waitForFunction(() => /SEND TO/.test(document.getElementById('share-chooser-overlay').innerText), null, { timeout: 5000 });
+  await a1.page.waitForFunction(() => /Send to/.test(document.getElementById('share-chooser-overlay').innerText), null, { timeout: 5000 });
   const recipients = await a1.page.$$eval('#share-chooser-overlay button', (bs) => bs.map((b) => b.innerText.replace(/\s+/g, ' ').trim()).filter((t) => t.length > 2));
   const names = recipients.map((r) => (r.match(/(Blake Alpha|Casey Alpha|Dana Both|Avery Alpha|[A-Z][a-z]+ [A-Z][a-z]+)/) || [])[1]).filter(Boolean);
   assert.deepEqual(names.sort(), ['Blake Alpha', 'Casey Alpha', 'Dana Both'], 'recipients: ' + JSON.stringify(recipients));

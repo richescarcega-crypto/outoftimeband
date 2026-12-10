@@ -18174,7 +18174,7 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
   <div class="mo">
     <div class="moh"><span class="mot" id="emtit">Add event</span><button style="background:none;border:none;color:#8aa8d6;font-size:18px;cursor:pointer;padding:2px 6px;line-height:1;" onclick="clM('evm')">&#10005;</button></div>
     <div id="eex"></div><div class="mdi"></div>
-    <div style="font-size:10px;color:#aaa;letter-spacing:2px;font-family:Russo One,sans-serif;margin-bottom:8px;">ADD NEW EVENT</div>
+    <div style="font-size:10px;color:#aaa;letter-spacing:2px;font-family:Russo One,sans-serif;margin-bottom:8px;">Add new event</div>
     <div class="etr">
       <button class="etb" id="et-gig" onclick="sET('gig')">Gig</button>
       <button class="etb" id="et-rehearsal" onclick="sET('rehearsal')">Rehearsal</button>
@@ -18220,7 +18220,7 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
     </div>
     <div id="si-body"></div>
     <div class="mdi"></div>
-    <div id="si-edit-label" style="font-family:Russo One,sans-serif;font-size:9px;letter-spacing:2px;color:#4a6a9a;margin-bottom:10px;">EDIT DETAILS</div>
+    <div id="si-edit-label" style="font-family:Russo One,sans-serif;font-size:9px;letter-spacing:2px;color:#4a6a9a;margin-bottom:10px;">Edit details</div>
     <div style="padding:10px 0;border-bottom:1px solid #0d1f3a;">
       <div class="si-flabel" style="color:#aaa;font-size:13px;margin-bottom:6px;">Title</div>
       <input id="si-title-edit" class="mi" style="width:100%;margin:0;font-size:13px;" placeholder="Song title" autocapitalize="words" oninput="_ootTitleCaseLater(this)" onblur="_ootSuggestTitleCommit(this)">
@@ -18230,7 +18230,7 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
       <input id="si-artist-edit" class="mi" style="width:100%;margin:0;font-size:13px;" placeholder="Artist name" autocapitalize="words" oninput="_ootTitleCaseLater(this)" onblur="_ootSuggestTitleCommit(this)">
     </div>
     <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #0d1f3a;">
-      <span class="si-flabel" style="color:#aaa;font-size:13px;">Keyboards / Keys</span>
+      <span class="si-flabel" style="color:#aaa;font-size:13px;">Keyboards / keys</span>
       <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
         <span style="font-size:12px;color:#4a6a9a;" id="si-keys-lbl">No</span>
         <div id="si-keys-toggle" onclick="toggleSongKeys()" style="width:36px;height:20px;border-radius:10px;background:#1a3a8a;position:relative;cursor:pointer;transition:background .2s;">
@@ -18247,7 +18247,7 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
       <input id="si-bpm" class="mi" style="width:80px;margin:0;padding:6px 8px;text-align:center;" placeholder="e.g. 120" type="number">
     </div>
     <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #0d1f3a;">
-      <span class="si-flabel" style="color:#aaa;font-size:13px;">Lead Vocal</span>
+      <span class="si-flabel" style="color:#aaa;font-size:13px;">Lead vocal</span>
       <select id="si-vocal" style="background:#060e1c;border:1px solid #1a3a8a;border-radius:6px;padding:6px 8px;color:#e8f0ff;font-family:Exo 2,sans-serif;font-size:12px;">
         <option value="">-- Select --</option>
         <option value="All">All</option>
@@ -18258,7 +18258,7 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
       <input id="si-dur" class="mi" style="width:80px;margin:0;padding:6px 8px;text-align:center;" placeholder="3:30" oninput="fmtDuration(this)" maxlength="5">
     </div>
     <div style="padding:10px 0;border-bottom:1px solid #0d1f3a;">
-      <div class="si-flabel" style="color:#aaa;font-size:13px;margin-bottom:6px;">YouTube Link</div>
+      <div class="si-flabel" style="color:#aaa;font-size:13px;margin-bottom:6px;">YouTube link</div>
       <input id="si-yt" class="mi" style="width:100%;margin:0;font-size:11px;" placeholder="Paste YouTube URL here" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false">
       <button onclick="clearYTLink()" class="si-clear-link" style="background:none;border:none;color:#ff9aa5;font-size:12px;font-weight:600;cursor:pointer;margin-top:6px;padding:6px 0;font-family:Russo One,sans-serif;">&#10005; Clear saved link</button>
     </div>
@@ -23949,8 +23949,8 @@ function _ootGigEditReview(ev, beforeDet, dateStr, name, det, commit){
     '<div class="er-lines">' + ch.map(function(c){ return '<div class="gc-line">' + _ootE(GCm.line(c)) + '</div>'; }).join('') + '</div>' +
     '<label class="med-check er-tell-wrap"><input type="checkbox" class="er-tell" checked> <b>Tell the band</b> — a notice in the app they confirm with Got it, and a line in band chat</label>' +
     '<div class="er-who">' + (roster.length ? roster.map(function(m){ return '<label class="med-check gc-who"><input type="checkbox" class="er-r" value="' + _ootE(m.id) + '"' + (defaults.indexOf(String(m.id)) >= 0 ? ' checked' : '') + '> ' + _ootE(m.name) + (m.role === 'guest' ? ' <span class="onb-muted">(guest)</span>' : '') + '</label>'; }).join('') : '<div class="onb-muted">No bandmates yet.</div>') + '</div>' +
-    '<label class="onb-label">NOTE FOR THE BAND (optional)<textarea class="onb-input er-note" rows="2" maxlength="280" placeholder="e.g. The venue moved us to Sunday"></textarea></label>' +
-    '<div class="er-attn"><div class="onb-label">ALSO NEEDS ATTENTION</div><div class="er-attn-list onb-muted">Checking the flyer…</div></div>' +
+    '<label class="onb-label">Note for the band (optional)<textarea class="onb-input er-note" rows="2" maxlength="280" placeholder="e.g. The venue moved us to Sunday"></textarea></label>' +
+    '<div class="er-attn"><div class="onb-label">Also needs attention</div><div class="er-attn-list onb-muted">Checking the flyer…</div></div>' +
     '<button type="button" class="onb-primary er-save"></button>' +
     '<button type="button" class="onb-secondary er-quiet">Save without telling anyone</button></div>';
   var q = function(x){ return ov.querySelector(x); };
@@ -30169,9 +30169,9 @@ function _ootOnbAuth(mode, then){
   var inv = OOT_ONB.invite;
   var card = _ootOnbScreen(create ? 'create-account' : 'sign-in', create ? 'Create your account' : 'Sign in',
     (inv && OOT_ONB.join ? '<p class="onb-muted">To join <b>' + _ootOnbEsc(inv.bandName) + '</b>.</p>' : '') +
-    (create ? '<label class="onb-label">YOUR NAME<input class="onb-input onb-name" autocomplete="name" placeholder="How bandmates will see you"></label>' : '') +
-    '<label class="onb-label">EMAIL<input class="onb-input onb-email" type="email" autocomplete="email" inputmode="email"></label>' +
-    '<label class="onb-label">PASSWORD<input class="onb-input onb-password" type="password" autocomplete="' + (create ? 'new-password' : 'current-password') + '" placeholder="' + (create ? 'At least 6 characters' : '') + '"></label>' +
+    (create ? '<label class="onb-label">Your name<input class="onb-input onb-name" autocomplete="name" placeholder="How bandmates will see you"></label>' : '') +
+    '<label class="onb-label">Email<input class="onb-input onb-email" type="email" autocomplete="email" inputmode="email"></label>' +
+    '<label class="onb-label">Password<input class="onb-input onb-password" type="password" autocomplete="' + (create ? 'new-password' : 'current-password') + '" placeholder="' + (create ? 'At least 6 characters' : '') + '"></label>' +
     '<div class="onb-error" style="display:none"></div>' +
     '<button class="onb-primary onb-submit" type="button">' + (create ? 'Create account' : 'Sign in') + '</button>' +
     '<button class="onb-link onb-switch" type="button">' + (create ? 'I already have an account' : 'New here? Create an account') + '</button>' +
@@ -30213,8 +30213,8 @@ function _ootOnbCreate(){
   var u = OOT_ONB.user;
   var card = _ootOnbScreen('create-band', 'Create my band',
     // CREATE-KEEP: after "Starting a band is by invitation for now" → approval → Back, the name typed is still here.
-    '<label class="onb-label">BAND NAME<input class="onb-input onb-band-name" maxlength="60" placeholder="e.g. The Night Owls" value="' + _ootOnbEsc(OOT_ONB.draftBandName || '') + '"></label>' +
-    '<label class="onb-label">YOUR NAME IN THE BAND<input class="onb-input onb-my-name" maxlength="60" value="' + _ootOnbEsc(u.displayName || '') + '"></label>' +
+    '<label class="onb-label">Band name<input class="onb-input onb-band-name" maxlength="60" placeholder="e.g. The Night Owls" value="' + _ootOnbEsc(OOT_ONB.draftBandName || '') + '"></label>' +
+    '<label class="onb-label">Your name in the band<input class="onb-input onb-my-name" maxlength="60" value="' + _ootOnbEsc(u.displayName || '') + '"></label>' +
     '<div class="onb-error" style="display:none"></div>' +
     '<button class="onb-primary onb-create-band" type="button">Create my band</button>' +
     _ootOnbHelp('What happens when I create a band?', 'You become the band\'s <b>owner</b>. The band starts empty — its own calendar, songs, setlists, chat and pay — and only people you invite can see it. Next, invite your bandmates from <b>Mates → ⋮ → Invite a musician</b>.') +
@@ -30298,7 +30298,7 @@ function _ootOnbJoinConfirm(){
   var inv = OOT_ONB.invite, u = OOT_ONB.user, j = OOT_ONB.join;
   var card = _ootOnbScreen('join', 'Join ' + inv.bandName + '?',
     '<p class="onb-muted">Invited by <b>' + _ootOnbEsc(inv.invitedByName || 'the bandleader') + '</b>. You\'re signed in as ' + _ootOnbEsc(u.email || '') + '.</p>' +
-    '<label class="onb-label">YOUR NAME IN THE BAND<input class="onb-input onb-my-name" maxlength="60" value="' + _ootOnbEsc(u.displayName || '') + '"></label>' +
+    '<label class="onb-label">Your name in the band<input class="onb-input onb-my-name" maxlength="60" value="' + _ootOnbEsc(u.displayName || '') + '"></label>' +
     '<div class="onb-error" style="display:none"></div>' +
     '<button class="onb-primary onb-join" type="button">Join band</button>' +
     '<button class="onb-link onb-signout" type="button">Not you? Sign out</button>');
@@ -30421,10 +30421,10 @@ function _ootOpenInviteSheet(tries){
       var now = Date.now();
       ov.innerHTML = '<div class="onb-card inv-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">Invite a musician</div>' + _ootCloseBtn('inv-close') + '</div>' +
         '<p class="onb-muted">Send a link by text or email. Whoever opens it can sign in and join <b>' + _ootOnbEsc(_ootBandName()) + '</b> as a musician.</p>' +
-        (created ? '<label class="onb-label">INVITATION LINK<input class="onb-input inv-link" readonly value="' + _ootOnbEsc(created.link) + '"></label>' +
+        (created ? '<label class="onb-label">Invitation link<input class="onb-input inv-link" readonly value="' + _ootOnbEsc(created.link) + '"></label>' +
           '<div style="display:flex;gap:8px;margin-top:12px;"><button type="button" class="onb-primary inv-copy" style="flex:1;margin-top:0">Copy link</button>' + (navigator.share ? '<button type="button" class="onb-secondary inv-share" style="flex:1;margin-top:0">Share…</button>' : '') + '</div>' +
           '<div class="onb-muted" style="margin-top:6px">Works until ' + _ootOnbEsc(new Date(created.expiresAt).toLocaleDateString()) + '. Anyone with this link can join, so send it only to your bandmate.</div>'
-          : '<label class="onb-label">WHO IS IT FOR? (optional)<input class="onb-input inv-for" maxlength="60" placeholder="e.g. Dana (drums)"></label><button type="button" class="onb-primary inv-create">Create invitation link</button>') +
+          : '<label class="onb-label">Who is it for? (optional)<input class="onb-input inv-for" maxlength="60" placeholder="e.g. Dana (drums)"></label><button type="button" class="onb-primary inv-create">Create invitation link</button>') +
         '<div class="onb-brand" style="margin-top:14px">Invitations</div>' +
         (list.length ? list.map(function(i){
           var state = window.OOT_BAND_SETUP.inviteState(i, now), status = window.OOT_BAND_SETUP.invitationStatus(i, now);
@@ -30492,7 +30492,7 @@ function _ootOpenR968Links(focusN){
           if(x.state === 'not-invited') act = '<button type="button" class="onb-primary r968-invite">Invite ' + _ootE(x.name.split(' ')[0]) + '</button>';
           if(x.state === 'invited') act = '<button type="button" class="onb-secondary r968-copy">Copy their link</button>';
           if(x.state === 'claimed') act = '<div style="display:flex;gap:8px"><button type="button" class="onb-primary r968-confirm" style="flex:1">Yes, that\'s ' + _ootE(x.name.split(' ')[0]) + '</button><button type="button" class="onb-secondary r968-reject" style="flex:1;margin-top:0">Not them</button></div>';
-          var link = created[x.r968Id] ? '<label class="onb-label">INVITATION FOR ' + _ootE(x.name.toUpperCase()) + '<input class="onb-input r968-link" readonly value="' + _ootE(created[x.r968Id]) + '"></label>' +
+          var link = created[x.r968Id] ? '<label class="onb-label">Invitation for ' + _ootE(x.name) + '<input class="onb-input r968-link" readonly value="' + _ootE(created[x.r968Id]) + '"></label>' +
             // R968-SHARE: text it from here, as Invite a musician offers (the row could only copy).
             (navigator.share ? '<button type="button" class="onb-secondary r968-share">Share…</button>' : '') : '';
           if(x.state === 'invited' || x.state === 'not-invited' || created[x.r968Id]) link += '<div class="onb-muted r968-history">When ' + _ootE(x.name.split(' ')[0]) + ' joins and you confirm it\'s them, ' + _ootE(x.name.split(' ')[0]) + '\'s band history from the original app moves to their account at the band\'s next copy.</div>';
@@ -31139,18 +31139,18 @@ function _ootRenderSuggestions(){
     (canVote && !_ootSugg.form ? '<button type="button" class="sg-new">＋ New suggestion</button>' : '') + _ootCloseBtn('sg-close') + '</div>' +
     (!_ootSugg.form ? '<div class="fly-seg sg-tabs" role="tablist"><button type="button" data-v="pending" aria-pressed="' + (_ootSugg.view !== 'history') + '">Pending (' + pendingRows.length + ')</button><button type="button" data-v="history" aria-pressed="' + (_ootSugg.view === 'history') + '">History (' + histRows.length + ')</button></div>' : '') +
     (canVote ? (_ootSugg.form ? '<div class="sg-form">' +
-        '<label class="onb-label sg-find-label" for="sg-find-q">SEARCH YOUTUBE OR PASTE A LINK</label>' +
+        '<label class="onb-label sg-find-label" for="sg-find-q">Search YouTube or paste a link</label>' +
         '<div class="sg-find-row"><input id="sg-find-q" class="onb-input sg-find" maxlength="500" inputmode="search" enterkeyhint="search" placeholder="e.g. Now The Plimsouls"><button type="button" class="onb-secondary sg-find-go">' + (d.busy ? '…' : 'Find') + '</button></div>' +
         (d.msg ? '<div class="sg-msg" role="status">' + _ootE(d.msg) + '</div>' : '') +
         (d.results && !d.pick ? '<div class="sg-results">' + d.results.map(function(r, i){ return '<div class="af-rrow"><button type="button" class="sg-result" data-i="' + i + '"><img alt="" src="' + _ootE(r.thumb) + '"><span><b>' + _ootE(r.title) + '</b><span>' + _ootE(r.channel) + (r.runtime ? ' <span class="af-rlen">' + _ootE(r.runtime) + '</span>' : '') + '</span></span></button><button type="button" class="af-rlisten sg-rlisten" data-i="' + i + '" aria-label="Listen on YouTube: ' + _ootE(r.title) + '">▶</button></div>'; }).join('') + '</div>' : '') +
         (d.pick ? '<div class="sg-preview"><img alt="" src="' + _ootE(d.pick.thumb) + '"><span><b>' + _ootE(d.pick.title || 'YouTube video') + '</b><span>' + _ootE(d.pick.channel || d.pick.url) + '</span></span><button type="button" class="sg-unpick">Change</button></div><div class="lk-host sg-lk"></div>' : '') +
         (dup ? '<div class="sg-dup">Already suggested by ' + _ootE(dup.byName || 'a bandmate') + (dup.status === 'accepted' ? ' — it\'s in Songs' : '') + '. <button type="button" class="sg-dup-view">View suggestion and vote</button></div>' : '') +
-        '<label class="onb-label">SONG<input class="onb-input sg-title" maxlength="120" placeholder="Title"></label>' +
-        '<label class="onb-label">ARTIST<input class="onb-input sg-artist" maxlength="120" placeholder="' + _ootE(d.artistHint || 'Who recorded it?') + '"></label>' +
-        '<label class="onb-label">VERSION (optional)<input class="onb-input sg-version" maxlength="80" placeholder="e.g. Live, Acoustic, Radio Edit"></label>' +
-        '<div class="sg-trio"><label class="onb-label">LENGTH FOR SETLISTS<input class="onb-input sg-dur" maxlength="6" inputmode="numeric" placeholder="m:ss"></label><label class="onb-label">BPM<input class="onb-input sg-bpm" maxlength="3" inputmode="numeric" placeholder="—"></label></div>' +
-        '<label class="onb-label">LYRICS PAGE (optional)<input class="onb-input sg-lyrics" maxlength="500" inputmode="url" placeholder="https://…"></label>' +
-        '<label class="onb-label">WHY THIS SONG? (optional)<input class="onb-input sg-note" maxlength="300" placeholder="e.g. Listen to the ending at 3:12"></label>' +
+        '<label class="onb-label">Song<input class="onb-input sg-title" maxlength="120" placeholder="Title"></label>' +
+        '<label class="onb-label">Artist<input class="onb-input sg-artist" maxlength="120" placeholder="' + _ootE(d.artistHint || 'Who recorded it?') + '"></label>' +
+        '<label class="onb-label">Version (optional)<input class="onb-input sg-version" maxlength="80" placeholder="e.g. Live, Acoustic, Radio Edit"></label>' +
+        '<div class="sg-trio"><label class="onb-label">Length for setlists<input class="onb-input sg-dur" maxlength="6" inputmode="numeric" placeholder="m:ss"></label><label class="onb-label">BPM<input class="onb-input sg-bpm" maxlength="3" inputmode="numeric" placeholder="—"></label></div>' +
+        '<label class="onb-label">Lyrics page (optional)<input class="onb-input sg-lyrics" maxlength="500" inputmode="url" placeholder="https://…"></label>' +
+        '<label class="onb-label">Why this song? (optional)<input class="onb-input sg-note" maxlength="300" placeholder="e.g. Listen to the ending at 3:12"></label>' +
         '<div style="display:flex;gap:8px"><button type="button" class="onb-primary sg-save" style="flex:1"' + (dup ? ' disabled' : '') + '>' + (dup ? 'Already suggested' : 'Suggest song') + '</button><button type="button" class="onb-secondary sg-cancel" style="flex:1;margin-top:0">Cancel</button></div></div>'
       : '') : '') +
     (_ootSugg.form ? '' : rows.length ? rows.map(function(x){
@@ -31476,10 +31476,10 @@ function _ootOpenMemberContact(m){
   var self = String(m.id) === String(ME);
   ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px"><div class="onb-brand" style="flex:1;margin:0">' + (self ? 'My phone & email' : _ootE(String(m.name)) + ' · phone & email') + '</div>' + _ootCloseBtn('mc-close') + '</div>' +
     '<div class="onb-muted" style="margin:4px 0 8px">Bandmates in ' + _ootE(_ootBandName()) + ' see these on Mates. Guests and other bands don\'t.</div>' +
-    '<label class="onb-label">PHONE<input class="onb-input mc-ph" type="tel" maxlength="40" value="' + _ootE(OOT_CONTACT_FORMAT.formatPhone(m.ph)) + '"></label>' +
-    '<label class="onb-label">EMAIL<input class="onb-input mc-em" type="email" maxlength="120" value="' + _ootE(OOT_CONTACT_FORMAT.cleanEmail(m.em)) + '"></label>' +
-    '<label class="onb-label">ADDRESS<input class="onb-input mc-addr" maxlength="200" value="' + _ootE(m.addr || '') + '"></label>' +
-    '<label class="onb-label">BIRTHDAY<input class="onb-input mc-bday" maxlength="10" placeholder="MM-DD" value="' + _ootE(m.bday || '') + '"></label>' +
+    '<label class="onb-label">Phone<input class="onb-input mc-ph" type="tel" maxlength="40" value="' + _ootE(OOT_CONTACT_FORMAT.formatPhone(m.ph)) + '"></label>' +
+    '<label class="onb-label">Email<input class="onb-input mc-em" type="email" maxlength="120" value="' + _ootE(OOT_CONTACT_FORMAT.cleanEmail(m.em)) + '"></label>' +
+    '<label class="onb-label">Address<input class="onb-input mc-addr" maxlength="200" value="' + _ootE(m.addr || '') + '"></label>' +
+    '<label class="onb-label">Birthday<input class="onb-input mc-bday" maxlength="10" placeholder="MM-DD" value="' + _ootE(m.bday || '') + '"></label>' +
     _ootBtn('primary', 'Save', 'mc-save') + '</div>';
   ov.style.display = 'flex';
   ov.querySelector('.mc-close').onclick = function(){ ov.remove(); };
@@ -31500,8 +31500,8 @@ function _ootOpenMemberEdit(m){
   var ov = document.getElementById('oot-mbr-edit'); if(!ov){ ov = document.createElement('div'); ov.id = 'oot-mbr-edit'; ov.className = 'oot-sheet-ov'; document.body.appendChild(ov); }
   ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px"><div class="onb-brand" style="flex:1;margin:0">Edit ' + _ootE(String(m.name)) + '</div>' + _ootCloseBtn('inv-close me-close') + '</div>' +
     '<div class="onb-muted" style="margin:4px 0 8px">How ' + _ootE(m.name) + ' appears in ' + _ootE(_ootBandName()) + ' (Mates, chat, votes). Their account and other bands are unchanged.</div>' +
-    '<label class="onb-label">NAME IN THIS BAND<input class="onb-input me-name" maxlength="60" value="' + _ootE(m.name) + '"></label>' +
-    '<label class="onb-label">INSTRUMENT<input class="onb-input me-inst" maxlength="40" placeholder="e.g. Drums" value="' + _ootE(m.inst || '') + '"></label>' +
+    '<label class="onb-label">Name in this band<input class="onb-input me-name" maxlength="60" value="' + _ootE(m.name) + '"></label>' +
+    '<label class="onb-label">Instrument<input class="onb-input me-inst" maxlength="40" placeholder="e.g. Drums" value="' + _ootE(m.inst || '') + '"></label>' +
     '<button type="button" class="oot-save-changes me-save">Save changes</button></div>';
   ov.style.display = 'flex';
   ov.querySelector('.me-close').onclick = function(){ ov.remove(); };
@@ -31649,7 +31649,7 @@ function _ootOpenNoticeSheet(refresh){
   var payRows = ''; try { if(window.OOT_PAY_UI) payRows = window.OOT_PAY_UI.attentionHtml(); } catch(e){}
   ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">Needs my attention</div>' + _ootCloseBtn('inv-close ns-close') + '</div>' + payRows +
     (open.length || payRows ? open.map(function(n){ return row(n, true); }).join('') : '<div class="onb-muted ns-empty">Nothing needs your answer right now.</div>') +
-    (done.length ? '<div class="onb-label">ACKNOWLEDGED</div>' + done.slice(0, 5).map(function(n){ return row(n, false); }).join('') : '') +
+    (done.length ? '<div class="onb-label">Acknowledged</div>' + done.slice(0, 5).map(function(n){ return row(n, false); }).join('') : '') +
     _ootOnbHelp('Read vs. Got it', 'Opening a notice tells the bandleader you\'ve <b>seen</b> it. <b>Got it</b> (on the gig) tells them you\'ve <b>acknowledged</b> the change. If the gig changes again, they\'ll ask again. Phone notifications aren\'t on yet; changes always show here.') + '</div>';
   ov.querySelector('.ns-close').onclick = function(){ ov.remove(); };
   ov.querySelectorAll('.ns-open').forEach(function(b){ b.onclick = function(){ var it = b.closest('.ns-item'); _ootOpenNotice(it.getAttribute('data-band'), it.getAttribute('data-notice')); }; });
@@ -32040,15 +32040,15 @@ function _ootOpenGigChange(ev, opts){
   var st = { ev: ev, cancel: !!opts.cancel, changeId: GC().newId(), expect: det.lastChange ? det.lastChange.id : null, sourceMessageId: opts.sourceMessageId || null };
   var prevRecipients = null, who = null;   // Who needs to know: js/oot-pickers.js
   var ov = document.getElementById('oot-gc'); if(!ov){ ov = document.createElement('div'); ov.id = 'oot-gc'; ov.className = 'oot-sheet-ov'; document.body.appendChild(ov); }
-  var F = [['loadin', 'LOAD-IN · musicians only, never printed'], ['settime', 'SHOW TIME · public, on flyers'], ['venue', 'VENUE · public'], ['street', 'STREET · public'], ['city', 'CITY · public'], ['dayContact', 'DAY-OF CONTACT · the band only']];
+  var F = [['loadin', 'Load-in · musicians only, never printed'], ['settime', 'Show time · public, on flyers'], ['venue', 'Venue · public'], ['street', 'Street · public'], ['city', 'City · public'], ['dayContact', 'Day-of contact · the band only']];
   ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">' + (st.cancel ? 'Cancel gig' : 'Change the gig') + '</div>' + _ootCloseBtn('inv-close gc-close') + '</div>' +
     '<div class="gc-gig"><b>' + _ootE(ev.title || 'Gig') + '</b> · ' + _ootE(_ootNoticeDate(ev.date)) + (det.venue ? ' · ' + _ootE(det.venue) : '') + '<br><span class="onb-muted">' + _ootE(_ootBandName()) + '</span></div>' +
     (st.cancel ? '<div class="onb-muted">The gig stays on the calendar marked <b>Canceled</b>, with its history. It leaves Home\'s next-gig card. The people below get a notice.</div>'
       : F.map(function(f){ return '<label class="onb-label">' + f[1] + '<input class="onb-input gc-f" data-k="' + f[0] + '" value="' + _ootE(next[f[0]]) + '"></label>'; }).join('') +
         '<div class="onb-muted" style="margin-top:8px">The booking contact stays with leaders and is never sent.</div>') +
-    '<label class="onb-label">NOTE (optional)<input class="onb-input gc-note" maxlength="300" placeholder="' + (st.cancel ? 'e.g. Venue closed for repairs' : 'e.g. Use the side entrance') + '" value="' + _ootE(opts.note || '') + '"></label>' +
+    '<label class="onb-label">Note (optional)<input class="onb-input gc-note" maxlength="300" placeholder="' + (st.cancel ? 'e.g. Venue closed for repairs' : 'e.g. Use the side entrance') + '" value="' + _ootE(opts.note || '') + '"></label>' +
     '<div class="gc-who-box"></div>' +
-    '<div class="onb-label">PREVIEW</div><div class="gc-preview"></div><div class="onb-error gc-err" style="display:none"></div>' +
+    '<div class="onb-label">Preview</div><div class="gc-preview"></div><div class="onb-error gc-err" style="display:none"></div>' +
     '<button type="button" class="onb-primary gc-save' + (st.cancel ? ' oot-danger-btn' : '') + '" disabled>' + (st.cancel ? 'Cancel this gig' : 'Save change') + '</button></div>';
   var q = function(s){ return ov.querySelector(s); };
   q('.gc-close').onclick = function(){ ov.remove(); };
@@ -32177,7 +32177,7 @@ function _ootOpenVenueNote(ev){
   var ov = document.getElementById('oot-vnote'); if(!ov){ ov = document.createElement('div'); ov.id = 'oot-vnote'; ov.className = 'oot-sheet-ov'; document.body.appendChild(ov); }
   ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">Note for next time</div>' + _ootCloseBtn('inv-close vn-close') + '</div>' +
     '<div class="vn-dest"><b>Saved to ' + _ootE(det.venue) + '</b> for every future gig there.<br>Visible to ' + _ootE(_ootBandName()) + ' (not guests\' flyers, not printed, not posted).</div>' +
-    '<label class="onb-label">NOTE<textarea class="onb-input vn-text" rows="3" maxlength="300" placeholder="e.g. Load through the alley entrance"></textarea></label>' +
+    '<label class="onb-label">Note<textarea class="onb-input vn-text" rows="3" maxlength="300" placeholder="e.g. Load through the alley entrance"></textarea></label>' +
     '<div class="onb-muted">For something that only matters tonight (e.g. "Call the organizer on arrival"), use this gig\'s Notes instead.</div>' +
     '<button type="button" class="onb-primary vn-save">Save to ' + _ootE(det.venue) + '</button></div>';
   ov.querySelector('.vn-close').onclick = function(){ ov.remove(); };
@@ -32303,13 +32303,13 @@ function _ootRenderShow(){
   var html = '<div class="sv-card"><div class="sv-top"><div><div class="sv-band">' + _ootE(_ootBandName()) + '</div><div class="sv-title">' + _ootE(ev.title || 'Gig') + '</div><div class="sv-date">' + _ootE(_ootNoticeDate(ev.date)) + (ev.date === _ootTodayIso() ? ' · TONIGHT' : '') + ' ' + OOT_EVENT_CANCEL.statusChip(ev.canceled || det.canceled) + '</div></div>' + _ootCloseBtn('inv-close sv-close') + '</div>' +
     (!OOT_EVENT_CANCEL.syncShown({ online: online, syncedAt: synced, pending: _ootSync.pending }) ? '' : '<div class="sv-sync" data-online="' + online + '">' + (online ? 'Up to date · last checked ' + when(synced) : 'Offline — showing what this phone last loaded at ' + when(synced) + '. Changes since then aren\'t shown yet.') + (_ootSync.pending ? '<br>' + _ootSync.pending + ' change' + (_ootSync.pending === 1 ? '' : 's') + ' from you waiting to sync.' : '') + '</div>') +
     ((ev.canceled || det.canceled) ? '<div class="gc-canceled sv-cxnote"><b>CANCELED</b>' + (det.cancelNote ? ' — ' + _ootE(det.cancelNote) : '') + '</div>' : '') +
-    '<div class="sv-grid"><div><span>LOAD-IN</span><b class="sv-loadin' + (det.loadin ? '">' + _ootE(det.loadin) : ' oot-empty">Not set') + '</b></div>' + (det.sc ? '<div><span>SOUND CHECK</span><b class="sv-sc">' + _ootE(det.sc) + '</b></div>' : '') + '<div><span>SHOW</span><b class="sv-settime">' + _ootE(det.settime || 'Time TBD') + '</b></div></div>' +
-    '<div class="sv-sec"><span>WHERE</span>' + ((det.venue || ev.note) ? '<b>' + _ootE(det.venue || ev.note) + '</b>' : '<b class="oot-empty">Not set</b>') + (addr ? '<div>' + _ootE(addr) + '</div>' : '') + ((det.venue || addr) ? '<button type="button" class="gc-btn sv-maps">Directions</button>' : '') + '<div class="sv-vnotes"></div></div>' +
-    (det.dayContact ? '<div class="sv-sec"><span>DAY-OF CONTACT</span><b>' + _ootE(det.dayContact) + '</b></div>' : '') +
-    (mine ? '<div class="gc-mine" data-state="' + GC().state(mine) + '"><div class="gc-kicker">LATEST CHANGE · FROM ' + _ootE(_ootRehName(mine.by).toUpperCase()) + '</div>' + (mine.lines || []).map(function(l){ return '<div class="gc-line">' + _ootE(l) + '</div>'; }).join('') + (mine.note ? '<div class="ns-note">“' + _ootE(mine.note) + '”</div>' : '') +
+    '<div class="sv-grid"><div><span>Load-in</span><b class="sv-loadin' + (det.loadin ? '">' + _ootE(det.loadin) : ' oot-empty">Not set') + '</b></div>' + (det.sc ? '<div><span>Sound check</span><b class="sv-sc">' + _ootE(det.sc) + '</b></div>' : '') + '<div><span>Show</span><b class="sv-settime">' + _ootE(det.settime || 'Time TBD') + '</b></div></div>' +
+    '<div class="sv-sec"><span>Where</span>' + ((det.venue || ev.note) ? '<b>' + _ootE(det.venue || ev.note) + '</b>' : '<b class="oot-empty">Not set</b>') + (addr ? '<div>' + _ootE(addr) + '</div>' : '') + ((det.venue || addr) ? '<button type="button" class="gc-btn sv-maps">Directions</button>' : '') + '<div class="sv-vnotes"></div></div>' +
+    (det.dayContact ? '<div class="sv-sec"><span>Day-of contact</span><b>' + _ootE(det.dayContact) + '</b></div>' : '') +
+    (mine ? '<div class="gc-mine" data-state="' + GC().state(mine) + '"><div class="gc-kicker">Latest change · from ' + _ootE(_ootRehName(mine.by)) + '</div>' + (mine.lines || []).map(function(l){ return '<div class="gc-line">' + _ootE(l) + '</div>'; }).join('') + (mine.note ? '<div class="ns-note">“' + _ootE(mine.note) + '”</div>' : '') +
       (mine.ackAt ? '<div class="gc-acked">✓ You acknowledged this</div>' : '<button type="button" class="onb-primary sv-ack" style="margin-top:8px">Got it</button>') + '</div>' : '') +
-    (det.notes ? '<div class="sv-sec"><span>FOR THIS SHOW</span><div class="sv-note">' + _ootE(det.notes) + '</div></div>' : '') +
-    '<div class="sv-sec"><span>SETLIST</span>' + (sl ? '<b>' + _ootE(sl.name || 'Setlist') + '</b><div class="sv-rev">' + _ootE(slLabel) + '</div><ol class="sv-songs">' + (function(){ var n = 0; return slSongs.map(function(s){ s = Object.assign({}, s); if(!s.divider) s._n = ++n; return s; }); })().map(function(s){
+    (det.notes ? '<div class="sv-sec"><span>For this show</span><div class="sv-note">' + _ootE(det.notes) + '</div></div>' : '') +
+    '<div class="sv-sec"><span>Setlist</span>' + (sl ? '<b>' + _ootE(sl.name || 'Setlist') + '</b><div class="sv-rev">' + _ootE(slLabel) + '</div><ol class="sv-songs">' + (function(){ var n = 0; return slSongs.map(function(s){ s = Object.assign({}, s); if(!s.divider) s._n = ++n; return s; }); })().map(function(s){
       if(s.divider) return '<li class="sv-div">' + _ootE(String(s.t || '').toUpperCase()) + '</li>';
       var lid = s.libId != null ? String(s.libId) : '';
       var sd = lid && songDetails[lid] ? songDetails[lid] : {};
@@ -32449,8 +32449,8 @@ function _ootOpenPublish(s){
     var ov = document.getElementById('oot-pub'); if(!ov){ ov = document.createElement('div'); ov.id = 'oot-pub'; ov.className = 'oot-sheet-ov'; document.body.appendChild(ov); }
     ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">Publish setlist · rev ' + rev + '</div>' + _ootCloseBtn('inv-close pub-close') + '</div>' +
       '<div class="gc-gig"><b>' + _ootE(s.name) + '</b> for ' + _ootE(ev.title || 'the gig') + ' · ' + _ootE(_ootNoticeDate(ev.date)) + '<br><span class="onb-muted">' + _ootE(_ootBandName()) + (last ? ' · replaces rev ' + last.rev : '') + '</span></div>' +
-      '<div class="onb-label">WHAT CHANGED</div><div class="gc-pv pub-summary">' + summary.map(function(l){ return '<div class="ns-line">' + _ootE(l) + '</div>'; }).join('') + '</div>' +
-      '<div class="onb-label">WHO NEEDS TO KNOW</div>' + roster.map(function(m){ return '<label class="med-check gc-who"><input type="checkbox" class="gc-r" value="' + _ootE(m.id) + '"' + (defaults.indexOf(String(m.id)) >= 0 ? ' checked' : '') + '> ' + _ootE(m.name) + '</label>'; }).join('') +
+      '<div class="onb-label">What changed</div><div class="gc-pv pub-summary">' + summary.map(function(l){ return '<div class="ns-line">' + _ootE(l) + '</div>'; }).join('') + '</div>' +
+      '<div class="onb-label">Who needs to know</div>' + roster.map(function(m){ return '<label class="med-check gc-who"><input type="checkbox" class="gc-r" value="' + _ootE(m.id) + '"' + (defaults.indexOf(String(m.id)) >= 0 ? ' checked' : '') + '> ' + _ootE(m.name) + '</label>'; }).join('') +
       '<div class="onb-error pub-err" style="display:none"></div><button type="button" class="onb-primary pub-save">Publish rev ' + rev + '</button>' +
       _ootOnbHelp('Working draft vs. published', 'Edits to a setlist stay a <b>working draft</b>. Musicians\' show view and stage exports use the <b>published</b> version until you publish again. Each published version asks for its own Got it.') + '</div>';
     ov.querySelector('.pub-close').onclick = function(){ ov.remove(); };
@@ -32490,12 +32490,12 @@ function _ootOpenStage(s){
     function draw(){
       var pages = SP().stage(songs(), opts());
       ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">Stage setlist</div>' + _ootCloseBtn('inv-close stg-close') + '</div>' +
-        '<div class="onb-label">VERSION</div><div class="fly-seg">' + (pub ? '<button type="button" class="stg-src" data-v="published" aria-pressed="' + (st.source === 'published') + '">Published rev ' + pub.rev + '</button>' : '') + '<button type="button" class="stg-src" data-v="draft" aria-pressed="' + (st.source === 'draft') + '">Working draft</button></div>' +
-        '<div class="onb-label">LAYOUT</div><div class="fly-seg"><button type="button" class="stg-fmt" data-v="print" aria-pressed="' + (st.format === 'print') + '">Print (Letter)</button><button type="button" class="stg-fmt" data-v="phone" aria-pressed="' + (st.format === 'phone') + '">Phone</button></div>' +
-        '<div class="onb-label">INCLUDE</div>' + [['keys', 'Keys'], ['tempos', 'Tempos'], ['timings', 'Timings'], ['bandNotes', 'Band song notes'], ['myCues', 'My private cues (only on my copy)']].map(function(o){ return '<label class="med-check"><input type="checkbox" class="stg-inc" data-k="' + o[0] + '"' + (st.include[o[0]] ? ' checked' : '') + '> ' + o[1] + '</label>'; }).join('') +
+        '<div class="onb-label">Version</div><div class="fly-seg">' + (pub ? '<button type="button" class="stg-src" data-v="published" aria-pressed="' + (st.source === 'published') + '">Published rev ' + pub.rev + '</button>' : '') + '<button type="button" class="stg-src" data-v="draft" aria-pressed="' + (st.source === 'draft') + '">Working draft</button></div>' +
+        '<div class="onb-label">Layout</div><div class="fly-seg"><button type="button" class="stg-fmt" data-v="print" aria-pressed="' + (st.format === 'print') + '">Print (Letter)</button><button type="button" class="stg-fmt" data-v="phone" aria-pressed="' + (st.format === 'phone') + '">Phone</button></div>' +
+        '<div class="onb-label">Include</div>' + [['keys', 'Keys'], ['tempos', 'Tempos'], ['timings', 'Timings'], ['bandNotes', 'Band song notes'], ['myCues', 'My private cues (only on my copy)']].map(function(o){ return '<label class="med-check"><input type="checkbox" class="stg-inc" data-k="' + o[0] + '"' + (st.include[o[0]] ? ' checked' : '') + '> ' + o[1] + '</label>'; }).join('') +
         (st.include.myCues ? '<div class="fly-private">This copy includes your private cues — don\'t share it with the band.</div>' : '') +
         '<div class="stg-pages">' + pages.map(function(p, i){ return '<canvas class="stg-canvas" data-page="' + i + '"></canvas>'; }).join('') + '</div><div class="onb-muted stg-count">' + pages.length + ' page' + (pages.length === 1 ? '' : 's') + ' · ' + _ootE(pages[0].revLabel) + '</div>' +
-        '<div class="onb-label">DOWNLOAD</div><div class="oot-view-actions"><button type="button" class="oot-view-action stg-dl">' + (st.format === 'print' ? 'Print pages (PNG)' : 'Phone image (PNG)') + '</button>' +
+        '<div class="onb-label">Download</div><div class="oot-view-actions"><button type="button" class="oot-view-action stg-dl">' + (st.format === 'print' ? 'Print pages (PNG)' : 'Phone image (PNG)') + '</button>' +
         '<button type="button" class="oot-view-action stg-txt">Text (.txt)</button><button type="button" class="oot-view-action stg-csv">Spreadsheet (.csv)</button></div></div>';
       ov.querySelectorAll('.stg-canvas').forEach(function(c){ _ootDrawStagePage(c, pages[Number(c.getAttribute('data-page'))], st.format); });
       ov.querySelector('.stg-close').onclick = function(){ ov.remove(); };
@@ -32692,10 +32692,10 @@ function _ootOpenSocial(){
     (posts.length ? '<div class="fly-status soc-posted">Last marked as posted: version ' + posts[posts.length - 1].version + ' on ' + _ootE(posts[posts.length - 1].platform) + ' by ' + _ootE(posts[posts.length - 1].byName || _ootRehName(posts[posts.length - 1].by)) + ' · ' + _ootE(new Date(posts[posts.length - 1].at).toLocaleDateString()) + (posts[posts.length - 1].version < (F.saved.version || 1) || det.canceled ? '. That post won\'t update itself — post this one as a replacement.' : '') + '</div>' : '') +
     '<div class="fly-seg"><button type="button" class="soc-fmt" data-v="feed" aria-pressed="true">Social post (4:5)</button><button type="button" class="soc-fmt" data-v="story" aria-pressed="false">Full-screen story (9:16)</button></div>' +
     '<canvas class="fly-canvas soc-canvas"></canvas>' +
-    '<label class="onb-label">CAPTION<textarea class="onb-input soc-caption" rows="5">' + _ootE(_ootSocialCaption(F, det)) + '</textarea></label>' +
+    '<label class="onb-label">Caption<textarea class="onb-input soc-caption" rows="5">' + _ootE(_ootSocialCaption(F, det)) + '</textarea></label>' +
     '<div class="fly-row"><button type="button" class="onb-secondary soc-copy" style="margin:0;flex:1">Copy caption</button><button type="button" class="onb-secondary soc-dl" style="margin:0;flex:1">Download image</button></div>' +
     (canShareFiles ? '<button type="button" class="onb-secondary soc-share">Share… (opens your phone\'s share sheet)</button>' : '<div class="onb-muted soc-fallback">This browser can\'t hand the image to other apps. Download it, open Instagram or Facebook, choose the image from your photos, and paste the caption.</div>') +
-    '<div class="onb-label">AFTER YOU POST IT</div><div class="fly-row"><select class="onb-input soc-platform" style="margin:0;flex:1"><option>Instagram</option><option>Facebook</option><option>Other</option></select><button type="button" class="onb-secondary soc-mark" style="margin:0;flex:1">Mark as posted</button></div>' +
+    '<div class="onb-label">After you post it</div><div class="fly-row"><select class="onb-input soc-platform" style="margin:0;flex:1"><option>Instagram</option><option>Facebook</option><option>Other</option></select><button type="button" class="onb-secondary soc-mark" style="margin:0;flex:1">Mark as posted</button></div>' +
     '<div class="soc-log"></div>' +
     _ootOnbHelp('Why can\'t the app post for me?', 'Posting straight to Instagram or Facebook needs a business account connected to the app and Meta\'s approval. Until then the app prepares the image and caption, and you post from your phone. The app only says what it knows: copied, downloaded, share opened, or marked as posted by you.') + '</div>';
   var q = function(s){ return ov.querySelector(s); };
@@ -32785,10 +32785,10 @@ function _ootPortraitSrc(member){
 // Pick from the photo library or from files (Downloads, cloud apps shown by the phone).
 var _ootMedia = null;   // { slot, kind, bandId, img, source:{kind:'file'|'asset', assetId}, zoom, cx, cy, fit, onSaved }
 var OOT_MEDIA_COPY = {
-  home: { title: 'BAND PHOTO', kind: 'photo', help: '<b>Change band photo</b> changes the photo on everyone\'s Home. Flyers you already saved keep the picture they were made with — to change one flyer, open it and choose a different image there.' },
-  logo: { title: 'BAND LOGO', kind: 'logo', help: 'A PNG with a transparent background looks best on photos. The logo appears on Home and on new flyers.' },
+  home: { title: 'Band photo', kind: 'photo', help: '<b>Change band photo</b> changes the photo on everyone\'s Home. Flyers you already saved keep the picture they were made with — to change one flyer, open it and choose a different image there.' },
+  logo: { title: 'Band logo', kind: 'logo', help: 'A PNG with a transparent background looks best on photos. The logo appears on Home and on new flyers.' },
   portrait: { title: 'My profile photo', kind: 'portrait', help: 'Your profile photo shows next to your name on Mates and in Chat. Pick one from your phone\'s photos or take a new one.' },
-  artwork: { title: 'FLYER ARTWORK', kind: 'artwork', help: 'Use a photo or artwork made elsewhere (including AI tools). It\'s saved with your band\'s images and can be reused.' }
+  artwork: { title: 'Flyer artwork', kind: 'artwork', help: 'Use a photo or artwork made elsewhere (including AI tools). It\'s saved with your band\'s images and can be reused.' }
 };
 var OOT_MEDIA_WHERE = {
   home: function(){ return 'Shows on everyone\'s Home in ' + _ootBandName() + '. Saved flyers keep their own picture.'; },
@@ -32881,7 +32881,7 @@ function _ootOpenMediaEditor(slot, opts){
   ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">' + (forMember && String(forMember.id) !== String(ME) ? 'Profile photo' : copy.title) + '</div>' + _ootCloseBtn('inv-close med-close') + '</div>' +
     (slot === 'portrait' ? (function(){ var ps = _ootPortraitSrc(forMember); return '<div class="med-portrait-now">' + (ps ? '<img class="med-portrait-cur" alt="' + _ootE(forMember.name) + '\'s current profile photo" src="' + ps + '">' : '<span class="med-portrait-cur oot-initials" style="background:' + _ootE(forMember.color || '#4a9eff') + '">' + _ootE(_ootInitials(forMember.name)) + '</span>') + '<span>' + (ps ? 'Current profile photo. Choose a new picture to replace it.' : (String(forMember.id) === String(ME) ? 'No profile photo yet: your initials show until you add one.' : 'No profile photo yet: initials show until one is added.')) + '</span></div>' + (String(forMember.id) === String(ME) && window.OOT_BANDVIEW ? '<button type="button" class="onb-secondary med-bandview">See how bandmates see you</button>' : ''); })() : '') +
     '<div class="med-where">' + _ootE(slot === 'portrait' && forMember && String(forMember.id) !== String(ME) ? 'Shows next to ' + forMember.name + ' on Mates and in Chat in ' + _ootBandName() + '.' : OOT_MEDIA_WHERE[slot]()) + '</div>' +
-    (cur && curSrc ? '<div class="med-current"><img alt="' + (slot === 'logo' ? 'Current band logo' : 'Current band photo') + '" src="' + curSrc + '"><div class="fly-row" style="margin-top:6px"><button type="button" class="onb-secondary med-reframe" style="margin:0;flex:1">' + (slot === 'logo' ? 'Reframe logo' : 'Reframe this photo') + '</button>' + (slot === 'home' ? '<button type="button" class="onb-secondary med-library" style="margin:0;flex:1">Choose from band images</button>' : '') + '</div></div><div class="onb-label med-or">OR ADD A NEW IMAGE</div>' : '') +
+    (cur && curSrc ? '<div class="med-current"><img alt="' + (slot === 'logo' ? 'Current band logo' : 'Current band photo') + '" src="' + curSrc + '"><div class="fly-row" style="margin-top:6px"><button type="button" class="onb-secondary med-reframe" style="margin:0;flex:1">' + (slot === 'logo' ? 'Reframe logo' : 'Reframe this photo') + '</button>' + (slot === 'home' ? '<button type="button" class="onb-secondary med-library" style="margin:0;flex:1">Choose from band images</button>' : '') + '</div></div><div class="onb-label med-or">Or add a new image</div>' : '') +
     (slot === 'logo' && cur && curSrc ? '<button type="button" class="onb-secondary med-other">Use a different image</button>' : '') +
     (slot === 'logo' && cur && curSrc ? '<button type="button" class="onb-secondary med-logo-library">Choose from band logos</button>' : '') +
     (slot === 'logo' && _ootIsOutOfTimeBand() ? '<button type="button" class="onb-secondary med-oot-original">Use Out of Time\'s original logo</button>' : '') +
@@ -32892,13 +32892,13 @@ function _ootOpenMediaEditor(slot, opts){
     '<div class="med-stage" style="display:none"><canvas class="med-preview"></canvas>' +
       (slot === 'portrait' ? '<div class="med-portrait-sizes" aria-label="How it will look"><span class="mps-item"><canvas class="med-mini-chat" width="96" height="96"></canvas><span>In Chat</span></span><span class="mps-item"><canvas class="med-mini-mates" width="114" height="114"></canvas><span>On Mates</span></span></div>' : '') +
       (slot === 'home' ? '<div class="fly-seg med-fitseg"><button type="button" class="med-fit" data-v="fill" aria-pressed="true">Fill the frame</button><button type="button" class="med-fit" data-v="fit" aria-pressed="false">Show the whole photo</button></div>' : '') +
-      (slot === 'logo' ? '<div class="onb-label">FRAMING FOR</div><div class="fly-seg med-targetseg"><button type="button" class="med-target" data-v="logo" aria-pressed="true">Home logo</button><button type="button" class="med-target" data-v="icon" aria-pressed="false">Band bar icon</button></div>' +
+      (slot === 'logo' ? '<div class="onb-label">Framing for</div><div class="fly-seg med-targetseg"><button type="button" class="med-target" data-v="logo" aria-pressed="true">Home logo</button><button type="button" class="med-target" data-v="icon" aria-pressed="false">Band bar icon</button></div>' +
         '<div class="fly-seg med-shapeseg"><button type="button" class="med-shape" data-v="original" aria-pressed="true">Original shape</button><button type="button" class="med-shape" data-v="circle" aria-pressed="false">Circle</button></div>' +
         '<div class="onb-muted">Round logo on a white square? Choose <b>Circle</b> and zoom until the artwork fills it — the corners become transparent. A transparent PNG keeps its own shape.</div><div class="med-note" style="display:none"></div>' +
-        '<div class="onb-label">HOW IT LOOKS IN THE APP</div><canvas class="med-sizes" aria-label="Home preview: drag the logo to move it"></canvas>' +
-        '<label class="onb-label med-tagline-wrap">TAGLINE UNDER THE LOGO (optional)<input class="onb-input med-tagline" maxlength="48" autocomplete="off" placeholder="A short line, e.g. your band\'s catchphrase" value="' + _ootE(_ootBandTaglineForEditor()) + '"></label>' +
-        '<label class="onb-label med-place-wrap">SIZE ON HOME<input type="range" class="med-place-size" min="0.4" max="1.6" step="0.01" value="1"></label><div class="onb-muted med-place-hint">Drag the logo in the Home preview to move it. Bigger than the panel is fine: Home crops what overflows, like Out of Time\'s.</div>' : '') +
-      ('<label class="onb-label med-zoom-wrap">ZOOM<input type="range" class="med-zoom" min="1" max="4" step="0.05" value="1"></label><div class="onb-muted med-drag-hint">Drag the picture to choose what shows. ' + (slot === 'home' ? 'The preview has the same shape as Home on this phone.' : (slot === 'logo' ? 'Zoom in to cut away empty margins.' : '')) + '</div>') +
+        '<div class="onb-label">How it looks in the app</div><canvas class="med-sizes" aria-label="Home preview: drag the logo to move it"></canvas>' +
+        '<label class="onb-label med-tagline-wrap">Tagline under the logo (optional)<input class="onb-input med-tagline" maxlength="48" autocomplete="off" placeholder="A short line, e.g. your band\'s catchphrase" value="' + _ootE(_ootBandTaglineForEditor()) + '"></label>' +
+        '<label class="onb-label med-place-wrap">Size on Home<input type="range" class="med-place-size" min="0.4" max="1.6" step="0.01" value="1"></label><div class="onb-muted med-place-hint">Drag the logo in the Home preview to move it. Bigger than the panel is fine: Home crops what overflows, like Out of Time\'s.</div>' : '') +
+      ('<label class="onb-label med-zoom-wrap">Zoom<input type="range" class="med-zoom" min="1" max="4" step="0.05" value="1"></label><div class="onb-muted med-drag-hint">Drag the picture to choose what shows. ' + (slot === 'home' ? 'The preview has the same shape as Home on this phone.' : (slot === 'logo' ? 'Zoom in to cut away empty margins.' : '')) + '</div>') +
     '</div>' +
     '<div class="med-new-only"><details class="med-credit-wrap"><summary>Add a photo credit (optional)</summary><input class="onb-input med-credit" maxlength="120" placeholder="Photographer or artist" aria-label="Photo credit"></details>' +
     '<div class="onb-muted med-rights-note">Use pictures the band is allowed to share, like your own photos or artwork made for you.</div></div>' +
@@ -33615,40 +33615,40 @@ function _ootFlyerPanel(tab){
   var body = '';
   if(tab === 'style'){
     body = '<div class="flp-styles">' + Object.keys(D).map(function(k){ return '<button type="button" class="fly-style fly-design" data-design="' + k + '" aria-pressed="' + (F.design === k) + '"><canvas class="flp-thumb"></canvas><span>' + D[k] + '</span></button>'; }).join('') + '</div>' +
-      (F.logo ? '<div class="onb-label">LOGO SHAPE</div><div class="fly-seg fly-logoshape" role="group" aria-label="Logo shape">' + [['auto', 'Clean circle'], ['original', 'Original shape']].map(function(o){ return '<button type="button" class="fly-shape" data-shape="' + o[0] + '" aria-pressed="' + ((F.logoShape === 'original' ? 'original' : 'auto') === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div><div class="onb-muted">Clean circle trims a round emblem\'s plain corners; a wide logo keeps its shape either way.</div>' : '') +
+      (F.logo ? '<div class="onb-label">Logo shape</div><div class="fly-seg fly-logoshape" role="group" aria-label="Logo shape">' + [['auto', 'Clean circle'], ['original', 'Original shape']].map(function(o){ return '<button type="button" class="fly-shape" data-shape="' + o[0] + '" aria-pressed="' + ((F.logoShape === 'original' ? 'original' : 'auto') === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div><div class="onb-muted">Clean circle trims a round emblem\'s plain corners; a wide logo keeps its shape either way.</div>' : '') +
       (F.logo ? '<label class="med-check"><input type="checkbox" class="fly-hideband"' + (F.hideBand ? ' checked' : '') + '> Hide the band-name line (the logo already spells it)</label>' : '') +
-      '<label class="onb-label">CATCHPHRASE (optional)<input class="onb-input fly-text fly-catch" data-key="catch" maxlength="80" placeholder="A short line about the band" value="' + _ootE(F.text.catch || '') + '"></label>' +
+      '<label class="onb-label">Catchphrase (optional)<input class="onb-input fly-text fly-catch" data-key="catch" maxlength="80" placeholder="A short line about the band" value="' + _ootE(F.text.catch || '') + '"></label>' +
       (_ootIsBandAdmin() ? '<label class="med-check"><input type="checkbox" class="fly-catch-remember"' + (F.rememberCatch ? ' checked' : '') + '> Use it on future flyers (and under the logo on Home)</label>' : '');
   } else if(tab === 'photo' && F.design === 'finished'){
     body = '<div class="med-where">A finished poster is used exactly as it is: nothing is printed over it. The gig details still go in the caption.</div>' +
       _ootBtn('secondary', 'Replace the poster image', 'flp-replace-poster') +
-      '<div class="onb-label">FIT FOR ' + _ootE(window.OOT_BAND_FLYER.FORMATS[F.format].label.toUpperCase()) + '</div>' +
+      '<div class="onb-label">Fit for ' + _ootE(window.OOT_BAND_FLYER.FORMATS[F.format].label.toUpperCase()) + '</div>' +
       '<label class="med-check"><input type="checkbox" class="fly-fit"' + (!(F.crops[F.format] || {}).zoom || (F.crops[F.format] || {}).fit ? ' checked' : '') + '> Fit the whole poster (nothing is cut off)</label>' +
-      '<label class="onb-label">ZOOM (Fill &amp; reposition)<input type="range" class="fly-zoom" min="1" max="3" step="0.05" value="' + (((F.crops[F.format] || {}).zoom) || 1) + '"' + (!(F.crops[F.format] || {}).zoom || (F.crops[F.format] || {}).fit ? ' disabled' : '') + '></label><div class="onb-muted">Untick Fit, then drag the poster to choose what shows.</div>';
+      '<label class="onb-label">Zoom (Fill &amp; reposition)<input type="range" class="fly-zoom" min="1" max="3" step="0.05" value="' + (((F.crops[F.format] || {}).zoom) || 1) + '"' + (!(F.crops[F.format] || {}).zoom || (F.crops[F.format] || {}).fit ? ' disabled' : '') + '></label><div class="onb-muted">Untick Fit, then drag the poster to choose what shows.</div>';
   } else if(tab === 'photo'){
     if(F.design === 'type') body = '<div class="onb-muted">Type-led uses no photo: big lettering and colour. Pick <b>Band spotlight</b> under Style to put a photo on this flyer.</div>' + _ootBtn('secondary', 'Use Band spotlight', 'flp-to-spot');
-    var venueHtml = (F.design === 'venue-art' || F.venue ? '<div class="onb-label">VENUE ARTWORK</div><div class="onb-muted">' + (F.venueArt ? ((F.design === 'venue-art' || F.design === 'club') ? 'This venue\'s approved artwork is on the poster.' : 'Saved for this venue: pick Venue marquee or Club stage under Style to use it.') : 'No venue artwork yet' + (F.design === 'venue-art' ? ': the band photo, or an unbranded club front, fills the window until you add it.' : (F.design === 'club' ? ': an unbranded stage scene is drawn until you add it.' : '.'))) + '</div>' + (F.venue ? _ootBtn('secondary', F.venueArt ? 'Replace venue artwork' : 'Add venue artwork', 'fly-venue-art') : '<div class="onb-muted">Save the venue under Details first.</div>') + '<div class="onb-label">' + (F.design === 'venue-art' ? 'OR A BAND PHOTO' : 'BAND PHOTOS') + '</div>' : '');
+    var venueHtml = (F.design === 'venue-art' || F.venue ? '<div class="onb-label">Venue artwork</div><div class="onb-muted">' + (F.venueArt ? ((F.design === 'venue-art' || F.design === 'club') ? 'This venue\'s approved artwork is on the poster.' : 'Saved for this venue: pick Venue marquee or Club stage under Style to use it.') : 'No venue artwork yet' + (F.design === 'venue-art' ? ': the band photo, or an unbranded club front, fills the window until you add it.' : (F.design === 'club' ? ': an unbranded stage scene is drawn until you add it.' : '.'))) + '</div>' + (F.venue ? _ootBtn('secondary', F.venueArt ? 'Replace venue artwork' : 'Add venue artwork', 'fly-venue-art') : '<div class="onb-muted">Save the venue under Details first.</div>') + '<div class="onb-label">' + (F.design === 'venue-art' ? 'OR A BAND PHOTO' : 'BAND PHOTOS') + '</div>' : '');
     var arts = _ootPosterArtList();
-    var artHtml = arts.length && F.design !== 'venue-art' && F.design !== 'club' ? '<div class="onb-label">OUT OF TIME POSTER ART</div><div class="onb-muted">The band, logo and tagline are in the art; the gig details go in its panel.</div><div class="med-grid flp-arts">' +
+    var artHtml = arts.length && F.design !== 'venue-art' && F.design !== 'club' ? '<div class="onb-label">Out of Time poster art</div><div class="onb-muted">The band, logo and tagline are in the art; the gig details go in its panel.</div><div class="med-grid flp-arts">' +
       arts.map(function(a){ var on = F.design === 'band-photo' && F.poster === a.id; return '<button type="button" class="med-asset fly-art' + (on ? ' med-asset-current' : '') + '" data-art="' + _ootE(a.id) + '" aria-pressed="' + on + '" aria-label="' + _ootE(a.name) + (on ? ', on this flyer' : '') + '"><span class="med-thumb" style="background-image:url(\'' + _ootE(a.story.src) + '\')"></span>' + (on ? '<span class="med-badge">This flyer</span>' : '') + '<span class="med-cap">' + _ootE(a.name) + '</span></button>'; }).join('') + '</div>' : '';
     if(F.design === 'type' && arts.length) body += artHtml;
     if(F.design !== 'type') body = '<div class="med-where">Changes only this flyer. Home, profile photos and other flyers keep their pictures.</div>' + artHtml +
-      (F.design === 'venue-art' ? venueHtml : '<div class="onb-label">' + (arts.length ? 'OR A BAND PHOTO' : 'BAND PHOTOS') + '</div>') +
+      (F.design === 'venue-art' ? venueHtml : '<div class="onb-label">' + (arts.length ? 'Or a band photo' : 'Band photos') + '</div>') +
       '<div class="med-grid flp-assets"><div class="onb-muted">Loading the band\'s images…</div></div>' +
       _ootBtn('secondary', 'Upload a photo for this flyer', 'fly-upload') +
-      (F.bg && !(F.design === 'band-photo' && F.poster) ? '<div class="onb-label">FRAMING FOR ' + _ootE(window.OOT_BAND_FLYER.FORMATS[F.format].label.toUpperCase()) + ' (Story, Feed and Print keep their own)</div>' +
+      (F.bg && !(F.design === 'band-photo' && F.poster) ? '<div class="onb-label">Framing for ' + _ootE(window.OOT_BAND_FLYER.FORMATS[F.format].label.toUpperCase()) + ' (Story, Feed and Print keep their own)</div>' +
         '<label class="med-check"><input type="checkbox" class="fly-fit"' + ((F.crops[F.format] || {}).fit ? ' checked' : '') + '> Show the whole photo (nobody at the edges is cut off)</label>' +
-        '<label class="onb-label">ZOOM<input type="range" class="fly-zoom" min="1" max="3" step="0.05" value="' + (((F.crops[F.format] || {}).zoom) || 1) + '"' + ((F.crops[F.format] || {}).fit ? ' disabled' : '') + '></label><div class="onb-muted">Drag the poster to move the photo.</div>' : '') + (F.design !== 'venue-art' && F.venue ? venueHtml : '');
+        '<label class="onb-label">Zoom<input type="range" class="fly-zoom" min="1" max="3" step="0.05" value="' + (((F.crops[F.format] || {}).zoom) || 1) + '"' + ((F.crops[F.format] || {}).fit ? ' disabled' : '') + '></label><div class="onb-muted">Drag the poster to move the photo.</div>' : '') + (F.design !== 'venue-art' && F.venue ? venueHtml : '');
   } else {
     var v = F.venue;
     body = (F.design === 'finished' ? '<div class="med-where">Your finished poster keeps its own words: these details go in the caption and posts, not on the image.</div>' : '') + [['band', 'Band name'], ['date', 'Date'], ['time', 'Show time'], ['venue', 'Venue'], ['address', 'Public address']].map(function(f){
       return '<label class="onb-label">' + f[1].toUpperCase() + '<input class="onb-input fly-text" data-key="' + f[0] + '" aria-label="' + _ootE(f[1]) + '" value="' + _ootE(F.text[f[0]] || '') + '"></label>';
     }).join('') +
-      '<div class="onb-label">OPTIONAL PUBLIC DETAILS</div>' +
+      '<div class="onb-label">Optional public details</div>' +
       [['doors', 'Doors (e.g. 7 PM)'], ['cover', 'Cover (e.g. $10 cover · Free admission)'], ['tickets', 'Tickets (link or where to buy)']].map(function(f){ return '<input class="onb-input fly-extra" data-key="' + f[0] + '" placeholder="' + _ootE(f[1]) + '" aria-label="' + _ootE(f[1]) + '" value="' + _ootE((F.extras || {})[f[0]] || '') + '">'; }).join('') +
       '<input class="onb-input fly-text" data-key="message" placeholder="Message (optional), e.g. Dance floor opens at 9" aria-label="Message (optional)" value="' + _ootE(F.text.message || '') + '">' +
       '<div class="onb-muted">Load-in, sound check, the booking contact and private notes never go on the flyer or its caption.</div>' +
-      '<div class="onb-label">VENUE</div><div class="fly-venue">' + (v ? '<b>' + _ootE(v.name) + '</b><br>' + _ootE([v.street, v.city].filter(Boolean).join(', ')) + (v.artworkApproved ? '<br><span class="onb-muted">Approved venue artwork saved</span>' : '') : '<span class="onb-muted">No saved venue details yet.</span>') + '</div>' +
+      '<div class="onb-label">Venue</div><div class="fly-venue">' + (v ? '<b>' + _ootE(v.name) + '</b><br>' + _ootE([v.street, v.city].filter(Boolean).join(', ')) + (v.artworkApproved ? '<br><span class="onb-muted">Approved venue artwork saved</span>' : '') : '<span class="onb-muted">No saved venue details yet.</span>') + '</div>' +
       '<div class="fly-row">' + _ootBtn('secondary', 'Find venue details', 'fly-find') + _ootBtn('secondary', v ? 'Edit venue' : 'Enter details', 'fly-venue-edit') + '</div>';
   }
   // One compact Done in the header (it closes the panel and returns to the flyer editor; Save flyer stays the save).
@@ -33801,7 +33801,7 @@ function _ootFlyerImport(kind){
       '<div class="fim-orient onb-muted"></div>' +
       '<div class="fly-stage"><canvas class="fim-canvas" aria-label="How it looks on this flyer"></canvas></div>' +
       '<div class="fly-seg fim-fitseg" role="group" aria-label="Fitting"><button type="button" class="fim-fit" data-v="fit" aria-pressed="true">Fit whole image</button><button type="button" class="fim-fit" data-v="fill" aria-pressed="false">Fill &amp; reposition</button></div>' +
-      '<label class="onb-label fim-zoom-wrap" style="display:none">ZOOM<input type="range" class="fim-zoom" min="1" max="3" step="0.05" value="1"></label>' +
+      '<label class="onb-label fim-zoom-wrap" style="display:none">Zoom<input type="range" class="fim-zoom" min="1" max="3" step="0.05" value="1"></label>' +
       '<div class="onb-muted fim-hint"></div>' +
       '<div class="fim-print" role="note" style="display:none"></div>' +
       '<div class="onb-muted">Use images the band is allowed to share, like your own photos or a poster made for you.</div>' +
@@ -33921,10 +33921,10 @@ function _ootFlyerShareSheet(){
       _ootBtn('secondary', '⧉ Copy caption', 'fsh-caption') +
       _ootBtn('secondary', 'Instagram or Facebook draft… (then mark it posted)', 'fly-social') +
     '</div>' +
-    '<div class="onb-label">SEND AS A MESSAGE</div><div class="fsh-msg">' + _ootBtn('secondary', '💬 Text', 'fsh-sms') + _ootBtn('secondary', 'WhatsApp', 'fsh-wa') + _ootBtn('secondary', '✉ Email', 'fsh-email') + '</div>' +
+    '<div class="onb-label">Send as a message</div><div class="fsh-msg">' + _ootBtn('secondary', '💬 Text', 'fsh-sms') + _ootBtn('secondary', 'WhatsApp', 'fsh-wa') + _ootBtn('secondary', '✉ Email', 'fsh-email') + '</div>' +
     '<div class="onb-muted fsh-msg-note">These save the image to your phone first, then open the message with the caption — attach the image from your gallery.</div>' +
     _ootBtn('secondary', '🖨 Print (US Letter)', 'fsh-print') +
-    '<label class="onb-label">CAPTION (edit before you copy or share)<textarea class="onb-input fsh-caption-text" rows="5" aria-label="Caption">' + _ootE(caption) + '</textarea></label>' +
+    '<label class="onb-label">Caption (edit before you copy or share)<textarea class="onb-input fsh-caption-text" rows="5" aria-label="Caption">' + _ootE(caption) + '</textarea></label>' +
     '<div class="fsh-log" role="status"></div>' +
     '<div class="onb-muted">An image someone downloads or forwards is a copy: it won\'t change if the gig does. Send a revised flyer instead.</div></div>';
   var q = function(s){ return ov.querySelector(s); };
@@ -38229,7 +38229,7 @@ function _ootOpenSchedShare(only){
         return '<div class="ss-row" data-kind="' + i.kind + '"' + (i.canceled ? ' data-canceled="1"' : '') + '><span class="ss-d">' + _ootE(day) + '</span><span class="ss-n"><b>' + _ootE(i.title) + '</b>' + (i.canceled ? ' <span class="dl-cx">CANCELED</span>' : '') + '<span>' + _ootE([i.times, i.place].filter(Boolean).join(' · ')) + '</span></span></div>';
       }).join('') + '</div>') +
       (only ? '' : '<div class="onb-muted ss-not">Not included: Personal events, anyone’s busy time, and unavailable dates.</div>') +
-      '<div class="onb-label">SEND TO</div>' +
+      '<div class="onb-label">Send to</div>' +
       '<div class="ss-dest">' +
         '<button type="button" class="onb-secondary ss-chat" data-d="chat">' + _ootE(_ootBandName()) + ' chat</button>' +
         '<button type="button" class="onb-secondary ss-member" data-d="member">A bandmate…</button>' +
@@ -38482,11 +38482,11 @@ function _ootOpenPersonalSheet(dateStr, existing){
   var bands = (OOT_ONB.bands || []).filter(function(b){ return b && b.bandId; });
   ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px"><div class="onb-brand" style="flex:1;margin:0">' + OOT_EVT.icon('personal', 18) + ' Personal</div>' + _ootCloseBtn('inv-close ps-close') + '</div>' +
     '<div class="onb-muted">Only you see this — not your bandmates, not band admins. It stays with your account in every band.</div>' +
-    '<label class="onb-label">WHAT<input class="onb-input ps-title" maxlength="120" placeholder="e.g. Dentist" value="' + _ootE(p.title) + '"></label>' +
-    '<label class="onb-label">DATE<input class="onb-input ps-date" type="date" value="' + _ootE(p.date) + '"></label>' +
-    '<div class="fly-row"><label class="onb-label" style="flex:1">FROM<input class="onb-input ps-start" placeholder="2:00 PM" value="' + _ootE(p.start) + '"></label><label class="onb-label" style="flex:1">TO<input class="onb-input ps-end" placeholder="3:00 PM" value="' + _ootE(p.end) + '"></label></div>' +
-    '<label class="onb-label">NOTE (only you)<input class="onb-input ps-note" maxlength="300" value="' + _ootE(p.note) + '"></label>' +
-    '<div class="onb-label">SHOW ME AS UNAVAILABLE FOR (optional)</div><div class="onb-muted" style="margin-bottom:4px">The band sees only that you\'re busy then — never what it is.</div>' +
+    '<label class="onb-label">What<input class="onb-input ps-title" maxlength="120" placeholder="e.g. Dentist" value="' + _ootE(p.title) + '"></label>' +
+    '<label class="onb-label">Date<input class="onb-input ps-date" type="date" value="' + _ootE(p.date) + '"></label>' +
+    '<div class="fly-row"><label class="onb-label" style="flex:1">From<input class="onb-input ps-start" placeholder="2:00 PM" value="' + _ootE(p.start) + '"></label><label class="onb-label" style="flex:1">TO<input class="onb-input ps-end" placeholder="3:00 PM" value="' + _ootE(p.end) + '"></label></div>' +
+    '<label class="onb-label">Note (only you)<input class="onb-input ps-note" maxlength="300" value="' + _ootE(p.note) + '"></label>' +
+    '<div class="onb-label">Show me as unavailable for (optional)</div><div class="onb-muted" style="margin-bottom:4px">The band sees only that you\'re busy then — never what it is.</div>' +
     bands.map(function(b){ return '<label class="med-check"><input type="checkbox" class="ps-band" value="' + _ootE(b.bandId) + '"' + ((p.shareWith || []).indexOf(b.bandId) >= 0 ? ' checked' : '') + '> ' + _ootE(b.name || 'Band') + '</label>'; }).join('') +
     '<button type="button" class="onb-primary ps-save">Save</button>' + (existing ? '<button type="button" class="onb-secondary ps-delete">Delete</button>' : '') + '</div>';
   ov.style.display = 'flex';
@@ -38822,7 +38822,7 @@ function openDayDrawer(day, de, opts){
   head.onclick = function(e){ e.stopPropagation(); if(_ootTrailOn()) _ootCloseDrawerByPerson(); else closeDayDrawer(); };
   var title = document.createElement('div');
   title.className = 'cal-drawer-title';
-  title.innerHTML = '<span class="cal-drawer-kicker">EVENT DETAILS</span>' + (MO[CM] + ' ' + day).toUpperCase();
+  title.innerHTML = '<span class="cal-drawer-kicker">Event details</span>' + (MO[CM] + ' ' + day);
   head.appendChild(title);
   // Private bands: + Add event beside the date it adds to.
   if(_ootTrailOn()){
@@ -39451,7 +39451,7 @@ function _r366OpenGigReadOnly(ev){
   var mapText = d.address || d.venue || '';
   var html = '';
   html += '<div class="r366-gig-hero">';
-  if(String(d.title || '').trim().toLowerCase() !== 'gig') html += '<div class="r366-gig-kicker">GIG</div>';
+  if(String(d.title || '').trim().toLowerCase() !== 'gig') html += '<div class="r366-gig-kicker">Gig</div>';
   html += '<div class="r366-gig-title">' + _r366Esc(d.title || 'Untitled Gig') + '</div>';
   html += '<div class="r366-gig-sub">' + _r366Esc([datePretty, d.venue].filter(Boolean).join(' · ')) + '</div>';
   html += '</div>';
@@ -39459,11 +39459,11 @@ function _r366OpenGigReadOnly(ev){
   html += '<div class="r366-gig-grid">';
   html += _r366FieldHtml('Date', datePretty, {big:true});
   html += _r366FieldHtml('Venue', d.venue, {big:true});
-  html += _r366FieldHtml('Street Address', d.street);
+  html += _r366FieldHtml('Street address', d.street);
   html += _r366FieldHtml('City', d.city);
-  html += _r366FieldHtml('Load-In', d.loadin);
-  html += _r366FieldHtml('Sound Check', d.sc);
-  html += _r366FieldHtml('Set Time', d.settime, {big:true});
+  html += _r366FieldHtml('Load-in', d.loadin);
+  html += _r366FieldHtml('Sound check', d.sc);
+  html += _r366FieldHtml('Set time', d.settime, {big:true});
   html += _r366FieldHtml('Contact', d.contact);
   html += '</div>';
   html += '<div class="r366-gig-notes-card"><div class="r366-gig-label">Notes</div><div class="r366-gig-notes' + (d.notes ? '">' + _r366Esc(d.notes) : ' oot-empty">Not set') + '</div></div>';
@@ -39505,19 +39505,19 @@ function _r366OpenGigEdit(ev){
   b.classList.add('r366-gig-body');
   var html = '';
   html += '<div class="r366-gig-hero r366-gig-edit-hero">';
-  html += '<div class="r366-gig-kicker">EDIT MODE</div>';
+  html += '<div class="r366-gig-kicker">Edit mode</div>';
   html += '<div class="r366-gig-title">' + _r366Esc(d.title || 'Untitled Gig') + '</div>';
   html += '<div class="r366-gig-sub">Make changes, then Save changes.</div>';
   html += '</div>';
   html += '<div class="r366-gig-edit-grid">';
   html += _r366InputHtml('Date','gd-date',d.date,'','date');
-  html += _r366InputHtml('Gig Name','gd-name',d.title,'e.g. Trip, Venice Beach Festival','text');
+  html += _r366InputHtml('Gig name','gd-name',d.title,'e.g. Trip, Venice Beach Festival','text');
   html += _r366InputHtml('Venue','gd-venue',d.venue,'e.g. The Roxy Theater','text');
-  html += _r366InputHtml('Street Address','gd-street',d.street,'e.g. 9009 Sunset Blvd','text');
+  html += _r366InputHtml('Street address','gd-street',d.street,'e.g. 9009 Sunset Blvd','text');
   html += _r366InputHtml('City','gd-city',d.city,'e.g. West Hollywood','text');
-  html += _r366InputHtml('Load-In','gd-loadin',d.loadin,'530 → 5:30 PM · 530a → 5:30 AM','text');
-  html += _r366InputHtml('Sound Check','gd-sc',d.sc,'630 → 6:30 PM · 630a → 6:30 AM','text');
-  html += _r366InputHtml('Set Time','gd-settime',d.settime,'8 → 8:00 PM · 8a → 8:00 AM','text');
+  html += _r366InputHtml('Load-in','gd-loadin',d.loadin,'530 → 5:30 PM · 530a → 5:30 AM','text');
+  html += _r366InputHtml('Sound check','gd-sc',d.sc,'630 → 6:30 PM · 630a → 6:30 AM','text');
+  html += _r366InputHtml('Set time','gd-settime',d.settime,'8 → 8:00 PM · 8a → 8:00 AM','text');
   html += '</div>';
   // Full width, so the label and hint read in full on a phone (SHEET-EDITGIG-CLIP).
   html += _r366InputHtml(_ootIsBandMode() ? 'Booking contact (private)' : 'Contact','gd-contact',d.contact,_ootIsBandMode() ? 'Never printed on flyers' : 'Venue contact','text');
@@ -40069,15 +40069,15 @@ function _r382OpenRehearsalDetails(ev){
   var datePretty = d.date ? fmtGigDateForNotif(d.date) : '';
   var html = '';
   html += '<div class="r366-gig-hero r382-rh-hero">';
-  if(String(d.title || '').trim().toLowerCase() !== 'rehearsal') html += '<div class="r366-gig-kicker">REHEARSAL</div>';
+  if(String(d.title || '').trim().toLowerCase() !== 'rehearsal') html += '<div class="r366-gig-kicker">Rehearsal</div>';
   html += '<div class="r366-gig-title">' + _r366Esc(d.title || 'Rehearsal') + '</div>';
   html += '<div class="r366-gig-sub">' + _r366Esc([datePretty, d.location].filter(Boolean).join(' · ')) + '</div>';
   html += '</div>';
   html += '<div class="r366-gig-grid r382-rh-readonly-grid">';
   html += _r366FieldHtml('Date', datePretty, {big:true});
   html += _r366FieldHtml('Location', d.location, {big:true});
-  html += _r366FieldHtml('Start Time', d.startTime, {big:true});
-  html += _r366FieldHtml('End Time', d.endTime, {big:true});
+  html += _r366FieldHtml('Start time', d.startTime, {big:true});
+  html += _r366FieldHtml('End time', d.endTime, {big:true});
   html += _r366FieldHtml('Focus / Goals', d.focus);
   html += _r366FieldHtml('Songs', d.songs.length ? d.songs.join('\n') : '—', {valueClass:'r385-song-display'});
   html += '</div>';
@@ -45545,12 +45545,12 @@ function _ootSharePreview(o){
   ov.innerHTML = '<div class="onb-card oot-sheet-card spv-card"><div style="display:flex;align-items:center;gap:8px"><div class="onb-brand spv-title" style="flex:1;margin:0">' + _ootE(c.title) + '</div>' + _ootCloseBtn('spv-close') + '</div>' +
     '<div class="spv-scope">' + _ootE(c.scope) + '</div>' +
     (o.kind === 'setlists' && (sets || []).length > 1 ? '<button type="button" class="onb-link spv-one">Share just one setlist instead…</button>' : '') +
-    '<div class="onb-label" style="margin-top:8px">THE MESSAGE</div><pre class="spv-text" tabindex="0">' + _ootE(c.text) + '</pre>' +
-    '<div class="onb-label">SEND AS A MESSAGE</div><div class="spv-acts">' +
+    '<div class="onb-label" style="margin-top:8px">The message</div><pre class="spv-text" tabindex="0">' + _ootE(c.text) + '</pre>' +
+    '<div class="onb-label">Send as a message</div><div class="spv-acts">' +
       '<button type="button" class="spv-sms">💬 Text message</button><button type="button" class="spv-email">✉ Email</button>' +
       (navigator.share ? '<button type="button" class="spv-other">↗ Other apps…</button>' : '') + '<button type="button" class="spv-copy">⧉ Copy text</button></div>' +
-    '<div class="onb-label">IN THE BAND APP</div><div class="spv-acts"><button type="button" class="spv-chat">Send to ' + _ootE(_ootBandName()) + ' chat</button><button type="button" class="spv-dm">Send to a member…</button></div>' +
-    '<div class="onb-label">A FILE (spreadsheet, document or printout)</div><div class="spv-acts">' + c.files.map(function(f){ return '<button type="button" class="spv-file" data-key="' + f.key + '">' + _ootE(f.label) + '<small>' + _ootE(f.sub) + '</small></button>'; }).join('') + '</div></div>';
+    '<div class="onb-label">In the band app</div><div class="spv-acts"><button type="button" class="spv-chat">Send to ' + _ootE(_ootBandName()) + ' chat</button><button type="button" class="spv-dm">Send to a member…</button></div>' +
+    '<div class="onb-label">A file (spreadsheet, document or printout)</div><div class="spv-acts">' + c.files.map(function(f){ return '<button type="button" class="spv-file" data-key="' + f.key + '">' + _ootE(f.label) + '<small>' + _ootE(f.sub) + '</small></button>'; }).join('') + '</div></div>';
   document.body.appendChild(ov); ov.style.display = 'flex';
   var close = function(){ ov.remove(); };
   ov.onclick = function(e){ if(e.target === ov) close(); };
@@ -47079,7 +47079,7 @@ function _ootAddFindRender(){
     // The chosen version first, with one compact way back to the results.
     ? '<div class="af-chosen"><div class="af-chosen-l">RECORDING</div><div class="sg-preview af-preview"><img alt="" src="' + _ootE(d.pick.thumb) + '"><span><b>' + _ootE(d.pick.title || 'YouTube video') + '</b><span>' + _ootE(d.pick.channel ? 'Uploaded by ' + d.pick.channel : d.pick.link || d.pick.url) + '</span></span></div>' +
       '<div class="af-chosen-acts"><button type="button" class="af-change">Change recording</button><button type="button" class="af-listen" aria-label="Listen on YouTube">▶ Listen</button></div></div>'
-    : '<div class="af-searchbar"><label class="onb-label af-label" for="af-q">FIND THE SONG <small>song and artist, or paste a YouTube link</small></label>' +
+    : '<div class="af-searchbar"><label class="onb-label af-label" for="af-q">Find the song <small>song and artist, or paste a YouTube link</small></label>' +
       '<div class="sg-find-row"><input id="af-q" class="onb-input af-q" maxlength="500" inputmode="search" enterkeyhint="search" placeholder="e.g. Now The Plimsouls"><button type="button" class="onb-secondary af-go">' + (d.busy && !(d.results && d.results.length) ? '…' : 'Find') + '</button></div></div>' +
       (d.msg ? '<div class="sg-msg af-msg" role="status">' + _ootE(d.msg) + '</div>' : '') +
       (d.results && d.results.length ? '<div class="sg-results af-results">' + d.results.map(function(r, i){ return '<div class="af-rrow"><button type="button" class="sg-result af-result" data-i="' + i + '"><img alt="" src="' + _ootE(r.thumb) + '"><span><b>' + _ootE(r.title) + '</b><span>' + _ootE(r.channel) + ' <span class="af-rlen">' + _ootE(r.dur || '') + '</span></span></span></button><button type="button" class="af-rlisten" data-i="' + i + '" aria-label="Listen on YouTube: ' + _ootE(r.title) + '">▶</button></div>'; }).join('') +
@@ -48659,7 +48659,7 @@ function _ootSongEditorMode(mode){
   var sv = document.getElementById('si-save-btn'); if(sv){ sv.textContent = 'Save'; sv.setAttribute('aria-label', add ? 'Save new song' : 'Save changes to this song'); }
   var canDelete = !add && (!_ootIsBandMode() || _ootIsBandAdmin());   // Delete song… is the owners' and admins'
   var more = document.getElementById('si-more'); if(more) more.hidden = !(canDelete || _ootFbOnNow());
-  var lbl = document.getElementById('si-edit-label'); if(lbl) lbl.textContent = add ? 'SONG DETAILS' : 'EDIT DETAILS';
+  var lbl = document.getElementById('si-edit-label'); if(lbl) lbl.textContent = add ? 'Song details' : 'Edit details';
 }
 function _ootSongMore(btn){
   var title = (document.getElementById('si-title-edit') || {}).value || 'this song';

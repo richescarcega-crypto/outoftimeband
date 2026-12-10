@@ -197,7 +197,7 @@ test('GF1 Saturday → Sunday: book, setlist, flyer; the venue moves the show an
   await dana.page.waitForSelector('#oot-show .sv-title');
   const sv = (await dana.page.innerText('#oot-show')).replace(/\s+/g, ' ');
   assert.match(sv, /Harbor Night/); assert.match(sv, /TONIGHT/);
-  assert.match(sv, /LOAD-IN 5:00 PM SOUND CHECK 6:45 PM SHOW 7:30 PM/, 'the show view in playing order');
+  assert.match(sv, /Load-in 5:00 PM Sound check 6:45 PM Show 7:30 PM/, 'the show view in playing order');
   assert.match(sv, /Harbor Lights Supper Club 200 Pier Road, Port Fiction/);
   assert.ok(sv.includes('SETLIST Harbor Night · ' + sunP), 'one date everywhere: the setlist follows the gig to Sunday: ' + sv);
   assert.ok(!sv.includes('SETLIST Harbor Night · ' + satP), 'no Saturday left in the show view');

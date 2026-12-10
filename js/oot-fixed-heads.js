@@ -1,6 +1,6 @@
 /**
- * Fixed headers (Rich's phone review, Dec 10: "on Mates → Contacts the header scrolls away; on Songs
- * it stays put and only the list moves — make every tab and every pop-up like Songs".
+ * Fixed headers and sentence case (Rich's phone review, Dec 10: "on Mates → Contacts the header scrolls away; on Songs
+ * it stays put and only the list moves — make every tab and every pop-up like Songs", and "no more ALL CAPS labels").
  *
  * 1. Tabs. Every tab is a column: its header (the band banner above the tabs, then the tab's own title card with its
  *    ⋮ and buttons) stays where it is and only the body under it scrolls — the model Songs (r665) and Setlists (r735)
@@ -16,6 +16,11 @@
  *    Keyboard: the body keeps scrolling with the page's own focus handling, and scroll-padding keeps a focused field
  *    clear of the pinned bar, so a field near the bottom still scrolls into view above the keyboard.
  *
+ * 3. Sentence case. Field labels, section labels and sheet titles were drawn in capitals by text-transform on shared
+ *    label classes (css/oot-sheets.css, index.html, js/oot-pay.js). They now show the words as written, in sentence
+ *    case ("Venue · public", "Note (optional)", "Load-in"), keeping their weight, size and colour so a label still
+ *    reads as a label. Tags designed as tags keep their capitals: the STAGING tag, CANCELED / status pills, the Home
+ *    pills and count badges.
  */
 (function () {
   if (window._ootFixedHeads) return;
@@ -44,6 +49,17 @@
     R + ':is(.oot-sheet-card, .ov > .mo, .oot-action-sheet, #oot-show){scroll-padding-top:76px;scroll-padding-bottom:16px;}'
   ];
 
+  // Sentence case: the shared label classes show the words as written. Weight, size and colour stay as they were.
+  var LABELS = [
+    '.onb-label', '.onb-label > span', '.r366-gig-label', '.r366-gig-kicker', '.sd-fact > span', '#oot-show .sv-grid span', '#oot-show .sv-sec > span',
+    '.gc-kicker', '.sp-dest-label', '#si-edit-label', '#eex > div:first-child', '#evm .mo > div:not([class]):not([id])', '.si-flabel',
+    '.gd-q-txt small', '#sc-pay #pf .pay-field-label', '#pay-balances .pb-title', '.oot-pay-sheet th', '.hlp-section-title',
+    '.onb-brand', '.songs-sheet-title', '.ov .mot', '.fr .fr-side small', '.fr .fr-yours small', '#sc-pay .fcl', '#sc-pay .sh span'
+  ];
+  var caseCss = [
+    R + ':is(' + LABELS.join(', ') + '){text-transform:none !important;letter-spacing:.02em !important;}'
+  ];
+
   // The keyboard. index.html's viewport asks Android to make room for the keyboard (interactive-widget=resizes-content)
   // instead of sliding the whole page up under it, which is what pushed a sheet's title bar off the top of the screen.
   // The screen gets shorter; the tab's body or the sheet scrolls the field into view. While the keyboard is up the
@@ -52,7 +68,7 @@
     'body.oot-kb #tabs{display:none !important;}'
   ];
 
-  var css = tabs.concat(sheets, kb).join('\n');
+  var css = tabs.concat(sheets, caseCss, kb).join('\n');
 
   var tallest = 0, lastH = window.innerHeight || 0;
   function editable(e) { return !!e && (e.isContentEditable || /^(TEXTAREA|SELECT)$/.test(e.tagName) || (e.tagName === 'INPUT' && !/^(button|submit|checkbox|radio|range|color|file|image|reset|hidden)$/i.test(e.type || ''))); }
@@ -92,5 +108,5 @@
       for (var i = 0; i < muts.length; i++) for (var j = 0; j < muts[i].addedNodes.length; j++) adoptX(muts[i].addedNodes[j]);
     }).observe(document.documentElement, { childList: true, subtree: true });
   } catch (e) {}
-  window._ootFixedHeads = { css: css };
+  window._ootFixedHeads = { css: css, labels: LABELS };
 })();
