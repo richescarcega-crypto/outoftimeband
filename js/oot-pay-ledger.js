@@ -53,8 +53,12 @@
         lu.rows.forEach(function (r) {
           out.push({ date: e.date, personId: r.id, name: r.name, sub: r.sub, type: 'pay', cents: r.cents, label: e.venue || 'Gig', shares: M.shareLabel(r), note: r.note, payId: String(e.id), tracked: true });
         });
-        (e.costs || []).forEach(function (c) {
-          if (!c || !c.paidBy || !cents(c.cents)) return;
+        // Paid back only what came off the top: the costs must fit within the payout's expenses (PAY-FIX, Dec 10),
+        // so a cost can't make the band owe more than the payout set aside for it.
+        var costs = (e.costs || []).filter(function (c) { return c && cents(c.cents) > 0; });
+        var costsFit = costs.reduce(function (a, c) { return a + cents(c.cents); }, 0) <= Math.round((Number(e.exp) || 0) * 100);
+        (costsFit ? costs : []).forEach(function (c) {
+          if (!c.paidBy) return;
           var who = lu.rows.find(function (r) { return r.id === String(c.paidBy); });
           out.push({ date: e.date, personId: String(c.paidBy), name: c.paidByName || (who && who.name) || '', sub: !!(who && who.sub), type: 'reimb', cents: cents(c.cents), label: (c.label || 'Expense') + ' · ' + (e.venue || 'Gig'), shares: '', note: '', payId: String(e.id), tracked: true });
         });
@@ -206,13 +210,13 @@
     var lines = [['Date', 'Person', 'Type', 'Gig or note', 'Shares', 'Amount', 'How paid']];
     rep.rows.slice().sort(function (a, b) { return String(a.date).localeCompare(String(b.date)) || (a.type === 'paid') - (b.type === 'paid'); }).forEach(function (x) {
       var p = rep.people.find(function (q) { return q.id === x.personId; });
-      lines.push([x.date || '', cell((p && p.name) || x.name) + (x.sub ? ' (sub)' : ''), TYPE[x.type], cell(x.label + (x.note ? ' (' + x.note + ')' : '')), cell(x.shares || ''), M.plain(x.cents), x.type === 'paid' ? methodLabel(x.method) : (x.type === 'pay' && !x.tracked ? 'Before payment tracking' : '')]);
+      lines.push([cell(x.date || ''), cell(((p && p.name) || x.name) + (x.sub ? ' (sub)' : '')), TYPE[x.type], cell(x.label + (x.note ? ' (' + x.note + ')' : '')), cell(x.shares || ''), M.plain(x.cents), x.type === 'paid' ? methodLabel(x.method) : (x.type === 'pay' && !x.tracked ? 'Before payment tracking' : '')]);
     });
     lines.push([]);
     lines.push(['Totals ' + rep.year, 'Person', 'Pay', 'Reimbursements', 'Paid', 'Balance now (band owes)']);
     rep.people.forEach(function (p) {
       var b = led.byId[p.id] ? led.byId[p.id].balance : 0;
-      lines.push(['', cell(p.name) + (p.sub ? ' (sub)' : ''), M.plain(p.total.pay), M.plain(p.total.reimb), M.plain(p.total.paid), M.plain(b)]);
+      lines.push(['', cell(p.name + (p.sub ? ' (sub)' : '')), M.plain(p.total.pay), M.plain(p.total.reimb), M.plain(p.total.paid), M.plain(b)]);
     });
     lines.push(['', 'Everyone', M.plain(rep.total.pay), M.plain(rep.total.reimb), M.plain(rep.total.paid), '']);
     return '﻿' + lines.map(function (l) { return l.join(','); }).join('\r\n') + '\r\n';

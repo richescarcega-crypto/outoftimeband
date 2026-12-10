@@ -197,6 +197,40 @@ test('PS10 .csv text cells are guarded against spreadsheet formulas', () => {
   const e = Object.assign(harbor(), { venue: '=HYPERLINK("x")' });
   const csv = L.csv([e], ROSTER, { year: 2026, personId: 'rich' });
   assert.match(csv, /"'=HYPERLINK\(""x""\)"/);
+  // PAY-FIX (Dec 10): the Date column is a guarded cell too, and a sub's name with a comma stays one quoted cell.
+  const d = Object.assign(harbor(), { date: '2026-11-28,=HYPERLINK("x")' });
+  d.lineup[3].name = 'Dee, Jr';
+  const all = L.csv([d], ROSTER, { year: 2026 });
+  assert.ok(all.includes('"2026-11-28,=HYPERLINK(""x"")",'), 'date quoted as one cell');
+  assert.ok(all.includes(',"Dee, Jr (sub)",'), 'sub name quoted whole');
+  for (const line of all.replace(/^﻿/, '').trim().split('\r\n').filter((l) => l.startsWith('"2026') || l.startsWith(',"Dee'))) {
+    const cells = [...line.matchAll(/("(?:[^"]|"")*"|[^,]*)(?:,|$)/g)].map((m) => m[1]).slice(0, line.startsWith(',') ? 6 : 7);
+    assert.equal(cells.join(','), line, 'columns intact: ' + line);
+    assert.ok(cells.every((c) => !/^=/.test(c)), 'no cell starts with a formula: ' + line);
+  }
+});
+
+test('PS13 saved amounts can\'t tilt a split; a person listed twice counts once; costs must fit the expenses (PAY-FIX)', () => {
+  // Saved cents that add up to the net but favour one person: the shares decide, and it is flagged.
+  const tilt = { id: 't1', date: '2026-12-01', venue: 'Pier', gross: 300, exp: 0, v: 2,
+    lineup: [{ id: 'rich', name: 'Rich', shares: 1, cents: 29800 }, { id: 'amy', name: 'Amy', shares: 1, cents: 100 }, { id: 'sam', name: 'Sam', shares: 1, cents: 100 }] };
+  const lu = M.lineupCents(tilt);
+  assert.deepEqual(lu.rows.map((r) => r.cents), [10000, 10000, 10000]);
+  assert.equal(lu.recomputed, true);
+  assert.equal(L.ledger([tilt], ROSTER).byId.rich.balance, 10000);
+  // A musician's payout (no saved amounts): an equal split, not flagged.
+  const plain = { ...tilt, id: 't2', lineup: tilt.lineup.map(({ id, name }) => ({ id, name, shares: 1 })) };
+  assert.deepEqual(M.lineupCents(plain).rows.map((r) => r.cents), [10000, 10000, 10000]);
+  assert.equal(M.lineupCents(plain).recomputed, false);
+  // Listed twice: counted once.
+  const twice = { ...plain, id: 't3', lineup: [{ id: 'rich', name: 'Rich', shares: 1 }, { id: 'amy', name: 'Amy', shares: 1 }, { id: 'rich', name: 'Rich', shares: 1 }] };
+  assert.deepEqual(M.lineupCents(twice).rows.map((r) => [r.id, r.cents]), [['rich', 15000], ['amy', 15000]]);
+  // The app's own amounts are unchanged (Harbor Hall, logged by the leader).
+  assert.equal(M.lineupCents(harbor()).recomputed, false);
+  assert.equal(L.ledger([harbor()], ROSTER).byId.sam.balance, 23571 + 4000);
+  // A cost bigger than the expenses taken off the top isn't paid back (the attack: $500 "gas" on a $0-expense gig).
+  const claim = { ...plain, id: 't4', costs: [{ label: 'Gas', cents: 50000, paidBy: 'amy' }] };
+  assert.equal(L.ledger([claim], ROSTER).byId.amy.balance, 10000);
 });
 
 test('PS11 paid-back requests: waiting and declined owe nothing; approved is a reimbursement; added to a payout it rides on that payout', () => {

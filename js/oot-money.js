@@ -169,22 +169,23 @@
   }
 
   /**
-   * Each person's pay on a payout logged with who played. The amounts saved with it (frozen when it was logged, so a
-   * later roster change never moves them) are used while they still add up; if the gross or expenses were changed
-   * afterwards, the shares are worked out again and `recomputed` says so.
+   * Each person's pay on a payout logged with who played, worked out from who played, their shares and flat amounts
+   * (frozen on the payout when it was logged, so a later roster change never moves them). The amounts saved with each
+   * person are a record, not trusted (PAY-FIX, Dec 10): saved cents can't tilt a split, because the shares always
+   * decide. If the saved amounts differ from what the shares give (the gross or expenses were changed afterwards, or
+   * they were written outside the app), `recomputed` says so. A person listed twice counts once.
    * → { rows: [{id, name, shares, flat, note, sub, cents}], split, recomputed }
    */
   function lineupCents(e) {
-    var net = netCents(e);
-    var sp = shareSplit(net, e.lineup);
-    var stored = e.lineup.every(function (p) { return p && typeof p.cents === 'number' && Math.round(p.cents) === p.cents; });
-    var storedSum = stored ? e.lineup.reduce(function (a, p) { return a + p.cents; }, 0) : null;
-    var useStored = stored && storedSum === net - sp.unallocated;
-    var rows = e.lineup.map(function (p, i) {
+    var net = netCents(e), seen = {};
+    var lineup = e.lineup.filter(function (p) { var k = p && String(p.id); if (!p || seen[k]) return false; seen[k] = true; return true; });
+    var sp = shareSplit(net, lineup);
+    var matches = lineup.every(function (p, i) { return p.cents === sp.cents[i]; });
+    var rows = lineup.map(function (p, i) {
       var f = flatOf(p);
-      return { id: String(p.id), name: p.name || '', shares: f != null ? 0 : (Number(p.shares) || 0), flat: f, note: p.note || '', sub: !!p.sub, cents: useStored ? p.cents : sp.cents[i] };
+      return { id: String(p.id), name: p.name || '', shares: f != null ? 0 : (Number(p.shares) || 0), flat: f, note: p.note || '', sub: !!p.sub, cents: sp.cents[i] };
     });
-    return { rows: rows, split: sp, recomputed: !useStored && e.lineup.some(function (p) { return p && typeof p.cents === 'number'; }) };
+    return { rows: rows, split: sp, recomputed: !matches && lineup.some(function (p) { return typeof p.cents === 'number'; }) };
   }
 
   /** "1 share", "1.5 shares", "Flat $150.00". */
