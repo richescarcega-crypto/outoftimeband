@@ -31616,8 +31616,11 @@ function _ootRenderNoticeBadges(){
   var row = document.getElementById('home-social-row');
   var card = document.getElementById('oot-home-notices');
   if(open.length && row && row.parentNode){
-    if(!card){ card = document.createElement('button'); card.type = 'button'; card.id = 'oot-home-notices'; row.parentNode.insertBefore(card, row); card.onclick = _ootOpenNoticeSheet; }
-    var n0 = open[0], t0 = OOT_EVENT_CANCEL.noticeText(n0, { bandName: n0.bandName, otherBand: String(n0.bandId) !== String(_ootBandIdNow()), date: _ootNoticeDate(n0.gigDate) });
+    if(!card){ card = document.createElement('button'); card.type = 'button'; card.id = 'oot-home-notices'; row.parentNode.insertBefore(card, row); }
+    var n0 = open[0];
+    // PAY-NOTICE-DIRECT: a paid-back request to decide opens on Pay with its sheet up; other notices open the list.
+    card.onclick = n0.decide && n0.payRequest ? function(){ window.OOT_PAY_UI.openRequest(n0.payRequest); } : _ootOpenNoticeSheet;
+    var t0 = OOT_EVENT_CANCEL.noticeText(n0, { bandName: n0.bandName, otherBand: String(n0.bandId) !== String(_ootBandIdNow()), date: _ootNoticeDate(n0.gigDate) });
     card.innerHTML = '<b>NEEDS MY ATTENTION · ' + open.length + '</b><span>' + _ootE(t0.head) + '</span><span class="hn-sub">' + _ootE(t0.sub) + '</span>';
   } else if(card) card.remove();
   var sheet = document.getElementById('oot-notice-sheet');

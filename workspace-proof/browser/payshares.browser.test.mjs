@@ -7,6 +7,11 @@
 //   own phone, sees his $235.71 pay, $40.00 paid back and "Band owes you $75.71". Pat settles up with Sam through
 //   the Venmo link Sam saved under How to pay me ("Did the payment go through?" → Yes, mark paid (Venmo)). Sam's own
 //   report and .csv and Pat's everyone report are right to the cent.
+// PAYS3 (PAY-NOTICE-DIRECT, Dec 10) A new band: Sam asks to be paid back $18.50 for guitar strings. Pat taps the Home
+//   notice and lands on Pay with that request's sheet open (no list in between) → Approve and pay now: with no
+//   payment details from Sam, the sheet says no money moves here and that Sam hasn't added any. Sam saves Venmo; the
+//   same tap now offers "Pay $18.50 with Venmo" (venmo.com, amount filled in). Pat approves (cash); Sam sees
+//   "Approved · paid back".
 // PAYS2 Sam asks to be paid back for a PA cable on his phone (with a receipt photo) → Waiting for approval. Pat sees
 //   "Paid-back requests (1)" and it in Needs my attention → Approve, add to the next gig pay. Sam gets a notice. Pat logs
 //   the next gig: the cable is on Sam's line as "+ $24.99 paid back" → Mark everyone paid. Sam sees "Paid back with …".
@@ -18,7 +23,8 @@
 //   - the gigs are added through Calendar a few days back (as the Help lesson does off camera);
 //   - the receipt photo is a generated PNG given to the file picker (setInputFiles), as a phone's camera would;
 //   - the Venmo link opens a page the test harness blocks (no network): the test reads the address it asked for;
-//   - screenshots only (OOT_PAY_SHOTS=dir): light mode is switched with page.evaluate for the second picture.
+//   - screenshots only (OOT_PAY_SHOTS=dir): light mode is switched with page.evaluate for the second picture;
+//     PAYS3's 412-wide pictures (OOT_PAY_NOTICE_SHOTS=dir) hide passing toasts with an added style tag.
 // No page.evaluate drives the app, no seeding, no injected sign-in: every write is a tap or typing.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -315,11 +321,13 @@ test('PAYS2 Sam asks to be paid back for a PA cable (receipt photo); Pat approve
   // ── Pat: Needs my attention and Paid-back requests (2). ──
   await J.openTab(p, 'home', '#home-menu-btn');
   await p.waitForFunction(() => /NEEDS MY ATTENTION · 2/.test((document.getElementById('oot-home-notices') || {}).innerText || ''), null, { timeout: 15000 });
-  await p.click('#oot-home-notices');
+  // The Home card opens its own request straight on Pay (PAYS3); the 🔔 lists both. A tap on a row opens that one.
+  await p.click('#oot-band-bar .bb-bell');
   await p.waitForSelector('#oot-notice-sheet .ns-pay');
-  assert.match(flat(await p.innerText('#oot-notice-sheet')), /Sam Okafor asks to be paid back \$24\.99 PA cable/);
+  assert.match(flat(await p.innerText('#oot-notice-sheet')), /Sam Okafor asks to be paid back \$24\.99 PA cable Review and approve/);
   await shot(p, 'pay-needs-attention-leader');
-  await p.locator('#oot-notice-sheet .ns-pay', { hasText: 'PA cable' }).locator('.ns-pay-open').click();
+  await p.locator('#oot-notice-sheet .ns-pay', { hasText: 'PA cable' }).click();
+  await p.waitForSelector('#oot-notice-sheet', { state: 'detached' });
   await p.waitForSelector('#oot-pay-req .rq-next');
   assert.equal(await p.locator('#oot-pay-req img.rq-receipt').count(), 1, 'the receipt photo');
   assert.match(flat(await p.innerText('#oot-pay-req')), /\$24\.99 Sam Okafor · paid .* “Replaced the one that died at the Pier” Waiting for approval/);
@@ -419,4 +427,82 @@ test('PAYS2 Sam asks to be paid back for a PA cable (receipt photo); Pat approve
   await p.waitForSelector('#oot-pay-split .ps-row');
   for (const n of ['Pat Rivera', 'Sam Okafor', 'Ana Cruz']) assert.match(flat(await splitLine(p, n).innerText()), /\$100\.00/);
   await S.pat.ctx.close(); await S.sam.ctx.close();
+});
+
+test('PAYS3 a paid-back request notice on Home opens that request on Pay, ready to approve; the pay sheet says what the method buttons do, with and without Sam\'s Venmo', { timeout: 300000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const GALAXY = { viewport: { width: 412, height: 915 }, deviceScaleFactor: 2.625, isMobile: true, hasTouch: true };
+  const dir = process.env.OOT_PAY_NOTICE_SHOTS || '';
+  const pic = async (page, name) => {
+    if (!dir) return;
+    fs.mkdirSync(dir, { recursive: true });
+    await page.addStyleTag({ content: '#app-toast{visibility:hidden!important}' });   // screenshot only
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(dir, name + '.png') });
+  };
+  const pat = await J.phone('PAYN-pat', [], null, GALAXY), p = pat.page;
+  p.on('dialog', (x) => x.dismiss().catch(() => {}));
+  await J.startBand(pat, 'Pat Rivera', 'pat@example.test', 'Copper Kettle Trio');
+  const sam = await J.phone('PAYN-sam', [], null, GALAXY), sp = sam.page;
+  await J.join(sam, await J.inviteLink(p), 'Sam Okafor', 'sam@example.test', 'Copper Kettle Trio');
+
+  // Sam asks, on his own phone (no payment details saved).
+  await openPay(sp);
+  await sp.click('#pay-more .pm-ask-btn');
+  await sp.fill('#oot-pay-ask .rq-label', 'Guitar strings');
+  await sp.fill('#oot-pay-ask .rq-amt', '18.50');
+  await sp.click('#oot-pay-ask .rq-go');
+  await waitForToast(sp, (t) => /Sent: Guitar strings \$18\.50\. Waiting for approval\./.test(t.text));
+
+  // Pat, on Home: the notice → Pay, the request's sheet open. One tap.
+  await J.closeOverlays(p);
+  await J.openTab(p, 'home', '#home-menu-btn');
+  await p.waitForFunction(() => /Sam Okafor asks to be paid back \$18\.50/.test((document.getElementById('oot-home-notices') || {}).innerText || ''), null, { timeout: 15000 });
+  await p.locator('#oot-home-notices').scrollIntoViewIfNeeded();
+  await pic(p, '0-home-notice');
+  await p.click('#oot-home-notices');
+  await p.waitForSelector('#oot-pay-req .rq-paynow');
+  assert.equal(await p.locator('#oot-notice-sheet').count(), 0, 'no list in between');
+  assert.ok(await p.locator('#sc-pay.on').count(), 'the Pay tab is under the sheet');
+  assert.match(flat(await p.innerText('#oot-pay-req')), /^Guitar strings .*\$18\.50 Sam Okafor · paid .* Waiting for approval/);
+  await pic(p, '1-notice-tap-opens-request');
+
+  // Approve and pay now, with no payment details from Sam.
+  await p.click('#oot-pay-req .rq-paynow');
+  await p.waitForSelector('#oot-pay-mark .pm-go');
+  await p.waitForSelector('#oot-pay-mark .pm-no-handles');
+  assert.equal(flat(await p.innerText('#oot-pay-mark .pm-how-why')), 'No money moves here. Pick how you paid so the band’s records match.');
+  assert.equal(flat(await p.innerText('#oot-pay-mark .pm-no-handles')), 'Sam hasn’t added Venmo or other payment details yet.');
+  assert.equal(await p.locator('#oot-pay-mark .pm-link').count(), 0);
+  await pic(p, '2-approve-sheet-no-handles');
+  await p.click('#oot-pay-mark .ps-close');
+
+  // Sam saves his Venmo.
+  await sp.click('#pay-more .pm-handles');
+  await sp.fill('#oot-pay-handles .hp-venmo', '@sam-strings-fictional');
+  await sp.click('#oot-pay-handles .hp-save');
+  await waitForToast(sp, (t) => /Saved: how to pay you/.test(t.text));
+  await J.openTab(sp, 'home', '#home-menu-btn');
+
+  // Pat taps the same notice again: Pay with a tap, Venmo with the amount.
+  await J.openTab(p, 'home', '#home-menu-btn');
+  await p.click('#oot-home-notices');
+  await p.waitForSelector('#oot-pay-req .rq-paynow');
+  await p.click('#oot-pay-req .rq-paynow');
+  await p.waitForSelector('#oot-pay-mark .pm-link[data-m="venmo"]');
+  const url = await p.getAttribute('#oot-pay-mark .pm-link[data-m="venmo"]', 'data-url');
+  assert.match(url, /^https:\/\/venmo\.com\/sam-strings-fictional\?txn=pay&amount=18\.50&note=Guitar%20strings$/);
+  assert.equal(flat(await p.innerText('#oot-pay-mark .pm-link[data-m="venmo"]')), 'Pay $18.50 with Venmo');
+  assert.match(flat(await p.innerText('#oot-pay-mark')), /Pay with a tap .* Out of Time never moves money/);
+  assert.equal(await p.locator('#oot-pay-mark .pm-how-why, #oot-pay-mark .pm-no-handles').count(), 0);
+  await pic(p, '3-approve-sheet-with-venmo');
+  await p.click('#oot-pay-mark .pm-how button[data-m="cash"]');
+  await p.click('#oot-pay-mark .pm-go');
+  await waitForToast(p, (t) => /Paid: Sam Okafor \$18\.50 · Cash/.test(t.text));
+
+  // Sam's own phone: approved, paid back.
+  await openPay(sp);
+  await waitText(sp, '#pay-balances .pb-mine', /Guitar strings · \$18\.50 (New · )?Approved · paid back/);
+  assert.deepEqual(pageErrors.filter((e) => /oot-pay|OOT_PAY/.test(e)), []);
+  await pat.ctx.close(); await sam.ctx.close();
 });

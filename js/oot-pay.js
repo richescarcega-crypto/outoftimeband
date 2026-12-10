@@ -506,6 +506,9 @@
       (links.length || h.zelle ? '<div class="onb-label">Pay with a tap</div><div class="pm-links">' + links.map(function (l) { return '<button type="button" class="onb-secondary pm-link" data-url="' + esc(l.url) + '" data-m="' + l.method + '">Pay ' + fmt(p0.cents) + ' with ' + l.label + '</button>'; }).join('') +
         (h.zelle ? '<div class="pm-zelle"><span>Zelle: <b>' + esc(h.zelle) + '</b></span><button type="button" class="ps-mini pm-copy">Copy</button></div>' : '') +
         '<div class="onb-muted pm-never" style="margin-top:6px">Opens the app with ' + esc(String(p0.name).split(' ')[0]) + ', the amount and a note filled in. Out of Time never moves money and can’t see whether it went through.</div></div>' : '') +
+      // PAY-NOTICE-DIRECT: with no pay link, say what the How buttons do (and, once loaded, that no details were saved).
+      (single && !neg && !links.length && !h.zelle ? '<div class="onb-muted pm-how-why" style="margin-top:8px">No money moves here. Pick how you paid so the band’s records match.</div>' +
+        (handlesReady && !h.venmo && !h.cashapp && !h.paypal && !h.zelle ? '<div class="onb-muted pm-no-handles" style="font-size:12.5px;opacity:.85">' + esc(String(p0.name).split(' ')[0]) + ' hasn’t added Venmo or other payment details yet.</div>' : '') : '') +
       '<div class="onb-label">How</div><div class="fly-seg pm-how" role="group" aria-label="How it was paid">' + L().METHODS.map(function (m) { return '<button type="button" data-m="' + m[0] + '" aria-pressed="' + (m[0] === prefer) + '">' + m[1] + '</button>'; }).join('') + '</div>' +
       '<label class="onb-label">Date<input class="onb-input pm-date" type="date" value="' + today() + '"></label>' +
       '<div class="ps-actions"><button type="button" class="onb-primary pm-go">' + (opts.goLabel || (neg ? 'Record payment' : (single ? 'Mark paid' : 'Mark ' + people.length + ' paid'))) + '</button></div></div>' +
@@ -678,7 +681,7 @@
   }
 
   // ── How to pay me (bands/{b}/payHandles/{memberId}: the person and the band's owners and admins only) ───────────────
-  var handles = {}, handlesFor = '', handlesUnsub = null;
+  var handles = {}, handlesFor = '', handlesUnsub = null, handlesReady = false;
   function bandId() { try { return String(_ootBandIdNow() || ''); } catch (e) { return ''; } }
   function handlesCol() { return db.collection('bands/' + bandId() + '/payHandles'); }
   function ensureHandles() {
@@ -686,11 +689,11 @@
     var key = b + '|' + me() + '|' + (admin() ? 'a' : 'm');
     if (key === handlesFor) return;
     if (handlesUnsub) { try { handlesUnsub(); } catch (e) {} handlesUnsub = null; }
-    handlesFor = key; handles = {};
+    handlesFor = key; handles = {}; handlesReady = false;
     var fail = function (err) { try { console.warn('[pay] handles', err && err.code); } catch (e) {} };
     try {
-      if (admin()) handlesUnsub = handlesCol().onSnapshot(function (snap) { var h = {}; snap.forEach(function (d) { h[d.id] = d.data(); }); handles = h; }, fail);
-      else handlesUnsub = handlesCol().doc(me()).onSnapshot(function (d) { handles = {}; if (d.exists) handles[me()] = d.data(); }, fail);
+      if (admin()) handlesUnsub = handlesCol().onSnapshot(function (snap) { var h = {}; snap.forEach(function (d) { h[d.id] = d.data(); }); handles = h; handlesReady = true; }, fail);
+      else handlesUnsub = handlesCol().doc(me()).onSnapshot(function (d) { handles = {}; if (d.exists) handles[me()] = d.data(); handlesReady = true; }, fail);
     } catch (e) { fail(e); }
   }
   var PREFER = [['venmo', 'Venmo'], ['cashapp', 'Cash App'], ['paypal', 'PayPal'], ['zelle', 'Zelle'], ['cash', 'Cash'], ['check', 'Check']];
@@ -781,6 +784,7 @@
     var rost = roster(), led = L().ledger(entries(), rost), st = L().requestState(r, led, entries());
     if (String(r.to) === me()) markSeen(r, st);
     var canDecide = admin() && (r.status === 'waiting' || !r.status);
+    if (canDecide) ensureHandles();   // Approve and pay now offers their Venmo / Cash App / PayPal
     var who = whoIs(r);
     var body = '<div class="ps-big ' + (st.state === 'paid' ? 'paid' : st.state === 'declined' ? 'neg' : 'owed') + '">' + fmt(r.cents) + '</div>' +
       '<div class="onb-muted">' + esc(who) + (String(r.to) === me() ? ' (you)' : '') + ' · paid ' + esc(dateLabel(r.date)) + '</div>' +
@@ -822,7 +826,7 @@
     if (!on() || !me()) return [];
     var out = [], all = entries(), led = null, band = '';
     try { band = _ootBandName(); } catch (e) {}
-    if (admin()) waitingRequests().forEach(function (r) { out.push({ id: 'pay-' + r.id, payRequest: String(r.id), bandName: band, title: whoIs(r, 'A bandmate') + ' asks to be paid back ' + fmt(r.cents), gigTitle: r.label, gigDate: '' }); });
+    if (admin()) waitingRequests().forEach(function (r) { out.push({ id: 'pay-' + r.id, payRequest: String(r.id), decide: true, bandName: band, title: whoIs(r, 'A bandmate') + ' asks to be paid back ' + fmt(r.cents), gigTitle: r.label, gigDate: '' }); });
     var seen = seenMap();
     requests().forEach(function (r) {
       if (String(r.to) !== me() || r.status === 'waiting' || !r.status) return;
@@ -836,13 +840,30 @@
   function attentionHtml() {
     return attention().map(function (n) {
       return '<div class="ns-item ns-pay" data-pay-request="' + esc(n.payRequest) + '"><div class="ns-band">' + esc(n.bandName) + ' · Pay</div><b>' + esc(n.title) + '</b><div class="onb-muted" style="margin:2px 0">' + esc(n.gigTitle) + '</div>' +
-        '<button type="button" class="onb-secondary ns-pay-open" style="margin-top:6px">Open it on Pay</button></div>';
+        '<button type="button" class="onb-secondary ns-pay-open" style="margin-top:6px">' + (n.decide ? 'Review and approve' : 'Open it on Pay') + '</button></div>';
     }).join('');
   }
+  // PAY-NOTICE-DIRECT (Dec 10): a tap anywhere on a pay row opens that request on Pay, its sheet already up.
   function wireAttention(ov) {
-    ov.querySelectorAll('.ns-pay-open').forEach(function (b) {
-      b.onclick = function () { var id = b.closest('.ns-pay').getAttribute('data-pay-request'); ov.remove(); try { _gotoTab('pay'); } catch (e) {} setTimeout(function () { requestSheet(id); }, 150); };
+    ov.querySelectorAll('.ns-pay').forEach(function (row) {
+      row.style.cursor = 'pointer';
+      row.onclick = function () { openRequest(row.getAttribute('data-pay-request')); };
     });
+  }
+  /**
+   * A pay notice was tapped (Home, the bell's list): the Pay tab, with that request's sheet open on it: the decision
+   * (approve, pay now, decline) one tap from the notice. Waits a moment for the pay log if it isn't in yet.
+   */
+  function openRequest(id, tries) {
+    tries = tries || 0;
+    if (!tries) {
+      var ns = document.getElementById('oot-notice-sheet'); if (ns) ns.remove();
+      var sc = document.getElementById('sc-pay');
+      if (!(sc && sc.classList.contains('on'))) { try { window._ootUserNavAt = Date.now(); _gotoTab('pay'); } catch (e) {} }
+    }
+    var have = requests().some(function (x) { return String(x.id) === String(id); });
+    if (!have) { if (tries < 30) setTimeout(function () { openRequest(id, tries + 1); }, 150); else toast('That request is no longer on Pay.', { tone: 'info' }); return; }
+    requestSheet(id);
   }
   /** The pay log changed: tell a musician about a new outcome while the app is open. */
   function onPay() {
@@ -951,5 +972,5 @@
   }
 
   window.OOT_PAY_UI = { formOpened: formOpened, gigPicked: gigPicked, decorate: decorate, save: save, breakdown: breakdown, afterRender: afterRender, personSheet: personSheet, reportSheet: reportSheet, adjustSheet: adjustSheet, markPaid: markPaid,
-    askSheet: askSheet, requestSheet: requestSheet, handlesSheet: handlesSheet, attention: attention, attentionHtml: attentionHtml, wireAttention: wireAttention, onPay: onPay };
+    askSheet: askSheet, requestSheet: requestSheet, handlesSheet: handlesSheet, attention: attention, attentionHtml: attentionHtml, wireAttention: wireAttention, openRequest: openRequest, onPay: onPay };
 })();
