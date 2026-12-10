@@ -136,7 +136,7 @@ test('TUT-P Gig pay and band contacts: Pat logs last week\'s gig pay against the
   await R.type(pat, '#ct-org', VENUE);
   await R.type(pat, '#ct-ph', '555-0142');
   await p.selectOption('#ct-pref', 'text');
-  await R.tap(pat, '#contact-save-btn', 'Add Contact', 0.95);
+  await R.tap(pat, '#contact-save-btn', 'Add contact', 0.95);
   await p.waitForFunction((n) => document.getElementById('contacts-list').innerText.includes(n), CONTACT, { timeout: 15000 });
   await R.settle();
   // CONTACT-SELF: Pat isn't told about the contact Pat just added (Sam is).
