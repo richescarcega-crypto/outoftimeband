@@ -18591,7 +18591,7 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
 <script src="js/oot-song-store.js"></script>
 <script src="js/oot-suggestions.js"></script>
 <script src="js/oot-text-case.js"></script><script src="js/oot-song-lookup.js"></script><script src="js/oot-song-panel.js"></script><script src="js/oot-song-fixes.js"></script>
-<script src="js/oot-chat-search.js"></script><script src="js/oot-profile-photo.js"></script>
+<script src="js/oot-chat-search.js"></script><script src="js/oot-profile-photo.js"></script><script src="js/oot-bandview.js"></script>
 <script src="js/oot-chat-store.js"></script>
 <script src="js/oot-beta-study.js"></script>
 <script src="js/oot-beta-feedback.js"></script>
@@ -26421,7 +26421,13 @@ function showAppBanner(opts){
     avEl.style.fontSize = '12px';
     avEl.style.fontFamily = '"Russo One",sans-serif';
     avEl.textContent = m.av || '?';
+    // Private bands: the musician's profile photo, as Chat and Mates show it (BANDVIEW); initials until there is one.
+    if(_ootIsBandMode()){
+      _setPhotoAvatar(avEl, m, m.av);
+      if(!avEl.querySelector('img') && m.portraitAssetId && window.OOT_MEDIA) window.OOT_MEDIA.loadRendition(db, _ootBandIdNow(), m.portraitAssetId, 'portrait').then(function(u){ _ootBrand.portraits[m.portraitAssetId] = u; if(titleEl.textContent === (opts.title || '')) _setPhotoAvatar(avEl, m, m.av); }, function(){});
+    }
   } else {
+    avEl.classList.remove('chat-photo-avatar');
     avEl.style.background = 'radial-gradient(circle at 30% 25%,#4a9eff66 0%,#4a9eff 55%,#4a9effaa 100%)';
     avEl.style.boxShadow = '0 0 12px rgba(74,158,255,.45),inset 0 -2px 6px rgba(0,0,0,.18)';
     avEl.style.color = '#fff';
@@ -32871,7 +32877,7 @@ function _ootOpenMediaEditor(slot, opts){
   ov.setAttribute('data-slot', slot);
   var accept = 'image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp';
   ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">' + (forMember && String(forMember.id) !== String(ME) ? 'Profile photo' : copy.title) + '</div>' + _ootCloseBtn('inv-close med-close') + '</div>' +
-    (slot === 'portrait' ? (function(){ var ps = _ootPortraitSrc(forMember); return '<div class="med-portrait-now">' + (ps ? '<img class="med-portrait-cur" alt="' + _ootE(forMember.name) + '\'s current profile photo" src="' + ps + '">' : '<span class="med-portrait-cur oot-initials" style="background:' + _ootE(forMember.color || '#4a9eff') + '">' + _ootE(_ootInitials(forMember.name)) + '</span>') + '<span>' + (ps ? 'Current profile photo. Choose a new picture to replace it.' : (String(forMember.id) === String(ME) ? 'No profile photo yet: your initials show until you add one.' : 'No profile photo yet: initials show until one is added.')) + '</span></div>'; })() : '') +
+    (slot === 'portrait' ? (function(){ var ps = _ootPortraitSrc(forMember); return '<div class="med-portrait-now">' + (ps ? '<img class="med-portrait-cur" alt="' + _ootE(forMember.name) + '\'s current profile photo" src="' + ps + '">' : '<span class="med-portrait-cur oot-initials" style="background:' + _ootE(forMember.color || '#4a9eff') + '">' + _ootE(_ootInitials(forMember.name)) + '</span>') + '<span>' + (ps ? 'Current profile photo. Choose a new picture to replace it.' : (String(forMember.id) === String(ME) ? 'No profile photo yet: your initials show until you add one.' : 'No profile photo yet: initials show until one is added.')) + '</span></div>' + (String(forMember.id) === String(ME) && window.OOT_BANDVIEW ? '<button type="button" class="onb-secondary med-bandview">See how bandmates see you</button>' : ''); })() : '') +
     '<div class="med-where">' + _ootE(slot === 'portrait' && forMember && String(forMember.id) !== String(ME) ? 'Shows next to ' + forMember.name + ' on Mates and in Chat in ' + _ootBandName() + '.' : OOT_MEDIA_WHERE[slot]()) + '</div>' +
     (cur && curSrc ? '<div class="med-current"><img alt="' + (slot === 'logo' ? 'Current band logo' : 'Current band photo') + '" src="' + curSrc + '"><div class="fly-row" style="margin-top:6px"><button type="button" class="onb-secondary med-reframe" style="margin:0;flex:1">' + (slot === 'logo' ? 'Reframe logo' : 'Reframe this photo') + '</button>' + (slot === 'home' ? '<button type="button" class="onb-secondary med-library" style="margin:0;flex:1">Choose from band images</button>' : '') + '</div></div><div class="onb-label med-or">OR ADD A NEW IMAGE</div>' : '') +
     (slot === 'logo' && cur && curSrc ? '<button type="button" class="onb-secondary med-other">Use a different image</button>' : '') +
@@ -32901,6 +32907,7 @@ function _ootOpenMediaEditor(slot, opts){
   var close = function(){ ov.remove(); _ootMedia = null; if(choices) choices.stop(); }, choices = null;
   ov.querySelector('.med-close').onclick = close;
   ov.onclick = function(e){ if(e.target === ov) close(); };
+  if(ov.querySelector('.med-bandview')) ov.querySelector('.med-bandview').onclick = function(){ close(); window.OOT_BANDVIEW.open(function(){ _ootOpenMediaEditor('portrait'); }); };
   var err = ov.querySelector('.med-error'), fmt = ov.querySelector('.med-help-format');
   var showStage = function(){ ov.querySelector('.med-stage').style.display = 'block'; ov.querySelector('.med-new-only').style.display = _ootMedia.source && _ootMedia.source.kind === 'asset' ? 'none' : 'block'; _ootMediaSyncFit(); _ootMediaDrawPreview(); _ootMediaUpdateSave(); };
   var loadFile = function(f, after){
@@ -33259,6 +33266,7 @@ function _ootMediaSave(){
     ov.remove(); _ootMedia = null;
     toast(({ home: 'Band photo saved — it\'s on everyone\'s Home', logo: (m.source && m.source.kind === 'asset') ? 'Band logo reframed' : 'Band logo saved', portrait: 'Profile photo saved', artwork: 'Artwork saved' })[m.slot], {tone:'success'});
     if(m.onSaved) m.onSaved(res.assetId);
+    if(m.slot === 'portrait' && String(m.memberId || ME) === String(ME) && window.OOT_BANDVIEW) window.OOT_BANDVIEW.saved(bandId, res.assetId);   // BANDVIEW
   }, function(err){ btn.disabled = false; _ootMediaUpdateSave(); _ootBandWriteFailed(err, 'image'); });
 }
 function _ootDragPan(el, fn){
@@ -44435,16 +44443,18 @@ document.addEventListener('click', function(ev){
     members.forEach(function(mm){
       if(String(mm.id) === String(m.who)) return; // sender
       if(mm.sample){ noAccount.push(mm.name); return; }   // a sample mate can't read chat: never "Not yet"
-      if(seenBy.indexOf(String(mm.id)) >= 0) seenNames.push(mm.name);
-      else unseenNames.push(mm.name);
+      if(seenBy.indexOf(String(mm.id)) >= 0) seenNames.push(mm);
+      else unseenNames.push(mm);
     });
   }
+  // Private bands: each musician with the face Mates and Chat show (BANDVIEW); names are escaped either way.
+  var names = function(list){ return _ootIsBandMode() && window.OOT_BANDVIEW ? window.OOT_BANDVIEW.faceList(list, _chatPortraitSrc) : list.map(function(x){ return _ootE(x.name); }).join(', '); };
   var msg = '';
   if(seenNames.length){
-    msg += '<b style="color:#06d6a0;">Seen by:</b><br>' + seenNames.join(', ') + '<br><br>';
+    msg += '<b style="color:#06d6a0;">Seen by:</b><br>' + names(seenNames) + '<br><br>';
   }
   if(unseenNames.length){
-    msg += '<b style="color:#8aa8d6;">Not yet:</b><br>' + unseenNames.join(', ');
+    msg += '<b style="color:#8aa8d6;">Not yet:</b><br>' + names(unseenNames);
   }
   if(noAccount.length) msg += (msg ? '<br><br>' : '') + '<span style="color:#8aa8d6;font-size:12px;">Sample mates have no account and don\'t read chat: ' + noAccount.join(', ') + '</span>';
   if(!msg) msg = 'No data yet.';
@@ -44719,6 +44729,9 @@ function rChatTo(){
 function _openChatThreadArtwork(threadId, ev){
   try { if(ev && ev.preventDefault) ev.preventDefault(); if(ev && ev.stopPropagation) ev.stopPropagation(); } catch(e){}
   try{
+    // Private bands: a bandmate's picture opens their profile photo large; the band's opens the band chat
+    // (never Out of Time's band image).
+    if(_ootIsBandMode()){ if(threadId === 'band') openThread('band'); else _ootPortraitTap(threadId); return; }
     if(threadId === 'band'){
       if(typeof showMemberLightbox === 'function') showMemberLightbox({ name:'Out of Time', inst:'THE WHOLE BAND', _iconKey:'band-group' });
       return;
@@ -44834,6 +44847,26 @@ function rChatThreads(){
 
 function setChatTo(id){ openThread(id); }
 
+/** The pieces of a Chat message row, shared with "How your bandmates see you" (js/oot-bandview.js). */
+function _ootChatMsgAvatar(sender){
+  var av=document.createElement('div');
+  av.style.cssText='width:32px;height:32px;border-radius:50%;background:'+richGrad(sender.color)+';display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:#000;flex-shrink:0;margin-bottom:2px;font-family:Russo One,sans-serif;box-shadow:0 0 8px '+sender.color+'40, inset 0 -2px 5px rgba(0,0,0,.18);';
+  _setPhotoAvatar(av, sender, sender.av);
+  _ootPortraitTapTarget(av, sender);
+  return av;
+}
+function _ootChatSenderLabel(sender){
+  var nm=document.createElement('div');
+  nm.style.cssText='font-size:10px;font-weight:700;margin-bottom:2px;padding-left:4px;letter-spacing:.5px;font-family:Russo One,sans-serif;'+nameGradStyle(sender.color);
+  nm.textContent=sender.name?sender.name.split(' ')[0] + (sender.former ? ' (left the band)' : ''):'';
+  return nm;
+}
+function _ootChatBubbleCss(isMe){
+  var bubBg = isMe ? 'linear-gradient(135deg, #2f6dff 0%, #163c96 100%)' : 'linear-gradient(135deg, rgba(20,37,70,.98) 0%, rgba(9,23,48,.98) 100%)';
+  var bubBorder = isMe ? '1px solid rgba(126,212,255,.42)' : '1px solid rgba(245,197,24,.14)';
+  var bubShadow = isMe ? '0 6px 16px rgba(37,99,214,.30)' : '0 6px 16px rgba(0,0,0,.26)';
+  return 'padding:10px 14px;border-radius:'+(isMe?'20px 20px 5px 20px':'20px 20px 20px 5px')+';background:'+bubBg+';border:'+bubBorder+';box-shadow:'+bubShadow+';cursor:pointer;backdrop-filter:blur(10px);';
+}
 function rChat() {
   var el=document.getElementById('cmsgs');
   if(!el) return;
@@ -44876,32 +44909,12 @@ function rChat() {
     row.style.cssText='display:flex;align-items:flex-end;gap:6px;'+(isMe?'flex-direction:row-reverse;':'');
     row.id='msg-'+m.id;
     row.setAttribute('data-msg-id', String(m.id));
-    if(!isMe){
-      var av=document.createElement('div');
-      av.style.cssText='width:32px;height:32px;border-radius:50%;background:'+richGrad(sender.color)+';display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:#000;flex-shrink:0;margin-bottom:2px;font-family:Russo One,sans-serif;box-shadow:0 0 8px '+sender.color+'40, inset 0 -2px 5px rgba(0,0,0,.18);';
-      _setPhotoAvatar(av, sender, sender.av);
-      _ootPortraitTapTarget(av, sender);
-      row.appendChild(av);
-    }
+    if(!isMe) row.appendChild(_ootChatMsgAvatar(sender));
     var wrap=document.createElement('div');
     wrap.style.cssText='display:flex;flex-direction:column;max-width:72%;'+(isMe?'align-items:flex-end;':'align-items:flex-start;');
-    if(!isMe&&chatTo==='band'){
-      var nm=document.createElement('div');
-      nm.style.cssText='font-size:10px;font-weight:700;margin-bottom:2px;padding-left:4px;letter-spacing:.5px;font-family:Russo One,sans-serif;'+nameGradStyle(sender.color);
-      nm.textContent=sender.name?sender.name.split(' ')[0] + (sender.former ? ' (left the band)' : ''):'';
-      wrap.appendChild(nm);
-    }
+    if(!isMe&&chatTo==='band') wrap.appendChild(_ootChatSenderLabel(sender));
     var bub=document.createElement('div');
-    var bubBg = isMe
-      ? 'linear-gradient(135deg, #2f6dff 0%, #163c96 100%)'
-      : 'linear-gradient(135deg, rgba(20,37,70,.98) 0%, rgba(9,23,48,.98) 100%)';
-    var bubBorder = isMe
-      ? '1px solid rgba(126,212,255,.42)'
-      : '1px solid rgba(245,197,24,.14)';
-    var bubShadow = isMe
-      ? '0 6px 16px rgba(37,99,214,.30)'
-      : '0 6px 16px rgba(0,0,0,.26)';
-    bub.style.cssText='padding:10px 14px;border-radius:'+(isMe?'20px 20px 5px 20px':'20px 20px 20px 5px')+';background:'+bubBg+';border:'+bubBorder+';box-shadow:'+bubShadow+';cursor:pointer;backdrop-filter:blur(10px);';
+    bub.style.cssText=_ootChatBubbleCss(isMe);
     // Image attachment (if any) — render above text caption
     if(m.image){
       var imgWrap = document.createElement('div');
@@ -45638,6 +45651,43 @@ function _bandMemberCardPalette(idx){
   return pal[idx % pal.length];
 }
 
+/** A musician's Mates card and its one-line header (photo, name, role badge), without the handlers. Shared by Mates
+ *  and "How your bandmates see you" (js/oot-bandview.js), so the preview can't drift from the real card. */
+function _ootMatesCardShell(m, idx){
+  var _bandCardPal = _bandMemberCardPalette(idx);
+  var card = document.createElement('div');
+  card.className = 'mc';
+  card.style.cssText = 'padding:0;overflow:hidden;margin-bottom:8px;background:'+_bandCardPal.bg+';border:1px solid '+_bandCardPal.border+';border-left:4px solid '+_bandCardPal.stripe+';box-shadow:0 8px 20px rgba(0,0,0,.20),0 0 18px '+_bandCardPal.glow+',inset 0 1px 0 rgba(255,255,255,.04);';
+
+  // Single-line header: tappable member photo | member name
+  var header = document.createElement('div');
+  header.style.cssText = 'display:flex;align-items:center;gap:10px;padding:11px 12px;cursor:pointer;';
+  var bdayToday = isBirthdayToday(m.bday);
+  var bdayBadge = bdayToday
+    ? '<span title="Birthday today!" style="font-size:14px;flex-shrink:0;text-shadow:0 0 8px rgba(245,197,24,.6);"><span class="icon-cake" aria-hidden="true"></span></span>'
+    : '';
+  var _bandHdrInstColor = _bandCardPal.stripe;
+  var _bandMemberSrc = (typeof _chatPortraitSrc === 'function') ? _chatPortraitSrc(m) : '';
+  var _bandMemberImg = _bandMemberSrc
+    ? '<img src="'+_bandMemberSrc+'" alt="" style="width:100%;height:100%;object-fit:contain;display:block;border-radius:8px;" />'
+    : (_ootIsBandMode() ? '<span class="oot-initials" style="background:'+_ootE(m.color || '#4a9eff')+'">'+_ootE(_ootInitials(m.name))+'</span>' : '<span style="font-family:Russo One,sans-serif;font-size:12px;color:#060e1c;">'+m.av+'</span>');
+  header.innerHTML =
+    '<button type="button" class="band-member-photo-tap" data-mid="'+m.id+'" title="Tap to enlarge" aria-label="'+(_ootIsBandMode() ? 'View '+m.name+'\'s profile photo' : 'Enlarge '+m.name+' image')+'" style="width:38px;height:38px;flex-shrink:0;display:flex;align-items:center;justify-content:center;padding:2px;border-radius:12px;border:1px solid rgba(245,197,24,.24);background:linear-gradient(180deg,rgba(18,34,60,.96),rgba(8,18,37,.96));box-shadow:0 6px 12px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.05);overflow:hidden;cursor:zoom-in;">'+_bandMemberImg+'</button>'+
+    '<div style="flex:1;min-width:0;display:flex;align-items:center;gap:7px;">'+
+      '<span style="font-size:15px;font-weight:700;font-family:Russo One,sans-serif;letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;'+nameOnCardStyle(m.color)+'">'+m.name+'</span>'+
+      bdayBadge+
+    '</div>';
+  header.setAttribute('data-mid', m.id);
+  // Private bands: who this is in the band (Owner / Admin / Musician / Guest), and the leader's ⋮ for them.
+  if(_ootIsBandMode()){
+    var nameWrap = header.children[1];
+    var badge = document.createElement('span');
+    badge.className = 'mbr-role'; badge.setAttribute('data-role', m.sample ? 'sample' : (m.role || 'member'));
+    badge.textContent = _ootRoleLabel(m);
+    if(nameWrap) nameWrap.appendChild(badge);
+  }
+  return { card: card, header: header };
+}
 function rBand() {
   // Contacts open by default
   if(cardStates['contacts-list']===undefined) cardStates['contacts-list']=false;
@@ -45661,41 +45711,15 @@ function rBand() {
   } else if(_ootIsBandMode() && window.OOT_PROFILE_PHOTO){   // PROFILE-PHOTO: no photo yet: a small card (Add photo / Not now)
     window.OOT_PROFILE_PHOTO.mount(el, { bandMode: true, bandId: _ootBandIdNow(), uid: ME, me: (members || []).find(function(x){ return String(x.id) === String(ME); }), linked: _ootLinkedStandIns(ME), members: members || [], onAdd: function(){ _ootOpenMediaEditor('portrait'); } });
   }
+  if(_ootIsBandMode() && window.OOT_BANDVIEW) window.OOT_BANDVIEW.mount(el, _ootBandIdNow());   // BANDVIEW: after Save, until Done
   _ootR968Refresh();
   _ootRosterShown().forEach(function(m, idx){
     var _bandCardPal = _bandMemberCardPalette(idx);
     if(cardStates['mem_'+m.id] === undefined) cardStates['mem_'+m.id] = true; // collapsed
     var isOpen = !cardStates['mem_'+m.id];
-    var card = document.createElement('div');
-    card.className = 'mc';
-    card.style.cssText = 'padding:0;overflow:hidden;margin-bottom:8px;background:'+_bandCardPal.bg+';border:1px solid '+_bandCardPal.border+';border-left:4px solid '+_bandCardPal.stripe+';box-shadow:0 8px 20px rgba(0,0,0,.20),0 0 18px '+_bandCardPal.glow+',inset 0 1px 0 rgba(255,255,255,.04);';
-
-    // Single-line header: tappable member photo | member name
-    var header = document.createElement('div');
-    header.style.cssText = 'display:flex;align-items:center;gap:10px;padding:11px 12px;cursor:pointer;';
-    var bdayToday = isBirthdayToday(m.bday);
-    var bdayBadge = bdayToday
-      ? '<span title="Birthday today!" style="font-size:14px;flex-shrink:0;text-shadow:0 0 8px rgba(245,197,24,.6);"><span class="icon-cake" aria-hidden="true"></span></span>'
-      : '';
-    var _bandHdrInstColor = _bandCardPal.stripe;
-    var _bandMemberSrc = (typeof _chatPortraitSrc === 'function') ? _chatPortraitSrc(m) : '';
-    var _bandMemberImg = _bandMemberSrc
-      ? '<img src="'+_bandMemberSrc+'" alt="" style="width:100%;height:100%;object-fit:contain;display:block;border-radius:8px;" />'
-      : (_ootIsBandMode() ? '<span class="oot-initials" style="background:'+_ootE(m.color || '#4a9eff')+'">'+_ootE(_ootInitials(m.name))+'</span>' : '<span style="font-family:Russo One,sans-serif;font-size:12px;color:#060e1c;">'+m.av+'</span>');
-    header.innerHTML =
-      '<button type="button" class="band-member-photo-tap" data-mid="'+m.id+'" title="Tap to enlarge" aria-label="'+(_ootIsBandMode() ? 'View '+m.name+'\'s profile photo' : 'Enlarge '+m.name+' image')+'" style="width:38px;height:38px;flex-shrink:0;display:flex;align-items:center;justify-content:center;padding:2px;border-radius:12px;border:1px solid rgba(245,197,24,.24);background:linear-gradient(180deg,rgba(18,34,60,.96),rgba(8,18,37,.96));box-shadow:0 6px 12px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.05);overflow:hidden;cursor:zoom-in;">'+_bandMemberImg+'</button>'+
-      '<div style="flex:1;min-width:0;display:flex;align-items:center;gap:7px;">'+
-        '<span style="font-size:15px;font-weight:700;font-family:Russo One,sans-serif;letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;'+nameOnCardStyle(m.color)+'">'+m.name+'</span>'+
-        bdayBadge+
-      '</div>';
-    header.setAttribute('data-mid', m.id);
-    // Private bands: who this is in the band (Owner / Admin / Musician / Guest), and the leader's ⋮ for them.
+    var _shell = _ootMatesCardShell(m, idx), card = _shell.card, header = _shell.header;
+    // Private bands: the leader's ⋮ for them (the role badge is in the shell).
     if(_ootIsBandMode()){
-      var nameWrap = header.children[1];
-      var badge = document.createElement('span');
-      badge.className = 'mbr-role'; badge.setAttribute('data-role', m.sample ? 'sample' : (m.role || 'member'));
-      badge.textContent = _ootRoleLabel(m);
-      if(nameWrap) nameWrap.appendChild(badge);
       var canMenu = _ootIsBandAdmin() || String(m.id) === String(ME);
       if(canMenu) header.appendChild(_ootPopKebab('Options for ' + m.name, (function(mem){ return function(btn){ _ootMemberMenu(btn, mem); }; })(m)));
     }
