@@ -5,6 +5,7 @@
  *   - The gig page (#oot-show) gets a leader-only ⋮ beside its ×: Edit gig, Send a gig change, Cancel gig, Share. The
  *     full-width gold Edit button is gone. The page's top is quieter: an "On" / "Canceled" chip beside the date, and the
  *     sync box only when the phone is offline, has changes waiting, or last heard from the band a while ago.
+ *   - (Who needs to know, in all three sheets: js/oot-pickers.js.)
  *   - One Cancel rehearsal for every rehearsal (confirmed from a proposal or added by hand), owners and admins only,
  *     working like Cancel gig: the event stays on the calendar marked canceled, the chosen bandmates get the in-app notice
  *     (gigNotices, the same records and rules as a gig change) and a phone alert, and the person canceling can give a
@@ -160,10 +161,6 @@
     if (!ev) return;
     if (!isLeader()) { g('toast')('Only an owner or admin can cancel a rehearsal.', { tone: 'error' }); return; }
     if (evCanceled(ev)) { g('toast')('This rehearsal is already canceled.', { tone: 'info' }); return; }
-    var GC = W.OOT_GIG_CHANGE, ME = String(g('ME'));
-    var members = g('members') || [];
-    var roster = members.filter(function (m) { return String(m.id) !== ME && (m.status || 'active') === 'active' && !m.sample; });
-    var defaults = GC.defaultRecipients(members, ME);
     var ag = typeof g('_getAgenda') === 'function' ? (g('_getAgenda')(ev.id) || {}) : {};
     var clock = g('_ootClock') || function (t) { return t; };
     var st = ag.startTime || ev.startTime || '', en = ag.endTime || ev.endTime || '';
@@ -174,14 +171,15 @@
       '<div class="gc-gig"><b>' + esc(ev.title || 'Rehearsal') + '</b> · ' + esc(when) + (ev.note ? ' · ' + esc(ev.note) : '') + '<br><span class="onb-muted">' + esc(g('_ootBandName')()) + '</span></div>' +
       '<div class="onb-muted">It stays on the calendar marked <b>Canceled</b>. The people below get a notice in the app and a phone alert where they have them turned on.</div>' +
       '<label class="onb-label">REASON (optional)<input class="onb-input rc-note" maxlength="300" placeholder="e.g. Drummer is sick"></label>' +
-      '<div class="onb-label">WHO NEEDS TO KNOW</div><div class="onb-muted" style="margin:2px 0 6px">Choose who to tell.</div>' +
-      roster.map(function (m) { return '<label class="med-check gc-who"><input type="checkbox" class="rc-r" value="' + esc(m.id) + '"' + (defaults.indexOf(String(m.id)) >= 0 ? ' checked' : '') + '> ' + esc(m.name) + (m.role === 'guest' ? ' <span class="onb-muted">(guest)</span>' : '') + '</label>'; }).join('') +
+      '<div class="rc-who-box"></div>' +
       '<div class="onb-error rc-err" style="display:none"></div>' +
       '<button type="button" class="onb-primary oot-danger-btn rc-save"></button></div>';
     var q = function (s) { return ov.querySelector(s); };
-    var recipients = function () { return Array.prototype.map.call(ov.querySelectorAll('.rc-r:checked'), function (c) { return c.value; }); };
-    var upd = function () { var n = recipients().length; q('.rc-save').textContent = n ? 'Cancel rehearsal and notify ' + n : 'Cancel rehearsal (no one notified)'; };
-    ov.querySelectorAll('.rc-r').forEach(function (c) { c.onchange = upd; });
+    // Who needs to know: the shared list (js/oot-pickers.js), the same as Cancel gig and Change the gig.
+    var who = null;
+    var recipients = function () { return who ? who.recipients() : []; };
+    var upd = function () { q('.rc-save').textContent = W.OOT_PICKERS.whoButton('cancel-rehearsal', recipients().length, !!(who && who.havePeople())); };
+    who = W.OOT_PICKERS.who(q('.rc-who-box'), { cls: 'rc-r', onChange: upd });
     upd();
     q('.rc-close').onclick = function () { ov.remove(); };
     ov.onclick = function (e) { if (e.target === ov) ov.remove(); };
