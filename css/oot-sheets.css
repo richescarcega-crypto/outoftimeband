@@ -266,9 +266,7 @@ body.light{
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) #si-notes-toggle{ border: 1.5px solid var(--sh-label) !important; border-radius: 10px !important; background: none !important; overflow: hidden !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) #si-notes-toggle button{ background: transparent !important; color: var(--sh-label) !important; -webkit-text-fill-color: var(--sh-label) !important; font-family: 'Exo 2', sans-serif !important; font-size: 12px !important; font-weight: 700 !important; letter-spacing: .08em !important; border: 0 !important; box-shadow: none !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) #si-notes-toggle button[style*="26, 58, 138"]{ background: var(--sh-label) !important; color: var(--sh-bg) !important; -webkit-text-fill-color: var(--sh-bg) !important; }
-/* Button copy the app writes in capitals (OPEN IN MAPS, MAKE FLYER): drawn in sentence case inside sheets. */
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) :is(.r366-gig-action-btn, #gig-detail-modal .oot-flyer-label){ text-transform: lowercase !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) :is(.r366-gig-action-btn, #gig-detail-modal .oot-flyer-label)::first-letter{ text-transform: uppercase !important; }
+/* Gig page action buttons (Open in Maps, Make flyer) are written in sentence case at the source (CAPS-LEFT, Dec 10). */
 
 /* ── 13. Module sheets (.oot-sheet-card) and ⋮ menus (.oot-action-sheet): the same roles ─────────────────── */
 :root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.oot-sheet-card, .oot-action-sheet){

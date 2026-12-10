@@ -1473,7 +1473,7 @@ body.light #sc-cal #calendar-hero-today{background:linear-gradient(180deg,#fffff
 body.light #songs-find-missing{background:#eaf1ff;color:#19345d;border-color:#637baa;}
 /* Shared section labels for the secondary lists on Chat and Mates. */
 .oot-secondary-heading,.oot-gold-word{display:none;}
-#chat-threads > .oot-gold-word{margin:18px 8px !important;border:0 !important;border-radius:0 !important;background:none !important;box-shadow:none !important;}body.oot-band-mode #cal-agenda .ag-dhead[data-sel]{box-shadow:none;}body.oot-band-mode #cal-agenda .ag-day:has(.ag-dhead[data-sel]){box-shadow:0 0 0 2px rgba(255,255,255,.8),0 6px 14px rgba(0,0,0,.22);}body.oot-band-mode #contacts-pill .oot-expand-pill-title{font-size:0 !important;}body.oot-band-mode #contacts-pill .oot-expand-pill-title::after{content:'Contact list';font-size:15px;}
+#chat-threads > .oot-gold-word{margin:18px 8px !important;border:0 !important;border-radius:0 !important;background:none !important;box-shadow:none !important;}body.oot-band-mode #cal-agenda .ag-dhead[data-sel]{box-shadow:none;}body.oot-band-mode #cal-agenda .ag-day:has(.ag-dhead[data-sel]){box-shadow:0 0 0 2px rgba(255,255,255,.8),0 6px 14px rgba(0,0,0,.22);}body.oot-band-mode #contacts-pill .oot-expand-pill-title{font-size:15px !important;}
 body.oot-band-mode .oot-secondary-heading{display:flex;align-items:center;gap:8px;flex:0 0 auto;width:fit-content;margin:15px 10px 8px;padding:5px 10px;border-radius:8px;background:#182941;color:#d4e4ff;font:700 11px/1.3 Arial,sans-serif;letter-spacing:.07em;text-transform:uppercase;}
 body.light.oot-band-mode .oot-secondary-heading{background:#e6edf9;color:#334d75;}
 /* Rich, Dec 8: Chat (band chat | direct messages) and Mates (members | contacts) are separated by the original app's
@@ -16843,7 +16843,9 @@ body.light .cal-ev-menu .cal-ev-item{color:#1a2a4a;}
 body.light #ngc-tonight-panel .tn-title{color:#1a2a4a;}
 /* A gig in another band today: one line along the photo's foot, naming the band. */
 #oot-tonight-other{position:absolute;left:8px;right:8px;bottom:8px;z-index:5;display:flex;flex-direction:column;gap:4px;}
-#oot-tonight-other .tn-other{display:flex;justify-content:space-between;gap:8px;align-items:center;text-align:left;font-size:12px;color:#e8f0ff;background:rgba(6,14,28,.86);border:1px solid rgba(74,158,255,.55);border-radius:10px;padding:7px 10px;min-height:36px;cursor:pointer;font-family:'Exo 2',sans-serif;}
+#oot-tonight-other .tn-other-row{display:flex;gap:6px;align-items:stretch;}
+#oot-tonight-other .tn-other-x{flex:0 0 36px;min-height:36px;border-radius:10px;border:1px solid rgba(74,158,255,.55);background:rgba(6,14,28,.86);color:#e8f0ff;font-size:14px;cursor:pointer;}
+#oot-tonight-other .tn-other{flex:1 1 auto;min-width:0;display:flex;justify-content:space-between;gap:8px;align-items:center;text-align:left;font-size:12px;color:#e8f0ff;background:rgba(6,14,28,.86);border:1px solid rgba(74,158,255,.55);border-radius:10px;padding:7px 10px;min-height:36px;cursor:pointer;font-family:'Exo 2',sans-serif;}
 #oot-tonight-other .tn-other b{color:#f5c518;}
 #oot-tonight-other .tn-other em{color:#ff8a9a;font-style:normal;font-weight:700;}
 #home-social-row:has(#oot-tonight-other) #oot-home-photo .oot-home-links{bottom:56px !important;}
@@ -17821,8 +17823,8 @@ body.light #oot-help .hlp-n { color:#1a3a8a; background:#dce8fb; }
 body.light #oot-help .hlp-panel .hlp-item { background:#fff; border-color:#c9d6ec; }
 body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; border-color:#c99a00; }
 </style>
-<link rel="stylesheet" href="css/oot-sheets.css?v=8df8123">
-<meta name="oot-build" content="8df8123">
+<link rel="stylesheet" href="css/oot-sheets.css?v=4ec6762">
+<meta name="oot-build" content="4ec6762">
 </head>
 <body>
 <div id="app">
@@ -17865,17 +17867,17 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
     <div style="display:flex;justify-content:center;gap:8px;align-items:stretch;">
       <div class="ngc-tile">
         <div class="ngc-num" id="ngc-days"></div>
-        <div class="ngc-lbl">DAYS</div>
+        <div class="ngc-lbl">Days</div>
       </div>
       <div class="ngc-sep" style="display:flex;align-items:center;color:#f5c518;font-size:24px;font-weight:700;padding:0 2px;text-shadow:0 0 8px rgba(245,197,24,.4);">:</div>
       <div class="ngc-tile">
         <div class="ngc-num" id="ngc-hrs"></div>
-        <div class="ngc-lbl">HRS</div>
+        <div class="ngc-lbl">Hrs</div>
       </div>
       <div class="ngc-sep" style="display:flex;align-items:center;color:#f5c518;font-size:24px;font-weight:700;padding:0 2px;text-shadow:0 0 8px rgba(245,197,24,.4);">:</div>
       <div class="ngc-tile">
         <div class="ngc-num" id="ngc-min"></div>
-        <div class="ngc-lbl">MIN</div>
+        <div class="ngc-lbl">Min</div>
       </div>
     </div>
     <div id="ngc-tonight" style="display:none;font-family:Russo One,sans-serif;font-size:20px;color:#f5c518;letter-spacing:3px;margin-top:8px;">TONIGHT! 🎸</div>
@@ -18065,7 +18067,7 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
   <div id="mates-contacts-heading" class="oot-gold-word" role="heading" aria-level="2"><i aria-hidden="true"></i><b>Contacts</b><i aria-hidden="true"></i></div>
   <div class="oot-expand-pill oot-band-contacts-pill" id="contacts-pill" onclick="toggleCard('contacts-list')" role="button" aria-controls="contacts-list" aria-expanded="false" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleCard('contacts-list');}">
     <div>
-      <div class="oot-expand-pill-title">CONTACTS</div>
+      <div class="oot-expand-pill-title">Contact list</div>
       <div class="oot-expand-pill-sub" id="contacts-pill-sub">Tap to view phone numbers · emails · band contact info</div>
     </div>
     <div class="oot-expand-pill-icon contact-photo contact-icon-img" aria-hidden="true"><img src="contact_icon.png?v=r444" alt="" loading="eager" decoding="async" onerror="this.onerror=null;this.onerror=null;this.src='Contact%20Icon.png?v=r444';">
@@ -18132,11 +18134,10 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
     <div class="fc"><div class="fcl">Band total</div><div class="fca" id="bt">$0</div><div class="fcs">all gigs</div></div>
     <div class="fc"><div class="fcl">Your cut</div><div class="fca" id="mc2">$0</div><div class="fcs" id="cs"></div></div>
   </div>
-  <div class="sh" style="display:flex;justify-content:space-between;align-items:center;"><span>Gig payouts</span></div>
-  <div id="pl"></div>
+  <!-- Dec 10 (Rich): Log gig pay is the page's main job, so it sits right under the totals as the one gold button. -->
   <div id="pf" style="display:none" class="fb">
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
-      <span style="flex:1;font-family:Russo One,sans-serif;font-size:11px;letter-spacing:.04em;color:#f5c518;">Log gig pay</span>
+      <span style="flex:1;font-family:Russo One,sans-serif;font-size:11px;letter-spacing:.04em;color:#f5c518;">Split gig pay</span>
       <button type="button" aria-label="Close gig pay form" onclick="document.getElementById('pf').style.display='none'" style="width:30px;height:30px;border-radius:50%;border:1px solid rgba(138,168,214,.38);background:rgba(138,168,214,.10);color:#8aa8d6;font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;">×</button>
     </div>
     <label class="pay-gig-label" for="pgig" style="font-size:11px;color:#8aa8d6;margin:0 0 4px 2px;">Which gig?</label>
@@ -18146,12 +18147,13 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
     <input class="fi2" id="pe" placeholder="Expenses ($)" type="number">
     <div class="r2"><button class="sb" onclick="adPay()" style="width:100%;">Add</button></div>
   </div>
-  <button class="ab" onclick="_ootPayOpenForm()">+ Log gig pay</button>
+  <!-- Dec 10 (Rich, third look): one button; tapping it drops down the two kinds of entry (js/oot-pay.js toggleNew). -->
+  <div id="pay-actions"><button class="ab" type="button" aria-expanded="false" aria-controls="pay-more" onclick="window.OOT_PAY_UI && OOT_PAY_UI.toggleNew()">+ New pay entry <span class="pay-new-caret" aria-hidden="true">▾</span></button></div>
+  <div class="sh pay-log-head" style="display:flex;justify-content:space-between;align-items:center;"><span>Pay log</span></div>
+  <div id="pl"></div>
 
-  <div class="sh" style="display:flex;justify-content:space-between;align-items:center;margin-top:18px;">
-    <span onclick="toggleCard('gig-history-list')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleCard('gig-history-list');}" style="cursor:pointer;display:flex;align-items:center;gap:6px;flex:1;"><span class="tt-gold" style="font-size:12px;letter-spacing:2px;font-family:Russo One,sans-serif;">Gig history</span><span id="gig-history-count" style="font-size:10px;color:#4a9eff;font-family:'Exo 2',sans-serif;"></span></span>
-  </div>
-  <div id="gig-history-list"></div>
+  <!-- Dec 10 (Rich): the collapsed Gig history section under the pay log didn't open where he could see it. Past gigs
+       (with their notes and pay) are Pay ⋮ → Past gigs now: rGigHistory(target). -->
   </div>
 
 </div>
@@ -18182,14 +18184,14 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
     <input class="mi" id="etit" placeholder="Title *">
     <input class="mi" id="enot" placeholder="Notes (time, address)">
     <div id="blackout-range" style="display:none;margin-bottom:8px;background:rgba(255,71,87,.08);border:1px solid rgba(255,71,87,.3);border-radius:8px;padding:10px;">
-      <div style="font-size:10px;color:#ff4757;font-family:Russo One,sans-serif;margin-bottom:8px;letter-spacing:1px;">BLACKOUT DATE RANGE</div>
+      <div style="font-size:10px;color:#ff4757;font-family:Russo One,sans-serif;margin-bottom:8px;letter-spacing:1px;">Blackout date range</div>
       <div style="display:flex;gap:8px;">
         <div style="flex:1;">
-          <div style="font-size:9px;color:#aaa;font-family:Russo One,sans-serif;margin-bottom:4px;letter-spacing:1px;">START</div>
+          <div style="font-size:9px;color:#aaa;font-family:Russo One,sans-serif;margin-bottom:4px;letter-spacing:1px;">Start</div>
           <input type="date" id="estart" class="mi" style="margin-bottom:0;width:100%;padding:6px 8px;">
         </div>
         <div style="flex:1;">
-          <div style="font-size:9px;color:#aaa;font-family:Russo One,sans-serif;margin-bottom:4px;letter-spacing:1px;">END</div>
+          <div style="font-size:9px;color:#aaa;font-family:Russo One,sans-serif;margin-bottom:4px;letter-spacing:1px;">End</div>
           <input type="date" id="eend" class="mi" style="margin-bottom:0;width:100%;padding:6px 8px;">
         </div>
       </div>
@@ -18329,7 +18331,7 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
     <p id="votes-modal-subtitle" style="font-size:12px;color:#4a6a9a;margin-bottom:12px;">Vote on songs to add to the repertoire. One vote per person.</p>
     <div id="votes-list" style="margin-bottom:12px;"></div>
     <div id="suggest-form" style="display:none;position:relative;padding-top:30px;" class="fb">
-      <div style="position:absolute;top:8px;left:0;font-family:Russo One,sans-serif;font-size:10px;letter-spacing:1.5px;color:#f5c518;">SUGGEST A SONG</div>
+      <div style="position:absolute;top:8px;left:0;font-family:Russo One,sans-serif;font-size:10px;letter-spacing:1.5px;color:#f5c518;">Suggest a song</div>
       <input class="fi2" id="suggest-title" placeholder="Song *" autocomplete="on" autocorrect="on" autocapitalize="words" spellcheck="true" inputmode="text" enterkeyhint="next" data-lpignore="true" data-form-type="other" onfocus="_ootSuggestKeyboardMode(true,this)" oninput="_ootSuggestTitleInput(this)" onchange="_ootSuggestTitleCommit(this)" onblur="_ootSuggestTitleCommit(this);_ootSuggestKeyboardMode(false,this)">
       <input class="fi2" id="suggest-artist" placeholder="Artist" autocomplete="on" autocorrect="on" autocapitalize="words" spellcheck="true" inputmode="text" enterkeyhint="next" data-lpignore="true" data-form-type="other" onfocus="_ootSuggestKeyboardMode(true,this)" oninput="_ootSuggestTitleInput(this)" onchange="_ootSuggestTitleCommit(this)" onblur="_ootSuggestTitleCommit(this);_ootSuggestKeyboardMode(false,this)">
       <input class="fi2" id="suggest-note" placeholder="Why this song? (optional)" autocomplete="on" autocorrect="on" autocapitalize="sentences" spellcheck="true" inputmode="text" enterkeyhint="next" data-lpignore="true" data-form-type="other" onfocus="_ootSuggestKeyboardMode(true,this)" oninput="_ootSuggestSentenceInput(this)" onchange="_ootSuggestSentenceCommit(this)" onblur="_ootSuggestSentenceCommit(this);_ootSuggestKeyboardMode(false,this)">
@@ -18379,20 +18381,20 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
   <div class="mo">
     <div class="moh"><span class="mot" id="idate-title">New important date</span><button style="background:none;border:none;color:#8aa8d6;font-size:18px;cursor:pointer;padding:2px 6px;line-height:1;" onclick="clM('idate-modal')">&#10005;</button></div>
     <div style="margin-bottom:12px;">
-      <div style="color:#aaa;font-size:11px;font-family:Russo One,sans-serif;letter-spacing:1px;margin-bottom:5px;">TITLE</div>
+      <div style="color:#aaa;font-size:11px;font-family:Russo One,sans-serif;letter-spacing:1px;margin-bottom:5px;">Title</div>
       <input id="idate-name" class="mi" style="width:100%;margin:0;" placeholder="e.g. Anniversary, Recording session">
     </div>
     <div style="margin-bottom:12px;">
-      <div style="color:#aaa;font-size:11px;font-family:Russo One,sans-serif;letter-spacing:1px;margin-bottom:5px;">DATE</div>
+      <div style="color:#aaa;font-size:11px;font-family:Russo One,sans-serif;letter-spacing:1px;margin-bottom:5px;">Date</div>
       <input id="idate-date" type="date" class="mi" style="width:100%;margin:0;">
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">
       <div>
-        <div style="color:#aaa;font-size:11px;font-family:Russo One,sans-serif;letter-spacing:1px;margin-bottom:5px;">START TIME</div>
+        <div style="color:#aaa;font-size:11px;font-family:Russo One,sans-serif;letter-spacing:1px;margin-bottom:5px;">Start time</div>
         <input id="idate-start-time" type="time" class="mi" style="width:100%;margin:0;">
       </div>
       <div>
-        <div style="color:#aaa;font-size:11px;font-family:Russo One,sans-serif;letter-spacing:1px;margin-bottom:5px;">END TIME</div>
+        <div style="color:#aaa;font-size:11px;font-family:Russo One,sans-serif;letter-spacing:1px;margin-bottom:5px;">End time</div>
         <input id="idate-end-time" type="time" class="mi" style="width:100%;margin:0;">
       </div>
     </div>
@@ -18415,7 +18417,7 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
       </div>
     </div>
     <div style="margin-bottom:12px;">
-      <div style="color:#aaa;font-size:11px;font-family:Russo One,sans-serif;letter-spacing:1px;margin-bottom:5px;">NOTES</div>
+      <div style="color:#aaa;font-size:11px;font-family:Russo One,sans-serif;letter-spacing:1px;margin-bottom:5px;">Notes</div>
       <textarea id="idate-note" class="mi" style="width:100%;height:54px;min-height:54px;margin:0;resize:vertical;line-height:1.35;" placeholder="Optional notes or details"></textarea>
     </div>
     <div id="idate-action-row" class="r453-idate-actions">
@@ -18573,39 +18575,39 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
   <div id="name-picker-list" style="display:flex;flex-direction:column;gap:10px;width:100%;max-width:320px;"></div>
 </div>
 
-<script src="js/flyer-template-manifest.js?v=8df8123"></script>
-<script src="js/flyer-template-adapter.js?v=8df8123"></script>
-<script src="js/flyer-layer-helpers.js?v=8df8123"></script>
-<script src="js/calendar-date-helpers.js?v=8df8123"></script><script src="js/oot-event-types.js?v=8df8123"></script><script src="js/oot-cal-month.js?v=8df8123"></script>
-<script src="js/oot-money.js?v=8df8123"></script><script src="js/oot-pay-ledger.js?v=8df8123"></script><script src="js/oot-pay.js?v=8df8123"></script>
-<script src="js/oot-band-setup.js?v=8df8123"></script>
-<script src="js/oot-media.js?v=8df8123"></script>
-<script src="js/oot-band-flyer.js?v=8df8123"></script>
-<script src="js/oot-practice-art.js?v=8df8123"></script>
-<script src="js/oot-drafts.js?v=8df8123"></script>
-<script src="js/oot-gig-change.js?v=8df8123"></script>
-<script src="js/oot-ics.js?v=8df8123"></script>
-<script src="js/oot-setlist-publish.js?v=8df8123"></script>
-<script src="js/oot-availability.js?v=8df8123"></script>
-<script src="js/oot-rehearsal.js?v=8df8123"></script>
-<script src="js/oot-band-access.js?v=8df8123"></script>
-<script src="js/oot-setlist-store.js?v=8df8123"></script>
-<script src="js/oot-gig-store.js?v=8df8123"></script><script src="js/oot-setlist-plan.js?v=8df8123"></script><script src="js/oot-find-times.js?v=8df8123"></script>
-<script src="js/oot-song-store.js?v=8df8123"></script>
-<script src="js/oot-suggestions.js?v=8df8123"></script>
-<script src="js/oot-text-case.js?v=8df8123"></script><script src="js/oot-song-lookup.js?v=8df8123"></script><script src="js/oot-song-panel.js?v=8df8123"></script><script src="js/oot-song-fixes.js?v=8df8123"></script>
-<script src="js/oot-chat-search.js?v=8df8123"></script><script src="js/oot-profile-photo.js?v=8df8123"></script><script src="js/oot-bandview.js?v=8df8123"></script>
-<script src="js/oot-chat-store.js?v=8df8123"></script>
-<script src="js/oot-beta-study.js?v=8df8123"></script>
-<script src="js/oot-beta-feedback.js?v=8df8123"></script>
-<script src="js/oot-beta-dashboard.js?v=8df8123"></script>
-<script src="js/oot-release-notes.js?v=8df8123"></script><script src="js/oot-home-fit.js?v=8df8123"></script>
-<script src="js/oot-contact-format.js?v=8df8123"></script>
-<script src="js/oot-photo-choices.js?v=8df8123"></script>
-<script src="js/oot-contacts.js?v=8df8123"></script><script src="js/oot-help.js?v=8df8123"></script>
-<script src="js/oot-close.js?v=8df8123"></script><script src="js/oot-fixed-heads.js?v=8df8123"></script><script src="js/oot-switch-account.js?v=8df8123"></script>
-<script src="js/oot-event-cancel.js?v=8df8123"></script>
-<script src="js/oot-pickers.js?v=8df8123"></script>
+<script src="js/flyer-template-manifest.js?v=4ec6762"></script>
+<script src="js/flyer-template-adapter.js?v=4ec6762"></script>
+<script src="js/flyer-layer-helpers.js?v=4ec6762"></script>
+<script src="js/calendar-date-helpers.js?v=4ec6762"></script><script src="js/oot-event-types.js?v=4ec6762"></script><script src="js/oot-cal-month.js?v=4ec6762"></script>
+<script src="js/oot-money.js?v=4ec6762"></script><script src="js/oot-pay-ledger.js?v=4ec6762"></script><script src="js/oot-pay.js?v=4ec6762"></script>
+<script src="js/oot-band-setup.js?v=4ec6762"></script>
+<script src="js/oot-media.js?v=4ec6762"></script>
+<script src="js/oot-band-flyer.js?v=4ec6762"></script>
+<script src="js/oot-practice-art.js?v=4ec6762"></script>
+<script src="js/oot-drafts.js?v=4ec6762"></script>
+<script src="js/oot-gig-change.js?v=4ec6762"></script>
+<script src="js/oot-ics.js?v=4ec6762"></script>
+<script src="js/oot-setlist-publish.js?v=4ec6762"></script>
+<script src="js/oot-availability.js?v=4ec6762"></script>
+<script src="js/oot-rehearsal.js?v=4ec6762"></script>
+<script src="js/oot-band-access.js?v=4ec6762"></script>
+<script src="js/oot-setlist-store.js?v=4ec6762"></script>
+<script src="js/oot-gig-store.js?v=4ec6762"></script><script src="js/oot-setlist-plan.js?v=4ec6762"></script><script src="js/oot-find-times.js?v=4ec6762"></script>
+<script src="js/oot-song-store.js?v=4ec6762"></script>
+<script src="js/oot-suggestions.js?v=4ec6762"></script>
+<script src="js/oot-text-case.js?v=4ec6762"></script><script src="js/oot-song-lookup.js?v=4ec6762"></script><script src="js/oot-song-panel.js?v=4ec6762"></script><script src="js/oot-song-fixes.js?v=4ec6762"></script>
+<script src="js/oot-chat-search.js?v=4ec6762"></script><script src="js/oot-profile-photo.js?v=4ec6762"></script><script src="js/oot-bandview.js?v=4ec6762"></script>
+<script src="js/oot-chat-store.js?v=4ec6762"></script>
+<script src="js/oot-beta-study.js?v=4ec6762"></script>
+<script src="js/oot-beta-feedback.js?v=4ec6762"></script>
+<script src="js/oot-beta-dashboard.js?v=4ec6762"></script>
+<script src="js/oot-release-notes.js?v=4ec6762"></script><script src="js/oot-home-fit.js?v=4ec6762"></script>
+<script src="js/oot-contact-format.js?v=4ec6762"></script>
+<script src="js/oot-photo-choices.js?v=4ec6762"></script>
+<script src="js/oot-contacts.js?v=4ec6762"></script><script src="js/oot-help.js?v=4ec6762"></script>
+<script src="js/oot-close.js?v=4ec6762"></script><script src="js/oot-fixed-heads.js?v=4ec6762"></script><script src="js/oot-switch-account.js?v=4ec6762"></script>
+<script src="js/oot-event-cancel.js?v=4ec6762"></script>
+<script src="js/oot-pickers.js?v=4ec6762"></script>
 <script>
 "use strict";
 // ── KNOWN DEAD CODE (future cleanup) ──────────────────────────────────
@@ -18657,7 +18659,7 @@ const firebaseConfig = {
 };
 firebase.initializeApp(firebaseConfig);
 var db = firebase.firestore();
-// PUBLISHED BUILD 8df8123 — accounts on (production/build-live.mjs).
+// PUBLISHED BUILD 4ec6762 — accounts on (production/build-live.mjs).
 window.OOT_ACCOUNTS = true;
 window.OOT_YT_SEARCH_KEY = "AIzaSyAIFDBZ12kTIUwuspecli2cw8IZDR8ddC0"; // Song suggestions search (production/youtube.json)
 window.OOT_LYRICS_URL = "https://oot-lyrics.rich-escarcega.workers.dev"; // Lyrics helper, Genius (production/lyrics.json)
@@ -18682,8 +18684,8 @@ function appConfirm(opts){
     if(opts.allowHtml){ msgEl.innerHTML = opts.message || 'Are you sure?'; } else { msgEl.textContent = opts.message || 'Are you sure?'; };
     // Multi-line plain messages (rehearsal edit/confirm summaries) keep their line breaks.
     msgEl.style.whiteSpace = (!opts.allowHtml && String(opts.message || '').indexOf('\n') >= 0) ? 'pre-line' : '';
-    okBtn.textContent = opts.okLabel || (opts.infoOnly ? 'OK' : (isDestructive ? 'DELETE' : 'CONFIRM'));
-    cancelBtn.textContent = opts.cancelLabel || 'CANCEL';
+    okBtn.textContent = opts.okLabel || (opts.infoOnly ? 'OK' : (isDestructive ? 'Delete' : 'Confirm'));
+    cancelBtn.textContent = opts.cancelLabel || 'Cancel';
     cancelBtn.style.display = opts.infoOnly ? 'none' : '';
     if(isDestructive){
       okBtn.style.background = '#ff4757';
@@ -18807,8 +18809,8 @@ function appPrompt(opts){
     else { msgEl.textContent = ''; msgEl.style.display = 'none'; }
     inputEl.value = opts.defaultValue || '';
     inputEl.placeholder = opts.placeholder || '';
-    okBtn.textContent = opts.okLabel || 'SAVE';
-    cancelBtn.textContent = opts.cancelLabel || 'CANCEL';
+    okBtn.textContent = opts.okLabel || 'Save';
+    cancelBtn.textContent = opts.cancelLabel || 'Cancel';
 
     function close(result){
       card.style.opacity = '0';
@@ -19265,13 +19267,13 @@ function toggleReorderMenu(ev){
 
 function confirmSignOut(){
   if(_ootAccountsEnabled()){
-    appConfirm({ title: 'Sign out?', message: 'You can sign back in with your email and password. Your bands stay as they are.', okLabel: 'SIGN OUT', destructive: false }).then(function(ok){ if(ok) _ootAccountSignOut(); });
+    appConfirm({ title: 'Sign out?', message: 'You can sign back in with your email and password. Your bands stay as they are.', okLabel: 'Sign out', destructive: false }).then(function(ok){ if(ok) _ootAccountSignOut(); });
     return;
   }
   appConfirm({
     title: 'Sign out?',
     message: 'You\'ll be returned to the WHO ARE YOU? screen and need to pick your name again. Your band data is unaffected — this only signs out this device.',
-    allowHtml: false, okLabel: 'SIGN OUT', destructive: false
+    allowHtml: false, okLabel: 'Sign out', destructive: false
   }).then(function(ok){
     if(!ok) return;
     try {
@@ -19314,12 +19316,12 @@ function renderPrivacySettings(){
   var btn = document.createElement('button');
   if(hiddenCount > 0){
     btn.style.cssText = 'background:transparent;border:1px solid #ffa500;border-radius:8px;padding:6px 12px;color:#ffa500;font-family:\'Russo One\',sans-serif;font-size:10px;letter-spacing:1px;cursor:pointer;flex-shrink:0;touch-action:manipulation;';
-    btn.textContent = 'RESTORE ALL';
+    btn.textContent = 'Restore all';
     btn.onclick = function(){
       appConfirm({
         title: 'Restore all hidden messages?',
         message: 'All <b>'+hiddenCount+'</b> chat message'+(hiddenCount===1?'':'s')+' you\'ve hidden on this device will become visible again. This only affects your view.',
-        allowHtml: true, okLabel: 'RESTORE ALL', destructive: false
+        allowHtml: true, okLabel: 'Restore all', destructive: false
       }).then(function(ok){
         if(!ok) return;
         _hiddenMsgs = {};
@@ -19335,7 +19337,7 @@ function renderPrivacySettings(){
   } else {
     btn.disabled = true;
     btn.style.cssText = 'background:transparent;border:1px solid #1a3a8a;border-radius:8px;padding:6px 12px;color:#4a6a9a;font-family:\'Russo One\',sans-serif;font-size:10px;letter-spacing:1px;cursor:not-allowed;flex-shrink:0;opacity:.5;';
-    btn.textContent = 'RESTORE ALL';
+    btn.textContent = 'Restore all';
   }
   row.appendChild(lbl);
   row.appendChild(btn);
@@ -20267,7 +20269,7 @@ function showSoftPushPrompt(){
   wrap.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:9999;background:#101e34;border-bottom:1px solid #1a3a8a;padding:12px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 4px 12px rgba(0,0,0,.4);';
   var txt = document.createElement('div');
   txt.style.cssText = 'flex:1;font-family:\"Exo 2\",sans-serif;';
-  txt.innerHTML = '<div style="font-family:\'Russo One\',sans-serif;font-size:12px;color:#e8f0ff;letter-spacing:1px;">TURN ON NOTIFICATIONS?</div>'+
+  txt.innerHTML = '<div style="font-family:\'Russo One\',sans-serif;font-size:12px;color:#e8f0ff;letter-spacing:1px;">Turn on notifications?</div>'+
                   '<div style="font-size:11px;color:#8aa8d6;margin-top:3px;">Gigs, announcements, chat — stay in the loop.</div>';
   wrap.appendChild(txt);
   var notNow = document.createElement('button');
@@ -20995,8 +20997,8 @@ function showBandImagePreview(choice){
       '<img src="'+choice.img+'" alt="" style="width:100%;height:auto;display:block;border-radius:12px;border:1px solid rgba(74,158,255,.25);box-shadow:0 12px 28px rgba(0,0,0,.35);">'+
     '</div>'+
     '<div style="display:flex;gap:10px;padding:12px;border-top:1px solid rgba(74,158,255,.18);">'+
-      '<button type="button" onclick="closeBandImagePreview()" style="flex:1;background:transparent;border:1px solid rgba(74,158,255,.45);border-radius:12px;padding:11px;color:#8aa8d6;font-family:Russo One,sans-serif;font-size:11px;letter-spacing:1px;cursor:pointer;">DISMISS</button>'+
-      '<button type="button" id="band-image-preview-select" style="flex:1;background:#f5c518;border:none;border-radius:12px;padding:11px;color:#060e1c;font-family:Russo One,sans-serif;font-size:11px;letter-spacing:1px;cursor:pointer;">SELECT</button>'+
+      '<button type="button" onclick="closeBandImagePreview()" style="flex:1;background:transparent;border:1px solid rgba(74,158,255,.45);border-radius:12px;padding:11px;color:#8aa8d6;font-family:Russo One,sans-serif;font-size:11px;letter-spacing:1px;cursor:pointer;">Dismiss</button>'+
+      '<button type="button" id="band-image-preview-select" style="flex:1;background:#f5c518;border:none;border-radius:12px;padding:11px;color:#060e1c;font-family:Russo One,sans-serif;font-size:11px;letter-spacing:1px;cursor:pointer;">Select</button>'+
     '</div>';
   ov.appendChild(card);
   document.body.appendChild(ov);
@@ -21454,7 +21456,7 @@ function launchWelcomeFlow(){
         '<div style="margin-bottom:18px;padding:14px;background:rgba(74,158,255,.08);border:1px solid rgba(74,158,255,.3);border-radius:12px;">'+
           '<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">'+
             '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#f5c518" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>'+
-            '<span style="font-family:\'Russo One\',sans-serif;font-size:14px;color:#fff;letter-spacing:1px;">STEP 1 OF 2 · NOTIFICATIONS</span>'+
+            '<span style="font-family:\'Russo One\',sans-serif;font-size:14px;color:#fff;letter-spacing:1px;">Step 1 of 2 · Notifications</span>'+
           '</div>'+
           '<div style="font-size:13px;color:#e8f0ff;line-height:1.5;">Get notified about gigs, rehearsals, announcements, and band chat. You can change this anytime.</div>'+
         '</div>'+
@@ -21564,7 +21566,7 @@ function _populateInstallContent(){
   if(_isStandalonePWA()){
     host.innerHTML =
       '<div style="padding:14px;background:rgba(6,214,160,.08);border:1px solid rgba(6,214,160,.3);border-radius:12px;color:#06d6a0;font-size:13px;text-align:center;">'+
-        '<div style="font-family:\'Russo One\',sans-serif;font-size:13px;letter-spacing:1px;margin-bottom:6px;">ALREADY INSTALLED</div>'+
+        '<div style="font-family:\'Russo One\',sans-serif;font-size:13px;letter-spacing:1px;margin-bottom:6px;">Already installed</div>'+
         '<div style="font-size:12px;color:#8aa8d6;">You\'re running the app from your home screen.</div>'+
       '</div>';
     return;
@@ -21575,11 +21577,11 @@ function _populateInstallContent(){
       '<div style="margin-bottom:12px;padding:14px;background:rgba(74,158,255,.08);border:1px solid rgba(74,158,255,.3);border-radius:12px;">'+
         '<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">'+
           '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#f5c518" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"></rect><line x1="12" y1="18" x2="12" y2="18"></line></svg>'+
-          '<span style="font-family:\'Russo One\',sans-serif;font-size:14px;color:#fff;letter-spacing:1px;">STEP 2 OF 2 · INSTALL</span>'+
+          '<span style="font-family:\'Russo One\',sans-serif;font-size:14px;color:#fff;letter-spacing:1px;">Step 2 of 2 · Install</span>'+
         '</div>'+
         '<div style="font-size:13px;color:#e8f0ff;line-height:1.5;">Tap below to add Out of Time to your home screen.</div>'+
       '</div>'+
-      '<button id="welcome-install-btn" style="width:100%;background:linear-gradient(135deg,#ffd84a 0%,#f5c518 50%,#cc9c00 100%);border:none;border-radius:10px;padding:14px;color:#060e1c;font-family:\'Russo One\',sans-serif;font-size:13px;letter-spacing:1.5px;cursor:pointer;box-shadow:0 6px 18px rgba(245,197,24,.4);margin-bottom:8px;">INSTALL APP</button>';
+      '<button id="welcome-install-btn" style="width:100%;background:linear-gradient(135deg,#ffd84a 0%,#f5c518 50%,#cc9c00 100%);border:none;border-radius:10px;padding:14px;color:#060e1c;font-family:\'Russo One\',sans-serif;font-size:13px;letter-spacing:1.5px;cursor:pointer;box-shadow:0 6px 18px rgba(245,197,24,.4);margin-bottom:8px;">Install app</button>';
     var btn = document.getElementById('welcome-install-btn');
     if(btn){
       btn.onclick = function(){
@@ -21605,7 +21607,7 @@ function _populateInstallContent(){
       '<div style="padding:14px;background:rgba(74,158,255,.08);border:1px solid rgba(74,158,255,.3);border-radius:12px;">'+
         '<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">'+
           '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#f5c518" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"></rect></svg>'+
-          '<span style="font-family:\'Russo One\',sans-serif;font-size:14px;color:#fff;letter-spacing:1px;">STEP 2 OF 2 · INSTALL</span>'+
+          '<span style="font-family:\'Russo One\',sans-serif;font-size:14px;color:#fff;letter-spacing:1px;">Step 2 of 2 · Install</span>'+
         '</div>'+
         '<ol style="margin:0;padding-left:20px;font-size:13px;color:#e8f0ff;line-height:1.7;">'+
           '<li>Tap the <b>Share</b> button at the bottom of Safari <span style="display:inline-block;font-size:14px;vertical-align:-2px;">&#x1F5D2;</span></li>'+
@@ -21619,7 +21621,7 @@ function _populateInstallContent(){
   // Other browsers — generic
   host.innerHTML =
     '<div style="padding:14px;background:rgba(74,158,255,.08);border:1px solid rgba(74,158,255,.3);border-radius:12px;">'+
-      '<div style="font-family:\'Russo One\',sans-serif;font-size:14px;color:#fff;letter-spacing:1px;margin-bottom:8px;">STEP 2 OF 2 · INSTALL</div>'+
+      '<div style="font-family:\'Russo One\',sans-serif;font-size:14px;color:#fff;letter-spacing:1px;margin-bottom:8px;">Step 2 of 2 · Install</div>'+
       '<div style="font-size:13px;color:#e8f0ff;line-height:1.5;">Look for an "Install" or "Add to Home Screen" option in your browser menu (often in the address bar or three-dot menu).</div>'+
     '</div>';
 }
@@ -23749,7 +23751,7 @@ function _ootConfirmDeleteEvent(e, after){
     message: _ootEventWhen(e) + (where ? ' · ' + where : '') + '\n' +
       (kind === 'gig' ? 'Its setlist and flyer stay in Setlists and Flyers. ' : '') + 'This can\'t be undone.' +
       (kind === 'gig' ? '\nTo tell the band it\'s off, use Cancel gig instead.' : ''),
-    okLabel: 'DELETE', cancelLabel: 'KEEP IT'
+    okLabel: 'Delete', cancelLabel: 'Keep it'
   }).then(function(ok){
     if(!ok) return;
     _ootAfterWrite(dEv(e.id), function(){ toast((e.title || 'Event') + ' deleted', {tone:'success'}); });
@@ -23759,7 +23761,7 @@ function _ootConfirmDeleteEvent(e, after){
       var ag = typeof _getAgenda === 'function' ? _getAgenda(e.id) : {};
       var what = (e.title || 'Rehearsal') + ', ' + _ootNoticeDate(e.date) + (ag.startTime ? ' ' + _ootClock(ag.startTime) : '') + (e.note ? ' · ' + e.note : '');
       setTimeout(function(){
-        appConfirm({ title: 'Tell the band?', message: 'Post in band chat:\n🚫 Rehearsal canceled — ' + what, okLabel: 'POST IN BAND CHAT', cancelLabel: 'NOT NOW', destructive: false }).then(function(tell){
+        appConfirm({ title: 'Tell the band?', message: 'Post in band chat:\n🚫 Rehearsal canceled — ' + what, okLabel: 'Post in band chat', cancelLabel: 'Not now', destructive: false }).then(function(tell){
           if(!tell) return;
           var now = new Date();
           saveMsg({ who: ME, to: 'band', txt: '🚫 Rehearsal canceled — ' + what, _dest: _ootBandIdNow(), time: now.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}), day: now.toLocaleDateString([], {weekday:'short', month:'short', day:'numeric'}) });
@@ -24550,17 +24552,20 @@ function _ootOpenDayList(type){
   ov.querySelectorAll('.dl-row').forEach(function(r){ r.onclick = function(){ var x = g.items.find(function(i){ return i.id === r.getAttribute('data-event'); }); if(x) _ootTwinOpen(x); }; });
 }
 setInterval(function(){ try { if(_ootTwinEnabled() && document.visibilityState !== 'hidden') _ootRenderTwin(); } catch(e){} }, 60000);
-/** Another band's gig today: one line on the photo, naming the band; opens that show and comes back. */
+/** Another band's gig today: one line on the photo, naming the band. Tap → that band's Home; ✕ hides it for today
+ *  (Dec 10, Rich: "it should go to the homepage… when does it go away? I already have a switch button"). It is only
+ *  ever shown on the day of that gig, and goes away on its own the next day. */
+function _ootOtherHideKey(g){ return 'oot_also_today_hidden:' + g.bandId + ':' + g.gigId + ':' + _ootTodayIso(); }
 function _ootRenderOtherBandTonight(){
   var row = document.getElementById('home-social-row'); if(!row) return;
   var old = document.getElementById('oot-tonight-other');
   var mine = String(_ootBandIdNow());
-  var others = (_ootTonight.list || []).filter(function(g){ return String(g.bandId) !== mine; });
+  var others = (_ootTonight.list || []).filter(function(g){ if(String(g.bandId) === mine) return false; try { return localStorage.getItem(_ootOtherHideKey(g)) !== '1'; } catch(e){ return true; } });
   if(!others.length){ if(old) old.remove(); return; }
   var el = old || document.createElement('div');
   el.id = 'oot-tonight-other';
   el.innerHTML = others.map(function(g){
-    return '<button type="button" class="tn-other" data-band="' + _ootE(g.bandId) + '" data-gig="' + _ootE(g.gigId) + '"><span>Also today · <b>' + _ootE(_ootBandLabel(g.bandId)) + '</b>: ' + _ootE(g.title || 'Gig') + (g.canceled ? ' — <em>CANCELED</em>' : (g.loadin ? ' · Load-in ' + _ootE(g.loadin) : (g.settime ? ' · Show ' + _ootE(g.settime) : ''))) + '</span><b>›</b></button>';
+    return '<div class="tn-other-row"><button type="button" class="tn-other" data-band="' + _ootE(g.bandId) + '" data-gig="' + _ootE(g.gigId) + '"><span>Also today · <b>' + _ootE(_ootBandLabel(g.bandId)) + '</b>: ' + _ootE(g.title || 'Gig') + (g.canceled ? ' — <em>CANCELED</em>' : (g.loadin ? ' · Load-in ' + _ootE(g.loadin) : (g.settime ? ' · Show ' + _ootE(g.settime) : ''))) + '</span><b>›</b></button><button type="button" class="tn-other-x" data-hide="' + _ootE(_ootOtherHideKey(g)) + '" aria-label="Hide for today">✕</button></div>';
   }).join('');
   if(!old) row.appendChild(el);
   el.querySelectorAll('.tn-other').forEach(function(b){ b.onclick = function(evt){
@@ -24569,10 +24574,16 @@ function _ootRenderOtherBandTonight(){
     var bb = (OOT_ONB.bands || []).find(function(x){ return x.bandId === band; });
     var here = (OOT_ONB.bands || []).find(function(x){ return String(x.bandId) === mine; });
     if(!bb) return;
-    _ootReturnBand = here ? { bandId: here.bandId } : null;
-    toast('Opening ' + bb.name + '’s show', {tone:'info', duration:2500});
+    // Dec 10 (Rich): tapping takes you to that band's Home and you stay there; Bands switches back.
+    _ootReturnBand = null;
+    toast('Now in ' + bb.name + ' · tap Bands to switch back', {tone:'info', duration:3500});
     _ootOnbOpenBand(bb);
-    var tries = 0; (function wait(){ if((events || []).some(function(e){ return String(e.id) === String(gig); }) && gigDetails[String(gig)]) _ootOpenShow(gig); else if(++tries < 80) setTimeout(wait, 250); })();
+  }; });
+  el.querySelectorAll('.tn-other-x').forEach(function(x){ x.onclick = function(evt){
+    evt.stopPropagation();
+    try { localStorage.setItem(x.getAttribute('data-hide'), '1'); } catch(e){}
+    var r = x.closest('.tn-other-row'); if(r) r.remove();
+    if(!el.querySelector('.tn-other-row')) el.remove();
   }; });
 }
 /** Home follows the calendar day while it stays open, and when the app comes back. */
@@ -24682,7 +24693,7 @@ function updateCountdown(){
     var hrsTile = (document.getElementById('ngc-hrs') || {}).parentNode, minTile = (document.getElementById('ngc-min') || {}).parentNode;
     var sep2 = minTile ? minTile.previousElementSibling : null;
     var tbdTile = document.getElementById('ngc-tbd');
-    if(_ootTbd && !tbdTile && hrsTile && hrsTile.parentNode){ tbdTile = document.createElement('div'); tbdTile.id = 'ngc-tbd'; tbdTile.className = 'ngc-tile'; tbdTile.innerHTML = '<div class="ngc-num">TBD</div><div class="ngc-lbl">SHOW TIME</div>'; hrsTile.parentNode.insertBefore(tbdTile, hrsTile); }
+    if(_ootTbd && !tbdTile && hrsTile && hrsTile.parentNode){ tbdTile = document.createElement('div'); tbdTile.id = 'ngc-tbd'; tbdTile.className = 'ngc-tile'; tbdTile.innerHTML = '<div class="ngc-num">TBD</div><div class="ngc-lbl">Show time</div>'; hrsTile.parentNode.insertBefore(tbdTile, hrsTile); }
     [hrsTile, minTile].forEach(function(x){ if(x && x.style) x.style.display = _ootTbd ? 'none' : ''; });
     if(sep2 && sep2.style) sep2.style.display = _ootTbd ? 'none' : 'flex';
     if(tbdTile) tbdTile.style.display = _ootTbd ? '' : 'none';
@@ -27103,7 +27114,7 @@ function showEmojiPicker(msgId){
     // Own message → DELETE (for everyone)
     var del = document.createElement('button');
     del.style.cssText = 'background:none;border:none;color:#ff4757;font-family:\'Russo One\',sans-serif;font-size:9px;letter-spacing:1px;cursor:pointer;display:inline-flex;align-items:center;gap:4px;padding:2px 4px;';
-    del.innerHTML = '<span style="font-size:13px;line-height:1;">&#128465;</span><span>DELETE</span>';
+    del.innerHTML = '<span style="font-size:13px;line-height:1;">&#128465;</span><span>Delete</span>';
     del.setAttribute('title','Delete for everyone');
     del.onclick = function(){
       picker.remove();
@@ -27114,13 +27125,13 @@ function showEmojiPicker(msgId){
     // Others' message → HIDE (for me only)
     var hide = document.createElement('button');
     hide.style.cssText = 'background:none;border:none;color:#ffa500;font-family:\'Russo One\',sans-serif;font-size:9px;letter-spacing:1px;cursor:pointer;display:inline-flex;align-items:center;gap:4px;padding:2px 4px;';
-    hide.innerHTML = '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="#ffa500" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg><span>HIDE</span>';
+    hide.innerHTML = '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="#ffa500" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg><span>Hide</span>';
     hide.setAttribute('title','Hide this message from your view only');
     hide.onclick = function(){
       picker.remove();
       appConfirm({
         title: 'Hide this message?',
-        message: 'It will be removed from your view only. Other band members will still see it.', okLabel: 'HIDE'
+        message: 'It will be removed from your view only. Other band members will still see it.', okLabel: 'Hide'
       }).then(function(ok){
         if(!ok) return;
         _hideMsgForMe(msgId);
@@ -27133,7 +27144,7 @@ function showEmojiPicker(msgId){
   // SELECT button — works for both own and others' messages
   var sel = document.createElement('button');
   sel.style.cssText = 'background:none;border:none;color:#4a9eff;font-family:\'Russo One\',sans-serif;font-size:9px;letter-spacing:1px;cursor:pointer;display:inline-flex;align-items:center;gap:4px;padding:2px 4px;';
-  sel.innerHTML = '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="#4a9eff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg><span>SELECT</span>';
+  sel.innerHTML = '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="#4a9eff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg><span>Select</span>';
   sel.setAttribute('title','Select multiple to delete or hide');
   sel.onclick = function(){
     picker.remove();
@@ -27341,9 +27352,9 @@ function _renderChatSelectionHeader(){
       selHdr.style.cssText = 'padding:10px 12px;background:linear-gradient(135deg,#ff475740 0%,#1f3a6e 75%);border-bottom:1px solid #0d1f3a;display:flex;align-items:center;gap:8px;flex-shrink:0;flex-wrap:wrap;';
       selHdr.innerHTML =
         '<button id="chat-sel-cancel" title="Exit selection mode" aria-label="Exit selection mode" style="background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.5);border-radius:50%;width:32px;height:32px;color:#e8f0ff;font-size:20px;line-height:1;cursor:pointer;touch-action:manipulation;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">×</button>'+
-        '<span id="chat-sel-count" style="flex:1;font-family:\'Russo One\',sans-serif;font-size:12px;color:#fff;letter-spacing:1px;text-align:center;min-width:80px;">0 SELECTED</span>'+
-        '<button id="chat-sel-all" title="Select every message" style="background:transparent;border:1px solid #4a9eff;border-radius:14px;padding:5px 9px;color:#4a9eff;font-family:\'Russo One\',sans-serif;font-size:9px;letter-spacing:1px;cursor:pointer;touch-action:manipulation;">ALL</button>'+
-        '<button id="chat-sel-mine" title="Select your messages" style="background:transparent;border:1px solid #4a9eff;border-radius:14px;padding:5px 9px;color:#4a9eff;font-family:\'Russo One\',sans-serif;font-size:9px;letter-spacing:1px;cursor:pointer;touch-action:manipulation;">MINE</button>'+
+        '<span id="chat-sel-count" style="flex:1;font-family:\'Russo One\',sans-serif;font-size:12px;color:#fff;letter-spacing:1px;text-align:center;min-width:80px;">0 selected</span>'+
+        '<button id="chat-sel-all" title="Select every message" style="background:transparent;border:1px solid #4a9eff;border-radius:14px;padding:5px 9px;color:#4a9eff;font-family:\'Russo One\',sans-serif;font-size:9px;letter-spacing:1px;cursor:pointer;touch-action:manipulation;">All</button>'+
+        '<button id="chat-sel-mine" title="Select your messages" style="background:transparent;border:1px solid #4a9eff;border-radius:14px;padding:5px 9px;color:#4a9eff;font-family:\'Russo One\',sans-serif;font-size:9px;letter-spacing:1px;cursor:pointer;touch-action:manipulation;">Mine</button>'+
         '<button id="chat-sel-delete" title="Delete or hide selected" style="background:rgba(255,71,87,.18);border:1.5px solid #ff4757;border-radius:50%;width:32px;height:32px;color:#ff4757;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;flex-shrink:0;touch-action:manipulation;"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#ff4757" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-2 14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L5 6"></path></svg></button>'+
         '<div id="chat-sel-helper" style="width:100%;font-size:11px;color:#e8f0ff;text-align:center;opacity:1;transition:opacity .5s;font-style:italic;">Tap a message to select · tap its check to deselect</div>';
       // Insert as first child of threadScreen
@@ -27355,7 +27366,7 @@ function _renderChatSelectionHeader(){
     }
     var n = Object.keys(_chatSelected).length;
     var c = document.getElementById('chat-sel-count');
-    if(c) c.textContent = n + ' SELECTED';
+    if(c) c.textContent = n + ' selected';
     selHdr.style.display = 'flex';
     // Update DELETE/HIDE/REMOVE button label based on selection composition
     var dBtn = document.getElementById('chat-sel-delete');
@@ -27475,7 +27486,7 @@ function deleteThread(threadId){
     message: isBand
       ? 'This will permanently remove every message in the band chat for everyone in the band. This cannot be undone.'
       : 'This will permanently delete every message in your ' + label + ' for both of you. This cannot be undone.',
-    okLabel: 'DELETE'
+    okLabel: 'Delete'
   }).then(function(ok){
     if(!ok) return;
     // Compute which message ids belong to this thread
@@ -27541,6 +27552,7 @@ function listenSets(){
  * the new band. A future band picker calls this; nothing calls it in r968 mode.
  */
 function ootSwitchBand(bandId){
+  _ootReturnBand = null;
   // Return points belong to the band they were made in.
   try { _ootTrailClear(); _clearExternalReturnContext('band-switch'); } catch(e){}
   // "Also today" in another band is relative to the band on screen: rebuilt for the new one.
@@ -28427,7 +28439,7 @@ function _renderProposalReminderAuditPanel(p){
     tools.style.cssText = 'display:flex;justify-content:flex-end;margin-top:7px;';
     var checkBtn = document.createElement('button');
     checkBtn.type = 'button';
-    checkBtn.textContent = 'CHECK DUE NOW';
+    checkBtn.textContent = 'Check due now';
     checkBtn.style.cssText = 'background:rgba(74,158,255,.08);border:1px solid rgba(74,158,255,.42);border-radius:999px;padding:5px 8px;color:#8fc2ff;font-family:Russo One,sans-serif;font-size:8px;letter-spacing:.75px;cursor:pointer;touch-action:manipulation;';
     checkBtn.onclick = function(ev){ if(ev) ev.stopPropagation(); _runProposalReminderSweepForTest(p.id); };
     tools.appendChild(checkBtn);
@@ -28494,14 +28506,14 @@ function _renderProposalReminderLog(p){
         var manualBtn = document.createElement('button');
         manualBtn.type = 'button';
         manualBtn.style.cssText = 'background:rgba(245,197,24,.08);border:1px solid rgba(245,197,24,.48);border-radius:999px;padding:6px 9px;color:#f5c518;font-family:Russo One,sans-serif;font-size:8.5px;letter-spacing:.8px;cursor:pointer;touch-action:manipulation;';
-        manualBtn.textContent = 'SEND MANUAL REMINDER';
+        manualBtn.textContent = 'Send manual reminder';
         manualBtn.onclick = function(ev){ if(ev) ev.stopPropagation(); sendProposalRemindersNow(p.id); };
         tools.appendChild(manualBtn);
       }
       var cancelMini = document.createElement('button');
       cancelMini.type = 'button';
       cancelMini.style.cssText = 'background:rgba(255,71,87,.055);border:1px solid rgba(255,71,87,.38);border-radius:999px;padding:6px 9px;color:#ff7b88;font-family:Russo One,sans-serif;font-size:8.5px;letter-spacing:.8px;cursor:pointer;touch-action:manipulation;';
-      cancelMini.textContent = 'CANCEL PROPOSAL';
+      cancelMini.textContent = 'Cancel proposal';
       cancelMini.onclick = function(ev){ if(ev) ev.stopPropagation(); cancelProposal(p.id); };
       tools.appendChild(cancelMini);
       panel.appendChild(tools);
@@ -28808,7 +28820,7 @@ function rProposals(){
           auditChange.disabled = true;
           auditChange.className = 'r829-proposal-action-pill r829-change-pill r861-audit-pill';
           auditChange.style.cssText = 'background:rgba(74,158,255,.065);border:1px solid rgba(74,158,255,.42);border-radius:999px;padding:6px 10px;color:#8fc2ff;font-family:Russo One,sans-serif;font-size:8.5px;letter-spacing:.9px;white-space:nowrap;';
-          auditChange.textContent = 'CHANGE RESPONSE';
+          auditChange.textContent = 'Change response';
           auditRow.appendChild(auditResponse);
           auditRow.appendChild(auditChange);
           auditWrap.appendChild(auditRow);
@@ -28829,7 +28841,7 @@ function rProposals(){
         changeBtn.className = 'r829-proposal-action-pill r829-change-pill';
         var changeOpen = !!proposalChangeVoteOpen[String(p.id || '')];
         changeBtn.style.cssText = 'background:rgba(245,197,24,.08);border:1px solid rgba(245,197,24,.45);border-radius:999px;padding:6px 10px;color:#f5c518;font-family:Russo One,sans-serif;font-size:8.5px;letter-spacing:.9px;cursor:pointer;touch-action:manipulation;white-space:nowrap;';
-        changeBtn.textContent = changeOpen ? 'HIDE CHANGE' : 'CHANGE RESPONSE';
+        changeBtn.textContent = changeOpen ? 'Hide change' : 'Change response';
         changeBtn.onclick = function(ev){ if(ev && ev.stopPropagation) ev.stopPropagation(); _toggleProposalChangeVote(p.id); };
         votedRow.appendChild(changeBtn);
         voteWrap.appendChild(votedRow);
@@ -28860,7 +28872,7 @@ function rProposals(){
       if(_proposalEveryoneRespondedYes(p) && iAmProposerOrAdmin){
         var confirmBtn = document.createElement('button');
         confirmBtn.style.cssText = 'flex:2;background:#06d6a0;border:none;border-radius:7px;padding:9px;color:#062021;font-family:Russo One,sans-serif;font-size:11px;letter-spacing:1px;cursor:pointer;font-weight:700;touch-action:manipulation;';
-        confirmBtn.textContent = '✓ CONFIRM — ADD TO CALENDAR';
+        confirmBtn.textContent = '✓ Confirm — add to calendar';
         confirmBtn.onclick = function(ev){ if(ev) ev.stopPropagation(); confirmProposal(p.id); };
         actRow.appendChild(confirmBtn);
       }
@@ -29082,7 +29094,7 @@ function _ootRenderBandProposals(el){
   var head = _renderProposalsWorkspaceHeader();
   var addBtn = head.querySelector('.r828-proposal-add-btn');
   if(addBtn && !st.canPropose()) addBtn.style.display = 'none';
-  if(addBtn) addBtn.textContent = '+ NEW PROPOSAL';   // the one place to start a proposal (Calendar ⋮ → Rehearsal proposals)
+  if(addBtn) addBtn.textContent = '+ New proposal';   // the one place to start a proposal (Calendar ⋮ → Rehearsal proposals)
   el.appendChild(head);
   var status = st.status();
   if(status !== 'ready'){
@@ -29122,7 +29134,7 @@ function _ootRenderBandProposals(el){
     var sh = document.createElement('div');
     sh.style.cssText = 'font-family:Russo One,sans-serif;font-size:10px;letter-spacing:1.5px;color:#8aa8d6;margin:12px 2px 6px;';
     sh.className = 'reh-history-head';
-    sh.textContent = 'HISTORY · CONFIRMED AND CANCELED';
+    sh.textContent = 'History · confirmed and canceled';
     el.appendChild(sh);
     closed.forEach(function(p){ el.appendChild(_ootRehCard(p, st)); });
     // The whole history stays reachable: the newest five, then the rest on request.
@@ -29304,8 +29316,8 @@ function _ootRehSheet(title, build, proposalId){
     document.body.appendChild(ov);
   }
   // Opened from a proposal's status (Edit, Vote, Nudge): closing it — Save, ×, phone Back — returns to that status.
-  if(ov.getAttribute('data-status-sheet') === '1') _ootRehStatusReturn = title === 'CONFIRM REHEARSAL' ? null : ov.getAttribute('data-proposal-id');
-  else if(title === 'PROPOSAL STATUS') _ootRehStatusReturn = null;
+  if(ov.getAttribute('data-status-sheet') === '1') _ootRehStatusReturn = title === 'Confirm rehearsal' ? null : ov.getAttribute('data-proposal-id');
+  else if(title === 'Proposal status') _ootRehStatusReturn = null;
   ov.innerHTML = '';
   var box = document.createElement('div');
   box.className = 'reh-sheet-box';
@@ -29369,7 +29381,7 @@ function _ootRehOpenVote(id){
   var p = (proposals || []).find(function(x){ return String(x.id) === String(id); });
   if(!p || p.status !== 'open'){ toast('This proposal is closed.', {tone:'info'}); return; }
   _ootRehVoteDraft = { id: p.id, optionIds: (p.options || []).map(function(o){ return o.id; }), answers: Object.assign({}, R.answersFor(p, ME)) };
-  _ootRehSheet('VOTE — ' + (p.title || 'Rehearsal'), function(box){
+  _ootRehSheet('Vote — ' + (p.title || 'Rehearsal'), function(box){
     var info = document.createElement('div');
     info.style.cssText = 'font-size:11px;color:#8aa8d6;margin-bottom:8px;';
     info.textContent = 'Answer every date. "I can\'t make any of these" also counts as your response.';
@@ -29445,7 +29457,7 @@ function _ootRehOpenForm(id, opts){
     : { id: null, title: '', location: '', notes: '',   // 'Rehearsal' is the placeholder (typed names used to land in front of it)
       options: [{ date: (opts && opts.date) || _ootLocalDateKey(d0), startTime: '19:00', endTime: '21:00' }] };
   function render(){
-    _ootRehSheet(p ? 'EDIT PROPOSAL' : 'PROPOSE REHEARSAL', function(box){
+    _ootRehSheet(p ? 'Edit proposal' : 'Propose rehearsal', function(box){
       var f = _ootRehFormDraft;
       function field(label, key, ph){
         var w = document.createElement('label');
@@ -29464,7 +29476,7 @@ function _ootRehOpenForm(id, opts){
       field('LOCATION', 'location', 'Where');
       var dl = document.createElement('div');
       dl.style.cssText = 'font-size:10px;color:#aab;font-family:Russo One,sans-serif;letter-spacing:1px;margin:4px 0 6px;';
-      dl.textContent = 'DATES TO CHOOSE FROM';
+      dl.textContent = 'Dates to choose from';
       box.appendChild(dl);
       f.options.forEach(function(o, idx){
         var row = document.createElement('div');
@@ -29549,7 +29561,7 @@ function _ootRehSubmitForm(btn){
   if(!preview.changed){ _ootRehCloseSheet(); toast('No changes to save', {tone:'info'}); return; }
   var msg = preview.changes.join('\n') + (preview.needsNewResponse.length ? '\n\nThese bandmates will need to respond again: ' + _ootRehNames(preview.needsNewResponse) + '. Answers for unchanged dates are kept.' : '\n\nEveryone\'s answers are kept.');
   var id = f.id;
-  appConfirm({ title: 'Save changes?', message: msg, okLabel: 'SAVE CHANGES', destructive: false }).then(function(ok){
+  appConfirm({ title: 'Save changes?', message: msg, okLabel: 'Save changes', destructive: false }).then(function(ok){
     if(!ok) return;
     btn.disabled = true;
     // The organizer's own answers on the dates they changed, chosen in this edit ("Answer later" leaves them owing).
@@ -29603,7 +29615,7 @@ function _ootRehNudgeHistory(p){
 function _ootRehCancel(id){
   var p = (proposals || []).find(function(x){ return String(x.id) === String(id); });
   if(!p) return;
-  appConfirm({ title: 'Cancel proposal?', message: '"' + (p.title || 'Rehearsal') + '" will show as Canceled. Voting closes and reminders stop.', okLabel: 'CANCEL PROPOSAL', cancelLabel: 'KEEP IT', destructive: true }).then(function(ok){
+  appConfirm({ title: 'Cancel proposal?', message: '"' + (p.title || 'Rehearsal') + '" will show as Canceled. Voting closes and reminders stop.', okLabel: 'Cancel proposal', cancelLabel: 'Keep it', destructive: true }).then(function(ok){
     if(!ok) return;
     _ootRehStore().cancel(id).then(function(){ toast('Canceled "' + (p.title || 'Rehearsal') + '" · voting closed, reminders stopped', {tone:'success'}); }, function(err){ _ootRehFail('Not canceled', err); });
   });
@@ -29614,7 +29626,7 @@ function _ootRehOpenConfirm(id){
   var p = (proposals || []).find(function(x){ return String(x.id) === String(id); });
   if(!p || p.status !== 'open') return;
   var s = R.summarize(p, members || []);
-  _ootRehSheet('CONFIRM REHEARSAL', function(box){
+  _ootRehSheet('Confirm rehearsal', function(box){
     var info = document.createElement('div');
     info.style.cssText = 'font-size:11px;color:#8aa8d6;margin-bottom:8px;';
     info.textContent = s.countText + '. Pick the date to put on the Calendar.';
@@ -29640,7 +29652,7 @@ function _ootRehOpenConfirm(id){
 function _ootRehConfirmOption(id, o, btn){
   var p = (proposals || []).find(function(x){ return String(x.id) === String(id); });
   var lines = p ? _ootRehConflictLines(p, o.id) : [];
-  appConfirm({ title: 'Confirm rehearsal?', message: o.label + ' goes on the Calendar for the whole band. Voting closes and reminders stop.' + (lines.length ? '\n\nConflicts on this date:\n' + lines.join('\n') + '\n\nYou can still confirm it.' : '\n\nNo conflicts — everyone said Yes.'), okLabel: 'CONFIRM REHEARSAL', destructive: false }).then(function(ok){
+  appConfirm({ title: 'Confirm rehearsal?', message: o.label + ' goes on the Calendar for the whole band. Voting closes and reminders stop.' + (lines.length ? '\n\nConflicts on this date:\n' + lines.join('\n') + '\n\nYou can still confirm it.' : '\n\nNo conflicts — everyone said Yes.'), okLabel: 'Confirm rehearsal', destructive: false }).then(function(ok){
     if(!ok) return;
     if(btn){ btn.disabled = true; btn.setAttribute('data-busy', '1'); }
     // The rehearsal this adds is mine: no "New rehearsal" banner on my own phone (its id is reh-<proposal>).
@@ -29661,7 +29673,7 @@ function _ootRehOpenRemind(id){
   var owed = R.owedIds(p, _ootRehVoterIds()).filter(function(mid){ return String(mid) !== String(ME); });
   if(!owed.length){ toast('Everyone has responded.', {tone:'success'}); return; }
   _ootRehRemindAction = { id: p.id, actionId: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), memberIds: owed, sending: false };
-  _ootRehSheet('NUDGE ' + owed.length + (owed.length === 1 ? ' MEMBER' : ' MEMBERS'), function(box){
+  _ootRehSheet('Nudge ' + owed.length + (owed.length === 1 ? ' member' : ' members'), function(box){
     var info = document.createElement('div');
     info.className = 'reh-remind-preview';
     info.style.cssText = 'font-size:12px;color:#e8f0ff;margin-bottom:8px;line-height:1.5;';
@@ -29804,7 +29816,7 @@ function _ootRehCancelRehearsalFlow(ev, after){
     title: 'Cancel rehearsal?',
     message: (ev.title || 'Rehearsal') + '\n' + when + (ev.note ? '\n' + ev.note : '') +
       '\n\nIt comes off Home and the Calendar for everyone, and ' + others.length + (others.length === 1 ? ' bandmate gets' : ' bandmates get') + ' a cancellation notice in the app. The proposal stays in the list as Canceled.',
-    okLabel: 'CANCEL REHEARSAL', cancelLabel: 'KEEP IT', destructive: true
+    okLabel: 'Cancel rehearsal', cancelLabel: 'Keep it', destructive: true
   }).then(function(ok){
     if(!ok) return;
     _ootRehStore().cancelRehearsal(ev.proposalId, _ootRehAllMemberIds()).then(function(res){
@@ -29952,7 +29964,7 @@ function _ootAvRender(){
   if(st.ev && canThis){
     var del = document.createElement('button'); del.type = 'button'; del.className = 'av-delete';
     del.style.cssText = 'background:#0a1628;border:1px solid #ff4757;border-radius:8px;padding:8px 12px;color:#ff4757;font-family:Russo One,sans-serif;font-size:10px;letter-spacing:1px;cursor:pointer;width:100%;margin-bottom:6px;';
-    del.textContent = d.who !== me && d.who !== 'band' ? 'REMOVE ' + _ootRehName(d.who).toUpperCase() + '\'S ENTRY' : 'REMOVE THIS ENTRY';
+    del.textContent = d.who !== me && d.who !== 'band' ? 'Remove ' + _ootRehName(d.who) + '\'s entry' : 'Remove this entry';
     del.onclick = _ootAvRemove;
     b.appendChild(del);
   }
@@ -30014,7 +30026,7 @@ function _ootAvRemove(){
   if(!_ootAvCheck(st.ev)) return;
   var ev = st.ev;
   var onBehalf = window.OOT_AVAILABILITY.isOnBehalf(ev, ME);
-  appConfirm({ title: 'Remove unavailability?', message: (onBehalf ? (ev.memberName || 'This bandmate') + ' will show as available on ' : 'You\'ll show as available on ') + window.OOT_REHEARSAL.prettyDate(ev.date) + ' (' + window.OOT_AVAILABILITY.timeLabel(ev.startTime, ev.endTime) + ').' + (onBehalf ? ' Your name is recorded in Band Activity.' : ''), okLabel: 'REMOVE', cancelLabel: 'KEEP IT', destructive: true }).then(function(ok){
+  appConfirm({ title: 'Remove unavailability?', message: (onBehalf ? (ev.memberName || 'This bandmate') + ' will show as available on ' : 'You\'ll show as available on ') + window.OOT_REHEARSAL.prettyDate(ev.date) + ' (' + window.OOT_AVAILABILITY.timeLabel(ev.startTime, ev.endTime) + ').' + (onBehalf ? ' Your name is recorded in Band Activity.' : ''), okLabel: 'Remove', cancelLabel: 'Keep it', destructive: true }).then(function(ok){
     if(!ok) return;
     if(!_ootAvCheck(ev)) return;   // re-check: the role may have changed while the dialog was open
     var p = deleteEvent(ev.id);
@@ -30412,6 +30424,10 @@ function _ootInviteSetupStage(){
   var others = (typeof members !== 'undefined' ? members : []).filter(function(m){ return String(m.id) !== String(ME) && (m.status || 'active') === 'active' && (!m.sample || m.r968Id != null); });
   return others.length === 0;
 }
+/** The invite sheet's Text it link: a short message with the invitation link, for the phone's Messages app. */
+function _ootInviteSmsHref(link){
+  return 'sms:?&body=' + encodeURIComponent((myName ? myName + ' invited you' : 'You\'re invited') + ' to join ' + _ootBandName() + '. Tap to join: ' + link);
+}
 function _ootCanInvite(){ var r = _ootMyBandRole(); return r === 'owner' || r === 'admin'; }
 function _ootOpenInviteSheet(tries){
   if(!_ootIsBandMode()){ toast('Send Invite coming soon', {tone:'info'}); return; }
@@ -30428,7 +30444,9 @@ function _ootOpenInviteSheet(tries){
       ov.innerHTML = '<div class="onb-card inv-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">Invite a musician</div>' + _ootCloseBtn('inv-close') + '</div>' +
         '<p class="onb-muted">Send a link by text or email. Whoever opens it can sign in and join <b>' + _ootOnbEsc(_ootBandName()) + '</b> as a musician.</p>' +
         (created ? '<label class="onb-label">Invitation link<input class="onb-input inv-link" readonly value="' + _ootOnbEsc(created.link) + '"></label>' +
-          '<div style="display:flex;gap:8px;margin-top:12px;"><button type="button" class="onb-primary inv-copy" style="flex:1;margin-top:0">Copy link</button>' + (navigator.share ? '<button type="button" class="onb-secondary inv-share" style="flex:1;margin-top:0">Share…</button>' : '') + '</div>' +
+          '<div style="display:flex;gap:8px;margin-top:12px;"><button type="button" class="onb-primary inv-copy" style="flex:1;margin-top:0">Copy link</button>' +
+          // INVITE-TEXT-IT: straight into Messages with the invitation written and the link in it (sms:?&body= opens on Android and iOS).
+          '<a class="onb-secondary inv-text" style="flex:1;margin-top:0;display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;box-sizing:border-box" href="' + _ootOnbEsc(_ootInviteSmsHref(created.link)) + '">Text it</a>' + (navigator.share ? '<button type="button" class="onb-secondary inv-share" style="flex:1;margin-top:0">Share…</button>' : '') + '</div>' +
           '<div class="onb-muted" style="margin-top:6px">Works until ' + _ootOnbEsc(new Date(created.expiresAt).toLocaleDateString()) + '. Anyone with this link can join, so send it only to your bandmate.</div>'
           : '<label class="onb-label">Who is it for? (optional)<input class="onb-input inv-for" maxlength="60" placeholder="e.g. Dana (drums)"></label><button type="button" class="onb-primary inv-create">Create invitation link</button>') +
         '<div class="onb-brand" style="margin-top:14px">Invitations</div>' +
@@ -30458,13 +30476,15 @@ function _ootOpenInviteSheet(tries){
         if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(inp.value).then(done, function(){ inp.select(); try { document.execCommand('copy'); done(); } catch(e){} });
         else { inp.select(); try { document.execCommand('copy'); done(); } catch(e){} }
       };
+      var tx = ov.querySelector('.inv-text');
+      if(tx) tx.addEventListener('click', function(){ _ootBeta('invite.texted'); });
       var sh = ov.querySelector('.inv-share');
       if(sh) sh.onclick = function(){ _ootShareSheetOpen(); navigator.share({ title: 'Join ' + _ootBandName(), text: myName + ' invited you to join ' + _ootBandName() + '.', url: ov.querySelector('.inv-link').value }).then(_ootShareSheetClosed, _ootShareSheetClosed); };
       ov.querySelectorAll('.inv-revoke').forEach(function(b){
         b.onclick = function(){
           var token = b.closest('.inv-row').getAttribute('data-token');
           var inv = list.find(function(x){ return x.token === token; }) || {};
-          appConfirm({ title: 'Cancel the invitation' + (inv.forName ? ' for ' + inv.forName : '') + '?', message: 'Nobody will be able to join with this link. People who already joined stay in the band.', okLabel: 'CANCEL INVITATION', cancelLabel: 'KEEP IT', destructive: true }).then(function(ok){
+          appConfirm({ title: 'Cancel the invitation' + (inv.forName ? ' for ' + inv.forName : '') + '?', message: 'Nobody will be able to join with this link. People who already joined stay in the band.', okLabel: 'Cancel invitation', cancelLabel: 'Keep it', destructive: true }).then(function(ok){
             if(!ok) return;
             window.OOT_BAND_SETUP.revokeInvite(db, bandId, token, ME).then(function(){ toast('Invitation canceled', {tone:'success'}); render(null); }, function(err){ toast('Not canceled — ' + _ootOnbSetupErrText(err), {tone:'error'}); });
           });
@@ -31220,7 +31240,7 @@ function _ootRenderSuggestions(){
     on('.sg-accept', function(b){
       var same = (library || []).find(function(l){ return String(l.title || '').trim().toLowerCase() === String(x.title || '').trim().toLowerCase(); });
       if(same && !b.getAttribute('data-confirmed')){
-        appConfirm({ title: x.title + ' is already in Songs', message: 'Accepting adds a second song with this title. To use the one you have, open it from Songs instead.', okLabel: 'ADD ANOTHER', cancelLabel: 'CANCEL' }).then(function(ok){ if(ok){ b.setAttribute('data-confirmed', '1'); b.click(); } });
+        appConfirm({ title: x.title + ' is already in Songs', message: 'Accepting adds a second song with this title. To use the one you have, open it from Songs instead.', okLabel: 'Add another', cancelLabel: 'Cancel' }).then(function(ok){ if(ok){ b.setAttribute('data-confirmed', '1'); b.click(); } });
         return;
       }
       b.disabled = true;
@@ -31234,7 +31254,7 @@ function _ootRenderSuggestions(){
         _ootOpenAcceptedSong(r.songId, 0, x);
       }, function(err){ b.disabled = false; toast('Not accepted — ' + (err && err.message ? err.message : _ootOnbSetupErrText(err)), {tone:'error'}); });
     });
-    on('.sg-decline', function(){ appConfirm({ title: 'Decline ' + x.title + '?', message: 'It stays in the list as declined, with its votes.', okLabel: 'DECLINE', cancelLabel: 'KEEP IT' }).then(function(ok){ if(ok) S.decline(db, bandId, x.id, ME).catch(function(err){ toast('Not declined — ' + _ootOnbSetupErrText(err), {tone:'error'}); }); }); });
+    on('.sg-decline', function(){ appConfirm({ title: 'Decline ' + x.title + '?', message: 'It stays in the list as declined, with its votes.', okLabel: 'Decline', cancelLabel: 'Keep it' }).then(function(ok){ if(ok) S.decline(db, bandId, x.id, ME).catch(function(err){ toast('Not declined — ' + _ootOnbSetupErrText(err), {tone:'error'}); }); }); });
     on('.sg-open', function(){ _ootOpenAcceptedSong(x.songId); });
   });
 }
@@ -31453,7 +31473,7 @@ function _ootRenderAnnouncements(){
     if((b = el.querySelector('.ann-show'))) b.onclick = function(){ _ootAnnDismiss(id, false); };
     if((b = el.querySelector('.ann-hide'))) b.onclick = function(){ _ootAnnDismiss(id, true); };
     var d = el.querySelector('.ann-down'); if(d) d.onclick = function(){
-      appConfirm({ title:'Take down this announcement?', message:'It will disappear for everyone in this band, not just you.', okLabel:'TAKE DOWN', cancelLabel:'KEEP IT' }).then(function(ok){
+      appConfirm({ title:'Take down this announcement?', message:'It will disappear for everyone in this band, not just you.', okLabel:'Take down', cancelLabel:'Keep it' }).then(function(ok){
         if(!ok || band !== _ootBandIdNow() || !_ootIsBandAdmin()) return;
         return _ootBandWrite(function(){ return _ootBandScopedCollection('announcements').doc(String(id)).update({ active:false }); }, 'announcement')
           .then(function(){ toast('Taken down for everyone', {tone:'success'}); }, function(err){ toast('Not taken down — ' + _ootOnbSetupErrText(err), {tone:'error'}); });
@@ -31526,7 +31546,7 @@ function _ootRemoveMember(m){
   appConfirm({ title: 'Remove ' + m.name + ' from ' + _ootBandName() + '?',
     message: m.name + ' loses access to ' + _ootBandName() + ' and stops getting its notices, rehearsal nudges and phone alerts.\n' +
       (m.sample ? 'This is a sample mate (no account).' : 'Their account, personal calendar and other bands are not affected. Past messages, votes and setlists stay, marked "(left the band)".'),
-    okLabel: 'REMOVE', cancelLabel: 'KEEP', destructive: true }).then(function(ok){
+    okLabel: 'Remove', cancelLabel: 'Keep', destructive: true }).then(function(ok){
     if(!ok) return;
     var p = m.sample
       ? _ootBandWrite(function(){ return db.collection('bands/' + _ootBandIdNow() + '/members').doc(String(m.id)).delete(); }, 'member')
@@ -31769,7 +31789,7 @@ function _ootChatSheet(id, title){
 /** Chat ⋮ / chat list → Search chats: every word, any order; tap a result → the message in its conversation. */
 function _ootOpenChatSearch(q){
   _ootChatCorpus.rows = null;   // fresh each time it's opened (then reused while typing)
-  var ov = _ootChatSheet('oot-chat-search', 'SEARCH CHATS'), body = ov.querySelector('.cs-body');
+  var ov = _ootChatSheet('oot-chat-search', 'Search chats'), body = ov.querySelector('.cs-body');
   body.innerHTML = '<input class="onb-input cs-q" type="search" enterkeyhint="search" aria-label="Search your band chat and direct messages" placeholder="Search messages, setlists, links…"><div class="cs-status onb-muted">Searches ' + _ootE(_ootBandName()) + ' chat and your direct messages.</div><div class="cs-results"></div>';
   var input = body.querySelector('.cs-q'), status = body.querySelector('.cs-status'), out = body.querySelector('.cs-results'), timer = null;
   function run(){
@@ -31890,14 +31910,7 @@ function _ootInstallChatTools(){
     var tap = document.getElementById('thread-title-tap'), av = document.getElementById('thread-av');
     [tap, av].forEach(function(el){ if(el){ el.style.cursor = 'pointer'; el.addEventListener('click', function(){ if(chatTo !== 'band') _ootViewMember(chatTo); }); } });
   }
-  var list = document.getElementById('chat-threads');
-  if(list && !document.getElementById('oot-chat-tools')){
-    var t = document.createElement('div'); t.id = 'oot-chat-tools';
-    t.innerHTML = '<button type="button" class="ct-tool ct-search-open">🔍 Search chats</button><button type="button" class="ct-tool ct-shared-open">📎 Shared items</button>';
-    list.parentNode.insertBefore(t, list);
-    t.querySelector('.ct-search-open').onclick = function(){ _ootOpenChatSearch(); };
-    t.querySelector('.ct-shared-open').onclick = function(){ _ootOpenSharedItems(); };
-  }
+  // (Search chats and Shared items live in the Chat ⋮ now: toggleChatMenu.)
 }
 function _ootOpenSetlistFromChat(slId){
   var sl = (sets || []).find(function(x){ return String(x.id) === String(slId); });
@@ -32130,7 +32143,7 @@ function _ootFollowUp(ev, changeId){
     var list = []; qs.forEach(function(d){ list.push(Object.assign({ id: d.id }, d.data())); });
     var out = GC().outstanding(list, changeId);
     if(!out.length){ toast('Everyone has acknowledged — no follow-up needed.', {tone:'success'}); _ootRefreshOpenGig(); return; }
-    appConfirm({ title: 'Follow up with ' + out.length + '?', message: 'Remind only those still waiting: ' + out.map(_ootRehName).join(', ') + '. Anyone who answers before you confirm is skipped.', okLabel: 'FOLLOW UP', destructive: false }).then(function(ok){
+    appConfirm({ title: 'Follow up with ' + out.length + '?', message: 'Remind only those still waiting: ' + out.map(_ootRehName).join(', ') + '. Anyone who answers before you confirm is skipped.', okLabel: 'Follow up', destructive: false }).then(function(ok){
       if(!ok) return;
       var reminded = [], skipped = [];
       Promise.all(out.map(function(mid){
@@ -32345,7 +32358,14 @@ function _ootRenderShow(){
       clearInterval(window._ootSvCountTimer); window._ootSvCountTimer = setInterval(function(){ if(!document.body.contains(_cd)){ clearInterval(window._ootSvCountTimer); return; } _tick(); }, 30000);
     }
   } catch(e){}
-  try { var _svGrid = ov.querySelector('.sv-grid'); if(_svGrid && window.OOT_ICS) _svGrid.parentNode.insertBefore(_ootCalBlock(ev), _svGrid.nextSibling); } catch(e){}
+  // Dec 10 (Rich: "what is the purpose of this"): on show night the setlist comes first, then Where. The phone-calendar
+  // copy shows here only when it is out of date (a warning); otherwise it lives in Gig details.
+  try {
+    var _svGrid = ov.querySelector('.sv-grid'), _svSl = Array.prototype.find.call(ov.querySelectorAll('.sv-sec'), function(x){ var t = x.querySelector('span'); return t && t.textContent === 'Setlist'; });
+    if(_svGrid && _svSl) _svGrid.parentNode.insertBefore(_svSl, _svGrid.nextSibling);
+    var _svSt = window.OOT_ICS ? _ootCalStatus(ev) : null;
+    if(_svGrid && _svSt && !_svSt.current) _svGrid.parentNode.insertBefore(_ootCalBlock(ev), _svGrid.nextSibling);
+  } catch(e){}
   if(ov.querySelector('.sv-maps')) ov.querySelector('.sv-maps').onclick = function(){ openInMaps([det.venue, addr].filter(Boolean).join(', ')); };
   if(ov.querySelector('.sv-ack')) ov.querySelector('.sv-ack').onclick = function(){
     _ootSync.pending++;
@@ -32364,6 +32384,7 @@ function _ootRenderShow(){
 }
 function _ootCloseShow(){
   var ov = document.getElementById('oot-show'); if(ov) ov.remove(); _ootShowGig = null;
+  // (Dec 10: the "Also today" line no longer sets a return band, so closing stays in the band you are in.)
   // Opened from another band's "Also today" line: back to that Home, in the band it was opened from.
   var back = _ootReturnBand; _ootReturnBand = null;
   if(back && String(back.bandId) !== String(_ootBandIdNow())){
@@ -32392,7 +32413,7 @@ function _ootPubLabel(pub){ return pub ? 'Published rev ' + pub.rev + ' · ' + n
 /** Rename setlist (private bands): the name only; the songs and their order are untouched. */
 function _ootRenameSetlist(id){
   var s = (sets || []).find(function(x){ return String(x.id) === String(id); }); if(!s) return;
-  appPrompt({ title: 'Rename setlist', message: 'The new name shows on Setlists, the gig and anything you share from now on.', defaultValue: s.name, placeholder: 'Setlist name', okLabel: 'SAVE CHANGES' }).then(function(name){
+  appPrompt({ title: 'Rename setlist', message: 'The new name shows on Setlists, the gig and anything you share from now on.', defaultValue: s.name, placeholder: 'Setlist name', okLabel: 'Save changes' }).then(function(name){
     name = String(name || '').trim();
     if(!name || name === s.name) return;
     s.name = name;
@@ -33396,7 +33417,7 @@ function _ootFlyerReplaceOriginal(){
   appConfirm({
     title: 'Replace the original artwork?',
     message: 'This flyer is the original poster from the old app. A new design is made from the gig\'s details and becomes the flyer bandmates get once you save it.\nThe original is kept as an earlier version.',
-    okLabel: 'MAKE A NEW DESIGN', cancelLabel: 'KEEP THE ORIGINAL'
+    okLabel: 'Make a new design', cancelLabel: 'Keep the original'
   }).then(function(ok){ if(!ok || _ootFly !== F) return; F.replacingOriginal = true; F.view = 'edit'; _ootFlyerDraw(); });
 }
 /** A file shipped with the app (Out of Time's poster art), loaded once per editor. */
@@ -33547,7 +33568,7 @@ function _ootFlyerClose(){
     if(document.getElementById('app-confirm') && document.getElementById('app-confirm').style.display === 'flex') return;
     appConfirm({ title: F.saved ? 'Discard your changes?' : 'Close without saving?',
       message: F.saved ? 'The saved flyer (version ' + (F.saved.version || 1) + ') stays exactly as it is. Your changes since then will be lost.' : 'This flyer isn\'t saved yet. Your choices will be lost.',
-      okLabel: 'DISCARD CHANGES', cancelLabel: 'KEEP EDITING', destructive: true }).then(function(ok){ if(ok && _ootFly === F){ F.closing = true; _ootFlyerClose(); } });
+      okLabel: 'Discard changes', cancelLabel: 'Keep editing', destructive: true }).then(function(ok){ if(ok && _ootFly === F){ F.closing = true; _ootFlyerClose(); } });
     return;
   }
   ['oot-flyer-import', 'oot-flyer-panel', 'oot-flyer-share', 'oot-flyer'].forEach(function(id){ var e = document.getElementById(id); if(e) e.remove(); });
@@ -33633,7 +33654,7 @@ function _ootFlyerPanel(tab){
   } else if(tab === 'photo' && F.design === 'finished'){
     body = '<div class="med-where">A finished poster is used exactly as it is: nothing is printed over it. The gig details still go in the caption.</div>' +
       _ootBtn('secondary', 'Replace the poster image', 'flp-replace-poster') +
-      '<div class="onb-label">Fit for ' + _ootE(window.OOT_BAND_FLYER.FORMATS[F.format].label.toUpperCase()) + '</div>' +
+      '<div class="onb-label">Fit for ' + _ootE(window.OOT_BAND_FLYER.FORMATS[F.format].label) + '</div>' +
       '<label class="med-check"><input type="checkbox" class="fly-fit"' + (!(F.crops[F.format] || {}).zoom || (F.crops[F.format] || {}).fit ? ' checked' : '') + '> Fit the whole poster (nothing is cut off)</label>' +
       '<label class="onb-label">Zoom (Fill &amp; reposition)<input type="range" class="fly-zoom" min="1" max="3" step="0.05" value="' + (((F.crops[F.format] || {}).zoom) || 1) + '"' + (!(F.crops[F.format] || {}).zoom || (F.crops[F.format] || {}).fit ? ' disabled' : '') + '></label><div class="onb-muted">Untick Fit, then drag the poster to choose what shows.</div>';
   } else if(tab === 'photo'){
@@ -33647,13 +33668,13 @@ function _ootFlyerPanel(tab){
       (F.design === 'venue-art' ? venueHtml : '<div class="onb-label">' + (arts.length ? 'Or a band photo' : 'Band photos') + '</div>') +
       '<div class="med-grid flp-assets"><div class="onb-muted">Loading the band\'s images…</div></div>' +
       _ootBtn('secondary', 'Upload a photo for this flyer', 'fly-upload') +
-      (F.bg && !(F.design === 'band-photo' && F.poster) ? '<div class="onb-label">Framing for ' + _ootE(window.OOT_BAND_FLYER.FORMATS[F.format].label.toUpperCase()) + ' (Story, Feed and Print keep their own)</div>' +
+      (F.bg && !(F.design === 'band-photo' && F.poster) ? '<div class="onb-label">Framing for ' + _ootE(window.OOT_BAND_FLYER.FORMATS[F.format].label) + ' (Story, Feed and Print keep their own)</div>' +
         '<label class="med-check"><input type="checkbox" class="fly-fit"' + ((F.crops[F.format] || {}).fit ? ' checked' : '') + '> Show the whole photo (nobody at the edges is cut off)</label>' +
         '<label class="onb-label">Zoom<input type="range" class="fly-zoom" min="1" max="3" step="0.05" value="' + (((F.crops[F.format] || {}).zoom) || 1) + '"' + ((F.crops[F.format] || {}).fit ? ' disabled' : '') + '></label><div class="onb-muted">Drag the poster to move the photo.</div>' : '') + (F.design !== 'venue-art' && F.venue ? venueHtml : '');
   } else {
     var v = F.venue;
     body = (F.design === 'finished' ? '<div class="med-where">Your finished poster keeps its own words: these details go in the caption and posts, not on the image.</div>' : '') + [['band', 'Band name'], ['date', 'Date'], ['time', 'Show time'], ['venue', 'Venue'], ['address', 'Public address']].map(function(f){
-      return '<label class="onb-label">' + f[1].toUpperCase() + '<input class="onb-input fly-text" data-key="' + f[0] + '" aria-label="' + _ootE(f[1]) + '" value="' + _ootE(F.text[f[0]] || '') + '"></label>';
+      return '<label class="onb-label">' + f[1] + '<input class="onb-input fly-text" data-key="' + f[0] + '" aria-label="' + _ootE(f[1]) + '" value="' + _ootE(F.text[f[0]] || '') + '"></label>';
     }).join('') +
       '<div class="onb-label">Optional public details</div>' +
       [['doors', 'Doors (e.g. 7 PM)'], ['cover', 'Cover (e.g. $10 cover · Free admission)'], ['tickets', 'Tickets (link or where to buy)']].map(function(f){ return '<input class="onb-input fly-extra" data-key="' + f[0] + '" placeholder="' + _ootE(f[1]) + '" aria-label="' + _ootE(f[1]) + '" value="' + _ootE((F.extras || {})[f[0]] || '') + '">'; }).join('') +
@@ -34017,7 +34038,7 @@ function _ootFlyerDownload(){
 function _ootFlyerSend(){
   var F = _ootFly; if(!F || !F.saved) return;
   var destBand = _ootBandIdNow(), destName = _ootBandName();
-  appConfirm({ title: 'Send flyer to ' + destName + '?', message: 'This posts the saved flyer (' + (F.text.venue || 'this gig') + ') to ' + destName + '\'s band chat.', okLabel: 'SEND', destructive: false }).then(function(ok){
+  appConfirm({ title: 'Send flyer to ' + destName + '?', message: 'This posts the saved flyer (' + (F.text.venue || 'this gig') + ') to ' + destName + '\'s band chat.', okLabel: 'Send', destructive: false }).then(function(ok){
     if(!ok) return;
     var now = new Date();
     var ver = F.saved.version || 1;
@@ -34067,7 +34088,7 @@ function _ootVenueForm(c, source){
   var fields = [['name', 'Venue name'], ['street', 'Street address'], ['city', 'City'], ['phone', 'Public phone (optional)'], ['website', 'Website (optional)']];
   ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">' + (source.kind === 'search' ? 'Check venue details' : 'Venue details') + '</div>' + _ootCloseBtn('inv-close ven-close') + '</div>' +
     (source.kind === 'search' ? '<div class="onb-muted">Suggested by ' + _ootE(source.provider) + '. Correct anything that\'s wrong before using it.</div>' : '<div class="onb-muted">Public details printed on flyers. Saved for your next gig here.</div>') +
-    fields.map(function(f){ return '<label class="onb-label">' + _ootE(f[1].toUpperCase()) + '<input class="onb-input ven-f" data-k="' + f[0] + '" value="' + _ootE(c[f[0]] || '') + '"></label>'; }).join('') +
+    fields.map(function(f){ return '<label class="onb-label">' + _ootE(f[1]) + '<input class="onb-input ven-f" data-k="' + f[0] + '" value="' + _ootE(c[f[0]] || '') + '"></label>'; }).join('') +
     '<div class="onb-error ven-err" style="display:none"></div>' +
     '<button type="button" class="onb-primary ven-use">' + (source.kind === 'search' ? 'Use these details' : 'Save venue') + '</button></div>';
   ov.querySelector('.ven-close').onclick = function(){ ov.remove(); };
@@ -34145,7 +34166,7 @@ function _r384OpenRehearsalSongPicker(onSelect){
   titleWrap.style.cssText = 'flex:1;min-width:0;';
   var title = document.createElement('div');
   title.style.cssText = 'font-family:Russo One,sans-serif;font-size:13px;letter-spacing:2px;color:#f5c518;';
-  title.textContent = 'SONGS LIST';
+  title.textContent = 'Songs list';
   var sub = document.createElement('div');
   sub.style.cssText = 'font-size:11px;color:#9fb8dc;margin-top:2px;';
   sub.textContent = 'Tap songs to add them, then Save to return to Edit Rehearsal';
@@ -34308,7 +34329,7 @@ function _renderRehearsalForm(container, initial, opts){
 
   var agLbl = document.createElement('div');
   agLbl.style.cssText = 'width:100%;text-align:left;background:transparent;border:none;font-size:10px;color:#aaa;font-family:Russo One,sans-serif;letter-spacing:1px;margin-bottom:6px;margin-top:4px;padding:0;';
-  agLbl.textContent = 'AGENDA — SONGS TO WORK ON';
+  agLbl.textContent = 'Agenda — songs to work on';
   container.appendChild(agLbl);
 
   function openAgendaSongsPopout(){
@@ -34325,7 +34346,7 @@ function _renderRehearsalForm(container, initial, opts){
     h.style.cssText = 'display:flex;align-items:center;gap:10px;padding:2px 2px 8px;border-bottom:1px solid rgba(74,158,255,.18);';
     var t = document.createElement('div');
     t.style.cssText = 'flex:1;min-width:0;font-family:Russo One,sans-serif;font-size:13px;letter-spacing:2px;color:#f5c518;';
-    t.textContent = 'AGENDA SONGS';
+    t.textContent = 'Agenda songs';
     var x = document.createElement('button');
     x.type = 'button';
     x.textContent = '×';
@@ -34606,7 +34627,7 @@ function confirmProposal(propId){
   appConfirm({
     title: 'Confirm rehearsal?',
     message: 'Everyone has responded Yes. This will add a rehearsal event to the calendar for ' + _propPrettyDate(p.date) + (p.startTime ? ' at ' + p.startTime : '') + ' and notify everyone.',
-    okLabel: 'CONFIRM',
+    okLabel: 'Confirm',
     destructive: false
   }).then(function(ok){
     if(!ok) return;
@@ -34655,7 +34676,7 @@ function cancelProposal(propId){
   appConfirm({
     title: 'Cancel proposal?',
     message: 'This will remove the proposal. Members who voted Yes will be notified.',
-    okLabel: 'CANCEL PROPOSAL',
+    okLabel: 'Cancel proposal',
     destructive: true
   }).then(function(ok){
     if(!ok) return;
@@ -36351,7 +36372,7 @@ function _flyerDeleteSaved(){
   appConfirm({
     title: 'Delete saved flyer?',
     message: 'This will remove the flyer from the gig record. The gig itself stays.',
-    okLabel: 'DELETE',
+    okLabel: 'Delete',
     destructive: true
   }).then(function(ok){
     if(!ok) return;
@@ -36391,7 +36412,7 @@ function _flyerSendToChat(){
   appConfirm({
     title: 'Send flyer to band chat?',
     message: 'This posts the flyer image (' + venue + ') to the band chat. Everyone will see it.',
-    okLabel: 'SEND',
+    okLabel: 'Send',
     destructive: false
   }).then(function(ok){
     if(!ok) return;
@@ -36976,10 +36997,10 @@ function _renderProposalsWorkspaceHeader(){
   head.className = 'r828-proposal-workspace-head';
   head.innerHTML =
     '<div class="r828-proposal-head-copy">'+
-      '<div class="r828-proposal-head-title">REHEARSAL PROPOSALS</div>'+
+      '<div class="r828-proposal-head-title">Rehearsal proposals</div>'+
       '<div class="r828-proposal-head-sub">Responses · reminders · tools</div>'+
     '</div>'+
-    '<button type="button" class="r828-proposal-add-btn" onclick="openNewProposalModal()">+ PROPOSE</button>'+
+    '<button type="button" class="r828-proposal-add-btn" onclick="openNewProposalModal()">+ Propose</button>'+
     '<button type="button" class="r828-proposal-close-btn" aria-label="Close rehearsal proposals" onclick="closeRehearsalProposalsWorkspace()">×</button>';
   return head;
 }
@@ -37872,7 +37893,7 @@ function _renderEvlFilterRow(){
   var selAll = document.createElement('button');
   selAll.type = 'button';
   selAll.style.cssText = 'flex:1;background:transparent;border:1px solid #1a3a8a;border-radius:6px;padding:5px 6px;color:#4a9eff;font-family:\'Russo One\',sans-serif;font-size:8px;letter-spacing:.8px;cursor:pointer;touch-action:manipulation;';
-  selAll.textContent = 'SELECT ALL';
+  selAll.textContent = 'Select all';
   selAll.onclick = function(){
     EVL_FILTER_LABELS.forEach(function(f){ _evlFilters[f.key] = true; });
     _renderEvlFilterRow();
@@ -37881,7 +37902,7 @@ function _renderEvlFilterRow(){
   var clr = document.createElement('button');
   clr.type = 'button';
   clr.style.cssText = 'flex:1;background:transparent;border:1px solid #1a3a8a;border-radius:6px;padding:5px 6px;color:#8aa8d6;font-family:\'Russo One\',sans-serif;font-size:8px;letter-spacing:.8px;cursor:pointer;touch-action:manipulation;';
-  clr.textContent = 'CLEAR';
+  clr.textContent = 'Clear';
   clr.onclick = function(){
     // Turn all off, but force the first one back on so the list isn't empty
     EVL_FILTER_LABELS.forEach(function(f){ _evlFilters[f.key] = false; });
@@ -38202,19 +38223,23 @@ function _ootSchedTextCompact(items, label){
   return lines.join('\n');
 }
 /** The message a bandmate receives (chat, email): readable dates, one event per block, map links. */
-function _ootSchedText(items, label){
-  var lines = [_ootBandName() + ' — band schedule', label + ' · ' + _ootSchedRange(items) + ' · ' + items.length + ' event' + (items.length === 1 ? '' : 's'), ''];
+// Dec 10 (Rich's Galaxy): in band chat the title line, the ALL-CAPS days and the indents wrapped badly. Chat (opts.chat)
+// starts with "Schedule · range · N events" and has no title or footer; email keeps the title and footer. Both: days
+// in normal capitals, no indents (a wrapped indented line lost its indent anyway).
+function _ootSchedText(items, label, opts){
+  var chat = !!(opts && opts.chat), n = items.length + ' event' + (items.length === 1 ? '' : 's');
+  var lines = chat ? ['Schedule · ' + _ootSchedRange(items) + ' · ' + n, ''] : [_ootBandName() + ' — band schedule', label + ' · ' + _ootSchedRange(items) + ' · ' + n, ''];
   var last = '';
   items.forEach(function(i){
     var p = i.date.split('-'), day = new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-    if(day !== last){ if(last) lines.push(''); lines.push(day.toUpperCase()); last = day; }
+    if(day !== last){ if(last) lines.push(''); lines.push(day); last = day; }
     var kn = OOT_EVT.name(i.kind);
-    lines.push((i.canceled ? 'CANCELED — ' : '') + (String(i.title || '').toLowerCase().indexOf(kn.toLowerCase()) >= 0 ? i.title : kn + ': ' + i.title));
-    if(i.times) lines.push('  ' + i.times);
+    lines.push((i.canceled ? 'Canceled — ' : '') + (String(i.title || '').toLowerCase().indexOf(kn.toLowerCase()) >= 0 ? i.title : kn + ': ' + i.title));
+    if(i.times) lines.push(i.times);
     var where = [i.place, i.address].filter(Boolean).join(', ');
-    if(where){ lines.push('  ' + where); if(i.kind === 'gig' && !i.canceled) lines.push('  Map: https://maps.google.com/?q=' + encodeURIComponent(where).replace(/%20/g, '+').replace(/%2C/g, ',')); }
+    if(where){ lines.push(where); if(i.kind === 'gig' && !i.canceled) lines.push('Map: https://maps.google.com/?q=' + encodeURIComponent(where).replace(/%20/g, '+').replace(/%2C/g, ',')); }
   });
-  lines.push('', 'Sent from Out of Time: ' + location.origin + location.pathname);
+  if(!chat) lines.push('', 'Sent from Out of Time: ' + location.origin + location.pathname);
   return lines.join('\n');
 }
 /** Share preview. only = one event (Share rehearsal from Rehearsal Details); otherwise the band schedule. */
@@ -38260,10 +38285,10 @@ function _ootOpenSchedShare(only){
     ov.querySelectorAll('.ss-scope button').forEach(function(b){ b.onclick = function(){ st.scope = b.getAttribute('data-v'); draw(); }; });
     var none = !items.length;
     ov.querySelectorAll('.ss-dest button').forEach(function(b){ b.disabled = none; });
-    var text = _ootSchedText(items, label);
+    var text = _ootSchedText(items, label), chatText = _ootSchedText(items, label, { chat: true });
     var now = new Date(), stamp = { time: now.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}), day: now.toLocaleDateString([], {weekday:'short', month:'short', day:'numeric'}) };
     q('.ss-chat').onclick = function(){
-      _ootAfterWrite(saveMsg(Object.assign({ who: ME, to: 'band', txt: text, shareType: 'schedule', _dest: _ootBandIdNow() }, stamp)), function(){ toast((only ? 'Rehearsal' : 'Schedule') + ' sent to ' + _ootBandName() + ' chat', {tone:'success'}); });
+      _ootAfterWrite(saveMsg(Object.assign({ who: ME, to: 'band', txt: chatText, shareType: 'schedule', _dest: _ootBandIdNow() }, stamp)), function(){ toast((only ? 'Rehearsal' : 'Schedule') + ' sent to ' + _ootBandName() + ' chat', {tone:'success'}); });
       ov.remove();
     };
     q('.ss-member').onclick = function(){
@@ -38272,7 +38297,7 @@ function _ootOpenSchedShare(only){
       box.innerHTML = others.length ? others.map(function(m){ return '<button type="button" class="onb-secondary ss-m" data-id="' + _ootE(m.id) + '">' + _ootE(m.name) + '</button>'; }).join('') : '<div class="onb-muted">No bandmates yet.</div>';
       box.querySelectorAll('.ss-m').forEach(function(mb){ mb.onclick = function(){
         var id = mb.getAttribute('data-id'), nm = mb.textContent;
-        _ootAfterWrite(saveMsg(Object.assign({ who: ME, to: id, txt: text, shareType: 'schedule', _dest: _ootBandIdNow() }, stamp)), function(){ toast((only ? 'Rehearsal' : 'Schedule') + ' sent to ' + nm, {tone:'success'}); });
+        _ootAfterWrite(saveMsg(Object.assign({ who: ME, to: id, txt: chatText, shareType: 'schedule', _dest: _ootBandIdNow() }, stamp)), function(){ toast((only ? 'Rehearsal' : 'Schedule') + ' sent to ' + nm, {tone:'success'}); });
         ov.remove();
       }; });
     };
@@ -38417,7 +38442,7 @@ function _ootOpenProposalStatus(id){
   var st; try { st = _ootRehStore(); } catch(e){ _ootOpenProposals(); return; }
   var p = st.get ? st.get(id) : (proposals || []).find(function(x){ return String(x.id) === String(id); });
   if(!p){ _ootOpenProposals(); return; }
-  _ootRehSheet('PROPOSAL STATUS', function(box){
+  _ootRehSheet('Proposal status', function(box){
     box.classList.add('oot-propstatus');
     box.appendChild(_ootRehCard(p, st));
     var all = document.createElement('button'); all.type = 'button'; all.className = 'reh-status-all';
@@ -39043,7 +39068,7 @@ function openDayDrawer(day, de, opts){
   if(!_ootTrailOn()){
     var addBtn = document.createElement('button');
     addBtn.className = 'cal-drawer-add-btn';
-    addBtn.textContent = '+ ADD ANOTHER EVENT';
+    addBtn.textContent = '+ Add another event';
     addBtn.onclick = function(evt){ evt.stopPropagation(); openNewEventModal(day); };
     d.appendChild(addBtn);
   }
@@ -39100,17 +39125,17 @@ function openNewEventModal(day){
 function _renderEventTypeChooser(host){
   var prompt = document.createElement('div');
   prompt.style.cssText = 'font-family:Russo One,sans-serif;font-size:10px;letter-spacing:2px;color:#8aa8d6;margin:4px 0 10px;text-align:center;';
-  prompt.textContent = 'WHAT KIND OF EVENT?';
+  prompt.textContent = 'What kind of event?';
   host.appendChild(prompt);
   var types = [
-    {key:'gig',       icon:'\uD83C\uDFB8', label:'GIG',       sub:'Show, performance, paid event',     color:'#f5c518', open:function(){
+    {key:'gig',       icon:'\uD83C\uDFB8', label:'Gig',       sub:'Show, performance, paid event',     color:'#f5c518', open:function(){
       _confirmBlackoutConflictBeforeOpen('gig', fD(CY, CM, sDay), function(){ clM('evm'); openGigSheet(null); });
     }},
-    {key:'rehearsal', icon:'\uD83C\uDFA4', label:'REHEARSAL', sub:'Practice, run-through, prep',       color:'#4a9eff', open:function(){
+    {key:'rehearsal', icon:'\uD83C\uDFA4', label:'Rehearsal', sub:'Practice, run-through, prep',       color:'#4a9eff', open:function(){
       _confirmBlackoutConflictBeforeOpen('rehearsal', fD(CY, CM, sDay), function(){ clM('evm'); openRehearsalSheet(null); });
     }},
-    {key:'blackout',  icon:'\uD83D\uDEAB', label:_ootIsBandMode() ? 'UNAVAILABLE' : 'BLACKOUT',  sub:_ootIsBandMode() ? 'Mark when you can\'t play (a date, range or evening)' : 'Unavailable date or date range',    color:'#ff4757', open:function(){ clM('evm'); openBlackoutSheet(null); }},
-    (_ootIsBandMode() && !_ootCanWriteImportantDates()) ? null : {key:'custom',    icon:'\u2B50',         label:_ootIsBandMode() ? 'IMPORTANT DATE' : 'CUSTOM',    sub:'Birthday, anniversary, milestone', color:'#06d6a0', open:function(){
+    {key:'blackout',  icon:'\uD83D\uDEAB', label:_ootIsBandMode() ? 'Unavailable' : 'Blackout',  sub:_ootIsBandMode() ? 'Mark when you can\'t play (a date, range or evening)' : 'Unavailable date or date range',    color:'#ff4757', open:function(){ clM('evm'); openBlackoutSheet(null); }},
+    (_ootIsBandMode() && !_ootCanWriteImportantDates()) ? null : {key:'custom',    icon:'\u2B50',         label:_ootIsBandMode() ? 'Important date' : 'Custom',    sub:'Birthday, anniversary, milestone', color:'#06d6a0', open:function(){
       // Pre-seed the important date modal with the chosen date
       var preDate = fD(CY, CM, sDay);
       clM('evm');
@@ -39126,13 +39151,13 @@ function _renderEventTypeChooser(host){
   // date (the band votes; confirming books it) or marks themselves unavailable.
   if(_ootIsBandMode() && !_ootIsBandAdmin()){
     types = types.filter(function(t){ return t && t.key !== 'gig' && t.key !== 'rehearsal'; });
-    types.unshift({key:'propose', icon:'\uD83D\uDDF3', label:'PROPOSE REHEARSAL', sub:'Suggest this date; the band votes', color:'#4a9eff', open:function(){
+    types.unshift({key:'propose', icon:'\uD83D\uDDF3', label:'Propose rehearsal', sub:'Suggest this date; the band votes', color:'#4a9eff', open:function(){
       var date = fD(CY, CM, sDay); clM('evm'); _ootRehOpenForm(null, { date: date });
     }});
   }
   // Private bands: a personal entry only this account sees (optionally shared as busy, never its details).
   if(_ootIsBandMode() && typeof _ootOpenPersonalSheet === 'function' && firebase.auth && firebase.auth().currentUser){
-    types.push({key:'personal', icon:'\uD83D\uDD12', label:'PERSONAL · ONLY ME', sub:'Only you see it — share just "busy" with a band if you like', color:'#b9a3ff', open:function(){
+    types.push({key:'personal', icon:'\uD83D\uDD12', label:'Personal · only me', sub:'Only you see it — share just "busy" with a band if you like', color:'#b9a3ff', open:function(){
       var date = fD(CY, CM, sDay); clM('evm'); _ootOpenPersonalSheet(date, null);
     }});
   }
@@ -39484,7 +39509,7 @@ function _r366OpenGigReadOnly(ev){
   html += '</div>';
   html += '<div class="r366-gig-notes-card"><div class="r366-gig-label">Notes</div><div class="r366-gig-notes' + (d.notes ? '">' + _r366Esc(d.notes) : ' oot-empty">Not set') + '</div></div>';
   html += '<div class="r366-gig-actions">';
-  html += '<button type="button" id="r366-gig-map" class="r366-gig-action-btn">OPEN IN MAPS</button>';
+  html += '<button type="button" id="r366-gig-map" class="r366-gig-action-btn">Open in Maps</button>';
   if(!d.flyerData && !_ootIsBandMode()){
     html += '<button type="button" id="r366-gig-flyer" class="r366-gig-action-btn r366-gig-action-gold" data-flyer-gig="' + _r366Esc(String(ev.id)) + '">' + (_ootIsBandMode() ? _ootFlyerLabel(_ootFlyerStateNow(ev)) : 'Make flyer') + '</button>';
   }
@@ -39675,7 +39700,7 @@ function openGigSheet(ev){
   var mapBtn = document.createElement('button');
   mapBtn.type = 'button';
   mapBtn.style.cssText = 'background:#0a1628;border:1px solid #4a9eff;border-radius:8px;padding:6px 12px;color:#4a9eff;font-family:Russo One,sans-serif;font-size:10px;letter-spacing:1px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;margin-top:-2px;margin-bottom:10px;';
-  mapBtn.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" focusable="false"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z" fill="#4a9eff"/></svg><span>OPEN IN MAPS</span>';
+  mapBtn.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" focusable="false"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z" fill="#4a9eff"/></svg><span>Open in Maps</span>';
   mapBtn.onclick = function(){
     // r37: build combined address from new split fields
     var _street = (document.getElementById('gd-street')||{value:''}).value;
@@ -39712,7 +39737,7 @@ function openGigSheet(ev){
       sect.style.cssText = 'border-top:1px solid var(--n3);margin-top:14px;padding-top:14px;';
       var sectTitle = document.createElement('div');
       sectTitle.style.cssText = 'font-family:Russo One,sans-serif;font-size:11px;letter-spacing:2px;color:#f5c518;margin-bottom:10px;';
-      sectTitle.textContent = 'GIG DEBRIEF';
+      sectTitle.textContent = 'Gig debrief';
       sect.appendChild(sectTitle);
 
       // Vibe row
@@ -39720,7 +39745,7 @@ function openGigSheet(ev){
       vibeWrap.style.cssText = 'margin-bottom:10px;';
       var vibeLbl = document.createElement('div');
       vibeLbl.style.cssText = 'font-size:10px;color:#aaa;letter-spacing:1px;font-family:Russo One,sans-serif;margin-bottom:5px;';
-      vibeLbl.textContent = 'VIBE';
+      vibeLbl.textContent = 'Vibe';
       vibeWrap.appendChild(vibeLbl);
       var vibes = [
         {key:'down',  emoji:'\uD83D\uDC4E', label:'Down'},
@@ -39752,7 +39777,7 @@ function openGigSheet(ev){
       audWrap.style.cssText = 'margin-bottom:10px;';
       var audLbl = document.createElement('div');
       audLbl.style.cssText = 'font-size:10px;color:#aaa;letter-spacing:1px;font-family:Russo One,sans-serif;margin-bottom:5px;';
-      audLbl.textContent = 'AUDIENCE';
+      audLbl.textContent = 'Audience';
       audWrap.appendChild(audLbl);
       var audSel = document.createElement('select');
       audSel.className = 'mi';
@@ -39845,7 +39870,7 @@ function openGigSheet(ev){
 
     var delBtn = document.createElement('button');
     delBtn.style.cssText = 'background:#0a1628;border:1px solid #ff4757;border-radius:8px;padding:8px 12px;color:#ff4757;font-family:Russo One,sans-serif;font-size:10px;letter-spacing:1px;cursor:pointer;width:100%;margin-top:4px;margin-bottom:4px;display:inline-flex;align-items:center;justify-content:center;gap:6px;';
-    delBtn.innerHTML = '<span style="font-size:13px;line-height:1;">&#128465;</span><span>DELETE EVENT</span>';
+    delBtn.innerHTML = '<span style="font-size:13px;line-height:1;">&#128465;</span><span>Delete event</span>';
     delBtn.onclick = (function(eid, title){ return function(){
       appConfirm({title:'Delete event?', message:'Delete "' + title + '"? This cannot be undone.'}).then(function(ok){ if(ok){ var pDel = dEv(eid); clM('gig-detail-modal'); _ootAfterWrite(pDel, function(){ toast('Event deleted', {tone:'success'}); }); } });
     }; })(ev.id, ev.title || 'this event');
@@ -39920,7 +39945,7 @@ function _makeBlackoutMemberSelector(ev){
   d.style.marginBottom = '8px';
   var lbl = document.createElement('label');
   lbl.style.cssText = 'font-size:10px;color:#ff4757;font-family:Russo One,sans-serif;display:block;margin-bottom:3px;letter-spacing:1px;';
-  lbl.textContent = 'WHO IS UNAVAILABLE';
+  lbl.textContent = 'Who is unavailable';
   var sel = document.createElement('select');
   sel.className = 'mi';
   sel.id = 'bo-member';
@@ -39991,8 +40016,8 @@ function _confirmBlackoutConflictBeforeOpen(kind, dateStr, onProceed){
     message:_blackoutConflictMessage(kind, dateStr, conflicts, 'open'),
     destructive:true,
     preferCancel:true,
-    okLabel:'CONTINUE ANYWAY',
-    cancelLabel:'CHOOSE DIFFERENT DATE'
+    okLabel:'Continue anyway',
+    cancelLabel:'Choose different date'
   }).then(function(ok){
     if(ok){ _ackBlackoutConflict(kind, dateStr); onProceed(); }
   });
@@ -40005,8 +40030,8 @@ function _confirmBlackoutConflictBeforeSave(kind, dateStr, onProceed){
     message:_blackoutConflictMessage(kind, dateStr, conflicts, 'save'),
     destructive:true,
     preferCancel:true,
-    okLabel:'SAVE ANYWAY',
-    cancelLabel:'CHOOSE DIFFERENT DATE'
+    okLabel:'Save anyway',
+    cancelLabel:'Choose different date'
   }).then(function(ok){
     if(ok){ _ackBlackoutConflict(kind, dateStr); onProceed(); }
     else { toast((kind.charAt(0).toUpperCase() + kind.slice(1)) + ' not saved', {tone:'info'}); }
@@ -40240,7 +40265,7 @@ function saveRehearsalSheet(evId, isNew){
       if(_ootIsBandMode() && _ootIsBandAdmin() && (fromDate !== dateStr || (_prevAg.startTime || '') !== (v.startTime || '') || (_prevAg.endTime || '') !== (v.endTime || ''))){
         var _what = v.title + ': ' + _ootNoticeDate(fromDate) + (_prevAg.startTime ? ' ' + _prevAg.startTime : '') + ' → ' + _ootNoticeDate(dateStr) + (v.startTime ? ' ' + v.startTime : '') + (v.endTime ? '–' + v.endTime : '');
         setTimeout(function(){
-          appConfirm({ title: 'Tell the band?', message: 'Post in band chat:\n📌 Rehearsal moved — ' + _what, okLabel: 'POST IN BAND CHAT', cancelLabel: 'NOT NOW', destructive: false }).then(function(ok){
+          appConfirm({ title: 'Tell the band?', message: 'Post in band chat:\n📌 Rehearsal moved — ' + _what, okLabel: 'Post in band chat', cancelLabel: 'Not now', destructive: false }).then(function(ok){
             if(!ok) return;
             var now = new Date();
             saveMsg({ who: ME, to: 'band', txt: '📌 Rehearsal moved — ' + _what, _dest: _ootBandIdNow(), time: now.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}), day: now.toLocaleDateString([], {weekday:'short', month:'short', day:'numeric'}) });
@@ -40305,7 +40330,7 @@ function openBlackoutSheet(ev){
   if(!isNew){
     var delBtn = document.createElement('button');
     delBtn.style.cssText = 'background:#0a1628;border:1px solid #ff4757;border-radius:8px;padding:8px 12px;color:#ff4757;font-family:Russo One,sans-serif;font-size:10px;letter-spacing:1px;cursor:pointer;width:100%;margin-bottom:4px;display:inline-flex;align-items:center;justify-content:center;gap:6px;';
-    delBtn.innerHTML = '<span style="font-size:13px;line-height:1;">&#128465;</span><span>DELETE BLACKOUT</span>';
+    delBtn.innerHTML = '<span style="font-size:13px;line-height:1;">&#128465;</span><span>Delete blackout</span>';
     delBtn.onclick = (function(eid, title){ return function(){
       appConfirm({title:'Delete event?', message:'Delete "' + title + '"? This cannot be undone.'}).then(function(ok){ if(ok){ var pDel = dEv(eid); clM('gig-detail-modal'); _ootAfterWrite(pDel, function(){ toast('Event deleted', {tone:'success'}); }); } });
     }; })(ev.id, ev.title || 'this blackout');
@@ -40718,7 +40743,7 @@ function openCalendarEventsFilterDrawer(){
     var typeHead = document.createElement('div');
     typeHead.style.cssText = 'height:28px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-top:1px solid rgba(74,158,255,.08);border-bottom:1px solid rgba(74,158,255,.08);';
     typeHead.innerHTML = '<span style="color:#8aa8d6;font-family:\'Russo One\',sans-serif;font-size:8px;letter-spacing:1.5px;text-transform:uppercase;">Event Types</span>'+
-      '<button type="button" style="border:0;background:transparent;color:#f5c518;font-family:\'Russo One\',sans-serif;font-size:8px;letter-spacing:1px;cursor:pointer;">SELECT ALL</button>';
+      '<button type="button" style="border:0;background:transparent;color:#f5c518;font-family:\'Russo One\',sans-serif;font-size:8px;letter-spacing:1px;cursor:pointer;">Select all</button>';
     typeHead.querySelector('button').onclick = function(e){
       e.stopPropagation();
       EVL_FILTER_LABELS.forEach(function(x){ _evlFilters[x.key] = true; });
@@ -40746,7 +40771,7 @@ function openCalendarEventsFilterDrawer(){
     foot.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 12px 12px;background:rgba(3,9,22,.38);';
     var reset = document.createElement('button');
     reset.type = 'button';
-    reset.textContent = 'RESET';
+    reset.textContent = 'Reset';
     reset.style.cssText = 'height:36px;border-radius:12px;border:1px solid rgba(138,168,214,.32);background:rgba(6,14,28,.35);color:#8aa8d6;font-family:\'Russo One\',sans-serif;font-size:9px;letter-spacing:1px;cursor:pointer;';
     reset.onclick = function(e){
       e.stopPropagation();
@@ -40859,9 +40884,10 @@ function togglePayMenu(ev){
       '<img src="Logo.png?v=r142" class="songs-sheet-logo" alt="Out of Time">' +
       '<div style="flex:1;min-width:0;">' +
         '<div class="songs-sheet-title">Pay options</div>' +
-        '<div class="songs-sheet-sub">Share or export gig payout information</div>' +
+        '<div class="songs-sheet-sub">Reports, how to pay me, share the pay log</div>' +
       '</div>' +
     '</div>';
+  try { (window.OOT_PAY_UI && OOT_PAY_UI.menuItems ? OOT_PAY_UI.menuItems() : []).forEach(function(it){ sheet.appendChild(btn(it.label, it.sub, it.ico, it.action)); }); } catch(e){}
   sheet.appendChild(btn('Share Pay Log', _ootIsBandMode() ? 'Send or download as text (.txt) or spreadsheet (.csv)' : 'Band Chat, member chat, or send / download a .txt or .csv file', '⇧', function(){ exportData('pay'); }));
   _ootFbSheetEntry(sheet, closePayMenu);
   wrap.appendChild(sheet);
@@ -40978,7 +41004,7 @@ function openSetlistRemoveSongMenu(setId){
         e.stopPropagation();
         appConfirm({
           title: 'Remove from setlist?',
-          okLabel: 'REMOVE',
+          okLabel: 'Remove',
           message: 'Remove “' + songTitle + '” from this setlist? This will not delete it from the Songs library.'
         }).then(function(ok){
           if(!ok) return;
@@ -41005,7 +41031,7 @@ function _r635DeleteSetlist(setId){
   appConfirm({
     title: 'Delete setlist?',
     message: 'Delete "' + (s.name || 'this setlist') + '"? This removes the setlist and its gig link. Songs stay in the song library.',
-    okLabel: 'DELETE'
+    okLabel: 'Delete'
   }).then(function(ok){
     if(!ok) return;
     var store;
@@ -41900,7 +41926,7 @@ function deleteSelectedSongs(){
   var onSetlists = ids.filter(function(id){ return window.OOT_SONG_STORE.setlistsUsingSong(sets, id).length > 0; }).length;
   var delMsg = 'Delete '+ids.length+' song'+(ids.length===1?'':'s')+' from the song library?' +
     (onSetlists ? (' '+onSetlists+' of them '+(onSetlists===1?'is':'are')+' on setlists, which keep their copy (title, key and length as added).') : ' None of them are on a setlist.');
-  appConfirm({title:'Delete selected songs?', message:delMsg, okLabel:'DELETE'}).then(function(ok){
+  appConfirm({title:'Delete selected songs?', message:delMsg, okLabel:'Delete'}).then(function(ok){
     if(!ok){ clearDeleteSongsSelection(); return; }
     var pending = [];
     ids.forEach(function(id){
@@ -42460,7 +42486,7 @@ function rSets() {
       '<img src="Logo.png?v=r142" class="setlist-title-logo" alt="Out of Time" style="width:38px !important;height:38px !important;">'+
       '<div style="flex:1;min-width:0;">'+
         '<div style="background:'+titleGrad+';-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;font-weight:700;text-shadow:0 0 18px '+titleGlow+';font-family:\'Russo One\',sans-serif;font-size:17px;letter-spacing:.5px;margin-bottom:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">'+s.name+'</div>'+
-        (_r633SetlistGigLine(s)?'<div class="sl-gig-line" style="font-size:10px;color:#f5c518;margin:-1px 0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:Russo One,sans-serif;letter-spacing:.4px;">'+_r366Esc(_r633SetlistGigLine(s))+'</div>':'<div class="sl-nogig" style="font-size:10px;color:#b4cdf0;margin:-1px 0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:Russo One,sans-serif;letter-spacing:.4px;">NO GIG LINKED · OPEN TO LINK</div>')+
+        (_r633SetlistGigLine(s)?'<div class="sl-gig-line" style="font-size:10px;color:#f5c518;margin:-1px 0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:Russo One,sans-serif;letter-spacing:.4px;">'+_r366Esc(_r633SetlistGigLine(s))+'</div>':'<div class="sl-nogig" style="font-size:10px;color:#b4cdf0;margin:-1px 0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:Russo One,sans-serif;letter-spacing:.4px;">No gig linked · open to link</div>')+
         '<div style="display:flex;align-items:center;gap:10px;font-size:11px;color:#8aa8d6;">'+
           '<span style="display:inline-flex;align-items:center;gap:4px;">'+
             '<span style="display:inline-block;width:5px;height:5px;border-radius:50%;background:'+stripe+';opacity:.8;"></span>'+
@@ -42735,7 +42761,7 @@ function _r633CreateSetlistForGig(gigId){
     defaultValue: defaultName,
     placeholder: 'Setlist name',
     required: true,
-    okLabel: 'CREATE'
+    okLabel: 'Create'
   }).then(function(name){
     if(!name) return;
     name = name.trim();
@@ -42854,19 +42880,19 @@ function _r636CreateSetlistModal(prefillGigId){
     '<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">'+
       '<img src="Logo.png?v=r142" alt="Out of Time" style="width:38px;height:38px;border-radius:50%;object-fit:contain;filter:drop-shadow(0 0 10px rgba(245,197,24,.22));">'+
       '<div style="flex:1;min-width:0;">'+
-        '<div style="font-family:Russo One,sans-serif;color:#f5c518;font-size:13px;letter-spacing:1.4px;">NEW SETLIST</div>'+
+        '<div style="font-family:Russo One,sans-serif;color:#f5c518;font-size:13px;letter-spacing:1.4px;">New setlist</div>'+
         '<div style="font-size:11px;color:#8aa8d6;margin-top:2px;">Optional: connect it to a Calendar gig now</div>'+
       '</div>'+
       '<button type="button" id="r636-create-x" aria-label="Close" style="width:32px;height:32px;border-radius:50%;border:1px solid rgba(245,197,24,.38);background:rgba(5,15,38,.78);color:#f5c518;font-size:20px;line-height:1;cursor:pointer;">×</button>'+
     '</div>'+
-    '<label style="display:block;font-family:Russo One,sans-serif;font-size:9px;letter-spacing:1.3px;color:#8aa8d6;margin:8px 0 5px;">SETLIST NAME</label>'+ 
+    '<label style="display:block;font-family:Russo One,sans-serif;font-size:9px;letter-spacing:1.3px;color:#8aa8d6;margin:8px 0 5px;">Setlist name</label>'+ 
     '<input id="r636-setlist-name" class="mi" placeholder="e.g. Venice Beach Summerfest Set" style="width:100%;margin:0 0 10px;font-size:13px;">'+
-    '<label style="display:block;font-family:Russo One,sans-serif;font-size:9px;letter-spacing:1.3px;color:#f5c518;margin:8px 0 5px;">LINKED GIG</label>'+ 
+    '<label style="display:block;font-family:Russo One,sans-serif;font-size:9px;letter-spacing:1.3px;color:#f5c518;margin:8px 0 5px;">Linked gig</label>'+ 
     '<select id="r636-setlist-gig" class="mi" style="width:100%;margin:0;font-size:12px;">'+options+'</select>'+ 
     '<div style="font-size:10px;color:#8aa8d6;line-height:1.35;margin-top:6px;">If you link a gig here, that gig’s card on Calendar shows a Setlist button that opens this setlist.</div>'+ 
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px;">'+
-      '<button type="button" id="r636-create-cancel" style="height:38px;border-radius:12px;border:1px solid rgba(138,168,214,.36);background:rgba(6,14,28,.35);color:#8aa8d6;font-family:Russo One,sans-serif;font-size:9px;letter-spacing:1px;cursor:pointer;">CANCEL</button>'+ 
-      '<button type="button" id="r636-create-save" style="height:38px;border-radius:12px;border:1px solid rgba(245,197,24,.80);background:linear-gradient(135deg,#f5c518,#d49a10);color:#06101f;font-family:Russo One,sans-serif;font-size:9px;letter-spacing:1px;cursor:pointer;">CREATE</button>'+ 
+      '<button type="button" id="r636-create-cancel" style="height:38px;border-radius:12px;border:1px solid rgba(138,168,214,.36);background:rgba(6,14,28,.35);color:#8aa8d6;font-family:Russo One,sans-serif;font-size:9px;letter-spacing:1px;cursor:pointer;">Cancel</button>'+ 
+      '<button type="button" id="r636-create-save" style="height:38px;border-radius:12px;border:1px solid rgba(245,197,24,.80);background:linear-gradient(135deg,#f5c518,#d49a10);color:#06101f;font-family:Russo One,sans-serif;font-size:9px;letter-spacing:1px;cursor:pointer;">Create</button>'+ 
     '</div>';
   wrap.appendChild(card);
   document.body.appendChild(wrap);
@@ -42931,7 +42957,7 @@ function _r636RenderSetlistGigPrompt(container){
     label.textContent = _r636GigLabel(g);
     var btn = document.createElement('button');
     btn.type = 'button';
-    btn.textContent = 'CREATE';
+    btn.textContent = 'Create';
     btn.style.cssText = 'height:28px;padding:0 10px;border-radius:999px;border:1px solid rgba(74,158,255,.75);background:rgba(74,158,255,.14);color:#7ab5ff;font-family:Russo One,sans-serif;font-size:8px;letter-spacing:1px;cursor:pointer;flex-shrink:0;';
     btn.onclick = function(e){ e.stopPropagation(); _r636CreateSetlistModal(g.id); };
     row.appendChild(label);
@@ -43057,11 +43083,11 @@ function rEd() {
     empty.className = 'r639-empty-setlist-actions';
     empty.style.cssText = 'margin-top:12px;border:1px solid rgba(245,197,24,.34);border-radius:16px;padding:13px;background:linear-gradient(135deg,rgba(6,18,45,.72),rgba(8,27,70,.64));box-shadow:0 10px 24px rgba(0,0,0,.18),0 0 18px rgba(245,197,24,.08);';
     empty.innerHTML =
-      '<div style="font-family:Russo One,sans-serif;font-size:11px;letter-spacing:1.4px;color:#f5c518;margin-bottom:5px;">READY TO BUILD THIS SETLIST</div>'+
+      '<div style="font-family:Russo One,sans-serif;font-size:11px;letter-spacing:1.4px;color:#f5c518;margin-bottom:5px;">Ready to build this setlist</div>'+
       '<div style="font-size:12px;line-height:1.4;color:#dbe8ff;margin-bottom:11px;">'+_ootEmptySetlistIntro(s)+'Add songs now, or open the full Setlist Actions menu for share, manage, rename, reorder, or delete.</div>'+
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">'+
-        '<button type="button" id="r639-empty-add-songs" style="height:40px;border-radius:13px;border:1px solid rgba(245,197,24,.75);background:linear-gradient(135deg,rgba(245,197,24,.24),rgba(6,14,28,.72));color:#f5c518;font-family:Russo One,sans-serif;font-size:10px;letter-spacing:1px;cursor:pointer;touch-action:manipulation;">+ ADD SONGS</button>'+
-        '<button type="button" id="r639-empty-actions" style="height:40px;border-radius:13px;border:1px solid rgba(74,158,255,.72);background:linear-gradient(135deg,rgba(74,158,255,.18),rgba(6,14,28,.72));color:#7ab5ff;font-family:Russo One,sans-serif;font-size:10px;letter-spacing:1px;cursor:pointer;touch-action:manipulation;">SETLIST ACTIONS</button>'+
+        '<button type="button" id="r639-empty-add-songs" style="height:40px;border-radius:13px;border:1px solid rgba(245,197,24,.75);background:linear-gradient(135deg,rgba(245,197,24,.24),rgba(6,14,28,.72));color:#f5c518;font-family:Russo One,sans-serif;font-size:10px;letter-spacing:1px;cursor:pointer;touch-action:manipulation;">+ Add songs</button>'+
+        '<button type="button" id="r639-empty-actions" style="height:40px;border-radius:13px;border:1px solid rgba(74,158,255,.72);background:linear-gradient(135deg,rgba(74,158,255,.18),rgba(6,14,28,.72));color:#7ab5ff;font-family:Russo One,sans-serif;font-size:10px;letter-spacing:1px;cursor:pointer;touch-action:manipulation;">Setlist actions</button>'+
       '</div>';
     container.appendChild(empty);
     setTimeout(function(){
@@ -43085,7 +43111,7 @@ function rEd() {
       var bGrip = document.createElement('div'); bGrip.className = 'grip'; bGrip.innerHTML = '&#8801;'; bGrip.style.display = reorderMode ? 'flex' : 'none'; bGrip.title = 'Hold to drag';
       var bLbl = document.createElement('div'); bLbl.className = 'sr-break-label'; bLbl.textContent = _ootBreakLabel(sg);
       var bRm = document.createElement('button'); bRm.type = 'button'; bRm.className = 'sr-break-remove'; bRm.setAttribute('aria-label', 'Remove ' + (sg.t || 'set break')); bRm.textContent = '×';
-      bRm.onclick = function(e){ e.stopPropagation(); appConfirm({ title: 'Remove ' + (sg.t || 'set break') + '?', message: 'The songs stay in the setlist, in the same order.', okLabel: 'REMOVE' }).then(function(ok){ if(ok) rmS(sg.id); }); };
+      bRm.onclick = function(e){ e.stopPropagation(); appConfirm({ title: 'Remove ' + (sg.t || 'set break') + '?', message: 'The songs stay in the setlist, in the same order.', okLabel: 'Remove' }).then(function(ok){ if(ok) rmS(sg.id); }); };
       div.appendChild(bGrip); div.appendChild(bLbl); div.appendChild(bRm);
       if(_ootIsBandMode()) _ootInitPointerDrag(div, bGrip); else { initSongDrag(div, bGrip); initSongTouch(div, bGrip); }
       bGrip.addEventListener('mousedown', function(){ div.draggable = true; });
@@ -43115,7 +43141,7 @@ function rEd() {
       editDelBtn.textContent = 'Remove';
       editDelBtn.onclick = (function(id, title){ return function(e){
         e.stopPropagation();
-        appConfirm({title:'Remove from setlist?', message:'Take "'+title+'" out of this setlist? It stays in the Songs library.', okLabel:'REMOVE'}).then(function(ok){ if(ok){ rmS(id).then(function(saved){ if(saved) toast('Removed from setlist',{tone:'success'}); }); } });
+        appConfirm({title:'Remove from setlist?', message:'Take "'+title+'" out of this setlist? It stays in the Songs library.', okLabel:'Remove'}).then(function(ok){ if(ok){ rmS(id).then(function(saved){ if(saved) toast('Removed from setlist',{tone:'success'}); }); } });
       }; })(sg.id, sg.t);
       div.appendChild(doneBtn);
       div.appendChild(editDelBtn);
@@ -43199,7 +43225,7 @@ function rEd() {
       rmBtn.innerHTML = '&#128465;';
       rmBtn.onclick = (function(id, title){ return function(e){
         e.stopPropagation();
-        appConfirm({title:'Remove from setlist?', message:'Take "'+title+'" out of this setlist? It stays in the Songs library.', okLabel:'REMOVE'}).then(function(ok){ if(ok){ rmS(id).then(function(saved){ if(saved) toast('Removed from setlist',{tone:'success'}); }); } });
+        appConfirm({title:'Remove from setlist?', message:'Take "'+title+'" out of this setlist? It stays in the Songs library.', okLabel:'Remove'}).then(function(ok){ if(ok){ rmS(id).then(function(saved){ if(saved) toast('Removed from setlist',{tone:'success'}); }); } });
       }; })(sg.id, sg.t);
 
       div.appendChild(grip);
@@ -43430,7 +43456,7 @@ function _ootInitPointerDrag(div, grip){
 /** × or Back on the setlist editor (private bands): an unsaved new order asks first. */
 function _ootSetlistEditorClose(){
   if(!_ootReorderDirty()){ clEd(); return; }
-  appConfirm({ title: 'Discard the new order?', message: 'You moved songs but didn\'t tap Save order. Discard keeps the setlist as it was.', okLabel: 'DISCARD', cancelLabel: 'KEEP EDITING', destructive: true }).then(function(ok){ if(ok) clEd(); });
+  appConfirm({ title: 'Discard the new order?', message: 'You moved songs but didn\'t tap Save order. Discard keeps the setlist as it was.', okLabel: 'Discard', cancelLabel: 'Keep editing', destructive: true }).then(function(ok){ if(ok) clEd(); });
 }
 function finishSetlistReorderAndReturn(){
   var pendingSave = null;
@@ -43674,14 +43700,19 @@ function _formatOOTDateForExport(dateStr){
   }catch(e){}
   return String(dateStr);
 }
-function _buildEventsTextExport(){
-  var text = 'OUT OF TIME - ALL EVENTS\n';
-  text += '━━━━━━━━━━━━━━━━━━━━━━\n\n';
+/** The name a text export opens with: the band's own name in a private band, "Out of Time" in the shared app. */
+function _ootExportBandLabel(){ return _ootIsBandMode() ? _ootBandName() : 'Out of Time'; }
+// Rich, Dec 10: schedule, song library and pay log read like the setlist shares on a phone: sentence case, no ━ rule
+// that wraps. Files, texts and emails open with "<Band> — schedule" (etc.); in chat ({chat:true}) the band title line
+// is dropped (everyone there is in the band, the bubble names the sender) and a short "Schedule · 4 events" line leads.
+function _buildEventsTextExport(opts){
+  var chat = !!(opts && opts.chat);
   var list = (typeof events !== 'undefined' && events) ? events.slice() : [];
   list.sort(function(a,b){ return String(a.date||'').localeCompare(String(b.date||'')); });
-  if(!list.length){ return text + 'No events found.\n'; }
+  var text = chat ? 'Schedule · ' + list.length + ' event' + (list.length === 1 ? '' : 's') + '\n\n' : _ootExportBandLabel() + ' — schedule\n\n';
+  if(!list.length){ return text + 'No events found.' + (chat ? '' : '\n'); }
   list.forEach(function(e){
-    var type = (e.type || 'event').toUpperCase();
+    var type = String(e.type || 'event'); type = type.charAt(0).toUpperCase() + type.slice(1).toLowerCase();
     text += type + ': ' + (e.title || 'Untitled') + '\n';
     text += '  Date: ' + _formatOOTDateForExport(e.date) + '\n';
     if(e.type === 'gig' && typeof gigDetails !== 'undefined'){
@@ -43698,17 +43729,17 @@ function _buildEventsTextExport(){
     if(e.note) text += '  Notes: ' + e.note + '\n';
     text += '\n';
   });
-  return text;
+  return chat ? text.replace(/\n+$/, '') : text;
 }
-function _buildPayTextExport(){
+function _buildPayTextExport(opts){
   // Amounts in whole cents; each net is split across the active roster and the
   // leftover cents go one each to the first members in roster order.
+  var chat = !!(opts && opts.chat);
   var M = window.OOT_MONEY;
   var roster = _ootPayRoster();
-  var text = _ootBandName().toUpperCase() + ' - PAY LOG\n';
-  text += '━━━━━━━━━━━━━━━━━━━━━━\n\n';
   var list = (typeof pay !== 'undefined' && pay) ? pay.slice() : [];
-  if(!list.length){ return text + 'No pay entries found.\n'; }
+  var text = chat ? 'Pay log · ' + list.length + ' gig' + (list.length === 1 ? '' : 's') + '\n\n' : _ootExportBandLabel() + ' — pay log\n\n';
+  if(!list.length){ return text + 'No pay entries found.' + (chat ? '' : '\n'); }
   var po = M.payout(list, roster);
   po.entries.forEach(function(row){
     var g = row.entry;
@@ -43722,34 +43753,40 @@ function _buildPayTextExport(){
       text += '  Split: roster not loaded\n\n';
     }
   });
-  text += '━━━━━━━━━━━━━━━━━━━━━━\n';
-  text += 'TOTAL NET: ' + M.format(po.netTotal) + '\n';
+  text += 'Total net: ' + M.format(po.netTotal) + '\n';
   if(roster.length){
-    text += '\nEACH MEMBER\'S TOTAL\n';
+    text += '\nEach member\'s total\n';
     roster.forEach(function(m, i){ text += '  ' + m.name + ': ' + M.format(po.memberTotals[i]) + '\n'; });
     text += '  (member totals add up to ' + M.format(po.memberTotals.reduce(function(a,b){ return a+b; }, 0)) + ')\n';
     var myIdx = _ootPayMyIndex(roster);
-    if(myIdx >= 0) text += '\nYOUR TOTAL (' + roster[myIdx].name + '): ' + M.format(po.memberTotals[myIdx]) + '\n';
+    if(myIdx >= 0) text += '\nYour total (' + roster[myIdx].name + '): ' + M.format(po.memberTotals[myIdx]) + '\n';
   }
   text += '\nLeftover cents in a split go one each to the first members listed.\n';
-  return text;
+  return chat ? text.replace(/\n+$/, '') : text;
 }
-function _buildSongsTextExport(){
-  var text = (_ootIsBandMode() ? _ootBandName().toUpperCase() : 'OUT OF TIME') + ' - SONG LIBRARY\n';
-  text += '━━━━━━━━━━━━━━━━━━━━━━\n\n';
+function _buildSongsTextExport(opts){
+  var chat = !!(opts && opts.chat);
   var list = (typeof library !== 'undefined' && library) ? library.slice() : [];
   list.sort(function(a,b){ return String(a.title||'').localeCompare(String(b.title||'')); });
+  var dets = function(song){ return (typeof songDetails !== 'undefined') ? (songDetails[String(song.id)] || {}) : {}; };
+  if(chat){
+    // In chat: the share preview's lines ("1. September — Earth, Wind & Fire (Key E · 3:35)") under a short count line.
+    var head = 'Song library · ' + list.length + ' song' + (list.length === 1 ? '' : 's');
+    if(!list.length) return head + '\n\nNo songs found.';
+    return head + '\n\n' + list.map(function(x, i){ var d = dets(x); return _ootMsgSongLine(i + 1, x.title || 'Untitled', x.artist || '', { key: d.key || x.key, dur: d.dur || x.dur }); }).join('\n');
+  }
+  var text = _ootExportBandLabel() + ' — song library\n\n';
   if(!list.length){ return text + 'No songs found.\n'; }
   list.forEach(function(song,i){
-    var det = (typeof songDetails !== 'undefined') ? (songDetails[String(song.id)] || {}) : {};
-    text += (i+1) + '. ' + (song.title || 'Untitled') + (song.artist ? ' - ' + song.artist : '') + '\n';
+    var det = dets(song);
+    text += (i+1) + '. ' + (song.title || 'Untitled') + (song.artist ? ' — ' + song.artist : '') + '\n';
     var extras = [];
-    if(det.key || song.key) extras.push('Key: ' + (det.key || song.key));
-    if(det.bpm) extras.push('BPM: ' + det.bpm);
+    if(det.key || song.key) extras.push('Key ' + (det.key || song.key));
+    if(det.bpm) extras.push(det.bpm + ' BPM');
     if(det.vocal) extras.push('Lead: ' + det.vocal);
-    if(det.dur || song.dur) extras.push('Duration: ' + (det.dur || song.dur));
-    if(det.keys) extras.push('Keys: Yes');
-    if(extras.length) text += '   ' + extras.join(' | ') + '\n';
+    if(det.dur || song.dur) extras.push(det.dur || song.dur);
+    if(det.keys) extras.push('Keys');
+    if(extras.length) text += '   ' + extras.join(' · ') + '\n';
   });
   return text;
 }
@@ -43769,9 +43806,9 @@ function _buildSetlistTextExportById(slId){
 function _buildShareChatPayload(shareType, summaryText){
   var text = summaryText || 'Shared from Out of Time band app.';
   try{
-    if(shareType === 'events') text = _buildEventsTextExport();
-    else if(shareType === 'pay') text = _buildPayTextExport();
-    else if(shareType === 'songs') text = _buildSongsTextExport();
+    if(shareType === 'events') text = _buildEventsTextExport({ chat: true });
+    else if(shareType === 'pay') text = _buildPayTextExport({ chat: true });
+    else if(shareType === 'songs') text = _buildSongsTextExport({ chat: true });
     else if(shareType === 'setlists' && typeof _buildAllSetlistsText === 'function') text = _buildAllSetlistsText({ chat: true });
     else if(shareType && shareType.indexOf('setlist:') === 0) text = _ootSetlistChatText(shareType.split(':')[1]);
   }catch(e){ text = summaryText || 'Shared from Out of Time band app.'; }
@@ -43794,9 +43831,11 @@ function _shareTypeFileName(shareType){
 }
 function _inferExportShareTypeFromText(txt){
   var t = String(txt || '');
-  if(t.indexOf('OUT OF TIME - ALL EVENTS') === 0) return 'events';
-  if(/^[^\n]+ - PAY LOG\n/.test(t)) return 'pay';
-  if(t.indexOf('OUT OF TIME - SONG LIBRARY') === 0) return 'songs';
+  // Old messages (before Dec 10) open with "OUT OF TIME - ALL EVENTS", "<BAND> - PAY LOG", "<BAND> - SONG LIBRARY";
+  // files and texts since then with "<Band> — schedule", "<Band> — pay log", "<Band> — song library".
+  if(/^[^\n]+ - ALL EVENTS\r?\n/.test(t) || /^[^\n]+ — schedule\r?\n/.test(t)) return 'events';
+  if(/^[^\n]+ - PAY LOG\r?\n/.test(t) || /^[^\n]+ — pay log\r?\n/.test(t)) return 'pay';
+  if(/^[^\n]+ - SONG LIBRARY\r?\n/.test(t) || /^[^\n]+ — song library( \(\d+ songs?\))?\r?\n/.test(t)) return 'songs';
   if(t.indexOf('OUT OF TIME — ALL SETLISTS') === 0 || t.indexOf('OUT OF TIME - ALL SETLISTS') === 0 || /^[^\n]+ — all setlists\r?\n/.test(t)) return 'setlists';
   if(t.indexOf('OUT OF TIME\n━━━━━━━━━━━━━━━━━━━━━━') === 0 || /^[^\n]+ — setlist\r?\n/.test(t)) return 'setlist';   // old messages: the ━ header; new files: <Band> — setlist
   return '';
@@ -44008,7 +44047,7 @@ function _showUnifiedShareSheet(shareType, formats, onPickFmt, opts){
     // Label for second section
     var lbl2 = document.createElement('div');
     lbl2.style.cssText = 'font-family:Russo One,sans-serif;font-size:9px;letter-spacing:1.5px;color:'+subColor+';margin:0 4px 8px;';
-    lbl2.textContent = 'EXPORT AS FILE';
+    lbl2.textContent = 'Export as file';
     sheet.appendChild(lbl2);
   }
 
@@ -44287,7 +44326,7 @@ function _ootExportSheet(opts){
   }, {
     title: opts.title,
     hideChat: !!opts.hideChat,
-    sections: [{label: sendRows.length ? 'SEND A FILE' : null, formats: sendRows}, {label: 'SAVE TO THIS DEVICE', formats: saveRows}]
+    sections: [{label: sendRows.length ? 'Send a file' : null, formats: sendRows}, {label: 'Save to this device', formats: saveRows}]
   });
 }
 function exportPayLog(){
@@ -45932,7 +45971,7 @@ function rBand() {
         }
         appConfirm({
           title: 'Remove ' + mem.name + '?',
-          message: 'They\'ll come off the roster shown in the app. Their messages and contributions stay.', okLabel: 'REMOVE'
+          message: 'They\'ll come off the roster shown in the app. Their messages and contributions stay.', okLabel: 'Remove'
         }).then(function(ok){
           if(ok){
             deleteMember(mem.id, mem.name);
@@ -46324,7 +46363,7 @@ function renderAnnouncementsList(){
       // Restore action — works for both "pending delete by me" and "hidden by me"
       var restore = document.createElement('button');
       restore.style.cssText = 'background:#0a1628;border:1px solid #4a9eff;border-radius:6px;padding:4px 10px;color:#4a9eff;font-family:\'Russo One\',sans-serif;font-size:9px;letter-spacing:1px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;';
-      restore.innerHTML = '<span style="font-size:11px;line-height:1;">&#8634;</span><span>RESTORE</span>';
+      restore.innerHTML = '<span style="font-size:11px;line-height:1;">&#8634;</span><span>Restore</span>';
       restore.setAttribute('data-aid', a.id);
       if(pendingMine){
         restore.onclick = function(){ _restoreAnnouncement(this.getAttribute('data-aid')); };
@@ -46428,7 +46467,7 @@ function renderAnnouncementsList(){
           appConfirm({
             title: 'Hide this announcement?',
             message: 'Posted by <b>'+authorName+'</b>. It will be hidden from <b>your view only</b> — other band members will still see it. You can restore it from the DISMISSED tab.',
-            allowHtml: true, okLabel: 'HIDE'
+            allowHtml: true, okLabel: 'Hide'
           }).then(function(ok){
             if(ok) _dismissAnnouncement(aid);
           });
@@ -47445,7 +47484,7 @@ function playYT(query){_openExternalUrl('https://www.youtube.com/results?search_
 function cnfDel(id){
   var cs = library.find(function(x){ return x.id === id; });
   var used = window.OOT_SONG_STORE.setlistsUsingSong(sets, id).length;
-  appConfirm({title:'Delete from library?', message:window.OOT_SONG_STORE.deleteMessage(cs ? cs.title : '', used), okLabel:'DELETE'}).then(function(ok){
+  appConfirm({title:'Delete from library?', message:window.OOT_SONG_STORE.deleteMessage(cs ? cs.title : '', used), okLabel:'Delete'}).then(function(ok){
     if(ok){ _ootConfirmSongDeleted(dlLib(id)); }
   });
 }
@@ -47803,7 +47842,7 @@ function _ootSampleSongsOffered(){
 }
 function _ootAddSampleSongs(){
   if(!_ootSampleSongsOffered()) return;
-  appConfirm({ title: 'Add sample songs?', message: 'Adds 20 well-known cover songs, each with a YouTube link, to ' + _ootBandName() + '. Use a practice band, not your real band.', okLabel: 'ADD SONGS', destructive: false }).then(function(ok){
+  appConfirm({ title: 'Add sample songs?', message: 'Adds 20 well-known cover songs, each with a YouTube link, to ' + _ootBandName() + '. Use a practice band, not your real band.', okLabel: 'Add songs', destructive: false }).then(function(ok){
     if(!ok || (library || []).length) return;
     var t0 = Date.now();
     OOT_SAMPLE_SONGS.forEach(function(r, i){
@@ -48102,7 +48141,12 @@ function _ootFbSheetEntry(sheet, closeFn){
 }
 /** The same entry in the small ⋮ menus (Add Song, Song details, the flyer, Chat). */
 function _ootFbPopItem(){ return _ootFbOnNow() ? { label: '💬 ' + _ootFbEntryLabel(), cls: 'oot-fb-entry', fn: _ootFbOpen } : null; }
-function toggleChatMenu(ev){ if(ev) ev.stopPropagation(); var b = document.getElementById('chat-menu-btn'); if(b) _ootPopMenu(b, 'chat', [_ootFbPopItem()]); }
+// Dec 10 (Rich: "the Chat ⋮ is not opening, I can't see it"): it only existed for beta testers (Send feedback). It is
+// now always there and holds Search chats and Shared items, which were two pills above the chat list.
+function toggleChatMenu(ev){ if(ev) ev.stopPropagation(); var b = document.getElementById('chat-menu-btn'); if(b) _ootPopMenu(b, 'chat', [
+  { label: '🔍 Search chats', cls: 'ct-search', sub: 'Every message in ' + _ootBandName() + ' chat and your direct messages', fn: function(){ _ootOpenChatSearch(); } },
+  { label: '📎 Shared items', cls: 'ct-shared', sub: 'Setlists, flyers and links shared in chat', fn: function(){ _ootOpenSharedItems(); } },
+  _ootFbPopItem()]); }
 /** Where the tester is: the screen or workflow name only (never what is on it). */
 function _ootFbWhereNow(){
   var sc = null; try { sc = _ootBetaScreenNow(); } catch(e){}
@@ -48112,7 +48156,7 @@ function _ootFbWhereNow(){
 /** Called with the study's half-second tick: the Chat ⋮, the tester's own reports, and anything still to send. */
 function _ootFbSync(){
   var on = _ootFbOn(), R = _ootBetaRun, F = _ootFb;
-  var cb = document.getElementById('chat-menu-btn'); if(cb && cb.hidden === on) cb.hidden = !on;
+  var cb = document.getElementById('chat-menu-btn'), cbOn = _ootIsBandMode(); if(cb && cb.hidden === cbOn) cb.hidden = !cbOn;
   // The song editor's ⋮ (Send feedback, and Delete for leaders): shown as soon as the beta status is known, even if
   // Add Song was opened in the first moment after the band loaded.
   var sm = document.getElementById('si-more');
@@ -48321,10 +48365,10 @@ function _ootFillPracticeBand(){
   if(!_ootPracticeOffered()) return;
   var name = _ootBandName();
   if(!/practice/i.test(name)){
-    appConfirm({ title: 'Use a practice band', message: 'Practice content only goes into a band whose name includes "Practice" (for example "Fictional Fridays Practice"), so ' + name + ' stays as it is.\nCreate one from the band bar → Bands → Start a new band.', okLabel: 'OK', cancelLabel: 'CLOSE', destructive: false });
+    appConfirm({ title: 'Use a practice band', message: 'Practice content only goes into a band whose name includes "Practice" (for example "Fictional Fridays Practice"), so ' + name + ' stays as it is.\nCreate one from the band bar → Bands → Start a new band.', okLabel: 'OK', cancelLabel: 'Close', destructive: false });
     return;
   }
-  appConfirm({ title: 'Fill ' + name + '?', message: 'Adds fictional practice content you can test with: about 30 well-known songs (album art, YouTube and lyrics links), two setlists, three sample mates (no accounts), a few band-chat messages, and sample artwork drawn for this app — a transparent logo, a wide group photo, a venue photo with its venue, two flyer backgrounds and a profile photo for each sample mate.\nOnly what\'s missing is added: images you replaced or reframed stay as they are.', okLabel: 'FILL PRACTICE BAND', destructive: false }).then(function(ok){
+  appConfirm({ title: 'Fill ' + name + '?', message: 'Adds fictional practice content you can test with: about 30 well-known songs (album art, YouTube and lyrics links), two setlists, three sample mates (no accounts), a few band-chat messages, and sample artwork drawn for this app — a transparent logo, a wide group photo, a venue photo with its venue, two flyer backgrounds and a profile photo for each sample mate.\nOnly what\'s missing is added: images you replaced or reframed stay as they are.', okLabel: 'Fill practice band', destructive: false }).then(function(ok){
     if(!ok) return;
     var t0 = Date.now(), added = { songs: 0, setlists: 0, mates: 0, chat: 0 };
     var writes = [];
@@ -48626,7 +48670,7 @@ function _ootAddSongLength(sl, sgId){
   var sg = (sl.songs || []).find(function(x){ return String(x.id) === String(sgId); }); if(!sg) return;
   var libS = (sg.libId != null && library.find(function(l){ return String(l.id) === String(sg.libId); })) || null;
   var title = libS ? libS.title : (sg.t || 'this song');
-  appPrompt({ title: 'Length of ' + title, message: 'Minutes and seconds, like 3:45.', placeholder: '3:45', required: true, okLabel: 'SAVE LENGTH' }).then(function(v){
+  appPrompt({ title: 'Length of ' + title, message: 'Minutes and seconds, like 3:45.', placeholder: '3:45', required: true, okLabel: 'Save length' }).then(function(v){
     if(!v) return;
     v = String(v).trim();
     var m = v.match(/^(\d{1,2}):([0-5]\d)$/) || v.match(/^(\d{1,2})$/);
@@ -48804,7 +48848,7 @@ function showSongInfo(id) {
       appConfirm({
         title: 'Delete from library?',
         message: window.OOT_SONG_STORE.deleteMessage(songTitle, window.OOT_SONG_STORE.setlistsUsingSong(sets, songId).length),
-        okLabel: 'DELETE'
+        okLabel: 'Delete'
       }).then(function(ok){
         if(ok){
           var pendingDel = dlLib(songId);
@@ -48872,7 +48916,9 @@ function rPay(){
       '<div style="flex:1;min-width:0;"><div style="font-size:13px;font-weight:600;color:#fff;">'+_r366Esc(g.venue)+'</div><div style="font-size:11px;color:#aaa;margin-top:2px;">'+_r366Esc(_ootPayDateLabel(g.date))+'</div></div>' +
       '<div style="text-align:right;flex-shrink:0;"><div style="font-family:Russo One,sans-serif;font-size:15px;color:#f5c518;" data-pay-net>'+M.format(row.netCents)+'</div><div style="font-size:10px;color:'+(row.basis === 'unestablished' ? '#ffb020' : '#4a9eff')+';">'+(row.basis === 'unestablished' ? '⚠ ' + myShare : 'You: '+myShare)+'</div></div>' +
       '</div>';
-  }).join('') : '<div class="pay-empty" style="color:#dbe6f7;font-style:italic;padding:8px;">No gigs logged yet.</div>';
+  }).join('') : '';
+  // Dec 10 (Rich): an empty Pay log said nothing. (pay also holds requests and payments, so count payouts, not pay.)
+  if(!po.entries.length) document.getElementById('pl').innerHTML = '<div class="pay-empty" style="color:#dbe6f7;padding:10px 8px;">No activity to report yet.</div>';
   // Tap a payout: who got what, and on what basis (kept from r968, today's roster, or not on record).
   Array.prototype.forEach.call(document.querySelectorAll('#pl .pay-log-row[data-pay-id]'), function(el){
     el.onclick = function(){ var id = el.getAttribute('data-pay-id'); var r = po.entries.find(function(x){ return String(x.entry.id) === id; }); if(r) _ootPayBreakdown(r, roster); };
@@ -48905,7 +48951,7 @@ function _ootPayBreakdown(row, roster){
   ov.querySelector('.ps-close').onclick = function(){ ov.remove(); };
   var rm = ov.querySelector('.ps-remove');
   if(rm) rm.onclick = function(){
-    appConfirm({ title: 'Remove this payout?', message: (g.venue || 'This payout') + ' · ' + _ootPayDateLabel(g.date) + ' · ' + M.format(row.netCents) + ' net. It comes off the band total and everyone\'s cut. To correct it, log it again.', okLabel: 'REMOVE' }).then(function(ok){
+    appConfirm({ title: 'Remove this payout?', message: (g.venue || 'This payout') + ' · ' + _ootPayDateLabel(g.date) + ' · ' + M.format(row.netCents) + ' net. It comes off the band total and everyone\'s cut. To correct it, log it again.', okLabel: 'Remove' }).then(function(ok){
       if(!ok) return;
       ov.remove();
       _ootAfterWrite(_ootBandWrite(function(){ return _ootBandScopedCollection('pay').doc(String(g.id)).delete(); }, 'pay log'), function(){ toast('Payout removed', {tone:'info'}); });
@@ -48917,10 +48963,10 @@ function _ootPayBreakdown(row, roster){
 // ── GIG HISTORY (read-only past gigs view) ─────────────────────────────────
 // Lists all past gigs with debrief vibe + audience + matched pay.
 // Tap a row → navigates to that day in the Calendar tab.
-function rGigHistory(){
-  if(cardStates['gig-history-list'] === undefined) cardStates['gig-history-list'] = true;
-  var collapsed = !!cardStates['gig-history-list'];
-  var el = document.getElementById('gig-history-list');
+function rGigHistory(target){
+  if(!target) return;   // Pay ⋮ → Past gigs passes the sheet's list (Dec 10: no collapsed section on Pay any more)
+  var collapsed = false;
+  var el = target;
   var ar = document.getElementById('gig-history-arrow');
   var countEl = document.getElementById('gig-history-count');
   if(!el) return;
@@ -49092,7 +49138,7 @@ function _ootEditorDirty(){ var c = _ootEditorCtx; return !!(c && !c.saved && c.
 function _ootEditorClose(){
   if(!_ootEditorDirty()) return false;
   if(document.getElementById('app-confirm') && document.getElementById('app-confirm').style.display === 'flex') return true;
-  appConfirm({ title: 'Discard changes?', message: 'You changed this ' + (_ootEditorCtx.kind === 'gig' ? 'gig' : 'rehearsal') + ' but haven\'t saved it.', okLabel: 'DISCARD CHANGES', cancelLabel: 'KEEP EDITING', destructive: true }).then(function(ok){
+  appConfirm({ title: 'Discard changes?', message: 'You changed this ' + (_ootEditorCtx.kind === 'gig' ? 'gig' : 'rehearsal') + ' but haven\'t saved it.', okLabel: 'Discard changes', cancelLabel: 'Keep editing', destructive: true }).then(function(ok){
     if(!ok) return;   // Keep editing: the form stays as it is
     if(_ootEditorCtx) _ootEditorCtx.saved = true;   // nothing to protect any more
     clM('gig-detail-modal');
@@ -49429,7 +49475,7 @@ function toggleHomeMenu(ev){
 //   date       — display date (e.g., 'Apr 28, 2026')
 //   importance — 'major' (banner fires) | 'minor' | 'fix'
 //   emoji, title, body — display content
-var WHATS_NEW_VERSION = '2026-07-17-r968-flyer-template-pack-seam-b8df8123';
+var WHATS_NEW_VERSION = '2026-07-17-r968-flyer-template-pack-seam-b4ec6762';
 
 // ──────────────────────────────────────────────────────────────────────
 // r47: Auto-update version check
@@ -49571,14 +49617,14 @@ function _showCriticalUpdateOverlay(deployedVer){
     'display:flex;align-items:center;justify-content:center;padding:22px;color:#e8f0ff;';
   ov.innerHTML =
     '<div style="width:100%;max-width:390px;background:linear-gradient(135deg,#071f1a,#0a1628 58%,#082b24);border:1px solid rgba(6,214,160,.75);border-radius:8px;padding:20px;box-shadow:0 18px 60px rgba(0,0,0,.55),0 0 28px rgba(6,214,160,.16);text-align:center;">'+
-      '<div style="font-family:Russo One,sans-serif;font-size:18px;color:#06d6a0;letter-spacing:1px;margin-bottom:8px;">A FRESH UPDATE IS READY</div>'+
+      '<div style="font-family:Russo One,sans-serif;font-size:18px;color:#06d6a0;letter-spacing:1px;margin-bottom:8px;">A fresh update is ready</div>'+
       '<div style="font-size:13px;line-height:1.45;color:#c8d4e6;margin-bottom:14px;">Good news — a fresh Out of Time update is ready for your phone. Tap below to bring in the newest fixes, polish, and rehearsal tools.</div>'+
       '<div style="background:#060e1c;border:1px solid #1a3a8a;border-radius:10px;padding:10px;margin-bottom:10px;text-align:left;font-size:11px;line-height:1.5;">'+
         '<div><span style="color:#8aa8d6;">On this phone now:</span> <span style="font-family:monospace;color:#ffd166;">'+runningVer+'</span></div>'+
         '<div><span style="color:#8aa8d6;">Ready to install:</span> <span style="font-family:monospace;color:#06d6a0;">'+(deployedVer||'unknown')+'</span></div>'+
       '</div>'+
-      '<button onclick="_forceAppUpdate(\''+(deployedVer||'')+'\')" style="width:100%;background:linear-gradient(90deg,#06d6a0,#04b289);color:#062017;border:none;border-radius:10px;padding:12px;font-family:Russo One,sans-serif;font-size:12px;letter-spacing:1.2px;cursor:pointer;touch-action:manipulation;box-shadow:0 0 16px rgba(6,214,160,.25);">UPDATE NOW</button>'+
-      '<button onclick="_hideCriticalUpdateOverlay()" style="width:100%;margin-top:8px;background:transparent;color:#8aa8d6;border:1px solid #1a3a8a;border-radius:10px;padding:10px;font-family:Russo One,sans-serif;font-size:10px;letter-spacing:1px;cursor:pointer;touch-action:manipulation;">LATER</button>'+
+      '<button onclick="_forceAppUpdate(\''+(deployedVer||'')+'\')" style="width:100%;background:linear-gradient(90deg,#06d6a0,#04b289);color:#062017;border:none;border-radius:10px;padding:12px;font-family:Russo One,sans-serif;font-size:12px;letter-spacing:1.2px;cursor:pointer;touch-action:manipulation;box-shadow:0 0 16px rgba(6,214,160,.25);">Update now</button>'+
+      '<button onclick="_hideCriticalUpdateOverlay()" style="width:100%;margin-top:8px;background:transparent;color:#8aa8d6;border:1px solid #1a3a8a;border-radius:10px;padding:10px;font-family:Russo One,sans-serif;font-size:10px;letter-spacing:1px;cursor:pointer;touch-action:manipulation;">Later</button>'+
     '</div>';
   document.body.appendChild(ov);
 }
@@ -49756,11 +49802,11 @@ function _showStuckUpdateBanner(expectedVer){
     'box-shadow:0 2px 8px rgba(0,0,0,.4);animation:slideDownBanner .3s ease-out;'+
     'touch-action:manipulation;';
   b.innerHTML =
-    '<div style="font-size:12px;font-weight:700;margin-bottom:4px;">ALMOST THERE</div>'+
+    '<div style="font-size:12px;font-weight:700;margin-bottom:4px;">Almost there</div>'+
     '<div style="font-size:10px;font-family:Exo 2,sans-serif;font-weight:400;letter-spacing:.3px;">'+manual+'</div>'+
     '<div style="margin-top:8px;display:flex;gap:6px;justify-content:center;">'+
-      '<button id="stuck-retry" style="background:#062017;color:#06d6a0;border:none;border-radius:6px;padding:6px 12px;font-family:Russo One,sans-serif;font-size:10px;letter-spacing:1px;cursor:pointer;touch-action:manipulation;">TRY AGAIN</button>'+
-      '<button id="stuck-dismiss" style="background:transparent;color:#062017;border:1px solid rgba(6,32,23,.45);border-radius:6px;padding:6px 12px;font-family:Russo One,sans-serif;font-size:10px;letter-spacing:1px;cursor:pointer;touch-action:manipulation;">DISMISS</button>'+
+      '<button id="stuck-retry" style="background:#062017;color:#06d6a0;border:none;border-radius:6px;padding:6px 12px;font-family:Russo One,sans-serif;font-size:10px;letter-spacing:1px;cursor:pointer;touch-action:manipulation;">Try again</button>'+
+      '<button id="stuck-dismiss" style="background:transparent;color:#062017;border:1px solid rgba(6,32,23,.45);border-radius:6px;padding:6px 12px;font-family:Russo One,sans-serif;font-size:10px;letter-spacing:1px;cursor:pointer;touch-action:manipulation;">Dismiss</button>'+
     '</div>';
   document.body.appendChild(b);
   document.getElementById('stuck-retry').onclick = function(){
@@ -51120,13 +51166,13 @@ function maybeShowWhatsNew(){
 })();
 
 </script>
-  <script src="oot_home_band_image.js?v=8df8123"></script>
-  <script src="oot_home_alert_rail.js?v=8df8123"></script>
-  <script src="oot_home_cue_renderer.js?v=8df8123"></script>
-  <script src="oot_home_gig_slot.js?v=8df8123"></script>
-  <script src="oot_home_layout_engine.js?v=8df8123"></script>
-  <link rel="stylesheet" href="oot_home_layout_engine.css?v=8df8123">
-  <script src="oot_home_diag.js?v=8df8123"></script>
+  <script src="oot_home_band_image.js?v=4ec6762"></script>
+  <script src="oot_home_alert_rail.js?v=4ec6762"></script>
+  <script src="oot_home_cue_renderer.js?v=4ec6762"></script>
+  <script src="oot_home_gig_slot.js?v=4ec6762"></script>
+  <script src="oot_home_layout_engine.js?v=4ec6762"></script>
+  <link rel="stylesheet" href="oot_home_layout_engine.css?v=4ec6762">
+  <script src="oot_home_diag.js?v=4ec6762"></script>
   <script>
   // Phase 1: Thin guard for Home diagnostics module (oot_home_diag.js).
   // External module owns implementation; no inline fallback.
@@ -51142,8 +51188,8 @@ function maybeShowWhatsNew(){
     } catch(e){}
   })(window);
   </script>
-  <script src="oot_home_controller.js?v=8df8123"></script>
-  <script src="oot_compat_home.js?v=8df8123"></script>
+  <script src="oot_home_controller.js?v=4ec6762"></script>
+  <script src="oot_compat_home.js?v=4ec6762"></script>
 <script>
 
 var savedName=localStorage.getItem('oot_me');
@@ -51370,8 +51416,8 @@ function _ootKeepPlaceOnReturn(){ try { return _ootIsBandMode(); } catch(e){ ret
     <div id="app-confirm-title" style="font-family:Russo One,sans-serif;font-size:20px;color:#fff;letter-spacing:.6px;margin-bottom:12px;line-height:1.3;">Confirm</div>
     <div id="app-confirm-message" style="font-size:15px;color:#c8d4e6;line-height:1.55;margin-bottom:24px;">Are you sure?</div>
     <div style="display:flex;gap:12px;">
-      <button id="app-confirm-cancel" style="flex:1;background:transparent;border:1.5px solid #1a3a8a;border-radius:10px;padding:13px;color:#8aa8d6;font-family:Russo One,sans-serif;font-size:12px;letter-spacing:1px;cursor:pointer;touch-action:manipulation;">CANCEL</button>
-      <button id="app-confirm-ok" style="flex:1;background:#d92638;border:1.5px solid #ff4757;border-radius:10px;padding:13px;color:#fff;font-family:Russo One,sans-serif;font-size:12px;letter-spacing:1px;cursor:pointer;touch-action:manipulation;box-shadow:0 6px 18px rgba(255,71,87,.4);">CONFIRM</button>
+      <button id="app-confirm-cancel" style="flex:1;background:transparent;border:1.5px solid #1a3a8a;border-radius:10px;padding:13px;color:#8aa8d6;font-family:Russo One,sans-serif;font-size:12px;letter-spacing:1px;cursor:pointer;touch-action:manipulation;">Cancel</button>
+      <button id="app-confirm-ok" style="flex:1;background:#d92638;border:1.5px solid #ff4757;border-radius:10px;padding:13px;color:#fff;font-family:Russo One,sans-serif;font-size:12px;letter-spacing:1px;cursor:pointer;touch-action:manipulation;box-shadow:0 6px 18px rgba(255,71,87,.4);">Confirm</button>
     </div>
   </div>
 </div>
@@ -51386,8 +51432,8 @@ function _ootKeepPlaceOnReturn(){ try { return _ootIsBandMode(); } catch(e){ ret
     <div id="app-prompt-message" style="font-size:13px;color:#aaa;line-height:1.5;margin-bottom:14px;"></div>
     <input id="app-prompt-input" class="mi" style="width:100%;margin:0 0 18px 0;font-size:14px;" placeholder="">
     <div style="display:flex;gap:10px;">
-      <button id="app-prompt-cancel" style="flex:1;background:transparent;border:1px solid #1a3a8a;border-radius:8px;padding:10px;color:#8aa8d6;font-family:Russo One,sans-serif;font-size:11px;letter-spacing:1px;cursor:pointer;">CANCEL</button>
-      <button id="app-prompt-ok" style="flex:1;background:#4a9eff;border:1px solid #4a9eff;border-radius:8px;padding:10px;color:#060e1c;font-family:Russo One,sans-serif;font-size:11px;letter-spacing:1px;cursor:pointer;">SAVE</button>
+      <button id="app-prompt-cancel" style="flex:1;background:transparent;border:1px solid #1a3a8a;border-radius:8px;padding:10px;color:#8aa8d6;font-family:Russo One,sans-serif;font-size:11px;letter-spacing:1px;cursor:pointer;">Cancel</button>
+      <button id="app-prompt-ok" style="flex:1;background:#4a9eff;border:1px solid #4a9eff;border-radius:8px;padding:10px;color:#060e1c;font-family:Russo One,sans-serif;font-size:11px;letter-spacing:1px;cursor:pointer;">Save</button>
     </div>
   </div>
 </div>
@@ -51744,7 +51790,7 @@ function _ootKeepPlaceOnReturn(){ try { return _ootIsBandMode(); } catch(e){ ret
 })();
 </script>
 
-  <script src="oot_version_r941.js?v=8df8123"></script>
+  <script src="oot_version_r941.js?v=4ec6762"></script>
 <script>
 // r938: Safety bridge for Build Version module.
 // If the external module fails to load or attach its globals, define the legacy
@@ -51777,13 +51823,13 @@ function _ootKeepPlaceOnReturn(){ try { return _ootIsBandMode(); } catch(e){ ret
     if(body){
       var runningVer = (typeof WHATS_NEW_VERSION === 'string') ? WHATS_NEW_VERSION : 'unknown';
       body.innerHTML =
-        '<div style="font-size:11px;color:#8aa8d6;letter-spacing:1px;font-family:Russo One,sans-serif;margin-bottom:6px;">RUNNING VERSION</div>'+
+        '<div style="font-size:11px;color:#8aa8d6;letter-spacing:1px;font-family:Russo One,sans-serif;margin-bottom:6px;">Running version</div>'+
         '<div id="version-modal-string" style="background:#060e1c;border:1px solid #1a3a8a;border-radius:8px;padding:12px;font-family:monospace;font-size:13px;color:#06d6a0;text-align:center;letter-spacing:.3px;cursor:pointer;touch-action:manipulation;user-select:all;">'+runningVer+'</div>'+
-        '<div style="font-size:11px;color:#8aa8d6;letter-spacing:1px;font-family:Russo One,sans-serif;margin:14px 0 6px;">DEPLOYED VERSION</div>'+
+        '<div style="font-size:11px;color:#8aa8d6;letter-spacing:1px;font-family:Russo One,sans-serif;margin:14px 0 6px;">Deployed version</div>'+
         '<div id="version-modal-deployed" style="background:#060e1c;border:1px solid #1a3a8a;border-radius:8px;padding:12px;font-family:monospace;font-size:13px;color:#8aa8d6;text-align:center;letter-spacing:.3px;">Checking server…</div>'+
         '<div id="version-modal-status" style="font-size:11px;color:#5d7090;text-align:center;margin-top:8px;font-style:italic;line-height:1.35;">Running version is the app shell currently loaded on this device. Deployed version is fetched fresh from the server.</div>'+
-        '<button onclick="_copyVersionToClipboard()" style="width:100%;margin-top:14px;background:transparent;border:1px solid #4a9eff;border-radius:8px;padding:10px;color:#4a9eff;font-family:Russo One,sans-serif;font-size:11px;letter-spacing:1.5px;cursor:pointer;touch-action:manipulation;">COPY RUNNING VERSION</button>'+
-        '<button onclick="_forceAppUpdate()" style="width:100%;margin-top:8px;background:#f5c518;border:none;border-radius:8px;padding:11px;color:#060e1c;font-family:Russo One,sans-serif;font-size:11px;letter-spacing:1.5px;cursor:pointer;touch-action:manipulation;">UPDATE NOW</button>';
+        '<button onclick="_copyVersionToClipboard()" style="width:100%;margin-top:14px;background:transparent;border:1px solid #4a9eff;border-radius:8px;padding:10px;color:#4a9eff;font-family:Russo One,sans-serif;font-size:11px;letter-spacing:1.5px;cursor:pointer;touch-action:manipulation;">Copy running version</button>'+
+        '<button onclick="_forceAppUpdate()" style="width:100%;margin-top:8px;background:#f5c518;border:none;border-radius:8px;padding:11px;color:#060e1c;font-family:Russo One,sans-serif;font-size:11px;letter-spacing:1.5px;cursor:pointer;touch-action:manipulation;">Update now</button>';
       var verEl = document.getElementById('version-modal-string');
       if(verEl) verEl.onclick = _copyVersionToClipboard;
       if(typeof _fetchDeployedVersion === 'function'){
@@ -51852,7 +51898,7 @@ function _ootKeepPlaceOnReturn(){ try { return _ootIsBandMode(); } catch(e){ ret
   window._copyVersionFallback = window._copyVersionFallback || _copyVersionFallback;
 })(window, document);
 </script>
-  <script src="oot_compat_r941.js?v=8df8123"></script>
+  <script src="oot_compat_r941.js?v=4ec6762"></script>
 
 </body>
 </html>

@@ -306,7 +306,7 @@ function _ootSiFindLyrics(s, det, ret){
   if(!wrap){ wrap = document.createElement('div'); wrap.id = 'si-lyrfind'; wrap.className = 'lk-panel'; var sum = body.querySelector('.sd-summary'); body.insertBefore(wrap, sum ? sum.nextSibling : body.firstChild); }
   var title = String((_ootSiField('title') || {}).value || s.title || '').trim(), artist = String((_ootSiField('artist') || {}).value || s.artist || '').trim();
   var sid = editingSongId, canSave = _ootSiCanSave(), fld = _ootSiField('lyrics'), job = wrap._job = {};
-  var show = function(html, state){ wrap.setAttribute('data-state', state || 'done'); wrap.innerHTML = '<div class="lk-head">LYRICS <small>for ' + _ootE(title) + (artist ? ' · ' + _ootE(artist) : '') + '</small></div>' + html; };
+  var show = function(html, state){ wrap.setAttribute('data-state', state || 'done'); wrap.innerHTML = '<div class="lk-head">Lyrics <small>for ' + _ootE(title) + (artist ? ' · ' + _ootE(artist) : '') + '</small></div>' + html; };
   var webBtn = '<button type="button" class="onb-secondary lyr-web">Search the web for lyrics</button><div class="lk-note">Found the page yourself? Copy its address from the browser, come back and paste it into Lyrics below, then Save.</div>';
   var site = function(u){ return String(u).replace(/^https?:\/\/(www\.)?/, '').replace(/\/.*$/, ''); };
   var fill = function(pg){
