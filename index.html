@@ -41215,28 +41215,25 @@ function toggleSetlistEditMenu(ev){
 }
 
 function _buildAllSetlistsText(){
-  var lines = [(_ootIsBandMode() ? _ootBandName().toUpperCase() : 'OUT OF TIME') + ' — ALL SETLISTS', '━━━━━━━━━━━━━━━━━━━━━━', ''];
+  // Rich, Dec 10: reads like the one-setlist message on a phone: no ALL CAPS, no ━ rule that wraps, no deep indents.
+  var lines = [(_ootIsBandMode() ? _ootBandName() : 'Out of Time') + ' — all setlists', ''];
   (sets || []).forEach(function(s, idx){
-    lines.push('SETLIST ' + (idx+1) + ': ' + (s.name || 'Untitled'));
     var totalSecs = (typeof getSetDuration === 'function') ? getSetDuration(s.songs||[]) : 0;
-    if(totalSecs > 0){
-      var mm = Math.floor(totalSecs/60), ss = totalSecs%60;
-      lines.push('  Duration: ' + mm + ':' + (ss<10?'0':'') + ss);
-    }
-    lines.push('  Songs: ' + _ootSongCount(s.songs));
-    lines.push('');
+    var n = _ootSongCount(s.songs);
+    var head = 'Setlist ' + (idx+1) + ': ' + (s.name || 'Untitled') + ' · ' + n + (n === 1 ? ' song' : ' songs');
+    if(totalSecs > 0){ var mm = Math.floor(totalSecs/60), ss = totalSecs%60; head += ' · ' + mm + ':' + (ss<10?'0':'') + ss; }
+    lines.push(head);
     if(s.songs && s.songs.length){
       var _nums = _ootSongNumbers(s.songs);
       s.songs.forEach(function(sg, i){
-        if(_ootIsBreak(sg)){ lines.push('    — ' + _ootBreakLabel(sg) + ' —'); return; }
+        if(_ootIsBreak(sg)){ lines.push('— ' + _ootBreakLabel(sg) + ' —'); return; }
         i = _nums[i] - 1;
         var lib = (sg && sg.libId && typeof library !== 'undefined') ? library.find(function(x){return String(x.id) === String(sg.libId);}) : null;
         var title = lib ? (lib.title || '') : ((sg && (sg.t || sg.title)) || 'Untitled Song');
         var artist = lib ? (lib.artist || '') : ((sg && sg.artist) || '');
-        lines.push('    ' + (i+1) + '. ' + title + (artist ? ' — ' + artist : ''));
+        lines.push((i+1) + '. ' + title + (artist ? ' — ' + artist : ''));
       });
     }
-    lines.push('');
     lines.push('');
   });
   return lines.join('\r\n');
@@ -43776,7 +43773,7 @@ function _inferExportShareTypeFromText(txt){
   if(t.indexOf('OUT OF TIME - ALL EVENTS') === 0) return 'events';
   if(/^[^\n]+ - PAY LOG\n/.test(t)) return 'pay';
   if(t.indexOf('OUT OF TIME - SONG LIBRARY') === 0) return 'songs';
-  if(t.indexOf('OUT OF TIME — ALL SETLISTS') === 0 || t.indexOf('OUT OF TIME - ALL SETLISTS') === 0) return 'setlists';
+  if(t.indexOf('OUT OF TIME — ALL SETLISTS') === 0 || t.indexOf('OUT OF TIME - ALL SETLISTS') === 0 || /^[^\n]+ — all setlists\r?\n/.test(t)) return 'setlists';
   if(t.indexOf('OUT OF TIME\n━━━━━━━━━━━━━━━━━━━━━━') === 0) return 'setlist';
   return '';
 }
@@ -43964,7 +43961,7 @@ function _showUnifiedShareSheet(shareType, formats, onPickFmt, opts){
     // Section label
     var lbl1 = document.createElement('div');
     lbl1.style.cssText = 'font-family:Russo One,sans-serif;font-size:9px;letter-spacing:1.5px;color:'+subColor+';margin:6px 4px 8px;';
-    lbl1.textContent = 'IN THE BAND APP';
+    lbl1.textContent = 'In the band app';
     sheet.appendChild(lbl1);
 
     // Send to Band Chat

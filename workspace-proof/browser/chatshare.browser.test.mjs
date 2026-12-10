@@ -91,6 +91,7 @@ test('CS1 share previews (all vs one setlist, Text message, Email, files); a sha
   const textAll = await rp.innerText('#oot-share-pv .spv-text');
   for (const n of setNames) assert.ok(textAll.includes(n), 'the message has ' + n);
   assert.ok(!/OUT OF TIME/.test(textAll), 'the band\'s own name, not Out of Time');
+  assert.ok(!/━|ALL SETLISTS/.test(textAll), 'no wrapping rule line, no ALL CAPS (Rich, Dec 10)');
   await shot(rp, 'cs1-a-share-all-setlists');
   await rp.click('#oot-share-pv .spv-sms');
   let h = await handoffs(rp);
