@@ -129,12 +129,15 @@ test('CT1 add a contact with a role chip, a venue suggestion and a website; a ba
   assert.match(await row(page, LEE).innerText(), /Lighting, rigging/);
 
   // ── Filter by role ──
-  const filter = page.locator('#contacts-list .ct-filter');
-  assert.deepEqual((await filter.locator('button').allInnerTexts()).map((t) => t.replace(/\s+/g, ' ')), ['All 2', 'Promoter 1', 'Lighting 1']);
-  await filter.locator('button', { hasText: 'Lighting' }).click();
+  // Dec 10 (Rich): one "Show" picker, not a row of pills.
+  const pick = page.locator('#contacts-list .ct-filter-pick');
+  assert.deepEqual(await pick.locator('option').allInnerTexts(), ['All (2)', 'Promoter (1)', 'Lighting (1)']);
+  assert.equal(await page.locator('#contacts-list .ct-filter button').count(), 0);
+  await pick.selectOption({ label: 'Lighting (1)' });
   await page.waitForFunction(() => document.querySelectorAll('#contacts-list [data-contact-id]').length === 1);
   assert.match(await page.innerText('#contacts-list [data-contact-id]'), /Lee Lights/);
-  await filter.locator('button', { hasText: 'All' }).click();
+  assert.equal(await page.inputValue('#contacts-list .ct-filter-pick'), 'lighting');
+  await page.locator('#contacts-list .ct-filter-pick').selectOption({ label: 'All (2)' });
   await page.waitForFunction(() => document.querySelectorAll('#contacts-list [data-contact-id]').length === 2);
   await shot(page, 'after-dark-contacts-list');
 

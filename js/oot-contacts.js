@@ -121,10 +121,9 @@
     '#contact-modal #contact-save-btn{margin-top:16px;min-height:48px;font-size:16px;}',
     'body:not(.oot-band-mode) #contact-modal .oot-band-only{display:none !important;}',
     /* The list: name and role on the left, call / text / email on the right; a role filter above. */
-    '#contacts-list .ct-filter{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none;}',
-    '#contacts-list .ct-filter::-webkit-scrollbar{display:none;}',
-    '#contacts-list .ct-filter button{flex:0 0 auto;white-space:nowrap;}',
-    '#contacts-list .ct-filter button b{font-weight:400;opacity:.8;margin-left:2px;}',
+    '#contacts-list .ct-filter{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:0 2px 10px;font:600 13px "Exo 2",sans-serif;color:#a9c9f2;}',
+    '#contacts-list .ct-filter-pick{min-height:40px;max-width:60%;padding:6px 30px 6px 12px;border-radius:10px;border:1px solid rgba(169,201,242,.45);background:#101e34;color:#e6f0ff;font:600 14px "Exo 2",sans-serif;}',
+    'body.light #contacts-list .ct-filter{color:#41639a;} body.light #contacts-list .ct-filter-pick{background:#fff;color:#12346e;border-color:#9fb6d8;}',
     '#contacts-list .ct-id{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}',
     '#contacts-list .ct-id > span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
     '#contacts-list .ct-acts{display:flex;gap:6px;flex:0 0 auto;}',
@@ -307,11 +306,13 @@
       var present = order.filter(function (k) { return counts[k]; });
       if (filterKey !== 'all' && !counts[filterKey]) filterKey = 'all';
       if (present.length >= 2) {
-        var bar = doc.createElement('div'); bar.className = 'ct-filter'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Show contacts by role');
-        bar.innerHTML = [['all', 'All', contacts.length]].concat(present.map(function (k) { return [k, groupLabel(k), counts[k]]; })).map(function (f) {
-          return '<button type="button" data-f="' + f[0] + '" aria-pressed="' + (filterKey === f[0]) + '">' + E(f[1]) + ' <b>' + f[2] + '</b></button>';
-        }).join('');
-        bar.querySelectorAll('button').forEach(function (b) { b.onclick = function () { filterKey = b.getAttribute('data-f'); win.rContacts(); }; });
+        // Dec 10 (Rich): a row of role pills made the list busy. One quiet "Show" picker instead (the phone's own list).
+        var bar = doc.createElement('label'); bar.className = 'ct-filter';
+        bar.innerHTML = '<span>Show</span><select class="ct-filter-pick" aria-label="Show contacts by role">' +
+          [['all', 'All', contacts.length]].concat(present.map(function (k) { return [k, groupLabel(k), counts[k]]; })).map(function (f) {
+            return '<option value="' + f[0] + '"' + (filterKey === f[0] ? ' selected' : '') + '>' + E(f[1]) + ' (' + f[2] + ')</option>';
+          }).join('') + '</select>';
+        bar.querySelector('select').onchange = function () { filterKey = this.value; win.rContacts(); };
         el.appendChild(bar);
       } else filterKey = 'all';
       contacts.forEach(function (c) {
