@@ -111,6 +111,7 @@ test('SH1 every sheet: one field-label colour, one title colour, and every text 
   await openSong(page, 'Proud Mary');
   await page.click('#song-info-modal .sd-add-reh');
   await page.waitForSelector('#oot-song-pick .sp-add');
+  await page.click('#oot-song-pick button.sp-row');   // tick the one rehearsal (ADD-MULTI: nothing is ticked at first)
   await page.click('#oot-song-pick .sp-add');
   await waitForToast(page, (t) => /^Added to /.test(t.text));
   await page.locator('#song-info-modal.on [aria-label="Close song details"]').click();

@@ -600,7 +600,7 @@ test('RS6 Cancel rehearsal on Calendar: details first, from two devices at once,
     await d.page.click('.cal-ev-menu .reh-cal-cancel');
     await d.page.waitForSelector('#oot-rc .rc-save', { state: 'visible' });
     const txt = (await d.page.innerText('#oot-rc')).replace(/\s+/g, ' ');
-    assert.match(txt, /^Cancel rehearsal (× )?ALPHA Garage Session · \w{3}, \w{3} \d+ · 7:00 PM–9:00 PM · ALPHA Loft ALPHA Crew It stays on the calendar marked Canceled\. .* Choose who to tell\. Blake Alpha Dana Both Cancel rehearsal and notify 2$/);
+    assert.match(txt, /^Cancel rehearsal (× )?ALPHA Garage Session · \w{3}, \w{3} \d+ · 7:00 PM–9:00 PM · ALPHA Loft ALPHA Crew It stays on the calendar marked Canceled\. .* (Who needs to know|WHO NEEDS TO KNOW) All 2 bandmates Select all Select none Blake Alpha Dana Both Cancel rehearsal and notify 2$/);
   }
   await shot(phone.page, 'rs6-cancel-rehearsal-sheet');
   // Both tap Cancel rehearsal at the same moment.

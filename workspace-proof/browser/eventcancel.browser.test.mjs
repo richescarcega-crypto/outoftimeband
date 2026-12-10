@@ -138,7 +138,9 @@ test('CX1 the leader cancels the next gig from Home\'s pill and the next rehears
   await lp.waitForSelector('#oot-gc .gc-save');
   // The sheet opens above the gig page.
   assert.equal(await lp.evaluate(() => { const b = document.querySelector('#oot-gc .gc-save').getBoundingClientRect(); return !!document.elementFromPoint(b.left + 10, b.top + 10).closest('#oot-gc'); }), true, 'Cancel gig is on top of the gig page');
-  assert.match(await lp.innerText('#oot-gc'), /Choose who to tell\./);
+  // Who needs to know (js/oot-pickers.js): Sam, ticked, with Select all / none.
+  assert.match(flat(await lp.innerText('#oot-gc .gc-who-box')), /^who needs to know 1 bandmate Select all Select none Sam Okafor$/i);
+  assert.equal(await lp.isChecked('#oot-gc .gc-r'), true);
   assert.doesNotMatch(await lp.innerText('#oot-gc'), /no set lineup/);
   await lp.fill('#oot-gc .gc-note', 'Venue closed for repairs');
   assert.equal(await lp.innerText('#oot-gc .gc-save'), 'Cancel gig and notify 1');
@@ -201,7 +203,7 @@ test('CX1 the leader cancels the next gig from Home\'s pill and the next rehears
   await lp.click('#gig-detail-modal.on #r366-gig-menu-wrap .oot-detail-kebab');
   await lp.locator('#detail-action-sheet .songs-sheet-btn', { hasText: 'Cancel rehearsal' }).click();
   await lp.waitForSelector('#oot-rc .rc-save');
-  assert.match(await lp.innerText('#oot-rc'), /Cancel rehearsal[\s\S]*Choose who to tell\./);
+  assert.match(flat(await lp.innerText('#oot-rc .rc-who-box')), /^who needs to know 1 bandmate Select all Select none Sam Okafor$/i);
   await lp.fill('#oot-rc .rc-note', 'Drummer is sick');
   assert.equal(await lp.innerText('#oot-rc .rc-save'), 'Cancel rehearsal and notify 1');
   assert.equal(await lp.evaluate(() => getComputedStyle(document.querySelector('#oot-rc .rc-save')).backgroundColor), 'rgb(200, 32, 47)');

@@ -201,6 +201,7 @@ for (const mode of ['dark', 'light']) {
     await openSong(rp, OLD);
     await rp.click('#song-info-modal .sd-add-setlist');
     await rp.waitForSelector('#oot-song-pick .sp-add');
+    await rp.click('#oot-song-pick button.sp-row');   // tick it (ADD-MULTI: nothing is ticked at first)
     await rp.click('#oot-song-pick .sp-add');
     await waitForToast(rp, (t) => t.text === 'Added to Friday set');
     await rp.click('#song-info-modal button[aria-label="Close song details"]');

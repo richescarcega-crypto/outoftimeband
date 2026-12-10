@@ -5,6 +5,9 @@
 // written until the one button at the bottom, Add to setlist / Add to rehearsal. ×, Back and tapping outside cancel.
 // After Add the drawer closes and says where the song went; a quick second tap adds nothing more. Dana (a musician)
 // sees the song in the setlist and on the rehearsal on her own phone.
+// ADD-MULTI (Dec 10): every destination is a tick box (none ticked at first, even when there is only one); the button
+// reads "Choose a setlist" until one is ticked, then "Add to 1 setlist"; one already holding the song reads "Already in"
+// and can't be ticked. Several at once: browser/pickers.browser.test.mjs PK2.
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
 //   - the staging-only "Fill practice band" (?samples=1) gives the band fictional songs;
@@ -83,16 +86,13 @@ test('ADD1 Add to setlist and Add to rehearsal: the destination shown, nothing s
   const target = all[0];
   assert.ok(target, 'a setlist without ' + SONG);
   const before = await count(target.name, SONG);
-  if (all.length > 1) {
-    assert.equal(n, all.length, 'every setlist is a choice');
-    assert.equal(await page.locator('#oot-song-pick button.sp-row.sel').count(), 1, 'one is chosen');
-  } else {
-    assert.equal(n, 0, 'one setlist: its name as plain text, nothing to choose');
-    assert.match(await page.innerText('#oot-song-pick .sp-only'), new RegExp(target.name));
-  }
-  assert.equal(await page.innerText('#oot-song-pick .sp-add'), 'Add to setlist', 'one clear action at the bottom');
+  assert.equal(n, all.length, 'every setlist is a tick box');
+  assert.equal(await page.locator('#oot-song-pick button.sp-row[role="checkbox"][aria-checked="true"]').count(), 0, 'none ticked yet');
+  assert.equal(await page.innerText('#oot-song-pick .sp-add'), 'Choose a setlist', 'one clear action at the bottom');
+  assert.ok(await page.isDisabled('#oot-song-pick .sp-add'), 'nothing ticked: the button is off');
   // × cancels.
-  if (n) await page.locator('#oot-song-pick button.sp-row', { hasText: target.name }).first().click();
+  await page.locator('#oot-song-pick button.sp-row', { hasText: target.name }).first().click();
+  assert.equal(await page.innerText('#oot-song-pick .sp-add'), 'Add to 1 setlist');
   await page.click('#oot-song-pick .sp-close');
   await page.waitForTimeout(1500);
   assert.equal(await page.locator('#oot-song-pick').count(), 0);
@@ -115,7 +115,8 @@ test('ADD1 Add to setlist and Add to rehearsal: the destination shown, nothing s
   // Add: chosen, one tap (a quick second tap too), the drawer closes and says where it went.
   await page.click('#song-info-modal .sd-add-setlist');
   await page.waitForSelector('#oot-song-pick .sp-add');
-  if (n) await page.locator('#oot-song-pick button.sp-row', { hasText: target.name }).first().click();
+  await page.locator('#oot-song-pick button.sp-row', { hasText: target.name }).first().click();
+  assert.equal(await page.locator('#oot-song-pick button.sp-row', { hasText: target.name }).first().getAttribute('aria-checked'), 'true', 'ticked');
   await page.locator('#oot-song-pick .sp-add').dblclick().catch(() => {});
   const breaks = (target.songs || []).filter((r) => r && r.divider).length;
   await waitForToast(page, (t) => t.text === 'Added to ' + target.name + (breaks ? ' · Set ' + (breaks + 1) : ''));
@@ -125,17 +126,18 @@ test('ADD1 Add to setlist and Add to rehearsal: the destination shown, nothing s
   // Opened again: that setlist now says it already has the song and can't add it twice.
   await page.click('#song-info-modal .sd-add-setlist');
   await page.waitForSelector('#oot-song-pick .sp-add');
-  if (n) await page.locator('#oot-song-pick button.sp-row', { hasText: target.name }).first().click();
-  assert.ok(await page.isDisabled('#oot-song-pick .sp-add'), 'already there: Add is off');
-  assert.ok((await page.innerText('#oot-song-pick .sp-note')).includes(SONG + ' is already in ' + target.name));
+  const hasRow = page.locator('#oot-song-pick button.sp-row', { hasText: target.name }).first();
+  assert.ok(await hasRow.isDisabled(), 'already there: it can\'t be ticked');
+  assert.match(await hasRow.innerText(), /Already in/);
+  assert.ok(await page.isDisabled('#oot-song-pick .sp-add'), 'nothing ticked: Add is off');
   await page.click('#oot-song-pick .sp-close');
 
-  // ── One rehearsal: its name as plain text, a cue, Add. ──
+  // ── One rehearsal: a tick box like the rest, a cue, Add. ──
   await page.click('#song-info-modal .sd-add-reh');
   await page.waitForSelector('#oot-song-pick .sp-add');
-  assert.equal(await page.locator('#oot-song-pick button.sp-row').count(), 0, 'one rehearsal: nothing to choose');
-  assert.match(await page.innerText('#oot-song-pick .sp-only'), /Thursday run-through/);
-  assert.equal(await page.innerText('#oot-song-pick .sp-add'), 'Add to rehearsal');
+  assert.equal(await page.locator('#oot-song-pick button.sp-row').count(), 1, 'one rehearsal: one tick box');
+  assert.match(await page.innerText('#oot-song-pick button.sp-row'), /Thursday run-through/);
+  assert.equal(await page.innerText('#oot-song-pick .sp-add'), 'Choose a rehearsal');
   await page.fill('#oot-song-pick .sp-cue', 'Work on the ending');
   await page.click('#oot-song-pick .sp-close');
   await page.waitForTimeout(1200);
@@ -143,6 +145,8 @@ test('ADD1 Add to setlist and Add to rehearsal: the destination shown, nothing s
   await page.click('#song-info-modal .sd-add-reh');
   await page.waitForSelector('#oot-song-pick .sp-add');
   await page.fill('#oot-song-pick .sp-cue', 'Work on the ending');
+  await page.click('#oot-song-pick button.sp-row');
+  assert.equal(await page.innerText('#oot-song-pick .sp-add'), 'Add to 1 rehearsal');
   await page.click('#oot-song-pick .sp-add');
   await waitForToast(page, (t) => /^Added to Thursday run-through · .* — “Work on the ending”$/.test(t.text));
   assert.equal(await page.locator('#oot-song-pick').count(), 0, 'the drawer closed');
