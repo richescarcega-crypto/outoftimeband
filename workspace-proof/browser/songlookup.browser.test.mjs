@@ -248,8 +248,8 @@ test('LOOK1 one song lookup: Add New Song (three versions, sources, video runtim
   await rp.fill('#si-lyrics', '');
   await rp.click('#song-info-modal .sd-findmissing');
   await rp.waitForSelector('#si-lkone .lk-panel[data-state="done"]', { timeout: 20000 });
-  assert.match(await rowText(rp, '#si-lkone', 'dur'), /^Length – Not found YOURS 3:10 No studio recording of this song found in MusicBrainz · yours is kept$/);
-  assert.match(await rowText(rp, '#si-lkone', 'bpm'), /^BPM – Not found YOURS 128 .* · yours is kept$/);
+  assert.match(await rowText(rp, '#si-lkone', 'dur'), /^Length – Not found Yours 3:10 No studio recording of this song found in MusicBrainz · yours is kept$/);
+  assert.match(await rowText(rp, '#si-lkone', 'bpm'), /^BPM – Not found Yours 128 .* · yours is kept$/);
   await closeSong(rp);
   MB_SEARCH['Manic Monday'] = savedMondaySearch;
   BPMS['Manic Monday'] = savedMondayBpm;
@@ -580,7 +580,7 @@ test('LOOK3 Rich\'s Dec 8 check: apostrophes in titles, tempo from Deezer, Save 
   await rp.fill('#si-key', 'E');   // typed, not saved yet
   await rp.click('#song-info-modal .sd-findmissing');
   await rp.waitForSelector('#si-lkone .lk-panel[data-state="done"]', { timeout: 30000 });
-  assert.match(await rowText(rp, '#si-lkone', 'title'), /^Title ≠ Different YOURS Aint Talkin Bout Love FOUND Ain't Talkin' 'Bout Love from MusicBrainz · yours is kept Replace with Ain't Talkin' 'Bout Love$/);
+  assert.match(await rowText(rp, '#si-lkone', 'title'), /^Title ≠ Different Yours Aint Talkin Bout Love Found Ain't Talkin' 'Bout Love from MusicBrainz · yours is kept Replace with Ain't Talkin' 'Bout Love$/);
   assert.equal(await rp.locator('#si-lkone .lk-row[data-f="title"] input').isChecked(), false, 'the record\'s spelling is offered, not ticked');
   assert.match(await rowText(rp, '#si-lkone', 'dur'), /^Length \+ Found 3:49 from MusicBrainz · for setlists Add it$/);
   assert.match(await rowText(rp, '#si-lkone', 'bpm'), /^BPM \+ Found 140 from Deezer · the record's tempo; your band's own wins Add it$/);
@@ -613,7 +613,7 @@ test('LOOK3 Rich\'s Dec 8 check: apostrophes in titles, tempo from Deezer, Save 
   await openSong(rp, "Don't Stop Believin'");
   await rp.click('#song-info-modal .sd-findmissing');
   await rp.waitForSelector('#si-lkone .lk-panel[data-state="done"]', { timeout: 30000 });
-  assert.match(await rowText(rp, '#si-lkone', 'bpm'), /^BPM ≠ Different YOURS 118 FOUND 119 from Deezer, for the recording · yours is kept Replace with 119$/, 'the band\'s tempo wins');
+  assert.match(await rowText(rp, '#si-lkone', 'bpm'), /^BPM ≠ Different Yours 118 Found 119 from Deezer, for the recording · yours is kept Replace with 119$/, 'the band\'s tempo wins');
   assert.equal(await rp.locator('#si-lkone .lk-row[data-f="bpm"] input').isChecked(), false);
   await rp.click('#song-info-modal .sd-lyrics');   // ♪ Find lyrics
   await rp.waitForSelector('#si-lyrfind .lyr-save', { timeout: 15000 });
