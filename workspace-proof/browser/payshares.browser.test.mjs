@@ -300,6 +300,18 @@ test('PAYS2 Sam asks to be paid back for a PA cable (receipt photo); Pat approve
   await sp.fill('#oot-pay-ask .rq-label', 'PA cable');
   await sp.fill('#oot-pay-ask .rq-amt', '24.99');
   await sp.fill('#oot-pay-ask .rq-note', 'Replaced the one that died at the Pier');
+  // Two ways to add the receipt (Rich, Dec 10): the camera or the gallery. A test browser has no camera, so the picked
+  // file is handed in with setInputFiles (a shortcut a customer can't take); what's proven is that the camera button
+  // asks the phone for the back camera and that either button fills the same preview.
+  assert.equal(flat(await sp.innerText('#oot-pay-ask .rq-photo-cam-pick')), '📷 Take a photo');
+  assert.equal(flat(await sp.innerText('#oot-pay-ask .rq-photo-gal-pick')), '🖼 Choose from gallery');
+  assert.equal(await sp.getAttribute('#oot-pay-ask .rq-photo-cam', 'capture'), 'environment', 'the camera button opens the back camera');
+  assert.equal(await sp.getAttribute('#oot-pay-ask .rq-photo', 'capture'), null, 'the gallery button opens the photos');
+  await sp.setInputFiles('#oot-pay-ask .rq-photo-cam', { name: 'camera.png', mimeType: 'image/png', buffer: receiptPng() });
+  await sp.waitForSelector('#oot-pay-ask .rq-photo-preview:not([hidden])');
+  await shot(sp, 'pay-ask-receipt-camera-or-gallery');
+  await sp.click('#oot-pay-ask .rq-photo-drop');
+  await sp.waitForSelector('#oot-pay-ask .rq-photo-preview[hidden]', { state: 'attached' });
   await sp.setInputFiles('#oot-pay-ask .rq-photo', { name: 'receipt.png', mimeType: 'image/png', buffer: receiptPng() });
   await sp.waitForSelector('#oot-pay-ask .rq-photo-preview:not([hidden])');
   await shot(sp, 'pay-ask-paid-back');

@@ -751,19 +751,27 @@
       '<label class="onb-label">Date you paid<input class="onb-input rq-date" type="date" value="' + today() + '"></label>' +
       '<label class="onb-label">Note (optional)<input class="onb-input rq-note" maxlength="140" placeholder="e.g. Guitar Center, for Saturday’s gig"></label>' +
       '<div class="onb-label">Receipt photo (optional)</div><div class="rq-photo-wrap"><img class="rq-photo-preview" alt="Receipt" hidden>' +
-      '<label class="onb-secondary rq-photo-pick" style="display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:6px;cursor:pointer">Add a photo<input class="rq-photo" type="file" accept="image/*" hidden></label>' +
+      // Dec 10 (Rich): one button opened only the gallery on his Galaxy. Two choices, as receipt apps offer: the camera
+      // (capture asks the phone for the back camera) or a photo already on the phone.
+      '<div class="rq-photo-row" style="display:flex;gap:8px;margin-top:6px">' +
+      '<label class="onb-secondary rq-photo-pick rq-photo-cam-pick" style="flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;min-height:44px;cursor:pointer;text-align:center"><span class="rq-pick-t">📷 Take a photo</span><input class="rq-photo-cam" type="file" accept="image/*" capture="environment" hidden></label>' +
+      '<label class="onb-secondary rq-photo-pick rq-photo-gal-pick" style="flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;min-height:44px;cursor:pointer;text-align:center"><span class="rq-pick-t">🖼 Choose from gallery</span><input class="rq-photo" type="file" accept="image/*" hidden></label>' +
+      '</div><div class="onb-muted rq-photo-status" style="margin-top:4px" hidden></div>' +
       '<button type="button" class="ps-quiet rq-photo-drop" hidden>Remove photo</button></div>' +
       '<div class="ps-actions"><button type="button" class="onb-primary rq-go">Send request</button></div>';
     var ov = sheet('oot-pay-ask', 'Ask to be paid back', body);
     var photo = '';
-    var inp = ov.querySelector('.rq-photo'), prev = ov.querySelector('.rq-photo-preview'), drop = ov.querySelector('.rq-photo-drop'), pickL = ov.querySelector('.rq-photo-pick');
-    inp.onchange = function () {
-      var f = inp.files && inp.files[0]; if (!f) return;
-      pickL.firstChild.textContent = 'Shrinking the photo…';
-      compressPhoto(f).then(function (d) { photo = d; prev.src = d; prev.hidden = false; drop.hidden = false; pickL.firstChild.textContent = 'Change photo'; },
-        function () { pickL.firstChild.textContent = 'Add a photo'; toast('That photo couldn’t be used. Try another.', { tone: 'error' }); });
-    };
-    drop.onclick = function () { photo = ''; prev.hidden = true; prev.removeAttribute('src'); drop.hidden = true; inp.value = ''; pickL.firstChild.textContent = 'Add a photo'; };
+    var inps = [ov.querySelector('.rq-photo-cam'), ov.querySelector('.rq-photo')], prev = ov.querySelector('.rq-photo-preview'), drop = ov.querySelector('.rq-photo-drop'), stat = ov.querySelector('.rq-photo-status');
+    var say = function (t) { stat.textContent = t || ''; stat.hidden = !t; };
+    inps.forEach(function (inp) {
+      inp.onchange = function () {
+        var f = inp.files && inp.files[0]; if (!f) return;
+        say('Shrinking the photo…');
+        compressPhoto(f).then(function (d) { photo = d; prev.src = d; prev.hidden = false; drop.hidden = false; say(''); inp.value = ''; },
+          function () { say(''); inp.value = ''; toast('That photo couldn’t be used. Try another.', { tone: 'error' }); });
+      };
+    });
+    drop.onclick = function () { photo = ''; prev.hidden = true; prev.removeAttribute('src'); drop.hidden = true; inps.forEach(function (i) { i.value = ''; }); };
     ov.querySelector('.rq-go').onclick = function () {
       var label = ov.querySelector('.rq-label').value.trim(), amt = M().toCents(ov.querySelector('.rq-amt').value);
       if (!label) { toast('Say what it was for', { tone: 'error' }); return; }
