@@ -44,8 +44,8 @@ const USERS = {
   b1: { email: 'b1@bravo.example.test', m: [[BRAVO, 'b1', 'owner']] },
   both: { email: 'dana@example.test', m: [[ALPHA, 'a9', 'member'], [BRAVO, 'b9', 'member']] }
 };
-const ALPHA_MARKS = ['ALPHA SETLIST', 'ALPHA Song', 'Avery Alpha', 'Blake Alpha', 'Casey Alpha', 'alpha-only hello'];
-const BRAVO_MARKS = ['BRAVO SETLIST', 'BRAVO Song', 'Emery Bravo', 'Finley Bravo', 'bravo-only hello'];
+const ALPHA_MARKS = ['ALPHA SETLIST', 'ALPHA Setlist', 'ALPHA Song', 'Avery Alpha', 'Blake Alpha', 'Casey Alpha', 'alpha-only hello'];
+const BRAVO_MARKS = ['BRAVO SETLIST', 'BRAVO Setlist', 'BRAVO Song', 'Emery Bravo', 'Finley Bravo', 'bravo-only hello'];
 
 function setlist(band, prefix) {
   return [`bands/${band}/setlists/set-1`, {
@@ -165,7 +165,10 @@ test('CH1 ALPHA shares a setlist to band chat: ALPHA bandmate receives it, BRAVO
   assert.equal(bandMsgs.length, 1);
   assert.equal(bandMsgs[0].who, 'a1');
   assert.equal(bandMsgs[0].to, 'band');
-  assert.match(bandMsgs[0].txt, /ALPHA SETLIST/);
+  // Band chat reads like the share preview (Rich, Dec 10): the setlist's own name first, no band title line, no ━ rule.
+  assert.match(bandMsgs[0].txt, /^ALPHA Setlist · 2 songs · 7:30\n1\. ALPHA Song One/);
+  assert.ok(!/━|ALPHA Crew|SETLIST/.test(bandMsgs[0].txt), 'no rule line, no band title, no ALL CAPS: ' + bandMsgs[0].txt);
+  assert.equal(bandMsgs[0].shareType, 'setlist:set-1', 'the stored shareType says what it is');
   await assertNoSharedChatAccess(a1.page, 'ALPHA sender');
   assert.deepEqual(await forbiddenSeen(a1.page), []);
   await a1.ctx.close();
@@ -173,7 +176,7 @@ test('CH1 ALPHA shares a setlist to band chat: ALPHA bandmate receives it, BRAVO
   const a2 = await startWatchedPage('CH1-a2', [...SHARED, ...BRAVO_MARKS, ...OOT_ROSTER], server.origin);
   await openApp(a2.page, q(ALPHA, USERS.a2), server.origin);
   await openBandChat(a2.page);
-  await a2.page.waitForFunction(() => document.getElementById('cmsgs').innerText.includes('ALPHA SETLIST'), null, { timeout: 15000 });
+  await a2.page.waitForFunction(() => document.getElementById('cmsgs').innerText.includes('ALPHA Setlist · 2 songs'), null, { timeout: 15000 });
   const thread = await visibleText(a2.page, '#cmsgs');
   assert.match(thread, /Avery/);
   await shot(a2.page, 'ch1-a2-receives');
@@ -223,7 +226,7 @@ test('CH2 share to a member: recipients are the band roster; only the two partic
   const a2 = await startWatchedPage('CH2-a2', [...SHARED, ...BRAVO_MARKS, ...OOT_ROSTER], server.origin);
   await openApp(a2.page, q(ALPHA, USERS.a2), server.origin);
   await openDmWith(a2.page, 'Avery Alpha');
-  await a2.page.waitForFunction(() => document.getElementById('cmsgs').innerText.includes('ALPHA SETLIST'), null, { timeout: 15000 });
+  await a2.page.waitForFunction(() => document.getElementById('cmsgs').innerText.includes('ALPHA Setlist · 2 songs'), null, { timeout: 15000 });
   await a2.page.fill('#cin', 'alpha-only hello back');
   await a2.page.click('#send-btn');
   await a2.page.waitForFunction(() => document.getElementById('cmsgs').innerText.includes('alpha-only hello back'), null, { timeout: 15000 });
@@ -233,7 +236,7 @@ test('CH2 share to a member: recipients are the band roster; only the two partic
   await a2.ctx.close();
 
   // A third bandmate cannot read the DM, in the app or directly.
-  const a3 = await startWatchedPage('CH2-a3', [...SHARED, ...BRAVO_MARKS, ...OOT_ROSTER, 'ALPHA SETLIST', 'alpha-only hello back'], server.origin);
+  const a3 = await startWatchedPage('CH2-a3', [...SHARED, ...BRAVO_MARKS, ...OOT_ROSTER, 'ALPHA Setlist · 2 songs', 'alpha-only hello back'], server.origin);
   await openApp(a3.page, q(ALPHA, USERS.a3), server.origin);
   await openDmWith(a3.page, 'Avery Alpha');
   await a3.page.waitForTimeout(1200);

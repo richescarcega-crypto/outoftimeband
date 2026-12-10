@@ -32426,6 +32426,8 @@ function _ootIsBreak(sg){ return !!(sg && sg.divider); }
 function _ootSongCount(list){ return (list || []).filter(function(x){ return !_ootIsBreak(x); }).length; }
 function _ootSongNumbers(list){ var n = 0; return (list || []).map(function(x){ return _ootIsBreak(x) ? null : ++n; }); }
 function _ootBreakLabel(sg){ return String((sg && sg.t) || 'Set break').toUpperCase(); }
+/** A set break as it reads in shared text (chat, texts, files): its own name, sentence case — "Set 2", "Encore". */
+function _ootBreakText(sg){ return String((sg && sg.t) || '').replace(/^[\s—–-]+|[\s—–-]+$/g, '') || 'Set break'; }
 function _ootAddDivider(s, title){
   s.songs = (s.songs || []).concat([{ id: 'div-' + Date.now().toString(36), t: title, divider: true, d: '', k: '', n: '', libId: null }]);
   Promise.resolve(saveSet(s)).then(function(ok){ if(ok !== false) toast(title + ' added at the end — use Reorder to place it', {tone:'success', duration:4000}); });
@@ -41208,9 +41210,11 @@ function toggleSetlistEditMenu(ev){
   document.body.appendChild(wrap);
 }
 
-function _buildAllSetlistsText(){
+function _buildAllSetlistsText(opts){
   // Rich, Dec 10: reads like the one-setlist message on a phone: no ALL CAPS, no ━ rule that wraps, no deep indents.
-  var lines = [(_ootIsBandMode() ? _ootBandName() : 'Out of Time') + ' — all setlists', ''];
+  // In band chat ({chat:true}) the band title line is dropped: everyone there is in the band and the bubble names the sender.
+  var chat = !!(opts && opts.chat);
+  var lines = chat ? [] : [(_ootIsBandMode() ? _ootBandName() : 'Out of Time') + ' — all setlists', ''];
   (sets || []).forEach(function(s, idx){
     var totalSecs = (typeof getSetDuration === 'function') ? getSetDuration(s.songs||[]) : 0;
     var n = _ootSongCount(s.songs);
@@ -41220,7 +41224,7 @@ function _buildAllSetlistsText(){
     if(s.songs && s.songs.length){
       var _nums = _ootSongNumbers(s.songs);
       s.songs.forEach(function(sg, i){
-        if(_ootIsBreak(sg)){ lines.push('— ' + _ootBreakLabel(sg) + ' —'); return; }
+        if(_ootIsBreak(sg)){ lines.push('— ' + _ootBreakText(sg) + ' —'); return; }
         i = _nums[i] - 1;
         var lib = (sg && sg.libId && typeof library !== 'undefined') ? library.find(function(x){return String(x.id) === String(sg.libId);}) : null;
         var title = lib ? (lib.title || '') : ((sg && (sg.t || sg.title)) || 'Untitled Song');
@@ -41230,6 +41234,7 @@ function _buildAllSetlistsText(){
     }
     lines.push('');
   });
+  if(chat){ while(lines.length && !lines[lines.length - 1]) lines.pop(); return lines.join('\n'); }
   return lines.join('\r\n');
 }
 
@@ -43731,41 +43736,18 @@ function _buildSongsTextExport(){
   });
   return text;
 }
-// The text for a setlist that may not have reached `sets` yet (just written, listener not back): build it from the
+// The band-chat text for a setlist that may not have reached `sets` yet (just written, listener not back): built from the
 // object itself rather than posting "Setlist not found".
-function _ootSetlistTextFor(sl){
-  if(!sl) return '';
-  if((sets || []).some(function(x){ return String(x.id) === String(sl.id); })) return _buildSetlistTextExportById(sl.id);
-  sets.push(sl);
-  try { return _buildSetlistTextExportById(sl.id); } finally { var i = sets.indexOf(sl); if(i >= 0) sets.splice(i, 1); }
-}
-function _buildSetlistTextExportById(slId){
+function _ootSetlistTextFor(sl){ return sl ? _ootMsgSetlist(sl) : ''; }
+/** One setlist as posted into band chat: no band title line (everyone there is in the band), reads like the share preview. */
+function _ootSetlistChatText(slId){
   var s = (typeof sets !== 'undefined' && sets) ? sets.find(function(x){ return String(x.id) === String(slId); }) : null;
-  if(!s) return 'OUT OF TIME - SETLIST\n━━━━━━━━━━━━━━━━━━━━━━\n\nSetlist not found.\n';
-  var totalSecs = (typeof getSetDuration === 'function') ? getSetDuration(s.songs || []) : 0;
-  var text = (_ootIsBandMode() ? _ootBandName().toUpperCase() : 'OUT OF TIME') + '\n';
-  text += '━━━━━━━━━━━━━━━━━━━━━━\n';
-  text += String(s.name || 'Setlist').toUpperCase() + '\n';
-  if(totalSecs > 0 && typeof formatDuration === 'function') text += 'Total time: ' + formatDuration(totalSecs) + '\n';
-  text += 'Songs: ' + _ootSongCount(s.songs) + '\n';
-  text += '━━━━━━━━━━━━━━━━━━━━━━\n\n';
-  var _tNums = _ootSongNumbers(s.songs);
-  (s.songs || []).forEach(function(sg,i){
-    if(_ootIsBreak(sg)){ text += '\n— ' + _ootBreakLabel(sg) + ' —\n'; return; }
-    i = _tNums[i] - 1;
-    var lib = (sg && sg.libId && typeof library !== 'undefined') ? library.find(function(x){ return String(x.id) === String(sg.libId); }) : null;
-    var det = (sg && sg.libId && typeof songDetails !== 'undefined') ? (songDetails[String(sg.libId)] || {}) : {};
-    var title = lib ? (lib.title || '') : ((sg && (sg.t || sg.title)) || 'Untitled Song');
-    var artist = lib ? (lib.artist || '') : ((sg && sg.artist) || '');
-    text += (i+1) + '. ' + title + (artist ? ' — ' + artist : '');
-    var meta = [];
-    if((sg && sg.k) || det.key) meta.push('Key: ' + ((sg && sg.k) || det.key));
-    if(det.vocal) meta.push('Lead: ' + det.vocal);
-    if((sg && sg.d) || det.dur) meta.push('Duration: ' + ((sg && sg.d) || det.dur));
-    if(meta.length) text += ' [' + meta.join(' | ') + ']';
-    text += '\n';
-  });
-  return text;
+  return s ? _ootMsgSetlist(s) : 'Setlist not found.';
+}
+/** One setlist as a .txt file / text for someone outside the app: a title line naming the band, then the chat text. */
+function _buildSetlistTextExportById(slId){
+  var band = _ootIsBandMode() ? _ootBandName() : 'Out of Time';
+  return band + ' — setlist\n\n' + _ootSetlistChatText(slId) + '\n';
 }
 function _buildShareChatPayload(shareType, summaryText){
   var text = summaryText || 'Shared from Out of Time band app.';
@@ -43773,8 +43755,8 @@ function _buildShareChatPayload(shareType, summaryText){
     if(shareType === 'events') text = _buildEventsTextExport();
     else if(shareType === 'pay') text = _buildPayTextExport();
     else if(shareType === 'songs') text = _buildSongsTextExport();
-    else if(shareType === 'setlists' && typeof _buildAllSetlistsText === 'function') text = _buildAllSetlistsText();
-    else if(shareType && shareType.indexOf('setlist:') === 0) text = _buildSetlistTextExportById(shareType.split(':')[1]);
+    else if(shareType === 'setlists' && typeof _buildAllSetlistsText === 'function') text = _buildAllSetlistsText({ chat: true });
+    else if(shareType && shareType.indexOf('setlist:') === 0) text = _ootSetlistChatText(shareType.split(':')[1]);
   }catch(e){ text = summaryText || 'Shared from Out of Time band app.'; }
   return text;
 }
@@ -43799,7 +43781,7 @@ function _inferExportShareTypeFromText(txt){
   if(/^[^\n]+ - PAY LOG\n/.test(t)) return 'pay';
   if(t.indexOf('OUT OF TIME - SONG LIBRARY') === 0) return 'songs';
   if(t.indexOf('OUT OF TIME — ALL SETLISTS') === 0 || t.indexOf('OUT OF TIME - ALL SETLISTS') === 0 || /^[^\n]+ — all setlists\r?\n/.test(t)) return 'setlists';
-  if(t.indexOf('OUT OF TIME\n━━━━━━━━━━━━━━━━━━━━━━') === 0) return 'setlist';
+  if(t.indexOf('OUT OF TIME\n━━━━━━━━━━━━━━━━━━━━━━') === 0 || /^[^\n]+ — setlist\r?\n/.test(t)) return 'setlist';   // old messages: the ━ header; new files: <Band> — setlist
   return '';
 }
 /**
@@ -44359,25 +44341,7 @@ function printSL(){
   var s=sets.find(function(x){return x.id==aSL;});
   if(!s)return;
   if(_ootIsBandMode()){ _ootSharePreview({ kind: 'setlist', id: s.id }); return; }
-  function genText(){
-    var totalSecs=getSetDuration(s.songs);
-    var text = (_ootIsBandMode() ? _ootBandName().toUpperCase() : 'OUT OF TIME') + '\n';
-    text += '━━━━━━━━━━━━━━━━━━━━━━\n';
-    text += s.name.toUpperCase() + '\n';
-    if(totalSecs>0) text += 'Total time: ' + formatDuration(totalSecs) + '\n';
-    text += '━━━━━━━━━━━━━━━━━━━━━━\n\n';
-    var _pNums = _ootSongNumbers(s.songs);
-    s.songs.forEach(function(sg,i){
-      if(_ootIsBreak(sg)){ text += '\n— ' + _ootBreakLabel(sg) + ' —\n'; return; }
-      var det = songDetails[String(sg.libId)] || {};
-      text += _pNums[i] + '. ' + sg.t;
-      if(sg.k || det.key) text += '  [Key: '+(sg.k||det.key)+']';
-      if(det.vocal) text += '  ['+det.vocal+']';
-      if(det.dur||sg.d) text += '  ('+(det.dur||sg.d)+')';
-      text += '\n';
-    });
-    return text;
-  }
+  function genText(){ return _buildSetlistTextExportById(s.id); }   // sentence case, no ━ rule lines (Dec 10)
   var safe = (s.name||'Setlist').replace(/[^\w\-]+/g,'_');
   var _pre = _ootIsBandMode() ? _ootExportPrefix() : 'OOT';
   // r46: route through unified share sheet with shareType='setlist:<id>'
@@ -45520,7 +45484,7 @@ function _ootMsgSetlist(s){
   lines.push(String(s.name || 'Setlist') + ' · ' + _ootSongCount(s.songs) + ' song' + (_ootSongCount(s.songs) === 1 ? '' : 's') + (secs > 0 ? ' · ' + formatDuration(secs) : '') + (gig ? ' · for ' + (gig.title || 'the gig') + ', ' + _ootNoticeDate(gig.date) : ''));
   var nums = _ootSongNumbers(s.songs || []);
   (s.songs || []).forEach(function(sg, i){
-    if(_ootIsBreak(sg)){ lines.push('— ' + _ootBreakLabel(sg) + ' —'); return; }
+    if(_ootIsBreak(sg)){ lines.push('— ' + _ootBreakText(sg) + ' —'); return; }
     var lib = sg.libId != null ? (library || []).find(function(x){ return String(x.id) === String(sg.libId); }) : null;
     var det = (sg.libId != null && songDetails[String(sg.libId)]) || {};
     lines.push(_ootMsgSongLine(nums[i], (lib && lib.title) || sg.t || 'Untitled', (lib && lib.artist) || '', { key: sg.k || det.key, dur: det.dur || sg.d }));

@@ -225,10 +225,14 @@ test('SF1 setlist: Rename and Reorder are separate; a tap leaves no floating row
   await page.waitForTimeout(800);
   await dp.reload(); await J.homeShows(dp, BAND);
   await J.openBandChat(dp);
-  await dp.waitForFunction(() => /PRACTICE SET A · FRIDAY/.test(document.getElementById('cmsgs').innerText), null, { timeout: 15000 });
+  await dp.waitForFunction(() => /Practice Set A · Friday · 12 songs/.test(document.getElementById('cmsgs').innerText), null, { timeout: 15000 });
   const chatText = await dp.$$eval('#cmsgs .chat-open-setlist', (bs) => bs.map((b) => b.closest('div[style*="border-radius"]').innerText).pop());
-  assert.match(chatText, /Songs: 12/);
-  assert.match(chatText, /6\. Mustang Sally[\s\S]*7\. Uptown Funk[\s\S]*— SET 2 —[\s\S]*8\. /, 'the shared text has the break in place');
+  // Reads like the share preview on a 412px phone (Rich, Dec 10): name · songs · length first; no band title line
+  // (everyone in band chat is in the band), no ━ rule that wraps, no ALL CAPS, the break in sentence case.
+  assert.match(chatText, /(^|\n)Practice Set A · Friday · 12 songs( · \d+:\d\d)?( · for [^\n]+)?\n1\. /);
+  assert.ok(!/━|PRACTICE SET|— SET 2 —|Songs: |Total time/.test(chatText), 'no rule line, no ALL CAPS, no old header rows: ' + chatText);
+  assert.ok(!chatText.includes(BAND + ' — setlist'), 'no band title line in band chat');
+  assert.match(chatText, /6\. Mustang Sally[^\n]*\n7\. Uptown Funk[^\n]*\n— Set 2 —\n8\. /, 'the shared text has the break in place');
   await shot(dp, 'sf1-f-dana-chat');
   await dp.locator('#cmsgs .chat-open-setlist').last().click();
   await dp.waitForSelector('.setlist-expanded-panel', { timeout: 10000 });

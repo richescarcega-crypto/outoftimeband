@@ -5,7 +5,8 @@
 //  - Setlists ⋮ → Share all setlists says it's ALL of them and shows the message; "just one" is unmistakable; Text
 //    message hands the phone readable text (no file); Songs ⋮ → Share Library → Email hands it a subject and body;
 //    the files (spreadsheet, document, text) stay one tap away.
-//  - Rich sends one setlist to the band chat; Dana opens it; Back → the conversation; Search chats finds it again →
+//  - Rich sends one setlist and then all setlists to the band chat; on Dana's phone both read like the share preview:
+//    no band title line, no ━ rule, no ALL CAPS, breaks as "— Set 2 —". Dana opens the one setlist; Back → the conversation; Search chats finds it again →
 //    its conversation, highlighted → Open setlist → Back → the conversation; Shared items lists it.
 //  - Search only reaches what the musician may read: Sam doesn't find Rich and Dana's direct message.
 //  - An older message (beyond what the conversation loads) opens with the messages around it.
@@ -14,7 +15,7 @@
 //
 // Shortcuts (named, per CLAUDE.md): `?accounts=1&samples=1` and the emulator test build; the practice band is filled
 // by its own Home ⋮ button. SEEDED: 110 older band messages (to push the shared setlist beyond what the conversation
-// loads). PROBES (read-only): the address handed to the phone for Text message / Email is read from the page (a
+// loads). PROBES (read-only): the chat bubbles' text is read with $$eval; the address handed to the phone for Text message / Email is read from the page (a
 // headless browser has no Messages or Mail app); the receiving apps themselves need Rich's Galaxy.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -137,9 +138,33 @@ test('CS1 share previews (all vs one setlist, Text message, Email, files); a sha
   await rp.click('#oot-share-pv .spv-one');
   await rp.locator('#oot-song-pick .sp-row', { hasText: setNames[0] }).first().click();
   await rp.click('#oot-share-pv .spv-chat');
+  await waitForToast(rp, (t) => t.text === 'Sent to Band Chat');
+  // …and all setlists too (Setlists ⋮ → Share All Setlists → Send to <band> chat).
+  await setlistsMenu(rp, 'Share All Setlists');
+  await rp.waitForSelector('#oot-share-pv[data-kind="setlists"]');
+  await rp.click('#oot-share-pv .spv-chat');
   await J.openBandChat(dp);
   const shareRow = dp.locator('#cmsgs [data-msg-id]', { has: dp.locator('.chat-open-setlist') }).last();
   await shareRow.waitFor({ timeout: 15000 });
+  // In band chat both read like the share preview on a 412px phone (Rich, Dec 10): no band title line (everyone there
+  // is in the band; the bubble names the sender), no ━ rule that wraps, no ALL CAPS, set breaks in sentence case.
+  await dp.waitForFunction(() => /\nSetlist 2: /.test(document.getElementById('cmsgs').innerText), null, { timeout: 15000 });
+  const bubbles = await dp.$$eval('#cmsgs [data-msg-id]', (rs) => rs.map((r) => r.innerText));   // PROBE (read-only)
+  const oneMsg = bubbles.filter((t) => /open setlist/i.test(t)).pop(), allMsg = bubbles.filter((t) => /Setlist 1: /.test(t)).pop();
+  const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  assert.match(oneMsg, new RegExp('(^|\\n)' + esc(setNames[0]) + ' · \\d+ songs?( · \\d+:\\d\\d)?( · for [^\\n]+)?\\n1\\. '), 'one setlist: name · songs · length, then numbered songs');
+  assert.match(allMsg, new RegExp('(^|\\n)Setlist 1: ' + esc(setNames[0]) + ' · \\d+ songs?( · \\d+:\\d\\d)?\\n1\\. '), 'all setlists: one line per setlist, then its songs');
+  for (const [what, t] of [['one setlist', oneMsg], ['all setlists', allMsg]]) {
+    assert.ok(!/━/.test(t), what + ': no rule line');
+    assert.ok(!t.includes(BAND + ' — '), what + ': no band title line in band chat');
+    assert.ok(!/ALL SETLISTS|OUT OF TIME|Songs: |Total time/.test(t) && !setNames.some((n) => t.includes(n.toUpperCase())), what + ': no ALL CAPS: ' + t);
+    assert.ok(!/— [A-Z]{2,}[A-Z ]* —/.test(t), what + ': set breaks in sentence case');
+  }
+  await noBanner(dp);
+  await dp.setViewportSize({ width: 412, height: 2200 });   // one picture with both messages; the phone itself scrolls
+  await dp.evaluate(() => { const c = document.getElementById('cmsgs'); c.scrollTop = c.scrollHeight; });   // SHORTCUT (named): scrolled by script for the picture, a finger would swipe
+  await shot(dp, 'cs1-c2-band-chat-setlist-shares');
+  await dp.setViewportSize(CTX.viewport);
   const shareId = await shareRow.getAttribute('data-msg-id');
   await shareRow.locator('.chat-open-setlist').click();
   await dp.waitForSelector('#sll .setlist-expanded-panel');

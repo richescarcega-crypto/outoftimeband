@@ -138,7 +138,7 @@ test('DA1 design audit: every tab, its menus and selected states, as leader and 
   }
   assert.ok(report.filter((s) => s.items).length >= 36, 'all screens measured');
   // Fill practice band's sample setlist share shows the set itself, never "Setlist not found" (OV-2).
-  for (const t of chatSeen) { assert.match(t, /PRACTICE SET A/, 'the sample setlist share is in band chat'); assert.doesNotMatch(t, /Setlist not found/); }
+  for (const t of chatSeen) { assert.match(t, /Practice Set A · 12 songs/, 'the sample setlist share is in band chat, as the share preview reads'); assert.ok(!/━|PRACTICE SET A/.test(t), 'no rule line or ALL CAPS in band chat'); assert.doesNotMatch(t, /Setlist not found/); }
   assert.equal(chatSeen.length, 2, 'band chat checked in both themes');
 });
 function finish(report) {

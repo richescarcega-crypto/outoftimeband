@@ -193,7 +193,7 @@ test('PB1 practice band: fill it, invite Dana; Songs search, scroll, album art, 
   // 5. Dana opens it from band chat: same order, each song's links.
   await dp.reload(); await J.homeShows(dp, 'Fictional Fridays Practice');
   await J.openBandChat(dp);
-  await dp.waitForFunction(() => /STORY SET/.test(document.getElementById('cmsgs').innerText), null, { timeout: 15000 });
+  await dp.waitForFunction(() => /Story Set · \d+ songs/.test(document.getElementById('cmsgs').innerText), null, { timeout: 15000 });
   await shot(dp, 'pb1-f-dana-band-chat-setlist');
   await dp.locator('#cmsgs .chat-open-setlist').last().click();
   await dp.waitForSelector('#sll .setlist-expanded-song', { timeout: 10000 });
@@ -208,7 +208,7 @@ test('PB1 practice band: fill it, invite Dana; Songs search, scroll, album art, 
   // …and directly: her conversation with Rich has it too.
   await dp.locator('#song-info-modal.on [aria-label="Close song details"]').first().click();
   await J.openDm(dp, 'Rich');
-  await dp.waitForFunction(() => /STORY SET/.test(document.getElementById('cmsgs').innerText), null, { timeout: 15000 });
+  await dp.waitForFunction(() => /Story Set · \d+ songs/.test(document.getElementById('cmsgs').innerText), null, { timeout: 15000 });
   assert.equal(await dp.locator('#cmsgs .chat-open-setlist').count() > 0, true);
   for (const s of [rich, dana]) await s.ctx.close();
 });
