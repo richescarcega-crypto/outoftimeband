@@ -30,7 +30,7 @@
     {
       "id": "set",
       "who": "sam",
-      "text": "Below it, the bandleader's note for tonight, and the setlist the band will play, with each song's key."
+      "text": "Below it, the bandleader's note for tonight. Above, the setlist the band will play, with each song's key."
     },
     {
       "id": "more",
