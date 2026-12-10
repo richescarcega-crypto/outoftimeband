@@ -100,7 +100,7 @@ test('SUG2 Search YouTube or paste a link: a live cover pasted from a Galaxy (ar
 
   // 1. Dana: types her note first, then pastes the link she copied in the YouTube app (youtu.be + ?si=).
   await openSuggest(dp);
-  assert.equal((await dp.innerText('#oot-sugg label[for="sg-find-q"]')).trim(), 'SEARCH YOUTUBE OR PASTE A LINK', 'the search box has a visible label');
+  assert.equal((await dp.innerText('#oot-sugg label[for="sg-find-q"]')).trim(), 'Search YouTube or paste a link', 'the search box has a visible label');
   await dp.fill('#oot-sugg .sg-note', 'Listen to the ending at 3:12');
   await dp.fill('#oot-sugg .sg-find', 'https://youtu.be/LiveCov3r01?si=AbC123xyz_Q');
   await dp.click('#oot-sugg .sg-find-go');
@@ -209,7 +209,7 @@ for (const [label, vp] of [['Galaxy 360', { width: 360, height: 780 }], ['Galaxy
       const lab = document.querySelector('#oot-sugg label[for="sg-find-q"]');
       return { input: r('.sg-find').width, inputTop: r('.sg-find').top, go: r('.sg-find-go').width, goTop: r('.sg-find-go').top, row: r('.sg-find-row').width, label: lab ? lab.innerText.trim() : '', labelShown: !!lab && lab.getBoundingClientRect().height > 0 };
     });
-    assert.equal(box.label, 'SEARCH YOUTUBE OR PASTE A LINK'); assert.ok(box.labelShown);
+    assert.equal(box.label, 'Search YouTube or paste a link'); assert.ok(box.labelShown);
     assert.ok(box.input >= Math.min(220, box.row) - 1 && box.input >= box.row * 0.6, 'the search box has most of the row: ' + JSON.stringify(box));
     assert.ok(box.go >= 44, 'Find is still a full-size tap target: ' + JSON.stringify(box));
     if (box.goTop > box.inputTop + 10) assert.ok(box.input >= box.row - 1, 'when Find wraps below, the box has the whole row');

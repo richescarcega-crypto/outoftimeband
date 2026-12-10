@@ -75,7 +75,7 @@ async function editSaved(page) {
 async function pickFlyer05(page) {
   await flyerPanel(page, 'photo');
   await page.waitForSelector('#oot-flyer-panel .fly-art[data-art="oot-05"]');
-  assert.match(await page.innerText('#oot-flyer-panel'), /OUT OF TIME POSTER ART/);
+  assert.match(await page.innerText('#oot-flyer-panel'), /Out of Time poster art/);
   await page.click('#oot-flyer-panel .fly-art[data-art="oot-05"]');
   await page.waitForSelector('#oot-flyer-panel .fly-art[data-art="oot-05"][aria-pressed="true"]');
   assert.equal(await page.locator('#oot-flyer-panel .fly-zoom').count(), 0, 'no photo framing for poster art');
