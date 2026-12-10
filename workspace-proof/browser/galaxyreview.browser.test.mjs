@@ -235,7 +235,7 @@ test('GR1 Galaxy review: Quick Paste preview, Add Song → Find, needs-setlist r
 
   // ── 7. One member: Calendar ⋮ → New rehearsal proposal → "Ready to confirm" (his yes is automatic). ──
   await page.click('#cal-viewbar .cal-more');
-  assert.deepEqual(await page.$$eval('#cal-more-menu button', (bs) => bs.map((b) => b.getAttribute('data-k'))), ['newprop', 'proposals', 'share']);
+  assert.deepEqual(await page.$$eval('#cal-more-menu button[data-k]', (bs) => bs.map((b) => b.getAttribute('data-k'))), ['newprop', 'proposals', 'share']);
   await page.click('#cal-more-menu [data-k="newprop"]');
   await page.waitForSelector('#reh-sheet .reh-field-title');
   await page.fill('#reh-sheet .reh-field-title', 'Solo Run-through');

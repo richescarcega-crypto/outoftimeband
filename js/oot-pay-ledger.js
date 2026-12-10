@@ -101,7 +101,7 @@
       var key = x.payId + '|' + x.personId;
       var it = itemsByKey[key];
       if (!it) { it = itemsByKey[key] = { payId: x.payId, date: x.date, label: x.adjust ? x.label : String(x.label).replace(/^.* · /, ''), pay: 0, reimb: 0, due: 0, paid: 0, status: 'none', adjust: !!x.adjust }; p.items.push(it); }
-      if (x.type === 'pay') it.pay += x.cents; else it.reimb += x.cents;
+      if (x.type === 'pay') { it.pay += x.cents; if (x.shares && !x.adjust && x.shares !== '1 share') it.shares = x.shares; if (x.note && !x.adjust) it.why = x.note; } else it.reimb += x.cents;
       it.due += x.cents;
     });
     order.forEach(function (k) {

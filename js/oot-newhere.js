@@ -1,0 +1,55 @@
+/**
+ * "New here?" on Home (Dec 10, Rich: "the tutorials, especially initially, are super important yet they don't stand
+ * out"; design review: new members don't open ⋮ menus, so the first nudge belongs on Home).
+ *
+ * One line along the top of the Home photo: "New here? ▶ Watch the 2-minute overview" and ✕ Not now. Tapping it opens
+ * Help & tutorials and plays the overview. Who sees it: someone whose first band membership began after this shipped and
+ * less than 14 days ago (OOT_ONB.bands[].joinedAt, the earliest across their bands, so joining a second band doesn't
+ * count as new). It goes for good once the overview has been started on this phone (OOT_HELP.overviewWatched), once
+ * Not now is tapped, or after 14 days. Existing members never see it; a brand-new leader does (they are new too).
+ */
+(function () {
+  if (window._ootNewHere) return;
+  var SHIPPED = Date.UTC(2026, 11, 10, 8, 0, 0);   // the start of Dec 10, 2026, PST
+  var DAYS14 = 14 * 24 * 3600 * 1000;
+  var OFF = 'oot_newhere_off';
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function firstJoined() {
+    var bands = (window.OOT_ONB && OOT_ONB.bands) || [];
+    var t = bands.map(function (b) { return Number(b.joinedAt || 0); }).filter(function (x) { return x > 0; });
+    return t.length ? Math.min.apply(null, t) : 0;
+  }
+  /** Should this person see the line now? (now: ms, for tests of the rule.) */
+  function due(now) {
+    now = now || Date.now();
+    if (typeof window._ootIsBandMode !== 'function' || !window._ootIsBandMode()) return false;
+    if (get(OFF) === '1') return false;
+    if (window.OOT_HELP && OOT_HELP.overviewWatched && OOT_HELP.overviewWatched()) return false;
+    var j = firstJoined();
+    return j > SHIPPED && now - j < DAYS14;
+  }
+  function render() {
+    var row = document.getElementById('home-social-row');
+    var el = document.getElementById('oot-newhere');
+    if (!row || !due()) { if (el) el.remove(); return; }
+    if (el) return;
+    el = document.createElement('div');
+    el.id = 'oot-newhere';
+    el.innerHTML = '<button type="button" class="nh-go"><span class="nh-play" aria-hidden="true">▶</span><span><b>New here?</b> Watch the 2-minute overview</span></button>' +
+      '<button type="button" class="nh-x" aria-label="Not now">✕</button>';
+    row.appendChild(el);
+    el.querySelector('.nh-go').onclick = function (e) { e.stopPropagation(); el.remove(); try { window._ootOpenHelp({ play: 'overview' }); } catch (x) {} };
+    el.querySelector('.nh-x').onclick = function (e) { e.stopPropagation(); set(OFF, '1'); el.remove(); };
+  }
+  var css = document.createElement('style');
+  css.textContent =
+    '#oot-newhere{position:absolute;left:8px;right:8px;top:8px;z-index:6;display:flex;gap:6px;align-items:stretch;}' +
+    '#oot-newhere .nh-go{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:10px;text-align:left;font:600 14px "Exo 2",sans-serif;color:#0a1628;background:#f5c518;border:0;border-radius:12px;padding:9px 12px;min-height:44px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35);}' +
+    '#oot-newhere .nh-go b{font-weight:800;}' +
+    '#oot-newhere .nh-play{flex:0 0 26px;height:26px;border-radius:50%;background:#0a1628;color:#f5c518;display:flex;align-items:center;justify-content:center;font-size:12px;}' +
+    '#oot-newhere .nh-x{flex:0 0 44px;min-height:44px;border-radius:12px;border:1px solid rgba(74,158,255,.55);background:rgba(6,14,28,.86);color:#e8f0ff;font-size:15px;cursor:pointer;}';
+  document.head.appendChild(css);
+  setInterval(function () { try { render(); } catch (e) {} }, 1500);
+  window._ootNewHere = { render: render, due: due, SHIPPED: SHIPPED };
+})();

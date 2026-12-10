@@ -149,7 +149,7 @@ test('RF1 rehearsal coordination: propose two dates → yes / can\'t any / no an
   await J.openTab(page, 'cal', '#calendar-hero');
   assert.equal(await page.locator('#cal-viewbar .cal-action').count(), 0, 'no action button before anything is proposed');
   await page.click('#cal-viewbar .cal-more');
-  assert.deepEqual(await page.$$eval('#cal-more-menu button', (bs) => bs.map((b) => b.getAttribute('data-k'))), ['newprop', 'proposals', 'share']);
+  assert.deepEqual(await page.$$eval('#cal-more-menu button[data-k]', (bs) => bs.map((b) => b.getAttribute('data-k'))), ['newprop', 'proposals', 'share']);
   await shot(page, 'rf1-a-calendar-menu');
   await page.click('#cal-more-menu [data-k="newprop"]');   // Calendar ⋮ → New rehearsal proposal
   await page.waitForSelector('#reh-sheet .reh-field-title');
@@ -169,7 +169,7 @@ test('RF1 rehearsal coordination: propose two dates → yes / can\'t any / no an
   assert.equal(await page.locator('#cal-viewbar .cal-action').count(), 0, 'Rich proposed it and four still owe a vote: nothing for him to do yet');
   await page.click('#cal-viewbar .cal-more');
   assert.match(await page.innerText('#cal-more-menu [data-k="proposals"]'), /1 open · history/);
-  await page.click('#cal-viewbar .cal-more');
+  await page.mouse.click(6, 120); await page.waitForSelector('#cal-more-menu', { state: 'detached' });   // Calendar ⋮ is a bottom sheet (Dec 10): a tap above it closes it
   await shot(page, 'rf1-b-rich-no-action-yet');
 
   // 2. Dana: the circle (1 needs her vote) → status → Yes to both.

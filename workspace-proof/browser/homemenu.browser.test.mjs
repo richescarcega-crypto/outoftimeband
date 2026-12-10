@@ -57,8 +57,10 @@ async function shots(page, name) {
   }
   await page.evaluate(() => document.body.classList.remove('light'));
 }
-const menuLabels = (page) => page.$$eval('#home-menu-popup > button', (bs) => bs.map((b) => b.textContent.trim()));
-async function closeMenu(page) { if (await page.locator('#home-menu-popup').count()) await page.click('#home-menu-btn'); }
+const menuLabels = (page) => page.$$eval('#home-action-sheet .songs-sheet-btn-label', (bs) => bs.map((b) => b.childNodes[0].textContent.trim()));
+const menuGroups = (page) => page.$$eval('#home-action-sheet .hm-group', (hs) => hs.map((h) => h.textContent.trim()));
+// The menu is a bottom sheet over a backdrop: a tap above the sheet closes it, as with every other ⋮.
+async function closeMenu(page) { if (await page.locator('#home-menu-popup').count()) { await page.mouse.click(6, 120); await page.waitForSelector('#home-menu-popup', { state: 'detached' }); } }
 
 test('HM1–HM4 Home ⋮ → Change logo / Change band photo for the leader only; empty-state hints for the leader, plain for a musician; the photos lesson in Help', { timeout: 300000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
@@ -90,15 +92,22 @@ test('HM1–HM4 Home ⋮ → Change logo / Change band photo for the leader only
   assert.match(await sp.innerText('#oot-home-photo'), /Your band photo will appear here once the bandleader adds one\./);
   await shots(sp, 'hm3-member-empty');
 
-  // ── HM1: the leader's ⋮: band identity together (Change logo, Change band photo, social links), after Arrange Tabs. ──
+  // ── HM1: the leader's ⋮ (Dec 10: the same bottom sheet as every tab's ⋮, grouped; Help first, highlighted until the
+  // overview is watched; band identity together under Make it yours; Sign Out last). ──
   await J.openTab(p, 'home', '#home-menu-btn');
   await p.click('#home-menu-btn');
+  await p.waitForSelector('#home-menu-popup.oot-action-backdrop #home-action-sheet.oot-action-sheet');
   const L = await menuLabels(p);
+  assert.equal(L[0], 'Help & tutorials', 'Help first: ' + L.join(' | '));
+  assert.equal(L[L.length - 1], 'Sign Out', 'Sign Out last');
+  assert.deepEqual(await menuGroups(p), ['Help', 'Band', 'Make it yours', 'Me', 'Bands', 'About']);
   const i = L.indexOf('Change logo');
-  assert.ok(i > L.indexOf('Arrange Tabs'), 'after Arrange Tabs: ' + L.join(' | '));
   assert.deepEqual(L.slice(i, i + 3), ['Change logo', 'Change band photo', 'Add social links']);
-  assert.ok(L[i + 3] === 'Create another band' || L[i + 3] === 'Switch band', 'then the band switcher group: ' + L[i + 3]);
-  assert.equal(await p.$eval('#home-menu-popup .hm-change-logo', (b) => getComputedStyle(b).borderTopStyle), 'solid', 'a divider starts the group');
+  assert.equal(await p.locator('#home-action-sheet .hm-help.hm-help-start .hm-new-dot').count(), 1, 'Help is highlighted with a dot before the overview is watched');
+  assert.match(await p.innerText('#home-action-sheet .hm-help .songs-sheet-btn-sub'), /Start here · the 2-minute overview/);
+  // The sheet sits at the foot of the screen like the others, and its first row is on top (not under anything).
+  const hb = await p.locator('#home-action-sheet .hm-help').boundingBox(), vp = p.viewportSize();
+  assert.ok(hb && hb.y > 0 && hb.y + hb.height <= vp.height, 'Help row on screen: ' + JSON.stringify(hb));
   await shots(p, 'hm1-leader-menu');
   await closeMenu(p);
 
@@ -175,8 +184,8 @@ test('HM1–HM4 Home ⋮ → Change logo / Change band photo for the leader only
   await p.click('#oot-help .hlp-close');
   // The places the lesson names, on the leader's phone (tutorial-photos.browser.test.mjs taps each one).
   await p.click('#home-menu-btn');
-  assert.equal(await p.locator('#home-menu-popup .hm-change-logo').innerText(), 'Change logo');
-  assert.equal(await p.locator('#home-menu-popup .hm-change-photo').innerText(), 'Change band photo');
+  assert.equal(await p.locator('#home-menu-popup .hm-change-logo .songs-sheet-btn-label').innerText(), 'Change logo');
+  assert.equal(await p.locator('#home-menu-popup .hm-change-photo .songs-sheet-btn-label').innerText(), 'Change band photo');
   await closeMenu(p);
   await J.openTab(p, 'band', '#band-roster-menu-btn');
   await p.click('#band-roster-menu-btn');
@@ -185,6 +194,32 @@ test('HM1–HM4 Home ⋮ → Change logo / Change band photo for the leader only
   await J.openTab(sp, 'band', '#band-roster-menu-btn');
   await sp.click('#band-roster-menu-btn');
   assert.equal(await sp.locator('#band-roster-action-sheet .songs-sheet-btn-label', { hasText: /^My profile photo$/ }).count(), 1);
+
+  // ── HM5 (Dec 10, "tutorials don't stand out"): Sam joined today, so Home shows "New here? Watch the 2-minute overview".
+  // Not now hides it for good (after a reload too); on Rich's phone, tapping it plays the overview, and then both the
+  // line and the ⋮ dot are gone. ──
+  for (const pg of [p, sp]) { await pg.mouse.click(6, 120); await pg.waitForSelector('#band-roster-action-backdrop', { state: 'detached' }); }
+  await J.openTab(sp, 'home', '#home-menu-btn');
+  await sp.waitForSelector('#oot-newhere .nh-go', { timeout: 8000 });
+  assert.match(await sp.innerText('#oot-newhere .nh-go'), /New here\?\s*Watch the 2-minute overview/);
+  await shots(sp, 'hm5-newhere');
+  await sp.click('#oot-newhere .nh-x');
+  await sp.waitForSelector('#oot-newhere', { state: 'detached' });
+  await sp.reload(); await J.openTab(sp, 'home', '#home-menu-btn');
+  await sp.waitForTimeout(3200);
+  assert.equal(await sp.locator('#oot-newhere').count(), 0, 'Not now stays hidden after a reload');
+  await J.openTab(p, 'home', '#home-menu-btn');
+  await p.waitForSelector('#oot-newhere .nh-go', { timeout: 8000 });
+  await p.click('#oot-newhere .nh-go');
+  await p.waitForSelector('#oot-help .hlp-player:not([hidden]) video');
+  assert.match(await p.innerText('#oot-help .hlp-ptitle'), /overview/i);
+  await p.click('#oot-help .hlp-close');
+  if (await p.locator('#oot-help .hlp-close').count() && await p.locator('#oot-help .hlp-close').isVisible()) await p.click('#oot-help .hlp-close');
+  await p.waitForTimeout(1800);
+  assert.equal(await p.locator('#oot-newhere').count(), 0, 'gone once the overview has been started');
+  await p.click('#home-menu-btn');
+  assert.equal(await p.locator('#home-action-sheet .hm-new-dot').count(), 0, 'no dot once watched');
+  await closeMenu(p);
 
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
   await rich.ctx.close(); await sam.ctx.close();

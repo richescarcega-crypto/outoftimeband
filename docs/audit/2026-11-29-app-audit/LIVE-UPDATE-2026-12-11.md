@@ -82,4 +82,4 @@ That republishes `c49db6a`. No rules to revert.
 - Build: 60 links `?v=4ec6762`, What's New 9 notes dated `2026-12-10-2`.
 - Pages: `c49db6a..af96746` on `main` ("Publish update 2 of Dec 10"). The rollback point is `c49db6a`.
 - `js/oot-release-notes.js`: release committed as `2026-12-10-2`.
-- Phone check: pending.
+- Phone check: done Dec 10 (PST). What’s New on the bandleader’s phone shows “December 10, 2026 (update 2)”.
