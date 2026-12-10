@@ -18,6 +18,13 @@
 
   var RELEASES = [
     { date: 'unreleased', notes: [
+      'Pay: bought something for the band? Pay ⋮ → Ask to be paid back, with a receipt photo from your camera or gallery. A bandleader approves it from the notice on Home.',
+      'Pay ⋮ → How to pay me: save your Venmo, Cash App, PayPal or Zelle so a bandleader can pay you with a tap. The app records payments; it never moves money itself.',
+      'Bandleaders can cancel a gig or a rehearsal from its ⋮ menu. It stays on the calendar marked canceled, and the bandmates you pick get a notice.',
+      'Contacts: phone numbers format as you type, a spoken email is tidied right away, the preferred way to reach someone comes first, and Copy puts an email address on your clipboard.',
+      'A gig with a setlist shows ♫ View setlist. A new setlist for a gig takes the gig\'s name, and each gig has one setlist.',
+      'Setlists shared to band chat read cleanly on a phone: no all-caps title or long lines.',
+      'Buttons and labels across the app use normal capitals instead of ALL CAPS, and the calendar key sits on the left of the Calendar header.',
       'Pop-ups and ⋮ menus have one calmer look: a lighter blue sheet, every heading in one colour, your details in white, and one gold button for the main thing to do. Empty details say Not set, and all of it is easier to read in light mode.',
       'Home: the logo and band photo are larger. The Next rehearsal / Next gig boxes are slimmer and reach almost to the screen edges, with only a thin line of blue around them, and when an announcement is posted more of the photo still shows.',
       'Bandleaders: Change logo and Change band photo are now in the Home ⋮ menu, so nothing covers your logo or photo. A new band\'s empty Home says Add your logo and Add a band photo; tap either to start.',
