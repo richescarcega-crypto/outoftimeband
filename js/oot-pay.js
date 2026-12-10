@@ -45,7 +45,11 @@
     // (r742's cap, made for the four-field form, hid the Add button under a second scroll area).
     '#sc-pay #pf.fb.psx-form,#sc-pay #pf.fb.psx-form:focus-within{max-height:none !important;overflow:visible !important;}',
     // Dec 10 (Rich's Galaxy): static let the header's × and ✦ (absolutely placed) float to the middle of the form.
-    '#sc-pay #pf.fb.psx-form > div:first-child{position:relative !important;justify-content:space-between !important;padding:9px 12px !important;gap:10px;}',
+    '#sc-pay #pf.fb.psx-form{overflow:visible !important;}',
+    // Dec 10 (Rich): the form's title row with its × stays at the top of Pay while the fields scroll under it.
+    '#sc-pay #pf.fb.psx-form > div:first-child{position:sticky !important;top:0 !important;z-index:6 !important;justify-content:space-between !important;padding:9px 12px !important;gap:10px;}',
+    // Solid, so the fields scrolling under it don't show through (dark; light already has a solid row).
+    'body:not(.light) #sc-pay #pf.fb.psx-form > div:first-child{background:#081838 !important;}',
     '#sc-pay #pf.fb.psx-form > div:first-child::before,#sc-pay #pf.fb.psx-form > div:first-child > button{position:static !important;transform:none !important;flex:0 0 auto;}',
     '#pay-split{margin:6px 0 4px;display:flex;flex-direction:column;gap:8px;font-family:"Exo 2",sans-serif;}',
     '#pay-split .psx-card{background:rgba(255,255,255,.06);border:1px solid rgba(169,201,242,.28);border-radius:12px;padding:10px 12px;}',

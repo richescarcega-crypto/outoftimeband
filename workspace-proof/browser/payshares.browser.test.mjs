@@ -157,6 +157,19 @@ test('PAYS1 Pat logs a gig with 1.5 shares for the PA, a flat-fee sub and Sam\'s
   // Dec 10 (Rich's Galaxy): the form's × and ✦ sat over the Venue field. They belong inside the form's title row.
   const headBox = await p.locator('#pf > div:first-child').boundingBox(), xBox = await p.locator('#pf > div:first-child > button').boundingBox();
   assert.ok(xBox.y >= headBox.y - 1 && xBox.y + xBox.height <= headBox.y + headBox.height + 1, 'the × is in the title row: ' + JSON.stringify([headBox, xBox]));
+  // Dec 10 (Rich, again): scrolled down the form, its title row and × must stay on screen so it can be closed.
+  // (Wheel over the form, as a thumb would; positions and what lies under the × are read in the page.)
+  await p.hover('#pf label.pay-field-label >> nth=2'); for (let i = 0; i < 8; i++) { await p.mouse.wheel(0, 400); await p.waitForTimeout(60); }
+  await p.waitForTimeout(400);
+  const stuck = await p.evaluate(() => {
+    const body = document.getElementById('pay-body'), head = document.querySelector('#pf > div:first-child'), x = head.querySelector('button');
+    const b = body.getBoundingClientRect(), h = head.getBoundingClientRect(), r = x.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return { scrolled: body.scrollTop, bodyTop: b.top, headTop: h.top, xOnTop: !!hit && (hit === x || x.contains(hit)) };
+  });
+  assert.ok(stuck.scrolled > 100, 'the form scrolled: ' + JSON.stringify(stuck));
+  assert.ok(Math.abs(stuck.headTop - stuck.bodyTop) <= 2 && stuck.xOnTop, 'title row and × stay at the top: ' + JSON.stringify(stuck));
+  await shot(p, 'pay-form-scrolled');
   // The one-tap default: an equal split, said in one line.
   assert.equal(flat(await p.innerText('#pay-split [data-split-line]')), 'Split equally · 3 players');
   assert.equal(flat(await p.innerText('#pay-split [data-split-sub]')), '$246.66 each (leftover cents to the first listed)');
