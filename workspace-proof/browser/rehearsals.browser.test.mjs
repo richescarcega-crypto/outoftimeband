@@ -515,7 +515,7 @@ test('RS5 Dana switches from ALPHA to BRAVO with a vote sheet open: same record 
   await page.evaluate((b) => ootSwitchBand(b), BRAVO);
   await page.waitForSelector('#reh-sheet', { state: 'detached', timeout: 5000 });
   assert.equal(await page.evaluate(() => document.getElementById('member-activity-modal').classList.contains('on')), false, 'activity dialog closed');
-  c = await waitCard(page, SAME_ID, (x) => x.title === 'BRAVO Horn Sectional', 15000);
+  c = await waitCard(page, SAME_ID, (x) => x.title === 'BRAVO Horn Sectional' && x.owed === 'Still to respond: Finley Bravo, Gray Bravo, Dana Both', 15000);   // the roster arrives after the card: wait for both
   assert.deepEqual(await onlyCardId(page), [SAME_ID]);
   assert.equal(c.owed, 'Still to respond: Finley Bravo, Gray Bravo, Dana Both');
   assert.equal(c.options.length, 2);
@@ -533,7 +533,7 @@ test('RS5 Dana switches from ALPHA to BRAVO with a vote sheet open: same record 
   assert.deepEqual(act.rows.map((r) => r[0] + ' · ' + r[1]), ['Dana Both · Voted']);
   // And back.
   await page.evaluate((b) => ootSwitchBand(b), ALPHA);
-  c = await waitCard(page, SAME_ID, (x) => x.title === 'ALPHA Garage Session', 15000);
+  c = await waitCard(page, SAME_ID, (x) => x.title === 'ALPHA Garage Session' && x.count === '1 of 3 responded', 15000);   // the roster arrives after the card: wait for both
   assert.equal(c.count, '1 of 3 responded');
   const body2 = await page.evaluate(() => document.body.innerText);
   for (const m of B_MARKS) assert.ok(!body2.includes(m), 'BRAVO text left on screen: ' + m);
