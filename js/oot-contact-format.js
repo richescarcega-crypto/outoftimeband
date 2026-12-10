@@ -143,6 +143,11 @@
     input._ootEmNote = note;
     input.addEventListener('blur', function () { cleanEmailInput(input); });
     input.addEventListener('input', function () { if (!note.hidden && !emailProblem(cleanEmail(input.value))) note.hidden = true; });
+    // Dictation (Rich, Dec 10): a spoken address lands with spaces ("Mike the sound guy. engineer@gmail.com"). Once the
+    // box holds an @, an address has no spaces, so tidy it as soon as the words land, not only when the box is left.
+    var tidySoon = function () { setTimeout(function () { var v = input.value; if (v.indexOf('@') >= 0 && /\s/.test(v)) cleanEmailInput(input); }, 0); };
+    input.addEventListener('compositionend', tidySoon);
+    input.addEventListener('input', function (e) { if (!e || !e.isComposing) tidySoon(); });
     return input;
   }
   /** Clean an email box now (blur and Save); returns { value, problem } and shows or hides the note. */

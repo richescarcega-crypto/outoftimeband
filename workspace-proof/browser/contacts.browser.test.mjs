@@ -233,6 +233,13 @@ async function ct3(page, dp, shotPrefix) {
   await page.click('#contact-save-btn');
   assert.match(await sheet(page).locator('.ct-err').innerText(), /That doesn't look like an email address/);
   // The dictated address, as his voice keyboard wrote it, cleaned when he leaves the box.
+  // Dec 10: his second try, "Mike the sound guy. engineer@gmail.com", sat with spaces while the box was still focused.
+  // Now it's tidied as soon as the words land (simulated: the keyboard inserting the dictated text in one go).
+  await em.fill('');
+  await em.click();
+  await page.keyboard.insertText('Mike the sound guy. engineer@gmail.com');
+  await page.waitForFunction(() => document.getElementById('ct-em').value === 'mikethesoundguy.engineer@gmail.com', null, { timeout: 3000 });
+  assert.equal(await em.evaluate((e) => e === document.activeElement), true, 'tidied while the box is still focused');
   await em.fill('Marcus Dot aurelius@gmail.com');
   await page.locator('#ct-note').click();
   assert.equal(await em.inputValue(), 'marcus.aurelius@gmail.com');
