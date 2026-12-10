@@ -67,7 +67,7 @@ const ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, 
 const plus = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 const monthsFrom = (d) => { const n = new Date(); return (d.getFullYear() - n.getFullYear()) * 12 + d.getMonth() - n.getMonth(); };
 const dayShort = (d) => d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-const dayCaps = (d) => d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }).toUpperCase();
+const dayCaps = (d) => d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });   // normal capitals since Dec 10 (name kept)
 const LONG = 'The Extremely Long Harbor Lights Supper Club New Year’s Warm-Up Night';
 async function openDay(page, d) {
   await J.openTab(page, 'cal', '#sc-cal .dc');
@@ -211,10 +211,13 @@ test('SH1 Calendar ⋮ and the open-proposals circle (one open → its status); 
   await page.click('#oot-schedshare .ss-chat');
   await waitForToast(page, (t) => t.text === 'Schedule sent to Fictional Fridays chat');
   await J.openBandChat(dp);
-  await dp.waitForFunction(() => /band schedule/.test(document.getElementById('cmsgs').innerText), null, { timeout: 15000 });
-  const chatMsg = await dp.evaluate(() => { const b = Array.from(document.querySelectorAll('#cmsgs div')).filter((d) => /band schedule/.test(d.textContent) && d.children.length <= 12).pop(); const t = b.innerText; return { text: t, links: Array.from(b.querySelectorAll('a.chat-link')).map((a) => a.href) }; });
-  const want = [dayCaps(D), 'Gig: ' + LONG, 'Load-in 5:30 PM · Sound check 6:45 PM · Show 7:30 PM', 'Harbor Lights Supper Club, 200 Pier Road, Port Fiction', dayCaps(R), 'Rehearsal: Run-through', '7:00–9:00 PM', 'Garage', 'CANCELED — Gig: Late Set'];
+  await dp.waitForFunction(() => /Schedule · /.test(document.getElementById('cmsgs').innerText), null, { timeout: 15000 });
+  const chatMsg = await dp.evaluate(() => { const b = Array.from(document.querySelectorAll('#cmsgs div')).filter((d) => /Schedule · /.test(d.textContent) && d.children.length <= 12).pop(); const t = b.innerText; return { text: t, links: Array.from(b.querySelectorAll('a.chat-link')).map((a) => a.href) }; });
+  const want = [dayCaps(D), 'Gig: ' + LONG, 'Load-in 5:30 PM · Sound check 6:45 PM · Show 7:30 PM', 'Harbor Lights Supper Club, 200 Pier Road, Port Fiction', dayCaps(R), 'Rehearsal: Run-through', '7:00–9:00 PM', 'Garage', 'Canceled — Gig: Late Set'];
   for (const w of want) assert.ok(chatMsg.text.includes(w), 'chat has "' + w + '"');
+  // Dec 10: chat reads cleanly on a phone: no band title, no ALL-CAPS day, no footer.
+  assert.ok(!/band schedule|Sent from Out of Time/.test(chatMsg.text), 'no title or footer in chat: ' + chatMsg.text.slice(0, 80));
+  assert.ok(!/\b(MON|TUE|WED|THU|FRI|SAT|SUN), /.test(chatMsg.text), 'days in normal capitals');
   assert.ok(!/Dentist|Busy|Only me/.test(chatMsg.text), 'no private time in chat');
   assert.ok(chatMsg.links.some((h) => h.startsWith('https://maps.google.com/?q=Harbor+Lights+Supper+Club,+200+Pier+Road')), 'the map link is a tappable link: ' + chatMsg.links);
   await shot(dp, 'sh1-f-dana-band-chat');
@@ -224,7 +227,7 @@ test('SH1 Calendar ⋮ and the open-proposals circle (one open → its status); 
   await page.locator('#oot-schedshare .ss-m', { hasText: 'Dana' }).click();
   await waitForToast(page, (t) => t.text === 'Schedule sent to Dana');
   await J.openDm(dp, 'Rich');
-  await dp.waitForFunction(() => /band schedule/.test(document.getElementById('cmsgs').innerText), null, { timeout: 15000 });
+  await dp.waitForFunction(() => /Schedule · /.test(document.getElementById('cmsgs').innerText), null, { timeout: 15000 });
   await shot(dp, 'sh1-g-dana-direct-message');
   // c) Email → the phone's share sheet gets the full format (the one that worked on the Galaxy).
   await shareSchedule(page);

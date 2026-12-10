@@ -38204,19 +38204,23 @@ function _ootSchedTextCompact(items, label){
   return lines.join('\n');
 }
 /** The message a bandmate receives (chat, email): readable dates, one event per block, map links. */
-function _ootSchedText(items, label){
-  var lines = [_ootBandName() + ' — band schedule', label + ' · ' + _ootSchedRange(items) + ' · ' + items.length + ' event' + (items.length === 1 ? '' : 's'), ''];
+// Dec 10 (Rich's Galaxy): in band chat the title line, the ALL-CAPS days and the indents wrapped badly. Chat (opts.chat)
+// starts with "Schedule · range · N events" and has no title or footer; email keeps the title and footer. Both: days
+// in normal capitals, no indents (a wrapped indented line lost its indent anyway).
+function _ootSchedText(items, label, opts){
+  var chat = !!(opts && opts.chat), n = items.length + ' event' + (items.length === 1 ? '' : 's');
+  var lines = chat ? ['Schedule · ' + _ootSchedRange(items) + ' · ' + n, ''] : [_ootBandName() + ' — band schedule', label + ' · ' + _ootSchedRange(items) + ' · ' + n, ''];
   var last = '';
   items.forEach(function(i){
     var p = i.date.split('-'), day = new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-    if(day !== last){ if(last) lines.push(''); lines.push(day.toUpperCase()); last = day; }
+    if(day !== last){ if(last) lines.push(''); lines.push(day); last = day; }
     var kn = OOT_EVT.name(i.kind);
-    lines.push((i.canceled ? 'CANCELED — ' : '') + (String(i.title || '').toLowerCase().indexOf(kn.toLowerCase()) >= 0 ? i.title : kn + ': ' + i.title));
-    if(i.times) lines.push('  ' + i.times);
+    lines.push((i.canceled ? 'Canceled — ' : '') + (String(i.title || '').toLowerCase().indexOf(kn.toLowerCase()) >= 0 ? i.title : kn + ': ' + i.title));
+    if(i.times) lines.push(i.times);
     var where = [i.place, i.address].filter(Boolean).join(', ');
-    if(where){ lines.push('  ' + where); if(i.kind === 'gig' && !i.canceled) lines.push('  Map: https://maps.google.com/?q=' + encodeURIComponent(where).replace(/%20/g, '+').replace(/%2C/g, ',')); }
+    if(where){ lines.push(where); if(i.kind === 'gig' && !i.canceled) lines.push('Map: https://maps.google.com/?q=' + encodeURIComponent(where).replace(/%20/g, '+').replace(/%2C/g, ',')); }
   });
-  lines.push('', 'Sent from Out of Time: ' + location.origin + location.pathname);
+  if(!chat) lines.push('', 'Sent from Out of Time: ' + location.origin + location.pathname);
   return lines.join('\n');
 }
 /** Share preview. only = one event (Share rehearsal from Rehearsal Details); otherwise the band schedule. */
@@ -38262,10 +38266,10 @@ function _ootOpenSchedShare(only){
     ov.querySelectorAll('.ss-scope button').forEach(function(b){ b.onclick = function(){ st.scope = b.getAttribute('data-v'); draw(); }; });
     var none = !items.length;
     ov.querySelectorAll('.ss-dest button').forEach(function(b){ b.disabled = none; });
-    var text = _ootSchedText(items, label);
+    var text = _ootSchedText(items, label), chatText = _ootSchedText(items, label, { chat: true });
     var now = new Date(), stamp = { time: now.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}), day: now.toLocaleDateString([], {weekday:'short', month:'short', day:'numeric'}) };
     q('.ss-chat').onclick = function(){
-      _ootAfterWrite(saveMsg(Object.assign({ who: ME, to: 'band', txt: text, shareType: 'schedule', _dest: _ootBandIdNow() }, stamp)), function(){ toast((only ? 'Rehearsal' : 'Schedule') + ' sent to ' + _ootBandName() + ' chat', {tone:'success'}); });
+      _ootAfterWrite(saveMsg(Object.assign({ who: ME, to: 'band', txt: chatText, shareType: 'schedule', _dest: _ootBandIdNow() }, stamp)), function(){ toast((only ? 'Rehearsal' : 'Schedule') + ' sent to ' + _ootBandName() + ' chat', {tone:'success'}); });
       ov.remove();
     };
     q('.ss-member').onclick = function(){
@@ -38274,7 +38278,7 @@ function _ootOpenSchedShare(only){
       box.innerHTML = others.length ? others.map(function(m){ return '<button type="button" class="onb-secondary ss-m" data-id="' + _ootE(m.id) + '">' + _ootE(m.name) + '</button>'; }).join('') : '<div class="onb-muted">No bandmates yet.</div>';
       box.querySelectorAll('.ss-m').forEach(function(mb){ mb.onclick = function(){
         var id = mb.getAttribute('data-id'), nm = mb.textContent;
-        _ootAfterWrite(saveMsg(Object.assign({ who: ME, to: id, txt: text, shareType: 'schedule', _dest: _ootBandIdNow() }, stamp)), function(){ toast((only ? 'Rehearsal' : 'Schedule') + ' sent to ' + nm, {tone:'success'}); });
+        _ootAfterWrite(saveMsg(Object.assign({ who: ME, to: id, txt: chatText, shareType: 'schedule', _dest: _ootBandIdNow() }, stamp)), function(){ toast((only ? 'Rehearsal' : 'Schedule') + ' sent to ' + nm, {tone:'success'}); });
         ov.remove();
       }; });
     };
