@@ -282,8 +282,6 @@
       var s = document.createElement('span'); s.className = 'cnx-ico'; s.setAttribute('aria-hidden', 'true'); s.innerHTML = icon(p[1], 13);
       b.insertBefore(s, b.firstChild);
     });
-    var key = document.getElementById('calendar-hero-menu-btn');
-    if (key && !key.querySelector('.cnx-key')) { var k = document.createElement('span'); k.className = 'cnx-key'; k.textContent = 'Key'; key.appendChild(k); }
   };
 
   // ── Styles ───────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -336,13 +334,10 @@
     X5 + ' body.light.oot-band-mode #sc-cal #calendar-hero :is(#cal-next-gig-widget,#cal-next-rehearsal).cal-next-compact .cal-next-gig-venue{color:#14336e !important}',
     X5 + ' body.light.oot-band-mode #sc-cal #calendar-hero #cal-next-gig-widget.cal-next-compact .cal-next-gig-time{color:#6b4c00 !important}',
     X5 + ' body.light.oot-band-mode #sc-cal #calendar-hero #cal-next-rehearsal.cal-next-compact .cal-next-gig-time{color:#14468f !important}',
-    // The calendar key: a labelled chip instead of the lone key drawing.
-    X5 + ' body.oot-band-mode #sc-cal #calendar-hero-menu-btn .calendar-key-img{display:none !important}',
-    X5 + ' body.oot-band-mode #sc-cal #calendar-hero-menu-btn{align-items:center !important;justify-content:flex-end !important}',
-    X5 + ' body.oot-band-mode #sc-cal #calendar-hero-menu-btn .cnx-key{display:inline-block;padding:2px 8px;border-radius:6px;border:1px solid rgba(245,197,24,.7);background:linear-gradient(180deg,#0f3a8f,#0a2766);color:#ffd84a;font:700 11px/14px "Exo 2",sans-serif;letter-spacing:.04em}',
-    X5 + ' body.light.oot-band-mode #sc-cal #calendar-hero-menu-btn .cnx-key{background:#fff;border-color:#c99700;color:#6b4c00}',
-    '#calendar-hero-menu-btn .cnx-key{display:none}',
-    X5 + ' body.oot-band-mode #sc-cal #calendar-hero-menu-btn .cnx-key{display:inline-block}'
+    // The calendar key (Rich, Dec 10): the key drawing, no word chip, on the left under the logo so the right keeps only the two pills.
+    X5 + ' body.oot-band-mode #sc-cal #calendar-hero .oot-hero-actions{left:12px !important;right:auto !important}',
+    X5 + ' body.oot-band-mode #sc-cal #calendar-hero-menu-btn{justify-content:center !important;align-items:center !important}',
+    X5 + ' body.oot-band-mode #sc-cal #calendar-hero-menu-btn .calendar-key-img{display:block !important;width:24px !important;height:24px !important}'
   ].join('\n');
   function install() {
     if (document.getElementById('oot-event-cancel-css')) return;

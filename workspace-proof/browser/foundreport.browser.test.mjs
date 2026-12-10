@@ -193,7 +193,7 @@ test('FR1 the Found online report: a card per field, Length, BPM and Lyrics firs
   if (!OLD) {
     assert.deepEqual(await order(rp, '#si-lkone'), ['dur:diff', 'bpm:new', 'lyrics:set', 'title:set', 'artist:set'], 'Length, BPM and Lyrics first; every searched field has a card');
     assert.equal(flat(await rp.innerText('#si-lkone .lk-head')), 'Found online Tick what to add, then save');
-    assert.equal(await cardText(rp, '#si-lkone', 'dur'), 'Length ≠ Different YOURS 3:00 FOUND 2:57 from MusicBrainz, for the recording · yours is kept Replace with 2:57 ▶ Video runs 3:15 on YouTube · not used as the setlist length (videos can add intros)');
+    assert.equal(await cardText(rp, '#si-lkone', 'dur'), 'Length ≠ Different Yours 3:00 Found 2:57 from MusicBrainz, for the recording · yours is kept Replace with 2:57 ▶ Video runs 3:15 on YouTube · not used as the setlist length (videos can add intros)');
     assert.equal(await cardText(rp, '#si-lkone', 'bpm'), 'BPM + Found 141 from Deezer · the record\'s tempo; your band\'s own wins Add it');
     assert.equal(await rp.getAttribute('#si-lkone .lk-row[data-f="bpm"] .lk-src', 'href'), 'https://www.deezer.com/track/64844357', 'the source opens the track on Deezer');
     assert.equal(await cardText(rp, '#si-lkone', 'lyrics'), 'Lyrics = Already set lyrics.example.test ↗ already linked, so not looked up again');
@@ -244,7 +244,7 @@ test('FR1 the Found online report: a card per field, Length, BPM and Lyrics firs
   if (!OLD) {
     assert.ok(asked.mb.some((q) => q.includes('recording:"since u been gone"')) && asked.bpm.includes('Since U Been Gone'), 'searched without the video\'s words');
     assert.deepEqual(await order(rp, '#si-lkone'), ['dur:new', 'bpm:new', 'lyrics:new', 'title:diff', 'artist:set']);
-    assert.equal(await cardText(rp, '#si-lkone', 'title'), 'Title ≠ Different YOURS Since U Been Gone ( 4K | 60 Fps ) FOUND Since U Been Gone from MusicBrainz · yours has a video\'s extra words Fix it: Since U Been Gone');
+    assert.equal(await cardText(rp, '#si-lkone', 'title'), 'Title ≠ Different Yours Since U Been Gone ( 4K | 60 Fps ) Found Since U Been Gone from MusicBrainz · yours has a video\'s extra words Fix it: Since U Been Gone');
     assert.equal(await rp.locator('#si-lkone [data-f="title"] input').isChecked(), false, 'offered, never changed by itself');
     assert.equal(flat(await rp.innerText('#si-lkone .lk-fill')), 'Save 3 details to the song');
     await rp.locator('#si-lkone [data-f="title"] input').check();

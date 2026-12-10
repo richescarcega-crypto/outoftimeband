@@ -92,13 +92,15 @@ test('CX1 the leader cancels the next gig from Home\'s pill and the next rehears
   await J.addRehearsal(lp, { months: R.months, day: R.day, title: 'Rehearsal', loc: 'Dana\'s garage', start: '7:00 PM', end: '9:00 PM' });
   const B = await bandId(BAND);
 
-  // ── Calendar header: Gold Leaf badges with the shared event-type icons, and the key as a labelled chip ──
+  // ── Calendar header: Gold Leaf badges with the shared event-type icons, and the key drawing on the left, under the logo (Rich, Dec 10) ──
   await J.openTab(lp, 'cal', '#sc-cal .dc');
   await lp.waitForSelector('#cal-next-gig-widget:visible');
   assert.equal(await lp.locator('#cal-next-gig-widget .cnx-ico svg[data-evt="gig"]').count(), 1, 'the ticket for Next gig');
   assert.equal(await lp.locator('#cal-next-rehearsal .cnx-ico svg[data-evt="rehearsal"]').count(), 1, 'the microphone for Next rehearsal');
-  assert.equal(flat(await lp.innerText('#calendar-hero-menu-btn')), 'Key');
-  assert.ok(!(await lp.isVisible('#calendar-hero-menu-btn .calendar-key-img')), 'no lone key drawing');
+  assert.equal(flat(await lp.innerText('#calendar-hero-menu-btn')), '', 'no word chip on the key');
+  assert.ok(await lp.isVisible('#calendar-hero-menu-btn .calendar-key-img'), 'the key drawing shows');
+  const keySide = await lp.evaluate(() => { const h = document.getElementById('calendar-hero').getBoundingClientRect(), k = document.getElementById('calendar-hero-menu-btn').getBoundingClientRect(); return (k.left + k.width / 2) - (h.left + h.width / 2); });
+  assert.ok(keySide < 0, 'the key sits on the left half of the header');
   const badge = await lp.evaluate(() => { const cs = getComputedStyle(document.getElementById('cal-next-gig-widget')); return { border: cs.borderTopColor, before: getComputedStyle(document.getElementById('cal-next-gig-widget'), '::before').display }; });
   assert.deepEqual(badge, { border: 'rgb(245, 197, 24)', before: 'none' }, 'gold edge, no old pastel microphone');
   await shot(lp, 'cx1-calendar-header-dark');
