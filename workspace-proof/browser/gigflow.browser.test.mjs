@@ -199,8 +199,8 @@ test('GF1 Saturday → Sunday: book, setlist, flyer; the venue moves the show an
   assert.match(sv, /Harbor Night/); assert.match(sv, /TONIGHT/);
   assert.match(sv, /Load-in 5:00 PM Sound check 6:45 PM Show 7:30 PM/, 'the show view in playing order');
   assert.match(sv, /Harbor Lights Supper Club 200 Pier Road, Port Fiction/);
-  assert.ok(sv.includes('SETLIST Harbor Night · ' + sunP), 'one date everywhere: the setlist follows the gig to Sunday: ' + sv);
-  assert.ok(!sv.includes('SETLIST Harbor Night · ' + satP), 'no Saturday left in the show view');
+  assert.ok(sv.includes('Setlist Harbor Night · ' + sunP), 'one date everywhere: the setlist follows the gig to Sunday: ' + sv);
+  assert.ok(!sv.includes('Setlist Harbor Night · ' + satP), 'no Saturday left in the show view');
   await shot(dana.page, 'gf1-dana-open-show');
   // Rich on show night: ✎ Edit gig in the show view opens above it; × returns to the show.
   await J.homeShows(page, 'Fictional Fridays').catch(() => {});

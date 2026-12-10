@@ -136,7 +136,7 @@ test('TUT-D It\'s gig day: Sam opens Tonight from Home and finds the times, the 
   R.say(sam, 'set');
   const sv2 = flat(await sp.innerText('#oot-show'));
   assert.match(sv2, /For this show Use the side door on Pier Road/);
-  assert.match(sv2, /SETLIST Pier Street Set Published rev 1 .*1\. Harbor Lights G 2\. Midnight Ferry E 3\. Last Call D/);
+  assert.match(sv2, /Setlist Pier Street Set Published rev 1 .*1\. Harbor Lights G 2\. Midnight Ferry E 3\. Last Call D/);
   await R.show(sam, sp.locator('#oot-show .sv-songs'), 0.98);
   await R.settle();
   R.seg.end(g, sam);
