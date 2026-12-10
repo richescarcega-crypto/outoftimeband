@@ -17,6 +17,9 @@
   'use strict';
 
   var RELEASES = [
+    { date: 'unreleased', notes: [
+      'Anyone with an account can start a band now: tap Create my band, no approval needed. Each account can start up to 3 bands.'
+    ] },
     { date: '2026-12-10-2', notes: [
       'Inviting someone? The invite sheet has Text it next to Copy link: it opens your messages with the invitation and link ready to send.',
       'Schedules, the song library and pay logs shared to band chat read cleanly on a phone, like setlists: no all-caps title or long lines.',

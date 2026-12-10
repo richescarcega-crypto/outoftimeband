@@ -10,8 +10,7 @@
 //  - TOOL: the band's copy (export + migrate-r968.mjs) runs as a command, as Rich would run it on his PC.
 //  - PROBES (read-only, never actions): page.evaluate reads which build is loaded and which collections the
 //    page touched; rules probes read Firestore as a given account to prove what it can't see.
-//  - CONSOLE STAND-IN: Rich, and later Nova, are approved to start bands (bandStarters/<uid>, as Rich adds it in the Firebase
-//    console). The rules run with the real private-rollout gate: nobody else can start a band.
+//  - The rules run as written for starting a band: any signed-in account, up to 3 bands each, no approval.
 //  - The deploy setting that turns accounts on is written into the served page (as the staging build does).
 // Nothing here touches production; demo-* emulator projects only.
 import { test, before, after } from 'node:test';
@@ -22,7 +21,7 @@ import path from 'node:path';
 import { spawn, execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
-import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs, approveBandStarter, uidForEmail } from './emulator-helpers.mjs';
+import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, startWatchedPage, pageErrors } from './app-page.mjs';
 import { journeys, editFromCard } from './journeys.mjs';
 import { openDb } from '../migration/store.mjs';
@@ -54,7 +53,7 @@ before(async () => {
   fs.mkdirSync(OUT, { recursive: true });
   testEnv = await initTestEnv();
   // Production today: the band's rules plus r968's open collections, in ONE project (the upgrade keeps it).
-  await loadRules(composeBrowserRules({ bandStartGate: true })); await testEnv.clearFirestore(); await clearAuthUsers();
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   server = await startTestAppServer({ projectId: PROJECT_ID, firestorePort: FIRESTORE.port, authPort: AUTH.port, basePath: BASE, sourceHtml: R968.html, cacheControl: R968.cacheControl });
   server.useBuild(R968);
   browser = await chromium.launch();
@@ -213,7 +212,6 @@ test('UPG2 the switch at the same address: an open r968 phone gets the upgrade; 
   await rich.waitForFunction(() => document.getElementById('oot-onboard').getAttribute('data-onb') === 'create-account');
   await createAccount(rich, 'Rich Escarcega', 'rich@example.test');
   await rich.waitForFunction(() => document.getElementById('oot-onboard').getAttribute('data-onb') === 'await-invite', null, { timeout: 15000 });
-  await approveBandStarter(testEnv, await uidForEmail('rich@example.test', PW));   // CONSOLE STAND-IN: Rich approves himself
   await rich.click('#oot-onboard .onb-new-band');
   await rich.waitForFunction(() => document.getElementById('oot-onboard').getAttribute('data-onb') === 'create-band');
   await rich.fill('#oot-onboard .onb-band-name', 'Out of Time');
@@ -391,32 +389,45 @@ test('UPG5 a week late: Ed gets his own link, says "that\'s me", Rich confirms, 
   assert.ok(!roster.some(([id]) => id === 'r968-4'), 'his stand-in is gone');
 });
 
-test('UPG6 a brand-new outside band at the same address: refused until approved ("by invitation for now"), then its own band, nothing of Out of Time', async () => {
+test('UPG6 a brand-new outside band at the same address: starts its band with no approval, up to 3 bands, and sees nothing of Out of Time', async () => {
   const nova = await phone('nova');
   await nova.page.goto(APP());
   await nova.page.waitForFunction(() => document.getElementById('oot-onboard') && document.getElementById('oot-onboard').getAttribute('data-onb') === 'welcome', null, { timeout: 15000 });
   await nova.page.click('#oot-onboard .onb-go-create');
   await createAccount(nova.page, 'Nova Park', 'nova@example.test');
   await nova.page.waitForFunction(() => document.getElementById('oot-onboard').getAttribute('data-onb') === 'create-band', null, { timeout: 15000 });
-  // The private rollout: Nova isn't approved yet, so no band is made and the screen says why.
+  // Nobody approves anything: Nova's first tap on Create my band makes her band.
   const bandsBefore = Object.keys(await listDocs(testEnv, 'bands')).length;
   await nova.page.fill('#oot-onboard .onb-band-name', 'The Night Owls');
   await nova.page.click('#oot-onboard .onb-create-band');
-  await nova.page.waitForFunction(() => document.getElementById('oot-onboard').getAttribute('data-onb') === 'start-closed', null, { timeout: 15000 });
-  const closed = await nova.page.innerText('#oot-onboard');
-  assert.match(closed, /Starting a band is by invitation for now/);
-  assert.match(closed, /Open the invitation link your bandleader sent you/);
-  assert.match(closed, /No band was created/);
-  assert.equal(Object.keys(await listDocs(testEnv, 'bands')).length, bandsBefore, 'no band was made');
-  await shot(nova.page, 'after-6-start-closed');
-  assert.ok(!(await body(nova.page)).includes(FAMILIAR.title), 'nothing of Out of Time');
-  // Rich approves Nova's account (console), and the same tap now works.
-  await approveBandStarter(testEnv, await uidForEmail('nova@example.test', PW));   // CONSOLE STAND-IN
-  await nova.page.click('#oot-onboard .onb-retry-create');
-  await nova.page.waitForFunction(() => document.getElementById('oot-onboard').getAttribute('data-onb') === 'create-band');
-  await nova.page.fill('#oot-onboard .onb-band-name', 'The Night Owls');
-  await nova.page.click('#oot-onboard .onb-create-band');
   await J.homeShows(nova.page, 'The Night Owls');
+  assert.equal(Object.keys(await listDocs(testEnv, 'bands')).length, bandsBefore + 1, 'one band was made');
+  // Two more bands from Home ⋮ → Create another band; a fourth gets the plain cap message and nothing is made.
+  const another = async () => {
+    await J.openTab(nova.page, 'home', '#home-menu-btn');
+    await nova.page.click('#home-menu-btn');
+    await nova.page.locator('button:visible', { hasText: 'Create another band' }).click();
+    await J.waitOnb(nova.page, 'create-band');
+  };
+  for (const name of ['Owl Hours Duo', 'Owl Hours Trio']) {
+    await another();
+    await nova.page.fill('#oot-onboard .onb-band-name', name);
+    await nova.page.click('#oot-onboard .onb-create-band');
+    await J.homeShows(nova.page, name);
+  }
+  await another();
+  await nova.page.fill('#oot-onboard .onb-band-name', 'One Too Many');
+  await nova.page.click('#oot-onboard .onb-create-band');
+  await J.waitOnb(nova.page, 'band-cap');
+  const cap = await nova.page.innerText('#oot-onboard');
+  assert.match(cap, /You've started 3 bands/);
+  assert.match(cap, /Each account can start up to 3 bands for now/);
+  assert.doesNotMatch(cap, /invitation for now|private rollout|approve/i);
+  assert.equal(Object.keys(await listDocs(testEnv, 'bands')).length, bandsBefore + 3, 'no fourth band');
+  await shot(nova.page, 'after-6-band-cap');
+  await nova.page.click('#oot-onboard .onb-back');
+  await J.switchBand(nova.page, 'The Night Owls');
+  assert.ok(!(await body(nova.page)).includes(FAMILIAR.title), 'nothing of Out of Time');
   for (const tab of [['cal', '#sc-cal .dc'], ['chat', '#chat-threads .chat-band-row'], ['band', '#band-roster-menu-btn']]) {
     await J.openTab(nova.page, tab[0], tab[1]); await nova.page.waitForTimeout(800);
     const t = await body(nova.page);

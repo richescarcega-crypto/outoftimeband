@@ -30224,7 +30224,7 @@ function _ootOnbAwaitInvite(){
 function _ootOnbCreate(){
   var u = OOT_ONB.user;
   var card = _ootOnbScreen('create-band', 'Create my band',
-    // CREATE-KEEP: after "Starting a band is by invitation for now" → approval → Back, the name typed is still here.
+    // CREATE-KEEP: after an error, or Back from another screen, the name typed is still here.
     '<label class="onb-label">Band name<input class="onb-input onb-band-name" maxlength="60" placeholder="e.g. The Night Owls" value="' + _ootOnbEsc(OOT_ONB.draftBandName || '') + '"></label>' +
     '<label class="onb-label">Your name in the band<input class="onb-input onb-my-name" maxlength="60" value="' + _ootOnbEsc(u.displayName || '') + '"></label>' +
     '<div class="onb-error" style="display:none"></div>' +
@@ -30244,24 +30244,22 @@ function _ootOnbCreate(){
         return window.OOT_BAND_SETUP.getMembership(db, res.bandId, u.uid).then(function(m){ _ootOnbEnterBand(res.bandId, m, res.name, { created: true }); });
       }, function(err){
         btn.disabled = false;
-        // The private rollout: only approved accounts start bands (rules: mayStartBand). Explain instead of "not allowed".
-        if((err && (err.code || (err.cause && err.cause.code))) === 'permission-denied') return _ootOnbStartClosed();
+        // Each account starts up to 3 bands (rules: mayStartBand); say so plainly. Anything else: the usual error.
+        if(err && err.code === 'band-cap') return _ootOnbBandCap();
         _ootOnbErr(card, _ootOnbSetupErrText(err));
       });
   };
 }
-/** An account that isn't approved to start a band (private rollout): join by invitation instead. Nothing was created. */
-function _ootOnbStartClosed(){
+/** The account has started its 3 bands (js/oot-band-setup.js 'band-cap'). Nothing was created. */
+function _ootOnbBandCap(){
   var u = OOT_ONB.user;
-  var card = _ootOnbScreen('start-closed', 'Starting a band is by invitation for now',
-    '<p class="onb-muted">Out of Time is in a private rollout, so only approved accounts can start a new band. No band was created.</p>' +
-    '<p class="onb-muted"><b>Joining your band?</b> Open the invitation link your bandleader sent you (text or email) on this phone. Your account is ready.</p>' +
-    _ootOnbHelp('Should you be able to start a band?', 'Ask the person who invited you to the app to approve your account (' + _ootOnbEsc(u.email || '') + '). Then tap <b>Create my band</b> again.') +
-    '<button class="onb-secondary onb-retry-create" type="button">Back to Create my band</button>' +
-    (OOT_ONB.appStarted ? '<button class="onb-link onb-back" type="button">Back to my band</button>' : '<button class="onb-link onb-signout" type="button">Sign out (' + _ootOnbEsc(u.email || '') + ')</button>'));
+  var card = _ootOnbScreen('band-cap', 'You\'ve started 3 bands',
+    // "Send feedback" is only in the ⋮ menus of beta bands (_ootFbOn), so only point there when it exists.
+    '<p class="onb-muted">Each account can start up to 3 bands for now.' + (_ootFbOnNow() ? ' Need another? Send feedback from the ⋮ menu.' : '') + ' No band was created.</p>' +
+    (OOT_ONB.appStarted ? '<button class="onb-link onb-back" type="button">Back to my band</button>' : '<button class="onb-secondary onb-back-create" type="button">Back</button><button class="onb-link onb-signout" type="button">Sign out (' + _ootOnbEsc(u.email || '') + ')</button>'));
   if(card.querySelector('.onb-signout')) card.querySelector('.onb-signout').onclick = _ootAccountSignOut;
   if(card.querySelector('.onb-back')) card.querySelector('.onb-back').onclick = _ootOnbHide;
-  card.querySelector('.onb-retry-create').onclick = _ootOnbCreate;
+  if(card.querySelector('.onb-back-create')) card.querySelector('.onb-back-create').onclick = _ootOnbRoute;
 }
 function _ootOnbChooser(){
   var last = '';

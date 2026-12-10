@@ -1368,6 +1368,7 @@ Containment is done (LIVE-1), the flyers check passed (FLY-R2), and the single-r
 **Outside beta only (don't hold Out of Time's switch):** staging deploy and Galaxy gate test (BETA-G3, BETA-G5), closing open sign-ups on staging (BETA-G4), the two-band feedback loop test, lock-screen alerts for beta bands (PUSH-1), and the saved-conversation history cleanup (LIVE-2: a privacy item that waits for Rich's approval, independent of either switch).
 
 ## 36. Security pass for the private rollout (2026-12-05)
+*Changed Dec 10 (BAND-START-OPEN):* the approval gate is replaced by a 3-band cap per account; any signed-in account starts a band. Work branch only; the rules change waits for Rich's approval.
 Only approved accounts start a band (SEC-1): built, tested and on the work branch; the live rules change waits for Rich's approval and his PC. Invitations, joining and "Are you …?" are unchanged. History holds no private keys (SEC-2). Still open: confirming the migration service accounts are gone (SEC-3), optional restriction of the web key (SEC-4), and the history cleanup (LIVE-2, BETA-G2; Rich's approval). Staging gets the same rule on its next deploy (BETA-G4). Notification security (PUSH-1/2) is another session's.
 
 

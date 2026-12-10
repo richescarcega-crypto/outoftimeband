@@ -1051,15 +1051,8 @@ describe('R14 create a band, invite and join through the rules', () => {
   const as = (uid) => testEnv.authenticatedContext(uid).firestore();
   async function read(path) { let out; await testEnv.withSecurityRulesDisabled(async (ctx) => { const d = await ctx.firestore().doc(path).get(); out = d.exists ? d.data() : null; }); return out; }
 
-  // Rich and Mary are approved to start bands (a bandStarters document, as Rich adds in the Firebase console). R24
-  // covers accounts that aren't.
-  beforeEach(async () => {
-    await testEnv.withSecurityRulesDisabled(async (ctx) => {
-      for (const uid of [RICH, MARY]) await ctx.firestore().doc('bandStarters/' + uid).set({ note: 'approved in the console' });
-    });
-  });
-
-  test('R14.1 an approved account creates a band and becomes its owner; nobody can fake ownership', async () => {
+  // No approval step: any signed-in account starts a band (R24 covers the 3-band cap).
+  test('R14.1 an account creates a band and becomes its owner; nobody can fake ownership', async () => {
     const { bandId } = await SETUP.createBand(as(RICH), { uid: RICH, bandName: 'Out of Time', displayName: 'Rich' });
     assert.match(bandId, /^out-of-time-[a-z0-9]{4}$/);
     assert.deepEqual((await read(`bands/${bandId}/memberships/${RICH}`)).role, 'owner');
@@ -1795,38 +1788,95 @@ describe('R23 the private-beta gate: each musician joins for themselves; revoke 
   });
 });
 
-// ── 24. The private rollout: only approved accounts start bands; a stranger reads and changes nothing ──
-describe('R24 starting a band needs approval; an account that wasn\'t invited sees and changes nothing of a band', () => {
+// ── 24. Starting a band: any signed-in account, no approval, up to 3 bands; a stranger reads and changes nothing ──
+describe('R24 any account starts a band (up to 3, counted so it can\'t be dodged); an account that wasn\'t invited sees and changes nothing of a band', () => {
   const SETUP = require('../../js/oot-band-setup.js');
   const LEAD = 'uid-lead', NEW = 'uid-new-signup', ED = 'uid-ed';
   const as = (uid) => testEnv.authenticatedContext(uid).firestore();
   async function count(coll) { let n; await testEnv.withSecurityRulesDisabled(async (ctx) => { n = (await ctx.firestore().collection(coll).get()).size; }); return n; }
-  async function approve(uid) { await testEnv.withSecurityRulesDisabled(async (ctx) => { await ctx.firestore().doc('bandStarters/' + uid).set({ note: 'approved in the console' }); }); }
+  async function read(p) { let out; await testEnv.withSecurityRulesDisabled(async (ctx) => { const d = await ctx.firestore().doc(p).get(); out = d.exists ? d.data() : null; }); return out; }
+  // CONSOLE STAND-IN: Rich adds bandStarters/<uid> in the Firebase console to lift an account's cap.
+  async function liftCap(uid) { await testEnv.withSecurityRulesDisabled(async (ctx) => { await ctx.firestore().doc('bandStarters/' + uid).set({ note: 'cap lifted in the console' }); }); }
   const bandDoc = (id, uid) => ({ bandId: id, name: 'Sneaky Band', ownerUid: uid, createdAt: 1, createdBy: uid });
+  const ownerM = (uid) => ({ uid, memberId: uid, role: 'owner', status: 'active', displayName: 'New', joinedAt: 1 });
+  // The app's batch by hand: band + owner membership + (optionally) a counter of the caller's choosing.
+  function handBatch(uid, id, counter) {
+    const d = as(uid), b = d.batch();
+    b.set(d.doc('bands/' + id), bandDoc(id, uid));
+    b.set(d.doc('bands/' + id + '/memberships/' + uid), ownerM(uid));
+    if (counter) b.set(d.doc('bandStarts/' + (counter.uid || uid)), { n: counter.n, last: counter.last || id, at: 1 });
+    return b.commit();
+  }
 
-  test('R24.1 a new account that isn\'t approved can\'t start a band, by the app or directly, and can\'t approve itself', async () => {
+  test('R24.1 a brand-new account starts a band with no approval; a fourth is refused, by the app and by hand', async () => {
     const before = await count('bands');
-    await assert.rejects(SETUP.createBand(as(NEW), { uid: NEW, bandName: 'Sneaky Band', displayName: 'New' }), (e) => e.code === 'permission-denied');
-    // The same batch by hand, and the band record alone.
-    const nd = as(NEW), b = nd.batch();
-    b.set(nd.doc('bands/sneaky-1'), bandDoc('sneaky-1', NEW));
-    b.set(nd.doc('bands/sneaky-1/memberships/' + NEW), { uid: NEW, memberId: NEW, role: 'owner', status: 'active', displayName: 'New', joinedAt: 1 });
-    await assertFails(b.commit());
-    await assertFails(as(NEW).doc('bands/sneaky-2').set(bandDoc('sneaky-2', NEW)));
-    assert.equal(await count('bands'), before, 'no band was created');
-    // The approved list: an account reads only its own entry and writes none (not even its own).
+    const made = await SETUP.createBand(as(NEW), { uid: NEW, bandName: 'First Light', displayName: 'New' });
+    assert.match(made.bandId, /^first-light-/);
+    assert.equal(await count('bands'), before + 1);
+    assert.deepEqual(await read('bandStarts/' + NEW), { n: 1, last: made.bandId, at: (await read('bandStarts/' + NEW)).at });
+    assert.equal((await read(`bands/${made.bandId}/memberships/${NEW}`)).role, 'owner');
+    await SETUP.createBand(as(NEW), { uid: NEW, bandName: 'Second Light', displayName: 'New' });
+    await SETUP.createBand(as(NEW), { uid: NEW, bandName: 'Third Light', displayName: 'New' });
+    assert.equal((await read('bandStarts/' + NEW)).n, 3);
+    assert.equal(await count('bands'), before + 3);
+    // The app refuses a fourth before writing anything ('band-cap'), and the rules refuse it by hand.
+    await assert.rejects(SETUP.createBand(as(NEW), { uid: NEW, bandName: 'Fourth Light', displayName: 'New' }), (e) => e.code === 'band-cap');
+    await assertFails(handBatch(NEW, 'fourth-1', { n: 4 }), 'the next count past the cap');
+    await assertFails(handBatch(NEW, 'fourth-2'), 'no count at all');
+    await assertFails(as(NEW).doc('bands/fourth-3').set(bandDoc('fourth-3', NEW)), 'the band record alone');
+    assert.equal(await count('bands'), before + 3, 'no fourth band');
+    assert.equal((await read('bandStarts/' + NEW)).n, 3);
+  });
+
+  test('R24.1b the count can\'t be skipped, written alone, lowered, reset, spent for someone else or pointed at an existing band', async () => {
+    const before = await count('bands');
+    // A band without moving the count, or with a count that skips or names another band.
+    await assertFails(handBatch(NEW, 'no-count-1'), 'band without its count');
+    await assertFails(handBatch(NEW, 'skip-1', { n: 2 }), 'count skips a number');
+    await assertFails(handBatch(NEW, 'other-1', { n: 1, last: 'some-other-band' }), 'count names another band');
+    await assertFails(handBatch(NEW, 'for-lead-1', { n: 1, uid: LEAD }), 'count written for someone else');
+    // Two bands in one batch on one step of the count.
+    const d = as(NEW), b = d.batch();
+    for (const id of ['twin-a', 'twin-b']) { b.set(d.doc('bands/' + id), bandDoc(id, NEW)); b.set(d.doc('bands/' + id + '/memberships/' + NEW), ownerM(NEW)); }
+    b.set(d.doc('bandStarts/' + NEW), { n: 1, last: 'twin-b', at: 1 });
+    await assertFails(b.commit(), 'two bands on one count');
+    assert.equal(await count('bands'), before, 'nothing was created');
+    // The count alone: not created, raised, lowered, reset, pointed at an existing band, given extra fields, or removed.
+    await assertFails(as(NEW).doc('bandStarts/' + NEW).set({ n: 1, last: 'ghost-band', at: 1 }), 'count without a band');
+    const { bandId } = await SETUP.createBand(as(NEW), { uid: NEW, bandName: 'Real One', displayName: 'New' });
+    await assertFails(as(NEW).doc('bandStarts/' + NEW).set({ n: 2, last: bandId, at: 2 }), 'raised, naming an existing band');
+    await assertFails(as(NEW).doc('bandStarts/' + NEW).set({ n: 0, last: bandId, at: 2 }), 'lowered');
+    await assertFails(as(NEW).doc('bandStarts/' + NEW).update({ n: 0 }), 'reset');
+    await assertFails(as(NEW).doc('bandStarts/' + NEW).delete(), 'deleted');
+    await assertFails(as(LEAD).doc('bandStarts/' + NEW).set({ n: 2, last: bandId, at: 2 }), 'someone else writes it');
+    // Another account's band: the existing band can't be "started" again on a count step.
+    const d2 = as(NEW), b2 = d2.batch();
+    b2.set(d2.doc('bandStarts/' + NEW), { n: 2, last: NEON, at: 2 });
+    await assertFails(b2.commit(), 'pointed at an existing band');
+    // Reading: only its own count; nobody lists them.
+    await assertSucceeds(as(NEW).doc('bandStarts/' + NEW).get());
+    await assertFails(as(LEAD).doc('bandStarts/' + NEW).get());
+    await assertFails(as(NEW).collection('bandStarts').get());
+    await assertFails(dbSignedOut().doc('bandStarts/' + NEW).get());
+    assert.equal((await read('bandStarts/' + NEW)).n, 1);
+  });
+
+  test('R24.1c a bandStarters entry (Rich, Firebase console) lifts the cap; nobody in the app can make one', async () => {
     await assertSucceeds(as(NEW).doc('bandStarters/' + NEW).get());
     await assertFails(as(NEW).doc('bandStarters/' + NEW).set({ note: 'me' }));
     await assertFails(as(NEW).doc('bandStarters/' + LEAD).get());
     await assertFails(as(NEW).collection('bandStarters').get());
     await assertFails(dbSignedOut().doc('bandStarters/' + NEW).get());
-    // Members, owners and the beta administrator can't approve anyone either.
     await assertFails(dbAs(MEMBERS.nlOwner).doc('bandStarters/' + NEW).set({ note: 'x' }));
-    // Once Rich approves the account (console), the same request works.
-    await approve(NEW);
-    const made = await SETUP.createBand(as(NEW), { uid: NEW, bandName: 'Now Approved', displayName: 'New' });
-    assert.equal(await count('bands'), before + 1);
-    assert.match(made.bandId, /^now-approved-/);
+    for (const n of ['One', 'Two', 'Three']) await SETUP.createBand(as(LEAD), { uid: LEAD, bandName: 'Lifted ' + n, displayName: 'Lead' });
+    await assert.rejects(SETUP.createBand(as(LEAD), { uid: LEAD, bandName: 'Lifted Four', displayName: 'Lead' }), (e) => e.code === 'band-cap');
+    await liftCap(LEAD);
+    const four = await SETUP.createBand(as(LEAD), { uid: LEAD, bandName: 'Lifted Four', displayName: 'Lead' });
+    assert.match(four.bandId, /^lifted-four-/);
+    assert.equal((await read('bandStarts/' + LEAD)).n, 4);
+    // With the cap lifted the band record still has to be a proper one (owner = the caller, with its owner membership).
+    await assertFails(as(LEAD).doc('bands/lifted-x').set(bandDoc('lifted-x', NEW)));
+    await assertFails(as(LEAD).doc('bands/lifted-y').set(bandDoc('lifted-y', LEAD)));
   });
 
   test('R24.2 a signed-in account with no invitation reads, lists, adds, changes and deletes nothing in an existing band', async () => {
@@ -1858,8 +1908,7 @@ describe('R24 starting a band needs approval; an account that wasn\'t invited se
     await assertFails(S.doc(`bands/${NEON}/memberships/${NEW}`).set({ uid: NEW, memberId: NEW, role: 'member', status: 'active', displayName: 'N', joinedAt: 1 }));
   });
 
-  test('R24.3 an invited musician (not approved to start bands) joins once, claims their original-app roster entry once, and no extra band or duplicate appears', async () => {
-    await approve(LEAD);
+  test('R24.3 an invited musician joins once, claims their original-app roster entry once, and no extra band or duplicate appears', async () => {
     const { bandId } = await SETUP.createBand(as(LEAD), { uid: LEAD, bandName: 'Out of Time', displayName: 'Rich' });
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       await ctx.firestore().doc(`bands/${bandId}/members/r968-3`).set({ name: 'Ed Escarcega', inst: 'Guitar', status: 'active', sample: true, r968Id: 3 });   // as the copy writes it
@@ -1875,8 +1924,7 @@ describe('R24 starting a band needs approval; an account that wasn\'t invited se
     await assertSucceeds(as(ED).doc(`bands/${bandId}/r968Links/3`).set(claim));
     await assertFails(as(ED).doc(`bands/${bandId}/r968Links/3`).set({ ...claim, claimedAt: 2 }), 'no second claim');
     assert.equal(await count(`bands/${bandId}/r968Links`), 1);
-    // Ed still can't start a band of his own (he wasn't approved), so no second Out of Time.
-    await assert.rejects(SETUP.createBand(as(ED), { uid: ED, bandName: 'Out of Time', displayName: 'Ed' }), (e) => e.code === 'permission-denied');
+    // Joining made no band: only Rich's Out of Time is there.
     assert.equal(await count('bands'), bands, 'no extra band');
   });
 });
@@ -1914,12 +1962,14 @@ describe('R25 the Beta Dashboard and platform administration are Rich\'s alone; 
     ['Neon\'s invitations', () => db.collection(paths.band(NEON) + '/invites').get()],
     ['the administrator list', () => db.collection('betaAdmins').get()],
     ['Rich\'s administrator record', () => db.doc('betaAdmins/' + RICH.uid).get()],
-    ['the band-start approvals', () => db.collection('bandStarters').get()]
+    ['the band-cap overrides', () => db.collection('bandStarters').get()],
+    ['everyone\'s band counts', () => db.collection('bandStarts').get()]
   ];
   const platformWrites = (db, uid) => [
     ['make itself an administrator', () => db.doc('betaAdmins/' + uid).set({ note: 'me' })],
-    ['approve itself to start bands', () => db.doc('bandStarters/' + uid).set({ note: 'me' })],
-    ['approve someone else', () => db.doc('bandStarters/uid-someone').set({ note: 'x' })],
+    ['lift its own band cap', () => db.doc('bandStarters/' + uid).set({ note: 'me' })],
+    ['lift someone else\'s band cap', () => db.doc('bandStarters/uid-someone').set({ note: 'x' })],
+    ['reset someone\'s band count', () => db.doc('bandStarts/uid-someone').set({ n: 0, last: 'x-band', at: 1 })],
     ['add a band to the beta', () => db.doc('betaBands/some-band').set({ name: 'X', addedAt: 1, addedBy: uid })],
     ['remove another band from the beta', () => db.doc('betaBands/' + NEON).update({ removed: true, removedAt: 1 })],
     ['end its own band\'s beta', () => db.doc('betaBands/' + VELVET).update({ removed: true, removedAt: 1 })],
@@ -1929,7 +1979,7 @@ describe('R25 the Beta Dashboard and platform administration are Rich\'s alone; 
 
   test('R25.1 Rich (beta administrator) reads everything the dashboard shows', async () => {
     await setup();
-    for (const [what, p] of dashboardReads(dbAs(RICH)).filter(([w]) => !/administrator list|band-start approvals/.test(w))) await assertSucceeds(p(), 'Rich reads ' + what);
+    for (const [what, p] of dashboardReads(dbAs(RICH)).filter(([w]) => !/administrator list|band-cap overrides|band counts/.test(w))) await assertSucceeds(p(), 'Rich reads ' + what);
   });
 
   test('R25.2 another beta band\'s owner and an ordinary member get none of it, and change no platform setting', async () => {

@@ -6,7 +6,6 @@
 //    unit test SW-U4 checks the real build keeps the live config) and --allow-dirty;
 //  - the Firebase SDK files from gstatic.com are answered from the same 10.7.1 files on disk; OneSignal and every
 //    other outside request is blocked;
-//  - CONSOLE STAND-IN: Rich's account is approved to start bands (bandStarters/<uid>, as he adds it in the Firebase console).
 //  - SEEDED: the r968 phone's saved name (localStorage oot_me / oot_me_id / oot_repick_version, as r968 leaves them) is set before the page loads (UPG2 proves
 //    it with the real r968 page first).
 import { test, before, after } from 'node:test';
@@ -18,7 +17,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, approveBandStarter, uidForEmail } from './emulator-helpers.mjs';
+import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules } from './emulator-helpers.mjs';
 import { shot } from './app-page.mjs';
 import { buildRules } from '../../production/build-rules.mjs';
 
@@ -106,7 +105,6 @@ test('PUB1 the published page with r968 locked: versioned files, accounts on, an
   await rich.page.fill('#oot-onboard .onb-password', 'band-pass-123');
   await rich.page.click('#oot-onboard .onb-submit');
   await onb(rich.page, 'create-band');
-  await approveBandStarter(testEnv, await uidForEmail('rich@example.test', 'band-pass-123'));   // CONSOLE STAND-IN
   await rich.page.fill('#oot-onboard .onb-band-name', 'Fictional Fridays');
   await rich.page.click('#oot-onboard .onb-create-band');
   await onb(rich.page, 'none');
