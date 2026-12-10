@@ -270,7 +270,16 @@ test('PK2 Add a song to two rehearsals and two setlists at once: tick boxes, a c
   await page.waitForSelector('#oot-song-pick .sp-add');
   assert.deepEqual(await rows.evaluateAll((els) => els.map((e) => [e.disabled, /Already in/.test(e.innerText)])), [[true, true], [true, true]]);
   assert.ok(await page.isDisabled('#oot-song-pick .sp-add'));
-  await page.click('#oot-song-pick .sp-close');
+  // Typing a cue makes them tickable to change only the cue there (the one place a cue is edited).
+  await page.fill('#oot-song-pick .sp-cue', 'Slower intro');
+  assert.equal(await rows.nth(0).isDisabled(), false);
+  await rows.nth(0).click();
+  assert.equal(await page.innerText('#oot-song-pick .sp-add'), 'Save cue on 1 rehearsal');
+  await page.click('#oot-song-pick .sp-add');
+  await waitForToast(page, (t) => t.text === 'Cue updated on ' + short(R1.date) + ' — “Slower intro”', 10000);
+  await page.waitForTimeout(1200);
+  const cued = Object.values(await listDocs(testEnv, `bands/${B}/agendas`)).filter((a) => (a.songs || []).includes(SONG)).map((a) => [a.songs.filter((x) => x === SONG).length, a.cues[SONG]]).sort();
+  assert.deepEqual(cued, [[1, 'Slower intro'], [1, 'Watch the bridge']], 'the song is not added twice; only R1\'s cue changed');
 
   // ── ＋ Setlist: tick both ──
   await page.click('#song-info-modal .sd-add-setlist');
@@ -303,7 +312,7 @@ test('PK2 Add a song to two rehearsals and two setlists at once: tick boxes, a c
     await ip.waitForSelector('#cal-drawer .cal-event-detail-card', { state: 'visible' });
     await ip.locator('#cal-drawer .cal-event-detail-card .cal-event-title').first().click();
     await ip.waitForSelector('#gig-detail-modal.on .reh-song-line');
-    assert.match(flat(await ip.locator('#gig-detail-modal .reh-song-line', { hasText: SONG }).first().innerText()), /Watch the bridge/);
+    assert.match(flat(await ip.locator('#gig-detail-modal .reh-song-line', { hasText: SONG }).first().innerText()), R === R1 ? /Slower intro/ : /Watch the bridge/);
     await J.closeOverlays(ip);
   }
   await J.openTab(ip, 'sets', '#sll');

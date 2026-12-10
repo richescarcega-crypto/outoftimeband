@@ -37,6 +37,8 @@ test('PK-U3 Add to rehearsals / setlists: "Choose a …" until one is ticked, th
   assert.equal(P.addButton('rehearsal', 2), 'Add to 2 rehearsals');
   assert.equal(P.addButton('setlist', 0), 'Choose a setlist');
   assert.equal(P.addButton('setlist', 3), 'Add to 3 setlists');
+  assert.equal(P.addButton('rehearsal', 1, true), 'Save cue on 1 rehearsal', 'only a cue changes where the song already is');
+  assert.equal(P.addButton('rehearsal', 0, true), 'Choose a rehearsal');
   assert.equal(P.joinPlaces(['Thu, Jan 7']), 'Thu, Jan 7');
   assert.equal(P.joinPlaces(['Thu, Jan 7', 'Sat, Jan 30']), 'Thu, Jan 7 and Sat, Jan 30');
   assert.equal(P.joinPlaces(['A', 'B', 'C']), 'A, B and C');

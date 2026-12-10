@@ -20,7 +20,9 @@
  *    Now each row is a tick box (role=checkbox, aria-checked); a ticked row turns gold with ✓; the button reads
  *    "Choose a rehearsal" (disabled) until one is ticked, then "Add to 1 rehearsal" / "Add to 2 rehearsals"; the
  *    optional cue goes on every ticked rehearsal; a toast says where it went ("Added to Thu, Jan 7 and Sat, Jan 30").
- *    A rehearsal or setlist that already has the song shows "Already in" and can't be ticked (no double entries).
+ *    A rehearsal or setlist that already has the song shows "Already in" and can't be ticked (no double entries);
+ *    on a rehearsal, typing a cue makes those rows tickable to change the song's cue there (the old drawer's Save cue,
+ *    the only place a cue is edited).
  *
  * The pure parts (top) are unit-tested in workspace-proof/test/pickers.unit.test.mjs; the rest runs in the app and uses
  * index.html's globals (members, ME, sets, events, songDetails, _ootChatStore, _ootOpenInviteSheet, …).
@@ -51,10 +53,12 @@
     return havePeople ? base + ' (no one notified)' : base;
   }
 
-  /** The Add button: "Choose a rehearsal" until one is ticked, then "Add to 2 rehearsals". */
-  function addButton(kind, n) {
+  /** The Add button: "Choose a rehearsal" until one is ticked, then "Add to 2 rehearsals"; "Save cue on 1 rehearsal"
+   *  when every ticked one already has the song (only its cue changes). */
+  function addButton(kind, n, cueOnly) {
     var noun = kind === 'setlist' ? 'setlist' : 'rehearsal';
-    return n > 0 ? 'Add to ' + n + ' ' + noun + (n === 1 ? '' : 's') : 'Choose a ' + noun;
+    if (!(n > 0)) return 'Choose a ' + noun;
+    return (cueOnly ? 'Save cue on ' : 'Add to ') + n + ' ' + noun + (n === 1 ? '' : 's');
   }
 
   /** "A", "A and B", "A, B and C". */
@@ -196,7 +200,8 @@
   // Add to rehearsals / setlists ───────────────────────────────────────────────────────────────────────────────────
   /**
    * The tick-one-or-more sheet over Song details. Nothing is written until the button; ×, Back and tapping outside
-   * cancel. o: { kind: 'setlist' | 'rehearsal', title, rows: [{ label, sub, has }], none, extraHtml, hint, add(rows, sheet) }.
+   * cancel. o: { kind: 'setlist' | 'rehearsal', title, rows: [{ label, sub, has }], none, extraHtml, hint, note(n), allIn,
+   * cueSel (an input in extraHtml: while it has text, "Already in" rows can be ticked to change only the cue), add(rows, sheet) }.
    */
   api.multiAdd = function (o) {
     var old = document.getElementById('oot-song-pick'); if (old) old.remove();
@@ -220,12 +225,23 @@
     if (!rows.length) return ov;
     var add = ov.querySelector('.sp-add'), note = ov.querySelector('.sp-note');
     var chosen = function () { return rows.filter(function (r, i) { return on[i]; }); };
+    var cueEl = o.cueSel ? ov.querySelector(o.cueSel) : null;
+    var cueTyped = function () { return !!(cueEl && String(cueEl.value || '').trim()); };
     var refresh = function () {
-      var n = chosen().length;
-      add.textContent = addButton(o.kind, n); add.disabled = !n;
+      // "Already in" rows: tickable only while a cue is typed (then ticking one changes its cue).
+      var cue = cueTyped();
+      ov.querySelectorAll('button.sp-tick').forEach(function (btn) {
+        var i = +btn.getAttribute('data-i'); if (!rows[i].has) return;
+        if (!cue && on[i]) { on[i] = false; btn.setAttribute('aria-checked', 'false'); btn.classList.remove('sel'); }
+        btn.disabled = !cue; if (cue) btn.removeAttribute('aria-disabled'); else btn.setAttribute('aria-disabled', 'true');
+        var tag = btn.querySelector('.sp-in'); if (tag) tag.textContent = cue ? 'Already in · cue' : 'Already in';
+      });
+      var picked = chosen(), n = picked.length;
+      add.textContent = addButton(o.kind, n, n > 0 && picked.every(function (r) { return r.has; })); add.disabled = !n;
       var free = rows.filter(function (r) { return !r.has; }).length;
-      note.textContent = !free ? (o.allIn || '') : (n && o.note ? o.note(n) : '');
+      note.textContent = !free && !n ? (o.allIn || '') : (n && o.note ? o.note(n) : '');
     };
+    if (cueEl) cueEl.addEventListener('input', refresh);
     ov.querySelectorAll('button.sp-tick').forEach(function (btn) {
       btn.onclick = function () {
         if (btn.disabled) return;
@@ -286,17 +302,21 @@
       return { ev: e, label: (e.title || 'Rehearsal') + ' · ' + nd(e.date), sub: e.note || '', has: has };
     });
     return api.multiAdd({ kind: 'rehearsal', title: 'Add ' + s.title + ' to a rehearsal', rows: rows, none: 'No rehearsal coming up. Book one on the Calendar first.',
-      allIn: s.title + ' is already on every upcoming rehearsal. Change a cue in the rehearsal\'s details.',
+      allIn: s.title + ' is already on every upcoming rehearsal. Type a cue to change it there.',
+      cueSel: '.sp-cue',
       extraHtml: '<label class="onb-label">Cue for these rehearsals (optional)<input class="onb-input sp-cue" maxlength="140" placeholder="e.g. Work on the ending"></label>',
       add: function (picked, sheet) {
         var c = sheet.querySelector('.sp-cue'), cue = c ? String(c.value || '').trim() : '';
         var writes = picked.map(function (r) {
           var ag = JSON.parse(JSON.stringify(getAgenda(r.ev.id) || {})); ag.cues = ag.cues || {}; ag.songs = ag.songs || [];
-          ag.songs.push(s.title);
+          if (!r.has) ag.songs.push(s.title);
           if (cue) ag.cues[s.title] = cue;
           return g('_ootBandWrite')(function () { return g('_ootBandScopedCollection')('agendas').doc(String(r.ev.id)).set(ag, { merge: true }); }, 'rehearsal');
         });
-        g('_ootAfterWrite')(Promise.all(writes), function () { g('toast')('Added to ' + joinPlaces(picked.map(function (r) { return place(r.ev); })) + (cue ? ' — “' + cue + '”' : ''), { tone: 'success' }); });
+        var added = picked.filter(function (r) { return !r.has; }).map(function (r) { return place(r.ev); });
+        var cued = picked.filter(function (r) { return r.has; }).map(function (r) { return place(r.ev); });
+        var msg = (added.length ? 'Added to ' + joinPlaces(added) : '') + (cued.length ? (added.length ? '; cue updated on ' : 'Cue updated on ') + joinPlaces(cued) : '') + (cue ? ' — “' + cue + '”' : '');
+        g('_ootAfterWrite')(Promise.all(writes), function () { g('toast')(msg, { tone: 'success' }); });
       } });
   };
 })(typeof window !== 'undefined' ? window : this);
