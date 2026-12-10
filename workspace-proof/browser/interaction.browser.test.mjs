@@ -231,7 +231,7 @@ test('IX1–IX3 interaction pass: ⋮ menus everywhere; Proposal Status → Edit
   assert.ok(await page.isVisible('#cal-more-menu'), 'tapping ⋮ opened the menu');
   assert.equal((await where(page)).list, false, 'tapping ⋮ didn\'t open the proposals');
   await shot(page, 'ix1-a-calendar-menu-beside-action');
-  await page.tap('#cal-viewbar .cal-more');
+  await page.mouse.click(6, 120); await page.waitForSelector('#cal-more-menu', { state: 'detached' });   // Calendar ⋮ is a bottom sheet (Dec 10): a tap above it closes it
   rows.push({ menu: 'Calendar ⋮ with a proposal ready to confirm', opens: true, sameDotsClose: true, outsideCloses: true, backCloses: true, screenAfterToggle: true, screenAfterOutside: true, screenAfterBack: true, note: 'dot on ⋮; Ready to confirm on the proposal' });
   // c) Drawer card ⋮ (pop-up), outside tap lands on "+ Add event" (would open the add sheet).
   await J.openTab(page, 'cal', '#sc-cal .dc');

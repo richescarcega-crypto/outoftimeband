@@ -195,7 +195,7 @@
       qs.forEach(function (d) {
         var m = d.data() || {};
         var bandId = d.ref.parent.parent ? d.ref.parent.parent.id : '';
-        if (bandId && m.status === 'active') rows.push({ bandId: bandId, role: m.role, memberId: m.memberId });
+        if (bandId && m.status === 'active') rows.push({ bandId: bandId, role: m.role, memberId: m.memberId, joinedAt: Number(m.joinedAt || 0) });
       });
       return Promise.all(rows.map(function (r) {
         return db.doc(bandPath(r.bandId)).get().then(function (s) { r.name = s.exists ? str(s.data().name) : r.bandId; return r; }, function () { r.name = r.bandId; return r; });

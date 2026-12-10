@@ -17351,7 +17351,7 @@ body.light .lk-replace{color:#8a6100;}
 .reh-card .reh-ready b{display:block;color:#06d6a0;font-family:'Russo One',sans-serif;font-size:12.5px;margin-bottom:2px;}
 #cal-viewbar .cal-more{position:relative;}
 #cal-viewbar .cal-more[data-due]::after{content:"";position:absolute;top:5px;right:5px;width:9px;height:9px;border-radius:50%;background:#06d6a0;box-shadow:0 0 0 2px #0a1628;}
-#cal-more-menu button[data-due] .cmm-due{width:9px;height:9px;border-radius:50%;background:#06d6a0;margin-left:auto;flex:0 0 9px;align-self:center;}
+#cal-more-menu button[data-due] .cmm-due{display:block;width:9px;height:9px;border-radius:50%;background:#06d6a0;margin-left:auto;flex:0 0 9px;align-self:center;}
 #cal-agenda .ag-scope-row{display:flex;gap:8px;align-items:stretch;margin:8px 0;}
 #cal-agenda .ag-scope-wrap{position:relative;display:inline-flex;align-items:center;flex:0 0 auto;}
 #cal-agenda select.ag-scope{appearance:none;-webkit-appearance:none;margin:0;min-height:40px;padding:6px 30px 6px 12px;border-radius:20px;border:1.5px solid rgba(74,158,255,.55);background:#0a1628;color:#e8f0ff;font-family:'Russo One',sans-serif;font-size:12.5px;cursor:pointer;}
@@ -17696,7 +17696,7 @@ body.light .msg-time{color:#44536e !important;}
 #oot-whatsnew .wn-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;}
 #oot-whatsnew h2{font-family:'Russo One',sans-serif;color:#ffd84a;font-size:17px;margin:0;}
 #oot-whatsnew .wn-close{background:transparent;border:1px solid rgba(143,194,255,.55);color:#e6efff;border-radius:999px;width:36px;height:36px;font-size:15px;cursor:pointer;}
-#oot-whatsnew .wn-lead{font-family:'Russo One',sans-serif;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#ffd84a;margin:14px 2px 6px;}
+#oot-whatsnew .wn-lead{font-family:'Exo 2',sans-serif;font-weight:700;font-size:13px;letter-spacing:.02em;text-transform:none;color:#ffd84a;margin:14px 2px 6px;}
 #oot-whatsnew .wn-none{text-transform:none;letter-spacing:0;font-family:inherit;font-size:14px;color:#b9cdea;}
 #oot-whatsnew .wn-rel{border:1px solid rgba(143,194,255,.3);border-radius:12px;padding:10px 12px;margin-bottom:10px;background:rgba(6,16,40,.6);}
 #oot-whatsnew .wn-rel.wn-new{border-color:rgba(245,197,24,.7);}
@@ -17767,10 +17767,18 @@ body.light #oot-help .hlp-chev{color:#6b4b00;}
 body.light #oot-help .hlp-ptitle{color:#13233f;}
 body.light #oot-help .hlp-next>span{color:#6b4b00;}
 
-#home-menu-popup .hm-admin { border-top:1px solid #344862; margin-top:5px; }
-#home-menu-popup .hm-admin summary { padding:12px; color:#d7e4f2; font:600 14px system-ui,sans-serif; cursor:pointer; }
+#home-menu-popup .hm-admin { border-top:1px solid var(--sh-line, #344862); margin-top:5px; }
+#home-menu-popup .hm-admin summary { padding:12px 8px; color:var(--sh-label, #d7e4f2); font:600 14px 'Exo 2',sans-serif; cursor:pointer; }
 #home-menu-popup .hm-admin[open] { padding-bottom:4px; }
 #home-menu-popup .hm-admin button { padding-left:24px !important; }
+/* Home ⋮ as a sheet (Dec 10): group headings, Help highlighted with a dot until the overview is watched, Sign Out red. */
+#home-action-sheet .hm-group { padding:14px 8px 4px; font:600 12.5px 'Exo 2',sans-serif; letter-spacing:.04em; color:var(--sh-label, #8fc2ff); }
+#home-action-sheet .hm-group:first-of-type { padding-top:6px; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #home-action-sheet .songs-sheet-btn.hm-help-start { background:rgba(245,197,24,.14) !important; border:1.5px solid #f5c518 !important; border-radius:12px !important; margin:2px 0 6px !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #home-action-sheet .hm-help-start .songs-sheet-btn-icon { background:#f5c518 !important; color:#0a1628 !important; -webkit-text-fill-color:#0a1628 !important; }
+#home-action-sheet .hm-new-dot { display:inline-block; width:9px; height:9px; border-radius:50%; background:#f5c518; margin-left:6px; vertical-align:middle; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #home-action-sheet .hm-signout { margin-top:10px !important; border-top:1px solid var(--sh-line, #344862) !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #home-action-sheet .hm-signout .songs-sheet-btn-label, :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #home-action-sheet .hm-signout .songs-sheet-btn-icon { color:var(--sh-bad, #ff7180) !important; -webkit-text-fill-color:var(--sh-bad, #ff7180) !important; }
 
 #oot-help { --help-paper:#132238; --help-line:#415470; --help-text:#f1f5fa; --help-muted:#bfccdc; --help-accent:#8de3d5; --help-setup:#233653; --help-setup-icon:#394f71; --help-setup-play:#e1ebfa; }
 body.light #oot-help { --help-paper:#fff; --help-line:#c6d1da; --help-text:#182c40; --help-muted:#495e70; --help-accent:#145e62; --help-setup:#edf2fa; --help-setup-icon:#d5e2f5; --help-setup-play:#223e68; }
@@ -18602,7 +18610,7 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
 <script src="js/oot-release-notes.js"></script><script src="js/oot-home-fit.js"></script>
 <script src="js/oot-contact-format.js"></script>
 <script src="js/oot-photo-choices.js"></script>
-<script src="js/oot-contacts.js"></script><script src="js/oot-help.js"></script>
+<script src="js/oot-contacts.js"></script><script src="js/oot-help.js"></script><script src="js/oot-newhere.js"></script>
 <script src="js/oot-close.js"></script><script src="js/oot-fixed-heads.js"></script><script src="js/oot-switch-account.js"></script>
 <script src="js/oot-event-cancel.js"></script>
 <script src="js/oot-pickers.js"></script>
@@ -31884,14 +31892,8 @@ function _ootViewMember(id){
   }, 150);
 }
 /** Chat ⋮ in a conversation: Search chats, Shared items, and (a direct thread) View member. */
-function _ootChatThreadMenu(btn){
-  var items = [
-    { label: '🔍 Search chats', cls: 'ct-search', sub: 'Every message in ' + _ootBandName() + ' chat and your direct messages', fn: function(){ _ootOpenChatSearch(); } },
-    { label: '📎 Shared items', cls: 'ct-shared', sub: 'Setlists, flyers and links shared in chat', fn: function(){ _ootOpenSharedItems(); } }
-  ];
-  if(chatTo !== 'band'){ var who = gM(chatTo); items.push({ label: '👤 View member', cls: 'ct-member', sub: (who.name || 'This musician') + ' on Mates', fn: function(){ _ootViewMember(chatTo); } }); }
-  _ootPopMenu(btn, 'chat-thread', items);
-}
+/* Dec 10 (Rich: "consistency please"): a conversation's ⋮ is the same bottom sheet as the Chat tab's, plus View member. */
+function _ootChatThreadMenu(btn){ toggleChatMenu(null, true); }
 function _ootInstallChatTools(){
   if(!_ootIsBandMode()) return;
   var head = document.querySelector('#chat-thread-screen .chat-thread-header');
@@ -36558,7 +36560,9 @@ function _ootSlug(name){ return String(name || 'Band').trim().replace(/[^A-Za-z0
 function _ootExportPrefix(){ return _ootIsBandMode() ? _ootSlug(_ootBandName()) : 'OOT'; }
 function _ootLocalDateKey(d){ return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
 /** Roster used for pay splits: the active band's members (r968: the app's members list). */
-function _ootPayRoster(){ return (typeof members !== 'undefined' && members) ? members.slice() : []; }
+/* Dec 10 (Rich: Ed twice in Pay, Venice split 7 ways): a confirmed original-app musician's stand-in is the same person
+   as their account (Mates and Chat already show one), so Pay leaves the stand-in out too. */
+function _ootPayRoster(){ return (typeof members !== 'undefined' && members) ? (_ootIsBandMode() ? _ootRosterShown() : members.slice()) : []; }
 function _ootPayMyIndex(roster){
   for(var i = 0; i < roster.length; i++){ if(String(roster[i].id) === String(ME)) return i; }
   return -1;
@@ -38386,10 +38390,20 @@ function _ootNewProposalFromCal(){
   try { openNewProposalModal(); } catch(e){}
 }
 function _ootCloseCalMore(){ var m = document.getElementById('cal-more-menu'); if(m) m.remove(); var b = document.querySelector('#cal-viewbar .cal-more'); if(b) b.setAttribute('aria-expanded', 'false'); }
+/** Calendar ⋮: the same bottom sheet as the Songs, Setlists, Chat, Mates and Pay ⋮ menus (Dec 10, Rich: "the calendar
+ *  three dots is also the old format"). The backdrop carries the id, so closing any pop menu closes all of it. */
 function _ootOpenCalMore(btn){
   if(document.getElementById('cal-more-menu')){ _ootCloseCalMore(); return; }
   _ootCloseAllPopMenus();
-  var menu = document.createElement('div'); menu.id = 'cal-more-menu'; menu.className = 'cal-more-menu'; menu.setAttribute('role', 'menu');
+  var wrap = document.createElement('div'); wrap.id = 'cal-more-menu'; wrap.className = 'oot-action-backdrop';
+  wrap.onclick = function(e){ if(e.target === wrap) _ootCloseCalMore(); };
+  var sheet = document.createElement('div'); sheet.id = 'cal-action-sheet'; sheet.className = 'oot-action-sheet';
+  sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true'); sheet.setAttribute('aria-label', 'Calendar options');
+  sheet.onclick = function(e){ e.stopPropagation(); };
+  sheet.innerHTML = '<button type="button" class="songs-sheet-x" aria-label="Close calendar options">×</button>' +
+    '<div class="songs-sheet-head"><img src="Logo.png?v=r142" class="songs-sheet-logo" alt="Out of Time"><div style="flex:1;min-width:0;">' +
+    '<div class="songs-sheet-title">Calendar options</div><div class="songs-sheet-sub">Rehearsal proposals and sharing the schedule</div></div></div>';
+  sheet.querySelector('.songs-sheet-x').onclick = function(e){ e.stopPropagation(); _ootCloseCalMore(); };
   var open = _ootOpenProposalList().length;
   var items = [];
   // New rehearsal proposal straight from Month or Agenda (people allowed to propose), then the proposals list:
@@ -38398,21 +38412,16 @@ function _ootOpenCalMore(btn){
   var ready = _ootProposalActions().confirm.length;
   items.push({ k:'proposals', ico:'☰', t:'Rehearsal proposals', due: ready, sub: (ready ? ready + ' ready to confirm · ' : '') + (open ? open + ' open · history' : 'None open · history'), fn: _ootOpenProposals });
   items.push({ k:'share', ico:OOT_ICON.share, t:'Share band schedule', fn: _ootOpenSchedShare });
-  if(_ootFbOnNow()) items.push({ k:'feedback', ico:'💬', t:_ootFbEntryLabel(), fn: function(){ _ootFbOpen(); } });
   items.forEach(function(it){
-    var b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.setAttribute('data-k', it.k);
-    // An icon with every label, as in every other menu.
-    b.innerHTML = (_ootIsBandMode() && it.ico ? '<span class="cmm-ico" aria-hidden="true">' + it.ico + '</span>' : '') + '<span class="cmm-txt">' + _ootRehEsc(it.t) + (it.sub ? '<span class="cmm-sub">' + _ootRehEsc(it.sub) + '</span>' : '') + '</span>' + (it.due ? '<span class="cmm-due" aria-hidden="true"></span>' : '');
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'songs-sheet-btn'; b.setAttribute('data-k', it.k);
+    b.innerHTML = '<span class="songs-sheet-btn-icon">' + it.ico + '</span><span style="flex:1;"><span class="songs-sheet-btn-label">' + _ootRehEsc(it.t) + '</span>' + (it.sub ? '<span class="songs-sheet-btn-sub">' + _ootRehEsc(it.sub) + '</span>' : '') + '</span>' + (it.due ? '<span class="cmm-due" aria-hidden="true"></span>' : '');
     if(it.due) b.setAttribute('data-due', String(it.due));
     b.onclick = function(ev){ ev.stopPropagation(); _ootCloseCalMore(); it.fn(); };
-    menu.appendChild(b);
+    sheet.appendChild(b);
   });
-  document.body.appendChild(menu);
-  var r = btn.getBoundingClientRect();
-  menu.style.top = Math.round(r.bottom + 6) + 'px';
-  menu.style.right = Math.max(8, Math.round(window.innerWidth - r.right)) + 'px';
+  _ootFbSheetEntry(sheet, _ootCloseCalMore);
+  wrap.appendChild(sheet); document.body.appendChild(wrap);
   btn.setAttribute('aria-expanded', 'true');
-  var first = menu.querySelector('button'); if(first) try { first.focus({preventScroll:true}); } catch(e){}
 }
 function _ootOpenProposals(){
   var ids = []; try { ids = _pendingProposalIdsForMe() || []; } catch(e){}
@@ -48135,10 +48144,30 @@ function _ootFbSheetEntry(sheet, closeFn){
 function _ootFbPopItem(){ return _ootFbOnNow() ? { label: '💬 ' + _ootFbEntryLabel(), cls: 'oot-fb-entry', fn: _ootFbOpen } : null; }
 // Dec 10 (Rich: "the Chat ⋮ is not opening, I can't see it"): it only existed for beta testers (Send feedback). It is
 // now always there and holds Search chats and Shared items, which were two pills above the chat list.
-function toggleChatMenu(ev){ if(ev) ev.stopPropagation(); var b = document.getElementById('chat-menu-btn'); if(b) _ootPopMenu(b, 'chat', [
-  { label: '🔍 Search chats', cls: 'ct-search', sub: 'Every message in ' + _ootBandName() + ' chat and your direct messages', fn: function(){ _ootOpenChatSearch(); } },
-  { label: '📎 Shared items', cls: 'ct-shared', sub: 'Setlists, flyers and links shared in chat', fn: function(){ _ootOpenSharedItems(); } },
-  _ootFbPopItem()]); }
+/** Chat ⋮: the same bottom sheet as the Pay, Mates, Songs and Setlists ⋮ menus (Dec 10, Rich: "consistency please"). */
+function closeChatMenu(){ var x = document.getElementById('chat-action-backdrop'); if(x) x.remove(); }
+function toggleChatMenu(ev, inThread){
+  if(ev) ev.stopPropagation();
+  if(document.getElementById('chat-action-backdrop')){ closeChatMenu(); return; }
+  var wrap = document.createElement('div'); wrap.id = 'chat-action-backdrop'; wrap.className = 'oot-action-backdrop';
+  wrap.onclick = function(e){ if(e.target === wrap) closeChatMenu(); };
+  var sheet = document.createElement('div'); sheet.id = 'chat-action-sheet'; sheet.className = 'oot-action-sheet';
+  sheet.setAttribute('role','dialog'); sheet.setAttribute('aria-modal','true'); sheet.setAttribute('aria-label','Chat options');
+  sheet.onclick = function(e){ e.stopPropagation(); };
+  sheet.innerHTML = '<button type="button" class="songs-sheet-x" aria-label="Close chat options" onclick="closeChatMenu()">×</button>' +
+    '<div class="songs-sheet-head"><img src="Logo.png?v=r142" class="songs-sheet-logo" alt="Out of Time"><div style="flex:1;min-width:0;">' +
+    '<div class="songs-sheet-title">Chat options</div><div class="songs-sheet-sub">Search messages and find what was shared</div></div></div>';
+  [['🔍', 'Search chats', 'Every message in ' + _ootE(_ootBandName()) + ' chat and your direct messages', 'ct-search', function(){ _ootOpenChatSearch(); }],
+   ['📎', 'Shared items', 'Setlists, flyers and links shared in chat', 'ct-shared', function(){ _ootOpenSharedItems(); }]]
+  .concat(inThread && chatTo !== 'band' ? [['👤', 'View member', _ootE((gM(chatTo).name || 'This musician')) + ' on Mates', 'ct-member', function(){ _ootViewMember(chatTo); }]] : []).forEach(function(it){
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'songs-sheet-btn ' + it[3];
+    b.innerHTML = '<span class="songs-sheet-btn-icon">' + it[0] + '</span><span style="flex:1;"><span class="songs-sheet-btn-label">' + it[1] + '</span><span class="songs-sheet-btn-sub">' + it[2] + '</span></span>';
+    b.onclick = function(e){ e.stopPropagation(); closeChatMenu(); setTimeout(it[4], 0); };
+    sheet.appendChild(b);
+  });
+  _ootFbSheetEntry(sheet, closeChatMenu);
+  wrap.appendChild(sheet); document.body.appendChild(wrap);
+}
 /** Where the tester is: the screen or workflow name only (never what is on it). */
 function _ootFbWhereNow(){
   var sc = null; try { sc = _ootBetaScreenNow(); } catch(e){}
@@ -49264,193 +49293,97 @@ try {
 
 
 // ── Home tab kebab menu (r36) ─────────────────────────────────────
+/**
+ * Home ⋮ (Dec 10, Rich: "a 3rd format" — design review: the same bottom sheet as every other tab, grouped, Help first).
+ * The backdrop is #home-menu-popup (closing any pop menu closes it); the sheet is #home-action-sheet. Groups, top to
+ * bottom: Help · Band · Make it yours (leaders) · Me · Bands · About · Admin (beta administrator, collapsed) · Sign Out.
+ */
 function toggleHomeMenu(ev){
   if(ev) ev.stopPropagation();
   var existing = document.getElementById('home-menu-popup');
   if(existing){ existing.remove(); return; }
   var btn = document.getElementById('home-menu-btn');
   if(!btn) return;
-  var pop = document.createElement('div');
-  pop.id = 'home-menu-popup';
-  pop.style.cssText = 'position:fixed;left:8px;top:8px;background:#0a1628;border:1px solid #1a3a8a;border-radius:10px;padding:5px;min-width:220px;max-height:80vh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;box-shadow:0 10px 30px rgba(0,0,0,.68);z-index:25000;';
-  function mk(label, iconSvg, onClick, opts){
+  var band = _ootIsBandMode();
+  var pop = document.createElement('div'); pop.id = 'home-menu-popup'; pop.className = 'oot-action-backdrop';
+  pop.onclick = function(e){ if(e.target === pop) pop.remove(); };
+  var sheet = document.createElement('div'); sheet.id = 'home-action-sheet'; sheet.className = 'oot-action-sheet';
+  sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true'); sheet.setAttribute('aria-label', 'Home options');
+  sheet.onclick = function(e){ e.stopPropagation(); };
+  sheet.innerHTML = '<button type="button" class="songs-sheet-x" aria-label="Close menu">×</button>' +
+    '<div class="songs-sheet-head"><img src="Logo.png?v=r142" class="songs-sheet-logo" alt="Out of Time"><div style="flex:1;min-width:0;">' +
+    '<div class="songs-sheet-title">Menu</div><div class="songs-sheet-sub">' + _ootE(band ? _ootBandName() : 'Out of Time') + '</div></div></div>';
+  sheet.querySelector('.songs-sheet-x').onclick = function(e){ e.stopPropagation(); pop.remove(); };
+  function mk(label, ico, onClick, opts){
     opts = opts || {};
-    var b = document.createElement('button');
-    b.type = 'button';
-    var col = opts.color || '#e8f0ff';
-    var divider = opts.divider ? 'border-top:1px solid #1a3a8a;margin-top:4px;padding-top:11px;' : '';
-    b.style.cssText = 'display:flex;align-items:center;gap:10px;background:transparent;border:none;color:'+col+';font-size:13px;padding:9px 12px;width:100%;text-align:left;border-radius:7px;cursor:pointer;font-family:\'Exo 2\',sans-serif;touch-action:manipulation;'+divider;
-    b.innerHTML = iconSvg + '<span>' + label + '</span>';
-    b.onmouseover = function(){ this.style.background = 'rgba(74,158,255,.08)'; };
-    b.onmouseout = function(){ this.style.background = 'transparent'; };
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'songs-sheet-btn' + (opts.cls ? ' ' + opts.cls : '');
+    b.innerHTML = '<span class="songs-sheet-btn-icon" aria-hidden="true">' + ico + '</span><span style="flex:1;min-width:0;"><span class="songs-sheet-btn-label">' + label + '</span>' +
+      (opts.sub ? '<span class="songs-sheet-btn-sub">' + opts.sub + '</span>' : '') + '</span>';
     b.onclick = function(ev2){ ev2.stopPropagation(); pop.remove(); onClick(); };
     return b;
   }
-  var admin = document.createElement('details');
-  admin.className = 'hm-admin';
-  var summary = document.createElement('summary');
-  summary.textContent = 'Admin';
-  admin.appendChild(summary);
-  // r908: Announcements secondary access path — keep bell shortcut, also expose in Home menu.
-  if(!_ootIsBandMode()) pop.appendChild(mk("Announcements",
-    '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#f5c518" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>',
-    function(){ if(typeof openAnnouncementsModal === 'function') openAnnouncementsModal(); }
-  ));
-  // Private bands: every announcement, including ones you dismissed (find it again); leaders post here.
-  if(_ootIsBandMode()) pop.appendChild(mk("Announcements",
-    '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#f5c518" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15 9a3 3 0 0 1 0 6"/></svg>',
-    function(){ _ootOpenAnnouncements(); }));
-  // Private bands: Band Activity (the band's own log) for owners, admins and members.
-  if(_ootIsBandMode() && _ootBandCanSeeActivity()){
-    pop.appendChild(mk("Band Activity",
-      '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#c47dff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 12 7 12 10 5 14 19 17 12 21 12"></polyline></svg>',
-      function(){ if(typeof showMemberActivityModal === 'function') showMemberActivityModal(); }
-    ));
+  var groups = [];
+  function group(title){ var g = { title: title, items: [] }; groups.push(g); return g; }
+  var gHelp = group('Help'), gBand = group('Band'), gYours = group('Make it yours'), gMe = group('Me'), gBands = group('Bands'), gAbout = group('About');
+  // Help first: the tutorials matter most to someone new (Rich, Dec 10). A dot until the overview has been watched.
+  if(band){
+    var watched = !!(window.OOT_HELP && OOT_HELP.overviewWatched && OOT_HELP.overviewWatched());
+    gHelp.items.push(mk('Help & tutorials' + (watched ? '' : ' <span class="hm-new-dot" aria-label="not watched yet"></span>'), '▶', function(){ _ootOpenHelp(); },
+      { cls: 'hm-help' + (watched ? '' : ' hm-help-start'), sub: watched ? 'Short how-to videos for every part of the app' : 'Start here · the 2-minute overview, then short how-tos' }));
   }
-  // Private bands: Help — the overview video first, then the short lessons (each with captions).
-  if(_ootIsBandMode()) pop.appendChild(mk("Help & tutorials",
-    '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#f5c518" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polygon points="10 8 16 12 10 16 10 8" fill="#f5c518"/></svg>',
-    function(){ _ootOpenHelp(); }));
-  // r48: What\'s New
-  if(!_ootIsBandMode()) pop.appendChild(mk("What\u2019s New",
-    '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#f5c518" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>',
-    function(){ if(typeof showWhatsNewLog === 'function') showWhatsNewLog(); }
-  ));
-  // Private bands: What's New — the plain-language release notes, with how many updates are new since you last looked.
-  if(_ootIsBandMode() && window.OOT_RELEASE_NOTES){
+  if(band && window.OOT_RELEASE_NOTES){
     var wnNew = _ootWnUnseen().length;
-    var wnB = mk("What\u2019s New" + (wnNew ? ' <span class="oot-wn-count" aria-label="' + wnNew + (wnNew === 1 ? ' new update' : ' new updates') + '">' + wnNew + '</span>' : ''),
-      '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#f5c518" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.7-6.2 3.7 1.6-7L2 9.2l7.1-.6z"/></svg>',
-      function(){ _ootOpenWhatsNew(); });
-    wnB.classList.add('hm-whatsnew'); pop.appendChild(wnB);
+    gHelp.items.push(mk('What’s New' + (wnNew ? ' <span class="oot-wn-count" aria-label="' + wnNew + (wnNew === 1 ? ' new update' : ' new updates') + '">' + wnNew + '</span>' : ''), '★',
+      function(){ _ootOpenWhatsNew(); }, { cls: 'hm-whatsnew', sub: 'What changed in each update' }));
   }
-  // r48: Notifications (promoted from in-modal kebab)
-  pop.appendChild(mk(_ootIsBandMode() ? "My notifications" : "Notifications",
-    '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#f5c518" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>',
-    function(){ if(typeof showNotificationsModal === 'function') showNotificationsModal(); }
-  ));
-  // r48: Display Mode (promoted from in-modal kebab)
-  pop.appendChild(mk("Display Mode",
-    '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#4a9eff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2 M12 20v2 M2 12h2 M20 12h2 M4.93 4.93l1.41 1.41 M17.66 17.66l1.41 1.41 M4.93 19.07l1.41-1.41 M17.66 6.34l1.41-1.41"></path></svg>',
-    function(){ if(typeof showDisplayModeModal === 'function') showDisplayModeModal(); }
-  ));
-  // r48: Arrange Tabs (promoted from hamburger)
-  pop.appendChild(mk("Arrange Tabs",
-    '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#4a9eff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/><polyline points="6 8 4 6 6 4"/><polyline points="18 16 20 18 18 20"/></svg>',
-    function(){ if(typeof openReorder === 'function') openReorder(); }
-  ));
-  // r67: Band Image picker (auto-rotate or pin one of the five baked images)
-  if(!_ootIsBandMode()) pop.appendChild(mk("Band Image",
-    '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#b388ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"></rect><circle cx="8" cy="10" r="1.5"></circle><path d="M21 15l-5-5L5 19"></path></svg>',
-    function(){ if(typeof showBandImageModal === 'function') showBandImageModal(); }
-  ));
-  // Private bands, owners and admins: the band's identity together — its logo, its Home photo (they moved here from the pills on
-  // Home: Rich, Dec 8, HOME-EDIT-MENU; the same editors, the same permission) and its own Facebook / Instagram (shown on the photo).
-  if(_ootIsBandMode() && _ootIsBandAdmin()){
-    var lgItem = mk('Change logo',
-      '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#f5c518" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5l1.4 2.9 3.1.4-2.3 2.2.6 3.1-2.8-1.5-2.8 1.5.6-3.1-2.3-2.2 3.1-.4z"/></svg>',
-      function(){ _ootOpenMediaEditor('logo'); }, {divider:true});
-    lgItem.classList.add('hm-change-logo'); pop.appendChild(lgItem);
-    var phItem = mk('Change band photo',
-      '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#b388ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"></rect><circle cx="8" cy="10" r="1.5"></circle><path d="M21 15l-5-5L5 19"></path></svg>',
-      function(){ _ootOpenMediaEditor('home'); });
-    phItem.classList.add('hm-change-photo'); pop.appendChild(phItem);
-    pop.appendChild(mk((function(){ var l = _ootBandLinks(); return (l.facebook || l.instagram) ? 'Band links (Facebook, Instagram)' : 'Add social links'; })(),
-      '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#4a9eff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/></svg>',
-      function(){ _ootOpenBandLinks(); }));
+  if(!band) gHelp.items.push(mk('What’s New', '★', function(){ if(typeof showWhatsNewLog === 'function') showWhatsNewLog(); }));
+  // Band
+  gBand.items.push(mk('Announcements', '📣', band ? function(){ _ootOpenAnnouncements(); } : function(){ if(typeof openAnnouncementsModal === 'function') openAnnouncementsModal(); },
+    { sub: band ? 'Every band announcement, including ones you dismissed' : '' }));
+  if(band && _ootBandCanSeeActivity()) gBand.items.push(mk('Band Activity', '〰', function(){ if(typeof showMemberActivityModal === 'function') showMemberActivityModal(); }, { sub: 'Who changed what, and when' }));
+  // Make it yours: owners and admins of a private band (logo, Home photo, social links).
+  if(band && _ootIsBandAdmin()){
+    gYours.items.push(mk('Change logo', '✪', function(){ _ootOpenMediaEditor('logo'); }, { cls: 'hm-change-logo', sub: 'The band logo on Home and every tab' }));
+    gYours.items.push(mk('Change band photo', '🖼', function(){ _ootOpenMediaEditor('home'); }, { cls: 'hm-change-photo', sub: 'The photo on Home' }));
+    var l = _ootBandLinks();
+    gYours.items.push(mk((l.facebook || l.instagram) ? 'Band links (Facebook, Instagram)' : 'Add social links', '🔗', function(){ _ootOpenBandLinks(); }, { sub: 'Shown on the Home photo' }));
   }
-  // Accounts: switch band (only with 2+ bands) and create another band.
+  if(!band) gYours.items.push(mk('Band Image', '🖼', function(){ if(typeof showBandImageModal === 'function') showBandImageModal(); }));
+  // Me
+  gMe.items.push(mk(band ? 'My notifications' : 'Notifications', '🔔', function(){ if(typeof showNotificationsModal === 'function') showNotificationsModal(); }, { sub: 'What reaches your phone' }));
+  gMe.items.push(mk('Display Mode', '☀', function(){ if(typeof showDisplayModeModal === 'function') showDisplayModeModal(); }, { sub: 'Light or dark' }));
+  gMe.items.push(mk('Arrange Tabs', '☰', function(){ if(typeof openReorder === 'function') openReorder(); }, { sub: 'Put the tabs in your order' }));
+  gMe.items.push(mk('Privacy & Data', '🔒', function(){ if(typeof showPrivacyModal === 'function') showPrivacyModal(); }));
+  // Bands: switch (2+ bands) and create another.
   if(_ootAccountsEnabled() && OOT_ONB.user){
-    if((OOT_ONB.bands || []).length > 1) pop.appendChild(mk("Switch band",
-      '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#4a9eff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg>',
-      function(){ _ootOpenBandChooser(); }, {divider:true}));
-    pop.appendChild(mk("Create another band",
-      '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#06d6a0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>',
-      function(){ _ootOnbCreate(); }, {divider: (OOT_ONB.bands || []).length <= 1}));
+    if((OOT_ONB.bands || []).length > 1) gBands.items.push(mk('Switch band', '⇄', function(){ _ootOpenBandChooser(); }));
+    gBands.items.push(mk('Create another band', '+', function(){ _ootOnbCreate(); }));
   }
-  // r48: Privacy & Data (promoted from in-modal kebab)
-  pop.appendChild(mk("Privacy & Data",
-    '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#06d6a0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>',
-    function(){ if(typeof showPrivacyModal === 'function') showPrivacyModal(); }
-  ));
-  // About the beta: musicians of a beta band (what Rich sees, Leave the beta); bandleaders also find the band code here.
+  // About
   try { _ootBetaTick(); } catch(e){}
-  if(_ootIsBandMode() && (_ootBetaRun.inBeta || _ootIsBandAdmin())) pop.appendChild(mk("About the beta",
-    '<span aria-hidden="true" style="font-size:13px">🧪</span>',
-    function(){ _ootBetaNotice(); }));
-  // Staging build only (STAGING-SWITCH): sign out and back in as another account on this phone (js/oot-switch-account.js).
-  if(window.OOT_SWITCH && window.OOT_SWITCH.offered()){ var swItem = mk('Switch account (staging)',
-    '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#ff7a00" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M3 20v-1a5 5 0 0 1 5-5h2"/><polyline points="15 13 18 10 21 13"/><polyline points="21 17 18 20 15 17"/><line x1="18" y1="10" x2="18" y2="20"/></svg>',
-    function(){ window.OOT_SWITCH.open(); }, {divider:true}); swItem.classList.add('hm-switch-account'); pop.appendChild(swItem); }
-  // Beta bands: Send feedback, at the foot of every ⋮ menu (here just above Sign Out).
-  if(_ootFbOnNow()){ var fbItem = mk(_ootFbEntryLabel(), '<span aria-hidden="true" style="font-size:13px">💬</span>', function(){ _ootFbOpen(); }, {divider:true}); fbItem.classList.add('oot-fb-entry'); pop.appendChild(fbItem); }
-  // r48: Sign Out (destructive — gets red color and divider above)
-  pop.appendChild(mk("Sign Out",
-    '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#ff8a99" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>',
-    function(){ if(typeof confirmSignOut === 'function') confirmSignOut(); },
-    {color:'#ff8a99', divider:true}
-  ));
-  // The beta administrator account only (a betaAdmins document; Firestore rules enforce what it can read).
-  if(_ootBetaRun.admin && window.OOT_BETA_DASH) admin.appendChild(mk("Beta Dashboard",
-    '<span aria-hidden="true" style="font-size:13px">📊</span>',
-    function(){ window.OOT_BETA_DASH.open(db); }));
-  // Staging / test build: fill a practice band with fictional content to test every tab.
-  if(_ootPracticeOffered()) admin.appendChild(mk("Fill practice band",
-    '<span aria-hidden="true" style="font-size:13px">🎸</span>',
-    function(){ _ootFillPracticeBand(); }
-  ));
-  // Legacy administrators can review activity and notification delivery.
-  if(!_ootIsBandMode() && typeof isMeAdmin === 'function' && isMeAdmin()){
-    admin.appendChild(mk("Member Activity",
-      '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#06d6a0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"></path><path d="M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"></path><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"></path><path d="M16 21v-2a4 4 0 0 0-3-3.87"></path></svg>',
-      function(){ if(typeof showMemberActivityModal === 'function') showMemberActivityModal(); }
-    ));
-    // r53: Notification Log (admin only — diagnostic for active notification bug)
-    admin.appendChild(mk("Notification Log",
-      '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#06d6a0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>',
-      function(){ if(typeof showNotifLogModal === 'function') showNotifLogModal(); }
-    ));
+  var admin = document.createElement('details'); admin.className = 'hm-admin';
+  var summary = document.createElement('summary'); summary.textContent = 'Admin'; admin.appendChild(summary);
+  if(_ootBetaRun.admin && window.OOT_BETA_DASH) admin.appendChild(mk('Beta Dashboard', '📊', function(){ window.OOT_BETA_DASH.open(db); }));
+  if(_ootPracticeOffered()) admin.appendChild(mk('Fill practice band', '🎸', function(){ _ootFillPracticeBand(); }));
+  if(!band && typeof isMeAdmin === 'function' && isMeAdmin()){
+    admin.appendChild(mk('Member Activity', '👥', function(){ if(typeof showMemberActivityModal === 'function') showMemberActivityModal(); }));
+    admin.appendChild(mk('Notification Log', '🔔', function(){ if(typeof showNotifLogModal === 'function') showNotifLogModal(); }));
   }
-  // Build Version
-  admin.appendChild(mk("Build Version",
-    '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#8aa8d6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>',
-    function(){ if(typeof showVersionModal === 'function') showVersionModal(); }
-  ));
-  // Rich, Dec 8: an Admin section holding only Build Version looked like missing tools. In a private band it is then a plain item, "App version & updates", above About the beta; Admin stays for the beta administrator's tools.
-  var signOutItem = Array.prototype.filter.call(pop.children, function(c){ return /Sign Out/.test(c.textContent || ''); })[0];
-  if(_ootIsBandMode() && admin.children.length === 2){
-    var verItem = admin.children[1];
-    verItem.querySelector('span').textContent = 'App version & updates';
-    verItem.classList.add('hm-version');
-    var _vAnchor = Array.prototype.filter.call(pop.children, function(c){ return /About the beta|Send feedback/.test(c.textContent || ''); })[0];   // Send feedback stays just above Sign Out
-    pop.insertBefore(verItem, _vAnchor || signOutItem || null);
-  } else pop.appendChild(admin);
-  // r763: append at viewport level so Home alert cards / Next Gig cannot cover or clip the menu.
+  var verItem = mk(band ? 'App version & updates' : 'Build Version', '⏱', function(){ if(typeof showVersionModal === 'function') showVersionModal(); }, { cls: 'hm-version' });
+  // Rich, Dec 8: an Admin section holding only Build Version looked like missing tools; in a private band it's a plain item.
+  if(band) gAbout.items.push(verItem); else admin.appendChild(verItem);
+  if(band && (_ootBetaRun.inBeta || _ootIsBandAdmin())) gAbout.items.push(mk('About the beta', '🧪', function(){ _ootBetaNotice(); }));
+  if(window.OOT_SWITCH && window.OOT_SWITCH.offered()) gAbout.items.push(mk('Switch account (staging)', '⇆', function(){ window.OOT_SWITCH.open(); }, { cls: 'hm-switch-account' }));
+  if(_ootFbOnNow()) gAbout.items.push(mk(_ootFbEntryLabel(), '💬', function(){ _ootFbOpen(); }, { cls: 'oot-fb-entry' }));
+  groups.forEach(function(g){
+    if(!g.items.length) return;
+    var h = document.createElement('div'); h.className = 'hm-group'; h.textContent = g.title; sheet.appendChild(h);
+    g.items.forEach(function(it){ sheet.appendChild(it); });
+  });
+  if(admin.children.length > 1) sheet.appendChild(admin);
+  sheet.appendChild(mk('Sign Out', '⎋', function(){ if(typeof confirmSignOut === 'function') confirmSignOut(); }, { cls: 'hm-signout' }));
+  pop.appendChild(sheet);
   document.body.appendChild(pop);
-  try{
-    var r = btn.getBoundingClientRect();
-    var vw = Math.max(document.documentElement.clientWidth || 0, window.innerWidth || 0);
-    var vh = Math.max(document.documentElement.clientHeight || 0, window.innerHeight || 0);
-    var top = Math.max(8, r.bottom + 6);
-    pop.style.maxHeight = Math.max(160, vh - top - 8) + 'px';
-    var w = pop.offsetWidth || 220;
-    var left = Math.max(8, Math.min(r.left, vw - w - 8));
-    pop.style.left = left + 'px';
-    pop.style.top = top + 'px';
-  } catch(e){
-    pop.style.left = '8px';
-    pop.style.top = '48px';
-  }
-  setTimeout(function(){
-    var dismiss = function(e){
-      if(pop.contains(e.target) || e.target === btn) return;
-      pop.remove();
-      document.removeEventListener('click', dismiss, true);
-      document.removeEventListener('touchstart', dismiss, true);
-    };
-    document.addEventListener('click', dismiss, true);
-    document.addEventListener('touchstart', dismiss, true);
-  }, 0);
 }
 
 // ── WHAT'S NEW BANNER ─────────────────────────────────────────────────────

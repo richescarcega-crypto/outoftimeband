@@ -103,9 +103,10 @@ async function entryIsLast(page, tab, ready, open, items) {
   const labels = (await page.locator(items).allInnerTexts()).map(flat).filter(Boolean);
   const want = tab === 'home' ? labels[labels.length - 2] : labels[labels.length - 1];
   assert.match(want || '', /^(💬 )?Send feedback/, tab + ' ⋮ ends with Send feedback: ' + labels.join(' | '));
-  if (tab === 'home') assert.equal(labels[labels.length - 1], 'Sign Out');
+  if (tab === 'home') assert.match(labels[labels.length - 1], /(^| )Sign Out$/);
   // Close it as a person would: the backdrop of a sheet, or the same ⋮ again.
-  if (await page.locator('.oot-action-backdrop').count()) await page.mouse.click(6, 6); else await page.click(open);
+  // (A sheet closes with its ×; the tall Home sheet can reach the top of a small screen.)
+  if (await page.locator('.oot-action-backdrop').count()) await page.locator('.oot-action-backdrop .songs-sheet-x').first().click(); else await page.click(open);
   await page.waitForFunction(() => !document.querySelector('.oot-action-backdrop, #home-menu-popup, #cal-more-menu, .cal-ev-menu'));
 }
 async function feedbackFromSongEditor(page) {
@@ -157,7 +158,8 @@ test('FB1 Send feedback: from a half-added song, offline then one retry, back to
   await entryIsLast(page, 'cal', '#cal-viewbar .cal-more', '#cal-viewbar .cal-more', '#cal-more-menu button');
   await entryIsLast(page, 'songs', '#songs-menu-btn', '#songs-menu-btn', '#songs-action-sheet .songs-sheet-btn');
   await entryIsLast(page, 'sets', '#setlists-menu-btn', '#setlists-menu-btn', '#setlists-action-sheet .songs-sheet-btn');
-  await entryIsLast(page, 'chat', '#chat-menu-btn', '#chat-menu-btn', '.cal-ev-menu[data-for="chat"] button');
+  // Dec 10 (Rich: "consistency please"): Chat's ⋮ is the same bottom sheet as Songs, Setlists, Mates and Pay.
+  await entryIsLast(page, 'chat', '#chat-menu-btn', '#chat-menu-btn', '#chat-action-sheet .songs-sheet-btn');
   await entryIsLast(page, 'band', '#band-roster-menu-btn', '#band-roster-menu-btn', '#band-roster-action-sheet .songs-sheet-btn');
   if (await page.isVisible('#tb-pay')) await entryIsLast(page, 'pay', '#pay-menu-btn', '#pay-menu-btn', '#pay-action-sheet .songs-sheet-btn');
 

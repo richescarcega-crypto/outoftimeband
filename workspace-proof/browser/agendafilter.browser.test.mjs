@@ -91,7 +91,7 @@ test('AG1 Agenda: one Filter button above the list (Filter / Rehearsals / Gigs +
   await shot(page, 'ag1-a-filter-all');
   await page.click('#cal-viewbar .cal-more');
   assert.ok(await page.isVisible('#cal-more-menu [data-k="share"]'), 'Share band schedule in Calendar ⋮');
-  await page.click('#cal-viewbar .cal-more');
+  await page.mouse.click(6, 120); await page.waitForSelector('#cal-more-menu', { state: 'detached' });   // Calendar ⋮ is a bottom sheet (Dec 10): a tap above it closes it
 
   // 2. The panel: Rehearsals only → "Rehearsals", gold.
   await page.click('#cal-agenda .ag-filter');

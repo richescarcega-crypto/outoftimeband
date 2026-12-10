@@ -272,6 +272,7 @@
       b.onclick = function () { var id = b.parentNode.getAttribute('data-t'); setOpen(st.open === id ? '' : id); if (st.open) b.scrollIntoView({ block: 'nearest' }); };
     });
     var play = function (l, from) {
+      if (l && l.id === 'overview') set('local', 'oot_overview_watched', '1');   // Home's "New here?" line and the menu's dot go away
       if (pl.hidden) { opener = from; st.top = card.scrollTop; save(); }
       cur = l; end.hidden = true; capTx.textContent = '';
       q('.hlp-ptitle').textContent = l.title;
@@ -298,5 +299,7 @@
     return box;
   }
 
-  return { TUTORIALS: TUTORIALS, AUD: AUD, fmtLen: fmtLen, posterOf: posterOf, order: order, nextOf: nextOf, byId: byId, parseVtt: parseVtt, cueAt: cueAt, topicShown: topicShown, CSS: CSS, open: open };
+  /** Has this phone started the overview? (Home's "New here?" line, the Home ⋮ dot.) */
+  function overviewWatched() { return get('local', 'oot_overview_watched') === '1'; }
+  return { overviewWatched: overviewWatched, TUTORIALS: TUTORIALS, AUD: AUD, fmtLen: fmtLen, posterOf: posterOf, order: order, nextOf: nextOf, byId: byId, parseVtt: parseVtt, cueAt: cueAt, topicShown: topicShown, CSS: CSS, open: open };
 });

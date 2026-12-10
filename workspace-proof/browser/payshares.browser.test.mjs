@@ -163,12 +163,16 @@ test('PAYS1 Pat logs a gig with 1.5 shares for the PA, a flat-fee sub and Sam\'s
   await p.waitForTimeout(400);
   const stuck = await p.evaluate(() => {
     const body = document.getElementById('pay-body'), head = document.querySelector('#pf > div:first-child'), x = head.querySelector('button');
+    const fs = document.querySelector('#pay-body > .fs').getBoundingClientRect();
     const b = body.getBoundingClientRect(), h = head.getBoundingClientRect(), r = x.getBoundingClientRect();
     const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-    return { scrolled: body.scrollTop, bodyTop: b.top, headTop: h.top, xOnTop: !!hit && (hit === x || x.contains(hit)) };
+    const tot = document.getElementById('bt').getBoundingClientRect(), tHit = document.elementFromPoint(tot.left + tot.width / 2, tot.top + tot.height / 2);
+    return { scrolled: body.scrollTop, bodyTop: b.top, fsTop: fs.top, fsBottom: fs.bottom, headTop: h.top, xOnTop: !!hit && (hit === x || x.contains(hit)), totalsOnTop: !!tHit && !!tHit.closest('.fs') };
   });
   assert.ok(stuck.scrolled > 100, 'the form scrolled: ' + JSON.stringify(stuck));
-  assert.ok(Math.abs(stuck.headTop - stuck.bodyTop) <= 2 && stuck.xOnTop, 'title row and × stay at the top: ' + JSON.stringify(stuck));
+  // Dec 10 (Rich): Band total and Your cut stay pinned at the top too, and the form's title row sits right under them.
+  assert.ok(Math.abs(stuck.fsTop - stuck.bodyTop) <= 2 && stuck.totalsOnTop, 'Band total and Your cut stay at the top: ' + JSON.stringify(stuck));
+  assert.ok(stuck.headTop >= stuck.fsBottom - 2 && stuck.headTop - stuck.fsBottom <= 16 && stuck.xOnTop, 'title row and × stay just under the totals: ' + JSON.stringify(stuck));
   await shot(p, 'pay-form-scrolled');
   // The one-tap default: an equal split, said in one line.
   assert.equal(flat(await p.innerText('#pay-split [data-split-line]')), 'Split equally · 3 players');
@@ -182,6 +186,15 @@ test('PAYS1 Pat logs a gig with 1.5 shares for the PA, a flat-fee sub and Sam\'s
   assert.equal(await samRow.locator('.psx-shares').inputValue(), '1.25');
   await samRow.locator('.psx-plus').click();
   assert.equal(await samRow.locator('.psx-shares').inputValue(), '1.5');
+  // Dec 10 (Rich: "I don't see in the details why Rich's pay is greater"): an uneven share asks why. Save stops until
+  // a reason is picked for a bandmate; the list has the usual ones, and Other… takes typed words.
+  const why = samRow.locator('.psx-why');
+  assert.deepEqual((await why.locator('option').allInnerTexts()).map((t) => t.trim()),
+    ['Why? (pick one)', 'Ran sound', 'Brought the PA / gear', 'Sound and gear', 'Hauled gear / drove', 'Booked the gig', 'Bandleader', 'Played part of the night', 'Agreed flat rate', 'Other…']);
+  await p.click('#pf button.sb');
+  await waitForToast(p, (t) => /Pick why Sam gets 1\.5 shares/.test(t.text));
+  assert.equal(await p.locator('#pay-split .psx-why.psx-need').count(), 1, 'the reason menu is highlighted');
+  await samRow.locator('.psx-why').selectOption('__other');
   await samRow.locator('.psx-note').fill('PA + sound');
   await p.click('#pay-split .psx-addsub');
   const subRow = p.locator('#pay-split .psx-p').last();
@@ -216,7 +229,7 @@ test('PAYS1 Pat logs a gig with 1.5 shares for the PA, a flat-fee sub and Sam\'s
   await row(p, 'Pier Street Hall').click();
   await p.waitForSelector('#oot-pay-split .ps-basis[data-basis="lineup"]');
   assert.match(flat(await p.innerText('#oot-pay-split .ps-basis')), /^Split by shares: 3\.5 shares at \$157\.14 a share, after \$150\.00 in flat amounts off the top\./);
-  assert.match(flat(await splitLine(p, 'Sam Okafor').innerText()), /^Sam Okafor 1\.5 shares · PA \+ sound \+ \$40\.00 paid back \(Gas for the PA run\) \$235\.71 Owed \$275\.71 Mark paid$/);
+  assert.match(flat(await splitLine(p, 'Sam Okafor').innerText()), /^Sam Okafor 1\.5 shares Why: PA \+ sound \+ \$40\.00 paid back \(Gas for the PA run\) \$235\.71 Owed \$275\.71 Mark paid$/);
   assert.match(flat(await splitLine(p, 'Dee Lane').innerText()), /^Dee Lane \(sub\) Flat \$150\.00 \$150\.00 Owed \$150\.00 Mark paid$/);
   await shot(p, 'pay-payout-sheet');
   await splitLine(p, 'Dee Lane').locator('.ps-mark').click();
@@ -249,20 +262,25 @@ test('PAYS1 Pat logs a gig with 1.5 shares for the PA, a flat-fee sub and Sam\'s
   await shot(sp, 'pay-tab-member');
   await row(sp, 'Pier Street Hall').click();
   await sp.waitForSelector('#oot-pay-split .ps-row');
-  assert.match(flat(await splitLine(sp, 'Sam Okafor').innerText()), /^Sam Okafor \(you\) 1\.5 shares · PA \+ sound \+ \$40\.00 paid back \(Gas for the PA run\) \$235\.71 \$75\.71 still owed$/);
+  assert.match(flat(await splitLine(sp, 'Sam Okafor').innerText()), /^Sam Okafor \(you\) 1\.5 shares Why: PA \+ sound \+ \$40\.00 paid back \(Gas for the PA run\) \$235\.71 \$75\.71 still owed$/);
   assert.equal(await sp.locator('#oot-pay-split .ps-mark, #oot-pay-split .ps-remove, #oot-pay-split .ps-markall').count(), 0, 'musicians don\'t mark paid or remove');
   await sp.click('#oot-pay-split .ps-close');
   await sp.click('#pay-balances .pb-row');
   await sp.waitForSelector('#oot-pay-person .ps-big');
   assert.equal(flat(await sp.innerText('#oot-pay-person .ps-big')), 'Band owes you $75.71');
   assert.match(flat(await sp.innerText('#oot-pay-person')), /Pay \$235\.71 · paid back \$40\.00 · paid \$200\.00\./);
+  assert.match(flat(await sp.innerText('#oot-pay-person')), /Pier Street Hall .*· 1\.5 shares Why: PA \+ sound/, 'his own history says why');
   assert.equal(await sp.locator('#oot-pay-person .pp-settle').count(), 0);
   await shot(sp, 'pay-person-member');
   await sp.click('#oot-pay-person .ps-close');
 
   // ── Pat settles up with Sam by Venmo, and marks his own share (kept from the cash). ──
   await openPay(p);
-  assert.match(flat(await p.innerText('#pay-balances')), /Who’s owed Pat Rivera \(you\) \$157\.15 › Sam Okafor \$75\.71 › Ana Cruz \$157\.14 ›/i);   // the section title is drawn in capitals (CSS)
+  // Dec 10 (Rich: "it dominates that screen"): Who's owed is one closed line with how many and how much; a tap opens it.
+  assert.match(flat(await p.innerText('#pay-balances')), /Who’s owed · 3 people \$390\.00 ›/i);   // the title is drawn in capitals (CSS)
+  assert.equal(await p.locator('#pay-balances .pb-row[data-person]:visible').count(), 0, 'closed at first');
+  await p.click('#pay-balances .pb-toggle');
+  assert.match(flat(await p.innerText('#pay-balances')), /Who’s owed · 3 people \$390\.00 › Pat Rivera \(you\) \$157\.15 › Sam Okafor \$75\.71 › Ana Cruz \$157\.14 ›/i);
   await shot(p, 'pay-tab-leader');
   // The page's order on the bandleader's phone: totals, gold + Log gig pay, Request reimbursement, Who's owed, payouts.
   const order = await p.$$eval('#sc-pay .fs, #sc-pay button.ab, #pay-more, #pay-balances, #pl', (els) => els.map((e) => e.id || e.className.split(' ')[0]));
@@ -298,7 +316,7 @@ test('PAYS1 Pat logs a gig with 1.5 shares for the PA, a flat-fee sub and Sam\'s
   await p.click('#oot-pay-mark .pm-go');
   await waitForToast(p, (t) => /Paid: Pat Rivera \$157\.15 · Cash/.test(t.text));
   await p.click('#oot-pay-split .ps-close');
-  assert.match(flat(await p.innerText('#pay-balances')), /^Who’s owed Ana Cruz \$157\.14 ›$/i);
+  assert.match(flat(await p.innerText('#pay-balances')), /^Who’s owed · 1 person \$157\.14 › Ana Cruz \$157\.14 ›$/i);
 
   // ── Sam: all square; his report and .csv. ──
   // Dec 10 (Rich): no "all square" card on Pay; once Sam is paid his balance card goes and the gig row says so.
