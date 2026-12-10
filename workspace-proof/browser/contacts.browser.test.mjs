@@ -191,3 +191,112 @@ test('CT2 the sheet and the list in light mode (screenshots, the title inside th
   await shot(page, 'after-light-contacts-list');
   await s.ctx.close();
 });
+
+// CT3 (bandleader's Galaxy review, Dec 10): he typed 8185236952 and it stayed that way; he dictated an email and it
+// became "Marcus Dot aurelius@gmail.com"; preferring a text showed call and text but no email. From sign-up:
+//   - Add contact: typing 8185236952 key by key shows (818) 523-6952; Backspace walks back over the "-" cleanly;
+//   - the email box gets the email keyboard with no auto-capitals or corrections; the dictated text is cleaned on blur;
+//   - an address with no @ gets the red note and Save says why; fixing it lets him save;
+//   - saved with Text preferred: Text first (gold outline, "Preferred"), then Call and Email, on his phone and on the
+//     bandmate's; tel:/sms: use the digits, mailto: the cleaned address;
+//   - the bandmate types her own number in My phone & email; the leader sees it formatted and tappable on Mates.
+// Shortcuts a customer can't take: accounts are made in the emulator with the test build's `?accounts=1`; the phone is
+// Playwright's emulated 390×844 touch phone; dictation is simulated by filling the box with the text the keyboard wrote
+// (page.fill), as a voice keyboard commits it in one go; attributes, hrefs, colours and the cursor position are read
+// from the page (getAttribute, evaluate on the element); light mode is the app's saved preference (localStorage
+// darkMode=0). Nothing is seeded and no app function is called through page.evaluate.
+const MARCUS = 'Marcus Aurelius (fictional)';
+async function ct3(page, dp, shotPrefix) {
+  await openContacts(page);
+  await page.locator('#contacts-add-btn button').click();
+  await page.waitForSelector('#contact-modal.on #ct-name');
+  await page.fill('#ct-name', MARCUS);
+  await sheet(page).getByRole('button', { name: 'Venue / talent buyer', exact: true }).click();
+  const ph = page.locator('#ct-ph'), em = page.locator('#ct-em');
+  await ph.click();
+  await ph.pressSequentially('8185236952');
+  await shot(page, shotPrefix + '-phone-typed');
+  assert.equal(await ph.inputValue(), '(818) 523-6952', 'formatted as he types');
+  assert.equal(await ph.evaluate((el) => el.selectionStart), 14, 'the cursor stays at the end');
+  for (let i = 0; i < 5; i++) await ph.press('Backspace');
+  assert.equal(await ph.inputValue(), '(818) 52', 'Backspace removes digits, not just the punctuation');
+  await ph.pressSequentially('36952');
+  assert.equal(await ph.inputValue(), '(818) 523-6952');
+  assert.deepEqual(await ph.evaluate((el) => [el.type, el.getAttribute('inputmode'), el.getAttribute('autocomplete')]), ['tel', 'tel', 'tel']);
+  assert.deepEqual(await em.evaluate((el) => [el.type, el.getAttribute('inputmode'), el.getAttribute('autocomplete'), el.getAttribute('autocapitalize'), el.getAttribute('autocorrect'), el.getAttribute('spellcheck')]),
+    ['email', 'email', 'email', 'off', 'off', 'false']);
+  // Not an address: the red note, and Save says why instead of saving.
+  await em.fill('marcus aurelius gmail'); await page.locator('#ct-note').click();
+  assert.equal(await em.inputValue(), 'marcusaureliusgmail');
+  assert.equal(await sheet(page).locator('.oot-em-note').innerText(), "That doesn't look like an email address");
+  await shot(page, shotPrefix + '-email-note');
+  await page.click('#contact-save-btn');
+  assert.match(await sheet(page).locator('.ct-err').innerText(), /That doesn't look like an email address/);
+  // The dictated address, as his voice keyboard wrote it, cleaned when he leaves the box.
+  await em.fill('Marcus Dot aurelius@gmail.com');
+  await page.locator('#ct-note').click();
+  assert.equal(await em.inputValue(), 'marcus.aurelius@gmail.com');
+  assert.equal(await sheet(page).locator('.oot-em-note').isVisible(), false, 'the note goes away');
+  await page.selectOption('#ct-pref', 'text');
+  await shot(page, shotPrefix + '-filled');
+  await page.click('#contact-save-btn');
+  await row(page, MARCUS).waitFor();
+  const want = [
+    ['Text ' + MARCUS + ' (preferred)', 'sms:8185236952', true],
+    ['Call ' + MARCUS, 'tel:8185236952', false],
+    ['Email ' + MARCUS, 'mailto:marcus.aurelius@gmail.com', false]
+  ];
+  const acts = (p) => row(p, MARCUS).locator('.ct-acts a').evaluateAll((as) => as.map((a) => [a.getAttribute('aria-label'), a.getAttribute('href'), a.classList.contains('is-pref')]));
+  assert.deepEqual(await acts(page), want);
+  assert.equal(await row(page, MARCUS).locator('.ct-act.is-pref .ct-pref-tag').innerText(), 'Preferred');
+  const border = await row(page, MARCUS).locator('.ct-act.is-pref').evaluate((a) => getComputedStyle(a).borderTopColor);
+  assert.ok(/rgb\((245, 197, 24|168, 122, 0)\)/.test(border), 'a gold outline: ' + border);
+  await shot(page, shotPrefix + '-row');
+  await row(page, MARCUS).locator('[data-cid2]').click();
+  const open = await row(page, MARCUS).innerText();
+  assert.match(open, /📞 \(818\) 523-6952/); assert.match(open, /✉️ marcus\.aurelius@gmail\.com/);
+  await shot(page, shotPrefix + '-row-open');
+  if (!dp) return;
+  // The bandmate's own phone: the same buttons in the same order.
+  await openContacts(dp);
+  await row(dp, MARCUS).waitFor({ timeout: 15000 });
+  assert.deepEqual(await acts(dp), want);
+  await shot(dp, shotPrefix + '-bandmate-row');
+  // She types her own number in My phone & email; the leader sees it formatted and can tap it.
+  await J.openTab(dp, 'band', '#band-roster-menu-btn');
+  await dp.locator('#ml [data-mid]', { hasText: 'Dana' }).first().locator('.oot-pop-kebab').tap();
+  await dp.click('.cal-ev-menu .mbr-contact');
+  await dp.waitForSelector('#oot-mbr-contact .mc-ph');
+  await dp.locator('#oot-mbr-contact .mc-ph').pressSequentially('13105550199');
+  await dp.locator('#oot-mbr-contact .mc-em').fill('Dana underscore drums at example dot test');
+  await dp.locator('#oot-mbr-contact .mc-addr').click();
+  assert.equal(await dp.inputValue('#oot-mbr-contact .mc-ph'), '(310) 555-0199');
+  assert.equal(await dp.inputValue('#oot-mbr-contact .mc-em'), 'dana_drums@example.test');
+  await shot(dp, shotPrefix + '-member-contact');
+  await dp.click('#oot-mbr-contact .mc-save');
+  await J.openTab(page, 'band', '#band-roster-menu-btn');
+  await page.locator('#ml [data-mid]', { hasText: 'Dana' }).first().getByText('Dana', { exact: true }).first().click();
+  await page.waitForSelector('#ml a.mbr-tel', { timeout: 15000 });
+  assert.equal(await page.locator('#ml a.mbr-tel').getAttribute('href'), 'tel:3105550199');
+  assert.equal(await page.locator('#ml a.mbr-tel').innerText(), '(310) 555-0199');
+  assert.equal(await page.locator('#ml a.mbr-mail').getAttribute('href'), 'mailto:dana_drums@example.test');
+  await shot(page, shotPrefix + '-mates-member');
+}
+
+test('CT3 phone formatted as typed, a dictated email cleaned, every way to reach them with the preferred one first (dark, and a bandmate)', { timeout: 300000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const rich = await J.phone('CT3-rich', [], null, CTX), dana = await J.phone('CT3-dana', [], null, CTX);
+  await J.startBand(rich, 'Rich', 'rich.ct3@example.test', BAND);
+  await J.join(dana, await J.inviteLink(rich.page), 'Dana', 'dana.ct3@example.test', BAND);
+  await ct3(rich.page, dana.page, 'after-dark-ct3');
+  for (const s of [rich, dana]) await s.ctx.close();
+});
+
+test('CT4 the same in light mode', { timeout: 200000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const s = await J.phone('CT4-rich', [], null, CTX);
+  await s.ctx.addInitScript(() => { try { localStorage.setItem('darkMode', '0'); } catch (e) {} });
+  await J.startBand(s, 'Rich', 'rich.ct4@example.test', BAND);
+  await ct3(s.page, null, 'after-light-ct3');
+  await s.ctx.close();
+});

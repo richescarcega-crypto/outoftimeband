@@ -18597,6 +18597,7 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
 <script src="js/oot-beta-feedback.js"></script>
 <script src="js/oot-beta-dashboard.js"></script>
 <script src="js/oot-release-notes.js"></script><script src="js/oot-home-fit.js"></script>
+<script src="js/oot-contact-format.js"></script>
 <script src="js/oot-contacts.js"></script><script src="js/oot-help.js"></script>
 <script src="js/oot-close.js"></script>
 <script src="js/oot-event-cancel.js"></script>
@@ -31463,17 +31464,20 @@ function _ootOpenMemberContact(m){
   var self = String(m.id) === String(ME);
   ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px"><div class="onb-brand" style="flex:1;margin:0">' + (self ? 'My phone & email' : _ootE(String(m.name)) + ' · phone & email') + '</div>' + _ootCloseBtn('mc-close') + '</div>' +
     '<div class="onb-muted" style="margin:4px 0 8px">Bandmates in ' + _ootE(_ootBandName()) + ' see these on Mates. Guests and other bands don\'t.</div>' +
-    '<label class="onb-label">PHONE<input class="onb-input mc-ph" type="tel" maxlength="40" value="' + _ootE(m.ph || '') + '"></label>' +
-    '<label class="onb-label">EMAIL<input class="onb-input mc-em" type="email" maxlength="120" value="' + _ootE(m.em || '') + '"></label>' +
+    '<label class="onb-label">PHONE<input class="onb-input mc-ph" type="tel" maxlength="40" value="' + _ootE(OOT_CONTACT_FORMAT.formatPhone(m.ph)) + '"></label>' +
+    '<label class="onb-label">EMAIL<input class="onb-input mc-em" type="email" maxlength="120" value="' + _ootE(OOT_CONTACT_FORMAT.cleanEmail(m.em)) + '"></label>' +
     '<label class="onb-label">ADDRESS<input class="onb-input mc-addr" maxlength="200" value="' + _ootE(m.addr || '') + '"></label>' +
     '<label class="onb-label">BIRTHDAY<input class="onb-input mc-bday" maxlength="10" placeholder="MM-DD" value="' + _ootE(m.bday || '') + '"></label>' +
     _ootBtn('primary', 'Save', 'mc-save') + '</div>';
   ov.style.display = 'flex';
   ov.querySelector('.mc-close').onclick = function(){ ov.remove(); };
   ov.onclick = function(e){ if(e.target === ov) ov.remove(); };
+  OOT_CONTACT_FORMAT.attachPhone(ov.querySelector('.mc-ph')); OOT_CONTACT_FORMAT.attachEmail(ov.querySelector('.mc-em'));   // js/oot-contact-format.js
   ov.querySelector('.mc-save').onclick = function(){
     var v = function(c){ return ov.querySelector(c).value.trim(); };
-    var data = { ph: v('.mc-ph'), em: v('.mc-em'), addr: v('.mc-addr'), bday: v('.mc-bday'), updatedBy: String(ME), updatedAt: Date.now() };
+    var em = OOT_CONTACT_FORMAT.cleanEmailInput(ov.querySelector('.mc-em'));
+    if(em.problem === 'invalid'){ ov.querySelector('.mc-em').focus(); return; }   // the red note under the box says why
+    var data = { ph: OOT_CONTACT_FORMAT.formatPhone(v('.mc-ph')), em: em.value, addr: v('.mc-addr'), bday: v('.mc-bday'), updatedBy: String(ME), updatedAt: Date.now() };
     var p = _ootBandWrite(function(){ return _ootBandScopedCollection('memberContacts').doc(String(m.id)).set(data, { merge: true }); }, 'contact details');
     ov.remove();
     _ootAfterWrite(p, function(){ toast('Phone & email saved', {tone:'success'}); });
@@ -45773,8 +45777,11 @@ function rBand() {
         lbl.textContent = label;
         // Read-only: render as plain text; edit: render as input
         if(!inEdit){
-          var ro = document.createElement('span');
+          var ro = document.createElement(val && (field==='ph' || field==='em') ? 'a' : 'span');
           ro.style.cssText = 'flex:1;font-size:12px;color:'+(val?_bandValColor:_bandEmptyColor)+';font-family:Exo 2,sans-serif;'+(val?'':'font-style:italic;');
+          // Phone and email shown the one way (js/oot-contact-format.js) and tappable: tel: digits, mailto: the cleaned address.
+          if(val && field==='ph'){ val = OOT_CONTACT_FORMAT.formatPhone(val); ro.href = 'tel:' + OOT_CONTACT_FORMAT.telDigits(val); ro.className = 'mbr-tel'; }
+          if(val && field==='em'){ val = OOT_CONTACT_FORMAT.cleanEmail(val); ro.href = 'mailto:' + val; ro.className = 'mbr-mail'; }
           ro.textContent = val || 'Not set';
           row.appendChild(lbl);
           row.appendChild(ro);
@@ -45990,7 +45997,7 @@ function uM(id,f,v){
     })(m), 3000);
   }
 }
-function fmtPhone(inp){var v=inp.value.replace(/\D/g,'').slice(0,10);if(v.length>=6)v='('+v.slice(0,3)+') '+v.slice(3,6)+'-'+v.slice(6);else if(v.length>=3)v='('+v.slice(0,3)+') '+v.slice(3);inp.value=v;}
+function fmtPhone(inp){inp.value=OOT_CONTACT_FORMAT.formatPhone(inp.value);}   // js/oot-contact-format.js (no longer cuts +44 numbers to 10 digits)
 function adMem(){
   if(_ootIsBandMode()){ _ootRosterEditUnavailable(); try { clM('mm'); } catch(e){} return; }
   var n=document.getElementById('mnam').value.trim();if(!n)return;

@@ -12,18 +12,22 @@
  * by role; any role is placed in a chip's group by a few keywords (roleGroup), the rest are Other.
  * Venue or company suggests the band's saved venues and the venues of its gigs.
  * One optional Website / social field (`web`). Nothing else is new.
- * Each row has call / text / email buttons (tel:, sms:, mailto:), the contact's preferred way first; the number and
- * address still show as text when the row is open.
+ * Each row has call / text / email buttons (tel:, sms:, mailto:) for every way that has data, the contact's preferred
+ * way first with a gold outline and a small "Preferred" label; the number and address still show as text when the row
+ * is open. Phones and emails go through js/oot-contact-format.js: "(818) 523-6952" as you type, a dictated
+ * "Marcus Dot aurelius@gmail.com" cleaned to "marcus.aurelius@gmail.com" on blur and on Save, and older contacts shown
+ * the same way (they are stored cleaned the next time someone saves them; nothing is rewritten in bulk).
  * Edit gig's Booking contact (and the Day-of contact where a sheet has one) gets "Pick from Contacts".
  *
  * Data: bands/{b}/contacts/{id} { id, name, role, ph, em, note, org?, pref?, web? } — the rules allow any fields with a
  * name (workspace-proof/firestore.rules), and contacts without the newer fields open and save as they are.
  */
 (function (root, factory) {
-  var api = factory();
+  var F = (typeof module === 'object' && module.exports) ? require('./oot-contact-format.js') : root.OOT_CONTACT_FORMAT;
+  var api = factory(F);
   if (typeof module === 'object' && module.exports) module.exports = api;
   else { root.OOT_CONTACTS = api; api.install(root); }
-})(typeof self !== 'undefined' ? self : this, function () {
+})(typeof self !== 'undefined' ? self : this, function (F) {
   'use strict';
 
   var ROLES = [
@@ -50,16 +54,16 @@
     for (var i = 0; i < ROLES.length; i++) if (ROLES[i].k === k) return ROLES[i].label;
     return 'Other';
   }
-  function telDigits(ph) { return String(ph || '').replace(/[^\d+]/g, ''); }
+  var telDigits = F.telDigits;
   /** Call / text / email links for a contact, the preferred one first (then call, text, email). */
   function actions(c) {
     c = c || {};
-    var out = [], d = telDigits(c.ph), em = String(c.em || '').trim();
+    var out = [], d = telDigits(c.ph), em = F.cleanEmail(c.em);
     if (d.replace(/\D/g, '').length >= 3) {
       out.push({ kind: 'call', href: 'tel:' + d, label: 'Call' });
       out.push({ kind: 'text', href: 'sms:' + d, label: 'Text' });
     }
-    if (/^[^\s@]+@[^\s@]+$/.test(em)) out.push({ kind: 'email', href: 'mailto:' + em, label: 'Email' });
+    if (em && F.emailProblem(em) !== 'invalid') out.push({ kind: 'email', href: 'mailto:' + em, label: 'Email' });
     var pref = c.pref;
     out.forEach(function (a, i) { a.pref = a.kind === pref; a.i = i; });
     out.sort(function (a, b) { return (b.pref - a.pref) || (a.i - b.i); });
@@ -78,7 +82,7 @@
   }
   /** One line for a gig's contact field: "Name · phone · email". */
   function pickLine(c) {
-    return [c.name, c.ph, c.em].map(function (x) { return String(x || '').trim(); }).filter(Boolean).join(' · ');
+    return [c.name, F.formatPhone(c.ph), F.cleanEmail(c.em)].map(function (x) { return String(x || '').trim(); }).filter(Boolean).join(' · ');
   }
   /** Venue names to suggest for "Venue or company": matches of what's typed, at most `max`, not the exact value. */
   function venueMatches(names, typed, max) {
@@ -126,9 +130,13 @@
     '#contacts-list .ct-acts{display:flex;gap:6px;flex:0 0 auto;}',
     '#contacts-list a.ct-act{width:40px;height:40px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;border:1.5px solid rgba(169,201,242,.75);color:#e6f0ff;background:transparent;text-decoration:none;}',
     '#contacts-list a.ct-act svg{width:18px;height:18px;fill:currentColor;stroke:currentColor;}',
-    '#contacts-list a.ct-act.is-pref{background:#a9c9f2;border-color:#a9c9f2;color:#0b1a36;}',
+    /* The preferred way: a gold outline and a small "Preferred" under it (not a filled button). */
+    '#contacts-list a.ct-act.is-pref{position:relative;border:2px solid #f5c518;color:#f5c518;margin-bottom:12px;}',
+    '#contacts-list a.ct-act .ct-pref-tag{position:absolute;top:calc(100% + 1px);left:50%;transform:translateX(-50%);font:700 9.5px/1 "Exo 2",system-ui,sans-serif;color:#f5c518;white-space:nowrap;letter-spacing:.2px;}',
     'body.light #contacts-list a.ct-act{border-color:#5b7fb6;color:#12346e;}',
-    'body.light #contacts-list a.ct-act.is-pref{background:#143c84;border-color:#143c84;color:#fff;}',
+    'body.light #contacts-list a.ct-act.is-pref{border-color:#a87a00;color:#7a5600;}',
+    'body.light #contacts-list a.ct-act .ct-pref-tag{color:#7a5600;}',
+    'body.light #contact-modal .oot-em-note{color:#b3261e !important;}',
     'body.light #contacts-list .ct-filter button{border-color:#5b7fb6;color:#12346e;}',
     'body.light #contacts-list .ct-filter button[aria-pressed="true"]{background:#143c84;border-color:#143c84;color:#fff;}',
     '#contacts-list .ct-line a{color:inherit;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(169,201,242,.5);}',
@@ -173,8 +181,8 @@
         '<label class="onb-label">Role in your words<input class="onb-input" id="ct-role" maxlength="80" placeholder="Tap one above, or type your own" autocomplete="off"></label>' +
         '<label class="onb-label oot-band-only">Venue or company (optional)<input class="onb-input" id="ct-org" maxlength="120" autocomplete="off"></label>' +
         '<div class="ct-venues oot-band-only" aria-live="polite"></div>' +
-        '<label class="onb-label">Phone<input class="onb-input" id="ct-ph" type="tel" inputmode="tel" autocomplete="off"></label>' +
-        '<label class="onb-label">Email<input class="onb-input" id="ct-em" type="email" inputmode="email" autocomplete="off"></label>' +
+        '<label class="onb-label">Phone<input class="onb-input" id="ct-ph" type="tel" inputmode="tel" autocomplete="tel" maxlength="40"></label>' +
+        '<label class="onb-label">Email<input class="onb-input" id="ct-em" type="email" inputmode="email" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="120"></label>' +
         '<label class="onb-label oot-band-only"><span id="ct-pref-l">Preferred way to reach them (optional)</span><select class="onb-input" id="ct-pref" aria-labelledby="ct-pref-l"><option value="">No preference</option><option value="call">Call</option><option value="text">Text</option><option value="email">Email</option></select></label>' +
         '<label class="onb-label oot-band-only">Website / social (optional)<input class="onb-input" id="ct-web" maxlength="200" inputmode="url" placeholder="e.g. instagram.com/thelanternroom" autocomplete="off"></label>' +
         '<label class="onb-label">Notes<textarea class="onb-input" id="ct-note" rows="3" maxlength="1000"></textarea></label>' +
@@ -196,6 +204,7 @@
       $('ct-role').addEventListener('input', function () { syncChips(); });
       $('ct-org').addEventListener('input', renderVenues);
       $('ct-name').addEventListener('input', function () { showErr(''); });
+      F.attachPhone($('ct-ph')); F.attachEmail($('ct-em'));
       $('contact-save-btn').onclick = function () { win.addContact(); };
       return ov;
     }
@@ -235,7 +244,8 @@
     function fill(c) {
       sheet();
       $('ct-name').value = c.name || ''; $('ct-role').value = c.role || ''; $('ct-org').value = c.org || '';
-      $('ct-ph').value = c.ph || ''; $('ct-em').value = c.em || ''; $('ct-pref').value = c.pref || '';
+      $('ct-ph').value = F.formatPhone(c.ph); $('ct-em').value = F.cleanEmail(c.em); $('ct-pref').value = c.pref || '';
+      var note = doc.querySelector('#contact-modal .oot-em-note'); if (note) note.hidden = true;
       $('ct-web').value = c.web || ''; $('ct-note').value = c.note || '';
       syncChips(); showErr(''); loadVenues();
     }
@@ -254,7 +264,10 @@
       if (!n) { showErr('Add a name first.'); $('ct-name').focus(); return; }
       var wasEditing = editingId != null;
       var id = wasEditing ? editingId : Date.now();
-      var c = { id: id, name: n, role: $('ct-role').value.trim(), ph: $('ct-ph').value.trim(), em: $('ct-em').value.trim(), note: $('ct-note').value.trim() };
+      // Save blocks only an email that is clearly not one (no @, two @s, nothing on one side); an unusual one gets the note.
+      var em = F.cleanEmailInput($('ct-em'));
+      if (em.problem === 'invalid') { showErr(F.EMAIL_NOTE + '. Fix it or clear it to save.'); $('ct-em').focus(); return; }
+      var c = { id: id, name: n, role: $('ct-role').value.trim(), ph: F.formatPhone($('ct-ph').value), em: em.value, note: $('ct-note').value.trim() };
       // Private bands: optional fields. Older contacts without them open and save as they are (no migration).
       if (bandMode()) {
         var org = $('ct-org').value.trim(), pref = $('ct-pref').value, web = $('ct-web').value.trim();
@@ -273,7 +286,8 @@
     function actsHtml(c) {
       return actions(c).map(function (a) {
         var who = c.name || 'contact';
-        return '<a class="ct-act ct-act-' + a.kind + (a.pref ? ' is-pref' : '') + '" href="' + E(a.href) + '" aria-label="' + E(a.label + ' ' + who + (a.pref ? ' (preferred)' : '')) + '" title="' + E(a.label + (a.pref ? ' (preferred)' : '')) + '"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + ICON[a.kind] + '</svg></a>';
+        return '<a class="ct-act ct-act-' + a.kind + (a.pref ? ' is-pref' : '') + '" href="' + E(a.href) + '" aria-label="' + E(a.label + ' ' + who + (a.pref ? ' (preferred)' : '')) + '" title="' + E(a.label + (a.pref ? ' (preferred)' : '')) + '"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + ICON[a.kind] + '</svg>' +
+          (a.pref ? '<span class="ct-pref-tag" aria-hidden="true">Preferred</span>' : '') + '</a>';
       }).join('');
     }
     function line(cls, html) { var d = doc.createElement('div'); d.className = 'ct-line ' + cls; d.style.cssText = 'font-size:12px;color:#e8f0ff;margin-top:6px;'; d.innerHTML = html; return d; }
@@ -325,9 +339,9 @@
         if (isOpen) {
           var detail = doc.createElement('div');
           detail.style.cssText = 'padding:0 12px 12px;border-top:1px solid #0d1f3a;';
-          var d = telDigits(c.ph), w = webHref(c.web);
-          if (c.ph) detail.appendChild(line('ct-ph-line', '📞 ' + (d ? '<a href="tel:' + E(d) + '">' + E(c.ph) + '</a>' : E(c.ph))));
-          if (c.em) detail.appendChild(line('ct-em-line', '✉️ <a href="mailto:' + E(String(c.em).trim()) + '">' + E(c.em) + '</a>'));
+          var d = telDigits(c.ph), w = webHref(c.web), phShown = F.formatPhone(c.ph), emShown = F.cleanEmail(c.em);
+          if (phShown) detail.appendChild(line('ct-ph-line', '📞 ' + (d ? '<a href="tel:' + E(d) + '">' + E(phShown) + '</a>' : E(phShown))));
+          if (emShown) detail.appendChild(line('ct-em-line', '✉️ ' + (F.emailProblem(emShown) !== 'invalid' ? '<a href="mailto:' + E(emShown) + '">' + E(emShown) + '</a>' : E(emShown))));
           if (c.org) detail.appendChild(line('ct-org-line', '🏢 ' + E(c.org)));
           if (c.web) detail.appendChild(line('ct-web-line', '🔗 ' + (w ? '<a href="' + E(w) + '" target="_blank" rel="noopener noreferrer">' + E(c.web) + '</a>' : E(c.web))));
           if (c.pref && PREF_WORD[c.pref]) { var pr = line('ct-pref-line', 'Prefers: ' + PREF_WORD[c.pref]); pr.style.color = '#06d6a0'; detail.appendChild(pr); }
@@ -387,6 +401,8 @@
         b.setAttribute('aria-label', 'Pick ' + (sel === '#gd-contact' ? 'the booking contact' : 'the day-of contact') + ' from Contacts');
         b.onclick = function (e) { e.preventDefault(); openPicker(input); };
         // After the field (or after its label when the field sits inside one).
+        // A US number typed into the line gets the same format when the field is left.
+        input.addEventListener('blur', function () { var f = F.formatPhonesInText(input.value); if (f !== input.value) { input.value = f; input.dispatchEvent(new Event('input', { bubbles: true })); } });
         var after = input.parentNode && input.parentNode.tagName === 'LABEL' ? input.parentNode : input;
         after.parentNode.insertBefore(b, after.nextSibling);
       });
