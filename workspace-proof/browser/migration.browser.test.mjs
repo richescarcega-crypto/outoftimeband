@@ -638,7 +638,7 @@ test('MIG5b old payouts keep their reconciled split after the roster changes: Am
   await page.click('#oot-pay-split .ps-close');
   assert.deepEqual((await readDoc(testEnv, `bands/${B}/pay/${harborId}`)).split, before, 'the stored split is untouched');
   // A new payout after the move splits across today's five, and is saved as logged (PAY-FROZEN: who played and each amount).
-  await page.click('#sc-pay button.ab');
+  await page.click('#sc-pay button.ab'); await page.click('#pay-more .pay-new-split');
   await page.selectOption('#pgig', '');   // not a gig on the calendar: dated today
   await page.fill('#pv', 'First Gig After The Move');
   await page.fill('#pg', '500');

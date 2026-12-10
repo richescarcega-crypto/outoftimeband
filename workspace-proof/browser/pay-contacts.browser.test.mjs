@@ -179,7 +179,7 @@ test('PC1 ALPHA (3 members): $100.10 − $90.05 shows $10.05; a new $100 gig spl
   assert.deepEqual([p.total, p.mine, p.size], ['$10.05', '$3.35', '/ 3 members']);
   assert.match(p.rows[0], /ALPHA Harbor Room .*\$10\.05 You: \$3\.35/);
   // Enter a gig through the form.
-  await a1.page.click('text=+ Log Gig Pay');
+  await a1.page.click('#sc-pay button.ab'); await a1.page.click('#pay-more .pay-new-split');   // + New pay entry → Split gig pay
   await a1.page.selectOption('#pgig', '');   // not a gig on the calendar: dated today
   await a1.page.fill('#pv', 'ALPHA Pier Night');
   await a1.page.fill('#pg', '100');

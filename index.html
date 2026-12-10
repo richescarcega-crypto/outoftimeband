@@ -18133,7 +18133,7 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
   <!-- Dec 10 (Rich): Log gig pay is the page's main job, so it sits right under the totals as the one gold button. -->
   <div id="pf" style="display:none" class="fb">
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
-      <span style="flex:1;font-family:Russo One,sans-serif;font-size:11px;letter-spacing:.04em;color:#f5c518;">Log gig pay</span>
+      <span style="flex:1;font-family:Russo One,sans-serif;font-size:11px;letter-spacing:.04em;color:#f5c518;">Split gig pay</span>
       <button type="button" aria-label="Close gig pay form" onclick="document.getElementById('pf').style.display='none'" style="width:30px;height:30px;border-radius:50%;border:1px solid rgba(138,168,214,.38);background:rgba(138,168,214,.10);color:#8aa8d6;font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;">×</button>
     </div>
     <label class="pay-gig-label" for="pgig" style="font-size:11px;color:#8aa8d6;margin:0 0 4px 2px;">Which gig?</label>
@@ -18143,7 +18143,8 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
     <input class="fi2" id="pe" placeholder="Expenses ($)" type="number">
     <div class="r2"><button class="sb" onclick="adPay()" style="width:100%;">Add</button></div>
   </div>
-  <div id="pay-actions"><button class="ab" onclick="_ootPayOpenForm()">+ Log gig pay</button></div>
+  <!-- Dec 10 (Rich, third look): one button; tapping it drops down the two kinds of entry (js/oot-pay.js toggleNew). -->
+  <div id="pay-actions"><button class="ab" type="button" aria-expanded="false" aria-controls="pay-more" onclick="window.OOT_PAY_UI && OOT_PAY_UI.toggleNew()">+ New pay entry <span class="pay-new-caret" aria-hidden="true">▾</span></button></div>
   <div class="sh pay-log-head" style="display:flex;justify-content:space-between;align-items:center;"><span>Pay log</span></div>
   <div id="pl"></div>
 
@@ -48900,7 +48901,9 @@ function rPay(){
       '<div style="flex:1;min-width:0;"><div style="font-size:13px;font-weight:600;color:#fff;">'+_r366Esc(g.venue)+'</div><div style="font-size:11px;color:#aaa;margin-top:2px;">'+_r366Esc(_ootPayDateLabel(g.date))+'</div></div>' +
       '<div style="text-align:right;flex-shrink:0;"><div style="font-family:Russo One,sans-serif;font-size:15px;color:#f5c518;" data-pay-net>'+M.format(row.netCents)+'</div><div style="font-size:10px;color:'+(row.basis === 'unestablished' ? '#ffb020' : '#4a9eff')+';">'+(row.basis === 'unestablished' ? '⚠ ' + myShare : 'You: '+myShare)+'</div></div>' +
       '</div>';
-  }).join('') : '<div class="pay-empty" style="color:#dbe6f7;padding:8px;">No gig pay logged yet. Tap <b>+ Log gig pay</b> after a gig.</div>';
+  }).join('') : '';
+  // Dec 10 (Rich): an empty Pay log said nothing. (pay also holds requests and payments, so count payouts, not pay.)
+  if(!po.entries.length) document.getElementById('pl').innerHTML = '<div class="pay-empty" style="color:#dbe6f7;padding:10px 8px;">No activity to report yet.</div>';
   // Tap a payout: who got what, and on what basis (kept from r968, today's roster, or not on record).
   Array.prototype.forEach.call(document.querySelectorAll('#pl .pay-log-row[data-pay-id]'), function(el){
     el.onclick = function(){ var id = el.getAttribute('data-pay-id'); var r = po.entries.find(function(x){ return String(x.entry.id) === id; }); if(r) _ootPayBreakdown(r, roster); };

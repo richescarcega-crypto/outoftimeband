@@ -105,7 +105,7 @@ test('TUT-TOUR The overview can show all seven tabs with a real gig, rehearsal, 
     await p.locator('#contacts-list', { hasText: 'Dana Reyes' }).waitFor();
 
     await J.openTab(p, 'pay', '#sc-pay button.ab');
-    await p.click('#sc-pay button.ab');
+    await p.click('#sc-pay button.ab'); await p.click('#pay-more .pay-new-split');
     await p.fill('#pg', '600');
     await p.fill('#pe', '100');
     await p.click('#pf button.sb');

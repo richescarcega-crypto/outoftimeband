@@ -123,11 +123,16 @@ test('PAYS1 Pat logs a gig with 1.5 shares for the PA, a flat-fee sub and Sam\'s
 
   // Sam saves how to pay him (Pay → How to pay me): only he and the leaders can see it.
   await openPay(sp);
-  // Dec 10 (Rich): Pay has one gold Log gig pay under the totals and one Request reimbursement button; the rest is in ⋮.
-  // Until Sam saves a way to be paid, a nudge under the button leads to it.
-  await sp.waitForSelector('#pay-nudge .pm-nudge:not([hidden])');
-  assert.equal(flat(await sp.innerText('#pay-nudge .pm-nudge')), 'Add how bandmates can pay you');
-  assert.equal(await sp.locator('#pay-actions button:visible').count(), 2);
+  // Dec 10 (Rich, third look): one + New pay entry button under the totals; tapping it drops down Split gig pay and
+  // Request reimbursement. No nudge line (How to pay me is in Pay ⋮). An empty Pay log says so.
+  assert.equal(flat(await sp.innerText('#sc-pay button.ab')), '+ New pay entry ▾');
+  assert.equal(await sp.locator('#pay-actions button:visible').count(), 1);
+  assert.equal(await sp.locator('#pay-nudge, .pm-nudge').count(), 0);
+  assert.equal(flat(await sp.innerText('#pl')), 'No activity to report yet.');
+  await sp.click('#sc-pay button.ab');
+  assert.deepEqual((await sp.locator('#pay-more button b').allInnerTexts()).map(flat), ['Split gig pay', 'Request reimbursement']);
+  await sp.click('#sc-pay button.ab');   // tap again: it closes
+  await sp.waitForSelector('#pay-more', { state: 'hidden' });
   // Dec 10 (second look): no collapsed Gig history section under the pay log; past gigs are in Pay ⋮.
   assert.equal(await sp.locator('#sc-pay #gig-history-list').count(), 0);
   await payMenu(sp, 'How to pay me');
@@ -142,7 +147,7 @@ test('PAYS1 Pat logs a gig with 1.5 shares for the PA, a flat-fee sub and Sam\'s
 
   // ── Pat logs the gig. ──
   await openPay(p);
-  await p.click('#sc-pay button.ab');
+  await p.click('#sc-pay button.ab'); await p.click('#pay-more .pay-new-split');   // + New pay entry → Split gig pay
   await p.waitForSelector('#pf #pay-split .psx-change', { state: 'visible' });
   assert.equal(await p.inputValue('#pv'), 'Pier Street Hall', 'the form picked the gig');
   // Visible labels on the amount fields (not only "600" placeholders).
@@ -249,12 +254,10 @@ test('PAYS1 Pat logs a gig with 1.5 shares for the PA, a flat-fee sub and Sam\'s
   // The page's order on the bandleader's phone: totals, gold + Log gig pay, Request reimbursement, Who's owed, payouts.
   const order = await p.$$eval('#sc-pay .fs, #sc-pay button.ab, #pay-more, #pay-balances, #pl', (els) => els.map((e) => e.id || e.className.split(' ')[0]));
   assert.deepEqual(order, ['fs', 'ab', 'pay-more', 'pay-balances', 'pl']);
-  const ab = await p.locator('#sc-pay button.ab').boundingBox(), ask = await p.locator('#pay-more .pm-ask-btn').boundingBox();
-  // Dec 10 (Rich, second look): the two side by side on one row, gold Log gig pay first.
-  assert.ok(Math.abs(ab.y - ask.y) < 2 && ab.x < ask.x && Math.abs(ab.height - ask.height) < 2, 'one row: ' + JSON.stringify([ab, ask]));
-  assert.equal(await p.locator('#pay-more .pm-ask-btn').innerText(), 'Request reimbursement');
-  // An owner can record one for a bandmate from the same button (no approval), or from Pay ⋮.
-  await p.click('#pay-more .pm-ask-btn');
+  const ab = await p.locator('#sc-pay button.ab').boundingBox();
+  assert.ok(ab.height >= 50 && ab.width > 300, 'one full-width + New pay entry: ' + JSON.stringify(ab));
+  // An owner can record one for a bandmate from Request reimbursement (no approval), or from Pay ⋮.
+  await p.click('#sc-pay button.ab'); await p.click('#pay-more .pm-ask-btn');   // + New pay entry → Request reimbursement
   await p.click('#oot-pay-ask .rq-for [data-for="mate"]');
   await p.waitForSelector('#oot-pay-adjust .aj-who');
   assert.match(flat(await p.innerText('#oot-pay-adjust')), /Record reimbursement[\s\S]*No approval needed\./);
@@ -325,7 +328,7 @@ test('PAYS2 Sam asks to be paid back for a PA cable (receipt photo); Pat approve
   const p = S.pat.page, sp = S.sam.page;
   // ── Sam asks, on his own phone. ──
   await openPay(sp);
-  await sp.click('#pay-more .pm-ask-btn');
+  await sp.click('#sc-pay button.ab'); await sp.click('#pay-more .pm-ask-btn');   // + New pay entry → Request reimbursement
   await sp.waitForSelector('#oot-pay-ask .rq-label');
   await sp.fill('#oot-pay-ask .rq-label', 'PA cable');
   await sp.fill('#oot-pay-ask .rq-amt', '24.99');
@@ -353,7 +356,7 @@ test('PAYS2 Sam asks to be paid back for a PA cable (receipt photo); Pat approve
   assert.match(reqDoc.photo, /^data:image\/jpeg;base64,/);
   assert.ok(reqDoc.photo.length < 200000);
   // A second one, to be declined.
-  await sp.click('#pay-more .pm-ask-btn');
+  await sp.click('#sc-pay button.ab'); await sp.click('#pay-more .pm-ask-btn');   // + New pay entry → Request reimbursement
   await sp.fill('#oot-pay-ask .rq-label', 'Business cards');
   await sp.fill('#oot-pay-ask .rq-amt', '60');
   await sp.click('#oot-pay-ask .rq-go');
@@ -403,7 +406,7 @@ test('PAYS2 Sam asks to be paid back for a PA cable (receipt photo); Pat approve
   await J.addGig(p, { months: months(gd), day: gd.getDate(), name: 'Friday at the Lantern', venue: 'Lantern Room', settime: '9:00 PM' });
   await J.closeOverlays(p);
   await openPay(p);
-  await p.click('#sc-pay button.ab');
+  await p.click('#sc-pay button.ab'); await p.click('#pay-more .pay-new-split');   // + New pay entry → Split gig pay
   await p.waitForSelector('#pay-split .psx-locked');
   assert.equal(await p.inputValue('#pv'), 'Lantern Room');
   assert.equal(flat(await p.innerText('#pay-split .psx-locked')), 'Sam Okafor · PA cable Approved paid-back request $24.99');
@@ -444,7 +447,7 @@ test('PAYS2 Sam asks to be paid back for a PA cable (receipt photo); Pat approve
   // ── PAY-FIX (Dec 10): Sam logs a gig himself. A musician says who played; the split is equal; shares, flat
   //    amounts and out-of-pocket costs are the leaders' (the rules refuse them from a musician), and the form points
   //    him to Request reimbursement instead. Pat sees the equal split on his phone. ──
-  await sp.click('#sc-pay button.ab');
+  await sp.click('#sc-pay button.ab'); await sp.click('#pay-more .pay-new-split');   // + New pay entry → Split gig pay
   await sp.waitForSelector('#pf #pay-split .psx-change', { state: 'visible' });
   await sp.fill('#pv', 'Back Porch Session');
   await sp.fill('#pg', '300');
@@ -490,7 +493,7 @@ test('PAYS3 a paid-back request notice on Home opens that request on Pay, ready 
 
   // Sam asks, on his own phone (no payment details saved).
   await openPay(sp);
-  await sp.click('#pay-more .pm-ask-btn');
+  await sp.click('#sc-pay button.ab'); await sp.click('#pay-more .pm-ask-btn');   // + New pay entry → Request reimbursement
   await sp.fill('#oot-pay-ask .rq-label', 'Guitar strings');
   await sp.fill('#oot-pay-ask .rq-amt', '18.50');
   await sp.click('#oot-pay-ask .rq-go');

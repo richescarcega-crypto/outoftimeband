@@ -81,7 +81,8 @@ test('TUT-P Gig pay and band contacts: Pat logs last week\'s gig pay against the
   R.say(pat, 'log');
   await R.quick(pat, p.locator('#tb-pay'));
   await p.waitForSelector('#sc-pay .pay-empty');
-  await R.tap(pat, '#sc-pay button.ab', 'Log Gig Pay', 0.6);
+  await R.tap(pat, '#sc-pay button.ab', 'New pay entry', 0.6);
+  await R.tap(pat, '#pay-more .pay-new-split', 'Split gig pay', 0.6);
   await p.waitForSelector('#pf #pgig', { state: 'visible' });
   // PAY-GIG: the form starts on the gig, its venue filled in.
   assert.equal(await p.inputValue('#pv'), VENUE);
@@ -179,7 +180,7 @@ test('TUT-P Gig pay and band contacts: Pat logs last week\'s gig pay against the
   const kept = Object.values(await listDocs(testEnv, `bands/${B}/pay`));
   // A missing amount or venue says so (Add used to do nothing).
   await p.click('#oot-pay-split .ps-close');
-  await p.click('#sc-pay button.ab');
+  await p.click('#sc-pay button.ab'); await p.click('#pay-more .pay-new-split');
   // Every gig on the calendar is paid: the form opens on "Not on the calendar", the paid gig marked.
   assert.equal(await p.inputValue('#pgig'), '');
   assert.equal(await p.inputValue('#pv'), '', 'not on the calendar: no venue filled in');
