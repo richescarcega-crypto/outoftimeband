@@ -138,6 +138,9 @@ test('PAYS1 Pat logs a gig with 1.5 shares for the PA, a flat-fee sub and Sam\'s
   await shot(p, 'pay-log-default');
   await p.click('#pay-split .psx-change');
   const samRow = p.locator('#pay-split .psx-p', { hasText: 'Sam Okafor' });
+  // + and − step a quarter share, the same as typing (PAY-FIX: they used to step a half and snap 1.25 to 1).
+  await samRow.locator('.psx-plus').click();
+  assert.equal(await samRow.locator('.psx-shares').inputValue(), '1.25');
   await samRow.locator('.psx-plus').click();
   assert.equal(await samRow.locator('.psx-shares').inputValue(), '1.5');
   await samRow.locator('.psx-note').fill('PA + sound');
@@ -387,5 +390,33 @@ test('PAYS2 Sam asks to be paid back for a PA cable (receipt photo); Pat approve
   assert.ok(!/Business cards/.test(csv.text), 'declined: not in the money');
   assert.ok(csv.text.includes(',Sam Okafor,360.71,64.99,425.70,0.00'));
   await sp.click('#oot-pay-report .ps-close');
+
+  // ── PAY-FIX (Dec 10): Sam logs a gig himself. A musician says who played; the split is equal; shares, flat
+  //    amounts and out-of-pocket costs are the leaders' (the rules refuse them from a musician), and the form points
+  //    him to Ask to be paid back instead. Pat sees the equal split on his phone. ──
+  await sp.click('#sc-pay button.ab');
+  await sp.waitForSelector('#pf #pay-split .psx-change', { state: 'visible' });
+  await sp.fill('#pv', 'Back Porch Session');
+  await sp.fill('#pg', '300');
+  await sp.fill('#pe', '0');
+  assert.equal(flat(await sp.innerText('#pay-split [data-split-line]')), 'Split equally · 3 players');
+  assert.match(flat(await sp.innerText('#pay-split .psx-ask-note')), /Paid for something yourself\? Use \+ Ask to be paid back on Pay\./);
+  assert.equal(await sp.locator('#pay-split .psx-addcost').count(), 0, 'no out-of-pocket costs from a musician');
+  await sp.click('#pay-split .psx-change');
+  await sp.waitForSelector('#pay-split .psx-p');
+  assert.equal(await sp.locator('#pay-split .psx-plus, #pay-split .psx-flat, #pay-split .psx-mode').count(), 0, 'no shares or flat amounts from a musician');
+  await scrollTo(sp, '#pay-split .psx-ask-note');
+  await shot(sp, 'pay-log-member');
+  await sp.click('#pf button.sb');
+  await waitForToast(sp, (t) => /Back Porch Session logged/.test(t.text));
+  const porch = Object.values(await listDocs(testEnv, `bands/${S.bandId}/pay`)).find((d) => d.venue === 'Back Porch Session');
+  assert.deepEqual(porch.lineup.map((x) => Object.keys(x).sort().join('+') + ':' + x.shares), ['id+name+shares:1', 'id+name+shares:1', 'id+name+shares:1']);
+  assert.equal(porch.costs, undefined);
+  if (await p.isVisible('#oot-pay-split .ps-close')) await p.click('#oot-pay-split .ps-close');   // Pat closes Lantern Room's sheet
+  await openPay(p);
+  await row(p, 'Back Porch Session').waitFor();
+  await row(p, 'Back Porch Session').click();
+  await p.waitForSelector('#oot-pay-split .ps-row');
+  for (const n of ['Pat Rivera', 'Sam Okafor', 'Ana Cruz']) assert.match(flat(await splitLine(p, n).innerText()), /\$100\.00/);
   await S.pat.ctx.close(); await S.sam.ctx.close();
 });

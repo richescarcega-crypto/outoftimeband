@@ -29,6 +29,11 @@
   function today() { try { return _ootLocalDateKey(new Date()); } catch (e) { return new Date().toISOString().slice(0, 10); } }
   function dateLabel(k) { try { return _ootPayDateLabel(k); } catch (e) { return k; } }
   function slug(s) { return String(s || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }
+  /** A request's person, by name from the roster (PAY-FIX: the saved toName is the asker's own words). */
+  function whoIs(r, fallback) {
+    var m = roster().find(function (x) { return String(x.id) === String(r && r.to); });
+    return (m && m.name) || fallback || 'Bandmate';
+  }
   function sharesText(n) { return String(Math.round(n * 100) / 100); }
 
   // ── Styles (Stage Blue: tokens from css/oot-sheets.css; the Pay tab's own navy in dark, white cards in light) ──────
@@ -193,7 +198,7 @@
       return { id: String(m.id), name: m.name || 'Bandmate', on: m.role !== 'guest' && !away, shares: 1, flat: null, mode: 'shares', note: '', sub: false, unavailable: away, guest: m.role === 'guest' };
     }) };
     // Paid-back requests approved "with the next gig pay" ride on this payout (owners and admins log it).
-    if (admin()) nextRequests().forEach(function (r) { form.costs.push({ paidBy: String(r.to), name: r.toName || '', label: r.label, cents: r.cents, requestId: String(r.id), locked: true }); });
+    if (admin()) nextRequests().forEach(function (r) { form.costs.push({ paidBy: String(r.to), name: whoIs(r), label: r.label, cents: r.cents, requestId: String(r.id), locked: true }); });
     var host = document.getElementById('pay-split');
     if (!host) {
       host = document.createElement('div'); host.id = 'pay-split';
@@ -227,7 +232,10 @@
   function compute() {
     var gross = cents('pg'), other = cents('pe');
     var playing = form.people.filter(function (p) { return p.on; });
-    var oop = form.costs.reduce(function (a, c) { return a + (c.cents || 0); }, 0);
+    // PAY-FIX: a musician logs who played and the split is equal; shares, flat amounts and out-of-pocket costs are
+    // owners' and admins' (the rules refuse them from a musician). A musician asks to be paid back instead.
+    if (!admin()) playing.forEach(function (p) { p.mode = 'shares'; p.shares = 1; p.flat = null; });
+    var oop = admin() ? form.costs.reduce(function (a, c) { return a + (c.cents || 0); }, 0) : 0;
     var net = gross - other - oop;
     var sp = M().shareSplit(net, playing.map(function (p) { return { shares: p.mode === 'flat' ? null : p.shares, flat: p.mode === 'flat' ? (p.flat == null ? 0 : p.flat) : null }; }));
     var by = {}; playing.forEach(function (p, i) { by[p.id] = sp.cents[i]; });
@@ -237,7 +245,7 @@
 
   function drawForm() {
     var host = document.getElementById('pay-split'); if (!host || !form) return;
-    var c = compute(), hl = headlines(c);
+    var c = compute(), hl = headlines(c), lead = admin();
     var h = '<div class="psx-card"><div class="psx-head"><div class="psx-what"><div class="psx-line" data-split-line>' + esc(hl[0]) + '</div><div class="psx-sub" data-split-sub>' + esc(hl[1]) + '</div></div>' +
       '<button type="button" class="psx-btn psx-change" aria-expanded="' + form.open + '">' + (form.open ? 'Done' : 'Change') + '</button></div>';
     if (form.open) {
@@ -245,9 +253,9 @@
         var amt = p.on ? fmt(c.by[p.id] || 0) : '';
         var row = '<div class="psx-p" data-i="' + i + '" data-on="' + (p.on ? 1 : 0) + '" data-person="' + esc(p.id) + '"><div class="psx-row">' +
           '<label class="psx-name">' + (p.sub ? '' : '<input type="checkbox" class="psx-on"' + (p.on ? ' checked' : '') + ' aria-label="' + esc(p.name) + ' played">') +
-          (p.sub ? '<input class="psx-in psx-subname" list="psx-subs" placeholder="Sub’s name" value="' + esc(p.name === 'Sub' ? '' : p.name) + '" style="flex:1;min-width:0">' : '<span>' + esc(p.name) + (p.unavailable ? ' <small class="psx-unit">(marked unavailable)</small>' : '') + (p.guest ? ' <small class="psx-unit">(guest)</small>' : '') + '</span>') + '</label>' +
+          (p.sub ? '<input class="psx-in psx-subname" maxlength="60" list="psx-subs" placeholder="Sub’s name" value="' + esc(p.name === 'Sub' ? '' : p.name) + '" style="flex:1;min-width:0">' : '<span>' + esc(p.name) + (p.unavailable ? ' <small class="psx-unit">(marked unavailable)</small>' : '') + (p.guest ? ' <small class="psx-unit">(guest)</small>' : '') + '</span>') + '</label>' +
           '<span class="psx-amt">' + amt + '</span>' + (p.sub ? '<button type="button" class="psx-x psx-drop" aria-label="Remove this sub">×</button>' : '') + '</div>';
-        if (p.on) {
+        if (p.on && lead) {
           row += '<div class="psx-ctl">' + (p.mode === 'flat'
             ? '<input class="psx-in psx-money psx-flat" inputmode="decimal" type="number" step="0.01" min="0" placeholder="Flat $" aria-label="Flat amount for ' + esc(p.name) + '" value="' + (p.flat == null ? '' : M().plain(p.flat)) + '"><button type="button" class="psx-mode">Use shares</button>'
             : '<div class="psx-step"><button type="button" class="psx-minus" aria-label="Fewer shares">−</button><input class="psx-shares" type="number" inputmode="decimal" step="0.25" min="0.25" aria-label="Shares for ' + esc(p.name) + '" value="' + sharesText(p.shares) + '"><button type="button" class="psx-plus" aria-label="More shares">+</button></div><span class="psx-unit">' + (Number(p.shares) === 1 ? 'share' : 'shares') + '</span><button type="button" class="psx-mode">Flat amount</button>') +
@@ -257,8 +265,10 @@
       }).join('') + '</div><button type="button" class="psx-link psx-addsub">+ Add a sub</button><datalist id="psx-subs">' + knownSubs().map(function (s) { return '<option value="' + esc(s) + '">'; }).join('') + '</datalist>';
     }
     h += '</div>';
-    // Out of pocket: paid back to who paid it, kept apart from their pay.
-    h += '<div class="psx-card psx-costs"><div class="psx-line" style="font-size:14px">Paid out of pocket</div><div class="psx-sub">Paid back to them, apart from their pay</div>' +
+    // Out of pocket: paid back to who paid it, kept apart from their pay. Owners and admins enter it here; a musician
+    // asks to be paid back (a request a leader approves).
+    if (!lead) h += '<div class="psx-card psx-costs psx-ask-note"><div class="psx-sub" style="color:inherit">Paid for something yourself? Use <b>+ Ask to be paid back</b> on Pay. An owner or admin approves it; it\u2019s paid back apart from your pay.</div></div>';
+    else h += '<div class="psx-card psx-costs"><div class="psx-line" style="font-size:14px">Paid out of pocket</div><div class="psx-sub">Paid back to them, apart from their pay</div>' +
       form.costs.map(function (k, i) {
         if (k.locked) return '<div class="psx-cost psx-locked" data-i="' + i + '" data-request="' + esc(k.requestId) + '"><div class="psx-sub" style="grid-column:1 / span 2;color:inherit"><b>' + esc(k.name) + '</b> \u00b7 ' + esc(k.label) + '<br><span class="psx-unit">Approved paid-back request</span></div><div class="psx-amt">' + fmt(k.cents) + '</div></div>';
         return '<div class="psx-cost" data-i="' + i + '"><select class="psx-in psx-paidby" aria-label="Who paid"><option value="">Who paid?</option>' + form.people.filter(function (p) { return !p.sub || p.name; }).map(function (p) { return '<option value="' + esc(p.id) + '"' + (k.paidBy === p.id ? ' selected' : '') + '>' + esc(p.name) + '</option>'; }).join('') + '</select>' +
@@ -293,21 +303,21 @@
     function idx(el) { var r = el.closest('[data-i]'); return r ? Number(r.getAttribute('data-i')) : -1; }
     host.querySelector('.psx-change').onclick = function () { form.open = !form.open; drawForm(); };
     host.querySelectorAll('.psx-on').forEach(function (b) { b.onchange = function () { form.people[idx(b)].on = b.checked; drawForm(); }; });
-    function step(d) { return function () { var p = form.people[idx(this)]; p.shares = Math.max(0.5, Math.round((Number(p.shares) + d) * 2) / 2); drawForm(); }; }
-    host.querySelectorAll('.psx-minus').forEach(function (b) { b.onclick = step(-0.5); });
-    host.querySelectorAll('.psx-plus').forEach(function (b) { b.onclick = step(0.5); });
+    function step(d) { return function () { var p = form.people[idx(this)]; p.shares = Math.max(0.25, Math.round((Number(p.shares) + d) * 4) / 4); drawForm(); }; }
+    host.querySelectorAll('.psx-minus').forEach(function (b) { b.onclick = step(-0.25); });
+    host.querySelectorAll('.psx-plus').forEach(function (b) { b.onclick = step(0.25); });
     // Typed values update the numbers without redrawing the field being typed in.
     host.querySelectorAll('.psx-shares').forEach(function (b) { b.oninput = function () { var v = Number(b.value); if (v > 0) { form.people[idx(b)].shares = Math.round(v * 100) / 100; refresh(); } }; });
     host.querySelectorAll('.psx-flat').forEach(function (b) { b.oninput = function () { form.people[idx(b)].flat = b.value === '' ? null : M().toCents(b.value); refresh(); }; });
     host.querySelectorAll('.psx-note').forEach(function (b) { b.oninput = function () { form.people[idx(b)].note = b.value; }; });
     host.querySelectorAll('.psx-mode').forEach(function (b) { b.onclick = function () { var p = form.people[idx(b)]; p.mode = p.mode === 'flat' ? 'shares' : 'flat'; if (p.mode === 'shares' && !(p.shares > 0)) p.shares = 1; drawForm(); var f = host.querySelector('[data-i="' + idx(b) + '"] ' + (p.mode === 'flat' ? '.psx-flat' : '.psx-shares')); if (f) f.focus(); }; });
     host.querySelector('.psx-addsub') && (host.querySelector('.psx-addsub').onclick = function () {
-      form.people.push({ id: '', name: '', on: true, shares: 1, flat: null, mode: 'flat', note: '', sub: true });
+      form.people.push({ id: '', name: '', on: true, shares: 1, flat: null, mode: admin() ? 'flat' : 'shares', note: '', sub: true });
       drawForm(); var f = host.querySelectorAll('.psx-subname'); if (f.length) f[f.length - 1].focus();
     });
     host.querySelectorAll('.psx-subname').forEach(function (b) { b.oninput = function () { var p = form.people[idx(b)]; p.name = b.value.trim(); p.id = p.name ? 'sub-' + slug(p.name) : ''; refresh(); }; });
     host.querySelectorAll('.psx-drop').forEach(function (b) { b.onclick = function () { form.people.splice(idx(b), 1); drawForm(); }; });
-    host.querySelector('.psx-addcost').onclick = function () { form.costs.push({ paidBy: '', label: '', cents: 0 }); drawForm(); var s = host.querySelectorAll('.psx-paidby'); if (s.length) s[s.length - 1].focus(); };
+    if (host.querySelector('.psx-addcost')) host.querySelector('.psx-addcost').onclick = function () { form.costs.push({ paidBy: '', label: '', cents: 0 }); drawForm(); var s = host.querySelectorAll('.psx-paidby'); if (s.length) s[s.length - 1].focus(); };
     host.querySelectorAll('.psx-paidby').forEach(function (b) { b.onchange = function () { form.costs[idx(b)].paidBy = b.value; }; });
     host.querySelectorAll('.psx-clabel').forEach(function (b) { b.oninput = function () { form.costs[idx(b)].label = b.value; }; });
     host.querySelectorAll('.psx-camt').forEach(function (b) { b.oninput = function () { form.costs[idx(b)].cents = M().toCents(b.value); refresh(); }; });
@@ -346,6 +356,14 @@
     if (c.split.unallocated) return bad('Give at least one person a share');
     var cost = form.costs.find(function (k) { return k.cents && !k.paidBy; });
     if (cost) return bad('Who paid the ' + (cost.label || 'expense') + '?');
+    if (!admin()) {
+      // A musician's payout: who played, one share each, no amounts and no costs (see compute()).
+      var plain = Object.assign({}, p, { gross: c.gross / 100, exp: c.other / 100, v: 2, createdBy: me(), createdByName: (typeof myName !== 'undefined' && myName) || '', createdAt: Date.now(),
+        lineup: c.playing.map(function (x) { var o = { id: x.id, name: String(x.name || '').slice(0, 80), shares: 1 }; if (x.sub) o.sub = true; return o; }) });
+      form = null;
+      var h0 = document.getElementById('pay-split'); if (h0) h0.innerHTML = '';
+      return plain;
+    }
     var lineup = c.playing.map(function (x) {
       var o = { id: x.id, name: x.name, cents: c.by[x.id] };
       if (x.mode === 'flat') o.flat = x.flat; else o.shares = Math.round(Number(x.shares) * 100) / 100;
@@ -747,7 +765,8 @@
       var label = ov.querySelector('.rq-label').value.trim(), amt = M().toCents(ov.querySelector('.rq-amt').value);
       if (!label) { toast('Say what it was for', { tone: 'error' }); return; }
       if (!(amt > 0)) { toast('Add the amount', { tone: 'error' }); return; }
-      var d = { id: newId('rq-'), kind: 'request', status: 'waiting', to: me(), toName: (typeof myName !== 'undefined' && myName) || '', cents: amt, label: label, note: ov.querySelector('.rq-note').value.trim(),
+      if (amt > 10000000) { toast('That’s more than $100,000. Check the amount.', { tone: 'error' }); return; }
+      var d = { id: newId('rq-'), kind: 'request', status: 'waiting', to: me(), toName: String((typeof myName !== 'undefined' && myName) || '').slice(0, 80), cents: amt, label: label, note: ov.querySelector('.rq-note').value.trim(),
         date: ov.querySelector('.rq-date').value || today(), venue: 'Paid back: ' + label, gross: 0, exp: 0, createdBy: me(), createdAt: Date.now() };
       if (photo) d.photo = photo;
       var btn = this; btn.disabled = true;
@@ -762,7 +781,7 @@
     var rost = roster(), led = L().ledger(entries(), rost), st = L().requestState(r, led, entries());
     if (String(r.to) === me()) markSeen(r, st);
     var canDecide = admin() && (r.status === 'waiting' || !r.status);
-    var who = (led.byId[String(r.to)] && led.byId[String(r.to)].name) || r.toName || 'Bandmate';
+    var who = whoIs(r);
     var body = '<div class="ps-big ' + (st.state === 'paid' ? 'paid' : st.state === 'declined' ? 'neg' : 'owed') + '">' + fmt(r.cents) + '</div>' +
       '<div class="onb-muted">' + esc(who) + (String(r.to) === me() ? ' (you)' : '') + ' · paid ' + esc(dateLabel(r.date)) + '</div>' +
       (r.note ? '<div class="ps-how" style="margin-top:6px">“' + esc(r.note) + '”</div>' : '') +
@@ -803,7 +822,7 @@
     if (!on() || !me()) return [];
     var out = [], all = entries(), led = null, band = '';
     try { band = _ootBandName(); } catch (e) {}
-    if (admin()) waitingRequests().forEach(function (r) { out.push({ id: 'pay-' + r.id, payRequest: String(r.id), bandName: band, title: (r.toName || 'A bandmate') + ' asks to be paid back ' + fmt(r.cents), gigTitle: r.label, gigDate: '' }); });
+    if (admin()) waitingRequests().forEach(function (r) { out.push({ id: 'pay-' + r.id, payRequest: String(r.id), bandName: band, title: whoIs(r, 'A bandmate') + ' asks to be paid back ' + fmt(r.cents), gigTitle: r.label, gigDate: '' }); });
     var seen = seenMap();
     requests().forEach(function (r) {
       if (String(r.to) !== me() || r.status === 'waiting' || !r.status) return;
@@ -837,7 +856,7 @@
     var waiting = waitingRequests();
     if (admin() && waiting.length) {
       h += '<div class="pb-card pb-requests"><div class="pb-title">Paid-back requests (' + waiting.length + ')</div>' + waiting.map(function (r) {
-        return '<button type="button" class="pb-row" data-request="' + esc(r.id) + '" data-sign="pos"><span class="pb-who">' + esc(r.toName || 'Bandmate') + ' · ' + esc(r.label) + (r.photo ? ' <span class="pb-sub">receipt</span>' : '') + '</span><span class="pb-amt">' + fmt(r.cents) + '</span><span class="pb-chev" aria-hidden="true">›</span></button>';
+        return '<button type="button" class="pb-row" data-request="' + esc(r.id) + '" data-sign="pos"><span class="pb-who">' + esc(whoIs(r)) + ' · ' + esc(r.label) + (r.photo ? ' <span class="pb-sub">receipt</span>' : '') + '</span><span class="pb-amt">' + fmt(r.cents) + '</span><span class="pb-chev" aria-hidden="true">›</span></button>';
       }).join('') + '</div>';
     }
     var mine = requests().filter(function (r) { return String(r.to) === me(); }).sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
@@ -902,10 +921,17 @@
     more.querySelector('.pm-handles').onclick = handlesSheet;
     var aj = more.querySelector('.pm-adjust'); if (aj) aj.onclick = function () { adjustSheet(''); };
     ensureHandles();
-    // Musicians' own requests have been looked at once the Pay tab shows them.
-    if (document.getElementById('sc-pay') && document.getElementById('sc-pay').classList.contains('on')) {
-      setTimeout(function () {
-        requests().forEach(function (r) { if (String(r.to) === me() && r.status && r.status !== 'waiting') markSeen(r, L().requestState(r, L().ledger(entries(), roster()), entries())); });
+    // Musicians' own requests have been looked at once the Pay tab has shown them for a moment. PAY-FIX (Dec 10):
+    // only the outcomes on screen now, and only if Pay is still on screen when the moment is up. (It used to check
+    // the tab when the timer was set, so an outcome that arrived while the musician was on Home could be marked
+    // seen and drop out of Needs my attention before they saw it.)
+    var payOn = function () { var sc = document.getElementById('sc-pay'); return !!(sc && sc.classList.contains('on')) && document.visibilityState !== 'hidden'; };
+    if (payOn()) {
+      var shown = requests().filter(function (r) { return String(r.to) === me() && r.status && r.status !== 'waiting'; })
+        .map(function (r) { return { r: r, st: L().requestState(r, led, all) }; });
+      if (shown.length) setTimeout(function () {
+        if (!payOn()) return;
+        shown.forEach(function (x) { markSeen(x.r, x.st); });
         try { _ootRenderNoticeBadges(); } catch (e) {}
       }, 1500);
     }
