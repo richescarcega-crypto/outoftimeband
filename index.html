@@ -296,7 +296,7 @@ r305 adds scoped CSS-only non-Calendar header height normalization.
     });
   </script>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,interactive-widget=resizes-content">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#060e1c">
@@ -8195,7 +8195,7 @@ body.light #sc-sets #sll > .slc.expanded-setlist-header{
 }
 
 /* r669: Pay section labels only — restore balanced text inset after side-gutter expansion. */
-#sc-pay > .sh{
+#sc-pay > .sh,#pay-body > .sh{
   padding-left:10px !important;
 }
 
@@ -18061,6 +18061,7 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
       </div>
     </div>
   </div>
+  <div id="band-body" class="oot-tab-body">
   <div id="ml"></div>
   <div id="mates-contacts-heading" class="oot-gold-word" role="heading" aria-level="2"><i aria-hidden="true"></i><b>Contacts</b><i aria-hidden="true"></i></div>
   <div class="oot-expand-pill oot-band-contacts-pill" id="contacts-pill" onclick="toggleCard('contacts-list')" role="button" aria-controls="contacts-list" aria-expanded="false" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleCard('contacts-list');}">
@@ -18080,6 +18081,7 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
   </div>
   <div id="contacts-list"></div>
   <div id="contacts-add-btn"><button class="ab" onclick="openAddContactModal()">+ Add Contact</button></div>
+  </div>
 </div>
 
 <div id="sc-songs" class="sc">
@@ -18126,15 +18128,16 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
       </div>
     </div>
   </div>
+  <div id="pay-body" class="oot-tab-body">
   <div class="fs">
-    <div class="fc"><div class="fcl">BAND TOTAL</div><div class="fca" id="bt">$0</div><div class="fcs">all gigs</div></div>
-    <div class="fc"><div class="fcl">YOUR CUT</div><div class="fca" id="mc2">$0</div><div class="fcs" id="cs"></div></div>
+    <div class="fc"><div class="fcl">Band total</div><div class="fca" id="bt">$0</div><div class="fcs">all gigs</div></div>
+    <div class="fc"><div class="fcl">Your cut</div><div class="fca" id="mc2">$0</div><div class="fcs" id="cs"></div></div>
   </div>
-  <div class="sh" style="display:flex;justify-content:space-between;align-items:center;"><span>GIG PAYOUTS</span></div>
+  <div class="sh" style="display:flex;justify-content:space-between;align-items:center;"><span>Gig payouts</span></div>
   <div id="pl"></div>
   <div id="pf" style="display:none" class="fb">
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
-      <span style="flex:1;font-family:Russo One,sans-serif;font-size:11px;letter-spacing:2px;color:#f5c518;">LOG GIG PAY</span>
+      <span style="flex:1;font-family:Russo One,sans-serif;font-size:11px;letter-spacing:.04em;color:#f5c518;">Log gig pay</span>
       <button type="button" aria-label="Close gig pay form" onclick="document.getElementById('pf').style.display='none'" style="width:30px;height:30px;border-radius:50%;border:1px solid rgba(138,168,214,.38);background:rgba(138,168,214,.10);color:#8aa8d6;font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;">×</button>
     </div>
     <label class="pay-gig-label" for="pgig" style="font-size:11px;color:#8aa8d6;margin:0 0 4px 2px;">Which gig?</label>
@@ -18147,9 +18150,10 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
   <button class="ab" onclick="_ootPayOpenForm()">+ Log gig pay</button>
 
   <div class="sh" style="display:flex;justify-content:space-between;align-items:center;margin-top:18px;">
-    <span onclick="toggleCard('gig-history-list')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleCard('gig-history-list');}" style="cursor:pointer;display:flex;align-items:center;gap:6px;flex:1;"><span class="tt-gold" style="font-size:12px;letter-spacing:2px;font-family:Russo One,sans-serif;">GIG HISTORY</span><span id="gig-history-count" style="font-size:10px;color:#4a9eff;font-family:'Exo 2',sans-serif;"></span></span>
+    <span onclick="toggleCard('gig-history-list')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleCard('gig-history-list');}" style="cursor:pointer;display:flex;align-items:center;gap:6px;flex:1;"><span class="tt-gold" style="font-size:12px;letter-spacing:2px;font-family:Russo One,sans-serif;">Gig history</span><span id="gig-history-count" style="font-size:10px;color:#4a9eff;font-family:'Exo 2',sans-serif;"></span></span>
   </div>
   <div id="gig-history-list"></div>
+  </div>
 
 </div>
 
@@ -18600,7 +18604,7 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
 <script src="js/oot-contact-format.js"></script>
 <script src="js/oot-photo-choices.js"></script>
 <script src="js/oot-contacts.js"></script><script src="js/oot-help.js"></script>
-<script src="js/oot-close.js"></script>
+<script src="js/oot-close.js"></script><script src="js/oot-fixed-heads.js"></script>
 <script src="js/oot-event-cancel.js"></script>
 <script src="js/oot-pickers.js"></script>
 <script>
@@ -24940,7 +24944,7 @@ function _resetBandScrollAfterContactsCollapse(reason){
   // app-reopen, and Band re-entry resets; it does not run for the user's
   // ordinary CONTACTS pill open/close toggle.
   try{
-    var sc = document.getElementById('sc-band');
+    var sc = document.getElementById('band-body') || document.getElementById('sc-band');   // Mates' body scrolls under its fixed header
     if(!sc) return;
     var shouldReset = /tab-leave-band|home-default|force-home|enter-band|app|visibility|pagehide|blur|init|normal/i.test(String(reason || ''));
     if(!shouldReset) return;
@@ -37038,7 +37042,7 @@ function _scrollBandContactsIntoView(){
   // Run twice because mobile layout height can settle after the drawer becomes visible.
   function doScroll(){
     try{
-      var sc = document.getElementById('sc-band');
+      var sc = document.getElementById('band-body') || document.getElementById('sc-band');   // the body scrolls; the header stays
       var pill = document.getElementById('contacts-pill');
       if(!sc || !pill) return;
       var top = Math.max(0, pill.offsetTop - 2);
