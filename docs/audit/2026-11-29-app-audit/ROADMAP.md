@@ -560,6 +560,7 @@ Assumptions (stated so they can be replaced with measurements):
 9. Images in Firestore documents. Band uploads now work (Release B, first version), but they still live in Firestore records, not Cloud Storage.
 10. No Help, no support channel.
 11. No billing, cancellation or terms.
+12. **One big `index.html` (MUST circle back before taking payment; the owner asked, Dec 10).** About 51,900 lines / 2.5 MB that every phone downloads before anything shows. Growth is capped at 54,800 lines by CI and new code goes in `js/` modules, but that only stops it getting worse. Before paid launch: (a) bundle and compress the published app (target under 1 MB on the wire); (b) load each tab's code when the tab is opened; (c) move Calendar, Songs and Setlists out into their own modules and lower the CI cap each time. About 1–2 weeks. Tracked as ARCH-INDEX-SPLIT in CHECKLIST.md. *Proof:* cold open on a throttled phone profile (Fast 3G) measured before and after; the cap lowered in `.github/workflows/staging-checks.yml`; the full suite green.
 
 ### 6.3 The next three releases
 
