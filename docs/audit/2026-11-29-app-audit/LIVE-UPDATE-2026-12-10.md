@@ -19,5 +19,5 @@
 ## After publishing
 
 - `js/oot-release-notes.js`: the release is committed as `2026-12-10`.
-- Phone check on the live app (What's New date, Calendar key, Contacts Copy, Ask to be paid back opens): pending.
+- Phone check on the live app: passed. The owner's Galaxy, 11:22 PM PST, shows What's New "December 10, 2026" with the new notes (no staging tag).
 - Band text: Thursday, after the re-recorded tutorials are published.
