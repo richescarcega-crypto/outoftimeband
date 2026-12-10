@@ -12,6 +12,7 @@
 //   - the gig is added off camera through Calendar (the lesson "Book or change a gig" shows that);
 //   - the band-start approval is off for Pat (composeBrowserRules default; the gate itself is proved in R24 and UPG6);
 //   - if the gig's date falls in next month, Calendar's month is changed with a drag (a swipe on a phone);
+//   - the Style tool is scrolled clear of the sticky Save flyer bar with scrollIntoView (a finger scroll);
 //   - footage only: tap rings, the gold outline and the name labels (tutorial-kit.mjs).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -88,6 +89,8 @@ test('TUT-Y Make and share a gig flyer: Pat makes one from the gig, changes its 
   await R.settle();
   R.say(pat, 'style');
   const style = p.locator('#oot-flyer .fly-tool[data-tool="style"]');
+  // Scrolled up clear of the sticky Save flyer bar, as a finger would (scrollIntoViewIfNeeded left it under the bar).
+  await style.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   await R.tap(pat, style, 'Style', 0.3);
   await p.waitForSelector('#oot-flyer-panel[data-tab="style"]');
   const marquee = p.locator('#oot-flyer-panel .fly-style[data-design="venue-art"]');

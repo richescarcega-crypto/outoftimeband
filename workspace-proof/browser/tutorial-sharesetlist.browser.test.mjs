@@ -170,14 +170,17 @@ test('TUT-L Share your setlist: Pat publishes rev 1, Sam says Got it; Pat moves 
   await J.closeOverlays(sp);
   await gotIt(R, sam, 2, ['Setlist updated: Pier Street Set (rev 2)', 'Last Call moved to the opener']);
   await R.settle();
-  R.say(sam, 'stage');
   await J.closeOverlays(sp);
   await openSet(R, sam);
+  // Said once the menu is open: a quick tap waits out the line being said, so saying it first left the stage
+  // setlist on screen for only a moment after the narration.
+  R.say(sam, 'stage');
   const stage = item(sp, 'Stage setlist');
   await R.tap(sam, stage, 'Stage setlist', 0.4, stage.locator('.songs-sheet-btn-label'));
   await sp.waitForSelector('#oot-stage .stg-canvas');
   assert.match(flat(await sp.innerText('#oot-stage .stg-count')), /^1 page · Published rev 2 · /);
   await R.show(sam, sp.locator('#oot-stage .stg-count'), 0.98);
+  await R.hold(sam, 2000);   // the stage setlist sits on screen after the tap
   await R.settle();
   R.seg.end(g, sam);
   R.allQuotedChecked();

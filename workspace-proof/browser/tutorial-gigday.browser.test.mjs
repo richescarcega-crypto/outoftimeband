@@ -137,6 +137,10 @@ test('TUT-D It\'s gig day: Sam opens Tonight from Home and finds the times, the 
   const sv2 = flat(await sp.innerText('#oot-show'));
   assert.match(sv2, /For this show Use the side door on Pier Road/);
   assert.match(sv2, /Setlist Pier Street Set Published rev 1 .*1\. Harbor Lights G 2\. Midnight Ferry E 3\. Last Call D/);
+  // The note sits under the latest change and the setlist near the top, so each is pointed at in turn.
+  await R.spot(sam, sp.locator('#oot-show .sv-note'));
+  await R.until(0.45, 0);
+  await R.unspot(sam);
   await R.show(sam, sp.locator('#oot-show .sv-songs'), 0.98);
   await R.settle();
   R.seg.end(g, sam);

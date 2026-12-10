@@ -66,6 +66,9 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   assert.match(await p.evaluate(() => new Date().toLocaleString('en-US', { weekday: 'long', hour: 'numeric', minute: '2-digit' })), /^Thursday 6:2\d PM$/);
   await J.openTab(sp, 'chat', '#chat-threads .chat-band-row');
   await J.openTab(p, 'home', '#home-menu-btn');
+  // Footage: Home has painted before the clip starts (it opened on Mates for a moment otherwise).
+  await p.waitForSelector('#oot-twin', { state: 'visible' });
+  if (RECORD) await p.waitForTimeout(1200);
 
   // ── Pat posts to the band. ──
   let g = R.seg.start(pat, 'pat');

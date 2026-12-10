@@ -172,8 +172,9 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
 
   // ── Sam's Home. ──
   g = R.seg.start(sam, 'sam');
-  R.say(sam, 'home');
+  // Home opens first, so the line is said over the pill it names (a quick tap waits out the line being said).
   await R.quick(sam, sp.locator('#tb-home'));
+  R.say(sam, 'home');
   const pill = sp.locator('#oot-twin .oot-pill-reh');
   await sp.waitForFunction(() => /NEXT REHEARSAL/.test((document.querySelector('#oot-twin .oot-pill-reh') || {}).innerText || ''), null, { timeout: 15000 });
   // REH-TIME: Home reads the same 12-hour time as the proposal (it showed "19:00").

@@ -18,7 +18,7 @@ stages=[
  ('sheet','text','look','Send a short message','Text message prepares a short summary. Choose your messaging app and a recipient on your phone.'),
  ('sheet','email','look','Send the full details','Email prepares a longer version. Choose your email app, then review the message before sending.'),
  ('sheet','ics','look','Give someone a calendar copy','Share calendar file gives someone a copy they can open in their own calendar.'),
- ('sheet','icsdl','look','Keep a calendar copy','Download calendar file saves a copy on your phone. Open the file to add the rehearsal. Later changes do not sync.'),
+ ('sheet','icsdl','look','Keep a calendar copy','Download calendar file saves a copy on your phone. Open the file to add the rehearsal. Later changes will not update it.'),
  ('sheet','member','tap','Message one bandmate','To send the details privately, tap A bandmate.'),
  ('members','dana','look','Choose the recipient','The names appear below the buttons. Tapping Dana would send the rehearsal to Dana. You can close the sheet to leave without sending.'),
 ]
