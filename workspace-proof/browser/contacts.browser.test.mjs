@@ -263,6 +263,11 @@ async function ct3(page, dp, shotPrefix) {
   const open = await row(page, MARCUS).innerText();
   assert.match(open, /📞 \(818\) 523-6952/); assert.match(open, /✉️ marcus\.aurelius@gmail\.com/);
   await shot(page, shotPrefix + '-row-open');
+  // Copy beside the email (EMAIL-HANDOFF-BACK, Dec 10): the address goes on the clipboard and he stays in the app.
+  // Reading the clipboard back uses page.evaluate (a check a customer doesn't make; the tap itself is a real click).
+  await row(page, MARCUS).locator('.ct-copy-em').click();
+  await page.waitForFunction(() => [...document.querySelectorAll('#app-toast, .toast, [role=status]')].some((t) => /Email address copied/.test(t.textContent || '')), null, { timeout: 5000 });
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'marcus.aurelius@gmail.com');
   if (!dp) return;
   // The bandmate's own phone: the same buttons in the same order.
   await openContacts(dp);

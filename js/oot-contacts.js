@@ -341,7 +341,22 @@
           detail.style.cssText = 'padding:0 12px 12px;border-top:1px solid #0d1f3a;';
           var d = telDigits(c.ph), w = webHref(c.web), phShown = F.formatPhone(c.ph), emShown = F.cleanEmail(c.em);
           if (phShown) detail.appendChild(line('ct-ph-line', '📞 ' + (d ? '<a href="tel:' + E(d) + '">' + E(phShown) + '</a>' : E(phShown))));
-          if (emShown) detail.appendChild(line('ct-em-line', '✉️ ' + (F.emailProblem(emShown) !== 'invalid' ? '<a href="mailto:' + E(emShown) + '">' + E(emShown) + '</a>' : E(emShown))));
+          if (emShown) {
+            var emL = line('ct-em-line', '✉️ ' + (F.emailProblem(emShown) !== 'invalid' ? '<a href="mailto:' + E(emShown) + '">' + E(emShown) + '</a>' : E(emShown)));
+            // Copy (Rich, Dec 10): the email link hands off to Gmail, whose ← goes to its inbox, not back here. Copying the
+            // address keeps him in the app (EMAIL-HANDOFF-BACK).
+            var cp = doc.createElement('button'); cp.type = 'button'; cp.className = 'ct-copy-em'; cp.textContent = 'Copy';
+            cp.setAttribute('aria-label', 'Copy ' + emShown);
+            cp.style.cssText = 'margin-left:8px;padding:4px 10px;min-height:32px;border-radius:999px;border:1px solid rgba(74,158,255,.5);background:transparent;color:inherit;font-size:12px;font-weight:600;cursor:pointer;';
+            cp.addEventListener('click', (function (addr) { return function (e) {
+              e.stopPropagation();
+              var ok = function () { win.toast('Email address copied', { tone: 'success' }); };
+              var show = function () { win.toast(addr, { duration: 6000 }); };
+              try { if (win.navigator.clipboard && win.navigator.clipboard.writeText) win.navigator.clipboard.writeText(addr).then(ok, show); else show(); } catch (x) { show(); }
+            }; })(emShown));
+            emL.appendChild(cp);
+            detail.appendChild(emL);
+          }
           if (c.org) detail.appendChild(line('ct-org-line', '🏢 ' + E(c.org)));
           if (c.web) detail.appendChild(line('ct-web-line', '🔗 ' + (w ? '<a href="' + E(w) + '" target="_blank" rel="noopener noreferrer">' + E(c.web) + '</a>' : E(c.web))));
           if (c.pref && PREF_WORD[c.pref]) { var pr = line('ct-pref-line', 'Prefers: ' + PREF_WORD[c.pref]); pr.style.color = '#06d6a0'; detail.appendChild(pr); }
