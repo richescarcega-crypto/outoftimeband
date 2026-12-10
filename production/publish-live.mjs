@@ -5,6 +5,7 @@
 //   node production/publish-live.mjs            → checks, builds and publishes the newest tested commit
 //   node production/publish-live.mjs --dry-run  → every check and the build, but nothing is pushed
 //   node production/publish-live.mjs --rollback → puts the previous published version back (one step)
+//   add --rules-are-live only after Rich has deployed the matching database rules himself
 //
 // It refuses to publish (and changes nothing) when:
 //   - any GitHub check on the commit isn't finished and green (all of them, at least 10);
@@ -102,8 +103,9 @@ async function publish() {
   say('   live: ' + liveSha.slice(0, 7) + ' (Pages ' + pagesBefore.slice(0, 7) + ', the rollback point)');
   try { git(['cat-file', '-e', liveSha + '^{commit}']); } catch { git(['fetch', '-q', 'origin', liveSha]); }
   const rulesChanged = git(['diff', '--name-only', liveSha, sha, '--', ...RULE_PATHS]);
-  if (rulesChanged) stop('the database rules changed since the live version (' + rulesChanged.split('\n').join(', ') + '). ' +
-    'Rules go live first, by Rich, with his approval; then run this again.');
+  if (rulesChanged && !args.includes('--rules-are-live')) stop('the database rules changed since the live version (' + rulesChanged.split('\n').join(', ') + '). ' +
+    'Rules go live first, by Rich, with his approval; once they are deployed, run this again with --rules-are-live.');
+  if (rulesChanged) say('   rules changed (' + rulesChanged.split('\n').join(', ') + '); Rich confirmed they are deployed (--rules-are-live)');
   if (liveSha.startsWith(sha) || sha.startsWith(liveSha)) stop('that version is already live');
 
   say('4. Building…');
