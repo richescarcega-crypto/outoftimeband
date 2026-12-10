@@ -712,10 +712,7 @@
     } catch (e) { fail(e); }
   }
   /** Shows "Add how bandmates can pay you" under Request reimbursement until you've saved at least one way. */
-  function nudge() {
-    var h = handles[me()] || {};
-    n.hidden = !handlesReady || ['venmo', 'cashapp', 'paypal', 'zelle'].some(function (k) { return h[k]; });
-  }
+  function nudge() {}   // Dec 10: the "Add how bandmates can pay you" line was removed (How to pay me is in Pay ⋮)
   /** Pay ⋮: the less frequent jobs that used to be buttons at the bottom of Pay. */
   function menuItems() {
     var canPay = admin(), mine = me(), out = [

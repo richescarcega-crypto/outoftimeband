@@ -453,7 +453,7 @@ test('PAYS2 Sam asks to be paid back for a PA cable (receipt photo); Pat approve
   await sp.fill('#pg', '300');
   await sp.fill('#pe', '0');
   assert.equal(flat(await sp.innerText('#pay-split [data-split-line]')), 'Split equally · 3 players');
-  assert.match(flat(await sp.innerText('#pay-split .psx-ask-note')), /Paid for something yourself\? Use Request reimbursement on Pay\./);
+  assert.match(flat(await sp.innerText('#pay-split .psx-ask-note')), /Paid for something yourself\? Use \+ New pay entry → Request reimbursement on Pay\./);
   assert.equal(await sp.locator('#pay-split .psx-addcost').count(), 0, 'no out-of-pocket costs from a musician');
   await sp.click('#pay-split .psx-change');
   await sp.waitForSelector('#pay-split .psx-p');

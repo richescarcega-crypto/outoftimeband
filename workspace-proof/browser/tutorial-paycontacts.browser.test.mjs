@@ -1,5 +1,5 @@
 // Browser story TUT-P (VID-4g): the lesson "Gig pay and band contacts", on two phones.
-// Pat: Pay → + Log Gig Pay → the form has picked last week's gig and filled its venue → gross and expenses → Add →
+// Pat: Pay → + New pay entry → Split gig pay → the form has picked last week's gig and filled its venue → gross and expenses → Add →
 // band total and Pat's cut → tap the payout → each musician's share. Sam: Pay → the same total, his own cut, Gig History
 // shows the gig as paid. Pat: Mates → Contacts → + Add Contact → name, role, venue, phone, prefers a text → Add contact.
 // Sam: Mates → Contacts → the contact, with how to reach them.
@@ -82,7 +82,7 @@ test('TUT-P Gig pay and band contacts: Pat logs last week\'s gig pay against the
   await R.quick(pat, p.locator('#tb-pay'));
   await p.waitForSelector('#sc-pay .pay-empty');
   await R.tap(pat, '#sc-pay button.ab', 'New pay entry', 0.6);
-  await R.tap(pat, '#pay-more .pay-new-split', 'Split gig pay', 0.6);
+  await R.tap(pat, '#pay-more .pay-new-split', 'Split gig pay', 0.6, '#pay-more .pay-new-split b');
   await p.waitForSelector('#pf #pgig', { state: 'visible' });
   // PAY-GIG: the form starts on the gig, its venue filled in.
   assert.equal(await p.inputValue('#pv'), VENUE);
