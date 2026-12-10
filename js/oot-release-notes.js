@@ -20,7 +20,8 @@
     { date: 'unreleased', notes: [
       'Inviting someone? The invite sheet has Text it next to Copy link: it opens your messages with the invitation and link ready to send.',
       'Schedules, the song library and pay logs shared to band chat read cleanly on a phone, like setlists: no all-caps title or long lines.',
-      'The last ALL-CAPS buttons are gone: Open in Maps, Delete / Keep it, the update banner and the rest now use normal capitals.'
+      'The last ALL-CAPS buttons are gone: Open in Maps, Delete / Keep it, the update banner and the rest now use normal capitals.',
+      'Pay is tidier: + Log gig pay is the big gold button under the totals, and Request reimbursement sits right below it. Pay report and How to pay me moved to Pay ⋮; bandleaders record one for a bandmate from Request reimbursement or ⋮.'
     ] },
     { date: '2026-12-10', notes: [
       'Pay: bought something for the band? Pay ⋮ → Ask to be paid back, with a receipt photo from your camera or gallery. A bandleader approves it from the notice on Home.',

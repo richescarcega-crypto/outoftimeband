@@ -18130,8 +18130,7 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
     <div class="fc"><div class="fcl">Band total</div><div class="fca" id="bt">$0</div><div class="fcs">all gigs</div></div>
     <div class="fc"><div class="fcl">Your cut</div><div class="fca" id="mc2">$0</div><div class="fcs" id="cs"></div></div>
   </div>
-  <div class="sh" style="display:flex;justify-content:space-between;align-items:center;"><span>Gig payouts</span></div>
-  <div id="pl"></div>
+  <!-- Dec 10 (Rich): Log gig pay is the page's main job, so it sits right under the totals as the one gold button. -->
   <div id="pf" style="display:none" class="fb">
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
       <span style="flex:1;font-family:Russo One,sans-serif;font-size:11px;letter-spacing:.04em;color:#f5c518;">Log gig pay</span>
@@ -18145,6 +18144,8 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
     <div class="r2"><button class="sb" onclick="adPay()" style="width:100%;">Add</button></div>
   </div>
   <button class="ab" onclick="_ootPayOpenForm()">+ Log gig pay</button>
+  <div class="sh" style="display:flex;justify-content:space-between;align-items:center;"><span>Gig payouts</span></div>
+  <div id="pl"></div>
 
   <div class="sh" style="display:flex;justify-content:space-between;align-items:center;margin-top:18px;">
     <span onclick="toggleCard('gig-history-list')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleCard('gig-history-list');}" style="cursor:pointer;display:flex;align-items:center;gap:6px;flex:1;"><span class="tt-gold" style="font-size:12px;letter-spacing:2px;font-family:Russo One,sans-serif;">Gig history</span><span id="gig-history-count" style="font-size:10px;color:#4a9eff;font-family:'Exo 2',sans-serif;"></span></span>
@@ -40865,9 +40866,10 @@ function togglePayMenu(ev){
       '<img src="Logo.png?v=r142" class="songs-sheet-logo" alt="Out of Time">' +
       '<div style="flex:1;min-width:0;">' +
         '<div class="songs-sheet-title">Pay options</div>' +
-        '<div class="songs-sheet-sub">Share or export gig payout information</div>' +
+        '<div class="songs-sheet-sub">Reports, how to pay me, share the pay log</div>' +
       '</div>' +
     '</div>';
+  try { (window.OOT_PAY_UI && OOT_PAY_UI.menuItems ? OOT_PAY_UI.menuItems() : []).forEach(function(it){ sheet.appendChild(btn(it.label, it.sub, it.ico, it.action)); }); } catch(e){}
   sheet.appendChild(btn('Share Pay Log', _ootIsBandMode() ? 'Send or download as text (.txt) or spreadsheet (.csv)' : 'Band Chat, member chat, or send / download a .txt or .csv file', '⇧', function(){ exportData('pay'); }));
   _ootFbSheetEntry(sheet, closePayMenu);
   wrap.appendChild(sheet);

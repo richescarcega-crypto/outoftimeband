@@ -114,7 +114,7 @@
     '#pay-balances .pb-sub{font-size:12.5px;color:#c2d2ea;font-weight:400;} body.light #pay-balances .pb-sub{color:#46597a;}',
     '#pay-balances .pb-links{display:flex;gap:8px;margin:8px 0 2px;flex-wrap:wrap;}',
     '#sc-pay .pay-more{display:flex;gap:8px;margin-top:8px;}',
-    '#sc-pay .pay-more button{flex:1;min-height:44px;border-radius:12px;border:1.5px solid rgba(169,201,242,.75);background:transparent;color:#e6f0ff;font:600 14px "Exo 2",sans-serif;cursor:pointer;touch-action:manipulation;}',
+    '#sc-pay .pay-more button.pm-ask-btn{width:100%;min-height:44px;border-radius:12px;border:1.5px solid rgba(169,201,242,.75);background:transparent;color:#e6f0ff;font:600 14px "Exo 2",sans-serif;cursor:pointer;touch-action:manipulation;}',
     'body.light #sc-pay .pay-more button{border-color:#5b7fb6;color:#12346e;}',
     // Status on a payout row: a dot and a word.
     '.pay-log-row .pl-status{white-space:nowrap;}',
@@ -155,7 +155,13 @@
     '.oot-pay-sheet .pm-zelle{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;border:1px solid var(--sh-line);border-radius:12px;color:var(--sh-value);font-size:15px;}',
     '.oot-pay-sheet .rq-photo-preview{display:block;max-width:100%;max-height:200px;border-radius:10px;margin-top:6px;object-fit:contain;}',
     '.oot-pay-sheet .rq-photo-pick{box-sizing:border-box;}',
-    '#sc-pay .pay-more{display:grid;grid-template-columns:1fr 1fr;}',
+    '#sc-pay .pay-more{display:block;}',
+    // Dec 10 (Rich): Log gig pay is the page's main job: one solid gold button right under the totals.
+    '#sc-pay > #pay-body > button.ab, #sc-pay button.ab{background:#f5c518 !important;border:0 !important;color:#0b1830 !important;font:700 17px "Exo 2",sans-serif !important;letter-spacing:0;min-height:54px;border-radius:14px;margin-top:12px;box-shadow:0 6px 18px rgba(245,197,24,.28);}',
+    'body.light #sc-pay button.ab{background:#f5c518 !important;color:#0b1830 !important;border:0 !important;}',
+    '#sc-pay .pay-more .pm-nudge{display:block;width:100%;min-height:40px;margin-top:6px;border:0;background:none;color:#ffd36b;font:600 14px "Exo 2",sans-serif;text-decoration:underline;cursor:pointer;}',
+    'body.light #sc-pay .pay-more .pm-nudge{color:#7a5a00;}',
+    '.oot-pay-sheet .rq-for{margin:0 0 10px;}',
     '#pay-balances .pb-card + .pb-card{margin-top:10px;}',
     '#pay-balances .pb-row[data-request] .pb-who{white-space:normal;line-height:1.3;}'
   ].join('\n');
@@ -267,7 +273,7 @@
     h += '</div>';
     // Out of pocket: paid back to who paid it, kept apart from their pay. Owners and admins enter it here; a musician
     // asks to be paid back (a request a leader approves).
-    if (!lead) h += '<div class="psx-card psx-costs psx-ask-note"><div class="psx-sub" style="color:inherit">Paid for something yourself? Use <b>+ Ask to be paid back</b> on Pay. An owner or admin approves it; it\u2019s paid back apart from your pay.</div></div>';
+    if (!lead) h += '<div class="psx-card psx-costs psx-ask-note"><div class="psx-sub" style="color:inherit">Paid for something yourself? Use <b>Request reimbursement</b> on Pay. An owner or admin approves it; it\u2019s paid back apart from your pay.</div></div>';
     else h += '<div class="psx-card psx-costs"><div class="psx-line" style="font-size:14px">Paid out of pocket</div><div class="psx-sub">Paid back to them, apart from their pay</div>' +
       form.costs.map(function (k, i) {
         if (k.locked) return '<div class="psx-cost psx-locked" data-i="' + i + '" data-request="' + esc(k.requestId) + '"><div class="psx-sub" style="grid-column:1 / span 2;color:inherit"><b>' + esc(k.name) + '</b> \u00b7 ' + esc(k.label) + '<br><span class="psx-unit">Approved paid-back request</span></div><div class="psx-amt">' + fmt(k.cents) + '</div></div>';
@@ -586,7 +592,7 @@
       '<div class="onb-muted" style="margin-bottom:8px">Pay ' + fmt(p.pay) + ' · paid back ' + fmt(p.reimb) + ' · paid ' + fmt(p.paid) + '. Counts pay logged with who played (from Dec 9, 2026) and payments recorded here.</div>' +
       '<div class="ps-rows">' + (items || '<div class="onb-muted">Nothing yet.</div>') + '</div>' +
       '<div class="ps-actions">' + (canPay && p.balance ? '<button type="button" class="onb-primary pp-settle">' + (p.balance > 0 ? 'Settle up ' + fmt(p.balance) : 'Record ' + esc(p.name) + '’s payment') + '</button>' : '') +
-      (canPay ? '<button type="button" class="onb-secondary pp-adjust">Add a reimbursement</button>' : '') +
+      (canPay ? '<button type="button" class="onb-secondary pp-adjust">Record reimbursement</button>' : '') +
       '<button type="button" class="onb-secondary pp-report">' + (you ? 'My pay report' : 'Pay report') + '</button></div>';
     var ov = sheet('oot-pay-person', (p.name || 'Bandmate') + (you ? ' (you)' : '') + (p.sub ? ' (sub)' : ''), body);
     var s = ov.querySelector('.pp-settle');
@@ -613,9 +619,9 @@
       '<label class="onb-label">What for<input class="onb-input aj-label" maxlength="60" placeholder="e.g. new mic cable for the band"></label>' +
       '<label class="onb-label">Amount ($)<input class="onb-input aj-amt" type="number" inputmode="decimal" step="0.01" min="0" placeholder="e.g. 25"></label>' +
       '<label class="onb-label">Date<input class="onb-input aj-date" type="date" value="' + today() + '"></label>' +
-      '<div class="onb-muted" style="margin-top:8px">The band owes them this until it’s paid. Expenses paid back are kept apart from pay in reports.</div>' +
+      '<div class="onb-muted" style="margin-top:8px">No approval needed. The band owes them this until it’s paid. Expenses paid back are kept apart from pay in reports.</div>' +
       '<div class="ps-actions"><button type="button" class="onb-primary aj-go">Add</button></div>';
-    var ov = sheet('oot-pay-adjust', 'Add a reimbursement', body, { z: 10010 });
+    var ov = sheet('oot-pay-adjust', 'Record reimbursement', body, { z: 10010 });
     var type = 'reimb';
     ov.querySelectorAll('.aj-type button').forEach(function (b) { b.onclick = function () { type = b.getAttribute('data-t'); ov.querySelectorAll('.aj-type button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); }; });
     ov.querySelector('.aj-go').onclick = function () {
@@ -692,9 +698,24 @@
     handlesFor = key; handles = {}; handlesReady = false;
     var fail = function (err) { try { console.warn('[pay] handles', err && err.code); } catch (e) {} };
     try {
-      if (admin()) handlesUnsub = handlesCol().onSnapshot(function (snap) { var h = {}; snap.forEach(function (d) { h[d.id] = d.data(); }); handles = h; handlesReady = true; }, fail);
-      else handlesUnsub = handlesCol().doc(me()).onSnapshot(function (d) { handles = {}; if (d.exists) handles[me()] = d.data(); handlesReady = true; }, fail);
+      if (admin()) handlesUnsub = handlesCol().onSnapshot(function (snap) { var h = {}; snap.forEach(function (d) { h[d.id] = d.data(); }); handles = h; handlesReady = true; nudge(); }, fail);
+      else handlesUnsub = handlesCol().doc(me()).onSnapshot(function (d) { handles = {}; if (d.exists) handles[me()] = d.data(); handlesReady = true; nudge(); }, fail);
     } catch (e) { fail(e); }
+  }
+  /** Shows "Add how bandmates can pay you" under Request reimbursement until you've saved at least one way. */
+  function nudge() {
+    var n = document.querySelector('#pay-more .pm-nudge'); if (!n) return;
+    var h = handles[me()] || {};
+    n.hidden = !handlesReady || ['venmo', 'cashapp', 'paypal', 'zelle'].some(function (k) { return h[k]; });
+  }
+  /** Pay ⋮: the less frequent jobs that used to be buttons at the bottom of Pay. */
+  function menuItems() {
+    var canPay = admin(), mine = me(), out = [
+      { label: canPay ? 'Pay report' : 'My pay report', sub: canPay ? 'Everyone’s pay, paid back and payments' : 'Your pay, paid back and payments', ico: '📄', action: function () { reportSheet(canPay ? null : mine); } },
+      { label: 'How to pay me', sub: 'Your Venmo, Cash App, PayPal or Zelle', ico: '💳', action: handlesSheet }
+    ];
+    if (canPay) out.push({ label: 'Record reimbursement', sub: 'For a bandmate, no approval needed', ico: '🧾', action: function () { adjustSheet(''); } });
+    return out;
   }
   var PREFER = [['venmo', 'Venmo'], ['cashapp', 'Cash App'], ['paypal', 'PayPal'], ['zelle', 'Zelle'], ['cash', 'Cash'], ['check', 'Check']];
   function handlesSheet() {
@@ -745,7 +766,9 @@
   }
 
   function askSheet() {
-    var body = '<div class="onb-muted" style="margin:0 0 4px">Bought something for the band? Ask to be paid back. An owner or admin approves it; it’s paid back apart from your pay.</div>' +
+    // Owners and admins can also record one for a bandmate from here (no approval); musicians only see their own request.
+    var body = (admin() ? '<div class="fly-seg rq-for" role="group"><button type="button" data-for="me" aria-pressed="true">For me</button><button type="button" data-for="mate" aria-pressed="false">For a bandmate</button></div>' : '') +
+      '<div class="onb-muted" style="margin:0 0 4px">Bought something for the band? Send it here. An owner or admin approves it, and it’s paid back apart from your pay.</div>' +
       '<label class="onb-label">What it was for<input class="onb-input rq-label" maxlength="60" placeholder="e.g. PA cable, business cards"></label>' +
       '<label class="onb-label">Amount ($)<input class="onb-input rq-amt" type="number" inputmode="decimal" step="0.01" min="0" placeholder="e.g. 24.99"></label>' +
       '<label class="onb-label">Date you paid<input class="onb-input rq-date" type="date" value="' + today() + '"></label>' +
@@ -759,7 +782,8 @@
       '</div><div class="onb-muted rq-photo-status" style="margin-top:4px" hidden></div>' +
       '<button type="button" class="ps-quiet rq-photo-drop" hidden>Remove photo</button></div>' +
       '<div class="ps-actions"><button type="button" class="onb-primary rq-go">Send request</button></div>';
-    var ov = sheet('oot-pay-ask', 'Ask to be paid back', body);
+    var ov = sheet('oot-pay-ask', 'Request reimbursement', body);
+    var mate = ov.querySelector('.rq-for [data-for="mate"]'); if (mate) mate.onclick = function () { ov.remove(); adjustSheet(''); };
     var photo = '';
     var inps = [ov.querySelector('.rq-photo-cam'), ov.querySelector('.rq-photo')], prev = ov.querySelector('.rq-photo-preview'), drop = ov.querySelector('.rq-photo-drop'), stat = ov.querySelector('.rq-photo-status');
     var say = function (t) { stat.textContent = t || ''; stat.hidden = !t; };
@@ -920,7 +944,7 @@
     });
     // Balances.
     var host = document.getElementById('pay-balances');
-    if (!host) { host = document.createElement('div'); host.id = 'pay-balances'; var fs = document.querySelector('#sc-pay .fs'); if (fs) fs.parentNode.insertBefore(host, fs.nextSibling); }
+    if (!host) { host = document.createElement('div'); host.id = 'pay-balances'; var anchor = document.querySelector('#sc-pay button.ab') || document.querySelector('#sc-pay .fs'); if (anchor) anchor.parentNode.insertBefore(host, anchor.nextSibling); }
     var tracked = led.people.some(function (p) { return p.items.length || p.payments.length; });
     var h = '';
     if (canPay) {
@@ -941,14 +965,12 @@
       more = document.createElement('div'); more.id = 'pay-more'; more.className = 'pay-more';
       var ab = document.querySelector('#sc-pay > .ab, #sc-pay button.ab'); if (ab) ab.parentNode.insertBefore(more, ab.nextSibling);
     }
-    more.innerHTML = '<button type="button" class="pm-ask-btn">+ Ask to be paid back</button>' +
-      '<button type="button" class="pm-report">' + (canPay ? 'Pay report' : 'My pay report') + '</button>' +
-      '<button type="button" class="pm-handles">How to pay me</button>' +
-      (canPay ? '<button type="button" class="pm-adjust">Add a reimbursement</button>' : '');
+    // Dec 10 (Rich + three reviewers): one button for money spent for the band, worded as he asked. Reports, How to
+    // pay me and recording one for a bandmate moved to Pay ⋮ (menuItems); a nudge stays here until your details are saved.
+    more.innerHTML = '<button type="button" class="pm-ask-btn">Request reimbursement</button><button type="button" class="pm-nudge" hidden>Add how bandmates can pay you</button>';
     more.querySelector('.pm-ask-btn').onclick = askSheet;
-    more.querySelector('.pm-report').onclick = function () { reportSheet(canPay ? null : mine); };
-    more.querySelector('.pm-handles').onclick = handlesSheet;
-    var aj = more.querySelector('.pm-adjust'); if (aj) aj.onclick = function () { adjustSheet(''); };
+    more.querySelector('.pm-nudge').onclick = handlesSheet;
+    nudge();
     ensureHandles();
     // Musicians' own requests have been looked at once the Pay tab has shown them for a moment. PAY-FIX (Dec 10):
     // only the outcomes on screen now, and only if Pay is still on screen when the moment is up. (It used to check
@@ -980,5 +1002,5 @@
   }
 
   window.OOT_PAY_UI = { formOpened: formOpened, gigPicked: gigPicked, decorate: decorate, save: save, breakdown: breakdown, afterRender: afterRender, personSheet: personSheet, reportSheet: reportSheet, adjustSheet: adjustSheet, markPaid: markPaid,
-    askSheet: askSheet, requestSheet: requestSheet, handlesSheet: handlesSheet, attention: attention, attentionHtml: attentionHtml, wireAttention: wireAttention, openRequest: openRequest, onPay: onPay };
+    askSheet: askSheet, requestSheet: requestSheet, handlesSheet: handlesSheet, attention: attention, attentionHtml: attentionHtml, wireAttention: wireAttention, openRequest: openRequest, onPay: onPay, menuItems: menuItems };
 })();

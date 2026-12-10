@@ -72,6 +72,11 @@ async function shot(page, name) {
   await page.screenshot({ path: path.join(SHOTS, name + '-light.png') });
   await page.evaluate(() => { document.body.classList.remove('light'); document.querySelectorAll('style').forEach((x) => { if (x.textContent.startsWith('#app-toast{visibility:hidden')) x.remove(); }); });
 }
+/** Pay ⋮ → one of its jobs (Pay report, How to pay me, Record reimbursement), as a musician taps it. */
+async function payMenu(page, label) {
+  await page.click('#pay-menu-btn');
+  await page.locator('#pay-action-sheet .songs-sheet-btn', { hasText: label }).first().click();
+}
 /** A table's cells as written (the column heads are drawn in capitals by CSS, which innerText would report). */
 const tableText = (page, sel) => page.$eval(sel, (t) => [...t.querySelectorAll('th, td')].map((c) => c.textContent.replace(/\s+/g, ' ').trim()).join(' '));
 /** Waits until an element's text matches; on timeout the assertion shows what the phone showed. */
@@ -118,7 +123,12 @@ test('PAYS1 Pat logs a gig with 1.5 shares for the PA, a flat-fee sub and Sam\'s
 
   // Sam saves how to pay him (Pay → How to pay me): only he and the leaders can see it.
   await openPay(sp);
-  await sp.click('#pay-more .pm-handles');
+  // Dec 10 (Rich): Pay has one gold Log gig pay under the totals and one Request reimbursement button; the rest is in ⋮.
+  // Until Sam saves a way to be paid, a nudge under the button leads to it.
+  await sp.waitForSelector('#pay-more .pm-nudge:not([hidden])');
+  assert.equal(flat(await sp.innerText('#pay-more .pm-nudge')), 'Add how bandmates can pay you');
+  assert.equal(await sp.locator('#pay-more button:visible').count(), 2);
+  await payMenu(sp, 'How to pay me');
   await sp.waitForSelector('#oot-pay-handles .hp-venmo');
   assert.match(flat(await sp.innerText('#oot-pay-handles')), /Only you and the band’s owners and admins can see this\./);
   await sp.fill('#oot-pay-handles .hp-venmo', '@sam-drums-fictional');
@@ -231,6 +241,19 @@ test('PAYS1 Pat logs a gig with 1.5 shares for the PA, a flat-fee sub and Sam\'s
   await openPay(p);
   assert.match(flat(await p.innerText('#pay-balances')), /Who’s owed Pat Rivera \(you\) \$157\.15 › Sam Okafor \$75\.71 › Ana Cruz \$157\.14 ›/i);   // the section title is drawn in capitals (CSS)
   await shot(p, 'pay-tab-leader');
+  // The page's order on the bandleader's phone: totals, gold + Log gig pay, Request reimbursement, Who's owed, payouts.
+  const order = await p.$$eval('#sc-pay .fs, #sc-pay button.ab, #pay-more, #pay-balances, #pl', (els) => els.map((e) => e.id || e.className.split(' ')[0]));
+  assert.deepEqual(order, ['fs', 'ab', 'pay-more', 'pay-balances', 'pl']);
+  const ab = await p.locator('#sc-pay button.ab').boundingBox(), ask = await p.locator('#pay-more .pm-ask-btn').boundingBox();
+  assert.ok(ab.height >= 50 && ab.height >= ask.height, 'Log gig pay is the largest button: ' + ab.height + ' vs ' + ask.height);
+  assert.equal(await p.locator('#pay-more .pm-ask-btn').innerText(), 'Request reimbursement');
+  // An owner can record one for a bandmate from the same button (no approval), or from Pay ⋮.
+  await p.click('#pay-more .pm-ask-btn');
+  await p.click('#oot-pay-ask .rq-for [data-for="mate"]');
+  await p.waitForSelector('#oot-pay-adjust .aj-who');
+  assert.match(flat(await p.innerText('#oot-pay-adjust')), /Record reimbursement[\s\S]*No approval needed\./);
+  await p.click('#oot-pay-adjust .ps-close');
+  await p.waitForSelector('#oot-pay-adjust', { state: 'detached' });
   await p.locator('#pay-balances .pb-row', { hasText: 'Sam Okafor' }).click();
   await p.waitForSelector('#oot-pay-person .pp-settle');
   assert.equal(flat(await p.innerText('#oot-pay-person .pp-settle')), 'Settle up $75.71');
@@ -258,7 +281,7 @@ test('PAYS1 Pat logs a gig with 1.5 shares for the PA, a flat-fee sub and Sam\'s
   // ── Sam: all square; his report and .csv. ──
   await sp.waitForFunction(() => /You’re all square/.test(document.getElementById('pay-balances').innerText), null, { timeout: 15000 });
   assert.match(flat(await row(sp, 'Pier Street Hall').innerText()), /You’re paid/);
-  await sp.click('#pay-more .pm-report');
+  await payMenu(sp, 'My pay report');
   await sp.waitForSelector('#oot-pay-report .pr-table');
   const yr = gd.getFullYear(), mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][gd.getMonth()];
   assert.equal(await sp.locator('#oot-pay-report .pr-who').count(), 0, 'a musician sees only their own report');
@@ -276,7 +299,7 @@ test('PAYS1 Pat logs a gig with 1.5 shares for the PA, a flat-fee sub and Sam\'s
   await sp.click('#oot-pay-report .ps-close');
 
   // ── Pat's report: everyone, exact to the cent (the pay adds up to the net). ──
-  await p.click('#pay-more .pm-report');
+  await payMenu(p, 'Pay report');
   await p.waitForSelector('#oot-pay-report .pr-table');
   assert.equal(await tableText(p, '#oot-pay-report .pr-table'),
     'Person Pay Paid back Paid Pat Rivera $157.15 $0.00 $157.15 Sam Okafor $235.71 $40.00 $275.71 Ana Cruz $157.14 $0.00 $0.00 Dee Lane (sub) $150.00 $0.00 $150.00 Everyone $700.00 $40.00 $582.86');
@@ -403,7 +426,7 @@ test('PAYS2 Sam asks to be paid back for a PA cable (receipt photo); Pat approve
   await sp.waitForSelector('#oot-pay-req .rq-state[data-state="paid"]');
   assert.equal(await sp.locator('#oot-pay-req .rq-paynow, #oot-pay-req .rq-next, #oot-pay-req .rq-decline').count(), 0);
   await sp.click('#oot-pay-req .ps-close');
-  await sp.click('#pay-more .pm-report');
+  await payMenu(sp, 'My pay report');
   await sp.waitForSelector('#oot-pay-report .pr-table');
   const csv = await download(sp, () => sp.click('#oot-pay-report .pr-csv'));
   assert.ok(csv.text.includes(`${key(gd)},Sam Okafor,Reimbursement,PA cable · Lantern Room,,24.99,`), 'a reimbursement, never pay');
@@ -413,14 +436,14 @@ test('PAYS2 Sam asks to be paid back for a PA cable (receipt photo); Pat approve
 
   // ── PAY-FIX (Dec 10): Sam logs a gig himself. A musician says who played; the split is equal; shares, flat
   //    amounts and out-of-pocket costs are the leaders' (the rules refuse them from a musician), and the form points
-  //    him to Ask to be paid back instead. Pat sees the equal split on his phone. ──
+  //    him to Request reimbursement instead. Pat sees the equal split on his phone. ──
   await sp.click('#sc-pay button.ab');
   await sp.waitForSelector('#pf #pay-split .psx-change', { state: 'visible' });
   await sp.fill('#pv', 'Back Porch Session');
   await sp.fill('#pg', '300');
   await sp.fill('#pe', '0');
   assert.equal(flat(await sp.innerText('#pay-split [data-split-line]')), 'Split equally · 3 players');
-  assert.match(flat(await sp.innerText('#pay-split .psx-ask-note')), /Paid for something yourself\? Use \+ Ask to be paid back on Pay\./);
+  assert.match(flat(await sp.innerText('#pay-split .psx-ask-note')), /Paid for something yourself\? Use Request reimbursement on Pay\./);
   assert.equal(await sp.locator('#pay-split .psx-addcost').count(), 0, 'no out-of-pocket costs from a musician');
   await sp.click('#pay-split .psx-change');
   await sp.waitForSelector('#pay-split .psx-p');
@@ -490,7 +513,7 @@ test('PAYS3 a paid-back request notice on Home opens that request on Pay, ready 
   await p.click('#oot-pay-mark .ps-close');
 
   // Sam saves his Venmo.
-  await sp.click('#pay-more .pm-handles');
+  await payMenu(sp, 'How to pay me');
   await sp.fill('#oot-pay-handles .hp-venmo', '@sam-strings-fictional');
   await sp.click('#oot-pay-handles .hp-save');
   await waitForToast(sp, (t) => /Saved: how to pay you/.test(t.text));
