@@ -44,7 +44,9 @@
     // The split card makes the form long: let it grow with the page instead of scrolling inside a 420px box
     // (r742's cap, made for the four-field form, hid the Add button under a second scroll area).
     '#sc-pay #pf.fb.psx-form,#sc-pay #pf.fb.psx-form:focus-within{max-height:none !important;overflow:visible !important;}',
-    '#sc-pay #pf.fb.psx-form > div:first-child{position:static !important;}',
+    // Dec 10 (Rich's Galaxy): static let the header's × and ✦ (absolutely placed) float to the middle of the form.
+    '#sc-pay #pf.fb.psx-form > div:first-child{position:relative !important;justify-content:space-between !important;padding:9px 12px !important;gap:10px;}',
+    '#sc-pay #pf.fb.psx-form > div:first-child::before,#sc-pay #pf.fb.psx-form > div:first-child > button{position:static !important;transform:none !important;flex:0 0 auto;}',
     '#pay-split{margin:6px 0 4px;display:flex;flex-direction:column;gap:8px;font-family:"Exo 2",sans-serif;}',
     '#pay-split .psx-card{background:rgba(255,255,255,.06);border:1px solid rgba(169,201,242,.28);border-radius:12px;padding:10px 12px;}',
     'body.light #pay-split .psx-card{background:#fff;border-color:#c3d4ec;}',
@@ -786,8 +788,8 @@
       // Dec 10 (Rich): one button opened only the gallery on his Galaxy. Two choices, as receipt apps offer: the camera
       // (capture asks the phone for the back camera) or a photo already on the phone.
       '<div class="rq-photo-row" style="display:flex;gap:8px;margin-top:6px">' +
-      '<label class="onb-secondary rq-photo-pick rq-photo-cam-pick" style="flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;min-height:44px;cursor:pointer;text-align:center"><span class="rq-pick-t">📷 Take a photo</span><input class="rq-photo-cam" type="file" accept="image/*" capture="environment" hidden></label>' +
-      '<label class="onb-secondary rq-photo-pick rq-photo-gal-pick" style="flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;min-height:44px;cursor:pointer;text-align:center"><span class="rq-pick-t">🖼 Choose from gallery</span><input class="rq-photo" type="file" accept="image/*" hidden></label>' +
+      '<label class="onb-secondary rq-photo-pick rq-photo-cam-pick" style="flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;min-height:44px;cursor:pointer;text-align:center"><span class="rq-pick-t">📷 Camera</span><input class="rq-photo-cam" type="file" accept="image/*" capture="environment" hidden></label>' +
+      '<label class="onb-secondary rq-photo-pick rq-photo-gal-pick" style="flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;min-height:44px;cursor:pointer;text-align:center"><span class="rq-pick-t">🖼 Gallery</span><input class="rq-photo" type="file" accept="image/*" hidden></label>' +
       '</div><div class="onb-muted rq-photo-status" style="margin-top:4px" hidden></div>' +
       '<button type="button" class="ps-quiet rq-photo-drop" hidden>Remove photo</button></div>' +
       '<div class="ps-actions"><button type="button" class="onb-primary rq-go">Send request</button></div>';

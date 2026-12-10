@@ -149,6 +149,9 @@ test('PAYS1 Pat logs a gig with 1.5 shares for the PA, a flat-fee sub and Sam\'s
   assert.deepEqual(await p.$$eval('#pf label.pay-field-label', (l) => l.map((x) => x.textContent)), ['Venue', 'Gross pay ($)', 'Expenses taken off the top ($)']);
   await p.fill('#pg', '800');
   await p.fill('#pe', '60');
+  // Dec 10 (Rich's Galaxy): the form's × and ✦ sat over the Venue field. They belong inside the form's title row.
+  const headBox = await p.locator('#pf > div:first-child').boundingBox(), xBox = await p.locator('#pf > div:first-child > button').boundingBox();
+  assert.ok(xBox.y >= headBox.y - 1 && xBox.y + xBox.height <= headBox.y + headBox.height + 1, 'the × is in the title row: ' + JSON.stringify([headBox, xBox]));
   // The one-tap default: an equal split, said in one line.
   assert.equal(flat(await p.innerText('#pay-split [data-split-line]')), 'Split equally · 3 players');
   assert.equal(flat(await p.innerText('#pay-split [data-split-sub]')), '$246.66 each (leftover cents to the first listed)');
@@ -330,8 +333,8 @@ test('PAYS2 Sam asks to be paid back for a PA cable (receipt photo); Pat approve
   // Two ways to add the receipt (Rich, Dec 10): the camera or the gallery. A test browser has no camera, so the picked
   // file is handed in with setInputFiles (a shortcut a customer can't take); what's proven is that the camera button
   // asks the phone for the back camera and that either button fills the same preview.
-  assert.equal(flat(await sp.innerText('#oot-pay-ask .rq-photo-cam-pick')), '📷 Take a photo');
-  assert.equal(flat(await sp.innerText('#oot-pay-ask .rq-photo-gal-pick')), '🖼 Choose from gallery');
+  assert.equal(flat(await sp.innerText('#oot-pay-ask .rq-photo-cam-pick')), '📷 Camera');
+  assert.equal(flat(await sp.innerText('#oot-pay-ask .rq-photo-gal-pick')), '🖼 Gallery');
   assert.equal(await sp.getAttribute('#oot-pay-ask .rq-photo-cam', 'capture'), 'environment', 'the camera button opens the back camera');
   assert.equal(await sp.getAttribute('#oot-pay-ask .rq-photo', 'capture'), null, 'the gallery button opens the photos');
   await sp.setInputFiles('#oot-pay-ask .rq-photo-cam', { name: 'camera.png', mimeType: 'image/png', buffer: receiptPng() });
