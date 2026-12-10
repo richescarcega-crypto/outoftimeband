@@ -118,7 +118,7 @@ test('MW1 Songs, Setlists, Mates and Chat menus as leader and musician: each Add
   await page.locator('.songs-sheet-btn', { hasText: 'Share Library' }).first().click();
   await page.waitForSelector('#oot-share-pv[data-kind="songs"]');
   await page.locator('#oot-share-pv .spv-chat').click();
-  await page.waitForTimeout(800);
+  await waitForToast(page, (t) => t.text === 'Sent to Band Chat');
 
   // ── Songs (musician): no bulk or single delete; Add and Edit work ──
   await dp.reload(); await J.homeShows(dp, 'Fictional Fridays Practice');
@@ -223,7 +223,14 @@ test('MW1 Songs, Setlists, Mates and Chat menus as leader and musician: each Add
   await page.waitForFunction(() => /throwaway line/.test(document.getElementById('cmsgs').innerText), null, { timeout: 10000 });
   await J.openBandChat(dp);
   await dp.waitForFunction(() => /throwaway line/.test(document.getElementById('cmsgs').innerText), null, { timeout: 15000 });
-  assert.ok(/Song library shared|SONG LIBRARY/.test(await dp.innerText('#cmsgs')), 'Dana sees the shared library');
+  // Songs ⋮ → Share Library → Send to <band> chat, on Dana's phone (Rich, Dec 10): a short "Song library · N songs" line
+  // and the songs, no "<BAND> - SONG LIBRARY" title in capitals, no ━ rule line that wraps on a phone.
+  await dp.waitForFunction(() => /(^|\n)Song library · \d+ songs?\n/.test(document.getElementById('cmsgs').innerText), null, { timeout: 15000 });
+  const libMsg = (await dp.$$eval('#cmsgs [data-msg-id]', (rs) => rs.map((r) => r.innerText))).filter((t) => /Song library · /.test(t)).pop();   // PROBE (read-only)
+  assert.match(libMsg, /(^|\n)Song library · \d+ songs?\n\n?1\. [^\n]+/, 'count line, then numbered songs: ' + libMsg);
+  assert.ok(!/━/.test(libMsg), 'no rule line: ' + libMsg);
+  assert.ok(!/SONG LIBRARY|FICTIONAL FRIDAYS|OUT OF TIME/.test(libMsg) && !libMsg.includes('Fictional Fridays Practice — '), 'no band title line, no ALL CAPS: ' + libMsg);
+  assert.match(libMsg, /Share \/ Save/i, 'the message still offers Share / Save');
   await dp.locator('#cmsgs div', { hasText: /^throwaway line \(fictional\)$/ }).last().click();
   menus.othersMessageMusician = await dp.$$eval('[id^="emoji-picker-"] button', (bs) => bs.map((b) => b.innerText.trim()).filter((t) => /[A-Za-z]/.test(t)));
   assert.ok(!menus.othersMessageMusician.some((t) => /DELETE/.test(t)), 'no Delete on someone else\'s message: ' + menus.othersMessageMusician.join(', '));

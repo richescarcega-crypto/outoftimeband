@@ -43668,14 +43668,19 @@ function _formatOOTDateForExport(dateStr){
   }catch(e){}
   return String(dateStr);
 }
-function _buildEventsTextExport(){
-  var text = 'OUT OF TIME - ALL EVENTS\n';
-  text += '━━━━━━━━━━━━━━━━━━━━━━\n\n';
+/** The name a text export opens with: the band's own name in a private band, "Out of Time" in the shared app. */
+function _ootExportBandLabel(){ return _ootIsBandMode() ? _ootBandName() : 'Out of Time'; }
+// Rich, Dec 10: schedule, song library and pay log read like the setlist shares on a phone: sentence case, no ━ rule
+// that wraps. Files, texts and emails open with "<Band> — schedule" (etc.); in chat ({chat:true}) the band title line
+// is dropped (everyone there is in the band, the bubble names the sender) and a short "Schedule · 4 events" line leads.
+function _buildEventsTextExport(opts){
+  var chat = !!(opts && opts.chat);
   var list = (typeof events !== 'undefined' && events) ? events.slice() : [];
   list.sort(function(a,b){ return String(a.date||'').localeCompare(String(b.date||'')); });
-  if(!list.length){ return text + 'No events found.\n'; }
+  var text = chat ? 'Schedule · ' + list.length + ' event' + (list.length === 1 ? '' : 's') + '\n\n' : _ootExportBandLabel() + ' — schedule\n\n';
+  if(!list.length){ return text + 'No events found.' + (chat ? '' : '\n'); }
   list.forEach(function(e){
-    var type = (e.type || 'event').toUpperCase();
+    var type = String(e.type || 'event'); type = type.charAt(0).toUpperCase() + type.slice(1).toLowerCase();
     text += type + ': ' + (e.title || 'Untitled') + '\n';
     text += '  Date: ' + _formatOOTDateForExport(e.date) + '\n';
     if(e.type === 'gig' && typeof gigDetails !== 'undefined'){
@@ -43692,17 +43697,17 @@ function _buildEventsTextExport(){
     if(e.note) text += '  Notes: ' + e.note + '\n';
     text += '\n';
   });
-  return text;
+  return chat ? text.replace(/\n+$/, '') : text;
 }
-function _buildPayTextExport(){
+function _buildPayTextExport(opts){
   // Amounts in whole cents; each net is split across the active roster and the
   // leftover cents go one each to the first members in roster order.
+  var chat = !!(opts && opts.chat);
   var M = window.OOT_MONEY;
   var roster = _ootPayRoster();
-  var text = _ootBandName().toUpperCase() + ' - PAY LOG\n';
-  text += '━━━━━━━━━━━━━━━━━━━━━━\n\n';
   var list = (typeof pay !== 'undefined' && pay) ? pay.slice() : [];
-  if(!list.length){ return text + 'No pay entries found.\n'; }
+  var text = chat ? 'Pay log · ' + list.length + ' gig' + (list.length === 1 ? '' : 's') + '\n\n' : _ootExportBandLabel() + ' — pay log\n\n';
+  if(!list.length){ return text + 'No pay entries found.' + (chat ? '' : '\n'); }
   var po = M.payout(list, roster);
   po.entries.forEach(function(row){
     var g = row.entry;
@@ -43716,34 +43721,40 @@ function _buildPayTextExport(){
       text += '  Split: roster not loaded\n\n';
     }
   });
-  text += '━━━━━━━━━━━━━━━━━━━━━━\n';
-  text += 'TOTAL NET: ' + M.format(po.netTotal) + '\n';
+  text += 'Total net: ' + M.format(po.netTotal) + '\n';
   if(roster.length){
-    text += '\nEACH MEMBER\'S TOTAL\n';
+    text += '\nEach member\'s total\n';
     roster.forEach(function(m, i){ text += '  ' + m.name + ': ' + M.format(po.memberTotals[i]) + '\n'; });
     text += '  (member totals add up to ' + M.format(po.memberTotals.reduce(function(a,b){ return a+b; }, 0)) + ')\n';
     var myIdx = _ootPayMyIndex(roster);
-    if(myIdx >= 0) text += '\nYOUR TOTAL (' + roster[myIdx].name + '): ' + M.format(po.memberTotals[myIdx]) + '\n';
+    if(myIdx >= 0) text += '\nYour total (' + roster[myIdx].name + '): ' + M.format(po.memberTotals[myIdx]) + '\n';
   }
   text += '\nLeftover cents in a split go one each to the first members listed.\n';
-  return text;
+  return chat ? text.replace(/\n+$/, '') : text;
 }
-function _buildSongsTextExport(){
-  var text = (_ootIsBandMode() ? _ootBandName().toUpperCase() : 'OUT OF TIME') + ' - SONG LIBRARY\n';
-  text += '━━━━━━━━━━━━━━━━━━━━━━\n\n';
+function _buildSongsTextExport(opts){
+  var chat = !!(opts && opts.chat);
   var list = (typeof library !== 'undefined' && library) ? library.slice() : [];
   list.sort(function(a,b){ return String(a.title||'').localeCompare(String(b.title||'')); });
+  var dets = function(song){ return (typeof songDetails !== 'undefined') ? (songDetails[String(song.id)] || {}) : {}; };
+  if(chat){
+    // In chat: the share preview's lines ("1. September — Earth, Wind & Fire (Key E · 3:35)") under a short count line.
+    var head = 'Song library · ' + list.length + ' song' + (list.length === 1 ? '' : 's');
+    if(!list.length) return head + '\n\nNo songs found.';
+    return head + '\n\n' + list.map(function(x, i){ var d = dets(x); return _ootMsgSongLine(i + 1, x.title || 'Untitled', x.artist || '', { key: d.key || x.key, dur: d.dur || x.dur }); }).join('\n');
+  }
+  var text = _ootExportBandLabel() + ' — song library\n\n';
   if(!list.length){ return text + 'No songs found.\n'; }
   list.forEach(function(song,i){
-    var det = (typeof songDetails !== 'undefined') ? (songDetails[String(song.id)] || {}) : {};
-    text += (i+1) + '. ' + (song.title || 'Untitled') + (song.artist ? ' - ' + song.artist : '') + '\n';
+    var det = dets(song);
+    text += (i+1) + '. ' + (song.title || 'Untitled') + (song.artist ? ' — ' + song.artist : '') + '\n';
     var extras = [];
-    if(det.key || song.key) extras.push('Key: ' + (det.key || song.key));
-    if(det.bpm) extras.push('BPM: ' + det.bpm);
+    if(det.key || song.key) extras.push('Key ' + (det.key || song.key));
+    if(det.bpm) extras.push(det.bpm + ' BPM');
     if(det.vocal) extras.push('Lead: ' + det.vocal);
-    if(det.dur || song.dur) extras.push('Duration: ' + (det.dur || song.dur));
-    if(det.keys) extras.push('Keys: Yes');
-    if(extras.length) text += '   ' + extras.join(' | ') + '\n';
+    if(det.dur || song.dur) extras.push(det.dur || song.dur);
+    if(det.keys) extras.push('Keys');
+    if(extras.length) text += '   ' + extras.join(' · ') + '\n';
   });
   return text;
 }
@@ -43763,9 +43774,9 @@ function _buildSetlistTextExportById(slId){
 function _buildShareChatPayload(shareType, summaryText){
   var text = summaryText || 'Shared from Out of Time band app.';
   try{
-    if(shareType === 'events') text = _buildEventsTextExport();
-    else if(shareType === 'pay') text = _buildPayTextExport();
-    else if(shareType === 'songs') text = _buildSongsTextExport();
+    if(shareType === 'events') text = _buildEventsTextExport({ chat: true });
+    else if(shareType === 'pay') text = _buildPayTextExport({ chat: true });
+    else if(shareType === 'songs') text = _buildSongsTextExport({ chat: true });
     else if(shareType === 'setlists' && typeof _buildAllSetlistsText === 'function') text = _buildAllSetlistsText({ chat: true });
     else if(shareType && shareType.indexOf('setlist:') === 0) text = _ootSetlistChatText(shareType.split(':')[1]);
   }catch(e){ text = summaryText || 'Shared from Out of Time band app.'; }
@@ -43788,9 +43799,11 @@ function _shareTypeFileName(shareType){
 }
 function _inferExportShareTypeFromText(txt){
   var t = String(txt || '');
-  if(t.indexOf('OUT OF TIME - ALL EVENTS') === 0) return 'events';
-  if(/^[^\n]+ - PAY LOG\n/.test(t)) return 'pay';
-  if(t.indexOf('OUT OF TIME - SONG LIBRARY') === 0) return 'songs';
+  // Old messages (before Dec 10) open with "OUT OF TIME - ALL EVENTS", "<BAND> - PAY LOG", "<BAND> - SONG LIBRARY";
+  // files and texts since then with "<Band> — schedule", "<Band> — pay log", "<Band> — song library".
+  if(/^[^\n]+ - ALL EVENTS\r?\n/.test(t) || /^[^\n]+ — schedule\r?\n/.test(t)) return 'events';
+  if(/^[^\n]+ - PAY LOG\r?\n/.test(t) || /^[^\n]+ — pay log\r?\n/.test(t)) return 'pay';
+  if(/^[^\n]+ - SONG LIBRARY\r?\n/.test(t) || /^[^\n]+ — song library( \(\d+ songs?\))?\r?\n/.test(t)) return 'songs';
   if(t.indexOf('OUT OF TIME — ALL SETLISTS') === 0 || t.indexOf('OUT OF TIME - ALL SETLISTS') === 0 || /^[^\n]+ — all setlists\r?\n/.test(t)) return 'setlists';
   if(t.indexOf('OUT OF TIME\n━━━━━━━━━━━━━━━━━━━━━━') === 0 || /^[^\n]+ — setlist\r?\n/.test(t)) return 'setlist';   // old messages: the ━ header; new files: <Band> — setlist
   return '';

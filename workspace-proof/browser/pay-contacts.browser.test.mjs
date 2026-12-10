@@ -320,13 +320,14 @@ test('PC5 Pay exports: clear choices; the .txt and .csv show $10.05, penny split
   keep('ALPHA-Crew-PayLog.txt', txt.text);
   keep('ALPHA-Crew-PayLog.csv', csv.text);
   // Text file
-  assert.match(txt.text, /^ALPHA CREW - PAY LOG\n/);
+  assert.match(txt.text, /^ALPHA Crew — pay log\n\n/, 'sentence-case title line (Dec 10)');
+  assert.ok(!/━|PAY LOG|TOTAL NET|YOUR TOTAL/.test(txt.text), 'no rule lines, no ALL CAPS');
   assert.match(txt.text, /Gross: \$100\.10 \| Expenses: \$90\.05 \| Net: \$10\.05/);
   assert.match(txt.text, /Split 3 ways: Avery Alpha \$3\.35 · Blake Alpha \$3\.35 · Dana Both \$3\.35/);
   assert.match(txt.text, /Split 3 ways: Avery Alpha \$33\.34 · Blake Alpha \$33\.33 · Dana Both \$33\.33/);
-  assert.match(txt.text, /TOTAL NET: \$110\.05/);
+  assert.match(txt.text, /Total net: \$110\.05/);
   assert.match(txt.text, /Avery Alpha: \$36\.69\n  Blake Alpha: \$36\.68\n  Dana Both: \$36\.68\n  \(member totals add up to \$110\.05\)/);
-  assert.match(txt.text, /YOUR TOTAL \(Avery Alpha\): \$36\.69/);
+  assert.match(txt.text, /Your total \(Avery Alpha\): \$36\.69/);
   assert.ok(!/10\.04999|Out of Time|OUT OF TIME|BRAVO|SHARED/.test(txt.text));
   // CSV file
   assert.ok(csv.text.startsWith('﻿'), 'UTF-8 BOM for Excel');
@@ -399,7 +400,7 @@ test('PL1 legacy mode: shared pay and contacts as r968, with the $10.05 fix and 
   await s.page.locator('#share-chooser-overlay [data-export="save:txt"]').click();
   await waitFiles(s, 1);
   assert.equal(s.files[0].name, 'OOT-PayLog.txt');
-  assert.match(s.files[0].text, /^OUT OF TIME - PAY LOG\n/);
+  assert.match(s.files[0].text, /^Out of Time — pay log\n\n/);
   assert.match(s.files[0].text, /Net: \$10\.05/);
   await s.ctx.close();
 });
