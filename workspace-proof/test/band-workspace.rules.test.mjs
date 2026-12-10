@@ -542,7 +542,7 @@ describe('R9 band pay and contacts', () => {
     await assertSucceeds(dbAs(MEMBERS.nlOwner).doc(conPath(NEON)).delete());
   });
   // PAY-REQUEST (Dec 9): a musician asks to be paid back for themselves only; payments, reimbursements and decisions
-  // are owners' and admins'. A gig payout logged with who played (lineup, costs) is still any member's to add.
+  // are owners' and admins'. A musician's gig payout is limited (R9.5).
   test('R9.3 paid-back requests: a musician asks for themselves (waiting); only owners/admins approve, decline or pay', async () => {
     await seedSame();
     const col = paths.bandCollection(NEON, 'pay');
@@ -567,8 +567,44 @@ describe('R9 band pay and contacts', () => {
     await assertSucceeds(dbAs(MEMBERS.nlOwner).doc(col + '/rq-2').update({ status: 'declined', declineReason: 'we have a spare' }));
     await assertSucceeds(dbAs(MEMBERS.nlOwner).doc(col + '/pm-2').set({ id: 'pm-2', kind: 'payment', to: A.memberId, cents: 2499, method: 'venmo', forPay: 'rq-1', date: '2026-12-08', venue: 'Payment to A', gross: 0, exp: 0 }));
     await assertSucceeds(dbAs(MEMBERS.nlAdmin).doc(col + '/aj-2').set({ id: 'aj-2', kind: 'adjust', type: 'reimb', to: A.memberId, cents: 500, label: 'Strings', date: '2026-12-08', venue: 'Strings', gross: 0, exp: 0 }));
-    // A gig payout with who played and out-of-pocket costs: still any member's to add.
-    await assertSucceeds(dbAs(A).doc(col + '/9').set({ ...entry, id: 9, v: 2, lineup: [{ id: A.memberId, name: 'A', shares: 1.5, cents: 1005 }], costs: [{ label: 'Gas', cents: 4000, paidBy: A.memberId }] }));
+    // Request fields are capped (PAY-FIX, Dec 10).
+    await assertFails(dbAs(A).doc(col + '/rq-11').set({ ...req, id: 'rq-11', cents: 10000001 }), 'at most $100,000');
+    await assertSucceeds(dbAs(A).doc(col + '/rq-12').set({ ...req, id: 'rq-12', cents: 10000000 }));
+    await assertFails(dbAs(A).doc(col + '/rq-13').set({ ...req, id: 'rq-13', label: 'x'.repeat(121) }), 'label at most 120');
+    await assertFails(dbAs(A).doc(col + '/rq-14').set({ ...req, id: 'rq-14', note: 'x'.repeat(501) }), 'note at most 500');
+    await assertFails(dbAs(A).doc(col + '/rq-15').set({ ...req, id: 'rq-15', toName: 'x'.repeat(81) }), 'name at most 80');
+    await assertFails(dbAs(A).doc(col + '/rq-16').set({ ...req, id: 'rq-16', extra: 'x' }), 'only the request fields');
+    await assertFails(dbAs(A).doc(col + '/rq-17').set({ ...req, id: 'rq-17', date: '=HYPERLINK("x")' }), 'a YYYY-MM-DD date');
+    await assertFails(dbAs(A).doc(col + '/rq-18').set({ ...req, id: 'rq-18', gross: 500 }), 'no pay on a request');
+  });
+  // PAY-FIX (Dec 10): a musician's gig payout can't make the band owe anyone extra or tilt the split.
+  test('R9.5 a musician\'s gig payout: who played, one share each, no amounts or costs; owners and admins set the rest', async () => {
+    await seedSame();
+    const col = paths.bandCollection(NEON, 'pay');
+    const g = { ...entry, v: 2 };
+    const plain = [{ id: A.memberId, name: 'A', shares: 1 }, { id: B.memberId, name: 'B', shares: 1 }, { id: 'sub-dee', name: 'Dee', shares: 1, sub: true }];
+    await assertSucceeds(dbAs(A).doc(col + '/20').set({ ...g, id: 20, lineup: plain }), 'who played, equal shares');
+    await assertSucceeds(dbAs(A).doc(col + '/21').set({ ...g, id: 21 }), 'the r968 shape (no lineup)');
+    // The attacks.
+    await assertFails(dbAs(A).doc(col + '/22').set({ ...g, id: 22, lineup: plain, costs: [{ label: 'Gas', cents: 50000, paidBy: A.memberId }] }), 'no out-of-pocket costs');
+    await assertFails(dbAs(A).doc(col + '/23').set({ ...g, id: 23, lineup: plain, costs: [{ label: 'Expenses', cents: 100, paidBy: '' }] }), 'no costs at all');
+    await assertFails(dbAs(A).doc(col + '/24').set({ ...g, id: 24, lineup: [{ id: A.memberId, name: 'A', shares: 1, cents: 1005 }, { id: B.memberId, name: 'B', shares: 1, cents: 0 }] }), 'no saved amounts');
+    await assertFails(dbAs(A).doc(col + '/25').set({ ...g, id: 25, lineup: [{ id: A.memberId, name: 'A', shares: 3 }, { id: B.memberId, name: 'B', shares: 1 }] }), 'no extra shares');
+    await assertFails(dbAs(A).doc(col + '/26').set({ ...g, id: 26, lineup: [{ id: A.memberId, name: 'A', shares: 1 }, { id: B.memberId, name: 'B', flat: 1 }] }), 'no flat amounts');
+    await assertFails(dbAs(A).doc(col + '/27').set({ ...g, id: 27, lineup: [{ id: A.memberId, name: 'A', shares: 1, note: 'x' }] }), 'no other fields');
+    await assertFails(dbAs(A).doc(col + '/28').set({ ...g, id: 28, split: { netCents: 1005, shares: [{ memberId: A.memberId, cents: 1005 }] } }), 'no saved split');
+    await assertFails(dbAs(A).doc(col + '/29').set({ ...g, id: 29, lineup: [] }), 'someone played');
+    await assertFails(dbAs(A).doc(col + '/30').set({ ...g, id: 30, lineup: Array.from({ length: 21 }, (_, i) => ({ id: 'p' + i, name: 'P', shares: 1 })) }), 'at most 20');
+    await assertSucceeds(dbAs(A).doc(col + '/31').set({ ...g, id: 31, lineup: Array.from({ length: 20 }, (_, i) => ({ id: 'p' + i, name: 'P', shares: 1 })) }), '20 players');
+    await assertFails(dbAs(A).doc(col + '/32').set({ ...g, id: 32, lineup: [...plain, { id: 'p9', name: 'P', shares: 2 }] }), 'checked past the first players');
+    await assertFails(dbAs(A).doc(col + '/33').set({ ...g, id: 33, kind: 'gig', lineup: plain }), 'no kind');
+    await assertFails(dbAs(A).doc(col + '/34').set({ ...g, id: 34, date: '=1+1' }), 'a YYYY-MM-DD date');
+    await assertFails(dbAs(A).doc(col + '/35').set({ ...g, id: 35, date: '2026-12-08T00:00' }), 'only the date');
+    // Owners and admins keep shares, flat amounts and out-of-pocket costs.
+    const full = { ...g, lineup: [{ id: A.memberId, name: 'A', shares: 1.5, cents: 603, note: 'PA' }, { id: 'sub-dee', name: 'Dee', flat: 100, cents: 100, sub: true }, { id: B.memberId, name: 'B', shares: 1, cents: 402 }], costs: [{ label: 'Gas', cents: 4000, paidBy: A.memberId, paidByName: 'A' }] };
+    await assertSucceeds(dbAs(MEMBERS.nlOwner).doc(col + '/40').set({ ...full, id: 40 }));
+    await assertSucceeds(dbAs(MEMBERS.nlAdmin).doc(col + '/41').set({ ...full, id: 41 }));
+    await assertFails(dbAs(MEMBERS.nlOwner).doc(col + '/42').set({ ...full, id: 42, date: 'Dec 8' }), 'owners date it too');
   });
   test('R9.4 how to pay me: only the musician writes theirs; only they and the band\'s owners/admins read it', async () => {
     const hp = (m) => paths.band(NEON) + '/payHandles/' + m;
@@ -584,6 +620,10 @@ describe('R9 band pay and contacts', () => {
     await assertFails(dbAs(A).doc(hp(A.memberId)).set({ ...mine, bank: '123' }), 'only these fields');
     await assertFails(dbAs(A).doc(hp(A.memberId)).set({ ...mine, prefer: 'crypto' }));
     await assertFails(dbAs(A).doc(hp(A.memberId)).set({ ...mine, venmo: 'x'.repeat(81) }));
+    // PAY-FIX (Dec 10): the musician can delete theirs; nobody else can.
+    await assertFails(dbAs(MEMBERS.nlOwner).doc(hp(A.memberId)).delete(), 'not even the owner');
+    await assertFails(dbAs(B).doc(hp(A.memberId)).delete());
+    await assertSucceeds(dbAs(A).doc(hp(A.memberId)).delete());
   });
 });
 

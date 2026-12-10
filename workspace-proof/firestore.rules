@@ -59,6 +59,35 @@ service cloud.firestore {
         && d.createdBy is string;
     }
 
+    // ── Pay (PAY-FIX, Dec 10). One player on a musician's gig payout: an id and a name, one share, maybe a sub.
+    function plainPlayer(l, i) {
+      // Kept short: twenty of these must fit within the rules' 1,000-expression budget.
+      return i >= l.size() || (l[i].keys().hasOnly(['id', 'name', 'shares', 'sub']) && l[i].shares == 1);
+    }
+    // A musician's gig payout: no costs, no saved split; who played (at most 20) with one share each, no amounts.
+    function musicianPayout(d) {
+      return !('costs' in d) && !('split' in d)
+        && (!('lineup' in d)
+            || (d.lineup is list && d.lineup.size() > 0 && d.lineup.size() <= 20
+                && plainPlayer(d.lineup, 0) && plainPlayer(d.lineup, 1) && plainPlayer(d.lineup, 2) && plainPlayer(d.lineup, 3)
+                && plainPlayer(d.lineup, 4) && plainPlayer(d.lineup, 5) && plainPlayer(d.lineup, 6) && plainPlayer(d.lineup, 7)
+                && plainPlayer(d.lineup, 8) && plainPlayer(d.lineup, 9) && plainPlayer(d.lineup, 10) && plainPlayer(d.lineup, 11)
+                && plainPlayer(d.lineup, 12) && plainPlayer(d.lineup, 13) && plainPlayer(d.lineup, 14) && plainPlayer(d.lineup, 15)
+                && plainPlayer(d.lineup, 16) && plainPlayer(d.lineup, 17) && plainPlayer(d.lineup, 18) && plainPlayer(d.lineup, 19)));
+    }
+    // A musician asking to be paid back: for themselves, waiting, whole cents up to $100,000, only these fields.
+    function validPayRequest(bandId, d) {
+      return d.keys().hasOnly(['id', 'kind', 'status', 'to', 'toName', 'cents', 'label', 'note', 'date', 'venue', 'gross', 'exp',
+                               'photo', 'createdBy', 'createdAt'])
+        && d.kind == 'request' && d.to == myMemberId(bandId) && d.status == 'waiting'
+        && d.cents is int && d.cents > 0 && d.cents <= 10000000
+        && d.label is string && d.label.size() > 0 && d.label.size() <= 120
+        && d.get('note', '') is string && d.get('note', '').size() <= 500
+        && d.get('toName', '') is string && d.get('toName', '').size() <= 80
+        && d.venue.size() <= 140 && d.gross == 0 && d.exp == 0
+        && (!('photo' in d) || (d.photo is string && d.photo.size() < 280000 && d.photo.matches('^data:image/jpeg;base64,.*')));
+    }
+
     // Band roster profile for a member id (bands/{b}/members/{memberId}).
     function rosterActive(bandId, memberId) {
       return exists(/databases/$(database)/documents/bands/$(bandId)/members/$(memberId))
@@ -523,31 +552,27 @@ service cloud.firestore {
       //    PAY-REQUEST (Dec 9): payments, reimbursements and decisions (entries with a `kind`) are owners' and admins'
       //    only. A musician may add a gig payout (no `kind`, as before) or ask to be paid back: a request for
       //    themselves, waiting, a positive amount in cents, an optional receipt photo (a JPEG data URL under 280 KB).
+      //    PAY-FIX (Dec 10): a musician's gig payout can't make the band owe anyone extra: no out-of-pocket costs
+      //    (a musician asks to be paid back with a request instead), no saved split, and who played is ids and names
+      //    with one share each and no amounts (the app works out the equal split). Owners and admins set shares,
+      //    flat amounts and costs. Every new pay entry is dated YYYY-MM-DD.
       match /pay/{entryId} {
         allow read: if hasRole(bandId, ['owner', 'admin', 'member']);
         allow create: if hasRole(bandId, ['owner', 'admin', 'member'])
           && request.resource.data.venue is string && request.resource.data.venue.size() > 0
           && request.resource.data.gross is number && request.resource.data.exp is number
-          && request.resource.data.date is string
+          && request.resource.data.date is string && request.resource.data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
           && (hasRole(bandId, ['owner', 'admin'])
-              || !('kind' in request.resource.data)
-              || (request.resource.data.kind == 'request'
-                  && request.resource.data.to == myMemberId(bandId)
-                  && request.resource.data.status == 'waiting'
-                  && request.resource.data.cents is int && request.resource.data.cents > 0
-                  && request.resource.data.label is string && request.resource.data.label.size() > 0
-                  && !('inPay' in request.resource.data) && !('next' in request.resource.data)
-                  && !('decidedBy' in request.resource.data)
-                  && (!('photo' in request.resource.data)
-                      || (request.resource.data.photo is string && request.resource.data.photo.size() < 280000
-                          && request.resource.data.photo.matches('^data:image/jpeg;base64,.*')))));
+              || (!('kind' in request.resource.data) && musicianPayout(request.resource.data))
+              || validPayRequest(bandId, request.resource.data));
         allow update, delete: if hasRole(bandId, ['owner', 'admin']);
       }
       // ── How to pay me (PAY-HANDLES, Dec 9): Venmo, Cash App, PayPal.me, Zelle and a preferred way. Only the
       //    musician and the band's owners and admins read it; only the musician writes their own. ──
       match /payHandles/{memberId} {
         allow read: if activeMember(bandId) && (myMemberId(bandId) == memberId || hasRole(bandId, ['owner', 'admin']));
-        allow write: if activeMember(bandId) && myMemberId(bandId) == memberId
+        allow delete: if activeMember(bandId) && myMemberId(bandId) == memberId;
+        allow create, update: if activeMember(bandId) && myMemberId(bandId) == memberId
           && request.resource.data.keys().hasOnly(['venmo', 'cashapp', 'paypal', 'zelle', 'prefer', 'updatedAt'])
           && (!('venmo' in request.resource.data) || (request.resource.data.venmo is string && request.resource.data.venmo.size() <= 80))
           && (!('cashapp' in request.resource.data) || (request.resource.data.cashapp is string && request.resource.data.cashapp.size() <= 80))
