@@ -293,7 +293,7 @@ test('PC5 Pay exports: clear choices; the .txt and .csv show $10.05, penny split
   await s.page.waitForFunction(() => _ootBandName() === 'ALPHA Crew', null, { timeout: 10000 });
   await openPayExport(s.page);
   const sheet = await sheetRows(s.page);
-  assert.match(sheet.text, /^EXPORT PAY LOG/);
+  assert.match(sheet.text, /^Export pay log/);
   assert.ok(!/Send to Band Chat|Send to .* chat|Send to a member/.test(sheet.text), 'no in-app chat for pay in private bands');
   assert.deepEqual(sheet.rows, [
     ['send:txt', 'Send pay log as text (.txt)'], ['send:csv', 'Send pay log spreadsheet (.csv)'],
@@ -348,7 +348,7 @@ test('PC6 Contacts export: band name as organisation, band roster + band contact
   await contactNames(s.page);
   await openContactsExport(s.page);
   const sheet = await sheetRows(s.page);
-  assert.match(sheet.text, /^EXPORT CONTACTS/);
+  assert.match(sheet.text, /^Export contacts/);
   assert.deepEqual(sheet.rows, [['send:vcf', 'Send contacts file (.vcf)'], ['save:vcf', 'Download contacts file (.vcf)']]);
   assert.ok(!/Band Chat/.test(sheet.text));
   await shot(s.page, 'pc6-contacts-export-sheet');
