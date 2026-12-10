@@ -16842,7 +16842,9 @@ body.light .cal-ev-menu .cal-ev-item{color:#1a2a4a;}
 body.light #ngc-tonight-panel .tn-title{color:#1a2a4a;}
 /* A gig in another band today: one line along the photo's foot, naming the band. */
 #oot-tonight-other{position:absolute;left:8px;right:8px;bottom:8px;z-index:5;display:flex;flex-direction:column;gap:4px;}
-#oot-tonight-other .tn-other{display:flex;justify-content:space-between;gap:8px;align-items:center;text-align:left;font-size:12px;color:#e8f0ff;background:rgba(6,14,28,.86);border:1px solid rgba(74,158,255,.55);border-radius:10px;padding:7px 10px;min-height:36px;cursor:pointer;font-family:'Exo 2',sans-serif;}
+#oot-tonight-other .tn-other-row{display:flex;gap:6px;align-items:stretch;}
+#oot-tonight-other .tn-other-x{flex:0 0 36px;min-height:36px;border-radius:10px;border:1px solid rgba(74,158,255,.55);background:rgba(6,14,28,.86);color:#e8f0ff;font-size:14px;cursor:pointer;}
+#oot-tonight-other .tn-other{flex:1 1 auto;min-width:0;display:flex;justify-content:space-between;gap:8px;align-items:center;text-align:left;font-size:12px;color:#e8f0ff;background:rgba(6,14,28,.86);border:1px solid rgba(74,158,255,.55);border-radius:10px;padding:7px 10px;min-height:36px;cursor:pointer;font-family:'Exo 2',sans-serif;}
 #oot-tonight-other .tn-other b{color:#f5c518;}
 #oot-tonight-other .tn-other em{color:#ff8a9a;font-style:normal;font-weight:700;}
 #home-social-row:has(#oot-tonight-other) #oot-home-photo .oot-home-links{bottom:56px !important;}
@@ -24544,17 +24546,20 @@ function _ootOpenDayList(type){
   ov.querySelectorAll('.dl-row').forEach(function(r){ r.onclick = function(){ var x = g.items.find(function(i){ return i.id === r.getAttribute('data-event'); }); if(x) _ootTwinOpen(x); }; });
 }
 setInterval(function(){ try { if(_ootTwinEnabled() && document.visibilityState !== 'hidden') _ootRenderTwin(); } catch(e){} }, 60000);
-/** Another band's gig today: one line on the photo, naming the band; opens that show and comes back. */
+/** Another band's gig today: one line on the photo, naming the band. Tap → that band's Home; ✕ hides it for today
+ *  (Dec 10, Rich: "it should go to the homepage… when does it go away? I already have a switch button"). It is only
+ *  ever shown on the day of that gig, and goes away on its own the next day. */
+function _ootOtherHideKey(g){ return 'oot_also_today_hidden:' + g.bandId + ':' + g.gigId + ':' + _ootTodayIso(); }
 function _ootRenderOtherBandTonight(){
   var row = document.getElementById('home-social-row'); if(!row) return;
   var old = document.getElementById('oot-tonight-other');
   var mine = String(_ootBandIdNow());
-  var others = (_ootTonight.list || []).filter(function(g){ return String(g.bandId) !== mine; });
+  var others = (_ootTonight.list || []).filter(function(g){ if(String(g.bandId) === mine) return false; try { return localStorage.getItem(_ootOtherHideKey(g)) !== '1'; } catch(e){ return true; } });
   if(!others.length){ if(old) old.remove(); return; }
   var el = old || document.createElement('div');
   el.id = 'oot-tonight-other';
   el.innerHTML = others.map(function(g){
-    return '<button type="button" class="tn-other" data-band="' + _ootE(g.bandId) + '" data-gig="' + _ootE(g.gigId) + '"><span>Also today · <b>' + _ootE(_ootBandLabel(g.bandId)) + '</b>: ' + _ootE(g.title || 'Gig') + (g.canceled ? ' — <em>CANCELED</em>' : (g.loadin ? ' · Load-in ' + _ootE(g.loadin) : (g.settime ? ' · Show ' + _ootE(g.settime) : ''))) + '</span><b>›</b></button>';
+    return '<div class="tn-other-row"><button type="button" class="tn-other" data-band="' + _ootE(g.bandId) + '" data-gig="' + _ootE(g.gigId) + '"><span>Also today · <b>' + _ootE(_ootBandLabel(g.bandId)) + '</b>: ' + _ootE(g.title || 'Gig') + (g.canceled ? ' — <em>CANCELED</em>' : (g.loadin ? ' · Load-in ' + _ootE(g.loadin) : (g.settime ? ' · Show ' + _ootE(g.settime) : ''))) + '</span><b>›</b></button><button type="button" class="tn-other-x" data-hide="' + _ootE(_ootOtherHideKey(g)) + '" aria-label="Hide for today">✕</button></div>';
   }).join('');
   if(!old) row.appendChild(el);
   el.querySelectorAll('.tn-other').forEach(function(b){ b.onclick = function(evt){
@@ -24563,12 +24568,16 @@ function _ootRenderOtherBandTonight(){
     var bb = (OOT_ONB.bands || []).find(function(x){ return x.bandId === band; });
     var here = (OOT_ONB.bands || []).find(function(x){ return String(x.bandId) === mine; });
     if(!bb) return;
-    // Dec 10 (Rich: "it looks like it loads the other band, flashes, then goes back"): tapping another band's gig now
-    // takes you into that band and you stay there; Bands / Switch brings you back.
+    // Dec 10 (Rich): tapping takes you to that band's Home and you stay there; Bands switches back.
     _ootReturnBand = null;
     toast('Now in ' + bb.name + ' · tap Bands to switch back', {tone:'info', duration:3500});
     _ootOnbOpenBand(bb);
-    var tries = 0; (function wait(){ if((events || []).some(function(e){ return String(e.id) === String(gig); }) && gigDetails[String(gig)]) _ootOpenShow(gig); else if(++tries < 80) setTimeout(wait, 250); })();
+  }; });
+  el.querySelectorAll('.tn-other-x').forEach(function(x){ x.onclick = function(evt){
+    evt.stopPropagation();
+    try { localStorage.setItem(x.getAttribute('data-hide'), '1'); } catch(e){}
+    var r = x.closest('.tn-other-row'); if(r) r.remove();
+    if(!el.querySelector('.tn-other-row')) el.remove();
   }; });
 }
 /** Home follows the calendar day while it stays open, and when the app comes back. */

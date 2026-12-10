@@ -129,9 +129,13 @@ test('SD1 rehearsal notes and a venue note come back on gig night: Dana chooses 
   assert.equal(await dana.page.innerText('#oot-tonight-other .tn-other').then((t) => t.replace(/\s+/g, ' ').trim()), 'Also today · ALPHA Crew: Harbor Night · Load-in 5:00 PM ›');
   assert.equal(await dana.page.locator('#oot-tonight').count(), 0, 'no separate Tonight list');
   await shot(dana.page, 'sd1-dana-two-shows');
+  // The line takes her to ALPHA's Home (Dec 10); ALPHA's show is its own Tonight pill there.
   await dana.page.click('#oot-tonight-other .tn-other');
+  await dana.page.waitForFunction(() => (document.querySelector('#oot-band-bar .bb-name') || {}).textContent === 'ALPHA Crew', null, { timeout: 20000 });
+  assert.equal(await dana.page.evaluate(() => document.querySelector('.sc.on').id), 'sc-home');
+  await dana.page.waitForFunction(() => /^TONIGHT/.test((document.querySelector('#oot-twin .oot-pill-gig .op-k') || {}).innerText || ''), null, { timeout: 20000 });
+  await dana.page.click('#oot-twin .oot-pill-gig');
   await dana.page.waitForSelector('#oot-show .sv-card .sv-songs', { timeout: 20000 });
-  assert.equal(await dana.page.innerText('#oot-band-bar .bb-name'), 'ALPHA Crew');
   const sv = await showText(dana.page);
   assert.match(sv, /ALPHA Crew\s+Harbor Night\s+.* · TONIGHT/);
   // Online and up to date: no sync box; "On" is a chip by the date (Dec 9).

@@ -197,7 +197,7 @@ test('HT1 the night before → midnight with Home open → Tonight in place: onc
   await rich.ctx.close();
 });
 
-test('HT2 today: two gigs (one canceled) — the active one leads, the other is one tap away and labelled Canceled; the rehearsal pill opens the rehearsal; another band’s gig names the band and Back returns to this band’s Home; Show the whole photo keeps all six', async () => {
+test('HT2 today: two gigs (one canceled) — the active one leads, the other is one tap away and labelled Canceled; the rehearsal pill opens the rehearsal; another band’s gig names the band, opens that band’s Home, and its ✕ hides it for today; Show the whole photo keeps all six', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const rich = await J.phone('HT2-rich', [], null, CTX);
   const sam = await J.phone('HT2-sam', [], null, CTX);
@@ -251,16 +251,15 @@ test('HT2 today: two gigs (one canceled) — the active one leads, the other is 
   assert.equal(await page.innerText('#gig-detail-modal .r366-gig-title'), 'Run-through');
   await phoneBack(page);
   assert.equal(await page.evaluate(() => document.querySelector('.sc.on').id), 'sc-home');
-  // Another band's show: its line opens it in that band, and you stay in that band after closing it (Dec 10, Rich:
-  // bouncing back to the first band looked like the other band failed to load). Bands switches back.
+  // Another band's gig today (Dec 10, Rich: "it should go to the homepage… when does it go away?"): its line takes you
+  // to that band's Home and you stay there; Bands switches back. Its ✕ hides it for the rest of the day.
   await page.click('#oot-tonight-other .tn-other');
-  await page.waitForSelector('#oot-show .sv-title', { timeout: 20000 });
-  assert.match(await page.innerText('#oot-show .sv-title'), /Late Show/);
-  assert.equal(await page.innerText('#oot-band-bar .bb-name'), 'Second Set');
-  await shot(page, 'ht2-other-band-show');
-  await phoneBack(page);
+  await page.waitForFunction(() => (document.querySelector('#oot-band-bar .bb-name') || {}).textContent === 'Second Set', null, { timeout: 20000 });
   await page.waitForTimeout(3000);
   assert.equal(await page.innerText('#oot-band-bar .bb-name'), 'Second Set', 'still in the band that was tapped');
+  assert.equal(await page.evaluate(() => document.querySelector('.sc.on').id), 'sc-home', 'on that band’s Home');
+  assert.equal(await page.locator('#oot-show .sv-title:visible').count(), 0, 'no show page opened');
+  await shot(page, 'ht2-other-band-home');
   await J.switchBand(page, 'OOT Staging Band');
   await J.homeShows(page, 'OOT Staging Band').catch(() => {});
   await page.waitForFunction(() => (document.querySelector('#oot-band-bar .bb-name') || {}).textContent === 'OOT Staging Band', null, { timeout: 15000 });
@@ -268,5 +267,10 @@ test('HT2 today: two gigs (one canceled) — the active one leads, the other is 
   assert.equal(await page.evaluate(() => document.querySelector('.sc.on').id), 'sc-home', 'back on Home');
   H = await home(page, 'November Party');
   assert.ok(H.tonight && H.count === 1, 'this band’s Tonight again');
+  await page.waitForSelector('#oot-tonight-other .tn-other-x');
+  await page.click('#oot-tonight-other .tn-other-x');
+  assert.equal(await page.locator('#oot-tonight-other').count(), 0, 'hidden after ✕');
+  await page.reload(); await J.homeShows(page, 'OOT Staging Band').catch(() => {}); await home(page, 'November Party'); await page.waitForTimeout(2500);
+  assert.equal(await page.locator('#oot-tonight-other .tn-other').count(), 0, 'stays hidden today');
   for (const s of [rich, sam]) await s.ctx.close();
 });
