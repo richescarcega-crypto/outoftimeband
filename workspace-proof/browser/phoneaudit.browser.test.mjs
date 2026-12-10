@@ -124,6 +124,13 @@ test('PA1 phone audit: a member on iPhone, small iPhone and Galaxy screens, dark
       const items = await ratios(dec, m, dpr);
       report.push({ device, mode, screen: name, file, items, actions: await actions(sp) }); finish();
     };
+    // A sheet slides up and fades in: measure it only once it has stopped moving (CI machines are slower).
+    const still = async (sel) => sp.waitForFunction((q) => {
+      const el = document.querySelector(q); if (!el) return false;
+      let op = 1; for (let a = el; a; a = a.parentElement) op *= parseFloat(getComputedStyle(a).opacity || '1');
+      const r = el.getBoundingClientRect(), key = r.top.toFixed(1) + ',' + op;
+      const ok = el.__pa1 === key && op === 1; el.__pa1 = key; return ok;
+    }, sel, { polling: 150, timeout: 8000 }).catch(() => {});
     const close = async () => {
       for (const b of await sp.locator('.oot-action-backdrop').all()) await b.click({ position: { x: 5, y: 5 } }).catch(() => {});
       await sp.keyboard.press('Escape').catch(() => {});
@@ -161,7 +168,7 @@ test('PA1 phone audit: a member on iPhone, small iPhone and Galaxy screens, dark
     if (mode === 'light') await step('light-check', async () => { if (!(await sp.evaluate(() => document.body.classList.contains('light')))) await setLight(sp); });
 
     await step('home', async () => { await J.openTab(sp, 'home', '#home-menu-btn'); await snap('home'); });
-    await step('home-menu', async () => { await sp.click('#home-menu-btn'); await snap('home-menu'); await close(); });
+    await step('home-menu', async () => { await sp.click('#home-menu-btn'); await still('#home-action-sheet'); await snap('home-menu'); await close(); });
     await step('calendar-month', async () => { await J.openTab(sp, 'cal', '#sc-cal .dc'); await snap('calendar-month'); });
     await step('calendar-menu', async () => { await sp.click('#cal-viewbar .cal-more'); await snap('calendar-menu'); await close(); });
     await step('calendar-agenda', async () => { await sp.click('#cal-viewseg button[data-v="agenda"]'); await snap('calendar-agenda'); await sp.click('#cal-viewseg button[data-v="month"]'); });
