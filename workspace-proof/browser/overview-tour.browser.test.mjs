@@ -95,6 +95,9 @@ test('TUT-TOUR The overview can show all seven tabs with a real gig, rehearsal, 
     await p.locator('#cmsgs', { hasText: 'Setlist is ready' }).waitFor();
 
     await J.openTab(p, 'band', '#contacts-pill');
+    // Pat answers the profile-photo card (Not now) so Mates opens on the roster, not half a card scrolled off the top.
+    const notNow = p.locator('#sc-band button', { hasText: 'Not now' }).first();
+    if (await notNow.isVisible()) { await notNow.click(); await notNow.waitFor({ state: 'hidden' }); }
     if (!(await p.locator('#contacts-add-btn button').isVisible())) await p.click('#contacts-pill');
     await p.click('#contacts-add-btn button');
     await p.fill('#ct-name', 'Dana Reyes');
