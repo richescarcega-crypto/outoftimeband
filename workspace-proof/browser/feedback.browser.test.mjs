@@ -91,6 +91,15 @@ async function stored() {
 async function entryIsLast(page, tab, ready, open, items) {
   await J.openTab(page, tab, ready);
   await page.click(open);
+  // Dec 10 (Rich: "the Chat ⋮ is not opening, I can't see it"): the menu must be on screen and on top, not just present.
+  // (A check only: elementFromPoint is read through page.evaluate; nothing is driven that way.)
+  const first = page.locator(items).first();
+  await first.waitFor({ state: 'visible', timeout: 5000 });
+  const box = await first.boundingBox(), vp = page.viewportSize();
+  if (process.env.OOT_FB_SHOTS) await page.screenshot({ path: process.env.OOT_FB_SHOTS + '/menu-' + tab + '.png' });
+  assert.ok(box && box.y >= 0 && box.y + box.height <= vp.height && box.x >= 0 && box.x + box.width <= vp.width, tab + ' ⋮ is on screen: ' + JSON.stringify(box));
+  const onTop = await page.evaluate(([sel, x, y]) => { const el = document.elementFromPoint(x, y); return !!(el && el.closest(sel)); }, [items, box.x + box.width / 2, box.y + box.height / 2]);
+  assert.ok(onTop, tab + ' ⋮ is on top of the screen, not behind it');
   const labels = (await page.locator(items).allInnerTexts()).map(flat).filter(Boolean);
   const want = tab === 'home' ? labels[labels.length - 2] : labels[labels.length - 1];
   assert.match(want || '', /^(💬 )?Send feedback/, tab + ' ⋮ ends with Send feedback: ' + labels.join(' | '));

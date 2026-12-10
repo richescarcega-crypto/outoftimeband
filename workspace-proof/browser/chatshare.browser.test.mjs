@@ -178,7 +178,10 @@ test('CS1 share previews (all vs one setlist, Text message, Email, files); a sha
   // Nothing from another tab shows through over the conversation (the band logo on Setlists once did).
   assert.ok(await dp.evaluate(() => { const b = document.querySelector('#chat-thread-screen .chat-back-btn').getBoundingClientRect(); const el = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return !!(el && el.closest('.chat-back-btn')); }), 'the back button is on top');   // PROBE (read-only)
   await dp.click('#chat-thread-screen .chat-back-btn');
-  await dp.click('#oot-chat-tools .ct-search-open');
+  // Dec 10 (Rich): the Chat ⋮ is there in every band (not only beta testers) and the two pills above the list are gone.
+  assert.equal(await dp.locator('#oot-chat-tools').count(), 0);
+  assert.ok(await dp.isVisible('#chat-menu-btn'), 'Chat ⋮ shows');
+  await dp.click('#chat-menu-btn'); await dp.click('.cal-ev-menu[data-for="chat"] .ct-search');   // Chat ⋮ → Search chats
   await dp.fill('#oot-chat-search .cs-q', setNames[0].split(' ').slice(-2).join(' ').toLowerCase());
   await dp.waitForSelector(`#oot-chat-search .cs-hit[data-id="${shareId}"]`, { timeout: 10000 });
   assert.match(await dp.innerText(`#oot-chat-search .cs-hit[data-id="${shareId}"]`), /Rich · Fictional Fridays Practice chat/);
@@ -208,7 +211,7 @@ test('CS1 share previews (all vs one setlist, Text message, Email, files); a sha
   await rp.waitForFunction(() => /spare capo/.test(document.getElementById('cmsgs').innerText));
   for (const [p, sees] of [[dp, true], [sp, false]]) {
     await J.openTab(p, 'chat', '#chat-threads .chat-band-row');
-    await p.click('#oot-chat-tools .ct-search-open');
+    await p.click('#chat-menu-btn'); await p.click('.cal-ev-menu[data-for="chat"] .ct-search');   // Chat ⋮ → Search chats
     await p.fill('#oot-chat-search .cs-q', 'capo');
     await p.waitForFunction(() => /^(\d+\+? messages?|No messages with)/.test((document.querySelector('#oot-chat-search .cs-status') || {}).textContent || ''), null, { timeout: 10000 });
     assert.equal(await p.locator('#oot-chat-search .cs-hit').count() > 0, sees, sees ? 'Dana finds her own direct message' : 'Sam can\'t search what he can\'t read');
@@ -225,7 +228,7 @@ test('CS1 share previews (all vs one setlist, Text message, Email, files); a sha
   });
   await dp.reload(); await J.homeShows(dp, BAND);
   await J.openTab(dp, 'chat', '#chat-threads .chat-band-row');
-  await dp.click('#oot-chat-tools .ct-search-open');
+  await dp.click('#chat-menu-btn'); await dp.click('.cal-ev-menu[data-for="chat"] .ct-search');   // Chat ⋮ → Search chats
   await dp.fill('#oot-chat-search .cs-q', setNames[0].toLowerCase());
   await dp.waitForSelector(`#oot-chat-search .cs-hit[data-id="${shareId}"]`, { timeout: 15000 });
   await dp.click(`#oot-chat-search .cs-hit[data-id="${shareId}"]`);

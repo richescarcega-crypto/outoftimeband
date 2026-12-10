@@ -31893,14 +31893,7 @@ function _ootInstallChatTools(){
     var tap = document.getElementById('thread-title-tap'), av = document.getElementById('thread-av');
     [tap, av].forEach(function(el){ if(el){ el.style.cursor = 'pointer'; el.addEventListener('click', function(){ if(chatTo !== 'band') _ootViewMember(chatTo); }); } });
   }
-  var list = document.getElementById('chat-threads');
-  if(list && !document.getElementById('oot-chat-tools')){
-    var t = document.createElement('div'); t.id = 'oot-chat-tools';
-    t.innerHTML = '<button type="button" class="ct-tool ct-search-open">🔍 Search chats</button><button type="button" class="ct-tool ct-shared-open">📎 Shared items</button>';
-    list.parentNode.insertBefore(t, list);
-    t.querySelector('.ct-search-open').onclick = function(){ _ootOpenChatSearch(); };
-    t.querySelector('.ct-shared-open').onclick = function(){ _ootOpenSharedItems(); };
-  }
+  // (Search chats and Shared items live in the Chat ⋮ now: toggleChatMenu.)
 }
 function _ootOpenSetlistFromChat(slId){
   var sl = (sets || []).find(function(x){ return String(x.id) === String(slId); });
@@ -48123,7 +48116,12 @@ function _ootFbSheetEntry(sheet, closeFn){
 }
 /** The same entry in the small ⋮ menus (Add Song, Song details, the flyer, Chat). */
 function _ootFbPopItem(){ return _ootFbOnNow() ? { label: '💬 ' + _ootFbEntryLabel(), cls: 'oot-fb-entry', fn: _ootFbOpen } : null; }
-function toggleChatMenu(ev){ if(ev) ev.stopPropagation(); var b = document.getElementById('chat-menu-btn'); if(b) _ootPopMenu(b, 'chat', [_ootFbPopItem()]); }
+// Dec 10 (Rich: "the Chat ⋮ is not opening, I can't see it"): it only existed for beta testers (Send feedback). It is
+// now always there and holds Search chats and Shared items, which were two pills above the chat list.
+function toggleChatMenu(ev){ if(ev) ev.stopPropagation(); var b = document.getElementById('chat-menu-btn'); if(b) _ootPopMenu(b, 'chat', [
+  { label: '🔍 Search chats', cls: 'ct-search', sub: 'Every message in ' + _ootBandName() + ' chat and your direct messages', fn: function(){ _ootOpenChatSearch(); } },
+  { label: '📎 Shared items', cls: 'ct-shared', sub: 'Setlists, flyers and links shared in chat', fn: function(){ _ootOpenSharedItems(); } },
+  _ootFbPopItem()]); }
 /** Where the tester is: the screen or workflow name only (never what is on it). */
 function _ootFbWhereNow(){
   var sc = null; try { sc = _ootBetaScreenNow(); } catch(e){}
@@ -48133,7 +48131,7 @@ function _ootFbWhereNow(){
 /** Called with the study's half-second tick: the Chat ⋮, the tester's own reports, and anything still to send. */
 function _ootFbSync(){
   var on = _ootFbOn(), R = _ootBetaRun, F = _ootFb;
-  var cb = document.getElementById('chat-menu-btn'); if(cb && cb.hidden === on) cb.hidden = !on;
+  var cb = document.getElementById('chat-menu-btn'), cbOn = _ootIsBandMode(); if(cb && cb.hidden === cbOn) cb.hidden = !cbOn;
   // The song editor's ⋮ (Send feedback, and Delete for leaders): shown as soon as the beta status is known, even if
   // Add Song was opened in the first moment after the band loaded.
   var sm = document.getElementById('si-more');
