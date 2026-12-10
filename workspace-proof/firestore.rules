@@ -244,11 +244,25 @@ service cloud.firestore {
         && get(p).data.expiresAt > request.time.toMillis();
     }
 
-    // ── Who may start a new band (the private rollout). Only an account with a bandStarters/{uid} document, which Rich
-    //    adds in the Firebase console: no app account can create, change or list one. Joining a band by invitation
-    //    (and claiming your original-app roster entry) needs nothing here. ──
-    function mayStartBand() {
-      return signedIn() && exists(/databases/$(database)/documents/bandStarters/$(request.auth.uid));
+    // ── Who may start a new band. Any signed-in account, up to 3 bands, with no approval step (Rich, 2026-12-10:
+    //    "starting a new band should be relatively simple"). The cap is a quiet guard against one account filling
+    //    the database with bands, not a gate. It is counted in bandStarts/{uid}, which moves up by exactly one in the
+    //    same batch that creates the band it names (js/oot-band-setup.js createBand), so it can't be skipped, reset
+    //    or spent on someone else. A bandStarters/{uid} document, which Rich adds in the Firebase console, lifts the
+    //    cap for that account. Joining a band by invitation (and claiming your original-app roster entry) needs
+    //    nothing here. ──
+    function bandStartsPath(uid) { return /databases/$(database)/documents/bandStarts/$(uid); }
+    function capLifted() {
+      return exists(/databases/$(database)/documents/bandStarters/$(request.auth.uid));
+    }
+    // The account's next band number, written in this same batch, names this band and is within the cap.
+    function countsThisBandStart(bandId) {
+      let p = bandStartsPath(request.auth.uid);
+      let next = (exists(p) ? get(p).data.n : 0) + 1;
+      return existsAfter(p) && getAfter(p).data.n == next && getAfter(p).data.last == bandId && next <= 3;
+    }
+    function mayStartBand(bandId) {
+      return signedIn() && (capLifted() || countsThisBandStart(bandId));
     }
 
     function validNote() {
@@ -306,10 +320,29 @@ service cloud.firestore {
       allow list: if signedIn() && resource.data.uid == request.auth.uid;
     }
 
-    // An account may read whether it is on the list (the app explains "starting a band is by invitation for now").
+    // Accounts whose band cap Rich has lifted (Firebase console only). An account may read its own entry (the app
+    // checks it before refusing a fourth band); no app account can create, change or list one.
     match /bandStarters/{uid} {
       allow get: if signedIn() && request.auth.uid == uid;
       allow list, write: if false;
+    }
+    // How many bands an account has started (mayStartBand above). Its own account reads it. It is written only by
+    // that account, one step up at a time, and only in the batch that creates the brand-new band it names, owned by
+    // that account. Nobody lists or deletes it, so it can't be reset.
+    match /bandStarts/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['n', 'last', 'at'])
+        && request.resource.data.keys().hasAll(['n', 'last', 'at'])
+        && request.resource.data.n is int
+        && request.resource.data.n == (resource == null ? 0 : resource.data.n) + 1
+        && request.resource.data.at is int
+        && request.resource.data.last is string
+        && request.resource.data.last.matches('^[a-z0-9][a-z0-9-]{1,39}$')
+        && !exists(/databases/$(database)/documents/bands/$(request.resource.data.last))
+        && existsAfter(/databases/$(database)/documents/bands/$(request.resource.data.last))
+        && getAfter(/databases/$(database)/documents/bands/$(request.resource.data.last)).data.ownerUid == uid;
+      allow list, delete: if false;
     }
     match /betaAdmins/{uid} {
       allow get: if signedIn() && request.auth.uid == uid;
@@ -429,9 +462,9 @@ service cloud.firestore {
       // The band's name record (name, owner): any member, joined to the beta or not, so their band list and the
       // beta screen can name the band. Everything inside the band is behind activeMember (the beta gate).
       allow get: if memberOf(bandId) || betaAdminFor(bandId);
-      // An approved account (mayStartBand) creates a band together with its own owner membership
-      // (js/oot-band-setup.js createBand). Ownership is never transferred by a client.
-      allow create: if mayStartBand()
+      // Any signed-in account within its band cap (mayStartBand) creates a band together with its own owner
+      // membership and its band count (js/oot-band-setup.js createBand). Ownership is never transferred by a client.
+      allow create: if mayStartBand(bandId)
         && bandId.matches('^[a-z0-9][a-z0-9-]{1,39}$')
         && request.resource.data.keys().hasOnly(['bandId', 'name', 'ownerUid', 'createdAt', 'createdBy'])
         && request.resource.data.bandId == bandId

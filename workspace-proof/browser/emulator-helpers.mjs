@@ -32,16 +32,10 @@ export const AUTH = hostPort('FIREBASE_AUTH_EMULATOR_HOST', '127.0.0.1:9099');
  * fallback from private-band mode visible in the tests instead of hidden by a denial.
  * `legacySetlistWrites: false` denies writes to the shared setlists (to test failed saves).
  */
-// `bandStartGate: false` (the default for tests that aren't about it) lets ANY signed-in account start a band, as the
-// rules did before the private rollout. SHORTCUT a customer can't take: those tests' band leaders aren't on the approved
-// list. UPG and R24 run with the real gate (`bandStartGate: true`).
-const GATE_LINE = 'return signedIn() && exists(/databases/$(database)/documents/bandStarters/$(request.auth.uid));';
-export function composeBrowserRules({ legacySetlistWrites = true, bandStartGate = false } = {}) {
-  let base = fs.readFileSync(path.join(__dirname, '..', 'firestore.rules'), 'utf8');
-  if (!bandStartGate) {
-    if (!base.includes(GATE_LINE)) throw new Error('the band-start gate line moved: update emulator-helpers.mjs');
-    base = base.replace(GATE_LINE, 'return signedIn();   // TEST SHORTCUT: any account may start a band');
-  }
+// Starting a band runs on the real rules (any signed-in account, up to 3 bands each), so no test needs a stand-in
+// for it any more.
+export function composeBrowserRules({ legacySetlistWrites = true } = {}) {
+  const base = fs.readFileSync(path.join(__dirname, '..', 'firestore.rules'), 'utf8');
   const list = LEGACY_COLLECTIONS.map((c) => `'${c}'`).join(', ');
   const legacy = [
     '',
@@ -99,9 +93,9 @@ export async function uidForEmail(email, password = TEST_PASSWORD) {
   return body.localId;
 }
 
-/** SHORTCUT (stands in for Rich adding bandStarters/<uid> in the Firebase console): approve an account to start bands. */
-export async function approveBandStarter(testEnv, uid) {
-  await testEnv.withSecurityRulesDisabled(async (ctx) => { await ctx.firestore().doc('bandStarters/' + uid).set({ note: 'approved in the console' }); });
+/** SHORTCUT (stands in for Rich adding bandStarters/<uid> in the Firebase console): lift an account's 3-band cap. */
+export async function liftBandCap(testEnv, uid) {
+  await testEnv.withSecurityRulesDisabled(async (ctx) => { await ctx.firestore().doc('bandStarters/' + uid).set({ note: 'cap lifted in the console' }); });
 }
 
 /** Reads one document with rules bypassed (test inspection only). */

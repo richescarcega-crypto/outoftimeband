@@ -23,7 +23,8 @@
       'New to a band? Home shows "New here? Watch the 2-minute overview" for your first two weeks. Not now hides it.',
       'Pay: Band total and Your cut stay at the top while you scroll. Who\'s owed is one line you tap to open.',
       'Split gig pay: when someone gets more or less than one share, or a flat amount, pick why (Ran sound, Brought the PA / gear…, or Other). Everyone sees the reason on the payout and in their pay history.',
-      'Pay no longer counts a bandmate twice after they move over from the original app.'
+      'Pay no longer counts a bandmate twice after they move over from the original app.',
+      'Anyone with an account can start a band now: tap Create my band, no approval needed. Each account can start up to 3 bands.'
     ] },
     { date: '2026-12-10-2', notes: [
       'Inviting someone? The invite sheet has Text it next to Copy link: it opens your messages with the invitation and link ready to send.',

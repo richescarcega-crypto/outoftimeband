@@ -123,8 +123,10 @@ async function ootArtVisible(page) {
 /** Only band data, the account's own membership list and its own Personal · Only me entries (users/{uid}/personal,
  *  owner-only by the rules) — none of Out of Time's shared collections. The beta lookups are allowed too: is this
  *  band in the beta (betaBands/{band}), this account's own study answer and administrator check, its own feedback
- *  and its own activity — each limited to the account or the band by the rules (R21, R22), none of them r968 data. */
-const BETA_OWN = ['betaBands', 'betaParticipants', 'betaAdmins', 'betaFeedback', 'betaActivity'];
+ *  and its own activity — each limited to the account or the band by the rules (R21, R22), none of them r968 data.
+ *  Starting a band also reads and moves the account's own band count (bandStarts/{uid}) and reads its own cap
+ *  override (bandStarters/{uid}); each is readable only by that account (R24). */
+const BETA_OWN = ['betaBands', 'betaParticipants', 'betaAdmins', 'betaFeedback', 'betaActivity', 'bandStarts', 'bandStarters'];
 async function onlyBandData(page, label) {
   const top = await page.evaluate(() => Object.assign({}, window.__fsTop));
   const extra = Object.keys(top).filter((k) => !['bands', 'memberships', 'users'].concat(BETA_OWN).includes(k));

@@ -1,21 +1,18 @@
 // Browser story TUT-C (VID-5): the lesson "Create your band & invite your musicians", as a new band leader does it.
 // Jo Marsh opens Out of Time for the first time: Create an account → Create account → band name → Create my band →
-// "Starting a band is by invitation for now" (Jo isn't approved yet; nothing is created) → Jo's account is approved →
-// Back to Create my band → Create my band → Home → Mates → Invite a musician → who it's for → Create invitation link →
-// Share… / Copy link → the invitation listed as Pending. The rules run with the real band-start gate.
+// Home → Mates → Invite a musician → who it's for → Create invitation link → Share… / Copy link → the invitation listed
+// as Pending. No approval step: the rules let any signed-in account start a band (up to 3), and they run as written.
 // (A band moved over from the original app — inviting Ed from its roster and confirming him — is in TUT-M.)
 //
 // OOT_RECORD_TUTORIAL=1 records it (tutorial-kit.mjs) into docs/.../samples/tutorials/create-band/ and tutorials/.
 //
 // Shortcuts a band leader can't take (named, per CLAUDE.md):
-//   - CONSOLE STAND-IN: Jo is approved to start a band (bandStarters/<uid>, as Rich adds it in the Firebase console),
-//     off camera, while the "by invitation for now" screen is showing;
 //   - footage only: tap rings, the gold outline, the stand-in navigator.share, the invitation link blurred.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
-import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs, approveBandStarter, uidForEmail } from './emulator-helpers.mjs';
+import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys, PW } from './journeys.mjs';
 import { RECORD, lesson, recorder, FOOTAGE, cut } from './tutorial-kit.mjs';
@@ -40,8 +37,8 @@ after(async () => {
   if (testEnv) await testEnv.cleanup();
 });
 
-test('TUT-C Create your band & invite your musicians: a new leader signs up, is told starting a band needs approval (nothing created), is approved, creates the band and sends the first invitation', { timeout: 300000 }, async () => {
-  await loadRules(composeBrowserRules({ bandStartGate: true })); await testEnv.clearFirestore(); await clearAuthUsers();
+test('TUT-C Create your band & invite your musicians: a new leader signs up, creates the band with no approval step and sends the first invitation', { timeout: 300000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const R = recorder(L);
   const init = RECORD ? FOOTAGE + '\n' + BLUR : null;
   const jo = await J.phone('TUTC-jo', [], init, L.VCTX);
@@ -66,22 +63,6 @@ test('TUT-C Create your band & invite your musicians: a new leader signs up, is 
   R.say(jo, 'band');
   await p.locator('#oot-onboard .onb-band-name').click();
   await R.type(jo, '#oot-onboard .onb-band-name', 'Lantern Road');
-  await R.tap(jo, '#oot-onboard .onb-create-band', 'Create my band', 0.95);
-  // Not approved yet: the gate explains, and nothing is created.
-  await J.waitOnb(p, 'start-closed');
-  await R.settle();
-  R.say(jo, 'closed');
-  const closed = (await p.innerText('#oot-onboard')).replace(/\s+/g, ' ');
-  assert.match(closed, /Starting a band is by invitation for now Out of Time is in a private rollout, so only approved accounts can start a new band\. No band was created\./);
-  assert.equal(Object.values(await listDocs(testEnv, 'bands')).length, 0, 'nothing created before approval');
-  await R.show(jo, p.locator('#oot-onboard .onb-card, #oot-onboard').first(), 0.6);
-  await approveBandStarter(testEnv, await uidForEmail('jo@example.test', PW));   // CONSOLE STAND-IN
-  await R.tap(jo, '#oot-onboard .onb-retry-create', 'Back to Create my band', 0.95);
-  await J.waitOnb(p, 'create-band');
-  await R.settle();
-  R.say(jo, 'again');
-  assert.equal(await p.inputValue('#oot-onboard .onb-band-name'), 'Lantern Road', 'CREATE-KEEP: the name typed before approval is still there');
-  await R.show(jo, p.locator('#oot-onboard .onb-band-name'), 0.5);
   await R.tap(jo, '#oot-onboard .onb-create-band', 'Create my band', 0.95);
   await J.waitOnb(p, 'none');
   await J.homeShows(p, 'Lantern Road');
@@ -115,7 +96,7 @@ test('TUT-C Create your band & invite your musicians: a new leader signs up, is 
   R.seg.end(g1, jo);
   await p.click('#oot-invite .inv-close');
   const joBands = Object.values(await listDocs(testEnv, 'bands')).filter((b) => b.name === 'Lantern Road');
-  assert.equal(joBands.length, 1, 'the approved leader made exactly one band');
+  assert.equal(joBands.length, 1, 'the new leader made exactly one band');
 
   R.allQuotedChecked();
 
