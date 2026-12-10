@@ -17,6 +17,11 @@
   'use strict';
 
   var RELEASES = [
+    { date: 'unreleased', notes: [
+      'Inviting someone? The invite sheet has Text it next to Copy link: it opens your messages with the invitation and link ready to send.',
+      'Schedules, the song library and pay logs shared to band chat read cleanly on a phone, like setlists: no all-caps title or long lines.',
+      'The last ALL-CAPS buttons are gone: Open in Maps, Delete / Keep it, the update banner and the rest now use normal capitals.'
+    ] },
     { date: '2026-12-10', notes: [
       'Pay: bought something for the band? Pay ⋮ → Ask to be paid back, with a receipt photo from your camera or gallery. A bandleader approves it from the notice on Home.',
       'Pay ⋮ → How to pay me: save your Venmo, Cash App, PayPal or Zelle so a bandleader can pay you with a tap. The app records payments; it never moves money itself.',
