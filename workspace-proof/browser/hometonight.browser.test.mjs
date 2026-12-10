@@ -251,13 +251,17 @@ test('HT2 today: two gigs (one canceled) — the active one leads, the other is 
   assert.equal(await page.innerText('#gig-detail-modal .r366-gig-title'), 'Run-through');
   await phoneBack(page);
   assert.equal(await page.evaluate(() => document.querySelector('.sc.on').id), 'sc-home');
-  // Another band's show: its line opens it in that band; Back returns to this Home and band.
+  // Another band's show: its line opens it in that band, and you stay in that band after closing it (Dec 10, Rich:
+  // bouncing back to the first band looked like the other band failed to load). Bands switches back.
   await page.click('#oot-tonight-other .tn-other');
   await page.waitForSelector('#oot-show .sv-title', { timeout: 20000 });
   assert.match(await page.innerText('#oot-show .sv-title'), /Late Show/);
   assert.equal(await page.innerText('#oot-band-bar .bb-name'), 'Second Set');
   await shot(page, 'ht2-other-band-show');
   await phoneBack(page);
+  await page.waitForTimeout(3000);
+  assert.equal(await page.innerText('#oot-band-bar .bb-name'), 'Second Set', 'still in the band that was tapped');
+  await J.switchBand(page, 'OOT Staging Band');
   await J.homeShows(page, 'OOT Staging Band').catch(() => {});
   await page.waitForFunction(() => (document.querySelector('#oot-band-bar .bb-name') || {}).textContent === 'OOT Staging Band', null, { timeout: 15000 });
   await page.waitForTimeout(800);

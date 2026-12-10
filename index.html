@@ -24562,8 +24562,10 @@ function _ootRenderOtherBandTonight(){
     var bb = (OOT_ONB.bands || []).find(function(x){ return x.bandId === band; });
     var here = (OOT_ONB.bands || []).find(function(x){ return String(x.bandId) === mine; });
     if(!bb) return;
-    _ootReturnBand = here ? { bandId: here.bandId } : null;
-    toast('Opening ' + bb.name + '’s show', {tone:'info', duration:2500});
+    // Dec 10 (Rich: "it looks like it loads the other band, flashes, then goes back"): tapping another band's gig now
+    // takes you into that band and you stay there; Bands / Switch brings you back.
+    _ootReturnBand = null;
+    toast('Now in ' + bb.name + ' · tap Bands to switch back', {tone:'info', duration:3500});
     _ootOnbOpenBand(bb);
     var tries = 0; (function wait(){ if((events || []).some(function(e){ return String(e.id) === String(gig); }) && gigDetails[String(gig)]) _ootOpenShow(gig); else if(++tries < 80) setTimeout(wait, 250); })();
   }; });
@@ -27534,6 +27536,7 @@ function listenSets(){
  * the new band. A future band picker calls this; nothing calls it in r968 mode.
  */
 function ootSwitchBand(bandId){
+  _ootReturnBand = null;
   // Return points belong to the band they were made in.
   try { _ootTrailClear(); _clearExternalReturnContext('band-switch'); } catch(e){}
   // "Also today" in another band is relative to the band on screen: rebuilt for the new one.
@@ -32365,6 +32368,7 @@ function _ootRenderShow(){
 }
 function _ootCloseShow(){
   var ov = document.getElementById('oot-show'); if(ov) ov.remove(); _ootShowGig = null;
+  // (Dec 10: the "Also today" line no longer sets a return band, so closing stays in the band you are in.)
   // Opened from another band's "Also today" line: back to that Home, in the band it was opened from.
   var back = _ootReturnBand; _ootReturnBand = null;
   if(back && String(back.bandId) !== String(_ootBandIdNow())){
