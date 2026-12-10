@@ -17,7 +17,7 @@
   'use strict';
 
   var RELEASES = [
-    { date: 'unreleased', notes: [
+    { date: '2026-12-10', notes: [
       'Pay: bought something for the band? Pay ⋮ → Ask to be paid back, with a receipt photo from your camera or gallery. A bandleader approves it from the notice on Home.',
       'Pay ⋮ → How to pay me: save your Venmo, Cash App, PayPal or Zelle so a bandleader can pay you with a tap. The app records payments; it never moves money itself.',
       'Bandleaders can cancel a gig or a rehearsal from its ⋮ menu. It stays on the calendar marked canceled, and the bandmates you pick get a notice.',
