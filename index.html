@@ -31787,7 +31787,7 @@ function _ootOpenChatSearch(q){
 /** Chat ⋮ / chat list → Shared items: setlists, flyers and links shared in the band chat and your direct messages. */
 function _ootOpenSharedItems(){
   _ootChatCorpus.rows = null;
-  var ov = _ootChatSheet('oot-chat-shared', 'SHARED ITEMS'), body = ov.querySelector('.cs-body');
+  var ov = _ootChatSheet('oot-chat-shared', 'Shared items'), body = ov.querySelector('.cs-body');
   body.innerHTML = '<div class="cs-status onb-muted">Loading…</div>';
   _ootChatLoadAll().then(function(rows){
     var g = window.OOT_CHAT_SEARCH.shared(rows), all = [];
@@ -43575,10 +43575,10 @@ function _showShareChooser(opts, onPick){
   var sheet = document.createElement('div');
   sheet.style.cssText = 'background:'+sheetBg+';border:1px solid '+sheetBorder+';border-radius:18px;padding:18px 14px 22px;width:100%;max-width:448px;max-height:82vh;overflow-y:auto;box-shadow:0 18px 46px rgba(0,0,0,.55);animation:fadeIn .16s;';
   var hdr = document.createElement('div');
-  hdr.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;';
+  hdr.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin:-18px -14px 14px;padding:18px 14px 8px;position:sticky;top:-18px;z-index:5;background:'+sheetBg+';border-radius:18px 18px 0 0;';   // title and × stay while the list scrolls
   var hdrTitle = document.createElement('div');
   hdrTitle.style.cssText = 'font-family:Russo One,sans-serif;font-size:13px;letter-spacing:2px;color:'+(isLight?'#1a3a8a':'#f5c518')+';';
-  hdrTitle.textContent = (opts.title || 'SHARE AS').toUpperCase();
+  hdrTitle.textContent = opts.title || 'Share as';
   var closeBtn = document.createElement('button');
   closeBtn.style.cssText = 'background:none;border:none;color:'+subColor+';font-size:20px;cursor:pointer;padding:2px 6px;line-height:1;';
   closeBtn.innerHTML = '&times;';
@@ -43917,10 +43917,10 @@ function _showUnifiedShareSheet(shareType, formats, onPickFmt, opts){
 
   // Header
   var hdr = document.createElement('div');
-  hdr.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;';
+  hdr.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin:-18px -14px 14px;padding:18px 14px 8px;position:sticky;top:-18px;z-index:5;background:'+sheetBg+';border-radius:18px 18px 0 0;';   // title and × stay while the list scrolls
   var hdrTitle = document.createElement('div');
   hdrTitle.style.cssText = 'font-family:Russo One,sans-serif;font-size:13px;letter-spacing:2px;color:'+(isLight?'#1a3a8a':'#f5c518')+';';
-  hdrTitle.textContent = opts.title || 'SHARE';
+  hdrTitle.textContent = opts.title || 'Share';
   var closeBtn = document.createElement('button');
   closeBtn.style.cssText = 'background:none;border:none;color:'+subColor+';font-size:20px;cursor:pointer;padding:2px 6px;line-height:1;';
   closeBtn.innerHTML = '&times;';
@@ -44032,10 +44032,10 @@ function _showShareMemberPicker(shareType){
   sheet.style.cssText = 'background:'+sheetBg+';border:1px solid '+sheetBorder+';border-radius:18px;padding:18px 14px 22px;width:100%;max-width:448px;max-height:82vh;overflow-y:auto;box-shadow:0 18px 46px rgba(0,0,0,.55);animation:fadeIn .16s;';
 
   var hdr = document.createElement('div');
-  hdr.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;';
+  hdr.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin:-18px -14px 14px;padding:18px 14px 8px;position:sticky;top:-18px;z-index:5;background:'+sheetBg+';border-radius:18px 18px 0 0;';   // title and × stay while the list scrolls
   var hdrTitle = document.createElement('div');
   hdrTitle.style.cssText = 'font-family:Russo One,sans-serif;font-size:13px;letter-spacing:2px;color:'+(isLight?'#1a3a8a':'#f5c518')+';';
-  hdrTitle.textContent = 'SEND TO\u2026';
+  hdrTitle.textContent = 'Send to\u2026';
   var closeBtn = document.createElement('button');
   closeBtn.style.cssText = 'background:none;border:none;color:'+subColor+';font-size:20px;cursor:pointer;padding:2px 6px;line-height:1;';
   closeBtn.innerHTML = '&times;';
@@ -44270,7 +44270,7 @@ function exportPayLog(){
   var base = _ootExportPrefix() + '-PayLog';
   _ootExportSheet({
     shareType: 'pay',
-    title: 'EXPORT PAY LOG',
+    title: 'Export pay log',
     // Private bands: pay is not posted to chat until pay-visibility roles are decided.
     hideChat: _ootIsBandMode(),
     files: [
@@ -45509,20 +45509,20 @@ function _ootShareContent(o){
   if(o.kind === 'songs'){
     var list = (library || []).slice().sort(function(a, b){ return String(a.title || '').localeCompare(String(b.title || '')); });
     var text = band + ' — song library (' + list.length + ' song' + (list.length === 1 ? '' : 's') + ')\n\n' + list.map(function(x, i){ return _ootMsgSongLine(i + 1, x.title || 'Untitled', x.artist || '', songDetails[String(x.id)] || x); }).join('\n');
-    return { title: 'SHARE THE SONG LIBRARY', scope: 'The whole song library: ' + list.length + ' song' + (list.length === 1 ? '' : 's') + ', A to Z.', text: text, subject: band + ' song library', shareType: 'songs',
+    return { title: 'Share the song library', scope: 'The whole song library: ' + list.length + ' song' + (list.length === 1 ? '' : 's') + ', A to Z.', text: text, subject: band + ' song library', shareType: 'songs',
       files: [{ key: 'csv', label: 'Spreadsheet (.csv)', sub: 'For Excel, Sheets or Numbers', run: function(){ _shareDispatch(pre + '-SongLibrary.csv', _genCSVLibrary(), 'text/csv;charset=utf-8'); } },
               { key: 'txt', label: 'Text file (.txt)', sub: 'To print or keep', run: function(){ _shareDispatch(pre + '-SongLibrary.txt', _buildSongsTextExport(), 'text/plain;charset=utf-8'); } }] };
   }
   if(o.kind === 'setlists'){
     var all = (sets || []).slice();
-    return { title: 'SHARE ALL ' + all.length + ' SETLISTS', scope: 'All ' + all.length + ' setlist' + (all.length === 1 ? '' : 's') + ': ' + all.map(function(x){ return x.name + ' (' + _ootSongCount(x.songs) + ')'; }).join(', ') + '.',
+    return { title: 'Share all ' + all.length + ' setlists', scope: 'All ' + all.length + ' setlist' + (all.length === 1 ? '' : 's') + ': ' + all.map(function(x){ return x.name + ' (' + _ootSongCount(x.songs) + ')'; }).join(', ') + '.',
       text: band + ' — all ' + all.length + ' setlist' + (all.length === 1 ? '' : 's') + '\n\n' + all.map(_ootMsgSetlist).join('\n\n'), subject: band + ' — all setlists', shareType: 'setlists', all: true,
       files: [{ key: 'txt', label: 'Text file (.txt)', sub: 'All setlists in one file, to print or keep', run: function(){ _shareDispatch(pre + '-AllSetlists-' + stamp + '.txt', _buildAllSetlistsText(), 'text/plain;charset=utf-8'); } }] };
   }
   var one = (sets || []).find(function(x){ return String(x.id) === String(o.id); });
   if(!one) return null;
   var safe = String(one.name || 'Setlist').replace(/[^\w\-]+/g, '_');
-  return { title: 'SHARE ONE SETLIST', scope: 'Only this setlist: ' + one.name + ' (' + _ootSongCount(one.songs) + ' songs). Not the others.', text: band + ' — setlist\n\n' + _ootMsgSetlist(one), subject: band + ' setlist: ' + one.name, shareType: 'setlist:' + one.id,
+  return { title: 'Share one setlist', scope: 'Only this setlist: ' + one.name + ' (' + _ootSongCount(one.songs) + ' songs). Not the others.', text: band + ' — setlist\n\n' + _ootMsgSetlist(one), subject: band + ' setlist: ' + one.name, shareType: 'setlist:' + one.id,
     files: [{ key: 'csv', label: 'Spreadsheet (.csv)', sub: 'For Excel, Sheets or Numbers', run: function(){ _shareDispatch(pre + '-' + safe + '.csv', _genCSVSetlist(one), 'text/csv;charset=utf-8'); } },
             { key: 'rtf', label: 'Word document (.rtf)', sub: 'For Word or Pages, to print', run: function(){ _shareDispatch(pre + '-' + safe + '.rtf', _genRTFSetlist(one), 'application/rtf'); } },
             { key: 'txt', label: 'Text file (.txt)', sub: 'To print or keep', run: function(){ _shareDispatch(pre + '-' + safe + '.txt', _buildSetlistTextExportById(one.id), 'text/plain;charset=utf-8'); } }] };
@@ -45557,7 +45557,7 @@ function _ootSharePreview(o){
   ov.querySelector('.spv-close').onclick = close;
   var one = ov.querySelector('.spv-one'); if(one) one.onclick = function(){
     close();
-    _ootSongChooser('SHARE ONE SETLIST', (sets || []).map(function(x){ return { id: x.id, label: x.name, sub: _ootSongCount(x.songs) + ' songs' }; }), '', function(r){ _ootSharePreview({ kind: 'setlist', id: r.id }); });
+    _ootSongChooser('Share one setlist', (sets || []).map(function(x){ return { id: x.id, label: x.name, sub: _ootSongCount(x.songs) + ' songs' }; }), '', function(r){ _ootSharePreview({ kind: 'setlist', id: r.id }); });
   };
   ov.querySelector('.spv-sms').onclick = function(){ close(); _ootHandOff('sms:?body=' + encodeURIComponent(c.text)); };
   ov.querySelector('.spv-email').onclick = function(){ close(); _ootHandOff('mailto:?subject=' + encodeURIComponent(c.subject) + '&body=' + encodeURIComponent(c.text)); };
@@ -45625,7 +45625,7 @@ function exportContactsVCF(){
   // Contacts never go to chat. Send = phone share sheet with the file; Download = save here.
   _ootExportSheet({
     shareType: 'contacts',
-    title: 'EXPORT CONTACTS',
+    title: 'Export contacts',
     files: [{ext:'vcf', what:'contacts file', filename: _ootSlug(_ootBandName()).toLowerCase() + '-contacts.vcf', mime:'text/vcard;charset=utf-8',
       build:function(){ return vcf; }, hint:'import into your phone\u2019s Contacts app'}]
   });

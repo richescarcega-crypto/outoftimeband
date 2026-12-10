@@ -85,7 +85,7 @@ test('CS1 share previews (all vs one setlist, Text message, Email, files); a sha
   await catchHandOff(rp);
   await setlistsMenu(rp, 'Share All Setlists');
   await rp.waitForSelector('#oot-share-pv[data-kind="setlists"]');
-  assert.equal((await rp.innerText('#oot-share-pv .spv-title')).trim(), 'SHARE ALL ' + setNames.length + ' SETLISTS');
+  assert.equal((await rp.innerText('#oot-share-pv .spv-title')).trim(), 'Share all ' + setNames.length + ' setlists');
   const scopeAll = await rp.innerText('#oot-share-pv .spv-scope');
   for (const n of setNames) assert.ok(scopeAll.includes(n), 'the scope names ' + n);
   const textAll = await rp.innerText('#oot-share-pv .spv-text');
@@ -101,7 +101,7 @@ test('CS1 share previews (all vs one setlist, Text message, Email, files); a sha
   await rp.click('#oot-share-pv .spv-one');
   await rp.locator('#oot-song-pick .sp-row', { hasText: setNames[0] }).first().click();
   await rp.waitForSelector('#oot-share-pv[data-kind="setlist"]');
-  assert.equal((await rp.innerText('#oot-share-pv .spv-title')).trim(), 'SHARE ONE SETLIST');
+  assert.equal((await rp.innerText('#oot-share-pv .spv-title')).trim(), 'Share one setlist');
   assert.match(await rp.innerText('#oot-share-pv .spv-scope'), new RegExp('Only this setlist: ' + setNames[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '.*Not the others'));
   const textOne = await rp.innerText('#oot-share-pv .spv-text');
   assert.ok(textOne.includes(setNames[0]) && !textOne.includes(setNames[1]), 'only that setlist');
