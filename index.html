@@ -18598,6 +18598,7 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
 <script src="js/oot-beta-dashboard.js"></script>
 <script src="js/oot-release-notes.js"></script><script src="js/oot-home-fit.js"></script>
 <script src="js/oot-contact-format.js"></script>
+<script src="js/oot-photo-choices.js"></script>
 <script src="js/oot-contacts.js"></script><script src="js/oot-help.js"></script>
 <script src="js/oot-close.js"></script>
 <script src="js/oot-event-cancel.js"></script>
@@ -32876,12 +32877,9 @@ function _ootOpenMediaEditor(slot, opts){
     (slot === 'logo' && cur && curSrc ? '<button type="button" class="onb-secondary med-other">Use a different image</button>' : '') +
     (slot === 'logo' && cur && curSrc ? '<button type="button" class="onb-secondary med-logo-library">Choose from band logos</button>' : '') +
     (slot === 'logo' && _ootIsOutOfTimeBand() ? '<button type="button" class="onb-secondary med-oot-original">Use Out of Time\'s original logo</button>' : '') +
-    '<div class="med-pick-row"><label class="onb-secondary med-pick"><span class="med-pick-t">🖼 Pictures on this phone</span><span class="med-pick-s">Recent photos and albums, camera photos, screenshots</span><input type="file" class="med-file" accept="image/*" style="display:none"></label>' +
-    // Rich, Dec 9 (PHOTO-GALLERY-APP): Chrome on Android answers "image/*" with its own photo picker, never the phone's
-    // Gallery app. Adding a non-image type makes Chrome ask Android instead, which lists the photo apps (Samsung Gallery).
-    // A PDF picked here is turned away by the same format check as any other file.
-    '<label class="onb-secondary med-pick-gallery"><span class="med-pick-t">📷 Gallery or another photo app</span><span class="med-pick-s">Shows a list of apps: pick <b>Gallery</b></span><input type="file" class="med-file-gallery" accept="image/*,application/pdf" style="display:none"></label>' +
-    '<label class="onb-secondary med-pick-file"><span class="med-pick-t">☁ Dropbox, Drive or another app</span><span class="med-pick-s">Tap <b>Files</b>, then ☰ at the top left: Gallery, Dropbox, Google Drive and your other apps are listed there</span><input type="file" class="med-file-any" style="display:none"></label></div>' +
+    // The three ways to add a picture, the same in every image sheet (js/oot-photo-choices.js, Galaxy review Dec 10).
+    // The first input keeps the old class names (.med-file, .med-file-any) that the code and tests hand files to.
+    OOT_PHOTO_CHOICES.html({ rowClass: 'med-pick-row', chooseClass: 'med-file med-file-any', capture: slot === 'portrait' ? 'user' : 'environment' }) +
     '<div class="onb-error med-error" style="display:none"></div><div class="onb-muted med-help-format" style="display:none"></div>' +
     '<div class="med-stage" style="display:none"><canvas class="med-preview"></canvas>' +
       (slot === 'portrait' ? '<div class="med-portrait-sizes" aria-label="How it will look"><span class="mps-item"><canvas class="med-mini-chat" width="96" height="96"></canvas><span>In Chat</span></span><span class="mps-item"><canvas class="med-mini-mates" width="114" height="114"></canvas><span>On Mates</span></span></div>' : '') +
@@ -32900,12 +32898,11 @@ function _ootOpenMediaEditor(slot, opts){
     _ootOnbHelp(slot === 'home' ? 'Change band photo' : 'About this image', copy.help + ' Accepted: JPEG, PNG (keeps transparency) and WebP. The original is kept so you can reframe it later without uploading again.') +
     (slot === 'logo' ? '<div class="onb-muted med-band-id">This band\'s ID: <code>' + _ootE(_ootBandIdNow()) + '</code></div>' : '') + '</div>';
   ov.style.display = 'flex';
-  var close = function(){ ov.remove(); _ootMedia = null; };
+  var close = function(){ ov.remove(); _ootMedia = null; if(choices) choices.stop(); }, choices = null;
   ov.querySelector('.med-close').onclick = close;
   ov.onclick = function(e){ if(e.target === ov) close(); };
   var err = ov.querySelector('.med-error'), fmt = ov.querySelector('.med-help-format');
   var showStage = function(){ ov.querySelector('.med-stage').style.display = 'block'; ov.querySelector('.med-new-only').style.display = _ootMedia.source && _ootMedia.source.kind === 'asset' ? 'none' : 'block'; _ootMediaSyncFit(); _ootMediaDrawPreview(); _ootMediaUpdateSave(); };
-  var onFile = function(input){ loadFile(input.files && input.files[0]); };
   var loadFile = function(f, after){
     err.style.display = 'none'; fmt.style.display = 'none';
     var chk = window.OOT_MEDIA.checkFile(f);
@@ -32920,9 +32917,12 @@ function _ootOpenMediaEditor(slot, opts){
       if(after) after();
     }, function(e){ err.textContent = e.message; err.style.display = 'block'; if(e.help){ fmt.textContent = e.help; fmt.style.display = 'block'; } });
   };
-  ov.querySelector('.med-file').onchange = function(){ onFile(this); };
-  ov.querySelector('.med-file-any').onchange = function(){ onFile(this); };
-  ov.querySelector('.med-file-gallery').onchange = function(){ onFile(this); };
+  var choices = OOT_PHOTO_CHOICES.wire(ov, {
+    onFile: function(f){ loadFile(f); },
+    onError: function(msg, help){ err.textContent = msg; err.style.display = 'block'; fmt.textContent = help || ''; fmt.style.display = help ? 'block' : 'none'; },
+    // Back without a file (cancel, or back in the app with no pick): nothing half-done stays on the sheet.
+    onCancel: function(){ err.style.display = 'none'; fmt.style.display = 'none'; }
+  });
   /** Start from an image the band already has (no upload): its kept original, with its saved Home framing. */
   var useAsset = function(assetId){
     err.style.display = 'none';
@@ -32959,7 +32959,7 @@ function _ootOpenMediaEditor(slot, opts){
       list.sort(function(a, b){ return (b.assetId === cur.assetId) - (a.assetId === cur.assetId); });
       var pointToUpload = function(){ var row = ov.querySelector('.med-pick-row'); if(row){ row.classList.add('med-attn'); setTimeout(function(){ row.classList.remove('med-attn'); }, 2400); } };
       if(!list.length){
-        box.innerHTML = '<div class="onb-muted med-lib-empty">No band images to choose from yet. Add one with <b>Pictures on this phone</b> or <b>Dropbox, Drive or another app</b> below.</div>';
+        box.innerHTML = '<div class="onb-muted med-lib-empty">No band images to choose from yet. Add one with <b>Choose a photo</b> below.</div>';
         pointToUpload(); done(); return;
       }
       box.innerHTML = '<div class="med-grid">' + list.map(function(a){
@@ -33781,7 +33781,8 @@ function _ootFlyerImport(kind){
   document.body.appendChild(ov);
   var finished = kind === 'finished';
   ov.innerHTML = '<div class="onb-card oot-sheet-card fim-card">' + _ootFlyerHead(finished ? 'Use a finished poster' : 'Use a photo', finished ? 'A poster you already made, kept exactly as it is' : 'Your photo with this gig\'s details on it', 'fim-close') +
-    '<label class="onb-secondary fim-pick"><span class="med-pick-t">🖼 Choose ' + (finished ? 'the poster image' : 'a photo') + '</span><span class="med-pick-s">Gallery, Files, Drive or Dropbox</span><input type="file" class="fim-file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" style="display:none"></label>' +
+    // The same three ways to add a picture as the band photo and logo sheets (js/oot-photo-choices.js).
+    OOT_PHOTO_CHOICES.html({ rowClass: 'fim-picks', labelClass: 'onb-secondary fim-pick', chooseClass: 'fim-file', chooseTitle: finished ? '🖼️ Choose the poster image' : '' }) +
     '<div class="onb-muted fim-types">Works with JPEG, PNG or WebP, up to 25 MB. HEIC (iPhone camera) and PDF can\'t be read here: export or save it as JPEG or PNG first (a screenshot also works).</div>' +
     (finished ? '' : '<button type="button" class="onb-link fim-library">Or choose a band photo already in the app</button>') +
     '<div class="onb-error fim-error" role="alert" style="display:none"></div>' +
@@ -33797,7 +33798,7 @@ function _ootFlyerImport(kind){
       '<div class="oot-editor-foot fim-foot">' + _ootBtn('secondary', 'Discard', 'fim-discard') + _ootBtn('primary', 'Use this image', 'fim-use') + '</div>' +
     '</div></div>';
   var q = function(sel){ return ov.querySelector(sel); };
-  var close = function(){ ov.remove(); };
+  var close = function(){ ov.remove(); if(choices) choices.stop(); }, choices = null;
   q('.fim-close').onclick = close;
   ov.onclick = function(e){ if(e.target === ov) close(); };
   if(q('.fim-library')) q('.fim-library').onclick = function(){ close(); if(F.design === 'type' || F.design === 'finished') F.design = 'band-photo'; F.poster = null; _ootFlyerPanel('photo'); _ootFlyerPreview(); };
@@ -33829,15 +33830,15 @@ function _ootFlyerImport(kind){
     };
     if(finished) go(null); else Promise.all([_ootFlyerFonts(), _ootFlyerLoadImage(F.logo)]).then(function(r){ if(document.body.contains(ov)) go(r[1]); });
   };
-  q('.fim-file').onchange = function(){
-    var file = this.files && this.files[0]; this.value = '';
+  choices = OOT_PHOTO_CHOICES.wire(ov, { onFile: function(file){ pickFile(file); }, onError: function(m, help){ err(m, help); }, onCancel: function(){ err(''); } });
+  var pickFile = function(file){
     if(!file) return;
     var chk = window.OOT_MEDIA.checkFile(file);
     if(!chk.ok){ err(chk.message, chk.help); return; }
     err('');
     window.OOT_MEDIA.fileToImage(file).then(function(img){
       st.img = img; st.fill = false; st.zoom = 1; st.cx = 0.5; st.cy = 0.5;
-      q('.fim-stage').style.display = ''; q('.fim-pick .med-pick-t').textContent = '🖼 Choose a different image';
+      q('.fim-stage').style.display = ''; q('.fim-pick .med-pick-t').textContent = '🖼️ Choose a different photo';
       draw();
     }, function(e){ err((e && e.message) || 'That image couldn\'t be opened.', (e && e.help) || 'Try exporting it again as JPEG or PNG.'); });
   };

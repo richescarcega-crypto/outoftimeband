@@ -120,9 +120,10 @@ test('PP1 a profile photo prompt once per musician (Not now sticks, gone once th
   await rp.click(PROMPT + ' .oot-pphoto-add');
   await rp.waitForSelector('#oot-media[data-slot="portrait"]');
   assert.match(await rp.innerText('#oot-media .onb-brand'), /^My profile photo$/);
-  const input = await rp.evaluate(() => { const i = document.querySelector('#oot-media .med-file'); return { accept: i.getAttribute('accept'), capture: i.hasAttribute('capture') }; });   // read-only probe
-  assert.deepEqual(input, { accept: 'image/*', capture: false }, 'any picture on the phone: gallery or camera, the phone offers both');
-  assert.match(await rp.innerText('#oot-media .med-pick'), /Recent photos and albums, camera photos/);
+  // The same three choices as the band photo (js/oot-photo-choices.js); the camera row uses the front camera here.
+  const inputs = await rp.locator('#oot-media .med-pick-row input[type=file]').evaluateAll((is) => is.map((i) => [i.getAttribute('accept'), i.getAttribute('capture')]));   // read-only probe
+  assert.deepEqual(inputs, [['image/*,application/pdf', null], ['image/*', 'user'], ['image/*', null]]);
+  assert.deepEqual((await rp.locator('#oot-media .med-pick-t').allInnerTexts()), ['🖼️ Choose a photo', '📷 Take a new photo', '⚡ Recent photos']);
   await rp.setInputFiles('#oot-media .med-file', path.join(FIX, 'portrait-avery.jpg'));   // SHORTCUT: setInputFiles
   await rp.waitForSelector('#oot-media .med-stage', { state: 'visible' });
   await rp.click('#oot-media .med-save');

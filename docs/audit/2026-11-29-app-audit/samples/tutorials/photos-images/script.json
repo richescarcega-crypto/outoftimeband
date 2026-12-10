@@ -9,7 +9,7 @@
     { "id": "logo", "who": "pat", "taps": ["Change logo"],
       "text": "Want your band's own look? Start on Home. Tap the three dots, then Change logo." },
     { "id": "pick", "who": "pat",
-      "text": "Pick Pictures on this phone for your gallery or camera photos, or Dropbox, Drive or another app." },
+      "text": "Tap Choose a photo. Files opens: tap the menu, then Gallery or Dropbox." },
     { "id": "frame", "who": "pat", "taps": ["Circle", "Save"],
       "text": "Drag and zoom to frame it. A round logo? Choose Circle. Then tap Save." },
     { "id": "photo", "who": "pat", "taps": ["Change band photo"],

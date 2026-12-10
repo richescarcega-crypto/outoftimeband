@@ -90,11 +90,23 @@ test('HP1 Galaxy width: add a six-person photo from a file, whole photo shown ed
   await rich.page.waitForSelector('#oot-media[data-slot="home"]');
   const chooser = await rich.page.innerText('#oot-media');
   assert.match(chooser, /Shows on everyone's Home in Out of Time Preview\. Saved flyers keep their own picture\./);
-  assert.match(chooser, /🖼 Pictures on this phone\s+Recent photos and albums, camera photos, screenshots\s+📷 Gallery or another photo app\s+Shows a list of apps: pick Gallery\s+☁ Dropbox, Drive or another app\s+Tap Files, then ☰ at the top left: Gallery, Dropbox, Google Drive and your other apps are listed there/);
-  assert.equal(await rich.page.getAttribute('#oot-media .med-file', 'accept'), 'image/*', 'the phone\'s own photo picker');
-  // PHOTO-GALLERY-APP: a non-image type beside image/* makes Chrome on Android list the phone's photo apps (Samsung Gallery).
-  assert.equal(await rich.page.getAttribute('#oot-media .med-file-gallery', 'accept'), 'image/*,application/pdf', 'the Gallery choice asks Android for its photo apps');
-  assert.equal(await rich.page.getAttribute('#oot-media .med-file-any', 'accept'), null, 'the second choice is not limited to the photo picker, so Files is offered');
+  // PHOTO-CHOOSER (Galaxy review, Dec 10): a web page can't open Gallery or Dropbox itself; image/* plus a PDF makes
+  // Chrome on Android offer Files, whose ☰ lists Gallery and Dropbox. image/* alone is Google's quick Photo Picker.
+  assert.match(chooser, /🖼️ Choose a photo\s+Tap Files, then ☰ at the top left, then Gallery\. Dropbox shows with its blue icon\.\s+📷 Take a new photo\s+Use the camera now\.\s+⚡ Recent photos\s+Quick list of your latest photos\. Swipe back to close\./);
+  assert.doesNotMatch(chooser, /Gallery or another|Pictures on this phone|Dropbox, Drive or another app/);
+  const pickInputs = await rich.page.locator('#oot-media .med-pick-row input[type=file]').evaluateAll((is) => is.map((i) => [i.getAttribute('accept'), i.getAttribute('capture')]));   // read-only probe
+  assert.deepEqual(pickInputs, [['image/*,application/pdf', null], ['image/*', 'environment'], ['image/*', null]]);
+  // Tapping "Choose a photo": the short hint while Files opens; backing out of Files without a file clears it.
+  const fc = rich.page.waitForEvent('filechooser');
+  await rich.page.click('#oot-media .pc-pick-choose');
+  await fc;   // the chooser Chrome would show; nothing is picked
+  assert.equal(await rich.page.innerText('#oot-media .pc-hint'), 'Files → ☰ → Gallery\nTo leave without picking: ☰ → Recent, then swipe back.');
+  await rich.page.locator('#oot-media .pc-file-choose').dispatchEvent('cancel');   // SHORTCUT: the cancel event Chrome fires when the picker closes without a file
+  assert.equal(await rich.page.isVisible('#oot-media .pc-hint'), false, 'back from Files without a file: the hint is gone');
+  // A PDF picked in Files is turned away with a plain message, and the sheet stays ready for a photo.
+  await rich.page.setInputFiles('#oot-media .med-file', { name: 'set-times.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n%fictional\n') });   // SHORTCUT: setInputFiles
+  assert.equal(await rich.page.innerText('#oot-media .med-error'), 'Please pick a photo (JPG, PNG or WebP).');
+  assert.equal(await rich.page.isVisible('#oot-media .med-stage'), false);
   assert.equal(await rich.page.locator('#oot-media input[type=checkbox]').count(), 0, 'no AI or permission boxes');
   // "Choose a file" → the image saved in Downloads.
   await rich.page.setInputFiles('#oot-media .med-file-any', path.join(FIX, 'group-six-landscape.jpg'));

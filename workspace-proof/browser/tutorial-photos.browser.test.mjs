@@ -1,5 +1,5 @@
 // Browser story TUT-P (TUT-PHOTOS): the lesson "Adding photos and images", on Pat's phone. Every place a musician adds
-// or changes a picture: Home ⋮ → Change logo (Pictures on this phone / Dropbox, Drive or another app, Circle, Save);
+// or changes a picture: Home ⋮ → Change logo (Choose a photo: Files → ☰ → Gallery or Dropbox, Circle, Save);
 // Home ⋮ → Change band photo (Show the whole photo, Save; Reframe this photo and Choose from band images to undo);
 // Mates ⋮ → My portrait (Save); Calendar → the gig → Make flyer → Use a photo → Use this image. The closing card says who
 // can do each, and that song art and Chat pictures aren't uploaded by hand (song art comes from the song's recording;
@@ -74,9 +74,9 @@ test('TUT-P Adding photos and images: Pat changes the band logo and band photo f
   await p.waitForSelector('#oot-media[data-slot="logo"]');
   await R.settle();
   R.say(pat, 'pick');
-  assert.equal(flat(await p.innerText('#oot-media .med-pick .med-pick-t')), '🖼 Pictures on this phone');
-  assert.equal(flat(await p.innerText('#oot-media .med-pick-file .med-pick-t')), '☁ Dropbox, Drive or another app');
-  assert.ok(L.LINE.pick.text.includes('Pictures on this phone') && L.LINE.pick.text.includes('Dropbox, Drive or another app'), 'the line names both pickers as they read');
+  assert.equal(flat(await p.innerText('#oot-media .med-pick .med-pick-t')), '🖼️ Choose a photo');
+  assert.equal(flat(await p.innerText('#oot-media .pc-pick-camera .med-pick-t')), '📷 Take a new photo');
+  assert.ok(L.LINE.pick.text.includes('Choose a photo') && L.LINE.pick.text.includes('Gallery') && L.LINE.pick.text.includes('Dropbox'), 'the line names the picker as it reads');
   await R.show(pat, p.locator('#oot-media .med-pick-row'), 0.9);
   await p.setInputFiles('#oot-media .med-file', path.join(ART, 'harbor-street-logo.png'));   // SHORTCUT: setInputFiles
   await p.waitForSelector('#oot-media .med-stage', { state: 'visible' });
