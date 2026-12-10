@@ -18143,14 +18143,12 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
     <input class="fi2" id="pe" placeholder="Expenses ($)" type="number">
     <div class="r2"><button class="sb" onclick="adPay()" style="width:100%;">Add</button></div>
   </div>
-  <button class="ab" onclick="_ootPayOpenForm()">+ Log gig pay</button>
-  <div class="sh" style="display:flex;justify-content:space-between;align-items:center;"><span>Gig payouts</span></div>
+  <div id="pay-actions"><button class="ab" onclick="_ootPayOpenForm()">+ Log gig pay</button></div>
+  <div class="sh pay-log-head" style="display:flex;justify-content:space-between;align-items:center;"><span>Pay log</span></div>
   <div id="pl"></div>
 
-  <div class="sh" style="display:flex;justify-content:space-between;align-items:center;margin-top:18px;">
-    <span onclick="toggleCard('gig-history-list')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleCard('gig-history-list');}" style="cursor:pointer;display:flex;align-items:center;gap:6px;flex:1;"><span class="tt-gold" style="font-size:12px;letter-spacing:2px;font-family:Russo One,sans-serif;">Gig history</span><span id="gig-history-count" style="font-size:10px;color:#4a9eff;font-family:'Exo 2',sans-serif;"></span></span>
-  </div>
-  <div id="gig-history-list"></div>
+  <!-- Dec 10 (Rich): the collapsed Gig history section under the pay log didn't open where he could see it. Past gigs
+       (with their notes and pay) are Pay ⋮ → Past gigs now: rGigHistory(target). -->
   </div>
 
 </div>
@@ -32341,7 +32339,14 @@ function _ootRenderShow(){
       clearInterval(window._ootSvCountTimer); window._ootSvCountTimer = setInterval(function(){ if(!document.body.contains(_cd)){ clearInterval(window._ootSvCountTimer); return; } _tick(); }, 30000);
     }
   } catch(e){}
-  try { var _svGrid = ov.querySelector('.sv-grid'); if(_svGrid && window.OOT_ICS) _svGrid.parentNode.insertBefore(_ootCalBlock(ev), _svGrid.nextSibling); } catch(e){}
+  // Dec 10 (Rich: "what is the purpose of this"): on show night the setlist comes first, then Where. The phone-calendar
+  // copy shows here only when it is out of date (a warning); otherwise it lives in Gig details.
+  try {
+    var _svGrid = ov.querySelector('.sv-grid'), _svSl = Array.prototype.find.call(ov.querySelectorAll('.sv-sec'), function(x){ var t = x.querySelector('span'); return t && t.textContent === 'Setlist'; });
+    if(_svGrid && _svSl) _svGrid.parentNode.insertBefore(_svSl, _svGrid.nextSibling);
+    var _svSt = window.OOT_ICS ? _ootCalStatus(ev) : null;
+    if(_svGrid && _svSt && !_svSt.current) _svGrid.parentNode.insertBefore(_ootCalBlock(ev), _svGrid.nextSibling);
+  } catch(e){}
   if(ov.querySelector('.sv-maps')) ov.querySelector('.sv-maps').onclick = function(){ openInMaps([det.venue, addr].filter(Boolean).join(', ')); };
   if(ov.querySelector('.sv-ack')) ov.querySelector('.sv-ack').onclick = function(){
     _ootSync.pending++;
@@ -48891,7 +48896,7 @@ function rPay(){
       '<div style="flex:1;min-width:0;"><div style="font-size:13px;font-weight:600;color:#fff;">'+_r366Esc(g.venue)+'</div><div style="font-size:11px;color:#aaa;margin-top:2px;">'+_r366Esc(_ootPayDateLabel(g.date))+'</div></div>' +
       '<div style="text-align:right;flex-shrink:0;"><div style="font-family:Russo One,sans-serif;font-size:15px;color:#f5c518;" data-pay-net>'+M.format(row.netCents)+'</div><div style="font-size:10px;color:'+(row.basis === 'unestablished' ? '#ffb020' : '#4a9eff')+';">'+(row.basis === 'unestablished' ? '⚠ ' + myShare : 'You: '+myShare)+'</div></div>' +
       '</div>';
-  }).join('') : '<div class="pay-empty" style="color:#dbe6f7;font-style:italic;padding:8px;">No gigs logged yet.</div>';
+  }).join('') : '<div class="pay-empty" style="color:#dbe6f7;padding:8px;">No gig pay logged yet. Tap <b>+ Log gig pay</b> after a gig.</div>';
   // Tap a payout: who got what, and on what basis (kept from r968, today's roster, or not on record).
   Array.prototype.forEach.call(document.querySelectorAll('#pl .pay-log-row[data-pay-id]'), function(el){
     el.onclick = function(){ var id = el.getAttribute('data-pay-id'); var r = po.entries.find(function(x){ return String(x.entry.id) === id; }); if(r) _ootPayBreakdown(r, roster); };
@@ -48936,10 +48941,10 @@ function _ootPayBreakdown(row, roster){
 // ── GIG HISTORY (read-only past gigs view) ─────────────────────────────────
 // Lists all past gigs with debrief vibe + audience + matched pay.
 // Tap a row → navigates to that day in the Calendar tab.
-function rGigHistory(){
-  if(cardStates['gig-history-list'] === undefined) cardStates['gig-history-list'] = true;
-  var collapsed = !!cardStates['gig-history-list'];
-  var el = document.getElementById('gig-history-list');
+function rGigHistory(target){
+  if(!target) return;   // Pay ⋮ → Past gigs passes the sheet's list (Dec 10: no collapsed section on Pay any more)
+  var collapsed = false;
+  var el = target;
   var ar = document.getElementById('gig-history-arrow');
   var countEl = document.getElementById('gig-history-count');
   if(!el) return;

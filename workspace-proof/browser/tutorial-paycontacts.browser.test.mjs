@@ -115,12 +115,14 @@ test('TUT-P Gig pay and band contacts: Pat logs last week\'s gig pay against the
   await sp.waitForFunction(() => document.getElementById('bt').textContent === '$500.00', null, { timeout: 15000 });
   assert.equal(flat(await sp.innerText('#mc2')), '$250.00');
   await R.show(sam, sp.locator('#sc-pay .fs'), 0.4);
-  await R.quick(sam, sp.locator('#sc-pay span[onclick*="gig-history-list"]'));
-  const hist = sp.locator('#gig-history-list .pay-gig-history-row').first();
+  await R.quick(sam, sp.locator('#pay-menu-btn'));   // Pay ⋮ → Past gigs (Dec 10: no collapsed section on Pay)
+  await R.quick(sam, sp.locator('#pay-action-sheet .songs-sheet-btn', { hasText: 'Past gigs' }));
+  const hist = sp.locator('#oot-pay-past .pay-gig-history-row').first();
   await hist.waitFor({ state: 'visible' });
   assert.match(flat(await hist.innerText()), new RegExp(VENUE + ' .* \\$500\\.00 net$'));
   await R.show(sam, hist, 0.98);
   await R.settle();
+  await sp.click('#oot-pay-past .ps-close');   // closes Past gigs before Sam's next scene
   R.seg.end(g, sam);
 
   // ── Pat adds a contact. ──

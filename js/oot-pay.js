@@ -157,7 +157,14 @@
     '.oot-pay-sheet .rq-photo-pick{box-sizing:border-box;}',
     '#sc-pay .pay-more{display:block;}',
     // Dec 10 (Rich): Log gig pay is the page's main job: one solid gold button right under the totals.
-    '#sc-pay > #pay-body > button.ab, #sc-pay button.ab{background:#f5c518 !important;border:0 !important;color:#0b1830 !important;font:700 17px "Exo 2",sans-serif !important;letter-spacing:0;min-height:54px;border-radius:14px;margin-top:12px;box-shadow:0 6px 18px rgba(245,197,24,.28);}',
+    '#pay-actions{display:flex;gap:8px;margin-top:12px;align-items:stretch;}',
+    '#pay-actions > *{flex:1 1 0;min-width:0;}',
+    '#pay-actions .pay-more{margin:0;display:flex;}',
+    '#sc-pay #pay-actions button.ab, #sc-pay #pay-actions .pm-ask-btn{min-height:52px !important;margin:0 !important;border-radius:12px !important;font:700 15px/1.2 "Exo 2",sans-serif !important;padding:6px 10px !important;white-space:normal;}',
+    '#sc-pay button.ab{background:#f5c518 !important;border:0 !important;color:#0b1830 !important;letter-spacing:0;box-shadow:0 4px 12px rgba(245,197,24,.25);}',
+    '#pay-nudge .pm-nudge{display:block;width:100%;min-height:36px;margin-top:4px;border:0;background:none;color:#ffd36b;font:600 13px "Exo 2",sans-serif;text-decoration:underline;cursor:pointer;}',
+    '#pay-nudge .pm-nudge[hidden]{display:none;}',
+    'body.light #pay-nudge .pm-nudge{color:#7a5a00;}',
     'body.light #sc-pay button.ab{background:#f5c518 !important;color:#0b1830 !important;border:0 !important;}',
     '#sc-pay .pay-more .pm-nudge{display:block;width:100%;min-height:40px;margin-top:6px;border:0;background:none;color:#ffd36b;font:600 14px "Exo 2",sans-serif;text-decoration:underline;cursor:pointer;}',
     'body.light #sc-pay .pay-more .pm-nudge{color:#7a5a00;}',
@@ -704,7 +711,7 @@
   }
   /** Shows "Add how bandmates can pay you" under Request reimbursement until you've saved at least one way. */
   function nudge() {
-    var n = document.querySelector('#pay-more .pm-nudge'); if (!n) return;
+    var n = document.querySelector('#pay-nudge .pm-nudge'); if (!n) return;
     var h = handles[me()] || {};
     n.hidden = !handlesReady || ['venmo', 'cashapp', 'paypal', 'zelle'].some(function (k) { return h[k]; });
   }
@@ -715,6 +722,7 @@
       { label: 'My reimbursement requests', sub: 'Everything you’ve asked to be paid back for', ico: '🧾', action: myRequestsSheet },
       { label: 'How to pay me', sub: 'Your Venmo, Cash App, PayPal or Zelle', ico: '💳', action: handlesSheet }
     ];
+    out.push({ label: 'Past gigs', sub: 'Each past gig with its notes and pay', ico: '🎤', action: pastGigsSheet });
     if (canPay) out.push({ label: 'Record reimbursement', sub: 'For a bandmate, no approval needed', ico: '🧾', action: function () { adjustSheet(''); } });
     return out;
   }
@@ -905,6 +913,12 @@
   }
 
   /** Requests on the Pay tab: owners and admins, "Paid-back requests (N)"; everyone, "My requests". */
+  /** Pay ⋮ → Past gigs: what used to be the collapsed Gig history section at the bottom of Pay. */
+  function pastGigsSheet() {
+    var ov = sheet('oot-pay-past', 'Past gigs', '<div class="pg-list"></div>');
+    try { if (typeof rGigHistory === 'function') rGigHistory(ov.querySelector('.pg-list')); } catch (e) {}
+    ov.querySelectorAll('.pay-gig-history-row').forEach(function (r) { r.addEventListener('click', function () { ov.remove(); }); });
+  }
   function myRequests() { return requests().filter(function (r) { return String(r.to) === me(); }).sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); }); }
   /** Pay ⋮ → My reimbursement requests: every request you've sent, newest first, each opening its sheet. */
   function myRequestsSheet() {
@@ -958,7 +972,7 @@
     });
     // Balances.
     var host = document.getElementById('pay-balances');
-    if (!host) { host = document.createElement('div'); host.id = 'pay-balances'; var anchor = document.querySelector('#sc-pay button.ab') || document.querySelector('#sc-pay .fs'); if (anchor) anchor.parentNode.insertBefore(host, anchor.nextSibling); }
+    if (!host) { host = document.createElement('div'); host.id = 'pay-balances'; var anchor = document.getElementById('pay-actions') || document.querySelector('#sc-pay .fs'); if (anchor) anchor.parentNode.insertBefore(host, anchor.nextSibling); }
     var tracked = led.people.some(function (p) { return p.items.length || p.payments.length; });
     var h = '';
     if (canPay) {
@@ -978,13 +992,18 @@
     var more = document.getElementById('pay-more');
     if (!more) {
       more = document.createElement('div'); more.id = 'pay-more'; more.className = 'pay-more';
-      var ab = document.querySelector('#sc-pay > .ab, #sc-pay button.ab'); if (ab) ab.parentNode.insertBefore(more, ab.nextSibling);
+      var row = document.getElementById('pay-actions'); if (row) row.appendChild(more);
     }
+    // The nudge sits under the two buttons, above Who's owed.
+    var nudgeBox = document.getElementById('pay-nudge');
+    if (!nudgeBox) { nudgeBox = document.createElement('div'); nudgeBox.id = 'pay-nudge'; var pa = document.getElementById('pay-actions'); if (pa) pa.parentNode.insertBefore(nudgeBox, pa.nextSibling); }
+    nudgeBox.innerHTML = '<button type="button" class="pm-nudge" hidden>Add how bandmates can pay you</button>';
+    nudgeBox.querySelector('.pm-nudge').onclick = handlesSheet;
     // Dec 10 (Rich + three reviewers): one button for money spent for the band, worded as he asked. Reports, How to
     // pay me and recording one for a bandmate moved to Pay ⋮ (menuItems); a nudge stays here until your details are saved.
-    more.innerHTML = '<button type="button" class="pm-ask-btn">Request reimbursement</button><button type="button" class="pm-nudge" hidden>Add how bandmates can pay you</button>';
+    // Dec 10 (Rich, second look): + Log gig pay and Request reimbursement side by side, one row, same size.
+    more.innerHTML = '<button type="button" class="pm-ask-btn">Request reimbursement</button>';
     more.querySelector('.pm-ask-btn').onclick = askSheet;
-    more.querySelector('.pm-nudge').onclick = handlesSheet;
     nudge();
     ensureHandles();
     // Musicians' own requests have been looked at once the Pay tab has shown them for a moment. PAY-FIX (Dec 10):

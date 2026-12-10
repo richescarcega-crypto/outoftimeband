@@ -125,9 +125,11 @@ test('PAYS1 Pat logs a gig with 1.5 shares for the PA, a flat-fee sub and Sam\'s
   await openPay(sp);
   // Dec 10 (Rich): Pay has one gold Log gig pay under the totals and one Request reimbursement button; the rest is in ⋮.
   // Until Sam saves a way to be paid, a nudge under the button leads to it.
-  await sp.waitForSelector('#pay-more .pm-nudge:not([hidden])');
-  assert.equal(flat(await sp.innerText('#pay-more .pm-nudge')), 'Add how bandmates can pay you');
-  assert.equal(await sp.locator('#pay-more button:visible').count(), 2);
+  await sp.waitForSelector('#pay-nudge .pm-nudge:not([hidden])');
+  assert.equal(flat(await sp.innerText('#pay-nudge .pm-nudge')), 'Add how bandmates can pay you');
+  assert.equal(await sp.locator('#pay-actions button:visible').count(), 2);
+  // Dec 10 (second look): no collapsed Gig history section under the pay log; past gigs are in Pay ⋮.
+  assert.equal(await sp.locator('#sc-pay #gig-history-list').count(), 0);
   await payMenu(sp, 'How to pay me');
   await sp.waitForSelector('#oot-pay-handles .hp-venmo');
   assert.match(flat(await sp.innerText('#oot-pay-handles')), /Only you and the band’s owners and admins can see this\./);
@@ -245,7 +247,8 @@ test('PAYS1 Pat logs a gig with 1.5 shares for the PA, a flat-fee sub and Sam\'s
   const order = await p.$$eval('#sc-pay .fs, #sc-pay button.ab, #pay-more, #pay-balances, #pl', (els) => els.map((e) => e.id || e.className.split(' ')[0]));
   assert.deepEqual(order, ['fs', 'ab', 'pay-more', 'pay-balances', 'pl']);
   const ab = await p.locator('#sc-pay button.ab').boundingBox(), ask = await p.locator('#pay-more .pm-ask-btn').boundingBox();
-  assert.ok(ab.height >= 50 && ab.height >= ask.height, 'Log gig pay is the largest button: ' + ab.height + ' vs ' + ask.height);
+  // Dec 10 (Rich, second look): the two side by side on one row, gold Log gig pay first.
+  assert.ok(Math.abs(ab.y - ask.y) < 2 && ab.x < ask.x && Math.abs(ab.height - ask.height) < 2, 'one row: ' + JSON.stringify([ab, ask]));
   assert.equal(await p.locator('#pay-more .pm-ask-btn').innerText(), 'Request reimbursement');
   // An owner can record one for a bandmate from the same button (no approval), or from Pay ⋮.
   await p.click('#pay-more .pm-ask-btn');
