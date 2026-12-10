@@ -279,7 +279,8 @@ test('PAYS1 Pat logs a gig with 1.5 shares for the PA, a flat-fee sub and Sam\'s
   assert.match(flat(await p.innerText('#pay-balances')), /^Who’s owed Ana Cruz \$157\.14 ›$/i);
 
   // ── Sam: all square; his report and .csv. ──
-  await sp.waitForFunction(() => /You’re all square/.test(document.getElementById('pay-balances').innerText), null, { timeout: 15000 });
+  // Dec 10 (Rich): no "all square" card on Pay; once Sam is paid his balance card goes and the gig row says so.
+  await sp.waitForFunction(() => !/Band owes you|all square/.test(document.getElementById('pay-balances').innerText), null, { timeout: 15000 });
   assert.match(flat(await row(sp, 'Pier Street Hall').innerText()), /You’re paid/);
   await payMenu(sp, 'My pay report');
   await sp.waitForSelector('#oot-pay-report .pr-table');
@@ -538,6 +539,18 @@ test('PAYS3 a paid-back request notice on Home opens that request on Pay, ready 
   // Sam's own phone: approved, paid back.
   await openPay(sp);
   await waitText(sp, '#pay-balances .pb-mine', /Guitar strings · \$18\.50 (New · )?Approved · paid back/);
+  // Dec 10 (Rich): once Sam has seen the outcome, it leaves Pay (and nobody is owed, so no Who's owed card either);
+  // his full list is Pay ⋮ → My reimbursement requests.
+  await sp.waitForTimeout(2000);   // the outcome is marked seen after it has been on screen for a moment
+  await J.openTab(sp, 'home', '#tb-home'); await openPay(sp);
+  await sp.waitForFunction(() => !document.querySelector('#pay-balances .pb-mine'), null, { timeout: 8000 });
+  assert.doesNotMatch(flat(await sp.innerText('#sc-pay')), /paid up|Who’s owed/i);
+  await openPay(pat.page);
+  assert.doesNotMatch(flat(await pat.page.innerText('#pay-balances')), /Who’s owed|paid up/i);
+  await payMenu(sp, 'My reimbursement requests');
+  await waitText(sp, '#oot-pay-myreq', /Guitar strings · \$18\.50 Approved · paid back/);
+  await sp.locator('#oot-pay-myreq .mr-row').first().click();
+  await sp.waitForSelector('#oot-pay-req .rq-state');
   assert.deepEqual(pageErrors.filter((e) => /oot-pay|OOT_PAY/.test(e)), []);
   await pat.ctx.close(); await sam.ctx.close();
 });

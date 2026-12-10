@@ -712,6 +712,7 @@
   function menuItems() {
     var canPay = admin(), mine = me(), out = [
       { label: canPay ? 'Pay report' : 'My pay report', sub: canPay ? 'Everyone’s pay, paid back and payments' : 'Your pay, paid back and payments', ico: '📄', action: function () { reportSheet(canPay ? null : mine); } },
+      { label: 'My reimbursement requests', sub: 'Everything you’ve asked to be paid back for', ico: '🧾', action: myRequestsSheet },
       { label: 'How to pay me', sub: 'Your Venmo, Cash App, PayPal or Zelle', ico: '💳', action: handlesSheet }
     ];
     if (canPay) out.push({ label: 'Record reimbursement', sub: 'For a bandmate, no approval needed', ico: '🧾', action: function () { adjustSheet(''); } });
@@ -904,6 +905,17 @@
   }
 
   /** Requests on the Pay tab: owners and admins, "Paid-back requests (N)"; everyone, "My requests". */
+  function myRequests() { return requests().filter(function (r) { return String(r.to) === me(); }).sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); }); }
+  /** Pay ⋮ → My reimbursement requests: every request you've sent, newest first, each opening its sheet. */
+  function myRequestsSheet() {
+    var all = entries(), led = L().ledger(all, roster()), list = myRequests();
+    var body = list.length ? '<div class="ps-rows">' + list.map(function (r) {
+      var st = L().requestState(r, led, all);
+      return '<div class="ps-row mr-row" data-request="' + esc(r.id) + '" style="cursor:pointer"><div><div class="ps-who">' + esc(r.label) + ' · ' + fmt(r.cents) + '</div><div class="ps-how">' + esc(st.text) + '</div></div></div>';
+    }).join('') + '</div>' : '<div class="onb-muted">No requests yet. Use Request reimbursement on Pay when you buy something for the band.</div>';
+    var ov = sheet('oot-pay-myreq', 'My reimbursement requests', body);
+    ov.querySelectorAll('.mr-row').forEach(function (row) { row.onclick = function () { ov.remove(); requestSheet(row.getAttribute('data-request')); }; });
+  }
   function requestsHtml() {
     var h = '', all = entries(), led = L().ledger(all, roster());
     var waiting = waitingRequests();
@@ -912,9 +924,11 @@
         return '<button type="button" class="pb-row" data-request="' + esc(r.id) + '" data-sign="pos"><span class="pb-who">' + esc(whoIs(r)) + ' · ' + esc(r.label) + (r.photo ? ' <span class="pb-sub">receipt</span>' : '') + '</span><span class="pb-amt">' + fmt(r.cents) + '</span><span class="pb-chev" aria-hidden="true">›</span></button>';
       }).join('') + '</div>';
     }
-    var mine = requests().filter(function (r) { return String(r.to) === me(); }).sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
+    // Dec 10 (Rich): settled requests don't belong on Pay. Only ones waiting, or an outcome you haven't seen yet, show
+    // here; the full list is Pay ⋮ → My reimbursement requests (myRequestsSheet).
+    var seen = seenMap();
+    var mine = myRequests().filter(function (r) { var st = L().requestState(r, led, all); return st.state === 'waiting' || seen[r.id] !== st.state; });
     if (mine.length) {
-      var seen = seenMap();
       h += '<div class="pb-card pb-mine"><div class="pb-title">My requests</div>' + mine.slice(0, 6).map(function (r) {
         var st = L().requestState(r, led, all), isNew = st.state !== 'waiting' && seen[r.id] !== st.state;
         return '<button type="button" class="pb-row" data-request="' + esc(r.id) + '" data-state="' + st.state + '" data-sign="' + (st.state === 'paid' ? 'zero' : st.state === 'declined' ? 'neg' : 'pos') + '"><span class="pb-who">' + esc(r.label) + ' · ' + fmt(r.cents) + '<br><span class="pb-sub">' + (isNew ? '<b>New · </b>' : '') + esc(st.text) + '</span></span><span class="pb-chev" aria-hidden="true">›</span></button>';
@@ -949,10 +963,11 @@
     var h = '';
     if (canPay) {
       var owed = led.people.filter(function (p) { return p.balance !== 0; });
-      if (tracked) h = '<div class="pb-card"><div class="pb-title">Who’s owed</div>' + (owed.length ? owed.map(function (p) {
+      // Dec 10 (Rich): no "Everyone’s paid up" card; Who’s owed shows only when someone is.
+      if (tracked && owed.length) h = '<div class="pb-card"><div class="pb-title">Who’s owed</div>' + (owed.length ? owed.map(function (p) {
         return '<button type="button" class="pb-row" data-person="' + esc(p.id) + '" data-sign="' + (p.balance > 0 ? 'pos' : 'neg') + '"><span class="pb-who">' + esc(p.name) + (p.id === mine ? ' (you)' : '') + (p.sub ? ' <span class="pb-sub">sub</span>' : '') + '</span><span class="pb-amt">' + (p.balance > 0 ? fmt(p.balance) : 'owes ' + fmt(-p.balance)) + '</span><span class="pb-chev" aria-hidden="true">›</span></button>';
       }).join('') : '<div class="pb-row" data-sign="zero" style="cursor:default"><span class="pb-who">Everyone’s paid up</span><span class="pb-amt">✓</span></div>') + '</div>';
-    } else if (led.byId[mine] && (led.byId[mine].items.length || led.byId[mine].payments.length)) {
+    } else if (led.byId[mine] && led.byId[mine].balance !== 0) {
       var p = led.byId[mine];
       h = '<div class="pb-card"><button type="button" class="pb-row" data-person="' + esc(mine) + '" data-sign="' + (p.balance > 0 ? 'pos' : p.balance < 0 ? 'neg' : 'zero') + '"><span class="pb-who">' + esc(L().balanceText(p, true).replace(/ \$[\d,.]+$/, '')) + '</span><span class="pb-amt">' + (p.balance ? fmt(Math.abs(p.balance)) : '✓') + '</span><span class="pb-chev" aria-hidden="true">›</span></button></div>';
     }
