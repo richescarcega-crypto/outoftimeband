@@ -13,8 +13,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # The full suite in five parts side by side (Rich, Dec 8: an hour per staging update was too slow): the quick checks,
-  # and the browser files in four groups of about equal time (workspace-proof/scripts/browser-shard.mjs). Every part
+  # The full suite in nine parts side by side (Dec 8: an hour per staging update was too slow; Dec 10: eight groups to
+  # halve the wait again): the quick checks, and the browser files in eight groups of about equal time (workspace-proof/scripts/browser-shard.mjs). Every part
   # must pass before staging is deployed; one failing part doesn't stop the others, so a run shows every failure.
   test:
     name: Staging tests (${{ matrix.part }})
@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [checks, browser-1, browser-2, browser-3, browser-4]
+        part: [checks, browser-1, browser-2, browser-3, browser-4, browser-5, browser-6, browser-7, browser-8]
     defaults:
       run:
         working-directory: workspace-proof
@@ -71,12 +71,12 @@ jobs:
       - name: Switch-over in the emulator
         if: matrix.part == 'checks'
         run: npm run test:switchover
-      - name: Browser tests (one group of four)
+      - name: Browser tests (one group of eight)
         if: startsWith(matrix.part, 'browser-')
         shell: bash
         run: |
           set -o pipefail
-          node scripts/browser-shard.mjs "${PART#browser-}" 4 --run 2>&1 | tee "$RUNNER_TEMP/browser-tests.log"
+          node scripts/browser-shard.mjs "${PART#browser-}" 8 --run 2>&1 | tee "$RUNNER_TEMP/browser-tests.log"
         env:
           PART: ${{ matrix.part }}
       - name: List the failed browser tests at the top of this run
@@ -89,7 +89,7 @@ jobs:
             echo "## Failed browser tests"
             echo
             echo "Fix the first failure in a file before the ones after it: tests in one file can build on each other."
-            echo "Reproduce one locally with: npm run test:browser:some -- browser/<file> --name '<test>' (or this whole group: npm run test:browser:shard -- <n> 4)"
+            echo "Reproduce one locally with: npm run test:browser:some -- browser/<file> --name '<test>' (or this whole group: npm run test:browser:shard -- <n> 8)"
             echo
             echo '```'
             # Each failed test with its error and file location (node's TAP output; the earlier steps' failures are in their own logs).
