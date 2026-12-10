@@ -101,6 +101,16 @@ test('CX1 the leader cancels the next gig from Home\'s pill and the next rehears
   assert.ok(await lp.isVisible('#calendar-hero-menu-btn .calendar-key-img'), 'the key drawing shows');
   const keySide = await lp.evaluate(() => { const h = document.getElementById('calendar-hero').getBoundingClientRect(), k = document.getElementById('calendar-hero-menu-btn').getBoundingClientRect(); return (k.left + k.width / 2) - (h.left + h.width / 2); });
   assert.ok(keySide < 0, 'the key sits on the left half of the header');
+  // Tapping the key opens its dropdown fully on screen, under the key (Rich, Dec 10: it had slid off the left edge).
+  await lp.click('#calendar-hero-menu-btn');
+  await lp.waitForSelector('#cal-legend-panel.cal-legend-open');
+  const pr = await lp.evaluate(() => { const r = document.getElementById('cal-legend-panel').getBoundingClientRect(), k = document.getElementById('calendar-hero-menu-btn').getBoundingClientRect(); return { l: r.left, r: r.right, w: innerWidth, kl: k.left }; });
+  assert.ok(pr.l >= 0 && pr.r <= pr.w, 'the key dropdown is inside the screen: ' + JSON.stringify(pr));
+  assert.ok(Math.abs(pr.l - Math.max(12, pr.kl)) <= 2, 'it opens from the key\'s side');
+  await shot(lp, 'cx1-calendar-key-open');
+  await lp.click('#calendar-hero-menu-btn');
+  await lp.waitForSelector('#cal-legend-panel.cal-legend-open', { state: 'detached' }).catch(() => {});
+  assert.equal(await lp.locator('#cal-legend-panel.cal-legend-open').count(), 0, 'a second tap closes it');
   const badge = await lp.evaluate(() => { const cs = getComputedStyle(document.getElementById('cal-next-gig-widget')); return { border: cs.borderTopColor, before: getComputedStyle(document.getElementById('cal-next-gig-widget'), '::before').display }; });
   assert.deepEqual(badge, { border: 'rgb(245, 197, 24)', before: 'none' }, 'gold edge, no old pastel microphone');
   await shot(lp, 'cx1-calendar-header-dark');

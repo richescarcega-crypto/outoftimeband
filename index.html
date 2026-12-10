@@ -36781,10 +36781,18 @@ function toggleCalLegend(forceOpen){
     p.style.setProperty('pointer-events','auto','important');
     var rect = b ? b.getBoundingClientRect() : null;
     var top = rect ? Math.round(rect.bottom + 8) : 72;
-    var right = rect ? Math.max(12, Math.round(window.innerWidth - rect.right)) : 16;
+    // Dec 10: the key moved to the left of the header, so the panel opens from the key's own side (it was pinned
+    // from the right and slid off the left edge of the screen).
+    var onLeft = rect ? (rect.left + rect.width / 2) < window.innerWidth / 2 : false;
+    if(onLeft){
+      p.style.setProperty('left', Math.max(12, Math.round(rect.left)) + 'px', 'important');
+      p.style.setProperty('right', 'auto', 'important');
+    } else {
+      var right = rect ? Math.max(12, Math.round(window.innerWidth - rect.right)) : 16;
+      p.style.setProperty('right', right + 'px', 'important');
+      p.style.setProperty('left', 'auto', 'important');
+    }
     p.style.setProperty('top', top + 'px', 'important');
-    p.style.setProperty('right', right + 'px', 'important');
-    p.style.setProperty('left', 'auto', 'important');
     p.style.setProperty('width', 'min(255px, calc(100vw - 24px))', 'important');
   }
   return open;
