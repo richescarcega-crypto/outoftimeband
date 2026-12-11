@@ -46,7 +46,7 @@ test('TUT-TOUR The overview can show all seven tabs with a real gig, rehearsal, 
     await p.click('#oot-home-logo .oot-logo-add, #oot-home-logo .oot-logo-edit');
     await p.setInputFiles('#oot-media .med-file-any', path.join(ART, 'harbor-street-logo.png'));
     await p.click('#oot-media .med-shape[data-v="circle"]');
-    await p.locator('#oot-media .med-place-size').fill('0.62');
+    await p.locator('#oot-media .med-place-size').fill('0.7');   // the size slider: the whole badge fills the Home panel's height
     await p.click('#oot-media .med-save');
     await waitForToast(p, t => t.text === 'Band logo saved');
     await p.click('#oot-home-photo .oot-home-photo-add');

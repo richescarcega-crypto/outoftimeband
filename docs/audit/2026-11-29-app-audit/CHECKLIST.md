@@ -2879,11 +2879,12 @@ Before/after pairs: `samples/design-review-2026-12-04/` (1–2 are frames from t
   - **Gets stuck:** a leader who mistyped the name or whose band changes its name. Also, Fill practice band only works on a band whose name includes "Practice", so a practice band can't later become a showcase band.
   - **Fix:** a Rename band item for the owner (Home ⋮ or the band bar), saved to the band and shown to every member.
   - **Proof:** a story where the owner renames and a member's band bar, chat header and next flyer show the new name.
-- [x] **OV-5 The demo band has its own identity:** **Harbor Street Band**, with an original lighthouse badge logo and an original illustrated stage picture (`tools/tutorials/art/`, drawn from shapes; no photographs or outside artwork).
-  - Both are uploaded off camera through the app's own logo picker (Circle, size slider) and Home photo picker.
+- [x] **OV-5 The demo band has its own identity:** **Harbor Street Band**, with a round lighthouse-and-guitar badge logo and a band-on-stage picture, both supplied and approved by the bandleader on Dec 11 (fictional band and players; they replace the earlier shape-drawn art from `tools/tutorials/art/`, which is kept but no longer used).
+  - Files: `samples/tutorials/overview/art/harbor-street-logo.png` (1024×1024, cropped to the badge's circle, transparent outside it, so no navy, white or checker corners) and `art/harbor-street-stage.jpg` (the square 1080×1080 version, JPEG 90).
+  - Both are uploaded off camera through the app's own logo picker (Circle, Size on Home 0.7: the whole badge fills the logo panel's height) and Home photo picker. The photos tutorial (TUT-P) sets the same size on camera.
+  - The square picture is used because Home's 4:3 fill keeps all five players (the 16:9 version cut the two outer guitarists in half); "Show the whole photo" shows it with side bars.
   - The flyer uses the same picture.
-  - The marquee and the four players fit both the wide Home crop and the tall flyer crop.
-  - **Still a drawing, not a photograph.** A cleared performance photo can replace `art/harbor-street-stage.jpg`; the recorder needs no other change.
+  - **Open:** at the band-bar coin and tab-header size (about 28–40 px) the badge's lettering can't be read; the lighthouse and gold ring still identify it. The app's separate app-icon/coin framing (Logo editor → icon target) could zoom the coin on the lighthouse; not done, since it adds a step to the recordings. Proof would be the band bar and tab headers in dark and light showing a recognisable mark.
 - **Footage shortcuts (TUT0):**
   - the demo accounts, the band, its logo and Home photo, the songs (Quick Paste with recordings), Find missing times, the gig, the setlist, the proposal and Sam's answers, all made through the app's own screens off camera; the image files are handed to the picker by the test;
   - YouTube search, video lengths and thumbnails answered by a stand-in in the test;
