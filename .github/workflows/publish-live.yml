@@ -47,7 +47,7 @@ jobs:
           node <<'NODE' >> "$GITHUB_OUTPUT"
           const r = JSON.parse(require('node:fs').readFileSync('production/publish-request.json', 'utf8'));
           if (!/^[0-9a-f]{40}$/.test(r.sha || '')) throw new Error('sha must be a full 40-character commit');
-          if (!['publish', 'dry-run', 'rollback'].includes(r.action)) throw new Error('action must be publish, dry-run or rollback');
+          if (!['publish', 'dry-run', 'rollback', 'rules-test'].includes(r.action)) throw new Error('action must be publish, dry-run, rollback or rules-test');
           console.log('sha=' + r.sha);
           console.log('action=' + r.action);
           NODE
@@ -60,7 +60,8 @@ jobs:
   rules:
     name: Deploy the database rules (waits for Rich's approval)
     needs: plan
-    if: needs.plan.outputs.rules_changed == 'true' && needs.plan.outputs.action == 'publish'
+    # rules-test: the approval and the Google sign-in, then a read-only look at the index settings; nothing deployed.
+    if: (needs.plan.outputs.rules_changed == 'true' && needs.plan.outputs.action == 'publish') || needs.plan.outputs.action == 'rules-test'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment:
@@ -87,7 +88,11 @@ jobs:
           project_id: outoftimeband-27c19
           workload_identity_provider: ${{ vars.LIVE_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ vars.LIVE_RULES_SERVICE_ACCOUNT }}
+      - name: Read-only check of the sign-in (rules-test)
+        if: needs.plan.outputs.action == 'rules-test'
+        run: workspace-proof/node_modules/.bin/firebase firestore:indexes --project outoftimeband-27c19 --non-interactive > /dev/null && echo "Signed in to the live project; nothing was deployed."
       - name: Deploy the closed rules (production/firebase.closed.json only)
+        if: needs.plan.outputs.action == 'publish'
         run: >-
           workspace-proof/node_modules/.bin/firebase deploy
           --only firestore:rules
@@ -99,7 +104,7 @@ jobs:
     name: Publish the app to the band's address
     needs: [plan, rules]
     if: >-
-      ${{ always() && needs.plan.result == 'success' &&
+      ${{ always() && needs.plan.result == 'success' && needs.plan.outputs.action != 'rules-test' &&
           (needs.rules.result == 'success' || needs.rules.result == 'skipped') &&
           (needs.plan.outputs.rules_changed != 'true' || needs.plan.outputs.action != 'publish' || needs.rules.result == 'success') }}
     runs-on: ubuntu-24.04
