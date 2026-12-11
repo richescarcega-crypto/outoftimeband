@@ -19,7 +19,8 @@
   var RELEASES = [
     { date: 'unreleased', notes: [
       'New colours: gold section titles, and each section sits on its own brighter card.',
-      'Pay: Who\'s owed now opens as a sheet like every other menu, with the total and each bandmate you can tap to settle up.'
+      'Pay: Who\'s owed now opens as a sheet like every other menu, with the total and each bandmate you can tap to settle up.',
+      'Menus and forms on every tab now look the same: a gold title with ✕ at the top, gold labels, and the calendar key opens as a sheet.'
     ] },
     { date: '2026-12-11', notes: [
       'Every ⋮ menu is now the same sheet from the bottom of the screen: Home, Chat, a conversation and Calendar match Songs, Setlists, Mates and Pay.',
