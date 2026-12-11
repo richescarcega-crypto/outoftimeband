@@ -606,6 +606,99 @@ describe('R9 band pay and contacts', () => {
     await assertSucceeds(dbAs(MEMBERS.nlAdmin).doc(col + '/41').set({ ...full, id: 41 }));
     await assertFails(dbAs(MEMBERS.nlOwner).doc(col + '/42').set({ ...full, id: 42, date: 'Dec 8' }), 'owners date it too');
   });
+  // PAY-EDIT-HISTORY (Dec 11): owners and admins edit a payout in place; it keeps who logged it, the r968 shape, and a
+  // change history that only grows by one entry from the editor (the rules gap PAY-RULES-GAPS named: no field checks).
+  test('R9.6 editing a payout: same creator, same shape, change history only grows (one entry, by the editor, at most 20)', async () => {
+    const col = paths.bandCollection(NEON, 'pay');
+    const O = MEMBERS.nlOwner, AD = MEMBERS.nlAdmin;
+    const g = { id: 50, date: '2026-12-05', venue: 'Harbor Room', gross: 600, exp: 60, v: 2, createdBy: O.memberId, createdByName: 'Owner', createdAt: 1000,
+      lineup: [{ id: A.memberId, name: 'A', shares: 1, cents: 27000 }, { id: B.memberId, name: 'B', shares: 1, cents: 27000 }], costs: [{ label: 'Expenses', cents: 6000, paidBy: '' }] };
+    await testEnv.withSecurityRulesDisabled(async (ctx) => { await ctx.firestore().doc(col + '/50').set(g); });
+    const edit = (by, at, extra = {}) => ({ at, by: by.memberId, byName: 'Admin', reason: 'Venue paid $100 more', changes: { gross: [600, 700] }, cents: { [A.memberId]: [27000, 32000] }, ...extra });
+    const e1 = edit(AD, 2000);
+    const next = { ...g, gross: 700, lineup: [{ id: A.memberId, name: 'A', shares: 1, cents: 32000 }, { id: B.memberId, name: 'B', shares: 1, cents: 32000 }], editedAt: 2000, editedBy: AD.memberId, editedByName: 'Admin', edits: [e1] };
+    // The attacks first (the document is unchanged until the good edit).
+    await assertFails(dbAs(A).doc(col + '/50').set(next), 'a musician can\'t edit a payout');
+    await assertFails(dbAs(AD).doc(col + '/50').set({ ...next, createdBy: AD.memberId }), 'who logged it stays');
+    await assertFails(dbAs(AD).doc(col + '/50').set({ ...next, createdAt: 3000 }), 'when it was logged stays');
+    await assertFails(dbAs(AD).doc(col + '/50').set({ ...next, edits: [edit(O, 2000)] }), 'a forged entry: written as someone else');
+    await assertFails(dbAs(AD).doc(col + '/50').set({ ...next, edits: [e1, edit(AD, 2001)], editedAt: 2001 }), 'two entries at once');
+    await assertFails(dbAs(AD).doc(col + '/50').set({ ...next, edits: [{ ...e1, reason: '' }] }), 'a reason is required');
+    await assertFails(dbAs(AD).doc(col + '/50').set({ ...next, edits: [{ ...e1, reason: 'x'.repeat(141) }] }), 'reason at most 140');
+    await assertFails(dbAs(AD).doc(col + '/50').set({ ...next, edits: [{ ...e1, sneaky: 1 }] }), 'only the history fields');
+    await assertFails(dbAs(AD).doc(col + '/50').set({ ...next, editedBy: O.memberId }), 'editedBy is the editor');
+    await assertFails(dbAs(AD).doc(col + '/50').set({ ...next, editedAt: 9999 }), 'editedAt is the entry\'s time');
+    await assertFails(dbAs(AD).doc(col + '/50').set({ ...next, venue: '' }), 'the same shape checks as a new entry: a venue');
+    await assertFails(dbAs(AD).doc(col + '/50').set({ ...next, gross: '700' }), 'gross is a number');
+    await assertFails(dbAs(AD).doc(col + '/50').set({ ...next, date: 'Dec 5' }), 'a YYYY-MM-DD date');
+    // The good edit.
+    await assertSucceeds(dbAs(AD).doc(col + '/50').set(next));
+    // The history can't be rewritten, shortened or dropped.
+    const e2 = edit(O, 3000, { reason: 'Sam left early' });
+    await assertFails(dbAs(O).doc(col + '/50').set({ ...next, edits: [{ ...e1, reason: 'nothing to see' }, e2], editedAt: 3000, editedBy: O.memberId }), 'a forged history: an old entry rewritten');
+    await assertFails(dbAs(O).doc(col + '/50').set({ ...next, edits: [e2], editedAt: 3000, editedBy: O.memberId }), 'an old entry dropped');
+    const { edits, ...noHistory } = next;
+    await assertFails(dbAs(O).doc(col + '/50').set(noHistory), 'the history removed');
+    await assertSucceeds(dbAs(O).doc(col + '/50').set({ ...next, edits: [e1, e2], editedAt: 3000, editedBy: O.memberId }), 'a second edit adds one entry');
+    // An update that doesn't touch the history (a request marked added, a decision) still passes.
+    await assertSucceeds(dbAs(O).doc(col + '/50').update({ venue: 'Harbor Room (main stage)' }));
+    // At 20 entries, a new one drops the oldest; nothing else may change.
+    const twenty = Array.from({ length: 20 }, (_, i) => edit(O, 10000 + i));
+    await testEnv.withSecurityRulesDisabled(async (ctx) => { await ctx.firestore().doc(col + '/51').set({ ...next, id: 51, edits: twenty, editedAt: 10019, editedBy: O.memberId }); });
+    await assertFails(dbAs(AD).doc(col + '/51').set({ ...next, id: 51, edits: [...twenty, edit(AD, 20000)], editedAt: 20000 }), 'at most 20');
+    await assertSucceeds(dbAs(AD).doc(col + '/51').set({ ...next, id: 51, edits: [...twenty.slice(1), edit(AD, 20000)], editedAt: 20000 }), 'the oldest drops off');
+    await assertFails(dbAs(AD).doc(col + '/51').set({ ...next, id: 51, edits: [...twenty.slice(3), edit(AD, 20000), edit(O, 5), edit(AD, 20001)], editedAt: 20001 }), 'a forged window: two old entries swapped for one made up');
+    // A payment is edited the same way (amount, method, date, note), and it stays a payment.
+    const pm = { id: 'pm-9', kind: 'payment', to: A.memberId, toName: 'A', cents: 20000, method: 'cash', date: '2026-12-06', forPay: '50', note: '', venue: 'Payment to A', gross: 0, exp: 0, createdBy: O.memberId, createdAt: 1500 };
+    await testEnv.withSecurityRulesDisabled(async (ctx) => { await ctx.firestore().doc(col + '/pm-9').set(pm); });
+    const pe = { at: 4000, by: AD.memberId, byName: 'Admin', reason: 'It was $180', changes: { method: ['cash', 'venmo'] }, cents: { [A.memberId]: [20000, 18000] } };
+    await assertFails(dbAs(A).doc(col + '/pm-9').set({ ...pm, cents: 18000, edits: [{ ...pe, by: A.memberId }], editedAt: 4000, editedBy: A.memberId }), 'not by a musician');
+    await assertSucceeds(dbAs(AD).doc(col + '/pm-9').set({ ...pm, cents: 18000, method: 'venmo', edits: [pe], editedAt: 4000, editedBy: AD.memberId, editedByName: 'Admin' }));
+    // Removing stays owners' and admins'.
+    await assertFails(dbAs(A).doc(col + '/pm-9').delete());
+    await assertSucceeds(dbAs(AD).doc(col + '/pm-9').delete());
+  });
+  // PAY-REPORT-PROBLEM (Dec 11): a musician tells the leaders a payout is wrong; only they and the leaders read it.
+  test('R9.7 report a problem: the musician files, edits and withdraws their own while it waits; leaders read and decide once', async () => {
+    const pay = paths.bandCollection(NEON, 'pay'), col = paths.band(NEON) + '/payCorrections';
+    await testEnv.withSecurityRulesDisabled(async (ctx) => { await ctx.firestore().doc(pay + '/60').set({ id: 60, date: '2026-12-05', venue: 'Harbor Room', gross: 600, exp: 0 }); });
+    const c = (id, extra = {}) => ({ id, kind: 'correction', payId: '60', venue: 'Harbor Room', date: '2026-12-05', to: A.memberId, toName: 'A', note: 'I played the whole night', status: 'waiting', createdBy: A.memberId, createdAt: 1, ...extra });
+    await assertSucceeds(dbAs(A).doc(col + '/pc-1').set(c('pc-1')));
+    await assertFails(dbAs(A).doc(col + '/pc-2').set(c('pc-2', { to: B.memberId })), 'only for themselves');
+    await assertFails(dbAs(A).doc(col + '/pc-3').set(c('pc-3', { status: 'fixed' })), 'it starts waiting');
+    await assertFails(dbAs(A).doc(col + '/pc-4').set(c('pc-4', { note: 'x'.repeat(141) })), 'note at most 140');
+    await assertFails(dbAs(A).doc(col + '/pc-5').set(c('pc-5', { note: '' })), 'a note');
+    await assertFails(dbAs(A).doc(col + '/pc-6').set(c('pc-6', { payId: 'nope' })), 'a payout that exists');
+    await assertFails(dbAs(A).doc(col + '/pc-7').set(c('pc-7', { reply: 'x' })), 'only the report fields');
+    await assertFails(dbAs(MEMBERS.nlGuest).doc(col + '/pc-8').set(c('pc-8', { to: MEMBERS.nlGuest.memberId, createdBy: MEMBERS.nlGuest.memberId })), 'guests don\'t');
+    // Who can read it: the reporter and the leaders; not a bandmate, not another band.
+    await assertSucceeds(dbAs(A).doc(col + '/pc-1').get());
+    await assertSucceeds(dbAs(A).collection(col).where('to', '==', A.memberId).get());
+    await assertSucceeds(dbAs(MEMBERS.nlAdmin).collection(col).get());
+    await assertSucceeds(dbAs(MEMBERS.nlOwner).doc(col + '/pc-1').get());
+    await assertFails(dbAs(B).doc(col + '/pc-1').get(), 'a bandmate can\'t read the note');
+    await assertFails(dbAs(B).collection(col).get());
+    await assertFails(dbAs(MEMBERS.vsMember).doc(col + '/pc-1').get());
+    // The reporter edits the note while it waits; nobody else's words, no decision.
+    await assertSucceeds(dbAs(A).doc(col + '/pc-1').update({ note: 'I played all three sets', updatedAt: 2 }));
+    await assertFails(dbAs(A).doc(col + '/pc-1').update({ status: 'fixed' }), 'a musician doesn\'t decide');
+    await assertFails(dbAs(B).doc(col + '/pc-1').update({ note: 'x' }), 'not someone else\'s');
+    // Leaders decide once: "Not a mistake" needs a reply.
+    await assertFails(dbAs(MEMBERS.nlAdmin).doc(col + '/pc-1').update({ status: 'declined', decidedBy: MEMBERS.nlAdmin.memberId, decidedAt: 3 }), 'a reply');
+    await assertFails(dbAs(MEMBERS.nlAdmin).doc(col + '/pc-1').update({ status: 'declined', reply: 'ok', decidedBy: MEMBERS.nlOwner.memberId, decidedAt: 3 }), 'decided by the one deciding');
+    await assertFails(dbAs(MEMBERS.nlAdmin).doc(col + '/pc-1').update({ status: 'declined', reply: 'ok', note: 'changed', decidedBy: MEMBERS.nlAdmin.memberId, decidedAt: 3 }), 'not the musician\'s words');
+    await assertSucceeds(dbAs(MEMBERS.nlAdmin).doc(col + '/pc-1').update({ status: 'declined', reply: 'You left after the second set', decidedBy: MEMBERS.nlAdmin.memberId, decidedByName: 'Admin', decidedAt: 3 }));
+    // Decided: locked for everyone.
+    await assertFails(dbAs(A).doc(col + '/pc-1').update({ note: 'x', updatedAt: 4 }), 'locked once decided');
+    await assertFails(dbAs(A).doc(col + '/pc-1').delete(), 'can\'t withdraw once decided');
+    await assertFails(dbAs(MEMBERS.nlOwner).doc(col + '/pc-1').update({ status: 'fixed', decidedBy: MEMBERS.nlOwner.memberId, decidedAt: 5 }), 'decided once');
+    // Withdraw while it waits.
+    await assertSucceeds(dbAs(A).doc(col + '/pc-9').set(c('pc-9')));
+    await assertFails(dbAs(MEMBERS.nlOwner).doc(col + '/pc-9').delete(), 'a leader decides, doesn\'t delete');
+    await assertSucceeds(dbAs(A).doc(col + '/pc-9').delete());
+    await assertSucceeds(dbAs(A).doc(col + '/pc-10').set(c('pc-10')));
+    await assertSucceeds(dbAs(MEMBERS.nlOwner).doc(col + '/pc-10').update({ status: 'fixed', decidedBy: MEMBERS.nlOwner.memberId, decidedByName: 'Owner', decidedAt: 6, editAt: 6 }));
+  });
   test('R9.4 how to pay me: only the musician writes theirs; only they and the band\'s owners/admins read it', async () => {
     const hp = (m) => paths.band(NEON) + '/payHandles/' + m;
     const mine = { venmo: 'a-player', cashapp: 'aplayer', paypal: 'aplayer', zelle: '555-0101', prefer: 'venmo', updatedAt: 1 };
@@ -1884,7 +1977,7 @@ describe('R24 any account starts a band (up to 3, counted so it can\'t be dodged
     const parts = ['memberships/nl-owner', 'setlists/sx', 'events/e1', 'gigdetails/e1', 'agendas/e1', 'gigdebriefs/e1', 'library/s1', 'songdetails/s1', 'pay/p1', 'contacts/c1',
       'proposals/pr1', 'reminders/r1', 'notices/n1', 'activityLog/a1', 'activity/m1', 'invites/' + 'k'.repeat(24), 'media/i1', 'mediaData/i1', 'branding/logo', 'venues/v1', 'flyers/f1',
       'gigChanges/g1', 'setlistPubs/sp1', 'gigNotices/gn1', 'members/m1', 'importantDates/d1', 'suggestions/su1', 'announcements/an1', 'r968Links/4', 'memberContacts/m1',
-      'messages/ms1', 'reactions/ms1', 'dms/a__b/messages/x1', 'dms/a__b/reactions/x1', 'members/m1/settings/prefs', 'busy/b1', 'members/m1/songNotes/s1', 'payHandles/m1'];
+      'messages/ms1', 'reactions/ms1', 'dms/a__b/messages/x1', 'dms/a__b/reactions/x1', 'members/m1/settings/prefs', 'busy/b1', 'members/m1/songNotes/s1', 'payHandles/m1', 'payCorrections/pc1'];
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       for (const p of parts) await ctx.firestore().doc(`bands/${NEON}/${p}`).set({ text: 'band private', name: 'x', status: 'active', expiresAt: Date.now() + 86400000 });
     });

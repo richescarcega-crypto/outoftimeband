@@ -88,6 +88,39 @@ service cloud.firestore {
         && (!('photo' in d) || (d.photo is string && d.photo.size() < 280000 && d.photo.matches('^data:image/jpeg;base64,.*')));
     }
 
+    // PAY-EDIT-HISTORY (Dec 11): the shape every pay entry has (r968's), checked on create and on every update.
+    function validPayShape(d) {
+      return d.venue is string && d.venue.size() > 0 && d.gross is number && d.exp is number
+        && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+    // One change-history entry: written now by the person saving it, with their reason (up to 140 characters).
+    function validPayEdit(bandId, e) {
+      return e is map && e.keys().hasOnly(['at', 'by', 'byName', 'reason', 'changes', 'cents'])
+        && e.at is int && e.by == myMemberId(bandId)
+        && e.reason is string && e.reason.size() > 0 && e.reason.size() <= 140
+        && e.get('byName', '') is string && e.get('byName', '').size() <= 80
+        && e.get('changes', {}) is map && e.get('changes', {}).size() <= 8
+        && e.get('cents', {}) is map && e.get('cents', {}).size() <= 40;
+    }
+    // The change history only grows: unchanged, or one new entry and every old one kept as it was (at 20, the oldest
+    // drops off to make room).
+    function payEditsOk(bandId, o, n) {
+      let was = o.get('edits', []);
+      return (!('edits' in n) && !('edits' in o))
+        || (('edits' in n) && n.edits == was)
+        || (('edits' in n) && n.edits is list && was is list
+            && ((n.edits.size() == was.size() + 1 && n.edits.size() <= 20 && n.edits.hasAll(was))
+                || (was.size() == 20 && n.edits.size() == 20 && !n.edits.hasAny([was[0]]) && n.edits.hasAll(was.removeAll([was[0]]))))
+            && n.edits.removeAll(was).size() == 1
+            && payEditNew(bandId, n, n.edits.removeAll(was)[0]));
+    }
+    function payEditNew(bandId, n, e) {
+      return validPayEdit(bandId, e) && n.get('editedBy', '') == myMemberId(bandId) && n.get('editedAt', 0) == e.at;
+    }
+    function correctionNoteOk(t) {
+      return t is string && t.size() > 0 && t.size() <= 140;
+    }
+
     // Band roster profile for a member id (bands/{b}/members/{memberId}).
     function rosterActive(bandId, memberId) {
       return exists(/databases/$(database)/documents/bands/$(bandId)/members/$(memberId))
@@ -598,7 +631,48 @@ service cloud.firestore {
           && (hasRole(bandId, ['owner', 'admin'])
               || (!('kind' in request.resource.data) && musicianPayout(request.resource.data))
               || validPayRequest(bandId, request.resource.data));
-        allow update, delete: if hasRole(bandId, ['owner', 'admin']);
+        // PAY-EDIT-HISTORY (Dec 11): owners and admins edit a payout or a payment in place (same id, so payments stay
+        // linked by forPay). An update keeps who logged it and when, passes the same shape checks as a new entry, and
+        // its change history (edits) only grows: one new entry written by the editor, the older ones unchanged; at 20
+        // the oldest drops off. Removing stays owners' and admins'.
+        allow update: if hasRole(bandId, ['owner', 'admin'])
+          && validPayShape(request.resource.data)
+          && request.resource.data.get('createdBy', null) == resource.data.get('createdBy', null)
+          && request.resource.data.get('createdAt', null) == resource.data.get('createdAt', null)
+          && payEditsOk(bandId, resource.data, request.resource.data);
+        allow delete: if hasRole(bandId, ['owner', 'admin']);
+      }
+      // ── Report a problem with a payout (PAY-REPORT-PROBLEM, Dec 11). A musician who played tells the leaders
+      //    something's wrong (a note of up to 140 characters). Only the band's owners and admins and the musician who
+      //    reported it can read it (it is not in pay, which every bandmate reads). The musician edits or withdraws it
+      //    while it waits; owners and admins decide once: 'fixed' (the payout was edited) or 'declined' with a reply. ──
+      match /payCorrections/{correctionId} {
+        allow get, list: if hasRole(bandId, ['owner', 'admin'])
+          || (hasRole(bandId, ['member']) && resource.data.to == myMemberId(bandId));
+        allow create: if hasRole(bandId, ['owner', 'admin', 'member'])
+          && request.resource.data.keys().hasOnly(['id', 'kind', 'payId', 'venue', 'date', 'to', 'toName', 'note', 'status', 'createdBy', 'createdAt', 'updatedAt'])
+          && request.resource.data.kind == 'correction' && request.resource.data.status == 'waiting'
+          && request.resource.data.id == correctionId
+          && request.resource.data.to == myMemberId(bandId) && request.resource.data.createdBy == myMemberId(bandId)
+          && correctionNoteOk(request.resource.data.note)
+          && request.resource.data.get('toName', '') is string && request.resource.data.get('toName', '').size() <= 80
+          && request.resource.data.get('venue', '') is string && request.resource.data.get('venue', '').size() <= 140
+          && request.resource.data.get('date', '') is string && request.resource.data.get('date', '').size() <= 10
+          && request.resource.data.payId is string
+          && exists(/databases/$(database)/documents/bands/$(bandId)/pay/$(request.resource.data.payId));
+        allow update: if resource.data.status == 'waiting'
+          && ((hasRole(bandId, ['owner', 'admin', 'member']) && resource.data.to == myMemberId(bandId)
+                && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['note', 'updatedAt'])
+                && correctionNoteOk(request.resource.data.note))
+              || (hasRole(bandId, ['owner', 'admin'])
+                && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reply', 'decidedBy', 'decidedByName', 'decidedAt', 'editAt'])
+                && request.resource.data.status in ['declined', 'fixed']
+                && request.resource.data.decidedBy == myMemberId(bandId)
+                && request.resource.data.get('reply', '') is string && request.resource.data.get('reply', '').size() <= 140
+                && request.resource.data.get('decidedByName', '') is string && request.resource.data.get('decidedByName', '').size() <= 80
+                && (request.resource.data.status != 'declined' || request.resource.data.get('reply', '').size() > 0)));
+        allow delete: if resource.data.status == 'waiting'
+          && hasRole(bandId, ['owner', 'admin', 'member']) && resource.data.to == myMemberId(bandId);
       }
       // ── How to pay me (PAY-HANDLES, Dec 9): Venmo, Cash App, PayPal.me, Zelle and a preferred way. Only the
       //    musician and the band's owners and admins read it; only the musician writes their own. ──

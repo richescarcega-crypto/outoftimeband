@@ -18412,7 +18412,7 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
 <script src="js/flyer-template-adapter.js"></script>
 <script src="js/flyer-layer-helpers.js"></script>
 <script src="js/calendar-date-helpers.js"></script><script src="js/oot-event-types.js"></script><script src="js/oot-cal-month.js"></script>
-<script src="js/oot-money.js"></script><script src="js/oot-pay-ledger.js"></script><script src="js/oot-pay.js"></script>
+<script src="js/oot-money.js"></script><script src="js/oot-pay-ledger.js"></script><script src="js/oot-pay.js"></script><script src="js/oot-pay-edit.js"></script>
 <script src="js/oot-band-setup.js"></script>
 <script src="js/oot-media.js"></script>
 <script src="js/oot-band-flyer.js"></script>
@@ -31476,7 +31476,7 @@ function _ootRenderNoticeBadges(){
     if(!card){ card = document.createElement('button'); card.type = 'button'; card.id = 'oot-home-notices'; row.parentNode.insertBefore(card, row); }
     var n0 = open[0];
     // PAY-NOTICE-DIRECT: a paid-back request to decide opens on Pay with its sheet up; other notices open the list.
-    card.onclick = n0.decide && n0.payRequest ? function(){ window.OOT_PAY_UI.openRequest(n0.payRequest); } : _ootOpenNoticeSheet;
+    card.onclick = n0.open ? n0.open : (n0.decide && n0.payRequest ? function(){ window.OOT_PAY_UI.openRequest(n0.payRequest); } : _ootOpenNoticeSheet);   // n0.open: a payout edit or report (js/oot-pay-edit.js)
     var t0 = OOT_EVENT_CANCEL.noticeText(n0, { bandName: n0.bandName, otherBand: String(n0.bandId) !== String(_ootBandIdNow()), date: _ootNoticeDate(n0.gigDate) });
     card.innerHTML = '<b>NEEDS MY ATTENTION · ' + open.length + '</b><span>' + _ootE(t0.head) + '</span><span class="hn-sub">' + _ootE(t0.sub) + '</span>';
   } else if(card) card.remove();
@@ -48797,10 +48797,13 @@ function _ootPayBreakdown(row, roster){
     '<div class="onb-muted" style="margin:4px 0 8px">' + _r366Esc(_ootPayDateLabel(g.date || '')) + ' · Gross ' + M.format(M.toCents(g.gross)) + ' − expenses ' + M.format(M.toCents(g.exp)) + ' = <b>' + M.format(row.netCents) + '</b></div>' +
     '<div class="ps-basis" data-basis="' + row.basis + '">' + basis + '</div><div class="ps-rows">' + lines + '</div>' +
     // PAY-FIX: logged it wrong? Owners and admins remove it (the rules let only them) and log it again.
+    // PAY-EDIT-HISTORY: an older payout is edited too; saving keeps its split as logged (js/oot-pay-edit.js).
+    (_ootIsBandMode() && _ootIsBandAdmin() && window.OOT_PAY_EDIT ? '<button type="button" class="onb-secondary ps-edit" style="margin-top:12px;width:100%">Edit payout</button>' : '') +
     (_ootIsBandMode() && _ootIsBandAdmin() ? '<button type="button" class="ps-remove" style="margin-top:12px;width:100%;min-height:40px;border-radius:10px;border:1px solid rgba(255,107,107,.5);background:transparent;color:#ff8a8a;font-weight:700;">Remove this payout…</button>' : '') +
     '</div>';
   ov.style.display = 'flex';
   ov.querySelector('.ps-close').onclick = function(){ ov.remove(); };
+  var ed = ov.querySelector('.ps-edit'); if(ed) ed.onclick = function(){ window.OOT_PAY_EDIT.editPayout(g.id); };
   var rm = ov.querySelector('.ps-remove');
   if(rm) rm.onclick = function(){
     appConfirm({ title: 'Remove this payout?', message: (g.venue || 'This payout') + ' · ' + _ootPayDateLabel(g.date) + ' · ' + M.format(row.netCents) + ' net. It comes off the band total and everyone\'s cut. To correct it, log it again.', okLabel: 'Remove' }).then(function(ok){
