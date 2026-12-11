@@ -12,7 +12,7 @@ changed here.
 top left, round quiet × top right, the title row fixed while the body scrolls; × or a backdrop tap closes it.
 Read-only section titles gold, Exo 2 12.5 px 700 capitals .04em; form labels gold in sentence case; values white;
 help lines `#c3d3ec` (the light tokens in light mode). Pages: one heading pattern (a gold section title above its
-card), Option E cards, about 24 px between sections, one gold primary per screen, secondary buttons outlined, no
+card; the one exception is the gold line-word-line divider on Chat and Mates, kept by the bandleader on Dec 11), Option E cards, about 24 px between sections, one gold primary per screen, secondary buttons outlined, no
 r968 decorations (✦ rules, spaced-out capitals, glossy gradients).
 
 **How it was checked.** The local emulator app with the fictional practice band (Pat Rivera starts *Harbor Street
@@ -25,7 +25,7 @@ below: `cal-key-dark.png`, `home-help-tutorials-light.png`…). The test MC1 (`w
 now walks the ⋮ menus and main forms and asserts the standard in both themes.
 
 **Result.** 63 items checked (126 with both themes). 33 were off the standard; 31 are fixed, 2 are kept on purpose
-(see the end). 30 already met it (most ⋮ menus and module sheets were moved in COLOUR-E and the Dec 10 sheet work).
+(see the end). On Dec 11 the bandleader kept the Chat and Mates gold dividers (items 50 and 55; see the end). 30 already met it (most ⋮ menus and module sheets were moved in COLOUR-E and the Dec 10 sheet work).
 
 ## Inventory
 
@@ -80,12 +80,12 @@ now walks the ⋮ menus and main forms and asserts the standard in both themes.
 | 47 | Setlists | ⋮ → Share All Setlists | Light: "Share just one setlist instead…" `#8fc2ff` (1.7:1); send buttons grey | Quiet link colour; outlined buttons | Fixed (light) |
 | 48 | Setlists | Tap a setlist | – (setlist colours are the band's own) | – | Kept |
 | 49 | Setlists | Setlist actions ⋮ | – | – | OK |
-| 50 | Chat | Chat tab | Header ✦ rule and spaced sub-title; a 150 px gap above Band Chat; "MEMBERS" a gold line-word-line divider | As 20; the list starts under the header; Members a section title above the cards | Fixed |
+| 50 | Chat | Chat tab | Header ✦ rule and spaced sub-title; a 150 px gap above Band Chat; "MEMBERS" a gold line-word-line divider | As 20; the list starts under the header. The Members divider stays the gold line, word, line (divider B, the bandleader's Dec 8 pick; on Dec 11 he kept it over a plain section title): gold #f5c518 lines and word in dark, #d4a017 lines and deep-gold #7a5800 word in light, Russo One capitals (`chat-divider-*.png`) | Fixed; divider kept Dec 11 |
 | 51 | Chat | ⋮ | – | – | OK |
 | 52 | Chat | ⋮ → Search chats | – | – | OK |
 | 53 | Chat | ⋮ → Shared items | Light: meta line `#9fb3cc` (1.9:1); Open setlist / Open link green outlines (1.7:1) | Meta muted; buttons outlined secondary | Fixed (light) |
 | 54 | Chat | Band Chat (the thread page) | Older navy page with r712 gradients and gold glow lines in the header and composer; your bubbles `#2f6dff`, white text 4.4:1; Open setlist pink on the bubble (3.6:1) | The Chat tab's Stage Blue page with one hairline under the header and above the composer, the chat name gold, Chats outlined; bubbles a step deeper (`#2459d6`, 6:1); Open setlist / Update gig outlined white | Fixed |
-| 55 | Mates | Mates tab | Header ✦ rule and spaced sub-title; "CONTACTS" line-word-line divider; "Contact list" 2 px spaced | As 20; Contacts a section title; Contact list .02em | Fixed |
+| 55 | Mates | Mates tab | Header ✦ rule and spaced sub-title; "CONTACTS" line-word-line divider; "Contact list" 2 px spaced | As 20; the Contacts divider stays the gold line, word, line, the same as Chat's (kept Dec 11); Contact list .02em (`mates-divider-*.png`) | Fixed; divider kept Dec 11 |
 | 56 | Mates | ⋮ | – | – | OK |
 | 57 | Mates | ⋮ → Invite a musician | Navy card, title an 11 px light-blue caption, light-blue labels | Sheet surface, gold title row, gold labels, Invitations a section title | Fixed |
 | 58 | Mates | ⋮ → Share Contacts (Export contacts) | 13 px title with 2 px spacing; "Save to this device" a 9 px light-blue label | Sheet title; section title; the option a card | Fixed |
@@ -100,6 +100,14 @@ Not walked by tapping: **Send feedback** only exists for a band in the beta (`_o
 card as item 16 and get the same rules.
 
 ## Kept on purpose
+
+- **The gold "line, word, line" divider on Chat (Members) and Mates (Contacts)** (divider B). The bandleader picked it
+  on Dec 8 and, after seeing it turned into a plain section title on staging, kept it on Dec 11 ("like the yellow
+  divider in the original… make sure we use the yellow line on that tab as well"). Section 8 of
+  `css/oot-menu-consistency.css` draws it: two 5 px gold lines fading outward (`#f5c518`; `#d4a017` in light) with the
+  word between them in the section-title token (`--sh-label`: `#f5c518` dark, 8.0:1 on the page; `#7a5800` light,
+  5.9:1), Russo One 15 px capitals 2.5 px apart, as on Dec 8. Screen readers hear it as a heading. MC1 asserts it in
+  both themes. Pictures: `samples/menu-consistency/chat-divider-*.png`, `mates-divider-*.png`.
 
 - **Calendar day drawer and Rehearsal proposals stay inline panels with the sheet look**, not moved into
   `.oot-action-sheet`: both are positioned by many older layout rules and tests read them in place; they now have the

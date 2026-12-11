@@ -91,7 +91,7 @@
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) :is(
   #oot-help .hlp-section-title, #oot-whatsnew .wn-date, #oot-invite .inv-card > .onb-brand:not(:first-child),
   #share-chooser-overlay > div > div:not(:first-child):not([style*="display: flex"]):not([style*="display:flex"]):not(:has(*)), #oot-ann .ann-section-title,
-  #version-modal-body > div:not([id]), .oot-gold-word, #oot-onboard .onb-brand){
+  #version-modal-body > div:not([id]), #oot-onboard .onb-brand){
   color: var(--sh-label) !important; -webkit-text-fill-color: var(--sh-label) !important; background: none !important; text-shadow: none !important;
   font-family: 'Exo 2', sans-serif !important; font-size: 12.5px !important; font-weight: 700 !important; font-style: normal !important;
   text-transform: uppercase !important; letter-spacing: .04em !important; line-height: 1.3 !important; opacity: 1 !important; text-align: left !important;
@@ -198,13 +198,29 @@
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #cal-key-sheet .cal-legend-item:last-child{ border-bottom: 0 !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #cal-key-sheet .cal-legend-item > :is(svg, img, span:first-child){ flex: 0 0 auto !important; }
 
-/* ── 8. Pages: one heading pattern, no r968 ornaments ────────────────────────────────────────────────────────── */
-/* The gold "line, word, line" dividers (Chat → Members, Mates → Contacts) become the section title above the cards. */
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) body.oot-band-mode .oot-gold-word{ display: block !important; margin: 24px 4px 8px !important; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) .oot-gold-word > i{ display: none !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) .oot-gold-word > b{
-  display: inline !important; padding: 0 !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important;
-  color: inherit !important; -webkit-text-fill-color: inherit !important; font: inherit !important; letter-spacing: inherit !important; text-transform: inherit !important; text-shadow: none !important;
+/* ── 8. Pages: one heading pattern, no r968 ornaments (except the gold divider Rich kept) ────────────────────── */
+/* The gold "line, word, line" divider (divider B; Rich picked it Dec 8 and kept it Dec 11) on Chat (Members, between
+   Band Chat and the bandmates) and Mates (Contacts, between the bandmates and the Contact list): two gold lines that
+   fade outward, the word between them in the Dec 8 type (Russo One 15 px, capitals 2.5 px apart). The word takes the
+   section-title token (gold #f5c518 in dark, deep gold #7a5800 in light, where gold text on white fails); the lines
+   stay gold (decoration, aria-hidden), a deeper #d4a017 in light. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) body.oot-band-mode .oot-gold-word{
+  display: flex !important; align-items: center !important; gap: 12px !important; margin: 18px 8px !important; padding: 0 !important;
+  border: 0 !important; border-radius: 0 !important; background: none !important; background-image: none !important; box-shadow: none !important;
+}
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) body.oot-band-mode .oot-gold-word > i{
+  display: block !important; flex: 1 1 0 !important; min-width: 16px !important; height: 5px !important; border-radius: 9px !important;
+  background: linear-gradient(90deg, transparent, #f5c518) !important; box-shadow: 0 0 8px rgba(245,197,24,.35) !important;
+}
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) body.oot-band-mode .oot-gold-word > i:last-child{ background: linear-gradient(90deg, #f5c518, transparent) !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) body.light.oot-band-mode .oot-gold-word > i{ background: linear-gradient(90deg, transparent, #d4a017) !important; box-shadow: none !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) body.light.oot-band-mode .oot-gold-word > i:last-child{ background: linear-gradient(90deg, #d4a017, transparent) !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) body.oot-band-mode .oot-gold-word > b{
+  display: inline !important; flex: 0 0 auto !important; padding: 0 !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important;
+  background: none !important; background-image: none !important; box-shadow: none !important; text-shadow: none !important;
+  color: var(--sh-label) !important; -webkit-text-fill-color: var(--sh-label) !important;
+  font-family: 'Russo One', sans-serif !important; font-weight: 400 !important; font-style: normal !important; font-size: 15px !important; line-height: 1.2 !important;
+  letter-spacing: 2.5px !important; text-transform: uppercase !important; white-space: nowrap !important;
 }
 /* Tab headers: the sub-title is a section title (it was 2.8 px spaced capitals), and the ✦ rule under it goes. */
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) :is(.oot-hero-sub, #songs-hero-sub){ font-family: 'Exo 2', sans-serif !important; font-size: 12.5px !important; font-weight: 700 !important; letter-spacing: .04em !important; }

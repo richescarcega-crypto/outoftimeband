@@ -6,7 +6,9 @@
 //     the few pages that keep their own container) with the same surface (--sh-bg);
 //   - every one has its gold title (--sh-title) top left and a round × top right, × closes it;
 //   - form labels are gold (--sh-label) in sentence case; no text is spaced-out capitals; at most one gold button;
-//     no ✦ / ✨ decorations.
+//     no ✦ / ✨ decorations;
+//   - Chat and Mates keep the gold "line, word, line" divider (Members, Contacts) Rich picked on Dec 8 and kept on
+//     Dec 11: two gold lines with the word between them in gold (deep gold in light), Russo One capitals, AA on the page.
 // The Pay tab has its own tests (payshares, pay-contacts) and is not walked here.
 //
 // The whole task, from nothing: Pat signs up and starts a band (no seeded users, roles or records), fills the practice
@@ -35,7 +37,7 @@ let testEnv, server, browser;
 const J = journeys(() => server);
 const GALAXY = { viewport: { width: 412, height: 915 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true };
 const BAND = 'Harbor Street Practice';
-const SHOTS = process.env.OOT_MENU_CONSISTENCY_SHOTS || '';
+const SHOTS = process.env.OOT_MENU_CONSISTENCY_SHOTS || '';   // chat-divider-* and mates-divider-* go here too
 
 before(async () => {
   if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
@@ -80,6 +82,25 @@ function inspect(page, s) {
   }, s);
 }
 
+/** Reads the gold divider the way a person sees it (SHORTCUT: computed styles and boxes via page.evaluate). */
+function divider(page, sel) {
+  return page.evaluate((sel) => {
+    const el = document.querySelector(sel), b = el.querySelector(':scope > b'), c = getComputedStyle(el), bc = getComputedStyle(b), br = b.getBoundingClientRect();
+    const tok = (n) => { const d = document.createElement('i'); d.style.setProperty('color', 'var(' + n + ')', 'important'); el.parentNode.appendChild(d); const v = getComputedStyle(d).color; d.remove(); return v; };
+    const rgb = (s) => s.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number);
+    const lum = ([r, g, bl]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(bl); };
+    let bgEl = el, bg = 'rgba(0, 0, 0, 0)';
+    while (bgEl) { const v = getComputedStyle(bgEl).backgroundColor; if (v && !/rgba\(.*, 0\)$/.test(v) && v !== 'transparent') { bg = v; break; } bgEl = bgEl.parentElement; }
+    const L1 = lum(rgb(bc.color)), L2 = lum(rgb(bg));
+    return {
+      display: c.display, word: b.textContent.trim(), color: bc.color, shLabel: tok('--sh-label'), font: bc.fontFamily.split(',')[0].replace(/["']/g, '').trim(),
+      transform: bc.textTransform, bgWord: bc.backgroundColor, contrast: +((Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05)).toFixed(2),
+      wordLeft: br.left, wordRight: br.right, wordMid: br.top + br.height / 2,
+      lines: [...el.querySelectorAll(':scope > i')].map((i) => { const r = i.getBoundingClientRect(); return { w: r.width, h: r.height, left: r.left, right: r.right, mid: r.top + r.height / 2, bg: getComputedStyle(i).backgroundImage }; }),
+    };
+  }, sel);
+}
+
 function check(r, name, mode, opts = {}) {
   const at = name + ' (' + mode + ')';
   assert.ok(!r.missing, at + ': the sheet opens (' + r.missing + ')');
@@ -101,7 +122,7 @@ function check(r, name, mode, opts = {}) {
   assert.deepEqual(r.stars, [], at + ': no sparkle decorations');
 }
 
-test('MC1: every ⋮ menu and main form on Home, Calendar, Songs, Setlists, Chat and Mates is the standard sheet, dark and light', { timeout: 900000 }, async () => {
+test('MC1: every ⋮ menu and main form on Home, Calendar, Songs, Setlists, Chat and Mates is the standard sheet, and Chat and Mates keep the gold line-word-line divider, dark and light', { timeout: 900000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const pat = await J.phone('MC1-pat', [], null, GALAXY);
   const page = pat.page;
@@ -174,6 +195,37 @@ test('MC1: every ⋮ menu and main form on Home, Calendar, Songs, Setlists, Chat
       await sheet.locator(sel.close).first().click();
       await page.waitForFunction((s) => ![...document.querySelectorAll(s)].some((e) => e.getBoundingClientRect().height > 2 && getComputedStyle(e).display !== 'none' && e.isConnected && !e.closest('[style*="display: none"]')), sel.sheet, { timeout: 5000 })
         .catch(async () => { if (await page.locator(sel.sheet).first().isVisible()) throw new Error(name + ' (' + mode + '): × did not close it'); });
+    }
+    // The one heading that is not a section title: the gold "line, word, line" divider (divider B) Rich picked on Dec 8
+    // and kept on Dec 11, on Chat (Members, after Band Chat) and Mates (Contacts, before the Contact list).
+    for (const [tab, ready, sel, word, shotName] of [
+      ['chat', '#chat-threads .chat-thread-row', '#chat-threads > .oot-gold-word', 'Members', 'chat-divider'],
+      ['band', '#ml', '#mates-contacts-heading.oot-gold-word', 'Contacts', 'mates-divider'],
+    ]) {
+      await page.reload(); await J.homeShows(page, BAND);
+      await J.openTab(page, tab, ready);
+      const dv = page.locator(sel);
+      await dv.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(300);
+      const d = await divider(page, sel);
+      const at = word + ' divider (' + mode + ')';
+      assert.equal(await page.getByRole('heading', { name: word, exact: true }).count(), 1, at + ': still a heading for screen readers');
+      assert.equal(d.word, word, at + ': the word');
+      assert.equal(d.display, 'flex', at + ': line, word, line in a row');
+      assert.equal(d.lines.length, 2, at + ': two lines');
+      for (const l of d.lines) {
+        assert.ok(l.w >= 40 && l.h >= 4 && l.h <= 6, at + ': each line is a visible gold bar: ' + JSON.stringify(l));
+        assert.match(l.bg, mode === 'light' ? /rgb\(212, 160, 23\)/ : /rgb\(245, 197, 24\)/, at + ': the line is gold');
+        assert.ok(Math.abs(l.mid - d.wordMid) <= 3, at + ': the lines sit level with the word');
+      }
+      assert.ok(d.lines[0].right <= d.wordLeft && d.lines[1].left >= d.wordRight, at + ': a line each side of the word');
+      assert.equal(d.color, d.shLabel, at + ': the word takes the section-title gold (--sh-label)');
+      assert.equal(d.color, mode === 'light' ? 'rgb(122, 88, 0)' : 'rgb(245, 197, 24)', at + ': #f5c518 dark, #7a5800 light');
+      assert.ok(d.contrast >= 4.5, at + ': the word reads at AA on the page: ' + d.contrast);
+      assert.equal(d.font, 'Russo One', at + ': the Dec 8 type');
+      assert.equal(d.transform, 'uppercase', at + ': capitals, as approved on Dec 8');
+      assert.equal(d.bgWord, 'rgba(0, 0, 0, 0)', at + ': no card behind the word');
+      if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, shotName + '-' + mode + '.png') }); }
     }
   }
   // A tap on the backdrop closes the ⋮ sheets too (the Calendar key, which was a dropdown).

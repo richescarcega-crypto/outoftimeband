@@ -34,7 +34,7 @@
   .oot-hero-tab, #songs-hero, #song-search-wrap, #sc-songs #library-list .song-lib-card, #sc-songs #library-list .song-set-row,
   #sc-cal #calendar-hero-date-row, #cal-agenda .ag-day, #cal-drawer .cal-event-detail-card,
   #sll .slc, #sc-sets .setlist-expanded-song, #chat-threads .chat-thread-row, #sc-band #ml > .mc, #contacts-pill, #oot-mates-invite,
-  #sc-pay .fc, #pay-balances .pb-card, #sc-home .hero.home-hero-with-controls, #pay-actions .pay-more, #pay-split .psx-card, #sc-home #oot-twin .oot-pill, .oot-gold-word > b,
+  #sc-pay .fc, #pay-balances .pb-card, #sc-home .hero.home-hero-with-controls, #pay-actions .pay-more, #pay-split .psx-card, #sc-home #oot-twin .oot-pill,
   .card, .er, .sr, .fb){
   background: var(--sh-card) !important; background-image: none !important;
   border-color: var(--sh-card-edge) !important; box-shadow: none !important; text-shadow: none !important;
