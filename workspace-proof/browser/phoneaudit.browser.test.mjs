@@ -118,6 +118,9 @@ test('PA1 phone audit: a member on iPhone, small iPhone and Galaxy screens, dark
 
     const snap = async (name) => {
       await sp.waitForTimeout(700);
+      // A passing toast (navy, drawn over everything for a few seconds) would be read as the background of the
+      // labels it covers — on CI it crossed "Privacy & Data" in the Home ⋮ menu. Wait for it to go on its own.
+      await sp.waitForFunction(() => { const t = document.getElementById('app-toast'); if (!t) return true; const c = getComputedStyle(t); return c.display === 'none' || +c.opacity === 0; }, null, { timeout: 10000 }).catch(() => {});
       const m = await measure(sp);
       const file = `${device}-${mode}-${name}.png`;
       fs.writeFileSync(path.join(OUT, file), m.shotA);
