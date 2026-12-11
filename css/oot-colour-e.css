@@ -130,7 +130,7 @@
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10) :is(
   .r366-gig-field > .r366-gig-label, .r366-gig-notes-card > .r366-gig-label, .r366-gig-kicker, .r366-gig-label:not(.r366-gig-edit-field > *),
   #oot-show .sv-grid span, #oot-show .sv-sec > span, .sd-fact > span, .gd-q-txt small,
-  #home-action-sheet .hm-group, .oot-action-sheet .hm-group, #pay-balances .pb-title, #sc-pay .sh.pay-log-head > span, .sh, .oot-pay-sheet th){
+  #home-action-sheet .hm-group, .oot-action-sheet .hm-group, #pay-balances .pb-title, #sc-pay .sh.pay-log-head > span, #sc-pay .sh.pay-sec-head > span, .sh, .oot-pay-sheet th){
   color: var(--sh-label) !important; -webkit-text-fill-color: var(--sh-label) !important;
   font-family: 'Exo 2', sans-serif !important; font-size: 12.5px !important; font-weight: 700 !important;
   text-transform: uppercase !important; letter-spacing: .04em !important; text-shadow: none !important; opacity: 1 !important;
@@ -157,3 +157,20 @@
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) body.light #sc-home#sc-home .hero.home-hero-with-controls{ background: #244a85 !important; border: 1px solid var(--sh-card-edge) !important; }
 /* The month's name is a title: gold lettering in dark; in light, plain deep gold (gold text on white fails). */
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) body.light #sc-cal #mlbl{ background: none !important; color: var(--sh-label) !important; -webkit-text-fill-color: var(--sh-label) !important; text-shadow: none !important; filter: none !important; }
+
+/* ── Pay (PAY-CONSISTENCY, Dec 11): the Pay log's rows and the cards above them (Who’s owed, requests, your balance)
+   are one card, the same as a Songs or Setlists row: the lifted card colour, its edge, 13 px corners. The payout's
+   name and amount are values; its date and "You:" line are muted (the old gold amount and light-blue line were
+   1.6:1 and 3:1 on a white card). ───────────────────────────────────────────────────────────────────────────── */
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #sc-pay :is(#pl .pay-log-row, #pay-balances .pb-card){
+  background: var(--sh-card) !important; background-image: none !important;
+  border: 1px solid var(--sh-card-edge) !important; border-radius: 13px !important; box-shadow: none !important;
+}
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #sc-pay #pl .pay-log-row{ padding: 12px 14px !important; margin: 0 0 8px !important; min-height: 64px; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #sc-pay #pay-balances .pb-card{ padding: 4px 14px !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #sc-pay #pl .pay-log-row > div:nth-child(2) > div:first-child{ color: var(--sh-value) !important; -webkit-text-fill-color: var(--sh-value) !important; font-size: 15px !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #sc-pay #pl .pay-log-row > div:nth-child(2) > div:nth-child(2){ color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; font-size: 13px !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #sc-pay #pl .pay-log-row [data-pay-net]{ color: var(--sh-value) !important; -webkit-text-fill-color: var(--sh-value) !important; font-family: 'Exo 2', sans-serif !important; font-weight: 700 !important; font-size: 16px !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #sc-pay #pl .pay-log-row [data-pay-net] + div{ color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; font-size: 13px !important; margin-top: 2px; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #sc-pay #pl .pay-log-row .pay-log-icon{ background: var(--sh-quiet-bg) !important; border: 0 !important; box-shadow: none !important; color: var(--sh-icon) !important; -webkit-text-fill-color: var(--sh-icon) !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #sc-pay #pay-balances .pb-row .pb-chev{ color: var(--sh-icon) !important; }
