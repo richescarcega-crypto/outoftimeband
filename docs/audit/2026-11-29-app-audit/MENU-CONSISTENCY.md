@@ -20,7 +20,8 @@ Practice*, fills the practice band from Home ⋮, adds a gig from the Calendar),
 Each of the 63 items below was opened by tapping, as a person would, and measured in the page: the container, its
 surface colour, the title's colour, size and place, the ×, every text's colour and contrast against what is behind
 it, capitals and letter-spacing, sparkles, gradients and gold buttons. Before/after pictures:
-[samples/menu-consistency/](samples/menu-consistency/). The test MC1 (`workspace-proof/browser/menuconsistency.browser.test.mjs`)
+[samples/menu-consistency/](samples/menu-consistency/) (one file per fixed item and theme, before on the left, after on the right, named as
+below: `cal-key-dark.png`, `home-help-tutorials-light.png`…). The test MC1 (`workspace-proof/browser/menuconsistency.browser.test.mjs`)
 now walks the ⋮ menus and main forms and asserts the standard in both themes.
 
 **Result.** 63 items checked (126 with both themes). 33 were off the standard; 31 are fixed, 2 are kept on purpose
@@ -83,7 +84,7 @@ now walks the ⋮ menus and main forms and asserts the standard in both themes.
 | 51 | Chat | ⋮ | – | – | OK |
 | 52 | Chat | ⋮ → Search chats | – | – | OK |
 | 53 | Chat | ⋮ → Shared items | Light: meta line `#9fb3cc` (1.9:1); Open setlist / Open link green outlines (1.7:1) | Meta muted; buttons outlined secondary | Fixed (light) |
-| 54 | Chat | Band Chat (the thread page) | Your bubbles `#2f6dff`, white text 4.4:1 | A step deeper (`#2459d6`), 6:1 | Fixed |
+| 54 | Chat | Band Chat (the thread page) | Older navy page with r712 gradients and gold glow lines in the header and composer; your bubbles `#2f6dff`, white text 4.4:1; Open setlist pink on the bubble (3.6:1) | The Chat tab's Stage Blue page with one hairline under the header and above the composer, the chat name gold, Chats outlined; bubbles a step deeper (`#2459d6`, 6:1); Open setlist / Update gig outlined white | Fixed |
 | 55 | Mates | Mates tab | Header ✦ rule and spaced sub-title; "CONTACTS" line-word-line divider; "Contact list" 2 px spaced | As 20; Contacts a section title; Contact list .02em | Fixed |
 | 56 | Mates | ⋮ | – | – | OK |
 | 57 | Mates | ⋮ → Invite a musician | Navy card, title an 11 px light-blue caption, light-blue labels | Sheet surface, gold title row, gold labels, Invitations a section title | Fixed |

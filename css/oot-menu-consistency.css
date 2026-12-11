@@ -261,3 +261,24 @@
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #delete-songs-modal #delete-songs-list{ background: var(--sh-card) !important; background-image: none !important; border: 1px solid var(--sh-card-edge) !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #delete-songs-modal #delete-songs-list > *{ background: none !important; background-image: none !important; color: var(--sh-value) !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #delete-songs-modal #delete-songs-list > * :is(span, div):not(:first-child){ color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; }
+
+/* 10. The band-chat thread page: the same Stage Blue page as the Chat tab (it kept r712's navy gradients and gold
+   glow lines). Header and composer sit on the page colour with one hairline; the name is the sheet title colour. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #chat-thread-screen,
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #chat-thread-screen #cmsgs{ background: var(--sh-bg) !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #chat-thread-screen .chat-thread-header,
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #chat-thread-screen .chat-input-bar{ background: var(--sh-bg) !important; box-shadow: none !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #chat-thread-screen .chat-thread-header{ border-bottom: 1px solid var(--sh-line) !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #chat-thread-screen .chat-input-bar{ border-top: 1px solid var(--sh-line) !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #chat-thread-screen .chat-thread-header::after{ display: none !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #chat-thread-screen #thread-name{ color: var(--sh-title) !important; text-shadow: none !important; letter-spacing: .02em !important;
+  background: none !important; -webkit-text-fill-color: currentColor !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #chat-thread-screen #thread-sub{ color: var(--sh-muted) !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #chat-thread-screen .chat-back-btn{ background: transparent !important; color: var(--sh-secondary-ink) !important;
+  border: 1px solid var(--sh-secondary-line) !important; box-shadow: none !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #chat-thread-screen #thread-av{ box-shadow: none !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #chat-thread-screen #cin{ background: var(--sh-input-bg) !important; color: var(--sh-value) !important;
+  border: 1px solid var(--sh-input-line) !important; box-shadow: none !important; }
+/* Open setlist / Update gig / Open gig under a message: an outlined button in the bubble's own text colour
+   (pink #ffb3c0 on the blue bubble was 3.6:1). Message text is white in every bubble, so the button is too. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #cmsgs .gc-chat-update{ background: transparent !important; color: #fff !important; border: 1px solid rgba(255,255,255,.75) !important; }
