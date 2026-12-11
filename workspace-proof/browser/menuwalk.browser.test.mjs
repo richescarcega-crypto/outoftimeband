@@ -46,7 +46,7 @@ const hideToast = (page) => page.evaluate(() => { for (const id of ['app-toast',
 const shot = async (page, name) => { await hideToast(page); await page.waitForTimeout(300); await page.screenshot({ path: path.join(OUT, name + '.png') }); };
 const tabOn = (page) => page.evaluate(() => ((document.querySelector('.sc.on') || {}).id || '').replace(/^sc-/, ''));
 const sheetLabels = (page) => page.$$eval('.songs-sheet-btn-label', (els) => els.filter((e) => e.offsetParent).map((e) => e.textContent.trim()));
-const popLabels = (page) => page.$$eval('.cal-ev-menu .cal-ev-item', (els) => els.map((e) => e.innerText.split('\n')[0].trim()));
+const popLabels = (page) => page.$$eval('.cal-ev-menu .cal-ev-item', (els) => els.map((e) => e.querySelector('.songs-sheet-btn-label').textContent.trim()));   // the standard ⋮ sheet (POP-MENUS-NAVY): labels without the icon
 const closeSheet = async (page) => { await page.goBack({ waitUntil: 'commit' }).catch(() => {}); await page.waitForTimeout(500); };
 const libTitles = (page) => page.$$eval('#library-list .song-lib-card', (rs) => rs.map((r) => r.innerText.replace(/\s+/g, ' ').trim()));
 async function addSong(page, title) {
@@ -203,8 +203,8 @@ test('MW1 Songs, Setlists, Mates and Chat menus as leader and musician: each Add
   assert.ok(!menus.matesMusician.some((l) => /^(Roles|Band photo|Band logo|Add member|Invite a musician)$/.test(l)), 'a musician\'s Mates ⋮: ' + menus.matesMusician.join(', '));
   await dp.locator('#ml [data-mid]', { hasText: 'Dana' }).first().locator('.oot-pop-kebab').tap();
   menus.ownCardMusician = await popLabels(dp);
-  assert.deepEqual(menus.ownCardMusician, ['✎ Edit name & instrument', '☺ Change my profile photo', '📞 My phone & email']);
-  await dp.locator('#ml [data-mid]', { hasText: 'Dana' }).first().locator('.oot-pop-kebab').tap();
+  assert.deepEqual(menus.ownCardMusician, ['Edit name & instrument', 'Change my profile photo', 'My phone & email']);
+  await dp.click('.cal-ev-menu .songs-sheet-x');
   assert.equal(await dp.locator('#ml [data-mid]', { hasText: 'Rich' }).first().locator('.oot-pop-kebab').count(), 0);
   if (!(await dp.locator('#contacts-add-btn button').isVisible())) await dp.click('#contacts-pill');
   await dp.waitForFunction(() => /Pat Promoter/.test(document.getElementById('contacts-list').innerText), null, { timeout: 10000 });
@@ -212,8 +212,8 @@ test('MW1 Songs, Setlists, Mates and Chat menus as leader and musician: each Add
   await crow.locator('[data-cid2]').click();
   await crow.locator('.oot-pop-kebab').tap();
   menus.contactMusician = await popLabels(dp);
-  assert.deepEqual(menus.contactMusician, ['✎ Edit contact'], 'a musician edits contacts but doesn\'t delete them (rules)');
-  await crow.locator('.oot-pop-kebab').tap();
+  assert.deepEqual(menus.contactMusician, ['Edit contact'], 'a musician edits contacts but doesn\'t delete them (rules)');
+  await dp.click('.cal-ev-menu .songs-sheet-x');
   await shot(dp, 'mw1-c-mates-musician');
 
   // ── Chat: own message → Delete for everyone; someone else's → Hide only ──

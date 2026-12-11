@@ -1,9 +1,10 @@
 // Sheets ("sub-menus") SH1–SH2: the one sheet system (css/oot-sheets.css, "A · Stage Blue", picked by the bandleader on
 // Dec 9: "the headings of the fields should be the same color across, the titles should be a certain color").
 // A bandleader starts a band, fills it as a practice band, books a gig with every field, a rehearsal with its notes
-// left empty, and puts a song on the rehearsal, all through the app's screens. Then, in dark and in light, he opens
+// left empty, puts a song on the rehearsal, adds a contact, saves the gig's flyer and proposes a rehearsal, all through the app's screens. Then, in dark and in light, he opens
 // Gig details, Rehearsal Details, the song editor, the gig page from Home, Edit gig, Add event, the gig's ⋮ menu, a
-// Calendar day card's ⋮ (the rehearsal's), the Songs, Setlists and Mates ⋮ menus, Add to rehearsal, Suggest a song, a mate's phone & email, Home ⋮ → My notifications,
+// Calendar day card's ⋮ (the rehearsal's), a bandmate's and a contact's ⋮, the gig page's ⋮, the song editor's ⋮, the
+// flyer's ⋮, the Add setlist chooser, a rehearsal proposal's ⋮ (the old navy pop-ups, POP-MENUS-NAVY), the Songs, Setlists and Mates ⋮ menus, Add to rehearsal, Suggest a song, a mate's phone & email, Home ⋮ → My notifications,
 // Display mode and Arrange tabs, and the confirmation before deleting the gig (never answered: the next sheet reloads
 // the app, so the gig stays). Across all of them:
 //   - every field label is drawn in one colour, every sheet title in one colour (SH1);
@@ -115,6 +116,24 @@ test('SH1 every sheet: one field-label colour, one title colour, and every text 
   await page.click('#oot-song-pick .sp-add');
   await waitForToast(page, (t) => /^Added to /.test(t.text));
   await page.locator('#song-info-modal.on [aria-label="Close song details"]').click();
+  // POP-MENUS-NAVY: a contact (Mates → + Add contact) and the gig's saved flyer, so their ⋮ can be opened.
+  const contacts = async (p) => { await J.openTab(p, 'band', '#band-roster-menu-btn'); if (!(await p.locator('#contacts-add-btn button').isVisible())) await p.click('#contacts-pill'); await p.waitForSelector('#contacts-add-btn button', { state: 'visible' }); };
+  await contacts(page);
+  await page.locator('#contacts-add-btn button').click(); await page.waitForSelector('#contact-modal.on #ct-name');
+  await page.fill('#ct-name', 'Lee Lights'); await page.fill('#ct-role', 'Lighting'); await page.click('#contact-save-btn');
+  await page.locator('#contacts-list [data-contact-id]', { hasText: 'Lee Lights' }).first().waitFor();
+  const flyer = async (p) => {
+    await J.openTab(p, 'cal', '#sc-cal .dc'); await J.toMonth(p, G.months);
+    await p.locator('#sc-cal .dc', { has: p.locator('.dn', { hasText: new RegExp('^' + G.day + '$') }) }).first().click();
+    await p.click('#cal-drawer .r633-flyer-pill'); await p.waitForSelector('#oot-flyer :is(.fly-canvas, .fly-saved-img)');   // the editor first, the saved flyer after
+  };
+  await flyer(page); await page.click('#oot-flyer .fly-save'); await waitForToast(page, (t) => t.text === 'Flyer saved'); await page.click('#oot-flyer .fly-close');
+  // POP-MENUS-NAVY: a rehearsal proposal, through the app (Calendar ⋮ → Rehearsal proposals → + New proposal)
+  { await J.openTab(page, 'cal', '#sc-cal .dc'); await page.click('#cal-viewbar .cal-more'); await page.click('#cal-more-menu [data-k="proposals"]');
+    await page.click('#proposals-list .r828-proposal-add-btn'); await page.waitForSelector('#reh-sheet .reh-field-title');
+    await page.fill('#reh-sheet .reh-field-title', 'Friday run-through');
+    const pd = new Date(); pd.setDate(pd.getDate() + 10); await page.locator('#reh-sheet .reh-date-row').first().locator('.reh-date').fill(pd.getFullYear() + '-' + String(pd.getMonth() + 1).padStart(2, '0') + '-' + String(pd.getDate()).padStart(2, '0'));
+    await page.click('#reh-sheet .reh-save-proposal'); await waitForToast(page, (t) => t.text.includes('Proposal posted')); }
   const dec = await lead.ctx.newPage(); await dec.goto('about:blank');
 
   const SHEETS = [
@@ -147,6 +166,20 @@ test('SH1 every sheet: one field-label colour, one title colour, and every text 
       await p.locator('#cal-drawer .cal-event-detail-card', { hasText: 'Rehearsal' }).first().locator('.cal-ev-kebab').click();
       await p.waitForSelector('.oot-action-backdrop > #cal-ev-sheet.oot-action-sheet .cal-ev-share');
     }],
+    // POP-MENUS-NAVY: the other old navy pop-ups are the same ⋮ sheet.
+    ['mate-menu', '.cal-ev-menu[data-for^="mbr-"]', async (p) => { await J.openTab(p, 'band', '#ml'); await p.locator('#ml [data-mid]', { hasText: 'Sample Jordan' }).first().locator('.oot-pop-kebab').tap(); await p.waitForSelector('.oot-action-backdrop > .oot-action-sheet .mbr-edit'); }],
+    ['contact-menu', '.cal-ev-menu[data-for^="ct-"]', async (p) => {
+      await contacts(p); const r = p.locator('#contacts-list [data-contact-id]', { hasText: 'Lee Lights' }).first();
+      if (!(await r.locator('.oot-pop-kebab').count())) await r.locator('[data-cid2]').click();
+      await r.locator('.oot-pop-kebab').tap(); await p.waitForSelector('.oot-action-backdrop > .oot-action-sheet .oot-contact-edit');
+    }],
+    ['show-menu', '.cal-ev-menu[data-for^="show-"]', async (p) => { await J.openTab(p, 'home', '#oot-twin .oot-pill-gig'); await p.click('#oot-twin .oot-pill-gig'); await p.click('#oot-show .sv-kebab'); await p.waitForSelector('.oot-action-backdrop > .oot-action-sheet .sv-m-edit'); }],
+    ['song-menu', '.cal-ev-menu[data-for="song-editor"]', async (p) => { await openSong(p, 'Valerie'); await p.click('#si-more'); await p.waitForSelector('.oot-action-backdrop > .oot-action-sheet .si-delete-item'); }],
+    ['flyer-menu', '.cal-ev-menu[data-for="saved-flyer"]', async (p) => { await flyer(p); await p.click('#oot-flyer .oot-pop-kebab'); await p.waitForSelector('.oot-action-backdrop > .oot-action-sheet .fly-edit'); }],
+    ['add-setlist-menu', '.cal-ev-menu[data-for="add-setlist"]', async (p) => { await J.openTab(p, 'sets', '#sll'); await p.locator('#sll .oot-needsl .nsl-row', { hasText: 'Harbor Lights' }).locator('.nsl-add').click(); await p.waitForSelector('.oot-action-backdrop > .oot-action-sheet .nsl-new'); }],
+    ['proposal-menu', '.cal-ev-menu[data-for^="reh-"]', async (p) => {
+      await J.openTab(p, 'cal', '#sc-cal .dc'); await p.click('#cal-viewbar .cal-more'); await p.click('#cal-more-menu [data-k="proposals"]');
+      await p.locator('#proposals-list .reh-card .reh-more').first().click(); await p.waitForSelector('.oot-action-backdrop > .reh-more-menu [data-reh-action="edit"]'); }],
     ['songs-menu', '#songs-action-sheet', async (p) => { await J.openTab(p, 'songs', '#songs-menu-btn'); await p.click('#songs-menu-btn'); await p.waitForSelector('#songs-action-sheet .songs-sheet-btn'); }],
     ['add-to-rehearsal', '#oot-song-pick', async (p) => { await openSong(p, 'Valerie'); await p.click('#song-info-modal .sd-add-reh'); await p.waitForSelector('#oot-song-pick .sp-add'); }],
     ['suggest-song', '#oot-sugg', async (p) => { await J.openTab(p, 'songs', '#songs-menu-btn'); await p.click('#songs-menu-btn'); await p.locator('.songs-sheet-btn', { hasText: 'Suggest a song' }).first().click(); await p.waitForSelector('#oot-sugg .sg-card[data-view="form"]'); }],

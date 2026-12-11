@@ -94,7 +94,7 @@ test('GF1 Saturday → Sunday: book, setlist, flyer; the venue moves the show an
   await page.click('#oot-twin .oot-pill-gig');
   await page.click('#oot-show .sv-kebab');
   await page.waitForSelector('.cal-ev-menu .sv-m-edit');
-  await page.click('#oot-show .sv-kebab');
+  await page.click('.cal-ev-menu .songs-sheet-x');   // the ⋮ sheet's × (POP-MENUS-NAVY)
   await page.click('#oot-show .sv-close');
   await openDay(page, sat);
   await editFromCard(page);

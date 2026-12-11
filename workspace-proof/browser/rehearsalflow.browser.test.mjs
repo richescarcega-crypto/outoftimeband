@@ -249,7 +249,7 @@ test('RF1 rehearsal coordination: propose two dates → yes / can\'t any / no an
   // 5. Rich edits one date (⋮ → Edit proposal): the second date moves a day later; votes on the first are kept.
   await page.click('#reh-sheet .reh-more');
   await shot(page, 'rf1-k-proposal-menu');
-  await page.click('#reh-sheet .reh-more-menu [data-reh-action="edit"]');
+  await page.click('body > .oot-action-backdrop .reh-more-menu [data-reh-action="edit"]');
   await page.waitForSelector('#reh-sheet .reh-save-proposal');
   await page.locator('#reh-sheet .reh-date-row').nth(1).locator('.reh-date').fill(ymd(B2));
   // Rich answers the date he just changed, in the same edit (Yes / Maybe / Can't / Answer later; later by default).
@@ -375,7 +375,7 @@ test('RF1 rehearsal coordination: propose two dates → yes / can\'t any / no an
   assert.equal(await page.locator('#reh-sheet').count(), 0, 'Back: status closed');
   await openStatus(page);
   await page.click('#reh-sheet .reh-more');
-  await page.click('#reh-sheet .reh-more-menu [data-reh-action="cancel"]');
+  await page.click('body > .oot-action-backdrop .reh-more-menu [data-reh-action="cancel"]');
   await page.waitForSelector('#app-confirm', { state: 'visible' });
   assert.match(await page.innerText('#app-confirm'), /"Backup Session" will show as Canceled\. Voting closes and reminders stop\./);
   await shot(page, 'rf1-s-cancel-names-proposal');

@@ -1,7 +1,8 @@
 // Browser story MENU-CONSISTENCY (the bandleader, Dec 11: "every menu in every tab, made consistent"). Walks each
 // tab's ⋮ menu and main forms on Home, Calendar, Songs, Setlists, Chat and Mates, in dark and light, at Galaxy size,
 // and checks each one is drawn as the one sheet standard (Option E):
-//   - ⋮ menus (and the Calendar key, which was a dropdown, and a Calendar day card's event ⋮, which was a navy pop-up) open as
+//   - ⋮ menus (and the Calendar key, which was a dropdown, and the navy pop-ups: a Calendar day card's event ⋮, a bandmate's
+//     and a contact's ⋮, the gig page's ⋮, the song editor's ⋮, the flyer's ⋮ the Add setlist chooser and a rehearsal proposal's ⋮) open as
 //     .oot-action-backdrop > .oot-action-sheet, their Cancel… and Delete… rows in the danger colour (--oot-danger);
 //   - forms and pages open as a standard sheet (the module sheet .oot-sheet-card, the original pop-up .ov > .mo, or
 //     the few pages that keep their own container) with the same surface (--sh-bg);
@@ -18,6 +19,8 @@
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
 //   - `?accounts=1` and the emulator test build stand in for staging; emulator accounts; a fictional band;
+//   - a contact, a saved flyer and a rehearsal proposal are made through the app (Mates → + Add contact; the gig's flyer
+//     pill → Save; Calendar ⋮ → Rehearsal proposals → + New proposal);
 //   - Home ⋮ → Fill practice band is reached with the staging `samples=1` flag (then tapped as a person would);
 //   - light mode is chosen through the app's saved preference (localStorage darkMode=0) before a reload, instead of
 //     tapping Display mode → Light;
@@ -141,6 +144,20 @@ test('MC1: every ⋮ menu and main form on Home, Calendar, Songs, Setlists, Chat
 
   const day = async (d) => { await J.openTab(page, 'cal', '#sc-cal .dc'); await J.toMonth(page, m); await page.locator('#sc-cal .dc', { has: page.locator('.dn', { hasText: new RegExp('^' + d + '$') }) }).first().click(); };
   const empty = gig.getDate() > 20 ? gig.getDate() - 2 : gig.getDate() + 2;
+  // POP-MENUS-NAVY: a contact and a saved flyer, made through the app, so their ⋮ can be opened.
+  const contacts = async () => { await J.openTab(page, 'band', '#band-roster-menu-btn'); if (!(await page.locator('#contacts-add-btn button').isVisible())) await page.click('#contacts-pill'); await page.waitForSelector('#contacts-add-btn button', { state: 'visible' }); };
+  await contacts();
+  await page.locator('#contacts-add-btn button').click(); await page.waitForSelector('#contact-modal.on #ct-name');
+  await page.fill('#ct-name', 'Lee Lights'); await page.fill('#ct-role', 'Lighting'); await page.click('#contact-save-btn');
+  await page.locator('#contacts-list [data-contact-id]', { hasText: 'Lee Lights' }).first().waitFor();
+  const flyer = async () => { await day(gig.getDate()); await page.click('#cal-drawer .r633-flyer-pill'); await page.waitForSelector('#oot-flyer :is(.fly-canvas, .fly-saved-img)'); };   // the editor first, the saved flyer after
+  await flyer(); await page.click('#oot-flyer .fly-save'); await waitForToast(page, (t) => t.text === 'Flyer saved'); await page.click('#oot-flyer .fly-close');
+  // POP-MENUS-NAVY: a rehearsal proposal, through the app (Calendar ⋮ → Rehearsal proposals → + New proposal)
+  { await J.openTab(page, 'cal', '#sc-cal .dc'); await page.click('#cal-viewbar .cal-more'); await page.click('#cal-more-menu [data-k="proposals"]');
+    await page.click('#proposals-list .r828-proposal-add-btn'); await page.waitForSelector('#reh-sheet .reh-field-title');
+    await page.fill('#reh-sheet .reh-field-title', 'Friday run-through');
+    const pd = new Date(); pd.setDate(pd.getDate() + 10); await page.locator('#reh-sheet .reh-date-row').first().locator('.reh-date').fill(pd.getFullYear() + '-' + String(pd.getMonth() + 1).padStart(2, '0') + '-' + String(pd.getDate()).padStart(2, '0'));
+    await page.click('#reh-sheet .reh-save-proposal'); await waitForToast(page, (t) => t.text.includes('Proposal posted')); }
   const evm = async (kind) => { await day(empty); await page.waitForSelector('#evm.on'); await page.locator('#evm button', { hasText: kind }).click(); };
   const tabMenu = (t, ready, btn) => async () => { await J.openTab(page, t, ready); await page.click(btn); };
   const fromMenu = (t, ready, btn, sheet, label) => async () => { await tabMenu(t, ready, btn)(); await page.locator(sheet + ' .songs-sheet-btn', { hasText: label }).first().click(); };
@@ -164,23 +181,32 @@ test('MC1: every ⋮ menu and main form on Home, Calendar, Songs, Setlists, Chat
     // CAL-EV-MENU-NAVY: a day card's ⋮ in the Calendar drawer (it was a small navy pop-up); its Cancel… and Delete… are red.
     ['Calendar event ⋮', async () => { await day(gig.getDate()); await page.locator('#cal-drawer .cal-event-detail-card', { hasText: 'Marigold Hall' }).first().locator('.cal-ev-kebab').click(); },
       MENU, { action: true, danger: ['Cancel gig…', 'Delete gig…'] }],
+    // POP-MENUS-NAVY: the gig page's ⋮ (from Home's next-gig pill) and the flyer's ⋮ were navy pop-ups too.
+    ['Gig page ⋮', async () => { await J.openTab(page, 'home', '#oot-twin .oot-pill-gig'); await page.click('#oot-twin .oot-pill-gig'); await page.click('#oot-show .sv-kebab'); }, MENU, { action: true, danger: ['Cancel gig…'] }],
+    ['Flyer ⋮', async () => { await flyer(); await page.click('#oot-flyer .oot-pop-kebab'); }, MENU, { action: true, danger: [] }],
     ['Gig options ⋮', async () => { await J.openGig(page, { months: m, day: gig.getDate() }); await page.click('#gig-detail-modal.on .oot-detail-kebab'); }, MENU, { action: true }],
+    ['A proposal’s ⋮', async () => { await J.openTab(page, 'cal', '#sc-cal .dc'); await page.click('#cal-viewbar .cal-more'); await page.click('#cal-more-menu [data-k="proposals"]'); await page.locator('#proposals-list .reh-card .reh-more').first().click(); }, MENU, { action: true, danger: ['Cancel proposal'] }],
     ['Calendar ⋮ → Propose rehearsal', async () => { await J.openTab(page, 'cal', '#sc-cal .dc'); await page.click('#cal-viewbar .cal-more'); await page.click('#cal-action-sheet [data-k="newprop"]'); },
       { sheet: '#reh-sheet .reh-sheet-box', title: '.reh-sheet-title', close: 'button[aria-label="Close"]', labels: 'label, .oot-form-label' }],
     // Songs
     ['Songs ⋮', tabMenu('songs', '#songs-menu-btn', '#songs-menu-btn'), MENU, { action: true }],
+    ['Song editor ⋮', async () => { await J.openTab(page, 'songs', '#song-search'); await page.fill('#song-search', 'Valerie'); await page.waitForTimeout(600); if (!(await page.locator('#song-info-modal.on').count())) await page.locator('#library-list .song-lib-card', { hasText: 'Valerie' }).first().locator('.song-card-title').click(); await page.waitForSelector('#song-info-modal.on .sd-summary'); await page.click('#si-more'); },
+      MENU, { action: true, danger: ['Delete song…'] }],
     ['Songs ⋮ → Paste songs', fromMenu('songs', '#songs-menu-btn', '#songs-menu-btn', '#songs-action-sheet', 'Quick paste'), MO('import-songs-modal')],
     ['Songs ⋮ → Suggest a song', fromMenu('songs', '#songs-menu-btn', '#songs-menu-btn', '#songs-action-sheet', 'Suggest a song'), CARD],
     // Setlists
     ['Setlists ⋮', tabMenu('sets', '#sll', '#setlists-menu-btn'), MENU, { action: true }],
     ['Setlists ⋮ → Add setlist', fromMenu('sets', '#sll', '#setlists-menu-btn', '#setlists-action-sheet', 'Add setlist'),
       { sheet: '#r636-setlist-create-backdrop > div', title: ':scope > div:first-child > div > div:first-child', close: '#r636-create-x', labels: 'label' }],
+    ['Add setlist (chooser)', async () => { await J.openTab(page, 'sets', '#sll'); await page.locator('#sll .oot-needsl .nsl-row', { hasText: 'Marigold' }).locator('.nsl-add').click(); }, MENU, { action: true, danger: [] }],
     ['Setlist actions ⋮', async () => { await J.openTab(page, 'sets', '#sll'); await page.locator('#sll .slc').first().click(); await page.click('#sc-sets button[aria-label="Setlist actions"]'); }, MENU, { action: true }],
     // Chat
     ['Chat ⋮', tabMenu('chat', '#chat-threads .chat-thread-row', '#chat-menu-btn'), MENU, { action: true }],
     ['Chat ⋮ → Search chats', fromMenu('chat', '#chat-threads .chat-thread-row', '#chat-menu-btn', '#chat-action-sheet', 'Search chats'), CARD],
     // Mates
     ['Mates ⋮', tabMenu('band', '#ml', '#band-roster-menu-btn'), MENU, { action: true }],
+    ['A bandmate’s ⋮', async () => { await J.openTab(page, 'band', '#ml'); await page.locator('#ml [data-mid]', { hasText: 'Sample Jordan' }).first().locator('.oot-pop-kebab').tap(); }, MENU, { action: true, danger: ['Remove from band…'] }],
+    ['A contact’s ⋮', async () => { await contacts(); const r = page.locator('#contacts-list [data-contact-id]', { hasText: 'Lee Lights' }).first(); if (!(await r.locator('.oot-pop-kebab').count())) await r.locator('[data-cid2]').click(); await r.locator('.oot-pop-kebab').tap(); }, MENU, { action: true, danger: ['Delete contact…'] }],
     ['Mates ⋮ → Invite a musician', fromMenu('band', '#ml', '#band-roster-menu-btn', '#band-roster-action-sheet', 'Invite a musician'),
       { sheet: '#oot-invite .inv-card', title: ':scope > div:first-child > .onb-brand', close: '.inv-close', labels: '.onb-label' }],
     ['Mates ⋮ → Share contacts', fromMenu('band', '#ml', '#band-roster-menu-btn', '#band-roster-action-sheet', 'Share contacts'),

@@ -145,7 +145,7 @@ test('CX1 the leader cancels the next gig from Home\'s pill and the next rehears
   assert.equal(flat(await lp.innerText('#oot-show .sv-date')), short(G.date) + ' On', 'the status is a chip by the date');
   await shot(lp, 'cx1-gig-page-dark');
   await lp.click('#oot-show .sv-kebab');
-  assert.deepEqual(await lp.$$eval('.cal-ev-menu .cal-ev-item', (els) => els.map((e) => e.innerText.split('\n')[0].trim())), ['✎ Edit gig', '⇄ Send a gig change…', '⊘ Cancel gig…', '⇧ Share gig']);
+  assert.deepEqual(await lp.$$eval('.cal-ev-menu .cal-ev-item', (els) => els.map((e) => e.querySelector('.songs-sheet-btn-label').textContent.trim())), ['Edit gig', 'Send a gig change…', 'Cancel gig…', 'Share gig']);   // the standard ⋮ sheet (POP-MENUS-NAVY)
   await shot(lp, 'cx1-gig-page-menu-dark');
   await lp.click('.cal-ev-menu .sv-m-cancel');
   await lp.waitForSelector('#oot-gc .gc-save');
@@ -166,8 +166,8 @@ test('CX1 the leader cancels the next gig from Home\'s pill and the next rehears
   await lp.waitForFunction(() => /Canceled/.test((document.querySelector('#oot-show .sv-status') || {}).textContent || ''), null, { timeout: 10000 });
   assert.match(await lp.innerText('#oot-show .sv-cxnote'), /Venue closed for repairs/);
   await lp.click('#oot-show .sv-kebab');
-  assert.deepEqual(await lp.$$eval('.cal-ev-menu .cal-ev-item', (els) => els.map((e) => e.innerText.split('\n')[0].trim())), ['✎ Edit gig', '⇧ Share gig']);
-  await lp.click('#oot-show .sv-kebab');
+  assert.deepEqual(await lp.$$eval('.cal-ev-menu .cal-ev-item', (els) => els.map((e) => e.querySelector('.songs-sheet-btn-label').textContent.trim())), ['Edit gig', 'Share gig']);
+  await lp.click('.cal-ev-menu .songs-sheet-x');   // the sheet's × closes it (its backdrop covers the dots)
   await shot(lp, 'cx1-gig-page-canceled-dark');
   const gigId = Object.keys(await listDocs(testEnv, `bands/${B}/gigChanges`)).length && Object.values(await listDocs(testEnv, `bands/${B}/gigChanges`))[0].gigId;
   assert.equal((await listDocs(testEnv, `bands/${B}/events`))[gigId].canceled, true, 'kept on the calendar, marked canceled');

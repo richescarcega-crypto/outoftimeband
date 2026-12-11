@@ -173,7 +173,7 @@ async function rm1(sender) {
   await shot(page, 'rm1-c-roster-before');
   const danaRow = page.locator('#ml [data-mid]', { hasText: 'Dana' }).first();
   await danaRow.locator('.oot-pop-kebab').tap();
-  assert.deepEqual(await page.$$eval('.cal-ev-menu .cal-ev-item', (els) => els.map((e) => e.innerText.split('\n')[0].trim())), ['✎ Edit name & instrument', '★ Change role…', '🗑 Remove from band…']);
+  assert.deepEqual(await page.$$eval('.cal-ev-menu .cal-ev-item', (els) => els.map((e) => e.querySelector('.songs-sheet-btn-label').textContent.trim())), ['Edit name & instrument', 'Change role…', 'Remove from band…']);   // the standard ⋮ sheet (POP-MENUS-NAVY): labels without the icon
   await page.click('.cal-ev-menu .mbr-edit');
   await page.fill('#oot-mbr-edit .me-name', 'Dana Diaz');
   await page.fill('#oot-mbr-edit .me-inst', 'Drums');

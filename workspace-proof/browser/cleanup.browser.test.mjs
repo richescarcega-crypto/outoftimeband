@@ -213,7 +213,7 @@ test('CL1 cleanup: the rehearsal day card, Details and the editor; gigs alike; C
   await row.locator('[data-cid2]').click();
   assert.equal(await row.locator('.oot-contact-edit-icon, .oot-contact-trash-icon').count(), 0);
   await row.locator('.oot-pop-kebab').tap();
-  assert.deepEqual(await popItems(page), ['✎ Edit contact', '🗑 Delete contact…']);
+  assert.deepEqual(await popItems(page), ['Edit contact', 'Delete contact…']);   // the standard ⋮ sheet (POP-MENUS-NAVY): labels without the icon
   await shot(page, 'f-contact-row');
   await page.click('.cal-ev-menu .oot-contact-delete');
   await page.waitForSelector('#app-confirm', { state: 'visible' });
@@ -243,8 +243,8 @@ test('CL1 cleanup: the rehearsal day card, Details and the editor; gigs alike; C
   assert.equal(await page.isVisible('#si-delete-btn'), false, 'no Delete beside Save');
   assert.equal(await page.innerText('#si-save-btn'), 'Save');
   await page.click('#si-more');
-  assert.deepEqual(await popItems(page), ['🗑 Delete song…']);
-  await page.click('#si-more');
+  assert.deepEqual(await popItems(page), ['Delete song…']);
+  await page.click('.cal-ev-menu .songs-sheet-x');   // the ⋮ sheet's × (POP-MENUS-NAVY)
   await page.evaluate(() => document.getElementById('si-action-row').scrollIntoView({ block: 'end' }));
   await shot(page, 'h-song-editor');
   await page.locator('#song-info-modal.on [aria-label="Close song details"]').first().click();

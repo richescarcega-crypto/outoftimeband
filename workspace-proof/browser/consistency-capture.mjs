@@ -61,8 +61,7 @@ export const phoneBack = async (page) => { await page.goBack({ waitUntil: 'commi
 
 /** Items in the open ⋮ / action sheet, in order. */
 export const menuItems = (page) => page.evaluate(() => {
-  const pop = document.querySelector('.cal-ev-menu:not(.oot-action-sheet)');   // the event ⋮ is a sheet (read below)
-  if (pop) return Array.from(pop.querySelectorAll('.cal-ev-item, button')).map((e) => e.innerText.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  // Every ⋮, the old pop-ups too, is the standard sheet now (CAL-EV-MENU-NAVY, POP-MENUS-NAVY).
   const sheet = Array.from(document.querySelectorAll('.songs-sheet-btn')).filter((b) => b.offsetParent !== null);
   return sheet.map((e) => e.innerText.replace(/\s+/g, ' ').trim());
 });

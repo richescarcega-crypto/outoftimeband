@@ -238,17 +238,17 @@ test('IX1–IX3 interaction pass: ⋮ menus everywhere; Proposal Status → Edit
   await page.waitForSelector('#cal-drawer .cal-event-detail-card .cal-ev-kebab');
   rows.push(await menuCheck(page, 'Drawer card ⋮ (bottom sheet)', '#cal-drawer .cal-event-detail-card .cal-ev-kebab', '.cal-ev-menu', () => aboveSheet(page)));
   await page.evaluate(() => { try { closeDayDrawer(); } catch (e) {} });
-  // d) Proposal Status ⋮ (pop-up inside the sheet), outside tap lands on Confirm (would open Confirm).
+  // d) Proposal Status ⋮: the standard ⋮ sheet since POP-MENUS-NAVY (it was a pop-up inside the status sheet); a tap on its backdrop closes it.
   await openProposalsMenu(page);
   await page.locator('#proposals-list .reh-open-status', { hasText: 'Alpha Session' }).tap();
   await page.waitForSelector('#reh-sheet[data-status-sheet="1"] .reh-more');
-  rows.push(await menuCheck(page, 'Proposal Status ⋮ (pop-up)', '#reh-sheet .reh-more', '#reh-sheet .reh-more-menu:not([hidden])', () => firstUncovered(page, ['#reh-sheet [data-reh-action="confirm"]', '#reh-sheet .reh-count'])));
+  rows.push(await menuCheck(page, 'Proposal Status ⋮ (bottom sheet)', '#reh-sheet .reh-more', '.oot-action-backdrop > .reh-more-menu', () => aboveSheet(page)));   // POP-MENUS-NAVY: the standard ⋮ sheet
   await page.tap('#reh-sheet button[aria-label="Close"]');
   if (await page.locator('#proposals-list .r828-proposal-close-btn').isVisible()) await page.tap('#proposals-list .r828-proposal-close-btn');
   // e) Proposal card ⋮ in the list.
   await openProposalsMenu(page);
   await page.waitForSelector('#proposals-list .reh-card .reh-more');
-  rows.push(await menuCheck(page, 'Proposal card ⋮ in the list (pop-up)', '#proposals-list .reh-card .reh-more', '#proposals-list .reh-more-menu:not([hidden])', () => firstUncovered(page, ['#proposals-list .reh-card [data-reh-action="confirm"]', '#proposals-list .reh-count'])));
+  rows.push(await menuCheck(page, 'Proposal card ⋮ in the list (bottom sheet)', '#proposals-list .reh-card .reh-more', '.oot-action-backdrop > .reh-more-menu', () => aboveSheet(page)));
   await page.tap('#proposals-list .r828-proposal-close-btn');
   // f) Home ⋮ (a bottom sheet since Dec 10, like the others): the outside tap lands on the backdrop above the sheet.
   await J.openTab(page, 'home', '#home-menu-btn');
@@ -283,15 +283,15 @@ test('IX1–IX3 interaction pass: ⋮ menus everywhere; Proposal Status → Edit
   // The status label is a plain label, not a button.
   const badge = await page.evaluate(() => { const b = document.querySelector('#reh-sheet .reh-badge'); const cs = getComputedStyle(b); return { text: b.innerText.replace(/\s+/g, ''), border: cs.borderStyle, bg: cs.backgroundColor, events: cs.pointerEvents, tag: b.tagName }; });
   assert.deepEqual(badge, { text: '●Open', border: 'none', bg: 'rgba(0, 0, 0, 0)', events: 'none', tag: 'SPAN' });
-  // ⋮ twice: open, closed; still Bravo's status.
-  await page.tap('#reh-sheet .reh-more'); assert.ok(await page.isVisible('#reh-sheet .reh-more-menu'));
-  await page.tap('#reh-sheet .reh-more'); assert.ok(!(await page.isVisible('#reh-sheet .reh-more-menu')), 'second tap closes ⋮');
-  await atBravo('still Bravo after ⋮ twice');
+  // ⋮ then its ×: open, closed; still Bravo's status (the ⋮ is the standard sheet, POP-MENUS-NAVY).
+  await page.tap('#reh-sheet .reh-more'); assert.ok(await page.isVisible('.oot-action-backdrop > .reh-more-menu'));
+  await page.tap('.reh-more-menu .songs-sheet-x'); assert.equal(await page.locator('.reh-more-menu').count(), 0, '× closes ⋮');
+  await atBravo('still Bravo after ⋮ and ×');
   await shot(page, 'ix2-a-bravo-status-open-label');
   // Edit → move the date → Save → Bravo's status, updated at once.
   const NEWD = plus(T, 11);
   await page.tap('#reh-sheet .reh-more');
-  await page.tap('#reh-sheet .reh-more-menu [data-reh-action="edit"]');
+  await page.tap('body > .oot-action-backdrop .reh-more-menu [data-reh-action="edit"]');
   await page.waitForSelector('#reh-sheet .reh-save-proposal');
   await page.locator('#reh-sheet .reh-date-row').first().locator('.reh-date').fill(ymd(NEWD));
   await page.tap('#reh-sheet .reh-save-proposal');
@@ -304,17 +304,17 @@ test('IX1–IX3 interaction pass: ⋮ menus everywhere; Proposal Status → Edit
   assert.equal(await page.innerText('#reh-sheet .reh-new'), 'CHANGED');
   await shot(page, 'ix2-b-after-save-bravo-updated');
   // Edit → × → Bravo.
-  await page.tap('#reh-sheet .reh-more'); await page.tap('#reh-sheet .reh-more-menu [data-reh-action="edit"]');
+  await page.tap('#reh-sheet .reh-more'); await page.tap('body > .oot-action-backdrop .reh-more-menu [data-reh-action="edit"]');
   await page.waitForSelector('#reh-sheet .reh-save-proposal');
   await page.tap('#reh-sheet button[aria-label="Close"]');
   await atBravo('× → Bravo\'s status');
   // Edit → phone Back → Bravo.
-  await page.tap('#reh-sheet .reh-more'); await page.tap('#reh-sheet .reh-more-menu [data-reh-action="edit"]');
+  await page.tap('#reh-sheet .reh-more'); await page.tap('body > .oot-action-backdrop .reh-more-menu [data-reh-action="edit"]');
   await page.waitForSelector('#reh-sheet .reh-save-proposal');
   await phoneBack(page);
   await atBravo('phone Back → Bravo\'s status');
   // Unsaved change, unchanged behavior: Save with nothing changed says so and returns.
-  await page.tap('#reh-sheet .reh-more'); await page.tap('#reh-sheet .reh-more-menu [data-reh-action="edit"]');
+  await page.tap('#reh-sheet .reh-more'); await page.tap('body > .oot-action-backdrop .reh-more-menu [data-reh-action="edit"]');
   await page.waitForSelector('#reh-sheet .reh-save-proposal');
   await page.tap('#reh-sheet .reh-save-proposal');
   await waitForToast(page, (t) => t.text === 'No changes to save');

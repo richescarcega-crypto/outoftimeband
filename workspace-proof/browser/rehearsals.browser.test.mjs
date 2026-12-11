@@ -117,7 +117,14 @@ const card = (page, id) => page.locator(`#proposals-list .reh-card[data-proposal
 /** The proposal's own ⋮ → Edit proposal / Cancel proposal. */
 async function cardMenu(page, id, kind) {
   await card(page, id).locator('.reh-more').click();
-  await card(page, id).locator(`.reh-more-menu [data-reh-action="${kind}"]`).click();
+  await page.locator(`.oot-action-backdrop > .reh-more-menu [data-reh-action="${kind}"]`).click();   // the standard ⋮ sheet (POP-MENUS-NAVY)
+}
+/** The proposal's ⋮ as a person opens it: its rows, then × closes it. */
+async function proposalMenu(page, id) {
+  await card(page, id).locator('.reh-more').click();
+  const rows = await page.$$eval('.oot-action-backdrop > .reh-more-menu .songs-sheet-btn-label', (els) => els.map((e) => e.textContent.trim()));
+  await page.click('.reh-more-menu .songs-sheet-x');
+  return rows;
 }
 async function cardInfo(page, id) {
   return page.evaluate((pid) => {
@@ -127,8 +134,8 @@ async function cardInfo(page, id) {
     return {
       status: c.getAttribute('data-status'), badge: (c.querySelector('.reh-badge') || { getAttribute: () => '' }).getAttribute('data-badge'), title: txt('.reh-title'), count: txt('.reh-count'), owed: txt('.reh-owed'),
       edited: txt('.reh-edited'), closed: txt('.reh-closed'), mine: txt('.reh-mine'), received: txt('.reh-received'), reminders: txt('.reh-reminders'),
-      // Vote / Confirm on the card, Edit / Cancel in the proposal's ⋮, Nudge beside the outstanding names.
-      actions: ['.reh-actions', '.reh-more-menu', '.reh-nudge-slot'].flatMap((g) => Array.from(c.querySelectorAll(g + ' [data-reh-action]'))).map((b) => Array.from(b.children).map((x) => x.textContent.trim()).join(' ').replace(/^🔔 Nudge \d+ members?$/, '🔔 Nudge')),
+      // Vote / Confirm on the card, the proposal's ⋮ (Edit / Cancel, read by proposalMenu), Nudge beside the outstanding names.
+      actions: [...['.reh-actions', '.reh-more-wrap', '.reh-nudge-slot'].flatMap((g) => Array.from(c.querySelectorAll(g + ' [data-reh-action], ' + g + ' .reh-more'))).map((b) => b.matches('.reh-more') ? '⋮' : Array.from(b.children).map((x) => x.textContent.trim()).join(' ').replace(/^🔔 Nudge \d+ members?$/, '🔔 Nudge'))],
       nudge: txt('.reh-nudge-slot'), cantAll: txt('.reh-cant-all'), nudges: txt('.reh-nudges'),
       options: Array.from(c.querySelectorAll('.reh-opt')).map((o) => ({
         id: o.getAttribute('data-option-id'), label: o.querySelector('.reh-opt-label').innerText.trim(), tally: o.querySelector('.reh-opt-tally').innerText.trim(),
@@ -230,7 +237,8 @@ test('RS1 ALPHA: propose two dates, vote, change a vote to "can\'t", confirm onc
   let c = await waitCard(page, id, (x) => x.count === '1 of 3 responded');
   assert.equal(c.owed, 'Still to respond: Blake Alpha, Dana Both');
   assert.deepEqual(c.options.map((o) => o.people), [{ a1: 'yes', a2: 'none', a3: 'none' }, { a1: 'yes', a2: 'none', a3: 'none' }]);
-  assert.deepEqual(c.actions, ['🗳 Change vote', '✓ Confirm rehearsal', '✎ Edit proposal', '✕ Cancel proposal', '🔔 Nudge']);
+  assert.deepEqual(c.actions, ['🗳 Change vote', '✓ Confirm rehearsal', '⋮', '🔔 Nudge']);
+  assert.deepEqual(await proposalMenu(page, id), ['Edit proposal', 'Cancel proposal'], 'the proposal ⋮: Edit and Cancel');
   assert.match(c.reminders, /^Automatic reminders \(24 h after proposing, then every 10 h\): next to Blake Alpha/);
 
   // Blake (member, not the proposer): Vote only. Votes Yes / Maybe.
@@ -337,7 +345,8 @@ test('RS2 BRAVO: admin edits a member\'s proposal (answers kept for the unchange
   await waitCard(finley.page, SAME_ID, (x) => x.count === '3 of 4 responded');
   c = await cardInfo(finley.page, SAME_ID);
   // Finley is the only one still to respond, so there is nobody else to remind.
-  assert.deepEqual(c.actions, ['🗳 Vote', '✓ Confirm rehearsal', '✎ Edit proposal', '✕ Cancel proposal']);
+  assert.deepEqual(c.actions, ['🗳 Vote', '✓ Confirm rehearsal', '⋮']);
+  assert.deepEqual(await proposalMenu(finley.page, SAME_ID), ['Edit proposal', 'Cancel proposal'], 'an admin\'s proposal ⋮: Edit and Cancel');
   await cardMenu(finley.page, SAME_ID, 'edit');
   await finley.page.waitForSelector('#reh-sheet .reh-date-row');
   await finley.page.fill('#reh-sheet .reh-field-location', 'BRAVO Basement B');

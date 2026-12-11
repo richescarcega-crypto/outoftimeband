@@ -16628,15 +16628,8 @@ body.oot-band-mode #sc-home:has(#home-rehearsal-cue[style*="display:block"]) #oo
 #cal-drawer .cal-ev-kebab[aria-expanded="true"]{background:rgba(245,197,24,.18);border-color:#f5c518;color:#f5c518;}
 #cal-drawer .cal-ev-below{margin-top:6px;}
 #cal-drawer .cal-ev-below .cal-event-meta{font-size:12px !important;}
-body .cal-ev-menu:not(.oot-action-sheet) .reh-cal-cancel{background:transparent !important;border:0 !important;border-top:1px solid #1a3a8a !important;box-shadow:none !important;width:100% !important;text-align:left !important;font-family:'Exo 2',sans-serif !important;font-size:13.5px !important;letter-spacing:0 !important;text-transform:none !important;color:#ff8a9a !important;padding:11px 12px !important;min-height:40px;border-radius:0 0 7px 7px !important;}
-.cal-ev-menu:not(.oot-action-sheet){position:fixed;z-index:2400;min-width:230px;display:flex;flex-direction:column;background:#0a1628;border:1px solid #1a3a8a;border-radius:10px;padding:5px;box-shadow:0 12px 30px rgba(0,0,0,.7);}
-body .cal-ev-menu:not(.oot-action-sheet) .cal-ev-item{display:block;width:100%;text-align:left;background:transparent;border:0;color:#e8f0ff;font-size:13.5px;font-family:'Exo 2',sans-serif;padding:11px 12px;border-radius:7px;cursor:pointer;min-height:40px;}
-body .cal-ev-menu:not(.oot-action-sheet) .cal-ev-item:hover{background:rgba(74,158,255,.10);}
-body .cal-ev-menu:not(.oot-action-sheet) .cal-ev-delete,body .cal-ev-menu:not(.oot-action-sheet) .reh-cal-cancel{color:#ff8a9a;border-top:1px solid #1a3a8a;border-radius:0 0 7px 7px;margin-top:3px;}
 #cal-drawer .cal-drawer-head .cal-drawer-title{flex:1;min-width:0;}
 #cal-drawer .cal-drawer-add-btn.cal-drawer-add-head{width:auto;margin:0 8px 0 0;padding:7px 12px;min-height:34px;border-radius:17px;border:1px solid #06d6a0;background:rgba(6,214,160,.08);color:#06d6a0;font-family:'Russo One',sans-serif;font-size:11px;letter-spacing:.6px;white-space:nowrap;cursor:pointer;}
-body.light .cal-ev-menu:not(.oot-action-sheet){background:#fff;border-color:#c9d6ef;}
-body.light .cal-ev-menu:not(.oot-action-sheet) .cal-ev-item{color:#1a2a4a;}
 /* Home on show day: the Next gig card in Tonight mode (same 144 px slot). */
 #next-gig-countdown.ngc-tonight-mode > :not(#ngc-tonight-panel){display:none !important;}
 #next-gig-countdown.ngc-tonight-mode{cursor:pointer;}
@@ -16977,8 +16970,6 @@ body.oot-band-mode #sc-cal .proposals-head{display:none !important;}
 #proposals-list .reh-open-status::after{content:' ›';opacity:.7;}
 #proposals-list .reh-more-wrap,.oot-propstatus .reh-more-wrap{position:relative;flex-shrink:0;}
 .reh-more{width:34px;height:34px;border-radius:50%;border:1px solid rgba(196,125,255,.6);background:rgba(10,22,40,.85);color:#efb7ff;font-size:18px;line-height:1;cursor:pointer;}
-.reh-more-menu{position:absolute;right:0;top:38px;z-index:20;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:12px;background:#10203a;border:1px solid rgba(196,125,255,.5);box-shadow:0 10px 24px rgba(0,0,0,.5);min-width:180px;}
-.reh-more-menu[hidden]{display:none;}
 .reh-nudge-slot .reh-btn{padding:5px 10px !important;font-size:11px !important;}
 #proposals-list .reh-card[data-due]{outline:2px solid #e0b3ff;outline-offset:2px;border-radius:12px;}
 .setlist-expanded-panel .sl-findtimes-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px;padding:6px 8px;border-radius:10px;background:rgba(245,197,24,.08);border:1px solid rgba(245,197,24,.35);font-size:12px;color:#f5d97a;}
@@ -23625,29 +23616,39 @@ function _ootCloseEventMenus(){
 var OOT_POPMENUS = '#home-menu-popup, .cal-ev-menu, #cal-more-menu, .reh-more-menu:not([hidden])';
 var OOT_POPTOGGLES = '#home-menu-btn, .cal-ev-kebab, #cal-viewbar .cal-more, .reh-more, .oot-pop-kebab';
 /**
- * A pop-up ⋮ menu under (or above) its dots, following the one rule above. items: [{ label, sub?, cls?, danger?, fn }].
- * The same dots toggle it; an item closes it and runs once.
+ * A ⋮ menu (or chooser) opened from its dots: the standard ⋮ sheet (.oot-action-backdrop > .oot-action-sheet), like
+ * Calendar ⋮, a gig's details ⋮ and a day card's ⋮ (POP-MENUS-NAVY, Dec 11: it was a small navy pop-up).
+ * items: [{ label ('✎ Edit …': a leading symbol becomes the row icon), sub?, cls?, attrs?, danger? (red: Cancel… or Delete/Remove…), fn }].
+ * head: { title, sub, cls? } (gold title top left, the subtitle under it); without it the dots' label is the title.
+ * The sheet keeps .cal-ev-menu and data-for, so the one pop-up rule (OOT_POPMENUS), Back and the item classes still
+ * find it; ×, a backdrop tap or Back close it; an item closes it and runs once.
  */
-function _ootPopMenu(btn, key, items){
+function _ootPopMenu(btn, key, items, head){
   var open = document.querySelector('.cal-ev-menu[data-for="' + String(key).replace(/"/g, '') + '"]');
   _ootCloseAllPopMenus();
   if(open) return;
-  var m = document.createElement('div');
-  m.className = 'cal-ev-menu'; m.setAttribute('role', 'menu'); m.setAttribute('data-for', String(key));
+  head = head || {};
+  var title = head.title || (btn && btn.getAttribute && String(btn.getAttribute('aria-label') || '').split(':')[0]) || 'Options';
+  var wrap = document.createElement('div'); wrap.className = 'oot-action-backdrop oot-pop-backdrop'; wrap.style.zIndex = '10060';
+  wrap.onclick = function(x){ if(x.target === wrap) _ootCloseAllPopMenus(); };
+  var m = document.createElement('div'); m.className = 'oot-action-sheet cal-ev-menu' + (head.cls ? ' ' + head.cls : ''); m.setAttribute('data-for', String(key));
+  m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', title);
+  m.onclick = function(x){ x.stopPropagation(); };
+  m.innerHTML = '<button type="button" class="songs-sheet-x" aria-label="Close options">×</button>' +
+    '<div class="songs-sheet-head"><img src="Logo.png?v=r142" class="songs-sheet-logo" alt="Out of Time"><div style="flex:1;min-width:0;">' +
+    '<div class="songs-sheet-title">' + _ootE(title) + '</div>' + (head.sub ? '<div class="songs-sheet-sub">' + _ootE(head.sub) + '</div>' : '') + '</div></div>';
+  m.querySelector('.songs-sheet-x').onclick = function(x){ x.stopPropagation(); _ootCloseAllPopMenus(); };
   items.filter(Boolean).forEach(function(it){
-    var b = document.createElement('button'); b.type = 'button'; b.className = 'cal-ev-item ' + (it.cls || '');
-    b.innerHTML = _ootE(it.label) + (it.sub ? '<small class="cal-ev-sub">' + _ootE(it.sub) + '</small>' : '');
-    if(it.danger) b.style.color = '#ff7180';
+    var parts = /^([^\s\p{L}\p{N}]+)\s+(.+)$/u.exec(String(it.label || '')), ico = parts ? parts[1] : '', label = parts ? parts[2] : String(it.label || '');
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'songs-sheet-btn cal-ev-item ' + (it.cls || '');
+    Object.keys(it.attrs || {}).forEach(function(k){ b.setAttribute(k, it.attrs[k]); });
+    b.innerHTML = '<span class="songs-sheet-btn-icon" aria-hidden="true">' + _ootE(ico) + '</span><span style="flex:1;min-width:0;"><span class="songs-sheet-btn-label">' + _ootE(label) + '</span>' + (it.sub ? '<span class="songs-sheet-btn-sub">' + _ootE(it.sub) + '</span>' : '') + '</span>';
+    if(it.danger) _ootDangerRow(b, /^cancel/i.test(label) ? 'cancel' : 'delete');   // red (--oot-danger); Delete/Remove with its divider (js/oot-close.js)
     b.onclick = function(x){ x.stopPropagation(); _ootCloseAllPopMenus(); it.fn(); };
     m.appendChild(b);
   });
-  document.body.appendChild(m);
-  var r = btn.getBoundingClientRect(), tabs = document.getElementById('tabs'), floor = tabs && tabs.getBoundingClientRect().top > 0 ? tabs.getBoundingClientRect().top : window.innerHeight;
-  m.style.right = Math.max(8, window.innerWidth - r.right) + 'px';
-  var h = m.offsetHeight;
-  if(r.bottom + 6 + h > floor - 6) m.style.top = Math.max(8, r.top - 6 - h) + 'px'; else m.style.top = (r.bottom + 6) + 'px';
-  m.style.zIndex = '10060';
-  btn.setAttribute('aria-expanded', 'true');
+  wrap.appendChild(m); document.body.appendChild(wrap);
+  if(btn && btn.setAttribute) btn.setAttribute('aria-expanded', 'true');
 }
 /**
  * Shared controls (private bands). Every editor and sheet builds its buttons here so the next one inherits the design:
@@ -29041,11 +29042,12 @@ function _ootRehCard(p, st){
   if(open && manager){
     var more = document.createElement('div');
     more.className = 'reh-more-wrap';
-    more.innerHTML = '<button type="button" class="reh-more" aria-label="Proposal options: ' + _ootRehEsc(p.title || 'Rehearsal') + '" aria-expanded="false">⋮</button><div class="reh-more-menu" hidden></div>';
-    var mm = more.querySelector('.reh-more-menu');
-    mm.appendChild(_ootRehBtn('edit', 'Edit proposal', function(){ mm.hidden = true; _ootRehOpenForm(p.id); }));
-    mm.appendChild(_ootRehBtn('cancel', 'Cancel proposal', function(){ mm.hidden = true; _ootRehCancel(p.id); }));
-    more.querySelector('.reh-more').onclick = function(ev){ ev.stopPropagation(); var wasHidden = mm.hidden; _ootCloseAllPopMenus(); mm.hidden = !wasHidden; this.setAttribute('aria-expanded', String(!mm.hidden)); };
+    more.innerHTML = '<button type="button" class="reh-more" aria-label="Proposal options: ' + _ootRehEsc(p.title || 'Rehearsal') + '" aria-expanded="false">⋮</button>';
+    // POP-MENUS-NAVY: the standard ⋮ sheet (it was a small dark pop-up in the card); it keeps .reh-more-menu and data-reh-action.
+    more.querySelector('.reh-more').onclick = function(ev){ ev.stopPropagation(); _ootPopMenu(this, 'reh-' + p.id, [
+      { label: _ootRehIcons.edit + ' Edit proposal', cls: 'reh-btn reh-btn-edit', attrs: { 'data-reh-action': 'edit' }, fn: function(){ _ootRehOpenForm(p.id); } },
+      { label: _ootRehIcons.cancel + ' Cancel proposal', cls: 'reh-btn reh-btn-cancel', attrs: { 'data-reh-action': 'cancel' }, danger: true, fn: function(){ _ootRehCancel(p.id); } }
+    ], { title: 'Proposal options', sub: p.title || 'Rehearsal', cls: 'reh-more-menu' }); };
     var badgeEl = card.querySelector('.reh-badge');
     if(badgeEl) badgeEl.parentNode.insertBefore(more, badgeEl.nextSibling); else card.appendChild(more);
   }
@@ -30792,7 +30794,7 @@ function _ootMemberMenu(btn, m){
   // A musician moved from r968 who hasn't joined yet: removing would delete the name their history shows (CHECKLIST MIG-4).
   if(leader && !self && m.sample && m.r968Id != null) items.push({ label: '✉ Invite or link ' + String(m.name || '').split(' ')[0] + '…', cls: 'mbr-r968', sub: 'Moved from the original app with their history. They appear as themselves once they join and you confirm it\'s them.', fn: function(){ _ootOpenR968Links(m.r968Id); } });
   else if(leader && !self && m.role !== 'owner') items.push({ label: '🗑 Remove from band…', cls: 'mbr-remove', danger: true, sub: 'Their account and other bands stay', fn: function(){ _ootRemoveMember(m); } });
-  if(items.length) _ootPopMenu(btn, 'mbr-' + m.id, items);
+  if(items.length) _ootPopMenu(btn, 'mbr-' + m.id, items, { title: 'Mate options', sub: (m.name || 'Bandmate') + (m.inst ? ' · ' + m.inst : '') });
 }
 /**
  * Musicians' phone, email, address and birthday (bands/{b}/memberContacts/{memberId}; moved from r968's
@@ -33331,14 +33333,14 @@ function _ootFlyerDraw(){
       var more = _ootPopKebab('Flyer options', function(btn){
         _ootPopMenu(btn, 'saved-flyer', [
           _ootFlyerIsOriginal(F.saved) ? { label: '✎ Make a new design…', cls: 'fly-edit', fn: _ootFlyerReplaceOriginal } : { label: '✎ Edit flyer', cls: 'fly-edit', fn: function(){ F.view = 'edit'; _ootFlyerDraw(); } },
-          { label: 'View full screen', fn: _ootFlyerOpenExport },
-          (F.saved.previous || []).length ? { label: 'Earlier versions (' + F.saved.previous.length + ')', cls: 'fly-earlier-open', fn: _ootFlyerEarlier } : null,
+          { label: '⤢ View full screen', fn: _ootFlyerOpenExport },
+          (F.saved.previous || []).length ? { label: '↺ Earlier versions (' + F.saved.previous.length + ')', cls: 'fly-earlier-open', fn: _ootFlyerEarlier } : null,
           _ootFbPopItem()
-        ]);
+        ], { title: 'Flyer options', sub: sub });
       });
       ov.querySelector('.fly-close').before(more);
     } else if(_ootFbOnNow()){
-      ov.querySelector('.fly-close').before(_ootPopKebab('Flyer options', function(btn){ _ootPopMenu(btn, 'saved-flyer', [_ootFbPopItem()]); }));
+      ov.querySelector('.fly-close').before(_ootPopKebab('Flyer options', function(btn){ _ootPopMenu(btn, 'saved-flyer', [_ootFbPopItem()], { title: 'Flyer options', sub: sub }); }));
     }
     return;
   }
@@ -33370,7 +33372,7 @@ function _ootFlyerDraw(){
     '</div>';
   var q = function(s){ return ov.querySelector(s); };
   q('.fly-close').onclick = _ootFlyerClose;
-  if(_ootFbOnNow()) q('.fly-close').before(_ootPopKebab('Flyer options', function(btn){ _ootPopMenu(btn, 'flyer-editor', [_ootFbPopItem()]); }));
+  if(_ootFbOnNow()) q('.fly-close').before(_ootPopKebab('Flyer options', function(btn){ _ootPopMenu(btn, 'flyer-editor', [_ootFbPopItem()], { title: 'Flyer options', sub: sub }); }));
   ov.querySelectorAll('.fly-format').forEach(function(b){ b.onclick = function(){ F.format = b.getAttribute('data-format'); _ootFlyerDraw(); }; });
   ov.querySelectorAll('.fly-start').forEach(function(b){ b.onclick = function(){ _ootFlyerStart(b.getAttribute('data-start')); }; });
   ov.querySelectorAll('.fly-tool').forEach(function(b){ b.onclick = function(){ _ootFlyerPanel(b.getAttribute('data-tool')); }; });
@@ -42862,7 +42864,7 @@ function _ootAddSetlistForGig(gigId){
     } });
   });
   var anchor = document.querySelector('#sll .nsl-row[data-gig="' + String(gigId).replace(/"/g, '') + '"] .nsl-add') || document.getElementById('r366-gig-setlist') || document.body;
-  _ootPopMenu(anchor, 'add-setlist', items);
+  _ootPopMenu(anchor, 'add-setlist', items, { title: 'Add setlist', sub: 'For ' + (g.date ? _ootShortDate(g.date) + ' · ' : '') + nm });
 }
 function nwSL() { _r636CreateSetlistModal(); }
 function opSL(id){aSL=id;setsViewState='edit';document.getElementById('si').style.display='none';document.getElementById('se').style.display='flex';rEd();}
@@ -48577,7 +48579,7 @@ function _ootSongEditorMode(mode){
 function _ootSongMore(btn){
   var title = (document.getElementById('si-title-edit') || {}).value || 'this song';
   var add = !editingSongId, canDelete = !add && (!_ootIsBandMode() || _ootIsBandAdmin());
-  _ootPopMenu(btn, 'song-editor', [canDelete && { label: '🗑 Delete song…', sub: 'Removes "' + title + '" from the library', cls: 'si-delete-item', danger: true, fn: function(){ var d = document.getElementById('si-delete-btn'); if(d && d.onclick) d.onclick(); } }, _ootFbPopItem()]);
+  _ootPopMenu(btn, 'song-editor', [canDelete && { label: '🗑 Delete song…', sub: 'Removes "' + title + '" from the library', cls: 'si-delete-item', danger: true, fn: function(){ var d = document.getElementById('si-delete-btn'); if(d && d.onclick) d.onclick(); } }, _ootFbPopItem()], { title: 'Song options', sub: title });
 }
 /**
  * One song screen everywhere (Songs, a setlist, a rehearsal): Song details. `from` names where it was opened

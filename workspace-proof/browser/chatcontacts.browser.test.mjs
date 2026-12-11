@@ -75,7 +75,7 @@ async function contactMenu(page, name) {
   const row = page.locator('#contacts-list [data-contact-id]', { hasText: name }).first();
   if (!(await row.locator('.oot-pop-kebab').count())) await row.locator('[data-cid2]').click();
   await row.locator('.oot-pop-kebab').tap();
-  return page.$$eval('.cal-ev-menu .cal-ev-item, .cal-ev-menu button', (els) => els.map((e) => e.innerText.split('\n')[0].trim()).filter(Boolean));
+  return page.$$eval('.cal-ev-menu .cal-ev-item', (els) => els.map((e) => e.querySelector('.songs-sheet-btn-label').textContent.trim()));   // the standard ⋮ sheet (POP-MENUS-NAVY)
 }
 
 test('CC2 review both announcements from Home, hide and restore privately, and confirm a band-wide takedown', async () => {
@@ -234,7 +234,7 @@ test('CC1 chat read status (no sample mates), reactions both ways, a seen DM, Ba
   await page.click('#contact-save-btn');
   await page.waitForFunction(() => document.getElementById('contacts-list').innerText.includes('Sam Sound'), null, { timeout: 15000 });
   let items = await contactMenu(page, 'Sam Sound');
-  assert.deepEqual(items, ['✎ Edit contact', '🗑 Delete contact…']);
+  assert.deepEqual(items, ['Edit contact', 'Delete contact…']);
   await page.click('.cal-ev-menu .oot-contact-edit');
   await page.waitForSelector('#contact-modal.on #ct-name');
   assert.deepEqual(await page.evaluate(() => ['ct-name', 'ct-role', 'ct-org', 'ct-pref'].map((i) => document.getElementById(i).value)), ['Sam Sound (fictional)', 'Sound engineer', '', '']);
@@ -253,7 +253,7 @@ test('CC1 chat read status (no sample mates), reactions both ways, a seen DM, Ba
   await openContacts(dp);
   await dp.waitForFunction(() => document.getElementById('contacts-list').innerText.includes('Sam Sound'), null, { timeout: 15000 });
   items = await contactMenu(dp, 'Sam Sound');
-  assert.deepEqual(items, ['✎ Edit contact'], 'a musician edits but doesn\'t delete');
+  assert.deepEqual(items, ['Edit contact'], 'a musician edits but doesn\'t delete');
   await dp.click('.cal-ev-menu .oot-contact-edit');
   await dp.waitForSelector('#contact-modal.on #ct-name');
   await dp.selectOption('#ct-pref', 'call');
