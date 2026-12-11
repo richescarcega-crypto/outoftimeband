@@ -13,8 +13,11 @@
 //       Android makes room for the keyboard: the title bar stays, the field is in view, the tab bar steps aside.
 //   FH4 sentence case: the labels and titles Rich listed read in sentence case on screen ("Venue · public", "Who needs
 //       to know", "Band photo", "Or add a new image", "Add Twist and Shout to a rehearsal", "Cue for this rehearsal
-//       (optional)", "Phone", "Email", "Edit details", "Title", the gig page's "Load-in" / "Show"), and no shared label
-//       class draws capitals; the Home pills keep their tag capitals. CAPS-LEFT: the gig page's "Open in Maps", Mates'
+//       (optional)", "Phone", "Email", "Edit details", "Title"), and no shared form-label class draws capitals; the Home
+//       pills keep their tag capitals. COLOUR-E (Dec 11, "gold titles on Stage Blue"): the read-only section titles —
+//       the gig page's "Load-in" / "Show", Gig Details, Song details' facts, the ⋮ sheets' group headings, Pay's —
+//       are drawn in gold capitals by design (css/oot-colour-e.css section 6), so they are checked word for word,
+//       ignoring case, and are the one exception to the capitals check. CAPS-LEFT: the gig page's "Open in Maps", Mates'
 //       "Contact list" pill and the + event choices (Gig, Unavailable…) read as written, with no CSS case change.
 //
 // Shortcuts a customer can't take: accounts are made in the emulator; `samples=1` stands for the staging build's flag
@@ -256,17 +259,21 @@ test('FH4 labels and sheet titles read in sentence case; tags keep their capital
   const page = lead.page;
   await inMode(lead, 'dark');
   await page.goto(J.appUrl()); await J.homeShows(page, BAND);
-  const labelsCss = await page.evaluate(() => (window._ootFixedHeads || {}).labels || []);
+  // COLOUR-E's section titles (css/oot-colour-e.css section 6) are capitals by design; every other shared label is not.
+  // (.r366-gig-label stays checked: a field label in an edit form is sentence case; only the gig page's read-only fields are titles.)
+  const SECTION_TITLES = ['.r366-gig-kicker', '.sd-fact > span', '#oot-show .sv-grid span', '#oot-show .sv-sec > span', '.gd-q-txt small', '#pay-balances .pb-title', '.oot-pay-sheet th'];
+  const labelsCss = (await page.evaluate(() => (window._ootFixedHeads || {}).labels || [])).filter((sel) => !SECTION_TITLES.includes(sel));
   assert.ok(labelsCss.length > 10);
+  const SECTION_WORDS = ['Lead vocal'];   // Song details' facts: a COLOUR-E section title, shown in capitals
   const seen = async (where, expect) => {
     await hideToasts(page); await page.waitForTimeout(300);
     const r = await page.evaluate((labels) => {
       const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; };
-      const caps = []; for (const sel of labels) for (const e of document.querySelectorAll(sel)) if (vis(e) && getComputedStyle(e).textTransform === 'uppercase') caps.push(sel + ': ' + e.textContent.trim().slice(0, 40));
+      const caps = []; for (const sel of labels) for (const e of document.querySelectorAll(sel)) if (vis(e) && !e.matches('.r366-gig-field > .r366-gig-label, .r366-gig-notes-card > .r366-gig-label') && getComputedStyle(e).textTransform === 'uppercase') caps.push(sel + ': ' + e.textContent.trim().slice(0, 40));
       return { text: document.body.innerText, caps };
     }, labelsCss);
     assert.deepEqual(r.caps, [], `${where}: no shared label draws capitals`);
-    for (const t of expect) assert.ok(r.text.includes(t), `${where}: shows "${t}"`);
+    for (const t of expect) assert.ok(r.text.includes(t) || (SECTION_WORDS.includes(t) && r.text.toUpperCase().includes(t.toUpperCase())), `${where}: shows "${t}"`);
     return r.text;
   };
   await gigMenu(page, G); await page.locator('#detail-action-sheet .songs-sheet-btn', { hasText: 'Send a gig change' }).first().click(); await page.waitForSelector('#oot-gc .gc-save');
@@ -289,7 +296,7 @@ test('FH4 labels and sheet titles read in sentence case; tags keep their capital
   await sp.goto(J.appUrl()); await J.homeShows(sp, BAND);
   await J.openTab(sp, 'home', '#oot-twin .oot-pill-gig'); await sp.click('#oot-twin .oot-pill-gig'); await sp.waitForSelector('#oot-show .sv-title');
   const sv = await sp.innerText('#oot-show');
-  assert.match(sv, /Load-in\s+5:30 PM\s+Sound check\s+6:45 PM\s+Show\s+8:00 PM/, 'the gig page labels on the bandmate\'s phone');
+  assert.match(sv, /Load-in\s+5:30 PM\s+Sound check\s+6:45 PM\s+Show\s+8:00 PM/i, 'the gig page labels on the bandmate\'s phone (gold capitals: COLOUR-E section titles)');
   await sp.screenshot({ path: path.join(OUT, 'dark-case-gig-page-bandmate.png') });
   // Tags designed as tags keep their capitals: the Home pills (NEXT GIG).
   await page.goto(J.appUrl()); await J.homeShows(page, BAND);

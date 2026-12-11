@@ -318,7 +318,7 @@
     '#cal-agenda .ag-day[data-canceled] .ag-dhead{background:#3a3f4d !important;color:#d5dae4 !important}',
     'body.light #cal-agenda .ag-day[data-canceled] .ag-dhead{background:#dfe3ea !important;color:#3a4458 !important}',
     // Rehearsal Details: the collapsed empty line.
-    '#gd-body .rc-empty{margin:8px 0;padding:10px 12px;border-radius:12px;background:var(--sh-field-bg,rgba(255,255,255,.07));color:var(--sh-muted,#c2d2ea);font-size:14px}',
+    '#gd-body .rc-empty{margin:8px 0;padding:10px 12px;border-radius:12px;background:var(--sh-field-bg,#244a85);color:var(--sh-muted,#c3d3ec);font-size:14px}',
     '#gd-body .rc-empty .rc-add{background:none;border:0;padding:0 2px;font:inherit;font-weight:700;color:var(--sh-value,#fff);text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:32px}',
     // Calendar header badges, Gold Leaf: deep blue with a gold (gig) or blue (rehearsal) edge, the shared icons.
     HB + ' :is(#cal-next-gig-widget,#cal-next-rehearsal).cal-next-compact{background:linear-gradient(180deg,#0f3a8f 0%,#0a2766 100%) !important;border:1px solid #f5c518 !important;box-shadow:inset 0 1px 0 rgba(160,200,255,.35),0 2px 6px rgba(0,8,30,.45) !important}',

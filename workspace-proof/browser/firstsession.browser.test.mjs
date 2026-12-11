@@ -38,7 +38,7 @@ const contrast = (page, sel) => page.evaluate((s) => {
   // Effective background: blend translucent layers from the element up to the page.
   let layers = []; let e = el;
   while (e) { const c = rgb(getComputedStyle(e).backgroundColor); if (c.length >= 3 && (c[3] === undefined || c[3] > 0)) layers.push(c); if (c.length >= 3 && (c[3] === undefined || c[3] >= 0.95)) break; e = e.parentElement; }
-  let bg = layers.length && (layers[layers.length - 1][3] === undefined || layers[layers.length - 1][3] >= 0.95) ? layers.pop().slice(0, 3) : (document.body.classList.contains('light') ? [255, 255, 255] : [6, 14, 28]);
+  let bg = layers.length && (layers[layers.length - 1][3] === undefined || layers[layers.length - 1][3] >= 0.95) ? layers.pop().slice(0, 3) : (document.body.classList.contains('light') ? [255, 255, 255] : [19, 48, 95]);   // the page: #13305f (COLOUR-E)
   while (layers.length) { const c = layers.pop(); const a = c[3] === undefined ? 1 : c[3]; bg = [0, 1, 2].map((i) => c[i] * a + bg[i] * (1 - a)); }
   const fg = rgb(getComputedStyle(el).color);
   const L1 = lum(fg), L2 = lum(bg);

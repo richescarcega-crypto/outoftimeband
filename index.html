@@ -428,7 +428,7 @@ r305 adds scoped CSS-only non-Calendar header height normalization.
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-messaging-compat.js"></script> 
 <style>
 *{margin:0;padding:0;box-sizing:border-box;}
-html,body{height:100%;background:#060e1c;color:#e8f0ff;font-family:"Exo 2",sans-serif;transition:background .3s,color .3s;}
+html,body{height:100%;background:#13305f;color:#e8f0ff;font-family:"Exo 2",sans-serif;transition:background .3s,color .3s;}
 input,select,textarea{font-family:"Exo 2",sans-serif;outline:none;border:none;background:transparent;color:#e8f0ff;}
 button{cursor:pointer;font-family:"Exo 2",sans-serif;}
 #app{position:fixed;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;max-width:480px;margin:0 auto;}
@@ -469,12 +469,13 @@ button{cursor:pointer;font-family:"Exo 2",sans-serif;}
   100% { transform: rotate(-1.4deg); }
 }
 #cnt{flex:1;position:relative;overflow:hidden;}
-.sc{position:absolute;top:0;left:0;right:0;bottom:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px;visibility:hidden;background:#060e1c;}
+.sc{position:absolute;top:0;left:0;right:0;bottom:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px;visibility:hidden;background:#13305f;}
 .sc.on{visibility:visible;}
-:root{--g:#f5c518;--b:#4a9eff;--n2:#0a1628;--n3:#0d1f3a;--n4:#101e34;--bg:#060e1c;--text:#e8f0ff;--card-bg:#101e34;--card-border:#0d1f3a;--aaa:#aaa;}
-body.light{--bg:#f0f4ff;--text:#1a2a4a;--n2:#e8eef8;--n3:#d0daf0;--n4:#dce4f5;--card-bg:#fff;--card-border:#c8d4e8;--aaa:#666;}
-body.light #app{background:#f0f4ff;}
-body.light .sc{background:#f0f4ff;}
+/* COLOUR-E (Dec 11): the page is Stage Blue #13305f and cards are a solid #244a85 (css/oot-sheets.css, css/oot-colour-e.css). */
+:root{--g:#f5c518;--b:#4a9eff;--n2:#0a1628;--n3:#0d1f3a;--n4:#244a85;--bg:#13305f;--text:#e8f0ff;--card-bg:#244a85;--card-border:#244a85;--aaa:#aaa;}
+body.light{--bg:#f1f4f9;--text:#0b1830;--n2:#e8eef8;--n3:#d0daf0;--n4:#ffffff;--card-bg:#fff;--card-border:#c3d4ec;--aaa:#4a5d7e;}
+body.light #app{background:#f1f4f9;}
+body.light .sc{background:#f1f4f9;}
 body.light #tabs{background:#1a3a8a;}
 body.light .tb{color:#ffffff;}
 body.light .tb.on{color:#f5c518;}
@@ -17778,7 +17779,7 @@ body.light #oot-help .hlp-next>span{color:#6b4b00;}
 #home-menu-popup .hm-admin[open] { padding-bottom:4px; }
 #home-menu-popup .hm-admin button { padding-left:24px !important; }
 /* Home ⋮ as a sheet (Dec 10): group headings, Help highlighted with a dot until the overview is watched, Sign Out red. */
-#home-action-sheet .hm-group { padding:14px 8px 4px; font:600 12.5px 'Exo 2',sans-serif; letter-spacing:.04em; color:var(--sh-label, #8fc2ff); }
+#home-action-sheet .hm-group { padding:14px 8px 4px; font:600 12.5px 'Exo 2',sans-serif; letter-spacing:.04em; color:var(--sh-label, #f5c518); }
 #home-action-sheet .hm-group:first-of-type { padding-top:6px; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #home-action-sheet .songs-sheet-btn.hm-help-start { background:rgba(245,197,24,.14) !important; border:1.5px solid #f5c518 !important; border-radius:12px !important; margin:2px 0 6px !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #home-action-sheet .hm-help-start .songs-sheet-btn-icon { background:#f5c518 !important; color:#0a1628 !important; -webkit-text-fill-color:#0a1628 !important; }
@@ -17839,6 +17840,7 @@ body.light #oot-help .hlp-panel .hlp-item { background:#fff; border-color:#c9d6e
 body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; border-color:#c99a00; }
 </style>
 <link rel="stylesheet" href="css/oot-sheets.css">
+<link rel="stylesheet" href="css/oot-colour-e.css">
 </head>
 <body>
 <div id="app">

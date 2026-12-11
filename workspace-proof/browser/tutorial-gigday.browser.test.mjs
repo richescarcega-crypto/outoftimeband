@@ -123,8 +123,8 @@ test('TUT-D It\'s gig day: Sam opens Tonight from Home and finds the times, the 
   R.say(sam, 'where');
   const sv = flat(await sp.innerText('#oot-show'));
   assert.match(sv, new RegExp(BAND + ' ' + GIG + ' .* · TONIGHT'));
-  assert.match(sv, /Load-in 5:00 PM Show 8:00 PM/);
-  assert.match(sv, /Where Pier Street Hall 200 Pier Road, Port Fiction Directions/);
+  assert.match(sv, /Load-in 5:00 PM Show 8:00 PM/i);
+  assert.match(sv, /Where Pier Street Hall 200 Pier Road, Port Fiction Directions/i);
   await R.show(sam, sp.locator('#oot-show .sv-grid').first(), 0.45);
   await R.show(sam, sp.locator('#oot-show .sv-maps'), 0.95);
   await R.settle();
@@ -135,8 +135,8 @@ test('TUT-D It\'s gig day: Sam opens Tonight from Home and finds the times, the 
   await R.settle();
   R.say(sam, 'set');
   const sv2 = flat(await sp.innerText('#oot-show'));
-  assert.match(sv2, /For this show Use the side door on Pier Road/);
-  assert.match(sv2, /Setlist Pier Street Set Published rev 1 .*1\. Harbor Lights G 2\. Midnight Ferry E 3\. Last Call D/);
+  assert.match(sv2, /For this show Use the side door on Pier Road/i);
+  assert.match(sv2, /Setlist Pier Street Set Published rev 1 .*1\. Harbor Lights G 2\. Midnight Ferry E 3\. Last Call D/i);
   // The note sits under the latest change and the setlist near the top, so each is pointed at in turn.
   await R.spot(sam, sp.locator('#oot-show .sv-note'));
   await R.until(0.45, 0);

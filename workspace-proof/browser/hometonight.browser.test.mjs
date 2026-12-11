@@ -166,7 +166,7 @@ test('HT1 the night before → midnight with Home open → Tonight in place: onc
   await dana.page.waitForSelector('#oot-show .sv-title');
   assert.match(await dana.page.innerText('#oot-show .sv-title'), /November Party/);
   // Dec 10 (Rich): on show night the setlist comes right after the times, before Where; no calendar-file button.
-  const secs = await dana.page.locator('#oot-show .sv-sec > span').allInnerTexts();
+  const secs = await dana.page.locator('#oot-show .sv-sec > span').allTextContents();   // as written (COLOUR-E draws them in capitals)
   assert.ok(secs.indexOf('Setlist') >= 0 && secs.indexOf('Setlist') < secs.indexOf('Where'), 'Setlist before Where: ' + secs.join(' | '));
   assert.equal(await dana.page.locator('#oot-show .oot-cal-add').count(), 0);
   await phoneBack(dana.page);

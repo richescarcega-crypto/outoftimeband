@@ -141,12 +141,12 @@ test('SD1 rehearsal notes and a venue note come back on gig night: Dana chooses 
   // Online and up to date: no sync box; "On" is a chip by the date (Dec 9).
   assert.equal(await dana.page.locator('#oot-show .sv-sync').count(), 0);
   assert.equal(await dana.page.innerText('#oot-show .sv-status'), 'On');
-  assert.match(sv, /Load-in\s+5:00 PM\s+Show\s+8:00 PM/);
-  assert.match(sv, /Where\s+Harbor Lights Supper Club\s+200 Pier Road, Port Fiction\s+Directions/);
+  assert.match(sv, /Load-in\s+5:00 PM\s+Show\s+8:00 PM/i);
+  assert.match(sv, /Where\s+Harbor Lights Supper Club\s+200 Pier Road, Port Fiction\s+Directions/i);
   await dana.page.waitForFunction(() => /Load through the alley entrance/.test(document.querySelector('#oot-show .sv-vnotes').innerText), null, { timeout: 10000 });
   assert.match(sv, /Latest change · from Avery Alpha\s+Load-in: 5:30 PM → 5:00 PM/);
-  assert.match(sv, /For this show\s+Call the organizer on arrival tonight/);
-  assert.match(sv, /Setlist\s+Harbor Night Set\s+Working draft — not published yet\s+1\. Last Call G\s+End after the second chorus\s+Only you Watch Avery for the cutoff/);
+  assert.match(sv, /For this show\s+Call the organizer on arrival tonight/i);
+  assert.match(sv, /Setlist\s+Harbor Night Set\s+Working draft — not published yet\s+1\. Last Call G\s+End after the second chorus\s+Only you Watch Avery for the cutoff/i);
   await dana.page.evaluate(() => { const t = document.getElementById('app-toast'); if (t) t.style.display = 'none'; }); // screenshot only
   await shot(dana.page, 'sd1-dana-show-view');
 
