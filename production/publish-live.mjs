@@ -125,6 +125,7 @@ async function publish() {
   say('6. Publishing…');
   for (const n of fs.readdirSync(PUB)) if (n !== '.git') fs.rmSync(path.join(PUB, n), { recursive: true, force: true });
   fs.cpSync(dist, PUB, { recursive: true });
+  fs.writeFileSync(path.join(PUB, '.nojekyll'), ''); // GitHub Pages serves the files as they are (no Jekyll step), as before
   const leaks2 = leakCheck(PUB);
   if (leaks2.length) stop('the publish copy would carry:\n  ' + leaks2.join('\n  '));
   git(['add', '-A'], PUB);
