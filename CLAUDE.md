@@ -17,3 +17,7 @@ In tests and reports, name every shortcut a customer can't take:
 - calling functions through `page.evaluate`
 
 Keep production, billing and live band data untouched. Develop on the assigned branch, use local emulators and fictional bands, and run the full suite on the committed version before reporting it.
+
+## Say when you're not the right tool
+
+If a request needs something you can't do well here (for example painted or photo-real artwork, video or voice beyond what the repo's tools make, or anything needing an account or device you don't have), say so at the start. Name a better tool, then offer what you can do with its result. Don't hand over a weak substitute without saying it's one.
