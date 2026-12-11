@@ -92,7 +92,7 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   assert.deepEqual(await topicsOf(page), [['Start here', 'true', false], ['Gigs & rehearsals', 'false', true], ['Songs & setlists', 'false', true], ['Chat, flyers & sharing', 'false', true], ['Running the band', 'false', true]],
     'the plan\'s topics, Start here open the first time; no original-app topic for a new band');
   // Every row: who it is for and how long. Only lessons with a video are listed.
-  assert.deepEqual(await rows(page, '#hlp-p-start .hlp-item'), [['Create your band & invite your musicians', 'Bandleader', '1:11'], ['Got an invite? Join your band', 'Everyone', '1:13']]);
+  assert.deepEqual(await rows(page, '#hlp-p-start .hlp-item'), [['Create your band & invite your musicians', 'Bandleader', '1:10'], ['Got an invite? Join your band', 'Everyone', '1:12']]);
   const want = {};
   for (const tp of H.TUTORIALS.topics.filter((t) => !t.migrating)) want[tp.id] = tp.lessons.filter((l) => l.file).map((l) => [l.title, H.AUD[l.aud], l.len]);
   for (const id of Object.keys(want)) assert.deepEqual(await rows(page, `#hlp-p-${id} .hlp-item`), want[id], id + ': every recorded lesson, with who and how long');
@@ -105,7 +105,7 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   await page.waitForSelector('#oot-help .hlp-player:not([hidden]) video');
   assert.equal(await page.innerText('#oot-help .hlp-ptitle'), 'Watch the overview');
   const media = await page.evaluate(() => { const v = document.querySelector('#oot-help video'), t = v.querySelector('track'); return { poster: v.getAttribute('poster'), src: v.querySelector('source').getAttribute('src'), def: t.hasAttribute('default'), vtt: t.getAttribute('src') }; });
-  assert.deepEqual(media, { poster: 'tutorials/posters/overview.jpg?v=1a7e5652', src: 'tutorials/overview.mp4?v=1a7e5652', def: false, vtt: 'tutorials/overview.vtt?v=1a7e5652' });
+  assert.deepEqual(media, { poster: 'tutorials/posters/overview.jpg?v=ff59bd1a', src: 'tutorials/overview.mp4?v=ff59bd1a', def: false, vtt: 'tutorials/overview.vtt?v=ff59bd1a' });
   assert.equal((await page.request.get(server.origin + '/' + media.poster)).status(), 200, 'the poster is served');
   await ready(page, 130);
   await playMuted(page);
@@ -159,7 +159,7 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   await ready(page, 30);
   await seekToEnd(page);
   await page.waitForSelector('#oot-help .hlp-end:not([hidden])', { timeout: 15000 });
-  assert.deepEqual(await page.$$eval('#oot-help .hlp-end button', (bs) => bs.map((b) => b.innerText.replace(/\s+/g, ' ').trim())), ['▶ Next: Book or change a gig Bandleader · 1:08', '↺ Replay', '‹ All tutorials']);
+  assert.deepEqual(await page.$$eval('#oot-help .hlp-end button', (bs) => bs.map((b) => b.innerText.replace(/\s+/g, ' ').trim())), ['▶ Next: Book or change a gig Bandleader · 1:09', '↺ Replay', '‹ All tutorials']);
   assert.equal(await page.evaluate(() => document.activeElement.className), 'hlp-end-next', 'Next has the focus');
   for (const [w, h] of [[360, 780], [390, 844], [375, 667]]) {
     await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(250);
@@ -177,7 +177,7 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   await page.waitForFunction(() => document.querySelector('#oot-help .hlp-ptitle').textContent === 'Book or change a gig');
   assert.equal(await page.isVisible('#oot-help .hlp-end'), false);
   await ready(page, 60);
-  assert.match(await page.evaluate(() => document.querySelector('#oot-help video').currentSrc), /tutorials\/book-gig\.mp4\?v=1aad8b42$/, 'Next plays the next lesson\'s file');
+  assert.match(await page.evaluate(() => document.querySelector('#oot-help video').currentSrc), /tutorials\/book-gig\.mp4\?v=3d38b18e$/, 'Next plays the next lesson\'s file');
   await seekToEnd(page);
   await page.waitForSelector('#oot-help .hlp-end:not([hidden])', { timeout: 15000 });
   await page.click('#oot-help .hlp-end-list');
@@ -206,7 +206,7 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   await openHelp(page);
   assert.deepEqual((await topicsOf(page)).map((t) => t[0]).pop(), 'Moving from the original app');
   await page.locator('#hlp-t-moving').click();
-  assert.deepEqual(await rows(page, '#hlp-p-moving .hlp-item'), [['Bring your band over from the original app', 'Bandleader', '2:12']]);
+  assert.deepEqual(await rows(page, '#hlp-p-moving .hlp-item'), [['Bring your band over from the original app', 'Bandleader', '2:11']]);
   await page.click('#oot-help .hlp-close');
   await page.waitForSelector('#oot-help', { state: 'detached' });
 
