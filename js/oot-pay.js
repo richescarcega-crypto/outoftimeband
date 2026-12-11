@@ -17,6 +17,7 @@
  */
 (function () {
   'use strict';
+  var owedOpen = false;   // Who’s owed: closed until tapped; stays as left while the app is open.
   var M = function () { return window.OOT_MONEY; };
   var L = function () { return window.OOT_PAY_LEDGER; };
   function on() { try { return typeof _ootIsBandMode === 'function' && _ootIsBandMode(); } catch (e) { return false; } }
@@ -47,7 +48,7 @@
     // Dec 10 (Rich's Galaxy): static let the header's × and ✦ (absolutely placed) float to the middle of the form.
     '#sc-pay #pf.fb.psx-form{overflow:visible !important;}',
     // Dec 10 (Rich): the form's title row with its × stays at the top of Pay while the fields scroll under it.
-    '#sc-pay #pf.fb.psx-form > div:first-child{position:sticky !important;top:0 !important;z-index:6 !important;justify-content:space-between !important;padding:9px 12px !important;gap:10px;}',
+    '#sc-pay #pf.fb.psx-form > div:first-child{position:sticky !important;top:var(--pay-fs-h,0px) !important;z-index:6 !important;justify-content:space-between !important;padding:9px 12px !important;gap:10px;}',
     // Solid, so the fields scrolling under it don't show through (dark; light already has a solid row).
     'body:not(.light) #sc-pay #pf.fb.psx-form > div:first-child{background:#081838 !important;}',
     '#sc-pay #pf.fb.psx-form > div:first-child::before,#sc-pay #pf.fb.psx-form > div:first-child > button{position:static !important;transform:none !important;flex:0 0 auto;}',
@@ -104,6 +105,22 @@
     '#pay-split .psx-warn{color:#ffd36b;font-size:13px;margin-top:6px;} body.light #pay-split .psx-warn{color:#6b4d00;}',
     // The Pay tab: balances and the report button.
     '#pay-balances{margin:10px 0 2px;font-family:"Exo 2",sans-serif;}',
+    // Dec 10 (Rich): Band total and Your cut stay on screen while Pay scrolls, like the header; the Split gig pay
+    // header pins just under them (--pay-fs-h is their measured height).
+    '#sc-pay #pay-body > .fs{position:sticky;top:0;z-index:7;margin:0 -2px 10px;padding:0 2px 8px;background:var(--pay-pin-bg,#060e1c);}',
+    'body.light #sc-pay #pay-body > .fs{--pay-pin-bg:#eef3fb;}',
+    // Who’s owed starts closed: one line with how many and how much; tap to open (Rich: "it dominates that screen").
+    '#pay-balances .pb-toggle{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;padding:12px 0;color:inherit;font:inherit;text-align:left;cursor:pointer;min-height:44px;}',
+    '#pay-balances .pb-toggle .pb-title{margin:0;flex:1 1 auto;}',
+    '#pay-balances .pb-toggle .pb-sum{font-weight:700;color:#ffd36b;font-variant-numeric:tabular-nums;}',
+    'body.light #pay-balances .pb-toggle .pb-sum{color:#6b4d00;}',
+    '#pay-balances .pb-toggle .pb-chev{transition:transform .15s;color:#a9c9f2;}',
+    '#pay-balances .pb-toggle[aria-expanded="true"] .pb-chev{transform:rotate(90deg);}',
+    '#pay-balances .pb-owed-list[hidden]{display:none !important;}',
+    '#pay-split .psx-why-wrap{display:flex;flex-wrap:wrap;gap:6px;flex:1 1 100%;min-width:0;}',
+    '#pay-split .psx-why{flex:1 1 180px;min-width:0;min-height:40px;}',
+    '#pay-split .psx-why-wrap .psx-note{flex:1 1 100%;min-width:0;}',
+    '#pay-split .psx-why.psx-need{border-color:#ff8a8a !important;box-shadow:0 0 0 2px rgba(255,138,138,.35);}',
     '#pay-balances .pb-card{background:#101e34;border:1px solid rgba(169,201,242,.22);border-radius:12px;padding:4px 12px;}',
     'body.light #pay-balances .pb-card{background:#fff;border-color:#c3d4ec;}',
     '#pay-balances .pb-title{font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#a9c9f2;margin:8px 0 2px;}',
@@ -262,6 +279,20 @@
     return { gross: gross, other: other, oop: oop, net: net, split: sp, playing: playing, by: by, equal: equal };
   }
 
+  // Dec 10 (Rich: "I don't see in the details why Rich's pay is greater"): an uneven share or a flat amount asks why,
+  // from a short list or Other… (typed). Required for a bandmate, optional for a sub; kept on the payout as `note`, so
+  // the payout sheet, each person's history, the report and Share as text all show it.
+  var WHY = ['Ran sound', 'Brought the PA / gear', 'Sound and gear', 'Hauled gear / drove', 'Booked the gig', 'Bandleader', 'Played part of the night', 'Agreed flat rate'];
+  function uneven(p) { return p.mode === 'flat' || Number(p.shares) !== 1; }
+  function whyHtml(p) {
+    if (!uneven(p)) return '';
+    var note = String(p.note || ''), other = p.whyOther || (note && WHY.indexOf(note) < 0);
+    return '<div class="psx-why-wrap"><select class="psx-in psx-why' + (p.whyNeed ? ' psx-need' : '') + '" aria-label="Why ' + esc(p.name || 'the sub') + (p.mode === 'flat' ? ' gets a flat amount' : ' gets ' + sharesText(p.shares) + ' shares') + '">' +
+      '<option value="">' + (p.sub ? 'Why? (optional)' : 'Why? (pick one)') + '</option>' +
+      WHY.map(function (w) { return '<option' + (!other && note === w ? ' selected' : '') + '>' + esc(w) + '</option>'; }).join('') +
+      '<option value="__other"' + (other ? ' selected' : '') + '>Other…</option></select>' +
+      (other ? '<input class="psx-in psx-note" maxlength="60" placeholder="Type the reason" aria-label="Reason for ' + esc(p.name || 'the sub') + '" value="' + esc(note) + '">' : '') + '</div>';
+  }
   function drawForm() {
     var host = document.getElementById('pay-split'); if (!host || !form) return;
     var c = compute(), hl = headlines(c), lead = admin();
@@ -278,7 +309,7 @@
           row += '<div class="psx-ctl">' + (p.mode === 'flat'
             ? '<input class="psx-in psx-money psx-flat" inputmode="decimal" type="number" step="0.01" min="0" placeholder="Flat $" aria-label="Flat amount for ' + esc(p.name) + '" value="' + (p.flat == null ? '' : M().plain(p.flat)) + '"><button type="button" class="psx-mode">Use shares</button>'
             : '<div class="psx-step"><button type="button" class="psx-minus" aria-label="Fewer shares">−</button><input class="psx-shares" type="number" inputmode="decimal" step="0.25" min="0.25" aria-label="Shares for ' + esc(p.name) + '" value="' + sharesText(p.shares) + '"><button type="button" class="psx-plus" aria-label="More shares">+</button></div><span class="psx-unit">' + (Number(p.shares) === 1 ? 'share' : 'shares') + '</span><button type="button" class="psx-mode">Flat amount</button>') +
-            '<input class="psx-in psx-note" maxlength="60" placeholder="Why? e.g. PA + sound" aria-label="Reason for ' + esc(p.name) + '" value="' + esc(p.note) + '"' + ((p.mode === 'flat' || Number(p.shares) !== 1) ? '' : ' hidden') + '></div>';
+            whyHtml(p) + '</div>';
         }
         return row + '</div>';
       }).join('') + '</div><button type="button" class="psx-link psx-addsub">+ Add a sub</button><datalist id="psx-subs">' + knownSubs().map(function (s) { return '<option value="' + esc(s) + '">'; }).join('') + '</datalist>';
@@ -328,7 +359,12 @@
     // Typed values update the numbers without redrawing the field being typed in.
     host.querySelectorAll('.psx-shares').forEach(function (b) { b.oninput = function () { var v = Number(b.value); if (v > 0) { form.people[idx(b)].shares = Math.round(v * 100) / 100; refresh(); } }; });
     host.querySelectorAll('.psx-flat').forEach(function (b) { b.oninput = function () { form.people[idx(b)].flat = b.value === '' ? null : M().toCents(b.value); refresh(); }; });
-    host.querySelectorAll('.psx-note').forEach(function (b) { b.oninput = function () { form.people[idx(b)].note = b.value; }; });
+    host.querySelectorAll('.psx-note').forEach(function (b) { b.oninput = function () { var p = form.people[idx(b)]; p.note = b.value; if (b.value.trim()) p.whyNeed = false; }; });
+    host.querySelectorAll('.psx-why').forEach(function (b) { b.onchange = function () {
+      var i = idx(b), p = form.people[i];
+      p.whyOther = b.value === '__other'; p.note = p.whyOther ? (WHY.indexOf(p.note) < 0 ? p.note : '') : b.value; if (b.value) p.whyNeed = false;
+      drawForm(); if (p.whyOther) { var f = host.querySelector('[data-i="' + i + '"] .psx-note'); if (f) f.focus(); }
+    }; });
     host.querySelectorAll('.psx-mode').forEach(function (b) { b.onclick = function () { var p = form.people[idx(b)]; p.mode = p.mode === 'flat' ? 'shares' : 'flat'; if (p.mode === 'shares' && !(p.shares > 0)) p.shares = 1; drawForm(); var f = host.querySelector('[data-i="' + idx(b) + '"] ' + (p.mode === 'flat' ? '.psx-flat' : '.psx-shares')); if (f) f.focus(); }; });
     host.querySelector('.psx-addsub') && (host.querySelector('.psx-addsub').onclick = function () {
       form.people.push({ id: '', name: '', on: true, shares: 1, flat: null, mode: admin() ? 'flat' : 'shares', note: '', sub: true });
@@ -373,6 +409,13 @@
     var noFlat = c.playing.find(function (x) { return x.mode === 'flat' && x.flat == null; });
     if (noFlat) return bad('Add the flat amount for ' + (noFlat.name || 'the sub'));
     if (c.split.unallocated) return bad('Give at least one person a share');
+    var noWhy = c.playing.find(function (x) { return !x.sub && uneven(x) && !String(x.note || '').trim(); });
+    if (noWhy) {
+      noWhy.whyNeed = true; form.open = true; drawForm();
+      var sel = document.querySelector('#pay-split [data-i="' + form.people.indexOf(noWhy) + '"] .psx-why');
+      if (sel) { sel.scrollIntoView({ block: 'center' }); sel.focus(); }
+      return bad('Pick why ' + String(noWhy.name).split(' ')[0] + ' gets ' + (noWhy.mode === 'flat' ? 'a flat amount' : sharesText(noWhy.shares) + ' shares'));
+    }
     var cost = form.costs.find(function (k) { return k.cents && !k.paidBy; });
     if (cost) return bad('Who paid the ' + (cost.label || 'expense') + '?');
     if (!admin()) {
@@ -462,7 +505,7 @@
       var s = stBy[id] || { status: 'none', due: 0, paid: 0 };
       var bk = (back[id] || []).reduce(function (a, k) { return a + (k.cents || 0); }, 0);
       var name = r ? r.name : ((back[id][0] && back[id][0].paidByName) || 'Bandmate');
-      var how = r ? (M().shareLabel(r) + (r.note ? ' · ' + esc(r.note) : '')) : 'Didn’t play';
+      var how = r ? (M().shareLabel(r) + (r.note ? '</div><div class="ps-how ps-why">Why: ' + esc(r.note) : '')) : 'Didn’t play';
       var stx = Object.assign({}, s, { method: s.status === 'paid' ? methodFor(g.id, id) : '' });
       return '<div class="ps-row" data-member="' + esc(id) + '"><div><div class="ps-who">' + esc(name) + (id === me() ? ' (you)' : '') + (r && r.sub ? ' (sub)' : '') + '</div><div class="ps-how">' + how + '</div>' +
         (bk ? '<div class="ps-back">+ ' + fmt(bk) + ' paid back (' + esc((back[id] || []).map(function (k) { return k.label; }).join(', ')) + ')</div>' : '') + '</div>' +
@@ -598,7 +641,7 @@
     if (!p) return;
     var you = p.id === me(), canPay = admin();
     var cls = p.balance > 0 ? 'owed' : (p.balance < 0 ? 'neg' : 'paid');
-    var items = p.items.map(function (it) { return { date: it.date, html: '<div class="ps-row" data-item="' + esc(it.payId) + '"><div><div class="ps-who">' + esc(it.label || 'Payout') + '</div><div class="ps-how">' + esc(dateLabel(it.date)) + (it.pay ? ' · pay ' + fmt(it.pay) : '') + (it.reimb ? ' · paid back ' + fmt(it.reimb) : '') + '</div></div><div class="ps-right"><b>' + fmt(it.due) + '</b>' + statusHtml(it) + (canPay && it.adjust ? '<button type="button" class="ps-quiet pp-undo" data-doc="' + esc(it.payId) + '" data-what="reimbursement">Remove</button>' : '') + '</div></div>' }; })
+    var items = p.items.map(function (it) { return { date: it.date, html: '<div class="ps-row" data-item="' + esc(it.payId) + '"><div><div class="ps-who">' + esc(it.label || 'Payout') + '</div><div class="ps-how">' + esc(dateLabel(it.date)) + (it.pay ? ' · pay ' + fmt(it.pay) : '') + (it.reimb ? ' · paid back ' + fmt(it.reimb) : '') + (it.shares ? ' · ' + esc(it.shares) : '') + '</div>' + (it.why ? '<div class="ps-how ps-why">Why: ' + esc(it.why) + '</div>' : '') + '</div><div class="ps-right"><b>' + fmt(it.due) + '</b>' + statusHtml(it) + (canPay && it.adjust ? '<button type="button" class="ps-quiet pp-undo" data-doc="' + esc(it.payId) + '" data-what="reimbursement">Remove</button>' : '') + '</div></div>' }; })
       .concat(p.payments.map(function (pm) { return { date: pm.date, html: '<div class="ps-row" data-payment="' + esc(pm.payId) + '"><div><div class="ps-who">' + (pm.cents < 0 ? 'Paid the band' : 'Paid') + ' · ' + esc(L().methodLabel(pm.method)) + '</div><div class="ps-how">' + esc(dateLabel(pm.date)) + (pm.label ? ' · ' + esc(pm.label) : '') + '</div></div><div class="ps-right"><b>' + fmt(-pm.cents) + '</b>' + (canPay ? '<button type="button" class="ps-quiet pp-undo" data-doc="' + esc(pm.payId) + '" data-what="payment">Undo</button>' : '') + '</div></div>' }; }))
       .sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); }).map(function (x) { return x.html; }).join('');
     var body = '<div class="ps-big ' + cls + '" data-balance="' + p.balance + '">' + esc(L().balanceText(p, you)) + '</div>' +
@@ -986,14 +1029,19 @@
     if (canPay) {
       var owed = led.people.filter(function (p) { return p.balance !== 0; });
       // Dec 10 (Rich): no "Everyone’s paid up" card; Who’s owed shows only when someone is.
-      if (tracked && owed.length) h = '<div class="pb-card"><div class="pb-title">Who’s owed</div>' + (owed.length ? owed.map(function (p) {
+      var owedSum = owed.reduce(function (t, p) { return t + (p.balance > 0 ? p.balance : 0); }, 0);
+      if (tracked && owed.length) h = '<div class="pb-card pb-owed"><button type="button" class="pb-toggle" aria-expanded="' + (owedOpen ? 'true' : 'false') + '"><span class="pb-title">Who’s owed · ' + owed.length + (owed.length === 1 ? ' person' : ' people') + '</span><span class="pb-sum">' + fmt(owedSum) + '</span><span class="pb-chev" aria-hidden="true">›</span></button><div class="pb-owed-list"' + (owedOpen ? '' : ' hidden') + '>' + (owed.length ? owed.map(function (p) {
         return '<button type="button" class="pb-row" data-person="' + esc(p.id) + '" data-sign="' + (p.balance > 0 ? 'pos' : 'neg') + '"><span class="pb-who">' + esc(p.name) + (p.id === mine ? ' (you)' : '') + (p.sub ? ' <span class="pb-sub">sub</span>' : '') + '</span><span class="pb-amt">' + (p.balance > 0 ? fmt(p.balance) : 'owes ' + fmt(-p.balance)) + '</span><span class="pb-chev" aria-hidden="true">›</span></button>';
-      }).join('') : '<div class="pb-row" data-sign="zero" style="cursor:default"><span class="pb-who">Everyone’s paid up</span><span class="pb-amt">✓</span></div>') + '</div>';
+      }).join('') : '<div class="pb-row" data-sign="zero" style="cursor:default"><span class="pb-who">Everyone’s paid up</span><span class="pb-amt">✓</span></div>') + '</div></div>';
     } else if (led.byId[mine] && led.byId[mine].balance !== 0) {
       var p = led.byId[mine];
       h = '<div class="pb-card"><button type="button" class="pb-row" data-person="' + esc(mine) + '" data-sign="' + (p.balance > 0 ? 'pos' : p.balance < 0 ? 'neg' : 'zero') + '"><span class="pb-who">' + esc(L().balanceText(p, true).replace(/ \$[\d,.]+$/, '')) + '</span><span class="pb-amt">' + (p.balance ? fmt(Math.abs(p.balance)) : '✓') + '</span><span class="pb-chev" aria-hidden="true">›</span></button></div>';
     }
     host.innerHTML = requestsHtml() + h;
+    var tg = host.querySelector('.pb-toggle');
+    if (tg) tg.onclick = function () { owedOpen = !owedOpen; tg.setAttribute('aria-expanded', owedOpen ? 'true' : 'false'); host.querySelector('.pb-owed-list').hidden = !owedOpen; };
+    var fs = document.querySelector('#sc-pay #pay-body > .fs'), pb = document.getElementById('pay-body');
+    if (fs && pb) pb.style.setProperty('--pay-fs-h', (fs.offsetHeight + 8) + 'px');
     host.querySelectorAll('.pb-row[data-person]').forEach(function (b) { b.onclick = function () { personSheet(b.getAttribute('data-person')); }; });
     host.querySelectorAll('.pb-row[data-request]').forEach(function (b) { b.onclick = function () { requestSheet(b.getAttribute('data-request')); }; });
     // Under + Log gig pay: ask to be paid back, the report, how to pay me; owners and admins add a reimbursement.

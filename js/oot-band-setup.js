@@ -20,6 +20,7 @@
 
   var INVITE_DAYS = 7;
   var NAME_MAX = 60;
+  var BAND_START_CAP = 3;   // bands one account may start (firestore.rules mayStartBand); bandStarters/<uid> lifts it
   var COLORS = ['#4a9eff', '#06d6a0', '#f5c518', '#c47dff', '#ff8a5c', '#ff6b9a', '#5ce1e6', '#a3e635'];
   // A joining musician's colour. (Was COLORS[(now >> 3) % 8]: `>>` makes the time a signed 32-bit number, negative
   // for ~25 of every ~50 days, so the colour was undefined and every join failed in those weeks.)
@@ -87,11 +88,20 @@
     var bandId = newBandId(name, opts.rand);
     var now = Number(opts.now || Date.now());
     var uid = str(opts.uid);
-    var batch = db.batch();
-    batch.set(db.doc(bandPath(bandId)), { bandId: bandId, name: name, ownerUid: uid, createdAt: now, createdBy: uid });
-    batch.set(db.doc(bandPath(bandId) + '/memberships/' + uid), { uid: uid, memberId: uid, role: 'owner', status: 'active', displayName: display, joinedAt: now });
-    batch.set(db.doc(bandPath(bandId) + '/members/' + uid), { name: display, inst: '', color: COLORS[0], status: 'active', order: 0, role: 'owner', uid: uid });
-    return batch.commit().then(function () { return { bandId: bandId, name: name }; });
+    // How many bands this account has started (bandStarts/<uid>), and whether Rich lifted its cap (bandStarters/<uid>,
+    // Firebase console). The count moves up by one in the same batch as the band; the rules check both.
+    var ok = function (s) { return s; }, none = function () { return null; };
+    return Promise.all([db.doc('bandStarts/' + uid).get().then(ok, none), db.doc('bandStarters/' + uid).get().then(ok, none)]).then(function (r) {
+      var n = r[0] && r[0].exists ? Number((r[0].data() || {}).n) || 0 : 0;
+      var lifted = !!(r[1] && r[1].exists);
+      if (n >= BAND_START_CAP && !lifted) throw setupError('band-cap', 'Each account can start up to ' + BAND_START_CAP + ' bands for now');
+      var batch = db.batch();
+      batch.set(db.doc(bandPath(bandId)), { bandId: bandId, name: name, ownerUid: uid, createdAt: now, createdBy: uid });
+      batch.set(db.doc(bandPath(bandId) + '/memberships/' + uid), { uid: uid, memberId: uid, role: 'owner', status: 'active', displayName: display, joinedAt: now });
+      batch.set(db.doc(bandPath(bandId) + '/members/' + uid), { name: display, inst: '', color: COLORS[0], status: 'active', order: 0, role: 'owner', uid: uid });
+      batch.set(db.doc('bandStarts/' + uid), { n: n + 1, last: bandId, at: now });
+      return batch.commit().then(function () { return { bandId: bandId, name: name }; });
+    });
   }
 
   /** Owner/admin: create an invitation. -> { token, link, expiresAt } */
@@ -185,7 +195,7 @@
       qs.forEach(function (d) {
         var m = d.data() || {};
         var bandId = d.ref.parent.parent ? d.ref.parent.parent.id : '';
-        if (bandId && m.status === 'active') rows.push({ bandId: bandId, role: m.role, memberId: m.memberId });
+        if (bandId && m.status === 'active') rows.push({ bandId: bandId, role: m.role, memberId: m.memberId, joinedAt: Number(m.joinedAt || 0) });
       });
       return Promise.all(rows.map(function (r) {
         return db.doc(bandPath(r.bandId)).get().then(function (s) { r.name = s.exists ? str(s.data().name) : r.bandId; return r; }, function () { r.name = r.bandId; return r; });
@@ -264,7 +274,7 @@
 
   return {
     claimR968: claimR968, myR968Link: myR968Link, listR968Links: listR968Links, confirmR968Link: confirmR968Link, dropR968Link: dropR968Link, r968LinkReport: r968LinkReport,
-    INVITE_DAYS: INVITE_DAYS, newBandId: newBandId, parseJoin: parseJoin, inviteLink: inviteLink, inviteState: inviteState,
+    INVITE_DAYS: INVITE_DAYS, BAND_START_CAP: BAND_START_CAP, newBandId: newBandId, parseJoin: parseJoin, inviteLink: inviteLink, inviteState: inviteState,
     createBand: createBand, createInvite: createInvite, revokeInvite: revokeInvite, listInvites: listInvites, listInvitesWithJoins: listInvitesWithJoins, invitationStatus: invitationStatus,
     readInvite: readInvite, getMembership: getMembership, joinBand: joinBand, joinColor: joinColor, myBands: myBands, randomToken: randomToken
   };

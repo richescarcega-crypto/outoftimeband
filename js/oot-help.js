@@ -30,54 +30,54 @@
   // comment gives the plan's title for the re-recording where it differs.
   var TUTORIALS = {
     overview: { id: 'overview', title: 'Watch the overview', sub: 'One app for the whole band: plan it once, everyone knows what\'s next.', aud: ALL,
-      file: 'tutorials/overview', len: '2:25', rev: 'cec11282', burned: false },   // narrated, no captions in the picture
+      file: 'tutorials/overview', len: '2:25', rev: '1a7e5652', burned: false },   // narrated, no captions in the picture
     topics: [
       { id: 'start', title: 'Start here', lessons: [
-        { id: 'start-band', title: 'Create your band & invite your musicians', aud: LEADER, file: 'tutorials/create-band', len: '1:46', rev: '21464445', burned: true },
-        { id: 'invited', title: 'Got an invite? Join your band', aud: ALL, file: 'tutorials/join-band', len: '1:12', rev: '72f22e77', burned: true },
+        { id: 'start-band', title: 'Create your band & invite your musicians', aud: LEADER, file: 'tutorials/create-band', len: '1:11', rev: '9535a760', burned: true },
+        { id: 'invited', title: 'Got an invite? Join your band', aud: ALL, file: 'tutorials/join-band', len: '1:13', rev: 'e6638a57', burned: true },
         { id: 'alerts', title: 'Get alerts on your phone', aud: ALL },
         { id: 'quick-start', title: 'Bandleader quick start: songs, first gig, invites', aud: LEADER },
         { id: 'profile-photo', title: 'Add your profile photo', aud: ALL }
       ] },
       { id: 'gigs', title: 'Gigs & rehearsals', lessons: [
-        { id: 'gig-day', title: 'It\'s gig day: what do I open?', aud: ALL, file: 'tutorials/gig-day', len: '0:42', rev: 'eddebac0', burned: true },
+        { id: 'gig-day', title: 'It\'s gig day: what do I open?', aud: ALL, file: 'tutorials/gig-day', len: '0:33', rev: '13f50b73', burned: true },
         // Plan: "Book a gig, send changes, or cancel it" (with the new Cancel gig and banner).
-        { id: 'book-gig', title: 'Book or change a gig', aud: LEADER, file: 'tutorials/book-gig', len: '1:13', rev: '452f641f', burned: true },
-        { id: 'propose-rehearsal', title: 'Find a rehearsal date everyone can make', aud: ALL, file: 'tutorials/propose-rehearsal', len: '1:06', rev: '67ccd686', burned: true },
+        { id: 'book-gig', title: 'Book or change a gig', aud: LEADER, file: 'tutorials/book-gig', len: '1:08', rev: '1aad8b42', burned: true },
+        { id: 'propose-rehearsal', title: 'Find a rehearsal date everyone can make', aud: ALL, file: 'tutorials/propose-rehearsal', len: '1:15', rev: '85aa5f67', burned: true },
         { id: 'unavailable', title: 'Mark the dates you can\'t make', aud: ALL },
         { id: 'phone-calendar', title: 'Put a gig in your phone\'s calendar', aud: ALL },
         // Until "Put a gig in your phone's calendar" is recorded (then this one goes).
-        { id: 'share-rehearsal', title: 'Share a rehearsal or save it to your calendar', aud: ALL, file: 'tutorials/share-rehearsal-options', len: '0:57', rev: 'c31bfe75', burned: true }
+        { id: 'share-rehearsal', title: 'Share a rehearsal or save it to your calendar', aud: ALL, file: 'tutorials/share-rehearsal-options', len: '0:57', rev: 'e11fe655', burned: true }
       ] },
       { id: 'songs', title: 'Songs & setlists', lessons: [
         // Plan: "Suggest a song".
-        { id: 'propose-song', title: 'Propose a song', aud: ALL, file: 'tutorials/propose-song', len: '1:04', rev: 'bd13bee3', burned: true },
+        { id: 'propose-song', title: 'Propose a song', aud: ALL, file: 'tutorials/propose-song', len: '1:00', rev: 'eb22d28a', burned: true },
         // Plan: "Add a song with its recording and lyrics" (and its second half becomes "Fill in missing details").
-        { id: 'find-recording', title: 'Find the right recording and lyrics', aud: LEADER, file: 'tutorials/find-recording', len: '1:41', rev: '4ae3ae14', burned: true },
+        { id: 'find-recording', title: 'Find the right recording and lyrics', aud: LEADER, file: 'tutorials/find-recording', len: '1:34', rev: '5972b39a', burned: true },
         { id: 'import-songs', title: 'Import your song list', aud: LEADER },
         { id: 'fill-details', title: 'Fill in missing details & fix capitals', aud: LEADER },
-        { id: 'build-setlist', title: 'Build a timed setlist', aud: LEADER, file: 'tutorials/build-setlist', len: '1:13', rev: '9987ee6a', burned: true },
+        { id: 'build-setlist', title: 'Build a timed setlist', aud: LEADER, file: 'tutorials/build-setlist', len: '1:15', rev: '109a619a', burned: true },
         // Plan: "Send the setlist to the band".
-        { id: 'share-setlist', title: 'Share your setlist', aud: LEADER, file: 'tutorials/share-setlist', len: '0:59', rev: 'a85e06b5', burned: true }
+        { id: 'share-setlist', title: 'Share your setlist', aud: LEADER, file: 'tutorials/share-setlist', len: '1:18', rev: 'b9e0347d', burned: true }
       ] },
       { id: 'share', title: 'Chat, flyers & sharing', lessons: [
-        { id: 'chat', title: 'Band chat and direct messages', aud: ALL, file: 'tutorials/chat', len: '0:54', rev: '0424da2a', burned: true },
-        { id: 'flyer', title: 'Make and share a gig flyer', aud: LEADER, file: 'tutorials/gig-flyer', len: '1:00', rev: '34b90892', burned: true },
+        { id: 'chat', title: 'Band chat and direct messages', aud: ALL, file: 'tutorials/chat', len: '1:00', rev: 'b3707ced', burned: true },
+        { id: 'flyer', title: 'Make and share a gig flyer', aud: LEADER, file: 'tutorials/gig-flyer', len: '1:03', rev: '7235e96a', burned: true },
         { id: 'announcement', title: 'Post an announcement', aud: LEADER }
       ] },
       { id: 'band', title: 'Running the band', lessons: [
         { id: 'band-look', title: 'Make it your band: logo and band photo', aud: LEADER },
         // Until "Make it your band" and "Add your profile photo" are recorded (it covers both, and flyer photos).
-        { id: 'photos', title: 'Adding photos and images', aud: ALL, file: 'tutorials/photos-images', len: '1:34', rev: '8314729b', burned: true },
+        { id: 'photos', title: 'Adding photos and images', aud: ALL, file: 'tutorials/photos-images', len: '1:35', rev: '5750a5a6', burned: true },
         { id: 'roles', title: 'Roles: admins, musicians and guest subs', aud: LEADER },
         // Plan: "Gig pay: equal and custom shares, reimbursements, settle up"; contacts get their own lesson.
-        { id: 'pay-contacts', title: 'Gig pay and band contacts', aud: LEADER, file: 'tutorials/pay-contacts', len: '1:05', rev: '2f5323a9', burned: true },
+        { id: 'pay-contacts', title: 'Gig pay and band contacts', aud: LEADER, file: 'tutorials/pay-contacts', len: '1:14', rev: 'a4aa7f2d', burned: true },
         { id: 'contacts', title: 'Band contacts: call, text, email from the app', aud: ALL },
         { id: 'switch-bands', title: 'Switch between your bands', aud: ALL },
         { id: 'feedback', title: 'Send feedback', aud: ALL }
       ] },
       { id: 'moving', title: 'Moving from the original app', migrating: true, lessons: [
-        { id: 'mates', title: 'Bring your band over from the original app', aud: LEADER, file: 'tutorials/members-roles', len: '2:13', rev: '0d38feb6', burned: true }
+        { id: 'mates', title: 'Bring your band over from the original app', aud: LEADER, file: 'tutorials/members-roles', len: '2:12', rev: 'b59dc7ae', burned: true }
       ] }
     ]
   };
@@ -272,6 +272,7 @@
       b.onclick = function () { var id = b.parentNode.getAttribute('data-t'); setOpen(st.open === id ? '' : id); if (st.open) b.scrollIntoView({ block: 'nearest' }); };
     });
     var play = function (l, from) {
+      if (l && l.id === 'overview') set('local', 'oot_overview_watched', '1');   // Home's "New here?" line and the menu's dot go away
       if (pl.hidden) { opener = from; st.top = card.scrollTop; save(); }
       cur = l; end.hidden = true; capTx.textContent = '';
       q('.hlp-ptitle').textContent = l.title;
@@ -298,5 +299,7 @@
     return box;
   }
 
-  return { TUTORIALS: TUTORIALS, AUD: AUD, fmtLen: fmtLen, posterOf: posterOf, order: order, nextOf: nextOf, byId: byId, parseVtt: parseVtt, cueAt: cueAt, topicShown: topicShown, CSS: CSS, open: open };
+  /** Has this phone started the overview? (Home's "New here?" line, the Home ⋮ dot.) */
+  function overviewWatched() { return get('local', 'oot_overview_watched') === '1'; }
+  return { overviewWatched: overviewWatched, TUTORIALS: TUTORIALS, AUD: AUD, fmtLen: fmtLen, posterOf: posterOf, order: order, nextOf: nextOf, byId: byId, parseVtt: parseVtt, cueAt: cueAt, topicShown: topicShown, CSS: CSS, open: open };
 });
