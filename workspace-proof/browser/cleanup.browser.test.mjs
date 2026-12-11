@@ -251,7 +251,7 @@ test('CL1 cleanup: the rehearsal day card, Details and the editor; gigs alike; C
   // ── 8. Home ⋮: Band activity once; Chat header says the band once ──
   await J.openTab(page, 'home', '#home-menu-btn');
   const homeItems = await J.homeMenuLabels(page);
-  assert.equal(homeItems.filter((t) => /Activity/.test(t)).length, 1, JSON.stringify(homeItems));
+  assert.equal(homeItems.filter((t) => /activity/i.test(t)).length, 1, JSON.stringify(homeItems));
   await J.closeSheet(page);
   await J.openBandChat(page);
   assert.match(await page.innerText('#chat-thread-screen'), /Everyone in the band · 2 members/);

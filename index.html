@@ -49190,7 +49190,7 @@ function toggleHomeMenu(ev){
   gMe.items.push(mk(band ? 'My notifications' : 'Notifications', '🔔', function(){ if(typeof showNotificationsModal === 'function') showNotificationsModal(); }, { sub: 'What reaches your phone' }));
   gMe.items.push(mk('Display mode', '☀', function(){ if(typeof showDisplayModeModal === 'function') showDisplayModeModal(); }, { sub: 'Light or dark' }));
   gMe.items.push(mk('Arrange tabs', '☰', function(){ if(typeof openReorder === 'function') openReorder(); }, { sub: 'Put the tabs in your order' }));
-  gMe.items.push(mk('Privacy & Data', '🔒', function(){ if(typeof showPrivacyModal === 'function') showPrivacyModal(); }));
+  gMe.items.push(mk('Privacy & data', '🔒', function(){ if(typeof showPrivacyModal === 'function') showPrivacyModal(); }));
   // Bands: switch (2+ bands) and create another.
   if(_ootAccountsEnabled() && OOT_ONB.user){
     if((OOT_ONB.bands || []).length > 1) gBands.items.push(mk('Switch band', '⇄', function(){ _ootOpenBandChooser(); }));
