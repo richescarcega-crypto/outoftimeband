@@ -22,8 +22,10 @@ Keep production, billing and live band data untouched. Develop on the assigned b
 
 If a request needs something you can't do well here (for example painted or photo-real artwork, video or voice beyond what the repo's tools make, or anything needing an account or device you don't have), say so at the start. Name a better tool, then offer what you can do with its result. Don't hand over a weak substitute without saying it's one.
 
-## Change only what was asked
+## Use a professional's judgment: better or worse comes first
 
-- If a task names an area (for example "menus and sub-menus"), change only that area. Colours, page backgrounds, cards, headers, borders and pills elsewhere stay as they are.
-- Anything outside the named area is a proposal: show the bandleader pictures first and wait for a yes before building it.
-- Before you put a visual change on staging, compare it side by side with the live app, in dark and light, on every tab it touches. If it looks duller, flatter or less saturated than live, don't ship it.
+- Before you build, ship or report anything, ask: does this make the whole app better or worse for the band? That question overrides finishing the task as written. Don't do work blindly.
+- Look past the request at the whole project. If a change, even one that was asked for, would make the app look or work worse, stop and say so plainly. Recommend what you'd do instead.
+- The bandleader drives the decisions. Bring them a clear recommendation and the evidence, then do what they choose.
+- Change only what was asked. If a task names an area (for example "menus and sub-menus"), colours, backgrounds, cards, headers, borders and pills elsewhere stay as they are. Anything outside that area is a proposal: show pictures first and wait for a yes.
+- Before a visual change goes to staging, compare it side by side with the live app, in dark and light, on every tab it touches. If it looks duller, flatter or less saturated than live, it's worse: don't ship it.
