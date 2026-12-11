@@ -15,6 +15,9 @@
 //     a service-account file, an export of the band's data).
 // It never signs in to Firebase, never changes database rules or data, and pushes only to `main` of this repo with
 // the PC's saved GitHub token (limited to this one repository).
+// The same script runs in .github/workflows/publish-live.yml (Dec 10, approved by Rich): a push of
+// production/publish-request.json to the development branch publishes without the PC; changed rules wait for Rich's
+// approval on GitHub (the live-rules environment) and are deployed there first, then --rules-are-live is passed.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -55,7 +58,9 @@ export function leakCheck(dir) {
 }
 
 async function checksGreen(sha) {
-  const r = await fetch(`https://api.github.com/repos/${REPO}/commits/${sha}/check-runs?per_page=100`, { headers: { 'User-Agent': 'oot-publish', Accept: 'application/vnd.github+json' } });
+  const headers = { 'User-Agent': 'oot-publish', Accept: 'application/vnd.github+json' };
+  if (process.env.GITHUB_TOKEN) headers.Authorization = 'Bearer ' + process.env.GITHUB_TOKEN; // in the publish workflow
+  const r = await fetch(`https://api.github.com/repos/${REPO}/commits/${sha}/check-runs?per_page=100`, { headers });
   if (!r.ok) stop('could not read the GitHub checks (' + r.status + ')');
   const runs = (await r.json()).check_runs || [];
   const notDone = runs.filter((c) => c.status !== 'completed');
@@ -139,4 +144,18 @@ async function publish() {
 }
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
-if (isMain) (args.includes('--rollback') ? rollback() : publish()).catch((e) => stop(e.message));
+/** --rules-check <sha>: prints rules_changed=true|false (the rules differ from the live version's), for the workflow. */
+async function rulesCheck() {
+  const sha = args.find((a) => /^[0-9a-f]{7,40}$/.test(a));
+  if (!sha) stop('--rules-check needs a commit');
+  freshClone();
+  const liveBuild = fs.existsSync(path.join(PUB, 'BUILD.txt')) ? fs.readFileSync(path.join(PUB, 'BUILD.txt'), 'utf8') : '';
+  const liveSha = (liveBuild.match(/Built from ([0-9a-f]{7,40})/) || [])[1];
+  if (!liveSha) stop('could not tell which version is live (BUILD.txt)');
+  try { git(['cat-file', '-e', liveSha + '^{commit}']); } catch { git(['fetch', '-q', 'origin', liveSha]); }
+  const changed = git(['diff', '--name-only', liveSha, sha, '--', ...RULE_PATHS]);
+  say('live ' + liveSha.slice(0, 7) + ', candidate ' + sha.slice(0, 7) + ': ' + (changed ? 'rules changed (' + changed.split('\n').join(', ') + ')' : 'rules unchanged'));
+  say('rules_changed=' + (changed ? 'true' : 'false'));
+}
+
+if (isMain) (args.includes('--rollback') ? rollback() : args.includes('--rules-check') ? rulesCheck() : publish()).catch((e) => stop(e.message));
