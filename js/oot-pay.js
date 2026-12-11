@@ -182,12 +182,9 @@
     '#sc-pay #pay-actions .pay-more button + button{border-top:1px solid rgba(169,201,242,.18);}',
     '#sc-pay #pay-actions .pay-more button small{display:block;font-weight:400;font-size:13px;color:#a9c9f2;margin-top:2px;}',
     'body.light #pay-actions .pay-more{background:#fff;border-color:#c3d4ec;} body.light #sc-pay #pay-actions .pay-more button{color:#0b1830;} body.light #sc-pay #pay-actions .pay-more button small{color:#41639a;}',
-    // + New pay entry: money green (Rich's pick, Dec 11: variant B). #2e7d32 with white ink is 5.13:1 in both modes (AA
-    // for 16 px bold). It is a leaf green (hue 123), not the teal of "paid" (--sh-ok: #6fe3b8 dark, #0a6e4c light,
-    // hue 158), and it is a filled button where paid is a dot and a word; the banknote and the words "New pay entry"
-    // carry it without colour. Dark: a pale green edge lifts it off Stage Blue; light: 4.65:1 on the page by itself.
-    '#sc-pay button.ab{background:#2e7d32 !important;background-image:none !important;border:0 !important;color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;letter-spacing:0;box-shadow:0 0 0 1.5px rgba(165,214,167,.7),0 4px 12px rgba(0,0,0,.25) !important;}',
-    'body.light #sc-pay button.ab{background:#2e7d32 !important;color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;border:0 !important;box-shadow:0 3px 10px rgba(46,125,50,.28) !important;}',
+    // + New pay entry: the app's standard gold button, as on the live app (Rich, Dec 11: gold, not green). The banknote stays.
+    '#sc-pay button.ab{background:#f5c518 !important;background-image:none !important;border:0 !important;color:#0b1830 !important;-webkit-text-fill-color:#0b1830 !important;letter-spacing:0;box-shadow:0 4px 12px rgba(245,197,24,.25) !important;}',
+    'body.light #sc-pay button.ab{background:#f5c518 !important;color:#0b1830 !important;-webkit-text-fill-color:#0b1830 !important;border:0 !important;}',
     '.oot-pay-sheet .rq-for{margin:0 0 10px;}',
     '#pay-balances .pb-card + .pb-card{margin-top:10px;}',
     '#pay-balances .pb-row[data-request] .pb-who{white-space:normal;line-height:1.3;}',
