@@ -24,7 +24,7 @@
       'When a payout changes, the bandmates whose cut moved are told what changed and why. Payments can be edited too.',
       'Something wrong with your pay? Tap "Something\'s wrong with this payout?" on the gig and the bandleader gets your note.',
       'Menus and forms on every tab now look the same: a gold title with ✕ at the top, gold labels, and the calendar key opens as a sheet.',
-      'Brighter tab icons: Songs is a gold record and Mates shows the band on stage.'
+      'The Songs tab icon is now a gold record.'
     ] },
     { date: '2026-12-11', notes: [
       'Every ⋮ menu is now the same sheet from the bottom of the screen: Home, Chat, a conversation and Calendar match Songs, Setlists, Mates and Pay.',
