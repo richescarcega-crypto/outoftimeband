@@ -17,7 +17,7 @@
  */
 (function () {
   'use strict';
-  var owedOpen = false;   // Who’s owed: closed until tapped; stays as left while the app is open.
+  var personBack = null;   // Who’s owed → a person: closing that person's sheet goes back to Who’s owed (PAY-OWED-SHEET).
   var M = function () { return window.OOT_MONEY; };
   var L = function () { return window.OOT_PAY_LEDGER; };
   function on() { try { return typeof _ootIsBandMode === 'function' && _ootIsBandMode(); } catch (e) { return false; } }
@@ -109,14 +109,12 @@
     // header pins just under them (--pay-fs-h is their measured height).
     '#sc-pay #pay-body > .fs{position:sticky;top:0;z-index:7;margin:0 -2px 10px;padding:0 2px 8px;background:var(--pay-pin-bg,var(--sh-bg,#13305f));}',
     'body.light #sc-pay #pay-body > .fs{--pay-pin-bg:#f1f4f9;}',
-    // Who’s owed starts closed: one line with how many and how much; tap to open (Rich: "it dominates that screen").
+    // Who’s owed: one line with how many and how much (the bandleader: "it dominates that screen"); a tap opens its sheet.
     '#pay-balances .pb-toggle{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;padding:12px 0;color:inherit;font:inherit;text-align:left;cursor:pointer;min-height:44px;}',
     '#pay-balances .pb-toggle .pb-title{margin:0;flex:1 1 auto;}',
     '#pay-balances .pb-toggle .pb-sum{font-weight:700;color:#ffd36b;font-variant-numeric:tabular-nums;}',
     'body.light #pay-balances .pb-toggle .pb-sum{color:#6b4d00;}',
     '#pay-balances .pb-toggle .pb-chev{transition:transform .15s;color:var(--sh-icon,#8fb6e6);}',
-    '#pay-balances .pb-toggle[aria-expanded="true"] .pb-chev{transform:rotate(90deg);}',
-    '#pay-balances .pb-owed-list[hidden]{display:none !important;}',
     '#pay-split .psx-why-wrap{display:flex;flex-wrap:wrap;gap:6px;flex:1 1 100%;min-width:0;}',
     '#pay-split .psx-why{flex:1 1 180px;min-width:0;min-height:40px;}',
     '#pay-split .psx-why-wrap .psx-note{flex:1 1 100%;min-width:0;}',
@@ -470,8 +468,9 @@
     ov.innerHTML = '<div class="onb-card oot-sheet-card" role="dialog" aria-modal="true" aria-label="' + esc(title) + '"><div style="display:flex;align-items:center;gap:8px"><div class="onb-brand" style="flex:1;margin:0">' + esc(title) + '</div>' +
       (typeof _ootCloseBtn === 'function' ? _ootCloseBtn('ps-close') : '<button type="button" class="oot-x ps-close" aria-label="Close">×</button>') + '</div>' + body + '</div>';   // the one close (js/oot-close.js)
     document.body.appendChild(ov);
-    ov.querySelector('.ps-close').onclick = function () { ov.remove(); };
-    ov.onclick = function (e) { if (e.target === ov) ov.remove(); };
+    var close = function () { ov.remove(); if (opts && opts.onClose) opts.onClose(); };
+    ov.querySelector('.ps-close').onclick = close;
+    ov.onclick = function (e) { if (e.target === ov) close(); };
     return ov;
   }
   function statusHtml(x, short) {
@@ -636,7 +635,8 @@
   }
 
   /** One person: their balance, what they were owed and paid; settle up and add a reimbursement (owners and admins). */
-  function personSheet(id) {
+  function personSheet(id, back) {
+    if (arguments.length > 1) personBack = back || null;   // a refresh of the open sheet keeps where it goes back to
     var rost = roster(), led = L().ledger(entries(), rost), p = led.byId[String(id)];
     if (!p) return;
     var you = p.id === me(), canPay = admin();
@@ -650,11 +650,11 @@
       '<div class="ps-actions">' + (canPay && p.balance ? '<button type="button" class="onb-primary pp-settle">' + (p.balance > 0 ? 'Settle up ' + fmt(p.balance) : 'Record ' + esc(p.name) + '’s payment') + '</button>' : '') +
       (canPay ? '<button type="button" class="onb-secondary pp-adjust">Record reimbursement</button>' : '') +
       '<button type="button" class="onb-secondary pp-report">' + (you ? 'My pay report' : 'Pay report') + '</button></div>';
-    var ov = sheet('oot-pay-person', (p.name || 'Bandmate') + (you ? ' (you)' : '') + (p.sub ? ' (sub)' : ''), body);
+    var ov = sheet('oot-pay-person', (p.name || 'Bandmate') + (you ? ' (you)' : '') + (p.sub ? ' (sub)' : ''), body, { onClose: function () { var b = personBack; personBack = null; if (b) b(); } });
     var s = ov.querySelector('.pp-settle');
     if (s) s.onclick = function () { markPaid([{ id: p.id, name: p.name, cents: p.balance }], null, { after: function () { setTimeout(function () { personSheet(p.id); }, 50); } }); };
     var a = ov.querySelector('.pp-adjust'); if (a) a.onclick = function () { adjustSheet(p.id); };
-    ov.querySelector('.pp-report').onclick = function () { ov.remove(); reportSheet(p.id); };
+    ov.querySelector('.pp-report').onclick = function () { personBack = null; ov.remove(); reportSheet(p.id); };
     ov.querySelectorAll('.pp-undo').forEach(function (b) {
       b.onclick = function () {
         var what = b.getAttribute('data-what');
@@ -1001,6 +1001,39 @@
     }
     return h;
   }
+  /**
+   * Pay → Who’s owed (owners and admins): the standard bottom sheet, as Pay ⋮ (.oot-action-backdrop > .oot-action-sheet):
+   * gold title left, round × right, the total, one row per person with their amount and ›. A person opens their sheet;
+   * closing it comes back here (fresh, so a settle-up shows). × , a tap on the backdrop or the phone's Back closes it.
+   */
+  function closeOwed() { var w = document.getElementById('oot-pay-owed'); if (w) w.remove(); }
+  function owedSheet() {
+    closeOwed();
+    var led = L().ledger(entries(), roster()), mine = me();
+    var owed = led.people.filter(function (p) { return p.balance !== 0; });
+    if (!owed.length) return;
+    var sum = owed.reduce(function (t, p) { return t + (p.balance > 0 ? p.balance : 0); }, 0);
+    var wrap = document.createElement('div'); wrap.id = 'oot-pay-owed'; wrap.className = 'oot-action-backdrop';
+    wrap.onclick = function (e) { if (e.target === wrap) closeOwed(); };
+    var sh = document.createElement('div'); sh.id = 'oot-pay-owed-sheet'; sh.className = 'oot-action-sheet po-sheet';
+    sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true'); sh.setAttribute('aria-label', 'Who’s owed');
+    sh.onclick = function (e) { e.stopPropagation(); };
+    sh.innerHTML = '<button type="button" class="songs-sheet-x" aria-label="Close who’s owed">×</button>' +
+      '<div class="songs-sheet-head"><div style="flex:1;min-width:0;"><div class="songs-sheet-title">Who’s owed</div>' +
+      '<div class="songs-sheet-sub">' + owed.length + (owed.length === 1 ? ' person' : ' people') + ' · tap one to settle up</div></div></div>' +
+      '<div class="po-total"><span>Band owes</span><b data-owed-total>' + fmt(sum) + '</b></div>' +
+      owed.map(function (p) {
+        return '<button type="button" class="songs-sheet-btn po-row" data-person="' + esc(p.id) + '" data-sign="' + (p.balance > 0 ? 'pos' : 'neg') + '"><span class="songs-sheet-btn-label po-who">' + esc(p.name) + (p.id === mine ? ' (you)' : '') + (p.sub ? ' <span class="songs-sheet-btn-sub po-sub">sub</span>' : '') + '</span>' +
+          '<span class="po-amt">' + (p.balance > 0 ? fmt(p.balance) : 'owes ' + fmt(-p.balance)) + '</span><span class="po-chev" aria-hidden="true">›</span></button>';
+      }).join('');
+    sh.querySelector('.songs-sheet-x').onclick = function (e) { e.stopPropagation(); closeOwed(); };
+    sh.querySelectorAll('.po-row').forEach(function (b) {
+      b.onclick = function (e) { e.stopPropagation(); closeOwed(); personSheet(b.getAttribute('data-person'), owedSheet); };
+    });
+    wrap.appendChild(sh);
+    document.body.appendChild(wrap);
+    return wrap;
+  }
   // ── The Pay tab: status on each payout, balances, the report button ───────────────────────────────────────────────
   function afterRender(po, rost) {
     if (!on()) return;
@@ -1030,19 +1063,19 @@
       var owed = led.people.filter(function (p) { return p.balance !== 0; });
       // Dec 10 (Rich): no "Everyone’s paid up" card; Who’s owed shows only when someone is.
       var owedSum = owed.reduce(function (t, p) { return t + (p.balance > 0 ? p.balance : 0); }, 0);
-      if (tracked && owed.length) h = '<div class="pb-card pb-owed"><button type="button" class="pb-toggle" aria-expanded="' + (owedOpen ? 'true' : 'false') + '"><span class="pb-title">Who’s owed · ' + owed.length + (owed.length === 1 ? ' person' : ' people') + '</span><span class="pb-sum">' + fmt(owedSum) + '</span><span class="pb-chev" aria-hidden="true">›</span></button><div class="pb-owed-list"' + (owedOpen ? '' : ' hidden') + '>' + (owed.length ? owed.map(function (p) {
-        return '<button type="button" class="pb-row" data-person="' + esc(p.id) + '" data-sign="' + (p.balance > 0 ? 'pos' : 'neg') + '"><span class="pb-who">' + esc(p.name) + (p.id === mine ? ' (you)' : '') + (p.sub ? ' <span class="pb-sub">sub</span>' : '') + '</span><span class="pb-amt">' + (p.balance > 0 ? fmt(p.balance) : 'owes ' + fmt(-p.balance)) + '</span><span class="pb-chev" aria-hidden="true">›</span></button>';
-      }).join('') : '<div class="pb-row" data-sign="zero" style="cursor:default"><span class="pb-who">Everyone’s paid up</span><span class="pb-amt">✓</span></div>') + '</div></div>';
+      // Dec 11 (the bandleader: it opened "differently" from every other menu): one closed line with how many and how much; a
+      // tap opens Who’s owed as the standard bottom sheet (owedSheet), not a list dropped open on the page.
+      if (tracked && owed.length) h = '<div class="pb-card pb-owed"><button type="button" class="pb-toggle" aria-haspopup="dialog"><span class="pb-title">Who’s owed · ' + owed.length + (owed.length === 1 ? ' person' : ' people') + '</span><span class="pb-sum">' + fmt(owedSum) + '</span><span class="pb-chev" aria-hidden="true">›</span></button></div>';
     } else if (led.byId[mine] && led.byId[mine].balance !== 0) {
       var p = led.byId[mine];
       h = '<div class="pb-card"><button type="button" class="pb-row" data-person="' + esc(mine) + '" data-sign="' + (p.balance > 0 ? 'pos' : p.balance < 0 ? 'neg' : 'zero') + '"><span class="pb-who">' + esc(L().balanceText(p, true).replace(/ \$[\d,.]+$/, '')) + '</span><span class="pb-amt">' + (p.balance ? fmt(Math.abs(p.balance)) : '✓') + '</span><span class="pb-chev" aria-hidden="true">›</span></button></div>';
     }
     host.innerHTML = requestsHtml() + h;
     var tg = host.querySelector('.pb-toggle');
-    if (tg) tg.onclick = function () { owedOpen = !owedOpen; tg.setAttribute('aria-expanded', owedOpen ? 'true' : 'false'); host.querySelector('.pb-owed-list').hidden = !owedOpen; };
+    if (tg) tg.onclick = function () { owedSheet(); };
     var fs = document.querySelector('#sc-pay #pay-body > .fs'), pb = document.getElementById('pay-body');
     if (fs && pb) pb.style.setProperty('--pay-fs-h', (fs.offsetHeight + 8) + 'px');
-    host.querySelectorAll('.pb-row[data-person]').forEach(function (b) { b.onclick = function () { personSheet(b.getAttribute('data-person')); }; });
+    host.querySelectorAll('.pb-row[data-person]').forEach(function (b) { b.onclick = function () { personSheet(b.getAttribute('data-person'), null); }; });
     host.querySelectorAll('.pb-row[data-request]').forEach(function (b) { b.onclick = function () { requestSheet(b.getAttribute('data-request')); }; });
     // Under + Log gig pay: ask to be paid back, the report, how to pay me; owners and admins add a reimbursement.
     // Dec 10 (Rich, third look): + New pay entry drops down Split gig pay and Request reimbursement. No nudge line:
@@ -1088,5 +1121,5 @@
   }
 
   window.OOT_PAY_UI = { formOpened: formOpened, gigPicked: gigPicked, decorate: decorate, save: save, breakdown: breakdown, afterRender: afterRender, personSheet: personSheet, reportSheet: reportSheet, adjustSheet: adjustSheet, markPaid: markPaid,
-    askSheet: askSheet, requestSheet: requestSheet, handlesSheet: handlesSheet, attention: attention, attentionHtml: attentionHtml, wireAttention: wireAttention, openRequest: openRequest, onPay: onPay, menuItems: menuItems, toggleNew: toggleNew };
+    askSheet: askSheet, requestSheet: requestSheet, handlesSheet: handlesSheet, attention: attention, attentionHtml: attentionHtml, wireAttention: wireAttention, openRequest: openRequest, onPay: onPay, menuItems: menuItems, toggleNew: toggleNew, owedSheet: owedSheet };
 })();

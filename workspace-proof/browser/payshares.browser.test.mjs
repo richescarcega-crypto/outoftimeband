@@ -25,6 +25,8 @@
 //   - the Venmo link opens a page the test harness blocks (no network): the test reads the address it asked for;
 //   - screenshots only (OOT_PAY_SHOTS=dir): light mode is switched with page.evaluate for the second picture;
 //     PAYS3's 412-wide pictures (OOT_PAY_NOTICE_SHOTS=dir) hide passing toasts with an added style tag.
+//     PAY-OWED-SHEET's Galaxy-size pictures (OOT_PAY_OWED_SHOTS=dir) resize the phone to 412 × 915 and back;
+//   - the Who's owed title's colour is read (not changed) with locator.evaluate(getComputedStyle);
 // No page.evaluate drives the app, no seeding, no injected sign-in: every write is a tap or typing.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -44,6 +46,7 @@ const J = journeys(() => server);
 const BAND = 'Lantern Alley Band';
 const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 const SHOTS = process.env.OOT_PAY_SHOTS || '';
+const OWED_SHOTS = process.env.OOT_PAY_OWED_SHOTS || '';   // PAY-OWED-SHEET pictures, Galaxy-size (412 × 915)
 const flat = (s) => String(s).replace(/\s+/g, ' ').trim();
 const key = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const S = {};   // what PAYS1 leaves for PAYS2
@@ -61,16 +64,24 @@ after(async () => {
   if (testEnv) await testEnv.cleanup();
 });
 
-async function shot(page, name) {
-  if (!SHOTS) return;
-  fs.mkdirSync(SHOTS, { recursive: true });
+async function shot(page, name, dir = SHOTS) {
+  if (!dir) return;
+  fs.mkdirSync(dir, { recursive: true });
   await page.addStyleTag({ content: '#app-toast{visibility:hidden!important}' });   // screenshot only: a passing toast hides the sheet
   await page.waitForTimeout(250);
-  await page.screenshot({ path: path.join(SHOTS, name + '-dark.png') });
+  await page.screenshot({ path: path.join(dir, name + '-dark.png') });
   await page.evaluate(() => document.body.classList.add('light'));   // screenshot only
   await page.waitForTimeout(150);
-  await page.screenshot({ path: path.join(SHOTS, name + '-light.png') });
+  await page.screenshot({ path: path.join(dir, name + '-light.png') });
   await page.evaluate(() => { document.body.classList.remove('light'); document.querySelectorAll('style').forEach((x) => { if (x.textContent.startsWith('#app-toast{visibility:hidden')) x.remove(); }); });
+}
+/** Screenshots only: the same two pictures at a Galaxy's size (412 × 915), then back to the test's phone. */
+async function galaxyShot(page, name) {
+  if (!OWED_SHOTS) return;
+  await page.setViewportSize({ width: 412, height: 915 });
+  await page.waitForTimeout(200);
+  await shot(page, name, OWED_SHOTS);
+  await page.setViewportSize(PHONE.viewport);
 }
 /** Pay ⋮ → one of its jobs (Pay report, How to pay me, Record reimbursement), as a musician taps it. */
 async function payMenu(page, label) {
@@ -276,12 +287,12 @@ test('PAYS1 Pat logs a gig with 1.5 shares for the PA, a flat-fee sub and Sam\'s
 
   // ── Pat settles up with Sam by Venmo, and marks his own share (kept from the cash). ──
   await openPay(p);
-  // Dec 10 (Rich: "it dominates that screen"): Who's owed is one closed line with how many and how much; a tap opens it.
-  assert.match(flat(await p.innerText('#pay-balances')), /Who’s owed · 3 people \$390\.00 ›/i);   // the title is drawn in capitals (CSS)
-  assert.equal(await p.locator('#pay-balances .pb-row[data-person]:visible').count(), 0, 'closed at first');
-  await p.click('#pay-balances .pb-toggle');
-  assert.match(flat(await p.innerText('#pay-balances')), /Who’s owed · 3 people \$390\.00 › Pat Rivera \(you\) \$157\.15 › Sam Okafor \$75\.71 › Ana Cruz \$157\.14 ›/i);
+  // Dec 10 (the bandleader: "it dominates that screen"): Who's owed is one closed line with how many and how much.
+  assert.match(flat(await p.innerText('#pay-balances')), /^Who’s owed · 3 people \$390\.00 ›$/i);   // the title is drawn in capitals (CSS)
+  // Dec 11 (the bandleader: it "opens up differently"): a tap no longer drops a list open on the page (PAY-OWED-SHEET).
+  assert.equal(await p.locator('#pay-balances .pb-row[data-person]').count(), 0, 'no list on the page');
   await shot(p, 'pay-tab-leader');
+  await galaxyShot(p, 'after-pay-tab');
   // The page's order on the bandleader's phone: totals, gold + Log gig pay, Request reimbursement, Who's owed, payouts.
   const order = await p.$$eval('#sc-pay .fs, #sc-pay button.ab, #pay-more, #pay-balances, #pl', (els) => els.map((e) => e.id || e.className.split(' ')[0]));
   assert.deepEqual(order, ['fs', 'ab', 'pay-more', 'pay-balances', 'pl']);
@@ -294,7 +305,32 @@ test('PAYS1 Pat logs a gig with 1.5 shares for the PA, a flat-fee sub and Sam\'s
   assert.match(flat(await p.innerText('#oot-pay-adjust')), /Record reimbursement[\s\S]*No approval needed\./);
   await p.click('#oot-pay-adjust .ps-close');
   await p.waitForSelector('#oot-pay-adjust', { state: 'detached' });
-  await p.locator('#pay-balances .pb-row', { hasText: 'Sam Okafor' }).click();
+  // Who's owed opens as the standard sheet every ⋮ menu uses (.oot-action-backdrop > .oot-action-sheet): gold title top
+  // left, round × top right, the total, one row per person with their amount and ›.
+  await p.click('#pay-balances .pb-toggle');
+  const owed = p.locator('.oot-action-backdrop#oot-pay-owed > .oot-action-sheet');
+  await owed.waitFor();
+  assert.equal(flat(await owed.locator('.songs-sheet-title').innerText()), 'Who’s owed');
+  assert.equal(flat(await owed.locator('[data-owed-total]').innerText()), '$390.00');
+  assert.deepEqual((await owed.locator('.po-row').allInnerTexts()).map(flat), ['Pat Rivera (you) $157.15 ›', 'Sam Okafor $75.71 ›', 'Ana Cruz $157.14 ›']);
+  const [sBox, tBox, oxBox] = [await owed.boundingBox(), await owed.locator('.songs-sheet-title').boundingBox(), await owed.locator('.songs-sheet-x').boundingBox()];
+  assert.ok(tBox.x - sBox.x < 40 && tBox.y - sBox.y < 40, 'title top left: ' + JSON.stringify([sBox, tBox]));
+  assert.ok(sBox.x + sBox.width - (oxBox.x + oxBox.width) < 30 && oxBox.y - sBox.y < 30 && Math.abs(oxBox.width - oxBox.height) < 2, 'round × top right: ' + JSON.stringify([sBox, oxBox]));
+  // Read only (no write): the title is the sheet title colour, the same as Pay ⋮'s.
+  const titleInk = () => owed.locator('.songs-sheet-title').evaluate((el) => getComputedStyle(el).color);
+  assert.equal(await titleInk(), 'rgb(245, 197, 24)', 'gold title in dark');
+  await shot(p, 'pay-owed-sheet');
+  await galaxyShot(p, 'after-owed-sheet');
+  // × closes it; so does a tap on the dimmed page around it.
+  await owed.locator('.songs-sheet-x').click();
+  await p.waitForSelector('#oot-pay-owed', { state: 'detached' });
+  await p.click('#pay-balances .pb-toggle');
+  await owed.waitFor();
+  await p.mouse.click(8, 8);
+  await p.waitForSelector('#oot-pay-owed', { state: 'detached' });
+  await p.click('#pay-balances .pb-toggle');
+  await owed.locator('.po-row', { hasText: 'Sam Okafor' }).click();
+  await p.waitForSelector('#oot-pay-owed', { state: 'detached' });
   await p.waitForSelector('#oot-pay-person .pp-settle');
   assert.equal(flat(await p.innerText('#oot-pay-person .pp-settle')), 'Settle up $75.71');
   await shot(p, 'pay-person-leader');
@@ -311,12 +347,18 @@ test('PAYS1 Pat logs a gig with 1.5 shares for the PA, a flat-fee sub and Sam\'s
   await waitForToast(p, (t) => /Paid: Sam Okafor \$75\.71 · Venmo/.test(t.text));
   await p.waitForFunction(() => /Sam Okafor is all square/.test((document.querySelector('#oot-pay-person') || {}).innerText || ''), null, { timeout: 10000 });
   await p.click('#oot-pay-person .ps-close');
+  // Closing a person opened from Who's owed goes back to Who's owed, up to date: Sam is off it.
+  await owed.waitFor();
+  assert.equal(flat(await owed.locator('[data-owed-total]').innerText()), '$314.29');
+  assert.deepEqual((await owed.locator('.po-row').allInnerTexts()).map(flat), ['Pat Rivera (you) $157.15 ›', 'Ana Cruz $157.14 ›']);
+  await owed.locator('.songs-sheet-x').click();
+  await p.waitForSelector('#oot-pay-owed', { state: 'detached' });
   await row(p, 'Pier Street Hall').click();
   await splitLine(p, 'Pat Rivera').locator('.ps-mark').click();
   await p.click('#oot-pay-mark .pm-go');
   await waitForToast(p, (t) => /Paid: Pat Rivera \$157\.15 · Cash/.test(t.text));
   await p.click('#oot-pay-split .ps-close');
-  assert.match(flat(await p.innerText('#pay-balances')), /^Who’s owed · 1 person \$157\.14 › Ana Cruz \$157\.14 ›$/i);
+  assert.match(flat(await p.innerText('#pay-balances')), /^Who’s owed · 1 person \$157\.14 ›$/i);
 
   // ── Sam: all square; his report and .csv. ──
   // Dec 10 (Rich): no "all square" card on Pay; once Sam is paid his balance card goes and the gig row says so.

@@ -429,3 +429,14 @@ body.light{
 :root:not(#_1):not(#_2):not(#_3):not(#_4) #song-resources-modal .song-resources-head{ position: relative !important; inset: auto !important; height: auto !important; padding: 16px 60px 12px 16px !important; z-index: auto !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4) #song-resources-modal :is(.song-resources-title, .song-resources-sub){ position: static !important; inset: auto !important; transform: none !important; text-align: left !important; white-space: normal !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4) #song-resources-modal .song-resources-x{ position: absolute !important; top: 12px !important; right: 12px !important; left: auto !important; }
+/* Pay → Who’s owed (PAY-OWED-SHEET, Dec 11): the standard ⋮ sheet; the band's total under the title, then one row per
+   person, name left, amount and › right. Amounts owed to someone take the warning colour, money owed to the band the
+   bad colour, as the Pay page's own Who’s owed line does. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .po-sheet .po-total{ display: flex !important; justify-content: space-between !important; align-items: baseline !important; gap: 10px !important; padding: 4px 8px 10px !important; border-bottom: 1px solid var(--sh-line) !important; color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; font: 400 14px 'Exo 2', sans-serif !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .po-sheet .po-total b{ color: var(--sh-value) !important; -webkit-text-fill-color: var(--sh-value) !important; font-size: 17px !important; font-weight: 700 !important; font-variant-numeric: tabular-nums !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .po-sheet .po-row{ display: flex !important; align-items: center !important; gap: 10px !important; width: 100% !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .po-sheet .po-who{ flex: 1 1 auto !important; min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .po-sheet .po-sub{ display: inline !important; margin-left: 6px !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .po-sheet .po-amt{ flex: 0 0 auto !important; font: 700 16px 'Exo 2', sans-serif !important; font-variant-numeric: tabular-nums !important; color: var(--sh-warn) !important; -webkit-text-fill-color: var(--sh-warn) !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .po-sheet .po-row[data-sign="neg"] .po-amt{ color: var(--sh-bad) !important; -webkit-text-fill-color: var(--sh-bad) !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .po-sheet .po-chev{ flex: 0 0 auto !important; color: var(--sh-icon) !important; -webkit-text-fill-color: var(--sh-icon) !important; font-size: 20px !important; line-height: 1 !important; }
