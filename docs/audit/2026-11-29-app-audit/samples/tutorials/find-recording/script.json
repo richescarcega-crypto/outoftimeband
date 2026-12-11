@@ -6,8 +6,8 @@
   "songs": "Saltwater Shuffle, Neon Tide and Last Ferry Home by The Tidewaters (fictional band; every video, length and lyrics page is made up)",
   "rules": "Conversational. Every button is named exactly as it appears; the recorder checks each 'taps' label against the screen. YouTube and MusicBrainz are answered by the test with made-up recordings. BPM lookup is off (GetSongBPM deferred), so the tempo is typed.",
   "lines": [
-    { "id": "intro", "who": "pat", "taps": ["Add New Song"],
-      "text": "Adding a song? Let the app find the details. On Songs, tap the three dots, then Add New Song." },
+    { "id": "intro", "who": "pat", "taps": ["Add new song"],
+      "text": "Adding a song? Let the app find the details. On Songs, tap the three dots, then Add new song." },
     { "id": "find", "who": "pat", "taps": ["Find"],
       "text": "Type the song and who plays it, then tap Find." },
     { "id": "versions", "who": "pat",

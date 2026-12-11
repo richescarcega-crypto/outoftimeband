@@ -20,6 +20,6 @@
     { "id": "stage", "who": "sam", "taps": ["Stage setlist"],
       "text": "For the stage, tap Stage setlist. Every page says which version it is, so nobody plays an old one." },
     { "id": "more", "who": "card",
-      "text": "Share Setlist, in the same menu, sends it to band chat, or outside the app as text or a file." }
+      "text": "Share setlist, in the same menu, sends it to band chat, or outside the app as text or a file." }
   ]
 }
