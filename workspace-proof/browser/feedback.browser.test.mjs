@@ -141,10 +141,17 @@ test('FB1 Send feedback: from a half-added song, offline then one retry, back to
   await tapHomeItem(rich.page, 'Beta Dashboard');
   await rich.page.waitForSelector('#oot-beta-dash .bd-code');
   for (const [code, name] of [[harborCode, 'Harbor Street Band'], [velvetCode, 'Velvet Static Trio']]) {
-    await rich.page.fill('#oot-beta-dash .bd-code', code);
-    await rich.page.click('#oot-beta-dash .bd-add');
-    await rich.page.locator('#oot-beta-dash .bd-add-msg', { hasText: name + ' is in the beta.' }).waitFor({ timeout: 15000 })
-      .catch(async (e) => { throw new Error('Add band ' + code + ': ' + await rich.page.innerText('#oot-beta-dash .bd-add-msg').catch(() => '?') + ' / ' + e.message); });
+    // The dashboard redraws after the previous band is added, which can empty the code box between fill and tap;
+    // retry (up to 3 times) only when the app says the box held no valid code.
+    for (let i = 0; ; i++) {
+      await rich.page.fill('#oot-beta-dash .bd-code', code);
+      await rich.page.click('#oot-beta-dash .bd-add');
+      const ok = await rich.page.locator('#oot-beta-dash .bd-add-msg', { hasText: name + ' is in the beta.' }).waitFor({ timeout: 15000 }).then(() => true, () => false);
+      if (ok) break;
+      const said = await rich.page.innerText('#oot-beta-dash .bd-add-msg').catch(() => '?');
+      if (i >= 2 || !/look like a band code/.test(said)) throw new Error('Add band ' + code + ': ' + said);
+      await rich.page.waitForTimeout(500);
+    }
   }
   await rich.page.click('#oot-beta-dash .bd-x');
 
