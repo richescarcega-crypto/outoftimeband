@@ -113,7 +113,7 @@ test('SN1 a gig\'s setlist button reads View setlist for leader and musician; th
   await openDay(page, 1, 14);
   await page.locator('#cal-drawer .cal-event-detail-card .cal-event-title').first().click();
   await page.waitForSelector('#gig-detail-modal.on #r366-gig-setlist');
-  assert.equal(flat(await page.innerText('#r366-gig-setlist')), '♫ Setlist View setlist');
+  assert.equal(flat(await page.innerText('#r366-gig-setlist')).toLowerCase(), '♫ setlist view setlist');   // the tile's title is a COLOUR-E section title, drawn in capitals
   assert.equal(await page.getAttribute('#r366-gig-setlist', 'aria-label'), 'View setlist: Harbor Night');
   await J.closeOverlays(page);
 
