@@ -182,9 +182,12 @@
     '#sc-pay #pay-actions .pay-more button + button{border-top:1px solid rgba(169,201,242,.18);}',
     '#sc-pay #pay-actions .pay-more button small{display:block;font-weight:400;font-size:13px;color:#a9c9f2;margin-top:2px;}',
     'body.light #pay-actions .pay-more{background:#fff;border-color:#c3d4ec;} body.light #sc-pay #pay-actions .pay-more button{color:#0b1830;} body.light #sc-pay #pay-actions .pay-more button small{color:#41639a;}',
-    // + New pay entry: the app's standard gold button, as on the live app (Rich, Dec 11: gold, not green). The banknote stays.
-    '#sc-pay button.ab{background:#f5c518 !important;background-image:none !important;border:0 !important;color:#0b1830 !important;-webkit-text-fill-color:#0b1830 !important;letter-spacing:0;box-shadow:0 4px 12px rgba(245,197,24,.25) !important;}',
-    'body.light #sc-pay button.ab{background:#f5c518 !important;color:#0b1830 !important;-webkit-text-fill-color:#0b1830 !important;border:0 !important;}',
+    // + New pay entry: a raised gold button (Rich's pick, Dec 11: mock-up B). Gold gradient with navy words and banknote,
+    // a deep-gold edge underneath and a drop shadow; it presses down when tapped. Navy #0b1830 on the gold stays AA.
+    '#sc-pay button.ab{background:#f5c518 linear-gradient(180deg,#ffe066 0%,#f5c518 55%,#e0a800 100%) !important;border:0 !important;color:#0b1830 !important;-webkit-text-fill-color:#0b1830 !important;letter-spacing:0;border-radius:14px !important;box-shadow:0 5px 0 #a87b00,0 9px 16px rgba(0,0,0,.45) !important;transform:translateY(-2px);transition:transform .08s,box-shadow .08s;}',
+    '#sc-pay button.ab:active{transform:translateY(3px);box-shadow:0 0 0 #a87b00,0 3px 6px rgba(0,0,0,.35) !important;}',
+    'body.light #sc-pay button.ab{color:#0b1830 !important;-webkit-text-fill-color:#0b1830 !important;border:0 !important;box-shadow:0 5px 0 #a87b00,0 9px 16px rgba(0,0,0,.25) !important;}',
+    '#sc-pay #pay-actions{margin-bottom:6px;}',
     '.oot-pay-sheet .rq-for{margin:0 0 10px;}',
     '#pay-balances .pb-card + .pb-card{margin-top:10px;}',
     '#pay-balances .pb-row[data-request] .pb-who{white-space:normal;line-height:1.3;}',

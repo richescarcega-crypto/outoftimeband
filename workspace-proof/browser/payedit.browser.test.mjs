@@ -126,9 +126,9 @@ test('PAYEDIT Pat edits a payout with a reason; Sam is told and sees still owed 
   assert.deepEqual(await ink(p.locator('#pay-balances .pb-log .pb-pill-t')), ['rgb(245, 197, 24)', 'none']);
   assert.equal(await p.locator('#pl').isVisible(), false, 'the list is in the Pay log sheet, not on the page');
   await shot(p, 'after-pay-tab-pills');
-  // + New pay entry is the app's standard gold button, as on the live app (Rich, Dec 11: gold, not green); the banknote stays.
+  // + New pay entry is a raised gold button (Rich's pick, Dec 11: mock-up B, gold not green); the banknote stays.
   const btnInk = (pg) => pg.locator('#sc-pay #pay-actions button.ab').evaluate((el) => { const c = getComputedStyle(el); return [c.backgroundColor, c.backgroundImage, c.color, el.textContent.replace(/\s+/g, ' ').trim()]; });
-  const goldBtn = (v, mode) => { assert.notEqual(v[0], 'rgb(46, 125, 50)', 'not green (' + mode + ')'); assert.deepEqual([v[0], v[2]], ['rgb(245, 197, 24)', 'rgb(11, 24, 48)'], 'gold with navy words, as on the live app (' + mode + ')'); };
+  const goldBtn = (v, mode) => { assert.notEqual(v[0], 'rgb(46, 125, 50)', 'not green (' + mode + ')'); assert.deepEqual([v[0], v[2]], ['rgb(245, 197, 24)', 'rgb(11, 24, 48)'], 'gold with navy words (' + mode + ')'); assert.match(v[1], /linear-gradient/, 'gold gradient (' + mode + ')'); };
   const v1 = await btnInk(p); console.log('NEWPAY dark', JSON.stringify(v1)); goldBtn(v1, 'dark');
   assert.equal(v1[3], '+ New pay entry ▾');
   await shot(p, 'after-pay-tab-gold');
