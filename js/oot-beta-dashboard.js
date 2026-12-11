@@ -1,5 +1,5 @@
 /**
- * OOT_BETA_DASH — the private Beta Dashboard (beta administrator account only; Firestore rules enforce it).
+ * OOT_BETA_DASH — the private Beta dashboard (beta administrator account only; Firestore rules enforce it).
  * Bands · People · Features, for the last 7 days, the last 30 days or the whole beta. Open a band, then a tester.
  * Reads: betaBands, each beta band's memberships / roster / invitations, each member's study answer and activity.
  * Writes: betaBands (Add a band; Remove from the beta / Restore), betaParticipants revoked (Revoke access / Restore).
@@ -290,8 +290,8 @@
   function open(db) {
     css(); st.db = db; st.addMsg = ''; st.confirm = ''; st.ctlMsg = ''; st.view = 'bands'; st.band = ''; st.person = null; st.filter = 'all'; st.fbSel = {}; st.fbDraft = {}; st.fbMsg = ''; st.fbFocus = ''; st.fbShot = null; st.codeDraft = '';
     var ov = document.getElementById('oot-beta-dash'); if (ov) ov.remove();
-    ov = document.createElement('div'); ov.id = 'oot-beta-dash'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Beta Dashboard');
-    ov.innerHTML = '<div class="bd-head"><button type="button" class="bd-back">‹ Back</button><div class="bd-title">Beta Dashboard</div><button type="button" class="bd-x" aria-label="Close">✕</button></div><div class="bd-body"></div>';
+    ov = document.createElement('div'); ov.id = 'oot-beta-dash'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Beta dashboard');
+    ov.innerHTML = '<div class="bd-head"><button type="button" class="bd-back">‹ Back</button><div class="bd-title">Beta dashboard</div><button type="button" class="bd-x" aria-label="Close">✕</button></div><div class="bd-body"></div>';
     document.body.appendChild(ov);
     ov.querySelector('.bd-x').onclick = close;
     ov.querySelector('.bd-back').onclick = function () { if (st.person) { st.person = null; if (st.view === 'feedback') st.band = ''; } else { st.band = ''; st.view = 'bands'; } render(); };

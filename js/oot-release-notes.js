@@ -1,5 +1,5 @@
 /**
- * OOT_RELEASE_NOTES — What's New for private bands (Home ⋮ → What's New). CHECKLIST WN-1.
+ * OOT_RELEASE_NOTES — What's new for private bands (Home ⋮ → What's new). CHECKLIST WN-1.
  *
  * One entry per release that bandmates can notice, newest first. Plain language, written for musicians:
  * what they can do now and where to tap. Never build steps, file names or version codes, and never the beta
@@ -17,6 +17,16 @@
   'use strict';
 
   var RELEASES = [
+    { date: '2026-12-11-2', notes: [
+      'Pay is tidier: + New pay entry (a raised gold button with a banknote), Who\'s owed and the Pay log are three buttons, and each opens as a sheet like every other menu.',
+      'Leaders can fix a payout after the fact: Edit payout keeps every payment, asks what changed, and shows anyone already paid what they\'re still owed (or were overpaid).',
+      'When a payout changes, the bandmates whose cut moved are told what changed and why. Payments can be edited too.',
+      'Something wrong with your pay? Tap "Something\'s wrong with this payout?" on the gig and the bandleader gets your note.',
+      'Menus and forms on every tab now look the same: a gold title with ✕ at the top, gold labels, and the calendar key opens as a sheet.',
+      'Brighter tab icons: Songs is a gold record, and Mates shows a band on stage.',
+      'In dark mode, menus and forms are a brighter royal blue, so white text stands out. Pay\'s Who\'s owed and Your cut cards are easier to read.',
+      'Buttons and titles use everyday capitals: Add new song, Sign out, Share setlist.'
+    ] },
     { date: '2026-12-11', notes: [
       'Every ⋮ menu is now the same sheet from the bottom of the screen: Home, Chat, a conversation and Calendar match Songs, Setlists, Mates and Pay.',
       'Home ⋮ is grouped (Help, Band, Make it yours, Me, Bands, About), with Help & tutorials at the top.',
@@ -118,7 +128,14 @@
   /** The same list with the unreleased entry dated (used by the builds). */
   function stamp(list, isoDate) {
     if (!DATE.test(isoDate)) throw new Error('stamp needs YYYY-MM-DD');
-    return list.map(function (r) { return r.date === 'unreleased' ? { date: isoDate, notes: r.notes.slice() } : r; });
+    // A second update on the same day is dated YYYY-MM-DD-2 (then -3…), so it stays newest and separate.
+    var n = 1;
+    list.forEach(function (r) {
+      if (!r || typeof r.date !== 'string' || r.date.slice(0, 10) !== isoDate.slice(0, 10)) return;
+      n = Math.max(n, r.date.length > 10 ? Number(r.date.slice(11)) : 1);
+    });
+    var dated = list.some(function (r) { return r && typeof r.date === 'string' && r.date.slice(0, 10) === isoDate.slice(0, 10); }) ? isoDate.slice(0, 10) + '-' + (n + 1) : isoDate;
+    return list.map(function (r) { return r.date === 'unreleased' ? { date: dated, notes: r.notes.slice() } : r; });
   }
 
   /** Releases newer than the last one this person saw (all of them on a first visit). */

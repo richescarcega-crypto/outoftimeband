@@ -1,6 +1,6 @@
 /**
  * OOT_BETA_STUDY — the private beta study: what a participating tester shares with the beta administrator,
- * how their time is measured, and how the Beta Dashboard reads it.
+ * how their time is measured, and how the Beta dashboard reads it.
  *
  * What is recorded (only after the tester says yes, only for bands in the beta):
  *   - the NAME of each screen they open and each action they take, from the fixed catalogue below;

@@ -1,18 +1,20 @@
 /* Out of Time — the sheet system: every pop-up ("sub-menu"), ⋮ menu and full-screen sheet drawn from one set of rules.
    Look "A · Stage Blue", picked by the bandleader on Dec 9 from the mockups in
-   docs/audit/2026-11-29-app-audit/submenu-looks/ (README.md there has the inventory of every sheet).
+   docs/audit/2026-11-29-app-audit/submenu-looks/ (README.md there has the inventory of every sheet), recoloured Dec 11
+   to "Option E: gold titles on Stage Blue, cards lifted" (tokens below). The tab pages keep the live app's colours
+   (PAGES-BACK-TO-LIVE, Dec 11); css/oot-colour-e.css now only carries the sheet extras.
 
    Roles. Each has exactly one colour in dark and one in light:
      sheet ............ one surface, one hairline edge, 20 px corners; no glow, no ✨ badge     --sh-bg, --sh-edge
-     title ............ the sheet's name, left in the header (gold; cobalt in light)             --sh-title
+     title ............ the sheet's name, left in the header (gold; deep gold in light)           --sh-title
      record name ...... the gig's or rehearsal's own name under the header                       --sh-value
-     field label ...... "DATE", "VENUE", "KEY": one colour, 11.5 px bold capitals, every sheet   --sh-label
+     section title .... "LOAD-IN", "VENUE", "KEY": gold, 12.5 px bold capitals, every sheet      --sh-label
      value ............ what the band wrote: one colour, weight 600                              --sh-value
      muted ............ help lines, sub-titles, and "Not set" for an empty value (.oot-empty)    --sh-muted
      buttons .......... exactly three tiers: primary (the one filled button, gold), secondary
                         (outlined), quiet (close ×, ⋮, small links)                              --sh-primary-*, --sh-secondary-*, --sh-quiet-*
      status ........... a dot and plain text: on / warning / canceled                            --sh-ok, --sh-warn, --sh-bad
-   Gold is spent on the title and the one primary button only.
+   Gold is spent on titles (the sheet's and each section's), the one primary button and badges; body text never.
 
    Specificity. index.html still carries generations of per-sheet rules (r3xx–r9xx blocks, most !important, some
    with three IDs). Every rule here starts with `:root:not(#_1)…:not(#_4)` (four IDs, so it wins), and the
@@ -22,36 +24,50 @@
 
 /* ── 0. Stage Blue tokens ─────────────────────────────────────────────────────────────────────────────────── */
 :root{
-  --sh-bg: #1d3d73;                       /* cobalt, two steps lighter than the app's #0a1a3a navy */
-  --sh-edge: rgba(169,201,242,.28);
-  --sh-line: rgba(255,255,255,.14);
-  --sh-line-strong: rgba(255,255,255,.45);
-  --sh-title: #f5c518;                    /* gold: titles only */
-  --sh-label: #a9c9f2;                    /* ice blue: every field label */
-  --sh-value: #ffffff;                    /* white: values only */
-  --sh-muted: #c2d2ea;
-  --sh-field-bg: rgba(255,255,255,.07);
+  /* COLOUR-E ("gold titles on Stage Blue, cards lifted", picked Dec 11): the sheet is the page colour, each field a
+     solid brighter card; section titles gold, values white, help lines a pale blue. Was cobalt #1d3d73, ice-blue labels,
+     translucent white fields. */
+  --sh-bg: #17439a;                       /* royal stage blue (Rich's pick, Dec 11: mock-up C; was #13305f) */
+  --sh-card: #1f51ab;                     /* a card or row on it: solid, a step lighter */
+  --sh-card-edge: transparent;            /* dark cards need no edge; light ones take a hairline */
+  --sh-edge: rgba(160,200,255,.35);
+  --sh-line: rgba(255,255,255,.17);
+  --sh-line-strong: rgba(255,255,255,.52);
+  --sh-title: #f5c518;                    /* gold: titles only (sheet titles and section titles) */
+  --sh-label: #f5c518;                    /* section and field titles: gold, 4.56:1 on a card */
+  --sh-value: #ffffff;                    /* white: values only (7.44:1 on a card) */
+  --sh-muted: #d8e4f8;                    /* help lines, sub-titles, "Not set" (5.80:1 on a card) */
+  --sh-num: #b3d0f7;                      /* list numbers */
+  --sh-icon: #b3d0f7;                     /* small row icons and two-way switches (not gold: gold is for titles) */
+  --sh-band: #e6edf8;                     /* the band's name above screen titles: white, not gold (11:1 on the page) */
+  --sh-field-bg: #1f51ab;
   --sh-field-radius: 12px;
   --sh-field-pad: 10px 12px;
   --sh-field-gap: 8px;
-  --sh-input-bg: #14305d;
-  --sh-input-line: rgba(169,201,242,.45);
+  --sh-input-bg: #2658b6;                 /* fields: a clear lighter blue, not near-black (placeholder 5.19:1) */
+  --sh-input-line: rgba(206,226,255,.62);
   --sh-focus: #f5c518;
   --sh-primary-bg: #f5c518;  --sh-primary-ink: #0b1a36;
-  --sh-secondary-bg: transparent; --sh-secondary-line: rgba(169,201,242,.75); --sh-secondary-ink: #e6f0ff;
-  --sh-quiet-bg: rgba(255,255,255,.10); --sh-quiet-ink: #d6e4f7;
-  --sh-ok: #6fe3b8; --sh-warn: #ffd36b; --sh-bad: #ffb0b6;
+  --sh-secondary-bg: transparent; --sh-secondary-line: rgba(206,226,255,.82); --sh-secondary-ink: #e6f0ff;
+  --sh-quiet-bg: rgba(255,255,255,.13); --sh-quiet-ink: #e6effc;
+  --sh-ok: #6fe3b8; --sh-warn: #ffd36b; --sh-bad: #ffbcc0;
 }
-/* Light: a pale blue sheet, white field cards, cobalt titles (gold can't be read as text on a pale sheet), navy ink. */
+/* Light (COLOUR-E): a pale page, white cards with a hairline edge, deep-gold section titles (plain gold text on white
+   is 1.6:1 and fails), navy ink. Gold stays a fill with navy ink on buttons and badges, never gold text. */
 body.light{
-  --sh-bg: #eaf1fb;
+  --sh-bg: #f1f4f9;
+  --sh-card: #ffffff;
+  --sh-card-edge: #c3d4ec;
   --sh-edge: #c3d4ec;
   --sh-line: #cfdcef;
   --sh-line-strong: #6f8fbf;
-  --sh-title: #143c84;
-  --sh-label: #41639a;
+  --sh-title: #7a5800;
+  --sh-label: #7a5800;
   --sh-value: #0b1830;
-  --sh-muted: #46597a;
+  --sh-muted: #4a5d7e;
+  --sh-num: #41639a;
+  --sh-icon: #41639a;
+  --sh-band: #0b1830;
   --sh-field-bg: #ffffff;
   --sh-input-bg: #ffffff;
   --sh-input-line: #9db4d6;
@@ -204,7 +220,7 @@ body.light{
   min-height: 44px !important; opacity: 1 !important;
 }
 :root:not(#_1):not(#_2):not(#_3):not(#_4) .sd-practice[disabled]{ border-style: dashed !important; color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4) .gd-q .gd-q-ico{ color: var(--sh-label) !important; background: none !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .gd-q .gd-q-ico{ color: var(--sh-icon) !important; background: none !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4) .gd-q-txt b{ font-size: 15px !important; margin-top: 0 !important; }
 
 /* ── 10. Lists of choices ("What kind of event?"): rows split by hairlines, not cards ─────────────────────── */
@@ -262,10 +278,10 @@ body.light{
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) #song-info-modal#song-info-modal .sd-summary{ margin-top: 12px !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) :is(#eex > div:first-child, #evm .mo > div:not([class]):not([id])){ text-align: left !important; padding-left: 2px !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) .r366-gig-edit-grid{ column-gap: 10px !important; row-gap: 6px !important; }
-/* Band / Mine notes switch: a two-part control in the label colour; the chosen half is filled. */
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) #si-notes-toggle{ border: 1.5px solid var(--sh-label) !important; border-radius: 10px !important; background: none !important; overflow: hidden !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) #si-notes-toggle button{ background: transparent !important; color: var(--sh-label) !important; -webkit-text-fill-color: var(--sh-label) !important; font-family: 'Exo 2', sans-serif !important; font-size: 12px !important; font-weight: 700 !important; letter-spacing: .08em !important; border: 0 !important; box-shadow: none !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) #si-notes-toggle button[style*="26, 58, 138"]{ background: var(--sh-label) !important; color: var(--sh-bg) !important; -webkit-text-fill-color: var(--sh-bg) !important; }
+/* Band / Mine notes switch: a two-part control in the icon blue (gold is for titles); the chosen half is filled. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) #si-notes-toggle{ border: 1.5px solid var(--sh-icon) !important; border-radius: 10px !important; background: none !important; overflow: hidden !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) #si-notes-toggle button{ background: transparent !important; color: var(--sh-icon) !important; -webkit-text-fill-color: var(--sh-icon) !important; font-family: 'Exo 2', sans-serif !important; font-size: 12px !important; font-weight: 700 !important; letter-spacing: .08em !important; border: 0 !important; box-shadow: none !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) #si-notes-toggle button[style*="26, 58, 138"]{ background: var(--sh-icon) !important; color: var(--sh-bg) !important; -webkit-text-fill-color: var(--sh-bg) !important; }
 /* Gig page action buttons (Open in Maps, Make flyer) are written in sentence case at the source (CAPS-LEFT, Dec 10). */
 
 /* ── 13. Module sheets (.oot-sheet-card) and ⋮ menus (.oot-action-sheet): the same roles ─────────────────── */
@@ -331,14 +347,14 @@ body.light{
 :root:not(#_1):not(#_2):not(#_3):not(#_4) .oot-action-sheet .songs-sheet-btn:last-of-type{ border-bottom: 0 !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4) .oot-action-sheet .songs-sheet-btn-label{ color: var(--sh-value) !important; -webkit-text-fill-color: var(--sh-value) !important; text-shadow: none !important; font-family: 'Exo 2', sans-serif !important; font-size: 16px !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4) .oot-action-sheet .songs-sheet-btn-sub{ color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; font-size: 13px !important; font-weight: 400 !important; letter-spacing: 0 !important; text-transform: none !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4) .oot-action-sheet .songs-sheet-btn-icon{ background: var(--sh-quiet-bg) !important; border: 0 !important; color: var(--sh-label) !important; -webkit-text-fill-color: var(--sh-label) !important; box-shadow: none !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .oot-action-sheet .songs-sheet-btn-icon{ background: var(--sh-quiet-bg) !important; border: 0 !important; color: var(--sh-icon) !important; -webkit-text-fill-color: var(--sh-icon) !important; box-shadow: none !important; }
 
 /* The ⋮ menus' head was laid out round the old badge (an absolute 98 px box, the title at 64 px): it is a plain row now. */
 :root:not(#_1):not(#_2):not(#_3):not(#_4) .oot-action-sheet .songs-sheet-head{ position: relative !important; top: auto !important; left: auto !important; right: auto !important; height: auto !important; z-index: auto !important; display: block !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4) .oot-action-sheet .songs-sheet-title{ position: static !important; inset: auto !important; transform: none !important; display: block !important; white-space: normal !important; overflow: visible !important; }
-/* Two- and three-way choices (My notifications: Alert me / Quietly / Mute): outlined; the chosen one filled in the label colour, not gold. */
+/* Two- and three-way choices (My notifications: Alert me / Quietly / Mute): outlined; the chosen one filled in the icon blue, not gold. */
 :root:not(#_1):not(#_2):not(#_3):not(#_4) .oot-sheet-card .fly-seg button{ background: var(--sh-secondary-bg) !important; border: 1.5px solid var(--sh-secondary-line) !important; color: var(--sh-secondary-ink) !important; -webkit-text-fill-color: var(--sh-secondary-ink) !important; font-family: 'Exo 2', sans-serif !important; font-size: 14px !important; font-weight: 600 !important; letter-spacing: 0 !important; box-shadow: none !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4) .oot-sheet-card .fly-seg button[aria-pressed="true"]{ background: var(--sh-label) !important; border-color: var(--sh-label) !important; color: var(--sh-bg) !important; -webkit-text-fill-color: var(--sh-bg) !important; font-weight: 700 !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .oot-sheet-card .fly-seg button[aria-pressed="true"]{ background: var(--sh-icon) !important; border-color: var(--sh-icon) !important; color: var(--sh-bg) !important; -webkit-text-fill-color: var(--sh-bg) !important; font-weight: 700 !important; }
 /* Row names and tick-box lines inside module sheets (My notifications): the value colour, which light mode turns navy. */
 :root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.oot-sheet-card .np-row, .oot-sheet-card .np-row > b, .oot-sheet-card label:not(.onb-label)){ color: var(--sh-value) !important; -webkit-text-fill-color: var(--sh-value) !important; }
 /* ── 14. The original app's one-off pop-ups (every .ov above now means all of them), confirm and prompt dialogs ── */
@@ -365,7 +381,7 @@ body.light{
 /* The share chooser's rows: tinted, no outline; the format's name in the value colour. */
 :root:not(#_1):not(#_2):not(#_3):not(#_4) #share-chooser-overlay > div > button{ background: var(--sh-field-bg) !important; border: 0 !important; color: var(--sh-value) !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4) #share-chooser-overlay > div > button > div:last-child > div:first-child{ color: var(--sh-value) !important; -webkit-text-fill-color: var(--sh-value) !important; font-size: 16px !important; font-weight: 600 !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4) #share-chooser-overlay > div > button > div:first-child{ background: var(--sh-quiet-bg) !important; color: var(--sh-label) !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #share-chooser-overlay > div > button > div:first-child{ background: var(--sh-quiet-bg) !important; color: var(--sh-icon) !important; }
 /* The rehearsal song picker: the header becomes a row (title left, Save and × right); no room left for a badge. */
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) #r384-rh-song-picker > div > div:first-child{ position: static !important; height: auto !important; display: flex !important; align-items: center !important; gap: 8px !important; padding: 0 0 12px !important; border-bottom: 1px solid var(--sh-line) !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) #r384-rh-song-picker > div > div:first-child > *{ position: relative !important; inset: auto !important; transform: none !important; margin: 0 !important; }
@@ -414,3 +430,15 @@ body.light{
 :root:not(#_1):not(#_2):not(#_3):not(#_4) #song-resources-modal .song-resources-head{ position: relative !important; inset: auto !important; height: auto !important; padding: 16px 60px 12px 16px !important; z-index: auto !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4) #song-resources-modal :is(.song-resources-title, .song-resources-sub){ position: static !important; inset: auto !important; transform: none !important; text-align: left !important; white-space: normal !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4) #song-resources-modal .song-resources-x{ position: absolute !important; top: 12px !important; right: 12px !important; left: auto !important; }
+/* Pay → Who’s owed (PAY-CONSISTENCY, Dec 11): a Pay sheet; the band's total under the title, then one row per person,
+   name left, amount and › right, split by hairlines like the ⋮ menus' rows. Money owed to someone takes the warning
+   colour and money owed to the band the bad colour, as on the Pay page. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-pay-owed .po-total{ display: flex !important; justify-content: space-between !important; align-items: baseline !important; gap: 10px !important; padding: 0 2px 12px !important; border-bottom: 1px solid var(--sh-line) !important; color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; font: 400 14px 'Exo 2', sans-serif !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-pay-owed .po-total b{ color: var(--sh-value) !important; -webkit-text-fill-color: var(--sh-value) !important; font-size: 18px !important; font-weight: 700 !important; font-variant-numeric: tabular-nums !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-pay-owed .po-row{ display: flex !important; align-items: center !important; gap: 10px !important; width: 100% !important; min-height: 56px !important; padding: 12px 2px !important; margin: 0 !important; background: none !important; border: 0 !important; border-bottom: 1px solid var(--sh-line) !important; border-radius: 0 !important; box-shadow: none !important; text-align: left !important; cursor: pointer; touch-action: manipulation; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-pay-owed .po-row:last-child{ border-bottom: 0 !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-pay-owed .po-who{ flex: 1 1 auto !important; min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; color: var(--sh-value) !important; -webkit-text-fill-color: var(--sh-value) !important; font: 600 16px 'Exo 2', sans-serif !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-pay-owed .po-sub{ color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; font-weight: 400 !important; font-size: 13px !important; margin-left: 6px !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-pay-owed .po-amt{ flex: 0 0 auto !important; font: 700 16px 'Exo 2', sans-serif !important; font-variant-numeric: tabular-nums !important; color: var(--sh-warn) !important; -webkit-text-fill-color: var(--sh-warn) !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-pay-owed .po-row[data-sign="neg"] .po-amt{ color: var(--sh-bad) !important; -webkit-text-fill-color: var(--sh-bad) !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-pay-owed .po-chev{ flex: 0 0 auto !important; color: var(--sh-icon) !important; -webkit-text-fill-color: var(--sh-icon) !important; font-size: 20px !important; line-height: 1 !important; }

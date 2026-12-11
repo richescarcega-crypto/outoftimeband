@@ -86,7 +86,7 @@
     R + '.ow-who{margin-top:4px;}',
     R + '.ow-bar{display:flex;align-items:center;gap:8px;margin:2px 0 4px;}',
     R + '.ow-bar .ow-count{flex:1;font-size:13px;color:var(--sh-muted) !important;-webkit-text-fill-color:var(--sh-muted) !important;}',
-    R + 'button.ow-all{background:none !important;border:0 !important;box-shadow:none !important;padding:8px 4px !important;min-height:40px;font:600 14px/1.2 system-ui,-apple-system,Roboto,sans-serif !important;color:var(--sh-label) !important;-webkit-text-fill-color:var(--sh-label) !important;text-decoration:underline;text-underline-offset:3px;cursor:pointer;}',
+    R + 'button.ow-all{background:none !important;border:0 !important;box-shadow:none !important;padding:8px 4px !important;min-height:40px;font:600 14px/1.2 system-ui,-apple-system,Roboto,sans-serif !important;color:var(--sh-quiet-ink) !important;-webkit-text-fill-color:var(--sh-quiet-ink) !important;text-decoration:underline;text-underline-offset:3px;cursor:pointer;}',
     R + 'label.ow-row{display:flex !important;align-items:center !important;gap:10px !important;min-height:44px;margin:0 !important;padding:6px 4px !important;border-bottom:1px solid var(--sh-line) !important;font-size:15px !important;color:var(--sh-value) !important;-webkit-text-fill-color:var(--sh-value) !important;cursor:pointer;}',
     R + 'label.ow-row:last-of-type{border-bottom:0 !important;}',
     R + 'label.ow-row input{width:22px;height:22px;margin:0 !important;accent-color:' + GOLD + ';flex:0 0 22px;}',
@@ -111,7 +111,7 @@
     R + '#oot-song-pick button.sp-tick .sp-in{flex:0 0 auto;font-size:12px !important;font-weight:700 !important;padding:2px 8px;border-radius:10px;border:1px solid var(--sh-line-strong);color:var(--sh-muted) !important;-webkit-text-fill-color:var(--sh-muted) !important;}',
     // Nothing ticked yet: an outlined button whose words still read at WCAG AA (a faded gold one didn't).
     R + '#oot-song-pick button.sp-add:disabled{opacity:1 !important;background:transparent !important;border:1.5px dashed var(--sh-secondary-line) !important;color:var(--sh-secondary-ink) !important;-webkit-text-fill-color:var(--sh-secondary-ink) !important;cursor:default;}',
-    R + '#oot-song-pick .sp-hint{margin-top:10px;font-size:13px;color:var(--sh-label) !important;-webkit-text-fill-color:var(--sh-label) !important;font-weight:600;}',
+    R + '#oot-song-pick .sp-hint{margin-top:10px;font-size:13px;color:var(--sh-muted) !important;-webkit-text-fill-color:var(--sh-muted) !important;font-weight:600;}',
     'body.light ' + R.trim() + ' #oot-song-pick button.sp-tick[aria-checked="true"]{background:#fff6d1 !important;}'
   ].join('\n');
   function addCss() {

@@ -1,5 +1,5 @@
 /**
- * OOT_SONG_LOOKUP — one song lookup for Add New Song, Suggest a Song and the Songs library (CHECKLIST LOOK-1).
+ * OOT_SONG_LOOKUP — one song lookup for Add new song, Suggest a Song and the Songs library (CHECKLIST LOOK-1).
  *
  * Choose the recording (up to three YouTube versions, or the link already saved / pasted), then suggest, each with
  * where it came from:

@@ -761,7 +761,7 @@
       /** Older name: after the event was deleted from Calendar some other way. */
       cancelConfirmed: function (id, eventId, recipientIds) { return api.cancelRehearsal(id, recipientIds); },
       notices: function () { return myNotices.slice(); },
-      /** Band Activity entry written as me (e.g. an admin correcting a bandmate's availability). */
+      /** Band activity entry written as me (e.g. an admin correcting a bandmate's availability). */
       logActivity: function (action, target, summary) {
         return ready.then(function () { requireSession(); return activityDoc(null, action, target, summary); });
       },

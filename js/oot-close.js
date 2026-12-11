@@ -115,7 +115,8 @@
     R + '#oot-help .hlp-head{position:sticky !important;top:0 !important;z-index:3 !important;}',
 
     // Danger rows in the ⋮ menus: red label and icon; Delete with a divider above it.
-    ':root{--oot-danger:#ffa3a3;--oot-danger-bg:rgba(255,120,120,.16);--oot-danger-line:rgba(255,163,163,.55);}',
+    // Dec 11: #ffbcc0 (was #ffa3a3) so it reads at AA on the royal stage blue rows (4.68:1 on #1f51ab) and stays clearly red.
+    ':root{--oot-danger:#ffbcc0;--oot-danger-bg:rgba(255,120,120,.16);--oot-danger-line:rgba(255,188,192,.6);}',
     'body.light{--oot-danger:#b3122a;--oot-danger-bg:#fde4e6;--oot-danger-line:#e3a1a8;}',
     R + '.oot-action-sheet .songs-sheet-btn.oot-danger .songs-sheet-btn-label{color:var(--oot-danger) !important;-webkit-text-fill-color:var(--oot-danger) !important;}',
     R + '.oot-action-sheet .songs-sheet-btn.oot-danger .songs-sheet-btn-icon{color:var(--oot-danger) !important;-webkit-text-fill-color:var(--oot-danger) !important;background:var(--oot-danger-bg) !important;}',

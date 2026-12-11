@@ -1,0 +1,7 @@
+/* TAB-ICON-MATES (Dec 11, the bandleader's pick): Mates shows his band picture (four players: two guitarists, the singer,
+   the drummer behind his kit) cut out of its white background, in place of the grey 👥. A little taller than the
+   emoji tabs so the players read; 96 px tall source for sharp phones. Songs' gold record 📀 is in index.html. */
+#tabs .tb .oot-ico-band{
+  display:block; width:30px; height:24px; margin:-3px 0 -1px;
+  background:url("tab-mates.png") center/contain no-repeat;
+}

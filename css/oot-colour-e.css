@@ -1,0 +1,46 @@
+/* Out of Time — COLOUR-E ("Option E: gold titles on Stage Blue, cards lifted"), cut back to the SHEETS only.
+
+   PAGES-BACK-TO-LIVE (Dec 11, the bandleader): "I want everything back to the live app. You don't have to change the
+   menus and the sub-menus back." Every tab page (Home, Calendar, Songs, Setlists, Chat, Mates, Pay) is back to the look
+   of the live app (cadd540): its own page colour, card colours, the gold borders round each song and setlist row, the
+   header cards, the calendar grid. This file no longer paints any page. What stays is what the ⋮ menus, forms and
+   sheets use, plus the Pay pills' shape the bandleader picked. (The tab header sub-title keeps the live app's colour;
+   its new type is css/oot-menu-consistency.css §8.)
+     - section titles inside sheets (gold, bold 12.5 px capitals), and the hairline edge on light sheet field cards;
+     - the faint inline blues inside sheets read in the muted token (contrast on the sheet cards);
+     - the Pay pills' card (Who's owed / Your balance / Pay log), which he picked.
+   The tokens themselves (--sh-*) live in css/oot-sheets.css. */
+
+/* ── Sheets: the old faint label blues written inline (dark): on the sheet cards #8aa8d6 reads 3.7:1, so they take the
+   muted token (5.79:1). Pages are not touched (PAGES-BACK-TO-LIVE). ─────────────────────────────────────────────── */
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) body:not(.light) :is(.ov, .oot-sheet-card, .oot-action-sheet) :is(
+  [style*="color:#8aa8d6"], [style*="color: #8aa8d6"], [style*="color: rgb(138, 168, 214)"], [style*="color:rgb(138,168,214)"],
+  [style*="color:#a9c9f2"], [style*="color: rgb(169, 201, 242)"], [style*="color:#9fb2d4"], [style*="color: rgb(159, 178, 212)"],
+  [style*="color:#c2d2ea"], [style*="color: rgb(194, 210, 234)"], [style*="color:#8aa2c8"], [style*="color: rgb(138, 162, 200)"]):not([style*="background:#8aa8d6"]){
+  color: var(--sh-muted) !important;
+}
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #oot-show .sv-num{ color: var(--sh-num) !important; -webkit-text-fill-color: var(--sh-num) !important; }
+
+/* ── 6. Section titles: gold, bold 700, 12.5 px capitals, .04em (Gig Details "Load-in", "Sound check", "Where", "For
+         this show"; rehearsal details; Pay; Song details; the ⋮ sheets' group headings;
+         the Pay sheets' tables. The Pay PAGE's own headings (.sh) are back to the live look: PAGES-BACK-TO-LIVE) ───────────────────────── */
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10) :is(
+  .r366-gig-field > .r366-gig-label, .r366-gig-notes-card > .r366-gig-label, .r366-gig-kicker, .r366-gig-label:not(.r366-gig-edit-field > *),
+  #oot-show .sv-grid span, #oot-show .sv-sec > span, .sd-fact > span, .gd-q-txt small,
+  #home-action-sheet .hm-group, .oot-action-sheet .hm-group, .oot-pay-sheet th){
+  color: var(--sh-label) !important; -webkit-text-fill-color: var(--sh-label) !important;
+  font-family: 'Exo 2', sans-serif !important; font-size: 12.5px !important; font-weight: 700 !important;
+  text-transform: uppercase !important; letter-spacing: .04em !important; text-shadow: none !important; opacity: 1 !important;
+}
+/* Field labels in edit forms ("Note (optional)", the song editor's "Title", Change the gig's "Who needs to know")
+   keep sentence case (Dec 10) and take the title colour from --sh-label. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10) .r366-gig-edit-field > .r366-gig-label{ color: var(--sh-label) !important; -webkit-text-fill-color: var(--sh-label) !important; text-transform: none !important; }
+
+/* ── Light: field cards in sheets take the hairline edge (dark has none) ──────────────────────────────────────── */
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) body.light :is(.r366-gig-field, .r366-gig-notes-card, #oot-show .sv-grid > div, #oot-show .sv-sec, .sd-fact, #oot-show .sv-sync, .oot-cal){
+  border: 1px solid var(--sh-card-edge) !important;
+}
+
+/* ── Pay pills (Who’s owed, Your balance, Pay log: the bandleader's pick, Dec 11): their shape only. Their colours are
+   the live app's Pay cards (js/oot-pay.js .pb-card: #101e34 in dark, white in light), as every page (PAGES-BACK-TO-LIVE). */
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #sc-pay #pay-balances .pb-card{ border-radius: 13px !important; padding: 4px 14px !important; }
