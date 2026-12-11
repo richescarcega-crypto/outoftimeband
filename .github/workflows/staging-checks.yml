@@ -3,6 +3,8 @@ name: Out of Time staging checks
 on:
   push:
     branches: [claude/peaceful-maxwell-hw7kjr]
+    # A push that only asks for a publish (publish-live.yml) needs no new test run.
+    paths-ignore: [production/publish-request.json]
   workflow_dispatch:
 
 permissions:
