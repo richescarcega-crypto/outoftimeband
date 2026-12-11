@@ -677,7 +677,7 @@
         ov.remove();
         toast(docs.length === 1 ? (docs[0].cents < 0 ? 'Payment from ' : 'Paid: ') + docs[0].toName + ' ' + fmt(Math.abs(docs[0].cents)) + ' · ' + L().methodLabel(method) : docs.length + ' people marked paid', { tone: 'success' });
         if (opts.after) opts.after();
-        if (document.getElementById('oot-pay-split') && g) setTimeout(function () { reopenBreakdown(g.id); }, 50);
+        if (g) setTimeout(function () { if (document.getElementById('oot-pay-split')) reopenBreakdown(g.id); }, 50);   // not if it was closed meanwhile
       });
       setTimeout(function () { btn.disabled = false; }, 4000);
     }
