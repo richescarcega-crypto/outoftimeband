@@ -110,7 +110,7 @@ test('MB1 drafts stay with their band and conversation (band chat and DM); switc
   // Sign out: Dana's drafts are removed; another account on this phone sees none.
   await J.openTab(dana.page, 'home', '#home-menu-btn');
   await dana.page.click('#home-menu-btn');
-  await dana.page.locator('button', { hasText: 'Sign Out' }).click();
+  await dana.page.locator('button', { hasText: 'Sign out' }).click();
   await dana.page.click('#app-confirm-ok');
   await J.waitOnb(dana.page, 'welcome');
   assert.deepEqual(await dana.page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('oot-draft:'))), []);

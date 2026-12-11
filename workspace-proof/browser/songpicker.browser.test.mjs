@@ -7,7 +7,7 @@
 // pixels behind it. Screenshots go to docs/.../samples/song-picker/.
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
-//   - light mode is chosen by the saved Display Mode setting (localStorage darkMode=0), as Home ⋮ → Display Mode saves it;
+//   - light mode is chosen by the saved Display mode setting (localStorage darkMode=0), as Home ⋮ → Display mode saves it;
 //   - the picker's background colour and the contrast are read in the page (page.evaluate, contrast.mjs);
 //   - the band-start approval is off for Pat (composeBrowserRules default; the gate itself is proved in R24 and UPG6).
 import { test, before, after } from 'node:test';
@@ -50,7 +50,7 @@ test('PICK1 Pick songs hides the setlist editor behind it, in dark and light mod
     await J.startBand(s, 'Pat Rivera', 'pat.' + mode + '@example.test', 'Harbor Street Band ' + mode);
     assert.equal(await page.evaluate(() => document.body.classList.contains('light')), mode === 'light', mode + ' mode');
     await J.openTab(page, 'songs', '#songs-menu-btn');
-    await page.click('#songs-menu-btn'); await page.locator('.songs-sheet-btn', { hasText: 'Quick Paste' }).first().click();
+    await page.click('#songs-menu-btn'); await page.locator('.songs-sheet-btn', { hasText: 'Quick paste' }).first().click();
     await page.fill('#import-songs-textarea', SONGS.map((t) => t + ' - The Tidewaters').join('\n'));
     await page.click('#import-songs-preview-btn'); await page.click('#import-songs-commit-btn');
     await waitForToast(page, (t) => /5 songs/.test(t.text), 20000);

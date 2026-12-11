@@ -10,7 +10,7 @@
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
 //   - YouTube is answered by the test (page.route) with made-up recordings and lengths; the search key is injected;
-//   - off camera, through the app's own screens: the songs (Quick Paste with "Also find a YouTube recording for each")
+//   - off camera, through the app's own screens: the songs (Quick paste with "Also find a YouTube recording for each")
 //     and the gig (Calendar);
 //   - the band-start approval is off for Pat (composeBrowserRules default; the gate itself is proved in R24 and UPG6);
 //   - footage only: tap rings and the gold outline (tutorial-kit.mjs).
@@ -63,7 +63,7 @@ test('TUT-S Build a timed setlist: from the gig that needs one, five songs in pl
   await J.startBand(pat, 'Pat Rivera', 'pat@example.test', BAND);
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
   await J.openTab(p, 'songs', '#songs-menu-btn');
-  await p.click('#songs-menu-btn'); await p.locator('.songs-sheet-btn', { hasText: 'Quick Paste' }).first().click();
+  await p.click('#songs-menu-btn'); await p.locator('.songs-sheet-btn', { hasText: 'Quick paste' }).first().click();
   await p.fill('#import-songs-textarea', SONGS.map(([t]) => t + ' - ' + ART).join('\n'));
   await p.click('#import-songs-preview-btn'); await p.check('#import-songs-lookup'); await p.click('#import-songs-commit-btn');
   await waitForToast(p, (t) => t.text.startsWith('Found recordings for 5 songs'), 30000);

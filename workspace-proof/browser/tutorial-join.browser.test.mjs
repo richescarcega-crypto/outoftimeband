@@ -1,7 +1,7 @@
 // Browser story TUT-J (VID-5): the lesson "Got an invite? Join your band", as an invited musician does it.
 // Pat's band was moved over from the original app, so Ed Brooks is already on its roster. Pat sends Ed his own link
 // (off camera: that's the leader's lesson). On Ed's phone: open the link → Create an account and join → Create account →
-// Join band → "Are you Ed?" → Yes, I'm Ed → Home → Setlists (the band's setlist) → Calendar (the next gig) → Home ⋮ → What’s New. Back on
+// Join band → "Are you Ed?" → Yes, I'm Ed → Home → Setlists (the band's setlist) → Calendar (the next gig) → Home ⋮ → What’s new. Back on
 // Pat's side the claim waits for Pat's confirmation, and Ed is in the band exactly once.
 //
 // OOT_RECORD_TUTORIAL=1 records it (tutorial-kit.mjs) into docs/.../samples/tutorials/join-band/ and tutorials/.
@@ -11,7 +11,7 @@
 //     for the band's copy from the original app;
 //   - the band-start approval is off for Pat (composeBrowserRules default; the gate itself is proved in R24 and UPG6);
 //   - the invitation link is handed from Pat's phone to Ed's by the test (a person would text it);
-//   - What's New is shown on Ed's first visit, so it marks the newest update as new (nothing is added to it);
+//   - What's new is shown on Ed's first visit, so it marks the newest update as new (nothing is added to it);
 //   - footage only: tap rings and the gold outline (tutorial-kit.mjs).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -121,15 +121,15 @@ test('TUT-J Got an invite? Join your band: Ed opens his link, makes an account, 
   await p.waitForFunction((n) => (document.getElementById('cal-drawer') || {}).innerText?.includes(n), GIG, { timeout: 15000 });
   await R.show(ed, p.locator('#cal-drawer').getByText(GIG).first(), 0.9);
   await R.settle();
-  // What's New: Home ⋮ → What's New, newest first, with the count of what's new since last time.
+  // What's new: Home ⋮ → What's new, newest first, with the count of what's new since last time.
   R.say(ed, 'home');
   await R.tap(ed, '#tb-home', 'Home');
   R.say(ed, 'menu');
   await R.quick(ed, p.locator('#home-menu-btn'));
   const wn = p.locator('#home-menu-popup .hm-whatsnew');
   await wn.waitFor({ state: 'visible' });
-  assert.match(flat(await wn.locator('.songs-sheet-btn-label').innerText()), /What’s New 1$/, 'the menu says one update is new');
-  assert.ok(L.LINE.wn.text.includes('What’s New'));
+  assert.match(flat(await wn.locator('.songs-sheet-btn-label').innerText()), /What’s new 1$/, 'the menu says one update is new');
+  assert.ok(L.LINE.wn.text.includes('What’s new'));
   R.say(ed, 'wn');
   await R.tap(ed, wn, null, 0.45);
   await p.waitForSelector('#oot-whatsnew .wn-rel');

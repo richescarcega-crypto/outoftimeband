@@ -217,7 +217,7 @@ test('AB1 Dana marks an evening unavailable in ALPHA; the leader sees it beside 
   // Owner correction on Dana's behalf: she is only out until 7 PM.
   await openEntry(avery.page, danaEntryId);
   ed = await editorState(avery.page);
-  assert.equal(ed.notice, 'Correcting on behalf of Dana Both as an owner. Your name is recorded on the entry and in Band Activity.');
+  assert.equal(ed.notice, 'Correcting on behalf of Dana Both as an owner. Your name is recorded on the entry and in Band activity.');
   assert.deepEqual([ed.save, ed.del, ed.whoDisabled], ['Save for Dana Both', true, true]);
   await avery.page.fill('#gd-body .av-endTime', '19:00');
   await avery.page.click('#gd-body .av-save');
@@ -228,7 +228,7 @@ test('AB1 Dana marks an evening unavailable in ALPHA; the leader sees it beside 
   await avery.page.waitForFunction(() => !document.querySelector('.reh-card .reh-opt .reh-unavail'), null, { timeout: 10000 });
   assert.deepEqual(await optionUnavailable(avery.page), ['', '']);
   assert.deepEqual((await confirmSheetLines(avery.page))[0], ['Blake Alpha — No answer yet', 'Casey Alpha — No answer yet']);
-  // Band Activity records who changed whose entry.
+  // Band activity records who changed whose entry.
   await avery.page.evaluate(() => showMemberActivityModal());
   await avery.page.waitForSelector('#reorder-activity-view .reh-activity-row');
   const row = await avery.page.$eval('#reorder-activity-view .reh-activity-row', (e) => e.innerText.replace(/\s+/g, ' ').trim());

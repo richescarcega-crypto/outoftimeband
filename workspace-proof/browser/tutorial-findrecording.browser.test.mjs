@@ -1,5 +1,5 @@
 // Browser story TUT-F (VID-4b): the lesson "Find the right recording and lyrics", as a bandleader does it.
-// Pat leads Harbor Street Band. On Pat's phone: Songs ⋮ → Add New Song → Find "saltwater shuffle tidewaters" → three
+// Pat leads Harbor Street Band. On Pat's phone: Songs ⋮ → Add new song → Find "saltwater shuffle tidewaters" → three
 // versions with their running times → the official video → title, artist, length for setlists and lyrics page fill
 // in with their sources, the video's own running time kept apart → Pat types the band's tempo → Save. Then Songs ⋮ →
 // Find missing details for two older songs → Check 2 songs → Fill 3 ticked details → open Saltwater Shuffle: Lyrics.
@@ -11,7 +11,7 @@
 // Shortcuts a musician can't take (named, per CLAUDE.md):
 //   - YouTube and MusicBrainz are answered by the test (page.route) with made-up recordings; nothing leaves the machine;
 //   - the YouTube search key is injected (addInitScript) as a build configures it; no BPM key (GetSongBPM deferred);
-//   - the two older songs are added off camera through Add New Song, as a band would have added them;
+//   - the two older songs are added off camera through Add new song, as a band would have added them;
 //   - the band-start approval is off for Pat (composeBrowserRules default; the gate itself is proved in R24 and UPG6);
 //   - Lyrics isn't followed to the lyrics site: the line points at it;
 //   - footage only: tap rings and the gold outline (tutorial-kit.mjs).
@@ -104,7 +104,7 @@ test('TUT-F Find the right recording and lyrics: Pat finds three versions, picks
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
   for (const [t, yt] of [['Neon Tide', ''], ['Last Ferry Home', 'https://www.youtube.com/watch?v=LastFerr001']]) {
     await J.openTab(p, 'songs', '#songs-menu-btn'); await p.click('#songs-menu-btn');
-    await p.locator('.songs-sheet-btn', { hasText: 'Add New Song' }).first().click();
+    await p.locator('.songs-sheet-btn', { hasText: 'Add new song' }).first().click();
     await p.waitForSelector('#song-info-modal.on #si-title-edit');
     await p.fill('#si-title-edit', t); await p.fill('#si-artist-edit', ART);
     if (yt) { await p.fill('#si-yt', yt); await p.waitForFunction(() => document.getElementById('si-dur').value === '4:05', null, { timeout: 8000 }); }
@@ -118,7 +118,7 @@ test('TUT-F Find the right recording and lyrics: Pat finds three versions, picks
   if (RECORD) await p.waitForTimeout(800);
   const g = R.seg.start(pat, 'pat');
   R.say(pat, 'intro');
-  await songsMenu(R, pat, 'Add New Song');
+  await songsMenu(R, pat, 'Add new song');
   await p.waitForSelector('#song-info-modal.on #si-find .af-q');
   await R.settle();
   R.say(pat, 'find');
@@ -194,7 +194,7 @@ test('TUT-F Find the right recording and lyrics: Pat finds three versions, picks
   await p.waitForSelector('#song-info-modal.on', { state: 'detached' }).catch(() => {});
   await J.closeOverlays(p);
   await J.openTab(p, 'songs', '#songs-menu-btn'); await p.click('#songs-menu-btn');
-  await p.locator('.songs-sheet-btn', { hasText: 'Add New Song' }).first().click();
+  await p.locator('.songs-sheet-btn', { hasText: 'Add new song' }).first().click();
   await p.waitForSelector('#song-info-modal.on #si-find .af-q');
   await p.fill('#si-practice', 'https://drive.example.test/rehearsal-take-2.m4a');
   await p.fill('#si-find .af-q', 'saltwater shuffle tidewaters');

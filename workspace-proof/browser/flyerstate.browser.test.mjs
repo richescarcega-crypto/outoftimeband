@@ -1,8 +1,8 @@
 // Browser story FS2: the flyer button says what it will do — Make flyer, View flyer, Update flyer — on the Calendar
-// day card and in Gig Details, straight after Save, after leaving and coming back, and after a reload.
+// day card and in Gig details, straight after Save, after leaving and coming back, and after a reload.
 //
 // Rich's Galaxy: he made a flyer, came back to the gig's details and still saw MAKE FLYER. That is the path traced
-// here: Gig Details → MAKE FLYER → Save flyer → × → Gig Details. A draft closed without saving leaves MAKE FLYER.
+// here: Gig details → MAKE FLYER → Save flyer → × → Gig details. A draft closed without saving leaves MAKE FLYER.
 //
 // Shortcuts (named, per CLAUDE.md): `?accounts=1` and the emulator test build; phones emulated with Playwright; the
 // saved flyer is read with rules disabled only to compare the image the app shows with what was saved.
@@ -54,7 +54,7 @@ const cardLabel = async (page, want) => {
 };
 const detailsLabel = async (page, want) => {
   if (want) await page.waitForFunction((w) => { const b = document.querySelector('#r366-gig-flyer .oot-flyer-label'); return b && b.textContent.trim() === w; }, want, { timeout: 15000 }).catch(() => {});
-  // textContent: the app's word for the state (Gig Details draws it in sentence case, the Stage Blue sheets).
+  // textContent: the app's word for the state (Gig details draws it in sentence case, the Stage Blue sheets).
   return (await page.textContent('#r366-gig-flyer .oot-flyer-label')).trim();
 };
 async function openDetails(page) {
@@ -63,14 +63,14 @@ async function openDetails(page) {
 }
 const closeDetails = (page) => page.locator('#gig-detail-modal.on [onclick="clM(\'gig-detail-modal\')"]').first().click();
 
-test('FS2 the flyer button: MAKE before a flyer, after a draft closed unsaved too; VIEW straight after Save (Gig Details and the day card), after leaving and after a reload, opening that exact poster with Share; UPDATE after the gig moves', async () => {
+test('FS2 the flyer button: MAKE before a flyer, after a draft closed unsaved too; VIEW straight after Save (Gig details and the day card), after leaving and after a reload, opening that exact poster with Share; UPDATE after the gig moves', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const rich = await J.phone('FS2-rich', [], null, CTX);
   const page = rich.page;
   await J.startBand(rich, 'Rich', 'rich@example.test', BAND);
   await J.addGig(page, { months: 1, day: 14, name: 'State Check Night', venue: 'Fictional Hall', settime: '8' });
 
-  // No saved flyer: MAKE on the day card and in Gig Details.
+  // No saved flyer: MAKE on the day card and in Gig details.
   await openDay(page, 1, 14);
   assert.equal(await cardLabel(page, 'Make flyer'), 'Make flyer');
   await openDetails(page);
@@ -81,14 +81,14 @@ test('FS2 the flyer button: MAKE before a flyer, after a draft closed unsaved to
   await page.click('#oot-flyer .fly-close');
   assert.equal(await detailsLabel(page, 'Make flyer'), 'Make flyer', 'an unsaved draft leaves Make flyer');
 
-  // Rich's path: Gig Details → MAKE FLYER → Save flyer → × → back on Gig Details.
+  // Rich's path: Gig details → MAKE FLYER → Save flyer → × → back on Gig details.
   await page.click('#r366-gig-flyer');
   await page.waitForSelector('#oot-flyer .fly-canvas[data-design]');
   await page.click('#oot-flyer .fly-save');
   await waitForToast(page, (t) => t.text === 'Flyer saved');
   await page.waitForSelector('#oot-flyer[data-view="saved"]');
   await page.click('#oot-flyer .fly-close');
-  assert.equal(await detailsLabel(page, 'View flyer'), 'View flyer', 'straight after Save, back on Gig Details');
+  assert.equal(await detailsLabel(page, 'View flyer'), 'View flyer', 'straight after Save, back on Gig details');
   await shot(page, 'fs2-a-details-view-flyer');
   // VIEW opens that exact poster, with Share.
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
@@ -172,14 +172,14 @@ test('FS3 Rich\'s Galaxy (aeabe08): a new flyer with an address and note typed o
   await page.click('#oot-flyer .fly-save');
   await waitForToast(page, (t) => t.text === 'Flyer saved');
   await page.click('#oot-flyer .fly-close');
-  assert.equal(await detailsLabel(page, 'View flyer'), 'View flyer', 'Gig Details straight after Save');
+  assert.equal(await detailsLabel(page, 'View flyer'), 'View flyer', 'Gig details straight after Save');
   await closeDetails(page);
   assert.equal(await cardLabel(page, 'View flyer'), 'View flyer', 'day card');
   await page.reload(); await J.homeShows(page, BAND);
   await openDay(page, 1, 10);
   assert.equal(await cardLabel(page, 'View flyer'), 'View flyer', 'day card after reload');
   await openDetails(page);
-  assert.equal(await detailsLabel(page, 'View flyer'), 'View flyer', 'Gig Details after reload');
+  assert.equal(await detailsLabel(page, 'View flyer'), 'View flyer', 'Gig details after reload');
   await shot(page, 'fs3-a-typed-address-view-flyer');
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
   const gigId = Object.entries(await listDocs(testEnv, `bands/${B}/events`)).find(([, e]) => e.title === 'Second test gig')[0];

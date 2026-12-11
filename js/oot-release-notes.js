@@ -1,5 +1,5 @@
 /**
- * OOT_RELEASE_NOTES — What's New for private bands (Home ⋮ → What's New). CHECKLIST WN-1.
+ * OOT_RELEASE_NOTES — What's new for private bands (Home ⋮ → What's new). CHECKLIST WN-1.
  *
  * One entry per release that bandmates can notice, newest first. Plain language, written for musicians:
  * what they can do now and where to tap. Never build steps, file names or version codes, and never the beta

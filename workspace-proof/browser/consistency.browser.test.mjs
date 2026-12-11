@@ -53,7 +53,7 @@ async function setLight(page, on) {
     await page.screenshot({ path: path.join(OUT, 'debug-setlight.png') });
     throw new Error('setLight: ' + String(e.message).split('\n').filter((l) => /intercepts/.test(l)).slice(0, 1).join('') + ' ' + e.message.split('\n')[0]);
   }
-  await page.locator('button:visible', { hasText: 'Display Mode' }).click();
+  await page.locator('button:visible', { hasText: 'Display mode' }).click();
   await page.click('#mode-btn');
   await page.waitForFunction((v) => document.body.classList.contains('light') === v, on);
   await page.locator('#display-mode-modal.on [onclick*="clM"]').first().click().catch(() => page.keyboard.press('Escape'));

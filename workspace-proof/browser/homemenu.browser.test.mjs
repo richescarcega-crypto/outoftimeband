@@ -11,7 +11,7 @@
 //   - phones are emulated (Galaxy width: 412×915 CSS px, 2×, touch);
 //   - pictures are handed to the picker with setInputFiles (a person picks them from the gallery or Files);
 //   - the invitation link is handed from Rich's phone to Sam's by the test (a person would text it);
-//   - the light theme for screenshots is turned on with page.evaluate (body.light), as Display Mode does;
+//   - the light theme for screenshots is turned on with page.evaluate (body.light), as Display mode does;
 //   - the Help video is muted and started with page.evaluate (a person taps play), to read its captions track.
 // Screenshots (dark and light) go to OOT_HOME_MENU_SHOTS when set.
 import { test, before, after } from 'node:test';
@@ -93,13 +93,13 @@ test('HM1–HM4 Home ⋮ → Change logo / Change band photo for the leader only
   await shots(sp, 'hm3-member-empty');
 
   // ── HM1: the leader's ⋮ (Dec 10: the same bottom sheet as every tab's ⋮, grouped; Help first, highlighted until the
-  // overview is watched; band identity together under Make it yours; Sign Out last). ──
+  // overview is watched; band identity together under Make it yours; Sign out last). ──
   await J.openTab(p, 'home', '#home-menu-btn');
   await p.click('#home-menu-btn');
   await p.waitForSelector('#home-menu-popup.oot-action-backdrop #home-action-sheet.oot-action-sheet');
   const L = await menuLabels(p);
   assert.equal(L[0], 'Help & tutorials', 'Help first: ' + L.join(' | '));
-  assert.equal(L[L.length - 1], 'Sign Out', 'Sign Out last');
+  assert.equal(L[L.length - 1], 'Sign out', 'Sign out last');
   assert.deepEqual(await menuGroups(p), ['Help', 'Band', 'Make it yours', 'Me', 'Bands', 'About']);
   const i = L.indexOf('Change logo');
   assert.deepEqual(L.slice(i, i + 3), ['Change logo', 'Change band photo', 'Add social links']);

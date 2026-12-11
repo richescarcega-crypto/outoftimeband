@@ -6,7 +6,7 @@
 //   - image files are handed to the picker with setInputFiles;
 //   - a phone is emulated with Playwright (412×915, touch, scale 3.5);
 //   - saved logo pixels are read back by decoding the stored image in the page (page.evaluate);
-//   - light theme is switched through Home ⋮ → Display Mode (the real control).
+//   - light theme is switched through Home ⋮ → Display mode (the real control).
 //
 // Screenshots: OOT_WRITE_LOGO_SAMPLES=1 writes them to docs/audit/2026-11-29-app-audit/samples/logo/.
 // Run with: npm run test:browser
@@ -53,7 +53,7 @@ async function lightTheme(page, on) {
   if (isLight === on) return;
   await J.openTab(page, 'home', '#home-menu-btn');
   await page.click('#home-menu-btn');
-  await page.locator('button:visible', { hasText: 'Display Mode' }).click();
+  await page.locator('button:visible', { hasText: 'Display mode' }).click();
   await page.click('#mode-btn');
   await page.waitForFunction((v) => document.body.classList.contains('light') === v, on);
   await page.locator('#display-mode-modal.on [onclick*="clM"]').first().click().catch(() => {});

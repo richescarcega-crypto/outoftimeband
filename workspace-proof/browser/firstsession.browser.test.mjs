@@ -76,7 +76,7 @@ test('FS1 a first-time bandleader finds every first action on screen: logo, invi
     if (theme === 'light') {
       await J.openTab(rich.page, 'home', '#home-menu-btn');
       await rich.page.click('#home-menu-btn');
-      await rich.page.locator('button:visible', { hasText: 'Display Mode' }).click();
+      await rich.page.locator('button:visible', { hasText: 'Display mode' }).click();
       await rich.page.click('#mode-btn');
       await rich.page.waitForFunction(() => document.body.classList.contains('light'));
       await rich.page.locator('#display-mode-modal.on [onclick*="clM"]').first().click().catch(() => rich.page.keyboard.press('Escape'));
@@ -93,7 +93,7 @@ test('FS1 a first-time bandleader finds every first action on screen: logo, invi
     assert.ok(await contrast(rich.page, '#oot-mates-invite') >= 4.5, theme + ': Mates card readable ' + await contrast(rich.page, '#oot-mates-invite'));
     await snap(rich.page, `mates-${theme}`);
     await J.openTab(rich.page, 'songs', '#library-list [data-library-state="empty"]');
-    assert.ok(await inView(rich.page, '#library-list .oot-first-song'), theme + ': + Add New Song visible');
+    assert.ok(await inView(rich.page, '#library-list .oot-first-song'), theme + ': + Add new song visible');
     assert.equal(await rich.page.innerText('#songs-hero-sub'), 'YOUR BAND\'S SONGS', 'no Out of Time tagline in another band');
     assert.ok(await contrast(rich.page, '#library-list [data-library-state="empty"]') >= 4.5, theme + ': Songs empty text readable ' + await contrast(rich.page, '#library-list [data-library-state="empty"]'));
     await snap(rich.page, `songs-${theme}`);
@@ -154,7 +154,7 @@ test('FS1 a first-time bandleader finds every first action on screen: logo, invi
   await rich.page.click('#contact-save-btn');
   await rich.page.waitForFunction(() => /Fictional Sound Tech/.test(document.getElementById('contacts-list').innerText), null, { timeout: 15000 });
 
-  // Song: + Add New Song; cancel keeps the empty state; save replaces it.
+  // Song: + Add new song; cancel keeps the empty state; save replaces it.
   await J.openTab(rich.page, 'songs', '#library-list');
   await rich.page.click('#library-list .oot-first-song');
   await rich.page.waitForSelector('#song-info-modal.on #si-title-edit', { state: 'visible' });

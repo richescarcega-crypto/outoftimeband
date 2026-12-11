@@ -87,7 +87,7 @@ async function stored() {
   });
   return out;
 }
-/** The Send feedback entry is the last item of this tab's ⋮ (Home: just above Sign Out, which stays last). */
+/** The Send feedback entry is the last item of this tab's ⋮ (Home: just above Sign out, which stays last). */
 async function entryIsLast(page, tab, ready, open, items) {
   await J.openTab(page, tab, ready);
   await page.click(open);
@@ -103,7 +103,7 @@ async function entryIsLast(page, tab, ready, open, items) {
   const labels = (await page.locator(items).allInnerTexts()).map(flat).filter(Boolean);
   const want = tab === 'home' ? labels[labels.length - 2] : labels[labels.length - 1];
   assert.match(want || '', /^(💬 )?Send feedback/, tab + ' ⋮ ends with Send feedback: ' + labels.join(' | '));
-  if (tab === 'home') assert.match(labels[labels.length - 1], /(^| )Sign Out$/);
+  if (tab === 'home') assert.match(labels[labels.length - 1], /(^| )Sign out$/);
   // Close it as a person would: the backdrop of a sheet, or the same ⋮ again.
   // (A sheet closes with its ×; the tall Home sheet can reach the top of a small screen.)
   if (await page.locator('.oot-action-backdrop').count()) await page.locator('.oot-action-backdrop .songs-sheet-x').first().click(); else await page.click(open);
@@ -173,7 +173,7 @@ test('FB1 Send feedback: from a half-added song, offline then one retry, back to
   // ── Lee starts adding a song… ──
   await J.openTab(page, 'songs', '#songs-menu-btn');
   await page.click('#songs-menu-btn');
-  await page.locator('.songs-sheet-btn', { hasText: 'Add New Song' }).first().click();
+  await page.locator('.songs-sheet-btn', { hasText: 'Add new song' }).first().click();
   await page.waitForSelector('#song-info-modal.on #si-title-edit', { state: 'visible' });
   await page.fill('#si-title-edit', SONG);
   await page.fill('#si-artist-edit', ARTIST);
@@ -247,7 +247,7 @@ test('FB1 Send feedback: from a half-added song, offline then one retry, back to
   await J.betaGate(pat.page, 'join', 'Harbor Street Band');   // Pat's open band closed itself when it joined the beta
   await J.openTab(pat.page, 'songs', '#songs-menu-btn');
   await pat.page.click('#songs-menu-btn');
-  await pat.page.locator('.songs-sheet-btn', { hasText: 'Add New Song' }).first().click();
+  await pat.page.locator('.songs-sheet-btn', { hasText: 'Add new song' }).first().click();
   await pat.page.waitForSelector('#song-info-modal.on #si-title-edit', { state: 'visible' });
   await feedbackFromSongEditor(pat.page);
   await pat.page.click('#oot-fb .fb-cat[data-cat="bug"]');

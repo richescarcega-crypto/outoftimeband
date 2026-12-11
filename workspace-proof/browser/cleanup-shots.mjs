@@ -39,10 +39,10 @@ export async function buildBand(J, { rich, dana }, waitForToast) {
   await page.fill('#ct-ph', '555-0100');
   await page.click('#contact-save-btn');
   await page.waitForFunction(() => document.getElementById('contacts-list').innerText.includes('Pat Promoter'), null, { timeout: 15000 });
-  // A song (Songs ⋮ → Add New Song).
+  // A song (Songs ⋮ → Add new song).
   await J.openTab(page, 'songs', '#songs-menu-btn');
   await page.locator('#songs-menu-btn:visible, #song-search-filter-btn:visible').first().click();
-  await page.locator('.songs-sheet-btn', { hasText: 'Add New Song' }).first().click();
+  await page.locator('.songs-sheet-btn', { hasText: 'Add new song' }).first().click();
   await page.waitForSelector('#song-info-modal.on #si-title-edit', { state: 'visible' });
   await page.fill('#si-title-edit', 'Midnight Ferry (fictional)');
   await page.fill('#si-artist-edit', 'The Fictional Fridays');

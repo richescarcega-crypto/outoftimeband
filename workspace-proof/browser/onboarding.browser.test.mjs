@@ -378,7 +378,7 @@ test('OB4 someone in two bands gets a chooser, can switch bands from the menu, a
   // Sign out → welcome.
   await p2.click('#tb-home');
   await p2.click('#home-menu-btn');
-  await p2.locator('button', { hasText: 'Sign Out' }).click();
+  await p2.locator('button', { hasText: 'Sign out' }).click();
   await p2.click('#app-confirm-ok');
   await waitOnb(p2, 'welcome');
   await onlyBandData(p2, 'OB4');

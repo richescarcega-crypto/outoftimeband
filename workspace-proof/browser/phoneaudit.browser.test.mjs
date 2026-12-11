@@ -11,7 +11,7 @@
 //
 // Shortcuts a customer can't take: accounts are made in the emulator; the leader fills the band with the app's
 // practice-band samples; light mode before joining (the invite screens) is set as the app's own saved preference
-// (localStorage darkMode=0, as DA1) — after joining it is switched with the real control (Home ⋮ → Display Mode);
+// (localStorage darkMode=0, as DA1) — after joining it is switched with the real control (Home ⋮ → Display mode);
 // the measurement runs in the page (page.evaluate). OOT_PHONE_AUDIT=<dir> keeps the screenshots and the ranked list.
 import { test, before, after } from 'node:test';
 import fs from 'node:fs';
@@ -81,7 +81,7 @@ const actions = (page) => page.evaluate(() => {
 async function setLight(page) {
   await J.openTab(page, 'home', '#home-menu-btn');
   await page.click('#home-menu-btn');
-  await page.locator('button:visible', { hasText: 'Display Mode' }).click();
+  await page.locator('button:visible', { hasText: 'Display mode' }).click();
   await page.click('#mode-btn');
   await page.waitForFunction(() => document.body.classList.contains('light'));
   await page.locator('#display-mode-modal.on [onclick*="clM"]').first().click().catch(() => {});

@@ -2,9 +2,9 @@
 // Dec 9: "the headings of the fields should be the same color across, the titles should be a certain color").
 // A bandleader starts a band, fills it as a practice band, books a gig with every field, a rehearsal with its notes
 // left empty, and puts a song on the rehearsal, all through the app's screens. Then, in dark and in light, he opens
-// Gig Details, Rehearsal Details, the song editor, the gig page from Home, Edit gig, Add event, the gig's ⋮ menu, the
+// Gig details, Rehearsal Details, the song editor, the gig page from Home, Edit gig, Add event, the gig's ⋮ menu, the
 // Songs, Setlists and Mates ⋮ menus, Add to rehearsal, Suggest a song, a mate's phone & email, Home ⋮ → My notifications,
-// Display Mode and Arrange Tabs, and the confirmation before deleting the gig (never answered: the next sheet reloads
+// Display mode and Arrange tabs, and the confirmation before deleting the gig (never answered: the next sheet reloads
 // the app, so the gig stays). Across all of them:
 //   - every field label is drawn in one colour, every sheet title in one colour (SH1);
 //   - no text in any open sheet reads under WCAG AA, measured against the pixels behind it (SH1);
@@ -152,7 +152,7 @@ test('SH1 every sheet: one field-label colour, one title colour, and every text 
     ['band-menu', '#band-roster-action-sheet', async (p) => { await J.openTab(p, 'band', '#band-roster-menu-btn'); await p.click('#band-roster-menu-btn'); await p.waitForSelector('#band-roster-action-sheet .songs-sheet-btn'); }],
     ['my-notifications', '#oot-prefs .oot-sheet-card', async (p) => { await J.openTab(p, 'home', '#home-menu-btn'); await p.click('#home-menu-btn'); await (await homeMenuItem(p, 'My notifications')).click(); await p.waitForSelector('#oot-prefs .np-row'); }],
     // The original app's own pop-ups (phase 3): Home ⋮ entries, and the named confirmation before deleting a gig.
-    ...[['display-mode', 'Display Mode'], ['reorder', 'Arrange Tabs']].map(([id, label]) => [id, '#' + id + '-modal > .mo', async (p) => {
+    ...[['display-mode', 'Display mode'], ['reorder', 'Arrange tabs']].map(([id, label]) => [id, '#' + id + '-modal > .mo', async (p) => {
       await J.openTab(p, 'home', '#home-menu-btn'); await p.click('#home-menu-btn'); await (await homeMenuItem(p, label)).click(); await p.waitForSelector('#' + id + '-modal.on');
     }]),
     ['confirm-delete', '#app-confirm-card', async (p) => {

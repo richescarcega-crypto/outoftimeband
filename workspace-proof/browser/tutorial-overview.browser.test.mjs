@@ -12,7 +12,7 @@
 // Shortcuts (named, per CLAUDE.md):
 //   - `?accounts=1` and the emulator test build stand in for staging; phones are emulated (412×770);
 //   - off camera, through the app's own screens: both accounts, the band, its logo and Home photo (files handed to the
-//     picker with setInputFiles), Quick Paste of seven songs with their recordings, Find missing times, Sam's
+//     picker with setInputFiles), Quick paste of seven songs with their recordings, Find missing times, Sam's
 //     invitation, the gig, Friday's setlist, the rehearsal proposal and Sam's answers, Sam's search, and the menu
 //     taps between scenes; the invitation link is handed from one phone to the other by the test;
 //   - YouTube (search, oEmbed, video length) is answered by the test with fictional recordings (page.route), and the
@@ -96,7 +96,7 @@ const thumb = (title, hue) => `<svg xmlns="http://www.w3.org/2000/svg" width="32
 async function fakeYouTube(ctx) {
   const vids = { [SONG.id]: SONG, [OTHER.id]: OTHER };
   await ctx.addInitScript(() => { window.OOT_YT_SEARCH_KEY = 'test-key'; });
-  // Any other search (Quick Paste's lookup): one fictional live recording per song, with a length of its own.
+  // Any other search (Quick paste's lookup): one fictional live recording per song, with a length of its own.
   const other = (q) => { let h = 7; for (const ch of q) h = (h * 31 + ch.charCodeAt(0)) % 1e9; const id = ('Fx' + h.toString(36) + 'xxxxxxxxx').slice(0, 11); vids[id] = { id, yt: q + ' (Live)', channel: 'Live Sessions', len: `PT${3 + (h % 2)}M${String(5 + (h % 50)).padStart(2, '0')}S` }; return [vids[id]]; };
   await ctx.route('https://www.googleapis.com/youtube/v3/search**', (route) => { const q = new URL(route.request().url()).searchParams.get('q') || ''; const list = /harbor lights/i.test(q) ? [SONG, OTHER] : other(q); route.fulfill({ json: { kind: 'youtube#searchListResponse', items: list.map((v) => ({ id: { kind: 'youtube#video', videoId: v.id }, snippet: { title: v.yt, channelTitle: v.channel, thumbnails: { medium: { url: `https://i.ytimg.com/vi/${v.id}/mqdefault.jpg` } } } })) } }); });
   await ctx.route('https://www.googleapis.com/youtube/v3/videos**', (route) => { const ids = (new URL(route.request().url()).searchParams.get('id') || '').split(','); route.fulfill({ json: { items: ids.filter((i) => vids[i]).map((i) => ({ id: i, contentDetails: { duration: vids[i].len } })) } }); });
@@ -176,9 +176,9 @@ test('TUT0 overview: one show from booking to the night — Calendar, a suggeste
   await page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
   await page.click('#oot-media .med-save');
   await waitForToast(page, (t) => t.text.startsWith('Band photo saved'));
-  // Songs: Quick Paste, with "Also find a YouTube recording for each" (their lengths come from those recordings).
+  // Songs: Quick paste, with "Also find a YouTube recording for each" (their lengths come from those recordings).
   await J.openTab(page, 'songs', '#songs-menu-btn');
-  await page.click('#songs-menu-btn'); await page.locator('.songs-sheet-btn', { hasText: 'Quick Paste' }).first().click();
+  await page.click('#songs-menu-btn'); await page.locator('.songs-sheet-btn', { hasText: 'Quick paste' }).first().click();
   await page.waitForSelector('#import-songs-textarea', { state: 'visible' });
   await page.fill('#import-songs-textarea', SONGS.map(([t, a]) => t + ' - ' + a).join('\n'));
   await page.click('#import-songs-preview-btn');

@@ -85,7 +85,7 @@ async function songsMenu(page, label) {
   await page.locator('.songs-sheet-btn', { hasText: label }).first().click();
 }
 async function addSongOpen(page) {
-  await songsMenu(page, 'Add New Song');
+  await songsMenu(page, 'Add new song');
   await page.waitForSelector('#song-info-modal.on #si-find .af-q');
 }
 async function openSongDetails(page, title) {
@@ -261,7 +261,7 @@ test('ST1 Song timing: picking a recording fills minutes and seconds, it is save
   assert.match(flat(await ferryRow.innerText()), /Midnight Ferry.*4:44/, 'the found time appears on the existing setlist song line');
   assert.equal(await ferryRow.locator('.sl-notime').count(), 0, 'the setlist line no longer says no time');
 
-  // The same connection works when the time is filled in Song Details: the already-added setlist line and total
+  // The same connection works when the time is filled in Song details: the already-added setlist line and total
   // update immediately, and its missing-time control disappears.
   const paperRow = page.locator('.setlist-expanded-song', { hasText: 'Paper Moon Waltz' }).first();
   assert.equal(await paperRow.locator('.sl-notime').count(), 1);

@@ -15,7 +15,7 @@
 //       to know", "Band photo", "Or add a new image", "Add Twist and Shout to a rehearsal", "Cue for this rehearsal
 //       (optional)", "Phone", "Email", "Edit details", "Title"), and no shared form-label class draws capitals; the Home
 //       pills keep their tag capitals. COLOUR-E (Dec 11, "gold titles on Stage Blue"): the read-only section titles —
-//       the gig page's "Load-in" / "Show", Gig Details, Song details' facts, the ⋮ sheets' group headings, Pay's —
+//       the gig page's "Load-in" / "Show", Gig details, Song details' facts, the ⋮ sheets' group headings, Pay's —
 //       are drawn in gold capitals by design (css/oot-colour-e.css section 6), so they are checked word for word,
 //       ignoring case, and are the one exception to the capitals check. CAPS-LEFT: the gig page's "Open in Maps", Mates'
 //       "Contact list" pill and the + event choices (Gig, Unavailable…) read as written, with no CSS case change.

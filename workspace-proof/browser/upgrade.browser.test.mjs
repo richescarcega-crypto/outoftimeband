@@ -164,10 +164,10 @@ test('UPG1 the original app as the band uses it today: Rich, Amy and Zach tapped
     assert.match(await body(s.page), new RegExp('You: ' + name));
   }
   const amy = S.phones.amy.page;
-  // Amy's saved preference: Light mode (Home ⋮ → Display Mode).
+  // Amy's saved preference: Light mode (Home ⋮ → Display mode).
   await J.openTab(amy, 'home', '#home-menu-btn');
   await amy.click('#home-menu-btn');
-  await amy.locator('button:visible', { hasText: 'Display Mode' }).click();
+  await amy.locator('button:visible', { hasText: 'Display mode' }).click();
   await amy.click('#mode-btn');
   await amy.waitForFunction(() => document.body.classList.contains('light'));
   await amy.locator('#display-mode-modal.on [onclick*="clM"]').first().click().catch(() => amy.keyboard.press('Escape'));

@@ -286,9 +286,9 @@ test('RS1 ALPHA: propose two dates, vote, change a vote to "can\'t", confirm onc
   await blake.page.waitForFunction(() => { const d = document.getElementById('cal-drawer'); return d && /ALPHA Garage Session/.test(d.innerText); }, null, { timeout: 8000 });
   await shot(blake.page, 'rs1-calendar-drawer');
 
-  // Band Activity: the right musician and action for each step.
+  // Band activity: the right musician and action for each step.
   const act = await activityRows(page);
-  assert.equal(act.title, 'Band Activity');
+  assert.equal(act.title, 'Band activity');
   assert.deepEqual(act.rows.map((r) => r[0] + ' · ' + r[1]).reverse(), [
     'Avery Alpha · Proposed', 'Blake Alpha · Voted', 'Blake Alpha · Voted', 'Dana Both · Voted', 'Avery Alpha · Confirmed rehearsal'
   ]);

@@ -10,7 +10,7 @@
 //   - page.evaluate reads computed colours and hides the last toast before a screenshot; nothing in the app is called;
 //   - phone alerts aren't set up in the test build, so the push itself isn't sent here (the in-app notice is; the
 //     push payload is covered by staging/push-worker's tests);
-//   - light mode is switched through Home ⋮ → Display Mode, as a person would.
+//   - light mode is switched through Home ⋮ → Display mode, as a person would.
 // Screenshots go to OOT_EVENT_CANCEL_SHOTS when set (else a temporary folder).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -52,7 +52,7 @@ async function setLight(page, on) {
   if (await page.evaluate(() => document.body.classList.contains('light')) === on) return;
   await J.openTab(page, 'home', '#home-menu-btn');
   await page.click('#home-menu-btn');
-  await page.locator('button:visible', { hasText: 'Display Mode' }).click();
+  await page.locator('button:visible', { hasText: 'Display mode' }).click();
   await page.click('#mode-btn');
   await page.waitForFunction((v) => document.body.classList.contains('light') === v, on);
   await page.locator('#display-mode-modal.on [onclick*="clM"]').first().click().catch(() => page.keyboard.press('Escape'));

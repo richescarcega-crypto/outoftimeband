@@ -28,7 +28,7 @@
 //     style tag hides passing toasts;
 //   - colours are read (not changed) with locator.evaluate(getComputedStyle); for the gold + New pay entry in light
 //     mode, the app's saved preference (localStorage darkMode) is set with page.evaluate before a reload, instead of
-//     tapping Display Mode.
+//     tapping Display mode.
 // No page.evaluate drives the app (beyond that saved preference), no seeding, no injected sign-in or config.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';

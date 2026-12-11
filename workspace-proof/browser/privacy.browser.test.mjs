@@ -114,7 +114,7 @@ test('PV1 Rich’s private Thursday: only he sees the 2 PM appointment; Dana see
   await reloadIn(dana.page, 'Fictional Fridays');
   assert.deepEqual(await agendaDay(dana.page, thu), ['7:00 PM to 9:00 PM Run-through Rehearsal']);
   await shot(dana.page, 'pv1-b-dana-agenda-private');
-  // Nothing about it anywhere on Dana's phone: the day's drawer, its count, Home, the All Events list, the calendar copy.
+  // Nothing about it anywhere on Dana's phone: the day's drawer, its count, Home, the All events list, the calendar copy.
   await openDay(dana.page, thu);
   assert.deepEqual(await dana.page.$$eval('#cal-drawer .cal-event-detail-card .cal-event-title', (e) => e.map((x) => x.innerText.trim())), ['Run-through']);
   const leak = (p) => p.evaluate(() => /Dentist|Dr\. Fiction|Only me|Busy/.test(document.body.innerText + JSON.stringify(window.events || []) + (typeof _genICSEvents === 'function' ? _genICSEvents() : '')));

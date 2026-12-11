@@ -19,7 +19,7 @@
 //   - `?accounts=1` and the emulator test build stand in for staging; emulator accounts; a fictional band;
 //   - Home ⋮ → Fill practice band is reached with the staging `samples=1` flag (then tapped as a person would);
 //   - light mode is chosen through the app's saved preference (localStorage darkMode=0) before a reload, instead of
-//     tapping Display Mode → Light;
+//     tapping Display mode → Light;
 //   - colours, sizes and positions are read in the page with page.evaluate (getComputedStyle).
 // Screenshots go to OOT_MENU_CONSISTENCY_SHOTS when set.
 import { test, before, after } from 'node:test';
@@ -151,7 +151,7 @@ test('MC1: every ⋮ menu and main form on Home, Calendar, Songs, Setlists, Chat
     // Home
     ['Home ⋮', tabMenu('home', '#home-menu-btn', '#home-menu-btn'), MENU, { action: true }],
     ['Home ⋮ → Announcements', home('Announcements'), CARD],
-    ['Home ⋮ → What’s New', home('What’s New'), { sheet: '#oot-whatsnew .wn-card', title: '#wn-title', close: '.wn-close' }],
+    ['Home ⋮ → What’s new', home('What’s new'), { sheet: '#oot-whatsnew .wn-card', title: '#wn-title', close: '.wn-close' }],
     ['Home ⋮ → Help & tutorials', home('Help & tutorials'), { sheet: '#oot-help .hlp-card', title: '.hlp-head > b', close: '.hlp-close' }],
     ['Home ⋮ → About the beta', home('About the beta'), { sheet: '#oot-beta-notice .bn-card', title: '#oot-beta-t', close: '.bn-x' }],
     ['Home ⋮ → App version & updates', home('App version & updates'), MO('version-modal')],
@@ -165,7 +165,7 @@ test('MC1: every ⋮ menu and main form on Home, Calendar, Songs, Setlists, Chat
       { sheet: '#reh-sheet .reh-sheet-box', title: '.reh-sheet-title', close: 'button[aria-label="Close"]', labels: 'label, .oot-form-label' }],
     // Songs
     ['Songs ⋮', tabMenu('songs', '#songs-menu-btn', '#songs-menu-btn'), MENU, { action: true }],
-    ['Songs ⋮ → Paste songs', fromMenu('songs', '#songs-menu-btn', '#songs-menu-btn', '#songs-action-sheet', 'Quick Paste'), MO('import-songs-modal')],
+    ['Songs ⋮ → Paste songs', fromMenu('songs', '#songs-menu-btn', '#songs-menu-btn', '#songs-action-sheet', 'Quick paste'), MO('import-songs-modal')],
     ['Songs ⋮ → Suggest a song', fromMenu('songs', '#songs-menu-btn', '#songs-menu-btn', '#songs-action-sheet', 'Suggest a song'), CARD],
     // Setlists
     ['Setlists ⋮', tabMenu('sets', '#sll', '#setlists-menu-btn'), MENU, { action: true }],

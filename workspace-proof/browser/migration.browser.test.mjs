@@ -315,7 +315,7 @@ test('MIG3 the band uses what moved (Rich): the familiar gig → its setlist (or
     { top: cutTop / clip.height, bottom: 1 - cutBottom / clip.height, left: (vis.x - clip.x) / clip.width, right: (vis.x + vis.width - clip.x) / clip.width });
   assert.ok(S.photoDiff < 14, 'Home photo framed as on r968 (mean difference ' + S.photoDiff.toFixed(1) + ')');
 
-  // The familiar gig: day card, then Gig Details.
+  // The familiar gig: day card, then Gig details.
   const gigDate = src.events[G1].date;
   await openDay(page, gigDate);
   const card = (await page.innerText('#cal-drawer .cal-event-detail-card')).replace(/\s+/g, ' ');
@@ -330,7 +330,7 @@ test('MIG3 the band uses what moved (Rich): the familiar gig → its setlist (or
   await page.locator('#cal-drawer .cal-event-detail-card .cal-event-title').first().click();
   await page.waitForSelector('#gig-detail-modal.on #r366-gig-flyer');
   const det = (await page.innerText('#gig-detail-modal.on #gd-body')).replace(/\s+/g, ' ');
-  for (const t of ['The Lantern Room', '120 Harbor Ave', 'Fairview', '8:00 PM']) assert.ok(det.includes(t), 'Gig Details shows ' + t + ': ' + det.slice(0, 300));
+  for (const t of ['The Lantern Room', '120 Harbor Ave', 'Fairview', '8:00 PM']) assert.ok(det.includes(t), 'Gig details shows ' + t + ': ' + det.slice(0, 300));
   await shot(page, 'new-b-familiar-gig-details');
   // View the poster: exactly r968's saved image, with Share.
   await page.click('#r366-gig-flyer');

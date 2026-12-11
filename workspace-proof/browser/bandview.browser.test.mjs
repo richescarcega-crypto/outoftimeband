@@ -16,7 +16,7 @@
 //   - the picture is handed to the file picker with Playwright's setInputFiles (a person picks it on the phone);
 //   - "reopens the app" is a page reload;
 //   - read-only page.evaluate probes: whether the light theme is on (the theme itself is switched through Home ⋮ →
-//     Display Mode) and the src of pictures to compare; nothing is written through them.
+//     Display mode) and the src of pictures to compare; nothing is written through them.
 //   No data is seeded and no sign-in or config is injected.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -58,7 +58,7 @@ const IMG = 'img[src^="data:image"]';
 const shot = (page, name) => page.screenshot({ path: path.join(SHOTS, name + '.png') });
 async function mates(page) { await J.openTab(page, 'band', '#band-roster-menu-btn'); await page.waitForSelector('#ml .mc'); }
 const matesCardImg = (name) => `#ml .mc:has-text("${name}") .band-member-photo-tap img`;
-/** Display Mode on Home ⋮, as a musician switches it. */
+/** Display mode on Home ⋮, as a musician switches it. */
 async function theme(page, want) {
   if ((await page.evaluate(() => document.body.classList.contains('light'))) === (want === 'light')) return;   // read-only probe
   for (const sel of ['#oot-bv-sheet .bv-close', '#oot-portrait-view .pv-close']) if (await page.locator(sel).count()) await page.click(sel);

@@ -15,7 +15,7 @@
 //   - pictures are handed to the file picker with Playwright's setInputFiles (a person picks them on the phone);
 //   - "reopens the app" is a page reload;
 //   - read-only page.evaluate probes: the file input's attributes, which element is first on Mates, and whether the
-//     light theme is on (the theme itself is switched through Home ⋮ → Display Mode); nothing is written through them.
+//     light theme is on (the theme itself is switched through Home ⋮ → Display mode); nothing is written through them.
 //   No data is seeded and no sign-in or config is injected.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -55,13 +55,13 @@ const PROMPT = '#ml #oot-pphoto-prompt';
 const card = (page, name) => page.locator('#ml .mc', { hasText: name }).first();
 const shot = (page, name) => page.screenshot({ path: path.join(SHOTS, name + '.png') });
 async function mates(page) { await J.openTab(page, 'band', '#band-roster-menu-btn'); await page.waitForSelector('#ml .mc'); }
-/** Display Mode on Home ⋮, as a musician switches it. */
+/** Display mode on Home ⋮, as a musician switches it. */
 async function theme(page, want) {
   if ((await page.evaluate(() => document.body.classList.contains('light'))) === (want === 'light')) return;   // read-only probe
   if (await page.locator('#oot-portrait-view').count()) { await page.click('#oot-portrait-view .pv-close'); await page.waitForSelector('#oot-portrait-view', { state: 'detached' }); }
   await J.openTab(page, 'home', '#home-menu-btn');
   await page.click('#home-menu-btn');
-  await page.locator('button:visible', { hasText: 'Display Mode' }).click();
+  await page.locator('button:visible', { hasText: 'Display mode' }).click();
   await page.click('#mode-btn');
   await page.waitForFunction((l) => document.body.classList.contains('light') === l, want === 'light');
   await page.locator('#display-mode-modal.on [onclick*="clM"]').first().click().catch(() => page.keyboard.press('Escape'));

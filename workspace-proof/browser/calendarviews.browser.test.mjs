@@ -90,7 +90,7 @@ test('CV1 Rich’s walkthrough: a private noon–2 PM appointment on a rehearsal
   // First visit: Month.
   await J.openTab(page, 'cal', '#calendar-hero');
   assert.equal(await page.getAttribute('#cal-viewseg button[data-v="month"]', 'aria-pressed'), 'true', 'Month on the first visit');
-  assert.equal(await page.isVisible('#sc-cal .evl-head'), false, 'All Events is retired (Agenda is the list)');
+  assert.equal(await page.isVisible('#sc-cal .evl-head'), false, 'All events is retired (Agenda is the list)');
   assert.ok(await page.isVisible('#cal-viewbar .cal-more'), 'Calendar ⋮ beside Month | Agenda');
   assert.equal(await page.locator('#cal-viewbar .cal-action').count(), 0, 'no proposal action button while none are open');
 

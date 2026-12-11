@@ -51,7 +51,7 @@ const closeSheet = async (page) => { await page.goBack({ waitUntil: 'commit' }).
 const libTitles = (page) => page.$$eval('#library-list .song-lib-card', (rs) => rs.map((r) => r.innerText.replace(/\s+/g, ' ').trim()));
 async function addSong(page, title) {
   await page.locator('#songs-menu-btn:visible, #song-search-filter-btn:visible').first().click();
-  await page.locator('.songs-sheet-btn', { hasText: 'Add New Song' }).first().click();
+  await page.locator('.songs-sheet-btn', { hasText: 'Add new song' }).first().click();
   await page.waitForSelector('#song-info-modal.on #si-title-edit', { state: 'visible' });
   assert.equal(await page.innerText('#si-save-btn'), 'Save');
   assert.equal(await page.getAttribute('#si-save-btn', 'aria-label'), 'Save new song');
@@ -91,7 +91,7 @@ test('MW1 Songs, Setlists, Mates and Chat menus as leader and musician: each Add
   await waitForToast(page, (t) => t.text.startsWith('Practice band filled'), 90000);
   await J.join(dana, await J.inviteLink(page), 'Dana', 'dana@example.test', 'Fictional Fridays Practice');
 
-  // ── Songs (leader): Add, Edit → Save changes → reopen, Share Library, Delete (single) ──
+  // ── Songs (leader): Add, Edit → Save changes → reopen, Share library, Delete (single) ──
   await J.openTab(page, 'songs', '#song-search');
   await page.locator('#songs-menu-btn:visible, #song-search-filter-btn:visible').first().click();
   menus.songsLeader = await sheetLabels(page);
@@ -115,7 +115,7 @@ test('MW1 Songs, Setlists, Mates and Chat menus as leader and musician: each Add
   await page.waitForFunction(() => !Array.from(document.querySelectorAll('#library-list .song-lib-card')).some((r) => /Throwaway Tune/.test(r.innerText)), null, { timeout: 10000 });
   await page.fill('#song-search', '');
   await page.locator('#songs-menu-btn:visible, #song-search-filter-btn:visible').first().click();
-  await page.locator('.songs-sheet-btn', { hasText: 'Share Library' }).first().click();
+  await page.locator('.songs-sheet-btn', { hasText: 'Share library' }).first().click();
   await page.waitForSelector('#oot-share-pv[data-kind="songs"]');
   await page.locator('#oot-share-pv .spv-chat').click();
   await waitForToast(page, (t) => t.text === 'Sent to Band Chat');
@@ -127,7 +127,7 @@ test('MW1 Songs, Setlists, Mates and Chat menus as leader and musician: each Add
   await dp.locator('#songs-menu-btn:visible, #song-search-filter-btn:visible').first().click();
   menus.songsMusician = await sheetLabels(dp);
   await closeSheet(dp);
-  assert.ok(!menus.songsMusician.includes('Delete Songs'), 'a musician isn\'t offered Delete Songs (rules: owners/admins)');
+  assert.ok(!menus.songsMusician.includes('Delete songs'), 'a musician isn\'t offered Delete songs (rules: owners/admins)');
   await addSong(dp, 'Dana Tune (fictional)');
   await openSongEditor(dp, 'Dana Tune');
   assert.equal(await dp.isVisible('#si-more'), false, 'no Delete song… for a musician');
@@ -200,7 +200,7 @@ test('MW1 Songs, Setlists, Mates and Chat menus as leader and musician: each Add
   await dp.click('#band-roster-menu-btn');
   menus.matesMusician = await sheetLabels(dp);
   await closeSheet(dp);
-  assert.ok(!menus.matesMusician.some((l) => /^(Roles|Band photo|Band logo|Add Member|Invite a musician)$/.test(l)), 'a musician\'s Mates ⋮: ' + menus.matesMusician.join(', '));
+  assert.ok(!menus.matesMusician.some((l) => /^(Roles|Band photo|Band logo|Add member|Invite a musician)$/.test(l)), 'a musician\'s Mates ⋮: ' + menus.matesMusician.join(', '));
   await dp.locator('#ml [data-mid]', { hasText: 'Dana' }).first().locator('.oot-pop-kebab').tap();
   menus.ownCardMusician = await popLabels(dp);
   assert.deepEqual(menus.ownCardMusician, ['✎ Edit name & instrument', '☺ Change my profile photo', '📞 My phone & email']);
@@ -223,7 +223,7 @@ test('MW1 Songs, Setlists, Mates and Chat menus as leader and musician: each Add
   await page.waitForFunction(() => /throwaway line/.test(document.getElementById('cmsgs').innerText), null, { timeout: 10000 });
   await J.openBandChat(dp);
   await dp.waitForFunction(() => /throwaway line/.test(document.getElementById('cmsgs').innerText), null, { timeout: 15000 });
-  // Songs ⋮ → Share Library → Send to <band> chat, on Dana's phone (Rich, Dec 10): a short "Song library · N songs" line
+  // Songs ⋮ → Share library → Send to <band> chat, on Dana's phone (Rich, Dec 10): a short "Song library · N songs" line
   // and the songs, no "<BAND> - SONG LIBRARY" title in capitals, no ━ rule line that wraps on a phone.
   await dp.waitForFunction(() => /(^|\n)Song library · \d+ songs?\n/.test(document.getElementById('cmsgs').innerText), null, { timeout: 15000 });
   const libMsg = (await dp.$$eval('#cmsgs [data-msg-id]', (rs) => rs.map((r) => r.innerText))).filter((t) => /Song library · /.test(t)).pop();   // PROBE (read-only)

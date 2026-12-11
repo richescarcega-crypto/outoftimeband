@@ -10,7 +10,7 @@
 //   b. "Back on the Chain Gang": Deezer has no tempo: BPM – Not found, with the reason, still a card.
 //   c. "Since U Been Gone ( 4K | 60 Fps )", saved from a YouTube video's title: Length, BPM and Lyrics + Found, and the
 //      clean title offered as "Fix it: Since U Been Gone" (not ticked; never changed by itself).
-//   d. Add New Song → "American Girl": the same cards, each ✓ Added, the video's runtime in the Length card.
+//   d. Add new song → "American Girl": the same cards, each ✓ Added, the video's runtime in the Length card.
 // Every state is measured for contrast (WCAG AA) in dark and light, as DA1/PA1 measure screens (contrast.mjs).
 //
 // Demo data only: every provider answer is a made-up stand-in in that provider's format; lengths, BPMs, ids and lyrics
@@ -123,7 +123,7 @@ async function openSong(page, title) {
 }
 const closeSong = (page) => page.click('#song-info-modal button[aria-label="Close song details"]');
 async function addSong(page, f) {
-  await songsMenu(page, 'Add New Song');
+  await songsMenu(page, 'Add new song');
   await page.waitForSelector('#song-info-modal.on #si-title-edit');
   await page.fill('#si-title-edit', f.title); await page.fill('#si-artist-edit', f.artist);
   if (f.dur) await page.fill('#si-dur', f.dur);
@@ -254,8 +254,8 @@ test('FR1 the Found online report: a card per field, Length, BPM and Lyrics firs
   }
   await closeSong(rp);
 
-  // ── d. Add New Song: the same report, each find ✓ Added into the form. ──
-  await songsMenu(rp, 'Add New Song');
+  // ── d. Add new song: the same report, each find ✓ Added into the form. ──
+  await songsMenu(rp, 'Add new song');
   await rp.waitForSelector('#song-info-modal.on #si-find .af-q');
   await rp.fill('#si-find .af-q', 'american girl tom petty');
   await rp.click('#si-find .af-go');

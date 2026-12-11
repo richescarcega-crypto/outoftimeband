@@ -63,7 +63,7 @@ async function setLight(page, on) {
   if (await page.evaluate(() => document.body.classList.contains('light')) === on) return;
   await J.openTab(page, 'home', '#home-menu-btn');
   await page.click('#home-menu-btn');
-  await page.locator('button:visible', { hasText: 'Display Mode' }).click();
+  await page.locator('button:visible', { hasText: 'Display mode' }).click();
   await page.click('#mode-btn');
   await page.waitForFunction((v) => document.body.classList.contains('light') === v, on);
   await page.locator('#display-mode-modal.on [onclick*="clM"]').first().click().catch(() => page.keyboard.press('Escape'));
@@ -223,16 +223,16 @@ test('CL1 cleanup: the rehearsal day card, Details and the editor; gigs alike; C
   await page.waitForSelector('#contact-modal.on #ct-name');
   assert.equal(await page.innerText('#contact-save-btn'), 'Save changes');
   await page.locator('#contact-modal.on [onclick*="clM"]').first().click().catch(() => phoneBack(page));
-  // Mates ⋮: Invite a musician (always there for leaders; the big panel is only a first-time setup aid), no Add Member.
+  // Mates ⋮: Invite a musician (always there for leaders; the big panel is only a first-time setup aid), no Add member.
   await page.click('#band-roster-menu-btn');
   const matesItems = await page.$$eval('.songs-sheet-btn-label', (els) => els.map((e) => e.textContent.trim()));
-  assert.ok(matesItems.filter((x) => x === 'Invite a musician').length === 1 && !matesItems.includes('Add Member'), JSON.stringify(matesItems));
+  assert.ok(matesItems.filter((x) => x === 'Invite a musician').length === 1 && !matesItems.includes('Add member'), JSON.stringify(matesItems));
   await phoneBack(page);
 
   // ── 7. Songs: the editor's one Save; single-song Delete in its ⋮; bulk delete stays in the Songs ⋮ ──
   await J.openTab(page, 'songs', '#songs-menu-btn');
   await page.click('#songs-menu-btn');
-  assert.ok((await page.$$eval('.songs-sheet-btn-label', (els) => els.map((e) => e.textContent.trim()))).some((t) => /Delete Songs/i.test(t)), 'bulk delete kept');
+  assert.ok((await page.$$eval('.songs-sheet-btn-label', (els) => els.map((e) => e.textContent.trim()))).some((t) => /Delete songs/i.test(t)), 'bulk delete kept');
   await phoneBack(page);
   await page.locator('#library-list .song-lib-card', { hasText: 'Midnight Ferry' }).first().click();
   await page.waitForSelector('#song-info-modal.on #si-key');   // the title opens Song details (the approved Songs workflow)
@@ -248,7 +248,7 @@ test('CL1 cleanup: the rehearsal day card, Details and the editor; gigs alike; C
   await shot(page, 'h-song-editor');
   await page.locator('#song-info-modal.on [aria-label="Close song details"]').first().click();
 
-  // ── 8. Home ⋮: Band Activity once; Chat header says the band once ──
+  // ── 8. Home ⋮: Band activity once; Chat header says the band once ──
   await J.openTab(page, 'home', '#home-menu-btn');
   const homeItems = await J.homeMenuLabels(page);
   assert.equal(homeItems.filter((t) => /Activity/.test(t)).length, 1, JSON.stringify(homeItems));

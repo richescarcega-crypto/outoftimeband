@@ -1,7 +1,7 @@
-// Browser story WN1 (WN-1): What's New for private bands.
-// Sam, a musician, opens Home ⋮: What's New shows how many updates are new; it lists the releases by date, newest
+// Browser story WN1 (WN-1): What's new for private bands.
+// Sam, a musician, opens Home ⋮: What's new shows how many updates are new; it lists the releases by date, newest
 // first, with plain-language notes, and the original app's history kept underneath (browsable). Opening it clears the
-// count. Later a new release ships; when Sam returns, the menu shows 1 new update, and What's New starts with only what
+// count. Later a new release ships; when Sam returns, the menu shows 1 new update, and What's new starts with only what
 // shipped since Sam last looked, then the earlier updates. Nothing of the beta administrator's tools appears.
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
@@ -53,10 +53,10 @@ test('WN1 What\'s New: dated plain-language notes newest first, the original app
   await J.join(sam, link, 'Sam Okafor', 'sam.wn@example.test', 'Harbor Street Band');
   const page = sam.page;
 
-  // First visit: the menu marks the newest update as new; What's New lists every release, newest first.
+  // First visit: the menu marks the newest update as new; What's new lists every release, newest first.
   const releases = NOTES.RELEASES.length;
   let item = await openMenu(page);
-  assert.equal(flat(await label(item)), 'What’s New 1');
+  assert.equal(flat(await label(item)), 'What’s new 1');
   await item.click();
   await page.waitForSelector('#oot-whatsnew .wn-rel');
   const first = await page.$$eval('#oot-whatsnew .wn-rel', (rs) => rs.map((r) => ({ date: r.querySelector('.wn-date').textContent, notes: r.querySelectorAll('li').length })));
@@ -73,7 +73,7 @@ test('WN1 What\'s New: dated plain-language notes newest first, the original app
   await page.click('#oot-whatsnew .wn-close');
   await page.waitForSelector('#oot-whatsnew', { state: 'detached' });
   item = await openMenu(page);
-  assert.equal(flat(await label(item)), 'What’s New', 'opening it cleared the count');
+  assert.equal(flat(await label(item)), 'What’s new', 'opening it cleared the count');
   await J.closeSheet(page);
 
   // A new release ships (shortcut: its notes added before the page loads), and Sam comes back.
@@ -85,7 +85,7 @@ test('WN1 What\'s New: dated plain-language notes newest first, the original app
   await page.reload();
   await J.homeShows(page, 'Harbor Street Band');
   item = await openMenu(page);
-  assert.equal(flat(await label(item)), 'What’s New 1');
+  assert.equal(flat(await label(item)), 'What’s new 1');
   assert.equal(await item.locator('.oot-wn-count').getAttribute('aria-label'), '1 new update');
   await item.click();
   await page.waitForSelector('#oot-whatsnew .wn-rel');

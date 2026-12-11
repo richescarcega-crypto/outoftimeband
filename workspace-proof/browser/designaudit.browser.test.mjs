@@ -1,7 +1,7 @@
 // Design audit DA1. In the suite it fails when any label on these screens reads below WCAG AA, apart from the reviewed
 // exceptions in KNOWN (each scoped to theme, person, screen, control and wording, with its reason). OOT_DESIGN_AUDIT=<dir> also keeps the screenshots and the ranked list.
 // Pat leads a filled practice band with a gig and a rehearsal proposal; Sam has joined. The walk opens Home, Calendar
-// (Month, Agenda, ⋮, a day, Gig Details), Songs (⋮, Song details), Setlists (card, ⋮), Chat (list, band chat), Mates
+// (Month, Agenda, ⋮, a day, Gig details), Songs (⋮, Song details), Setlists (card, ⋮), Chat (list, band chat), Mates
 // (⋮ on a member) and Pay, as Pat, then Home and Mates as Sam, in dark and then light mode. On every screen it measures
 // each visible label against the pixels actually behind it (a second screenshot with all text made transparent) and
 // writes the screenshots plus a ranked list of labels under WCAG AA (4.5:1, or 3:1 for large text).

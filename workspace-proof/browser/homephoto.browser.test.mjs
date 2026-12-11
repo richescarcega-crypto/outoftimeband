@@ -10,7 +10,7 @@
 //   - HP2 switches bands with page.evaluate(_ootOnbOpenBand) while the chooser is open: on a
 //     phone the chooser covers the band bar, so this stands in for a switch arriving from
 //     elsewhere (e.g. a notice);
-//   - HP1 turns on the app's light theme with page.evaluate (body.light), as Display Mode does.
+//   - HP1 turns on the app's light theme with page.evaluate (body.light), as Display mode does.
 //
 // Run with: npm run test:browser
 

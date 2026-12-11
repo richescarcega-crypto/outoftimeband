@@ -1,7 +1,7 @@
-// Browser story LOOK1 (CHECKLIST LOOK-1): one song lookup for Add New Song, Suggest a Song and the Songs library.
+// Browser story LOOK1 (CHECKLIST LOOK-1): one song lookup for Add new song, Suggest a Song and the Songs library.
 //
 // Rich leads Sandline Revue (a fictional band) on a 390 px phone; Sam plays in it.
-//   1. Add New Song → Find "walk like an egyptian bangles": three versions, each with its runtime and ▶ to preview. Rich
+//   1. Add new song → Find "walk like an egyptian bangles": three versions, each with its runtime and ▶ to preview. Rich
 //      picks the official video (3:31). Title, artist, the length for setlists (3:24, the studio recording), BPM 103 and a
 //      verified lyrics page fill in, each saying where it came from; "Video runs 3:31" is shown apart. Rich plays it at
 //      112, so he types 112 before saving: his tempo is saved, the rest with their sources, the video runtime apart.
@@ -136,7 +136,7 @@ const song = async (B, title) => {
   }
 };
 
-test('LOOK1 one song lookup: Add New Song (three versions, sources, video runtime apart, the band\'s tempo kept), Suggest a Song carried into Songs, Find missing details for many and for one', { timeout: 300000 }, async () => {
+test('LOOK1 one song lookup: Add new song (three versions, sources, video runtime apart, the band\'s tempo kept), Suggest a Song carried into Songs, Find missing details for many and for one', { timeout: 300000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const rich = await J.phone('LOOK-rich', [], null, PHONE);
   await standIns(rich.ctx);
@@ -145,8 +145,8 @@ test('LOOK1 one song lookup: Add New Song (three versions, sources, video runtim
   rp.on('dialog', (d) => d.dismiss().catch(() => {}));
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
 
-  // ── 1. Add New Song: three versions → the official video → details with their sources. ──
-  await songsMenu(rp, 'Add New Song');
+  // ── 1. Add new song: three versions → the official video → details with their sources. ──
+  await songsMenu(rp, 'Add new song');
   await rp.waitForSelector('#song-info-modal.on #si-find .af-q');
   await rp.fill('#si-find .af-q', 'walk like an egyptian bangles');
   await rp.click('#si-find .af-go');
@@ -282,17 +282,17 @@ test('LOOK1 one song lookup: Add New Song (three versions, sources, video runtim
   assert.equal(flat(await hazySongRow.locator('.song-card-title-row').innerText()), 'Hazy Shade of Winter 2:29');
 
   // ── 3. Three songs with blanks; Songs ⋮ → Find missing details. ──
-  await songsMenu(rp, 'Add New Song');
+  await songsMenu(rp, 'Add new song');
   await rp.fill('#si-title-edit', 'Eternal Flame'); await rp.fill('#si-artist-edit', 'The Bangles');
   await rp.fill('#si-yt', 'https://www.youtube.com/watch?v=demoFlame01');
   await rp.waitForFunction(() => document.getElementById('si-dur').value === '3:59', null, { timeout: 8000 });
   await rp.click('#si-save-btn');
   await waitForToast(rp, (t) => t.text === 'Eternal Flame added · 3:59');
-  await songsMenu(rp, 'Add New Song');
+  await songsMenu(rp, 'Add new song');
   await rp.fill('#si-title-edit', 'Hero Takes a Fall'); await rp.fill('#si-artist-edit', 'The Bangles');
   await rp.click('#si-save-btn');
   await waitForToast(rp, (t) => t.text === 'Hero Takes a Fall added');
-  await songsMenu(rp, 'Add New Song');
+  await songsMenu(rp, 'Add new song');
   await rp.fill('#si-title-edit', 'Paper Moon Waltz');
   await rp.click('#si-save-btn');
   await waitForToast(rp, (t) => t.text === 'Paper Moon Waltz added');
@@ -422,7 +422,7 @@ test('LYR1 Find lyrics on an existing song: one linked page fills Lyrics, severa
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
   // Three songs typed in, no lyrics link.
   for (const [t, a] of [['Eternal Flame', 'The Bangles'], ['Manic Monday', 'The Bangles'], ['Paper Moon Waltz', '']]) {
-    await songsMenu(rp, 'Add New Song');
+    await songsMenu(rp, 'Add new song');
     await rp.fill('#si-title-edit', t); if (a) await rp.fill('#si-artist-edit', a);
     await rp.click('#si-save-btn');
     await waitForToast(rp, (x) => x.text.startsWith(t + ' added'));
@@ -556,7 +556,7 @@ test('LOOK3 Rich\'s Dec 8 check: apostrophes in titles, tempo from Deezer, Save 
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
 
   // ── CAPS-APOS: typed on the phone's keyboard, as Rich does. ──
-  await songsMenu(rp, 'Add New Song');
+  await songsMenu(rp, 'Add new song');
   await rp.click('#si-title-edit');
   await rp.keyboard.type("don't stop believin'", { delay: 15 });
   await rp.waitForTimeout(1200);
@@ -569,7 +569,7 @@ test('LOOK3 Rich\'s Dec 8 check: apostrophes in titles, tempo from Deezer, Save 
   await rp.keyboard.type('118');   // the band plays it a touch slower than the record
   await rp.click('#si-save-btn');
   await waitForToast(rp, (t) => t.text === "Don't Stop Believin' added");
-  await songsMenu(rp, 'Add New Song');
+  await songsMenu(rp, 'Add new song');
   await rp.click('#si-title-edit'); await rp.keyboard.type('aint talkin bout love');
   await rp.click('#si-artist-edit'); await rp.keyboard.type('van halen');
   await rp.click('#si-save-btn');

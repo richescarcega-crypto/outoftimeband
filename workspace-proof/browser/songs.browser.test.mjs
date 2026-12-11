@@ -128,7 +128,7 @@ async function openSongsMenuItem(page, label) {
   await page.locator('.songs-sheet-btn', { hasText: label }).first().click();
 }
 async function addSong(page, { title, artist, key, bpm, dur, mine }) {
-  await openSongsMenuItem(page, 'Add New Song');
+  await openSongsMenuItem(page, 'Add new song');
   await page.waitForSelector('#song-info-modal.on #si-title-edit', { state: 'visible' });
   await page.fill('#si-title-edit', title);
   await page.fill('#si-artist-edit', artist || '');

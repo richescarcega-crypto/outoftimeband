@@ -63,7 +63,7 @@ test('SD1 rehearsal notes and a venue note come back on gig night: Dana chooses 
 
   // Rehearsal: Avery records the band's decision on the song (BAND note).
   await songsTab(avery.page);
-  await songsMenu(avery.page, 'Add New Song');
+  await songsMenu(avery.page, 'Add new song');
   await avery.page.waitForSelector('#song-info-modal.on #si-title-edit', { state: 'visible' });
   await avery.page.fill('#si-title-edit', 'Last Call');
   await avery.page.fill('#si-key', 'G');

@@ -255,8 +255,8 @@ test('CX2 ⋮ menus: Cancel… and Delete… red with their own icons, a divider
     const L = menus[mode + '-lead'], S = menus[mode + '-sam'];
     assert.ok(L && L['gig-menu'] && L['songs-menu'], 'CX1 read the menus');
     const row = (rows, re) => rows.find((r) => re.test(r.label));
-    const cancel = row(L['gig-menu'], /^Cancel gig/), del = row(L['gig-menu'], /^Delete gig/), dels = row(L['songs-menu'], /^Delete Songs/);
-    for (const [name, r] of [['Cancel gig', cancel], ['Delete gig', del], ['Delete Songs', dels]]) {
+    const cancel = row(L['gig-menu'], /^Cancel gig/), del = row(L['gig-menu'], /^Delete gig/), dels = row(L['songs-menu'], /^Delete songs/);
+    for (const [name, r] of [['Cancel gig', cancel], ['Delete gig', del], ['Delete songs', dels]]) {
       assert.ok(r, mode + ': ' + name + ' offered to the leader');
       assert.ok(red(r.ink) && red(r.iconInk), `${mode}: ${name} is red (${r.ink}, icon ${r.iconInk})`);
     }

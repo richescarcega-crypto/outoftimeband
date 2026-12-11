@@ -106,9 +106,9 @@ for (const mode of ['dark', 'light']) {
     assert.equal(await rp.evaluate(() => document.body.classList.contains('light')), mode === 'light', mode + ' mode');   // reads the theme (page.evaluate)
     const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
 
-    // ── 1. Quick Paste, with one title from before the capitals fix. ──
+    // ── 1. Quick paste, with one title from before the capitals fix. ──
     await songsMenu(rp);
-    await rp.locator('.songs-sheet-btn', { hasText: 'Quick Paste' }).first().click();
+    await rp.locator('.songs-sheet-btn', { hasText: 'Quick paste' }).first().click();
     await rp.fill('#import-songs-textarea', [OLD + ' - Journey', 'Harbor Lights - The Tidewaters', 'Paper Moon Waltz - The Tidewaters'].join('\n'));
     await rp.click('#import-songs-preview-btn'); await rp.click('#import-songs-commit-btn');
     await waitForToast(rp, (t) => /3 songs/.test(t.text), 20000);

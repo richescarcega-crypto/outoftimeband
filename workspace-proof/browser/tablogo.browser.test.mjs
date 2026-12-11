@@ -173,10 +173,10 @@ test('TL1 the band logo on all seven tabs matches Songs: no white edge (Out of T
   await page.waitForTimeout(1500);
   const original = await allTabs(page, 'original');
 
-  // The same in the light theme (Home ⋮ → Display Mode, the real control).
+  // The same in the light theme (Home ⋮ → Display mode, the real control).
   await J.openTab(page, 'home', '#home-menu-btn');
   await page.click('#home-menu-btn');
-  await page.locator('button:visible', { hasText: 'Display Mode' }).click();
+  await page.locator('button:visible', { hasText: 'Display mode' }).click();
   await page.click('#mode-btn');
   await page.waitForFunction(() => document.body.classList.contains('light'));
   await page.locator('#display-mode-modal.on [onclick*="clM"]').first().click().catch(() => {});

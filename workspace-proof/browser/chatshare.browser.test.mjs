@@ -3,7 +3,7 @@
 //
 // Rich (owner) and Dana and Sam (musicians) in a fictional practice band.
 //  - Setlists ⋮ → Share all setlists says it's ALL of them and shows the message; "just one" is unmistakable; Text
-//    message hands the phone readable text (no file); Songs ⋮ → Share Library → Email hands it a subject and body;
+//    message hands the phone readable text (no file); Songs ⋮ → Share library → Email hands it a subject and body;
 //    the files (spreadsheet, document, text) stay one tap away.
 //  - Rich sends one setlist and then all setlists to the band chat; on Dana's phone both read like the share preview:
 //    no band title line, no ━ rule, no ALL CAPS, breaks as "— Set 2 —". Dana opens the one setlist; Back → the conversation; Search chats finds it again →
@@ -117,10 +117,10 @@ test('CS1 share previews (all vs one setlist, Text message, Email, files); a sha
   await rp.click('#oot-share-pv .spv-other');
   await rp.waitForFunction(() => window.__sent.some((x) => !x.files.length && /all \d+ setlists/.test(x.text)), null, { timeout: 5000 });
 
-  // 2. Songs ⋮ → Share Library → Email: subject and the readable list.
+  // 2. Songs ⋮ → Share library → Email: subject and the readable list.
   await J.openTab(rp, 'songs', '#songs-menu-btn');
   await rp.click('#songs-menu-btn');
-  await rp.locator('button.songs-sheet-btn', { hasText: 'Share Library' }).click();
+  await rp.locator('button.songs-sheet-btn', { hasText: 'Share library' }).click();
   await rp.waitForSelector('#oot-share-pv[data-kind="songs"]');
   assert.match(await rp.innerText('#oot-share-pv .spv-scope'), /The whole song library: \d+ songs, A to Z\./);
   const textSongs = await rp.innerText('#oot-share-pv .spv-text');

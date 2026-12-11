@@ -216,7 +216,7 @@ test('HB3 nested: Calendar → gig → its setlist → Back → the gig → Back
 
 async function addSong(page, title, artist) {
   await page.locator('#songs-menu-btn:visible, #song-search-filter-btn:visible').first().click();
-  await page.locator('.songs-sheet-btn', { hasText: 'Add New Song' }).first().click();
+  await page.locator('.songs-sheet-btn', { hasText: 'Add new song' }).first().click();
   await page.waitForSelector('#song-info-modal.on #si-title-edit', { state: 'visible' });
   await page.fill('#si-title-edit', title);
   await page.fill('#si-artist-edit', artist);

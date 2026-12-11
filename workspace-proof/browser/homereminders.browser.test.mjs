@@ -246,7 +246,7 @@ test('HR2 a private band through every state while a bandmate keeps Home open: e
 
   // Light theme on Dana's phone, same state.
   await dana.page.click('#home-menu-btn');
-  await dana.page.locator('button:visible', { hasText: 'Display Mode' }).click();
+  await dana.page.locator('button:visible', { hasText: 'Display mode' }).click();
   await dana.page.click('#mode-btn');
   await dana.page.waitForFunction(() => document.body.classList.contains('light'));
   await dana.page.locator('#display-mode-modal.on [onclick*="clM"]').first().click().catch(() => dana.page.keyboard.press('Escape'));

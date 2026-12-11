@@ -96,7 +96,7 @@ test('SW1 without the staging flag, Home ⋮ has no Switch account and the phone
   await J.startBand(lead, LEAD.name, LEAD.email, BAND);
   link = await J.inviteLink(lead.page);
   const labels = await menuLabels(lead.page);
-  assert.ok(labels.some((l) => /Sign Out/.test(l)), 'the menu opened: ' + labels.join(' | '));
+  assert.ok(labels.some((l) => /Sign out/.test(l)), 'the menu opened: ' + labels.join(' | '));
   assert.ok(!labels.some((l) => /Switch account/i.test(l)), 'no Switch account item without the staging flag: ' + labels.join(' | '));
   const ls = await kept(lead.page);
   assert.ok(!('oot_staging_accounts' in ls), 'nothing remembered without the staging flag');
