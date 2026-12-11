@@ -10,10 +10,11 @@
 // Shortcuts a musician can't take (named, per CLAUDE.md):
 //   - `?accounts=1` and the emulator test build stand in for staging; the phone is emulated (412×770, 2×);
 //   - each picture is handed to the picker with setInputFiles (a person picks it from the gallery or Files): the
-//     fictional Harbor Street Band art (tools/tutorials/art) and test fixtures (a fictional portrait, a venue photo);
+//     fictional Harbor Street Band art (docs/.../tutorials/overview/art) and test fixtures (a fictional portrait, a venue photo);
 //   - off camera, through the app's own screens: Pat's account and band, and the gig (the lesson "Book or change a gig"
 //     shows that); if the gig's date falls in next month, Calendar's month is changed with a drag (a swipe on a phone);
 //   - the band-start approval is off for Pat (composeBrowserRules default);
+//   - Size on Home for the logo is set by the test (a person drags the slider);
 //   - footage only: tap rings, the gold outline and the name label (tutorial-kit.mjs).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -84,6 +85,7 @@ test('TUT-P Adding photos and images: Pat changes the band logo and band photo f
   R.say(pat, 'frame');
   await R.show(pat, p.locator('#oot-media .med-preview'), 0.35);
   await R.tap(pat, '#oot-media .med-shape[data-v="circle"]', 'Circle', 0.65);
+  await p.locator('#oot-media .med-place-size').fill('0.7');   // SHORTCUT: the test sets Size on Home (a person drags it) so the whole badge fits Home
   await R.tap(pat, '#oot-media .med-save', 'Save', 0.95);
   await waitForToast(p, (t) => t.text === 'Band logo saved');
   await p.waitForSelector('#oot-band-logo');

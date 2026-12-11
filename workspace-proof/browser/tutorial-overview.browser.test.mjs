@@ -167,7 +167,7 @@ test('TUT0 overview: one show from booking to the night — Calendar, a suggeste
   await page.setInputFiles('#oot-media .med-file-any', path.join(ART, 'harbor-street-logo.png'));
   await page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
   await page.click('#oot-media .med-shape[data-v="circle"]');   // a round badge: Circle
-  await page.locator('#oot-media .med-place-size').fill('0.62');   // the size slider: the whole badge in the Home panel
+  await page.locator('#oot-media .med-place-size').fill('0.7');   // the size slider: the whole badge fills the Home panel's height
   await page.click('#oot-media .med-save');
   await waitForToast(page, (t) => t.text === 'Band logo saved');
   await page.click('#oot-home-photo .oot-home-photo-add');
