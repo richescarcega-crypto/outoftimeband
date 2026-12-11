@@ -80,7 +80,8 @@ async function menuItems(page, title) {
   const card = page.locator('#cal-drawer .cal-event-detail-card', { has: page.locator('.cal-event-title', { hasText: title }) });
   await card.locator('.cal-ev-kebab').click();
   await page.waitForSelector('.cal-ev-menu');
-  return page.$$eval('.cal-ev-menu .cal-ev-item', (els) => els.map((e) => e.innerText.replace(/\s+/g, ' ').trim()));
+  // The event ⋮ is the standard sheet (CAL-EV-MENU-NAVY): each row's label, then its line under it.
+  return page.$$eval('.cal-ev-menu .cal-ev-item', (els) => els.map((e) => [...e.querySelectorAll('.songs-sheet-btn-label, .songs-sheet-btn-sub')].map((x) => x.innerText.trim()).join(' ')));
 }
 const eventsOn = async (bandId) => Object.entries(await listDocs(testEnv, `bands/${bandId}/events`)).map(([id, e]) => Object.assign({ docId: id }, e));
 
@@ -119,8 +120,8 @@ test('CE1 a gig: Edit gig opens it filled in; Cancel leaves it untouched; moved 
   assert.equal(D.cards.length, 1);
   assert.deepEqual([D.cards[0].tag, D.cards[0].title, D.cards[0].times, D.cards[0].edit, D.cards[0].kebab, D.cards[0].trash],
     ['GIG', 'November Party', 'Load-in 5:30 PM · Sound check 6:45 PM · Show 8:00 PM', '', true, false]);   // no Edit pill: it's in the card's ⋮
-  assert.deepEqual((await menuItems(page, 'November Party')).map((t) => t.split(' — ')[0]).slice(0, 2), ['✎ Edit gig', '⇧ Share gig']);
-  await page.locator('#cal-drawer .cal-event-detail-card').first().locator('.cal-ev-kebab').click();   // the same ⋮ closes it
+  assert.deepEqual((await menuItems(page, 'November Party')).map((t) => t.split(' — ')[0]).slice(0, 2), ['Edit gig', 'Share gig']);
+  await page.click('#cal-ev-sheet .songs-sheet-x');   // its × closes it (a sheet, like every ⋮)
   assert.ok(D.cards[0].pills.some((p) => /^♫ ?View setlist$/.test(p)), 'View setlist once one exists: ' + D.cards[0].pills.join(' | '));
   assert.equal(await page.getAttribute('#cal-drawer .r633-setlist-pill', 'aria-label'), 'View setlist: November Party', 'its name is the button\'s accessible name');
   await shot(page, 'ce1-day-details-leader');
@@ -186,7 +187,7 @@ test('CE1 a gig: Edit gig opens it filled in; Cancel leaves it untouched; moved 
 
   // Delete is in its ⋮, and asks by name and date; Keep it changes nothing.
   const items = await menuItems(page, 'November Party');
-  assert.deepEqual(items, ['✎ Edit gig', '⇧ Share gig', '⇄ Send a gig change…', '⊘ Cancel gig… Stays on the calendar as canceled; tells the band', '🗑 Delete gig… Removes the record (no notice)']);
+  assert.deepEqual(items, ['Edit gig', 'Share gig', 'Send a gig change…', 'Cancel gig… Stays on the calendar as canceled; tells the band', 'Delete gig… Removes the record (no notice)']);
   await shot(page, 'ce1-gig-menu-leader');
   await page.click('.cal-ev-menu .cal-ev-delete');
   await page.waitForSelector('#app-confirm', { state: 'visible' });
@@ -205,7 +206,7 @@ test('CE1 a gig: Edit gig opens it filled in; Cancel leaves it untouched; moved 
   assert.deepEqual([M.cards[0].edit, M.cards[0].trash], ['', false], 'no Edit or Delete for a musician');
   // A musician: View setlist, and View flyer when the band has saved one (never Make or Update flyer).
   assert.ok(M.cards[0].pills.some((p) => /^♫ ?View setlist$/.test(p)) && M.cards[0].pills.every((p) => /^♫ ?View setlist$|^View flyer$/.test(p)), 'View setlist (and View flyer) only: ' + M.cards[0].pills.join(' | '));
-  assert.deepEqual(await menuItems(dana.page, 'November Party'), ['⇧ Share gig']);
+  assert.deepEqual(await menuItems(dana.page, 'November Party'), ['Share gig']);
   await shot(dana.page, 'ce1-musician-view');
   await phoneBack(dana.page);   // closes the menu
 });
@@ -298,7 +299,7 @@ test('CE2 rehearsals: a directly booked one, edited and moved (filled in, agenda
   D = await drawer(page);
   assert.deepEqual(D.cards.map((c) => c.title), ['Harmony Session']);
   const items = await menuItems(page, 'Harmony Session');
-  assert.deepEqual(items, ['✎ Edit rehearsal', '⇧ Share rehearsal', '⊘ Cancel rehearsal… Stays on the calendar as canceled; tells the band'], 'a rehearsal from a proposal is canceled, not deleted; Edit and Share in the same ⋮');
+  assert.deepEqual(items, ['Edit rehearsal', 'Share rehearsal', 'Cancel rehearsal… Stays on the calendar as canceled; tells the band'], 'a rehearsal from a proposal is canceled, not deleted; Edit and Share in the same ⋮');
   await shot(page, 'ce2-confirmed-rehearsal-moved-menu');
   await phoneBack(page);
   await openDay(page, E);

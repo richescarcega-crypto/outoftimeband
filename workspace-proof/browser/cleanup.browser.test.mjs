@@ -51,7 +51,8 @@ const notNow = async (page) => { try { await page.waitForSelector('#app-confirm'
 const lines = (t) => String(t || '').split('\n').map((x) => x.trim()).filter(Boolean);
 const card = (page, title) => page.locator('#cal-drawer .cal-event-detail-card', { has: page.locator('.cal-event-title', { hasText: new RegExp('^' + title + '$') }) });
 /** The labels in an open pop-up ⋮ (first line of each item). */
-const popItems = (page) => page.$$eval('.cal-ev-menu .cal-ev-item', (els) => els.map((e) => e.innerText.split('\n')[0].trim()));
+// A row's label: the event ⋮ is the standard sheet (its icon apart, CAL-EV-MENU-NAVY); the other pop-ups' first line.
+const popItems = (page) => page.$$eval('.cal-ev-menu .cal-ev-item', (els) => els.map((e) => (e.querySelector('.songs-sheet-btn-label') || e).innerText.split('\n')[0].trim()));
 /** The labels in an open bottom-sheet ⋮ (Details, editor). */
 const sheetItems = (page) => page.$$eval('#detail-action-sheet .songs-sheet-btn-label', (els) => els.map((e) => e.textContent.trim()));
 const screen = (page) => page.evaluate(() => ({
@@ -84,13 +85,13 @@ test('CL1 cleanup: the rehearsal day card, Details and the editor; gigs alike; C
   assert.match(await plain.innerText(), /7:00 PM – 9:00 PM[\s\S]*The Garage, 12 Elm Street/, 'time and place on the card');
   assert.equal(await page.locator('#cal-drawer .cal-ev-edit, #cal-drawer .cal-ev-sharereh').count(), 0, 'no standalone Edit or Share pills');
   await shot(page, 'a-daycard-leader');
-  // ⋮: the same dots open and close it; Back closes it; the drawer stays.
+  // ⋮: the dots open it as the ⋮ sheet; its × closes it; Back closes it; the drawer stays.
   const dayBefore = await screen(page);
   await plain.locator('.cal-ev-kebab').tap();
-  assert.deepEqual(await popItems(page), ['✎ Edit rehearsal', '⇧ Share rehearsal', '⊘ Cancel rehearsal…', '🗑 Delete rehearsal…'], 'Cancel tells the band; Delete is for mistakes (Dec 9)');
+  assert.deepEqual(await popItems(page), ['Edit rehearsal', 'Share rehearsal', 'Cancel rehearsal…', 'Delete rehearsal…'], 'Cancel tells the band; Delete is for mistakes (Dec 9)');
   await shot(page, 'a2-daycard-menu-leader');
-  await plain.locator('.cal-ev-kebab').tap();
-  assert.deepEqual(await screen(page), dayBefore, 'second tap on the same ⋮ closes it; the drawer stays');
+  await page.locator('#cal-ev-sheet .songs-sheet-x').tap();
+  assert.deepEqual(await screen(page), dayBefore, 'its × closes it; the drawer stays');
   await plain.locator('.cal-ev-kebab').tap(); await phoneBack(page);
   assert.deepEqual(await screen(page), dayBefore, 'Back closes the ⋮; the drawer stays');
   // ⋮ → Delete names the rehearsal and its date in the confirmation (then keep it).
@@ -188,8 +189,8 @@ test('CL1 cleanup: the rehearsal day card, Details and the editor; gigs alike; C
   const dp = dana.page; await dp.reload(); await J.homeShows(dp, 'Fictional Fridays');
   await openDay(J, dp, D);
   await card(dp, 'Rehearsal').locator('.cal-ev-kebab').tap();
-  assert.deepEqual(await popItems(dp), ['⇧ Share rehearsal']);
-  await card(dp, 'Rehearsal').locator('.cal-ev-kebab').tap();
+  assert.deepEqual(await popItems(dp), ['Share rehearsal']);
+  await dp.locator('#cal-ev-sheet .songs-sheet-x').tap();
   await shot(dp, 'd-daycard-member');
   await card(dp, 'Rehearsal').locator('.cal-ev-below').click();
   await dp.waitForSelector('#gig-detail-modal.on .r382-rh-hero');
@@ -201,10 +202,10 @@ test('CL1 cleanup: the rehearsal day card, Details and the editor; gigs alike; C
   const gig = card(page, 'Harbor Night');
   assert.equal(await gig.locator('.cal-ev-edit').count(), 0);
   await gig.locator('.cal-ev-kebab').tap();
-  assert.deepEqual(await page.$$eval('.cal-ev-menu .cal-ev-item', (els) => els.map((e) => e.innerText.replace(/\s*\n\s*/g, ' — ').trim())),
-    ['✎ Edit gig', '⇧ Share gig', '⇄ Send a gig change…', '⊘ Cancel gig… — Stays on the calendar as canceled; tells the band', '🗑 Delete gig… — Removes the record (no notice)']);
+  assert.deepEqual(await page.$$eval('.cal-ev-menu .cal-ev-item', (els) => els.map((e) => [...e.querySelectorAll('.songs-sheet-btn-label, .songs-sheet-btn-sub')].map((x) => x.innerText.trim()).join(' — '))),
+    ['Edit gig', 'Share gig', 'Send a gig change…', 'Cancel gig… — Stays on the calendar as canceled; tells the band', 'Delete gig… — Removes the record (no notice)']);
   await shot(page, 'e-gig-daycard-menu-leader');
-  await gig.locator('.cal-ev-kebab').tap();
+  await page.locator('#cal-ev-sheet .songs-sheet-x').tap();
 
   // ── 6. Contacts: one ⋮ (Edit, Delete) instead of a pencil and a trash ──
   await openContacts(J, page);

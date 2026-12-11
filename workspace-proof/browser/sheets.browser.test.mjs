@@ -2,8 +2,8 @@
 // Dec 9: "the headings of the fields should be the same color across, the titles should be a certain color").
 // A bandleader starts a band, fills it as a practice band, books a gig with every field, a rehearsal with its notes
 // left empty, and puts a song on the rehearsal, all through the app's screens. Then, in dark and in light, he opens
-// Gig details, Rehearsal Details, the song editor, the gig page from Home, Edit gig, Add event, the gig's ⋮ menu, the
-// Songs, Setlists and Mates ⋮ menus, Add to rehearsal, Suggest a song, a mate's phone & email, Home ⋮ → My notifications,
+// Gig details, Rehearsal Details, the song editor, the gig page from Home, Edit gig, Add event, the gig's ⋮ menu, a
+// Calendar day card's ⋮ (the rehearsal's), the Songs, Setlists and Mates ⋮ menus, Add to rehearsal, Suggest a song, a mate's phone & email, Home ⋮ → My notifications,
 // Display mode and Arrange tabs, and the confirmation before deleting the gig (never answered: the next sheet reloads
 // the app, so the gig stays). Across all of them:
 //   - every field label is drawn in one colour, every sheet title in one colour (SH1);
@@ -140,6 +140,13 @@ test('SH1 every sheet: one field-label colour, one title colour, and every text 
       await p.waitForSelector('#evm.on');
     }],
     ['gig-menu', '#detail-action-sheet', async (p) => { await openDay(p, G, 'Harbor Lights Night'); await p.click('#gig-detail-modal.on #r366-gig-menu-wrap .oot-detail-kebab'); await p.waitForSelector('#detail-action-sheet .songs-sheet-btn'); }],
+    // CAL-EV-MENU-NAVY: a Calendar day card's ⋮ is the same ⋮ sheet (it was a small navy pop-up).
+    ['event-menu', '#cal-ev-sheet', async (p) => {
+      await J.openTab(p, 'cal', '#sc-cal .dc'); await J.toMonth(p, R.months);
+      await p.locator('#sc-cal .dc', { has: p.locator('.dn', { hasText: new RegExp('^' + R.day + '$') }) }).first().click();
+      await p.locator('#cal-drawer .cal-event-detail-card', { hasText: 'Rehearsal' }).first().locator('.cal-ev-kebab').click();
+      await p.waitForSelector('.oot-action-backdrop > #cal-ev-sheet.oot-action-sheet .cal-ev-share');
+    }],
     ['songs-menu', '#songs-action-sheet', async (p) => { await J.openTab(p, 'songs', '#songs-menu-btn'); await p.click('#songs-menu-btn'); await p.waitForSelector('#songs-action-sheet .songs-sheet-btn'); }],
     ['add-to-rehearsal', '#oot-song-pick', async (p) => { await openSong(p, 'Valerie'); await p.click('#song-info-modal .sd-add-reh'); await p.waitForSelector('#oot-song-pick .sp-add'); }],
     ['suggest-song', '#oot-sugg', async (p) => { await J.openTab(p, 'songs', '#songs-menu-btn'); await p.click('#songs-menu-btn'); await p.locator('.songs-sheet-btn', { hasText: 'Suggest a song' }).first().click(); await p.waitForSelector('#oot-sugg .sg-card[data-view="form"]'); }],

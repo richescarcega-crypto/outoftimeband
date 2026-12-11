@@ -472,7 +472,7 @@ test('HC6b a musician gets no Edit or Delete on a gig (Calendar card, its ⋮, o
   assert.equal(await card.locator('.cal-ev-edit, button[aria-label="Delete event"]').count(), 0, 'no Edit or Delete on the card');
   await card.locator('.cal-ev-kebab').click();
   await s.page.waitForSelector('.cal-ev-menu');
-  assert.deepEqual(await s.page.$$eval('.cal-ev-menu .cal-ev-item', (els) => els.map((e) => e.innerText.trim())), ['⇧ Share gig'], 'the ⋮ only shares');
+  assert.deepEqual(await s.page.$$eval('.cal-ev-menu .cal-ev-item .songs-sheet-btn-label', (els) => els.map((e) => e.innerText.trim())), ['Share gig'], 'the ⋮ only shares');
   await s.page.keyboard.press('Escape');
   await s.page.mouse.click(5, 300);   // a tap outside closes the menu
   await card.locator('.cal-event-title').click();

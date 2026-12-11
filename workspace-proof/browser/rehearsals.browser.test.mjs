@@ -585,8 +585,8 @@ test('RS6 Cancel rehearsal on Calendar: details first, from two devices at once,
   await openRehearsalDrawer(blake.page, EV, 'ALPHA Garage Session');
   // The event's own ⋮ holds Cancel rehearsal (owners/admins); a member's ⋮ only shares.
   await blake.page.click('#cal-drawer .cal-ev-kebab');
-  assert.deepEqual(await blake.page.$$eval('.cal-ev-menu .cal-ev-item', (els) => els.map((e) => e.innerText.split('\n')[0].trim())), ['⇧ Share rehearsal'], 'members: Share only (no Cancel, no Delete)');
-  await blake.page.click('#cal-drawer .cal-ev-kebab');
+  assert.deepEqual(await blake.page.$$eval('.cal-ev-menu .cal-ev-item .songs-sheet-btn-label', (els) => els.map((e) => e.innerText.trim())), ['Share rehearsal'], 'members: Share only (no Cancel, no Delete)');
+  await blake.page.click('#cal-ev-sheet .songs-sheet-x');
   assert.equal(await blake.page.$('#cal-drawer .cal-ev-edit'), null, 'nor Edit');
   assert.equal(await blake.page.$('#cal-drawer button[aria-label="Delete event"]'), null);
   // Avery opens it on two devices; both show the labeled action and the details before confirming.
@@ -596,7 +596,7 @@ test('RS6 Cancel rehearsal on Calendar: details first, from two devices at once,
     await d.page.click('#cal-drawer .cal-ev-kebab');
     await d.page.waitForSelector('.cal-ev-menu .reh-cal-cancel');
     assert.equal(await d.page.$('.cal-ev-menu .cal-ev-delete'), null, 'confirmed from a proposal: canceled, not deleted');
-    assert.match((await d.page.locator('.cal-ev-menu .reh-cal-cancel').innerText()).replace(/\s+/g, ' ').trim(), /^⊘ Cancel rehearsal… Stays on the calendar as canceled; tells the band$/);
+    assert.match((await d.page.locator('.cal-ev-menu .reh-cal-cancel').innerText()).replace(/\s+/g, ' ').trim(), /^Cancel rehearsal… Stays on the calendar as canceled; tells the band$/);
     await d.page.click('.cal-ev-menu .reh-cal-cancel');
     await d.page.waitForSelector('#oot-rc .rc-save', { state: 'visible' });
     const txt = (await d.page.innerText('#oot-rc')).replace(/\s+/g, ' ');

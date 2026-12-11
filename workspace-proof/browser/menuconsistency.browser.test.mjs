@@ -1,7 +1,8 @@
 // Browser story MENU-CONSISTENCY (the bandleader, Dec 11: "every menu in every tab, made consistent"). Walks each
 // tab's ⋮ menu and main forms on Home, Calendar, Songs, Setlists, Chat and Mates, in dark and light, at Galaxy size,
 // and checks each one is drawn as the one sheet standard (Option E):
-//   - ⋮ menus (and the Calendar key, which was a dropdown) open as .oot-action-backdrop > .oot-action-sheet;
+//   - ⋮ menus (and the Calendar key, which was a dropdown, and a Calendar day card's event ⋮, which was a navy pop-up) open as
+//     .oot-action-backdrop > .oot-action-sheet, their Cancel… and Delete… rows in the danger colour (--oot-danger);
 //   - forms and pages open as a standard sheet (the module sheet .oot-sheet-card, the original pop-up .ov > .mo, or
 //     the few pages that keep their own container) with the same surface (--sh-bg);
 //   - every one has its gold title (--sh-title) top left and a round × top right, × closes it;
@@ -160,6 +161,9 @@ test('MC1: every ⋮ menu and main form on Home, Calendar, Songs, Setlists, Chat
     ['Calendar key', tabMenu('cal', '#calendar-hero-menu-btn', '#calendar-hero-menu-btn'), MENU, { action: true }],
     ['New gig', () => evm('Show, performance'), Object.assign(MO('gig-detail-modal'), { labels: '#gd-body label' })],
     ['New rehearsal', () => evm('Practice, run-through, prep'), Object.assign(MO('gig-detail-modal'), { labels: '#gd-body label, #gd-body .oot-form-label' })],
+    // CAL-EV-MENU-NAVY: a day card's ⋮ in the Calendar drawer (it was a small navy pop-up); its Cancel… and Delete… are red.
+    ['Calendar event ⋮', async () => { await day(gig.getDate()); await page.locator('#cal-drawer .cal-event-detail-card', { hasText: 'Marigold Hall' }).first().locator('.cal-ev-kebab').click(); },
+      MENU, { action: true, danger: ['Cancel gig…', 'Delete gig…'] }],
     ['Gig options ⋮', async () => { await J.openGig(page, { months: m, day: gig.getDate() }); await page.click('#gig-detail-modal.on .oot-detail-kebab'); }, MENU, { action: true }],
     ['Calendar ⋮ → Propose rehearsal', async () => { await J.openTab(page, 'cal', '#sc-cal .dc'); await page.click('#cal-viewbar .cal-more'); await page.click('#cal-action-sheet [data-k="newprop"]'); },
       { sheet: '#reh-sheet .reh-sheet-box', title: '.reh-sheet-title', close: 'button[aria-label="Close"]', labels: 'label, .oot-form-label' }],
@@ -191,6 +195,15 @@ test('MC1: every ⋮ menu and main form on Home, Calendar, Songs, Setlists, Chat
       const r = await inspect(page, sel);
       if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, 'mc1-' + name.replace(/[^a-z]+/gi, '-').toLowerCase() + '-' + mode + '.png') }); }
       check(r, name, mode, opts || {});
+      if (opts && opts.danger) {
+        // The danger rows take the app's one danger colour (--oot-danger), as on every other ⋮ (SHORTCUT: computed styles).
+        const d = await page.evaluate(() => {
+          const sheet = [...document.querySelectorAll('.oot-action-backdrop > .oot-action-sheet')].pop();
+          const t = document.createElement('i'); t.style.setProperty('color', 'var(--oot-danger)', 'important'); sheet.appendChild(t); const want = getComputedStyle(t).color; t.remove();
+          return { want, rows: [...sheet.querySelectorAll('.songs-sheet-btn')].map((b) => { const l = b.querySelector('.songs-sheet-btn-label'); return [l.textContent.trim(), getComputedStyle(l).color]; }) };
+        });
+        assert.deepEqual(d.rows.filter(([, c]) => c === d.want).map(([t]) => t), opts.danger, name + ' (' + mode + '): only ' + opts.danger.join(', ') + ' are red (--oot-danger): ' + JSON.stringify(d));
+      }
       // × closes it, as a person would.
       const sheet = page.locator(sel.sheet).first();
       await sheet.locator(sel.close).first().click();

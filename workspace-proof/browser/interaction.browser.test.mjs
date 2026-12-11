@@ -231,14 +231,12 @@ test('IX1–IX3 interaction pass: ⋮ menus everywhere; Proposal Status → Edit
   await shot(page, 'ix1-a-calendar-menu-beside-action');
   await page.mouse.click(6, 120); await page.waitForSelector('#cal-more-menu', { state: 'detached' });   // Calendar ⋮ is a bottom sheet (Dec 10): a tap above it closes it
   rows.push({ menu: 'Calendar ⋮ with a proposal ready to confirm', opens: true, sameDotsClose: true, outsideCloses: true, backCloses: true, screenAfterToggle: true, screenAfterOutside: true, screenAfterBack: true, note: 'dot on ⋮; Ready to confirm on the proposal' });
-  // c) Drawer card ⋮ (pop-up), outside tap lands on "+ Add event" (would open the add sheet).
+  // c) Drawer card ⋮ (the ⋮ sheet since CAL-EV-MENU-NAVY, like the others): the outside tap lands on the backdrop above the sheet.
   await J.openTab(page, 'cal', '#sc-cal .dc');
   await J.toMonth(page, monthsFrom(G));
   await page.locator('#sc-cal .dc', { has: page.locator('.dn', { hasText: new RegExp('^' + G.getDate() + '$') }) }).first().tap();
   await page.waitForSelector('#cal-drawer .cal-event-detail-card .cal-ev-kebab');
-  // Not Calendar ⋮ as the outside point: it is another menu's dots (a tap there opens that menu, by design), and its
-  // bottom sheet then covers this card's ⋮, so every later step would be off by one. Agenda would switch the view.
-  rows.push(await menuCheck(page, 'Drawer card ⋮ (pop-up)', '#cal-drawer .cal-event-detail-card .cal-ev-kebab', '.cal-ev-menu', () => firstUncovered(page, ['#cal-drawer .cal-ev-edit', '#cal-drawer .cal-drawer-add-btn', '#cal-viewseg [data-v="agenda"]'])));
+  rows.push(await menuCheck(page, 'Drawer card ⋮ (bottom sheet)', '#cal-drawer .cal-event-detail-card .cal-ev-kebab', '.cal-ev-menu', () => aboveSheet(page)));
   await page.evaluate(() => { try { closeDayDrawer(); } catch (e) {} });
   // d) Proposal Status ⋮ (pop-up inside the sheet), outside tap lands on Confirm (would open Confirm).
   await openProposalsMenu(page);
@@ -336,7 +334,7 @@ test('IX1–IX3 interaction pass: ⋮ menus everywhere; Proposal Status → Edit
   const fromDrawer = await where(page);
   // Its ⋮ (owner): Edit, Share, Delete — Share once, in the card's ⋮ (the cleanup's reference layout).
   await card.locator('.cal-ev-kebab').tap();
-  assert.deepEqual(await page.$$eval('.cal-ev-menu .cal-ev-item', (els) => els.map((e) => e.innerText.split('\n')[0].trim())), ['✎ Edit rehearsal', '⇧ Share rehearsal', '⊘ Cancel rehearsal…', '🗑 Delete rehearsal…']);
+  assert.deepEqual(await page.$$eval('.cal-ev-menu .cal-ev-item .songs-sheet-btn-label', (els) => els.map((e) => e.innerText.trim())), ['Edit rehearsal', 'Share rehearsal', 'Cancel rehearsal…', 'Delete rehearsal…']);
   await shot(page, 'ix3-a-drawer-share-rehearsal');
   await page.locator('.cal-ev-menu .cal-ev-share').tap();
   await page.waitForSelector('#oot-schedshare .ss-one');

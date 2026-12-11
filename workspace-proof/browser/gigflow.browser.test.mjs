@@ -265,7 +265,7 @@ test('GF2 two gigs on one day (one with a long name), dark and light: each card 
   assert.ok(/CANCELED/.test(titles[1]) && !/CANCELED/.test(titles[0]), 'only the long one is canceled: ' + titles);
   await page.locator('#cal-drawer .cal-event-detail-card').first().locator('.cal-ev-kebab').click();
   assert.equal(await page.locator('.cal-ev-menu .cal-ev-edit-item').count(), 1, 'Brunch Set still editable (⋮ → Edit gig)');
-  await page.locator('#cal-drawer .cal-event-detail-card').first().locator('.cal-ev-kebab').click();
+  await page.click('#cal-ev-sheet .songs-sheet-x');   // the ⋮ sheet's × closes it
   await shot(page, 'gf2-one-canceled-light');
   // Dana: told which one; Home's next gig is the one still on.
   await J.openTab(dana.page, 'home', '#home-menu-btn');

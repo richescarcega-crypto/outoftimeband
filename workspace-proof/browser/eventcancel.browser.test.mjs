@@ -132,8 +132,8 @@ test('CX1 the leader cancels the next gig from Home\'s pill and the next rehears
   const sDay = await openDay(sp, R); await sDay.click();
   await sp.waitForSelector('#cal-drawer .cal-event-detail-card', { state: 'visible' });
   await sp.click('#cal-drawer .cal-ev-kebab');
-  assert.deepEqual(await sp.$$eval('.cal-ev-menu .cal-ev-item', (els) => els.map((e) => e.innerText.split('\n')[0].trim())), ['⇧ Share rehearsal'], 'the day ⋮: Share only');
-  await sp.click('#cal-drawer .cal-ev-kebab');
+  assert.deepEqual(await sp.$$eval('.cal-ev-menu .cal-ev-item .songs-sheet-btn-label', (els) => els.map((e) => e.innerText.trim())), ['Share rehearsal'], 'the day ⋮: Share only');
+  await sp.click('#cal-ev-sheet .songs-sheet-x');
 
   // ── The leader: Home → next-gig pill → the gig page ──
   await J.openTab(lp, 'home', '#oot-twin .oot-pill-gig[data-state="one"]');
