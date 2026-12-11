@@ -1,7 +1,8 @@
 /* Out of Time — the sheet system: every pop-up ("sub-menu"), ⋮ menu and full-screen sheet drawn from one set of rules.
    Look "A · Stage Blue", picked by the bandleader on Dec 9 from the mockups in
    docs/audit/2026-11-29-app-audit/submenu-looks/ (README.md there has the inventory of every sheet), recoloured Dec 11
-   to "Option E: gold titles on Stage Blue, cards lifted" (tokens below; the app-wide layer is css/oot-colour-e.css).
+   to "Option E: gold titles on Stage Blue, cards lifted" (tokens below). The tab pages keep the live app's colours
+   (PAGES-BACK-TO-LIVE, Dec 11); css/oot-colour-e.css now only carries the sheet extras.
 
    Roles. Each has exactly one colour in dark and one in light:
      sheet ............ one surface, one hairline edge, 20 px corners; no glow, no ✨ badge     --sh-bg, --sh-edge

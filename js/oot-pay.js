@@ -107,14 +107,14 @@
     '#sc-pay .sh.pay-sec-head{margin:24px 0 10px !important;padding-left:10px !important;}',   // the inset index.html gives "Pay log" (r669)
     // Dec 10 (Rich): Band total and Your cut stay on screen while Pay scrolls, like the header; the Split gig pay
     // header pins just under them (--pay-fs-h is their measured height).
-    '#sc-pay #pay-body > .fs{position:sticky;top:0;z-index:7;margin:0 -2px 10px;padding:0 2px 8px;background:var(--pay-pin-bg,var(--sh-bg,#13305f));}',
-    'body.light #sc-pay #pay-body > .fs{--pay-pin-bg:#f1f4f9;}',
+    '#sc-pay #pay-body > .fs{position:sticky;top:0;z-index:7;margin:0 -2px 10px;padding:0 2px 8px;background:var(--pay-pin-bg,#060e1c);}',
+    'body.light #sc-pay #pay-body > .fs{--pay-pin-bg:#eef3fb;}',
     // Who’s owed: one row in its card, how many and how much (the bandleader: "it dominates that screen"); a tap opens its sheet.
     '#pay-split .psx-why-wrap{display:flex;flex-wrap:wrap;gap:6px;flex:1 1 100%;min-width:0;}',
     '#pay-split .psx-why{flex:1 1 180px;min-width:0;min-height:40px;}',
     '#pay-split .psx-why-wrap .psx-note{flex:1 1 100%;min-width:0;}',
     '#pay-split .psx-why.psx-need{border-color:#ff8a8a !important;box-shadow:0 0 0 2px rgba(255,138,138,.35);}',
-    '#pay-balances .pb-card{background:var(--sh-card,#244a85);border:1px solid rgba(169,201,242,.22);border-radius:12px;padding:4px 12px;}',
+    '#pay-balances .pb-card{background:#101e34;border:1px solid rgba(169,201,242,.22);border-radius:12px;padding:4px 12px;}',
     'body.light #pay-balances .pb-card{background:#fff;border-color:#c3d4ec;}',
     '#pay-balances .pb-row{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;border-bottom:1px solid rgba(255,255,255,.08);padding:11px 0;text-align:left;cursor:pointer;color:#fff;font:600 15px "Exo 2",sans-serif;touch-action:manipulation;min-height:48px;}',
     '#pay-balances .pb-row:last-child{border-bottom:0;}',
@@ -125,7 +125,7 @@
     '#pay-balances .pb-row[data-sign="neg"] .pb-amt{color:#ffb0b6;} body.light #pay-balances .pb-row[data-sign="neg"] .pb-amt{color:#a8241c;}',
     '#pay-balances .pb-row[data-sign="zero"] .pb-amt{color:#6fe3b8;} body.light #pay-balances .pb-row[data-sign="zero"] .pb-amt{color:#0a6e4c;}',
     '#pay-balances .pb-chev{color:#8ea3c4;font-size:18px;}',
-    '#pay-balances .pb-sub{font-size:12.5px;color:var(--sh-muted,#c3d3ec);font-weight:400;}',
+    '#pay-balances .pb-sub{font-size:12.5px;color:#c2d2ea;font-weight:400;} body.light #pay-balances .pb-sub{color:#46597a;}',
     '#pay-balances .pb-links{display:flex;gap:8px;margin:8px 0 2px;flex-wrap:wrap;}',
     '#sc-pay .pay-more{display:flex;gap:8px;margin-top:8px;}',
     '#sc-pay .pay-more button.pm-ask-btn-old{width:100%;min-height:44px;border-radius:12px;border:1.5px solid rgba(169,201,242,.75);background:transparent;color:#e6f0ff;font:600 14px "Exo 2",sans-serif;cursor:pointer;touch-action:manipulation;}',
@@ -176,18 +176,18 @@
     '#pay-actions{margin-top:12px;}',
     '#sc-pay #pay-actions button.ab{min-height:52px !important;margin:0 !important;border-radius:12px !important;font:700 16px/1.2 "Exo 2",sans-serif !important;padding:6px 10px !important;width:100%;}',
     '#sc-pay #pay-actions button.ab[aria-expanded="true"] .pay-new-caret{display:inline-block;transform:rotate(180deg);}',
-    '#pay-actions .pay-more{margin:6px 0 0;background:var(--sh-card,#244a85);border:1px solid rgba(169,201,242,.3);border-radius:12px;overflow:hidden;}',
+    '#pay-actions .pay-more{margin:6px 0 0;background:#101e34;border:1px solid rgba(169,201,242,.3);border-radius:12px;overflow:hidden;}',
     '#pay-actions .pay-more[hidden]{display:none !important;}',
     '#sc-pay #pay-actions .pay-more button{display:block;width:100%;text-align:left;min-height:56px;padding:10px 14px;border:0;border-radius:0;background:transparent;color:#e6f0ff;font:600 15px "Exo 2",sans-serif;cursor:pointer;}',
     '#sc-pay #pay-actions .pay-more button + button{border-top:1px solid rgba(169,201,242,.18);}',
-    '#sc-pay #pay-actions .pay-more button small{display:block;font-weight:400;font-size:13px;color:var(--sh-muted,#c3d3ec);margin-top:2px;}',
+    '#sc-pay #pay-actions .pay-more button small{display:block;font-weight:400;font-size:13px;color:#a9c9f2;margin-top:2px;}',
     'body.light #pay-actions .pay-more{background:#fff;border-color:#c3d4ec;} body.light #sc-pay #pay-actions .pay-more button{color:#0b1830;} body.light #sc-pay #pay-actions .pay-more button small{color:#41639a;}',
-    // + New pay entry: money green (Rich's pick, Dec 11: variant B). #2e7d32 with white ink is 5.13:1 in both modes (AA
-    // for 16 px bold). It is a leaf green (hue 123), not the teal of "paid" (--sh-ok: #6fe3b8 dark, #0a6e4c light,
-    // hue 158), and it is a filled button where paid is a dot and a word; the banknote and the words "New pay entry"
-    // carry it without colour. Dark: a pale green edge lifts it off Stage Blue; light: 4.65:1 on the page by itself.
-    '#sc-pay button.ab{background:#2e7d32 !important;background-image:none !important;border:0 !important;color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;letter-spacing:0;box-shadow:0 0 0 1.5px rgba(165,214,167,.7),0 4px 12px rgba(0,0,0,.25) !important;}',
-    'body.light #sc-pay button.ab{background:#2e7d32 !important;color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;border:0 !important;box-shadow:0 3px 10px rgba(46,125,50,.28) !important;}',
+    // + New pay entry: a raised gold button (Rich's pick, Dec 11: mock-up B). Gold gradient with navy words and banknote,
+    // a deep-gold edge underneath and a drop shadow; it presses down when tapped. Navy #0b1830 on the gold stays AA.
+    '#sc-pay button.ab{background:#f5c518 linear-gradient(180deg,#ffe066 0%,#f5c518 55%,#e0a800 100%) !important;border:0 !important;color:#0b1830 !important;-webkit-text-fill-color:#0b1830 !important;letter-spacing:0;border-radius:14px !important;box-shadow:0 5px 0 #a87b00,0 9px 16px rgba(0,0,0,.45) !important;transform:translateY(-2px);transition:transform .08s,box-shadow .08s;}',
+    '#sc-pay button.ab:active{transform:translateY(3px);box-shadow:0 0 0 #a87b00,0 3px 6px rgba(0,0,0,.35) !important;}',
+    'body.light #sc-pay button.ab{color:#0b1830 !important;-webkit-text-fill-color:#0b1830 !important;border:0 !important;box-shadow:0 5px 0 #a87b00,0 9px 16px rgba(0,0,0,.25) !important;}',
+    '#sc-pay #pay-actions{margin-bottom:6px;}',
     '.oot-pay-sheet .rq-for{margin:0 0 10px;}',
     '#pay-balances .pb-card + .pb-card{margin-top:10px;}',
     '#pay-balances .pb-row[data-request] .pb-who{white-space:normal;line-height:1.3;}',

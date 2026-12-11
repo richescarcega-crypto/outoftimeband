@@ -428,7 +428,7 @@ r305 adds scoped CSS-only non-Calendar header height normalization.
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-messaging-compat.js"></script> 
 <style>
 *{margin:0;padding:0;box-sizing:border-box;}
-html,body{height:100%;background:#13305f;color:#e8f0ff;font-family:"Exo 2",sans-serif;transition:background .3s,color .3s;}
+html,body{height:100%;background:#060e1c;color:#e8f0ff;font-family:"Exo 2",sans-serif;transition:background .3s,color .3s;}
 input,select,textarea{font-family:"Exo 2",sans-serif;outline:none;border:none;background:transparent;color:#e8f0ff;}
 button{cursor:pointer;font-family:"Exo 2",sans-serif;}
 #app{position:fixed;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;max-width:480px;margin:0 auto;}
@@ -469,13 +469,13 @@ button{cursor:pointer;font-family:"Exo 2",sans-serif;}
   100% { transform: rotate(-1.4deg); }
 }
 #cnt{flex:1;position:relative;overflow:hidden;}
-.sc{position:absolute;top:0;left:0;right:0;bottom:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px;visibility:hidden;background:#13305f;}
+.sc{position:absolute;top:0;left:0;right:0;bottom:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px;visibility:hidden;background:#060e1c;}
 .sc.on{visibility:visible;}
-/* COLOUR-E (Dec 11): the page is Stage Blue #13305f and cards are a solid #244a85 (css/oot-sheets.css, css/oot-colour-e.css). */
-:root{--g:#f5c518;--b:#4a9eff;--n2:#0a1628;--n3:#0d1f3a;--n4:#244a85;--bg:#13305f;--text:#e8f0ff;--card-bg:#244a85;--card-border:#244a85;--aaa:#aaa;}
-body.light{--bg:#f1f4f9;--text:#0b1830;--n2:#e8eef8;--n3:#d0daf0;--n4:#ffffff;--card-bg:#fff;--card-border:#c3d4ec;--aaa:#4a5d7e;}
-body.light #app{background:#f1f4f9;}
-body.light .sc{background:#f1f4f9;}
+/* PAGES-BACK-TO-LIVE (Dec 11): the pages keep the live app's colours (COLOUR-E now colours the sheets only). */
+:root{--g:#f5c518;--b:#4a9eff;--n2:#0a1628;--n3:#0d1f3a;--n4:#101e34;--bg:#060e1c;--text:#e8f0ff;--card-bg:#101e34;--card-border:#0d1f3a;--aaa:#aaa;}
+body.light{--bg:#f0f4ff;--text:#1a2a4a;--n2:#e8eef8;--n3:#d0daf0;--n4:#dce4f5;--card-bg:#fff;--card-border:#c8d4e8;--aaa:#666;}
+body.light #app{background:#f0f4ff;}
+body.light .sc{background:#f0f4ff;}
 body.light #tabs{background:#1a3a8a;}
 body.light .tb{color:#ffffff;}
 body.light .tb.on{color:#f5c518;}
@@ -44741,7 +44741,7 @@ function _ootChatSenderLabel(sender){
   return nm;
 }
 function _ootChatBubbleCss(isMe){
-  var bubBg = isMe ? 'linear-gradient(135deg, #2459d6 0%, #163c96 100%)' : 'linear-gradient(135deg, rgba(20,37,70,.98) 0%, rgba(9,23,48,.98) 100%)';
+  var bubBg = isMe ? 'linear-gradient(135deg, #2f6dff 0%, #163c96 100%)' : 'linear-gradient(135deg, rgba(20,37,70,.98) 0%, rgba(9,23,48,.98) 100%)';
   var bubBorder = isMe ? '1px solid rgba(126,212,255,.42)' : '1px solid rgba(245,197,24,.14)';
   var bubShadow = isMe ? '0 6px 16px rgba(37,99,214,.30)' : '0 6px 16px rgba(0,0,0,.26)';
   return 'padding:10px 14px;border-radius:'+(isMe?'20px 20px 5px 20px':'20px 20px 20px 5px')+';background:'+bubBg+';border:'+bubBorder+';box-shadow:'+bubShadow+';cursor:pointer;backdrop-filter:blur(10px);';
