@@ -120,10 +120,12 @@ test('PAYEDIT Pat edits a payout with a reason; Sam is told and sees still owed 
   await waitForToast(p, (t) => /Pier Street Hall logged/.test(t.text));
   await waitText(p, '#pay-balances .pb-log', /^Pay log · 1 entry · last [A-Z][a-z]{2} \d{1,2} ›$/);
   await waitText(p, '#pay-balances .pb-owed', /^Who’s owed · 3 people \$540\.00 ›$/);
-  // The pills: the gold title inside (sentence case), the same card for each.
+  // The pills (Rich, Dec 11): white title inside (sentence case), the rest of the words blue, the amount white.
   const ink = (loc) => loc.evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el).textTransform]);
-  assert.deepEqual(await ink(p.locator('#pay-balances .pb-owed .pb-pill-t')), ['rgb(245, 197, 24)', 'none']);
-  assert.deepEqual(await ink(p.locator('#pay-balances .pb-log .pb-pill-t')), ['rgb(245, 197, 24)', 'none']);
+  assert.deepEqual(await ink(p.locator('#pay-balances .pb-owed .pb-pill-t')), ['rgb(255, 255, 255)', 'none']);
+  assert.deepEqual(await ink(p.locator('#pay-balances .pb-log .pb-pill-t')), ['rgb(255, 255, 255)', 'none']);
+  assert.deepEqual(await ink(p.locator('#pay-balances .pb-owed .pb-who')), ['rgb(90, 168, 255)', 'none'], 'the rest of the words blue');
+  assert.deepEqual(await ink(p.locator('#pay-balances .pb-owed .pb-amt')), ['rgb(255, 255, 255)', 'none'], 'the amount white');
   assert.equal(await p.locator('#pl').isVisible(), false, 'the list is in the Pay log sheet, not on the page');
   await shot(p, 'after-pay-tab-pills');
   // + New pay entry is a raised gold button (Rich's pick, Dec 11: mock-up B, gold not green); the banknote stays.

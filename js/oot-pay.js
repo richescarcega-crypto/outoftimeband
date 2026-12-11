@@ -194,7 +194,13 @@
     // Dec 11 (Rich): Who’s owed, Your balance and Pay log are pills with their gold title inside (sentence case, like
     // the sheets' field labels); the log itself opens as a sheet, so the page's own list and heading are hidden.
     '#pay-balances{margin-top:14px;}',
-    '#pay-balances .pb-pill .pb-pill-t{color:var(--sh-label,#f5c518);font-weight:700;}',
+    // Dec 11 (Rich): the pills' title white, the rest of the words blue (the header's "Band total · member cuts" blue),
+    // the amount white. Light: navy title and amount, deep blue words.
+    '#pay-balances .pb-pill .pb-who{color:#5aa8ff;}',
+    '#pay-balances .pb-pill .pb-pill-t{color:#ffffff;font-weight:700;}',
+    '#pay-balances .pb-pill .pb-row .pb-amt{color:#ffffff;}',
+    'body.light #pay-balances .pb-pill .pb-who{color:#1a56c4;}',
+    'body.light #pay-balances .pb-pill .pb-pill-t, body.light #pay-balances .pb-pill .pb-row .pb-amt{color:#0b1830;}',
     '#pay-balances .pb-pill .pb-row{min-height:52px;}',
     '#pay-balances .pb-pill .pb-who{white-space:normal;line-height:1.3;}',
     '#pay-body.pay-pills > #pl, #pay-body.pay-pills > .pay-log-head{display:none !important;}',
