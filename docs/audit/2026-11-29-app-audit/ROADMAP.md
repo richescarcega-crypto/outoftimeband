@@ -1409,3 +1409,10 @@ Rich picked **A, Stage Blue** from the [sheet mockups](submenu-looks/README.md) 
 - **Phase 2 (built):** the module sheets (Suggest a song, Add to rehearsal, a member's contact card, the share and picker sheets) and every ⋮ menu, with sentence-case menu titles.
 - **Phase 3 (built):** the original app's one-off pop-ups (every `.ov`), the confirm and prompt dialogs, the share chooser, the song resources card and the rehearsal song picker. Light mode: 0 texts under AA on every converted sheet (SHEET-LIGHT-CONTRAST done).
 - **Next:** the full-screen pages (invite, What's New, Help, feedback, chat thread, media, venue) and the calendar day drawer, after the calendar month-grid rebuild lands; two choices for Rich (red Delete confirm; sentence-case module titles); re-record the lessons (SHEET-RERECORD). The lesson videos show the old look and are re-recorded afterwards (SHEET-RERECORD).
+
+## After the live catch-up and beta start: promote the app (bandleader, Dec 11)
+"I need to be able to promote this app, get it out there and get people the ability to see it." Plan to draft once the
+beta is running: which platforms reach working musicians and bandleaders (short video, musician groups and forums,
+local scenes), a business presence on each, a simple landing page with the beta sign-up, short clips cut from the
+tutorial videos (re-recorded in the new colours), and a way to see which posts bring sign-ups. No spending or account
+creation without the bandleader's approval.
