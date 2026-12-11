@@ -204,8 +204,13 @@ test('MC1: every ⋮ menu and main form on Home, Calendar, Songs, Setlists, Chat
     ]) {
       await page.reload(); await J.homeShows(page, BAND);
       await J.openTab(page, tab, ready);
+      // The list can redraw once more as the band's data arrives (the divider is rebuilt with it): retry the scroll
+      // until the redrawn divider holds still, rather than scrolling a node that is about to be replaced.
       const dv = page.locator(sel);
-      await dv.scrollIntoViewIfNeeded();
+      for (let i = 0; ; i++) {
+        try { await dv.scrollIntoViewIfNeeded({ timeout: 3000 }); break; }
+        catch (e) { if (i >= 4) throw e; await page.waitForTimeout(400); }
+      }
       await page.waitForTimeout(300);
       const d = await divider(page, sel);
       const at = word + ' divider (' + mode + ')';
