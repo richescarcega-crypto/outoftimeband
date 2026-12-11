@@ -60,3 +60,13 @@ test('WNU5 a second publish on the same day is dated -2, shows as new and reads 
   if (r.unreleased) { assert.equal(r.date, top + '-' + nextN); assert.ok(fs.readFileSync(path.join(out, 'js', 'oot-release-notes.js'), 'utf8').includes(`date: '${top}-${nextN}'`)); }
   assert.equal(releaseNotesForBuild(ROOT, null, '2030-01-02').date, r.unreleased ? '2030-01-02' : R.RELEASES[0].date);
 });
+
+test('a second update on the same day is dated -2, a third -3', () => {
+
+  const a = R.stamp([{ date: 'unreleased', notes: ['Second update of the day.'] }, { date: '2026-12-11', notes: ['First update of the day.'] }], '2026-12-11');
+  assert.equal(a[0].date, '2026-12-11-2');
+  assert.deepEqual(R.check(a), []);
+  const b = R.stamp([{ date: 'unreleased', notes: ['Third update of the day.'] }, { date: '2026-12-11-2', notes: ['Second update of the day.'] }, { date: '2026-12-11', notes: ['First update of the day.'] }], '2026-12-11');
+  assert.equal(b[0].date, '2026-12-11-3');
+  assert.equal(R.stamp([{ date: 'unreleased', notes: ['Next day.'] }, { date: '2026-12-11', notes: ['First update of the day.'] }], '2026-12-12')[0].date, '2026-12-12');
+});

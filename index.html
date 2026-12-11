@@ -3305,92 +3305,7 @@ body.light #delete-songs-modal .moh .mot{
 }
 
 
-/* r893: Pay Log Gig Pay inline header adopts compact What’s-New-style treatment.
-   Scope: Pay tab #pf header only. Add button remains a create CTA. */
-#sc-pay #pf.fb > div:first-child{
-  position:sticky !important;
-  top:0 !important;
-  z-index:8 !important;
-  min-height:54px !important;
-  display:flex !important;
-  align-items:center !important;
-  justify-content:center !important;
-  padding:9px 54px 9px !important;
-  margin:0 -12px 12px !important;
-  background:linear-gradient(135deg,rgba(8,24,56,.98),rgba(5,15,33,.99)) !important;
-  border-bottom:1px solid rgba(245,197,24,.34) !important;
-  box-shadow:0 4px 14px rgba(0,0,0,.20) !important;
-}
-#sc-pay #pf.fb > div:first-child::before{
-  content:'✦';
-  position:absolute;
-  left:14px;
-  top:50%;
-  transform:translateY(-50%);
-  width:30px;
-  height:30px;
-  border-radius:50%;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  font-family:'Russo One',sans-serif;
-  font-size:14px;
-  color:#f5c518;
-  background:rgba(245,197,24,.12);
-  border:1px solid rgba(245,197,24,.42);
-  box-shadow:0 0 14px rgba(245,197,24,.16);
-}
-#sc-pay #pf.fb > div:first-child > span{
-  flex:0 1 auto !important;
-  text-align:center !important;
-  font-family:'Russo One',sans-serif !important;
-  font-size:13px !important;
-  letter-spacing:2.4px !important;
-  line-height:1.15 !important;
-  color:#f5c518 !important;
-  text-shadow:0 0 14px rgba(245,197,24,.30) !important;
-  white-space:nowrap !important;
-}
-#sc-pay #pf.fb > div:first-child > button{
-  position:absolute !important;
-  right:14px !important;
-  top:50% !important;
-  transform:translateY(-50%) !important;
-  width:34px !important;
-  height:34px !important;
-  border-radius:50% !important;
-  border:1px solid rgba(245,197,24,.52) !important;
-  background:rgba(245,197,24,.12) !important;
-  color:#f5c518 !important;
-  font-size:20px !important;
-  line-height:1 !important;
-  box-shadow:0 0 14px rgba(245,197,24,.14) !important;
-}
-#sc-pay #pf.fb > div:first-child > button:hover{
-  background:rgba(245,197,24,.20) !important;
-  transform:translateY(-50%) scale(1.03) !important;
-}
-body.light #sc-pay #pf.fb > div:first-child{
-  background:linear-gradient(135deg,#f8fbff,#eef4ff) !important;
-  border-bottom-color:rgba(180,132,0,.34) !important;
-  box-shadow:0 4px 12px rgba(20,40,80,.08) !important;
-}
-body.light #sc-pay #pf.fb > div:first-child::before{
-  color:#9a6a00 !important;
-  background:rgba(180,132,0,.10) !important;
-  border-color:rgba(180,132,0,.38) !important;
-  box-shadow:none !important;
-}
-body.light #sc-pay #pf.fb > div:first-child > span{
-  color:#9a6a00 !important;
-  text-shadow:none !important;
-}
-body.light #sc-pay #pf.fb > div:first-child > button{
-  border-color:rgba(180,132,0,.45) !important;
-  background:rgba(180,132,0,.10) !important;
-  color:#9a6a00 !important;
-  box-shadow:none !important;
-}
+/* r893 (#pf inline header with the ✦) removed Dec 11: Split gig pay opens as a Pay sheet now (PAY-CONSISTENCY). */
 
 /* r892: New-style close-X normalization pass.
    Replaces remaining white/blue close X controls in the current modal audit family
@@ -9200,102 +9115,7 @@ body.light #sc-pay .fs .fcs{
 }
 
 
-/* r708: Pay Log Gig Pay inline-card consistency only.
-   Presentation-only: give #pf the premium gold-accented card treatment while
-   preserving its existing show/hide and Add Pay logic. */
-#sc-pay #pf.fb{
-  background:linear-gradient(180deg,rgba(8,24,56,.98) 0%,rgba(5,15,33,.99) 100%) !important;
-  border:1px solid rgba(245,197,24,.42) !important;
-  border-radius:18px !important;
-  padding:0 12px 12px !important;
-  margin-bottom:10px !important;
-  box-shadow:0 12px 28px rgba(0,0,0,.32),0 0 18px rgba(245,197,24,.10),inset 0 1px 0 rgba(255,255,255,.06) !important;
-  overflow:hidden !important;
-}
-#sc-pay #pf > div:first-child{
-  position:sticky;
-  top:0;
-  z-index:2;
-  margin:0 -12px 10px !important;
-  padding:10px 12px 9px !important;
-  background:linear-gradient(135deg,rgba(11,28,66,.98),rgba(6,16,36,.98)) !important;
-  border-bottom:1px solid rgba(245,197,24,.30) !important;
-  box-shadow:0 4px 12px rgba(0,0,0,.18) !important;
-}
-#sc-pay #pf > div:first-child > span{
-  color:#ffd761 !important;
-  text-shadow:0 0 12px rgba(245,197,24,.24) !important;
-}
-#sc-pay #pf > div:first-child > button{
-  width:34px !important;
-  height:34px !important;
-  border-radius:50% !important;
-  border:1px solid rgba(245,197,24,.50) !important;
-  background:rgba(245,197,24,.12) !important;
-  color:#f5c518 !important;
-  box-shadow:0 0 14px rgba(245,197,24,.14) !important;
-}
-#sc-pay #pf > div:first-child > button:hover{
-  background:rgba(245,197,24,.20) !important;
-  transform:scale(1.03);
-}
-body.light #sc-pay #pf.fb{
-  background:#fff !important;
-  border-color:#d4a017 !important;
-  box-shadow:0 10px 22px rgba(20,40,80,.14) !important;
-}
-body.light #sc-pay #pf > div:first-child{
-  background:linear-gradient(135deg,#f8fbff,#eef4ff) !important;
-  border-bottom-color:rgba(180,132,0,.34) !important;
-}
-body.light #sc-pay #pf > div:first-child > span{
-  color:#9a6a00 !important;
-  text-shadow:none !important;
-}
-body.light #sc-pay #pf > div:first-child > button{
-  border-color:rgba(180,132,0,.45) !important;
-  background:rgba(180,132,0,.10) !important;
-  color:#9a6a00 !important;
-  box-shadow:none !important;
-}
-
-
-/* r742: Pay Log Gig Pay keyboard-safe inline-card polish.
-   Target only #pf on the Pay tab. Keep the header/X visible and give focused
-   fields room above the Android keyboard without changing Pay data logic. */
-#sc-pay #pf.fb{
-  max-height:min(58vh,420px) !important;
-  overflow-y:auto !important;
-  overscroll-behavior:contain !important;
-  -webkit-overflow-scrolling:touch !important;
-  scroll-padding-bottom:150px !important;
-  flex-shrink:0 !important;
-}
-#sc-pay #pf.fb:focus-within{
-  max-height:min(46vh,350px) !important;
-  padding-bottom:calc(18px + env(safe-area-inset-bottom)) !important;
-}
-#sc-pay #pf.fb > div:first-child{
-  position:sticky !important;
-  top:0 !important;
-  z-index:6 !important;
-}
-#sc-pay #pf.fb input.fi2,
-#sc-pay #pf.fb .r2{
-  flex:0 0 auto !important;
-}
-#sc-pay #pf.fb .r2{
-  padding-bottom:calc(6px + env(safe-area-inset-bottom)) !important;
-}
-@media (max-height:760px){
-  #sc-pay #pf.fb:focus-within{
-    max-height:42vh !important;
-  }
-}
-body.light #sc-pay #pf.fb:focus-within{
-  background:#fff !important;
-}
-
+/* r708/r742 (#pf inline-card styles) removed Dec 11: Split gig pay opens as a Pay sheet now (PAY-CONSISTENCY, js/oot-pay.js). */
 
 /* r709: Pay list card consistency only.
    Presentation-only: polish generated Pay payout rows and Gig History rows.
@@ -9321,7 +9141,7 @@ body.light #sc-pay #pf.fb:focus-within{
   box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 10px rgba(245,197,24,.08) !important;
 }
 body.light #sc-pay .pay-log-row,
-body.light #sc-pay .pay-gig-history-row{
+body.light body.light #sc-pay .pay-gig-history-row{
   background:#fff !important;
   border-color:rgba(180,132,0,.28) !important;
   border-left-color:#d4a017 !important;
@@ -18151,21 +17971,18 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
     <div class="fc"><div class="fcl">Your cut</div><div class="fca" id="mc2">$0</div><div class="fcs" id="cs"></div></div>
   </div>
   <!-- Dec 10 (Rich): Log gig pay is the page's main job, so it sits right under the totals as the one gold button. -->
-  <div id="pf" style="display:none" class="fb">
-    <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
-      <span style="flex:1;font-family:Russo One,sans-serif;font-size:11px;letter-spacing:.04em;color:#f5c518;">Split gig pay</span>
-      <button type="button" aria-label="Close gig pay form" onclick="document.getElementById('pf').style.display='none'" style="width:30px;height:30px;border-radius:50%;border:1px solid rgba(138,168,214,.38);background:rgba(138,168,214,.10);color:#8aa8d6;font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;">×</button>
-    </div>
-    <label class="pay-gig-label" for="pgig" style="font-size:11px;color:#8aa8d6;margin:0 0 4px 2px;">Which gig?</label>
-    <select class="fi2" id="pgig" onchange="_ootPayPickGig()"></select>
-    <input class="fi2" id="pv" placeholder="Venue *">
-    <input class="fi2" id="pg" placeholder="Gross pay ($) *" type="number">
-    <input class="fi2" id="pe" placeholder="Expenses ($)" type="number">
-    <div class="r2"><button class="sb" onclick="adPay()" style="width:100%;">Add</button></div>
+  <!-- Split gig pay: js/oot-pay.js moves this form into a Pay sheet while it is open (PAY-CONSISTENCY, Dec 11). -->
+  <div id="pf" style="display:none" class="pay-form">
+    <label class="onb-label pay-gig-label" for="pgig">Which gig?</label>
+    <select class="fi2 onb-input" id="pgig" onchange="_ootPayPickGig()"></select>
+    <input class="fi2 onb-input" id="pv" placeholder="Venue *">
+    <input class="fi2 onb-input" id="pg" placeholder="Gross pay ($) *" type="number">
+    <input class="fi2 onb-input" id="pe" placeholder="Expenses ($)" type="number">
+    <div class="r2 ps-actions"><button class="sb onb-primary" onclick="adPay()">Add</button></div>
   </div>
   <!-- Dec 10 (Rich, third look): one button; tapping it drops down the two kinds of entry (js/oot-pay.js toggleNew). -->
   <div id="pay-actions"><button class="ab" type="button" aria-expanded="false" aria-controls="pay-more" onclick="window.OOT_PAY_UI && OOT_PAY_UI.toggleNew()">+ New pay entry <span class="pay-new-caret" aria-hidden="true">▾</span></button></div>
-  <div class="sh pay-log-head" style="display:flex;justify-content:space-between;align-items:center;"><span>Pay log</span></div>
+  <div class="sh pay-log-head pay-sec-head"><span>Pay log</span></div>
   <div id="pl"></div>
 
   <!-- Dec 10 (Rich): the collapsed Gig history section under the pay log didn't open where he could see it. Past gigs
@@ -23673,6 +23490,9 @@ function _ootBackOne(){
   if(document.querySelector('.cal-ev-menu')){ _ootCloseEventMenus(); return 'event-menu'; }
   if(_ootOpenPopMenu()){ _ootCloseAllPopMenus(); return 'menu'; }
   if(document.getElementById('oot-fb')){ _ootFbClose(); return 'feedback'; }
+  // A confirm or prompt over a sheet goes first (Pay's sheets are action sheets too since PAY-CONSISTENCY: "Remove this payout?").
+  if(vis(document.getElementById('app-prompt'))){ document.getElementById('app-prompt-cancel').click(); return 'prompt'; }
+  if(vis(document.getElementById('app-confirm'))){ document.getElementById('app-confirm-cancel').click(); return 'confirm'; }
   // Bottom-sheet ⋮ menus (Setlists, Songs, Pay, Roster, a gig's or rehearsal's details …): close the top one as a tap on its backdrop would.
   var bds = Array.prototype.slice.call(document.querySelectorAll('.oot-action-backdrop'));
   if(bds.length){ var bd = bds[bds.length - 1]; bd.dispatchEvent(new MouseEvent('click', { bubbles: true })); if(document.body.contains(bd)) bd.remove(); return bd.id || 'action-sheet'; }
@@ -25122,6 +24942,7 @@ function _resetTransientUIForHomeDefault(reason){
   // (#pf Log Gig Pay) and a collapsible Gig History section, so normalize both
   // on Home-default lifecycle reset.
   try {
+    if(window.OOT_PAY_UI && OOT_PAY_UI.closeFormSheet) OOT_PAY_UI.closeFormSheet();
     var pf = document.getElementById('pf');
     if(pf) pf.style.display = 'none';
     if(typeof cardStates !== 'undefined') cardStates['gig-history-list'] = true;
@@ -49114,6 +48935,7 @@ function _ootPayOpenForm(){
     '<option value="">Not on the calendar (dated today)</option>';
   sel.value = first ? first.id : '';
   _ootPayPickGig();
+  if(window.OOT_PAY_UI && OOT_PAY_UI.openFormSheet) OOT_PAY_UI.openFormSheet();   // the Pay sheet (PAY-CONSISTENCY)
   f.style.display = 'flex'; f.style.flexDirection = 'column';
   if(window.OOT_PAY_UI) window.OOT_PAY_UI.formOpened();   // who played, shares, out of pocket (private bands)
 }
@@ -49132,7 +48954,7 @@ function adPay(){
   if(gig) p.gigId = gig.id;
   if(window.OOT_PAY_UI){ p = window.OOT_PAY_UI.decorate(p); if(!p) return; }   // who played and each person's amount, frozen
   if(!(window.OOT_PAY_UI && window.OOT_PAY_UI.save(p))) savePay(p);
-  document.getElementById('pf').style.display='none';
+  if(window.OOT_PAY_UI && OOT_PAY_UI.closeFormSheet) OOT_PAY_UI.closeFormSheet(); else document.getElementById('pf').style.display='none';
   document.getElementById('pv').value='';document.getElementById('pg').value='';document.getElementById('pe').value='';
 }
 

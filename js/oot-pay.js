@@ -17,7 +17,7 @@
  */
 (function () {
   'use strict';
-  var personBack = null;   // Who’s owed → a person: closing that person's sheet goes back to Who’s owed (PAY-OWED-SHEET).
+  var personBack = null;   // Who’s owed → a person: closing that person's sheet goes back to Who’s owed (PAY-CONSISTENCY).
   var M = function () { return window.OOT_MONEY; };
   var L = function () { return window.OOT_PAY_LEDGER; };
   function on() { try { return typeof _ootIsBandMode === 'function' && _ootIsBandMode(); } catch (e) { return false; } }
@@ -39,19 +39,14 @@
 
   // ── Styles (Stage Blue, COLOUR-E: tokens from css/oot-sheets.css; Stage Blue page and #244a85 cards in dark, white cards in light)
   var css = [
-    // The form's labels (the reviewer: amounts showed only "600" and "100").
-    '#sc-pay #pf .pay-field-label{display:block;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--sh-label,#f5c518);margin:6px 0 4px 2px;font-family:"Exo 2",sans-serif;}',
-    'body.light #sc-pay #pf .pay-field-label{color:var(--sh-label,#7a5800);}',
-    // The split card makes the form long: let it grow with the page instead of scrolling inside a 420px box
-    // (r742's cap, made for the four-field form, hid the Add button under a second scroll area).
-    '#sc-pay #pf.fb.psx-form,#sc-pay #pf.fb.psx-form:focus-within{max-height:none !important;overflow:visible !important;}',
-    // Dec 10 (Rich's Galaxy): static let the header's × and ✦ (absolutely placed) float to the middle of the form.
-    '#sc-pay #pf.fb.psx-form{overflow:visible !important;}',
-    // Dec 10 (Rich): the form's title row with its × stays at the top of Pay while the fields scroll under it.
-    '#sc-pay #pf.fb.psx-form > div:first-child{position:sticky !important;top:var(--pay-fs-h,0px) !important;z-index:6 !important;justify-content:space-between !important;padding:9px 12px !important;gap:10px;}',
-    // Solid, so the fields scrolling under it don't show through (dark; light already has a solid row).
-    'body:not(.light) #sc-pay #pf.fb.psx-form > div:first-child{background:#081838 !important;}',
-    '#sc-pay #pf.fb.psx-form > div:first-child::before,#sc-pay #pf.fb.psx-form > div:first-child > button{position:static !important;transform:none !important;flex:0 0 auto;}',
+    // Split gig pay (#pf) inside its Pay sheet (PAY-CONSISTENCY, Dec 11): the sheet gives the title, ×, surface, gold
+    // sentence-case labels (.onb-label), inputs (.onb-input) and the gold Add (.onb-primary); this only spaces it.
+    '.oot-pay-sheet #pf.pay-form{gap:0;}',
+    '.oot-pay-sheet #pf .onb-label{display:block;margin:12px 0 0;}',
+    '.oot-pay-sheet #pf .onb-label:first-child{margin-top:0;}',
+    '.oot-pay-sheet #pf .onb-input{margin-top:6px;}',
+    '.oot-pay-sheet #pf .ps-actions .onb-primary{width:100%;}',
+    '.oot-pay-sheet #pf #pay-split{margin-top:16px;}',
     '#pay-split{margin:6px 0 4px;display:flex;flex-direction:column;gap:8px;font-family:"Exo 2",sans-serif;}',
     '#pay-split .psx-card{background:var(--sh-card,#244a85);border:1px solid rgba(169,201,242,.28);border-radius:12px;padding:10px 12px;}',
     'body.light #pay-split .psx-card{background:#fff;border-color:#c3d4ec;}',
@@ -104,25 +99,21 @@
     'body.light #pay-split .psx-sum{color:var(--sh-muted,#4a5d7e);} body.light #pay-split .psx-sum .psx-total{color:#0b1830;border-top-color:#cfdcef;}',
     '#pay-split .psx-warn{color:#ffd36b;font-size:13px;margin-top:6px;} body.light #pay-split .psx-warn{color:#6b4d00;}',
     // The Pay tab: balances and the report button.
-    '#pay-balances{margin:10px 0 2px;font-family:"Exo 2",sans-serif;}',
+    '#pay-balances{margin:0;font-family:"Exo 2",sans-serif;}',
+    // PAY-CONSISTENCY (Dec 11): one heading pattern on Pay, a gold section title above its card ("Who’s owed", "Pay log",
+    // "My requests"…), with the same 24 px between the gold + New pay entry and each section.
+    '#sc-pay .sh.pay-sec-head{margin:24px 0 10px !important;padding-left:10px !important;}',   // the inset index.html gives "Pay log" (r669)
     // Dec 10 (Rich): Band total and Your cut stay on screen while Pay scrolls, like the header; the Split gig pay
     // header pins just under them (--pay-fs-h is their measured height).
     '#sc-pay #pay-body > .fs{position:sticky;top:0;z-index:7;margin:0 -2px 10px;padding:0 2px 8px;background:var(--pay-pin-bg,var(--sh-bg,#13305f));}',
     'body.light #sc-pay #pay-body > .fs{--pay-pin-bg:#f1f4f9;}',
-    // Who’s owed: one line with how many and how much (the bandleader: "it dominates that screen"); a tap opens its sheet.
-    '#pay-balances .pb-toggle{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;padding:12px 0;color:inherit;font:inherit;text-align:left;cursor:pointer;min-height:44px;}',
-    '#pay-balances .pb-toggle .pb-title{margin:0;flex:1 1 auto;}',
-    '#pay-balances .pb-toggle .pb-sum{font-weight:700;color:#ffd36b;font-variant-numeric:tabular-nums;}',
-    'body.light #pay-balances .pb-toggle .pb-sum{color:#6b4d00;}',
-    '#pay-balances .pb-toggle .pb-chev{transition:transform .15s;color:var(--sh-icon,#8fb6e6);}',
+    // Who’s owed: one row in its card, how many and how much (the bandleader: "it dominates that screen"); a tap opens its sheet.
     '#pay-split .psx-why-wrap{display:flex;flex-wrap:wrap;gap:6px;flex:1 1 100%;min-width:0;}',
     '#pay-split .psx-why{flex:1 1 180px;min-width:0;min-height:40px;}',
     '#pay-split .psx-why-wrap .psx-note{flex:1 1 100%;min-width:0;}',
     '#pay-split .psx-why.psx-need{border-color:#ff8a8a !important;box-shadow:0 0 0 2px rgba(255,138,138,.35);}',
     '#pay-balances .pb-card{background:var(--sh-card,#244a85);border:1px solid rgba(169,201,242,.22);border-radius:12px;padding:4px 12px;}',
     'body.light #pay-balances .pb-card{background:#fff;border-color:#c3d4ec;}',
-    '#pay-balances .pb-title{font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--sh-label,#f5c518);margin:8px 0 2px;}',
-    'body.light #pay-balances .pb-title{color:var(--sh-label,#7a5800);}',
     '#pay-balances .pb-row{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;border-bottom:1px solid rgba(255,255,255,.08);padding:11px 0;text-align:left;cursor:pointer;color:#fff;font:600 15px "Exo 2",sans-serif;touch-action:manipulation;min-height:48px;}',
     '#pay-balances .pb-row:last-child{border-bottom:0;}',
     'body.light #pay-balances .pb-row{color:#0b1830;border-bottom-color:#e1e9f5;}',
@@ -154,6 +145,8 @@
     '.oot-pay-sheet .ps-mini{min-height:36px;padding:0 12px;border-radius:10px;border:1.5px solid var(--sh-secondary-line);background:transparent;color:var(--sh-secondary-ink);font:600 13px "Exo 2",sans-serif;cursor:pointer;}',
     '.oot-pay-sheet .ps-quiet{background:none;border:0;color:var(--sh-quiet-ink);font:600 13px "Exo 2",sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:6px 0;}',
     '.oot-pay-sheet .ps-basis{font-size:13.5px;color:var(--sh-muted);margin:4px 0 8px;line-height:1.4;}',
+    // A payout's "Split by shares…" line: index.html's #oot-pay-split rule painted it #c5cee0, 1.3:1 on the light sheet.
+    '#oot-pay-split.oot-pay-sheet .ps-basis{color:var(--sh-muted);} #oot-pay-split.oot-pay-sheet .ps-basis[data-basis="unestablished"]{color:var(--sh-warn);}',
     '.oot-pay-sheet .ps-costs{font-size:13.5px;color:var(--sh-muted);margin:0 0 8px;line-height:1.45;}',
     '.oot-pay-sheet .ps-actions{display:flex;flex-direction:column;gap:8px;margin-top:14px;}',
     '.oot-pay-sheet .ps-actions .onb-primary,.oot-pay-sheet .ps-actions .onb-secondary{margin-top:0;min-height:48px;font-size:15px;}',
@@ -242,6 +235,30 @@
     }
     drawForm();
   }
+  /**
+   * + New pay entry → Split gig pay: the form (#pf in index.html, its fields and adPay unchanged) moves into a Pay sheet
+   * while it is open and back to its hidden place on Pay when it closes (×, the backdrop, Back, or after Add).
+   */
+  var pfEl = null;
+  function openFormSheet() {
+    closeFormSheet();
+    var pf = document.getElementById('pf') || pfEl; if (!pf) return null;
+    pfEl = pf;
+    var ov = sheet('oot-pay-new', 'Split gig pay', '', { onClose: restoreForm });
+    ov.querySelector('.oot-sheet-card').appendChild(pf);
+    return ov;
+  }
+  function restoreForm() {
+    var pf = pfEl; if (!pf) return;
+    pf.style.display = 'none';
+    var body = document.getElementById('pay-body'), before = document.getElementById('pay-actions');
+    if (body && pf.parentNode !== body) body.insertBefore(pf, before && before.parentNode === body ? before : null);
+  }
+  function closeFormSheet() {
+    var ov = document.getElementById('oot-pay-new');
+    if (ov) ov.remove();
+    restoreForm();
+  }
   function gigPicked() {
     if (!form) return;
     var date = gigDate();
@@ -253,7 +270,7 @@
     [['pv', 'Venue'], ['pg', 'Gross pay ($)'], ['pe', 'Expenses taken off the top ($)']].forEach(function (x) {
       var el = document.getElementById(x[0]);
       if (!el || document.querySelector('label[for="' + x[0] + '"]')) return;
-      var lb = document.createElement('label'); lb.className = 'pay-field-label'; lb.setAttribute('for', x[0]); lb.textContent = x[1];
+      var lb = document.createElement('label'); lb.className = 'onb-label pay-field-label'; lb.setAttribute('for', x[0]); lb.textContent = x[1];
       el.parentNode.insertBefore(lb, el);
       if (x[0] === 'pg') el.placeholder = 'e.g. 600';
       if (x[0] === 'pe') el.placeholder = 'e.g. bar tab, parking (0 if none)';
@@ -459,13 +476,16 @@
       venue: (amount < 0 ? 'Payment from ' : 'Payment to ') + (toName || 'bandmate'), gross: 0, exp: 0, createdBy: me(), createdByName: (typeof myName !== 'undefined' && myName) || '', createdAt: Date.now() };
   }
 
-  // ── Sheets ────────────────────────────────────────────────────────────────────────────────────────────────────────
+  // ── Sheets ────
+  // PAY-CONSISTENCY (Dec 11): every Pay sheet (Split gig pay, Request reimbursement, a payout, a person, Mark paid,
+  // Who’s owed, the report…) is the app's standard sheet, .oot-action-backdrop > .oot-action-sheet, as the ⋮ menus are:
+  // gold title top left, round × top right, the title row pinned while the body scrolls; × and the backdrop close it.────────────────────────────────────────────────────────────────────────────────────────────────────
   function sheet(id, title, body, opts) {
     injectCss();
     var ov = document.getElementById(id); if (ov) ov.remove();
-    ov = document.createElement('div'); ov.id = id; ov.className = 'oot-sheet-ov oot-pay-sheet'; ov.style.display = 'flex';
+    ov = document.createElement('div'); ov.id = id; ov.className = 'oot-sheet-ov oot-pay-sheet oot-action-backdrop'; ov.style.display = 'flex';
     if (opts && opts.z) ov.style.zIndex = String(opts.z);
-    ov.innerHTML = '<div class="onb-card oot-sheet-card" role="dialog" aria-modal="true" aria-label="' + esc(title) + '"><div style="display:flex;align-items:center;gap:8px"><div class="onb-brand" style="flex:1;margin:0">' + esc(title) + '</div>' +
+    ov.innerHTML = '<div class="onb-card oot-sheet-card oot-action-sheet" role="dialog" aria-modal="true" aria-label="' + esc(title) + '"><div style="display:flex;align-items:center;gap:8px"><div class="onb-brand" style="flex:1;margin:0">' + esc(title) + '</div>' +
       (typeof _ootCloseBtn === 'function' ? _ootCloseBtn('ps-close') : '<button type="button" class="oot-x ps-close" aria-label="Close">×</button>') + '</div>' + body + '</div>';   // the one close (js/oot-close.js)
     document.body.appendChild(ov);
     var close = function () { ov.remove(); if (opts && opts.onClose) opts.onClose(); };
@@ -981,11 +1001,13 @@
     var ov = sheet('oot-pay-myreq', 'My reimbursement requests', body);
     ov.querySelectorAll('.mr-row').forEach(function (row) { row.onclick = function () { ov.remove(); requestSheet(row.getAttribute('data-request')); }; });
   }
+  /** Pay's one heading pattern: a gold section title above its card, as "Pay log" is (PAY-CONSISTENCY). */
+  function secHead(t) { return '<div class="sh pay-sec-head"><span>' + esc(t) + '</span></div>'; }
   function requestsHtml() {
     var h = '', all = entries(), led = L().ledger(all, roster());
     var waiting = waitingRequests();
     if (admin() && waiting.length) {
-      h += '<div class="pb-card pb-requests"><div class="pb-title">Paid-back requests (' + waiting.length + ')</div>' + waiting.map(function (r) {
+      h += secHead('Paid-back requests (' + waiting.length + ')') + '<div class="pb-card pb-requests">' + waiting.map(function (r) {
         return '<button type="button" class="pb-row" data-request="' + esc(r.id) + '" data-sign="pos"><span class="pb-who">' + esc(whoIs(r)) + ' · ' + esc(r.label) + (r.photo ? ' <span class="pb-sub">receipt</span>' : '') + '</span><span class="pb-amt">' + fmt(r.cents) + '</span><span class="pb-chev" aria-hidden="true">›</span></button>';
       }).join('') + '</div>';
     }
@@ -994,7 +1016,7 @@
     var seen = seenMap();
     var mine = myRequests().filter(function (r) { var st = L().requestState(r, led, all); return st.state === 'waiting' || seen[r.id] !== st.state; });
     if (mine.length) {
-      h += '<div class="pb-card pb-mine"><div class="pb-title">My requests</div>' + mine.slice(0, 6).map(function (r) {
+      h += secHead('My requests') + '<div class="pb-card pb-mine">' + mine.slice(0, 6).map(function (r) {
         var st = L().requestState(r, led, all), isNew = st.state !== 'waiting' && seen[r.id] !== st.state;
         return '<button type="button" class="pb-row" data-request="' + esc(r.id) + '" data-state="' + st.state + '" data-sign="' + (st.state === 'paid' ? 'zero' : st.state === 'declined' ? 'neg' : 'pos') + '"><span class="pb-who">' + esc(r.label) + ' · ' + fmt(r.cents) + '<br><span class="pb-sub">' + (isNew ? '<b>New · </b>' : '') + esc(st.text) + '</span></span><span class="pb-chev" aria-hidden="true">›</span></button>';
       }).join('') + '</div>';
@@ -1002,37 +1024,24 @@
     return h;
   }
   /**
-   * Pay → Who’s owed (owners and admins): the standard bottom sheet, as Pay ⋮ (.oot-action-backdrop > .oot-action-sheet):
-   * gold title left, round × right, the total, one row per person with their amount and ›. A person opens their sheet;
-   * closing it comes back here (fresh, so a settle-up shows). × , a tap on the backdrop or the phone's Back closes it.
+   * Pay → Who’s owed (owners and admins): a Pay sheet with the total and one row per person, amount and ›. A person
+   * opens their sheet; closing it comes back here, redrawn (someone just settled drops off).
    */
-  function closeOwed() { var w = document.getElementById('oot-pay-owed'); if (w) w.remove(); }
   function owedSheet() {
-    closeOwed();
     var led = L().ledger(entries(), roster()), mine = me();
     var owed = led.people.filter(function (p) { return p.balance !== 0; });
-    if (!owed.length) return;
+    if (!owed.length) return null;
     var sum = owed.reduce(function (t, p) { return t + (p.balance > 0 ? p.balance : 0); }, 0);
-    var wrap = document.createElement('div'); wrap.id = 'oot-pay-owed'; wrap.className = 'oot-action-backdrop';
-    wrap.onclick = function (e) { if (e.target === wrap) closeOwed(); };
-    var sh = document.createElement('div'); sh.id = 'oot-pay-owed-sheet'; sh.className = 'oot-action-sheet po-sheet';
-    sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true'); sh.setAttribute('aria-label', 'Who’s owed');
-    sh.onclick = function (e) { e.stopPropagation(); };
-    sh.innerHTML = '<button type="button" class="songs-sheet-x" aria-label="Close who’s owed">×</button>' +
-      '<div class="songs-sheet-head"><div style="flex:1;min-width:0;"><div class="songs-sheet-title">Who’s owed</div>' +
-      '<div class="songs-sheet-sub">' + owed.length + (owed.length === 1 ? ' person' : ' people') + ' · tap one to settle up</div></div></div>' +
-      '<div class="po-total"><span>Band owes</span><b data-owed-total>' + fmt(sum) + '</b></div>' +
-      owed.map(function (p) {
-        return '<button type="button" class="songs-sheet-btn po-row" data-person="' + esc(p.id) + '" data-sign="' + (p.balance > 0 ? 'pos' : 'neg') + '"><span class="songs-sheet-btn-label po-who">' + esc(p.name) + (p.id === mine ? ' (you)' : '') + (p.sub ? ' <span class="songs-sheet-btn-sub po-sub">sub</span>' : '') + '</span>' +
+    var body = '<div class="po-total"><span>' + owed.length + (owed.length === 1 ? ' person' : ' people') + ' · band owes</span><b data-owed-total>' + fmt(sum) + '</b></div>' +
+      '<div class="po-list">' + owed.map(function (p) {
+        return '<button type="button" class="po-row" data-person="' + esc(p.id) + '" data-sign="' + (p.balance > 0 ? 'pos' : 'neg') + '"><span class="po-who">' + esc(p.name) + (p.id === mine ? ' (you)' : '') + (p.sub ? ' <span class="po-sub">sub</span>' : '') + '</span>' +
           '<span class="po-amt">' + (p.balance > 0 ? fmt(p.balance) : 'owes ' + fmt(-p.balance)) + '</span><span class="po-chev" aria-hidden="true">›</span></button>';
-      }).join('');
-    sh.querySelector('.songs-sheet-x').onclick = function (e) { e.stopPropagation(); closeOwed(); };
-    sh.querySelectorAll('.po-row').forEach(function (b) {
-      b.onclick = function (e) { e.stopPropagation(); closeOwed(); personSheet(b.getAttribute('data-person'), owedSheet); };
+      }).join('') + '</div>';
+    var ov = sheet('oot-pay-owed', 'Who’s owed', body);
+    ov.querySelectorAll('.po-row').forEach(function (b) {
+      b.onclick = function () { ov.remove(); personSheet(b.getAttribute('data-person'), owedSheet); };
     });
-    wrap.appendChild(sh);
-    document.body.appendChild(wrap);
-    return wrap;
+    return ov;
   }
   // ── The Pay tab: status on each payout, balances, the report button ───────────────────────────────────────────────
   function afterRender(po, rost) {
@@ -1065,10 +1074,10 @@
       var owedSum = owed.reduce(function (t, p) { return t + (p.balance > 0 ? p.balance : 0); }, 0);
       // Dec 11 (the bandleader: it opened "differently" from every other menu): one closed line with how many and how much; a
       // tap opens Who’s owed as the standard bottom sheet (owedSheet), not a list dropped open on the page.
-      if (tracked && owed.length) h = '<div class="pb-card pb-owed"><button type="button" class="pb-toggle" aria-haspopup="dialog"><span class="pb-title">Who’s owed · ' + owed.length + (owed.length === 1 ? ' person' : ' people') + '</span><span class="pb-sum">' + fmt(owedSum) + '</span><span class="pb-chev" aria-hidden="true">›</span></button></div>';
+      if (tracked && owed.length) h = secHead('Who’s owed') + '<div class="pb-card pb-owed"><button type="button" class="pb-row pb-toggle" aria-haspopup="dialog" data-sign="pos"><span class="pb-who">' + owed.length + (owed.length === 1 ? ' person' : ' people') + '</span><span class="pb-amt pb-sum">' + fmt(owedSum) + '</span><span class="pb-chev" aria-hidden="true">›</span></button></div>';
     } else if (led.byId[mine] && led.byId[mine].balance !== 0) {
       var p = led.byId[mine];
-      h = '<div class="pb-card"><button type="button" class="pb-row" data-person="' + esc(mine) + '" data-sign="' + (p.balance > 0 ? 'pos' : p.balance < 0 ? 'neg' : 'zero') + '"><span class="pb-who">' + esc(L().balanceText(p, true).replace(/ \$[\d,.]+$/, '')) + '</span><span class="pb-amt">' + (p.balance ? fmt(Math.abs(p.balance)) : '✓') + '</span><span class="pb-chev" aria-hidden="true">›</span></button></div>';
+      h = secHead('Your balance') + '<div class="pb-card"><button type="button" class="pb-row" data-person="' + esc(mine) + '" data-sign="' + (p.balance > 0 ? 'pos' : p.balance < 0 ? 'neg' : 'zero') + '"><span class="pb-who">' + esc(L().balanceText(p, true).replace(/ \$[\d,.]+$/, '')) + '</span><span class="pb-amt">' + (p.balance ? fmt(Math.abs(p.balance)) : '✓') + '</span><span class="pb-chev" aria-hidden="true">›</span></button></div>';
     }
     host.innerHTML = requestsHtml() + h;
     var tg = host.querySelector('.pb-toggle');
@@ -1121,5 +1130,5 @@
   }
 
   window.OOT_PAY_UI = { formOpened: formOpened, gigPicked: gigPicked, decorate: decorate, save: save, breakdown: breakdown, afterRender: afterRender, personSheet: personSheet, reportSheet: reportSheet, adjustSheet: adjustSheet, markPaid: markPaid,
-    askSheet: askSheet, requestSheet: requestSheet, handlesSheet: handlesSheet, attention: attention, attentionHtml: attentionHtml, wireAttention: wireAttention, openRequest: openRequest, onPay: onPay, menuItems: menuItems, toggleNew: toggleNew, owedSheet: owedSheet };
+    askSheet: askSheet, requestSheet: requestSheet, handlesSheet: handlesSheet, attention: attention, attentionHtml: attentionHtml, wireAttention: wireAttention, openRequest: openRequest, onPay: onPay, menuItems: menuItems, toggleNew: toggleNew, owedSheet: owedSheet, openFormSheet: openFormSheet, closeFormSheet: closeFormSheet };
 })();

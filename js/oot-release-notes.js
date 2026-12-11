@@ -19,7 +19,7 @@
   var RELEASES = [
     { date: 'unreleased', notes: [
       'New colours: gold section titles, and each section sits on its own brighter card.',
-      'Pay: Who\'s owed now opens as a sheet like every other menu, with the total and each bandmate you can tap to settle up.',
+      'Pay is tidier: Split gig pay and Who\'s owed open as sheets like every other menu, and each section has its heading above its card.',
       'Menus and forms on every tab now look the same: a gold title with ✕ at the top, gold labels, and the calendar key opens as a sheet.'
     ] },
     { date: '2026-12-11', notes: [
@@ -123,7 +123,14 @@
   /** The same list with the unreleased entry dated (used by the builds). */
   function stamp(list, isoDate) {
     if (!DATE.test(isoDate)) throw new Error('stamp needs YYYY-MM-DD');
-    return list.map(function (r) { return r.date === 'unreleased' ? { date: isoDate, notes: r.notes.slice() } : r; });
+    // A second update on the same day is dated YYYY-MM-DD-2 (then -3…), so it stays newest and separate.
+    var n = 1;
+    list.forEach(function (r) {
+      if (!r || typeof r.date !== 'string' || r.date.slice(0, 10) !== isoDate.slice(0, 10)) return;
+      n = Math.max(n, r.date.length > 10 ? Number(r.date.slice(11)) : 1);
+    });
+    var dated = list.some(function (r) { return r && typeof r.date === 'string' && r.date.slice(0, 10) === isoDate.slice(0, 10); }) ? isoDate.slice(0, 10) + '-' + (n + 1) : isoDate;
+    return list.map(function (r) { return r.date === 'unreleased' ? { date: dated, notes: r.notes.slice() } : r; });
   }
 
   /** Releases newer than the last one this person saw (all of them on a first visit). */

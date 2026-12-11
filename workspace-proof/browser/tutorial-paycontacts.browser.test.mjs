@@ -191,7 +191,10 @@ test('TUT-P Gig pay and band contacts: Pat logs last week\'s gig pay against the
   await p.click('#pf button.sb');
   await waitForToast(p, (t) => t.text === 'Add the gross pay');
   await p.fill('#pv', '');
-  await p.click('#pf button[aria-label="Close gig pay form"]');
+  // Validation keeps the sheet open; its × closes it (PAY-CONSISTENCY: Split gig pay is a Pay sheet).
+  assert.equal(await p.locator('.oot-action-backdrop#oot-pay-new > .oot-action-sheet #pf').count(), 1);
+  await p.click('#oot-pay-new .ps-close');
+  await p.waitForSelector('#oot-pay-new', { state: 'detached' });
   await p.locator('#pl .pay-log-row').first().click();
 
   // What it left behind: one payout, logged against the gig with the gig's date; one contact.

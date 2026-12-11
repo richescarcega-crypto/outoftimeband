@@ -53,7 +53,7 @@
   var LABELS = [
     '.onb-label', '.onb-label > span', '.r366-gig-label', '.r366-gig-kicker', '.sd-fact > span', '#oot-show .sv-grid span', '#oot-show .sv-sec > span',
     '.gc-kicker', '.sp-dest-label', '#si-edit-label', '#eex > div:first-child', '#evm .mo > div:not([class]):not([id])', '.si-flabel',
-    '.gd-q-txt small', '#sc-pay #pf .pay-field-label', '#pay-balances .pb-title', '.oot-pay-sheet th', '.hlp-section-title',
+    '.gd-q-txt small', '#pf .pay-field-label', '#pay-balances .pb-title', '.oot-pay-sheet th', '.hlp-section-title',
     '.onb-brand', '.songs-sheet-title', '.ov .mot', '.fr .fr-side small', '.fr .fr-yours small', '#sc-pay .fcl', '#sc-pay .sh span'
   ];
   var caseCss = [

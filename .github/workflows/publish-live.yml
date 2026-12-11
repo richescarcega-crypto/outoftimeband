@@ -1,0 +1,166 @@
+name: Publish the band app
+
+# Publishes the tested app to the band's address (GitHub Pages, branch main) without the bandleader's PC
+# (Rich, Dec 10: "if you think it's safe and the right way to do it, i approve").
+#
+# Started by a push to the development branch that changes production/publish-request.json:
+#   { "sha": "<a fully green commit on the branch>", "action": "publish" | "dry-run" | "rollback" }
+# The publish itself is production/publish-live.mjs, the same guarded script as on the PC: all 10 checks green,
+# leak check, one commit to main, one-step rollback.
+#
+# Database rules: if they changed since the live version, the "rules" job waits for Rich's approval on GitHub
+# (environment live-rules, required reviewer) and deploys them first, with a keyless Google sign-in limited to rules.
+# The app is published only after that succeeds. Without approval nothing is published.
+#
+# Private build inputs live in the live-app environment's secrets (never in the repo or the page source history):
+#   OOT_YOUTUBE_KEY and OOT_LYRICS_URL (required); OOT_BPM_KEY and OOT_BAND_IDS (comma-separated) if ever set up.
+
+on:
+  push:
+    branches: [claude/peaceful-maxwell-hw7kjr]
+    paths: [production/publish-request.json]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-live
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: Read the request and check the rules
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      sha: ${{ steps.req.outputs.sha }}
+      action: ${{ steps.req.outputs.action }}
+      rules_changed: ${{ steps.rules.outputs.rules_changed }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Read production/publish-request.json
+        id: req
+        run: |
+          node <<'NODE' >> "$GITHUB_OUTPUT"
+          const r = JSON.parse(require('node:fs').readFileSync('production/publish-request.json', 'utf8'));
+          if (!/^[0-9a-f]{40}$/.test(r.sha || '')) throw new Error('sha must be a full 40-character commit');
+          if (!['publish', 'dry-run', 'rollback', 'rules-test'].includes(r.action)) throw new Error('action must be publish, dry-run, rollback or rules-test');
+          console.log('sha=' + r.sha);
+          console.log('action=' + r.action);
+          NODE
+          cat "$GITHUB_OUTPUT"
+      - name: Did the database rules change since the live version?
+        id: rules
+        if: steps.req.outputs.action != 'rollback'
+        run: node production/publish-live.mjs --rules-check ${{ steps.req.outputs.sha }} | tee /dev/stderr | grep '^rules_changed=' >> "$GITHUB_OUTPUT"
+
+  rules:
+    name: Deploy the database rules (waits for Rich's approval)
+    needs: plan
+    # rules-test: the approval and the Google sign-in, then a read-only look at the index settings; nothing deployed.
+    if: (needs.plan.outputs.rules_changed == 'true' && needs.plan.outputs.action == 'publish') || needs.plan.outputs.action == 'rules-test'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment:
+      name: live-rules
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: workspace-proof/package-lock.json
+      - name: Install the pinned Firebase CLI
+        working-directory: workspace-proof
+        run: npm ci
+      - name: Sign in to the live project without a stored key
+        uses: google-github-actions/auth@v3
+        with:
+          project_id: outoftimeband-27c19
+          workload_identity_provider: ${{ vars.LIVE_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.LIVE_RULES_SERVICE_ACCOUNT }}
+      - name: Read-only check of the sign-in (rules-test)
+        if: needs.plan.outputs.action == 'rules-test'
+        run: workspace-proof/node_modules/.bin/firebase firestore:indexes --project outoftimeband-27c19 --non-interactive > /dev/null && echo "Signed in to the live project; nothing was deployed."
+      - name: Deploy the closed rules (production/firebase.closed.json only)
+        if: needs.plan.outputs.action == 'publish'
+        run: >-
+          workspace-proof/node_modules/.bin/firebase deploy
+          --only firestore:rules
+          --config production/firebase.closed.json
+          --project outoftimeband-27c19
+          --non-interactive
+
+  publish:
+    name: Publish the app to the band's address
+    needs: [plan, rules]
+    if: >-
+      ${{ always() && needs.plan.result == 'success' && needs.plan.outputs.action != 'rules-test' &&
+          (needs.rules.result == 'success' || needs.rules.result == 'skipped') &&
+          (needs.plan.outputs.rules_changed != 'true' || needs.plan.outputs.action != 'publish' || needs.rules.result == 'success') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment:
+      name: live-app
+      url: https://richescarcega-crypto.github.io/outoftimeband/
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Write the private build inputs from the environment's secrets
+        if: needs.plan.outputs.action != 'rollback'
+        env:
+          YT: ${{ secrets.OOT_YOUTUBE_KEY }}
+          BPM: ${{ secrets.OOT_BPM_KEY }}
+          LYRICS: ${{ secrets.OOT_LYRICS_URL }}
+          BANDS: ${{ secrets.OOT_BAND_IDS }}
+          ACTION: ${{ needs.plan.outputs.action }}
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const v = (k) => String(process.env[k] || '').trim();
+          // Song search and the lyrics helper are live today (the PC has youtube.json and lyrics.json): a real publish
+          // without them would drop those, so refuse. Tempos (bpm.json) and the band ID (oot-band.json) were never set on
+          // the PC, so they stay optional.
+          const missing = ['YT', 'LYRICS'].filter((k) => !v(k));
+          if (missing.length && process.env.ACTION === 'publish') throw new Error('live-app secrets missing: ' + missing.join(', '));
+          if (missing.length) console.log('dry run without: ' + missing.join(', '));
+          if (v('YT')) fs.writeFileSync('production/youtube.json', JSON.stringify({ searchKey: v('YT') }));
+          if (v('BPM')) fs.writeFileSync('production/bpm.json', JSON.stringify({ apiKey: v('BPM') }));
+          if (v('LYRICS')) fs.writeFileSync('production/lyrics.json', JSON.stringify({ helperUrl: v('LYRICS') }));
+          if (v('BANDS')) fs.writeFileSync('production/oot-band.json', JSON.stringify({ r968BandIds: v('BANDS').split(',').map((s) => s.trim()).filter(Boolean) }));
+          NODE
+      - name: Publish (production/publish-live.mjs)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          SHA: ${{ needs.plan.outputs.sha }}
+          ACTION: ${{ needs.plan.outputs.action }}
+          RULES_DEPLOYED: ${{ needs.rules.result }}
+        run: |
+          git config --global user.name "OOT publish"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          # The script clones main into a temp folder; let that clone push with this job's token.
+          git config --global url."https://x-access-token:${GITHUB_TOKEN}@github.com/".insteadOf "https://github.com/"
+          # The script (from the branch tip) builds $SHA itself: it checks it out, builds, and comes back.
+          case "$ACTION" in
+            rollback) node production/publish-live.mjs --rollback ;;
+            dry-run)  node production/publish-live.mjs "$SHA" --dry-run --rules-are-live ;;
+            publish)  if [ "$RULES_DEPLOYED" = success ]; then node production/publish-live.mjs "$SHA" --rules-are-live; else node production/publish-live.mjs "$SHA"; fi ;;
+          esac
+      - name: Remove the private inputs from the runner
+        if: always()
+        run: rm -f production/youtube.json production/bpm.json production/lyrics.json production/oot-band.json

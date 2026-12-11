@@ -25,8 +25,9 @@
 //   - the Venmo link opens a page the test harness blocks (no network): the test reads the address it asked for;
 //   - screenshots only (OOT_PAY_SHOTS=dir): light mode is switched with page.evaluate for the second picture;
 //     PAYS3's 412-wide pictures (OOT_PAY_NOTICE_SHOTS=dir) hide passing toasts with an added style tag.
-//     PAY-OWED-SHEET's Galaxy-size pictures (OOT_PAY_OWED_SHOTS=dir) resize the phone to 412 × 915 and back;
-//   - the Who's owed title's colour is read (not changed) with locator.evaluate(getComputedStyle);
+//     PAY-CONSISTENCY's Galaxy-size pictures (OOT_PAY_GALAXY_SHOTS=dir) resize the phone to 412 × 915 and back;
+//   - colours, positions and what lies under a point are read (not changed) in the page: locator.evaluate and
+//     page.evaluate with getComputedStyle / elementFromPoint (the sheets' gold titles and labels, the pinned title row);
 // No page.evaluate drives the app, no seeding, no injected sign-in: every write is a tap or typing.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -46,7 +47,7 @@ const J = journeys(() => server);
 const BAND = 'Lantern Alley Band';
 const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 const SHOTS = process.env.OOT_PAY_SHOTS || '';
-const OWED_SHOTS = process.env.OOT_PAY_OWED_SHOTS || '';   // PAY-OWED-SHEET pictures, Galaxy-size (412 × 915)
+const GALAXY_SHOTS = process.env.OOT_PAY_GALAXY_SHOTS || '';   // PAY-CONSISTENCY pictures, Galaxy-size (412 × 915)
 const flat = (s) => String(s).replace(/\s+/g, ' ').trim();
 const key = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const S = {};   // what PAYS1 leaves for PAYS2
@@ -77,10 +78,10 @@ async function shot(page, name, dir = SHOTS) {
 }
 /** Screenshots only: the same two pictures at a Galaxy's size (412 × 915), then back to the test's phone. */
 async function galaxyShot(page, name) {
-  if (!OWED_SHOTS) return;
+  if (!GALAXY_SHOTS) return;
   await page.setViewportSize({ width: 412, height: 915 });
   await page.waitForTimeout(200);
-  await shot(page, name, OWED_SHOTS);
+  await shot(page, 'after-' + name, GALAXY_SHOTS);
   await page.setViewportSize(PHONE.viewport);
 }
 /** Pay ⋮ → one of its jobs (Pay report, How to pay me, Record reimbursement), as a musician taps it. */
@@ -165,32 +166,38 @@ test('PAYS1 Pat logs a gig with 1.5 shares for the PA, a flat-fee sub and Sam\'s
   assert.deepEqual(await p.$$eval('#pf label.pay-field-label', (l) => l.map((x) => x.textContent)), ['Venue', 'Gross pay ($)', 'Expenses taken off the top ($)']);
   await p.fill('#pg', '800');
   await p.fill('#pe', '60');
-  // Dec 10 (Rich's Galaxy): the form's × and ✦ sat over the Venue field. They belong inside the form's title row.
-  const headBox = await p.locator('#pf > div:first-child').boundingBox(), xBox = await p.locator('#pf > div:first-child > button').boundingBox();
-  assert.ok(xBox.y >= headBox.y - 1 && xBox.y + xBox.height <= headBox.y + headBox.height + 1, 'the × is in the title row: ' + JSON.stringify([headBox, xBox]));
-  // Dec 10 (Rich, again): scrolled down the form, its title row and × must stay on screen so it can be closed.
-  // (Wheel over the form, as a thumb would; positions and what lies under the × are read in the page.)
-  await p.hover('#pf label.pay-field-label >> nth=2'); for (let i = 0; i < 8; i++) { await p.mouse.wheel(0, 400); await p.waitForTimeout(60); }
-  await p.waitForTimeout(400);
-  const stuck = await p.evaluate(() => {
-    const body = document.getElementById('pay-body'), head = document.querySelector('#pf > div:first-child'), x = head.querySelector('button');
-    const fs = document.querySelector('#pay-body > .fs').getBoundingClientRect();
-    const b = body.getBoundingClientRect(), h = head.getBoundingClientRect(), r = x.getBoundingClientRect();
-    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-    const tot = document.getElementById('bt').getBoundingClientRect(), tHit = document.elementFromPoint(tot.left + tot.width / 2, tot.top + tot.height / 2);
-    return { scrolled: body.scrollTop, bodyTop: b.top, fsTop: fs.top, fsBottom: fs.bottom, headTop: h.top, xOnTop: !!hit && (hit === x || x.contains(hit)), totalsOnTop: !!tHit && !!tHit.closest('.fs') };
-  });
-  assert.ok(stuck.scrolled > 100, 'the form scrolled: ' + JSON.stringify(stuck));
-  // Dec 10 (Rich): Band total and Your cut stay pinned at the top too, and the form's title row sits right under them.
-  assert.ok(Math.abs(stuck.fsTop - stuck.bodyTop) <= 2 && stuck.totalsOnTop, 'Band total and Your cut stay at the top: ' + JSON.stringify(stuck));
-  assert.ok(stuck.headTop >= stuck.fsBottom - 2 && stuck.headTop - stuck.fsBottom <= 16 && stuck.xOnTop, 'title row and × stay just under the totals: ' + JSON.stringify(stuck));
-  await shot(p, 'pay-form-scrolled');
+  // PAY-CONSISTENCY (Dec 11): Split gig pay is the standard sheet (.oot-action-backdrop > .oot-action-sheet), like
+  // Request reimbursement and a payout's details: gold title top left, round × top right, no ✦ and no spaced-out heading.
+  const form = p.locator('.oot-action-backdrop#oot-pay-new > .oot-action-sheet');
+  assert.equal(await form.locator('#pf').count(), 1, 'the form is inside the sheet');
+  assert.equal(flat(await form.locator('.onb-brand').innerText()), 'Split gig pay');
+  assert.doesNotMatch(await form.innerText(), /✦/);
+  const fBox = await form.boundingBox(), fTitle = await form.locator('.onb-brand').boundingBox(), fx = await form.locator('.ps-close').boundingBox();
+  assert.ok(fTitle.x - fBox.x < 40 && fTitle.y - fBox.y < 40, 'title top left: ' + JSON.stringify([fBox, fTitle]));
+  assert.ok(fBox.x + fBox.width - (fx.x + fx.width) < 30 && fx.y - fBox.y < 30 && Math.abs(fx.width - fx.height) < 2, 'round × top right: ' + JSON.stringify([fBox, fx]));
+  // Gold field labels in sentence case, the colour of the sheet's title (read only).
+  const ink = (loc) => loc.evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el).textTransform]);
+  assert.deepEqual(await ink(form.locator('.onb-brand')), ['rgb(245, 197, 24)', 'none']);
+  for (const l of ['label[for="pgig"]', 'label[for="pg"]']) assert.deepEqual(await ink(form.locator(l)), ['rgb(245, 197, 24)', 'none'], l);
+  await p.locator('#pe').blur();
+  await galaxyShot(p, 'split-gig-pay');
   // The one-tap default: an equal split, said in one line.
   assert.equal(flat(await p.innerText('#pay-split [data-split-line]')), 'Split equally · 3 players');
   assert.equal(flat(await p.innerText('#pay-split [data-split-sub]')), '$246.66 each (leftover cents to the first listed)');
   await scrollTo(p, '#pay-split .psx-change');
   await shot(p, 'pay-log-default');
   await p.click('#pay-split .psx-change');
+  // The body scrolls inside the sheet; the title row and its × stay at the top (Change opens who played, so the form is longer than the phone; wheel over it, as a thumb would).
+  await p.hover('#pf label.pay-field-label >> nth=2'); for (let i = 0; i < 8; i++) { await p.mouse.wheel(0, 400); await p.waitForTimeout(60); }
+  await p.waitForTimeout(400);
+  const stuck = await p.evaluate(() => {
+    const card = document.querySelector('#oot-pay-new .oot-action-sheet'), x = card.querySelector('.ps-close'), c = card.getBoundingClientRect(), r = x.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return { scrolled: card.scrollTop, cardTop: c.top, xTop: r.top, xOnTop: !!hit && (hit === x || x.contains(hit)) };
+  });
+  assert.ok(stuck.scrolled > 100, 'the form scrolled inside the sheet: ' + JSON.stringify(stuck));
+  assert.ok(stuck.xTop - stuck.cardTop < 40 && stuck.xOnTop, 'the title row and × stay at the top: ' + JSON.stringify(stuck));
+  await shot(p, 'pay-form-scrolled');
   const samRow = p.locator('#pay-split .psx-p', { hasText: 'Sam Okafor' });
   // + and − step a quarter share, the same as typing (PAY-FIX: they used to step a half and snap 1.25 to 1).
   await samRow.locator('.psx-plus').click();
@@ -226,6 +233,8 @@ test('PAYS1 Pat logs a gig with 1.5 shares for the PA, a flat-fee sub and Sam\'s
   await shot(p, 'pay-log-sum');
   await p.click('#pf button.sb');
   await waitForToast(p, (t) => /Pier Street Hall logged/.test(t.text));
+  await p.waitForSelector('#oot-pay-new', { state: 'detached' });   // Add closes the sheet
+  assert.equal(await p.locator('#pf').isVisible(), false);
   await row(p, 'Pier Street Hall').waitFor();
   assert.equal(flat(await p.innerText('#bt')), '$700.00', 'band total as r968 counts it: $800 gross − $100 expenses (the $60 off the top and Sam’s $40 gas); Dee’s $150 is pay to a player');
   // Saved as logged: who played and each person's amount, frozen on the payout.
@@ -269,7 +278,7 @@ test('PAYS1 Pat logs a gig with 1.5 shares for the PA, a flat-fee sub and Sam\'s
   await row(sp, 'Pier Street Hall').waitFor();
   assert.match(flat(await row(sp, 'Pier Street Hall').innerText()), /Owed \$75\.71 \$700\.00 You: \$235\.71$/);
   assert.equal(flat(await sp.innerText('#mc2')), '$235.71');
-  assert.equal(flat(await sp.innerText('#pay-balances')), 'Band owes you $75.71 ›');
+  assert.match(flat(await sp.innerText('#pay-balances')), /^Your balance Band owes you \$75\.71 ›$/i);   // heading above its card
   await shot(sp, 'pay-tab-member');
   await row(sp, 'Pier Street Hall').click();
   await sp.waitForSelector('#oot-pay-split .ps-row');
@@ -287,12 +296,28 @@ test('PAYS1 Pat logs a gig with 1.5 shares for the PA, a flat-fee sub and Sam\'s
 
   // ── Pat settles up with Sam by Venmo, and marks his own share (kept from the cash). ──
   await openPay(p);
-  // Dec 10 (the bandleader: "it dominates that screen"): Who's owed is one closed line with how many and how much.
-  assert.match(flat(await p.innerText('#pay-balances')), /^Who’s owed · 3 people \$390\.00 ›$/i);   // the title is drawn in capitals (CSS)
-  // Dec 11 (the bandleader: it "opens up differently"): a tap no longer drops a list open on the page (PAY-OWED-SHEET).
+  // Dec 10 (the bandleader: "it dominates that screen"): Who's owed is one row, how many and how much. Dec 11
+  // (PAY-CONSISTENCY): its heading sits above its card, as "Pay log" does, and a tap opens a sheet, never a list on the page.
+  assert.match(flat(await p.innerText('#pay-balances')), /^Who’s owed 3 people \$390\.00 ›$/i);   // the heading is drawn in capitals (CSS)
   assert.equal(await p.locator('#pay-balances .pb-row[data-person]').count(), 0, 'no list on the page');
+  const heads = await p.$$eval('#sc-pay .sh.pay-sec-head', (h) => h.map((x) => x.textContent.trim()));
+  assert.deepEqual(heads, ['Who’s owed', 'Pay log']);
+  // One heading style and even spacing: the gold button, Who's owed and Pay log sit about 24 px apart.
+  const gap = await p.evaluate(() => {
+    const b = (s) => document.querySelector(s).getBoundingClientRect();
+    const btn = b('#sc-pay #pay-actions button.ab'), [h1, h2] = [...document.querySelectorAll('#sc-pay .sh.pay-sec-head')].map((x) => x.getBoundingClientRect()), card = b('#pay-balances .pb-owed');
+    return [Math.round(h1.top - btn.bottom), Math.round(h2.top - card.bottom)];
+  });
+  assert.ok(gap.every((g) => g >= 20 && g <= 28), 'about 24 px between sections: ' + JSON.stringify(gap));
+  const cardLook = (sel) => p.locator(sel).first().evaluate((el) => { const c = getComputedStyle(el); return [c.backgroundColor, c.borderRadius, c.borderTopColor]; });
+  assert.deepEqual(await cardLook('#pay-balances .pb-owed'), await cardLook('#pl .pay-log-row'), 'Who’s owed and a Pay log row are one card');
   await shot(p, 'pay-tab-leader');
-  await galaxyShot(p, 'after-pay-tab');
+  await galaxyShot(p, 'pay-collapsed');
+  await p.click('#sc-pay button.ab');
+  await p.waitForSelector('#pay-more .pay-new-split', { state: 'visible' });
+  await galaxyShot(p, 'new-pay-entry-open');
+  await p.click('#sc-pay button.ab');
+  await p.waitForSelector('#pay-more', { state: 'hidden' });
   // The page's order on the bandleader's phone: totals, gold + Log gig pay, Request reimbursement, Who's owed, payouts.
   const order = await p.$$eval('#sc-pay .fs, #sc-pay button.ab, #pay-more, #pay-balances, #pl', (els) => els.map((e) => e.id || e.className.split(' ')[0]));
   assert.deepEqual(order, ['fs', 'ab', 'pay-more', 'pay-balances', 'pl']);
@@ -300,6 +325,10 @@ test('PAYS1 Pat logs a gig with 1.5 shares for the PA, a flat-fee sub and Sam\'s
   assert.ok(ab.height >= 50 && ab.width > 300, 'one full-width + New pay entry: ' + JSON.stringify(ab));
   // An owner can record one for a bandmate from Request reimbursement (no approval), or from Pay ⋮.
   await p.click('#sc-pay button.ab'); await p.click('#pay-more .pm-ask-btn');   // + New pay entry → Request reimbursement
+  const ask = p.locator('.oot-action-backdrop#oot-pay-ask > .oot-action-sheet');
+  await ask.waitFor();
+  assert.deepEqual(await ask.locator('.onb-label').first().evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el).textTransform]), ['rgb(245, 197, 24)', 'none'], 'gold sentence-case labels');
+  await galaxyShot(p, 'request-reimbursement');
   await p.click('#oot-pay-ask .rq-for [data-for="mate"]');
   await p.waitForSelector('#oot-pay-adjust .aj-who');
   assert.match(flat(await p.innerText('#oot-pay-adjust')), /Record reimbursement[\s\S]*No approval needed\./);
@@ -310,19 +339,19 @@ test('PAYS1 Pat logs a gig with 1.5 shares for the PA, a flat-fee sub and Sam\'s
   await p.click('#pay-balances .pb-toggle');
   const owed = p.locator('.oot-action-backdrop#oot-pay-owed > .oot-action-sheet');
   await owed.waitFor();
-  assert.equal(flat(await owed.locator('.songs-sheet-title').innerText()), 'Who’s owed');
+  assert.equal(flat(await owed.locator('.onb-brand').innerText()), 'Who’s owed');
   assert.equal(flat(await owed.locator('[data-owed-total]').innerText()), '$390.00');
   assert.deepEqual((await owed.locator('.po-row').allInnerTexts()).map(flat), ['Pat Rivera (you) $157.15 ›', 'Sam Okafor $75.71 ›', 'Ana Cruz $157.14 ›']);
-  const [sBox, tBox, oxBox] = [await owed.boundingBox(), await owed.locator('.songs-sheet-title').boundingBox(), await owed.locator('.songs-sheet-x').boundingBox()];
+  const [sBox, tBox, oxBox] = [await owed.boundingBox(), await owed.locator('.onb-brand').boundingBox(), await owed.locator('.ps-close').boundingBox()];
   assert.ok(tBox.x - sBox.x < 40 && tBox.y - sBox.y < 40, 'title top left: ' + JSON.stringify([sBox, tBox]));
   assert.ok(sBox.x + sBox.width - (oxBox.x + oxBox.width) < 30 && oxBox.y - sBox.y < 30 && Math.abs(oxBox.width - oxBox.height) < 2, 'round × top right: ' + JSON.stringify([sBox, oxBox]));
   // Read only (no write): the title is the sheet title colour, the same as Pay ⋮'s.
-  const titleInk = () => owed.locator('.songs-sheet-title').evaluate((el) => getComputedStyle(el).color);
+  const titleInk = () => owed.locator('.onb-brand').evaluate((el) => getComputedStyle(el).color);
   assert.equal(await titleInk(), 'rgb(245, 197, 24)', 'gold title in dark');
   await shot(p, 'pay-owed-sheet');
-  await galaxyShot(p, 'after-owed-sheet');
+  await galaxyShot(p, 'whos-owed');
   // × closes it; so does a tap on the dimmed page around it.
-  await owed.locator('.songs-sheet-x').click();
+  await owed.locator('.ps-close').click();
   await p.waitForSelector('#oot-pay-owed', { state: 'detached' });
   await p.click('#pay-balances .pb-toggle');
   await owed.waitFor();
@@ -351,14 +380,16 @@ test('PAYS1 Pat logs a gig with 1.5 shares for the PA, a flat-fee sub and Sam\'s
   await owed.waitFor();
   assert.equal(flat(await owed.locator('[data-owed-total]').innerText()), '$314.29');
   assert.deepEqual((await owed.locator('.po-row').allInnerTexts()).map(flat), ['Pat Rivera (you) $157.15 ›', 'Ana Cruz $157.14 ›']);
-  await owed.locator('.songs-sheet-x').click();
+  await owed.locator('.ps-close').click();
   await p.waitForSelector('#oot-pay-owed', { state: 'detached' });
   await row(p, 'Pier Street Hall').click();
+  await p.locator('.oot-action-backdrop#oot-pay-split > .oot-action-sheet').waitFor();
+  await galaxyShot(p, 'payout-details');
   await splitLine(p, 'Pat Rivera').locator('.ps-mark').click();
   await p.click('#oot-pay-mark .pm-go');
   await waitForToast(p, (t) => /Paid: Pat Rivera \$157\.15 · Cash/.test(t.text));
   await p.click('#oot-pay-split .ps-close');
-  assert.match(flat(await p.innerText('#pay-balances')), /^Who’s owed · 1 person \$157\.14 ›$/i);
+  assert.match(flat(await p.innerText('#pay-balances')), /^Who’s owed 1 person \$157\.14 ›$/i);
 
   // ── Sam: all square; his report and .csv. ──
   // Dec 10 (Rich): no "all square" card on Pay; once Sam is paid his balance card goes and the gig row says so.
@@ -424,7 +455,7 @@ test('PAYS2 Sam asks to be paid back for a PA cable (receipt photo); Pat approve
   await sp.click('#oot-pay-ask .rq-go');
   await waitForToast(sp, (t) => /Sent: PA cable \$24\.99\. Waiting for approval\./.test(t.text));
   await sp.waitForSelector('#pay-balances .pb-mine');
-  assert.match(flat(await sp.innerText('#pay-balances .pb-mine')), /^My requests PA cable · \$24\.99 Waiting for approval ›/i);
+  assert.match(flat(await sp.innerText('#pay-balances .pb-mine')), /^PA cable · \$24\.99 Waiting for approval ›/i);
   const reqDoc = Object.values(await listDocs(testEnv, `bands/${S.bandId}/pay`)).find((d) => d.kind === 'request');
   assert.match(reqDoc.photo, /^data:image\/jpeg;base64,/);
   assert.ok(reqDoc.photo.length < 200000);
@@ -453,7 +484,7 @@ test('PAYS2 Sam asks to be paid back for a PA cable (receipt photo); Pat approve
   await p.click('#oot-pay-req .rq-next');
   await waitForToast(p, (t) => /Approved: Sam Okafor’s PA cable goes in the next gig pay/.test(t.text));
   await openPay(p);
-  assert.match(flat(await p.innerText('#pay-balances .pb-requests')), /^Paid-back requests \(1\) Sam Okafor · Business cards \$60\.00 ›$/i);
+  assert.match(flat(await p.innerText('#pay-balances .pb-requests')), /^Sam Okafor · Business cards \$60\.00 ›$/i);
   await p.locator('#pay-balances .pb-requests .pb-row').click();
   await p.click('#oot-pay-req .rq-decline');
   await p.click('#oot-pay-req .rq-decline-go');
