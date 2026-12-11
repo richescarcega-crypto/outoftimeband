@@ -434,7 +434,8 @@ test('HL1 legacy mode: the same journey shows the shared show and matches the or
   // empty detail reads "Not set" instead of "—", and button copy the app writes in capitals is drawn in sentence case.
   // The setlist button now reads "View setlist" (its name moved to the accessible name: SETLIST-PILL-NAME), checked above.
   // On the drawer text, the current button's words are read as r968's (the setlist's name).
-  const same = (o, pillWords) => JSON.parse(JSON.stringify({ ...o, pill: undefined, pillName: undefined }), (k, v) => (typeof v === 'string' ? (pillWords ? v.replace(pillWords, SHOWS.shared.setlist) : v).replace(/Not set/g, '—').toUpperCase() : v));
+  // The tab headers' ✦ rule is gone (MENU-CONSISTENCY: no r968 decorations), so r968's ✦ is left out of the comparison.
+  const same = (o, pillWords) => JSON.parse(JSON.stringify({ ...o, pill: undefined, pillName: undefined }), (k, v) => (typeof v === 'string' ? (pillWords ? v.replace(pillWords, SHOWS.shared.setlist) : v).replace(/Not set/g, '—').replace(/ ✦/g, '').toUpperCase() : v));
   assert.deepEqual(same(current, /View setlist/g), same(original));
 });
 
