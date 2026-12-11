@@ -19,7 +19,7 @@
   var RELEASES = [
     { date: 'unreleased', notes: [
       'New colours: gold section titles, and each section sits on its own brighter card.',
-      'Pay is tidier: Split gig pay, Who\'s owed and the Pay log are three buttons, and each opens as a sheet like every other menu.',
+      'Pay is tidier: + New pay entry (green, with a banknote), Who\'s owed and the Pay log are three buttons, and each opens as a sheet like every other menu.',
       'Leaders can fix a payout after the fact: Edit payout keeps every payment, asks what changed, and shows anyone already paid what they\'re still owed (or were overpaid).',
       'When a payout changes, the bandmates whose cut moved are told what changed and why. Payments can be edited too.',
       'Something wrong with your pay? Tap "Something\'s wrong with this payout?" on the gig and the bandleader gets your note.',

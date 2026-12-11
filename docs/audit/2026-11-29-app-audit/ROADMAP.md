@@ -1412,6 +1412,7 @@ Rich picked **A, Stage Blue** from the [sheet mockups](submenu-looks/README.md) 
 
 ## 43. Pay corrections: edit, history, Report a problem (2026-12-11)
 - **Built on staging:** Edit payout with a kept change history, payment edits, and a musician's "Something's wrong with this payout?" (CHECKLIST PAY-EDIT-HISTORY, PAY-REPORT-PROBLEM, PAY-PILLS).
+- **Decided Dec 11 (the bandleader):** + New pay entry is money green with its banknote (PAY-PILLS), and the gold line-word-line divider stays on Chat and Mates (MENU-CONSISTENCY, REV8-DIVIDER). Both ship with the Option E preview.
 - **Changes the next production rules deploy:** it now also carries the pay update checks (R9.6) and the new private `payCorrections` reports (R9.7). Until then editing works on today's rules and Report a problem stays hidden (PAY-RULES-EDIT-PROD). The deploy still waits for the owner's approval.
 - **Next in Pay (backlog, in CHECKLIST):** guarantee vs door deal, a 7-day unpaid nudge, owed across all my bands, expense templates, a year-end PDF ("for your records, not tax advice"), leaders confirming musician-logged payouts.
 

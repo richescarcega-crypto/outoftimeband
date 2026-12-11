@@ -103,7 +103,7 @@
     // The Pay tab: balances and the report button.
     '#pay-balances{margin:0;font-family:"Exo 2",sans-serif;}',
     // PAY-CONSISTENCY (Dec 11): one heading pattern on Pay, a gold section title above its card ("Who’s owed", "Pay log",
-    // "My requests"…), with the same 24 px between the gold + New pay entry and each section.
+    // "My requests"…), with the same 24 px between the green + New pay entry and each section.
     '#sc-pay .sh.pay-sec-head{margin:24px 0 10px !important;padding-left:10px !important;}',   // the inset index.html gives "Pay log" (r669)
     // Dec 10 (Rich): Band total and Your cut stay on screen while Pay scrolls, like the header; the Split gig pay
     // header pins just under them (--pay-fs-h is their measured height).
@@ -172,7 +172,7 @@
     '.oot-pay-sheet .rq-photo-preview{display:block;max-width:100%;max-height:200px;border-radius:10px;margin-top:6px;object-fit:contain;}',
     '.oot-pay-sheet .rq-photo-pick{box-sizing:border-box;}',
     '#sc-pay .pay-more{display:block;}',
-    // Dec 10 (Rich): Log gig pay is the page's main job: one solid gold button right under the totals.
+    // Dec 10 (Rich): Log gig pay is the page's main job: one solid button right under the totals (gold until Dec 11, money green since).
     '#pay-actions{margin-top:12px;}',
     '#sc-pay #pay-actions button.ab{min-height:52px !important;margin:0 !important;border-radius:12px !important;font:700 16px/1.2 "Exo 2",sans-serif !important;padding:6px 10px !important;width:100%;}',
     '#sc-pay #pay-actions button.ab[aria-expanded="true"] .pay-new-caret{display:inline-block;transform:rotate(180deg);}',
@@ -182,8 +182,12 @@
     '#sc-pay #pay-actions .pay-more button + button{border-top:1px solid rgba(169,201,242,.18);}',
     '#sc-pay #pay-actions .pay-more button small{display:block;font-weight:400;font-size:13px;color:var(--sh-muted,#c3d3ec);margin-top:2px;}',
     'body.light #pay-actions .pay-more{background:#fff;border-color:#c3d4ec;} body.light #sc-pay #pay-actions .pay-more button{color:#0b1830;} body.light #sc-pay #pay-actions .pay-more button small{color:#41639a;}',
-    '#sc-pay button.ab{background:#f5c518 !important;border:0 !important;color:#0b1830 !important;letter-spacing:0;box-shadow:0 4px 12px rgba(245,197,24,.25);}',
-    'body.light #sc-pay button.ab{background:#f5c518 !important;color:#0b1830 !important;border:0 !important;}',
+    // + New pay entry: money green (Rich's pick, Dec 11: variant B). #2e7d32 with white ink is 5.13:1 in both modes (AA
+    // for 16 px bold). It is a leaf green (hue 123), not the teal of "paid" (--sh-ok: #6fe3b8 dark, #0a6e4c light,
+    // hue 158), and it is a filled button where paid is a dot and a word; the banknote and the words "New pay entry"
+    // carry it without colour. Dark: a pale green edge lifts it off Stage Blue; light: 4.65:1 on the page by itself.
+    '#sc-pay button.ab{background:#2e7d32 !important;background-image:none !important;border:0 !important;color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;letter-spacing:0;box-shadow:0 0 0 1.5px rgba(165,214,167,.7),0 4px 12px rgba(0,0,0,.25) !important;}',
+    'body.light #sc-pay button.ab{background:#2e7d32 !important;color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;border:0 !important;box-shadow:0 3px 10px rgba(46,125,50,.28) !important;}',
     '.oot-pay-sheet .rq-for{margin:0 0 10px;}',
     '#pay-balances .pb-card + .pb-card{margin-top:10px;}',
     '#pay-balances .pb-row[data-request] .pb-who{white-space:normal;line-height:1.3;}',
@@ -203,7 +207,7 @@
     '#oot-pay-log#oot-pay-log #pl .pay-log-row .pay-log-icon{background:var(--sh-quiet-bg) !important;border:0 !important;box-shadow:none !important;color:var(--sh-icon) !important;}',
     '#oot-pay-log#oot-pay-log #pl .pay-empty{color:var(--sh-muted) !important;}',
     '#oot-pay-log #pl{margin-top:10px;}',
-    // + New pay entry's banknote (inline SVG, the button's own navy ink).
+    // + New pay entry's banknote (inline SVG, the button's own white ink).
     '#sc-pay #pay-actions button.ab .pay-new-ico{display:inline-flex;vertical-align:-6px;margin-right:8px;}',
     // Remove this payout…: "Also undo the N payments" in the confirm.
     '#app-confirm .ps-undo-pm{display:flex;align-items:center;gap:10px;margin-top:12px;font-weight:600;text-align:left;cursor:pointer;}',
@@ -1202,7 +1206,7 @@
     var anchor = document.getElementById('pay-balances');
     if (pl.parentNode !== body) body.insertBefore(pl, anchor ? anchor.nextSibling : null);
   }
-  /** + New pay entry: a small inline banknote ahead of the words (Dec 11, Rich's "eye candy"; the testers kept it gold). */
+  /** + New pay entry: a small inline banknote ahead of the words (Dec 11, Rich's "eye candy"; money green, his pick). */
   function payIcon() {
     var b = document.querySelector('#pay-actions button.ab'); if (!b || b.querySelector('.pay-new-ico')) return;
     var i = document.createElement('span'); i.className = 'pay-new-ico'; i.setAttribute('aria-hidden', 'true');

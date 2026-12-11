@@ -25,9 +25,11 @@
 //   - the stored documents are read with the emulator's admin access (listDocs) to check what was saved: no seeding,
 //     no writes; every write is a tap or typing on a phone;
 //   - screenshots only (OOT_PAYEDIT_SHOTS=dir): light mode is switched with page.evaluate for the second picture, a
-//     style tag hides passing toasts, and the "green" mock of + New pay entry (item 3) is a style tag on the page;
-//   - colours are read (not changed) with locator.evaluate(getComputedStyle).
-// No page.evaluate drives the app, no seeding, no injected sign-in or config.
+//     style tag hides passing toasts;
+//   - colours are read (not changed) with locator.evaluate(getComputedStyle); for the green + New pay entry in light
+//     mode, the app's saved preference (localStorage darkMode) is set with page.evaluate before a reload, instead of
+//     tapping Display Mode.
+// No page.evaluate drives the app (beyond that saved preference), no seeding, no injected sign-in or config.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -124,11 +126,20 @@ test('PAYEDIT Pat edits a payout with a reason; Sam is told and sees still owed 
   assert.deepEqual(await ink(p.locator('#pay-balances .pb-log .pb-pill-t')), ['rgb(245, 197, 24)', 'none']);
   assert.equal(await p.locator('#pl').isVisible(), false, 'the list is in the Pay log sheet, not on the page');
   await shot(p, 'after-pay-tab-pills');
-  // Item 3 (opinion first): the two looks of + New pay entry, for Rich to compare. The shipped one is gold + banknote;
-  // the money-green mock is a style tag on the page (screenshot only).
-  await shot(p, 'variant-a-gold-banknote');
-  await shot(p, 'variant-b-green-banknote', '#sc-pay #pay-actions button.ab{background:#1f9d63 !important;color:#fff !important;box-shadow:0 4px 12px rgba(31,157,99,.3) !important;} body.light #sc-pay #pay-actions button.ab{background:#137a4b !important;color:#fff !important;}');
-
+  // + New pay entry is money green (Rich's pick, Dec 11: variant B), white ink at AA in both modes, a leaf green
+  // apart from the teal "paid" status, and the banknote plus the words carry it without colour.
+  const btnInk = (pg) => pg.locator('#sc-pay #pay-actions button.ab').evaluate((el) => { const c = getComputedStyle(el); return [c.backgroundColor, c.color, el.textContent.replace(/\s+/g, ' ').trim()]; });
+  assert.deepEqual(await btnInk(p), ['rgb(46, 125, 50)', 'rgb(255, 255, 255)', '+ New pay entry ▾'], 'money green, white words (dark)');
+  const okInk = () => p.locator('body').evaluate((b) => { const i = document.createElement('i'); i.style.color = 'var(--sh-ok)'; b.appendChild(i); const c = getComputedStyle(i).color; i.remove(); return c; });
+  assert.notEqual((await btnInk(p))[0], await okInk(), 'not the paid colour (dark)');
+  await shot(p, 'after-pay-tab-green');
+  // Light: the same green and white words (light mode chosen through the saved preference and a reload: a shortcut).
+  const setLight = async (on) => { await p.evaluate((l) => { try { localStorage.setItem('darkMode', l ? '0' : '1'); } catch (e) {} }, on); await p.reload(); await J.homeShows(p, BAND); await J.openTab(p, 'pay', '#sc-pay button.ab'); };
+  await setLight(true);
+  assert.equal(await p.evaluate(() => document.body.classList.contains('light')), true, 'light mode');
+  assert.deepEqual((await btnInk(p)).slice(0, 2), ['rgb(46, 125, 50)', 'rgb(255, 255, 255)'], 'money green, white words (light)');
+  assert.notEqual((await btnInk(p))[0], await okInk(), 'not the paid colour (light)');
+  await setLight(false);
   // The Pay log sheet: a standard sheet (gold title, round ×), the rows open the payout sheet over it.
   await p.click('#pay-balances .pb-log-open');
   const log = p.locator('.oot-action-backdrop#oot-pay-log > .oot-action-sheet');
