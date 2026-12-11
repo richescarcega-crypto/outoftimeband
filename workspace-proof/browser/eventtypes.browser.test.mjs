@@ -158,7 +158,7 @@ test('ET1 one name and one icon per event type in the key, + Event, Agenda and t
   await page.waitForSelector('#cal-legend-panel.cal-legend-open');
   assert.deepEqual(await keyMarks(page), expected(), 'the calendar key');
   await shot(page, 'et1-key-dark');
-  await page.click('#calendar-hero-menu-btn');
+  await page.click('#cal-key-sheet .songs-sheet-x');   // the key is a standard sheet (MENU-CONSISTENCY): its × closes it
 
   // 4. The filter lists every type with the same icon and name; each one alone shows only that type.
   await page.click('#cal-agenda .ag-filter');
@@ -245,7 +245,7 @@ test('ET1 one name and one icon per event type in the key, + Event, Agenda and t
   await lp.waitForSelector('#cal-legend-panel.cal-legend-open');
   assert.deepEqual(await keyMarks(lp), expected());
   await shot(lp, 'et1-key-light');
-  await lp.click('#calendar-hero-menu-btn');
+  await lp.click('#cal-key-sheet .songs-sheet-x');
   await lp.click('#cal-agenda .ag-filter');
   await lp.waitForSelector('#ag-filter-sheet .agf-cb');
   assert.deepEqual(await filterMarks(lp), expected());

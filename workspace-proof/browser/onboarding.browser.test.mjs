@@ -184,7 +184,7 @@ test('OB1 Rich and Mary each start a band from a blank phone; Rich invites his d
   assert.equal(await rich.page.inputValue('#oot-invite .inv-link'), link, 'the link stays visible as text');
   const row = await rich.page.evaluate(() => { const a = document.querySelector('#oot-invite .inv-copy').getBoundingClientRect(), b = document.querySelector('#oot-invite .inv-text').getBoundingClientRect(); return { sameRow: Math.abs(a.top - b.top) < 2, fits: b.right <= window.innerWidth }; });
   assert.deepEqual(row, { sameRow: true, fits: true }, 'Text it sits beside Copy link, on screen');
-  assert.match(await rich.page.evaluate(() => document.getElementById('oot-invite').innerText), /Invitations\s+Pending · works until/);
+  assert.match(await rich.page.evaluate(() => document.getElementById('oot-invite').innerText), /Invitations\s+Pending · works until/i); // the heading is a section title, shown in capitals
   await shot(rich.page, 'ob1-invite-sheet');
   await rich.page.click('#oot-invite .inv-close');
 

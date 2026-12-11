@@ -17660,7 +17660,7 @@ body.light #oot-help .hlp-panel .hlp-item { background:#fff; border-color:#c9d6e
 body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; border-color:#c99a00; }
 </style>
 <link rel="stylesheet" href="css/oot-sheets.css">
-<link rel="stylesheet" href="css/oot-colour-e.css">
+<link rel="stylesheet" href="css/oot-colour-e.css"><link rel="stylesheet" href="css/oot-menu-consistency.css">
 </head>
 <body>
 <div id="app">
@@ -18017,14 +18017,14 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
     <input class="mi" id="etit" placeholder="Title *">
     <input class="mi" id="enot" placeholder="Notes (time, address)">
     <div id="blackout-range" style="display:none;margin-bottom:8px;background:rgba(255,71,87,.08);border:1px solid rgba(255,71,87,.3);border-radius:8px;padding:10px;">
-      <div style="font-size:10px;color:#ff4757;font-family:Russo One,sans-serif;margin-bottom:8px;letter-spacing:1px;">Blackout date range</div>
+      <div class="oot-form-label" style="font-size:10px;color:#ff4757;font-family:Russo One,sans-serif;margin-bottom:8px;letter-spacing:1px;">Blackout date range</div>
       <div style="display:flex;gap:8px;">
         <div style="flex:1;">
-          <div style="font-size:9px;color:#aaa;font-family:Russo One,sans-serif;margin-bottom:4px;letter-spacing:1px;">Start</div>
+          <div class="oot-form-label" style="font-size:9px;color:#aaa;font-family:Russo One,sans-serif;margin-bottom:4px;letter-spacing:1px;">Start</div>
           <input type="date" id="estart" class="mi" style="margin-bottom:0;width:100%;padding:6px 8px;">
         </div>
         <div style="flex:1;">
-          <div style="font-size:9px;color:#aaa;font-family:Russo One,sans-serif;margin-bottom:4px;letter-spacing:1px;">End</div>
+          <div class="oot-form-label" style="font-size:9px;color:#aaa;font-family:Russo One,sans-serif;margin-bottom:4px;letter-spacing:1px;">End</div>
           <input type="date" id="eend" class="mi" style="margin-bottom:0;width:100%;padding:6px 8px;">
         </div>
       </div>
@@ -18440,7 +18440,7 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
 <script src="js/oot-contacts.js"></script><script src="js/oot-help.js"></script><script src="js/oot-newhere.js"></script>
 <script src="js/oot-close.js"></script><script src="js/oot-fixed-heads.js"></script><script src="js/oot-switch-account.js"></script>
 <script src="js/oot-event-cancel.js"></script>
-<script src="js/oot-pickers.js"></script>
+<script src="js/oot-pickers.js"></script><script src="js/oot-menu-consistency.js"></script>
 <script>
 "use strict";
 // ── KNOWN DEAD CODE (future cleanup) ──────────────────────────────────
@@ -29294,8 +29294,8 @@ function _ootRehOpenForm(id, opts){
       var f = _ootRehFormDraft;
       function field(label, key, ph){
         var w = document.createElement('label');
-        w.style.cssText = 'display:block;font-size:10px;color:#aab;font-family:Russo One,sans-serif;letter-spacing:1px;margin-bottom:8px;';
-        w.textContent = label;
+        w.style.cssText = 'display:block;font-size:10px;color:#aab;font-family:Russo One,sans-serif;letter-spacing:1px;margin-bottom:8px;'; w.className = 'oot-form-label';
+        w.textContent = label.charAt(0) + label.slice(1).toLowerCase();
         var i = document.createElement(key === 'notes' ? 'textarea' : 'input');
         i.className = 'fi2 reh-field-' + key;
         i.value = f[key] || '';
@@ -29308,7 +29308,7 @@ function _ootRehOpenForm(id, opts){
       field('TITLE', 'title', 'Rehearsal');
       field('LOCATION', 'location', 'Where');
       var dl = document.createElement('div');
-      dl.style.cssText = 'font-size:10px;color:#aab;font-family:Russo One,sans-serif;letter-spacing:1px;margin:4px 0 6px;';
+      dl.style.cssText = 'font-size:10px;color:#aab;font-family:Russo One,sans-serif;letter-spacing:1px;margin:4px 0 6px;'; dl.className = 'oot-form-label';
       dl.textContent = 'Dates to choose from';
       box.appendChild(dl);
       f.options.forEach(function(o, idx){
@@ -29747,7 +29747,7 @@ function _ootAvRender(){
   var canThis = AV.canEdit(target, me, role) && (!st.ev || AV.canEdit(st.ev, me, role));
   b.innerHTML = '';
   b.setAttribute('data-av-editor', '1');
-  function label(text){ var l = document.createElement('label'); l.style.cssText = 'font-size:10px;color:#ff4757;font-family:Russo One,sans-serif;display:block;margin-bottom:3px;letter-spacing:1px;'; l.textContent = text; return l; }
+  function label(text){ var l = document.createElement('label'); l.style.cssText = 'font-size:10px;color:#ff4757;font-family:Russo One,sans-serif;display:block;margin-bottom:3px;letter-spacing:1px;'; l.className = 'oot-form-label'; l.textContent = text.replace(/^[A-Z ]+/, function(w){ return w.charAt(0) + w.slice(1).toLowerCase(); }); return l; }
   function field(text, key, type, ph){
     var w = document.createElement('div'); w.style.cssText = 'margin-bottom:8px;flex:1;min-width:0;';
     w.appendChild(label(text));
@@ -34086,8 +34086,8 @@ function _renderRehearsalForm(container, initial, opts){
     var d = document.createElement('div');
     d.style.marginBottom = '8px';
     var lbl = document.createElement('label');
-    lbl.style.cssText = 'font-size:10px;color:#aaa;font-family:Russo One,sans-serif;display:block;margin-bottom:3px;letter-spacing:1px;';
-    lbl.textContent = label;
+    lbl.style.cssText = 'font-size:10px;color:#aaa;font-family:Russo One,sans-serif;display:block;margin-bottom:3px;letter-spacing:1px;'; lbl.className = 'oot-form-label';   // MENU-CONSISTENCY: gold, sentence case
+    lbl.textContent = label.charAt(0) + label.slice(1).toLowerCase();
     var inp = document.createElement(type==='textarea'?'textarea':'input');
     inp.className = 'mi';
     inp.id = p + '-' + suffix;
@@ -34153,7 +34153,7 @@ function _renderRehearsalForm(container, initial, opts){
   var songsState = Array.isArray(initial.songs) ? initial.songs.slice() : [];
 
   var agLbl = document.createElement('div');
-  agLbl.style.cssText = 'width:100%;text-align:left;background:transparent;border:none;font-size:10px;color:#aaa;font-family:Russo One,sans-serif;letter-spacing:1px;margin-bottom:6px;margin-top:4px;padding:0;';
+  agLbl.style.cssText = 'width:100%;text-align:left;background:transparent;border:none;font-size:10px;color:#aaa;font-family:Russo One,sans-serif;letter-spacing:1px;margin-bottom:6px;margin-top:4px;padding:0;'; agLbl.classList.add('oot-form-label');
   agLbl.textContent = 'Agenda — songs to work on';
   container.appendChild(agLbl);
 
@@ -39493,8 +39493,8 @@ function openGigSheet(ev){
     var d = document.createElement('div');
     d.style.marginBottom = '8px';
     var lbl = document.createElement('label');
-    lbl.style.cssText = 'font-size:10px;color:#aaa;font-family:Russo One,sans-serif;display:block;margin-bottom:3px;letter-spacing:1px;';
-    lbl.textContent = label;
+    lbl.style.cssText = 'font-size:10px;color:#aaa;font-family:Russo One,sans-serif;display:block;margin-bottom:3px;letter-spacing:1px;'; lbl.className = 'oot-form-label';   // MENU-CONSISTENCY: gold, sentence case
+    lbl.textContent = label.charAt(0) + label.slice(1).toLowerCase();
     var inp = document.createElement(type==='textarea'?'textarea':'input');
     inp.className = 'mi';
     inp.id = inputId;
@@ -40128,8 +40128,8 @@ function openBlackoutSheet(ev){
     var d = document.createElement('div');
     d.style.marginBottom = '8px';
     var lbl = document.createElement('label');
-    lbl.style.cssText = 'font-size:10px;color:#ff4757;font-family:Russo One,sans-serif;display:block;margin-bottom:3px;letter-spacing:1px;';
-    lbl.textContent = label;
+    lbl.style.cssText = 'font-size:10px;color:#ff4757;font-family:Russo One,sans-serif;display:block;margin-bottom:3px;letter-spacing:1px;'; lbl.className = 'oot-form-label';
+    lbl.textContent = label.replace(/^[A-Z ]+/, function(w){ return w.charAt(0) + w.slice(1).toLowerCase(); });
     var inp = document.createElement('input');
     inp.className = 'mi';
     inp.id = inputId;
@@ -44741,7 +44741,7 @@ function _ootChatSenderLabel(sender){
   return nm;
 }
 function _ootChatBubbleCss(isMe){
-  var bubBg = isMe ? 'linear-gradient(135deg, #2f6dff 0%, #163c96 100%)' : 'linear-gradient(135deg, rgba(20,37,70,.98) 0%, rgba(9,23,48,.98) 100%)';
+  var bubBg = isMe ? 'linear-gradient(135deg, #2459d6 0%, #163c96 100%)' : 'linear-gradient(135deg, rgba(20,37,70,.98) 0%, rgba(9,23,48,.98) 100%)';
   var bubBorder = isMe ? '1px solid rgba(126,212,255,.42)' : '1px solid rgba(245,197,24,.14)';
   var bubShadow = isMe ? '0 6px 16px rgba(37,99,214,.30)' : '0 6px 16px rgba(0,0,0,.26)';
   return 'padding:10px 14px;border-radius:'+(isMe?'20px 20px 5px 20px':'20px 20px 20px 5px')+';background:'+bubBg+';border:'+bubBorder+';box-shadow:'+bubShadow+';cursor:pointer;backdrop-filter:blur(10px);';
@@ -47926,7 +47926,7 @@ function _ootBetaNotice(){
       (_ootIsBandAdmin() ? code : '') +
       '<div class="bn-btns"><button type="button" class="bn-keep bn-primary">Stay in the beta</button><button type="button" class="bn-leave">Leave the beta</button><button type="button" class="bn-delete">Leave and delete my usage history</button></div>';
   }
-  ov.innerHTML = '<div class="bn-card">' + body + '<div class="bn-msg" role="status"></div></div>';
+  ov.innerHTML = '<div class="bn-card"><button type="button" class="bn-x oot-x oot-close" aria-label="Close">×</button>' + body + '<div class="bn-msg" role="status"></div></div>';   // × top right (MENU-CONSISTENCY)
   document.body.appendChild(ov);
   var q = function(s){ return ov.querySelector(s); };
   var close = function(){ ov.remove(); };
@@ -47937,7 +47937,7 @@ function _ootBetaNotice(){
   };
   var gone = function(note){ try { sessionStorage.setItem('oot-beta-left', note || ''); } catch(e){} _ootBetaLockout(R.band, 'left'); };
   if(q('.bn-copy')) q('.bn-copy').onclick = function(){ try { navigator.clipboard.writeText(R.band).then(function(){ msg('Band code copied'); }, function(){ msg('Band code: ' + R.band); }); } catch(e){ msg('Band code: ' + R.band); } };
-  if(q('.bn-close')) q('.bn-close').onclick = close;
+  if(q('.bn-close')) q('.bn-close').onclick = close; q('.bn-x').onclick = close; ov.onclick = function(e){ if(e.target === ov) close(); };
   if(q('.bn-keep')) q('.bn-keep').onclick = close;
   if(q('.bn-leave')) q('.bn-leave').onclick = function(){ msg('Leaving…'); leave().then(function(){ gone(''); }, function(){ msg('Not saved — check your connection and try again.'); }); };
   if(q('.bn-delete')) q('.bn-delete').onclick = function(){

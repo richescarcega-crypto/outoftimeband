@@ -1,0 +1,188 @@
+// Browser story MENU-CONSISTENCY (the bandleader, Dec 11: "every menu in every tab, made consistent"). Walks each
+// tab's ⋮ menu and main forms on Home, Calendar, Songs, Setlists, Chat and Mates, in dark and light, at Galaxy size,
+// and checks each one is drawn as the one sheet standard (Option E):
+//   - ⋮ menus (and the Calendar key, which was a dropdown) open as .oot-action-backdrop > .oot-action-sheet;
+//   - forms and pages open as a standard sheet (the module sheet .oot-sheet-card, the original pop-up .ov > .mo, or
+//     the few pages that keep their own container) with the same surface (--sh-bg);
+//   - every one has its gold title (--sh-title) top left and a round × top right, × closes it;
+//   - form labels are gold (--sh-label) in sentence case; no text is spaced-out capitals; at most one gold button;
+//     no ✦ / ✨ decorations.
+// The Pay tab has its own tests (payshares, pay-contacts) and is not walked here.
+//
+// The whole task, from nothing: Pat signs up and starts a band (no seeded users, roles or records), fills the practice
+// band from Home ⋮, adds a gig from the Calendar, then opens every menu and form a person would.
+//
+// Shortcuts a musician can't take (named, per CLAUDE.md):
+//   - `?accounts=1` and the emulator test build stand in for staging; emulator accounts; a fictional band;
+//   - Home ⋮ → Fill practice band is reached with the staging `samples=1` flag (then tapped as a person would);
+//   - light mode is chosen through the app's saved preference (localStorage darkMode=0) before a reload, instead of
+//     tapping Display Mode → Light;
+//   - colours, sizes and positions are read in the page with page.evaluate (getComputedStyle).
+// Screenshots go to OOT_MENU_CONSISTENCY_SHOTS when set.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { startTestAppServer } from './test-app-server.mjs';
+import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
+import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
+import { journeys, homeMenuItem } from './journeys.mjs';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+let testEnv, server, browser;
+const J = journeys(() => server);
+const GALAXY = { viewport: { width: 412, height: 915 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true };
+const BAND = 'Harbor Street Practice';
+const SHOTS = process.env.OOT_MENU_CONSISTENCY_SHOTS || '';
+
+before(async () => {
+  if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
+  testEnv = await initTestEnv();
+  server = await startTestAppServer({ projectId: PROJECT_ID, firestorePort: FIRESTORE.port, authPort: AUTH.port });
+  browser = await chromium.launch();
+  configureHarness({ browser, origin: server.origin });
+});
+after(async () => {
+  if (browser) await browser.close();
+  if (server) await server.close();
+  if (testEnv) await testEnv.cleanup();
+});
+
+const plus = (n) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + n); return d; };
+const monthsFrom = (d) => { const n = new Date(); return (d.getFullYear() - n.getFullYear()) * 12 + d.getMonth() - n.getMonth(); };
+
+/** Reads one open sheet the way a person sees it (SHORTCUT: computed styles via page.evaluate). */
+function inspect(page, s) {
+  return page.evaluate((s) => {
+    const vis = (e) => { if (!e) return false; const r = e.getBoundingClientRect(), c = getComputedStyle(e); return r.width > 2 && r.height > 2 && c.visibility !== 'hidden' && c.display !== 'none'; };
+    const pick = (sel, root) => [...(root || document).querySelectorAll(sel)].find(vis);
+    const sheet = pick(s.sheet); if (!sheet) return { missing: s.sheet };
+    const tok = (n) => { const d = document.createElement('i'); d.style.setProperty('color', 'var(' + n + ')', 'important'); sheet.appendChild(d); const c = getComputedStyle(d).color; d.remove(); return c; };
+    const sr = sheet.getBoundingClientRect();
+    const title = pick(s.title, sheet), x = pick(s.close, sheet);
+    const tr = title && title.getBoundingClientRect(), xr = x && x.getBoundingClientRect();
+    const tc = title && getComputedStyle(title), xc = x && getComputedStyle(x);
+    const texts = []; const tw = document.createTreeWalker(sheet, NodeFilter.SHOW_TEXT); let n;
+    while ((n = tw.nextNode())) { const t = n.textContent.trim(); if (t && vis(n.parentElement)) texts.push([t, n.parentElement]); }
+    const labels = s.labels ? [...sheet.querySelectorAll(s.labels)].filter(vis).map((l) => { const c = getComputedStyle(l); return { t: l.innerText.trim().split('\n')[0], c: c.color, tt: c.textTransform }; }) : [];
+    const gold = [...sheet.querySelectorAll('button, .sb')].filter((b) => { if (!vis(b)) return false; const m = getComputedStyle(b).backgroundColor.match(/\d+(\.\d+)?/g); return m && (m[3] === undefined || +m[3] > .5) && +m[0] > 200 && +m[1] > 150 && +m[2] < 90; }).map((b) => b.textContent.trim());
+    return {
+      cls: sheet.className, inAction: !!sheet.closest('.oot-action-backdrop') && sheet.matches('.oot-action-sheet'),
+      bg: getComputedStyle(sheet).backgroundColor, shBg: tok('--sh-bg'), shTitle: tok('--sh-title'), shLabel: tok('--sh-label'),
+      title: title && { t: title.textContent.trim(), c: tc.color, fs: parseFloat(tc.fontSize), left: tr.left - sr.left, top: tr.top - sr.top },
+      close: x && { right: sr.right - xr.right, top: xr.top - sr.top, w: xr.width, h: xr.height, round: xc.borderRadius === '50%' || parseFloat(xc.borderRadius) >= xr.width / 2 - 1 },
+      labels, gold,
+      spaced: texts.filter(([t, e]) => parseFloat(getComputedStyle(e).letterSpacing) > 1.6).map(([t]) => t).slice(0, 5),
+      stars: texts.filter(([t]) => /[✦✨]/.test(t)).map(([t]) => t),
+    };
+  }, s);
+}
+
+function check(r, name, mode, opts = {}) {
+  const at = name + ' (' + mode + ')';
+  assert.ok(!r.missing, at + ': the sheet opens (' + r.missing + ')');
+  if (opts.action) assert.ok(r.inAction, at + ': opens as .oot-action-backdrop > .oot-action-sheet, got ' + r.cls);
+  assert.equal(r.bg, r.shBg, at + ': the sheet is Stage Blue (--sh-bg)');
+  assert.ok(r.title && r.title.t, at + ': a header title');
+  assert.equal(r.title.c, r.shTitle, at + ': the title is gold (--sh-title): ' + r.title.t);
+  assert.ok(r.title.fs >= 17, at + ': the title is title-sized: ' + r.title.fs);
+  assert.ok(r.title.left <= 40 && r.title.top <= 60, at + ': the title is top left: ' + JSON.stringify(r.title));
+  assert.ok(r.close, at + ': a × in the header');
+  assert.ok(r.close.round && r.close.w >= 36 && r.close.right <= 30 && r.close.top <= 40, at + ': a round × top right: ' + JSON.stringify(r.close));
+  for (const l of r.labels) {
+    assert.equal(l.c, r.shLabel, at + ': the form label "' + l.t + '" is gold');
+    assert.notEqual(l.tt, 'uppercase', at + ': the form label "' + l.t + '" is in sentence case');
+    assert.ok(!/^[A-Z][A-Z /-]{4,}$/.test(l.t), at + ': the form label "' + l.t + '" is not written in capitals (short abbreviations such as BPM are fine)');
+  }
+  assert.ok(r.gold.length <= 1, at + ': at most one gold button: ' + JSON.stringify(r.gold));
+  assert.deepEqual(r.spaced, [], at + ': no spaced-out capitals');
+  assert.deepEqual(r.stars, [], at + ': no sparkle decorations');
+}
+
+test('MC1: every ⋮ menu and main form on Home, Calendar, Songs, Setlists, Chat and Mates is the standard sheet, dark and light', { timeout: 900000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const pat = await J.phone('MC1-pat', [], null, GALAXY);
+  const page = pat.page;
+  await J.startBand(pat, 'Pat Rivera', 'pat@example.test', BAND);
+  await page.goto(J.appUrl() + '&samples=1'); await J.homeShows(page, BAND);
+  await J.openTab(page, 'home', '#home-menu-btn');
+  await page.click('#home-menu-btn');
+  await (await homeMenuItem(page, 'Fill practice band')).click();
+  await page.click('#app-confirm-ok');
+  await waitForToast(page, (t) => t.text.startsWith('Practice band filled'), 90000);
+  const gig = plus(7), m = monthsFrom(gig);
+  await J.addGig(page, { months: m, day: gig.getDate(), name: 'Marigold Hall', venue: 'Marigold Hall', city: 'Port Fiction', settime: '8:00' });
+  await J.closeOverlays(page);
+
+  const day = async (d) => { await J.openTab(page, 'cal', '#sc-cal .dc'); await J.toMonth(page, m); await page.locator('#sc-cal .dc', { has: page.locator('.dn', { hasText: new RegExp('^' + d + '$') }) }).first().click(); };
+  const empty = gig.getDate() > 20 ? gig.getDate() - 2 : gig.getDate() + 2;
+  const evm = async (kind) => { await day(empty); await page.waitForSelector('#evm.on'); await page.locator('#evm button', { hasText: kind }).click(); };
+  const tabMenu = (t, ready, btn) => async () => { await J.openTab(page, t, ready); await page.click(btn); };
+  const fromMenu = (t, ready, btn, sheet, label) => async () => { await tabMenu(t, ready, btn)(); await page.locator(sheet + ' .songs-sheet-btn', { hasText: label }).first().click(); };
+  const home = (label) => async () => { await J.openTab(page, 'home', '#home-menu-btn'); await page.click('#home-menu-btn'); await (await homeMenuItem(page, label)).click(); };
+  const MENU = { sheet: '.oot-action-backdrop > .oot-action-sheet', title: '.songs-sheet-title', close: '.songs-sheet-x' };
+  const CARD = { sheet: '.oot-sheet-ov .oot-sheet-card', title: '.onb-brand', close: '.oot-x, .oot-close', labels: '.onb-label' };
+  const MO = (id) => ({ sheet: '#' + id + '.on > .mo, #' + id + ' > .mo', title: '.mot', close: '.oot-close, [aria-label^="Close"]' });
+  const ITEMS = [
+    // Home
+    ['Home ⋮', tabMenu('home', '#home-menu-btn', '#home-menu-btn'), MENU, { action: true }],
+    ['Home ⋮ → Announcements', home('Announcements'), CARD],
+    ['Home ⋮ → What’s New', home('What’s New'), { sheet: '#oot-whatsnew .wn-card', title: '#wn-title', close: '.wn-close' }],
+    ['Home ⋮ → Help & tutorials', home('Help & tutorials'), { sheet: '#oot-help .hlp-card', title: '.hlp-head > b', close: '.hlp-close' }],
+    ['Home ⋮ → About the beta', home('About the beta'), { sheet: '#oot-beta-notice .bn-card', title: '#oot-beta-t', close: '.bn-x' }],
+    ['Home ⋮ → App version & updates', home('App version & updates'), MO('version-modal')],
+    // Calendar
+    ['Calendar ⋮', async () => { await J.openTab(page, 'cal', '#sc-cal .dc'); await page.click('#cal-viewbar .cal-more'); }, MENU, { action: true }],
+    ['Calendar key', tabMenu('cal', '#calendar-hero-menu-btn', '#calendar-hero-menu-btn'), MENU, { action: true }],
+    ['New gig', () => evm('Show, performance'), Object.assign(MO('gig-detail-modal'), { labels: '#gd-body label' })],
+    ['New rehearsal', () => evm('Practice, run-through, prep'), Object.assign(MO('gig-detail-modal'), { labels: '#gd-body label, #gd-body .oot-form-label' })],
+    ['Gig options ⋮', async () => { await J.openGig(page, { months: m, day: gig.getDate() }); await page.click('#gig-detail-modal.on .oot-detail-kebab'); }, MENU, { action: true }],
+    ['Calendar ⋮ → Propose rehearsal', async () => { await J.openTab(page, 'cal', '#sc-cal .dc'); await page.click('#cal-viewbar .cal-more'); await page.click('#cal-action-sheet [data-k="newprop"]'); },
+      { sheet: '#reh-sheet .reh-sheet-box', title: '.reh-sheet-title', close: 'button[aria-label="Close"]', labels: 'label, .oot-form-label' }],
+    // Songs
+    ['Songs ⋮', tabMenu('songs', '#songs-menu-btn', '#songs-menu-btn'), MENU, { action: true }],
+    ['Songs ⋮ → Paste songs', fromMenu('songs', '#songs-menu-btn', '#songs-menu-btn', '#songs-action-sheet', 'Quick Paste'), MO('import-songs-modal')],
+    ['Songs ⋮ → Suggest a song', fromMenu('songs', '#songs-menu-btn', '#songs-menu-btn', '#songs-action-sheet', 'Suggest a song'), CARD],
+    // Setlists
+    ['Setlists ⋮', tabMenu('sets', '#sll', '#setlists-menu-btn'), MENU, { action: true }],
+    ['Setlists ⋮ → Add Setlist', fromMenu('sets', '#sll', '#setlists-menu-btn', '#setlists-action-sheet', 'Add Setlist'),
+      { sheet: '#r636-setlist-create-backdrop > div', title: ':scope > div:first-child > div > div:first-child', close: '#r636-create-x', labels: 'label' }],
+    ['Setlist actions ⋮', async () => { await J.openTab(page, 'sets', '#sll'); await page.locator('#sll .slc').first().click(); await page.click('#sc-sets button[aria-label="Setlist actions"]'); }, MENU, { action: true }],
+    // Chat
+    ['Chat ⋮', tabMenu('chat', '#chat-threads .chat-thread-row', '#chat-menu-btn'), MENU, { action: true }],
+    ['Chat ⋮ → Search chats', fromMenu('chat', '#chat-threads .chat-thread-row', '#chat-menu-btn', '#chat-action-sheet', 'Search chats'), CARD],
+    // Mates
+    ['Mates ⋮', tabMenu('band', '#ml', '#band-roster-menu-btn'), MENU, { action: true }],
+    ['Mates ⋮ → Invite a musician', fromMenu('band', '#ml', '#band-roster-menu-btn', '#band-roster-action-sheet', 'Invite a musician'),
+      { sheet: '#oot-invite .inv-card', title: ':scope > div:first-child > .onb-brand', close: '.inv-close', labels: '.onb-label' }],
+    ['Mates ⋮ → Share Contacts', fromMenu('band', '#ml', '#band-roster-menu-btn', '#band-roster-action-sheet', 'Share Contacts'),
+      { sheet: '#share-chooser-overlay > div', title: ':scope > div:first-child > div:first-child', close: '.oot-close' }],
+  ];
+  for (const mode of ['dark', 'light']) {
+    await page.evaluate((l) => { try { localStorage.setItem('darkMode', l ? '0' : '1'); } catch (e) {} }, mode === 'light');
+    for (const [name, open, sel, opts] of ITEMS) {
+      await page.reload(); await J.homeShows(page, BAND);
+      await open();
+      await page.waitForTimeout(450);
+      const r = await inspect(page, sel);
+      if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, 'mc1-' + name.replace(/[^a-z]+/gi, '-').toLowerCase() + '-' + mode + '.png') }); }
+      check(r, name, mode, opts || {});
+      // × closes it, as a person would.
+      const sheet = page.locator(sel.sheet).first();
+      await sheet.locator(sel.close).first().click();
+      await page.waitForFunction((s) => ![...document.querySelectorAll(s)].some((e) => e.getBoundingClientRect().height > 2 && getComputedStyle(e).display !== 'none' && e.isConnected && !e.closest('[style*="display: none"]')), sel.sheet, { timeout: 5000 })
+        .catch(async () => { if (await page.locator(sel.sheet).first().isVisible()) throw new Error(name + ' (' + mode + '): × did not close it'); });
+    }
+  }
+  // A tap on the backdrop closes the ⋮ sheets too (the Calendar key, which was a dropdown).
+  await J.openTab(page, 'cal', '#calendar-hero-menu-btn');
+  await page.click('#calendar-hero-menu-btn');
+  await page.waitForSelector('#cal-key-backdrop #cal-legend-panel.cal-legend-open');
+  await page.locator('#cal-key-backdrop').click({ position: { x: 6, y: 6 } });
+  await page.waitForSelector('#cal-key-backdrop', { state: 'detached' });
+  assert.equal(await page.locator('#cal-legend-panel.cal-legend-open').count(), 0, 'the key closed');
+  assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
+  await pat.ctx.close();
+});
