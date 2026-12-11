@@ -8,7 +8,8 @@
 //   - form labels are gold (--sh-label) in sentence case; no text is spaced-out capitals; at most one gold button;
 //     no ✦ / ✨ decorations;
 //   - Chat and Mates keep the gold "line, word, line" divider (Members, Contacts) Rich picked on Dec 8 and kept on
-//     Dec 11: two gold lines with the word between them in gold (deep gold in light), Russo One capitals, AA on the page.
+//     Dec 11: two gold lines with the word between them in gold (deep gold in light), Russo One capitals, in the live
+//     app's pill again (PAGES-BACK-TO-LIVE: on the live page's bright blue the bare word was 2.2:1), AA against the pill.
 // The Pay tab has its own tests (payshares, pay-contacts) and is not walked here.
 //
 // The whole task, from nothing: Pat signs up and starts a band (no seeded users, roles or records), fills the practice
@@ -89,7 +90,7 @@ function divider(page, sel) {
     const tok = (n) => { const d = document.createElement('i'); d.style.setProperty('color', 'var(' + n + ')', 'important'); el.parentNode.appendChild(d); const v = getComputedStyle(d).color; d.remove(); return v; };
     const rgb = (s) => s.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number);
     const lum = ([r, g, bl]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(bl); };
-    let bgEl = el, bg = 'rgba(0, 0, 0, 0)';
+    let bgEl = b, bg = 'rgba(0, 0, 0, 0)';   // from the word itself: its pill is what it is read against
     while (bgEl) { const v = getComputedStyle(bgEl).backgroundColor; if (v && !/rgba\(.*, 0\)$/.test(v) && v !== 'transparent') { bg = v; break; } bgEl = bgEl.parentElement; }
     const L1 = lum(rgb(bc.color)), L2 = lum(rgb(bg));
     return {
@@ -229,7 +230,7 @@ test('MC1: every ⋮ menu and main form on Home, Calendar, Songs, Setlists, Chat
       assert.ok(d.contrast >= 4.5, at + ': the word reads at AA on the page: ' + d.contrast);
       assert.equal(d.font, 'Russo One', at + ': the Dec 8 type');
       assert.equal(d.transform, 'uppercase', at + ': capitals, as approved on Dec 8');
-      assert.equal(d.bgWord, 'rgba(0, 0, 0, 0)', at + ': no card behind the word');
+      assert.equal(d.bgWord, mode === 'light' ? 'rgb(255, 248, 223)' : 'rgb(11, 26, 51)', at + ': the word in the live app\'s pill (navy dark, cream light; PAGES-BACK-TO-LIVE)');
       if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, shotName + '-' + mode + '.png') }); }
     }
   }

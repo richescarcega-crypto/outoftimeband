@@ -121,7 +121,7 @@
     '#contact-modal #contact-save-btn{margin-top:16px;min-height:48px;font-size:16px;}',
     'body:not(.oot-band-mode) #contact-modal .oot-band-only{display:none !important;}',
     /* The list: name and role on the left, call / text / email on the right; a role filter above. */
-    '#contacts-list .ct-filter{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:0 2px 10px;font:600 13px "Exo 2",sans-serif;color:var(--sh-muted,#c3d3ec);}',
+    '#contacts-list .ct-filter{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:0 2px 10px;font:600 13px "Exo 2",sans-serif;color:#a9c9f2;}',
     '#contacts-list .ct-filter-pick{min-height:40px;max-width:60%;padding:6px 30px 6px 12px;border-radius:10px;border:1px solid rgba(169,201,242,.45);background:#101e34;color:#e6f0ff;font:600 14px "Exo 2",sans-serif;}',
     'body.light #contacts-list .ct-filter{color:#41639a;} body.light #contacts-list .ct-filter-pick{background:#fff;color:#12346e;border-color:#9fb6d8;}',
     '#contacts-list .ct-id{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}',

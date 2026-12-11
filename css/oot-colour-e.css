@@ -1,123 +1,19 @@
-/* Out of Time — COLOUR-E, "Option E: gold titles on Stage Blue, cards lifted" (picked by the bandleader, Dec 11, for
-   a staging preview). The tokens live in css/oot-sheets.css (--sh-*); this file carries them to every tab, as one
-   layer over index.html's generations of per-screen paint, instead of editing those rules one by one.
+/* Out of Time — COLOUR-E ("Option E: gold titles on Stage Blue, cards lifted"), cut back to the SHEETS only.
 
-   Roles (dark · light):
-     page ............ Stage Blue #13305f · #f1f4f9                         --sh-bg
-     card / field .... solid #244a85, no edge · white, 1 px #c3d4ec edge     --sh-card, --sh-card-edge
-     section title ... gold #f5c518 · deep gold #7a5800, 700 12.5 px caps   --sh-label (and --sh-title for sheet titles)
-     value ........... #ffffff · #0b1830                                     --sh-value
-     muted ........... #c3d3ec · #4a5d7e                                     --sh-muted
-     list number ..... #8fb6e6 · #41639a                                     --sh-num
-     band name ....... #e6edf8 · #0b1830 (white, no longer gold)             --sh-band
-     accent .......... gold fill #f5c518, navy ink #0b1a36 (buttons, badges); never gold text in light
-   Measured (dark): gold title on a card 5.38:1, value 8.77:1, muted 5.79:1, card against page 1.48, band name on the
-   page 11:1.
+   PAGES-BACK-TO-LIVE (Dec 11, the bandleader): "I want everything back to the live app. You don't have to change the
+   menus and the sub-menus back." Every tab page (Home, Calendar, Songs, Setlists, Chat, Mates, Pay) is back to the look
+   of the live app (cadd540): its own page colour, card colours, the gold borders round each song and setlist row, the
+   header cards, the calendar grid. This file no longer paints any page. What stays is what the ⋮ menus, forms and
+   sheets use, plus the Pay pills' shape the bandleader picked. (The tab header sub-title keeps the live app's colour;
+   its new type is css/oot-menu-consistency.css §8.)
+     - section titles inside sheets (gold, bold 12.5 px capitals), and the hairline edge on light sheet field cards;
+     - the faint inline blues inside sheets read in the muted token (contrast on the sheet cards);
+     - the Pay pills' card (Who's owed / Your balance / Pay log), which he picked.
+   The tokens themselves (--sh-*) live in css/oot-sheets.css. */
 
-   Specificity. Surfaces and text colours start with six IDs (`:root:not(#_1)…:not(#_6)`), which outranks index.html's
-   per-screen rules (at most three IDs) and css/oot-sheets.css (four; seven for its exceptions) without fighting the
-   later layers that place things (js/oot-close.js eight, js/oot-pickers.js eight). The section-title type (caps, size)
-   takes ten, to outrank js/oot-fixed-heads.js (nine), which set every label in sentence case on Dec 10. Kept on purpose:
-   each member's colour (their photo ring and name in Chat), the setlist's own colour, event-type colours on the calendar, the gold "today" ring and
-   gig bars, and the Home band photo. The Home logo panel is a Stage Blue card in both themes: a band's logo lettering is
-   drawn for a dark ground. */
-
-/* ── 1. The page ──────────────────────────────────────────────────────────────────────────────────────────────── */
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) :is(html, body, #app, #cnt){ background-color: var(--sh-bg) !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) :is(.sc, .sc.on, #sc-sets .setlist-expanded-panel, #sc-cal #cgrid, #sc-pay #pay-body > .fs){
-  background: var(--sh-bg) !important; background-image: none !important;
-}
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #sc-pay #pay-body > .fs{ --pay-pin-bg: var(--sh-bg); }
-
-/* ── 2. Cards: each section on its own solid, brighter card ──────────────────────────────────────────────────── */
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) :is(
-  .oot-hero-tab, #songs-hero, #song-search-wrap, #sc-songs #library-list .song-lib-card, #sc-songs #library-list .song-set-row,
-  #sc-cal #calendar-hero-date-row, #cal-agenda .ag-day, #cal-drawer .cal-event-detail-card,
-  #sll .slc, #sc-sets .setlist-expanded-song, #chat-threads .chat-thread-row, #sc-band #ml > .mc, #contacts-pill, #oot-mates-invite,
-  #sc-pay .fc, #pay-balances .pb-card, #sc-home .hero.home-hero-with-controls, #pay-actions .pay-more, #pay-split .psx-card, #sc-home #oot-twin .oot-pill,
-  .card, .er, .sr, .fb){
-  background: var(--sh-card) !important; background-image: none !important;
-  border-color: var(--sh-card-edge) !important; box-shadow: none !important; text-shadow: none !important;
-}
-/* Calendar days: cards too (past days a step back toward the page). The gold ring on today, the gold and blue bars
-   under gig and rehearsal days, and event colours stay as they are (box-shadow and borders untouched). */
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #sc-cal #cgrid .dc{ background: var(--sh-card) !important; background-image: none !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #sc-cal #cgrid .dc.past{ background: var(--ce-past, #1c3e73) !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #sc-cal #cgrid .dc:not(.td):not(.has-gig){ border-color: var(--sh-card-edge) !important; }
-/* The cards' gold gloss lines and corner glows go: the card's own colour does the lifting now. */
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) :is(.oot-hero-tab, #songs-hero, #song-search-wrap, #sc-songs #library-list .song-lib-card, #sc-songs #library-list .song-set-row, #sc-sets .setlist-expanded-song, #sc-band #ml > .mc)::before,
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) :is(.oot-hero-tab, #songs-hero, #song-search-wrap)::after{ background: none !important; box-shadow: none !important; }
-/* The two Home pills keep their edge: gold for the next gig, a dashed blue line for "nothing booked". */
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #sc-home #oot-twin .oot-pill-gig{ border-color: var(--sh-primary-bg) !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #sc-home #oot-twin .oot-pill-empty{ border-color: var(--sh-icon) !important; }
-/* The Month / Agenda switch: the chosen half is the gold accent; the other a card. */
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #cal-viewseg button:not([aria-pressed="true"]){ background: var(--sh-card) !important; background-image: none !important; border-color: var(--sh-card-edge) !important; color: var(--sh-value) !important; -webkit-text-fill-color: var(--sh-value) !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #cal-viewseg button[aria-pressed="true"]{ background: var(--sh-primary-bg) !important; background-image: none !important; border-color: var(--sh-primary-bg) !important; color: var(--sh-primary-ink) !important; -webkit-text-fill-color: var(--sh-primary-ink) !important; }
-/* Inputs on the page (song search, agenda scope): the sheet's input colours. */
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #song-search-wrap #song-search{ background: transparent !important; color: var(--sh-value) !important; -webkit-text-fill-color: var(--sh-value) !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #song-search-wrap #song-search::placeholder{ color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; opacity: 1 !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #cal-agenda .ag-scope{ background: var(--sh-input-bg) !important; border-color: var(--sh-input-line) !important; color: var(--sh-value) !important; }
-
-/* ── 3. Tab headers (the title card at the top of each tab) ──────────────────────────────────────────────────── */
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) :is(.oot-hero-title, #songs-hero-title){ color: var(--sh-value) !important; -webkit-text-fill-color: var(--sh-value) !important; text-shadow: none !important; background: none !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) :is(.oot-hero-sub, #songs-hero-sub){ color: var(--sh-label) !important; -webkit-text-fill-color: var(--sh-label) !important; text-shadow: none !important; background: none !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) :is(.oot-hero-count, .songs-hero-count, #lib-count, #sl-count){ color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; text-shadow: none !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) :is(.oot-hero-rule, #songs-hero-rule){ opacity: .55 !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) :is(.oot-hero-actions > button:not(#calendar-hero-menu-btn), #songs-hero-actions > button, #cal-viewbar .cal-more){
-  background: var(--sh-quiet-bg) !important; background-image: none !important; border-color: transparent !important; box-shadow: none !important;
-  color: var(--sh-quiet-ink) !important; -webkit-text-fill-color: var(--sh-quiet-ink) !important;
-}
-
-/* ── 4. The band's name: white (navy in light), no longer gold ───────────────────────────────────────────────── */
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) :is(#oot-band-bar .bb-name, body.oot-band-mode #sc-home .hero .hero-tagline, .oot-hero-mark){
-  color: #e6edf8 !important; -webkit-text-fill-color: #e6edf8 !important; background-image: none !important;
-}
-/* (The band bar stays the app's dark frame in both themes, so its name is #e6edf8 there in light too; in a band's own
-   app the Home panel's name line sits on the Stage Blue logo panel, likewise dark. Out of Time's own catchphrase in
-   that line stays r968's gold.) */
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) .oot-hero-mark{ color: var(--sh-band) !important; -webkit-text-fill-color: var(--sh-band) !important; }
-
-/* ── 5. Text on the tabs: values white, help lines pale blue, list numbers blue; gold only for titles ─────────── */
-/* Song and setlist rows: the artist was gold body text; it is a muted line now. */
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) :is(.song-card-artist, .setlist-expanded-artist, .song-card-meta){ color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; text-shadow: none !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) :is(.song-card-title, .setlist-expanded-title, .song-card-go){ color: var(--sh-value) !important; -webkit-text-fill-color: var(--sh-value) !important; text-shadow: none !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) .setlist-expanded-num{
-  color: var(--sh-num) !important; -webkit-text-fill-color: var(--sh-num) !important; border-color: var(--sh-num) !important;
-  background: var(--sh-bg) !important; background-image: none !important;   /* a page-coloured disc: #8fb6e6 reads 5.9:1 on it (4.2 on the card) */ box-shadow: none !important; text-shadow: none !important;
-}
-/* Agenda: the day heading is a section title; times and names values; the kind of time ("Load-in") muted. */
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #cal-agenda .ag-dhead{ background: transparent !important; background-image: none !important; border-color: var(--sh-line) !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #cal-agenda .ag-dhead > b{ color: var(--sh-label) !important; -webkit-text-fill-color: var(--sh-label) !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #cal-agenda .ag-dhead > :is(span, .ag-rel){ color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; background: none !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #cal-agenda .ag-row :is(.ag-t > b, .ag-n > b){ color: var(--sh-value) !important; -webkit-text-fill-color: var(--sh-value) !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #cal-agenda .ag-row :is(.ag-t > small, .ag-n > small, .ag-n > span){ color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #cal-agenda .ag-end{ background: transparent !important; color: var(--sh-muted) !important; }
-/* Dark: this month's past day numbers on the dimmer past tile (#8796b6 read 3.6:1 there; #a9bbd8 reads 5.4:1). */
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) body:not(.light) #sc-cal #cgrid .dc.past .dn{ color: #a9bbd8 !important; -webkit-text-fill-color: #a9bbd8 !important; }
-/* Dark: an unavailable day sits back on the page colour, so its red mark reads 3.9:1 (2.6 on a card) and the day
-   looks closed. */
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) body:not(.light) #sc-cal #cgrid .dc.has-blackout:not(.td){ background: var(--sh-bg) !important; }
-/* Dark: event-type chips in the Agenda sit on the page colour, so the gold "Gig" reads 7.9:1 (4.2 on the card). */
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) body:not(.light) #cal-agenda .oot-evt-chip{ background-color: var(--sh-bg) !important; }
-/* Calendar weekday heads and the drawer's note line. */
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #sc-cal #cgrid .dhdr{ background: var(--sh-card) !important; background-image: none !important; border-color: var(--sh-card-edge) !important; color: var(--sh-value) !important; -webkit-text-fill-color: var(--sh-value) !important; box-shadow: none !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #cal-drawer .cal-event-note{ color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; }
-/* Chat rows: the last message is muted; names keep each member's colour (Band Chat its gold title). */
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #chat-threads .chat-thread-row :is(.chat-thread-preview, .chat-thread-last, .chat-thread-sub){ color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; }
-/* Mates and Pay. */
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #sc-band #ml > .mc .mbr-role{ background: var(--sh-bg) !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #contacts-pill .oot-expand-pill-sub{ color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #sc-pay .fc .fcl{ color: var(--sh-label) !important; -webkit-text-fill-color: var(--sh-label) !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #sc-pay .fc .fcs{ color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; }
-/* The Mates invite card's tappable words ("Contacts", "+ Add contact") were gold inside a sentence: bold white now. */
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #oot-mates-invite .onb-muted > b{ color: var(--sh-value) !important; -webkit-text-fill-color: var(--sh-value) !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #sc-pay .fc .fca{ color: var(--sh-value) !important; -webkit-text-fill-color: var(--sh-value) !important; text-shadow: none !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #sc-pay #pl .pay-empty{ color: var(--sh-muted) !important; }
-
-/* Dark: the old faint label blues written inline into the page: on the new cards #8aa8d6 reads 3.7:1, so they take
-   the muted token (5.79:1). (Class rules that set those blues are left to their own, more specific overrides; light
-   mode keeps its body.light rules.) */
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) body:not(.light) :is(#app, .ov, .oot-sheet-card, .oot-action-sheet) :is(
+/* ── Sheets: the old faint label blues written inline (dark): on the sheet cards #8aa8d6 reads 3.7:1, so they take the
+   muted token (5.79:1). Pages are not touched (PAGES-BACK-TO-LIVE). ─────────────────────────────────────────────── */
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) body:not(.light) :is(.ov, .oot-sheet-card, .oot-action-sheet) :is(
   [style*="color:#8aa8d6"], [style*="color: #8aa8d6"], [style*="color: rgb(138, 168, 214)"], [style*="color:rgb(138,168,214)"],
   [style*="color:#a9c9f2"], [style*="color: rgb(169, 201, 242)"], [style*="color:#9fb2d4"], [style*="color: rgb(159, 178, 212)"],
   [style*="color:#c2d2ea"], [style*="color: rgb(194, 210, 234)"], [style*="color:#8aa2c8"], [style*="color: rgb(138, 162, 200)"]):not([style*="background:#8aa8d6"]){
@@ -126,11 +22,12 @@
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #oot-show .sv-num{ color: var(--sh-num) !important; -webkit-text-fill-color: var(--sh-num) !important; }
 
 /* ── 6. Section titles: gold, bold 700, 12.5 px capitals, .04em (Gig Details "Load-in", "Sound check", "Where", "For
-         this show"; rehearsal details; Pay; Song details; the ⋮ sheets' group headings) ───────────────────────── */
+         this show"; rehearsal details; Pay; Song details; the ⋮ sheets' group headings;
+         the Pay sheets' tables. The Pay PAGE's own headings (.sh) are back to the live look: PAGES-BACK-TO-LIVE) ───────────────────────── */
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10) :is(
   .r366-gig-field > .r366-gig-label, .r366-gig-notes-card > .r366-gig-label, .r366-gig-kicker, .r366-gig-label:not(.r366-gig-edit-field > *),
   #oot-show .sv-grid span, #oot-show .sv-sec > span, .sd-fact > span, .gd-q-txt small,
-  #home-action-sheet .hm-group, .oot-action-sheet .hm-group, #pay-balances .pb-title, #sc-pay .sh.pay-log-head > span, #sc-pay .sh.pay-sec-head > span, .sh, .oot-pay-sheet th){
+  #home-action-sheet .hm-group, .oot-action-sheet .hm-group, .oot-pay-sheet th){
   color: var(--sh-label) !important; -webkit-text-fill-color: var(--sh-label) !important;
   font-family: 'Exo 2', sans-serif !important; font-size: 12.5px !important; font-weight: 700 !important;
   text-transform: uppercase !important; letter-spacing: .04em !important; text-shadow: none !important; opacity: 1 !important;
@@ -139,38 +36,11 @@
    keep sentence case (Dec 10) and take the title colour from --sh-label. */
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10) .r366-gig-edit-field > .r366-gig-label{ color: var(--sh-label) !important; -webkit-text-fill-color: var(--sh-label) !important; text-transform: none !important; }
 
-/* ── 7. Light: white cards on a pale page, a hairline edge, navy ink ────────────────────────────────────────────── */
-/* Field cards in sheets take the edge (dark has none). */
+/* ── Light: field cards in sheets take the hairline edge (dark has none) ──────────────────────────────────────── */
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) body.light :is(.r366-gig-field, .r366-gig-notes-card, #oot-show .sv-grid > div, #oot-show .sv-sec, .sd-fact, #oot-show .sv-sync, .oot-cal){
   border: 1px solid var(--sh-card-edge) !important;
 }
-/* The tab headers turn white too, so their logo ring and ⋮ read as controls on white. */
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) body.light :is(.oot-hero-tab, #songs-hero){ border: 1px solid var(--sh-card-edge) !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) body.light :is(.oot-hero-actions > button:not(#calendar-hero-menu-btn), #songs-hero-actions > button, #cal-viewbar .cal-more){ border: 1px solid var(--sh-card-edge) !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) body.light #sc-cal #cgrid .dc.past{ --ce-past: #e8edf5; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) body.light #sc-cal #cgrid .dc:not(.td):not(.has-gig){ border: 1px solid var(--sh-card-edge) !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) body.light :is(#chat-threads .chat-thread-row, #sc-band #ml > .mc, #sll .slc, #sc-sets .setlist-expanded-song, #sc-songs #library-list .song-lib-card, #cal-agenda .ag-day, #song-search-wrap, #contacts-pill, #oot-mates-invite, #sc-pay .fc){
-  border: 1px solid var(--sh-card-edge) !important;
-}
-/* Home's logo panel stays Stage Blue in light too (white lettering), with the light edge. (#sc-home twice: the card
-   list above takes the specificity of its most specific member, two IDs.) */
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) body.light #sc-home#sc-home .hero.home-hero-with-controls{ background: #244a85 !important; border: 1px solid var(--sh-card-edge) !important; }
-/* The month's name is a title: gold lettering in dark; in light, plain deep gold (gold text on white fails). */
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) body.light #sc-cal #mlbl{ background: none !important; color: var(--sh-label) !important; -webkit-text-fill-color: var(--sh-label) !important; text-shadow: none !important; filter: none !important; }
 
-/* ── Pay (PAY-CONSISTENCY, Dec 11): the Pay log's rows and the cards above them (Who’s owed, requests, your balance)
-   are one card, the same as a Songs or Setlists row: the lifted card colour, its edge, 13 px corners. The payout's
-   name and amount are values; its date and "You:" line are muted (the old gold amount and light-blue line were
-   1.6:1 and 3:1 on a white card). ───────────────────────────────────────────────────────────────────────────── */
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #sc-pay :is(#pl .pay-log-row, #pay-balances .pb-card){
-  background: var(--sh-card) !important; background-image: none !important;
-  border: 1px solid var(--sh-card-edge) !important; border-radius: 13px !important; box-shadow: none !important;
-}
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #sc-pay #pl .pay-log-row{ padding: 12px 14px !important; margin: 0 0 8px !important; min-height: 64px; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #sc-pay #pay-balances .pb-card{ padding: 4px 14px !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #sc-pay #pl .pay-log-row > div:nth-child(2) > div:first-child{ color: var(--sh-value) !important; -webkit-text-fill-color: var(--sh-value) !important; font-size: 15px !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #sc-pay #pl .pay-log-row > div:nth-child(2) > div:nth-child(2){ color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; font-size: 13px !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #sc-pay #pl .pay-log-row [data-pay-net]{ color: var(--sh-value) !important; -webkit-text-fill-color: var(--sh-value) !important; font-family: 'Exo 2', sans-serif !important; font-weight: 700 !important; font-size: 16px !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #sc-pay #pl .pay-log-row [data-pay-net] + div{ color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; font-size: 13px !important; margin-top: 2px; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #sc-pay #pl .pay-log-row .pay-log-icon{ background: var(--sh-quiet-bg) !important; border: 0 !important; box-shadow: none !important; color: var(--sh-icon) !important; -webkit-text-fill-color: var(--sh-icon) !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #sc-pay #pay-balances .pb-row .pb-chev{ color: var(--sh-icon) !important; }
+/* ── Pay pills (Who’s owed, Your balance, Pay log: the bandleader's pick, Dec 11): their shape only. Their colours are
+   the live app's Pay cards (js/oot-pay.js .pb-card: #101e34 in dark, white in light), as every page (PAGES-BACK-TO-LIVE). */
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #sc-pay #pay-balances .pb-card{ border-radius: 13px !important; padding: 4px 14px !important; }

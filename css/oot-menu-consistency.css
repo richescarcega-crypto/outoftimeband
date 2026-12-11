@@ -6,7 +6,9 @@
    Inventory and before/after pictures: docs/audit/2026-11-29-app-audit/MENU-CONSISTENCY.md. Colours are only the
    --sh-* tokens of css/oot-sheets.css (light mode swaps them). Linked after css/oot-colour-e.css; every rule starts
    with eleven :not(#_n) so it outranks that file's ten and index.html's inline-era !important rules.
-   The Pay tab (js/oot-pay.js) is not touched here. */
+   The Pay tab (js/oot-pay.js) is not touched here.
+   PAGES-BACK-TO-LIVE (Dec 11, the bandleader): only menus, sheets and forms follow this standard. The tab pages
+   themselves (and the band-chat thread page) keep the live app's look; section 8 keeps only what he picked. */
 
 /* ── 1. Form field labels: gold, sentence case (the old #aaa / #ffd84a / light-blue Russo One capitals) ─────────── */
 /* .oot-form-label is set by the gig, rehearsal and unavailable forms (index.html makeField) and the rehearsal
@@ -198,7 +200,8 @@
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #cal-key-sheet .cal-legend-item:last-child{ border-bottom: 0 !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #cal-key-sheet .cal-legend-item > :is(svg, img, span:first-child){ flex: 0 0 auto !important; }
 
-/* ── 8. Pages: one heading pattern, no r968 ornaments (except the gold divider Rich kept) ────────────────────── */
+/* ── 8. Pages: only what the bandleader kept (PAGES-BACK-TO-LIVE, Dec 11): the gold divider, the header sub-title,
+         the Contact list title. Every other page rule is gone; the pages look as in the live app. ────────────── */
 /* The gold "line, word, line" divider (divider B; Rich picked it Dec 8 and kept it Dec 11) on Chat (Members, between
    Band Chat and the bandmates) and Mates (Contacts, between the bandmates and the Contact list): two gold lines that
    fade outward, the word between them in the Dec 8 type (Russo One 15 px, capitals 2.5 px apart). The word takes the
@@ -215,9 +218,12 @@
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) body.oot-band-mode .oot-gold-word > i:last-child{ background: linear-gradient(90deg, #f5c518, transparent) !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) body.light.oot-band-mode .oot-gold-word > i{ background: linear-gradient(90deg, transparent, #d4a017) !important; box-shadow: none !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) body.light.oot-band-mode .oot-gold-word > i:last-child{ background: linear-gradient(90deg, #d4a017, transparent) !important; }
+/* PAGES-BACK-TO-LIVE: the word sits in the live app's pill again (navy in dark, cream in light). On the live page's bright
+   blue the bare gold word read 2.2–2.9:1; in its pill it reads as on the live app. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) body.light.oot-band-mode .oot-gold-word > b{ background: #fff8df !important; border-color: #d4a017 !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) body.oot-band-mode .oot-gold-word > b{
-  display: inline !important; flex: 0 0 auto !important; padding: 0 !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important;
-  background: none !important; background-image: none !important; box-shadow: none !important; text-shadow: none !important;
+  display: inline !important; flex: 0 0 auto !important; padding: 3px 14px !important; margin: 0 !important; border: 1px solid rgba(245,197,24,.55) !important; border-radius: 999px !important;
+  background: #0b1a33 !important; background-image: none !important; box-shadow: none !important; text-shadow: none !important;
   color: var(--sh-label) !important; -webkit-text-fill-color: var(--sh-label) !important;
   font-family: 'Russo One', sans-serif !important; font-weight: 400 !important; font-style: normal !important; font-size: 15px !important; line-height: 1.2 !important;
   letter-spacing: 2.5px !important; text-transform: uppercase !important; white-space: nowrap !important;
@@ -226,11 +232,6 @@
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) :is(.oot-hero-sub, #songs-hero-sub){ font-family: 'Exo 2', sans-serif !important; font-size: 12.5px !important; font-weight: 700 !important; letter-spacing: .04em !important; }
 /* TAB-PAGES-REVERT (Dec 11, the bandleader): the ✦ rule under each tab header stays (the menu pass had hidden it). */
 /* TAB-PAGES-REVERT: the Calendar month name keeps its original wide letter spacing (the bandleader, Dec 11). */
-/* Mates: an expanded bandmate's details (Phone, Email…): labels gold, "Not set" muted (it read 1.6:1). */
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #ml .mc > div + div span[style*="letter-spacing: 1px"]{ color: var(--sh-label) !important; -webkit-text-fill-color: var(--sh-label) !important; font-family: 'Exo 2', sans-serif !important; font-size: 12.5px !important; font-weight: 700 !important; letter-spacing: .02em !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #ml .mc > div + div span[style*="font-style: italic"]{ color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; font-size: 14px !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #ml .mc > div + div{ background: var(--sh-card) !important; background-image: none !important; border-top: 1px solid var(--sh-line) !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #contacts-add-btn{ color: var(--sh-value) !important; -webkit-text-fill-color: var(--sh-value) !important; }
 /* Mates → Contact list: its name was 2 px spaced capitals. */
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) .oot-expand-pill-title{ letter-spacing: .02em !important; }
 
@@ -249,10 +250,6 @@
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) :is(.oot-sheet-card .spv-one, .oot-sheet-card .onb-link){ color: var(--sh-quiet-ink) !important; -webkit-text-fill-color: var(--sh-quiet-ink) !important; }
 /* Share band schedule: the dates in the list are values (a pale yellow, 1.1:1 on white). */
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #oot-schedshare .ss-d{ color: var(--sh-value) !important; -webkit-text-fill-color: var(--sh-value) !important; }
-/* Home: "You:" sits on the Stage Blue logo panel in both themes, so it keeps the dark-theme muted colour. */
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #who-am-i > span:first-child{ color: #c3d3ec !important; -webkit-text-fill-color: #c3d3ec !important; }
-/* Home: your own name beside "You:" in the value colour (#4a9eff read 3.2:1 on the logo panel). */
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #who-am-i > span + span{ color: #ffffff !important; -webkit-text-fill-color: #ffffff !important; }
 /* Rehearsal proposals: title and × on the first row, + New proposal under them; no room kept for the old badge. */
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #sc-cal#sc-cal #proposals-list{ padding: 16px !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #sc-cal#sc-cal #proposals-list .r828-proposal-workspace-head{ flex-wrap: wrap !important; row-gap: 12px !important; }
@@ -276,24 +273,5 @@
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #delete-songs-modal #delete-songs-list{ background: var(--sh-card) !important; background-image: none !important; border: 1px solid var(--sh-card-edge) !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #delete-songs-modal #delete-songs-list > *{ background: none !important; background-image: none !important; color: var(--sh-value) !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #delete-songs-modal #delete-songs-list > * :is(span, div):not(:first-child){ color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; }
-
-/* 10. The band-chat thread page: the same Stage Blue page as the Chat tab (it kept r712's navy gradients and gold
-   glow lines). Header and composer sit on the page colour with one hairline; the name is the sheet title colour. */
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #chat-thread-screen,
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #chat-thread-screen #cmsgs{ background: var(--sh-bg) !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #chat-thread-screen .chat-thread-header,
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #chat-thread-screen .chat-input-bar{ background: var(--sh-bg) !important; box-shadow: none !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #chat-thread-screen .chat-thread-header{ border-bottom: 1px solid var(--sh-line) !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #chat-thread-screen .chat-input-bar{ border-top: 1px solid var(--sh-line) !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #chat-thread-screen .chat-thread-header::after{ display: none !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #chat-thread-screen #thread-name{ color: var(--sh-title) !important; text-shadow: none !important; letter-spacing: .02em !important;
-  background: none !important; -webkit-text-fill-color: currentColor !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #chat-thread-screen #thread-sub{ color: var(--sh-muted) !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #chat-thread-screen .chat-back-btn{ background: transparent !important; color: var(--sh-secondary-ink) !important;
-  border: 1px solid var(--sh-secondary-line) !important; box-shadow: none !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #chat-thread-screen #thread-av{ box-shadow: none !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #chat-thread-screen #cin{ background: var(--sh-input-bg) !important; color: var(--sh-value) !important;
-  border: 1px solid var(--sh-input-line) !important; box-shadow: none !important; }
-/* Open setlist / Update gig / Open gig under a message: an outlined button in the bubble's own text colour
-   (pink #ffb3c0 on the blue bubble was 3.6:1). Message text is white in every bubble, so the button is too. */
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #cmsgs .gc-chat-update{ background: transparent !important; color: #fff !important; border: 1px solid rgba(255,255,255,.75) !important; }
+/* 10. (The band-chat thread page is back to the live look: PAGES-BACK-TO-LIVE, Dec 11. The bandleader asked for every
+   page to match the live app; only menus and sheets keep the standard sheet look.) */
