@@ -27,30 +27,30 @@
   /* COLOUR-E ("gold titles on Stage Blue, cards lifted", picked Dec 11): the sheet is the page colour, each field a
      solid brighter card; section titles gold, values white, help lines a pale blue. Was cobalt #1d3d73, ice-blue labels,
      translucent white fields. */
-  --sh-bg: #13305f;                       /* the page: Stage Blue */
-  --sh-card: #244a85;                     /* a card or field on it: solid, lifted (1.48:1 against the page) */
+  --sh-bg: #17439a;                       /* royal stage blue (Rich's pick, Dec 11: mock-up C; was #13305f) */
+  --sh-card: #1f51ab;                     /* a card or row on it: solid, a step lighter */
   --sh-card-edge: transparent;            /* dark cards need no edge; light ones take a hairline */
-  --sh-edge: rgba(169,201,242,.28);
-  --sh-line: rgba(255,255,255,.14);
-  --sh-line-strong: rgba(255,255,255,.45);
+  --sh-edge: rgba(160,200,255,.35);
+  --sh-line: rgba(255,255,255,.17);
+  --sh-line-strong: rgba(255,255,255,.52);
   --sh-title: #f5c518;                    /* gold: titles only (sheet titles and section titles) */
-  --sh-label: #f5c518;                    /* section and field titles: gold, 5.38:1 on a card */
-  --sh-value: #ffffff;                    /* white: values only (8.77:1 on a card) */
-  --sh-muted: #c3d3ec;                    /* help lines, sub-titles, "Not set" (5.79:1 on a card) */
-  --sh-num: #8fb6e6;                      /* list numbers */
-  --sh-icon: #8fb6e6;                     /* small row icons and two-way switches (not gold: gold is for titles) */
+  --sh-label: #f5c518;                    /* section and field titles: gold, 4.56:1 on a card */
+  --sh-value: #ffffff;                    /* white: values only (7.44:1 on a card) */
+  --sh-muted: #d8e4f8;                    /* help lines, sub-titles, "Not set" (5.80:1 on a card) */
+  --sh-num: #b3d0f7;                      /* list numbers */
+  --sh-icon: #b3d0f7;                     /* small row icons and two-way switches (not gold: gold is for titles) */
   --sh-band: #e6edf8;                     /* the band's name above screen titles: white, not gold (11:1 on the page) */
-  --sh-field-bg: #244a85;
+  --sh-field-bg: #1f51ab;
   --sh-field-radius: 12px;
   --sh-field-pad: 10px 12px;
   --sh-field-gap: 8px;
-  --sh-input-bg: #0d2650;
-  --sh-input-line: rgba(169,201,242,.55);
+  --sh-input-bg: #2658b6;                 /* fields: a clear lighter blue, not near-black (placeholder 5.19:1) */
+  --sh-input-line: rgba(206,226,255,.62);
   --sh-focus: #f5c518;
   --sh-primary-bg: #f5c518;  --sh-primary-ink: #0b1a36;
-  --sh-secondary-bg: transparent; --sh-secondary-line: rgba(169,201,242,.75); --sh-secondary-ink: #e6f0ff;
-  --sh-quiet-bg: rgba(255,255,255,.10); --sh-quiet-ink: #d6e4f7;
-  --sh-ok: #6fe3b8; --sh-warn: #ffd36b; --sh-bad: #ffb0b6;
+  --sh-secondary-bg: transparent; --sh-secondary-line: rgba(206,226,255,.82); --sh-secondary-ink: #e6f0ff;
+  --sh-quiet-bg: rgba(255,255,255,.13); --sh-quiet-ink: #e6effc;
+  --sh-ok: #6fe3b8; --sh-warn: #ffd36b; --sh-bad: #ffc2c7;
 }
 /* Light (COLOUR-E): a pale page, white cards with a hairline edge, deep-gold section titles (plain gold text on white
    is 1.6:1 and fails), navy ink. Gold stays a fill with navy ink on buttons and badges, never gold text. */
