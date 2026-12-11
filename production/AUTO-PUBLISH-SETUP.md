@@ -20,9 +20,9 @@ Everything here is free and the project stays on the Spark plan.
   | Secret | Where the value is |
   |---|---|
   | `OOT_YOUTUBE_KEY` | `production\youtube.json`, the `searchKey` value (no quotes) |
-  | `OOT_BPM_KEY` | `production\bpm.json`, the `apiKey` value |
   | `OOT_LYRICS_URL` | `production\lyrics.json`, the `helperUrl` value |
-  | `OOT_BAND_IDS` | `production\oot-band.json`, the ID inside `r968BandIds` |
+
+  The PC has no `bpm.json` or `oot-band.json` (Dec 10), so the live app has never used them. Add `OOT_BPM_KEY` or `OOT_BAND_IDS` only if those are ever set up.
 
 ## 2. The keyless Google sign-in for rules (Cloud Shell)
 

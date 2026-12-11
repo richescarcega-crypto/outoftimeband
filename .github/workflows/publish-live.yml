@@ -13,7 +13,7 @@ name: Publish the band app
 # The app is published only after that succeeds. Without approval nothing is published.
 #
 # Private build inputs live in the live-app environment's secrets (never in the repo or the page source history):
-#   OOT_YOUTUBE_KEY, OOT_BPM_KEY, OOT_LYRICS_URL, OOT_BAND_IDS (comma-separated).
+#   OOT_YOUTUBE_KEY and OOT_LYRICS_URL (required); OOT_BPM_KEY and OOT_BAND_IDS (comma-separated) if ever set up.
 
 on:
   push:
@@ -128,8 +128,10 @@ jobs:
           node <<'NODE'
           const fs = require('node:fs');
           const v = (k) => String(process.env[k] || '').trim();
-          const missing = ['YT', 'BPM', 'LYRICS', 'BANDS'].filter((k) => !v(k));
-          // A real publish without them would drop song search, tempos, lyrics and the band's own logo: refuse.
+          // Song search and the lyrics helper are live today (the PC has youtube.json and lyrics.json): a real publish
+          // without them would drop those, so refuse. Tempos (bpm.json) and the band ID (oot-band.json) were never set on
+          // the PC, so they stay optional.
+          const missing = ['YT', 'LYRICS'].filter((k) => !v(k));
           if (missing.length && process.env.ACTION === 'publish') throw new Error('live-app secrets missing: ' + missing.join(', '));
           if (missing.length) console.log('dry run without: ' + missing.join(', '));
           if (v('YT')) fs.writeFileSync('production/youtube.json', JSON.stringify({ searchKey: v('YT') }));
