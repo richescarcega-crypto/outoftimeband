@@ -19,7 +19,10 @@
   var RELEASES = [
     { date: 'unreleased', notes: [
       'New colours: gold section titles, and each section sits on its own brighter card.',
-      'Pay is tidier: Split gig pay and Who\'s owed open as sheets like every other menu, and each section has its heading above its card.'
+      'Pay is tidier: Split gig pay, Who\'s owed and the Pay log are three buttons, and each opens as a sheet like every other menu.',
+      'Leaders can fix a payout after the fact: Edit payout keeps every payment, asks what changed, and shows anyone already paid what they\'re still owed (or were overpaid).',
+      'When a payout changes, the bandmates whose cut moved are told what changed and why. Payments can be edited too.',
+      'Something wrong with your pay? Tap "Something\'s wrong with this payout?" on the gig and the bandleader gets your note.'
     ] },
     { date: '2026-12-11', notes: [
       'Every ⋮ menu is now the same sheet from the bottom of the screen: Home, Chat, a conversation and Calendar match Songs, Setlists, Mates and Pay.',

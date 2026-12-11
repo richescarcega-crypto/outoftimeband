@@ -451,8 +451,9 @@ test('UPG7 Amy\'s improved app: the familiar gig with its flyer, the setlist, a 
   await shot(amy, 'after-4-amy-familiar-gig');
   await J.openTab(amy, 'sets', '#setlists-menu-btn');
   assert.match(await body(amy), new RegExp(FAMILIAR.setlist));
-  await J.openTab(amy, 'pay', '#pl');
+  await J.openPayLog(amy);
   await amy.waitForFunction(() => /Harbor Days/.test(document.getElementById('pl').innerText), null, { timeout: 15000 });
+  await J.closePayLog(amy);
   // Back: from Pay, the phone's Back stays inside the app (it lands on Home; recorded below).
   await amy.goBack();
   await amy.waitForTimeout(800);
@@ -625,7 +626,7 @@ test('UPG11 one story on the upgraded band (Amy, then Zach): the familiar gig â†
   await shot(zach, 'story-3-zach-rehearsal-cue');
   await J.closeOverlays(zach);
   // The historical payout: Harbor Days, the split r968 showed, who got what.
-  await J.openTab(amy, 'pay', '#pl');
+  await J.openPayLog(amy);
   await amy.locator('#pl .pay-log-row', { hasText: 'Harbor Days' }).first().click();
   await amy.waitForSelector('#oot-pay-split');
   const split = (await amy.innerText('#oot-pay-split')).replace(/\s+/g, ' ');

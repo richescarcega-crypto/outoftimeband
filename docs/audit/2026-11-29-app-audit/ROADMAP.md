@@ -1410,6 +1410,11 @@ Rich picked **A, Stage Blue** from the [sheet mockups](submenu-looks/README.md) 
 - **Phase 3 (built):** the original app's one-off pop-ups (every `.ov`), the confirm and prompt dialogs, the share chooser, the song resources card and the rehearsal song picker. Light mode: 0 texts under AA on every converted sheet (SHEET-LIGHT-CONTRAST done).
 - **Next:** the full-screen pages (invite, What's New, Help, feedback, chat thread, media, venue) and the calendar day drawer, after the calendar month-grid rebuild lands; two choices for Rich (red Delete confirm; sentence-case module titles); re-record the lessons (SHEET-RERECORD). The lesson videos show the old look and are re-recorded afterwards (SHEET-RERECORD).
 
+## 43. Pay corrections: edit, history, Report a problem (2026-12-11)
+- **Built on staging:** Edit payout with a kept change history, payment edits, and a musician's "Something's wrong with this payout?" (CHECKLIST PAY-EDIT-HISTORY, PAY-REPORT-PROBLEM, PAY-PILLS).
+- **Changes the next production rules deploy:** it now also carries the pay update checks (R9.6) and the new private `payCorrections` reports (R9.7). Until then editing works on today's rules and Report a problem stays hidden (PAY-RULES-EDIT-PROD). The deploy still waits for the owner's approval.
+- **Next in Pay (backlog, in CHECKLIST):** guarantee vs door deal, a 7-day unpaid nudge, owed across all my bands, expense templates, a year-end PDF ("for your records, not tax advice"), leaders confirming musician-logged payouts.
+
 ## After the live catch-up and beta start: promote the app (bandleader, Dec 11)
 "I need to be able to promote this app, get it out there and get people the ability to see it." Plan to draft once the
 beta is running: which platforms reach working musicians and bandleaders (short video, musician groups and forums,

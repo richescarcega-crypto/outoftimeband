@@ -80,6 +80,19 @@ export function journeys(getServer) {
     }
     const x = page.locator('#gig-detail-modal.on [onclick="clM(\'gig-detail-modal\')"]');
     if (await x.count()) await x.first().click();
+    // A payout opened from the Pay log sheet, then the log itself (Dec 11): closed with their ×, top one first.
+    for (const id of ['oot-pay-split', 'oot-pay-log']) if (await page.locator('#' + id + ' .ps-close').count()) await page.locator('#' + id + ' .ps-close').first().click();
+  }
+  // Band Pay tab: the log sits behind the "Pay log" pill; a person taps it to see the payouts (a sheet).
+  async function openPayLog(page) {
+    if (await page.locator('#oot-pay-log #pl').isVisible().catch(() => false)) return;
+    await openTab(page, 'pay', '#pay-balances .pb-log-open');
+    await page.click('#pay-balances .pb-log-open');
+    await page.waitForSelector('#oot-pay-log #pl', { state: 'visible' });
+  }
+  async function closePayLog(page) {
+    if (await page.locator('#oot-pay-split .ps-close').count()) await page.click('#oot-pay-split .ps-close');
+    if (await page.locator('#oot-pay-log .ps-close').count()) { await page.click('#oot-pay-log .ps-close'); await page.waitForSelector('#oot-pay-log', { state: 'detached' }); }
   }
   async function openTab(page, id, readySelector) {
     await closeOverlays(page);
@@ -231,7 +244,7 @@ export function journeys(getServer) {
     await page.locator('#cal-drawer .cal-event-detail-card .cal-event-title').first().click();
     await page.waitForSelector('#gig-detail-modal.on #gd-body .r366-gig-title');
   }
-  return { appUrl, phone, waitOnb, createAccount, homeShows, startBand, closeOverlays, openTab, inviteLink, join, betaGate, switchBand, openBandChat, openDm, toMonth, addGig, addRehearsal, openGig, openHomeMenu, closeSheet, homeMenuLabels };
+  return { appUrl, phone, waitOnb, createAccount, homeShows, startBand, closeOverlays, openTab, inviteLink, join, betaGate, switchBand, openBandChat, openDm, toMonth, addGig, addRehearsal, openGig, openHomeMenu, closeSheet, homeMenuLabels, openPayLog, closePayLog };
 }
 
 /** Mates → Invite a musician: the "Invite your first bandmate" panel while it's showing (first-time setup), otherwise

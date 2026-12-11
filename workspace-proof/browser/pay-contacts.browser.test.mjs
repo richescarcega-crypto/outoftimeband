@@ -136,12 +136,17 @@ async function openContactsExport(page) {
 async function payScreen(page) {
   await page.click('#tb-pay');
   await page.waitForFunction(() => document.querySelectorAll('#pl .pay-log-row').length > 0 && /members?$/.test(document.getElementById('cs').innerText), null, { timeout: 15000 });
-  return page.evaluate(() => ({
+  // The band Pay tab keeps the log behind the "Pay log" pill; open it the way a bandmate would.
+  const pill = page.locator('#pay-balances .pb-log-open');
+  if (await pill.isVisible().catch(() => false)) { await pill.click(); await page.waitForSelector('#oot-pay-log #pl .pay-log-row'); }
+  const out = await page.evaluate(() => ({
     total: document.getElementById('bt').innerText.trim(),
     mine: document.getElementById('mc2').innerText.trim(),
     size: document.getElementById('cs').innerText.trim(),
     rows: Array.from(document.querySelectorAll('#pl .pay-log-row')).map((r) => r.innerText.replace(/\s+/g, ' ').trim())
   }));
+  if (await page.locator('#oot-pay-log').count()) { await page.click('#oot-pay-log .ps-close'); await page.waitForSelector('#oot-pay-log', { state: 'detached' }); }
+  return out;
 }
 async function contactNames(page) {
   await page.click('#tb-band');

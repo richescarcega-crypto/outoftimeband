@@ -80,7 +80,7 @@ test('TUT-P Gig pay and band contacts: Pat logs last week\'s gig pay against the
   let g = R.seg.start(pat, 'pat');
   R.say(pat, 'log');
   await R.quick(pat, p.locator('#tb-pay'));
-  await p.waitForSelector('#sc-pay .pay-empty');
+  await p.locator('#pay-balances .pb-log-open', { hasText: 'Pay log · nothing logged yet' }).waitFor();
   await R.tap(pat, '#sc-pay button.ab', 'New pay entry', 0.6);
   await R.tap(pat, '#pay-more .pay-new-split', 'Split gig pay', 0.6, '#pay-more .pay-new-split b');
   await p.waitForSelector('#pf #pgig', { state: 'visible' });
@@ -93,20 +93,24 @@ test('TUT-P Gig pay and band contacts: Pat logs last week\'s gig pay against the
   await R.type(pat, '#pg', '600');
   await R.type(pat, '#pe', '100');
   await R.tap(pat, '#pf button.sb', 'Add', 0.9);
-  await p.waitForSelector('#pl .pay-log-row');
+  // The log sits behind the "Pay log" pill (Dec 11): it counts the entry and names the latest date.
+  const logPill = p.locator('#pay-balances .pb-log-open', { hasText: /Pay log · 1 entry · last / });
+  await logPill.waitFor();
   await R.settle();
   R.say(pat, 'split');
   assert.deepEqual([flat(await p.innerText('#bt')), flat(await p.innerText('#mc2')), flat(await p.innerText('#cs'))], ['$500.00', '$250.00', '/ 2 members']);
-  assert.equal(flat(await p.innerText('#pl .pay-log-row')), '$ ' + VENUE + ' ' + short + ' · 2 to pay $500.00 You: $250.00');   // PAY-PAID: who's still to be paid
   await R.show(pat, p.locator('#sc-pay .fs'), 0.35);
-  await R.quick(pat, p.locator('#pl .pay-log-row').first());
+  await R.quick(pat, logPill);
+  await p.waitForSelector('#oot-pay-log #pl .pay-log-row');
+  assert.equal(flat(await p.innerText('#oot-pay-log #pl .pay-log-row')), '$ ' + VENUE + ' ' + short + ' · 2 to pay $500.00 You: $250.00');   // PAY-PAID: who's still to be paid
+  await R.quick(pat, p.locator('#oot-pay-log #pl .pay-log-row').first());
   await p.waitForSelector('#oot-pay-split .ps-row');
   assert.deepEqual(await p.$$eval('#oot-pay-split .ps-row', (e) => e.map((x) => x.innerText.replace(/\s+/g, ' ').trim())), ['Pat Rivera (you) 1 share $250.00 Owed $250.00 Mark paid', 'Sam Okafor 1 share $250.00 Owed $250.00 Mark paid']);
   assert.match(flat(await p.innerText('#oot-pay-split .onb-muted')), new RegExp('^' + short + ' · Gross \\$600\\.00 − expenses \\$100\\.00 = \\$500\\.00$'));
   assert.equal(flat(await p.innerText('#oot-pay-split .ps-remove')), 'Remove this payout…', 'PAY-FIX: an owner can remove it');
   await R.show(pat, p.locator('#oot-pay-split .oot-sheet-card'), 0.98);
   await R.settle();
-  await p.click('#oot-pay-split .ps-close');
+  await J.closePayLog(p);
   R.seg.end(g, pat);
 
   // ── Sam sees his cut, and the gig marked paid. ──
@@ -165,12 +169,12 @@ test('TUT-P Gig pay and band contacts: Pat logs last week\'s gig pay against the
   R.allQuotedChecked();
 
   // Off camera, PAY-FIX: Sam (a musician) can't remove a payout; Pat removes it, and it comes off Sam's screen too.
-  await J.openTab(sp, 'pay', '#pl');
+  await J.openPayLog(sp);
   await sp.locator('#pl .pay-log-row').first().click();
   await sp.waitForSelector('#oot-pay-split .ps-row');
   assert.equal(await sp.locator('#oot-pay-split .ps-remove').count(), 0, 'a musician has no Remove');
-  await sp.click('#oot-pay-split .ps-close');
-  await J.openTab(p, 'pay', '#pl');
+  await J.closePayLog(sp);
+  await J.openPayLog(p);
   await p.locator('#pl .pay-log-row').first().click();
   await p.click('#oot-pay-split .ps-remove');
   await p.waitForSelector('#app-confirm', { state: 'visible' });
@@ -179,7 +183,7 @@ test('TUT-P Gig pay and band contacts: Pat logs last week\'s gig pay against the
   assert.equal(await p.locator('#oot-pay-split').count(), 1, 'Cancel keeps it');
   const kept = Object.values(await listDocs(testEnv, `bands/${B}/pay`));
   // A missing amount or venue says so (Add used to do nothing).
-  await p.click('#oot-pay-split .ps-close');
+  await J.closePayLog(p);
   await p.click('#sc-pay button.ab'); await p.click('#pay-more .pay-new-split');
   // Every gig on the calendar is paid: the form opens on "Not on the calendar", the paid gig marked.
   assert.equal(await p.inputValue('#pgig'), '');
@@ -195,6 +199,7 @@ test('TUT-P Gig pay and band contacts: Pat logs last week\'s gig pay against the
   assert.equal(await p.locator('.oot-action-backdrop#oot-pay-new > .oot-action-sheet #pf').count(), 1);
   await p.click('#oot-pay-new .ps-close');
   await p.waitForSelector('#oot-pay-new', { state: 'detached' });
+  await J.openPayLog(p);
   await p.locator('#pl .pay-log-row').first().click();
 
   // What it left behind: one payout, logged against the gig with the gig's date; one contact.

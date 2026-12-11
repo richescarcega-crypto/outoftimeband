@@ -435,7 +435,7 @@ test('MIG3 the band uses what moved (Rich): the familiar gig → its setlist (or
   assert.ok(!(await page.innerText('body')).includes('new amp'), 'Jim and Zach\'s private message is not Rich\'s to read');
 
   // Pay: the same payout, total and Rich's share as r968 showed him.
-  await J.openTab(page, 'pay', '#pl');
+  await J.openPayLog(page);
   await page.waitForFunction(() => document.querySelectorAll('#pl .pay-log-row').length >= 2, null, { timeout: 15000 });
   const pay = await page.evaluate(() => ({ total: document.getElementById('bt').textContent, mine: document.getElementById('mc2').textContent, rows: [...document.querySelectorAll('#pl .pay-log-row')].map((x) => x.innerText.replace(/\s+/g, ' ')) }));
   await shot(page, 'new-i-pay');
@@ -496,7 +496,7 @@ test('MIG4 a second band sees none of it: its owner\'s screens show no Out of Ti
   const markers = ['Lantern Room', 'Neon Highway', 'Best crowd of the summer', 'Harbor Days', 'Dana Booker', 'Rachel Cervantes'];
   const bravo = await startWatchedPage('MIG4-bravo', markers, server.origin, Object.assign({ permissions: ['clipboard-read', 'clipboard-write'] }, CTX));
   await J.startBand(bravo, 'Bea Bravo', 'bea@example.test', 'Bravo Test Band');
-  for (const [tab, ready] of [['cal', '#sc-cal .dc'], ['songs', '#song-search'], ['sets', '#setlists-menu-btn'], ['chat', '#chat-threads .chat-band-row'], ['band', '#band-roster-menu-btn'], ['pay', '#pl']]) {
+  for (const [tab, ready] of [['cal', '#sc-cal .dc'], ['songs', '#song-search'], ['sets', '#setlists-menu-btn'], ['chat', '#chat-threads .chat-band-row'], ['band', '#band-roster-menu-btn'], ['pay', '#pay-balances .pb-log-open']]) {
     await J.openTab(bravo.page, tab, ready); await bravo.page.waitForTimeout(800);
   }
   // The month of Out of Time's familiar gig, on the second band's calendar: nothing there.
@@ -632,7 +632,7 @@ test('MIG5b old payouts keep their reconciled split after the roster changes: Am
   await page.click('#app-confirm-ok');
   await page.waitForFunction(() => !/Amy Eisenberg Ritz/.test(document.getElementById('ml').innerText), null, { timeout: 15000 });
   // Pay: Harbor Days unchanged; Amy's cut still shown, as a former member; Jim under his new name.
-  await J.openTab(page, 'pay', '#pl');
+  await J.openPayLog(page);
   await page.waitForFunction(() => /5 members/.test(document.getElementById('cs').innerText), null, { timeout: 15000 });
   const row = page.locator('#pl .pay-log-row', { hasText: 'Harbor Days Festival' });
   assert.match(await row.innerText(), /\$812\.50[\s\S]*You: \$135\.42/);
@@ -644,6 +644,7 @@ test('MIG5b old payouts keep their reconciled split after the roster changes: Am
   await shot(page, 'new-k-payout-after-roster-change');
   await page.click('#oot-pay-split .ps-close');
   assert.deepEqual((await readDoc(testEnv, `bands/${B}/pay/${harborId}`)).split, before, 'the stored split is untouched');
+  await J.closePayLog(page);
   // A new payout after the move splits across today's five, and is saved as logged (PAY-FROZEN: who played and each amount).
   await page.click('#sc-pay button.ab'); await page.click('#pay-more .pay-new-split');
   await page.selectOption('#pgig', '');   // not a gig on the calendar: dated today
@@ -652,6 +653,7 @@ test('MIG5b old payouts keep their reconciled split after the roster changes: Am
   await page.fill('#pe', '0');
   await page.click('#pf button.sb');
   await page.waitForFunction(() => /First Gig After The Move/.test(document.getElementById('pl').innerText), null, { timeout: 15000 });
+  await J.openPayLog(page);
   await page.locator('#pl .pay-log-row', { hasText: 'First Gig After The Move' }).click();
   await page.waitForSelector('#oot-pay-split .ps-basis[data-basis="lineup"]');
   assert.deepEqual(await page.$$eval('#oot-pay-split .ps-row b', (els) => els.map((e) => e.textContent)), ['$100.00', '$100.00', '$100.00', '$100.00', '$100.00']);

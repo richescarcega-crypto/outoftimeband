@@ -112,7 +112,7 @@ test('TUT-TOUR The overview can show all seven tabs with a real gig, rehearsal, 
     await p.fill('#pg', '600');
     await p.fill('#pe', '100');
     await p.click('#pf button.sb');
-    await p.locator('#pl .pay-log-row', { hasText: 'Pier Street Hall' }).waitFor();
+    await p.locator('#pay-balances .pb-log-open', { hasText: /Pay log · 1 entry/ }).waitFor();
 
     async function shot(name, selector) {
       await p.locator(selector).first().waitFor({ state: 'visible' });
@@ -147,9 +147,10 @@ test('TUT-TOUR The overview can show all seven tabs with a real gig, rehearsal, 
     await J.openTab(p, 'band', '#contacts-pill');
     if (!(await p.locator('#contacts-list [data-contact-id]').count()) || !(await p.locator('#contacts-list [data-contact-id]').first().isVisible())) await p.click('#contacts-pill');
     await shot('mates', '#contacts-list [data-contact-id]');
-    await J.openTab(p, 'pay', '#pl');
-    await shot('pay', '#pl .pay-log-row');
-    await p.locator('#pl .pay-log-row').first().click();
+    await J.openTab(p, 'pay', '#pay-balances .pb-log-open');
+    await shot('pay', '#pay-balances .pb-log-open');
+    await p.click('#pay-balances .pb-log-open');
+    await p.locator('#oot-pay-log #pl .pay-log-row').first().click();
     await shot('pay-detail', '#oot-pay-split .ps-row');
     assert.deepEqual(pageErrors, []);
   } finally {

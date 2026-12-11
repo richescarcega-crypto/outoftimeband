@@ -82,11 +82,7 @@ const months = (d) => { const n = new Date(); return (d.getFullYear() - n.getFul
 async function openPayout(page, venue) {
   await J.openTab(page, 'pay', '#pay-balances .pb-log-open');
   await page.click('#pay-balances .pb-log-open');
-  await page.locator('#oot-pay-log #pl .pay-log-row', { hasText: venue }).click({ timeout: 8000 }).catch(async (e) => {
-    console.log('DEBUG', await page.evaluate(() => ({ pl: !!document.getElementById('pl'), plParent: document.getElementById('pl') && document.getElementById('pl').parentNode.id, sheets: [...document.querySelectorAll('.oot-action-backdrop')].map((x) => x.id), log: document.getElementById('oot-pay-log') && document.getElementById('oot-pay-log').innerHTML.slice(0, 400) })));
-    await page.screenshot({ path: '/tmp/claude-0/-home-user-outoftimeband/7db38f91-6423-5f05-a79c-ae6d521f7131/scratchpad/dbg.png' });
-    throw e;
-  });
+  await page.locator('#oot-pay-log #pl .pay-log-row', { hasText: venue }).click();
   await page.waitForSelector('#oot-pay-split .ps-rows');
 }
 const line = (page, name) => page.locator('#oot-pay-split .ps-row', { hasText: name });

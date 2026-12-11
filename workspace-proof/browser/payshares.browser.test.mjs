@@ -99,8 +99,15 @@ async function waitText(page, sel, re, ms = 15000) {
 }
 async function scrollTo(page, sel) { await page.locator(sel).first().scrollIntoViewIfNeeded(); }
 const months = (d) => { const n = new Date(); return (d.getFullYear() - n.getFullYear()) * 12 + d.getMonth() - n.getMonth(); };
-async function openPay(page) { await J.openTab(page, 'pay', '#sc-pay button.ab'); }
-const row = (page, text) => page.locator('#pl .pay-log-row', { hasText: text });
+// Dec 11 (Rich: "three tidy pills"): the Pay log is a pill; its list opens as a sheet (#pl moves into #oot-pay-log).
+async function openLog(page) { if (!(await page.locator('#oot-pay-log').count())) { await page.click('#pay-balances .pb-log-open'); await page.waitForSelector('#oot-pay-log #pl'); } }
+async function closeLog(page) { if (await page.locator('#oot-pay-log').count()) { await page.click('#oot-pay-log .ps-close'); await page.waitForSelector('#oot-pay-log', { state: 'detached' }); } }
+async function openPay(page) {
+  await J.openTab(page, 'pay', '#sc-pay button.ab');
+  if (await page.isVisible('#oot-pay-split .ps-close')) await page.click('#oot-pay-split .ps-close');
+  await closeLog(page);
+}
+const row = (page, text) => page.locator('#oot-pay-log #pl .pay-log-row', { hasText: text });
 const splitLine = (page, name) => page.locator('#oot-pay-split .ps-row', { hasText: name });
 async function download(page, click) {
   const [dl] = await Promise.all([page.waitForEvent('download'), click()]);
@@ -140,7 +147,10 @@ test('PAYS1 Pat logs a gig with 1.5 shares for the PA, a flat-fee sub and Sam\'s
   assert.equal(flat(await sp.innerText('#sc-pay button.ab')), '+ New pay entry ▾');
   assert.equal(await sp.locator('#pay-actions button:visible').count(), 1);
   assert.equal(await sp.locator('#pay-nudge, .pm-nudge').count(), 0);
-  assert.equal(flat(await sp.innerText('#pl')), 'No activity to report yet.');
+  assert.equal(flat(await sp.innerText('#pay-balances .pb-log')), 'Pay log · nothing logged yet ›');
+  await openLog(sp);
+  assert.equal(flat(await sp.innerText('#oot-pay-log #pl')), 'No activity to report yet.');
+  await closeLog(sp);
   await sp.click('#sc-pay button.ab');
   assert.deepEqual((await sp.locator('#pay-more button b').allInnerTexts()).map(flat), ['Split gig pay', 'Request reimbursement']);
   await sp.click('#sc-pay button.ab');   // tap again: it closes
@@ -235,6 +245,7 @@ test('PAYS1 Pat logs a gig with 1.5 shares for the PA, a flat-fee sub and Sam\'s
   await waitForToast(p, (t) => /Pier Street Hall logged/.test(t.text));
   await p.waitForSelector('#oot-pay-new', { state: 'detached' });   // Add closes the sheet
   assert.equal(await p.locator('#pf').isVisible(), false);
+  await openLog(p);
   await row(p, 'Pier Street Hall').waitFor();
   assert.equal(flat(await p.innerText('#bt')), '$700.00', 'band total as r968 counts it: $800 gross − $100 expenses (the $60 off the top and Sam’s $40 gas); Dee’s $150 is pay to a player');
   // Saved as logged: who played and each person's amount, frozen on the payout.
@@ -275,17 +286,19 @@ test('PAYS1 Pat logs a gig with 1.5 shares for the PA, a flat-fee sub and Sam\'s
 
   // ── Sam, on his own phone. ──
   await openPay(sp);
+  await openLog(sp);
   await row(sp, 'Pier Street Hall').waitFor();
   assert.match(flat(await row(sp, 'Pier Street Hall').innerText()), /Owed \$75\.71 \$700\.00 You: \$235\.71$/);
   assert.equal(flat(await sp.innerText('#mc2')), '$235.71');
-  assert.match(flat(await sp.innerText('#pay-balances')), /^Your balance Band owes you \$75\.71 ›$/i);   // heading above its card
+  assert.match(flat(await sp.innerText('#pay-balances .pb-mybal')), /^Your balance · Band owes you \$75\.71 ›$/);   // Dec 11: the title inside the pill
   await shot(sp, 'pay-tab-member');
   await row(sp, 'Pier Street Hall').click();
   await sp.waitForSelector('#oot-pay-split .ps-row');
   assert.match(flat(await splitLine(sp, 'Sam Okafor').innerText()), /^Sam Okafor \(you\) 1\.5 shares Why: PA \+ sound \+ \$40\.00 paid back \(Gas for the PA run\) \$235\.71 \$75\.71 still owed$/);
   assert.equal(await sp.locator('#oot-pay-split .ps-mark, #oot-pay-split .ps-remove, #oot-pay-split .ps-markall').count(), 0, 'musicians don\'t mark paid or remove');
   await sp.click('#oot-pay-split .ps-close');
-  await sp.click('#pay-balances .pb-row');
+  await closeLog(sp);
+  await sp.click('#pay-balances .pb-mybal .pb-row');
   await sp.waitForSelector('#oot-pay-person .ps-big');
   assert.equal(flat(await sp.innerText('#oot-pay-person .ps-big')), 'Band owes you $75.71');
   assert.match(flat(await sp.innerText('#oot-pay-person')), /Pay \$235\.71 · paid back \$40\.00 · paid \$200\.00\./);
@@ -298,19 +311,20 @@ test('PAYS1 Pat logs a gig with 1.5 shares for the PA, a flat-fee sub and Sam\'s
   await openPay(p);
   // Dec 10 (the bandleader: "it dominates that screen"): Who's owed is one row, how many and how much. Dec 11
   // (PAY-CONSISTENCY): its heading sits above its card, as "Pay log" does, and a tap opens a sheet, never a list on the page.
-  assert.match(flat(await p.innerText('#pay-balances')), /^Who’s owed 3 people \$390\.00 ›$/i);   // the heading is drawn in capitals (CSS)
+  // Dec 11 (Rich: "three tidy pills, not headings plus lists"): the gold title sits inside each pill, no headings above.
+  assert.match(flat(await p.innerText('#pay-balances .pb-owed')), /^Who’s owed · 3 people \$390\.00 ›$/);
+  assert.match(flat(await p.innerText('#pay-balances .pb-log')), /^Pay log · 1 entry · last [A-Z][a-z]{2} \d{1,2} ›$/);
   assert.equal(await p.locator('#pay-balances .pb-row[data-person]').count(), 0, 'no list on the page');
-  const heads = await p.$$eval('#sc-pay .sh.pay-sec-head', (h) => h.map((x) => x.textContent.trim()));
-  assert.deepEqual(heads, ['Who’s owed', 'Pay log']);
-  // One heading style and even spacing: the gold button, Who's owed and Pay log sit about 24 px apart.
+  assert.equal(await p.locator('#sc-pay .sh.pay-sec-head:visible').count(), 0, 'no section headings');
+  // Even spacing: the gold button, Who's owed and Pay log sit close together.
   const gap = await p.evaluate(() => {
     const b = (s) => document.querySelector(s).getBoundingClientRect();
-    const btn = b('#sc-pay #pay-actions button.ab'), [h1, h2] = [...document.querySelectorAll('#sc-pay .sh.pay-sec-head')].map((x) => x.getBoundingClientRect()), card = b('#pay-balances .pb-owed');
-    return [Math.round(h1.top - btn.bottom), Math.round(h2.top - card.bottom)];
+    const btn = b('#sc-pay #pay-actions button.ab'), owedPill = b('#pay-balances .pb-owed'), logPill = b('#pay-balances .pb-log');
+    return [Math.round(owedPill.top - btn.bottom), Math.round(logPill.top - owedPill.bottom)];
   });
-  assert.ok(gap.every((g) => g >= 20 && g <= 28), 'about 24 px between sections: ' + JSON.stringify(gap));
+  assert.ok(gap.every((g) => g >= 8 && g <= 24), 'pills close together: ' + JSON.stringify(gap));
   const cardLook = (sel) => p.locator(sel).first().evaluate((el) => { const c = getComputedStyle(el); return [c.backgroundColor, c.borderRadius, c.borderTopColor]; });
-  assert.deepEqual(await cardLook('#pay-balances .pb-owed'), await cardLook('#pl .pay-log-row'), 'Who’s owed and a Pay log row are one card');
+  assert.deepEqual(await cardLook('#pay-balances .pb-owed'), await cardLook('#pay-balances .pb-log'), 'Who’s owed and Pay log are one card');
   await shot(p, 'pay-tab-leader');
   await galaxyShot(p, 'pay-collapsed');
   await p.click('#sc-pay button.ab');
@@ -382,6 +396,7 @@ test('PAYS1 Pat logs a gig with 1.5 shares for the PA, a flat-fee sub and Sam\'s
   assert.deepEqual((await owed.locator('.po-row').allInnerTexts()).map(flat), ['Pat Rivera (you) $157.15 ›', 'Ana Cruz $157.14 ›']);
   await owed.locator('.ps-close').click();
   await p.waitForSelector('#oot-pay-owed', { state: 'detached' });
+  await openLog(p);
   await row(p, 'Pier Street Hall').click();
   await p.locator('.oot-action-backdrop#oot-pay-split > .oot-action-sheet').waitFor();
   await galaxyShot(p, 'payout-details');
@@ -389,12 +404,15 @@ test('PAYS1 Pat logs a gig with 1.5 shares for the PA, a flat-fee sub and Sam\'s
   await p.click('#oot-pay-mark .pm-go');
   await waitForToast(p, (t) => /Paid: Pat Rivera \$157\.15 · Cash/.test(t.text));
   await p.click('#oot-pay-split .ps-close');
-  assert.match(flat(await p.innerText('#pay-balances')), /^Who’s owed 1 person \$157\.14 ›$/i);
+  await closeLog(p);
+  assert.match(flat(await p.innerText('#pay-balances .pb-owed')), /^Who’s owed · 1 person \$157\.14 ›$/);
 
   // ── Sam: all square; his report and .csv. ──
   // Dec 10 (Rich): no "all square" card on Pay; once Sam is paid his balance card goes and the gig row says so.
   await sp.waitForFunction(() => !/Band owes you|all square/.test(document.getElementById('pay-balances').innerText), null, { timeout: 15000 });
+  await openLog(sp);
   assert.match(flat(await row(sp, 'Pier Street Hall').innerText()), /You’re paid/);
+  await closeLog(sp);
   await payMenu(sp, 'My pay report');
   await sp.waitForSelector('#oot-pay-report .pr-table');
   const yr = gd.getFullYear(), mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][gd.getMonth()];
@@ -520,6 +538,7 @@ test('PAYS2 Sam asks to be paid back for a PA cable (receipt photo); Pat approve
   await scrollTo(p, '#pay-split .psx-locked');
   await shot(p, 'pay-log-with-request');
   await p.click('#pf button.sb');
+  await openLog(p);
   await row(p, 'Lantern Room').waitFor();
   await row(p, 'Lantern Room').click();
   await p.waitForSelector('#oot-pay-split .ps-markall');
@@ -571,6 +590,7 @@ test('PAYS2 Sam asks to be paid back for a PA cable (receipt photo); Pat approve
   assert.equal(porch.costs, undefined);
   if (await p.isVisible('#oot-pay-split .ps-close')) await p.click('#oot-pay-split .ps-close');   // Pat closes Lantern Room's sheet
   await openPay(p);
+  await openLog(p);
   await row(p, 'Back Porch Session').waitFor();
   await row(p, 'Back Porch Session').click();
   await p.waitForSelector('#oot-pay-split .ps-row');
