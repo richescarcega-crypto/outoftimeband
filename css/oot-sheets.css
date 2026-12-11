@@ -50,7 +50,7 @@
   --sh-primary-bg: #f5c518;  --sh-primary-ink: #0b1a36;
   --sh-secondary-bg: transparent; --sh-secondary-line: rgba(206,226,255,.82); --sh-secondary-ink: #e6f0ff;
   --sh-quiet-bg: rgba(255,255,255,.13); --sh-quiet-ink: #e6effc;
-  --sh-ok: #6fe3b8; --sh-warn: #ffd36b; --sh-bad: #ffc2c7;
+  --sh-ok: #6fe3b8; --sh-warn: #ffd36b; --sh-bad: #ffbcc0;
 }
 /* Light (COLOUR-E): a pale page, white cards with a hairline edge, deep-gold section titles (plain gold text on white
    is 1.6:1 and fails), navy ink. Gold stays a fill with navy ink on buttons and badges, never gold text. */
