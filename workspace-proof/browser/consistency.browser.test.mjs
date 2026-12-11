@@ -133,7 +133,7 @@ async function editors(page, C, sfx = '', opts = {}) {
     await page.click('#setlists-menu-btn');
     await page.waitForTimeout(300);
     await C.shot(page, 'setlists-menu', null, { items: await menuItems(page) });
-    await page.locator('.songs-sheet-btn', { hasText: 'Add Setlist' }).click();
+    await page.locator('.songs-sheet-btn', { hasText: 'Add setlist' }).click();
     await page.waitForSelector('#r636-setlist-name');
     await C.shot(page, 'add-setlist', '#r636-create-save');
   });

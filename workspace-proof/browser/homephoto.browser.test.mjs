@@ -137,7 +137,7 @@ test('HP1 Galaxy width: add a six-person photo from a file, whole photo shown ed
   // Tap the photo itself → the same chooser (never the old 20-image gallery). Cancel keeps the photo.
   await rich.page.click('#oot-home-photo img.oot-home-photo-img');
   await rich.page.waitForSelector('#oot-media[data-slot="home"] .med-current');
-  assert.equal(await rich.page.locator('#band-image-modal.on').count(), 0, 'old Band Image gallery not opened');
+  assert.equal(await rich.page.locator('#band-image-modal.on').count(), 0, 'old Band image gallery not opened');
   await closeChooser(rich.page);
   assert.equal((await homeLayout(rich.page)).src, before, 'cancel keeps the current photo');
   // Home ⋮ → Change band photo → same chooser. Cancel keeps it.
@@ -225,7 +225,7 @@ test('HL1 Out of Time (r968): tapping its Home photo still opens its own gallery
   const p = await newMusicianPage('HL1', server.origin);
   await openApp(p.page, '', server.origin);
   await p.page.click('#home-menu-btn');
-  await p.page.locator('button', { hasText: 'Band Image' }).first().click();
+  await p.page.locator('button', { hasText: 'Band image' }).first().click();
   await p.page.waitForSelector('#band-image-modal.on');
   await p.page.waitForTimeout(1500);
   const tiles = await p.page.$$eval('#band-image-modal button[data-pref] img', (ims) => ims.map((i) => i.complete && i.naturalWidth > 0));

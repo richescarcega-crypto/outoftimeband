@@ -1,4 +1,4 @@
-// Browser story BD1: the private Beta Dashboard, with two fictional bands.
+// Browser story BD1: the private Beta dashboard, with two fictional bands.
 // Rich (the beta administrator) adds Harbor Street Band and Velvet Static Trio with the band codes their leaders
 // send; each musician is asked on their own phone and decides; Rich then opens a band, finds a musician who tried
 // the app, sees where they stopped, and whether they came back.
@@ -81,7 +81,7 @@ async function background(page) {
 const dash = (page) => page.locator('#oot-beta-dash');
 async function dashCard(page, sel, hasText) { const c = dash(page).locator(sel, { hasText }); await c.first().waitFor(); return c.first(); }
 
-test('BD1 Beta Dashboard: two fictional bands, opt-in on each phone, a tester who stopped and one who came back', async () => {
+test('BD1 Beta dashboard: two fictional bands, opt-in on each phone, a tester who stopped and one who came back', async () => {
   // ── Rich: an ordinary account (his own band), then made beta administrator in the console (shortcut). ──
   const rich = await J.phone('rich');
   await J.startBand(rich, 'Rich B', 'rich.beta@example.test', 'Beta Office Band');
@@ -102,7 +102,7 @@ test('BD1 Beta Dashboard: two fictional bands, opt-in on each phone, a tester wh
   // Pat's band isn't in the beta yet: About the beta shows the band code to send Rich; Pat isn't asked anything.
   const harborCode = await bandCode(pat.page);
   assert.match(harborCode, /^harbor-street-band/);
-  assert.equal(await (await homeMenu(pat.page, 'Beta Dashboard')).count(), 0, 'only the administrator account has the dashboard');
+  assert.equal(await (await homeMenu(pat.page, 'Beta dashboard')).count(), 0, 'only the administrator account has the dashboard');
   await pat.page.keyboard.press('Escape').catch(() => {});
 
   // ── Velvet Static Trio: Morgan starts it and invites Quinn. ──
@@ -114,7 +114,7 @@ test('BD1 Beta Dashboard: two fictional bands, opt-in on each phone, a tester wh
   // ── Rich adds both bands from the dashboard with the codes the leaders sent. ──
   await rich.page.reload(); await J.homeShows(rich.page, 'Beta Office Band');
   await rich.page.waitForFunction(() => window._ootBetaRun && window._ootBetaRun.admin === true, null, { timeout: 15000 });
-  await (await homeMenu(rich.page, 'Beta Dashboard')).click();
+  await (await homeMenu(rich.page, 'Beta dashboard')).click();
   await dashCard(rich.page, '.bd-card', 'No bands in the beta yet');
   for (const [code, name] of [[harborCode, 'Harbor Street Band'], [velvetCode, 'Velvet Static Trio']]) {
     await rich.page.fill('#oot-beta-dash .bd-code', code);
@@ -201,7 +201,7 @@ test('BD1 Beta Dashboard: two fictional bands, opt-in on each phone, a tester wh
   // ── Rich's dashboard: Bands → Harbor Street Band → Sam. ──
   await rich.page.reload(); await J.homeShows(rich.page, 'Beta Office Band');
   await rich.page.waitForFunction(() => window._ootBetaRun && window._ootBetaRun.admin === true, null, { timeout: 15000 });
-  await (await homeMenu(rich.page, 'Beta Dashboard')).click();
+  await (await homeMenu(rich.page, 'Beta dashboard')).click();
   const harbor = await dashCard(rich.page, '.bd-band', 'Harbor Street Band');
   await dashCard(rich.page, '.bd-band', 'Velvet Static Trio');
   const harborText = await harbor.innerText();

@@ -103,7 +103,7 @@ test('TUT-L Share your setlist: Pat publishes rev 1, Sam says Got it; Pat moves 
   await J.closeOverlays(p);
   await J.openTab(p, 'sets', '#setlists-menu-btn');
   await p.click('#setlists-menu-btn');
-  await p.locator('.songs-sheet-btn', { hasText: 'Add Setlist' }).click();
+  await p.locator('.songs-sheet-btn', { hasText: 'Add setlist' }).click();
   await p.fill('#r636-setlist-name', SET);
   const opt = await p.$$eval('#r636-setlist-gig option', (os) => os.map((o) => [o.value, o.textContent]).find((x) => /Pier Street Social/.test(x[1])));
   await p.selectOption('#r636-setlist-gig', opt[0]);

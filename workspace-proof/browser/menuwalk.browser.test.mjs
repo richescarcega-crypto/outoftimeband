@@ -146,7 +146,7 @@ test('MW1 Songs, Setlists, Mates and Chat menus as leader and musician: each Add
   await J.openTab(page, 'sets', '#setlists-menu-btn');
   await page.click('#setlists-menu-btn');
   menus.setlistsLeader = await sheetLabels(page);
-  await page.locator('.songs-sheet-btn', { hasText: 'Add Setlist' }).click();
+  await page.locator('.songs-sheet-btn', { hasText: 'Add setlist' }).click();
   await page.fill('#r636-setlist-name', 'Throwaway Set');
   await page.click('#r636-create-save');
   await page.waitForSelector('#r639-empty-add-songs', { state: 'visible', timeout: 15000 });
@@ -170,7 +170,7 @@ test('MW1 Songs, Setlists, Mates and Chat menus as leader and musician: each Add
   assert.ok(!menus.setlistOthersMusician.some((l) => /^Delete/.test(l)), 'no Delete on someone else\'s setlist: ' + menus.setlistOthersMusician.join(', '));
   await closeSheet(dp);
   await dp.click('#setlists-menu-btn');
-  await dp.locator('.songs-sheet-btn', { hasText: 'Add Setlist' }).click();
+  await dp.locator('.songs-sheet-btn', { hasText: 'Add setlist' }).click();
   await dp.fill('#r636-setlist-name', 'Dana Set');
   await dp.click('#r636-create-save');
   await dp.waitForSelector('#r639-empty-add-songs', { state: 'visible', timeout: 15000 });

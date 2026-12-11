@@ -1,6 +1,6 @@
-// Browser story DA1 (SEC-5): the Beta Dashboard is Rich's alone.
+// Browser story DA1 (SEC-5): the Beta dashboard is Rich's alone.
 // Three accounts on three phones: Rich (the beta administrator, in his own band), Pat (owner of Harbor Street Band, a
-// different beta band) and Sam (an ordinary member of Pat's band). Rich finds Beta Dashboard in Home ⋮ and sees both
+// different beta band) and Sam (an ordinary member of Pat's band). Rich finds Beta dashboard in Home ⋮ and sees both
 // bands; Pat's and Sam's Home ⋮ don't list it; when their phones open the dashboard anyway, and ask the database
 // directly for what it shows, they get nothing. Pat still invites a musician to his own band.
 //
@@ -44,7 +44,7 @@ async function menuItems(page) {
 }
 const uidOf = async (band, name) => Object.values(await listDocs(testEnv, `bands/${band}/memberships`)).find((m) => m.displayName === name).uid;
 
-test('DA1 the Beta Dashboard is Rich\'s alone: another beta band\'s owner and a member neither see it nor read its data; the owner still manages his own musicians', { timeout: 300000 }, async () => {
+test('DA1 the Beta dashboard is Rich\'s alone: another beta band\'s owner and a member neither see it nor read its data; the owner still manages his own musicians', { timeout: 300000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const rich = await J.phone('DA-rich'), pat = await J.phone('DA-pat'), sam = await J.phone('DA-sam');
 
@@ -62,15 +62,15 @@ test('DA1 the Beta Dashboard is Rich\'s alone: another beta band\'s owner and a 
   await J.join(sam, samLink, 'Sam Okafor', 'sam.da@harbor.test', 'Harbor Street Band', 'join');
   const samUid = await uidOf(harbor, 'Sam Okafor'), patUid = await uidOf(harbor, 'Pat Harbor');
 
-  // Rich: Home ⋮ → Beta Dashboard, with Pat's band and Sam in it.
+  // Rich: Home ⋮ → Beta dashboard, with Pat's band and Sam in it.
   await rich.page.reload(); await J.homeShows(rich.page, 'Beta Office Band');
   // The menu adds it once the app has checked Rich's account (a moment after the band opens).
   let richItems = [];
-  for (let i = 0; i < 30 && !richItems.includes('Beta Dashboard'); i++) { richItems = await menuItems(rich.page); if (!richItems.includes('Beta Dashboard')) await rich.page.waitForTimeout(500); }
-  assert.ok(richItems.includes('Beta Dashboard'), 'Rich\'s Home ⋮ lists Beta Dashboard: ' + JSON.stringify(await rich.page.evaluate(() => ({ admin: _ootBetaRun.admin, uid: _ootBetaRun.uid, key: _ootBetaRun.key, dash: !!window.OOT_BETA_DASH }))) + ' seeded ' + richUid);
+  for (let i = 0; i < 30 && !richItems.includes('Beta dashboard'); i++) { richItems = await menuItems(rich.page); if (!richItems.includes('Beta dashboard')) await rich.page.waitForTimeout(500); }
+  assert.ok(richItems.includes('Beta dashboard'), 'Rich\'s Home ⋮ lists Beta dashboard: ' + JSON.stringify(await rich.page.evaluate(() => ({ admin: _ootBetaRun.admin, uid: _ootBetaRun.uid, key: _ootBetaRun.key, dash: !!window.OOT_BETA_DASH }))) + ' seeded ' + richUid);
   await J.openTab(rich.page, 'home', '#home-menu-btn');
   await rich.page.click('#home-menu-btn');
-  await (await homeMenuItem(rich.page, 'Beta Dashboard')).click();
+  await (await homeMenuItem(rich.page, 'Beta dashboard')).click();
   await rich.page.waitForFunction(() => /Harbor Street Band/.test((document.getElementById('oot-beta-dash') || {}).innerText || ''), null, { timeout: 20000 });
 
   // Pat (another beta band's owner) and Sam (a member): not in the menu; opening it anyway shows nothing of anyone.
@@ -78,7 +78,7 @@ test('DA1 the Beta Dashboard is Rich\'s alone: another beta band\'s owner and a 
     // Checked over ten seconds, well past the moment Rich's menu gained it.
     for (let i = 0; i < 10; i++) {
       const items = await menuItems(s.page);
-      assert.ok(!items.includes('Beta Dashboard'), who + ': no Beta Dashboard in Home ⋮ (' + items.join(' | ') + ')');
+      assert.ok(!items.includes('Beta dashboard'), who + ': no Beta dashboard in Home ⋮ (' + items.join(' | ') + ')');
       await s.page.waitForTimeout(1000);
     }
     await s.page.evaluate(() => window.OOT_BETA_DASH.open(db));   // shortcut: the developer-tools attempt

@@ -157,7 +157,7 @@ test('SN1 a gig\'s setlist button reads View setlist for leader and musician; th
   // 7. One setlist per gig: a second setlist, linked from its LINKED GIG picker, asks before replacing.
   await J.openTab(page, 'sets', '#setlists-menu-btn');
   await page.click('#setlists-menu-btn');
-  await page.locator('.songs-sheet-btn', { hasText: 'Add Setlist' }).click();
+  await page.locator('.songs-sheet-btn', { hasText: 'Add setlist' }).click();
   await page.fill('#r636-setlist-name', 'Backup set');
   await page.click('#r636-create-save');
   await page.waitForSelector('#sl-linked-gig', { state: 'visible', timeout: 15000 });
@@ -197,7 +197,7 @@ test('SN1 a gig\'s setlist button reads View setlist for leader and musician; th
   await J.closeOverlays(page);
   await J.openTab(page, 'sets', '#setlists-menu-btn');
   await page.click('#setlists-menu-btn');
-  await page.locator('.songs-sheet-btn', { hasText: 'Add Setlist' }).click();
+  await page.locator('.songs-sheet-btn', { hasText: 'Add setlist' }).click();
   await page.fill('#r636-setlist-name', 'Encore set');
   const cOpts = await page.$$eval('#r636-setlist-gig option', (o) => o.map((x) => ({ v: x.value, t: x.textContent })));
   assert.match(cOpts.find((o) => o.v === harbor.v).t, / · has a setlist$/, JSON.stringify(cOpts));

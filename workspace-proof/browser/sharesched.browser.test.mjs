@@ -160,7 +160,7 @@ test('SH1 Calendar ⋮ and the open-proposals circle (one open → its status); 
 
   // 2. Agenda: one Share button, no ⋮; the last event fully visible and tappable without the old bars.
   await agenda(page);
-  assert.equal(await page.locator('#cal-agenda .ag-menu').count(), 0, 'no ⋮ (its Filter Events duplicated the chips)');
+  assert.equal(await page.locator('#cal-agenda .ag-menu').count(), 0, 'no ⋮ (its Filter events duplicated the chips)');
   assert.equal(await page.locator('#cal-agenda .ag-share').count(), 0, 'no standalone Share button: it is in Calendar ⋮');
   const lastOk = () => page.evaluate(() => { const l = document.querySelector('#cal-agenda .ag-list'); const rows = l.querySelectorAll('.ag-row'); const r = rows[rows.length - 1].getBoundingClientRect(); const L = l.getBoundingClientRect(); const t = document.getElementById('tabs').getBoundingClientRect().top; const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return r.bottom <= L.bottom + 1 && r.bottom <= t + 1 && rows[rows.length - 1].contains(hit); });
   await page.locator('#cal-agenda .ag-list').evaluate((el) => { el.scrollTop = el.scrollHeight; });

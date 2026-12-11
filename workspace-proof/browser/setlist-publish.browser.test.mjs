@@ -105,7 +105,7 @@ test('SP1 publish rev 1 and rev 2 with a musician-language summary and its own G
   await J.addGig(avery.page, { months: F.months, day: F.day, name: 'Harbor Night', venue: 'Harbor Lights Supper Club', loadin: '5:30', settime: '8' });
   await J.openTab(avery.page, 'sets', '#setlists-menu-btn');
   await avery.page.click('#setlists-menu-btn');
-  await avery.page.locator('.songs-sheet-btn', { hasText: 'Add Setlist' }).click();
+  await avery.page.locator('.songs-sheet-btn', { hasText: 'Add setlist' }).click();
   await avery.page.fill('#r636-setlist-name', 'Harbor Night Set');
   const opt = await avery.page.$$eval('#r636-setlist-gig option', (os) => os.map((o) => [o.value, o.textContent]).find((x) => /Harbor Night/.test(x[1])));
   await avery.page.selectOption('#r636-setlist-gig', opt[0]);

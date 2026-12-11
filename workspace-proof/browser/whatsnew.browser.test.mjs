@@ -64,7 +64,7 @@ test('WN1 What\'s New: dated plain-language notes newest first, the original app
   assert.equal(first[0].notes, NOTES.RELEASES[0].notes.length);
   const text = await page.innerText('#oot-whatsnew');
   for (const n of NOTES.RELEASES[0].notes) assert.ok(flat(text).includes(flat(n)), 'shows: ' + n.slice(0, 40));
-  assert.doesNotMatch(text, /Beta Dashboard|administrator|betaAdmins|bandStarters|Upload index/i, 'nothing for the administrator or the developer');
+  assert.doesNotMatch(text, /Beta dashboard|administrator|betaAdmins|bandStarters|Upload index/i, 'nothing for the administrator or the developer');
   // The original app's history is kept, folded underneath, and can be opened.
   const legacy = page.locator('#oot-whatsnew .wn-legacy');
   assert.match(await legacy.locator('summary').innerText(), /Earlier: the original Out of Time app \(\d+ updates\)/);

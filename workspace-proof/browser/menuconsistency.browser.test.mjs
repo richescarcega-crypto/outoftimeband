@@ -169,7 +169,7 @@ test('MC1: every ⋮ menu and main form on Home, Calendar, Songs, Setlists, Chat
     ['Songs ⋮ → Suggest a song', fromMenu('songs', '#songs-menu-btn', '#songs-menu-btn', '#songs-action-sheet', 'Suggest a song'), CARD],
     // Setlists
     ['Setlists ⋮', tabMenu('sets', '#sll', '#setlists-menu-btn'), MENU, { action: true }],
-    ['Setlists ⋮ → Add Setlist', fromMenu('sets', '#sll', '#setlists-menu-btn', '#setlists-action-sheet', 'Add Setlist'),
+    ['Setlists ⋮ → Add setlist', fromMenu('sets', '#sll', '#setlists-menu-btn', '#setlists-action-sheet', 'Add setlist'),
       { sheet: '#r636-setlist-create-backdrop > div', title: ':scope > div:first-child > div > div:first-child', close: '#r636-create-x', labels: 'label' }],
     ['Setlist actions ⋮', async () => { await J.openTab(page, 'sets', '#sll'); await page.locator('#sll .slc').first().click(); await page.click('#sc-sets button[aria-label="Setlist actions"]'); }, MENU, { action: true }],
     // Chat
@@ -179,7 +179,7 @@ test('MC1: every ⋮ menu and main form on Home, Calendar, Songs, Setlists, Chat
     ['Mates ⋮', tabMenu('band', '#ml', '#band-roster-menu-btn'), MENU, { action: true }],
     ['Mates ⋮ → Invite a musician', fromMenu('band', '#ml', '#band-roster-menu-btn', '#band-roster-action-sheet', 'Invite a musician'),
       { sheet: '#oot-invite .inv-card', title: ':scope > div:first-child > .onb-brand', close: '.inv-close', labels: '.onb-label' }],
-    ['Mates ⋮ → Share Contacts', fromMenu('band', '#ml', '#band-roster-menu-btn', '#band-roster-action-sheet', 'Share Contacts'),
+    ['Mates ⋮ → Share contacts', fromMenu('band', '#ml', '#band-roster-menu-btn', '#band-roster-action-sheet', 'Share contacts'),
       { sheet: '#share-chooser-overlay > div', title: ':scope > div:first-child > div:first-child', close: '.oot-close' }],
   ];
   for (const mode of ['dark', 'light']) {

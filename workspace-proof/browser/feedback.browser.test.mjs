@@ -138,7 +138,7 @@ test('FB1 Send feedback: from a half-added song, offline then one retry, back to
   const velvetCode = await bandCode(morgan.page);
 
   await rich.page.reload(); await J.homeShows(rich.page, 'Beta Office Band');
-  await tapHomeItem(rich.page, 'Beta Dashboard');
+  await tapHomeItem(rich.page, 'Beta dashboard');
   await rich.page.waitForSelector('#oot-beta-dash .bd-code');
   for (const [code, name] of [[harborCode, 'Harbor Street Band'], [velvetCode, 'Velvet Static Trio']]) {
     // The dashboard redraws after the previous band is added, which can empty the code box between fill and tap;
@@ -289,7 +289,7 @@ test('FB1 Send feedback: from a half-added song, offline then one retry, back to
   // ── Rich's Feedback inbox. ──
   const R = rich.page;
   await R.reload(); await J.homeShows(R, 'Beta Office Band');
-  await tapHomeItem(R, 'Beta Dashboard');
+  await tapHomeItem(R, 'Beta dashboard');
   await R.locator('#oot-beta-dash [data-view="feedback"]', { hasText: 'Feedback (3 new)' }).click();
   await R.waitForSelector('#oot-beta-dash .bd-fb');
   const leeRow = R.locator('#oot-beta-dash .bd-fb', { hasText: 'Lee Park' });

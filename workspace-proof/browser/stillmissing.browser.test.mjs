@@ -194,7 +194,7 @@ for (const mode of ['dark', 'light']) {
 
     // ── 5. A setlist with its own copy of the old title. ──
     await J.openTab(rp, 'sets', '#sll');
-    await rp.locator('#sc-sets button', { hasText: /^\+ Add Setlist$/ }).first().click();
+    await rp.locator('#sc-sets button', { hasText: /^\+ Add setlist$/ }).first().click();
     await rp.fill('#r636-setlist-name', 'Friday set');
     await rp.click('#r636-create-save');
     await rp.waitForSelector('#r639-empty-add-songs', { state: 'visible', timeout: 15000 });

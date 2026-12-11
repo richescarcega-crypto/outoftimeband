@@ -106,7 +106,7 @@ test('SD1 rehearsal notes and a venue note come back on gig night: Dana chooses 
   // The setlist for tonight, linked to the gig.
   await J.openTab(avery.page, 'sets', '#setlists-menu-btn');
   await avery.page.click('#setlists-menu-btn');
-  await avery.page.locator('.songs-sheet-btn', { hasText: 'Add Setlist' }).click();
+  await avery.page.locator('.songs-sheet-btn', { hasText: 'Add setlist' }).click();
   await avery.page.fill('#r636-setlist-name', 'Harbor Night Set');
   const opt = await avery.page.$$eval('#r636-setlist-gig option', (os) => os.map((o) => [o.value, o.textContent]).find((x) => /Harbor Night/.test(x[1])));
   await avery.page.selectOption('#r636-setlist-gig', opt[0]);
@@ -119,7 +119,7 @@ test('SD1 rehearsal notes and a venue note come back on gig night: Dana chooses 
   await avery.page.click('#song-picker button[onclick="addPickedSongs()"]');
   await avery.page.waitForFunction(() => document.querySelectorAll('#ssl .sr').length === 1, null, { timeout: 15000 });
 
-  // Gig night. Dana is in BRAVO: Home's Next Gig card is BRAVO's show tonight (Option A), and ALPHA's show
+  // Gig night. Dana is in BRAVO: Home's Next gig card is BRAVO's show tonight (Option A), and ALPHA's show
   // tonight is the "Also today" line naming ALPHA — both with their times, each once.
   await J.switchBand(dana.page, 'BRAVO Unit');
   await J.openTab(dana.page, 'home', '#home-menu-btn');

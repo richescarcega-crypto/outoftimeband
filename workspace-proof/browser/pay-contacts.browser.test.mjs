@@ -131,7 +131,7 @@ async function openPayExport(page) {
 async function openContactsExport(page) {
   await page.click('#tb-band'); await page.waitForTimeout(500);
   await page.click('#band-roster-menu-btn');
-  await page.locator('.songs-sheet-btn', { hasText: 'Share Contacts' }).click();
+  await page.locator('.songs-sheet-btn', { hasText: 'Share contacts' }).click();
 }
 async function payScreen(page) {
   await page.click('#tb-pay');

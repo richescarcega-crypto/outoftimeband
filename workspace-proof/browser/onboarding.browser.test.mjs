@@ -217,14 +217,14 @@ test('OB1 Rich and Mary each start a band from a blank phone; Rich invites his d
   await rich.page.click('#tb-sets');
   await rich.page.waitForSelector('#sll [data-setlists-state="empty"], #sll .slc', { timeout: 15000 });
   await rich.page.click('#setlists-menu-btn');
-  await rich.page.locator('.songs-sheet-btn', { hasText: 'Add Setlist' }).click();
+  await rich.page.locator('.songs-sheet-btn', { hasText: 'Add setlist' }).click();
   await rich.page.fill('#r636-setlist-name', 'First Rehearsal Set');
   await rich.page.click('#r636-create-save');
   await rich.page.waitForSelector('#sll .slc', { timeout: 15000 });
   const card = rich.page.locator('#sll .slc').first();
   if (!(await card.evaluate((el) => el.classList.contains('expanded-setlist-header')))) await card.click();
   await rich.page.locator('.setlist-expanded-kebab').first().click();
-  await rich.page.locator('button.songs-sheet-btn', { hasText: 'Share Setlist' }).click();
+  await rich.page.locator('button.songs-sheet-btn', { hasText: 'Share setlist' }).click();
   await rich.page.waitForSelector('#oot-share-pv[data-kind="setlist"]', { timeout: 5000 });
   await rich.page.locator('#oot-share-pv .spv-chat').click();
   await waitForToast(rich.page, (t) => isSuccess(t) && t.text === 'Sent to Band Chat');

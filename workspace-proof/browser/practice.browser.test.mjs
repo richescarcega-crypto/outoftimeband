@@ -139,7 +139,7 @@ test('PB1 practice band: fill it, invite Dana; Songs search, scroll, album art, 
   if (await page.locator('#song-info-modal.on').count()) await page.click('#song-info-modal.on [aria-label="Close song details"]');   // (Song details, in a private band)
   await J.openTab(page, 'sets', '#setlists-menu-btn');
   await page.click('#setlists-menu-btn');
-  await page.locator('.songs-sheet-btn', { hasText: 'Add Setlist' }).click();
+  await page.locator('.songs-sheet-btn', { hasText: 'Add setlist' }).click();
   await page.fill('#r636-setlist-name', 'Story Set');
   await page.click('#r636-create-save');
   await page.waitForSelector('#r639-empty-add-songs', { state: 'visible', timeout: 15000 });
@@ -181,7 +181,7 @@ test('PB1 practice band: fill it, invite Dana; Songs search, scroll, album art, 
     const card = page.locator('#sll .slc', { hasText: 'Story Set' }).first();
     if (!(await card.evaluate((el) => el.classList.contains('expanded-setlist-header')))) await card.click();
     await page.locator('.setlist-expanded-kebab').first().click();
-    await page.locator('button.songs-sheet-btn', { hasText: 'Share Setlist' }).click();
+    await page.locator('button.songs-sheet-btn', { hasText: 'Share setlist' }).click();
     await page.waitForSelector('#oot-share-pv[data-kind="setlist"]');
     if (dest === 'band') await page.locator('#oot-share-pv .spv-chat').click();
     else { await page.locator('#oot-share-pv .spv-dm').click(); await page.locator('#share-chooser-overlay button', { hasText: 'Dana' }).click(); }

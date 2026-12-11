@@ -98,7 +98,7 @@ test('FS1 a first-time bandleader finds every first action on screen: logo, invi
     assert.ok(await contrast(rich.page, '#library-list [data-library-state="empty"]') >= 4.5, theme + ': Songs empty text readable ' + await contrast(rich.page, '#library-list [data-library-state="empty"]'));
     await snap(rich.page, `songs-${theme}`);
     await J.openTab(rich.page, 'sets', '#sll [data-setlists-state="empty"]');
-    assert.ok(await inView(rich.page, '#sll .oot-first-setlist'), theme + ': + Add Setlist visible');
+    assert.ok(await inView(rich.page, '#sll .oot-first-setlist'), theme + ': + Add setlist visible');
     assert.ok(await contrast(rich.page, '#sll [data-setlists-state="empty"]') >= 4.5, theme + ': Setlists empty text readable');
     await snap(rich.page, `setlists-${theme}`);
   }
@@ -166,7 +166,7 @@ test('FS1 a first-time bandleader finds every first action on screen: logo, invi
   await rich.page.click('#si-save-btn');
   await rich.page.waitForFunction(() => /Midnight Ferry/.test(document.getElementById('library-list').innerText) && !document.querySelector('#library-list [data-library-state="empty"]'), null, { timeout: 15000 });
 
-  // Setlist: + Add Setlist; cancel; create.
+  // Setlist: + Add setlist; cancel; create.
   await J.openTab(rich.page, 'sets', '#sll');
   await rich.page.click('#sll .oot-first-setlist');
   await rich.page.waitForSelector('#r636-setlist-name');

@@ -42,7 +42,7 @@ const SECOND_DATE = iso(SECOND_DAY);
 const homeDate = (d) => { const p = d.split('-'); return parseInt(p[1], 10) + '/' + parseInt(p[2], 10) + '/' + p[0]; };
 
 
-// Private bands show the next gig on Home's gold pill (twin pills); legacy (r968) mode keeps the Next Gig card.
+// Private bands show the next gig on Home's gold pill (twin pills); legacy (r968) mode keeps the Next gig card.
 // The Calendar's next-gig pill opens the same gig's day, so the drawer journey starts there in private bands.
 const NEXT_GIG_SHOWN = () => { const p = document.querySelector('#oot-twin .oot-pill-gig'); if (p) return p.getAttribute('data-state') !== 'none' && p.innerText.trim().length > 0; const t = document.getElementById('ngc-title'); return !!t && t.innerText.trim().length > 0; };
 async function openNextGigDrawer(page) {

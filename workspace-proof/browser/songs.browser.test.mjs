@@ -244,7 +244,7 @@ test('SG2 add songs, edit key and BPM, build a setlist, reorder, and reopen both
   // New setlist → add both songs from the picker → reorder.
   await s.page.click('#tb-sets');
   await s.page.click('#setlists-menu-btn');
-  await s.page.locator('.songs-sheet-btn', { hasText: 'Add Setlist' }).click();
+  await s.page.locator('.songs-sheet-btn', { hasText: 'Add setlist' }).click();
   await s.page.fill('#r636-setlist-name', 'First Rehearsal');
   await s.page.click('#r636-create-save');
   await waitForToast(s.page, (t) => isSuccess(t) && t.text === 'Setlist created');

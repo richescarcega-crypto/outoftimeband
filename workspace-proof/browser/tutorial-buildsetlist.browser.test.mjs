@@ -1,6 +1,6 @@
 // Browser story TUT-S (VID-4c): the lesson "Build a timed setlist", as a bandleader does it.
 // Pat's Harbor Street Band has five songs and a gig that needs a setlist. On Pat's phone: Setlists → the gig's
-// Add setlist → name → Create setlist → Add songs → five songs in playing order → Add Selected Songs → close → the
+// Add setlist → name → Create setlist → Add songs → five songs in playing order → Add selected songs → close → the
 // card says lengths are needed → Find missing times (from the songs' recordings) → the card shows songs and total
 // playing time → ⋮ → Add set break → After Neon Tide → SET 2 divider.
 //
@@ -94,7 +94,7 @@ test('TUT-S Build a timed setlist: from the gig that needs one, five songs in pl
   await R.quick(pat, p.locator('#r639-empty-add-songs'));
   await p.waitForSelector('#song-picker #picker-list > div');
   for (const [t] of SONGS) await R.quick(pat, p.locator('#picker-list > div', { hasText: t }).first());
-  await R.tap(pat, '#song-picker button.sb', 'Add Selected Songs', 0.95);
+  await R.tap(pat, '#song-picker button.sb', 'Add selected songs', 0.95);
   await p.waitForFunction(() => document.querySelectorAll('#ssl .sr').length === 5, null, { timeout: 10000 });
   const rows = await p.locator('#ssl .sr').allInnerTexts();
   SONGS.forEach(([t], i) => assert.ok(rows[i].includes(t), 'the playing order is the order tapped: ' + (i + 1) + '. ' + t));

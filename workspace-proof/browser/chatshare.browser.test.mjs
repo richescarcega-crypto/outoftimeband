@@ -84,7 +84,7 @@ test('CS1 share previews (all vs one setlist, Text message, Email, files); a sha
 
   // 1. Setlists ⋮ → Share all setlists: says ALL, lists them, shows the message; Text message hands readable text.
   await catchHandOff(rp);
-  await setlistsMenu(rp, 'Share All Setlists');
+  await setlistsMenu(rp, 'Share all setlists');
   await rp.waitForSelector('#oot-share-pv[data-kind="setlists"]');
   assert.equal((await rp.innerText('#oot-share-pv .spv-title')).trim(), 'Share all ' + setNames.length + ' setlists');
   const scopeAll = await rp.innerText('#oot-share-pv .spv-scope');
@@ -99,7 +99,7 @@ test('CS1 share previews (all vs one setlist, Text message, Email, files); a sha
   assert.match(h[0], /^sms:\?body=/);
   assert.equal(decodeURIComponent(h[0].slice('sms:?body='.length)), textAll.replace(/\r/g, ''), 'the text message is the message shown — readable, no file');
   // …and "just one": unmistakably one setlist.
-  await setlistsMenu(rp, 'Share All Setlists');
+  await setlistsMenu(rp, 'Share all setlists');
   await rp.click('#oot-share-pv .spv-one');
   await rp.locator('#oot-song-pick .sp-row', { hasText: setNames[0] }).first().click();
   await rp.waitForSelector('#oot-share-pv[data-kind="setlist"]');
@@ -113,7 +113,7 @@ test('CS1 share previews (all vs one setlist, Text message, Email, files); a sha
   await rp.waitForFunction(() => window.__sent.some((x) => x.files.some((f) => /\.csv$/.test(f.name))), null, { timeout: 5000 });
   assert.equal((await rp.evaluate(() => window.__sent)).flatMap((x) => x.files).find((f) => /\.csv$/.test(f.name)).name, 'Fictional-Fridays-Practice-' + setNames[0].replace(/[^\w\-]+/g, '_') + '.csv');
   // "Other apps…" hands the phone's share menu the readable text — no file.
-  await setlistsMenu(rp, 'Share All Setlists');
+  await setlistsMenu(rp, 'Share all setlists');
   await rp.click('#oot-share-pv .spv-other');
   await rp.waitForFunction(() => window.__sent.some((x) => !x.files.length && /all \d+ setlists/.test(x.text)), null, { timeout: 5000 });
 
@@ -134,13 +134,13 @@ test('CS1 share previews (all vs one setlist, Text message, Email, files); a sha
   assert.match(mail.searchParams.get('body'), /^Fictional Fridays Practice — song library \(\d+ songs\)\n\n1\. /);
 
   // 3. One setlist → the band chat; Dana opens it; Back → the conversation.
-  await setlistsMenu(rp, 'Share All Setlists');
+  await setlistsMenu(rp, 'Share all setlists');
   await rp.click('#oot-share-pv .spv-one');
   await rp.locator('#oot-song-pick .sp-row', { hasText: setNames[0] }).first().click();
   await rp.click('#oot-share-pv .spv-chat');
   await waitForToast(rp, (t) => t.text === 'Sent to Band Chat');
-  // …and all setlists too (Setlists ⋮ → Share All Setlists → Send to <band> chat).
-  await setlistsMenu(rp, 'Share All Setlists');
+  // …and all setlists too (Setlists ⋮ → Share all setlists → Send to <band> chat).
+  await setlistsMenu(rp, 'Share all setlists');
   await rp.waitForSelector('#oot-share-pv[data-kind="setlists"]');
   await rp.click('#oot-share-pv .spv-chat');
   await J.openBandChat(dp);

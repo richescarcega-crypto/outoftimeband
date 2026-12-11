@@ -1,4 +1,4 @@
-// Browser tests: Home on the day of a gig (Option A — the Next Gig card becomes Tonight in the same spot).
+// Browser tests: Home on the day of a gig (Option A — the Next gig card becomes Tonight in the same spot).
 // Galaxy width with Chrome's address bar (412 × 770), the original Out of Time logo and catchphrase, the
 // six-person photo, November Party at Load-in 5:30 · Sound check 6:45 · Show 7:30 PM. Local emulators,
 // fictional bands and events; everything is set up through the screens.

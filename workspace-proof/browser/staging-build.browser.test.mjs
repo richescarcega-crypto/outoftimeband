@@ -166,18 +166,18 @@ test('SB2 on the staging build: create a band, tap Mates at once (stays), invite
   await reopened.click('#tb-sets');
   await reopened.waitForTimeout(2500);
   assert.equal(await onTab(reopened, 'sets'), true, 'reopened app keeps an immediate tap');
-  // Rich: Setlists → Add Setlist → Share → Send to <band> chat; Sara sees it in chat.
+  // Rich: Setlists → Add setlist → Share → Send to <band> chat; Sara sees it in chat.
   await rich.page.click('#tb-sets');
   await rich.page.waitForSelector('#sll [data-setlists-state="empty"], #sll .slc', { timeout: 15000 });
   await rich.page.click('#setlists-menu-btn');
-  await rich.page.locator('.songs-sheet-btn', { hasText: 'Add Setlist' }).click();
+  await rich.page.locator('.songs-sheet-btn', { hasText: 'Add setlist' }).click();
   await rich.page.fill('#r636-setlist-name', 'Saturday Set');
   await rich.page.click('#r636-create-save');
   await rich.page.waitForSelector('#sll .slc', { timeout: 15000 });
   const card = rich.page.locator('#sll .slc').first();
   if (!(await card.evaluate((el) => el.classList.contains('expanded-setlist-header')))) await card.click();
   await rich.page.locator('.setlist-expanded-kebab').first().click();
-  await rich.page.locator('button.songs-sheet-btn', { hasText: 'Share Setlist' }).click();
+  await rich.page.locator('button.songs-sheet-btn', { hasText: 'Share setlist' }).click();
   await rich.page.locator('#oot-share-pv .spv-chat').click();   // the share preview's "Send to … chat"
   await waitForToast(rich.page, (t) => isSuccess(t) && t.text === 'Sent to Band Chat');
   await reopened.click('#tb-chat');

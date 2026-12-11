@@ -77,7 +77,7 @@ const shot = async (page, name) => { await page.bringToFront(); await hideToast(
 /** The reminders never cover each other, the gig card's label, or the tabs; nothing spills sideways. */
 function assertClean(S, label) {
   const slot = S.gigBox || S.noGigBox;
-  assert.ok(slot, label + ': the gig slot shows (Next Gig or No Gig)');
+  assert.ok(slot, label + ': the gig slot shows (Next gig or No Gig)');
   for (const p of S.pills) {
     assert.ok(p.box.bottom <= slot.top, label + ': the reminder pill stops above the gig card (' + p.box.bottom + ' > ' + slot.top + ')');
     assert.ok(p.box.top >= S.hero.top, label + ': the pill stays inside the logo panel');
@@ -131,7 +131,7 @@ test('HR1 r968 reference: no gig, gig only, rehearsal only, both; its No Gig mes
       assert.match(before, /NO GIG SCHEDULED.*THE STAGE AWAITS.*\+ BOOK.*A GIG/);
     }
   }
-  assert.equal(REF.both.pills.length, 1, 'r968: the rehearsal is one pill; the gig is the Next Gig card');
+  assert.equal(REF.both.pills.length, 1, 'r968: the rehearsal is one pill; the gig is the Next gig card');
   assert.ok(REF.both.gigBox, 'r968: both show');
   await r.ctx.close();
 });

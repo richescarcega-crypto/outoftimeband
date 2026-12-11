@@ -55,7 +55,7 @@ test('PICK1 Pick songs hides the setlist editor behind it, in dark and light mod
     await page.click('#import-songs-preview-btn'); await page.click('#import-songs-commit-btn');
     await waitForToast(page, (t) => /5 songs/.test(t.text), 20000);
     await J.openTab(page, 'sets', '#sll');
-    await page.locator('#sc-sets button', { hasText: /^\+ Add Setlist$/ }).first().click();
+    await page.locator('#sc-sets button', { hasText: /^\+ Add setlist$/ }).first().click();
     await page.fill('#r636-setlist-name', 'Pier Street Social set');
     await page.click('#r636-create-save');
     await page.waitForSelector('#r639-empty-add-songs', { state: 'visible', timeout: 15000 });

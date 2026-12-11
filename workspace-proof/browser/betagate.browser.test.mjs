@@ -114,7 +114,7 @@ test('GATE1 the private beta: each musician joins for themselves; collection aft
 
   // ── Rich adds both bands. ──
   await rich.page.reload(); await J.homeShows(rich.page, 'Beta Office Band');
-  await (await homeMenu(rich.page, 'Beta Dashboard')).click();
+  await (await homeMenu(rich.page, 'Beta dashboard')).click();
   await rich.page.waitForSelector('#oot-beta-dash .bd-code');
   for (const [code, name] of [[harbor, 'Harbor Street Band'], [velvet, 'Velvet Static Trio']]) {
     await rich.page.fill('#oot-beta-dash .bd-code', code);
@@ -184,9 +184,9 @@ test('GATE1 the private beta: each musician joins for themselves; collection aft
   assert.equal(await direct(pat.page, 'read', 'betaActivity/' + samUid + '/log'), 'permission-denied', 'not the bandleader');
   assert.equal(await direct(lee.page, 'read', 'betaActivity/' + samUid + '/log'), 'permission-denied', 'not a bandmate');
   await J.openTab(pat.page, 'home', '#home-menu-btn'); await pat.page.click('#home-menu-btn');
-  assert.equal(await pat.page.locator('#home-menu-popup button', { hasText: 'Beta Dashboard' }).count(), 0);
+  assert.equal(await pat.page.locator('#home-menu-popup button', { hasText: 'Beta dashboard' }).count(), 0);
   await J.closeSheet(pat.page);
-  await (await homeMenu(rich.page, 'Beta Dashboard')).click();
+  await (await homeMenu(rich.page, 'Beta dashboard')).click();
   await (await dashCard(rich.page, '.bd-band', 'Harbor Street Band')).click();
   await (await dashCard(rich.page, '.bd-person', 'Sam Rivers')).click();
   await dashCard(rich.page, '.bd-session', 'Calendar');

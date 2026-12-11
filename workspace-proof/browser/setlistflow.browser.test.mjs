@@ -218,7 +218,7 @@ test('SF1 setlist: Rename and Reorder are separate; a tap leaves no floating row
 
   // 5. Share to band chat; Dana opens it: the same songs and breaks in the same order.
   await setlistMenu(page, SET);
-  await page.locator('button.songs-sheet-btn', { hasText: 'Share Setlist' }).click();
+  await page.locator('button.songs-sheet-btn', { hasText: 'Share setlist' }).click();
   await page.waitForSelector('#oot-share-pv[data-kind="setlist"]');
   const chooser = await page.$$eval('#oot-share-pv button', (bs) => bs.map((b) => b.innerText.replace(/\s+/g, ' ').trim()));
   await page.locator('#oot-share-pv .spv-chat').click();
@@ -239,9 +239,9 @@ test('SF1 setlist: Rename and Reorder are separate; a tap leaves no floating row
   assert.deepEqual(await expanded(dp), richView, 'Dana sees the same songs and breaks in the same order');
   await shot(dp, 'sf1-g-dana-opened');
 
-  // 6. The CSV a phone would hand to Gmail (Share Setlist → Spreadsheet → Send a file).
+  // 6. The CSV a phone would hand to Gmail (Share setlist → Spreadsheet → Send a file).
   await setlistMenu(page, SET);
-  await page.locator('button.songs-sheet-btn', { hasText: 'Share Setlist' }).click();
+  await page.locator('button.songs-sheet-btn', { hasText: 'Share setlist' }).click();
   await page.waitForSelector('#oot-share-pv[data-kind="setlist"]');
   await page.click('#oot-share-pv .spv-file[data-key="csv"]');   // A FILE → Spreadsheet (.csv) → the phone's share menu
   await page.waitForFunction(() => window.__sent.some((s) => s.files.some((f) => /\.csv$/.test(f.name))), null, { timeout: 5000 });
