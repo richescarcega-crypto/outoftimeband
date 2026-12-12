@@ -1,5 +1,9 @@
 # Project guidance
 
+## The main goal (the bandleader's words)
+
+"Build a premium polished band management app that is so good, bands and bandleaders will be willing to pay a subscription to use it." Every decision, and every trade-off between speed and quality, serves this. Polish wins over speed.
+
 ## Work from the whole customer task
 
 Before calling a change done, walk the full task a real musician or bandleader would do.
