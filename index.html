@@ -46989,7 +46989,9 @@ function _ootSiLenRender(){
     // The video's runtime, always labelled as the video's; the setlist length says where it came from.
     if(L.src === 'lookup' && cur) note.innerHTML = 'Video runs ' + _ootE(L.dur) + ' · the length for setlists is the studio recording\'s <b>' + _ootE(cur) + '</b> · edit it if your arrangement differs';
     else note.innerHTML = cur && cur !== L.dur ? 'Video runs <b>' + _ootE(L.dur) + '</b> · your ' + _ootE(cur) + ' is kept <button type="button" class="si-len-use">Use ' + _ootE(L.dur) + '</button>'
-      : '<b>' + _ootE(L.dur) + ' · from video</b> · the length for setlists; edit it for an intro, an outro or your own arrangement';
+      : (L.src === 'video' || !cur) ? '<b>' + _ootE(L.dur) + ' · from video</b> · the length for setlists; edit it for an intro, an outro or your own arrangement'
+      // LEN-FROM-VIDEO-LABEL: a saved length that only happens to match the video is not "from video".
+      : 'Video runs <b>' + _ootE(L.dur) + '</b>, the same as the length for setlists · edit it if your arrangement differs';
     var u = note.querySelector('.si-len-use'); if(u) u.onclick = function(){ dur.value = L.dur; L.mine = false; L.src = 'video'; _ootSiMeta.sources.dur = 'YouTube'; _ootSiLenRender(); };
   }
   else if(L.state === 'nokey') note.innerHTML = 'Type the length (recording lengths aren\'t set up here).';
