@@ -366,7 +366,7 @@
       return st.db.doc('bands/' + code).get().then(function (s) { return s.exists ? String((s.data() || {}).name || '') : ''; }, function () { return ''; });
     }).then(function (name) {
       if (!name) return ref.delete().then(function () { msg.textContent = 'No band has that code. Check it with the bandleader.'; });
-      return ref.update({ name: name.slice(0, 60) }).then(function () { if (String(st.codeDraft || '').trim().toLowerCase() === code) { st.codeDraft = ''; var box = ov.querySelector('.bd-code'); if (box && box.value.trim().toLowerCase() === code) box.value = ''; } msg.textContent = name + ' is in the beta.'; load(); });
+      return ref.update({ name: name.slice(0, 60) }).then(function () { if (String(st.codeDraft || '').trim().toLowerCase() === code) { st.codeDraft = ''; var box = ov.querySelector('.bd-code'); if (box && box.value.trim().toLowerCase() === code) box.value = ''; } var own = typeof root._ootBandIdNow === 'function' && root._ootBandIdNow() === code; msg.textContent = name + ' is in the beta.' + (own ? ' Close the dashboard to join it yourself.' : ''); load(); });
     }, function () { msg.textContent = 'Not added. Only the beta administrator can add bands.'; });
   }
   function control(ref, change, done, merge) {
@@ -376,7 +376,7 @@
     (merge ? ref.set(doc, { merge: true }) : ref.update(doc)).then(function () { st.confirm = ''; st.ctlMsg = done; return load(); },
       function () { st.ctlMsg = 'Not saved — try again.'; render(); });
   }
-  function close() { var ov = document.getElementById('oot-beta-dash'); if (ov) ov.remove(); st.data = null; }
+  function close() { var ov = document.getElementById('oot-beta-dash'); if (ov) ov.remove(); st.data = null; try { if (typeof root._ootBetaDashClosed === 'function') root._ootBetaDashClosed(); } catch (e) {} }
 
   root.OOT_BETA_DASH = { open: open, close: close, _state: st };
 })(typeof self !== 'undefined' ? self : this);

@@ -103,12 +103,32 @@
     { id: 'mates', title: 'Mates', ico: '', img: 'css/tab-mates.png', c: '#ff8a3d', d: '#995325', ids: ['mates', 'roles', 'contacts', 'photos'] },
     { id: 'pay', title: 'Pay', ico: '💰', c: '#2fbf6a', d: '#1c7340', ids: ['pay', 'settle-up', 'pay-contacts'] }
   ];
+  // HELP-JOBS (Dec 12, approved): the lessons grouped by what a musician is trying to do (env.layout 'tabs' keeps the old by-tab list),
+  // in the order a band meets them. Each lesson keeps a small chip naming the tab it happens on.
+  var JOB_GROUPS = [
+    { id: 'start', title: 'Start here', sub: 'Join or create your band', ico: '🚀', c: '#e866b4', d: '#9c2f74', ids: ['invited', 'start-band', 'quick-start', 'alerts', 'profile-photo', 'feedback'] },
+    { id: 'setup', title: 'Set up your band', ico: '', img: 'css/tab-mates.png', c: '#ff8a3d', d: '#995325', ids: ['mates', 'band-look', 'import-songs', 'photos', 'contacts', 'switch-bands'] },
+    { id: 'songs', title: 'Songs & setlists', ico: '📀', c: '#14b8a6', d: '#0c6e64', ids: ['propose-song', 'find-recording', 'fill-details', 'build-setlist', 'share-setlist'] },
+    { id: 'reh', title: 'Rehearsals', ico: '📅', c: '#4f7bff', d: '#2f4a99', ids: ['propose-rehearsal', 'share-rehearsal', 'unavailable', 'phone-calendar'] },
+    { id: 'gigs', title: 'Gigs', ico: '🎤', c: '#7a5cff', d: '#45339b', ids: ['book-gig', 'sub-gig', 'flyer', 'gig-day'] },
+    { id: 'talk', title: 'Talk to the band', ico: '💬', c: '#22b8e8', d: '#146e8b', ids: ['chat', 'announcement'] },
+    { id: 'pay', title: 'Getting paid', ico: '💰', c: '#2fbf6a', d: '#1c7340', ids: ['pay', 'settle-up', 'pay-contacts'] }
+  ];
+  /** The tab a lesson happens on (from the by-tab groups), for the chip in the jobs layout. */
+  function tabOf(id) {
+    var names = { start: 'Home', home: 'Home', cal: 'Calendar', songs: 'Songs', sets: 'Setlists', chat: 'Chat', mates: 'Mates', pay: 'Pay' };
+    var fix = { 'start-band': 'Home', invited: 'Invite link', 'import-songs': 'Songs', 'band-look': 'Home' };
+    if (fix[id]) return fix[id];
+    for (var i = 0; i < GROUPS.length; i++) if (GROUPS[i].ids.indexOf(id) >= 0) return names[GROUPS[i].id];
+    return '';
+  }
+  function jobs(env) { return !(env && env.layout === 'tabs'); }
   /** The groups as listed: each with its shown lessons (empty groups dropped), then More for anything unmapped. */
   function groups(T, env) {
     var all = [], seen = {};
     T.topics.forEach(function (tp) { tp.lessons.forEach(function (l) { all.push(l); }); });
     var find = function (id) { for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i]; return null; };
-    var out = GROUPS.map(function (g) {
+    var out = (jobs(env) ? JOB_GROUPS : GROUPS).map(function (g) {
       var ls = [];
       g.ids.forEach(function (id) { var l = find(id); if (l) { seen[id] = 1; if (lessonShown(l, env)) ls.push(l); } });
       return Object.assign({}, g, { lessons: ls });
@@ -160,6 +180,12 @@
     '#oot-help .hlp-aud-everyone{background:rgba(74,158,255,.18);color:#cfe0ff;border:1px solid rgba(74,158,255,.55);}',
     '#oot-help .hlp-overview .hlp-aud{background:#0d2050;color:#f5c518;border-color:#0d2050;}',
     '#oot-help .hlp-len{font-variant-numeric:tabular-nums;}',
+    '#oot-help .hlp-tab{display:inline-block;border-radius:6px;padding:1px 7px;font-size:11.5px;font-weight:650;background:rgba(255,255,255,.12);color:#e6eeff;border:1px solid rgba(255,255,255,.28);}',
+    'body.light #oot-help .hlp-tab{background:#eef2f8;color:#2a3650;border-color:#c5cfdf;}',
+    '#oot-help .hlp-allbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 8px;}',
+    '#oot-help .hlp-allbar .hlp-section-title{margin:0;}',
+    '#oot-help .hlp-all{min-height:36px;padding:4px 12px;border-radius:999px;border:1.5px solid rgba(143,194,255,.6);background:transparent;color:#cfe0ff;font:650 13px/1 system-ui,sans-serif;cursor:pointer;}',
+    'body.light #oot-help .hlp-all{color:#1a3a8a;border-color:#9cbcf0;}',
     '#oot-help .hlp-pbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:0 0 auto;}',
     '#oot-help .hlp-cc{min-width:48px;min-height:36px;border-radius:8px;border:1.5px solid rgba(143,194,255,.6);background:transparent;color:#cfe0ff;font:700 13px/1 system-ui,sans-serif;letter-spacing:.5px;cursor:pointer;}',
     '#oot-help .hlp-cc[aria-pressed="true"]{background:#f5c518;border-color:#f5c518;color:#0d2050;}',
@@ -230,25 +256,28 @@
     var doc = document, T = TUTORIALS;
     injectCss(doc);
     var old = doc.getElementById('oot-help'); if (old) old.remove();
-    var st = { open: '', top: 0 }, placed = get('session', 'oot_help_place');
+    var st = { open: '', top: 0 }, placed = get('session', 'oot_help_place'), J = jobs(env);
     if (placed) { try { st = Object.assign(st, JSON.parse(placed)); } catch (e) {} }
     else if (!get('local', 'oot_help_seen')) st.open = 'start';   // the first time: Start here is open
+    // The jobs layout lets several groups be open at once: st.open is then a comma list of group ids.
+    var isOpen = function (id) { return J ? (',' + st.open + ',').indexOf(',' + id + ',') >= 0 : st.open === id; };
     set('local', 'oot_help_seen', '1');
     var save = function () { set('session', 'oot_help_place', JSON.stringify(st)); };
     var cc = get('local', 'oot_help_cc') !== '0';
-    var meta = function (l) {
-      return '<small class="hlp-meta"><span class="hlp-aud hlp-aud-' + l.aud + '">' + AUD[l.aud] + '</span>' +
+    var meta = function (l, chip) {
+      var tab = chip && tabOf(l.id);
+      return '<small class="hlp-meta"><span class="hlp-aud hlp-aud-' + l.aud + '">' + AUD[l.aud] + '</span>' + (tab ? '<span class="hlp-tab">' + esc(tab) + '</span>' : '') +
         (l.file ? '<span class="hlp-len" aria-label="' + esc(l.len.replace(':', ' minutes ') + ' seconds') + '">' + esc(l.len) + '</span>' : '<span class="hlp-soon">Planned — not recorded yet (preview only)</span>') + '</small>';
     };
     var row = function (l) {
       var ready = !!l.file;
       return '<button type="button" class="hlp-item"' + (ready ? ' data-l="' + esc(l.id) + '"' : ' disabled aria-disabled="true"') + '>' +
         (ready ? '<img class="hlp-thumb" alt="" loading="lazy" src="' + esc(posterOf(l) + (l.rev ? '?v=' + encodeURIComponent(l.rev) : '')) + '">' : '') +
-        '<span class="hlp-tx"><b>' + esc(l.title) + '</b>' + meta(l) + '</span>' +
+        '<span class="hlp-tx"><b>' + esc(l.title) + '</b>' + meta(l, J) + '</span>' +
         '<span class="hlp-play" aria-hidden="true">' + (ready ? '▶' : '·') + '</span></button>';
     };
     var group = function (g) {
-      var on = st.open === g.id, n = g.lessons.length + (g.lessons.length === 1 ? ' video' : ' videos');
+      var on = isOpen(g.id), n = g.lessons.length + (g.lessons.length === 1 ? ' video' : ' videos');
       var ico = g.img ? '<span class="hlp-tico hlp-tico-img" style="background-image:url(' + g.img + ')"></span>' : '<span class="hlp-tico">' + g.ico + '</span>';
       return '<div class="hlp-topic' + (g.id === 'start' ? ' hlp-feat' : '') + '" data-t="' + g.id + '" style="--c:' + g.c + ';--d:' + g.d + '">' +
         '<button type="button" class="hlp-tbtn" id="hlp-t-' + g.id + '" aria-expanded="' + on + '" aria-controls="hlp-p-' + g.id + '" aria-label="' + esc(g.title + ', ' + n) + '">' + ico +
@@ -260,13 +289,15 @@
     var gs = groups(T, env);
     var feat = gs.filter(function (g) { return g.id === 'start'; }).map(group).join('');
     var tabs = gs.filter(function (g) { return g.id !== 'start'; }).map(group).join('');
+    var mid = J ? '<div class="hlp-allbar"><h3 class="hlp-section-title">By task</h3><button type="button" class="hlp-all"></button></div>'
+      : '<h3 class="hlp-section-title">By tab</h3>';
     var ov = T.overview;
     var box = doc.createElement('div');
     box.id = 'oot-help'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Help and tutorials');
     box.innerHTML = '<div class="hlp-card"><div class="hlp-head"><b>Help &amp; tutorials</b><button type="button" class="hlp-close" aria-label="Close">✕</button></div>' +
       '<div class="hlp-list">' +
         '<button type="button" class="hlp-item hlp-overview" data-l="overview"><img class="hlp-thumb" alt="" src="' + esc(posterOf(ov) + '?v=' + encodeURIComponent(ov.rev)) + '"><span class="hlp-tx"><b>' + esc(ov.title) + '</b><small>' + esc(ov.sub) + '</small>' + meta(ov) + '</span><span class="hlp-play" aria-hidden="true">▶</span></button>' +
-        feat + '<h3 class="hlp-section-title">By tab</h3><div class="hlp-topics">' + tabs + '</div>' +
+        (J ? mid + feat : feat + mid) + '<div class="hlp-topics">' + tabs + '</div>' +
       '</div>' +
       '<div class="hlp-player" hidden>' +
         '<div class="hlp-pbar"><button type="button" class="hlp-back">‹ Tutorials</button><button type="button" class="hlp-cc" aria-pressed="false" aria-label="Captions">CC</button></div>' +
@@ -289,7 +320,8 @@
       card.scrollTop = st.top || 0;
       (opener || x).focus({ preventScroll: true });
     };
-    var close = function () { if (!pl.hidden) { tutorials(); return; } st.top = card.scrollTop; save(); box.remove(); };
+    // HELP-TOP (Rich, Dec 12): Help opens at the top every time; only Back from a video returns to where he was.
+    var close = function () { if (!pl.hidden) { tutorials(); return; } st.top = 0; save(); box.remove(); };
     x.setAttribute('aria-label', 'Close Help & tutorials');
     x.onclick = close;
     q('.hlp-back').onclick = tutorials;
@@ -328,18 +360,28 @@
       end.querySelector('button').focus({ preventScroll: true });
     });
     v.addEventListener('play', function () { end.hidden = true; });
+    var allIds = gs.map(function (g) { return g.id; });
+    var allBtn = box.querySelector('.hlp-all');
     var setOpen = function (id) {
       st.open = id; save();
+      var n = 0;
       box.querySelectorAll('.hlp-topic').forEach(function (el) {
-        var on = el.getAttribute('data-t') === id;
+        var on = isOpen(el.getAttribute('data-t')); if (on) n++;
         el.querySelector('.hlp-tbtn').setAttribute('aria-expanded', String(on));
         el.querySelector('.hlp-panel').hidden = !on;
       });
+      if (allBtn) allBtn.textContent = n === allIds.length ? 'Close all' : 'Open all';
     };
+    if (allBtn) {
+      setOpen(st.open);
+      allBtn.onclick = function () { setOpen(allBtn.textContent === 'Close all' ? '' : allIds.join(',')); };
+    }
     box.querySelectorAll('.hlp-tbtn').forEach(function (b) {
       b.onclick = function () {
-        var id = b.parentNode.getAttribute('data-t'); setOpen(st.open === id ? '' : id);
-        if (!st.open) return;
+        var id = b.parentNode.getAttribute('data-t'), was = isOpen(id);
+        if (J) setOpen(allIds.filter(function (x) { return x === id ? !was : isOpen(x); }).join(','));
+        else setOpen(was ? '' : id);
+        if (was) return;
         // The tab you open slides to the top, just under the header, so its videos are in view.
         var head = q('.hlp-head'), y = card.scrollTop + b.getBoundingClientRect().top - card.getBoundingClientRect().top - (head ? head.offsetHeight : 0) - 6;
         var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -370,7 +412,7 @@
     box.querySelectorAll('.hlp-list .hlp-item[data-l]').forEach(function (b) {
       b.onclick = function () { play(byId(T, b.getAttribute('data-l')), b); };
     });
-    if (st.top) card.scrollTop = st.top;
+    st.top = 0; card.scrollTop = 0;   // HELP-TOP: never reopens part-way down
     var want = opts.play && byId(T, opts.play);
     if (want && want.file) play(want);
     return box;
@@ -378,5 +420,5 @@
 
   /** Has this phone started the overview? (Home's "New here?" line, the Home ⋮ dot.) */
   function overviewWatched() { return get('local', 'oot_overview_watched') === '1'; }
-  return { overviewWatched: overviewWatched, TUTORIALS: TUTORIALS, AUD: AUD, fmtLen: fmtLen, posterOf: posterOf, groups: groups, GROUPS: GROUPS, order: order, nextOf: nextOf, byId: byId, parseVtt: parseVtt, cueAt: cueAt, CSS: CSS, open: open };
+  return { overviewWatched: overviewWatched, TUTORIALS: TUTORIALS, AUD: AUD, fmtLen: fmtLen, posterOf: posterOf, groups: groups, GROUPS: GROUPS, JOB_GROUPS: JOB_GROUPS, tabOf: tabOf, order: order, nextOf: nextOf, byId: byId, parseVtt: parseVtt, cueAt: cueAt, CSS: CSS, open: open };
 });
