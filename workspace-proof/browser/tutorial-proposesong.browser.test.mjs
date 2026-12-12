@@ -86,7 +86,8 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   await artShows(sp);
   await J.openTab(sp, 'home', '#home-menu-btn');
   await artShows(sp);   // rule 7 and 10: the video starts on Home, with its logo and photo
-  await J.openTab(pp, 'songs', '#songs-menu-btn');
+  await J.openTab(pp, 'home', '#home-menu-btn');
+  await artShows(pp);   // rule 10: Pat's half starts on Home too
   if (RECORD) await sp.waitForTimeout(6500);   // the "saved" and welcome toasts have gone
 
   // ── Sam suggests. ──
@@ -127,12 +128,28 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   R.seg.end(g, sam);
 
   // ── Pat sees it, votes and accepts. ──
+  const notice = pp.locator('#home-suggestion-notice');
+  await notice.waitFor({ state: 'visible', timeout: 20000 });
+  await artShows(pp);   // rule 7
   g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);
+  assert.match(flat(await notice.innerText()), /1 song suggestion to review/);
   R.say(pat, 'see');
+  await P.show(pat, notice);
+  await P.settle(pat);
+  R.say(pat, 'tabp');
+  await P.quick(pat, pp.locator('#tb-songs'));
+  await pp.waitForSelector('#songs-menu-dot', { state: 'visible', timeout: 10000 });
+  R.say(pat, 'dot');
+  await P.show(pat, pp.locator('#songs-menu-btn'));
+  await P.settle(pat);
+  R.say(pat, 'see1');
   await P.quick(pat, pp.locator('#songs-menu-btn'));
+  const sug = pp.locator('.songs-sheet-btn.ss-sugg');
+  await sug.waitFor({ state: 'visible', timeout: 10000 });
+  assert.equal(flat(await sug.locator('.oot-count').innerText()), '1', 'Song suggestions carries the red 1');
   R.say(pat, 'see2');
-  await P.quick(pat, pp.locator('.songs-sheet-btn.ss-sugg'));
+  await P.quick(pat, sug);
   const row = pp.locator('#oot-sugg .sg-row', { hasText: 'Neon Tide' });
   await row.waitFor({ timeout: 15000 });
   assert.equal(flat(await row.locator('.sg-rec').innerText()), '▶ Neon Tide · The Tidewaters - Topic', 'the recording Sam chose');
@@ -140,10 +157,10 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   R.say(pat, 'see3');
   await P.show(pat, row);
   await P.settle(pat);
-  // Listen opens the recording on YouTube (outside the app), so it is pointed at, not tapped.
+  // The album art opens the recording on YouTube (outside the app), so it is pointed at, not tapped.
   R.say(pat, 'listen');
-  await R.sameLabel(pat, row.locator('.sg-listen'), 'Listen');
-  await P.show(pat, row.locator('.sg-listen'));
+  assert.equal(await row.locator('.sg-art.sg-listen').getAttribute('aria-label'), 'Listen to Neon Tide on YouTube');
+  await P.show(pat, row.locator('.sg-art.sg-listen'));
   await P.settle(pat);
   R.say(pat, 'vote');
   await P.quick(pat, row.locator('.sg-yes'));
