@@ -444,6 +444,9 @@ function zoomFilter(zs) {
 /** Cut a template-2 lesson: phone segments in story order, each under its whose-phone badge, zooms applied; the .vtt
  *  in short cues; narration mixed in when there is some; a poster; then the format is checked. Returns the summary. */
 export function cut2(L, src, cues, plan, zooms = []) {
+  // NO-ZOOM (Rich, Dec 12): "no zooming like that". The screen is never zoomed; the whole phone stays in view.
+  if (zooms.length) console.log(`NO-ZOOM ${L.slug}: ignoring ${zooms.length} zoom(s)`);
+  zooms = [];
   const { OUT, LINE, dur, VID, VOICES, NARR, slug } = L;
   assert.ok(plan.every((g) => !g.card), 'template 2 has no cards');
   fs.mkdirSync(OUT, { recursive: true });
