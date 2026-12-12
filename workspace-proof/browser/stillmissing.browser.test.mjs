@@ -6,7 +6,10 @@
 //      copied from the old app keeps its capitals, so pasting it is how a band gets one; no seeding).
 //   2. Songs: "Find missing details (3)" → it checks → Fill 1 ticked detail → the Still missing sheet: "Filled 1 detail
 //      in 1 song · 3 songs still need something.", one row per song naming its blanks.
-//   3. The Songs tab's button is gone: "3 songs need details you add yourself · Review" (every blank has been looked up).
+//      Before that, FIND-STAYS (Rich, Dec 12): he closes the first check without Fill; the button stays, and the next
+//      tap checks only the song whose found detail wasn't filled.
+//   3. The Songs tab keeps "Find missing details (3)" (songs still have blanks) with "3 songs need details you add
+//      yourself · Review" under it; the button goes only when every song is complete.
 //   4. Fill in on Paper Moon Waltz opens it with the cursor in Length; he types the length, taps the tempo, pastes the
 //      lyrics page and saves: back on the list, the row has dropped off ("2 songs still need something.").
 //      Its song editor has no Find missing details button any more (nothing blank) and no read-only summary.
@@ -123,6 +126,14 @@ for (const mode of ['dark', 'light']) {
     await rp.waitForSelector('#oot-bulk .bk-fill:not([disabled])', { timeout: 60000 });
     assert.match(await rp.innerText('#oot-bulk .bk-prog'), /^Checked 3 of 3 songs\./);
     assert.equal(seen.yt, 0, 'no YouTube search');
+    // FIND-STAYS: closing without Fill keeps the button; the found detail is offered again.
+    await rp.click('#oot-bulk .bk-close');
+    await rp.waitForFunction(() => document.getElementById('songs-find-missing')?.textContent === 'Find missing details (3)', null, { timeout: 10000 });
+    assert.equal(await rp.isVisible('#songs-find-missing'), true, 'closed without Fill: the button stays');
+    assert.equal(flat(await rp.innerText('#songs-missing-note')), '2 songs need details you add yourself · Review');
+    await rp.click('#songs-find-missing');
+    await rp.waitForSelector('#oot-bulk .bk-fill:not([disabled])', { timeout: 60000 });
+    assert.match(await rp.innerText('#oot-bulk .bk-prog'), /^Checked 1 of 1 song\b/, 'only the song whose found detail was not filled');
     assert.equal(flat(await rp.innerText('#oot-bulk .bk-fill')), 'Fill 1 ticked detail');
     await rp.click('#oot-bulk .bk-fill');
     await rp.waitForSelector('#oot-still .sm-row');
@@ -138,11 +149,11 @@ for (const mode of ['dark', 'light']) {
     let det = (await listDocs(testEnv, `bands/${B}/songdetails`))[String(paper.id)] || {};
     assert.deepEqual([det.lookup?.checked, det.lookup?.notFound], [['dur', 'bpm', 'lyrics'], ['dur', 'bpm', 'lyrics']]);
 
-    // ── 3. The button steps back to a quiet line (its Review opens the same list). ──
+    // ── 3. The button stays while songs have blanks; the quiet line under it (its Review opens the same list). ──
     await rp.click('#oot-still .sm-close');
     await J.openTab(rp, 'songs', '#song-search');
     await rp.waitForSelector('#songs-missing-note:not([hidden])');
-    assert.equal(await rp.isVisible('#songs-find-missing'), false, 'no Find missing details button: nothing new to look up');
+    assert.equal(flat(await rp.innerText('#songs-find-missing')), 'Find missing details (3)', 'FIND-STAYS: still there while songs have blanks');
     assert.equal(flat(await rp.innerText('#songs-missing-note')), '3 songs need details you add yourself · Review');
     await shot(rp, mode + '-3-songs-quiet-line');
     await rp.click('#songs-missing-note .smn-review');
@@ -232,7 +243,7 @@ for (const mode of ['dark', 'light']) {
     await rp.click('#songs-action-sheet .songs-sheet-x');
     // The lookup memory survived the capitals fix (capitals don't count as a new title).
     await J.openTab(rp, 'songs', '#song-search');
-    assert.equal(await rp.isVisible('#songs-find-missing'), false);
+    assert.equal(flat(await rp.innerText('#songs-find-missing')), 'Find missing details (2)', 'two songs still have blanks');
 
     // ── 7. Sam's phone. ──
     await J.openTab(sp, 'songs', '#song-search');

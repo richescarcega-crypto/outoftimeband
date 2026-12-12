@@ -9,8 +9,9 @@
  *       songdetails.lookup = { at, sig, checked:[fields that were blank when looked up], notFound:[…] }
  *     sig is the song's title, artist and recording (lower case). When any of them changes the memory no longer applies
  *     (and the song editor's Save drops it), so the song counts as not looked up again.
- *   - The Songs tab: "Find missing details (N)" only while some blank hasn't been looked up; when only looked-up blanks
- *     remain, a quiet line "N songs need details you add yourself · Review"; nothing when every song is complete.
+ *   - The Songs tab (FIND-STAYS, Rich, Dec 12): "Find missing details (N)" while any song has a blank, N = those songs;
+ *     under it, while some blanks were looked up and not found, "N songs need details you add yourself · Review";
+ *     nothing when every song is complete. Only a blank the lookup found nothing for counts as looked up.
  *   - Tap tempo beside BPM in the song editor.
  *
  * CAPS-FIX: "Don'T Stop Believin'" was saved before CAPS-APOS (js/oot-text-case.js) and the title-case helper never lowers
@@ -219,6 +220,9 @@
         part.forEach(function (it) {
           var nf = it.rows.filter(function (r) { return r.action === 'none'; }).map(function (r) { return r.field; });
           var lk = remember(it.cur, nf, now);
+          // FIND-STAYS: only what was not found counts as looked up; a value found but not filled (the sheet closed
+          // without Fill, or left unticked) is offered again by the Songs tab's button.
+          lk.checked = lk.notFound.slice();
           b.set(col.doc(String(it.s.id)), { lookup: lk }, { merge: true });
           var d = dets(), k = String(it.s.id); if (d[k]) d[k].lookup = lk; else d[k] = { lookup: lk };
         });
@@ -237,14 +241,19 @@
       }
       if (!canFill() || !lib().length) { btn.hidden = true; note.hidden = true; renderOpen(); return; }
       var st = state();
-      if (st.fresh.length) {
-        btn.hidden = false; note.hidden = true;
-        btn.textContent = 'Find missing details (' + st.fresh.length + ')';
-        btn.setAttribute('aria-label', 'Find missing details for ' + plural(st.fresh.length, 'song') + ' not looked up yet');
-      } else if (st.miss.length) {
-        btn.hidden = true; note.hidden = false;
-        note.innerHTML = '<span>' + plural(st.miss.length, 'song needs', 'songs need') + ' details you add yourself</span><span aria-hidden="true">·</span><button type="button" class="smn-review">Review</button>';
-        note.querySelector('.smn-review').onclick = function () { api.openStillMissing(); };
+      // FIND-STAYS (Rich, Dec 12): the button stays while any song is missing something and goes when every song is
+      // complete. It looks up what hasn't been looked up yet; when everything has, it checks every blank again.
+      if (st.miss.length) {
+        var onlyNew = st.fresh.length > 0, ownN = st.miss.length - st.fresh.length;
+        btn.hidden = false;
+        btn.textContent = 'Find missing details (' + st.miss.length + ')';
+        btn.setAttribute('aria-label', 'Find missing details for ' + plural(st.miss.length, 'song') + ' with a blank');
+        btn.onclick = function () { if (fn('_ootOpenBulkMissing')) W._ootOpenBulkMissing(true, onlyNew); };
+        note.hidden = !ownN;
+        if (ownN) {
+          note.innerHTML = '<span>' + plural(ownN, 'song needs', 'songs need') + ' details you add yourself</span><span aria-hidden="true">·</span><button type="button" class="smn-review">Review</button>';
+          note.querySelector('.smn-review').onclick = function () { api.openStillMissing(); };
+        }
       } else { btn.hidden = true; note.hidden = true; }
       renderOpen();
     };
