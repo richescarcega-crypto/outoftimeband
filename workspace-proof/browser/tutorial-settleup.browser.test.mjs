@@ -21,6 +21,7 @@ import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, co
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK } from './tutorial-kit.mjs';
+import { rollCamera, checkRoll } from './tutorial-roll.mjs';
 import { bandArt, artShows, paced } from './tutorial-paced.mjs';
 
 const require = createRequire(import.meta.url);
@@ -49,11 +50,11 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   const R = recorder(L), P = paced(R);
   const init = clockScript(CLOCK);
   const pat = await J.phone('TUTSE-pat', [], L.INIT, L.VCTX);
-  pat.t0 = Date.now();
+  await rollCamera(pat);   // its clock starts at its first frame (tutorial-roll.mjs)
   const p = pat.page;
   p.on('dialog', (x) => x.dismiss().catch(() => {}));
   const sam = await J.phone('TUTSE-sam', [], L.INIT, L.VCTX);
-  sam.t0 = Date.now();
+  await rollCamera(sam);   // its clock starts at its first frame (tutorial-roll.mjs)
   const sp = sam.page;
   await harborStreet(J, pat, sam, { init });
   await bandArt(J, p);
@@ -162,6 +163,8 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
 
   if (RECORD) await new Promise((r) => setTimeout(r, 4000));   // the tail of the video is written before the phones close
   const vp = RECORD ? await p.video().path() : null, vs = RECORD ? await sp.video().path() : null;
+  const closedAt = Date.now();
   await pat.ctx.close(); await sam.ctx.close();
+  checkRoll(pat, vp, closedAt); checkRoll(sam, vs, closedAt);
   if (RECORD) console.log('[TUT-SETTLE cut]', JSON.stringify(cut2(L, { pat: vp, sam: vs }, R.cues, R.segs, R.zooms)));
 });

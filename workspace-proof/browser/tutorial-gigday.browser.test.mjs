@@ -23,6 +23,7 @@ import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, co
 import { configureHarness, pageErrors, waitForToast, gigMenu } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, CTX2, BAND } from './tutorial-kit.mjs';
+import { rollCamera, checkRoll } from './tutorial-roll.mjs';
 import { artShows } from './tutorial-paced.mjs';
 
 const require = createRequire(import.meta.url);
@@ -67,7 +68,7 @@ test('TUT-D It\'s gig day: Sam opens Tonight from Home and finds the times, the 
   const p = pat.page;
   p.on('dialog', (x) => x.dismiss().catch(() => {}));
   const sam = await J.phone('TUTD-sam', [], L.INIT + '\n' + clockScript(GIGDAY), L.VCTX);
-  sam.t0 = Date.now();   // its recording starts with its page
+  await rollCamera(sam);   // its clock starts at its first frame (tutorial-roll.mjs)
   const sp = sam.page;
   await harborStreet(J, pat, sam, { init: day });
   assert.match(await sp.evaluate(() => new Date().toLocaleString('en-US', { weekday: 'long', hour: 'numeric', minute: '2-digit' })), /^Saturday 2:3\d PM$/);
@@ -169,6 +170,8 @@ test('TUT-D It\'s gig day: Sam opens Tonight from Home and finds the times, the 
 
   if (RECORD) await new Promise((r) => setTimeout(r, 4000));   // the tail of the video is written before the phones close
   const vs = RECORD ? await sp.video().path() : null;
+  const closedAt = Date.now();
   await pat.ctx.close(); await sam.ctx.close();
+  checkRoll(sam, vs, closedAt);
   if (RECORD) console.log('[TUT-D cut]', JSON.stringify(cut2(L, { sam: vs }, R.cues, R.segs, R.zooms)));
 });

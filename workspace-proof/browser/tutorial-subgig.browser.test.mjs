@@ -26,6 +26,7 @@ import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, co
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, CAST, CTX2, BAND, setInstruments, myPhoto, PORTRAITS } from './tutorial-kit.mjs';
+import { rollCamera, checkRoll } from './tutorial-roll.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
 
 const require = createRequire(import.meta.url);
@@ -53,11 +54,11 @@ test('TUT-SUB Bring in a sub for a gig: Rosa has joined; Pat makes her a Guest; 
   const R = recorder(L), P = paced(R);
   const init = clockScript(CLOCK);
   const pat = await J.phone('TUTSUB-pat', [], L.INIT, L.VCTX);
-  pat.t0 = Date.now();
+  await rollCamera(pat);   // its clock starts at its first frame (tutorial-roll.mjs)
   const p = pat.page;
   p.on('dialog', (x) => x.dismiss().catch(() => {}));
   const rosa = await J.phone('TUTSUB-rosa', [], L.INIT, L.VCTX);
-  rosa.t0 = Date.now();
+  await rollCamera(rosa);   // its clock starts at its first frame (tutorial-roll.mjs)
   const rp = rosa.page;
   const sam = await J.phone('TUTSUB-sam', [], init, CTX2);
   await harborStreet(J, pat, sam, { init });
@@ -139,6 +140,8 @@ test('TUT-SUB Bring in a sub for a gig: Rosa has joined; Pat makes her a Guest; 
 
   if (RECORD) await new Promise((r) => setTimeout(r, 4000));   // the tail of the video is written before the phones close
   const vp = RECORD ? await p.video().path() : null, vr = RECORD ? await rp.video().path() : null;
+  const closedAt = Date.now();
   await pat.ctx.close(); await rosa.ctx.close();
+  checkRoll(pat, vp, closedAt); checkRoll(rosa, vr, closedAt);
   if (RECORD) console.log('[TUT-SUB cut]', JSON.stringify(cut2(L, { pat: vp, rosa: vr }, R.cues, R.segs, R.zooms)));
 });

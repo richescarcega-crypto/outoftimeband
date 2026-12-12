@@ -20,6 +20,7 @@ import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, co
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, CTX2 } from './tutorial-kit.mjs';
+import { rollCamera, checkRoll } from './tutorial-roll.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
 
 const require = createRequire(import.meta.url);
@@ -48,7 +49,7 @@ test('TUT-PAYME How to pay me: Sam saves his Venmo as the way he likes to be pai
   const pat = await J.phone('TUTPM-pat', [], init, CTX2);   // not filmed
   pat.page.on('dialog', (x) => x.dismiss().catch(() => {}));
   const sam = await J.phone('TUTPM-sam', [], L.INIT, L.VCTX);
-  sam.t0 = Date.now();
+  await rollCamera(sam);   // its clock starts at its first frame (tutorial-roll.mjs)
   const sp = sam.page;
   await harborStreet(J, pat, sam, { init });
   await J.openTab(sp, 'home', '#home-menu-btn');
@@ -95,6 +96,8 @@ test('TUT-PAYME How to pay me: Sam saves his Venmo as the way he likes to be pai
 
   if (RECORD) await new Promise((r) => setTimeout(r, 4000));   // the tail of the video is written before the phones close
   const vs = RECORD ? await sp.video().path() : null;
+  const closedAt = Date.now();
   await pat.ctx.close(); await sam.ctx.close();
+  checkRoll(sam, vs, closedAt);
   if (RECORD) console.log('[TUT-PAYME cut]', JSON.stringify(cut2(L, { sam: vs }, R.cues, R.segs, R.zooms)));
 });

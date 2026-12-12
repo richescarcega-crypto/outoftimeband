@@ -25,6 +25,7 @@ import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, co
 import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK } from './tutorial-kit.mjs';
+import { rollCamera, checkRoll } from './tutorial-roll.mjs';
 import { artShows } from './tutorial-paced.mjs';
 
 const require = createRequire(import.meta.url);
@@ -57,11 +58,11 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   const R = recorder(L);
   // Off camera: Harbor Street Band and its four musicians, through the app's own screens.
   const pat = await J.phone('TUTH-pat', [], L.INIT, L.VCTX);
-  pat.t0 = Date.now();   // its recording starts with its page
+  await rollCamera(pat);   // its clock starts at its first frame (tutorial-roll.mjs)
   const p = pat.page;
   p.on('dialog', (x) => x.dismiss().catch(() => {}));
   const sam = await J.phone('TUTH-sam', [], L.INIT, L.VCTX);
-  sam.t0 = Date.now();
+  await rollCamera(sam);   // its clock starts at its first frame (tutorial-roll.mjs)
   const sp = sam.page;
   await harborStreet(J, pat, sam, { init: clockScript(CLOCK) });
   // The clock reads Thursday evening (template 2).
@@ -212,6 +213,8 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
   if (RECORD) await new Promise((r) => setTimeout(r, 4000));   // the tail of the video is written before the phones close
   const vp = RECORD ? await p.video().path() : null, vs = RECORD ? await sp.video().path() : null;
+  const closedAt = Date.now();
   await pat.ctx.close(); await sam.ctx.close();
+  checkRoll(pat, vp, closedAt); checkRoll(sam, vs, closedAt);
   if (RECORD) console.log('[TUT-H cut]', JSON.stringify(cut2(L, { pat: vp, sam: vs }, R.cues, R.segs, R.zooms)));
 });
