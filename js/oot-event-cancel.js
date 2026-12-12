@@ -145,7 +145,7 @@
         canceled ? null : { label: '⇄ Send a gig change…', cls: 'sv-m-change', fn: function () { g('_ootOpenGigChange')(ev, {}); } },
         canceled ? null : { label: '⊘ Cancel gig…', sub: 'Stays on the calendar as canceled; tells the band', cls: 'sv-m-cancel oot-danger-row', danger: true, fn: function () { g('_ootOpenGigChange')(ev, { cancel: true }); } },
         { label: '⇧ Share gig', cls: 'sv-m-share', fn: function () { g('_ootShareEvent')(ev); } }
-      ]);
+      ], { title: 'Gig options', sub: (ev.title || 'Gig') + (ev.date && g('_ootEventWhen') ? ' · ' + g('_ootEventWhen')(ev) : '') });
     });
     kb.classList.add('sv-kebab');
     if (close && close.parentNode) close.parentNode.insertBefore(kb, close); else top.appendChild(kb);

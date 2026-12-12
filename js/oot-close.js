@@ -114,12 +114,13 @@
     R + '.ov > .mo > .moh:first-child{position:sticky !important;top:calc(-1 * var(--oot-card-pad, 0px)) !important;z-index:5 !important;background:var(--sh-bg, #1d3d73) !important;}',
     R + '#oot-help .hlp-head{position:sticky !important;top:0 !important;z-index:3 !important;}',
 
-    // Danger rows in the ⋮ menus: red label and icon; Delete with a divider above it.
-    // Dec 11: #ffbcc0 (was #ffa3a3) so it reads at AA on the royal stage blue rows (4.68:1 on #1f51ab) and stays clearly red.
-    ':root{--oot-danger:#ffbcc0;--oot-danger-bg:rgba(255,120,120,.16);--oot-danger-line:rgba(255,188,192,.6);}',
-    'body.light{--oot-danger:#b3122a;--oot-danger-bg:#fde4e6;--oot-danger-line:#e3a1a8;}',
+    // Danger rows in the ⋮ menus (Delete, Remove, Cancel…): bold red words and a solid red icon, Delete with a divider
+    // above it. Dec 12, the bandleader: the pale pink (#ffbcc0) "looks anemic"; of five side-by-side options he chose B
+    // (bold red). Light mode takes a deeper red so it stays bold on white.
+    ':root{--oot-danger:#ff4757;--oot-danger-bg:#e0283a;--oot-danger-line:rgba(255,71,87,.6);}',
+    'body.light{--oot-danger:#c8102e;--oot-danger-bg:#d81f33;--oot-danger-line:#e3a1a8;}',
     R + '.oot-action-sheet .songs-sheet-btn.oot-danger .songs-sheet-btn-label{color:var(--oot-danger) !important;-webkit-text-fill-color:var(--oot-danger) !important;}',
-    R + '.oot-action-sheet .songs-sheet-btn.oot-danger .songs-sheet-btn-icon{color:var(--oot-danger) !important;-webkit-text-fill-color:var(--oot-danger) !important;background:var(--oot-danger-bg) !important;}',
+    R + '.oot-action-sheet .songs-sheet-btn.oot-danger .songs-sheet-btn-icon{color:#fff !important;-webkit-text-fill-color:#fff !important;background:var(--oot-danger-bg) !important;}',
     R + '.oot-action-sheet .songs-sheet-btn.oot-danger-delete{border-top:1px solid var(--oot-danger-line) !important;margin-top:8px !important;}',
     R + '.oot-action-sheet .songs-sheet-btn:has(+ .oot-danger-delete){border-bottom:0 !important;}'
   ].join('\n');

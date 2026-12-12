@@ -1,10 +1,10 @@
 /**
  * OOT_HELP — Help & tutorials (Home ⋮): the lesson list and the player (moved out of index.html, Dec 9, tutorial track).
  *
- * The list: the overview card, then six topics in the order of the tutorial plan (tutorial-review PLAN.md, "Menu").
+ * The list: the overview card, then five topics in the order of the tutorial plan (tutorial-review PLAN.md, "Menu").
  * Every row says who the lesson is for (Bandleader / Everyone) and how long it is. Only lessons with a video are listed
- * (OOT_HELP_SHOW_PLANNED, a development preview, lists the planned ones too). The "Moving from the original app" topic
- * shows only to a band that came over from the original app (its roster has musicians from it: env.migrating()).
+ * (OOT_HELP_SHOW_PLANNED, a development preview, lists the planned ones too). Every topic shows to every band: the
+ * lessons are for brand-new bands (the bandleader, Dec 12), so Members, invitations and roles sits under Running the band.
  * The first time someone opens Help, Start here is open; after that, the topic they had open (and the scroll) is kept.
  *
  * The player: ‹ Tutorials and a CC toggle above the video, the lesson title, the video, and a caption strip under it
@@ -30,54 +30,52 @@
   // comment gives the plan's title for the re-recording where it differs.
   var TUTORIALS = {
     overview: { id: 'overview', title: 'Watch the overview', sub: 'One app for the whole band: plan it once, everyone knows what\'s next.', aud: ALL,
-      file: 'tutorials/overview', len: '2:25', rev: 'ff59bd1a', burned: false },   // narrated, no captions in the picture
+      file: 'tutorials/overview', len: '2:25', rev: 'faae6452', burned: false },   // narrated, no captions in the picture
     topics: [
       { id: 'start', title: 'Start here', lessons: [
-        { id: 'start-band', title: 'Create your band & invite your musicians', aud: LEADER, file: 'tutorials/create-band', len: '1:10', rev: '65159063', burned: true },
-        { id: 'invited', title: 'Got an invite? Join your band', aud: ALL, file: 'tutorials/join-band', len: '1:12', rev: 'c23164ae', burned: true },
+        { id: 'start-band', title: 'Create your band & invite your musicians', aud: LEADER, file: 'tutorials/create-band', len: '1:44', rev: '1b777cde', burned: true },
+        { id: 'invited', title: 'Got an invite? Join your band', aud: ALL, file: 'tutorials/join-band', len: '1:18', rev: '8545f352', burned: true },
         { id: 'alerts', title: 'Get alerts on your phone', aud: ALL },
         { id: 'quick-start', title: 'Bandleader quick start: songs, first gig, invites', aud: LEADER },
         { id: 'profile-photo', title: 'Add your profile photo', aud: ALL }
       ] },
       { id: 'gigs', title: 'Gigs & rehearsals', lessons: [
-        { id: 'gig-day', title: 'It\'s gig day: what do I open?', aud: ALL, file: 'tutorials/gig-day', len: '0:32', rev: '85889e14', burned: true },
+        { id: 'gig-day', title: 'It\'s gig day: what do I open?', aud: ALL, file: 'tutorials/gig-day', len: '0:38', rev: '8ba6fdc0', burned: true },
         // Plan: "Book a gig, send changes, or cancel it" (with the new Cancel gig and banner).
-        { id: 'book-gig', title: 'Book or change a gig', aud: LEADER, file: 'tutorials/book-gig', len: '1:09', rev: '3d38b18e', burned: true },
-        { id: 'propose-rehearsal', title: 'Find a rehearsal date everyone can make', aud: ALL, file: 'tutorials/propose-rehearsal', len: '1:15', rev: '356e7bce', burned: true },
+        { id: 'book-gig', title: 'Book or change a gig', aud: LEADER, file: 'tutorials/book-gig', len: '1:39', rev: 'ddf56eac', burned: true },
+        { id: 'propose-rehearsal', title: 'Find a rehearsal date everyone can make', aud: ALL, file: 'tutorials/propose-rehearsal', len: '1:55', rev: 'f17a5a43', burned: true },
         { id: 'unavailable', title: 'Mark the dates you can\'t make', aud: ALL },
         { id: 'phone-calendar', title: 'Put a gig in your phone\'s calendar', aud: ALL },
         // Until "Put a gig in your phone's calendar" is recorded (then this one goes).
-        { id: 'share-rehearsal', title: 'Share a rehearsal or save it to your calendar', aud: ALL, file: 'tutorials/share-rehearsal-options', len: '0:57', rev: 'd714487e', burned: true }
+        { id: 'share-rehearsal', title: 'Share a rehearsal or save it to your calendar', aud: ALL, file: 'tutorials/share-rehearsal-options', len: '1:06', rev: '7da69da5', burned: true }
       ] },
       { id: 'songs', title: 'Songs & setlists', lessons: [
         // Plan: "Suggest a song".
-        { id: 'propose-song', title: 'Propose a song', aud: ALL, file: 'tutorials/propose-song', len: '1:00', rev: '84aad47d', burned: true },
+        { id: 'propose-song', title: 'Propose a song', aud: ALL, file: 'tutorials/propose-song', len: '1:37', rev: 'e62545f6', burned: true },
         // Plan: "Add a song with its recording and lyrics" (and its second half becomes "Fill in missing details").
-        { id: 'find-recording', title: 'Find the right recording and lyrics', aud: LEADER, file: 'tutorials/find-recording', len: '1:34', rev: '77c58e4d', burned: true },
+        { id: 'find-recording', title: 'Find the right recording and lyrics', aud: LEADER, file: 'tutorials/find-recording', len: '2:02', rev: '9db8b87f', burned: true },
         { id: 'import-songs', title: 'Import your song list', aud: LEADER },
         { id: 'fill-details', title: 'Fill in missing details & fix capitals', aud: LEADER },
-        { id: 'build-setlist', title: 'Build a timed setlist', aud: LEADER, file: 'tutorials/build-setlist', len: '1:16', rev: '722d6e04', burned: true },
+        { id: 'build-setlist', title: 'Build a timed setlist', aud: LEADER, file: 'tutorials/build-setlist', len: '2:01', rev: 'db193602', burned: true },
         // Plan: "Send the setlist to the band".
-        { id: 'share-setlist', title: 'Share your setlist', aud: LEADER, file: 'tutorials/share-setlist', len: '1:17', rev: '6670bfe7', burned: true }
+        { id: 'share-setlist', title: 'Share your setlist', aud: LEADER, file: 'tutorials/share-setlist', len: '3:01', rev: '6fd23379', burned: true }
       ] },
       { id: 'share', title: 'Chat, flyers & sharing', lessons: [
-        { id: 'chat', title: 'Band chat and direct messages', aud: ALL, file: 'tutorials/chat', len: '0:59', rev: 'fd770513', burned: true },
-        { id: 'flyer', title: 'Make and share a gig flyer', aud: LEADER, file: 'tutorials/gig-flyer', len: '1:03', rev: '5c43a718', burned: true },
+        { id: 'chat', title: 'Band chat and direct messages', aud: ALL, file: 'tutorials/chat', len: '2:24', rev: '65959fa2', burned: true },
+        { id: 'flyer', title: 'Make and share a gig flyer', aud: LEADER, file: 'tutorials/gig-flyer', len: '1:34', rev: 'ac8851a1', burned: true },
         { id: 'announcement', title: 'Post an announcement', aud: LEADER }
       ] },
       { id: 'band', title: 'Running the band', lessons: [
         { id: 'band-look', title: 'Make it your band: logo and band photo', aud: LEADER },
         // Until "Make it your band" and "Add your profile photo" are recorded (it covers both, and flyer photos).
-        { id: 'photos', title: 'Adding photos and images', aud: ALL, file: 'tutorials/photos-images', len: '1:34', rev: 'be36ec41', burned: true },
-        { id: 'roles', title: 'Roles: admins, musicians and guest subs', aud: LEADER },
-        // Plan: "Gig pay: equal and custom shares, reimbursements, settle up"; contacts get their own lesson.
-        { id: 'pay-contacts', title: 'Gig pay and band contacts', aud: LEADER, file: 'tutorials/pay-contacts', len: '1:13', rev: '20917ef1', burned: true },
-        { id: 'contacts', title: 'Band contacts: call, text, email from the app', aud: ALL },
+        { id: 'photos', title: 'Adding photos and images', aud: ALL, file: 'tutorials/photos-images', len: '2:45', rev: 'afc498c9', burned: true },
+        // Covers the plan's "Roles: admins, musicians and guest subs" too.
+        { id: 'mates', title: 'Members, invitations and roles', aud: LEADER, file: 'tutorials/members-roles', len: '2:22', rev: '20afcbf8', burned: true },
+        // Dec 12: "Gig pay and band contacts" became two lessons. Pay: shares, who played, why, How to pay me, settle up.
+        { id: 'pay', title: 'Gig pay: split it and settle up', aud: LEADER, file: 'tutorials/pay', len: '2:27', rev: '7e5a5b04', burned: true },
+        { id: 'contacts', title: 'Band contacts: call, text, email from the app', aud: ALL, file: 'tutorials/contacts', len: '1:00', rev: '1ff0501b', burned: true },
         { id: 'switch-bands', title: 'Switch between your bands', aud: ALL },
         { id: 'feedback', title: 'Send feedback', aud: ALL }
-      ] },
-      { id: 'moving', title: 'Moving from the original app', migrating: true, lessons: [
-        { id: 'mates', title: 'Bring your band over from the original app', aud: LEADER, file: 'tutorials/members-roles', len: '2:11', rev: 'e4c0fc4c', burned: true }
       ] }
     ]
   };
@@ -88,13 +86,12 @@
   /** The poster of a lesson: its file's name in tutorials/posters/. */
   function posterOf(l) { return l && l.file ? l.file.replace(/^tutorials\//, 'tutorials/posters/') + '.jpg' : ''; }
   /** Is this topic listed for this band? */
-  function topicShown(tp, env) { return !tp.migrating || !!(env && env.migrating && env.migrating()); }
   /** Is this lesson listed? (recorded, or the planned-lessons preview is on) */
   function lessonShown(l, env) { return !!l.file || !!(env && env.planned); }
   /** The lessons as listed, in order (the overview first): Next follows this order. */
   function order(T, env) {
     var out = [T.overview];
-    T.topics.forEach(function (tp) { if (topicShown(tp, env)) tp.lessons.forEach(function (l) { if (l.file && lessonShown(l, env)) out.push(l); }); });
+    T.topics.forEach(function (tp) { tp.lessons.forEach(function (l) { if (l.file && lessonShown(l, env)) out.push(l); }); });
     return out;
   }
   /** The playable lesson after `id` in the listed order, or null at the end. */
@@ -161,7 +158,7 @@
   }
 
   /**
-   * Open Help. opts.play: a lesson id to play straight away. env: { migrating(): bool, planned: bool } (index.html).
+   * Open Help. opts.play: a lesson id to play straight away. env: { planned: bool } (index.html).
    */
   function open(opts, env) {
     opts = opts || {}; env = env || {};
@@ -184,7 +181,7 @@
         '<span class="hlp-play" aria-hidden="true">' + (ready ? '▶' : '·') + '</span>' +
         '<span class="hlp-tx"><b>' + esc(l.title) + '</b>' + meta(l) + '</span></button>';
     };
-    var topics = T.topics.filter(function (tp) { return topicShown(tp, env); }).map(function (tp) {
+    var topics = T.topics.map(function (tp) {
       var ls = tp.lessons.filter(function (l) { return lessonShown(l, env); });
       if (!ls.length) return '';
       var on = st.open === tp.id;
@@ -301,5 +298,5 @@
 
   /** Has this phone started the overview? (Home's "New here?" line, the Home ⋮ dot.) */
   function overviewWatched() { return get('local', 'oot_overview_watched') === '1'; }
-  return { overviewWatched: overviewWatched, TUTORIALS: TUTORIALS, AUD: AUD, fmtLen: fmtLen, posterOf: posterOf, order: order, nextOf: nextOf, byId: byId, parseVtt: parseVtt, cueAt: cueAt, topicShown: topicShown, CSS: CSS, open: open };
+  return { overviewWatched: overviewWatched, TUTORIALS: TUTORIALS, AUD: AUD, fmtLen: fmtLen, posterOf: posterOf, order: order, nextOf: nextOf, byId: byId, parseVtt: parseVtt, cueAt: cueAt, CSS: CSS, open: open };
 });

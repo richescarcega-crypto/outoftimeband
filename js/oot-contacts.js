@@ -374,7 +374,7 @@
                   win._ootAfterWrite(p, function () { win.toast((contact.name || 'Contact') + ' deleted', { tone: 'success' }); });
                 });
               } }
-            ]);
+            ], { title: 'Contact options', sub: (contact.name || 'Contact') + (contact.role ? ' · ' + contact.role : '') });
           }; })(c)));
           detail.appendChild(row);
           card.appendChild(detail);

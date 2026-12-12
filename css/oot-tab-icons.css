@@ -5,3 +5,7 @@
   display:block; width:30px; height:24px; margin:-3px 0 -1px;
   background:url("tab-mates.png") center/contain no-repeat;
 }
+/* TAB-ICON-MATES-BRIGHT (Dec 11, the bandleader's pick "E, a little brighter"): on the dark tab bar the band picture
+   was too dark to read. Dark mode only: brighten the picture itself (no circle or box, so it stays like the other
+   tab icons). Light mode keeps the original picture. */
+body:not(.light) #tabs .tb .oot-ico-band{ filter:brightness(1.9) contrast(1.15); }

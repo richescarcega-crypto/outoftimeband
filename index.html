@@ -15667,9 +15667,10 @@ body.light #sc-sets .setlist-back-pill-r888{
   box-shadow:0 0 12px rgba(245,197,24,.42), inset 0 1px 0 rgba(255,255,255,.28) !important;
   pointer-events:none !important;
 }
+/* RED-BUTTONS: the card's red edge says "needs a setlist"; its Add setlist button goes ahead, so it keeps the prompt's gold. */
 #sc-sets .r636-setlist-gig-prompt button{
-  border-color:rgba(255,56,78,.78) !important;
-  box-shadow:0 0 12px rgba(255,56,78,.18) !important;
+  border-color:rgba(245,197,24,.62) !important;
+  box-shadow:0 0 12px rgba(245,197,24,.14) !important;
 }
 body.light #sc-sets .r636-setlist-gig-prompt{
   border-color:rgba(200,30,48,.70) !important;
@@ -16228,7 +16229,7 @@ body.oot-band-mode #announce-card[data-band-ann]{display:block !important;margin
 .ann-actions{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap;}
 .ann-personal{font-size:12px;padding-left:0;}
 .ann-manage>summary{font-size:12px;}
-.ann-down{display:block;padding:8px;border:1px solid #9b4b64;border-radius:7px;background:none;color:#ffb2bd;cursor:pointer;}
+.ann-down{display:block;padding:8px;border:1.5px solid #ff4757;border-radius:7px;background:none;color:#ff4757;font-weight:700;cursor:pointer;}   /* Dec 12: bold red (B) */
 .ann-b-x{flex:0 0 auto;width:36px;height:36px;border-radius:50%;border:1px solid rgba(138,168,214,.5);background:rgba(10,22,40,.5);color:#dbe9ff;font-size:19px;cursor:pointer;}
 #oot-ann-pin{padding:8px 10px 0;}
 body.light .ann-b-text{color:#1a2a4a;}
@@ -16237,7 +16238,7 @@ body.light .ann-b-meta b{color:#9a6b00;}
 body.light :is(.ann-b-nav,.ann-section-title){color:#425678;}
 body.light :is(.ann-b-more,.ann-b-step,.ann-personal,.ann-composer>summary,.ann-history>summary,.ann-manage>summary){color:#204f8a;}
 body.light .ann-b-step:hover,body.light .ann-b-step:focus-visible{background:#e3ebf8;}
-body.light .ann-down{color:#96283e;}
+body.light .ann-down{color:#c8102e;border-color:#c8102e;}
 /* Band images and gig flyers (private bands). */
 #oot-media,#oot-flyer,#oot-venue,.oot-sheet-ov{position:fixed;inset:0;z-index:9990;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box;}
 #oot-venue{z-index:9992;}
@@ -16529,10 +16530,11 @@ body.light.oot-band-mode #sc-home .home-alert-pill .home-alert-note{color:#b8c7e
 .gc-acked{margin-top:6px;color:#06d6a0;font-size:12.5px;}
 .gc-actions{display:flex;gap:8px;margin:4px 0 0;}
 .gc-btn{flex:1 1 auto;min-width:0;padding:10px 12px;border-radius:12px;border:1px solid rgba(74,158,255,.55);background:#0a1628;color:#cfe0ff;font-family:'Russo One',sans-serif;font-size:12px;cursor:pointer;line-height:1.25;}
-.gc-btn-danger{flex:0 0 auto;border-color:rgba(255,71,87,.6);color:#ffb3bd;}
+.gc-btn-danger{flex:0 0 auto;border-color:#ff4757;color:#ff4757;font-weight:700;}   /* Dec 12: bold red (the bandleader's B), not pale pink */
 .gc-gig{margin-top:8px;font-size:13.5px;color:#fff;line-height:1.4;}
 .gc-pv{padding:10px 12px;border-radius:12px;border:1px dashed rgba(143,194,255,.55);background:#081428;color:#fff;font-size:13px;}
-.gc-chat-update{margin-top:8px;margin-right:6px;background:rgba(255,77,109,.16);border:1px solid rgba(255,77,109,.55);border-radius:999px;padding:6px 10px;color:#ffb3c0;font-size:12px;cursor:pointer;font-family:'Exo 2',sans-serif;}
+/* RED-BUTTONS: Open setlist / Open gig / Update gig under a message go ahead, so they take Share / Save's gold, not red. */
+.gc-chat-update{margin-top:8px;margin-right:6px;background:#0b1d40;border:1.5px solid #f5c518;border-radius:999px;padding:6px 10px;color:#ffd84a;font-size:12px;cursor:pointer;font-family:'Exo 2',sans-serif;}
 .gc-cal-canceled{font-family:'Russo One',sans-serif;font-size:10px;color:#fff;background:#d92638;border-radius:4px;padding:1px 5px;letter-spacing:.5px;}
 .ngc-times{font-family:'Russo One',sans-serif;font-size:12px;color:#f5c518;letter-spacing:.5px;}
 /* The countdown tiles are lifted 10px (r802); the musicians' times ride up with them, just under the title. */
@@ -16629,15 +16631,8 @@ body.oot-band-mode #sc-home:has(#home-rehearsal-cue[style*="display:block"]) #oo
 #cal-drawer .cal-ev-kebab[aria-expanded="true"]{background:rgba(245,197,24,.18);border-color:#f5c518;color:#f5c518;}
 #cal-drawer .cal-ev-below{margin-top:6px;}
 #cal-drawer .cal-ev-below .cal-event-meta{font-size:12px !important;}
-body .cal-ev-menu .reh-cal-cancel{background:transparent !important;border:0 !important;border-top:1px solid #1a3a8a !important;box-shadow:none !important;width:100% !important;text-align:left !important;font-family:'Exo 2',sans-serif !important;font-size:13.5px !important;letter-spacing:0 !important;text-transform:none !important;color:#ff8a9a !important;padding:11px 12px !important;min-height:40px;border-radius:0 0 7px 7px !important;}
-.cal-ev-menu{position:fixed;z-index:2400;min-width:230px;display:flex;flex-direction:column;background:#0a1628;border:1px solid #1a3a8a;border-radius:10px;padding:5px;box-shadow:0 12px 30px rgba(0,0,0,.7);}
-body .cal-ev-menu .cal-ev-item{display:block;width:100%;text-align:left;background:transparent;border:0;color:#e8f0ff;font-size:13.5px;font-family:'Exo 2',sans-serif;padding:11px 12px;border-radius:7px;cursor:pointer;min-height:40px;}
-body .cal-ev-menu .cal-ev-item:hover{background:rgba(74,158,255,.10);}
-body .cal-ev-menu .cal-ev-delete,body .cal-ev-menu .reh-cal-cancel{color:#ff8a9a;border-top:1px solid #1a3a8a;border-radius:0 0 7px 7px;margin-top:3px;}
 #cal-drawer .cal-drawer-head .cal-drawer-title{flex:1;min-width:0;}
 #cal-drawer .cal-drawer-add-btn.cal-drawer-add-head{width:auto;margin:0 8px 0 0;padding:7px 12px;min-height:34px;border-radius:17px;border:1px solid #06d6a0;background:rgba(6,214,160,.08);color:#06d6a0;font-family:'Russo One',sans-serif;font-size:11px;letter-spacing:.6px;white-space:nowrap;cursor:pointer;}
-body.light .cal-ev-menu{background:#fff;border-color:#c9d6ef;}
-body.light .cal-ev-menu .cal-ev-item{color:#1a2a4a;}
 /* Home on show day: the Next gig card in Tonight mode (same 144 px slot). */
 #next-gig-countdown.ngc-tonight-mode > :not(#ngc-tonight-panel){display:none !important;}
 #next-gig-countdown.ngc-tonight-mode{cursor:pointer;}
@@ -16757,6 +16752,17 @@ body.light #app-confirm .lk-s{color:#33496e;}
 #oot-portrait-view .pv-inst{font-size:13px;color:#8fb8ff;letter-spacing:.4px;}
 #oot-portrait-view .pv-why{margin-top:6px;}
 #oot-portrait-view .pv-done{margin-top:12px;}
+/* PORTRAIT-FULL (Dec 11, the bandleader): a tap opens the photo big, nearly the whole screen. */
+#oot-portrait-view.oot-sheet-ov{align-items:stretch;justify-content:center;padding:0;}
+#oot-portrait-view .pv-card{width:100%;max-width:640px;max-height:none;min-height:100%;margin:0;border-radius:0;display:flex;flex-direction:column;box-sizing:border-box;padding:calc(12px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px));overflow-y:auto;}
+#oot-portrait-view .pv-stage{flex:1 1 auto;justify-content:center;margin:8px 0 14px;}
+#oot-portrait-view .pv-photo{width:min(92vw,62vh,600px);height:min(92vw,62vh,600px);border-radius:20px;}
+#oot-portrait-view span.pv-photo{font-size:min(28vw,150px);}
+#oot-portrait-view .pv-name{font-size:22px;}
+#oot-portrait-view .pv-reframe{margin-bottom:8px;}
+/* Reframing the photo you have: only the photo, Zoom and Save (no new-picture choices on top of it). */
+#oot-media[data-slot="portrait"].med-reframing .oot-sheet-card > :not(:first-child):not(.med-stage):not(.med-save):not(.med-error){display:none !important;}
+#oot-media[data-slot="portrait"].med-reframing .med-preview{max-height:56vh;}
 .chat-pv-tap{cursor:zoom-in;}
 #oot-media .med-portrait-sizes{display:flex;gap:18px;align-items:flex-end;margin:10px 0 4px;}
 #oot-media .mps-item{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11.5px;color:#8aa8d6;}
@@ -16978,8 +16984,6 @@ body.oot-band-mode #sc-cal .proposals-head{display:none !important;}
 #proposals-list .reh-open-status::after{content:' ›';opacity:.7;}
 #proposals-list .reh-more-wrap,.oot-propstatus .reh-more-wrap{position:relative;flex-shrink:0;}
 .reh-more{width:34px;height:34px;border-radius:50%;border:1px solid rgba(196,125,255,.6);background:rgba(10,22,40,.85);color:#efb7ff;font-size:18px;line-height:1;cursor:pointer;}
-.reh-more-menu{position:absolute;right:0;top:38px;z-index:20;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:12px;background:#10203a;border:1px solid rgba(196,125,255,.5);box-shadow:0 10px 24px rgba(0,0,0,.5);min-width:180px;}
-.reh-more-menu[hidden]{display:none;}
 .reh-nudge-slot .reh-btn{padding:5px 10px !important;font-size:11px !important;}
 #proposals-list .reh-card[data-due]{outline:2px solid #e0b3ff;outline-offset:2px;border-radius:12px;}
 .setlist-expanded-panel .sl-findtimes-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px;padding:6px 8px;border-radius:10px;background:rgba(245,197,24,.08);border:1px solid rgba(245,197,24,.35);font-size:12px;color:#f5d97a;}
@@ -17662,9 +17666,9 @@ body.light #oot-help .hlp-n { color:#1a3a8a; background:#dce8fb; }
 body.light #oot-help .hlp-panel .hlp-item { background:#fff; border-color:#c9d6ec; }
 body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; border-color:#c99a00; }
 </style>
-<link rel="stylesheet" href="css/oot-sheets.css?v=cc47c6e">
-<link rel="stylesheet" href="css/oot-colour-e.css?v=cc47c6e"><link rel="stylesheet" href="css/oot-menu-consistency.css?v=cc47c6e"><link rel="stylesheet" href="css/oot-tab-icons.css?v=cc47c6e">
-<meta name="oot-build" content="cc47c6e">
+<link rel="stylesheet" href="css/oot-sheets.css?v=8f88a13">
+<link rel="stylesheet" href="css/oot-colour-e.css?v=8f88a13"><link rel="stylesheet" href="css/oot-menu-consistency.css?v=8f88a13"><link rel="stylesheet" href="css/oot-tab-icons.css?v=8f88a13">
+<meta name="oot-build" content="8f88a13">
 </head>
 <body>
 <div id="app">
@@ -18412,39 +18416,39 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
   <div id="name-picker-list" style="display:flex;flex-direction:column;gap:10px;width:100%;max-width:320px;"></div>
 </div>
 
-<script src="js/flyer-template-manifest.js?v=cc47c6e"></script>
-<script src="js/flyer-template-adapter.js?v=cc47c6e"></script>
-<script src="js/flyer-layer-helpers.js?v=cc47c6e"></script>
-<script src="js/calendar-date-helpers.js?v=cc47c6e"></script><script src="js/oot-event-types.js?v=cc47c6e"></script><script src="js/oot-cal-month.js?v=cc47c6e"></script>
-<script src="js/oot-money.js?v=cc47c6e"></script><script src="js/oot-pay-ledger.js?v=cc47c6e"></script><script src="js/oot-pay.js?v=cc47c6e"></script><script src="js/oot-pay-edit.js?v=cc47c6e"></script>
-<script src="js/oot-band-setup.js?v=cc47c6e"></script>
-<script src="js/oot-media.js?v=cc47c6e"></script>
-<script src="js/oot-band-flyer.js?v=cc47c6e"></script>
-<script src="js/oot-practice-art.js?v=cc47c6e"></script>
-<script src="js/oot-drafts.js?v=cc47c6e"></script>
-<script src="js/oot-gig-change.js?v=cc47c6e"></script>
-<script src="js/oot-ics.js?v=cc47c6e"></script>
-<script src="js/oot-setlist-publish.js?v=cc47c6e"></script>
-<script src="js/oot-availability.js?v=cc47c6e"></script>
-<script src="js/oot-rehearsal.js?v=cc47c6e"></script>
-<script src="js/oot-band-access.js?v=cc47c6e"></script>
-<script src="js/oot-setlist-store.js?v=cc47c6e"></script>
-<script src="js/oot-gig-store.js?v=cc47c6e"></script><script src="js/oot-setlist-plan.js?v=cc47c6e"></script><script src="js/oot-find-times.js?v=cc47c6e"></script>
-<script src="js/oot-song-store.js?v=cc47c6e"></script>
-<script src="js/oot-suggestions.js?v=cc47c6e"></script>
-<script src="js/oot-text-case.js?v=cc47c6e"></script><script src="js/oot-song-lookup.js?v=cc47c6e"></script><script src="js/oot-song-panel.js?v=cc47c6e"></script><script src="js/oot-song-fixes.js?v=cc47c6e"></script>
-<script src="js/oot-chat-search.js?v=cc47c6e"></script><script src="js/oot-profile-photo.js?v=cc47c6e"></script><script src="js/oot-bandview.js?v=cc47c6e"></script>
-<script src="js/oot-chat-store.js?v=cc47c6e"></script>
-<script src="js/oot-beta-study.js?v=cc47c6e"></script>
-<script src="js/oot-beta-feedback.js?v=cc47c6e"></script>
-<script src="js/oot-beta-dashboard.js?v=cc47c6e"></script>
-<script src="js/oot-release-notes.js?v=cc47c6e"></script><script src="js/oot-home-fit.js?v=cc47c6e"></script>
-<script src="js/oot-contact-format.js?v=cc47c6e"></script>
-<script src="js/oot-photo-choices.js?v=cc47c6e"></script>
-<script src="js/oot-contacts.js?v=cc47c6e"></script><script src="js/oot-help.js?v=cc47c6e"></script><script src="js/oot-newhere.js?v=cc47c6e"></script>
-<script src="js/oot-close.js?v=cc47c6e"></script><script src="js/oot-fixed-heads.js?v=cc47c6e"></script><script src="js/oot-switch-account.js?v=cc47c6e"></script>
-<script src="js/oot-event-cancel.js?v=cc47c6e"></script>
-<script src="js/oot-pickers.js?v=cc47c6e"></script><script src="js/oot-menu-consistency.js?v=cc47c6e"></script>
+<script src="js/flyer-template-manifest.js?v=8f88a13"></script>
+<script src="js/flyer-template-adapter.js?v=8f88a13"></script>
+<script src="js/flyer-layer-helpers.js?v=8f88a13"></script>
+<script src="js/calendar-date-helpers.js?v=8f88a13"></script><script src="js/oot-event-types.js?v=8f88a13"></script><script src="js/oot-cal-month.js?v=8f88a13"></script>
+<script src="js/oot-money.js?v=8f88a13"></script><script src="js/oot-pay-ledger.js?v=8f88a13"></script><script src="js/oot-pay.js?v=8f88a13"></script><script src="js/oot-pay-edit.js?v=8f88a13"></script>
+<script src="js/oot-band-setup.js?v=8f88a13"></script>
+<script src="js/oot-media.js?v=8f88a13"></script>
+<script src="js/oot-band-flyer.js?v=8f88a13"></script>
+<script src="js/oot-practice-art.js?v=8f88a13"></script>
+<script src="js/oot-drafts.js?v=8f88a13"></script>
+<script src="js/oot-gig-change.js?v=8f88a13"></script>
+<script src="js/oot-ics.js?v=8f88a13"></script>
+<script src="js/oot-setlist-publish.js?v=8f88a13"></script>
+<script src="js/oot-availability.js?v=8f88a13"></script>
+<script src="js/oot-rehearsal.js?v=8f88a13"></script>
+<script src="js/oot-band-access.js?v=8f88a13"></script>
+<script src="js/oot-setlist-store.js?v=8f88a13"></script>
+<script src="js/oot-gig-store.js?v=8f88a13"></script><script src="js/oot-setlist-plan.js?v=8f88a13"></script><script src="js/oot-find-times.js?v=8f88a13"></script>
+<script src="js/oot-song-store.js?v=8f88a13"></script>
+<script src="js/oot-suggestions.js?v=8f88a13"></script>
+<script src="js/oot-text-case.js?v=8f88a13"></script><script src="js/oot-song-lookup.js?v=8f88a13"></script><script src="js/oot-song-panel.js?v=8f88a13"></script><script src="js/oot-song-fixes.js?v=8f88a13"></script>
+<script src="js/oot-chat-search.js?v=8f88a13"></script><script src="js/oot-profile-photo.js?v=8f88a13"></script><script src="js/oot-bandview.js?v=8f88a13"></script>
+<script src="js/oot-chat-store.js?v=8f88a13"></script>
+<script src="js/oot-beta-study.js?v=8f88a13"></script>
+<script src="js/oot-beta-feedback.js?v=8f88a13"></script>
+<script src="js/oot-beta-dashboard.js?v=8f88a13"></script>
+<script src="js/oot-release-notes.js?v=8f88a13"></script><script src="js/oot-home-fit.js?v=8f88a13"></script>
+<script src="js/oot-contact-format.js?v=8f88a13"></script>
+<script src="js/oot-photo-choices.js?v=8f88a13"></script>
+<script src="js/oot-contacts.js?v=8f88a13"></script><script src="js/oot-help.js?v=8f88a13"></script><script src="js/oot-newhere.js?v=8f88a13"></script>
+<script src="js/oot-close.js?v=8f88a13"></script><script src="js/oot-fixed-heads.js?v=8f88a13"></script><script src="js/oot-switch-account.js?v=8f88a13"></script>
+<script src="js/oot-event-cancel.js?v=8f88a13"></script>
+<script src="js/oot-pickers.js?v=8f88a13"></script><script src="js/oot-menu-consistency.js?v=8f88a13"></script>
 <script>
 "use strict";
 // ── KNOWN DEAD CODE (future cleanup) ──────────────────────────────────
@@ -18496,7 +18500,7 @@ const firebaseConfig = {
 };
 firebase.initializeApp(firebaseConfig);
 var db = firebase.firestore();
-// PUBLISHED BUILD cc47c6e — accounts on (production/build-live.mjs).
+// PUBLISHED BUILD 8f88a13 — accounts on (production/build-live.mjs).
 window.OOT_ACCOUNTS = true;
 window.OOT_YT_SEARCH_KEY = "AIzaSyAIFDBZ12kTIUwuspecli2cw8IZDR8ddC0"; // Song suggestions search (production/youtube.json)
 window.OOT_LYRICS_URL = "https://oot-lyrics.rich-escarcega.workers.dev"; // Lyrics helper, Genius (production/lyrics.json)
@@ -18538,6 +18542,10 @@ function appConfirm(opts){
       okBtn.style.background = '#4a9eff';
       okBtn.style.borderColor = '#4a9eff';
       okBtn.style.color = '#060e1c';
+      // RED-BUTTONS: drop the red glow the button starts with (its first style is Delete). The sheet paints an OK red
+      // when its style mentions the danger red, so a kept glow made Send, Confirm, Post and Save red.
+      // Sign out keeps its red OK (the bandleader, Dec 12): `danger` keeps the glow the sheet paints red.
+      okBtn.style.boxShadow = opts.danger ? '0 0 20px rgba(255, 71, 87, 0.4)' : 'none';
       cancelBtn.style.background = 'transparent';
       cancelBtn.style.borderColor = '#1a3a8a';
       cancelBtn.style.color = '#8aa8d6';
@@ -19104,13 +19112,13 @@ function toggleReorderMenu(ev){
 
 function confirmSignOut(){
   if(_ootAccountsEnabled()){
-    appConfirm({ title: 'Sign out?', message: 'You can sign back in with your email and password. Your bands stay as they are.', okLabel: 'Sign out', destructive: false }).then(function(ok){ if(ok) _ootAccountSignOut(); });
+    appConfirm({ title: 'Sign out?', message: 'You can sign back in with your email and password. Your bands stay as they are.', okLabel: 'Sign out', destructive: false, danger: true }).then(function(ok){ if(ok) _ootAccountSignOut(); });
     return;
   }
   appConfirm({
     title: 'Sign out?',
     message: 'You\'ll be returned to the WHO ARE YOU? screen and need to pick your name again. Your band data is unaffected — this only signs out this device.',
-    allowHtml: false, okLabel: 'Sign out', destructive: false
+    allowHtml: false, okLabel: 'Sign out', destructive: false, danger: true
   }).then(function(ok){
     if(!ok) return;
     try {
@@ -23622,7 +23630,7 @@ function _ootShareEvent(e){
   try { navigator.clipboard.writeText(text).then(function(){ toast('Details copied', {tone:'success'}); }, function(){ toast(text, {duration:6000}); }); } catch(x){ toast(text, {duration:6000}); }
 }
 function _ootCloseEventMenus(){
-  document.querySelectorAll('.cal-ev-menu').forEach(function(m){ m.remove(); });
+  document.querySelectorAll('.cal-ev-menu').forEach(function(m){ (m.closest('.oot-action-backdrop') || m).remove(); });   // the event ⋮ sheet goes with its backdrop
   document.querySelectorAll('.cal-ev-kebab[aria-expanded="true"]').forEach(function(k){ k.setAttribute('aria-expanded', 'false'); });
 }
 // ── One rule for every pop-up ⋮ menu (Home, Calendar, a drawer card, a proposal) ──
@@ -23631,29 +23639,39 @@ function _ootCloseEventMenus(){
 var OOT_POPMENUS = '#home-menu-popup, .cal-ev-menu, #cal-more-menu, .reh-more-menu:not([hidden])';
 var OOT_POPTOGGLES = '#home-menu-btn, .cal-ev-kebab, #cal-viewbar .cal-more, .reh-more, .oot-pop-kebab';
 /**
- * A pop-up ⋮ menu under (or above) its dots, following the one rule above. items: [{ label, sub?, cls?, danger?, fn }].
- * The same dots toggle it; an item closes it and runs once.
+ * A ⋮ menu (or chooser) opened from its dots: the standard ⋮ sheet (.oot-action-backdrop > .oot-action-sheet), like
+ * Calendar ⋮, a gig's details ⋮ and a day card's ⋮ (POP-MENUS-NAVY, Dec 11: it was a small navy pop-up).
+ * items: [{ label ('✎ Edit …': a leading symbol becomes the row icon), sub?, cls?, attrs?, danger? (red: Cancel… or Delete/Remove…), fn }].
+ * head: { title, sub, cls? } (gold title top left, the subtitle under it); without it the dots' label is the title.
+ * The sheet keeps .cal-ev-menu and data-for, so the one pop-up rule (OOT_POPMENUS), Back and the item classes still
+ * find it; ×, a backdrop tap or Back close it; an item closes it and runs once.
  */
-function _ootPopMenu(btn, key, items){
+function _ootPopMenu(btn, key, items, head){
   var open = document.querySelector('.cal-ev-menu[data-for="' + String(key).replace(/"/g, '') + '"]');
   _ootCloseAllPopMenus();
   if(open) return;
-  var m = document.createElement('div');
-  m.className = 'cal-ev-menu'; m.setAttribute('role', 'menu'); m.setAttribute('data-for', String(key));
+  head = head || {};
+  var title = head.title || (btn && btn.getAttribute && String(btn.getAttribute('aria-label') || '').split(':')[0]) || 'Options';
+  var wrap = document.createElement('div'); wrap.className = 'oot-action-backdrop oot-pop-backdrop'; wrap.style.zIndex = '10060';
+  wrap.onclick = function(x){ if(x.target === wrap) _ootCloseAllPopMenus(); };
+  var m = document.createElement('div'); m.className = 'oot-action-sheet cal-ev-menu' + (head.cls ? ' ' + head.cls : ''); m.setAttribute('data-for', String(key));
+  m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', title);
+  m.onclick = function(x){ x.stopPropagation(); };
+  m.innerHTML = '<button type="button" class="songs-sheet-x" aria-label="Close options">×</button>' +
+    '<div class="songs-sheet-head"><img src="Logo.png?v=r142" class="songs-sheet-logo" alt="Out of Time"><div style="flex:1;min-width:0;">' +
+    '<div class="songs-sheet-title">' + _ootE(title) + '</div>' + (head.sub ? '<div class="songs-sheet-sub">' + _ootE(head.sub) + '</div>' : '') + '</div></div>';
+  m.querySelector('.songs-sheet-x').onclick = function(x){ x.stopPropagation(); _ootCloseAllPopMenus(); };
   items.filter(Boolean).forEach(function(it){
-    var b = document.createElement('button'); b.type = 'button'; b.className = 'cal-ev-item ' + (it.cls || '');
-    b.innerHTML = _ootE(it.label) + (it.sub ? '<small class="cal-ev-sub">' + _ootE(it.sub) + '</small>' : '');
-    if(it.danger) b.style.color = '#ff7180';
+    var parts = /^([^\s\p{L}\p{N}]+)\s+(.+)$/u.exec(String(it.label || '')), ico = parts ? parts[1] : '', label = parts ? parts[2] : String(it.label || '');
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'songs-sheet-btn cal-ev-item ' + (it.cls || '');
+    Object.keys(it.attrs || {}).forEach(function(k){ b.setAttribute(k, it.attrs[k]); });
+    b.innerHTML = '<span class="songs-sheet-btn-icon" aria-hidden="true">' + _ootE(ico) + '</span><span style="flex:1;min-width:0;"><span class="songs-sheet-btn-label">' + _ootE(label) + '</span>' + (it.sub ? '<span class="songs-sheet-btn-sub">' + _ootE(it.sub) + '</span>' : '') + '</span>';
+    if(it.danger) _ootDangerRow(b, /^cancel/i.test(label) ? 'cancel' : 'delete');   // red (--oot-danger); Delete/Remove with its divider (js/oot-close.js)
     b.onclick = function(x){ x.stopPropagation(); _ootCloseAllPopMenus(); it.fn(); };
     m.appendChild(b);
   });
-  document.body.appendChild(m);
-  var r = btn.getBoundingClientRect(), tabs = document.getElementById('tabs'), floor = tabs && tabs.getBoundingClientRect().top > 0 ? tabs.getBoundingClientRect().top : window.innerHeight;
-  m.style.right = Math.max(8, window.innerWidth - r.right) + 'px';
-  var h = m.offsetHeight;
-  if(r.bottom + 6 + h > floor - 6) m.style.top = Math.max(8, r.top - 6 - h) + 'px'; else m.style.top = (r.bottom + 6) + 'px';
-  m.style.zIndex = '10060';
-  btn.setAttribute('aria-expanded', 'true');
+  wrap.appendChild(m); document.body.appendChild(wrap);
+  if(btn && btn.setAttribute) btn.setAttribute('aria-expanded', 'true');
 }
 /**
  * Shared controls (private bands). Every editor and sheet builds its buttons here so the next one inherits the design:
@@ -23745,30 +23763,39 @@ function _ootDecorateEventCard(card, info, btnRow, e, day){
     var open = document.querySelector('.cal-ev-menu[data-for="' + String(e.id).replace(/"/g, '') + '"]');
     _ootCloseAllPopMenus();
     if(open) return;
-    var m = document.createElement('div');
-    m.className = 'cal-ev-menu'; m.setAttribute('role', 'menu'); m.setAttribute('data-for', String(e.id));
-    function item(label, cls, fn, sub){ var b = document.createElement('button'); b.type = 'button'; b.className = 'cal-ev-item ' + (cls || ''); b.innerHTML = _ootE(label) + (sub ? '<small class="cal-ev-sub">' + _ootE(sub) + '</small>' : ''); b.onclick = function(x){ x.stopPropagation(); _ootCloseEventMenus(); fn(); }; m.appendChild(b); return b; }
-    if(leader) item('✎ Edit ' + kind, 'cal-ev-edit-item', function(){ _ootEditEvent(e); });
-    if(kind === 'rehearsal') item('⇧ Share rehearsal', 'cal-ev-share', function(){ _ootOpenSchedShare(e); });
-    else item('⇧ Share gig', 'cal-ev-share', function(){ _ootShareEvent(e); });
+    // CAL-EV-MENU-NAVY (Dec 11): the same bottom sheet as every other ⋮ (Home, Songs, Calendar, a gig's details), not a
+    // navy pop-up. The sheet keeps .cal-ev-menu and data-for, so the one pop-menu rule (OOT_POPMENUS) and Back close it.
+    var wrap = document.createElement('div'); wrap.id = 'cal-ev-backdrop'; wrap.className = 'oot-action-backdrop';
+    wrap.onclick = function(x){ if(x.target === wrap) _ootCloseEventMenus(); };
+    var m = document.createElement('div'); m.id = 'cal-ev-sheet'; m.className = 'oot-action-sheet cal-ev-menu'; m.setAttribute('data-for', String(e.id));
+    m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', kind === 'gig' ? 'Gig options' : 'Rehearsal options');
+    m.onclick = function(x){ x.stopPropagation(); };
+    m.innerHTML = '<button type="button" class="songs-sheet-x" aria-label="Close options">×</button>' +
+      '<div class="songs-sheet-head"><img src="Logo.png?v=r142" class="songs-sheet-logo" alt="Out of Time"><div style="flex:1;min-width:0;">' +
+      '<div class="songs-sheet-title">' + (kind === 'gig' ? 'Gig options' : 'Rehearsal options') + '</div><div class="songs-sheet-sub">' + _ootE((e.title || (kind === 'gig' ? 'Gig' : 'Rehearsal')) + (e.date ? ' · ' + _ootEventWhen(e) : '')) + '</div></div></div>';
+    m.querySelector('.songs-sheet-x').onclick = function(x){ x.stopPropagation(); _ootCloseEventMenus(); };
+    function item(ico, label, cls, fn, sub, danger){
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'songs-sheet-btn cal-ev-item ' + (cls || '');
+      b.innerHTML = '<span class="songs-sheet-btn-icon" aria-hidden="true">' + ico + '</span><span style="flex:1;min-width:0;"><span class="songs-sheet-btn-label">' + _ootE(label) + '</span>' + (sub ? '<span class="songs-sheet-btn-sub">' + _ootE(sub) + '</span>' : '') + '</span>';
+      if(danger) _ootDangerRow(b, danger);   // red (--oot-danger); Delete with its divider (js/oot-close.js)
+      b.onclick = function(x){ x.stopPropagation(); _ootCloseEventMenus(); fn(); }; m.appendChild(b); return b;
+    }
+    if(leader) item('✎', 'Edit ' + kind, 'cal-ev-edit-item', function(){ _ootEditEvent(e); });
+    if(kind === 'rehearsal') item('⇧', 'Share rehearsal', 'cal-ev-share', function(){ _ootOpenSchedShare(e); });
+    else item('⇧', 'Share gig', 'cal-ev-share', function(){ _ootShareEvent(e); });
     if(leader && kind === 'gig' && !e.canceled){
-      item('⇄ Send a gig change…', 'cal-ev-change', function(){ _ootOpenGigChange(e, {}); });
-      item('⊘ Cancel gig…', 'cal-ev-cancelgig', function(){ _ootOpenGigChange(e, { cancel: true }); }, 'Stays on the calendar as canceled; tells the band');
+      item('⇄', 'Send a gig change…', 'cal-ev-change', function(){ _ootOpenGigChange(e, {}); });
+      item('⊘', 'Cancel gig…', 'cal-ev-cancelgig', function(){ _ootOpenGigChange(e, { cancel: true }); }, 'Stays on the calendar as canceled; tells the band', 'cancel');
     }
     // Every rehearsal is canceled the same way (owners/admins): it stays marked canceled and tells the band.
     if(kind === 'rehearsal' && leader && !OOT_EVENT_CANCEL.evCanceled(e)){
-      item('⊘ Cancel rehearsal…', 'cal-ev-cancelreh reh-cal-cancel', function(){ _ootRehCancelRehearsalFlow(e, function(){ try { _refreshDrawerForCurrentDay(day); } catch(_e){} }); }, 'Stays on the calendar as canceled; tells the band');
+      item('⊘', 'Cancel rehearsal…', 'cal-ev-cancelreh reh-cal-cancel', function(){ _ootRehCancelRehearsalFlow(e, function(){ try { _refreshDrawerForCurrentDay(day); } catch(_e){} }); }, 'Stays on the calendar as canceled; tells the band', 'cancel');
     }
     // Delete is for mistakes: hand-added events only (one confirmed from a proposal is canceled, not deleted).
     if(leader && !_ootRehIsLinkedRehearsal(e)){
-      item('🗑 Delete ' + kind + '…', 'cal-ev-delete', function(){ _ootConfirmDeleteEvent(e, function(){ try { _refreshDrawerForCurrentDay(day); } catch(_e){} }); }, kind === 'gig' ? 'Removes the record (no notice)' : '');
+      item('🗑', 'Delete ' + kind + '…', 'cal-ev-delete', function(){ _ootConfirmDeleteEvent(e, function(){ try { _refreshDrawerForCurrentDay(day); } catch(_e){} }); }, kind === 'gig' ? 'Removes the record (no notice)' : '', 'delete');
     }
-    // Floating above everything (the drawer scrolls and would clip it), under the ⋮, or above it when low.
-    document.body.appendChild(m);
-    var r = kb.getBoundingClientRect(), tabs = document.getElementById('tabs'), floor = tabs ? tabs.getBoundingClientRect().top : window.innerHeight;
-    m.style.right = Math.max(8, window.innerWidth - r.right) + 'px';
-    var h = m.offsetHeight;
-    if(r.bottom + 6 + h > floor - 6) m.style.top = Math.max(8, r.top - 6 - h) + 'px'; else m.style.top = (r.bottom + 6) + 'px';
+    wrap.appendChild(m); document.body.appendChild(wrap);
     kb.setAttribute('aria-expanded', 'true');
   };
   btnRow.appendChild(kb);
@@ -26843,16 +26870,48 @@ function getThreadId(msg){
   return ids.join('-');
 }
 
+/** CHAT-READ-PERSIST (Rich, Dec 12): a message's time in seconds (server time when it has one). */
+function _ootMsgSecs(m){ return m && m.ts ? (m.ts.seconds || (typeof m.ts.toMillis === 'function' ? Math.floor(m.ts.toMillis()/1000) : 0) || 0) : 0; }
+/** The read mark for one thread: what this phone saw this session or saved before (looked up when needed, so a
+ *  thread whose bandmate arrived after start-up still finds its saved mark — the old start-up-only restore missed
+ *  every direct-message thread when the roster loaded after it, and their badges came back on every reopen). */
+function _ootReadMark(threadId){
+  var mem = lastReadTs[threadId] || 0, saved = 0;
+  try { saved = parseInt(localStorage.getItem(_ootLastReadKey(threadId)) || '0', 10) || 0; } catch(e){}
+  return Math.max(mem, saved);
+}
+/** Every thread id one conversation in the Chat list is made of: the bandmate's, plus their original-app stand-ins. */
+function _ootConversationThreadIds(id){
+  if(!id || id === 'band') return ['band'];
+  return [String(id)].concat(_ootLinkedStandIns(id).map(function(x){ return String(x.id); })).map(function(x){
+    return [String(ME), x].sort().join('-');
+  });
+}
+/** True while this phone is showing the conversation (Chat tab, thread open, app in front). */
+function _ootViewingConversation(){
+  try {
+    if(document.visibilityState && document.visibilityState !== 'visible') return null;
+    var sc = document.getElementById('sc-chat'), ts = document.getElementById('chat-thread-screen');
+    if(!sc || !sc.classList.contains('on') || !ts || ts.style.display === 'none') return null;
+    return chatTo || 'band';
+  } catch(e){ return null; }
+}
+
 function calcUnread(){
+  // A message that lands in the conversation the member is looking at is read.
+  var viewing = _ootViewingConversation();
+  if(viewing) _ootConversationThreadIds(viewing).forEach(function(tid){ _ootSaveReadMark(tid); });
   unreadCounts = {};
+  var marks = {};
+  var meStr = String(ME);
   msgs.forEach(function(m){
     // Only count messages NOT sent by me
-    if(m.who === ME) return;
+    if(m.who === ME || String(m.who) === meStr) return;
+    // Read on any of my phones (the message records who has seen it), so the badge stays clear everywhere.
+    if(m.seenBy && m.seenBy.map && m.seenBy.map(String).indexOf(meStr) >= 0) return;
     var threadId = getThreadId(m);
-    // Check if this message is after our last read time for this thread
-    var lastRead = lastReadTs[threadId] || 0;
-    var msgTime = m.ts ? (m.ts.seconds || 0) : 0;
-    if(msgTime > lastRead){
+    if(!marks.hasOwnProperty(threadId)) marks[threadId] = _ootReadMark(threadId);
+    if(_ootMsgSecs(m) > marks[threadId]){
       unreadCounts[threadId] = (unreadCounts[threadId]||0) + 1;
     }
   });
@@ -26864,21 +26923,30 @@ function calcUnread(){
   rUnreadBadges();
 }
 
-function markThreadRead(threadId){
-  lastReadTs[threadId] = Math.floor(Date.now()/1000);
-  // Persist to localStorage
-  localStorage.setItem(_ootLastReadKey(threadId), String(lastReadTs[threadId]));
+/** Saves the read mark: now, or the newest message in the thread if that is later (a phone whose clock runs behind
+ *  the server would otherwise leave the message it just read counted as unread). Never moves backwards. */
+function _ootSaveReadMark(threadId){
+  var mark = Math.floor(Date.now()/1000);
+  (msgs || []).forEach(function(m){ if(getThreadId(m) === threadId){ var t = _ootMsgSecs(m); if(t > mark) mark = t; } });
+  mark = Math.max(mark, _ootReadMark(threadId));
+  lastReadTs[threadId] = mark;
+  try { localStorage.setItem(_ootLastReadKey(threadId), String(mark)); } catch(e){}
   unreadCounts[threadId] = 0;
+}
+function markThreadRead(threadId){
+  _ootSaveReadMark(threadId);
   rUnreadBadges();
 }
 
+// Back in front with a conversation open: what arrived meanwhile is now read.
+try { document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible' && _ootViewingConversation() && typeof msgs !== 'undefined') calcUnread(); }); } catch(e){}
 function loadLastRead(){
-  // Load saved read timestamps from localStorage
-  ['band'].concat(members.map(function(m){
+  // Read marks are looked up per thread when counts are worked out (_ootReadMark); this warms the ones known now.
+  ['band'].concat((members || []).map(function(m){
     return [String(ME), String(m.id)].sort().join('-');
   })).forEach(function(tid){
-    var saved = localStorage.getItem(_ootLastReadKey(tid));
-    if(saved) lastReadTs[tid] = parseInt(saved);
+    var v = _ootReadMark(tid);
+    if(v) lastReadTs[tid] = v;
   });
 }
 
@@ -29038,11 +29106,12 @@ function _ootRehCard(p, st){
   if(open && manager){
     var more = document.createElement('div');
     more.className = 'reh-more-wrap';
-    more.innerHTML = '<button type="button" class="reh-more" aria-label="Proposal options: ' + _ootRehEsc(p.title || 'Rehearsal') + '" aria-expanded="false">⋮</button><div class="reh-more-menu" hidden></div>';
-    var mm = more.querySelector('.reh-more-menu');
-    mm.appendChild(_ootRehBtn('edit', 'Edit proposal', function(){ mm.hidden = true; _ootRehOpenForm(p.id); }));
-    mm.appendChild(_ootRehBtn('cancel', 'Cancel proposal', function(){ mm.hidden = true; _ootRehCancel(p.id); }));
-    more.querySelector('.reh-more').onclick = function(ev){ ev.stopPropagation(); var wasHidden = mm.hidden; _ootCloseAllPopMenus(); mm.hidden = !wasHidden; this.setAttribute('aria-expanded', String(!mm.hidden)); };
+    more.innerHTML = '<button type="button" class="reh-more" aria-label="Proposal options: ' + _ootRehEsc(p.title || 'Rehearsal') + '" aria-expanded="false">⋮</button>';
+    // POP-MENUS-NAVY: the standard ⋮ sheet (it was a small dark pop-up in the card); it keeps .reh-more-menu and data-reh-action.
+    more.querySelector('.reh-more').onclick = function(ev){ ev.stopPropagation(); _ootPopMenu(this, 'reh-' + p.id, [
+      { label: _ootRehIcons.edit + ' Edit proposal', cls: 'reh-btn reh-btn-edit', attrs: { 'data-reh-action': 'edit' }, fn: function(){ _ootRehOpenForm(p.id); } },
+      { label: _ootRehIcons.cancel + ' Cancel proposal', cls: 'reh-btn reh-btn-cancel', attrs: { 'data-reh-action': 'cancel' }, danger: true, fn: function(){ _ootRehCancel(p.id); } }
+    ], { title: 'Proposal options', sub: p.title || 'Rehearsal', cls: 'reh-more-menu' }); };
     var badgeEl = card.querySelector('.reh-badge');
     if(badgeEl) badgeEl.parentNode.insertBefore(more, badgeEl.nextSibling); else card.appendChild(more);
   }
@@ -30789,7 +30858,7 @@ function _ootMemberMenu(btn, m){
   // A musician moved from r968 who hasn't joined yet: removing would delete the name their history shows (CHECKLIST MIG-4).
   if(leader && !self && m.sample && m.r968Id != null) items.push({ label: '✉ Invite or link ' + String(m.name || '').split(' ')[0] + '…', cls: 'mbr-r968', sub: 'Moved from the original app with their history. They appear as themselves once they join and you confirm it\'s them.', fn: function(){ _ootOpenR968Links(m.r968Id); } });
   else if(leader && !self && m.role !== 'owner') items.push({ label: '🗑 Remove from band…', cls: 'mbr-remove', danger: true, sub: 'Their account and other bands stay', fn: function(){ _ootRemoveMember(m); } });
-  if(items.length) _ootPopMenu(btn, 'mbr-' + m.id, items);
+  if(items.length) _ootPopMenu(btn, 'mbr-' + m.id, items, { title: 'Mate options', sub: (m.name || 'Bandmate') + (m.inst ? ' · ' + m.inst : '') });
 }
 /**
  * Musicians' phone, email, address and birthday (bands/{b}/memberContacts/{memberId}; moved from r968's
@@ -31079,7 +31148,7 @@ function _ootRenderSuggestions(){
     on('.sg-accept', function(b){
       var same = (library || []).find(function(l){ return String(l.title || '').trim().toLowerCase() === String(x.title || '').trim().toLowerCase(); });
       if(same && !b.getAttribute('data-confirmed')){
-        appConfirm({ title: x.title + ' is already in Songs', message: 'Accepting adds a second song with this title. To use the one you have, open it from Songs instead.', okLabel: 'Add another', cancelLabel: 'Cancel' }).then(function(ok){ if(ok){ b.setAttribute('data-confirmed', '1'); b.click(); } });
+        appConfirm({ title: x.title + ' is already in Songs', message: 'Accepting adds a second song with this title. To use the one you have, open it from Songs instead.', okLabel: 'Add another', cancelLabel: 'Cancel', destructive: false }).then(function(ok){ if(ok){ b.setAttribute('data-confirmed', '1'); b.click(); } });
         return;
       }
       b.disabled = true;
@@ -32622,6 +32691,14 @@ function _ootRenderBandBar(){
 /** "Dana Diaz" → "DD"; "Sample Jordan" → "J" (a sample mate's initial is their name's). */
 function _ootInitials(name){ var w = String(name || '').replace(/^sample\s+/i, '').split(/\s+/).filter(Boolean); return (w.length ? w.slice(0, 2).map(function(x){ return x.charAt(0); }).join('') : '?').toUpperCase(); }
 /** Portrait for a roster member (band mode): data URL once loaded, '' meanwhile. */
+/** PORTRAIT-REFRAME: the asset behind a musician's profile photo (their own, or the original app's until they set one). */
+function _ootPortraitAssetOf(member){
+  if(!member || !_ootIsBandMode()) return null;
+  if(member.portraitAssetId) return member.portraitAssetId;
+  if(member.sample) return null;
+  var w = _ootLinkedStandIns(member.id).filter(function(x){ return x.portraitAssetId; })[0];
+  return w ? w.portraitAssetId : null;
+}
 function _ootPortraitSrc(member){
   if(_ootIsBandMode() && member && !member.portraitAssetId && !member.sample){
     var _was = _ootLinkedStandIns(member.id).filter(function(x){ return x.portraitAssetId; })[0];
@@ -32697,7 +32774,10 @@ function _ootOpenPortraitView(m){
   var ps = _ootPortraitSrc(m);
   var self = String(m.id) === String(ME), canEdit = self || (m.sample && _ootIsBandAdmin());
   var why = self ? 'Only you can change your profile photo.' : (m.sample ? m.name + ' hasn\'t joined the app yet, so a bandleader sets this profile photo.' : m.name + ' sets their own profile photo.');
-  var change = canEdit ? '<button type="button" class="onb-primary pv-change">' + ((ps || m.portraitAssetId) ? 'Change ' : 'Add ') + (self ? 'my ' : '') + 'profile photo</button>' : '';
+  var hasPic = !!(ps || _ootPortraitAssetOf(m));
+  // PORTRAIT-REFRAME: on a photo you may edit, Reframe (move, zoom, crop the one you have) sits beside Change.
+  var change = canEdit ? (hasPic ? '<button type="button" class="onb-secondary pv-reframe">Reframe ' + (self ? 'my ' : '') + 'photo</button>' : '') +
+    '<button type="button" class="onb-primary pv-change">' + (hasPic ? 'Change ' : 'Add ') + (self ? 'my ' : '') + 'profile photo</button>' : '';
   ov.innerHTML = '<div class="onb-card oot-sheet-card pv-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">Profile photo</div>' + _ootCloseBtn('inv-close pv-close') + '</div>' +
     '<div class="pv-stage"><span class="pv-slot">' + (ps ? '<img class="pv-photo" alt="' + _ootE(m.name) + '" src="' + ps + '">' : initials) + '</span>' +
     '<div class="pv-name">' + _ootE(m.name) + '</div>' + (m.inst ? '<div class="pv-inst">' + _ootE(m.inst) + '</div>' : '') +
@@ -32706,7 +32786,7 @@ function _ootOpenPortraitView(m){
     '<button type="button" class="onb-secondary pv-done">Close</button></div>';
   var close = function(){ ov.remove(); document.removeEventListener('keydown', onKey, true); };
   var onKey = function(e){ if(e.key === 'Escape'){ e.stopPropagation(); close(); } };
-  ov.onclick = function(e){ if(e.target === ov || (e.target.closest && e.target.closest('.pv-close,.pv-done'))) close(); else if(e.target.closest && e.target.closest('.pv-change')){ close(); _ootOpenMediaEditor('portrait', { memberId: m.id }); } };
+  ov.onclick = function(e){ if(e.target === ov || (e.target.closest && e.target.closest('.pv-close,.pv-done'))) close(); else if(e.target.closest && e.target.closest('.pv-change')){ close(); _ootOpenMediaEditor('portrait', { memberId: m.id }); } else if(e.target.closest && e.target.closest('.pv-reframe')){ close(); _ootOpenMediaEditor('portrait', { memberId: m.id, reframe: true }); } };
   document.addEventListener('keydown', onKey, true);
   document.body.appendChild(ov);
   try { ov.querySelector('.pv-close').focus(); } catch(e){}
@@ -32744,7 +32824,7 @@ function _ootOpenMediaEditor(slot, opts){
   ov.setAttribute('data-slot', slot);
   var accept = 'image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp';
   ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">' + (forMember && String(forMember.id) !== String(ME) ? 'Profile photo' : copy.title) + '</div>' + _ootCloseBtn('inv-close med-close') + '</div>' +
-    (slot === 'portrait' ? (function(){ var ps = _ootPortraitSrc(forMember); return '<div class="med-portrait-now">' + (ps ? '<img class="med-portrait-cur" alt="' + _ootE(forMember.name) + '\'s current profile photo" src="' + ps + '">' : '<span class="med-portrait-cur oot-initials" style="background:' + _ootE(forMember.color || '#4a9eff') + '">' + _ootE(_ootInitials(forMember.name)) + '</span>') + '<span>' + (ps ? 'Current profile photo. Choose a new picture to replace it.' : (String(forMember.id) === String(ME) ? 'No profile photo yet: your initials show until you add one.' : 'No profile photo yet: initials show until one is added.')) + '</span></div>' + (String(forMember.id) === String(ME) && window.OOT_BANDVIEW ? '<button type="button" class="onb-secondary med-bandview">See how bandmates see you</button>' : ''); })() : '') +
+    (slot === 'portrait' ? (function(){ var ps = _ootPortraitSrc(forMember); return '<div class="med-portrait-now">' + (ps ? '<img class="med-portrait-cur" alt="' + _ootE(forMember.name) + '\'s current profile photo" src="' + ps + '">' : '<span class="med-portrait-cur oot-initials" style="background:' + _ootE(forMember.color || '#4a9eff') + '">' + _ootE(_ootInitials(forMember.name)) + '</span>') + (_ootPortraitAssetOf(forMember) ? '<button type="button" class="onb-secondary med-reframe-portrait" style="margin:2px 0 0">Reframe this photo</button>' : '') + '<span>' + (ps ? 'Current profile photo. Reframe it, or choose a new picture below.' : (String(forMember.id) === String(ME) ? 'No profile photo yet: your initials show until you add one.' : 'No profile photo yet: initials show until one is added.')) + '</span></div>' + (String(forMember.id) === String(ME) && window.OOT_BANDVIEW ? '<button type="button" class="onb-secondary med-bandview">See how bandmates see you</button>' : ''); })() : '') +
     '<div class="med-where">' + _ootE(slot === 'portrait' && forMember && String(forMember.id) !== String(ME) ? 'Shows next to ' + forMember.name + ' on Mates and in Chat in ' + _ootBandName() + '.' : OOT_MEDIA_WHERE[slot]()) + '</div>' +
     (cur && curSrc ? '<div class="med-current"><img alt="' + (slot === 'logo' ? 'Current band logo' : 'Current band photo') + '" src="' + curSrc + '"><div class="fly-row" style="margin-top:6px"><button type="button" class="onb-secondary med-reframe" style="margin:0;flex:1">' + (slot === 'logo' ? 'Reframe logo' : 'Reframe this photo') + '</button>' + (slot === 'home' ? '<button type="button" class="onb-secondary med-library" style="margin:0;flex:1">Choose from band images</button>' : '') + '</div></div><div class="onb-label med-or">Or add a new image</div>' : '') +
     (slot === 'logo' && cur && curSrc ? '<button type="button" class="onb-secondary med-other">Use a different image</button>' : '') +
@@ -32810,7 +32890,11 @@ function _ootOpenMediaEditor(slot, opts){
         // The icon follows the Home framing unless it was framed on its own before.
         _ootMedia.iconSeparate = !!(ic && ic.separate);
       }
-      _ootMedia.img = r[1]; _ootMedia.source = { kind: 'asset', assetId: assetId }; ov.setAttribute('data-asset', assetId);
+      if(_ootMedia.slot === 'portrait' && c && c.zoom == null && c.w){   // PORTRAIT-REFRAME: crops saved before zoom was kept
+        var b0 = window.OOT_MEDIA.cropFromZoom(1, r[1].naturalWidth, r[1].naturalHeight, 1, 0.5, 0.5);
+        c = Object.assign({}, c, { zoom: Math.max(1, Math.min(4, b0.w / c.w)), cx: c.x + c.w / 2, cy: c.y + c.h / 2 });
+      }
+      _ootMedia.img = r[1]; _ootMedia.source = { kind: 'asset', assetId: assetId, uploadedBy: a.uploadedBy != null ? String(a.uploadedBy) : null }; ov.setAttribute('data-asset', assetId);
       _ootMedia.fit = !!(c && c.fit); _ootMedia.shape = c && c.shape === 'circle' ? 'circle' : 'original'; _ootMedia.zoom = c && c.zoom ? c.zoom : 1; _ootMedia.cx = c && c.cx != null ? c.cx : 0.5; _ootMedia.cy = c && c.cy != null ? c.cy : 0.5;
       if(_ootMedia.slot === 'logo' && !(c && c.shape === 'circle') && !_ootMedia.place) _ootMediaAutoCircle();
       var z = ov.querySelector('.med-zoom'); if(z) z.value = _ootMedia.zoom;
@@ -32818,6 +32902,13 @@ function _ootOpenMediaEditor(slot, opts){
     }, function(){ err.textContent = 'That image couldn\'t be loaded.'; err.style.display = 'block'; });
   };
   if(ov.querySelector('.med-reframe')) ov.querySelector('.med-reframe').onclick = function(){ useAsset(cur.assetId); };
+  // PORTRAIT-REFRAME: move, zoom or crop the profile photo you already have, from its kept original (no new upload).
+  var _pra = slot === 'portrait' ? _ootPortraitAssetOf(forMember) : null;
+  if(_pra && ov.querySelector('.med-reframe-portrait')){
+    var _prb = ov.querySelector('.med-reframe-portrait');
+    _prb.onclick = function(){ _prb.disabled = true; _prb.textContent = 'Loading your photo…'; useAsset(_pra).then(function(){ _prb.disabled = false; _prb.textContent = 'Reframe this photo'; if(_ootMedia && _ootMedia.img) ov.classList.add('med-reframing'); try { ov.querySelector('.oot-sheet-card').scrollTop = 0; } catch(e){} }); };
+    if(opts.reframe) _prb.onclick();
+  }
   if(ov.querySelector('.med-library')) ov.querySelector('.med-library').onclick = function(){
     // Visible at once: the button says it's loading and the list area appears right under it.
     var btn = this, host = ov.querySelector('.med-current');
@@ -32997,6 +33088,7 @@ function _ootMediaCropRecord(){
   var c = Object.assign({}, _ootMediaCrop());
   if(_ootMedia.slot === 'home'){ c.aspect = _ootMedia.aspect; c.fit = !!_ootMedia.fit; c.zoom = _ootMedia.zoom; c.cx = _ootMedia.cx; c.cy = _ootMedia.cy; }
   if(_ootMedia.slot === 'logo'){ c.aspect = _ootMediaSlotAspect(); c.shape = _ootMedia.shape; c.zoom = _ootMedia.zoom; c.cx = _ootMedia.cx; c.cy = _ootMedia.cy; }
+  if(_ootMedia.slot === 'portrait'){ c.zoom = _ootMedia.zoom; c.cx = _ootMedia.cx; c.cy = _ootMedia.cy; }   // PORTRAIT-REFRAME
   return c;
 }
 /** Draws exactly what Home will show: the frame's shape; whole-photo mode shows the soft backdrop too. */
@@ -33098,10 +33190,14 @@ function _ootMediaSave(){
       saved = window.OOT_MEDIA.recrop({ db: db, bandId: bandId, assetId: m.source.assetId, slot: 'logo', crop: crop, memberId: ME })
         .then(function(){ return window.OOT_MEDIA.recrop({ db: db, bandId: bandId, assetId: m.source.assetId, slot: 'icon', crop: icRec, memberId: ME }); })
         .then(function(){ return { assetId: m.source.assetId }; });
+    } else if(m.slot === 'portrait' && String(m.source.uploadedBy) !== String(ME) && !_ootIsBandAdmin()){
+      // PORTRAIT-REFRAME: a photo another account uploaded (the original app's) can't be re-cropped in place by a
+      // musician, so the reframed photo becomes their own copy of the same original.
+      saved = window.OOT_MEDIA.saveAsset({ db: db, bandId: bandId, memberId: ME, kind: 'portrait', image: m.img, slots: { portrait: crop }, rights: true, credit: '', source: 'upload' });
     } else saved = window.OOT_MEDIA.recrop({ db: db, bandId: bandId, assetId: m.source.assetId, slot: m.slot, crop: crop, memberId: ME }).then(function(){ return { assetId: m.source.assetId }; });
   } else {
     var slots = {};
-    if(m.slot === 'home' || m.slot === 'portrait') slots[m.slot] = m.slot === 'home' ? crop : _ootMediaCrop();
+    if(m.slot === 'home' || m.slot === 'portrait') slots[m.slot] = crop;
     if(m.slot === 'logo'){
       m.frames = m.frames || {}; m.frames[m.target || 'logo'] = _ootMediaFrameNow();
       var lf2 = m.frames.logo || m.frames.icon, if2 = _ootIconFrame(m);
@@ -33131,7 +33227,12 @@ function _ootMediaSave(){
   })
   .then(function(res){
     ov.remove(); _ootMedia = null;
-    toast(({ home: 'Band photo saved — it\'s on everyone\'s Home', logo: (m.source && m.source.kind === 'asset') ? 'Band logo reframed' : 'Band logo saved', portrait: 'Profile photo saved', artwork: 'Artwork saved' })[m.slot], {tone:'success'});
+    toast(({ home: 'Band photo saved — it\'s on everyone\'s Home', logo: (m.source && m.source.kind === 'asset') ? 'Band logo reframed' : 'Band logo saved', portrait: (m.source && m.source.kind === 'asset') ? 'Profile photo reframed' : 'Profile photo saved', artwork: 'Artwork saved' })[m.slot], {tone:'success'});
+    if(m.slot === 'portrait'){   // PORTRAIT-REFRAME: the new framing shows on Mates and in Chat at once
+      delete _ootBrand.portraits[res.assetId]; delete _ootBrand.loading[res.assetId];
+      try { if(document.getElementById('sc-band').classList.contains('on')) rBand(); } catch(e){}
+      try { if(document.getElementById('sc-chat').classList.contains('on')) rChatThreads(); } catch(e){}
+    }
     if(m.onSaved) m.onSaved(res.assetId);
     if(m.slot === 'portrait' && String(m.memberId || ME) === String(ME) && window.OOT_BANDVIEW) window.OOT_BANDVIEW.saved(bandId, res.assetId);   // BANDVIEW
   }, function(err){ btn.disabled = false; _ootMediaUpdateSave(); _ootBandWriteFailed(err, 'image'); });
@@ -33250,7 +33351,7 @@ function _ootFlyerReplaceOriginal(){
   appConfirm({
     title: 'Replace the original artwork?',
     message: 'This flyer is the original poster from the old app. A new design is made from the gig\'s details and becomes the flyer bandmates get once you save it.\nThe original is kept as an earlier version.',
-    okLabel: 'Make a new design', cancelLabel: 'Keep the original'
+    okLabel: 'Make a new design', cancelLabel: 'Keep the original', destructive: false
   }).then(function(ok){ if(!ok || _ootFly !== F) return; F.replacingOriginal = true; F.view = 'edit'; _ootFlyerDraw(); });
 }
 /** A file shipped with the app (Out of Time's poster art), loaded once per editor. */
@@ -33328,14 +33429,14 @@ function _ootFlyerDraw(){
       var more = _ootPopKebab('Flyer options', function(btn){
         _ootPopMenu(btn, 'saved-flyer', [
           _ootFlyerIsOriginal(F.saved) ? { label: '✎ Make a new design…', cls: 'fly-edit', fn: _ootFlyerReplaceOriginal } : { label: '✎ Edit flyer', cls: 'fly-edit', fn: function(){ F.view = 'edit'; _ootFlyerDraw(); } },
-          { label: 'View full screen', fn: _ootFlyerOpenExport },
-          (F.saved.previous || []).length ? { label: 'Earlier versions (' + F.saved.previous.length + ')', cls: 'fly-earlier-open', fn: _ootFlyerEarlier } : null,
+          { label: '⤢ View full screen', fn: _ootFlyerOpenExport },
+          (F.saved.previous || []).length ? { label: '↺ Earlier versions (' + F.saved.previous.length + ')', cls: 'fly-earlier-open', fn: _ootFlyerEarlier } : null,
           _ootFbPopItem()
-        ]);
+        ], { title: 'Flyer options', sub: sub });
       });
       ov.querySelector('.fly-close').before(more);
     } else if(_ootFbOnNow()){
-      ov.querySelector('.fly-close').before(_ootPopKebab('Flyer options', function(btn){ _ootPopMenu(btn, 'saved-flyer', [_ootFbPopItem()]); }));
+      ov.querySelector('.fly-close').before(_ootPopKebab('Flyer options', function(btn){ _ootPopMenu(btn, 'saved-flyer', [_ootFbPopItem()], { title: 'Flyer options', sub: sub }); }));
     }
     return;
   }
@@ -33367,7 +33468,7 @@ function _ootFlyerDraw(){
     '</div>';
   var q = function(s){ return ov.querySelector(s); };
   q('.fly-close').onclick = _ootFlyerClose;
-  if(_ootFbOnNow()) q('.fly-close').before(_ootPopKebab('Flyer options', function(btn){ _ootPopMenu(btn, 'flyer-editor', [_ootFbPopItem()]); }));
+  if(_ootFbOnNow()) q('.fly-close').before(_ootPopKebab('Flyer options', function(btn){ _ootPopMenu(btn, 'flyer-editor', [_ootFbPopItem()], { title: 'Flyer options', sub: sub }); }));
   ov.querySelectorAll('.fly-format').forEach(function(b){ b.onclick = function(){ F.format = b.getAttribute('data-format'); _ootFlyerDraw(); }; });
   ov.querySelectorAll('.fly-start').forEach(function(b){ b.onclick = function(){ _ootFlyerStart(b.getAttribute('data-start')); }; });
   ov.querySelectorAll('.fly-tool').forEach(function(b){ b.onclick = function(){ _ootFlyerPanel(b.getAttribute('data-tool')); }; });
@@ -42859,7 +42960,7 @@ function _ootAddSetlistForGig(gigId){
     } });
   });
   var anchor = document.querySelector('#sll .nsl-row[data-gig="' + String(gigId).replace(/"/g, '') + '"] .nsl-add') || document.getElementById('r366-gig-setlist') || document.body;
-  _ootPopMenu(anchor, 'add-setlist', items);
+  _ootPopMenu(anchor, 'add-setlist', items, { title: 'Add setlist', sub: 'For ' + (g.date ? _ootShortDate(g.date) + ' · ' : '') + nm });
 }
 function nwSL() { _r636CreateSetlistModal(); }
 function opSL(id){aSL=id;setsViewState='edit';document.getElementById('si').style.display='none';document.getElementById('se').style.display='flex';rEd();}
@@ -44598,14 +44699,17 @@ function openThread(id){
       ? '1px solid #d0daf0'
       : '1px solid #0d1f3a';
   }
-  var threadId = id==='band'?'band':[String(ME),String(id)].sort().join('-');
-  markThreadRead(threadId);
-  if(id!=='band') _ootLinkedStandIns(id).forEach(function(x){ markThreadRead([String(ME), String(x.id)].sort().join('-')); });
+  // Every thread this conversation is made of (the bandmate's and their original-app stand-ins') is read.
+  _ootConversationThreadIds(id).forEach(function(tid){ markThreadRead(tid); });
+  calcUnread();
   rChat();
   rChatThreads();
   updateSendBtn();
-  // Mark thread as seen by ME (data tracking — always runs)
-  setTimeout(function(){ _markThreadSeen(id); }, 800);
+  // Mark thread as seen by ME (data tracking — always runs; also the stand-ins' old messages)
+  setTimeout(function(){
+    _markThreadSeen(id);
+    if(id!=='band') _ootLinkedStandIns(id).forEach(function(x){ _markThreadSeen(x.id); });
+  }, 800);
 }
 
 function rChatTo(){
@@ -48219,7 +48323,7 @@ function _ootOpenWhatsNew(){
 /** Help & tutorials (js/oot-help.js). The original-app lesson is listed only for a band whose roster has musicians from
  *  the original app; OOT_HELP_SHOW_PLANNED (development preview only) also lists the lessons not recorded yet. */
 function _ootOpenHelp(opts){
-  return window.OOT_HELP.open(opts, { planned: !!window.OOT_HELP_SHOW_PLANNED, migrating: function(){ try { return _ootR968Roster().length > 0; } catch(e){ return false; } } });
+  return window.OOT_HELP.open(opts, { planned: !!window.OOT_HELP_SHOW_PLANNED });
 }
 function _ootFillPracticeBand(){
   if(!_ootPracticeOffered()) return;
@@ -48574,7 +48678,7 @@ function _ootSongEditorMode(mode){
 function _ootSongMore(btn){
   var title = (document.getElementById('si-title-edit') || {}).value || 'this song';
   var add = !editingSongId, canDelete = !add && (!_ootIsBandMode() || _ootIsBandAdmin());
-  _ootPopMenu(btn, 'song-editor', [canDelete && { label: '🗑 Delete song…', sub: 'Removes "' + title + '" from the library', cls: 'si-delete-item', danger: true, fn: function(){ var d = document.getElementById('si-delete-btn'); if(d && d.onclick) d.onclick(); } }, _ootFbPopItem()]);
+  _ootPopMenu(btn, 'song-editor', [canDelete && { label: '🗑 Delete song…', sub: 'Removes "' + title + '" from the library', cls: 'si-delete-item', danger: true, fn: function(){ var d = document.getElementById('si-delete-btn'); if(d && d.onclick) d.onclick(); } }, _ootFbPopItem()], { title: 'Song options', sub: title });
 }
 /**
  * One song screen everywhere (Songs, a setlist, a rehearsal): Song details. `from` names where it was opened
@@ -49243,7 +49347,7 @@ function toggleHomeMenu(ev){
 //   date       — display date (e.g., 'Apr 28, 2026')
 //   importance — 'major' (banner fires) | 'minor' | 'fix'
 //   emoji, title, body — display content
-var WHATS_NEW_VERSION = '2026-07-17-r968-flyer-template-pack-seam-bcc47c6e';
+var WHATS_NEW_VERSION = '2026-07-17-r968-flyer-template-pack-seam-b8f88a13';
 
 // ──────────────────────────────────────────────────────────────────────
 // r47: Auto-update version check
@@ -50934,13 +51038,13 @@ function maybeShowWhatsNew(){
 })();
 
 </script>
-  <script src="oot_home_band_image.js?v=cc47c6e"></script>
-  <script src="oot_home_alert_rail.js?v=cc47c6e"></script>
-  <script src="oot_home_cue_renderer.js?v=cc47c6e"></script>
-  <script src="oot_home_gig_slot.js?v=cc47c6e"></script>
-  <script src="oot_home_layout_engine.js?v=cc47c6e"></script>
-  <link rel="stylesheet" href="oot_home_layout_engine.css?v=cc47c6e">
-  <script src="oot_home_diag.js?v=cc47c6e"></script>
+  <script src="oot_home_band_image.js?v=8f88a13"></script>
+  <script src="oot_home_alert_rail.js?v=8f88a13"></script>
+  <script src="oot_home_cue_renderer.js?v=8f88a13"></script>
+  <script src="oot_home_gig_slot.js?v=8f88a13"></script>
+  <script src="oot_home_layout_engine.js?v=8f88a13"></script>
+  <link rel="stylesheet" href="oot_home_layout_engine.css?v=8f88a13">
+  <script src="oot_home_diag.js?v=8f88a13"></script>
   <script>
   // Phase 1: Thin guard for Home diagnostics module (oot_home_diag.js).
   // External module owns implementation; no inline fallback.
@@ -50956,8 +51060,8 @@ function maybeShowWhatsNew(){
     } catch(e){}
   })(window);
   </script>
-  <script src="oot_home_controller.js?v=cc47c6e"></script>
-  <script src="oot_compat_home.js?v=cc47c6e"></script>
+  <script src="oot_home_controller.js?v=8f88a13"></script>
+  <script src="oot_compat_home.js?v=8f88a13"></script>
 <script>
 
 var savedName=localStorage.getItem('oot_me');
@@ -51558,7 +51662,7 @@ function _ootKeepPlaceOnReturn(){ try { return _ootIsBandMode(); } catch(e){ ret
 })();
 </script>
 
-  <script src="oot_version_r941.js?v=cc47c6e"></script>
+  <script src="oot_version_r941.js?v=8f88a13"></script>
 <script>
 // r938: Safety bridge for Build Version module.
 // If the external module fails to load or attach its globals, define the legacy
@@ -51666,7 +51770,7 @@ function _ootKeepPlaceOnReturn(){ try { return _ootIsBandMode(); } catch(e){ ret
   window._copyVersionFallback = window._copyVersionFallback || _copyVersionFallback;
 })(window, document);
 </script>
-  <script src="oot_compat_r941.js?v=cc47c6e"></script>
+  <script src="oot_compat_r941.js?v=8f88a13"></script>
 
 </body>
 </html>
