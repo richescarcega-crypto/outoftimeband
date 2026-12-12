@@ -5,9 +5,10 @@
 //      (docs/.../tutorials/overview/art), set off camera through
 //      the app's own pickers: Home ⋮ → Change logo / Change band photo (the file is handed to the picker: setInputFiles).
 //   2. Pacing (recording only): a new phone's screen is up 1.2 s before its first line (P.hold after seg.start), so
-//      narration about a screen starts only once it shows; before every tap the target is ringed and held at least 1.5 s, and not before its line
+//      narration about a screen starts only once it shows; before every tap the target is ringed and held at least 1.8 s, and not before its line
 //      has been said; after the tap the new screen holds 2 s before the next line starts, so a line never plays over a
-//      screen it isn't about. Lessons run longer for it.
+//      screen it isn't about (the kit's tap does both: tutorial-action.mjs). A choice from a list (pick) and a pointer
+//      (show) hold 1.5 s and 2 s here.
 //   3. Every tap has its own line, said as it happens (a ⋮, a row, a tab, a choice from a list too): taps() counts the
 //      taps and the lines they were said in, and the recorder asserts the two match (no line carries two taps).
 //
@@ -70,9 +71,10 @@ export function paced(R) {
     note();
     await el.waitFor({ state: 'visible', timeout: 15000 });
     if (label) await R.sameLabel(s, labelSel || el, label);
-    await ring(s, el);
+    // The kit's tap (tutorial-action.mjs) already rings the target until the line is said and at least 1.8 s, and
+    // holds the new screen 2 s after it; adding this file's own holds on top doubled them (4 s after every tap).
+    if (RECORD) await s.page.evaluate(() => window.__clearToasts && window.__clearToasts());
     await R.tap(s, el, null);
-    await after(s);
   };
   /** A choice from a list (a phone shows its own list; the test chooses with selectOption): ringed like a tap. */
   const pick = async (s, loc, value) => {
