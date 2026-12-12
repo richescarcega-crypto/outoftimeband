@@ -3,13 +3,16 @@
 // Not now. Not now shows where to find them (⋮ at the top of Home → Help & tutorials), Got it closes it, and it never
 // comes back, not after a reload either. The band is in the private beta: Sam joins through Pat's invitation, reads the
 // beta terms (no card over them), taps Join beta, lands on Home and gets the card; ▶ Watch the tutorials opens Help with
-// the overview first; reopening the app shows nothing. The smaller "New here?" line doesn't show as well.
+// the overview first; reopening the app shows nothing. The smaller "New here?" line doesn't show as well. The beta
+// administrator (and only they) can open the same card again from Home ⋮ → Admin → Preview tutorials welcome, as often as
+// they like; previewing saves nothing.
 //
 // Shortcuts a customer can't take (named, per CLAUDE.md):
 //   - the test harness marks the card as already seen on every phone (so the other tests' screens and tutorial
 //     recordings stay as they are); this test clears that mark once per tab with its own start-up script;
 //   - the band is put in the beta by writing betaBands/{band} directly in the emulator (Rich adds it from the Beta
 //     dashboard), and the band's id is read with page.evaluate;
+//   - Pat is made the beta administrator by writing betaAdmins/{uid} in the emulator (the Firebase console, for Rich);
 //   - the light-mode pictures switch body.light through page.evaluate (pictures only, no assertions depend on them).
 // OOT_TW_SHOTS=<dir> saves both cards in dark and light at 390×844.
 import { test, before, after } from 'node:test';
@@ -20,7 +23,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness } from './app-page.mjs';
-import { journeys } from './journeys.mjs';
+import { journeys, homeMenuItem } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -114,4 +117,27 @@ test('TW1 a one-time tutorials welcome on Home: the leader after starting a band
   await sam.page.reload(); await J.homeShows(sam.page, 'Harbor Street Band');
   await staysAway(sam.page, 'not after reopening the app');
   assert.equal(await sam.page.locator('#oot-newhere').count(), 0, 'no second nudge on the photo');
+
+  // ── Sam has no preview; Pat, made the beta administrator, can open the card again whenever he likes. ──
+  await sam.page.click('#home-menu-btn');
+  await sam.page.waitForSelector('#home-menu-popup #home-action-sheet');
+  assert.equal(await sam.page.locator('#home-menu-popup button', { hasText: 'Preview tutorials welcome' }).count(), 0, 'administrator only');
+  const patUid = await pat.page.evaluate(() => firebase.auth().currentUser.uid);   // SHORTCUT (read only)
+  await testEnv.withSecurityRulesDisabled(async (ctx) => { await ctx.firestore().doc('betaAdmins/' + patUid).set({ note: 'console' }); });   // SHORTCUT
+  await pat.page.reload(); await J.betaGate(pat.page, 'join', 'Harbor Street Band');   // his band is in the beta now: he joins too
+  await staysAway(pat.page, 'already seen on this phone: not again after Join beta');
+  await pat.page.waitForFunction(() => window._ootBetaRun && window._ootBetaRun.admin === true, null, { timeout: 15000 });
+  for (let i = 0; i < 2; i++) {
+    await J.openTab(pat.page, 'home', '#home-menu-btn');
+    await pat.page.click('#home-menu-btn');
+    await (await homeMenuItem(pat.page, 'Preview tutorials welcome')).click();
+    await card(pat.page).waitFor({ timeout: 5000 });
+    assert.match(await text(pat.page), /^▶ NEW: VIDEO TUTORIALS Welcome to Harbor Street Band’s app /);
+    await pat.page.click('#oot-tutwelcome .tw-later');
+    assert.match(await text(pat.page), /The tutorials are in Help/);
+    await pat.page.click('#oot-tutwelcome .tw-ok');
+    await pat.page.waitForSelector('#oot-tutwelcome', { state: 'detached' });
+  }
+  await pat.page.reload(); await J.homeShows(pat.page, 'Harbor Street Band');
+  await staysAway(pat.page, 'previewing saves nothing and opens nothing by itself');
 });

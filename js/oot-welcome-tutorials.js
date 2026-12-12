@@ -11,6 +11,7 @@
  *   Not now               → a second card: "Open the ⋮ menu at the top of Home and tap Help & tutorials." → Got it.
  * Either way it is done for good on this phone (localStorage oot_tut_welcome = '1'), and the smaller "New here?" line
  * on the Home photo is switched off too, so the same message isn't shown twice.
+ * The beta administrator can see it again any time: Home ⋮ → Admin → Preview tutorials welcome (nothing is saved).
  * Stored on the phone, not the account: saving it to the account would need a database-rules change (Rich approves
  * those). Someone who uses two phones sees it once on each.
  */
@@ -54,7 +55,9 @@
     ov.innerHTML = '<div class="onb-card tw-card">' + html + '</div>';
     return ov;
   }
-  function open() {
+  /** opts.preview (Home ⋮ → Admin → Preview tutorials welcome): the same cards, nothing saved. */
+  function open(opts) {
+    var preview = !!(opts && opts.preview);
     var bn = bandName();
     var ov = card(
       '<div class="tw-art" aria-hidden="true"><span class="tw-play">▶</span></div>' +
@@ -63,8 +66,8 @@
       '<p class="onb-muted tw-lead">Short videos show you how everything works: gigs, songs and setlists, rehearsals, chat and getting paid. Start with the 2-minute overview.</p>' +
       '<button type="button" class="onb-primary tw-go">▶ Watch the tutorials</button>' +
       '<button type="button" class="onb-secondary tw-later">Not now</button>');
-    ov.querySelector('.tw-go').onclick = function () { done(); close(); try { window._ootOpenHelp(); } catch (e) {} };
-    ov.querySelector('.tw-later').onclick = function () { done(); later(); };
+    ov.querySelector('.tw-go').onclick = function () { if (!preview) done(); close(); try { window._ootOpenHelp(); } catch (e) {} };
+    ov.querySelector('.tw-later').onclick = function () { if (!preview) done(); later(); };
   }
   function later() {
     var ov = card(
@@ -92,5 +95,5 @@
     '#oot-tutwelcome .tw-dots{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:8px;border:1px solid rgba(74,158,255,.55);font-weight:800;color:#fff;vertical-align:middle;}';
   document.head.appendChild(css);
   setInterval(function () { try { tick(); } catch (e) {} }, 800);
-  window._ootWelcomeTut = { due: due, open: open, KEY: KEY };
+  window._ootWelcomeTut = { due: due, open: open, preview: function () { open({ preview: true }); }, KEY: KEY };
 })();

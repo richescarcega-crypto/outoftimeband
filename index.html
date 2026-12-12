@@ -49392,6 +49392,7 @@ function toggleHomeMenu(ev){
   var admin = document.createElement('details'); admin.className = 'hm-admin';
   var summary = document.createElement('summary'); summary.textContent = 'Admin'; admin.appendChild(summary);
   if(_ootBetaRun.admin && window.OOT_BETA_DASH) admin.appendChild(mk('Beta dashboard', '📊', function(){ window.OOT_BETA_DASH.open(db); }));
+  if(_ootBetaRun.admin && window._ootWelcomeTut) admin.appendChild(mk('Preview tutorials welcome', '▶', function(){ window._ootWelcomeTut.preview(); }));
   if(_ootPracticeOffered()) admin.appendChild(mk('Fill practice band', '🎸', function(){ _ootFillPracticeBand(); }));
   if(!band && typeof isMeAdmin === 'function' && isMeAdmin()){
     admin.appendChild(mk('Member activity', '👥', function(){ if(typeof showMemberActivityModal === 'function') showMemberActivityModal(); }));
