@@ -48377,7 +48377,7 @@ function _ootOpenWhatsNew(){
  *  the original app; OOT_HELP_SHOW_PLANNED (development preview only) also lists the lessons not recorded yet. */
 function _ootOpenHelp(opts){
   // TUTORIAL-TRACK: each lesson started and watched to the end goes to the beta study (only for a tester who joined the beta).
-  return window.OOT_HELP.open(opts, { planned: !!window.OOT_HELP_SHOW_PLANNED, layout: window.OOT_HELP_LAYOUT, onLesson: function(kind, id){ var n = window.OOT_BETA_STUDY && OOT_BETA_STUDY.tutorialAction(kind, id); if(n) _ootBeta(n); } });
+  return window.OOT_HELP.open(opts, { planned: !!window.OOT_HELP_SHOW_PLANNED, onLesson: function(kind, id){ var n = window.OOT_BETA_STUDY && OOT_BETA_STUDY.tutorialAction(kind, id); if(n) _ootBeta(n); } });
 }
 function _ootFillPracticeBand(){
   if(!_ootPracticeOffered()) return;

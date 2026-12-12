@@ -103,17 +103,16 @@
     { id: 'mates', title: 'Mates', ico: '', img: 'css/tab-mates.png', c: '#ff8a3d', d: '#995325', ids: ['mates', 'roles', 'contacts', 'photos'] },
     { id: 'pay', title: 'Pay', ico: '💰', c: '#2fbf6a', d: '#1c7340', ids: ['pay', 'settle-up', 'pay-contacts'] }
   ];
-  // HELP-JOBS (a preview, off unless env.layout === 'jobs'): the same lessons grouped by what a musician is trying to do,
+  // HELP-JOBS (Dec 12, approved): the lessons grouped by what a musician is trying to do (env.layout 'tabs' keeps the old by-tab list),
   // in the order a band meets them. Each lesson keeps a small chip naming the tab it happens on.
   var JOB_GROUPS = [
-    { id: 'start', title: 'Start here', sub: 'Join or create your band', ico: '🚀', c: '#e866b4', d: '#9c2f74', ids: ['invited', 'start-band', 'quick-start', 'alerts', 'profile-photo'] },
+    { id: 'start', title: 'Start here', sub: 'Join or create your band', ico: '🚀', c: '#e866b4', d: '#9c2f74', ids: ['invited', 'start-band', 'quick-start', 'alerts', 'profile-photo', 'feedback'] },
     { id: 'setup', title: 'Set up your band', ico: '', img: 'css/tab-mates.png', c: '#ff8a3d', d: '#995325', ids: ['mates', 'band-look', 'import-songs', 'photos', 'contacts', 'switch-bands'] },
     { id: 'songs', title: 'Songs & setlists', ico: '📀', c: '#14b8a6', d: '#0c6e64', ids: ['propose-song', 'find-recording', 'fill-details', 'build-setlist', 'share-setlist'] },
     { id: 'reh', title: 'Rehearsals', ico: '📅', c: '#4f7bff', d: '#2f4a99', ids: ['propose-rehearsal', 'share-rehearsal', 'unavailable', 'phone-calendar'] },
     { id: 'gigs', title: 'Gigs', ico: '🎤', c: '#7a5cff', d: '#45339b', ids: ['book-gig', 'sub-gig', 'flyer', 'gig-day'] },
     { id: 'talk', title: 'Talk to the band', ico: '💬', c: '#22b8e8', d: '#146e8b', ids: ['chat', 'announcement'] },
-    { id: 'pay', title: 'Getting paid', ico: '💰', c: '#2fbf6a', d: '#1c7340', ids: ['pay', 'settle-up', 'pay-contacts'] },
-    { id: 'more', title: 'More', ico: '✨', c: '#7a8aa6', d: '#495366', ids: ['feedback'] }
+    { id: 'pay', title: 'Getting paid', ico: '💰', c: '#2fbf6a', d: '#1c7340', ids: ['pay', 'settle-up', 'pay-contacts'] }
   ];
   /** The tab a lesson happens on (from the by-tab groups), for the chip in the jobs layout. */
   function tabOf(id) {
@@ -123,7 +122,7 @@
     for (var i = 0; i < GROUPS.length; i++) if (GROUPS[i].ids.indexOf(id) >= 0) return names[GROUPS[i].id];
     return '';
   }
-  function jobs(env) { return !!(env && env.layout === 'jobs'); }
+  function jobs(env) { return !(env && env.layout === 'tabs'); }
   /** The groups as listed: each with its shown lessons (empty groups dropped), then More for anything unmapped. */
   function groups(T, env) {
     var all = [], seen = {};
@@ -135,7 +134,6 @@
       return Object.assign({}, g, { lessons: ls });
     });
     var rest = all.filter(function (l) { return !seen[l.id] && lessonShown(l, env); });
-    if (jobs(env)) { out[out.length - 1].lessons = out[out.length - 1].lessons.concat(rest); return out.filter(function (g) { return g.lessons.length; }); }
     out.push({ id: 'more', title: 'More', ico: '✨', c: '#7a8aa6', d: '#495366', lessons: rest });
     return out.filter(function (g) { return g.lessons.length; });
   }

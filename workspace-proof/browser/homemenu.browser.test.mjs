@@ -169,12 +169,12 @@ test('HM1–HM4 Home ⋮ → Change logo / Change band photo for the leader only
   await closeMenu(sp);
   await shots(sp, 'hm2-member-home');
 
-  // ── HM4: Help & tutorials → Mates (HELP-BY-TAB) → Adding photos and images: listed, plays with captions; the places it names exist. ──
+  // ── HM4: Help & tutorials → Set up your band (HELP-JOBS) → Adding photos and images: listed, plays with captions; the places it names exist. ──
   await p.click('#home-menu-btn');
   await p.locator('#home-menu-popup button', { hasText: 'Help & tutorials' }).click();
   await p.waitForSelector('#oot-help .hlp-topic');
-  const start = p.locator('#oot-help .hlp-topic[data-t="mates"] .hlp-tbtn');
-  assert.match(await start.innerText(), /Mates\s*\d+/);
+  const start = p.locator('#oot-help .hlp-topic[data-t="setup"] .hlp-tbtn');
+  assert.match(await start.innerText(), /Set up your band\s*\d+/);
   await start.click();
   const row = p.locator('#oot-help .hlp-panel:not([hidden]) .hlp-item', { hasText: 'Adding photos and images' });
   assert.equal(await row.count(), 1);
