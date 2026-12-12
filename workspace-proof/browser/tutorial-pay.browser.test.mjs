@@ -102,7 +102,7 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
   assert.equal(await p.inputValue('#pv'), VENUE);
   assert.deepEqual(await p.$$eval('#pgig option', (o) => o.map((x) => x.textContent)), [VENUE + ' · ' + SHORT, 'Not on the calendar (dated today)']);
   R.say(pat, 'split2');
-  await P.show(pat, p.locator('#pgig'));
+  await R.showEach(pat, [p.locator('#pgig'), p.locator('#pv')]);
   await P.settle(pat);
   R.say(pat, 'amounts');
   await R.type(pat, '#pg', '1200');
@@ -146,7 +146,7 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
   R.say(pat, 'log');
   console.log('[TUT-PAY totals]', flat(await p.innerText('#bt')), flat(await p.innerText('#mc2')));
   assert.equal(flat(await p.innerText('#mc2')), '$200.00', 'Pat\'s cut');
-  await P.show(pat, p.locator('#sc-pay .fs'));
+  await R.showEach(pat, [p.locator('#bt').locator('xpath=..'), p.locator('#mc2').locator('xpath=..')]);
   await P.quick(pat, logPill);
   await p.waitForSelector('#oot-pay-log #pl .pay-log-row');
   R.say(pat, 'row');
@@ -158,7 +158,7 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
   assert.match(lines.find((x) => x.startsWith('Rosa Diaz')), /\$150\.00/);
   assert.ok(!lines.some((x) => x.startsWith('Ed Brooks') && /\$[1-9]/.test(x)), 'Ed is paid nothing');
   assert.equal(flat(await p.innerText('#oot-pay-split .ps-remove')), 'Remove this payout…', 'PAY-FIX: an owner can remove it');
-  await P.show(pat, p.locator('#oot-pay-split .ps-rows'));
+  await R.showEach(pat, [p.locator('#oot-pay-split .ps-row', { hasText: 'Sam Okafor' }).first(), p.locator('#oot-pay-split .ps-row', { hasText: 'Rosa Diaz' }).first()]);
   await P.settle(pat);
   R.say(pat, 'fix');
   assert.equal(flat(await p.innerText('#oot-pay-split .ps-edit')), 'Edit payout');

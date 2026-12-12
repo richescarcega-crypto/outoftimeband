@@ -147,7 +147,7 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   await corr.waitFor();
   assert.deepEqual((await corr.locator('.ps-actions button').allInnerTexts()).map(flat), ['Edit payout', 'Not a mistake']);
   R.say(pat, 'fix');
-  await P.show(pat, corr, 3000);
+  await R.showEach(pat, [corr.locator('.pe-quote'), corr.locator('.pe-dec-edit'), corr.locator('.pe-dec-no')]);
   await P.settle(pat);
   await R.closing(pat, 'last');   // the final lesson: no Next, Help is in Home ⋮
   R.seg.end(g, pat);

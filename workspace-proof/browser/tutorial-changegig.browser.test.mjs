@@ -138,7 +138,7 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   assert.match(box, /Follow up with 3 still waiting$/);
   g = R.seg.start(pat, 'pat');
   R.say(pat, 'acked');
-  await R.show(pat, p.locator('#oot-gc-box .gc-status'));
+  await R.showEach(pat, [p.locator('#oot-gc-box .gc-group[data-group="acknowledged"]'), p.locator('#oot-gc-box .gc-group[data-group="waiting"]')]);
   await R.settle();
   R.say(pat, 'cancel');
   await R.quick(pat, p.locator('#gig-detail-modal.on #r366-gig-menu-wrap .oot-detail-kebab'));

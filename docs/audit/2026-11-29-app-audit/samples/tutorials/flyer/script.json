@@ -98,6 +98,11 @@
    ]
   },
   {
+   "id": "shareopts",
+   "who": "pat",
+   "text": "Pick a size, then send it to other apps, download it, or copy a caption."
+  },
+  {
    "id": "share2",
    "who": "pat",
    "text": "Tap Band chat."
@@ -129,11 +134,6 @@
    "id": "sam3",
    "who": "sam",
    "text": "Tap it to open it full size, ready to share or download."
-  },
-  {
-   "id": "more",
-   "who": "sam",
-   "text": "Share also offers social post and print sizes, other apps, and a caption."
   },
   {
    "id": "more2",

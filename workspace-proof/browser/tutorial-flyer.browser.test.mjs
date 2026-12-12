@@ -136,6 +136,11 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with his ow
   const chatBtn = p.locator('#oot-flyer-share .fsh-chat');
   assert.equal(flat(await chatBtn.innerText()), '💬 Band chat — send to ' + BAND);
   await R.settle();
+  R.say(pat, 'shareopts');
+  const sh = (c) => p.locator('#oot-flyer-share ' + c).first();
+  await R.showEach(pat, [sh('.fsh-formats'), sh('.fsh-apps'), sh('.fsh-download'), sh('.fsh-caption')]);
+  await chatBtn.scrollIntoViewIfNeeded();
+  await R.settle();
   R.say(pat, 'share2');
   await R.quick(pat, chatBtn);
   await p.waitForSelector('#app-confirm', { state: 'visible' });
@@ -171,10 +176,6 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with his ow
   await R.quick(sam, sp.locator('#cmsgs img[alt="Flyer"]').last());
   await sp.waitForFunction(() => /SHARE\s+DOWNLOAD|Share\s+Download/i.test(document.body.innerText), null, { timeout: 10000 });
   assert.match(flat(await sp.innerText('body')), new RegExp('📢 ' + VENUE + ' — ' + LONG + ' · Show 8:00 PM SHARE DOWNLOAD'));
-  await R.settle();
-  R.say(sam, 'more');
-  const shareBtn = sp.getByRole('button', { name: /^share$/i }).first();
-  if (await shareBtn.isVisible().catch(() => false)) await R.show(sam, shareBtn);
   await R.settle();
   R.say(sam, 'more2');
   await R.settle();
