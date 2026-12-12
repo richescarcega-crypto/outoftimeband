@@ -154,8 +154,13 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Getting st
   // ── The end of a lesson: Next (the list's order), Replay, All tutorials. ──
   await page.locator('#oot-help .hlp-topic[data-t="home"] .hlp-tbtn').click();
   assert.deepEqual(await topicsOf(page).then((t) => t.filter((x) => x[1] === 'true').map((x) => x[0])), ['Home'], 'one tab open at a time');
-  // The tab you open slides to the top, just under Help's header.
-  await page.waitForFunction(() => { const h = document.querySelector('#oot-help .hlp-head').getBoundingClientRect(), b = document.querySelector('#hlp-t-home').getBoundingClientRect(); return Math.abs(b.top - h.bottom) < 16; }, null, { timeout: 5000 });
+  // The tab you open slides up toward the top (just under Help's header, or as far as the list scrolls), and its videos are in view.
+  await page.waitForFunction(() => {
+    const c = document.querySelector('#oot-help .hlp-card'), h = document.querySelector('#oot-help .hlp-head').getBoundingClientRect();
+    const b = document.querySelector('#hlp-t-home').getBoundingClientRect(), p = document.querySelector('#hlp-p-home').getBoundingClientRect();
+    const atTop = Math.abs(b.top - h.bottom) < 16, atEnd = c.scrollTop >= c.scrollHeight - c.clientHeight - 2;
+    return c.scrollTop > 0 && (atTop || atEnd) && b.top >= h.bottom - 1 && p.bottom <= c.getBoundingClientRect().bottom + 1;
+  }, null, { timeout: 5000 });
   await page.locator('#hlp-p-home [data-l="gig-day"]').click();
   await ready(page, 30);
   await seekToEnd(page);
