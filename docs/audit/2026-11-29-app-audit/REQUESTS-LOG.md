@@ -34,6 +34,8 @@ Status: **Done** (with proof) · **In progress** · **Open** · **Needs his deci
 | 9 | "Next: …" at the end must also be shown on screen, in a gold box. | Every video | Built in the kit (UP-NEXT); every video needs a re-cut, including invited and book-gig already sent |
 | 10 | Explain what voting means: who needs to vote, what happens if someone doesn't, are there reminders. Say it if it can't be shown. | propose-song video; app | Needs his decision (see VOTE-RULES below); the video will say what's true today |
 | 11 | Gig time boxes show a cut-off hint. | New gig form | Open: GIG-TIME-HINT in CHECKLIST |
+| 12 | Add-song video: apply the propose-song notes as they fit (Home start, "to listen… tap", how to get back from YouTube, gold Up next, Found it / Didn't find). | add-song video | Sent to the Songs video helper |
+| 13 | Show and explain **Tap tempo** beside BPM: when the app can't find the tempo, tap on the beat; it may not be exact and can be changed any time. | add-song video (and fill-details if BPM appears) | Sent to the Songs video helper |
 
 ### VOTE-RULES (needs his decision)
 How suggestions work today: every member can vote 👍 or 👎; the person who suggests it counts as 👍; a member who hasn't voted sees a Home notice and a red dot on Songs ⋮ until they vote. There is **no** minimum number of votes, **no** reminder a leader can send, and the list doesn't show **who** hasn't voted. A leader can accept or decline at any time.
