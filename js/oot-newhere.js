@@ -33,6 +33,7 @@
    *  of top, below the corner pill, bottom, above the bottom links. If none is free it sits at the top (✕ clears it). */
   var SPOTS = [{ top: '8px', bottom: 'auto' }, { top: '48px', bottom: 'auto' }, { top: 'auto', bottom: '8px' }, { top: 'auto', bottom: '64px' }];
   function place(row, el) {
+    row.classList.remove('nh-tight');   // measure with the social buttons in place (same frame: nothing flickers)
     var ctl = Array.prototype.filter.call(row.querySelectorAll('button, a, [role="button"]'), function (c) {
       return !el.contains(c) && c.getClientRects().length > 0;
     }).map(function (c) { return c.getBoundingClientRect(); });
@@ -44,12 +45,15 @@
       var hit = ctl.some(function (c) { return c.left < b.right && c.right > b.left && c.top < b.bottom && c.bottom > b.top; });
       if (!hit) return;
     }
+    // HOME-CROWDED (Dec 12): no free spot (a small phone with a busy Home): it sits at the top and the band's social
+    // buttons step aside until it is dismissed or watched, rather than being covered.
     el.style.top = SPOTS[0].top; el.style.bottom = SPOTS[0].bottom;
+    row.classList.add('nh-tight');
   }
   function render() {
     var row = document.getElementById('home-social-row');
     var el = document.getElementById('oot-newhere');
-    if (!row || !due()) { if (el) el.remove(); return; }
+    if (!row || !due()) { if (el) el.remove(); if (row) row.classList.remove('nh-tight'); return; }
     if (el) { place(row, el); return; }
     el = document.createElement('div');
     el.id = 'oot-newhere';
@@ -57,11 +61,12 @@
       '<button type="button" class="nh-x" aria-label="Not now">✕</button>';
     row.appendChild(el);
     place(row, el);
-    el.querySelector('.nh-go').onclick = function (e) { e.stopPropagation(); el.remove(); try { window._ootOpenHelp({ play: 'overview' }); } catch (x) {} };
-    el.querySelector('.nh-x').onclick = function (e) { e.stopPropagation(); set(OFF, '1'); el.remove(); };
+    el.querySelector('.nh-go').onclick = function (e) { e.stopPropagation(); el.remove(); row.classList.remove('nh-tight'); try { window._ootOpenHelp({ play: 'overview' }); } catch (x) {} };
+    el.querySelector('.nh-x').onclick = function (e) { e.stopPropagation(); set(OFF, '1'); el.remove(); row.classList.remove('nh-tight'); };
   }
   var css = document.createElement('style');
   css.textContent =
+    '#home-social-row.nh-tight #oot-home-photo .oot-home-links{display:none !important;}' +
     '#oot-newhere{position:absolute;left:8px;right:8px;top:8px;z-index:6;display:flex;gap:6px;align-items:stretch;}' +
     '#oot-newhere .nh-go{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:10px;text-align:left;font:600 14px "Exo 2",sans-serif;color:#0a1628;background:#f5c518;border:0;border-radius:12px;padding:9px 12px;min-height:44px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35);}' +
     '#oot-newhere .nh-go b{font-weight:800;}' +
