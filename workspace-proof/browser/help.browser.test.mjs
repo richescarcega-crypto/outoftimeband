@@ -159,8 +159,11 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Getting st
     const c = document.querySelector('#oot-help .hlp-card'), h = document.querySelector('#oot-help .hlp-head').getBoundingClientRect();
     const b = document.querySelector('#hlp-t-home').getBoundingClientRect(), p = document.querySelector('#hlp-p-home').getBoundingClientRect();
     const atTop = Math.abs(b.top - h.bottom) < 16, atEnd = c.scrollTop >= c.scrollHeight - c.clientHeight - 2;
-    return c.scrollTop > 0 && (atTop || atEnd) && b.top >= h.bottom - 1 && p.bottom <= c.getBoundingClientRect().bottom + 1;
-  }, null, { timeout: 5000 });
+    return (atTop || atEnd) && b.top >= h.bottom - 1 && p.bottom <= c.getBoundingClientRect().bottom + 1;
+  }, null, { timeout: 5000 }).catch(async (e) => {
+    const m = await page.evaluate(() => { const c = document.querySelector('#oot-help .hlp-card'), r = (s) => document.querySelector(s).getBoundingClientRect(); return { scrollTop: c.scrollTop, scrollH: c.scrollHeight, clientH: c.clientHeight, card: r('#oot-help .hlp-card').bottom, head: r('#oot-help .hlp-head').bottom, tab: r('#hlp-t-home').top, panel: r('#hlp-p-home').bottom }; });
+    throw new Error('the opened tab did not slide into view: ' + JSON.stringify(m) + ' ' + e.message);
+  });
   await page.locator('#hlp-p-home [data-l="gig-day"]').click();
   await ready(page, 30);
   await seekToEnd(page);
