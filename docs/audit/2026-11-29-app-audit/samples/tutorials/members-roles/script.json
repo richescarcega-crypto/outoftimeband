@@ -42,7 +42,7 @@
     {
       "id": "textx",
       "who": "pat",
-      "text": "Then tap the cross to finish."
+      "text": "Then tap the X at the top right to finish."
     },
     {
       "id": "open",
@@ -94,7 +94,7 @@
     {
       "id": "rolex",
       "who": "pat",
-      "text": "Tap the cross to finish."
+      "text": "Tap the X at the top right to finish."
     },
     {
       "id": "admin",
@@ -153,7 +153,7 @@
     {
       "id": "wrongx",
       "who": "pat",
-      "text": "Tap the cross to finish."
+      "text": "Tap the X at the top right to finish."
     },
     {
       "id": "more",

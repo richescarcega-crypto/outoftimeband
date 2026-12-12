@@ -145,7 +145,7 @@
     {
       "id": "stg0",
       "who": "sam",
-      "text": "Done with the gig? Tap the cross to close it."
+      "text": "Done with the gig? Tap the X at the top right to close it."
     },
     {
       "id": "stg1",
@@ -178,7 +178,7 @@
     {
       "id": "mo0",
       "who": "sam",
-      "text": "Tap the cross to leave the stage view."
+      "text": "Tap the X at the top right to leave the stage view."
     },
     {
       "id": "mo1",

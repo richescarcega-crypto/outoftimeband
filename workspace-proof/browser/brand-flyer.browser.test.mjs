@@ -305,6 +305,14 @@ test('BF1 two bands brand their app and make flyers for gigs at the same venue; 
   assert.match(await avery.page.innerText('#oot-media .med-help-format'), /Most Compatible/);
   assert.equal(await avery.page.isDisabled('#oot-media .med-save'), true);
   await shot(avery.page, 'bf1-heic-help');
+  // BAND-IMG-SIZE: a small photo gets a gentle note with the size to use, and can still be saved; a big one clears it.
+  await avery.page.setInputFiles('#oot-media .med-file', path.join(FIX, 'small-phone-photo.jpg'));
+  await avery.page.waitForSelector('#oot-media .med-lowres', { state: 'visible' });
+  assert.match(await avery.page.innerText('#oot-media .med-lowres'), /small \(640 × 480 pixels\).*at least 1200 pixels wide.*You can still save this one\./s);
+  assert.equal(await avery.page.isVisible('#oot-media .med-error'), false, 'a size note, not an error');
+  await shot(avery.page, 'bf1-small-photo-note');
+  await avery.page.setInputFiles('#oot-media .med-file', path.join(FIX, 'alpha-band-photo.jpg'));
+  await avery.page.waitForSelector('#oot-media .med-lowres', { state: 'hidden' });
   await avery.page.click('#oot-media .med-close');
 
   await addBandPhotoFromHome(avery.page, 'alpha-band-photo.jpg', { zoom: 1.2, credit: 'Fictional photographer' });

@@ -89,7 +89,7 @@
     {
       "id": "undo4",
       "who": "pat",
-      "text": "Tap the cross to keep it as it is."
+      "text": "Tap the X at the top right to keep it as it is."
     },
     {
       "id": "portrait",
@@ -159,7 +159,7 @@
     {
       "id": "who0",
       "who": "pat",
-      "text": "Done with the flyer? Tap the cross."
+      "text": "Done with the flyer? Tap the X at the top right."
     },
     {
       "id": "who0b",

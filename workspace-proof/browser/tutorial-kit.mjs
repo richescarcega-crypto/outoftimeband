@@ -281,7 +281,7 @@ export const CAST = {
   dana: { name: 'Dana Reyes', email: 'dana@example.test', badge: 'DANA · musician', bg: '0x4a9eff', ink: '0xffffff' },
   rosa: { name: 'Rosa Diaz', email: 'rosa@example.test', badge: 'ROSA · sub', bg: '0xc47dff', ink: '0xffffff' }
 };
-export const BANNED = [[/\brevs?\b/i, 'rev'], [/musicbrainz/i, 'MusicBrainz'], [/\bsync/i, 'sync'], [/\bconsole\b/i, 'console'], [/copy from the original app/i, 'copy from the original app']];
+export const BANNED = [[/\brevs?\b/i, 'rev'], [/musicbrainz/i, 'MusicBrainz'], [/\bsync/i, 'sync'], [/\bconsole\b/i, 'console'], [/copy from the original app/i, 'copy from the original app'], [/\bcross\b/i, 'cross (say "the X at the top right")']];
 
 /** The phones' clock: Date reads `iso` when the page loads and runs on from there (timers are untouched). */
 export function clockScript(iso) {

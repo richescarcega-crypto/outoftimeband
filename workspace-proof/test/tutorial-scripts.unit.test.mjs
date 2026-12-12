@@ -55,3 +55,21 @@ test('TS2 no two videos teach the same run of three taps', opts, () => {
   }
   assert.deepEqual(bad, []);
 });
+
+test('TS3 the close button is "the X at the top right", never "the cross" (videos and Show me)', () => {
+  const vm = require('node:vm');
+  const ctx = { window: {}, document: undefined, module: undefined };
+  ctx.self = ctx.window; vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'js/oot-guide.js'), 'utf8'), ctx);
+  const gdir = path.join(ROOT, 'js/guides');
+  if (fs.existsSync(gdir)) for (const f of fs.readdirSync(gdir).filter((x) => x.endsWith('.js'))) vm.runInContext(fs.readFileSync(path.join(gdir, f), 'utf8'), ctx);
+  const G = ctx.window.OOT_GUIDE;
+  const said = [];
+  for (const d of fs.readdirSync(SAMPLES)) {
+    const f = path.join(SAMPLES, d, 'script.json');
+    if (fs.existsSync(f)) for (const l of JSON.parse(fs.readFileSync(f, 'utf8')).lines) said.push([d + ':' + l.id, l.text]);
+  }
+  if (G) for (const [id, g] of Object.entries(G.GUIDES)) g.steps.forEach((s, i) => { said.push([id + ':' + (i + 1), s.text]); if (s.say) said.push([id + ':' + (i + 1) + ' voice', s.say]); });
+  assert.ok(G && said.some(([k]) => k.startsWith('propose-song:')), 'the Show me guides were read');
+  assert.deepEqual(said.filter(([, t]) => /\bcross\b/i.test(t)).map(([k, t]) => k + ' — ' + t), []);
+});

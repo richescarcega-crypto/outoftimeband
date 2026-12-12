@@ -66,7 +66,7 @@
     {
       "id": "order",
       "who": "pat",
-      "text": "There's your running order. Tap the cross at the top to finish."
+      "text": "There's your running order. Tap the X at the top right to finish."
     },
     {
       "id": "card",
@@ -89,7 +89,7 @@
     {
       "id": "total",
       "who": "pat",
-      "text": "Tap the cross to go back to the card."
+      "text": "Tap the X at the top right to go back to the card."
     },
     {
       "id": "total2",
