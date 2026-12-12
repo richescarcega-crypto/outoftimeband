@@ -1,0 +1,27 @@
+{
+  "title": "Change the order and send it again",
+  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band of five)",
+  "voice": "af_bella (Voice two: every recut video, TUT-RECUT rule 5)",
+  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
+  "leader": "Pat Rivera (fictional bandleader)",
+  "musician": "Sam Okafor (fictional bass player)",
+  "note": "Pier Street Set was sent to the band and Sam said Got it (off camera: the lesson Send the setlist to the band). Pat: Setlists → the setlist → ⋮ → Reorder songs → drag Last Call to the top → Save order → ⋮ → Publish for the gig → 'Last Call moved to the opener' → Publish. Sam: Home → the notice says what moved → Open the gig → Got it. Made from share-setlist lines 10–24 and build-setlist lines 20–21 (TUT-RECUT row 14). The button reads 'Publish rev 2'; the line says 'the Publish button'.",
+  "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
+  "lines": [
+    {"id": "hook", "who": "pat", "text": "Want a new order after you've sent the setlist? Change it, then send it again."},
+    {"id": "open", "who": "pat", "text": "On Setlists, tap the setlist to open it."},
+    {"id": "dots", "who": "pat", "text": "Tap the three dots."},
+    {"id": "reorder", "who": "pat", "text": "Tap Reorder songs."},
+    {"id": "drag", "who": "pat", "text": "Drag Last Call up by its handle, so it opens the set."},
+    {"id": "save", "who": "pat", "taps": ["Save order"], "text": "Tap Save order."},
+    {"id": "draft", "who": "pat", "text": "The band keeps the version you sent until you send it again."},
+    {"id": "dots2", "who": "pat", "text": "Tap the three dots."},
+    {"id": "publish", "who": "pat", "taps": ["Publish for the gig"], "text": "Tap Publish for the gig."},
+    {"id": "changed", "who": "pat", "text": "It says what changed: Last Call moved to the opener."},
+    {"id": "send", "who": "pat", "text": "Tap the Publish button."},
+    {"id": "sam", "who": "sam", "text": "On Sam's phone, the notice on Home says exactly what moved. Tap it."},
+    {"id": "opengig", "who": "sam", "text": "Tap Open the gig in Harbor Street Band."},
+    {"id": "gotit", "who": "sam", "text": "The new order is there. Tap Got it again."},
+    {"id": "next", "who": "sam", "text": "Next: Stage view and other ways to share."}
+  ]
+}

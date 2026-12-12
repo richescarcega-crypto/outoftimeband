@@ -1,0 +1,32 @@
+{
+  "title": "Put a gig or rehearsal in your phone's calendar",
+  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band of five)",
+  "voice": "af_bella (Voice two: every recut video, TUT-RECUT rule 5)",
+  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
+  "leader": "Pat Rivera (fictional bandleader)",
+  "musician": "Sam Okafor (fictional bass player)",
+  "note": "A live recording (replaces the share-rehearsal stills; TUT-RECUT row 17). Sam: Home → Calendar → Dec 19 → Pier Street Social → ⋮ → Download calendar file. Pat moves the set time off camera (Send a gig change, the lesson Change or cancel a gig). Sam: Home says the gig changed since his calendar file → Download updated file → the X → Calendar ⋮ → Share band schedule → Download calendar file for every gig and rehearsal. The only place calendar files and the band's schedule are taught.",
+  "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
+  "lines": [
+    {"id": "hook", "who": "sam", "text": "Want a gig in your phone's own calendar? The app makes a calendar file."},
+    {"id": "cal", "who": "sam", "text": "Tap Calendar at the bottom."},
+    {"id": "date", "who": "sam", "text": "Tap the date of the gig. Gigs show a gold ticket."},
+    {"id": "name", "who": "sam", "text": "Tap the gig's name."},
+    {"id": "dots", "who": "sam", "text": "Tap the three dots for the gig options."},
+    {"id": "dl", "who": "sam", "taps": ["Download calendar file"], "text": "Tap Download calendar file."},
+    {"id": "open", "who": "sam", "text": "Open the downloaded file, and your phone's calendar adds the gig."},
+    {"id": "reh", "who": "sam", "text": "A rehearsal works the same way, from its own three dots."},
+    {"id": "close", "who": "sam", "text": "Tap the X at the top right to close the gig."},
+    {"id": "changed", "who": "sam", "text": "If the gig changes later, your calendar's copy doesn't. The app tells you."},
+    {"id": "home", "who": "sam", "text": "Tap Home at the bottom."},
+    {"id": "stale", "who": "sam", "text": "Home says the gig changed since your calendar file. Tap it."},
+    {"id": "update", "who": "sam", "taps": ["Download updated file"], "text": "Tap Download updated file, then open it to update your calendar."},
+    {"id": "close2", "who": "sam", "text": "Tap the X at the top right."},
+    {"id": "all", "who": "sam", "text": "Want every gig and rehearsal at once? Tap Calendar."},
+    {"id": "dots2", "who": "sam", "text": "Tap the three dots."},
+    {"id": "share", "who": "sam", "taps": ["Share band schedule"], "text": "Tap Share band schedule."},
+    {"id": "ways", "who": "sam", "text": "Send it to the band or one bandmate, by text message, or by email."},
+    {"id": "dl2", "who": "sam", "text": "Tap Download calendar file. Everything listed goes in one file."},
+    {"id": "next", "who": "sam", "text": "Next: Book a gig."}
+  ]
+}

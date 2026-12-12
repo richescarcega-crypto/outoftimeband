@@ -1,12 +1,10 @@
-// Browser story TUT-IMPORT (Dec 12): the lesson "Import your song list", on two phones, in template 2, paced by
-// tutorial-paced.mjs. Harbor Street Band has its five people, its logo and band photo (set off camera) and no songs.
+// Browser story TUT-IMPORT (TUT-RECUT lesson 10, Dec 12): "Import your song list", on two phones, in template 2, paced
+// by tutorial-paced.mjs. Harbor Street Band has its five people, its logo and band photo (set off camera) and no songs.
 // Pat: Songs ⋮ → Quick paste → four songs typed one per line as Title - Artist → Preview import → Also find a YouTube
-// recording for each → Add 4 songs (the recordings are found) → Find missing details → every length, BPM and lyrics
-// page ticked with its source → Fill 12 ticked details → Still missing: Done → the list with lengths → a song's details.
-// Sam: his Songs tab has the four songs with their lengths.
+// recording for each → Add 4 songs (the recordings are found) → the list, lengths still needed. Sam: his Songs tab has
+// the four songs. Ends: "Next: Fill in missing details." (that lesson, tutorial-filldetails, fills them in).
 //
-// It also proves what it shows: the four songs are stored with the YouTube recording, length, BPM and lyrics page the
-// lookup found, and nothing is left blank.
+// It also proves what it shows: the four songs are stored with the YouTube recording the lookup found.
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
 //   - the lookups are answered by the test (tutorial-songfakes.mjs, context.route): MusicBrainz, GetSongBPM and YouTube
@@ -48,7 +46,7 @@ after(async () => {
   if (testEnv) await testEnv.cleanup();
 });
 
-test('TUT-IMPORT Import your song list: Quick paste four songs with their recordings, Find missing details fills length, BPM and lyrics; Sam has the list', { timeout: 480000 }, async () => {
+test('TUT-IMPORT Import your song list: Quick paste four songs with their recordings; Sam has the list', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const R = recorder(L), P = paced(R);
   const init = clockScript(CLOCK);
@@ -107,58 +105,21 @@ test('TUT-IMPORT Import your song list: Quick paste four songs with their record
   await P.show(pat, p.locator('#library-list'));
   await P.settle(pat);
 
-  // ── Find missing details. ──
-  R.say(pat, 'find');
-  assert.equal(flat(await p.innerText('#songs-find-missing')), 'Find missing details (4)');
-  await P.quick(pat, p.locator('#songs-find-missing'));
-  R.say(pat, 'looking');
-  await P.show(pat, p.locator('#oot-bulk .bk-prog'), 900);
-  await P.settle(pat);
-  R.say(pat, 'waiting');   // the lookups take a while; a line while they run
-  await P.settle(pat);
-  await p.waitForSelector('#oot-bulk .bk-fill', { timeout: 60000 });
-  assert.equal(flat(await p.innerText('#oot-bulk .bk-prog')), 'Checked 4 of 4 songs. 12 details ticked in 4 songs.');
-  await P.show(pat, p.locator('#oot-bulk .bk-prog'));
-  await P.settle(pat);
-  R.say(pat, 'results');
-  const first = p.locator('#oot-bulk .bk-song').first();
-  assert.match(flat(await first.innerText()), /^Harbor Lights · The Tidewaters ▶ video runs 4:11 Length for setlists 4:11 from MusicBrainz BPM 96 .*Lyrics page lyrics\.example\.test/);
-  await P.show(pat, first, 2500);
-  await P.settle(pat);
-  R.say(pat, 'untick');
-  await P.show(pat, first.locator('.bk-tick').first());
-  await P.settle(pat);
-  R.say(pat, 'fill');
-  await P.tap(pat, '#oot-bulk .bk-fill', 'Fill 12 ticked details');
-  await p.waitForSelector('#oot-still .sm-ok');
-  R.say(pat, 'done');
-  await P.tap(pat, '#oot-still .sm-ok', 'Done');
-  await p.waitForSelector('#oot-still', { state: 'hidden' }).catch(() => {});
-  // The after: every length, and the set's total.
-  R.say(pat, 'after');
-  await p.waitForFunction(() => /4 songs · 14:20/.test(document.getElementById('sc-songs').innerText));
-  await P.show(pat, p.locator('#library-list'));
-  await P.settle(pat);
-  R.say(pat, 'song');
-  await P.quick(pat, p.locator('#library-list .song-lib-card', { hasText: 'Harbor Lights' }).first().locator('.song-card-title'));
-  await p.waitForSelector('#song-info-modal.on');
-  R.say(pat, 'details');
-  await P.show(pat, p.locator('#song-info-modal .mo, #song-info-modal').first(), 2500);
-  await P.settle(pat);
   R.seg.end(g, pat);
 
   // ── Sam's phone. ──
-  await sp.waitForFunction(() => /4 songs · 14:20/.test(document.getElementById('sc-songs').innerText), null, { timeout: 20000 });
+  await sp.waitForFunction(() => /4 songs/.test(document.getElementById('sc-songs').innerText), null, { timeout: 20000 });
   g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);   // the screen is up before its line is said
   R.say(sam, 'sam');
   await P.show(sam, sp.locator('#library-list'), 2000);
   await P.settle(sam);
+  await R.closing(sam, 'next');
   R.seg.end(g, sam);
   R.allQuotedChecked();
   console.log('[TUT-IMPORT taps]', JSON.stringify(P.taps()));
 
-  // What it left behind: four songs, each with its recording, length, BPM and lyrics page.
+  // What it left behind: four songs, each with its recording (lengths, tempos and lyrics are the next lesson).
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
   const lib = Object.values(await listDocs(testEnv, `bands/${B}/library`));
   const det = await listDocs(testEnv, `bands/${B}/songdetails`);
@@ -170,8 +131,6 @@ test('TUT-IMPORT Import your song list: Quick paste four songs with their record
     const d = det[String(row.id)] || {};
     const all = JSON.stringify(Object.assign({}, row, d));
     assert.ok(all.includes(s.vid), s.title + ' has its recording');
-    assert.ok(all.includes(s.bpm), s.title + ' has its BPM');
-    assert.ok(all.includes('lyrics.example.test'), s.title + ' has its lyrics page');
   }
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
 

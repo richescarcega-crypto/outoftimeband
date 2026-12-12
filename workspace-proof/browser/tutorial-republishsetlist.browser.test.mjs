@@ -1,0 +1,156 @@
+// Browser story TUT-REPUB (TUT-RECUT lesson 14, Dec 12): "Change the order and send it again", on two phones, in
+// template 2, paced by tutorial-paced.mjs. Made from the middle of the old share-setlist lesson and the end of the old
+// build-setlist lesson (those tests stay for now). Harbor Street Band has its five people, logo and band photo, four
+// songs, the gig Pier Street Social on Saturday Dec 19 and its setlist Pier Street Set, published once and acknowledged
+// by Sam (all off camera: tutorial-setlistband.mjs).
+// Pat: Setlists → the setlist → ⋮ → Reorder songs → drag Last Call to the top → Save order → ⋮ → Publish for the gig →
+// "Last Call moved to the opener" → Publish rev 2. Sam: Home → the notice says what moved → Open the gig → Got it.
+// Ends: "Next: Stage view and other ways to share."
+//
+// It also proves what it shows: the second published version opens with Last Call, and Sam's Got it is stored.
+//
+// Shortcuts a musician can't take (named, per CLAUDE.md):
+//   - the band, songs, gig and setlist are made off camera through the app's own screens (tutorial-setlistband.mjs);
+//     the invitation links are handed between phones by the test; Ed, Jo and Dana join on phones that are closed
+//     straight after; the logo and band photo are set with setInputFiles; the gig is chosen with selectOption; the
+//     first version is published and acknowledged off camera, through the same screens the lesson before shows;
+//   - the reorder uses Playwright's drag on the grip (a finger drag on a phone);
+//   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
+//   - the band-start approval is off for Pat (composeBrowserRules default);
+//   - footage only: the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), badges in the cut.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { startTestAppServer } from './test-app-server.mjs';
+import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
+import { configureHarness, pageErrors, waitForToast, dragSong, isSuccess } from './app-page.mjs';
+import { journeys } from './journeys.mjs';
+import { RECORD, lesson, recorder, cut2, flat, clockScript, CLOCK } from './tutorial-kit.mjs';
+import { artShows, paced } from './tutorial-paced.mjs';
+import { SET, SONGS, setlistBand, publishOff, gotItOff } from './tutorial-setlistband.mjs';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+let testEnv, server, browser;
+const J = journeys(() => server);
+const L = lesson('republish-setlist', { v2: true });
+
+before(async () => {
+  if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
+  testEnv = await initTestEnv();
+  server = await startTestAppServer({ projectId: PROJECT_ID, firestorePort: FIRESTORE.port, authPort: AUTH.port });
+  browser = await chromium.launch();
+  configureHarness({ browser, origin: server.origin });
+});
+after(async () => {
+  if (browser) await browser.close();
+  if (server) await server.close();
+  if (testEnv) await testEnv.cleanup();
+});
+
+test('TUT-REPUB Change the order and send it again: Pat moves the closer to the opener and publishes again with what changed; Sam sees what moved and says Got it', { timeout: 480000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const R = recorder(L), P = paced(R);
+  const init = clockScript(CLOCK);
+  const pat = await J.phone('TUTREPUB-pat', [], L.INIT, L.VCTX);
+  pat.t0 = Date.now();
+  const p = pat.page;
+  p.on('dialog', (x) => x.dismiss().catch(() => {}));
+  const sam = await J.phone('TUTREPUB-sam', [], L.INIT, L.VCTX);
+  sam.t0 = Date.now();
+  const sp = sam.page;
+  await setlistBand(J, pat, sam, init);
+  const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
+  await publishOff(J, p, 1);
+  await gotItOff(J, sp, 1);
+  await artShows(sp);
+  await J.openTab(p, 'sets', '#sll');
+  const card = p.locator('#sll .slc', { hasText: SET }).first();
+  await card.waitFor({ state: 'visible', timeout: 15000 });
+  if (await card.evaluate((el) => el.classList.contains('expanded-setlist-header'))) await card.click();   // closed, as Setlists opens
+  if (RECORD) await p.waitForTimeout(6500);   // the toasts have gone
+
+  // ── Pat changes the order. ──
+  let g = R.seg.start(pat, 'pat');
+  await P.hold(pat, 1200);
+  R.say(pat, 'hook');
+  await P.show(pat, card);
+  await P.settle(pat);
+  R.say(pat, 'open');
+  if (await card.evaluate((el) => el.classList.contains('expanded-setlist-header'))) await P.show(pat, card);
+  else await P.quick(pat, card);
+  await p.locator('.setlist-expanded-kebab').first().waitFor({ state: 'visible', timeout: 10000 });
+  R.say(pat, 'dots');
+  await P.quick(pat, p.locator('.setlist-expanded-kebab').first());
+  const ro = p.locator('button.songs-sheet-btn', { hasText: /Reorder songs/ }).first();
+  await ro.waitFor({ state: 'visible', timeout: 10000 });
+  R.say(pat, 'reorder');
+  await R.sameLabel(pat, ro.locator('.songs-sheet-btn-label'), 'Reorder songs');
+  await P.quick(pat, ro);
+  await p.waitForSelector('#ssl .sr .grip', { state: 'visible' });
+  R.say(pat, 'drag');
+  await P.show(pat, p.locator('#ssl .sr .grip').nth(3), 1200);
+  await dragSong(p, 3, 0);   // SHORTCUT: Playwright's drag on the grip
+  assert.match(flat(await p.locator('#ssl .sr').first().innerText()), /Last Call/);
+  await P.settle(pat);
+  R.say(pat, 'save');
+  await P.tap(pat, '#sl-save-order-icon', 'Save order');
+  await waitForToast(p, (t) => isSuccess(t) && t.text === 'Setlist order saved');
+  const kebab = p.locator('.setlist-expanded-kebab').first();
+  await kebab.waitFor({ state: 'visible', timeout: 10000 });
+  R.say(pat, 'draft');
+  await P.show(pat, p.locator('#sll .slc', { hasText: SET }).first());
+  await P.settle(pat);
+  R.say(pat, 'dots2');
+  await P.quick(pat, kebab);
+  const pub = p.locator('button.songs-sheet-btn', { hasText: 'Publish for the gig' }).first();
+  await pub.waitFor({ state: 'visible', timeout: 10000 });
+  R.say(pat, 'publish');
+  await P.tap(pat, pub, 'Publish for the gig', pub.locator('.songs-sheet-btn-label'));
+  await p.waitForSelector('#oot-pub .pub-summary');
+  assert.match(flat(await p.innerText('#oot-pub .pub-summary')), /Last Call moved to the opener/);
+  R.say(pat, 'changed');
+  await P.show(pat, p.locator('#oot-pub .pub-summary'));
+  await P.settle(pat);
+  R.say(pat, 'send');
+  assert.equal(flat(await p.innerText('#oot-pub .pub-save')), 'Publish rev 2');
+  await P.quick(pat, p.locator('#oot-pub .pub-save'));
+  await waitForToast(p, (t) => t.text === 'Published rev 2 — sent to 4');
+  await P.settle(pat);
+  R.seg.end(g, pat);
+
+  // ── Sam: what moved, Got it. ──
+  await sp.waitForFunction(() => /Setlist updated: Pier Street Set \(rev 2\)/.test((document.getElementById('oot-home-notices') || {}).innerText || ''), null, { timeout: 20000 });
+  await artShows(sp);   // rule 7: the filmed Home has its logo and photo
+  g = R.seg.start(sam, 'sam');
+  await P.hold(sam, 1200);
+  R.say(sam, 'sam');
+  await P.quick(sam, sp.locator('#oot-home-notices'));
+  const it = sp.locator('#oot-notice-sheet .ns-item', { hasText: '(rev 2)' }).first();
+  await it.waitFor({ state: 'visible' });
+  assert.match(flat(await it.innerText()), /Last Call moved to the opener/);
+  R.say(sam, 'opengig');
+  assert.equal(flat(await it.locator('.ns-open').innerText()), 'Open the gig in Harbor Street Band');
+  await P.quick(sam, it.locator('.ns-open'));
+  await sp.waitForSelector('#oot-gc-box .gc-ack', { timeout: 20000 });
+  R.say(sam, 'gotit');
+  await R.sameLabel(sam, '#oot-gc-box .gc-ack', 'Got it');
+  await P.quick(sam, sp.locator('#oot-gc-box .gc-ack'));
+  await sp.waitForSelector('#oot-gc-box .gc-acked');
+  await R.closing(sam, 'next', sp.locator('#oot-gc-box'));
+  R.seg.end(g, sam);
+  R.allQuotedChecked();
+  console.log('[TUT-REPUB taps]', JSON.stringify(P.taps()));
+
+  // What it left behind: two published versions, Last Call first in the second; Sam acknowledged both.
+  const pubs = Object.values(await listDocs(testEnv, `bands/${B}/setlistPubs`)).sort((a, b) => a.rev - b.rev);
+  assert.deepEqual(pubs.map((x) => [x.rev, x.songs.map((s) => s.t)]), [[1, SONGS.map((s) => s[0])], [2, ['Last Call', 'Harbor Lights', 'Midnight Ferry', 'Salt Road']]]);
+  const notes = Object.values(await listDocs(testEnv, `bands/${B}/gigNotices`)).filter((n) => n.kind === 'setlist');
+  assert.equal(notes.filter((n) => n.ackAt).length, 2, 'Sam said Got it to both');
+  assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
+
+  if (RECORD) await new Promise((r) => setTimeout(r, 4000));   // the tail of the video is written before the phones close
+  const vp = RECORD ? await p.video().path() : null, vs = RECORD ? await sp.video().path() : null;
+  await pat.ctx.close(); await sam.ctx.close();
+  if (RECORD) console.log('[TUT-REPUB cut]', JSON.stringify(cut2(L, { pat: vp, sam: vs }, R.cues, R.segs, R.zooms)));
+});

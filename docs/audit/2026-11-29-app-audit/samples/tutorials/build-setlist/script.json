@@ -1,133 +1,33 @@
 {
   "title": "Build a timed setlist",
-  "voice": "af_heart (Voice A)",
-  "band": "Harbor Street Band (fictional)",
+  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band of five)",
+  "voice": "af_bella (Voice two: every recut video, TUT-RECUT rule 5)",
+  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
   "leader": "Pat Rivera (fictional bandleader)",
-  "songs": "Five songs by The Tidewaters (fictional; recordings and lengths are made up)",
-  "rules": "Conversational. Every button is named exactly as it appears; the recorder checks each 'taps' label against the screen. YouTube is answered by the test with made-up recordings.",
+  "musician": "Sam Okafor (fictional bass player)",
+  "note": "Harbor Street Band has five songs, each with a recording, and a gig on Saturday Dec 19 that needs a setlist (both off camera). Pat: Setlists → the gig's Add setlist → name → Create setlist → Add songs → five songs in playing order → Add selected songs → close → Find missing times → the card shows songs and total playing time → ⋮ → Add set break → After Neon Tide → SET 2 divider. Sending it to the band is the next lesson (TUT-RECUT row 12: build-setlist lines 1–19). Songs and recordings are fictional; YouTube is answered by the test.",
+  "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
   "lines": [
-    {
-      "id": "need",
-      "who": "pat",
-      "taps": [
-        "Add setlist"
-      ],
-      "text": "Got a gig coming up? Setlists shows which gigs still need a setlist. Tap Add setlist."
-    },
-    {
-      "id": "create",
-      "who": "pat",
-      "taps": [
-        "Create setlist"
-      ],
-      "text": "The gig is already linked. Name the set, then tap Create setlist."
-    },
-    {
-      "id": "add",
-      "who": "pat",
-      "taps": [
-        "Add songs"
-      ],
-      "text": "Now add songs. Tap Add songs."
-    },
-    {
-      "id": "pick1",
-      "who": "pat",
-      "text": "Tap them in the order you'll play them. First, Harbor Lights."
-    },
-    {
-      "id": "pick2",
-      "who": "pat",
-      "text": "Then Neon Tide."
-    },
-    {
-      "id": "pick3",
-      "who": "pat",
-      "text": "Last Ferry Home."
-    },
-    {
-      "id": "pick4",
-      "who": "pat",
-      "text": "Saltwater Shuffle."
-    },
-    {
-      "id": "pick5",
-      "who": "pat",
-      "text": "And Pier Street Stomp."
-    },
-    {
-      "id": "addsel",
-      "who": "pat",
-      "taps": [
-        "Add selected songs"
-      ],
-      "text": "Now tap Add selected songs."
-    },
-    {
-      "id": "order",
-      "who": "pat",
-      "text": "There's your running order. Tap the X at the top right to finish."
-    },
-    {
-      "id": "card",
-      "who": "pat",
-      "text": "Tap the setlist card to open it."
-    },
-    {
-      "id": "times",
-      "who": "pat",
-      "taps": [
-        "Find missing times"
-      ],
-      "text": "Songs without a length say no time. Tap Find missing times."
-    },
-    {
-      "id": "found",
-      "who": "pat",
-      "text": "The app reads each length from the song's recording."
-    },
-    {
-      "id": "total",
-      "who": "pat",
-      "text": "Tap the X at the top right to go back to the card."
-    },
-    {
-      "id": "total2",
-      "who": "pat",
-      "text": "The card shows how many songs there are and the total playing time."
-    },
-    {
-      "id": "brk",
-      "who": "pat",
-      "text": "Playing two sets? Tap the three dots."
-    },
-    {
-      "id": "brk2",
-      "who": "pat",
-      "taps": [
-        "Add set break"
-      ],
-      "text": "Tap Add set break."
-    },
-    {
-      "id": "brk3",
-      "who": "pat",
-      "text": "Choose the song the break comes after. Here, after Neon Tide."
-    },
-    {
-      "id": "done",
-      "who": "pat",
-      "text": "The break shows as a divider, and the songs after it are your second set."
-    },
-    {
-      "id": "later",
-      "who": "pat",
-      "text": "To change the order later, tap the three dots again."
-    },
-    {
-      "id": "later2",
-      "who": "pat",
-      "text": "Reorder songs is here. Publish for the gig sends the final version to the band."
-    }
+    {"id": "hook", "who": "pat", "text": "Got a gig coming up? Setlists shows which gigs still need a setlist."},
+    {"id": "need", "who": "pat", "taps": ["Add setlist"], "text": "Tap Add setlist."},
+    {"id": "create", "who": "pat", "taps": ["Create setlist"], "text": "The gig is already linked. Name the set, then tap Create setlist."},
+    {"id": "add", "who": "pat", "taps": ["Add songs"], "text": "Now tap Add songs."},
+    {"id": "pick1", "who": "pat", "text": "Tap them in the order you'll play them. First, Harbor Lights."},
+    {"id": "pick2", "who": "pat", "text": "Then Neon Tide."},
+    {"id": "pick3", "who": "pat", "text": "Last Ferry Home."},
+    {"id": "pick4", "who": "pat", "text": "Saltwater Shuffle."},
+    {"id": "pick5", "who": "pat", "text": "And Pier Street Stomp."},
+    {"id": "addsel", "who": "pat", "taps": ["Add selected songs"], "text": "Now tap Add selected songs."},
+    {"id": "order", "who": "pat", "text": "There's your running order. Tap the X at the top right to finish."},
+    {"id": "card", "who": "pat", "text": "Tap the setlist card to open it."},
+    {"id": "times", "who": "pat", "taps": ["Find missing times"], "text": "Songs without a length say no time. Tap Find missing times."},
+    {"id": "found", "who": "pat", "text": "The app reads each length from the song's recording."},
+    {"id": "total", "who": "pat", "text": "Tap the X at the top right to go back to the card."},
+    {"id": "total2", "who": "pat", "text": "The card shows how many songs there are and the total playing time."},
+    {"id": "brk", "who": "pat", "text": "Playing two sets? Tap the three dots."},
+    {"id": "brk2", "who": "pat", "taps": ["Add set break"], "text": "Tap Add set break."},
+    {"id": "brk3", "who": "pat", "text": "Choose the song the break comes after. Here, after Neon Tide."},
+    {"id": "done", "who": "pat", "text": "The break shows as a divider. The songs after it are your second set."},
+    {"id": "next", "who": "pat", "text": "Next: Send the setlist to the band."}
   ]
 }

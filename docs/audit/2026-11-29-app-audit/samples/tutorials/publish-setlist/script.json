@@ -1,0 +1,23 @@
+{
+  "title": "Send the setlist to the band",
+  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band of five)",
+  "voice": "af_bella (Voice two: every recut video, TUT-RECUT rule 5)",
+  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
+  "leader": "Pat Rivera (fictional bandleader)",
+  "musician": "Sam Okafor (fictional bass player)",
+  "note": "Harbor Street Band's setlist Pier Street Set is built for the gig Pier Street Social (off camera: the lesson Build a timed setlist). Pat: Home → Setlists → the setlist → ⋮ → Publish for the gig → what's in it and who's told → Publish. Sam: Home → the setlist notice → Open the gig → Got it. Pat: the gig shows who has it. Made from share-setlist lines 1–9 (TUT-RECUT row 13). The button reads 'Publish rev 1'; the line says 'the Publish button' (template 2 doesn't say rev).",
+  "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
+  "lines": [
+    {"id": "hook", "who": "pat", "text": "A setlist is your working draft until you send it to the band."},
+    {"id": "sets", "who": "pat", "text": "Tap Setlists."},
+    {"id": "open", "who": "pat", "text": "Tap the setlist to open it."},
+    {"id": "dots", "who": "pat", "text": "Tap the three dots."},
+    {"id": "publish", "who": "pat", "taps": ["Publish for the gig"], "text": "Tap Publish for the gig."},
+    {"id": "summary", "who": "pat", "text": "It shows the songs, and who needs to know. Everyone's ticked."},
+    {"id": "send", "who": "pat", "text": "Tap the Publish button."},
+    {"id": "sam", "who": "sam", "text": "On Sam's phone, Home says the setlist is ready. Tap the notice."},
+    {"id": "opengig", "who": "sam", "text": "Tap Open the gig in Harbor Street Band."},
+    {"id": "gotit", "who": "sam", "text": "There's the setlist. Tap Got it, so Pat knows Sam has it."},
+    {"id": "next", "who": "sam", "text": "Next: Change the order and send it again."}
+  ]
+}

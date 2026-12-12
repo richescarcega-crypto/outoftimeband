@@ -1,0 +1,182 @@
+// Browser story TUT-ADD (TUT-RECUT lesson 9, Dec 12): "Add a song with its recording and lyrics", in template 2,
+// paced by tutorial-paced.mjs. Made from the first half of the old find-recording lesson (that test stays for now).
+// Harbor Street Band has its five people, its logo and band photo (set off camera), and no songs.
+// Pat: Songs ⋮ → Add new song → Find "saltwater shuffle tidewaters" → three versions with their running times → the
+// official video → title, artist, length for setlists and lyrics page fill in with their sources, the video's own
+// running time kept apart → the band's tempo → Save. Sam: the song is in his Songs. Ends: "Next: Import your song list."
+//
+// It also proves what it shows: the song is stored with the studio length (not the video's), the band's tempo, the
+// lyrics page and the recording, which is also the practice reference (LOOK-4).
+//
+// Demo data only: The Tidewaters and their songs are made up, and so is every video, length and lyrics address.
+//
+// Shortcuts a musician can't take (named, per CLAUDE.md):
+//   - YouTube and MusicBrainz are answered by the test (context.route) with made-up recordings; nothing leaves the
+//     machine; the YouTube search key is injected (addInitScript) as a build configures it;
+//   - the invitation links are handed between phones by the test, off camera; Ed, Jo and Dana join on phones that are
+//     closed straight after; the logo and band photo are set off camera with setInputFiles (tutorial-paced.mjs);
+//   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
+//   - the band-start approval is off for Pat (composeBrowserRules default);
+//   - footage only: the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), badges in the cut.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { startTestAppServer } from './test-app-server.mjs';
+import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
+import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
+import { journeys } from './journeys.mjs';
+import { RECORD, lesson, recorder, cut2, fakeYouTube, flat, harborStreet, clockScript, CLOCK } from './tutorial-kit.mjs';
+import { bandArt, artShows, paced } from './tutorial-paced.mjs';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+let testEnv, server, browser;
+const J = journeys(() => server);
+const L = lesson('add-song', { v2: true });
+const ART = 'The Tidewaters';
+const LYRICS = 'https://lyrics.example.test/the-tidewaters/saltwater-shuffle';
+
+before(async () => {
+  if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
+  testEnv = await initTestEnv();
+  server = await startTestAppServer({ projectId: PROJECT_ID, firestorePort: FIRESTORE.port, authPort: AUTH.port });
+  browser = await chromium.launch();
+  configureHarness({ browser, origin: server.origin });
+});
+after(async () => {
+  if (browser) await browser.close();
+  if (server) await server.close();
+  if (testEnv) await testEnv.cleanup();
+});
+
+// ── The made-up recordings ──
+const YT = [{ match: 'saltwater', list: [
+  { id: 'SaltShuf001', yt: 'The Tidewaters - Saltwater Shuffle (Official Video)', channel: 'Tidewaters Official', len: 'PT3M41S', hue: 195, label: 'Saltwater Shuffle' },
+  { id: 'SaltShuf002', yt: 'Saltwater Shuffle', channel: 'The Tidewaters - Topic', len: 'PT3M29S', hue: 160, label: 'Saltwater Shuffle' },
+  { id: 'SaltShuf003', yt: 'The Tidewaters - Saltwater Shuffle (Live at the Pier)', channel: 'Pier Street Sessions', len: 'PT4M18S', hue: 25, label: 'Live at the Pier' }] }];
+async function musicBrainz(ctx) {
+  await ctx.route('https://musicbrainz.org/ws/2/**', (route) => {
+    const u = new URL(route.request().url());
+    const m = u.pathname.match(/\/ws\/2\/(recording|work)(?:\/([^/]+))?$/);
+    if (m && m[1] === 'recording' && !m[2]) {
+      const hit = (u.searchParams.get('query') || '').toLowerCase().includes('"saltwater shuffle"');
+      return route.fulfill({ json: { recordings: hit ? [{ id: 'demo-rec-salt', score: 100, title: 'Saltwater Shuffle', length: 209000, 'artist-credit': [{ name: ART, artist: { name: ART } }], releases: [{ title: 'Low Tide Radio', status: 'Official', date: '2019-05-03', 'release-group': { 'primary-type': 'Album', 'secondary-types': [] } }] }] : [] } });
+    }
+    if (m && m[1] === 'recording') return route.fulfill({ json: { id: m[2], relations: [{ type: 'performance', work: { id: 'demo-work-salt', title: 'Saltwater Shuffle' } }] } });
+    route.fulfill({ json: { relations: m && m[2] === 'demo-work-salt' ? [{ type: 'lyrics', url: { resource: LYRICS } }] : [] } });
+  });
+}
+const sheetBtn = (page, label) => page.locator('.songs-sheet-btn').filter({ has: page.locator('.songs-sheet-btn-label', { hasText: new RegExp('^' + label + '$') }) }).first();
+
+test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions, picks one, the blanks fill with their sources, saves the band\'s tempo; Sam has it', { timeout: 480000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const R = recorder(L), P = paced(R);
+  const init = clockScript(CLOCK);
+  const pat = await J.phone('TUTADD-pat', [], L.INIT, L.VCTX);
+  pat.t0 = Date.now();
+  await fakeYouTube(pat.ctx, YT); await musicBrainz(pat.ctx);   // SHORTCUT: the lookups answered by the test
+  const p = pat.page;
+  p.on('dialog', (x) => x.dismiss().catch(() => {}));
+  const sam = await J.phone('TUTADD-sam', [], L.INIT, L.VCTX);
+  sam.t0 = Date.now();
+  await fakeYouTube(sam.ctx, YT);
+  const sp = sam.page;
+  await harborStreet(J, pat, sam, { init });
+  await bandArt(J, p);
+  const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
+  await J.openTab(sp, 'home', '#home-menu-btn');
+  await artShows(sp);
+  await J.openTab(sp, 'songs', '#song-search');
+  await J.openTab(p, 'songs', '#songs-menu-btn');
+  if (RECORD) await p.waitForTimeout(6500);   // the "saved" toasts have gone
+
+  let g = R.seg.start(pat, 'pat');
+  await P.hold(pat, 1200);
+  R.say(pat, 'hook');
+  await P.show(pat, p.locator('#songs-menu-btn'));
+  await P.settle(pat);
+  R.say(pat, 'dots');
+  await P.quick(pat, p.locator('#songs-menu-btn'));
+  R.say(pat, 'add');
+  const add = sheetBtn(p, 'Add new song');
+  await P.tap(pat, add, 'Add new song', add.locator('.songs-sheet-btn-label'));
+  await p.waitForSelector('#song-info-modal.on #si-find .af-q');
+  R.say(pat, 'find');
+  await R.type(pat, '#si-find .af-q', 'saltwater shuffle tidewaters');
+  await P.tap(pat, '#si-find .af-go', 'Find');
+  await p.waitForFunction(() => document.querySelectorAll('#si-find .af-result').length === 3 && Array.from(document.querySelectorAll('#si-find .af-rlen')).every((s) => /^\d+:\d\d$/.test(s.textContent)), null, { timeout: 10000 });
+  assert.deepEqual((await p.locator('#si-find .af-result').allInnerTexts()).map(flat), [
+    'The Tidewaters - Saltwater Shuffle (Official Video) Tidewaters Official 3:41',
+    'Saltwater Shuffle The Tidewaters - Topic 3:29',
+    'The Tidewaters - Saltwater Shuffle (Live at the Pier) Pier Street Sessions 4:18']);
+  R.say(pat, 'versions');
+  await P.show(pat, p.locator('#si-find .af-results'));
+  await P.settle(pat);
+  R.say(pat, 'listen');
+  await P.show(pat, p.locator('#si-find .af-rlisten').first());
+  await P.settle(pat);
+  R.say(pat, 'pick');
+  await P.quick(pat, p.locator('#si-find .af-result').first());
+  await p.waitForSelector('#si-find .lk-panel[data-state="done"]', { timeout: 20000 });
+  assert.deepEqual(await Promise.all(['#si-title-edit', '#si-artist-edit', '#si-dur', '#si-lyrics'].map((s) => p.inputValue(s))), ['Saltwater Shuffle', ART, '3:29', LYRICS]);
+  assert.match(flat(await p.innerText('#si-find .lk-row[data-f="dur"]')), /^Length ✓ Added 3:29 from MusicBrainz · for setlists ▶ Video runs 3:41 on YouTube/);
+  R.say(pat, 'details');
+  await P.show(pat, p.locator('#si-find .lk-panel'));
+  await P.settle(pat);
+  R.say(pat, 'sources');
+  await P.show(pat, p.locator('#si-find .lk-row[data-f="dur"]'));
+  await P.settle(pat);
+  R.say(pat, 'runtime');
+  assert.match(flat(await p.innerText('#si-find .lk-runtime')), /^▶ Video runs 3:41 on YouTube · not used as the setlist length/);
+  await P.show(pat, p.locator('#si-find .lk-runtime'));
+  await P.settle(pat);
+  R.say(pat, 'length');
+  await P.show(pat, p.locator('#si-dur'));
+  await P.settle(pat);
+  R.say(pat, 'bpm');
+  await p.locator('#si-bpm').scrollIntoViewIfNeeded();
+  await R.spot(pat, p.locator('#si-bpm'));
+  await R.type(pat, '#si-bpm', '118');
+  await R.unspot(pat);
+  await P.settle(pat);
+  R.say(pat, 'save');
+  await P.tap(pat, '#si-save-btn', 'Save');
+  await waitForToast(p, (x) => x.text === 'Saltwater Shuffle added · 3:29');
+  await J.openTab(p, 'songs', '#song-search');
+  const card = p.locator('#library-list .song-lib-card', { hasText: 'Saltwater Shuffle' }).first();
+  await card.waitFor({ state: 'visible', timeout: 10000 });
+  R.say(pat, 'result');
+  await P.show(pat, card);
+  await P.settle(pat);
+  R.seg.end(g, pat);
+
+  // ── Sam's phone. ──
+  const scard = sp.locator('#library-list .song-lib-card', { hasText: 'Saltwater Shuffle' }).first();
+  await scard.waitFor({ state: 'visible', timeout: 20000 });
+  g = R.seg.start(sam, 'sam');
+  await P.hold(sam, 1200);
+  R.say(sam, 'sam');
+  await P.show(sam, scard);
+  await P.settle(sam);
+  await R.closing(sam, 'next');
+  R.seg.end(g, sam);
+  R.allQuotedChecked();
+  console.log('[TUT-ADD taps]', JSON.stringify(P.taps()));
+
+  // What it left behind.
+  let row, det;
+  for (let i = 0; i < 60; i++) {
+    row = Object.values(await listDocs(testEnv, `bands/${B}/library`)).find((x) => x.title === 'Saltwater Shuffle');
+    det = row && (await listDocs(testEnv, `bands/${B}/songdetails`))[String(row.id)];
+    if (det && det.lyrics) break;
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  assert.deepEqual([row.artist, row.dur, row.bpm, det.lyrics, det.ytLen, det.yt], [ART, '3:29', 118, LYRICS, '3:41', 'https://www.youtube.com/watch?v=SaltShuf001']);
+  assert.equal(det.practice, 'https://www.youtube.com/watch?v=SaltShuf001', 'LOOK-4: the version picked is the practice reference');
+  assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient|ERR_ABORTED/i.test(e)), [], 'no page errors');
+
+  if (RECORD) await new Promise((r) => setTimeout(r, 4000));   // the tail of the video is written before the phones close
+  const vp = RECORD ? await p.video().path() : null, vs = RECORD ? await sp.video().path() : null;
+  await pat.ctx.close(); await sam.ctx.close();
+  if (RECORD) console.log('[TUT-ADD cut]', JSON.stringify(cut2(L, { pat: vp, sam: vs }, R.cues, R.segs, R.zooms)));
+});
