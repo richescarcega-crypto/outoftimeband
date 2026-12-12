@@ -178,7 +178,9 @@
   if (typeof document !== 'undefined') {
     var css = document.createElement('style'); css.id = 'oot-guide-css'; css.textContent = CSS; document.head.appendChild(css);
   }
-  var api = { GUIDES: GUIDES, start: start, stop: stop, has: function (id) { return !!GUIDES[id]; }, running: function () { return st ? { id: st.id, step: st.i + 1 } : null; } };
+  /** More walkthroughs live in js/guides/<id>.js and register themselves: OOT_GUIDE.add('<lesson id>', { title, steps }). */
+  function add(id, def) { GUIDES[id] = def; }
+  var api = { GUIDES: GUIDES, add: add, start: start, stop: stop, has: function (id) { return !!GUIDES[id]; }, running: function () { return st ? { id: st.id, step: st.i + 1 } : null; } };
   root.OOT_GUIDE = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

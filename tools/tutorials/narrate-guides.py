@@ -1,6 +1,6 @@
 """Narrate the "Show me" walkthroughs (js/oot-guide.js) with Kokoro (local text-to-speech; nothing leaves the machine).
 
-  python tools/tutorials/narrate-guides.py <kokoro model dir> [voice]
+  python tools/tutorials/narrate-guides.py <kokoro model dir> [voice] [guide id ...]
 
 Writes tutorials/guide/<guide id>/<step number>.mp3 for every step (the voice defaults to af_bella, Rich's pick on Dec 12) and
 tutorials/guide/voice.json with the voice and each step's text, so a changed line is easy to spot. Needs ffmpeg,
@@ -14,12 +14,18 @@ model_dir = sys.argv[1]
 voice = sys.argv[2] if len(sys.argv) > 2 else 'af_bella'   # Rich's pick, Dec 12 ("voice two")
 here = os.path.dirname(os.path.abspath(__file__))
 repo = os.path.normpath(os.path.join(here, '..', '..'))
+only = sys.argv[3:]   # optional: narrate only these guide ids
 guides = json.loads(subprocess.check_output(['node', '-e',
-    "const G=require(process.argv[1]).GUIDES;const o={};for(const k in G)o[k]=G[k].steps.map(s=>s.say||s.text);console.log(JSON.stringify(o))",
+    "globalThis.window=globalThis;const fs=require('fs'),p=require('path');const G=require(process.argv[1]);"
+    "const d=p.join(p.dirname(process.argv[1]),'guides');if(fs.existsSync(d))for(const f of fs.readdirSync(d).sort())if(f.endsWith('.js'))require(p.join(d,f));"
+    "const o={};for(const k in G.GUIDES)o[k]=G.GUIDES[k].steps.map(s=>s.say||s.text);console.log(JSON.stringify(o))",
     os.path.join(repo, 'js', 'oot-guide.js')]))
+if only: guides = {k: v for k, v in guides.items() if k in only}
 k = Kokoro(os.path.join(model_dir, 'kokoro-v1.0.onnx'), os.path.join(model_dir, 'voices-v1.0.bin'))
 out_root = os.path.join(repo, 'tutorials', 'guide')
-manifest = {'voice': voice, 'guides': {}}
+vj = os.path.join(out_root, 'voice.json')
+manifest = json.load(open(vj)) if os.path.exists(vj) and only else {'voice': voice, 'guides': {}}
+manifest['voice'] = voice
 for gid, lines in guides.items():
     out = os.path.join(out_root, gid)
     os.makedirs(out, exist_ok=True)

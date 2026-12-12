@@ -175,6 +175,9 @@
   // ── Styles for what this module adds (the card, rows and topics keep their rules in index.html) ────────────────────
   var CSS = [
     '#oot-help .hlp-irow{display:flex;align-items:stretch;gap:8px;}',
+    '#oot-help .hlp-gico{flex:0 0 44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;background:rgba(245,197,24,.14);border:1.5px solid #f5c518;}',
+    '#oot-help .hlp-gtag{color:#f5c518;font-weight:650;}',
+    'body.light #oot-help .hlp-gtag{color:#7a5600;}',
     '#oot-help .hlp-irow > .hlp-item{flex:1 1 auto;min-width:0;}',
     '#oot-help .hlp-show{flex:0 0 auto;align-self:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:64px;min-height:48px;padding:6px 8px;border-radius:12px;border:1.5px solid #f5c518;background:rgba(245,197,24,.12);color:#f5c518;font:600 12px/1.1 "Exo 2",sans-serif;cursor:pointer;}',
     '#oot-help .hlp-show span{font-size:17px;line-height:1;}',
@@ -277,6 +280,11 @@
         (l.file ? '<span class="hlp-len" aria-label="' + esc(l.len.replace(':', ' minutes ') + ' seconds') + '">' + esc(l.len) + '</span>' : '<span class="hlp-soon">Planned — not recorded yet (preview only)</span>') + '</small>';
     };
     var row = function (l) {
+      // No video yet, but a walkthrough: the row runs it (Show me) instead of saying "Planned".
+      if (!l.file && guided(l)) return '<button type="button" class="hlp-item hlp-guideonly" data-g="' + esc(l.id) + '">' +
+        '<span class="hlp-gico" aria-hidden="true">☝</span><span class="hlp-tx"><b>' + esc(l.title) + '</b>' +
+        '<small class="hlp-meta"><span class="hlp-aud hlp-aud-' + l.aud + '">' + AUD[l.aud] + '</span>' + (J && tabOf(l.id) ? '<span class="hlp-tab">' + esc(tabOf(l.id)) + '</span>' : '') + '<span class="hlp-gtag">Show me, step by step</span></small></span>' +
+        '<span class="hlp-play hlp-gplay" aria-hidden="true">›</span></button>';
       var ready = !!l.file;
       return '<button type="button" class="hlp-item"' + (ready ? ' data-l="' + esc(l.id) + '"' : ' disabled aria-disabled="true"') + '>' +
         (ready ? '<img class="hlp-thumb" alt="" loading="lazy" src="' + esc(posterOf(l) + (l.rev ? '?v=' + encodeURIComponent(l.rev) : '')) + '">' : '') +
@@ -286,7 +294,7 @@
     // "Show me" (Dec 12): a walkthrough on the member's own screen, beside the video, for lessons that have one.
     var guided = function (l) { var g = G_(); return !!(g && g.has(l.id)); };
     var itemRow = function (l) {
-      if (!guided(l)) return row(l);
+      if (!guided(l) || !l.file) return row(l);
       return '<div class="hlp-irow">' + row(l) + '<button type="button" class="hlp-show" data-g="' + esc(l.id) + '" aria-label="Show me how: ' + esc(l.title) + '"><span aria-hidden="true">☝</span>Show me</button></div>';
     };
     var group = function (g) {
@@ -337,7 +345,7 @@
     var close = function () { if (!pl.hidden) { tutorials(); return; } st.top = 0; save(); box.remove(); };
     x.setAttribute('aria-label', 'Close Help & tutorials');
     x.onclick = close;
-    box.querySelectorAll('.hlp-show[data-g]').forEach(function (b) {
+    box.querySelectorAll('.hlp-show[data-g], .hlp-guideonly[data-g]').forEach(function (b) {
       b.onclick = function () { var id = b.getAttribute('data-g'); st.top = 0; save(); box.remove(); G_().start(id); };
     });
     q('.hlp-back').onclick = tutorials;
