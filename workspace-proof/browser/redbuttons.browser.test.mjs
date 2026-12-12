@@ -276,7 +276,7 @@ test('RB1: no go-ahead button (Send, Share, Post, Save, Confirm, Add …) is red
   // A destructive confirm keeps its red (the danger colour still means danger).
   await page.reload(); await J.homeShows(page, BAND);   // the last step left Mark paid open
   await J.openTab(page, 'pay', '#sc-pay button.ab'); await payLog();
-  await page.click('#oot-pay-split .ps-remove'); await confirmShown();
+  await page.click('#oot-pay-split .ps-remove'); await confirmShown(); await page.waitForTimeout(400);   // the confirm fades in
   const del = (await redButtons(page)).filter((r) => r.id === 'app-confirm-ok');
   assert.equal(del.length, 1, 'Remove this payout? keeps its red Remove');
   assert.ok(DANGER.test(del[0].label), 'the red OK says Remove: ' + del[0].label);
