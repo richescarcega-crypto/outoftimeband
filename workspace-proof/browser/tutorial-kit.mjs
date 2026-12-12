@@ -379,6 +379,28 @@ export async function harborStreet(J, pat, sam, opts = {}) {
     await J.join(s, link, CAST[k].name, CAST[k].email, BAND);
     if (k !== 'sam') await s.ctx.close();
   }
+  await setInstruments(J, pat.page);
+}
+
+/** What each of the cast plays: shown under their name on Mates (MATES-INSTRUMENT). */
+export const INSTRUMENTS = { 'Pat Rivera': 'Guitar & vocals', 'Sam Okafor': 'Bass', 'Ed Brooks': 'Drums', 'Jo Marsh': 'Keys', 'Dana Reyes': 'Saxophone', 'Rosa Diaz': 'Bass' };
+/** Off camera, the way a bandleader does it: Mates → a bandmate's ⋮ → Edit name & instrument → Save, for each
+ *  member listed (by default everyone on Mates who is in INSTRUMENTS), then back to Home. */
+export async function setInstruments(J, page, names = null) {
+  await J.openTab(page, 'band', '#band-roster-menu-btn');
+  for (const [name, inst] of Object.entries(INSTRUMENTS)) {
+    if (names && !names.includes(name)) continue;
+    const row = page.locator('#ml [data-mid]', { hasText: name }).first();
+    if (!names && !(await row.count())) continue;
+    await row.waitFor({ state: 'visible', timeout: 15000 });
+    await row.locator('.oot-pop-kebab').click();
+    await page.click('.cal-ev-menu .mbr-edit');
+    await page.fill('#oot-mbr-edit .me-inst', inst);
+    await page.click('#oot-mbr-edit .me-save');
+    await waitForToast(page, (t) => t.text.includes('· ' + inst));
+    await page.waitForSelector('#oot-mbr-edit', { state: 'detached' }).catch(() => {});
+  }
+  await J.openTab(page, 'home', '#home-menu-btn');
 }
 
 /** Is the file's moov atom ahead of its mdat (+faststart)? */

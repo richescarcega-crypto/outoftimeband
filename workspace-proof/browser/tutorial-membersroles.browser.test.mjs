@@ -24,7 +24,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast, isSuccess } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, bandArt, FOOTAGE, cut, flat } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, bandArt, FOOTAGE, cut, flat, setInstruments } from './tutorial-kit.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -80,6 +80,8 @@ test('TUT-M Members, invitations and roles: Pat invites Ed with an ordinary link
   await sam.ctx.close();
   await J.openTab(p, 'band', '#band-roster-menu-btn');
   await p.waitForFunction(() => /Sam Okafor/.test(document.getElementById('ml').innerText), null, { timeout: 15000 });
+  await setInstruments(J, p, ['Pat Rivera', 'Sam Okafor']);   // off camera: Mates ⋮ → Edit name & instrument
+  await J.openTab(p, 'band', '#band-roster-menu-btn');
   await p.click('#band-roster-menu-btn');
   await p.locator('#band-roster-action-sheet .rm-invite').click();
   await p.fill('#oot-invite .inv-for', 'Dana (drums)');

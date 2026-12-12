@@ -8,6 +8,7 @@ import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
+import { setInstruments } from './tutorial-kit.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const ART = path.join(REPO_ROOT, 'docs/audit/2026-11-29-app-audit/samples/tutorials/overview/art');
@@ -18,7 +19,7 @@ const SHOW = 'Friday Night Show';
 const SET = 'Friday at Marigold Hall';
 const OUT = process.env.OOT_OVERVIEW_CAPTURES;
 
-test('TUT-TOUR The overview can show all seven tabs with a real gig, rehearsal, setlist, bandmates and pay', { timeout: 120000 }, async () => {
+test('TUT-TOUR The overview can show all seven tabs with a real gig, rehearsal, setlist, bandmates and pay', { timeout: 180000 }, async () => {
   assert.ok(PROJECT_ID.startsWith('demo-'));
   const env = await initTestEnv();
   const server = await startTestAppServer({ projectId: PROJECT_ID, firestorePort: FIRESTORE.port, authPort: AUTH.port });
@@ -32,6 +33,7 @@ test('TUT-TOUR The overview can show all seven tabs with a real gig, rehearsal, 
     await J.startBand(pat, 'Pat Rivera', 'pat@example.test', BAND);
     const sam = await J.phone('TUT-TOUR-sam', [], null, CTX);
     await J.join(sam, await J.inviteLink(p), 'Sam Okafor', 'sam@example.test', BAND);
+    await setInstruments(J, p, ['Pat Rivera', 'Sam Okafor']);   // MATES-INSTRUMENT: what each plays, through Mates ⋮
     const today = new Date();
     const day = (n) => { const d = new Date(today); d.setDate(d.getDate() + n); return {
       months: (d.getFullYear() - today.getFullYear()) * 12 + d.getMonth() - today.getMonth(), day: d.getDate()
