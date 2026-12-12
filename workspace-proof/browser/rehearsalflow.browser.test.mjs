@@ -336,7 +336,14 @@ test('RF1 rehearsal coordination: propose two dates → yes / can\'t any / no an
   // Details ⋮ → Edit rehearsal: its Save changes reads clearly (the old yellow Edit pill is gone).
   await editFromDetails(page);
   await page.waitForSelector('#gig-detail-modal.on .oot-save-changes');
+  // SAVE-WHEN-CHANGED: dimmed and disabled until something changes; a change makes it the gold Save, which must read clearly.
+  assert.ok(await page.locator('#gig-detail-modal .oot-save-changes').isDisabled(), 'Save changes is dimmed before a change (dark)');
+  const locdark = await page.inputValue('#rh-loc');
+  await page.fill('#rh-loc', locdark + ' (side door)');
+  await page.waitForFunction(() => !document.querySelector('#gig-detail-modal .oot-save-changes').disabled);
   const cDark = await contrast(page, '#gig-detail-modal .oot-save-changes');
+  await page.fill('#rh-loc', locdark);   // back as it was: Back leaves without asking
+  await page.waitForFunction(() => document.querySelector('#gig-detail-modal .oot-save-changes').disabled);
   assert.ok(cDark.ratio >= 4.5, 'Save changes, dark theme: ' + JSON.stringify(cDark));
   await phoneBack(page);   // editor → Details
   assert.equal(await page.innerText('#gd-title'), 'Rehearsal details');
@@ -351,7 +358,14 @@ test('RF1 rehearsal coordination: propose two dates → yes / can\'t any / no an
   await shot(page, 'rf1-q-rehearsal-details-light');
   await editFromDetails(page);
   await page.waitForSelector('#gig-detail-modal.on .oot-save-changes');
+  // SAVE-WHEN-CHANGED: dimmed and disabled until something changes; a change makes it the gold Save, which must read clearly.
+  assert.ok(await page.locator('#gig-detail-modal .oot-save-changes').isDisabled(), 'Save changes is dimmed before a change (light)');
+  const loclight = await page.inputValue('#rh-loc');
+  await page.fill('#rh-loc', loclight + ' (side door)');
+  await page.waitForFunction(() => !document.querySelector('#gig-detail-modal .oot-save-changes').disabled);
   const cLight = await contrast(page, '#gig-detail-modal .oot-save-changes');
+  await page.fill('#rh-loc', loclight);   // back as it was: Back leaves without asking
+  await page.waitForFunction(() => document.querySelector('#gig-detail-modal .oot-save-changes').disabled);
   assert.ok(cLight.ratio >= 4.5, 'Save changes, light theme: ' + JSON.stringify(cLight));
   await phoneBack(page); await phoneBack(page);
 

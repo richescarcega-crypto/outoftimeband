@@ -26,7 +26,8 @@
       'Brighter tab icons: Songs is a gold record, and Mates shows a band on stage, brightened in dark mode so it stands out.',
       'In dark mode, menus and forms are a brighter royal blue, so white text stands out. Pay\'s Who\'s owed and Your cut cards are easier to read.',
       'Buttons and titles use everyday capitals: Add new song, Sign out, Share setlist.',
-      'Tap a profile photo on Mates or in Chat and it opens full screen. On your own photo, Reframe my photo lets you move and zoom the picture you already have.'
+      'Tap a profile photo on Mates or in Chat and it opens full screen. On your own photo, Reframe my photo lets you move and zoom the picture you already have.',
+      'Save stays dimmed until you change something; close with unsaved changes and the app asks before throwing them away.'
     ] },
     { date: '2026-12-11', notes: [
       'Every ⋮ menu is now the same sheet from the bottom of the screen: Home, Chat, a conversation and Calendar match Songs, Setlists, Mates and Pay.',

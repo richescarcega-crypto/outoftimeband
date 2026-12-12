@@ -27530,6 +27530,7 @@ function ootSwitchBand(bandId){
   try { var ngcTitle = document.getElementById('ngc-title'); if(ngcTitle) ngcTitle.innerHTML = ''; } catch(e){}
   try { closeDayDrawer(); } catch(e){}
   try { if(typeof _setHeaderNextGigStandaloneMode === 'function') _setHeaderNextGigStandaloneMode(false); } catch(e){}
+  document.querySelectorAll('.ov').forEach(function(o){ if(o._ootSave) o._ootSave.stop(); });   // switching bands: no Discard changes? prompt
   ['gig-detail-modal','evm','proposal-modal','agenda-modal','flyer-modal','song-info-modal','song-resources-modal','contact-modal','member-activity-modal'].forEach(function(id){ try { if(document.getElementById(id)) clM(id); } catch(e){} });
   if(_ootGigStoreInstance){ try { _ootGigStoreInstance.dispose(); } catch(e){} }
   _ootGigStoreInstance = null;
@@ -29246,6 +29247,7 @@ function _ootRehSheet(title, build, proposalId){
 var _ootRehStatusReturn = null;   // proposal id whose status a sheet was opened from
 function _ootRehCloseSheet(){
   var ov = document.getElementById('reh-sheet');
+  if(ov && ov._ootSave && ov._ootSave.ask(_ootRehCloseSheet)) return;   // an edited proposal asks first: Discard changes?
   var back = ov && ov.getAttribute('data-status-sheet') !== '1' ? _ootRehStatusReturn : null;
   _ootRehStatusReturn = null;
   if(ov) ov.remove();
@@ -29444,6 +29446,9 @@ function _ootRehOpenForm(id, opts){
     });
   }
   render();
+  // Editing a proposal: Save changes dims until something changes (the draft, its dates and your answers).
+  if(p && window._ootSaveWatch) _ootSaveWatch(document.getElementById('reh-sheet'), { save: '.reh-save-proposal', what: 'proposal',
+    snap: function(){ return JSON.stringify(_ootRehFormDraft); }, alive: function(){ return !!_ootRehFormDraft && String(_ootRehFormDraft.id) === String(p.id); } });
 }
 function _ootRehSubmitForm(btn){
   var R = window.OOT_REHEARSAL;
@@ -29462,7 +29467,7 @@ function _ootRehSubmitForm(btn){
   var p = (proposals || []).find(function(x){ return String(x.id) === String(f.id); });
   var preview;
   try { preview = R.editPatch(p, fields, ME, Date.now()); } catch(err){ _ootRehFail('Not saved', err); return; }
-  if(!preview.changed){ _ootRehCloseSheet(); toast('No changes to save', {tone:'info'}); return; }
+  if(!preview.changed){ _ootSaveForget('reh-sheet'); _ootRehCloseSheet(); toast('No changes to save', {tone:'info'}); return; }
   var msg = preview.changes.join('\n') + (preview.needsNewResponse.length ? '\n\nThese bandmates will need to respond again: ' + _ootRehNames(preview.needsNewResponse) + '. Answers for unchanged dates are kept.' : '\n\nEveryone\'s answers are kept.');
   var id = f.id;
   appConfirm({ title: 'Save changes?', message: msg, okLabel: 'Save changes', destructive: false }).then(function(ok){
@@ -29473,6 +29478,7 @@ function _ootRehSubmitForm(btn){
     st.edit(id, fields).then(function(res){
       var after = mineFor.length ? _ootRehAnswerAfterEdit(st, id, mineFor) : Promise.resolve(false);
       return after.then(function(answered){
+        _ootSaveForget('reh-sheet');
         _ootRehCloseSheet();
         var owe = (res && res.needsNewResponse || []).filter(function(mid){ return !(answered && String(mid) === String(ME)); });
         toast(owe.length ? 'Proposal updated — ' + owe.length + ' need to respond again' : 'Proposal updated', {tone:'success'});
@@ -29803,6 +29809,10 @@ function _ootOpenAvailabilitySheet(ev){
   document.getElementById('gd-title').textContent = isNew ? 'Mark Unavailable' : 'Edit Unavailability';
   _ootAvRender();
   opM('gig-detail-modal');
+  // Editing an entry: Save changes dims until the entry changes; closing with changes asks first.
+  var st0 = _ootAvEditor;
+  if(!isNew && window._ootSaveWatch) _ootSaveWatch(document.getElementById('gig-detail-modal'), { save: '.av-save', what: 'entry',
+    snap: function(){ return JSON.stringify(st0.draft); }, alive: function(){ return _ootAvEditor === st0; } });
 }
 /** Draws (or redraws after a role change) the editor from the current draft. */
 function _ootAvRender(){
@@ -30638,6 +30648,7 @@ function _ootOpenBandLinks(){
       close(); toast('Band links saved', {tone:'success'});
     }, function(){ err.textContent = 'Couldn\u2019t save. Check your connection and try again.'; });
   };
+  if(window._ootSaveWatch) _ootSaveWatch(ov, { save: '.links-save', close: '.links-close' });   // Save links dims until a link changes
 }
 function _ootRenderBandLinks(slot){
   var l = _ootBandLinks();
@@ -31422,6 +31433,7 @@ function _ootOpenMemberContact(m){
     ov.remove();
     _ootAfterWrite(p, function(){ toast('Phone & email saved', {tone:'success'}); });
   };
+  if(window._ootSaveWatch) _ootSaveWatch(ov, { save: '.mc-save', close: '.mc-close' });   // Save dims until something changes
 }
 /** The band-specific name and instrument (the roster profile): leaders for anyone, each musician for themselves. */
 function _ootOpenMemberEdit(m){
@@ -31442,6 +31454,7 @@ function _ootOpenMemberEdit(m){
     ov.remove();
     _ootAfterWrite(p, function(){ toast('Saved — ' + name + (inst ? ' · ' + inst : ''), {tone:'success'}); });
   };
+  if(window._ootSaveWatch) _ootSaveWatch(ov, { save: '.me-save', close: '.me-close' });   // Save dims until something changes
 }
 /** Remove someone from this band: named confirmation; their account, personal calendar and other bands stay. */
 function _ootRemoveMember(m){
@@ -32570,6 +32583,7 @@ function _ootOpenNotifPrefs(){
       ['schedule', 'setlist', 'direct', 'chatter'].forEach(function(c){ lines.push(({ schedule: 'Schedule change', setlist: 'Setlist update', direct: 'Direct message', chatter: 'Band chat' })[c] + ': ' + (_ootNotifAllowsWith(p, c) ? 'would pop up' : 'kept quietly' + (c === 'schedule' || c === 'setlist' ? ' in Needs my attention' : ' in Chat'))); });
       q('.np-test-out').innerHTML = lines.map(function(l){ return '<div>' + _ootE(l) + '</div>'; }).join('');
     };
+    if(window._ootSaveWatch) _ootSaveWatch(ov, { save: '.np-save', close: '.np-close' });   // Save dims until a setting changes
   });
 }
 function _ootNotifAllowsWith(p, cat){ var keep = _ootPrefs; _ootPrefs = { bandId: _ootBandIdNow(), v: p }; var r = _ootNotifAllows(cat); _ootPrefs = keep; return r; }
@@ -33488,6 +33502,13 @@ function _ootFlyerDraw(){
     if((gigDetails[String(F.ev.id)] || {}).canceled && !/canceled/i.test(F.text.message || '')){ F.text.message = 'CANCELED' + (F.text.message ? ' · ' + F.text.message : ''); keys.push('canceled notice'); }
     F.revising = keys; F.touched = true; _ootFlyerDraw();
   };
+  // A saved flyer: Save changes dims until something changes, or a new design over the original or the gig's new
+  // details are on it (the flyer asks itself before dropping changes).
+  if(F.saved && window._ootSaveWatch){
+    if(ov._ootSave && ov._ootSave.flyer === F) ov._ootSave.update();
+    else _ootSaveWatch(ov, { save: '.fly-save', guard: false, changed: function(){ return !!(F.touched || F.replacingOriginal || F.revising); },
+      alive: function(){ return _ootFly === F && F.view === 'edit'; } }).flyer = F;
+  }
   _ootFlyerPreview();
 }
 function _ootFlyerClose(){
@@ -38485,6 +38506,7 @@ function _ootOpenPersonalSheet(dateStr, existing){
   if(q('.ps-delete')) q('.ps-delete').onclick = function(){
     _ootPersonalCol().doc(existing.id).delete().then(function(){ return _ootSyncBusy(existing.id, null, existing.shareWith || []); }).then(function(){ ov.remove(); toast('Deleted', {tone:'success'}); });
   };
+  if(existing && window._ootSaveWatch) _ootSaveWatch(ov, { save: '.ps-save', close: '.ps-close' });   // editing: Save dims until something changes
 }
 /** Write the busy interval to the chosen bands, and remove it from bands no longer chosen. */
 function _ootSyncBusy(id, doc, before){
@@ -46940,6 +46962,8 @@ function _ootSiLenLookup(id, retry){
     var el = document.getElementById('si-dur');
     _ootSiMeta.ytLen = du;
     // The song lookup's studio length wins over the video's runtime (which can carry an intro or credits).
+    var sw = (document.getElementById('song-info-modal') || {})._ootSave, swClean = !!(sw && editingSongId && !sw.dirty());
+    if(swClean) setTimeout(function(){ sw.rebase(); }, 0);   // filled as the song opened: not an edit
     if(el && (!String(el.value || '').trim() || (!L.mine && L.src !== 'lookup'))){ el.value = du; L.mine = false; L.src = 'video'; _ootSiMeta.sources.dur = 'YouTube'; if(_ootAF) _ootAF.auto.dur = true; }
     _ootSiLenRender(); _ootAddFindSave();
   }, function(why){ if(L.id !== id) return; L.state = why === 'nokey' ? 'nokey' : 'fail'; _ootSiLenRender(); });
@@ -47416,6 +47440,7 @@ function showAddSongForm(restore){
   if(toggle){ toggle.style.background='#1a3a8a'; knob.style.left='2px'; lbl.textContent='No'; lbl.style.color='#4a6a9a'; }
   if(typeof _r864EnsureSongInfoScrollBody === 'function') _r864EnsureSongInfoScrollBody();
   opM('song-info-modal');
+  _ootSongSaveWatch(true);
 }
 function clearSearch(){document.getElementById('song-search').value='';rLib();}
 function playYT(query){_openExternalUrl('https://www.youtube.com/results?search_query='+encodeURIComponent(query));}
@@ -48560,6 +48585,7 @@ function _ootSaveSongInfoNow(){
     _ootSavePersonalNote(editingSongId, newMineNotes);
     personalNotes[String(editingSongId)] = newMineNotes;
   }
+  _ootSaveDone('song-info-modal');   // saved: the new values are the baseline (Save dims)
   clM('song-info-modal');
   rLib();
   // Song details are also the source for every setlist line and total. Refresh the open setlist immediately;
@@ -48810,6 +48836,7 @@ function showSongInfo(id) {
       }).then(function(ok){
         if(ok){
           var pendingDel = dlLib(songId);
+          _ootSaveForget('song-info-modal');   // deleted: nothing to keep
           clM('song-info-modal');
           _ootConfirmSongDeleted(pendingDel);
         }
@@ -48856,6 +48883,16 @@ function showSongInfo(id) {
   // The song's recording is known: show its length; a saved length stays as it is (the band's arrangement).
   try { _ootSiMetaReset(det); } catch(e){}
   try { if(_ootIsBandMode()){ _ootSiLenReset(); var _yid = _ootYtIdOf(document.getElementById('si-yt').value); if(_yid) _ootSiLenLookup(_yid); } } catch(e){}
+  _ootSongSaveWatch(false);
+}
+/** Song details' Save: dimmed until a field differs from the song as opened; closing with changes asks Discard changes?
+ *  (js/oot-close.js _ootSaveWatch). Both notes tabs and the Keyboards switch count. Add song keeps its Save as it was. */
+function _ootSongSaveWatch(add){
+  if(add){ _ootSaveForget('song-info-modal'); return; }
+  if(!window._ootSaveWatch) return;
+  _ootSaveWatch(document.getElementById('song-info-modal'), { save: '#si-save-btn', what: 'song',
+    fields: document.querySelector('#song-info-modal .mo'), skip: '#si-notes, #si-body *, #si-lkone *, #si-dur-note *',
+    read: function(){ var d = { band: _siNotesDraft.band || '', mine: _siNotesDraft.mine || '' }, n = document.getElementById('si-notes'); if(n) d[notesMode] = n.value; return editingSongKeys + '\u0003' + d.band + '\u0003' + d.mine; } });
 }
 // PAY
 function rPay(){
@@ -49079,13 +49116,16 @@ function _ootEditorOpened(ev, kind){
   _ootEditorCtx = { id: ev.id, kind: kind, ev: ev, to: r ? (r.to || 'drawer') : 'details' };
   // What the form said when it opened: closing an unchanged form returns at once; edits ask first.
   // Taken at once, then again once the time fields have formatted their values — unless the person already typed.
+  // Its Save stays dimmed until then (SAVE-WHEN-CHANGED: js/oot-close.js _ootSaveWatch); this editor asks on close itself.
   var ctx = _ootEditorCtx;
+  ctx.watch = window._ootSaveWatch ? _ootSaveWatch(document.getElementById('gig-detail-modal'), { snap: _ootEditorSnapshot, save: '#r366-gig-save, .oot-rh-save', guard: false,
+    alive: function(){ return _ootEditorCtx === ctx && !ctx.saved; } }) : null;
   setTimeout(function(){
     if(_ootEditorCtx !== ctx) return;
-    ctx.snap = _ootEditorSnapshot();
     var body = document.getElementById('gd-body');
+    ctx.snap = _ootEditorSnapshot(); if(ctx.watch) ctx.watch.rebase();
     if(body) body.addEventListener('input', function(){ ctx.touched = true; }, { once: true, capture: true });
-    setTimeout(function(){ if(_ootEditorCtx === ctx && !ctx.touched) ctx.snap = _ootEditorSnapshot(); }, 350);
+    setTimeout(function(){ if(_ootEditorCtx === ctx && !ctx.touched){ ctx.snap = _ootEditorSnapshot(); if(ctx.watch) ctx.watch.rebase(); } }, 350);
   }, 0);
 }
 /** Every field in the open editor (inputs, text areas, the agenda's song list), as one string. */
@@ -49100,7 +49140,7 @@ function _ootEditorDirty(){ var c = _ootEditorCtx; return !!(c && !c.saved && c.
 function _ootEditorClose(){
   if(!_ootEditorDirty()) return false;
   if(document.getElementById('app-confirm') && document.getElementById('app-confirm').style.display === 'flex') return true;
-  appConfirm({ title: 'Discard changes?', message: 'You changed this ' + (_ootEditorCtx.kind === 'gig' ? 'gig' : 'rehearsal') + ' but haven\'t saved it.', okLabel: 'Discard changes', cancelLabel: 'Keep editing', destructive: true }).then(function(ok){
+  _ootDiscardPrompt('You changed this ' + (_ootEditorCtx.kind === 'gig' ? 'gig' : 'rehearsal') + ' but haven\'t saved it.').then(function(ok){
     if(!ok) return;   // Keep editing: the form stays as it is
     if(_ootEditorCtx) _ootEditorCtx.saved = true;   // nothing to protect any more
     clM('gig-detail-modal');
@@ -49119,6 +49159,9 @@ function _ootEditorLeave(){
   return true;
 }
 function clM(id){
+  // An editor with unsaved changes asks first: Discard changes? (js/oot-close.js _ootSaveWatch).
+  var _sw = document.getElementById(id); _sw = _sw && _sw._ootSave;
+  if(_sw && _sw.opts.guard !== false && _sw.ask(function(){ clM(id); })) return;
   if(id === 'song-info-modal' && !editingSongId){ try { _ootAddFindForget(); } catch(e){} }
   if(id === 'gig-detail-modal' && _ootEditorCtx && _ootEditorClose()) return;
   if(id === 'gig-detail-modal' && _ootEditorCtx && _ootEditorLeave()) return;
@@ -49147,6 +49190,7 @@ document.querySelectorAll('.ov').forEach(function(o){o.addEventListener('click',
     if(this.id === 'band-image-modal'){ closeBandImageModal(); }
     else if(this.id === 'evm'){ clM('evm'); }
     else if(this.id === 'gig-detail-modal'){ clM('gig-detail-modal'); }
+    else if(this._ootSave){ clM(this.id); }   // an editor with a Save asks before dropping changes
     else this.classList.remove('on');
   }
 });});
