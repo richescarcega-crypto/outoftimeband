@@ -82,12 +82,19 @@ test('TUT-IMPORT Import your song list: Quick paste four songs with their record
     p.locator('#songs-action-sheet .songs-sheet-btn', { hasText: 'Quick paste' }).first().locator('.songs-sheet-btn-label'));
   await p.waitForSelector('#import-songs-textarea');
   R.say(pat, 'format');
-  const help = p.locator('#import-songs-modal p').first();
-  assert.match(flat(await help.innerText()), /^Paste one song per line: Title - Artist, Title, Artist, or two columns copied from a spreadsheet\./);
-  await P.show(pat, help);
+  const box = p.locator('#import-songs-textarea');
+  assert.match(await box.getAttribute('placeholder'), /^Free Bird - Lynyrd Skynyrd\n/, 'the box shows an example, one song per line');
+  // Footage: the example in the box is zoomed in the cut while the line is said.
+  const bb = await box.boundingBox();
+  const zoom = RECORD ? { who: 'pat', a: R.at(pat), z: 1.6, cx: bb.x + bb.width / 2, cy: bb.y + bb.height / 2 } : null;
+  await P.show(pat, box);
+  if (zoom) { zoom.b = R.at(pat); R.zooms.push(zoom); }
+  await R.type(pat, box, SONGS[0].title + ' - ' + SONGS[0].artist);   // one song typed, so the format is seen
   await P.settle(pat);
-  R.say(pat, 'typed');
-  await R.type(pat, '#import-songs-textarea', SONGS.map((s) => s.title + ' - ' + s.artist).join('\n'));   // SHORTCUT: typed, a person pastes
+  R.say(pat, 'sheet');
+  await P.show(pat, box);
+  // SHORTCUT: the paste is filled in by the test: three songs as two spreadsheet columns (title, tab, artist).
+  await box.fill(SONGS[0].title + ' - ' + SONGS[0].artist + '\n' + SONGS.slice(1).map((x) => x.title + '\t' + x.artist).join('\n'));
   await P.settle(pat);
   R.say(pat, 'preview');
   await P.tap(pat, '#import-songs-preview-btn', 'Preview import');
@@ -102,9 +109,8 @@ test('TUT-IMPORT Import your song list: Quick paste four songs with their record
   R.say(pat, 'add');
   await P.tap(pat, '#import-songs-commit-btn', 'Add 4 songs');
   await waitForToast(p, (t) => t.text === 'Found recordings for 4 songs. Check them in Song details.', 30000);
-  // The before: four songs, no lengths.
-  R.say(pat, 'before');
   assert.match(flat(await p.innerText('#sc-songs')), /4 songs · lengths needed/);
+  R.say(pat, 'one');
   await P.show(pat, p.locator('#library-list'));
   await P.settle(pat);
 

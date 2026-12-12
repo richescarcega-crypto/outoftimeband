@@ -118,11 +118,17 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   R.say(pat, 'listen');
   await P.show(pat, p.locator('#si-find .af-rlisten').first());
   await P.settle(pat);
+  R.say(pat, 'back');   // the play button opens YouTube, outside the app: pointed at, not opened
+  await P.settle(pat);
+  R.say(pat, 'back2');
+  await P.show(pat, p.locator('#si-find .af-results'));
+  await P.settle(pat);
   R.say(pat, 'pick');
   await P.quick(pat, p.locator('#si-find .af-result').first());
   await p.waitForSelector('#si-find .lk-panel[data-state="done"]', { timeout: 20000 });
   assert.deepEqual(await Promise.all(['#si-title-edit', '#si-artist-edit', '#si-dur', '#si-lyrics'].map((s) => p.inputValue(s))), ['Saltwater Shuffle', ART, '3:29', LYRICS]);
   assert.match(flat(await p.innerText('#si-find .lk-row[data-f="dur"]')), /^Length ✓ Added 3:29 from MusicBrainz · for setlists ▶ Video runs 3:41 on YouTube/);
+  assert.equal(flat(await p.innerText('#si-find .lk-panel .fr-h')), 'Found it 🙂');
   R.say(pat, 'details');
   await P.show(pat, p.locator('#si-find .lk-panel'));
   await P.settle(pat);
@@ -136,11 +142,22 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   R.say(pat, 'length');
   await P.show(pat, p.locator('#si-dur'));
   await P.settle(pat);
-  R.say(pat, 'bpm');
-  await p.locator('#si-bpm').scrollIntoViewIfNeeded();
-  await R.spot(pat, p.locator('#si-bpm'));
-  await R.type(pat, '#si-bpm', '118');
-  await R.unspot(pat);
+  R.say(pat, 'miss');
+  await P.show(pat, p.locator('#si-find .af-q'));
+  await P.settle(pat);
+  R.say(pat, 'tempo');
+  const tt = p.locator('#si-tap-tempo');
+  await tt.scrollIntoViewIfNeeded();
+  assert.equal(await p.inputValue('#si-bpm'), '', 'no tempo was found');
+  await R.sameLabel(pat, tt, 'Tap tempo');
+  if (RECORD) { await R.spot(pat, tt); await R.until(1, 0); await p.waitForTimeout(1800); await R.unspot(pat); }
+  // Eight taps on the beat, half a second apart (120 BPM): one line, one control, tapped in time.
+  for (let i = 0; i < 8; i++) { const t0 = Date.now(); await tt.click(); const left = 500 - (Date.now() - t0); if (left > 0) await p.waitForTimeout(left); }
+  const bpm = Number(await p.inputValue('#si-bpm'));
+  assert.ok(bpm >= 112 && bpm <= 128, 'Tap tempo filled in about 120 BPM: ' + bpm);
+  await P.settle(pat);
+  R.say(pat, 'close');
+  await P.show(pat, p.locator('#si-bpm'));
   await P.settle(pat);
   R.say(pat, 'save');
   await P.tap(pat, '#si-save-btn', 'Save');
@@ -174,7 +191,7 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
     if (det && det.lyrics) break;
     await new Promise((r) => setTimeout(r, 250));
   }
-  assert.deepEqual([row.artist, row.dur, row.bpm, det.lyrics, det.ytLen, det.yt], [ART, '3:29', 118, LYRICS, '3:41', 'https://www.youtube.com/watch?v=SaltShuf001']);
+  assert.deepEqual([row.artist, row.dur, row.bpm, det.lyrics, det.ytLen, det.yt], [ART, '3:29', bpm, LYRICS, '3:41', 'https://www.youtube.com/watch?v=SaltShuf001']);
   assert.equal(det.practice, 'https://www.youtube.com/watch?v=SaltShuf001', 'LOOK-4: the version picked is the practice reference');
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient|ERR_ABORTED/i.test(e)), [], 'no page errors');
 

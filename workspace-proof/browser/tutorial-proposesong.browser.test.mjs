@@ -162,6 +162,14 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   assert.equal(await row.locator('.sg-art.sg-listen').getAttribute('aria-label'), 'Listen to Neon Tide on YouTube');
   await P.show(pat, row.locator('.sg-art.sg-listen'));
   await P.settle(pat);
+  R.say(pat, 'back');
+  await P.settle(pat);
+  R.say(pat, 'back2');
+  await P.show(pat, row);
+  await P.settle(pat);
+  R.say(pat, 'votes');
+  await P.show(pat, row.locator('.sg-yes'));
+  await P.settle(pat);
   R.say(pat, 'vote');
   await P.quick(pat, row.locator('.sg-yes'));
   await pp.waitForFunction(() => { const b = document.querySelector('#oot-sugg .sg-row .sg-yes'); return b && b.getAttribute('aria-pressed') === 'true'; }, null, { timeout: 10000 });
