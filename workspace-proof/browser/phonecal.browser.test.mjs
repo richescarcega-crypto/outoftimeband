@@ -170,14 +170,18 @@ test('PC1 Dana (Los Angeles) adds two Saturday gigs and a rehearsal to her phone
   // Dana opens the app.
   const d2 = await dana.ctx.newPage();
   await d2.goto(J.appUrl()); await J.homeShows(d2, 'Fictional Fridays');
-  await d2.waitForSelector('#oot-home-notices');
-  await d2.waitForSelector('#oot-cal-stale', { timeout: 15000 });
-  const home = (await d2.innerText('#sc-home')).replace(/\s+/g, ' ');
-  assert.match(home, /NEEDS MY ATTENTION · 1 Fictional Fridays: 2 changes: date, load-in Harbor Night · /, 'which show moved');
-  assert.match(home, /📅 CHANGED SINCE YOUR CALENDAR FILE · 2 Harbor Night: /);
+  // Both notices at once fold into one NEEDS YOU row (HOME-CROWDED); its sheet lists each.
+  await d2.waitForSelector('#oot-home-needs', { timeout: 15000 });
+  const home = (await d2.innerText('#oot-home-needs')).replace(/\s+/g, ' ');
+  assert.match(home, /NEEDS YOU · 3/, 'one change to the show, two calendar entries out of date');
   await shot(d2, 'pc1-dana-home-after-change');
+  await d2.click('#oot-home-needs');
+  await d2.waitForSelector('#oot-needs-sheet .nd-item');
+  const needs = (await d2.innerText('#oot-needs-sheet')).replace(/\s+/g, ' ');
+  assert.match(needs, /Needs my attention Fictional Fridays: 2 changes: date, load-in/i, 'which show moved');
+  assert.match(needs, /Your calendar file Harbor Night: .* → /i, 'old and new');
   // Which show, old and new, when to arrive: the notice.
-  await d2.click('#oot-home-notices');
+  await d2.locator('#oot-needs-sheet .nd-item', { hasText: 'Needs my attention' }).click();
   await d2.click('#oot-notice-sheet .ns-open');
   await d2.waitForSelector('#gig-detail-modal.on #oot-gc-box .gc-mine', { timeout: 20000 });
   const mine = (await d2.innerText('#oot-gc-box .gc-mine')).replace(/\s+/g, ' ');
