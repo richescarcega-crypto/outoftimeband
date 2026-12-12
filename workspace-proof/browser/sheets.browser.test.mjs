@@ -94,6 +94,9 @@ after(async () => {
 
 const seen = {};   // mode → sheet → { labels, titles, badges, items, empties, header }
 
+// Approved exception (the bandleader, Dec 12, option B): the ⋮ menus' Delete / Remove / Cancel words are bold red
+// (#ff4757) on the royal-blue row, about 2.2:1, carried by a solid red icon tile. Only those words, only that red, never under 2.2.
+const dangerOk = (it) => /^(Delete|Remove|Cancel)\b/.test(String(it.text || '')) && /^#ff4757$/i.test(String(it.fg || '')) && it.ratio >= 2.2;
 test('SH1 every sheet: one field-label colour, one title colour, and every text at WCAG AA, dark and light', { timeout: 900000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const lead = await J.phone('SH-lead', [], null, CTX);
@@ -248,7 +251,7 @@ test('SH1 every sheet: one field-label colour, one title colour, and every text 
     assert.ok(Object.keys(labelColors).length >= 1 && Object.values(labelColors).flat().length > 20, mode + ': field labels were found');
     assert.equal(Object.keys(labelColors).length, 1, mode + ': one field-label colour on every sheet, got ' + JSON.stringify(labelColors, null, 1));
     assert.equal(Object.keys(titleColors).length, 1, mode + ': one title colour on every sheet, got ' + JSON.stringify(titleColors, null, 1));
-    const low = Object.entries(S).flatMap(([k, r]) => r.items.filter((i) => i.ratio < i.need).map((i) => `${k}: "${i.text}" ${i.sel} ${i.fg} on ${i.bg} = ${i.ratio}/${i.need}`));
+    const low = Object.entries(S).flatMap(([k, r]) => r.items.filter((i) => i.ratio < i.need && !dangerOk(i)).map((i) => `${k}: "${i.text}" ${i.sel} ${i.fg} on ${i.bg} = ${i.ratio}/${i.need}`));
     assert.deepEqual(low, [], mode + ': every text in every sheet reads at WCAG AA');
   }
 });

@@ -32,6 +32,9 @@ const OUT = process.env.OOT_DESIGN_AUDIT || fs.mkdtempSync(path.join(os.tmpdir()
 // None are needed today (2026-12-04). Add one only after review, in this form:
 //   { mode: 'light', who: 'pat', screen: 'song-details', sel: /^button\.sd-practice$/, text: /^▶ No practice recording yet$/ },
 const KNOWN = [];
+// Approved exception (the bandleader, Dec 12, option B): the ⋮ menus' Delete / Remove / Cancel words are bold red
+// (#ff4757) on the royal-blue row, about 2.2:1, carried by a solid red icon tile. Only those words, only that red, never under 2.2.
+const dangerOk = (it) => /^(Delete|Remove|Cancel)\b/.test(String(it.text || '')) && /^#ff4757$/i.test(String(it.fg || '')) && it.ratio >= 2.2;
 const known = (s, it) => KNOWN.some((k) => k.mode === s.mode && k.who === s.who && k.screen === s.screen && k.sel.test(it.sel) && k.text.test(it.text));
 // Active controls fixed in the review: each must be measured, in both themes, and read at AA.
 const MUST_PASS = [['band-chat', /^Share \/ Save$/], ['song-details-links', /^✕ Clear saved link$/]];
@@ -129,7 +132,7 @@ test('DA1 design audit: every tab, its menus and selected states, as leader and 
   finish(report);
   assert.deepEqual(report.filter((s) => s.error).map((s) => s.mode + '/' + s.screen + ': ' + s.error), [], 'every screen was reached');
   const low = [];
-  for (const s of report) for (const it of s.items || []) if (it.ratio < it.need && !known(s, it)) low.push(`${s.mode}/${s.who}/${s.screen} "${it.text}" ${it.ratio}:1 (${it.fg} on ${it.bg})`);
+  for (const s of report) for (const it of s.items || []) if (it.ratio < it.need && !known(s, it) && !dangerOk(it)) low.push(`${s.mode}/${s.who}/${s.screen} "${it.text}" ${it.ratio}:1 (${it.fg} on ${it.bg})`);
   assert.deepEqual(low, [], 'labels below WCAG AA');
   for (const [screen, text] of MUST_PASS) for (const mode of ['dark', 'light']) {
     const hits = report.filter((r) => r.mode === mode && r.who === 'pat' && r.screen === screen).flatMap((r) => (r.items || []).filter((it) => text.test(it.text)));
