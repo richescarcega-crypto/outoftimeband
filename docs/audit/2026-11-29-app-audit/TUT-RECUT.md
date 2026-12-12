@@ -88,3 +88,4 @@ The lessons that are walkthroughs only (alerts, quick-start, unavailable, switch
 13. **Suggestion wording** *(Dec 12)*: "suggestion", never "pick"; "After the vote, the bandleader decides", never "Bandleaders decide"; explain voting: everyone can vote, anyone who hasn't sees it on Home until they do. The full log is REQUESTS-LOG.md.
 14. **Whose phone** *(Dec 12)*: at every phone change the kit shows a big "<ROLE> · <Name>'s phone" banner for 2.5 s (WHOSE-PHONE), and the line said there names the role, e.g. "On Sam's phone, a band member, …" or "On Pat's phone, the admin, …".
 15. **No zooming** *(Dec 12)*: the picture is never zoomed in; the whole phone stays in view (the kit ignores zooms).
+16. **Highlight what's named** *(Dec 12)*: when a line names things on screen ("its recording, BPM and length, all filled in"), ring each one in turn, in the order said, at least 1.8 s each (`R.showEach`). Never name something on screen without pointing at it.
