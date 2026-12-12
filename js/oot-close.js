@@ -114,15 +114,14 @@
     R + '.ov > .mo > .moh:first-child{position:sticky !important;top:calc(-1 * var(--oot-card-pad, 0px)) !important;z-index:5 !important;background:var(--sh-bg, #1d3d73) !important;}',
     R + '#oot-help .hlp-head{position:sticky !important;top:0 !important;z-index:3 !important;}',
 
-    // Danger rows in the ⋮ menus (Delete, Remove, Cancel…): a solid bold red row with white words and icon, the same
-    // red as a confirm's Delete. Dec 12, the bandleader: the pale pink (#ffbcc0) "looks anemic"; he chose the solid
-    // red row (option C). White on #c8202f reads at 5.6:1 in dark and light.
-    ':root{--oot-danger:#c8202f;--oot-danger-ink:#ffffff;--oot-danger-bg:rgba(255,255,255,.2);--oot-danger-line:transparent;}',
-    'body.light{--oot-danger:#c8202f;--oot-danger-ink:#ffffff;--oot-danger-bg:rgba(255,255,255,.22);--oot-danger-line:transparent;}',
-    R + '.oot-action-sheet .songs-sheet-btn.oot-danger{background:var(--oot-danger) !important;border-radius:12px !important;border-color:transparent !important;}',
-    R + '.oot-action-sheet .songs-sheet-btn.oot-danger, ' + R + '.oot-action-sheet .songs-sheet-btn.oot-danger *{color:var(--oot-danger-ink) !important;-webkit-text-fill-color:var(--oot-danger-ink) !important;}',
-    R + '.oot-action-sheet .songs-sheet-btn.oot-danger .songs-sheet-btn-icon{background:var(--oot-danger-bg) !important;}',
-    R + '.oot-action-sheet .songs-sheet-btn.oot-danger-delete{margin-top:10px !important;}',
+    // Danger rows in the ⋮ menus (Delete, Remove, Cancel…): bold red words and a solid red icon, Delete with a divider
+    // above it. Dec 12, the bandleader: the pale pink (#ffbcc0) "looks anemic"; of five side-by-side options he chose B
+    // (bold red). Light mode takes a deeper red so it stays bold on white.
+    ':root{--oot-danger:#ff4757;--oot-danger-bg:#e0283a;--oot-danger-line:rgba(255,71,87,.6);}',
+    'body.light{--oot-danger:#c8102e;--oot-danger-bg:#d81f33;--oot-danger-line:#e3a1a8;}',
+    R + '.oot-action-sheet .songs-sheet-btn.oot-danger .songs-sheet-btn-label{color:var(--oot-danger) !important;-webkit-text-fill-color:var(--oot-danger) !important;}',
+    R + '.oot-action-sheet .songs-sheet-btn.oot-danger .songs-sheet-btn-icon{color:#fff !important;-webkit-text-fill-color:#fff !important;background:var(--oot-danger-bg) !important;}',
+    R + '.oot-action-sheet .songs-sheet-btn.oot-danger-delete{border-top:1px solid var(--oot-danger-line) !important;margin-top:8px !important;}',
     R + '.oot-action-sheet .songs-sheet-btn:has(+ .oot-danger-delete){border-bottom:0 !important;}'
   ].join('\n');
 
