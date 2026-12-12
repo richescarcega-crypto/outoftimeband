@@ -412,7 +412,7 @@ test('ST2 Find missing times looks up songs with no recording online: one clear 
     saved = s2.dur || d2.dur || ''; if (!saved) await page.waitForTimeout(200);
   }
   assert.equal(saved, '3:33', 'typed in the setlist, saved on the song in Songs');
-  await setTotal(page, 'Lantern set', '3 songs · 10:59 known');   // 3:21 + 4:05 + 3:33
+  await setTotal(page, 'Lantern set', '3 songs · 10:59(?! known)');   // 3:21 + 4:05 + 3:33: every song timed
   await rich.ctx.close();
 });
 
