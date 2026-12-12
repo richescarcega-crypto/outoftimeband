@@ -43,6 +43,7 @@ Status: **Done** (with proof) · **In progress** · **Open** · **Needs his deci
 | 18 | No zooming in videos: in fill-details, after "Tap a song to check it", the picture zoomed in for two screens. | Every video | Built: the kit ignores every zoom (NO-ZOOM); fill-details to be re-cut |
 | 19 | When the narration says what got filled in (BPM, length, lyrics…), highlight each one so the eye can find it; it goes by too fast. Same everywhere it fits. | Every video | Built: kit `showEach` rings each named item in turn, 1.8 s each (SHOW-EACH, rule 16); helpers told to use it wherever a line names things on screen |
 | 20 | The closing screen (Home or Songs) didn't say whose phone it was. Check it across all videos and all screens. | Every video | Built: the kit refuses to finish a video unless the role-and-name badge shows mid-way and at the end of every section (BADGE-EVERYWHERE). The old cuts he watched predate the badges; every recut carries them |
+| 21 | Number every video when it's sent, so he can refer to it by number. | Every video | Done: the lesson number from TUT-RECUT's table (1–27, 7a), fixed for good; every send says "Video N · Title" |
 
 ### VOTE-RULES (needs his decision)
 How suggestions work today: every member can vote 👍 or 👎; the person who suggests it counts as 👍; a member who hasn't voted sees a Home notice and a red dot on Songs ⋮ until they vote. There is **no** minimum number of votes, **no** reminder a leader can send, and the list doesn't show **who** hasn't voted. A leader can accept or decline at any time.
@@ -57,3 +58,7 @@ Recommendation: (a) show the leader who has and hasn't voted on each suggestion;
 | Pink Chat send button (proposal, needs pictures and a yes) | Open (GD-SEND-PINK) |
 | Light-mode "before" vote picture | Optional |
 | Tutorials redone and in the band app | In progress (three helpers) |
+
+## Video numbers (fixed; same as Help order)
+1 Got an invite? Join your band · 2 Add your profile photo · 3 Create your band · 4 Invite your musicians · 5 Make it your band: logo and photo · 6 Roles · 7 Band contacts · 7a Second band · 8 Suggest a song · 9 Add a song · 10 Import your song list · 11 Fill in missing details · 12 Build a timed setlist · 13 Send the setlist to the band · 14 Change the order and send it again · 15 Stage view and other ways to share · 16 Find a rehearsal date · 17 Put it in your phone's calendar · 18 Book a gig · 19 Change or cancel a gig · 20 Bring in a sub · 21 Gig flyer · 22 It's gig day · 23 Text the band · 24 Post an announcement · 25 Split the gig pay · 26 How to pay me · 27 Settle up.
+Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 10 Import, 11 Fill in missing details; new cuts sent: 1 (invited), 18 (book gig), 12 (build setlist, sent as "video 5"), 19 (change gig, sent as "video 6").
