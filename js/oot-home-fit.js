@@ -101,13 +101,14 @@
     if (!sc || !row) return;
     var rm = room(); if (!rm) return;
     var fr = freed(), full = rm.h + fr, extraMax = EXTRA_MAX + fr;
-    var grow = GROW_BASE, roomy = false;
+    var grow = GROW_BASE, roomy = false, wholeH = 0;
     var slot = document.getElementById('oot-home-photo');
     var img = slot && slot.getAttribute('data-fit') === 'fill' ? slot.querySelector('img.oot-home-photo-img') : null;
     if (img && img.complete && img.naturalWidth && img.naturalHeight) {
       var ib = img.getBoundingClientRect(), rb = row.getBoundingClientRect();
       var frameX = rb.width - ib.width, frameY = rb.height - ib.height;     // the panel's border around the photo
       var whole = (rm.w - frameX) * img.naturalHeight / img.naturalWidth + frameY;
+      wholeH = whole;
       var spare = full - whole;
       if (spare > 0) grow += Math.min(spare, extraMax);
       if (spare > extraMax + 0.5) roomy = true;
@@ -128,6 +129,7 @@
     var vh = window.innerHeight || document.documentElement.clientHeight || 800;
     var overlay = !!(document.getElementById('oot-newhere') || document.getElementById('oot-tonight-other'));
     var minPhoto = Math.max(Math.round(vh * MIN_PHOTO_SHARE), overlay ? MIN_PHOTO_OVERLAY : 0);
+    if (wholeH) minPhoto = Math.min(minPhoto, wholeH);                               // never taller than the whole photo
     var over = Math.max(0, sc.scrollHeight - sc.clientHeight);                       // Home runs past the screen
     var slack = row.getBoundingClientRect().height + grown(sc) - over;              // the photo's height if the logo panel gained nothing
     if (slack - grow < minPhoto) {
