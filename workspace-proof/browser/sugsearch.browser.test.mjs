@@ -304,12 +304,22 @@ test('SUG5 Songs ⋮: Suggest a song opens the form with the search ready (Cance
   assert.equal(await dp.getAttribute('#oot-sugg .sg-card', 'data-view'), 'pending', 'sent: the new suggestion in Pending');
   // Rich: Song suggestions (1), one to review; Pending first, History one tap away.
   await menu(rp);
-  await rp.waitForFunction(() => /Song suggestions \(1\)/.test(document.querySelector('.ss-sugg').innerText), null, { timeout: 15000 });
-  assert.match((await rp.innerText('.ss-sugg')).replace(/\s+/g, ' '), /Song suggestions \(1\) 1 to review · Pending and History/);
+  await rp.waitForSelector('.ss-sugg .oot-count', { timeout: 15000 });
+  if (process.env.OOT_ATTN_OUT) await rp.screenshot({ path: process.env.OOT_ATTN_OUT + '/songs-menu-count.png' });
+  assert.match((await rp.innerText('.ss-sugg')).replace(/\s+/g, ' '), /Song suggestions ?1 1 to review · Pending and History/);
+  // ATTN-RED (Rich, Dec 12): the waiting number is a red count, the same red as Chat's unread badge.
+  assert.equal(await rp.$eval('.ss-sugg .oot-count', (e) => getComputedStyle(e).backgroundColor), 'rgb(217, 38, 56)');
   await rp.click('.ss-sugg');
   await rp.waitForSelector('#oot-sugg .sg-card[data-view="pending"]');
   assert.equal(await rp.getAttribute('#oot-sugg .sg-tabs [data-v="pending"]', 'aria-pressed'), 'true');
   await rowOf(rp, 'Valerie').waitFor();
+  // SUGG-ART (Rich, Dec 12): the album art is the Listen button, with a red play badge; no separate "Listen" pill.
+  const art = rowOf(rp, 'Valerie').locator('.sg-art.sg-listen');
+  assert.equal(await art.getAttribute('aria-label'), 'Listen to Valerie on YouTube');
+  assert.equal(await art.locator('.sg-play').evaluate((e) => getComputedStyle(e).backgroundColor), 'rgb(255, 0, 51)');
+  assert.ok((await art.boundingBox()).width >= 70, 'big enough to tap');
+  assert.doesNotMatch(await rowOf(rp, 'Valerie').innerText(), /Listen/);
+  if (process.env.OOT_ATTN_OUT) await rp.screenshot({ path: process.env.OOT_ATTN_OUT + '/sugg-art.png' });
   await rp.click('#oot-sugg .sg-tabs [data-v="history"]');
   await rp.waitForSelector('#oot-sugg .sg-card[data-view="history"]');
   assert.match(await rp.innerText('#oot-sugg'), /Nothing accepted or declined yet/);

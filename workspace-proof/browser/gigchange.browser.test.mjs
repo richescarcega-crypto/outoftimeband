@@ -117,7 +117,7 @@ test('GC1 Dana, in BRAVO with an ALPHA draft open, gets ALPHA\'s load-in change,
 
   // Dana, still in BRAVO: the band bar and Home show ALPHA's notice, labelled ALPHA. Home doesn't mark it read.
   await J.openTab(dana.page, 'home', '#oot-home-notices');
-  assert.match(await dana.page.innerText('#oot-home-notices'), /NEEDS MY ATTENTION · 1\s+ALPHA Crew: Load-in changed: 5:30 PM → 5:00 PM\s+Winter Supper Show · Fri/);
+  assert.match(await dana.page.innerText('#oot-home-notices'), /NEEDS MY ATTENTION 1\s+ALPHA Crew: Load-in changed: 5:30 PM → 5:00 PM\s+Winter Supper Show · Fri/);
   assert.equal(await bell(dana.page), 1);
   assert.equal((await dana.page.innerText('#oot-band-bar .bb-name')), 'BRAVO Unit', 'still in BRAVO');
   await dana.page.click('#oot-home-notices');
