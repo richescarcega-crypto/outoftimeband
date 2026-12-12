@@ -274,6 +274,7 @@ test('RB1: no go-ahead button (Send, Share, Post, Save, Confirm, Add …) is red
   for (const mode of ['dark', 'light']) assert.ok(walked.includes('Send flyer confirm (' + mode + ')'), 'the flyer Send confirm was looked at (' + mode + ')');
   assert.deepEqual(bad.map((f) => f.step + ' (' + f.mode + '): "' + f.label + '" ' + f.where.join('+') + ' ' + f.bg + ' / ' + f.color), [], 'no go-ahead button is red');
   // A destructive confirm keeps its red (the danger colour still means danger).
+  await page.reload(); await J.homeShows(page, BAND);   // the last step left Mark paid open
   await J.openTab(page, 'pay', '#sc-pay button.ab'); await payLog();
   await page.click('#oot-pay-split .ps-remove'); await confirmShown();
   const del = (await redButtons(page)).filter((r) => r.id === 'app-confirm-ok');

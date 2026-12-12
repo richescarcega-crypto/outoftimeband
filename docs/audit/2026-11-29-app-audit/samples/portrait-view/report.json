@@ -10,17 +10,17 @@
     "frac": 0.5,
     "centred": true,
     "fit": "contain",
-    "topOfPanel": 196,
+    "topOfPanel": 177,
     "vh": 844,
     "save": {
-      "top": 730,
-      "bottom": 778,
+      "top": 849,
+      "bottom": 897,
       "h": 48
     },
     "pick": {
-      "top": 487,
-      "bottom": 548,
-      "h": 61
+      "top": 535,
+      "bottom": 614,
+      "h": 78
     }
   },
   "samViewsPat": {
@@ -98,17 +98,17 @@
     "frac": 0.5,
     "centred": true,
     "fit": "contain",
-    "topOfPanel": 196,
+    "topOfPanel": 177,
     "vh": 844,
     "save": {
-      "top": 730,
-      "bottom": 778,
+      "top": 797,
+      "bottom": 845,
       "h": 48
     },
     "pick": {
-      "top": 487,
-      "bottom": 548,
-      "h": 61
+      "top": 483,
+      "bottom": 562,
+      "h": 78
     }
   },
   "patViewsSam": {
@@ -138,17 +138,17 @@
     "frac": 0.5,
     "centred": true,
     "fit": "contain",
-    "topOfPanel": 196,
+    "topOfPanel": 177,
     "vh": 844,
     "save": {
-      "top": 730,
-      "bottom": 778,
+      "top": 849,
+      "bottom": 897,
       "h": 48
     },
     "pick": {
-      "top": 487,
-      "bottom": 548,
-      "h": 61
+      "top": 535,
+      "bottom": 614,
+      "h": 78
     }
   }
 }
