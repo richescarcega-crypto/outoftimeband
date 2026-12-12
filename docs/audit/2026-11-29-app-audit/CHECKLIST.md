@@ -3571,3 +3571,7 @@ Walkthroughs added (js/guides/*.js, each proven by workspace-proof/browser/guide
 
 ### GIG-TIME-HINT (Dec 12, found reviewing the Book a gig recut)
 - [ ] The empty Load-in / Sound check / Set time boxes show the hint "530 → 5:30 PM · 530a → 5:30 AM", which is cut off in the half-width boxes ("530 → 5:30 PM · 530"). **Who gets stuck:** a leader booking a gig reads a garbled hint. **Proposal:** "e.g. 530 or 5:30 PM" (fits), with the 530a tip in a line under the times. **Proof:** a picture of the form at 390 px, then bookgig's form step.
+
+### LOOKUP-CENTER (Dec 12, the bandleader: the searching panel sits too low, "made my eyes drop down")
+- **Fix:** Find missing details (#oot-bulk) and Find missing times (#oot-findtimes), the two panels that look songs up online with a progress line, open in the middle of the screen. Menus, pickers and share sheets stay at the bottom; any other move is asked first.
+- **Proof:** stillmissing checks the panel's middle is within 40 px of the screen's middle while it checks.
