@@ -19,8 +19,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const H = createRequire(import.meta.url)(path.join(ROOT, 'js', 'oot-help.js'));
 const SAMPLES = path.join(ROOT, 'docs', 'audit', '2026-11-29-app-audit', 'samples', 'tutorials');
 // Seconds. No segment file for the first two; the other two end on a menu or a blurred link, so an earlier payoff
-// (create-band: the new band's Home, before the invite sheet).
-const AT = { overview: 140, 'share-rehearsal-options': 40, 'join-band': 42, 'create-band': 30 };
+// (create-band: the new band's Home with its logo and photo, before the invite sheet).
+const AT = { overview: 140, 'share-rehearsal-options': 40, 'join-band': 42, 'create-band': 61 };
 const MAX = 60 * 1024;
 
 export function lessons() { return [H.TUTORIALS.overview, ...H.TUTORIALS.topics.flatMap((t) => t.lessons)].filter((l) => l.file); }
