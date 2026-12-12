@@ -292,7 +292,12 @@
         '<span class="hlp-play" aria-hidden="true">' + (ready ? '▶' : '·') + '</span></button>';
     };
     // "Show me" (Dec 12): a walkthrough on the member's own screen, beside the video, for lessons that have one.
-    var guided = function (l) { var g = G_(); return !!(g && g.has(l.id)); };
+    // A walkthrough marked role 'leader' (Book a gig) is offered to owners and admins only: a musician can't do it (GUIDE-ROLE).
+    var guided = function (l) {
+      var g = G_(); if (!(g && g.has(l.id))) return false;
+      var role = doc.body && doc.body.getAttribute('data-band-role');
+      return !(g.GUIDES && g.GUIDES[l.id] && g.GUIDES[l.id].role === 'leader' && role && role !== 'owner' && role !== 'admin');
+    };
     var itemRow = function (l) {
       if (!guided(l) || !l.file) return row(l);
       return '<div class="hlp-irow">' + row(l) + '<button type="button" class="hlp-show" data-g="' + esc(l.id) + '" aria-label="Show me how: ' + esc(l.title) + '"><span aria-hidden="true">☝</span>Show me</button></div>';

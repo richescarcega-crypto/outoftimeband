@@ -18461,6 +18461,10 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
 <script src="js/guides/feedback.js"></script>
 <script src="js/guides/alerts.js"></script>
 <script src="js/guides/quick-start.js"></script>
+<script src="js/guides/unavailable.js"></script>
+<script src="js/guides/phone-calendar.js"></script>
+<script src="js/guides/book-gig.js"></script>
+<script src="js/guides/propose-rehearsal.js"></script>
 <script src="js/oot-help.js"></script><script src="js/oot-newhere.js"></script><script src="js/oot-home-needs.js"></script><script src="js/oot-welcome-tutorials.js"></script>
 <script src="js/oot-close.js"></script><script src="js/oot-fixed-heads.js"></script><script src="js/oot-switch-account.js"></script>
 <script src="js/oot-event-cancel.js"></script>
@@ -29898,7 +29902,7 @@ function _ootAvRender(){
     b.appendChild(del);
   }
   var save = document.createElement('button'); save.type = 'button'; save.className = 'sb av-save';
-  save.style.cssText = 'width:100%;background:rgba(255,71,87,.2);border:1px solid #ff4757;color:#ff4757;';
+  save.style.cssText = 'width:100%;';   // UNAV-SAVE-RED: the app's gold go-ahead (red is only for delete)
   save.textContent = !canThis ? 'Can\'t save' : (d.who !== me && d.who !== 'band' ? 'Save for ' + _ootRehName(d.who) : (st.ev ? 'Save changes' : 'Mark unavailable'));
   save.disabled = !canThis;
   if(!canThis){ save.style.setProperty('background', '#2a3346', 'important'); save.style.setProperty('color', '#8a93a6', 'important'); save.style.setProperty('border-color', '#3a4458', 'important'); save.style.setProperty('cursor', 'not-allowed', 'important'); }
@@ -39381,7 +39385,7 @@ function _r379OpenDetailOptions(ev, kind, mode){
   // The calendar file (gigs and rehearsals): here in ⋮, with when it was last downloaded (CAL-FILE-NOTICE, the bandleader, Dec 12).
   // The details card only shows a calendar line when the downloaded copy is out of date, with its own fix button.
   var _calSt = (!inEditor && band && window.OOT_ICS) ? _ootCalStatus(ev) : null;
-  if(!inEditor && band && window.OOT_ICS && !(_calSt && !_calSt.current)) sheet.appendChild(_r379DetailOptionButton(_calSt ? 'Download calendar file again' : 'Download calendar file', (_calSt ? 'Last downloaded ' + new Date(_calSt.copy.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + '. ' : '') + 'One-time copy for your phone’s calendar. Future changes won’t update it.', '📅', false, function(){ _ootAddToCalendar([ev]); }));
+  if(!inEditor && band && window.OOT_ICS && !(_calSt && !_calSt.current)) { var _icsB = _r379DetailOptionButton(_calSt ? 'Download calendar file again' : 'Download calendar file', (_calSt ? 'Last downloaded ' + new Date(_calSt.copy.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + '. ' : '') + 'One-time copy for your phone’s calendar. Future changes won’t update it.', '📅', false, function(){ _ootAddToCalendar([ev]); }); _icsB.classList.add('dt-ics'); sheet.appendChild(_icsB); }
   if(!inEditor && band && leader && !isRehearsal && !ev.canceled){
     sheet.appendChild(_r379DetailOptionButton('Send a gig change…', 'Tell the band what changed', '⇄', false, function(){ _ootOpenGigChange(ev, {}); }));
     sheet.appendChild(_r379DetailOptionButton('Cancel gig…', 'Stays on the calendar as canceled; tells the band', '⊘', true, function(){ _ootOpenGigChange(ev, { cancel: true }); }));
