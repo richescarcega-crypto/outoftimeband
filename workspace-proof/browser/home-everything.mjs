@@ -208,6 +208,18 @@ for (const [who, page] of [['sam', s], ['pat', p]]) {
   }
   await page.setViewportSize({ width: 412, height: 892 });
 }
+step('Sam taps NEEDS YOU: the list, then one line does what its own notice does');
+await J.openTab(s, 'home', '#home-menu-btn');
+await s.click('#oot-home-needs');
+await s.waitForSelector('#oot-needs-sheet .nd-item');
+report['sam-needs-sheet'] = { items: await s.$$eval('#oot-needs-sheet .nd-item', (b) => b.map((x) => x.innerText.replace(/\s+/g, ' ').trim())) };
+await s.screenshot({ path: path.join(OUT, 'sam-galaxy-dark-needs-sheet.png') });
+await s.locator('#oot-needs-sheet .nd-item', { hasText: 'Song suggestions' }).click();
+await s.waitForSelector('#oot-sugg', { timeout: 10000 });
+report['sam-needs-sheet'].opened = 'Song suggestions';
+await s.click('#oot-sugg .sg-close');
+await J.closeOverlays(s);
+await J.openTab(s, 'home', '#home-menu-btn');
 step('A chat message arrives while Sam is on Home');
 await J.openBandChat(p);
 await p.fill('#cin', 'Running ten minutes late, start without me');
@@ -217,5 +229,6 @@ await s.waitForTimeout(400);
 await s.screenshot({ path: path.join(OUT, 'sam-galaxy-dark-chat-banner.png') });
 report['sam-galaxy-dark-chat-banner'] = await measure(s);
 fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify(report, null, 1));
-for (const [k, r] of Object.entries(report)) console.log(k, '| shown:', Object.keys(r.items).join(','), '| overlaps:', r.overlaps.join('; ') || 'none', '| cut:', r.cut.join('; ') || 'none', '| below tabs:', r.belowTabs.join('; ') || 'none', '| scroll', r.scrolls, '| photo', r.photoH, '| logo', r.logoH);
+console.log('needs sheet:', JSON.stringify(report['sam-needs-sheet']));
+for (const [k, r] of Object.entries(report)) if (r.overlaps) console.log(k, '| shown:', Object.keys(r.items).join(','), '| overlaps:', r.overlaps.join('; ') || 'none', '| cut:', r.cut.join('; ') || 'none', '| below tabs:', r.belowTabs.join('; ') || 'none', '| scroll', r.scrolls, '| photo', r.photoH, '| logo', r.logoH);
 await browser.close(); await server.close(); await testEnv.cleanup();

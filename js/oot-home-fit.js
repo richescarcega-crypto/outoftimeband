@@ -29,6 +29,12 @@
  * takes it, so the empty panel has the shape the editor frames to. The photo editor's room stays what HOME-GAPS gave it, so photos framed before and after
  * this change behave the same.
  *
+ * HOME-CROWDED (Dec 12, the bandleader approved): when Home is busy (an announcement, notices, New here, another band's
+ * gig today…) the band photo kept getting squeezed, or on a small phone pushed under the tab bar, while the logo panel
+ * stayed full height. Now the photo keeps at least MIN_PHOTO_SHARE of the screen (and MIN_PHOTO_OVERLAY px when New
+ * here or "Also today" sit on it, so they clear the band's social buttons), and the logo panel gives up the height,
+ * down to HERO_MIN px; the logo shrinks with it (--oot-logo-k) so it stays whole and centred.
+ *
  * Only for private bands (body.oot-band-mode with the twin pills); the original app's Home is unchanged.
  */
 (function () {
@@ -36,16 +42,24 @@
   var EXTRA_MAX = 48;       // px more it may take from a photo panel taller than the photo needs (plus the pills' freed height)
   var PILL_REF = 86;        // px: the pill row's height before HOME-PILLS-FILL
   var VAR = '--oot-hero-grow';
+  var HERO_BASE = 277;            // px: the logo panel's base height (318 less the 41 px band bar)
+  var HERO_MIN = 130;             // px: the logo panel never gets shorter than this
+  var MIN_PHOTO_SHARE = 0.22;     // the band photo keeps at least this share of the screen's height on a busy Home
+  var MIN_PHOTO_OVERLAY = 196;    // px, with New here or "Also today" on the photo (room for them and the social buttons)
 
   var css =
     // Thin strips around the pills: 2 px above and below; left and right they line up with the panels, whose own
     // 2 px edge strip comes from Home's padding (HOME-PILLS-FILL; index.html's #oot-twin has the same).
     'html body.oot-band-mode #oot-twin{margin:2px 0;}' +
+    // HOME-CROWDED: Home's cards keep their own height; the logo panel and the photo are what give way.
+    'html body.oot-band-mode #sc-home > #announce-card,html body.oot-band-mode #sc-home > #birthday-banner,html body.oot-band-mode #sc-home > #oot-home-needs,html body.oot-band-mode #sc-home > #oot-home-notices,html body.oot-band-mode #sc-home > #oot-cal-stale,html body.oot-band-mode #sc-home > #home-suggestion-notice{flex-shrink:0 !important;}' +
     // The logo panel: its base height (318 px less the band bar) plus what Home gives it.
     'html body.oot-band-mode.oot-twin #sc-home#sc-home .hero.home-hero-with-controls{height:calc(318px - var(--oot-bar-h, 41px) + var(' + VAR + ', 0px)) !important;max-height:calc(318px - var(--oot-bar-h, 41px) + var(' + VAR + ', 0px)) !important;}' +
     // The logo: same width; its saved centre is a share of the base height, and the extra height is split evenly.
     'html body.oot-band-mode #sc-home .hero.oot-has-logo #oot-band-logo{top:calc(var(--lg-y, .5) * (100% - var(' + VAR + ', 0px)) + var(' + VAR + ', 0px) / 2);}' +
-    'html body.oot-band-mode #sc-home .hero #oot-home-tagline{bottom:calc(30px + var(' + VAR + ', 0px) / 2);}' +
+    // HOME-CROWDED: a shorter panel shrinks the logo by the same share (1 when the panel is its usual height).
+    'html body.oot-band-mode #sc-home .hero.oot-has-logo #oot-band-logo{width:calc(min(calc(var(--lg-s, .9) * 100%), calc(var(--lg-s, .9) * 412px)) * var(--oot-logo-k, 1));}' +
+    'html body.oot-band-mode #sc-home .hero #oot-home-tagline{bottom:max(6px, calc(30px + var(' + VAR + ', 0px) / 2));}' +
     'html body.oot-band-mode #sc-home .hero:not(.oot-has-logo) #oot-home-logo{bottom:calc(112px + var(' + VAR + ', 0px) / 2);}' +
     // The "1 rehearsal response needed" cue sits over the logo artwork, which now shows further down the taller panel
     // (a bright part of a round logo can sit behind it): a soft dark backing keeps it readable (WCAG AA, DA1).
@@ -110,7 +124,20 @@
         if (bd) bd.remove();
       }
     }
+    // HOME-CROWDED: keep the photo a fair share of the screen; the logo panel gives up the height.
+    var vh = window.innerHeight || document.documentElement.clientHeight || 800;
+    var overlay = !!(document.getElementById('oot-newhere') || document.getElementById('oot-tonight-other'));
+    var minPhoto = Math.max(Math.round(vh * MIN_PHOTO_SHARE), overlay ? MIN_PHOTO_OVERLAY : 0);
+    var over = Math.max(0, sc.scrollHeight - sc.clientHeight);                       // Home runs past the screen
+    var slack = row.getBoundingClientRect().height + grown(sc) - over;              // the photo's height if the logo panel gained nothing
+    if (slack - grow < minPhoto) {
+      grow = Math.max(slack - minPhoto, HERO_MIN - HERO_BASE);
+      if (slot) { slot.removeAttribute('data-room'); var bd2 = slot.querySelector('.oot-home-photo-backdrop[data-home-fit]'); if (bd2) bd2.remove(); }
+    }
     grow = Math.round(grow * 100) / 100;
+    var k = grow < GROW_BASE ? Math.max(0.4, (HERO_BASE + grow) / (HERO_BASE + GROW_BASE)) : 1;
+    k = Math.round(k * 1000) / 1000;
+    if (Math.abs(k - (px(sc.style.getPropertyValue('--oot-logo-k')) || 1)) > 0.002) sc.style.setProperty('--oot-logo-k', String(k));
     if (Math.abs(grow - grown(sc)) > 0.05) sc.style.setProperty(VAR, grow + 'px');
   }
 
