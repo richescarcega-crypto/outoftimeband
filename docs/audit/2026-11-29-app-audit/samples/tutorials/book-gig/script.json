@@ -1,98 +1,60 @@
 {
-  "title": "Book or change a gig",
-  "voice": "af_heart (Voice A)",
-  "band": "Harbor Street Band (fictional)",
-  "leader": "Pat Rivera (fictional bandleader)",
-  "musician": "Sam Okafor (fictional guitarist)",
-  "labels": {
-    "pat": "Pat's phone",
-    "sam": "Sam's phone"
+ "title": "Book a gig",
+ "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge from CAST, Harbor Street Band of five with its logo, band photo and profile photos)",
+ "voice": "af_bella (voice two)",
+ "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes; Rosa Diaz subs",
+ "leader": "Pat Rivera (fictional bandleader)",
+ "musician": "Sam Okafor (fictional bass player)",
+ "note": "TUT-RECUT 18, from book-gig 1–4. Pat: Home → Calendar → the date → Gig → name, venue, load-in, set time → Add gig. Sam: Home shows the next gig with its load-in. Changing or canceling is the next lesson.",
+ "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). The last line names the next lesson in Help (TUT-RECUT rule 3), said over the app, not a card.",
+ "lines": [
+  {
+   "id": "hook",
+   "who": "pat",
+   "text": "Booked a show? Put it on the calendar, so the whole band knows."
   },
-  "rules": "Conversational. Every button is named exactly as it appears; the recorder checks each 'taps' label against the screen (or, for a button with a number or a note under it, checks how it starts).",
-  "lines": [
-    {
-      "id": "book",
-      "who": "pat",
-      "text": "Booked a show? On Calendar, tap the date."
-    },
-    {
-      "id": "book2",
-      "who": "pat",
-      "text": "Tap Gig."
-    },
-    {
-      "id": "details",
-      "who": "pat",
-      "taps": [
-        "Add gig"
-      ],
-      "text": "Add the show's name, the venue and the times. Load-in is only for the band; the set time can go on flyers. Tap Add gig."
-    },
-    {
-      "id": "sees",
-      "who": "sam",
-      "text": "On Sam's phone, Home shows the next gig straight away, with its load-in time."
-    },
-    {
-      "id": "change",
-      "who": "pat",
-      "text": "Plans change. On Pat's Calendar, tap the gig's date."
-    },
-    {
-      "id": "change2",
-      "who": "pat",
-      "text": "Tap the gig to open it."
-    },
-    {
-      "id": "change3",
-      "who": "pat",
-      "text": "Tap the three dots."
-    },
-    {
-      "id": "change4",
-      "who": "pat",
-      "text": "Tap Send a gig change."
-    },
-    {
-      "id": "send",
-      "who": "pat",
-      "text": "Pat moves load-in earlier. The preview shows exactly what the band will get. Tap Save and notify."
-    },
-    {
-      "id": "notice",
-      "who": "sam",
-      "text": "Sam's Home now says Needs my attention. Sam taps it."
-    },
-    {
-      "id": "notice2",
-      "who": "sam",
-      "taps": [
-        "Open the gig in Harbor Street Band"
-      ],
-      "text": "Then Open the gig in Harbor Street Band."
-    },
-    {
-      "id": "ack",
-      "who": "sam",
-      "taps": [
-        "Got it"
-      ],
-      "text": "The change is at the top of the gig. Sam taps Got it."
-    },
-    {
-      "id": "acked",
-      "who": "pat",
-      "text": "On Pat's phone, the gig shows who has acknowledged the change. Everyone's got it."
-    },
-    {
-      "id": "cancel",
-      "who": "pat",
-      "text": "Need to call a show off? Tap the three dots."
-    },
-    {
-      "id": "cancel2",
-      "who": "pat",
-      "text": "Cancel gig is here. It stays on the calendar as canceled, and the band is told."
-    }
-  ]
+  {
+   "id": "cal",
+   "who": "pat",
+   "text": "Tap Calendar at the bottom."
+  },
+  {
+   "id": "book",
+   "who": "pat",
+   "text": "Tap the date of the show."
+  },
+  {
+   "id": "book2",
+   "who": "pat",
+   "text": "Tap Gig, for a show or any paid event."
+  },
+  {
+   "id": "details",
+   "who": "pat",
+   "text": "Type the show's name and the venue."
+  },
+  {
+   "id": "times",
+   "who": "pat",
+   "text": "Add the times. Load-in is just for the band; set time can go on flyers."
+  },
+  {
+   "id": "add",
+   "who": "pat",
+   "text": "Tap Add gig.",
+   "taps": [
+    "Add gig"
+   ]
+  },
+  {
+   "id": "sees",
+   "who": "sam",
+   "text": "On Sam's phone, Home shows the next gig straight away, with its load-in time."
+  },
+  {
+   "id": "next",
+   "who": "sam",
+   "text": "Next: Change or cancel a gig."
+  }
+ ]
 }
