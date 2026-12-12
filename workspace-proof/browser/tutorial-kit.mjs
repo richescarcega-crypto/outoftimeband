@@ -173,6 +173,15 @@ export function recorder(L) {
     if (r) await s.page.evaluate((r) => { const t = document.getElementById('app-toast'); if (!t || t.style.display === 'none' || getComputedStyle(t).opacity === '0') return; const b = t.getBoundingClientRect(); if (b.right > r.x && b.x < r.x + r.width && b.bottom > r.y && b.y < r.y + r.height) { t.style.opacity = '0'; t.style.display = 'none'; } }, r);
   };
   const show = async (s, loc, frac = 0.7) => { await loc.waitFor({ state: 'visible', timeout: 15000 }); if (RECORD) { await uncover(s, loc); await spot(s, loc); await until(1, 0); await s.page.waitForTimeout(400); await unspot(s); } };
+  /** SHOW-EACH (Rich, Dec 12): when a line names several things on screen ("recording, BPM and length, all filled in"),
+   *  ring each one in turn, in the order said, and hold on it (at least `ms`, default 1.8 s) so the eye gets there; the
+   *  line is spoken in full first if it's longer. */
+  const showEach = async (s, locs, ms = 1800) => {
+    for (const loc of locs) await loc.waitFor({ state: 'visible', timeout: 15000 });
+    if (!RECORD) return;
+    for (const loc of locs) { await uncover(s, loc); await spot(s, loc); await s.page.waitForTimeout(ms); }
+    await until(1, 0); await s.page.waitForTimeout(400); await unspot(s);
+  };
   const settle = async () => { await until(1, 0); if (RECORD) await cur.s.page.waitForTimeout(SEEN * 1000); };
   const hold = (s, ms) => (RECORD ? s.page.waitForTimeout(ms) : Promise.resolve());
   const type = (s, sel, text) => (typeof sel === 'string' ? s.page.locator(sel) : sel).pressSequentially(text, { delay: RECORD ? 70 : 0 });
@@ -202,7 +211,7 @@ export function recorder(L) {
     if (!process.env.OOT_TAPS_AUDIT) assert.deepEqual(multi, [], 'every tap has its own line');
   };
   const allQuotedChecked = () => { narratedTaps(); timing(); for (const l of L.SCRIPT.lines) for (const t of l.taps || []) assert.ok(l.text.includes(t), l.id + ' quotes ' + t); };
-  return { at, say, closing, until, sameLabel, spot, unspot, tap, quick, show, settle, hold, type, seg, cues, segs, zooms, allQuotedChecked };
+  return { at, say, closing, until, sameLabel, spot, unspot, tap, quick, show, showEach, settle, hold, type, seg, cues, segs, zooms, allQuotedChecked };
 }
 
 // ── Cutting the clip (footage only): phone segments in story order, a name label when the phone changes, a closing
