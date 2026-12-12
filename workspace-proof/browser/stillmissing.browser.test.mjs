@@ -126,6 +126,7 @@ for (const mode of ['dark', 'light']) {
     // LOOKUP-CENTER (Rich, Dec 12): while it checks, the panel is in the middle of the screen, not down low like a menu.
     const midOf = () => rp.evaluate(() => { const c = document.querySelector('#oot-bulk > *'); const r = c.getBoundingClientRect(); return Math.abs((r.top + r.bottom) / 2 - innerHeight / 2); });
     assert.ok(await midOf() < 40, 'the checking panel is centred');
+    await shot(rp, mode + '-1b-checking-centred');
     await rp.waitForSelector('#oot-bulk .bk-fill:not([disabled])', { timeout: 60000 });
     assert.match(await rp.innerText('#oot-bulk .bk-prog'), /^Checked 3 of 3 songs\./);
     assert.equal(seen.yt, 0, 'no YouTube search');
