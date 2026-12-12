@@ -1,0 +1,42 @@
+{
+ "voice": "af_heart",
+ "guides": {
+  "propose-song": [
+   {
+    "step": 1,
+    "text": "Tap the three dots for the song options.",
+    "seconds": 2.13
+   },
+   {
+    "step": 2,
+    "text": "Tap Suggest a song.",
+    "seconds": 1.34
+   },
+   {
+    "step": 3,
+    "text": "Type the song and artist, then tap Find.",
+    "seconds": 2.35
+   },
+   {
+    "step": 4,
+    "text": "Tap the version the band should learn. Its length and lyrics fill in for you.",
+    "seconds": 3.95
+   },
+   {
+    "step": 5,
+    "text": "Add a note for the band if you like. It\u2019s optional.",
+    "seconds": 2.73
+   },
+   {
+    "step": 6,
+    "text": "Tap Suggest song. Your bandmates can listen and vote.",
+    "seconds": 3.16
+   },
+   {
+    "step": 7,
+    "text": "Done. Your suggestion is in Song suggestions, where the band votes and the leader accepts it into Songs.",
+    "seconds": 6.08
+   }
+  ]
+ }
+}

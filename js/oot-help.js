@@ -174,6 +174,11 @@
 
   // ── Styles for what this module adds (the card, rows and topics keep their rules in index.html) ────────────────────
   var CSS = [
+    '#oot-help .hlp-irow{display:flex;align-items:stretch;gap:8px;}',
+    '#oot-help .hlp-irow > .hlp-item{flex:1 1 auto;min-width:0;}',
+    '#oot-help .hlp-show{flex:0 0 auto;align-self:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:64px;min-height:48px;padding:6px 8px;border-radius:12px;border:1.5px solid #f5c518;background:rgba(245,197,24,.12);color:#f5c518;font:600 12px/1.1 "Exo 2",sans-serif;cursor:pointer;}',
+    '#oot-help .hlp-show span{font-size:17px;line-height:1;}',
+    'body.light #oot-help .hlp-show{background:#fff6cf;color:#7a5600;border-color:#c99a00;}',
     '#oot-help .hlp-item small.hlp-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px;}',
     '#oot-help .hlp-aud{display:inline-block;border-radius:999px;padding:1px 8px;font-size:11.5px;font-weight:650;letter-spacing:.2px;}',
     '#oot-help .hlp-aud-leader{background:rgba(245,197,24,.18);color:#ffd84a;border:1px solid rgba(245,197,24,.55);}',
@@ -251,6 +256,8 @@
   /**
    * Open Help. opts.play: a lesson id to play straight away. env: { planned: bool, onLesson(kind 'started'|'finished', id) } (index.html).
    */
+  /** The walkthroughs (js/oot-guide.js), when loaded. */
+  function G_() { return typeof window !== 'undefined' ? window.OOT_GUIDE : null; }
   function open(opts, env) {
     opts = opts || {}; env = env || {};
     var doc = document, T = TUTORIALS;
@@ -276,6 +283,12 @@
         '<span class="hlp-tx"><b>' + esc(l.title) + '</b>' + meta(l, J) + '</span>' +
         '<span class="hlp-play" aria-hidden="true">' + (ready ? '▶' : '·') + '</span></button>';
     };
+    // "Show me" (Dec 12): a walkthrough on the member's own screen, beside the video, for lessons that have one.
+    var guided = function (l) { var g = G_(); return !!(g && g.has(l.id)); };
+    var itemRow = function (l) {
+      if (!guided(l)) return row(l);
+      return '<div class="hlp-irow">' + row(l) + '<button type="button" class="hlp-show" data-g="' + esc(l.id) + '" aria-label="Show me how: ' + esc(l.title) + '"><span aria-hidden="true">☝</span>Show me</button></div>';
+    };
     var group = function (g) {
       var on = isOpen(g.id), n = g.lessons.length + (g.lessons.length === 1 ? ' video' : ' videos');
       var ico = g.img ? '<span class="hlp-tico hlp-tico-img" style="background-image:url(' + g.img + ')"></span>' : '<span class="hlp-tico">' + g.ico + '</span>';
@@ -284,7 +297,7 @@
           (g.id === 'start' ? '<span class="hlp-tw"><span class="hlp-ttl">' + esc(g.title) + '</span><small class="hlp-tsub">' + esc(g.sub) + ' · ' + n + '</small></span>'
             : '<span class="hlp-ttl">' + esc(g.title) + '</span><span class="hlp-n">' + g.lessons.length + '</span>') +
           '<span class="hlp-chev" aria-hidden="true">›</span></button>' +
-        '<div class="hlp-panel" id="hlp-p-' + g.id + '" role="region" aria-labelledby="hlp-t-' + g.id + '"' + (on ? '' : ' hidden') + '>' + g.lessons.map(row).join('') + '</div></div>';
+        '<div class="hlp-panel" id="hlp-p-' + g.id + '" role="region" aria-labelledby="hlp-t-' + g.id + '"' + (on ? '' : ' hidden') + '>' + g.lessons.map(itemRow).join('') + '</div></div>';
     };
     var gs = groups(T, env);
     var feat = gs.filter(function (g) { return g.id === 'start'; }).map(group).join('');
@@ -324,6 +337,9 @@
     var close = function () { if (!pl.hidden) { tutorials(); return; } st.top = 0; save(); box.remove(); };
     x.setAttribute('aria-label', 'Close Help & tutorials');
     x.onclick = close;
+    box.querySelectorAll('.hlp-show[data-g]').forEach(function (b) {
+      b.onclick = function () { var id = b.getAttribute('data-g'); st.top = 0; save(); box.remove(); G_().start(id); };
+    });
     q('.hlp-back').onclick = tutorials;
     box.addEventListener('click', function (e) { if (e.target === box) close(); });
     // ── Captions: the strip shows the cue that is playing; text that would need a third line is set smaller. ──
