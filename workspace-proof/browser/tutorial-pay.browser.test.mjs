@@ -29,7 +29,7 @@ import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, co
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, CAST, CTX2, BAND, setInstruments, myPhoto, PORTRAITS } from './tutorial-kit.mjs';
-import { rollCamera, checkRoll } from './tutorial-roll.mjs';
+import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
 
 const require = createRequire(import.meta.url);
@@ -204,5 +204,6 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
   const closedAt = Date.now();
   await pat.ctx.close(); await sam.ctx.close();
   checkRoll(pat, vp, closedAt);
+  if (RECORD) keepTake(L, { pat: vp }, R);
   if (RECORD) console.log('[TUT-PAY cut]', JSON.stringify(cut2(L, { pat: vp }, R.cues, R.segs, R.zooms)));
 });

@@ -22,7 +22,7 @@ import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, co
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK } from './tutorial-kit.mjs';
-import { rollCamera, checkRoll } from './tutorial-roll.mjs';
+import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { bandArt, artShows, paced } from './tutorial-paced.mjs';
 
 const require = createRequire(import.meta.url);
@@ -154,5 +154,6 @@ test('TUT-ANN Post an announcement: Pat posts from Home ⋮ → Announcements, i
   const closedAt = Date.now();
   await pat.ctx.close(); await sam.ctx.close();
   checkRoll(pat, vp, closedAt); checkRoll(sam, vs, closedAt);
+  if (RECORD) keepTake(L, { pat: vp, sam: vs }, R);
   if (RECORD) console.log('[TUT-ANN cut]', JSON.stringify(cut2(L, { pat: vp, sam: vs }, R.cues, R.segs, R.zooms)));
 });

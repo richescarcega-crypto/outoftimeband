@@ -6,6 +6,8 @@
 // checkRoll, after the phone is closed: its video is as long as the phone was open, within a second.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
 import { RECORD } from './tutorial-kit.mjs';
 
 export async function rollCamera(s) {
@@ -21,4 +23,11 @@ export function checkRoll(s, file, closedAt) {
   const want = (closedAt - s.t0) / 1000;
   console.log(`ROLL video=${got.toFixed(1)}s clock=${want.toFixed(1)}s`);
   assert.ok(Math.abs(got - want) < 1.5, `the phone's video (${got.toFixed(1)} s) runs as long as its clock (${want.toFixed(1)} s)`);
+}
+
+/** Keep the take: the phones' videos and the cues, scenes and zooms the cut is made from, in the lesson's own scratch
+ *  folder (L.VID), so a change to the cut (cut2) can be applied again without filming the lesson again (recut.mjs). */
+export function keepTake(L, src, R) {
+  fs.writeFileSync(path.join(L.VID, 'take.json'), JSON.stringify({ slug: L.slug, src, cues: R.cues, segs: R.segs, zooms: R.zooms }, null, 1));
+  console.log('TAKE ' + path.join(L.VID, 'take.json'));
 }

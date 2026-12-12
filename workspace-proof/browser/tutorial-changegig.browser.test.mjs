@@ -23,7 +23,7 @@ import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, co
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, BAND } from './tutorial-kit.mjs';
-import { rollCamera, checkRoll } from './tutorial-roll.mjs';
+import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { artShows } from './tutorial-paced.mjs';
 
 const require = createRequire(import.meta.url);
@@ -164,5 +164,6 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   const closedAt = Date.now();
   await pat.ctx.close(); await sam.ctx.close();
   checkRoll(pat, vp, closedAt); checkRoll(sam, vs, closedAt);
+  if (RECORD) keepTake(L, { pat: vp, sam: vs }, R);
   if (RECORD) console.log('[TUT-CHG cut]', JSON.stringify(cut2(L, { pat: vp, sam: vs }, R.cues, R.segs, R.zooms)));
 });

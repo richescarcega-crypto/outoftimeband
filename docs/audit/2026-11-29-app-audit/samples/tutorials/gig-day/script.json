@@ -29,6 +29,11 @@
    "text": "Directions opens your maps app, so you know the way."
   },
   {
+   "id": "back",
+   "who": "sam",
+   "text": "When you're done, go back to the band app; you're right where you left off."
+  },
+  {
    "id": "change",
    "who": "sam",
    "text": "The latest change is right here. Tap Got it, so the bandleader knows.",

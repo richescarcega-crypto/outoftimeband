@@ -20,7 +20,7 @@ import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, co
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, CTX2 } from './tutorial-kit.mjs';
-import { rollCamera, checkRoll } from './tutorial-roll.mjs';
+import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
 
 const require = createRequire(import.meta.url);
@@ -99,5 +99,6 @@ test('TUT-PAYME How to pay me: Sam saves his Venmo as the way he likes to be pai
   const closedAt = Date.now();
   await pat.ctx.close(); await sam.ctx.close();
   checkRoll(sam, vs, closedAt);
+  if (RECORD) keepTake(L, { sam: vs }, R);
   if (RECORD) console.log('[TUT-PAYME cut]', JSON.stringify(cut2(L, { sam: vs }, R.cues, R.segs, R.zooms)));
 });

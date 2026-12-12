@@ -23,7 +23,7 @@ import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, co
 import { configureHarness, pageErrors, waitForToast, gigMenu } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, CTX2, BAND } from './tutorial-kit.mjs';
-import { rollCamera, checkRoll } from './tutorial-roll.mjs';
+import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { artShows } from './tutorial-paced.mjs';
 
 const require = createRequire(import.meta.url);
@@ -142,6 +142,8 @@ test('TUT-D It\'s gig day: Sam opens Tonight from Home and finds the times, the 
   R.say(sam, 'maps');
   await R.show(sam, sp.locator('#oot-show .sv-maps'));
   await R.settle();
+  R.say(sam, 'back');   // rule 12: how to come back from Maps
+  await R.settle();
   R.say(sam, 'change');
   assert.match(sv, /Latest change · from Pat Rivera Load-in: 5:30 PM → 5:00 PM/);
   await R.tap(sam, '#oot-show .sv-ack', 'Got it');
@@ -173,5 +175,6 @@ test('TUT-D It\'s gig day: Sam opens Tonight from Home and finds the times, the 
   const closedAt = Date.now();
   await pat.ctx.close(); await sam.ctx.close();
   checkRoll(sam, vs, closedAt);
+  if (RECORD) keepTake(L, { sam: vs }, R);
   if (RECORD) console.log('[TUT-D cut]', JSON.stringify(cut2(L, { sam: vs }, R.cues, R.segs, R.zooms)));
 });
