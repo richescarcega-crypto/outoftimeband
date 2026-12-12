@@ -203,7 +203,9 @@ test('RB1: no go-ahead button (Send, Share, Post, Save, Confirm, Add …) is red
     ['Home', async () => J.openTab(page, 'home', '#home-menu-btn')],
     ['Home menu', menu('home', '#home-menu-btn', '#home-menu-btn')],
     ['Fill practice band confirm', async () => { await home('Fill practice band')(); await confirmShown(); }],
-    ['Sign out confirm', async () => { await home('Sign out')(); await confirmShown(); }],
+    ['Sign out confirm', async () => { await home('Sign out')(); await confirmShown(); await page.waitForTimeout(400);
+      // The bandleader keeps Sign out red (Dec 12): the confirm's OK is the danger red, not gold.
+      assert.ok((await redButtons(page)).some((r) => r.id === 'app-confirm-ok' && r.where.includes('background')), 'Sign out confirm OK is red'); }],
     ['Announcements', home('Announcements')],
     ['Send feedback', async () => { await J.openTab(page, 'home', '#home-menu-btn'); await page.click('#home-menu-btn'); const fb = page.locator('#home-menu-popup .oot-fb-entry'); if (await fb.count()) { await fb.first().click(); await page.waitForSelector('#oot-fb .fb-text'); await page.fill('#oot-fb .fb-text', 'Setlist totals would help.'); } }],
     ['Calendar', async () => J.openTab(page, 'cal', '#sc-cal .dc')],

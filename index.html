@@ -18538,7 +18538,8 @@ function appConfirm(opts){
       okBtn.style.color = '#060e1c';
       // RED-BUTTONS: drop the red glow the button starts with (its first style is Delete). The sheet paints an OK red
       // when its style mentions the danger red, so a kept glow made Send, Confirm, Post and Save red.
-      okBtn.style.boxShadow = 'none';
+      // Sign out keeps its red OK (the bandleader, Dec 12): `danger` keeps the glow the sheet paints red.
+      okBtn.style.boxShadow = opts.danger ? '0 0 20px rgba(255, 71, 87, 0.4)' : 'none';
       cancelBtn.style.background = 'transparent';
       cancelBtn.style.borderColor = '#1a3a8a';
       cancelBtn.style.color = '#8aa8d6';
@@ -19105,13 +19106,13 @@ function toggleReorderMenu(ev){
 
 function confirmSignOut(){
   if(_ootAccountsEnabled()){
-    appConfirm({ title: 'Sign out?', message: 'You can sign back in with your email and password. Your bands stay as they are.', okLabel: 'Sign out', destructive: false }).then(function(ok){ if(ok) _ootAccountSignOut(); });
+    appConfirm({ title: 'Sign out?', message: 'You can sign back in with your email and password. Your bands stay as they are.', okLabel: 'Sign out', destructive: false, danger: true }).then(function(ok){ if(ok) _ootAccountSignOut(); });
     return;
   }
   appConfirm({
     title: 'Sign out?',
     message: 'You\'ll be returned to the WHO ARE YOU? screen and need to pick your name again. Your band data is unaffected — this only signs out this device.',
-    allowHtml: false, okLabel: 'Sign out', destructive: false
+    allowHtml: false, okLabel: 'Sign out', destructive: false, danger: true
   }).then(function(ok){
     if(!ok) return;
     try {
