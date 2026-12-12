@@ -168,3 +168,143 @@
   }
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
 })();
+
+/**
+ * Save when changed (SAVE-WHEN-CHANGED, Dec 12, the bandleader: Song details opened with a bright gold Save before
+ * anything was edited, so it read as if something needed saving). An editor's Save stays where it is, dimmed and
+ * disabled, until the form differs from what it opened with; it turns gold the moment something changes, and dims
+ * again when the change is undone or saved. Closing with changes asks Discard changes? (Discard changes / Keep editing),
+ * the one prompt every editor uses; closing with no changes just closes.
+ *
+ *   _ootSaveWatch(root, opts) → watcher. root: the modal (.ov) or sheet (.oot-sheet-ov). opts:
+ *     save   selector (in root) of the Save button(s); looked up each time, so a redrawn button is kept in step
+ *     fields the element whose fields are compared (default root); skip: a selector of fields not compared
+ *     read   function → extra state the fields don't hold (a toggle, a list), as a string
+ *     snap   function → the whole state (instead of fields + read)
+ *     changed function → true when the editor keeps its own "changed" flag (the flyer), instead of comparing
+ *     close  selector (in root) of the sheet's close buttons: they and the backdrop ask first (an .ov asks in clM)
+ *     what   'song' → "You changed this song but haven't saved it."
+ *     guard  false: the caller asks itself (the gig and rehearsal editor, index.html _ootEditorClose)
+ *     alive  function → false once the editor has gone (its view was replaced)
+ *   w.dirty() · w.rebase() (after a save: now is the baseline) · w.update() · w.stop() · w.ask(proceed) → true while asking
+ *   _ootSaveDone(rootOrId)     after a save: that editor's watcher takes the saved values as its baseline
+ *   _ootSaveForget(rootOrId)   the editor closes for another reason (deleted, saved and closing): no prompt
+ *   _ootDiscardPrompt(message) → Promise<boolean>: true = Discard changes
+ */
+(function () {
+  if (window._ootSaveWatch) return;
+  var FIELDS = 'input, textarea, select, [aria-pressed], [aria-checked]';
+  function state(el, skip) {
+    var out = [], list = el.querySelectorAll(FIELDS);
+    for (var i = 0; i < list.length; i++) {
+      var f = list[i], tag = f.tagName, t = String(f.type || '').toLowerCase();
+      if (skip && f.matches(skip)) continue;
+      if (f.closest('[data-save-ignore]')) continue;
+      if (tag === 'INPUT' && /^(file|button|submit|reset|image)$/.test(t)) continue;
+      var v = (tag === 'INPUT' && (t === 'checkbox' || t === 'radio')) ? String(f.checked) :
+        (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') ? f.value : (f.getAttribute('aria-pressed') || f.getAttribute('aria-checked'));
+      out.push((f.id || f.name || f.getAttribute('data-m') || f.getAttribute('data-v') || String(f.className || '')) + '=' + v);
+    }
+    return out.join('\u0001');
+  }
+  function confirmOpen() { var c = document.getElementById('app-confirm'); return !!(c && c.style.display === 'flex'); }
+  function discardPrompt(message) {
+    if (typeof window.appConfirm !== 'function') return Promise.resolve(window.confirm('Discard changes?'));
+    return window.appConfirm({ title: 'Discard changes?', message: message || 'You changed this but haven\'t saved it.',
+      okLabel: 'Discard changes', cancelLabel: 'Keep editing', destructive: true });
+  }
+  function apply(btn, idle) {
+    if (btn._ootIdle === idle) return;
+    btn._ootIdle = idle;
+    btn.disabled = idle;
+    if (idle) btn.setAttribute('aria-disabled', 'true'); else btn.removeAttribute('aria-disabled');
+    btn.classList.toggle('oot-save-idle', idle);
+  }
+  function watch(root, opts) {
+    opts = opts || {};
+    if (!root) return null;
+    if (root._ootSave) root._ootSave.stop();
+    var stopped = false, seen = false, base = '', timer = null;
+    var snap = opts.snap || function () {
+      var el = opts.fields || root;
+      return state(el, opts.skip) + (opts.read ? '\u0002' + opts.read() : '');
+    };
+    var w = { root: root, opts: opts };
+    var open = function () {
+      if (!root.isConnected) return false;
+      if (opts.alive && !opts.alive()) return false;
+      if (root.classList.contains('ov')) return root.classList.contains('on');
+      return getComputedStyle(root).display !== 'none';
+    };
+    w.dirty = function () { if (stopped || !open()) return false; try { return opts.changed ? !!opts.changed() : snap() !== base; } catch (e) { return false; } };
+    w.update = function () {
+      if (stopped) return;
+      if (!open()) { if (seen || !root.isConnected) w.stop(); return; }   // closed (or not opened yet: the screen opens it next)
+      seen = true;
+      var idle = !w.dirty();
+      var bs = opts.save ? root.querySelectorAll(opts.save) : [];
+      for (var i = 0; i < bs.length; i++) apply(bs[i], idle);
+    };
+    w.rebase = function () { if (stopped) return; try { base = snap(); } catch (e) { base = ''; } w.update(); };
+    var later = function () { setTimeout(w.update, 0); };
+    w.stop = function () {
+      if (stopped) return;
+      stopped = true; clearInterval(timer);
+      root.removeEventListener('input', w.update, true); root.removeEventListener('change', w.update, true);
+      root.removeEventListener('click', later, true); root.removeEventListener('focusout', later, true);
+      if (root._ootSave === w) root._ootSave = null;
+      // The button goes back to how the screen drew it (Add song reuses Song details' Save).
+      var bs = opts.save ? root.querySelectorAll(opts.save) : [];
+      for (var i = 0; i < bs.length; i++) { if (bs[i]._ootIdle) apply(bs[i], false); bs[i]._ootIdle = undefined; }
+    };
+    w.message = function () { return opts.what ? 'You changed this ' + opts.what + ' but haven\'t saved it.' : 'You changed this but haven\'t saved it.'; };
+    /** Closing: unchanged → false (go ahead); changed → ask, and run proceed after Discard changes. */
+    w.ask = function (proceed) {
+      if (!w.dirty()) return false;
+      if (confirmOpen()) return true;
+      discardPrompt(w.message()).then(function (ok) { if (!ok) return; w.stop(); if (proceed) proceed(); });
+      return true;
+    };
+    root._ootSave = w;
+    root.addEventListener('input', w.update, true); root.addEventListener('change', w.update, true);
+    root.addEventListener('click', later, true); root.addEventListener('focusout', later, true);
+    // Values the app sets itself (a looked-up length, a time formatted on leaving the field) raise no event.
+    timer = setInterval(w.update, 400);
+    // A sheet's × (and the phone's Back, which taps it) and its backdrop ask first.
+    if (opts.guard !== false && opts.close) {
+      Array.prototype.forEach.call(root.querySelectorAll(opts.close), function (b) {
+        var orig = b.onclick; if (!orig || orig._ootGuarded) return;
+        var g = function (e) { var self = this; if (!w.ask(function () { orig.call(self, e); })) return orig.call(self, e); };
+        g._ootGuarded = true; b.onclick = g;
+      });
+      var bo = root.onclick;
+      if (bo && !bo._ootGuarded) {
+        var gb = function (e) { var self = this; if (e && e.target === root && w.ask(function () { bo.call(self, e); })) return; return bo.call(self, e); };
+        gb._ootGuarded = true; root.onclick = gb;
+      }
+    }
+    w.rebase();
+    return w;
+  }
+  function done(r) {
+    var el = typeof r === 'string' ? document.getElementById(r) : r;
+    if (el && el._ootSave) el._ootSave.rebase();
+  }
+  function forget(r) {
+    var el = typeof r === 'string' ? document.getElementById(r) : r;
+    if (el && el._ootSave) el._ootSave.stop();
+  }
+  window._ootSaveWatch = watch;
+  window._ootSaveDone = done;
+  window._ootSaveForget = forget;
+  window._ootDiscardPrompt = discardPrompt;
+
+  // Dimmed: the same button, not gold (the quiet fill the × uses), faded. Twelve IDs: over every primary-button rule.
+  var R = ':root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) ';
+  var css = R + 'button.oot-save-idle, ' + R + 'button.oot-save-idle:hover, ' + R + 'button.oot-save-idle:active{' +
+    'background:var(--sh-quiet-bg, rgba(255,255,255,.13)) !important;background-image:none !important;' +
+    'color:var(--sh-quiet-ink, #e6effc) !important;-webkit-text-fill-color:var(--sh-quiet-ink, #e6effc) !important;' +
+    'box-shadow:none !important;text-shadow:none !important;filter:none !important;opacity:.45 !important;cursor:default !important;transform:none !important;}';
+  var st = document.createElement('style'); st.id = 'oot-save-idle-css'; st.textContent = css;
+  (document.head || document.documentElement).appendChild(st);
+})();

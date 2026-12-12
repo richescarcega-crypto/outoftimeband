@@ -426,6 +426,8 @@
         else { try { _ootBandWriteFailed(err, 'payment'); } catch (_) {} }
       });
     };
+    // Save dims until the payment changes (the "What changed?" line alone is not a change).
+    if (window._ootSaveWatch) window._ootSaveWatch(ov, { save: '.pe-psave', close: '.ps-close', what: 'payment', skip: '.pe-pwhy' });
   }
 
   // ── Report a problem (bands/{b}/payCorrections) ──────────────────────────────────────────────────────────────────
@@ -477,6 +479,7 @@
       w.catch(function () { btn.disabled = false; });
     };
     var wd = ov.querySelector('.pe-rep-withdraw'); if (wd) wd.onclick = function () { ov.remove(); withdraw(existing, g); };
+    if (existing && window._ootSaveWatch) window._ootSaveWatch(ov, { save: '.pe-rep-send', close: '.ps-close', what: 'report' });   // Save dims until the report changes
   }
   /** The payout's sheet, if it is open, drawn again (a report sent, changed or withdrawn shows at once). */
   function refreshPayout(id) {
