@@ -166,7 +166,7 @@ test('HM1–HM4 Home ⋮ → Change logo / Change band photo for the leader only
   await p.locator('#home-menu-popup button', { hasText: 'Help & tutorials' }).click();
   await p.waitForSelector('#oot-help .hlp-topic');
   const start = p.locator('#oot-help .hlp-topic[data-t="band"] .hlp-tbtn');
-  assert.match(await start.innerText(), /Running the band\s*2 videos/);
+  assert.match(await start.innerText(), /Running the band\s*4 videos/);
   await start.click();
   const row = p.locator('#oot-help .hlp-panel:not([hidden]) .hlp-item', { hasText: 'Adding photos and images' });
   assert.equal(await row.count(), 1);
