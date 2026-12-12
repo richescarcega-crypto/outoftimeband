@@ -142,7 +142,7 @@ test('TUT-G Book or change a gig: Pat adds a gig, Sam\'s Home shows it; Pat send
   g = R.seg.start(sam, 'sam');
   R.say(sam, 'notice');
   await sp.waitForFunction(() => /Load-in changed/.test((document.getElementById('oot-home-notices') || {}).innerText || ''), null, { timeout: 20000 });
-  assert.match(flat(await sp.innerText('#oot-home-notices')), new RegExp('^NEEDS MY ATTENTION · 1 ' + BAND + ': Load-in changed: 6:00 PM → 5:30 PM ' + GIG));
+  assert.match(flat(await sp.innerText('#oot-home-notices')), new RegExp('^NEEDS MY ATTENTION 1 ' + BAND + ': Load-in changed: 6:00 PM → 5:30 PM ' + GIG));
   await R.tap(sam, '#oot-home-notices', null, 0.45);
   await sp.waitForSelector('#oot-notice-sheet .ns-open', { state: 'visible' });
   await R.settle();

@@ -31,7 +31,14 @@ var _OOT_LK_SAY = { title: 'title', artist: 'artist', dur: 'length', bpm: 'BPM',
     // FOUND-REPORT: one card per field; name and value big and bold; a status chip with icon and word; the source small.
     '.lk-panel.fr{padding:10px;background:#0b1830;border-color:rgba(138,168,214,.4);font-size:13px}' +
     '.fr .fr-head{font-family:inherit;margin:0 2px 8px;display:flex;flex-direction:column;gap:1px;letter-spacing:0}' +
-    '.fr .fr-h{font-size:16px;font-weight:800;color:#fff}.fr .fr-head small{margin:0;font-size:12px;color:#b9c7dd;letter-spacing:0}' +
+    '.fr .fr-h{font-size:16px;font-weight:800;color:#fff}' +
+    '.fr .fr-h.fr-ok{color:#3ddc84;animation:frFlash 1.1s ease-out 1}.fr .fr-h.fr-miss{color:#ff6b6b}' +
+    '@keyframes frFlash{0%{text-shadow:0 0 0 rgba(61,220,132,0);transform:scale(1)}25%{text-shadow:0 0 14px rgba(61,220,132,.9);transform:scale(1.06)}100%{text-shadow:0 0 0 rgba(61,220,132,0);transform:scale(1)}}' +
+    '@media (prefers-reduced-motion:reduce){.fr .fr-h.fr-ok{animation:none}}' +
+    'body.light .fr .fr-h.fr-ok{color:#11803f}body.light .fr .fr-h.fr-miss{color:#c62828}' +
+    '.sg-msg.af-miss{color:#ff6b6b;font-weight:700}body.light .sg-msg.af-miss{color:#c62828}' +
+    '.af-miss-acts{display:flex;gap:8px;margin:6px 0 2px;flex-wrap:wrap}.af-miss-acts button{flex:1;min-height:44px;border-radius:12px;border:1.5px solid rgba(138,168,214,.55);background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer}' +
+    '.fr .fr-h-dummy{}.fr .fr-head small{margin:0;font-size:12px;color:#b9c7dd;letter-spacing:0}' +
     '.fr .fr-cards{display:flex;flex-direction:column;gap:8px}' +
     '.fr .fr-card{display:block;padding:9px 12px 10px;border:1px solid rgba(138,168,214,.28);border-left:4px solid #5d6f8c;border-radius:12px;background:#11223f}' +
     '.fr .fr-card[data-st="new"],.fr .fr-card[data-st="added"]{border-left-color:#06d6a0}.fr .fr-card[data-st="set"]{border-left-color:#4a9eff}' +
@@ -143,7 +150,15 @@ function _ootLkRender(host, st, ctx){
   var L = window.OOT_SONG_LOOKUP;
   if(!st || (!st.busy && !st.res && !st.err)){ host.innerHTML = ''; return; }
   var review = ctx.mode === 'review';
-  var head = '<div class="lk-head fr-head"><span class="fr-h">Found online</span><small>' + (review ? (ctx.readOnly ? 'What the lookup found' : 'Tick what to add' + (ctx.save ? ', then save' : '')) : (ctx.autoNote || 'filled in below · nothing is saved until you tap Save')) + '</small></div>';
+  var sub = review ? (ctx.readOnly ? 'What the lookup found' : 'Tick what to add' + (ctx.save ? ', then save' : '')) : (ctx.autoNote || 'filled in below · nothing is saved until you tap Save');
+  // FOUND-FLASH (the bandleader, Dec 12): found is a green "Found it 🙂" that flashes once; nothing found is a red
+  // "Didn't find this song 🙁" that says what to do instead. While looking, and on an error, the heading stays neutral.
+  var headOf = function(kind){
+    if(kind === 'ok') return '<div class="lk-head fr-head"><span class="fr-h fr-ok" role="status">Found it 🙂</span><small>' + sub + '</small></div>';
+    if(kind === 'miss') return '<div class="lk-head fr-head"><span class="fr-h fr-miss" role="status">Didn\'t find this song 🙁</span><small>Try other words or a link in the search above, or type the details in yourself below.</small></div>';
+    return '<div class="lk-head fr-head"><span class="fr-h">Looking it up online</span><small>' + sub + '</small></div>';
+  };
+  var head = headOf('');
   if(st.busy){ host.innerHTML = '<div class="lk-panel fr" data-state="busy">' + head + '<div class="lk-busy" role="status">Looking the song up online…</div></div>'; return; }
   if(st.err){ host.innerHTML = '<div class="lk-panel fr" data-state="err">' + head + '<div class="lk-note">' + _ootE(st.err) + '</div></div>'; return; }
   var current = ctx.cur();
@@ -177,6 +192,8 @@ function _ootLkRender(host, st, ctx){
   if(current.lyrics && !has('lyrics')) cards.push({ f: 'lyrics', act: 'kept', st: 'set', val: _ootLkVal('lyrics', current.lyrics), src: 'already linked, so not looked up again' });
   if(st.res.fields.dur) ['title', 'artist'].forEach(function(f){ if(!has(f)) cards.push({ f: f, act: 'none', st: 'none', mine: current[f] || '', src: 'Not found in MusicBrainz' + (current[f] ? ' · yours is kept' : '') }); });
   cards.sort(function(a, b){ return _OOT_FR_ORDER.indexOf(a.f) - _OOT_FR_ORDER.indexOf(b.f); });
+  var foundAny = cards.some(function(c){ return c.st !== 'none' && c.act !== 'kept'; });
+  head = headOf(foundAny ? 'ok' : 'miss');
   var rt = st.res.runtime ? '<div class="lk-runtime fr-note">▶ Video runs <b>' + _ootE(st.res.runtime.value) + '</b> on ' + _ootLkSrc(st.res.runtime.source) + ' · not used as the setlist length (videos can add intros)</div>' : '';
   var html = cards.map(function(c){ return _ootFrCard(c, c.f === 'dur' ? rt : ''); }).join('');
   if(rt && !has('dur')) html = rt + html;
