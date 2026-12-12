@@ -82,3 +82,7 @@ The lessons that are walkthroughs only (alerts, quick-start, unavailable, switch
 - **What we use** costs nothing and stays current. The app is recorded by its own tests, so a video is re-made with one command when a screen changes. The voice is Kokoro, which is free and runs locally. The "Show me" walkthroughs run on the real screen, so they can't go out of date.
 - **The honest limit** is judgement on pacing and taste. The reviewers here are AI, so the bandleader's notes are the final check on each recut, and every note becomes a rule above with a test behind it.
 - **Pictures:** the band art (logo and stage photo) is the bandleader's own, from Dec 11. Making new photo-real art would need an image generator, not this tool.
+
+11. **Up next in gold** *(Dec 12)*: the closing "Next: …" line is also shown on screen, in a gold box ("UP NEXT" over the lesson title), from when it's said to the end (tutorial-kit.mjs cut2, UP-NEXT). Every lesson is re-cut with it.
+12. **Coming back from YouTube or Maps** *(Dec 12)*: never "Back brings you right here". Say "When you're done listening, go back to the band app; you're right where you left off."
+13. **Suggestion wording** *(Dec 12)*: "suggestion", never "pick"; "After the vote, the bandleader decides", never "Bandleaders decide"; explain voting: everyone can vote, anyone who hasn't sees it on Home until they do. The full log is REQUESTS-LOG.md.

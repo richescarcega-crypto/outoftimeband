@@ -1,0 +1,50 @@
+# The bandleader's requests: running log
+
+Every request, correction and review note, in his words where it matters, with where it stands.
+Nothing is removed from this list; an item is closed only with its proof. Read it before any video or app change.
+
+Status: **Done** (with proof) · **In progress** · **Open** · **Needs his decision**
+
+## Standing rules (apply to everything)
+
+| # | Rule | Status |
+|---|---|---|
+| R1 | Main goal: "a premium polished band management app that is so good, bands and bandleaders will be willing to pay a subscription". Polish wins over speed; "I don't care that it's going to take longer." | In CLAUDE.md |
+| R2 | Every video starts on Home, asks the question, then taps the tab (except the invite and start-a-band lessons). | TUT-RECUT rule 10 |
+| R3 | Every phone in a video carries its role and name: ADMIN · Pat, MEMBER 1 · Sam, MEMBER 2 · Ed, MEMBER 3 · Jo, MEMBER 4 · Dana, SUB 1 · Rosa. Everyone has a profile photo. | Done (kit CAST, PORTRAITS) |
+| R4 | Say "tap the X at the top right", never "cross". | Done (kit BANNED) |
+| R5 | Red is for delete or danger, and (Dec 12) for numbers that mean "waiting for you". | ATTN-RED |
+| R6 | Send each video for review as soon as it's done, one at a time. | Ongoing |
+| R7 | Apply a note app-wide, not just where he saw it. | Ongoing |
+| R8 | "Suggestion", not "pick", for song suggestions. | Video notes sent |
+| R9 | Votes inform; the bandleader decides **after** the vote. Never "bandleaders decide" on its own (sounds like a dictatorship). | Video notes sent |
+
+## Dec 12 notes
+
+| # | Note | Where | Status |
+|---|---|---|---|
+| 1 | Found a song: green, flashing, 🙂. Not found: red "didn't find" 🙁 with what to do (search again, type it in). | Add song, Suggest a song | In progress: FOUND-FLASH built, tests running, pictures to send; red vs amber to confirm |
+| 2 | Red dot on Songs ⋮ must be explained in the video. | propose-song video | Sent to the Songs video helper |
+| 3 | A count in parentheses is a notification: make it red, everywhere. | App-wide | In progress: ATTN-RED built (Songs ⋮, Calendar ⋮, Pay, Home); tallies kept plain, he can overrule |
+| 4 | "Here's Sam's pick" → "Here's Sam's suggestion". | propose-song video | Sent |
+| 5 | "To hear it first, tap Listen" → "To listen to the suggested song, tap …"; the button should look like YouTube, maybe the album art with a red play button. | App + video | Built: album art with red play badge (SUGG-ART); video line sent |
+| 6 | "Bandleaders decide" → "After the vote, the bandleader decides". | propose-song video | Sent |
+| 7 | Log every item so none is lost. | This file | Done |
+| 8 | "Back brings you right here" is unclear: say how to get back to the app after YouTube. | propose-song video (and every lesson that opens YouTube or Maps) | Open: line to be "When you're done listening, go back to the band app; you're right where you left off." |
+| 9 | "Next: …" at the end must also be shown on screen, in a gold box. | Every video | Built in the kit (UP-NEXT); every video needs a re-cut, including invited and book-gig already sent |
+| 10 | Explain what voting means: who needs to vote, what happens if someone doesn't, are there reminders. Say it if it can't be shown. | propose-song video; app | Needs his decision (see VOTE-RULES below); the video will say what's true today |
+| 11 | Gig time boxes show a cut-off hint. | New gig form | Open: GIG-TIME-HINT in CHECKLIST |
+
+### VOTE-RULES (needs his decision)
+How suggestions work today: every member can vote 👍 or 👎; the person who suggests it counts as 👍; a member who hasn't voted sees a Home notice and a red dot on Songs ⋮ until they vote. There is **no** minimum number of votes, **no** reminder a leader can send, and the list doesn't show **who** hasn't voted. A leader can accept or decline at any time.
+Recommendation: (a) show the leader who has and hasn't voted on each suggestion; (b) a Remind button like rehearsal proposals have; (c) no hard minimum: the leader decides once they've seen the votes. Until he chooses, the video says: "Everyone can vote. Anyone who hasn't voted sees it on Home until they do. After the vote, the bandleader decides."
+
+## Earlier notes still open
+
+| Note | Status |
+|---|---|
+| Show me (☝) beside every Help row, ▶ where a video exists | After the recut |
+| stage-setlist video: every row showed "no time": redo with real lengths | Songs helper |
+| Pink Chat send button (proposal, needs pictures and a yes) | Open (GD-SEND-PINK) |
+| Light-mode "before" vote picture | Optional |
+| Tutorials redone and in the band app | In progress (three helpers) |

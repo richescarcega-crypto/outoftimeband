@@ -467,6 +467,23 @@ export function cut2(L, src, cues, plan, zooms = []) {
   timed.sort((a, b) => a.at - b.at);
   assert.ok(timed.length && timed[0].at <= 4, 'the hook is said in the first 4 s');
   timed.forEach((c, i) => { c.end = Math.min(i + 1 < timed.length ? timed[i + 1].at - 0.05 : off, c.at + dur(c.id) + 0.6); });
+  // UP-NEXT (Rich, Dec 12): "Next: …" is also shown, in a gold box over the last screen, so it registers by eye as well as ear.
+  const nextCue = timed.find((c) => /^Next:\s*/.test(LINE[c.id].text));
+  if (nextCue) {
+    const title = wrap(LINE[nextCue.id].text.replace(/^Next:\s*/, '').replace(/\.$/, ''), 22);
+    const lf = path.join(VID, 'upnext-l.txt'), tf = path.join(VID, 'upnext-t.txt');
+    fs.writeFileSync(lf, 'UP NEXT'); fs.writeFileSync(tf, title);
+    const n = title.split('\n').length, bh = 70 + 40 + n * 66 + 34, by = Math.round(T2.H * 0.36), t0 = nextCue.at.toFixed(2);
+    const on = `enable='gte(t,${t0})'`;
+    const withNext = path.join(VID, 'silent-next.mp4');
+    ff(['-i', silent, '-vf', [
+      `drawbox=x=56:y=${by + 6}:w=${T2.W - 112}:h=${bh}:color=0x000000@0.45:t=fill:${on}`,
+      `drawbox=x=50:y=${by}:w=${T2.W - 100}:h=${bh}:color=0xf5c518:t=fill:${on}`,
+      `drawtext=fontfile=${FONT}:textfile=${lf}:fontcolor=0x0d2050@0.8:fontsize=30:x=(w-text_w)/2:y=${by + 40}:${on}`,
+      `drawtext=fontfile=${FONT}:textfile=${tf}:fontcolor=0x0d2050:fontsize=54:line_spacing=12:text_align=C:x=(w-text_w)/2:y=${by + 94}:${on}`
+    ].join(','), '-r', String(T2.FPS), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '22', withNext]);
+    fs.renameSync(withNext, silent);
+  }
   const caps = timed.flatMap((c) => captionCues(LINE[c.id].text, c.at, c.end));
   for (const c of caps) if (c.end - c.at > T2.CUE_MAX) c.end = c.at + T2.CUE_MAX;   // a long pause: the cue leaves after 6 s
   checkCaptions(caps);
