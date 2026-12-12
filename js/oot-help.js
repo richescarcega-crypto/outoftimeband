@@ -30,50 +30,50 @@
   // comment gives the plan's title for the re-recording where it differs.
   var TUTORIALS = {
     overview: { id: 'overview', title: 'Watch the overview', sub: 'One app for the whole band: plan it once, everyone knows what\'s next.', aud: ALL,
-      file: 'tutorials/overview', len: '2:25', rev: '5ea5a28b', burned: false },   // narrated, no captions in the picture
+      file: 'tutorials/overview', len: '2:25', rev: 'faae6452', burned: false },   // narrated, no captions in the picture
     topics: [
       { id: 'start', title: 'Start here', lessons: [
-        { id: 'start-band', title: 'Create your band & invite your musicians', aud: LEADER, file: 'tutorials/create-band', len: '1:13', rev: '89cb4003', burned: true },
-        { id: 'invited', title: 'Got an invite? Join your band', aud: ALL, file: 'tutorials/join-band', len: '1:13', rev: 'def5183c', burned: true },
+        { id: 'start-band', title: 'Create your band & invite your musicians', aud: LEADER, file: 'tutorials/create-band', len: '1:44', rev: '1b777cde', burned: true },
+        { id: 'invited', title: 'Got an invite? Join your band', aud: ALL, file: 'tutorials/join-band', len: '1:18', rev: '8545f352', burned: true },
         { id: 'alerts', title: 'Get alerts on your phone', aud: ALL },
         { id: 'quick-start', title: 'Bandleader quick start: songs, first gig, invites', aud: LEADER },
         { id: 'profile-photo', title: 'Add your profile photo', aud: ALL }
       ] },
       { id: 'gigs', title: 'Gigs & rehearsals', lessons: [
-        { id: 'gig-day', title: 'It\'s gig day: what do I open?', aud: ALL, file: 'tutorials/gig-day', len: '0:32', rev: 'a66e7660', burned: true },
+        { id: 'gig-day', title: 'It\'s gig day: what do I open?', aud: ALL, file: 'tutorials/gig-day', len: '0:38', rev: '8ba6fdc0', burned: true },
         // Plan: "Book a gig, send changes, or cancel it" (with the new Cancel gig and banner).
-        { id: 'book-gig', title: 'Book or change a gig', aud: LEADER, file: 'tutorials/book-gig', len: '1:08', rev: 'dfa8c67c', burned: true },
-        { id: 'propose-rehearsal', title: 'Find a rehearsal date everyone can make', aud: ALL, file: 'tutorials/propose-rehearsal', len: '1:15', rev: '364855bd', burned: true },
+        { id: 'book-gig', title: 'Book or change a gig', aud: LEADER, file: 'tutorials/book-gig', len: '1:39', rev: 'ddf56eac', burned: true },
+        { id: 'propose-rehearsal', title: 'Find a rehearsal date everyone can make', aud: ALL, file: 'tutorials/propose-rehearsal', len: '1:55', rev: 'f17a5a43', burned: true },
         { id: 'unavailable', title: 'Mark the dates you can\'t make', aud: ALL },
         { id: 'phone-calendar', title: 'Put a gig in your phone\'s calendar', aud: ALL },
         // Until "Put a gig in your phone's calendar" is recorded (then this one goes).
-        { id: 'share-rehearsal', title: 'Share a rehearsal or save it to your calendar', aud: ALL, file: 'tutorials/share-rehearsal-options', len: '0:57', rev: '099c8588', burned: true }
+        { id: 'share-rehearsal', title: 'Share a rehearsal or save it to your calendar', aud: ALL, file: 'tutorials/share-rehearsal-options', len: '1:06', rev: '7da69da5', burned: true }
       ] },
       { id: 'songs', title: 'Songs & setlists', lessons: [
         // Plan: "Suggest a song".
-        { id: 'propose-song', title: 'Propose a song', aud: ALL, file: 'tutorials/propose-song', len: '1:00', rev: 'cc37c8ad', burned: true },
+        { id: 'propose-song', title: 'Propose a song', aud: ALL, file: 'tutorials/propose-song', len: '1:37', rev: 'e62545f6', burned: true },
         // Plan: "Add a song with its recording and lyrics" (and its second half becomes "Fill in missing details").
-        { id: 'find-recording', title: 'Find the right recording and lyrics', aud: LEADER, file: 'tutorials/find-recording', len: '1:34', rev: 'f48a2863', burned: true },
+        { id: 'find-recording', title: 'Find the right recording and lyrics', aud: LEADER, file: 'tutorials/find-recording', len: '2:02', rev: '9db8b87f', burned: true },
         { id: 'import-songs', title: 'Import your song list', aud: LEADER },
         { id: 'fill-details', title: 'Fill in missing details & fix capitals', aud: LEADER },
-        { id: 'build-setlist', title: 'Build a timed setlist', aud: LEADER, file: 'tutorials/build-setlist', len: '1:15', rev: 'fe829bfb', burned: true },
+        { id: 'build-setlist', title: 'Build a timed setlist', aud: LEADER, file: 'tutorials/build-setlist', len: '2:01', rev: 'db193602', burned: true },
         // Plan: "Send the setlist to the band".
-        { id: 'share-setlist', title: 'Share your setlist', aud: LEADER, file: 'tutorials/share-setlist', len: '1:19', rev: '458cd72e', burned: true }
+        { id: 'share-setlist', title: 'Share your setlist', aud: LEADER, file: 'tutorials/share-setlist', len: '3:01', rev: '6fd23379', burned: true }
       ] },
       { id: 'share', title: 'Chat, flyers & sharing', lessons: [
-        { id: 'chat', title: 'Band chat and direct messages', aud: ALL, file: 'tutorials/chat', len: '0:58', rev: 'aff98044', burned: true },
-        { id: 'flyer', title: 'Make and share a gig flyer', aud: LEADER, file: 'tutorials/gig-flyer', len: '1:02', rev: '90e7887b', burned: true },
+        { id: 'chat', title: 'Band chat and direct messages', aud: ALL, file: 'tutorials/chat', len: '2:24', rev: '65959fa2', burned: true },
+        { id: 'flyer', title: 'Make and share a gig flyer', aud: LEADER, file: 'tutorials/gig-flyer', len: '1:34', rev: 'ac8851a1', burned: true },
         { id: 'announcement', title: 'Post an announcement', aud: LEADER }
       ] },
       { id: 'band', title: 'Running the band', lessons: [
         { id: 'band-look', title: 'Make it your band: logo and band photo', aud: LEADER },
         // Until "Make it your band" and "Add your profile photo" are recorded (it covers both, and flyer photos).
-        { id: 'photos', title: 'Adding photos and images', aud: ALL, file: 'tutorials/photos-images', len: '1:36', rev: 'a049da78', burned: true },
+        { id: 'photos', title: 'Adding photos and images', aud: ALL, file: 'tutorials/photos-images', len: '2:45', rev: 'afc498c9', burned: true },
         // Covers the plan's "Roles: admins, musicians and guest subs" too.
-        { id: 'mates', title: 'Members, invitations and roles', aud: LEADER, file: 'tutorials/members-roles', len: '2:12', rev: '634d5a19', burned: true },
+        { id: 'mates', title: 'Members, invitations and roles', aud: LEADER, file: 'tutorials/members-roles', len: '2:22', rev: '20afcbf8', burned: true },
         // Dec 12: "Gig pay and band contacts" became two lessons. Pay: shares, who played, why, How to pay me, settle up.
-        { id: 'pay', title: 'Gig pay: split it and settle up', aud: LEADER, file: 'tutorials/pay', len: '0:00', rev: '00000000', burned: true },
-        { id: 'contacts', title: 'Band contacts: call, text, email from the app', aud: ALL, file: 'tutorials/contacts', len: '0:00', rev: '00000000', burned: true },
+        { id: 'pay', title: 'Gig pay: split it and settle up', aud: LEADER, file: 'tutorials/pay', len: '2:27', rev: '7e5a5b04', burned: true },
+        { id: 'contacts', title: 'Band contacts: call, text, email from the app', aud: ALL, file: 'tutorials/contacts', len: '1:00', rev: '1ff0501b', burned: true },
         { id: 'switch-bands', title: 'Switch between your bands', aud: ALL },
         { id: 'feedback', title: 'Send feedback', aud: ALL }
       ] }
