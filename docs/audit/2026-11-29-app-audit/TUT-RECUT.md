@@ -12,7 +12,9 @@ behind this plan is in the line numbers below (`samples/tutorials/<name>/script.
 3. **The last line is `Next: <title of the next lesson in Help>.`** The final video says "That's every lesson. Help is always in the three dots on Home." It's spoken over the result screen, not a black card (TS1 checks the words against Help's order).
 4. **Template 2**, with captions under the phone rather than burned in, and one spoken line per tap held 1.7 s before and 1.9 s after (`tutorial-kit.mjs` already enforces this). Every older "burned" video moves to it.
 5. **Voice two (Kokoro `af_bella`)** for every recut video, so all of Help speaks with one voice.
-6. **Keep what worked.** Reuse the same band (Harbor Street Band: Pat, Sam, Ed, Rosa), the same songs and the same lines wherever the job didn't change.
+6. **Say what's on screen in everyday words.** The close button is "the X at the top right", never "the cross" (the bandleader, Dec 12; template 2 now refuses "cross" and TS3 checks every script and Show me step). Chat is "text".
+7. **Every Home that's filmed shows the band's logo and photo.** The bandleader saw a "weird looking screen" with no logo or photo in the gig and rehearsal footage. Before any Home is filmed, the recorder checks that both phones show the logo and the band photo. Only Create your band, which starts from an empty band, is allowed a bare Home.
+8. **Keep what worked.** Reuse the same band (Harbor Street Band: Pat, Sam, Ed, Rosa), the same songs and the same lines wherever the job didn't change.
 
 ## The new list (Help order; ☝ = has a Show me walkthrough too)
 
@@ -28,6 +30,7 @@ behind this plan is in the line numbers below (`samples/tutorials/<name>/script.
 | 5 | band-look | Make it your band: logo and band photo | Bandleader | band-look, all; **the only place logo and photo are taught** |
 | 6 | roles | Roles: admins, guests, and removing someone | Bandleader | members-roles 9–24, starting with Ed already in the band |
 | 7 | contacts | Band contacts | Everyone | contacts, all |
+| 7a | second-band ☝ | Start or join a second band, and switch between them | Everyone | new: from Home ⋮ start a second band (or open a second invite), then the band switcher; the wording about a second band that the bandleader asked for goes here, not in Create your band |
 | **Songs** |
 | 8 | propose-song ☝ | Suggest a song | Everyone | propose-song, all |
 | 9 | add-song | Add a song with its recording and lyrics | Bandleader | find-recording 1–8 |
@@ -55,6 +58,13 @@ behind this plan is in the line numbers below (`samples/tutorials/<name>/script.
 | 26 | pay-me ☝ | How to pay me | Everyone | pay 16–21 |
 | 27 | settle-up | Mark people paid, or report a mistake | Everyone | settle-up, all; **the only place settling up is taught** (pay 22–27 go) |
 
+**Sharing** is taught inside the lesson for each thing you share, not in a separate share video, so it's never taught twice:
+- setlist: Stage view and other ways to share (15)
+- flyer: 21
+- gig or rehearsal to your phone's calendar, and Calendar ⋮ Share for the band's schedule: 17
+- invite link: 4
+- song suggestion to the band: 8
+
 The following go away: photos-images (split into 2, 5 and 21), members-roles (split into 4 and 6), share-setlist (split into 13–15), find-recording (split into 9 and 11), and share-rehearsal (replaced by 17).
 The lessons that are walkthroughs only (alerts, quick-start, unavailable, switch-bands, feedback) stay in their groups with **Show me** and no video.
 
@@ -63,3 +73,10 @@ The lessons that are walkthroughs only (alerts, quick-start, unavailable, switch
 - TS1 and TS2 run strict (`OOT_TUT_RECUT_STRICT=1`, then the default) once every video above is recorded.
 - HELP1 plays each video's last few seconds and checks the end panel's **▶ Next** names the same lesson the voice just named.
 - A musician account and a bandleader account each walk Help from the top. Every lesson they're shown either plays or starts its Show me.
+
+## Tools (the bandleader asked whether there's a better platform, and whether this team can do it)
+
+- **Paid screen-guide makers** (Scribe, Guidde, Loom, Tango and similar) record a person clicking through. They charge monthly for team use, which the bandleader ruled out (Dec 12), and their videos go stale just like ours.
+- **What we use** costs nothing and stays current. The app is recorded by its own tests, so a video is re-made with one command when a screen changes. The voice is Kokoro, which is free and runs locally. The "Show me" walkthroughs run on the real screen, so they can't go out of date.
+- **The honest limit** is judgement on pacing and taste. The reviewers here are AI, so the bandleader's notes are the final check on each recut, and every note becomes a rule above with a test behind it.
+- **Pictures:** the band art (logo and stage photo) is the bandleader's own, from Dec 11. Making new photo-real art would need an image generator, not this tool.
