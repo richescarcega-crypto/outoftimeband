@@ -16861,6 +16861,12 @@ body.oot-band-mode #si-action-row #si-yt-btn{min-height:44px !important;border-r
 .mbr-role[data-role="admin"]{border-color:#4a9eff;color:#bcdcff;}
 .mbr-role[data-role="guest"]{border-color:#c47dff;color:#efd2ff;}
 .mbr-role[data-role="sample"]{border-style:dashed;color:#c5cee0;}
+.mbr-col{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;}
+.mbr-col>div{width:100%;}
+.mbr-inst{font-size:13px;font-weight:600;font-family:system-ui,-apple-system,Roboto,sans-serif;color:rgba(240,245,255,.9);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}
+.mbr-inst-add{background:none;border:0;padding:0;color:#ffd75e;text-decoration:underline;text-underline-offset:2px;cursor:pointer;}
+body.light .mbr-inst{color:#1d2b4a;}
+body.light .mbr-inst-add{color:#7a5a00;}
 .sd-summary{margin:2px 0 10px;}
 .sd-links,.sd-adds{display:flex;gap:8px;margin-top:8px;}
 .sd-links button,.sd-adds button{flex:1;min-height:44px;border-radius:12px;font-size:14px;border:1.5px solid #4a9eff;background:#0a1628;color:#e8f0ff;}
@@ -45688,13 +45694,30 @@ function _ootMatesCardShell(m, idx){
       bdayBadge+
     '</div>';
   header.setAttribute('data-mid', m.id);
-  // Private bands: who this is in the band (Owner / Admin / Musician / Guest), and the leader's ⋮ for them.
+  // Private bands (MATES-INSTRUMENT, the bandleader, Dec 12): the instrument under the name; a label only when it means
+  // something (Not joined yet, Owner, Admin, Guest). A regular member has no label: "Musician" told nobody anything.
   if(_ootIsBandMode()){
     var nameWrap = header.children[1];
-    var badge = document.createElement('span');
-    badge.className = 'mbr-role'; badge.setAttribute('data-role', m.sample ? 'sample' : (m.role || 'member'));
-    badge.textContent = _ootRoleLabel(m);
-    if(nameWrap) nameWrap.appendChild(badge);
+    var role = m.sample ? 'sample' : (m.role || 'member');
+    if(nameWrap && role !== 'member'){
+      var badge = document.createElement('span');
+      badge.className = 'mbr-role'; badge.setAttribute('data-role', role);
+      badge.textContent = _ootRoleLabel(m);
+      nameWrap.appendChild(badge);
+    }
+    if(nameWrap){
+      var col = document.createElement('div'); col.className = 'mbr-col';
+      header.insertBefore(col, nameWrap); col.appendChild(nameWrap);
+      var inst = String(m.inst || '').trim();
+      var canEdit = !m.sample && (_ootIsBandAdmin() || String(m.id) === String(ME));
+      if(inst){ var il = document.createElement('span'); il.className = 'mbr-inst'; il.textContent = inst; col.appendChild(il); }
+      else if(canEdit){
+        var ia = document.createElement('button'); ia.type = 'button'; ia.className = 'mbr-inst mbr-inst-add';
+        ia.textContent = String(m.id) === String(ME) ? '+ Add your instrument' : '+ Add instrument';
+        ia.onclick = function(e){ e.stopPropagation(); _ootOpenMemberEdit(m); };
+        col.appendChild(ia);
+      }
+    }
   }
   return { card: card, header: header };
 }

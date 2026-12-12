@@ -103,11 +103,11 @@ async function invite(page, forName) {
   return link;
 }
 const inviteRows = (page) => page.$$eval('#oot-invite .inv-row', (rs) => rs.map((r) => r.getAttribute('data-status') + ': ' + r.innerText.replace(/\s+/g, ' ').trim()));
-const memberCard = (page, name) => page.locator('#ml .mc, #ml > div', { has: page.locator('.mbr-role') }).filter({ hasText: name }).first();
+const memberCard = (page, name) => page.locator('#ml .mc, #ml > div', { has: page.locator('.mbr-col') }).filter({ hasText: name }).first();
 async function roster(page) {
   await J.openTab(page, 'band', '#band-roster-menu-btn');
   await page.waitForTimeout(400);
-  return page.$$eval('#ml [data-mid]', (hs) => hs.filter((h) => h.querySelector('.mbr-role')).map((h) => h.innerText.replace(/\s+/g, ' ').trim()));
+  return page.$$eval('#ml [data-mid]', (hs) => hs.filter((h) => h.querySelector('.mbr-col')).map((h) => h.innerText.replace(/\s+/g, ' ').trim()));
 }
 
 test('RM1 invite → join → correct the roster name → move a gig and Save and tell → alert opens the gig → Got it → leader sees who acknowledged → remove → the next change reaches only who remains', async () => {
@@ -169,7 +169,9 @@ async function rm1(sender) {
 
   // 2. Roles are clear; Rich corrects Dana's band name and instrument.
   let R = await roster(page);
-  assert.ok(R.some((x) => /Rich Owner/.test(x)) && R.some((x) => /Dana Musician/.test(x)) && R.some((x) => /Sam Musician/.test(x)), R.join(' | '));
+  assert.ok(R.some((x) => /Rich Owner/.test(x)) && R.some((x) => /\bDana\b/.test(x)) && R.some((x) => /\bSam\b/.test(x)), R.join(' | '));
+  // MATES-INSTRUMENT: a regular member has no label; the instrument (or a way to add it) is under the name.
+  assert.ok(!R.some((x) => /Musician/.test(x)), 'no "Musician" label: ' + R.join(' | '));
   await shot(page, 'rm1-c-roster-before');
   const danaRow = page.locator('#ml [data-mid]', { hasText: 'Dana' }).first();
   await danaRow.locator('.oot-pop-kebab').tap();
@@ -184,7 +186,7 @@ async function rm1(sender) {
   // Dana sees it too; a musician's own ⋮ only edits herself.
   await dp.reload(); await toBand(dp, 'Fictional Fridays');
   R = await roster(dp);
-  assert.ok(R.some((x) => /Dana Diaz Musician/.test(x)), R.join(' | '));
+  assert.ok(R.some((x) => /\bDana Diaz\b/.test(x) && !/Musician/.test(x)), R.join(' | '));
   assert.equal(await dp.locator('#ml [data-mid]', { hasText: 'Sam' }).first().locator('.oot-pop-kebab').count(), 0, 'no ⋮ on someone else for a musician');
   // Database permissions: a musician can't rename Sam.
   const danaUid = Object.entries(await listDocs(testEnv, `bands/${bandId}/members`)).find(([, m]) => /Dana/.test(m.name))[0];
@@ -267,7 +269,7 @@ async function rm1(sender) {
   await waitForToast(page, (t) => t.text === 'Dana Diaz removed from Fictional Fridays');
   await page.waitForFunction(() => !/Dana Diaz/.test(document.getElementById('ml').innerText), null, { timeout: 10000 });
   R = await roster(page);
-  assert.ok(!R.some((x) => /Dana/.test(x)) && R.some((x) => /Sam Musician/.test(x)), R.join(' | '));
+  assert.ok(!R.some((x) => /Dana/.test(x)) && R.some((x) => /\bSam\b/.test(x)), R.join(' | '));
   await shot(page, 'rm1-j-roster-after-removal');
 
   // Dana: account, personal calendar and her own band intact; Fictional Fridays gone; no access in the database.
