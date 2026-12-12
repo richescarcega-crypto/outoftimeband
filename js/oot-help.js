@@ -223,7 +223,7 @@
   }
 
   /**
-   * Open Help. opts.play: a lesson id to play straight away. env: { planned: bool } (index.html).
+   * Open Help. opts.play: a lesson id to play straight away. env: { planned: bool, onLesson(kind 'started'|'finished', id) } (index.html).
    */
   function open(opts, env) {
     opts = opts || {}; env = env || {};
@@ -316,6 +316,7 @@
     // ── End of the video: Next, Replay, All tutorials. ──
     v.addEventListener('ended', function () {
       if (!v.ended || !cur) return;
+      tell('finished', cur);
       var nx = nextOf(T, cur.id, env);
       end.innerHTML = (nx ? '<button type="button" class="hlp-end-next"><span aria-hidden="true">▶</span> Next: ' + esc(nx.title) + '<small>' + AUD[nx.aud] + ' · ' + esc(nx.len) + '</small></button>' : '') +
         '<button type="button" class="hlp-end-replay"><span aria-hidden="true">↺</span> Replay</button>' +
@@ -345,8 +346,10 @@
         if (card.scrollTo) card.scrollTo({ top: Math.max(0, y), behavior: still ? 'auto' : 'smooth' }); else card.scrollTop = Math.max(0, y);
       };
     });
+    var tell = function (kind, l) { try { if (env.onLesson && l) env.onLesson(kind, l.id); } catch (e) {} };   // the beta study (index.html)
     var play = function (l, from) {
-      if (l && l.id === 'overview') set('local', 'oot_overview_watched', '1');   // Home's "New here?" line and the menu's dot go away
+      if (l && l.id === 'overview') set('local', 'oot_overview_watched', '1');
+      tell('started', l);   // Home's "New here?" line and the menu's dot go away
       if (pl.hidden) { opener = from; st.top = card.scrollTop; save(); }
       cur = l; end.hidden = true; capTx.textContent = '';
       q('.hlp-ptitle').textContent = l.title;

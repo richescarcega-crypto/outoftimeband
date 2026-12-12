@@ -17611,10 +17611,13 @@ body.light #oot-help .hlp-next>span{color:#6b4b00;}
 /* Home ⋮ as a sheet (Dec 10): group headings, Help highlighted with a dot until the overview is watched, Sign out red. */
 #home-action-sheet .hm-group { padding:14px 8px 4px; font:600 12.5px 'Exo 2',sans-serif; letter-spacing:.04em; color:var(--sh-label, #f5c518); }
 #home-action-sheet .hm-group:first-of-type { padding-top:6px; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #home-action-sheet .songs-sheet-btn.hm-help-start { background:rgba(245,197,24,.14) !important; border:1.5px solid #f5c518 !important; border-radius:12px !important; margin:2px 0 6px !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #home-action-sheet .hm-help-start .songs-sheet-btn-icon { background:#f5c518 !important; color:#0a1628 !important; -webkit-text-fill-color:#0a1628 !important; }
-/* Dark (Dec 11, royal stage blue sheets): a solid row with the gold border; the see-through gold read olive on the lighter blue. */
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) body:not(.light) #home-action-sheet .songs-sheet-btn.hm-help-start { background:var(--sh-card) !important; }
+/* HELP-ROW-GOLD (Dec 12, the bandleader: "go with dark proposal and matching white"): Help & tutorials is a filled gold card in
+   dark and light, always (not only until the overview is watched), with navy text and a navy ▶, like the overview card in Help.
+   The dot still shows only until the overview is watched. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #home-action-sheet .songs-sheet-btn.hm-help { background:linear-gradient(120deg,#f5c518,#e0a800) !important; border:1.5px solid #f5c518 !important; border-radius:12px !important; margin:2px 0 6px !important; box-shadow:0 6px 18px rgba(245,197,24,.28) !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #home-action-sheet .hm-help .songs-sheet-btn-label, :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #home-action-sheet .hm-help .songs-sheet-btn-sub { color:#0d2050 !important; -webkit-text-fill-color:#0d2050 !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #home-action-sheet .hm-help .songs-sheet-btn-icon { background:#0d2050 !important; color:#f5c518 !important; -webkit-text-fill-color:#f5c518 !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #home-action-sheet .hm-help .hm-new-dot { background:#0d2050 !important; }
 /* The What’s new count keeps white figures on red in every theme (the sheet’s light label colour made it 3.6:1). */
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #home-action-sheet .oot-wn-count { background:#c8102e !important; color:#fff !important; -webkit-text-fill-color:#fff !important; }
 #home-action-sheet .hm-new-dot { display:inline-block; width:9px; height:9px; border-radius:50%; background:#f5c518; margin-left:6px; vertical-align:middle; }
@@ -48368,7 +48371,8 @@ function _ootOpenWhatsNew(){
 /** Help & tutorials (js/oot-help.js). The original-app lesson is listed only for a band whose roster has musicians from
  *  the original app; OOT_HELP_SHOW_PLANNED (development preview only) also lists the lessons not recorded yet. */
 function _ootOpenHelp(opts){
-  return window.OOT_HELP.open(opts, { planned: !!window.OOT_HELP_SHOW_PLANNED });
+  // TUTORIAL-TRACK: each lesson started and watched to the end goes to the beta study (only for a tester who joined the beta).
+  return window.OOT_HELP.open(opts, { planned: !!window.OOT_HELP_SHOW_PLANNED, onLesson: function(kind, id){ var n = window.OOT_BETA_STUDY && OOT_BETA_STUDY.tutorialAction(kind, id); if(n) _ootBeta(n); } });
 }
 function _ootFillPracticeBand(){
   if(!_ootPracticeOffered()) return;

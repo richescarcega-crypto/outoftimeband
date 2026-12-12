@@ -89,9 +89,41 @@
 
   function validName(n) { return typeof n === 'string' && NAME_RE.test(n); }
   function isScreen(n) { return Object.prototype.hasOwnProperty.call(SCREENS, n); }
-  function isAction(n) { return Object.prototype.hasOwnProperty.call(ACTIONS, n); }
+  // TUTORIAL-TRACK (Rich, Dec 12: "track who's watching and which they're watching"): one action per lesson play
+  // and per lesson watched to the end, named from Help's fixed lesson list (tutorial.started.book_gig,
+  // tutorial.finished.book_gig). Names only, like every other action: no position in the video, nothing typed.
+  var TUT_RE = /^tutorial\.(started|finished)\.([a-z0-9_]{1,30})$/;
+  function tutorialAction(kind, lessonId) {
+    var n = 'tutorial.' + kind + '.' + String(lessonId || '').toLowerCase().replace(/-/g, '_');
+    return TUT_RE.test(n) ? n : null;
+  }
+  function parseTutorial(n) { var m = TUT_RE.exec(n || ''); return m ? { kind: m[1], id: m[2] } : null; }
+  /** The lesson's title from Help's list (js/oot-help.js), or its id when Help isn't loaded. */
+  function lessonTitle(id) {
+    try {
+      var H = (typeof self !== 'undefined' && self.OOT_HELP) || null;
+      if (H) { var all = [H.TUTORIALS.overview]; H.TUTORIALS.topics.forEach(function (t) { all = all.concat(t.lessons); });
+        for (var i = 0; i < all.length; i++) if (all[i].id.replace(/-/g, '_') === id) return all[i].title; }
+    } catch (e) {}
+    return id.replace(/_/g, ' ');
+  }
+  /** Per lesson, from one tester's events: first and last start, plays, first time watched to the end. */
+  function tutorialsOf(evs) {
+    var by = {};
+    sortEvents(evs || []).forEach(function (e) {
+      if (e.k !== 'a') return; var t = parseTutorial(e.n); if (!t) return;
+      var r = by[t.id] || (by[t.id] = { id: t.id, title: lessonTitle(t.id), plays: 0, firstStarted: 0, lastStarted: 0, finished: 0 });
+      if (t.kind === 'started') { r.plays += 1; if (!r.firstStarted) r.firstStarted = e.ct; r.lastStarted = e.ct; }
+      else if (!r.finished) r.finished = e.ct;
+    });
+    return Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return (a.firstStarted || a.finished) - (b.firstStarted || b.finished); });
+  }
+  function isAction(n) { return Object.prototype.hasOwnProperty.call(ACTIONS, n) || !!parseTutorial(n); }
   function screenLabel(n) { return SCREENS[n] || n; }
-  function actionLabel(n) { return (ACTIONS[n] && ACTIONS[n].label) || n; }
+  function actionLabel(n) {
+    var t = parseTutorial(n); if (t) return (t.kind === 'started' ? 'Started lesson: ' : 'Watched to the end: ') + lessonTitle(t.id);
+    return (ACTIONS[n] && ACTIONS[n].label) || n;
+  }
   function randomId(n) { var s = '', a = 'abcdefghijklmnopqrstuvwxyz0123456789'; for (var i = 0; i < (n || 10); i++) s += a.charAt(Math.floor(Math.random() * a.length)); return s; }
 
   /**
@@ -219,7 +251,7 @@
     return out;
   }
   function meaningful(e) {
-    if (e.k === 'a') return !!(ACTIONS[e.n] && ACTIONS[e.n].meaningful);
+    if (e.k === 'a') return !!((ACTIONS[e.n] && ACTIONS[e.n].meaningful) || parseTutorial(e.n));
     if (e.k === 's') return e.n !== 'home';
     return false;
   }
@@ -360,6 +392,7 @@
           visible: t.visible, active: t.active, byScreen: t.byScreen,
           screens: inRange.filter(function (e) { return e.k === 's'; }).length,
           actions: inRange.filter(function (e) { return e.k === 'a'; }).length,
+          tutorials: tutorialsOf(all),
           _all: all, _inRange: inRange
         };
         p.status = statusOf(p, nowMs);
@@ -426,7 +459,18 @@
       });
       return { name: n, label: SCREENS[n], people: who, visits: visits, visible: vis, active: act };
     }).filter(function (r) { return r.people || r.visible; }).sort(function (a, b) { return b.people - a.people || b.visits - a.visits; });
-    return { betaStart: betaStart, start: start, range: range, bands: bandRows, people: people, features: features, screens: screenRows, testers: testers.length };
+    // Tutorials (this period): per lesson, the people who started it and who watched it to the end, by name.
+    var tut = {};
+    testers.forEach(function (p) {
+      tutorialsOf(p._inRange).forEach(function (r) {
+        var row = tut[r.id] || (tut[r.id] = { id: r.id, title: r.title, started: [], finished: [], plays: 0 });
+        if (r.plays) row.started.push(p.name);
+        if (r.finished) row.finished.push(p.name);
+        row.plays += r.plays;
+      });
+    });
+    var tutorialRows = Object.keys(tut).map(function (k) { return tut[k]; }).sort(function (a, b) { return b.started.length - a.started.length || b.finished.length - a.finished.length || String(a.title).localeCompare(b.title); });
+    return { betaStart: betaStart, start: start, range: range, bands: bandRows, people: people, features: features, screens: screenRows, tutorials: tutorialRows, testers: testers.length };
   }
   /** One tester's recent sessions, newest first: [{ start, end, steps:[...], visible, active }]. */
   function timeline(evs, limit) {
@@ -446,6 +490,7 @@
     NOTICE_VERSION: NOTICE_VERSION, gateState: gateState, answerDoc: answerDoc, coverageOf: coverageOf, ACTIVE_WINDOW_MS: ACTIVE_WINDOW_MS, MIN_SEGMENT_MS: MIN_SEGMENT_MS, REPEAT_TAP_MS: REPEAT_TAP_MS, SESSION_GAP_MS: SESSION_GAP_MS,
     SCREENS: SCREENS, ACTIONS: ACTIONS, SCREEN_ACTIONS: SCREEN_ACTIONS, WORKFLOWS: WORKFLOWS, FILTERS: FILTERS,
     validName: validName, isScreen: isScreen, isAction: isAction, screenLabel: screenLabel, actionLabel: actionLabel,
+    tutorialAction: tutorialAction, parseTutorial: parseTutorial, tutorialsOf: tutorialsOf,
     createTracker: createTracker, pendingSegments: pendingSegments, forgetSegment: forgetSegment,
     sessions: sessions, path: path, lastMeaningful: lastMeaningful, statusOf: statusOf, matchesFilter: matchesFilter,
     workflowTries: workflowTries, build: build, timeline: timeline, fmtDuration: fmtDuration, rangeStart: rangeStart

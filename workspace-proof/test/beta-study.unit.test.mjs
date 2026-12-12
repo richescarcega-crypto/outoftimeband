@@ -187,3 +187,20 @@ test('BS-G the private-beta gate: the same decision the rules make (betaClear)',
   assert.equal(B.coverageOf({ state: 'in', notice: 2, revoked: true }), 'revoked');
   assert.equal(B.coverageOf(null), 'no-answer');
 });
+
+test('BS-T TUTORIAL-TRACK: a lesson started and watched to the end, by name only; anything else is refused', () => {
+  assert.equal(B.tutorialAction('started', 'book-gig'), 'tutorial.started.book_gig');
+  assert.equal(B.tutorialAction('finished', 'overview'), 'tutorial.finished.overview');
+  assert.equal(B.tutorialAction('paused', 'overview'), null, 'only started and finished');
+  assert.equal(B.tutorialAction('started', 'Robert\'); drop'), null, 'never free text');
+  assert.ok(B.isAction('tutorial.started.gig_day') && !B.isAction('tutorial.started.') && !B.isAction('tutorial.started.Gig'));
+  for (const n of ['tutorial.started.share_rehearsal', 'tutorial.finished.propose_rehearsal']) assert.match(n, /^[a-z][a-z0-9_.]{0,47}$/, n + ' fits the rules\' event name (no rules change)');
+  const evs = [
+    { k: 'a', n: 'tutorial.started.gig_day', ct: 1000 }, { k: 'a', n: 'tutorial.finished.gig_day', ct: 40000 },
+    { k: 'a', n: 'tutorial.started.gig_day', ct: 90000 }, { k: 'a', n: 'tutorial.started.overview', ct: 100000 }, { k: 'a', n: 'chat.opened', ct: 5000 }
+  ];
+  const t = B.tutorialsOf(evs);
+  assert.deepEqual(t.map((r) => [r.id, r.plays, r.firstStarted, r.finished]), [['gig_day', 2, 1000, 40000], ['overview', 1, 100000, 0]]);
+  // Starting a lesson counts as using the app (Active this week), like any other feature.
+  assert.match(JSON.stringify(B.lastMeaningful([{ k: 'a', n: 'tutorial.started.overview', ct: 7 }])), /Started lesson: /);
+});

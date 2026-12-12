@@ -105,6 +105,14 @@ test('HM1–HM4 Home ⋮ → Change logo / Change band photo for the leader only
   assert.deepEqual(L.slice(i, i + 3), ['Change logo', 'Change band photo', 'Add social links']);
   assert.equal(await p.locator('#home-action-sheet .hm-help.hm-help-start .hm-new-dot').count(), 1, 'Help is highlighted with a dot before the overview is watched');
   assert.match(await p.innerText('#home-action-sheet .hm-help .songs-sheet-btn-sub'), /Start here · the 2-minute overview/);
+  // HELP-ROW-GOLD: a filled gold card with navy words, in dark and light.
+  for (const mode of ['dark', 'light']) {
+    if (mode === 'light') await p.evaluate(() => { if (isDarkMode) toggleDarkMode(); });   // SHORTCUT: the app's own toggle, called through page.evaluate
+    const look = await p.$eval('#home-action-sheet .hm-help', (b) => ({ bg: getComputedStyle(b).backgroundImage, ink: getComputedStyle(b.querySelector('.songs-sheet-btn-label')).color }));
+    assert.match(look.bg, /linear-gradient\(.*rgb\(245, 197, 24\)/, mode + ': Help is filled gold');
+    assert.equal(look.ink, 'rgb(13, 32, 80)', mode + ': navy words on the gold');
+  }
+  await p.evaluate(() => { if (!isDarkMode) toggleDarkMode(); });
   // The sheet sits at the foot of the screen like the others, and its first row is on top (not under anything).
   const hb = await p.locator('#home-action-sheet .hm-help').boundingBox(), vp = p.viewportSize();
   assert.ok(hb && hb.y > 0 && hb.y + hb.height <= vp.height, 'Help row on screen: ' + JSON.stringify(hb));

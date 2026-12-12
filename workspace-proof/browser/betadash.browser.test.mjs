@@ -12,7 +12,9 @@
 //   - `?accounts=1` and the emulator test build stand in for the staging build; phones are emulated;
 //   - a phone sending the app to the background is simulated with page.evaluate: it sets document.visibilityState
 //     to 'hidden' and fires the browser's own visibilitychange event (headless Chromium never backgrounds a page);
-//   - the privacy check reads the stored activity with rules disabled (an auditor's read, not an app path).
+//   - the privacy check reads the stored activity with rules disabled (an auditor's read, not an app path);
+//   - Quinn's lesson is muted and skipped to its last moment through page.evaluate, on a seekable copy of the same
+//     clip (the test server does not answer byte ranges); a person watches it to the end (TUTORIAL-TRACK).
 // OOT_WRITE_BETA_DASH_SAMPLES=1 writes the screenshots to docs/audit/2026-11-29-app-audit/samples/beta-dashboard/.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -195,6 +197,24 @@ test('BD1 Beta dashboard: two fictional bands, opt-in on each phone, a tester wh
   await quinn.page.fill('#cin', 'Running ten minutes late');
   await quinn.page.click('#send-btn');
   await quinn.page.waitForTimeout(2500);
+  // TUTORIAL-TRACK: Quinn watches "It's gig day" to the end, then starts the overview and closes it part-way.
+  await J.openTab(quinn.page, 'home', '#home-menu-btn');
+  await (await homeMenu(quinn.page, 'Help & tutorials')).click();
+  await quinn.page.click('#hlp-t-home');
+  await quinn.page.click('#hlp-p-home [data-l="gig-day"]');
+  await quinn.page.waitForFunction(() => { const v = document.querySelector('#oot-help video'); return v && v.readyState >= 1 && v.duration > 20; }, null, { timeout: 15000 });
+  await quinn.page.evaluate(async () => {   // SHORTCUT: to the last moment of the clip
+    const v = document.querySelector('#oot-help video');
+    const clip = URL.createObjectURL(await (await fetch(v.currentSrc)).blob());
+    await new Promise((ok, no) => { v.addEventListener('loadedmetadata', ok, { once: true }); v.addEventListener('error', () => no(v.error), { once: true }); v.src = clip; });
+    v.muted = true; v.currentTime = v.duration - 0.35; await v.play();
+  });
+  await quinn.page.waitForSelector('#oot-help .hlp-end:not([hidden])', { timeout: 15000 });
+  await quinn.page.click('#oot-help .hlp-end-list');
+  await quinn.page.click('#oot-help .hlp-overview');
+  await quinn.page.waitForTimeout(2500);
+  await quinn.page.click('#oot-help .hlp-close'); await quinn.page.click('#oot-help .hlp-close');
+  await quinn.page.waitForTimeout(2500);
   await J.openTab(quinn.page, 'home', '#home-menu-btn');
   await quinn.page.waitForTimeout(1500);
 
@@ -239,6 +259,11 @@ test('BD1 Beta dashboard: two fictional bands, opt-in on each phone, a tester wh
   await (await dashCard(rich.page, '.bd-person', 'Quinn Ash')).click();
   assert.match(await dash(rich.page).locator('.bd-cameback').innerText(), /Came back after first try\s*Yes/);
   assert.match(await (await dashCard(rich.page, '.bd-session', 'Chat')).innerText(), /Sent a chat message/);
+  // TUTORIAL-TRACK: which lessons Quinn started and watched to the end.
+  const tut = await dash(rich.page).locator('.bd-tutorials').innerText();
+  assert.match(tut, /It.s gig day: what do I open\?\s+1\s+\w+ \d+\s+✓ \w+ \d+/, 'the gig-day lesson: played once, watched to the end: ' + tut);
+  assert.match(tut, /Watch the overview\s+1\s+\w+ \d+\s+Not yet/, 'the overview: started, not finished');
+  assert.match(await (await dashCard(rich.page, '.bd-session', 'Chat')).innerText(), /Started lesson: It.s gig day[^]*Watched to the end: It.s gig day/);
   await shot(rich.page, 'bd-4-quinn');
 
   // People: filters across both bands.
@@ -259,6 +284,10 @@ test('BD1 Beta dashboard: two fictional bands, opt-in on each phone, a tester wh
   assert.match(await flyer.innerText(), /Started 1 · finished 1 · left part-way 0/);
   const sug = await dashCard(rich.page, '.bd-funnel[data-wf="suggest"]', 'Suggest a song');
   assert.match(await sug.innerText(), /Started 1 · finished 0 · left part-way 1/);
+  // TUTORIAL-TRACK: per lesson, who started it and who watched it to the end.
+  const tutAll = await dash(rich.page).locator('.bd-tutorials').innerText();
+  assert.match(tutAll, /It.s gig day: what do I open\?\s+Started: Quinn Ash\s+To the end: Quinn Ash\s+1\s+1/, tutAll);
+  assert.match(tutAll, /Watch the overview\s+Started: Quinn Ash\s+1\s+0/, tutAll);
   await shot(rich.page, 'bd-6-features');
   await rich.page.click('#oot-beta-dash [data-range="7d"]');
   assert.match(await (await dashCard(rich.page, '.bd-funnel[data-wf="suggest"]', 'Suggest a song')).innerText(), /Started 0/, 'Sam’s try was 20 days ago');
