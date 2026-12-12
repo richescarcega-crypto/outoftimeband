@@ -37,6 +37,139 @@
     "text": "Done. Your suggestion is in Song suggestions, where the band votes and the leader accepts it into Songs.",
     "seconds": 6.51
    }
+  ],
+  "book-gig": [
+   {
+    "step": 1,
+    "text": "On the Month calendar, tap the date of the gig.",
+    "seconds": 2.39
+   },
+   {
+    "step": 2,
+    "text": "Tap Gig.",
+    "seconds": 0.77
+   },
+   {
+    "step": 3,
+    "text": "Type the gig\u2019s name.",
+    "seconds": 1.17
+   },
+   {
+    "step": 4,
+    "text": "Type the venue.",
+    "seconds": 1.02
+   },
+   {
+    "step": 5,
+    "text": "Add the load-in time if you know it. It\u2019s optional.",
+    "seconds": 2.69
+   },
+   {
+    "step": 6,
+    "text": "Tap Add gig.",
+    "seconds": 0.96
+   },
+   {
+    "step": 7,
+    "text": "Done. The gig is on the calendar, and your bandmates see it on their phones.",
+    "seconds": 4.27
+   }
+  ],
+  "phone-calendar": [
+   {
+    "step": 1,
+    "text": "On the Month calendar, tap the date of the gig. Gigs show a gold ticket.",
+    "seconds": 4.18
+   },
+   {
+    "step": 2,
+    "text": "Tap the gig\u2019s name.",
+    "seconds": 1.15
+   },
+   {
+    "step": 3,
+    "text": "Tap the three dots for the gig options.",
+    "seconds": 2.13
+   },
+   {
+    "step": 4,
+    "text": "Tap Download calendar file.",
+    "seconds": 1.62
+   },
+   {
+    "step": 5,
+    "text": "Done. Open the downloaded file and your phone\u2019s calendar adds the gig. If the gig changes, download it again.",
+    "seconds": 7.13
+   }
+  ],
+  "propose-rehearsal": [
+   {
+    "step": 1,
+    "text": "Tap the three dots for the calendar options.",
+    "seconds": 2.47
+   },
+   {
+    "step": 2,
+    "text": "Tap Rehearsal proposals.",
+    "seconds": 1.56
+   },
+   {
+    "step": 3,
+    "text": "Tap Vote on the rehearsal.",
+    "seconds": 1.45
+   },
+   {
+    "step": 4,
+    "text": "For each date, tap Yes, Maybe or Can\u2019t.",
+    "seconds": 2.6
+   },
+   {
+    "step": 5,
+    "text": "Tap Save vote.",
+    "seconds": 1.11
+   },
+   {
+    "step": 6,
+    "text": "Done. Your vote is on the proposal. The bandleader picks the date that works for everyone, and it goes on the calendar.",
+    "seconds": 7.0
+   }
+  ],
+  "unavailable": [
+   {
+    "step": 1,
+    "text": "On the Month calendar, tap the date you can\u2019t make.",
+    "seconds": 2.65
+   },
+   {
+    "step": 2,
+    "text": "Tap Unavailable.",
+    "seconds": 1.02
+   },
+   {
+    "step": 3,
+    "text": "Away for more than one day? Pick the last day under Until date. It\u2019s optional.",
+    "seconds": 4.54
+   },
+   {
+    "step": 4,
+    "text": "Busy for only part of the day? Set From and Until. Leave them blank for all day.",
+    "seconds": 4.91
+   },
+   {
+    "step": 5,
+    "text": "Add a note if you like, such as Work or Travel. It\u2019s optional.",
+    "seconds": 3.67
+   },
+   {
+    "step": 6,
+    "text": "Tap Mark unavailable.",
+    "seconds": 1.37
+   },
+   {
+    "step": 7,
+    "text": "Done. The date is marked on the calendar, and your bandleader sees you can\u2019t make it.",
+    "seconds": 4.84
+   }
   ]
  }
 }
