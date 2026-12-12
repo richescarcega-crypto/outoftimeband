@@ -173,8 +173,10 @@ test('NP1 a musician mutes routine chat and goes on stage in one band: chatter s
   assert.match(testOut, /Schedule change: would pop up/);
   assert.match(testOut, /Band chat: kept quietly in Chat/);
   await shot(dana.page, 'np1-settings');
-  await dana.page.click('#oot-prefs .np-save');
-  await waitForToast(dana.page, (t) => t.text === 'Notification settings saved for ALPHA Crew');
+  // On stage saved everything chosen so far (Mute too), so Save is dimmed: nothing is left to save (SAVE-WHEN-CHANGED).
+  assert.ok(await dana.page.locator('#oot-prefs .np-save').isDisabled(), 'Save dimmed after On stage saved the choices');
+  await dana.page.click('#oot-prefs .np-close');
+  await dana.page.waitForSelector('#oot-prefs', { state: 'detached' });
   const danaId = Object.entries(await listDocs(testEnv, `bands/${A}/members`)).find(([, m]) => m.name === 'Dana Both')[0];
   const saved = (await listDocs(testEnv, `bands/${A}/members/${danaId}/settings`)).notifications;
   assert.equal(saved.chatter, 'mute'); assert.ok(saved.onStageUntil > Date.now());

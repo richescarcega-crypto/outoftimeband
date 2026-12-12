@@ -19,6 +19,9 @@ export async function measure(page) {
       const el = n.parentElement; if (!el || seen.has(el)) continue;
       const cs = getComputedStyle(el);
       if (cs.visibility === 'hidden' || cs.display === 'none') continue;
+      // A disabled control (a Save dimmed until something changes, SAVE-WHEN-CHANGED) is exempt: WCAG 1.4.3 leaves
+      // inactive user interface components out of the contrast minimum. Its enabled look is measured when enabled.
+      if (el.closest('button:disabled, button[aria-disabled="true"]')) continue;
       const range = document.createRange(); range.selectNodeContents(n);
       const r = range.getBoundingClientRect();
       if (r.width < 4 || r.height < 6 || r.bottom <= 0 || r.right <= 0 || r.top >= vh || r.left >= vw) continue;

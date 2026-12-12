@@ -302,8 +302,10 @@ test('AB3 a member can\'t change someone else\'s entry; an admin demoted while e
   const avery = await musician('AB3-avery', ALPHA, USERS.avery);
   await openEntry(casey.page, SAME_ID);
   ed = await editorState(casey.page);
-  assert.deepEqual([ed.saveDisabled, ed.notice.startsWith('Correcting on behalf of Dana Both as an admin')], [false, true]);
+  // Save is dimmed until something changes (SAVE-WHEN-CHANGED); the change enables it.
+  assert.deepEqual([ed.saveDisabled, ed.notice.startsWith('Correcting on behalf of Dana Both as an admin')], [true, true]);
   await casey.page.fill('#gd-body .av-endTime', '20:00');
+  await casey.page.waitForFunction(() => !document.querySelector('#gd-body .av-save').disabled, null, { timeout: 3000 });
   await avery.page.evaluate((uid) => _ootSetlistStore().session().setMemberRole(uid, 'member'), USERS.casey.uid);
   await casey.page.waitForFunction(() => document.querySelector('#gd-body .av-save').disabled, null, { timeout: 10000 });
   ed = await editorState(casey.page);

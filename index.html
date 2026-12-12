@@ -33502,10 +33502,11 @@ function _ootFlyerDraw(){
     if((gigDetails[String(F.ev.id)] || {}).canceled && !/canceled/i.test(F.text.message || '')){ F.text.message = 'CANCELED' + (F.text.message ? ' · ' + F.text.message : ''); keys.push('canceled notice'); }
     F.revising = keys; F.touched = true; _ootFlyerDraw();
   };
-  // A saved flyer: Save changes dims until something changes (the flyer asks itself before dropping changes).
+  // A saved flyer: Save changes dims until something changes, or a new design over the original or the gig's new
+  // details are on it (the flyer asks itself before dropping changes).
   if(F.saved && window._ootSaveWatch){
     if(ov._ootSave && ov._ootSave.flyer === F) ov._ootSave.update();
-    else _ootSaveWatch(ov, { save: '.fly-save', guard: false, changed: function(){ return !!F.touched; },
+    else _ootSaveWatch(ov, { save: '.fly-save', guard: false, changed: function(){ return !!(F.touched || F.replacingOriginal || F.revising); },
       alive: function(){ return _ootFly === F && F.view === 'edit'; } }).flyer = F;
   }
   _ootFlyerPreview();

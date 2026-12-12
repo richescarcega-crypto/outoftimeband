@@ -7,9 +7,9 @@
 // The whole task, from nothing, at Galaxy size (412 × 915): Pat signs up and starts a band through the app (no seeded
 // users, roles or records), adds a song, a gig, a rehearsal and a contact the way a person does, then walks every
 // editor of something that already exists — Song details, Edit gig, Edit rehearsal, Edit contact, Edit name &
-// instrument (Mates), How to pay me (Pay ⋮), Band links (Home ⋮) — and for each: opened → Save dimmed and disabled;
-// a change → enabled and gold; changed back → dimmed; changed again and closed → Discard changes?; Keep editing keeps
-// the change; Save → saved. Then she reloads the app and reopens each one: the saved value is there, Save is dimmed,
+// instrument and My phone & email (Mates), How to pay me (Pay ⋮), Band links and My notifications (Home ⋮) — and
+// for each: opened → Save dimmed and disabled; a change → enabled and gold; changed back → dimmed; changed again and
+// closed → Discard changes?; Keep editing keeps the change; Save → saved. Then she reloads the app and reopens each one: the saved value is there, Save is dimmed,
 // and × closes it without asking. Song details also asks on the phone's Back and on a tap outside the sheet.
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
@@ -226,6 +226,30 @@ test('SWC1: every editor of something that exists keeps Save dimmed until a chan
     isOpen: async () => (await page.locator('#oot-mbr-edit').count()) > 0 && await page.locator('#oot-mbr-edit').isVisible(),
     afterSave: () => waitForToast(page, (t) => /^Saved — Pat Rivera · Keys/.test(t.text)),
   };
+  const myContact = {
+    name: 'My phone & email', save: '#oot-mbr-contact .mc-save', field: '#oot-mbr-contact .mc-addr', value: '12 Lantern Alley',
+    open: async () => {
+      await J.openTab(page, 'band', '#band-roster-menu-btn');
+      await page.locator('#ml [data-mid]', { hasText: 'Pat' }).first().locator('.oot-pop-kebab').click();
+      await page.click('.cal-ev-menu .mbr-contact');
+      await page.waitForSelector('#oot-mbr-contact .mc-save');
+    },
+    close: () => page.click('#oot-mbr-contact .mc-close'),
+    isOpen: async () => (await page.locator('#oot-mbr-contact').count()) > 0,
+    afterSave: () => waitForToast(page, (t) => t.text === 'Phone & email saved'),
+  };
+  const prefs = {
+    name: 'My notifications', save: '#oot-prefs .np-save', field: '#oot-prefs .np-from', value: '23:00',
+    open: async () => {
+      await J.openTab(page, 'home', '#home-menu-btn');
+      await page.click('#home-menu-btn');
+      await (await homeMenuItem(page, 'My notifications')).click();
+      await page.waitForSelector('#oot-prefs .np-save');
+    },
+    close: () => page.click('#oot-prefs .np-close'),
+    isOpen: async () => (await page.locator('#oot-prefs').count()) > 0,
+    afterSave: () => waitForToast(page, (t) => t.text === 'Notification settings saved for ' + BAND),
+  };
   const handles = {
     name: 'How to pay me', save: '#oot-pay-handles .hp-save', field: '#oot-pay-handles .hp-venmo', value: 'pat-fictional',
     open: async () => {
@@ -279,7 +303,7 @@ test('SWC1: every editor of something that exists keeps Save dimmed until a chan
   assert.ok(await noPrompt(page), 'Song details with nothing changed closes without asking');
   assert.equal(await song.isOpen(), false);
 
-  const eds = [song, gig, reh, contact, mate, handles, links];
+  const eds = [song, gig, reh, contact, mate, myContact, handles, links, prefs];
   for (const ed of eds) await cycle(page, ed);
   await page.waitForTimeout(1500);   // the writes reach the emulator
 

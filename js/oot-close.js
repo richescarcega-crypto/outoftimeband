@@ -214,7 +214,9 @@
       okLabel: 'Discard changes', cancelLabel: 'Keep editing', destructive: true });
   }
   function apply(btn, idle) {
-    if (btn._ootIdle === idle) return;
+    // A button the screen drew disabled itself ("Can't save": no permission) stays the screen's to manage.
+    if (btn._ootIdle === undefined && btn.disabled) btn._ootIdle = 'screen';
+    if (btn._ootIdle === 'screen' || btn._ootIdle === idle) return;
     btn._ootIdle = idle;
     btn.disabled = idle;
     if (idle) btn.setAttribute('aria-disabled', 'true'); else btn.removeAttribute('aria-disabled');
@@ -255,7 +257,7 @@
       if (root._ootSave === w) root._ootSave = null;
       // The button goes back to how the screen drew it (Add song reuses Song details' Save).
       var bs = opts.save ? root.querySelectorAll(opts.save) : [];
-      for (var i = 0; i < bs.length; i++) { if (bs[i]._ootIdle) apply(bs[i], false); bs[i]._ootIdle = undefined; }
+      for (var i = 0; i < bs.length; i++) { if (bs[i]._ootIdle === true) apply(bs[i], false); bs[i]._ootIdle = undefined; }
     };
     w.message = function () { return opts.what ? 'You changed this ' + opts.what + ' but haven\'t saved it.' : 'You changed this but haven\'t saved it.'; };
     /** Closing: unchanged → false (go ahead); changed → ask, and run proceed after Discard changes. */
