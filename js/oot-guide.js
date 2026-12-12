@@ -113,7 +113,7 @@
     g.classList.toggle('gd-final', !!s.final);
     speak();
   }
-  function advance() { st.i++; st.shownAt = Date.now(); show(); }
+  function advance() { st.i++; st.shownAt = Date.now(); st.tabbed = false; show(); }   // each step with a `tab` switches to it, Next included
   function stepDone(s, i) {
     if (s.final || s.next) return false;
     if (s.done) return s.done();

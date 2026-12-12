@@ -37,6 +37,161 @@
     "text": "Done. Your suggestion is in Song suggestions, where the band votes and the leader accepts it into Songs.",
     "seconds": 6.51
    }
+  ],
+  "alerts": [
+   {
+    "step": 1,
+    "text": "Tap the three dots for the menu.",
+    "seconds": 1.79
+   },
+   {
+    "step": 2,
+    "text": "Tap My notifications.",
+    "seconds": 1.43
+   },
+   {
+    "step": 3,
+    "text": "Phone alerts on this phone says if alerts reach this phone. If it shows Turn on phone alerts, tap it, then Allow.",
+    "seconds": 6.74
+   },
+   {
+    "step": 4,
+    "text": "Tap Test my alerts.",
+    "seconds": 1.37
+   },
+   {
+    "step": 5,
+    "text": "Done. This is what reaches you now. Change any choice above, then tap Save to keep it.",
+    "seconds": 5.16
+   }
+  ],
+  "feedback": [
+   {
+    "step": 1,
+    "text": "Tap the three dots for the menu.",
+    "seconds": 1.79
+   },
+   {
+    "step": 2,
+    "text": "Tap Send feedback.",
+    "seconds": 1.22
+   },
+   {
+    "step": 3,
+    "text": "Tap the kind: Something broke, I have an idea, or Other feedback.",
+    "seconds": 3.82
+   },
+   {
+    "step": 4,
+    "text": "Type what happened or what you\u2019d like, in your own words. Then tap Next.",
+    "seconds": 3.9
+   },
+   {
+    "step": 5,
+    "text": "Tap Send.",
+    "seconds": 0.81
+   },
+   {
+    "step": 6,
+    "text": "Tap My feedback.",
+    "seconds": 1.09
+   },
+   {
+    "step": 7,
+    "text": "Done. Your feedback is here, and so is what Rich does about it.",
+    "seconds": 3.82
+   }
+  ],
+  "profile-photo": [
+   {
+    "step": 1,
+    "text": "Tap the three dots for the Mates options.",
+    "seconds": 2.24
+   },
+   {
+    "step": 2,
+    "text": "Tap My profile photo.",
+    "seconds": 1.45
+   },
+   {
+    "step": 3,
+    "text": "Tap Choose a photo, then choose a photo from your phone.",
+    "seconds": 2.94
+   },
+   {
+    "step": 4,
+    "text": "Drag the photo so your face sits in the middle.",
+    "seconds": 2.41
+   },
+   {
+    "step": 5,
+    "text": "Tap Save.",
+    "seconds": 0.83
+   },
+   {
+    "step": 6,
+    "text": "Done. Your photo is beside your name on Mates and in Chat, on every bandmate\u2019s phone.",
+    "seconds": 5.4
+   }
+  ],
+  "quick-start": [
+   {
+    "step": 1,
+    "text": "Bandleaders: first, your songs. The three dots here have Add new song, and Quick paste for a whole list.",
+    "seconds": 6.27
+   },
+   {
+    "step": 2,
+    "text": "Next, your first gig: on Calendar, tap its date, then Show, performance.",
+    "seconds": 4.46
+   },
+   {
+    "step": 3,
+    "text": "Then your musicians: the three dots on Mates have Invite a musician. Send each one the link.",
+    "seconds": 5.8
+   },
+   {
+    "step": 4,
+    "text": "That\u2019s the start. Your band\u2019s Home shows everyone what\u2019s next. Help has a Show me for each step.",
+    "seconds": 5.5
+   }
+  ],
+  "second-band": [
+   {
+    "step": 1,
+    "text": "Tap the three dots for the menu.",
+    "seconds": 1.79
+   },
+   {
+    "step": 2,
+    "text": "Tap Create another band. (Invited to a band instead? Just open the invitation link.)",
+    "seconds": 5.59
+   },
+   {
+    "step": 3,
+    "text": "Type the new band\u2019s name.",
+    "seconds": 1.45
+   },
+   {
+    "step": 4,
+    "text": "Tap Create my band.",
+    "seconds": 1.32
+   },
+   {
+    "step": 5,
+    "text": "This is your new band\u2019s Home. To go back to your first band, tap Switch at the top.",
+    "seconds": 4.84
+   },
+   {
+    "step": 6,
+    "text": "Tap your first band.",
+    "seconds": 1.26
+   },
+   {
+    "step": 7,
+    "text": "Done. You\u2019re back in your first band. Switch at the top moves between your bands any time.",
+    "seconds": 5.08
+   }
   ]
  }
 }
