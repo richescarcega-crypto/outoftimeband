@@ -11,7 +11,8 @@
 //   - local emulators; both accounts are made through the app's own sign-up and invitation screens (nothing seeded, no
 //     injected sign-in or config); the invitation link is copied from Pat's phone by the test;
 //   - read-only page.evaluate probes in guide-lessons-kit.mjs (card and ring positions, the ringed control's colours);
-//   - the voice clips are counted from the browser's requests.
+//   - the voice clips are counted from the browser's requests;
+//   - the walkthrough is started through page.evaluate (OOT_GUIDE.start): Help doesn't list it until phone alerts are set up.
 // OOT_GD_SHOTS=<dir> saves every step at 390×844.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -54,7 +55,16 @@ test('GD-ALERTS Show me: Get alerts on your phone, from Help to the alerts setti
   const voice = listenForVoice(p);
   await J.join(sam, await J.inviteLink(pat.page), 'Sam Rivers', 'sam.alerts@example.test', 'Harbor Street Band');
 
-  await openFromHelp(J, p, 'start', ID);
+  // GUIDE-ALERTS-NOT-SET-UP: no build sets up phone alerts yet, so Help doesn't list this lesson (it would teach a
+  // button nobody has). It's still proven step by step, started the one way a customer can't.
+  await J.openTab(p, 'home', '#home-menu-btn');
+  await p.click('#home-menu-btn');
+  await p.locator('#home-menu-popup button', { hasText: 'Help & tutorials' }).click();
+  await p.waitForSelector('#oot-help .hlp-overview');
+  assert.equal(await p.locator('#oot-help [data-g="alerts"]').count(), 0, 'not listed while phone alerts are not set up');
+  await p.click('#oot-help .hlp-close');
+  await p.waitForSelector('#oot-help', { state: 'detached' });
+  assert.equal(await p.evaluate(() => window.OOT_GUIDE.start('alerts')), true);   // SHORTCUT: started through page.evaluate
   await onStep(p, ID, 1, S[0]);
   await p.click('#home-menu-btn');
   await onStep(p, ID, 2, S[1]);

@@ -155,6 +155,8 @@
 
   var CSS =
     '#oot-guide{position:fixed;inset:0;z-index:100000;pointer-events:none;}' +
+    // GUIDE-TOAST-ON-TOP: the app's short messages wait out the walkthrough instead of covering the ringed control.
+    'body:has(#oot-guide) #app-toast{visibility:hidden !important;}' +
     '#oot-guide .gd-shade{position:fixed;background:rgba(2,8,20,.62);pointer-events:auto;transition:all .18s ease;}' +
     '#oot-guide.gd-final .gd-shade{background:rgba(2,8,20,.25);}' +
     '#oot-guide .gd-ring{position:fixed;border:3px solid #f5c518;border-radius:12px;box-shadow:0 0 0 4px rgba(245,197,24,.25),0 0 18px rgba(245,197,24,.55);pointer-events:none;transition:all .18s ease;animation:gdPulse 1.6s ease-in-out infinite;}' +
@@ -180,7 +182,7 @@
   }
   /** More walkthroughs live in js/guides/<id>.js and register themselves: OOT_GUIDE.add('<lesson id>', { title, steps }). */
   function add(id, def) { GUIDES[id] = def; }
-  var api = { GUIDES: GUIDES, add: add, start: start, stop: stop, has: function (id) { return !!GUIDES[id]; }, running: function () { return st ? { id: st.id, step: st.i + 1 } : null; } };
+  var api = { GUIDES: GUIDES, add: add, start: start, stop: stop, has: function (id) { var g = GUIDES[id]; if (!g) return false; if (!g.when) return true; try { return !!g.when(); } catch (e) { return false; } }, running: function () { return st ? { id: st.id, step: st.i + 1 } : null; } };
   root.OOT_GUIDE = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

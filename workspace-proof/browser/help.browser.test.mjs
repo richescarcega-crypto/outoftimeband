@@ -94,9 +94,11 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   // Every row: who it is for and how long. Only lessons with a video are listed.
   // Lessons with a "Show me" walkthrough and no video yet are listed too (no length: "Show me, step by step").
   assert.deepEqual(await rows(page, '#hlp-p-start .hlp-item'), [['Got an invite? Join your band', 'Everyone', '1:18'], ['Create your band & invite your musicians', 'Bandleader', '1:45'],
-    ['Bandleader quick start: songs, first gig, invites', 'Bandleader', ''], ['Get alerts on your phone', 'Everyone', ''], ['Add your profile photo', 'Everyone', ''], ['Send feedback', 'Everyone', '']]);
+    ['Bandleader quick start: songs, first gig, invites', 'Bandleader', ''], ['Add your profile photo', 'Everyone', '']]);
+  // Not listed here: phone alerts (no build sets them up yet: GUIDE-ALERTS-NOT-SET-UP) and Send feedback (this band
+  // isn't in the beta, where Send feedback lives: GUIDE-FEEDBACK-BETA). GD-FB proves feedback is listed in a beta band.
   // Each lesson names the tab it happens on.
-  assert.deepEqual(await page.$$eval('#hlp-p-start .hlp-item .hlp-tab', (ts) => ts.map((t) => t.textContent)), ['Invite link', 'Home', 'Home', 'Home', 'Home', 'Home']);
+  assert.deepEqual(await page.$$eval('#hlp-p-start .hlp-item .hlp-tab', (ts) => ts.map((t) => t.textContent)), ['Invite link', 'Home', 'Home', 'Home']);
   const want = {};
   for (const g of H.groups(H.TUTORIALS, {})) want[g.id] = g.lessons.filter((l) => l.file).map((l) => [l.title, H.AUD[l.aud], l.len]);
   for (const id of Object.keys(want)) assert.deepEqual(await rows(page, `#hlp-p-${id} .hlp-item:not(.hlp-guideonly)`), want[id], id + ': every recorded lesson, with who and how long');
@@ -227,7 +229,7 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   await openHelp(page);
   assert.equal((await topicsOf(page)).some((t) => /original app/i.test(t[0])), false);
   await page.locator('#hlp-t-setup').click();
-  assert.deepEqual(await rows(page, '#hlp-p-setup .hlp-item'), want.setup);
+  assert.deepEqual(await rows(page, '#hlp-p-setup .hlp-item:not(.hlp-guideonly)'), want.setup);
   assert.ok(want.setup.some((r) => r[0] === 'Members, invitations and roles'));
   // HELP-TOP (Rich, Dec 12): he scrolls down (Set up your band is open, so the list is long), closes Help, opens it again: it
   // starts at the top, not where he left it.
@@ -246,8 +248,8 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   await openHelp(page);
   await page.locator('#hlp-t-start').click();
   assert.deepEqual(await page.$$eval('#hlp-p-start .hlp-item', (bs) => bs.map((b) => [b.querySelector('b').textContent, b.disabled])),
-    [['Got an invite? Join your band', false], ['Create your band & invite your musicians', false], ['Bandleader quick start: songs, first gig, invites', false], ['Get alerts on your phone', false], ['Add your profile photo', false], ['Send feedback', false]]);
-  // Start here's planned lessons all have a walkthrough now (they open it); a planned lesson without one is still marked.
+    [['Got an invite? Join your band', false], ['Create your band & invite your musicians', false], ['Bandleader quick start: songs, first gig, invites', false], ['Get alerts on your phone', true], ['Add your profile photo', false], ['Send feedback', true]]);
+  // Start here's planned lessons with a walkthrough open it; alerts and feedback (not available in this band) show as planned.
   assert.match(await page.locator('#hlp-p-start .hlp-guideonly').nth(1).innerText(), /Everyone\s*Home\s*Show me, step by step/);
   if ((await page.getAttribute('#hlp-t-reh', 'aria-expanded')) !== 'true') await page.click('#hlp-t-reh');
   assert.match(await page.locator('#hlp-p-reh .hlp-item[disabled]').first().innerText(), /Planned — not recorded yet/);

@@ -42,6 +42,7 @@ export async function onStep(p, id, n, text) {
   await p.waitForFunction(() => { const g = document.getElementById('oot-guide'); return g && !g.classList.contains('gd-wait'); }, null, { timeout: 15000 })
     .catch(() => { throw new Error(id + ' step ' + n + ': nothing is highlighted (the control is not on screen)'); });
   await p.waitForTimeout(450);   // the ring follows the control (0.25 s checks) and the scroll settles
+  assert.equal(await p.evaluate(() => { const t = document.getElementById('app-toast'); return !!t && t.style.display !== 'none' && getComputedStyle(t).visibility !== 'hidden'; }), false, id + ' step ' + n + ': an app message is showing over the walkthrough');   // read-only probe
   const geo = await p.evaluate(() => {   // read-only probe
     const r = (e) => { if (!e) return null; const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; };
     const ring = document.querySelector('#oot-guide .gd-ring');

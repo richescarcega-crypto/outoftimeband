@@ -5,8 +5,6 @@
 // Harbor Street Band. It ends on Harbor Street Band's Home, with its name. Pat's phone still shows only her band.
 //
 // Shortcuts a customer can't take (named, per CLAUDE.md):
-//   - page.evaluate OOT_GUIDE.start('second-band'): Help has no row for this lesson yet (it will sit where "Switch
-//     between your bands" is), so the test starts the walkthrough directly instead of from Help;
 //   - local emulators; both accounts are made through the app's own sign-up and invitation screens (nothing seeded, no
 //     injected sign-in or config); the invitation link is copied from Pat's phone by the test;
 //   - "closing the keyboard" after typing the band name is a blur of the name box;
@@ -54,8 +52,7 @@ test('GD-2BAND Show me: start a second band from Home ⋮, then switch back to t
   const voice = listenForVoice(p);
   await J.join(sam, await J.inviteLink(pat.page), 'Sam Rivers', 'sam.2band@example.test', 'Harbor Street Band');
 
-  await J.openTab(p, 'home', '#home-menu-btn');
-  assert.equal(await p.evaluate(() => window.OOT_GUIDE.start('second-band')), true);   // SHORTCUT: no Help row yet
+  await openFromHelp(J, p, 'setup', ID);
   await onStep(p, ID, 1, S[0]);
   await p.click('#home-menu-btn');
   await onStep(p, ID, 2, S[1]);

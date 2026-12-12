@@ -4,6 +4,8 @@
   var G = window.OOT_GUIDE; if (!G) return;
   var fb = function (s) { return document.querySelector('#oot-fb ' + s); };
   G.add('feedback', {
+    // Send feedback is only in the menu of bands in the beta: elsewhere the lesson isn't listed (GUIDE-FEEDBACK-BETA).
+    when: function () { return typeof window._ootFbOnNow === 'function' ? window._ootFbOnNow() : true; },
     title: 'Send feedback',
     steps: [
       { tab: 'home', target: '#home-menu-btn', text: 'Tap ⋮ for the menu.', say: 'Tap the three dots for the menu.' },
