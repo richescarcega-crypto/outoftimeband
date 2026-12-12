@@ -363,22 +363,25 @@ test('IX1–IX3 interaction pass: ⋮ menus everywhere; Proposal Status → Edit
   await page.click('#gig-detail-modal.on #r366-gig-menu-wrap .oot-detail-kebab');
   assert.ok(!(await page.$$eval('#detail-action-sheet .songs-sheet-btn-label', (els) => els.map((e) => e.textContent.trim()))).includes('Share rehearsal'), 'no second Share in Details');
   await page.click('#detail-action-sheet .songs-sheet-x');
-  // Add to my calendar: a double tap downloads one file; the message says what happened, nothing more.
+  // Download calendar file is in ⋮ (CAL-FILE-NOTICE): a double tap downloads one file; the message says what happened, nothing more.
+  assert.equal(await page.locator('#gig-detail-modal .oot-cal:not([hidden])').count(), 0, 'no calendar card on the details');
   const before = downloads;
-  const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('#gig-detail-modal .oot-cal-add').dblclick()]);
+  await page.click('#gig-detail-modal.on #r366-gig-menu-wrap .oot-detail-kebab');
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('#detail-action-sheet .songs-sheet-btn', { hasText: 'Download calendar file' }).dblclick()]);
   await page.waitForTimeout(1200);
   assert.equal(downloads - before, 1, 'one tap (even a double tap) → one file');
   const t = await waitForToast(page, (x) => x.text.startsWith('Calendar file downloaded'));
   assert.equal(t.text, 'Calendar file downloaded. Open it to add this rehearsal.');
   const [ev] = ICS.parse(fs.readFileSync(await dl.path(), 'utf8'));
   assert.deepEqual([ev.SUMMARY, ev.DTSTART, ev.DTEND, ev.LOCATION], ['Run-through', ymd(R).replace(/-/g, '') + 'T190000', ymd(R).replace(/-/g, '') + 'T210000', 'The Garage']);
-  const block = (await page.innerText('#gig-detail-modal .oot-cal')).replace(/\s+/g, ' ');
-  assert.match(block, /^📅 Calendar file last downloaded [A-Z][a-z]{2} \d+ · .+ One-time copy\. Future changes won't update automatically\. Out of Time will tell you if this changes\. Download again$/);
+  assert.equal(await page.locator('#gig-detail-modal .oot-cal:not([hidden])').count(), 0, 'still no card: nothing to fix');
   assert.ok(!/In my phone calendar|In your phone calendar/.test(await page.innerText('body')), 'no claim that it is in the calendar');
-  await shot(page, 'ix3-c-details-last-downloaded');
-  // An intentional retry still works.
+  // ⋮ now says when it was last downloaded, and an intentional retry still works.
   await page.waitForTimeout(1600);
-  await Promise.all([page.waitForEvent('download'), page.tap('#gig-detail-modal .oot-cal-add')]);
+  await page.click('#gig-detail-modal.on #r366-gig-menu-wrap .oot-detail-kebab');
+  assert.match(await page.innerText('#detail-action-sheet'), /Download calendar file again\s+Last downloaded [A-Z][a-z]{2} \d+\. One-time copy/);
+  await shot(page, 'ix3-c-details-last-downloaded');
+  await Promise.all([page.waitForEvent('download'), page.locator('#detail-action-sheet .songs-sheet-btn', { hasText: 'Download calendar file again' }).tap()]);
   assert.equal(downloads - before, 2, 'Download again: a second, intentional file');
   await phoneBack(page);
   assert.deepEqual(await where(page), fromDrawer, 'Back from details → the same drawer');

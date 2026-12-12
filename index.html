@@ -24103,12 +24103,11 @@ function _ootCalBlock(ev){
   var st = _ootCalStatus(ev);
   var draw = function(){
     st = _ootCalStatus(ev);
-    if(!st){
-      box.setAttribute('data-state', 'none');
-      box.innerHTML = '<button type="button" class="gc-btn oot-cal-add">📅 Download calendar file</button><div class="oot-cal-sub">One-time copy. Future changes won\'t update automatically.</div>';
-    } else if(st.current){
-      box.setAttribute('data-state', 'current');
-      box.innerHTML = '<div class="oot-cal-ok">📅 Calendar file last downloaded ' + _ootE(new Date(st.copy.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })) + ' · ' + _ootE(st.now) + '</div><div class="oot-cal-sub">One-time copy. Future changes won\'t update automatically. Out of Time will tell you if this changes. <button type="button" class="oot-cal-link oot-cal-add">Download again</button></div>';
+    // Nothing to fix: no card. Download calendar file (and when it was last downloaded) is in the details ⋮ (CAL-FILE-NOTICE).
+    box.hidden = !st || !!st.current;
+    if(!st || st.current){
+      box.setAttribute('data-state', st ? 'current' : 'none');
+      box.innerHTML = '';
     } else if(st.canceled){
       box.setAttribute('data-state', 'stale');
       box.innerHTML = '<div class="oot-cal-warn">⚠ Canceled. The calendar file you downloaded had it on ' + _ootE(st.copy.label) + '.</div><button type="button" class="gc-btn oot-cal-cancel">Download cancellation file</button> <button type="button" class="oot-cal-link oot-cal-forget">I deleted it from my calendar</button>';
@@ -39360,8 +39359,11 @@ function _r379OpenDetailOptions(ev, kind, mode){
     sheet.appendChild(_r379DetailOptionButton('Open show view', 'Tonight’s run sheet: times, setlist, notes', '★', false, function(){ _ootOpenShow(ev.id); }));
     var _vdet = (typeof gigDetails !== 'undefined' && gigDetails[String(ev.id)]) || {};
     if(_ootMyBandRole() !== 'guest' && _vdet.venue) sheet.appendChild(_r379DetailOptionButton('Note for next time here', 'Saved for the next gig at ' + _vdet.venue, '📝', false, function(){ _ootOpenVenueNote(ev); }));
-    if(window.OOT_ICS && !(_ootCalStatus(ev) && !_ootCalStatus(ev).current)) sheet.appendChild(_r379DetailOptionButton('Download calendar file', 'One-time copy for your phone’s calendar. Future changes won’t update it.', '📅', false, function(){ _ootAddToCalendar([ev]); try { _ootGigEnsureCalBlock(ev); } catch(e){} }));
   }
+  // The calendar file (gigs and rehearsals): here in ⋮, with when it was last downloaded (CAL-FILE-NOTICE, the bandleader, Dec 12).
+  // The details card only shows a calendar line when the downloaded copy is out of date, with its own fix button.
+  var _calSt = (!inEditor && band && window.OOT_ICS) ? _ootCalStatus(ev) : null;
+  if(!inEditor && band && window.OOT_ICS && !(_calSt && !_calSt.current)) sheet.appendChild(_r379DetailOptionButton(_calSt ? 'Download calendar file again' : 'Download calendar file', (_calSt ? 'Last downloaded ' + new Date(_calSt.copy.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + '. ' : '') + 'One-time copy for your phone’s calendar. Future changes won’t update it.', '📅', false, function(){ _ootAddToCalendar([ev]); }));
   if(!inEditor && band && leader && !isRehearsal && !ev.canceled){
     sheet.appendChild(_r379DetailOptionButton('Send a gig change…', 'Tell the band what changed', '⇄', false, function(){ _ootOpenGigChange(ev, {}); }));
     sheet.appendChild(_r379DetailOptionButton('Cancel gig…', 'Stays on the calendar as canceled; tells the band', '⊘', true, function(){ _ootOpenGigChange(ev, { cancel: true }); }));

@@ -112,14 +112,19 @@ test('PC1 Dana (Los Angeles) adds two Saturday gigs and a rehearsal to her phone
   const [h1] = ICS.parse(f1.text);
   assert.deepEqual([h1.SUMMARY, h1.DTSTART, h1.DTEND, h1.LOCATION], ['Harbor Night', compact(sat) + 'T173000', compact(sat) + 'T213000', 'Harbor Lights Supper Club, 200 Pier Road, Port Fiction'], 'Saturday at load-in, Los Angeles phone or not');
   assert.match(h1.DESCRIPTION, /Load-in 5:30 PM\nSound check 6:45 PM\nShow 7:30 PM[\s\S]*One-time copy from Out of Time/);
-  assert.match(await dp.innerText('#gig-detail-modal .oot-cal'), new RegExp('📅 Calendar file last downloaded [A-Z][a-z]{2} \\d+ · ' + pretty(sat) + ' · 5:30 PM'));
+  // Up to date: no card on the details (CAL-FILE-NOTICE); ⋮ says when it was last downloaded.
+  assert.equal(await dp.locator('#gig-detail-modal .oot-cal:not([hidden])').count(), 0, 'no calendar card while the copy is current');
+  await dp.click('#gig-detail-modal.on #r366-gig-menu-wrap .oot-detail-kebab');
+  assert.match(await dp.innerText('#detail-action-sheet'), /Download calendar file again\s+Last downloaded [A-Z][a-z]{2} \d+\. One-time copy/);
+  await dp.click('#detail-action-sheet .songs-sheet-x');
   await closeDetails(dp);
   await openEvent(dp, sat, 'Brunch Set');
   const [b1] = ICS.parse((await download(dp, () => gigMenu(dp, 'Download calendar file'))).text);
   assert.deepEqual([b1.DTSTART, b1.DTEND], [compact(sat) + 'T100000', compact(sat) + 'T133000'], 'a morning gig stays in the morning');
   await closeDetails(dp);
   await openEvent(dp, tue, 'Run-through');
-  const [r1] = ICS.parse((await download(dp, () => dp.click('#gig-detail-modal .oot-cal-add'))).text);
+  assert.equal(await dp.locator('#gig-detail-modal .oot-cal:not([hidden])').count(), 0, 'a rehearsal has no calendar card either: it is in ⋮');
+  const [r1] = ICS.parse((await download(dp, () => gigMenu(dp, 'Download calendar file'))).text);
   await waitForToast(dp, (t) => t.text === 'Calendar file downloaded. Open it to add this rehearsal.');
   assert.deepEqual([r1.SUMMARY, r1.DTSTART, r1.DTEND, r1.LOCATION], ['Run-through', compact(tue) + 'T190000', compact(tue) + 'T210000', 'Garage']);
   await closeDetails(dp);
@@ -205,10 +210,13 @@ test('PC1 Dana (Los Angeles) adds two Saturday gigs and a rehearsal to her phone
   await d2.click('#oot-calfix .cf-close');
   // Brunch Set's copy is still current; Harbor Night's is now Sunday.
   await openEvent(d2, sat, 'Brunch Set');
-  assert.match(await d2.innerText('#gig-detail-modal .oot-cal'), new RegExp('📅 Calendar file last downloaded [A-Z][a-z]{2} \\d+ · ' + pretty(sat) + ' · 10:00 AM'));
+  assert.equal(await d2.locator('#gig-detail-modal .oot-cal:not([hidden])').count(), 0, 'current copy: no card');
   await closeDetails(d2);
   await openEvent(d2, sun, 'Harbor Night');
-  assert.match(await d2.innerText('#gig-detail-modal .oot-cal'), new RegExp('📅 Calendar file last downloaded [A-Z][a-z]{2} \\d+ · ' + pretty(sun) + ' · 5:00 PM'));
+  assert.equal(await d2.locator('#gig-detail-modal .oot-cal:not([hidden])').count(), 0, 'updated copy: the card goes away');
+  await d2.click('#gig-detail-modal.on #r366-gig-menu-wrap .oot-detail-kebab');
+  assert.match(await d2.innerText('#detail-action-sheet'), /Download calendar file again\s+Last downloaded [A-Z][a-z]{2} \d+\./);
+  await d2.click('#detail-action-sheet .songs-sheet-x');
   await shot(d2, 'pc1-dana-gig-calendar-current');
   await closeDetails(d2);
   // Band chat has the rehearsal line.
