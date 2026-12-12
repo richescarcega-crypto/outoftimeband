@@ -92,7 +92,7 @@ test('GD1 Show me: Suggest a song as a walkthrough on Pat\'s own screen, a voice
   if ((await p.getAttribute('#hlp-t-songs', 'aria-expanded')) !== 'true') await p.click('#hlp-t-songs');
   const show = p.locator('#hlp-p-songs .hlp-show[data-g="propose-song"]');
   assert.equal((await show.innerText()).replace(/\s+/g, ' ').trim(), '☝ Show me');
-  assert.equal(await p.locator('#hlp-p-songs .hlp-show').count(), 1, 'only lessons with a walkthrough have Show me (one in Songs & setlists)');
+  assert.deepEqual(await p.locator('#hlp-p-songs .hlp-show').evaluateAll((bs) => bs.map((b) => b.getAttribute('data-g'))), ['propose-song', 'build-setlist'], 'only lessons with a walkthrough and a video have Show me in Songs & setlists (two so far)');
   if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await show.scrollIntoViewIfNeeded(); await p.screenshot({ path: path.join(SHOTS, 'gd-0-help.png') }); }
   await show.click();
   await p.waitForSelector('#oot-help', { state: 'detached' });

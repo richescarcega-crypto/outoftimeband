@@ -74,6 +74,7 @@
         { id: 'sub-gig', title: 'Bring in a sub for a gig', aud: LEADER, file: 'tutorials/sub-gig', len: '2:06', rev: 'a2424a16', burned: false },
         // Dec 12: "Gig pay and band contacts" became two lessons. Pay: shares, who played, why, How to pay me, settle up.
         { id: 'pay', title: 'Gig pay: split it and settle up', aud: LEADER, file: 'tutorials/pay', len: '2:27', rev: '63af51b2', burned: true },
+        { id: 'pay-me', title: 'How to pay me', aud: ALL },
         { id: 'settle-up', title: 'Mark people paid, or report a pay mistake', aud: ALL, file: 'tutorials/settle-up', len: '1:21', rev: '95a86fc3', burned: false },
         { id: 'contacts', title: 'Band contacts: call, text, email from the app', aud: ALL, file: 'tutorials/contacts', len: '0:59', rev: 'f7a0b835', burned: true },
         { id: 'second-band', title: 'Start or join a second band, and switch between them', aud: ALL },
@@ -101,7 +102,7 @@
     { id: 'sets', title: 'Setlists', ico: '🎵', c: '#9b6bff', d: '#5d4099', ids: ['build-setlist', 'share-setlist'] },
     { id: 'chat', title: 'Chat', ico: '💬', c: '#22b8e8', d: '#146e8b', ids: ['chat'] },
     { id: 'mates', title: 'Mates', ico: '', img: 'css/tab-mates.png', c: '#ff8a3d', d: '#995325', ids: ['mates', 'roles', 'contacts', 'photos'] },
-    { id: 'pay', title: 'Pay', ico: '💰', c: '#2fbf6a', d: '#1c7340', ids: ['pay', 'settle-up', 'pay-contacts'] }
+    { id: 'pay', title: 'Pay', ico: '💰', c: '#2fbf6a', d: '#1c7340', ids: ['pay', 'pay-me', 'settle-up', 'pay-contacts'] }
   ];
   // HELP-JOBS (Dec 12, approved): the lessons grouped by what a musician is trying to do (env.layout 'tabs' keeps the old by-tab list),
   // in the order a band meets them. Each lesson keeps a small chip naming the tab it happens on.
@@ -112,7 +113,7 @@
     { id: 'reh', title: 'Rehearsals', ico: '📅', c: '#4f7bff', d: '#2f4a99', ids: ['propose-rehearsal', 'share-rehearsal', 'unavailable', 'phone-calendar'] },
     { id: 'gigs', title: 'Gigs', ico: '🎤', c: '#7a5cff', d: '#45339b', ids: ['book-gig', 'sub-gig', 'flyer', 'gig-day'] },
     { id: 'talk', title: 'Talk to the band', ico: '💬', c: '#22b8e8', d: '#146e8b', ids: ['chat', 'announcement'] },
-    { id: 'pay', title: 'Getting paid', ico: '💰', c: '#2fbf6a', d: '#1c7340', ids: ['pay', 'settle-up', 'pay-contacts'] }
+    { id: 'pay', title: 'Getting paid', ico: '💰', c: '#2fbf6a', d: '#1c7340', ids: ['pay', 'pay-me', 'settle-up', 'pay-contacts'] }
   ];
   /** The tab a lesson happens on (from the by-tab groups), for the chip in the jobs layout. */
   function tabOf(id) {

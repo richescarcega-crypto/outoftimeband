@@ -55,7 +55,10 @@
     if (!st || muted() || typeof Audio === 'undefined') return;
     try { audio = new Audio('tutorials/guide/' + st.id + '/' + (st.i + 1) + '.mp3'); var p = audio.play(); if (p && p.catch) p.catch(function () {}); } catch (e) { audio = null; }
   }
+  /** The first visible match; a list of selectors is tried in order (the first that is on screen wins). */
   function q(sel) {
+    if (!sel) return null;
+    if (Array.isArray(sel)) { for (var j = 0; j < sel.length; j++) { var hit = q(sel[j]); if (hit) return hit; } return null; }
     var all = document.querySelectorAll(sel);
     for (var k = 0; k < all.length; k++) { var r = all[k].getBoundingClientRect(); if (r.width > 0 && r.height > 0) return all[k]; }
     return null;
@@ -98,7 +101,10 @@
     // The card sits on the side with more room, clear of the target.
     var card = g.querySelector('.gd-card'), ch = card.offsetHeight || 140;
     var below = vh - B, above = T;
-    if (below >= ch + 16 || below >= above) { card.style.top = Math.min(vh - ch - 12, B + 12) + 'px'; card.style.bottom = 'auto'; }
+    // A target taller than the room left (a long list) keeps its top clear: the card sits at the foot of the screen,
+    // over the end of the list, which scrolls.
+    if (below < ch + 16 && above < ch + 16) { card.style.top = (vh - ch - 12) + 'px'; card.style.bottom = 'auto'; }
+    else if (below >= ch + 16 || below >= above) { card.style.top = Math.min(vh - ch - 12, B + 12) + 'px'; card.style.bottom = 'auto'; }
     else { card.style.top = Math.max(12, T - ch - 12) + 'px'; card.style.bottom = 'auto'; }
   }
   function show() {
@@ -126,6 +132,8 @@
     if (s.tab && !st.tabbed) { st.tabbed = true; onTab(s.tab); }
     if (stepDone(s, st.i)) { advance(); s = G.steps[st.i]; if (s.tab) onTab(s.tab); }
     var el = q(s.target);
+    // `optional`: a step whose control this screen doesn't have (a gig with no venue has no Directions) is skipped.
+    if (!el && s.optional && !s.final && Date.now() - st.shownAt > 1500) { advance(); return; }
     // A control below or above the screen is brought into view once per step, as a person would scroll to it.
     if (el && st.scrolled !== st.i) {
       var r = el.getBoundingClientRect();

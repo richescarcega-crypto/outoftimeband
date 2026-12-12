@@ -105,6 +105,8 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   // A lesson with no video yet but a "Show me" walkthrough is listed too, as a Show me row (js/guides/*.js).
   assert.deepEqual(await page.$$eval('#hlp-p-reh .hlp-guideonly', (bs) => bs.map((b) => [b.querySelector('b').textContent, b.getAttribute('data-g')])),
     [['Mark the dates you can\'t make', 'unavailable'], ['Put a gig in your phone\'s calendar', 'phone-calendar']]);
+  // A lesson with a walkthrough and no video is listed too, as Show me, step by step (Dec 12: Fill in missing details).
+  assert.deepEqual(await page.$$eval('#hlp-p-songs .hlp-guideonly', (bs) => bs.map((b) => [b.getAttribute('data-g'), b.querySelector('.hlp-gtag').textContent])), [['fill-details', 'Show me, step by step']]);
   assert.deepEqual(want.gigs.map((r) => r[0]), ['Book or change a gig', 'Bring in a sub for a gig', 'Make and share a gig flyer', 'It\'s gig day: what do I open?']);
   assert.deepEqual(want.reh.map((r) => r[0]), ['Find a rehearsal date everyone can make', 'Share a rehearsal or save it to your calendar']);
   assert.deepEqual(want.talk.map((r) => r[0]), ['Band chat and direct messages', 'Post an announcement']);

@@ -24,7 +24,7 @@
    },
    {
     "step": 5,
-    "text": "Add a note for the band if you like. It’s optional.",
+    "text": "Add a note for the band if you like. It\u2019s optional.",
     "seconds": 2.77
    },
    {
@@ -83,7 +83,7 @@
    },
    {
     "step": 4,
-    "text": "Type what happened or what you’d like, in your own words. Then tap Next.",
+    "text": "Type what happened or what you\u2019d like, in your own words. Then tap Next.",
     "seconds": 3.9
    },
    {
@@ -130,7 +130,7 @@
    },
    {
     "step": 6,
-    "text": "Done. Your photo is beside your name on Mates and in Chat, on every bandmate’s phone.",
+    "text": "Done. Your photo is beside your name on Mates and in Chat, on every bandmate\u2019s phone.",
     "seconds": 5.4
    }
   ],
@@ -152,7 +152,7 @@
    },
    {
     "step": 4,
-    "text": "That’s the start. Your band’s Home shows everyone what’s next. Help has a Show me for each step.",
+    "text": "That\u2019s the start. Your band\u2019s Home shows everyone what\u2019s next. Help has a Show me for each step.",
     "seconds": 5.5
    }
   ],
@@ -169,7 +169,7 @@
    },
    {
     "step": 3,
-    "text": "Type the new band’s name.",
+    "text": "Type the new band\u2019s name.",
     "seconds": 1.45
    },
    {
@@ -179,7 +179,7 @@
    },
    {
     "step": 5,
-    "text": "This is your new band’s Home. To go back to your first band, tap Switch at the top.",
+    "text": "This is your new band\u2019s Home. To go back to your first band, tap Switch at the top.",
     "seconds": 4.84
    },
    {
@@ -189,7 +189,7 @@
    },
    {
     "step": 7,
-    "text": "Done. You’re back in your first band. Switch at the top moves between your bands any time.",
+    "text": "Done. You\u2019re back in your first band. Switch at the top moves between your bands any time.",
     "seconds": 5.08
    }
   ],
@@ -206,7 +206,7 @@
    },
    {
     "step": 3,
-    "text": "Type the gig’s name.",
+    "text": "Type the gig\u2019s name.",
     "seconds": 1.17
    },
    {
@@ -216,7 +216,7 @@
    },
    {
     "step": 5,
-    "text": "Add the load-in time if you know it. It’s optional.",
+    "text": "Add the load-in time if you know it. It\u2019s optional.",
     "seconds": 2.69
    },
    {
@@ -238,7 +238,7 @@
    },
    {
     "step": 2,
-    "text": "Tap the gig’s name.",
+    "text": "Tap the gig\u2019s name.",
     "seconds": 1.15
    },
    {
@@ -253,7 +253,7 @@
    },
    {
     "step": 5,
-    "text": "Done. Open the downloaded file and your phone’s calendar adds the gig. If the gig changes, download it again.",
+    "text": "Done. Open the downloaded file and your phone\u2019s calendar adds the gig. If the gig changes, download it again.",
     "seconds": 7.13
    }
   ],
@@ -275,7 +275,7 @@
    },
    {
     "step": 4,
-    "text": "For each date, tap Yes, Maybe or Can’t.",
+    "text": "For each date, tap Yes, Maybe or Can\u2019t.",
     "seconds": 2.6
    },
    {
@@ -292,7 +292,7 @@
   "unavailable": [
    {
     "step": 1,
-    "text": "On the Month calendar, tap the date you can’t make.",
+    "text": "On the Month calendar, tap the date you can\u2019t make.",
     "seconds": 2.65
    },
    {
@@ -302,7 +302,7 @@
    },
    {
     "step": 3,
-    "text": "Away for more than one day? Pick the last day under Until date. It’s optional.",
+    "text": "Away for more than one day? Pick the last day under Until date. It\u2019s optional.",
     "seconds": 4.54
    },
    {
@@ -312,7 +312,7 @@
    },
    {
     "step": 5,
-    "text": "Add a note if you like, such as Work or Travel. It’s optional.",
+    "text": "Add a note if you like, such as Work or Travel. It\u2019s optional.",
     "seconds": 3.67
    },
    {
@@ -322,8 +322,178 @@
    },
    {
     "step": 7,
-    "text": "Done. The date is marked on the calendar, and your bandleader sees you can’t make it.",
+    "text": "Done. The date is marked on the calendar, and your bandleader sees you can\u2019t make it.",
     "seconds": 4.84
+   }
+  ],
+  "build-setlist": [
+   {
+    "step": 1,
+    "text": "Tap the three dots for the setlist options.",
+    "seconds": 2.41
+   },
+   {
+    "step": 2,
+    "text": "Tap Add setlist.",
+    "seconds": 1.15
+   },
+   {
+    "step": 3,
+    "text": "Type a name for the setlist, then tap Next.",
+    "seconds": 2.62
+   },
+   {
+    "step": 4,
+    "text": "Tap Create setlist.",
+    "seconds": 1.28
+   },
+   {
+    "step": 5,
+    "text": "Tap Add songs.",
+    "seconds": 1.11
+   },
+   {
+    "step": 6,
+    "text": "Tap the songs in the order you\u2019ll play them, then tap Next.",
+    "seconds": 3.2
+   },
+   {
+    "step": 7,
+    "text": "Tap Add selected songs.",
+    "seconds": 1.6
+   },
+   {
+    "step": 8,
+    "text": "Done. Your setlist shows how many songs it has and its total playing time.",
+    "seconds": 4.71
+   }
+  ],
+  "chat": [
+   {
+    "step": 1,
+    "text": "Tap Chat.",
+    "seconds": 0.77
+   },
+   {
+    "step": 2,
+    "text": "Tap Band Chat.",
+    "seconds": 1.13
+   },
+   {
+    "step": 3,
+    "text": "Type your text, then tap the send arrow.",
+    "seconds": 2.33
+   },
+   {
+    "step": 4,
+    "text": "Sent. Everyone in the band sees your text in Band Chat.",
+    "seconds": 3.24
+   }
+  ],
+  "fill-details": [
+   {
+    "step": 1,
+    "text": "Tap the three dots for the song options.",
+    "seconds": 2.2
+   },
+   {
+    "step": 2,
+    "text": "Tap Find missing details.",
+    "seconds": 1.6
+   },
+   {
+    "step": 3,
+    "text": "Tap the Check songs button.",
+    "seconds": 1.51
+   },
+   {
+    "step": 4,
+    "text": "Each song is being looked up. Keep the app open.",
+    "seconds": 2.67
+   },
+   {
+    "step": 5,
+    "text": "Ticked details will be filled. Untick any you don\u2019t want, then tap Next.",
+    "seconds": 4.05
+   },
+   {
+    "step": 6,
+    "text": "Tap Fill ticked details.",
+    "seconds": 1.49
+   },
+   {
+    "step": 7,
+    "text": "Tap Done.",
+    "seconds": 0.77
+   },
+   {
+    "step": 8,
+    "text": "Done. Your songs now have their lengths, BPM and lyrics pages.",
+    "seconds": 4.29
+   }
+  ],
+  "gig-day": [
+   {
+    "step": 1,
+    "text": "Tap Tonight on Home.",
+    "seconds": 1.19
+   },
+   {
+    "step": 2,
+    "text": "Load-in and show times are at the top. Tap Next.",
+    "seconds": 2.88
+   },
+   {
+    "step": 3,
+    "text": "Directions opens the venue in your map app. Tap Next.",
+    "seconds": 3.26
+   },
+   {
+    "step": 4,
+    "text": "Tonight\u2019s setlist shows here too, in playing order, with each song\u2019s key.",
+    "seconds": 4.1
+   }
+  ],
+  "pay-me": [
+   {
+    "step": 1,
+    "text": "Tap the three dots for the pay options.",
+    "seconds": 2.18
+   },
+   {
+    "step": 2,
+    "text": "Tap How to pay me.",
+    "seconds": 1.13
+   },
+   {
+    "step": 3,
+    "text": "Type your Venmo username, then tap Next.",
+    "seconds": 2.5
+   },
+   {
+    "step": 4,
+    "text": "Tap the way you\u2019d like to be paid.",
+    "seconds": 1.71
+   },
+   {
+    "step": 5,
+    "text": "Tap Save.",
+    "seconds": 0.83
+   },
+   {
+    "step": 6,
+    "text": "Saved. To see it, tap the three dots again.",
+    "seconds": 2.86
+   },
+   {
+    "step": 7,
+    "text": "Tap How to pay me.",
+    "seconds": 1.13
+   },
+   {
+    "step": 8,
+    "text": "Done. Your bandleader can now pay you with a tap. Only you and the band\u2019s leaders see this.",
+    "seconds": 5.14
    }
   ]
  }
