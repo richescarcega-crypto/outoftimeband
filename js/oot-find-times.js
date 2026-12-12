@@ -13,7 +13,7 @@
 var _OOT_FT_REC = 'from the song\'s YouTube link';
 function _ootFindMissingTimes(sl){
   var rows = (sl.songs || []).filter(function(sg){ return !_ootIsBreak(sg) && !_ootSetSongSecs(sg); }).map(function(sg){
-    var libS = (sg.libId != null && library.find(function(l){ return String(l.id) === String(sg.libId); })) || null;
+    var libS = _ootSetSongLib(sg);   // SET-LIB-MATCH: its link, else the same title
     var det = libS ? (songDetails[String(libS.id)] || {}) : {};
     var link = det.yt || (libS && libS.yt) || '';
     return { sg: sg, libS: libS, title: libS ? libS.title : (sg.t || 'Untitled song'), artist: libS ? (libS.artist || '') : '', vid: libS ? _ootYtIdOf(link) : '', dur: '', from: '', opts: null, note: '' };

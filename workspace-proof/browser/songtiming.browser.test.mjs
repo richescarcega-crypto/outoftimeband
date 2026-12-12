@@ -8,6 +8,7 @@
 //   3. Save before the length arrives: the header Save waits ("Saving…") and the song is saved with its length;
 //   4. the length lookup fails: a quiet "Couldn't get the recording length. Retry or type it." → Retry → filled;
 //   5. a length he typed first is kept when he picks a recording ("Video runs 3:30 · your 5:00 is kept · Use 3:30");
+//   (ST2 also: a song deleted from Songs and added again is matched by title; Type time in the setlist saves on Songs.)
 //   6. a linked song saved without a time → Find missing times in the setlist: "Found 1 of 2 … 1 still needs a
 //      time", the found time saved to the song and the total updated; the song with no recording stays listed.
 //   7. Change recording returns to the same results and query; Add Song comes back as it was after a trip to
@@ -380,6 +381,38 @@ test('ST2 Find missing times looks up songs with no recording online: one clear 
   const L2 = await lib(B), det = await details(B);
   const dur = (t) => { const s = L2.find((x) => x.title === t); return s.dur || (det[s.id] || {}).dur || ''; };
   assert.deepEqual([dur('Lantern Waltz'), dur('Harbor Song'), dur('Unknown Tune')], ['3:21', '4:05', ''], 'saved on the songs');
+
+  // SET-LIB-MATCH (Rich, Dec 12: "by filling it in setlist will that fix the song in Songs?"): Unknown Tune is deleted
+  // from Songs (the setlist keeps its copy) and added again. The setlist matches it by title, so Type time in the
+  // setlist saves the length on the new Songs entry, not only on the setlist.
+  await songsMenu(page, 'Delete songs');
+  await page.locator('#delete-songs-list label', { hasText: 'Unknown Tune' }).locator('input').check();
+  await page.locator('#delete-songs-modal button', { hasText: 'Delete selected' }).click();
+  await page.click('#app-confirm-ok');
+  for (let i = 0; i < 25 && (await lib(B)).some((x) => x.title === 'Unknown Tune'); i++) await page.waitForTimeout(200);
+  await addSongOpen(page);
+  await page.fill('#si-title-edit', 'Unknown Tune'); await page.fill('#si-artist-edit', 'The Fictionals');
+  await page.click('#si-save-btn');
+  await waitForToast(page, (x) => x.text.startsWith('Unknown Tune added'));
+  const again = (await libWith(B, 'Unknown Tune')).find((x) => x.title === 'Unknown Tune');
+  await J.openTab(page, 'sets', '#sll');
+  await page.locator('#sll .slc', { hasText: 'Lantern set' }).first().click();
+  await page.click('.setlist-expanded-panel .sl-findtimes');
+  const left = page.locator('#oot-findtimes .ft-left', { hasText: 'Unknown Tune' });
+  await left.waitFor({ timeout: 30000 });
+  assert.doesNotMatch(flat(await left.innerText()), /not in Songs/, 'the setlist finds it in Songs by its title');
+  await left.locator('.ft-type').click();
+  await page.waitForSelector('#app-prompt-input', { state: 'visible' });
+  await page.fill('#app-prompt-input', '3:33');
+  await page.click('#app-prompt-ok');
+  await waitForToast(page, (x) => x.text === 'Unknown Tune: 3:33');
+  let saved = '';
+  for (let i = 0; i < 25 && !saved; i++) {
+    const s2 = (await lib(B)).find((x) => x.id === again.id) || {}, d2 = (await details(B))[again.id] || {};
+    saved = s2.dur || d2.dur || ''; if (!saved) await page.waitForTimeout(200);
+  }
+  assert.equal(saved, '3:33', 'typed in the setlist, saved on the song in Songs');
+  await setTotal(page, 'Lantern set', '3 songs · 10:59 known');   // 3:21 + 4:05 + 3:33
   await rich.ctx.close();
 });
 

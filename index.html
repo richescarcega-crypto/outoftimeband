@@ -48652,9 +48652,16 @@ function _ootSongRowDuration(seconds){
 
 /** One song's length in seconds, or 0 when unknown: the library song's length, else the length saved on the setlist
  *  entry (older setlists). A break or encore label is not a song. */
+/** The Songs entry a setlist song stands for: its link, else the same title (a setlist from the old app, or a song
+ *  deleted and added again). SET-LIB-MATCH: Find missing times and Type time use it too, so a time found or typed in a
+ *  setlist is saved in Songs whenever the setlist shows that song's Songs length. */
+function _ootSetSongLib(sg){
+  if(!sg) return null;
+  return (sg.libId != null && library.find(function(l){ return String(l.id) === String(sg.libId); })) || library.find(function(l){ return l.title === sg.t; }) || null;
+}
 function _ootSetSongSecs(sg){
   if(!sg || _ootIsBreak(sg)) return 0;
-  var libS = (sg.libId != null && library.find(function(l){ return String(l.id) === String(sg.libId); })) || library.find(function(l){ return l.title === sg.t; });
+  var libS = _ootSetSongLib(sg);
   return _ootParseLen((libS ? getSongDuration(libS) : '') || sg.d || '');
 }
 /** "3:45", "1:02:10" or a number of seconds → seconds. */
@@ -48682,7 +48689,7 @@ function _ootSetlistTime(songs){
  *  when the song isn't in the library. The card total updates. */
 function _ootAddSongLength(sl, sgId){
   var sg = (sl.songs || []).find(function(x){ return String(x.id) === String(sgId); }); if(!sg) return;
-  var libS = (sg.libId != null && library.find(function(l){ return String(l.id) === String(sg.libId); })) || null;
+  var libS = _ootSetSongLib(sg);
   var title = libS ? libS.title : (sg.t || 'this song');
   appPrompt({ title: 'Length of ' + title, message: 'Minutes and seconds, like 3:45.', placeholder: '3:45', required: true, okLabel: 'Save length' }).then(function(v){
     if(!v) return;
