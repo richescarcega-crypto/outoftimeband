@@ -313,11 +313,11 @@ test('IX1–IX3 interaction pass: ⋮ menus everywhere; Proposal Status → Edit
   await page.waitForSelector('#reh-sheet .reh-save-proposal');
   await phoneBack(page);
   await atBravo('phone Back → Bravo\'s status');
-  // Unsaved change, unchanged behavior: Save with nothing changed says so and returns.
+  // Nothing changed: Save stays dimmed (SAVE-WHEN-CHANGED), and × goes back with no Discard prompt.
   await page.tap('#reh-sheet .reh-more'); await page.tap('body > .oot-action-backdrop .reh-more-menu [data-reh-action="edit"]');
   await page.waitForSelector('#reh-sheet .reh-save-proposal');
-  await page.tap('#reh-sheet .reh-save-proposal');
-  await waitForToast(page, (t) => t.text === 'No changes to save');
+  assert.ok(await page.isDisabled('#reh-sheet .reh-save-proposal'), 'Save is dimmed until something changes');
+  await page.tap('#reh-sheet button[aria-label="Close"]');
   await atBravo('no changes → Bravo\'s status');
   // Back from the status → the list it was opened from.
   await phoneBack(page);
