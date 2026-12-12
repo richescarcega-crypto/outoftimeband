@@ -95,7 +95,7 @@ Screenshots (GATE1): `samples/beta-gate/`.
    2. add a document whose ID is **your account's UID** (Authentication → Users → your email → User UID);
    3. give it any one field, for example `note: "Rich"`.
 
-   Reopen the app: **Home ⋮ → Beta Dashboard** appears.
+   Reopen the app with your band open: **Home ⋮ → Admin** (folded, at the bottom) **→ Beta dashboard** appears.
 2. **Add each beta band.**
    1. The bandleader opens **Home ⋮ → About the beta**, which shows the band code and a Copy button, and sends it to you.
    2. Dashboard → Bands → **Add a band to the beta** → paste → Add.
