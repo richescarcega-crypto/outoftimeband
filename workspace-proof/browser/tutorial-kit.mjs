@@ -453,7 +453,13 @@ export function cut2(L, src, cues, plan, zooms = []) {
     const who = CAST[g.who];
     const lf = path.join(VID, 'badge' + i + '.txt'); fs.writeFileSync(lf, who.badge);
     const zs = zooms.filter((z) => z.who === g.who && z.b > g.s && z.a < g.e).map((z) => ({ ...z, a: z.a - g.s, b: z.b - g.s }));
-    const badge = `drawtext=fontfile=${FONT}:textfile=${lf}:fontcolor=${who.ink}:fontsize=32:box=1:boxcolor=${who.bg}:boxborderw=12:x=(w-text_w)/2:y=(${T2.BAR}-text_h)/2`;
+    let badge = `drawtext=fontfile=${FONT}:textfile=${lf}:fontcolor=${who.ink}:fontsize=32:box=1:boxcolor=${who.bg}:boxborderw=12:x=(w-text_w)/2:y=(${T2.BAR}-text_h)/2`;
+    // WHOSE-PHONE (Rich, Dec 12): when the phone changes, a big "MEMBER 1 · Sam's phone" banner for 2.5 s, so nobody
+    // has to read the small badge to know whose phone and which role this is.
+    if (i > 0 && plan[i - 1].who !== g.who) {
+      const bf = path.join(VID, 'switch' + i + '.txt'); fs.writeFileSync(bf, who.badge + "'s phone");
+      badge += `,drawtext=fontfile=${FONT}:textfile=${bf}:fontcolor=${who.ink}:fontsize=52:box=1:boxcolor=${who.bg}:boxborderw=26:x=(w-text_w)/2:y=${Math.round(T2.H * 0.30)}:alpha='if(lt(t,0.25),t/0.25,if(lt(t,2.2),1,max(0,(2.5-t)/0.3)))':enable='lt(t,2.5)'`;
+    }
     ff(['-ss', String(g.s), '-to', String(g.e), '-i', src[g.who], '-an', '-vf', `fps=${T2.FPS},scale=${T2.W}:${T2.PHONE_H}:flags=lanczos${zoomFilter(zs)},pad=${T2.W}:${T2.H}:0:${T2.BAR}:0x0a1020,${badge}`, '-r', String(T2.FPS), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '22', path.join(VID, g.name)]);
     const got = Number(probe(path.join(VID, g.name)).format.duration);
     assert.ok(got > g.len - 1, `${g.who}'s section ${i} (${g.s.toFixed(1)}–${g.e.toFixed(1)} s) is ${got || 0} s long: the phone's recording doesn't reach it`);
