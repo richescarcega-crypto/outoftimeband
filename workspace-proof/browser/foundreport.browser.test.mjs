@@ -192,7 +192,7 @@ test('FR1 the Found online report: a card per field, Length, BPM and Lyrics firs
   await shoot(rp, dec, '#si-lkone', 'a-now', low);
   if (!OLD) {
     assert.deepEqual(await order(rp, '#si-lkone'), ['dur:diff', 'bpm:new', 'lyrics:set', 'title:set', 'artist:set'], 'Length, BPM and Lyrics first; every searched field has a card');
-    assert.equal(flat(await rp.innerText('#si-lkone .lk-head')), 'Found online Tick what to add, then save');
+    assert.equal(flat(await rp.innerText('#si-lkone .lk-head')), 'Found it 🙂 Tick what to add, then save');
     assert.equal(await cardText(rp, '#si-lkone', 'dur'), 'Length ≠ Different Yours 3:00 Found 2:57 from MusicBrainz, for the recording · yours is kept Replace with 2:57 ▶ Video runs 3:15 on YouTube · not used as the setlist length (videos can add intros)');
     assert.equal(await cardText(rp, '#si-lkone', 'bpm'), 'BPM + Found 141 from Deezer · the record\'s tempo; your band\'s own wins Add it');
     assert.equal(await rp.getAttribute('#si-lkone .lk-row[data-f="bpm"] .lk-src', 'href'), 'https://www.deezer.com/track/64844357', 'the source opens the track on Deezer');
@@ -265,7 +265,7 @@ test('FR1 the Found online report: a card per field, Length, BPM and Lyrics firs
   await shoot(rp, dec, '#si-find', 'd-add-song', low);
   if (!OLD) {
     assert.deepEqual(await order(rp, '#si-find'), ['dur:added', 'bpm:added', 'lyrics:added', 'title:added', 'artist:added']);
-    assert.equal(flat(await rp.innerText('#si-find .lk-head')), 'Found online filled in below · nothing is saved until you tap Save');
+    assert.equal(flat(await rp.innerText('#si-find .lk-head')), 'Found it 🙂 filled in below · nothing is saved until you tap Save');
     assert.equal(await cardText(rp, '#si-find', 'dur'), 'Length ✓ Added 3:34 from MusicBrainz · for setlists ▶ Video runs 3:35 on YouTube · not used as the setlist length (videos can add intros)');
     assert.equal(await cardText(rp, '#si-find', 'bpm'), 'BPM ✓ Added 114 from Deezer · the record\'s tempo; your band\'s own wins');
     assert.deepEqual(await Promise.all(['#si-dur', '#si-bpm', '#si-lyrics'].map((s) => rp.inputValue(s))), ['3:34', '114', 'https://genius.com/Tom-petty-and-the-heartbreakers-american-girl-lyrics']);

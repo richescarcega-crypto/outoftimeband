@@ -3547,3 +3547,27 @@ Walkthroughs added (js/guides/*.js, each proven by workspace-proof/browser/guide
 - [ ] **GD-SEND-PINK** *(Dec 12, found building the Text the band walkthrough)* Chat's send button is a pink-to-crimson circle (#ff4d8a → #c2185b), the one go-ahead control in the five new walkthroughs that isn't gold or green. **Who gets stuck:** every musician sending a text sees a danger-coloured go button. Not restyled (outside the slice). **Proof of a fix:** GD-CHAT's `goControls('#send-btn')` reports it gold or green, side by side with live in dark and light.
 - [ ] **GD-STALL** *(Dec 12, walkthroughs gig-day and fill-details)* A walkthrough waits ("…") on a step whose control isn't on screen: gig day needs a gig with a venue (Directions) and a linked setlist; Fill in missing details ends Still missing with Done only when nothing is left missing (otherwise only the X at the top right). **Who gets stuck:** a musician whose gig has no setlist yet, or a leader with a song nothing was found for. **Proof of a fix:** a guide step can be skipped when its control is absent; GD-GIGDAY and GD-FILL run once with no setlist and one unfound song.
 - [ ] **GD-AUD** *(Dec 12)* Help marks "Build a timed setlist" and "Fill in missing details" as Bandleader, but musicians (member role) can do both (firestore rules allow it, Songs ⋮ shows Find missing details). **Proof:** Help says Everyone, or the rules and menu are narrowed; HELP1 checks.
+
+### LEN-FROM-VIDEO-LABEL (fixed Dec 12)
+- **Who got stuck:** a bandleader opening a song whose setlist length came from the studio recording saw "4:11 · from video" whenever the video happened to run the same length (seen in the Suggest a song and Fill in missing details recuts).
+- **Fix:** Song details says "from video" only when the length was filled from the video (or the field is empty); a saved length that merely matches reads "Video runs 4:11, the same as the length for setlists".
+- **Proof:** songtiming and galaxyreview (the "from video" cases) still pass; the matching-length case is visible in the next fill-details recut. A browser assertion for it is still to add.
+
+### FOUND-FLASH (Dec 12, the bandleader: found should flash green with a smile; not found in red with a frown and what to do instead)
+- **Who got stuck:** a musician adding or suggesting a song saw "Found online" in white whether or not anything matched, and a search with no results just said so, with no next step.
+- **Fix:** the details panel heads "Found it 🙂" in green, flashing once (no flash with reduced motion); when nothing is known about the chosen recording it says "Didn't find this song 🙁" in red and tells them to try other words or type the details in. A search with no results says "Didn't find this song 🙁" in red with **Search again** (back to the search box) and **Type it in yourself** (to the title field). Suggest a song shows the same red line.
+- **Colour note:** red is otherwise kept for delete and danger; the bandleader asked for red here. Amber is the fallback if he prefers to keep red for delete.
+- **Proof:** songlookup FOUND-FLASH (dark and light: green and red colours, both buttons, where focus lands); foundreport and songlookup expect "Found it 🙂".
+
+### ATTN-RED (Dec 12, the bandleader: "that red number no matter where it appears… should be red… apply app-wide")
+- **Who got stuck:** a bandleader saw a red dot on Songs ⋮ but then plain "Song suggestions (1)" inside, and Calendar ⋮ used a green dot, the Vote needed chip a yellow dot, Pay "Paid-back requests (2)", Home "NEEDS MY ATTENTION · 2". Nothing said "this is why the dot was there".
+- **Fix:** one red count pill (`.oot-count`, the same red #d92638 as Chat's unread and the bell badge) for every number that means "waiting for you": Songs ⋮ Song suggestions, Calendar ⋮ Rehearsal proposals (votes owed + ready to confirm), Pay's Paid-back requests heading, Home's Needs my attention, the Home song-suggestion notice and the rehearsal response cue. The Calendar ⋮ dot and the Vote needed dot are red.
+- **Kept plain on purpose:** tallies that aren't someone waiting on you (Still missing (N), Fix capitals (N), Find missing details (N), Show past setlists (N), Earlier versions (N)). Red there would make red mean "a to-do list" rather than "someone's waiting on you".
+- **Proof:** sugsearch SUG5 (red count in Songs ⋮), galaxyreview (red ⋮ dot and red count in Calendar ⋮), payshares/eventcancel/gigchange/gigflow/phonecal (Home count).
+
+### SUGG-ART (Dec 12, the bandleader: "maybe it should even be the album art… tapped to go listen… with a red button on top")
+- **Fix:** each suggestion shows its album art (the same art Songs uses; the YouTube frame until it arrives) as a 72 px button with a red play badge; it opens the recording on YouTube and Back returns to the list. The separate "▶ Listen" pill is gone.
+- **Proof:** sugsearch SUG5 checks the button, its label "Listen to <title> on YouTube", the red badge and its size.
+
+### GIG-TIME-HINT (Dec 12, found reviewing the Book a gig recut)
+- [ ] The empty Load-in / Sound check / Set time boxes show the hint "530 → 5:30 PM · 530a → 5:30 AM", which is cut off in the half-width boxes ("530 → 5:30 PM · 530"). **Who gets stuck:** a leader booking a gig reads a garbled hint. **Proposal:** "e.g. 530 or 5:30 PM" (fits), with the 530a tip in a line under the times. **Proof:** a picture of the form at 390 px, then bookgig's form step.

@@ -487,7 +487,7 @@ test('PAYS2 Sam asks to be paid back for a PA cable (receipt photo); Pat approve
 
   // ── Pat: Needs my attention and Paid-back requests (2). ──
   await J.openTab(p, 'home', '#home-menu-btn');
-  await p.waitForFunction(() => /NEEDS MY ATTENTION · 2/.test((document.getElementById('oot-home-notices') || {}).innerText || ''), null, { timeout: 15000 });
+  await p.waitForFunction(() => /NEEDS MY ATTENTION 2/.test((document.getElementById('oot-home-notices') || {}).innerText || ''), null, { timeout: 15000 });
   // The Home card opens its own request straight on Pay (PAYS3); the 🔔 lists both. A tap on a row opens that one.
   await p.click('#oot-band-bar .bb-bell');
   await p.waitForSelector('#oot-notice-sheet .ns-pay');
@@ -514,7 +514,7 @@ test('PAYS2 Sam asks to be paid back for a PA cable (receipt photo); Pat approve
 
   // ── Sam is told: Needs my attention, and My requests. ──
   await J.openTab(sp, 'home', '#home-menu-btn');
-  await sp.waitForFunction(() => /NEEDS MY ATTENTION · 2/.test((document.getElementById('oot-home-notices') || {}).innerText || ''), null, { timeout: 15000 });
+  await sp.waitForFunction(() => /NEEDS MY ATTENTION 2/.test((document.getElementById('oot-home-notices') || {}).innerText || ''), null, { timeout: 15000 });
   await sp.click('#oot-home-notices');
   await sp.waitForSelector('#oot-notice-sheet .ns-pay');
   const notes = flat(await sp.innerText('#oot-notice-sheet'));

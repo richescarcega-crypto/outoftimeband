@@ -150,7 +150,7 @@ test('GF1 Saturday → Sunday: book, setlist, flyer; the venue moves the show an
   // 3. Dana opens the app: a notice to confirm, the new day and load-in, the band chat line.
   await J.openTab(dana.page, 'home', '#oot-home-notices');
   const notice = (await dana.page.innerText('#oot-home-notices')).replace(/\s+/g, ' ');
-  assert.match(notice, /NEEDS MY ATTENTION · 1 Fictional Fridays: 2 changes: date, load-in/);
+  assert.match(notice, /NEEDS MY ATTENTION 1 Fictional Fridays: 2 changes: date, load-in/);
   await shot(dana.page, 'gf1-dana-home-notice');
   await dana.page.click('#oot-home-notices');
   await dana.page.click('#oot-notice-sheet .ns-open');
