@@ -380,7 +380,10 @@ export async function myPhoto(J, page, k) {
   await page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
   await page.click('#oot-media .med-save');
   await page.waitForSelector('#oot-media', { state: 'detached' });
-  await page.waitForSelector('#ml .band-member-photo-tap img, #ml img.band-member-photo, #ml [data-mid] img', { timeout: 15000 }).catch(() => {});
+  // Mates then shows "How your bandmates see you" (BANDVIEW) until Done; a person reads it and taps Done.
+  const done = page.locator('#oot-bv-card .oot-bv-done');
+  await done.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
+  if (await done.count()) { await done.click(); await page.waitForSelector('#oot-bv-card', { state: 'detached' }).catch(() => {}); }
   await J.openTab(page, 'home', '#home-menu-btn');
 }
 
