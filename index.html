@@ -16749,6 +16749,14 @@ body.light #app-confirm .lk-s{color:#33496e;}
 #oot-portrait-view .pv-inst{font-size:13px;color:#8fb8ff;letter-spacing:.4px;}
 #oot-portrait-view .pv-why{margin-top:6px;}
 #oot-portrait-view .pv-done{margin-top:12px;}
+/* PORTRAIT-FULL (Dec 11, the bandleader): a tap opens the photo big, nearly the whole screen. */
+#oot-portrait-view.oot-sheet-ov{align-items:stretch;justify-content:center;padding:0;}
+#oot-portrait-view .pv-card{width:100%;max-width:640px;max-height:none;min-height:100%;margin:0;border-radius:0;display:flex;flex-direction:column;box-sizing:border-box;padding:calc(12px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px));overflow-y:auto;}
+#oot-portrait-view .pv-stage{flex:1 1 auto;justify-content:center;margin:8px 0 14px;}
+#oot-portrait-view .pv-photo{width:min(92vw,62vh,600px);height:min(92vw,62vh,600px);border-radius:20px;}
+#oot-portrait-view span.pv-photo{font-size:min(28vw,150px);}
+#oot-portrait-view .pv-name{font-size:22px;}
+#oot-portrait-view .pv-reframe{margin-bottom:8px;}
 .chat-pv-tap{cursor:zoom-in;}
 #oot-media .med-portrait-sizes{display:flex;gap:18px;align-items:flex-end;margin:10px 0 4px;}
 #oot-media .mps-item{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11.5px;color:#8aa8d6;}
@@ -32627,6 +32635,14 @@ function _ootRenderBandBar(){
 /** "Dana Diaz" → "DD"; "Sample Jordan" → "J" (a sample mate's initial is their name's). */
 function _ootInitials(name){ var w = String(name || '').replace(/^sample\s+/i, '').split(/\s+/).filter(Boolean); return (w.length ? w.slice(0, 2).map(function(x){ return x.charAt(0); }).join('') : '?').toUpperCase(); }
 /** Portrait for a roster member (band mode): data URL once loaded, '' meanwhile. */
+/** PORTRAIT-REFRAME: the asset behind a musician's profile photo (their own, or the original app's until they set one). */
+function _ootPortraitAssetOf(member){
+  if(!member || !_ootIsBandMode()) return null;
+  if(member.portraitAssetId) return member.portraitAssetId;
+  if(member.sample) return null;
+  var w = _ootLinkedStandIns(member.id).filter(function(x){ return x.portraitAssetId; })[0];
+  return w ? w.portraitAssetId : null;
+}
 function _ootPortraitSrc(member){
   if(_ootIsBandMode() && member && !member.portraitAssetId && !member.sample){
     var _was = _ootLinkedStandIns(member.id).filter(function(x){ return x.portraitAssetId; })[0];
@@ -32702,7 +32718,10 @@ function _ootOpenPortraitView(m){
   var ps = _ootPortraitSrc(m);
   var self = String(m.id) === String(ME), canEdit = self || (m.sample && _ootIsBandAdmin());
   var why = self ? 'Only you can change your profile photo.' : (m.sample ? m.name + ' hasn\'t joined the app yet, so a bandleader sets this profile photo.' : m.name + ' sets their own profile photo.');
-  var change = canEdit ? '<button type="button" class="onb-primary pv-change">' + ((ps || m.portraitAssetId) ? 'Change ' : 'Add ') + (self ? 'my ' : '') + 'profile photo</button>' : '';
+  var hasPic = !!(ps || _ootPortraitAssetOf(m));
+  // PORTRAIT-REFRAME: on a photo you may edit, Reframe (move, zoom, crop the one you have) sits beside Change.
+  var change = canEdit ? (hasPic ? '<button type="button" class="onb-secondary pv-reframe">Reframe ' + (self ? 'my ' : '') + 'photo</button>' : '') +
+    '<button type="button" class="onb-primary pv-change">' + (hasPic ? 'Change ' : 'Add ') + (self ? 'my ' : '') + 'profile photo</button>' : '';
   ov.innerHTML = '<div class="onb-card oot-sheet-card pv-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">Profile photo</div>' + _ootCloseBtn('inv-close pv-close') + '</div>' +
     '<div class="pv-stage"><span class="pv-slot">' + (ps ? '<img class="pv-photo" alt="' + _ootE(m.name) + '" src="' + ps + '">' : initials) + '</span>' +
     '<div class="pv-name">' + _ootE(m.name) + '</div>' + (m.inst ? '<div class="pv-inst">' + _ootE(m.inst) + '</div>' : '') +
@@ -32711,7 +32730,7 @@ function _ootOpenPortraitView(m){
     '<button type="button" class="onb-secondary pv-done">Close</button></div>';
   var close = function(){ ov.remove(); document.removeEventListener('keydown', onKey, true); };
   var onKey = function(e){ if(e.key === 'Escape'){ e.stopPropagation(); close(); } };
-  ov.onclick = function(e){ if(e.target === ov || (e.target.closest && e.target.closest('.pv-close,.pv-done'))) close(); else if(e.target.closest && e.target.closest('.pv-change')){ close(); _ootOpenMediaEditor('portrait', { memberId: m.id }); } };
+  ov.onclick = function(e){ if(e.target === ov || (e.target.closest && e.target.closest('.pv-close,.pv-done'))) close(); else if(e.target.closest && e.target.closest('.pv-change')){ close(); _ootOpenMediaEditor('portrait', { memberId: m.id }); } else if(e.target.closest && e.target.closest('.pv-reframe')){ close(); _ootOpenMediaEditor('portrait', { memberId: m.id, reframe: true }); } };
   document.addEventListener('keydown', onKey, true);
   document.body.appendChild(ov);
   try { ov.querySelector('.pv-close').focus(); } catch(e){}
@@ -32749,7 +32768,7 @@ function _ootOpenMediaEditor(slot, opts){
   ov.setAttribute('data-slot', slot);
   var accept = 'image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp';
   ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">' + (forMember && String(forMember.id) !== String(ME) ? 'Profile photo' : copy.title) + '</div>' + _ootCloseBtn('inv-close med-close') + '</div>' +
-    (slot === 'portrait' ? (function(){ var ps = _ootPortraitSrc(forMember); return '<div class="med-portrait-now">' + (ps ? '<img class="med-portrait-cur" alt="' + _ootE(forMember.name) + '\'s current profile photo" src="' + ps + '">' : '<span class="med-portrait-cur oot-initials" style="background:' + _ootE(forMember.color || '#4a9eff') + '">' + _ootE(_ootInitials(forMember.name)) + '</span>') + '<span>' + (ps ? 'Current profile photo. Choose a new picture to replace it.' : (String(forMember.id) === String(ME) ? 'No profile photo yet: your initials show until you add one.' : 'No profile photo yet: initials show until one is added.')) + '</span></div>' + (String(forMember.id) === String(ME) && window.OOT_BANDVIEW ? '<button type="button" class="onb-secondary med-bandview">See how bandmates see you</button>' : ''); })() : '') +
+    (slot === 'portrait' ? (function(){ var ps = _ootPortraitSrc(forMember); return '<div class="med-portrait-now">' + (ps ? '<img class="med-portrait-cur" alt="' + _ootE(forMember.name) + '\'s current profile photo" src="' + ps + '">' : '<span class="med-portrait-cur oot-initials" style="background:' + _ootE(forMember.color || '#4a9eff') + '">' + _ootE(_ootInitials(forMember.name)) + '</span>') + (_ootPortraitAssetOf(forMember) ? '<button type="button" class="onb-secondary med-reframe-portrait" style="margin:2px 0 0">Reframe this photo</button>' : '') + '<span>' + (ps ? 'Current profile photo. Reframe it, or choose a new picture below.' : (String(forMember.id) === String(ME) ? 'No profile photo yet: your initials show until you add one.' : 'No profile photo yet: initials show until one is added.')) + '</span></div>' + (String(forMember.id) === String(ME) && window.OOT_BANDVIEW ? '<button type="button" class="onb-secondary med-bandview">See how bandmates see you</button>' : ''); })() : '') +
     '<div class="med-where">' + _ootE(slot === 'portrait' && forMember && String(forMember.id) !== String(ME) ? 'Shows next to ' + forMember.name + ' on Mates and in Chat in ' + _ootBandName() + '.' : OOT_MEDIA_WHERE[slot]()) + '</div>' +
     (cur && curSrc ? '<div class="med-current"><img alt="' + (slot === 'logo' ? 'Current band logo' : 'Current band photo') + '" src="' + curSrc + '"><div class="fly-row" style="margin-top:6px"><button type="button" class="onb-secondary med-reframe" style="margin:0;flex:1">' + (slot === 'logo' ? 'Reframe logo' : 'Reframe this photo') + '</button>' + (slot === 'home' ? '<button type="button" class="onb-secondary med-library" style="margin:0;flex:1">Choose from band images</button>' : '') + '</div></div><div class="onb-label med-or">Or add a new image</div>' : '') +
     (slot === 'logo' && cur && curSrc ? '<button type="button" class="onb-secondary med-other">Use a different image</button>' : '') +
@@ -32815,7 +32834,11 @@ function _ootOpenMediaEditor(slot, opts){
         // The icon follows the Home framing unless it was framed on its own before.
         _ootMedia.iconSeparate = !!(ic && ic.separate);
       }
-      _ootMedia.img = r[1]; _ootMedia.source = { kind: 'asset', assetId: assetId }; ov.setAttribute('data-asset', assetId);
+      if(_ootMedia.slot === 'portrait' && c && c.zoom == null && c.w){   // PORTRAIT-REFRAME: crops saved before zoom was kept
+        var b0 = window.OOT_MEDIA.cropFromZoom(1, r[1].naturalWidth, r[1].naturalHeight, 1, 0.5, 0.5);
+        c = Object.assign({}, c, { zoom: Math.max(1, Math.min(4, b0.w / c.w)), cx: c.x + c.w / 2, cy: c.y + c.h / 2 });
+      }
+      _ootMedia.img = r[1]; _ootMedia.source = { kind: 'asset', assetId: assetId, uploadedBy: a.uploadedBy != null ? String(a.uploadedBy) : null }; ov.setAttribute('data-asset', assetId);
       _ootMedia.fit = !!(c && c.fit); _ootMedia.shape = c && c.shape === 'circle' ? 'circle' : 'original'; _ootMedia.zoom = c && c.zoom ? c.zoom : 1; _ootMedia.cx = c && c.cx != null ? c.cx : 0.5; _ootMedia.cy = c && c.cy != null ? c.cy : 0.5;
       if(_ootMedia.slot === 'logo' && !(c && c.shape === 'circle') && !_ootMedia.place) _ootMediaAutoCircle();
       var z = ov.querySelector('.med-zoom'); if(z) z.value = _ootMedia.zoom;
@@ -32823,6 +32846,13 @@ function _ootOpenMediaEditor(slot, opts){
     }, function(){ err.textContent = 'That image couldn\'t be loaded.'; err.style.display = 'block'; });
   };
   if(ov.querySelector('.med-reframe')) ov.querySelector('.med-reframe').onclick = function(){ useAsset(cur.assetId); };
+  // PORTRAIT-REFRAME: move, zoom or crop the profile photo you already have, from its kept original (no new upload).
+  var _pra = slot === 'portrait' ? _ootPortraitAssetOf(forMember) : null;
+  if(_pra && ov.querySelector('.med-reframe-portrait')){
+    var _prb = ov.querySelector('.med-reframe-portrait');
+    _prb.onclick = function(){ _prb.disabled = true; _prb.textContent = 'Loading your photo…'; useAsset(_pra).then(function(){ _prb.disabled = false; _prb.textContent = 'Reframe this photo'; try { ov.querySelector('.med-stage').scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch(e){} }); };
+    if(opts.reframe) _prb.onclick();
+  }
   if(ov.querySelector('.med-library')) ov.querySelector('.med-library').onclick = function(){
     // Visible at once: the button says it's loading and the list area appears right under it.
     var btn = this, host = ov.querySelector('.med-current');
@@ -33002,6 +33032,7 @@ function _ootMediaCropRecord(){
   var c = Object.assign({}, _ootMediaCrop());
   if(_ootMedia.slot === 'home'){ c.aspect = _ootMedia.aspect; c.fit = !!_ootMedia.fit; c.zoom = _ootMedia.zoom; c.cx = _ootMedia.cx; c.cy = _ootMedia.cy; }
   if(_ootMedia.slot === 'logo'){ c.aspect = _ootMediaSlotAspect(); c.shape = _ootMedia.shape; c.zoom = _ootMedia.zoom; c.cx = _ootMedia.cx; c.cy = _ootMedia.cy; }
+  if(_ootMedia.slot === 'portrait'){ c.zoom = _ootMedia.zoom; c.cx = _ootMedia.cx; c.cy = _ootMedia.cy; }   // PORTRAIT-REFRAME
   return c;
 }
 /** Draws exactly what Home will show: the frame's shape; whole-photo mode shows the soft backdrop too. */
@@ -33103,10 +33134,14 @@ function _ootMediaSave(){
       saved = window.OOT_MEDIA.recrop({ db: db, bandId: bandId, assetId: m.source.assetId, slot: 'logo', crop: crop, memberId: ME })
         .then(function(){ return window.OOT_MEDIA.recrop({ db: db, bandId: bandId, assetId: m.source.assetId, slot: 'icon', crop: icRec, memberId: ME }); })
         .then(function(){ return { assetId: m.source.assetId }; });
+    } else if(m.slot === 'portrait' && String(m.source.uploadedBy) !== String(ME) && !_ootIsBandAdmin()){
+      // PORTRAIT-REFRAME: a photo another account uploaded (the original app's) can't be re-cropped in place by a
+      // musician, so the reframed photo becomes their own copy of the same original.
+      saved = window.OOT_MEDIA.saveAsset({ db: db, bandId: bandId, memberId: ME, kind: 'portrait', image: m.img, slots: { portrait: crop }, rights: true, credit: '', source: 'upload' });
     } else saved = window.OOT_MEDIA.recrop({ db: db, bandId: bandId, assetId: m.source.assetId, slot: m.slot, crop: crop, memberId: ME }).then(function(){ return { assetId: m.source.assetId }; });
   } else {
     var slots = {};
-    if(m.slot === 'home' || m.slot === 'portrait') slots[m.slot] = m.slot === 'home' ? crop : _ootMediaCrop();
+    if(m.slot === 'home' || m.slot === 'portrait') slots[m.slot] = crop;
     if(m.slot === 'logo'){
       m.frames = m.frames || {}; m.frames[m.target || 'logo'] = _ootMediaFrameNow();
       var lf2 = m.frames.logo || m.frames.icon, if2 = _ootIconFrame(m);
@@ -33136,7 +33171,12 @@ function _ootMediaSave(){
   })
   .then(function(res){
     ov.remove(); _ootMedia = null;
-    toast(({ home: 'Band photo saved — it\'s on everyone\'s Home', logo: (m.source && m.source.kind === 'asset') ? 'Band logo reframed' : 'Band logo saved', portrait: 'Profile photo saved', artwork: 'Artwork saved' })[m.slot], {tone:'success'});
+    toast(({ home: 'Band photo saved — it\'s on everyone\'s Home', logo: (m.source && m.source.kind === 'asset') ? 'Band logo reframed' : 'Band logo saved', portrait: (m.source && m.source.kind === 'asset') ? 'Profile photo reframed' : 'Profile photo saved', artwork: 'Artwork saved' })[m.slot], {tone:'success'});
+    if(m.slot === 'portrait'){   // PORTRAIT-REFRAME: the new framing shows on Mates and in Chat at once
+      delete _ootBrand.portraits[res.assetId]; delete _ootBrand.loading[res.assetId];
+      try { if(document.getElementById('sc-band').classList.contains('on')) rBand(); } catch(e){}
+      try { if(document.getElementById('sc-chat').classList.contains('on')) rChatThreads(); } catch(e){}
+    }
     if(m.onSaved) m.onSaved(res.assetId);
     if(m.slot === 'portrait' && String(m.memberId || ME) === String(ME) && window.OOT_BANDVIEW) window.OOT_BANDVIEW.saved(bandId, res.assetId);   // BANDVIEW
   }, function(err){ btn.disabled = false; _ootMediaUpdateSave(); _ootBandWriteFailed(err, 'image'); });

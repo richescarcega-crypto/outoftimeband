@@ -12,6 +12,7 @@
 //   - SEEDED: Ed's roster entry and his photo from the original app are written straight into the band (rules off),
 //     standing in for the band's copy from the original app (the picture is a fictional image, not a person);
 //   - pictures are handed to the file picker with Playwright's setInputFiles (a person picks them on the phone);
+//   - the zoom slider is set with Playwright's fill (a person drags it);
 //   - the band-start approval is off (composeBrowserRules default; proved in R24/UPG6).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -128,12 +129,38 @@ test('PV1 one tap on a portrait shows it large on Mates and in Chat; the picture
   await sp.click('#oot-media .med-close');
   await sp.waitForSelector('#oot-media', { state: 'detached' });
 
+  // PORTRAIT-FULL + PORTRAIT-REFRAME: the photo opens nearly full screen; Reframe my photo moves and zooms the photo
+  // Sam already has (no new picture), and Mates shows the new framing at once.
+  await card(sp, 'Sam Okafor').locator('.band-member-photo-tap').click();
+  await sp.waitForSelector('#oot-portrait-view img.pv-photo[src^="data:image"]');
+  const big = results.samOwnFull = await measure(sp, '#oot-portrait-view');
+  assert.ok(big.frac >= 0.85 && big.centred, 'nearly the full width of the phone: ' + big.frac);
+  await shot(sp, 'mates-own-sam-full');
+  const before = await sp.getAttribute('#ml .mc:has-text("Sam Okafor") .band-member-photo-tap img', 'src');
+  await sp.click('#oot-portrait-view .pv-reframe:has-text("Reframe my photo")');
+  await sp.waitForSelector('#oot-media[data-slot="portrait"] .med-stage', { state: 'visible', timeout: 20000 });
+  assert.equal(await sp.isVisible('#oot-media .med-new-only'), false, 'no credit or rights note: it is the same photo');
+  assert.ok(await sp.isVisible('#oot-media .med-zoom'), 'Zoom is there');
+  await sp.locator('#oot-media .med-zoom').fill('2');
+  await shot(sp, 'mates-own-sam-reframe');
+  await sp.click('#oot-media .med-save');
+  await sp.waitForSelector('#oot-media', { state: 'detached', timeout: 20000 });
+  await sp.waitForFunction((b) => { const i = document.querySelector('#ml .mc .band-member-photo-tap img'); const all = [...document.querySelectorAll('#ml .mc')].find((c) => /Sam Okafor/.test(c.textContent)); const im = all && all.querySelector('.band-member-photo-tap img'); return im && im.src.startsWith('data:image') && im.src !== b; }, before, { timeout: 20000 });
+  // Reopening Reframe starts from the saved framing, not from the start.
+  await card(sp, 'Sam Okafor').locator('.band-member-photo-tap').click();
+  await sp.click('#oot-portrait-view .pv-reframe');
+  await sp.waitForSelector('#oot-media[data-slot="portrait"] .med-stage', { state: 'visible', timeout: 20000 });
+  assert.equal(await sp.inputValue('#oot-media .med-zoom'), '2', 'the saved zoom comes back');
+  await sp.click('#oot-media .med-close');
+  await sp.waitForSelector('#oot-media', { state: 'detached' });
+
   // Someone else's photo and Ed's (from the original app, no account yet): large, nothing to change.
   for (const [who, key, why] of [['Pat Rivera', 'samViewsPat', /Pat Rivera sets their own profile photo/], ['Ed Brooks', 'samViewsEd', /Ed Brooks hasn't joined the app yet, so a bandleader sets this profile photo/]]) {
     await card(sp, who).locator('.band-member-photo-tap').click();
     await sp.waitForSelector('#oot-portrait-view img.pv-photo[src^="data:image"]');
     const m = results[key] = await measure(sp, '#oot-portrait-view');
-    assert.ok(m.frac >= 0.45 && m.frac <= 0.6 && m.centred && m.fit === 'contain', who + ': large, centred, whole: ' + JSON.stringify(m));
+    assert.ok(m.frac >= 0.85 && m.centred && m.fit === 'contain', who + ': nearly the full width, centred, whole: ' + JSON.stringify(m));
+    assert.equal(await sp.locator('#oot-portrait-view .pv-reframe').count(), 0, 'no Reframe on someone else\'s photo');
     assert.equal(m.save, null, who + ': nothing to save');
     assert.match(m.text, new RegExp(who));
     assert.match(m.text, why);
@@ -158,7 +185,7 @@ test('PV1 one tap on a portrait shows it large on Mates and in Chat; the picture
   await av.click();
   await sp.waitForSelector('#oot-portrait-view img.pv-photo[src^="data:image"]');
   results.chatMessage = await measure(sp, '#oot-portrait-view');
-  assert.ok(results.chatMessage.frac >= 0.45 && results.chatMessage.centred);
+  assert.ok(results.chatMessage.frac >= 0.85 && results.chatMessage.centred);
   await shot(sp, 'chat-message-pat');
   await sp.click('#oot-portrait-view .pv-close');
   await J.openDm(sp, 'Ed Brooks');
@@ -180,7 +207,12 @@ test('PV1 one tap on a portrait shows it large on Mates and in Chat; the picture
   assert.ok(results.patEditsEd.frac >= 0.45 && results.patEditsEd.save, 'large, with Save');
   assert.match(results.patEditsEd.text, /Shows next to Ed Brooks/);
   await shot(pp, 'mates-pat-edits-ed');
-  await pp.click('#oot-media .med-close');
+  await pp.click('#oot-media .med-reframe-portrait');
+  await pp.waitForSelector('#oot-media .med-stage', { state: 'visible', timeout: 20000 });
+  await pp.locator('#oot-media .med-zoom').fill('1.5');
+  await pp.click('#oot-media .med-save');
+  await pp.waitForSelector('#oot-media', { state: 'detached', timeout: 20000 });
+  await pp.waitForFunction((e) => { const c = [...document.querySelectorAll('#ml .mc')].find((x) => /Ed Brooks/.test(x.textContent)); const im = c && c.querySelector('.band-member-photo-tap img'); return im && im.src.startsWith('data:image') && im.src !== e; }, ed, { timeout: 20000 });
   await card(pp, 'Sam Okafor').locator('.band-member-photo-tap').click();
   await pp.waitForSelector('#oot-portrait-view img.pv-photo[src^="data:image"]');
   results.patViewsSam = await measure(pp, '#oot-portrait-view');

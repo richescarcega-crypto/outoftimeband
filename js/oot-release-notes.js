@@ -23,9 +23,10 @@
       'When a payout changes, the bandmates whose cut moved are told what changed and why. Payments can be edited too.',
       'Something wrong with your pay? Tap "Something\'s wrong with this payout?" on the gig and the bandleader gets your note.',
       'Menus and forms on every tab now look the same: a gold title with ✕ at the top, gold labels, and the calendar key opens as a sheet.',
-      'Brighter tab icons: Songs is a gold record, and Mates shows a band on stage.',
+      'Brighter tab icons: Songs is a gold record, and Mates shows a band on stage, brightened in dark mode so it stands out.',
       'In dark mode, menus and forms are a brighter royal blue, so white text stands out. Pay\'s Who\'s owed and Your cut cards are easier to read.',
-      'Buttons and titles use everyday capitals: Add new song, Sign out, Share setlist.'
+      'Buttons and titles use everyday capitals: Add new song, Sign out, Share setlist.',
+      'Tap a profile photo on Mates or in Chat and it opens full screen. On your own photo, Reframe my photo lets you move and zoom the picture you already have.'
     ] },
     { date: '2026-12-11', notes: [
       'Every ⋮ menu is now the same sheet from the bottom of the screen: Home, Chat, a conversation and Calendar match Songs, Setlists, Mates and Pay.',
