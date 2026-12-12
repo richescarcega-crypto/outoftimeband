@@ -289,7 +289,8 @@
       card.scrollTop = st.top || 0;
       (opener || x).focus({ preventScroll: true });
     };
-    var close = function () { if (!pl.hidden) { tutorials(); return; } st.top = card.scrollTop; save(); box.remove(); };
+    // HELP-TOP (Rich, Dec 12): Help opens at the top every time; only Back from a video returns to where he was.
+    var close = function () { if (!pl.hidden) { tutorials(); return; } st.top = 0; save(); box.remove(); };
     x.setAttribute('aria-label', 'Close Help & tutorials');
     x.onclick = close;
     q('.hlp-back').onclick = tutorials;
@@ -370,7 +371,7 @@
     box.querySelectorAll('.hlp-list .hlp-item[data-l]').forEach(function (b) {
       b.onclick = function () { play(byId(T, b.getAttribute('data-l')), b); };
     });
-    if (st.top) card.scrollTop = st.top;
+    st.top = 0; card.scrollTop = 0;   // HELP-TOP: never reopens part-way down
     var want = opts.play && byId(T, opts.play);
     if (want && want.file) play(want);
     return box;

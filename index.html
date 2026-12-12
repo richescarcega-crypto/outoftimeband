@@ -47949,13 +47949,18 @@ function _ootBetaWatch(){
   };
   R.unwatch = [
     // Only the server's answer counts (a copy cached on the phone while offline doesn't close the band).
-    db.doc('betaBands/' + band).onSnapshot(function(s){ if(s.metadata.fromCache) return; seen.band = s.exists ? (s.data() || {}) : null; check(); }, function(){}),
+    db.doc('betaBands/' + band).onSnapshot(function(s){ if(s.metadata.fromCache || s.metadata.hasPendingWrites) return; seen.band = s.exists ? (s.data() || {}) : null; check(); }, function(){}),
     db.doc('betaParticipants/' + uid).onSnapshot(function(s){ if(s.metadata.fromCache) return; seen.part = s.exists ? (s.data() || {}) : null; check(); }, function(){})
   ];
 }
+/** The dashboard closed: a lockout it held back happens now (the beta screen for the band he just added). */
+window._ootBetaDashClosed = function(){ var d = _ootBetaRun.deferLock; _ootBetaRun.deferLock = null; if(d) _ootBetaLockout(d[0], d[1]); };
 function _ootBetaUnwatch(){ var R = _ootBetaRun; (R.unwatch || []).forEach(function(f){ try { f(); } catch(e){} }); R.unwatch = []; }
 function _ootBetaLockout(bandId, why){
   if(_ootBetaRun.lockedOut) return;
+  // BETA-ADD-OWN (Rich, Dec 12): the administrator adding the band he has open. The page restart below would cut the
+  // dashboard off mid-add (the add was lost and he landed on Home). Wait until he closes the dashboard.
+  if(document.getElementById('oot-beta-dash')){ _ootBetaRun.deferLock = [bandId, why]; return; }
   _ootBetaRun.lockedOut = true;
   _ootBetaStop(); _ootBetaUnwatch();
   delete OOT_BETA_GATE.cleared[bandId];

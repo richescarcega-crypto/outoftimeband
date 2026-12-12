@@ -310,3 +310,35 @@ test('BD1 Beta dashboard: two fictional bands, opt-in on each phone, a tester wh
 
   assert.deepEqual(pageErrors, [], 'uncaught page errors');
 });
+
+// BD2 (BETA-ADD-OWN, Rich Dec 12 on the live app: "once I paste and tap Add the screen resets and takes me to the
+// homepage"): the beta administrator adds the band he has open. The add finishes inside the dashboard ("… is in the
+// beta. Close the dashboard to join it yourself."); closing it brings his own beta screen; Join beta opens the band;
+// the dashboard lists his band and him.
+// Shortcuts (named): as BD1, the betaAdmins document is created in the emulator (his Firebase console step).
+test('BD2 the administrator adds his own open band: the add completes, then his own Join beta', async () => {
+  const lead = await J.phone('lead-admin');
+  await J.startBand(lead, 'Robin Admin', 'robin.admin@example.test', 'Own Band Trio');
+  const uid = await uidOf('robin.admin@example.test');
+  await testEnv.withSecurityRulesDisabled(async (ctx) => { await ctx.firestore().doc('betaAdmins/' + uid).set({ note: 'console' }); });
+  await lead.page.reload(); await J.homeShows(lead.page, 'Own Band Trio');
+  await lead.page.waitForFunction(() => window._ootBetaRun && window._ootBetaRun.admin === true, null, { timeout: 15000 });
+  const code = await bandCode(lead.page);
+  await (await homeMenu(lead.page, 'Beta dashboard')).click();
+  await lead.page.waitForSelector('#oot-beta-dash .bd-code');
+  await lead.page.fill('#oot-beta-dash .bd-code', code);
+  await lead.page.click('#oot-beta-dash .bd-add');
+  await lead.page.waitForFunction(() => /^Own Band Trio is in the beta\. Close the dashboard to join it yourself\.$/.test((document.querySelector('#oot-beta-dash .bd-add-msg') || {}).textContent || ''), null, { timeout: 15000 })
+    .catch(async (e) => { throw new Error('Add own band: ' + await lead.page.evaluate(() => (document.querySelector('#oot-beta-dash .bd-add-msg') || {}).textContent) + ' / ' + e.message); });
+  await lead.page.waitForTimeout(2000);
+  assert.equal(await lead.page.isVisible('#oot-beta-dash'), true, 'the dashboard stays open after the add (no page restart)');
+  await dashCard(lead.page, '.bd-card', 'Own Band Trio');
+  await shot(lead.page, 'bd-7-own-band-added');
+  await lead.page.click('#oot-beta-dash .bd-x');
+  await J.waitOnb(lead.page, 'beta-terms', 20000);
+  await J.betaGate(lead.page, 'join', 'Own Band Trio');
+  await J.homeShows(lead.page, 'Own Band Trio');
+  await (await homeMenu(lead.page, 'Beta dashboard')).click();
+  await dashCard(lead.page, '.bd-card', 'Own Band Trio');
+  await lead.ctx.close();
+});

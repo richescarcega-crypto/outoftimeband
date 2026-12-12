@@ -213,6 +213,14 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Getting st
   await page.locator('#hlp-t-mates').click();
   assert.deepEqual(await rows(page, '#hlp-p-mates .hlp-item'), want.mates);
   assert.ok(want.mates.some((r) => r[0] === 'Members, invitations and roles'));
+  // HELP-TOP (Rich, Dec 12): he scrolls down (Mates is open, so the list is long), closes Help, opens it again: it
+  // starts at the top, not where he left it.
+  await page.mouse.move(195, 600); await page.mouse.wheel(0, 2000); await page.waitForTimeout(400);
+  assert.ok(await page.$eval('#oot-help .hlp-card', (c) => c.scrollTop) > 100, 'scrolled down before closing');
+  await page.click('#oot-help .hlp-close');
+  await page.waitForSelector('#oot-help', { state: 'detached' });
+  await openHelp(page);
+  assert.equal(await page.$eval('#oot-help .hlp-card', (c) => c.scrollTop), 0, 'Help reopens at the top');
   await page.click('#oot-help .hlp-close');
   await page.waitForSelector('#oot-help', { state: 'detached' });
 
