@@ -64,7 +64,6 @@ test('TUT-STAGE Stage view and other ways to share: Sam opens the stage setlist 
   const g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);
   R.say(sam, 'hook');
-  await P.show(sam, sp.locator('#tb-sets'));
   await P.settle(sam);
   R.say(sam, 'sets');
   await P.quick(sam, sp.locator('#tb-sets'));
@@ -75,6 +74,8 @@ test('TUT-STAGE Stage view and other ways to share: Sam opens the stage setlist 
   else await P.quick(sam, card);
   const kebab = sp.locator('.setlist-expanded-kebab').first();
   await kebab.waitFor({ state: 'visible', timeout: 10000 });
+  assert.match(flat(await sp.innerText('#sll')), /4 songs · 15:55/, 'every song has its length, and the card shows the total');
+  assert.doesNotMatch(flat(await sp.innerText('#sll')), /no time/);
   R.say(sam, 'dots');
   await P.quick(sam, kebab);
   const stage = sp.locator('button.songs-sheet-btn', { hasText: 'Stage setlist' }).first();

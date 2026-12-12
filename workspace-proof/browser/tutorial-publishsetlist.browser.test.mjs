@@ -67,7 +67,6 @@ test('TUT-PUB Send the setlist to the band: Pat publishes the setlist for the gi
   let g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);
   R.say(pat, 'hook');
-  await P.show(pat, p.locator('#tb-sets'));
   await P.settle(pat);
   R.say(pat, 'sets');
   await P.quick(pat, p.locator('#tb-sets'));
@@ -128,7 +127,7 @@ test('TUT-PUB Send the setlist to the band: Pat publishes the setlist for the gi
   assert.equal(notes.filter((n) => n.ackAt).length, 1, 'Sam said Got it');
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
 
-  if (RECORD) await new Promise((r) => setTimeout(r, 4000));   // the tail of the video is written before the phones close
+  if (RECORD) await new Promise((r) => setTimeout(r, 8000));   // the tail of the video is written before the phones close
   const vp = RECORD ? await p.video().path() : null, vs = RECORD ? await sp.video().path() : null;
   await pat.ctx.close(); await sam.ctx.close();
   if (RECORD) console.log('[TUT-PUB cut]', JSON.stringify(cut2(L, { pat: vp, sam: vs }, R.cues, R.segs, R.zooms)));

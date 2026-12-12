@@ -31,7 +31,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, clockScript, CLOCK, CAST, CTX2, BAND, setInstruments, bandArt as kitArt } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, clockScript, CLOCK, CAST, CTX2, BAND, setInstruments, bandArt as kitArt, myPhoto, PORTRAITS } from './tutorial-kit.mjs';
 import { bandArt, artShows, paced } from './tutorial-paced.mjs';
 
 const require = createRequire(import.meta.url);
@@ -82,11 +82,13 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   // Off camera: Harbor Street Band (as harborStreet() makes it, but Ed, Jo and Dana keep their phones, to vote).
   await J.startBand(pat, CAST.pat.name, CAST.pat.email, BAND);
   await kitArt(J, p);
+  await myPhoto(J, p, 'pat');   // rule 9: Pat, Sam and Ed add their own profile photos, each on their own phone
   const others = {};
   for (const k of ['sam', 'ed', 'jo', 'dana']) {
     const link = await J.inviteLink(p);
     const s = k === 'sam' ? sam : await J.phone('cast-' + k, [], init, CTX2);
     await J.join(s, link, CAST[k].name, CAST[k].email, BAND);
+    if (PORTRAITS[k]) await myPhoto(J, s.page, k);
     if (k !== 'sam') others[k] = s;
   }
   await setInstruments(J, p);
@@ -94,15 +96,18 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
   await J.openTab(sp, 'home', '#home-menu-btn');
   await artShows(sp);
-  await J.openTab(p, 'cal', '#calendar-hero');
+  await J.openTab(p, 'home', '#home-menu-btn');
+  await artShows(p);   // rule 7 and 10: the video starts on Home, with its logo and photo
   if (RECORD) await p.waitForTimeout(6500);   // the toasts have gone
 
   // ── Pat proposes. ──
   let g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);
   R.say(pat, 'hook');
-  await P.show(pat, p.locator('#calendar-hero'));
   await P.settle(pat);
+  R.say(pat, 'tab');
+  await P.quick(pat, p.locator('#tb-cal'));
+  await p.waitForSelector('#cal-viewbar .cal-more', { state: 'visible' });
   R.say(pat, 'dots');
   await P.quick(pat, p.locator('#cal-viewbar .cal-more'));
   const np = p.locator('#cal-more-menu [data-k="newprop"]');

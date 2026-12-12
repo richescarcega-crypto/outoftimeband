@@ -5,7 +5,7 @@
   "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
   "leader": "Pat Rivera (fictional bandleader)",
   "musician": "Sam Okafor (fictional bass player)",
-  "note": "Pier Street Set was sent to the band (off camera: the lesson Send the setlist to the band). Sam: Home → Setlists → the setlist → ⋮ → Stage setlist, marked with the version sent → Phone layout → download choices → the X → ⋮ → Share setlist → the message, and the ways to send it. Made from share-setlist lines 26–35 (TUT-RECUT row 15); the only place sharing a setlist is taught.",
+  "note": "Pier Street Set was sent to the band (off camera: the lesson Send the setlist to the band). Sam: Home → Setlists → the setlist → ⋮ → Stage setlist, marked with the version sent → Phone layout → download choices → the X → ⋮ → Share setlist → the message, and the ways to send it. Made from share-setlist lines 26–35 (TUT-RECUT row 15); the only place sharing a setlist is taught. The songs have their lengths (typed in when they were added, off camera). Starts on Home (TUT-RECUT rule 10).",
   "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
   "lines": [
     {"id": "hook", "who": "sam", "text": "Playing tonight? Put the setlist on a big, easy-to-read page."},

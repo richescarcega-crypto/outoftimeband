@@ -63,15 +63,18 @@ test('TUT-IMPORT Import your song list: Quick paste four songs with their record
   await J.openTab(sp, 'home', '#home-menu-btn');
   await artShows(sp);
   await J.openTab(sp, 'songs', '#song-search');
-  await J.openTab(p, 'songs', '#songs-menu-btn');
+  await J.openTab(p, 'home', '#home-menu-btn');
+  await artShows(p);   // rule 7 and 10: the video starts on Home, with its logo and photo
   if (RECORD) await p.waitForTimeout(6500);   // the "saved" toasts have gone
 
   // ── Quick paste. ──
   let g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);   // the screen is up before its line is said
   R.say(pat, 'hook');
-  await P.show(pat, p.locator('#library-list'));
   await P.settle(pat);
+  R.say(pat, 'tab');
+  await P.quick(pat, p.locator('#tb-songs'));
+  await p.waitForSelector('#songs-menu-btn', { state: 'visible' });
   R.say(pat, 'dots');
   await P.quick(pat, p.locator('#songs-menu-btn'));
   R.say(pat, 'paste');

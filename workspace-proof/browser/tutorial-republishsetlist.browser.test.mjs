@@ -68,14 +68,18 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
   const card = p.locator('#sll .slc', { hasText: SET }).first();
   await card.waitFor({ state: 'visible', timeout: 15000 });
   if (await card.evaluate((el) => el.classList.contains('expanded-setlist-header'))) await card.click();   // closed, as Setlists opens
+  await J.openTab(p, 'home', '#home-menu-btn');
+  await artShows(p);   // rule 7 and 10: the video starts on Home, with its logo and photo
   if (RECORD) await p.waitForTimeout(6500);   // the toasts have gone
 
   // ── Pat changes the order. ──
   let g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);
   R.say(pat, 'hook');
-  await P.show(pat, card);
   await P.settle(pat);
+  R.say(pat, 'tab');
+  await P.quick(pat, p.locator('#tb-sets'));
+  await card.waitFor({ state: 'visible', timeout: 15000 });
   R.say(pat, 'open');
   if (await card.evaluate((el) => el.classList.contains('expanded-setlist-header'))) await P.show(pat, card);
   else await P.quick(pat, card);

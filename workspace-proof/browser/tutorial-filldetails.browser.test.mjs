@@ -76,14 +76,18 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   await J.closeOverlays(p);
   await J.openTab(p, 'songs', '#songs-menu-btn');
   await p.waitForFunction(() => /4 songs · lengths needed/.test(document.getElementById('sc-songs').innerText));
+  await J.openTab(p, 'home', '#home-menu-btn');
+  await artShows(p);   // rule 7 and 10: the video starts on Home, with its logo and photo
   await J.openTab(sp, 'songs', '#song-search');
   if (RECORD) await p.waitForTimeout(6500);   // the "saved" and "found" toasts have gone
 
   let g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);   // the screen is up before its line is said
   R.say(pat, 'hook');
-  await P.show(pat, p.locator('#sc-songs'));
   await P.settle(pat);
+  R.say(pat, 'tab');
+  await P.quick(pat, p.locator('#tb-songs'));
+  await p.waitForSelector('#songs-find-missing', { state: 'visible' });
   R.say(pat, 'find');
   assert.equal(flat(await p.innerText('#songs-find-missing')), 'Find missing details (4)');
   await P.quick(pat, p.locator('#songs-find-missing'));

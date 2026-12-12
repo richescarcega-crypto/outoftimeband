@@ -5,11 +5,11 @@
   "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
   "leader": "Pat Rivera (fictional bandleader)",
   "musician": "Sam Okafor (fictional bass player)",
-  "note": "A live recording (replaces the share-rehearsal stills; TUT-RECUT row 17). Sam: Home → Calendar → Dec 19 → Pier Street Social → ⋮ → Download calendar file. Pat moves the set time off camera (Send a gig change, the lesson Change or cancel a gig). Sam: Home says the gig changed since his calendar file → Download updated file → the X → Calendar ⋮ → Share band schedule → Download calendar file for every gig and rehearsal. The only place calendar files and the band's schedule are taught.",
+  "note": "A live recording (replaces the share-rehearsal stills; TUT-RECUT row 17). Sam: Home → Calendar → Dec 19 → Pier Street Social → ⋮ → Download calendar file. Pat moves the set time off camera (Send a gig change, the lesson Change or cancel a gig). Sam: Home says the gig changed since his calendar file → Download updated file → the X → Calendar ⋮ → Share band schedule → Download calendar file for every gig and rehearsal. The only place calendar files and the band's schedule are taught. Starts on Home (TUT-RECUT rule 10).",
   "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
   "lines": [
     {"id": "hook", "who": "sam", "text": "Want a gig in your phone's own calendar? The app makes a calendar file."},
-    {"id": "cal", "who": "sam", "text": "Tap Calendar at the bottom."},
+    {"id": "cal", "who": "sam", "text": "Tap Calendar."},
     {"id": "date", "who": "sam", "text": "Tap the date of the gig. Gigs show a gold ticket."},
     {"id": "name", "who": "sam", "text": "Tap the gig's name."},
     {"id": "dots", "who": "sam", "text": "Tap the three dots for the gig options."},

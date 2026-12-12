@@ -84,7 +84,8 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
   await J.openTab(sp, 'home', '#home-menu-btn');
   await artShows(sp);
-  await J.openTab(sp, 'songs', '#songs-menu-btn');
+  await J.openTab(sp, 'home', '#home-menu-btn');
+  await artShows(sp);   // rule 7 and 10: the video starts on Home, with its logo and photo
   await J.openTab(pp, 'songs', '#songs-menu-btn');
   if (RECORD) await sp.waitForTimeout(6500);   // the "saved" and welcome toasts have gone
 
@@ -92,8 +93,10 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   let g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);
   R.say(sam, 'hook');
-  await P.show(sam, sp.locator('#library-list'));
   await P.settle(sam);
+  R.say(sam, 'tab');
+  await P.quick(sam, sp.locator('#tb-songs'));
+  await sp.waitForSelector('#songs-menu-btn', { state: 'visible' });
   R.say(sam, 'dots');
   await P.quick(sam, sp.locator('#songs-menu-btn'));
   R.say(sam, 'open');

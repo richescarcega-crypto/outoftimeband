@@ -26,7 +26,7 @@ import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, co
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, fakeYouTube, flat, harborStreet, clockScript, CLOCK, CTX2 } from './tutorial-kit.mjs';
-import { bandArt, paced } from './tutorial-paced.mjs';
+import { bandArt, artShows, paced } from './tutorial-paced.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -37,7 +37,7 @@ const GIG = 'Pier Street Social';
 const SET = 'Pier Street Social set';
 const ART = 'The Tidewaters';
 // Playing order, each with its made-up recording's length.
-const SONGS = [['Harbor Lights', 'PT4M12S', '4:12'], ['Neon Tide', 'PT4M14S', '4:14'], ['Last Ferry Home', 'PT4M05S', '4:05'], ['Saltwater Shuffle', 'PT3M29S', '3:29'], ['Pier Street Stomp', 'PT3M02S', '3:02']];
+const SONGS = [['Harbor Lights', 'PT4M12S', '4:12'], ['Neon Tide', 'PT4M14S', '4:14'], ['Ferry Home', 'PT4M05S', '4:05'], ['Saltwater Shuffle', 'PT3M29S', '3:29'], ['Pier Street Stomp', 'PT3M02S', '3:02']];
 const TOTAL = '19:02';
 const YT = SONGS.map(([t, len], i) => ({ match: t, list: [{ id: ('Tide' + t.replace(/\W/g, '')).slice(0, 9) + String(i).padStart(2, '0'), yt: ART + ' - ' + t + ' (Official Audio)', channel: 'Tidewaters Official', len, hue: 40 + i * 60, label: t }] }));
 
@@ -78,15 +78,19 @@ test('TUT-S Build a timed setlist: from the gig that needs one, five songs in pl
   await J.closeOverlays(p);
   await J.openTab(p, 'sets', '#sll');
   await p.waitForSelector('#sll .oot-needsl .nsl-row');
+  await J.openTab(p, 'home', '#home-menu-btn');
+  await artShows(p);   // rule 7 and 10: the video starts on Home, with its logo and photo
   if (RECORD) await p.waitForTimeout(6500);   // the toasts have gone
 
   const g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);   // the screen is up before its line is said
   R.say(pat, 'hook');
-  const need = p.locator('#sll .oot-needsl .nsl-row', { hasText: GIG });
-  assert.match(flat(await need.innerText()), new RegExp(GIG + ' · Needs setlist Add setlist'));
-  await P.show(pat, need);
   await P.settle(pat);
+  R.say(pat, 'tab');
+  await P.quick(pat, p.locator('#tb-sets'));
+  const need = p.locator('#sll .oot-needsl .nsl-row', { hasText: GIG });
+  await need.waitFor({ state: 'visible', timeout: 15000 });
+  assert.match(flat(await need.innerText()), new RegExp(GIG + ' · Needs setlist Add setlist'));
   R.say(pat, 'need');
   await P.tap(pat, need.locator('.nsl-add'), 'Add setlist');
   await p.waitForSelector('#r636-setlist-name');
@@ -157,7 +161,7 @@ test('TUT-S Build a timed setlist: from the gig that needs one, five songs in pl
   assert.equal(sets.length, 1);
   const lib = Object.values(await listDocs(testEnv, `bands/${B}/library`));
   const names = sets[0].songs.map((x) => x.divider ? x.t : (lib.find((l) => String(l.id) === String(x.libId)) || {}).title);
-  assert.deepEqual(names, ['Harbor Lights', 'Neon Tide', 'Set 2', 'Last Ferry Home', 'Saltwater Shuffle', 'Pier Street Stomp']);
+  assert.deepEqual(names, ['Harbor Lights', 'Neon Tide', 'Set 2', 'Ferry Home', 'Saltwater Shuffle', 'Pier Street Stomp']);
   assert.ok(sets[0].linkedGigId, 'linked to the gig');
   assert.deepEqual(SONGS.map(([t]) => lib.find((l) => l.title === t).dur), SONGS.map((s) => s[2]), 'every song has its length');
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient|ERR_ABORTED/i.test(e)), [], 'no page errors');

@@ -1,6 +1,6 @@
 // Shared by the setlist lessons of the TUT-RECUT (Dec 12): "Send the setlist to the band", "Change the order and send it
 // again" and "Stage view and other ways to share". Off camera, through the app's own screens: Harbor Street Band with
-// its five people, logo and band photo; four songs (Songs ⋮ → Add new song); the gig Pier Street Social on Saturday
+// its five people, logo and band photo; four songs with their keys and lengths (Songs ⋮ → Add new song); the gig Pier Street Social on Saturday
 // Dec 19 (Calendar); and its setlist Pier Street Set with the four songs (Setlists ⋮ → Add setlist → Add songs).
 // publishOff() and gotItOff() do the lessons' own steps off camera, for the lessons that start after them.
 //
@@ -14,14 +14,15 @@ import { bandArt } from './tutorial-paced.mjs';
 
 export const GIG = 'Pier Street Social';
 export const SET = 'Pier Street Set';
-export const SONGS = [['Harbor Lights', 'G'], ['Midnight Ferry', 'E'], ['Salt Road', 'C'], ['Last Call', 'D']];
+export const SONGS = [['Harbor Lights', 'G', '4:12'], ['Midnight Ferry', 'E', '3:48'], ['Salt Road', 'C', '3:35'], ['Last Call', 'D', '4:20']];
 
-async function addSong(page, title, key) {
+async function addSong(page, title, key, dur) {
   await page.locator('#songs-menu-btn:visible, #song-search-filter-btn:visible').first().click();
   await page.locator('.songs-sheet-btn', { hasText: 'Add new song' }).first().click();
   await page.waitForSelector('#song-info-modal.on #si-title-edit', { state: 'visible' });
   await page.fill('#si-title-edit', title);
   await page.fill('#si-key', key);
+  await page.fill('#si-dur', dur);   // the band types each song's length (Duration) as they add it
   await page.click('#si-save-btn');
   await page.waitForFunction((t) => Array.from(document.querySelectorAll('#library-list .song-lib-card')).some((r) => r.innerText.includes(t)), title, { timeout: 15000 });
 }
@@ -32,7 +33,7 @@ export async function setlistBand(J, pat, sam, init) {
   await harborStreet(J, pat, sam, { init });
   await bandArt(J, p);
   await J.openTab(p, 'songs', '#library-list');
-  for (const [t, k] of SONGS) await addSong(p, t, k);
+  for (const [t, k, d] of SONGS) await addSong(p, t, k, d);
   await J.addGig(p, { months: 0, day: 19, name: GIG, venue: 'Pier Street Hall', settime: '8:00 PM' });
   await J.closeOverlays(p);
   await J.openTab(p, 'sets', '#setlists-menu-btn');
