@@ -24,7 +24,7 @@ import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, FOOTAGE, cut, flat } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, FOOTAGE, cut, flat, setInstruments } from './tutorial-kit.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -61,6 +61,7 @@ test('TUT-P Adding photos and images: Pat changes the band logo and band photo f
   await J.startBand(pat, 'Pat Rivera', 'pat@example.test', BAND);
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
   await J.addGig(p, { months, day, name: 'Pier Street Social', venue: 'Pier Street Hall', settime: '8:00 PM' });
+  await setInstruments(J, p, ['Pat Rivera']);   // off camera: Mates ⋮ → Edit name & instrument
   await J.openTab(p, 'home', '#home-menu-btn');
   if (RECORD) await p.waitForTimeout(6500);   // the welcome toast from starting the band has finished
   // A new band: the empty logo and photo panels say what to add (the lesson goes through Home ⋮, as later changes do).

@@ -90,12 +90,12 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Getting st
   assert.deepEqual(await topicsOf(page), [['Getting started', 'true', false], ['Home', 'false', true], ['Calendar', 'false', true], ['Songs', 'false', true], ['Setlists', 'false', true], ['Chat', 'false', true], ['Mates', 'false', true], ['Pay', 'false', true]],
     'Getting started, then the tabs in tab-bar order; Getting started open the first time; no original-app topic for a new band');
   // Every row: who it is for and how long. Only lessons with a video are listed.
-  assert.deepEqual(await rows(page, '#hlp-p-start .hlp-item'), [['Create your band & invite your musicians', 'Bandleader', '1:44'], ['Got an invite? Join your band', 'Everyone', '1:18']]);
+  assert.deepEqual(await rows(page, '#hlp-p-start .hlp-item'), [['Create your band & invite your musicians', 'Bandleader', '1:45'], ['Got an invite? Join your band', 'Everyone', '1:18']]);
   const want = {};
   for (const g of H.groups(H.TUTORIALS, {})) want[g.id] = g.lessons.filter((l) => l.file).map((l) => [l.title, H.AUD[l.aud], l.len]);
   for (const id of Object.keys(want)) assert.deepEqual(await rows(page, `#hlp-p-${id} .hlp-item`), want[id], id + ': every recorded lesson, with who and how long');
-  assert.deepEqual(want.cal.map((r) => r[0]), ['Book or change a gig', 'Find a rehearsal date everyone can make', 'Share a rehearsal or save it to your calendar', 'Make and share a gig flyer']);
-  assert.deepEqual(want.home.map((r) => r[0]), ['It\'s gig day: what do I open?']);
+  assert.deepEqual(want.cal.map((r) => r[0]), ['Book or change a gig', 'Find a rehearsal date everyone can make', 'Share a rehearsal or save it to your calendar', 'Make and share a gig flyer', 'Bring in a sub for a gig']);
+  assert.deepEqual(want.home.map((r) => r[0]), ['It\'s gig day: what do I open?', 'Make it your band: logo and band photo', 'Post an announcement']);
   assert.equal(await page.locator('#oot-help .hlp-item[disabled]').count(), 0, 'lessons not recorded yet are not listed');
   if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(300); await page.screenshot({ path: path.join(SHOTS, 'help-list-390x844.png') }); await page.setViewportSize(CTX.viewport); }
 
@@ -104,7 +104,7 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Getting st
   await page.waitForSelector('#oot-help .hlp-player:not([hidden]) video');
   assert.equal(await page.innerText('#oot-help .hlp-ptitle'), 'Watch the overview');
   const media = await page.evaluate(() => { const v = document.querySelector('#oot-help video'), t = v.querySelector('track'); return { poster: v.getAttribute('poster'), src: v.querySelector('source').getAttribute('src'), def: t.hasAttribute('default'), vtt: t.getAttribute('src') }; });
-  assert.deepEqual(media, { poster: 'tutorials/posters/overview.jpg?v=faae6452', src: 'tutorials/overview.mp4?v=faae6452', def: false, vtt: 'tutorials/overview.vtt?v=faae6452' });
+  assert.deepEqual(media, { poster: 'tutorials/posters/overview.jpg?v=0396f9a8', src: 'tutorials/overview.mp4?v=0396f9a8', def: false, vtt: 'tutorials/overview.vtt?v=0396f9a8' });
   assert.equal((await page.request.get(server.origin + '/' + media.poster)).status(), 200, 'the poster is served');
   await ready(page, 130);
   await playMuted(page);
@@ -168,7 +168,7 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Getting st
   await ready(page, 30);
   await seekToEnd(page);
   await page.waitForSelector('#oot-help .hlp-end:not([hidden])', { timeout: 15000 });
-  assert.deepEqual(await page.$$eval('#oot-help .hlp-end button', (bs) => bs.map((b) => b.innerText.replace(/\s+/g, ' ').trim())), ['▶ Next: Book or change a gig Bandleader · 1:39', '↺ Replay', '‹ All tutorials']);
+  assert.deepEqual(await page.$$eval('#oot-help .hlp-end button', (bs) => bs.map((b) => b.innerText.replace(/\s+/g, ' ').trim())), ['▶ Next: Make it your band: logo and band photo Bandleader · 1:43', '↺ Replay', '‹ All tutorials']);
   assert.equal(await page.evaluate(() => document.activeElement.className), 'hlp-end-next', 'Next has the focus');
   for (const [w, h] of [[360, 780], [390, 844], [375, 667]]) {
     await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(250);
@@ -183,10 +183,10 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Getting st
   await seekToEnd(page);
   await page.waitForSelector('#oot-help .hlp-end:not([hidden])', { timeout: 15000 });
   await page.click('#oot-help .hlp-end-next');
-  await page.waitForFunction(() => document.querySelector('#oot-help .hlp-ptitle').textContent === 'Book or change a gig');
+  await page.waitForFunction(() => document.querySelector('#oot-help .hlp-ptitle').textContent === 'Make it your band: logo and band photo');
   assert.equal(await page.isVisible('#oot-help .hlp-end'), false);
   await ready(page, 60);
-  assert.match(await page.evaluate(() => document.querySelector('#oot-help video').currentSrc), /tutorials\/book-gig\.mp4\?v=ddf56eac$/, 'Next plays the next lesson\'s file');
+  assert.match(await page.evaluate(() => document.querySelector('#oot-help video').currentSrc), /tutorials\/band-look\.mp4\?v=63673c24$/, 'Next plays the next lesson\'s file');
   await seekToEnd(page);
   await page.waitForSelector('#oot-help .hlp-end:not([hidden])', { timeout: 15000 });
   await page.click('#oot-help .hlp-end-list');

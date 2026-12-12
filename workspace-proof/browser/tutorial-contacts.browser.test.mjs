@@ -19,7 +19,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, bandArt, FOOTAGE, cut, flat } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, bandArt, FOOTAGE, cut, flat, setInstruments } from './tutorial-kit.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -58,6 +58,7 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   sam.t0 = Date.now();
   const sp = sam.page;
   await J.join(sam, await J.inviteLink(p), 'Sam Okafor', 'sam@example.test', BAND);
+  await setInstruments(J, p, ['Pat Rivera', 'Sam Okafor']);   // off camera: Mates ⋮ → Edit name & instrument
   await J.openTab(sp, 'home', '#home-menu-btn');
   await J.closeOverlays(p);
   await J.openTab(p, 'home', '#home-menu-btn');

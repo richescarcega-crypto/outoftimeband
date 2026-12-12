@@ -278,7 +278,8 @@ export const CAST = {
   sam: { name: 'Sam Okafor', email: 'sam@example.test', badge: 'SAM · musician', bg: '0x4a9eff', ink: '0xffffff' },
   ed: { name: 'Ed Brooks', email: 'ed@example.test', badge: 'ED · musician', bg: '0x4a9eff', ink: '0xffffff' },
   jo: { name: 'Jo Marsh', email: 'jo@example.test', badge: 'JO · musician', bg: '0x4a9eff', ink: '0xffffff' },
-  dana: { name: 'Dana Reyes', email: 'dana@example.test', badge: 'DANA · musician', bg: '0x4a9eff', ink: '0xffffff' }
+  dana: { name: 'Dana Reyes', email: 'dana@example.test', badge: 'DANA · musician', bg: '0x4a9eff', ink: '0xffffff' },
+  rosa: { name: 'Rosa Diaz', email: 'rosa@example.test', badge: 'ROSA · sub', bg: '0xc47dff', ink: '0xffffff' }
 };
 export const BANNED = [[/\brevs?\b/i, 'rev'], [/musicbrainz/i, 'MusicBrainz'], [/\bsync/i, 'sync'], [/\bconsole\b/i, 'console'], [/copy from the original app/i, 'copy from the original app']];
 
@@ -378,6 +379,28 @@ export async function harborStreet(J, pat, sam, opts = {}) {
     await J.join(s, link, CAST[k].name, CAST[k].email, BAND);
     if (k !== 'sam') await s.ctx.close();
   }
+  await setInstruments(J, pat.page);
+}
+
+/** What each of the cast plays: shown under their name on Mates (MATES-INSTRUMENT). */
+export const INSTRUMENTS = { 'Pat Rivera': 'Guitar & vocals', 'Sam Okafor': 'Bass', 'Ed Brooks': 'Drums', 'Jo Marsh': 'Keys', 'Dana Reyes': 'Saxophone', 'Rosa Diaz': 'Bass' };
+/** Off camera, the way a bandleader does it: Mates → a bandmate's ⋮ → Edit name & instrument → Save, for each
+ *  member listed (by default everyone on Mates who is in INSTRUMENTS), then back to Home. */
+export async function setInstruments(J, page, names = null) {
+  await J.openTab(page, 'band', '#band-roster-menu-btn');
+  for (const [name, inst] of Object.entries(INSTRUMENTS)) {
+    if (names && !names.includes(name)) continue;
+    const row = page.locator('#ml [data-mid]', { hasText: name }).first();
+    if (!names && !(await row.count())) continue;
+    await row.waitFor({ state: 'visible', timeout: 15000 });
+    await row.locator('.oot-pop-kebab').click();
+    await page.click('.cal-ev-menu .mbr-edit');
+    await page.fill('#oot-mbr-edit .me-inst', inst);
+    await page.click('#oot-mbr-edit .me-save');
+    await waitForToast(page, (t) => t.text.includes('· ' + inst));
+    await page.waitForSelector('#oot-mbr-edit', { state: 'detached' }).catch(() => {});
+  }
+  await J.openTab(page, 'home', '#home-menu-btn');
 }
 
 /** Is the file's moov atom ahead of its mdat (+faststart)? */
