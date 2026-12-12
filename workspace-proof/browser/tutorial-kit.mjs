@@ -513,6 +513,10 @@ export function cut2(L, src, cues, plan, zooms = []) {
     const mix = parts.join(';') + ';' + timed.map((_, i) => `[a${i}]`).join('') + `amix=inputs=${timed.length}:normalize=0,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=44100,apad[a]`;
     ff(['-i', silent, ...ins, '-filter_complex', mix, '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '128k', '-shortest', '-movflags', '+faststart', final]);
   } else ff(['-i', silent, '-c', 'copy', '-movflags', '+faststart', final]);
+  // BADGE-EVERYWHERE (Rich, Dec 12): whose phone it is shows on every section, the closing screen included. Checked on
+  // the file: the badge strip at the top is lit (not the plain dark bar) mid-way through and at the end of each section.
+  const lit = (t) => { const b = execFileSync('ffmpeg', ['-loglevel', 'error', '-ss', t.toFixed(2), '-i', final, '-frames:v', '1', '-vf', `crop=240:${T2.BAR - 30}:(iw-240)/2:15,scale=1:1`, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']); return (b[0] + b[1] + b[2]) / 3; };
+  for (const g of plan) for (const t of [g.off + g.len / 2, g.off + g.len - 0.4]) assert.ok(lit(Math.max(0, t)) > 60, `${CAST[g.who].badge} shows at ${t.toFixed(1)} s`);
   // The format, checked on the file itself.
   const p = probe(final), vs = p.streams.find((x) => x.codec_type === 'video');
   assert.deepEqual([vs.width, vs.height, vs.r_frame_rate], [T2.W, T2.H, `${T2.FPS}/1`], 'template 2 is 824×1780 at 30 fps');
