@@ -869,6 +869,7 @@
       var p = _ootBandWrite(function () { return handlesCol().doc(me()).set(d); }, 'payment details');
       _ootAfterWrite(p, function () { handles[me()] = d; ov.remove(); toast('Saved: how to pay you', { tone: 'success' }); });
     };
+    if (window._ootSaveWatch) window._ootSaveWatch(ov, { save: '.hp-save', close: '.ps-close' });   // Save dims until something changes
   }
 
   // ── Paid-back requests: any musician asks; owners and admins approve (pay now, or with the next gig pay) or decline ──

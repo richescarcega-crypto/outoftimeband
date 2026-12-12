@@ -256,8 +256,12 @@
       win.opM('contact-modal');
       var card = doc.querySelector('#contact-modal .ct-card'); if (card) card.scrollTop = 0;
     }
-    win.openAddContactModal = function () { editingId = null; fill({}); mode(false); open(); };
-    win.openEditContactModal = function (c) { if (!c) return; editingId = c.id; fill(c); mode(true); open(); };
+    win.openAddContactModal = function () { editingId = null; if (win._ootSaveForget) win._ootSaveForget('contact-modal'); fill({}); mode(false); open(); };
+    // Editing: Save changes stays dimmed until something changes, and closing with changes asks first (js/oot-close.js).
+    win.openEditContactModal = function (c) {
+      if (!c) return; editingId = c.id; fill(c); mode(true); open();
+      if (win._ootSaveWatch) win._ootSaveWatch($('contact-modal'), { save: '#contact-save-btn', what: 'contact', skip: '.ct-chip' });
+    };
     win.addContact = function () {
       var n = $('ct-name').value.trim();
       if (!n) { showErr('Add a name first.'); $('ct-name').focus(); return; }
@@ -277,6 +281,7 @@
       try { win._knownContactIds[String(id)] = true; } catch (e) {}   // added here: no "New contact added" banner on your own phone
       win._ootBandWrite(function () { return win._ootBandScopedCollection('contacts').doc(String(id)).set(c); }, 'contact');
       editingId = null;
+      if (win._ootSaveDone) win._ootSaveDone('contact-modal');   // saved: nothing left to discard
       win.clM('contact-modal');
       win.notifyBand('contacts', wasEditing ? 'Contact updated' : 'New contact added', n + (c.role ? ' — ' + c.role : ''));
     };

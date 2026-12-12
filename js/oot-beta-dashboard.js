@@ -170,6 +170,11 @@
     html += '<h3>Recent sessions</h3>' + (tl.length ? tl.map(function (s) {
       return '<div class="bd-card bd-session"><div class="bd-sub">' + when(s.start) + ' · on screen ' + dur(s.visible) + ' · active ' + dur(s.active) + '</div><div class="bd-path">' + s.steps.map(esc).join(' <b>→</b> ') + '</div></div>';
     }).join('') : '<div class="bd-card">No activity yet.</div>');
+    // TUTORIAL-TRACK: which lessons this person started and watched to the end (whole beta).
+    var tu = p.tutorials || [];
+    html += '<h3>Tutorials</h3>' + (tu.length ? '<div class="bd-card bd-tutorials"><table><tr><th>Lesson</th><th class="n">Plays</th><th class="n">First played</th><th class="n">Watched to the end</th></tr>' +
+      tu.map(function (r) { return '<tr><td>' + esc(r.title) + '</td><td class="n">' + r.plays + '</td><td class="n">' + (r.firstStarted ? day(r.firstStarted) : '—') + '</td><td class="n">' + (r.finished ? '✓ ' + day(r.finished) : 'Not yet') + '</td></tr>'; }).join('') +
+      '</table></div>' : '<div class="bd-card">No lessons watched yet.</div>');
     html += personFeedback(p);
     if (scr.length) html += '<h3>Time by screen (this period)</h3><div class="bd-card"><table><tr><th>Screen</th><th class="n">On screen</th><th class="n">Active</th></tr>' +
       scr.map(function (r) { return '<tr><td>' + esc(B.screenLabel(r[0])) + '</td><td class="n">' + dur(r[1].visible) + '</td><td class="n">' + dur(r[1].active) + '</td></tr>'; }).join('') + '</table></div>';
@@ -186,6 +191,11 @@
     }).join('');
     html += '<h3>Screens</h3><div class="bd-card"><table><tr><th>Screen</th><th class="n">People</th><th class="n">Visits</th><th class="n">On screen</th><th class="n">Active</th></tr>' +
       (d.screens.length ? d.screens.map(function (r) { return '<tr><td>' + esc(r.label) + '</td><td class="n">' + r.people + '</td><td class="n">' + r.visits + '</td><td class="n">' + dur(r.visible) + '</td><td class="n">' + dur(r.active) + '</td></tr>'; }).join('') : '<tr><td colspan="5">No activity in this period.</td></tr>') + '</table></div>';
+    // TUTORIAL-TRACK: per lesson, who started it and who watched it to the end (this period).
+    var tr = d.tutorials || [];
+    html += '<h3>Tutorials</h3><div class="bd-card bd-tutorials"><table><tr><th>Lesson</th><th class="n">Started</th><th class="n">Watched to the end</th></tr>' +
+      (tr.length ? tr.map(function (r) { return '<tr><td>' + esc(r.title) + '<div class="bd-sub">' + (r.started.length ? 'Started: ' + esc(r.started.join(', ')) : '') + (r.finished.length ? '<br>To the end: ' + esc(r.finished.join(', ')) : '') + '</div></td><td class="n">' + r.started.length + '</td><td class="n">' + r.finished.length + '</td></tr>'; }).join('')
+        : '<tr><td colspan="3">No lessons watched in this period.</td></tr>') + '</table></div>';
     return html;
   }
   // ── Feedback inbox ──

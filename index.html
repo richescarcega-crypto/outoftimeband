@@ -16862,6 +16862,12 @@ body.oot-band-mode #si-action-row #si-yt-btn{min-height:44px !important;border-r
 .mbr-role[data-role="admin"]{border-color:#4a9eff;color:#bcdcff;}
 .mbr-role[data-role="guest"]{border-color:#c47dff;color:#efd2ff;}
 .mbr-role[data-role="sample"]{border-style:dashed;color:#c5cee0;}
+.mbr-col{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;}
+.mbr-col>div{width:100%;}
+.mbr-inst{font-size:13px;font-weight:600;font-family:system-ui,-apple-system,Roboto,sans-serif;color:rgba(240,245,255,.9);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}
+.mbr-inst-add{background:none;border:0;padding:0;color:#ffd75e;text-decoration:underline;text-underline-offset:2px;cursor:pointer;}
+body.light .mbr-inst{color:#1d2b4a;}
+body.light .mbr-inst-add{color:#7a5a00;}
 .sd-summary{margin:2px 0 10px;}
 .sd-links,.sd-adds{display:flex;gap:8px;margin-top:8px;}
 .sd-links button,.sd-adds button{flex:1;min-height:44px;border-radius:12px;font-size:14px;border:1.5px solid #4a9eff;background:#0a1628;color:#e8f0ff;}
@@ -17606,10 +17612,13 @@ body.light #oot-help .hlp-next>span{color:#6b4b00;}
 /* Home ⋮ as a sheet (Dec 10): group headings, Help highlighted with a dot until the overview is watched, Sign out red. */
 #home-action-sheet .hm-group { padding:14px 8px 4px; font:600 12.5px 'Exo 2',sans-serif; letter-spacing:.04em; color:var(--sh-label, #f5c518); }
 #home-action-sheet .hm-group:first-of-type { padding-top:6px; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #home-action-sheet .songs-sheet-btn.hm-help-start { background:rgba(245,197,24,.14) !important; border:1.5px solid #f5c518 !important; border-radius:12px !important; margin:2px 0 6px !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #home-action-sheet .hm-help-start .songs-sheet-btn-icon { background:#f5c518 !important; color:#0a1628 !important; -webkit-text-fill-color:#0a1628 !important; }
-/* Dark (Dec 11, royal stage blue sheets): a solid row with the gold border; the see-through gold read olive on the lighter blue. */
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) body:not(.light) #home-action-sheet .songs-sheet-btn.hm-help-start { background:var(--sh-card) !important; }
+/* HELP-ROW-GOLD (Dec 12, the bandleader: "go with dark proposal and matching white"): Help & tutorials is a filled gold card in
+   dark and light, always (not only until the overview is watched), with navy text and a navy ▶, like the overview card in Help.
+   The dot still shows only until the overview is watched. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #home-action-sheet .songs-sheet-btn.hm-help { background:linear-gradient(120deg,#f5c518,#e0a800) !important; border:1.5px solid #f5c518 !important; border-radius:12px !important; margin:2px 0 6px !important; box-shadow:0 6px 18px rgba(245,197,24,.28) !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #home-action-sheet .hm-help .songs-sheet-btn-label, :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #home-action-sheet .hm-help .songs-sheet-btn-sub { color:#0d2050 !important; -webkit-text-fill-color:#0d2050 !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #home-action-sheet .hm-help .songs-sheet-btn-icon { background:#0d2050 !important; color:#f5c518 !important; -webkit-text-fill-color:#f5c518 !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #home-action-sheet .hm-help .hm-new-dot { background:#0d2050 !important; }
 /* The What’s new count keeps white figures on red in every theme (the sheet’s light label colour made it 3.6:1). */
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #home-action-sheet .oot-wn-count { background:#c8102e !important; color:#fff !important; -webkit-text-fill-color:#fff !important; }
 #home-action-sheet .hm-new-dot { display:inline-block; width:9px; height:9px; border-radius:50%; background:#f5c518; margin-left:6px; vertical-align:middle; }
@@ -17666,9 +17675,9 @@ body.light #oot-help .hlp-n { color:#1a3a8a; background:#dce8fb; }
 body.light #oot-help .hlp-panel .hlp-item { background:#fff; border-color:#c9d6ec; }
 body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; border-color:#c99a00; }
 </style>
-<link rel="stylesheet" href="css/oot-sheets.css?v=8f88a13">
-<link rel="stylesheet" href="css/oot-colour-e.css?v=8f88a13"><link rel="stylesheet" href="css/oot-menu-consistency.css?v=8f88a13"><link rel="stylesheet" href="css/oot-tab-icons.css?v=8f88a13">
-<meta name="oot-build" content="8f88a13">
+<link rel="stylesheet" href="css/oot-sheets.css?v=1cfe78a">
+<link rel="stylesheet" href="css/oot-colour-e.css?v=1cfe78a"><link rel="stylesheet" href="css/oot-menu-consistency.css?v=1cfe78a"><link rel="stylesheet" href="css/oot-tab-icons.css?v=1cfe78a">
+<meta name="oot-build" content="1cfe78a">
 </head>
 <body>
 <div id="app">
@@ -18416,39 +18425,39 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
   <div id="name-picker-list" style="display:flex;flex-direction:column;gap:10px;width:100%;max-width:320px;"></div>
 </div>
 
-<script src="js/flyer-template-manifest.js?v=8f88a13"></script>
-<script src="js/flyer-template-adapter.js?v=8f88a13"></script>
-<script src="js/flyer-layer-helpers.js?v=8f88a13"></script>
-<script src="js/calendar-date-helpers.js?v=8f88a13"></script><script src="js/oot-event-types.js?v=8f88a13"></script><script src="js/oot-cal-month.js?v=8f88a13"></script>
-<script src="js/oot-money.js?v=8f88a13"></script><script src="js/oot-pay-ledger.js?v=8f88a13"></script><script src="js/oot-pay.js?v=8f88a13"></script><script src="js/oot-pay-edit.js?v=8f88a13"></script>
-<script src="js/oot-band-setup.js?v=8f88a13"></script>
-<script src="js/oot-media.js?v=8f88a13"></script>
-<script src="js/oot-band-flyer.js?v=8f88a13"></script>
-<script src="js/oot-practice-art.js?v=8f88a13"></script>
-<script src="js/oot-drafts.js?v=8f88a13"></script>
-<script src="js/oot-gig-change.js?v=8f88a13"></script>
-<script src="js/oot-ics.js?v=8f88a13"></script>
-<script src="js/oot-setlist-publish.js?v=8f88a13"></script>
-<script src="js/oot-availability.js?v=8f88a13"></script>
-<script src="js/oot-rehearsal.js?v=8f88a13"></script>
-<script src="js/oot-band-access.js?v=8f88a13"></script>
-<script src="js/oot-setlist-store.js?v=8f88a13"></script>
-<script src="js/oot-gig-store.js?v=8f88a13"></script><script src="js/oot-setlist-plan.js?v=8f88a13"></script><script src="js/oot-find-times.js?v=8f88a13"></script>
-<script src="js/oot-song-store.js?v=8f88a13"></script>
-<script src="js/oot-suggestions.js?v=8f88a13"></script>
-<script src="js/oot-text-case.js?v=8f88a13"></script><script src="js/oot-song-lookup.js?v=8f88a13"></script><script src="js/oot-song-panel.js?v=8f88a13"></script><script src="js/oot-song-fixes.js?v=8f88a13"></script>
-<script src="js/oot-chat-search.js?v=8f88a13"></script><script src="js/oot-profile-photo.js?v=8f88a13"></script><script src="js/oot-bandview.js?v=8f88a13"></script>
-<script src="js/oot-chat-store.js?v=8f88a13"></script>
-<script src="js/oot-beta-study.js?v=8f88a13"></script>
-<script src="js/oot-beta-feedback.js?v=8f88a13"></script>
-<script src="js/oot-beta-dashboard.js?v=8f88a13"></script>
-<script src="js/oot-release-notes.js?v=8f88a13"></script><script src="js/oot-home-fit.js?v=8f88a13"></script>
-<script src="js/oot-contact-format.js?v=8f88a13"></script>
-<script src="js/oot-photo-choices.js?v=8f88a13"></script>
-<script src="js/oot-contacts.js?v=8f88a13"></script><script src="js/oot-help.js?v=8f88a13"></script><script src="js/oot-newhere.js?v=8f88a13"></script>
-<script src="js/oot-close.js?v=8f88a13"></script><script src="js/oot-fixed-heads.js?v=8f88a13"></script><script src="js/oot-switch-account.js?v=8f88a13"></script>
-<script src="js/oot-event-cancel.js?v=8f88a13"></script>
-<script src="js/oot-pickers.js?v=8f88a13"></script><script src="js/oot-menu-consistency.js?v=8f88a13"></script>
+<script src="js/flyer-template-manifest.js?v=1cfe78a"></script>
+<script src="js/flyer-template-adapter.js?v=1cfe78a"></script>
+<script src="js/flyer-layer-helpers.js?v=1cfe78a"></script>
+<script src="js/calendar-date-helpers.js?v=1cfe78a"></script><script src="js/oot-event-types.js?v=1cfe78a"></script><script src="js/oot-cal-month.js?v=1cfe78a"></script>
+<script src="js/oot-money.js?v=1cfe78a"></script><script src="js/oot-pay-ledger.js?v=1cfe78a"></script><script src="js/oot-pay.js?v=1cfe78a"></script><script src="js/oot-pay-edit.js?v=1cfe78a"></script>
+<script src="js/oot-band-setup.js?v=1cfe78a"></script>
+<script src="js/oot-media.js?v=1cfe78a"></script>
+<script src="js/oot-band-flyer.js?v=1cfe78a"></script>
+<script src="js/oot-practice-art.js?v=1cfe78a"></script>
+<script src="js/oot-drafts.js?v=1cfe78a"></script>
+<script src="js/oot-gig-change.js?v=1cfe78a"></script>
+<script src="js/oot-ics.js?v=1cfe78a"></script>
+<script src="js/oot-setlist-publish.js?v=1cfe78a"></script>
+<script src="js/oot-availability.js?v=1cfe78a"></script>
+<script src="js/oot-rehearsal.js?v=1cfe78a"></script>
+<script src="js/oot-band-access.js?v=1cfe78a"></script>
+<script src="js/oot-setlist-store.js?v=1cfe78a"></script>
+<script src="js/oot-gig-store.js?v=1cfe78a"></script><script src="js/oot-setlist-plan.js?v=1cfe78a"></script><script src="js/oot-find-times.js?v=1cfe78a"></script>
+<script src="js/oot-song-store.js?v=1cfe78a"></script>
+<script src="js/oot-suggestions.js?v=1cfe78a"></script>
+<script src="js/oot-text-case.js?v=1cfe78a"></script><script src="js/oot-song-lookup.js?v=1cfe78a"></script><script src="js/oot-song-panel.js?v=1cfe78a"></script><script src="js/oot-song-fixes.js?v=1cfe78a"></script>
+<script src="js/oot-chat-search.js?v=1cfe78a"></script><script src="js/oot-profile-photo.js?v=1cfe78a"></script><script src="js/oot-bandview.js?v=1cfe78a"></script>
+<script src="js/oot-chat-store.js?v=1cfe78a"></script>
+<script src="js/oot-beta-study.js?v=1cfe78a"></script>
+<script src="js/oot-beta-feedback.js?v=1cfe78a"></script>
+<script src="js/oot-beta-dashboard.js?v=1cfe78a"></script>
+<script src="js/oot-release-notes.js?v=1cfe78a"></script><script src="js/oot-home-fit.js?v=1cfe78a"></script>
+<script src="js/oot-contact-format.js?v=1cfe78a"></script>
+<script src="js/oot-photo-choices.js?v=1cfe78a"></script>
+<script src="js/oot-contacts.js?v=1cfe78a"></script><script src="js/oot-help.js?v=1cfe78a"></script><script src="js/oot-newhere.js?v=1cfe78a"></script>
+<script src="js/oot-close.js?v=1cfe78a"></script><script src="js/oot-fixed-heads.js?v=1cfe78a"></script><script src="js/oot-switch-account.js?v=1cfe78a"></script>
+<script src="js/oot-event-cancel.js?v=1cfe78a"></script>
+<script src="js/oot-pickers.js?v=1cfe78a"></script><script src="js/oot-menu-consistency.js?v=1cfe78a"></script>
 <script>
 "use strict";
 // ── KNOWN DEAD CODE (future cleanup) ──────────────────────────────────
@@ -18500,7 +18509,7 @@ const firebaseConfig = {
 };
 firebase.initializeApp(firebaseConfig);
 var db = firebase.firestore();
-// PUBLISHED BUILD 8f88a13 — accounts on (production/build-live.mjs).
+// PUBLISHED BUILD 1cfe78a — accounts on (production/build-live.mjs).
 window.OOT_ACCOUNTS = true;
 window.OOT_YT_SEARCH_KEY = "AIzaSyAIFDBZ12kTIUwuspecli2cw8IZDR8ddC0"; // Song suggestions search (production/youtube.json)
 window.OOT_LYRICS_URL = "https://oot-lyrics.rich-escarcega.workers.dev"; // Lyrics helper, Genius (production/lyrics.json)
@@ -24109,12 +24118,11 @@ function _ootCalBlock(ev){
   var st = _ootCalStatus(ev);
   var draw = function(){
     st = _ootCalStatus(ev);
-    if(!st){
-      box.setAttribute('data-state', 'none');
-      box.innerHTML = '<button type="button" class="gc-btn oot-cal-add">📅 Download calendar file</button><div class="oot-cal-sub">One-time copy. Future changes won\'t update automatically.</div>';
-    } else if(st.current){
-      box.setAttribute('data-state', 'current');
-      box.innerHTML = '<div class="oot-cal-ok">📅 Calendar file last downloaded ' + _ootE(new Date(st.copy.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })) + ' · ' + _ootE(st.now) + '</div><div class="oot-cal-sub">One-time copy. Future changes won\'t update automatically. Out of Time will tell you if this changes. <button type="button" class="oot-cal-link oot-cal-add">Download again</button></div>';
+    // Nothing to fix: no card. Download calendar file (and when it was last downloaded) is in the details ⋮ (CAL-FILE-NOTICE).
+    box.hidden = !st || !!st.current;
+    if(!st || st.current){
+      box.setAttribute('data-state', st ? 'current' : 'none');
+      box.innerHTML = '';
     } else if(st.canceled){
       box.setAttribute('data-state', 'stale');
       box.innerHTML = '<div class="oot-cal-warn">⚠ Canceled. The calendar file you downloaded had it on ' + _ootE(st.copy.label) + '.</div><button type="button" class="gc-btn oot-cal-cancel">Download cancellation file</button> <button type="button" class="oot-cal-link oot-cal-forget">I deleted it from my calendar</button>';
@@ -27536,6 +27544,7 @@ function ootSwitchBand(bandId){
   try { var ngcTitle = document.getElementById('ngc-title'); if(ngcTitle) ngcTitle.innerHTML = ''; } catch(e){}
   try { closeDayDrawer(); } catch(e){}
   try { if(typeof _setHeaderNextGigStandaloneMode === 'function') _setHeaderNextGigStandaloneMode(false); } catch(e){}
+  document.querySelectorAll('.ov').forEach(function(o){ if(o._ootSave) o._ootSave.stop(); });   // switching bands: no Discard changes? prompt
   ['gig-detail-modal','evm','proposal-modal','agenda-modal','flyer-modal','song-info-modal','song-resources-modal','contact-modal','member-activity-modal'].forEach(function(id){ try { if(document.getElementById(id)) clM(id); } catch(e){} });
   if(_ootGigStoreInstance){ try { _ootGigStoreInstance.dispose(); } catch(e){} }
   _ootGigStoreInstance = null;
@@ -29252,6 +29261,7 @@ function _ootRehSheet(title, build, proposalId){
 var _ootRehStatusReturn = null;   // proposal id whose status a sheet was opened from
 function _ootRehCloseSheet(){
   var ov = document.getElementById('reh-sheet');
+  if(ov && ov._ootSave && ov._ootSave.ask(_ootRehCloseSheet)) return;   // an edited proposal asks first: Discard changes?
   var back = ov && ov.getAttribute('data-status-sheet') !== '1' ? _ootRehStatusReturn : null;
   _ootRehStatusReturn = null;
   if(ov) ov.remove();
@@ -29450,6 +29460,9 @@ function _ootRehOpenForm(id, opts){
     });
   }
   render();
+  // Editing a proposal: Save changes dims until something changes (the draft, its dates and your answers).
+  if(p && window._ootSaveWatch) _ootSaveWatch(document.getElementById('reh-sheet'), { save: '.reh-save-proposal', what: 'proposal',
+    snap: function(){ return JSON.stringify(_ootRehFormDraft); }, alive: function(){ return !!_ootRehFormDraft && String(_ootRehFormDraft.id) === String(p.id); } });
 }
 function _ootRehSubmitForm(btn){
   var R = window.OOT_REHEARSAL;
@@ -29468,7 +29481,7 @@ function _ootRehSubmitForm(btn){
   var p = (proposals || []).find(function(x){ return String(x.id) === String(f.id); });
   var preview;
   try { preview = R.editPatch(p, fields, ME, Date.now()); } catch(err){ _ootRehFail('Not saved', err); return; }
-  if(!preview.changed){ _ootRehCloseSheet(); toast('No changes to save', {tone:'info'}); return; }
+  if(!preview.changed){ _ootSaveForget('reh-sheet'); _ootRehCloseSheet(); toast('No changes to save', {tone:'info'}); return; }
   var msg = preview.changes.join('\n') + (preview.needsNewResponse.length ? '\n\nThese bandmates will need to respond again: ' + _ootRehNames(preview.needsNewResponse) + '. Answers for unchanged dates are kept.' : '\n\nEveryone\'s answers are kept.');
   var id = f.id;
   appConfirm({ title: 'Save changes?', message: msg, okLabel: 'Save changes', destructive: false }).then(function(ok){
@@ -29479,6 +29492,7 @@ function _ootRehSubmitForm(btn){
     st.edit(id, fields).then(function(res){
       var after = mineFor.length ? _ootRehAnswerAfterEdit(st, id, mineFor) : Promise.resolve(false);
       return after.then(function(answered){
+        _ootSaveForget('reh-sheet');
         _ootRehCloseSheet();
         var owe = (res && res.needsNewResponse || []).filter(function(mid){ return !(answered && String(mid) === String(ME)); });
         toast(owe.length ? 'Proposal updated — ' + owe.length + ' need to respond again' : 'Proposal updated', {tone:'success'});
@@ -29809,6 +29823,10 @@ function _ootOpenAvailabilitySheet(ev){
   document.getElementById('gd-title').textContent = isNew ? 'Mark Unavailable' : 'Edit Unavailability';
   _ootAvRender();
   opM('gig-detail-modal');
+  // Editing an entry: Save changes dims until the entry changes; closing with changes asks first.
+  var st0 = _ootAvEditor;
+  if(!isNew && window._ootSaveWatch) _ootSaveWatch(document.getElementById('gig-detail-modal'), { save: '.av-save', what: 'entry',
+    snap: function(){ return JSON.stringify(st0.draft); }, alive: function(){ return _ootAvEditor === st0; } });
 }
 /** Draws (or redraws after a role change) the editor from the current draft. */
 function _ootAvRender(){
@@ -30644,6 +30662,7 @@ function _ootOpenBandLinks(){
       close(); toast('Band links saved', {tone:'success'});
     }, function(){ err.textContent = 'Couldn\u2019t save. Check your connection and try again.'; });
   };
+  if(window._ootSaveWatch) _ootSaveWatch(ov, { save: '.links-save', close: '.links-close' });   // Save links dims until a link changes
 }
 function _ootRenderBandLinks(slot){
   var l = _ootBandLinks();
@@ -31428,6 +31447,7 @@ function _ootOpenMemberContact(m){
     ov.remove();
     _ootAfterWrite(p, function(){ toast('Phone & email saved', {tone:'success'}); });
   };
+  if(window._ootSaveWatch) _ootSaveWatch(ov, { save: '.mc-save', close: '.mc-close' });   // Save dims until something changes
 }
 /** The band-specific name and instrument (the roster profile): leaders for anyone, each musician for themselves. */
 function _ootOpenMemberEdit(m){
@@ -31448,6 +31468,7 @@ function _ootOpenMemberEdit(m){
     ov.remove();
     _ootAfterWrite(p, function(){ toast('Saved — ' + name + (inst ? ' · ' + inst : ''), {tone:'success'}); });
   };
+  if(window._ootSaveWatch) _ootSaveWatch(ov, { save: '.me-save', close: '.me-close' });   // Save dims until something changes
 }
 /** Remove someone from this band: named confirmation; their account, personal calendar and other bands stay. */
 function _ootRemoveMember(m){
@@ -32576,6 +32597,7 @@ function _ootOpenNotifPrefs(){
       ['schedule', 'setlist', 'direct', 'chatter'].forEach(function(c){ lines.push(({ schedule: 'Schedule change', setlist: 'Setlist update', direct: 'Direct message', chatter: 'Band chat' })[c] + ': ' + (_ootNotifAllowsWith(p, c) ? 'would pop up' : 'kept quietly' + (c === 'schedule' || c === 'setlist' ? ' in Needs my attention' : ' in Chat'))); });
       q('.np-test-out').innerHTML = lines.map(function(l){ return '<div>' + _ootE(l) + '</div>'; }).join('');
     };
+    if(window._ootSaveWatch) _ootSaveWatch(ov, { save: '.np-save', close: '.np-close' });   // Save dims until a setting changes
   });
 }
 function _ootNotifAllowsWith(p, cat){ var keep = _ootPrefs; _ootPrefs = { bandId: _ootBandIdNow(), v: p }; var r = _ootNotifAllows(cat); _ootPrefs = keep; return r; }
@@ -33494,6 +33516,13 @@ function _ootFlyerDraw(){
     if((gigDetails[String(F.ev.id)] || {}).canceled && !/canceled/i.test(F.text.message || '')){ F.text.message = 'CANCELED' + (F.text.message ? ' · ' + F.text.message : ''); keys.push('canceled notice'); }
     F.revising = keys; F.touched = true; _ootFlyerDraw();
   };
+  // A saved flyer: Save changes dims until something changes, or a new design over the original or the gig's new
+  // details are on it (the flyer asks itself before dropping changes).
+  if(F.saved && window._ootSaveWatch){
+    if(ov._ootSave && ov._ootSave.flyer === F) ov._ootSave.update();
+    else _ootSaveWatch(ov, { save: '.fly-save', guard: false, changed: function(){ return !!(F.touched || F.replacingOriginal || F.revising); },
+      alive: function(){ return _ootFly === F && F.view === 'edit'; } }).flyer = F;
+  }
   _ootFlyerPreview();
 }
 function _ootFlyerClose(){
@@ -38491,6 +38520,7 @@ function _ootOpenPersonalSheet(dateStr, existing){
   if(q('.ps-delete')) q('.ps-delete').onclick = function(){
     _ootPersonalCol().doc(existing.id).delete().then(function(){ return _ootSyncBusy(existing.id, null, existing.shareWith || []); }).then(function(){ ov.remove(); toast('Deleted', {tone:'success'}); });
   };
+  if(existing && window._ootSaveWatch) _ootSaveWatch(ov, { save: '.ps-save', close: '.ps-close' });   // editing: Save dims until something changes
 }
 /** Write the busy interval to the chosen bands, and remove it from bands no longer chosen. */
 function _ootSyncBusy(id, doc, before){
@@ -39344,8 +39374,11 @@ function _r379OpenDetailOptions(ev, kind, mode){
     sheet.appendChild(_r379DetailOptionButton('Open show view', 'Tonight’s run sheet: times, setlist, notes', '★', false, function(){ _ootOpenShow(ev.id); }));
     var _vdet = (typeof gigDetails !== 'undefined' && gigDetails[String(ev.id)]) || {};
     if(_ootMyBandRole() !== 'guest' && _vdet.venue) sheet.appendChild(_r379DetailOptionButton('Note for next time here', 'Saved for the next gig at ' + _vdet.venue, '📝', false, function(){ _ootOpenVenueNote(ev); }));
-    if(window.OOT_ICS && !(_ootCalStatus(ev) && !_ootCalStatus(ev).current)) sheet.appendChild(_r379DetailOptionButton('Download calendar file', 'One-time copy for your phone’s calendar. Future changes won’t update it.', '📅', false, function(){ _ootAddToCalendar([ev]); try { _ootGigEnsureCalBlock(ev); } catch(e){} }));
   }
+  // The calendar file (gigs and rehearsals): here in ⋮, with when it was last downloaded (CAL-FILE-NOTICE, the bandleader, Dec 12).
+  // The details card only shows a calendar line when the downloaded copy is out of date, with its own fix button.
+  var _calSt = (!inEditor && band && window.OOT_ICS) ? _ootCalStatus(ev) : null;
+  if(!inEditor && band && window.OOT_ICS && !(_calSt && !_calSt.current)) sheet.appendChild(_r379DetailOptionButton(_calSt ? 'Download calendar file again' : 'Download calendar file', (_calSt ? 'Last downloaded ' + new Date(_calSt.copy.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + '. ' : '') + 'One-time copy for your phone’s calendar. Future changes won’t update it.', '📅', false, function(){ _ootAddToCalendar([ev]); }));
   if(!inEditor && band && leader && !isRehearsal && !ev.canceled){
     sheet.appendChild(_r379DetailOptionButton('Send a gig change…', 'Tell the band what changed', '⇄', false, function(){ _ootOpenGigChange(ev, {}); }));
     sheet.appendChild(_r379DetailOptionButton('Cancel gig…', 'Stays on the calendar as canceled; tells the band', '⊘', true, function(){ _ootOpenGigChange(ev, { cancel: true }); }));
@@ -39376,7 +39409,8 @@ function _r379InstallDetailOptionsButton(ev, kind, mode){
   var oldMenu = document.getElementById('r366-gig-menu-wrap');
   if(oldMenu) oldMenu.remove();
   // Private bands: a musician's details ⋮ holds Share; editing, canceling and deleting are the owners' and admins'.
-  if(_ootIsBandMode() && !_ootIsBandAdmin() && (mode === 'editor' || kind === 'rehearsal')) return;   // nothing for a musician to do here
+  // A musician's rehearsal ⋮ holds Download calendar file (CAL-FILE-NOTICE); the editor's ⋮ stays the leaders'.
+  if(_ootIsBandMode() && !_ootIsBandAdmin() && (mode === 'editor' || (kind === 'rehearsal' && !window.OOT_ICS))) return;
   if(mode === 'editor' && _ootRehIsLinkedRehearsal(ev) && !_ootRehCanCancelRehearsal()) return;
   var closeBtn = header.querySelector('button[onclick*="gig-detail-modal"]');
   var wrap = document.createElement('div');
@@ -45669,13 +45703,30 @@ function _ootMatesCardShell(m, idx){
       bdayBadge+
     '</div>';
   header.setAttribute('data-mid', m.id);
-  // Private bands: who this is in the band (Owner / Admin / Musician / Guest), and the leader's ⋮ for them.
+  // Private bands (MATES-INSTRUMENT, the bandleader, Dec 12): the instrument under the name; a label only when it means
+  // something (Not joined yet, Owner, Admin, Guest). A regular member has no label: "Musician" told nobody anything.
   if(_ootIsBandMode()){
     var nameWrap = header.children[1];
-    var badge = document.createElement('span');
-    badge.className = 'mbr-role'; badge.setAttribute('data-role', m.sample ? 'sample' : (m.role || 'member'));
-    badge.textContent = _ootRoleLabel(m);
-    if(nameWrap) nameWrap.appendChild(badge);
+    var role = m.sample ? 'sample' : (m.role || 'member');
+    if(nameWrap && role !== 'member'){
+      var badge = document.createElement('span');
+      badge.className = 'mbr-role'; badge.setAttribute('data-role', role);
+      badge.textContent = _ootRoleLabel(m);
+      nameWrap.appendChild(badge);
+    }
+    if(nameWrap){
+      var col = document.createElement('div'); col.className = 'mbr-col';
+      header.insertBefore(col, nameWrap); col.appendChild(nameWrap);
+      var inst = String(m.inst || '').trim();
+      var canEdit = !m.sample && (_ootIsBandAdmin() || String(m.id) === String(ME));
+      if(inst){ var il = document.createElement('span'); il.className = 'mbr-inst'; il.textContent = inst; col.appendChild(il); }
+      else if(canEdit){
+        var ia = document.createElement('button'); ia.type = 'button'; ia.className = 'mbr-inst mbr-inst-add';
+        ia.textContent = String(m.id) === String(ME) ? '+ Add your instrument' : '+ Add instrument';
+        ia.onclick = function(e){ e.stopPropagation(); _ootOpenMemberEdit(m); };
+        col.appendChild(ia);
+      }
+    }
   }
   return { card: card, header: header };
 }
@@ -46946,6 +46997,8 @@ function _ootSiLenLookup(id, retry){
     var el = document.getElementById('si-dur');
     _ootSiMeta.ytLen = du;
     // The song lookup's studio length wins over the video's runtime (which can carry an intro or credits).
+    var sw = (document.getElementById('song-info-modal') || {})._ootSave, swClean = !!(sw && editingSongId && !sw.dirty());
+    if(swClean) setTimeout(function(){ sw.rebase(); }, 0);   // filled as the song opened: not an edit
     if(el && (!String(el.value || '').trim() || (!L.mine && L.src !== 'lookup'))){ el.value = du; L.mine = false; L.src = 'video'; _ootSiMeta.sources.dur = 'YouTube'; if(_ootAF) _ootAF.auto.dur = true; }
     _ootSiLenRender(); _ootAddFindSave();
   }, function(why){ if(L.id !== id) return; L.state = why === 'nokey' ? 'nokey' : 'fail'; _ootSiLenRender(); });
@@ -47422,6 +47475,7 @@ function showAddSongForm(restore){
   if(toggle){ toggle.style.background='#1a3a8a'; knob.style.left='2px'; lbl.textContent='No'; lbl.style.color='#4a6a9a'; }
   if(typeof _r864EnsureSongInfoScrollBody === 'function') _r864EnsureSongInfoScrollBody();
   opM('song-info-modal');
+  _ootSongSaveWatch(true);
 }
 function clearSearch(){document.getElementById('song-search').value='';rLib();}
 function playYT(query){_openExternalUrl('https://www.youtube.com/results?search_query='+encodeURIComponent(query));}
@@ -48323,7 +48377,8 @@ function _ootOpenWhatsNew(){
 /** Help & tutorials (js/oot-help.js). The original-app lesson is listed only for a band whose roster has musicians from
  *  the original app; OOT_HELP_SHOW_PLANNED (development preview only) also lists the lessons not recorded yet. */
 function _ootOpenHelp(opts){
-  return window.OOT_HELP.open(opts, { planned: !!window.OOT_HELP_SHOW_PLANNED });
+  // TUTORIAL-TRACK: each lesson started and watched to the end goes to the beta study (only for a tester who joined the beta).
+  return window.OOT_HELP.open(opts, { planned: !!window.OOT_HELP_SHOW_PLANNED, onLesson: function(kind, id){ var n = window.OOT_BETA_STUDY && OOT_BETA_STUDY.tutorialAction(kind, id); if(n) _ootBeta(n); } });
 }
 function _ootFillPracticeBand(){
   if(!_ootPracticeOffered()) return;
@@ -48566,6 +48621,7 @@ function _ootSaveSongInfoNow(){
     _ootSavePersonalNote(editingSongId, newMineNotes);
     personalNotes[String(editingSongId)] = newMineNotes;
   }
+  _ootSaveDone('song-info-modal');   // saved: the new values are the baseline (Save dims)
   clM('song-info-modal');
   rLib();
   // Song details are also the source for every setlist line and total. Refresh the open setlist immediately;
@@ -48602,9 +48658,16 @@ function _ootSongRowDuration(seconds){
 
 /** One song's length in seconds, or 0 when unknown: the library song's length, else the length saved on the setlist
  *  entry (older setlists). A break or encore label is not a song. */
+/** The Songs entry a setlist song stands for: its link, else the same title (a setlist from the old app, or a song
+ *  deleted and added again). SET-LIB-MATCH: Find missing times and Type time use it too, so a time found or typed in a
+ *  setlist is saved in Songs whenever the setlist shows that song's Songs length. */
+function _ootSetSongLib(sg){
+  if(!sg) return null;
+  return (sg.libId != null && library.find(function(l){ return String(l.id) === String(sg.libId); })) || library.find(function(l){ return l.title === sg.t; }) || null;
+}
 function _ootSetSongSecs(sg){
   if(!sg || _ootIsBreak(sg)) return 0;
-  var libS = (sg.libId != null && library.find(function(l){ return String(l.id) === String(sg.libId); })) || library.find(function(l){ return l.title === sg.t; });
+  var libS = _ootSetSongLib(sg);
   return _ootParseLen((libS ? getSongDuration(libS) : '') || sg.d || '');
 }
 /** "3:45", "1:02:10" or a number of seconds → seconds. */
@@ -48632,7 +48695,7 @@ function _ootSetlistTime(songs){
  *  when the song isn't in the library. The card total updates. */
 function _ootAddSongLength(sl, sgId){
   var sg = (sl.songs || []).find(function(x){ return String(x.id) === String(sgId); }); if(!sg) return;
-  var libS = (sg.libId != null && library.find(function(l){ return String(l.id) === String(sg.libId); })) || null;
+  var libS = _ootSetSongLib(sg);
   var title = libS ? libS.title : (sg.t || 'this song');
   appPrompt({ title: 'Length of ' + title, message: 'Minutes and seconds, like 3:45.', placeholder: '3:45', required: true, okLabel: 'Save length' }).then(function(v){
     if(!v) return;
@@ -48816,6 +48879,7 @@ function showSongInfo(id) {
       }).then(function(ok){
         if(ok){
           var pendingDel = dlLib(songId);
+          _ootSaveForget('song-info-modal');   // deleted: nothing to keep
           clM('song-info-modal');
           _ootConfirmSongDeleted(pendingDel);
         }
@@ -48862,6 +48926,16 @@ function showSongInfo(id) {
   // The song's recording is known: show its length; a saved length stays as it is (the band's arrangement).
   try { _ootSiMetaReset(det); } catch(e){}
   try { if(_ootIsBandMode()){ _ootSiLenReset(); var _yid = _ootYtIdOf(document.getElementById('si-yt').value); if(_yid) _ootSiLenLookup(_yid); } } catch(e){}
+  _ootSongSaveWatch(false);
+}
+/** Song details' Save: dimmed until a field differs from the song as opened; closing with changes asks Discard changes?
+ *  (js/oot-close.js _ootSaveWatch). Both notes tabs and the Keyboards switch count. Add song keeps its Save as it was. */
+function _ootSongSaveWatch(add){
+  if(add){ _ootSaveForget('song-info-modal'); return; }
+  if(!window._ootSaveWatch) return;
+  _ootSaveWatch(document.getElementById('song-info-modal'), { save: '#si-save-btn', what: 'song',
+    fields: document.querySelector('#song-info-modal .mo'), skip: '#si-notes, #si-body *, #si-lkone *, #si-dur-note *',
+    read: function(){ var d = { band: _siNotesDraft.band || '', mine: _siNotesDraft.mine || '' }, n = document.getElementById('si-notes'); if(n) d[notesMode] = n.value; return editingSongKeys + '\u0003' + d.band + '\u0003' + d.mine; } });
 }
 // PAY
 function rPay(){
@@ -49085,13 +49159,16 @@ function _ootEditorOpened(ev, kind){
   _ootEditorCtx = { id: ev.id, kind: kind, ev: ev, to: r ? (r.to || 'drawer') : 'details' };
   // What the form said when it opened: closing an unchanged form returns at once; edits ask first.
   // Taken at once, then again once the time fields have formatted their values — unless the person already typed.
+  // Its Save stays dimmed until then (SAVE-WHEN-CHANGED: js/oot-close.js _ootSaveWatch); this editor asks on close itself.
   var ctx = _ootEditorCtx;
+  ctx.watch = window._ootSaveWatch ? _ootSaveWatch(document.getElementById('gig-detail-modal'), { snap: _ootEditorSnapshot, save: '#r366-gig-save, .oot-rh-save', guard: false,
+    alive: function(){ return _ootEditorCtx === ctx && !ctx.saved; } }) : null;
   setTimeout(function(){
     if(_ootEditorCtx !== ctx) return;
-    ctx.snap = _ootEditorSnapshot();
     var body = document.getElementById('gd-body');
+    ctx.snap = _ootEditorSnapshot(); if(ctx.watch) ctx.watch.rebase();
     if(body) body.addEventListener('input', function(){ ctx.touched = true; }, { once: true, capture: true });
-    setTimeout(function(){ if(_ootEditorCtx === ctx && !ctx.touched) ctx.snap = _ootEditorSnapshot(); }, 350);
+    setTimeout(function(){ if(_ootEditorCtx === ctx && !ctx.touched){ ctx.snap = _ootEditorSnapshot(); if(ctx.watch) ctx.watch.rebase(); } }, 350);
   }, 0);
 }
 /** Every field in the open editor (inputs, text areas, the agenda's song list), as one string. */
@@ -49106,7 +49183,7 @@ function _ootEditorDirty(){ var c = _ootEditorCtx; return !!(c && !c.saved && c.
 function _ootEditorClose(){
   if(!_ootEditorDirty()) return false;
   if(document.getElementById('app-confirm') && document.getElementById('app-confirm').style.display === 'flex') return true;
-  appConfirm({ title: 'Discard changes?', message: 'You changed this ' + (_ootEditorCtx.kind === 'gig' ? 'gig' : 'rehearsal') + ' but haven\'t saved it.', okLabel: 'Discard changes', cancelLabel: 'Keep editing', destructive: true }).then(function(ok){
+  _ootDiscardPrompt('You changed this ' + (_ootEditorCtx.kind === 'gig' ? 'gig' : 'rehearsal') + ' but haven\'t saved it.').then(function(ok){
     if(!ok) return;   // Keep editing: the form stays as it is
     if(_ootEditorCtx) _ootEditorCtx.saved = true;   // nothing to protect any more
     clM('gig-detail-modal');
@@ -49125,6 +49202,9 @@ function _ootEditorLeave(){
   return true;
 }
 function clM(id){
+  // An editor with unsaved changes asks first: Discard changes? (js/oot-close.js _ootSaveWatch).
+  var _sw = document.getElementById(id); _sw = _sw && _sw._ootSave;
+  if(_sw && _sw.opts.guard !== false && _sw.ask(function(){ clM(id); })) return;
   if(id === 'song-info-modal' && !editingSongId){ try { _ootAddFindForget(); } catch(e){} }
   if(id === 'gig-detail-modal' && _ootEditorCtx && _ootEditorClose()) return;
   if(id === 'gig-detail-modal' && _ootEditorCtx && _ootEditorLeave()) return;
@@ -49153,6 +49233,7 @@ document.querySelectorAll('.ov').forEach(function(o){o.addEventListener('click',
     if(this.id === 'band-image-modal'){ closeBandImageModal(); }
     else if(this.id === 'evm'){ clM('evm'); }
     else if(this.id === 'gig-detail-modal'){ clM('gig-detail-modal'); }
+    else if(this._ootSave){ clM(this.id); }   // an editor with a Save asks before dropping changes
     else this.classList.remove('on');
   }
 });});
@@ -49347,7 +49428,7 @@ function toggleHomeMenu(ev){
 //   date       — display date (e.g., 'Apr 28, 2026')
 //   importance — 'major' (banner fires) | 'minor' | 'fix'
 //   emoji, title, body — display content
-var WHATS_NEW_VERSION = '2026-07-17-r968-flyer-template-pack-seam-b8f88a13';
+var WHATS_NEW_VERSION = '2026-07-17-r968-flyer-template-pack-seam-b1cfe78a';
 
 // ──────────────────────────────────────────────────────────────────────
 // r47: Auto-update version check
@@ -51038,13 +51119,13 @@ function maybeShowWhatsNew(){
 })();
 
 </script>
-  <script src="oot_home_band_image.js?v=8f88a13"></script>
-  <script src="oot_home_alert_rail.js?v=8f88a13"></script>
-  <script src="oot_home_cue_renderer.js?v=8f88a13"></script>
-  <script src="oot_home_gig_slot.js?v=8f88a13"></script>
-  <script src="oot_home_layout_engine.js?v=8f88a13"></script>
-  <link rel="stylesheet" href="oot_home_layout_engine.css?v=8f88a13">
-  <script src="oot_home_diag.js?v=8f88a13"></script>
+  <script src="oot_home_band_image.js?v=1cfe78a"></script>
+  <script src="oot_home_alert_rail.js?v=1cfe78a"></script>
+  <script src="oot_home_cue_renderer.js?v=1cfe78a"></script>
+  <script src="oot_home_gig_slot.js?v=1cfe78a"></script>
+  <script src="oot_home_layout_engine.js?v=1cfe78a"></script>
+  <link rel="stylesheet" href="oot_home_layout_engine.css?v=1cfe78a">
+  <script src="oot_home_diag.js?v=1cfe78a"></script>
   <script>
   // Phase 1: Thin guard for Home diagnostics module (oot_home_diag.js).
   // External module owns implementation; no inline fallback.
@@ -51060,8 +51141,8 @@ function maybeShowWhatsNew(){
     } catch(e){}
   })(window);
   </script>
-  <script src="oot_home_controller.js?v=8f88a13"></script>
-  <script src="oot_compat_home.js?v=8f88a13"></script>
+  <script src="oot_home_controller.js?v=1cfe78a"></script>
+  <script src="oot_compat_home.js?v=1cfe78a"></script>
 <script>
 
 var savedName=localStorage.getItem('oot_me');
@@ -51662,7 +51743,7 @@ function _ootKeepPlaceOnReturn(){ try { return _ootIsBandMode(); } catch(e){ ret
 })();
 </script>
 
-  <script src="oot_version_r941.js?v=8f88a13"></script>
+  <script src="oot_version_r941.js?v=1cfe78a"></script>
 <script>
 // r938: Safety bridge for Build Version module.
 // If the external module fails to load or attach its globals, define the legacy
@@ -51770,7 +51851,7 @@ function _ootKeepPlaceOnReturn(){ try { return _ootIsBandMode(); } catch(e){ ret
   window._copyVersionFallback = window._copyVersionFallback || _copyVersionFallback;
 })(window, document);
 </script>
-  <script src="oot_compat_r941.js?v=8f88a13"></script>
+  <script src="oot_compat_r941.js?v=1cfe78a"></script>
 
 </body>
 </html>

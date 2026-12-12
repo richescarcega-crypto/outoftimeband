@@ -30,10 +30,10 @@
   // comment gives the plan's title for the re-recording where it differs.
   var TUTORIALS = {
     overview: { id: 'overview', title: 'Watch the overview', sub: 'One app for the whole band: plan it once, everyone knows what\'s next.', aud: ALL,
-      file: 'tutorials/overview', len: '2:25', rev: 'faae6452', burned: false },   // narrated, no captions in the picture
+      file: 'tutorials/overview', len: '2:25', rev: '0396f9a8', burned: false },   // narrated, no captions in the picture
     topics: [
       { id: 'start', title: 'Start here', lessons: [
-        { id: 'start-band', title: 'Create your band & invite your musicians', aud: LEADER, file: 'tutorials/create-band', len: '1:44', rev: '1b777cde', burned: true },
+        { id: 'start-band', title: 'Create your band & invite your musicians', aud: LEADER, file: 'tutorials/create-band', len: '1:45', rev: '7f178f16', burned: true },
         { id: 'invited', title: 'Got an invite? Join your band', aud: ALL, file: 'tutorials/join-band', len: '1:18', rev: '8545f352', burned: true },
         { id: 'alerts', title: 'Get alerts on your phone', aud: ALL },
         { id: 'quick-start', title: 'Bandleader quick start: songs, first gig, invites', aud: LEADER },
@@ -42,19 +42,19 @@
       { id: 'gigs', title: 'Gigs & rehearsals', lessons: [
         { id: 'gig-day', title: 'It\'s gig day: what do I open?', aud: ALL, file: 'tutorials/gig-day', len: '0:38', rev: '8ba6fdc0', burned: true },
         // Plan: "Book a gig, send changes, or cancel it" (with the new Cancel gig and banner).
-        { id: 'book-gig', title: 'Book or change a gig', aud: LEADER, file: 'tutorials/book-gig', len: '1:39', rev: 'ddf56eac', burned: true },
+        { id: 'book-gig', title: 'Book or change a gig', aud: LEADER, file: 'tutorials/book-gig', len: '1:40', rev: '16dd5e63', burned: true },
         { id: 'propose-rehearsal', title: 'Find a rehearsal date everyone can make', aud: ALL, file: 'tutorials/propose-rehearsal', len: '1:55', rev: 'f17a5a43', burned: true },
         { id: 'unavailable', title: 'Mark the dates you can\'t make', aud: ALL },
         { id: 'phone-calendar', title: 'Put a gig in your phone\'s calendar', aud: ALL },
         // Until "Put a gig in your phone's calendar" is recorded (then this one goes).
-        { id: 'share-rehearsal', title: 'Share a rehearsal or save it to your calendar', aud: ALL, file: 'tutorials/share-rehearsal-options', len: '1:06', rev: '7da69da5', burned: true }
+        { id: 'share-rehearsal', title: 'Share a rehearsal or save it to your calendar', aud: ALL, file: 'tutorials/share-rehearsal-options', len: '1:06', rev: '6dec3d8d', burned: true }
       ] },
       { id: 'songs', title: 'Songs & setlists', lessons: [
         // Plan: "Suggest a song".
-        { id: 'propose-song', title: 'Propose a song', aud: ALL, file: 'tutorials/propose-song', len: '1:37', rev: 'e62545f6', burned: true },
+        { id: 'propose-song', title: 'Propose a song', aud: ALL, file: 'tutorials/propose-song', len: '1:36', rev: '005aefbc', burned: true },
         // Plan: "Add a song with its recording and lyrics" (and its second half becomes "Fill in missing details").
-        { id: 'find-recording', title: 'Find the right recording and lyrics', aud: LEADER, file: 'tutorials/find-recording', len: '2:02', rev: '9db8b87f', burned: true },
-        { id: 'import-songs', title: 'Import your song list', aud: LEADER },
+        { id: 'find-recording', title: 'Find the right recording and lyrics', aud: LEADER, file: 'tutorials/find-recording', len: '2:02', rev: '64780a97', burned: true },
+        { id: 'import-songs', title: 'Import your song list', aud: LEADER, file: 'tutorials/import-songs', len: '2:10', rev: '3ce00902', burned: false },
         { id: 'fill-details', title: 'Fill in missing details & fix capitals', aud: LEADER },
         { id: 'build-setlist', title: 'Build a timed setlist', aud: LEADER, file: 'tutorials/build-setlist', len: '2:01', rev: 'db193602', burned: true },
         // Plan: "Send the setlist to the band".
@@ -63,17 +63,19 @@
       { id: 'share', title: 'Chat, flyers & sharing', lessons: [
         { id: 'chat', title: 'Band chat and direct messages', aud: ALL, file: 'tutorials/chat', len: '2:24', rev: '65959fa2', burned: true },
         { id: 'flyer', title: 'Make and share a gig flyer', aud: LEADER, file: 'tutorials/gig-flyer', len: '1:34', rev: 'ac8851a1', burned: true },
-        { id: 'announcement', title: 'Post an announcement', aud: LEADER }
+        { id: 'announcement', title: 'Post an announcement', aud: LEADER, file: 'tutorials/announcement', len: '1:18', rev: 'eea9ecf9', burned: false }
       ] },
       { id: 'band', title: 'Running the band', lessons: [
-        { id: 'band-look', title: 'Make it your band: logo and band photo', aud: LEADER },
+        { id: 'band-look', title: 'Make it your band: logo and band photo', aud: LEADER, file: 'tutorials/band-look', len: '1:43', rev: '63673c24', burned: false },
         // Until "Make it your band" and "Add your profile photo" are recorded (it covers both, and flyer photos).
-        { id: 'photos', title: 'Adding photos and images', aud: ALL, file: 'tutorials/photos-images', len: '2:45', rev: 'afc498c9', burned: true },
+        { id: 'photos', title: 'Adding photos and images', aud: ALL, file: 'tutorials/photos-images', len: '2:45', rev: 'b989f73f', burned: true },
         // Covers the plan's "Roles: admins, musicians and guest subs" too.
-        { id: 'mates', title: 'Members, invitations and roles', aud: LEADER, file: 'tutorials/members-roles', len: '2:22', rev: '20afcbf8', burned: true },
+        { id: 'mates', title: 'Members, invitations and roles', aud: LEADER, file: 'tutorials/members-roles', len: '2:21', rev: 'fbbb3dfe', burned: true },
+        { id: 'sub-gig', title: 'Bring in a sub for a gig', aud: LEADER, file: 'tutorials/sub-gig', len: '2:06', rev: 'a2424a16', burned: false },
         // Dec 12: "Gig pay and band contacts" became two lessons. Pay: shares, who played, why, How to pay me, settle up.
-        { id: 'pay', title: 'Gig pay: split it and settle up', aud: LEADER, file: 'tutorials/pay', len: '2:27', rev: '7e5a5b04', burned: true },
-        { id: 'contacts', title: 'Band contacts: call, text, email from the app', aud: ALL, file: 'tutorials/contacts', len: '1:00', rev: '1ff0501b', burned: true },
+        { id: 'pay', title: 'Gig pay: split it and settle up', aud: LEADER, file: 'tutorials/pay', len: '2:27', rev: '63af51b2', burned: true },
+        { id: 'settle-up', title: 'Mark people paid, or report a pay mistake', aud: ALL, file: 'tutorials/settle-up', len: '1:21', rev: '95a86fc3', burned: false },
+        { id: 'contacts', title: 'Band contacts: call, text, email from the app', aud: ALL, file: 'tutorials/contacts', len: '0:59', rev: 'f7a0b835', burned: true },
         { id: 'switch-bands', title: 'Switch between your bands', aud: ALL },
         { id: 'feedback', title: 'Send feedback', aud: ALL }
       ] }
@@ -88,10 +90,37 @@
   /** Is this topic listed for this band? */
   /** Is this lesson listed? (recorded, or the planned-lessons preview is on) */
   function lessonShown(l, env) { return !!l.file || !!(env && env.planned); }
+  // HELP-BY-TAB (Rich, Dec 12, option C): the list is grouped by the app's tabs, in tab-bar order, after a pink
+  // Getting started. TUTORIALS keeps its plan topics (the lesson data); this map only says where each lesson is listed.
+  // A recorded lesson not named here is listed under More at the end, so nothing ever goes missing.
+  var GROUPS = [
+    { id: 'start', title: 'Getting started', sub: 'Create or join a band', ico: '🚀', c: '#e866b4', d: '#9c2f74', ids: ['start-band', 'invited', 'alerts', 'quick-start', 'profile-photo'] },
+    { id: 'home', title: 'Home', ico: '🏠', c: '#f5a623', d: '#936415', ids: ['gig-day', 'band-look', 'announcement', 'switch-bands', 'feedback'] },
+    { id: 'cal', title: 'Calendar', ico: '📅', c: '#4f7bff', d: '#2f4a99', ids: ['book-gig', 'propose-rehearsal', 'share-rehearsal', 'flyer', 'sub-gig', 'unavailable', 'phone-calendar'] },
+    { id: 'songs', title: 'Songs', ico: '📀', c: '#14b8a6', d: '#0c6e64', ids: ['propose-song', 'find-recording', 'import-songs', 'fill-details'] },
+    { id: 'sets', title: 'Setlists', ico: '🎵', c: '#9b6bff', d: '#5d4099', ids: ['build-setlist', 'share-setlist'] },
+    { id: 'chat', title: 'Chat', ico: '💬', c: '#22b8e8', d: '#146e8b', ids: ['chat'] },
+    { id: 'mates', title: 'Mates', ico: '', img: 'css/tab-mates.png', c: '#ff8a3d', d: '#995325', ids: ['mates', 'roles', 'contacts', 'photos'] },
+    { id: 'pay', title: 'Pay', ico: '💰', c: '#2fbf6a', d: '#1c7340', ids: ['pay', 'settle-up', 'pay-contacts'] }
+  ];
+  /** The groups as listed: each with its shown lessons (empty groups dropped), then More for anything unmapped. */
+  function groups(T, env) {
+    var all = [], seen = {};
+    T.topics.forEach(function (tp) { tp.lessons.forEach(function (l) { all.push(l); }); });
+    var find = function (id) { for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i]; return null; };
+    var out = GROUPS.map(function (g) {
+      var ls = [];
+      g.ids.forEach(function (id) { var l = find(id); if (l) { seen[id] = 1; if (lessonShown(l, env)) ls.push(l); } });
+      return Object.assign({}, g, { lessons: ls });
+    });
+    var rest = all.filter(function (l) { return !seen[l.id] && lessonShown(l, env); });
+    out.push({ id: 'more', title: 'More', ico: '✨', c: '#7a8aa6', d: '#495366', lessons: rest });
+    return out.filter(function (g) { return g.lessons.length; });
+  }
   /** The lessons as listed, in order (the overview first): Next follows this order. */
   function order(T, env) {
     var out = [T.overview];
-    T.topics.forEach(function (tp) { tp.lessons.forEach(function (l) { if (l.file && lessonShown(l, env)) out.push(l); }); });
+    groups(T, env).forEach(function (g) { g.lessons.forEach(function (l) { if (l.file) out.push(l); }); });
     return out;
   }
   /** The playable lesson after `id` in the listed order, or null at the end. */
@@ -147,6 +176,42 @@
     '#oot-help .hlp-end button{min-height:48px;border-radius:12px;padding:10px 14px;font:650 15px/1.25 system-ui,sans-serif;text-align:left;cursor:pointer;border:1.5px solid rgba(143,194,255,.6);background:rgba(10,30,64,.9);color:#f3f7ff;}',
     '#oot-help .hlp-end .hlp-end-next{background:#f5c518;border-color:#f5c518;color:#0d2050;}',
     '#oot-help .hlp-end .hlp-end-next small{display:block;font-weight:500;font-size:12px;opacity:.85;margin-top:2px;}',
+    // HELP-BY-TAB (option C): gold overview card, pink Getting started, coloured tab rows set in, one open at a time;
+    // its videos are thin, lighter cards with a thin gold edge, beside a line in the tab's colour.
+    '#oot-help .hlp-list .hlp-overview{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:16px;}',
+    '#oot-help .hlp-thumb{flex:0 0 auto;object-fit:cover;background:#0a1630;}',
+    '#oot-help .hlp-overview .hlp-thumb{width:52px;height:74px;border-radius:9px;box-shadow:0 2px 6px rgba(0,0,0,.25);}',
+    '#oot-help .hlp-overview .hlp-tx{flex:1;min-width:0;}',
+    '#oot-help .hlp-overview .hlp-play{width:42px;height:42px;flex:0 0 42px;font-size:16px;}',
+    '#oot-help .hlp-list .hlp-topics{border:0;border-radius:0;background:none;overflow:visible;}',
+    '#oot-help .hlp-list .hlp-topic,#oot-help .hlp-list .hlp-topic+.hlp-topic,#oot-help .hlp-list .hlp-topic:last-child{border:0;margin:0 0 8px 16px;}',
+    '#oot-help .hlp-list .hlp-topic.hlp-feat{margin:12px 0 4px;}',
+    '#oot-help .hlp-list .hlp-tbtn{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:6px 12px;border:0;border-radius:14px;color:#fff;background:linear-gradient(100deg,var(--c),var(--d));box-shadow:0 3px 10px rgba(0,0,0,.22);font-size:15px;}',
+    '#oot-help .hlp-list .hlp-feat .hlp-tbtn{min-height:60px;padding:10px 14px;border-radius:16px;}',
+    '#oot-help .hlp-list .hlp-ttl{flex:1;font:400 15px/1.2 \'Russo One\',system-ui,sans-serif;letter-spacing:.2px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45);}',
+    '#oot-help .hlp-list .hlp-feat .hlp-ttl{font-size:17px;display:block;}',
+    '#oot-help .hlp-tw{flex:1;min-width:0;}',
+    '#oot-help .hlp-tsub{display:block;margin-top:3px;font-size:13px;font-weight:650;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.4);}',
+    '#oot-help .hlp-tico{flex:0 0 28px;width:28px;height:24px;display:flex;align-items:center;justify-content:center;font-size:20px;line-height:1;}',
+    '#oot-help .hlp-feat .hlp-tico{font-size:26px;flex-basis:32px;width:32px;height:30px;}',
+    '#oot-help .hlp-tico-img{background:center/contain no-repeat;filter:drop-shadow(0 1px 1px rgba(0,0,0,.5)) brightness(1.5);}',
+    '#oot-help .hlp-list .hlp-n{margin-left:auto;min-width:24px;text-align:center;font-weight:800;font-size:12.5px;color:#fff;background:rgba(0,0,0,.3);border-radius:999px;padding:2px 8px;}',
+    '#oot-help .hlp-list .hlp-chev{color:#fff;font-size:20px;}',
+    '#oot-help .hlp-list .hlp-panel{margin:8px 0 6px 10px;padding:0 0 0 10px;border-left:3px solid var(--c);}',
+    '#oot-help .hlp-list .hlp-panel .hlp-item{display:flex;align-items:center;gap:10px;margin:0 0 7px;padding:6px 8px;border-radius:13px;background:#2a4a8c;border:1.5px solid rgba(245,197,24,.75);box-shadow:0 2px 8px rgba(0,0,0,.18);color:#f3f7ff;}',
+    '#oot-help .hlp-panel .hlp-thumb{width:34px;height:48px;border-radius:7px;}',
+    '#oot-help .hlp-panel .hlp-tx{flex:1;min-width:0;}',
+    '#oot-help .hlp-panel .hlp-item b{font-size:14.5px;line-height:1.25;}',
+    '#oot-help .hlp-panel .hlp-item small{color:#dbe6fb;}',
+    '#oot-help .hlp-panel .hlp-item small.hlp-meta{margin-top:3px;}',
+    '#oot-help .hlp-panel .hlp-play{flex:0 0 32px;width:32px;height:32px;background:var(--d);color:#fff;font-size:12px;}',
+    'body.light #oot-help .hlp-list .hlp-panel .hlp-item{background:#fff;color:#14213d;border-color:rgba(201,154,0,.8);box-shadow:0 2px 8px rgba(20,33,61,.1);}',
+    'body.light #oot-help .hlp-panel .hlp-item small{color:#45526a;}',
+    'body.light #oot-help .hlp-list .hlp-n{background:rgba(0,0,0,.3);color:#fff;border:0;}',
+    'body.light #oot-help .hlp-list .hlp-chev{color:#fff;}',
+    'body.light #oot-help .hlp-list .hlp-panel .hlp-play{background:var(--d);color:#fff;}',
+    '#oot-help .hlp-list .hlp-overview b{font-size:18px;line-height:1.15;}',
+    'body.light #oot-help .hlp-tico-img{filter:drop-shadow(0 1px 1px rgba(0,0,0,.4));}',
     'body.light #oot-help .hlp-aud-leader{background:#fff6d6;color:#6b4b00;border-color:#c99a00;}',
     'body.light #oot-help .hlp-aud-everyone{background:#e6f0ff;color:#1a3a8a;border-color:#9cbcf0;}',
     'body.light #oot-help .hlp-cc{color:#1a3a8a;border-color:#7a8aa6;}',
@@ -158,7 +223,7 @@
   }
 
   /**
-   * Open Help. opts.play: a lesson id to play straight away. env: { planned: bool } (index.html).
+   * Open Help. opts.play: a lesson id to play straight away. env: { planned: bool, onLesson(kind 'started'|'finished', id) } (index.html).
    */
   function open(opts, env) {
     opts = opts || {}; env = env || {};
@@ -178,25 +243,30 @@
     var row = function (l) {
       var ready = !!l.file;
       return '<button type="button" class="hlp-item"' + (ready ? ' data-l="' + esc(l.id) + '"' : ' disabled aria-disabled="true"') + '>' +
-        '<span class="hlp-play" aria-hidden="true">' + (ready ? '▶' : '·') + '</span>' +
-        '<span class="hlp-tx"><b>' + esc(l.title) + '</b>' + meta(l) + '</span></button>';
+        (ready ? '<img class="hlp-thumb" alt="" loading="lazy" src="' + esc(posterOf(l) + (l.rev ? '?v=' + encodeURIComponent(l.rev) : '')) + '">' : '') +
+        '<span class="hlp-tx"><b>' + esc(l.title) + '</b>' + meta(l) + '</span>' +
+        '<span class="hlp-play" aria-hidden="true">' + (ready ? '▶' : '·') + '</span></button>';
     };
-    var topics = T.topics.map(function (tp) {
-      var ls = tp.lessons.filter(function (l) { return lessonShown(l, env); });
-      if (!ls.length) return '';
-      var on = st.open === tp.id;
-      return '<div class="hlp-topic" data-t="' + tp.id + '">' +
-        '<button type="button" class="hlp-tbtn" id="hlp-t-' + tp.id + '" aria-expanded="' + on + '" aria-controls="hlp-p-' + tp.id + '">' +
-          '<span class="hlp-ttl">' + esc(tp.title) + '</span><span class="hlp-n">' + ls.length + (ls.length === 1 ? ' video' : ' videos') + '</span><span class="hlp-chev" aria-hidden="true">›</span></button>' +
-        '<div class="hlp-panel" id="hlp-p-' + tp.id + '" role="region" aria-labelledby="hlp-t-' + tp.id + '"' + (on ? '' : ' hidden') + '>' + ls.map(row).join('') + '</div></div>';
-    }).join('');
+    var group = function (g) {
+      var on = st.open === g.id, n = g.lessons.length + (g.lessons.length === 1 ? ' video' : ' videos');
+      var ico = g.img ? '<span class="hlp-tico hlp-tico-img" style="background-image:url(' + g.img + ')"></span>' : '<span class="hlp-tico">' + g.ico + '</span>';
+      return '<div class="hlp-topic' + (g.id === 'start' ? ' hlp-feat' : '') + '" data-t="' + g.id + '" style="--c:' + g.c + ';--d:' + g.d + '">' +
+        '<button type="button" class="hlp-tbtn" id="hlp-t-' + g.id + '" aria-expanded="' + on + '" aria-controls="hlp-p-' + g.id + '" aria-label="' + esc(g.title + ', ' + n) + '">' + ico +
+          (g.id === 'start' ? '<span class="hlp-tw"><span class="hlp-ttl">' + esc(g.title) + '</span><small class="hlp-tsub">' + esc(g.sub) + ' · ' + n + '</small></span>'
+            : '<span class="hlp-ttl">' + esc(g.title) + '</span><span class="hlp-n">' + g.lessons.length + '</span>') +
+          '<span class="hlp-chev" aria-hidden="true">›</span></button>' +
+        '<div class="hlp-panel" id="hlp-p-' + g.id + '" role="region" aria-labelledby="hlp-t-' + g.id + '"' + (on ? '' : ' hidden') + '>' + g.lessons.map(row).join('') + '</div></div>';
+    };
+    var gs = groups(T, env);
+    var feat = gs.filter(function (g) { return g.id === 'start'; }).map(group).join('');
+    var tabs = gs.filter(function (g) { return g.id !== 'start'; }).map(group).join('');
     var ov = T.overview;
     var box = doc.createElement('div');
     box.id = 'oot-help'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Help and tutorials');
     box.innerHTML = '<div class="hlp-card"><div class="hlp-head"><b>Help &amp; tutorials</b><button type="button" class="hlp-close" aria-label="Close">✕</button></div>' +
       '<div class="hlp-list">' +
-        '<button type="button" class="hlp-item hlp-overview" data-l="overview"><span class="hlp-play" aria-hidden="true">▶</span><span class="hlp-tx"><b>' + esc(ov.title) + '</b><small>' + esc(ov.sub) + '</small>' + meta(ov) + '</span></button>' +
-        '<h3 class="hlp-section-title">Browse by topic</h3><div class="hlp-topics">' + topics + '</div>' +
+        '<button type="button" class="hlp-item hlp-overview" data-l="overview"><img class="hlp-thumb" alt="" src="' + esc(posterOf(ov) + '?v=' + encodeURIComponent(ov.rev)) + '"><span class="hlp-tx"><b>' + esc(ov.title) + '</b><small>' + esc(ov.sub) + '</small>' + meta(ov) + '</span><span class="hlp-play" aria-hidden="true">▶</span></button>' +
+        feat + '<h3 class="hlp-section-title">By tab</h3><div class="hlp-topics">' + tabs + '</div>' +
       '</div>' +
       '<div class="hlp-player" hidden>' +
         '<div class="hlp-pbar"><button type="button" class="hlp-back">‹ Tutorials</button><button type="button" class="hlp-cc" aria-pressed="false" aria-label="Captions">CC</button></div>' +
@@ -246,6 +316,7 @@
     // ── End of the video: Next, Replay, All tutorials. ──
     v.addEventListener('ended', function () {
       if (!v.ended || !cur) return;
+      tell('finished', cur);
       var nx = nextOf(T, cur.id, env);
       end.innerHTML = (nx ? '<button type="button" class="hlp-end-next"><span aria-hidden="true">▶</span> Next: ' + esc(nx.title) + '<small>' + AUD[nx.aud] + ' · ' + esc(nx.len) + '</small></button>' : '') +
         '<button type="button" class="hlp-end-replay"><span aria-hidden="true">↺</span> Replay</button>' +
@@ -266,10 +337,19 @@
       });
     };
     box.querySelectorAll('.hlp-tbtn').forEach(function (b) {
-      b.onclick = function () { var id = b.parentNode.getAttribute('data-t'); setOpen(st.open === id ? '' : id); if (st.open) b.scrollIntoView({ block: 'nearest' }); };
+      b.onclick = function () {
+        var id = b.parentNode.getAttribute('data-t'); setOpen(st.open === id ? '' : id);
+        if (!st.open) return;
+        // The tab you open slides to the top, just under the header, so its videos are in view.
+        var head = q('.hlp-head'), y = card.scrollTop + b.getBoundingClientRect().top - card.getBoundingClientRect().top - (head ? head.offsetHeight : 0) - 6;
+        var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (card.scrollTo) card.scrollTo({ top: Math.max(0, y), behavior: still ? 'auto' : 'smooth' }); else card.scrollTop = Math.max(0, y);
+      };
     });
+    var tell = function (kind, l) { try { if (env.onLesson && l) env.onLesson(kind, l.id); } catch (e) {} };   // the beta study (index.html)
     var play = function (l, from) {
-      if (l && l.id === 'overview') set('local', 'oot_overview_watched', '1');   // Home's "New here?" line and the menu's dot go away
+      if (l && l.id === 'overview') set('local', 'oot_overview_watched', '1');
+      tell('started', l);   // Home's "New here?" line and the menu's dot go away
       if (pl.hidden) { opener = from; st.top = card.scrollTop; save(); }
       cur = l; end.hidden = true; capTx.textContent = '';
       q('.hlp-ptitle').textContent = l.title;
@@ -298,5 +378,5 @@
 
   /** Has this phone started the overview? (Home's "New here?" line, the Home ⋮ dot.) */
   function overviewWatched() { return get('local', 'oot_overview_watched') === '1'; }
-  return { overviewWatched: overviewWatched, TUTORIALS: TUTORIALS, AUD: AUD, fmtLen: fmtLen, posterOf: posterOf, order: order, nextOf: nextOf, byId: byId, parseVtt: parseVtt, cueAt: cueAt, CSS: CSS, open: open };
+  return { overviewWatched: overviewWatched, TUTORIALS: TUTORIALS, AUD: AUD, fmtLen: fmtLen, posterOf: posterOf, groups: groups, GROUPS: GROUPS, order: order, nextOf: nextOf, byId: byId, parseVtt: parseVtt, cueAt: cueAt, CSS: CSS, open: open };
 });
