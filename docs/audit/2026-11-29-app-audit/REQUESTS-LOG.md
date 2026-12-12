@@ -36,6 +36,8 @@ Status: **Done** (with proof) · **In progress** · **Open** · **Needs his deci
 | 11 | Gig time boxes show a cut-off hint. | New gig form | Open: GIG-TIME-HINT in CHECKLIST |
 | 12 | Add-song video: apply the propose-song notes as they fit (Home start, "to listen… tap", how to get back from YouTube, gold Up next, Found it / Didn't find). | add-song video | Sent to the Songs video helper |
 | 13 | Show and explain **Tap tempo** beside BPM: when the app can't find the tempo, tap on the beat; it may not be exact and can be changed any time. | add-song video (and fill-details if BPM appears) | Sent to the Songs video helper |
+| 14 | Import-songs video: the wording is awkward. Say it simply: the ways to add songs, then the exact format to use. | import-songs video | Sent: plain script ("one song per line: title, dash, artist"; spreadsheet = copy the two columns and paste) |
+| 15 | Import from a CSV or other file. | Songs ⋮ → Quick paste | Needs his decision: band mode has no file picker today (only paste). Recommend adding "Choose a file (.csv)" to Quick paste, reusing the existing parser |
 
 ### VOTE-RULES (needs his decision)
 How suggestions work today: every member can vote 👍 or 👎; the person who suggests it counts as 👍; a member who hasn't voted sees a Home notice and a red dot on Songs ⋮ until they vote. There is **no** minimum number of votes, **no** reminder a leader can send, and the list doesn't show **who** hasn't voted. A leader can accept or decline at any time.
