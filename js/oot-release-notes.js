@@ -18,6 +18,11 @@
 
   var RELEASES = [
     { date: 'unreleased', notes: [
+      'New in Help & tutorials: Show me. Tap it next to a lesson and the app walks you through it on your own screen, one step at a time, with a gold ring on what to tap and a voice reading each step. Tap Exit to stop.',
+      'New lesson: How to pay me. "Switch bands" is now "Start or join a second band, and switch between them".',
+      'Voting on rehearsal dates: the answer you tap (Yes, Maybe or Can\'t) now fills in with its colour, so you can see what you picked.',
+      'Mark unavailable: Save is gold now. Red is only for deleting.',
+      'Uploading a logo or band photo that\'s small? The app tells you it may look blurry and what size to use, and still saves it.',
       'Pay is tidier: + New pay entry (a raised gold button with a banknote), Who\'s owed and the Pay log are three buttons, and each opens as a sheet like every other menu.',
       'Leaders can fix a payout after the fact: Edit payout keeps every payment, asks what changed, and shows anyone already paid what they\'re still owed (or were overpaid).',
       'When a payout changes, the bandmates whose cut moved are told what changed and why. Payments can be edited too.',
