@@ -396,7 +396,7 @@ test('ST2 Find missing times looks up songs with no recording online: one clear 
   await waitForToast(page, (x) => x.text.startsWith('Unknown Tune added'));
   const again = (await libWith(B, 'Unknown Tune')).find((x) => x.title === 'Unknown Tune');
   await J.openTab(page, 'sets', '#sll');
-  await page.locator('#sll .slc', { hasText: 'Lantern set' }).first().click();
+  if (!(await page.locator('.setlist-expanded-panel .sl-findtimes').isVisible())) await page.locator('#sll .slc', { hasText: 'Lantern set' }).first().click();   // it may still be open from before
   await page.click('.setlist-expanded-panel .sl-findtimes');
   const left = page.locator('#oot-findtimes .ft-left', { hasText: 'Unknown Tune' });
   await left.waitFor({ timeout: 30000 });
