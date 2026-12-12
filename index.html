@@ -32851,7 +32851,7 @@ function _ootOpenMediaEditor(slot, opts){
     // The three ways to add a picture, the same in every image sheet (js/oot-photo-choices.js, Galaxy review Dec 10).
     // The first input keeps the old class names (.med-file, .med-file-any) that the code and tests hand files to.
     OOT_PHOTO_CHOICES.html({ rowClass: 'med-pick-row', chooseClass: 'med-file med-file-any', capture: slot === 'portrait' ? 'user' : 'environment' }) +
-    '<div class="onb-error med-error" style="display:none"></div><div class="onb-muted med-help-format" style="display:none"></div>' +
+    '<div class="onb-error med-error" style="display:none"></div><div class="onb-muted med-help-format" style="display:none"></div><div class="med-note med-lowres" role="status" style="display:none"></div>' +
     '<div class="med-stage" style="display:none"><canvas class="med-preview"></canvas>' +
       (slot === 'portrait' ? '<div class="med-portrait-sizes" aria-label="How it will look"><span class="mps-item"><canvas class="med-mini-chat" width="96" height="96"></canvas><span>In Chat</span></span><span class="mps-item"><canvas class="med-mini-mates" width="114" height="114"></canvas><span>On Mates</span></span></div>' : '') +
       (slot === 'home' ? '<div class="fly-seg med-fitseg"><button type="button" class="med-fit" data-v="fill" aria-pressed="true">Fill the frame</button><button type="button" class="med-fit" data-v="fit" aria-pressed="false">Show the whole photo</button></div>' : '') +
@@ -32866,22 +32866,24 @@ function _ootOpenMediaEditor(slot, opts){
     '<div class="med-new-only"><details class="med-credit-wrap"><summary>Add a photo credit (optional)</summary><input class="onb-input med-credit" maxlength="120" placeholder="Photographer or artist" aria-label="Photo credit"></details>' +
     '<div class="onb-muted med-rights-note">Use pictures the band is allowed to share, like your own photos or artwork made for you.</div></div>' +
     '<button type="button" class="onb-primary med-save" disabled>Save</button>' +
-    _ootOnbHelp(slot === 'home' ? 'Change band photo' : 'About this image', copy.help + ' Accepted: JPEG, PNG (keeps transparency) and WebP. The original is kept so you can reframe it later without uploading again.') +
+    _ootOnbHelp(slot === 'home' ? 'Change band photo' : 'About this image', copy.help + ' Accepted: JPEG, PNG (keeps transparency) and WebP, up to 25 MB. Best size: ' + ((window.OOT_MEDIA.SHARP || {})[slot] || {aim: 'at least 1000 pixels across'}).aim + '. iPhone photos in HEIC: set Settings → Camera → Formats → Most Compatible. The original is kept so you can reframe it later without uploading again.') +
     (slot === 'logo' ? '<div class="onb-muted med-band-id">This band\'s ID: <code>' + _ootE(_ootBandIdNow()) + '</code></div>' : '') + '</div>';
   ov.style.display = 'flex';
   var close = function(){ ov.remove(); _ootMedia = null; if(choices) choices.stop(); }, choices = null;
   ov.querySelector('.med-close').onclick = close;
   ov.onclick = function(e){ if(e.target === ov) close(); };
   if(ov.querySelector('.med-bandview')) ov.querySelector('.med-bandview').onclick = function(){ close(); window.OOT_BANDVIEW.open(function(){ _ootOpenMediaEditor('portrait'); }); };
-  var err = ov.querySelector('.med-error'), fmt = ov.querySelector('.med-help-format');
+  var err = ov.querySelector('.med-error'), fmt = ov.querySelector('.med-help-format'), lowres = ov.querySelector('.med-lowres');
   var showStage = function(){ ov.querySelector('.med-stage').style.display = 'block'; ov.querySelector('.med-new-only').style.display = _ootMedia.source && _ootMedia.source.kind === 'asset' ? 'none' : 'block'; _ootMediaSyncFit(); _ootMediaDrawPreview(); _ootMediaUpdateSave(); };
   var loadFile = function(f, after){
-    err.style.display = 'none'; fmt.style.display = 'none';
+    err.style.display = 'none'; fmt.style.display = 'none'; lowres.style.display = 'none';
     var chk = window.OOT_MEDIA.checkFile(f);
     if(!chk.ok){ err.textContent = chk.message; err.style.display = 'block'; if(chk.help){ fmt.textContent = chk.help; fmt.style.display = 'block'; } return; }
     window.OOT_MEDIA.fileToImage(f).then(function(img){
       if(!_ootMedia) return;
       _ootMedia.img = img; _ootMedia.zoom = 1; _ootMedia.cx = 0.5; _ootMedia.cy = 0.5; _ootMedia.fit = false; _ootMedia.source = { kind: 'file' };
+      var adv = window.OOT_MEDIA.sizeAdvice ? window.OOT_MEDIA.sizeAdvice(_ootMedia.slot, img.naturalWidth, img.naturalHeight) : '';   // BAND-IMG-SIZE
+      lowres.textContent = adv; lowres.style.display = adv ? 'block' : 'none';
       _ootMedia.target = 'logo'; _ootMedia.frames = { logo: null, icon: null };
       // A new image starts from its own shape: Circle from the logo open before must not carry over.
       if(_ootMedia.slot === 'logo'){ _ootMedia.shape = 'original'; _ootMedia.place = null; _ootMedia.iconSeparate = false; var nt = ov.querySelector('.med-note'); if(nt) nt.style.display = 'none'; _ootMediaAutoCircle(); var zz = ov.querySelector('.med-zoom'); if(zz) zz.value = _ootMedia.zoom; }

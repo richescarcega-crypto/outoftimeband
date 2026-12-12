@@ -33,6 +33,19 @@
   function mediaError(code, message, help) { var e = new Error(message); e.code = code; e.help = help || ''; return e; }
   function str(v) { return v == null ? '' : String(v); }
 
+  /** BAND-IMG-SIZE: smallest picture that still looks sharp in each place (long edge, pixels), and what to aim for. */
+  var SHARP = { home: { min: 1000, aim: 'at least 1200 pixels wide, taken sideways (landscape)' },
+    logo: { min: 600, aim: 'at least 1000 pixels across, ideally a PNG with a see-through background' },
+    portrait: { min: 300, aim: 'at least 500 pixels across' } };
+  /** A gentle note when a picture is small for where it goes ('' when it's fine). The picture can still be saved. */
+  function sizeAdvice(slot, w, h) {
+    var s = SHARP[slot]; w = Number(w) || 0; h = Number(h) || 0;
+    if (!s || !w || !h) return '';
+    var edge = slot === 'home' ? w : Math.max(w, h);
+    if (edge >= s.min) return '';
+    return 'This picture is small (' + w + ' × ' + h + ' pixels), so it may look blurry. For a sharp result use one ' + s.aim + '. You can still save this one.';
+  }
+
   /** Is this file something we can use? -> { ok, message, help } */
   function checkFile(file) {
     var name = str(file && file.name).toLowerCase();
@@ -310,7 +323,7 @@
 
   return {
     ACCEPT: ACCEPT.slice(), SLOTS: SLOTS, ORIGINAL_MAX: ORIGINAL_MAX, PART_CHARS: PART_CHARS,
-    checkFile: checkFile, clampCrop: clampCrop, defaultCrop: defaultCrop, cropFromZoom: cropFromZoom, findArtwork: findArtwork, splitParts: splitParts,
+    checkFile: checkFile, sizeAdvice: sizeAdvice, SHARP: SHARP, clampCrop: clampCrop, defaultCrop: defaultCrop, cropFromZoom: cropFromZoom, findArtwork: findArtwork, splitParts: splitParts,
     loadImage: loadImage, fileToImage: fileToImage, hasAlpha: hasAlpha, prepareOriginal: prepareOriginal, renderSlot: renderSlot,
     saveAsset: saveAsset, recrop: recrop, loadAsset: loadAsset, loadRendition: loadRendition, loadOriginal: loadOriginal,
     listAssets: listAssets, setBranding: setBranding, getBranding: getBranding

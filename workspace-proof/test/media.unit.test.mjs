@@ -67,3 +67,14 @@ test('MD5 on a transparent background, white lettering beside a disc is artwork:
   assert.equal(a.round, false);
   assert.ok(a.w * w > 200, 'the white lettering is inside the box (' + Math.round(a.w * w) + ' px wide)');
 });
+
+test('MD6 a picture too small for where it goes gets a gentle size note; a big enough one gets none', () => {
+  assert.equal(M.sizeAdvice('home', 1600, 1200), '');
+  assert.match(M.sizeAdvice('home', 640, 480), /small \(640 × 480 pixels\).*at least 1200 pixels wide.*You can still save this one\./);
+  assert.equal(M.sizeAdvice('logo', 800, 300), '', 'a wide logo is judged by its long side');
+  assert.match(M.sizeAdvice('logo', 400, 400), /at least 1000 pixels across.*see-through background/);
+  assert.match(M.sizeAdvice('portrait', 200, 260), /at least 500 pixels/);
+  assert.equal(M.sizeAdvice('portrait', 600, 600), '');
+  assert.equal(M.sizeAdvice('icon', 10, 10), '', 'no note for slots made by the app itself');
+  assert.equal(M.sizeAdvice('home', 0, 0), '');
+});
