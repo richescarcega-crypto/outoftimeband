@@ -1,0 +1,77 @@
+// Shared by the TUT-RECUT lessons (Dec 12, docs/.../TUT-RECUT.md): the off-camera setup each recut lesson starts from,
+// done through the app's own screens, on top of tutorial-kit.mjs (template 2) and tutorial-paced.mjs.
+//
+// Shortcuts a musician can't take (named, per CLAUDE.md): invitation links are handed from Pat's phone to the
+// bandmate's by the test; the band's logo and photo are handed to the app's pickers (setInputFiles, tutorial-paced.mjs);
+// the profile photos are handed to the picker the same way (myPhoto);
+// the songs are typed into Quick paste with fill(); the rest is done by clicking through the app's own screens.
+import assert from 'node:assert/strict';
+import { CAST, BAND, CTX2, clockScript, CLOCK, setInstruments, myPhoto, PORTRAITS } from './tutorial-kit.mjs';
+import { bandArt, artShows } from './tutorial-paced.mjs';
+import { waitForToast } from './app-page.mjs';
+
+/** Harbor Street Band, off camera: Pat starts it and gives it its logo and band photo (Home ⋮) and adds a profile
+ *  photo; then each of `who` joins by their own link and adds their profile photo on their own phone
+ *  (Mates ⋮ → My profile photo: myPhoto). A phone passed in `keep` (by cast key) stays open, signed in; the others are
+ *  closed. `opts.noPhoto` lists cast keys who don't add a photo off camera (the lesson where they add it on camera). */
+export async function band(J, pat, who = ['sam', 'ed', 'jo', 'dana'], keep = {}, opts = {}) {
+  const skip = opts.noPhoto || [];
+  await J.startBand(pat, CAST.pat.name, CAST.pat.email, BAND);
+  await bandArt(J, pat.page);
+  if (!skip.includes('pat')) await myPhoto(J, pat.page, 'pat');
+  for (const k of who) {
+    const link = await J.inviteLink(pat.page);
+    const s = keep[k] || await J.phone('cast-' + k, [], clockScript(CLOCK), CTX2);
+    await J.join(s, link, CAST[k].name, CAST[k].email, BAND);
+    if (PORTRAITS[k] && !skip.includes(k)) await myPhoto(J, s.page, k);
+    if (!keep[k]) await s.ctx.close();
+  }
+  if (who.length) await setInstruments(J, pat.page);
+  else await J.openTab(pat.page, 'home', '#home-menu-btn');
+}
+
+/** Pat's next gig (Friday Dec 18 on the phones' clock) with a setlist of four songs, off camera through Calendar,
+ *  Songs ⋮ → Quick paste and Setlists → Add setlist. */
+export const GIG = 'Pier Street Social', SETLIST = 'Friday at the Pier';
+export const TITLES = ['Harbor Lights', 'Saltwater Shuffle', 'Last Ferry Home', 'Neon Tide'];
+export async function gigWithSetlist(J, p) {
+  await J.addGig(p, { months: 0, day: 18, name: GIG, venue: 'Pier Street Hall', settime: '8:00 PM' });
+  await J.closeOverlays(p);
+  await J.openTab(p, 'songs', '#songs-menu-btn');
+  await p.click('#songs-menu-btn');
+  await p.locator('.songs-sheet-btn', { hasText: 'Quick paste' }).first().click();
+  await p.fill('#import-songs-textarea', TITLES.map((t) => t + ' - The Tidewaters').join('\n'));
+  await p.click('#import-songs-preview-btn');
+  await p.click('#import-songs-commit-btn');
+  // eslint-disable-next-line no-undef
+  await p.waitForFunction((t) => (typeof library !== 'undefined' ? library : []).some((x) => x.title === t), TITLES[3], { timeout: 20000 });
+  await J.openTab(p, 'sets', '#sll');
+  await p.locator('#sll .oot-needsl .nsl-row', { hasText: GIG }).locator('.nsl-add').click();
+  await p.waitForSelector('.nsl-new, #r636-setlist-name');
+  if (await p.locator('.nsl-new').count()) await p.locator('.nsl-new').first().click();
+  await p.fill('#r636-setlist-name', SETLIST);
+  await p.click('#r636-create-save');
+  await p.click('#r639-empty-add-songs');
+  for (const t of TITLES) {
+    await p.fill('#picker-search', t);
+    await p.locator('#picker-list > div', { hasText: t }).first().click();
+  }
+  await p.click('#song-picker button.sb');
+  await p.waitForFunction((n) => document.querySelectorAll('#ssl .sr').length === n, TITLES.length);
+  await p.click('.setlist-edit-x-r886');
+  await J.openTab(p, 'home', '#home-menu-btn');
+}
+
+/** Rule 7 (TUT-RECUT): a Home about to be filmed shows the band's logo and its band photo. */
+export async function homeHasArt(page) {
+  await artShows(page);
+  assert.ok(await page.locator('#oot-band-logo').isVisible(), 'the band logo is on Home');
+  assert.ok(await page.locator('#oot-home-photo img.oot-home-photo-img').isVisible(), 'the band photo is on Home');
+}
+
+/** Waits out the toasts left by off-camera setup, so the first filmed frame is clean. */
+export async function quiet(page, ms = 6500) {
+  await page.waitForTimeout(ms);
+  await page.evaluate(() => window.__clearToasts && window.__clearToasts()).catch(() => {});
+}
+export { waitForToast };
