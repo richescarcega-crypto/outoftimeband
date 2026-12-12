@@ -44,6 +44,7 @@ export async function newMusicianPage(label, origin, contextOptions) {
       }
       localStorage.setItem('oot_repick_version', 'v2-rollout-2026-04');
       localStorage.setItem('oot_welcome_seen', '1');
+      localStorage.setItem('oot_tut_welcome', '1');   // the one-time tutorials card (its own test, TW1, clears this)
       localStorage.setItem('oot_push_prompted', '1');
       if (version) localStorage.setItem('oot_whats_new_seen', version);
     } catch (e) {}
