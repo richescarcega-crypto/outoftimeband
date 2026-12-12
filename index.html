@@ -29329,7 +29329,7 @@ function _ootRehOpenVote(id){
         b.type = 'button';
         b.className = 'reh-answer';
         b.setAttribute('data-answer', a[0]);
-        function paint(){ var on = _ootRehVoteDraft && _ootRehVoteDraft.answers[o.id] === a[0]; b.style.cssText = 'flex:1;border-radius:12px;min-height:44px;padding:8px 4px;border:1.5px solid ' + a[2] + ';background:' + (on ? a[2] : 'transparent') + ';color:' + (on ? '#061018' : a[2]) + ';font-family:\'Exo 2\',sans-serif;font-size:15px;font-weight:' + (on ? '700' : '600') + ';cursor:pointer;';   // VOTE-PICK-HIDDEN: the sheet's button size, the answer's colour b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+        function paint(){ var on = _ootRehVoteDraft && _ootRehVoteDraft.answers[o.id] === a[0]; b.style.cssText = 'flex:1;border-radius:12px;min-height:44px;padding:8px 4px;border:1.5px solid ' + a[2] + ';background:' + (on ? a[2] : 'transparent') + ';color:' + (on ? '#061018' : a[2]) + ';font-family:\'Exo 2\',sans-serif;font-size:15px;font-weight:' + (on ? '700' : '600') + ';cursor:pointer;'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); }   // VOTE-PICK-HIDDEN: the sheet's button size (44 px, 15 px text) in the answer's colour
         b.textContent = a[1];
         b.onclick = function(){ if(!_ootRehVoteDraft) return; _ootRehVoteDraft.answers[o.id] = a[0]; btns.querySelectorAll('.reh-answer').forEach(function(x){ x._paint(); }); };
         b._paint = paint; paint();
