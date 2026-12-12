@@ -10,18 +10,34 @@
     "frac": 0.5,
     "centred": true,
     "fit": "contain",
-    "topOfPanel": 196,
+    "topOfPanel": 177,
     "vh": 844,
     "save": {
-      "top": 730,
-      "bottom": 778,
+      "top": 903,
+      "bottom": 951,
       "h": 48
     },
     "pick": {
-      "top": 487,
-      "bottom": 548,
-      "h": 61
+      "top": 589,
+      "bottom": 668,
+      "h": 78
     }
+  },
+  "samOwnFull": {
+    "tag": "IMG",
+    "src": "data:image/jpeg;base64,/9j/4AA",
+    "natural": [
+      480,
+      480
+    ],
+    "width": 359,
+    "frac": 0.92,
+    "centred": true,
+    "fit": "contain",
+    "topOfPanel": 148,
+    "vh": 844,
+    "save": null,
+    "pick": null
   },
   "samViewsPat": {
     "tag": "IMG",
@@ -30,11 +46,11 @@
       480,
       480
     ],
-    "width": 195,
-    "frac": 0.5,
+    "width": 359,
+    "frac": 0.92,
     "centred": true,
     "fit": "contain",
-    "topOfPanel": 486,
+    "topOfPanel": 205,
     "vh": 844,
     "save": null,
     "pick": null
@@ -46,11 +62,11 @@
       480,
       480
     ],
-    "width": 195,
-    "frac": 0.5,
+    "width": 359,
+    "frac": 0.92,
     "centred": true,
     "fit": "contain",
-    "topOfPanel": 443,
+    "topOfPanel": 183,
     "vh": 844,
     "save": null,
     "pick": null
@@ -62,11 +78,11 @@
       480,
       480
     ],
-    "width": 195,
-    "frac": 0.5,
+    "width": 359,
+    "frac": 0.92,
     "centred": true,
     "fit": "contain",
-    "topOfPanel": 486,
+    "topOfPanel": 205,
     "vh": 844,
     "save": null,
     "pick": null
@@ -78,11 +94,11 @@
       480,
       480
     ],
-    "width": 195,
-    "frac": 0.5,
+    "width": 359,
+    "frac": 0.92,
     "centred": true,
     "fit": "contain",
-    "topOfPanel": 443,
+    "topOfPanel": 183,
     "vh": 844,
     "save": null,
     "pick": null
@@ -98,31 +114,31 @@
     "frac": 0.5,
     "centred": true,
     "fit": "contain",
-    "topOfPanel": 196,
+    "topOfPanel": 177,
     "vh": 844,
     "save": {
-      "top": 730,
-      "bottom": 778,
+      "top": 851,
+      "bottom": 899,
       "h": 48
     },
     "pick": {
-      "top": 487,
-      "bottom": 548,
-      "h": 61
+      "top": 537,
+      "bottom": 616,
+      "h": 78
     }
   },
   "patViewsSam": {
     "tag": "IMG",
     "src": "data:image/jpeg;base64,/9j/4AA",
     "natural": [
-      480,
-      480
+      450,
+      450
     ],
-    "width": 195,
-    "frac": 0.5,
+    "width": 359,
+    "frac": 0.92,
     "centred": true,
     "fit": "contain",
-    "topOfPanel": 486,
+    "topOfPanel": 205,
     "vh": 844,
     "save": null,
     "pick": null
@@ -138,17 +154,17 @@
     "frac": 0.5,
     "centred": true,
     "fit": "contain",
-    "topOfPanel": 196,
+    "topOfPanel": 177,
     "vh": 844,
     "save": {
-      "top": 730,
-      "bottom": 778,
+      "top": 903,
+      "bottom": 951,
       "h": 48
     },
     "pick": {
-      "top": 487,
-      "bottom": 548,
-      "h": 61
+      "top": 589,
+      "bottom": 668,
+      "h": 78
     }
   }
 }
