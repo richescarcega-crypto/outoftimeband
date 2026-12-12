@@ -23,7 +23,7 @@
  *   final   true: the last card (Finish), on the result
  *   say     what the voice says when it differs from text (a symbol such as ⋮ is spoken as words)
  * Narration: each step's line is spoken (tutorials/guide/<id>/<step>.mp3, made with tools/tutorials/narrate-guides.py,
- * Voice A); 🔊 on the card mutes it, remembered on this phone. The words are always on the card too.
+ * voice af_bella, Rich's pick); 🔊 on the card mutes it, remembered on this phone. The words are always on the card too.
  */
 (function (root) {
   'use strict';

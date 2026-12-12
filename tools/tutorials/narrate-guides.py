@@ -2,7 +2,7 @@
 
   python tools/tutorials/narrate-guides.py <kokoro model dir> [voice]
 
-Writes tutorials/guide/<guide id>/<step number>.mp3 for every step (the voice defaults to af_heart, "Voice A") and
+Writes tutorials/guide/<guide id>/<step number>.mp3 for every step (the voice defaults to af_bella, Rich's pick on Dec 12) and
 tutorials/guide/voice.json with the voice and each step's text, so a changed line is easy to spot. Needs ffmpeg,
 pip install kokoro-onnx soundfile, and the model files from the kokoro-onnx GitHub release (tag model-files-v1.0).
 """
@@ -11,7 +11,7 @@ import soundfile as sf
 from kokoro_onnx import Kokoro
 
 model_dir = sys.argv[1]
-voice = sys.argv[2] if len(sys.argv) > 2 else 'af_heart'
+voice = sys.argv[2] if len(sys.argv) > 2 else 'af_bella'   # Rich's pick, Dec 12 ("voice two")
 here = os.path.dirname(os.path.abspath(__file__))
 repo = os.path.normpath(os.path.join(here, '..', '..'))
 guides = json.loads(subprocess.check_output(['node', '-e',
