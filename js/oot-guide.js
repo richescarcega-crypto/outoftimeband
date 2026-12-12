@@ -98,7 +98,10 @@
     // The card sits on the side with more room, clear of the target.
     var card = g.querySelector('.gd-card'), ch = card.offsetHeight || 140;
     var below = vh - B, above = T;
-    if (below >= ch + 16 || below >= above) { card.style.top = Math.min(vh - ch - 12, B + 12) + 'px'; card.style.bottom = 'auto'; }
+    // A target taller than the room left (a long list) keeps its top clear: the card sits at the foot of the screen,
+    // over the end of the list, which scrolls.
+    if (below < ch + 16 && above < ch + 16) { card.style.top = (vh - ch - 12) + 'px'; card.style.bottom = 'auto'; }
+    else if (below >= ch + 16 || below >= above) { card.style.top = Math.min(vh - ch - 12, B + 12) + 'px'; card.style.bottom = 'auto'; }
     else { card.style.top = Math.max(12, T - ch - 12) + 'px'; card.style.bottom = 'auto'; }
   }
   function show() {

@@ -18456,6 +18456,11 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
 <script src="js/oot-contact-format.js"></script>
 <script src="js/oot-photo-choices.js"></script>
 <script src="js/oot-contacts.js"></script><script src="js/oot-guide.js"></script><!-- Show me walkthroughs (js/guides/*.js): one script tag each, below -->
+<script src="js/guides/chat.js"></script>
+<script src="js/guides/pay-me.js"></script>
+<script src="js/guides/build-setlist.js"></script>
+<script src="js/guides/gig-day.js"></script>
+<script src="js/guides/fill-details.js"></script>
 <script src="js/oot-help.js"></script><script src="js/oot-newhere.js"></script><script src="js/oot-home-needs.js"></script><script src="js/oot-welcome-tutorials.js"></script>
 <script src="js/oot-close.js"></script><script src="js/oot-fixed-heads.js"></script><script src="js/oot-switch-account.js"></script>
 <script src="js/oot-event-cancel.js"></script>
@@ -40860,7 +40865,7 @@ function togglePayMenu(ev){
         '<div class="songs-sheet-sub">Reports, how to pay me, share the pay log</div>' +
       '</div>' +
     '</div>';
-  try { (window.OOT_PAY_UI && OOT_PAY_UI.menuItems ? OOT_PAY_UI.menuItems() : []).forEach(function(it){ sheet.appendChild(btn(it.label, it.sub, it.ico, it.action)); }); } catch(e){}
+  try { (window.OOT_PAY_UI && OOT_PAY_UI.menuItems ? OOT_PAY_UI.menuItems() : []).forEach(function(it){ var b = btn(it.label, it.sub, it.ico, it.action); if(it.cls) b.classList.add(it.cls); sheet.appendChild(b); }); } catch(e){}   // cls: a handle for the Show me walkthroughs
   sheet.appendChild(btn('Share Pay log', _ootIsBandMode() ? 'Send or download as text (.txt) or spreadsheet (.csv)' : 'Band Chat, member chat, or send / download a .txt or .csv file', '⇧', function(){ exportData('pay'); }));
   _ootFbSheetEntry(sheet, closePayMenu);
   wrap.appendChild(sheet);

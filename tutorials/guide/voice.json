@@ -37,6 +37,176 @@
     "text": "Done. Your suggestion is in Song suggestions, where the band votes and the leader accepts it into Songs.",
     "seconds": 6.51
    }
+  ],
+  "build-setlist": [
+   {
+    "step": 1,
+    "text": "Tap the three dots for the setlist options.",
+    "seconds": 2.41
+   },
+   {
+    "step": 2,
+    "text": "Tap Add setlist.",
+    "seconds": 1.15
+   },
+   {
+    "step": 3,
+    "text": "Type a name for the setlist, then tap Next.",
+    "seconds": 2.62
+   },
+   {
+    "step": 4,
+    "text": "Tap Create setlist.",
+    "seconds": 1.28
+   },
+   {
+    "step": 5,
+    "text": "Tap Add songs.",
+    "seconds": 1.11
+   },
+   {
+    "step": 6,
+    "text": "Tap the songs in the order you\u2019ll play them, then tap Next.",
+    "seconds": 3.2
+   },
+   {
+    "step": 7,
+    "text": "Tap Add selected songs.",
+    "seconds": 1.6
+   },
+   {
+    "step": 8,
+    "text": "Done. Your setlist shows how many songs it has and its total playing time.",
+    "seconds": 4.71
+   }
+  ],
+  "chat": [
+   {
+    "step": 1,
+    "text": "Tap Chat.",
+    "seconds": 0.77
+   },
+   {
+    "step": 2,
+    "text": "Tap Band Chat.",
+    "seconds": 1.13
+   },
+   {
+    "step": 3,
+    "text": "Type your text, then tap the send arrow.",
+    "seconds": 2.33
+   },
+   {
+    "step": 4,
+    "text": "Sent. Everyone in the band sees your text in Band Chat.",
+    "seconds": 3.24
+   }
+  ],
+  "fill-details": [
+   {
+    "step": 1,
+    "text": "Tap the three dots for the song options.",
+    "seconds": 2.2
+   },
+   {
+    "step": 2,
+    "text": "Tap Find missing details.",
+    "seconds": 1.6
+   },
+   {
+    "step": 3,
+    "text": "Tap the Check songs button.",
+    "seconds": 1.51
+   },
+   {
+    "step": 4,
+    "text": "Each song is being looked up. Keep the app open.",
+    "seconds": 2.67
+   },
+   {
+    "step": 5,
+    "text": "Ticked details will be filled. Untick any you don\u2019t want, then tap Next.",
+    "seconds": 4.05
+   },
+   {
+    "step": 6,
+    "text": "Tap Fill ticked details.",
+    "seconds": 1.49
+   },
+   {
+    "step": 7,
+    "text": "Tap Done.",
+    "seconds": 0.77
+   },
+   {
+    "step": 8,
+    "text": "Done. Your songs now have their lengths, BPM and lyrics pages.",
+    "seconds": 4.29
+   }
+  ],
+  "gig-day": [
+   {
+    "step": 1,
+    "text": "Tap Tonight on Home.",
+    "seconds": 1.19
+   },
+   {
+    "step": 2,
+    "text": "Load-in and show times are at the top. Tap Next.",
+    "seconds": 2.88
+   },
+   {
+    "step": 3,
+    "text": "Directions opens the venue in your map app. Tap Next.",
+    "seconds": 3.26
+   },
+   {
+    "step": 4,
+    "text": "This is tonight\u2019s setlist, in playing order, with each song\u2019s key.",
+    "seconds": 3.65
+   }
+  ],
+  "pay-me": [
+   {
+    "step": 1,
+    "text": "Tap the three dots for the pay options.",
+    "seconds": 2.18
+   },
+   {
+    "step": 2,
+    "text": "Tap How to pay me.",
+    "seconds": 1.13
+   },
+   {
+    "step": 3,
+    "text": "Type your Venmo username, then tap Next.",
+    "seconds": 2.5
+   },
+   {
+    "step": 4,
+    "text": "Tap the way you\u2019d like to be paid.",
+    "seconds": 1.71
+   },
+   {
+    "step": 5,
+    "text": "Tap Save.",
+    "seconds": 0.83
+   },
+   {
+    "step": 6,
+    "text": "Saved. To see it, tap the three dots again.",
+    "seconds": 2.86
+   },
+   {
+    "step": 7,
+    "text": "Tap How to pay me.",
+    "seconds": 1.13
+   },
+   {
+    "step": 8,
+    "text": "Done. Your bandleader can now pay you with a tap. Only you and the band\u2019s leaders see this.",
+    "seconds": 5.14
+   }
   ]
  }
 }
