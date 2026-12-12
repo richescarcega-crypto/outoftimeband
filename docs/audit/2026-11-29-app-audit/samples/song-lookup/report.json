@@ -3,8 +3,9 @@
  "demoData": true,
  "requests": {
   "search": 2,
+  "audio": 4,
   "videos": 6,
-  "mb": 16,
+  "mb": 24,
   "bpm": 6
  },
  "screenshots": [
