@@ -1,0 +1,27 @@
+{
+  "title": "Post an announcement",
+  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band of five)",
+  "voice": "af_heart (Voice A)",
+  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
+  "leader": "Pat Rivera (fictional bandleader)",
+  "musician": "Sam Okafor (fictional guitarist)",
+  "note": "For bandleaders: only owners and admins can post (firestore.rules: announcements create = owner/admin). Home ⋮ → Announcements → ＋ New announcement → Message → Post to the band; the newest shows across the top of every Home; × hides it for one person; a leader takes it down for everyone from the announcement → More actions → Take down for everyone → Take down.",
+  "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). Paced (tutorial-paced.mjs): each screen up before its line, each target ringed while its line is said and at least 1.5 s, each new screen held 2 s before the next line; no closing card: the last line plays over the app.",
+  "lines": [
+    {"id": "hook", "who": "pat", "text": "Something the whole band must see? Post an announcement on everyone's Home."},
+    {"id": "dots", "who": "pat", "text": "On Home, tap the three dots."},
+    {"id": "menu", "who": "pat", "taps": ["Announcements"], "text": "Tap Announcements."},
+    {"id": "new", "who": "pat", "taps": ["New announcement"], "text": "Tap New announcement. Only owners and admins can post."},
+    {"id": "type", "who": "pat", "text": "Type your message."},
+    {"id": "post", "who": "pat", "taps": ["Post to the band"], "text": "Tap Post to the band."},
+    {"id": "close", "who": "pat", "text": "Tap the X to go back to Home."},
+    {"id": "banner", "who": "pat", "text": "There it is, across the top of Home."},
+    {"id": "sam", "who": "sam", "text": "On Sam's phone, it's at the top of his Home too."},
+    {"id": "samx", "who": "sam", "text": "His X hides it just for him. Everyone else still sees it."},
+    {"id": "later", "who": "pat", "text": "After load-in, take it down. Tap the announcement."},
+    {"id": "more", "who": "pat", "taps": ["More actions"], "text": "Tap More actions."},
+    {"id": "down", "who": "pat", "taps": ["Take down for everyone"], "text": "Tap Take down for everyone."},
+    {"id": "confirm", "who": "pat", "taps": ["Take down"], "text": "Then tap Take down."},
+    {"id": "gone", "who": "sam", "text": "And on Sam's phone, it's gone."}
+  ]
+}

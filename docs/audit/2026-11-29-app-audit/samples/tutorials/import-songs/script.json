@@ -1,0 +1,33 @@
+{
+  "title": "Import your song list",
+  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band of five)",
+  "voice": "af_heart (Voice A)",
+  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
+  "leader": "Pat Rivera (fictional bandleader)",
+  "musician": "Sam Okafor (fictional guitarist)",
+  "note": "Songs ⋮ → Quick paste: one song per line, Title - Artist (or Title, Artist, or two spreadsheet columns) → Preview import → Also find a YouTube recording for each → Add. Then Find missing details looks up length, BPM and lyrics page for every song, ticked with where each came from; Fill; Still missing says nothing is left; a song's details show it all; Sam's phone has the list. The songs and artists are fictional, and the lookups are answered by the test (MusicBrainz, GetSongBPM, YouTube).",
+  "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). Paced (tutorial-paced.mjs): each screen up before its line, each target ringed while its line is said and at least 1.5 s, each new screen held 2 s before the next line; no closing card: the last line plays over the app.",
+  "lines": [
+    {"id": "hook", "who": "pat", "text": "Got your song list somewhere already? Paste it in, and the app does the rest."},
+    {"id": "dots", "who": "pat", "text": "On Songs, tap the three dots."},
+    {"id": "paste", "who": "pat", "taps": ["Quick paste"], "text": "Tap Quick paste."},
+    {"id": "format", "who": "pat", "text": "One song per line: the title, a dash, then the artist."},
+    {"id": "typed", "who": "pat", "text": "Paste from your notes, an email, or two spreadsheet columns."},
+    {"id": "preview", "who": "pat", "taps": ["Preview import"], "text": "Tap Preview import."},
+    {"id": "check", "who": "pat", "text": "Check each title and artist. Untick any song you don't want."},
+    {"id": "yt", "who": "pat", "text": "Tick Also find a YouTube recording, so everyone can hear it."},
+    {"id": "add", "who": "pat", "taps": ["Add 4 songs"], "text": "Tap Add 4 songs."},
+    {"id": "before", "who": "pat", "text": "They're in, with recordings. But no lengths, tempos or lyrics yet."},
+    {"id": "find", "who": "pat", "text": "Here's the magic. Tap Find missing details."},
+    {"id": "looking", "who": "pat", "text": "The app looks up every song for you, one at a time."},
+    {"id": "waiting", "who": "pat", "text": "It checks each song's length, tempo and lyrics page. Give it a moment."},
+    {"id": "results", "who": "pat", "text": "Length, BPM and lyrics page, each ticked, with where it came from."},
+    {"id": "untick", "who": "pat", "text": "Not sure about one? Untick it, and that detail stays blank."},
+    {"id": "fill", "who": "pat", "taps": ["Fill 12 ticked details"], "text": "Tap Fill 12 ticked details."},
+    {"id": "done", "who": "pat", "taps": ["Done"], "text": "Nothing's left missing. Tap Done."},
+    {"id": "after", "who": "pat", "text": "Every song has its length now, so setlists add up their time."},
+    {"id": "song", "who": "pat", "text": "Tap a song to check it."},
+    {"id": "details", "who": "pat", "text": "Its recording, lyrics, BPM and length, all filled in. Change any by hand."},
+    {"id": "sam", "who": "sam", "text": "On Sam's phone, the whole list is there, ready for setlists."}
+  ]
+}

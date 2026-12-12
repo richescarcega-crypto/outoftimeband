@@ -1,0 +1,29 @@
+{
+  "title": "Make it your band: logo and band photo",
+  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band of five)",
+  "voice": "af_heart (Voice A)",
+  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
+  "leader": "Pat Rivera (fictional bandleader)",
+  "musician": "Sam Okafor (fictional guitarist)",
+  "note": "What the app accepts (JPEG, PNG, WebP up to 25 MB; HEIC turned away with how to convert it); what works best (a transparent PNG logo about 1200 px across, a sharp band photo); Circle, How it looks in the app, Size on Home, Show the whole photo. The app itself doesn't say how many pixels a picture needs or warn when one is too small: CHECKLIST BAND-IMG-SIZE.",
+  "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). Paced (tutorial-paced.mjs): each screen up before its line, each target ringed while its line is said and at least 1.5 s, each new screen held 2 s before the next line; no closing card: the last line plays over the app.",
+  "lines": [
+    {"id": "hook", "who": "pat", "text": "Your logo and band photo show on every bandmate's phone. Here's what works."},
+    {"id": "dots", "who": "pat", "text": "On Home, tap the three dots."},
+    {"id": "menu", "who": "pat", "taps": ["Change logo"], "text": "Then tap Change logo."},
+    {"id": "other", "who": "pat", "taps": ["Use a different image"], "text": "It opens your current logo. Tap Use a different image."},
+    {"id": "heic", "who": "pat", "text": "JPEG, PNG or WebP work. An iPhone HEIC photo? The app says what to do."},
+    {"id": "best", "who": "pat", "text": "Pick a PNG with a transparent background, about 1200 pixels across."},
+    {"id": "circle", "who": "pat", "taps": ["Circle"], "text": "A round logo gets Circle, so the square corners disappear."},
+    {"id": "preview", "who": "pat", "text": "Check How it looks in the app. Blurry here means blurry on every phone."},
+    {"id": "size", "who": "pat", "text": "Drag Size on Home to make it bigger or smaller."},
+    {"id": "save", "who": "pat", "taps": ["Save"], "text": "Happy with it? Tap Save, and everyone's Home updates."},
+    {"id": "logohome", "who": "pat", "text": "Home shows the new logo right away."},
+    {"id": "photodots", "who": "pat", "text": "For the band photo, tap the same three dots."},
+    {"id": "photo", "who": "pat", "taps": ["Change band photo"], "text": "Then tap Change band photo."},
+    {"id": "whole", "who": "pat", "taps": ["Show the whole photo"], "text": "Pick a sharp photo. Show the whole photo keeps everyone in the picture."},
+    {"id": "photosave", "who": "pat", "taps": ["Save"], "text": "Then tap Save."},
+    {"id": "photohome", "who": "pat", "text": "And the band photo, with everyone in the picture."},
+    {"id": "sam", "who": "sam", "text": "On Sam's phone, Home shows the new logo and photo."}
+  ]
+}

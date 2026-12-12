@@ -1,0 +1,42 @@
+{
+ "seconds": 140.1,
+ "voices": [
+  "af_heart"
+ ],
+ "len": "2:20",
+ "rev": "74e1027c",
+ "cues": 21,
+ "zooms": 2,
+ "segments": [
+  {
+   "who": "pat",
+   "off": 0,
+   "len": 33,
+   "zooms": 0
+  },
+  {
+   "who": "rosa",
+   "off": 33,
+   "len": 10.7,
+   "zooms": 0
+  },
+  {
+   "who": "pat",
+   "off": 43.8,
+   "len": 21.4,
+   "zooms": 0
+  },
+  {
+   "who": "rosa",
+   "off": 65.1,
+   "len": 23.1,
+   "zooms": 0
+  },
+  {
+   "who": "pat",
+   "off": 88.2,
+   "len": 51.9,
+   "zooms": 2
+  }
+ ]
+}

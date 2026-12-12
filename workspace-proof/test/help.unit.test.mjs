@@ -19,7 +19,7 @@ const all = [T.overview, ...T.topics.flatMap((t) => t.lessons)];
 test('HELP-U1 the menu: the plan\'s groups and order; every topic is for every band (none about the original app)', () => {
   assert.deepEqual(T.topics.map((t) => t.title), ['Start here', 'Gigs & rehearsals', 'Songs & setlists', 'Chat, flyers & sharing', 'Running the band']);
   assert.equal(all.some((l) => /original app/i.test(l.title)), false, 'no lesson title mentions the original app');
-  assert.deepEqual(T.topics[4].lessons.filter((l) => l.file).map((l) => l.title), ['Adding photos and images', 'Members, invitations and roles', 'Gig pay: split it and settle up', 'Band contacts: call, text, email from the app']);
+  assert.deepEqual(T.topics[4].lessons.filter((l) => l.file).map((l) => l.title), ['Make it your band: logo and band photo', 'Adding photos and images', 'Members, invitations and roles', 'Bring in a sub for a gig', 'Gig pay: split it and settle up', 'Mark people paid, or report a pay mistake', 'Band contacts: call, text, email from the app']);
   assert.deepEqual(T.topics[0].lessons.map((l) => l.title), ['Create your band & invite your musicians', 'Got an invite? Join your band', 'Get alerts on your phone', 'Bandleader quick start: songs, first gig, invites', 'Add your profile photo']);
   const ids = all.map((l) => l.id);
   assert.equal(new Set(ids).size, ids.length, 'ids are unique');
@@ -40,19 +40,21 @@ test('HELP-U2 every recorded lesson: its length, a rev that changes with the vid
     assert.ok(fs.existsSync(poster) && fs.statSync(poster).size <= 60 * 1024, H.posterOf(l) + ' exists, at most 60 KB');
     assert.equal(typeof l.burned, 'boolean', l.id + ' says whether its captions are burned in');
   }
-  // Until the re-recording, every lesson has captions in the picture; the overview never did.
-  assert.deepEqual(all.filter((l) => l.file && !l.burned).map((l) => l.id), ['overview']);
+  // Lessons in template 2 (and the overview) have no captions in the picture; the rest still do until re-recorded.
+  assert.deepEqual(all.filter((l) => l.file && !l.burned).map((l) => l.id), ['overview', 'import-songs', 'announcement', 'band-look', 'sub-gig', 'settle-up']);
 });
 
 test('HELP-U3 Next follows the listed order; planned ones never play', () => {
   const plain = H.order(T, {}).map((l) => l.id);
-  assert.deepEqual(plain, ['overview', 'start-band', 'invited', 'gig-day', 'book-gig', 'propose-rehearsal', 'share-rehearsal', 'propose-song', 'find-recording', 'build-setlist', 'share-setlist', 'chat', 'flyer', 'photos', 'mates', 'pay', 'contacts']);
+  assert.deepEqual(plain, ['overview', 'start-band', 'invited', 'gig-day', 'book-gig', 'propose-rehearsal', 'share-rehearsal', 'propose-song', 'find-recording', 'import-songs', 'build-setlist', 'share-setlist', 'chat', 'flyer', 'announcement', 'band-look', 'photos', 'mates', 'sub-gig', 'pay', 'settle-up', 'contacts']);
   assert.deepEqual(H.order(T, { planned: true }).map((l) => l.id), plain, 'the planned-lessons preview lists them but Next never lands on one');
   assert.equal(H.nextOf(T, 'overview', {}).id, 'start-band');
   assert.equal(H.nextOf(T, 'invited', {}).id, 'gig-day');
   assert.equal(H.nextOf(T, 'photos', {}).id, 'mates');
-  assert.equal(H.nextOf(T, 'mates', {}).id, 'pay');
-  assert.equal(H.nextOf(T, 'pay', {}).id, 'contacts');
+  assert.equal(H.nextOf(T, 'mates', {}).id, 'sub-gig');
+  assert.equal(H.nextOf(T, 'sub-gig', {}).id, 'pay');
+  assert.equal(H.nextOf(T, 'pay', {}).id, 'settle-up');
+  assert.equal(H.nextOf(T, 'settle-up', {}).id, 'contacts');
   assert.equal(H.nextOf(T, 'contacts', {}), null);
 });
 

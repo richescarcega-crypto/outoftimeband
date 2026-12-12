@@ -1,0 +1,30 @@
+{
+ "seconds": 91,
+ "voices": [
+  "af_heart"
+ ],
+ "len": "1:31",
+ "rev": "a9fa8bc4",
+ "cues": 13,
+ "zooms": 2,
+ "segments": [
+  {
+   "who": "pat",
+   "off": 0,
+   "len": 38.7,
+   "zooms": 0
+  },
+  {
+   "who": "sam",
+   "off": 38.7,
+   "len": 32.8,
+   "zooms": 1
+  },
+  {
+   "who": "pat",
+   "off": 71.4,
+   "len": 19.6,
+   "zooms": 1
+  }
+ ]
+}

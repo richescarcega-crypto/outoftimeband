@@ -278,7 +278,8 @@ export const CAST = {
   sam: { name: 'Sam Okafor', email: 'sam@example.test', badge: 'SAM · musician', bg: '0x4a9eff', ink: '0xffffff' },
   ed: { name: 'Ed Brooks', email: 'ed@example.test', badge: 'ED · musician', bg: '0x4a9eff', ink: '0xffffff' },
   jo: { name: 'Jo Marsh', email: 'jo@example.test', badge: 'JO · musician', bg: '0x4a9eff', ink: '0xffffff' },
-  dana: { name: 'Dana Reyes', email: 'dana@example.test', badge: 'DANA · musician', bg: '0x4a9eff', ink: '0xffffff' }
+  dana: { name: 'Dana Reyes', email: 'dana@example.test', badge: 'DANA · musician', bg: '0x4a9eff', ink: '0xffffff' },
+  rosa: { name: 'Rosa Diaz', email: 'rosa@example.test', badge: 'ROSA · sub', bg: '0xc47dff', ink: '0xffffff' }
 };
 export const BANNED = [[/\brevs?\b/i, 'rev'], [/musicbrainz/i, 'MusicBrainz'], [/\bsync/i, 'sync'], [/\bconsole\b/i, 'console'], [/copy from the original app/i, 'copy from the original app']];
 
