@@ -117,10 +117,10 @@ test('CL1 cleanup: the rehearsal day card, Details and the editor; gigs alike; C
   assert.equal(await page.innerText('#gd-title'), 'Rehearsal details');
   assert.equal(await page.locator('#gig-detail-modal .r366-gig-kicker').count(), 0, 'Details: "Rehearsal" once');
   assert.equal(await page.locator('#gig-detail-modal .oot-edit-inline, #gig-detail-modal .oot-share-reh').count(), 0, 'no Edit or Share pills in Details');
-  assert.deepEqual(lines(await page.innerText('#gig-detail-modal .oot-cal')).slice(0, 2), ['📅 Download calendar file', 'One-time copy. Future changes won\'t update automatically.']);
+  assert.equal(await page.locator('#gig-detail-modal .oot-cal:not([hidden])').count(), 0, 'no calendar card: Download calendar file is in ⋮ (CAL-FILE-NOTICE)');
   await shot(page, 'b-details-leader');
   await page.click('#gig-detail-modal #r366-gig-menu-wrap .oot-detail-kebab');
-  assert.deepEqual(await sheetItems(page), ['Edit rehearsal', 'Cancel rehearsal…', 'Delete rehearsal…'], 'Share rehearsal lives in the day card\'s ⋮ only');
+  assert.deepEqual(await sheetItems(page), ['Edit rehearsal', 'Download calendar file', 'Cancel rehearsal…', 'Delete rehearsal…'], 'Share rehearsal lives in the day card\'s ⋮ only');
   await shot(page, 'b2-details-menu-leader');
 
   // ── 3. The editor (from Details): one Save changes; ⋮ holds only Delete; Save / × / Back → Details ──
@@ -180,6 +180,8 @@ test('CL1 cleanup: the rehearsal day card, Details and the editor; gigs alike; C
   await card(page, 'Horn section run-through').locator('.cal-ev-kebab').tap();
   await page.click('.cal-ev-menu .cal-ev-edit-item');
   await page.waitForSelector('#gig-detail-modal.on .oot-save-changes');
+  assert.ok(await page.isDisabled('#gig-detail-modal .oot-save-changes'), 'Save changes dimmed until something changes (SAVE-WHEN-CHANGED)');
+  await page.fill('#rh-end', '10:00 PM').catch(async () => { await page.locator('#gig-detail-modal input[id$="end"], #gig-detail-modal input[aria-label*="End"]').first().fill('10:00 PM'); });
   await page.click('#gig-detail-modal .oot-save-changes');
   await page.waitForFunction(() => !document.getElementById('gig-detail-modal').classList.contains('on'), null, { timeout: 10000 });
   assert.ok((await screen(page)).drawer, 'Save changes from the card → the drawer');
@@ -194,7 +196,10 @@ test('CL1 cleanup: the rehearsal day card, Details and the editor; gigs alike; C
   await shot(dp, 'd-daycard-member');
   await card(dp, 'Rehearsal').locator('.cal-ev-below').click();
   await dp.waitForSelector('#gig-detail-modal.on .r382-rh-hero');
-  assert.equal(await dp.locator('#gig-detail-modal #r366-gig-menu-wrap').count(), 0, 'a musician\'s Rehearsal Details: nothing to do, so no ⋮ (Share is on the day card)');
+  // A musician's Rehearsal Details ⋮ holds only Download calendar file (CAL-FILE-NOTICE); Share is on the day card.
+  await dp.click('#gig-detail-modal.on #r366-gig-menu-wrap .oot-detail-kebab');
+  assert.deepEqual(await dp.$$eval('#detail-action-sheet .songs-sheet-btn-label', (els) => els.map((e) => e.textContent.trim())), ['Download calendar file']);
+  await dp.click('#detail-action-sheet .songs-sheet-x');
   await shot(dp, 'd2-details-member');
 
   // ── 5. The gig card: the same shape (Cancel vs Delete kept distinct and explained) ──

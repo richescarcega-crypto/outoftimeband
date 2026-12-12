@@ -126,7 +126,9 @@ test('CX1 the leader cancels the next gig from Home\'s pill and the next rehears
   await J.openTab(sp, 'home', '#oot-twin .oot-pill-reh[data-state="one"]');
   await sp.click('#oot-twin .oot-pill-reh');
   await sp.waitForSelector('#gig-detail-modal.on #gd-body .r366-gig-title');
-  assert.equal(await sp.locator('#gig-detail-modal.on #r366-gig-menu-wrap').count(), 0, 'no ⋮ on a musician\'s Rehearsal Details');
+  await sp.click('#gig-detail-modal.on #r366-gig-menu-wrap .oot-detail-kebab');
+  assert.deepEqual(await sp.$$eval('#detail-action-sheet .songs-sheet-btn-label', (els) => els.map((e) => e.textContent.trim())), ['Download calendar file'], 'a musician\'s Rehearsal Details ⋮: only the calendar file');
+  await sp.click('#detail-action-sheet .songs-sheet-x');
   assert.equal(flat(await sp.innerText('#gd-body .rc-empty')), 'No focus, songs or notes yet', 'the empty view in one line, no Add for a musician');
   await J.closeOverlays(sp);
   const sDay = await openDay(sp, R); await sDay.click();

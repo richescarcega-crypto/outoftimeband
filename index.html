@@ -39394,7 +39394,8 @@ function _r379InstallDetailOptionsButton(ev, kind, mode){
   var oldMenu = document.getElementById('r366-gig-menu-wrap');
   if(oldMenu) oldMenu.remove();
   // Private bands: a musician's details ⋮ holds Share; editing, canceling and deleting are the owners' and admins'.
-  if(_ootIsBandMode() && !_ootIsBandAdmin() && (mode === 'editor' || kind === 'rehearsal')) return;   // nothing for a musician to do here
+  // A musician's rehearsal ⋮ holds Download calendar file (CAL-FILE-NOTICE); the editor's ⋮ stays the leaders'.
+  if(_ootIsBandMode() && !_ootIsBandAdmin() && (mode === 'editor' || (kind === 'rehearsal' && !window.OOT_ICS))) return;
   if(mode === 'editor' && _ootRehIsLinkedRehearsal(ev) && !_ootRehCanCancelRehearsal()) return;
   var closeBtn = header.querySelector('button[onclick*="gig-detail-modal"]');
   var wrap = document.createElement('div');
