@@ -1,10 +1,10 @@
 // Browser story HELP1 (VID-1, tutorial track): a bandleader finds the tutorials. Home ⋮ → Help & tutorials lists Watch
-// the overview first (title, a benefit line, Everyone · 2:25), then the plan's topics; the first time, Start here is
-// open. Every row says who the lesson is for and how long it is. The overview plays with its captions in a strip under
+// the overview first (title, a benefit line, Everyone · 2:25), then Getting started and the app's tabs in tab-bar order
+// (HELP-BY-TAB, option C); the first time, Getting started is open, and a tab you open slides to the top. Every row says who the lesson is for and how long it is. The overview plays with its captions in a strip under
 // the video (a CC button turns them off); a lesson with captions in its picture has no strip and its CC is off. The
 // browser never draws the captions itself. At the end of a lesson an end panel offers Next (in the list's order),
 // Replay and All tutorials. The playing lesson fits one phone screen (TUT-FIT). ‹ Tutorials, ✕ and phone Back return to
-// the list. Members, invitations and roles is under Running the band for every band; no topic is about the original app.
+// the list. Members, invitations and roles is under Mates for every band; no topic is about the original app.
 //
 // Shortcuts a customer can't take (named, per CLAUDE.md):
 //   - the account and band are made through the app's own sign-up in the emulator;
@@ -74,7 +74,7 @@ const fitAt = (page) => page.evaluate(() => {
     end: end.hidden ? null : { bottom: end.getBoundingClientRect().bottom, scroll: end.scrollHeight - end.clientHeight } };
 });
 
-test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here open the first time, the caption strip, the end panel, fits a phone', { timeout: 240000 }, async () => {
+test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Getting started open the first time, the caption strip, the end panel, fits a phone', { timeout: 240000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const s = await J.phone('HELP1', [], null, CTX);
   const page = s.page;
@@ -82,19 +82,20 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   await J.openTab(page, 'home', '#home-menu-btn');
   await openHelp(page);
 
-  // ── The list: the overview leads with a benefit line; the plan's topics; the first time, Start here is open. ──
+  // ── The list: the overview leads with a benefit line; Getting started and the tabs; the first time, Getting started is open. ──
   const ov = page.locator('#oot-help .hlp-overview');
   assert.equal(await ov.locator('b').innerText(), 'Watch the overview');
   assert.equal(await ov.locator('small').first().innerText(), 'One app for the whole band: plan it once, everyone knows what\'s next.');
   assert.deepEqual(await rows(page, '#oot-help .hlp-overview'), [['Watch the overview', 'Everyone', '2:25']]);
-  assert.deepEqual(await topicsOf(page), [['Start here', 'true', false], ['Gigs & rehearsals', 'false', true], ['Songs & setlists', 'false', true], ['Chat, flyers & sharing', 'false', true], ['Running the band', 'false', true]],
-    'the plan\'s topics, Start here open the first time; no original-app topic for a new band');
+  assert.deepEqual(await topicsOf(page), [['Getting started', 'true', false], ['Home', 'false', true], ['Calendar', 'false', true], ['Songs', 'false', true], ['Setlists', 'false', true], ['Chat', 'false', true], ['Mates', 'false', true], ['Pay', 'false', true]],
+    'Getting started, then the tabs in tab-bar order; Getting started open the first time; no original-app topic for a new band');
   // Every row: who it is for and how long. Only lessons with a video are listed.
   assert.deepEqual(await rows(page, '#hlp-p-start .hlp-item'), [['Create your band & invite your musicians', 'Bandleader', '1:44'], ['Got an invite? Join your band', 'Everyone', '1:18']]);
   const want = {};
-  for (const tp of H.TUTORIALS.topics) want[tp.id] = tp.lessons.filter((l) => l.file).map((l) => [l.title, H.AUD[l.aud], l.len]);
+  for (const g of H.groups(H.TUTORIALS, {})) want[g.id] = g.lessons.filter((l) => l.file).map((l) => [l.title, H.AUD[l.aud], l.len]);
   for (const id of Object.keys(want)) assert.deepEqual(await rows(page, `#hlp-p-${id} .hlp-item`), want[id], id + ': every recorded lesson, with who and how long');
-  assert.deepEqual(want.gigs.map((r) => r[0]), ['It\'s gig day: what do I open?', 'Book or change a gig', 'Find a rehearsal date everyone can make', 'Share a rehearsal or save it to your calendar']);
+  assert.deepEqual(want.cal.map((r) => r[0]), ['Book or change a gig', 'Find a rehearsal date everyone can make', 'Share a rehearsal or save it to your calendar', 'Make and share a gig flyer']);
+  assert.deepEqual(want.home.map((r) => r[0]), ['It\'s gig day: what do I open?']);
   assert.equal(await page.locator('#oot-help .hlp-item[disabled]').count(), 0, 'lessons not recorded yet are not listed');
   if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(300); await page.screenshot({ path: path.join(SHOTS, 'help-list-390x844.png') }); await page.setViewportSize(CTX.viewport); }
 
@@ -151,9 +152,11 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   assert.equal(await page.locator('#oot-help video source').count(), 0, 'the player close unloads the clip without exiting tutorials');
 
   // ── The end of a lesson: Next (the list's order), Replay, All tutorials. ──
-  await page.locator('#oot-help .hlp-topic[data-t="gigs"] .hlp-tbtn').click();
-  assert.deepEqual(await topicsOf(page).then((t) => t.filter((x) => x[1] === 'true').map((x) => x[0])), ['Gigs & rehearsals'], 'one topic open at a time');
-  await page.locator('#hlp-p-gigs [data-l="gig-day"]').click();
+  await page.locator('#oot-help .hlp-topic[data-t="home"] .hlp-tbtn').click();
+  assert.deepEqual(await topicsOf(page).then((t) => t.filter((x) => x[1] === 'true').map((x) => x[0])), ['Home'], 'one tab open at a time');
+  // The tab you open slides to the top, just under Help's header.
+  await page.waitForFunction(() => { const h = document.querySelector('#oot-help .hlp-head').getBoundingClientRect(), b = document.querySelector('#hlp-t-home').getBoundingClientRect(); return Math.abs(b.top - h.bottom) < 16; }, null, { timeout: 5000 });
+  await page.locator('#hlp-p-home [data-l="gig-day"]').click();
   await ready(page, 30);
   await seekToEnd(page);
   await page.waitForSelector('#oot-help .hlp-end:not([hidden])', { timeout: 15000 });
@@ -180,27 +183,28 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   await page.waitForSelector('#oot-help .hlp-end:not([hidden])', { timeout: 15000 });
   await page.click('#oot-help .hlp-end-list');
   await page.waitForSelector('#oot-help .hlp-list:not([hidden])');
-  assert.equal(await page.locator('#hlp-t-gigs').getAttribute('aria-expanded'), 'true', 'All tutorials keeps the topic open');
+  assert.equal(await page.locator('#hlp-t-home').getAttribute('aria-expanded'), 'true', 'All tutorials keeps the tab open');
 
   // ── Phone Back from a lesson returns to the list; ✕ closes Help. ──
-  await page.locator('#hlp-p-gigs [data-l="propose-rehearsal"]').click();
+  await page.locator('#hlp-p-home [data-l="gig-day"]').click();
   await page.waitForSelector('#oot-help .hlp-player:not([hidden]) video');
   await page.goBack({ waitUntil: 'commit', timeout: 10000 });
   await page.waitForSelector('#oot-help .hlp-list:not([hidden])');
-  assert.equal(await page.locator('#hlp-t-gigs').getAttribute('aria-expanded'), 'true', 'phone Back keeps the topic open');
-  // Not the first time any more: Help opens as it was left (here, every topic closed), not on Start here.
-  await page.locator('#hlp-t-gigs').click();
+  assert.equal(await page.locator('#hlp-t-home').getAttribute('aria-expanded'), 'true', 'phone Back keeps the tab open');
+  // Not the first time any more: Help opens as it was left (here, every topic closed), not on Getting started.
+  await page.locator('#hlp-t-home').click();
   await page.click('#oot-help .hlp-close');
   await page.waitForSelector('#oot-help', { state: 'detached' });
   await openHelp(page);
-  assert.deepEqual((await topicsOf(page)).map((t) => t[1]), ['false', 'false', 'false', 'false', 'false'], 'Start here opens by itself only the first time');
+  assert.deepEqual((await topicsOf(page)).map((t) => t[1]), ['false', 'false', 'false', 'false', 'false', 'false', 'false', 'false'], 'Getting started opens by itself only the first time');
   await page.click('#oot-help .hlp-close');
 
-  // ── Running the band lists Members, invitations and roles for every band; no topic is about the original app. ──
+  // ── Mates lists Members, invitations and roles for every band; no topic is about the original app. ──
   await openHelp(page);
   assert.equal((await topicsOf(page)).some((t) => /original app/i.test(t[0])), false);
-  await page.locator('#hlp-t-band').click();
-  assert.deepEqual(await rows(page, '#hlp-p-band .hlp-item'), [['Adding photos and images', 'Everyone', '2:45'], ['Members, invitations and roles', 'Bandleader', '2:22'], ['Gig pay: split it and settle up', 'Bandleader', '2:27'], ['Band contacts: call, text, email from the app', 'Everyone', '1:00']]);
+  await page.locator('#hlp-t-mates').click();
+  assert.deepEqual(await rows(page, '#hlp-p-mates .hlp-item'), want.mates);
+  assert.ok(want.mates.some((r) => r[0] === 'Members, invitations and roles'));
   await page.click('#oot-help .hlp-close');
   await page.waitForSelector('#oot-help', { state: 'detached' });
 

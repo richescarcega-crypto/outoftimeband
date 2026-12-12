@@ -44,16 +44,25 @@ test('HELP-U2 every recorded lesson: its length, a rev that changes with the vid
   assert.deepEqual(all.filter((l) => l.file && !l.burned).map((l) => l.id), ['overview']);
 });
 
-test('HELP-U3 Next follows the listed order; planned ones never play', () => {
+test('HELP-U3 Next follows the listed order (Getting started, then the tabs in tab-bar order); planned ones never play', () => {
   const plain = H.order(T, {}).map((l) => l.id);
-  assert.deepEqual(plain, ['overview', 'start-band', 'invited', 'gig-day', 'book-gig', 'propose-rehearsal', 'share-rehearsal', 'propose-song', 'find-recording', 'build-setlist', 'share-setlist', 'chat', 'flyer', 'photos', 'mates', 'pay', 'contacts']);
+  assert.deepEqual(plain, ['overview', 'start-band', 'invited', 'gig-day', 'book-gig', 'propose-rehearsal', 'share-rehearsal', 'flyer', 'propose-song', 'find-recording', 'build-setlist', 'share-setlist', 'chat', 'mates', 'contacts', 'photos', 'pay']);
   assert.deepEqual(H.order(T, { planned: true }).map((l) => l.id), plain, 'the planned-lessons preview lists them but Next never lands on one');
   assert.equal(H.nextOf(T, 'overview', {}).id, 'start-band');
   assert.equal(H.nextOf(T, 'invited', {}).id, 'gig-day');
-  assert.equal(H.nextOf(T, 'photos', {}).id, 'mates');
-  assert.equal(H.nextOf(T, 'mates', {}).id, 'pay');
-  assert.equal(H.nextOf(T, 'pay', {}).id, 'contacts');
-  assert.equal(H.nextOf(T, 'contacts', {}), null);
+  assert.equal(H.nextOf(T, 'share-rehearsal', {}).id, 'flyer');
+  assert.equal(H.nextOf(T, 'mates', {}).id, 'contacts');
+  assert.equal(H.nextOf(T, 'photos', {}).id, 'pay');
+  assert.equal(H.nextOf(T, 'pay', {}), null);
+});
+
+test('HELP-U5 HELP-BY-TAB: Getting started, then the app\'s tabs in tab-bar order; every lesson sits under a tab (none left for More)', () => {
+  assert.deepEqual(H.GROUPS.map((g) => g.title), ['Getting started', 'Home', 'Calendar', 'Songs', 'Setlists', 'Chat', 'Mates', 'Pay']);
+  const shown = H.groups(T, { planned: true });
+  assert.equal(shown.some((g) => g.id === 'more'), false, 'every lesson, recorded or planned, is mapped to a tab: ' + JSON.stringify((shown.find((g) => g.id === 'more') || { lessons: [] }).lessons.map((l) => l.id)));
+  assert.equal(shown.flatMap((g) => g.lessons).length, all.length - 1, 'each lesson is listed once');
+  assert.equal(H.GROUPS.find((g) => g.id === 'cal').c, '#4f7bff', 'Calendar is blue: red is only for delete');
+  assert.deepEqual(H.groups(T, {}).map((g) => g.id), ['start', 'home', 'cal', 'songs', 'sets', 'chat', 'mates', 'pay'], 'groups with no recorded lesson are not listed');
 });
 
 test('HELP-U4 the caption strip reads the .vtt: the cue playing now, nothing between cues', () => {

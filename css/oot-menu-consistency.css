@@ -82,7 +82,6 @@
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #sc-cal #proposals-list .r828-proposal-head-copy{ flex: 1 1 auto !important; min-width: 0 !important; text-align: left !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #sc-cal #proposals-list .r828-proposal-add-btn{ min-height: 40px !important; padding: 0 12px !important; font-size: 14px !important; width: auto !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #oot-help#oot-help#oot-help .hlp-head{ padding: 16px 14px 12px 16px !important; margin: 0 0 12px !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #oot-help .hlp-n{ background: none !important; border: 1px solid var(--sh-line) !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #oot-beta-notice#oot-beta-notice .bn-card > .bn-x{ position: absolute !important; top: 14px !important; right: 14px !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #oot-beta-notice .bn-card{ position: relative !important; border-color: var(--sh-edge) !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #oot-beta-notice#oot-beta-notice #oot-beta-t{ padding: 10px 52px 14px 0 !important; border-bottom: 1px solid var(--sh-line) !important; margin: 0 0 12px !important; }
@@ -98,27 +97,27 @@
   font-family: 'Exo 2', sans-serif !important; font-size: 12.5px !important; font-weight: 700 !important; font-style: normal !important;
   text-transform: uppercase !important; letter-spacing: .04em !important; line-height: 1.3 !important; opacity: 1 !important; text-align: left !important;
 }
+/* HELP-BY-TAB (Dec 12, the bandleader's pick C): Help's list (tab rows, lesson cards, counts) has its own colours in
+   js/oot-help.js, so it is left out of the card, value and muted rules here; Help's card, header, × and section title keep this standard. */
 /* Cards on the sheet. */
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) :is(
-  #oot-help .hlp-item:not(.hlp-overview), #oot-help .hlp-topic, #oot-whatsnew .wn-rel > ul, #cal-drawer .cal-event-detail-card, #share-chooser-overlay > div > button, #version-modal-body > div[id^="version-modal-"]:not(#version-modal-status), #oot-beta-notice .bn-code-row){
+  #oot-whatsnew .wn-rel > ul, #cal-drawer .cal-event-detail-card, #share-chooser-overlay > div > button, #version-modal-body > div[id^="version-modal-"]:not(#version-modal-status), #oot-beta-notice .bn-code-row){
   background: var(--sh-card) !important; background-image: none !important; border: 1px solid var(--sh-card-edge) !important; border-radius: 12px !important; box-shadow: none !important;
   color: var(--sh-value) !important; -webkit-text-fill-color: var(--sh-value) !important;
 }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #oot-help .hlp-topic > .hlp-tbtn{ background: none !important; border: 0 !important; box-shadow: none !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #oot-help .hlp-topics{ display: flex !important; flex-direction: column !important; gap: 8px !important; border: 0 !important; background: none !important; }
 /* What's New: each update's date is the heading above its card. */
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #oot-whatsnew .wn-rel{ background: none !important; background-image: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; margin: 0 0 20px !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #oot-whatsnew .wn-rel > ul{ padding: 12px 14px 12px 30px !important; margin: 8px 0 0 !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #oot-whatsnew .wn-lead:not(.wn-none){ margin: 4px 0 8px !important; }
 /* Values and muted lines. */
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) :is(
-  #oot-help .hlp-item:not(.hlp-overview) b, #oot-help .hlp-ttl, #oot-whatsnew li, #cal-drawer .cal-event-title, #cal-drawer .cal-event-meta, #oot-beta-notice .bn-card p, #oot-beta-notice .bn-card li, #oot-beta-notice .bn-code-row, #oot-beta-notice .bn-code,
+  #oot-whatsnew li, #cal-drawer .cal-event-title, #cal-drawer .cal-event-meta, #oot-beta-notice .bn-card p, #oot-beta-notice .bn-card li, #oot-beta-notice .bn-code-row, #oot-beta-notice .bn-code,
   #share-chooser-overlay > div > button div:not([style*="font-size: 11px"]):not(:has(span)), #version-modal-body > div[id^="version-modal-"]:not(#version-modal-status)){
   color: var(--sh-value) !important; -webkit-text-fill-color: var(--sh-value) !important; text-shadow: none !important; background-image: none !important;
 }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #cal-drawer .cal-event-meta{ font-family: 'Exo 2', sans-serif !important; font-size: 14px !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) :is(
-  #oot-help .hlp-item:not(.hlp-overview) small, #oot-help .hlp-n, #oot-help .hlp-chev, #oot-whatsnew .wn-lead, #cal-drawer .cal-event-note, #sc-cal #proposals-list .r828-proposals-empty,
+  #oot-whatsnew .wn-lead, #cal-drawer .cal-event-note, #sc-cal #proposals-list .r828-proposals-empty,
   #r636-setlist-create-backdrop > div > div[style*="font-size:10px"], #share-chooser-overlay > div > button div[style*="font-size: 11px"], #version-modal-status, #member-activity-modal .reh-activity-empty,
   #privacy-modal .mo div[style*="color:#4a6a9a"], #privacy-modal .mo div[style*="color: rgb(74, 106, 154)"], #import-songs-help, #reh-sheet .reh-sheet-box > div[style*="color:#aab"]){
   color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; text-shadow: none !important; font-style: normal !important; letter-spacing: 0 !important; text-transform: none !important;
