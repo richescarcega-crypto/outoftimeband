@@ -87,7 +87,7 @@ async function standIns(ctx) {
       seen.search++;
       assert.equal(u.searchParams.get('maxResults'), '3', 'three versions asked for');
       const q = (u.searchParams.get('q') || '').toLowerCase();
-      return route.fulfill({ json: q.includes('manic') ? YT_SEARCH.manic : q.includes('egyptian') ? YT_SEARCH.egyptian : { items: [] } });
+      return route.fulfill({ json: q.includes('manic') ? YT_SEARCH.manic : q.includes('egyptian') ? YT_SEARCH.egyptian : q.includes('basement demo') ? { items: [ytItem('demoNobody1', 'Harbor Nobody - Basement Demo Tape', 'Harbor Nobody')] } : { items: [] } });
     }
     seen.videos++;
     const ids = (u.searchParams.get('id') || '').split(',');
@@ -172,7 +172,7 @@ test('LOOK1 one song lookup: Add new song (three versions, sources, video runtim
   assert.equal(await rp.getAttribute('#si-find .lk-row[data-f="dur"] .lk-src', 'href'), 'https://musicbrainz.org/recording/demo-rec-album', 'the source opens the exact record');
   assert.match(flat(await rp.innerText('#si-dur-note')), /^Video runs 3:31 · the length for setlists is the studio recording's 3:24/);
   assert.equal(flat(await rp.innerText('#si-find .lk-credit')), 'Found with MusicBrainz, YouTube and GetSongBPM.', 'each source credited (GetSongBPM\'s credit link is required)');
-  assert.match(flat(await rp.innerText('#si-find .lk-head')), /^Found online filled in below · nothing is saved until you tap Save$/, 'Add Song: nothing to save yet, and it says so');
+  assert.match(flat(await rp.innerText('#si-find .lk-head')), /^Found it 🙂 filled in below · nothing is saved until you tap Save$/, 'Add Song: nothing to save yet, and it says so');
   await shot(rp, 'look-2-details-with-sources');
   // Out of Time plays it faster: Rich's own tempo.
   await rp.fill('#si-bpm', '112');
@@ -334,7 +334,7 @@ test('LOOK1 one song lookup: Add new song (three versions, sources, video runtim
   await openSong(rp, 'Hero Takes a Fall');
   await rp.click('#song-info-modal .sd-findmissing');
   await rp.waitForSelector('#si-lkone .lk-panel[data-state="done"]', { timeout: 20000 });
-  assert.match(flat(await rp.innerText('#si-lkone .lk-head')), /^Found online Tick what to add, then save$/);
+  assert.match(flat(await rp.innerText('#si-lkone .lk-head')), /^Found it 🙂 Tick what to add, then save$/);
   assert.equal(flat(await rp.innerText('#si-lkone .lk-fill')), 'Nothing to add');
   assert.match(await rowText(rp, '#si-lkone', 'dur'), /^Length \? Pick one More than one version — which one does the band play\?/);
   await rp.locator('#si-lkone .lk-opt', { hasText: '3:44' }).click();
@@ -645,4 +645,60 @@ test('LOOK3 Rich\'s Dec 8 check: apostrophes in titles, tempo from Deezer, Save 
   await closeSong(sp);
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient|ERR_ABORTED/i.test(e)), [], 'no page errors');
   await rich.ctx.close(); await sam.ctx.close();
+});
+
+test('FOUND-FLASH found is a green "Found it 🙂"; nothing found is a red "Didn\'t find this song 🙁" with Search again and Type it in yourself; light mode too', { timeout: 200000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const rich = await J.phone('FF-rich', [], null, PHONE);
+  await standIns(rich.ctx);
+  await J.startBand(rich, 'Rich Rivera', 'rich.ff@example.test', BAND);
+  const rp = rich.page;
+  rp.on('dialog', (d) => d.dismiss().catch(() => {}));
+  const colorOf = (sel) => rp.$eval(sel, (e) => getComputedStyle(e).color);
+  const pageText = (sel) => rp.innerText(sel).then(flat);
+  for (const mode of ['dark', 'light']) {
+    if (mode === 'light') await rp.evaluate(() => document.body.classList.add('light'));   // shortcut (named above): the app's own light theme class
+    // Found: pick a version, the details panel says so in green.
+    await songsMenu(rp, 'Add new song');
+    await rp.waitForSelector('#song-info-modal.on #si-find .af-q');
+    await rp.fill('#si-find .af-q', 'walk like an egyptian bangles');
+    await rp.click('#si-find .af-go');
+    await rp.waitForFunction(() => document.querySelectorAll('#si-find .af-result').length === 3);
+    await rp.locator('#si-find .af-result').first().click();
+    await rp.waitForSelector('#si-find .lk-panel[data-state="done"]', { timeout: 20000 });
+    assert.equal(await pageText('#si-find .fr-h'), 'Found it 🙂');
+    assert.equal(await colorOf('#si-find .fr-h'), mode === 'dark' ? 'rgb(61, 220, 132)' : 'rgb(17, 128, 63)', 'green');
+    await rp.waitForTimeout(1200);   // the flash runs once
+    await shot(rp, 'found-flash-ok-' + mode);
+    // A version nothing else knows: the panel says it wasn't found, in red, and what to do instead.
+    await rp.click('#si-find .af-change');
+    await rp.fill('#si-find .af-q', 'harbor nobody basement demo');
+    await rp.click('#si-find .af-go');
+    await rp.waitForFunction(() => document.querySelectorAll('#si-find .af-result').length === 1);
+    await rp.locator('#si-find .af-result').first().click();
+    await rp.waitForSelector('#si-find .lk-panel[data-state="done"]', { timeout: 20000 });
+    assert.equal(await pageText('#si-find .fr-h'), 'Didn\'t find this song 🙁');
+    assert.equal(await colorOf('#si-find .fr-h'), mode === 'dark' ? 'rgb(255, 107, 107)' : 'rgb(198, 40, 40)', 'red');
+    assert.match(await pageText('#si-find .fr-head small'), /type the details in yourself below/);
+    await shot(rp, 'found-flash-miss-' + mode);
+    // The search finds nothing at all: red line, Search again, Type it in yourself.
+    await rp.click('#si-find .af-change');
+    await rp.fill('#si-find .af-q', 'zzqx no such song');
+    await rp.click('#si-find .af-go');
+    await rp.waitForSelector('#si-find .af-msg.af-miss');
+    assert.equal(await pageText('#si-find .af-msg'), 'Didn\'t find this song 🙁');
+    assert.deepEqual((await rp.locator('#si-find .af-miss-acts button').allInnerTexts()).map(flat), ['Search again', 'Type it in yourself']);
+    await shot(rp, 'found-flash-nosearch-' + mode);
+    await rp.click('#si-find .af-again');
+    assert.equal(await rp.evaluate(() => document.activeElement && document.activeElement.classList.contains('af-q')), true, 'Search again: the search box, ready to edit');
+    await rp.click('#si-find .af-manual');
+    assert.equal(await rp.locator('#si-find .af-miss').count(), 0);
+    assert.equal(await rp.evaluate(() => document.activeElement && document.activeElement.id), 'si-title-edit', 'Type it in yourself: the song\'s title field');
+    await rp.click('#song-info-modal button[aria-label="Close song details"]').catch(() => {});
+    await rp.waitForTimeout(400);
+    const disc = rp.locator('.oot-sheet-ov button', { hasText: /Discard|Throw away|Don.t save/i }).first();
+    if (await disc.count()) await disc.click().catch(() => {});
+    await rp.waitForSelector('#song-info-modal.on', { state: 'detached', timeout: 5000 }).catch(() => {});
+  }
+  assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient|ERR_ABORTED/i.test(e)), [], "no page errors");
 });

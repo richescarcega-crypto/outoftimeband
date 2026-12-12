@@ -249,6 +249,11 @@ test('GR1 Galaxy review: Quick paste preview, Add Song → Find, needs-setlist r
   assert.equal(await page.locator('#cal-viewbar .cal-action').count(), 0, 'no separate Ready to confirm button in the bar');
   await page.click('#cal-viewbar .cal-more');
   assert.match(flat(await page.innerText('#cal-more-menu [data-k="proposals"]')), /1 ready to confirm/);
+  // ATTN-RED (Rich, Dec 12): the ⋮ dot and the menu's waiting number are red, the same red as Chat's unread badge.
+  assert.equal(await page.$eval('#cal-viewbar .cal-more', (e) => getComputedStyle(e, '::after').backgroundColor), 'rgb(255, 71, 87)');
+  assert.equal(flat(await page.innerText('#cal-more-menu [data-k="proposals"] .oot-count')), '1');
+  assert.equal(await page.$eval('#cal-more-menu [data-k="proposals"] .oot-count', (e) => getComputedStyle(e).backgroundColor), 'rgb(217, 38, 56)');
+  await shot(page, 'gr1-f-calendar-menu-count');
   await page.click('#cal-more-menu [data-k="proposals"]');
   const ready = page.locator('#proposals-list .reh-card[data-ready="1"]');
   await ready.locator('.reh-ready').waitFor();

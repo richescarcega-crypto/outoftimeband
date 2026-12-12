@@ -1067,12 +1067,12 @@
     ov.querySelectorAll('.mr-row').forEach(function (row) { row.onclick = function () { ov.remove(); requestSheet(row.getAttribute('data-request')); }; });
   }
   /** Pay's one heading pattern: a gold section title above its card, as "Pay log" is (PAY-CONSISTENCY). */
-  function secHead(t) { return '<div class="sh pay-sec-head"><span>' + esc(t) + '</span></div>'; }
+  function secHead(t, due) { return '<div class="sh pay-sec-head"><span>' + esc(t) + (due ? '<span class="oot-count" aria-label="' + due + ' waiting for you">' + due + '</span>' : '') + '</span></div>'; }
   function requestsHtml() {
     var h = '', all = entries(), led = L().ledger(all, roster());
     var waiting = waitingRequests();
     if (admin() && waiting.length) {
-      h += secHead('Paid-back requests (' + waiting.length + ')') + '<div class="pb-card pb-requests">' + waiting.map(function (r) {
+      h += secHead('Paid-back requests', waiting.length) + '<div class="pb-card pb-requests">' + waiting.map(function (r) {
         return '<button type="button" class="pb-row" data-request="' + esc(r.id) + '" data-sign="pos"><span class="pb-who">' + esc(whoIs(r)) + ' · ' + esc(r.label) + (r.photo ? ' <span class="pb-sub">receipt</span>' : '') + '</span><span class="pb-amt">' + fmt(r.cents) + '</span><span class="pb-chev" aria-hidden="true">›</span></button>';
       }).join('') + '</div>';
     }

@@ -182,7 +182,7 @@ test('CX1 the leader cancels the next gig from Home\'s pill and the next rehears
 
   // ── Sam's phone: the notice, Home's pill and the Calendar ──
   await J.openTab(sp, 'home', '#oot-home-notices');
-  assert.equal(flat(await sp.innerText('#oot-home-notices')), 'NEEDS MY ATTENTION · 1 Harbor Lights Night is canceled ' + short(G.date) + ' · Venue closed for repairs');
+  assert.equal(flat(await sp.innerText('#oot-home-notices')), 'NEEDS MY ATTENTION 1 Harbor Lights Night is canceled ' + short(G.date) + ' · Venue closed for repairs');
   await sp.waitForFunction(() => document.querySelector('#oot-twin .oot-pill-gig').getAttribute('data-state') === 'canceled', null, { timeout: 10000 });
   assert.equal((await pill(sp, 'gig')).text, 'CANCELED Harbor Lights Night ' + when);
   await shot(sp, 'cx1-sam-home-after-gig-cancel-dark');
@@ -235,7 +235,7 @@ test('CX1 the leader cancels the next gig from Home\'s pill and the next rehears
 
   // Sam: Home, the notice, the Calendar, Got it on the rehearsal.
   await J.openTab(sp, 'home', '#oot-home-notices');
-  assert.equal(flat(await sp.innerText('#oot-home-notices')), 'NEEDS MY ATTENTION · 1 Rehearsal is canceled ' + short(R.date) + ' · Drummer is sick');
+  assert.equal(flat(await sp.innerText('#oot-home-notices')), 'NEEDS MY ATTENTION 1 Rehearsal is canceled ' + short(R.date) + ' · Drummer is sick');
   await sp.waitForFunction(() => document.querySelector('#oot-twin .oot-pill-reh').getAttribute('data-state') === 'canceled', null, { timeout: 10000 });
   assert.match((await pill(sp, 'reh')).text, /^CANCELED Rehearsal /);
   await shot(sp, 'cx1-sam-home-after-both-dark');
