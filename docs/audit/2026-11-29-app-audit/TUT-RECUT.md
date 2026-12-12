@@ -1,0 +1,65 @@
+# Tutorial recut (TUT-RECUT, Dec 12)
+
+The bandleader's notes on the videos: parts of each are good, but there is **duplication**, some **need to be broken out**,
+and **every video should lead to the next one**. `workspace-proof/test/tutorial-scripts.unit.test.mjs` measured it on the
+21 recorded videos: none names the next lesson (TS1), and six runs of taps are taught twice (TS2). The script reading
+behind this plan is in the line numbers below (`samples/tutorials/<name>/script.json`).
+
+## Rules for every recut video
+
+1. **One job per video.** It starts where that job starts and ends on the result on screen.
+2. **Each job is taught once.** Another video that needs it says so in one line and moves on ("Invite them like any musician."), it doesn't repeat the taps.
+3. **The last line is `Next: <title of the next lesson in Help>.`** The final video says "That's every lesson. Help is always in the three dots on Home." It's spoken over the result screen, not a black card (TS1 checks the words against Help's order).
+4. **Template 2**, with captions under the phone rather than burned in, and one spoken line per tap held 1.7 s before and 1.9 s after (`tutorial-kit.mjs` already enforces this). Every older "burned" video moves to it.
+5. **Voice two (Kokoro `af_bella`)** for every recut video, so all of Help speaks with one voice.
+6. **Keep what worked.** Reuse the same band (Harbor Street Band: Pat, Sam, Ed, Rosa), the same songs and the same lines wherever the job didn't change.
+
+## The new list (Help order; ☝ = has a Show me walkthrough too)
+
+| # | Lesson id | Title | Who | Made from |
+|---|---|---|---|---|
+| — | overview | Watch the overview | Everyone | keep; last line becomes "Next: Got an invite? Join your band." |
+| **Start here** |
+| 1 | invited | Got an invite? Join your band | Everyone | join-band, all; the "link not working" tip stays before Next |
+| 2 | profile-photo ☝ | Add your profile photo | Everyone | photos-images 14–17 (new short video) |
+| 3 | start-band | Create your band | Bandleader | create-band 1–5 (stops on the new band's Home) |
+| 4 | invite | Invite your musicians | Bandleader | create-band 11–15; **the only place invites are taught** |
+| **Set up your band** |
+| 5 | band-look | Make it your band: logo and band photo | Bandleader | band-look, all; **the only place logo and photo are taught** |
+| 6 | roles | Roles: admins, guests, and removing someone | Bandleader | members-roles 9–24, starting with Ed already in the band |
+| 7 | contacts | Band contacts | Everyone | contacts, all |
+| **Songs** |
+| 8 | propose-song ☝ | Suggest a song | Everyone | propose-song, all |
+| 9 | add-song | Add a song with its recording and lyrics | Bandleader | find-recording 1–8 |
+| 10 | import-songs | Import your song list | Bandleader | import-songs 1–10 |
+| 11 | fill-details ☝ | Fill in missing details | Bandleader | find-recording 9–16 + import-songs 11–20, **one video** |
+| **Setlists** |
+| 12 | build-setlist ☝ | Build a timed setlist | Bandleader | build-setlist 1–19 |
+| 13 | publish-setlist | Send the setlist to the band | Bandleader | share-setlist 1–9 |
+| 14 | republish-setlist | Change the order and send it again | Bandleader | share-setlist 10–24 (+ build-setlist 20–21) |
+| 15 | stage-setlist | Stage view and other ways to share | Bandleader | share-setlist 26–35 |
+| **Rehearsals** |
+| 16 | propose-rehearsal ☝ | Find a rehearsal date everyone can make | Everyone | propose-rehearsal, all |
+| 17 | phone-calendar ☝ | Put a gig or rehearsal in your phone's calendar | Everyone | replaces share-rehearsal (stills) with a live recording |
+| **Gigs** |
+| 18 | book-gig ☝ | Book a gig | Bandleader | book-gig 1–4 |
+| 19 | change-gig | Change or cancel a gig | Bandleader | book-gig 5–15 |
+| 20 | sub-gig | Bring in a sub for a gig | Bandleader | sub-gig 7–12, starting with Rosa joined; the pay part becomes one line pointing at Split gig pay |
+| 21 | flyer | Make and share a gig flyer | Bandleader | gig-flyer, all, + photos-images 21–23 (start from your own photo) |
+| 22 | gig-day ☝ | It's gig day: what do I open? | Everyone | gig-day, all |
+| **Talk to the band** |
+| 23 | chat ☝ | Text the band, or one bandmate | Everyone | chat 1–21 (announcements leave) |
+| 24 | announcement | Post an announcement | Bandleader | announcement, all |
+| **Getting paid** |
+| 25 | pay | Split the gig pay | Bandleader | pay 1–15 (+ sub-gig's flat-amount lines 18–19) |
+| 26 | pay-me ☝ | How to pay me | Everyone | pay 16–21 |
+| 27 | settle-up | Mark people paid, or report a mistake | Everyone | settle-up, all; **the only place settling up is taught** (pay 22–27 go) |
+
+The following go away: photos-images (split into 2, 5 and 21), members-roles (split into 4 and 6), share-setlist (split into 13–15), find-recording (split into 9 and 11), and share-rehearsal (replaced by 17).
+The lessons that are walkthroughs only (alerts, quick-start, unavailable, switch-bands, feedback) stay in their groups with **Show me** and no video.
+
+## Proof
+
+- TS1 and TS2 run strict (`OOT_TUT_RECUT_STRICT=1`, then the default) once every video above is recorded.
+- HELP1 plays each video's last few seconds and checks the end panel's **▶ Next** names the same lesson the voice just named.
+- A musician account and a bandleader account each walk Help from the top. Every lesson they're shown either plays or starts its Show me.
