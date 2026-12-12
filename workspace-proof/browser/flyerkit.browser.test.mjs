@@ -179,7 +179,7 @@ test('FK1 portraits on Mates and in Chat; a flyer sent in under a minute without
   await dp.locator('#ml .mc:has-text("Dana") .band-member-photo-tap').first().click();
   await dp.click('#oot-portrait-view .pv-change:has-text("Change my profile photo")');
   await dp.waitForSelector('#oot-media[data-slot="portrait"] .med-portrait-cur[src^="data:image"]');
-  assert.match(await dp.innerText('#oot-media .med-portrait-now'), /Current profile photo\. Choose a new picture to replace it\./);
+  assert.match(await dp.innerText('#oot-media .med-portrait-now'), /Current profile photo\. Reframe it, or choose a new picture below\./);
   await dp.setInputFiles('#oot-media .med-file', path.join(FIX, 'alpha-band-photo.jpg'));
   await dp.waitForSelector('#oot-media .med-stage', { state: 'visible' });
   m0 = await mark(dp); await dp.click('#oot-media .med-save'); await nextToast(dp, m0, (t) => t.text === 'Profile photo saved');

@@ -149,7 +149,7 @@ test('PP1 a profile photo prompt once per musician (Not now sticks, gone once th
   await ownView();
   await rp.click('#oot-portrait-view .pv-change');
   await rp.waitForSelector('#oot-media[data-slot="portrait"] img.med-portrait-cur[src^="data:image"]');
-  assert.match(await rp.innerText('#oot-media .med-portrait-now'), /Current profile photo\. Choose a new picture to replace it\./);
+  assert.match(await rp.innerText('#oot-media .med-portrait-now'), /Current profile photo\. Reframe it, or choose a new picture below\./);
   await rp.click('#oot-media .med-close');
   await rp.waitForSelector('#oot-media', { state: 'detached' });
 
