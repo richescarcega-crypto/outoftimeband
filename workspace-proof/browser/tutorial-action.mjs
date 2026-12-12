@@ -1,18 +1,25 @@
-// Recording only. Wait for the spoken line, leave time to find the named control, then show its result.
+// Recording only. Ring the control, hold on it while the line names it (at least HOLD_MS, so a viewer finds it before
+// anything moves), tap, then let the new screen sit (AFTER_MS) before the next step. Returns when the ring went up and
+// when the tap landed (ms), so the recorder can report the shortest hold.
+export const HOLD_MS = 1800, AFTER_MS = 2000;
 export async function performLessonTap(page, target, finishLine) {
 
   await target.scrollIntoViewIfNeeded();
   const pointAtTarget = () => target.evaluate(el => window.__spot(el.getBoundingClientRect()));
   await pointAtTarget();
+  const ringAt = Date.now();
+  let tapAt;
   try {
-    await Promise.all([finishLine(), page.waitForTimeout(500)]);
+    await Promise.all([finishLine(), page.waitForTimeout(HOLD_MS - 180)]);
     await pointAtTarget();
     await page.waitForTimeout(180);
+    tapAt = Date.now();
     await target.click();
   } finally {
     await page.evaluate(() => window.__spot(null));
   }
-  await page.waitForTimeout(420);
+  await page.waitForTimeout(AFTER_MS);
+  return { ringAt, tapAt };
 }
 
 export const pointerStyle = `

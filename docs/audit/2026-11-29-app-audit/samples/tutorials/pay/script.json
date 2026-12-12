@@ -1,0 +1,167 @@
+{
+  "title": "Gig pay: split it and settle up",
+  "voice": "af_heart (Voice A)",
+  "band": "Harbor Street Band (fictional)",
+  "leader": "Pat Rivera (fictional bandleader)",
+  "musician": "Sam Okafor (fictional guitarist)",
+  "labels": {
+    "pat": "Pat's phone",
+    "sam": "Sam's phone"
+  },
+  "rules": "Conversational. One line for every tap, said just before it. Every button is named exactly as it appears; the recorder checks each 'taps' label against the screen.",
+  "lines": [
+    {
+      "id": "pay",
+      "who": "pat",
+      "text": "Got paid for a gig? Tap Pay."
+    },
+    {
+      "id": "new",
+      "who": "pat",
+      "text": "Tap New pay entry.",
+      "taps": [
+        "New pay entry"
+      ]
+    },
+    {
+      "id": "split",
+      "who": "pat",
+      "text": "Tap Split gig pay.",
+      "taps": [
+        "Split gig pay"
+      ]
+    },
+    {
+      "id": "split2",
+      "who": "pat",
+      "text": "It picks your last gig and fills in the venue."
+    },
+    {
+      "id": "amounts",
+      "who": "pat",
+      "text": "Type what the gig paid, and any expenses taken off the top."
+    },
+    {
+      "id": "change",
+      "who": "pat",
+      "text": "It splits evenly. To change who played, or who gets more, tap Change.",
+      "taps": [
+        "Change"
+      ]
+    },
+    {
+      "id": "ed",
+      "who": "pat",
+      "text": "Ed didn't play this one. Untick him."
+    },
+    {
+      "id": "plus",
+      "who": "pat",
+      "text": "Sam brought the sound gear, so he gets more. Tap plus."
+    },
+    {
+      "id": "plus2",
+      "who": "pat",
+      "text": "Tap plus again, for one and a half shares."
+    },
+    {
+      "id": "why",
+      "who": "pat",
+      "text": "Pick why, so the band sees the reason."
+    },
+    {
+      "id": "flat",
+      "who": "pat",
+      "text": "Paying someone a set fee instead? Flat amount does that."
+    },
+    {
+      "id": "add",
+      "who": "pat",
+      "text": "Tap Add.",
+      "taps": [
+        "Add"
+      ]
+    },
+    {
+      "id": "log",
+      "who": "pat",
+      "text": "Pay shows the band's total and your cut. Tap the pay log."
+    },
+    {
+      "id": "row",
+      "who": "pat",
+      "text": "Tap the gig to see each person's pay, and why."
+    },
+    {
+      "id": "fix",
+      "who": "pat",
+      "text": "Logged it wrong? An owner or admin taps Edit payout here, and the band sees what changed."
+    },
+    {
+      "id": "sam",
+      "who": "sam",
+      "text": "Musicians: tell the band how to pay you. On Sam's phone, tap Pay."
+    },
+    {
+      "id": "sam2",
+      "who": "sam",
+      "text": "Tap the three dots."
+    },
+    {
+      "id": "sam3",
+      "who": "sam",
+      "text": "Tap How to pay me."
+    },
+    {
+      "id": "sam4",
+      "who": "sam",
+      "text": "Type your Venmo, Cash App, PayPal or Zelle."
+    },
+    {
+      "id": "sam5",
+      "who": "sam",
+      "text": "Tap the way you like to be paid."
+    },
+    {
+      "id": "sam6",
+      "who": "sam",
+      "text": "Tap Save. Only the band's owners and admins can see it.",
+      "taps": [
+        "Save"
+      ]
+    },
+    {
+      "id": "owed",
+      "who": "pat",
+      "text": "Back on Pat's phone, tap Who's owed."
+    },
+    {
+      "id": "owed2",
+      "who": "pat",
+      "text": "Tap Sam."
+    },
+    {
+      "id": "settle",
+      "who": "pat",
+      "text": "Tap Settle up."
+    },
+    {
+      "id": "link",
+      "who": "pat",
+      "text": "Pay with Venmo opens Venmo with the amount filled in. The app never moves money itself."
+    },
+    {
+      "id": "paid",
+      "who": "pat",
+      "text": "Sam's way is already picked. Once you've paid him, tap Mark paid.",
+      "taps": [
+        "Mark paid"
+      ]
+    },
+    {
+      "id": "done",
+      "who": "pat",
+      "text": "Sam is marked paid, by Venmo, and the band owes him nothing."
+    }
+  ]
+}

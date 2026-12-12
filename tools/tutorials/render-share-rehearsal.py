@@ -43,10 +43,11 @@ def run(item):
  i,(screen,key,action,label,words)=item
  wav=narration / voice_name / f'{i}.wav'
  with wave.open(str(wav)) as w: voice=w.getnframes()/w.getframerate()
- # Keep the target in view during speech; allow a short beat to recognize the tap.
- lead = 0.5 if i == 0 or screen != stages[i-1][0] else 0.2
- click = lead + voice + 0.2
- end = math.ceil((click + (0.25 if action == 'tap' else 0.12)) * 15) / 15
+ # A new screen holds 2 s before anything moves on; the ring stays on a tap target at least 1.8 s (longer while the
+ # line names it), and the tap shows for 0.6 s before the screen it opens.
+ lead = 2.0 if i and screen != stages[i-1][0] else 0.5 if i == 0 else 0.2
+ click = lead + max(voice + 0.2, 1.8)
+ end = math.ceil((click + (0.6 if action == 'tap' else 0.3)) * 15) / 15
  im=Image.open(P/(screen+'.png')).convert('RGB').resize((720,1346),Image.Resampling.LANCZOS)
  base=Image.new('RGB',(720,1586),'#101c31');base.paste(im)
  d=ImageDraw.Draw(base);d.rectangle((0,1346,720,1350),fill='#69dfd3');d.text((28,1372),label,font=title,fill='#7ce5d9')

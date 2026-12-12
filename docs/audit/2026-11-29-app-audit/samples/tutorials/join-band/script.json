@@ -1,10 +1,10 @@
 {
   "title": "Got an invite? Join your band",
   "voice": "af_heart (Voice A)",
-  "band": "Harbor Street Band (fictional, moved from the original app)",
+  "band": "Harbor Street Band (fictional)",
   "leader": "Pat Rivera (fictional bandleader)",
-  "musician": "Ed Brooks (fictional bass player, on the band's original roster)",
-  "rules": "Conversational. Every button is named exactly as it appears; the recorder checks each 'taps' label against the screen. The link is handed from Pat's phone to Ed's by the test (a person would text it).",
+  "musician": "Ed Brooks (fictional bass player, new to the app)",
+  "rules": "Conversational. Every button is named exactly as it appears; the recorder checks each 'taps' label against the screen. Pat makes an ordinary invitation link off camera (Create your band shows how); the test hands it from Pat's phone to Ed's (a person would text it).",
   "lines": [
     {
       "id": "open",
@@ -36,17 +36,9 @@
       "text": "One more step. Tap Join band."
     },
     {
-      "id": "areyou",
-      "who": "ed",
-      "taps": [
-        "Yes, I'm Ed"
-      ],
-      "text": "Pat sent this link for Ed from the original app, so it asks: Are you Ed? Tap Yes, I'm Ed."
-    },
-    {
       "id": "in",
       "who": "ed",
-      "text": "Ed's in, on the band's Home. Pat still confirms it's really Ed. Ed's earlier messages and notes move over the next time the band's copy from the original app runs."
+      "text": "Ed's in, on the band's Home. The next gig and rehearsal are always at the top."
     },
     {
       "id": "setlist",
@@ -78,29 +70,19 @@
       "taps": [
         "Home"
       ],
-      "text": "To find recent app updates, tap Home."
+      "text": "To get back to the start, tap Home."
     },
     {
-      "id": "menu",
-      "who": "ed",
-      "text": "Open the three-dot menu."
-    },
-    {
-      "id": "wn",
+      "id": "overview",
       "who": "ed",
       "taps": [
-        "What’s new"
+        "New here? Watch the 2-minute overview"
       ],
-      "text": "Tap What’s new."
-    },
-    {
-      "id": "updates",
-      "who": "ed",
-      "text": "The newest updates are at the top. The number shows how many are new since you last looked."
+      "text": "The banner says New here? Watch the 2-minute overview. Tap it for a quick tour of every tab."
     },
     {
       "id": "problem",
-      "who": "card",
+      "who": "ed",
       "text": "Link not working? Links last for a limited time, and the bandleader can cancel one. Ask them for a new link."
     }
   ]

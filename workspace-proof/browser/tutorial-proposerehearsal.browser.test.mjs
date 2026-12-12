@@ -25,7 +25,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, FOOTAGE, cut, flat } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, bandArt, FOOTAGE, cut, flat } from './tutorial-kit.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -65,6 +65,7 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   const p = pat.page;
   p.on('dialog', (d) => d.dismiss().catch(() => {}));
   await J.startBand(pat, 'Pat Rivera', 'pat@example.test', BAND);
+  await bandArt(J, pat.page);   // off camera: the band's logo and Home photo, through the app's pickers
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
   const link = await J.inviteLink(p);
   const sam = await J.phone('TUTR-sam', [], RECORD ? FOOTAGE : null, L.VCTX);
@@ -81,6 +82,9 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   R.say(pat, 'propose');
   await R.quick(pat, p.locator('#cal-viewbar .cal-more'));
   const np = p.locator('#cal-more-menu [data-k="newprop"]');
+  await np.waitFor({ state: 'visible', timeout: 10000 });
+  await R.settle();
+  R.say(pat, 'propose2');
   await R.tap(pat, np, 'New rehearsal proposal', 0.9, np.locator('.songs-sheet-btn-label'));
   await p.waitForSelector('#reh-sheet .reh-field-title');
   await R.settle();
@@ -89,9 +93,16 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   assert.deepEqual([await p.inputValue('#reh-sheet .reh-field-title'), await p.getAttribute('#reh-sheet .reh-field-title', 'placeholder')], ['', 'Rehearsal']);
   await R.type(pat, '#reh-sheet .reh-field-title', TITLE);
   await R.type(pat, '#reh-sheet .reh-field-location', 'The Garage, 12 Elm Street');
-  await R.quick(pat, p.locator('#reh-sheet .reh-add-date'));
   const rows = p.locator('#reh-sheet .reh-date-row');
   for (const [i, d] of [[0, thu], [1, sat]]) {
+    if (i === 1) {
+      await R.settle();
+      R.say(pat, 'dates2');
+      await R.tap(pat, p.locator('#reh-sheet .reh-add-date'), 'Add another date', 0.9);
+      await rows.nth(1).waitFor({ state: 'visible', timeout: 10000 });
+      await R.settle();
+      R.say(pat, 'post');
+    }
     await rows.nth(i).scrollIntoViewIfNeeded();
     await rows.nth(i).locator('.reh-date').fill(ymd(d));
     await rows.nth(i).locator('.reh-startTime').fill('19:00');
@@ -118,6 +129,8 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   await sp.waitForSelector('#reh-sheet[data-status-sheet="1"] .reh-card');
   assert.match(flat(await sp.innerText('#reh-sheet')), new RegExp(TITLE + ' NEEDS YOUR VOTE The Garage, 12 Elm Street · Proposed by Pat Rivera'));
   const vote = sp.locator('#reh-sheet .reh-card button', { hasText: /Vote$/ }).first();
+  await R.settle();
+  R.say(sam, 'vote2');
   await R.tap(sam, vote, 'Vote', 0.95);
   await sp.waitForSelector('#reh-sheet .reh-vote-row');
   await R.settle();
@@ -128,7 +141,11 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   const no = vr.nth(0).locator('.reh-answer[data-answer="no"]');
   assert.equal(flat(await no.innerText()).replace(/^\W+/, ''), "Can't");
   await R.quick(sam, no);
+  await R.settle();
+  R.say(sam, 'answer2');
   await R.quick(sam, vr.nth(1).locator('.reh-answer[data-answer="yes"]'));
+  await R.settle();
+  R.say(sam, 'answer3');
   await R.tap(sam, '#reh-sheet .reh-save-vote', 'Save vote', 0.95);
   await sp.waitForFunction(() => /2 of 2 responded/.test((document.getElementById('reh-sheet') || {}).innerText || ''), null, { timeout: 15000 });
   await R.settle();
@@ -143,6 +160,8 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   await pl.waitFor();
   // A button with a note under it: it starts with its name, and the note says one is ready.
   assert.match(flat(await pl.innerText()), /^\W*Rehearsal proposals 1 ready to confirm · 1 open · history$/);
+  await R.settle();
+  R.say(pat, 'ready2');
   await R.tap(pat, pl, null, 0.9);
   await p.waitForSelector('#proposals-list .reh-open-status');
   const ready = p.locator('#proposals-list .reh-ready').first();
@@ -153,15 +172,21 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   await R.quick(pat, p.locator('#proposals-list .reh-open-status').first());
   await p.waitForSelector('#reh-sheet[data-status-sheet="1"] .reh-card');
   const conf = p.locator('#reh-sheet .reh-card button', { hasText: /Confirm rehearsal$/ }).first();
+  await R.settle();
+  R.say(pat, 'confirm2');
   await R.tap(pat, conf, 'Confirm rehearsal', 0.35);
   await p.waitForSelector('#reh-sheet .reh-confirm-option');
   const opt = p.locator('#reh-sheet .reh-confirm-option').nth(1);
   assert.match(flat(await opt.innerText()), new RegExp(pretty(sat) + ' · 7:00 PM–9:00 PM 2 yes'));
+  await R.settle();
+  R.say(pat, 'confirm3');
   await R.quick(pat, opt);
   const go = p.locator('#app-confirm-ok');
   await go.waitFor({ state: 'visible' });
   assert.match(flat(await p.innerText('#app-confirm-modal, .app-confirm, body')), new RegExp('Confirm rehearsal\\? ' + pretty(sat) + ' · 7:00 PM–9:00 PM goes on the Calendar for the whole band'));
   assert.equal(await p.getAttribute('#app-confirm-icon svg path', 'd'), 'M9 16.2l-3.5-3.5L4 14.2l5 5 11-11-1.5-1.5z', 'a check, not a bin');
+  await R.settle();
+  R.say(pat, 'confirm4');
   await R.tap(pat, go, null, 0.75);
   await waitForToast(p, (t) => t.text === 'Rehearsal confirmed — added to the Calendar');
   // REH-SELF: no "New rehearsal" banner on Pat's own phone for the rehearsal Pat just confirmed.
@@ -172,8 +197,9 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
 
   // ── Sam's Home. ──
   g = R.seg.start(sam, 'sam');
-  // Home opens first, so the line is said over the pill it names (a quick tap waits out the line being said).
+  R.say(sam, 'home0');
   await R.quick(sam, sp.locator('#tb-home'));
+  await R.settle();
   R.say(sam, 'home');
   const pill = sp.locator('#oot-twin .oot-pill-reh');
   await sp.waitForFunction(() => /NEXT REHEARSAL/.test((document.querySelector('#oot-twin .oot-pill-reh') || {}).innerText || ''), null, { timeout: 15000 });
@@ -182,6 +208,7 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   assert.equal(await sp.locator('#home-proposal-micro-cue').isVisible(), false, 'no response is needed any more');
   await R.show(sam, pill, 0.95);
   await R.settle();
+  await R.closing(sam, 'later');
   R.seg.end(g, sam);
   R.allQuotedChecked();
 
@@ -194,5 +221,5 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
 
   const vp = RECORD ? await p.video().path() : null, vs = RECORD ? await sp.video().path() : null;
   await pat.ctx.close(); await sam.ctx.close();
-  if (RECORD) cut(L, { pat: vp, sam: vs }, R.cues, [...R.segs, { card: 'later' }]);
+  if (RECORD) cut(L, { pat: vp, sam: vs }, R.cues, R.segs);
 });

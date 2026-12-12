@@ -1233,7 +1233,8 @@ Built on `claude/peaceful-maxwell-hw7kjr`. Local emulators, fictional people. De
 Three evaluators (a musician, a bandleader and an instructional designer) reviewed all 17 lessons. The rebuild replaces the collection order above.
 - **Menu:**
   - the overview, then **Start here**, **Gigs & rehearsals**, **Songs & setlists**, **Chat, flyers & sharing** and **Running the band**: 25 lessons;
-  - **Bring your band over from the original app** is listed only for a band with musicians from the original app.
+  - ~~**Bring your band over from the original app** is listed only for a band with musicians from the original app.~~ Removed Dec 12: Help has no lesson or topic about the original app, for any band.
+  - Dec 12: **Gig pay and band contacts** became two lessons, **Gig pay: split it and settle up** (Bandleader) and **Band contacts: call, text, email from the app** (Everyone), both under Running the band.
   - The list is `OOT_TUTORIALS` in `js/oot-help.js`.
   - The lesson-by-lesson scripts are in the tutorial-review notes (SCRIPTS.md).
 - **Player (done Dec 9):**

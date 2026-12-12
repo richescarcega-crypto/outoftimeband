@@ -48317,7 +48317,7 @@ function _ootOpenWhatsNew(){
 /** Help & tutorials (js/oot-help.js). The original-app lesson is listed only for a band whose roster has musicians from
  *  the original app; OOT_HELP_SHOW_PLANNED (development preview only) also lists the lessons not recorded yet. */
 function _ootOpenHelp(opts){
-  return window.OOT_HELP.open(opts, { planned: !!window.OOT_HELP_SHOW_PLANNED, migrating: function(){ try { return _ootR968Roster().length > 0; } catch(e){ return false; } } });
+  return window.OOT_HELP.open(opts, { planned: !!window.OOT_HELP_SHOW_PLANNED });
 }
 function _ootFillPracticeBand(){
   if(!_ootPracticeOffered()) return;

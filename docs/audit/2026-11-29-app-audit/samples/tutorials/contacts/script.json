@@ -1,0 +1,75 @@
+{
+  "title": "Band contacts: call, text, email from the app",
+  "voice": "af_heart (Voice A)",
+  "band": "Harbor Street Band (fictional)",
+  "leader": "Pat Rivera (fictional bandleader)",
+  "musician": "Sam Okafor (fictional guitarist)",
+  "labels": {
+    "pat": "Pat's phone",
+    "sam": "Sam's phone"
+  },
+  "rules": "Conversational. One line for every tap, said just before it. Every button is named exactly as it appears; the recorder checks each 'taps' label against the screen.",
+  "lines": [
+    {
+      "id": "mates",
+      "who": "pat",
+      "text": "Keep the band's contacts in one place. Tap Mates."
+    },
+    {
+      "id": "list",
+      "who": "pat",
+      "text": "Tap Contact list."
+    },
+    {
+      "id": "add",
+      "who": "pat",
+      "text": "Tap Add contact.",
+      "taps": [
+        "Add contact"
+      ]
+    },
+    {
+      "id": "fill",
+      "who": "pat",
+      "text": "Type who they are, their phone and their email."
+    },
+    {
+      "id": "pref",
+      "who": "pat",
+      "text": "Pick how they like to be reached."
+    },
+    {
+      "id": "save",
+      "who": "pat",
+      "text": "Tap Add contact.",
+      "taps": [
+        "Add contact"
+      ]
+    },
+    {
+      "id": "sam",
+      "who": "sam",
+      "text": "Everyone in the band has it. On Sam's phone, tap Mates."
+    },
+    {
+      "id": "sam2",
+      "who": "sam",
+      "text": "Tap Contact list."
+    },
+    {
+      "id": "open",
+      "who": "sam",
+      "text": "Tap the new contact."
+    },
+    {
+      "id": "reach",
+      "who": "sam",
+      "text": "Call, text or email them with one tap. The way they prefer comes first."
+    },
+    {
+      "id": "more",
+      "who": "sam",
+      "text": "Anyone in the band can add or update a contact, and everyone sees the change."
+    }
+  ]
+}

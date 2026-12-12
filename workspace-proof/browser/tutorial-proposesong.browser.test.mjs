@@ -20,7 +20,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, FOOTAGE, cut, fakeYouTube, flat } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, bandArt, FOOTAGE, cut, fakeYouTube, flat } from './tutorial-kit.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -61,10 +61,13 @@ async function musicBrainz(ctx) {
     route.fulfill({ json: { relations: m && m[2] === 'demo-work-neon' ? [{ type: 'lyrics', url: { resource: LYRICS } }] : [] } });
   });
 }
-const songsMenu = async (R, s, label) => {
+const songsMenu = async (R, s, label, second) => {
   await J.openTab(s.page, 'songs', '#songs-menu-btn');
   await R.quick(s, s.page.locator('#songs-menu-btn'));
   const b = s.page.locator('.songs-sheet-btn').filter({ has: s.page.locator('.songs-sheet-btn-label', { hasText: new RegExp('^' + label + '$') }) }).first();
+  await b.waitFor({ state: 'visible', timeout: 10000 });
+  await R.settle();
+  R.say(s, second);
   await R.tap(s, b, label, 0.9, b.locator('.songs-sheet-btn-label'));
 };
 
@@ -76,6 +79,7 @@ test('TUT-P Propose a song: Sam finds a version (length and lyrics page filled) 
   pat.t0 = Date.now();   // its recording starts with its page
   await fakeYouTube(pat.ctx, YT); await musicBrainz(pat.ctx);
   await J.startBand(pat, 'Pat Rivera', 'pat@example.test', BAND);
+  await bandArt(J, pat.page);   // off camera: the band's logo and Home photo, through the app's pickers
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
   const link = await J.inviteLink(pat.page);
   const sam = await J.phone('TUTP-sam', [], RECORD ? FOOTAGE : null, L.VCTX);
@@ -86,10 +90,11 @@ test('TUT-P Propose a song: Sam finds a version (length and lyrics page filled) 
 
   // On camera: Sam's phone.
   const sp = sam.page;
+  await J.openTab(sp, 'songs', '#songs-menu-btn');   // off camera: Sam starts on Songs
   if (RECORD) await sp.waitForTimeout(800);
   const g1 = R.seg.start(sam, 'sam');
   R.say(sam, 'open');
-  await songsMenu(R, sam, 'Song suggestions');
+  await songsMenu(R, sam, 'Song suggestions', 'open2');
   await sp.waitForSelector('#oot-sugg .sg-new');
   await R.settle();
   R.say(sam, 'new');
@@ -105,6 +110,8 @@ test('TUT-P Propose a song: Sam finds a version (length and lyrics page filled) 
   await R.tap(sam, sp.locator('#oot-sugg .sg-result').nth(1), null, 0.35);   // the studio recording, 4:14
   await sp.waitForSelector('#oot-sugg .lk-panel[data-state="done"]', { timeout: 20000 });
   assert.deepEqual(await Promise.all(['.sg-title', '.sg-artist', '.sg-dur', '.sg-lyrics'].map((c) => sp.inputValue('#oot-sugg ' + c))), ['Neon Tide', ART, '4:14', LYRICS]);
+  await R.settle();
+  R.say(sam, 'pick2');
   await R.show(sam, sp.locator('#oot-sugg .lk-panel'), 0.95);
   await R.settle();
   R.say(sam, 'send');
@@ -119,16 +126,26 @@ test('TUT-P Propose a song: Sam finds a version (length and lyrics page filled) 
 
   // On camera: Pat's phone.
   const pp = pat.page;
+  await J.openTab(pp, 'songs', '#songs-menu-btn');   // off camera: Pat is on Songs
   const g2 = R.seg.start(pat, 'pat');
   R.say(pat, 'see');
-  await J.openTab(pp, 'songs', '#songs-menu-btn');
   await R.quick(pat, pp.locator('#songs-menu-btn'));
+  await pp.locator('.songs-sheet-btn.ss-sugg').waitFor({ state: 'visible', timeout: 10000 });
+  await R.settle();
+  R.say(pat, 'see2');
   await R.quick(pat, pp.locator('.songs-sheet-btn.ss-sugg'));
   const row = pp.locator('#oot-sugg .sg-row', { hasText: 'Neon Tide' });
   await row.waitFor({ timeout: 15000 });
   assert.equal(flat(await row.locator('.sg-rec').innerText()), '▶ Neon Tide · The Tidewaters - Topic', 'the recording Sam chose');
   assert.equal(flat(await row.locator('.sg-details').innerText()), '4:14 for setlists (MusicBrainz) · Lyrics ↗ · video runs 4:14');
+  await R.settle();
+  R.say(pat, 'see3');
   await R.show(pat, row, 0.95);
+  await R.settle();
+  // Listen opens the recording on YouTube (outside the app), so it is pointed at, not tapped.
+  R.say(pat, 'listen');
+  await R.sameLabel(pat, row.locator('.sg-listen'), 'Listen');
+  await R.show(pat, row.locator('.sg-listen'), 0.95);
   await R.settle();
   R.say(pat, 'vote');
   await R.tap(pat, row.locator('.sg-yes'), null, 0.8);
@@ -139,6 +156,13 @@ test('TUT-P Propose a song: Sam finds a version (length and lyrics page filled) 
   await pp.waitForSelector('#song-info-modal.on .sd-add-setlist', { timeout: 10000 });
   await R.show(pat, pp.locator('#song-info-modal #si-bpm'), 0.95);
   await R.settle();
+  // The closing tip, on Songs with the accepted song in it (closing the song closes Song suggestions too).
+  R.say(pat, 'acceptx');
+  await R.quick(pat, pp.locator('#song-info-modal .moh button[aria-label="Close song details"]'));
+  const accepted = pp.locator('#library-list .song-lib-card', { hasText: 'Neon Tide' }).first();
+  await accepted.waitFor({ state: 'visible', timeout: 10000 });
+  await R.settle();
+  await R.closing(pat, 'who', accepted);
   R.seg.end(g2, pat);
   R.allQuotedChecked();
 
@@ -155,5 +179,5 @@ test('TUT-P Propose a song: Sam finds a version (length and lyrics page filled) 
 
   const vs = RECORD ? await sp.video().path() : null, vp = RECORD ? await pp.video().path() : null;
   await pat.ctx.close(); await sam.ctx.close();
-  if (RECORD) cut(L, { sam: vs, pat: vp }, R.cues, [...R.segs, { card: 'who' }]);
+  if (RECORD) cut(L, { sam: vs, pat: vp }, R.cues, R.segs);
 });

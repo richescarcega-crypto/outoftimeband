@@ -4,22 +4,107 @@
   "band": "Harbor Street Band (fictional)",
   "leader": "Pat Rivera (fictional bandleader)",
   "musician": "Sam Okafor (fictional guitarist)",
-  "labels": { "pat": "Pat's phone", "sam": "Sam's phone" },
+  "labels": {
+    "pat": "Pat's phone",
+    "sam": "Sam's phone"
+  },
   "rules": "Conversational. Every button is named exactly as it appears; the recorder checks each 'taps' label against the screen (or, for a button with a number or a note under it, checks how it starts).",
   "lines": [
-    { "id": "open", "who": "pat", "taps": ["Make flyer"],
-      "text": "Got a gig coming up? Make it a flyer. On Calendar, tap the gig's date, then Make flyer." },
-    { "id": "start", "who": "pat",
-      "text": "The flyer fills itself in from the gig: band, date, show time and venue. Start from a design, your own photo, or a poster you already have." },
-    { "id": "style", "who": "pat", "taps": ["Style", "Venue marquee", "Done"],
-      "text": "Want a different look? Tap Style, pick one, like Venue marquee, then Done." },
-    { "id": "save", "who": "pat", "taps": ["Save flyer"],
-      "text": "Happy with it? Tap Save flyer. The saved image is exactly what the band gets." },
-    { "id": "share", "who": "pat", "taps": ["Share", "Send"],
-      "text": "Tap Share, then Band chat, and Send." },
-    { "id": "sam", "who": "sam",
-      "text": "On Sam's phone, it's in band chat, marked as the current flyer. One tap opens it full size, ready to share or download." },
-    { "id": "more", "who": "card",
-      "text": "Share also offers a social post or print size, other apps and a caption to copy. If the gig changes, the flyer offers an updated copy." }
+    {
+      "id": "open",
+      "who": "pat",
+      "text": "Got a gig? Make a flyer. On Calendar, tap the gig's date."
+    },
+    {
+      "id": "open2",
+      "who": "pat",
+      "text": "Tap Make flyer.",
+      "taps": [
+        "Make flyer"
+      ]
+    },
+    {
+      "id": "start",
+      "who": "pat",
+      "text": "The flyer fills itself in from the gig: band, date, show time and venue. Start from a design, your own photo, or a poster you already have."
+    },
+    {
+      "id": "style",
+      "who": "pat",
+      "text": "Want a different look? Tap Style.",
+      "taps": [
+        "Style"
+      ]
+    },
+    {
+      "id": "style2",
+      "who": "pat",
+      "text": "Pick one, like Venue marquee.",
+      "taps": [
+        "Venue marquee"
+      ]
+    },
+    {
+      "id": "style3",
+      "who": "pat",
+      "text": "Then tap Done.",
+      "taps": [
+        "Done"
+      ]
+    },
+    {
+      "id": "save",
+      "who": "pat",
+      "taps": [
+        "Save flyer"
+      ],
+      "text": "Happy with it? Tap Save flyer. The saved image is exactly what the band gets."
+    },
+    {
+      "id": "share",
+      "who": "pat",
+      "text": "Tap Share.",
+      "taps": [
+        "Share"
+      ]
+    },
+    {
+      "id": "share2",
+      "who": "pat",
+      "text": "Tap Band chat."
+    },
+    {
+      "id": "share3",
+      "who": "pat",
+      "text": "Tap Send.",
+      "taps": [
+        "Send"
+      ]
+    },
+    {
+      "id": "sam",
+      "who": "sam",
+      "text": "On Sam's phone, tap Chat."
+    },
+    {
+      "id": "sam2",
+      "who": "sam",
+      "text": "Tap Band Chat."
+    },
+    {
+      "id": "sam2b",
+      "who": "sam",
+      "text": "The flyer's there, marked as the current flyer."
+    },
+    {
+      "id": "sam3",
+      "who": "sam",
+      "text": "Tap it to open it full size, ready to share or download."
+    },
+    {
+      "id": "more",
+      "who": "sam",
+      "text": "Share also offers a social post or print size, other apps and a caption to copy. If the gig changes, the flyer offers an updated copy."
+    }
   ]
 }

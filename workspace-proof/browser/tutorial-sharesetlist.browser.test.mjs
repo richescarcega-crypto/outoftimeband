@@ -20,7 +20,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast, dragSong, isSuccess } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, FOOTAGE, cut, flat } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, bandArt, FOOTAGE, cut, flat } from './tutorial-kit.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -55,26 +55,47 @@ async function addSong(page, title, key) {
   await page.waitForFunction((t) => Array.from(document.querySelectorAll('#library-list .song-lib-card')).some((r) => r.innerText.includes(t)), title, { timeout: 15000 });
 }
 const item = (page, label) => page.locator('button.songs-sheet-btn', { hasText: label }).first();
-async function openSet(R, s) {
+/** Setlists → the setlist → ⋮, one line a tap: `ids` are the lines said before each (the card's is skipped when the
+ *  setlist is already open). */
+async function openSet(R, s, ids) {
   const page = s.page;
+  R.say(s, ids[0]);
+  await R.until(1, 0);
+  await J.closeOverlays(page);   // whatever sheet was open closes as the line ends, then the ring is on Setlists
   await R.quick(s, page.locator('#tb-sets'));
   const card = page.locator('#sll .slc', { hasText: SET }).first();
   await card.waitFor({ state: 'visible', timeout: 15000 });
-  if (!(await card.evaluate((el) => el.classList.contains('expanded-setlist-header')))) await R.quick(s, card);
+  await R.settle();
+  if (!(await card.evaluate((el) => el.classList.contains('expanded-setlist-header')))) {
+    R.say(s, ids[1]);
+    await R.quick(s, card);
+    await page.locator('.setlist-expanded-kebab').first().waitFor({ state: 'visible', timeout: 10000 });
+    await R.settle();
+  }
+  R.say(s, ids[2]);
   await R.quick(s, page.locator('.setlist-expanded-kebab').first());
+  await page.locator('button.songs-sheet-btn').first().waitFor({ state: 'visible', timeout: 10000 });
+  await R.settle();
 }
-async function gotIt(R, s, rev, lines) {
+/** Home → the notice → Open the gig → Got it, one line a tap. */
+async function gotIt(R, s, rev, lines, ids) {
   const page = s.page;
+  R.say(s, ids[0]);
   await R.quick(s, page.locator('#tb-home'));
   await page.waitForFunction((r) => new RegExp('Setlist updated: Pier Street Set \\(rev ' + r + '\\)').test((document.getElementById('oot-home-notices') || {}).innerText || ''), rev, { timeout: 20000 });
+  await R.settle();
+  R.say(s, ids[1]);
   await R.quick(s, page.locator('#oot-home-notices'));
   const it = page.locator('#oot-notice-sheet .ns-item', { hasText: '(rev ' + rev + ')' }).first();
   await it.waitFor({ state: 'visible' });
   const t = flat(await it.innerText());
   for (const l of lines) assert.ok(t.includes(l), 'the notice says: ' + l + ' — got: ' + t);
-  await R.show(s, it, 0.45);
+  await R.settle();
+  R.say(s, ids[2]);
   await R.quick(s, it.locator('.ns-open'));
   await page.waitForSelector('#oot-gc-box .gc-ack', { timeout: 20000 });
+  await R.settle();
+  R.say(s, ids[3]);
   await R.quick(s, page.locator('#oot-gc-box .gc-ack'));
   await page.waitForSelector('#oot-gc-box .gc-acked');
 }
@@ -90,6 +111,7 @@ test('TUT-L Share your setlist: Pat publishes rev 1, Sam says Got it; Pat moves 
   const p = pat.page;
   p.on('dialog', (x) => x.dismiss().catch(() => {}));
   await J.startBand(pat, 'Pat Rivera', 'pat@example.test', BAND);
+  await bandArt(J, pat.page);   // off camera: the band's logo and Home photo, through the app's pickers
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
   const link = await J.inviteLink(p);
   const sam = await J.phone('TUTL-sam', [], RECORD ? FOOTAGE : null, L.VCTX);
@@ -122,8 +144,8 @@ test('TUT-L Share your setlist: Pat publishes rev 1, Sam says Got it; Pat moves 
 
   // ── Pat publishes rev 1. ──
   let g = R.seg.start(pat, 'pat');
-  R.say(pat, 'publish');
-  await openSet(R, pat);
+  await openSet(R, pat, ['publish', 'publish2', 'publish3']);
+  R.say(pat, 'publish4');
   await R.tap(pat, item(p, 'Publish for the gig'), 'Publish for the gig', 0.95, item(p, 'Publish for the gig').locator('.songs-sheet-btn-label'));
   await p.waitForSelector('#oot-pub .pub-summary');
   await R.settle();
@@ -138,26 +160,34 @@ test('TUT-L Share your setlist: Pat publishes rev 1, Sam says Got it; Pat moves 
 
   // ── Sam: Got it. ──
   g = R.seg.start(sam, 'sam');
-  R.say(sam, 'gotit');
-  await gotIt(R, sam, 1, ['Setlist updated: Pier Street Set (rev 1)']);
+  await gotIt(R, sam, 1, ['Setlist updated: Pier Street Set (rev 1)'], ['gotit', 'gotit2', 'gotit3', 'gotit4']);
   await R.settle();
   R.seg.end(g, sam);
 
   // ── Pat moves the closer to the opener and publishes rev 2. ──
+  await J.closeOverlays(p);   // off camera
   g = R.seg.start(pat, 'pat');
-  R.say(pat, 'change');
-  await J.closeOverlays(p);
-  await openSet(R, pat);
+  await openSet(R, pat, ['change', 'change2', 'change3']);
+  R.say(pat, 'change4');
   await R.quick(pat, p.locator('button.songs-sheet-btn', { hasText: /Reorder songs|Rename \/ Reorder/ }).first());
   await p.waitForSelector('#ssl .sr .grip', { state: 'visible' });
+  await R.settle();
+  R.say(pat, 'change5');
+  await R.until(1, 0);
   await dragSong(p, 3, 0);
+  await R.settle();
+  R.say(pat, 'change6');
   await R.quick(pat, p.locator('#sl-save-order-icon'));
   await waitForToast(p, (t) => isSuccess(t) && t.text === 'Setlist order saved');
   if (await p.locator('.setlist-edit-x-r886').isVisible()) await p.click('.setlist-edit-x-r886');   // edit mode, if it stayed open (was a silent 30-second wait)
-  await openSet(R, pat);
-  await R.quick(pat, item(p, 'Publish for the gig'));
+  await R.settle();
+  await openSet(R, pat, ['pub2a', 'pub2b', 'pub2c']);
+  R.say(pat, 'pub2d');
+  await R.tap(pat, item(p, 'Publish for the gig'), 'Publish for the gig', 0.95, item(p, 'Publish for the gig').locator('.songs-sheet-btn-label'));
   await p.waitForSelector('#oot-pub .pub-summary');
   assert.match(flat(await p.innerText('#oot-pub .pub-summary')), /Last Call moved to the opener/);
+  await R.settle();
+  R.say(pat, 'pub2e');
   await R.show(pat, p.locator('#oot-pub .pub-summary'), 0.75);
   await R.tap(pat, '#oot-pub .pub-save', 'Publish rev 2', 0.95);
   await waitForToast(p, (t) => t.text === 'Published rev 2 — sent to 1');
@@ -165,23 +195,39 @@ test('TUT-L Share your setlist: Pat publishes rev 1, Sam says Got it; Pat moves 
   R.seg.end(g, pat);
 
   // ── Sam: what moved, Got it, the stage setlist. ──
+  await J.closeOverlays(sp);   // off camera
   g = R.seg.start(sam, 'sam');
-  R.say(sam, 'rev2');
-  await J.closeOverlays(sp);
-  await gotIt(R, sam, 2, ['Setlist updated: Pier Street Set (rev 2)', 'Last Call moved to the opener']);
+  await gotIt(R, sam, 2, ['Setlist updated: Pier Street Set (rev 2)', 'Last Call moved to the opener'], ['rev2', 'rev2b', 'rev2c', 'rev2d']);
   await R.settle();
-  await J.closeOverlays(sp);
-  await openSet(R, sam);
-  // Said once the menu is open: a quick tap waits out the line being said, so saying it first left the stage
-  // setlist on screen for only a moment after the narration.
+  // The gig Sam just acknowledged is still open: he closes it himself, on its own line.
+  R.say(sam, 'stg0');
+  await R.quick(sam, sp.locator('#gig-detail-modal.on [onclick="clM(\'gig-detail-modal\')"]').first());
+  await sp.waitForSelector('#gig-detail-modal.on', { state: 'detached' }).catch(() => {});
+  await sp.waitForFunction(() => !document.querySelector('#gig-detail-modal.on'), null, { timeout: 10000 });
+  await R.settle();
+  await openSet(R, sam, ['stg1', 'stg2', 'stg3']);
   R.say(sam, 'stage');
   const stage = item(sp, 'Stage setlist');
   await R.tap(sam, stage, 'Stage setlist', 0.4, stage.locator('.songs-sheet-btn-label'));
   await sp.waitForSelector('#oot-stage .stg-canvas');
   assert.match(flat(await sp.innerText('#oot-stage .stg-count')), /^1 page · Published rev 2 · /);
-  await R.show(sam, sp.locator('#oot-stage .stg-count'), 0.98);
-  await R.hold(sam, 2000);   // the stage setlist sits on screen after the tap
   await R.settle();
+  R.say(sam, 'stage2');
+  await R.show(sam, sp.locator('#oot-stage .stg-count'), 0.98);
+  await R.settle();
+  // The closing tip, over the setlist's own menu: Share setlist is in it.
+  R.say(sam, 'mo0');
+  await R.quick(sam, sp.locator('#oot-stage .stg-close').first());
+  await sp.waitForSelector('#oot-stage', { state: 'detached' });
+  await R.settle();
+  R.say(sam, 'mo1');
+  await R.quick(sam, sp.locator('#tb-sets'));
+  await R.settle();
+  const scard = sp.locator('#sll .slc', { hasText: SET }).first();
+  if (!(await scard.evaluate((el) => el.classList.contains('expanded-setlist-header')))) { R.say(sam, 'mo2'); await R.quick(sam, scard); await R.settle(); }
+  R.say(sam, 'mo3');
+  await R.quick(sam, sp.locator('.setlist-expanded-kebab').first());
+  await R.closing(sam, 'more', item(sp, 'Share setlist'));
   R.seg.end(g, sam);
   R.allQuotedChecked();
 
@@ -195,5 +241,5 @@ test('TUT-L Share your setlist: Pat publishes rev 1, Sam says Got it; Pat moves 
 
   const vp = RECORD ? await p.video().path() : null, vs = RECORD ? await sp.video().path() : null;
   await pat.ctx.close(); await sam.ctx.close();
-  if (RECORD) cut(L, { pat: vp, sam: vs }, R.cues, [...R.segs, { card: 'more' }]);
+  if (RECORD) cut(L, { pat: vp, sam: vs }, R.cues, R.segs);
 });

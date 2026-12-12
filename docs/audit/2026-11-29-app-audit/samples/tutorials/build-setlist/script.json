@@ -6,23 +6,128 @@
   "songs": "Five songs by The Tidewaters (fictional; recordings and lengths are made up)",
   "rules": "Conversational. Every button is named exactly as it appears; the recorder checks each 'taps' label against the screen. YouTube is answered by the test with made-up recordings.",
   "lines": [
-    { "id": "need", "who": "pat", "taps": ["Add setlist"],
-      "text": "Got a gig coming up? Setlists shows which gigs still need a setlist. Tap Add setlist." },
-    { "id": "create", "who": "pat", "taps": ["Create setlist"],
-      "text": "The gig is already linked. Name the set, then tap Create setlist." },
-    { "id": "add", "who": "pat", "taps": ["Add selected songs"],
-      "text": "Now add songs. Tap them in the order you'll play them, then tap Add selected songs." },
-    { "id": "order", "who": "pat",
-      "text": "There's your running order. Close the editor to see the setlist card." },
-    { "id": "times", "who": "pat", "taps": ["Find missing times"],
-      "text": "Songs without a length say no time. Tap Find missing times, and the app reads each length from the song's recording." },
-    { "id": "total", "who": "pat",
-      "text": "Now the card shows how many songs there are and the total playing time, so you know the set fits the night." },
-    { "id": "brk", "who": "pat", "taps": ["Add set break"],
-      "text": "Playing two sets? Tap the three dots, then Add set break, and choose the song it comes after." },
-    { "id": "done", "who": "pat",
-      "text": "The break shows as a divider, and the songs after it are your second set." },
-    { "id": "later", "who": "card",
-      "text": "To change the order later, tap the three dots, then Reorder songs. Publish for the gig sends the final version to the band." }
+    {
+      "id": "need",
+      "who": "pat",
+      "taps": [
+        "Add setlist"
+      ],
+      "text": "Got a gig coming up? Setlists shows which gigs still need a setlist. Tap Add setlist."
+    },
+    {
+      "id": "create",
+      "who": "pat",
+      "taps": [
+        "Create setlist"
+      ],
+      "text": "The gig is already linked. Name the set, then tap Create setlist."
+    },
+    {
+      "id": "add",
+      "who": "pat",
+      "taps": [
+        "Add songs"
+      ],
+      "text": "Now add songs. Tap Add songs."
+    },
+    {
+      "id": "pick1",
+      "who": "pat",
+      "text": "Tap them in the order you'll play them. First, Harbor Lights."
+    },
+    {
+      "id": "pick2",
+      "who": "pat",
+      "text": "Then Neon Tide."
+    },
+    {
+      "id": "pick3",
+      "who": "pat",
+      "text": "Last Ferry Home."
+    },
+    {
+      "id": "pick4",
+      "who": "pat",
+      "text": "Saltwater Shuffle."
+    },
+    {
+      "id": "pick5",
+      "who": "pat",
+      "text": "And Pier Street Stomp."
+    },
+    {
+      "id": "addsel",
+      "who": "pat",
+      "taps": [
+        "Add selected songs"
+      ],
+      "text": "Now tap Add selected songs."
+    },
+    {
+      "id": "order",
+      "who": "pat",
+      "text": "There's your running order. Tap the cross at the top to finish."
+    },
+    {
+      "id": "card",
+      "who": "pat",
+      "text": "Tap the setlist card to open it."
+    },
+    {
+      "id": "times",
+      "who": "pat",
+      "taps": [
+        "Find missing times"
+      ],
+      "text": "Songs without a length say no time. Tap Find missing times."
+    },
+    {
+      "id": "found",
+      "who": "pat",
+      "text": "The app reads each length from the song's recording."
+    },
+    {
+      "id": "total",
+      "who": "pat",
+      "text": "Tap the cross to go back to the card."
+    },
+    {
+      "id": "total2",
+      "who": "pat",
+      "text": "The card shows how many songs there are and the total playing time."
+    },
+    {
+      "id": "brk",
+      "who": "pat",
+      "text": "Playing two sets? Tap the three dots."
+    },
+    {
+      "id": "brk2",
+      "who": "pat",
+      "taps": [
+        "Add set break"
+      ],
+      "text": "Tap Add set break."
+    },
+    {
+      "id": "brk3",
+      "who": "pat",
+      "text": "Choose the song the break comes after. Here, after Neon Tide."
+    },
+    {
+      "id": "done",
+      "who": "pat",
+      "text": "The break shows as a divider, and the songs after it are your second set."
+    },
+    {
+      "id": "later",
+      "who": "pat",
+      "text": "To change the order later, tap the three dots again."
+    },
+    {
+      "id": "later2",
+      "who": "pat",
+      "text": "Reorder songs is here. Publish for the gig sends the final version to the band."
+    }
   ]
 }

@@ -18,7 +18,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast, gigMenu } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, FOOTAGE, cut, flat } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, bandArt, FOOTAGE, cut, flat } from './tutorial-kit.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -61,6 +61,7 @@ test('TUT-D It\'s gig day: Sam opens Tonight from Home and finds the times, the 
   const p = pat.page;
   p.on('dialog', (x) => x.dismiss().catch(() => {}));
   await J.startBand(pat, 'Pat Rivera', 'pat@example.test', BAND);
+  await bandArt(J, pat.page);   // off camera: the band's logo and Home photo, through the app's pickers
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
   const link = await J.inviteLink(p);
   const sam = await J.phone('TUTD-sam', [], RECORD ? FOOTAGE : null, L.VCTX);
@@ -143,6 +144,7 @@ test('TUT-D It\'s gig day: Sam opens Tonight from Home and finds the times, the 
   await R.unspot(sam);
   await R.show(sam, sp.locator('#oot-show .sv-songs'), 0.98);
   await R.settle();
+  await R.closing(sam, 'more');
   R.seg.end(g, sam);
   R.allQuotedChecked();
 
@@ -154,5 +156,5 @@ test('TUT-D It\'s gig day: Sam opens Tonight from Home and finds the times, the 
 
   const vs = RECORD ? await sp.video().path() : null;
   await pat.ctx.close(); await sam.ctx.close();
-  if (RECORD) cut(L, { sam: vs }, R.cues, [...R.segs, { card: 'more' }]);
+  if (RECORD) cut(L, { sam: vs }, R.cues, R.segs);
 });

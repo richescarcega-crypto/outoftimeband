@@ -5,26 +5,101 @@
   "leader": "Pat Rivera (fictional bandleader)",
   "musician": "Sam Okafor (fictional guitarist)",
   "songs": "Neon Tide by The Tidewaters (fictional; the videos, length and lyrics page are made up)",
-  "labels": { "sam": "Sam's phone", "pat": "Pat's phone" },
+  "labels": {
+    "sam": "Sam's phone",
+    "pat": "Pat's phone"
+  },
   "rules": "Conversational. Every button is named exactly as it appears; the recorder checks each 'taps' label against the screen. YouTube and MusicBrainz are answered by the test with made-up recordings.",
   "lines": [
-    { "id": "open", "who": "sam", "taps": ["Song suggestions"],
-      "text": "Heard a song the band should play? On Songs, tap the three dots, then Song suggestions." },
-    { "id": "new", "who": "sam", "taps": ["New suggestion"],
-      "text": "Tap New suggestion." },
-    { "id": "find", "who": "sam", "taps": ["Find"],
-      "text": "Type the song and who plays it, then tap Find." },
-    { "id": "pick", "who": "sam",
-      "text": "Pick the version you mean. The app fills in the length and a lyrics page, so nobody has to look them up again." },
-    { "id": "send", "who": "sam", "taps": ["Suggest song"],
-      "text": "Add a note for the band if you like, then tap Suggest song." },
-    { "id": "see", "who": "pat",
-      "text": "On Pat's phone, Song suggestions shows what Sam picked: the recording, its length and the lyrics page." },
-    { "id": "vote", "who": "pat",
-      "text": "Everyone in the band can vote with a thumbs up or down. Pat likes it." },
-    { "id": "accept", "who": "pat", "taps": ["Accept into Songs"],
-      "text": "Band leaders decide. Pat taps Accept into Songs, and the song lands in Songs with its details, ready for a setlist." },
-    { "id": "who", "who": "card",
-      "text": "Musicians suggest and vote. Band leaders accept or decline. Guests see the songs but don't vote." }
+    {
+      "id": "open",
+      "who": "sam",
+      "text": "Heard a song the band should play? On Songs, tap the three dots."
+    },
+    {
+      "id": "open2",
+      "who": "sam",
+      "text": "Tap Song suggestions.",
+      "taps": [
+        "Song suggestions"
+      ]
+    },
+    {
+      "id": "new",
+      "who": "sam",
+      "taps": [
+        "New suggestion"
+      ],
+      "text": "Tap New suggestion."
+    },
+    {
+      "id": "find",
+      "who": "sam",
+      "taps": [
+        "Find"
+      ],
+      "text": "Type the song and who plays it, then tap Find."
+    },
+    {
+      "id": "pick",
+      "who": "sam",
+      "text": "Pick the version you mean."
+    },
+    {
+      "id": "pick2",
+      "who": "sam",
+      "text": "The app fills in the length and a lyrics page, so nobody has to look them up again."
+    },
+    {
+      "id": "send",
+      "who": "sam",
+      "taps": [
+        "Suggest song"
+      ],
+      "text": "Add a note for the band if you like, then tap Suggest song."
+    },
+    {
+      "id": "see",
+      "who": "pat",
+      "text": "On Pat's phone, on Songs, tap the three dots."
+    },
+    {
+      "id": "see2",
+      "who": "pat",
+      "text": "Tap Song suggestions."
+    },
+    {
+      "id": "see3",
+      "who": "pat",
+      "text": "There's what Sam picked: the recording, its length and the lyrics page."
+    },
+    {
+      "id": "listen",
+      "who": "pat",
+      "text": "To hear it first, tap Listen. YouTube opens, and Back brings you right here."
+    },
+    {
+      "id": "vote",
+      "who": "pat",
+      "text": "Everyone in the band can vote with a thumbs up or down. Pat likes it."
+    },
+    {
+      "id": "accept",
+      "who": "pat",
+      "taps": [
+        "Accept into Songs"
+      ],
+      "text": "Band leaders decide. Pat taps Accept into Songs, and the song lands in Songs with its details, ready for a setlist."
+    },
+    {
+      "id": "acceptx",
+      "who": "pat",
+      "text": "Tap the cross to go back to Songs."
+    },
+    {
+      "id": "who",
+      "who": "pat",
+      "text": "Neon Tide is in Songs now, ready for a setlist. Musicians suggest and vote; band leaders accept or decline."
+    }
   ]
 }

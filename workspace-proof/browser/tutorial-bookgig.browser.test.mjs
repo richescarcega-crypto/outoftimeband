@@ -10,7 +10,8 @@
 //   - the invitation link is handed from Pat's phone to Sam's by the test (a person would text it), off camera;
 //   - the band-start approval is off for Pat (composeBrowserRules default; the gate itself is proved in R24 and UPG6);
 //   - if the gig's date falls in next month, Calendar's month is changed with a drag (a swipe on a phone);
-//   - footage only: tap rings, the gold outline and the name labels (tutorial-kit.mjs).
+//   - footage only: tap rings, the gold outline and the name labels (tutorial-kit.mjs); the "Change saved" toast, which
+//     in the test build says phone alerts aren't set up, is hidden with page.evaluate.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -18,7 +19,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, FOOTAGE, cut, flat } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, bandArt, FOOTAGE, cut, flat } from './tutorial-kit.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -50,6 +51,7 @@ test('TUT-G Book or change a gig: Pat adds a gig, Sam\'s Home shows it; Pat send
   const p = pat.page;
   p.on('dialog', (d) => d.dismiss().catch(() => {}));
   await J.startBand(pat, 'Pat Rivera', 'pat@example.test', BAND);
+  await bandArt(J, pat.page);   // off camera: the band's logo and Home photo, through the app's pickers
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
   const link = await J.inviteLink(p);
   const sam = await J.phone('TUTG-sam', [], RECORD ? FOOTAGE : null, L.VCTX);
@@ -70,6 +72,8 @@ test('TUT-G Book or change a gig: Pat adds a gig, Sam\'s Home shows it; Pat send
   R.say(pat, 'book');
   await R.tap(pat, dateCell(), null, 0.6);
   await p.waitForSelector('#evm.on');
+  await R.settle();
+  R.say(pat, 'book2');
   const gigBtn = p.locator('#evm button', { hasText: 'Show, performance' }).first();
   assert.match(flat(await gigBtn.innerText()), /^gig show, performance, paid event$/i, 'the option reads Gig');
   assert.equal(await gigBtn.locator('svg[data-evt="gig"] use').getAttribute('href'), '#oot-evt-gig', 'with the Gig ticket icon');
@@ -104,10 +108,17 @@ test('TUT-G Book or change a gig: Pat adds a gig, Sam\'s Home shows it; Pat send
   R.say(pat, 'change');
   await R.quick(pat, dateCell());
   await p.waitForSelector('#cal-drawer .cal-event-detail-card', { state: 'visible' });
+  await R.settle();
+  R.say(pat, 'change2');
   await R.quick(pat, p.locator('#cal-drawer .cal-event-detail-card .cal-event-title').first());
   await p.waitForSelector('#gig-detail-modal.on #gd-body .r366-gig-title');
+  await R.settle();
+  R.say(pat, 'change3');
   await R.quick(pat, p.locator('#gig-detail-modal.on #r366-gig-menu-wrap .oot-detail-kebab'));
   const send = p.locator('#detail-action-sheet .songs-sheet-btn', { hasText: 'Send a gig change' }).first();
+  await send.waitFor({ state: 'visible', timeout: 10000 });
+  await R.settle();
+  R.say(pat, 'change4');
   assert.match(flat(await send.innerText()), /^⇄ Send a gig change… Tell the band what changed$/);
   await R.tap(pat, send, null, 0.95);
   await p.waitForSelector('#oot-gc .gc-save');
@@ -121,6 +132,9 @@ test('TUT-G Book or change a gig: Pat adds a gig, Sam\'s Home shows it; Pat send
   assert.equal(await p.innerText('#oot-gc .gc-save'), 'Save and notify 1', 'the button says how many get it');
   await R.tap(pat, '#oot-gc .gc-save', null, 0.95);
   await waitForToast(p, (t) => t.text.startsWith('Change saved — notice sent to 1'));
+  // Footage only: the test build has no phone alerts, so this toast adds "(phone alerts aren't set up in this
+  // version)", which a band on the real app doesn't see; it is hidden in the lesson (page.evaluate).
+  if (RECORD) await p.evaluate(() => { const t = document.getElementById('app-toast'); if (t) { t.style.opacity = '0'; t.style.display = 'none'; } });
   await R.settle();
   R.seg.end(g, pat);
 
@@ -130,6 +144,9 @@ test('TUT-G Book or change a gig: Pat adds a gig, Sam\'s Home shows it; Pat send
   await sp.waitForFunction(() => /Load-in changed/.test((document.getElementById('oot-home-notices') || {}).innerText || ''), null, { timeout: 20000 });
   assert.match(flat(await sp.innerText('#oot-home-notices')), new RegExp('^NEEDS MY ATTENTION · 1 ' + BAND + ': Load-in changed: 6:00 PM → 5:30 PM ' + GIG));
   await R.tap(sam, '#oot-home-notices', null, 0.45);
+  await sp.waitForSelector('#oot-notice-sheet .ns-open', { state: 'visible' });
+  await R.settle();
+  R.say(sam, 'notice2');
   await R.tap(sam, '#oot-notice-sheet .ns-open', 'Open the gig in Harbor Street Band', 0.95);
   await sp.waitForSelector('#oot-gc-box .gc-ack');
   await R.settle();
@@ -148,6 +165,10 @@ test('TUT-G Book or change a gig: Pat adds a gig, Sam\'s Home shows it; Pat send
   assert.match(flat(await p.innerText('#oot-gc-box')), /Load-in: 6:00 PM → 5:30 PM Acknowledged \(1\) Sam Okafor .*Everyone acknowledged\.$/);
   await R.show(pat, p.locator('#oot-gc-box'), 0.95);
   await R.settle();
+  // The closing tip, over the gig's own menu: Cancel gig is in it.
+  R.say(pat, 'cancel');
+  await R.quick(pat, p.locator('#gig-detail-modal.on #r366-gig-menu-wrap .oot-detail-kebab'));
+  await R.closing(pat, 'cancel2', p.locator('#detail-action-sheet .songs-sheet-btn', { hasText: 'Cancel gig' }));
   R.seg.end(g, pat);
   R.allQuotedChecked();
 
@@ -159,5 +180,5 @@ test('TUT-G Book or change a gig: Pat adds a gig, Sam\'s Home shows it; Pat send
 
   const vp = RECORD ? await p.video().path() : null, vs = RECORD ? await sp.video().path() : null;
   await pat.ctx.close(); await sam.ctx.close();
-  if (RECORD) cut(L, { pat: vp, sam: vs }, R.cues, [...R.segs, { card: 'cancel' }]);
+  if (RECORD) cut(L, { pat: vp, sam: vs }, R.cues, R.segs);
 });

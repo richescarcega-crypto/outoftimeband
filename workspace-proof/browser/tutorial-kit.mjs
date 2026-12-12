@@ -8,6 +8,9 @@
 //     the whose-phone badge ("PAT · bandleader" in gold, "SAM · musician" in blue), so the badge never covers the app;
 //   - no captions in the picture: the .vtt is written (cues of at most 2 lines × 42 characters, 1.5–6 s each) and the
 //     Help player shows it; no cards: a tip is a line said over the live screen;
+//   - every tap: the ring stays on the target at least 1.8 s (longer while the line is still naming it) before the tap,
+//     and the screen it opens holds at least 2 s before the next step (tutorial-action.mjs); the recorder prints and
+//     asserts the shortest of each (TIMING);
 //   - one highlight: a 3 px gold ring around the target (never on it) with the rest of the screen dimmed 30 %, then a tap
 //     ripple; a target under 32 px is zoomed 1.6× (2× under 20 px) in the cut; toasts are cleared before each tap;
 //   - the phones' clock reads Thursday, Dec 10, 6:20 PM (Chicago) and runs from there;
@@ -23,9 +26,10 @@
 //
 // Shortcuts the recorders take (named, per CLAUDE.md): the emulator test build stands in for staging and the phones are
 // emulated; setup that isn't the lesson happens off camera through the app's own screens; links are handed from one
-// phone to the other by the test; YouTube is answered by the test with fictional recordings (page.route) and its search
+// phone to the other by the test; the band's logo and Home photo are handed to the app's own pickers off camera
+// (setInputFiles, and the logo's size slider set directly: bandArt); YouTube is answered by the test with fictional recordings (page.route) and its search
 // key injected as a deploy configures it; footage only (never in the plain run): tap rings, the gold ring and dim drawn
-// with page.evaluate, toasts hidden before a tap, zoom and name badges added in the cut, and a stand-in navigator.share
+// with page.evaluate, toasts hidden before a tap (template 2) or when one lies over what a line points at, zoom and name badges added in the cut, and a stand-in navigator.share
 // so the Share button a Galaxy shows appears. Template 2 also sets the phones' clock with an init script (both runs).
 import { performLessonTap, pointerStyle } from './tutorial-action.mjs';
 import fs from 'node:fs';
@@ -36,6 +40,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { REPO_ROOT } from './test-app-server.mjs';
 import { makePoster } from '../../tools/tutorials/posters.mjs';
+import { waitForToast } from './app-page.mjs';
 
 export const RECORD = process.env.OOT_RECORD_TUTORIAL === '1';
 export const W = 824, H = 1540, BAND_H = 250;
@@ -112,9 +117,13 @@ export function recorder(L) {
   const cues = [], segs = [];
   let cur = null;
   const at = (s) => (Date.now() - s.t0) / 1000;
-  const say = (s, id) => { assert.ok(LINE[id], 'script has line ' + id); cur = { id, s, t: at(s) }; cues.push({ id, who: LINE[id].who, t: cur.t }); };
+  // Timing, measured as it records: how long each ring stayed up before its tap, and how long the screen a tap opened
+  // stayed before the next line or the cut to the other phone.
+  const holds = [], afters = []; let lastTap = null;
+  const after = () => { if (lastTap) { afters.push({ line: lastTap.line, ms: Date.now() - lastTap.tapAt }); lastTap = null; } };
+  const say = (s, id) => { assert.ok(LINE[id], 'script has line ' + id); after(); cur = { id, s, t: at(s) }; cues.push({ id, who: LINE[id].who, t: cur.t }); };
   const until = async (frac = 1, pad = 0.5) => { if (!RECORD) return; const left = cur.t + dur(cur.id) * frac + (frac === 1 ? pad : 0) - at(cur.s); if (left > 0) await cur.s.page.waitForTimeout(left * 1000); };
-  const SEEN = 0.45;   // after a tap's result, the new screen holds still this long
+  const SEEN = 0.8;   // after a tap's result (and its own 2 s), the new screen holds still this long more
   /** The label a line quotes must be the control's own words (a leading icon or "+" aside; letter case is styling). */
   const sameLabel = async (s, sel, label) => {
     assert.ok(LINE[cur.id].text.includes(label), `line "${cur.id}" says "${label}"`);
@@ -134,16 +143,21 @@ export function recorder(L) {
   const zooms = [];
   /** Template 2, recording only: clear toasts, and note a zoom on a target under 32 px for the cut. */
   const pressed = async (s, el) => {
-    if (!L.v2) return performLessonTap(s.page, el, () => until(1, 0));
+    const t = (r) => { holds.push({ line: cur.id, ms: r.tapAt - r.ringAt }); lastTap = { line: cur.id, tapAt: r.tapAt }; return r; };
+    if (!L.v2) return t(await performLessonTap(s.page, el, () => until(1, 0)));
     await s.page.evaluate(() => window.__clearToasts && window.__clearToasts());
     await el.scrollIntoViewIfNeeded();
     const b = await el.boundingBox();
     const small = b && Math.min(b.width, b.height) < 32;
     const z = small ? { who: LINE[cur.id].who, a: at(s), z: Math.min(b.width, b.height) < 20 ? 2 : 1.6, cx: b.x + b.width / 2, cy: b.y + b.height / 2 } : null;
-    await performLessonTap(s.page, el, () => until(1, 0));
+    t(await performLessonTap(s.page, el, () => until(1, 0)));
     if (z) { await s.page.waitForTimeout(500); z.b = at(s); zooms.push(z); }
   };
+  // Every tap on camera, by the line it was said under (one line, one tap: no tap happens in silence).
+  const tapsBy = {};
+  const count = () => { if (cur) tapsBy[cur.id] = (tapsBy[cur.id] || 0) + 1; };
   const tap = async (s, sel, label, frac = 0.85, labelSel) => {
+    count();
     const el = typeof sel === 'string' ? s.page.locator(sel).first() : sel;
     await el.waitFor({ state: 'visible', timeout: 15000 });
     if (label) await sameLabel(s, labelSel || el, label);
@@ -151,16 +165,44 @@ export function recorder(L) {
     else await el.click();
   };
   /** A tap the line doesn't name (a ⋮, a row): a short outline so the eye can follow. */
-  const quick = async (s, loc) => { await loc.waitFor({ state: 'visible', timeout: 15000 }); if (RECORD) await pressed(s, loc); else await loc.click(); };
+  const quick = async (s, loc) => { count(); await loc.waitFor({ state: 'visible', timeout: 15000 }); if (RECORD) await pressed(s, loc); else await loc.click(); };
   /** Point at something the line talks about without tapping it. */
-  const show = async (s, loc, frac = 0.7) => { await loc.waitFor({ state: 'visible', timeout: 15000 }); if (RECORD) { await spot(s, loc); await until(1, 0); await s.page.waitForTimeout(400); await unspot(s); } };
+  /** Recording only: a toast lying over what the line points at is hidden (a new toast shows as usual). */
+  const uncover = async (s, loc) => {
+    const r = await loc.boundingBox({ timeout: 3000 }).catch(() => null);
+    if (r) await s.page.evaluate((r) => { const t = document.getElementById('app-toast'); if (!t || t.style.display === 'none' || getComputedStyle(t).opacity === '0') return; const b = t.getBoundingClientRect(); if (b.right > r.x && b.x < r.x + r.width && b.bottom > r.y && b.y < r.y + r.height) { t.style.opacity = '0'; t.style.display = 'none'; } }, r);
+  };
+  const show = async (s, loc, frac = 0.7) => { await loc.waitFor({ state: 'visible', timeout: 15000 }); if (RECORD) { await uncover(s, loc); await spot(s, loc); await until(1, 0); await s.page.waitForTimeout(400); await unspot(s); } };
   const settle = async () => { await until(1, 0); if (RECORD) await cur.s.page.waitForTimeout(SEEN * 1000); };
   const hold = (s, ms) => (RECORD ? s.page.waitForTimeout(ms) : Promise.resolve());
   const type = (s, sel, text) => (typeof sel === 'string' ? s.page.locator(sel) : sel).pressSequentially(text, { delay: RECORD ? 70 : 0 });
-  const seg = { start: (s, who) => ({ who, s: at(s) - 0.5 }), end: (g, s) => { g.e = at(s); segs.push(g); } };
+  const seg = { start: (s, who) => ({ who, s: at(s) - 0.5 }), end: (g, s) => { after(); g.e = at(s); segs.push(g); } };
+  /** Recording only: the shortest ring-before-tap and screen-after-tap, printed for the report and held to the rule. */
+  const timing = () => {
+    if (!RECORD) return null;
+    const min = (a) => a.reduce((m, x) => (x.ms < m.ms ? x : m), { ms: Infinity });
+    const h = min(holds), a = min(afters);
+    console.log(`TIMING ${L.slug} taps=${holds.length} shortestHold=${h.ms}ms (${h.line}) shortestAfter=${a.ms}ms (${a.line})`);
+    assert.ok(h.ms >= 1700 && a.ms >= 1900, 'every tap target is held 1.7 s before the tap, and every new screen 1.9 s after it');
+    return { h, a };
+  };
+  /** The closing line, said over the app's own screen for the topic (no end card): `loc`, when given, is pointed at
+   *  while it is said, if it is on screen. */
+  const closing = async (s, id, loc) => {
+    say(s, id);
+    if (loc && await loc.first().isVisible().catch(() => false)) await show(s, loc.first());
+    await settle();
+    if (RECORD) await s.page.waitForTimeout(1200);   // the last screen stays a moment after the last word
+  };
   /** Every quoted label in the script was said by a line that tapped it (checked by sameLabel as it ran). */
-  const allQuotedChecked = () => { for (const l of L.SCRIPT.lines) for (const t of l.taps || []) assert.ok(l.text.includes(t), l.id + ' quotes ' + t); };
-  return { at, say, until, sameLabel, spot, unspot, tap, quick, show, settle, hold, type, seg, cues, segs, zooms, allQuotedChecked };
+  /** One line, one tap: every tap has its own line, said just before it. */
+  const narratedTaps = () => {
+    const n = Object.values(tapsBy).reduce((a, b) => a + b, 0), multi = Object.entries(tapsBy).filter(([, k]) => k > 1);
+    console.log(`TAPS ${L.slug} taps=${n} narrated=${n - multi.reduce((a, [, k]) => a + k - 1, 0)}` + (multi.length ? ' shared: ' + multi.map(([id, k]) => id + '×' + k).join(' ') : ''));
+    if (!process.env.OOT_TAPS_AUDIT) assert.deepEqual(multi, [], 'every tap has its own line');
+  };
+  const allQuotedChecked = () => { narratedTaps(); timing(); for (const l of L.SCRIPT.lines) for (const t of l.taps || []) assert.ok(l.text.includes(t), l.id + ' quotes ' + t); };
+  return { at, say, closing, until, sameLabel, spot, unspot, tap, quick, show, settle, hold, type, seg, cues, segs, zooms, allQuotedChecked };
 }
 
 // ── Cutting the clip (footage only): phone segments in story order, a name label when the phone changes, a closing
@@ -206,7 +248,8 @@ export function cut(L, src, cues, plan) {
   for (const c of cues) { const g = plan.find((x) => !x.card && x.who === c.who && c.t >= x.s && c.t < x.e); if (g) timed.push({ id: c.id, at: g.off + (c.t - g.s) }); }
   for (const g of plan) if (g.card) timed.push({ id: g.card, at: g.off + 0.3 });
   timed.sort((a, b) => a.at - b.at);
-  timed.forEach((c, i) => { c.end = Math.min(i + 1 < timed.length ? timed[i + 1].at - 0.05 : off, c.at + dur(c.id) + 0.8); });
+  // A caption goes when its voice does (Dec 12): the tap after a line comes once the line is said, so no caption sits over the screen the tap opens.
+  timed.forEach((c, i) => { c.end = Math.min(i + 1 < timed.length ? timed[i + 1].at - 0.05 : off, c.at + dur(c.id) + 0.15); });
   fs.writeFileSync(path.join(OUT, slug + '.vtt'), 'WEBVTT\n\n' + timed.map((c) => `${vtt(c.at)} --> ${vtt(c.end)}\n${LINE[c.id].text}\n`).join('\n'));
   const assFile = path.join(VID, 'cap.ass');
   fs.writeFileSync(assFile, `[Script Info]\nScriptType: v4.00+\nPlayResX: ${W}\nPlayResY: ${H + BAND_H}\nWrapStyle: 0\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Cap,Inter,36,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,1,0,0,0,100,100,0,0,1,0,0,2,40,40,${Math.round(BAND_H / 2 - 40)},1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n` + timed.filter((c) => LINE[c.id].who !== 'card').map((c) => `Dialogue: 0,${ass(c.at)},${ass(c.end)},Cap,,0,0,0,,${assEsc(LINE[c.id].text)}`).join('\n') + '\n');
@@ -298,10 +341,37 @@ export function checkCaptions(cues) {
   assert.deepEqual(bad, [], 'the captions follow template 2');
 }
 
+export const ART = path.join(SAMPLES, 'overview', 'art');
+/** Off camera, through the app's own pickers: Harbor Street Band's logo (a round badge) and its Home band photo, so
+ *  every Home and tab header on camera shows the band's own art. The files are handed to the picker (setInputFiles),
+ *  and the logo's size slider is set directly; a musician picks a file and drags the slider. */
+export async function bandArt(J, page) {
+  await J.openTab(page, 'home', '#oot-home-logo');
+  await page.click('#oot-home-logo .oot-logo-add, #oot-home-logo .oot-logo-edit');
+  await page.waitForSelector('#oot-media .med-file-any', { state: 'attached' });
+  await page.setInputFiles('#oot-media .med-file-any', path.join(ART, 'harbor-street-logo.png'));
+  await page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+  await page.click('#oot-media .med-shape[data-v="circle"]');
+  await page.locator('#oot-media .med-place-size').fill('0.7');
+  await page.click('#oot-media .med-save');
+  await waitForToast(page, (t) => t.text === 'Band logo saved');
+  await page.click('#oot-home-photo .oot-home-photo-add');
+  await page.waitForSelector('#oot-media[data-slot="home"]');
+  await page.setInputFiles('#oot-media .med-file-any', path.join(ART, 'harbor-street-stage.jpg'));
+  await page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+  await page.click('#oot-media .med-save');
+  await waitForToast(page, (t) => t.text.startsWith('Band photo saved'));
+  await page.waitForSelector('#oot-home-photo img.oot-home-photo-img');
+  await page.waitForSelector('#oot-band-logo', { state: 'attached' });
+  // The "saved" toast runs out by itself before anything is filmed.
+  if (RECORD) await page.waitForFunction(() => { const t = document.getElementById('app-toast'); return !t || t.style.display === 'none' || getComputedStyle(t).opacity === '0' || !t.offsetParent; }, null, { timeout: 15000 }).catch(() => {});
+}
+
 /** Harbor Street Band with all five people, off camera, through the app's own sign-up and invitations: Pat starts the
  *  band; Sam (on the phone passed in) and Ed, Jo and Dana (on phones closed straight after) join by their links. */
 export async function harborStreet(J, pat, sam, opts = {}) {
   await J.startBand(pat, CAST.pat.name, CAST.pat.email, BAND);
+  await bandArt(J, pat.page);
   for (const k of ['sam', 'ed', 'jo', 'dana']) {
     const link = await J.inviteLink(pat.page);
     const s = k === 'sam' ? sam : await J.phone('cast-' + k, [], opts.init || null, CTX2);

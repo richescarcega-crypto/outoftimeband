@@ -1,27 +1,27 @@
 {
   "title": "Create your band & invite your musicians",
   "voice": "af_heart (Voice A)",
-  "band": "Lantern Road (fictional)",
-  "leader": "Jo Marsh (fictional; a brand-new account, no approval step)",
+  "band": "Harbor Street Band (fictional)",
+  "leader": "Pat Rivera (fictional; a brand-new account, no approval step)",
   "musician": "Dana Reyes (fictional drummer, new to the app)",
-  "rules": "Conversational. Every button is named exactly as it appears; the recorder checks each 'taps' label against the screen. Any account can start a band (up to 3 per account), so Jo goes straight from Create my band to Home.",
+  "rules": "Conversational. Every button is named exactly as it appears; the recorder checks each 'taps' label against the screen. Any account can start a band (up to 3 per account), so Pat goes straight from Create my band to Home.",
   "lines": [
     {
       "id": "prep",
-      "who": "card",
+      "who": "pat",
       "text": "Before you start, have your band's name ready, and a phone number or email for each bandmate."
     },
     {
       "id": "welcome",
-      "who": "jo",
+      "who": "pat",
       "taps": [
         "Create an account"
       ],
-      "text": "Here's Jo's phone, opening Out of Time for the first time. Tap Create an account."
+      "text": "Here's Pat's phone, opening Out of Time for the first time. Tap Create an account."
     },
     {
       "id": "account",
-      "who": "jo",
+      "who": "pat",
       "taps": [
         "Create account"
       ],
@@ -29,7 +29,7 @@
     },
     {
       "id": "band",
-      "who": "jo",
+      "who": "pat",
       "taps": [
         "Create my band"
       ],
@@ -37,12 +37,52 @@
     },
     {
       "id": "home",
-      "who": "jo",
+      "who": "pat",
       "text": "The band opens on Home. Everything else is in the tabs along the bottom."
     },
     {
+      "id": "logo",
+      "who": "pat",
+      "taps": [
+        "Add your logo"
+      ],
+      "text": "Now make it your band's. Tap Add your logo."
+    },
+    {
+      "id": "logo2",
+      "who": "pat",
+      "taps": [
+        "Circle"
+      ],
+      "text": "Pick a picture. For a round logo, tap Circle."
+    },
+    {
+      "id": "logo3",
+      "who": "pat",
+      "taps": [
+        "Save"
+      ],
+      "text": "Then tap Save."
+    },
+    {
+      "id": "photo",
+      "who": "pat",
+      "taps": [
+        "Add a band photo"
+      ],
+      "text": "Then tap Add a band photo."
+    },
+    {
+      "id": "photo2",
+      "who": "pat",
+      "taps": [
+        "Save"
+      ],
+      "text": "Pick one and tap Save. Everyone's Home shows them."
+    },
+    {
       "id": "mates",
-      "who": "jo",
+      "who": "pat",
       "taps": [
         "Mates"
       ],
@@ -50,15 +90,15 @@
     },
     {
       "id": "invite",
-      "who": "jo",
+      "who": "pat",
       "taps": [
         "Invite a musician"
       ],
-      "text": "It's just Jo for now. Tap Invite a musician."
+      "text": "It's just Pat for now. Tap Invite a musician."
     },
     {
       "id": "forwho",
-      "who": "jo",
+      "who": "pat",
       "taps": [
         "Create invitation link"
       ],
@@ -66,7 +106,7 @@
     },
     {
       "id": "send",
-      "who": "jo",
+      "who": "pat",
       "taps": [
         "Share…",
         "Copy link"
@@ -75,13 +115,13 @@
     },
     {
       "id": "list",
-      "who": "jo",
+      "who": "pat",
       "text": "Underneath, each invitation shows Pending until that musician joins, then Accepted."
     },
     {
       "id": "end",
-      "who": "card",
-      "text": "That's it. Invite the rest of the band the same way. Your musicians can watch Got an invite? Join your band. Moving a band from the original app? Members, invitations and roles shows how."
+      "who": "pat",
+      "text": "That's it. Invite the rest of the band the same way. Your musicians can watch Got an invite? Join your band."
     }
   ]
 }

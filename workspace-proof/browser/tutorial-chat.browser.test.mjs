@@ -73,6 +73,8 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   // ── Pat posts to the band. ──
   let g = R.seg.start(pat, 'pat');
   R.say(pat, 'hook');
+  await R.settle();
+  R.say(pat, 'tab');
   await R.quick(pat, p.locator('#tb-chat'));
   await p.waitForSelector('#chat-threads .chat-band-row');
   const bandRow = p.locator('#chat-threads .chat-band-row');
@@ -99,6 +101,8 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   await has(sp, MSG);
   // The thread redraws once as Sam's read receipt saves; a person's tap a moment later lands on the settled message.
   await sp.waitForTimeout(1200);
+  await R.settle();
+  R.say(sam, 'press');
   let reacted = false, said = false;
   for (let i = 0; i < 4 && !reacted; i++) {
     await R.quick(sam, bubble(sp, MSG).locator('div[style*="backdrop-filter"]').first());
@@ -120,6 +124,7 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   await p.waitForFunction(() => /👍\s*1/.test(document.getElementById('cmsgs').innerText), null, { timeout: 10000 });
   const eye = bubble(p, MSG).locator('.seen-eye');
   await R.show(pat, eye);
+  await R.settle();
   R.say(pat, 'who');
   await R.quick(pat, eye);
   await p.waitForSelector('#app-confirm', { state: 'visible' });
@@ -127,7 +132,9 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   await R.show(pat, p.locator('#app-confirm-card'), 0.95);
   // READ-BY: something to read, not a decision: one OK button, no bin, no Cancel (it had a red DELETE button and a bin).
   assert.deepEqual([await p.innerText('#app-confirm-ok'), await p.isVisible('#app-confirm-cancel'), await p.isVisible('#app-confirm-icon')], ['OK', false, false]);
-  await p.click('#app-confirm-ok');
+  await R.settle();
+  R.say(pat, 'ok');
+  await R.quick(pat, p.locator('#app-confirm-ok'));
   await R.settle();
   R.seg.end(g, pat);
 
@@ -138,6 +145,8 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   await sp.waitForSelector('#chat-threads .chat-member-row');
   assert.equal(await sp.locator('#chat-threads .chat-member-row').count(), 4, 'Sam sees his four bandmates');
   const patRow = sp.locator('#chat-threads .chat-member-row', { hasText: 'Pat Rivera' });
+  await R.settle();
+  R.say(sam, 'dmname');
   await R.quick(sam, patRow.locator('.chat-thread-open'));
   await sp.waitForSelector('#chat-thread-screen', { state: 'visible' });
   assert.match(flat(await sp.innerText('#chat-thread-screen')), /Pat Rivera/);
@@ -156,16 +165,53 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   const samRow = p.locator('#chat-threads .chat-member-row', { hasText: 'Sam Okafor' });
   await p.waitForFunction(() => /Can I borrow your tuner/.test((document.getElementById('chat-threads') || {}).innerText || ''), null, { timeout: 15000 });
   assert.match(flat(await samRow.innerText()), /^SO 1 Sam Okafor \d\d:\d\d [AP]M Can I borrow your tuner on Friday\?$/, 'one unread, from Sam, with its first words');
+  await R.settle();
+  R.say(pat, 'replyopen');
   await R.quick(pat, samRow.locator('.chat-thread-open'));
   await has(p, DM);
+  await R.settle();
+  R.say(pat, 'replysend');
   await R.type(pat, '#cin', REPLY);
   await R.quick(pat, p.locator('#send-btn'));
   await has(p, REPLY);
   await has(sp, REPLY);
   await R.settle();
+  // Search: Chat ⋮ → Search chats → a word → a result → the message in its chat.
   R.say(pat, 'tip');
-  await R.show(pat, p.locator('#thread-more'));
+  await R.quick(pat, p.locator('#thread-more'));
+  const srch = p.locator('#chat-action-sheet .ct-search');
+  await srch.waitFor({ state: 'visible', timeout: 10000 });
   await R.settle();
+  R.say(pat, 'search');
+  await R.tap(pat, srch, 'Search chats', 0.9, srch.locator('.songs-sheet-btn-label'));
+  await p.waitForSelector('#oot-chat-search .cs-q', { state: 'visible' });
+  await R.settle();
+  R.say(pat, 'type');
+  await R.type(pat, '#oot-chat-search .cs-q', 'load-in');
+  const hit = p.locator('#oot-chat-search .cs-hit').first();
+  await hit.waitFor({ state: 'visible', timeout: 15000 });
+  assert.match(flat(await hit.innerText()), /Pat Rivera · .*Load-in is 5:30 on Friday/);
+  await R.show(pat, hit, 0.95);
+  await R.settle();
+  R.say(pat, 'jump');
+  await R.quick(pat, hit);
+  await p.waitForSelector('#oot-chat-search', { state: 'detached', timeout: 10000 });
+  await has(p, MSG);
+  await R.settle();
+  R.say(pat, 'found');
+  await R.show(pat, bubble(p, MSG), 0.95);
+  await R.settle();
+  // The closing line, for bandleaders: announcements, from Home's menu (owners and admins post them).
+  R.say(pat, 'ann');
+  await R.quick(pat, p.locator('#tb-home'));
+  await p.waitForSelector('#home-menu-btn', { state: 'visible' });
+  await R.settle();
+  R.say(pat, 'ann2');
+  await R.quick(pat, p.locator('#home-menu-btn'));
+  const annBtn = p.locator('#home-menu-popup button', { hasText: 'Announcements' }).first();
+  await annBtn.waitFor({ state: 'visible', timeout: 10000 });
+  await R.settle();
+  await R.closing(pat, 'ann3', annBtn);
   R.seg.end(g, pat);
   R.allQuotedChecked();
 
