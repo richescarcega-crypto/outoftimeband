@@ -4,7 +4,7 @@
 // the video (a CC button turns them off); a lesson with captions in its picture has no strip and its CC is off. The
 // browser never draws the captions itself. At the end of a lesson an end panel offers Next (in the list's order),
 // Replay and All tutorials. The playing lesson fits one phone screen (TUT-FIT). ‹ Tutorials, ✕ and phone Back return to
-// the list. The original-app lesson is listed only once the band has musicians from the original app.
+// the list. Members, invitations and roles is under Running the band for every band; no topic is about the original app.
 //
 // Shortcuts a customer can't take (named, per CLAUDE.md):
 //   - the account and band are made through the app's own sign-up in the emulator;
@@ -12,8 +12,6 @@
 //     page.evaluate; a phone plays it with a tap on ▶;
 //   - the end of a lesson is reached by seeking the <video> element through page.evaluate, on a seekable copy of the same
 //     clip (the test server does not answer byte ranges); a person watches to the end;
-//   - the band "moving from the original app" gets Ed's roster entry as the copy from the original app leaves it,
-//     written straight to the emulator (seed), then the page is reloaded;
 //   - page.goBack() acts as the phone's Back; the planned-lessons preview flag and sessionStorage are set through
 //     page.evaluate for the last part only.
 // OOT_HELP_SHOTS=<dir> also saves the Help list, the playing overview at 390×844 and the end panel there.
@@ -23,7 +21,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
-import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, seed, listDocs } from './emulator-helpers.mjs';
+import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 
@@ -94,7 +92,7 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   // Every row: who it is for and how long. Only lessons with a video are listed.
   assert.deepEqual(await rows(page, '#hlp-p-start .hlp-item'), [['Create your band & invite your musicians', 'Bandleader', '1:13'], ['Got an invite? Join your band', 'Everyone', '1:13']]);
   const want = {};
-  for (const tp of H.TUTORIALS.topics.filter((t) => !t.migrating)) want[tp.id] = tp.lessons.filter((l) => l.file).map((l) => [l.title, H.AUD[l.aud], l.len]);
+  for (const tp of H.TUTORIALS.topics) want[tp.id] = tp.lessons.filter((l) => l.file).map((l) => [l.title, H.AUD[l.aud], l.len]);
   for (const id of Object.keys(want)) assert.deepEqual(await rows(page, `#hlp-p-${id} .hlp-item`), want[id], id + ': every recorded lesson, with who and how long');
   assert.deepEqual(want.gigs.map((r) => r[0]), ['It\'s gig day: what do I open?', 'Book or change a gig', 'Find a rehearsal date everyone can make', 'Share a rehearsal or save it to your calendar']);
   assert.equal(await page.locator('#oot-help .hlp-item[disabled]').count(), 0, 'lessons not recorded yet are not listed');
@@ -198,15 +196,11 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   assert.deepEqual((await topicsOf(page)).map((t) => t[1]), ['false', 'false', 'false', 'false', 'false'], 'Start here opens by itself only the first time');
   await page.click('#oot-help .hlp-close');
 
-  // ── A band moving from the original app sees one more topic (SHORTCUT: Ed's roster entry is seeded). ──
-  const band = Object.keys(await listDocs(testEnv, 'bands'))[0];
-  await seed(testEnv, [[`bands/${band}/members/r968-2`, { name: 'Ed Brooks', inst: 'Bass', status: 'active', sample: true, r968Id: 2 }]]);   // SEEDED
-  await page.reload(); await J.openTab(page, 'home', '#home-menu-btn');
-  await page.waitForFunction(() => typeof _ootR968Roster === 'function' && _ootR968Roster().length > 0, null, { timeout: 15000 });
+  // ── Running the band lists Members, invitations and roles for every band; no topic is about the original app. ──
   await openHelp(page);
-  assert.deepEqual((await topicsOf(page)).map((t) => t[0]).pop(), 'Moving from the original app');
-  await page.locator('#hlp-t-moving').click();
-  assert.deepEqual(await rows(page, '#hlp-p-moving .hlp-item'), [['Bring your band over from the original app', 'Bandleader', '2:12']]);
+  assert.equal((await topicsOf(page)).some((t) => /original app/i.test(t[0])), false);
+  await page.locator('#hlp-t-band').click();
+  assert.deepEqual(await rows(page, '#hlp-p-band .hlp-item'), [['Adding photos and images', 'Everyone', '1:36'], ['Members, invitations and roles', 'Bandleader', '2:12'], ['Gig pay: split it and settle up', 'Bandleader', '0:00'], ['Band contacts: call, text, email from the app', 'Everyone', '0:00']]);
   await page.click('#oot-help .hlp-close');
   await page.waitForSelector('#oot-help', { state: 'detached' });
 

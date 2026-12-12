@@ -1,4 +1,7 @@
 // Run with OOT_SHARE_FRAMES set to an output directory inside the demo-emulator test environment.
+// Shortcuts a bandleader can't take: emulator accounts and the fictional Harbor Street Band made through the app off
+// camera; its logo and band photo handed to the app's pickers (bandArt, setInputFiles); the invitation link handed
+// from one phone to the other; toasts hidden before each capture (page.evaluate).
 import { test, before, after } from 'node:test';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -7,6 +10,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
+import { bandArt } from './tutorial-kit.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -34,11 +38,12 @@ const plus = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); retu
 const monthsFrom = (d) => { const n = new Date(); return (d.getFullYear() - n.getFullYear()) * 12 + d.getMonth() - n.getMonth(); };
 test('Capture the Share rehearsal lesson', { skip: !OUT }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('demo-owner', [], null, CTX);
+  const pat = await J.phone('demo-owner', [], null, CTX);
   const dana = await J.phone('demo-member', [], null, CTX);
-  await J.startBand(rich, 'Rich', 'rich@example.test', 'Harbor Five');
-  await J.join(dana, await J.inviteLink(rich.page), 'Dana', 'dana@example.test', 'Harbor Five');
-  const page=rich.page;
+  await J.startBand(pat, 'Pat Rivera', 'pat@example.test', 'Harbor Street Band');
+  await bandArt(J, pat.page);
+  await J.join(dana, await J.inviteLink(pat.page), 'Dana Reyes', 'dana@example.test', 'Harbor Street Band');
+  const page=pat.page;
   const today = new Date();
   const R = plus(today, (4 - today.getDay() + 7) % 7 || 7);
   await J.addRehearsal(page,{months:monthsFrom(R),day:R.getDate(),title:'Thursday run-through',loc:'The Garage',start:'7:00 PM',end:'9:00 PM'});
@@ -61,5 +66,5 @@ test('Capture the Share rehearsal lesson', { skip: !OUT }, async () => {
   for(const k of ['one','chat','member','text','email','ics','icsdl']) targets[k]=page.locator('.ss-'+k);
   await capture('sheet',targets);await targets.member.tap();
   const member=page.locator('.ss-members .ss-m',{hasText:'Dana'}).first();await member.waitFor();await capture('members',{dana:member});
-  await dana.ctx.close();await rich.ctx.close();
+  await dana.ctx.close();await pat.ctx.close();
 });

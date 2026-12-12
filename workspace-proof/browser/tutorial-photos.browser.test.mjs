@@ -71,6 +71,9 @@ test('TUT-P Adding photos and images: Pat changes the band logo and band photo f
   const g = R.seg.start(pat, 'pat');
   R.say(pat, 'logo');
   await R.quick(pat, p.locator('#home-menu-btn'));
+  await p.waitForSelector('#home-menu-popup .hm-change-logo', { state: 'visible' });
+  await R.settle();
+  R.say(pat, 'logo2');
   await R.tap(pat, '#home-menu-popup .hm-change-logo', 'Change logo', 0.9, '#home-menu-popup .hm-change-logo .songs-sheet-btn-label');
   await p.waitForSelector('#oot-media[data-slot="logo"]');
   await R.settle();
@@ -86,6 +89,8 @@ test('TUT-P Adding photos and images: Pat changes the band logo and band photo f
   await R.show(pat, p.locator('#oot-media .med-preview'), 0.35);
   await R.tap(pat, '#oot-media .med-shape[data-v="circle"]', 'Circle', 0.65);
   await p.locator('#oot-media .med-place-size').fill('0.7');   // SHORTCUT: the test sets Size on Home (a person drags it) so the whole badge fits Home
+  await R.settle();
+  R.say(pat, 'frame2');
   await R.tap(pat, '#oot-media .med-save', 'Save', 0.95);
   await waitForToast(p, (t) => t.text === 'Band logo saved');
   await p.waitForSelector('#oot-band-logo');
@@ -95,6 +100,9 @@ test('TUT-P Adding photos and images: Pat changes the band logo and band photo f
   // ── Band photo: Home ⋮ → Change band photo. ──
   R.say(pat, 'photo');
   await R.quick(pat, p.locator('#home-menu-btn'));
+  await p.waitForSelector('#home-menu-popup .hm-change-photo', { state: 'visible' });
+  await R.settle();
+  R.say(pat, 'photo2');
   await R.tap(pat, '#home-menu-popup .hm-change-photo', 'Change band photo', 0.9, '#home-menu-popup .hm-change-photo .songs-sheet-btn-label');
   await p.waitForSelector('#oot-media[data-slot="home"]');
   await R.settle();
@@ -102,6 +110,8 @@ test('TUT-P Adding photos and images: Pat changes the band logo and band photo f
   await p.setInputFiles('#oot-media .med-file', path.join(ART, 'harbor-street-stage.jpg'));   // SHORTCUT: setInputFiles
   await p.waitForSelector('#oot-media .med-stage', { state: 'visible' });
   await R.tap(pat, '#oot-media .med-fit[data-v="fit"]', 'Show the whole photo', 0.55);
+  await R.settle();
+  R.say(pat, 'whole2');
   await R.tap(pat, '#oot-media .med-save', 'Save', 0.8);
   await waitForToast(p, (t) => t.text.startsWith('Band photo saved'));
   await p.waitForSelector('#oot-home-photo img.oot-home-photo-img');
@@ -109,20 +119,32 @@ test('TUT-P Adding photos and images: Pat changes the band logo and band photo f
   await R.settle();
   R.say(pat, 'undo');
   await R.quick(pat, p.locator('#home-menu-btn'));
+  await p.waitForSelector('#home-menu-popup .hm-change-photo', { state: 'visible' });
+  await R.settle();
+  R.say(pat, 'undo2');
   await R.quick(pat, p.locator('#home-menu-popup .hm-change-photo'));
   await p.waitForSelector('#oot-media[data-slot="home"] .med-current');
   assert.equal(flat(await p.innerText('#oot-media .med-reframe')), 'Reframe this photo');
   assert.equal(flat(await p.innerText('#oot-media .med-library')), 'Choose from band images');
+  await R.settle();
+  R.say(pat, 'undo3');
   await R.show(pat, p.locator('#oot-media .med-current .fly-row'), 0.9);
   await R.settle();
-  await p.click('#oot-media .med-close');
+  R.say(pat, 'undo4');
+  await R.quick(pat, p.locator('#oot-media .med-close'));
+  await R.settle();
 
   // ── My profile photo: Mates ⋮ → My profile photo. ──
   R.say(pat, 'portrait');
   await R.quick(pat, p.locator('#tb-band'));
   await p.waitForSelector('#band-roster-menu-btn', { state: 'visible' });
+  await R.settle();
+  R.say(pat, 'portrait2');
   await R.quick(pat, p.locator('#band-roster-menu-btn'));
   const mine = p.locator('#band-roster-action-sheet .songs-sheet-btn', { hasText: 'My profile photo' });
+  await mine.waitFor({ state: 'visible', timeout: 10000 });
+  await R.settle();
+  R.say(pat, 'portrait3');
   await R.tap(pat, mine, 'My profile photo', 0.9, mine.locator('.songs-sheet-btn-label'));
   await p.waitForSelector('#oot-media[data-slot="portrait"]');
   await R.settle();
@@ -139,10 +161,17 @@ test('TUT-P Adding photos and images: Pat changes the band logo and band photo f
   await R.quick(pat, p.locator('#tb-cal'));
   await p.waitForSelector('#sc-cal .dc');
   await J.toMonth(p, months);
+  await R.settle();
+  R.say(pat, 'flyer2');
   await R.quick(pat, p.locator('#sc-cal .dc', { has: p.locator('.dn', { hasText: new RegExp('^' + day + '$') }) }).first());
+  await p.locator('#cal-drawer .cal-event-detail-card .r633-flyer-pill').first().waitFor({ state: 'visible', timeout: 10000 });
+  await R.settle();
+  R.say(pat, 'flyer3');
   await R.tap(pat, p.locator('#cal-drawer .cal-event-detail-card .r633-flyer-pill').first(), 'Make flyer', 0.55);
   await p.waitForSelector('#oot-flyer .fly-canvas');
   const usePhoto = p.locator('#oot-flyer .fly-start[data-start="photo"]');
+  await R.settle();
+  R.say(pat, 'flyer4');
   await R.tap(pat, usePhoto, 'Use a photo', 0.95, usePhoto.locator('b'));
   await p.waitForSelector('#oot-flyer-import[data-kind="photo"]');
   await R.settle();
@@ -152,8 +181,24 @@ test('TUT-P Adding photos and images: Pat changes the band logo and band photo f
   await R.show(pat, p.locator('#oot-flyer-import .fim-fitseg'), 0.6);
   await R.tap(pat, '#oot-flyer-import .fim-use', 'Use this image', 0.85);
   await p.waitForSelector('#oot-flyer-import', { state: 'detached' });
+  await R.settle();
+  R.say(pat, 'fit2');
   await R.show(pat, p.locator('#oot-flyer .fly-canvas'), 0.98);
   await R.settle();
+  // The closing tip, over Home with the band's new logo and photo.
+  R.say(pat, 'who0');
+  await R.quick(pat, p.locator('#oot-flyer .fly-close').first());
+  const discard = p.locator('#app-confirm-ok', { hasText: /discard changes/i });
+  await discard.waitFor({ state: 'visible', timeout: 10000 });
+  await R.settle();
+  R.say(pat, 'who0b');
+  await R.tap(pat, discard, 'Discard changes');
+  await p.waitForSelector('#oot-flyer', { state: 'detached' });
+  await R.settle();
+  R.say(pat, 'who0c');
+  await R.quick(pat, p.locator('#tb-home'));
+  await p.waitForSelector('#oot-home-photo img.oot-home-photo-img');
+  await R.closing(pat, 'who', p.locator('#sc-home .hero'));
   R.seg.end(g, pat);
   R.allQuotedChecked();
 
@@ -164,5 +209,5 @@ test('TUT-P Adding photos and images: Pat changes the band logo and band photo f
 
   const vp = RECORD ? await p.video().path() : null;
   await pat.ctx.close();
-  if (RECORD) cut(L, { pat: vp }, R.cues, [...R.segs, { card: 'who' }]);
+  if (RECORD) cut(L, { pat: vp }, R.cues, R.segs);
 });

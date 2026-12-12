@@ -21,7 +21,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, FOOTAGE, cut, flat } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, bandArt, FOOTAGE, cut, flat } from './tutorial-kit.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -59,6 +59,7 @@ test('TUT-Y Make and share a gig flyer: Pat makes one from the gig, changes its 
   const p = pat.page;
   p.on('dialog', (x) => x.dismiss().catch(() => {}));
   await J.startBand(pat, 'Pat Rivera', 'pat@example.test', BAND);
+  await bandArt(J, pat.page);   // off camera: the band's logo and Home photo, through the app's pickers
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
   const link = await J.inviteLink(p);
   const sam = await J.phone('TUTY-sam', [], RECORD ? FOOTAGE : null, L.VCTX);
@@ -78,12 +79,15 @@ test('TUT-Y Make and share a gig flyer: Pat makes one from the gig, changes its 
   R.say(pat, 'open');
   await R.quick(pat, p.locator('#sc-cal .dc', { has: p.locator('.dn', { hasText: new RegExp('^' + day + '$') }) }).first());
   const make = p.locator('#cal-drawer .cal-event-detail-card .r633-flyer-pill').first();
+  await make.waitFor({ state: 'visible', timeout: 10000 });
+  await R.settle();
+  R.say(pat, 'open2');
   await R.tap(pat, make, 'Make flyer', 0.95);
   await p.waitForSelector('#oot-flyer .fly-canvas');
   await R.settle();
   R.say(pat, 'start');
   assert.match(flat(await p.innerText('#oot-flyer')), new RegExp('^Flyer ' + GIG + ' · \\w{3}, \\w{3} ' + day + ' Not saved yet Use a design Made from the gig Use a photo Your photo \\+ the details Use a finished poster Kept exactly as it is'));
-  assert.equal(await p.getAttribute('#oot-flyer .fly-start[aria-pressed="true"]', 'data-start'), 'design', 'a new band starts from a design');
+  assert.equal(await p.getAttribute('#oot-flyer .fly-start[aria-pressed="true"]', 'data-start'), 'photo', 'a band with a band photo starts from its photo');
   await R.show(pat, p.locator('#oot-flyer .fly-starts'), 0.55);
   await R.show(pat, p.locator('#oot-flyer .fly-canvas'), 0.98);
   await R.settle();
@@ -94,8 +98,12 @@ test('TUT-Y Make and share a gig flyer: Pat makes one from the gig, changes its 
   await R.tap(pat, style, 'Style', 0.3);
   await p.waitForSelector('#oot-flyer-panel[data-tab="style"]');
   const marquee = p.locator('#oot-flyer-panel .fly-style[data-design="venue-art"]');
+  await R.settle();
+  R.say(pat, 'style2');
   await R.tap(pat, marquee, 'Venue marquee', 0.7);
   await p.waitForFunction(() => document.querySelector('#oot-flyer .fly-canvas').getAttribute('data-design') === 'venue-art', null, { timeout: 15000 });
+  await R.settle();
+  R.say(pat, 'style3');
   await R.tap(pat, '#oot-flyer-panel .flp-done', 'Done', 0.95);
   await p.waitForSelector('#oot-flyer-panel', { state: 'detached' });
   await R.settle();
@@ -115,33 +123,44 @@ test('TUT-Y Make and share a gig flyer: Pat makes one from the gig, changes its 
   assert.equal(flat(await p.innerText('#oot-flyer-share .fsh-dims')), 'Full-screen story · 9:16 · 1080×1920');
   const chatBtn = p.locator('#oot-flyer-share .fsh-chat');
   assert.equal(flat(await chatBtn.innerText()), '💬 Band chat — send to ' + BAND);
+  await R.settle();
+  R.say(pat, 'share2');
   await R.tap(pat, chatBtn, null, 0.6);
   await p.waitForSelector('#app-confirm', { state: 'visible' });
   assert.match(flat(await p.innerText('#app-confirm')), new RegExp('^Send flyer to ' + BAND + '\\? This posts the saved flyer \\(' + VENUE + '\\) to ' + BAND + '\'s band chat\\.'));
   // CONFIRM-ICON: a send isn't a delete: the dialog shows a check, not the bin it used to show for every confirmation.
   assert.equal(await p.getAttribute('#app-confirm-icon svg path', 'd'), 'M9 16.2l-3.5-3.5L4 14.2l5 5 11-11-1.5-1.5z');
+  await R.settle();
+  R.say(pat, 'share3');
   await R.tap(pat, '#app-confirm-ok', 'Send', 0.95);
   await waitForToast(p, (t) => t.text === 'Flyer posted to band chat');
   await R.settle();
   R.seg.end(g, pat);
 
   // ── Sam opens it. ──
+  await J.closeOverlays(sp);   // off camera
+  if (await sp.locator('#app-banner:visible').count()) await sp.click('#app-banner-close').catch(() => {});
   g = R.seg.start(sam, 'sam');
   R.say(sam, 'sam');
-  await J.closeOverlays(sp);
-  if (await sp.locator('#app-banner:visible').count()) await sp.click('#app-banner-close').catch(() => {});
   await R.quick(sam, sp.locator('#tb-chat'));
   await sp.waitForSelector('#chat-threads .chat-band-row');
+  await R.settle();
+  R.say(sam, 'sam2');
   await R.quick(sam, sp.locator('#chat-threads .chat-band-row .chat-thread-open'));
   await sp.waitForSelector('#cmsgs img[alt="Flyer"]', { timeout: 20000 });
   const st = sp.locator('#cmsgs .chat-flyer-current').last();
   await st.scrollIntoViewIfNeeded();
   assert.match(flat(await st.innerText()), new RegExp('^Current flyer · \\w{3}, \\w{3} ' + day + '$'));
+  await R.settle();
+  R.say(sam, 'sam2b');
   await R.show(sam, st, 0.4);
+  await R.settle();
+  R.say(sam, 'sam3');
   await R.quick(sam, sp.locator('#cmsgs img[alt="Flyer"]').last());
   await sp.waitForFunction(() => /SHARE\s+DOWNLOAD|Share\s+Download/i.test(document.body.innerText), null, { timeout: 10000 });
   assert.match(flat(await sp.innerText('body')), new RegExp('📢 ' + VENUE + ' — ' + longDate + ' · Show 8:00 PM SHARE DOWNLOAD'));
   await R.settle();
+  await R.closing(sam, 'more', sp.getByRole('button', { name: /^share$/i }));
   R.seg.end(g, sam);
   R.allQuotedChecked();
 
@@ -152,5 +171,5 @@ test('TUT-Y Make and share a gig flyer: Pat makes one from the gig, changes its 
 
   const vp = RECORD ? await p.video().path() : null, vs = RECORD ? await sp.video().path() : null;
   await pat.ctx.close(); await sam.ctx.close();
-  if (RECORD) cut(L, { pat: vp, sam: vs }, R.cues, [...R.segs, { card: 'more' }]);
+  if (RECORD) cut(L, { pat: vp, sam: vs }, R.cues, R.segs);
 });

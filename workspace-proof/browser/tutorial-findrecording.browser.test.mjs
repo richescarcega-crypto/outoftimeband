@@ -22,7 +22,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, FOOTAGE, cut, fakeYouTube, flat } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, bandArt, FOOTAGE, cut, fakeYouTube, flat } from './tutorial-kit.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -75,10 +75,13 @@ async function musicBrainz(ctx) {
     route.fulfill({ json: (m && (m[1] === 'recording' ? MB_REC : MB_WORK)[m[2]]) || { relations: [] } });
   });
 }
-const songsMenu = async (R, s, label) => {
+const songsMenu = async (R, s, label, second) => {
   await J.openTab(s.page, 'songs', '#songs-menu-btn');
   await R.quick(s, s.page.locator('#songs-menu-btn'));
   const b = s.page.locator('.songs-sheet-btn').filter({ has: s.page.locator('.songs-sheet-btn-label', { hasText: new RegExp('^' + label + '$') }) }).first();
+  await b.waitFor({ state: 'visible', timeout: 10000 });
+  await R.settle();
+  R.say(s, second);
   await R.tap(s, b, label, 0.9, b.locator('.songs-sheet-btn-label'));
 };
 const lib = async (B, title) => {
@@ -101,6 +104,7 @@ test('TUT-F Find the right recording and lyrics: Pat finds three versions, picks
 
   // Off camera: Pat's band, and two songs the band added before the lookup existed.
   await J.startBand(pat, 'Pat Rivera', 'pat@example.test', BAND);
+  await bandArt(J, pat.page);   // off camera: the band's logo and Home photo, through the app's pickers
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
   for (const [t, yt] of [['Neon Tide', ''], ['Last Ferry Home', 'https://www.youtube.com/watch?v=LastFerr001']]) {
     await J.openTab(p, 'songs', '#songs-menu-btn'); await p.click('#songs-menu-btn');
@@ -112,13 +116,13 @@ test('TUT-F Find the right recording and lyrics: Pat finds three versions, picks
     await waitForToast(p, (x) => x.text.startsWith(t + ' added'));
   }
   await J.closeOverlays(p);
-  await J.openTab(p, 'home', '#home-menu-btn');
+  await J.openTab(p, 'songs', '#songs-menu-btn');   // off camera: Pat starts on Songs
 
   // On camera.
   if (RECORD) await p.waitForTimeout(800);
   const g = R.seg.start(pat, 'pat');
   R.say(pat, 'intro');
-  await songsMenu(R, pat, 'Add new song');
+  await songsMenu(R, pat, 'Add new song', 'intro2');
   await p.waitForSelector('#song-info-modal.on #si-find .af-q');
   await R.settle();
   R.say(pat, 'find');
@@ -132,6 +136,8 @@ test('TUT-F Find the right recording and lyrics: Pat finds three versions, picks
   await R.settle();
   R.say(pat, 'versions');
   await R.show(pat, p.locator('#si-find .af-rlisten').first(), 0.45);
+  await R.settle();
+  R.say(pat, 'pick');
   await R.tap(pat, p.locator('#si-find .af-result').first(), null, 0.95);
   await p.waitForSelector('#si-find .lk-panel[data-state="done"]', { timeout: 20000 });
   await R.settle();
@@ -160,7 +166,7 @@ test('TUT-F Find the right recording and lyrics: Pat finds three versions, picks
   assert.equal(S1.det.practice, 'https://www.youtube.com/watch?v=SaltShuf001');
 
   R.say(pat, 'older');
-  await songsMenu(R, pat, 'Find missing details');
+  await songsMenu(R, pat, 'Find missing details', 'older2');
   await p.waitForSelector('#oot-bulk .bk-go');
   await R.settle();
   R.say(pat, 'check');
@@ -171,7 +177,10 @@ test('TUT-F Find the right recording and lyrics: Pat finds three versions, picks
   await R.show(pat, p.locator('#oot-bulk .bk-song').first(), 0.5);
   await R.tap(pat, '#oot-bulk .bk-fill', 'Fill 3 ticked details', 0.95);
   await waitForToast(p, (x) => x.text === 'Filled 3 details in 2 songs');
-  await p.click('#oot-still .sm-close');   // STILL-MISSING opens after Fill
+  await p.waitForSelector('#oot-still .sm-close', { state: 'visible' });   // STILL-MISSING opens after Fill
+  await R.settle();
+  R.say(pat, 'still');
+  await R.quick(pat, p.locator('#oot-still .sm-close'));
   await R.settle();
   const S2 = await lib(B, 'Neon Tide'), S3 = await lib(B, 'Last Ferry Home');
   assert.deepEqual([S2.row.dur, S2.det.lyrics], ['4:14', 'https://lyrics.example.test/the-tidewaters/neon-tide']);
@@ -181,10 +190,13 @@ test('TUT-F Find the right recording and lyrics: Pat finds three versions, picks
   await J.openTab(p, 'songs', '#song-search');
   await R.quick(pat, p.locator('#library-list .song-lib-card', { hasText: 'Saltwater Shuffle' }).first().locator('.song-card-title'));
   await p.waitForSelector('#song-info-modal.on .sd-lyrics');
+  await R.settle();
+  R.say(pat, 'lyrics2');
   await R.sameLabel(pat, '#song-info-modal .sd-lyrics', 'Lyrics');
   assert.equal(flat(await p.innerText('#song-info-modal .sd-practice')), '▶ Practice recording', 'LOOK-4: not "No practice recording yet"');
   await R.show(pat, p.locator('#song-info-modal .sd-lyrics'), 0.95);
   await R.settle();
+  await R.closing(pat, 'problem', p.locator('#song-info-modal #si-bpm'));
   R.seg.end(g, pat);
   R.allQuotedChecked();
 
@@ -213,5 +225,5 @@ test('TUT-F Find the right recording and lyrics: Pat finds three versions, picks
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient|ERR_ABORTED/i.test(e)), [], 'no page errors');
   const v = RECORD ? await p.video().path() : null;
   await pat.ctx.close();
-  if (RECORD) cut(L, { pat: v }, R.cues, [...R.segs, { card: 'problem' }]);
+  if (RECORD) cut(L, { pat: v }, R.cues, R.segs);
 });

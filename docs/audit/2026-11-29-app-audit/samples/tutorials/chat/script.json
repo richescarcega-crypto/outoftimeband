@@ -8,16 +8,128 @@
   "note": "The script for the re-recording. The chat.mp4 and chat.vtt beside it are the lesson as shipped (first format, earlier script).",
   "rules": "One tap per line, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript).",
   "lines": [
-    { "id": "hook", "who": "pat", "text": "Need the whole band to see something? Post it in band chat." },
-    { "id": "open", "who": "pat", "text": "On Chat, open the band's chat." },
-    { "id": "send", "who": "pat", "text": "Type your message and tap send." },
-    { "id": "react", "who": "sam", "text": "On Sam's phone, it's already there. Tap the message to react." },
-    { "id": "thumb", "who": "sam", "text": "A thumbs up says got it, without another message." },
-    { "id": "seen", "who": "pat", "text": "Back on Pat's phone, the eye under the message turns green." },
-    { "id": "who", "who": "pat", "text": "Tap the eye to see who's read it." },
-    { "id": "dm", "who": "sam", "text": "For just one person, go back to Chat and tap their name." },
-    { "id": "dmsend", "who": "sam", "text": "Only the two of you see a direct message." },
-    { "id": "reply", "who": "pat", "text": "Pat's Chat shows the new message. Open it and reply." },
-    { "id": "tip", "who": "pat", "text": "Looking for an old message? Search chats is in the chat menu." }
+    {
+      "id": "hook",
+      "who": "pat",
+      "text": "Chat is how you text your bandmates: the whole band at once, or one person."
+    },
+    {
+      "id": "tab",
+      "who": "pat",
+      "text": "Tap Chat at the bottom."
+    },
+    {
+      "id": "open",
+      "who": "pat",
+      "text": "To text the whole band, tap Band Chat."
+    },
+    {
+      "id": "send",
+      "who": "pat",
+      "text": "Type your text, then tap send."
+    },
+    {
+      "id": "react",
+      "who": "sam",
+      "text": "On Sam's phone, tap Band Chat. Pat's text is already there."
+    },
+    {
+      "id": "press",
+      "who": "sam",
+      "text": "Tap the text to react."
+    },
+    {
+      "id": "thumb",
+      "who": "sam",
+      "text": "A thumbs up says got it, without texting back."
+    },
+    {
+      "id": "seen",
+      "who": "pat",
+      "text": "Back on Pat's phone, the eye under the text turns green."
+    },
+    {
+      "id": "who",
+      "who": "pat",
+      "text": "The green eye shows who has seen it. Tap it to see their names."
+    },
+    {
+      "id": "ok",
+      "who": "pat",
+      "text": "Tap OK to close it."
+    },
+    {
+      "id": "dm",
+      "who": "sam",
+      "text": "To text just one person, tap the back arrow."
+    },
+    {
+      "id": "dmname",
+      "who": "sam",
+      "text": "Then tap their name. Sam taps Pat Rivera."
+    },
+    {
+      "id": "dmsend",
+      "who": "sam",
+      "text": "Type and tap send. Only the two of you see it."
+    },
+    {
+      "id": "reply",
+      "who": "pat",
+      "text": "On Pat's phone, tap the back arrow."
+    },
+    {
+      "id": "replyopen",
+      "who": "pat",
+      "text": "Sam's text is on top, marked new. Tap it."
+    },
+    {
+      "id": "replysend",
+      "who": "pat",
+      "text": "Type your reply and tap send."
+    },
+    {
+      "id": "tip",
+      "who": "pat",
+      "text": "Looking for an old text? Tap the three dots."
+    },
+    {
+      "id": "search",
+      "who": "pat",
+      "taps": [
+        "Search chats"
+      ],
+      "text": "Tap Search chats."
+    },
+    {
+      "id": "type",
+      "who": "pat",
+      "text": "Type a word, like load-in. Every text with it shows up."
+    },
+    {
+      "id": "jump",
+      "who": "pat",
+      "text": "Tap a result to jump to that text in its chat."
+    },
+    {
+      "id": "found",
+      "who": "pat",
+      "text": "There it is, in the band's chat."
+    },
+    {
+      "id": "ann",
+      "who": "pat",
+      "text": "Bandleaders: for news everyone must see, post an announcement. Tap Home."
+    },
+    {
+      "id": "ann2",
+      "who": "pat",
+      "text": "Tap the three dots."
+    },
+    {
+      "id": "ann3",
+      "who": "pat",
+      "text": "Announcements puts a banner on everyone's Home. Only owners and admins post them."
+    }
   ]
 }

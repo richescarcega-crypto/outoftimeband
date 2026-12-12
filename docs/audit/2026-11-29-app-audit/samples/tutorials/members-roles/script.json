@@ -3,7 +3,7 @@
   "voice": "af_heart (Voice A)",
   "band": "Harbor Street Band (fictional)",
   "leader": "Pat Rivera (fictional bandleader)",
-  "musician": "Ed Brooks (fictional bassist, on the band's roster from the original app)",
+  "musician": "Ed Brooks (fictional bass player, new to the app); Sam Okafor (fictional keys player, joined off camera)",
   "labels": {
     "pat": "Pat's phone",
     "ed": "Ed's phone"
@@ -13,67 +13,88 @@
     {
       "id": "invite",
       "who": "pat",
+      "text": "To add a musician, go to Mates and tap the three dots."
+    },
+    {
+      "id": "invite2",
+      "who": "pat",
+      "text": "Tap Invite a musician.",
       "taps": [
-        "Musicians from the original app",
-        "Invite Ed"
-      ],
-      "text": "Ed played with the band in the original app, so he's already on the roster. On Mates, tap the menu, then Musicians from the original app, and tap Invite Ed. This link is made for Ed alone."
+        "Invite a musician"
+      ]
+    },
+    {
+      "id": "invite3",
+      "who": "pat",
+      "text": "Note who it's for, then tap Create invitation link.",
+      "taps": [
+        "Create invitation link"
+      ]
     },
     {
       "id": "text",
       "who": "pat",
+      "text": "Tap Share… and send it to Ed by text, the way you'd send any link.",
       "taps": [
         "Share…"
-      ],
-      "text": "Tap Share… and send it to Ed by text, the way you'd send any link."
+      ]
+    },
+    {
+      "id": "textx",
+      "who": "pat",
+      "text": "Then tap the cross to finish."
     },
     {
       "id": "open",
       "who": "ed",
+      "text": "Ed taps the link in the text, then Create an account and join.",
       "taps": [
-        "Create an account and join",
-        "Join band"
-      ],
-      "text": "Ed taps the link in the text. He taps Create an account and join, fills in his name, email and a password, then taps Join band."
+        "Create an account and join"
+      ]
     },
     {
-      "id": "areyou",
+      "id": "open2",
       "who": "ed",
+      "text": "He fills in his name, email and a password, then taps Create account.",
       "taps": [
-        "Yes, I'm Ed"
-      ],
-      "text": "Because the link was for Ed, the app asks whether this is him. He taps Yes, I'm Ed. He's in the band now, and his own history waits for Pat."
+        "Create account"
+      ]
     },
     {
-      "id": "check",
-      "who": "pat",
+      "id": "open3",
+      "who": "ed",
+      "text": "Then Join band.",
       "taps": [
-        "Musicians from the original app"
-      ],
-      "text": "The next time Pat opens Mates, Ed's entry from the original app says Joined, confirm it's them. Pat taps the menu, then Musicians from the original app. Ed's row says Ed Brooks says this is them."
+        "Join band"
+      ]
     },
     {
-      "id": "confirm",
-      "who": "pat",
-      "taps": [
-        "Yes, that's Ed",
-        "Confirm it's Ed"
-      ],
-      "text": "Only Pat can make the match. Tap Yes, that's Ed, check the new account against the roster entry, and tap Confirm it's Ed. If it's someone else, Not them keeps them in the band as themselves."
-    },
-    {
-      "id": "confirmed",
-      "who": "pat",
-      "text": "Confirmed means Pat has said this account is Ed. Ed's earlier direct messages and private notes from the original app don't move yet. They move the next time the band's copy from the original app runs. Then this row says Linked."
+      "id": "in",
+      "who": "ed",
+      "text": "Ed's in. The bar at the top says Musician, the role every new bandmate starts with. Musicians play, vote and chat."
     },
     {
       "id": "role",
       "who": "pat",
+      "text": "To share the running of the band, tap Ed's three dots on Mates."
+    },
+    {
+      "id": "role2",
+      "who": "pat",
+      "text": "Tap Change role."
+    },
+    {
+      "id": "role3",
+      "who": "pat",
+      "text": "Pick Admin.",
       "taps": [
-        "Change role",
         "Admin"
-      ],
-      "text": "To share the running of the band, tap Ed's menu on Mates, then Change role, and pick Admin."
+      ]
+    },
+    {
+      "id": "rolex",
+      "who": "pat",
+      "text": "Tap the cross to finish."
     },
     {
       "id": "admin",
@@ -81,9 +102,63 @@
       "text": "Ed's phone now says Admin. Admins can invite musicians, change gigs, tell the band about changes, and make flyers."
     },
     {
+      "id": "remove",
+      "who": "pat",
+      "text": "Someone leaving the band? Tap their three dots."
+    },
+    {
+      "id": "remove2",
+      "who": "pat",
+      "text": "Tap Remove from band. Their account and other bands stay."
+    },
+    {
+      "id": "remove3",
+      "who": "pat",
+      "text": "Tap Remove to confirm.",
+      "taps": [
+        "Remove"
+      ]
+    },
+    {
+      "id": "wrong",
+      "who": "pat",
+      "text": "Sent a link to the wrong person? Tap the three dots again."
+    },
+    {
+      "id": "wrong2",
+      "who": "pat",
+      "text": "Tap Invite a musician.",
+      "taps": [
+        "Invite a musician"
+      ]
+    },
+    {
+      "id": "wrong2b",
+      "who": "pat",
+      "text": "Every invitation is listed, with who it's for."
+    },
+    {
+      "id": "wrong3",
+      "who": "pat",
+      "text": "Tap Cancel invitation.",
+      "taps": [
+        "Cancel invitation"
+      ]
+    },
+    {
+      "id": "wrong4",
+      "who": "pat",
+      "text": "Confirm, and that link stops working."
+    },
+    {
+      "id": "wrongx",
+      "who": "pat",
+      "text": "Tap the cross to finish."
+    },
+    {
       "id": "more",
-      "who": "card",
-      "text": "Sent a link to the wrong person? Invite a musician lists every invitation, with Cancel invitation. A Guest, like a sub for one night, sees the schedule but not proposals or pay. Only the owner and admins invite, change roles or remove someone."
+      "who": "pat",
+      "text": "A Guest, like a sub for one night, sees the schedule but not proposals or pay. Only the owner and admins invite, change roles or remove someone."
     }
   ]
 }

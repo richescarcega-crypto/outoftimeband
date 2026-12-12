@@ -3,30 +3,181 @@
   "voice": "af_heart (Voice A)",
   "band": "Harbor Street Band (fictional)",
   "leader": "Pat Rivera (fictional bandleader)",
-  "labels": { "pat": "Pat's phone" },
+  "labels": {
+    "pat": "Pat's phone"
+  },
   "rules": "Conversational. Every button is named exactly as it appears; the recorder checks each 'taps' label against the screen. Covers every place a musician adds or changes a picture: band logo and band photo (Home ⋮), my profile photo (Mates ⋮), flyer photos (Make flyer → Use a photo); the closing card says who can do each, and that song art and Chat pictures aren't uploaded by hand.",
   "lines": [
-    { "id": "logo", "who": "pat", "taps": ["Change logo"],
-      "text": "Want your band's own look? Start on Home. Tap the three dots, then Change logo." },
-    { "id": "pick", "who": "pat",
-      "text": "Tap Choose a photo. Files opens: tap the menu, then Gallery or Dropbox." },
-    { "id": "frame", "who": "pat", "taps": ["Circle", "Save"],
-      "text": "Drag and zoom to frame it. A round logo? Choose Circle. Then tap Save." },
-    { "id": "photo", "who": "pat", "taps": ["Change band photo"],
-      "text": "Your band photo is in the same menu. Tap Change band photo." },
-    { "id": "whole", "who": "pat", "taps": ["Show the whole photo", "Save"],
-      "text": "Choose a picture, then Show the whole photo so nobody's cut off, and Save. Everyone's Home shows it." },
-    { "id": "undo", "who": "pat",
-      "text": "Changed your mind? Come back the same way. Reframe this photo adjusts it, or Choose from band images brings back an earlier one." },
-    { "id": "portrait", "who": "pat", "taps": ["My profile photo"],
-      "text": "Your own face: on Mates, tap the three dots, then My profile photo." },
-    { "id": "face", "who": "pat", "taps": ["Save"],
-      "text": "Drag your photo into the circle and Save. It shows beside your name on Mates and in Chat." },
-    { "id": "flyer", "who": "pat", "taps": ["Make flyer", "Use a photo"],
-      "text": "For a gig flyer: tap the gig on Calendar, then Make flyer, then Use a photo." },
-    { "id": "fit", "who": "pat", "taps": ["Use this image"],
-      "text": "Choose your photo, fit it whole or fill and reposition, then Use this image. The gig's details go on top." },
-    { "id": "who", "who": "card",
-      "text": "Logo, band photo and flyers: the bandleader and admins. Every musician sets their own profile photo. Song art arrives by itself, and Chat shows the flyers your band shares." }
+    {
+      "id": "logo",
+      "who": "pat",
+      "text": "Want your band's own look? Start on Home. Tap the three dots."
+    },
+    {
+      "id": "logo2",
+      "who": "pat",
+      "text": "Tap Change logo.",
+      "taps": [
+        "Change logo"
+      ]
+    },
+    {
+      "id": "pick",
+      "who": "pat",
+      "text": "Tap Choose a photo. Files opens: tap the menu, then Gallery or Dropbox."
+    },
+    {
+      "id": "frame",
+      "who": "pat",
+      "text": "Drag and zoom to frame it. A round logo? Tap Circle.",
+      "taps": [
+        "Circle"
+      ]
+    },
+    {
+      "id": "frame2",
+      "who": "pat",
+      "text": "Then tap Save.",
+      "taps": [
+        "Save"
+      ]
+    },
+    {
+      "id": "photo",
+      "who": "pat",
+      "text": "Your band photo is in the same menu. Tap the three dots."
+    },
+    {
+      "id": "photo2",
+      "who": "pat",
+      "text": "Tap Change band photo.",
+      "taps": [
+        "Change band photo"
+      ]
+    },
+    {
+      "id": "whole",
+      "who": "pat",
+      "text": "Choose a picture, then tap Show the whole photo, so nobody's cut off.",
+      "taps": [
+        "Show the whole photo"
+      ]
+    },
+    {
+      "id": "whole2",
+      "who": "pat",
+      "text": "Tap Save. Everyone's Home shows it.",
+      "taps": [
+        "Save"
+      ]
+    },
+    {
+      "id": "undo",
+      "who": "pat",
+      "text": "Changed your mind? Tap the three dots again."
+    },
+    {
+      "id": "undo2",
+      "who": "pat",
+      "text": "Tap Change band photo."
+    },
+    {
+      "id": "undo3",
+      "who": "pat",
+      "text": "Reframe this photo adjusts it, or Choose from band images brings back an earlier one."
+    },
+    {
+      "id": "undo4",
+      "who": "pat",
+      "text": "Tap the cross to keep it as it is."
+    },
+    {
+      "id": "portrait",
+      "who": "pat",
+      "text": "Your own face: tap Mates."
+    },
+    {
+      "id": "portrait2",
+      "who": "pat",
+      "text": "Tap the three dots."
+    },
+    {
+      "id": "portrait3",
+      "who": "pat",
+      "text": "Tap My profile photo.",
+      "taps": [
+        "My profile photo"
+      ]
+    },
+    {
+      "id": "face",
+      "who": "pat",
+      "taps": [
+        "Save"
+      ],
+      "text": "Drag your photo into the circle and Save. It shows beside your name on Mates and in Chat."
+    },
+    {
+      "id": "flyer",
+      "who": "pat",
+      "text": "For a gig flyer, tap Calendar."
+    },
+    {
+      "id": "flyer2",
+      "who": "pat",
+      "text": "Tap the gig's date."
+    },
+    {
+      "id": "flyer3",
+      "who": "pat",
+      "text": "Tap Make flyer.",
+      "taps": [
+        "Make flyer"
+      ]
+    },
+    {
+      "id": "flyer4",
+      "who": "pat",
+      "text": "Tap Use a photo.",
+      "taps": [
+        "Use a photo"
+      ]
+    },
+    {
+      "id": "fit",
+      "who": "pat",
+      "taps": [
+        "Use this image"
+      ],
+      "text": "Choose your photo, fit it whole or fill and reposition, then tap Use this image."
+    },
+    {
+      "id": "fit2",
+      "who": "pat",
+      "text": "The gig's details go on top of your photo."
+    },
+    {
+      "id": "who0",
+      "who": "pat",
+      "text": "Done with the flyer? Tap the cross."
+    },
+    {
+      "id": "who0b",
+      "who": "pat",
+      "text": "This one was only to show you, so tap Discard changes.",
+      "taps": [
+        "Discard changes"
+      ]
+    },
+    {
+      "id": "who0c",
+      "who": "pat",
+      "text": "Then tap Home."
+    },
+    {
+      "id": "who",
+      "who": "pat",
+      "text": "Logo, band photo and flyers: the bandleader and admins. Every musician sets their own profile photo. Song art arrives by itself, and Chat shows the flyers your band shares."
+    }
   ]
 }

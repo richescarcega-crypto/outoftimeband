@@ -1,10 +1,10 @@
 /**
  * OOT_HELP — Help & tutorials (Home ⋮): the lesson list and the player (moved out of index.html, Dec 9, tutorial track).
  *
- * The list: the overview card, then six topics in the order of the tutorial plan (tutorial-review PLAN.md, "Menu").
+ * The list: the overview card, then five topics in the order of the tutorial plan (tutorial-review PLAN.md, "Menu").
  * Every row says who the lesson is for (Bandleader / Everyone) and how long it is. Only lessons with a video are listed
- * (OOT_HELP_SHOW_PLANNED, a development preview, lists the planned ones too). The "Moving from the original app" topic
- * shows only to a band that came over from the original app (its roster has musicians from it: env.migrating()).
+ * (OOT_HELP_SHOW_PLANNED, a development preview, lists the planned ones too). Every topic shows to every band: the
+ * lessons are for brand-new bands (the bandleader, Dec 12), so Members, invitations and roles sits under Running the band.
  * The first time someone opens Help, Start here is open; after that, the topic they had open (and the scroll) is kept.
  *
  * The player: ‹ Tutorials and a CC toggle above the video, the lesson title, the video, and a caption strip under it
@@ -69,15 +69,13 @@
         { id: 'band-look', title: 'Make it your band: logo and band photo', aud: LEADER },
         // Until "Make it your band" and "Add your profile photo" are recorded (it covers both, and flyer photos).
         { id: 'photos', title: 'Adding photos and images', aud: ALL, file: 'tutorials/photos-images', len: '1:36', rev: 'a049da78', burned: true },
-        { id: 'roles', title: 'Roles: admins, musicians and guest subs', aud: LEADER },
-        // Plan: "Gig pay: equal and custom shares, reimbursements, settle up"; contacts get their own lesson.
-        { id: 'pay-contacts', title: 'Gig pay and band contacts', aud: LEADER, file: 'tutorials/pay-contacts', len: '1:13', rev: 'abce7b6c', burned: true },
-        { id: 'contacts', title: 'Band contacts: call, text, email from the app', aud: ALL },
+        // Covers the plan's "Roles: admins, musicians and guest subs" too.
+        { id: 'mates', title: 'Members, invitations and roles', aud: LEADER, file: 'tutorials/members-roles', len: '2:12', rev: '634d5a19', burned: true },
+        // Dec 12: "Gig pay and band contacts" became two lessons. Pay: shares, who played, why, How to pay me, settle up.
+        { id: 'pay', title: 'Gig pay: split it and settle up', aud: LEADER, file: 'tutorials/pay', len: '0:00', rev: '00000000', burned: true },
+        { id: 'contacts', title: 'Band contacts: call, text, email from the app', aud: ALL, file: 'tutorials/contacts', len: '0:00', rev: '00000000', burned: true },
         { id: 'switch-bands', title: 'Switch between your bands', aud: ALL },
         { id: 'feedback', title: 'Send feedback', aud: ALL }
-      ] },
-      { id: 'moving', title: 'Moving from the original app', migrating: true, lessons: [
-        { id: 'mates', title: 'Bring your band over from the original app', aud: LEADER, file: 'tutorials/members-roles', len: '2:12', rev: '634d5a19', burned: true }
       ] }
     ]
   };
@@ -88,13 +86,12 @@
   /** The poster of a lesson: its file's name in tutorials/posters/. */
   function posterOf(l) { return l && l.file ? l.file.replace(/^tutorials\//, 'tutorials/posters/') + '.jpg' : ''; }
   /** Is this topic listed for this band? */
-  function topicShown(tp, env) { return !tp.migrating || !!(env && env.migrating && env.migrating()); }
   /** Is this lesson listed? (recorded, or the planned-lessons preview is on) */
   function lessonShown(l, env) { return !!l.file || !!(env && env.planned); }
   /** The lessons as listed, in order (the overview first): Next follows this order. */
   function order(T, env) {
     var out = [T.overview];
-    T.topics.forEach(function (tp) { if (topicShown(tp, env)) tp.lessons.forEach(function (l) { if (l.file && lessonShown(l, env)) out.push(l); }); });
+    T.topics.forEach(function (tp) { tp.lessons.forEach(function (l) { if (l.file && lessonShown(l, env)) out.push(l); }); });
     return out;
   }
   /** The playable lesson after `id` in the listed order, or null at the end. */
@@ -161,7 +158,7 @@
   }
 
   /**
-   * Open Help. opts.play: a lesson id to play straight away. env: { migrating(): bool, planned: bool } (index.html).
+   * Open Help. opts.play: a lesson id to play straight away. env: { planned: bool } (index.html).
    */
   function open(opts, env) {
     opts = opts || {}; env = env || {};
@@ -184,7 +181,7 @@
         '<span class="hlp-play" aria-hidden="true">' + (ready ? '▶' : '·') + '</span>' +
         '<span class="hlp-tx"><b>' + esc(l.title) + '</b>' + meta(l) + '</span></button>';
     };
-    var topics = T.topics.filter(function (tp) { return topicShown(tp, env); }).map(function (tp) {
+    var topics = T.topics.map(function (tp) {
       var ls = tp.lessons.filter(function (l) { return lessonShown(l, env); });
       if (!ls.length) return '';
       var on = st.open === tp.id;
@@ -301,5 +298,5 @@
 
   /** Has this phone started the overview? (Home's "New here?" line, the Home ⋮ dot.) */
   function overviewWatched() { return get('local', 'oot_overview_watched') === '1'; }
-  return { overviewWatched: overviewWatched, TUTORIALS: TUTORIALS, AUD: AUD, fmtLen: fmtLen, posterOf: posterOf, order: order, nextOf: nextOf, byId: byId, parseVtt: parseVtt, cueAt: cueAt, topicShown: topicShown, CSS: CSS, open: open };
+  return { overviewWatched: overviewWatched, TUTORIALS: TUTORIALS, AUD: AUD, fmtLen: fmtLen, posterOf: posterOf, order: order, nextOf: nextOf, byId: byId, parseVtt: parseVtt, cueAt: cueAt, CSS: CSS, open: open };
 });

@@ -21,7 +21,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, FOOTAGE, cut, fakeYouTube, flat } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, bandArt, FOOTAGE, cut, fakeYouTube, flat } from './tutorial-kit.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -61,6 +61,7 @@ test('TUT-S Build a timed setlist: from the gig that needs one, five songs in pl
 
   // Off camera: the band, its songs (each with a recording) and the gig.
   await J.startBand(pat, 'Pat Rivera', 'pat@example.test', BAND);
+  await bandArt(J, pat.page);   // off camera: the band's logo and Home photo, through the app's pickers
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
   await J.openTab(p, 'songs', '#songs-menu-btn');
   await p.click('#songs-menu-btn'); await p.locator('.songs-sheet-btn', { hasText: 'Quick paste' }).first().click();
@@ -91,40 +92,59 @@ test('TUT-S Build a timed setlist: from the gig that needs one, five songs in pl
   await p.waitForSelector('#r639-empty-add-songs', { state: 'visible', timeout: 15000 });
   await R.settle();
   R.say(pat, 'add');
-  await R.quick(pat, p.locator('#r639-empty-add-songs'));
+  await R.tap(pat, '#r639-empty-add-songs', 'Add songs', 0.9);
   await p.waitForSelector('#song-picker #picker-list > div');
-  for (const [t] of SONGS) await R.quick(pat, p.locator('#picker-list > div', { hasText: t }).first());
+  await R.settle();
+  for (const [i, [t]] of SONGS.entries()) {
+    R.say(pat, 'pick' + (i + 1));
+    await R.quick(pat, p.locator('#picker-list > div', { hasText: t }).first());
+  }
+  await R.settle();
+  R.say(pat, 'addsel');
   await R.tap(pat, '#song-picker button.sb', 'Add selected songs', 0.95);
   await p.waitForFunction(() => document.querySelectorAll('#ssl .sr').length === 5, null, { timeout: 10000 });
   const rows = await p.locator('#ssl .sr').allInnerTexts();
   SONGS.forEach(([t], i) => assert.ok(rows[i].includes(t), 'the playing order is the order tapped: ' + (i + 1) + '. ' + t));
   await R.settle();
   R.say(pat, 'order');
-  await R.show(pat, p.locator('#ssl'), 0.6);
   await R.quick(pat, p.locator('.setlist-edit-x-r886'));
   await J.openTab(p, 'sets', '#sll');
   const card = p.locator('#sll .slc', { hasText: SET }).first();
   await card.waitFor();
   assert.match(flat(await card.innerText()), /5 songs · lengths needed/);
   await R.settle();
-  R.say(pat, 'times');
+  R.say(pat, 'card');
   await R.quick(pat, card);
   const ft = p.locator('.sl-findtimes').first();
+  await ft.waitFor({ state: 'visible', timeout: 10000 });
+  await R.settle();
+  R.say(pat, 'times');
   await R.tap(pat, ft, 'Find missing times', 0.9);
   await p.waitForFunction(() => /Found 5 of 5/.test((document.querySelector('#oot-findtimes .ft-sum') || {}).textContent || ''), null, { timeout: 20000 });
+  await R.settle();
+  R.say(pat, 'found');
   await R.show(pat, p.locator('#oot-findtimes .ft-sum'), 0.99);
   await R.settle();
   R.say(pat, 'total');
   await R.quick(pat, p.locator('#oot-findtimes .ft-close'));
   const head = p.locator('#sll').getByText(new RegExp('5 songs · ' + TOTAL)).first();
   await head.waitFor({ timeout: 10000 });
+  await R.settle();
+  R.say(pat, 'total2');
   await R.show(pat, head, 0.95);
   await R.settle();
   R.say(pat, 'brk');
   await R.quick(pat, p.locator('.setlist-expanded-kebab').first());
   const sb = p.locator('button.songs-sheet-btn', { hasText: 'Add set break' });
+  await sb.waitFor({ state: 'visible', timeout: 10000 });
+  await R.settle();
+  R.say(pat, 'brk2');
   await R.tap(pat, sb, 'Add set break', 0.75, sb.locator('.songs-sheet-btn-label'));
-  await R.tap(pat, p.locator('#oot-breakpick .bp-song', { hasText: 'After Neon Tide' }), null, 0.98);
+  const after = p.locator('#oot-breakpick .bp-song', { hasText: 'After Neon Tide' });
+  await after.waitFor({ state: 'visible', timeout: 10000 });
+  await R.settle();
+  R.say(pat, 'brk3');
+  await R.quick(pat, after);
   await waitForToast(p, (t) => t.text === 'Set 2 starts after Neon Tide');
   await R.settle();
   R.say(pat, 'done');
@@ -132,6 +152,10 @@ test('TUT-S Build a timed setlist: from the gig that needs one, five songs in pl
   await brk.waitFor({ timeout: 10000 });
   await R.show(pat, brk, 0.9);
   await R.settle();
+  // The closing tip, over the setlist's own menu: Reorder songs is in it.
+  R.say(pat, 'later');
+  await R.quick(pat, p.locator('.setlist-expanded-kebab').first());
+  await R.closing(pat, 'later2', p.locator('button.songs-sheet-btn', { hasText: 'Reorder songs' }));
   R.seg.end(g, pat);
   R.allQuotedChecked();
 
@@ -147,5 +171,5 @@ test('TUT-S Build a timed setlist: from the gig that needs one, five songs in pl
 
   const v = RECORD ? await p.video().path() : null;
   await pat.ctx.close();
-  if (RECORD) cut(L, { pat: v }, R.cues, [...R.segs, { card: 'later' }]);
+  if (RECORD) cut(L, { pat: v }, R.cues, R.segs);
 });

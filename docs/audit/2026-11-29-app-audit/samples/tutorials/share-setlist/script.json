@@ -4,22 +4,201 @@
   "band": "Harbor Street Band (fictional)",
   "leader": "Pat Rivera (fictional bandleader)",
   "musician": "Sam Okafor (fictional guitarist)",
-  "labels": { "pat": "Pat's phone", "sam": "Sam's phone" },
+  "labels": {
+    "pat": "Pat's phone",
+    "sam": "Sam's phone"
+  },
   "rules": "Conversational. Every button is named exactly as it appears; the recorder checks each 'taps' label against the screen (or, for a button with a number or a note under it, checks how it starts).",
   "lines": [
-    { "id": "publish", "who": "pat", "taps": ["Publish for the gig"],
-      "text": "A setlist is your working draft until you share it. On Setlists, open it, tap the menu, then Publish for the gig." },
-    { "id": "rev1", "who": "pat", "taps": ["Publish rev 1"],
-      "text": "It shows the songs and who needs to know. Tap Publish rev 1." },
-    { "id": "gotit", "who": "sam",
-      "text": "On Sam's phone, Home says the setlist is ready. Open the gig and tap Got it, so Pat knows Sam has it." },
-    { "id": "change", "who": "pat", "taps": ["Publish rev 2"],
-      "text": "Changed the order? The band keeps playing rev 1 until you publish again. Publish rev 2 says what changed." },
-    { "id": "rev2", "who": "sam",
-      "text": "Sam sees exactly what moved, and says Got it again." },
-    { "id": "stage", "who": "sam", "taps": ["Stage setlist"],
-      "text": "For the stage, tap Stage setlist. Every page says which version it is, so nobody plays an old one." },
-    { "id": "more", "who": "card",
-      "text": "Share setlist, in the same menu, sends it to band chat, or outside the app as text or a file." }
+    {
+      "id": "publish",
+      "who": "pat",
+      "text": "A setlist is your working draft until you share it. Tap Setlists."
+    },
+    {
+      "id": "publish2",
+      "who": "pat",
+      "text": "Tap the setlist to open it."
+    },
+    {
+      "id": "publish3",
+      "who": "pat",
+      "text": "Tap the three dots."
+    },
+    {
+      "id": "publish4",
+      "who": "pat",
+      "text": "Tap Publish for the gig.",
+      "taps": [
+        "Publish for the gig"
+      ]
+    },
+    {
+      "id": "rev1",
+      "who": "pat",
+      "taps": [
+        "Publish rev 1"
+      ],
+      "text": "It shows the songs and who needs to know. Tap Publish rev 1."
+    },
+    {
+      "id": "gotit",
+      "who": "sam",
+      "text": "On Sam's phone, tap Home."
+    },
+    {
+      "id": "gotit2",
+      "who": "sam",
+      "text": "Home says the setlist is ready. Tap the notice."
+    },
+    {
+      "id": "gotit3",
+      "who": "sam",
+      "text": "Tap Open the gig in Harbor Street Band."
+    },
+    {
+      "id": "gotit4",
+      "who": "sam",
+      "text": "Tap Got it, so Pat knows Sam has it."
+    },
+    {
+      "id": "change",
+      "who": "pat",
+      "text": "Want a new order? On Pat's phone, tap Setlists."
+    },
+    {
+      "id": "change2",
+      "who": "pat",
+      "text": "Tap the setlist."
+    },
+    {
+      "id": "change3",
+      "who": "pat",
+      "text": "Tap the three dots."
+    },
+    {
+      "id": "change4",
+      "who": "pat",
+      "text": "Tap Reorder songs."
+    },
+    {
+      "id": "change5",
+      "who": "pat",
+      "text": "Drag Last Call up, so it opens the set."
+    },
+    {
+      "id": "change6",
+      "who": "pat",
+      "text": "Tap Save order."
+    },
+    {
+      "id": "pub2a",
+      "who": "pat",
+      "text": "The band keeps playing rev 1 until you publish again. Tap Setlists."
+    },
+    {
+      "id": "pub2b",
+      "who": "pat",
+      "text": "Tap the setlist."
+    },
+    {
+      "id": "pub2c",
+      "who": "pat",
+      "text": "Tap the three dots."
+    },
+    {
+      "id": "pub2d",
+      "who": "pat",
+      "text": "Tap Publish for the gig.",
+      "taps": [
+        "Publish for the gig"
+      ]
+    },
+    {
+      "id": "pub2e",
+      "who": "pat",
+      "text": "It says what changed. Tap Publish rev 2.",
+      "taps": [
+        "Publish rev 2"
+      ]
+    },
+    {
+      "id": "rev2",
+      "who": "sam",
+      "text": "On Sam's phone, tap Home."
+    },
+    {
+      "id": "rev2b",
+      "who": "sam",
+      "text": "The notice says exactly what moved. Tap it."
+    },
+    {
+      "id": "rev2c",
+      "who": "sam",
+      "text": "Tap Open the gig in Harbor Street Band."
+    },
+    {
+      "id": "rev2d",
+      "who": "sam",
+      "text": "Tap Got it again."
+    },
+    {
+      "id": "stg0",
+      "who": "sam",
+      "text": "Done with the gig? Tap the cross to close it."
+    },
+    {
+      "id": "stg1",
+      "who": "sam",
+      "text": "For the stage, tap Setlists."
+    },
+    {
+      "id": "stg2",
+      "who": "sam",
+      "text": "Tap the setlist."
+    },
+    {
+      "id": "stg3",
+      "who": "sam",
+      "text": "Tap the three dots."
+    },
+    {
+      "id": "stage",
+      "who": "sam",
+      "text": "Tap Stage setlist.",
+      "taps": [
+        "Stage setlist"
+      ]
+    },
+    {
+      "id": "stage2",
+      "who": "sam",
+      "text": "Every page says which version it is, so nobody plays an old one."
+    },
+    {
+      "id": "mo0",
+      "who": "sam",
+      "text": "Tap the cross to leave the stage view."
+    },
+    {
+      "id": "mo1",
+      "who": "sam",
+      "text": "To share it another way, tap Setlists."
+    },
+    {
+      "id": "mo2",
+      "who": "sam",
+      "text": "Tap the setlist."
+    },
+    {
+      "id": "mo3",
+      "who": "sam",
+      "text": "Tap the three dots."
+    },
+    {
+      "id": "more",
+      "who": "sam",
+      "text": "Share setlist sends it to band chat, or outside the app as text or a file."
+    }
   ]
 }
