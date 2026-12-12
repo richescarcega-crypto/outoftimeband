@@ -1,6 +1,6 @@
 // Browser story TUT-P (TUT-RECUT lesson 8, Dec 12): "Suggest a song", on two phones, in template 2, paced by
 // tutorial-paced.mjs. Harbor Street Band has its five people, its logo and band photo (set off camera).
-// Sam: Songs ⋮ → Song suggestions → New suggestion → Find "neon tide tidewaters" → pick a version (length and lyrics
+// Sam: Songs ⋮ → Suggest a song → Find "neon tide tidewaters" → pick a version (length and lyrics
 // page fill in) → a note → Suggest song. Pat: Songs ⋮ → Song suggestions shows Sam's recording and details → 👍 →
 // Accept into Songs → the song is in Songs with its details. Ends: "Next: Add a song with its recording and lyrics."
 //
@@ -97,11 +97,8 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   R.say(sam, 'dots');
   await P.quick(sam, sp.locator('#songs-menu-btn'));
   R.say(sam, 'open');
-  const sg = sheetBtn(sp, 'Song suggestions');
-  await P.tap(sam, sg, 'Song suggestions', sg.locator('.songs-sheet-btn-label'));
-  await sp.waitForSelector('#oot-sugg .sg-new');
-  R.say(sam, 'new');
-  await P.tap(sam, '#oot-sugg .sg-new', 'New suggestion');
+  const sg = sp.locator('#songs-action-sheet .songs-sheet-btn.ss-suggest');
+  await P.tap(sam, sg, 'Suggest a song', sg.locator('.songs-sheet-btn-label'));
   await sp.waitForSelector('#oot-sugg .sg-find');
   R.say(sam, 'find');
   await R.type(sam, '#oot-sugg .sg-find', 'neon tide tidewaters');
