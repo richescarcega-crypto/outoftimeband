@@ -5,7 +5,7 @@
 // burned into a band under the phone, cards between scenes. Every re-recording uses TEMPLATE 2 (lesson(slug, { v2: true }),
 // the instructional designer's spec, tutorial-review eval3 §7):
 //   - 824×1780 at 30 fps, H.264, +faststart; the frame is the phone screen (412×850 at 2×) under an 80 px bar that holds
-//     the whose-phone badge ("PAT · bandleader" in gold, "SAM · musician" in blue), so the badge never covers the app;
+//     the whose-phone badge ("ADMIN · Pat" in gold, "MEMBER 1 · Sam" in blue; the bandleader names the cast Admin, Member 1, Member 2, Sub 1, Sub 2), so the badge never covers the app;
 //   - no captions in the picture: the .vtt is written (cues of at most 2 lines × 42 characters, 1.5–6 s each) and the
 //     Help player shows it; no cards: a tip is a line said over the live screen;
 //   - every tap: the ring stays on the target at least 1.8 s (longer while the line is still naming it) before the tap,
@@ -274,12 +274,12 @@ export const CTX2 = { viewport: { width: 412, height: 850 }, deviceScaleFactor: 
 export const CLOCK = '2026-12-10T18:20:00-06:00';   // Thursday, Dec 10, 6:20 PM in Chicago
 export const BAND = 'Harbor Street Band';
 export const CAST = {
-  pat: { name: 'Pat Rivera', email: 'pat@example.test', badge: 'PAT · bandleader', bg: '0xf5c518', ink: '0x0d2050' },
-  sam: { name: 'Sam Okafor', email: 'sam@example.test', badge: 'SAM · musician', bg: '0x4a9eff', ink: '0xffffff' },
-  ed: { name: 'Ed Brooks', email: 'ed@example.test', badge: 'ED · musician', bg: '0x4a9eff', ink: '0xffffff' },
-  jo: { name: 'Jo Marsh', email: 'jo@example.test', badge: 'JO · musician', bg: '0x4a9eff', ink: '0xffffff' },
-  dana: { name: 'Dana Reyes', email: 'dana@example.test', badge: 'DANA · musician', bg: '0x4a9eff', ink: '0xffffff' },
-  rosa: { name: 'Rosa Diaz', email: 'rosa@example.test', badge: 'ROSA · sub', bg: '0xc47dff', ink: '0xffffff' }
+  pat: { name: 'Pat Rivera', email: 'pat@example.test', badge: 'ADMIN · Pat', bg: '0xf5c518', ink: '0x0d2050' },
+  sam: { name: 'Sam Okafor', email: 'sam@example.test', badge: 'MEMBER 1 · Sam', bg: '0x4a9eff', ink: '0xffffff' },
+  ed: { name: 'Ed Brooks', email: 'ed@example.test', badge: 'MEMBER 2 · Ed', bg: '0x4a9eff', ink: '0xffffff' },
+  jo: { name: 'Jo Marsh', email: 'jo@example.test', badge: 'MEMBER 3 · Jo', bg: '0x4a9eff', ink: '0xffffff' },
+  dana: { name: 'Dana Reyes', email: 'dana@example.test', badge: 'MEMBER 4 · Dana', bg: '0x4a9eff', ink: '0xffffff' },
+  rosa: { name: 'Rosa Diaz', email: 'rosa@example.test', badge: 'SUB 1 · Rosa', bg: '0xc47dff', ink: '0xffffff' }
 };
 export const BANNED = [[/\brevs?\b/i, 'rev'], [/musicbrainz/i, 'MusicBrainz'], [/\bsync/i, 'sync'], [/\bconsole\b/i, 'console'], [/copy from the original app/i, 'copy from the original app'], [/\bcross\b/i, 'cross (say "the X at the top right")']];
 
@@ -368,15 +368,33 @@ export async function bandArt(J, page) {
   if (RECORD) await page.waitForFunction(() => { const t = document.getElementById('app-toast'); return !t || t.style.display === 'none' || getComputedStyle(t).opacity === '0' || !t.offsetParent; }, null, { timeout: 15000 }).catch(() => {});
 }
 
-/** Harbor Street Band with all five people, off camera, through the app's own sign-up and invitations: Pat starts the
+/** The cast's own profile photos (the bandleader's pictures, Dec 12): Pat, Sam and Ed. Jo, Dana and Rosa keep initials. */
+export const PORTRAITS = { pat: 'pat-portrait.jpg', sam: 'sam-portrait.jpg', ed: 'ed-portrait.jpg' };
+/** Off camera, the way a musician does it on their own phone: Mates ⋮ → My profile photo → choose a photo → Save. */
+export async function myPhoto(J, page, k) {
+  await J.openTab(page, 'band', '#band-roster-menu-btn');
+  await page.click('#band-roster-menu-btn');
+  await page.click('#band-roster-action-sheet .rm-photo');
+  await page.waitForSelector('#oot-media .med-file-any', { state: 'attached' });
+  await page.setInputFiles('#oot-media .med-file-any', path.join(ART, PORTRAITS[k]));
+  await page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+  await page.click('#oot-media .med-save');
+  await page.waitForSelector('#oot-media', { state: 'detached' });
+  await page.waitForSelector('#ml .band-member-photo-tap img, #ml img.band-member-photo, #ml [data-mid] img', { timeout: 15000 }).catch(() => {});
+  await J.openTab(page, 'home', '#home-menu-btn');
+}
+
+/** Harbor Street Band with all five people (Pat, Sam and Ed with their profile photos), off camera, through the app's own sign-up and invitations: Pat starts the
  *  band; Sam (on the phone passed in) and Ed, Jo and Dana (on phones closed straight after) join by their links. */
 export async function harborStreet(J, pat, sam, opts = {}) {
   await J.startBand(pat, CAST.pat.name, CAST.pat.email, BAND);
   await bandArt(J, pat.page);
+  await myPhoto(J, pat.page, 'pat');
   for (const k of ['sam', 'ed', 'jo', 'dana']) {
     const link = await J.inviteLink(pat.page);
     const s = k === 'sam' ? sam : await J.phone('cast-' + k, [], opts.init || null, CTX2);
     await J.join(s, link, CAST[k].name, CAST[k].email, BAND);
+    if (PORTRAITS[k]) await myPhoto(J, s.page, k);
     if (k !== 'sam') await s.ctx.close();
   }
   await setInstruments(J, pat.page);

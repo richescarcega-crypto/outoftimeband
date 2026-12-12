@@ -15,6 +15,7 @@ behind this plan is in the line numbers below (`samples/tutorials/<name>/script.
 6. **Say what's on screen in everyday words.** The close button is "the X at the top right", never "the cross" (the bandleader, Dec 12; template 2 now refuses "cross" and TS3 checks every script and Show me step). Chat is "text".
 7. **Every Home that's filmed shows the band's logo and photo.** The bandleader saw a "weird looking screen" with no logo or photo in the gig and rehearsal footage. Before any Home is filmed, the recorder checks that both phones show the logo and the band photo. Only Create your band, which starts from an empty band, is allowed a bare Home.
 8. **Keep what worked.** Reuse the same band (Harbor Street Band: Pat, Sam, Ed, Rosa), the same songs and the same lines wherever the job didn't change.
+9. **Every phone on camera is labelled with role and name** (the bandleader, Dec 12: "when you say Pat … I forget who Pat is, so I don't know if I'm looking at an admin screen or a member screen"). The badges are ADMIN · Pat, MEMBER 1 · Sam, MEMBER 2 · Ed, MEMBER 3 · Jo, MEMBER 4 · Dana, SUB 1 · Rosa, and SUB 2 for a second sub (`CAST` in `tutorial-kit.mjs`). Admin, Member 1 and Member 2 have the bandleader's profile photos (`samples/tutorials/overview/art/*-portrait.jpg`), which each one adds on their own phone through Mates ⋮ → My profile photo (`myPhoto`), so their faces show on Mates and in Chat.
 
 ## The new list (Help order; ☝ = has a Show me walkthrough too)
 
