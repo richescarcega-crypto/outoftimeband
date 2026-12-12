@@ -89,7 +89,7 @@
   function posterOf(l) { return l && l.file ? l.file.replace(/^tutorials\//, 'tutorials/posters/') + '.jpg' : ''; }
   /** Is this topic listed for this band? */
   /** Is this lesson listed? (recorded, or the planned-lessons preview is on) */
-  function lessonShown(l, env) { return !!l.file || !!(env && env.planned); }
+  function lessonShown(l, env) { return !!l.file || !!(env && env.planned) || !!(typeof window !== 'undefined' && window.OOT_GUIDE && window.OOT_GUIDE.has(l.id)); }   // a walkthrough counts as ready
   // HELP-BY-TAB (Rich, Dec 12, option C): the list is grouped by the app's tabs, in tab-bar order, after a pink
   // Getting started. TUTORIALS keeps its plan topics (the lesson data); this map only says where each lesson is listed.
   // A recorded lesson not named here is listed under More at the end, so nothing ever goes missing.
