@@ -368,8 +368,9 @@ export async function bandArt(J, page) {
   if (RECORD) await page.waitForFunction(() => { const t = document.getElementById('app-toast'); return !t || t.style.display === 'none' || getComputedStyle(t).opacity === '0' || !t.offsetParent; }, null, { timeout: 15000 }).catch(() => {});
 }
 
-/** The cast's own profile photos (the bandleader's pictures, Dec 12): Pat, Sam and Ed. Jo, Dana and Rosa keep initials. */
-export const PORTRAITS = { pat: 'pat-portrait.jpg', sam: 'sam-portrait.jpg', ed: 'ed-portrait.jpg' };
+/** The cast's own profile photos (the bandleader's pictures, Dec 12), so no bubble on Mates or Chat is empty.
+ *  harborStreet adds them for the five members; a test that brings in Rosa (SUB 1) calls myPhoto(J, page, 'rosa') on her phone. */
+export const PORTRAITS = { pat: 'pat-portrait.jpg', sam: 'sam-portrait.jpg', ed: 'ed-portrait.jpg', jo: 'jo-portrait.jpg', dana: 'dana-portrait.jpg', rosa: 'rosa-portrait.jpg' };
 /** Off camera, the way a musician does it on their own phone: Mates ⋮ → My profile photo → choose a photo → Save. */
 export async function myPhoto(J, page, k) {
   await J.openTab(page, 'band', '#band-roster-menu-btn');
@@ -387,7 +388,7 @@ export async function myPhoto(J, page, k) {
   await J.openTab(page, 'home', '#home-menu-btn');
 }
 
-/** Harbor Street Band with all five people (Pat, Sam and Ed with their profile photos), off camera, through the app's own sign-up and invitations: Pat starts the
+/** Harbor Street Band with all five people (each with their profile photo), off camera, through the app's own sign-up and invitations: Pat starts the
  *  band; Sam (on the phone passed in) and Ed, Jo and Dana (on phones closed straight after) join by their links. */
 export async function harborStreet(J, pat, sam, opts = {}) {
   await J.startBand(pat, CAST.pat.name, CAST.pat.email, BAND);
