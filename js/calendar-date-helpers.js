@@ -138,22 +138,30 @@ function getHolidayOn(ds){
 }
 
 // Birthday MM-DD helpers (C5a — r958). getMembersBornOn takes membersList explicitly.
+/** A birthday's [year, month, day] parts. Mates saves "MM-DD" (BDAY-MMDD, Dec 12: no birthday ever showed for a band
+ *  member); older records are "YYYY-MM-DD"; "M/D" is accepted too. Anything else gives null. */
+function _ootBdayParts(bday){
+  if(!bday) return null;
+  var p = String(bday).trim().replace(/\//g, '-').split('-');
+  if(p.length === 2) p = ['', p[0], p[1]];
+  if(p.length < 3) return null;
+  var m = parseInt(p[1],10), d = parseInt(p[2],10);
+  if(!(m >= 1 && m <= 12 && d >= 1 && d <= 31)) return null;
+  return [p[0], m, d];
+}
 function isBirthdayToday(bday){
-  if(!bday) return false;
-  // Accept YYYY-MM-DD; compare MM-DD only so year doesn't matter
-  var parts = String(bday).split('-');
-  if(parts.length<3) return false;
+  // Compare month and day only, so the year doesn't matter.
+  var b = _ootBdayParts(bday);
+  if(!b) return false;
   var t = new Date();
-  var todayMonth = t.getMonth()+1;
-  var todayDay = t.getDate();
-  return parseInt(parts[1],10)===todayMonth && parseInt(parts[2],10)===todayDay;
+  return b[1]===t.getMonth()+1 && b[2]===t.getDate();
 }
 function isBirthdayOnDate(bday, ds){
   if(!bday || !ds) return false;
-  var b = String(bday).split('-');
+  var b = _ootBdayParts(bday);
   var d = String(ds).split('-');
-  if(b.length<3 || d.length<3) return false;
-  return parseInt(b[1],10)===parseInt(d[1],10) && parseInt(b[2],10)===parseInt(d[2],10);
+  if(!b || d.length<3) return false;
+  return b[1]===parseInt(d[1],10) && b[2]===parseInt(d[2],10);
 }
 function getMembersBornOn(dateString, membersList){
   var list = membersList || [];
@@ -311,6 +319,7 @@ window.OOT_CALENDAR_HELPERS = {
   getUSFederalHolidays: getUSFederalHolidays,
   holidayOn: getHolidayOn,
   getHolidayOn: getHolidayOn,
+  bdayParts: _ootBdayParts,
   birthdayToday: isBirthdayToday,
   isBirthdayToday: isBirthdayToday,
   birthdayOnDate: isBirthdayOnDate,

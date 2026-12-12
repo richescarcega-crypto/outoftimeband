@@ -26233,18 +26233,16 @@ function rImportantDatesList(){
 }
 
 function fmtBirthday(bday){
-  if(!bday) return '';
-  var parts = String(bday).split('-');
-  if(parts.length<3) return '';
+  var parts = _ootBdayParts(bday);   // js/calendar-date-helpers.js: MM-DD (Mates) or YYYY-MM-DD
+  if(!parts) return '';
   var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   var mi = parseInt(parts[1],10)-1;
   if(mi<0||mi>11) return '';
   return months[mi] + ' ' + parseInt(parts[2],10);
 }
 function daysUntilBirthday(bday){
-  if(!bday) return Infinity;
-  var parts = String(bday).split('-');
-  if(parts.length<3) return Infinity;
+  var parts = _ootBdayParts(bday);   // js/calendar-date-helpers.js: MM-DD (Mates) or YYYY-MM-DD
+  if(!parts) return Infinity;
   var now = new Date();
   var thisYear = new Date(now.getFullYear(), parseInt(parts[1],10)-1, parseInt(parts[2],10));
   if(thisYear < new Date(now.getFullYear(), now.getMonth(), now.getDate())){

@@ -338,6 +338,7 @@ test('BD2 the administrator adds his own open band: the add completes, then his 
   await J.waitOnb(lead.page, 'beta-terms', 20000);
   await J.betaGate(lead.page, 'join', 'Own Band Trio');
   await J.homeShows(lead.page, 'Own Band Trio');
+  await lead.page.waitForFunction(() => window._ootBetaRun && window._ootBetaRun.admin === true, null, { timeout: 15000 });   // the page restarted: the admin check loads again
   await (await homeMenu(lead.page, 'Beta dashboard')).click();
   await dashCard(lead.page, '.bd-card', 'Own Band Trio');
   await lead.ctx.close();
