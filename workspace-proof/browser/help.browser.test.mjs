@@ -92,12 +92,14 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
     'Start here, then the jobs in order; Start here open the first time; no original-app topic for a new band');
   assert.equal(await page.innerText('#oot-help .hlp-all'), 'Open all');
   // Every row: who it is for and how long. Only lessons with a video are listed.
-  assert.deepEqual(await rows(page, '#hlp-p-start .hlp-item'), [['Got an invite? Join your band', 'Everyone', '1:18'], ['Create your band & invite your musicians', 'Bandleader', '1:45']]);
-  // Each video names the tab it happens on.
-  assert.deepEqual(await page.$$eval('#hlp-p-start .hlp-item .hlp-tab', (ts) => ts.map((t) => t.textContent)), ['Invite link', 'Home']);
+  // Lessons with a "Show me" walkthrough and no video yet are listed too (no length: "Show me, step by step").
+  assert.deepEqual(await rows(page, '#hlp-p-start .hlp-item'), [['Got an invite? Join your band', 'Everyone', '1:18'], ['Create your band & invite your musicians', 'Bandleader', '1:45'],
+    ['Bandleader quick start: songs, first gig, invites', 'Bandleader', ''], ['Get alerts on your phone', 'Everyone', ''], ['Add your profile photo', 'Everyone', ''], ['Send feedback', 'Everyone', '']]);
+  // Each lesson names the tab it happens on.
+  assert.deepEqual(await page.$$eval('#hlp-p-start .hlp-item .hlp-tab', (ts) => ts.map((t) => t.textContent)), ['Invite link', 'Home', 'Home', 'Home', 'Home', 'Home']);
   const want = {};
   for (const g of H.groups(H.TUTORIALS, {})) want[g.id] = g.lessons.filter((l) => l.file).map((l) => [l.title, H.AUD[l.aud], l.len]);
-  for (const id of Object.keys(want)) assert.deepEqual(await rows(page, `#hlp-p-${id} .hlp-item`), want[id], id + ': every recorded lesson, with who and how long');
+  for (const id of Object.keys(want)) assert.deepEqual(await rows(page, `#hlp-p-${id} .hlp-item:not(.hlp-guideonly)`), want[id], id + ': every recorded lesson, with who and how long');
   assert.deepEqual(want.gigs.map((r) => r[0]), ['Book or change a gig', 'Bring in a sub for a gig', 'Make and share a gig flyer', 'It\'s gig day: what do I open?']);
   assert.deepEqual(want.reh.map((r) => r[0]), ['Find a rehearsal date everyone can make', 'Share a rehearsal or save it to your calendar']);
   assert.deepEqual(want.talk.map((r) => r[0]), ['Band chat and direct messages', 'Post an announcement']);
@@ -244,8 +246,11 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   await openHelp(page);
   await page.locator('#hlp-t-start').click();
   assert.deepEqual(await page.$$eval('#hlp-p-start .hlp-item', (bs) => bs.map((b) => [b.querySelector('b').textContent, b.disabled])),
-    [['Got an invite? Join your band', false], ['Create your band & invite your musicians', false], ['Bandleader quick start: songs, first gig, invites', true], ['Get alerts on your phone', true], ['Add your profile photo', true], ['Send feedback', true]]);
-  assert.match(await page.locator('#hlp-p-start .hlp-item[disabled]').nth(1).innerText(), /Everyone\s*Home\s*Planned — not recorded yet/);
+    [['Got an invite? Join your band', false], ['Create your band & invite your musicians', false], ['Bandleader quick start: songs, first gig, invites', false], ['Get alerts on your phone', false], ['Add your profile photo', false], ['Send feedback', false]]);
+  // Start here's planned lessons all have a walkthrough now (they open it); a planned lesson without one is still marked.
+  assert.match(await page.locator('#hlp-p-start .hlp-guideonly').nth(1).innerText(), /Everyone\s*Home\s*Show me, step by step/);
+  if ((await page.getAttribute('#hlp-t-reh', 'aria-expanded')) !== 'true') await page.click('#hlp-t-reh');
+  assert.match(await page.locator('#hlp-p-reh .hlp-item[disabled]').first().innerText(), /Planned — not recorded yet/);
   await page.click('#oot-help .hlp-close');
   await s.ctx.close();
 });

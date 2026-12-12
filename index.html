@@ -18456,6 +18456,11 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
 <script src="js/oot-contact-format.js"></script>
 <script src="js/oot-photo-choices.js"></script>
 <script src="js/oot-contacts.js"></script><script src="js/oot-guide.js"></script><!-- Show me walkthroughs (js/guides/*.js): one script tag each, below -->
+<script src="js/guides/profile-photo.js"></script>
+<script src="js/guides/second-band.js"></script>
+<script src="js/guides/feedback.js"></script>
+<script src="js/guides/alerts.js"></script>
+<script src="js/guides/quick-start.js"></script>
 <script src="js/oot-help.js"></script><script src="js/oot-newhere.js"></script><script src="js/oot-home-needs.js"></script><script src="js/oot-welcome-tutorials.js"></script>
 <script src="js/oot-close.js"></script><script src="js/oot-fixed-heads.js"></script><script src="js/oot-switch-account.js"></script>
 <script src="js/oot-event-cancel.js"></script>
@@ -45486,7 +45491,7 @@ function toggleBandRosterMenu(ev){
   if(!_ootIsBandMode()) sheet.appendChild(btn('Add member', 'Create a new band member profile', '+', function(){ if(typeof opM === 'function') opM('mm'); }));
   sheet.appendChild(btn('Share contacts', 'Send or download members and contacts as a contacts file (.vcf)', '⇧', function(){ if(typeof exportContactsVCF === 'function') exportContactsVCF(); }));
   if(_ootIsBandMode()){
-    sheet.appendChild(btn('My profile photo', 'Your picture next to your name on Mates and in Chat', '☺', function(){ _ootOpenMediaEditor('portrait'); }));
+    var pb = btn('My profile photo', 'Your picture next to your name on Mates and in Chat', '☺', function(){ _ootOpenMediaEditor('portrait'); }); pb.classList.add('rm-photo'); sheet.appendChild(pb);
     if(window.OOT_PAY_UI) sheet.appendChild(btn('How to pay me', 'Venmo, Cash App, PayPal or Zelle: only you and the band\'s leaders see it', '$', function(){ window.OOT_PAY_UI.handlesSheet(); }));
     if(_ootIsBandAdmin()){
       sheet.appendChild(btn('Roles', 'Make a bandmate an admin, musician or guest', '★', function(){ _ootOpenRolesSheet(); }));
@@ -49381,14 +49386,14 @@ function toggleHomeMenu(ev){
   }
   if(!band) gYours.items.push(mk('Band image', '🖼', function(){ if(typeof showBandImageModal === 'function') showBandImageModal(); }));
   // Me
-  gMe.items.push(mk(band ? 'My notifications' : 'Notifications', '🔔', function(){ if(typeof showNotificationsModal === 'function') showNotificationsModal(); }, { sub: 'What reaches your phone' }));
+  gMe.items.push(mk(band ? 'My notifications' : 'Notifications', '🔔', function(){ if(typeof showNotificationsModal === 'function') showNotificationsModal(); }, { cls: 'hm-notif', sub: 'What reaches your phone' }));
   gMe.items.push(mk('Display mode', '☀', function(){ if(typeof showDisplayModeModal === 'function') showDisplayModeModal(); }, { sub: 'Light or dark' }));
   gMe.items.push(mk('Arrange tabs', '☰', function(){ if(typeof openReorder === 'function') openReorder(); }, { sub: 'Put the tabs in your order' }));
   gMe.items.push(mk('Privacy & data', '🔒', function(){ if(typeof showPrivacyModal === 'function') showPrivacyModal(); }));
   // Bands: switch (2+ bands) and create another.
   if(_ootAccountsEnabled() && OOT_ONB.user){
-    if((OOT_ONB.bands || []).length > 1) gBands.items.push(mk('Switch band', '⇄', function(){ _ootOpenBandChooser(); }));
-    gBands.items.push(mk('Create another band', '+', function(){ _ootOnbCreate(); }));
+    if((OOT_ONB.bands || []).length > 1) gBands.items.push(mk('Switch band', '⇄', function(){ _ootOpenBandChooser(); }, { cls: 'hm-switch-band' }));
+    gBands.items.push(mk('Create another band', '+', function(){ _ootOnbCreate(); }, { cls: 'hm-new-band' }));
   }
   // About
   try { _ootBetaTick(); } catch(e){}
