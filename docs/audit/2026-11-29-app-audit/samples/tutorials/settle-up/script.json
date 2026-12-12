@@ -55,7 +55,7 @@
   {
    "id": "samlog",
    "who": "sam",
-   "text": "On Sam's phone, tap Pay log."
+   "text": "On Sam's phone, a band member, tap Pay log."
   },
   {
    "id": "sam",
@@ -78,7 +78,7 @@
   {
    "id": "bell",
    "who": "pat",
-   "text": "On Pat's phone, the bell shows the report."
+   "text": "Back on Pat's phone, the admin, the bell shows the report."
   },
   {
    "id": "review",

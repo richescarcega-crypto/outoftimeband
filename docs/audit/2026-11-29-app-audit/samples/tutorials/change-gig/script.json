@@ -51,7 +51,7 @@
   {
    "id": "notice",
    "who": "sam",
-   "text": "Sam's Home now says Needs my attention. Sam taps it."
+   "text": "On Sam's phone, a band member, Home says Needs my attention. He taps it."
   },
   {
    "id": "notice2",
@@ -72,7 +72,7 @@
   {
    "id": "acked",
    "who": "pat",
-   "text": "On Pat's phone, the gig shows who has seen the change, and who hasn't yet."
+   "text": "Back on Pat's phone, the admin, the gig shows who's seen it and who hasn't."
   },
   {
    "id": "cancel",

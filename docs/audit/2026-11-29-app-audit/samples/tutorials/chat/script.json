@@ -31,7 +31,7 @@
   {
    "id": "react",
    "who": "sam",
-   "text": "On Sam's phone, tap Band Chat. Pat's text is already there."
+   "text": "On Sam's phone, a band member, tap Band Chat. Pat's text is there."
   },
   {
    "id": "press",
@@ -46,7 +46,7 @@
   {
    "id": "seen",
    "who": "pat",
-   "text": "Back on Pat's phone, the eye under the text turns green."
+   "text": "Back on Pat's phone, the admin, the eye under the text turns green."
   },
   {
    "id": "who",
@@ -61,7 +61,7 @@
   {
    "id": "dm",
    "who": "sam",
-   "text": "To text just one person, tap the back arrow."
+   "text": "Back on Sam's phone, a band member: to text one person, tap the back arrow."
   },
   {
    "id": "dmname",
@@ -76,7 +76,7 @@
   {
    "id": "reply",
    "who": "pat",
-   "text": "On Pat's phone, tap the back arrow."
+   "text": "On Pat's phone, the admin, tap the back arrow."
   },
   {
    "id": "replyopen",

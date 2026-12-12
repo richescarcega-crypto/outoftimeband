@@ -60,7 +60,7 @@
   {
    "id": "sam",
    "who": "sam",
-   "text": "On Sam's phone, it's at the top of his Home too."
+   "text": "On Sam's phone, a band member, it's at the top of his Home too."
   },
   {
    "id": "samx",
@@ -70,7 +70,7 @@
   {
    "id": "later",
    "who": "pat",
-   "text": "After load-in, take it down. Tap the announcement."
+   "text": "Back on Pat's phone, the admin: after load-in, take it down. Tap the announcement."
   },
   {
    "id": "more",
@@ -99,7 +99,7 @@
   {
    "id": "gone",
    "who": "sam",
-   "text": "And on Sam's phone, it's gone."
+   "text": "And on Sam's phone, a band member, it's gone."
   },
   {
    "id": "next",
