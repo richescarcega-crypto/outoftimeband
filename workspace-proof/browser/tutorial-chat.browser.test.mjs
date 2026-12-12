@@ -1,8 +1,9 @@
-// Browser story TUT-H (VID-4f): the lesson "Band chat and direct messages", on two phones, in template 2 (the first
-// lesson moved to it: see tutorial-kit.mjs). Harbor Street Band has its five people.
+// Browser story TUT-H (VID-4f; recut TUT-RECUT 23): the lesson "Text the band, or one bandmate", on two phones, in
+// template 2. Harbor Street Band has its five people, its logo and band photo, and Pat's, Sam's and Ed's profile photos
+// (their faces show in Chat). Announcements left this lesson for their own ("Post an announcement").
 // Pat: Chat → the band's chat → a message → send. Sam: the band chat → tap the message → 👍. Pat: the eye under the
 // message turns green → tap → Seen by Sam. Sam: Chat → Pat's name → a direct message. Pat: Chat shows it → open → reply.
-// The tip (Search chats is in the chat menu) points at the chat's ⋮ over the live screen.
+// Looking for an old text: Chat ⋮ → Search chats → a word → a result. The last line names the next lesson.
 //
 // It also proves READ-BY: the Read by dialog had a bin and a red DELETE button; now it has one OK button.
 //
@@ -24,6 +25,7 @@ import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, co
 import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK } from './tutorial-kit.mjs';
+import { artShows } from './tutorial-paced.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -68,7 +70,8 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   await J.openTab(p, 'home', '#home-menu-btn');
   // Footage: Home has painted before the clip starts (it opened on Mates for a moment otherwise).
   await p.waitForSelector('#oot-twin', { state: 'visible' });
-  if (RECORD) await p.waitForTimeout(1200);
+  await artShows(p);   // rule 7: the band's logo and photo on every filmed Home
+  if (RECORD) await p.waitForTimeout(6500);   // the "saved" toasts have gone
 
   // ── Pat posts to the band. ──
   let g = R.seg.start(pat, 'pat');
@@ -164,7 +167,7 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   await R.quick(pat, p.locator('#chat-thread-screen .chat-back-btn').first());
   const samRow = p.locator('#chat-threads .chat-member-row', { hasText: 'Sam Okafor' });
   await p.waitForFunction(() => /Can I borrow your tuner/.test((document.getElementById('chat-threads') || {}).innerText || ''), null, { timeout: 15000 });
-  assert.match(flat(await samRow.innerText()), /^SO 1 Sam Okafor \d\d:\d\d [AP]M Can I borrow your tuner on Friday\?$/, 'one unread, from Sam, with its first words');
+  assert.match(flat(await samRow.innerText()), /^(SO )?1 Sam Okafor \d\d:\d\d [AP]M Can I borrow your tuner on Friday\?$/, 'one unread, from Sam, with its first words');
   await R.settle();
   R.say(pat, 'replyopen');
   await R.quick(pat, samRow.locator('.chat-thread-open'));
@@ -201,21 +204,13 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   R.say(pat, 'found');
   await R.show(pat, bubble(p, MSG), 0.95);
   await R.settle();
-  // The closing line, for bandleaders: announcements, from Home's menu (owners and admins post them).
-  R.say(pat, 'ann');
-  await R.quick(pat, p.locator('#tb-home'));
-  await p.waitForSelector('#home-menu-btn', { state: 'visible' });
-  await R.settle();
-  R.say(pat, 'ann2');
-  await R.quick(pat, p.locator('#home-menu-btn'));
-  const annBtn = p.locator('#home-menu-popup button', { hasText: 'Announcements' }).first();
-  await annBtn.waitFor({ state: 'visible', timeout: 10000 });
-  await R.settle();
-  await R.closing(pat, 'ann3', annBtn);
+  // The closing line names the next lesson (announcements have their own: TUT-RECUT 24).
+  await R.closing(pat, 'next', bubble(p, MSG));
   R.seg.end(g, pat);
   R.allQuotedChecked();
 
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
+  if (RECORD) await new Promise((r) => setTimeout(r, 4000));   // the tail of the video is written before the phones close
   const vp = RECORD ? await p.video().path() : null, vs = RECORD ? await sp.video().path() : null;
   await pat.ctx.close(); await sam.ctx.close();
   if (RECORD) console.log('[TUT-H cut]', JSON.stringify(cut2(L, { pat: vp, sam: vs }, R.cues, R.segs, R.zooms)));

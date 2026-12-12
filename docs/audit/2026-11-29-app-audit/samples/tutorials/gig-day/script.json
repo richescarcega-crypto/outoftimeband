@@ -1,41 +1,60 @@
 {
-  "title": "It's gig day — what do I open?",
-  "voice": "af_heart (Voice A)",
-  "band": "Harbor Street Band (fictional)",
-  "leader": "Pat Rivera (fictional bandleader)",
-  "musician": "Sam Okafor (fictional guitarist)",
-  "labels": {
-    "sam": "Sam's phone"
+ "title": "It's gig day: what do I open?",
+ "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge from CAST, Harbor Street Band of five with its logo, band photo and profile photos)",
+ "voice": "af_bella (voice two)",
+ "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes; Rosa Diaz subs",
+ "leader": "Pat Rivera (fictional bandleader)",
+ "musician": "Sam Okafor (fictional bass player)",
+ "note": "TUT-RECUT 22, from gig-day (all). The phones' clock reads Saturday Dec 19, 2:30 PM, the day of the gig. Sam: Home → Tonight → the show screen: load-in and show time, where with Directions, the latest change → Got it, Pat's note for tonight, and the published setlist with keys.",
+ "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). The last line names the next lesson in Help (TUT-RECUT rule 3), said over the app, not a card.",
+ "lines": [
+  {
+   "id": "hook",
+   "who": "sam",
+   "text": "It's gig day. What do you open?"
   },
-  "rules": "Conversational. Every button is named exactly as it appears; the recorder checks each 'taps' label against the screen (or, for a button with a number or a note under it, checks how it starts).",
-  "lines": [
-    {
-      "id": "home",
-      "who": "sam",
-      "text": "It's gig day. Home says Tonight, with the time to be there. Tap it."
-    },
-    {
-      "id": "where",
-      "who": "sam",
-      "text": "Everything for the show is on one screen: when to load in, when you play, where it is, and Directions."
-    },
-    {
-      "id": "change",
-      "who": "sam",
-      "taps": [
-        "Got it"
-      ],
-      "text": "If the plan changed, the latest change is right here. Tap Got it, so the bandleader knows you saw it."
-    },
-    {
-      "id": "set",
-      "who": "sam",
-      "text": "Below it, the bandleader's note for tonight. Above, the setlist the band will play, with each song's key."
-    },
-    {
-      "id": "more",
-      "who": "sam",
-      "text": "No signal at the venue? The show screen keeps what your phone last loaded, and says when that was."
-    }
-  ]
+  {
+   "id": "home",
+   "who": "sam",
+   "text": "Home says Tonight, with the time to be there. Tap it."
+  },
+  {
+   "id": "where",
+   "who": "sam",
+   "text": "Everything for the show is on one screen: load-in, show time, and where."
+  },
+  {
+   "id": "maps",
+   "who": "sam",
+   "text": "Directions opens your maps app, so you know the way."
+  },
+  {
+   "id": "change",
+   "who": "sam",
+   "text": "The latest change is right here. Tap Got it, so the bandleader knows.",
+   "taps": [
+    "Got it"
+   ]
+  },
+  {
+   "id": "note",
+   "who": "sam",
+   "text": "Below it, the bandleader's note for tonight."
+  },
+  {
+   "id": "set",
+   "who": "sam",
+   "text": "Above, the setlist the band will play, with each song's key."
+  },
+  {
+   "id": "more",
+   "who": "sam",
+   "text": "No signal at the venue? This screen keeps what your phone last loaded."
+  },
+  {
+   "id": "next",
+   "who": "sam",
+   "text": "Next: Text the band, or one bandmate."
+  }
+ ]
 }

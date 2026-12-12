@@ -1,5 +1,5 @@
-// Browser story TUT-ANN (Dec 12): the lesson "Post an announcement", for bandleaders, on two phones, in template 2, paced
-// by tutorial-paced.mjs. Harbor Street Band has its five people and its logo and band photo (set off camera).
+// Browser story TUT-ANN (Dec 12; recut TUT-RECUT 24): the lesson "Post an announcement", for bandleaders, on two phones,
+// in template 2, paced by tutorial-paced.mjs; the last line names the next lesson ("Split the gig pay"). Harbor Street Band has its five people and its logo and band photo (set off camera).
 // Pat (owner): Home ⋮ → Announcements → ＋ New announcement → the message → Post to the band → × → the banner across the
 // top of Home. Sam (musician): the same banner on his Home; his × hides it only for him. Pat: the banner → More actions →
 // Take down for everyone → Take down. Sam: it's gone from his Home.
@@ -137,6 +137,7 @@ test('TUT-ANN Post an announcement: Pat posts from Home ⋮ → Announcements, i
   R.say(sam, 'gone');
   await P.show(sam, sp.locator('#oot-home-photo'), 2000);
   await P.settle(sam);
+  await R.closing(sam, 'next');
   R.seg.end(g, sam);
   R.allQuotedChecked();
   console.log('[TUT-ANN taps]', JSON.stringify(P.taps()));

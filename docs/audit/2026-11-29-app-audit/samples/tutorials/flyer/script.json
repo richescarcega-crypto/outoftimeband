@@ -1,0 +1,149 @@
+{
+ "title": "Make and share a gig flyer",
+ "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge from CAST, Harbor Street Band of five with its logo, band photo and profile photos)",
+ "voice": "af_bella (voice two)",
+ "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes; Rosa Diaz subs",
+ "leader": "Pat Rivera (fictional bandleader)",
+ "musician": "Sam Okafor (fictional bass player)",
+ "note": "TUT-RECUT 21, from gig-flyer (all) and photos-images 21–23. Pat: Calendar → the gig's date → Make flyer → Use a photo → a photo → Use this image → Style → Venue marquee → Done → Save flyer → Share → Band chat → Send. Sam: Chat → Band Chat → the current flyer → full size.",
+ "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). The last line names the next lesson in Help (TUT-RECUT rule 3), said over the app, not a card.",
+ "lines": [
+  {
+   "id": "hook",
+   "who": "pat",
+   "text": "Got a gig to promote? Make a flyer from it."
+  },
+  {
+   "id": "cal",
+   "who": "pat",
+   "text": "Tap Calendar at the bottom."
+  },
+  {
+   "id": "open",
+   "who": "pat",
+   "text": "Tap the gig's date."
+  },
+  {
+   "id": "open2",
+   "who": "pat",
+   "text": "Tap Make flyer.",
+   "taps": [
+    "Make flyer"
+   ]
+  },
+  {
+   "id": "start",
+   "who": "pat",
+   "text": "The flyer fills itself in from the gig: band, date, show time and venue."
+  },
+  {
+   "id": "photo",
+   "who": "pat",
+   "text": "Start from a design, or your own photo. Tap Use a photo.",
+   "taps": [
+    "Use a photo"
+   ]
+  },
+  {
+   "id": "fit",
+   "who": "pat",
+   "text": "Choose your photo, fit it whole or fill and reposition, then tap Use this image.",
+   "taps": [
+    "Use this image"
+   ]
+  },
+  {
+   "id": "fit2",
+   "who": "pat",
+   "text": "The gig's details go on top of your photo."
+  },
+  {
+   "id": "style",
+   "who": "pat",
+   "text": "Want a different look? Tap Style.",
+   "taps": [
+    "Style"
+   ]
+  },
+  {
+   "id": "style2",
+   "who": "pat",
+   "text": "Pick one, like Venue marquee.",
+   "taps": [
+    "Venue marquee"
+   ]
+  },
+  {
+   "id": "style3",
+   "who": "pat",
+   "text": "Then tap Done.",
+   "taps": [
+    "Done"
+   ]
+  },
+  {
+   "id": "save",
+   "who": "pat",
+   "text": "Happy with it? Tap Save flyer. The saved image is exactly what the band gets.",
+   "taps": [
+    "Save flyer"
+   ]
+  },
+  {
+   "id": "share",
+   "who": "pat",
+   "text": "Tap Share to send it.",
+   "taps": [
+    "Share"
+   ]
+  },
+  {
+   "id": "share2",
+   "who": "pat",
+   "text": "Tap Band chat."
+  },
+  {
+   "id": "share3",
+   "who": "pat",
+   "text": "Then tap Send.",
+   "taps": [
+    "Send"
+   ]
+  },
+  {
+   "id": "sam",
+   "who": "sam",
+   "text": "On Sam's phone, tap Chat."
+  },
+  {
+   "id": "sam2",
+   "who": "sam",
+   "text": "Tap Band Chat."
+  },
+  {
+   "id": "sam2b",
+   "who": "sam",
+   "text": "The flyer's there, marked as the current flyer."
+  },
+  {
+   "id": "sam3",
+   "who": "sam",
+   "text": "Tap it to open it full size, ready to share or download."
+  },
+  {
+   "id": "more",
+   "who": "sam",
+   "text": "Share also offers social post and print sizes, other apps, and a caption."
+  },
+  {
+   "id": "more2",
+   "who": "sam",
+   "text": "If the gig changes, the flyer offers an updated copy."
+  },
+  {
+   "id": "next",
+   "who": "sam",
+   "text": "Next: It's gig day: what do I open?"
+  }
+ ]
+}

@@ -1,5 +1,5 @@
-// Browser story TUT-SETTLE (Dec 12): the lesson "Mark people paid, or report a pay mistake", on two phones, in template 2,
-// paced by tutorial-paced.mjs. Harbor Street Band has its five people, its logo and band photo, and last Saturday's gig
+// Browser story TUT-SETTLE (Dec 12; recut TUT-RECUT 27, the last lesson): the lesson "Mark people paid, or report a
+// mistake", on two phones, in template 2, paced by tutorial-paced.mjs; the last line says it's the last lesson. Harbor Street Band has its five people, its logo and band photo, and last Saturday's gig
 // at Pier Street Hall, its $600 split equally ($120 each), logged off camera through Split gig pay.
 // Pat: Pay → Who’s owed → Sam → Settle up → Venmo → Mark paid. Sam: Pay log → the gig: his line says Paid → Something’s
 // wrong with this payout? → a note → Send to the bandleader. Pat: the bell → the report → Edit payout / Not a mistake.
@@ -8,8 +8,8 @@
 //   - the invitation links are handed between phones by the test, off camera; Ed, Jo and Dana join on phones that are
 //     closed straight after;
 //   - the band's logo and photo are given to the app's pickers with setInputFiles, off camera (tutorial-paced.mjs);
-//   - the gig is added through Calendar and its pay logged through Split gig pay, off camera (the lessons "Book or
-//     change a gig" and "Pay a sub or split pay unevenly" show those);
+//   - the gig is added through Calendar and its pay logged through Split gig pay, off camera (the lessons "Book a gig"
+//     and "Split the gig pay" show those);
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
 //   - the band-start approval is off for Pat (composeBrowserRules default);
 //   - footage only: the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), badges in the cut.
@@ -72,15 +72,20 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   await J.openTab(sp, 'pay', '#pay-balances .pb-log-open');
   await sp.waitForFunction(() => /1 entry/.test((document.querySelector('#pay-balances .pb-log-open') || {}).innerText || ''), null, { timeout: 15000 });
   await p.waitForSelector('#pay-balances .pb-owed');
+  await J.openTab(p, 'home', '#home-menu-btn');
+  await artShows(p);   // rule 10: every lesson starts on Home, with the band's logo and photo
   if (RECORD) await p.waitForTimeout(6500);   // the "logged" toast has gone
 
   // ── Pat settles up with Sam. ──
   let g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);   // the screen is up before its line is said
   R.say(pat, 'hook');
-  assert.match(flat(await p.innerText('#pay-balances .pb-owed')), /^Who’s owed · 5 people \$600\.00 ›$/);
-  await P.show(pat, p.locator('#pay-balances .pb-owed'));
+  await P.show(pat, p.locator('#oot-home-photo'));
   await P.settle(pat);
+  R.say(pat, 'pay');
+  await P.quick(pat, p.locator('#tb-pay'));
+  await p.waitForSelector('#sc-pay.on #pay-balances .pb-owed');
+  assert.match(flat(await p.innerText('#pay-balances .pb-owed')), /^Who’s owed · 5 people \$600\.00 ›$/);
   R.say(pat, 'owed');
   await P.tap(pat, '#pay-balances .pb-toggle', 'Who’s owed', '#pay-balances .pb-owed .pb-pill-t');
   await p.waitForSelector('#oot-pay-owed .po-row');
@@ -143,6 +148,7 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   R.say(pat, 'fix');
   await P.show(pat, corr, 3000);
   await P.settle(pat);
+  await R.closing(pat, 'last');   // the final lesson: no Next, Help is in Home ⋮
   R.seg.end(g, pat);
   R.allQuotedChecked();
   console.log('[TUT-SETTLE taps]', JSON.stringify(P.taps()));

@@ -1,0 +1,93 @@
+{
+ "title": "Change or cancel a gig",
+ "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge from CAST, Harbor Street Band of five with its logo, band photo and profile photos)",
+ "voice": "af_bella (voice two)",
+ "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes; Rosa Diaz subs",
+ "leader": "Pat Rivera (fictional bandleader)",
+ "musician": "Sam Okafor (fictional bass player)",
+ "note": "TUT-RECUT 19, from book-gig 5–15. The gig is booked off camera. Pat: Calendar → the date → the gig → ⋮ → Send a gig change… → load-in 6:00 → 5:30 PM → Save and notify 4. Sam: Home → Needs my attention → Open the gig in Harbor Street Band → Got it. Pat: the gig shows who has acknowledged; ⋮ → Cancel gig is pointed at.",
+ "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). The last line names the next lesson in Help (TUT-RECUT rule 3), said over the app, not a card.",
+ "lines": [
+  {
+   "id": "hook",
+   "who": "pat",
+   "text": "Plans changed for a gig? Tell the whole band at once."
+  },
+  {
+   "id": "cal",
+   "who": "pat",
+   "text": "Tap Calendar at the bottom."
+  },
+  {
+   "id": "change",
+   "who": "pat",
+   "text": "Tap the gig's date."
+  },
+  {
+   "id": "change2",
+   "who": "pat",
+   "text": "Tap the gig to open it."
+  },
+  {
+   "id": "change3",
+   "who": "pat",
+   "text": "Tap the three dots."
+  },
+  {
+   "id": "change4",
+   "who": "pat",
+   "text": "Tap Send a gig change."
+  },
+  {
+   "id": "type",
+   "who": "pat",
+   "text": "Pat moves load-in earlier. The preview shows exactly what the band will get."
+  },
+  {
+   "id": "send",
+   "who": "pat",
+   "text": "Tap Save and notify."
+  },
+  {
+   "id": "notice",
+   "who": "sam",
+   "text": "Sam's Home now says Needs my attention. Sam taps it."
+  },
+  {
+   "id": "notice2",
+   "who": "sam",
+   "text": "Then Open the gig in Harbor Street Band.",
+   "taps": [
+    "Open the gig in Harbor Street Band"
+   ]
+  },
+  {
+   "id": "ack",
+   "who": "sam",
+   "text": "The change is at the top of the gig. Sam taps Got it.",
+   "taps": [
+    "Got it"
+   ]
+  },
+  {
+   "id": "acked",
+   "who": "pat",
+   "text": "On Pat's phone, the gig shows who has seen the change, and who hasn't yet."
+  },
+  {
+   "id": "cancel",
+   "who": "pat",
+   "text": "Need to call a show off? Tap the three dots."
+  },
+  {
+   "id": "cancel2",
+   "who": "pat",
+   "text": "Cancel gig is here. It stays on the calendar as canceled; the band is told."
+  },
+  {
+   "id": "next",
+   "who": "pat",
+   "text": "Next: Bring in a sub for a gig."
+  }
+ ]
+}

@@ -1,0 +1,55 @@
+{
+ "title": "How to pay me",
+ "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge from CAST, Harbor Street Band of five with its logo, band photo and profile photos)",
+ "voice": "af_bella (voice two)",
+ "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes; Rosa Diaz subs",
+ "leader": "Pat Rivera (fictional bandleader)",
+ "musician": "Sam Okafor (fictional bass player)",
+ "note": "TUT-RECUT 26, from pay 16–21. Sam: Home → Pay → ⋮ → How to pay me → his Venmo → Venmo preferred → Save.",
+ "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). The last line names the next lesson in Help (TUT-RECUT rule 3), said over the app, not a card.",
+ "lines": [
+  {
+   "id": "hook",
+   "who": "sam",
+   "text": "Want your gig pay to reach you? Tell the band how to pay you."
+  },
+  {
+   "id": "tab",
+   "who": "sam",
+   "text": "Tap Pay at the bottom."
+  },
+  {
+   "id": "dots",
+   "who": "sam",
+   "text": "Tap the three dots."
+  },
+  {
+   "id": "open",
+   "who": "sam",
+   "text": "Tap How to pay me."
+  },
+  {
+   "id": "type",
+   "who": "sam",
+   "text": "Type your Venmo, Cash App, PayPal or Zelle."
+  },
+  {
+   "id": "prefer",
+   "who": "sam",
+   "text": "Tap the way you like to be paid."
+  },
+  {
+   "id": "save",
+   "who": "sam",
+   "text": "Tap Save. Only the band's owners and admins can see it.",
+   "taps": [
+    "Save"
+   ]
+  },
+  {
+   "id": "next",
+   "who": "sam",
+   "text": "Next: Mark people paid, or report a mistake."
+  }
+ ]
+}
