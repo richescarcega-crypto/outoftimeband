@@ -844,7 +844,7 @@
     var canPay = admin(), mine = me(), out = [
       { label: canPay ? 'Pay report' : 'My pay report', sub: canPay ? 'Everyone’s pay, paid back and payments' : 'Your pay, paid back and payments', ico: '📄', action: function () { reportSheet(canPay ? null : mine); } },
       { label: 'My reimbursement requests', sub: 'Everything you’ve asked to be paid back for', ico: '🧾', action: myRequestsSheet },
-      { label: 'How to pay me', sub: 'Your Venmo, Cash App, PayPal or Zelle', ico: '💳', action: handlesSheet }
+      { label: 'How to pay me', sub: 'Your Venmo, Cash App, PayPal or Zelle', ico: '💳', action: handlesSheet, cls: 'pay-menu-handles' }
     ];
     out.push({ label: 'Past gigs', sub: 'Each past gig with its notes and pay', ico: '🎤', action: pastGigsSheet });
     if (canPay) out.push({ label: 'Record reimbursement', sub: 'For a bandmate, no approval needed', ico: '🧾', action: function () { adjustSheet(''); } });
