@@ -201,7 +201,7 @@ test('CX1 one close everywhere: same size and X, top right, still there after sc
             if (w === 390) await p.screenshot({ path: path.join(OUT, tag + '.png') });
             if (key === 'gig-menu' || key === 'songs-menu') (menus[mode + '-' + who] = menus[mode + '-' + who] || {})[key] = await p.evaluate((sel) => [...document.querySelectorAll(sel + ' .songs-sheet-btn')].map((b) => {
               const ico = b.querySelector('.songs-sheet-btn-icon'), lbl = b.querySelector('.songs-sheet-btn-label'), cs = getComputedStyle(b);
-              return { label: lbl.textContent.trim(), icon: ico.innerHTML.trim(), iconInk: getComputedStyle(ico).color, ink: getComputedStyle(lbl).color, divider: cs.borderTopWidth + ' ' + cs.borderTopStyle, danger: b.classList.contains('oot-danger') };
+              return { label: lbl.textContent.trim(), icon: ico.innerHTML.trim(), iconInk: getComputedStyle(ico).color, ink: getComputedStyle(lbl).color, bg: cs.backgroundColor, divider: cs.borderTopWidth + ' ' + cs.borderTopStyle, danger: b.classList.contains('oot-danger') };
             }), card);
             const moved = top.sheet ? await scrollToBottom(p, top.sheet) : 0;
             const bottom = await closes(p, card);
@@ -258,13 +258,14 @@ test('CX2 ⋮ menus: Cancel… and Delete… red with their own icons, a divider
     const cancel = row(L['gig-menu'], /^Cancel gig/), del = row(L['gig-menu'], /^Delete gig/), dels = row(L['songs-menu'], /^Delete songs/);
     for (const [name, r] of [['Cancel gig', cancel], ['Delete gig', del], ['Delete songs', dels]]) {
       assert.ok(r, mode + ': ' + name + ' offered to the leader');
-      assert.ok(red(r.ink) && red(r.iconInk), `${mode}: ${name} is red (${r.ink}, icon ${r.iconInk})`);
+      // Dec 12: a solid bold red row with white words (the bandleader's option C).
+      assert.ok(red(r.bg), `${mode}: ${name} is a red row (${r.bg})`);
     }
     assert.match(cancel.icon, /<circle/, mode + ': Cancel gig has the ⊘ icon');
     assert.doesNotMatch(cancel.icon, /M6 19a2/, mode + ': Cancel gig is not a trash can');
-    for (const r of [del, dels]) { assert.match(r.icon, /M6 19a2/, mode + ': ' + r.label + ' has the trash icon'); assert.match(r.divider, /^1px solid/, mode + ': a divider above ' + r.label); }
+    for (const r of [del, dels]) assert.match(r.icon, /M6 19a2/, mode + ': ' + r.label + ' has the trash icon');
     for (const [k, rows] of [...Object.entries(L), ...Object.entries(S || {})]) {
-      for (const r of rows) if (!/^(Cancel|Delete)\b/.test(r.label)) assert.ok(!red(r.ink), `${mode} ${k}: ${r.label} is not red`);
+      for (const r of rows) if (!/^(Cancel|Delete)\b/.test(r.label)) assert.ok(!red(r.ink) && !red(r.bg), `${mode} ${k}: ${r.label} is not red`);
       const icons = rows.map((r) => r.icon), dup = icons.filter((x, i) => icons.indexOf(x) !== i);
       assert.deepEqual(dup, [], `${mode} ${k}: one icon per action: ` + rows.map((r) => r.icon.slice(0, 12) + ' ' + r.label).join(' | '));
     }

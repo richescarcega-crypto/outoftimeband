@@ -225,8 +225,8 @@ test('MC1: every ⋮ menu and main form on Home, Calendar, Songs, Setlists, Chat
         // The danger rows take the app's one danger colour (--oot-danger), as on every other ⋮ (SHORTCUT: computed styles).
         const d = await page.evaluate(() => {
           const sheet = [...document.querySelectorAll('.oot-action-backdrop > .oot-action-sheet')].pop();
-          const t = document.createElement('i'); t.style.setProperty('color', 'var(--oot-danger)', 'important'); sheet.appendChild(t); const want = getComputedStyle(t).color; t.remove();
-          return { want, rows: [...sheet.querySelectorAll('.songs-sheet-btn')].map((b) => { const l = b.querySelector('.songs-sheet-btn-label'); return [l.textContent.trim(), getComputedStyle(l).color]; }) };
+          const t = document.createElement('i'); t.style.setProperty('background-color', 'var(--oot-danger)', 'important'); sheet.appendChild(t); const want = getComputedStyle(t).backgroundColor; t.remove();
+          return { want, rows: [...sheet.querySelectorAll('.songs-sheet-btn')].map((b) => { const l = b.querySelector('.songs-sheet-btn-label'); return [l.textContent.trim(), getComputedStyle(b).backgroundColor]; }) };
         });
         assert.deepEqual(d.rows.filter(([, c]) => c === d.want).map(([t]) => t), opts.danger, name + ' (' + mode + '): only ' + opts.danger.join(', ') + ' are red (--oot-danger): ' + JSON.stringify(d));
       }
