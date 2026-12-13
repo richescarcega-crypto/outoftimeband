@@ -212,7 +212,9 @@ export function recorder(L) {
   };
   const settle = async () => { await until(1, 0); if (RECORD) await cur.s.page.waitForTimeout(SEEN * 1000); };
   const hold = (s, ms) => (RECORD ? s.page.waitForTimeout(ms) : Promise.resolve());
-  const type = (s, sel, text) => (typeof sel === 'string' ? s.page.locator(sel) : sel).pressSequentially(text, { delay: RECORD ? 70 : 0 });
+  // ms: the per-key delay on camera (70 ms reads as typing; a form of several fields uses less, so each field is done
+  // by the time its words end: Rich, request 88).
+  const type = (s, sel, text, ms = 70) => (typeof sel === 'string' ? s.page.locator(sel) : sel).pressSequentially(text, { delay: RECORD ? ms : 0 });
   for (const k of Object.keys(ANCHORS)) delete ANCHORS[k];
   // VIDEO-DRIFT anchor: right after a segment ends (off camera), flash the marker and log the phone-clock time it is
   // up. Not awaited, so callers stay unchanged; the marker is gone ANCHOR_MS later.
@@ -643,6 +645,16 @@ export function cut2(L, src, cues, plan, zooms = []) {
   for (const c of cues) { const g = plan.find((x) => x.who === c.who && c.t >= x.s && c.t < x.e); if (g) timed.push({ id: c.id, at: g.off + (c.t - g.s) }); }
   timed.sort((a, b) => a.at - b.at);
   assert.ok(timed.length && timed[0].at <= 4, 'the hook is said in the first 4 s');
+  // NO-OVERLAP (Dec 13): each line's whole clip must end before the next line starts (0.05 s tolerance), and the
+  // last before the video ends. Lines are mixed at their cue times and the mix doesn't stop a clip early, so a line said
+  // while the one before is still playing puts two voices on top of each other (build-setlist: ~3 s of both).
+  // A failure here means the test moved on too soon after a line: add P.settle (or until) before the next R.say.
+  const OVERLAP_TOL = 0.05;
+  const over = timed.map((c, i) => ({ c, end: c.at + dur(c.id), next: i + 1 < timed.length ? timed[i + 1] : null }))
+    .filter(({ end, next }) => end > (next ? next.at : off) + OVERLAP_TOL)
+    .map(({ c, end, next }) => `${c.id} (${c.at.toFixed(2)}–${end.toFixed(2)} s) runs ${(end - (next ? next.at : off)).toFixed(2)} s into ${next ? next.id + ' at ' + next.at.toFixed(2) + ' s' : 'the end of the video'}`);
+  assert.deepEqual(over, [], `NO-OVERLAP ${slug}: two lines would play at once`);
+  console.log(`# NO-OVERLAP ${slug}: ${timed.length} lines, none overlaps (tolerance ${OVERLAP_TOL} s)`);
   timed.forEach((c, i) => { c.end = Math.min(i + 1 < timed.length ? timed[i + 1].at - 0.05 : off, c.at + dur(c.id) + 0.6); });
   // UP-NEXT (Rich, Dec 12): "Next: …" is also shown, in a designed card over the last screen, so it registers by eye as well as ear.
   const nextCue = timed.find((c) => /^Next:\s*/.test(LINE[c.id].text));
