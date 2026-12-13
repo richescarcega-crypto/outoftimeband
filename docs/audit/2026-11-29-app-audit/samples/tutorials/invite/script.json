@@ -52,7 +52,7 @@
     {
       "id": "sees",
       "who": "sam",
-      "text": "On Sam's phone, here's what Sam sees after tapping the link."
+      "text": "Here's what your new bandmate, Sam, sees after tapping the link."
     },
     {
       "id": "check",
@@ -96,7 +96,7 @@
     {
       "id": "mates",
       "who": "pat",
-      "text": "Back on Pat's phone, Sam shows up on Mates."
+      "text": "Back on your phone, Sam shows up on Mates."
     },
     {
       "id": "tip",
