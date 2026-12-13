@@ -2,9 +2,10 @@
 // template 2, paced by tutorial-paced.mjs. Harbor Street Band has its five people, its logo and band photo.
 // Pat: Calendar ⋮ → New rehearsal proposal → name, place, Thursday Dec 17 → Add another date → Saturday Dec 19 → Post
 // proposal. Sam: Home → 1 rehearsal response needed → Vote → Thursday Can't, Saturday Yes → Save vote. Ed, Jo and Dana
-// vote off camera (Saturday Yes). Pat: Calendar ⋮ → Rehearsal proposals (1 ready to confirm) → the proposal → Confirm
+// vote off camera (Thursday: Ed Yes, Jo Maybe, Dana Can't; Saturday: all Yes). Pat: the red dot on Calendar ⋮ →
+// Rehearsal proposals (1 ready to confirm) → the proposal → Thursday's and Saturday's answers, each rung → Confirm
 // rehearsal → Saturday → Confirm rehearsal. Sam: Home shows NEXT REHEARSAL with Saturday's date and 7:00 PM.
-// Ends: "Next: Put a gig or rehearsal in your phone's native calendar."
+// Ends: "Next: Share a rehearsal."
 //
 // It also proves REH-CUE: Home's "1 rehearsal response needed" was 11px tall and under the header row, so a tap on
 // it did nothing (and in a band it now opens the proposal waiting for the vote); REH-TITLE: a new proposal's title was
@@ -204,10 +205,11 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   await toastTap(R, P, sam, '#reh-sheet .reh-save-vote', 'Save vote', 'saved', /^Vote saved$/);
   await sp.waitForFunction(() => /2 of 5 responded/.test((document.getElementById('reh-sheet') || {}).innerText || ''), null, { timeout: 15000 });
   // NO DEAD AIR (lead, Dec 13: nothing silent over 3.5 s): the status lists who still has to answer.
-  assert.match(await sp.innerText('#reh-sheet'), /Still to respond: Dana Reyes, Ed Brooks, Jo Marsh/);
+  // The three who haven't answered, in whatever order the band's member list gives (it follows the members' ids).
+  const owedNames = ((await sp.innerText('#reh-sheet')).match(/Still to respond: ([^\n]+)/) || [])[1] || '';
+  assert.deepEqual(owedNames.split(', ').sort(), ['Dana Reyes', 'Ed Brooks', 'Jo Marsh'], 'still to respond: ' + owedNames);
   R.say(sam, 'answers');
-  await R.until();
-  await P.settle(sam);
+  await R.until();   // NO DEAD AIR: no extra settle; Pat's footage follows straight on
   R.seg.end(g, sam);
   await sp.locator('#reh-sheet button[aria-label^="Close"]').first().click();   // off camera: Sam closes the sheet
 
@@ -221,11 +223,18 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   }
 
   // ── Pat confirms. ──
+  // Off camera, before Pat's footage starts: the votes reach Pat's phone and ⋮ gets its dot (no dead air waiting).
+  await p.waitForFunction(() => (document.querySelector('#cal-viewbar .cal-more') || {}).getAttribute?.('data-due') === '1', null, { timeout: 15000 });
   g = R.seg.start(pat, 'pat');
-  await P.hold(pat, 1200);
-  // Said as "once everyone has answered": the votes happened off camera, and the tally is shown ringed on the proposal.
+  await P.hold(pat, 600);   // NO DEAD AIR: Sam's footage has just settled
+  // Request 144 (Rich): the reason to tap ⋮ is shown. Once everyone has answered, ⋮ carries a red dot (data-due); it is
+  // rung as it's said, then tapped on its own line. "Once everyone votes" bridges the off-camera votes (request 143).
+  const more = p.locator('#cal-viewbar .cal-more');
   R.say(pat, 'ready');
-  await P.quick(pat, p.locator('#cal-viewbar .cal-more'));
+  await P.show(pat, more);
+  await P.settle(pat);
+  R.say(pat, 'dots2');
+  await P.quick(pat, more);
   const pl = p.locator('#cal-more-menu [data-k="proposals"]');
   await pl.waitFor();
   // A button with a note under it: it starts with its name, and the note says one is ready.
@@ -239,12 +248,26 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   assert.match(flat(await ready.innerText()), /Ready to confirm/);
   const card = p.locator('#proposals-list .reh-open-status').first();
   const plist = p.locator('#proposals-list');
-  const tally = plist.getByText('5 of 5 responded').first();
-  await tally.waitFor({ state: 'visible', timeout: 10000 });
+  await plist.getByText('5 of 5 responded').first().waitFor({ state: 'visible', timeout: 10000 });
+  // Request 145 (Rich): both dates are walked on the proposal, each date's answers rung as they're named.
   R.say(pat, 'pick');
-  await R.showEach(pat, [tally, plist.getByText(/5 yes/).first()]);
   await P.quick(pat, card);
   await p.waitForSelector('#reh-sheet[data-status-sheet="1"] .reh-card');
+  const optRows = p.locator('#reh-sheet .reh-card .reh-opt');
+  const grp = (i, k) => optRows.nth(i).locator(`.reh-opt-group[data-answer="${k}"]`);
+  const names = async (i, k) => (await grp(i, k).locator('.reh-person').allInnerTexts()).map(flat).sort();
+  assert.match(flat(await optRows.nth(0).locator('.reh-opt-label').innerText()), new RegExp('^' + THU.pretty));
+  // What the line says is what's on screen: Sam and Dana can't, Jo is a maybe.
+  assert.deepEqual([await names(0, 'no'), await names(0, 'maybe')], [['Dana', 'Sam'], ['Jo']], 'Thursday: who can\'t and who might');
+  R.say(pat, 'thu');
+  await R.showEach(pat, [grp(0, 'no'), grp(0, 'maybe')]);
+  R.say(pat, 'thu2');
+  await P.show(pat, optRows.nth(0).locator('.reh-opt-tally'));
+  await P.settle(pat);
+  assert.match(flat(await optRows.nth(1).locator('.reh-opt-tally').innerText()), /^5 yes · 0 maybe · 0 can't · 0 no answer$/);
+  R.say(pat, 'sat2');
+  await P.show(pat, grp(1, 'yes'));
+  await P.settle(pat);
   const conf = p.locator('#reh-sheet .reh-card button', { hasText: /Confirm rehearsal$/ }).first();
   R.say(pat, 'confirm');
   await P.tap(pat, conf, 'Confirm rehearsal');
@@ -266,10 +289,11 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   await p.waitForFunction(() => /Reminders stopped/.test(document.body.innerText));
   R.say(pat, 'closed');
   await R.until();
-  // REH-SELF: no "New rehearsal" banner on Pat's own phone for the rehearsal Pat just confirmed.
+  R.seg.end(g, pat);
+  // REH-SELF: no "New rehearsal" banner on Pat's own phone for the rehearsal Pat just confirmed (checked off camera,
+  // after Pat's footage, so the wait for a banner isn't dead air).
   await p.waitForTimeout(1500);
   assert.equal(await p.locator('#app-banner:visible', { hasText: 'New rehearsal' }).count(), 0, 'no banner about my own rehearsal');
-  R.seg.end(g, pat);
 
   // ── Sam's Home. ──
   await J.openTab(sp, 'home', '#home-menu-btn');

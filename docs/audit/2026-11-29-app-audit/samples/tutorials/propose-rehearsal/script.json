@@ -11,12 +11,12 @@
     {
       "id": "hook",
       "who": "pat",
-      "text": "Want the band to vote on a few rehearsal dates?"
+      "text": "Want to get a rehearsal on the band's calendar? Propose a few dates."
     },
     {
       "id": "tab",
       "who": "pat",
-      "text": "In the band app, from Home, tap Plan one in Calendar."
+      "text": "On the band's Home screen, tap Plan one in Calendar."
     },
     {
       "id": "dots",
@@ -116,7 +116,12 @@
     {
       "id": "ready",
       "who": "pat",
-      "text": "Back on your phone, to confirm once everyone's answered, tap the three dots."
+      "text": "Back on your phone: once everyone votes, a red dot appears on the three dots."
+    },
+    {
+      "id": "dots2",
+      "who": "pat",
+      "text": "To confirm a date, tap the three dots."
     },
     {
       "id": "opts2",
@@ -131,7 +136,22 @@
     {
       "id": "pick",
       "who": "pat",
-      "text": "All five have answered. Saturday works for everyone. Tap the proposal."
+      "text": "To see each date's answers, tap the proposal."
+    },
+    {
+      "id": "thu",
+      "who": "pat",
+      "text": "Thursday: Sam and Dana can't make it, and Jo is a maybe."
+    },
+    {
+      "id": "thu2",
+      "who": "pat",
+      "text": "So Thursday won't work."
+    },
+    {
+      "id": "sat2",
+      "who": "pat",
+      "text": "Saturday: all five said Yes."
     },
     {
       "id": "confirm",
