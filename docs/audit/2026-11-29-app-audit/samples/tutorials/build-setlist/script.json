@@ -29,9 +29,9 @@
     {"id": "found", "who": "pat", "text": "Lyrics and tempos are filled in from Songs, with Find missing details."},
     {"id": "total", "who": "pat", "text": "Tap the X at the top right to go back to the card."},
     {"id": "total2", "who": "pat", "text": "The card shows how many songs there are and the total playing time."},
-    {"id": "brk", "who": "pat", "text": "Playing two sets? Tap the three dots."},
+    {"id": "brk", "who": "pat", "text": "Want to see the options for this setlist? Tap the three dots."},
     {"id": "opts", "who": "pat", "text": "You can add or reorder songs, rename or share the set, and more."},
-    {"id": "brk2", "who": "pat", "text": "In our example, let's tap Add set break.", "taps": ["Add set break"]},
+    {"id": "brk2", "who": "pat", "text": "Playing two sets? In our example, let's tap Add set break.", "taps": ["Add set break"]},
     {"id": "brk3", "who": "pat", "text": "Choose the song the break comes after. Here, after Neon Tide."},
     {"id": "done", "who": "pat", "text": "The break shows as a divider. The songs after it are your second set."},
     {"id": "next", "who": "pat", "text": "Next: Send the setlist to the band."}

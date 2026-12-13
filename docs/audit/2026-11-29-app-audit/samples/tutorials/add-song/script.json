@@ -10,7 +10,7 @@
   "lines": [
     {"id": "hook", "who": "pat", "text": "Want to add a new song for the band to learn?"},
     {"id": "tab", "who": "pat", "text": "Tap Songs at the bottom."},
-    {"id": "dots", "who": "pat", "text": "Tap the three dots."},
+    {"id": "dots", "who": "pat", "text": "Want to see the song options? Tap the three dots."},
     {"id": "opts", "who": "pat", "text": "You can add songs, paste a list, suggest one, share the list, and more."},
     {"id": "add", "who": "pat", "text": "In our example, let's tap Add new song.", "taps": ["Add new song"]},
     {"id": "find", "who": "pat", "taps": ["Find"], "text": "Type the song and who plays it, then tap Find."},

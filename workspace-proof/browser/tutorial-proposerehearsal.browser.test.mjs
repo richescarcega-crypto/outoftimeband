@@ -212,6 +212,8 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);
   R.say(pat, 'ready');
+  await P.settle(pat);
+  R.say(pat, 'dotsb');
   await P.quick(pat, p.locator('#cal-viewbar .cal-more'));
   const pl = p.locator('#cal-more-menu [data-k="proposals"]');
   await pl.waitFor();

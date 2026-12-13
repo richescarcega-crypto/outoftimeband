@@ -10,7 +10,7 @@
   "lines": [
     {"id": "hook", "who": "sam", "text": "Want to suggest a song for the band, with the exact recording?"},
     {"id": "tab", "who": "sam", "text": "Tap Songs at the bottom."},
-    {"id": "dots", "who": "sam", "text": "Tap the three dots."},
+    {"id": "dots", "who": "sam", "text": "Want to see the song options? Tap the three dots."},
     {"id": "opts", "who": "sam", "text": "You can add songs, paste a list, suggest one, share the list, and more."},
     {"id": "open", "who": "sam", "text": "In our example, let's tap Suggest a song.", "taps": ["Suggest a song"]},
     {"id": "find", "who": "sam", "taps": ["Find"], "text": "Type the song and who plays it, then tap Find."},
@@ -21,7 +21,7 @@
     {"id": "see", "who": "pat", "text": "On Pat's phone, a banner shows up on Home: a song suggestion is waiting."},
     {"id": "tabp", "who": "pat", "text": "Tap Songs at the bottom."},
     {"id": "dot", "who": "pat", "text": "See the red dot on the three dots? Something's waiting for you."},
-    {"id": "see1", "who": "pat", "text": "Tap the three dots."},
+    {"id": "see1", "who": "pat", "text": "Want to see the song options? Tap the three dots."},
     {"id": "opts2", "who": "pat", "text": "The same song options. Song suggestions has a red 1: one to review."},
     {"id": "see2", "who": "pat", "text": "In our example, let's tap Song suggestions.", "taps": ["Song suggestions"]},
     {"id": "see3", "who": "pat", "text": "Here's Sam's suggestion: the recording, its length and the lyrics page.", "speed": 0.9},

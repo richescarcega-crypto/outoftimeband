@@ -10,7 +10,7 @@
   "lines": [
     {"id": "hook", "who": "pat", "text": "Want to add a whole list of songs at once?"},
     {"id": "tab", "who": "pat", "text": "Tap Songs at the bottom."},
-    {"id": "dots", "who": "pat", "text": "Tap the three dots."},
+    {"id": "dots", "who": "pat", "text": "Want to see the song options? Tap the three dots."},
     {"id": "opts", "who": "pat", "text": "You can add songs, paste a list, suggest one, share the list, and more."},
     {"id": "paste", "who": "pat", "text": "In our example, let's tap Quick paste.", "taps": ["Quick paste"]},
     {"id": "format", "who": "pat", "text": "One song per line: the title, a dash, then the artist, like the example."},

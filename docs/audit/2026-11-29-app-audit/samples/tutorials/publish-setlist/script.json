@@ -13,7 +13,7 @@
     {"id": "open", "who": "pat", "text": "Tap the setlist to open it."},
     {"id": "draft", "who": "pat", "speed": 0.9, "text": "Any changes you make are saved as a draft."},
     {"id": "draft2", "who": "pat", "speed": 0.9, "text": "Your band won't see them until you send them."},
-    {"id": "dots", "who": "pat", "text": "Tap the three dots."},
+    {"id": "dots", "who": "pat", "text": "Want to see the options for this setlist? Tap the three dots."},
     {"id": "opts", "who": "pat", "text": "You can add or reorder songs, rename or share the set, and more."},
     {"id": "publish", "who": "pat", "text": "In our example, let's tap Publish for the gig.", "taps": ["Publish for the gig"]},
     {"id": "summary", "who": "pat", "text": "It shows what's in this setlist, and who needs to know."},
