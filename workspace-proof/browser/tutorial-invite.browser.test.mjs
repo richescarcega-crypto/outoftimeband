@@ -76,12 +76,21 @@ test('TUT-INVITE Invite your musicians: Pat makes Sam\'s invitation from Mates, 
   R.say(pat, 'blur');   // Rich: before sending, ring what's ready and who it's for, and hold it
   await held(R, pat, '#oot-invite .inv-link');
   await P.settle(pat);
-  R.say(pat, 'send');
-  await R.sameLabel(pat, '#oot-invite .inv-text', 'Text it');
-  await P.show(pat, p.locator('#oot-invite .inv-text'));
-  await R.sameLabel(pat, '#oot-invite .inv-copy', 'Copy link');
-  await P.show(pat, p.locator('#oot-invite .inv-copy'));
-  await P.settle(pat);
+  // The link's button row, left to right, each ringed as it's named (Rich, Dec 13: every button, in on-screen order).
+  const row = [['copy', '.inv-copy', 'Copy link'], ['textit', '.inv-text', 'Text it'], ['share', '.inv-share', 'Share']];
+  const xs = [];
+  for (const [, sel] of row) {
+    const b = p.locator('#oot-invite ' + sel);
+    await b.waitFor({ state: 'visible' });   // Share… renders only where the phone has a share menu (navigator.share)
+    xs.push((await b.boundingBox()).x);
+  }
+  assert.deepEqual([...xs].sort((a, b) => a - b), xs, 'Copy link, Text it, Share… sit left to right, the order they are named');
+  for (const [id, sel, label] of row) {
+    R.say(pat, id);
+    await R.sameLabel(pat, '#oot-invite ' + sel, label);
+    await P.show(pat, p.locator('#oot-invite ' + sel));
+    await P.settle(pat);
+  }
   R.say(pat, 'list');
   const pending = p.locator('#oot-invite .inv-row[data-status="pending"]');
   assert.match(await pending.innerText(), /Pending · for Sam \(bass\)/);

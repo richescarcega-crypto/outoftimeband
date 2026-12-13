@@ -35,9 +35,19 @@
       "text": "Here's the link for Sam. We blurred it: anyone who has it can join."
     },
     {
-      "id": "send",
+      "id": "copy",
       "who": "pat",
-      "text": "The Text it button sends the link by text. Copy link is for email."
+      "text": "Copy link copies it, to paste into an email or anywhere."
+    },
+    {
+      "id": "textit",
+      "who": "pat",
+      "text": "Text it opens a text message with the link."
+    },
+    {
+      "id": "share",
+      "who": "pat",
+      "text": "Share opens your phone's share menu, for WhatsApp, Messenger and more."
     },
     {
       "id": "list",
@@ -47,7 +57,7 @@
     {
       "id": "close",
       "who": "pat",
-      "text": "Tap the X at the top right to finish."
+      "text": "Tap the X at the top right to close this screen."
     },
     {
       "id": "sees",

@@ -1,7 +1,7 @@
 // The tutorial kit's script lint (checkScript): the rules a lesson's script.json must follow before it is filmed.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calendarUnqualified, checkScript } from '../browser/tutorial-kit.mjs';
+import { calendarUnqualified, checkScript, closeXWrong } from '../browser/tutorial-kit.mjs';
 
 const script = (...texts) => ({ lines: texts.map((text, i) => ({ id: 'l' + i, who: 'pat', text })) });
 
@@ -27,4 +27,15 @@ test('TK-BARE on a phone that isn\'t the viewer\'s, a bare Tap/Type/Pick fails',
   assert.doesNotThrow(() => checkScript(s));
   s.lines[1].text = 'On Sam\'s phone. Tap Mates.';
   assert.throws(() => checkScript(s), /bare instruction/);
+});
+
+test('TK-CLOSEX a "Tap the X" line says it closes or goes back; "to finish" and "to leave" fail', () => {
+  assert.equal(closeXWrong('Tap the X at the top right to close this screen.'), '');
+  assert.equal(closeXWrong('Tap the X to go back to the card.'), '');
+  assert.equal(closeXWrong('Sam taps the X, back to Home.'), '');
+  assert.match(closeXWrong('Tap the X at the top right to finish.'), /closes the screen/);
+  assert.match(closeXWrong('Done. Tap the X to leave.'), /closes the screen/);
+  assert.match(closeXWrong('Tap the X.'), /say what the X does/);
+  assert.doesNotThrow(() => checkScript(script('Tap the X at the top right to close this screen.')));
+  assert.throws(() => checkScript(script('Tap the X at the top right to finish.')), /to close this screen/);
 });
