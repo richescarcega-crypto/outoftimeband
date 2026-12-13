@@ -16,7 +16,7 @@
     {
       "id": "dots",
       "who": "pat",
-      "text": "Tap the three dots at the top."
+      "text": "To change the band's look, tap the three dots at the top."
     },
     {
       "id": "menu",
@@ -103,7 +103,7 @@
     {
       "id": "photodots",
       "who": "pat",
-      "text": "Tap the three dots again."
+      "text": "To change the band photo, tap the three dots again."
     },
     {
       "id": "photo",
