@@ -206,12 +206,13 @@ export function recorder(L) {
   // up. Not awaited, so callers stay unchanged; the marker is gone ANCHOR_MS later.
   const anchor = (s, who) => {
     if (!RECORD) return;
-    s.page.evaluate((px) => {
+    // 300 ms after the segment's end, so even with a frame or two of jitter it can't reach the cut's last frame.
+    s.page.waitForTimeout(ANCHOR_GAP_MS).then(() => s.page.evaluate((px) => {
       const m = document.createElement('div'); m.id = 'oot-drift-anchor';
       m.style.cssText = `position:fixed;left:0;top:0;width:${px}px;height:${px}px;background:#ff00ff;z-index:2147483647;pointer-events:none`;
       document.documentElement.appendChild(m);
       return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    }, ANCHOR_PX).then(() => {
+    }, ANCHOR_PX)).then(() => {
       (ANCHORS[who] = ANCHORS[who] || []).push(at(s));
       return s.page.waitForTimeout(ANCHOR_MS).then(() => s.page.evaluate(() => { const m = document.getElementById('oot-drift-anchor'); if (m) m.remove(); }));
     }).catch(() => {});
@@ -317,7 +318,7 @@ export const BAND = 'Harbor Street Band';
 const ANCHORS = {};
 /** The marker: a magenta square in the phone's top-left corner, painted for ANCHOR_MS just after each of that phone's
  *  segments ends (so it is never inside a cut), then found again in the raw recording by cut2. */
-const ANCHOR_MS = 400, ANCHOR_PX = 24;
+const ANCHOR_MS = 400, ANCHOR_PX = 24, ANCHOR_GAP_MS = 300;
 export const CAST = {
   pat: { name: 'Pat Rivera', email: 'pat@example.test', badge: "BANDLEADER · Pat's phone", bg: '0xf5c518', ink: '0x0d2050' },
   sam: { name: 'Sam Okafor', email: 'sam@example.test', badge: "BANDMATE · Sam's phone", bg: '0x4a9eff', ink: '0xffffff' },
@@ -521,7 +522,7 @@ export function cut2(L, src, cues, plan, zooms = []) {
     console.log(`# VIDEO-DRIFT ${L.slug} ${who}: marker logged at ${want.map((t) => t.toFixed(2)).join(', ')} s; found in the recording at ${got.map((t) => t.toFixed(2)).join(', ')} s`);
     assert.equal(got.length, want.length, `VIDEO-DRIFT ${who}: ${want.length} marker(s) flashed, ${got.length} found in the recording`);
     want.forEach((t, k) => assert.ok(Math.abs(got[k] - t) <= 1, `VIDEO-DRIFT ${who}: the marker flashed at ${t.toFixed(2)} s on the phone's clock is at ${got[k].toFixed(2)} s in its recording (${(got[k] - t).toFixed(2)} s off): frames were dropped (machine too busy), so the lines would not land on what they name. Record again.`));
-    for (const g of plan.filter((x) => x.who === who)) assert.ok(got.every((t) => t < g.s || t > g.e + 0.05), `VIDEO-DRIFT ${who}: a marker is inside the footage ${g.s.toFixed(2)}–${g.e.toFixed(2)} s`);
+    for (const g of plan.filter((x) => x.who === who)) assert.ok(got.every((t) => t < g.s || t > g.e), `VIDEO-DRIFT ${who}: a marker (at ${got.map((t) => t.toFixed(2)).join(', ')} s) is inside the footage ${g.s.toFixed(2)}–${g.e.toFixed(2)} s`);
   }
   // NO-ZOOM (Rich, Dec 12): "no zooming like that". The screen is never zoomed; the whole phone stays in view.
   if (zooms.length) console.log(`NO-ZOOM ${L.slug}: ignoring ${zooms.length} zoom(s)`);
