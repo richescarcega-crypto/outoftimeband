@@ -17402,6 +17402,7 @@ body.light #oot-cal-stale b{color:#8a6200;}
 .med-note{margin-top:6px;padding:8px 10px;border-radius:8px;background:rgba(245,197,24,.12);border:1px solid rgba(245,197,24,.45);color:#ffe9a6;font-size:12.5px;}
 body.light .med-note{color:#6b4d00;background:#fff6d6;}
 body.oot-band-mode #sc-home .hero.oot-has-logo .hero-tagline{display:none !important;}
+body.oot-band-mode #sc-home .hero.oot-logo-loading .hero-tagline{visibility:hidden;}
 body.oot-band-mode #sc-home #home-header-row{position:relative;z-index:8;}
 /* Private bands: neutral imagery — no Out of Time logo, photo, tagline or social links. */
 body.oot-band-mode #sc-home .hero-l{display:none !important;}
@@ -30587,7 +30588,7 @@ function _ootApplyBandChrome(){
 }
 // ── BAND IMAGES & GIG FLYERS (js/oot-media.js, js/oot-band-flyer.js) ─────────
 // Private bands only. Out of Time (r968) keeps its own artwork and flyer editor.
-var _ootBrand = { gen: -1, branding: {}, homeSrc: '', logoSrc: '', portraits: {}, loading: {} };
+var _ootBrand = { gen: -1, ready: false, branding: {}, homeSrc: '', logoSrc: '', portraits: {}, loading: {} };   // ready: the first branding snapshot and its images have loaded (HOME-PHOTO-FLASH)
 function _ootBandIdNow(){ try { return _ootSetlistStore().bandId; } catch(e){ return ''; } }
 function _ootIsBandAdmin(){ var r = (typeof _ootMyBandRole === 'function') ? _ootMyBandRole() : null; return r === 'owner' || r === 'admin'; }
 function _ootE(v){ return _ootRehEsc(v); }
@@ -30597,7 +30598,9 @@ function _ootListenBranding(){
   if(!_ootIsBandMode() || _ootBrand.gen === _ootBandListenerGen) return;
   var gen = _ootBrand.gen = _ootBandListenerGen;
   _ootBrand.branding = {}; _ootBrand.homeSrc = ''; _ootBrand.logoSrc = ''; _ootBrand.portraits = {}; _ootBrand.loading = {};
-  var st; try { st = _ootSetlistStore(); } catch(e){ return; }
+  _ootBrand.ready = false;
+  var brandReady = function(){ if(gen !== _ootBandListenerGen) return; _ootBrand.ready = true; _ootRenderBandHomeImages(); };
+  var st; try { st = _ootSetlistStore(); } catch(e){ _ootBrand.ready = true; return; }
   st.ready.then(function(){
     if(gen !== _ootBandListenerGen) return;
     var unsub = db.doc('bands/' + st.bandId + '/branding/current').onSnapshot(function(snap){
@@ -30608,10 +30611,10 @@ function _ootListenBranding(){
       jobs.push(b.homePhoto && b.homePhoto.assetId ? window.OOT_MEDIA.loadRendition(db, st.bandId, b.homePhoto.assetId, 'home').then(function(u){ _ootBrand.homeSrc = u; }, function(){ _ootBrand.homeSrc = ''; }) : Promise.resolve(_ootBrand.homeSrc = ''));
       jobs.push(b.logo && b.logo.assetId ? window.OOT_MEDIA.loadRendition(db, st.bandId, b.logo.assetId, 'logo').then(function(u){ _ootBrand.logoSrc = u; }, function(){ _ootBrand.logoSrc = ''; }) : Promise.resolve(_ootBrand.logoSrc = ''));
       jobs.push(b.logo && b.logo.assetId ? window.OOT_MEDIA.loadAsset(db, st.bandId, b.logo.assetId).then(function(a){ return (a.renditions || {}).icon ? window.OOT_MEDIA.loadRendition(db, st.bandId, b.logo.assetId, 'icon') : ''; }).then(function(u){ _ootBrand.iconSrc = u || ''; }, function(){ _ootBrand.iconSrc = ''; }) : Promise.resolve(_ootBrand.iconSrc = ''));
-      Promise.all(jobs).then(function(){ if(gen === _ootBandListenerGen) _ootRenderBandHomeImages(); });
-    }, function(){});
+      Promise.all(jobs).then(brandReady);
+    }, brandReady);
     _ootBandListenerUnsubs.push(unsub);
-  }, function(){});
+  }, brandReady);
   _ootRenderBandHomeImages();
 }
 /**
@@ -30652,8 +30655,9 @@ function _ootRenderBandHomeImages(){
       slot.setAttribute('data-fit', fit ? 'whole' : 'fill');
       slot.innerHTML = (fit ? '<div class="oot-home-photo-backdrop" style="background-image:url(\'' + _ootBrand.homeSrc + '\')"></div>' : '') +
         '<img class="oot-home-photo-img" alt="Band photo" src="' + _ootBrand.homeSrc + '">';   // Change band photo is in Home ⋮ (Rich, Dec 8: HOME-EDIT-MENU)
-    } else if(_ootMyBandRole() == null){
-      // Who you are in the band hasn't loaded yet: neither the leader's "Add band photo" nor the musician's note.
+    } else if(_ootMyBandRole() == null || !_ootBrand.ready){
+      // Who you are in the band, or the band's photo, hasn't loaded yet: a quiet placeholder, never "Add band photo" or
+      // the musician's "will appear here" note for a photo that's on its way (HOME-PHOTO-FLASH).
       slot.setAttribute('data-state', 'loading'); slot.innerHTML = '';
     } else {
       slot.setAttribute('data-state', 'empty');
@@ -30677,6 +30681,8 @@ function _ootRenderBandHomeImages(){
       ls.setAttribute('data-state', 'logo');
       ls.innerHTML = '<div class="oot-logo-backdrop" style="background-image:url(\'' + _ootBrand.logoSrc + '\')"></div><img id="oot-band-logo" alt="' + _ootE(_ootBandName()) + ' logo" src="' + _ootBrand.logoSrc + '">';   // Change logo is in Home ⋮ (HOME-EDIT-MENU)
       _ootPlaceHomeLogo(ls);
+    } else if(!_ootBrand.ready){
+      ls.setAttribute('data-state', 'loading'); ls.innerHTML = '';   // the logo is on its way: no "+ Add your logo" flash (HOME-PHOTO-FLASH)
     } else if(adminL){
       ls.setAttribute('data-state', 'empty');
       ls.innerHTML = '<button type="button" class="oot-logo-btn oot-logo-add">+ Add your logo</button>';
@@ -30686,6 +30692,7 @@ function _ootRenderBandHomeImages(){
     var limg = ls.querySelector('#oot-band-logo');
     if(limg && adminL) limg.onclick = function(e){ e.stopPropagation(); _ootOpenMediaEditor('logo'); };
     hero.classList.toggle('oot-has-logo', !!_ootBrand.logoSrc);
+    hero.classList.toggle('oot-logo-loading', !_ootBrand.logoSrc && !_ootBrand.ready);   // HOME-PHOTO-FLASH: no bare name while the logo loads
     // The band's tagline, drawn as r968 draws its catchphrase: gold italic, one line, under the lettering.
     var tl = document.getElementById('oot-home-tagline');
     var tagText = String((_ootBrand.branding && _ootBrand.branding.tagline) || '').trim();
