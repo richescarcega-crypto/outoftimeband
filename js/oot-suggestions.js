@@ -153,7 +153,7 @@
   }
   /**
    * Re-propose (a leader): one transaction starts a new cycle and asks everyone who hasn't voted, at once.
-   * Resolves { asked:[memberId] }.
+   * Resolves { asked:[memberId], reminderIds:[id] }.
    */
   function repropose(db, bandId, id, o) {
     var ref = db.doc(col(bandId) + '/' + id);
@@ -168,15 +168,15 @@
         }).filter(function (p) { return p.send; });
         return Promise.all(plans.map(function (p) { return tx.get(db.doc('bands/' + bandId + '/reminders/' + p.notificationId)); })).then(function (snaps) {
           var rs = Object.assign({}, fresh.reminderState || {});
-          var asked = [];
+          var asked = [], reminderIds = [];
           plans.forEach(function (p, i) {
             if (snaps[i].exists) return;
             rs[p.outbox.to] = p.reminderState;
             tx.set(db.doc('bands/' + bandId + '/reminders/' + p.notificationId), p.outbox);
-            asked.push(p.outbox.to);
+            asked.push(p.outbox.to); reminderIds.push(p.notificationId);
           });
           tx.update(ref, { reopenedAt: now, reopenedBy: str(o.by), reminderState: rs });
-          return { asked: asked };
+          return { asked: asked, reminderIds: reminderIds };
         });
       });
     });

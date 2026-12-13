@@ -2,13 +2,36 @@
 
   python tools/tutorials/narrate.py <script.json> <kokoro model dir> <out dir> <voice> [<voice> ...]
 
-Writes <out dir>/<voice>/<line id>.wav for each line and <out dir>/durations.json
-({voice: {id: seconds}}). The model files (kokoro-v1.0.onnx, voices-v1.0.bin) come from the
+Writes <out dir>/<voice>/<line id>.wav for each line, <out dir>/durations.json ({voice: {id: seconds}}) and,
+for lines spoken with a pronunciation override (PRONOUNCE below), <out dir>/pronunciations.json ({id: phonemes}). The model files (kokoro-v1.0.onnx, voices-v1.0.bin) come from the
 kokoro-onnx GitHub release (thewh1teagle/kokoro-onnx, tag model-files-v1.0); pip install kokoro-onnx soundfile.
 """
-import json, os, sys
+import json, os, re, sys
 import soundfile as sf
 from kokoro_onnx import Kokoro
+
+# Pronunciation overrides (request 166). Kokoro's phonemizer guesses noun or verb from context and sometimes says
+# the verb "record" as the noun (REC-ord). In these lessons "record" is a verb (record a payment, it's recorded),
+# so these words are always spoken as the verb (re-CORD). Captions keep the plain word: only the narration changes.
+# A line whose word really is a noun opts out with "pron": false in the script.
+# Each row: (a regex for the words in the text, the phonemes Kokoro's phonemizer writes for the wrong reading, the
+# right phonemes). The whole line is phonemized as usual (so "to", "the" keep their natural weak forms) and only the
+# wrong reading is swapped. Add a row for any other word Kokoro gets wrong.
+PRONOUNCE = [
+    (r"\brecord(s|ed)?\b", ['ɹˈɛkɚd', 'ɹˈɛkɔːɹd'], 'ɹᵻkˈɔːɹd'),   # the noun REC-ord → the verb re-CORD
+]
+
+
+def phonemes_for(k, text, lang='en-us'):
+    """The line's phonemes with each override applied, or None when no override row matches the text."""
+    rows = [r for r in PRONOUNCE if re.search(r[0], text, re.I)]
+    if not rows:
+        return None
+    ph = k.tokenizer.phonemize(text, lang)
+    for _, wrong, right in rows:
+        for w in wrong:
+            ph = ph.replace(w, right)
+    return ph
 
 script, model_dir, out = sys.argv[1], sys.argv[2], sys.argv[3]
 voices = sys.argv[4:]
@@ -16,12 +39,20 @@ speed = float(os.environ.get('OOT_TUTORIAL_SPEECH_SPEED', '1.0'))
 k = Kokoro(os.path.join(model_dir, 'kokoro-v1.0.onnx'), os.path.join(model_dir, 'voices-v1.0.bin'))
 lines = json.load(open(script))['lines']
 durs = {}
+prons = {}   # line id → the phonemes spoken, for lines with an override (checked by ear and by eye)
 for v in voices:
     os.makedirs(os.path.join(out, v), exist_ok=True)
     durs[v] = {}
     for ln in lines:
-        a, sr = k.create(ln['text'], voice=v, speed=speed, lang='en-us')
+        ph = phonemes_for(k, ln['text']) if ln.get('pron', True) else None
+        if ph is not None:
+            prons[ln['id']] = ph
+            a, sr = k.create(ph, voice=v, speed=speed, lang='en-us', is_phonemes=True)
+        else:
+            a, sr = k.create(ln['text'], voice=v, speed=speed, lang='en-us')
         sf.write(os.path.join(out, v, ln['id'] + '.wav'), a, sr)
         durs[v][ln['id']] = round(len(a) / sr, 2)
 json.dump(durs, open(os.path.join(out, 'durations.json'), 'w'), indent=1)
+if prons:
+    json.dump(prons, open(os.path.join(out, 'pronunciations.json'), 'w'), indent=1, ensure_ascii=False)
 print(json.dumps(durs))

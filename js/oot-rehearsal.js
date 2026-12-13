@@ -852,7 +852,7 @@
       /**
        * Re-propose: one transaction marks the new cycle and writes a reminder for each
        * person who still owes an answer, all with the same time, so the band sees it at
-       * once and the automatic reminders restart 24 h later. Resolves { asked:[memberId] }.
+       * once and the automatic reminders restart 24 h later. Resolves { asked:[memberId], reminderIds:[id] }.
        */
       repropose: function (id, rosterIds, names) {
         var actionId = 'rp' + now();
@@ -868,17 +868,17 @@
             }).filter(function (pl) { return pl.send; });
             return Promise.all(plans.map(function (pl) { return tx.get(db().doc(P + '/reminders/' + pl.notificationId)); })).then(function (snaps) {
               var rs = Object.assign({}, fresh.reminderState || {});
-              var asked = [];
+              var asked = [], reminderIds = [];
               plans.forEach(function (pl, i) {
                 if (snaps[i].exists) return;
                 rs[pl.outbox.to] = pl.reminderState;
                 tx.set(db().doc(P + '/reminders/' + pl.notificationId), pl.outbox);
-                asked.push(pl.outbox.to);
+                asked.push(pl.outbox.to); reminderIds.push(pl.notificationId);
               });
               tx.update(ref, Object.assign({}, rp.patch, { reminderState: rs }));
               var who = asked.map(function (m) { return (names || {})[m] || m; }).join(', ');
               activityDoc(tx, 'proposal.repropose', fresh.id, 're-proposed ' + (fresh.title || 'a rehearsal') + (who ? ' · asked ' + who : ''));
-              return { asked: asked };
+              return { asked: asked, reminderIds: reminderIds };
             });
           });
         });

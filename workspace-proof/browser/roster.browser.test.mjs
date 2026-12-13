@@ -8,8 +8,8 @@
 //
 // Shortcuts that remain (named, per CLAUDE.md):
 //   - `?accounts=1` and the emulator test build; three phones emulated with Playwright;
-//   - the phone-alert sender is a stand-in on localhost answering like staging/push-worker (sent / unavailable),
-//     configured by an injected window.OOT_BAND_PUSH (a staging build with staging/push.json sets the same);
+//   - the phone-alert sender is the real staging/push-worker code on localhost (push-sender.mjs), reading the local
+//     emulator as the sender; OneSignal is stood in (the test reads the alerts it would send), configured by an injected window.OOT_BAND_PUSH (a staging build with staging/push.json sets the same);
 //     no real phone is alerted — the "tap on the alert" is opening the exact link the alert carries;
 //   - Firestore is read directly (rules off) only to check what was stored, and Dana's lost access is also checked
 //     with a direct read as Dana (rules on). Nothing is written that way.
@@ -21,7 +21,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import http from 'node:http';
+import { startPushSender } from './push-sender.mjs';
 import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
@@ -56,24 +56,6 @@ const plus = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); retu
 const monthsFrom = (d) => { const n = new Date(); return (d.getFullYear() - n.getFullYear()) * 12 + d.getMonth() - n.getMonth(); };
 const flat = (s) => String(s || '').replace(/\s+/g, ' ').trim();
 
-// The phone-alert sender, stood in: answers like staging/push-worker ({ sent, unavailable }), records each request.
-function startSender(unavailable = []) {
-  const got = [];
-  const srv = http.createServer((req, res) => {
-    res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-    if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
-    let body = '';
-    req.on('data', (c) => { body += c; });
-    req.on('end', () => {
-      const b = JSON.parse(body || '{}'); got.push(b);
-      const ids = b.targetExternalIds || [];
-      res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ ok: true, sent: ids.filter((x) => unavailable.indexOf(x) < 0), unavailable: ids.filter((x) => unavailable.indexOf(x) >= 0) }));
-    });
-  });
-  return new Promise((r) => srv.listen(0, '127.0.0.1', () => r({ url: 'http://127.0.0.1:' + srv.address().port + '/push', got, close: () => new Promise((c) => { srv.closeAllConnections(); srv.close(c); }) })));
-}
 async function openDay(page, d) {
   await J.openTab(page, 'cal', '#sc-cal .dc');
   await J.toMonth(page, monthsFrom(d));
@@ -112,7 +94,7 @@ async function roster(page) {
 
 test('RM1 invite → join → correct the roster name → move a gig and Save and tell → alert opens the gig → Got it → leader sees who acknowledged → remove → the next change reaches only who remains', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const sender = await startSender(['sam-placeholder']);
+  const sender = await startPushSender({ origin: server.origin });
   try { await rm1(sender); } finally { await sender.close(); }
 });
 
@@ -219,8 +201,10 @@ async function rm1(sender) {
   const told = await waitForToast(page, (t) => /^Saved — 2 bandmates told/.test(t.text));
   assert.equal(told.text, 'Saved — 2 bandmates told in the app · phone alert sent to 2');
   assert.equal(sender.got.length, 1);
-  const alert1 = sender.got[0];
-  assert.deepEqual(alert1.targetExternalIds.sort(), [danaUid, samUid].sort());
+  assert.deepEqual(Object.keys(sender.got[0].body).sort(), ['bandId', 'changeId', 'kind'], 'the app names only the event');
+  assert.equal(sender.alerts.length, 1);
+  const alert1 = sender.alerts[0];
+  assert.deepEqual(alert1.to.sort(), [danaUid, samUid].sort());
   assert.equal(alert1.title, 'Fictional Fridays: Harbor Night changed');
   assert.match(alert1.message, /Load-in: 5:30 PM → 5:00 PM[\s\S]*Venue moved us; side entrance/);
 
@@ -301,9 +285,9 @@ async function rm1(sender) {
   assert.deepEqual(await page.$$eval('#oot-edit-review .er-r', (cs) => cs.map((c) => c.closest('label').innerText.trim())), ['Sam'], 'only who remains');
   await page.click('#oot-edit-review .er-save');
   await waitForToast(page, (t) => t.text === 'Saved — 1 bandmate told in the app · phone alert sent to 1');
-  assert.deepEqual(sender.got[1].targetExternalIds, [samUid]);
+  assert.deepEqual(sender.alerts[1].to, [samUid]);
   const notices = Object.values(await listDocs(testEnv, `bands/${bandId}/gigNotices`));
-  assert.deepEqual(notices.filter((n) => n.changeId === sender.got[1].changeId).map((n) => n.to), [samUid], 'no notice for Dana');
+  assert.deepEqual(notices.filter((n) => n.changeId === sender.got[1].body.changeId).map((n) => n.to), [samUid], 'no notice for Dana');
   // Rehearsal nudge: Rich proposes; Sam hasn't answered → Nudge 1 member (Sam); the alert goes to Sam only.
   await J.openTab(page, 'cal', '#calendar-hero');
   await page.click('#cal-viewbar .cal-more');
@@ -324,9 +308,16 @@ async function rm1(sender) {
   await page.click('#reh-sheet .reh-send-reminders');
   const nt = await waitForToast(page, (t) => t.text.startsWith('Nudge sent'));
   assert.equal(nt.text, 'Nudge sent to Sam · phone alert sent to Sam');
-  const nudge = sender.got[2];
-  assert.equal(nudge.kind, 'rehearsal-nudge');
-  assert.deepEqual(nudge.targetExternalIds, [samUid]);
+  const posted = sender.alerts.find((a) => /proposed a rehearsal$/.test(a.title));
+  assert.ok(posted, 'posting the proposal alerted who was asked');
+  assert.deepEqual(posted.to, [samUid]);
+  assert.equal(posted.title, 'Fictional Fridays: Rich proposed a rehearsal');
+  const nudgeReq = sender.got[sender.got.length - 1].body;
+  assert.equal(nudgeReq.kind, 'reminder');
+  assert.equal(nudgeReq.reminderIds.length, 1);
+  const nudge = sender.alerts[sender.alerts.length - 1];
+  assert.deepEqual(nudge.to, [samUid]);
+  assert.equal(nudge.title, 'Fictional Fridays: please answer · Horn sectional');
   // Sam taps that alert: the proposal's status, in that band.
   const nl = new URL(nudge.url); const su = new URL(J.appUrl()); for (const [k, v] of nl.searchParams) su.searchParams.set(k, v);
   await sam.page.goto(su.href);

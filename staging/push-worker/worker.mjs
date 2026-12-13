@@ -1,30 +1,55 @@
-// Out of Time — STAGING phone-alert sender (Cloudflare Worker).
+// Out of Time — band phone-alert sender (Cloudflare Worker). One code base, deployed twice:
+//   staging     FIREBASE_PROJECT_ID = the staging project, the staging OneSignal app
+//   production  FIREBASE_PROJECT_ID = outoftimeband-27c19 AND ALLOW_LIVE = outoftimeband-27c19 (an explicit second
+//               switch, so a staging deploy pointed at the live project by mistake still refuses), the live OneSignal app.
+// It replaces the original app's oot-push worker (turned off for good, CHECKLIST PUSH-2).
 //
-// The staging app POSTs one request per gig change or rehearsal nudge, signed with the sender's Firebase ID token.
-// This worker sends a OneSignal push only after checking, with that same token against Firestore:
-//   1. the token is a real, current sign-in for THIS staging Firebase project (RS256, Google's keys, aud/iss/exp);
-//   2. the sender is an active owner/admin of the band (gig change), or an active member who may nudge for that
-//      proposal (its proposer, an owner or an admin);
-//   3. every recipient is an active member of the band (a removed musician gets nothing; sample mates have no account);
-//      for a nudge, anyone who has already answered is skipped (re-checked here, not trusted from the phone).
-// It answers { ok, sent: [memberId], unavailable: [memberId], skipped: [memberId] } — "unavailable" means OneSignal has
-// no phone subscribed for that account (phone alerts off, never allowed, or blocked).
+// The app POSTs one request per band event, signed with the sender's Firebase ID token. Nothing in the request is
+// trusted except "which event": the worker reads that event's document from Firestore AS THE SENDER (their token, so
+// the band's own security rules decide what it can see) and from it decides
+//   1. that the sender may announce it (a gig change: the leader who made it; a reminder: the member who wrote it;
+//      a new proposal or suggestion: its author; a confirmed rehearsal: whoever confirmed it), and that it is recent;
+//   2. who gets it: the event's own recipients, re-checked against the roster (active, not a sample mate, never the
+//      sender, never someone who already answered), each addressed by their ACCOUNT uid (gap e: phones sign in to
+//      OneSignal with their uid; a migrated member's roster id is not their uid);
+//   3. the words: built here from the document (gap a), so nobody can put arbitrary text on bandmates' lock screens;
+//   4. whether each recipient wants it now: their own choices, which their phone stores as a OneSignal tag on their
+//      own user (gap c: My notifications stays private; quiet hours and On stage are applied here).
+// One alert per event per person: OneSignal's idempotency key is derived from the event's document id (a reminder's
+// id is already one per reminder per person), so a retry, a reload or two phones asking for the same event send once.
+// A per-sender limit (gap b) caps how many alerts one account can trigger in an hour.
+//
+// Answers { ok, sent:[memberId], unavailable:[memberId], skipped:[memberId], muted:[memberId] }.
+//   unavailable: no phone subscribed for that account (alerts never turned on, blocked, or iPhone not on the Home Screen)
+//   muted:       their own settings say not now (category off, quiet hours, On stage)
 //
 // Configuration (Cloudflare dashboard → the worker → Settings → Variables), never in the repository:
-//   FIREBASE_PROJECT_ID   the STAGING Firebase project id (not outoftimeband-27c19)          plain variable
-//   ONESIGNAL_APP_ID      the STAGING OneSignal app id                                        plain variable
-//   ALLOWED_ORIGIN        https://<staging-id>.web.app                                        plain variable
-//   ONESIGNAL_REST_KEY    the staging OneSignal app's REST API key                            SECRET (encrypt)
-//
-// No service account is needed: Firestore is read as the sender (their token), so the band's own security rules
-// decide what this worker can see.
+//   FIREBASE_PROJECT_ID   the Firebase project id                                              plain variable
+//   ALLOW_LIVE            production only: outoftimeband-27c19                                  plain variable
+//   ONESIGNAL_APP_ID      the OneSignal app id (public; also in the app)                       plain variable
+//   ALLOWED_ORIGIN        the app's origin, e.g. https://richescarcega-crypto.github.io          plain variable
+//   ONESIGNAL_REST_KEY    the OneSignal app's REST API key                                     SECRET (encrypt)
+//   RATE (optional)       a Workers KV namespace binding for the per-sender limit (free tier)
+// No Google service account: the sender's own token reads Firestore.
+
+import GC from '../../js/oot-gig-change.js';
+import REH from '../../js/oot-rehearsal.js';
+import SUG from '../../js/oot-suggestions.js';
 
 const LIVE_PROJECT = 'outoftimeband-27c19';
 const LIVE_ONESIGNAL = 'e06e94e9-9159-4218-a2e0-50a9ea8d9138';
 const JWKS_URL = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
 const MAX_RECIPIENTS = 50;
+const MAX_REMINDERS = 50;
+const FRESH_MS = 15 * 60 * 1000;          // an event older than this is not announced again
+export const RATE_PER_HOUR = 60;          // alerts (OneSignal requests) one sender can trigger in an hour
+const SAFE_ID = /^[A-Za-z0-9_-]{1,128}$/;
+// Which My notifications category each kind belongs to. 'schedule' is never silenced by quiet hours or On stage
+// (as in the app); a musician can still choose "Just keep a record" for it.
+export const CATEGORY = { 'gig-change': 'schedule', 'rehearsal-confirmed': 'schedule', 'reminder': 'direct', 'proposal-posted': 'direct', 'suggestion-posted': 'direct' };
 
 let jwksCache = { at: 0, keys: [] };
+const memRate = new Map();
 
 function b64urlBytes(s) {
   s = String(s).replace(/-/g, '+').replace(/_/g, '/');
@@ -64,25 +89,187 @@ export async function verifyIdToken(token, projectId, deps) {
   return claims;
 }
 
-/** One Firestore document read as the signed-in sender (their token, the band's rules). null when missing/denied. */
-async function readDoc(projectId, path, token, fetchImpl) {
-  const r = await fetchImpl('https://firestore.googleapis.com/v1/projects/' + projectId + '/databases/(default)/documents/' + path, { headers: { Authorization: 'Bearer ' + token } });
-  if (!r.ok) return null;
-  return (await r.json()).fields || {};
+/** Firestore REST value → plain JS. */
+export function decode(v) {
+  if (!v || typeof v !== 'object') return null;
+  if ('stringValue' in v) return v.stringValue;
+  if ('booleanValue' in v) return v.booleanValue;
+  if ('integerValue' in v) return Number(v.integerValue);
+  if ('doubleValue' in v) return Number(v.doubleValue);
+  if ('timestampValue' in v) return Date.parse(v.timestampValue);
+  if ('nullValue' in v) return null;
+  if ('arrayValue' in v) return (v.arrayValue.values || []).map(decode);
+  if ('mapValue' in v) return fields(v.mapValue.fields);
+  return null;
 }
-const sv = (f, k) => (f && f[k] && (f[k].stringValue != null ? f[k].stringValue : (f[k].booleanValue != null ? f[k].booleanValue : null)));
+const fields = (f) => Object.fromEntries(Object.entries(f || {}).map(([k, x]) => [k, decode(x)]));
 
-/** A OneSignal idempotency key must be a UUID: derive one from our own key (same change → same alert, once). */
-async function uuidFrom(text) {
+/** One document read as the sender (their token, the band's rules). null when missing or denied. */
+async function readDoc(ctx, path) {
+  const r = await ctx.fetch(ctx.base + path, { headers: { Authorization: 'Bearer ' + ctx.token } });
+  if (!r.ok) return null;
+  const j = await r.json();
+  return fields(j.fields);
+}
+/** A collection (the roster) read as the sender. [{ id, ...fields }] */
+async function listDocs(ctx, path) {
+  const r = await ctx.fetch(ctx.base + path + '?pageSize=300', { headers: { Authorization: 'Bearer ' + ctx.token } });
+  if (!r.ok) return [];
+  const j = await r.json();
+  return (j.documents || []).map((d) => Object.assign({ id: String(d.name).split('/').pop() }, fields(d.fields)));
+}
+
+/** A OneSignal idempotency key must be a UUID: derive one from the event's own id (same event → same alert, once). */
+export async function uuidFrom(text) {
   const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(text))));
   h[6] = (h[6] & 0x0f) | 0x40; h[8] = (h[8] & 0x3f) | 0x80;
   const x = Array.from(h.slice(0, 16), (b) => b.toString(16).padStart(2, '0')).join('');
   return x.slice(0, 8) + '-' + x.slice(8, 12) + '-' + x.slice(12, 16) + '-' + x.slice(16, 20) + '-' + x.slice(20, 32);
 }
 
-const SAFE_ID = /^[A-Za-z0-9_-]{1,128}$/;
+// ── Recipients' own choices (gap c) ──
+// The phone writes one tag per band: oot_<bandId> = "s:a,l:a,d:a,c:a,q:1320-480,tz:-480,st:0"
+//   s/l/d/c = schedule / setlist / direct / chatter: a = alert, r = just keep a record, q = quietly, m = mute
+//   q = quiet hours from-to in minutes after local midnight (absent = off), tz = the phone's getTimezoneOffset(),
+//   st = On stage until (ms; 0 = off).
+const CAT_KEY = { schedule: 's', setlist: 'l', direct: 'd', chatter: 'c' };
+export function prefTag(p) {
+  p = p || {};
+  // 'quiet' (Direct messages and Band chat: kept quietly in the app) never interrupts either.
+  const m = (v) => (v === 'record' ? 'r' : v === 'mute' ? 'm' : v === 'quiet' ? 'q' : 'a');
+  const hm = (s) => { const [h, mi] = String(s || '0:0').split(':'); return Number(h) * 60 + Number(mi || 0); };
+  const parts = Object.keys(CAT_KEY).map((k) => CAT_KEY[k] + ':' + m(p[k]));
+  if (p.quiet && p.quiet.on) parts.push('q:' + hm(p.quiet.from) + '-' + hm(p.quiet.to));
+  parts.push('tz:' + Number(p.tz || 0));
+  parts.push('st:' + Number(p.onStageUntil || 0));
+  return parts.join(',');
+}
+/** May this alert interrupt the recipient now? (Missing tag: yes, the defaults.) Same rule as the app's _ootNotifAllows. */
+export function allowedNow(tag, category, now) {
+  if (!tag) return true;
+  const t = Object.fromEntries(String(tag).split(',').map((x) => x.split(':')));
+  if ((t[CAT_KEY[category]] || 'a') !== 'a') return false;
+  if (category === 'schedule') return true;
+  if (Number(t.st || 0) > now) return false;
+  if (t.q) {
+    const [a, b] = t.q.split('-').map(Number);
+    const local = new Date(now - Number(t.tz || 0) * 60000);
+    const mins = local.getUTCHours() * 60 + local.getUTCMinutes();
+    if (a <= b ? (mins >= a && mins < b) : (mins >= a || mins < b)) return false;
+  }
+  return true;
+}
 
-/** The whole request. deps: { fetch, now } (injected in tests). */
+// ── Per-sender limit (gap b) ──
+async function overLimit(env, uid, now, n) {
+  const key = 'rate:' + uid + ':' + Math.floor(now / 3600e3);
+  if (env.RATE && env.RATE.get) {
+    const used = Number(await env.RATE.get(key)) || 0;
+    if (used + n > RATE_PER_HOUR) return true;
+    await env.RATE.put(key, String(used + n), { expirationTtl: 7200 });
+    return false;
+  }
+  const used = memRate.get(key) || 0;   // without KV: per worker instance (best effort)
+  if (used + n > RATE_PER_HOUR) return true;
+  memRate.set(key, used + n);
+  return false;
+}
+
+const appUrl = (origin, q) => (origin || '') + '/' + (q ? '?' + q : '');
+const noteLine = (ctx, r) => (r.note ? '“' + String(r.note).slice(0, 200) + '” — ' + (ctx.names[String(r.createdBy)] || 'a bandmate') + '\n' : '');
+
+/**
+ * The events this request announces: [{ key, recipients:[memberId], title, message, url, data }] or { error, status }.
+ * Everything is read from Firestore as the sender; the body only names the event.
+ */
+async function eventsFor(ctx, body, me, role) {
+  const B = 'bands/' + ctx.bandId + '/';
+  const now = ctx.now;
+  const recent = (t) => Number(t || 0) > now - FRESH_MS && Number(t || 0) < now + 5 * 60 * 1000;
+  const lead = ['owner', 'admin'].indexOf(role) >= 0;
+  const id = String(body.id || body.changeId || body.proposalId || body.suggestionId || '');
+  const kind = body.kind;
+  if (kind === 'gig-change') {
+    if (!lead) return { status: 403, error: 'not-a-leader' };
+    if (!SAFE_ID.test(id)) return { status: 400, error: 'request' };
+    const c = await readDoc(ctx, B + 'gigChanges/' + id);
+    if (!c) return { status: 404, error: 'no-such-change' };
+    if (String(c.by) !== me || !recent(c.at)) return { status: 403, error: 'not-yours-or-old' };
+    const cancel = c.kind === 'cancel';
+    const title = ctx.bandName + ': ' + (c.gigTitle || (c.eventType === 'rehearsal' ? 'Rehearsal' : 'Gig')) + (cancel ? ' is canceled' : ' changed');
+    const lines = cancel ? [c.gigDate ? REH.prettyDate(c.gigDate) : 'Canceled'] : (c.changes || []).map(GC.line);
+    return [{ key: 'gig:' + id, recipients: (c.recipients || []).map(String), title,
+      message: lines.join('\n') + (c.note ? '\n“' + c.note + '”' : '') + '\nTap to open it and tap Got it.',
+      url: appUrl(ctx.origin, 'open=gigchange&band=' + ctx.bandId + '&change=' + id), data: { ootCategory: 'gig-change', changeId: id } }];
+  }
+  if (kind === 'reminder') {
+    // Reminders the sender's phone just wrote (automatic, Nudge or Re-propose): one alert each, to its recipient.
+    const ids = Array.from(new Set((body.reminderIds || []).map(String))).filter((x) => SAFE_ID.test(x)).slice(0, MAX_REMINDERS);
+    if (!ids.length) return { status: 400, error: 'request' };
+    const out = [];
+    const cache = {};
+    for (const rid of ids) {
+      const r = await readDoc(ctx, B + 'reminders/' + rid);
+      if (!r || String(r.createdBy) !== me || !recent(r.createdAt)) continue;
+      const askId = String(r.proposalId || r.suggestionId || '');
+      if (!SAFE_ID.test(askId)) continue;
+      const askPath = (r.proposalId ? 'proposals/' : 'suggestions/') + askId;
+      const ask = cache[askPath] !== undefined ? cache[askPath] : (cache[askPath] = await readDoc(ctx, B + askPath));
+      if (!ask) continue;
+      ask.id = askId;
+      const to = String(r.to);
+      let title, message, url;
+      if (r.proposalId) {
+        // Still asking (a 14 h margin for the band's own time zone) and still owed.
+        if (!REH.isLive(ask, now - 14 * 3600e3) || REH.hasResponded(ask, to)) continue;
+        const m = REH.reminderMessage(ask, Number(r.reminderNumber || 1));
+        title = ctx.bandName + ': ' + (r.mode === 'manual' ? 'please answer · ' : '') + (ask.title || 'Rehearsal proposal');
+        message = noteLine(ctx, r) + m.message + '\nTap to pick the dates that work for you.';
+        url = appUrl(ctx.origin, 'open=proposal&band=' + ctx.bandId + '&proposal=' + askId);
+      } else {
+        if (!SUG.isOpen(ask) || SUG.tally(ask, to).mine) continue;
+        title = ctx.bandName + ': vote on “' + String(ask.title || 'a song') + '”';
+        message = noteLine(ctx, r) + (ask.artist ? ask.artist + ' · ' : '') + 'suggested by ' + (ask.byName || 'a bandmate') + '\nTap to listen and vote.';
+        url = appUrl(ctx.origin, 'open=suggestion&band=' + ctx.bandId + '&suggestion=' + askId);
+      }
+      out.push({ key: 'reminder:' + rid, recipients: [to], title, message, url, data: { ootCategory: 'reminder', reminderId: rid } });
+    }
+    return out;
+  }
+  if (kind === 'proposal-posted' || kind === 'rehearsal-confirmed') {
+    if (!SAFE_ID.test(id)) return { status: 400, error: 'request' };
+    const p = await readDoc(ctx, B + 'proposals/' + id);
+    if (!p) return { status: 404, error: 'no-such-proposal' };
+    p.id = id;
+    if (kind === 'proposal-posted') {
+      if (String(p.proposedBy) !== me || !recent(p.proposedAt) || p.status !== 'open') return { status: 403, error: 'not-yours-or-old' };
+      const n = (p.options || []).length;
+      return [{ key: 'posted:' + id, recipients: (p.expectedResponderIds || []).map(String).filter((m) => !REH.hasResponded(p, m)),
+        title: ctx.bandName + ': ' + (ctx.names[me] || 'A bandmate').split(' ')[0] + ' proposed a rehearsal',
+        message: (p.title || 'Rehearsal') + ' · ' + n + (n === 1 ? ' date' : ' dates') + (p.location ? ' · ' + p.location : '') + '\nTap to vote.',
+        url: appUrl(ctx.origin, 'open=proposal&band=' + ctx.bandId + '&proposal=' + id), data: { ootCategory: 'proposal', proposalId: id } }];
+    }
+    if (p.status !== 'confirmed' || String(p.confirmedBy) !== me || !recent(p.confirmedAt)) return { status: 403, error: 'not-yours-or-old' };
+    const o = (p.options || []).find((x) => String(x.id) === String(p.confirmedOptionId));
+    return [{ key: 'confirmed:' + id, recipients: (p.expectedResponderIds || []).map(String),
+      title: ctx.bandName + ': rehearsal confirmed', message: (p.title || 'Rehearsal') + (o ? ' · ' + REH.optionLabel(o) : '') + (p.location ? ' · ' + p.location : '') + '\nIt\'s on the Calendar.',
+      url: appUrl(ctx.origin, 'open=event&band=' + ctx.bandId + '&event=' + encodeURIComponent(p.confirmedEventId || '')), data: { ootCategory: 'rehearsal', proposalId: id } }];
+  }
+  if (kind === 'suggestion-posted') {
+    if (!SAFE_ID.test(id)) return { status: 400, error: 'request' };
+    const s = await readDoc(ctx, B + 'suggestions/' + id);
+    if (!s) return { status: 404, error: 'no-such-suggestion' };
+    if (String(s.by) !== me || !recent(s.createdAt) || !SUG.isOpen(s)) return { status: 403, error: 'not-yours-or-old' };
+    return [{ key: 'suggested:' + id, recipients: ctx.roster.filter((m) => m.role !== 'guest').map((m) => m.id),
+      title: ctx.bandName + ': ' + (s.byName || 'A bandmate').split(' ')[0] + ' suggested a song',
+      message: '“' + String(s.title || '') + '”' + (s.artist ? ' by ' + s.artist : '') + '\nTap to listen and vote.',
+      url: appUrl(ctx.origin, 'open=suggestion&band=' + ctx.bandId + '&suggestion=' + id), data: { ootCategory: 'suggestion', suggestionId: id } }];
+  }
+  return { status: 400, error: 'request' };
+}
+
+/** The whole request. deps: { fetch, now } (injected in tests). The browser tests' stand-in also passes
+ *  deps.verifyIdToken, because the Auth emulator's tokens are unsigned; the deployed worker never gets deps. */
 export async function handle(request, env, deps) {
   deps = deps || { fetch: (...a) => fetch(...a), now: () => Date.now() };
   const origin = env.ALLOWED_ORIGIN || '';
@@ -90,69 +277,87 @@ export async function handle(request, env, deps) {
   const reply = (status, body) => new Response(JSON.stringify(body), { status, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
   if (request.method !== 'POST') return reply(405, { ok: false, error: 'method' });
-  // Refuse to run as anything but staging.
-  if (!env.FIREBASE_PROJECT_ID || env.FIREBASE_PROJECT_ID === LIVE_PROJECT) return reply(500, { ok: false, error: 'not-configured' });
-  if (!env.ONESIGNAL_APP_ID || env.ONESIGNAL_APP_ID === LIVE_ONESIGNAL || !env.ONESIGNAL_REST_KEY) return reply(500, { ok: false, error: 'not-configured' });
+  // The live project and the live OneSignal app only with the explicit production switch.
+  const P = env.FIREBASE_PROJECT_ID;
+  const live = P === LIVE_PROJECT;
+  if (!P || (live && env.ALLOW_LIVE !== LIVE_PROJECT)) return reply(500, { ok: false, error: 'not-configured' });
+  if (!env.ONESIGNAL_APP_ID || !env.ONESIGNAL_REST_KEY || (!live && env.ONESIGNAL_APP_ID === LIVE_ONESIGNAL)) return reply(500, { ok: false, error: 'not-configured' });
   if (origin && request.headers.get('Origin') && request.headers.get('Origin') !== origin) return reply(403, { ok: false, error: 'origin' });
 
   const token = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
   let claims;
-  try { claims = await verifyIdToken(token, env.FIREBASE_PROJECT_ID, deps); } catch (e) { return reply(401, { ok: false, error: 'sign-in' }); }
+  try { claims = await (deps.verifyIdToken || verifyIdToken)(token, P, deps); } catch (e) { return reply(401, { ok: false, error: 'sign-in' }); }
   let body;
   try { body = await request.json(); } catch (e) { return reply(400, { ok: false, error: 'json' }); }
-  const kind = body.kind, bandId = String(body.bandId || '');
-  const ids = Array.from(new Set((body.targetExternalIds || []).map(String))).filter((x) => SAFE_ID.test(x) && x !== claims.sub);
-  if (!SAFE_ID.test(bandId) || !ids.length || ids.length > MAX_RECIPIENTS || ['gig-change', 'rehearsal-nudge'].indexOf(kind) < 0) return reply(400, { ok: false, error: 'request' });
+  const bandId = String(body.bandId || '');
+  if (!SAFE_ID.test(bandId) || !CATEGORY[body.kind]) return reply(400, { ok: false, error: 'request' });
 
-  const P = env.FIREBASE_PROJECT_ID;
-  const me = await readDoc(P, 'bands/' + bandId + '/memberships/' + claims.sub, token, deps.fetch);
-  const role = sv(me, 'role'), status = sv(me, 'status');
-  if (!me || status !== 'active') return reply(403, { ok: false, error: 'not-in-band' });
-  let proposal = null;
-  if (kind === 'gig-change') {
-    if (['owner', 'admin'].indexOf(role) < 0) return reply(403, { ok: false, error: 'not-a-leader' });
-    if (!SAFE_ID.test(String(body.changeId || ''))) return reply(400, { ok: false, error: 'request' });
-  } else {
-    if (!SAFE_ID.test(String(body.proposalId || ''))) return reply(400, { ok: false, error: 'request' });
-    proposal = await readDoc(P, 'bands/' + bandId + '/proposals/' + body.proposalId, token, deps.fetch);
-    if (!proposal || sv(proposal, 'status') !== 'open') return reply(409, { ok: false, error: 'proposal-closed' });
-    if (['owner', 'admin'].indexOf(role) < 0 && sv(proposal, 'proposedBy') !== sv(me, 'memberId')) return reply(403, { ok: false, error: 'not-allowed' });
-  }
-  // Recipients: active roster members only (re-checked here); a nudge skips anyone who already answered.
-  const answered = (proposal && proposal.responses && proposal.responses.mapValue && proposal.responses.mapValue.fields) || {};
-  const send = [], skipped = [];
-  for (const id of ids) {
-    const m = await readDoc(P, 'bands/' + bandId + '/members/' + id, token, deps.fetch);
-    if (!m || (sv(m, 'status') || 'active') !== 'active' || sv(m, 'sample') === true) { skipped.push(id); continue; }
-    if (proposal && answered[id]) { skipped.push(id); continue; }
-    send.push(id);
-  }
-  if (!send.length) return reply(200, { ok: true, sent: [], unavailable: [], skipped });
+  const ctx = { fetch: deps.fetch, token, now: deps.now(), bandId, origin,
+    base: 'https://firestore.googleapis.com/v1/projects/' + P + '/databases/(default)/documents/' };
+  const ms = await readDoc(ctx, 'bands/' + bandId + '/memberships/' + claims.sub);
+  if (!ms || ms.status !== 'active') return reply(403, { ok: false, error: 'not-in-band' });
+  const me = String(ms.memberId || claims.sub);
+  const bandDoc = await readDoc(ctx, 'bands/' + bandId);
+  ctx.bandName = String((bandDoc && bandDoc.name) || 'Your band').slice(0, 60);
+  ctx.roster = (await listDocs(ctx, 'bands/' + bandId + '/members')).filter((m) => (m.status || 'active') === 'active' && m.sample !== true);
+  ctx.names = Object.fromEntries(ctx.roster.map((m) => [m.id, String(m.name || '')]));
+  const byId = Object.fromEntries(ctx.roster.map((m) => [m.id, m]));
 
-  const clip = (s, n) => String(s || '').slice(0, n);
-  const deep = String(body.url || '');
-  const res = await deps.fetch('https://api.onesignal.com/notifications?c=push', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: 'Key ' + env.ONESIGNAL_REST_KEY },
-    body: JSON.stringify({
-      app_id: env.ONESIGNAL_APP_ID, target_channel: 'push',
-      include_aliases: { external_id: send },
-      headings: { en: clip(body.title, 120) }, contents: { en: clip(body.message, 400) },
-      url: origin && deep.indexOf(origin + '/') === 0 ? deep : origin + '/',
-      data: Object.assign({}, body.data || {}, { bandId, kind }),
-      idempotency_key: await uuidFrom(body.idempotencyKey || body.idempotency_key || (kind + ':' + bandId + ':' + (body.changeId || body.proposalId) + ':' + send.join(',')))
-    })
-  });
-  let j = {};
-  try { j = await res.json(); } catch (e) {}
-  if (!res.ok) return reply(502, { ok: false, error: 'onesignal', status: res.status, sent: [], unavailable: [], skipped });
-  // OneSignal names the aliases with no subscribed phone; a notification with nobody subscribed has no id.
-  const invalid = ((j.errors && j.errors.invalid_aliases && j.errors.invalid_aliases.external_id) || []).map(String);
-  const nobody = !j.id || (Array.isArray(j.errors) && j.errors.some((e) => /not subscribed/i.test(String(e))));
-  const unavailable = nobody ? send.slice() : send.filter((id) => invalid.indexOf(id) >= 0);
-  const sent = send.filter((id) => unavailable.indexOf(id) < 0);
-  return reply(200, { ok: true, sent, unavailable, skipped, notificationId: j.id || null });
+  const events = await eventsFor(ctx, body, me, ms.role);
+  if (!Array.isArray(events)) return reply(events.status, { ok: false, error: events.error });
+
+  const result = { ok: true, sent: [], unavailable: [], skipped: [], muted: [] };
+  const category = CATEGORY[body.kind];
+  const plans = [];
+  for (const ev of events) {
+    const send = [];
+    for (const mid of Array.from(new Set(ev.recipients)).slice(0, MAX_RECIPIENTS)) {
+      const m = byId[mid];
+      // Never the sender; never a removed member or a sample mate; addressed by their account uid (gap e).
+      if (mid === me || !m || !m.uid || String(m.uid) === claims.sub) { result.skipped.push(mid); continue; }
+      send.push({ mid, uid: String(m.uid) });
+    }
+    if (send.length) plans.push({ ev, send });
+  }
+  if (!plans.length) return reply(200, result);
+  if (await overLimit(env, claims.sub, ctx.now, plans.length)) return reply(429, Object.assign(result, { ok: false, error: 'too-many' }));
+
+  const osHeaders = { 'Content-Type': 'application/json', Authorization: 'Key ' + env.ONESIGNAL_REST_KEY };
+  for (const { ev, send } of plans) {
+    // Each recipient's own choices, from their OneSignal user (a tag their phone set).
+    const go = [];
+    for (const r of send) {
+      const u = await deps.fetch('https://api.onesignal.com/apps/' + env.ONESIGNAL_APP_ID + '/users/by/external_id/' + encodeURIComponent(r.uid), { headers: osHeaders });
+      if (u.status === 404) { result.unavailable.push(r.mid); continue; }
+      let uj = {};
+      try { uj = await u.json(); } catch (e) {}
+      const subs = (uj.subscriptions || []).filter((s) => /Push$/.test(String(s.type || '')) && s.enabled !== false);
+      if (u.ok && !subs.length) { result.unavailable.push(r.mid); continue; }
+      const tag = ((uj.properties || {}).tags || {})['oot_' + bandId];
+      if (!allowedNow(tag, category, ctx.now)) { result.muted.push(r.mid); continue; }
+      go.push(r);
+    }
+    if (!go.length) continue;
+    const res = await deps.fetch('https://api.onesignal.com/notifications?c=push', {
+      method: 'POST', headers: osHeaders,
+      body: JSON.stringify({
+        app_id: env.ONESIGNAL_APP_ID, target_channel: 'push',
+        include_aliases: { external_id: go.map((r) => r.uid) },
+        headings: { en: ev.title.slice(0, 120) }, contents: { en: ev.message.slice(0, 400) },
+        url: ev.url, data: Object.assign({ bandId, kind: body.kind }, ev.data),
+        // One alert per event per person: the event's id and who it's for.
+        idempotency_key: await uuidFrom(P + ':' + bandId + ':' + ev.key + ':' + go.map((r) => r.uid).sort().join(','))
+      })
+    });
+    let j = {};
+    try { j = await res.json(); } catch (e) {}
+    if (!res.ok) { go.forEach((r) => result.unavailable.push(r.mid)); result.ok = false; result.error = 'onesignal'; continue; }
+    const invalid = ((j.errors && j.errors.invalid_aliases && j.errors.invalid_aliases.external_id) || []).map(String);
+    const nobody = !j.id || (Array.isArray(j.errors) && j.errors.some((e) => /not subscribed/i.test(String(e))));
+    go.forEach((r) => (nobody || invalid.indexOf(r.uid) >= 0 ? result.unavailable : result.sent).push(r.mid));
+  }
+  return reply(result.ok ? 200 : 502, result);
 }
 
 export default { fetch: (request, env) => handle(request, env) };
-export const _test = { resetKeys() { jwksCache = { at: 0, keys: [] }; }, uuidFrom };
+export const _test = { resetKeys() { jwksCache = { at: 0, keys: [] }; memRate.clear(); }, uuidFrom };

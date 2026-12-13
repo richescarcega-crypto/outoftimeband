@@ -2,7 +2,7 @@
 //
 // Rich leads "Fictional Harbor Five" (fictional, made in the test from the sign-up screen) and books "November Party".
 // Make flyer shows three starting points (Use a design · Use a photo · Use a finished poster) and one Format control
-// (Social post · Full-screen story · Print · US Letter, each with its shape). He tries a finished poster: an iPhone HEIC
+// (Social post · Full-screen story · Print poster 8½ × 11, each with its shape). He tries a finished poster: an iPhone HEIC
 // file is refused with what to do instead; a small screenshot shows its orientation, fits whole by default, can Fill &
 // reposition, and warns it will be soft in print; Discard leaves the flyer unchanged. The full-size poster is sharp
 // enough for print; Use this image puts it on the flyer as it is (no logo stamp, no lettering over it). Closing before
@@ -77,7 +77,7 @@ test('FI1 flyer starting points: design, photo or a finished poster; fitting, pr
   assert.deepEqual(await page.$$eval('#oot-flyer .fly-start b', (bs) => bs.map((b) => b.textContent)), ['Use a design', 'Use a photo', 'Use a finished poster']);
   assert.deepEqual(await pressed(page, '#oot-flyer .fly-start'), ['design'], 'a new flyer starts from a design made from the gig');
   assert.equal(flat(await page.innerText('#oot-flyer .fly-edit-status')), 'Not saved yet');
-  assert.deepEqual(await page.$$eval('#oot-flyer .fly-format .fly-flabel', (bs) => bs.map((b) => b.textContent)), ['Social post', 'Full-screen story', 'Print · US Letter']);
+  assert.deepEqual(await page.$$eval('#oot-flyer .fly-format .fly-flabel', (bs) => bs.map((b) => b.innerText.replace(/\s+/g, ' ').trim())), ['Social post', 'Full-screen story', 'Print poster 8½ × 11']);
   const shapes = await page.$$eval('#oot-flyer .fly-format .fly-fshape', (ss) => ss.map((s) => Math.round(100 * s.offsetWidth / s.offsetHeight) / 100));
   assert.ok(shapes[0] < 1 && shapes[1] < shapes[0] && shapes[2] < 1 && shapes[2] > shapes[1], 'each choice shows its shape: ' + shapes);
   assert.match(flat(await page.innerText('#oot-flyer .fly-fmt-note')), /^Full-screen story · 9:16 · 1080×1920/);
@@ -101,7 +101,7 @@ test('FI1 flyer starting points: design, photo or a finished poster; fitting, pr
   assert.deepEqual(await pressed(page, '#oot-flyer-import .fim-fit'), ['fit']);
   assert.equal(await page.getAttribute('#oot-flyer-import .fim-canvas', 'data-fit'), 'fit');
   await page.click('#oot-flyer-import .fim-format[data-format="print"]');
-  assert.match(flat(await page.innerText('#oot-flyer-import .fim-print')), /^⚠ Soft in print: on US Letter this image prints at about 109 dpi/);
+  assert.match(flat(await page.innerText('#oot-flyer-import .fim-print')), /^⚠ Soft in print: on an 8½ × 11 poster this image prints at about 109 dpi/);
   await page.click('#oot-flyer-import .fim-fit[data-v="fill"]');
   assert.equal(await page.isVisible('#oot-flyer-import .fim-zoom'), true, 'Fill & reposition: zoom and drag');
   assert.equal(await page.getAttribute('#oot-flyer-import .fim-canvas', 'data-fit'), 'fill');
@@ -116,7 +116,7 @@ test('FI1 flyer starting points: design, photo or a finished poster; fitting, pr
   await page.waitForSelector('#oot-flyer-import .fim-stage', { state: 'visible' });
   assert.equal(flat(await page.innerText('#oot-flyer-import .fim-orient')), 'Portrait poster · 1600×2400 · shown as ' + 'Full-screen story');
   await page.click('#oot-flyer-import .fim-format[data-format="print"]');
-  assert.match(flat(await page.innerText('#oot-flyer-import .fim-print')), /^✓ Sharp enough for print \(about 218 dpi on US Letter\)\.$/);
+  assert.match(flat(await page.innerText('#oot-flyer-import .fim-print')), /^✓ Sharp enough for print \(about 218 dpi on an 8½ × 11 poster\)\.$/);
   await page.click('#oot-flyer-import .fim-format[data-format="phone"]');
   await shot(page, 'fi1-c-poster-preview');
   await page.click('#oot-flyer-import .fim-use');
@@ -147,7 +147,7 @@ test('FI1 flyer starting points: design, photo or a finished poster; fitting, pr
   // All three formats export at the usual sizes from the saved poster.
   await page.click('#oot-flyer .fly-share');
   await page.waitForSelector('#oot-flyer-share .fsh-preview');
-  assert.deepEqual(await page.$$eval('#oot-flyer-share .fsh-format .fly-flabel', (bs) => bs.map((b) => b.textContent)), ['Social post', 'Full-screen story', 'Print · US Letter']);
+  assert.deepEqual(await page.$$eval('#oot-flyer-share .fsh-format .fly-flabel', (bs) => bs.map((b) => b.innerText.replace(/\s+/g, ' ').trim())), ['Social post', 'Full-screen story', 'Print poster 8½ × 11']);
   const dims = {};
   for (const f of ['feed', 'phone', 'print']) {
     await page.click(`#oot-flyer-share .fsh-format[data-format="${f}"]`);
