@@ -39,7 +39,7 @@
         { id: 'quick-start', title: 'Bandleader quick start: songs, first gig, invites', aud: LEADER },
         { id: 'profile-photo', title: 'Add your profile photo', aud: ALL, file: 'tutorials/profile-photo', len: '1:10', rev: 'f004852a', burned: false },
         // Dec 13: the first bandleader lesson. Includes the bandmate's side: the invite page, an account, Join band.
-        { id: 'invite', title: 'Invite your musicians', aud: LEADER, file: 'tutorials/invite', len: '2:04', rev: '20f68a36', burned: false }
+        { id: 'invite', title: 'Invite your musicians', aud: LEADER, file: 'tutorials/invite', len: '2:05', rev: '5a58081a', burned: false }
       ] },
       { id: 'gigs', title: 'Gigs & rehearsals', lessons: [
         { id: 'gig-day', title: 'It\'s gig day: what do I open?', aud: ALL, file: 'tutorials/gig-day', len: '0:38', rev: '8ba6fdc0', burned: true },
@@ -81,7 +81,7 @@
         { id: 'pay-me', title: 'How to pay me', aud: ALL },
         { id: 'settle-up', title: 'Mark people paid, or report a pay mistake', aud: ALL, file: 'tutorials/settle-up', len: '1:21', rev: '95a86fc3', burned: false },
         { id: 'contacts', title: 'Band contacts: call, text, email from the app', aud: ALL, file: 'tutorials/contacts', len: '1:27', rev: 'ebdc0dae', burned: false },
-        { id: 'second-band', title: 'Start or join a second band, and switch between them', aud: ALL, file: 'tutorials/second-band', len: '1:18', rev: 'fdd65392', burned: false },
+        { id: 'second-band', title: 'Start or join a second band, and switch between them', aud: ALL, file: 'tutorials/second-band', len: '1:15', rev: '6523a493', burned: false },
         { id: 'feedback', title: 'Send feedback', aud: ALL }
       ] }
     ]

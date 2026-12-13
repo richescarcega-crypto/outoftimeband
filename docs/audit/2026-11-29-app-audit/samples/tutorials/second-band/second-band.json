@@ -1,17 +1,17 @@
 {
- "seconds": 77.8,
+ "seconds": 74.9,
  "voices": [
   "af_bella"
  ],
- "len": "1:18",
- "rev": "fdd65392",
+ "len": "1:15",
+ "rev": "6523a493",
  "cues": 12,
  "zooms": 0,
  "segments": [
   {
    "who": "sam",
    "off": 0,
-   "len": 77.8,
+   "len": 74.9,
    "zooms": 0
   }
  ]
