@@ -369,6 +369,14 @@ window.__spot = function (r) {
 window.__clearToasts = function () { var t = document.getElementById('app-toast'); if (t) { t.style.opacity = '0'; t.style.display = 'none'; } };`;
 
 /** The script rules, checked before anything is recorded. */
+/** Does a line say "calendar" without saying which? The app's tab, capitalised and used as the tab ("Tap Calendar",
+ *  "Calendar at the bottom", "the Calendar tab"), names itself; otherwise "the band app's Calendar", "your phone's
+ *  native calendar", the iPhone's or Google Calendar, or a calendar file. Lowercase "calendar" alone fails. */
+export function calendarUnqualified(text) {
+  if (/band app|band's|native|iPhone|Google|calendar file/i.test(text)) return false;
+  const rest = text.replace(/\bTap Calendar\b/g, '').replace(/\bCalendar at the bottom\b/g, '').replace(/\b(the )?Calendar tab\b/g, '');
+  return /calendar/i.test(rest);
+}
 export function checkScript(SCRIPT) {
   const bad = [];
   // The viewer is whoever the opener is said to (the first line's phone). On anyone else's phone the narration says
@@ -380,7 +388,7 @@ export function checkScript(SCRIPT) {
     const words = l.text.split(/\s+/).filter(Boolean).length;
     if (words > T2.WORDS) bad.push(`${l.id}: ${words} words (at most ${T2.WORDS})`);
     for (const [re, w] of BANNED) if (re.test(l.text)) bad.push(`${l.id}: says "${w}"`);
-    if (/calendar/i.test(l.text) && !/band app|band's|native|iPhone|Google|calendar file/i.test(l.text)) bad.push(`${l.id}: says "calendar" without saying which (the band app's Calendar, or the iPhone's Calendar app / Google Calendar)`);
+    if (calendarUnqualified(l.text)) bad.push(`${l.id}: says "calendar" without saying which (the band app's Calendar, or the iPhone's Calendar app / Google Calendar)`);
     for (const t of l.taps || []) if (!l.text.includes(t)) bad.push(`${l.id}: quotes "${t}" but doesn't say it`);
   });
   assert.deepEqual(bad, [], 'the script follows template 2');
