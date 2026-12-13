@@ -74,7 +74,7 @@
         // Covers the plan's "Roles: admins, musicians and guest subs" too.
         { id: 'mates', title: 'Members, invitations and roles', aud: LEADER, file: 'tutorials/members-roles', len: '2:21', rev: 'fbbb3dfe', burned: true },
         // Dec 13 (request 141): roles became three short lessons. The old id 'roles' opens Change someone's role (ALIASES).
-        { id: 'change-role', title: 'Change someone\'s role', aud: LEADER, file: 'tutorials/change-role', len: '1:10', rev: 'b6c71d6b', burned: false },
+        { id: 'change-role', title: 'Change someone\'s role', aud: LEADER, file: 'tutorials/change-role', len: '0:59', rev: '4ad8f6f1', burned: false },
         { id: 'remove-member', title: 'Remove someone from the band', aud: LEADER, file: 'tutorials/remove-member', len: '1:18', rev: '6fc62511', burned: false },
         { id: 'cancel-invite', title: 'Cancel an invitation', aud: LEADER, file: 'tutorials/cancel-invite', len: '1:27', rev: '2a0ef71e', burned: false },
         { id: 'sub-gig', title: 'Bring in a sub for a gig', aud: LEADER, file: 'tutorials/sub-gig', len: '2:06', rev: 'a2424a16', burned: false },

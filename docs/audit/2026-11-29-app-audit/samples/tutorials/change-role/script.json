@@ -3,12 +3,12 @@
   "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band)",
   "voice": "af_bella (voice two, TUT-RECUT rule 5)",
   "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
-  "note": "Request 141 (Dec 13): one of three lessons split from roles. Pat makes Ed an admin from Home → Mates → Ed's ⋮ → Change role; Ed's phone shows Admin.",
+  "note": "Request 141 (Dec 13): one of three lessons split from roles. Pat makes Ed an admin from Home → Mates → Ed's ⋮ → Change role; Ed's phone shows Admin. Request 168: the roles aren't described; What can each role do? is ringed, not tapped.",
   "lines": [
     {
       "id": "hook",
       "who": "pat",
-      "text": "Want to make a bandmate an admin, or change someone's role?"
+      "text": "Give a bandmate more say in running the band by changing their role."
     },
     {
       "id": "hook2",
@@ -34,19 +34,9 @@
       "text": "To give Ed a new role, tap Change role."
     },
     {
-      "id": "admins",
+      "id": "rolehelp",
       "who": "pat",
-      "text": "Admins help you run the band."
-    },
-    {
-      "id": "musician",
-      "who": "pat",
-      "text": "Musicians can vote on proposals and message the band."
-    },
-    {
-      "id": "guest",
-      "who": "pat",
-      "text": "A Guest, like a sub for one night, sees the schedule, not proposals or pay."
+      "text": "What can each role do? explains every role."
     },
     {
       "id": "role3",

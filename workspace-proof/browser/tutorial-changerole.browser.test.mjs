@@ -1,8 +1,8 @@
 // Browser story TUT-CHANGEROLE (request 141, Dec 13: one of three lessons split from roles): "Change someone's role",
 // in template 2, paced by tutorial-paced.mjs, on Pat's and Ed's phones. Harbor Street Band has its five people, logo and
 // band photo, set up off camera; Ed joined as a Musician.
-// Pat: Home (the question) → Mates → Ed (a Musician) → Ed's ⋮ → Change role → Admin, Musician and Guest explained →
-// Admin (Role updated; the sheet closes by itself). Ed's phone: the bar says Admin, and what admins can do → Next.
+// Pat: Home (the question) → Mates → Ed (a Musician) → Ed's ⋮ → Change role → What can each role do? ringed (request
+// 168: not opened, the roles not described) → Admin (Role updated; the sheet closes by itself). Ed's phone: the bar says Admin, and what admins can do → Next.
 // It also proves ROLE-WORDS (Admin, Musician, Guest) and Ed stored as admin.
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
@@ -44,7 +44,7 @@ after(async () => {
 
 const mate = (page, name) => page.locator('#ml [data-mid]', { hasText: name }).first();
 
-test('TUT-CHANGEROLE Pat makes Ed an admin (Musician and Guest explained); Ed\'s phone says Admin', { timeout: 480000 }, async () => {
+test('TUT-CHANGEROLE Pat makes Ed an admin (What can each role do? ringed); Ed\'s phone says Admin', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const R = recorder(L), P = paced(R);
   const pat = await J.phone('TUTCR-pat', [], L.INIT, L.VCTX);
@@ -85,14 +85,10 @@ test('TUT-CHANGEROLE Pat makes Ed an admin (Musician and Guest explained); Ed\'s
   await p.waitForSelector('#oot-roles .roles-row');
   const edRoles = p.locator('#oot-roles .roles-row', { hasText: 'Ed Brooks' });
   assert.deepEqual(await edRoles.locator('.roles-set').allInnerTexts(), ['Admin', 'Musician', 'Guest'], 'ROLE-WORDS');
-  R.say(pat, 'admins');
-  await P.show(pat, edRoles.locator('.roles-set[data-role="admin"]'));
-  await P.settle(pat);
-  R.say(pat, 'musician');
-  await P.show(pat, edRoles.locator('.roles-set[data-role="member"]'));
-  await P.settle(pat);
-  R.say(pat, 'guest');
-  await P.show(pat, edRoles.locator('.roles-set[data-role="guest"]'));
+  // Rich (request 168): the roles aren't described here; the sheet's own explainer is ringed, not opened.
+  const help = p.locator('#oot-roles summary', { hasText: 'What can each role do?' });
+  R.say(pat, 'rolehelp');
+  await P.show(pat, help);
   await P.settle(pat);
   R.say(pat, 'role3');
   await toastTap(R, P, pat, edRoles.locator('.roles-set[data-role="admin"]'), 'Admin', 'roleset', /^Role updated$/);
