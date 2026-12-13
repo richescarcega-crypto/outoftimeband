@@ -4,20 +4,20 @@
   "af_bella"
  ],
  "len": "1:41",
- "rev": "686236ea",
- "cues": 16,
- "zooms": 1,
+ "rev": "1a43569e",
+ "cues": 17,
+ "zooms": 0,
  "segments": [
   {
    "who": "pat",
    "off": 0,
-   "len": 88.8,
-   "zooms": 1
+   "len": 88.9,
+   "zooms": 0
   },
   {
    "who": "sam",
-   "off": 88.8,
-   "len": 12.1,
+   "off": 88.9,
+   "len": 12.2,
    "zooms": 0
   }
  ]
