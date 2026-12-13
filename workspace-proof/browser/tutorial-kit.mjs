@@ -5,7 +5,7 @@
 // burned into a band under the phone, cards between scenes. Every re-recording uses TEMPLATE 2 (lesson(slug, { v2: true }),
 // the instructional designer's spec, tutorial-review eval3 §7):
 //   - 824×1780 at 30 fps, H.264, +faststart; the frame is the phone screen (412×850 at 2×) under an 80 px bar that holds
-//     the whose-phone badge ("ADMIN · Pat" in gold, "MEMBER 1 · Sam" in blue; the bandleader names the cast Admin, Member 1, Member 2, Sub 1, Sub 2), so the badge never covers the app;
+//     the whose-phone badge ("BANDLEADER · Pat's phone" in gold, "BANDMATE · Sam's phone" in blue, "SUB · Rosa's phone" in purple: the narration's own words, Dec 13; "ADMIN"/"MEMBER 1" were jargon and ADMIN contradicted Pat's Owner pill), so the badge never covers the app;
 //   - no captions in the picture: the .vtt is written (cues of at most 2 lines × 42 characters, 1.5–6 s each) and the
 //     Help player shows it; no cards: a tip is a line said over the live screen;
 //   - every tap: the ring stays on the target at least 1.8 s (longer while the line is still naming it) before the tap,
@@ -299,12 +299,12 @@ export const CTX2 = { viewport: { width: 412, height: 850 }, deviceScaleFactor: 
 export const CLOCK = '2026-12-10T18:20:00-06:00';   // Thursday, Dec 10, 6:20 PM in Chicago
 export const BAND = 'Harbor Street Band';
 export const CAST = {
-  pat: { name: 'Pat Rivera', email: 'pat@example.test', badge: 'ADMIN · Pat', bg: '0xf5c518', ink: '0x0d2050' },
-  sam: { name: 'Sam Okafor', email: 'sam@example.test', badge: 'MEMBER 1 · Sam', bg: '0x4a9eff', ink: '0xffffff' },
-  ed: { name: 'Ed Brooks', email: 'ed@example.test', badge: 'MEMBER 2 · Ed', bg: '0x4a9eff', ink: '0xffffff' },
-  jo: { name: 'Jo Marsh', email: 'jo@example.test', badge: 'MEMBER 3 · Jo', bg: '0x4a9eff', ink: '0xffffff' },
-  dana: { name: 'Dana Reyes', email: 'dana@example.test', badge: 'MEMBER 4 · Dana', bg: '0x4a9eff', ink: '0xffffff' },
-  rosa: { name: 'Rosa Diaz', email: 'rosa@example.test', badge: 'SUB 1 · Rosa', bg: '0xc47dff', ink: '0xffffff' }
+  pat: { name: 'Pat Rivera', email: 'pat@example.test', badge: "BANDLEADER · Pat's phone", bg: '0xf5c518', ink: '0x0d2050' },
+  sam: { name: 'Sam Okafor', email: 'sam@example.test', badge: "BANDMATE · Sam's phone", bg: '0x4a9eff', ink: '0xffffff' },
+  ed: { name: 'Ed Brooks', email: 'ed@example.test', badge: "BANDMATE · Ed's phone", bg: '0x4a9eff', ink: '0xffffff' },
+  jo: { name: 'Jo Marsh', email: 'jo@example.test', badge: "BANDMATE · Jo's phone", bg: '0x4a9eff', ink: '0xffffff' },
+  dana: { name: 'Dana Reyes', email: 'dana@example.test', badge: "BANDMATE · Dana's phone", bg: '0x4a9eff', ink: '0xffffff' },
+  rosa: { name: 'Rosa Diaz', email: 'rosa@example.test', badge: "SUB · Rosa's phone", bg: '0xc47dff', ink: '0xffffff' }
 };
 export const BANNED = [[/\brevs?\b/i, 'rev'], [/musicbrainz/i, 'MusicBrainz'], [/\bsync/i, 'sync'], [/\bconsole\b/i, 'console'], [/copy from the original app/i, 'copy from the original app'], [/\bcross\b/i, 'cross (say "the X at the top right")'], [/\bHome (says|shows|has)\b/i, 'Home says/shows/has (Rich: say "a banner shows up on Home", or what is on Home, plainly)']];
 
@@ -395,7 +395,7 @@ export async function bandArt(J, page) {
 }
 
 /** The cast's own profile photos (the bandleader's pictures, Dec 12), so no bubble on Mates or Chat is empty.
- *  harborStreet adds them for the five members; a test that brings in Rosa (SUB 1) calls myPhoto(J, page, 'rosa') on her phone. */
+ *  harborStreet adds them for the five members; a test that brings in Rosa (the sub) calls myPhoto(J, page, 'rosa') on her phone. */
 export const PORTRAITS = { pat: 'pat-portrait.jpg', sam: 'sam-portrait.jpg', ed: 'ed-portrait.jpg', jo: 'jo-portrait.jpg', dana: 'dana-portrait.jpg', rosa: 'rosa-portrait.jpg' };
 /** Off camera, the way a musician does it on their own phone: Mates ⋮ → My profile photo → choose a photo → Save. */
 export async function myPhoto(J, page, k) {
@@ -483,10 +483,10 @@ export function cut2(L, src, cues, plan, zooms = []) {
     const lf = path.join(VID, 'badge' + i + '.txt'); fs.writeFileSync(lf, who.badge);
     const zs = zooms.filter((z) => z.who === g.who && z.b > g.s && z.a < g.e).map((z) => ({ ...z, a: z.a - g.s, b: z.b - g.s }));
     let badge = `drawtext=fontfile=${FONT}:textfile=${lf}:fontcolor=${who.ink}:fontsize=32:box=1:boxcolor=${who.bg}:boxborderw=12:x=(w-text_w)/2:y=(${T2.BAR}-text_h)/2`;
-    // WHOSE-PHONE (Rich, Dec 12): when the phone changes, a big "MEMBER 1 · Sam's phone" banner for 2.5 s, so nobody
+    // WHOSE-PHONE (Rich, Dec 12): when the phone changes, a big "BANDMATE · Sam's phone" banner for 2.5 s, so nobody
     // has to read the small badge to know whose phone and which role this is.
     if (i > 0 && plan[i - 1].who !== g.who) {
-      const bf = path.join(VID, 'switch' + i + '.txt'); fs.writeFileSync(bf, who.badge + "'s phone");
+      const bf = path.join(VID, 'switch' + i + '.txt'); fs.writeFileSync(bf, who.badge);
       badge += `,drawtext=fontfile=${FONT}:textfile=${bf}:fontcolor=${who.ink}:fontsize=52:box=1:boxcolor=${who.bg}:boxborderw=26:x=(w-text_w)/2:y=${Math.round(T2.H * 0.30)}:alpha='if(lt(t,0.25),t/0.25,if(lt(t,2.2),1,max(0,(2.5-t)/0.3)))':enable='lt(t,2.5)'`;
     }
     ff(['-ss', String(g.s), '-to', String(g.e), '-i', src[g.who], '-an', '-vf', `fps=${T2.FPS},scale=${T2.W}:${T2.PHONE_H}:flags=lanczos${zoomFilter(zs)},pad=${T2.W}:${T2.H}:0:${T2.BAR}:0x0a1020,${badge}`, '-r', String(T2.FPS), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '22', path.join(VID, g.name)]);
