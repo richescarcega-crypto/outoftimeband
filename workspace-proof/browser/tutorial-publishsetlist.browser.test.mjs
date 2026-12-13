@@ -78,8 +78,7 @@ test('TUT-PUB Send the setlist to the band: Pat publishes the setlist for the gi
   else await P.quick(pat, card);
   await p.locator('.setlist-expanded-kebab').first().waitFor({ state: 'visible', timeout: 10000 });
   // The draft idea, as the app's own help puts it: edits stay a working draft; the band's show view uses the published version.
-  // Kept true to today's app: members can open the working draft on Setlists, but the notice and Got it go out only
-  // when it's sent (SETLIST-DRAFT-VISIBLE is logged for Rich).
+  // True once SETLIST-DRAFT-VISIBLE lands: members see only the last sent version (merge that before recording).
   const songsBox = p.locator('#sll .setlist-expanded-song').first().locator('xpath=..');
   R.say(pat, 'draft');
   await P.show(pat, songsBox);
