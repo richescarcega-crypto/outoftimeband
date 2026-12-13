@@ -212,10 +212,11 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   const ready = p.locator('#proposals-list .reh-ready').first();
   assert.match(flat(await ready.innerText()), /Ready to confirm/);
   const card = p.locator('#proposals-list .reh-open-status').first();
-  const tally = card.getByText('5 of 5 responded').first();
+  const plist = p.locator('#proposals-list');
+  const tally = plist.getByText('5 of 5 responded').first();
   await tally.waitFor({ state: 'visible', timeout: 10000 });
   R.say(pat, 'pick');
-  await R.showEach(pat, [tally, card.getByText(/5 yes/).first()]);
+  await R.showEach(pat, [tally, plist.getByText(/5 yes/).first()]);
   await P.quick(pat, card);
   await p.waitForSelector('#reh-sheet[data-status-sheet="1"] .reh-card');
   const conf = p.locator('#reh-sheet .reh-card button', { hasText: /Confirm rehearsal$/ }).first();
