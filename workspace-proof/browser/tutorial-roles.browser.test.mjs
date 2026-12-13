@@ -1,11 +1,11 @@
 // Browser story TUT-ROLES (TUT-RECUT lesson 6, Dec 12): "Roles: admins, guests, and removing someone", in template 2,
 // paced by tutorial-paced.mjs, on Pat's and Ed's phones. Made from members-roles 9–24, starting with Ed already in the
 // band (inviting is the lesson Invite your musicians). Harbor Street Band has its five people, logo and band photo, set
-// up off camera. Lee (keys) is invited on camera, the link texted to the wrong Lee, and canceled (Rich, request 79).
+// up off camera. Lee Park (keys) is invited on camera, the link texted to Lee Chen by mistake, and canceled (Rich, requests 79, 104).
 // Pat: Home (the question, rule 10) → Mates → Ed's ⋮ (a Musician) → Change role → (Musician and Guest explained) →
 // Admin → X. Ed: his Home says Admin. Pat: Jo's ⋮ →
-// Remove from band → Remove; Mates ⋮ (its seven options) → Invite a musician → "Lee (keys)" → Create invitation link →
-// Copy link → Lee's pending row → Cancel invitation → Cancel invitation (the dialog) → X.
+// Remove from band → Remove; Mates ⋮ (its seven options) → Invite a musician → "Lee Park, keys" → Create invitation link →
+// Copy link → Lee's pending row → Cancel invitation → Cancel invitation (the dialog) → (make a new invitation, as in Invite your musicians) → X.
 // It also proves ROLE-WORDS (Admin, Musician, Guest), Ed stored as admin, Jo removed, Lee's link canceled.
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
@@ -31,7 +31,7 @@ const { chromium } = require('playwright');
 let testEnv, server, browser;
 const J = journeys(() => server);
 const L = lesson('roles', { v2: true });
-const WRONG = 'Lee (keys)';
+const WRONG = 'Lee Park, keys';   // Rich (request 104): the two Lees made concrete, Lee Park (keys) and Lee Chen (a friend)
 const BLUR = `document.addEventListener('DOMContentLoaded', function () { var s = document.createElement('style'); s.textContent = '#oot-invite .inv-link{filter:blur(7px)}'; document.head.appendChild(s); });`;
 const MATES_MENU = ['Invite a musician', 'Share contacts', 'My profile photo', 'How to pay me', 'Roles', 'Band photo', 'Band logo'];
 
@@ -71,7 +71,9 @@ test('TUT-ROLES Roles: Pat makes Ed an admin (Guest explained), removes Jo and c
   // ── Pat: Home (the question), Mates, Ed becomes an admin. ──
   let g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);
-  R.say(pat, 'hook');   // rules 10 and 18: on Home, the question names the button, ringed before the tap
+  R.say(pat, 'hook');   // rules 10 and 18: on Home, the question, then the button named and ringed before the tap
+  await P.settle(pat);
+  R.say(pat, 'hook2');   // Rich (request 99): "…remove someone from the band?" is 16 words with this, so it's its own line
   await P.tap(pat, '#tb-band', 'Mates');
   await mate(p, 'Ed Brooks').waitFor({ timeout: 20000 });
   R.say(pat, 'role');
@@ -142,6 +144,8 @@ test('TUT-ROLES Roles: Pat makes Ed an admin (Guest explained), removes Jo and c
   R.say(pat, 'lee');
   await P.settle(pat);
   R.say(pat, 'leedots');
+  await P.settle(pat);
+  R.say(pat, 'leedots2');   // the tap goes with "Tap the three dots at the top right." (Rich, request 103)
   await P.quick(pat, p.locator('#band-roster-menu-btn'));
   const sheet = p.locator('#band-roster-action-sheet');
   const inv = sheet.locator('.rm-invite');
@@ -151,10 +155,10 @@ test('TUT-ROLES Roles: Pat makes Ed an admin (Guest explained), removes Jo and c
   const labels = [];
   for (const b of items) labels.push(flat(await b.locator('.songs-sheet-btn-label').innerText()));
   assert.deepEqual(labels, MATES_MENU, 'the Mates ⋮ options, top to bottom, as the two lines name them');
-  R.say(pat, 'options2');   // each option ringed as it's named: four on this line, three on the next
-  await R.showEach(pat, items.slice(0, 4), 1000);
+  R.say(pat, 'options2');   // each option ringed as it's named: three on this line, four on the next (request 103)
+  await R.showEach(pat, items.slice(0, 3), 1000);
   R.say(pat, 'options3');
-  await R.showEach(pat, items.slice(4), 1000);
+  await R.showEach(pat, items.slice(3), 1000);
   R.say(pat, 'leeinvite');
   await P.tap(pat, inv, 'Invite a musician', inv.locator('.songs-sheet-btn-label'));
   await p.waitForSelector('#oot-invite .inv-create');
@@ -174,19 +178,21 @@ test('TUT-ROLES Roles: Pat makes Ed an admin (Guest explained), removes Jo and c
   await P.settle(pat);
   const lee = p.locator('#oot-invite .inv-row[data-status="pending"]', { hasText: WRONG });
   await lee.waitFor({ timeout: 15000 });
-  assert.match(flat(await lee.innerText()), /^Pending · for Lee \(keys\)/);
+  assert.match(flat(await lee.innerText()), /^Pending · for Lee Park, keys/);
   R.say(pat, 'oops2');   // Lee's pending row, ringed
   await P.show(pat, lee);
   await P.settle(pat);
   R.say(pat, 'wrong3');
   await P.tap(pat, lee.locator('.inv-revoke'), 'Cancel invitation');
   await p.waitForSelector('#app-confirm', { state: 'visible' });
-  assert.match(flat(await p.innerText('#app-confirm')), /Cancel the invitation for Lee \(keys\)\?/);
+  assert.match(flat(await p.innerText('#app-confirm')), /Cancel the invitation for Lee Park, keys\?/);
   assert.equal(flat(await p.innerText('#app-confirm-ok')), 'Cancel invitation', 'the dialog button the line names');
   R.say(pat, 'wrong4');
   await held(R, pat, '#app-confirm-card');
   await toastTap(R, P, pat, '#app-confirm-ok', 'Cancel invitation', 'canceled', /^Invitation canceled$/);
   await p.locator('#oot-invite .inv-row[data-status="pending"]', { hasText: WRONG }).waitFor({ state: 'detached', timeout: 15000 });
+  R.say(pat, 'newlink');   // Rich (request 104): finish the job, pointing to the Invite lesson
+  await P.settle(pat);
   R.say(pat, 'wrongx');
   await P.quick(pat, p.locator('#oot-invite .inv-close'));
   R.say(pat, 'owner');

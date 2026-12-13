@@ -8,7 +8,12 @@
     {
       "id": "hook",
       "who": "pat",
-      "text": "Want to make someone an admin, or remove someone? From Home, tap Mates.",
+      "text": "Want to make someone an admin, or remove someone from the band?"
+    },
+    {
+      "id": "hook2",
+      "who": "pat",
+      "text": "From Home, tap Mates.",
       "taps": [
         "Mates"
       ]
@@ -21,7 +26,7 @@
     {
       "id": "dots",
       "who": "pat",
-      "text": "To see Ed's options, tap Ed's three dots."
+      "text": "Let's make Ed an admin. Tap the three dots next to Ed's name."
     },
     {
       "id": "options",
@@ -31,7 +36,7 @@
     {
       "id": "role2",
       "who": "pat",
-      "text": "Tap Change role."
+      "text": "To give Ed a new role, tap Change role."
     },
     {
       "id": "admins",
@@ -69,7 +74,7 @@
     {
       "id": "admin2",
       "who": "ed",
-      "text": "Admins can invite people, edit gigs, make flyers, and notify the band of changes."
+      "text": "Admins can invite people, edit gigs, and notify the band of changes."
     },
     {
       "id": "remove",
@@ -79,7 +84,7 @@
     {
       "id": "removedots",
       "who": "pat",
-      "text": "To see Jo's options, tap Jo's three dots."
+      "text": "To remove Jo, tap the three dots next to Jo's name."
     },
     {
       "id": "remove2",
@@ -102,27 +107,32 @@
     {
       "id": "lee",
       "who": "pat",
-      "text": "Now say you're inviting a new keyboard player, Lee."
+      "text": "Let's say you want to invite a new keyboard player, Lee Park."
     },
     {
       "id": "leedots",
       "who": "pat",
-      "text": "To see more Mates options, tap the three dots."
+      "text": "First, open the Mates menu."
+    },
+    {
+      "id": "leedots2",
+      "who": "pat",
+      "text": "Tap the three dots at the top right."
     },
     {
       "id": "options2",
       "who": "pat",
-      "text": "Invite a musician, Share contacts, My profile photo, and How to pay me."
+      "text": "Menu options include Invite a musician, Share contacts, and My profile photo."
     },
     {
       "id": "options3",
       "who": "pat",
-      "text": "Then Roles, Band photo, and Band logo."
+      "text": "Also How to pay me, Roles, Band photo, and Band logo."
     },
     {
       "id": "leeinvite",
       "who": "pat",
-      "text": "Tap Invite a musician.",
+      "text": "In this case, tap Invite a musician.",
       "taps": [
         "Invite a musician"
       ]
@@ -130,12 +140,12 @@
     {
       "id": "leefor",
       "who": "pat",
-      "text": "Type who it's for: Lee, keys."
+      "text": "Type who it's for: Lee Park, keys."
     },
     {
       "id": "leecreate",
       "who": "pat",
-      "text": "Tap Create invitation link.",
+      "text": "To make Lee's link, tap Create invitation link.",
       "taps": [
         "Create invitation link"
       ]
@@ -143,7 +153,7 @@
     {
       "id": "leecopy",
       "who": "pat",
-      "text": "Tap Copy link.",
+      "text": "To share it, tap Copy link.",
       "taps": [
         "Copy link"
       ]
@@ -161,12 +171,12 @@
     {
       "id": "oops",
       "who": "pat",
-      "text": "Oops. You sent it to the wrong Lee."
+      "text": "Oops. You texted Lee Chen, a friend, not Lee Park, your new keyboard player."
     },
     {
       "id": "oops2",
       "who": "pat",
-      "text": "Cancel it, so that link stops working."
+      "text": "Cancel it, so Lee Chen can't join with that link."
     },
     {
       "id": "wrong3",
@@ -179,7 +189,7 @@
     {
       "id": "wrong4",
       "who": "pat",
-      "text": "It asks to cancel the invitation for Lee. To confirm, tap Cancel invitation.",
+      "text": "It asks to cancel the invitation for Lee Park. To confirm, tap Cancel invitation.",
       "taps": [
         "Cancel invitation"
       ]
@@ -188,6 +198,11 @@
       "id": "canceled",
       "who": "pat",
       "text": "Invitation canceled. Nobody can join with that link now."
+    },
+    {
+      "id": "newlink",
+      "who": "pat",
+      "text": "To invite Lee Park, make a new invitation, as in Invite your musicians."
     },
     {
       "id": "wrongx",
