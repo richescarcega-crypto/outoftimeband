@@ -29,7 +29,7 @@
   {
    "id": "split",
    "who": "pat",
-   "text": "Split gig pay, or Request reimbursement. Tap Split gig pay.",
+   "text": "Choose Split gig pay or Request reimbursement. Tap Split gig pay.",
    "taps": [
     "Split gig pay"
    ]
@@ -47,7 +47,7 @@
   {
    "id": "change",
    "who": "pat",
-   "text": "It splits evenly. To change who played, or who gets more, tap Change.",
+   "text": "By default, it splits evenly among the players. To adjust, tap Change.",
    "taps": [
     "Change"
    ]
@@ -55,7 +55,7 @@
   {
    "id": "ed",
    "who": "pat",
-   "text": "Your bandmate Ed didn't play this one. Deselect Ed."
+   "text": "Your bandmate Ed didn't play. Clear Ed's check mark."
   },
   {
    "id": "plus",
@@ -75,7 +75,7 @@
   {
    "id": "tick",
    "who": "pat",
-   "text": "Your sub Rosa covered for Ed. Guests start deselected, so select Rosa."
+   "text": "Your sub Rosa covered for Ed. Subs start unchecked, so check Rosa."
   },
   {
    "id": "flat",
@@ -121,7 +121,7 @@
   {
    "id": "row",
    "who": "pat",
-   "text": "Tap the gig to see each person's pay, and why."
+   "text": "Tap the gig to see each person's pay."
   },
   {
    "id": "row2",
