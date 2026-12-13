@@ -18,15 +18,15 @@
     {"id": "back", "who": "pat", "text": "When you're done listening, go back to the band app."},
     {"id": "back2", "who": "pat", "text": "You're right where you left off."},
     {"id": "pick", "who": "pat", "text": "Tap the one your band learns from."},
-    {"id": "details", "who": "pat", "text": "Found it! The app fills in the title, artist, length and a lyrics page."},
+    {"id": "details", "who": "pat", "text": "Found it! The app fills in the title, artist, playing time and a lyrics page."},
     {"id": "sources", "who": "pat", "text": "Each one says where it came from."},
     {"id": "runtime", "who": "pat", "text": "The video's own running time is kept apart. Videos often have an intro."},
-    {"id": "length", "who": "pat", "text": "The setlist length comes from the studio recording. Change it if yours runs longer."},
+    {"id": "length", "who": "pat", "text": "The playing time comes from the studio recording. Change it if yours runs longer."},
     {"id": "miss", "who": "pat", "text": "Didn't find it? Type the details in yourself."},
     {"id": "tempo", "who": "pat", "text": "No tempo found? Tap Tap tempo on the beat; the BPM fills in.", "taps": ["Tap tempo"]},
     {"id": "close", "who": "pat", "text": "It's close, not exact. Change it any time."},
     {"id": "save", "who": "pat", "taps": ["Save"], "text": "All set? Tap Save."},
-    {"id": "result", "who": "pat", "text": "It's in Songs with its length, ready for a setlist."},
+    {"id": "result", "who": "pat", "text": "It's in Songs with its playing time, ready for a setlist."},
     {"id": "sam", "who": "sam", "text": "On Sam's phone, a band member, it's there too, ready to learn."},
     {"id": "next", "who": "sam", "text": "Next: Import your song list."}
   ]
