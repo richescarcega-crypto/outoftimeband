@@ -111,6 +111,8 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with his ow
   assert.deepEqual(await starts.evaluateAll((els) => els.map((e) => e.querySelector('b').innerText.trim())), ['Use a design', 'Use a photo', 'Use a finished poster']);
   await R.showEach(pat, [starts.nth(0), starts.nth(1), starts.nth(2)], 900);
   const usePhoto = p.locator('#oot-flyer .fly-start[data-start="photo"]');
+  // No dead air (Dec 13 review: 4.0 s from this tap to the sheet's line): the line starts 0.4 s after the sheet's rows are up.
+  if (RECORD) R.afterNextTap(async () => { await p.locator('#oot-flyer-import[data-kind="photo"] .pc-rows').waitFor({ state: 'visible', timeout: 10000 }); await p.waitForTimeout(400); });
   await R.tap(pat, usePhoto, 'Use a photo', 0.95, usePhoto.locator('b'));
   await p.waitForSelector('#oot-flyer-import[data-kind="photo"]');
   // The app's own photo sheet (Dec 13 review: it sat 4.8 s unsaid): its three rows named and ringed in order, then
