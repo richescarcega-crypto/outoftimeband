@@ -26,7 +26,12 @@
     {
       "id": "opts",
       "who": "pat",
-      "text": "You can add songs, paste a list, suggest one, share the list, and more."
+      "text": "The options: Add new song, Quick paste, Suggest a song and Song suggestions."
+    },
+    {
+      "id": "opts2",
+      "who": "pat",
+      "text": "Then Find missing details, Share library and Delete songs."
     },
     {
       "id": "paste",

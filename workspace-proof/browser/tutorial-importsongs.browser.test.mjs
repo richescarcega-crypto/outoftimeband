@@ -28,7 +28,7 @@ import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK 
 import { bandArt, artShows, paced } from './tutorial-paced.mjs';
 import { richRules } from './tutorial-richrules.mjs';
 import { SONGS, songStandIns } from './tutorial-songfakes.mjs';
-import { toastLine } from './tutorial-recut.mjs';
+import { toastLine, keepCut } from './tutorial-recut.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -81,7 +81,7 @@ test('TUT-IMPORT Import your song list: Quick paste four songs with their record
   await p.waitForSelector('#songs-menu-btn', { state: 'visible' });
   R.say(pat, 'dots');
   await P.quick(pat, p.locator('#songs-menu-btn'));
-  await RR.menu(pat, p.locator('#songs-action-sheet'), 'opts', ['Add new song', 'Quick paste', 'Suggest a song', 'Song suggestions', 'Share library']);
+  await RR.menu(pat, p.locator('#songs-action-sheet'), [['opts', 4], ['opts2', 3]], ['Add new song', 'Quick paste', 'Suggest a song', 'Song suggestions', 'Find missing details', 'Share library', 'Delete songs']);
   R.say(pat, 'paste');
   await P.tap(pat, p.locator('#songs-action-sheet .songs-sheet-btn', { hasText: 'Quick paste' }).first(), 'Quick paste',
     p.locator('#songs-action-sheet .songs-sheet-btn', { hasText: 'Quick paste' }).first().locator('.songs-sheet-btn-label'));
@@ -156,5 +156,6 @@ test('TUT-IMPORT Import your song list: Quick paste four songs with their record
   if (RECORD) await new Promise((r) => setTimeout(r, 4000));   // the tail of the video is written before the phones close
   const vp = RECORD ? await p.video().path() : null, vs = RECORD ? await sp.video().path() : null;
   await pat.ctx.close(); await sam.ctx.close();
+  if (RECORD) keepCut(L, { pat: vp, sam: vs }, R);   // the footage and cut plan, kept for a later re-cut (recut-kept.mjs)
   if (RECORD) console.log('[TUT-IMPORT cut]', JSON.stringify(cut2(L, { pat: vp, sam: vs }, R.cues, R.segs, R.zooms)));
 });

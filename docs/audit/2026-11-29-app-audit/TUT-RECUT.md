@@ -44,8 +44,9 @@ behind this plan is in the line numbers below (`samples/tutorials/<name>/script.
 | 14 | republish-setlist | Change the order and send it again | Bandleader | share-setlist 10–24 (+ build-setlist 20–21) |
 | 15 | stage-setlist | Stage view and other ways to share | Bandleader | share-setlist 26–35 |
 | **Rehearsals** |
-| 16 | propose-rehearsal ☝ | Find a rehearsal date everyone can make | Everyone | propose-rehearsal, all |
-| 17 | phone-calendar ☝ | Put a gig in your phone's native calendar (optional) | Everyone | Dec 13 (request 62): one short optional lesson. Opens on the band's calendar and its private events; one gig's Download calendar file; the phone's copy won't update but the band's calendar will; whole schedule mentioned in one line. phone-schedule dropped. Last in Help's Calendar group. |
+| 16 | phone-calendar ☝ | Your band's calendar | Everyone | Dec 13 (Rich, request 62 re-made): a tour of the band app's Calendar, first in viewing order and first in Help's Calendar and Rehearsals groups (id kept for links). The key (Gig, Rehearsal, Blackout, Personal; Custom, Holiday, Birthday in one line), a gig (time, place, setlist), a rehearsal, a personal event and a blackout date on the month; ends on one line ringing the Calendar ⋮ for the phone's native calendar, not opened. No native-calendar demo. phone-schedule dropped. |
+| 17 | propose-rehearsal ☝ | Find a rehearsal date everyone can make | Everyone | propose-rehearsal, all |
+| 17a | share-rehearsal | Share a rehearsal | Everyone | Dec 13 (Rich): re-made live; band chat, a bandmate, text or email. No native-calendar demo (the calendar-file buttons aren't taught). |
 | **Gigs** |
 | 18 | book-gig ☝ | Book a gig | Bandleader | book-gig 1–4 |
 | 19 | change-gig | Change or cancel a gig | Bandleader | book-gig 5–15 |
@@ -63,11 +64,12 @@ behind this plan is in the line numbers below (`samples/tutorials/<name>/script.
 **Sharing** is taught inside the lesson for each thing you share, not in a separate share video, so it's never taught twice:
 - setlist: Stage view and other ways to share (15)
 - flyer: 21
-- gig or rehearsal to your phone's calendar, and Calendar ⋮ Share for the band's schedule: 17
+- rehearsal to the band, a bandmate, text or email: 17a
+- the phone's native calendar: pointed at once, in 16 (not demonstrated)
 - invite link: 4
 - song suggestion to the band: 8
 
-The following go away: photos-images (split into 2, 5 and 21), members-roles (split into 4 and 6), share-setlist (split into 13–15), find-recording (split into 9 and 11), and share-rehearsal (replaced by 17).
+The following go away: photos-images (split into 2, 5 and 21), members-roles (split into 4 and 6), share-setlist (split into 13–15), find-recording (split into 9 and 11). share-rehearsal stays, re-made as 17a (Share a rehearsal, Dec 13).
 The lessons that are walkthroughs only (alerts, quick-start, unavailable, switch-bands, feedback) stay in their groups with **Show me** and no video.
 
 ## Proof

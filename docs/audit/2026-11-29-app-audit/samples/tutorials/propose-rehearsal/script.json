@@ -26,7 +26,7 @@
     {
       "id": "opts",
       "who": "pat",
-      "text": "Rehearsal proposals, sharing, and more are here."
+      "text": "New rehearsal proposal, Rehearsal proposals and Share band schedule are all here."
     },
     {
       "id": "new",
@@ -147,7 +147,7 @@
     {
       "id": "next",
       "who": "sam",
-      "text": "Next: Put a gig in your phone's native calendar (optional)."
+      "text": "Next: Share a rehearsal."
     }
   ]
 }

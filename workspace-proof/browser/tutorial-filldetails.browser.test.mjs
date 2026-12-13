@@ -26,6 +26,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
+import { keepCut } from './tutorial-recut.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK } from './tutorial-kit.mjs';
 import { bandArt, artShows, paced } from './tutorial-paced.mjs';
@@ -171,5 +172,6 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   if (RECORD) await new Promise((r) => setTimeout(r, 4000));   // the tail of the video is written before the phones close
   const vp = RECORD ? await p.video().path() : null, vs = RECORD ? await sp.video().path() : null;
   await pat.ctx.close(); await sam.ctx.close();
+  if (RECORD) keepCut(L, { pat: vp, sam: vs }, R);   // the footage and cut plan, kept for a later re-cut (recut-kept.mjs)
   if (RECORD) console.log('[TUT-FILL cut]', JSON.stringify(cut2(L, { pat: vp, sam: vs }, R.cues, R.segs, R.zooms)));
 });

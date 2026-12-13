@@ -20,6 +20,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors } from './app-page.mjs';
+import { keepCut } from './tutorial-recut.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, clockScript, CLOCK, CTX2 } from './tutorial-kit.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
@@ -52,7 +53,10 @@ test('TUT-STAGE Stage view and other ways to share: Sam opens the stage setlist 
   const pat = await J.phone('TUTSTAGE-pat', [], init, CTX2);   // Pat isn't filmed in this lesson
   const p = pat.page;
   p.on('dialog', (x) => x.dismiss().catch(() => {}));
-  const sam = await J.phone('TUTSTAGE-sam', [], L.INIT, L.VCTX);
+  // The stand-in navigator.share (the kit's FOOTAGE2, recorded runs only) is added to plain runs too, so both show
+  // Other apps… (a desktop browser has no share menu; a phone does). Shortcut a musician can't take: named in the kit.
+  const SHARE = "if (!navigator.share) navigator.share = function () { return Promise.resolve(); };";
+  const sam = await J.phone('TUTSTAGE-sam', [], RECORD ? L.INIT : L.INIT + '\n' + SHARE, L.VCTX);
   sam.t0 = Date.now();
   const sp = sam.page;
   await setlistBand(J, pat, sam, init);
@@ -82,7 +86,6 @@ test('TUT-STAGE Stage view and other ways to share: Sam opens the stage setlist 
   await P.quick(sam, kebab);
   const stage = sp.locator('button.songs-sheet-btn', { hasText: 'Stage setlist' }).first();
   await stage.waitFor({ state: 'visible', timeout: 10000 });
-  await RR.menu(sam, sp.locator('#setlist-expanded-action-sheet'), 'opts', ['Stage setlist']);   // the ⋮ walk (Dec 13)
   R.say(sam, 'stage');
   await P.tap(sam, stage, 'Stage setlist', stage.locator('.songs-sheet-btn-label'));
   await sp.waitForSelector('#oot-stage .stg-canvas');
@@ -111,7 +114,6 @@ test('TUT-STAGE Stage view and other ways to share: Sam opens the stage setlist 
   await P.quick(sam, kebab);
   const share = sp.locator('button.songs-sheet-btn', { hasText: 'Share setlist' }).first();
   await share.waitFor({ state: 'visible', timeout: 10000 });
-  await RR.menu(sam, sp.locator('#setlist-expanded-action-sheet'), 'opts2', ['Share setlist']);
   R.say(sam, 'share');
   await P.tap(sam, share, 'Share setlist', share.locator('.songs-sheet-btn-label'));
   await sp.waitForSelector('#oot-share-pv .spv-text');
@@ -124,8 +126,8 @@ test('TUT-STAGE Stage view and other ways to share: Sam opens the stage setlist 
   const pv = (x) => sp.locator('#oot-share-pv ' + x);
   assert.match(flat(await pv('.spv-chat').innerText()), /^Send to Harbor Street Band chat$/);
   assert.deepEqual((await pv('.spv-file').allInnerTexts()).map((t) => flat(t).split(' ')[0]), ['Spreadsheet', 'Word', 'Text']);
-  R.say(sam, 'ways');
-  await R.showEach(sam, [pv('.spv-chat'), pv('.spv-dm')]);
+  // ON-SCREEN ORDER (Rich, Dec 13): every option named top to bottom, left to right: the message group, then the band
+  // app's, then the files.
   R.say(sam, 'ways2');
   await R.showEach(sam, [pv('.spv-sms'), pv('.spv-email')]);
   // Other apps calls navigator.share (the phone's own share menu); Copy text puts the message on the clipboard.
@@ -133,6 +135,8 @@ test('TUT-STAGE Stage view and other ways to share: Sam opens the stage setlist 
   await R.showEach(sam, [pv('.spv-other')]);
   R.say(sam, 'copy');
   await R.showEach(sam, [pv('.spv-copy')]);
+  R.say(sam, 'ways');
+  await R.showEach(sam, [pv('.spv-chat'), pv('.spv-dm')]);
   R.say(sam, 'ways3');
   await R.showEach(sam, [0, 1, 2].map((i) => pv('.spv-file').nth(i)));
   await R.closing(sam, 'next');
@@ -144,5 +148,6 @@ test('TUT-STAGE Stage view and other ways to share: Sam opens the stage setlist 
   if (RECORD) await new Promise((r) => setTimeout(r, 4000));   // the tail of the video is written before the phone closes
   const vs = RECORD ? await sp.video().path() : null;
   await sam.ctx.close();
+  if (RECORD) keepCut(L, { sam: vs }, R);   // the footage and cut plan, kept for a later re-cut (recut-kept.mjs)
   if (RECORD) console.log('[TUT-STAGE cut]', JSON.stringify(cut2(L, { sam: vs }, R.cues, R.segs, R.zooms)));
 });

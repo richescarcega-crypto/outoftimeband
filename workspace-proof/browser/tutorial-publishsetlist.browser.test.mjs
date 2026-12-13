@@ -9,6 +9,8 @@
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
 //   - the band, songs, gig and setlist are made off camera through the app's own screens (tutorial-setlistband.mjs);
+//   - the roster's join-order stamps are rewritten in join order (Sam, Ed, Jo, Dana) with an admin write to the emulator
+//     (joinOrder): the test clock gives each joining phone its own 'now', so the Who list would come out in a random order;
 //     the invitation links are handed between phones by the test; Ed, Jo and Dana join on phones that are closed
 //     straight after; the logo and band photo are set with setInputFiles; the gig is chosen with selectOption;
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
@@ -24,8 +26,8 @@ import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, clockScript, CLOCK } from './tutorial-kit.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
 import { richRules } from './tutorial-richrules.mjs';
-import { toastTap } from './tutorial-recut.mjs';
-import { SET, SONGS, setlistBand } from './tutorial-setlistband.mjs';
+import { toastTap, keepCut } from './tutorial-recut.mjs';
+import { SET, SONGS, setlistBand, joinOrder, JOIN_ORDER } from './tutorial-setlistband.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -58,6 +60,7 @@ test('TUT-PUB Send the setlist to the band: Pat publishes the setlist for the gi
   sam.t0 = Date.now();
   const sp = sam.page;
   await setlistBand(J, pat, sam, init);
+  await joinOrder(testEnv);   // the roster in join order (see tutorial-setlistband.mjs)
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
   await J.openTab(p, 'home', '#home-menu-btn');
   await artShows(p);
@@ -92,7 +95,6 @@ test('TUT-PUB Send the setlist to the band: Pat publishes the setlist for the gi
   await P.quick(pat, p.locator('.setlist-expanded-kebab').first());
   const pub = p.locator('button.songs-sheet-btn', { hasText: 'Publish for the gig' }).first();
   await pub.waitFor({ state: 'visible', timeout: 10000 });
-  await RR.menu(pat, p.locator('#setlist-expanded-action-sheet'), 'opts', ['Add Song to Setlist', 'Reorder songs', 'Rename setlist', 'Share setlist']);
   R.say(pat, 'publish');
   await P.tap(pat, pub, 'Publish for the gig', pub.locator('.songs-sheet-btn-label'));
   await p.waitForSelector('#oot-pub .pub-summary');
@@ -104,8 +106,13 @@ test('TUT-PUB Send the setlist to the band: Pat publishes the setlist for the gi
   // Who needs to know (Rich, Dec 13): everyone's ticked to start; unticking is taught in the next lesson.
   const box = p.locator('#oot-pub .pub-who-box');
   assert.equal(flat(await box.locator('.ow-count').innerText()), 'All 4 bandmates');
+  // ON-SCREEN ORDER (Rich, Dec 13): the bar (count, Select all, Select none), then each bandmate, top to bottom.
+  const rows = box.locator('.ow-row');
+  assert.deepEqual((await rows.allInnerTexts()).map((t) => flat(t).split(' ')[0]), JOIN_ORDER, 'the bandmates, in the order said');
   R.say(pat, 'who');
-  await R.showEach(pat, [box.locator('.ow-list'), box.locator('.ow-count')]);   // SHOW-EACH (rule 16)
+  await R.showEach(pat, [box.locator('.ow-count'), box.locator('.ow-all[data-all="1"]'), box.locator('.ow-all[data-all="0"]')], 1200);   // pointed at, not tapped
+  R.say(pat, 'whonames');
+  await R.showEach(pat, [0, 1, 2, 3].map((i) => rows.nth(i)), 900);
   assert.equal(flat(await p.innerText('#oot-pub .pub-save')), 'Publish revision 1');
   R.say(pat, 'send');
   await toastTap(R, P, pat, '#oot-pub .pub-save', 'Publish revision 1', 'sent', /^Published revision 1 — sent to 4$/);
@@ -156,5 +163,6 @@ test('TUT-PUB Send the setlist to the band: Pat publishes the setlist for the gi
   if (RECORD) await new Promise((r) => setTimeout(r, 8000));   // the tail of the video is written before the phones close
   const vp = RECORD ? await p.video().path() : null, vs = RECORD ? await sp.video().path() : null;
   await pat.ctx.close(); await sam.ctx.close();
+  if (RECORD) keepCut(L, { pat: vp, sam: vs }, R);   // the footage and cut plan, kept for a later re-cut (recut-kept.mjs)
   if (RECORD) console.log('[TUT-PUB cut]', JSON.stringify(cut2(L, { pat: vp, sam: vs }, R.cues, R.segs, R.zooms)));
 });

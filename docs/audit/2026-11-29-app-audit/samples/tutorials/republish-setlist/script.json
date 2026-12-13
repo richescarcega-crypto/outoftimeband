@@ -26,12 +26,7 @@
     {
       "id": "dots",
       "who": "pat",
-      "text": "Want to see the options for this setlist? Tap the three dots."
-    },
-    {
-      "id": "opts",
-      "who": "pat",
-      "text": "You can add or reorder songs, rename or share the set, and more."
+      "text": "Tap the three dots for this setlist."
     },
     {
       "id": "reorder",
@@ -79,12 +74,7 @@
     {
       "id": "dots2",
       "who": "pat",
-      "text": "Back on your phone. Want to see the setlist options? Tap the three dots."
-    },
-    {
-      "id": "opts2",
-      "who": "pat",
-      "text": "The same setlist options. Now let's send the revised setlist, revision 2."
+      "text": "Back on your phone, tap the three dots again."
     },
     {
       "id": "publish",
@@ -102,7 +92,7 @@
     {
       "id": "who",
       "who": "pat",
-      "text": "Who needs to know: all 4 bandmates are ticked to start."
+      "text": "Who needs to know: Sam, Ed, Jo and Dana are all ticked to start."
     },
     {
       "id": "untick",

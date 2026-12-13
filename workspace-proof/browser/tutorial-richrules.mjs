@@ -2,14 +2,13 @@
 //
 //   1. A finished entry is seen: after anything is typed or picked in a field, the finished value is ringed and held
 //      about 1.7 s before the lesson scrolls or moves on (done, type, fill).
-//   2. A ⋮ menu is walked: when it opens, every option is ringed in order, top to bottom (about 1 s each, 0.7 s on a
-//      long menu), while one short line names a few of them; the next line says "In our example, let's …" and taps
-//      the one the lesson uses (menu).
+//   2. A ⋮ menu that's toured names every option, in on-screen order, each ringed as it's named, across as many
+//      lines as it takes (menu; Rich, Dec 13). A menu that isn't toured rings and names only the option tapped.
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md): fill() stands in for a phone's own date and time pickers;
 // the ring is a footage helper (page.evaluate), as in tutorial-kit.mjs.
 import assert from 'node:assert/strict';
-import { RECORD } from './tutorial-kit.mjs';
+import { RECORD, calendarUnqualified } from './tutorial-kit.mjs';
 
 /** The bandleader's wording rules, checked on the script before anything is filmed (Dec 13): a notice on Home is
  *  "a banner shows up on Home", never "Home says / shows / has" or the sheet's own title; a phone switch has no role
@@ -21,8 +20,9 @@ export function checkWording(lines) {
     if (/needs my attention/i.test(l.text)) bad.push(`${l.id}: "Needs my attention" (say "a banner shows up on Home")`);
     if (/, (a band member|the admin|the bandleader),/i.test(l.text)) bad.push(`${l.id}: a role aside after the phone`);
     // Which calendar (Dec 13): the band app's Calendar, or the phone's native calendar (the iPhone's Calendar app,
-    // Google Calendar). A bare "calendar" leaves the viewer guessing.
-    if (/calendar/i.test(l.text) && !/band app|band's|native|iPhone|Google|calendar file/i.test(l.text)) bad.push(`${l.id}: "calendar" without saying which (the band app's, or your phone's native calendar)`);
+    // Google Calendar). A bare "calendar" leaves the viewer guessing; the tab by name ("Tap Calendar") names itself
+    // (calendarUnqualified, the kit's own rule).
+    if (calendarUnqualified(l.text)) bad.push(`${l.id}: "calendar" without saying which (the band app's, or your phone's native calendar)`);
   }
   // The first "calendar file" says what it's for (your phone's native calendar), in that line or an earlier one.
   const cf = lines.findIndex((l) => /calendar file/i.test(l.text));
@@ -42,9 +42,11 @@ export function richRules(R, L) {
   const type = async (s, sel, text) => { await R.type(s, loc(s, sel), text); await done(s, sel); };
   /** Set directly (a phone's own picker stands behind it), then held. */
   const fill = async (s, sel, v) => { await loc(s, sel).fill(v); await done(s, sel); };
-  /** The open ⋮ sheet's options, top to bottom: their labels must start with `expect` (the ones the line names, in
-   *  order, may be a subset), then `id` is said while each is ringed in turn. */
-  const menu = async (s, sheet, id, expect = []) => {
+  /** The open ⋮ sheet's options, top to bottom (Rich, Dec 13: name every option in on-screen order, ringing each as
+   *  it's named; never ring one that isn't named). `parts` is [[lineId, count], …]: each line names the next `count`
+   *  options, which are ringed in turn while it's said (its spoken length shared among them). `expect` must be every
+   *  label, in order; the counts must add up to all of them. */
+  const menu = async (s, sheet, parts, expect) => {
     const btns = sheet.locator('.songs-sheet-btn');
     await btns.first().waitFor({ state: 'visible', timeout: 10000 });
     const all = [], labels = [];
@@ -55,11 +57,17 @@ export function richRules(R, L) {
       const lb = b.locator('.songs-sheet-btn-label');
       labels.push((await ((await lb.count()) ? lb.first() : b).innerText()).replace(/\s+/g, ' ').trim());
     }
+    console.log('[menu ' + parts.map((p) => p[0]).join('+') + ']', JSON.stringify(labels));
+    assert.equal(labels.length, expect.length, `every option is named: ${JSON.stringify(labels)}`);
+    expect.forEach((e, i) => assert.ok(labels[i].startsWith(e), `option ${i + 1} is ${e}: ${JSON.stringify(labels)}`));
+    assert.equal(parts.reduce((a, p) => a + p[1], 0), all.length, 'the lines name every option');
+    for (const p of parts) for (const id of [p[0]]) assert.ok(L.LINE[id], 'menu line ' + id);
     let k = 0;
-    for (const e of expect) { while (k < labels.length && !labels[k].startsWith(e)) k++; assert.ok(k < labels.length, `the menu has ${e}, in order: ${JSON.stringify(labels)}`); k++; }
-    console.log(`[menu ${id}]`, JSON.stringify(labels));
-    R.say(s, id);
-    await R.showEach(s, all, all.length > 6 ? 700 : 1000);
+    for (const [id, n] of parts) {
+      R.say(s, id);
+      const items = all.slice(k, k + n); k += n;
+      await R.showEach(s, items, Math.max(600, Math.round(L.dur(id) * 1000 / n)));
+    }
     return labels;
   };
   /** A note the app pops up (#app-toast): the line about it starts while it's up, it's ringed, and it must still be on

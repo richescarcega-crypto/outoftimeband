@@ -34,7 +34,7 @@ import { journeys, PW } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, clockScript, CLOCK, CAST, CTX2, BAND, setInstruments, bandArt as kitArt, myPhoto, PORTRAITS } from './tutorial-kit.mjs';
 import { bandArt, artShows, paced } from './tutorial-paced.mjs';
 import { richRules } from './tutorial-richrules.mjs';
-import { toastTap } from './tutorial-recut.mjs';
+import { toastTap, keepCut } from './tutorial-recut.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -132,7 +132,7 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   await P.quick(pat, p.locator('#cal-viewbar .cal-more'));
   const np = p.locator('#cal-more-menu [data-k="newprop"]');
   await np.waitFor({ state: 'visible', timeout: 10000 });
-  await RR.menu(pat, p.locator('#cal-action-sheet'), 'opts', ['New rehearsal proposal', 'Rehearsal proposals', 'Share band schedule']);
+  await RR.menu(pat, p.locator('#cal-action-sheet'), [['opts', 3]], ['New rehearsal proposal', 'Rehearsal proposals', 'Share band schedule']);
   R.say(pat, 'new');
   await P.tap(pat, np, 'New rehearsal proposal', np.locator('.songs-sheet-btn-label'));
   await p.waitForSelector('#reh-sheet .reh-field-title');
@@ -285,5 +285,6 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   if (RECORD) await new Promise((r) => setTimeout(r, 4000));   // the tail of the video is written before the phones close
   const vp = RECORD ? await p.video().path() : null, vs = RECORD ? await sp.video().path() : null;
   await pat.ctx.close(); await sam.ctx.close();
+  if (RECORD) keepCut(L, { pat: vp, sam: vs }, R);   // the footage and cut plan, kept for a later re-cut (recut-kept.mjs)
   if (RECORD) console.log('[TUT-R cut]', JSON.stringify(cut2(L, { pat: vp, sam: vs }, R.cues, R.segs, R.zooms)));
 });

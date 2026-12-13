@@ -1,35 +1,31 @@
-// Browser story TUT-ICS (TUT-RECUT lesson 17, Rich Dec 13): "Put a gig in your phone's native calendar (optional)",
-// about a minute, live in template 2, paced by tutorial-paced.mjs. It leads with the band app's Calendar: gigs,
-// rehearsals and Sam's own private events all live there, so there's no need for another calendar; the native calendar
-// is an option, shown once. Harbor Street Band has its five people, its logo and band photo, a rehearsal on Tuesday
-// Dec 15 and the gig Pier Street Social on Saturday Dec 19 at 8:00 PM; Sam has a private event (Dentist) on Dec 17.
-// Sam: Home → Calendar (the three kinds ringed) → Dec 19 → the gig → ⋮ (walked) → Download calendar file (one .ics with
-// the gig, read by the test) → the green note → open it from downloads → the X → the gig ringed on the month → ⋮ →
-// Share band schedule ringed. Ends: "Next: Book a gig." The stale-copy flow (Changed since your calendar file) stays in
-// the app; this lesson doesn't teach it.
+// Browser story TUT-CAL (TUT-RECUT lesson 17, re-made Dec 13 for Rich): "Your band calendar", about 1:30, live in
+// template 2, paced by tutorial-paced.mjs. The id stays phone-calendar so Help links survive. Sam (a musician) tours the
+// band app's Calendar: the key first (Gig, Rehearsal, Blackout, Custom, Personal, Holiday, Birthday: on-screen order), then the
+// gig on Dec 19 (its time, place and setlist), the rehearsal on Dec 15, Sam's own personal event (Dentist, Dec 17) and
+// Pat's blackout date (Dec 22) on the month. Ends on one line ringing the Calendar's ⋮, where the native-calendar
+// option lives (not opened), then "Next: Find a rehearsal date everyone can make."
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
 //   - the invitation links are handed between phones by the test, off camera; Ed, Jo and Dana join on phones that are
 //     closed straight after; the logo and band photo are set off camera with setInputFiles (tutorial-paced.mjs);
-//   - the gig, the rehearsal and Sam's private event are made off camera through the app's own screens (Calendar; the
-//     day's Personal · only me sheet);
-//   - opening the downloaded file in the phone's calendar app can't be filmed in a browser: the line says where, and
-//     the test reads the file Playwright received instead;
+//   - off camera through the app's own screens: Pat adds four songs, the gig, its setlist (the gig chosen with
+//     selectOption), the rehearsal and a blackout date (Calendar → Blackout); Sam adds a personal event (Dentist)
+//     through the day's Personal · only me sheet; times are typed with fill();
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
 //   - the band-start approval is off for Pat (composeBrowserRules default);
 //   - footage only: the gold ring and dim, tap ripples (page.evaluate), badges in the cut; a toast is waited out, never
 //     hidden.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
-import { toastLine } from './tutorial-recut.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, CTX2 } from './tutorial-kit.mjs';
-import { bandArt, artShows, paced } from './tutorial-paced.mjs';
+import { artShows, paced } from './tutorial-paced.mjs';
+import { setlistBand, GIG, SET } from './tutorial-setlistband.mjs';
+import { keepCut } from './tutorial-recut.mjs';
 import { richRules } from './tutorial-richrules.mjs';
 
 const require = createRequire(import.meta.url);
@@ -37,7 +33,7 @@ const { chromium } = require('playwright');
 let testEnv, server, browser;
 const J = journeys(() => server);
 const L = lesson('phone-calendar', { v2: true });
-const GIG = 'Pier Street Social', REH = 'Run-through for Pier Street';
+const REH = 'Run-through for Pier Street';
 
 before(async () => {
   if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
@@ -52,33 +48,40 @@ after(async () => {
   if (testEnv) await testEnv.cleanup();
 });
 
-/** The calendar file a tap downloads: its text, read from what the browser received. */
-const icsOf = async (page, tap) => {
-  const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), tap()]);
-  assert.match(dl.suggestedFilename(), /\.ics$/);
-  return fs.readFileSync(await dl.path(), 'utf8');
-};
 
-test('TUT-ICS Put a gig in your phone\'s native calendar (optional): the band app\'s Calendar holds everything; Sam downloads one gig\'s calendar file', { timeout: 480000 }, async () => {
+const EXPLORE = !!process.env.OOT_CAL_EXPLORE;
+const dump = async (page, sel, tag) => { if (EXPLORE) console.log('[EXPLORE ' + tag + ']', await page.evaluate((q) => { const el = document.querySelector(q); if (!el) return 'none'; return Array.from(el.querySelectorAll('*')).filter((e) => e.children.length === 0 && e.textContent.trim()).map((e) => (e.id ? '#' + e.id : '') + '.' + String(e.className).trim().replace(/\s+/g, '.') + ' = ' + e.textContent.trim().slice(0, 60)).join('\n'); }, sel)); };
+
+test('TUT-CAL Your band calendar: the key, a gig, a rehearsal, a personal event and a blackout date; the native option is pointed at', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const R = recorder(L), P = paced(R), RR = richRules(R, L);
   const init = clockScript(CLOCK);
-  const pat = await J.phone('TUTICS-pat', [], init, CTX2);   // Pat isn't filmed in this lesson
+  const pat = await J.phone('TUTCAL-pat', [], init, CTX2);   // Pat isn't filmed in this lesson
   const p = pat.page;
   p.on('dialog', (x) => x.dismiss().catch(() => {}));
-  const sam = await J.phone('TUTICS-sam', [], L.INIT, L.VCTX);
+  const sam = await J.phone('TUTCAL-sam', [], L.INIT, L.VCTX);
   sam.t0 = Date.now();
   const sp = sam.page;
-  await harborStreet(J, pat, sam, { init });
-  await bandArt(J, p);
+  // Off camera: the band, four songs, the gig on Dec 19 and its setlist (tutorial-setlistband.mjs).
+  await setlistBand(J, pat, sam, init);
   await J.addRehearsal(p, { months: 0, day: 15, title: REH, loc: 'The Garage', start: '7:00 PM', end: '9:00 PM' });
   await J.closeOverlays(p);
-  await J.addGig(p, { months: 0, day: 19, name: GIG, venue: 'Pier Street Hall', settime: '8:00 PM' });
+  // Off camera: Pat can't play on Dec 22 (Calendar → the day → Blackout → Mark unavailable).
+  await J.openTab(p, 'cal', '#sc-cal .dc');
+  const cellOf = (page, n) => page.locator('#sc-cal .dc', { has: page.locator('.dn', { hasText: new RegExp('^' + n + '$') }) }).first();
+  await cellOf(p, 22).click();
+  await p.waitForSelector('#evm.on');
+  await p.locator('#evm button[data-type="blackout"]').click();
+  const ED = '#gd-body[data-av-editor] ';
+  await p.waitForSelector(ED + '.av-note');
+  await p.fill(ED + '.av-note', 'Family wedding');
+  await p.click(ED + '.av-save');
+  await waitForToast(p, (t) => t.text === 'Saved — you\'re marked unavailable');
   await J.closeOverlays(p);
   await pat.ctx.close();
-  // Off camera: Sam's own private event on Dec 17, through the day's Personal · only me sheet.
+  // Off camera: Sam's own personal event on Dec 17, through the day's Personal · only me sheet.
   await J.openTab(sp, 'cal', '#sc-cal .dc');
-  const dayOf = (n) => sp.locator('#sc-cal .dc', { has: sp.locator('.dn', { hasText: new RegExp('^' + n + '$') }) }).first();
+  const dayOf = (n) => cellOf(sp, n);
   await dayOf(17).click();
   await sp.waitForSelector('#evm.on');
   await sp.locator('#evm button[data-type="personal"]').click();   // its label reads Personal
@@ -89,6 +92,7 @@ test('TUT-ICS Put a gig in your phone\'s native calendar (optional): the band ap
   await sp.click('#oot-personal .ps-save');
   await waitForToast(sp, (t) => /^Saved — only you see it/.test(t.text));
   await J.closeOverlays(sp);
+  await sp.waitForSelector('#sc-cal .dc.has-blackout', { timeout: 20000 });   // Pat's date has reached Sam's phone
   await J.openTab(sp, 'home', '#home-menu-btn');
   await sp.waitForFunction((g) => (document.getElementById('sc-home') || {}).innerText.includes(g), GIG, { timeout: 20000 });
   await artShows(sp);   // rule 7: the filmed Home has its logo and photo
@@ -100,61 +104,99 @@ test('TUT-ICS Put a gig in your phone\'s native calendar (optional): the band ap
   await P.show(sam, sp.locator('#tb-cal'));   // rule 18: the opening rings the tab the next line taps
   await P.settle(sam);
   R.say(sam, 'cal');
-  await P.quick(sam, sp.locator('#tb-cal'));
+  await P.tap(sam, '#tb-cal', 'Calendar');
   await sp.waitForSelector('#sc-cal .dc');
   if (await sp.locator('#cal-drawer').isVisible()) await J.closeOverlays(sp);
-  // Everything lives here: the gig, the rehearsal and Sam's private event, each ringed as it's named.
-  const day = dayOf(19);
-  R.say(sam, 'all');
-  await R.showEach(sam, [day, dayOf(15), dayOf(17)]);
-  R.say(sam, 'noneed');
-  await P.settle(sam);
-  R.say(sam, 'also');
-  await P.settle(sam);
+  // The key first: every mark, ringed as it's named.
+  R.say(sam, 'key');
+  await P.quick(sam, sp.locator('#calendar-hero-menu-btn'));
+  const item = (re) => sp.locator('#cal-legend-panel .cal-legend-item', { hasText: re }).first();
+  await item(/^Gig$/).waitFor({ state: 'visible', timeout: 10000 });
+  await dump(sp, '#cal-legend-panel', 'key');
+  R.say(sam, 'kgig');
+  await P.show(sam, item(/^Gig$/));
+  R.say(sam, 'kreh');
+  await P.show(sam, item(/^Rehearsal$/));
+  R.say(sam, 'kblack');
+  await P.show(sam, item(EXPLORE ? /^(Blackout|Unavailable)$/ : /^Blackout$/));
+  R.say(sam, 'kimp');
+  await P.show(sam, item(EXPLORE ? /^(Custom|Important date)$/ : /^Custom$/));
+  R.say(sam, 'kpers');
+  await P.show(sam, item(/^Personal$/));
+  R.say(sam, 'khol');
+  await R.showEach(sam, [item(/^Holiday$/), item(/^Birthday$/)], 1300);
+  R.say(sam, 'keyclose');
+  await P.quick(sam, sp.locator('#cal-key-sheet .songs-sheet-x'));
+  await sp.waitForFunction(() => !document.getElementById('cal-legend-panel').classList.contains('cal-legend-open'), null, { timeout: 10000 });
+  // A gig: its day, then the gig.
   R.say(sam, 'date');
-  await P.quick(sam, day);
-  const title = sp.locator('#cal-drawer .cal-event-detail-card .cal-event-title', { hasText: GIG }).first();
-  await title.waitFor({ state: 'visible', timeout: 10000 });
+  await P.quick(sam, dayOf(19));
+  const gigTitle = sp.locator('#cal-drawer .cal-event-detail-card .cal-event-title', { hasText: GIG }).first();
+  await gigTitle.waitFor({ state: 'visible', timeout: 10000 });
+  await dump(sp, '#cal-drawer', 'drawer19');
+  if (EXPLORE) {   // review pictures of the open day drawer, dark then light (light set through page.evaluate: a review shortcut, never filmed)
+    const X = '/tmp/claude-0/-home-user-outoftimeband/7db38f91-6423-5f05-a79c-ae6d521f7131/scratchpad/recutb2/';
+    await sp.screenshot({ path: X + 'drawer-dark.png' });
+    await sp.evaluate(() => document.body.classList.add('light')); await sp.waitForTimeout(400);
+    await sp.screenshot({ path: X + 'drawer-light.png' });
+    await sp.evaluate(() => document.body.classList.remove('light')); await sp.waitForTimeout(400);
+  }
   R.say(sam, 'name');
-  await P.quick(sam, title);
+  await P.quick(sam, gigTitle);
   await sp.waitForSelector('#gig-detail-modal.on #gd-body .r366-gig-title');
-  R.say(sam, 'dots');
-  await P.quick(sam, sp.locator('#gig-detail-modal.on #r366-gig-menu-wrap .oot-detail-kebab'));
-  const ics = sp.locator('#detail-action-sheet .dt-ics');
-  await ics.waitFor({ state: 'visible', timeout: 10000 });
-  R.say(sam, 'dl');
-  await R.sameLabel(sam, ics.locator('.songs-sheet-btn-label'), 'Download calendar file');
-  const dlNote = sp.locator('#app-toast').filter({ hasText: /^Calendar file downloaded/ });
-  R.afterNextTap(() => dlNote.waitFor({ state: 'visible', timeout: 10000 }));   // the tap's settle ends when the note is up
-  const f1 = await icsOf(sp, () => P.quick(sam, ics));
-  assert.match(f1, /BEGIN:VEVENT[\s\S]*SUMMARY:[^\r\n]*Pier Street Social/);
-  assert.match(f1, /DTSTART[^:\r\n]*:(20261219T200000|20261220T020000Z)/, 'the gig at 8:00 PM (Chicago)');
-  assert.ok(!/Dentist/.test(f1), 'a private event never goes in the gig\'s file');
-  assert.equal(flat(await dlNote.innerText()), 'Calendar file downloaded. Open it to add this gig.');
-  await toastLine(R, P, sam, 'dlnote', /^Calendar file downloaded/);   // the line starts the moment the note is up (REQUESTS-LOG 59)
-  // Opening the file happens in the phone's own downloads and calendar app, which a browser can't film.
-  R.say(sam, 'open');
-  await P.settle(sam);
+  const modal = sp.locator('#gig-detail-modal.on');
+  const field = (label) => modal.locator('.r366-gig-label', { hasText: new RegExp('^' + label + '$') }).first().locator('xpath=following-sibling::*[1]');
+  // ON-SCREEN ORDER (Rich, Dec 13): the setlist button, then the venue, then the set time, top to bottom.
+  const setBtn = modal.locator(':text-is("View setlist")').first();
+  assert.equal(flat(await field('Venue').innerText()), 'Pier Street Hall');
+  assert.equal(flat(await field('Set time').innerText()), '8:00 PM');
+  R.say(sam, 'isgig');
+  await R.showEach(sam, [setBtn, field('Venue'), field('Set time')], 1300);
   R.say(sam, 'close');
   await P.quick(sam, sp.locator('#gig-detail-modal.on [onclick="clM(\'gig-detail-modal\')"]').first());
   await sp.waitForFunction(() => !document.querySelector('#gig-detail-modal.on'), null, { timeout: 10000 });
-  // The band app's Calendar always has the current gig: ringed on the month.
-  R.say(sam, 'copy');
-  await R.showEach(sam, [day]);
-  await P.settle(sam);
-  // No tap: the Calendar's ⋮ is ringed while the line says the whole schedule can be copied from it.
+  // The day's drawer has no X: a tap on its date header closes it (index.html, r174).
+  R.say(sam, 'dayclose');
+  await P.quick(sam, sp.locator('#cal-drawer .cal-drawer-head button.oot-close'));
+  await sp.waitForFunction(() => { const d = document.getElementById('cal-drawer'); return !d || getComputedStyle(d).display === 'none'; }, null, { timeout: 10000 });
+  // A rehearsal: its day, then the rehearsal.
+  R.say(sam, 'rdate');
+  await P.quick(sam, dayOf(15));
+  const rehTitle = sp.locator('#cal-drawer .cal-event-detail-card .cal-event-title', { hasText: REH }).first();
+  await rehTitle.waitFor({ state: 'visible', timeout: 10000 });
+  R.say(sam, 'rname');
+  await P.quick(sam, rehTitle);
+  await modal.locator('.r366-gig-title', { hasText: REH }).waitFor({ state: 'visible', timeout: 10000 });
+  assert.deepEqual([flat(await field('Location').innerText()), flat(await field('Start time').innerText()), flat(await field('End time').innerText())], ['The Garage', '7:00 PM', '9:00 PM']);
+  R.say(sam, 'isreh');
+  await R.showEach(sam, [field('Location'), field('Start time'), field('End time')], 1300);
+  R.say(sam, 'rclose');
+  await P.quick(sam, sp.locator('#gig-detail-modal.on [onclick="clM(\'gig-detail-modal\')"]').first());
+  await sp.waitForFunction(() => !document.querySelector('#gig-detail-modal.on'), null, { timeout: 10000 });
+  R.say(sam, 'rdayclose');
+  await P.quick(sam, sp.locator('#cal-drawer .cal-drawer-head button.oot-close'));
+  await sp.waitForFunction(() => { const d = document.getElementById('cal-drawer'); return !d || getComputedStyle(d).display === 'none'; }, null, { timeout: 10000 });
+  // Sam's own personal event, then Pat's blackout date, on the month.
+  assert.ok(await dayOf(17).evaluate((el) => /personal/.test(el.className + el.innerHTML)), 'Dec 17 shows the personal event');
+  assert.ok(await dayOf(22).evaluate((el) => el.classList.contains('has-blackout')), 'Dec 22 shows Pat as unavailable');
+  R.say(sam, 'pers');
+  await P.show(sam, dayOf(17));
+  R.say(sam, 'black');
+  await P.show(sam, dayOf(22));
+  // The native-calendar option, pointed at in place and not opened (Rich, Dec 13): the Calendar's ⋮.
   const more = sp.locator('#cal-viewbar .cal-more');
   await more.waitFor({ state: 'visible', timeout: 10000 });
-  R.say(sam, 'whole');
-  await R.showEach(sam, [more]);
+  R.say(sam, 'native');
+  await P.show(sam, more);
   await R.closing(sam, 'next');
   R.seg.end(g, sam);
   R.allQuotedChecked();
-  console.log('[TUT-ICS taps]', JSON.stringify(P.taps()));
+  console.log('[TUT-CAL taps]', JSON.stringify(P.taps()));
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
 
   if (RECORD) await new Promise((r) => setTimeout(r, 4000));   // the tail of the video is written before the phone closes
   const vs = RECORD ? await sp.video().path() : null;
   await sam.ctx.close();
-  if (RECORD) console.log('[TUT-ICS cut]', JSON.stringify(cut2(L, { sam: vs }, R.cues, R.segs, R.zooms)));
+  if (RECORD) keepCut(L, { sam: vs }, R);   // the footage and cut plan, kept for a later re-cut (recut-kept.mjs)
+  if (RECORD) console.log('[TUT-CAL cut]', JSON.stringify(cut2(L, { sam: vs }, R.cues, R.segs, R.zooms)));
 });

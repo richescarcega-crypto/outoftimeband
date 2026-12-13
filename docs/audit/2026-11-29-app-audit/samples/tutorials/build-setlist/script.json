@@ -98,7 +98,7 @@
     {
       "id": "order",
       "who": "pat",
-      "text": "There's your running order. Tap the X at the top right to finish."
+      "text": "There's your running order. Tap the X at the top right to close this screen."
     },
     {
       "id": "card",
@@ -143,7 +143,17 @@
     {
       "id": "opts",
       "who": "pat",
-      "text": "You can add or reorder songs, rename or share the set, and more."
+      "text": "The options: Add Song to Setlist, Reorder songs, Rename setlist, Share setlist,"
+    },
+    {
+      "id": "opts2",
+      "who": "pat",
+      "text": "Remove Song from Setlist, Link to Gig, Stage setlist, Publish for the gig,"
+    },
+    {
+      "id": "opts3",
+      "who": "pat",
+      "text": "Add set break, Add encore, and Delete setlist."
     },
     {
       "id": "brk2",

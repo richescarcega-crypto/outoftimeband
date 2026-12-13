@@ -26,12 +26,7 @@
     {
       "id": "dots",
       "who": "sam",
-      "text": "Want to see the options for this setlist? Tap the three dots."
-    },
-    {
-      "id": "opts",
-      "who": "sam",
-      "text": "You can share it, stage it for the gig, and more."
+      "text": "Tap the three dots for this setlist."
     },
     {
       "id": "stage",
@@ -67,17 +62,12 @@
     {
       "id": "close",
       "who": "sam",
-      "text": "Tap the X at the top right to leave the stage view."
+      "text": "Tap the X at the top right to close this screen."
     },
     {
       "id": "dots2",
       "who": "sam",
       "text": "Want to share it another way? Tap the three dots again."
-    },
-    {
-      "id": "opts2",
-      "who": "sam",
-      "text": "The same options as before."
     },
     {
       "id": "share",
@@ -93,14 +83,9 @@
       "text": "Here's the message it sends, every song in order."
     },
     {
-      "id": "ways",
-      "who": "sam",
-      "text": "Send it to the whole band in the band chat, or to one bandmate."
-    },
-    {
       "id": "ways2",
       "who": "sam",
-      "text": "Or by text message or email."
+      "text": "Send it by text message or email."
     },
     {
       "id": "other",
@@ -113,6 +98,11 @@
       "text": "Copy text lets you paste it anywhere."
     },
     {
+      "id": "ways",
+      "who": "sam",
+      "text": "Or in the band app: to the whole band chat, or one bandmate."
+    },
+    {
       "id": "ways3",
       "who": "sam",
       "text": "Or as a file: a spreadsheet, a Word document or a text file."
@@ -120,7 +110,7 @@
     {
       "id": "next",
       "who": "sam",
-      "text": "Next: Find a rehearsal date everyone can make."
+      "text": "Next: Your band's calendar."
     }
   ]
 }

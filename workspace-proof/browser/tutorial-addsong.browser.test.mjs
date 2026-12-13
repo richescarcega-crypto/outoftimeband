@@ -23,7 +23,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
-import { toastTap } from './tutorial-recut.mjs';
+import { toastTap, keepCut } from './tutorial-recut.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, fakeYouTube, flat, harborStreet, clockScript, CLOCK } from './tutorial-kit.mjs';
@@ -103,7 +103,7 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   await p.waitForSelector('#songs-menu-btn', { state: 'visible' });
   R.say(pat, 'dots');
   await P.quick(pat, p.locator('#songs-menu-btn'));
-  await RR.menu(pat, p.locator('#songs-action-sheet'), 'opts', ['Add new song', 'Quick paste', 'Suggest a song', 'Song suggestions', 'Share library']);
+  await RR.menu(pat, p.locator('#songs-action-sheet'), [['opts', 4], ['opts2', 3]], ['Add new song', 'Quick paste', 'Suggest a song', 'Song suggestions', 'Find missing details', 'Share library', 'Delete songs']);
   R.say(pat, 'add');
   const add = sheetBtn(p, 'Add new song');
   await P.tap(pat, add, 'Add new song', add.locator('.songs-sheet-btn-label'));
@@ -131,7 +131,7 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   assert.equal(flat(await p.innerText('#si-find .lk-panel .fr-h')), 'Found it 🙂');
   R.say(pat, 'details');
   // SHOW-EACH (rule 16): title, artist, length and lyrics page, rung in the order said.
-  await R.showEach(pat, ['title', 'artist', 'dur', 'lyrics'].map((f) => p.locator(`#si-find .lk-panel .lk-row[data-f="${f}"]`)));
+  await R.showEach(pat, ['dur', 'lyrics', 'title', 'artist'].map((f) => p.locator(`#si-find .lk-panel .lk-row[data-f="${f}"]`)));
   R.say(pat, 'sources');
   const srcs = p.locator('#si-find .lk-panel .fr-src');
   await R.showEach(pat, Array.from({ length: Math.min(2, await srcs.count()) }, (_, i) => srcs.nth(i)), 1100);   // no dead air (Dec 13)
@@ -160,7 +160,7 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   await P.settle(pat);
   R.say(pat, 'save');
   // Rich, Dec 13: before the Save, what it saves is ringed as it's said.
-  await R.showEach(pat, ['#si-title-edit', '#si-artist-edit', '#si-dur', '#si-bpm'].map((c) => p.locator(c)), 1100);
+  await R.showEach(pat, ['#si-title-edit', '#si-artist-edit', '#si-bpm', '#si-dur'].map((c) => p.locator(c)), 1100);
   await toastTap(R, P, pat, '#si-save-btn', 'Save', 'added', /^Saltwater Shuffle added · 3:29$/);
   await J.openTab(p, 'songs', '#song-search');
   const card = p.locator('#library-list .song-lib-card', { hasText: 'Saltwater Shuffle' }).first();
@@ -198,5 +198,6 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   if (RECORD) await new Promise((r) => setTimeout(r, 4000));   // the tail of the video is written before the phones close
   const vp = RECORD ? await p.video().path() : null, vs = RECORD ? await sp.video().path() : null;
   await pat.ctx.close(); await sam.ctx.close();
+  if (RECORD) keepCut(L, { pat: vp, sam: vs }, R);   // the footage and cut plan, kept for a later re-cut (recut-kept.mjs)
   if (RECORD) console.log('[TUT-ADD cut]', JSON.stringify(cut2(L, { pat: vp, sam: vs }, R.cues, R.segs, R.zooms)));
 });

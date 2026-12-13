@@ -38,12 +38,7 @@
     {
       "id": "dots",
       "who": "pat",
-      "text": "Want to see the options for this setlist? Tap the three dots."
-    },
-    {
-      "id": "opts",
-      "who": "pat",
-      "text": "You can add or reorder songs, rename or share the set, and more."
+      "text": "Tap the three dots for this setlist."
     },
     {
       "id": "publish",
@@ -61,7 +56,12 @@
     {
       "id": "who",
       "who": "pat",
-      "text": "Who needs to know: all 4 bandmates are ticked, so everyone gets a notice."
+      "text": "Who needs to know: all 4 bandmates. Select all and Select none change every tick."
+    },
+    {
+      "id": "whonames",
+      "who": "pat",
+      "text": "Sam, Ed, Jo and Dana are ticked, so everyone gets a notice."
     },
     {
       "id": "send",

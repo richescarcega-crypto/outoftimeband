@@ -26,7 +26,12 @@
     {
       "id": "opts",
       "who": "pat",
-      "text": "You can add songs, paste a list, suggest one, share the list, and more."
+      "text": "The options: Add new song, Quick paste, Suggest a song and Song suggestions."
+    },
+    {
+      "id": "opts2",
+      "who": "pat",
+      "text": "Then Find missing details, Share library and Delete songs."
     },
     {
       "id": "add",
@@ -62,7 +67,7 @@
     {
       "id": "details",
       "who": "pat",
-      "text": "Found it! The app fills in the title, artist, song length and a lyrics page.",
+      "text": "Found it! The app fills in the song length, lyrics page, title and artist.",
       "speed": 0.9
     },
     {
@@ -94,7 +99,7 @@
     {
       "id": "save",
       "who": "pat",
-      "text": "Title, artist, song length and tempo are all set. Tap Save.",
+      "text": "Title, artist, tempo and song length are all set. Tap Save.",
       "taps": [
         "Save"
       ],

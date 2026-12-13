@@ -53,6 +53,25 @@ export async function setlistBand(J, pat, sam, init) {
   await J.closeOverlays(p);
 }
 
+/** Off camera: the band's roster order is its join order (Sam, Ed, Jo, Dana: harborStreet's invite order). The app stamps
+ *  each member with the joining phone's clock, and the test clock (clockScript) starts when that phone's page loads, so
+ *  in a test the stamps come out in a random order; a real band's never do. Shortcut a musician can't take (named, per
+ *  CLAUDE.md): the stamps are rewritten in join order with an admin write to the emulator. */
+export const JOIN_ORDER = ['Sam', 'Ed', 'Jo', 'Dana'];
+export async function joinOrder(testEnv) {
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    const bands = await db.collection('bands').get();
+    for (const b of bands.docs) {
+      const ms = await db.collection('bands/' + b.id + '/members').get();
+      for (const m of ms.docs) {
+        const i = JOIN_ORDER.indexOf(String(m.data().name || '').split(' ')[0]);
+        if (i >= 0) await m.ref.update({ order: 1000 + i });
+      }
+    }
+  });
+}
+
 /** Off camera: Setlists → the setlist → ⋮ → Publish for the gig → Publish revision N. */
 export async function publishOff(J, p, rev) {
   await J.closeOverlays(p);

@@ -8,7 +8,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { CAST, BAND, CTX2, clockScript, CLOCK, setInstruments, myPhoto, PORTRAITS, toastsGone } from './tutorial-kit.mjs';
+import { CAST, BAND, CTX2, clockScript, CLOCK, setInstruments, myPhoto, PORTRAITS, toastsGone, anchors } from './tutorial-kit.mjs';
 import { bandArt, artShows } from './tutorial-paced.mjs';
 import { waitForToast } from './app-page.mjs';
 
@@ -87,7 +87,7 @@ export function keepCut(L, src, R) {
   fs.mkdirSync(d, { recursive: true });
   const kept = {};
   for (const [who, f] of Object.entries(src)) { kept[who] = path.join(d, who + path.extname(f)); fs.copyFileSync(f, kept[who]); }
-  fs.writeFileSync(path.join(d, 'cut.json'), JSON.stringify({ src: kept, cues: R.cues, segs: R.segs }, null, 1));
+  fs.writeFileSync(path.join(d, 'cut.json'), JSON.stringify({ src: kept, cues: R.cues, segs: R.segs, anchors: anchors() }, null, 1));
 }
 
 /** Rich, Dec 13: after anything is typed or picked in a field, the finished value stays on screen, ringed, ~1.8 s

@@ -23,7 +23,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
-import { toastLine, toastTap } from './tutorial-recut.mjs';
+import { toastLine, toastTap, keepCut } from './tutorial-recut.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, fakeYouTube, flat, harborStreet, clockScript, CLOCK, CTX2 } from './tutorial-kit.mjs';
@@ -156,7 +156,7 @@ test('TUT-S Build a timed setlist: from the gig that needs one, five songs in pl
   await P.quick(pat, p.locator('.setlist-expanded-kebab').first());
   const sb = p.locator('button.songs-sheet-btn', { hasText: 'Add set break' });
   await sb.waitFor({ state: 'visible', timeout: 10000 });
-  await RR.menu(pat, p.locator('#setlist-expanded-action-sheet'), 'opts', ['Add Song to Setlist', 'Reorder songs', 'Rename setlist', 'Share setlist', 'Add set break']);
+  await RR.menu(pat, p.locator('#setlist-expanded-action-sheet'), [['opts', 4], ['opts2', 4], ['opts3', 3]], ['Add Song to Setlist', 'Reorder songs', 'Rename setlist', 'Share setlist', 'Remove Song from Setlist', 'Link to Gig', 'Stage setlist', 'Publish for the gig', 'Add set break', 'Add encore', 'Delete setlist']);   // the full tour, once (Dec 13)
   R.say(pat, 'brk2');
   await P.tap(pat, sb, 'Add set break', sb.locator('.songs-sheet-btn-label'));
   const after = p.locator('#oot-breakpick .bp-song', { hasText: 'After Neon Tide' });
@@ -189,5 +189,6 @@ test('TUT-S Build a timed setlist: from the gig that needs one, five songs in pl
   if (RECORD) await new Promise((r) => setTimeout(r, 4000));   // the tail of the video is written before the phone closes
   const v = RECORD ? await p.video().path() : null;
   await pat.ctx.close();
+  if (RECORD) keepCut(L, { pat: v }, R);   // the footage and cut plan, kept for a later re-cut (recut-kept.mjs)
   if (RECORD) console.log('[TUT-S cut]', JSON.stringify(cut2(L, { pat: v }, R.cues, R.segs, R.zooms)));
 });
