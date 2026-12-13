@@ -11,17 +11,17 @@
   {
    "id": "hook",
    "who": "pat",
-   "text": "Want to make a flyer for a gig? Tap Calendar at the bottom."
+   "text": "Want to make a flyer for a gig? Tap Calendar in the band app."
   },
   {
    "id": "key",
    "who": "pat",
-   "text": "Let me show you the calendar key. Tap it."
+   "text": "Let me show you the band app's calendar key. Tap it."
   },
   {
    "id": "keyinfo",
    "who": "pat",
-   "text": "It shows how each kind of event looks on the calendar."
+   "text": "It shows how each kind of event looks on the band app's calendar."
   },
   {
    "id": "key2",
@@ -36,7 +36,7 @@
   {
    "id": "ways",
    "who": "pat",
-   "text": "Let me show you two ways to open a gig from the calendar."
+   "text": "Let me show you two ways to open a gig from the band app's calendar."
   },
   {
    "id": "nextway",

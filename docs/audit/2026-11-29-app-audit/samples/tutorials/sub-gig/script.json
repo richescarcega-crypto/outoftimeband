@@ -49,17 +49,17 @@
   {
    "id": "cal",
    "who": "rosa",
-   "text": "Rosa taps Calendar. The gig is there, like for everyone."
+   "text": "Rosa taps Calendar in the band app. The gig is there, like for everyone."
   },
   {
    "id": "key",
    "who": "rosa",
-   "text": "Let me show you the calendar key. Tap it."
+   "text": "Let me show you the band app's calendar key. Tap it."
   },
   {
    "id": "keyinfo",
    "who": "rosa",
-   "text": "It shows how each kind of event looks on the calendar."
+   "text": "It shows how each kind of event looks on the band app's calendar."
   },
   {
    "id": "key2",
@@ -74,7 +74,7 @@
   {
    "id": "ways",
    "who": "rosa",
-   "text": "Let me show you two ways to open a gig from the calendar."
+   "text": "Let me show you two ways to open a gig from the band app's calendar."
   },
   {
    "id": "nextway",
