@@ -21,7 +21,7 @@
     {
       "id": "dots",
       "who": "pat",
-      "text": "Want to see the band app's Calendar options? Tap the three dots."
+      "text": "To propose a rehearsal, tap the three dots."
     },
     {
       "id": "opts",
@@ -38,8 +38,18 @@
     },
     {
       "id": "dates",
-      "who": "pat",
-      "text": "Give it a name and a place, then the first date and time."
+      "text": "Give it a name.",
+      "who": "pat"
+    },
+    {
+      "id": "place",
+      "text": "Then the place.",
+      "who": "pat"
+    },
+    {
+      "id": "first",
+      "text": "Then the first date and time.",
+      "who": "pat"
     },
     {
       "id": "another",
@@ -65,7 +75,7 @@
     {
       "id": "vote",
       "who": "sam",
-      "text": "On your bandmate Sam's phone, a banner shows up on Home. Sam taps it."
+      "text": "Everyone gets a banner. Here it is on your bandmate Sam's phone. Sam taps it."
     },
     {
       "id": "vote2",
@@ -78,12 +88,12 @@
     {
       "id": "cant",
       "who": "sam",
-      "text": "Yes, Maybe or Can't for each date. Sam can't do Thursday, so taps Can't."
+      "text": "Yes, Maybe or Can't for each date. Sam isn't free Thursday, so taps Can't."
     },
     {
       "id": "yes",
       "who": "sam",
-      "text": "Saturday's fine: Sam taps Yes."
+      "text": "Saturday works, so Sam taps Yes."
     },
     {
       "id": "save",
@@ -99,9 +109,14 @@
       "text": "A green note says Vote saved. Now 2 of 5 have answered."
     },
     {
+      "id": "answers",
+      "who": "sam",
+      "text": "It also shows who still has to answer."
+    },
+    {
       "id": "ready",
       "who": "pat",
-      "text": "Back on your phone, once everyone has answered, tap the three dots."
+      "text": "Back on your phone, to confirm once everyone's answered, tap the three dots."
     },
     {
       "id": "opts2",
@@ -124,17 +139,17 @@
       "taps": [
         "Confirm rehearsal"
       ],
-      "text": "Tap Confirm rehearsal."
+      "text": "To lock in a date, tap Confirm rehearsal."
     },
     {
       "id": "sat",
       "who": "pat",
-      "text": "Pick Saturday."
+      "text": "Select Saturday."
     },
     {
       "id": "ok",
       "who": "pat",
-      "text": "Saturday goes on the band's Calendar. Tap Confirm rehearsal again to be sure.",
+      "text": "Saturday goes on the band's Calendar. Tap Confirm rehearsal again to finalize.",
       "taps": [
         "Confirm rehearsal"
       ]
@@ -145,9 +160,14 @@
       "text": "A green note says it's on the band's Calendar."
     },
     {
+      "id": "closed",
+      "who": "pat",
+      "text": "Voting closes, and the reminders stop."
+    },
+    {
       "id": "home",
       "who": "sam",
-      "text": "On Sam's phone, the next rehearsal is on Home now, with its time."
+      "text": "Everyone sees the next rehearsal on Home now. Here it is on Sam's phone."
     },
     {
       "id": "next",

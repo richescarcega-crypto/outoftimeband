@@ -138,9 +138,13 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   await p.waitForSelector('#reh-sheet .reh-field-title');
   // REH-TITLE: the title starts empty, with Rehearsal as its placeholder (it was a value, and typing went in front of it).
   assert.deepEqual([await p.inputValue('#reh-sheet .reh-field-title'), await p.getAttribute('#reh-sheet .reh-field-title', 'placeholder')], ['', 'Rehearsal']);
+  // TYPING-PACE (Rich, request 88): each field is filled by the time its words end. One line per field (the name, the
+  // place, the first date and time), typed at 30 ms a key, each held after it's filled.
+  const typeFast = async (sel, text) => { await p.locator(sel).pressSequentially(text, { delay: RECORD ? 30 : 0 }); await RR.done(pat, sel); };
   R.say(pat, 'dates');
-  await RR.type(pat, '#reh-sheet .reh-field-title', TITLE);
-  await RR.type(pat, '#reh-sheet .reh-field-location', 'The Garage, 12 Elm Street');
+  await typeFast('#reh-sheet .reh-field-title', TITLE);
+  R.say(pat, 'place');
+  await typeFast('#reh-sheet .reh-field-location', 'The Garage, 12 Elm Street');
   const rows = p.locator('#reh-sheet .reh-date-row');
   const fillRow = async (i, d) => {
     await rows.nth(i).scrollIntoViewIfNeeded();
@@ -149,6 +153,7 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
     await rows.nth(i).locator('.reh-endTime').fill('21:00');
     await RR.done(pat, rows.nth(i));   // Rich, Dec 13: the finished date and times are seen
   };
+  R.say(pat, 'first');
   await fillRow(0, THU);
   await P.settle(pat);
   R.say(pat, 'another');
@@ -198,6 +203,10 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   // TOAST LINE (Rich, Dec 13): "Vote saved" is said while it's up, ringed (toastTap).
   await toastTap(R, P, sam, '#reh-sheet .reh-save-vote', 'Save vote', 'saved', /^Vote saved$/);
   await sp.waitForFunction(() => /2 of 5 responded/.test((document.getElementById('reh-sheet') || {}).innerText || ''), null, { timeout: 15000 });
+  // NO DEAD AIR (lead, Dec 13: nothing silent over 3.5 s): the status lists who still has to answer.
+  assert.match(await sp.innerText('#reh-sheet'), /Still to respond: Dana Reyes, Ed Brooks, Jo Marsh/);
+  R.say(sam, 'answers');
+  await R.until();
   await P.settle(sam);
   R.seg.end(g, sam);
   await sp.locator('#reh-sheet button[aria-label^="Close"]').first().click();   // off camera: Sam closes the sheet
@@ -253,6 +262,10 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   R.say(pat, 'ok');
   await R.showEach(pat, [p.locator('#app-confirm-message')]);
   await toastTap(R, P, pat, go, 'Confirm rehearsal', 'confirmed', /^Rehearsal confirmed — added to the band's Calendar$/);
+  // NO DEAD AIR: the status now reads "Reminders stopped — rehearsal confirmed."
+  await p.waitForFunction(() => /Reminders stopped/.test(document.body.innerText));
+  R.say(pat, 'closed');
+  await R.until();
   // REH-SELF: no "New rehearsal" banner on Pat's own phone for the rehearsal Pat just confirmed.
   await p.waitForTimeout(1500);
   assert.equal(await p.locator('#app-banner:visible', { hasText: 'New rehearsal' }).count(), 0, 'no banner about my own rehearsal');
