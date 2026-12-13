@@ -66,3 +66,21 @@ Watch the cut as a musician who has never seen the app. At every second you must
 - **Closing a screen:** say "Tap the X at the top right to close this screen." or name where it returns ("…to go back to the card"). Never "to finish" or "to leave". (Rich, request 67.)
 - **No phone-switch splash:** the top badge alone says whose phone it is. (Rich, request 66.)
 - **Menus (⋮):** never ring an item that is not named. Short menus (up to ~7): name every item in on-screen order. Long menus: full tour once, in the first lesson that opens it; elsewhere ring and name only the item tapped. No "and more".
+
+## 7. Rich's notes from Videos 29–38, applied to every remaining lesson
+
+- **If you mention it, show it and ring it.** Social pages, a tab, a header total, a menu item: ring it on screen while it's named. Never name something the viewer can't see. (Requests 111, 108.)
+- **Show how you got there.** Never land on a screen without the taps that reach it. Name the route, and the other route if there is one, such as the Next gig shortcut or the calendar date. (Request 113.)
+- **Introduce each tab from Home.** Ring the tab, say what it's for, tap it, then show the page. (Requests 116, 120.)
+- **Say the purpose before the tap.** "To remove Jo, tap the three dots next to Jo's name." Never "to see options" or "tap a song to check it". Say "To review the song's details, tap the song." (Requests 100–103, 109.)
+- **Explain what the screen is telling you before acting on it.** For example, the "Find missing details" header means something is missing, such as lyrics, tempo or a link, and the app can fill it in. (Request 105.)
+- **Plain words that match the screen.** Say "check mark", not tick or untick. Say "tempo in beats per minute", not "BPM" read aloud. Say "your social media pages", not "socials". Say "Next gig shortcut … now reads Tonight", not a vague "tap Tonight". (Requests 97, 106, 111.)
+- **Say what didn't happen too.** "Any song details that weren't found would be listed here. In our example, everything was found." (Request 107.)
+- **Demonstrate the fallback.** If a line says "type it in yourself", show an empty box, ring it, and fill it on camera. Use Tap tempo where it fits. (Requests 110, 122.)
+- **For band-wide results, say everyone gets it, then show one bandmate.** "Everyone in the band gets it. Here it is on Pat's phone." (Request 96.)
+- **Be precise about what others see.** "Bandmates can't see the details, just that you're busy and may not be free that day." (Request 114.)
+- **Smooth, unhurried sentences.** If a line crams in three ideas, split it or reword it. Read every line aloud at the narration's pace before filming. (Request 115.)
+- **Mistake and recovery stories end cleanly.** Say what went wrong, show the fix, then say how to do it right, pointing to the lesson that shows it. (Request 104.)
+- **Real-world conditions in real words.** "If the venue's Wi-Fi or phone signal is weak or down, this screen still shows everything your phone last loaded." Show it on camera. (Request 121.)
+- **Open with what the lesson is for and close with a handoff.** The overview opens by saying what the app is. Every lesson ends naturally, and the overview names the next video. (Requests 117–118.)
+- **Flow.** Each line follows from the last one: no jumps of place, person or topic without a bridge sentence.
