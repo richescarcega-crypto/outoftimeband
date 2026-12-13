@@ -14,6 +14,9 @@ test('TK-CAL "calendar" must say which: the tab by name passes, a bare lowercase
   assert.equal(calendarUnqualified("The band app's Calendar has it."), false);
   assert.equal(calendarUnqualified("Save it to your phone's native calendar."), false);
   assert.equal(calendarUnqualified('Add it to Google Calendar.'), false);
+  // "personal calendar": the band app's Calendar used personally (Rich's phrase for Personal events).
+  assert.equal(calendarUnqualified('Personal events turn it into your personal calendar too: doctor, day job, family.'), false);
+  assert.equal(calendarUnqualified('Your personal calendar, then the calendar.'), true);
   // Not said which.
   assert.equal(calendarUnqualified('Check the calendar.'), true);
   assert.equal(calendarUnqualified('Tap Calendar, then add it to your calendar.'), true);
