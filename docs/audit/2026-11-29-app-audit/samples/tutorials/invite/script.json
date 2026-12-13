@@ -55,6 +55,11 @@
       "text": "Underneath, each invitation shows Pending until that musician joins, then Accepted."
     },
     {
+      "id": "days",
+      "who": "pat",
+      "text": "Each invitation link works for 7 days."
+    },
+    {
       "id": "close",
       "who": "pat",
       "text": "Tap the X at the top right to close this screen."
@@ -109,9 +114,9 @@
       "text": "Back on your phone, Sam shows up on Mates."
     },
     {
-      "id": "tip",
+      "id": "expired",
       "who": "pat",
-      "text": "Link not working? Links expire, so send a new one from the three dots."
+      "text": "If a bandmate's link has expired, send a new one from the three dots."
     },
     {
       "id": "next",

@@ -18,7 +18,9 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { startTestAppServer } from './test-app-server.mjs';
+import fs from 'node:fs';
+import path from 'node:path';
+import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys, PW } from './journeys.mjs';
@@ -96,6 +98,12 @@ test('TUT-INVITE Invite your musicians: Pat makes Sam\'s invitation from Mates, 
   assert.match(await pending.innerText(), /Pending · for Sam \(bass\)/);
   await P.show(pat, pending);
   await P.settle(pat);
+  // Rich, Dec 13: how long a link lasts, said while the pending row's "works until" date is ringed.
+  R.say(pat, 'days');
+  assert.match(fs.readFileSync(path.join(REPO_ROOT, 'js', 'oot-band-setup.js'), 'utf8'), /var INVITE_DAYS = 7;/, 'links last 7 days, as said');
+  assert.match(await pending.innerText(), /works until \S+/);
+  await P.show(pat, pending);
+  await P.settle(pat);
   const link = await p.inputValue('#oot-invite .inv-link');   // SHORTCUT: handed to Sam's phone by the test
   R.say(pat, 'close');
   await P.quick(pat, p.locator('#oot-invite .inv-close'));
@@ -151,7 +159,7 @@ test('TUT-INVITE Invite your musicians: Pat makes Sam\'s invitation from Mates, 
   R.say(pat, 'mates');
   await P.show(pat, samRow);
   await P.settle(pat);
-  R.say(pat, 'tip');
+  R.say(pat, 'expired');
   await P.show(pat, p.locator('#band-roster-menu-btn'));
   await P.settle(pat);
   R.say(pat, 'next');

@@ -329,6 +329,11 @@ export const CLOCK = '2026-12-10T18:20:00-06:00';   // Thursday, Dec 10, 6:20 PM
 export const BAND = 'Harbor Street Band';
 /** VIDEO-DRIFT anchors, by cast key: the phone-clock times at which the kit flashed its off-camera marker. */
 const ANCHORS = {};
+/** The logged VIDEO-DRIFT markers ({who: [{kind, t, off?, e?}]}): read to keep a take; set to re-cut a kept take. */
+export function anchors(set) {
+  if (set) { for (const k of Object.keys(ANCHORS)) delete ANCHORS[k]; Object.assign(ANCHORS, set); }
+  return ANCHORS;
+}
 /** The marker: a magenta square in the phone's top-left corner, painted for ANCHOR_MS just after each of that phone's
  *  segments ends (so it is never inside a cut), then found again in the raw recording by cut2. */
 const ANCHOR_MS = 400, ANCHOR_PX = 24, ANCHOR_GAP_MS = 300;
