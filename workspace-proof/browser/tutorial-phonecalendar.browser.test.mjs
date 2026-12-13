@@ -108,13 +108,15 @@ test('TUT-ICS Put a gig or rehearsal in your phone\'s calendar: Sam downloads th
   await P.quick(sam, keySheet.locator('.songs-sheet-x'));
   await keySheet.waitFor({ state: 'detached', timeout: 10000 });
   // Rich, Dec 13: any day is reached by its date; the next gig by the Next gig button in the header.
-  R.say(sam, 'date');
-  await P.show(sam, day);
+  R.say(sam, 'two');
   await P.settle(sam);
   const ng = sp.locator('#cal-next-gig-widget');
   assert.match(flat(await ng.innerText()), /19/);
-  R.say(sam, 'nextgig');
-  await P.quick(sam, ng);
+  R.say(sam, 'two1');
+  await P.show(sam, ng);   // pointed at, not tapped
+  await P.settle(sam);
+  R.say(sam, 'date');
+  await P.quick(sam, day);
   const title = sp.locator('#cal-drawer .cal-event-detail-card .cal-event-title', { hasText: GIG }).first();
   await title.waitFor({ state: 'visible', timeout: 10000 });
   R.say(sam, 'name');
