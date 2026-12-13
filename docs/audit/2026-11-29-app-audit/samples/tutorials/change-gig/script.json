@@ -94,7 +94,12 @@
   {
    "id": "acked",
    "who": "pat",
-   "text": "Back on Pat's phone, the gig shows who's seen the change, and who hasn't."
+   "text": "Back on Pat's phone, tap the gig to open it."
+  },
+  {
+   "id": "acked2",
+   "who": "pat",
+   "text": "It shows who's seen the change, and who hasn't yet."
   },
   {
    "id": "next",

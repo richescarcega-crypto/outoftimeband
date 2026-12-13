@@ -144,19 +144,18 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   await R.settle();
   R.seg.end(g, sam);
 
-  // ── Pat sees who has it. ──
-  // Off camera, while Sam's phone was on screen: Pat opened the gig (a tap on its card), so its "who's seen it" box has
-  // loaded before Pat's phone is back on screen (on camera it showed (0) in every group for a second while loading).
-  await R.settle();
-  await card.locator('.cal-event-title').click();
-  await p.waitForSelector('#gig-detail-modal.on #oot-gc-box .gc-group[data-group="acknowledged"]');
+  // ── Pat sees who has it (on camera: while it loads, the box says "Checking who's seen it…", SEEN-LOADING). ──
+  await card.locator('.cal-event-title').waitFor({ state: 'visible', timeout: 10000 });   // Pat is back on the gig's day
+  g = R.seg.start(pat, 'pat');
+  R.say(pat, 'acked');
+  await R.quick(pat, card.locator('.cal-event-title'));
+  await p.waitForSelector('#gig-detail-modal.on #oot-gc-box .gc-status');
   await p.waitForFunction(() => /Acknowledged \(1\)/.test((document.getElementById('oot-gc-box') || {}).innerText || ''), null, { timeout: 20000 });
   const box = flat(await p.innerText('#oot-gc-box'));
   assert.match(box, /Acknowledged \(1\) Sam Okafor/);
   assert.match(box, /Follow up with 3 still waiting$/);
-  if (RECORD) await p.waitForTimeout(1200);
-  g = R.seg.start(pat, 'pat');
-  R.say(pat, 'acked');
+  await R.settle();
+  R.say(pat, 'acked2');
   await R.showEach(pat, [p.locator('#oot-gc-box .gc-group[data-group="acknowledged"]'), p.locator('#oot-gc-box .gc-group[data-group="waiting"]')]);
   await R.settle();
   await R.closing(pat, 'next');
