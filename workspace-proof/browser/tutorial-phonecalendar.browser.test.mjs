@@ -80,7 +80,7 @@ test('TUT-ICS Put a gig in your phone\'s native calendar (optional): the band ap
   const dayOf = (n) => sp.locator('#sc-cal .dc', { has: sp.locator('.dn', { hasText: new RegExp('^' + n + '$') }) }).first();
   await dayOf(17).click();
   await sp.waitForSelector('#evm.on');
-  await sp.locator('#evm button', { hasText: 'Personal · only me' }).click();
+  await sp.locator('#evm button[data-type="personal"]').click();   // its label reads Personal
   await sp.waitForSelector('#oot-personal .ps-title');
   await sp.fill('#oot-personal .ps-title', 'Dentist');
   await sp.fill('#oot-personal .ps-start', '2:00 PM'); await sp.locator('#oot-personal .ps-start').blur();
