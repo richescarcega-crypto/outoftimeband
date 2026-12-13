@@ -37,7 +37,7 @@
     {
       "id": "send",
       "who": "pat",
-      "text": "Text it sends the link by text. Copy link is for email."
+      "text": "The Text it button sends the link by text. Copy link is for email."
     },
     {
       "id": "list",
@@ -52,12 +52,12 @@
     {
       "id": "sees",
       "who": "sam",
-      "text": "Here's what your bandmate sees when they tap the link."
+      "text": "On Sam's phone, here's what Sam sees after tapping the link."
     },
     {
       "id": "check",
       "who": "sam",
-      "text": "It shows the band's name and who invited them."
+      "text": "It shows the band's name and who invited Sam."
     },
     {
       "id": "create",
@@ -65,7 +65,7 @@
       "taps": [
         "Create an account and join"
       ],
-      "text": "New to the app? They tap Create an account and join."
+      "text": "New to the app? Sam taps Create an account and join."
     },
     {
       "id": "form",
@@ -73,7 +73,7 @@
       "taps": [
         "Create account"
       ],
-      "text": "They fill in their name, email and a password, then tap Create account."
+      "text": "Sam fills in a name, email and password, then taps Create account."
     },
     {
       "id": "join",
@@ -91,7 +91,7 @@
     {
       "id": "home",
       "who": "sam",
-      "text": "They land on the band's Home, with the 2-minute overview ready for them."
+      "text": "Sam lands on the band's Home, with the 2-minute overview ready."
     },
     {
       "id": "mates",

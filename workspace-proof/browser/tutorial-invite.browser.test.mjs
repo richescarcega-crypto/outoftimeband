@@ -9,7 +9,7 @@
 //
 // Shortcuts a bandleader can't take (named, per CLAUDE.md):
 //   - the link is read from the sheet and handed to Sam's phone by the test (Pat would text it);
-//   - Sam's and Pat's profile photos are added off camera (myPhoto: the picture handed to the picker); the band's logo
+//   - Pat's profile photo is added before the lesson, off camera (myPhoto: the picture handed to the picker); the band's logo
 //     and photo are handed to the app's pickers (setInputFiles), off camera;
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
 //   - the band-start approval is off for Pat (composeBrowserRules default);
@@ -130,11 +130,10 @@ test('TUT-INVITE Invite your musicians: Pat makes Sam\'s invitation from Mates, 
   await P.show(sam, sp.locator('#oot-newhere .nh-go'));
   await P.settle(sam);
   R.seg.end(g, sam);
-  // Off camera: Sam adds a profile photo (that lesson is Add your profile photo), so Pat's Mates shows a face.
-  await myPhoto(J, sp, 'sam');
+  // No off-camera change to Sam: Pat's Mates shows Sam exactly as Sam joined (initials, no photo yet), so nothing
+  // appears that the viewer didn't see happen.
   const samRow = p.locator('#ml [data-mid]', { hasText: CAST.sam.name }).first();
   await samRow.waitFor({ state: 'visible', timeout: 20000 });
-  await samRow.locator('img').first().waitFor({ state: 'visible', timeout: 20000 });
   if (RECORD) await p.waitForTimeout(6500);   // Pat's "joined" notice came while the camera was on Sam's phone; it has gone
 
   // ── Back on Pat's phone. ──
