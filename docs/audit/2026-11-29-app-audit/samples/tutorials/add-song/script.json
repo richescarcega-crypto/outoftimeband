@@ -8,27 +8,128 @@
   "note": "Starts on Home (TUT-RECUT rule 10). Pat: Songs ⋮ → Add new song → Find \"saltwater shuffle tidewaters\" → three versions with their running times (the play button is pointed at, not opened) → the official video → Found it 🙂: title, artist, length for setlists and lyrics page fill in with their sources, the video's own running time kept apart → Tap tempo on the beat (120 BPM) → Save. Sam: the song is in his Songs. Made from find-recording lines 1–8 (TUT-RECUT row 9) and the bandleader's notes of Dec 12 (rules 12–13, Tap tempo). The songs, artists and recordings are fictional; YouTube and the song lookup are answered by the test.",
   "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
   "lines": [
-    {"id": "hook", "who": "pat", "text": "Want to add a new song for the band to learn?"},
-    {"id": "tab", "who": "pat", "text": "Tap Songs at the bottom."},
-    {"id": "dots", "who": "pat", "text": "Want to see the song options? Tap the three dots."},
-    {"id": "opts", "who": "pat", "text": "You can add songs, paste a list, suggest one, share the list, and more."},
-    {"id": "add", "who": "pat", "text": "In our example, let's tap Add new song.", "taps": ["Add new song"]},
-    {"id": "find", "who": "pat", "taps": ["Find"], "text": "Type the song and who plays it, then tap Find."},
-    {"id": "versions", "who": "pat", "text": "Up to three versions come back, each with how long it runs."},
-    {"id": "listen", "who": "pat", "text": "To listen to a version, tap its play button."},
-    {"id": "back", "who": "pat", "text": "When you're done listening, go back to the band app."},
-    {"id": "back2", "who": "pat", "text": "You're right where you left off."},
-    {"id": "pick", "who": "pat", "text": "Tap the one your band learns from."},
-    {"id": "details", "who": "pat", "text": "Found it! The app fills in the title, artist, song length and a lyrics page.", "speed": 0.9},
-    {"id": "sources", "who": "pat", "text": "Each one says where it came from."},
-    {"id": "runtime", "who": "pat", "text": "The video's own running time is kept apart. Videos often have an intro."},
-    {"id": "length", "who": "pat", "text": "The song length comes from the studio recording. Change it if yours runs longer.", "speed": 0.9},
-    {"id": "miss", "who": "pat", "text": "Didn't find it? Type the details in yourself."},
-    {"id": "tempo", "who": "pat", "text": "No tempo found? Tap along to the beat; the BPM fills in."},
-    {"id": "close", "who": "pat", "text": "It's close, not exact. Change it any time."},
-    {"id": "save", "who": "pat", "text": "Title, artist, song length and tempo are all set. Tap Save.", "taps": ["Save"], "speed": 0.9},
-    {"id": "result", "who": "pat", "text": "It's in Songs with its length, ready for a setlist.", "speed": 0.9},
-    {"id": "sam", "who": "sam", "text": "On Sam's phone, it's there too, ready to learn."},
-    {"id": "next", "who": "sam", "text": "Next: Import your song list."}
+    {
+      "id": "hook",
+      "who": "pat",
+      "text": "Want to add a new song for the band to learn?"
+    },
+    {
+      "id": "tab",
+      "who": "pat",
+      "text": "Tap Songs at the bottom."
+    },
+    {
+      "id": "dots",
+      "who": "pat",
+      "text": "Want to see the song options? Tap the three dots."
+    },
+    {
+      "id": "opts",
+      "who": "pat",
+      "text": "You can add songs, paste a list, suggest one, share the list, and more."
+    },
+    {
+      "id": "add",
+      "who": "pat",
+      "text": "Tap Add new song.",
+      "taps": [
+        "Add new song"
+      ]
+    },
+    {
+      "id": "find",
+      "who": "pat",
+      "taps": [
+        "Find"
+      ],
+      "text": "Type the song and who plays it, then tap Find."
+    },
+    {
+      "id": "versions",
+      "who": "pat",
+      "text": "Up to three versions come back, each with how long it runs."
+    },
+    {
+      "id": "listen",
+      "who": "pat",
+      "text": "To listen to a version, tap its play button."
+    },
+    {
+      "id": "back",
+      "who": "pat",
+      "text": "When you're done listening, go back to the band app."
+    },
+    {
+      "id": "back2",
+      "who": "pat",
+      "text": "You're right where you left off."
+    },
+    {
+      "id": "pick",
+      "who": "pat",
+      "text": "Tap the one your band learns from."
+    },
+    {
+      "id": "details",
+      "who": "pat",
+      "text": "Found it! The app fills in the title, artist, song length and a lyrics page.",
+      "speed": 0.9
+    },
+    {
+      "id": "sources",
+      "who": "pat",
+      "text": "Each one says where it came from."
+    },
+    {
+      "id": "runtime",
+      "who": "pat",
+      "text": "The video's own running time is kept apart. Videos often have an intro."
+    },
+    {
+      "id": "length",
+      "who": "pat",
+      "text": "The song length comes from the studio recording. Change it if yours runs longer.",
+      "speed": 0.9
+    },
+    {
+      "id": "miss",
+      "who": "pat",
+      "text": "Didn't find it? Type the details in yourself."
+    },
+    {
+      "id": "tempo",
+      "who": "pat",
+      "text": "No tempo found? Tap along to the beat; the BPM fills in."
+    },
+    {
+      "id": "close",
+      "who": "pat",
+      "text": "It's close, not exact. Change it any time."
+    },
+    {
+      "id": "save",
+      "who": "pat",
+      "text": "Title, artist, song length and tempo are all set. Tap Save.",
+      "taps": [
+        "Save"
+      ],
+      "speed": 0.9
+    },
+    {
+      "id": "result",
+      "who": "pat",
+      "text": "It's in Songs with its length, ready for a setlist.",
+      "speed": 0.9
+    },
+    {
+      "id": "sam",
+      "who": "sam",
+      "text": "On your bandmate Sam's phone, it's there too, ready to learn."
+    },
+    {
+      "id": "next",
+      "who": "sam",
+      "text": "Next: Import your song list."
+    }
   ]
 }

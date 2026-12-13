@@ -31,7 +31,7 @@
     {
       "id": "paste",
       "who": "pat",
-      "text": "In our example, let's tap Quick paste.",
+      "text": "Tap Quick paste.",
       "taps": [
         "Quick paste"
       ]
@@ -44,7 +44,7 @@
     {
       "id": "file",
       "who": "pat",
-      "text": "Or use a spreadsheet saved as CSV. In our example, tap Choose a file."
+      "text": "Or use a spreadsheet saved as CSV. Tap Choose a file."
     },
     {
       "id": "picked",
@@ -75,14 +75,9 @@
       "text": "A green note says it found a recording for each song."
     },
     {
-      "id": "one",
-      "who": "pat",
-      "text": "One song at a time? Use Add new song instead."
-    },
-    {
       "id": "sam",
       "who": "sam",
-      "text": "On Sam's phone, the whole list is there."
+      "text": "On your bandmate Sam's phone, all 4 songs are in Songs."
     },
     {
       "id": "next",

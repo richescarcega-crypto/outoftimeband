@@ -122,8 +122,6 @@ test('TUT-IMPORT Import your song list: Quick paste four songs with their record
   assert.equal(flat(await foundNote.innerText()), 'Found recordings for 4 songs. Check them in Song details.');
   await toastLine(R, P, pat, 'found', /^Found recordings for 4 songs/);
   assert.match(flat(await p.innerText('#sc-songs')), /4 songs · lengths needed/);
-  R.say(pat, 'one');
-  await P.show(pat, p.locator('#library-list'));
   await P.settle(pat);
 
   R.seg.end(g, pat);

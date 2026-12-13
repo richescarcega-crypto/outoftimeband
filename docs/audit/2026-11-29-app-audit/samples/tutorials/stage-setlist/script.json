@@ -39,7 +39,7 @@
       "taps": [
         "Stage setlist"
       ],
-      "text": "In our example, let's tap Stage setlist."
+      "text": "Tap Stage setlist."
     },
     {
       "id": "version",
@@ -85,7 +85,7 @@
       "taps": [
         "Share setlist"
       ],
-      "text": "This time, let's tap Share setlist."
+      "text": "This time, tap Share setlist."
     },
     {
       "id": "message",

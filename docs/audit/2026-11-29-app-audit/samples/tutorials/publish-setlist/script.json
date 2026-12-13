@@ -48,7 +48,7 @@
     {
       "id": "publish",
       "who": "pat",
-      "text": "In our example, let's tap Publish for the gig.",
+      "text": "Tap Publish for the gig.",
       "taps": [
         "Publish for the gig"
       ]
@@ -79,7 +79,7 @@
     {
       "id": "sam",
       "who": "sam",
-      "text": "On Sam's phone, a banner shows up on Home. Tap it."
+      "text": "On your bandmate Sam's phone, a banner shows up on Home. Tap it."
     },
     {
       "id": "opengig",
@@ -89,7 +89,7 @@
     {
       "id": "gotit",
       "who": "sam",
-      "text": "Tap Got it, so Pat knows you have it."
+      "text": "Tap Got it, so you know Sam has it."
     },
     {
       "id": "view",

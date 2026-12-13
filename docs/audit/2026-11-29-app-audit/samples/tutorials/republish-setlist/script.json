@@ -36,7 +36,7 @@
     {
       "id": "reorder",
       "who": "pat",
-      "text": "In our example, let's tap Reorder songs.",
+      "text": "Tap Reorder songs.",
       "taps": [
         "Reorder songs"
       ]
@@ -69,12 +69,12 @@
     {
       "id": "samdraft",
       "who": "sam",
-      "text": "On Sam's phone, it's still revision 1, with a note that Pat's editing."
+      "text": "On your bandmate Sam's phone, it's still revision 1, with a note you're editing."
     },
     {
       "id": "dots2",
       "who": "pat",
-      "text": "Back on Pat's phone. Want to see the setlist options? Tap the three dots."
+      "text": "Back on your phone. Want to see the setlist options? Tap the three dots."
     },
     {
       "id": "opts2",
@@ -102,7 +102,7 @@
     {
       "id": "untick",
       "who": "pat",
-      "text": "Untick Dana, and the count says 3 of 4."
+      "text": "Untick your bandmate Dana, and the count says 3 of 4."
     },
     {
       "id": "still",

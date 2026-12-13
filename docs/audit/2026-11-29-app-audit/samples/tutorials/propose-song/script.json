@@ -8,32 +8,158 @@
   "note": "Starts on Home (TUT-RECUT rule 10). Sam: Home → Songs ⋮ → Suggest a song → Find → tap the version (length and lyrics page fill in) → a note → Suggest song. Pat: Home shows the suggestion waiting → Songs, the red dot on ⋮ → Song suggestions with its red 1 → Sam's suggestion with its details and album art → thumbs up → Accept into Songs → the song in Songs. The songs, artists and recordings are fictional; YouTube and the song lookup are answered by the test.",
   "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
   "lines": [
-    {"id": "hook", "who": "sam", "text": "Want to suggest a song for the band, with the exact recording?"},
-    {"id": "tab", "who": "sam", "text": "Tap Songs at the bottom."},
-    {"id": "dots", "who": "sam", "text": "Want to see the song options? Tap the three dots."},
-    {"id": "opts", "who": "sam", "text": "You can add songs, paste a list, suggest one, share the list, and more."},
-    {"id": "open", "who": "sam", "text": "In our example, let's tap Suggest a song.", "taps": ["Suggest a song"]},
-    {"id": "find", "who": "sam", "taps": ["Find"], "text": "Type the song and who plays it, then tap Find."},
-    {"id": "pick", "who": "sam", "text": "Tap the version you mean."},
-    {"id": "filled", "who": "sam", "text": "The app adds its length and lyrics page, so nobody looks them up.", "speed": 0.9},
-    {"id": "note", "who": "sam", "text": "Add a note for the band if you like."},
-    {"id": "send", "who": "sam", "text": "Your pick, its length and your note go to the band. Tap Suggest song.", "taps": ["Suggest song"], "speed": 0.9},
-    {"id": "see", "who": "pat", "text": "On Pat's phone, a banner shows up on Home: a song suggestion is waiting."},
-    {"id": "tabp", "who": "pat", "text": "Tap Songs at the bottom."},
-    {"id": "dot", "who": "pat", "text": "See the red dot on the three dots? Something's waiting for you."},
-    {"id": "see1", "who": "pat", "text": "Want to see the song options? Tap the three dots."},
-    {"id": "opts2", "who": "pat", "text": "The same song options. Song suggestions has a red 1: one to review."},
-    {"id": "see2", "who": "pat", "text": "In our example, let's tap Song suggestions.", "taps": ["Song suggestions"]},
-    {"id": "see3", "who": "pat", "text": "Here's Sam's suggestion: the recording, its length and the lyrics page.", "speed": 0.9},
-    {"id": "listen", "who": "pat", "text": "To listen to the suggested song, tap its album art."},
-    {"id": "back", "who": "pat", "text": "When you're done listening, go back to the band app."},
-    {"id": "back2", "who": "pat", "text": "You're right where you left off."},
-    {"id": "votes", "who": "pat", "text": "Everyone can vote. Anyone who hasn't voted sees it on Home until they do."},
-    {"id": "vote", "who": "pat", "text": "Pat likes it: tap thumbs up."},
-    {"id": "accept", "who": "pat", "taps": ["Accept into Songs"], "text": "After the vote, the bandleader decides. Tap Accept into Songs."},
-    {"id": "added", "who": "pat", "text": "It's in Songs with all its details, ready for a setlist."},
-    {"id": "close", "who": "pat", "text": "Tap the X at the top right to go back to Songs."},
-    {"id": "who", "who": "pat", "text": "Everyone suggests and votes; after the vote, the bandleader decides."},
-    {"id": "next", "who": "pat", "text": "Next: Add a song with its recording and lyrics."}
+    {
+      "id": "hook",
+      "who": "sam",
+      "text": "Want to suggest a song for the band, with the exact recording?"
+    },
+    {
+      "id": "tab",
+      "who": "sam",
+      "text": "Tap Songs at the bottom."
+    },
+    {
+      "id": "dots",
+      "who": "sam",
+      "text": "Want to see the song options? Tap the three dots."
+    },
+    {
+      "id": "opts",
+      "who": "sam",
+      "text": "You can add songs, paste a list, suggest one, share the list, and more."
+    },
+    {
+      "id": "open",
+      "who": "sam",
+      "text": "Tap Suggest a song.",
+      "taps": [
+        "Suggest a song"
+      ]
+    },
+    {
+      "id": "find",
+      "who": "sam",
+      "taps": [
+        "Find"
+      ],
+      "text": "Type the song and who plays it, then tap Find."
+    },
+    {
+      "id": "pick",
+      "who": "sam",
+      "text": "Tap the version you mean."
+    },
+    {
+      "id": "filled",
+      "who": "sam",
+      "text": "The app adds its length and lyrics page, so nobody looks them up.",
+      "speed": 0.9
+    },
+    {
+      "id": "note",
+      "who": "sam",
+      "text": "Add a note for the band if you like."
+    },
+    {
+      "id": "send",
+      "who": "sam",
+      "text": "Your pick, its length and your note go to the band. Tap Suggest song.",
+      "taps": [
+        "Suggest song"
+      ],
+      "speed": 0.9
+    },
+    {
+      "id": "see",
+      "who": "pat",
+      "text": "On your bandleader Pat's phone, a banner shows a song suggestion is waiting."
+    },
+    {
+      "id": "tabp",
+      "who": "pat",
+      "text": "Tap Songs at the bottom."
+    },
+    {
+      "id": "dot",
+      "who": "pat",
+      "text": "See the red dot on the three dots? Something's waiting for Pat."
+    },
+    {
+      "id": "see1",
+      "who": "pat",
+      "text": "Want to see the song options? Tap the three dots."
+    },
+    {
+      "id": "opts2",
+      "who": "pat",
+      "text": "The same song options. Song suggestions has a red 1: one to review."
+    },
+    {
+      "id": "see2",
+      "who": "pat",
+      "text": "Tap Song suggestions.",
+      "taps": [
+        "Song suggestions"
+      ]
+    },
+    {
+      "id": "see3",
+      "who": "pat",
+      "text": "Here's your suggestion: the recording, its length and the lyrics page.",
+      "speed": 0.9
+    },
+    {
+      "id": "listen",
+      "who": "pat",
+      "text": "To listen to the suggested song, tap its album art."
+    },
+    {
+      "id": "back",
+      "who": "pat",
+      "text": "When you're done listening, go back to the band app."
+    },
+    {
+      "id": "back2",
+      "who": "pat",
+      "text": "You're right where you left off."
+    },
+    {
+      "id": "votes",
+      "who": "pat",
+      "text": "Everyone can vote. Anyone who hasn't voted sees it on Home until they do."
+    },
+    {
+      "id": "vote",
+      "who": "pat",
+      "text": "Pat likes it: tap thumbs up."
+    },
+    {
+      "id": "accept",
+      "who": "pat",
+      "taps": [
+        "Accept into Songs"
+      ],
+      "text": "After the vote, the bandleader decides. Tap Accept into Songs."
+    },
+    {
+      "id": "added",
+      "who": "pat",
+      "text": "It's in Songs with all its details, ready for a setlist."
+    },
+    {
+      "id": "close",
+      "who": "pat",
+      "text": "Tap the X at the top right to go back to Songs."
+    },
+    {
+      "id": "who",
+      "who": "pat",
+      "text": "Everyone suggests and votes; after the vote, the bandleader decides."
+    },
+    {
+      "id": "next",
+      "who": "pat",
+      "text": "Next: Add a song with its recording and lyrics."
+    }
   ]
 }
