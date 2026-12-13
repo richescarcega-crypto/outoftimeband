@@ -16,7 +16,7 @@
     {
       "id": "sets",
       "who": "pat",
-      "text": "Tap Setlists."
+      "text": "Tap Setlists at the bottom."
     },
     {
       "id": "open",
@@ -56,7 +56,7 @@
     {
       "id": "who",
       "who": "pat",
-      "text": "Who needs to know: all 4 bandmates. Select all and Select none set every one."
+      "text": "Choose who gets a notice. Select all and Select none change everyone at once."
     },
     {
       "id": "whonames",
@@ -94,7 +94,7 @@
     {
       "id": "acked",
       "who": "sam",
-      "text": "A green note tells Sam that you know it arrived."
+      "text": "A green note confirms it."
     },
     {
       "id": "view",
