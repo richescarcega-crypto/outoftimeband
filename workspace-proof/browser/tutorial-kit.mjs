@@ -140,7 +140,9 @@ export function recorder(L) {
       assert.ok(name.toLowerCase().startsWith(label.toLowerCase()), `the control's accessible name starts "${label}": "${name}"`);
       return;
     }
-    assert.equal(shown.toLowerCase(), label.toLowerCase(), `the control reads "${label}"`);
+    // A trailing "…" ("Share…": it opens more choices) isn't spoken, so "Share" names it.
+    const said = label.endsWith('…') ? shown : shown.replace(/…$/, '');
+    assert.equal(said.toLowerCase(), label.toLowerCase(), `the control reads "${label}"`);
   };
   const spot = async (s, loc) => {
     if (!RECORD) return;
@@ -327,6 +329,11 @@ export const CLOCK = '2026-12-10T18:20:00-06:00';   // Thursday, Dec 10, 6:20 PM
 export const BAND = 'Harbor Street Band';
 /** VIDEO-DRIFT anchors, by cast key: the phone-clock times at which the kit flashed its off-camera marker. */
 const ANCHORS = {};
+/** The logged VIDEO-DRIFT markers ({who: [{kind, t, off?, e?}]}): read to keep a take; set to re-cut a kept take. */
+export function anchors(set) {
+  if (set) { for (const k of Object.keys(ANCHORS)) delete ANCHORS[k]; Object.assign(ANCHORS, set); }
+  return ANCHORS;
+}
 /** The marker: a magenta square in the phone's top-left corner, painted for ANCHOR_MS just after each of that phone's
  *  segments ends (so it is never inside a cut), then found again in the raw recording by cut2. */
 const ANCHOR_MS = 400, ANCHOR_PX = 24, ANCHOR_GAP_MS = 300;
@@ -377,6 +384,17 @@ export function calendarUnqualified(text) {
   const rest = text.replace(/\bTap Calendar\b/g, '').replace(/\bCalendar at the bottom\b/g, '').replace(/\b(the )?Calendar tab\b/g, '');
   return /calendar/i.test(rest);
 }
+/** Does a "Tap the X" sentence say what the X does? Tapping it closes the screen, so it must say "close", "go back" or
+ *  "back to" ("Tap the X at the top right to close this screen."). "to finish", "to leave", "to be done" are wrong (Rich, Dec 13).
+ *  Returns the problem, or ''. */
+export function closeXWrong(text) {
+  for (const sen of text.split(/(?<=[.?!])\s+/)) {
+    if (!/\btaps? the X\b/i.test(sen)) continue;
+    if (/\bto (finish|leave|be done)\b/i.test(sen)) return `"${sen}": tapping the X closes the screen; say "Tap the X at the top right to close this screen."`;
+    if (!/\bclose|\bgo back\b|\bback to\b/i.test(sen)) return `"${sen}": say what the X does ("to close this screen", "to go back to …")`;
+  }
+  return '';
+}
 export function checkScript(SCRIPT) {
   const bad = [];
   // The viewer is whoever the opener is said to (the first line's phone). On anyone else's phone the narration says
@@ -389,6 +407,7 @@ export function checkScript(SCRIPT) {
     if (words > T2.WORDS) bad.push(`${l.id}: ${words} words (at most ${T2.WORDS})`);
     for (const [re, w] of BANNED) if (re.test(l.text)) bad.push(`${l.id}: says "${w}"`);
     if (calendarUnqualified(l.text)) bad.push(`${l.id}: says "calendar" without saying which (the band app's Calendar, or the iPhone's Calendar app / Google Calendar)`);
+    const x = closeXWrong(l.text); if (x) bad.push(`${l.id}: ${x}`);
     for (const t of l.taps || []) if (!l.text.includes(t)) bad.push(`${l.id}: quotes "${t}" but doesn't say it`);
   });
   assert.deepEqual(bad, [], 'the script follows template 2');
@@ -587,12 +606,8 @@ export function cut2(L, src, cues, plan, zooms = []) {
     const lf = path.join(VID, 'badge' + i + '.txt'); fs.writeFileSync(lf, who.badge);
     const zs = zooms.filter((z) => z.who === g.who && z.b > g.s && z.a < g.e).map((z) => ({ ...z, a: z.a - g.s, b: z.b - g.s }));
     let badge = `drawtext=fontfile=${FONT}:textfile=${lf}:fontcolor=${who.ink}:fontsize=32:box=1:boxcolor=${who.bg}:boxborderw=12:x=(w-text_w)/2:y=(${T2.BAR}-text_h)/2`;
-    // WHOSE-PHONE (Rich, Dec 12): when the phone changes, a big "BANDMATE · Sam's phone" banner for 2.5 s, so nobody
-    // has to read the small badge to know whose phone and which role this is.
-    if (i > 0 && plan[i - 1].who !== g.who) {
-      const bf = path.join(VID, 'switch' + i + '.txt'); fs.writeFileSync(bf, who.badge);
-      badge += `,drawtext=fontfile=${FONT}:textfile=${bf}:fontcolor=${who.ink}:fontsize=52:box=1:boxcolor=${who.bg}:boxborderw=26:x=(w-text_w)/2:y=${Math.round(T2.H * 0.30)}:alpha='if(lt(t,0.25),t/0.25,if(lt(t,2.2),1,max(0,(2.5-t)/0.3)))':enable='lt(t,2.5)'`;
-    }
+    // NO-SPLASH (Rich, Dec 13): no big whose-phone banner when the phone changes; the badge at the top already says
+    // whose phone it is (the Dec 12 WHOSE-PHONE splash is gone). Checked on the file below.
     ff(['-ss', String(g.s), '-to', String(g.e), '-i', src[g.who], '-an', '-vf', `fps=${T2.FPS},scale=${T2.W}:${T2.PHONE_H}:flags=lanczos${zoomFilter(zs)},pad=${T2.W}:${T2.H}:0:${T2.BAR}:0x0a1020,${badge}`, '-r', String(T2.FPS), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '22', path.join(VID, g.name)]);
     const got = Number(probe(path.join(VID, g.name)).format.duration);
     assert.ok(got > g.len - 1, `${g.who}'s section ${i} (${g.s.toFixed(1)}–${g.e.toFixed(1)} s) is ${got || 0} s long: the phone's recording doesn't reach it`);
@@ -634,6 +649,19 @@ export function cut2(L, src, cues, plan, zooms = []) {
   // the file: the badge strip at the top is lit (not the plain dark bar) mid-way through and at the end of each section.
   const lit = (t) => { const b = execFileSync('ffmpeg', ['-loglevel', 'error', '-ss', t.toFixed(2), '-i', final, '-frames:v', '1', '-vf', `crop=240:${T2.BAR - 30}:(iw-240)/2:15,scale=1:1`, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']); return (b[0] + b[1] + b[2]) / 3; };
   for (const g of plan) for (const t of [g.off + g.len / 2, g.off + g.len - 0.4]) assert.ok(lit(Math.max(0, t)) > 60, `${CAST[g.who].badge} shows at ${t.toFixed(1)} s`);
+  // NO-SPLASH, checked on the file: just after each phone change, the middle 40% of the screen matches that phone's own
+  // recording (nothing drawn over the phone). A banner moves >10% of those pixels; encoding noise moves well under 1%.
+  const band = (args) => execFileSync('ffmpeg', ['-loglevel', 'error', ...args, '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'gray', '-'], { maxBuffer: 1 << 24 });
+  const y0 = Math.round(T2.H * 0.3), bh = Math.round(T2.H * 0.4), small = `scale=${T2.W / 4}:${Math.round(bh / 4)}`;
+  plan.forEach((g, i) => {
+    if (i === 0 || plan[i - 1].who === g.who) return;
+    for (const d of [0.6, 1.4, 2.2].filter((x) => x < g.len - 0.3 && (!nextCue || g.off + x < nextCue.at - 0.2))) {
+      const out = band(['-ss', (g.off + d).toFixed(2), '-i', final, '-vf', `crop=${T2.W}:${bh}:0:${y0},${small}`]);
+      const raw = band(['-ss', (g.s + d).toFixed(2), '-i', src[g.who], '-vf', `fps=${T2.FPS},scale=${T2.W}:${T2.PHONE_H}:flags=lanczos,crop=${T2.W}:${bh}:0:${y0 - T2.BAR},${small}`]);
+      let moved = 0; for (let k = 0; k < out.length; k++) if (Math.abs(out[k] - raw[k]) > 60) moved++;
+      assert.ok(moved / out.length < 0.04, `NO-SPLASH: ${(100 * moved / out.length).toFixed(1)}% of the middle of the screen is covered ${d} s into ${CAST[g.who].badge} (section ${i}); nothing may be drawn over the phone at a phone change`);
+    }
+  });
   // The format, checked on the file itself.
   const p = probe(final), vs = p.streams.find((x) => x.codec_type === 'video');
   assert.deepEqual([vs.width, vs.height, vs.r_frame_rate], [T2.W, T2.H, `${T2.FPS}/1`], 'template 2 is 824×1780 at 30 fps');

@@ -95,10 +95,13 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   await R.settle();
   const opt = (t) => p.locator('#detail-action-sheet .songs-sheet-btn', { hasText: t }).first();
   const labels = await p.locator('#detail-action-sheet .songs-sheet-btn').evaluateAll((els) => els.map((e) => (e.querySelector('.songs-sheet-btn-label') || e).innerText.split('\n')[0].trim()));
-  for (const t of ['Edit gig', 'Share gig', 'Send a gig change…', 'Cancel gig…']) assert.ok(labels.includes(t), 'the menu has ' + t + ' (' + labels.join(' | ') + ')');
-  // The options, ringed as they're named.
+  // Rich's rule: every option named, in screen order, each ringed as it's named. The lines name exactly these eight.
+  const ALL = ['Edit gig', 'Share gig', 'Open show view', 'Note for next time here', 'Download calendar file', 'Send a gig change…', 'Cancel gig…', 'Delete gig…'];
+  assert.deepEqual(labels, ALL, 'the gig ⋮ lists the eight options the lines name, in this order');
   R.say(pat, 'menu');
-  await R.showEach(pat, [opt('Edit gig'), opt('Share gig'), opt('Send a gig change'), opt('Cancel gig')], 1000);
+  await R.showEach(pat, ALL.slice(0, 4).map(opt), 900);
+  R.say(pat, 'menu1b');
+  await R.showEach(pat, ALL.slice(4).map(opt), 900);
   R.say(pat, 'menu2');
   await R.showEach(pat, [opt('Cancel gig')]);
   await R.settle();

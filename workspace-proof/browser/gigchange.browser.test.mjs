@@ -356,29 +356,29 @@ test('GC3 ACK-READAT Sam opens Tonight and taps Got it at once: the acknowledgme
 
 // GC4-INK: the contrast of the lines in Tonight's "Latest change" box (each .gc-line and a note), in the mode now on.
 // The background is the box's own colour laid over each ancestor's down to an opaque one (no pictures behind it).
-async function changeInk(page) {
-  return page.evaluate(() => {
+async function changeInk(page, root = '#oot-show') {
+  return page.evaluate((root) => {
     const rgba = (c) => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return [0, 0, 0, 0]; const v = m[1].split(',').map(Number); return [v[0], v[1], v[2], v.length > 3 ? v[3] : 1]; };
     const over = (top, under) => { const a = top[3]; return [0, 1, 2].map((i) => top[i] * a + under[i] * (1 - a)).concat(1); };
     const bgOf = (el) => { const layers = []; for (let e = el; e; e = e.parentElement) { const c = rgba(getComputedStyle(e).backgroundColor); if (c[3] > 0) { layers.push(c); if (c[3] >= 1) break; } } let b = [255, 255, 255, 1]; for (let i = layers.length - 1; i >= 0; i--) b = over(layers[i], b); return b; };
     const lum = (c) => { const f = (x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
-    return Array.from(document.querySelectorAll('#oot-show .gc-mine :is(.gc-line, .ns-note, .gc-kicker, .gc-acked)')).map((el) => {
+    return Array.from(document.querySelectorAll(root + ' .gc-mine :is(.gc-line, .ns-note, .gc-kicker, .gc-acked)')).map((el) => {
       const cs = getComputedStyle(el), bg = bgOf(el), fg = over(rgba(cs.webkitTextFillColor && cs.webkitTextFillColor !== cs.color && /rgb/.test(cs.webkitTextFillColor) ? cs.webkitTextFillColor : cs.color), bg);
       const a = lum(fg), b = lum(bg);
       return { cls: el.className, text: el.innerText.slice(0, 40), ink: cs.color, ratio: Math.round(((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)) * 100) / 100 };
     });
-  });
+  }, root);
 }
 const setMode = (page, mode) => page.evaluate((light) => { if (document.body.classList.contains('light') !== light) toggleDarkMode(); }, mode === 'light');   // the app's own ☀ Light / ☾ Dark switch, called directly
-const inkCheck = async (page, state) => {
+const inkCheck = async (page, state, root = '#oot-show', tag = 'change') => {
   const low = [];
   for (const mode of ['light', 'dark']) {
     await setMode(page, mode);
-    const ink = await changeInk(page);
-    console.log('# GC4-INK ' + state + ' ' + mode + ': ' + ink.map((x) => x.cls + ' "' + x.text + '" ' + x.ratio + ':1').join(' | '));
-    await shot(page, 'gc4-change-' + state + '-' + mode);   // before the check, so a failing run still leaves its picture
+    const ink = await changeInk(page, root);
+    console.log('# GC4-INK ' + tag + ' ' + state + ' ' + mode + ': ' + ink.map((x) => x.cls + ' "' + x.text + '" ' + x.ratio + ':1').join(' | '));
+    await shot(page, 'gc4-' + tag + '-' + state + '-' + mode);   // before the check, so a failing run still leaves its picture
     assert.ok(ink.some((x) => x.cls === 'gc-line'), 'the change line is there');
-    for (const x of ink) if (x.ratio < 4.5) low.push(state + ', ' + mode + ': "' + x.text + '" (' + x.cls + ') reads ' + x.ratio + ':1, under 4.5:1');
+    for (const x of ink) if (x.ratio < 4.5) low.push(tag + ' ' + state + ', ' + mode + ': "' + x.text + '" (' + x.cls + ') reads ' + x.ratio + ':1, under 4.5:1');
   }
   assert.deepEqual(low, [], 'every line in the change box reads at 4.5:1 or more, in both modes');   // after both modes are pictured
 };
@@ -447,5 +447,12 @@ test('GC4 TONIGHT-SYNC-JUMP Sam taps Got it on Tonight: no "waiting to sync" fla
   }
   await sam.ctx.setOffline(false);
   await sam.page.waitForFunction(() => !document.querySelector('#oot-show .sv-sync'), null, { timeout: 30000 });
+  await setMode(sam.page, 'dark');
+  // GC4-INK on Sam's Gig details (coordinator, Dec 13): the same change box, the way a bandmate opens the gig.
+  await sam.page.click('#oot-show .inv-close');
+  await sam.page.waitForSelector('#oot-show', { state: 'detached' }).catch(() => {});
+  await J.openGig(sam.page, { months: 0, day: TODAY });
+  await sam.page.waitForSelector('#oot-gc-box .gc-mine .gc-acked');
+  await inkCheck(sam.page, 'acknowledged', '#oot-gc-box', 'details');
   for (const s of [pat, sam]) await s.ctx.close();
 });

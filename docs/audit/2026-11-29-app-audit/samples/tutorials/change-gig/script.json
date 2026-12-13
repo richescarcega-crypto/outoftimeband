@@ -36,7 +36,12 @@
   {
    "id": "menu",
    "who": "pat",
-   "text": "You can edit the gig, share it, send a change, or cancel it."
+   "text": "Edit the gig, share it, open show view, or add a note for next time."
+  },
+  {
+   "id": "menu1b",
+   "who": "pat",
+   "text": "Or download a calendar file, send a gig change, cancel the gig, or delete it."
   },
   {
    "id": "menu2",
@@ -46,7 +51,7 @@
   {
    "id": "change4",
    "who": "pat",
-   "text": "In our example, let's send a gig change. Tap Send a gig change."
+   "text": "Tap Send a gig change."
   },
   {
    "id": "type",
