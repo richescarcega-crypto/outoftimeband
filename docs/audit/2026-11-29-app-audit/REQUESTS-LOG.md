@@ -91,4 +91,4 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 | 6 | publish-setlist (13), final cut 99c0457 | Dec 12, 4:30 PM (an outdated import-songs cut was sent as "6" first and withdrawn) |
 | 7 | build-setlist (12), final cut 661d6d5 | Dec 12, 4:36 PM |
 | 8 | profile-photo (2), final cut bbcfda5 | Dec 12, 4:45 PM |
-| 9 | change-gig ("Change or cancel a gig"), final cut dace024 | Dec 12, 5:15 PM |
+| 9 | change-gig ("Change or cancel a gig"), final cut dace024 | Dec 12, 4:50 PM |
