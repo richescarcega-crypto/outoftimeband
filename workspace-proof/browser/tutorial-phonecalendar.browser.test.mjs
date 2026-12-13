@@ -98,6 +98,8 @@ test('TUT-ICS Put a gig or rehearsal in your phone\'s calendar: Sam downloads th
   await P.quick(sam, sp.locator('#calendar-hero-menu-btn'));
   const keySheet = sp.locator('#cal-key-sheet');
   await keySheet.waitFor({ state: 'visible', timeout: 10000 });
+  R.say(sam, 'keysheet');
+  await R.showEach(sam, [keySheet]);
   assert.match(flat(await keySheet.locator('.cal-legend-item[data-evt="gig"]').innerText()), /Gig/);
   assert.match(flat(await keySheet.locator('.cal-legend-item[data-evt="rehearsal"]').innerText()), /Rehearsal/);
   R.say(sam, 'key2');

@@ -10,7 +10,8 @@
   "lines": [
     {"id": "hook", "who": "pat", "text": "Want the band to vote on a few rehearsal dates?"},
     {"id": "tab", "who": "pat", "text": "From Home, tap Plan one in Calendar."},
-    {"id": "key", "who": "pat", "text": "Not sure what the marks mean? Tap the key."},
+    {"id": "key", "who": "pat", "text": "Let me show you the calendar key. Tap it."},
+    {"id": "keysheet", "who": "pat", "text": "It shows how each kind of event looks on the calendar."},
     {"id": "key2", "who": "pat", "text": "The gold ticket is a gig, the blue microphone is a rehearsal."},
     {"id": "key3", "who": "pat", "text": "Tap the X to close it."},
     {"id": "dots", "who": "pat", "text": "Tap the three dots."},

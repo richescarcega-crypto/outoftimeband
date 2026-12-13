@@ -119,6 +119,8 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   await P.quick(pat, p.locator('#calendar-hero-menu-btn'));
   const keySheet = p.locator('#cal-key-sheet');
   await keySheet.waitFor({ state: 'visible', timeout: 10000 });
+  R.say(pat, 'keysheet');
+  await R.showEach(pat, [keySheet]);
   assert.match(flat(await keySheet.locator('.cal-legend-item[data-evt="gig"]').innerText()), /Gig/);
   assert.match(flat(await keySheet.locator('.cal-legend-item[data-evt="rehearsal"]').innerText()), /Rehearsal/);
   R.say(pat, 'key2');
