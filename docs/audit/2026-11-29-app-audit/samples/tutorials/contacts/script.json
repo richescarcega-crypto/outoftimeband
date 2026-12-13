@@ -45,6 +45,11 @@
       "text": "Check the details. Everyone in the band will see this contact. Tap Add contact."
     },
     {
+      "id": "added",
+      "who": "pat",
+      "text": "Marco added to band contacts, for the whole band."
+    },
+    {
       "id": "sam",
       "who": "sam",
       "text": "On your bandmate Sam's phone, the new contact is there too. Sam taps Mates."

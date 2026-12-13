@@ -23,7 +23,7 @@ import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat } from './tutorial-kit.mjs';
 import { paced } from './tutorial-paced.mjs';
-import { band as harbor, homeHasArt, keepCut, held } from './tutorial-recut.mjs';
+import { band as harbor, homeHasArt, keepCut, held, toastTap } from './tutorial-recut.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -95,7 +95,8 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   await held(R, pat, p.locator('#ct-pref'));
   R.say(pat, 'save');   // Rich: before saving, ring what's about to be added and hold it
   await held(R, pat, p.locator('#contact-save-btn').locator('xpath=ancestor::*[.//*[@id="ct-em"]][1]'));
-  await P.tap(pat, '#contact-save-btn', 'Add contact');
+  // The green note ("Marco added to band contacts.") is said while it's up, ringed (TOAST-HELD).
+  await toastTap(R, P, pat, '#contact-save-btn', 'Add contact', 'added', /^Marco added to band contacts\.$/);
   await p.waitForFunction((n) => document.getElementById('contacts-list').innerText.includes(n), CONTACT, { timeout: 15000 });
   // CONTACT-SELF: Pat isn't told about the contact Pat just added (Sam is).
   assert.equal(await p.locator('#app-banner:visible', { hasText: 'New contact added' }).count(), 0);
