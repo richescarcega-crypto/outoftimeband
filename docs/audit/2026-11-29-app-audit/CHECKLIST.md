@@ -3676,3 +3676,9 @@ Walkthroughs added (js/guides/*.js, each proven by workspace-proof/browser/guide
 - **Cause:** `_ootListenBranding` renders Home before the branding snapshot arrives. `_ootRenderBandHomeImages` then sees no photo and a known role, and picks the empty state.
 - **Fix:** a ready flag; until the first branding snapshot and its images have loaded, show a quiet loading placeholder.
 - **Proof:** a join test asserts the empty-state text never appears for a band with a photo and logo, and that a band without a photo still shows it once loaded.
+
+### ROSTER-ORDER-CLOCK (open, found Dec 13 recording publish-setlist on recut-b)
+- **Who gets stuck:** any bandmate whose phone clock is wrong when they join. Joining stamps their roster `order` with the joining phone's own `Date.now()` (js/oot-band-setup.js ~185, `order: now`). A phone set minutes, days or a year off lands out of join order in every list that follows the roster: "Who needs to know" on Publish, change and cancel sheets, Mates, chat pickers. Pay splits also give leftover cents in this order. The bandleader sees a list that doesn't match who joined when, with no way to see why.
+- **Seen:** in the tutorial recorders the test clock starts when each phone's page loads, so the four joiners' stamps came out in a random order on every run. The recorders now rewrite the stamps in join order with an admin write (joinOrder in tutorial-setlistband.mjs, a named shortcut); a real band with a wrong-clock phone has no such fix.
+- **Likely fix:** take `order` from a server timestamp at join (`FieldValue.serverTimestamp()`, or a number the rules check against `request.time`), keeping every existing member's value. The roster sort (order, then name) stays as it is.
+- **Proof:** a browser test where the joining phone's clock is set far ahead (or behind), then the leader's Who list and Mates show the bandmates in join order. Rules tests cover a client that sends a made-up `order`.
