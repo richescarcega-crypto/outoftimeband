@@ -79,7 +79,7 @@
     {
       "id": "sam",
       "who": "sam",
-      "text": "On your bandmate Sam's phone, a banner shows up on Home. Sam taps it."
+      "text": "Everyone gets a banner. Here it is on your bandmate Sam's phone. Sam taps it."
     },
     {
       "id": "opengig",
@@ -89,7 +89,7 @@
     {
       "id": "gotit",
       "who": "sam",
-      "text": "Sam taps Got it, so you know Sam has it."
+      "text": "Sam taps Got it, so you know it arrived."
     },
     {
       "id": "acked",
@@ -104,7 +104,7 @@
     {
       "id": "songs",
       "who": "sam",
-      "text": "There they are, in the order the band will play them."
+      "text": "The songs appear in the order the band will play them."
     },
     {
       "id": "next",
