@@ -104,11 +104,11 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   for (const id of Object.keys(want)) assert.deepEqual(await rows(page, `#hlp-p-${id} .hlp-item:not(.hlp-guideonly)`), want[id], id + ': every recorded lesson, with who and how long');
   // A lesson with no video yet but a "Show me" walkthrough is listed too, as a Show me row (js/guides/*.js).
   assert.deepEqual(await page.$$eval('#hlp-p-reh .hlp-guideonly', (bs) => bs.map((b) => [b.querySelector('b').textContent, b.getAttribute('data-g')])),
-    [['Mark the dates you can\'t make', 'unavailable'], ['Put a gig in your phone\'s calendar', 'phone-calendar']]);
+    [['Mark the dates you can\'t make', 'unavailable'], ['Put a gig or rehearsal in your phone\'s native calendar', 'phone-calendar']]);
   // A lesson with a walkthrough and no video is listed too, as Show me, step by step (Dec 12: Fill in missing details).
   assert.deepEqual(await page.$$eval('#hlp-p-songs .hlp-guideonly', (bs) => bs.map((b) => [b.getAttribute('data-g'), b.querySelector('.hlp-gtag').textContent])), [['fill-details', 'Show me, step by step']]);
   assert.deepEqual(want.gigs.map((r) => r[0]), ['Book or change a gig', 'Bring in a sub for a gig', 'Make and share a gig flyer', 'It\'s gig day: what do I open?']);
-  assert.deepEqual(want.reh.map((r) => r[0]), ['Find a rehearsal date everyone can make', 'Share a rehearsal or save it to your calendar']);
+  assert.deepEqual(want.reh.map((r) => r[0]), ['Find a rehearsal date everyone can make', 'Share a rehearsal or save it to your native calendar']);
   assert.deepEqual(want.talk.map((r) => r[0]), ['Band chat and direct messages', 'Post an announcement']);
   assert.equal(await page.locator('#oot-help .hlp-item[disabled]').count(), 0, 'lessons not recorded yet are not listed');
   if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(300); await page.screenshot({ path: path.join(SHOTS, 'help-list-390x844.png') }); await page.setViewportSize(CTX.viewport); }

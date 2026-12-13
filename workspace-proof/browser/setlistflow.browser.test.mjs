@@ -251,7 +251,7 @@ test('SF1 setlist: Rename and Reorder are separate; a tap leaves no floating row
   assert.equal(csv.type, 'text/csv;charset=utf-8');
   assert.deepEqual(csv.bytes, [0xef, 0xbb, 0xbf], 'UTF-8 mark, as the Pay spreadsheet');
   const lines = csv.text.replace(/^﻿/, '').split('\r\n');
-  assert.equal(lines[0], '#,Title,Artist,Key,Lead Vocal,BPM,Duration,Notes');
+  assert.equal(lines[0], '#,Title,Artist,Key,Lead Vocal,BPM,Length,Notes');
   assert.equal(lines.filter((l) => /^\d+,/.test(l)).length, 12, '12 numbered songs');
   assert.ok(lines.includes(',— SET 2 —,,,,,,'), 'the break as its own row');
   assert.equal(lines[lines.length - 1], '', 'ends with a line break');

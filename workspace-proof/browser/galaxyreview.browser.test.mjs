@@ -113,7 +113,7 @@ test('GR1 Galaxy review: Quick paste preview, Add Song → Find, needs-setlist r
   await page.click('#si-find .af-go');
   await page.waitForFunction(() => /Valerie \(Live at the Pier\)[\s\S]*Uploaded by festivalfan88/.test((document.querySelector('#si-find .af-preview') || {}).innerText || ''));
   await page.waitForFunction(() => document.getElementById('si-dur').value === '3:45', null, { timeout: 5000 });
-  assert.match(flat(await page.innerText('#si-dur-note')), /^3:45 · from video · the length for setlists; edit it for an intro, an outro or your own arrangement/);
+  assert.match(flat(await page.innerText('#si-dur-note')), /^3:45 · from video · edit it for an intro, an outro or your own arrangement/);
   assert.equal(await page.innerText('#si-find .af-change'), 'Change recording', 'the chosen recording, with a compact Change');
   assert.equal(await page.inputValue('#si-title-edit'), 'Valerie');
   assert.equal(await page.inputValue('#si-artist-edit'), '', 'the uploader is not the artist');
@@ -170,14 +170,14 @@ test('GR1 Galaxy review: Quick paste preview, Add Song → Find, needs-setlist r
   }
   await J.openTab(page, 'sets', '#sll');
   const card = page.locator('#sll .slc', { hasText: 'November Party set' }).first();
-  await page.waitForFunction(() => /3 songs · 3:45 known · 2 untimed/.test(document.getElementById('sll').innerText), null, { timeout: 8000 });
+  await page.waitForFunction(() => /3 songs · 3:45 playing time · 2 need a length/.test(document.getElementById('sll').innerText.replace(/\s+/g, ' ')), null, { timeout: 8000 });
   await card.click();
   // One "Find missing times" for the setlist (no per-song + Length): neither song has a recording linked, so it
   // reports both as still needing a time and offers Type time.
   await page.waitForSelector('.setlist-expanded-panel .sl-findtimes');
   assert.equal(await page.locator('.setlist-expanded-panel .sl-addlen').count(), 0, 'no + Length on each row');
-  assert.equal(await page.locator('.setlist-expanded-panel .sl-notime').count(), 2, 'the untimed songs say "no time"');
-  assert.match(flat(await page.innerText('.setlist-expanded-panel .sl-findtimes-bar')), /^2 songs without a time/);
+  assert.equal(await page.locator('.setlist-expanded-panel .sl-notime').count(), 2, 'the untimed songs say "no length"');
+  assert.match(flat(await page.innerText('.setlist-expanded-panel .sl-findtimes-bar')), /^2 songs need a length/);
   // The light theme needs its own legible colors on the banner, action and untimed badges.
   const hadLightTheme = await page.evaluate(() => document.body.classList.contains('light'));
   await page.evaluate(() => document.body.classList.add('light'));
@@ -202,12 +202,12 @@ test('GR1 Galaxy review: Quick paste preview, Add Song → Find, needs-setlist r
   await page.evaluate(on => document.body.classList.toggle('light', on), hadLightTheme);
   await page.click('.setlist-expanded-panel .sl-findtimes');
   await page.waitForSelector('#oot-findtimes .ft-left');
-  assert.match(flat(await page.innerText('#oot-findtimes .ft-sum')), /^Found 0 of 2 from the songs' recordings\. 2 still need a time\.$/);
+  assert.match(flat(await page.innerText('#oot-findtimes .ft-sum')), /^Found 0 of 2 from the songs' recordings\. 2 still need a length\.$/);
   await page.locator('#oot-findtimes .ft-left', { hasText: 'Harbor Lights' }).locator('.ft-type').click();
   await page.fill('#app-prompt-input', '4:10');
   await page.click('#app-prompt-ok');
   await waitForToast(page, (t) => t.text === 'Harbor Lights: 4:10');
-  await page.waitForFunction(() => /3 songs · 7:55 known · 1 untimed/.test(document.getElementById('sll').innerText), null, { timeout: 8000 });
+  await page.waitForFunction(() => /3 songs · 7:55 playing time · 1 needs a length/.test(document.getElementById('sll').innerText.replace(/\s+/g, ' ')), null, { timeout: 8000 });
   await shot(page, 'gr1-d-setlist-time');
 
   // ── 5. Gig details: labeled Flyer and Setlist; the occasional actions under ⋮. ──

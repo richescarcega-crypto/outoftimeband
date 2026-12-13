@@ -122,7 +122,7 @@ test('TUT-IMPORT Import your song list: Quick paste four songs with their record
   await P.settle(pat);
   R.say(pat, 'results');
   const first = p.locator('#oot-bulk .bk-song').first();
-  assert.match(flat(await first.innerText()), /^Harbor Lights · The Tidewaters ▶ video runs 4:11 Length for setlists 4:11 from MusicBrainz BPM 96 .*Lyrics page lyrics\.example\.test/);
+  assert.match(flat(await first.innerText()), /^Harbor Lights · The Tidewaters ▶ video runs 4:11 Length 4:11 from MusicBrainz BPM 96 .*Lyrics page lyrics\.example\.test/);
   await P.show(pat, first, 2500);
   await P.settle(pat);
   R.say(pat, 'untick');

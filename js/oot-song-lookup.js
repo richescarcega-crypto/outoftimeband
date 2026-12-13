@@ -25,7 +25,7 @@
   'use strict';
 
   var FIELDS = ['title', 'artist', 'dur', 'bpm', 'lyrics', 'yt'];
-  var LABEL = { title: 'Title', artist: 'Artist', dur: 'Length for setlists', bpm: 'BPM', lyrics: 'Lyrics page', yt: 'Recording' };
+  var LABEL = { title: 'Title', artist: 'Artist', dur: 'Length', bpm: 'BPM', lyrics: 'Lyrics page', yt: 'Recording' };
   var MB = 'https://musicbrainz.org/ws/2/';
   var YT = 'https://www.googleapis.com/youtube/v3/';
   var BPM = 'https://api.getsong.co/';
