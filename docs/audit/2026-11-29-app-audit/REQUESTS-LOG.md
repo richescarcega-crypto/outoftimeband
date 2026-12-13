@@ -119,3 +119,4 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 | 10 | publish-setlist (13) re-cut with the clearer draft lines, final cut 05857d2 | Dec 12, 5:45 PM |
 | 11 | republish-setlist (14), final cut 05857d2 | Dec 12, 6:00 PM |
 | 12 | phone-calendar (17) "Put a gig or rehearsal in your phone's calendar", final cut 70ae9c1 | Dec 12, 6:20 PM |
+| 13 | phone-calendar (17) "Put a gig or rehearsal in your phone's native calendar", re-cut with notes 52–61, 828d531 (2:42) | Dec 12, 7:33 PM |
