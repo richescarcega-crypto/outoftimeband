@@ -3,7 +3,7 @@
   "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band)",
   "voice": "af_bella (voice two, TUT-RECUT rule 5)",
   "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
-  "note": "TUT-RECUT lesson 6, made from members-roles 9–24, starting with Ed already in the band, on Pat's Home (rule 10). Jo is the one who leaves; the invitation sent to the wrong person is for Lee (keys).",
+  "note": "TUT-RECUT lesson 6, made from members-roles 9–24, starting with Ed already in the band, on Pat's Home (rule 10). Jo is the one who leaves. Lee (keys) is invited on camera, the link texted to the wrong Lee, and canceled (Rich, request 79).",
   "lines": [
     {
       "id": "hook",
@@ -16,12 +16,12 @@
     {
       "id": "role",
       "who": "pat",
-      "text": "Your bandmate Ed is a Musician, like everyone when they join."
+      "text": "Your bandmate Ed joined as a Musician."
     },
     {
       "id": "dots",
       "who": "pat",
-      "text": "Want to see the options for Ed? Tap Ed's three dots."
+      "text": "To see Ed's options, tap Ed's three dots."
     },
     {
       "id": "options",
@@ -41,7 +41,7 @@
     {
       "id": "musician",
       "who": "pat",
-      "text": "Musicians play, vote and text the band."
+      "text": "Musicians can vote on proposals and message the band."
     },
     {
       "id": "guest",
@@ -64,22 +64,22 @@
     {
       "id": "admin",
       "who": "ed",
-      "text": "On Ed's phone, the bar at the top now says Admin."
+      "text": "Now let's see Ed's phone. The bar at the top says Admin."
     },
     {
       "id": "admin2",
       "who": "ed",
-      "text": "Admins can invite, change gigs, tell the band about changes, and make flyers."
+      "text": "Admins can invite people, edit gigs, make flyers, and notify the band of changes."
     },
     {
       "id": "remove",
       "who": "pat",
-      "text": "Back on your phone, your bandmate Jo is leaving the band."
+      "text": "Back on your phone, now say your bandmate Jo is leaving the band."
     },
     {
       "id": "removedots",
       "who": "pat",
-      "text": "Want to see the options for Jo? Tap Jo's three dots."
+      "text": "To see Jo's options, tap Jo's three dots."
     },
     {
       "id": "remove2",
@@ -100,50 +100,94 @@
       "text": "Jo Marsh is removed from the band."
     },
     {
-      "id": "wrong",
+      "id": "lee",
       "who": "pat",
-      "text": "Sent a link to the wrong person? You can cancel it."
+      "text": "Now say you're inviting a new keyboard player, Lee."
     },
     {
-      "id": "wrongdots",
+      "id": "leedots",
       "who": "pat",
-      "text": "Want more Mates options? Tap the three dots."
+      "text": "To see more Mates options, tap the three dots."
     },
     {
       "id": "options2",
       "who": "pat",
-      "text": "Invites, contacts, your photo, payment, roles, and the band's photo and logo."
+      "text": "Invite a musician, Share contacts, My profile photo, and How to pay me."
     },
     {
-      "id": "wrong2",
+      "id": "options3",
       "who": "pat",
+      "text": "Then Roles, Band photo, and Band logo."
+    },
+    {
+      "id": "leeinvite",
+      "who": "pat",
+      "text": "Tap Invite a musician.",
       "taps": [
         "Invite a musician"
-      ],
-      "text": "Tap Invite a musician."
+      ]
     },
     {
-      "id": "wrong2b",
+      "id": "leefor",
       "who": "pat",
-      "text": "Every invitation is listed, with who it's for."
+      "text": "Type who it's for: Lee, keys."
+    },
+    {
+      "id": "leecreate",
+      "who": "pat",
+      "text": "Tap Create invitation link.",
+      "taps": [
+        "Create invitation link"
+      ]
+    },
+    {
+      "id": "leecopy",
+      "who": "pat",
+      "text": "Tap Copy link.",
+      "taps": [
+        "Copy link"
+      ]
+    },
+    {
+      "id": "leecopied",
+      "who": "pat",
+      "text": "Link copied to your clipboard."
+    },
+    {
+      "id": "leepaste",
+      "who": "pat",
+      "text": "Paste it in a text to Lee."
+    },
+    {
+      "id": "oops",
+      "who": "pat",
+      "text": "Oops. You sent it to the wrong Lee."
+    },
+    {
+      "id": "oops2",
+      "who": "pat",
+      "text": "Cancel it, so that link stops working."
     },
     {
       "id": "wrong3",
       "who": "pat",
+      "text": "Tap Cancel invitation.",
       "taps": [
         "Cancel invitation"
-      ],
-      "text": "Tap Cancel invitation."
+      ]
     },
     {
       "id": "wrong4",
       "who": "pat",
-      "text": "It asks to cancel Lee's invitation. Confirm, and that link stops working."
+      "text": "It asks to cancel the invitation for Lee. To confirm, tap Cancel invitation.",
+      "taps": [
+        "Cancel invitation"
+      ]
     },
     {
       "id": "canceled",
       "who": "pat",
-      "text": "The invitation for Lee is canceled."
+      "text": "Invitation canceled. Nobody can join with that link now."
     },
     {
       "id": "wrongx",
@@ -153,7 +197,7 @@
     {
       "id": "owner",
       "who": "pat",
-      "text": "Only the owner and admins invite, change roles or remove someone."
+      "text": "Inviting, changing roles and removing people is up to you and your admins."
     },
     {
       "id": "next",

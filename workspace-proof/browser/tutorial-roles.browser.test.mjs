@@ -1,18 +1,20 @@
 // Browser story TUT-ROLES (TUT-RECUT lesson 6, Dec 12): "Roles: admins, guests, and removing someone", in template 2,
 // paced by tutorial-paced.mjs, on Pat's and Ed's phones. Made from members-roles 9–24, starting with Ed already in the
-// band (inviting is the lesson Invite your musicians). Harbor Street Band has its five people, logo and band photo, and
-// an invitation Pat sent to the wrong person (Lee), all set up off camera.
+// band (inviting is the lesson Invite your musicians). Harbor Street Band has its five people, logo and band photo, set
+// up off camera. Lee (keys) is invited on camera, the link texted to the wrong Lee, and canceled (Rich, request 79).
 // Pat: Home (the question, rule 10) → Mates → Ed's ⋮ (a Musician) → Change role → (Musician and Guest explained) →
 // Admin → X. Ed: his Home says Admin. Pat: Jo's ⋮ →
-// Remove from band → Remove; Mates ⋮ → Invite a musician → Lee's invitation → Cancel invitation → confirm → X.
+// Remove from band → Remove; Mates ⋮ (its seven options) → Invite a musician → "Lee (keys)" → Create invitation link →
+// Copy link → Lee's pending row → Cancel invitation → Cancel invitation (the dialog) → X.
 // It also proves ROLE-WORDS (Admin, Musician, Guest), Ed stored as admin, Jo removed, Lee's link canceled.
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
 //   - the invitation links are handed between phones by the test; Sam, Jo and Dana join on phones closed straight after;
 //   - the band's logo and photo are handed to the app's pickers (setInputFiles), off camera;
+//   - Pat's paste into a text to Lee is said, not shown (it happens in the phone's Messages app);
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
 //   - the band-start approval is off for Pat (composeBrowserRules default);
-//   - footage only: the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), badges in the cut.
+//   - footage only: the invitation link blurred (a style added by an init script), the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), badges in the cut.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -30,6 +32,8 @@ let testEnv, server, browser;
 const J = journeys(() => server);
 const L = lesson('roles', { v2: true });
 const WRONG = 'Lee (keys)';
+const BLUR = `document.addEventListener('DOMContentLoaded', function () { var s = document.createElement('style'); s.textContent = '#oot-invite .inv-link{filter:blur(7px)}'; document.head.appendChild(s); });`;
+const MATES_MENU = ['Invite a musician', 'Share contacts', 'My profile photo', 'How to pay me', 'Roles', 'Band photo', 'Band logo'];
 
 before(async () => {
   if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
@@ -49,7 +53,7 @@ const mate = (page, name) => page.locator('#ml [data-mid]', { hasText: name }).f
 test('TUT-ROLES Roles: Pat makes Ed an admin (Guest explained), removes Jo and cancels an invitation sent to the wrong person', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const R = recorder(L), P = paced(R);
-  const pat = await J.phone('TUTRO-pat', [], L.INIT, L.VCTX);
+  const pat = await J.phone('TUTRO-pat', [], L.INIT + '\n' + BLUR, L.VCTX);
   pat.t0 = Date.now();
   const p = pat.page;
   p.on('dialog', (x) => x.dismiss().catch(() => {}));
@@ -58,14 +62,6 @@ test('TUT-ROLES Roles: Pat makes Ed an admin (Guest explained), removes Jo and c
   const e = ed.page;
   await band(J, pat, ['sam', 'ed', 'jo', 'dana'], { ed });
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
-  // Off camera: an invitation that went to the wrong person.
-  await J.openTab(p, 'band', '#band-roster-menu-btn');
-  await p.click('#band-roster-menu-btn');
-  await p.locator('#band-roster-action-sheet .rm-invite').click();
-  await p.fill('#oot-invite .inv-for', WRONG);
-  await p.click('#oot-invite .inv-create');
-  await p.waitForSelector('#oot-invite .inv-link');
-  await p.click('#oot-invite .inv-close');
   await J.openTab(e, 'home', '#home-menu-btn');
   await homeHasArt(e);
   await J.openTab(p, 'home', '#home-menu-btn');
@@ -82,7 +78,7 @@ test('TUT-ROLES Roles: Pat makes Ed an admin (Guest explained), removes Jo and c
   assert.equal(flat(await e.innerText('#oot-band-bar .bb-role')), 'Musician', 'ROLE-WORDS: Ed\'s band bar says Musician');
   await P.show(pat, mate(p, 'Ed Brooks'));
   await P.settle(pat);
-  R.say(pat, 'dots');   // Rich: every ⋮ is led in with "Want to see the options for …? Tap the three dots."
+  R.say(pat, 'dots');   // Rich (request 78): every ⋮ is led in with a statement, "To see Ed's options, tap Ed's three dots."
   await P.quick(pat, mate(p, 'Ed Brooks').locator('.oot-pop-kebab'));
   const chg = p.locator('.cal-ev-menu .mbr-role-item');
   await chg.waitFor({ state: 'visible' });
@@ -142,31 +138,54 @@ test('TUT-ROLES Roles: Pat makes Ed an admin (Guest explained), removes Jo and c
   await held(R, pat, '#app-confirm-card');
   await toastTap(R, P, pat, '#app-confirm-ok', 'Remove', 'removed', /^Jo Marsh removed from Harbor Street Band$/);
   await p.waitForFunction(() => !/Jo Marsh/.test(document.getElementById('ml').innerText), null, { timeout: 15000 });
-  R.say(pat, 'wrong');
+  // ── Lee, invited on camera; the link goes to the wrong Lee and is canceled (Rich, request 79). ──
+  R.say(pat, 'lee');
   await P.settle(pat);
-  R.say(pat, 'wrongdots');
+  R.say(pat, 'leedots');
   await P.quick(pat, p.locator('#band-roster-menu-btn'));
-  const inv = p.locator('#band-roster-action-sheet .rm-invite');
+  const sheet = p.locator('#band-roster-action-sheet');
+  const inv = sheet.locator('.rm-invite');
   await inv.waitFor({ state: 'visible', timeout: 10000 });
-  R.say(pat, 'options2');   // the Mates ⋮ menu: each option ringed top to bottom
-  assert.equal((await menuTour(R, pat, p.locator('#band-roster-action-sheet'))).length, 7);
-  R.say(pat, 'wrong2');
+  const items = [];
+  for (const b of await sheet.locator('.songs-sheet-btn').all()) if (await b.isVisible()) items.push(b);
+  const labels = [];
+  for (const b of items) labels.push(flat(await b.locator('.songs-sheet-btn-label').innerText()));
+  assert.deepEqual(labels, MATES_MENU, 'the Mates ⋮ options, top to bottom, as the two lines name them');
+  R.say(pat, 'options2');   // each option ringed as it's named: four on this line, three on the next
+  await R.showEach(pat, items.slice(0, 4), 1000);
+  R.say(pat, 'options3');
+  await R.showEach(pat, items.slice(4), 1000);
+  R.say(pat, 'leeinvite');
   await P.tap(pat, inv, 'Invite a musician', inv.locator('.songs-sheet-btn-label'));
+  await p.waitForSelector('#oot-invite .inv-create');
+  R.say(pat, 'leefor');
+  await p.locator('#oot-invite .inv-for').click();
+  await R.type(pat, '#oot-invite .inv-for', WRONG);
+  await held(R, pat, '#oot-invite .inv-for');
+  R.say(pat, 'leecreate');
+  await P.tap(pat, '#oot-invite .inv-create', 'Create invitation link');
+  await p.waitForSelector('#oot-invite .inv-link');
+  // Rich (request 83): a line that says tap shows the tap. Copy link, its toast spoken while it's up, then the paste.
+  R.say(pat, 'leecopy');
+  await toastTap(R, P, pat, '#oot-invite .inv-copy', 'Copy link', 'leecopied', /^Link copied/);
+  R.say(pat, 'leepaste');
+  await P.settle(pat);
+  R.say(pat, 'oops');
+  await P.settle(pat);
   const lee = p.locator('#oot-invite .inv-row[data-status="pending"]', { hasText: WRONG });
   await lee.waitFor({ timeout: 15000 });
-  R.say(pat, 'wrong2b');
+  assert.match(flat(await lee.innerText()), /^Pending · for Lee \(keys\)/);
+  R.say(pat, 'oops2');   // Lee's pending row, ringed
   await P.show(pat, lee);
   await P.settle(pat);
   R.say(pat, 'wrong3');
   await P.tap(pat, lee.locator('.inv-revoke'), 'Cancel invitation');
   await p.waitForSelector('#app-confirm', { state: 'visible' });
   assert.match(flat(await p.innerText('#app-confirm')), /Cancel the invitation for Lee \(keys\)\?/);
+  assert.equal(flat(await p.innerText('#app-confirm-ok')), 'Cancel invitation', 'the dialog button the line names');
   R.say(pat, 'wrong4');
   await held(R, pat, '#app-confirm-card');
-  // The "Invitation canceled" toast: its line starts the moment it's up (toastLine), ringed and still up at the end.
-  R.afterNextTap(() => p.locator('#app-toast').filter({ hasText: /^Invitation canceled$/ }).waitFor({ state: 'visible', timeout: 10000 }));
-  await P.quick(pat, p.locator('#app-confirm-ok'));
-  await toastLine(R, P, pat, 'canceled', /^Invitation canceled$/);
+  await toastTap(R, P, pat, '#app-confirm-ok', 'Cancel invitation', 'canceled', /^Invitation canceled$/);
   await p.locator('#oot-invite .inv-row[data-status="pending"]', { hasText: WRONG }).waitFor({ state: 'detached', timeout: 15000 });
   R.say(pat, 'wrongx');
   await P.quick(pat, p.locator('#oot-invite .inv-close'));
