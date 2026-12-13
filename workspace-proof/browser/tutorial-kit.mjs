@@ -37,7 +37,7 @@ import os from 'node:os';
 import crypto from 'node:crypto';
 import path from 'node:path';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { REPO_ROOT } from './test-app-server.mjs';
 import { makePoster } from '../../tools/tutorials/posters.mjs';
 import { waitForToast } from './app-page.mjs';
@@ -201,7 +201,22 @@ export function recorder(L) {
   const settle = async () => { await until(1, 0); if (RECORD) await cur.s.page.waitForTimeout(SEEN * 1000); };
   const hold = (s, ms) => (RECORD ? s.page.waitForTimeout(ms) : Promise.resolve());
   const type = (s, sel, text) => (typeof sel === 'string' ? s.page.locator(sel) : sel).pressSequentially(text, { delay: RECORD ? 70 : 0 });
-  const seg = { start: (s, who) => { PHONES[who] = s; return { who, s: at(s) - 0.5 }; }, end: (g, s) => { after(); g.e = at(s); segs.push(g); } };
+  for (const k of Object.keys(ANCHORS)) delete ANCHORS[k];
+  // VIDEO-DRIFT anchor: right after a segment ends (off camera), flash the marker and log the phone-clock time it is
+  // up. Not awaited, so callers stay unchanged; the marker is gone ANCHOR_MS later.
+  const anchor = (s, who) => {
+    if (!RECORD) return;
+    s.page.evaluate((px) => {
+      const m = document.createElement('div'); m.id = 'oot-drift-anchor';
+      m.style.cssText = `position:fixed;left:0;top:0;width:${px}px;height:${px}px;background:#ff00ff;z-index:2147483647;pointer-events:none`;
+      document.documentElement.appendChild(m);
+      return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    }, ANCHOR_PX).then(() => {
+      (ANCHORS[who] = ANCHORS[who] || []).push(at(s));
+      return s.page.waitForTimeout(ANCHOR_MS).then(() => s.page.evaluate(() => { const m = document.getElementById('oot-drift-anchor'); if (m) m.remove(); }));
+    }).catch(() => {});
+  };
+  const seg = { start: (s, who) => ({ who, s: at(s) - 0.5 }), end: (g, s) => { after(); g.e = at(s); segs.push(g); anchor(s, g.who); } };
   /** Recording only: the shortest ring-before-tap and screen-after-tap, printed for the report and held to the rule. */
   const timing = () => {
     if (!RECORD) return null;
@@ -298,8 +313,11 @@ export const T2 = { W: 824, H: 1780, BAR: 80, PHONE_H: 1700, FPS: 30, CAP_CHARS:
 export const CTX2 = { viewport: { width: 412, height: 850 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, timezoneId: 'America/Chicago', locale: 'en-US' };
 export const CLOCK = '2026-12-10T18:20:00-06:00';   // Thursday, Dec 10, 6:20 PM in Chicago
 export const BAND = 'Harbor Street Band';
-/** The phones each recorder put on camera, by cast key (for cut2's VIDEO-DRIFT check). */
-const PHONES = {};
+/** VIDEO-DRIFT anchors, by cast key: the phone-clock times at which the kit flashed its off-camera marker. */
+const ANCHORS = {};
+/** The marker: a magenta square in the phone's top-left corner, painted for ANCHOR_MS just after each of that phone's
+ *  segments ends (so it is never inside a cut), then found again in the raw recording by cut2. */
+const ANCHOR_MS = 400, ANCHOR_PX = 24;
 export const CAST = {
   pat: { name: 'Pat Rivera', email: 'pat@example.test', badge: "BANDLEADER · Pat's phone", bg: '0xf5c518', ink: '0x0d2050' },
   sam: { name: 'Sam Okafor', email: 'sam@example.test', badge: "BANDMATE · Sam's phone", bg: '0x4a9eff', ink: '0xffffff' },
@@ -341,7 +359,11 @@ window.__clearToasts = function () { var t = document.getElementById('app-toast'
 /** The script rules, checked before anything is recorded. */
 export function checkScript(SCRIPT) {
   const bad = [];
+  // The viewer is whoever the opener is said to (the first line's phone). On anyone else's phone the narration says
+  // who does what ("Sam taps Join band."): a bare "Tap …/Type …/Pick …" there tells the viewer to do it (Dec 13).
+  const viewer = (SCRIPT.lines[0] || {}).who;
   SCRIPT.lines.forEach((l) => {
+    if (l.who !== viewer && l.who !== 'card') for (const sen of l.text.split(/(?<=[.?!:])\s+/)) if (/^(Tap|Type|Pick)\b/.test(sen)) bad.push(`${l.id}: "${sen}" is a bare instruction on ${l.who}'s phone (the viewer is ${viewer}): say who does it`);
     if (l.who === 'card') bad.push(`${l.id}: template 2 has no cards; say the tip over the live screen`);
     const words = l.text.split(/\s+/).filter(Boolean).length;
     if (words > T2.WORDS) bad.push(`${l.id}: ${words} words (at most ${T2.WORDS})`);
@@ -471,17 +493,35 @@ function zoomFilter(zs) {
 
 /** Cut a template-2 lesson: phone segments in story order, each under its whose-phone badge, zooms applied; the .vtt
  *  in short cues; narration mixed in when there is some; a poster; then the format is checked. Returns the summary. */
+/** The start times (s) of each run of frames showing the VIDEO-DRIFT marker in a raw phone recording: the mean of
+ *  the top-left square, in YUV, is magenta (U and V both high; the app never paints that corner magenta). */
+export function markerTimes(file) {
+  const half = Math.round(ANCHOR_PX / 2);
+  const r = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', file, '-vf', `crop=${half}:${half}:2:2,showinfo`, '-an', '-f', 'null', '-'], { encoding: 'utf8', maxBuffer: 1 << 28 });
+  const runs = []; let on = false;
+  for (const line of String(r.stderr).split('\n')) {
+    const t = /pts_time:\s*([\d.]+)/.exec(line), m = /mean:\[(\d+) (\d+) (\d+)\]/.exec(line);
+    if (!t || !m) continue;
+    const hit = Number(m[2]) > 180 && Number(m[3]) > 180;
+    if (hit && !on) runs.push(Number(t[1]));
+    on = hit;
+  }
+  return runs;
+}
 export function cut2(L, src, cues, plan, zooms = []) {
-  // VIDEO-DRIFT (Dec 13): on a busy machine the phone's recording drops frames, so the video runs shorter than the
-  // clock the cues were timed on, and every line lands seconds after what it names (a 7 s drift put Mates on screen
-  // before "From Home, tap Mates."). Called right after the phones close, each recording must be about as long as
-  // its phone was open; otherwise record again on a quieter machine.
+  // VIDEO-DRIFT (Dec 13): on a busy machine a phone's recording drops frames, and the raw .webm also gets a tail pad
+  // while the phones close, so its length says nothing. The cut assumes webm time == phone-clock time; if they part,
+  // every line lands late or early (a 7 s drift put Mates on screen before "From Home, tap Mates."). So each phone's
+  // segment ends flashed a marker at a logged phone-clock time; here each marker is found in the raw recording, and
+  // every one must be within 1 s of its logged time, in either direction. None may fall inside that phone's footage.
   for (const [who, f] of Object.entries(src)) {
-    const ph = PHONES[who];
-    if (!ph || !ph.t0) continue;
-    const open = (Date.now() - ph.t0) / 1000, got = Number(probe(f).format.duration);
-    console.log(`# VIDEO-DRIFT ${L.slug} ${who}: open ${open.toFixed(1)} s, recorded ${got.toFixed(1)} s`);
-    assert.ok(got > open - 2.5, `VIDEO-DRIFT ${who}'s recording is ${got.toFixed(1)} s but the phone was open ${open.toFixed(1)} s: frames were dropped (machine too busy), so the lines would land late. Record again.`);
+    const want = ANCHORS[who] || [];
+    if (!plan.some((g) => g.who === who)) continue;
+    const got = markerTimes(f);
+    console.log(`# VIDEO-DRIFT ${L.slug} ${who}: marker logged at ${want.map((t) => t.toFixed(2)).join(', ')} s; found in the recording at ${got.map((t) => t.toFixed(2)).join(', ')} s`);
+    assert.equal(got.length, want.length, `VIDEO-DRIFT ${who}: ${want.length} marker(s) flashed, ${got.length} found in the recording`);
+    want.forEach((t, k) => assert.ok(Math.abs(got[k] - t) <= 1, `VIDEO-DRIFT ${who}: the marker flashed at ${t.toFixed(2)} s on the phone's clock is at ${got[k].toFixed(2)} s in its recording (${(got[k] - t).toFixed(2)} s off): frames were dropped (machine too busy), so the lines would not land on what they name. Record again.`));
+    for (const g of plan.filter((x) => x.who === who)) assert.ok(got.every((t) => t < g.s || t > g.e + 0.05), `VIDEO-DRIFT ${who}: a marker is inside the footage ${g.s.toFixed(2)}–${g.e.toFixed(2)} s`);
   }
   // NO-ZOOM (Rich, Dec 12): "no zooming like that". The screen is never zoomed; the whole phone stays in view.
   if (zooms.length) console.log(`NO-ZOOM ${L.slug}: ignoring ${zooms.length} zoom(s)`);
