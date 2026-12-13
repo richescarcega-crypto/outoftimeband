@@ -84,3 +84,15 @@ Watch the cut as a musician who has never seen the app. At every second you must
 - **Real-world conditions in real words.** "If the venue's Wi-Fi or phone signal is weak or down, this screen still shows everything your phone last loaded." Show it on camera. (Request 121.)
 - **Open with what the lesson is for and close with a handoff.** The overview opens by saying what the app is. Every lesson ends naturally, and the overview names the next video. (Requests 117–118.)
 - **Flow.** Each line follows from the last one: no jumps of place, person or topic without a bridge sentence.
+
+## 8. Pronunciation
+Kokoro guesses whether a word is a noun or a verb. In our lessons "record" is always the verb: re-CORD, as in "record a payment" or "it's recorded".
+
+tools/tutorials/narrate.py applies its PRONOUNCE table automatically. It swaps only the narration's phonemes, so the captions keep the plain word. A line where the word really is a noun ("a record of it") sets `"pron": false`.
+
+To fix another word:
+1. Add a row to the table: word regex, wrong phonemes, right phonemes.
+2. Narrate the line.
+3. Check it by ear and in pronunciations.json.
+
+(Request 166.)
