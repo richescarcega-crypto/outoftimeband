@@ -3,7 +3,8 @@
 // Harbor Street Band has its five people, its logo and band photo, and four songs imported with their recordings
 // (off camera, through Quick paste: the lesson "Import your song list").
 // Pat: Songs → Find missing details → every length, BPM and lyrics page ticked with its source → Fill 12 ticked
-// details → Still missing: Done → the list with lengths → a song's details → Lyrics. Sam: every song has its length.
+// details → Still missing: Done → the list with lengths → Setlists: the set's total playing time → Songs → a song's details → Lyrics → its empty BPM
+// box filled with Tap tempo → Save. Sam: every song has its length.
 // Ends: "Next: Build a timed setlist."
 //
 // It also proves what it shows: the four songs are stored with the recording, length, BPM and lyrics page the lookup
@@ -13,6 +14,9 @@
 //   - the lookups are answered by the test (tutorial-songfakes.mjs, context.route): MusicBrainz, GetSongBPM and YouTube
 //     with fictional songs by fictional artists, and the YouTube and BPM keys injected (addInitScript) as a deploy sets
 //     them; nothing leaves the machine;
+//   - the BPM is cleared off camera to show a detail that wasn't found: Sam clears Harbor Lights' BPM in Song details
+//     on his phone (the app's screens) while Pat's is filmed on Setlists; Pat fills it with Tap tempo on camera;
+//   - the setlist "Saturday Set" is made off camera through the app's own screens (Setlists ⋮ → Add setlist → Add songs);
 //   - the four songs are imported off camera through the app's own Quick paste (the list is filled in by the test);
 //   - the invitation links are handed between phones by the test, off camera; Ed, Jo and Dana join on phones that are
 //     closed straight after; the logo and band photo are set off camera with setInputFiles (tutorial-paced.mjs);
@@ -75,6 +79,21 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   await p.click('#import-songs-preview-btn'); await p.check('#import-songs-lookup'); await p.click('#import-songs-commit-btn');
   await waitForToast(p, (t) => t.text.startsWith('Found recordings for 4 songs'), 30000);
   await J.closeOverlays(p);
+  // Off camera, through the app's own screens (request 108): a setlist of the four songs, its total not yet complete.
+  await J.openTab(p, 'sets', '#setlists-menu-btn');
+  await p.click('#setlists-menu-btn');
+  await p.locator('.songs-sheet-btn', { hasText: 'Add setlist' }).click();
+  await p.fill('#r636-setlist-name', 'Saturday Set');
+  await p.click('#r636-create-save');
+  await p.waitForSelector('#r639-empty-add-songs', { state: 'visible', timeout: 15000 });
+  await p.click('#r639-empty-add-songs');
+  await p.waitForSelector('#song-picker', { state: 'visible' });
+  for (const s of SONGS) await p.locator('#picker-list > div', { hasText: s.title }).first().click();
+  await p.click('#song-picker button[onclick="addPickedSongs()"]');
+  await p.waitForFunction(() => document.querySelectorAll('#ssl .sr').length === 4, null, { timeout: 15000 });
+  if (await p.locator('.setlist-edit-x-r886').isVisible()) await p.click('.setlist-edit-x-r886');
+  await J.closeOverlays(p);
+  assert.match(flat(await p.locator('.slc .sl-time').first().innerText()), /^4 songs · lengths\s+needed$/);
   await J.openTab(p, 'songs', '#songs-menu-btn');
   await p.waitForFunction(() => /4 songs · lengths\s+needed/.test(document.getElementById('sc-songs').innerText));
   await J.openTab(p, 'home', '#home-menu-btn');
@@ -90,8 +109,14 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   R.say(pat, 'tab');
   await P.quick(pat, p.locator('#tb-songs'));
   await p.waitForSelector('#songs-find-missing', { state: 'visible' });
-  R.say(pat, 'find');
+  // REQUEST 105 (Rich, Video 32): the header button is explained before it's tapped. It shows "Find missing
+  // details (N)" while any song has a blank artist, length, BPM or lyrics page; N is said as on screen (4).
   assert.equal(flat(await p.innerText('#songs-find-missing')), 'Find missing details (4)');
+  R.say(pat, 'notice');
+  await P.show(pat, p.locator('#songs-find-missing'));
+  R.say(pat, 'what');
+  await R.until();
+  R.say(pat, 'find');
   await P.quick(pat, p.locator('#songs-find-missing'));
   R.say(pat, 'looking');
   await P.show(pat, p.locator('#oot-bulk .bk-prog'), 900);
@@ -106,7 +131,9 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   R.say(pat, 'results');
   const first = p.locator('#oot-bulk .bk-song').first();
   assert.match(flat(await first.innerText()), /^Harbor Lights · The Tidewaters ▶ video runs 4:11 Length 4:11 from MusicBrainz BPM 96 .*Lyrics page genius\.com/);
-  // SHOW-EACH (rule 16): length, BPM and lyrics page, each with its tick and its source, in the order said.
+  // REQUEST 106 (Rich): no "ticked"; each found detail has a blue check mark and its source. SHOW-EACH (rule 16).
+  await R.showEach(pat, [0, 1, 2].map((i) => first.locator('.bk-tick').nth(i)));
+  R.say(pat, 'source');
   await R.showEach(pat, ['dur', 'bpm', 'lyrics'].map((f) => first.locator(`.lk-row[data-f="${f}"]`)));
   R.say(pat, 'keep');
   await P.show(pat, p.locator('#oot-bulk .bk-prog'));
@@ -122,26 +149,75 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   R.say(pat, 'filled');
   await P.show(pat, p.locator('#oot-still .sm-head'));
   await P.settle(pat);
+  // REQUEST 107 (Rich): where anything not found would be listed is rung first; here nothing is, so Done.
+  R.say(pat, 'listed');
+  await P.show(pat, p.locator('#oot-still .sm-done'));
   R.say(pat, 'done');
   await P.tap(pat, '#oot-still .sm-ok', 'Done');
+  // REQUEST 110 (Rich): a detail that wasn't found leaves its box empty, then is typed in. SHORTCUT: the BPM is
+  // cleared off camera to show a detail that wasn't found: Sam clears Harbor Lights' BPM in Song details on his own
+  // phone, through the app's screens, while Pat's phone is filmed on Setlists; Pat types it back in on camera.
+  const samClears = (async () => {
+    await sp.locator('#library-list .song-lib-card', { hasText: 'Harbor Lights' }).first().locator('.song-card-title').click();
+    await sp.waitForSelector('#song-info-modal.on #si-bpm');
+    await sp.waitForFunction(() => document.getElementById('si-bpm').value === '96', null, { timeout: 20000 });
+    await sp.fill('#song-info-modal #si-bpm', '');
+    await sp.click('#si-save-btn');
+    await sp.waitForSelector('#song-info-modal.on', { state: 'hidden' });
+  })();
   await p.waitForSelector('#oot-still', { state: 'hidden' }).catch(() => {});
   R.say(pat, 'after');
   await p.waitForFunction(() => /4 songs · 14:20/.test(document.getElementById('sc-songs').innerText));
-  await P.show(pat, p.locator('#library-list'));
+  await P.show(pat, p.locator('#sc-songs'));
+  // REQUEST 108 (Rich): the setlist's playing time is shown, not just said. The set made off camera, now complete.
+  R.say(pat, 'sets');
+  await P.quick(pat, p.locator('#tb-sets'));
+  const setTime = p.locator('.slc .sl-time').first();
+  await setTime.waitFor({ state: 'visible', timeout: 15000 });
+  assert.match(flat(await setTime.innerText()), /^4 songs · 14:20\s+playing\s+time$/, 'the set total is complete');
+  assert.equal(await setTime.getAttribute('data-untimed'), '0', 'no song is flagged as missing a length');
+  R.say(pat, 'settime');
+  await P.show(pat, setTime);
   await P.settle(pat);
+  R.say(pat, 'songs');
+  await P.quick(pat, p.locator('#tb-songs'));
+  await p.locator('#library-list .song-lib-card').first().waitFor({ state: 'visible', timeout: 15000 });
+  await samClears;
+  await p.waitForFunction(() => /\(1\)/.test(document.getElementById('songs-find-missing')?.innerText || ''), null, { timeout: 20000 });
   R.say(pat, 'song');
   await P.quick(pat, p.locator('#library-list .song-lib-card', { hasText: 'Harbor Lights' }).first().locator('.song-card-title'));
   await p.waitForSelector('#song-info-modal.on .sd-lyrics');
   R.say(pat, 'details');
   // SHOW-EACH (rule 16): BPM, length and recording, in the order said (top to bottom on screen).
-  await R.showEach(pat, ['#si-bpm', '#si-dur', '#si-yt'].map((x) => p.locator('#song-info-modal ' + x)));
+  await R.showEach(pat, ['#si-dur', '#si-yt'].map((x) => p.locator('#song-info-modal ' + x)));
   R.say(pat, 'lyrics');
   await R.sameLabel(pat, '#song-info-modal .sd-lyrics', 'Lyrics');
   await P.show(pat, p.locator('#song-info-modal .sd-lyrics'));
   await P.settle(pat);
-  R.say(pat, 'nothing');
-  await P.show(pat, p.locator('#song-info-modal #si-dur'));
+  const bpm = p.locator('#song-info-modal #si-bpm');
+  assert.equal(await bpm.inputValue(), '', 'the BPM box is empty');
+  R.say(pat, 'empty');
+  await P.show(pat, bpm);
   await P.settle(pat);
+  // Rich's request 13 (Tap tempo, "and fill-details if BPM appears"): the empty BPM is filled with Tap tempo.
+  const tt = p.locator('#song-info-modal #si-tap-tempo');
+  await tt.scrollIntoViewIfNeeded();
+  assert.equal(flat(await tt.innerText()).replace(/^\W+/, ''), 'Tap tempo');   // the button named in the line
+  R.say(pat, 'type');
+  if (RECORD) { await R.spot(pat, tt); await p.waitForTimeout(1200); await R.unspot(pat); }
+  await R.until();
+  R.say(pat, 'tapping');
+  // Eight taps on the beat, 625 ms apart (96 BPM, Harbor Lights' tempo), said over as the line goes on.
+  for (let i = 0; i < 8; i++) { const t0 = Date.now(); await tt.click(); const left = 625 - (Date.now() - t0); if (left > 0) await p.waitForTimeout(left); }
+  const tapped = Number(await bpm.inputValue());
+  assert.ok(tapped >= 90 && tapped <= 102, 'Tap tempo filled in about 96 BPM: ' + tapped);
+  await R.until();
+  R.say(pat, 'never');
+  await P.show(pat, bpm);
+  await P.settle(pat);
+  R.say(pat, 'save');
+  await P.tap(pat, '#si-save-btn', 'Save');
+  await p.waitForSelector('#song-info-modal.on', { state: 'hidden' });
   R.seg.end(g, pat);
 
   // ── Sam's phone. ──
@@ -166,7 +242,8 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
     assert.ok(row, s.title + ' added');
     const all = JSON.stringify(Object.assign({}, row, det[String(row.id)] || {}));
     assert.ok(all.includes(s.vid), s.title + ' has its recording');
-    assert.ok(all.includes(s.bpm), s.title + ' has its BPM');
+    if (s.title === 'Harbor Lights') assert.match(JSON.stringify(det[String(row.id)] || {}) + JSON.stringify(row), /"bpm":"?(9\d|10[0-2])\b/, s.title + ' has its tapped BPM');
+    else assert.ok(all.includes(s.bpm), s.title + ' has its BPM');
     assert.ok(all.includes('genius.com/'), s.title + ' has its lyrics page');
     assert.match(String(row.dur || ''), /^\d+:\d\d$/, s.title + ' has its length');
   }

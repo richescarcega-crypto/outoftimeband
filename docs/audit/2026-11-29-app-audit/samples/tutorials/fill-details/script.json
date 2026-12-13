@@ -17,12 +17,22 @@
     {
       "id": "tab",
       "who": "pat",
-      "text": "Tap Songs at the bottom."
+      "text": "Your band's songs are kept in Songs. Tap Songs at the bottom."
+    },
+    {
+      "id": "notice",
+      "who": "pat",
+      "text": "Notice Find missing details at the top. 4 songs have something missing."
+    },
+    {
+      "id": "what",
+      "who": "pat",
+      "text": "It might be a length, tempo in beats per minute, artist or lyrics page."
     },
     {
       "id": "find",
       "who": "pat",
-      "text": "Tap Find missing details."
+      "text": "The app can fill these in for you. Tap Find missing details."
     },
     {
       "id": "looking",
@@ -43,8 +53,13 @@
     {
       "id": "results",
       "who": "pat",
-      "text": "Song length, BPM and lyrics page, each ticked, with where it came from.",
+      "text": "A blue check mark means the app found that detail.",
       "speed": 0.9
+    },
+    {
+      "id": "source",
+      "who": "pat",
+      "text": "Each shows where it came from: the length, the tempo and the lyrics page."
     },
     {
       "id": "keep",
@@ -54,7 +69,7 @@
     {
       "id": "untick",
       "who": "pat",
-      "text": "To skip a detail, untick it and it stays blank."
+      "text": "To skip a detail, tap its check mark to clear it."
     },
     {
       "id": "fill",
@@ -62,7 +77,7 @@
       "taps": [
         "Fill 12 ticked details"
       ],
-      "text": "Tap Fill 12 ticked details."
+      "text": "To fill them all in, tap Fill 12 ticked details."
     },
     {
       "id": "filled",
@@ -70,28 +85,48 @@
       "text": "It filled 12 details in 4 songs."
     },
     {
+      "id": "listed",
+      "who": "pat",
+      "text": "Any details the app couldn't find would be listed here."
+    },
+    {
       "id": "done",
       "who": "pat",
       "taps": [
         "Done"
       ],
-      "text": "Anything still missing is listed here. Nothing is, so tap Done."
+      "text": "In our example, all the missing information was found. Tap Done."
     },
     {
       "id": "after",
       "who": "pat",
-      "text": "Every song has a length now, so setlists add up their playing time.",
+      "text": "Every song has a length now, so your setlists show their full playing time.",
       "speed": 0.9
+    },
+    {
+      "id": "sets",
+      "who": "pat",
+      "text": "To see the set's playing time, tap Setlists at the bottom."
+    },
+    {
+      "id": "settime",
+      "who": "pat",
+      "text": "To help plan the gig, the total set time shows in the setlist header."
+    },
+    {
+      "id": "songs",
+      "who": "pat",
+      "text": "To look at one song up close, tap Songs at the bottom."
     },
     {
       "id": "song",
       "who": "pat",
-      "text": "Tap a song to check it."
+      "text": "To review the song's details, tap the song."
     },
     {
       "id": "details",
       "who": "pat",
-      "text": "Its BPM, length and recording, all filled in. Change any by hand.",
+      "text": "Its length and recording, all filled in. Change any by hand.",
       "speed": 0.9
     },
     {
@@ -100,9 +135,29 @@
       "text": "Lyrics opens its lyrics page, for you and everyone in the band."
     },
     {
-      "id": "nothing",
+      "id": "empty",
       "who": "pat",
-      "text": "If nothing is found, enter details manually. The app never overwrites them."
+      "text": "If a detail isn't found, its box stays empty, like the tempo here."
+    },
+    {
+      "id": "type",
+      "who": "pat",
+      "text": "Type it in, or use Tap tempo and tap along with the beat."
+    },
+    {
+      "id": "tapping",
+      "who": "pat",
+      "text": "Each tap updates the tempo in beats per minute, so it follows the beat."
+    },
+    {
+      "id": "never",
+      "who": "pat",
+      "text": "The app never overwrites what you enter."
+    },
+    {
+      "id": "save",
+      "who": "pat",
+      "text": "To keep the tempo, tap Save."
     },
     {
       "id": "sam",
