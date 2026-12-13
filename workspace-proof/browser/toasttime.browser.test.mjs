@@ -1,6 +1,6 @@
 // Browser story TOAST-READ-TIME (Rich, Video 12): a confirmation note stays up long enough to read.
 // TT1 Pat (the bandleader) logs a gig's pay. "Pier Street Hall logged. Tap it to mark people paid." (51 characters)
-//   is still on screen 4.5 s later (it used to go at 2.5 s) and gone by 9 s (its reading time is 4.56 s).
+//   is still on screen 4.8 s later (it used to go at 2.5 s; every note now gets at least 5 s) and gone by 9 s.
 // TT2 A pointer resting on the note keeps it up past its time; moved off, it goes about 1.5 s later.
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
@@ -63,11 +63,11 @@ test('TT1 + TT2 a long confirmation note stays up to be read, and stays while a 
   await J.addGig(p, { months: months(d2), day: d2.getDate(), name: 'Friday on the Porch', venue: 'Back Porch Cafe', settime: '7:00 PM' });
   await J.closeOverlays(p);
 
-  // TT1: read at 4.5 s, gone by 9 s.
+  // TT1: read at 4.8 s (the 5 s floor), gone by 9 s.
   const at = await logGig(p, 'Pier Street Hall');
   assert.equal(await toastText(p), 'Pier Street Hall logged. Tap it to mark people paid.', 'wording unchanged');
-  await p.waitForTimeout(Math.max(0, at + 4500 - Date.now()));
-  assert.equal(await showing(p), true, 'still up at 4.5 s');
+  await p.waitForTimeout(Math.max(0, at + 4800 - Date.now()));
+  assert.equal(await showing(p), true, 'still up at 4.8 s');
   await p.waitForTimeout(Math.max(0, at + 9000 - Date.now()));
   assert.equal(await showing(p), false, 'gone by 9 s');
 
