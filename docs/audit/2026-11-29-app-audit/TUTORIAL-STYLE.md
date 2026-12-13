@@ -61,3 +61,5 @@ Watch the cut as a musician who has never seen the app. At every second you must
 1. Run the lints (banned words, calendar qualifier, caption lines, 15 words).
 2. Make a contact sheet and watch the cut once with the captions on, as a first-time viewer.
 3. List every moment where you'd ask what, where or why, and fix them. Report that list with the cut.
+
+- **Button rows:** when a lesson narrates a row or list of buttons or options, name every one, in on-screen order (left to right, top to bottom), ringing each as it is named. Never skip one, and say what each does. (Rich, request 65.)
