@@ -11,12 +11,17 @@
   {
    "id": "hook",
    "who": "pat",
-   "text": "Want to split a gig's pay with the band? Tap Pay at the bottom."
+   "text": "Want to split a gig's pay with the band?"
+  },
+  {
+   "id": "hook2",
+   "who": "pat",
+   "text": "The Pay tab tracks gig pay and who's owed. Tap Pay at the bottom."
   },
   {
    "id": "new",
    "who": "pat",
-   "text": "Tap New pay entry.",
+   "text": "To record the gig's pay, tap New pay entry.",
    "taps": [
     "New pay entry"
    ]
@@ -24,7 +29,7 @@
   {
    "id": "split",
    "who": "pat",
-   "text": "Tap Split gig pay.",
+   "text": "Split gig pay, or Request reimbursement. Tap Split gig pay.",
    "taps": [
     "Split gig pay"
    ]
@@ -32,7 +37,7 @@
   {
    "id": "split2",
    "who": "pat",
-   "text": "It picks your last gig and fills in the venue."
+   "text": "It selects your most recent gig and fills in the venue."
   },
   {
    "id": "amounts",
@@ -50,12 +55,12 @@
   {
    "id": "ed",
    "who": "pat",
-   "text": "Your bandmate Ed didn't play this one. Untick Ed."
+   "text": "Your bandmate Ed didn't play this one. Deselect Ed."
   },
   {
    "id": "plus",
    "who": "pat",
-   "text": "Your bandmate Sam brought the sound gear, so Sam gets more. Tap plus."
+   "text": "Your bandmate Sam provided the sound gear, so Sam gets more. Tap plus."
   },
   {
    "id": "plus2",
@@ -65,12 +70,12 @@
   {
    "id": "why",
    "who": "pat",
-   "text": "Pick why, so the band sees the reason."
+   "text": "Select a reason, so the band can see why."
   },
   {
    "id": "tick",
    "who": "pat",
-   "text": "Your sub Rosa played for Ed. Guests start unticked, so tick Rosa."
+   "text": "Your sub Rosa covered for Ed. Guests start deselected, so select Rosa."
   },
   {
    "id": "flat",
@@ -83,7 +88,7 @@
   {
    "id": "fee",
    "who": "pat",
-   "text": "Type Rosa's fee, then pick why. The band splits the rest."
+   "text": "Enter Rosa's fee and a reason. The band splits the rest."
   },
   {
    "id": "sum",
@@ -93,7 +98,7 @@
   {
    "id": "add",
    "who": "pat",
-   "text": "Tap Add to log it.",
+   "text": "Tap Add to record it.",
    "taps": [
     "Add"
    ]
@@ -101,12 +106,17 @@
   {
    "id": "logged",
    "who": "pat",
-   "text": "Logged. Tap it to mark people paid."
+   "text": "It's recorded. The Mark people paid video shows the next step."
   },
   {
    "id": "log",
    "who": "pat",
-   "text": "Pay shows the band's total and your cut. Tap the pay log."
+   "text": "Pay shows the band's total, your cut, who's owed, and the pay log."
+  },
+  {
+   "id": "log2",
+   "who": "pat",
+   "text": "To open the entry, tap Pay log."
   },
   {
    "id": "row",
@@ -114,9 +124,14 @@
    "text": "Tap the gig to see each person's pay, and why."
   },
   {
+   "id": "row2",
+   "who": "pat",
+   "text": "Sam's extra share and Rosa's flat fee each show why."
+  },
+  {
    "id": "fix",
    "who": "pat",
-   "text": "Logged it wrong? Owners and admins tap Edit payout. The band sees what changed."
+   "text": "Made a mistake? Owners and admins use Edit payout. The band sees what changed."
   },
   {
    "id": "next",

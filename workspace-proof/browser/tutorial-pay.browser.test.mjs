@@ -30,7 +30,7 @@ import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, CAST, CTX2, BAND, setInstruments, myPhoto, PORTRAITS } from './tutorial-kit.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
-import { tapToast } from './tutorial-calfind.mjs';
+import { tapToast, typeInLine } from './tutorial-calfind.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
 
 const require = createRequire(import.meta.url);
@@ -88,63 +88,74 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
   const g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);   // the screen is up before its line is said
   R.say(pat, 'hook');
+  await R.until(1, 0.3);
+  R.say(pat, 'hook2');   // section 7: the tab introduced from Home, ringed while what it's for is said, then tapped
   await P.quick(pat, p.locator('#tb-pay'));
   await p.locator('#pay-balances .pb-log-open', { hasText: 'Pay log · nothing logged yet' }).waitFor();
   R.say(pat, 'new');
   await P.tap(pat, '#sc-pay button.ab', 'New pay entry');
   await p.waitForSelector('#pay-more .pay-new-split', { state: 'visible' });
   R.say(pat, 'split');
+  // Rich's rule: both entries, named and ringed in order, then the one tapped.
+  const entries = p.locator('#pay-more button');
+  assert.deepEqual(await entries.evaluateAll((bs) => bs.map((b) => b.querySelector('b').innerText.trim())), ['Split gig pay', 'Request reimbursement']);
+  await R.showEach(pat, [entries.nth(0), entries.nth(1)], 900);
+  // DEAD-AIR (Dec 13 re-take, 4.0 s): the form's own arrival ends the hold, not 2 s.
+  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#pf #pay-split .psx-change', { state: 'visible' }); await p.waitForTimeout(400); });
   await P.tap(pat, '#pay-more .pay-new-split', 'Split gig pay', '#pay-more .pay-new-split b');
   await p.waitForSelector('#pf #pay-split .psx-change', { state: 'visible' });
   // PAY-GIG: the form starts on the gig, its venue filled in.
   assert.equal(await p.inputValue('#pv'), VENUE);
   assert.deepEqual(await p.$$eval('#pgig option', (o) => o.map((x) => x.textContent)), [VENUE + ' · ' + SHORT, 'Not on the calendar (dated today)']);
   R.say(pat, 'split2');
-  await R.showEach(pat, [p.locator('#pgig'), p.locator('#pv')]);
-  await P.settle(pat);
+  await R.showEach(pat, [p.locator('#pgig'), p.locator('#pv')], 900);
+  await R.settle();   // DEAD-AIR (Dec 13 review): 0.8 s after the line, not 2 s
   R.say(pat, 'amounts');
-  await R.type(pat, '#pg', '1200');
-  await R.type(pat, '#pe', '150');
+  await typeInLine(R, L, pat, '#pg', '1200', 0.5);
+  await typeInLine(R, L, pat, '#pe', '150');
   await p.locator('#pe').blur();
-  await R.showEach(pat, [p.locator('#pg'), p.locator('#pe')]);   // Rich, Dec 13: what was typed or picked, held and ringed
-  await P.settle(pat);
+  await R.showEach(pat, [p.locator('#pg'), p.locator('#pe')], 900);   // Rich, Dec 13: what was typed or picked, held and ringed
+  await R.settle();   // DEAD-AIR (Dec 13 review): 0.8 s after the line, not 2 s
   R.say(pat, 'change');
   assert.equal(flat(await p.innerText('#pay-split [data-split-line]')), 'Split equally · 5 players');
   await P.tap(pat, '#pay-split .psx-change', 'Change');
   const row = (n) => p.locator('#pay-split .psx-p', { hasText: n });
+  // Silence gate (3.5 s; the Dec 13 take had 4.3–4.5 s here): a tap whose result is ringed next holds 0.5 s, not the usual
+  // 2 s, and a ring after a line has ended doesn't wait for it.
+  const quickNow = (loc) => { if (RECORD) R.afterNextTap(() => p.waitForTimeout(500)); return P.quick(pat, loc); };
+  const ringNow = async (locs, ms = 900) => { if (!RECORD) return; for (const l of locs) { await R.spot(pat, l); await p.waitForTimeout(ms); } await R.unspot(pat); };
   await row('Ed Brooks').waitFor({ state: 'visible' });
   R.say(pat, 'ed');
-  await P.quick(pat, row('Ed Brooks').locator('label.psx-name'));
+  await quickNow(row('Ed Brooks').locator('label.psx-name'));
   assert.equal(await row('Ed Brooks').locator('.psx-on').isChecked(), false);
-  await R.showEach(pat, [row('Ed Brooks')]);
+  await ringNow([row('Ed Brooks')]);
   R.say(pat, 'plus');
   await P.quick(pat, row('Sam Okafor').locator('.psx-plus'));
   R.say(pat, 'plus2');
-  await P.quick(pat, row('Sam Okafor').locator('.psx-plus'));
+  await quickNow(row('Sam Okafor').locator('.psx-plus'));
   assert.equal(await row('Sam Okafor').locator('.psx-shares').inputValue(), '1.5');
-  await R.showEach(pat, [row('Sam Okafor').locator('.psx-shares')]);
+  await ringNow([row('Sam Okafor').locator('.psx-shares')]);
   R.say(pat, 'why');
   await P.pick(pat, row('Sam Okafor').locator('.psx-why'), 'Brought the PA / gear');
-  await R.showEach(pat, [row('Sam Okafor').locator('.psx-why')]);
+  await ringNow([row('Sam Okafor').locator('.psx-why')], 800);
   R.say(pat, 'tick');
   assert.match(flat(await row('Rosa Diaz').innerText()), /^Rosa Diaz \(guest\)$/, 'a guest starts unticked');
-  await P.quick(pat, row('Rosa Diaz').locator('.psx-on'));
-  await R.showEach(pat, [row('Rosa Diaz')]);
+  await quickNow(row('Rosa Diaz').locator('.psx-on'));
+  await ringNow([row('Rosa Diaz')]);
   R.say(pat, 'flat');
   await P.tap(pat, row('Rosa Diaz').locator('.psx-mode'), 'Flat amount');
   R.say(pat, 'fee');
-  await R.type(pat, row('Rosa Diaz').locator('.psx-flat'), '150');
+  await typeInLine(R, L, pat, row('Rosa Diaz').locator('.psx-flat'), '150', 0.5);
   await P.pick(pat, row('Rosa Diaz').locator('.psx-why'), 'Agreed flat rate');
-  await R.showEach(pat, [row('Rosa Diaz').locator('.psx-flat'), row('Rosa Diaz').locator('.psx-why')]);
-  await P.settle(pat);
+  await ringNow([row('Rosa Diaz').locator('.psx-flat')], 800);   // the reason was just ringed by its pick; DEAD-AIR (4.5 s with both rings waiting for the line)
   // Before Add: ring and say what the split comes to (Rich, Dec 13).
   const sum = flat(await p.innerText('#pay-split [data-split-sum]'));
   console.log('[TUT-PAY sum]', sum);
   assert.match(sum, /A share \$200\.00$/);
   assert.equal(flat(await row('Sam Okafor').locator('.psx-amt').innerText()), '$300.00');
   R.say(pat, 'sum');
-  await R.showEach(pat, [p.locator('#pay-split [data-split-sum]'), row('Sam Okafor').locator('.psx-amt'), row('Rosa Diaz')]);
-  await P.settle(pat);
+  await R.showEach(pat, [p.locator('#pay-split [data-split-sum]'), row('Sam Okafor').locator('.psx-amt'), row('Rosa Diaz')], 1200);
+  await R.settle();   // DEAD-AIR (Dec 13 review): 0.8 s after the line, not 2 s
   R.say(pat, 'add');
   await tapToast(R, pat, '#pf button.sb', 'Add', 'logged', new RegExp('^' + VENUE + ' logged\\. Tap it to mark people paid\\.$'), P);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
   await p.waitForSelector('#oot-pay-new', { state: 'detached' });
@@ -153,7 +164,10 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
   R.say(pat, 'log');
   console.log('[TUT-PAY totals]', flat(await p.innerText('#bt')), flat(await p.innerText('#mc2')));
   assert.equal(flat(await p.innerText('#mc2')), '$200.00', 'Pat\'s cut');
-  await R.showEach(pat, [p.locator('#bt').locator('xpath=..'), p.locator('#mc2').locator('xpath=..')]);
+  // Rich's rule: what Pay shows, top to bottom, each ringed as it's named; the tap gets its own line.
+  assert.deepEqual(await p.locator('#pay-balances .pb-pill .pb-pill-t').evaluateAll((els) => els.map((e) => e.innerText.trim())), ['Who’s owed', 'Pay log'], 'Pat\'s Pay shows Who’s owed and the Pay log');
+  await R.showEach(pat, [p.locator('#bt').locator('xpath=..'), p.locator('#mc2').locator('xpath=..'), p.locator('#pay-balances .pb-owed'), logPill], 1000);
+  R.say(pat, 'log2');
   await P.quick(pat, logPill);
   await p.waitForSelector('#oot-pay-log #pl .pay-log-row');
   R.say(pat, 'row');
@@ -165,12 +179,14 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
   assert.match(lines.find((x) => x.startsWith('Rosa Diaz')), /\$150\.00/);
   assert.ok(!lines.some((x) => x.startsWith('Ed Brooks') && /\$[1-9]/.test(x)), 'Ed is paid nothing');
   assert.equal(flat(await p.innerText('#oot-pay-split .ps-remove')), 'Remove this payout…', 'PAY-FIX: an owner can remove it');
-  await R.showEach(pat, [p.locator('#oot-pay-split .ps-row', { hasText: 'Sam Okafor' }).first(), p.locator('#oot-pay-split .ps-row', { hasText: 'Rosa Diaz' }).first()]);
-  await P.settle(pat);
+  // DEAD-AIR (Dec 13 review: 7.8 s of silent rings here): the two rows get their own line, ringed as it names them.
+  R.say(pat, 'row2');
+  await R.showEach(pat, [p.locator('#oot-pay-split .ps-row', { hasText: 'Sam Okafor' }).first(), p.locator('#oot-pay-split .ps-row', { hasText: 'Rosa Diaz' }).first()], 1200);
+  await R.settle();   // DEAD-AIR (Dec 13 review): 0.8 s after the line, not 2 s
   R.say(pat, 'fix');
   assert.equal(flat(await p.innerText('#oot-pay-split .ps-edit')), 'Edit payout');
   await P.show(pat, p.locator('#oot-pay-split .ps-edit'));
-  await P.settle(pat);
+  await R.settle();   // DEAD-AIR (Dec 13 review): 0.8 s after the line, not 2 s
   await R.closing(pat, 'next');
   R.seg.end(g, pat);
   R.allQuotedChecked();

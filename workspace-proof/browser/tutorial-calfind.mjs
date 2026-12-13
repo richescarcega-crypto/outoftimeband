@@ -115,7 +115,8 @@ export async function typeInLine(R, L, s, sel, text, share = 1) {
   const now = () => (Date.now() - s.t0) / 1000;
   const end = cue.t + L.dur(cue.id);
   const budget = (end - 0.4 - now()) * share;
-  const delay = Math.max(12, Math.min(70, Math.floor(budget * 1000 / Math.max(1, text.length))));
+  // A key takes about 25 ms more than its delay on a loaded machine (chat, Dec 13: 18 ms a key still ran 0.35 s late).
+  const delay = Math.max(12, Math.min(70, Math.floor(budget * 1000 / Math.max(1, text.length)) - 25));
   await R.type(s, loc, text, delay);   // kit 5aadbed: R.type's per-key delay
   const margin = end - now();
   console.log(`[TYPE-IN-LINE] ${cue.id}: "${text.slice(0, 30)}" at ${delay} ms a key, done ${margin.toFixed(2)} s before the line ends`);
