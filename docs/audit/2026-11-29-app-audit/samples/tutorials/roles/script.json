@@ -57,11 +57,6 @@
       "text": "Role updated: Ed is an Admin now."
     },
     {
-      "id": "rolex",
-      "who": "pat",
-      "text": "Tap the X at the top right to finish."
-    },
-    {
       "id": "admin",
       "who": "ed",
       "text": "On Ed's phone, the bar at the top now says Admin."

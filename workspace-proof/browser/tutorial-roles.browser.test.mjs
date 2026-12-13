@@ -102,8 +102,8 @@ test('TUT-ROLES Roles: Pat makes Ed an admin (Guest explained), removes Jo and c
   await P.settle(pat);
   R.say(pat, 'role3');
   await toastTap(R, P, pat, edRoles.locator('.roles-set[data-role="admin"]'), 'Admin', 'roleset', /^Role updated$/);
-  R.say(pat, 'rolex');
-  await P.quick(pat, p.locator('#oot-roles .roles-close'));
+  // Picking a role closes the Roles sheet by itself (back on Mates), so there's no X to tap.
+  await p.locator('#oot-roles').waitFor({ state: 'detached', timeout: 10000 });
   R.seg.end(g, pat);
 
   // ── Ed: Admin. ──
