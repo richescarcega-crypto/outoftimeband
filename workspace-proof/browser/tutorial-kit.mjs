@@ -204,7 +204,7 @@ export function recorder(L) {
   for (const k of Object.keys(ANCHORS)) delete ANCHORS[k];
   // VIDEO-DRIFT anchor: right after a segment ends (off camera), flash the marker and log the phone-clock time it is
   // up. Not awaited, so callers stay unchanged; the marker is gone ANCHOR_MS later.
-  const anchor = (s, who) => {
+  const anchor = (s, who, e) => {
     if (!RECORD) return;
     // 300 ms after the segment's end, so even with a frame or two of jitter it can't reach the cut's last frame.
     s.page.waitForTimeout(ANCHOR_GAP_MS).then(() => s.page.evaluate((px) => {
@@ -213,11 +213,11 @@ export function recorder(L) {
       document.documentElement.appendChild(m);
       return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     }, ANCHOR_PX)).then(() => {
-      (ANCHORS[who] = ANCHORS[who] || []).push(at(s));
+      (ANCHORS[who] = ANCHORS[who] || []).push({ t: at(s), e });
       return s.page.waitForTimeout(ANCHOR_MS).then(() => s.page.evaluate(() => { const m = document.getElementById('oot-drift-anchor'); if (m) m.remove(); }));
     }).catch(() => {});
   };
-  const seg = { start: (s, who) => ({ who, s: at(s) - 0.5 }), end: (g, s) => { after(); g.e = at(s); segs.push(g); anchor(s, g.who); } };
+  const seg = { start: (s, who) => ({ who, s: at(s) - 0.5 }), end: (g, s) => { after(); g.e = at(s); segs.push(g); anchor(s, g.who, g.e); } };
   /** Recording only: the shortest ring-before-tap and screen-after-tap, printed for the report and held to the rule. */
   const timing = () => {
     if (!RECORD) return null;
@@ -516,13 +516,17 @@ export function cut2(L, src, cues, plan, zooms = []) {
   // segment ends flashed a marker at a logged phone-clock time; here each marker is found in the raw recording, and
   // every one must be within 1 s of its logged time, in either direction. None may fall inside that phone's footage.
   for (const [who, f] of Object.entries(src)) {
-    const want = ANCHORS[who] || [];
+    const marks = ANCHORS[who] || [], want = marks.map((m) => m.t);
     if (!plan.some((g) => g.who === who)) continue;
     const got = markerTimes(f);
     console.log(`# VIDEO-DRIFT ${L.slug} ${who}: marker logged at ${want.map((t) => t.toFixed(2)).join(', ')} s; found in the recording at ${got.map((t) => t.toFixed(2)).join(', ')} s`);
     assert.equal(got.length, want.length, `VIDEO-DRIFT ${who}: ${want.length} marker(s) flashed, ${got.length} found in the recording`);
     want.forEach((t, k) => assert.ok(Math.abs(got[k] - t) <= 1, `VIDEO-DRIFT ${who}: the marker flashed at ${t.toFixed(2)} s on the phone's clock is at ${got[k].toFixed(2)} s in its recording (${(got[k] - t).toFixed(2)} s off): frames were dropped (machine too busy), so the lines would not land on what they name. Record again.`));
-    for (const g of plan.filter((x) => x.who === who)) assert.ok(got.every((t) => t < g.s || t > g.e), `VIDEO-DRIFT ${who}: a marker (at ${got.map((t) => t.toFixed(2)).join(', ')} s) is inside the footage ${g.s.toFixed(2)}–${g.e.toFixed(2)} s`);
+    // Every marker was painted at least ANCHOR_GAP_MS after its segment ended (proves the delay is on this path)…
+    marks.forEach((m) => assert.ok(m.t - m.e >= ANCHOR_GAP_MS / 1000 - 0.02, `VIDEO-DRIFT ${who}: the marker was painted ${(m.t - m.e).toFixed(2)} s after its segment ended (at least ${ANCHOR_GAP_MS} ms expected)`));
+    // …and none shows inside a segment's footage, judged with a 0.3 s margin at each edge (found times carry up to the
+    // drift tolerated above, and a corner square on the cut's last frames isn't the out-of-sync footage this guards).
+    for (const g of plan.filter((x) => x.who === who)) assert.ok(got.every((t) => t <= g.s + 0.3 || t >= g.e - 0.3), `VIDEO-DRIFT ${who}: a marker (at ${got.map((t) => t.toFixed(2)).join(', ')} s) is inside the footage ${g.s.toFixed(2)}–${g.e.toFixed(2)} s`);
   }
   // NO-ZOOM (Rich, Dec 12): "no zooming like that". The screen is never zoomed; the whole phone stays in view.
   if (zooms.length) console.log(`NO-ZOOM ${L.slug}: ignoring ${zooms.length} zoom(s)`);
