@@ -63,3 +63,5 @@ Watch the cut as a musician who has never seen the app. At every second you must
 3. List every moment where you'd ask what, where or why, and fix them. Report that list with the cut.
 
 - **Button rows:** when a lesson narrates a row or list of buttons or options, name every one, in on-screen order (left to right, top to bottom), ringing each as it is named. Never skip one, and say what each does. (Rich, request 65.)
+- **Closing a screen:** say "Tap the X at the top right to close this screen." or name where it returns ("…to go back to the card"). Never "to finish" or "to leave". (Rich, request 67.)
+- **No phone-switch splash:** the top badge alone says whose phone it is. (Rich, request 66.)
