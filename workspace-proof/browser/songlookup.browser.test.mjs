@@ -2,7 +2,7 @@
 //
 // Rich leads Sandline Revue (a fictional band) on a 390 px phone; Sam plays in it.
 //   1. Add new song → Find "walk like an egyptian bangles": three versions, each with its runtime and ▶ to preview. Rich
-//      picks the official video (3:31). Title, artist, the length for setlists (3:24, the studio recording), BPM 103 and a
+//      picks the official video (3:31). Title, artist, the length (3:24, the studio recording), BPM 103 and a
 //      verified lyrics page fill in, each saying where it came from; "Video runs 3:31" is shown apart. Rich plays it at
 //      112, so he types 112 before saving: his tempo is saved, the rest with their sources, the video runtime apart.
 //   2. Sam suggests Manic Monday with the same lookup, corrects the length to their arrangement (3:10) and sends it with
@@ -160,17 +160,17 @@ test('LOOK1 one song lookup: Add new song (three versions, sources, video runtim
   await rp.waitForSelector('#si-find .lk-panel[data-state="done"]', { timeout: 20000 });
   assert.equal(await rp.inputValue('#si-title-edit'), 'Walk Like an Egyptian');
   assert.equal(await rp.inputValue('#si-artist-edit'), 'The Bangles');
-  assert.equal(await rp.inputValue('#si-dur'), '3:24', 'the length for setlists is the studio recording\'s');
+  assert.equal(await rp.inputValue('#si-dur'), '3:24', 'the length is the studio recording\'s');
   assert.equal(await rp.inputValue('#si-bpm'), '103');
   assert.equal(await rp.inputValue('#si-lyrics'), 'https://genius.com/The-bangles-walk-like-an-egyptian-lyrics');
-  assert.match(flat(await rp.innerText('#si-find .lk-runtime')), /^▶ Video runs 3:31 on YouTube · not used as the setlist length \(videos can add intros\)$/);
+  assert.match(flat(await rp.innerText('#si-find .lk-runtime')), /^▶ Video runs 3:31 on YouTube · not used as the length \(videos can add intros\)$/);
   // FOUND-REPORT: a card per field (Length, BPM, Lyrics first), the status chip beside the field's name.
-  assert.match(await rowText(rp, '#si-find', 'dur'), /^Length ✓ Added 3:24 from MusicBrainz · for setlists ▶ Video runs 3:31 on YouTube/);
+  assert.match(await rowText(rp, '#si-find', 'dur'), /^Length ✓ Added 3:24 from MusicBrainz ▶ Video runs 3:31 on YouTube/);
   assert.match(await rowText(rp, '#si-find', 'bpm'), /^BPM ✓ Added 103 from GetSongBPM · the record's tempo; your band's own wins$/);
   assert.match(await rowText(rp, '#si-find', 'lyrics'), /^Lyrics ✓ Added genius\.com ↗ from MusicBrainz$/);
   assert.deepEqual(await rp.locator('#si-find .lk-row').evaluateAll((els) => els.map((e) => e.dataset.f)), ['dur', 'bpm', 'lyrics', 'title', 'artist']);
   assert.equal(await rp.getAttribute('#si-find .lk-row[data-f="dur"] .lk-src', 'href'), 'https://musicbrainz.org/recording/demo-rec-album', 'the source opens the exact record');
-  assert.match(flat(await rp.innerText('#si-dur-note')), /^Video runs 3:31 · the length for setlists is the studio recording's 3:24/);
+  assert.match(flat(await rp.innerText('#si-dur-note')), /^Video runs 3:31 · the length is the studio recording's 3:24/);
   assert.equal(flat(await rp.innerText('#si-find .lk-credit')), 'Found with MusicBrainz, YouTube and GetSongBPM.', 'each source credited (GetSongBPM\'s credit link is required)');
   assert.match(flat(await rp.innerText('#si-find .lk-head')), /^Found it 🙂 filled in below · nothing is saved until you tap Save$/, 'Add Song: nothing to save yet, and it says so');
   await shot(rp, 'look-2-details-with-sources');
@@ -210,7 +210,7 @@ test('LOOK1 one song lookup: Add new song (three versions, sources, video runtim
   const row = rp.locator('#oot-sugg .sg-row', { hasText: 'Manic Monday' });
   await row.waitFor();
   assert.equal(flat(await row.locator('.sg-rec').innerText()), '▶ Manic Monday · The Bangles - Topic', 'the recording Sam chose');
-  assert.equal(flat(await row.locator('.sg-details').innerText()), '3:10 for setlists · 128 BPM (GetSongBPM) · Lyrics ↗ · video runs 3:04', 'Sam\'s 3:10 (no source: it\'s theirs), the found BPM and lyrics, the video apart');
+  assert.equal(flat(await row.locator('.sg-details').innerText()), 'Length 3:10 · 128 BPM (GetSongBPM) · Lyrics ↗ · video runs 3:04', 'Sam\'s 3:10 (no source: it\'s theirs), the found BPM and lyrics, the video apart');
   await shot(rp, 'look-4-review-suggestion');
   await row.locator('.sg-accept').click();
   await rp.waitForSelector('#song-info-modal.on .sd-add-setlist', { timeout: 10000 });
@@ -315,7 +315,7 @@ test('LOOK1 one song lookup: Add new song (three versions, sources, video runtim
     ['dur:replace?:false', 'bpm:fill:true', 'lyrics:fill:true'], 'blanks ticked; the band\'s 3:59 kept unless ticked');
   assert.match(flat(await card('Eternal Flame').locator('.lk-row[data-f="dur"]').innerText()), /Yours: 3:59 \(kept\) MusicBrainz has 3:58 for the recording Replace with 3:58/);
   assert.match(flat(await card('Hero Takes a Fall').innerText()), /More than one studio version — which one does the band play\? 2:50 · All Over the Place \(album, 1984\) 3:44 · Hero Takes a Fall \(single, 1984\).*Not found: BPM \(Left blank until the version is chosen\), Lyrics page/);
-  assert.match(flat(await card('Paper Moon Waltz').innerText()), /Not found: .*Length for setlists/);
+  assert.match(flat(await card('Paper Moon Waltz').innerText()), /Not found: .*Length/);
   assert.equal(flat(await rp.innerText('#oot-bulk .bk-fill')), 'Fill 2 ticked details');
   await shot(rp, 'look-6-bulk-review');
   await rp.click('#oot-bulk .bk-fill');
@@ -582,7 +582,7 @@ test('LOOK3 Rich\'s Dec 8 check: apostrophes in titles, tempo from Deezer, Save 
   await rp.waitForSelector('#si-lkone .lk-panel[data-state="done"]', { timeout: 30000 });
   assert.match(await rowText(rp, '#si-lkone', 'title'), /^Title ≠ Different Yours Aint Talkin Bout Love Found Ain't Talkin' 'Bout Love from MusicBrainz · yours is kept Replace with Ain't Talkin' 'Bout Love$/);
   assert.equal(await rp.locator('#si-lkone .lk-row[data-f="title"] input').isChecked(), false, 'the record\'s spelling is offered, not ticked');
-  assert.match(await rowText(rp, '#si-lkone', 'dur'), /^Length \+ Found 3:49 from MusicBrainz · for setlists Add it$/);
+  assert.match(await rowText(rp, '#si-lkone', 'dur'), /^Length \+ Found 3:49 from MusicBrainz Add it$/);
   assert.match(await rowText(rp, '#si-lkone', 'bpm'), /^BPM \+ Found 140 from Deezer · the record's tempo; your band's own wins Add it$/);
   assert.equal(await rp.getAttribute('#si-lkone .lk-row[data-f="bpm"] .lk-src', 'href'), 'https://www.deezer.com/track/3135557', 'the credit opens the track on Deezer');
   assert.match(await rowText(rp, '#si-lkone', 'lyrics'), /^Lyrics \+ Found genius\.com ↗ from Genius Add it$/, 'MusicBrainz links no page: Genius through the helper');

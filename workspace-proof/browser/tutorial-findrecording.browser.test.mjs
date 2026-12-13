@@ -1,6 +1,6 @@
 // Browser story TUT-F (VID-4b): the lesson "Find the right recording and lyrics", as a bandleader does it.
 // Pat leads Harbor Street Band. On Pat's phone: Songs ⋮ → Add new song → Find "saltwater shuffle tidewaters" → three
-// versions with their running times → the official video → title, artist, length for setlists and lyrics page fill
+// versions with their running times → the official video → title, artist, length and lyrics page fill
 // in with their sources, the video's own running time kept apart → Pat types the band's tempo → Save. Then Songs ⋮ →
 // Find missing details for two older songs → Check 2 songs → Fill 3 ticked details → open Saltwater Shuffle: Lyrics.
 //
@@ -144,11 +144,11 @@ test('TUT-F Find the right recording and lyrics: Pat finds three versions, picks
   R.say(pat, 'details');
   assert.deepEqual(await Promise.all(['#si-title-edit', '#si-artist-edit', '#si-dur', '#si-lyrics'].map((s) => p.inputValue(s))),
     ['Saltwater Shuffle', ART, '3:29', 'https://lyrics.example.test/the-tidewaters/saltwater-shuffle']);
-  assert.match(flat(await p.innerText('#si-find .lk-row[data-f="dur"]')), /^Length ✓ Added 3:29 from MusicBrainz · for setlists ▶ Video runs 3:41 on YouTube/);
+  assert.match(flat(await p.innerText('#si-find .lk-row[data-f="dur"]')), /^Length ✓ Added 3:29 from MusicBrainz ▶ Video runs 3:41 on YouTube/);
   await R.show(pat, p.locator('#si-find .lk-panel'), 0.9);
   await R.settle();
   R.say(pat, 'runtime');
-  assert.match(flat(await p.innerText('#si-find .lk-runtime')), /^▶ Video runs 3:41 on YouTube · not used as the setlist length/);
+  assert.match(flat(await p.innerText('#si-find .lk-runtime')), /^▶ Video runs 3:41 on YouTube · not used as the length/);
   await R.show(pat, p.locator('#si-find .lk-runtime'), 0.45);
   await R.show(pat, p.locator('#si-dur'), 0.95);
   await R.settle();

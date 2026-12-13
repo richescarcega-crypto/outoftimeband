@@ -113,7 +113,7 @@ test('GR1 Galaxy review: Quick paste preview, Add Song → Find, needs-setlist r
   await page.click('#si-find .af-go');
   await page.waitForFunction(() => /Valerie \(Live at the Pier\)[\s\S]*Uploaded by festivalfan88/.test((document.querySelector('#si-find .af-preview') || {}).innerText || ''));
   await page.waitForFunction(() => document.getElementById('si-dur').value === '3:45', null, { timeout: 5000 });
-  assert.match(flat(await page.innerText('#si-dur-note')), /^3:45 · from video · the length for setlists; edit it for an intro, an outro or your own arrangement/);
+  assert.match(flat(await page.innerText('#si-dur-note')), /^3:45 · from video · edit it for an intro, an outro or your own arrangement/);
   assert.equal(await page.innerText('#si-find .af-change'), 'Change recording', 'the chosen recording, with a compact Change');
   assert.equal(await page.inputValue('#si-title-edit'), 'Valerie');
   assert.equal(await page.inputValue('#si-artist-edit'), '', 'the uploader is not the artist');
@@ -176,8 +176,8 @@ test('GR1 Galaxy review: Quick paste preview, Add Song → Find, needs-setlist r
   // reports both as still needing a time and offers Type time.
   await page.waitForSelector('.setlist-expanded-panel .sl-findtimes');
   assert.equal(await page.locator('.setlist-expanded-panel .sl-addlen').count(), 0, 'no + Length on each row');
-  assert.equal(await page.locator('.setlist-expanded-panel .sl-notime').count(), 2, 'the untimed songs say "no time"');
-  assert.match(flat(await page.innerText('.setlist-expanded-panel .sl-findtimes-bar')), /^2 songs without a time/);
+  assert.equal(await page.locator('.setlist-expanded-panel .sl-notime').count(), 2, 'the untimed songs say "no length"');
+  assert.match(flat(await page.innerText('.setlist-expanded-panel .sl-findtimes-bar')), /^2 songs need a length/);
   // The light theme needs its own legible colors on the banner, action and untimed badges.
   const hadLightTheme = await page.evaluate(() => document.body.classList.contains('light'));
   await page.evaluate(() => document.body.classList.add('light'));

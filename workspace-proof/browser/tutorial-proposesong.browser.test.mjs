@@ -137,7 +137,7 @@ test('TUT-P Propose a song: Sam finds a version (length and lyrics page filled) 
   const row = pp.locator('#oot-sugg .sg-row', { hasText: 'Neon Tide' });
   await row.waitFor({ timeout: 15000 });
   assert.equal(flat(await row.locator('.sg-rec').innerText()), '▶ Neon Tide · The Tidewaters - Topic', 'the recording Sam chose');
-  assert.equal(flat(await row.locator('.sg-details').innerText()), '4:14 for setlists (MusicBrainz) · Lyrics ↗ · video runs 4:14');
+  assert.equal(flat(await row.locator('.sg-details').innerText()), 'Length 4:14 (MusicBrainz) · Lyrics ↗ · video runs 4:14');
   await R.settle();
   R.say(pat, 'see3');
   await R.show(pat, row, 0.95);

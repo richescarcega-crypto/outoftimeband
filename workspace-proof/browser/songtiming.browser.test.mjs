@@ -1,9 +1,9 @@
 // Browser test: automatic song timing, from the search to the setlist total, on a 412 px phone.
 // Rich (owner of a fictional band) adds songs the way he would on his Galaxy:
-//   1. a song typed by hand (no recording) goes into a gig's setlist: "1 song · lengths needed";
+//   1. a song typed by hand (no recording) goes into a gig's setlist: "1 song · length needed";
 //   2. Add Song → Find "Mira Holt Harbor Lights": eight results, each with its length; More results adds the next page;
-//      he picks one → the chosen recording at the top with Change recording, Duration filled from it ("Video runs
-//      4:12 · used as the length for setlists"), Save in the header → "Harbor Lights added · 4:12" → reopened, it still says 4:12 → added to the
+//      he picks one → the chosen recording at the top with Change recording, Length filled from it ("Video runs
+//      4:12 · used as the length"), Save in the header → "Harbor Lights added · 4:12" → reopened, it still says 4:12 → added to the
 //      setlist, the total changes to "2 songs · 4:12 known · 1 untimed";
 //   3. Save before the length arrives: the header Save waits ("Saving…") and the song is saved with its length;
 //   4. the length lookup fails: a quiet "Couldn't get the recording length. Retry or type it." → Retry → filled;
@@ -139,9 +139,9 @@ test('ST1 Song timing: picking a recording fills minutes and seconds, it is save
   await page.waitForSelector('.setlist-edit-x-r886', { state: 'visible', timeout: 10000 });
   await page.click('.setlist-edit-x-r886');
   await addToSetlist(page, 'Paper Moon Waltz', 'Harbor Night set');
-  const t0 = await setTotal(page, 'Harbor Night set', '1 song · lengths needed');
+  const t0 = await setTotal(page, 'Harbor Night set', '1 song · length needed');
 
-  // ── 2. Find → results with lengths → More results → pick → Duration 4:12 → header Save. ──
+  // ── 2. Find → results with lengths → More results → pick → Length 4:12 → header Save. ──
   await addSongOpen(page);
   const saveBox = await page.locator('#si-save-btn').boundingBox();
   assert.ok(saveBox && saveBox.y < 120 && saveBox.height >= 40, 'one compact Save in the header: ' + JSON.stringify(saveBox));
@@ -160,7 +160,7 @@ test('ST1 Song timing: picking a recording fills minutes and seconds, it is save
   await page.locator('#si-find .af-result').first().click();
   await page.waitForSelector('#si-find .af-chosen');
   await page.waitForFunction(() => document.getElementById('si-dur').value === '4:12', null, { timeout: 8000 });
-  assert.equal(flat(await page.innerText('#si-dur-note')), '4:12 · from video · the length for setlists; edit it for an intro, an outro or your own arrangement');
+  assert.equal(flat(await page.innerText('#si-dur-note')), '4:12 · from video · edit it for an intro, an outro or your own arrangement');
   assert.equal(await page.inputValue('#si-title-edit'), 'Harbor Lights');
   assert.equal(await page.inputValue('#si-artist-edit'), 'Mira Holt');
   assert.equal(await page.inputValue('#si-bpm'), '', 'BPM left blank: YouTube has no tempo');
@@ -242,7 +242,7 @@ test('ST1 Song timing: picking a recording fills minutes and seconds, it is save
   await setTotal(page, 'Harbor Night set', '3 songs · 4:12 known · 2 untimed');
   await page.locator('#sll .slc', { hasText: 'Harbor Night set' }).first().click();
   await page.waitForSelector('.setlist-expanded-panel .sl-findtimes');
-  assert.equal(await page.locator('.setlist-expanded-panel .sl-notime').count(), 2, 'the two untimed songs say "no time"');
+  assert.equal(await page.locator('.setlist-expanded-panel .sl-notime').count(), 2, 'the two untimed songs say "no length"');
   assert.equal(await page.locator('.setlist-expanded-panel .sl-addlen').count(), 0, 'no + Length on each row');
   await shot(page, 'st1-e-find-missing-times-bar');
   await page.click('.setlist-expanded-panel .sl-findtimes');
@@ -260,7 +260,7 @@ test('ST1 Song timing: picking a recording fills minutes and seconds, it is save
   const ferryRow = page.locator('.setlist-expanded-song', { hasText: 'Midnight Ferry' }).first();
   await ferryRow.waitFor();
   assert.match(flat(await ferryRow.innerText()), /Midnight Ferry.*4:44/, 'the found time appears on the existing setlist song line');
-  assert.equal(await ferryRow.locator('.sl-notime').count(), 0, 'the setlist line no longer says no time');
+  assert.equal(await ferryRow.locator('.sl-notime').count(), 0, 'the setlist line no longer says no length');
 
   // The same connection works when the time is filled in Song details: the already-added setlist line and total
   // update immediately, and its missing-time control disappears.

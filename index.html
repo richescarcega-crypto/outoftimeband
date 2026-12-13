@@ -18126,7 +18126,7 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
       </select>
     </div>
     <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #0d1f3a;">
-      <span class="si-flabel" style="color:#aaa;font-size:13px;">Duration</span>
+      <span class="si-flabel" style="color:#aaa;font-size:13px;">Length</span>
       <input id="si-dur" class="mi" style="width:80px;margin:0;padding:6px 8px;text-align:center;" placeholder="3:30" oninput="fmtDuration(this)" maxlength="5">
     </div>
     <div style="padding:10px 0;border-bottom:1px solid #0d1f3a;">
@@ -30938,7 +30938,7 @@ function _ootSuggApplyVideo(d, v){
   _ootSuggLookup(d);
 }
 /** Suggest a Song uses the same lookup as Add new song: the details fill in before the musician sends it. */
-/** Suggest a song: "· from video" beside LENGTH FOR SETLISTS while the length is the video's runtime (typing clears it). */
+/** Suggest a song: "· from video" beside LENGTH while the length is the video's runtime (typing clears it). */
 function _ootSuggDurFrom(){
   var el = document.querySelector('#oot-sugg .sg-dur'); if(!el) return;
   var d = _ootSugg.draft || {}, lab = el.closest('label'), tag = lab && lab.querySelector('.sg-dur-from');
@@ -30986,7 +30986,7 @@ function _ootSuggLookup(d){
 /** What a suggestion carries for the band: the recording's details, the video runtime apart, and their sources. */
 function _ootSuggDetailsHtml(x){
   var bits = [];
-  if(x.dur) bits.push('<span class="sg-d"><b>' + _ootE(x.dur) + '</b> for setlists' + (x.src && x.src.dur ? ' <small>(' + _ootE(x.src.dur) + ')</small>' : '') + '</span>');
+  if(x.dur) bits.push('<span class="sg-d">Length <b>' + _ootE(x.dur) + '</b>' + (x.src && x.src.dur ? ' <small>(' + _ootE(x.src.dur) + ')</small>' : '') + '</span>');
   if(x.bpm) bits.push('<span class="sg-d"><b>' + _ootE(x.bpm) + '</b> BPM' + (x.src && x.src.bpm ? ' <small>(' + _ootE(x.src.bpm) + ')</small>' : '') + '</span>');
   if(x.lyrics) bits.push('<a class="sg-d sg-lyr" href="' + _ootE(x.lyrics) + '" target="_blank" rel="noopener">Lyrics ↗</a>');
   if(x.ytLen) bits.push('<span class="sg-d sg-rt">video runs ' + _ootE(x.ytLen) + '</span>');
@@ -31143,7 +31143,7 @@ function _ootRenderSuggestions(){
         '<label class="onb-label">Song<input class="onb-input sg-title" maxlength="120" placeholder="Title"></label>' +
         '<label class="onb-label">Artist<input class="onb-input sg-artist" maxlength="120" placeholder="' + _ootE(d.artistHint || 'Who recorded it?') + '"></label>' +
         '<label class="onb-label">Version (optional)<input class="onb-input sg-version" maxlength="80" placeholder="e.g. Live, Acoustic, Radio Edit"></label>' +
-        '<div class="sg-trio"><label class="onb-label">Length for setlists<input class="onb-input sg-dur" maxlength="6" inputmode="numeric" placeholder="m:ss"></label><label class="onb-label">BPM<input class="onb-input sg-bpm" maxlength="3" inputmode="numeric" placeholder="—"></label></div>' +
+        '<div class="sg-trio"><label class="onb-label">Length<input class="onb-input sg-dur" maxlength="6" inputmode="numeric" placeholder="m:ss"></label><label class="onb-label">BPM<input class="onb-input sg-bpm" maxlength="3" inputmode="numeric" placeholder="—"></label></div>' +
         '<label class="onb-label">Lyrics page (optional)<input class="onb-input sg-lyrics" maxlength="500" inputmode="url" placeholder="https://…"></label>' +
         '<label class="onb-label">Why this song? (optional)<input class="onb-input sg-note" maxlength="300" placeholder="e.g. Listen to the ending at 3:12"></label>' +
         '<div style="display:flex;gap:8px"><button type="button" class="onb-primary sg-save" style="flex:1"' + (dup ? ' disabled' : '') + '>' + (dup ? 'Already suggested' : 'Suggest song') + '</button><button type="button" class="onb-secondary sg-cancel" style="flex:1;margin-top:0">Cancel</button></div></div>'
@@ -42161,7 +42161,7 @@ function _csvFindDuplicate(title, artist){
 // Generate the example CSV content for the downloadable template.
 function _csvBuildTemplate(){
   return [
-    'Title,Artist,Key,BPM,Duration',
+    'Title,Artist,Key,BPM,Length',
     'Free Bird,Lynyrd Skynyrd,G,76,9:08',
     'Hotel California,Eagles,Bm,75,6:30',
     'Sweet Child O Mine,Guns N Roses,Db,125,5:55'
@@ -42218,7 +42218,7 @@ function _csvRenderInitialState(){
   if(!body) return;
   body.innerHTML =
     '<p style="font-size:12px;color:#8aa8d6;margin-bottom:14px;line-height:1.5;">'+
-      'Upload a CSV with columns <b>Title, Artist, Key, BPM, Duration</b>. Title and Artist are required; the rest are optional. Need a starting point? Download the template below.'+
+      'Upload a CSV with columns <b>Title, Artist, Key, BPM, Length</b>. Title and Artist are required; the rest are optional. Need a starting point? Download the template below.'+
     '</p>'+
     '<div style="display:flex;gap:8px;margin-bottom:10px;">'+
       '<button class="cb" onclick="_csvDownloadTemplate()" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;">'+
@@ -42641,13 +42641,13 @@ function rSets() {
               (songArtist?'<div class="setlist-expanded-artist">'+songArtist+'</div>':'')+
             '</div>'+
             _ootSongRowDuration(songSeconds)+
-            (_ootIsBandMode() && !songSeconds ? '<span class="sl-notime" data-sg="'+_escAttr(sg.id)+'">no time</span>' : '')+
+            (_ootIsBandMode() && !songSeconds ? '<span class="sl-notime" data-sg="'+_escAttr(sg.id)+'">no length</span>' : '')+
             '<button class="song-youtube-btn setlist-expanded-yt" type="button" aria-label="Play on YouTube" title="Play on YouTube" data-lib-id="'+_escAttr(resourceId)+'" data-title="'+_escAttr(songTitle)+'" data-artist="'+_escAttr(songArtist)+'" data-yt="'+_escAttr(ytSaved)+'"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="1.5" y="5" width="21" height="14" rx="3.5" fill="#ff0000"/><polygon points="10,9 16,12 10,15" fill="#fff"/></svg></button>'+
           '</div>';
         });
         // Missing times: one action for the whole setlist (from the songs' own recordings), not a button per song.
         var _untimedN = _ootIsBandMode() ? _ootSetlistTime(_shown).untimed : 0;
-        if(_untimedN && _ootCanAddSetlist()) html = '<div class="sl-findtimes-bar"><span>' + _untimedN + ' song' + (_untimedN === 1 ? '' : 's') + ' without a time</span><button type="button" class="sl-findtimes">⏱ Find missing times</button></div>' + html;
+        if(_untimedN && _ootCanAddSetlist()) html = '<div class="sl-findtimes-bar"><span>' + _untimedN + (_untimedN === 1 ? ' song needs' : ' songs need') + ' a length</span><button type="button" class="sl-findtimes">⏱ Find missing times</button></div>' + html;
         panel.innerHTML = html;
         var _ft = panel.querySelector('.sl-findtimes'); if(_ft) _ft.onclick = function(e){ e.stopPropagation(); _ootFindMissingTimes(s); };
         Array.prototype.slice.call(panel.querySelectorAll('.setlist-expanded-song')).forEach(function(row){
@@ -44270,7 +44270,7 @@ function _genICSEvents(){
 
 // Generate CSV for setlist
 function _genCSVSetlist(s){
-  var rows = [['#','Title','Artist','Key','Lead Vocal','BPM','Duration','Notes']];
+  var rows = [['#','Title','Artist','Key','Lead Vocal','BPM','Length','Notes']];
   var _cNums = _ootSongNumbers(s.songs);
   s.songs.forEach(function(sg, i){
     if(_ootIsBreak(sg)){ rows.push(['', '— ' + _ootBreakLabel(sg) + ' —', '', '', '', '', '', '']); return; }
@@ -44295,7 +44295,7 @@ function _genCSVSetlist(s){
 
 // Generate CSV for full song library
 function _genCSVLibrary(){
-  var rows = [['Title','Artist','Key','Lead Vocal','BPM','Duration','Has Keys']];
+  var rows = [['Title','Artist','Key','Lead Vocal','BPM','Length','Has Keys']];
   library.slice().sort(function(a,b){return a.title.localeCompare(b.title);}).forEach(function(s){
     var det = songDetails[String(s.id)] || {};
     rows.push([
@@ -47085,11 +47085,11 @@ function _ootSiLenRender(){
   if(L.state === 'busy') note.innerHTML = 'Getting the recording length…';
   else if(L.state === 'ok'){
     // The video's runtime, always labelled as the video's; the setlist length says where it came from.
-    if(L.src === 'lookup' && cur) note.innerHTML = 'Video runs ' + _ootE(L.dur) + ' · the length for setlists is the studio recording\'s <b>' + _ootE(cur) + '</b> · edit it if your arrangement differs';
+    if(L.src === 'lookup' && cur) note.innerHTML = 'Video runs ' + _ootE(L.dur) + ' · the length is the studio recording\'s <b>' + _ootE(cur) + '</b> · edit it if your arrangement differs';
     else note.innerHTML = cur && cur !== L.dur ? 'Video runs <b>' + _ootE(L.dur) + '</b> · your ' + _ootE(cur) + ' is kept <button type="button" class="si-len-use">Use ' + _ootE(L.dur) + '</button>'
-      : (L.src === 'video' || !cur) ? '<b>' + _ootE(L.dur) + ' · from video</b> · the length for setlists; edit it for an intro, an outro or your own arrangement'
+      : (L.src === 'video' || !cur) ? '<b>' + _ootE(L.dur) + ' · from video</b> · edit it for an intro, an outro or your own arrangement'
       // LEN-FROM-VIDEO-LABEL: a saved length that only happens to match the video is not "from video".
-      : 'Video runs <b>' + _ootE(L.dur) + '</b>, the same as the length for setlists · edit it if your arrangement differs';
+      : 'Video runs <b>' + _ootE(L.dur) + '</b>, the same as the length · edit it if your arrangement differs';
     var u = note.querySelector('.si-len-use'); if(u) u.onclick = function(){ dur.value = L.dur; L.mine = false; L.src = 'video'; _ootSiMeta.sources.dur = 'YouTube'; _ootSiLenRender(); };
   }
   else if(L.state === 'nokey') note.innerHTML = 'Type the length (recording lengths aren\'t set up here).';
@@ -47432,7 +47432,7 @@ function _ootBulkRender(){
   if(!B.running && !B.done){
     var noLink = B.list.filter(function(s){ return !_ootYtIdOf(_ootBulkCur(s).yt); }).length;
     html += !B.list.length ? '<div class="onb-muted bk-empty" style="margin:12px 0">Every song has its artist, length, BPM and lyrics page. Nothing to find.</div>'
-      : '<div class="bk-intro"><b>' + B.list.length + ' song' + (B.list.length === 1 ? ' has' : 's have') + ' blanks</b> (artist, length for setlists, BPM or lyrics page).' +
+      : '<div class="bk-intro"><b>' + B.list.length + ' song' + (B.list.length === 1 ? ' has' : 's have') + ' blanks</b> (artist, length, BPM or lyrics page).' +
         '<ul><li>Starts from each song\'s saved recording' + (noLink ? '; ' + noLink + ' without one ' + (noLink === 1 ? 'is' : 'are') + ' looked up by title and artist' : '') + '. YouTube isn\'t searched.</li>' +
         '<li>Only blanks are filled. What the band already has is kept.</li><li>Nothing changes until you tap Fill.</li>' +
         '</ul>' +
@@ -48796,7 +48796,7 @@ function formatDuration(secs){
 function _ootSongRowDuration(seconds){
   // Private bands only: the original Out of Time (r968) screens stay as they are (HL1).
   if(!(seconds > 0) || !_ootIsBandMode()) return '';
-  return '<span class="song-row-duration" title="Song duration">' + formatDuration(seconds) + '</span>';
+  return '<span class="song-row-duration" title="Song length">' + formatDuration(seconds) + '</span>';
 }
 
 /** One song's length in seconds, or 0 when unknown: the library song's length, else the length saved on the setlist
@@ -48827,7 +48827,7 @@ function _ootTimedSongsSummary(list, secondsFor){
   list.forEach(function(s){ var t = secondsFor(s); if(t > 0) secs += t; else untimed++; });
   var n = list.length;
   var count = n + ' song' + (n === 1 ? '' : 's');
-  var time = !n ? '' : !untimed ? formatDuration(secs) : (secs ? formatDuration(secs) + ' known · ' + untimed + ' untimed' : 'lengths needed');
+  var time = !n ? '' : !untimed ? formatDuration(secs) : (secs ? formatDuration(secs) + ' known · ' + untimed + ' untimed' : (n === 1 ? 'length needed' : 'lengths needed'));
   return { n: n, secs: secs, untimed: untimed, text: count + (time ? ' · ' + time : ''), time: time };
 }
 /** Each setlist entry counts (repeats too), but break and encore labels do not. */
@@ -48972,7 +48972,7 @@ function showSongInfo(id) {
   if(key)rows.push({l:'Key',v:key});
   if(bpm)rows.push({l:'BPM',v:bpm});
   if(vocal)rows.push({l:'Lead Vocal',v:vocal});
-  if(dur)rows.push({l:'Duration',v:dur});
+  if(dur)rows.push({l:'Length',v:dur});
   if(keys)rows.push({l:'Keyboards',v:'Yes'});
   if(_ootIsBandMode()){
     rows = []; b.appendChild(_ootSongSummary(s, det));
