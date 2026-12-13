@@ -173,7 +173,7 @@ test('PC1 Dana (Los Angeles) adds two Saturday gigs and a rehearsal to her phone
   // Both notices at once fold into one NEEDS YOU row (HOME-CROWDED); its sheet lists each.
   await d2.waitForSelector('#oot-home-needs', { timeout: 15000 });
   const home = (await d2.innerText('#oot-home-needs')).replace(/\s+/g, ' ');
-  assert.match(home, /NEEDS YOU · 3/, 'one change to the show, two calendar entries out of date');
+  assert.match(home, /NEEDS YOU 3/, 'one change to the show, two calendar entries out of date');
   await shot(d2, 'pc1-dana-home-after-change');
   await d2.click('#oot-home-needs');
   await d2.waitForSelector('#oot-needs-sheet .nd-item');

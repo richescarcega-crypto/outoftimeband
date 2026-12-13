@@ -12,7 +12,7 @@
  */
 (function () {
   var SRC = [
-    { id: 'oot-home-notices', kind: 'Needs my attention', text: function (el) { var s = el.querySelector('span'); return s ? s.textContent : ''; } },
+    { id: 'oot-home-notices', kind: 'Needs my attention', text: function (el) { var s = el.querySelector(':scope > span'); return s ? s.textContent : ''; } },
     { id: 'oot-cal-stale', kind: 'Your calendar file', text: function (el) { var s = el.querySelector('span'); return s ? s.textContent : ''; } },
     { id: 'home-proposal-micro-cue', kind: 'Rehearsal dates', text: function (el) { return el.textContent; } },
     { id: 'home-suggestion-notice', kind: 'Song suggestions', text: function (el) { var t = document.getElementById('home-suggestion-notice-text'); return t ? t.textContent : el.textContent; } }
@@ -21,6 +21,8 @@
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   /** How many things one notice stands for: "· 3" in its heading, or the number it starts with; 1 otherwise. */
   function countOf(el) {
+    var c = el.querySelector('.oot-count');   // ATTN-RED: the red count, where the notice has one
+    if (c && /^\d+$/.test(clean(c.textContent))) return Math.max(1, parseInt(clean(c.textContent), 10));
     var t = clean(el.textContent), m = t.match(/·\s*(\d+)/) || t.match(/^\D{0,3}(\d+)\s/);
     return m ? Math.max(1, parseInt(m[1], 10)) : 1;
   }
@@ -88,7 +90,7 @@
     if (mine.nextSibling !== row || mine.parentNode !== row.parentNode) row.parentNode.insertBefore(mine, row);
     var total = items.reduce(function (a, it) { return a + it.n; }, 0);
     var rest = items.slice(1).map(function (it) { return it.src.kind.toLowerCase(); });
-    var html = '<span class="nd-tx"><b>NEEDS YOU · ' + total + '</b><span class="nd-one">' + esc(items[0].text) + '</span>' +
+    var html = '<span class="nd-tx"><b>NEEDS YOU <span class="oot-count" style="margin-left:2px">' + total + '</span></b><span class="nd-one">' + esc(items[0].text) + '</span>' +
       '<span class="nd-sub">Also: ' + esc(rest.join(', ')) + '</span></span><span class="nd-chev" aria-hidden="true">›</span>';
     if (mine.innerHTML !== html) mine.innerHTML = html;
     var label = 'Needs you, ' + total + ': ' + items.map(function (it) { return it.text; }).join('; ');

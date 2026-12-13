@@ -143,7 +143,10 @@ test('SP1 publish rev 1 and rev 2 with a musician-language summary and its own G
   await J.openTab(dana.page, 'home', '#oot-home-notices');
   assert.match(await dana.page.innerText('#oot-home-notices'), /Setlist updated: Harbor Night Set \(rev 1\)/);
   await dana.page.click('#oot-home-notices'); await dana.page.click('#oot-notice-sheet .ns-open');
-  await dana.page.waitForSelector('#oot-gc-box .gc-ack', { timeout: 20000 }); await dana.page.click('#oot-gc-box .gc-ack');
+  await dana.page.waitForSelector('#oot-gc-box .gc-ack', { timeout: 20000 });
+  // A setlist notice says so; it isn't a gig change.
+  assert.match(await dana.page.innerText('#oot-gc-box .gc-kicker'), /^SETLIST UPDATED · FROM /);
+  await dana.page.click('#oot-gc-box .gc-ack');
   await dana.page.waitForSelector('#oot-gc-box .gc-acked');
 
   // Working draft: Last Call to the opener (drag), Valerie G → A (song editor).
