@@ -552,7 +552,8 @@ body.light #cal-drawer > div[style*="background:#060e1c"] [style*="color:#aaa"]{
 body.light #cal-legend-panel{background:#fff !important;border-color:#c8d4e8 !important;color:#1a2a4a !important;}
 body.light .mb.me div{color:#fff;}
 body.light #tabs{background:#1a3a8a;}
-body.light .grip{color:#888;}
+body.light .grip{color:#0b1f4d;}
+body.light .grip:active, body.light .sr.dragging .grip{color:#0b1f4d;background:rgba(11,31,77,.14);box-shadow:inset 0 0 0 2px #0b1f4d;}
 body.light .htag{color:#1a2a4a;}
 body.light #cmsgs{background:#f0f4ff;}
 body.light .dsep{color:#888;}
@@ -1053,8 +1054,9 @@ body.light #cal-drawer.backstage-pass .cal-flyer-thumb-help{color:#3a4a6a !impor
 .sr{background:var(--n4);border-radius:8px;padding:9px 11px;margin-bottom:6px;display:flex;align-items:center;gap:8px;transition:box-shadow .15s;}
 .sr.dragging{opacity:.5;box-shadow:0 4px 20px rgba(245,197,24,.3);}
 .sr.drag-over{border-top:2px solid #f5c518;}
-.grip{color:#1a3a8a;font-size:18px;cursor:grab;padding:4px 6px;flex-shrink:0;touch-action:none;user-select:none;}
-.grip:active{cursor:grabbing;color:#4a9eff;}
+/* Request 135 (Rich): the handle is easy to see and to hold: gold, 24px and drawn bold, a 44×44 target, and pressed while held. */
+.grip{color:#f5c518;font-size:24px;font-weight:900;-webkit-text-stroke:.9px currentColor;line-height:1;min-width:44px;min-height:44px;align-items:center;justify-content:center;border-radius:10px;cursor:grab;padding:0;flex-shrink:0;touch-action:none;user-select:none;-webkit-user-select:none;}
+.grip:active, .sr.dragging .grip{cursor:grabbing;color:#fff;background:rgba(245,197,24,.28);box-shadow:inset 0 0 0 2px #f5c518;}
 .sn{font-family:"Russo One",sans-serif;font-size:15px;color:var(--g);width:20px;text-align:center;flex-shrink:0;}
 .st{font-size:13px;font-weight:600;color:#fff;}
 .sd{font-size:11px;color:#aaa;margin-top:2px;}
@@ -15432,6 +15434,12 @@ body.light #song-picker .song-picker-sub-r886{color:#46587a !important;}
 .setlist-edit-sub-r886{position:absolute;left:42px;right:42px;bottom:8px;text-align:center;font-size:10px;color:#8aa8d6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .setlist-edit-x-r886{position:absolute;top:10px;left:10px;width:34px;height:34px;border-radius:50%;border:1px solid rgba(245,197,24,.50);background:rgba(245,197,24,.10);color:#f5c518;font-size:19px;line-height:1;display:flex;align-items:center;justify-content:center;z-index:45;}
 .setlist-edit-save-r886{position:absolute !important;top:10px !important;right:10px !important;z-index:45 !important;}
+/* Request 134: Done, the flyer header's Done shape in the editor's gold. */
+#eh .setlist-edit-x-r886.se-done{left:auto;right:10px;top:10px;width:auto;height:40px;min-width:64px;padding:0 16px;border-radius:20px;border:1px solid rgba(245,197,24,.6);background:rgba(245,197,24,.14);color:#f5c518;font-family:'Russo One',sans-serif;font-size:13px;letter-spacing:.3px;line-height:1;cursor:pointer;}
+#eh .setlist-edit-x-r886.se-done:active{background:rgba(245,197,24,.28);}
+#eh .setlist-edit-hero-r886:has(.se-done) .setlist-edit-title-r886{left:88px;right:88px;}
+#eh .setlist-edit-hero-r886:has(.se-done) .setlist-edit-save-spacer-r886{display:none;}
+body.light #eh .setlist-edit-x-r886.se-done{border-color:rgba(150,104,0,.7);background:rgba(245,197,24,.22);color:#5c4300;}
 .setlist-edit-save-spacer-r886{position:absolute;top:10px;right:10px;width:38px;height:38px;}
 .setlist-edit-controls-r886{border:1px solid rgba(245,197,24,.34);border-radius:14px;padding:10px 12px;background:linear-gradient(135deg,rgba(6,18,45,.72),rgba(8,27,70,.64));box-shadow:0 8px 18px rgba(0,0,0,.18),0 0 14px rgba(245,197,24,.07);}
 .setlist-edit-help-r886{font-size:11px;line-height:1.35;margin-top:8px;}
@@ -43398,7 +43406,11 @@ function rEd() {
   var _slLight = _slIsLight();
   document.getElementById('eh').innerHTML =
     '<div class="setlist-edit-hero-r886 '+(reorderMode?'setlist-edit-hero-r887':'')+'">'+
-      '<button type="button" class="setlist-edit-x-r886'+(_ootIsBandMode()?' oot-x':'')+'" onclick="'+(_ootIsBandMode()?'_ootSetlistEditorClose()':'clEd()')+'" aria-label="Close and return to setlists">×</button>'+
+      // Request 134 (Rich): the editor ends with a gold Done at the top right (it was an × at the top left). Reorder
+      // mode keeps its × (it can discard an unsaved order, beside Save order), so "Done" never throws work away.
+      (reorderMode
+        ? '<button type="button" class="setlist-edit-x-r886'+(_ootIsBandMode()?' oot-x':'')+'" onclick="'+(_ootIsBandMode()?'_ootSetlistEditorClose()':'clEd()')+'" aria-label="Close and return to setlists">×</button>'
+        : '<button type="button" class="setlist-edit-x-r886 se-done" onclick="'+(_ootIsBandMode()?'_ootSetlistEditorClose()':'clEd()')+'" aria-label="Done, back to setlists">Done</button>')+
       '<div class="setlist-edit-title-r886" style="background:'+_slPal.gradient+';-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;text-shadow:0 0 18px '+_slPal.glow+';">'+s.name+'</div>'+
       '<div class="setlist-edit-sub-r886">'+_ootSongCount(s.songs)+' songs'+durStr+'</div>'+
       (reorderMode && !_ootIsBandMode() ? '<button id="sl-save-order-icon" class="setlist-edit-save-r887" onclick="finishSetlistReorderAndReturn()" type="button" title="Save order" aria-label="Save order"><span class="setlist-save-check-r887" aria-hidden="true">✓</span><span class="sl-save-order-lbl">Save order</span></button>' : '<span class="setlist-edit-save-spacer-r886" aria-hidden="true"></span>')+
@@ -44805,11 +44817,14 @@ function togglePick(id){if(pickedSongs[id])delete pickedSongs[id];else pickedSon
 function addPickedSongs(){
   var sl=sets.find(function(x){return x.id==aSL;});
   if(!sl)return;
+  var added=0;
   Object.keys(pickedSongs).map(Number).forEach(function(id){
     var ls=library.find(function(s){return s.id===id;});
-    if(ls) sl.songs.push({id:Date.now()+Math.random(),t:ls.title,d:'',k:ls.key||'',n:'',libId:ls.id});
+    if(ls){ sl.songs.push({id:Date.now()+Math.random(),t:ls.title,d:'',k:ls.key||'',n:'',libId:ls.id}); added++; }
   });
-  saveSet(sl);hidePicker();rEd();
+  var saved=saveSet(sl);hidePicker();rEd();
+  // Request 134 (Rich): a green note once the songs are saved, naming the setlist (a failed save shows its own error).
+  if(added && saved && typeof saved.then==='function') saved.then(function(ok){ if(ok) toast('Saved to '+(sl.name||'the setlist'),{tone:'success'}); });
 }
 
 // CHAT
