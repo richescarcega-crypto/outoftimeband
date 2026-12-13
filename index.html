@@ -9184,6 +9184,12 @@ body.light #proposals-list .proposal-card-premium:after{
   background:linear-gradient(90deg,transparent,rgba(184,134,11,.88),transparent);
   box-shadow:0 0 8px rgba(184,134,11,.20);
 }
+/* Rehearsal proposal cards keep their dark inline background in light mode, so the "N of M responded" count and each
+   date label keep their white ink there (the general light rule for inline #fff text turned them navy on dark). */
+body.light .proposal-card-premium.reh-card .reh-status-lead .reh-count,
+body.light .proposal-card-premium.reh-card .reh-opt .reh-opt-label{
+  color:#fff !important;
+}
 
 
 /* r717: Calendar All events filter drawer premium polish only.
