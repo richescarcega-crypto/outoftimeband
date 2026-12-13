@@ -24,7 +24,7 @@ import { configureHarness, pageErrors, waitForToast, gigMenu } from './app-page.
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, CTX2, BAND } from './tutorial-kit.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
-import { sayToast } from './tutorial-calfind.mjs';
+import { tapToast } from './tutorial-calfind.mjs';
 import { artShows } from './tutorial-paced.mjs';
 
 const require = createRequire(import.meta.url);
@@ -148,8 +148,7 @@ test('TUT-D It\'s gig day: Sam opens Tonight from Home and finds the times, the 
   await R.showEach(sam, [sp.locator('#oot-show .gc-mine .gc-line').first()]);
   await R.settle();
   R.say(sam, 'change');
-  await R.tap(sam, '#oot-show .sv-ack', 'Got it');
-  await sayToast(R, sam, 'ackd', /^Acknowledged — Pat/);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
+  await tapToast(R, sam, '#oot-show .sv-ack', 'Got it', 'ackd', /^Acknowledged — Pat/);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
   await sp.waitForFunction(() => /You acknowledged this/.test(document.getElementById('oot-show').innerText), null, { timeout: 15000 });
   R.say(sam, 'ackd2');
   await R.showEach(sam, [sp.locator('#oot-show .gc-acked')]);   // the green note, said while it's up

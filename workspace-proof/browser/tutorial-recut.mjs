@@ -114,16 +114,28 @@ export async function menuTour(R, s, sheet, ms = 1000, rows = '.songs-sheet-btn'
   return labels;
 }
 
-/** Rich, Dec 13: a toast is spoken about while it's up, ringed, and still on screen when its line ends. Waits for
- *  the app's own toast (#app-toast) with `re`, says line `id`, rings it, waits for the line to finish, and fails
- *  if the toast went before the line did. Nothing here lengthens the toast: its duration is the app's. */
+/** Rich, Dec 13: a toast is spoken about while it's up, ringed, and still on screen when its line ends. Nothing here
+ *  lengthens the toast: its duration is the app's.
+ *  toastTap: the tap that brings the toast (named by the line already said) returns as soon as the toast appears
+ *  (not after the usual 2 s hold), its line `id` starts at once, the toast is ringed, and it must still be up
+ *  0.3 s after the line ends. The hold after (settle) comes after that check. */
+export async function toastTap(R, P, s, sel, label, id, re, labelSel) {
+  const t = s.page.locator('#app-toast').filter({ hasText: re });
+  R.afterNextTap(() => t.waitFor({ state: 'visible', timeout: 10000 }));
+  await P.tap(s, sel, label, labelSel);
+  await toastLine(R, P, s, id, re);
+}
+/** The same for a toast that comes without a tap of its own (or after one already made): its line starts the moment
+ *  it's visible. */
 export async function toastLine(R, P, s, id, re) {
   const t = s.page.locator('#app-toast').filter({ hasText: re });
   await t.waitFor({ state: 'visible', timeout: 10000 });
   R.say(s, id);
   if (!process.env.OOT_RECORD_TUTORIAL) return;
   await R.spot(s, t);
-  await P.settle(s);
-  assert.ok(await t.isVisible(), `TOAST-HELD: the toast is still up when "${id}" ends`);
+  await R.until(1, 0);
+  await s.page.waitForTimeout(300);
+  assert.ok(await t.isVisible(), `TOAST-HELD: the toast is still up 0.3 s after "${id}" ends`);
   await R.unspot(s);
+  await P.settle(s);
 }

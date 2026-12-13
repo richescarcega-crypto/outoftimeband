@@ -27,7 +27,7 @@ import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, CAST, CTX2, BAND, setInstruments, myPhoto, PORTRAITS } from './tutorial-kit.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
-import { calendarKey, bothWays, walkMenu, sayToast } from './tutorial-calfind.mjs';
+import { calendarKey, bothWays, walkMenu, tapToast } from './tutorial-calfind.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
 
 const require = createRequire(import.meta.url);
@@ -97,8 +97,7 @@ test('TUT-SUB Bring in a sub for a gig: Rosa has joined; Pat makes her a Guest; 
   await P.quick(pat, chg);
   await p.waitForSelector('#oot-roles .roles-row');
   R.say(pat, 'guest');
-  await P.tap(pat, p.locator('#oot-roles .roles-row', { hasText: CAST.rosa.name }).locator('.roles-set[data-role="guest"]'), 'Guest');
-  await sayToast(R, pat, 'updated', /^Role updated$/);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
+  await tapToast(R, pat, p.locator('#oot-roles .roles-row', { hasText: CAST.rosa.name }).locator('.roles-set[data-role="guest"]'), 'Guest', 'updated', /^Role updated$/, P);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
   await p.waitForFunction(() => /Guest/.test([...document.querySelectorAll('#ml [data-mid]')].find((x) => /Rosa Diaz/.test(x.innerText)).innerText), null, { timeout: 15000 });
   // Hold on what was picked, ringed (Rich, Dec 13): Rosa's line in the roles sheet, or on Mates once it has closed.
   const rolesRow = p.locator('#oot-roles .roles-row', { hasText: CAST.rosa.name });

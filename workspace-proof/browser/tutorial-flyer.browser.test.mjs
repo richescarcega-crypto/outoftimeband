@@ -28,7 +28,7 @@ import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, BAND } from './tutorial-kit.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
-import { calendarKey, bothWays, sayToast } from './tutorial-calfind.mjs';
+import { calendarKey, bothWays, tapToast } from './tutorial-calfind.mjs';
 import { artShows, FIX } from './tutorial-paced.mjs';
 
 const require = createRequire(import.meta.url);
@@ -133,8 +133,7 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with his ow
   await R.settle();
   R.say(pat, 'save');
   await R.showEach(pat, [p.locator('#oot-flyer .fly-canvas')]);   // before Save: what it saves (Rich, Dec 13)
-  await R.tap(pat, '#oot-flyer .fly-save', 'Save flyer');
-  await sayToast(R, pat, 'saved', /^Flyer saved$/);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
+  await tapToast(R, pat, '#oot-flyer .fly-save', 'Save flyer', 'saved', /^Flyer saved$/);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
   await p.waitForSelector('#oot-flyer[data-view="saved"] .fly-share');
   assert.match(flat(await p.innerText('#oot-flyer')), /✓ Saved · by Pat Rivera This is the image bandmates get\./);
   R.say(pat, 'saved2');
@@ -176,8 +175,7 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with his ow
   await R.settle();
   R.say(pat, 'share3');
   await R.showEach(pat, [p.locator('#app-confirm-message')]);   // before Send: what it posts
-  await R.tap(pat, '#app-confirm-ok', 'Send');
-  await sayToast(R, pat, 'posted', /^Flyer posted to band chat$/);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
+  await tapToast(R, pat, '#app-confirm-ok', 'Send', 'posted', /^Flyer posted to band chat$/);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
   await R.settle();
   R.seg.end(g, pat);
 

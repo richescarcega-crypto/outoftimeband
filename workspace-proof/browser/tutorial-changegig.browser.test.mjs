@@ -24,7 +24,7 @@ import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, BAND } from './tutorial-kit.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
-import { calendarKey, bothWays, sayToast } from './tutorial-calfind.mjs';
+import { calendarKey, bothWays, tapToast } from './tutorial-calfind.mjs';
 import { artShows } from './tutorial-paced.mjs';
 
 const require = createRequire(import.meta.url);
@@ -128,10 +128,9 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   await R.settle();
   R.say(pat, 'send');
   assert.equal(await p.innerText('#oot-gc .gc-save'), 'Save and notify 4', 'the button says how many get it');
-  await R.quick(pat, p.locator('#oot-gc .gc-save'));
   // The emulator build has no phone alerts, so the toast ends "(phone alerts aren't set up in this version)": shown and
   // narrated as it is (coordinator, Dec 13), never hidden.
-  await sayToast(R, pat, 'saved', /^Change saved — notice sent to 4/);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
+  await tapToast(R, pat, p.locator('#oot-gc .gc-save'), null, 'saved', /^Change saved — notice sent to 4/);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
   await R.settle();
   R.seg.end(g, pat);
 
@@ -152,8 +151,7 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   await R.settle();
   R.say(sam, 'ack');
   assert.equal(flat(await sp.innerText('#oot-gc-box')), 'GIG CHANGED · FROM PAT RIVERA Load-in: 6:00 PM → 5:30 PM Got it');
-  await R.tap(sam, '#oot-gc-box .gc-ack', 'Got it');
-  await sayToast(R, sam, 'ackd', /^Acknowledged — Pat/);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
+  await tapToast(R, sam, '#oot-gc-box .gc-ack', 'Got it', 'ackd', /^Acknowledged — Pat/);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
   await sp.waitForSelector('#oot-gc-box .gc-acked');
   R.say(sam, 'ackd2');
   await R.showEach(sam, [sp.locator('#oot-gc-box .gc-acked')]);   // the green note, said while it's up

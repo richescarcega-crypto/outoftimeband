@@ -68,8 +68,9 @@ export async function walkMenu(R, s, items, id) {
   await R.settle();
 }
 
-/** TOAST LINE (Rich, Dec 13), through the kit's shared helper (tutorial-recut.mjs toastLine, the same in every recut
- *  branch): line `id` is said while the app's toast matching `re` is up, ringed, and the take fails if it's gone first. */
-import { toastLine } from './tutorial-recut.mjs';
+/** TOAST LINE (Rich, Dec 13), through the kit's shared helper (tutorial-recut.mjs toastTap, the same in every recut
+ *  branch): the tap returns as soon as the app's toast matching `re` is up, line `id` is said at once with the toast
+ *  ringed, and the take fails if it's gone 0.3 s after the line ends. `P` is the lesson's paced driver, if it has one. */
+import { toastTap } from './tutorial-recut.mjs';
 import { paced } from './tutorial-paced.mjs';
-export const sayToast = (R, s, id, re) => toastLine(R, paced(R), s, id, re);
+export const tapToast = (R, s, sel, label, id, re, P = paced(R)) => toastTap(R, P, s, sel, label, id, re);

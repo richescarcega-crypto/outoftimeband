@@ -30,7 +30,7 @@ import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, CAST, CTX2, BAND, setInstruments, myPhoto, PORTRAITS } from './tutorial-kit.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
-import { sayToast } from './tutorial-calfind.mjs';
+import { tapToast } from './tutorial-calfind.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
 
 const require = createRequire(import.meta.url);
@@ -146,8 +146,7 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
   await R.showEach(pat, [p.locator('#pay-split [data-split-sum]'), row('Sam Okafor').locator('.psx-amt'), row('Rosa Diaz')]);
   await P.settle(pat);
   R.say(pat, 'add');
-  await P.tap(pat, '#pf button.sb', 'Add');
-  await sayToast(R, pat, 'logged', new RegExp('^' + VENUE + ' logged\\. Tap it to mark people paid\\.$'));   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
+  await tapToast(R, pat, '#pf button.sb', 'Add', 'logged', new RegExp('^' + VENUE + ' logged\\. Tap it to mark people paid\\.$'), P);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
   await p.waitForSelector('#oot-pay-new', { state: 'detached' });
   const logPill = p.locator('#pay-balances .pb-log-open', { hasText: /Pay log · 1 entry · last / });
   await logPill.waitFor();
