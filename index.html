@@ -438,6 +438,11 @@ button{cursor:pointer;font-family:"Exo 2",sans-serif;}
 .tb .i{font-size:16px;pointer-events:none;}
 .tb span{pointer-events:none;}
 .tb.on{color:#f5c518;border-top:3px solid #f5c518;}
+/* GUEST-UI (Dec 13): what my role can't use is hidden, from the permissions table (body[data-cant], _ootApplyCan). */
+body[data-cant~="pay.read"] #tb-pay,
+body[data-cant~="contacts.read"] #mates-contacts-heading,
+body[data-cant~="contacts.read"] #contacts-pill,
+body[data-cant~="contacts.read"] #contacts-list{display:none !important;}
 
 /* r52: Edit-Tabs mode (long-press to enter) */
 #tabs.edit-mode .tb{
@@ -25202,6 +25207,8 @@ function _ootLinkifyInto(el, text){
 }
 // TAB NAVIGATION
 function go(id, btn) {
+  // GUEST-UI: Pay isn't a guest's (the rules deny the read); any route there (a restored tab, a link) lands on Home.
+  if(id === 'pay' && typeof _ootCan === 'function' && !_ootCan('pay.read')){ id = 'home'; btn = document.getElementById('tb-home'); }
   if(id === 'cal'){ setTimeout(function(){ try { _ootSizeAgendaList(); } catch(e){} }, 60); setTimeout(function(){ try { _ootSizeAgendaList(); } catch(e){} }, 450); }
   // r42: track tab views (debounced 30s per tab inside _trackActivity)
   try { _trackActivity('view_tab', id); } catch(e){}
@@ -26924,6 +26931,7 @@ function _ootListenBandChat(){
       if(_role){
         var _was = document.body.getAttribute('data-band-role');
         document.body.setAttribute('data-band-role', _role);
+        _ootApplyCan();   // GUEST-UI: hide what this role can't use (the Pay tab, contacts)
         // A gig opened before your role arrived was drawn as a member's (no Make flyer, no Add setlist): redraw it.
         if(_was !== _role && _ootGigOpen){
           var gm = document.getElementById('gig-detail-modal');
@@ -30607,6 +30615,24 @@ function _ootApplyBandChrome(){
 var _ootBrand = { gen: -1, ready: false, branding: {}, homeSrc: '', logoSrc: '', portraits: {}, loading: {} };   // ready: the first branding snapshot and its images have loaded (HOME-PHOTO-FLASH)
 function _ootBandIdNow(){ try { return _ootSetlistStore().bandId; } catch(e){ return ''; } }
 function _ootIsBandAdmin(){ var r = (typeof _ootMyBandRole === 'function') ? _ootMyBandRole() : null; return r === 'owner' || r === 'admin'; }
+/** GUEST-UI (Dec 13): may I, with my live band role, do `action`? One table decides: OOT_BAND_ACCESS.PERMISSIONS
+ *  (js/oot-band-access.js), which a unit test keeps in step with the rules. Outside a band, or before my role has
+ *  arrived, nothing is hidden (the rules still decide). */
+function _ootCan(action){
+  if(!_ootIsBandMode() || !window.OOT_BAND_ACCESS) return true;
+  var r = (typeof _ootMyBandRole === 'function') ? _ootMyBandRole() : null;
+  if(!r) return true;
+  return window.OOT_BAND_ACCESS.can({ status: 'active', role: r }, action);
+}
+/** GUEST-UI: <body data-cant="pay.read library.create …"> lists what my role can't do, so the CSS can hide fixed
+ *  controls (the Pay tab, Mates contacts) from the same table. Leaving Pay if it's no longer mine. */
+function _ootApplyCan(){
+  var A = window.OOT_BAND_ACCESS; if(!A || !A.PERMISSIONS) return;
+  var cant = _ootIsBandMode() ? Object.keys(A.PERMISSIONS).filter(function(a){ return !_ootCan(a); }) : [];
+  if(cant.length) document.body.setAttribute('data-cant', cant.join(' ')); else document.body.removeAttribute('data-cant');
+  var sp = document.getElementById('sc-pay');
+  if(sp && sp.classList.contains('on') && !_ootCan('pay.read')) go('home', document.getElementById('tb-home'));
+}
 function _ootE(v){ return _ootRehEsc(v); }
 
 /** Listen to the band's default images and keep Home in step. */
@@ -38547,7 +38573,7 @@ function _ootTapPropAction(){
   else _ootOpenProposals();
 }
 var _ootTapPropCircle = _ootTapPropAction;
-function _ootCanProposeRehearsal(){ try { return _ootIsBandMode() ? !!_ootRehStore().canPropose() : true; } catch(e){ return false; } }
+function _ootCanProposeRehearsal(){ try { return _ootIsBandMode() ? !!_ootRehStore().canPropose() && _ootCan('proposal.create') : true; } catch(e){ return false; } }   // GUEST-UI: the live role too (a bandmate made a guest mid-session)
 function _ootNewProposalFromCal(){
   if(_ootIsBandMode()){ _ootRehOpenForm(null); return; }
   try { openNewProposalModal(); } catch(e){}
@@ -38565,7 +38591,7 @@ function _ootOpenCalMore(btn){
   sheet.onclick = function(e){ e.stopPropagation(); };
   sheet.innerHTML = '<button type="button" class="songs-sheet-x" aria-label="Close calendar options">×</button>' +
     '<div class="songs-sheet-head"><img src="Logo.png?v=r142" class="songs-sheet-logo" alt="Out of Time"><div style="flex:1;min-width:0;">' +
-    '<div class="songs-sheet-title">Calendar options</div><div class="songs-sheet-sub">Rehearsal proposals and sharing the schedule</div></div></div>';
+    '<div class="songs-sheet-title">Calendar options</div><div class="songs-sheet-sub">' + (_ootCan('proposal.read') ? 'Rehearsal proposals and sharing the schedule' : 'Sharing the schedule') + '</div></div></div>';
   sheet.querySelector('.songs-sheet-x').onclick = function(e){ e.stopPropagation(); _ootCloseCalMore(); };
   var open = _ootOpenProposalList().length;
   var items = [];
@@ -38573,7 +38599,7 @@ function _ootOpenCalMore(btn){
   // open ones first, with history (confirmed and canceled) below. One Share band schedule.
   if(_ootCanProposeRehearsal()) items.push({ k:'newprop', ico:'+', t:'New rehearsal proposal', fn: _ootNewProposalFromCal });
   var _pa = _ootProposalActions(), ready = _pa.confirm.length;
-  items.push({ k:'proposals', ico:'☰', t:'Rehearsal proposals', due: ready + _pa.vote.length, sub: (ready ? ready + ' ready to confirm · ' : '') + (open ? open + ' open · history' : 'None open · history'), fn: _ootOpenProposals });
+  if(_ootCan('proposal.read')) items.push({ k:'proposals', ico:'☰', t:'Rehearsal proposals', due: ready + _pa.vote.length, sub: (ready ? ready + ' ready to confirm · ' : '') + (open ? open + ' open · history' : 'None open · history'), fn: _ootOpenProposals });
   items.push({ k:'share', ico:OOT_ICON.share, t:'Share band schedule', fn: _ootOpenSchedShare });
   items.forEach(function(it){
     var b = document.createElement('button'); b.type = 'button'; b.className = 'songs-sheet-btn'; b.setAttribute('data-k', it.k);
@@ -41113,7 +41139,7 @@ function toggleSetlistsMenu(ev){
       '</div>' +
     '</div>';
 
-  sheet.appendChild(btn('Add setlist', 'Create a new setlist', '+', function(){ if(typeof nwSL === 'function') nwSL(); }));
+  if(_ootCan('setlist.create')) sheet.appendChild(btn('Add setlist', 'Create a new setlist', '+', function(){ if(typeof nwSL === 'function') nwSL(); }));   // GUEST-UI
   sheet.appendChild(btn('Share all setlists', 'Export every setlist as text', '⇧', function(){ exportAllSetlistsTxt(); }));
   _ootFbSheetEntry(sheet, closeSetlistsMenu);
 
@@ -41548,10 +41574,12 @@ function toggleSongsMenu(ev){
       '</div>' +
     '</div>';
 
-  sheet.appendChild(btn('Add new song', 'Create one song manually', '+', function(){ showAddSongForm(); }));
-  sheet.appendChild(btn('Quick paste', 'Paste a song list into the library', '⌘', function(){
-    try { openQuickPasteSongs(); } catch(e){ try { showQuickPasteSongs(); } catch(e2){ toast('Import Songs is not available in this build', {tone:'info'}); } }
-  }));
+  if(_ootCan('library.create')){   // GUEST-UI: adding to the song list is for band members (the rules deny a guest)
+    sheet.appendChild(btn('Add new song', 'Create one song manually', '+', function(){ showAddSongForm(); }));
+    sheet.appendChild(btn('Quick paste', 'Paste a song list into the library', '⌘', function(){
+      try { openQuickPasteSongs(); } catch(e){ try { showQuickPasteSongs(); } catch(e2){ toast('Import Songs is not available in this build', {tone:'info'}); } }
+    }));
+  }
   if(_ootIsBandMode()){
     // Two items (Rich, Dec 6): suggesting is something you do, so it opens the form; the list is where you see what happened.
     if(_ootMyBandRole() !== 'guest'){
@@ -42631,8 +42659,11 @@ function rSets() {
     empty.setAttribute('data-setlists-state', _ootSetlistsError ? 'error' : (_ootSetlistsLoading ? 'loading' : 'empty'));
     if(_ootIsBandMode() && !_ootSetlistsError && !_ootSetlistsLoading){
       empty.className = 'oot-first'; empty.style.cssText = '';
-      empty.innerHTML = '<b>No setlists yet.</b> A setlist is the running order for a gig or rehearsal. Add songs first (Songs tab), or create the setlist now and add songs to it.<button type="button" class="onb-primary oot-first-setlist">+ Add setlist</button>';
-      empty.querySelector('.oot-first-setlist').onclick = function(){ if(typeof nwSL === 'function') nwSL(); };
+      if(!_ootCan('setlist.create')) empty.innerHTML = '<b>No setlists yet.</b> The band\'s setlists show here once a bandmate makes one.';   // GUEST-UI
+      else {
+        empty.innerHTML = '<b>No setlists yet.</b> A setlist is the running order for a gig or rehearsal. Add songs first (Songs tab), or create the setlist now and add songs to it.<button type="button" class="onb-primary oot-first-setlist">+ Add setlist</button>';
+        empty.querySelector('.oot-first-setlist').onclick = function(){ if(typeof nwSL === 'function') nwSL(); };
+      }
     }
     el.appendChild(empty);
     return;
@@ -43155,7 +43186,7 @@ function _r636RenderSetlistGigPrompt(container){
  *  "Dec 7 · November Party · Needs setlist · Add setlist". The nearest shows; the rest open on request. Clears once linked. */
 var _ootNeedsSlOpen = false;
 function _ootShortDate(iso){ try { var p = String(iso).split('-'); return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); } catch(e){ return iso || ''; } }
-function _ootCanAddSetlist(){ var r = _ootMyBandRole(); return r === 'owner' || r === 'admin' || r === 'member'; }
+function _ootCanAddSetlist(){ return !!_ootMyBandRole() && _ootCan('setlist.create'); }   // GUEST-UI: the permissions table
 function _ootRenderNeedsSetlist(container){
   var gigs = _r636UpcomingUnlinkedGigs();
   if(!gigs.length) return;
@@ -45693,7 +45724,7 @@ function toggleBandRosterMenu(ev){
     if(_ootR968Roster().length){ var rb = btn('Musicians from the original app', 'Who is linked, who needs an invitation or your confirmation', '↺', function(){ _ootOpenR968Links(); }); rb.classList.add('rm-r968'); sheet.appendChild(rb); }
   }
   if(!_ootIsBandMode()) sheet.appendChild(btn('Add member', 'Create a new band member profile', '+', function(){ if(typeof opM === 'function') opM('mm'); }));
-  sheet.appendChild(btn('Share contacts', 'Send or download members and contacts as a contacts file (.vcf)', '⇧', function(){ if(typeof exportContactsVCF === 'function') exportContactsVCF(); }));
+  if(_ootCan('contacts.read')) sheet.appendChild(btn('Share contacts', 'Send or download members and contacts as a contacts file (.vcf)', '⇧', function(){ if(typeof exportContactsVCF === 'function') exportContactsVCF(); }));   // GUEST-UI
   if(_ootIsBandMode()){
     var pb = btn('My profile photo', 'Your picture next to your name on Mates and in Chat', '☺', function(){ _ootOpenMediaEditor('portrait'); }); pb.classList.add('rm-photo'); sheet.appendChild(pb);
     if(window.OOT_PAY_UI) sheet.appendChild(btn('How to pay me', 'Venmo, Cash App, PayPal or Zelle: only you and the band\'s leaders see it', '$', function(){ window.OOT_PAY_UI.handlesSheet(); }));
@@ -46962,7 +46993,8 @@ function rLib() {
   if(!songs.length){
     el.innerHTML = (library.length || q)
       ? '<div class="song-no-results">No songs match your search.</div>'
-      : (_ootIsBandMode() ? '<div class="song-no-results oot-first" data-library-state="empty"><b>No songs yet.</b> Add the songs your band plays; then build setlists from them.<button type="button" class="onb-primary oot-first-song" onclick="showAddSongForm()">+ Add new song</button>' + (_ootSampleSongsOffered() ? '<button type="button" class="onb-secondary oot-sample-songs" onclick="_ootAddSampleSongs()">Add 20 sample songs (staging practice band)</button>' : '') + '</div>'
+      : (_ootIsBandMode() && !_ootCan('library.create') ? '<div class="song-no-results oot-first" data-library-state="empty"><b>No songs yet.</b> The band\'s songs show here once a bandmate adds them.</div>'   // GUEST-UI
+      : _ootIsBandMode() ? '<div class="song-no-results oot-first" data-library-state="empty"><b>No songs yet.</b> Add the songs your band plays; then build setlists from them.<button type="button" class="onb-primary oot-first-song" onclick="showAddSongForm()">+ Add new song</button>' + (_ootSampleSongsOffered() ? '<button type="button" class="onb-secondary oot-sample-songs" onclick="_ootAddSampleSongs()">Add 20 sample songs (staging practice band)</button>' : '') + '</div>'
         : '<div class="song-no-results" data-library-state="empty">No songs yet. Use ⋮ → Add new song to add your first song.</div>');
     return;
   }

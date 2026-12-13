@@ -2107,3 +2107,28 @@ describe('R25 the Beta Dashboard and platform administration are Rich\'s alone; 
     await assertFails(db.collection(paths.band(NEON) + '/memberships').get(), 'but not another band\'s roster');
   });
 });
+
+// GUEST-UI (Dec 13): the app hides these from a guest (a sub) because the rules refuse them. Each refusal has its
+// musician control, so a denial can't pass because the document is malformed.
+describe('R26 GUEST-UI: what a guest is no longer shown is what the rules refuse', () => {
+  const REH = require('../../js/oot-rehearsal.js');
+  const G = MEMBERS.nlGuest, M = MEMBERS.nlMemberA;
+  const OPTS = [{ date: '2026-12-10', startTime: '19:00', endTime: '21:00' }];
+  const both = async (label, write) => {
+    await assertFails(write(G, 'g'), 'guest: ' + label);
+    await assertSucceeds(write(M, 'm'), 'musician: ' + label);
+  };
+  test('R26.1 Add song, Add setlist, New pay entry, New rehearsal proposal: denied for a guest, allowed for a musician', async () => {
+    await both('add a song', (w, k) => dbAs(w).doc(paths.bandCollection(NEON, 'library') + '/gu-' + k).set({ id: 'gu-' + k, title: 'Harbor Moon' }));
+    await both('add a setlist', (w, k) => dbAs(w).doc(paths.setlist(NEON, 'gu-' + k)).set({ name: 'Friday', songs: [], createdBy: w.memberId }));
+    await both('log a gig payout', (w, k) => dbAs(w).doc(paths.bandCollection(NEON, 'pay') + '/17000000000' + (k === 'g' ? '21' : '22')).set({ id: Number('17000000000' + (k === 'g' ? '21' : '22')), date: '2026-12-05', venue: 'Pier Street Hall', gross: 1200, exp: 150 }));
+    await both('propose a rehearsal', (w, k) => dbAs(w).doc(`bands/${NEON}/proposals/gu-${k}`).set(REH.newProposal({ id: 'gu-' + k, by: w.memberId, now: Date.UTC(2026, 10, 30), options: OPTS, expectedResponderIds: [w.memberId] })));
+  });
+  test('R26.2 Pay, rehearsal proposals and contacts: a guest can\'t list them; a musician can', async () => {
+    for (const col of ['pay', 'proposals', 'contacts', 'memberContacts']) {
+      const p = col === 'proposals' ? `bands/${NEON}/proposals` : paths.bandCollection(NEON, col);
+      await assertFails(dbAs(G).collection(p).get(), 'guest lists ' + col);
+      await assertSucceeds(dbAs(M).collection(p).get(), 'musician lists ' + col);
+    }
+  });
+});

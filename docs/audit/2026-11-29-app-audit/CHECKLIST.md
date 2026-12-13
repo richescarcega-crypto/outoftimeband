@@ -3676,3 +3676,31 @@ Walkthroughs added (js/guides/*.js, each proven by workspace-proof/browser/guide
 - **Fixed:** css/oot-sheets.css, light only: the lines take the value ink (--sh-value), the note the muted ink (--sh-muted). Dark is unchanged.
 - **Proof:** gigchange GC4-INK measures every line in the box (kicker, change line, note, "You acknowledged this") against the box's composited background, in light and dark, before and after Got it, and asserts ≥ 4.5:1; it fails without the fix (light). Shots gc4-change-waiting/acknowledged-light/-dark. Shortcut: the mode is switched by calling the app's own toggleDarkMode() through page.evaluate (the ☀ Light button's handler), and the ratios are read with page.evaluate.
 - [x] Checked Dec 13: the same box on a bandmate's Gig details (#oot-gc-box, "GIG CHANGED · FROM …") already reads in light (an existing light rule for sheets covers it): change line 15.2:1 light, 7.01:1 dark; kicker 5.6 / 4.93; "You acknowledged this" 5.39 / 5.11. No change needed; GC4-INK now measures it too (Sam opens the gig from Calendar after Tonight), so a regression fails the test.
+
+### GUEST-UI (found Dec 13 by the guest probe for "Bring in a sub for a gig"; fixed Dec 13 on recut-c)
+- [x] A sub made a Guest was shown controls the rules refuse. **Who got stuck:** the sub, on their own phone.
+  - The Pay tab said "Band total $0.00 · Your cut $0.00 / 6 members", which is misleading: the rules don't let a guest read pay. Its + New pay entry would fail.
+  - Songs offered + Add new song and Quick paste; Setlists offered + Add setlist. Both are refused for a guest.
+  - Calendar ⋮ offered New rehearsal proposal and Rehearsal proposals, both refused.
+  - Mates showed the Contacts list, which a guest can't read, and Mates ⋮ offered Share contacts.
+  - A bandmate made a Guest while their app was open kept New rehearsal proposal, because the proposal store read the role it opened with.
+- **Fixed:**
+  - js/oot-band-access.js PERMISSIONS gains five entries that say what the rules say: pay.read, library.create, proposal.read, proposal.create, contacts.read. Each is owner, admin and member.
+  - index.html `_ootCan(action)` asks that table with the live roster role. `_ootApplyCan` writes `body[data-cant]`, which hides the Pay tab and Mates contacts in CSS, and leaves Pay for Home if a bandmate is made a Guest while on it. `go('pay')` lands on Home for a guest.
+  - These are gated on the table:
+    - the Songs ⋮ add items and empty state ("No songs yet. The band's songs show here once a bandmate adds them.")
+    - the Setlists ⋮ Add setlist and empty state, through `_ootCanAddSetlist`
+    - the Calendar ⋮ proposal items (its subtitle becomes "Sharing the schedule")
+    - Mates ⋮ Share contacts
+  - A guest keeps How to pay me (Mates ⋮) and stays payable: Pat's Split gig pay lists "Rosa Diaz (guest)".
+  - No rules change.
+- **Proof:**
+  - test/band-access.unit.test.mjs U-GUEST reads each action's allow line in firestore.rules and asserts the table matches. It fails if, for example, pay.read gains guest.
+  - test/band-workspace.rules.test.mjs R26.1 checks that adding a song or a setlist, logging a payout and proposing a rehearsal are refused for a guest and allowed for a musician. R26.2 checks that a guest can't list pay, proposals, contacts or memberContacts, and a musician can.
+  - browser/guestui.browser.test.mjs:
+    - Rosa joins by invite, and Pat makes her a Guest from Mates while her app is open.
+    - Her Pay tab goes without a reload. She sees six tabs and none of the controls above, but still has How to pay me.
+    - Sam (a musician) sees all of them.
+    - Pat's split lists Rosa (guest).
+  - Shortcuts: harborStreet and addGig set up the band and gig off camera; Rosa joins by invite link off camera; init-script clocks.
+  - guestui.browser.test.mjs still has to be added to workspace-proof/package.json's test:browser list. That file is the lead's.

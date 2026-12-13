@@ -49,7 +49,15 @@
     'setlist.delete':   ['owner', 'admin'],          // members may also delete setlists they created
     'notes.own':        ['owner', 'admin', 'member', 'guest'],
     'gig.read':         ['owner', 'admin', 'member', 'guest'],
-    'membership.manage':['owner', 'admin']           // never grants or removes 'owner'
+    'membership.manage':['owner', 'admin'],          // never grants or removes 'owner'
+    // GUEST-UI (Dec 13): what the app shows follows these, and these follow the rules (pay, library, proposals and
+    // contacts blocks in firestore.rules; test/band-access.unit.test.mjs U-GUEST keeps them in step). A guest (a sub)
+    // reads gigs, setlists and chat; the band's pay, its song list edits, rehearsal proposals and contacts are not theirs.
+    'pay.read':         ['owner', 'admin', 'member'],
+    'library.create':   ['owner', 'admin', 'member'],
+    'proposal.read':    ['owner', 'admin', 'member'],
+    'proposal.create':  ['owner', 'admin', 'member'],
+    'contacts.read':    ['owner', 'admin', 'member']
   };
 
   // Setlist document fields. The rules file has the same allow-list; a unit test
