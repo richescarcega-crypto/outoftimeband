@@ -109,7 +109,7 @@ test('TUT-INVITE Invite your musicians: Pat makes Sam\'s invitation from Mates, 
   await P.quick(pat, p.locator('#oot-invite .inv-close'));
   R.seg.end(g, pat);
   // ── Sam's phone: what a bandmate sees with the link (Dec 13: the useful part of the retired "Got an invite?"). ──
-  const sam = await J.phone('TUTIV-sam', [], L.INIT, L.VCTX);
+  const sam = await J.phone('TUTIV-sam', [], L.INIT_NEWHERE, L.VCTX);
   sam.t0 = Date.now();
   const sp = sam.page;
   await sp.goto(link);   // SHORTCUT: the link Pat texted, handed over by the test
