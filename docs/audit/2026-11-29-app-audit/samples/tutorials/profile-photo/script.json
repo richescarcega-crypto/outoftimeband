@@ -16,17 +16,17 @@
     {
       "id": "nudge",
       "who": "sam",
-      "text": "Mates reminds you to add a photo. You can also use the menu."
+      "text": "Mates prompts you to add a photo. It's also in the Mates menu."
     },
     {
       "id": "dots",
       "who": "sam",
-      "text": "Want to see the options for Mates? Tap the three dots."
+      "text": "To see the Mates options, tap the three dots."
     },
     {
       "id": "options",
       "who": "sam",
-      "text": "You can share your contacts, add your profile photo, or say how to pay you."
+      "text": "Here you can share your contacts, add a profile photo, or set how you're paid."
     },
     {
       "id": "menu",
@@ -49,7 +49,7 @@
     {
       "id": "frame",
       "who": "sam",
-      "text": "Your face should sit in the middle. If it doesn't, drag the photo."
+      "text": "Drag the photo to center your face."
     },
     {
       "id": "save",
@@ -57,7 +57,7 @@
       "taps": [
         "Save"
       ],
-      "text": "These show how bandmates see you, in Chat and on Mates. Tap Save."
+      "text": "The previews show how you'll appear in Chat and on Mates. Tap Save."
     },
     {
       "id": "saved",
@@ -67,12 +67,12 @@
     {
       "id": "done",
       "who": "sam",
-      "text": "Mates shows how bandmates see you, with your photo beside your name."
+      "text": "Your photo now appears beside your name on Mates."
     },
     {
       "id": "pat",
       "who": "pat",
-      "text": "On your bandmate Pat's phone, your face now shows on Mates, too."
+      "text": "Every bandmate sees your new photo. Here it is on your bandmate Pat's phone."
     },
     {
       "id": "next",
