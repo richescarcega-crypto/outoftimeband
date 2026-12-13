@@ -5,22 +5,89 @@
   "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
   "leader": "Pat Rivera (fictional bandleader)",
   "musician": "Sam Okafor (fictional bass player)",
-  "note": "Starts on Home (TUT-RECUT rule 10). Pat: Songs ⋮ → Quick paste → the example in the box (zoomed in the cut) → one song typed as Title - Artist → three more pasted as two spreadsheet columns → Preview import → Also find a YouTube recording → Add 4 songs. Sam's phone has the list. Filling in lengths, tempos and lyrics is the next lesson (Fill in missing details). The bandleader's wording, Dec 12. The songs and artists are fictional, and YouTube is answered by the test.",
+  "note": "Starts on Home (TUT-RECUT rule 10). Pat: Songs ⋮ (walked) → Quick paste → the box (paste a list, one song per line) → Choose a file (.csv) → the phone's file picker (off camera: the test hands it harbor-street-songs.csv) → the preview of four songs → Also find a YouTube recording for each → Add 4 songs → the green note (recordings found) → the list, lengths still needed. Sam: the four songs. Ends: \"Next: Fill in missing details.\" (Rich, REQUESTS-LOG 47: a CSV file is the main path, paste the alternative.)",
   "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
   "lines": [
-    {"id": "hook", "who": "pat", "text": "Want to add a whole list of songs at once?"},
-    {"id": "tab", "who": "pat", "text": "Tap Songs at the bottom."},
-    {"id": "dots", "who": "pat", "text": "Want to see the song options? Tap the three dots."},
-    {"id": "opts", "who": "pat", "text": "You can add songs, paste a list, suggest one, share the list, and more."},
-    {"id": "paste", "who": "pat", "text": "In our example, let's tap Quick paste.", "taps": ["Quick paste"]},
-    {"id": "format", "who": "pat", "text": "One song per line: the title, a dash, then the artist, like the example."},
-    {"id": "sheet", "who": "pat", "text": "Have a spreadsheet? Copy the title and artist columns, then paste them here."},
-    {"id": "preview", "who": "pat", "taps": ["Preview import"], "text": "Tap Preview import."},
-    {"id": "check", "who": "pat", "text": "Check the list. Untick any you don't want."},
-    {"id": "yt", "who": "pat", "text": "Tick the box to also find each song's YouTube recording."},
-    {"id": "add", "who": "pat", "text": "That's four songs, and each gets its recording. Tap Add 4 songs.", "taps": ["Add 4 songs"]},
-    {"id": "one", "who": "pat", "text": "One song at a time? Use Add new song instead."},
-    {"id": "sam", "who": "sam", "text": "On Sam's phone, the whole list is there."},
-    {"id": "next", "who": "sam", "text": "Next: Fill in missing details."}
+    {
+      "id": "hook",
+      "who": "pat",
+      "text": "Want to add a whole list of songs at once?"
+    },
+    {
+      "id": "tab",
+      "who": "pat",
+      "text": "Tap Songs at the bottom."
+    },
+    {
+      "id": "dots",
+      "who": "pat",
+      "text": "Want to see the song options? Tap the three dots."
+    },
+    {
+      "id": "opts",
+      "who": "pat",
+      "text": "You can add songs, paste a list, suggest one, share the list, and more."
+    },
+    {
+      "id": "paste",
+      "who": "pat",
+      "text": "In our example, let's tap Quick paste.",
+      "taps": [
+        "Quick paste"
+      ]
+    },
+    {
+      "id": "box",
+      "who": "pat",
+      "text": "You can paste a list here, one song per line, title then artist."
+    },
+    {
+      "id": "file",
+      "who": "pat",
+      "text": "Or use a spreadsheet saved as CSV. In our example, tap Choose a file."
+    },
+    {
+      "id": "picked",
+      "who": "pat",
+      "text": "Pick the file on your phone, and its songs show up here."
+    },
+    {
+      "id": "check",
+      "who": "pat",
+      "text": "Check the list. Untick any you don't want."
+    },
+    {
+      "id": "yt",
+      "who": "pat",
+      "text": "Tick the box to also find each song's YouTube recording."
+    },
+    {
+      "id": "add",
+      "who": "pat",
+      "text": "That's four songs, and each gets its recording. Tap Add 4 songs.",
+      "taps": [
+        "Add 4 songs"
+      ]
+    },
+    {
+      "id": "found",
+      "who": "pat",
+      "text": "A green note says it found a recording for each song."
+    },
+    {
+      "id": "one",
+      "who": "pat",
+      "text": "One song at a time? Use Add new song instead."
+    },
+    {
+      "id": "sam",
+      "who": "sam",
+      "text": "On Sam's phone, the whole list is there."
+    },
+    {
+      "id": "next",
+      "who": "sam",
+      "text": "Next: Fill in missing details."
+    }
   ]
 }
