@@ -19,9 +19,14 @@
    "text": "Rosa joined by invite, like any musician. Tap the three dots by Rosa's name."
   },
   {
+   "id": "menu",
+   "who": "pat",
+   "text": "You can edit Rosa's name and instrument, change the role, or remove Rosa."
+  },
+  {
    "id": "role",
    "who": "pat",
-   "text": "Tap Change role to see everyone's role."
+   "text": "In our example, let's change the role. Tap Change role."
   },
   {
    "id": "guest",
@@ -39,12 +44,32 @@
   {
    "id": "cal",
    "who": "rosa",
-   "text": "Rosa's Calendar has the gig, like everyone's."
+   "text": "Rosa taps Calendar. The gig is there, like for everyone."
+  },
+  {
+   "id": "key",
+   "who": "rosa",
+   "text": "Not sure which day is a gig? Tap the key."
+  },
+  {
+   "id": "key2",
+   "who": "rosa",
+   "text": "The gold ticket is a gig; the blue microphone, a rehearsal. Tap the X."
+  },
+  {
+   "id": "nextgig",
+   "who": "rosa",
+   "text": "For the next gig, tap Next gig at the top."
+  },
+  {
+   "id": "anygig",
+   "who": "rosa",
+   "text": "For any other gig, tap its date instead."
   },
   {
    "id": "gig",
    "who": "rosa",
-   "text": "Tap the date for the time and place."
+   "text": "The card has the time and place."
   },
   {
    "id": "pay",

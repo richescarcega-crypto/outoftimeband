@@ -5,7 +5,7 @@
  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes; Rosa Diaz subs",
  "leader": "Pat Rivera (fictional bandleader)",
  "musician": "Sam Okafor (fictional bass player)",
- "note": "TUT-RECUT 19, from book-gig 5–15. The gig is booked off camera. Pat: Calendar → the date → the gig → ⋮ → Send a gig change… → load-in 6:00 → 5:30 PM → Save and notify 4. Sam: Home → Needs my attention → Open the gig in Harbor Street Band → Got it. Pat: the gig shows who has acknowledged; ⋮ → Cancel gig is pointed at.",
+ "note": "TUT-RECUT 19, from book-gig 5–15; Rich's notes of Dec 13. The gig is booked off camera (Book a gig comes first). Pat: Calendar → the key (gig and rehearsal marks) → Next gig (or a date) → the gig's ⋮ (each option ringed) → Send a gig change… → load-in 6:00 → 5:30 PM → Save and notify 4. Sam: Home → Needs my attention → Open the gig in Harbor Street Band → Got it. Pat: the gig → who has acknowledged.",
  "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). The last line names the next lesson in Help (TUT-RECUT rule 3), said over the app, not a card.",
  "lines": [
   {
@@ -14,29 +14,54 @@
    "text": "Want to change or cancel a gig? Tap Calendar at the bottom."
   },
   {
-   "id": "change",
+   "id": "key",
    "who": "pat",
-   "text": "Tap the gig's date."
+   "text": "Not sure which day is a gig? Tap the key."
   },
   {
-   "id": "change2",
+   "id": "key2",
    "who": "pat",
-   "text": "Tap the gig to open it."
+   "text": "The gold ticket is a gig; the blue microphone, a rehearsal. Tap the X."
+  },
+  {
+   "id": "nextgig",
+   "who": "pat",
+   "text": "For your next gig, tap Next gig at the top."
+  },
+  {
+   "id": "anygig",
+   "who": "pat",
+   "text": "For any other gig, tap its date instead."
   },
   {
    "id": "change3",
    "who": "pat",
-   "text": "Tap the three dots."
+   "text": "On the gig, tap the three dots."
+  },
+  {
+   "id": "menu",
+   "who": "pat",
+   "text": "You can edit the gig, share it, send a change, or cancel it."
+  },
+  {
+   "id": "menu2",
+   "who": "pat",
+   "text": "Cancel keeps it on the calendar, marked canceled, and tells the band."
   },
   {
    "id": "change4",
    "who": "pat",
-   "text": "Tap Send a gig change."
+   "text": "In our example, let's send a gig change. Tap Send a gig change."
   },
   {
    "id": "type",
    "who": "pat",
-   "text": "Pat moves load-in earlier. The preview shows exactly what the band will get."
+   "text": "Pat moves load-in from 6:00 to 5:30."
+  },
+  {
+   "id": "preview",
+   "who": "pat",
+   "text": "The preview shows exactly what the band will get."
   },
   {
    "id": "send",
@@ -67,17 +92,12 @@
   {
    "id": "acked",
    "who": "pat",
-   "text": "Back on Pat's phone, the admin, the gig shows who's seen it and who hasn't."
+   "text": "Back on Pat's phone, the admin, tap the gig to open it."
   },
   {
-   "id": "cancel",
+   "id": "acked2",
    "who": "pat",
-   "text": "Need to call a show off? Tap the three dots."
-  },
-  {
-   "id": "cancel2",
-   "who": "pat",
-   "text": "Cancel gig is here. It stays on the calendar as canceled; the band is told."
+   "text": "It shows who's seen the change and who hasn't."
   },
   {
    "id": "next",

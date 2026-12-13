@@ -1,9 +1,9 @@
 // Browser story TUT-CHG (TUT-RECUT 19, from book-gig 5–15): the lesson "Change or cancel a gig", on two phones, in
 // template 2. Harbor Street Band has its five people, its art and profile photos, and a gig on Saturday Dec 19 (booked
 // off camera: the lesson "Book a gig" shows that).
-// Pat: Calendar → Dec 19 → the gig → ⋮ → Send a gig change… → load-in 6:00 → 5:30 PM → Save and notify 4. Sam: Home →
+// Pat: Calendar → the key → Next gig (or the date) → the gig card ⋮ (each option ringed) → Send a gig change… → load-in 6:00 → 5:30 PM → Save and notify 4. Sam: Home →
 // NEEDS MY ATTENTION → Open the gig in Harbor Street Band → Got it. Pat: the gig shows Acknowledged (1) · Sam Okafor, and
-// the three still waiting; ⋮ → Cancel gig is pointed at (not tapped).
+// the three still waiting. Cancel gig is ringed in the card ⋮, not tapped.
 //
 // OOT_RECORD_TUTORIAL=1 records it (tutorial-kit.mjs) into docs/.../samples/tutorials/change-gig/ and tutorials/.
 //
@@ -24,6 +24,7 @@ import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, BAND } from './tutorial-kit.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
+import { calendarKey, bothWays } from './tutorial-calfind.mjs';
 import { artShows } from './tutorial-paced.mjs';
 
 const require = createRequire(import.meta.url);
@@ -72,21 +73,25 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   await R.quick(pat, p.locator('#tb-cal'));   // rule 18: the button the opening line names
   await p.waitForSelector('#sc-cal.on .dc');
   await R.settle();
-  R.say(pat, 'change');
-  await R.quick(pat, dateCell());
-  await p.waitForSelector('#cal-drawer .cal-event-detail-card', { state: 'visible' });
-  await R.settle();
-  R.say(pat, 'change2');
-  await R.quick(pat, p.locator('#cal-drawer .cal-event-detail-card .cal-event-title').first());
-  await p.waitForSelector('#gig-detail-modal.on #gd-body .r366-gig-title');
-  await R.settle();
+  await calendarKey(R, pat);   // Rich, Dec 13: the Calendar key, briefly, then both ways to a gig
+  await bothWays(R, pat, DAY, 'Next gig Dec ' + DAY);
+  // The shorter route (Rich, Dec 13): the gig card's own ⋮, no Gig details first.
   R.say(pat, 'change3');
-  await R.quick(pat, p.locator('#gig-detail-modal.on #r366-gig-menu-wrap .oot-detail-kebab'));
-  const send = p.locator('#detail-action-sheet .songs-sheet-btn', { hasText: 'Send a gig change' }).first();
-  await send.waitFor({ state: 'visible', timeout: 10000 });
+  const card = p.locator('#cal-drawer .cal-event-detail-card', { has: p.locator('.cal-event-title', { hasText: GIG }) }).first();
+  await R.quick(pat, card.locator('.cal-ev-kebab'));
+  await p.waitForSelector('.cal-ev-menu .cal-ev-item');
+  const items = p.locator('.cal-ev-menu .cal-ev-item');
+  const labels = await items.evaluateAll((els) => els.map((e) => (e.querySelector('.songs-sheet-btn-label') || e).innerText.trim()));
+  assert.deepEqual(labels, ['Edit gig', 'Share gig', 'Send a gig change…', 'Cancel gig…', 'Delete gig…']);
   await R.settle();
+  // Every option, top to bottom, about a second each (Delete is ringed, not said).
+  R.say(pat, 'menu');
+  await R.showEach(pat, [0, 1, 2, 3, 4].map((k) => items.nth(k)), 1000);
+  R.say(pat, 'menu2');
+  await R.showEach(pat, [items.nth(3)]);
+  await R.settle();
+  const send = items.nth(2);
   R.say(pat, 'change4');
-  assert.match(flat(await send.innerText()), /^⇄ Send a gig change… Tell the band what changed$/);
   await R.quick(pat, send);
   await p.waitForSelector('#oot-gc .gc-save');
   await R.settle();
@@ -94,8 +99,18 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   const lf = p.locator('#oot-gc .gc-f[data-k="loadin"]');
   await lf.fill('');
   await R.type(pat, lf, '5:30'); await lf.blur();
+  // Rich, Dec 13: hold on the finished entry, ringed, before moving on.
+  await R.showEach(pat, [lf]);
+  await R.settle();
+  // Before Save: ring and say what the preview shows, then who gets it (Rich, Dec 13).
+  R.say(pat, 'preview');
   assert.match(flat(await p.innerText('#oot-gc .gc-preview')), new RegExp('^' + BAND + ' Load-in changed: 6:00 PM → 5:30 PM Load-in: 6:00 PM → 5:30 PM Goes to 4: '));
-  await R.show(pat, p.locator('#oot-gc .gc-preview'));
+  assert.equal(flat(await p.innerText('#oot-gc .gc-preview .gc-pv > b')), 'Load-in changed: 6:00 PM → 5:30 PM');
+  await R.showEach(pat, [p.locator('#oot-gc .gc-preview .gc-pv > b')]);
+  await R.settle();
+  R.say(pat, 'who');
+  assert.equal(await p.locator('#oot-gc .gc-who-box input:checked').count(), 4, 'all four bandmates ticked');
+  await R.showEach(pat, [p.locator('#oot-gc .gc-who-box')]);
   await R.settle();
   R.say(pat, 'send');
   assert.equal(await p.innerText('#oot-gc .gc-save'), 'Save and notify 4', 'the button says how many get it');
@@ -129,21 +144,18 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   R.seg.end(g, sam);
 
   // ── Pat sees who has it; Cancel gig. ──
+  await card.locator('.cal-event-title').waitFor({ state: 'visible', timeout: 10000 });   // Pat is back on the gig's day
+  g = R.seg.start(pat, 'pat');
+  R.say(pat, 'acked');
+  await R.quick(pat, card.locator('.cal-event-title'));
+  await p.waitForSelector('#gig-detail-modal.on #oot-gc-box .gc-group[data-group="acknowledged"]');
   await p.waitForFunction(() => /Acknowledged \(1\)/.test((document.getElementById('oot-gc-box') || {}).innerText || ''), null, { timeout: 20000 });
   const box = flat(await p.innerText('#oot-gc-box'));
   assert.match(box, /Acknowledged \(1\) Sam Okafor/);
   assert.match(box, /Follow up with 3 still waiting$/);
-  g = R.seg.start(pat, 'pat');
-  R.say(pat, 'acked');
+  await R.settle();
+  R.say(pat, 'acked2');
   await R.showEach(pat, [p.locator('#oot-gc-box .gc-group[data-group="acknowledged"]'), p.locator('#oot-gc-box .gc-group[data-group="waiting"]')]);
-  await R.settle();
-  R.say(pat, 'cancel');
-  await R.quick(pat, p.locator('#gig-detail-modal.on #r366-gig-menu-wrap .oot-detail-kebab'));
-  const cancel = p.locator('#detail-action-sheet .songs-sheet-btn', { hasText: 'Cancel gig' }).first();
-  await cancel.waitFor({ state: 'visible', timeout: 10000 });
-  await R.settle();
-  R.say(pat, 'cancel2');
-  await R.show(pat, cancel);
   await R.settle();
   await R.closing(pat, 'next');
   R.seg.end(g, pat);

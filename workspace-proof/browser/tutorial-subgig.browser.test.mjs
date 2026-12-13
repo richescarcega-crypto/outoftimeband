@@ -27,6 +27,7 @@ import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, CAST, CTX2, BAND, setInstruments, myPhoto, PORTRAITS } from './tutorial-kit.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
+import { calendarKey, bothWays, walkMenu } from './tutorial-calfind.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
 
 const require = createRequire(import.meta.url);
@@ -86,12 +87,18 @@ test('TUT-SUB Bring in a sub for a gig: Rosa has joined; Pat makes her a Guest; 
   await P.quick(pat, rosaRow.locator('.oot-pop-kebab'));
   const chg = p.locator('.cal-ev-menu .mbr-role-item');
   assert.equal(flat(await chg.innerText()), '★ Change role… Now: Musician');
+  const items = p.locator('.cal-ev-menu .cal-ev-item');
+  assert.deepEqual(await items.evaluateAll((els) => els.map((e) => e.querySelector('.songs-sheet-btn-label').innerText.trim())), ['Edit name & instrument', 'Change role…', 'Remove from band…']);
+  await P.settle(pat);
+  await walkMenu(R, pat, items, 'menu');   // Rich, Dec 13: every option ringed, top to bottom
   R.say(pat, 'role');
   await P.quick(pat, chg);
   await p.waitForSelector('#oot-roles .roles-row');
   R.say(pat, 'guest');
   await P.tap(pat, p.locator('#oot-roles .roles-row', { hasText: CAST.rosa.name }).locator('.roles-set[data-role="guest"]'), 'Guest');
   await waitForToast(p, (t) => t.text === 'Role updated');
+  // Hold on what was picked, ringed (Rich, Dec 13).
+  await R.showEach(pat, [p.locator('#oot-roles .roles-row', { hasText: CAST.rosa.name }).locator('.roles-set[data-role="guest"]')]);
   await p.waitForFunction(() => /Guest/.test([...document.querySelectorAll('#ml [data-mid]')].find((x) => /Rosa Diaz/.test(x.innerText)).innerText), null, { timeout: 15000 });
   await P.settle(pat);
   R.seg.end(g, pat);
@@ -109,8 +116,10 @@ test('TUT-SUB Bring in a sub for a gig: Rosa has joined; Pat makes her a Guest; 
   await P.quick(rosa, rp.locator('#tb-cal'));
   await rp.waitForSelector('#sc-cal.on .dc');
   assert.equal(await rp.locator('#cal-viewseg button[data-v="month"]').getAttribute('aria-pressed'), 'true', 'a new phone opens on Month');
+  await P.settle(rosa);
+  await calendarKey(R, rosa);
+  await bothWays(R, rosa, 19, 'Next gig Dec 19');
   R.say(rosa, 'gig');
-  await P.quick(rosa, rp.locator('#sc-cal .dc', { has: rp.locator('.dn', { hasText: /^19$/ }) }).first());
   const card = rp.locator('#cal-drawer .cal-event-detail-card').first();
   await card.waitFor();
   assert.match(flat(await card.innerText()), new RegExp(GIG + '.*8:00 PM.*Lighthouse Pavilion'));

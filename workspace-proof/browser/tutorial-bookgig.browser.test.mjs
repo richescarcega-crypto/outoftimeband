@@ -81,15 +81,23 @@ test('TUT-G Book a gig: Pat adds a gig from Calendar, Sam\'s Home shows it with 
   R.say(pat, 'details');
   await R.type(pat, '#gd-name', GIG);
   await R.type(pat, '#gd-venue', 'Pier Street Hall');
+  await R.showEach(pat, [p.locator('#gd-name'), p.locator('#gd-venue')]);   // Rich, Dec 13: what was typed, held and ringed
   await R.settle();
   R.say(pat, 'times');
   await R.type(pat, '#gd-loadin', '6:00'); await p.locator('#gd-loadin').blur();
   await R.type(pat, '#gd-settime', '8:00'); await p.locator('#gd-settime').blur();
   assert.deepEqual([await p.inputValue('#gd-loadin'), await p.inputValue('#gd-settime')], ['6:00 PM', '8:00 PM']);
+  await R.showEach(pat, [p.locator('#gd-loadin'), p.locator('#gd-settime')]);
   await R.settle();
   R.say(pat, 'add');
   await R.tap(pat, '#gig-detail-modal #gd-body button.sb', 'Add gig');
   await p.waitForFunction(() => !document.getElementById('gig-detail-modal').classList.contains('on'), null, { timeout: 10000 });
+  await R.settle();
+  // The Calendar key's gig mark, on the new gig's date (Rich, Dec 13: the key is explained in the next lesson).
+  const day = p.locator('#sc-cal .dc', { has: p.locator('.dn', { hasText: new RegExp('^' + DAY + '$') }) }).first();
+  await day.locator('[data-evt="gig"], .cal-evt-gig, svg').first().waitFor({ state: 'attached', timeout: 10000 });
+  R.say(pat, 'mark');
+  await R.showEach(pat, [day]);
   await R.settle();
   R.seg.end(g, pat);
 

@@ -28,6 +28,7 @@ import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, BAND } from './tutorial-kit.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
+import { calendarKey, bothWays } from './tutorial-calfind.mjs';
 import { artShows, FIX } from './tutorial-paced.mjs';
 
 const require = createRequire(import.meta.url);
@@ -76,8 +77,8 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with his ow
   await R.quick(pat, p.locator('#tb-cal'));   // rule 18: the button the opening line names
   await p.waitForSelector('#sc-cal.on .dc');
   await R.settle();
-  R.say(pat, 'open');
-  await R.quick(pat, p.locator('#sc-cal .dc', { has: p.locator('.dn', { hasText: new RegExp('^' + DAY + '$') }) }).first());
+  await calendarKey(R, pat);   // Rich, Dec 13: the key, then both ways to a gig
+  await bothWays(R, pat, DAY, 'Next gig Dec ' + DAY);
   const make = p.locator('#cal-drawer .cal-event-detail-card .r633-flyer-pill').first();
   await make.waitFor({ state: 'visible', timeout: 10000 });
   await R.settle();
@@ -97,7 +98,7 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with his ow
   R.say(pat, 'fit');
   await p.setInputFiles('#oot-flyer-import .fim-file', path.join(FIX, 'venue-harbor-lights.png'));   // SHORTCUT: setInputFiles
   await p.waitForSelector('#oot-flyer-import .fim-stage', { state: 'visible' });
-  await R.show(pat, p.locator('#oot-flyer-import .fim-fitseg'));
+  await R.showEach(pat, [p.locator('#oot-flyer-import .fim-stage'), p.locator('#oot-flyer-import .fim-fitseg')]);   // the picked photo, held
   await R.tap(pat, '#oot-flyer-import .fim-use', 'Use this image');
   await p.waitForSelector('#oot-flyer-import', { state: 'detached' });
   await R.settle();
@@ -114,6 +115,7 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with his ow
   R.say(pat, 'style2');
   await R.tap(pat, p.locator('#oot-flyer-panel .fly-style[data-design="venue-art"]'), 'Venue marquee');
   await p.waitForFunction(() => document.querySelector('#oot-flyer .fly-canvas').getAttribute('data-design') === 'venue-art', null, { timeout: 15000 });
+  await R.showEach(pat, [p.locator('#oot-flyer-panel .fly-style[data-design="venue-art"]')]);   // the pick, held
   await R.settle();
   R.say(pat, 'style3');
   await R.tap(pat, '#oot-flyer-panel .flp-done', 'Done');

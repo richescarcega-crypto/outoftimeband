@@ -42,6 +42,11 @@
    ]
   },
   {
+   "id": "mark",
+   "who": "pat",
+   "text": "The date now shows a gold ticket: that's a gig."
+  },
+  {
    "id": "sees",
    "who": "sam",
    "text": "On Sam's phone, a band member, Home shows the next gig with its load-in."

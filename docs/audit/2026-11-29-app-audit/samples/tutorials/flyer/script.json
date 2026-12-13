@@ -14,14 +14,29 @@
    "text": "Want to make a flyer for a gig? Tap Calendar at the bottom."
   },
   {
-   "id": "open",
+   "id": "key",
    "who": "pat",
-   "text": "Tap the gig's date."
+   "text": "Not sure which day is a gig? Tap the key."
+  },
+  {
+   "id": "key2",
+   "who": "pat",
+   "text": "The gold ticket is a gig; the blue microphone, a rehearsal. Tap the X."
+  },
+  {
+   "id": "nextgig",
+   "who": "pat",
+   "text": "For your next gig, tap Next gig at the top."
+  },
+  {
+   "id": "anygig",
+   "who": "pat",
+   "text": "For any other gig, tap its date instead."
   },
   {
    "id": "open2",
    "who": "pat",
-   "text": "Tap Make flyer.",
+   "text": "On the gig's card, tap Make flyer.",
    "taps": [
     "Make flyer"
    ]

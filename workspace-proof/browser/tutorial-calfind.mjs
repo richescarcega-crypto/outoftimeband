@@ -1,0 +1,46 @@
+// Finding a gig on the Calendar, as every lesson that does it shows it (Rich, Dec 13):
+//   1. the Calendar key, briefly: tap the key, ring the gold ticket (Gig) and the blue microphone (Rehearsal), close it;
+//   2. both ways to the gig: Next gig at the top (the next one, opened at once), and its date (any other gig).
+// Lines (ids in the lesson's script): key ("… Tap the key."), key2 ("The gold ticket is a gig; the blue microphone, a
+// rehearsal. Tap the X."), nextgig ("… tap Next gig at the top."), anygig ("For any other gig, tap its date instead.").
+// Starts on the Calendar's month; ends with the gig's day open (#cal-drawer).
+import assert from 'node:assert/strict';
+
+const flat = (t) => String(t || '').replace(/\s+/g, ' ').trim();
+
+export async function calendarKey(R, s) {
+  const p = s.page;
+  R.say(s, 'key');
+  await R.quick(s, p.locator('#calendar-hero-menu-btn'));
+  await p.waitForSelector('#cal-key-sheet #cal-legend-panel.cal-legend-open');
+  assert.equal(flat(await p.innerText('#cal-key-sheet .songs-sheet-title')), 'Calendar key');
+  const row = (k) => p.locator('#cal-legend-panel .cal-legend-item[data-evt="' + k + '"]').first();
+  assert.equal(flat(await row('gig').innerText()), 'Gig');
+  assert.equal(flat(await row('rehearsal').innerText()), 'Rehearsal');
+  await R.settle();
+  R.say(s, 'key2');
+  await R.showEach(s, [row('gig'), row('rehearsal')]);
+  await R.quick(s, p.locator('#cal-key-sheet .songs-sheet-x'));
+  await p.waitForSelector('#cal-key-backdrop', { state: 'detached' });
+  await R.settle();
+}
+
+export async function bothWays(R, s, day, nextLabel) {
+  const p = s.page;
+  R.say(s, 'nextgig');
+  assert.equal(flat(await p.innerText('#cal-next-gig-widget')), nextLabel);
+  await R.quick(s, p.locator('#cal-next-gig-widget'));
+  await p.waitForSelector('#cal-drawer .cal-event-detail-card', { state: 'visible' });
+  await R.settle();
+  R.say(s, 'anygig');
+  await R.showEach(s, [p.locator('#sc-cal .dc', { has: p.locator('.dn', { hasText: new RegExp('^' + day + '$') }) }).first()]);
+  await R.settle();
+}
+
+/** A ⋮ menu (Rich, Dec 13): every option ringed, top to bottom, about a second each, under one line that names them. */
+export async function walkMenu(R, s, items, id) {
+  const n = await items.count();
+  R.say(s, id);
+  await R.showEach(s, [...Array(n).keys()].map((k) => items.nth(k)), 1000);
+  await R.settle();
+}
