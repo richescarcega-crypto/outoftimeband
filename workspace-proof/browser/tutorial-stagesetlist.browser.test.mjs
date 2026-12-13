@@ -49,7 +49,7 @@ after(async () => {
 test('TUT-STAGE Stage view and other ways to share: Sam opens the stage setlist marked with the version sent, picks the phone layout, then the share sheet', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const R = recorder(L), P = paced(R), RR = richRules(R, L);
-  const init = clockScript(CLOCK);
+  const init = L.INIT;   // every phone, filmed or not: the kit's clock and the New here? banner dismissed (kit 8a1f457)
   const pat = await J.phone('TUTSTAGE-pat', [], init, CTX2);   // Pat isn't filmed in this lesson
   const p = pat.page;
   p.on('dialog', (x) => x.dismiss().catch(() => {}));

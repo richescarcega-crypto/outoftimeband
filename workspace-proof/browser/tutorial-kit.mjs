@@ -31,6 +31,8 @@
 // key injected as a deploy configures it; footage only (never in the plain run): tap rings, the gold ring and dim drawn
 // with page.evaluate, toasts hidden before a tap (template 2) or when one lies over what a line points at, zoom and name badges added in the cut, and a stand-in navigator.share
 // so the Share button a Galaxy shows appears. Template 2 also sets the phones' clock with an init script (both runs).
+// Seeding: template 2's phones (L.INIT) start with Home's "New here?" banner already dismissed (localStorage
+// oot_newhere_off, as its ✕ leaves it), so it never covers a lesson; a lesson that shows the banner opts out with L.INIT_NEWHERE.
 import { performLessonTap, pointerStyle } from './tutorial-action.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -41,6 +43,8 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { REPO_ROOT } from './test-app-server.mjs';
 import { makePoster } from '../../tools/tutorials/posters.mjs';
 import { waitForToast } from './app-page.mjs';
+/** Seeding shortcut (named in the header): Home's "New here?" banner starts dismissed, as its ✕ leaves it. */
+const NEWHERE_OFF = "try { localStorage.setItem('oot_newhere_off', '1'); } catch (e) {}";
 
 export const RECORD = process.env.OOT_RECORD_TUTORIAL === '1';
 export const W = 824, H = 1540, BAND_H = 250;
@@ -65,8 +69,9 @@ export function lesson(slug, opts = {}) {
   const base = v2 ? CTX2 : CTX;
   const VCTX = RECORD ? Object.assign({}, base, { recordVideo: { dir: VID, size: v2 ? CTX2.viewport : { width: W / 2, height: H / 2 } } }) : base;
   // Template 2: the fixed clock in every run; the footage helpers only when recording.
-  const INIT = v2 ? clockScript(CLOCK) + (RECORD ? '\n' + FOOTAGE2 : '') : (RECORD ? FOOTAGE : null);
-  return { slug, v2, OUT, SCRIPT, NARR, VOICES, LINE, dur, VID, VCTX, INIT };
+  const INIT_NEWHERE = v2 ? clockScript(CLOCK) + (RECORD ? '\n' + FOOTAGE2 : '') : (RECORD ? FOOTAGE : null);
+  const INIT = v2 ? INIT_NEWHERE + '\n' + NEWHERE_OFF : INIT_NEWHERE;
+  return { slug, v2, OUT, SCRIPT, NARR, VOICES, LINE, dur, VID, VCTX, INIT, INIT_NEWHERE };
 }
 
 export const FOOTAGE = `addEventListener('pointerdown', function (e) {
@@ -158,10 +163,15 @@ export function recorder(L) {
   // A tap whose result is a toast: the next tap waits only until that toast is up (toastTap in tutorial-recut.mjs).
   let nextSettle = null;
   const afterNextTap = (fn) => { nextSettle = fn; };
+  let badgeAtTap = null;
   const pressed = async (s, el) => {
     const settleFn = nextSettle; nextSettle = null;
     // A toast tap (settleFn) isn't timed for the after-hold: its toast's line starts at once, over the new screen.
-    const t = (r) => { holds.push({ line: cur.id, ms: r.tapAt - r.ringAt }); lastTap = settleFn ? null : { line: cur.id, tapAt: r.tapAt }; return r; };
+    const t = (r) => {
+      holds.push({ line: cur.id, ms: r.tapAt - r.ringAt }); lastTap = settleFn ? null : { line: cur.id, tapAt: r.tapAt };
+      if (badgeAtTap && badgeAtTap.s === s) { (badgeAtTap.g.badges = badgeAtTap.g.badges || []).push({ t: (r.tapAt - s.t0) / 1000, text: badgeAtTap.text }); badgeAtTap = null; }
+      return r;
+    };
     if (!L.v2) return t(await performLessonTap(s.page, el, () => until(1, 0), settleFn));
     await toastsGone(s.page);
     await el.scrollIntoViewIfNeeded();
@@ -229,7 +239,12 @@ export function recorder(L) {
       if (RECORD && !seen.has(who)) { seen.add(who); g.startMark = { kind: 'start', who }; flash(s, who, g.startMark, 0); }
       return g;
     },
-    end: (g, s) => { after(); g.e = at(s); segs.push(g); if (RECORD) flash(s, g.who, { kind: 'end', e: g.e }, ANCHOR_GAP_MS); }
+    end: (g, s) => { after(); g.e = at(s); segs.push(g); if (RECORD) flash(s, g.who, { kind: 'end', e: g.e }, ANCHOR_GAP_MS); },
+    /** BADGE-OVERRIDE (Rich, Dec 13): from now on in this segment the badge reads `text` (e.g. Sam is the bandleader of the
+     *  band he just started: "BANDLEADER · Sam's phone"). Its colours are that role's (CAST). Call it once the new screen is up. */
+    badge: (g, s, text) => { (g.badges = g.badges || []).push({ t: at(s), text }); },
+    /** The same, from the moment of the next tap on this phone (the tap that makes it so, e.g. Create my band). */
+    badgeAtNextTap: (g, s, text) => { badgeAtTap = { g, s, text }; }
   };
   /** Recording only: the shortest ring-before-tap and screen-after-tap, printed for the report and held to the rule. */
   const timing = () => {
@@ -378,10 +393,11 @@ window.__clearToasts = function () { var t = document.getElementById('app-toast'
 /** The script rules, checked before anything is recorded. */
 /** Does a line say "calendar" without saying which? The app's tab, capitalised and used as the tab ("Tap Calendar",
  *  "Calendar at the bottom", "the Calendar tab"), names itself; otherwise "the band app's Calendar", "your phone's
- *  native calendar", the iPhone's or Google Calendar, or a calendar file. Lowercase "calendar" alone fails. */
+ *  native calendar", the iPhone's or Google Calendar, or a calendar file; "your personal calendar" (the band app used
+ *  personally, Rich's phrase for Personal events) names it too. Lowercase "calendar" alone fails. */
 export function calendarUnqualified(text) {
   if (/band app|band's|native|iPhone|Google|calendar file/i.test(text)) return false;
-  const rest = text.replace(/\bTap Calendar\b/g, '').replace(/\bCalendar at the bottom\b/g, '').replace(/\b(the )?Calendar tab\b/g, '');
+  const rest = text.replace(/\bTap Calendar\b/g, '').replace(/\bCalendar at the bottom\b/g, '').replace(/\b(the )?Calendar tab\b/g, '').replace(/\bpersonal calendar\b/gi, '');
   return /calendar/i.test(rest);
 }
 /** Does a "Tap the X" sentence say what the X does? Tapping it closes the screen, so it must say "close", "go back" or
@@ -588,7 +604,7 @@ export function cut2(L, src, cues, plan, zooms = []) {
       }
     }
     if (shift) {
-      for (const g of mine) { g.s += shift; g.e += shift; }
+      for (const g of mine) { g.s += shift; g.e += shift; for (const b of g.badges || []) b.t += shift; }
       for (const c of cues) if (c.who === who) c.t += shift;
     }
     for (const g of mine) assert.ok(got.every((t) => t <= g.s + 0.3 || t >= g.e - 0.3), `VIDEO-DRIFT ${who}: a marker (at ${got.map((t) => t.toFixed(2)).join(', ')} s) is inside the footage ${g.s.toFixed(2)}–${g.e.toFixed(2)} s`);
@@ -603,9 +619,16 @@ export function cut2(L, src, cues, plan, zooms = []) {
   plan.forEach((g, i) => {
     g.name = 's' + i + '.mp4'; g.off = off; g.s = Math.max(0, g.s); g.len = g.e - g.s;
     const who = CAST[g.who];
-    const lf = path.join(VID, 'badge' + i + '.txt'); fs.writeFileSync(lf, who.badge);
     const zs = zooms.filter((z) => z.who === g.who && z.b > g.s && z.a < g.e).map((z) => ({ ...z, a: z.a - g.s, b: z.b - g.s }));
-    let badge = `drawtext=fontfile=${FONT}:textfile=${lf}:fontcolor=${who.ink}:fontsize=32:box=1:boxcolor=${who.bg}:boxborderw=12:x=(w-text_w)/2:y=(${T2.BAR}-text_h)/2`;
+    // The badge: CAST's, or a BADGE-OVERRIDE from its moment on (section time), each in its role's colours.
+    const looks = [{ a: 0, text: who.badge }].concat((g.badges || []).map((b) => ({ a: Math.max(0, b.t - g.s), text: b.text })));
+    const badge = looks.map((k, j) => {
+      const role = k.text.split(' ')[0], look = Object.values(CAST).find((c) => c.badge.split(' ')[0] === role) || who;
+      const lf = path.join(VID, 'badge' + i + '-' + j + '.txt'); fs.writeFileSync(lf, k.text);
+      const b = j + 1 < looks.length ? looks[j + 1].a : null;
+      const when = looks.length > 1 ? `:enable='${b == null ? `gte(t,${k.a.toFixed(2)})` : `between(t,${k.a.toFixed(2)},${(b - 0.001).toFixed(3)})`}'` : '';
+      return `drawtext=fontfile=${FONT}:textfile=${lf}:fontcolor=${look.ink}:fontsize=32:box=1:boxcolor=${look.bg}:boxborderw=12:x=(w-text_w)/2:y=(${T2.BAR}-text_h)/2${when}`;
+    }).join(',');
     // NO-SPLASH (Rich, Dec 13): no big whose-phone banner when the phone changes; the badge at the top already says
     // whose phone it is (the Dec 12 WHOSE-PHONE splash is gone). Checked on the file below.
     ff(['-ss', String(g.s), '-to', String(g.e), '-i', src[g.who], '-an', '-vf', `fps=${T2.FPS},scale=${T2.W}:${T2.PHONE_H}:flags=lanczos${zoomFilter(zs)},pad=${T2.W}:${T2.H}:0:${T2.BAR}:0x0a1020,${badge}`, '-r', String(T2.FPS), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '22', path.join(VID, g.name)]);

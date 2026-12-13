@@ -50,7 +50,12 @@
     {
       "id": "kpers",
       "who": "sam",
-      "text": "Personal events are just yours. Share one as busy, and your band sees only that."
+      "text": "Personal events are just yours, so it's your personal calendar too."
+    },
+    {
+      "id": "kpers2",
+      "who": "sam",
+      "text": "Share one as busy, and your band sees only that."
     },
     {
       "id": "khol",
@@ -65,7 +70,7 @@
     {
       "id": "date",
       "who": "sam",
-      "text": "Tap December 19 to see that day."
+      "text": "Tap the gig's date."
     },
     {
       "id": "name",
@@ -86,6 +91,11 @@
       "id": "dayclose",
       "who": "sam",
       "text": "Tap the X to close that day."
+    },
+    {
+      "id": "shortcut",
+      "who": "sam",
+      "text": "For your next gig, there's a shortcut: tap it at the top."
     },
     {
       "id": "rdate",

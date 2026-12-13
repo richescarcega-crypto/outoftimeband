@@ -71,7 +71,7 @@ const sheetBtn = (page, label) => page.locator('.songs-sheet-btn').filter({ has:
 test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) and suggests it; on Pat\'s phone it shows with its details, Pat votes and accepts it into Songs', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const R = recorder(L), P = paced(R), RR = richRules(R, L);
-  const init = clockScript(CLOCK);
+  const init = L.INIT;   // every phone, filmed or not: the kit's clock and the New here? banner dismissed (kit 8a1f457)
   const pat = await J.phone('TUTP-pat', [], L.INIT, L.VCTX);
   pat.t0 = Date.now();
   await fakeYouTube(pat.ctx, YT); await musicBrainz(pat.ctx);   // SHORTCUT: the lookups answered by the test

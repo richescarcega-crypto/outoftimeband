@@ -55,7 +55,7 @@ const dump = async (page, sel, tag) => { if (EXPLORE) console.log('[EXPLORE ' + 
 test('TUT-CAL Your band calendar: the key, a gig, a rehearsal, a personal event and a blackout date; the native option is pointed at', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const R = recorder(L), P = paced(R), RR = richRules(R, L);
-  const init = clockScript(CLOCK);
+  const init = L.INIT;   // every phone, filmed or not: the kit's clock and the New here? banner dismissed (kit 8a1f457)
   const pat = await J.phone('TUTCAL-pat', [], init, CTX2);   // Pat isn't filmed in this lesson
   const p = pat.page;
   p.on('dialog', (x) => x.dismiss().catch(() => {}));
@@ -123,6 +123,8 @@ test('TUT-CAL Your band calendar: the key, a gig, a rehearsal, a personal event 
   await P.show(sam, item(EXPLORE ? /^(Custom|Important date)$/ : /^Custom$/));
   R.say(sam, 'kpers');
   await P.show(sam, item(/^Personal$/));
+  R.say(sam, 'kpers2');
+  await P.show(sam, item(/^Personal$/));   // still Personal: sharing one as busy
   R.say(sam, 'khol');
   await R.showEach(sam, [item(/^Holiday$/), item(/^Birthday$/)], 1300);
   R.say(sam, 'keyclose');
@@ -142,7 +144,7 @@ test('TUT-CAL Your band calendar: the key, a gig, a rehearsal, a personal event 
     await sp.evaluate(() => document.body.classList.remove('light')); await sp.waitForTimeout(400);
   }
   R.say(sam, 'name');
-  await P.quick(sam, gigTitle);
+  await P.quick(sam, gigTitle);   // one way in: the gig's date, then the gig (the shortcut is the other, below)
   await sp.waitForSelector('#gig-detail-modal.on #gd-body .r366-gig-title');
   const modal = sp.locator('#gig-detail-modal.on');
   const field = (label) => modal.locator('.r366-gig-label', { hasText: new RegExp('^' + label + '$') }).first().locator('xpath=following-sibling::*[1]');
@@ -155,10 +157,16 @@ test('TUT-CAL Your band calendar: the key, a gig, a rehearsal, a personal event 
   R.say(sam, 'close');
   await P.quick(sam, sp.locator('#gig-detail-modal.on [onclick="clM(\'gig-detail-modal\')"]').first());
   await sp.waitForFunction(() => !document.querySelector('#gig-detail-modal.on'), null, { timeout: 10000 });
-  // The day's drawer has no X: a tap on its date header closes it (index.html, r174).
+  // The day's drawer closes with its X (js/oot-close.js adds it to the drawer header).
   R.say(sam, 'dayclose');
   await P.quick(sam, sp.locator('#cal-drawer .cal-drawer-head button.oot-close'));
   await sp.waitForFunction(() => { const d = document.getElementById('cal-drawer'); return !d || getComputedStyle(d).display === 'none'; }, null, { timeout: 10000 });
+  // The other way in (Rich, Dec 13): the next gig's shortcut at the top, pointed at, not tapped. Dec 19 is the next gig.
+  const nextGig = sp.locator('#cal-next-gig-widget');
+  assert.match(flat(await nextGig.innerText()), /Dec 19/, 'the shortcut is the Dec 19 gig');
+  R.say(sam, 'shortcut');
+  await P.show(sam, nextGig);
+  await P.settle(sam);
   // A rehearsal: its day, then the rehearsal.
   R.say(sam, 'rdate');
   await P.quick(sam, dayOf(15));

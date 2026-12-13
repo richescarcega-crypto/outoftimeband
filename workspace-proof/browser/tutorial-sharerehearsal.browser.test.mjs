@@ -52,7 +52,7 @@ test('TUT-SHREH Share a rehearsal: Sam sends the rehearsal to the band chat; Pat
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const R = recorder(L), P = paced(R);
   richRules(R, L);   // the bandleader's wording rules (checkWording)
-  const init = clockScript(CLOCK);
+  const init = L.INIT;   // every phone, filmed or not: the kit's clock and the New here? banner dismissed (kit 8a1f457)
   const pat = await J.phone('TUTSHREH-pat', [], L.INIT, L.VCTX);
   pat.t0 = Date.now();
   const p = pat.page;

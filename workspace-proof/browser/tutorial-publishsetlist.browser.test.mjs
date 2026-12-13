@@ -51,7 +51,7 @@ after(async () => {
 test('TUT-PUB Send the setlist to the band: Pat publishes the setlist for the gig; Sam opens the notice and says Got it', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const R = recorder(L), P = paced(R), RR = richRules(R, L);
-  const init = clockScript(CLOCK);
+  const init = L.INIT;   // every phone, filmed or not: the kit's clock and the New here? banner dismissed (kit 8a1f457)
   const pat = await J.phone('TUTPUB-pat', [], L.INIT, L.VCTX);
   pat.t0 = Date.now();
   const p = pat.page;
