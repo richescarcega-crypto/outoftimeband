@@ -19,26 +19,6 @@
       "text": "In the band app, from Home, tap Plan one in Calendar."
     },
     {
-      "id": "key",
-      "who": "pat",
-      "text": "Let me show you the band app's calendar key. Tap it."
-    },
-    {
-      "id": "keysheet",
-      "who": "pat",
-      "text": "It shows how each kind of event looks on the band app's Calendar."
-    },
-    {
-      "id": "key2",
-      "who": "pat",
-      "text": "The gold ticket is a gig, the blue microphone is a rehearsal."
-    },
-    {
-      "id": "key3",
-      "who": "pat",
-      "text": "Tap the X to close it."
-    },
-    {
       "id": "dots",
       "who": "pat",
       "text": "Want to see the band app's Calendar options? Tap the three dots."
@@ -46,12 +26,12 @@
     {
       "id": "opts",
       "who": "pat",
-      "text": "You can propose a rehearsal, see proposals, or share the band's schedule."
+      "text": "Rehearsal proposals, sharing, and more are here."
     },
     {
       "id": "new",
       "who": "pat",
-      "text": "In our example, let's tap New rehearsal proposal.",
+      "text": "Tap New rehearsal proposal.",
       "taps": [
         "New rehearsal proposal"
       ]
@@ -85,7 +65,7 @@
     {
       "id": "vote",
       "who": "sam",
-      "text": "On Sam's phone, a banner shows up on Home. Tap it."
+      "text": "On your bandmate Sam's phone, a banner shows up on Home. Tap it."
     },
     {
       "id": "vote2",
@@ -116,12 +96,7 @@
     {
       "id": "ready",
       "who": "pat",
-      "text": "Back on Pat's phone, everyone has answered."
-    },
-    {
-      "id": "dotsb",
-      "who": "pat",
-      "text": "Want to see the band app's Calendar options? Tap the three dots."
+      "text": "Back on your phone, once everyone has answered, tap the three dots."
     },
     {
       "id": "opts2",
@@ -136,7 +111,7 @@
     {
       "id": "pick",
       "who": "pat",
-      "text": "Saturday works for everyone. Tap the proposal."
+      "text": "All five have answered. Saturday works for everyone. Tap the proposal."
     },
     {
       "id": "confirm",
@@ -154,12 +129,7 @@
     {
       "id": "ok",
       "who": "pat",
-      "text": "Saturday goes on the band's Calendar. No conflicts: everyone said Yes."
-    },
-    {
-      "id": "ok2",
-      "who": "pat",
-      "text": "Tap Confirm rehearsal.",
+      "text": "Saturday goes on the band's Calendar. Tap Confirm rehearsal again to be sure.",
       "taps": [
         "Confirm rehearsal"
       ]

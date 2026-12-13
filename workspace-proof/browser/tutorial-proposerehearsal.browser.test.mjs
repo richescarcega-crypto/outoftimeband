@@ -115,20 +115,6 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   await R.sameLabel(pat, rehPill.locator('.op-s'), 'Plan one in Calendar');
   await P.quick(pat, rehPill);
   await p.waitForSelector('#cal-viewbar .cal-more', { state: 'visible' });
-  // Rich, Dec 13: the Calendar key, once: the gig and rehearsal marks are ringed as they're named, then it closes.
-  R.say(pat, 'key');
-  await P.quick(pat, p.locator('#calendar-hero-menu-btn'));
-  const keySheet = p.locator('#cal-key-sheet');
-  await keySheet.waitFor({ state: 'visible', timeout: 10000 });
-  R.say(pat, 'keysheet');
-  await R.showEach(pat, [keySheet]);
-  assert.match(flat(await keySheet.locator('.cal-legend-item[data-evt="gig"]').innerText()), /Gig/);
-  assert.match(flat(await keySheet.locator('.cal-legend-item[data-evt="rehearsal"]').innerText()), /Rehearsal/);
-  R.say(pat, 'key2');
-  await R.showEach(pat, [keySheet.locator('.cal-legend-item[data-evt="gig"]'), keySheet.locator('.cal-legend-item[data-evt="rehearsal"]')]);
-  R.say(pat, 'key3');
-  await P.quick(pat, keySheet.locator('.songs-sheet-x'));
-  await keySheet.waitFor({ state: 'detached', timeout: 10000 });
   R.say(pat, 'dots');
   await P.quick(pat, p.locator('#cal-viewbar .cal-more'));
   const np = p.locator('#cal-more-menu [data-k="newprop"]');
@@ -211,22 +197,26 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   // ── Pat confirms. ──
   g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);
+  // Said as "once everyone has answered": the votes happened off camera, and the tally is shown ringed on the proposal.
   R.say(pat, 'ready');
-  await P.settle(pat);
-  R.say(pat, 'dotsb');
   await P.quick(pat, p.locator('#cal-viewbar .cal-more'));
   const pl = p.locator('#cal-more-menu [data-k="proposals"]');
   await pl.waitFor();
   // A button with a note under it: it starts with its name, and the note says one is ready.
   assert.match(flat(await pl.innerText()), /^\W*Rehearsal proposals 1 ready to confirm · 1 open · history(?: \d+)?$/);
-  await RR.menu(pat, p.locator('#cal-action-sheet'), 'opts2', ['New rehearsal proposal', 'Rehearsal proposals', 'Share band schedule']);
+  R.say(pat, 'opts2');
+  await R.showEach(pat, [pl]);
   R.say(pat, 'ready2');
   await P.quick(pat, pl);
   await p.waitForSelector('#proposals-list .reh-open-status');
   const ready = p.locator('#proposals-list .reh-ready').first();
   assert.match(flat(await ready.innerText()), /Ready to confirm/);
+  const card = p.locator('#proposals-list .reh-open-status').first();
+  const tally = card.getByText('5 of 5 responded').first();
+  await tally.waitFor({ state: 'visible', timeout: 10000 });
   R.say(pat, 'pick');
-  await P.quick(pat, p.locator('#proposals-list .reh-open-status').first());
+  await R.showEach(pat, [tally, card.getByText(/5 yes/).first()]);
+  await P.quick(pat, card);
   await p.waitForSelector('#reh-sheet[data-status-sheet="1"] .reh-card');
   const conf = p.locator('#reh-sheet .reh-card button', { hasText: /Confirm rehearsal$/ }).first();
   R.say(pat, 'confirm');
@@ -244,7 +234,6 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   assert.match(flat(await p.innerText('#app-confirm-message')), new RegExp('^' + SAT.pretty + ' · 7:00 PM–9:00 PM goes on the Calendar for the whole band\\. .*No conflicts — everyone said Yes'));
   R.say(pat, 'ok');
   await R.showEach(pat, [p.locator('#app-confirm-message')]);
-  R.say(pat, 'ok2');
   await toastTap(R, P, pat, go, 'Confirm rehearsal', 'confirmed', /^Rehearsal confirmed — added to the band's Calendar$/);
   // REH-SELF: no "New rehearsal" banner on Pat's own phone for the rehearsal Pat just confirmed.
   await p.waitForTimeout(1500);
