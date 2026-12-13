@@ -139,7 +139,7 @@ test('TUT-ICS Put a gig or rehearsal in your phone\'s calendar: Sam downloads th
   const needs = sp.locator('#oot-home-needs');
   await needs.waitFor({ state: 'visible', timeout: 20000 });
   await artShows(sp);   // rule 7
-  assert.match(flat(await sp.locator('#oot-cal-stale').textContent()), /^📅 CHANGED SINCE YOUR CALENDAR FILE · 1 Pier Street Social: .*8:00 PM → .*8:30 PM/);
+  assert.match(flat(await sp.locator('#oot-cal-stale').textContent()), /^📅 CHANGED SINCE YOUR CALENDAR FILE · 1\s*Pier Street Social: .*8:00 PM → .*8:30 PM/);
   assert.match(flat(await needs.innerText()), /^NEEDS YOU · 2 /);
   R.say(sam, 'stale');
   await P.quick(sam, needs);
