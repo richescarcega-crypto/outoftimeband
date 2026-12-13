@@ -30,7 +30,9 @@ behind this plan is in the line numbers below (`samples/tutorials/<name>/script.
 | 4 | invite | Invite your musicians | Bandleader | create-band 11–15; **the only place invites are taught**; the first bandleader lesson: opens on the just-made band's Home, then the bandmate's phone with the link (invitation → account → Join band → Home), then the new bandmate on Mates and the link-not-working tip |
 | **Set up your band** |
 | 5 | band-look | Make it your band: logo and band photo | Bandleader | band-look, all; **the only place logo and photo are taught** |
-| 6 | roles | Roles: admins, guests, and removing someone | Bandleader | members-roles 9–24, starting with Ed already in the band |
+| 6 | change-role | Change someone's role | Bandleader | split from roles (request 141, Dec 13): Home → Mates → Ed's ⋮ → Change role → Admin; Ed's phone says Admin. The old id `roles` opens this one |
+| 6a | remove-member | Remove someone from the band | Bandleader | split from roles: Home → Mates → Jo's ⋮ → Remove from band → Remove; Jo's past text stays in Band Chat, marked "(left the band)" |
+| 6b | cancel-invite | Cancel an invitation | Bandleader | split from roles: the Lee Park / Lee Chen mix-up; Home → Mates ⋮ → Invite a musician → Cancel invitation; Lee Chen's phone shows the link canceled |
 | 7 | contacts | Band contacts | Everyone | contacts, all |
 | 7a | second-band ☝ | Start or join a second band, and switch between them | Everyone | new: from Home ⋮ start a second band (or open a second invite), then the band switcher; the wording about a second band that the bandleader asked for goes here, not in Create your band |
 | **Songs** |

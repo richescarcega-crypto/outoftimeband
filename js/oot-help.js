@@ -76,6 +76,7 @@
         // Dec 13 (request 141): roles became three short lessons. The old id 'roles' opens Change someone's role (ALIASES).
         { id: 'change-role', title: 'Change someone\'s role', aud: LEADER, file: 'tutorials/change-role', len: '1:10', rev: 'b6c71d6b', burned: false },
         { id: 'remove-member', title: 'Remove someone from the band', aud: LEADER, file: 'tutorials/remove-member', len: '1:18', rev: '6fc62511', burned: false },
+        { id: 'cancel-invite', title: 'Cancel an invitation', aud: LEADER, file: 'tutorials/cancel-invite', len: '1:27', rev: '2a0ef71e', burned: false },
         { id: 'sub-gig', title: 'Bring in a sub for a gig', aud: LEADER, file: 'tutorials/sub-gig', len: '2:06', rev: 'a2424a16', burned: false },
         // Dec 12: "Gig pay and band contacts" became two lessons. Pay: shares, who played, why, How to pay me, settle up.
         { id: 'pay', title: 'Gig pay: split it and settle up', aud: LEADER, file: 'tutorials/pay', len: '2:27', rev: '63af51b2', burned: true },
@@ -106,14 +107,14 @@
     { id: 'songs', title: 'Songs', ico: '📀', c: '#14b8a6', d: '#0c6e64', ids: ['propose-song', 'find-recording', 'import-songs', 'fill-details'] },
     { id: 'sets', title: 'Setlists', ico: '🎵', c: '#9b6bff', d: '#5d4099', ids: ['build-setlist', 'share-setlist'] },
     { id: 'chat', title: 'Chat', ico: '💬', c: '#22b8e8', d: '#146e8b', ids: ['chat'] },
-    { id: 'mates', title: 'Mates', ico: '', img: 'css/tab-mates.png', c: '#ff8a3d', d: '#995325', ids: ['mates', 'change-role', 'remove-member', 'contacts', 'photos'] },
+    { id: 'mates', title: 'Mates', ico: '', img: 'css/tab-mates.png', c: '#ff8a3d', d: '#995325', ids: ['mates', 'change-role', 'remove-member', 'cancel-invite', 'contacts', 'photos'] },
     { id: 'pay', title: 'Pay', ico: '💰', c: '#2fbf6a', d: '#1c7340', ids: ['pay', 'pay-me', 'settle-up', 'pay-contacts'] }
   ];
   // HELP-JOBS (Dec 12, approved): the lessons grouped by what a musician is trying to do (env.layout 'tabs' keeps the old by-tab list),
   // in the order a band meets them. Each lesson keeps a small chip naming the tab it happens on.
   var JOB_GROUPS = [
     { id: 'start', title: 'Start here', sub: 'Your first steps', ico: '🚀', c: '#e866b4', d: '#9c2f74', ids: ['profile-photo', 'invite', 'quick-start', 'alerts', 'feedback'] },
-    { id: 'setup', title: 'Set up your band', ico: '', img: 'css/tab-mates.png', c: '#ff8a3d', d: '#995325', ids: ['mates', 'band-look', 'change-role', 'remove-member', 'contacts', 'second-band', 'import-songs', 'photos'] },
+    { id: 'setup', title: 'Set up your band', ico: '', img: 'css/tab-mates.png', c: '#ff8a3d', d: '#995325', ids: ['mates', 'band-look', 'change-role', 'remove-member', 'cancel-invite', 'contacts', 'second-band', 'import-songs', 'photos'] },
     { id: 'songs', title: 'Songs & setlists', ico: '📀', c: '#14b8a6', d: '#0c6e64', ids: ['propose-song', 'find-recording', 'fill-details', 'build-setlist', 'share-setlist'] },
     { id: 'reh', title: 'Rehearsals', ico: '📅', c: '#4f7bff', d: '#2f4a99', ids: ['propose-rehearsal', 'share-rehearsal', 'unavailable', 'phone-calendar'] },
     { id: 'gigs', title: 'Gigs', ico: '🎤', c: '#7a5cff', d: '#45339b', ids: ['book-gig', 'sub-gig', 'flyer', 'gig-day'] },
