@@ -31,12 +31,12 @@
   {
    "id": "change0",
    "who": "sam",
-   "text": "Earlier, Pat moved load-in from 5:30 to 5:00. It's right here."
+   "text": "Earlier, the bandleader moved load-in from 5:30 to 5:00. It's right here."
   },
   {
    "id": "change",
    "who": "sam",
-   "text": "Tap Got it, so Pat knows Sam has seen it.",
+   "text": "Tap Got it, so the bandleader knows you've seen it.",
    "taps": [
     "Got it"
    ]
@@ -44,7 +44,7 @@
   {
    "id": "ackd",
    "who": "sam",
-   "text": "Pat can see Sam got it."
+   "text": "Now the bandleader knows you got it."
   },
   {
    "id": "ackd2",

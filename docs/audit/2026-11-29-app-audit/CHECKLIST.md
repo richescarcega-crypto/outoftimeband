@@ -3569,8 +3569,10 @@ Walkthroughs added (js/guides/*.js, each proven by workspace-proof/browser/guide
 - **Fix:** each suggestion shows its album art (the same art Songs uses; the YouTube frame until it arrives) as a 72 px button with a red play badge; it opens the recording on YouTube and Back returns to the list. The separate "▶ Listen" pill is gone.
 - **Proof:** sugsearch SUG5 checks the button, its label "Listen to <title> on YouTube", the red badge and its size.
 
-### GIG-TIME-HINT (Dec 12, found reviewing the Book a gig recut)
-- [ ] The empty Load-in / Sound check / Set time boxes show the hint "530 → 5:30 PM · 530a → 5:30 AM", which is cut off in the half-width boxes ("530 → 5:30 PM · 530"). **Who gets stuck:** a leader booking a gig reads a garbled hint. **Proposal:** "e.g. 530 or 5:30 PM" (fits), with the 530a tip in a line under the times. **Proof:** a picture of the form at 390 px, then bookgig's form step.
+### GIG-TIME-HINT (Dec 12, found reviewing the Book a gig recut; fixed Dec 13 on recut-c)
+- [x] The empty Load-in / Sound check / Set time boxes show the hint "530 → 5:30 PM · 530a → 5:30 AM", which is cut off in the half-width boxes ("530 → 5:30 PM · 530"). **Who gets stuck:** a leader booking a gig reads a garbled hint. **Proposal:** "e.g. 530 or 5:30 PM" (fits), with the 530a tip in a line under the times. **Proof:** a picture of the form at 390 px, then bookgig's form step.
+- **Fixed (Dec 13, private bands only; the original r968 screens keep their hints, HL1):** the time boxes read a plain example, "e.g. 5:30 PM" / "e.g. 6:30 PM" / "e.g. 8:00 PM" (rehearsals "e.g. 7:00 PM" / "e.g. 9:30 PM"), and one quiet line under them says "Tip: type 530 for 5:30 PM, 530a for AM." (`_ootTimeHint`, `_ootTimeTipHtml` in index.html; `.oot-time-tip` #dbe6ff dark, #4a5872 light). Covers the New gig sheet, Edit gig (gig details ⋮) and the New rehearsal sheet.
+- **Proof (Dec 13):** gigtimehint GTH1 (390 px, dark and light: every time hint's drawn width fits its box, the tip reads as written and is 4.5:1 or better, against the pixels behind it), before/after screenshots gth-before-* / gth-after-*; tutorial-bookgig checks the New gig sheet's hints all fit before it types.
 
 ### LOOKUP-CENTER (Dec 12, the bandleader: the searching panel sits too low, "made my eyes drop down")
 - **Fix:** Find missing details (#oot-bulk) and Find missing times (#oot-findtimes), the two panels that look songs up online with a progress line, open in the middle of the screen. Menus, pickers and share sheets stay at the bottom; any other move is asked first.

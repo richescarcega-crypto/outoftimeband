@@ -116,7 +116,7 @@
   {
    "id": "notice",
    "who": "sam",
-   "text": "On Sam's phone, a banner shows up on Home. Tap it."
+   "text": "On a bandmate's phone, a banner shows up on Home. Tap it."
   },
   {
    "id": "notice2",
@@ -134,7 +134,7 @@
   {
    "id": "ackd",
    "who": "sam",
-   "text": "Pat can see Sam got it."
+   "text": "Now the bandleader knows it got through."
   },
   {
    "id": "ackd2",
@@ -144,7 +144,7 @@
   {
    "id": "acked",
    "who": "pat",
-   "text": "Back on Pat's phone, tap the gig to open it."
+   "text": "Back on the bandleader's phone, tap the gig to open it."
   },
   {
    "id": "acked2",

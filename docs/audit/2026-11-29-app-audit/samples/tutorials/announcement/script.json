@@ -65,17 +65,17 @@
   {
    "id": "sam",
    "who": "sam",
-   "text": "On Sam's phone, it's at the top of Home too."
+   "text": "On a bandmate's phone, it's at the top of Home too."
   },
   {
    "id": "samx",
    "who": "sam",
-   "text": "The X hides it on Sam's phone only. Everyone else still sees it."
+   "text": "The X hides it on this phone only. Everyone else still sees it."
   },
   {
    "id": "later",
    "who": "pat",
-   "text": "Back on Pat's phone: after load-in, take it down. Tap the announcement."
+   "text": "Back on the bandleader's phone: after load-in, take it down. Tap the announcement."
   },
   {
    "id": "more",
@@ -109,7 +109,7 @@
   {
    "id": "gone",
    "who": "sam",
-   "text": "And on Sam's phone, it's gone."
+   "text": "And on the bandmate's phone, it's gone."
   },
   {
    "id": "next",

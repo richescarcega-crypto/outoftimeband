@@ -69,14 +69,25 @@ test('TUT-G Book a gig: Pat adds a gig from Calendar, Sam\'s Home shows it with 
   await p.waitForSelector('#sc-cal.on .dc');
   await R.settle();
   R.say(pat, 'book');
+  // No dead air (Rich, Dec 13): "Tap Gig…" starts about 1.9 s after the "What kind of event?" sheet is up.
+  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#evm.on'); await p.waitForTimeout(1900); });
   await R.quick(pat, p.locator('#sc-cal .dc', { has: p.locator('.dn', { hasText: new RegExp('^' + DAY + '$') }) }).first());
   await p.waitForSelector('#evm.on');
-  await R.settle();
   R.say(pat, 'book2');
   const gigBtn = p.locator('#evm button', { hasText: 'Show, performance' }).first();
   assert.match(flat(await gigBtn.innerText()), /^gig show, performance, paid event$/i, 'the option reads Gig');
   await R.quick(pat, gigBtn);
   await p.waitForSelector('#gd-name');
+  // GIG-TIME-HINT: every empty box's hint reads in full (its drawn width fits inside the box; measured with
+  // page.evaluate, a check only), and the shorthand is the one line under the time boxes.
+  const cut = await p.evaluate(() => [...document.querySelectorAll('#gig-detail-modal.on input[placeholder]')].filter((el) => el.placeholder && !el.value).map((el) => {
+    const cs = getComputedStyle(el), ph = getComputedStyle(el, '::placeholder'), c = document.createElement('canvas').getContext('2d');
+    c.font = [ph.fontStyle, ph.fontWeight, ph.fontSize, ph.fontFamily].join(' ');
+    return { id: el.id, ph: el.placeholder, w: Math.ceil(c.measureText(el.placeholder).width), room: Math.floor(el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) };
+  }).filter((h) => h.w > h.room));
+  assert.deepEqual(cut, [], 'no hint in the New gig sheet is cut off');
+  assert.deepEqual(await p.evaluate(() => ['gd-loadin', 'gd-sc', 'gd-settime'].map((id) => document.getElementById(id).placeholder)), ['e.g. 5:30 PM', 'e.g. 6:30 PM', 'e.g. 8:00 PM']);
+  assert.equal(flat(await p.innerText('#gig-detail-modal.on .oot-time-tip')), 'Tip: type 530 for 5:30 PM, 530a for AM.');
   await R.settle();
   R.say(pat, 'details');
   await R.type(pat, '#gd-name', GIG);
