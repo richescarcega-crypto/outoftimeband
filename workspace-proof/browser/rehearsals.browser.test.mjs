@@ -818,6 +818,71 @@ test('RS10 conflicts are shown before confirming (can\'t, maybe, no answer, mark
   for (const s of [blake, avery]) await s.ctx.close();
 });
 
+/** Display mode on Home ⋮, switched the way a musician does it. */
+async function setTheme(page, want) {
+  if ((await page.evaluate(() => document.body.classList.contains('light'))) === (want === 'light')) return;   // read-only probe
+  await page.click('#tb-home');
+  await page.click('#home-menu-btn');
+  await page.locator('button:visible', { hasText: 'Display mode' }).click();
+  await page.click('#mode-btn');
+  await page.waitForFunction((l) => document.body.classList.contains('light') === l, want === 'light');
+  await page.locator('#display-mode-modal.on [onclick*="clM"]').first().click().catch(() => page.keyboard.press('Escape'));
+}
+
+// PROPOSAL-NEVER-CLOSES. Shortcut a customer can't take: the proposal is seeded with dates that
+// have already passed (a real band reaches this state by waiting); everything after is tapped.
+test('RS11 every date passed with none confirmed: "Expired: no date confirmed" in history; no vote, nudge, dot, Vote needed or reminder (dark and light)', async () => {
+  const proposedAt = Date.now() - 6 * 24 * H;
+  const opts = [{ date: dayKey(-2), startTime: '19:00', endTime: '21:00' }, { date: dayKey(-1), startTime: '19:00', endTime: '21:00' }];
+  await resetData([[`bands/${ALPHA}/proposals/${SAME_ID}`, seededProposal(ALPHA, 'a1', 'ALPHA Garage Session', 'ALPHA Loft', opts, proposedAt, { a3: { o1: 'yes', o2: 'maybe' } })]]);
+  const avery = await musician('RS11-avery', ALPHA, USERS.avery, { clock: Date.now() });
+  await openProposals(avery.page);
+  let c = await waitCard(avery.page, SAME_ID, (x) => x.status === 'expired');
+  assert.equal(c.badge, 'EXPIRED');
+  assert.equal(c.count, '2 of 3 responded');
+  assert.match(c.closed, /^\S* ?Expired: no date confirmed\. Every date passed before one was confirmed\. Voting is closed and reminders have stopped\. To try again, tap \+ New proposal\.$/);
+  assert.deepEqual(c.actions, [], 'no Vote, Confirm, ⋮ or Nudge on an expired proposal');
+  assert.equal(c.owed, '', 'no "Still to respond" line once it has expired');
+  assert.equal(c.reminders, 'Reminders stopped — every date has passed.');
+  // It is listed under history, after "No open proposals".
+  const layout = await avery.page.evaluate((pid) => {   // read-only probe of the list order
+    const list = document.getElementById('proposals-list');
+    return Array.from(list.querySelectorAll('.r828-proposals-empty, .reh-history-head, .reh-card')).map((e) => e.classList.contains('reh-card') ? 'card:' + e.getAttribute('data-proposal-id') : e.textContent.trim());
+  }, SAME_ID);
+  assert.deepEqual(layout, ['No open proposals. Tap + NEW PROPOSAL to suggest rehearsal dates.', 'History · confirmed, canceled and expired', 'card:' + SAME_ID]);
+  await shot(avery.page, 'RS11-expired-dark');
+  // No red dot on Calendar ⋮ and no "Vote needed" or ready-to-confirm button.
+  await avery.page.click('#tb-cal');
+  assert.equal(await avery.page.locator('#cal-viewbar .cal-more').getAttribute('data-due'), null);
+  assert.equal(await avery.page.locator('#cal-viewbar .cal-propbtn, #cal-viewbar .cal-propcircle').count(), 0);
+  // The half-hourly reminder check runs and sends nothing.
+  await avery.page.clock.fastForward('30:00');
+  await avery.page.waitForTimeout(2000);
+  assert.deepEqual(await listDocs(testEnv, `bands/${ALPHA}/reminders`), {}, 'no reminder for an expired proposal');
+  // Light: same card, readable.
+  await setTheme(avery.page, 'light');
+  await openProposals(avery.page);
+  c = await waitCard(avery.page, SAME_ID, (x) => x.status === 'expired');
+  assert.ok(await avery.page.evaluate(() => document.body.classList.contains('light')));   // read-only probe
+  await shot(avery.page, 'RS11-expired-light');
+  await setTheme(avery.page, 'dark');
+
+  // Blake still owed a vote: nothing asks him to vote now.
+  const blake = await musician('RS11-blake', ALPHA, USERS.blake);
+  await blake.page.waitForTimeout(3500);   // past the first reminder check after loading
+  assert.ok(!/proposed a rehearsal|Reminder:/.test(await blake.page.evaluate(() => (document.getElementById('app-banner-title') || {}).innerText || '')), 'no banner');
+  await blake.page.click('#tb-cal');
+  assert.equal(await blake.page.locator('#cal-viewbar .cal-propbtn, #cal-viewbar .cal-propcircle').count(), 0, 'no Vote needed');
+  await openProposals(blake.page);
+  c = await waitCard(blake.page, SAME_ID, (x) => x.status === 'expired');
+  assert.deepEqual(c.actions, []);
+  assert.equal(await card(blake.page, SAME_ID).locator('.reh-needs-vote').count(), 0, 'no NEEDS YOUR VOTE');
+  assert.match(c.closed, /Expired: no date confirmed\. Every date passed before one was confirmed\. Voting is closed and reminders have stopped\.$/, 'a member is not told to post a new proposal');
+  assert.deepEqual(await listDocs(testEnv, `bands/${ALPHA}/reminders`), {});
+  for (const s of [avery, blake]) { await assertNoSharedProposalActivity(s.page, 'RS11'); assert.deepEqual(await forbiddenSeen(s.page), []); }
+  for (const s of [avery, blake]) await s.ctx.close();
+});
+
 test('RS7 whole run: no production traffic, no unexpected hosts, no page errors', () => {
   assertCleanRun({ allowLegacyPush: ['RL1'] });
 });

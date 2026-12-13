@@ -29015,7 +29015,7 @@ function _ootListenBandRehearsals(){
       // Banner for proposals another bandmate posts while the app is open.
       if(_ootRehKnownIds){
         list.forEach(function(p){
-          if(_ootRehKnownIds[p.id] || p.status !== 'open' || String(p.proposedBy) === String(st.me())) return;
+          if(_ootRehKnownIds[p.id] || !_ootRehLive(p) || String(p.proposedBy) === String(st.me())) return;
           var sender = gM(p.proposedBy);
           showAppBanner({ title: (_ootRehName(p.proposedBy).split(' ')[0]) + ' proposed a rehearsal', message: (p.title || 'Rehearsal') + ' · ' + (p.options || []).length + ((p.options || []).length === 1 ? ' date' : ' dates') + ' — tap to vote', member: sender, onTap: _openPendingProposalCue });
         });
@@ -29036,6 +29036,9 @@ function _ootListenBandRehearsals(){
   _ootRehEnsureSweep();
 }
 
+/** Still asking the band: open and not expired (every date passed with none confirmed — PROPOSAL-NEVER-CLOSES). */
+function _ootRehLive(p){ return !!p && window.OOT_REHEARSAL.isLive(p, Date.now()); }
+
 /** In-app delivery of reminders addressed to me (push is off for private bands). */
 function _ootRehDeliverInApp(st){
   var mine = st.reminders ? st.reminders() : [];
@@ -29046,7 +29049,7 @@ function _ootRehDeliverInApp(st){
     _ootRehSeenReminders[r.id] = Date.now();
     changed = true;
     var p = st.get(r.proposalId);
-    if(!p || p.status !== 'open' || window.OOT_REHEARSAL.hasResponded(p, ME)) return; // stopped: nothing to show
+    if(!_ootRehLive(p) || window.OOT_REHEARSAL.hasResponded(p, ME)) return; // stopped or expired: nothing to show
     showAppBanner({ title: 'Reminder: ' + (r.title || 'Rehearsal proposal waiting for your response'), message: r.note ? '“' + r.note + '” — ' + _ootRehName(r.createdBy) : (r.message || ''), icon: _ootRehIcons.remind, onTap: function(){ _ootRehOpen(r.proposalId); } });
   });
   if(changed){ try { localStorage.setItem('oot_reh_seen_' + st.bandId, JSON.stringify(_ootRehSeenReminders)); } catch(e){} }
@@ -29129,8 +29132,9 @@ function _ootRenderBandProposals(el){
     return;
   }
   var all = st.list();
-  var open = all.filter(function(p){ return p.status === 'open'; });
-  var closedAll = all.filter(function(p){ return p.status !== 'open'; });
+  // Expired proposals (every date passed, none confirmed) leave the open list for history.
+  var open = all.filter(_ootRehLive);
+  var closedAll = all.filter(function(p){ return !_ootRehLive(p); });
   var closed = closedAll.slice(0, 5);
   if(!open.length){
     var empty = document.createElement('div');
@@ -29156,7 +29160,7 @@ function _ootRenderBandProposals(el){
     var sh = document.createElement('div');
     sh.style.cssText = 'font-family:Russo One,sans-serif;font-size:10px;letter-spacing:1.5px;color:#8aa8d6;margin:12px 2px 6px;';
     sh.className = 'reh-history-head';
-    sh.textContent = 'History · confirmed and canceled';
+    sh.textContent = 'History · confirmed, canceled and expired';
     el.appendChild(sh);
     closed.forEach(function(p){ el.appendChild(_ootRehCard(p, st)); });
     // The whole history stays reachable: the newest five, then the rest on request.
@@ -29174,21 +29178,22 @@ function _ootRehCard(p, st){
   var R = window.OOT_REHEARSAL;
   var s = R.summarize(p, members || []);
   var me = String(ME);
-  var open = p.status === 'open';
+  var shown = R.displayStatus(p, Date.now());   // 'expired' when every date passed with none confirmed
+  var open = shown === 'open';
   var manager = st.isManager(p);
   var card = document.createElement('div');
   card.className = 'proposal-card-premium reh-card';
   card.setAttribute('data-proposal-id', String(p.id));
-  card.setAttribute('data-status', p.status);
-  var color = p.status === 'confirmed' ? '#06d6a0' : (p.status === 'canceled' ? '#8a93a6' : '#c47dff');
+  card.setAttribute('data-status', shown);
+  var color = p.status === 'confirmed' ? '#06d6a0' : (p.status === 'canceled' || shown === 'expired' ? '#8a93a6' : '#c47dff');
   card.style.cssText = 'background:linear-gradient(135deg,rgba(42,19,79,' + (open ? '.68' : '.30') + '),rgba(6,14,28,.9));border:1px solid ' + color + '55;border-left:3px solid ' + color + ';border-radius:12px;padding:12px;margin-bottom:8px;' + (p.status === 'canceled' ? 'opacity:.85;' : '');
-  var badge = p.status === 'confirmed' ? 'CONFIRMED' : (p.status === 'canceled' ? 'CANCELED' : 'OPEN');
+  var badge = p.status === 'confirmed' ? 'CONFIRMED' : (p.status === 'canceled' ? 'CANCELED' : (shown === 'expired' ? 'EXPIRED' : 'OPEN'));
   var needsMine = open && s.expected.indexOf(me) >= 0 && !R.hasResponded(p, me);
   if(needsMine) card.setAttribute('data-needs-vote', '1');
   var html = '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">' +
     '<div style="min-width:0;flex:1;"><div class="reh-title" style="font-family:Russo One,sans-serif;font-size:14px;color:' + color + ';' + (p.status === 'canceled' ? 'text-decoration:line-through;' : '') + '">' + _ootRehEsc(p.title || 'Rehearsal') + '</div>' + (needsMine ? '<span class="reh-needs-vote">NEEDS YOUR VOTE</span>' : '') +
     '<div class="reh-meta" style="font-size:11px;color:#c5cee0;margin-top:3px;">' + (p.location ? _ootRehEsc(p.location) + ' · ' : '') + 'Proposed by ' + _ootRehEsc(_ootRehName(p.proposedBy)) + '</div></div>' +
-    '<span class="reh-badge" data-badge="' + badge + '" role="status" style="flex-shrink:0;display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:' + color + ';background:none;border:0;padding:2px 0;pointer-events:none;"><span aria-hidden="true" style="font-size:10px;">●</span>' + ({ OPEN:'Open', CONFIRMED:'Confirmed', CANCELED:'Canceled' })[badge] + '</span></div>';
+    '<span class="reh-badge" data-badge="' + badge + '" role="status" style="flex-shrink:0;display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:' + color + ';background:none;border:0;padding:2px 0;pointer-events:none;"><span aria-hidden="true" style="font-size:10px;">●</span>' + ({ OPEN:'Open', CONFIRMED:'Confirmed', CANCELED:'Canceled', EXPIRED:'Expired' })[badge] + '</span></div>';
   // Lead with the answer to "who still owes a vote?"
   html += '<div class="reh-status-lead" style="margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.22);">' +
     '<div class="reh-count" style="font-family:Russo One,sans-serif;font-size:15px;color:#fff;">' + _ootRehEsc(s.countText) + '</div>' +
@@ -29203,6 +29208,8 @@ function _ootRehCard(p, st){
   }
   if(p.status === 'canceled'){
     html += '<div class="reh-closed" style="margin-top:8px;font-size:11px;color:#c5cee0;">' + _ootRehIcons.cancel + ' Canceled by ' + _ootRehEsc(_ootRehName(p.canceledBy)) + ' · ' + _ootRehEsc(_ootRehWhen(p.canceledAt)) + (p.canceledAfterConfirm ? (p.canceledRehearsal && (events || []).some(function(e){ return String(e.id) === String(p.canceledRehearsal.eventId) && e.canceled; }) ? ' (after it was confirmed; it stays on the Calendar marked canceled)' : ' (removed from Calendar after it was confirmed)') : '') + '. Voting is closed and reminders have stopped.</div>';
+  } else if(shown === 'expired'){
+    html += '<div class="reh-closed reh-expired" style="margin-top:8px;font-size:11px;color:#c5cee0;">' + _ootRehIcons.cancel + ' <b style="color:#dbe9ff;">' + _ootRehEsc(R.EXPIRED_TEXT) + '</b>. Every date passed before one was confirmed. Voting is closed and reminders have stopped.' + (manager ? ' To try again, tap + New proposal.' : '') + '</div>';
   } else if(p.status === 'confirmed'){
     var co = (p.options || []).find(function(o){ return String(o.id) === String(p.confirmedOptionId); });
     html += '<div class="reh-closed" style="margin-top:8px;font-size:11px;color:#06d6a0;">' + _ootRehIcons.confirm + ' Confirmed by ' + _ootRehEsc(_ootRehName(p.confirmedBy)) + ' for ' + _ootRehEsc(co ? R.optionLabel(co) : '') + ' · on the Calendar. Reminders have stopped.</div>';
@@ -29389,6 +29396,7 @@ function _ootRehRefreshOpenSheet(){
   var text = '';
   if(!p) text = 'This proposal is no longer available.';
   else if(p.status !== 'open') text = p.status === 'canceled' ? 'This proposal was just canceled. Voting is closed.' : 'This rehearsal was just confirmed.';
+  else if(!_ootRehLive(p)) text = window.OOT_REHEARSAL.EXPIRED_TEXT + '. Every date has passed, so voting is closed.';
   else if(_ootRehVoteDraft && _ootRehVoteDraft.optionIds.join('|') !== (p.options || []).map(function(o){ return o.id; }).join('|')) text = 'The dates just changed. Close this and vote again.';
   if(warn) warn.textContent = text;
   // Nudge preview: someone answered while it was open — say so; the send rechecks and skips them.
@@ -29404,6 +29412,7 @@ function _ootRehOpenVote(id){
   var R = window.OOT_REHEARSAL;
   var p = (proposals || []).find(function(x){ return String(x.id) === String(id); });
   if(!p || p.status !== 'open'){ toast('This proposal is closed.', {tone:'info'}); return; }
+  if(!_ootRehLive(p)){ toast(window.OOT_REHEARSAL.EXPIRED_TEXT + '. Every date has passed.', {tone:'info'}); return; }
   _ootRehVoteDraft = { id: p.id, optionIds: (p.options || []).map(function(o){ return o.id; }), answers: Object.assign({}, R.answersFor(p, ME)) };
   _ootRehSheet('Vote — ' + (p.title || 'Rehearsal'), function(box){
     var info = document.createElement('div');
@@ -29474,6 +29483,7 @@ function _ootRehOpenForm(id, opts){
   var st = _ootRehStore();
   var p = id ? (proposals || []).find(function(x){ return String(x.id) === String(id); }) : null;
   if(id && (!p || p.status !== 'open')){ toast('Only open proposals can be edited.', {tone:'info'}); return; }
+  if(id && !_ootRehLive(p)){ toast(window.OOT_REHEARSAL.EXPIRED_TEXT + '. Tap + New proposal to suggest new dates.', {tone:'info'}); return; }
   if(id && !st.isManager(p)){ toast('Only the person who proposed it, an owner or an admin can edit this proposal.', {tone:'error'}); return; }
   if(!id && !st.canPropose()){ toast('Only band members can propose rehearsals.', {tone:'error'}); return; }
   var d0 = new Date(); d0.setDate(d0.getDate() + 3);
@@ -29653,6 +29663,7 @@ function _ootRehOpenConfirm(id){
   var R = window.OOT_REHEARSAL;
   var p = (proposals || []).find(function(x){ return String(x.id) === String(id); });
   if(!p || p.status !== 'open') return;
+  if(!_ootRehLive(p)){ toast(R.EXPIRED_TEXT + '. Every date has passed.', {tone:'info'}); return; }
   var s = R.summarize(p, members || []);
   _ootRehSheet('Confirm rehearsal', function(box){
     var info = document.createElement('div');
@@ -29698,6 +29709,7 @@ function _ootRehOpenRemind(id){
   var st = _ootRehStore();
   var p = (proposals || []).find(function(x){ return String(x.id) === String(id); });
   if(!p || p.status !== 'open' || !st.isManager(p)){ toast('Only the person who proposed it, an owner or an admin can send reminders.', {tone:'error'}); return; }
+  if(!_ootRehLive(p)){ toast(window.OOT_REHEARSAL.EXPIRED_TEXT + '. Reminders have stopped.', {tone:'info'}); return; }
   var owed = R.owedIds(p, _ootRehVoterIds()).filter(function(mid){ return String(mid) !== String(ME); });
   if(!owed.length){ toast('Everyone has responded.', {tone:'success'}); return; }
   _ootRehRemindAction = { id: p.id, actionId: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), memberIds: owed, sending: false };
@@ -38540,7 +38552,7 @@ function _ootOpenSchedShare(only){
 // Shown only when there is something for ME to do: "Vote needed" (I owe a response on an open proposal) or
 // "Ready to confirm" (I manage an open proposal and every expected member has answered). It clears once done.
 // No count of open proposals: those, and the history, live in ⋮ → Rehearsal proposals.
-function _ootOpenProposalList(){ return (proposals || []).filter(function(p){ return p && (p.status === 'open' || (!_ootIsBandMode() && !p.status)); }); }
+function _ootOpenProposalList(){ return (proposals || []).filter(function(p){ return p && (_ootIsBandMode() ? _ootRehLive(p) : (p.status === 'open' || !p.status)); }); }
 var _ootCalIcon = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8.5 15l2.2 2.2L15.5 13" stroke-width="2.2"/></svg>';
 /** What I need to do on rehearsal proposals: { vote:[ids], confirm:[ids] }. */
 function _ootProposalActions(){

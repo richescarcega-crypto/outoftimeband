@@ -180,3 +180,39 @@ test('RH8 conflicts before confirming: the vote and the unavailability are separ
   assert.equal(R.conflictsFor(p, 'o2', roster, {}).members[0].voteText, 'Can\'t make any of the dates');
   assert.deepEqual(R.conflictsFor(p, 'nope', roster, un), { members: [], band: [] });
 });
+
+// PROPOSAL-NEVER-CLOSES: an open proposal whose every date has passed with none
+// confirmed is shown as expired, leaves the open list, and takes no votes, edits or reminders.
+test('RH-EXP1 status rule: open until the day after the last date, then expired', () => {
+  const p = base(); // dates Dec 3 and Dec 4 2026; p.date is the latest
+  const at = (y, m, d, h = 12) => new Date(y, m - 1, d, h, 0, 0).getTime();
+  assert.equal(R.displayStatus(p, T0), 'open');
+  assert.equal(R.displayStatus(p, at(2026, 12, 4, 23)), 'open', 'the last date itself is still open');
+  assert.equal(R.isLive(p, at(2026, 12, 4, 23)), true);
+  assert.equal(R.displayStatus(p, at(2026, 12, 5, 0)), 'expired', 'expired from midnight after the last date');
+  assert.equal(R.isExpired(p, at(2026, 12, 5, 0)), true);
+  assert.equal(R.isLive(p, at(2026, 12, 5, 0)), false);
+  assert.equal(R.EXPIRED_TEXT, 'Expired: no date confirmed');
+  // One date passed but another still ahead: still open.
+  assert.equal(R.displayStatus(p, at(2026, 12, 4, 9)), 'open');
+});
+
+test('RH-EXP2 confirmed and canceled keep their status after the dates pass', () => {
+  const later = new Date(2026, 11, 20, 12).getTime();
+  assert.equal(R.displayStatus(apply(base(), { status: 'confirmed' }), later), 'confirmed');
+  assert.equal(R.displayStatus(apply(base(), { status: 'canceled' }), later), 'canceled');
+  assert.equal(R.isExpired(apply(base(), { status: 'confirmed' }), later), false);
+  assert.equal(R.displayStatus(null, later), '');
+});
+
+test('RH-EXP3 an expired proposal refuses votes and edits, and its reminders stop', () => {
+  const p = base();
+  const later = new Date(2026, 11, 6, 12).getTime();
+  const all = { o1: 'yes', o2: 'no' };
+  assert.throws(() => R.votePatch(p, 'a2', all, later), (e) => e.code === 'expired');
+  assert.throws(() => R.editPatch(p, { title: 'New' }, 'a1', later), (e) => e.code === 'expired');
+  assert.doesNotThrow(() => R.votePatch(p, 'a2', all, T0 + H));
+  assert.equal(R.reminderDue(p, 'a2', later, IDS), null);
+  assert.equal(R.reminderStopReason(p, IDS, later), 'dates-passed');
+  assert.equal(R.planReminder(p, 'a2', { mode: 'manual', actionId: 'x', now: later, by: 'a1', rosterIds: IDS }).reason, 'dates-passed');
+});

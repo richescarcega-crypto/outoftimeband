@@ -225,6 +225,7 @@
   function votePatch(p, memberId, answers, now, voters) {
     var mid = str(memberId);
     if (!p || p.status !== 'open') throw rehError('closed', p && p.status === 'canceled' ? 'This proposal was canceled' : 'This proposal is closed');
+    if (isExpired(p, now)) throw rehError('expired', EXPIRED_TEXT);
     if (Array.isArray(voters) && voters.map(str).indexOf(mid) < 0) throw rehError('cannot-vote', 'Guests can\'t vote on rehearsal proposals');
     var clean = {};
     optionIds(p).forEach(function (oid) {
@@ -254,6 +255,7 @@
    */
   function editPatch(p, edits, by, now) {
     if (!p || p.status !== 'open') throw rehError('closed', 'Only open proposals can be edited');
+    if (isExpired(p, now)) throw rehError('expired', EXPIRED_TEXT + '. Propose new dates instead');
     edits = edits || {};
     now = Number(now || Date.now());
     var changes = [];
@@ -328,6 +330,23 @@
   // ── Reminders ───────────────────────────────────────────────────────────
   function isOpen(p) { return !!p && p.status === 'open'; }
   function allDatesPassed(p, now) { return !!(p && p.date && str(p.date) < todayKey(now)); }
+  /**
+   * PROPOSAL-NEVER-CLOSES: an open proposal whose every date has passed with no
+   * date confirmed is expired. Nothing is written: the stored status stays 'open'
+   * and the status is derived, so it needs no rules change and no sweeping phone.
+   * Expired proposals list under history, take no votes or edits, and send no
+   * reminders or dots.
+   */
+  var EXPIRED_TEXT = 'Expired: no date confirmed';
+  function isExpired(p, now) { return isOpen(p) && allDatesPassed(p, now); }
+  /** 'open' | 'expired' | 'confirmed' | 'canceled' — what the band sees. */
+  function displayStatus(p, now) {
+    if (!p) return '';
+    if (isExpired(p, now)) return 'expired';
+    return str(p.status);
+  }
+  /** Still asking the band for answers: open and at least one date not passed. */
+  function isLive(p, now) { return isOpen(p) && !allDatesPassed(p, now); }
   /**
    * Due info for an automatic reminder to `memberId`, or null.
    * First reminder 24 h after the proposal (or the last edit that needs new answers),
@@ -675,6 +694,7 @@
           return freshOrThrow(tx, ref).then(function (fresh) {
             if (fresh.status === 'confirmed') return { already: true, eventId: fresh.confirmedEventId };
             if (fresh.status !== 'open') throw rehError('closed', 'This proposal was canceled');
+            if (isExpired(fresh, now())) throw rehError('expired', EXPIRED_TEXT + '. Propose new dates instead');
             if (!isManager(fresh)) throw rehError('permission-denied', 'Only the person who proposed it, an owner or an admin can confirm this rehearsal');
             var o = (fresh.options || []).filter(function (x) { return str(x.id) === str(optionId); })[0];
             if (!o) throw rehError('dates-changed', 'That date is no longer on the proposal');
@@ -907,6 +927,10 @@
     votePatch: votePatch,
     cantAnswers: cantAnswers,
     editPatch: editPatch,
+    EXPIRED_TEXT: EXPIRED_TEXT,
+    isExpired: isExpired,
+    isLive: isLive,
+    displayStatus: displayStatus,
     reminderDue: reminderDue,
     nextReminders: nextReminders,
     reminderStopReason: reminderStopReason,
