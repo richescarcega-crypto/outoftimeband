@@ -176,7 +176,6 @@ test('TUT-F Find the right recording and lyrics: Pat finds three versions, picks
   R.say(pat, 'review');
   await R.show(pat, p.locator('#oot-bulk .bk-song').first(), 0.5);
   await R.tap(pat, '#oot-bulk .bk-fill', 'Fill 3 ticked details', 0.95);
-  await waitForToast(p, (x) => x.text === 'Filled 3 details in 2 songs');
   await p.waitForSelector('#oot-still .sm-close', { state: 'visible' });   // STILL-MISSING opens after Fill
   await R.settle();
   R.say(pat, 'still');

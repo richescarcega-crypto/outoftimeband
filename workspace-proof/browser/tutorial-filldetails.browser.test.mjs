@@ -30,7 +30,6 @@ import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK } from './tutorial-kit.mjs';
 import { bandArt, artShows, paced } from './tutorial-paced.mjs';
 import { SONGS, songStandIns } from './tutorial-songfakes.mjs';
-import { toastTap } from './tutorial-recut.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -112,8 +111,13 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   await P.show(pat, first.locator('.bk-tick').first());
   await P.settle(pat);
   R.say(pat, 'fill');
-  await toastTap(R, P, pat, '#oot-bulk .bk-fill', 'Fill 12 ticked details', 'filled', /^Filled 12 details in 4 songs$/);
+  await P.tap(pat, '#oot-bulk .bk-fill', 'Fill 12 ticked details');
   await p.waitForSelector('#oot-still .sm-ok');
+  // The Still missing headline says what was filled (no toast repeats it on top: FILL-TOAST, Dec 13).
+  assert.match(flat(await p.innerText('#oot-still .sm-head')), /^Filled 12 details in 4 songs · /);
+  R.say(pat, 'filled');
+  await P.show(pat, p.locator('#oot-still .sm-head'));
+  await P.settle(pat);
   R.say(pat, 'done');
   await P.tap(pat, '#oot-still .sm-ok', 'Done');
   await p.waitForSelector('#oot-still', { state: 'hidden' }).catch(() => {});

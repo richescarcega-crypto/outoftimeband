@@ -29,7 +29,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs, seed } from './emulator-helpers.mjs';
-import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
+import { configureHarness, pageErrors, waitForToast, toasts } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
@@ -319,11 +319,13 @@ test('LOOK1 one song lookup: Add new song (three versions, sources, video runtim
   assert.equal(flat(await rp.innerText('#oot-bulk .bk-fill')), 'Fill 2 ticked details');
   await shot(rp, 'look-6-bulk-review');
   await rp.click('#oot-bulk .bk-fill');
-  await waitForToast(rp, (t) => t.text === 'Filled 2 details in 1 song');
   await rp.waitForFunction(() => !document.getElementById('oot-bulk'));
   // STILL-MISSING: what's left opens in its place.
   await rp.waitForSelector('#oot-still .sm-head');
   assert.equal(flat(await rp.innerText('#oot-still .sm-head')), 'Filled 2 details in 1 song · 2 songs still need something.');
+  // FILL-TOAST (Dec 13): the headline says what was filled, so no toast says it again on top of it.
+  await rp.waitForTimeout(800);
+  assert.deepEqual((await toasts(rp)).filter((t) => /^Filled \d+ details? in \d+ songs?/.test(t.text)), [], 'no "Filled" toast over the Still missing headline');
   await rp.click('#oot-still .sm-close');
   let S3 = await song(B, 'Eternal Flame');
   for (let i = 0; i < 20 && !S3.det.lyrics; i++) { await rp.waitForTimeout(250); S3 = await song(B, 'Eternal Flame'); }
@@ -390,13 +392,38 @@ test('LOOK2 one tap scans beyond 25 songs despite an active search, with exact t
   // A separate test write stands in for a bandmate saving a duration before Rich presses Fill.
   await seed(testEnv, [[root + '/songdetails/last', { dur: '4:51' }]]);
   await p.click('#oot-bulk .bk-fill');
-  await waitForToast(p, (t) => /1 skipped because the song changed/.test(t.text));
-  await p.click('#oot-still .sm-close');   // STILL-MISSING opens after Fill
+  await p.waitForSelector('#oot-still .sm-head');   // STILL-MISSING opens after Fill, its headline saying what was filled
+  await waitForToast(p, (t) => t.text === '1 skipped because the song changed');   // only what the headline doesn't say
+  assert.deepEqual((await toasts(p)).filter((t) => /^Filled \d+ details? in \d+ songs?/.test(t.text)), [], 'no "Filled" toast over the headline');
+  await p.click('#oot-still .sm-close');
   const updated = await song(B, 'Walk Like an Egyptian');
   assert.equal(updated.det.dur, '4:51');
   assert.ok(updated.lib.bpm > 0 && updated.det.lyrics, 'the other matched blanks still save');
   await p.click('#song-search-cancel');
   await p.waitForFunction(() => document.getElementById('lib-count').textContent.replace(/\s+/g, ' ') === '27 songs · 65:53 playing time · 25 need a length');
+  await rich.ctx.close();
+});
+
+// LOOK4 (FILL-TOAST, Dec 13): when Fill ends without the Still missing sheet (it opens only for a member who can still
+// fill: a role changed while the lookup ran), the toast still says what was filled.
+// Shortcuts: the song is seeded; the providers are answered as above; the sheet not opening is forced through
+// page.evaluate (OOT_SONG_FIXES.openStillMissing returns false), standing in for that role change.
+test('LOOK4 Fill without the Still missing sheet still toasts what was filled', { timeout: 100000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const rich = await J.phone('LOOK4-rich', [], null, PHONE);
+  await standIns(rich.ctx);
+  await J.startBand(rich, 'Rich Rivera', 'rich.look4@example.test', BAND);
+  const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
+  await seed(testEnv, [['bands/' + B + '/library/last', { id: 'last', title: 'Walk Like an Egyptian', artist: 'The Bangles' }]]);
+  const p = rich.page;
+  await J.openTab(p, 'songs', '#song-search');
+  await p.waitForSelector('#songs-find-missing:not([hidden])', { timeout: 15000 });
+  await p.click('#songs-find-missing');
+  await p.waitForSelector('#oot-bulk .bk-fill:not([disabled])', { timeout: 65000 });
+  await p.evaluate(() => { OOT_SONG_FIXES.openStillMissing = () => false; });   // shortcut (named above)
+  await p.click('#oot-bulk .bk-fill');
+  await waitForToast(p, (t) => /^Filled \d+ details? in 1 song$/.test(t.text), 15000);
+  assert.equal(await p.locator('#oot-still').count(), 0, 'no Still missing sheet');
   await rich.ctx.close();
 });
 

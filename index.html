@@ -47772,11 +47772,16 @@ function _ootBulkApply(){
   }
   Promise.all(Array.from({ length: Math.min(4, pending.length) }, next)).then(function(){
     if(B.band !== _ootBandIdNow()) return;
+    var extra = [];
+    if(skipped) extra.push(skipped + ' skipped because the song changed');
+    if(failed) extra.push('Could not save ' + failed + (failed === 1 ? ' song' : ' songs'));
+    var opened = false;
+    try { opened = !!OOT_SONG_FIXES.openStillMissing({ filled: n, songs: songs }); } catch(e){}   // STILL-MISSING: what's left, to fill in by hand
+    // The Still missing sheet's headline already says what was filled: a toast saying it again would cover it.
+    // Then only what the headline doesn't say (skipped or failed songs) gets a toast.
     var message = n ? 'Filled ' + n + ' detail' + (n === 1 ? '' : 's') + ' in ' + songs + ' song' + (songs === 1 ? '' : 's') : 'No changes saved';
-    if(skipped) message += ' · ' + skipped + ' skipped because the song changed';
-    if(failed) message += ' · Could not save ' + failed + (failed === 1 ? ' song' : ' songs');
-    toast(message, { tone:failed ? 'error' : n ? 'success' : 'info', duration:5000 });
-    try { OOT_SONG_FIXES.openStillMissing({ filled: n, songs: songs }); } catch(e){}   // STILL-MISSING: what's left, to fill in by hand
+    if(!opened) toast([message].concat(extra).join(' · '), { tone:failed ? 'error' : n ? 'success' : 'info', duration:5000 });
+    else if(extra.length) toast(extra.join(' · '), { tone:failed ? 'error' : 'info', duration:5000 });
   });
 }
 function _ootSiMetaReset(det){
