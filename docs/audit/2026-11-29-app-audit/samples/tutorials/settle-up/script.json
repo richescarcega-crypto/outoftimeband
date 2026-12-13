@@ -57,7 +57,7 @@
   {
    "id": "sum",
    "who": "pat",
-   "text": "It records $120 to Sam, paid by Venmo, dated today."
+   "text": "The form shows $120 to Sam, by Venmo, dated today."
   },
   {
    "id": "mark",
@@ -70,7 +70,7 @@
   {
    "id": "paid",
    "who": "pat",
-   "text": "$120 to Sam, by Venmo, is on record."
+   "text": "It's marked paid, and Sam is all square now."
   },
   {
    "id": "samlog",
@@ -126,7 +126,7 @@
   {
    "id": "fix",
    "who": "pat",
-   "text": "Sam's note is at the top. Edit payout corrects it; Not a mistake replies."
+   "text": "Sam's note is on top. Edit payout fixes it. Not a mistake replies to Sam."
   },
   {
    "id": "last",
