@@ -51,9 +51,9 @@ after(async () => {
 
 // ── The made-up recordings ──
 const YT = [{ match: 'saltwater', list: [
-  { id: 'SaltShuf001', yt: 'The Tidewaters - Saltwater Shuffle (Official Video)', channel: 'Tidewaters Official', len: 'PT3M41S', hue: 195, label: 'Saltwater Shuffle' },
-  { id: 'SaltShuf002', yt: 'Saltwater Shuffle', channel: 'The Tidewaters - Topic', len: 'PT3M29S', hue: 160, label: 'Saltwater Shuffle' },
-  { id: 'SaltShuf003', yt: 'The Tidewaters - Saltwater Shuffle (Live at the Pier)', channel: 'Pier Street Sessions', len: 'PT4M18S', hue: 25, label: 'Live at the Pier' }] }];
+  { id: 'J0LZUAevhoh', yt: 'The Tidewaters - Saltwater Shuffle (Official Video)', channel: 'Tidewaters Official', len: 'PT3M41S', hue: 195, label: 'Saltwater Shuffle' },
+  { id: 'aUmAnIhQ9Gb', yt: 'Saltwater Shuffle', channel: 'The Tidewaters - Topic', len: 'PT3M29S', hue: 160, label: 'Saltwater Shuffle' },
+  { id: 'Ydz9sWv7WqJ', yt: 'The Tidewaters - Saltwater Shuffle (Live at the Pier)', channel: 'Pier Street Sessions', len: 'PT4M18S', hue: 25, label: 'Live at the Pier' }] }];
 async function musicBrainz(ctx) {
   await ctx.route('https://musicbrainz.org/ws/2/**', (route) => {
     const u = new URL(route.request().url());
@@ -194,8 +194,8 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
     if (det && det.lyrics) break;
     await new Promise((r) => setTimeout(r, 250));
   }
-  assert.deepEqual([row.artist, row.dur, row.bpm, det.lyrics, det.ytLen, det.yt], [ART, '3:29', bpm, LYRICS, '3:41', 'https://www.youtube.com/watch?v=SaltShuf001']);
-  assert.equal(det.practice, 'https://www.youtube.com/watch?v=SaltShuf001', 'LOOK-4: the version picked is the practice reference');
+  assert.deepEqual([row.artist, row.dur, row.bpm, det.lyrics, det.ytLen, det.yt], [ART, '3:29', bpm, LYRICS, '3:41', 'https://www.youtube.com/watch?v=J0LZUAevhoh']);
+  assert.equal(det.practice, 'https://www.youtube.com/watch?v=J0LZUAevhoh', 'LOOK-4: the version picked is the practice reference');
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient|ERR_ABORTED/i.test(e)), [], 'no page errors');
 
   if (RECORD) await new Promise((r) => setTimeout(r, 4000));   // the tail of the video is written before the phones close

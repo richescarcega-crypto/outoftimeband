@@ -2,10 +2,10 @@
 // GetSongBPM and YouTube are answered by the test (context.route) with fictional songs by fictional artists, and the
 // lookup keys are injected (addInitScript) as a build configures them. Nothing leaves the machine.
 export const SONGS = [
-  { title: 'Harbor Lights', artist: 'The Tidewaters', ms: 251000, bpm: '96', work: 'harbor-lights', vid: 'HarborLite1' },
-  { title: 'Paper Moon Waltz', artist: 'The Tidewaters', ms: 198000, bpm: '84', work: 'paper-moon-waltz', vid: 'PaperMoonW1' },
-  { title: 'Lighthouse Road', artist: 'June Calloway', ms: 224000, bpm: '118', work: 'lighthouse-road', vid: 'LighthouseR' },
-  { title: 'Saltwater Radio', artist: 'The Gulls', ms: 187000, bpm: '132', work: 'saltwater-radio', vid: 'SaltwaterR1' }
+  { title: 'Harbor Lights', artist: 'The Tidewaters', ms: 251000, bpm: '96', work: 'harbor-lights', vid: 'sws4H4ELXD3' },
+  { title: 'Paper Moon Waltz', artist: 'The Tidewaters', ms: 198000, bpm: '84', work: 'paper-moon-waltz', vid: '4L2hbw8nuYL' },
+  { title: 'Lighthouse Road', artist: 'June Calloway', ms: 224000, bpm: '118', work: 'lighthouse-road', vid: 'hdad4gVS54X' },
+  { title: 'Saltwater Radio', artist: 'The Gulls', ms: 187000, bpm: '132', work: 'saltwater-radio', vid: 'nw6GcrXNeia' }
 ];
 const rel = { title: 'Fictional Album', status: 'Official', date: '2019-05-03', 'release-group': { 'primary-type': 'Album', 'secondary-types': [] } };
 export async function songStandIns(ctx) {
