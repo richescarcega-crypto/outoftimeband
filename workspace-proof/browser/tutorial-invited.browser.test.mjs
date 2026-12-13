@@ -71,7 +71,9 @@ test('TUT-INVITED Got an invite? Ed opens his link, makes an account, joins, fin
   assert.doesNotMatch(await card.innerText(), /original app/);
   await P.settle(ed);
   R.say(ed, 'check');
-  await P.show(ed, card.locator('.onb-card').first());
+  // Rule 16: the band's name, then who invited Ed, each ringed in turn.
+  const who = card.locator('p.onb-muted', { hasText: 'invited you to' }).first().locator('b');
+  await R.showEach(ed, [who.nth(1), who.nth(0)]);
   await P.settle(ed);
   R.say(ed, 'signin');
   await R.sameLabel(ed, '#oot-onboard .onb-go-signin', 'Sign in and join');
@@ -92,7 +94,7 @@ test('TUT-INVITED Got an invite? Ed opens his link, makes an account, joins, fin
   await J.homeShows(e, BAND);
   await homeHasArt(e);   // rule 7: the band's logo and photo, before Home is filmed
   R.say(ed, 'in');
-  await P.show(ed, e.locator('#oot-twin'));
+  await R.showEach(ed, [e.locator('#oot-twin .oot-pill-gig'), e.locator('#oot-twin .oot-pill-reh')]);
   await P.settle(ed);
   R.say(ed, 'setlist');
   await P.tap(ed, '#tb-sets', 'Setlists');
@@ -130,5 +132,5 @@ test('TUT-INVITED Got an invite? Ed opens his link, makes an account, joins, fin
   if (RECORD) await new Promise((r) => setTimeout(r, 4000));   // the tail of the video is written before the phones close
   const ve = RECORD ? await e.video().path() : null;
   await pat.ctx.close(); await ed.ctx.close();
-  if (RECORD) console.log('[TUT-INVITED cut]', JSON.stringify(cut2(L, { ed: ve }, R.cues, R.segs, R.zooms)));
+  if (RECORD) console.log('[TUT-INVITED cut]', JSON.stringify(cut2(L, { ed: ve }, R.cues, R.segs)));
 });
