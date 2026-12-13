@@ -21,7 +21,7 @@ import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, BAND } from './tutorial-kit.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
-import { artShows } from './tutorial-paced.mjs';
+import { artShows, paced } from './tutorial-paced.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -45,7 +45,7 @@ after(async () => {
 
 test('TUT-G Book a gig: Pat adds a gig from Calendar, Sam\'s Home shows it with its load-in', { timeout: 420000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const R = recorder(L);
+  const R = recorder(L), P = paced(R);
   const pat = await J.phone('TUTG-pat', [], L.INIT, L.VCTX);
   await rollCamera(pat);   // its clock starts at its first frame (tutorial-roll.mjs)
   const p = pat.page;
@@ -62,6 +62,7 @@ test('TUT-G Book a gig: Pat adds a gig from Calendar, Sam\'s Home shows it with 
 
   // ── Pat books the gig. ──
   let g = R.seg.start(pat, 'pat');
+  await P.hold(pat, 1200);   // the screen is up before its line is said
   R.say(pat, 'hook');
   const bookPill = p.locator('#oot-twin .oot-pill-gig.oot-pill-empty');
   assert.match(flat(await bookPill.innerText()), /^NO GIG YET .* \+ Book a gig$/);
@@ -121,6 +122,7 @@ test('TUT-G Book a gig: Pat adds a gig from Calendar, Sam\'s Home shows it with 
   await artShows(sp);
   if (RECORD) await sp.waitForTimeout(800);
   g = R.seg.start(sam, 'sam');
+  await P.hold(sam, 1200);   // the screen is up before its line is said
   R.say(sam, 'sees');
   await R.show(sam, next);
   await R.settle();

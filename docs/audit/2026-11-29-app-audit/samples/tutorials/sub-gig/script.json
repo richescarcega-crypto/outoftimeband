@@ -57,49 +57,14 @@
    "text": "Rosa taps Calendar in the band app. The gig is there, like for everyone."
   },
   {
-   "id": "key",
+   "id": "date",
    "who": "rosa",
-   "text": "Rosa taps the band app's calendar key."
-  },
-  {
-   "id": "keyinfo",
-   "who": "rosa",
-   "text": "It shows how each kind of event looks on the band app's calendar."
-  },
-  {
-   "id": "key2",
-   "who": "rosa",
-   "text": "The gold ticket is a gig, the blue microphone is a rehearsal."
-  },
-  {
-   "id": "key3",
-   "who": "rosa",
-   "text": "Rosa taps the X to close it."
-  },
-  {
-   "id": "ways",
-   "who": "rosa",
-   "text": "There are two ways to open a gig from the band app's calendar."
-  },
-  {
-   "id": "nextway",
-   "who": "rosa",
-   "text": "One is the Next gig shortcut at the top."
-  },
-  {
-   "id": "dateway",
-   "who": "rosa",
-   "text": "The other is the gig's date. Rosa taps it."
-  },
-  {
-   "id": "landed",
-   "who": "rosa",
-   "text": "Either way, Rosa lands here: the gig's details."
+   "text": "Rosa taps the gig's date."
   },
   {
    "id": "gig",
    "who": "rosa",
-   "text": "It has the time and the place."
+   "text": "The gig has the time and the place."
   },
   {
    "id": "pay",

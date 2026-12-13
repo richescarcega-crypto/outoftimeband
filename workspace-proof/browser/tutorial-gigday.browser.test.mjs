@@ -25,7 +25,7 @@ import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, CTX2, BAND } from './tutorial-kit.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { tapToast } from './tutorial-calfind.mjs';
-import { artShows } from './tutorial-paced.mjs';
+import { artShows, paced } from './tutorial-paced.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -61,7 +61,7 @@ async function addSong(page, title, key) {
 
 test('TUT-D It\'s gig day: Sam opens Tonight from Home and finds the times, the place, the latest change (Got it), tonight\'s note and the published setlist on one screen', { timeout: 400000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const R = recorder(L);
+  const R = recorder(L), P = paced(R);
   const TODAY = DAY;
   const day = clockScript(CLOCK) + '\n' + clockScript(GIGDAY);
   // Off camera, through the app's own screens. Pat's phone isn't filmed.
@@ -124,6 +124,7 @@ test('TUT-D It\'s gig day: Sam opens Tonight from Home and finds the times, the 
 
   // ── Sam: Home → Tonight. ──
   const g = R.seg.start(sam, 'sam');
+  await P.hold(sam, 1200);   // the screen is up before its line is said
   R.say(sam, 'hook');
   const pill = sp.locator('#oot-twin .oot-pill-gig');
   assert.equal(flat(await pill.innerText()), 'TONIGHT ' + GIG + ' Load-in 5:00 PM');

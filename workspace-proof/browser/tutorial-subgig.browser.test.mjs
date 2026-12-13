@@ -91,7 +91,7 @@ test('TUT-SUB Bring in a sub for a gig: Rosa has joined; Pat makes her a Guest; 
   assert.equal(flat(await chg.innerText()), '★ Change role… Now: Musician');
   const items = p.locator('.cal-ev-menu .cal-ev-item');
   assert.deepEqual(await items.evaluateAll((els) => els.map((e) => e.querySelector('.songs-sheet-btn-label').innerText.trim())), ['Edit name & instrument', 'Change role…', 'Remove from band…']);
-  await P.settle(pat);
+  await R.until(1, 0);   // the tap's own 2 s hold showed the sheet; a settle here left 3.7 s before the menu line
   await walkMenu(R, pat, items, 'menu');   // Rich, Dec 13: every option ringed, top to bottom
   R.say(pat, 'role');
   await P.quick(pat, chg);
@@ -101,8 +101,7 @@ test('TUT-SUB Bring in a sub for a gig: Rosa has joined; Pat makes her a Guest; 
   await p.waitForFunction(() => /Guest/.test([...document.querySelectorAll('#ml [data-mid]')].find((x) => /Rosa Diaz/.test(x.innerText)).innerText), null, { timeout: 15000 });
   // Hold on what was picked, ringed (Rich, Dec 13): Rosa's line in the roles sheet, or on Mates once it has closed.
   const rolesRow = p.locator('#oot-roles .roles-row', { hasText: CAST.rosa.name });
-  await R.showEach(pat, [(await rolesRow.isVisible()) ? rolesRow : rosaRow]);
-  await P.settle(pat);
+  await R.showEach(pat, [(await rolesRow.isVisible()) ? rolesRow : rosaRow], 1200);   // no settle after it: the switch's own 1.2 s hold follows (the gap was 6.6 s)
   R.seg.end(g, pat);
 
   // ── Rosa, a guest. ──
@@ -118,9 +117,11 @@ test('TUT-SUB Bring in a sub for a gig: Rosa has joined; Pat makes her a Guest; 
   await P.quick(rosa, rp.locator('#tb-cal'));
   await rp.waitForSelector('#sc-cal.on .dc');
   assert.equal(await rp.locator('#cal-viewseg button[data-v="month"]').getAttribute('aria-pressed'), 'true', 'a new phone opens on Month');
-  await P.settle(rosa);
-  await calendarKey(R, rosa);
-  await bothWays(R, rosa, 19, 'Next gig Dec 19');
+  await R.until(1, 0);   // the line is said in full; the tap's own 2 s hold already showed Month (a settle here left 3.7 s of still calendar)
+  // ONE-WAY (coordinator, Dec 13): the gig's date; its card has the time and place Rosa needs.
+  R.say(rosa, 'date');
+  if (RECORD) R.afterNextTap(async () => { await rp.waitForSelector('#cal-drawer .cal-event-detail-card', { state: 'visible' }); await rp.waitForTimeout(1200); });
+  await P.quick(rosa, rp.locator('#sc-cal .dc', { has: rp.locator('.dn', { hasText: /^19$/ }) }).first());
   R.say(rosa, 'gig');
   const card = rp.locator('#cal-drawer .cal-event-detail-card').first();
   await card.waitFor();

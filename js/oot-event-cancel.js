@@ -30,12 +30,24 @@
 
   /** How long the gig page waits before saying the phone hasn't heard from the band (ms). */
   var STALE_MS = 15 * 60 * 1000;
+  /** TONIGHT-SYNC-JUMP: a change from this phone is only worth a note once it has waited this long (ms) online. */
+  var PENDING_MS = 1500;
 
-  /** Show the gig page's sync box? Only when offline, with changes waiting, or not checked for a while. */
+  /** Say "N changes from you waiting to sync"? Offline, at once; online, only once the oldest has waited PENDING_MS
+   *  (a Got it normally lands in well under a second, and a note that flashes for it makes the screen jump).
+   *  Once said (o.shown), it stays until the change lands: back online, it doesn't vanish and come back. */
+  function pendingShown(o) {
+    o = o || {};
+    if (!(o.pending > 0)) return false;
+    if (o.shown || o.online === false || o.pendingSince == null) return true;
+    return (o.now || Date.now()) - o.pendingSince >= PENDING_MS;
+  }
+
+  /** Show the gig page's sync box? Only when offline, with changes waiting (see pendingShown), or not checked for a while. */
   function syncShown(o) {
     o = o || {};
     if (o.online === false) return true;
-    if (o.pending > 0) return true;
+    if (pendingShown(o)) return true;
     if (o.syncedAt && (o.now || Date.now()) - o.syncedAt > STALE_MS) return true;
     return false;
   }
@@ -90,7 +102,7 @@
     return { head: (opts.bandName ? opts.bandName + ': ' : '') + (n.title || ''), sub: [n.gigTitle, date].filter(Boolean).join(' · '), cancel: false };
   }
 
-  var api = { syncShown: syncShown, twinState: twinState, dayTypes: dayTypes, noticeText: noticeText, STALE_MS: STALE_MS };
+  var api = { syncShown: syncShown, pendingShown: pendingShown, PENDING_MS: PENDING_MS, twinState: twinState, dayTypes: dayTypes, noticeText: noticeText, STALE_MS: STALE_MS };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
   if (!root || !root.document) return;
   root.OOT_EVENT_CANCEL = api;

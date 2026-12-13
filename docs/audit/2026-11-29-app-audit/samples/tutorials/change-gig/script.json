@@ -5,7 +5,7 @@
  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes; Rosa Diaz subs",
  "leader": "Pat Rivera (fictional bandleader)",
  "musician": "Sam Okafor (fictional bass player)",
- "note": "TUT-RECUT 19, from book-gig 5–15; Rich's notes of Dec 13. The gig is booked off camera (Book a gig comes first). Pat: Calendar → the key (gig and rehearsal marks) → Next gig (or a date) → the gig's ⋮ (each option ringed) → Send a gig change… → load-in 6:00 → 5:30 PM → Save and notify 4. Sam: Home → Needs my attention → Open the gig in Harbor Street Band → Got it. Pat: the gig → who has acknowledged.",
+ "note": "TUT-RECUT 19; Rich's notes and the coordinator's cut of Dec 13. The gig is booked off camera (Book a gig comes first). Pat: Calendar → the gig's date → the gig → ⋮ → Send a gig change… → load-in 5:30 → Save and notify. Sam: Home banner → Open the gig → Got it. Pat's open gig updates by itself (who's seen it is live).",
  "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). The last line names the next lesson in Help (TUT-RECUT rule 3), said over the app, not a card.",
  "lines": [
   {
@@ -14,49 +14,19 @@
    "text": "Want to change or cancel a gig? Tap Calendar in the band app."
   },
   {
-   "id": "key",
+   "id": "date",
    "who": "pat",
-   "text": "Let me show you the band app's calendar key. Tap it."
+   "text": "Tap the gig's date."
   },
   {
-   "id": "keyinfo",
+   "id": "gig",
    "who": "pat",
-   "text": "It shows how each kind of event looks on the band app's calendar."
-  },
-  {
-   "id": "key2",
-   "who": "pat",
-   "text": "The gold ticket is a gig, the blue microphone is a rehearsal."
-  },
-  {
-   "id": "key3",
-   "who": "pat",
-   "text": "Tap the X to close it."
-  },
-  {
-   "id": "ways",
-   "who": "pat",
-   "text": "Let me show you two ways to open a gig from the band app's calendar."
-  },
-  {
-   "id": "nextway",
-   "who": "pat",
-   "text": "One is the Next gig shortcut at the top."
-  },
-  {
-   "id": "dateway",
-   "who": "pat",
-   "text": "The other is to tap the gig's date."
-  },
-  {
-   "id": "landed",
-   "who": "pat",
-   "text": "Either way, the shortcut or the date, you land here: the gig's details."
+   "text": "Then tap the gig."
   },
   {
    "id": "cando",
    "who": "pat",
-   "text": "From here you can make a flyer, add a setlist, or open the three dots."
+   "text": "This is the gig's details: its flyer, its setlist, and the three dots."
   },
   {
    "id": "change3",
@@ -91,27 +61,7 @@
   {
    "id": "who",
    "who": "pat",
-   "text": "Everyone's ticked, so all 4 bandmates get it."
-  },
-  {
-   "id": "untick",
-   "who": "pat",
-   "text": "Untick a name to leave someone out, like your bandmate Dana."
-  },
-  {
-   "id": "untick2",
-   "who": "pat",
-   "text": "Now it goes to 3 of 4."
-  },
-  {
-   "id": "retick",
-   "who": "pat",
-   "text": "You want everyone told, so tick Dana again."
-  },
-  {
-   "id": "retick2",
-   "who": "pat",
-   "text": "All 4 bandmates again."
+   "text": "Everyone's ticked. Untick anyone who doesn't need to know."
   },
   {
    "id": "send",
@@ -121,7 +71,7 @@
   {
    "id": "saved",
    "who": "pat",
-   "text": "The notice went to all 4 bandmates, in the app."
+   "text": "The notice went to all 4 bandmates."
   },
   {
    "id": "notice",
@@ -136,10 +86,7 @@
   {
    "id": "ack",
    "who": "sam",
-   "text": "The change is at the top. Sam taps Got it.",
-   "taps": [
-    "Got it"
-   ]
+   "text": "The change is at the top. Sam taps Got it."
   },
   {
    "id": "ackd",
@@ -147,19 +94,14 @@
    "text": "Now you know Sam got it."
   },
   {
-   "id": "ackd2",
-   "who": "sam",
-   "text": "Sam's copy is now marked acknowledged."
-  },
-  {
    "id": "acked",
    "who": "pat",
-   "text": "Back on your phone, tap the gig to open it."
+   "text": "Back on your phone, the open gig updates by itself: Sam got it."
   },
   {
    "id": "acked2",
    "who": "pat",
-   "text": "It shows who's seen the change, and who hasn't yet."
+   "text": "It also shows who hasn't seen the change yet."
   },
   {
    "id": "next",

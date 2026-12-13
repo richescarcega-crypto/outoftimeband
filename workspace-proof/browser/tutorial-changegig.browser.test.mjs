@@ -25,7 +25,7 @@ import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, BAND } from './tutorial-kit.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { calendarKey, bothWays, tapToast } from './tutorial-calfind.mjs';
-import { artShows } from './tutorial-paced.mjs';
+import { artShows, paced } from './tutorial-paced.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -49,7 +49,7 @@ after(async () => {
 
 test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got it, Pat sees who has it; Cancel gig is in the gig\'s menu', { timeout: 420000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const R = recorder(L);
+  const R = recorder(L), P = paced(R);
   const pat = await J.phone('TUTCHG-pat', [], L.INIT, L.VCTX);
   await rollCamera(pat);   // its clock starts at its first frame (tutorial-roll.mjs)
   const p = pat.page;
@@ -69,30 +69,41 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
 
   // ── Pat sends a change. ──
   let g = R.seg.start(pat, 'pat');
+  await P.hold(pat, 1200);   // the screen is up before its line is said
   R.say(pat, 'hook');
   await R.quick(pat, p.locator('#tb-cal'));   // rule 18: the button the opening line names
   await p.waitForSelector('#sc-cal.on .dc');
   await R.settle();
-  await calendarKey(R, pat);   // Rich, Dec 13: the Calendar key, briefly, then both ways to a gig
-  await bothWays(R, pat, DAY, 'Next gig Dec ' + DAY, ['.r633-flyer-pill', '.r633-setlist-pill', '.cal-ev-kebab']);
-  // The shorter route (Rich, Dec 13): the gig card's own ⋮, no Gig details first.
-  R.say(pat, 'change3');
+  // CG-CUT (coordinator, Dec 13): one way to the gig, its date then the gig; no calendar key (Book a gig shows the ticket).
+  R.say(pat, 'date');
+  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#cal-drawer .cal-event-detail-card', { state: 'visible' }); await p.waitForTimeout(1200); });
+  await R.quick(pat, dateCell());
   const card = p.locator('#cal-drawer .cal-event-detail-card', { has: p.locator('.cal-event-title', { hasText: GIG }) }).first();
-  await R.quick(pat, card.locator('.cal-ev-kebab'));
-  await p.waitForSelector('.cal-ev-menu .cal-ev-item');
-  const items = p.locator('.cal-ev-menu .cal-ev-item');
-  const labels = await items.evaluateAll((els) => els.map((e) => (e.querySelector('.songs-sheet-btn-label') || e).innerText.trim()));
-  assert.deepEqual(labels, ['Edit gig', 'Share gig', 'Send a gig change…', 'Cancel gig…', 'Delete gig…']);
+  await card.waitFor({ state: 'visible' });
+  R.say(pat, 'gig');
+  // No dead air (Dec 13 review: 3.3 s of a still Gig details): the next line starts ~1.2 s after it opens.
+  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#gig-detail-modal.on #r366-gig-flyer', { state: 'visible' }); await p.waitForTimeout(1200); });
+  await R.quick(pat, card.locator('.cal-event-title'));
+  await p.waitForSelector('#gig-detail-modal.on #r366-gig-flyer');
+  const kebab = p.locator('#gig-detail-modal.on #r366-gig-menu-wrap .oot-detail-kebab');
+  R.say(pat, 'cando');
+  await R.showEach(pat, [p.locator('#gig-detail-modal.on #r366-gig-flyer'), p.locator('#gig-detail-modal.on #r366-gig-setlist'), kebab], 1200);
   await R.settle();
-  // Every option, top to bottom, about a second each (Delete is ringed, not said).
+  R.say(pat, 'change3');
+  await R.quick(pat, kebab);
+  await p.waitForSelector('#detail-action-sheet .songs-sheet-btn');
+  await R.settle();
+  const opt = (t) => p.locator('#detail-action-sheet .songs-sheet-btn', { hasText: t }).first();
+  const labels = await p.locator('#detail-action-sheet .songs-sheet-btn').evaluateAll((els) => els.map((e) => (e.querySelector('.songs-sheet-btn-label') || e).innerText.split('\n')[0].trim()));
+  for (const t of ['Edit gig', 'Share gig', 'Send a gig change…', 'Cancel gig…']) assert.ok(labels.includes(t), 'the menu has ' + t + ' (' + labels.join(' | ') + ')');
+  // The options, ringed as they're named.
   R.say(pat, 'menu');
-  await R.showEach(pat, [0, 1, 2, 3, 4].map((k) => items.nth(k)), 1000);
+  await R.showEach(pat, [opt('Edit gig'), opt('Share gig'), opt('Send a gig change'), opt('Cancel gig')], 1000);
   R.say(pat, 'menu2');
-  await R.showEach(pat, [items.nth(3)]);
+  await R.showEach(pat, [opt('Cancel gig')]);
   await R.settle();
-  const send = items.nth(2);
   R.say(pat, 'change4');
-  await R.quick(pat, send);
+  await R.quick(pat, opt('Send a gig change'));
   await p.waitForSelector('#oot-gc .gc-save');
   await R.settle();
   R.say(pat, 'type');
@@ -108,35 +119,18 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   assert.equal(flat(await p.innerText('#oot-gc .gc-preview .gc-pv > b')), 'Load-in changed: 6:00 PM → 5:30 PM');
   await R.showEach(pat, [p.locator('#oot-gc .gc-preview .gc-pv > b')]);
   await R.settle();
+  // Who gets it: the list, ringed; no untick/retick here (republish-setlist shows unticking).
   R.say(pat, 'who');
   assert.equal(await p.locator('#oot-gc .gc-who-box input:checked').count(), 4, 'all four bandmates ticked');
-  const whoCount = p.locator('#oot-gc .gc-who-box .ow-count');
-  assert.equal(flat(await whoCount.innerText()), 'All 4 bandmates');
-  await R.showEach(pat, [p.locator('#oot-gc .gc-who-box .ow-list'), whoCount]);
-  await R.settle();
-  // The default can change (TUTORIAL-STYLE §4): untick someone and the count changes, then tick them again.
-  const dana = p.locator('#oot-gc .gc-who-box label.ow-row', { hasText: 'Dana' }).first();
-  // The count's change gets its own line, said while it's ringed (Dec 13 review: it was ringed in silence after the line).
-  const countIs = (t) => p.waitForFunction((t) => document.querySelector('#oot-gc .gc-who-box .ow-count').textContent === t, t);
-  R.say(pat, 'untick');
-  if (RECORD) R.afterNextTap(async () => { await countIs('3 of 4'); await p.waitForTimeout(600); });
-  await R.quick(pat, dana);
-  await countIs('3 of 4');
-  R.say(pat, 'untick2');
-  await R.showEach(pat, [whoCount]);
-  await R.settle();
-  R.say(pat, 'retick');
-  if (RECORD) R.afterNextTap(async () => { await countIs('All 4 bandmates'); await p.waitForTimeout(600); });
-  await R.quick(pat, dana);
-  await countIs('All 4 bandmates');
-  R.say(pat, 'retick2');
-  await R.showEach(pat, [whoCount]);
+  assert.equal(flat(await p.locator('#oot-gc .gc-who-box .ow-count').innerText()), 'All 4 bandmates');
+  await R.showEach(pat, [p.locator('#oot-gc .gc-who-box')]);
   await R.settle();
   R.say(pat, 'send');
   assert.equal(await p.innerText('#oot-gc .gc-save'), 'Save and notify 4', 'the button says how many get it');
   // The emulator build has no phone alerts, so the toast ends "(phone alerts aren't set up in this version)": shown and
   // narrated as it is (coordinator, Dec 13), never hidden.
   await tapToast(R, pat, p.locator('#oot-gc .gc-save'), null, 'saved', /^Change saved — notice sent to 4/);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
+  await p.waitForSelector('#gig-detail-modal.on #oot-gc-box .gc-status');   // Pat stays on the gig's details
   await R.settle();
   R.seg.end(g, pat);
 
@@ -146,6 +140,7 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   await artShows(sp);
   if (RECORD) await sp.waitForTimeout(800);
   g = R.seg.start(sam, 'sam');
+  await P.hold(sam, 1200);   // the screen is up before its line is said
   R.say(sam, 'notice');
   await R.quick(sam, sp.locator('#oot-home-notices'));
   await sp.waitForSelector('#oot-notice-sheet .ns-open', { state: 'visible' });
@@ -159,24 +154,23 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   assert.equal(flat(await sp.innerText('#oot-gc-box')), 'GIG CHANGED · FROM PAT RIVERA Load-in: 6:00 PM → 5:30 PM Got it');
   await tapToast(R, sam, '#oot-gc-box .gc-ack', 'Got it', 'ackd', /^Acknowledged — Pat/);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
   await sp.waitForSelector('#oot-gc-box .gc-acked');
-  R.say(sam, 'ackd2');
-  await R.showEach(sam, [sp.locator('#oot-gc-box .gc-acked')]);   // the green note, said while it's up
   await R.settle();
   R.seg.end(g, sam);
 
   // ── Pat sees who has it (on camera: while it loads, the box says "Checking who's seen it…", SEEN-LOADING). ──
-  await card.locator('.cal-event-title').waitFor({ state: 'visible', timeout: 10000 });   // Pat is back on the gig's day
-  g = R.seg.start(pat, 'pat');
-  R.say(pat, 'acked');
-  await R.quick(pat, card.locator('.cal-event-title'));
-  await p.waitForSelector('#gig-detail-modal.on #oot-gc-box .gc-status');
+  // Who's seen it is live (an onSnapshot on the gig's notices): Pat's gig never closed, and Sam's Got it arrives on its own.
   await p.waitForFunction(() => /Acknowledged \(1\)/.test((document.getElementById('oot-gc-box') || {}).innerText || ''), null, { timeout: 20000 });
+  assert.ok(await p.locator('#gig-detail-modal.on').count(), "Pat's gig stayed open: the list updated without reopening");
   const box = flat(await p.innerText('#oot-gc-box'));
   assert.match(box, /Acknowledged \(1\) Sam Okafor/);
   assert.match(box, /Follow up with 3 still waiting$/);
+  g = R.seg.start(pat, 'pat');
+  await P.hold(pat, 1200);   // the screen is up before its line is said
+  R.say(pat, 'acked');
+  await R.showEach(pat, [p.locator('#oot-gc-box .gc-group[data-group="acknowledged"]')]);
   await R.settle();
   R.say(pat, 'acked2');
-  await R.showEach(pat, [p.locator('#oot-gc-box .gc-group[data-group="acknowledged"]'), p.locator('#oot-gc-box .gc-group[data-group="waiting"]')]);
+  await R.showEach(pat, [p.locator('#oot-gc-box .gc-group[data-group="waiting"]')]);
   await R.settle();
   await R.closing(pat, 'next');
   R.seg.end(g, pat);

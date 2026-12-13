@@ -16564,8 +16564,9 @@ body.oot-band-mode #next-gig-countdown #ngc-detail{transform:translateY(-10px);l
 #oot-show .sv-band{font-family:'Russo One',sans-serif;font-size:12px;letter-spacing:1px;color:#f5c518;}
 #oot-show .sv-title{font-family:'Russo One',sans-serif;font-size:22px;line-height:1.15;margin-top:2px;}
 #oot-show .sv-date{color:#c5cee0;font-size:13px;margin-top:2px;}
-#oot-show .sv-sync{margin-top:10px;padding:7px 10px;border-radius:8px;font-size:12px;background:rgba(74,158,255,.10);color:#b8d4ff;}
-#oot-show .sv-sync[data-online="false"]{background:rgba(245,197,24,.14);color:#ffe9a8;border:1px solid rgba(245,197,24,.5);}
+/* TONIGHT-SYNC-JUMP: the note sits at the foot of the card and stays in view (sticky), so when it comes or goes nothing above it moves. Opaque, so it reads over the card when it floats. */
+#oot-show .sv-sync{position:sticky;bottom:12px;z-index:2;margin-top:14px;padding:8px 11px;border-radius:10px;font-size:12px;line-height:1.4;background:#11284d;color:#d3e4ff;border:1px solid rgba(74,158,255,.45);box-shadow:0 8px 22px rgba(0,0,0,.5);}
+#oot-show .sv-sync[data-online="false"]{background:#3a3112;color:#ffe9a8;border:1px solid rgba(245,197,24,.6);}
 #oot-show .sv-on{margin-top:8px;color:#06d6a0;font-size:13px;}
 #oot-show .sv-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;}
 #oot-show .sv-grid div,#oot-show .sv-sec{padding:10px 12px;border-radius:12px;background:#0a1628;border:1px solid rgba(74,158,255,.3);}
@@ -32213,7 +32214,7 @@ function _ootGigChangeFromChat(m, sug){
 //   this show          gigdetails/{gigId}.notes        the band        (existing gig field)
 //   next time here     venues/{venueId}.instructions   the band        (saved deliberately)
 // None of these are printed on flyers or put in band exports or chat by this view.
-var _ootSync = { at: {}, pending: 0 };
+var _ootSync = { at: {}, pending: 0, since: null, shown: false };   // since: when the oldest change still waiting was made; shown: its note is up (TONIGHT-SYNC-JUMP)
 function _ootMarkSynced(){ try { _ootSync.at[_ootBandIdNow()] = Date.now(); } catch(e){} }
 window.addEventListener('online', function(){ try { _ootRenderTonight(); _ootRenderShow(); } catch(e){} });
 window.addEventListener('offline', function(){ try { _ootRenderShow(); } catch(e){} });
@@ -32354,7 +32355,7 @@ function _ootRenderShow(){
   }
   var addr = [det.street, det.city].filter(Boolean).join(', ');
   var html = '<div class="sv-card"><div class="sv-top"><div><div class="sv-band">' + _ootE(_ootBandName()) + '</div><div class="sv-title">' + _ootE(ev.title || 'Gig') + '</div><div class="sv-date">' + _ootE(_ootNoticeDate(ev.date)) + (ev.date === _ootTodayIso() ? ' · TONIGHT' : '') + ' ' + OOT_EVENT_CANCEL.statusChip(ev.canceled || det.canceled) + '</div></div>' + _ootCloseBtn('inv-close sv-close') + '</div>' +
-    (!OOT_EVENT_CANCEL.syncShown({ online: online, syncedAt: synced, pending: _ootSync.pending }) ? '' : '<div class="sv-sync" data-online="' + online + '">' + (online ? 'Up to date · last checked ' + when(synced) : 'Offline — showing what this phone last loaded at ' + when(synced) + '. Changes since then aren\'t shown yet.') + (_ootSync.pending ? '<br>' + _ootSync.pending + ' change' + (_ootSync.pending === 1 ? '' : 's') + ' from you waiting to sync.' : '') + '</div>') +
+    (!OOT_EVENT_CANCEL.syncShown({ online: online, syncedAt: synced, pending: _ootSync.pending, pendingSince: _ootSync.since, shown: _ootSync.shown }) ? '' : '<div class="sv-sync" data-online="' + online + '">' + (online ? 'Up to date · last checked ' + when(synced) : 'Offline — showing what this phone last loaded at ' + when(synced) + '. Changes since then aren\'t shown yet.') + ((_ootSync.shown = OOT_EVENT_CANCEL.pendingShown({ online: online, pending: _ootSync.pending, pendingSince: _ootSync.since, shown: _ootSync.shown })) ? '<br>' + _ootSync.pending + ' change' + (_ootSync.pending === 1 ? '' : 's') + ' from you waiting to sync.' : '') + '</div>') +
     ((ev.canceled || det.canceled) ? '<div class="gc-canceled sv-cxnote"><b>CANCELED</b>' + (det.cancelNote ? ' — ' + _ootE(det.cancelNote) : '') + '</div>' : '') +
     '<div class="sv-grid"><div><span>Load-in</span><b class="sv-loadin' + (det.loadin ? '">' + _ootE(det.loadin) : ' oot-empty">Not set') + '</b></div>' + (det.sc ? '<div><span>Sound check</span><b class="sv-sc">' + _ootE(det.sc) + '</b></div>' : '') + '<div><span>Show</span><b class="sv-settime">' + _ootE(det.settime || 'Time TBD') + '</b></div></div>' +
     '<div class="sv-sec"><span>Where</span>' + ((det.venue || ev.note) ? '<b>' + _ootE(det.venue || ev.note) + '</b>' : '<b class="oot-empty">Not set</b>') + (addr ? '<div>' + _ootE(addr) + '</div>' : '') + ((det.venue || addr) ? '<button type="button" class="gc-btn sv-maps">Directions</button>' : '') + '<div class="sv-vnotes"></div></div>' +
@@ -32397,10 +32398,15 @@ function _ootRenderShow(){
     var _svSt = window.OOT_ICS ? _ootCalStatus(ev) : null;
     if(_svGrid && _svSt && !_svSt.current) _svGrid.parentNode.insertBefore(_ootCalBlock(ev), _svGrid.nextSibling);
   } catch(e){}
+  // TONIGHT-SYNC-JUMP: the sync note goes last in the card (sticky at the bottom), so its coming and going never moves what's above it.
+  var _svSync = ov.querySelector('.sv-card > .sv-sync'); if(_svSync) _svSync.parentNode.appendChild(_svSync);
   if(ov.querySelector('.sv-maps')) ov.querySelector('.sv-maps').onclick = function(){ openInMaps([det.venue, addr].filter(Boolean).join(', ')); };
   if(ov.querySelector('.sv-ack')) ov.querySelector('.sv-ack').onclick = function(){
+    // TONIGHT-SYNC-JUMP: no note while a Got it is on its way; if it is still waiting after PENDING_MS, say so then.
+    if(!_ootSync.pending) _ootSync.since = Date.now();
     _ootSync.pending++;
-    var done = function(){ _ootSync.pending = Math.max(0, _ootSync.pending - 1); _ootRenderShow(); };
+    setTimeout(function(){ if(_ootSync.pending) _ootRenderShow(); }, OOT_EVENT_CANCEL.PENDING_MS + 50);
+    var done = function(){ _ootSync.pending = Math.max(0, _ootSync.pending - 1); if(!_ootSync.pending){ _ootSync.since = null; _ootSync.shown = false; } _ootRenderShow(); };
     var upd = { ackAt: Date.now() }; if(!mine.readAt) upd.readAt = upd.ackAt;
     db.doc('bands/' + bandId + '/gigNotices/' + mine.id).update(upd).then(function(){ done(); toast('Acknowledged — ' + _ootRehName(mine.by) + ' can see you got it', {tone:'success'}); }, function(e){ done(); _ootBandWriteFailed(e, 'acknowledgment'); });
     if(navigator.onLine === false) toast('Got it saved on this phone — it will be sent when you\'re back online.', {tone:'info', duration:5000});

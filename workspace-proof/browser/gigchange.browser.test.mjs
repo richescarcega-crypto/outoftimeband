@@ -353,3 +353,99 @@ test('GC3 ACK-READAT Sam opens Tonight and taps Got it at once: the acknowledgme
   assert.match(await pat.page.innerText('#oot-gc-box .gc-status'), /Acknowledged \(1\)\s+Sam Player/);
   for (const s of [pat, sam]) await s.ctx.close();
 });
+
+// GC4-INK: the contrast of the lines in Tonight's "Latest change" box (each .gc-line and a note), in the mode now on.
+// The background is the box's own colour laid over each ancestor's down to an opaque one (no pictures behind it).
+async function changeInk(page) {
+  return page.evaluate(() => {
+    const rgba = (c) => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return [0, 0, 0, 0]; const v = m[1].split(',').map(Number); return [v[0], v[1], v[2], v.length > 3 ? v[3] : 1]; };
+    const over = (top, under) => { const a = top[3]; return [0, 1, 2].map((i) => top[i] * a + under[i] * (1 - a)).concat(1); };
+    const bgOf = (el) => { const layers = []; for (let e = el; e; e = e.parentElement) { const c = rgba(getComputedStyle(e).backgroundColor); if (c[3] > 0) { layers.push(c); if (c[3] >= 1) break; } } let b = [255, 255, 255, 1]; for (let i = layers.length - 1; i >= 0; i--) b = over(layers[i], b); return b; };
+    const lum = (c) => { const f = (x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+    return Array.from(document.querySelectorAll('#oot-show .gc-mine :is(.gc-line, .ns-note, .gc-kicker, .gc-acked)')).map((el) => {
+      const cs = getComputedStyle(el), bg = bgOf(el), fg = over(rgba(cs.webkitTextFillColor && cs.webkitTextFillColor !== cs.color && /rgb/.test(cs.webkitTextFillColor) ? cs.webkitTextFillColor : cs.color), bg);
+      const a = lum(fg), b = lum(bg);
+      return { cls: el.className, text: el.innerText.slice(0, 40), ink: cs.color, ratio: Math.round(((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)) * 100) / 100 };
+    });
+  });
+}
+const setMode = (page, mode) => page.evaluate((light) => { if (document.body.classList.contains('light') !== light) toggleDarkMode(); }, mode === 'light');   // the app's own ☀ Light / ☾ Dark switch, called directly
+const inkCheck = async (page, state) => {
+  const low = [];
+  for (const mode of ['light', 'dark']) {
+    await setMode(page, mode);
+    const ink = await changeInk(page);
+    console.log('# GC4-INK ' + state + ' ' + mode + ': ' + ink.map((x) => x.cls + ' "' + x.text + '" ' + x.ratio + ':1').join(' | '));
+    await shot(page, 'gc4-change-' + state + '-' + mode);   // before the check, so a failing run still leaves its picture
+    assert.ok(ink.some((x) => x.cls === 'gc-line'), 'the change line is there');
+    for (const x of ink) if (x.ratio < 4.5) low.push(state + ', ' + mode + ': "' + x.text + '" (' + x.cls + ') reads ' + x.ratio + ':1, under 4.5:1');
+  }
+  assert.deepEqual(low, [], 'every line in the change box reads at 4.5:1 or more, in both modes');   // after both modes are pictured
+};
+
+test('GC4 TONIGHT-SYNC-JUMP Sam taps Got it on Tonight: no "waiting to sync" flash and nothing moves; offline, the note still shows, at the foot, without moving the screen. ACK-LIVE: Pat\'s open gig updates by itself', async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const d = new Date(), TODAY = d.getDate();
+  const clock = clockScript(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(TODAY).padStart(2, '0') + 'T14:30:00');
+  const pat = await J.phone('GC4-pat', [], clock);
+  await J.startBand(pat, 'Pat Lead', 'pat@gc4.example.test', 'GC4 Band');
+  const sam = await J.phone('GC4-sam', [], clock, { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  await J.join(sam, await J.inviteLink(pat.page), 'Sam Player', 'sam@gc4.example.test', 'GC4 Band');
+  await J.addGig(pat.page, { months: 0, day: TODAY, name: 'Late Supper Set', venue: 'Pier Hall', loadin: '5:30', settime: '8' });
+  await J.closeOverlays(pat.page);
+  await J.openGig(pat.page, { months: 0, day: TODAY });
+  await gigMenu(pat.page, 'Send a gig change');
+  await pat.page.fill('#oot-gc .gc-f[data-k="loadin"]', '5:00');
+  await pat.page.locator('#oot-gc .gc-f[data-k="loadin"]').blur();
+  await pat.page.click('#oot-gc .gc-save');
+  await waitForToast(pat.page, (t) => /^Change saved — notice sent to 1/.test(t.text));
+  // Pat stays on the gig's details (ACK-LIVE): who's seen it should update without reopening.
+  await pat.page.waitForSelector('#gig-detail-modal.on #oot-gc-box .gc-status');
+  await pat.page.waitForFunction(() => /Not opened \(1\)/.test(document.querySelector('#oot-gc-box .gc-status').innerText), null, { timeout: 15000 });
+
+  await J.openTab(sam.page, 'home', '#home-menu-btn');
+  await sam.page.waitForFunction(() => /^TONIGHT/.test((document.querySelector('#oot-twin .oot-pill-gig .op-k') || {}).innerText || '') && /5:00 PM/.test(document.querySelector('#oot-twin .oot-pill-gig').innerText), null, { timeout: 20000 });
+  await sam.page.click('#oot-twin .oot-pill-gig');
+  await sam.page.waitForSelector('#oot-show .sv-ack');
+  await sam.page.waitForTimeout(800);   // Tonight has settled (its setlist and notes loaded)
+  assert.equal(await sam.page.locator('#oot-show .sv-sync').count(), 0, 'online and up to date: no note');
+  await inkCheck(sam.page, 'waiting');   // GC4-INK: before Got it, both modes (ends in dark)
+  // Watch every frame from the tap on: does a sync note ever appear, and does anything above the change move?
+  await sam.page.evaluate(() => {
+    const grid = () => document.querySelector('#oot-show .sv-grid'), mine = () => document.querySelector('#oot-show .gc-mine');
+    window.__tsj = { sync: 0, gridTop: grid().getBoundingClientRect().top, mineTop: mine().getBoundingClientRect().top, maxMove: 0, on: true };
+    new MutationObserver(() => { if (document.querySelector('#oot-show .sv-sync')) window.__tsj.sync++; }).observe(document.getElementById('oot-show'), { childList: true, subtree: true });
+    const tick = () => { if (!window.__tsj.on) return; const g = grid(), m = mine(); if (g && m) window.__tsj.maxMove = Math.max(window.__tsj.maxMove, Math.abs(g.getBoundingClientRect().top - window.__tsj.gridTop), Math.abs(m.getBoundingClientRect().top - window.__tsj.mineTop)); requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  });
+  await sam.page.click('#oot-show .sv-ack');
+  await waitForToast(sam.page, (t) => t.text === 'Acknowledged — Pat Lead can see you got it', 10000);
+  await sam.page.waitForSelector('#oot-show .gc-acked');
+  await sam.page.waitForTimeout(2000);   // past the 1.5 s a waiting change would need to be mentioned
+  const w = await sam.page.evaluate(() => { window.__tsj.on = false; return window.__tsj; });
+  assert.equal(w.sync, 0, 'no "waiting to sync" note flashed for a Got it that landed at once');
+  assert.ok(w.maxMove < 1, 'nothing on Tonight moved when Got it was tapped (moved ' + w.maxMove + ' px)');
+  await inkCheck(sam.page, 'acknowledged');   // GC4-INK: after Got it, both modes (ends in dark)
+
+  // ACK-LIVE: Pat's open gig shows Sam's Got it by itself.
+  await pat.page.waitForFunction(() => /Acknowledged \(1\)/.test(document.querySelector('#oot-gc-box .gc-status').innerText), null, { timeout: 15000 });
+  assert.equal(await pat.page.locator('#gig-detail-modal.on').count(), 1, 'Pat never reopened the gig');
+  assert.match(await pat.page.innerText('#oot-gc-box .gc-status'), /Acknowledged \(1\)\s+Sam Player/);
+
+  // Offline: the note still says so, at once, at the foot of the card, and the screen above it stays put.
+  const before = await sam.page.evaluate(() => document.querySelector('#oot-show .sv-grid').getBoundingClientRect().top);
+  await sam.ctx.setOffline(true);
+  await sam.page.waitForFunction(() => /Offline — showing what this phone last loaded at/.test((document.querySelector('#oot-show .sv-sync') || {}).innerText || ''), null, { timeout: 10000 });
+  const off = await sam.page.evaluate(() => { const s = document.querySelector('#oot-show .sv-sync'), r = s.getBoundingClientRect(); return { last: s === s.parentNode.lastElementChild, card: s.parentNode.classList.contains('sv-card'), top: r.top, bottom: r.bottom, vh: innerHeight, grid: document.querySelector('#oot-show .sv-grid').getBoundingClientRect().top, sticky: getComputedStyle(s).position }; });
+  assert.ok(off.card && off.last, 'the note is the last thing in the card');
+  assert.equal(off.sticky, 'sticky');
+  assert.ok(off.bottom <= off.vh && off.top >= 0, 'the note is in view');
+  assert.ok(Math.abs(off.grid - before) < 1, 'going offline moved nothing above the note');
+  for (const mode of ['dark', 'light']) {
+    await setMode(sam.page, mode);
+    await shot(sam.page, 'gc4-tonight-offline-' + mode);
+  }
+  await sam.ctx.setOffline(false);
+  await sam.page.waitForFunction(() => !document.querySelector('#oot-show .sv-sync'), null, { timeout: 30000 });
+  for (const s of [pat, sam]) await s.ctx.close();
+});

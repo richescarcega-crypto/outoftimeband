@@ -27,7 +27,7 @@ import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK } from './tutorial-kit.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { walkMenu } from './tutorial-calfind.mjs';
-import { artShows } from './tutorial-paced.mjs';
+import { artShows, paced } from './tutorial-paced.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -56,7 +56,7 @@ const has = (page, text) => page.waitForFunction((t) => (document.getElementById
 
 test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pat sees who read it; Sam sends Pat a direct message and Pat replies', { timeout: 420000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const R = recorder(L);
+  const R = recorder(L), P = paced(R);
   // Off camera: Harbor Street Band and its four musicians, through the app's own screens.
   const pat = await J.phone('TUTH-pat', [], L.INIT, L.VCTX);
   await rollCamera(pat);   // its clock starts at its first frame (tutorial-roll.mjs)
@@ -77,6 +77,7 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
 
   // ── Pat posts to the band. ──
   let g = R.seg.start(pat, 'pat');
+  await P.hold(pat, 1200);   // the screen is up before its line is said
   R.say(pat, 'hook');
   await R.quick(pat, p.locator('#tb-chat'));
   await p.waitForSelector('#chat-threads .chat-band-row');
@@ -100,6 +101,7 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
 
   // ── Sam reacts. ──
   g = R.seg.start(sam, 'sam');
+  await P.hold(sam, 1200);   // the screen is up before its line is said
   R.say(sam, 'react');
   await R.quick(sam, sp.locator('#chat-threads .chat-band-row .chat-thread-open'));
   await has(sp, MSG);
@@ -123,6 +125,7 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
 
   // ── Pat sees who read it. ──
   g = R.seg.start(pat, 'pat');
+  await P.hold(pat, 1200);   // the screen is up before its line is said
   R.say(pat, 'seen');
   await p.waitForFunction(() => { const e = Array.from(document.querySelectorAll('#cmsgs .seen-eye')).pop(); return e && /#06d6a0/.test(e.innerHTML); }, null, { timeout: 15000 });
   await p.waitForFunction(() => /👍\s*1/.test(document.getElementById('cmsgs').innerText), null, { timeout: 10000 });
@@ -144,6 +147,7 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
 
   // ── Sam sends Pat a direct message. ──
   g = R.seg.start(sam, 'sam');
+  await P.hold(sam, 1200);   // the screen is up before its line is said
   R.say(sam, 'dm');
   await R.quick(sam, sp.locator('#chat-thread-screen .chat-back-btn').first());
   await sp.waitForSelector('#chat-threads .chat-member-row');
@@ -165,6 +169,7 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
 
   // ── Pat replies; the tip over the live screen. ──
   g = R.seg.start(pat, 'pat');
+  await P.hold(pat, 1200);   // the screen is up before its line is said
   R.say(pat, 'reply');
   await R.quick(pat, p.locator('#chat-thread-screen .chat-back-btn').first());
   const samRow = p.locator('#chat-threads .chat-member-row', { hasText: 'Sam Okafor' });
@@ -182,38 +187,9 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   await has(p, REPLY);
   await has(sp, REPLY);
   await R.settle();
-  // Search: Chat ⋮ → Search chats → a word → a result → the message in its chat.
-  R.say(pat, 'tip');
-  await R.quick(pat, p.locator('#thread-more'));
-  const srch = p.locator('#chat-action-sheet .ct-search');
-  await srch.waitFor({ state: 'visible', timeout: 10000 });
-  const items = p.locator('#chat-action-sheet .songs-sheet-btn');
-  const labels = await items.evaluateAll((els) => els.map((e) => e.querySelector('.songs-sheet-btn-label').innerText.trim()));
-  assert.deepEqual(labels.filter((x) => !/^Send feedback/.test(x)), ['Search chats', 'Shared items', 'View member']);
-  await R.settle();
-  await walkMenu(R, pat, items, 'menu');   // Rich, Dec 13: every option ringed, top to bottom
-  R.say(pat, 'search');
-  await R.tap(pat, srch, 'Search chats', 0.9, srch.locator('.songs-sheet-btn-label'));
-  await p.waitForSelector('#oot-chat-search .cs-q', { state: 'visible' });
-  await R.settle();
-  R.say(pat, 'type');
-  await R.type(pat, '#oot-chat-search .cs-q', 'load-in');
-  await R.showEach(pat, [p.locator('#oot-chat-search .cs-q')]);
-  const hit = p.locator('#oot-chat-search .cs-hit').first();
-  await hit.waitFor({ state: 'visible', timeout: 15000 });
-  assert.match(flat(await hit.innerText()), /Pat Rivera · .*Load-in is 5:30 on Friday/);
-  await R.show(pat, hit, 0.95);
-  await R.settle();
-  R.say(pat, 'jump');
-  await R.quick(pat, hit);
-  await p.waitForSelector('#oot-chat-search', { state: 'detached', timeout: 10000 });
-  await has(p, MSG);
-  await R.settle();
-  R.say(pat, 'found');
-  await R.show(pat, bubble(p, MSG), 0.95);
-  await R.settle();
+  // CHAT-CUT (coordinator, Dec 13): no search section here (finding an old text is its own task: TUT-RECUT chat-search).
   // The closing line names the next lesson (announcements have their own: TUT-RECUT 24).
-  await R.closing(pat, 'next', bubble(p, MSG));
+  await R.closing(pat, 'next', bubble(p, REPLY));
   R.seg.end(g, pat);
   R.allQuotedChecked();
 

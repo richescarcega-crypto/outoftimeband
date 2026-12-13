@@ -29,7 +29,7 @@ import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, BAND } from './tutorial-kit.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { calendarKey, bothWays, tapToast } from './tutorial-calfind.mjs';
-import { artShows, FIX } from './tutorial-paced.mjs';
+import { artShows, FIX, paced } from './tutorial-paced.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -54,7 +54,7 @@ after(async () => {
 
 test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with his own photo, changes its style, saves and sends it to band chat; Sam opens it full size', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const R = recorder(L);
+  const R = recorder(L), P = paced(R);
   const pat = await J.phone('TUTFLY-pat', [], L.INIT, L.VCTX);
   await rollCamera(pat);   // its clock starts at its first frame (tutorial-roll.mjs)
   const p = pat.page;
@@ -73,17 +73,25 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with his ow
 
   // ── Pat makes the flyer. ──
   let g = R.seg.start(pat, 'pat');
+  await P.hold(pat, 1200);   // the screen is up before its line is said
   R.say(pat, 'hook');
   await R.quick(pat, p.locator('#tb-cal'));   // rule 18: the button the opening line names
   await p.waitForSelector('#sc-cal.on .dc');
   await R.settle();
-  await calendarKey(R, pat);   // Rich, Dec 13: the key, then both ways to a gig
-  await bothWays(R, pat, DAY, 'Next gig Dec ' + DAY, ['.r633-flyer-pill', '.r633-setlist-pill', '.cal-ev-kebab']);
-  const make = p.locator('#cal-drawer .cal-event-detail-card .r633-flyer-pill').first();
+  // ONE-WAY (coordinator, Dec 13): the gig's date, then the gig; the calendar key stays in the calendar lesson.
+  R.say(pat, 'date');
+  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#cal-drawer .cal-event-detail-card', { state: 'visible' }); await p.waitForTimeout(1200); });
+  await R.quick(pat, p.locator('#sc-cal .dc', { has: p.locator('.dn', { hasText: new RegExp('^' + DAY + '$') }) }).first());
+  const card = p.locator('#cal-drawer .cal-event-detail-card').first();
+  await card.waitFor({ state: 'visible' });
+  R.say(pat, 'gig');
+  const make = p.locator('#gig-detail-modal.on #r366-gig-flyer');
+  // No dead air: the next line starts ~1.2 s after Gig details opens.
+  if (RECORD) R.afterNextTap(async () => { await make.waitFor({ state: 'visible', timeout: 10000 }); await p.waitForTimeout(1200); });
+  await R.quick(pat, card.locator('.cal-event-title'));
   await make.waitFor({ state: 'visible', timeout: 10000 });
-  await R.settle();
   R.say(pat, 'open2');
-  await R.tap(pat, make, 'Make flyer');
+  await R.tap(pat, make, 'Make flyer', 0.85, make.locator('b'));
   await p.waitForSelector('#oot-flyer .fly-canvas');
   await R.settle();
   R.say(pat, 'start');
@@ -104,33 +112,11 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with his ow
   R.say(pat, 'fit1');
   assert.equal(flat(await p.innerText('#oot-flyer-import .fim-fitseg')), 'Fit whole image Fill & reposition');
   await R.showEach(pat, [p.locator('#oot-flyer-import .fim-fit[data-v="fit"]'), p.locator('#oot-flyer-import .fim-fit[data-v="fill"]')], 1200);
-  await R.tap(pat, '#oot-flyer-import .fim-use', 'Use this image');
+  // TOAST LINE: "Photo added to this flyer — Save flyer to keep it" is said while it is up (it played in silence).
+  await tapToast(R, pat, '#oot-flyer-import .fim-use', 'Use this image', 'fit2', /^Photo added to this flyer/, P);
   await p.waitForSelector('#oot-flyer-import', { state: 'detached' });
-  await R.settle();
-  R.say(pat, 'fit2');
-  await R.show(pat, p.locator('#oot-flyer .fly-canvas'));
-  await R.settle();
-  R.say(pat, 'style');
-  const style = p.locator('#oot-flyer .fly-tool[data-tool="style"]');
-  // Scrolled up clear of the sticky Save flyer bar, as a finger would (scrollIntoViewIfNeeded left it under the bar).
-  await style.evaluate((el) => el.scrollIntoView({ block: 'center' }));
-  await R.tap(pat, style, 'Style');
-  await p.waitForSelector('#oot-flyer-panel[data-tab="style"]');
-  await R.settle();
-  // Every style ringed in turn; Pat keeps Band spotlight, the one that shows the photo (the others replace it with the
-  // venue or lettering: picking one would lose the photo the lesson just added).
-  const styles = p.locator('#oot-flyer-panel .fly-style');
-  assert.deepEqual(await styles.evaluateAll((els) => els.map((e) => e.getAttribute('data-design'))), ['band-photo', 'venue-art', 'club', 'type']);
+  // ONE-WAY cut (coordinator, Dec 13): no Style step; Band spotlight, the one with the photo, is already chosen.
   assert.equal(await p.locator('#oot-flyer .fly-canvas').getAttribute('data-design'), 'band-photo');
-  R.say(pat, 'style2');
-  await R.showEach(pat, [0, 1, 2, 3].map((k) => styles.nth(k)), 1000);
-  R.say(pat, 'style2b');
-  await R.showEach(pat, [styles.nth(0)]);
-  await R.settle();
-  R.say(pat, 'style3');
-  await R.tap(pat, '#oot-flyer-panel .flp-done', 'Done');
-  await p.waitForSelector('#oot-flyer-panel', { state: 'detached' });
-  await R.settle();
   R.say(pat, 'save');
   await R.showEach(pat, [p.locator('#oot-flyer .fly-canvas')]);   // before Save: what it saves (Rich, Dec 13)
   await tapToast(R, pat, '#oot-flyer .fly-save', 'Save flyer', 'saved', /^Flyer saved$/);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
@@ -184,6 +170,7 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with his ow
   if (await sp.locator('#app-banner:visible').count()) await sp.click('#app-banner-close').catch(() => {});
   await artShows(sp);
   g = R.seg.start(sam, 'sam');
+  await P.hold(sam, 1200);   // the screen is up before its line is said
   R.say(sam, 'sam');
   await R.quick(sam, sp.locator('#tb-chat'));
   await sp.waitForSelector('#chat-threads .chat-band-row');

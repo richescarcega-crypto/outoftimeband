@@ -84,39 +84,6 @@
    "text": "Type your reply and tap send."
   },
   {
-   "id": "tip",
-   "who": "pat",
-   "text": "Want to see the options for this chat? Tap the three dots."
-  },
-  {
-   "id": "menu",
-   "who": "pat",
-   "text": "You can search chats, see shared items, or view Sam on Mates."
-  },
-  {
-   "id": "search",
-   "who": "pat",
-   "taps": [
-    "Search chats"
-   ],
-   "text": "In our example, let's find an old text. Tap Search chats."
-  },
-  {
-   "id": "type",
-   "who": "pat",
-   "text": "Type a word, like load-in. Every text with it shows up."
-  },
-  {
-   "id": "jump",
-   "who": "pat",
-   "text": "Tap a result to jump to that text in its chat."
-  },
-  {
-   "id": "found",
-   "who": "pat",
-   "text": "There it is, in the band's chat."
-  },
-  {
    "id": "next",
    "who": "pat",
    "text": "Next: Post an announcement."

@@ -248,6 +248,10 @@ body.light{
 :root:not(#_1):not(#_2):not(#_3):not(#_4) .oot-cal-warn{ color: var(--sh-warn) !important; -webkit-text-fill-color: var(--sh-warn) !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-show .gc-canceled{ color: var(--sh-bad) !important; -webkit-text-fill-color: var(--sh-bad) !important; background: none !important; border: 1px solid var(--sh-bad) !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-show .sv-sync{ color: var(--sh-muted) !important; font-size: 14px !important; }
+/* TONIGHT-CHANGE-INK (Dec 13): in light, the "Latest change" box's lines were drawn in the dark look's near-white
+   (#e8f0ff, about 1.1:1 on the pale teal or pink box). They take the value and muted inks. Dark is unchanged. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) body.light #oot-show .gc-mine .gc-line{ color: var(--sh-value) !important; -webkit-text-fill-color: var(--sh-value) !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) body.light #oot-show .gc-mine .ns-note{ color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; }
 
 /* ── 12. Exceptions to the lists above (three IDs more, so they win over the :is() lists, which take the
          specificity of their most specific member) ─────────────────────────────────────────────────────────── */

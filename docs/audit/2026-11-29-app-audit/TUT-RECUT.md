@@ -93,3 +93,5 @@ The lessons that are walkthroughs only (alerts, quick-start, unavailable, switch
 
 18. **The opening line rings what it talks about.** On Home, the first question names the button the viewer will tap ("Want to see your gig info? From Home, tap the Next gig button.") and that button is ringed before the tap. Prefer the Home button that leads there (Next gig, Next rehearsal, Needs you) over a bottom tab when one exists. (Rich, Dec 12, on the stage-view video.)
 18a. **Amended (Rich, Dec 12):** no "tonight"/situational openers that may not apply ("Playing tonight?"). Ask a plain "Want to…?" about the task, then ring and tap the tab or button. Use a Home button only where it truly leads to the task; otherwise the bottom tab is right.
+
+- chat-search: possible short lesson (Chat ⋮ → Search chats), not filmed
