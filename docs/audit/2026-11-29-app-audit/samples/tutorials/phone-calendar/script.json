@@ -154,6 +154,11 @@
       "text": "Tap the calendar file line. It shows what changed."
     },
     {
+      "id": "twice",
+      "who": "sam",
+      "text": "After updating, if your native calendar shows the gig twice, delete the old one."
+    },
+    {
       "id": "update",
       "who": "sam",
       "taps": [
@@ -165,11 +170,6 @@
       "id": "upnote",
       "who": "sam",
       "text": "A green note says the new file downloaded."
-    },
-    {
-      "id": "twice",
-      "who": "sam",
-      "text": "If your native calendar then shows the gig twice, delete the old one."
     },
     {
       "id": "close2",

@@ -199,15 +199,15 @@ test('TUT-ICS Put a gig or rehearsal in your phone\'s calendar: Sam downloads th
   await P.quick(sam, calLine);
   const upd = sp.locator('#oot-calfix .cf-update');
   await upd.waitFor({ state: 'visible', timeout: 10000 });
-  R.say(sam, 'update');
-  const f2 = await icsOf(sp, () => P.tap(sam, upd, 'Download updated file'));
-  assert.match(f2, /DTSTART[^:\r\n]*:(20261219T203000|20261220T023000Z)/, 'the gig at 8:30 PM (Chicago)');
-  await RR.note(sam, 'upnote', /^Calendar file downloaded/);
-  // The sheet's own instruction is said too (style guide 5).
+  // The sheet's own instruction is said too (style guide 5), before the update clears it from the sheet.
   const sub = sp.locator('#oot-calfix .cf-sub').first();
   assert.match(flat(await sub.innerText()), /delete the .* entry if your calendar shows both/);
   R.say(sam, 'twice');
   await R.showEach(sam, [sub]);
+  R.say(sam, 'update');
+  const f2 = await icsOf(sp, () => P.tap(sam, upd, 'Download updated file'));
+  assert.match(f2, /DTSTART[^:\r\n]*:(20261219T203000|20261220T023000Z)/, 'the gig at 8:30 PM (Chicago)');
+  await RR.note(sam, 'upnote', /^Calendar file downloaded/);
   R.say(sam, 'close2');
   await P.quick(sam, sp.locator('#oot-calfix .cf-close'));
   await sp.waitForSelector('#oot-calfix', { state: 'detached', timeout: 10000 }).catch(() => {});
