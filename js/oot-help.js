@@ -55,7 +55,7 @@
         { id: 'add-song', title: 'Add a song with its recording and lyrics', aud: LEADER, file: 'tutorials/add-song', len: '2:09', rev: '915915cb', burned: false },
         { id: 'import-songs', title: 'Import your song list', aud: LEADER, file: 'tutorials/import-songs', len: '1:20', rev: 'acee82b2', burned: false },
         { id: 'fill-details', title: 'Fill in missing details', aud: LEADER, file: 'tutorials/fill-details', len: '2:43', rev: '9a2de4fb', burned: false },
-        { id: 'build-setlist', title: 'Build a timed setlist', aud: LEADER, file: 'tutorials/build-setlist', len: '2:28', rev: 'b988b0ed', burned: false },
+        { id: 'build-setlist', title: 'Build a timed setlist', aud: LEADER, file: 'tutorials/build-setlist', len: '2:30', rev: '00c3f2ee', burned: false },
         // Plan: "Send the setlist to the band".
         { id: 'share-setlist', title: 'Share your setlist', aud: LEADER, file: 'tutorials/share-setlist', len: '3:01', rev: '6fd23379', burned: true }
       ] },

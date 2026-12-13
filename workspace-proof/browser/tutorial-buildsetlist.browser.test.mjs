@@ -94,13 +94,24 @@ test('TUT-S Build a timed setlist: from the gig that needs one, five songs in pl
   const need = p.locator('#sll .oot-needsl .nsl-row', { hasText: GIG });
   await need.waitFor({ state: 'visible', timeout: 15000 });
   assert.match(flat(await need.innerText()), new RegExp(GIG + ' · Needs setlist Add setlist'));
+  // REQUEST 133 pattern (Rich): the big yellow + Add setlist is named first; the gig row's Add setlist is the one
+  // tapped, because it links the gig for you.
+  const firstSet = p.locator('.oot-first-setlist');
+  assert.equal(flat(await firstSet.innerText()).replace(/^\W+/, ''), 'Add setlist');
   R.say(pat, 'need');
+  await P.show(pat, firstSet);
+  await R.until();
+  R.say(pat, 'need2');
   await P.tap(pat, need.locator('.nsl-add'), 'Add setlist');
   await p.waitForSelector('#r636-setlist-name');
   assert.match(await p.$eval('#r636-setlist-gig', (s) => s.options[s.selectedIndex].textContent), new RegExp(GIG), 'the gig is preselected');
   R.say(pat, 'create');
-  await P.show(pat, p.locator('#r636-setlist-gig'), 900);
+  // NO DEAD AIR / typing inside its line: the linked gig is rung while "already linked" is said, then the name is
+  // typed while "type a name" is said (P.show held to the line's end, so the typing ran 3.8 s past it).
+  const gigSel = p.locator('#r636-setlist-gig');
+  await R.spot(pat, gigSel); await P.hold(pat, 1600); await R.unspot(pat);
   await RR.type(pat, '#r636-setlist-name', SET);
+  await R.until();
   // NO DEAD AIR (lead, Dec 13) and TUTORIAL-STYLE section 7 (purpose before the tap): the Create tap has its own line.
   R.say(pat, 'create2');
   await toastTap(R, P, pat, '#r636-create-save', 'Create setlist', 'created', /^Linked setlist created$/);
@@ -127,8 +138,11 @@ test('TUT-S Build a timed setlist: from the gig that needs one, five songs in pl
   await p.waitForFunction(() => document.querySelectorAll('#ssl .sr').length === 5, null, { timeout: 10000 });
   const rows = await p.locator('#ssl .sr').allInnerTexts();
   SONGS.forEach(([t], i) => assert.ok(rows[i].includes(t), 'the playing order is the order tapped: ' + (i + 1) + '. ' + t));
+  // Request 134 (Rich): the editor ends with a gold Done at the top right.
+  const done = p.locator('#eh .setlist-edit-x-r886.se-done');
   R.say(pat, 'order');
-  await P.quick(pat, p.locator('.setlist-edit-x-r886'));
+  await R.sameLabel(pat, done, 'Done');
+  await P.quick(pat, done);
   await J.openTab(p, 'sets', '#sll');
   const card = p.locator('#sll .slc', { hasText: SET }).first();
   await card.waitFor();
