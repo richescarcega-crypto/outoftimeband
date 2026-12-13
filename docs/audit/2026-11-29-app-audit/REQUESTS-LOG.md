@@ -279,4 +279,5 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 | 56 | pay (recut-c ab23d1d, 2:03) | done reviewing: re-take (opener, flagged ahead) | |
 | 57 | pay-me (recut-c 8d6e968, 1:00) | done reviewing: re-take (request 163 plus flags) | |
 | 58 | settle-up (recut-c 2ce1440, 1:50) | done reviewing: re-take (requests 164–167 plus flags) | |
-| 59 | change-role (recut-a e5159a0, 1:10, request 141) | sent; flagged ahead: opener | |
+| 59 | change-role (recut-a e5159a0, 1:10, request 141) | done reviewing: re-take (request 168 plus opener) | |
+| 60 | remove-member (recut-a 21839e0, 1:18, request 141) | sent | |
