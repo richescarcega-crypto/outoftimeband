@@ -167,3 +167,4 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 | 24 | roles "Roles: admins, guests, and removing someone" re-take (no banner), ea703c9 (2:32) | Dec 13, 1:14 AM | rejected (requests 77–80)
 | 25 | phone-calendar "Your band's calendar" tour (replaces Video 16; key walk, gig details in screen order, export line), f8c1937 (2:00) | Dec 13, 1:26 AM | reviewed: re-take (requests 81–87)
 | 26 | contacts "Band contacts" re-take (no banner), a1cec8e (1:26) | Dec 13, 1:39 AM | reviewed: re-take (requests 88–94)
+| 27 | share-rehearsal "Share a rehearsal" (new short lesson replacing the native-calendar demo; statement ⋮ lead-in, tone pass, no-overlap guard), 857872c (0:53) | Dec 13, 2:02 AM | sent
