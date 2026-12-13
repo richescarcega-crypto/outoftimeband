@@ -77,6 +77,10 @@ test('TUT-PUB Send the setlist to the band: Pat publishes the setlist for the gi
   if (await card.evaluate((el) => el.classList.contains('expanded-setlist-header'))) await P.show(pat, card);
   else await P.quick(pat, card);
   await p.locator('.setlist-expanded-kebab').first().waitFor({ state: 'visible', timeout: 10000 });
+  // The draft idea, as the app's own help puts it: edits stay a working draft; the band's show view uses the published version.
+  R.say(pat, 'draft');
+  await P.show(pat, p.locator('#sll .setlist-expanded-song').first().locator('xpath=..'));
+  await P.settle(pat);
   R.say(pat, 'dots');
   await P.quick(pat, p.locator('.setlist-expanded-kebab').first());
   const pub = p.locator('button.songs-sheet-btn', { hasText: 'Publish for the gig' }).first();

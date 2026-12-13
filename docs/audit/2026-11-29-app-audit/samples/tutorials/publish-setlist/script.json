@@ -11,6 +11,7 @@
     {"id": "hook", "who": "pat", "text": "Want to send a setlist to the band?"},
     {"id": "sets", "who": "pat", "text": "Tap Setlists."},
     {"id": "open", "who": "pat", "text": "Tap the setlist to open it."},
+    {"id": "draft", "who": "pat", "text": "Changes stay a draft until you send them. The band sees only sent versions."},
     {"id": "dots", "who": "pat", "text": "Tap the three dots."},
     {"id": "publish", "who": "pat", "taps": ["Publish for the gig"], "text": "Tap Publish for the gig."},
     {"id": "summary", "who": "pat", "text": "It shows the songs, and who needs to know. Everyone's ticked."},

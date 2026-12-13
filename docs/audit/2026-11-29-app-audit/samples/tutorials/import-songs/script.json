@@ -8,7 +8,7 @@
   "note": "Starts on Home (TUT-RECUT rule 10). Pat: Songs ⋮ → Quick paste → the example in the box (zoomed in the cut) → one song typed as Title - Artist → three more pasted as two spreadsheet columns → Preview import → Also find a YouTube recording → Add 4 songs. Sam's phone has the list. Filling in lengths, tempos and lyrics is the next lesson (Fill in missing details). The bandleader's wording, Dec 12. The songs and artists are fictional, and YouTube is answered by the test.",
   "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
   "lines": [
-    {"id": "hook", "who": "pat", "text": "Got a list of songs? Add them all at once."},
+    {"id": "hook", "who": "pat", "text": "Want to add a whole list of songs at once?"},
     {"id": "tab", "who": "pat", "text": "Tap Songs at the bottom."},
     {"id": "dots", "who": "pat", "text": "Tap the three dots."},
     {"id": "paste", "who": "pat", "taps": ["Quick paste"], "text": "Tap Quick paste."},
