@@ -106,6 +106,9 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
   R.say(pat, 'draft');
   await P.show(pat, p.locator('#sll .slc', { hasText: SET }).first());
   await P.settle(pat);
+  R.say(pat, 'draft2');
+  await P.show(pat, p.locator('#sll .slc', { hasText: SET }).first());
+  await P.settle(pat);
   R.say(pat, 'dots2');
   await P.quick(pat, kebab);
   const pub = p.locator('button.songs-sheet-btn', { hasText: 'Publish for the gig' }).first();
