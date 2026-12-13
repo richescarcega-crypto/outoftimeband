@@ -5,7 +5,7 @@
  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes; Rosa Diaz subs",
  "leader": "Pat Rivera (fictional bandleader)",
  "musician": "Sam Okafor (fictional bass player)",
- "note": "TUT-RECUT 25, from pay 1–15 and sub-gig 17–19. The day after the gig (the phones' clock reads Sunday Dec 20). Pat: Pay → New pay entry → Split gig pay → $1,200 and $150 expenses → Change → untick Ed → Sam + + (1.5 shares) and why → tick Rosa (a guest) → Flat amount → $150 and why → Add → Pay log → the gig → each person's pay and why; Edit payout is pointed at.",
+ "note": "TUT-RECUT 25, from pay 1–15 and sub-gig 17–19. The day after the gig (the phones' clock reads Sunday Dec 20). Pat: Pay → New pay entry → Split gig pay → $1,200 and $150 expenses → Change → clear Ed's check mark → Sam + + (1.5 shares) and why → check Rosa (a sub) → Flat amount → $150 and why → Add → Pay log → the gig → each person's pay and why; Edit payout is pointed at.",
  "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). The last line names the next lesson in Help (TUT-RECUT rule 3), said over the app, not a card.",
  "lines": [
   {

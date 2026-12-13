@@ -2,7 +2,7 @@
 // Pat's phone, in template 2. Harbor Street Band has its five people, its logo and band photo, the profile photos, Rosa
 // as a guest (she subbed for Ed), and last Saturday's gig (Dec 5) at Pier Street Hall.
 // Pat: Home → Pay → New pay entry → Split gig pay → the form has picked the gig and filled its venue → $1,200 gross and
-// $150 expenses → Change → Ed didn't play (untick) → Sam brought the sound gear (+ + : 1.5 shares) and why → tick Rosa →
+// $150 expenses → Change → Ed didn't play (clear Ed's check mark) → Sam brought the sound gear (+ + : 1.5 shares) and why → check Rosa →
 // Flat amount → $150 and why → Add → Pay log → the gig → each person's pay and why; Edit payout is pointed at.
 // How to pay me and Settle up are the next two lessons.
 //
@@ -139,7 +139,7 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
   await P.pick(pat, row('Sam Okafor').locator('.psx-why'), 'Brought the PA / gear');
   await ringNow([row('Sam Okafor').locator('.psx-why')], 800);
   R.say(pat, 'tick');
-  assert.match(flat(await row('Rosa Diaz').innerText()), /^Rosa Diaz \(guest\)$/, 'a guest starts unticked');
+  assert.match(flat(await row('Rosa Diaz').innerText()), /^Rosa Diaz \(guest\)$/, 'a sub (guest) starts unchecked');
   await quickNow(row('Rosa Diaz').locator('.psx-on'));
   await ringNow([row('Rosa Diaz')]);
   R.say(pat, 'flat');
