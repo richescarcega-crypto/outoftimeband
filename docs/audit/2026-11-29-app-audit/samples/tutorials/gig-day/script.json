@@ -39,12 +39,7 @@
   {
    "id": "ackd",
    "who": "sam",
-   "text": "Pat now knows you've seen it."
-  },
-  {
-   "id": "ackd2",
-   "who": "sam",
-   "text": "The change is now marked: You acknowledged this."
+   "text": "A green note confirms it, and the change is marked as acknowledged."
   },
   {
    "id": "note",

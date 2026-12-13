@@ -149,8 +149,8 @@ test('TUT-D It\'s gig day: Sam opens Tonight from Home and finds the times, the 
   R.say(sam, 'change');
   await tapToast(R, sam, '#oot-show .sv-ack', 'Got it', 'ackd', /^Acknowledged — Pat/);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
   await sp.waitForFunction(() => /You acknowledged this/.test(document.getElementById('oot-show').innerText), null, { timeout: 15000 });
-  R.say(sam, 'ackd2');
-  await R.showEach(sam, [sp.locator('#oot-show .gc-acked')]);   // the green note, said while it's up
+  // Request 85 (Dec 13): the toast line already says it's marked; the mark is ringed without a second line.
+  await R.showEach(sam, [sp.locator('#oot-show .gc-acked')]);
   await R.settle();
   const sv2 = flat(await sp.innerText('#oot-show'));
   assert.match(sv2, /For this show Use the side door on Pier Road/i);
