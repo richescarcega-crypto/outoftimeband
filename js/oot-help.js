@@ -56,7 +56,7 @@
         { id: 'find-recording', title: 'Find the right recording and lyrics', aud: LEADER, file: 'tutorials/find-recording', len: '2:02', rev: '64780a97', burned: true },
         { id: 'import-songs', title: 'Import your song list', aud: LEADER, file: 'tutorials/import-songs', len: '1:17', rev: '34a90e09', burned: false },
         { id: 'fill-details', title: 'Fill in missing details & fix capitals', aud: LEADER },
-        { id: 'build-setlist', title: 'Build a timed setlist', aud: LEADER, file: 'tutorials/build-setlist', len: '2:01', rev: 'db193602', burned: true },
+        { id: 'build-setlist', title: 'Build a timed setlist', aud: LEADER, file: 'tutorials/build-setlist', len: '2:33', rev: '11159433', burned: false },
         // Plan: "Send the setlist to the band".
         { id: 'share-setlist', title: 'Share your setlist', aud: LEADER, file: 'tutorials/share-setlist', len: '3:01', rev: '6fd23379', burned: true }
       ] },
