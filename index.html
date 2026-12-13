@@ -33058,7 +33058,8 @@ function _ootOpenMediaEditor(slot, opts){
         '<div class="onb-label">How it looks in the app</div><canvas class="med-sizes" aria-label="Home preview: drag the logo to move it"></canvas>' +
         '<label class="onb-label med-tagline-wrap">Tagline under the logo (optional)<input class="onb-input med-tagline" maxlength="48" autocomplete="off" placeholder="A short line, e.g. your band\'s catchphrase" value="' + _ootE(_ootBandTaglineForEditor()) + '"></label>' +
         '<label class="onb-label med-place-wrap">Size on Home<input type="range" class="med-place-size" min="0.4" max="1.6" step="0.01" value="1"></label><div class="onb-muted med-place-hint">Drag the logo in the Home preview to move it. Bigger than the panel is fine: Home crops what overflows, like Out of Time\'s.</div>' : '') +
-      ('<label class="onb-label med-zoom-wrap">Zoom<input type="range" class="med-zoom" min="1" max="4" step="0.05" value="1"></label><div class="onb-muted med-drag-hint">Drag the picture to choose what shows. ' + (slot === 'home' ? 'The preview has the same shape as Home on this phone.' : (slot === 'logo' ? 'Zoom in to cut away empty margins.' : '')) + '</div>') +
+      ('<label class="onb-label med-zoom-wrap">Zoom<input type="range" class="med-zoom" min="1" max="4" step="0.05" value="1"></label><div class="onb-muted med-drag-hint">Drag the picture to choose what shows. ' + (slot === 'home' ? 'The preview has the same shape as Home on this phone.' : (slot === 'logo' ? 'Zoom in to cut away empty margins.' : '')) + '</div>' +
+        (slot === 'home' ? '<div class="onb-muted med-shape-tip" style="display:none">Tip: a photo about the shape of this preview fills Home with nothing cut and no blur.</div>' : '')) +
     '</div>' +
     '<div class="med-new-only"><details class="med-credit-wrap"><summary>Add a photo credit (optional)</summary><input class="onb-input med-credit" maxlength="120" placeholder="Photographer or artist" aria-label="Photo credit"></details>' +
     '<div class="onb-muted med-rights-note">Use pictures the band is allowed to share, like your own photos or artwork made for you.</div></div>' +
@@ -33293,6 +33294,14 @@ function _ootMediaSyncFit(){
   ov.querySelectorAll('.med-target').forEach(function(x){ x.setAttribute('aria-pressed', String(x.getAttribute('data-v') === (_ootMedia.target || 'logo'))); });
   var zw = ov.querySelector('.med-zoom-wrap'), dh = ov.querySelector('.med-drag-hint');
   if(zw) zw.style.display = _ootMedia.fit ? 'none' : ''; if(dh) dh.style.display = _ootMedia.fit ? 'none' : '';
+  // PHOTO-FIT-HINT (Rich, request 158): the band photo's hint says what each choice does, and a tip shows only when
+  // the picked photo's shape is clearly unlike Home's (more than about 15% off), the one case either choice gives way.
+  if(_ootMedia.slot === 'home'){
+    if(dh){ dh.style.display = ''; dh.textContent = _ootMedia.fit ? 'The whole photo shows. The space around it is a soft, blurred copy of the photo.' : 'Drag the picture to choose what shows. The preview has the same shape as Home on this phone.'; }
+    var tip = ov.querySelector('.med-shape-tip'), im = _ootMedia.img, sa = _ootMediaSlotAspect();
+    var ia = im && im.naturalWidth && im.naturalHeight ? im.naturalWidth / im.naturalHeight : 0;
+    if(tip) tip.style.display = ia && sa && Math.max(ia / sa, sa / ia) > 1.15 ? '' : 'none';
+  }
 }
 function _ootMediaSlotAspect(){
   if(_ootMedia.slot === 'logo'){ var i = _ootMedia.img; return _ootMedia.shape === 'circle' ? 1 : (i ? i.naturalWidth / i.naturalHeight : null); }
