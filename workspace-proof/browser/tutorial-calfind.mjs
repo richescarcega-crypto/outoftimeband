@@ -1,8 +1,8 @@
 // Finding a gig on the Calendar, as every lesson that does it shows it (Rich, Dec 13):
 //   1. the Calendar key, briefly: tap the key, ring the gold ticket (Gig) and the blue microphone (Rehearsal), close it;
 //   2. both ways to the gig: its date (any gig), ringed, then Next gig at the top (the next one, opened at once), tapped.
-// Lines (ids in the lesson's script): key ("… Tap the key."), key2 ("The gold ticket is a gig; the blue microphone, a
-// rehearsal. Tap the X."), anygig ("Any gig opens from its date on the calendar."), nextgig ("… tap Next gig at the top.").
+// Lines (ids in the lesson's script): key ("Let me show you the calendar key. Tap it."), keyinfo ("It shows how each
+// kind of event looks on the calendar."), key2 ("The gold ticket is a gig, …"), key3 ("Tap the X to close it."), anygig ("Any gig opens from its date on the calendar."), nextgig ("… tap Next gig at the top.").
 // Starts on the Calendar's month; ends with the gig's day open (#cal-drawer).
 import assert from 'node:assert/strict';
 
@@ -18,8 +18,13 @@ export async function calendarKey(R, s) {
   assert.equal(flat(await row('gig').innerText()), 'Gig');
   assert.equal(flat(await row('rehearsal').innerText()), 'Rehearsal');
   await R.settle();
+  R.say(s, 'keyinfo');
+  await R.showEach(s, [p.locator('#cal-key-sheet #cal-legend-panel')]);
+  await R.settle();
   R.say(s, 'key2');
   await R.showEach(s, [row('gig'), row('rehearsal')]);
+  await R.settle();
+  R.say(s, 'key3');
   await R.quick(s, p.locator('#cal-key-sheet .songs-sheet-x'));
   await p.waitForSelector('#cal-key-backdrop', { state: 'detached' });
   await R.settle();

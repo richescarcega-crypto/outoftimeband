@@ -49,12 +49,22 @@
   {
    "id": "key",
    "who": "rosa",
-   "text": "Not sure which day is a gig? Tap the key."
+   "text": "Let me show you the calendar key. Tap it."
+  },
+  {
+   "id": "keyinfo",
+   "who": "rosa",
+   "text": "It shows how each kind of event looks on the calendar."
   },
   {
    "id": "key2",
    "who": "rosa",
-   "text": "The gold ticket is a gig; the blue microphone, a rehearsal. Tap the X."
+   "text": "The gold ticket is a gig, the blue microphone is a rehearsal."
+  },
+  {
+   "id": "key3",
+   "who": "rosa",
+   "text": "Tap the X to close it."
   },
   {
    "id": "anygig",
