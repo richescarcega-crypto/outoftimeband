@@ -16,7 +16,7 @@
   {
    "id": "where",
    "who": "sam",
-   "text": "Everything for the show is on one screen: load-in, show time, and where."
+   "text": "Everything's on one screen: load-in, show time, the setlist, and where."
   },
   {
    "id": "maps",
@@ -54,7 +54,7 @@
   {
    "id": "set",
    "who": "sam",
-   "text": "Above, the setlist the band will play, with each song's key."
+   "text": "The setlist shows each song's key."
   },
   {
    "id": "more",

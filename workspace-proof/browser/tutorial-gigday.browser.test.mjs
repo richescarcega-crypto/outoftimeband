@@ -136,7 +136,7 @@ test('TUT-D It\'s gig day: Sam opens Tonight from Home and finds the times, the 
   assert.match(sv, new RegExp(BAND + ' ' + GIG + ' .* · TONIGHT'));
   assert.match(sv, /Load-in 5:00 PM Show 8:00 PM/i);
   assert.match(sv, /Where Pier Street Hall 200 Pier Road, Port Fiction Directions/i);
-  await R.showEach(sam, [sp.locator('#oot-show .sv-grid > div', { has: sp.locator('.sv-loadin') }).first(), sp.locator('#oot-show .sv-grid > div', { has: sp.locator('.sv-settime') }).first(), sp.locator('#oot-show .sv-sec', { hasText: 'Where' }).first()]);
+  await R.showEach(sam, [sp.locator('#oot-show .sv-grid > div', { has: sp.locator('.sv-loadin') }).first(), sp.locator('#oot-show .sv-grid > div', { has: sp.locator('.sv-settime') }).first(), sp.locator('#oot-show .sv-sec', { has: sp.locator('.sv-songs') }).first(), sp.locator('#oot-show .sv-sec', { hasText: 'Where' }).first()], 1000);   // screen order: load-in, show, setlist, where (coordinator, Dec 13)
   await R.settle();
   R.say(sam, 'maps');
   await R.show(sam, sp.locator('#oot-show .sv-maps'));
