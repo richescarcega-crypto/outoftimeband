@@ -304,3 +304,52 @@ test('GC2 a second change replaces the first (old Got it doesn\'t count); a retr
   await shot(dana.page, 'gc2-canceled-on-calendar');
   for (const s of [avery, dana, casey]) await s.ctx.close();
 });
+
+/** The phone's clock reads `iso` and runs from there (init script; the same as tutorial-kit.mjs clockScript). */
+function clockScript(iso) {
+  return `(function () { var R = Date, off = R.parse(${JSON.stringify(iso)}) - R.now();
+  function D() { if (!(this instanceof D)) return new R(R.now() + off).toString(); var a = Array.prototype.slice.call(arguments); return a.length ? new (Function.prototype.bind.apply(R, [null].concat(a)))() : new R(R.now() + off); }
+  D.prototype = R.prototype; D.now = function () { return R.now() + off; }; D.UTC = R.UTC; D.parse = R.parse; window.Date = D; })();`;
+}
+// ACK-READAT (Dec 13): opening a notice marks it opened (readAt) in Firestore; the phone didn't remember that, so a Got it
+// right after sent readAt again, the rules (readAt once) refused the whole acknowledgment, and Sam saw "Not saved — You
+// don't have permission to change this acknowledgment." while Pat was never told. The phones' clock is set to 2:30 PM
+// today (init script) so the gig is tonight; the toasts are read with a MutationObserver (page.evaluate, test only).
+test('GC3 ACK-READAT Sam opens Tonight and taps Got it at once: the acknowledgment lands, Pat sees it, no "Not saved"', async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const d = new Date(), TODAY = d.getDate();
+  const clock = clockScript(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(TODAY).padStart(2, '0') + 'T14:30:00');
+  const pat = await J.phone('GC3-pat', [], clock);
+  await J.startBand(pat, 'Pat Lead', 'pat@gc3.example.test', 'GC3 Band');
+  const sam = await J.phone('GC3-sam', [], clock);
+  await J.join(sam, await J.inviteLink(pat.page), 'Sam Player', 'sam@gc3.example.test', 'GC3 Band');
+  await J.addGig(pat.page, { months: 0, day: TODAY, name: 'Late Supper Set', venue: 'Pier Hall', loadin: '5:30', settime: '8' });
+  await J.closeOverlays(pat.page);
+  await J.openGig(pat.page, { months: 0, day: TODAY });
+  await gigMenu(pat.page, 'Send a gig change');
+  await pat.page.fill('#oot-gc .gc-f[data-k="loadin"]', '5:00');
+  await pat.page.locator('#oot-gc .gc-f[data-k="loadin"]').blur();
+  await pat.page.click('#oot-gc .gc-save');
+  await waitForToast(pat.page, (t) => /^Change saved — notice sent to 1/.test(t.text));
+  await J.closeOverlays(pat.page);
+
+  await J.openTab(sam.page, 'home', '#home-menu-btn');
+  await sam.page.waitForFunction(() => /^TONIGHT/.test((document.querySelector('#oot-twin .oot-pill-gig .op-k') || {}).innerText || '') && /5:00 PM/.test(document.querySelector('#oot-twin .oot-pill-gig').innerText), null, { timeout: 20000 });
+  await sam.page.evaluate(() => { window.__toasts = []; const t = document.getElementById('app-toast'); new MutationObserver(() => window.__toasts.push(t.textContent)).observe(t, { childList: true, characterData: true, subtree: true }); });
+  await sam.page.click('#oot-twin .oot-pill-gig');   // opening Tonight marks the notice opened
+  await sam.page.click('#oot-show .sv-ack');          // and Got it straight away
+  await waitForToast(sam.page, (t) => t.text === 'Acknowledged — Pat Lead can see you got it', 10000);
+  await sam.page.waitForSelector('#oot-show .gc-acked');
+  const B = await bandId('GC3 Band');
+  let notes = [];
+  for (let k = 0; k < 20; k++) { notes = await rows(`bands/${B}/gigNotices`); if (notes.length && notes[0].ackAt) break; await new Promise((r) => setTimeout(r, 300)); }
+  assert.equal(notes.length, 1);
+  assert.ok(notes[0].ackAt && notes[0].readAt, 'opened and acknowledged, both recorded');
+  assert.deepEqual((await sam.page.evaluate(() => window.__toasts)).filter((x) => /^Not saved/.test(x)), [], 'no "Not saved" on Sam\'s phone');
+
+  await J.openGig(pat.page, { months: 0, day: TODAY });
+  await pat.page.waitForSelector('#oot-gc-box .gc-status');
+  await pat.page.waitForFunction(() => /Acknowledged \(1\)/.test(document.querySelector('#oot-gc-box .gc-status').innerText), null, { timeout: 15000 });
+  assert.match(await pat.page.innerText('#oot-gc-box .gc-status'), /Acknowledged \(1\)\s+Sam Player/);
+  for (const s of [pat, sam]) await s.ctx.close();
+});
