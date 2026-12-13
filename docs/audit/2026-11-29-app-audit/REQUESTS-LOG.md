@@ -234,4 +234,5 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 | 46 | build-setlist (158b9bb) | reviewed: re-take opening + Done button (requests 134) | fill-details held back: its button still read "Fill 11 ticked details" (request 124); re-take after the wording change |
 | 47 | republish-setlist (9419bb7) | reviewed: re-take (requests 135, 136) | |
 | 45b | add-song re-take (6620f3d, 2:00) | approved; "suggest" note cancelled by Rich; new opening line (request 137) | request 133 opening |
-| 48 | phone-calendar tour (2ceac13, 3:25) | sent | empty Note box ringed ~0.8 s, flagged |
+| 48 | phone-calendar tour (2ceac13, 3:25) | done reviewing | empty Note box ringed ~0.8 s, flagged |
+| 36b | band-look new take (45dbd4b, 2:15) | sent | request 129: blank Home, Add buttons vanish, Change via ⋮ |
