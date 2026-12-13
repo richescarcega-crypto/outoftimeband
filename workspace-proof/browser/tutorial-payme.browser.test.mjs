@@ -21,7 +21,7 @@ import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, CTX2 } from './tutorial-kit.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
-import { walkMenu, tapToast } from './tutorial-calfind.mjs';
+import { walkMenu, tapToast, typeInLine } from './tutorial-calfind.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
 
 const require = createRequire(import.meta.url);
@@ -60,6 +60,8 @@ test('TUT-PAYME How to pay me: Sam saves his Venmo as the way he likes to be pai
   const g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);   // the screen is up before its line is said
   R.say(sam, 'hook');
+  await R.until(1, 0.3);
+  R.say(sam, 'hook2');   // section 7: the tab introduced from Home, ringed while what it's for is said, then tapped
   await P.quick(sam, sp.locator('#tb-pay'));
   await sp.waitForSelector('#sc-pay.on #pay-menu-btn');
   R.say(sam, 'dots');
@@ -69,25 +71,36 @@ test('TUT-PAYME How to pay me: Sam saves his Venmo as the way he likes to be pai
   const items = sp.locator('#pay-action-sheet .songs-sheet-btn');
   const labels = await items.evaluateAll((els) => els.map((e) => e.querySelector('.songs-sheet-btn-label').innerText.trim()));
   assert.deepEqual(labels.filter((x) => !/^Send feedback/.test(x)), ['My pay report', 'My reimbursement requests', 'How to pay me', 'Past gigs', 'Share Pay log']);
-  await P.settle(sam);
+  await R.settle();   // DEAD-AIR (pay review, Dec 13): 0.8 s after the line, not 2 s
   await walkMenu(R, sam, items, 'menu');   // Rich, Dec 13: every option ringed, top to bottom
   R.say(sam, 'open');
   await P.quick(sam, hpItem);
   await sp.waitForSelector('#oot-pay-handles .hp-venmo');
   assert.match(flat(await sp.innerText('#oot-pay-handles')), /Only you and the band’s owners and admins can see this\./);
   R.say(sam, 'type');
+  // Rich's rule: the four fields the line names, ringed in order, before typing in the first.
+  // Request 88: the rings don't wait for the line's end (showEach does), so the typing that follows lands inside the line.
+  if (RECORD) { for (const c of ['.hp-venmo', '.hp-cashapp', '.hp-paypal', '.hp-zelle']) { await R.spot(sam, sp.locator('#oot-pay-handles ' + c)); await sp.waitForTimeout(600); } await R.unspot(sam); }
   await sp.locator('#oot-pay-handles .hp-venmo').click();
-  await R.type(sam, '#oot-pay-handles .hp-venmo', '@sam-okafor-fictional');
-  await R.showEach(sam, [sp.locator('#oot-pay-handles .hp-venmo')]);   // what was typed, held and ringed
-  await P.settle(sam);
+  await typeInLine(R, L, sam, '#oot-pay-handles .hp-venmo', '@sam-okafor-fictional');
+  await R.showEach(sam, [sp.locator('#oot-pay-handles .hp-venmo')], 900);   // what was typed, held and ringed
+  await R.settle();   // DEAD-AIR (pay review, Dec 13): 0.8 s after the line, not 2 s
   R.say(sam, 'prefer');
+  // Rich's rule: the whole row, named and ringed in order; the tap gets its own line.
+  const pref = sp.locator('#oot-pay-handles .hp-prefer button');
+  assert.deepEqual(await pref.evaluateAll((bs) => bs.map((b) => b.innerText.trim())), ['Venmo', 'Cash App', 'PayPal', 'Zelle', 'Cash', 'Check']);
+  await R.showEach(sam, [...Array(6).keys()].map((k) => pref.nth(k)), 700);
+  R.say(sam, 'prefer2');
   await P.quick(sam, sp.locator('#oot-pay-handles .hp-prefer button[data-m="venmo"]'));
   assert.equal(await sp.getAttribute('#oot-pay-handles .hp-prefer button[data-m="venmo"]', 'aria-pressed'), 'true');
-  await R.showEach(sam, [sp.locator('#oot-pay-handles .hp-prefer button[data-m="venmo"]')]);   // the pick, held
-  await P.settle(sam);
+  // SILENCE (pay-me takes, Dec 13: 5.5 s between "Tap Venmo." and "Tap Save."): the change is said while the pick is ringed.
+  R.say(sam, 'prefer3');
+  if (RECORD) await R.spot(sam, sp.locator('#oot-pay-handles .hp-prefer button[data-m="venmo"]'));
+  await R.settle();   // the line's end + 0.8 s
+  if (RECORD) await R.unspot(sam);
   R.say(sam, 'save');
   await tapToast(R, sam, '#oot-pay-handles .hp-save', 'Save', 'saved', /^Saved: how to pay you$/, P);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
-  await P.settle(sam);
+  await R.settle();   // DEAD-AIR (pay review, Dec 13): 0.8 s after the line, not 2 s
   await R.closing(sam, 'next');
   R.seg.end(g, sam);
   R.allQuotedChecked();
