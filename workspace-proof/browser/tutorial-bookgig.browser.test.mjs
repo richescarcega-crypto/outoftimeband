@@ -102,7 +102,7 @@ test('TUT-G Book a gig: Pat adds a gig from Calendar, Sam\'s Home shows it with 
   R.seg.end(g, pat);
 
   // ── Sam's Home. ──
-  const next = sp.locator('#sc-home').getByText(GIG).first();
+  const next = sp.locator('#oot-twin .oot-pill-gig', { hasText: GIG }).first();   // the whole Next gig card: name, date and load-in, ringed together
   await next.waitFor({ timeout: 15000 });
   await sp.waitForFunction(() => /Load-in 6:00 PM/.test(document.getElementById('sc-home').innerText), null, { timeout: 15000 });
   assert.match(flat(await sp.innerText('#sc-home')), new RegExp('NEXT GIG ' + GIG + ' Sat, Dec ' + DAY + ' · Load-in 6:00 PM'));
