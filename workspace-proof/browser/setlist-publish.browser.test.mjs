@@ -371,6 +371,7 @@ test('SDV1 a musician sees the sent setlist, not the leader\'s unsent reorder, o
   await gigMenu(sam.page, 'Open show view');
   await sam.page.waitForFunction(() => /Published rev 1/.test((document.querySelector('#oot-show .sv-rev') || {}).textContent || ''), null, { timeout: 15000 });
   assert.match(await sam.page.innerText('#oot-show .sv-songs'), /^1\. Valerie/);
+  await sdvShot(sam.page, 'sdv1-sam-show-rev1-dark');
   await sam.page.click('#oot-show .sv-close');
 
   // Pat publishes rev 2: Sam sees the new order, no line, and gets the notice.

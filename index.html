@@ -39476,7 +39476,7 @@ function _r379OpenDetailOptions(ev, kind, mode){
   if(!inEditor && band && !isRehearsal) sheet.appendChild(_r379DetailOptionButton('Share gig', 'Send the gig details', '⇧', false, function(){ _ootShareEvent(ev); }));
   // The gig's occasional actions live here, not on the card: show view, a venue note, the calendar file.
   if(!inEditor && band && !isRehearsal){
-    sheet.appendChild(_r379DetailOptionButton('Open show view', 'Tonight’s run sheet: times, setlist, notes', '★', false, function(){ _ootOpenShow(ev.id); }));
+    sheet.appendChild(_r379DetailOptionButton('Open show view', 'Tonight’s run sheet: times, setlist, notes', '★', false, function(){ try { clM('gig-detail-modal'); } catch(e){} _ootOpenShow(ev.id); }));   // SHOW-UNDER-DETAILS: the show view opens in place of Gig details, not under it
     var _vdet = (typeof gigDetails !== 'undefined' && gigDetails[String(ev.id)]) || {};
     if(_ootMyBandRole() !== 'guest' && _vdet.venue) sheet.appendChild(_r379DetailOptionButton('Note for next time here', 'Saved for the next gig at ' + _vdet.venue, '📝', false, function(){ _ootOpenVenueNote(ev); }));
   }
