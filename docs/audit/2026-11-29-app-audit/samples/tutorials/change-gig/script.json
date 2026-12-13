@@ -11,12 +11,7 @@
   {
    "id": "hook",
    "who": "pat",
-   "text": "Plans changed for a gig? Tell the whole band at once."
-  },
-  {
-   "id": "cal",
-   "who": "pat",
-   "text": "Tap Calendar at the bottom."
+   "text": "Plans changed for a gig? From Home, tap Calendar at the bottom."
   },
   {
    "id": "change",

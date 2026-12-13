@@ -124,9 +124,6 @@ test('TUT-D It\'s gig day: Sam opens Tonight from Home and finds the times, the 
   // ── Sam: Home → Tonight. ──
   const g = R.seg.start(sam, 'sam');
   R.say(sam, 'hook');
-  await R.show(sam, sp.locator('#oot-home-photo'));
-  await R.settle();
-  R.say(sam, 'home');
   const pill = sp.locator('#oot-twin .oot-pill-gig');
   assert.equal(flat(await pill.innerText()), 'TONIGHT ' + GIG + ' Load-in 5:00 PM');
   await R.quick(sam, pill);

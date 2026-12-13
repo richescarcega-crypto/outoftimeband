@@ -77,8 +77,6 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   // ── Pat posts to the band. ──
   let g = R.seg.start(pat, 'pat');
   R.say(pat, 'hook');
-  await R.settle();
-  R.say(pat, 'tab');
   await R.quick(pat, p.locator('#tb-chat'));
   await p.waitForSelector('#chat-threads .chat-band-row');
   const bandRow = p.locator('#chat-threads .chat-band-row');

@@ -73,9 +73,6 @@ test('TUT-ANN Post an announcement: Pat posts from Home ⋮ → Announcements, i
   let g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);   // the screen is up before its line is said
   R.say(pat, 'hook');
-  await P.show(pat, p.locator('#oot-home-photo'));
-  await P.settle(pat);
-  R.say(pat, 'dots');
   await P.quick(pat, p.locator('#home-menu-btn'));
   R.say(pat, 'menu');
   const item = p.locator('#home-menu-popup .songs-sheet-btn', { hasText: 'Announcements' }).first();

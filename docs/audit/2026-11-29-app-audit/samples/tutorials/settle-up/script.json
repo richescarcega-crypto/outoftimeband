@@ -11,12 +11,7 @@
   {
    "id": "hook",
    "who": "pat",
-   "text": "Paid your bandmates after a gig? Mark it, so everyone's records match."
-  },
-  {
-   "id": "pay",
-   "who": "pat",
-   "text": "Tap Pay at the bottom."
+   "text": "Paid your bandmates after a gig? From Home, tap Pay at the bottom."
   },
   {
    "id": "owed",

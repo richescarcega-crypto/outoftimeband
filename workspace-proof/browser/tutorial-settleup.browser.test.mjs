@@ -81,9 +81,6 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   let g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);   // the screen is up before its line is said
   R.say(pat, 'hook');
-  await P.show(pat, p.locator('#oot-home-photo'));
-  await P.settle(pat);
-  R.say(pat, 'pay');
   await P.quick(pat, p.locator('#tb-pay'));
   await p.waitForSelector('#sc-pay.on #pay-balances .pb-owed');
   assert.match(flat(await p.innerText('#pay-balances .pb-owed')), /^Who’s owed · 5 people \$600\.00 ›$/);

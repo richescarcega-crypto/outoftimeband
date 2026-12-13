@@ -11,12 +11,7 @@
   {
    "id": "hook",
    "who": "pat",
-   "text": "Booked a show? Put it on the calendar, so the whole band knows."
-  },
-  {
-   "id": "cal",
-   "who": "pat",
-   "text": "Tap Calendar at the bottom."
+   "text": "Booked a show? From Home, tap the Book a gig button."
   },
   {
    "id": "book",

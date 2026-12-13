@@ -69,10 +69,7 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   // ── Pat sends a change. ──
   let g = R.seg.start(pat, 'pat');
   R.say(pat, 'hook');
-  await R.show(pat, p.locator('#oot-home-photo'));
-  await R.settle();
-  R.say(pat, 'cal');
-  await R.quick(pat, p.locator('#tb-cal'));
+  await R.quick(pat, p.locator('#tb-cal'));   // rule 18: the button the opening line names
   await p.waitForSelector('#sc-cal.on .dc');
   await R.settle();
   R.say(pat, 'change');

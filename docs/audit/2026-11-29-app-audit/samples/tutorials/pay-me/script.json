@@ -11,17 +11,12 @@
   {
    "id": "hook",
    "who": "sam",
-   "text": "Want your gig pay to reach you? Tell the band how to pay you."
-  },
-  {
-   "id": "tab",
-   "who": "sam",
-   "text": "Tap Pay at the bottom."
+   "text": "Want your gig pay to reach you? From Home, tap Pay at the bottom."
   },
   {
    "id": "dots",
    "who": "sam",
-   "text": "Tap the three dots."
+   "text": "To tell the band how to pay you, tap the three dots."
   },
   {
    "id": "open",

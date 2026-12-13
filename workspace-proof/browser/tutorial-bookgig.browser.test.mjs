@@ -63,10 +63,9 @@ test('TUT-G Book a gig: Pat adds a gig from Calendar, Sam\'s Home shows it with 
   // ── Pat books the gig. ──
   let g = R.seg.start(pat, 'pat');
   R.say(pat, 'hook');
-  await R.show(pat, p.locator('#oot-home-photo'));
-  await R.settle();
-  R.say(pat, 'cal');
-  await R.quick(pat, p.locator('#tb-cal'));
+  const bookPill = p.locator('#oot-twin .oot-pill-gig.oot-pill-empty');
+  assert.match(flat(await bookPill.innerText()), /^NO GIG YET .* \+ Book a gig$/);
+  await R.quick(pat, bookPill);   // rule 18: the button the opening line names, ringed, then tapped
   await p.waitForSelector('#sc-cal.on .dc');
   await R.settle();
   R.say(pat, 'book');

@@ -80,10 +80,7 @@ test('TUT-SUB Bring in a sub for a gig: Rosa has joined; Pat makes her a Guest; 
   let g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);   // the screen is up before its line is said
   R.say(pat, 'hook');
-  await P.show(pat, p.locator('#oot-home-photo'));
-  await P.settle(pat);
-  R.say(pat, 'mates');
-  await P.quick(pat, p.locator('#tb-band'));
+  await P.quick(pat, p.locator('#tb-band'));   // rule 18: the button the opening line names
   await rosaRow.waitFor({ timeout: 15000 });
   R.say(pat, 'rosadots');
   await P.quick(pat, rosaRow.locator('.oot-pop-kebab'));

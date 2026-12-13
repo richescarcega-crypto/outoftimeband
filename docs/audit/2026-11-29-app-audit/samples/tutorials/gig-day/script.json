@@ -11,12 +11,7 @@
   {
    "id": "hook",
    "who": "sam",
-   "text": "It's gig day. What do you open?"
-  },
-  {
-   "id": "home",
-   "who": "sam",
-   "text": "Home says Tonight, with the time to be there. Tap it."
+   "text": "It's gig day. What do you open? On Home, tap the Tonight button."
   },
   {
    "id": "where",

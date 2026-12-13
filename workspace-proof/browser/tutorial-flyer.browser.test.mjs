@@ -73,10 +73,7 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with his ow
   // ── Pat makes the flyer. ──
   let g = R.seg.start(pat, 'pat');
   R.say(pat, 'hook');
-  await R.show(pat, p.locator('#oot-home-photo'));
-  await R.settle();
-  R.say(pat, 'cal');
-  await R.quick(pat, p.locator('#tb-cal'));
+  await R.quick(pat, p.locator('#tb-cal'));   // rule 18: the button the opening line names
   await p.waitForSelector('#sc-cal.on .dc');
   await R.settle();
   R.say(pat, 'open');

@@ -87,9 +87,6 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
   const g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);   // the screen is up before its line is said
   R.say(pat, 'hook');
-  await P.show(pat, p.locator('#oot-home-photo'));
-  await P.settle(pat);
-  R.say(pat, 'pay');
   await P.quick(pat, p.locator('#tb-pay'));
   await p.locator('#pay-balances .pb-log-open', { hasText: 'Pay log · nothing logged yet' }).waitFor();
   R.say(pat, 'new');

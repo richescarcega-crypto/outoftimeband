@@ -59,9 +59,6 @@ test('TUT-PAYME How to pay me: Sam saves his Venmo as the way he likes to be pai
   const g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);   // the screen is up before its line is said
   R.say(sam, 'hook');
-  await P.show(sam, sp.locator('#oot-home-photo'));
-  await P.settle(sam);
-  R.say(sam, 'tab');
   await P.quick(sam, sp.locator('#tb-pay'));
   await sp.waitForSelector('#sc-pay.on #pay-menu-btn');
   R.say(sam, 'dots');

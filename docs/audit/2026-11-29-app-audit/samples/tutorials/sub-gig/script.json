@@ -11,17 +11,12 @@
   {
    "id": "hook",
    "who": "pat",
-   "text": "Need a sub? Invite them like any musician, then make them a guest."
-  },
-  {
-   "id": "mates",
-   "who": "pat",
-   "text": "Tap Mates at the bottom."
+   "text": "Need a sub for a gig? From Home, tap Mates at the bottom."
   },
   {
    "id": "rosadots",
    "who": "pat",
-   "text": "Rosa joined as a musician. Tap the three dots by her name."
+   "text": "Rosa joined by invite, like any musician. Tap the three dots by her name."
   },
   {
    "id": "role",

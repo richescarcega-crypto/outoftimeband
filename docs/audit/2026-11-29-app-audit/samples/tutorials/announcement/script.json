@@ -11,12 +11,7 @@
   {
    "id": "hook",
    "who": "pat",
-   "text": "Something the whole band must see? Post an announcement on everyone's Home."
-  },
-  {
-   "id": "dots",
-   "who": "pat",
-   "text": "On Home, tap the three dots."
+   "text": "Something the whole band must see? From Home, tap the three dots."
   },
   {
    "id": "menu",
