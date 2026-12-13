@@ -667,7 +667,7 @@ test('FOUND-FLASH found is a green "Found it 🙂"; nothing found is a red "Didn
     await rp.locator('#si-find .af-result').first().click();
     await rp.waitForSelector('#si-find .lk-panel[data-state="done"]', { timeout: 20000 });
     assert.equal(await pageText('#si-find .fr-h'), 'Found it 🙂');
-    assert.equal(await colorOf('#si-find .fr-h'), mode === 'dark' ? 'rgb(61, 220, 132)' : 'rgb(17, 128, 63)', 'green');
+    assert.equal(await colorOf('#si-find .fr-h'), mode === 'dark' ? 'rgb(61, 220, 132)' : 'rgb(11, 107, 51)', 'green');
     await rp.waitForTimeout(1200);   // the flash runs once
     await shot(rp, 'found-flash-ok-' + mode);
     // A version nothing else knows: the panel says it wasn't found, in red, and what to do instead.

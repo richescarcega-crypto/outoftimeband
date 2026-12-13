@@ -89,3 +89,6 @@ The lessons that are walkthroughs only (alerts, quick-start, unavailable, switch
 14. **Whose phone** *(Dec 12)*: at every phone change the kit shows a big "<ROLE> · <Name>'s phone" banner for 2.5 s (WHOSE-PHONE), and the line said there names the role, e.g. "On Sam's phone, a band member, …" or "On Pat's phone, the admin, …".
 15. **No zooming** *(Dec 12)*: the picture is never zoomed in; the whole phone stays in view (the kit ignores zooms).
 16. **Highlight what's named** *(Dec 12)*: when a line names things on screen ("its recording, BPM and length, all filled in"), ring each one in turn, in the order said, at least 1.8 s each (`R.showEach`). Never name something on screen without pointing at it.
+17. **Numbered** *(Dec 12)*: every video is sent and reported as "Video N · Title", N being its number in the table above (fixed; never renumbered).
+
+18. **The opening line rings what it talks about.** On Home, the first question names the button the viewer will tap ("Want to see your gig info? From Home, tap the Next gig button.") and that button is ringed before the tap. Prefer the Home button that leads there (Next gig, Next rehearsal, Needs you) over a bottom tab when one exists. (Rich, Dec 12, on the stage-view video.)

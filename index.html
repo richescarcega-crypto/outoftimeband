@@ -31915,7 +31915,7 @@ function _ootGigChangeDecorate(ev){
   var bandId = _ootBandIdNow();
   var mine = (_ootNotices.byBand[bandId] || []).filter(function(n){ return String(n.gigId) === String(ev.id) && !n.supersededBy; }).sort(function(a, b){ return (b.at || 0) - (a.at || 0); })[0];
   if(mine){
-    html += '<div class="gc-mine" data-state="' + GC().state(mine) + '"><div class="gc-kicker">' + (mine.kind === 'cancel' ? 'GIG CANCELED' : 'GIG CHANGED') + ' · FROM ' + _ootE(_ootRehName(mine.by).toUpperCase()) + '</div>' +
+    html += '<div class="gc-mine" data-state="' + GC().state(mine) + '"><div class="gc-kicker">' + (mine.kind === 'cancel' ? 'GIG CANCELED' : mine.kind === 'setlist' ? 'SETLIST UPDATED' : 'GIG CHANGED') + ' · FROM ' + _ootE(_ootRehName(mine.by).toUpperCase()) + '</div>' +
       (mine.lines || []).map(function(l){ return '<div class="gc-line">' + _ootE(l) + '</div>'; }).join('') + (mine.note ? '<div class="ns-note">“' + _ootE(mine.note) + '”</div>' : '') +
       (mine.ackAt ? '<div class="gc-acked">✓ You acknowledged this ' + _ootE(new Date(mine.ackAt).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })) + '</div>'
         : '<button type="button" class="onb-primary gc-ack" style="margin-top:8px">Got it</button>') + '</div>';
