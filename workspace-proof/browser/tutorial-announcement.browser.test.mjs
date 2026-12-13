@@ -131,7 +131,9 @@ test('TUT-ANN Post an announcement: Pat posts from Home ⋮ → Announcements, i
   R.say(pat, 'down');
   await P.tap(pat, row.locator('.ann-down'), 'Take down for everyone');
   await p.waitForSelector('#app-confirm-ok', { state: 'visible' });
+  assert.equal(flat(await p.innerText('#app-confirm-message')), 'It will disappear for everyone in this band, not just you.');
   R.say(pat, 'confirm');
+  await R.showEach(pat, [p.locator('#app-confirm-message')]);   // the popup, said and ringed while it's up (Rich, Dec 13)
   await P.tap(pat, '#app-confirm-ok', 'Take down');
   await waitForToast(p, (t) => t.text === 'Taken down for everyone');
   R.seg.end(g, pat);
