@@ -45,7 +45,8 @@ behind this plan is in the line numbers below (`samples/tutorials/<name>/script.
 | 15 | stage-setlist | Stage view and other ways to share | Bandleader | share-setlist 26–35 |
 | **Rehearsals** |
 | 16 | propose-rehearsal ☝ | Find a rehearsal date everyone can make | Everyone | propose-rehearsal, all |
-| 17 | phone-calendar ☝ | Put a gig or rehearsal in your phone's calendar | Everyone | replaces share-rehearsal (stills) with a live recording |
+| 17 | phone-calendar ☝ | Put a gig or rehearsal in your phone's native calendar | Everyone | replaces share-rehearsal (stills) with a live recording; one gig, and the updated file after a change |
+| 17a | phone-schedule | Put your whole band schedule in your native calendar | Everyone | new (Dec 12): Calendar ⋮ → Share band schedule → Download calendar file; split from phone-calendar to keep each video to one job |
 | **Gigs** |
 | 18 | book-gig ☝ | Book a gig | Bandleader | book-gig 1–4 |
 | 19 | change-gig | Change or cancel a gig | Bandleader | book-gig 5–15 |
