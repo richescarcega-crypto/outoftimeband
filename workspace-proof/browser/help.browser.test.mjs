@@ -86,7 +86,7 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   const ov = page.locator('#oot-help .hlp-overview');
   assert.equal(await ov.locator('b').innerText(), 'Watch the overview');
   assert.equal(await ov.locator('small').first().innerText(), 'One app for the whole band: plan it once, everyone knows what\'s next.');
-  assert.deepEqual(await rows(page, '#oot-help .hlp-overview'), [['Watch the overview', 'Everyone', '2:51']]);
+  assert.deepEqual(await rows(page, '#oot-help .hlp-overview'), [['Watch the overview', 'Everyone', '2:52']]);
   // HELP-JOBS (Dec 12): grouped by what a musician is doing, in the order a band meets it; Start here open the first time.
   assert.deepEqual(await topicsOf(page), [['Start here', 'true', false], ['Set up your band', 'false', true], ['Songs & setlists', 'false', true], ['Rehearsals', 'false', true], ['Gigs', 'false', true], ['Talk to the band', 'false', true], ['Getting paid', 'false', true]],
     'Start here, then the jobs in order; Start here open the first time; no original-app topic for a new band');
@@ -96,7 +96,7 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   // Dec 13: "Got an invite?" and "Create your band" are retired (Help is only opened inside a band); a member's first
   // lesson is their profile photo; a bandleader's is Invite your musicians.
   assert.deepEqual(await rows(page, '#hlp-p-start .hlp-item'), [['Add your profile photo', 'Everyone', '1:10'],
-    ['Invite your musicians', 'Bandleader', '2:04'], ['Bandleader quick start: songs, first gig, invites', 'Bandleader', '']]);
+    ['Invite your musicians', 'Bandleader', '2:15'], ['Bandleader quick start: songs, first gig, invites', 'Bandleader', '']]);
   // Not listed here: phone alerts (no build sets them up yet: GUIDE-ALERTS-NOT-SET-UP) and Send feedback (this band
   // isn't in the beta, where Send feedback lives: GUIDE-FEEDBACK-BETA). GD-FB proves feedback is listed in a beta band.
   // Each lesson names the tab it happens on.
@@ -120,7 +120,7 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   await page.waitForSelector('#oot-help .hlp-player:not([hidden]) video');
   assert.equal(await page.innerText('#oot-help .hlp-ptitle'), 'Watch the overview');
   const media = await page.evaluate(() => { const v = document.querySelector('#oot-help video'), t = v.querySelector('track'); return { poster: v.getAttribute('poster'), src: v.querySelector('source').getAttribute('src'), def: t.hasAttribute('default'), vtt: t.getAttribute('src') }; });
-  assert.deepEqual(media, { poster: 'tutorials/posters/overview.jpg?v=dc3cfdc3', src: 'tutorials/overview.mp4?v=dc3cfdc3', def: false, vtt: 'tutorials/overview.vtt?v=dc3cfdc3' });
+  assert.deepEqual(media, { poster: 'tutorials/posters/overview.jpg?v=2d424e20', src: 'tutorials/overview.mp4?v=2d424e20', def: false, vtt: 'tutorials/overview.vtt?v=2d424e20' });
   assert.equal((await page.request.get(server.origin + '/' + media.poster)).status(), 200, 'the poster is served');
   await ready(page, 130);
   await playMuted(page);

@@ -76,6 +76,16 @@ test('TUT-INVITE Invite your musicians: Pat makes Sam\'s invitation from Mates, 
   await p.locator('#oot-invite .inv-for').click();
   await R.type(pat, '#oot-invite .inv-for', 'Sam (bass)');
   await held(R, pat, '#oot-invite .inv-for');   // the finished entry, ringed
+  // Rich (request 75/Video 21): name both choices, in order, each ringed; Musician stays picked (nothing tapped).
+  const roles = p.locator('#oot-invite .inv-role');
+  assert.deepEqual((await roles.allInnerTexts()).map((x) => x.trim()), ['Musician', 'Sub'], 'Musician, then Sub');
+  assert.equal(await roles.nth(0).getAttribute('aria-pressed'), 'true', 'Musician is picked');
+  R.say(pat, 'musician');
+  await R.showEach(pat, [roles.nth(0), roles.nth(1)], 1200);
+  await P.show(pat, roles.nth(0));
+  await P.settle(pat);
+  assert.equal(await roles.nth(0).getAttribute('aria-pressed'), 'true', 'Musician stays picked');
+  R.say(pat, 'createlink');
   await P.tap(pat, '#oot-invite .inv-create', 'Create invitation link');
   await p.waitForSelector('#oot-invite .inv-link');
   R.say(pat, 'blur');   // Rich: before sending, ring what's ready and who it's for, and hold it

@@ -24,10 +24,20 @@
     {
       "id": "forwho",
       "who": "pat",
+      "text": "Note who it's for, so you can keep track."
+    },
+    {
+      "id": "musician",
+      "who": "pat",
+      "text": "Choose Musician or Sub. Sam is joining as a full member, so leave Musician selected."
+    },
+    {
+      "id": "createlink",
+      "who": "pat",
+      "text": "Tap Create invitation link.",
       "taps": [
         "Create invitation link"
-      ],
-      "text": "Note who it's for, so you can keep track. Then tap Create invitation link."
+      ]
     },
     {
       "id": "blur",
@@ -37,7 +47,7 @@
     {
       "id": "copy",
       "who": "pat",
-      "text": "Copy link copies it, to paste into an email or anywhere."
+      "text": "Copy link puts it on your clipboard, to paste into an email or any app."
     },
     {
       "id": "textit",
@@ -111,7 +121,7 @@
     {
       "id": "mates",
       "who": "pat",
-      "text": "Back on your phone, Sam shows up on Mates."
+      "text": "Back on your phone, Sam now appears on Mates."
     },
     {
       "id": "expired",

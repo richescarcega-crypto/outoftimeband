@@ -98,6 +98,15 @@ def stamp(seconds):
 def captions(text, beginning, end):
     # Pair short lines and divide the spoken window by visible text length.
     rows = textwrap.wrap(text, 36, break_long_words=False)
+    # No orphan: an odd row count leaves the last row alone on a cue for a fraction of a second ("busy." for 0.27 s).
+    # Try other widths, nearest 36 first, from 28 up to 42 (template 2's caption limit), until the rows pair up; keep 36
+    # if none does.
+    if len(rows) > 1 and len(rows) % 2:
+        for width in sorted(range(28, 43), key=lambda w: (abs(w - 36), w)):
+            narrower = textwrap.wrap(text, width, break_long_words=False)
+            if len(narrower) % 2 == 0:
+                rows = narrower
+                break
     groups = ["\n".join(rows[i:i+2]) for i in range(0, len(rows), 2)]
     counts = [len(g) for g in groups]
     total = sum(counts)
