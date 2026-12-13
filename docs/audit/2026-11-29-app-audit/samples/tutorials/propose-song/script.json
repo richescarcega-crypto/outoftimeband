@@ -16,17 +16,17 @@
     {
       "id": "tab",
       "who": "sam",
-      "text": "Tap Songs at the bottom."
+      "text": "Suggestions start in Songs. Tap Songs at the bottom."
     },
     {
       "id": "dots",
       "who": "sam",
-      "text": "To see the song options, tap the three dots."
+      "text": "To suggest a song, tap the three dots."
     },
     {
       "id": "opts",
       "who": "sam",
-      "text": "The options: Add new song, Quick paste, Suggest a song and Song suggestions."
+      "text": "Options include Add new song, Quick paste, Suggest a song and Song suggestions."
     },
     {
       "id": "opts2",
@@ -50,6 +50,11 @@
       "text": "Type the song and who plays it, then tap Find."
     },
     {
+      "id": "versions",
+      "who": "sam",
+      "text": "Up to three matching versions come back, each with its length."
+    },
+    {
       "id": "pick",
       "who": "sam",
       "text": "Tap the version you mean."
@@ -63,7 +68,7 @@
     {
       "id": "note",
       "who": "sam",
-      "text": "Optionally, add a note for the band."
+      "text": "Optionally, add a note for the band, saying why you picked it."
     },
     {
       "id": "send",
@@ -94,6 +99,11 @@
       "id": "vote",
       "who": "pat",
       "text": "Pat can listen and vote. Pat taps thumbs up."
+    },
+    {
+      "id": "votes",
+      "who": "pat",
+      "text": "Sam's suggestion counts as one vote. Pat's makes two."
     },
     {
       "id": "accept",

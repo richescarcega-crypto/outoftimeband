@@ -112,6 +112,9 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   await RR.type(sam, '#oot-sugg .sg-find', 'neon tide tidewaters');
   await P.tap(sam, '#oot-sugg .sg-find-go', 'Find');
   await sp.waitForFunction(() => document.querySelectorAll('#oot-sugg .sg-result').length === 3 && document.querySelectorAll('#oot-sugg .af-rlen').length === 3, null, { timeout: 10000 });
+  // NO DEAD AIR (lead, Dec 13: nothing silent over 3.5 s): the versions that come back are said and rung.
+  R.say(sam, 'versions');
+  await R.showEach(sam, [0, 1, 2].map((i) => sp.locator('#oot-sugg .sg-result').nth(i)));
   R.say(sam, 'pick');
   await P.quick(sam, sp.locator('#oot-sugg .sg-result').nth(1));   // the studio recording, 4:14
   await sp.waitForSelector('#oot-sugg .lk-panel[data-state="done"]', { timeout: 20000 });
@@ -156,6 +159,10 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   await R.showEach(pat, [row.locator('.sg-art.sg-listen')]);
   await P.quick(pat, row.locator('.sg-yes'));
   await pp.waitForFunction(() => { const b = document.querySelector('#oot-sugg .sg-row .sg-yes'); return b && b.getAttribute('aria-pressed') === 'true'; }, null, { timeout: 10000 });
+  // NO DEAD AIR (lead, Dec 13: nothing silent over 3.5 s): the count going to two is said as it happens.
+  assert.match(flat(await row.locator('.sg-yes').innerText()), /\b2$/, 'Sam\'s vote and Pat\'s');
+  R.say(pat, 'votes');
+  await P.show(pat, row.locator('.sg-yes'));
   R.say(pat, 'accept');
   // TOAST LINE (Rich, Dec 13): "Neon Tide was added to the song list." is said while it's up, ringed (toastTap).
   await toastTap(R, P, pat, row.locator('.sg-accept'), 'Accept into Songs', 'added', /^Neon Tide was added to the song list\.$/);
