@@ -38,7 +38,7 @@
     {
       "id": "dots",
       "who": "pat",
-      "text": "Tap the three dots for this setlist."
+      "text": "To send it to the band, tap the three dots."
     },
     {
       "id": "publish",
@@ -56,12 +56,12 @@
     {
       "id": "who",
       "who": "pat",
-      "text": "Who needs to know: all 4 bandmates. Select all and Select none change every tick."
+      "text": "Who needs to know: all 4 bandmates. Select all and Select none set every one."
     },
     {
       "id": "whonames",
       "who": "pat",
-      "text": "Sam, Ed, Jo and Dana are ticked, so everyone gets a notice."
+      "text": "Sam, Ed, Jo and Dana are checked, so everyone gets a notice."
     },
     {
       "id": "send",
