@@ -152,9 +152,9 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   await P.quick(pat, row.locator('.sg-yes'));
   await pp.waitForFunction(() => { const b = document.querySelector('#oot-sugg .sg-row .sg-yes'); return b && b.getAttribute('aria-pressed') === 'true'; }, null, { timeout: 10000 });
   R.say(pat, 'accept');
-  await P.tap(pat, row.locator('.sg-accept'), 'Accept into Songs');
+  // TOAST LINE (Rich, Dec 13): "Neon Tide was added to the song list." is said while it's up, ringed (toastTap).
+  await toastTap(R, P, pat, row.locator('.sg-accept'), 'Accept into Songs', 'added', /^Neon Tide was added to the song list\.$/);
   await pp.waitForSelector('#song-info-modal.on .sd-add-setlist', { timeout: 10000 });
-  R.say(pat, 'added');
   await P.show(pat, pp.locator('#song-info-modal #si-dur'));
   await P.settle(pat);
   await R.closing(pat, 'next');
