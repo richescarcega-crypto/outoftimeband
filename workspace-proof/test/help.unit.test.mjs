@@ -41,7 +41,7 @@ test('HELP-U2 every recorded lesson: its length, a rev that changes with the vid
     assert.equal(typeof l.burned, 'boolean', l.id + ' says whether its captions are burned in');
   }
   // Lessons in template 2 (and the overview) have no captions in the picture; the rest still do until re-recorded.
-  assert.deepEqual(all.filter((l) => l.file && !l.burned).map((l) => l.id), ['overview', 'profile-photo', 'invite', 'import-songs', 'announcement', 'band-look', 'sub-gig', 'settle-up']);
+  assert.deepEqual(all.filter((l) => l.file && !l.burned).map((l) => l.id), ['overview', 'profile-photo', 'invite', 'import-songs', 'announcement', 'band-look', 'sub-gig', 'settle-up', 'contacts']);
 });
 
 test('HELP-U3 Next follows the listed order (Start here, then the jobs in a band\'s order); planned ones never play', () => {
