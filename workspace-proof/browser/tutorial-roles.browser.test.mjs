@@ -18,11 +18,11 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
-import { configureHarness, pageErrors, waitForToast, isSuccess } from './app-page.mjs';
+import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, CAST } from './tutorial-kit.mjs';
 import { paced } from './tutorial-paced.mjs';
-import { band, homeHasArt, keepCut, menuTour, held } from './tutorial-recut.mjs';
+import { band, homeHasArt, keepCut, menuTour, held, toastTap, toastLine } from './tutorial-recut.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -101,8 +101,7 @@ test('TUT-ROLES Roles: Pat makes Ed an admin (Guest explained), removes Jo and c
   await P.show(pat, edRoles.locator('.roles-set[data-role="guest"]'));
   await P.settle(pat);
   R.say(pat, 'role3');
-  await P.tap(pat, edRoles.locator('.roles-set[data-role="admin"]'), 'Admin');
-  await waitForToast(p, (t) => t.text === 'Role updated' && isSuccess(t));
+  await toastTap(R, P, pat, edRoles.locator('.roles-set[data-role="admin"]'), 'Admin', 'roleset', /^Role updated$/);
   R.say(pat, 'rolex');
   await P.quick(pat, p.locator('#oot-roles .roles-close'));
   R.seg.end(g, pat);
@@ -137,8 +136,7 @@ test('TUT-ROLES Roles: Pat makes Ed an admin (Guest explained), removes Jo and c
   assert.match(flat(await p.innerText('#app-confirm')), /Remove Jo Marsh from Harbor Street Band\?/);
   R.say(pat, 'remove3');   // Rich: ring what the box says before the tap
   await held(R, pat, '#app-confirm-card');
-  await P.tap(pat, '#app-confirm-ok', 'Remove');
-  await waitForToast(p, (t) => t.text === 'Jo Marsh removed from Harbor Street Band');
+  await toastTap(R, P, pat, '#app-confirm-ok', 'Remove', 'removed', /^Jo Marsh removed from Harbor Street Band$/);
   await p.waitForFunction(() => !/Jo Marsh/.test(document.getElementById('ml').innerText), null, { timeout: 15000 });
   R.say(pat, 'wrong');
   await P.settle(pat);
@@ -161,8 +159,10 @@ test('TUT-ROLES Roles: Pat makes Ed an admin (Guest explained), removes Jo and c
   assert.match(flat(await p.innerText('#app-confirm')), /Cancel the invitation for Lee \(keys\)\?/);
   R.say(pat, 'wrong4');
   await held(R, pat, '#app-confirm-card');
+  // The "Invitation canceled" toast: its line starts the moment it's up (toastLine), ringed and still up at the end.
+  R.afterNextTap(() => p.locator('#app-toast').filter({ hasText: /^Invitation canceled$/ }).waitFor({ state: 'visible', timeout: 10000 }));
   await P.quick(pat, p.locator('#app-confirm-ok'));
-  await waitForToast(p, (t) => t.text === 'Invitation canceled' && isSuccess(t));
+  await toastLine(R, P, pat, 'canceled', /^Invitation canceled$/);
   await p.locator('#oot-invite .inv-row[data-status="pending"]', { hasText: WRONG }).waitFor({ state: 'detached', timeout: 15000 });
   R.say(pat, 'wrongx');
   await P.quick(pat, p.locator('#oot-invite .inv-close'));

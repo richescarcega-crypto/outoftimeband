@@ -52,6 +52,11 @@
       "text": "For Ed, pick Admin."
     },
     {
+      "id": "roleset",
+      "who": "pat",
+      "text": "Role updated: Ed is an Admin now."
+    },
+    {
       "id": "rolex",
       "who": "pat",
       "text": "Tap the X at the top right to finish."
@@ -88,6 +93,11 @@
         "Remove"
       ],
       "text": "It asks to remove Jo Marsh from Harbor Street Band. Tap Remove."
+    },
+    {
+      "id": "removed",
+      "who": "pat",
+      "text": "Jo Marsh is removed from the band."
     },
     {
       "id": "wrong",
@@ -129,6 +139,11 @@
       "id": "wrong4",
       "who": "pat",
       "text": "It asks to cancel Lee's invitation. Confirm, and that link stops working."
+    },
+    {
+      "id": "canceled",
+      "who": "pat",
+      "text": "The invitation for Lee is canceled."
     },
     {
       "id": "wrongx",
