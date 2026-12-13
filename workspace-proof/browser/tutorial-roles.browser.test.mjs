@@ -88,7 +88,7 @@ test('TUT-ROLES Roles: Pat makes Ed an admin (Guest explained), removes Jo and c
   await chg.waitFor({ state: 'visible' });
   assert.equal(flat(await chg.innerText()), '★ Change role… Now: Musician');
   R.say(pat, 'options');   // Ed's ⋮ menu: each option ringed top to bottom
-  assert.equal((await menuTour(R, pat, p.locator('.cal-ev-menu'), 1000, 'button')).length, 3);
+  assert.equal((await menuTour(R, pat, p.locator('.cal-ev-menu'))).length, 3);   // the three options (not the × close)
   R.say(pat, 'role2');
   await P.quick(pat, chg);
   await p.waitForSelector('#oot-roles .roles-row');
