@@ -165,4 +165,4 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 | 23 | sub-gig "Bring in a sub for a gig" re-made (both ways in, Rosa's details walk, no banner), faf0cc3 (1:18) | Dec 13, 1:09 AM | rejected (request 75)
 | 24 | roles "Roles: admins, guests, and removing someone" re-take (no banner), ea703c9 (2:32) | Dec 13, 1:14 AM | rejected (requests 77–80)
 | 25 | phone-calendar "Your band's calendar" tour (replaces Video 16; key walk, gig details in screen order, export line), f8c1937 (2:00) | Dec 13, 1:26 AM | reviewed: re-take (requests 81–87)
-| 26 | contacts "Band contacts" re-take (no banner), a1cec8e (1:26) | Dec 13, 1:39 AM | sent
+| 26 | contacts "Band contacts" re-take (no banner), a1cec8e (1:26) | Dec 13, 1:39 AM | reviewed: re-take (requests 88–94)
