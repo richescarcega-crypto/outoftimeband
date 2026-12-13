@@ -212,3 +212,4 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 | 37 | import-songs "Import your song list" re-cut (request 96 every-member line, three-dots purpose, check-mark wording, no gap over 3.5 s), 352db2c (1:20) | Dec 13, 4:00 AM | approved ("I'm good with that video")
 | 38 | profile-photo "Add your profile photo" re-cut (statement lead-in with purpose, tone pass, every bandmate then Pat's phone), 29b8d9d (1:10) | Dec 13, 4:02 AM | approved ("I'm good with that video")
 | 39 | publish-setlist "Publish a setlist" re-cut (section 7 rules: tab line, notice line, green note), 0f58400 (1:30) | Dec 14, morning | reviewed: re-cut (request 126) |
+| 40 | overview "Watch the overview first" re-render (requests 111, 113–120: what the app is, tabs introduced on Home, social pages shown, flyer, Pay path, handoff), 4d3ec7e (3:40) | Dec 14, morning | sent |
