@@ -79,22 +79,22 @@
     {
       "id": "sam",
       "who": "sam",
-      "text": "On your bandmate Sam's phone, a banner shows up on Home. Tap it."
+      "text": "On your bandmate Sam's phone, a banner shows up on Home. Sam taps it."
     },
     {
       "id": "opengig",
       "who": "sam",
-      "text": "The setlist is ready. Tap Open the gig in Harbor Street Band."
+      "text": "The setlist is ready. Sam taps Open the gig in Harbor Street Band."
     },
     {
       "id": "gotit",
       "who": "sam",
-      "text": "Tap Got it, so you know Sam has it."
+      "text": "Sam taps Got it, so you know Sam has it."
     },
     {
       "id": "view",
       "who": "sam",
-      "text": "Then tap View setlist to see the songs."
+      "text": "Then Sam taps View setlist to see the songs."
     },
     {
       "id": "songs",

@@ -77,7 +77,7 @@
     {
       "id": "tabp",
       "who": "pat",
-      "text": "Tap Songs at the bottom."
+      "text": "Pat taps Songs at the bottom."
     },
     {
       "id": "dot",
@@ -87,7 +87,7 @@
     {
       "id": "see1",
       "who": "pat",
-      "text": "Want to see the song options? Tap the three dots."
+      "text": "Pat taps the three dots to see the song options."
     },
     {
       "id": "opts2",
@@ -97,7 +97,7 @@
     {
       "id": "see2",
       "who": "pat",
-      "text": "Tap Song suggestions.",
+      "text": "Pat taps Song suggestions.",
       "taps": [
         "Song suggestions"
       ]
@@ -111,17 +111,17 @@
     {
       "id": "listen",
       "who": "pat",
-      "text": "To listen to the suggested song, tap its album art."
+      "text": "To listen to the suggested song, Pat taps its album art."
     },
     {
       "id": "back",
       "who": "pat",
-      "text": "When you're done listening, go back to the band app."
+      "text": "Done listening, Pat goes back to the band app."
     },
     {
       "id": "back2",
       "who": "pat",
-      "text": "You're right where you left off."
+      "text": "It's right where Pat left off."
     },
     {
       "id": "votes",
@@ -131,7 +131,7 @@
     {
       "id": "vote",
       "who": "pat",
-      "text": "Pat likes it: tap thumbs up."
+      "text": "Pat likes it and taps thumbs up."
     },
     {
       "id": "accept",
@@ -139,7 +139,7 @@
       "taps": [
         "Accept into Songs"
       ],
-      "text": "After the vote, the bandleader decides. Tap Accept into Songs."
+      "text": "After the vote, the bandleader decides. Pat taps Accept into Songs."
     },
     {
       "id": "added",
@@ -149,7 +149,7 @@
     {
       "id": "close",
       "who": "pat",
-      "text": "Tap the X at the top right to go back to Songs."
+      "text": "Pat taps the X at the top right to go back to Songs."
     },
     {
       "id": "who",

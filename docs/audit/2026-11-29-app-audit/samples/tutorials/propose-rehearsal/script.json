@@ -65,7 +65,7 @@
     {
       "id": "vote",
       "who": "sam",
-      "text": "On your bandmate Sam's phone, a banner shows up on Home. Tap it."
+      "text": "On your bandmate Sam's phone, a banner shows up on Home. Sam taps it."
     },
     {
       "id": "vote2",
@@ -73,22 +73,22 @@
       "taps": [
         "Vote"
       ],
-      "text": "It's a rehearsal to vote on. Tap Vote."
+      "text": "It's a rehearsal to vote on. Sam taps Vote."
     },
     {
       "id": "cant",
       "who": "sam",
-      "text": "Yes, Maybe or Can't for each date. Sam can't do Thursday: tap Can't."
+      "text": "Yes, Maybe or Can't for each date. Sam can't do Thursday, so taps Can't."
     },
     {
       "id": "yes",
       "who": "sam",
-      "text": "Saturday's fine: tap Yes."
+      "text": "Saturday's fine: Sam taps Yes."
     },
     {
       "id": "save",
       "who": "sam",
-      "text": "Can't for Thursday, Yes for Saturday. Tap Save vote.",
+      "text": "Can't for Thursday, Yes for Saturday. Sam taps Save vote.",
       "taps": [
         "Save vote"
       ]
