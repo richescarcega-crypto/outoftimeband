@@ -92,6 +92,11 @@
       "text": "Sam taps Got it, so you know Sam has it."
     },
     {
+      "id": "acked",
+      "who": "sam",
+      "text": "A green note says Pat can see Sam got it."
+    },
+    {
       "id": "view",
       "who": "sam",
       "text": "Then Sam taps View setlist to see the songs."

@@ -127,7 +127,8 @@ test('TUT-PUB Send the setlist to the band: Pat publishes the setlist for the gi
   R.say(sam, 'gotit');
   assert.match(flat(await sp.innerText('#oot-gc-box .gc-kicker')), /^SETLIST UPDATED · FROM PAT RIVERA/);
   await R.sameLabel(sam, '#oot-gc-box .gc-ack', 'Got it');
-  await P.quick(sam, sp.locator('#oot-gc-box .gc-ack'));
+  // The green note is said the moment it's up, ringed, and checked still up at the line's end (toastTap).
+  await toastTap(R, P, sam, '#oot-gc-box .gc-ack', 'Got it', 'acked', /^Acknowledged — Pat Rivera can see you got it$/);
   await sp.waitForSelector('#oot-gc-box .gc-acked');
   // Sam sees the songs themselves: the gig's View setlist opens the setlist on Setlists.
   R.say(sam, 'view');

@@ -153,6 +153,11 @@
       "text": "It says Last Call moved to the opener. Sam taps Got it."
     },
     {
+      "id": "acked",
+      "who": "sam",
+      "text": "A green note says Pat can see Sam got it."
+    },
+    {
       "id": "next",
       "who": "sam",
       "text": "Next: Stage view and other ways to share."

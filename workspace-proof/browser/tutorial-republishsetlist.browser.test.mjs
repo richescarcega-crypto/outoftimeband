@@ -193,7 +193,8 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
   assert.match(flat(await sp.innerText('#oot-gc-box .gc-kicker')), /^SETLIST UPDATED · FROM PAT RIVERA/);
   await R.spot(sam, moved); await P.hold(sam, 1800); await R.unspot(sam);
   await R.sameLabel(sam, '#oot-gc-box .gc-ack', 'Got it');
-  await P.quick(sam, sp.locator('#oot-gc-box .gc-ack'));
+  // The green note is said the moment it's up, ringed, and checked still up at the line's end (toastTap).
+  await toastTap(R, P, sam, '#oot-gc-box .gc-ack', 'Got it', 'acked', /^Acknowledged — Pat Rivera can see you got it$/);
   await sp.waitForSelector('#oot-gc-box .gc-acked');
   await R.closing(sam, 'next', sp.locator('#oot-gc-box'));
   R.seg.end(g, sam);
