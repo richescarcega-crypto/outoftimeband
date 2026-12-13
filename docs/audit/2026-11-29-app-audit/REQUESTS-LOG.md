@@ -226,4 +226,5 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 | 43 | roles "Roles: admins, guests, and removing someone" re-take (requests 99–104: opener, purpose lines, Lee Park/Lee Chen wrong-person story and wrap-up, admin flyer fix, menu lines), c1bb218 (3:15) | Dec 14, morning | approved once requests 130–131 are in ("the rest is good") |
 | 44 | propose-song "Suggest a song" re-cut (section 7 lines, Options include menu, note line, "Your suggestion counts as one vote"), e065edb (1:41) | Dec 14, morning | approved ("I'm good with that video") |
 | 45 | add-song "Add a song with its recording and lyrics" new take (empty Key box ringed, Tap tempo 120, section 7 lines), a5c58f4 (2:10) | Dec 14, morning | reviewed: re-take opening (request 133) |
-| 46 | build-setlist (158b9bb) | sent | fill-details held back: its button still read "Fill 11 ticked details" (request 124); re-take after the wording change |
+| 46 | build-setlist (158b9bb) | reviewed: re-take opening + Done button (requests 134) | fill-details held back: its button still read "Fill 11 ticked details" (request 124); re-take after the wording change |
+| 47 | republish-setlist (9419bb7) | sent | |
