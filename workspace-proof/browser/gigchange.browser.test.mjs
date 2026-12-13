@@ -143,9 +143,24 @@ test('GC1 Dana, in BRAVO with an ALPHA draft open, gets ALPHA\'s load-in change,
   assert.equal(await dana.page.inputValue('#cin'), 'ALPHA: should we open with Last Call?');
 
   // Leader: Acknowledged / Opened / Not opened, then a follow-up that skips a last-second Got it.
+  // SEEN-LOADING: while who's seen it is still loading, the box says so; it never shows "(0)" in every group at once.
+  // Test-only shortcut (page.evaluate): a MutationObserver records every state the box passes through.
+  await avery.page.evaluate(() => {
+    window.__seen = { zero: 0, wait: 0 };
+    const look = () => {
+      const st = document.querySelector('#oot-gc-box .gc-status'); if (!st) return;
+      if (st.querySelector('.gc-seen-wait')) window.__seen.wait++;
+      const g = [...st.querySelectorAll('.gc-group b')].map((b) => b.textContent);
+      if (g.length === 3 && g.every((x) => /\(0\)$/.test(x))) window.__seen.zero++;
+    };
+    window.__seenObs = new MutationObserver(look); window.__seenObs.observe(document.body, { childList: true, subtree: true, characterData: true });
+  });
   await J.openGig(avery.page, F);
   await avery.page.waitForSelector('#oot-gc-box .gc-status');
   await avery.page.waitForFunction(() => /Acknowledged \(1\)/.test(document.querySelector('#oot-gc-box .gc-status').innerText), null, { timeout: 15000 });
+  const seen = await avery.page.evaluate(() => { window.__seenObs.disconnect(); return window.__seen; });
+  assert.equal(seen.zero, 0, 'SEEN-LOADING: never "(0)" in every group while loading');
+  console.log('[SEEN-LOADING]', JSON.stringify(seen));
   assert.deepEqual(await status(avery.page), { acknowledged: ['Dana Both'], read: [], waiting: ['Casey Alpha'] });
   await avery.page.evaluate(() => { const t = document.getElementById('app-toast'); if (t) t.style.display = 'none'; }); // screenshot only
   await shot(avery.page, 'gc1-leader-ack-list');

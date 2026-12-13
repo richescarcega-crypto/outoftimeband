@@ -31905,14 +31905,14 @@ function _ootGigChangeDecorate(ev){
   var body = document.getElementById('gd-body'); if(!body) return;
   if(!_ootGigOpen || _ootGigOpen.ev.id !== ev.id){
     if(_ootGigOpen && _ootGigOpen.unsub) _ootGigOpen.unsub();
-    _ootGigOpen = { ev: ev, leaderNotices: [], unsub: null };
+    _ootGigOpen = { ev: ev, leaderNotices: [], unsub: null, seen: '' };   // seen: '' until the notices load, then 'ok' or 'error' (SEEN-LOADING)
     if(_ootIsBandAdmin()){
       var gen = _ootBandListenerGen;
       _ootGigOpen.unsub = _ootBandScopedCollection('gigNotices').where('gigId', '==', String(ev.id)).onSnapshot(function(qs){
         if(gen !== _ootBandListenerGen || !_ootGigOpen) return;
         var l = []; qs.forEach(function(d){ l.push(Object.assign({ id: d.id }, d.data())); });
-        _ootGigOpen.leaderNotices = l; _ootGigChangeDecorate(_ootGigOpen.ev);
-      }, function(){});
+        _ootGigOpen.leaderNotices = l; _ootGigOpen.seen = 'ok'; _ootGigChangeDecorate(_ootGigOpen.ev);
+      }, function(){ if(gen !== _ootBandListenerGen || !_ootGigOpen) return; _ootGigOpen.seen = 'error'; _ootGigChangeDecorate(_ootGigOpen.ev); });
     }
   }
   var det = gigDetails[String(ev.id)] || {};
@@ -31943,10 +31943,12 @@ function _ootGigChangeDecorate(ev){
       var waitingIds = t.read.concat(t.waiting);
       html += '<div class="gc-status"><div class="gc-kicker">LATEST CHANGE · ' + _ootE(new Date(lc.at).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })) + ' · BY ' + _ootE(_ootRehName(lc.by).toUpperCase()) + '</div>' +
         (latest ? (latest.lines || []).map(function(l){ return '<div class="gc-line">' + _ootE(l) + '</div>'; }).join('') : '') +
+        // SEEN-LOADING: until the notices have loaded, a quiet line, not "(0)" in every group.
+        (_ootGigOpen.seen !== 'ok' ? '<div class="onb-muted gc-seen-wait">' + (_ootGigOpen.seen === 'error' ? 'Couldn’t check who’s seen it. Try again in a moment.' : 'Checking who’s seen it…') + '</div></div>' :
         '<div class="gc-group" data-group="acknowledged"><b>Acknowledged (' + t.acknowledged.length + ')</b>' + names(t.acknowledged) + '</div>' +
         '<div class="gc-group" data-group="read"><b>Opened, no Got it yet (' + t.read.length + ')</b>' + names(t.read) + '</div>' +
         '<div class="gc-group" data-group="waiting"><b>Not opened (' + t.waiting.length + ')</b>' + names(t.waiting) + '</div>' +
-        (waitingIds.length ? '<button type="button" class="onb-secondary gc-follow">Follow up with ' + waitingIds.length + ' still waiting</button>' : (t.acknowledged.length ? '<div class="gc-acked">Everyone acknowledged.</div>' : '')) + '</div>';
+        (waitingIds.length ? '<button type="button" class="onb-secondary gc-follow">Follow up with ' + waitingIds.length + ' still waiting</button>' : (t.acknowledged.length ? '<div class="gc-acked">Everyone acknowledged.</div>' : '')) + '</div>');
     }
     var flyer = _ootFlyerReviewReasons(ev);
     if(flyer && flyer.length) html += '<div class="gc-flyer"><b>Flyer needs review</b>' + flyer.map(function(r){ return '<div>' + _ootE(r) + '</div>'; }).join('') + '<button type="button" class="onb-secondary gc-flyer-open">Review flyer</button></div>';
