@@ -16958,6 +16958,13 @@ body:has(#oot-show) #oot-edit-review{z-index:9996;}
 body.light #sll .sl-addlen{color:#6b4e00;border-color:#c99d00;}
 #sll .sl-time[data-untimed]:not([data-untimed="0"]){color:#f5d36b;}
 body.light #sll .sl-time[data-untimed]:not([data-untimed="0"]){color:#7a5a00;}
+/* SETLIST-DRAFT-VISIBLE: a musician's quiet line under a setlist — the leader is editing, or it hasn't been sent yet. */
+#sll .sl-sent{margin-top:5px;font-size:12px;line-height:1.35;font-style:italic;color:#a9c1e6;white-space:normal;}
+#sll .sl-sent[data-sent="unsent"]{color:#f2cf6b;font-style:normal;font-weight:600;}
+body.light #sll .sl-sent{color:#45597d;}
+body.light #sll .sl-sent[data-sent="unsent"]{color:#7a5a00;}
+#sll .sl-loading{font-size:12px;color:#8aa8d6;font-style:italic;}
+body.light #sll .sl-loading{color:#45597d;}
 /* Setlists: the compact needs-setlist row (nearest gig first; the rest on request). */
 #sll .oot-needsl{margin:0 0 10px;padding:4px 10px;border-radius:12px;border:1px solid rgba(245,197,24,.4);background:rgba(245,197,24,.06);}
 #sll .oot-needsl .nsl-row{display:flex;align-items:center;gap:8px;min-height:44px;}
@@ -24776,6 +24783,7 @@ function initApp() {
   listenContacts();
   _ootListenMemberContacts();   // private bands: musicians' phone & email (no-op in r968)
   _ootListenSuggestions(); _ootListenBandAnnouncements();   // private bands: song suggestions, announcements
+  _ootListenSetlistPubs();   // private bands: published setlists, for musicians' Setlists (SETLIST-DRAFT-VISIBLE)
   listenAvailability();
   listenProposals();
   listenGigDetails();
@@ -27600,6 +27608,7 @@ function ootSwitchBand(bandId){
   listenImportantDates();   // the band's own important dates (moved from r968 or added here)
   _ootListenMemberContacts();
   _ootListenSuggestions(); _ootListenBandAnnouncements();
+  _ootListenSetlistPubs();
   try { rHome(); } catch(e){}  // also redraws the pending-proposal badge
   try { renderHomeRehearsalCue(); } catch(e){}
   try { if(document.getElementById('sc-chat').classList.contains('on')) rChatThreads(); } catch(e){}
@@ -32365,6 +32374,58 @@ function _ootLoadPubs(setlistId){
     _ootPubs[String(setlistId)] = l; return l;
   });
 }
+/** SETLIST-DRAFT-VISIBLE: who sees a setlist's working draft — the band's owners and admins (who publish it, as on the
+ *  show page), and a musician whose own edit is the latest (they're working on it). Everyone else sees what was sent. */
+function _ootSeesSetlistDraft(s){ return !_ootIsBandMode() || _ootIsBandAdmin() || !!(s && s.updatedBy != null && String(s.updatedBy) === String(ME)); }
+/** Published versions for the whole band, kept live so a musician's Setlists shows a new rev as soon as it's sent. */
+var _ootPubsLive = { state: 'off' };
+function _ootListenSetlistPubs(){
+  var gen = _ootBandListenerGen;
+  _ootPubsLive = { state: _ootIsBandMode() ? 'loading' : 'off' };
+  if(!_ootIsBandMode()) return;
+  // No answer (offline, nothing cached): after a while musicians see the draft, labelled as not sent.
+  setTimeout(function(){ if(gen === _ootBandListenerGen && _ootPubsLive.state === 'loading'){ _ootPubsLive.state = 'error'; _ootRerenderSetlists(); } }, 10000);
+  _ootListenScoped('setlistPubs', function(col){
+    return col.onSnapshot(function(qs){
+      if(gen !== _ootBandListenerGen) return;
+      var by = {};
+      qs.forEach(function(d){ var p = Object.assign({ id: d.id }, d.data()); (by[String(p.setlistId)] = by[String(p.setlistId)] || []).push(p); });
+      Object.keys(by).forEach(function(k){
+        try { var fx = OOT_SONG_FIXES.fixCaps; by[k].forEach(function(p){ (p.songs || []).forEach(function(x){ if(x && !x.divider && x.t) x.t = fx(x.t); }); }); } catch(e){}
+        _ootPubs[k] = by[k].sort(function(a, b){ return b.rev - a.rev; });
+      });
+      _ootPubsLive.state = 'ready';
+      _ootRerenderSetlists();
+    }, function(){
+      if(gen !== _ootBandListenerGen) return;
+      _ootPubsLive.state = 'error';
+      _ootRerenderSetlists();
+    });
+  });
+}
+/** What this phone shows for a setlist on Setlists: { songs, state } — 'draft' (editors, as before), 'loading',
+ *  'sent' (the latest published version), 'editing' (sent version, the draft differs) or 'unsent' (never published,
+ *  or the published versions couldn't load: the draft, labelled). */
+function _ootSetlistView(s){
+  var draft = (s && s.songs) || [];
+  if(_ootSeesSetlistDraft(s)) return { songs: draft, state: 'draft' };
+  if(_ootPubsLive.state === 'loading' && !_ootPubs[String(s.id)]) return { songs: null, state: 'loading' };
+  var pub = (_ootPubs[String(s.id)] || [])[0] || null;
+  if(!pub) return { songs: draft, state: 'unsent' };
+  return { songs: pub.songs || [], state: SP().sameSongs(pub.songs, _ootPlaySongs(draft)) ? 'sent' : 'editing', pub: pub };
+}
+function _ootSetlistEditorName(s){
+  var m = s && s.updatedBy != null ? (members || []).find(function(x){ return String(x.id) === String(s.updatedBy); }) : null;
+  var first = m && m.name ? String(m.name).trim().split(/\s+/)[0] : '';
+  return first || '';
+}
+/** The musician's one quiet line: who is editing, or that this one hasn't been sent. */
+function _ootSetlistSentLine(s, v){
+  if(v.state === 'editing'){ var n = _ootSetlistEditorName(s); return '<div class="sl-sent" data-sent="editing">' + _r366Esc((n || 'A bandleader') + ' is editing — you\'ll see changes when they\'re sent.') + '</div>'; }
+  // A setlist with no gig can't be sent; its strip already says "Draft · no gig yet".
+  if(v.state === 'unsent' && s.linkedGigId) return '<div class="sl-sent" data-sent="unsent">Draft · not sent yet — may change</div>';
+  return '';
+}
 function _ootPubLabel(pub){ return pub ? 'Published rev ' + pub.rev + ' · ' + new Date(pub.at).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' · ' + (pub.byName || _ootRehName(pub.by)) : 'WORKING DRAFT — not published'; }
 /** Set breaks ("Set 2", "Encore") live in the setlist's song list as dividers: never a song, never numbered or counted. */
 /** Rename setlist (private bands): the name only; the songs and their order are untouched. */
@@ -32465,7 +32526,12 @@ function _ootOpenPublish(s){
 }
 /** Stage setlist: preview the actual output, choose what's on it, then download or copy. */
 function _ootOpenStage(s){
-  _ootLoadPubs(s.id).then(function(pubs){
+  // SETLIST-DRAFT-VISIBLE: a musician gets the version that was sent, with no Working draft choice. Before the first
+  // send (or when the sent versions can't load) it's the draft, labelled as one.
+  var editor = _ootSeesSetlistDraft(s);
+  var load = _ootLoadPubs(s.id);
+  if(!editor) load = load.catch(function(){ return _ootPubs[String(s.id)] || []; });
+  load.then(function(pubs){
     var pub = pubs[0] || null;
     var ev = s.linkedGigId ? (events || []).find(function(e){ return String(e.id) === String(s.linkedGigId); }) : null;
     var st = { source: pub ? 'published' : 'draft', format: 'print', include: { keys: true, tempos: false, timings: true, bandNotes: false, myCues: false } };
@@ -32479,7 +32545,7 @@ function _ootOpenStage(s){
     function draw(){
       var pages = SP().stage(songs(), opts());
       ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">Stage setlist</div>' + _ootCloseBtn('inv-close stg-close') + '</div>' +
-        '<div class="onb-label">Version</div><div class="fly-seg">' + (pub ? '<button type="button" class="stg-src" data-v="published" aria-pressed="' + (st.source === 'published') + '">Published rev ' + pub.rev + '</button>' : '') + '<button type="button" class="stg-src" data-v="draft" aria-pressed="' + (st.source === 'draft') + '">Working draft</button></div>' +
+        '<div class="onb-label">Version</div><div class="fly-seg">' + (pub ? '<button type="button" class="stg-src" data-v="published" aria-pressed="' + (st.source === 'published') + '">Published rev ' + pub.rev + '</button>' : '') + ((editor || !pub) ? '<button type="button" class="stg-src" data-v="draft" aria-pressed="' + (st.source === 'draft') + '">Working draft</button>' : '') + '</div>' +
         '<div class="onb-label">Layout</div><div class="fly-seg"><button type="button" class="stg-fmt" data-v="print" aria-pressed="' + (st.format === 'print') + '">Print (Letter)</button><button type="button" class="stg-fmt" data-v="phone" aria-pressed="' + (st.format === 'phone') + '">Phone</button></div>' +
         '<div class="onb-label">Include</div>' + [['keys', 'Keys'], ['tempos', 'Tempos'], ['timings', 'Timings'], ['bandNotes', 'Band song notes'], ['myCues', 'My private cues (only on my copy)']].map(function(o){ return '<label class="med-check"><input type="checkbox" class="stg-inc" data-k="' + o[0] + '"' + (st.include[o[0]] ? ' checked' : '') + '> ' + o[1] + '</label>'; }).join('') +
         (st.include.myCues ? '<div class="fly-private">This copy includes your private cues — don\'t share it with the band.</div>' : '') +
@@ -32912,7 +32978,10 @@ function _ootOpenMediaEditor(slot, opts){
   ov.onclick = function(e){ if(e.target === ov) close(); };
   if(ov.querySelector('.med-bandview')) ov.querySelector('.med-bandview').onclick = function(){ close(); window.OOT_BANDVIEW.open(function(){ _ootOpenMediaEditor('portrait'); }); };
   var err = ov.querySelector('.med-error'), fmt = ov.querySelector('.med-help-format'), lowres = ov.querySelector('.med-lowres');
-  var showStage = function(){ ov.querySelector('.med-stage').style.display = 'block'; ov.querySelector('.med-new-only').style.display = _ootMedia.source && _ootMedia.source.kind === 'asset' ? 'none' : 'block'; _ootMediaSyncFit(); _ootMediaDrawPreview(); _ootMediaUpdateSave(); };
+  var showStage = function(){ ov.querySelector('.med-stage').style.display = 'block'; ov.querySelector('.med-new-only').style.display = _ootMedia.source && _ootMedia.source.kind === 'asset' ? 'none' : 'block'; _ootMediaSyncFit(); _ootMediaDrawPreview(); _ootMediaUpdateSave();
+    // PHOTO-INVIEW (Rich, Dec 12): a picked photo opened mostly below the bottom of the screen. Bring the whole preview into view.
+    var stg = ov.querySelector('.med-stage'); try { stg.scrollIntoView({ block: 'start', behavior: (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'auto' : 'smooth' }); } catch(e){}
+  };
   var loadFile = function(f, after){
     err.style.display = 'none'; fmt.style.display = 'none'; lowres.style.display = 'none';
     var chk = window.OOT_MEDIA.checkFile(f);
@@ -42481,7 +42550,9 @@ function rSets() {
   var _slPlan = _ootIsBandMode() ? _ootSetlistPlan(sets) : null;   // Rich, Dec 8 (Setlists 3): next gig, later gigs, drafts; past behind a button
   var _slList = _slPlan ? _slPlan.order : sets;
   _slList.forEach(function(s, idx){
-    var totalSecs = getSetDuration(s.songs);
+    // SETLIST-DRAFT-VISIBLE: musicians see the version that was sent; leaders (and whoever is editing) the working draft.
+    var _view = _ootSetlistView(s), _shown = _view.songs || [];
+    var totalSecs = getSetDuration(_shown);
     var durStr = totalSecs > 0 ? formatDuration(totalSecs) : '';
     var stripe = stripeColors[idx % stripeColors.length];
     var titleGrad = _slGradientAt(idx);
@@ -42501,10 +42572,11 @@ function rSets() {
         '<div style="display:flex;align-items:center;gap:10px;font-size:11px;color:#8aa8d6;">'+
           '<span style="display:inline-flex;align-items:center;gap:4px;">'+
             '<span style="display:inline-block;width:5px;height:5px;border-radius:50%;background:'+stripe+';opacity:.8;"></span>'+
-            (_ootIsBandMode() ? '<span class="sl-time" data-untimed="'+_ootSetlistTime(s.songs).untimed+'">'+_r366Esc(_ootSetlistTime(s.songs).text)+'</span>' : _ootSongCount(s.songs)+' song'+(_ootSongCount(s.songs)===1?'':'s'))+
+            (_ootIsBandMode() ? (_view.state === 'loading' ? '<span class="sl-time sl-loading" data-loading="1">Loading…</span>' : '<span class="sl-time" data-untimed="'+_ootSetlistTime(_shown).untimed+'">'+_r366Esc(_ootSetlistTime(_shown).text)+'</span>') : _ootSongCount(s.songs)+' song'+(_ootSongCount(s.songs)===1?'':'s'))+
           '</span>'+
           (durStr && !_ootIsBandMode()?'<span style="display:inline-flex;align-items:center;gap:4px;color:#aaa;"><span style="font-size:10px;">&#9201;</span>'+durStr+'</span>':'')+
         '</div>'+
+        (_ootIsBandMode() ? _ootSetlistSentLine(s, _view) : '')+
       '</div>';
     div.setAttribute('data-id', s.id);
     if(_slPlan && !isExpanded){ var _st = _slPlan.strip[s.id]; div.classList.add('sl-k-' + _st.kind); div.setAttribute('data-strip', _st.left); div.setAttribute('data-when', _st.right); }
@@ -42541,12 +42613,14 @@ function rSets() {
       var panel = document.createElement('div');
       panel.className = 'setlist-expanded-panel';
       panel.style.borderLeft = '4px solid '+stripe;
-      if(!s.songs || !s.songs.length){
+      if(_view.state === 'loading'){
+        panel.innerHTML = '<div class="sl-loading" data-loading="1">Loading…</div>';
+      } else if(!_shown.length){
         panel.innerHTML = '<div style="font-size:12px;color:#8aa8d6;font-style:italic;">No songs in this setlist yet.</div>';
       } else {
         var html = '';
-        var _expNums = _ootSongNumbers(s.songs);
-        s.songs.forEach(function(sg, i){
+        var _expNums = _ootSongNumbers(_shown);
+        _shown.forEach(function(sg, i){
           // A set break is a divider: no number, no album art, no YouTube.
           if(_ootIsBreak(sg)){ html += '<div class="setlist-expanded-break" role="separator" data-break="' + _escAttr(sg.id) + '"><span>' + _r366Esc(_ootBreakLabel(sg)) + '</span></div>'; return; }
           i = _expNums[i] - 1;
@@ -42572,7 +42646,7 @@ function rSets() {
           '</div>';
         });
         // Missing times: one action for the whole setlist (from the songs' own recordings), not a button per song.
-        var _untimedN = _ootIsBandMode() ? _ootSetlistTime(s.songs).untimed : 0;
+        var _untimedN = _ootIsBandMode() ? _ootSetlistTime(_shown).untimed : 0;
         if(_untimedN && _ootCanAddSetlist()) html = '<div class="sl-findtimes-bar"><span>' + _untimedN + ' song' + (_untimedN === 1 ? '' : 's') + ' without a time</span><button type="button" class="sl-findtimes">⏱ Find missing times</button></div>' + html;
         panel.innerHTML = html;
         var _ft = panel.querySelector('.sl-findtimes'); if(_ft) _ft.onclick = function(e){ e.stopPropagation(); _ootFindMissingTimes(s); };
@@ -47403,6 +47477,23 @@ function _ootBulkRender(){
   var fill = ov.querySelector('.bk-fill'); if(fill) fill.onclick = function(){ fill.disabled = true; _ootBulkApply(); };
   var still = ov.querySelector('.bk-still'); if(still) still.onclick = function(){ ov.remove(); _ootBulk = null; try { OOT_SONG_FIXES.openStillMissing({ filled: 0 }); } catch(e){} };
 }
+// FILL-STALE (Rich's Video 11 review, Dec 12): the Still missing sheet opened right after Fill read the copies on this phone,
+// which only catch up when the band's listener fires a moment later, so it said "3 songs still need something" and then
+// flipped to "every song has its details". Apply what was just saved to this phone's copies first; the listener later
+// brings the same values.
+function _ootBulkLocal(id, lp, nd){
+  try {
+    var s = (window.library || []).find(function(x){ return String(x.id) === String(id); });
+    if(s && lp) Object.keys(lp).forEach(function(k){ s[k] = lp[k]; });
+    if(nd && Object.keys(nd).length){
+      var D = window.songDetails || (window.songDetails = {}), k = String(id), d = D[k] || (D[k] = {});
+      Object.keys(nd).forEach(function(f){
+        if(f === 'sources' && d.sources && typeof d.sources === 'object') d.sources = Object.assign({}, d.sources, nd.sources);
+        else d[f] = nd[f];
+      });
+    }
+  } catch(e){}
+}
 function _ootBulkApply(){
   var B = _ootBulk; if(!B || B.band !== _ootBandIdNow()) return;
   var L = window.OOT_SONG_LOOKUP, songs = 0, n = 0, failed = 0, skipped = 0, cursor = 0;
@@ -47440,9 +47531,13 @@ function _ootBulkApply(){
         try { var lk = det.lookup && OOT_SONG_FIXES.resig(det.lookup, cur, lp); if(lk) nd.lookup = lk; } catch(e){}   // a filled artist keeps what was looked up
         if(Object.keys(lp).length) tx.update(lref, lp);
         if(Object.keys(nd).length) tx.set(dref, nd, { merge:true });
+        job.lp = lp; job.nd = nd;   // the last attempt's writes (a transaction can retry)
         return take.length;
       });
-    }).then(function(saved){ if(saved){ songs++; n += saved; } skipped += job.take.length - saved; }, function(){ failed++; }).then(next);
+    }).then(function(saved){
+      if(saved){ songs++; n += saved; _ootBulkLocal(it.s.id, job.lp, job.nd); }
+      skipped += job.take.length - saved;
+    }, function(){ failed++; }).then(next);
   }
   Promise.all(Array.from({ length: Math.min(4, pending.length) }, next)).then(function(){
     if(B.band !== _ootBandIdNow()) return;

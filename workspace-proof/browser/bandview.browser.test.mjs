@@ -97,6 +97,8 @@ test('BV1 after saving a profile photo the bandleader sees how bandmates see him
   await jp.waitForSelector('#oot-media[data-slot="portrait"]');
   await jp.setInputFiles('#oot-media .med-file', path.join(FIX, 'portrait-avery.jpg'));   // SHORTCUT: setInputFiles
   await jp.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+  // PHOTO-INVIEW (Rich, Dec 12): the picked photo comes fully into view on its own, not mostly below the screen's bottom.
+  await jp.waitForFunction(() => { const r = document.querySelector('#oot-media .med-preview').getBoundingClientRect(); return r.height > 50 && r.top >= 0 && r.bottom <= innerHeight; }, null, { timeout: 4000 });
   await jp.click('#oot-media .med-save');
   await waitForToast(jp, (t) => t.text === 'Profile photo saved', 20000);
   await jp.waitForSelector('#oot-media', { state: 'detached', timeout: 20000 });
