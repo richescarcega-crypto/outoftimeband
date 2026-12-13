@@ -129,13 +129,17 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
   assert.match(flat(await firstSong.innerText()), new RegExp(SONGS[0][0]));
   g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);
+  // REQUEST 136 (Rich): the order Sam sees and the editing note are two lines, each rung as it's said.
   R.say(sam, 'samdraft');
-  await R.showEach(sam, [firstSong, editing]);
+  await P.show(sam, firstSong);
+  await R.until();
+  R.say(sam, 'samnote');
+  await P.show(sam, editing);   // NO DEAD AIR: held to the line's end, then straight back to Pat
   R.seg.end(g, sam);
   await J.openTab(sp, 'home', '#home-menu-btn');   // off camera: Sam goes back to Home
 
   g = R.seg.start(pat, 'pat');
-  await P.hold(pat, 1200);
+  await P.hold(pat, 600);
   R.say(pat, 'dots2');
   await P.quick(pat, kebab);
   const pub = p.locator('button.songs-sheet-btn', { hasText: 'Publish for the gig' }).first();
@@ -159,10 +163,13 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
   await R.showEach(pat, [cnt, ...[0, 1, 2, 3].map((i) => rows.nth(i))], 900);   // ON-SCREEN ORDER (Rich, Dec 13)
   const dana = box.locator('.ow-row', { hasText: 'Dana' }).first();
   R.say(pat, 'untick');
-  await P.quick(pat, dana.locator('input'));
-  assert.equal(await dana.locator('input').isChecked(), false);
+  // NO DEAD AIR (4.6 s after a tap at the line's end): Dana's box is rung and cleared as she's named, then the
+  // count is rung as "3 of 4" is said.
+  const danaBox = dana.locator('input');
+  await R.spot(pat, danaBox); await P.hold(pat, 1500); await danaBox.click(); await P.hold(pat, 500); await R.unspot(pat);
+  assert.equal(await danaBox.isChecked(), false);
   assert.equal(flat(await cnt.innerText()), '3 of 4');
-  await RR.done(pat, cnt);   // the new count is seen
+  await R.spot(pat, cnt); await R.until(); await P.hold(pat, 500); await R.unspot(pat);   // the new count is seen
   R.say(pat, 'still');
   await R.showEach(pat, [box.locator('.ow-list')]);
   R.say(pat, 'all');
@@ -177,7 +184,7 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
   await sp.waitForFunction(() => /Setlist updated: Pier Street Set \(revision 2\)/.test((document.getElementById('oot-home-notices') || {}).innerText || ''), null, { timeout: 20000 });
   await artShows(sp);   // rule 7: the filmed Home has its logo and photo
   g = R.seg.start(sam, 'sam');
-  await P.hold(sam, 1200);
+  await P.hold(sam, 600);
   R.say(sam, 'sam');
   await P.quick(sam, sp.locator('#oot-home-notices'));
   const it = sp.locator('#oot-notice-sheet .ns-item', { hasText: '(revision 2)' }).first();

@@ -11,7 +11,7 @@
     {
       "id": "hook",
       "who": "pat",
-      "text": "Want to change a setlist's order after you've sent it?"
+      "text": "Change a setlist's order after you've sent it, and send the band the new version."
     },
     {
       "id": "tab",
@@ -64,12 +64,17 @@
       "id": "draft2",
       "who": "pat",
       "speed": 0.9,
-      "text": "The band sees revision 1, the order you sent, until you send the revised setlist."
+      "text": "The band won't see it until you send the revised setlist."
     },
     {
       "id": "samdraft",
       "who": "sam",
-      "text": "Here it is on your bandmate Sam's phone: revision 1, with a note you're editing."
+      "text": "Here it is on your bandmate Sam's phone: still the order you sent."
+    },
+    {
+      "id": "samnote",
+      "who": "sam",
+      "text": "A note says you're working on a new version."
     },
     {
       "id": "dots2",
