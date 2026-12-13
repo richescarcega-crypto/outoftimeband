@@ -3665,3 +3665,8 @@ Walkthroughs added (js/guides/*.js, each proven by workspace-proof/browser/guide
 - **Who gets stuck:** anyone in light mode reading a rehearsal proposal. The cards stay dark (inline styles beat the light rule at index.html:9184), but the "N of M responded" line and each date label turn dark, so they're unreadable.
 - **Fix:** light ink for those texts in light mode, at least 4.5:1, with the card look unchanged. B is doing it in the request 134/135 app batch.
 - **Proof:** before/after in light and dark; a contrast check on both texts in the rehearsals browser test.
+
+### SUGGESTION-ACCEPT-LIGHT (2026-12-13)
+- **Who gets stuck:** a leader in light mode deciding a song suggestion. The "Accept into Songs" button (.sg-acts) has low contrast and is hard to see.
+- **Fix:** recut-c, using the app's light-mode primary-action styling. Before/after pictures go to Rich before it ships.
+- **Proof:** a light/dark screenshot pair, plus a contrast check of at least 4.5:1.
