@@ -122,4 +122,5 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 | 11 | republish-setlist (14), final cut 05857d2 | Dec 12, 6:00 PM |
 | 12 | phone-calendar (17) "Put a gig or rehearsal in your phone's calendar", final cut 70ae9c1 | Dec 12, 6:20 PM |
 | 13 | phone-calendar (17) "Put a gig or rehearsal in your phone's native calendar", re-cut with notes 52–61, 828d531 (2:42) | Dec 12, 7:33 PM |
-| 14 | invited (01) "Got an invite? Join your band", re-cut with HOME-PHOTO-FLASH and HOME-GIG-FLASH fixed, f5debac (1:41) | Dec 12, 8:04 PM |
+| 14 | invited (01) "Got an invite? Join your band", re-cut with HOME-PHOTO-FLASH and HOME-GIG-FLASH fixed, f5debac (1:41) — withdrawn (request 63) | Dec 12, 8:04 PM |
+| 15 | book-gig (18) "Book a gig", with GIG-TIME-HINT fixed and "a bandmate's phone", 2971699 (0:48) | Dec 12, 8:11 PM |
