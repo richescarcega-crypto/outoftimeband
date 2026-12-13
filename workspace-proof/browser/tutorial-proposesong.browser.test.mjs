@@ -160,7 +160,10 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   // TOAST LINE (Rich, Dec 13): "Neon Tide was added to the song list." is said while it's up, ringed (toastTap).
   await toastTap(R, P, pat, row.locator('.sg-accept'), 'Accept into Songs', 'added', /^Neon Tide was added to the song list\.$/);
   await pp.waitForSelector('#song-info-modal.on .sd-add-setlist', { timeout: 10000 });
+  // NO DEAD AIR (Rich via lead, Dec 13): the accepted song's page is named while its length is ringed.
+  R.say(pat, 'insongs');
   await P.show(pat, pp.locator('#song-info-modal #si-dur'));
+  await R.until();
   await P.settle(pat);
   await R.closing(pat, 'next');
   R.seg.end(g, pat);

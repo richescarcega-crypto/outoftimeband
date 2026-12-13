@@ -109,6 +109,11 @@
       "text": "A green note says Neon Tide was added to the song list."
     },
     {
+      "id": "insongs",
+      "who": "pat",
+      "text": "Neon Tide is in Songs now, with its length, its recording and its lyrics page."
+    },
+    {
       "id": "next",
       "who": "pat",
       "text": "Next: Add a song with its recording and lyrics."
