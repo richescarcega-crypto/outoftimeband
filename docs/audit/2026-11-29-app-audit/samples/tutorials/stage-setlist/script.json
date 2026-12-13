@@ -39,7 +39,7 @@
     {
       "id": "version",
       "who": "sam",
-      "text": "Every page says which revision it is, so nobody plays an old one."
+      "text": "Every page shows its revision number, so nobody plays an old version."
     },
     {
       "id": "print",
@@ -67,7 +67,7 @@
     {
       "id": "dots2",
       "who": "sam",
-      "text": "Want to share it another way? Tap the three dots again."
+      "text": "To share it another way, tap the three dots again."
     },
     {
       "id": "share",
@@ -90,7 +90,7 @@
     {
       "id": "other",
       "who": "sam",
-      "text": "Other apps opens your phone's share menu, for WhatsApp, Messenger and the rest."
+      "text": "Other apps opens your phone's share menu, for WhatsApp, Messenger and others."
     },
     {
       "id": "copy",
