@@ -3,7 +3,9 @@
 // its clock (s.t0), and every scene cut from it would show what happened later (seen Dec 12 in change-gig: Sam's
 // scenes ran 12 s ahead of the voice). rollCamera paints a plain dark page at once and starts the phone's clock there.
 //
-// checkRoll, after the phone is closed: its video is as long as the phone was open, within a second.
+// checkRoll, after the phone is closed: its video is at least as long as the phone was open (less 1.5 s), so it did not
+// start late. It can run a few seconds longer: Playwright pads the end while the phone closes (measured Dec 13: colour
+// changes land in the video within 0.1 s of their clock time, yet an idle phone's file ran 2-5 s past its close).
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -22,7 +24,7 @@ export function checkRoll(s, file, closedAt) {
   const got = Number(String(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file])).trim());
   const want = (closedAt - s.t0) / 1000;
   console.log(`ROLL video=${got.toFixed(1)}s clock=${want.toFixed(1)}s`);
-  assert.ok(Math.abs(got - want) < 1.5, `the phone's video (${got.toFixed(1)} s) runs as long as its clock (${want.toFixed(1)} s)`);
+  assert.ok(got > want - 1.5 && got < want + 8, `the phone's video (${got.toFixed(1)} s) starts with its clock (${want.toFixed(1)} s)`);
 }
 
 /** Keep the take: the phones' videos and the cues, scenes and zooms the cut is made from, in the lesson's own scratch
