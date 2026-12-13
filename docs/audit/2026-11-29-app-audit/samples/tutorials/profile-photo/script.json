@@ -37,9 +37,14 @@
       "text": "Tap My profile photo."
     },
     {
+      "id": "choices",
+      "who": "sam",
+      "text": "Choose a photo, take a new one, or pick a recent one."
+    },
+    {
       "id": "choose",
       "who": "sam",
-      "text": "Tap Choose a photo, and pick one from your phone."
+      "text": "Tap Choose a photo."
     },
     {
       "id": "frame",

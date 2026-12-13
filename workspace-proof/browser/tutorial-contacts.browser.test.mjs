@@ -123,7 +123,13 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   // Call, text and email, the preferred way (a text) first.
   assert.deepEqual(await row.locator('.ct-act').evaluateAll((a) => a.map((x) => x.className.replace(/\s+/g, ' ').trim())), ['ct-act ct-act-text is-pref', 'ct-act ct-act-call', 'ct-act ct-act-email']);
   R.say(sam, 'reach');
-  await R.showEach(sam, [row.locator('.ct-act-call'), row.locator('.ct-act-text'), row.locator('.ct-act-email'), row.locator('.ct-act.is-pref')]);   // rule 16: call, text, email, then the preferred one
+  // The row in screen order: Marco prefers text, so Text comes first, then Call and Email (Rich, Dec 13).
+  const acts = row.locator('.ct-act');
+  const order = await acts.evaluateAll((as) => as.filter((a) => a.offsetParent).map((a) => [a.className, a.getBoundingClientRect().x]));
+  assert.deepEqual(order.map(([c]) => ['text', 'call', 'email'].find((k) => c.includes('ct-act-' + k))), ['text', 'call', 'email'], 'Text, Call, Email on screen');
+  assert.ok(order.every(([, x], i) => i === 0 || x > order[i - 1][1]), 'left to right');
+  assert.match(order[0][0], /is-pref/, 'Text is the preferred one');
+  await R.showEach(sam, [row.locator('.ct-act-text'), row.locator('.ct-act-call'), row.locator('.ct-act-email')]);   // rule 16: call, text, email, then the preferred one
   await P.settle(sam);
   R.say(sam, 'more');
   await P.show(sam, row);

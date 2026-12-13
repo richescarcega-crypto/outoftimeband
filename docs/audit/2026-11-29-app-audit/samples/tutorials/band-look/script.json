@@ -37,7 +37,17 @@
       "taps": [
         "Use a different image"
       ],
-      "text": "It opens your current logo. Tap Use a different image."
+      "text": "It opens your current logo. Use a different image picks a new one."
+    },
+    {
+      "id": "library",
+      "who": "pat",
+      "text": "Choose from band logos reuses one you've added."
+    },
+    {
+      "id": "othertap",
+      "who": "pat",
+      "text": "Tap Use a different image."
     },
     {
       "id": "heic",
@@ -50,12 +60,17 @@
       "text": "Pick a PNG with a transparent background, about 1200 pixels across."
     },
     {
+      "id": "shape",
+      "who": "pat",
+      "text": "Original shape keeps it as it is."
+    },
+    {
       "id": "circle",
       "who": "pat",
       "taps": [
         "Circle"
       ],
-      "text": "Round logo? Tap Circle, so the square corners disappear."
+      "text": "Round logo? Tap Circle, so the corners disappear."
     },
     {
       "id": "preview",
@@ -99,12 +114,17 @@
       "text": "Same menu. This time, tap Change band photo."
     },
     {
+      "id": "sharp",
+      "who": "pat",
+      "text": "Pick a sharp photo."
+    },
+    {
       "id": "whole",
       "who": "pat",
       "taps": [
         "Show the whole photo"
       ],
-      "text": "Pick a sharp photo. Show the whole photo keeps everyone in the picture."
+      "text": "Fill the frame crops to fit. Show the whole photo keeps everyone in."
     },
     {
       "id": "photosave",

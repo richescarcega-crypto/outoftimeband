@@ -82,7 +82,14 @@ test('TUT-LOOK Make it your band: Pat changes the logo (HEIC turned away, Circle
   R.say(pat, 'menu');
   await P.tap(pat, '#home-menu-popup .hm-change-logo', 'Change logo', '#home-menu-popup .hm-change-logo .songs-sheet-btn-label');
   await p.waitForSelector('#oot-media[data-slot="logo"]');
+  // The editor's image row, left to right, each ringed as it's named (Rich, Dec 13); then the tap.
   R.say(pat, 'other');
+  await R.sameLabel(pat, '#oot-media .med-other', 'Use a different image');
+  await P.show(pat, p.locator('#oot-media .med-other'));
+  R.say(pat, 'library');
+  await R.sameLabel(pat, '#oot-media .med-logo-library', 'Choose from band logos');
+  await P.show(pat, p.locator('#oot-media .med-logo-library'));
+  R.say(pat, 'othertap');
   await P.tap(pat, '#oot-media .med-other', 'Use a different image');
   const choose = p.locator('#oot-media label.pc-pick-choose');
   assert.match(flat(await choose.innerText()), /^🖼️ Choose a photo/);
@@ -100,6 +107,10 @@ test('TUT-LOOK Make it your band: Pat changes the logo (HEIC turned away, Circle
   await p.waitForSelector('#oot-media .med-save', { state: 'visible' });
   await p.waitForFunction(() => /^Save$/.test((document.querySelector('#oot-media .med-save') || {}).textContent || ''));
   await P.settle(pat);
+  // The shape row, left to right: Original shape, then Circle (the one tapped).
+  R.say(pat, 'shape');
+  await R.sameLabel(pat, '#oot-media .med-shape[data-v="original"]', 'Original shape');
+  await P.show(pat, p.locator('#oot-media .med-shape[data-v="original"]'));
   R.say(pat, 'circle');
   await P.tap(pat, '#oot-media .med-shape[data-v="circle"]', 'Circle');
   assert.equal(await p.getAttribute('#oot-media .med-shape[data-v="circle"]', 'aria-pressed'), 'true');
@@ -133,10 +144,15 @@ test('TUT-LOOK Make it your band: Pat changes the logo (HEIC turned away, Circle
   R.say(pat, 'photo');
   await P.tap(pat, '#home-menu-popup .hm-change-photo', 'Change band photo', '#home-menu-popup .hm-change-photo .songs-sheet-btn-label');
   await p.waitForSelector('#oot-media[data-slot="home"]');
-  R.say(pat, 'whole');
+  R.say(pat, 'sharp');
   await P.show(pat, p.locator('#oot-media label.pc-pick-choose'), 900);
   await p.setInputFiles('#oot-media .med-file', HARBOR_ART.photo);   // SHORTCUT: setInputFiles
   await p.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+  await P.settle(pat);
+  // The fit row, left to right: Fill the frame (ringed while named), then Show the whole photo (tapped).
+  R.say(pat, 'whole');
+  await R.sameLabel(pat, '#oot-media .med-fit[data-v="fill"]', 'Fill the frame');
+  if (RECORD) { await R.spot(pat, p.locator('#oot-media .med-fit[data-v="fill"]')); await R.hold(pat, 2200); await R.unspot(pat); }
   await P.tap(pat, '#oot-media .med-fit[data-v="fit"]', 'Show the whole photo');
   R.say(pat, 'photosave');
   await held(R, pat, '#oot-media .med-stage');

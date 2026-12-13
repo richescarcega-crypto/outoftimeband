@@ -78,7 +78,11 @@ test('TUT-PROFILE Add your profile photo: Sam sets her photo from Mates ⋮, and
   R.say(sam, 'menu');
   await P.tap(sam, mine, 'My profile photo', mine.locator('.songs-sheet-btn-label'));
   await sp.waitForSelector('#oot-media[data-slot="portrait"]');
+  // The picker's three choices, top to bottom, each ringed as it's named (Rich, Dec 13); then the one used.
+  R.say(sam, 'choices');
+  await R.showEach(sam, ['choose', 'camera', 'recent'].map((k) => sp.locator('#oot-media .pc-pick-' + k)), 1500);
   R.say(sam, 'choose');
+  await R.sameLabel(sam, '#oot-media .pc-pick-choose .med-pick-t', 'Choose a photo');
   await P.show(sam, sp.locator('#oot-media .pc-pick-choose'));
   await sp.setInputFiles('#oot-media .med-file', path.join(ART, PORTRAITS.sam));   // SHORTCUT: setInputFiles (the bandleader's picture for Sam)
   await sp.waitForSelector('#oot-media .med-stage', { state: 'visible' });
