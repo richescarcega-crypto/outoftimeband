@@ -21,7 +21,7 @@
     {
       "id": "dots",
       "who": "pat",
-      "text": "To see the song options, tap the three dots."
+      "text": "To import your song list, tap the three dots."
     },
     {
       "id": "opts",
@@ -78,6 +78,11 @@
       "id": "found",
       "who": "pat",
       "text": "A green note says it found a recording for each song."
+    },
+    {
+      "id": "details",
+      "who": "pat",
+      "text": "You can check each one in its Song details."
     },
     {
       "id": "sam",

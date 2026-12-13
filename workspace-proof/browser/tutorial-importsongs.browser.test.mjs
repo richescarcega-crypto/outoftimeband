@@ -122,7 +122,9 @@ test('TUT-IMPORT Import your song list: Quick paste four songs with their record
   assert.equal(flat(await foundNote.innerText()), 'Found recordings for 4 songs. Check them in Song details.');
   await toastLine(R, P, pat, 'found', /^Found recordings for 4 songs/);
   assert.match(flat(await p.innerText('#sc-songs')), /4 songs · lengths needed/);
-  await P.settle(pat);
+  // NO DEAD AIR (lead, Dec 13: nothing silent over 3.5 s): where to check them, said while the note is still up.
+  R.say(pat, 'details');
+  await R.until();
 
   R.seg.end(g, pat);
 
