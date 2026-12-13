@@ -5,7 +5,7 @@
  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes; Rosa Diaz subs",
  "leader": "Pat Rivera (fictional bandleader)",
  "musician": "Sam Okafor (fictional bass player)",
- "note": "TUT-RECUT 21, from gig-flyer (all) and photos-images 21–23. Pat: Calendar → the gig's date → Make flyer → Use a photo → a photo → Use this image → Style → Venue marquee → Done → Save flyer → Share → Band chat → Send. Sam: Chat → Band Chat → the current flyer → full size.",
+ "note": "TUT-RECUT 21, from gig-flyer (all) and photos-images 21–23. Pat: Calendar → the gig's date → Make flyer → Use a photo → a photo → Use this image → Style (each ringed; Band spotlight kept) → Done → Save flyer → Share → Band chat → Send. Sam: Chat → Band Chat → the current flyer → full size.",
  "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). The last line names the next lesson in Help (TUT-RECUT rule 3), said over the app, not a card.",
  "lines": [
   {
@@ -78,10 +78,12 @@
   {
    "id": "style2",
    "who": "pat",
-   "text": "Pick one, like Venue marquee.",
-   "taps": [
-    "Venue marquee"
-   ]
+   "text": "There's Band spotlight, Venue marquee, Club stage and Type-led."
+  },
+  {
+   "id": "style2b",
+   "who": "pat",
+   "text": "Band spotlight is the one that shows your photo, so Pat keeps it."
   },
   {
    "id": "style3",

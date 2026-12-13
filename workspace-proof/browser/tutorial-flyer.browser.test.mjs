@@ -2,7 +2,7 @@
 // on two phones, in template 2. Harbor Street Band has its five people, its logo and band photo, the profile photos,
 // and a gig on Saturday Dec 19 (booked off camera).
 // Pat: Calendar → Dec 19 → Make flyer → the flyer is filled from the gig → Use a photo → a photo → Use this image → the
-// details on the photo → Style → Venue marquee → Done → Save flyer → Share → Band chat → Send. Sam: Home → Chat →
+// details on the photo → Style (each one ringed; Band spotlight kept) → Done → Save flyer → Share → Band chat → Send. Sam: Home → Chat →
 // Band Chat → the flyer, marked Current flyer → tap → full size with Share and Download.
 //
 // It also proves CONFIRM-ICON (Send flyer? shows a check, not a bin) and FLY-DIMS (the size once, after the shape).
@@ -112,10 +112,15 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with his ow
   await R.tap(pat, style, 'Style');
   await p.waitForSelector('#oot-flyer-panel[data-tab="style"]');
   await R.settle();
+  // Every style ringed in turn; Pat keeps Band spotlight, the one that shows the photo (the others replace it with the
+  // venue or lettering: picking one would lose the photo the lesson just added).
+  const styles = p.locator('#oot-flyer-panel .fly-style');
+  assert.deepEqual(await styles.evaluateAll((els) => els.map((e) => e.getAttribute('data-design'))), ['band-photo', 'venue-art', 'club', 'type']);
+  assert.equal(await p.locator('#oot-flyer .fly-canvas').getAttribute('data-design'), 'band-photo');
   R.say(pat, 'style2');
-  await R.tap(pat, p.locator('#oot-flyer-panel .fly-style[data-design="venue-art"]'), 'Venue marquee');
-  await p.waitForFunction(() => document.querySelector('#oot-flyer .fly-canvas').getAttribute('data-design') === 'venue-art', null, { timeout: 15000 });
-  await R.showEach(pat, [p.locator('#oot-flyer-panel .fly-style[data-design="venue-art"]')]);   // the pick, held
+  await R.showEach(pat, [0, 1, 2, 3].map((k) => styles.nth(k)), 1000);
+  R.say(pat, 'style2b');
+  await R.showEach(pat, [styles.nth(0)]);
   await R.settle();
   R.say(pat, 'style3');
   await R.tap(pat, '#oot-flyer-panel .flp-done', 'Done');
@@ -202,7 +207,7 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with his ow
   // What it left behind: one saved flyer for the gig, version 1, in the venue marquee style on Pat's photo.
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
   const fl = Object.values(await listDocs(testEnv, `bands/${B}/flyers`));
-  assert.deepEqual(fl.map((x) => [x.version, x.design, x.text && x.text.date, x.text && x.text.venue]), [[1, 'venue-art', LONG, VENUE]]);
+  assert.deepEqual(fl.map((x) => [x.version, x.design, x.text && x.text.date, x.text && x.text.venue]), [[1, 'band-photo', LONG, VENUE]]);
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
 
   if (RECORD) await new Promise((r) => setTimeout(r, 4000));   // the tail of the video is written before the phones close
