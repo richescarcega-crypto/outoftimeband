@@ -56,5 +56,19 @@ export function richRules(R, L) {
     await R.showEach(s, all, all.length > 6 ? 700 : 1000);
     return labels;
   };
-  return { done, type, fill, menu };
+  /** A note the app pops up (#app-toast): the line about it starts while it's up, it's ringed, and it must still be on
+   *  screen when the line ends (Rich, Dec 13: nothing is described after it's gone). The kit never holds a toast longer
+   *  than the app does. */
+  const note = async (s, id, re) => {
+    const up = (src) => { const el = document.getElementById('app-toast'); return !!el && el.style.display !== 'none' && getComputedStyle(el).opacity !== '0' && new RegExp(src).test(el.textContent); };
+    await s.page.waitForFunction(up, re.source, { timeout: 10000 });
+    R.say(s, id);
+    if (!RECORD) return;
+    await R.spot(s, s.page.locator('#app-toast'));
+    await R.until(1, 0);
+    assert.ok(await s.page.evaluate(up, re.source), `the note is still on screen when "${id}" ends`);
+    await s.page.waitForTimeout(800);
+    await R.unspot(s);
+  };
+  return { done, type, fill, menu, note };
 }

@@ -136,6 +136,7 @@ test('TUT-ICS Put a gig or rehearsal in your phone\'s calendar: Sam downloads th
   assert.match(f1, /BEGIN:VEVENT[\s\S]*SUMMARY:[^\r\n]*Pier Street Social/);
   assert.match(f1, /DTSTART[^:\r\n]*:(20261219T200000|20261220T020000Z)/, 'the gig at 8:00 PM (Chicago)');
   await waitForToast(sp, (t) => t.text === 'Calendar file downloaded. Open it to add this gig.');
+  await RR.note(sam, 'dlnote', /^Calendar file downloaded/);   // said while the app's note is up, and ringed
   R.say(sam, 'open');
   await P.show(sam, sp.locator('#gig-detail-modal.on .r366-gig-title'));
   await P.settle(sam);
@@ -184,7 +185,7 @@ test('TUT-ICS Put a gig or rehearsal in your phone\'s calendar: Sam downloads th
   R.say(sam, 'update');
   const f2 = await icsOf(sp, () => P.tap(sam, upd, 'Download updated file'));
   assert.match(f2, /DTSTART[^:\r\n]*:(20261219T203000|20261220T023000Z)/, 'the gig at 8:30 PM (Chicago)');
-  await P.settle(sam);
+  await RR.note(sam, 'upnote', /^Calendar file downloaded/);
   R.say(sam, 'close2');
   await P.quick(sam, sp.locator('#oot-calfix .cf-close'));
   await sp.waitForSelector('#oot-calfix', { state: 'detached', timeout: 10000 }).catch(() => {});
@@ -211,7 +212,7 @@ test('TUT-ICS Put a gig or rehearsal in your phone\'s calendar: Sam downloads th
   const f3 = await icsOf(sp, () => P.quick(sam, sp.locator('#oot-schedshare .ss-icsdl')));
   assert.equal((f3.match(/BEGIN:VEVENT/g) || []).length, 2, 'one file, the gig and the rehearsal');
   assert.ok(f3.includes('Pier Street Social') && f3.includes('Run-through for Pier Street'));
-  await P.settle(sam);
+  await RR.note(sam, 'dl2note', /^Calendar file downloaded/);
   await R.closing(sam, 'next', sp.locator('#sc-cal'));
   R.seg.end(g, sam);
   R.allQuotedChecked();
