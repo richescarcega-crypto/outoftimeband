@@ -383,8 +383,8 @@
   }
   function headlines(c) {
     var n = c.playing.length;
-    var headline = !n ? 'Nobody ticked as playing' : c.equal ? 'Split equally \u00b7 ' + n + (n === 1 ? ' player' : ' players') : 'Split by shares \u00b7 ' + n + (n === 1 ? ' player' : ' players');
-    var sub = !c.gross ? 'Add the gross pay to see each part' : !n ? 'Tick who played' :
+    var headline = !n ? 'Nobody checked as playing' : c.equal ? 'Split equally \u00b7 ' + n + (n === 1 ? ' player' : ' players') : 'Split by shares \u00b7 ' + n + (n === 1 ? ' player' : ' players');
+    var sub = !c.gross ? 'Add the gross pay to see each part' : !n ? 'Check who played' :
       c.equal ? fmt(c.split.cents.reduce(function (a, x) { return Math.abs(x) < Math.abs(a) ? x : a; }, c.split.cents[0])) + ' each' + (c.split.cents.some(function (x) { return x !== c.split.cents[0]; }) ? ' (leftover cents to the first listed)' : '') :
       c.playing.map(function (p) { return (p.name || 'Sub').split(' ')[0] + ' ' + fmt(c.by[p.id] || 0); }).join(' \u00b7 ');
     return [headline, sub];
@@ -457,7 +457,7 @@
     var subs = form.people.filter(function (x) { return x.sub; });
     if (subs.some(function (x) { return !x.name; })) return bad('Add the sub’s name');
     var ids = {}; for (var i = 0; i < c.playing.length; i++) { var q = c.playing[i]; if (ids[q.id]) return bad('Two people are named ' + q.name); ids[q.id] = 1; }
-    if (!c.playing.length) return bad('Tick who played');
+    if (!c.playing.length) return bad('Check who played');
     var noFlat = c.playing.find(function (x) { return x.mode === 'flat' && x.flat == null; });
     if (noFlat) return bad('Add the flat amount for ' + (noFlat.name || 'the sub'));
     if (c.split.unallocated) return bad('Give at least one person a share');

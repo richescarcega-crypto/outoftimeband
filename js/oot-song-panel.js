@@ -150,7 +150,7 @@ function _ootLkRender(host, st, ctx){
   var L = window.OOT_SONG_LOOKUP;
   if(!st || (!st.busy && !st.res && !st.err)){ host.innerHTML = ''; return; }
   var review = ctx.mode === 'review';
-  var sub = review ? (ctx.readOnly ? 'What the lookup found' : 'Tick what to add' + (ctx.save ? ', then save' : '')) : (ctx.autoNote || 'filled in below · nothing is saved until you tap Save');
+  var sub = review ? (ctx.readOnly ? 'What the lookup found' : 'Check what to add' + (ctx.save ? ', then save' : '')) : (ctx.autoNote || 'filled in below · nothing is saved until you tap Save');
   // FOUND-FLASH (the bandleader, Dec 12): found is a green "Found it 🙂" that flashes once; nothing found is a red
   // "Didn't find this song 🙁" that says what to do instead. While looking, and on an error, the heading stays neutral.
   var headOf = function(kind){

@@ -9,6 +9,12 @@
   "bpm": 6
  },
  "screenshots": [
+  "found-flash-miss-dark.png",
+  "found-flash-miss-light.png",
+  "found-flash-nosearch-dark.png",
+  "found-flash-nosearch-light.png",
+  "found-flash-ok-dark.png",
+  "found-flash-ok-light.png",
   "look-1-three-versions.png",
   "look-10-find-lyrics-genius.png",
   "look-11-bandmate-sees.png",

@@ -2,7 +2,7 @@
 // by tutorial-paced.mjs. One video from the old find-recording (its second half) and import-songs (its second half).
 // Harbor Street Band has its five people, its logo and band photo, and four songs imported with their recordings
 // (off camera, through Quick paste: the lesson "Import your song list").
-// Pat: Songs → Find missing details → every length, BPM and lyrics page ticked with its source → Fill 11 ticked
+// Pat: Songs → Find missing details → every length, BPM and lyrics page ticked with its source → Fill 11
 // details → Still missing lists Harbor Lights' tempo, closed → the list with lengths → Setlists: the set's total playing time → Songs → a song's details → Lyrics → its empty BPM
 // box filled with Tap tempo → Save. Sam: every song has its length.
 // Ends: "Next: Build a timed setlist."
@@ -128,7 +128,7 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   R.say(pat, 'nochange');
   await R.until();
   await p.waitForSelector('#oot-bulk .bk-fill', { timeout: 60000 });
-  assert.equal(flat(await p.innerText('#oot-bulk .bk-prog')), 'Checked 4 of 4 songs. 11 details ticked in 4 songs.');
+  assert.equal(flat(await p.innerText('#oot-bulk .bk-prog')), 'Checked 4 of 4 songs. 11 details selected in 4 songs.');
   R.say(pat, 'results');
   // Harbor Lights has no tempo found; the check marks and sources are rung on the next song, which has all three.
   console.log('[TUT-FILL harbor]', flat(await p.locator('#oot-bulk .bk-song', { hasText: 'Harbor Lights' }).first().innerText()));
@@ -145,7 +145,7 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   await P.show(pat, first.locator('.bk-tick').first());
   await P.settle(pat);
   R.say(pat, 'fill');
-  await P.tap(pat, '#oot-bulk .bk-fill', 'Fill 11 ticked details');
+  await P.tap(pat, '#oot-bulk .bk-fill', 'Fill 11 details');
   await p.waitForSelector('#oot-still .sm-head');
   // The Still missing headline says what was filled (no toast repeats it on top: FILL-TOAST, Dec 13).
   assert.match(flat(await p.innerText('#oot-still .sm-head')), /^Filled 11 details in 4 songs · 1 song still needs something\.$/);

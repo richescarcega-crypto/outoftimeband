@@ -316,7 +316,7 @@ test('LOOK1 one song lookup: Add new song (three versions, sources, video runtim
   assert.match(flat(await card('Eternal Flame').locator('.lk-row[data-f="dur"]').innerText()), /Yours: 3:59 \(kept\) MusicBrainz has 3:58 for the recording Replace with 3:58/);
   assert.match(flat(await card('Hero Takes a Fall').innerText()), /More than one studio version — which one does the band play\? 2:50 · All Over the Place \(album, 1984\) 3:44 · Hero Takes a Fall \(single, 1984\).*Not found: BPM \(Left blank until the version is chosen\), Lyrics page/);
   assert.match(flat(await card('Paper Moon Waltz').innerText()), /Not found: .*Length/);
-  assert.equal(flat(await rp.innerText('#oot-bulk .bk-fill')), 'Fill 2 ticked details');
+  assert.equal(flat(await rp.innerText('#oot-bulk .bk-fill')), 'Fill 2 details');
   await shot(rp, 'look-6-bulk-review');
   await rp.click('#oot-bulk .bk-fill');
   await rp.waitForFunction(() => !document.getElementById('oot-bulk'));
@@ -336,7 +336,7 @@ test('LOOK1 one song lookup: Add new song (three versions, sources, video runtim
   await openSong(rp, 'Hero Takes a Fall');
   await rp.click('#song-info-modal .sd-findmissing');
   await rp.waitForSelector('#si-lkone .lk-panel[data-state="done"]', { timeout: 20000 });
-  assert.match(flat(await rp.innerText('#si-lkone .lk-head')), /^Found it 🙂 Tick what to add, then save$/);
+  assert.match(flat(await rp.innerText('#si-lkone .lk-head')), /^Found it 🙂 Check what to add, then save$/);
   assert.equal(flat(await rp.innerText('#si-lkone .lk-fill')), 'Nothing to add');
   assert.match(await rowText(rp, '#si-lkone', 'dur'), /^Length \? Pick one More than one version — which one does the band play\?/);
   await rp.locator('#si-lkone .lk-opt', { hasText: '3:44' }).click();

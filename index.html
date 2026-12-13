@@ -33759,7 +33759,7 @@ function _ootFlyerDraw(){
       _ootBtn('secondary', 'Use the new details', 'fly-revise') + '<div class="onb-muted">Your design, photo and framing stay. The saved version is kept.</div></div>' : '') +
     (F.revising ? '<div class="fly-review fly-revising"><b>Revised flyer</b><div>Updated from the gig: ' + _ootE(F.revising.join(', ')) + '.</div>' + (F.oldDate ? '<div class="fly-review-line">Was ' + _ootE(F.oldDate) + ' → now ' + _ootE(F.text.date) + '</div>' : '') + '</div>' : '') +
     (F.reuse && !F.reused ? '<button type="button" class="fly-reuse"><img alt="" src="' + F.reuse.export + '"><span><b>Use last flyer for this venue</b><span class="onb-muted">Same style, photo and framing as ' + _ootE((F.reuse.text || {}).date || 'last time') + ' — with this gig\'s date and show time</span></span></button>' : '') +
-    (F.carry && F.carry.length ? '<div class="fly-carry-box"><b>From the last flyer — tick what still applies</b>' + F.carry.map(function(c, i){ return '<label class="med-check fly-carry-row"><input type="checkbox" class="fly-carry" data-i="' + i + '"' + (c.on ? ' checked' : '') + '> ' + _ootE(c.label) + ': “' + _ootE(c.value) + '”</label>'; }).join('') + '</div>' : '') +
+    (F.carry && F.carry.length ? '<div class="fly-carry-box"><b>From the last flyer — check what still applies</b>' + F.carry.map(function(c, i){ return '<label class="med-check fly-carry-row"><input type="checkbox" class="fly-carry" data-i="' + i + '"' + (c.on ? ' checked' : '') + '> ' + _ootE(c.label) + ': “' + _ootE(c.value) + '”</label>'; }).join('') + '</div>' : '') +
     (F.remembered ? '<div class="fly-status">Using your saved details for <b>' + _ootE(F.venue.name) + '</b>.</div>' : '') +
     '<div class="fly-stage"><canvas class="fly-canvas" aria-label="Flyer preview"></canvas></div>' +
     _ootFlyerFormatSeg('fly-formats', 'fly-format', F.format) +
@@ -33902,7 +33902,7 @@ function _ootFlyerPanel(tab){
       _ootBtn('secondary', 'Replace the poster image', 'flp-replace-poster') +
       '<div class="onb-label">Fit for ' + _ootE(window.OOT_BAND_FLYER.FORMATS[F.format].label) + '</div>' +
       '<label class="med-check"><input type="checkbox" class="fly-fit"' + (!(F.crops[F.format] || {}).zoom || (F.crops[F.format] || {}).fit ? ' checked' : '') + '> Fit the whole poster (nothing is cut off)</label>' +
-      '<label class="onb-label">Zoom (Fill &amp; reposition)<input type="range" class="fly-zoom" min="1" max="3" step="0.05" value="' + (((F.crops[F.format] || {}).zoom) || 1) + '"' + (!(F.crops[F.format] || {}).zoom || (F.crops[F.format] || {}).fit ? ' disabled' : '') + '></label><div class="onb-muted">Untick Fit, then drag the poster to choose what shows.</div>';
+      '<label class="onb-label">Zoom (Fill &amp; reposition)<input type="range" class="fly-zoom" min="1" max="3" step="0.05" value="' + (((F.crops[F.format] || {}).zoom) || 1) + '"' + (!(F.crops[F.format] || {}).zoom || (F.crops[F.format] || {}).fit ? ' disabled' : '') + '></label><div class="onb-muted">Clear the Fit check mark, then drag the poster to choose what shows.</div>';
   } else if(tab === 'photo'){
     if(F.design === 'type') body = '<div class="onb-muted">Type-led uses no photo: big lettering and colour. Pick <b>Band spotlight</b> under Style to put a photo on this flyer.</div>' + _ootBtn('secondary', 'Use Band spotlight', 'flp-to-spot');
     var venueHtml = (F.design === 'venue-art' || F.venue ? '<div class="onb-label">Venue artwork</div><div class="onb-muted">' + (F.venueArt ? ((F.design === 'venue-art' || F.design === 'club') ? 'This venue\'s approved artwork is on the poster.' : 'Saved for this venue: pick Venue marquee or Club stage under Style to use it.') : 'No venue artwork yet' + (F.design === 'venue-art' ? ': the band photo, or an unbranded club front, fills the window until you add it.' : (F.design === 'club' ? ': an unbranded stage scene is drawn until you add it.' : '.'))) + '</div>' + (F.venue ? _ootBtn('secondary', F.venueArt ? 'Replace venue artwork' : 'Add venue artwork', 'fly-venue-art') : '<div class="onb-muted">Save the venue under Details first.</div>') + '<div class="onb-label">' + (F.design === 'venue-art' ? 'OR A BAND PHOTO' : 'BAND PHOTOS') + '</div>' : '');
@@ -34010,7 +34010,7 @@ function _ootFlyerSave(){
       batch.set(db.doc('bands/' + _ootBandIdNow() + '/flyers/' + F.fid), doc);
       return batch.commit();
     }, 'flyer').then(function(){ return remember ? window.OOT_MEDIA.setBranding(db, _ootBandIdNow(), { tagline: String(F.text.catch || '').replace(/\s+/g, ' ').trim().slice(0, 48) }, ME).then(function(){ return true; }, function(){ return false; }) : true;   // catchphrase saved before "saved" shows
-    }).then(function(catchOk){ if(!catchOk) setTimeout(function(){ toast('The flyer is saved, but the catchphrase for future flyers wasn\u2019t. Tick "Use it on future flyers" and save again.', {tone:'error', duration:6000}); }, 3200);
+    }).then(function(catchOk){ if(!catchOk) setTimeout(function(){ toast('The flyer is saved, but the catchphrase for future flyers wasn\u2019t. Check "Use it on future flyers" and save again.', {tone:'error', duration:6000}); }, 3200);
       var wasRevision = !!(prev && F.revising);
       _ootBeta('flyer.saved');
       F.saved = doc; F.touched = false; F.review = []; F.revising = null; F.reuse = null; F.carry = null; F.view = 'saved'; _ootFlyerCache[String(F.ev.id)] = doc;
@@ -47708,7 +47708,7 @@ function _ootBulkRender(){
       '<button type="button" class="onb-secondary bk-stop">Stop</button>';
   } else {
     var t = _ootBulkTicked();
-    html += '<div class="bk-prog" role="status">Checked ' + B.items.length + ' of ' + todo + ' song' + (todo === 1 ? '' : 's') + '. ' + (t.n ? t.n + ' detail' + (t.n === 1 ? '' : 's') + ' ticked in ' + t.songs + ' song' + (t.songs === 1 ? '' : 's') + '.' : 'Nothing ticked.') + '</div>';
+    html += '<div class="bk-prog" role="status">Checked ' + B.items.length + ' of ' + todo + ' song' + (todo === 1 ? '' : 's') + '. ' + (t.n ? t.n + ' detail' + (t.n === 1 ? '' : 's') + ' selected in ' + t.songs + ' song' + (t.songs === 1 ? '' : 's') + '.' : 'Nothing selected.') + '</div>';
     html += '<div class="bk-list">' + B.items.map(function(it, k){
       var rows = it.rows.filter(function(r){ return r.action !== 'same'; });
       var none = rows.filter(function(r){ return r.action === 'none' && !(r.field === 'bpm' && !bpmOn); });
@@ -47727,7 +47727,7 @@ function _ootBulkRender(){
         }).join('') +
         (none.length ? '<div class="bk-none">Not found: ' + none.map(function(r){ return _ootE(r.label) + (r.note ? ' <small>(' + _ootE(r.note) + ')</small>' : ''); }).join(', ') + '</div>' : '') + '</div>';
     }).join('') + '</div>';
-    html += '<button type="button" class="onb-primary bk-fill"' + (t.n ? '' : ' disabled') + '>' + (t.n ? 'Fill ' + t.n + ' ticked detail' + (t.n === 1 ? '' : 's') : 'Nothing ticked') + '</button>';
+    html += '<button type="button" class="onb-primary bk-fill"' + (t.n ? '' : ' disabled') + '>' + (t.n ? 'Fill ' + t.n + ' detail' + (t.n === 1 ? '' : 's') : 'Nothing selected') + '</button>';
     if(!t.n) html += '<button type="button" class="onb-secondary bk-still">See what\'s still missing</button>';
   }
   html += _ootLkCredit({ fields: B.items.reduce(function(o, it, k){ (it.rows || []).forEach(function(r, n){ o[k + '-' + n] = { source: r.source, options: r.options }; }); return o; }, {}) }) + '</div>';

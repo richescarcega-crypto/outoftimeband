@@ -1,7 +1,7 @@
 // Browser story GD-FILL ("Show me" Fill in missing details): Pat starts Harbor Street Band, invites Sam, and pastes four
 // songs with Songs ⋮ → Quick paste (with "Also find a YouTube recording for each"). Help → Songs & setlists → the
 // "Fill in missing details & fix capitals" row (a walkthrough, no video): Songs ⋮ → Find missing details → Check →
-// the results, ticked → Fill ticked details → Done → it ends on the songs with their lengths. Sam's Songs show the total.
+// the results, checked → Fill details → Done → it ends on the songs with their lengths. Sam's Songs show the total.
 //
 // Shortcuts a customer can't take (named, per CLAUDE.md):
 //   - the account and band are made through the app's own sign-up in the emulator; the invitation link is handed from
@@ -76,7 +76,7 @@ test('GD-FILL Show me: Pat fills the songs\' missing lengths, BPM and lyrics pag
   // Step 4 (Each song is being looked up) shows while the lookups run; the stand-ins answer fast, so it may pass by.
   await p.waitForFunction(() => +document.getElementById('oot-guide').getAttribute('data-step') >= 4, null, { timeout: 15000 });
   await onStep(p, 'fill-details', 5, S[4]);
-  assert.match((await p.innerText('#oot-bulk .bk-prog')).trim(), /^Checked 4 of 4 songs\. 12 details ticked in 4 songs\.$/);
+  assert.match((await p.innerText('#oot-bulk .bk-prog')).trim(), /^Checked 4 of 4 songs\. 12 details selected in 4 songs\.$/);
   await p.click('#oot-guide .gd-go');   // Next
   await onStep(p, 'fill-details', 6, S[5]);
   reds.push(...await goControls(p, 'GD-FILL', ['#oot-bulk .bk-fill']));
