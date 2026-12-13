@@ -59,12 +59,12 @@
     {
       "id": "check",
       "who": "pat",
-      "text": "Review the list and untick any you don't want."
+      "text": "Review the list. Clear the check mark on any song you don't want."
     },
     {
       "id": "yt",
       "who": "pat",
-      "text": "Tick the box to also find each song's YouTube recording."
+      "text": "Check this box to also find each song's YouTube recording."
     },
     {
       "id": "add",
