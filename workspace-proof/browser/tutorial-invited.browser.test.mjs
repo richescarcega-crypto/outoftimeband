@@ -118,7 +118,8 @@ test('TUT-INVITED Got an invite? Ed opens his link, makes an account, joins, fin
   await e.waitForFunction((n) => ((document.getElementById('cal-drawer') || {}).innerText || '').includes(n), GIG, { timeout: 15000 });
   await P.show(ed, e.locator('#cal-drawer').getByText(GIG).first());
   await P.settle(ed);
-  R.say(ed, 'home');
+  R.say(ed, 'home');   // style §6: name the result before moving off it
+  await P.show(ed, e.locator('#cal-drawer').getByText(GIG).first());
   await P.tap(ed, '#tb-home', 'Home');
   await homeHasArt(e);
   R.say(ed, 'problem');

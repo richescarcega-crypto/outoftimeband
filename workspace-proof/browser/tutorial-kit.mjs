@@ -112,6 +112,11 @@ export async function fakeYouTube(ctx, catalogue = []) {
 }
 
 /** The narration-paced driver for one lesson: say a line, outline and tap what it names, let the result sit. */
+/** Rich, Dec 13: a toast is never hidden by the kit; a tap waits for the app's toast to fade on its own. */
+export async function toastsGone(page) {
+  if (!RECORD) return;
+  await page.waitForFunction(() => { const t = document.getElementById('app-toast'); return !t || t.style.display === 'none' || getComputedStyle(t).opacity === '0' || !t.offsetParent; }, null, { timeout: 12000 }).catch(() => {});
+}
 export function recorder(L) {
   const { LINE, dur } = L;
   const cues = [], segs = [];
@@ -141,11 +146,11 @@ export function recorder(L) {
   const unspot = async (s) => { if (RECORD) await s.page.evaluate(() => window.__spot(null)); };
   /** Outline, then tap after the spoken line. `labelSel` is where the words are, when not the control itself. */
   const zooms = [];
-  /** Template 2, recording only: clear toasts, and note a zoom on a target under 32 px for the cut. */
+  /** Template 2, recording only: wait for any toast to fade, and note a zoom on a target under 32 px for the cut. */
   const pressed = async (s, el) => {
     const t = (r) => { holds.push({ line: cur.id, ms: r.tapAt - r.ringAt }); lastTap = { line: cur.id, tapAt: r.tapAt }; return r; };
     if (!L.v2) return t(await performLessonTap(s.page, el, () => until(1, 0)));
-    await s.page.evaluate(() => window.__clearToasts && window.__clearToasts());
+    await toastsGone(s.page);
     await el.scrollIntoViewIfNeeded();
     const b = await el.boundingBox();
     const small = b && Math.min(b.width, b.height) < 32;
@@ -167,10 +172,10 @@ export function recorder(L) {
   /** A tap the line doesn't name (a ⋮, a row): a short outline so the eye can follow. */
   const quick = async (s, loc) => { count(); await loc.waitFor({ state: 'visible', timeout: 15000 }); if (RECORD) await pressed(s, loc); else await loc.click(); };
   /** Point at something the line talks about without tapping it. */
-  /** Recording only: a toast lying over what the line points at is hidden (a new toast shows as usual). */
+  /** Recording only: if a toast lies over what the line points at, wait for it to fade (Rich: never hide a toast). */
   const uncover = async (s, loc) => {
     const r = await loc.boundingBox({ timeout: 3000 }).catch(() => null);
-    if (r) await s.page.evaluate((r) => { const t = document.getElementById('app-toast'); if (!t || t.style.display === 'none' || getComputedStyle(t).opacity === '0') return; const b = t.getBoundingClientRect(); if (b.right > r.x && b.x < r.x + r.width && b.bottom > r.y && b.y < r.y + r.height) { t.style.opacity = '0'; t.style.display = 'none'; } }, r);
+    if (r && await s.page.evaluate((r) => { const t = document.getElementById('app-toast'); if (!t || t.style.display === 'none' || getComputedStyle(t).opacity === '0') return false; const b = t.getBoundingClientRect(); return b.right > r.x && b.x < r.x + r.width && b.bottom > r.y && b.y < r.y + r.height; }, r)) await toastsGone(s.page);   // waits; never hides
   };
   const show = async (s, loc, frac = 0.7) => { await loc.waitFor({ state: 'visible', timeout: 15000 }); if (RECORD) { await uncover(s, loc); await spot(s, loc); await until(1, 0); await s.page.waitForTimeout(400); await unspot(s); } };
   /** SHOW-EACH (Rich, Dec 12): when a line names several things on screen ("recording, BPM and length, all filled in"),

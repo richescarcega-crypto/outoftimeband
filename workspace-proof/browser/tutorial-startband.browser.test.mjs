@@ -68,6 +68,7 @@ test('TUT-START Create your band: a new leader signs up and starts the band, wit
   await p.locator('#oot-onboard .onb-band-name').click();
   await R.type(pat, '#oot-onboard .onb-band-name', BAND);
   await held(R, pat, '#oot-onboard .onb-band-name');   // the finished entry, ringed
+  await held(R, pat, '#oot-onboard .onb-my-name');   // style: what's already filled in is named and ringed
   await P.tap(pat, '#oot-onboard .onb-create-band', 'Create my band');
   await J.waitOnb(p, 'none');
   await toastLine(R, P, pat, 'made', /^Welcome to Harbor Street Band! Invite your first bandmate from Mates\.$/);   // Rich: said while it's up

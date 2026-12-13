@@ -44,7 +44,7 @@
     {
       "id": "frame",
       "who": "sam",
-      "text": "Drag the photo so your face sits in the middle."
+      "text": "Your face should sit in the middle. If it doesn't, drag the photo."
     },
     {
       "id": "save",
@@ -52,7 +52,7 @@
       "taps": [
         "Save"
       ],
-      "text": "The circle is how bandmates will see you. Happy with it? Tap Save."
+      "text": "These show how bandmates see you, in Chat and on Mates. Tap Save."
     },
     {
       "id": "saved",

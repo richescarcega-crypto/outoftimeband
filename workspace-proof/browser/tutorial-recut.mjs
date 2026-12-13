@@ -8,7 +8,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { CAST, BAND, CTX2, clockScript, CLOCK, setInstruments, myPhoto, PORTRAITS } from './tutorial-kit.mjs';
+import { CAST, BAND, CTX2, clockScript, CLOCK, setInstruments, myPhoto, PORTRAITS, toastsGone } from './tutorial-kit.mjs';
 import { bandArt, artShows } from './tutorial-paced.mjs';
 import { waitForToast } from './app-page.mjs';
 
@@ -74,7 +74,7 @@ export async function homeHasArt(page) {
 /** Waits out the toasts left by off-camera setup, so the first filmed frame is clean. */
 export async function quiet(page, ms = 6500) {
   await page.waitForTimeout(ms);
-  await page.evaluate(() => window.__clearToasts && window.__clearToasts()).catch(() => {});
+  await toastsGone(page);
 }
 export { waitForToast };
 

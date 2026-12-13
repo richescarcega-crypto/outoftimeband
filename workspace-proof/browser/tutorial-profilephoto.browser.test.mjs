@@ -87,7 +87,7 @@ test('TUT-PROFILE Add your profile photo: Sam sets her photo from Mates ⋮, and
   await P.show(sam, sp.locator('#oot-media .med-stage'));
   await P.settle(sam);
   R.say(sam, 'save');   // Rich: before Save, ring what the preview shows and hold it
-  await held(R, sam, '#oot-media .med-stage');
+  await R.showEach(sam, [sam.page.locator('#oot-media .med-mini-chat').locator('xpath=..'), sam.page.locator('#oot-media .med-mini-mates').locator('xpath=..')], 1800);   // the In Chat and On Mates previews, held
   await P.tap(sam, '#oot-media .med-save', 'Save');
   await toastLine(R, P, sam, 'saved', /^Profile photo saved$/);   // Rich: the toast is said while it's up
   await sp.waitForSelector('#oot-media', { state: 'detached', timeout: 20000 });
