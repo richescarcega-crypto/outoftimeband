@@ -8,7 +8,7 @@
   "note": "Harbor Street Band's four songs were imported with their recordings (off camera, the lesson Import your song list). Pat: Songs → Find missing details → every length, BPM and lyrics page ticked with its source → Fill 12 ticked details → Still missing: Done → the list with lengths → a song's details → Lyrics. Sam's phone has every length. One video from find-recording lines 9–16 and import-songs lines 11–20 (TUT-RECUT row 11). The songs and artists are fictional; MusicBrainz, GetSongBPM and YouTube are answered by the test. Starts on Home (TUT-RECUT rule 10).",
   "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
   "lines": [
-    {"id": "hook", "who": "pat", "text": "Songs missing a length, tempo or lyrics? The app can look them up."},
+    {"id": "hook", "who": "pat", "text": "Want the app to look up missing lengths, tempos and lyrics?"},
     {"id": "tab", "who": "pat", "text": "Tap Songs at the bottom."},
     {"id": "find", "who": "pat", "text": "Tap Find missing details."},
     {"id": "looking", "who": "pat", "text": "The app looks up every song for you, one at a time."},

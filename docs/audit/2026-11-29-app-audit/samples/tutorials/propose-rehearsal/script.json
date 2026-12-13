@@ -8,7 +8,7 @@
   "note": "Pat: Calendar ⋮ → New rehearsal proposal → name, place, Thursday Dec 17 → Add another date → Saturday Dec 19 → Post proposal. Sam: Home → 1 rehearsal response needed → Vote → Thursday Can't, Saturday Yes → Save vote. (Ed, Jo and Dana vote off camera.) Pat: Calendar ⋮ → Rehearsal proposals → the proposal → Confirm rehearsal → Saturday → Confirm. Sam: Home shows NEXT REHEARSAL. TUT-RECUT row 16. Starts on Home (TUT-RECUT rule 10).",
   "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
   "lines": [
-    {"id": "hook", "who": "pat", "text": "Not sure which night works? Let the band vote on a few dates."},
+    {"id": "hook", "who": "pat", "text": "Want the band to vote on a few rehearsal dates?"},
     {"id": "tab", "who": "pat", "text": "From Home, tap Plan one in Calendar."},
     {"id": "dots", "who": "pat", "text": "Tap the three dots."},
     {"id": "new", "who": "pat", "taps": ["New rehearsal proposal"], "text": "Tap New rehearsal proposal."},

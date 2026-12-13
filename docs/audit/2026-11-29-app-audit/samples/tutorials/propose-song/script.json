@@ -8,7 +8,7 @@
   "note": "Starts on Home (TUT-RECUT rule 10). Sam: Home → Songs ⋮ → Suggest a song → Find → tap the version (length and lyrics page fill in) → a note → Suggest song. Pat: Home shows the suggestion waiting → Songs, the red dot on ⋮ → Song suggestions with its red 1 → Sam's suggestion with its details and album art → thumbs up → Accept into Songs → the song in Songs. The songs, artists and recordings are fictional; YouTube and the song lookup are answered by the test.",
   "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
   "lines": [
-    {"id": "hook", "who": "sam", "text": "Heard a song the band should play? Suggest it, with the exact recording."},
+    {"id": "hook", "who": "sam", "text": "Want to suggest a song for the band, with the exact recording?"},
     {"id": "tab", "who": "sam", "text": "Tap Songs at the bottom."},
     {"id": "dots", "who": "sam", "text": "Tap the three dots."},
     {"id": "open", "who": "sam", "taps": ["Suggest a song"], "text": "Tap Suggest a song."},

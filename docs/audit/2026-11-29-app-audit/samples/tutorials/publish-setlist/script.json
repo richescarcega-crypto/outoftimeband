@@ -8,8 +8,8 @@
   "note": "Harbor Street Band's setlist Pier Street Set is built for the gig Pier Street Social (off camera: the lesson Build a timed setlist). Pat: Home → Setlists → the setlist → ⋮ → Publish for the gig → what's in it and who's told → Publish. Sam: Home → the setlist notice → Open the gig → Got it. Pat: the gig shows who has it. Made from share-setlist lines 1–9 (TUT-RECUT row 13). The button reads 'Publish rev 1'; the line says 'the Publish button' (template 2 doesn't say rev). Starts on Home (TUT-RECUT rule 10).",
   "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
   "lines": [
-    {"id": "hook", "who": "pat", "text": "Setlist ready? It's your draft until you send it to the band."},
-    {"id": "sets", "who": "pat", "text": "Tap Setlists at the bottom."},
+    {"id": "hook", "who": "pat", "text": "Want to send a setlist to the band?"},
+    {"id": "sets", "who": "pat", "text": "Tap Setlists."},
     {"id": "open", "who": "pat", "text": "Tap the setlist to open it."},
     {"id": "dots", "who": "pat", "text": "Tap the three dots."},
     {"id": "publish", "who": "pat", "taps": ["Publish for the gig"], "text": "Tap Publish for the gig."},

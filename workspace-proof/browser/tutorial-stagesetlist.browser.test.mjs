@@ -64,6 +64,7 @@ test('TUT-STAGE Stage view and other ways to share: Sam opens the stage setlist 
   const g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);
   R.say(sam, 'hook');
+  await P.show(sam, sp.locator('#tb-sets'));   // rule 18: the opening rings the button the next line taps
   await P.settle(sam);
   R.say(sam, 'sets');
   await P.quick(sam, sp.locator('#tb-sets'));
