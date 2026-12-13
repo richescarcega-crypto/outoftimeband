@@ -119,7 +119,7 @@
     {
       "id": "save",
       "who": "pat",
-      "text": "Title, artist, tempo and song length are all set. Tap Save.",
+      "text": "Title, artist, tempo and length are all set. To add it to Songs, tap Save.",
       "taps": [
         "Save"
       ],
