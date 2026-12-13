@@ -107,6 +107,7 @@ test('TUT-PUB Send the setlist to the band: Pat publishes the setlist for the gi
   R.say(pat, 'who');
   await R.showEach(pat, [box.locator('.ow-list'), box.locator('.ow-count')]);   // SHOW-EACH (rule 16)
   assert.equal(flat(await p.innerText('#oot-pub .pub-save')), 'Publish revision 1');
+  R.say(pat, 'send');
   await toastTap(R, P, pat, '#oot-pub .pub-save', 'Publish revision 1', 'sent', /^Published revision 1 — sent to 4$/);
   R.seg.end(g, pat);
 

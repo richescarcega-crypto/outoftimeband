@@ -165,6 +165,7 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
   R.say(pat, 'all');
   await R.showEach(pat, [box.locator('.ow-all[data-all="1"]'), box.locator('.ow-all[data-all="0"]')]);   // pointed at, not tapped
   assert.equal(flat(await p.innerText('#oot-pub .pub-save')), 'Publish revision 2');
+  R.say(pat, 'send');
   // The green note is said the moment it's up, ringed, and checked still up at the line's end (toastTap).
   await toastTap(R, P, pat, '#oot-pub .pub-save', 'Publish revision 2', 'sent', /^Published revision 2 — sent to 3$/);
   R.seg.end(g, pat);
