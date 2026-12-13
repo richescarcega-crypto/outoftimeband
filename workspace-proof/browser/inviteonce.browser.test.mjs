@@ -135,3 +135,66 @@ test('INVITE-ONCE two phones open one link: the first joins; the second is told 
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
   await pat.ctx.close(); await park.ctx.close(); await chen.ctx.close(); await late.ctx.close();
 });
+
+// The coordinator's INVITE-ONCE review, on phones: accounts that already have a membership in the band.
+// (a) Jo is removed, then sent a new link: Join band says she was removed (the same as before INVITE-ONCE), and the
+//     link isn't used up. (b) Rosa joined as a sub; a musician's link opened on her phone takes her into the band as
+//     she is (a Guest), and that link isn't used up either. Removal keeps the membership (status removed), so (c), a
+//     former member's inactive membership, is the same case as (a).
+// Shortcuts as above (links handed over by the test; stored records read with the rules off).
+test('INVITE-ONCE review: a removed musician and a sub open a new link', { timeout: 240000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const pat = await J.phone('INVONCE2-pat', [], null, GALAXY);
+  const p = pat.page;
+  await J.startBand(pat, 'Pat Rivera', 'pat@example.test', BAND);
+  const newLink = async (forName, sub) => {
+    await J.openTab(p, 'band', '#band-roster-menu-btn');
+    await openInvite(p);
+    await p.waitForSelector('#oot-invite .inv-create');
+    await p.fill('#oot-invite .inv-for', forName);
+    if (sub) await p.click('#oot-invite .inv-role[data-v="guest"]');
+    await p.click('#oot-invite .inv-create');
+    await p.waitForSelector('#oot-invite .inv-link');
+    const l = await p.inputValue('#oot-invite .inv-link');
+    await p.click('#oot-invite .inv-close');
+    return l;
+  };
+  const tokenOf = (l) => new URL(l).searchParams.get('join').split('.');
+
+  // Jo joins, then Pat removes her (Mates: Jo's ⋮ → Remove from band → Remove).
+  const jo = await J.phone('INVONCE2-jo', [], null, GALAXY);
+  await J.join(jo, await newLink('Jo Marsh, keys'), 'Jo Marsh', 'jo@example.test', BAND);
+  await J.openTab(p, 'band', '#band-roster-menu-btn');
+  const joRow = p.locator('#ml [data-mid]', { hasText: 'Jo Marsh' }).first();
+  await joRow.waitFor();
+  await joRow.locator('.oot-pop-kebab').click();
+  await p.locator('.cal-ev-menu .mbr-remove').click();
+  await p.waitForSelector('#app-confirm', { state: 'visible' });
+  await p.click('#app-confirm-ok');
+  await waitForToast(p, (t) => /^Jo Marsh removed from/.test(t.text), 15000);
+  // (a) A new link for Jo, opened on her phone (still signed in): Join band → "You were removed…"; nothing changes.
+  const again = await newLink('Jo Marsh, keys');
+  const [bandId, tokAgain] = tokenOf(again);
+  await jo.page.goto(again);
+  await J.waitOnb(jo.page, 'join');
+  await jo.page.click('#oot-onboard .onb-join');
+  await jo.page.locator('#oot-onboard .onb-error', { hasText: 'You were removed from this band. Ask the bandleader to add you back.' }).waitFor({ state: 'visible', timeout: 15000 });
+  const uidJo = await jo.page.evaluate(() => firebase.auth().currentUser.uid);   // page.evaluate, for the check below
+  assert.equal((await readDoc(`bands/${bandId}/memberships/${uidJo}`)).status, 'removed');
+  assert.equal((await readDoc(`bands/${bandId}/invites/${tokAgain}`)).status, 'active', 'the link is not used up');
+  await shot(jo.page, '4-jo-removed-new-link');
+
+  // (b) Rosa joins as a sub; then a musician's link opened on her phone: she goes into the band as a Guest still.
+  const rosa = await J.phone('INVONCE2-rosa', [], null, GALAXY);
+  await J.join(rosa, await newLink('Rosa Diaz, sub', true), 'Rosa Diaz', 'rosa@example.test', BAND);
+  assert.equal(await rosa.page.evaluate(() => document.body.getAttribute('data-band-role')), 'guest');
+  const mus = await newLink('Rosa Diaz, keys');
+  const [, tokMus] = tokenOf(mus);
+  await rosa.page.goto(mus);
+  await J.homeShows(rosa.page, BAND);
+  assert.equal(await rosa.page.evaluate(() => document.body.getAttribute('data-band-role')), 'guest', 'a link never changes an existing member\'s role');
+  assert.equal((await readDoc(`bands/${bandId}/invites/${tokMus}`)).status, 'active', 'the musician\'s link is not used up');
+
+  assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
+  await pat.ctx.close(); await jo.ctx.close(); await rosa.ctx.close();
+});
