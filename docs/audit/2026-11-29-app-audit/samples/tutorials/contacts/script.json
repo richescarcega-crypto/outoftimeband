@@ -47,17 +47,17 @@
     {
       "id": "sam",
       "who": "sam",
-      "text": "On your bandmate Sam's phone, the new contact is there too. Tap Mates."
+      "text": "On your bandmate Sam's phone, the new contact is there too. Sam taps Mates."
     },
     {
       "id": "sam2",
       "who": "sam",
-      "text": "Tap Contact list."
+      "text": "Sam taps Contact list."
     },
     {
       "id": "open",
       "who": "sam",
-      "text": "Tap the new contact."
+      "text": "Sam taps the new contact."
     },
     {
       "id": "reach",

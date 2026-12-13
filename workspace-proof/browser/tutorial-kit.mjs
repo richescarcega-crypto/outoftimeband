@@ -359,7 +359,11 @@ window.__clearToasts = function () { var t = document.getElementById('app-toast'
 /** The script rules, checked before anything is recorded. */
 export function checkScript(SCRIPT) {
   const bad = [];
+  // The viewer is whoever the opener is said to (the first line's phone). On anyone else's phone the narration says
+  // who does what ("Sam taps Join band."): a bare "Tap …/Type …/Pick …" there tells the viewer to do it (Dec 13).
+  const viewer = (SCRIPT.lines[0] || {}).who;
   SCRIPT.lines.forEach((l) => {
+    if (l.who !== viewer && l.who !== 'card') for (const sen of l.text.split(/(?<=[.?!:])\s+/)) if (/^(Tap|Type|Pick)\b/.test(sen)) bad.push(`${l.id}: "${sen}" is a bare instruction on ${l.who}'s phone (the viewer is ${viewer}): say who does it`);
     if (l.who === 'card') bad.push(`${l.id}: template 2 has no cards; say the tip over the live screen`);
     const words = l.text.split(/\s+/).filter(Boolean).length;
     if (words > T2.WORDS) bad.push(`${l.id}: ${words} words (at most ${T2.WORDS})`);
