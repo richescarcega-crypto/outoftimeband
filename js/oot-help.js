@@ -54,7 +54,7 @@
         { id: 'propose-song', title: 'Propose a song', aud: ALL, file: 'tutorials/propose-song', len: '1:48', rev: 'ddeb012b', burned: false },
         // Plan: "Add a song with its recording and lyrics" (and its second half becomes "Fill in missing details").
         { id: 'find-recording', title: 'Find the right recording and lyrics', aud: LEADER, file: 'tutorials/find-recording', len: '2:02', rev: '64780a97', burned: true },
-        { id: 'import-songs', title: 'Import your song list', aud: LEADER, file: 'tutorials/import-songs', len: '1:20', rev: '925cd04b', burned: false },
+        { id: 'import-songs', title: 'Import your song list', aud: LEADER, file: 'tutorials/import-songs', len: '1:20', rev: '9808df80', burned: false },
         { id: 'fill-details', title: 'Fill in missing details', aud: LEADER, file: 'tutorials/fill-details', len: '1:44', rev: 'b8fe9638', burned: false },
         { id: 'build-setlist', title: 'Build a timed setlist', aud: LEADER, file: 'tutorials/build-setlist', len: '2:41', rev: 'd21a5513', burned: false },
         // Plan: "Send the setlist to the band".
