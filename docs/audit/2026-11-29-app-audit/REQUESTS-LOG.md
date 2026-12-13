@@ -136,3 +136,4 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 | 17 | profile-photo "Add your profile photo", de6d91f (1:10) | Dec 12, 10:24 PM |
 | 18 | invite "Invite your musicians" (now shows the bandmate's side too), 3a1bc1b (1:53) | Dec 12, 10:24 PM | rejected (request 65)
 | 19 | overview "Watch the overview first" (re-made), afde3bf (2:21) | Dec 12, 10:30 PM |
+| 20 | change-gig "Change or cancel a gig" (all 8 options named, no splash), f598bfb (1:43) | Dec 12, 11:05 PM |
