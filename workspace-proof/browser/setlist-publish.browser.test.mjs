@@ -372,6 +372,13 @@ test('SDV1 a musician sees the sent setlist, not the leader\'s unsent reorder, o
   await sam.page.waitForSelector('#oot-stage .stg-canvas');
   assert.match(await sam.page.innerText('#oot-stage .stg-count'), /WORKING DRAFT — not published/);
   await sam.page.click('#oot-stage .stg-close');
+  // …and Share setlist sends the draft with its label.
+  await setlistMenu(sam.page, 'Lantern Set', 'Share setlist');
+  await sam.page.waitForSelector('#oot-share-pv .spv-text');
+  const unsentText = await sam.page.innerText('#oot-share-pv .spv-text');
+  assert.match(unsentText, /\nDraft · not sent yet — may change\n1\. Valerie/);
+  await sdvShot(sam.page, 'sdv1-sam-share-never-sent-dark');
+  await sam.page.click('#oot-share-pv .spv-close');
 
   // Pat publishes rev 1.
   await setlistMenu(pat.page, 'Lantern Set', 'Publish for the gig');
@@ -419,6 +426,21 @@ test('SDV1 a musician sees the sent setlist, not the leader\'s unsent reorder, o
   assert.match(await sam.page.innerText('#oot-stage .stg-count'), /^1 page · Published rev 1 · /);
   await sdvShot(sam.page, 'sdv1-sam-stage-rev1-dark');
   await sam.page.click('#oot-stage .stg-close');
+  // Share setlist (SETLIST-SHARE-DRAFT): the message and band chat carry rev 1, not Pat's unsent order.
+  const songOrder = (txt) => txt.split('\n').map((l) => (l.match(/^\d+\. (.+?)(?: \(|$)/) || [])[1]).filter(Boolean);
+  await setlistMenu(sam.page, 'Lantern Set', 'Share setlist');
+  await sam.page.waitForSelector('#oot-share-pv .spv-text');
+  const shared = await sam.page.innerText('#oot-share-pv .spv-text');
+  assert.deepEqual(songOrder(shared), REV1, 'the shared text is the sent order: ' + shared);
+  assert.ok(!/not sent yet/.test(shared), 'a sent setlist has no draft label');
+  assert.match(await sam.page.innerText('#oot-share-pv .spv-scope'), /\(4 songs\)/);
+  await sdvShot(sam.page, 'sdv1-sam-share-rev1-dark');
+  await sam.page.click('#oot-share-pv .spv-chat');
+  await waitForToast(sam.page, (t) => t.text === 'Sent to Band Chat');
+  await sam.page.waitForTimeout(800);
+  const posted = Object.values(await listDocs(testEnv, `bands/${B}/messages`)).filter((m) => /^setlist:/.test(m.shareType || ''));
+  assert.equal(posted.length, 1);
+  assert.deepEqual(songOrder(posted[0].txt), REV1, 'band chat gets the sent order');
   // Read-only: the musician's open setlist has no drag grips or editor.
   assert.equal(await sam.page.locator('#sll .grip, #se:visible').count(), 0);
   // The show page agrees.
@@ -426,6 +448,7 @@ test('SDV1 a musician sees the sent setlist, not the leader\'s unsent reorder, o
   await gigMenu(sam.page, 'Open show view');
   await sam.page.waitForFunction(() => /Published rev 1/.test((document.querySelector('#oot-show .sv-rev') || {}).textContent || ''), null, { timeout: 15000 });
   assert.match(await sam.page.innerText('#oot-show .sv-songs'), /^1\. Valerie/);
+  await sdvShot(sam.page, 'sdv1-sam-show-rev1-dark');
   await sam.page.click('#oot-show .sv-close');
 
   // Pat publishes rev 2: Sam sees the new order, no line, and gets the notice.
