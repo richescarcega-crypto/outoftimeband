@@ -1,0 +1,138 @@
+// Browser story TUT-REMOVE (request 141, Dec 13: one of three lessons split from roles): "Remove someone from the band",
+// in template 2, paced by tutorial-paced.mjs, on Pat's phone. Harbor Street Band has its five people, logo and band
+// photo, set up off camera, and Jo has texted the band.
+// Pat: Home (the question) → Mates → Jo → Jo's ⋮ → the Remove from band row (this band only) → Remove from band → the
+// dialog (what Jo loses; what stays) → Remove (the toast) → Chat → Band Chat: Jo's text is still there, marked
+// "(left the band)" → Next.
+// It also proves Jo stored as removed, Jo gone from Mates, and Jo's text kept with "(left the band)".
+//
+// Shortcuts a musician can't take (named, per CLAUDE.md):
+//   - the band is made off camera through the app's screens (band()): the invitation links are handed between phones by
+//     the test; Sam, Ed and Dana join on phones closed straight after;
+//   - Jo's text to the band is sent off camera on Jo's phone, through Band Chat (the app's own screen), before filming;
+//   - the band's logo and photo are handed to the app's pickers (setInputFiles), off camera;
+//   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
+//   - the band-start approval is off for Pat (composeBrowserRules default);
+//   - footage only: the gold ring and dim, tap ripples, badges in the cut (toasts are never hidden: each is said while up).
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { startTestAppServer } from './test-app-server.mjs';
+import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
+import { configureHarness, pageErrors } from './app-page.mjs';
+import { journeys } from './journeys.mjs';
+import { RECORD, lesson, recorder, cut2, flat } from './tutorial-kit.mjs';
+import { paced } from './tutorial-paced.mjs';
+import { band, homeHasArt, keepCut, held, toastTap } from './tutorial-recut.mjs';
+import { CLOCK, CTX2, clockScript } from './tutorial-kit.mjs';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+let testEnv, server, browser;
+const J = journeys(() => server);
+const L = lesson('remove-member', { v2: true });
+const JO_TEXT = 'Running ten minutes late tonight, save me a spot by the stage.';
+
+before(async () => {
+  if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
+  testEnv = await initTestEnv();
+  server = await startTestAppServer({ projectId: PROJECT_ID, firestorePort: FIRESTORE.port, authPort: AUTH.port });
+  browser = await chromium.launch();
+  configureHarness({ browser, origin: server.origin });
+});
+after(async () => {
+  if (browser) await browser.close();
+  if (server) await server.close();
+  if (testEnv) await testEnv.cleanup();
+});
+
+const mate = (page, name) => page.locator('#ml [data-mid]', { hasText: name }).first();
+
+test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, marked (left the band)', { timeout: 480000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const R = recorder(L), P = paced(R);
+  const pat = await J.phone('TUTRM-pat', [], L.INIT, L.VCTX);
+  pat.t0 = Date.now();
+  const p = pat.page;
+  p.on('dialog', (x) => x.dismiss().catch(() => {}));
+  const jo = await J.phone('TUTRM-jo', [], clockScript(CLOCK), CTX2);   // never filmed
+  await band(J, pat, ['sam', 'ed', 'jo', 'dana'], { jo });
+  const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
+  // Off camera: Jo texts the band from Band Chat.
+  await J.openBandChat(jo.page);
+  await jo.page.fill('#cin', JO_TEXT);
+  await jo.page.click('#send-btn');
+  await jo.page.locator('#chat-thread-screen', { hasText: JO_TEXT }).waitFor({ timeout: 15000 });
+  await jo.ctx.close();
+  await J.openTab(p, 'home', '#home-menu-btn');
+  await homeHasArt(p);
+  if (RECORD) await p.waitForTimeout(6500);   // the setup toasts have gone
+
+  const g = R.seg.start(pat, 'pat');
+  await P.hold(pat, 1200);
+  R.say(pat, 'hook');
+  await P.settle(pat);
+  R.say(pat, 'hook2');
+  await P.tap(pat, '#tb-band', 'Mates');
+  await mate(p, 'Jo Marsh').waitFor({ timeout: 20000 });
+  R.say(pat, 'remove');
+  await P.show(pat, mate(p, 'Jo Marsh'));
+  await P.settle(pat);
+  R.say(pat, 'removedots');
+  await P.quick(pat, mate(p, 'Jo Marsh').locator('.oot-pop-kebab'));
+  const rm = p.locator('.cal-ev-menu .mbr-remove');
+  await rm.waitFor({ state: 'visible' });
+  assert.match(flat(await rm.innerText()), /Remove from band… Removes them from this band only\. Any other bands they're in stay as they are\.$/);
+  await P.settle(pat);
+  R.say(pat, 'row');   // the row's own words, ringed
+  await P.show(pat, rm);
+  await P.settle(pat);
+  R.say(pat, 'remove2');
+  await P.quick(pat, rm);
+  await p.waitForSelector('#app-confirm', { state: 'visible' });
+  const box = flat(await p.innerText('#app-confirm'));
+  assert.match(box, /Remove Jo Marsh from Harbor Street Band\?/);
+  assert.match(box, /Jo Marsh loses access to Harbor Street Band and stops getting its notices/);
+  assert.match(box, /Past messages, votes and setlists stay, marked "\(left the band\)"/);
+  R.say(pat, 'remove3');
+  await held(R, pat, '#app-confirm-card');
+  await P.settle(pat);
+  R.say(pat, 'access');
+  await held(R, pat, '#app-confirm-card');
+  await P.settle(pat);
+  R.say(pat, 'confirm');
+  await toastTap(R, P, pat, '#app-confirm-ok', 'Remove', 'removed', /^Jo Marsh removed from Harbor Street Band$/);
+  await p.waitForFunction(() => !/Jo Marsh/.test(document.getElementById('ml').innerText), null, { timeout: 15000 });
+  // What didn't happen: Jo's text is still in Band Chat, marked (left the band).
+  R.say(pat, 'chat');
+  await P.tap(pat, '#tb-chat', 'Chat');
+  const bandRow = p.locator('#chat-threads .chat-band-row');
+  await bandRow.waitFor({ state: 'visible', timeout: 15000 });
+  assert.match(flat(await bandRow.innerText()), /Band Chat/);
+  await P.settle(pat);
+  R.say(pat, 'open');
+  await P.quick(pat, bandRow.locator('.chat-thread-open'));
+  await p.waitForSelector('#chat-thread-screen', { state: 'visible' });
+  const msg = p.locator('[id^="msg-"]', { hasText: JO_TEXT }).last();
+  await msg.waitFor({ state: 'visible', timeout: 15000 });
+  assert.match(await p.innerText('#chat-thread-screen'), /Jo \(left the band\)/);
+  R.say(pat, 'left');
+  await P.show(pat, msg);
+  await P.settle(pat);
+  R.say(pat, 'next');
+  await P.settle(pat);
+  await P.hold(pat, 1500);
+  R.seg.end(g, pat);
+  R.allQuotedChecked();
+  console.log('[TUT-REMOVE taps]', JSON.stringify(P.taps()));
+
+  const ms = Object.values(await listDocs(testEnv, `bands/${B}/memberships`));
+  assert.deepEqual(ms.filter((m) => m.displayName === 'Jo Marsh').map((m) => m.status || m.role), ['removed']);
+  assert.deepEqual(pageErrors.filter((x) => !/permission|insufficient/i.test(x)), [], 'no page errors');
+
+  if (RECORD) await new Promise((r) => setTimeout(r, 4000));
+  const vp = RECORD ? await p.video().path() : null;
+  await pat.ctx.close();
+  if (RECORD) keepCut(L, { pat: vp }, R);
+  if (RECORD) console.log('[TUT-REMOVE cut]', JSON.stringify(cut2(L, { pat: vp }, R.cues, R.segs)));
+});
