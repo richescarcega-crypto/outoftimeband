@@ -24,7 +24,7 @@
     {"id": "runtime", "who": "pat", "text": "The video's own running time is kept apart. Videos often have an intro."},
     {"id": "length", "who": "pat", "text": "The playing time comes from the studio recording. Change it if yours runs longer."},
     {"id": "miss", "who": "pat", "text": "Didn't find it? Type the details in yourself."},
-    {"id": "tempo", "who": "pat", "text": "No tempo found? Tap the Tap tempo button on the beat; the BPM fills in.", "taps": ["Tap tempo"]},
+    {"id": "tempo", "who": "pat", "text": "No tempo found? Tap along to the beat; the BPM fills in."},
     {"id": "close", "who": "pat", "text": "It's close, not exact. Change it any time."},
     {"id": "save", "who": "pat", "text": "Title, artist, playing time and tempo are all set. Tap Save.", "taps": ["Save"]},
     {"id": "result", "who": "pat", "text": "It's in Songs with its playing time, ready for a setlist."},

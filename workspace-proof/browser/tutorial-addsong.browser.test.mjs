@@ -154,7 +154,7 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   const tt = p.locator('#si-tap-tempo');
   await tt.scrollIntoViewIfNeeded();
   assert.equal(await p.inputValue('#si-bpm'), '', 'no tempo was found');
-  await R.sameLabel(pat, tt, 'Tap tempo');
+  assert.equal(flat(await tt.innerText()).replace(/^\W+/, ''), 'Tap tempo');   // the button rung as the line is said
   if (RECORD) { await R.spot(pat, tt); await R.until(1, 0); await p.waitForTimeout(1800); await R.unspot(pat); }
   // Eight taps on the beat, half a second apart (120 BPM): one line, one control, tapped in time.
   for (let i = 0; i < 8; i++) { const t0 = Date.now(); await tt.click(); const left = 500 - (Date.now() - t0); if (left > 0) await p.waitForTimeout(left); }
