@@ -13,7 +13,7 @@
 //   - the invitation links are handed between phones by the test, off camera; Ed, Jo and Dana join on phones that are
 //     closed straight after (harborStreet); the art and profile photos go to the app's pickers with setInputFiles;
 //   - the gig is added off camera through Calendar (the lesson "Book a gig" shows that);
-//   - the flyer's photo is handed to the app's file picker with setInputFiles (a person picks it from their phone);
+//   - the flyer's photo: Choose a photo is tapped on camera, and Playwright hands the file to the chooser that opens (fileChooser.setFiles; a person picks it from their phone);
 //   - the Style tool is scrolled clear of the sticky Save flyer bar with scrollIntoView (a finger scroll);
 //   - the phones' clock is set to Thursday Dec 10, 6:20 PM by an init script (template 2), in the plain run too;
 //   - the band-start approval is off for Pat (composeBrowserRules default);
@@ -28,7 +28,7 @@ import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, BAND } from './tutorial-kit.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
-import { calendarKey, bothWays, tapToast } from './tutorial-calfind.mjs';
+import { calendarKey, bothWays, tapToast, gigDetails } from './tutorial-calfind.mjs';
 import { artShows, FIX, paced } from './tutorial-paced.mjs';
 
 const require = createRequire(import.meta.url);
@@ -78,18 +78,25 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with his ow
   await R.quick(pat, p.locator('#tb-cal'));   // rule 18: the button the opening line names
   await p.waitForSelector('#sc-cal.on .dc');
   await R.settle();
-  // ONE-WAY (coordinator, Dec 13): the gig's date, then the gig; the calendar key stays in the calendar lesson.
+  // BOTH-WAYS (Rich via the coordinator, Dec 13): the gig's date, then the gig, both ringed; the header's Next-gig shortcut
+  // ringed while the day is open (ringed only, never tapped); then the gig is tapped. The gig is the band's next gig (asserted).
   R.say(pat, 'date');
-  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#cal-drawer .cal-event-detail-card', { state: 'visible' }); await p.waitForTimeout(1200); });
+  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#cal-drawer .cal-event-detail-card', { state: 'visible' }); await p.waitForTimeout(600); });
   await R.quick(pat, p.locator('#sc-cal .dc', { has: p.locator('.dn', { hasText: new RegExp('^' + DAY + '$') }) }).first());
   const card = p.locator('#cal-drawer .cal-event-detail-card').first();
   await card.waitFor({ state: 'visible' });
-  R.say(pat, 'gig');
+  await R.showEach(pat, [card.locator('.cal-event-title')], 900);   // "then the gig": ringed as it is said
+  R.say(pat, 'short');
+  const nextGig = p.locator('#cal-next-gig-widget');
+  assert.equal(flat(await nextGig.innerText()), 'Next gig Dec ' + DAY, 'the shortcut is honest: this gig is the next gig');
+  await R.showEach(pat, [nextGig], 1200);
   const make = p.locator('#gig-detail-modal.on #r366-gig-flyer');
   // No dead air: the next line starts ~1.2 s after Gig details opens.
-  if (RECORD) R.afterNextTap(async () => { await make.waitFor({ state: 'visible', timeout: 10000 }); await p.waitForTimeout(1200); });
+  if (RECORD) R.afterNextTap(async () => { await make.waitFor({ state: 'visible', timeout: 10000 }); await p.waitForTimeout(400); });   // Dec 13 rehearsal: 3.7 s before the details walk at 1.2 s
   await R.quick(pat, card.locator('.cal-event-title'));
   await make.waitFor({ state: 'visible', timeout: 10000 });
+  // GIG-DETAILS (Rich, Dec 13): what's on Gig details, in screen order, each ringed as it's named; then the action.
+  await gigDetails(R, pat, ['Flyer', 'Setlist', 'Date', 'Venue', 'Street address', 'City', 'Load-in', 'Sound check', 'Set time', 'Booking contact (leaders only)', 'Notes'], [['det1', 4], ['det2', 5], ['det3', 2]]);
   R.say(pat, 'open2');
   await R.tap(pat, make, 'Make flyer', 0.85, make.locator('b'));
   await p.waitForSelector('#oot-flyer .fly-canvas');
@@ -99,13 +106,26 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with his ow
   await R.show(pat, p.locator('#oot-flyer .fly-canvas'));
   await R.settle();
   R.say(pat, 'photo');
+  // Rich's rule: the row's three starts, named and ringed in order, then the one tapped.
+  const starts = p.locator('#oot-flyer .fly-starts .fly-start');
+  assert.deepEqual(await starts.evaluateAll((els) => els.map((e) => e.querySelector('b').innerText.trim())), ['Use a design', 'Use a photo', 'Use a finished poster']);
+  await R.showEach(pat, [starts.nth(0), starts.nth(1), starts.nth(2)], 900);
   const usePhoto = p.locator('#oot-flyer .fly-start[data-start="photo"]');
   await R.tap(pat, usePhoto, 'Use a photo', 0.95, usePhoto.locator('b'));
   await p.waitForSelector('#oot-flyer-import[data-kind="photo"]');
-  await R.settle();
+  // The app's own photo sheet (Dec 13 review: it sat 4.8 s unsaid): its three rows named and ringed in order, then
+  // Choose a photo is tapped. Its title text starts with an emoji, which the label check skips.
+  R.say(pat, 'pick');
+  const rows = p.locator('#oot-flyer-import .pc-rows > label');
+  assert.deepEqual(await rows.evaluateAll((els) => els.map((e) => e.querySelector('.med-pick-t').innerText.replace(/^[^A-Za-z]+/, '').trim())), ['Choose a photo', 'Take a new photo', 'Recent photos']);
+  await R.showEach(pat, [rows.nth(0), rows.nth(1), rows.nth(2)], 900);
+  R.say(pat, 'pick2');
+  const choose = p.locator('#oot-flyer-import .pc-pick-choose');
+  // The phone's own picker can't be filmed: Playwright takes the file chooser the tap opens (SHORTCUT: fileChooser.setFiles).
+  const chooser = p.waitForEvent('filechooser');
+  await R.tap(pat, choose, 'Choose a photo', 0.95, choose.locator('.med-pick-t'));
   R.say(pat, 'fit');
-  // The phone's own photo picker can't be filmed: the line says where it happens (SHORTCUT: setInputFiles).
-  await p.setInputFiles('#oot-flyer-import .fim-file', path.join(FIX, 'venue-harbor-lights.png'));
+  await (await chooser).setFiles(path.join(FIX, 'venue-harbor-lights.png'));
   await p.waitForSelector('#oot-flyer-import .fim-stage', { state: 'visible' });
   await R.showEach(pat, [p.locator('#oot-flyer-import .fim-stage')]);   // the picked photo, held
   await R.settle();
@@ -138,7 +158,12 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with his ow
   // Every option on the sheet is named, ringed as it's named, and said what it does (Rich, Dec 13). What each does is
   // the app's own: Other apps = navigator.share with the image; Copy caption = clipboard; Text/WhatsApp/Email save the
   // image first, then open the message; Print = the US Letter export.
-  await R.showEach(pat, [sh('.fsh-formats'), sh('.fsh-chat')]);
+  // Rich's rule: the three sizes, named and ringed in order; then Band chat on its own line.
+  const fmts = p.locator('#oot-flyer-share .fsh-formats .fsh-format');
+  assert.deepEqual(await fmts.evaluateAll((els) => els.map((e) => e.innerText.replace(/\s+/g, ' ').trim())), ['Social post', 'Full-screen story', 'Print · US Letter']);
+  await R.showEach(pat, [fmts.nth(0), fmts.nth(1), fmts.nth(2)], 900);
+  R.say(pat, 'shareopts1');
+  await R.showEach(pat, [sh('.fsh-chat')]);
   R.say(pat, 'shareopts2');
   await R.showEach(pat, [sh('.fsh-apps')]);
   R.say(pat, 'shareopts3');

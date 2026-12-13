@@ -16,17 +16,32 @@
   {
    "id": "date",
    "who": "pat",
-   "text": "Tap the gig's date."
+   "text": "Tap the gig's date, then the gig."
   },
   {
-   "id": "gig",
+   "id": "short",
    "who": "pat",
-   "text": "Then tap the gig."
+   "text": "For your next gig, there's a shortcut: tap it at the top."
+  },
+  {
+   "id": "det1",
+   "who": "pat",
+   "text": "Here are the gig's details: its flyer and setlist, then the date and venue."
+  },
+  {
+   "id": "det2",
+   "who": "pat",
+   "text": "Then street address, city, load-in, sound check and set time."
+  },
+  {
+   "id": "det3",
+   "who": "pat",
+   "text": "Then the booking contact, for leaders only, and notes."
   },
   {
    "id": "open2",
    "who": "pat",
-   "text": "Tap Make flyer.",
+   "text": "To make a flyer, tap Make flyer.",
    "taps": [
     "Make flyer"
    ]
@@ -39,15 +54,25 @@
   {
    "id": "photo",
    "who": "pat",
-   "text": "Start from a design, or your own photo. Tap Use a photo.",
+   "text": "Start from a design, your own photo, or a finished poster. Tap Use a photo.",
    "taps": [
     "Use a photo"
    ]
   },
   {
+   "id": "pick",
+   "who": "pat",
+   "text": "Choose a photo, take a new photo, or pick from recent photos."
+  },
+  {
+   "id": "pick2",
+   "who": "pat",
+   "text": "Tap Choose a photo."
+  },
+  {
    "id": "fit",
    "who": "pat",
-   "text": "Your phone asks for a photo. Pick one, and it shows here."
+   "text": "Your phone opens its files. Pick a photo, and it shows here."
   },
   {
    "id": "fit1",
@@ -91,7 +116,12 @@
   {
    "id": "shareopts",
    "who": "pat",
-   "text": "Pick a size. Band chat sends it to the whole band."
+   "text": "Pick a size: social post, full-screen story, or US Letter print."
+  },
+  {
+   "id": "shareopts1",
+   "who": "pat",
+   "text": "Band chat sends it to the whole band."
   },
   {
    "id": "shareopts2",
