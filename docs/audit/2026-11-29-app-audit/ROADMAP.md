@@ -1428,3 +1428,11 @@ beta is running: which platforms reach working musicians and bandleaders (short 
 local scenes), a business presence on each, a simple landing page with the beta sign-up, short clips cut from the
 tutorial videos (re-recorded in the new colours), and a way to see which posts bring sign-ups. No spending or account
 creation without the bandleader's approval.
+
+## Direct Excel and Word song import (approved for the plan, 2026-12-14)
+
+Today Import your song list takes a .csv file only, so a bandleader with an Excel sheet or a Word list has to save it as CSV first. The bandleader approved adding direct import:
+- **Excel (.xlsx):** read the first sheet in the browser, then use the same column matching and preview as CSV.
+- **Word (.docx):** read a table if there is one; otherwise one song per line ("Title – Artist").
+- **Proof:** a bandleader with no CSV imports a real-looking .xlsx and .docx list on a phone, sees the preview, and every bandmate sees the songs. Done with no seeding and no page.evaluate.
+- Free libraries only, loaded only when the picker is used, so the app stays fast.
