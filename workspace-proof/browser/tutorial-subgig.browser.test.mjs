@@ -97,9 +97,10 @@ test('TUT-SUB Bring in a sub for a gig: Rosa has joined; Pat makes her a Guest; 
   R.say(pat, 'guest');
   await P.tap(pat, p.locator('#oot-roles .roles-row', { hasText: CAST.rosa.name }).locator('.roles-set[data-role="guest"]'), 'Guest');
   await waitForToast(p, (t) => t.text === 'Role updated');
-  // Hold on what was picked, ringed (Rich, Dec 13).
-  await R.showEach(pat, [p.locator('#oot-roles .roles-row', { hasText: CAST.rosa.name }).locator('.roles-set[data-role="guest"]')]);
   await p.waitForFunction(() => /Guest/.test([...document.querySelectorAll('#ml [data-mid]')].find((x) => /Rosa Diaz/.test(x.innerText)).innerText), null, { timeout: 15000 });
+  // Hold on what was picked, ringed (Rich, Dec 13): Rosa's line in the roles sheet, or on Mates once it has closed.
+  const rolesRow = p.locator('#oot-roles .roles-row', { hasText: CAST.rosa.name });
+  await R.showEach(pat, [(await rolesRow.isVisible()) ? rolesRow : rosaRow]);
   await P.settle(pat);
   R.seg.end(g, pat);
 
