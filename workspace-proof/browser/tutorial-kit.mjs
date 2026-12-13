@@ -145,8 +145,8 @@ export function recorder(L) {
   const pressed = async (s, el) => {
     const t = (r) => { holds.push({ line: cur.id, ms: r.tapAt - r.ringAt }); lastTap = { line: cur.id, tapAt: r.tapAt }; return r; };
     if (!L.v2) return t(await performLessonTap(s.page, el, () => until(1, 0)));
-    await s.page.evaluate(() => window.__clearToasts && window.__clearToasts());
     await el.scrollIntoViewIfNeeded();
+    await toastOff(s, el);
     const b = await el.boundingBox();
     const small = b && Math.min(b.width, b.height) < 32;
     const z = small ? { who: LINE[cur.id].who, a: at(s), z: Math.min(b.width, b.height) < 20 ? 2 : 1.6, cx: b.x + b.width / 2, cy: b.y + b.height / 2 } : null;
@@ -319,6 +319,23 @@ window.__spot = function (r) {
   s.style.cssText = 'position:fixed;z-index:2147483646;pointer-events:none;box-sizing:border-box;border-radius:12px;border:3px solid #f5c518;box-shadow:0 0 0 2px rgba(13,32,80,.85),0 0 0 200vmax rgba(0,0,0,.3);left:' + (r.x - 7) + 'px;top:' + (r.y - 7) + 'px;width:' + (r.width + 14) + 'px;height:' + (r.height + 14) + 'px';
 };
 window.__clearToasts = function () { var t = document.getElementById('app-toast'); if (t) { t.style.opacity = '0'; t.style.display = 'none'; } };`;
+
+/** The app's own note (#app-toast) is never hidden on camera (bandleader, Dec 13): if it sits over the target, the
+ *  take waits for it to fade by itself (up to 10 s), so every note is seen for its full time. The note has
+ *  pointer-events:none, so it never blocks a tap; this is only about what the viewer sees. */
+export async function toastOff(s, el) {
+  if (!RECORD) return;
+  const b = await el.boundingBox().catch(() => null);
+  if (!b) return;
+  await s.page.waitForFunction((r) => {
+    const t = document.getElementById('app-toast');
+    if (!t) return true;
+    const cs = getComputedStyle(t);
+    if (cs.display === 'none' || +cs.opacity < 0.05) return true;
+    const q = t.getBoundingClientRect();
+    return q.right < r.x || q.left > r.x + r.width || q.bottom < r.y || q.top > r.y + r.height;
+  }, b, { timeout: 10000, polling: 200 }).catch(() => {});
+}
 
 /** The script rules, checked before anything is recorded. */
 export function checkScript(SCRIPT) {

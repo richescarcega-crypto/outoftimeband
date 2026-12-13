@@ -20,7 +20,13 @@ export function checkWording(lines) {
     if (/\bHome (says|shows|has)\b/i.test(l.text)) bad.push(`${l.id}: "Home says/shows/has" (say "a banner shows up on Home")`);
     if (/needs my attention/i.test(l.text)) bad.push(`${l.id}: "Needs my attention" (say "a banner shows up on Home")`);
     if (/, (a band member|the admin|the bandleader),/i.test(l.text)) bad.push(`${l.id}: a role aside after the phone`);
+    // Which calendar (Dec 13): the band app's Calendar, or the phone's native calendar (the iPhone's Calendar app,
+    // Google Calendar). A bare "calendar" leaves the viewer guessing.
+    if (/calendar/i.test(l.text) && !/band app|band's|native|iPhone|Google|calendar file/i.test(l.text)) bad.push(`${l.id}: "calendar" without saying which (the band app's, or your phone's native calendar)`);
   }
+  // The first "calendar file" says what it's for (your phone's native calendar), in that line or an earlier one.
+  const cf = lines.findIndex((l) => /calendar file/i.test(l.text));
+  if (cf >= 0 && !lines.slice(0, cf + 1).some((l) => /calendar file.*(native|iPhone|Google)|calendar file for your phone/i.test(l.text))) bad.push(`${lines[cf].id}: the first "calendar file" doesn't say it's for your phone's native calendar`);
   assert.deepEqual(bad, [], 'the narration follows the bandleader\'s wording rules');
 }
 

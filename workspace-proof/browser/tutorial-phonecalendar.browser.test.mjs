@@ -3,8 +3,8 @@
 // tutorial-paced.mjs. Harbor Street Band has its five people, its logo and band photo, a rehearsal on Tuesday Dec 15
 // and the gig Pier Street Social on Saturday Dec 19 at 8:00 PM.
 // Sam: Home → Calendar → Dec 19 → the gig → ⋮ → Download calendar file (one .ics with the gig). Off camera, Pat moves
-// the show time to 8:30 PM (Send a gig change). Sam: Home says CHANGED SINCE YOUR CALENDAR FILE → Download updated file
-// → the X → Calendar ⋮ → Share band schedule → its ways to send → Download calendar file (the month's gig and
+// the show time to 8:30 PM (Send a gig change). Sam: a banner on Home (two things need you: the change, and CHANGED SINCE YOUR CALENDAR FILE) → Download updated file
+// → the X → Calendar ⋮ → Share band schedule → this month or the full schedule → send or download → Download calendar file (the month's gig and
 // rehearsal in one file). Ends: "Next: Book a gig."
 //
 // It also proves what it shows: each download is a real calendar file holding what the line says (the gig at 8:00, then
@@ -19,7 +19,7 @@
 //     test reads the file Playwright received instead;
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
 //   - the band-start approval is off for Pat (composeBrowserRules default);
-//   - footage only: the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), badges in the cut.
+//   - footage only: the gold ring and dim, tap ripples, a toast over a target is waited out, never hidden, badges in the cut.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -119,6 +119,8 @@ test('TUT-ICS Put a gig or rehearsal in your phone\'s calendar: Sam downloads th
   await P.quick(sam, day);
   const title = sp.locator('#cal-drawer .cal-event-detail-card .cal-event-title', { hasText: GIG }).first();
   await title.waitFor({ state: 'visible', timeout: 10000 });
+  R.say(sam, 'day');   // the day panel is named and ringed before its gig is tapped
+  await R.showEach(sam, [sp.locator('#cal-drawer')]);
   R.say(sam, 'name');
   await P.quick(sam, title);
   await sp.waitForSelector('#gig-detail-modal.on #gd-body .r366-gig-title');
@@ -137,14 +139,20 @@ test('TUT-ICS Put a gig or rehearsal in your phone\'s calendar: Sam downloads th
   assert.match(f1, /DTSTART[^:\r\n]*:(20261219T200000|20261220T020000Z)/, 'the gig at 8:00 PM (Chicago)');
   await waitForToast(sp, (t) => t.text === 'Calendar file downloaded. Open it to add this gig.');
   await RR.note(sam, 'dlnote', /^Calendar file downloaded/);   // said while the app's note is up, and ringed
+  // Opening the file happens in the phone's own downloads and calendar app, which a browser can't film: the lines
+  // say exactly where, over the gig the file holds.
+  R.say(sam, 'open1');
+  await P.settle(sam);
   R.say(sam, 'open');
   await P.show(sam, sp.locator('#gig-detail-modal.on .r366-gig-title'));
-  await P.settle(sam);
-  R.say(sam, 'reh');
   await P.settle(sam);
   R.say(sam, 'close');
   await P.quick(sam, sp.locator('#gig-detail-modal.on [onclick="clM(\'gig-detail-modal\')"]').first());
   await sp.waitForFunction(() => !document.querySelector('#gig-detail-modal.on'), null, { timeout: 10000 });
+  // The title promises rehearsals too: the Dec 15 rehearsal (its blue microphone) is ringed on the month.
+  const rday = sp.locator('#sc-cal .dc', { has: sp.locator('.dn', { hasText: /^15$/ }) }).first();
+  R.say(sam, 'reh');
+  await R.showEach(sam, [rday]);
   await P.settle(sam);
   R.seg.end(g, sam);
 
@@ -161,8 +169,11 @@ test('TUT-ICS Put a gig or rehearsal in your phone\'s calendar: Sam downloads th
 
   g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);
+  // The change was made off camera, so it's said before its result is shown (style guide 5).
   R.say(sam, 'changed');
   await P.show(sam, day);
+  await P.settle(sam);
+  R.say(sam, 'changed2');
   await P.settle(sam);
   R.say(sam, 'home');
   await P.quick(sam, sp.locator('#tb-home'));
@@ -178,6 +189,12 @@ test('TUT-ICS Put a gig or rehearsal in your phone\'s calendar: Sam downloads th
   const calLine = sp.locator('#oot-needs-sheet .nd-item', { hasText: 'Your calendar file' }).first();
   await calLine.waitFor({ state: 'visible', timeout: 10000 });
   assert.match(flat(await calLine.innerText()), /Pier Street Social: .*8:00 PM → .*8:30 PM/);
+  const items = sp.locator('#oot-needs-sheet .nd-item');
+  assert.equal(await items.count(), 2, 'two things need Sam');
+  const chg = items.filter({ hasNotText: 'Your calendar file' }).first();
+  assert.match(flat(await chg.innerText()), /8:30/);
+  R.say(sam, 'stale1');
+  await R.showEach(sam, [chg, calLine]);
   R.say(sam, 'stale2');
   await P.quick(sam, calLine);
   const upd = sp.locator('#oot-calfix .cf-update');
@@ -186,6 +203,11 @@ test('TUT-ICS Put a gig or rehearsal in your phone\'s calendar: Sam downloads th
   const f2 = await icsOf(sp, () => P.tap(sam, upd, 'Download updated file'));
   assert.match(f2, /DTSTART[^:\r\n]*:(20261219T203000|20261220T023000Z)/, 'the gig at 8:30 PM (Chicago)');
   await RR.note(sam, 'upnote', /^Calendar file downloaded/);
+  // The sheet's own instruction is said too (style guide 5).
+  const sub = sp.locator('#oot-calfix .cf-sub').first();
+  assert.match(flat(await sub.innerText()), /delete the .* entry if your calendar shows both/);
+  R.say(sam, 'twice');
+  await R.showEach(sam, [sub]);
   R.say(sam, 'close2');
   await P.quick(sam, sp.locator('#oot-calfix .cf-close'));
   await sp.waitForSelector('#oot-calfix', { state: 'detached', timeout: 10000 }).catch(() => {});
@@ -203,11 +225,15 @@ test('TUT-ICS Put a gig or rehearsal in your phone\'s calendar: Sam downloads th
   await sp.waitForSelector('#oot-schedshare .ss-icsdl');
   const list = flat(await sp.innerText('#oot-schedshare'));
   assert.ok(list.includes(GIG) && list.includes(REH), 'the gig and the rehearsal are listed');
+  // The scope choice: this month (picked) or the full band schedule; each ringed as it's named.
+  const scope = sp.locator('#oot-schedshare .ss-scope button');
+  assert.equal(await scope.count(), 2);
+  assert.match(flat(await scope.nth(1).innerText()), /Full band schedule/);
+  R.say(sam, 'scope');
+  await R.showEach(sam, [scope.nth(0), scope.nth(1)]);
+  // Sending is taught in its own lessons: one line, the send buttons and the download ringed.
   R.say(sam, 'ways');
-  // SHOW-EACH (rule 16, Rich: name every option on the share sheet and ring each as it's named).
-  await R.showEach(sam, ['.ss-chat', '.ss-member'].map((x) => sp.locator('#oot-schedshare ' + x)));
-  R.say(sam, 'ways2');
-  await R.showEach(sam, ['.ss-text', '.ss-email', '.ss-ics'].map((x) => sp.locator('#oot-schedshare ' + x)));
+  await R.showEach(sam, [sp.locator('#oot-schedshare .ss-dest').first(), sp.locator('#oot-schedshare .ss-icsdl')]);
   R.say(sam, 'dl2');
   const f3 = await icsOf(sp, () => P.quick(sam, sp.locator('#oot-schedshare .ss-icsdl')));
   assert.equal((f3.match(/BEGIN:VEVENT/g) || []).length, 2, 'one file, the gig and the rehearsal');

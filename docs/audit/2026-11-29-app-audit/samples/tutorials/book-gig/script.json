@@ -13,7 +13,7 @@
     {
       "id": "book",
       "who": "pat",
-      "text": "Booked a show? On Calendar, tap the date."
+      "text": "Booked a show? In the band app's Calendar, tap the date."
     },
     {
       "id": "book2",
@@ -36,7 +36,7 @@
     {
       "id": "change",
       "who": "pat",
-      "text": "Plans change. On Pat's Calendar, tap the gig's date."
+      "text": "Plans change. In the band app's Calendar on Pat's phone, tap the gig's date."
     },
     {
       "id": "change2",
@@ -92,7 +92,7 @@
     {
       "id": "cancel2",
       "who": "pat",
-      "text": "Cancel gig is here. It stays on the calendar as canceled, and the band is told."
+      "text": "Cancel gig is here. The band is told; the band app's Calendar marks it canceled."
     }
   ]
 }
