@@ -496,10 +496,11 @@ export async function myPhoto(J, page, k) {
 }
 
 /** Harbor Street Band with all five people (each with their profile photo), off camera, through the app's own sign-up and invitations: Pat starts the
- *  band; Sam (on the phone passed in) and Ed, Jo and Dana (on phones closed straight after) join by their links. */
+ *  band; Sam (on the phone passed in) and Ed, Jo and Dana (on phones closed straight after) join by their links.
+ *  opts.noArt: no logo or band photo yet. */
 export async function harborStreet(J, pat, sam, opts = {}) {
   await J.startBand(pat, CAST.pat.name, CAST.pat.email, BAND);
-  await bandArt(J, pat.page);
+  if (!opts.noArt) await bandArt(J, pat.page);   // noArt: a brand-new band's Home, with its Add buttons (band-look)
   await myPhoto(J, pat.page, 'pat');
   for (const k of ['sam', 'ed', 'jo', 'dana']) {
     const link = await J.inviteLink(pat.page);

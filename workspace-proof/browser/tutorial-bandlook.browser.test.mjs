@@ -1,10 +1,12 @@
-// Browser story TUT-LOOK (Dec 12): the lesson "Make it your band: logo and band photo", on two phones, in template 2,
-// paced by tutorial-paced.mjs. Harbor Street Band has its five people and already shows its logo (full size) and band
-// photo (filling the frame), set off camera; the lesson changes both the way a bandleader would. It ends "Next: Roles:
-// admins, guests, and removing someone." (TUT-RECUT lesson 5).
-// Pat: Home ⋮ → Change logo (the current logo, ready to reframe) → Use a different image → an iPhone HEIC photo is
-// turned away with the app's own how-to → the PNG logo (what works best, said as it's picked) → Circle → How it looks in the app → drag Size on Home → Save. Home ⋮ → Change band
-// photo → the photo → Show the whole photo → Save. Sam: his Home shows it.
+// Browser story TUT-LOOK (Dec 12; Dec 13, Rich's request 129: one video for adding and for changing): the lesson "Make it
+// your band: logo and band photo", on two phones, in template 2, paced by tutorial-paced.mjs. Harbor Street Band has its
+// five people and no logo or band photo yet, so Pat's Home shows "+ Add your logo" and "Add a band photo". It ends
+// "Next: Roles: admins, guests, and removing someone." (TUT-RECUT lesson 5).
+// Pat: both Add buttons named and ringed → + Add your logo → an iPhone HEIC photo is turned away with the app's own
+// how-to → the PNG logo (what works best, said as it's picked) → Circle → How it looks in the app → drag Size on Home →
+// Save; the Add button is gone and the logo is in its place. Add a band photo → the photo → Show the whole photo → Save;
+// its Add button is gone too. Home ⋮: Change logo and Change band photo named and ringed (for later changes). Sam: his
+// Home shows it.
 //
 // It also proves what the app accepts and says: a HEIC file gets "This photo is in HEIC format, which the app can't read
 // yet." with how to convert it; the logo is saved as Circle at the size dragged; the photo is saved whole.
@@ -15,7 +17,7 @@
 //     closed straight after;
 //   - each picture is handed to the picker with setInputFiles (a person picks it from Files or Gallery): the bandleader's
 //     Harbor Street Band art and a HEIC test fixture;
-//   - the band's first logo and photo are set off camera the same way (tutorial-paced.mjs);
+//   - the fictional band starts with no logo or photo (harborStreet noArt): made off camera through the app's sign-up;
 //   - Size on Home is dragged with the mouse (a finger on a phone);
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
 //   - the band-start approval is off for Pat (composeBrowserRules default);
@@ -29,7 +31,7 @@ import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, co
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK } from './tutorial-kit.mjs';
-import { bandArt, artShows, paced, HARBOR_ART, FIX } from './tutorial-paced.mjs';
+import { paced, HARBOR_ART, FIX } from './tutorial-paced.mjs';
 import { keepCut, held, toastTap } from './tutorial-recut.mjs';
 
 const require = createRequire(import.meta.url);
@@ -51,7 +53,7 @@ after(async () => {
   if (testEnv) await testEnv.cleanup();
 });
 
-test('TUT-LOOK Make it your band: Pat changes the logo (HEIC turned away, Circle, size) and the band photo (whole); Sam\'s Home shows it', { timeout: 480000 }, async () => {
+test('TUT-LOOK Make it your band: Pat adds the logo (HEIC turned away, Circle, size) and the band photo (whole) from a new band\'s Home, then finds Change logo and Change band photo; Sam\'s Home shows it', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const R = recorder(L), P = paced(R);
   const init = clockScript(CLOCK);
@@ -62,34 +64,27 @@ test('TUT-LOOK Make it your band: Pat changes the logo (HEIC turned away, Circle
   const sam = await J.phone('TUTLK-sam', [], L.INIT, L.VCTX);
   sam.t0 = Date.now();
   const sp = sam.page;
-  await harborStreet(J, pat, sam, { init });
-  await bandArt(J, p, Object.assign({}, HARBOR_ART, { size: '1', fit: 'fill' }));   // the look before the lesson
+  await harborStreet(J, pat, sam, { init, noArt: true });   // Rich (request 129): a brand-new band, no logo or photo yet
   await J.openTab(sp, 'home', '#home-menu-btn');
-  await artShows(sp);
   await J.openTab(p, 'home', '#home-menu-btn');
-  if (RECORD) await p.waitForTimeout(6500);   // the "saved" toasts have gone
+  const addLogo = p.locator('#oot-home-logo .oot-logo-add'), addPhoto = p.locator('#oot-home-photo .oot-home-photo-add');
+  await addLogo.waitFor({ state: 'visible', timeout: 20000 });
+  await addPhoto.waitFor({ state: 'visible', timeout: 20000 });
+  if (RECORD) await p.waitForTimeout(6500);   // the off-camera "Saved" toasts (instruments) have gone before the opener
 
-  // ── The logo. ──
+  // ── The logo, added from the new band's Home. ──
   let g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);   // the screen is up before its line is said
-  R.say(pat, 'hook');   // rules 10, 16, 18: the logo and photo named and ringed, then the three dots, ringed before the tap
-  await R.showEach(pat, [p.locator('#oot-band-logo'), p.locator('#oot-home-photo')]);
+  R.say(pat, 'hook');   // TUTORIAL-STYLE 7: open with what the lesson is for
   await P.settle(pat);
-  R.say(pat, 'dots');   // Home ⋮ is a long menu: the line names only the tap, and the next line names the row tapped (TUTORIAL-STYLE)
-  await P.quick(pat, p.locator('#home-menu-btn'));
-  R.say(pat, 'menu');
-  await P.tap(pat, '#home-menu-popup .hm-change-logo', 'Change logo', '#home-menu-popup .hm-change-logo .songs-sheet-btn-label');
+  R.say(pat, 'newhome');   // both Add buttons named and ringed
+  await R.showEach(pat, [addLogo, addPhoto]);
+  await P.settle(pat);
+  R.say(pat, 'addlogo');
+  await P.tap(pat, addLogo, 'Add your logo');
   await p.waitForSelector('#oot-media[data-slot="logo"]');
-  // The editor's image row, left to right, each ringed as it's named (Rich, Dec 13); then the tap.
-  R.say(pat, 'other');
-  await R.sameLabel(pat, '#oot-media .med-other', 'Use a different image');
-  await P.show(pat, p.locator('#oot-media .med-other'));
-  R.say(pat, 'library');
-  await R.sameLabel(pat, '#oot-media .med-logo-library', 'Choose from band logos');
-  await P.show(pat, p.locator('#oot-media .med-logo-library'));
-  R.say(pat, 'othertap');
-  await P.tap(pat, '#oot-media .med-other', 'Use a different image');
   const choose = p.locator('#oot-media label.pc-pick-choose');
+  await choose.waitFor({ state: 'visible' });
   assert.match(flat(await choose.innerText()), /^🖼️ Choose a photo/);
   R.say(pat, 'heic');
   await P.show(pat, choose, 900);
@@ -135,15 +130,15 @@ test('TUT-LOOK Make it your band: Pat changes the logo (HEIC turned away, Circle
   // The "Band logo saved" toast is said while it's up and ringed (TOAST-HELD), then the logo itself.
   await toastTap(R, P, pat, '#oot-media .med-save', 'Save', 'logosaved', /^Band logo saved$/);
   await p.waitForSelector('#oot-media', { state: 'detached' });
+  await p.waitForSelector('#oot-band-logo');
+  assert.equal(await p.locator('#oot-home-logo .oot-logo-add').count(), 0, 'the Add button is gone once the logo is saved');
   R.say(pat, 'logohome');
   await P.show(pat, p.locator('#oot-band-logo'));
   await P.settle(pat);
 
-  // ── The band photo. ──
-  R.say(pat, 'photodots');
-  await P.quick(pat, p.locator('#home-menu-btn'));
-  R.say(pat, 'photo');
-  await P.tap(pat, '#home-menu-popup .hm-change-photo', 'Change band photo', '#home-menu-popup .hm-change-photo .songs-sheet-btn-label');
+  // ── The band photo, added the same way. ──
+  R.say(pat, 'addphoto');
+  await P.tap(pat, addPhoto, 'Add a band photo', '#oot-home-photo .oot-home-photo-add b');
   await p.waitForSelector('#oot-media[data-slot="home"]');
   R.say(pat, 'sharp');
   await P.show(pat, p.locator('#oot-media label.pc-pick-choose'), 900);
@@ -159,8 +154,22 @@ test('TUT-LOOK Make it your band: Pat changes the logo (HEIC turned away, Circle
   await held(R, pat, '#oot-media .med-stage');
   await toastTap(R, P, pat, '#oot-media .med-save', 'Save', 'photosaved', /^Band photo saved/);
   await p.waitForSelector('#oot-media', { state: 'detached' });
+  await p.waitForSelector('#oot-home-photo img.oot-home-photo-img');
+  assert.equal(await p.locator('#oot-home-photo .oot-home-photo-add').count(), 0, 'the Add button is gone once the photo is saved');
   R.say(pat, 'photohome');
   await P.show(pat, p.locator('#oot-home-photo'));
+  await P.settle(pat);
+
+  // ── Changing them later: Home ⋮, each row named and ringed (no change made: naming them reads better). ──
+  R.say(pat, 'changedots');
+  await P.quick(pat, p.locator('#home-menu-btn'));
+  R.say(pat, 'changelogo');
+  await R.sameLabel(pat, '#home-menu-popup .hm-change-logo .songs-sheet-btn-label', 'Change logo');
+  await P.show(pat, p.locator('#home-menu-popup .hm-change-logo'));
+  await P.settle(pat);
+  R.say(pat, 'changephoto');
+  await R.sameLabel(pat, '#home-menu-popup .hm-change-photo .songs-sheet-btn-label', 'Change band photo');
+  await P.show(pat, p.locator('#home-menu-popup .hm-change-photo'));
   await P.settle(pat);
   R.seg.end(g, pat);
 

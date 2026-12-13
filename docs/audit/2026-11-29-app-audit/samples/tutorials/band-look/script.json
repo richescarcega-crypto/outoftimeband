@@ -5,44 +5,26 @@
   "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
   "leader": "Pat Rivera (fictional bandleader)",
   "musician": "Sam Okafor (fictional guitarist)",
-  "note": "What the app accepts (JPEG, PNG, WebP up to 25 MB; HEIC turned away with how to convert it); what works best (a transparent PNG logo about 1200 px across, a sharp band photo); Circle, How it looks in the app, Size on Home, Show the whole photo. The app itself doesn't say how many pixels a picture needs or warn when one is too small: CHECKLIST BAND-IMG-SIZE.",
+  "note": "What the app accepts (JPEG, PNG, WebP up to 25 MB; HEIC turned away with how to convert it); what works best (a transparent PNG logo about 1200 px across, a sharp band photo); A brand-new band's Home: + Add your logo and Add a band photo, each gone once used; then Home ⋮ → Change logo and Change band photo for later changes. Circle, How it looks in the app, Size on Home, Show the whole photo. The app itself doesn't say how many pixels a picture needs or warn when one is too small: CHECKLIST BAND-IMG-SIZE.",
   "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). Paced (tutorial-paced.mjs): each screen up before its line, each target ringed while its line is said and at least 1.5 s, each new screen held 2 s before the next line; no closing card: the last line plays over the app.",
   "lines": [
     {
       "id": "hook",
       "who": "pat",
-      "text": "Want to change your band's logo or photo? It starts here on Home."
+      "text": "Want to add or change your band's logo or photo?"
     },
     {
-      "id": "dots",
+      "id": "newhome",
       "who": "pat",
-      "text": "To change the band's look, tap the three dots at the top."
+      "text": "A new band starts with buttons on Home to add both."
     },
     {
-      "id": "menu",
+      "id": "addlogo",
       "who": "pat",
+      "text": "To add your logo, tap Add your logo.",
       "taps": [
-        "Change logo"
-      ],
-      "text": "To replace the logo, tap Change logo."
-    },
-    {
-      "id": "other",
-      "who": "pat",
-      "taps": [
-        "Use a different image"
-      ],
-      "text": "It opens your current logo. Use a different image picks a new one."
-    },
-    {
-      "id": "library",
-      "who": "pat",
-      "text": "Choose from band logos reuses one you've added."
-    },
-    {
-      "id": "othertap",
-      "who": "pat",
-      "text": "To pick a new image, tap Use a different image."
+        "Add your logo"
+      ]
     },
     {
       "id": "heic",
@@ -85,33 +67,28 @@
     {
       "id": "save",
       "who": "pat",
+      "text": "To keep your logo, tap Save.",
       "taps": [
         "Save"
-      ],
-      "text": "To keep the new logo, tap Save."
+      ]
     },
     {
       "id": "logosaved",
       "who": "pat",
-      "text": "Your new logo is saved for the whole band."
+      "text": "Your logo is saved for the whole band."
     },
     {
       "id": "logohome",
       "who": "pat",
-      "text": "The new logo now appears on Home."
+      "text": "The Add button is gone, and your logo is in its place."
     },
     {
-      "id": "photodots",
+      "id": "addphoto",
       "who": "pat",
-      "text": "To change the band photo, tap the three dots again."
-    },
-    {
-      "id": "photo",
-      "who": "pat",
+      "text": "Now the photo. To add one, tap Add a band photo.",
       "taps": [
-        "Change band photo"
-      ],
-      "text": "This time, tap Change band photo."
+        "Add a band photo"
+      ]
     },
     {
       "id": "sharp",
@@ -129,10 +106,10 @@
     {
       "id": "photosave",
       "who": "pat",
+      "text": "To keep the photo, tap Save.",
       "taps": [
         "Save"
-      ],
-      "text": "To keep the new photo, tap Save."
+      ]
     },
     {
       "id": "photosaved",
@@ -142,7 +119,22 @@
     {
       "id": "photohome",
       "who": "pat",
-      "text": "Here it is on Home, with everyone in the picture."
+      "text": "Its Add button is gone too, and everyone's in the picture."
+    },
+    {
+      "id": "changedots",
+      "who": "pat",
+      "text": "To change them later, tap the three dots on Home."
+    },
+    {
+      "id": "changelogo",
+      "who": "pat",
+      "text": "Change logo replaces or reframes your logo."
+    },
+    {
+      "id": "changephoto",
+      "who": "pat",
+      "text": "Change band photo picks a new photo for Home."
     },
     {
       "id": "sam",
