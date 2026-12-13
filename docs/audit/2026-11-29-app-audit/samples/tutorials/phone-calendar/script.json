@@ -8,7 +8,8 @@
   "note": "A live recording (replaces the share-rehearsal stills; TUT-RECUT row 17). Sam: Home → Calendar → Dec 19 → Pier Street Social → ⋮ → Download calendar file. Pat moves the set time off camera (Send a gig change, the lesson Change or cancel a gig). Sam: Home says the gig changed since his calendar file → Download updated file → the X → Calendar ⋮ → Share band schedule → Download calendar file for every gig and rehearsal. The only place calendar files and the band's schedule are taught. Starts on Home (TUT-RECUT rule 10).",
   "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
   "lines": [
-    {"id": "hook", "who": "sam", "text": "Want a gig in your phone's own calendar? The app makes a calendar file."},
+    {"id": "hook", "who": "sam", "speed": 0.9, "text": "Want your gigs on your phone's calendar, next to everything else?"},
+    {"id": "hook2", "who": "sam", "text": "The band app can add them for you."},
     {"id": "cal", "who": "sam", "text": "Tap Calendar at the bottom."},
     {"id": "key", "who": "sam", "text": "Not sure what the marks mean? Tap the key."},
     {"id": "key2", "who": "sam", "text": "The gold ticket is a gig, the blue microphone is a rehearsal."},

@@ -83,6 +83,8 @@ test('TUT-ICS Put a gig or rehearsal in your phone\'s calendar: Sam downloads th
   let g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);
   R.say(sam, 'hook');
+  await P.settle(sam);
+  R.say(sam, 'hook2');
   await P.show(sam, sp.locator('#tb-cal'));   // rule 18: the opening rings the button the next line taps
   await P.settle(sam);
   R.say(sam, 'cal');

@@ -8,7 +8,7 @@
   "note": "Starts on Home (TUT-RECUT rule 10). Pat: Songs ⋮ → Add new song → Find \"saltwater shuffle tidewaters\" → three versions with their running times (the play button is pointed at, not opened) → the official video → Found it 🙂: title, artist, length for setlists and lyrics page fill in with their sources, the video's own running time kept apart → Tap tempo on the beat (120 BPM) → Save. Sam: the song is in his Songs. Made from find-recording lines 1–8 (TUT-RECUT row 9) and the bandleader's notes of Dec 12 (rules 12–13, Tap tempo). The songs, artists and recordings are fictional; YouTube and the song lookup are answered by the test.",
   "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
   "lines": [
-    {"id": "hook", "who": "pat", "text": "Want to add a new song to the band? The app finds its recording."},
+    {"id": "hook", "who": "pat", "text": "Want to add a new song for the band to learn?"},
     {"id": "tab", "who": "pat", "text": "Tap Songs at the bottom."},
     {"id": "dots", "who": "pat", "text": "Tap the three dots."},
     {"id": "opts", "who": "pat", "text": "You can add songs, paste a list, suggest one, share the list, and more."},

@@ -8,7 +8,7 @@
   "note": "Pier Street Set was sent to the band (off camera: the lesson Send the setlist to the band). Sam: Home → Setlists → the setlist → ⋮ → Stage setlist, marked with the version sent → Phone layout → download choices → the X → ⋮ → Share setlist → the message, and the ways to send it. Made from share-setlist lines 26–35 (TUT-RECUT row 15); the only place sharing a setlist is taught. The songs have their lengths (typed in when they were added, off camera). Starts on Home (TUT-RECUT rule 10).",
   "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
   "lines": [
-    {"id": "hook", "who": "sam", "text": "Want to print a setlist for your upcoming gig? Here's how."},
+    {"id": "hook", "who": "sam", "text": "Want to print a setlist for your next gig?"},
     {"id": "sets", "who": "sam", "text": "Tap Setlists at the bottom."},
     {"id": "open", "who": "sam", "text": "Tap the setlist to open it."},
     {"id": "dots", "who": "sam", "text": "Tap the three dots."},
