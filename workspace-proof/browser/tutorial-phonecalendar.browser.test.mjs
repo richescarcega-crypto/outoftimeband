@@ -4,11 +4,10 @@
 // and the gig Pier Street Social on Saturday Dec 19 at 8:00 PM.
 // Sam: Home → Calendar → Dec 19 → the gig → ⋮ → Download calendar file (one .ics with the gig). Off camera, Pat moves
 // the show time to 8:30 PM (Send a gig change). Sam: a banner on Home (two things need you: the change, and CHANGED SINCE YOUR CALENDAR FILE) → Download updated file
-// → the X → Calendar ⋮ → Share band schedule → this month or the full schedule → send or download → Download calendar file (the month's gig and
-// rehearsal in one file). Ends: "Next: Book a gig."
+// → the X. Share band schedule is its own lesson (phone-schedule). Ends: "Next: Put your whole band schedule in your native calendar."
 //
 // It also proves what it shows: each download is a real calendar file holding what the line says (the gig at 8:00, then
-// at 8:30; then the gig and the rehearsal), read from the download itself.
+// at 8:30), read from the download itself.
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
 //   - the invitation links are handed between phones by the test, off camera; Ed, Jo and Dana join on phones that are
@@ -59,7 +58,7 @@ const icsOf = async (page, tap) => {
   return fs.readFileSync(await dl.path(), 'utf8');
 };
 
-test('TUT-ICS Put a gig or rehearsal in your phone\'s calendar: Sam downloads the gig\'s calendar file, is told when it changes and downloads the update, then the whole month', { timeout: 480000 }, async () => {
+test('TUT-ICS Put a gig or rehearsal in your phone\'s native calendar: Sam downloads the gig\'s calendar file, is told when it changes and downloads the update', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const R = recorder(L), P = paced(R), RR = richRules(R, L);
   const init = clockScript(CLOCK);
@@ -141,8 +140,6 @@ test('TUT-ICS Put a gig or rehearsal in your phone\'s calendar: Sam downloads th
   await RR.note(sam, 'dlnote', /^Calendar file downloaded/);   // said while the app's note is up, and ringed
   // Opening the file happens in the phone's own downloads and calendar app, which a browser can't film: the lines
   // say exactly where, over the gig the file holds.
-  R.say(sam, 'open1');
-  await P.settle(sam);
   R.say(sam, 'open');
   await P.show(sam, sp.locator('#gig-detail-modal.on .r366-gig-title'));
   await P.settle(sam);
@@ -166,12 +163,19 @@ test('TUT-ICS Put a gig or rehearsal in your phone\'s calendar: Sam downloads th
   await p.click('#oot-gc .gc-save');
   await waitForToast(p, (t) => t.text.startsWith('Change saved'));
   await pat.ctx.close();
+  // The change reaches Sam's phone off camera: the day panel reads 8:30, and the app's own pop-up about it comes and
+  // goes before the segment starts, so nothing flashes by unexplained.
+  await sp.waitForFunction(() => /8:30 PM/.test((document.getElementById('cal-drawer') || {}).innerText || ''), null, { timeout: 20000 });
+  await sp.locator('#app-toast', { hasText: 'Show time changed' }).waitFor({ state: 'visible', timeout: 15000 }).catch(() => {});
+  await sp.waitForFunction(() => { const t = document.getElementById('app-toast'); return !t || t.style.display === 'none' || getComputedStyle(t).opacity === '0'; }, null, { timeout: 15000 });
+  await sp.waitForFunction(() => { const b = document.getElementById('app-banner'); return !b || !b.offsetParent || getComputedStyle(b).opacity === '0'; }, null, { timeout: 15000 }).catch(() => {});
+  assert.match(flat(await sp.innerText('#cal-drawer')), /Pier Street Social.*8:30 PM/);
 
   g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);
   // The change was made off camera, so it's said before its result is shown (style guide 5).
   R.say(sam, 'changed');
-  await P.show(sam, day);
+  await P.show(sam, sp.locator('#cal-drawer'));
   await P.settle(sam);
   R.say(sam, 'changed2');
   await P.settle(sam);
@@ -212,34 +216,7 @@ test('TUT-ICS Put a gig or rehearsal in your phone\'s calendar: Sam downloads th
   await P.quick(sam, sp.locator('#oot-calfix .cf-close'));
   await sp.waitForSelector('#oot-calfix', { state: 'detached', timeout: 10000 }).catch(() => {});
   assert.equal(await sp.locator('#oot-cal-stale').count(), 0, 'Home no longer says the file is out of date');
-  R.say(sam, 'all');
-  await P.quick(sam, sp.locator('#tb-cal'));
-  await sp.waitForSelector('#cal-viewbar .cal-more');
-  R.say(sam, 'dots2');
-  await P.quick(sam, sp.locator('#cal-viewbar .cal-more'));
-  const share = sp.locator('#cal-more-menu [data-k="share"]');
-  await share.waitFor({ state: 'visible', timeout: 10000 });
-  await RR.menu(sam, sp.locator('#cal-action-sheet'), 'opts2', ['New rehearsal proposal', 'Rehearsal proposals', 'Share band schedule']);
-  R.say(sam, 'share');
-  await P.tap(sam, share, 'Share band schedule', share.locator('.songs-sheet-btn-label'));
-  await sp.waitForSelector('#oot-schedshare .ss-icsdl');
-  const list = flat(await sp.innerText('#oot-schedshare'));
-  assert.ok(list.includes(GIG) && list.includes(REH), 'the gig and the rehearsal are listed');
-  // The scope choice: this month (picked) or the full band schedule; each ringed as it's named.
-  const scope = sp.locator('#oot-schedshare .ss-scope button');
-  assert.equal(await scope.count(), 2);
-  assert.match(flat(await scope.nth(1).innerText()), /Full band schedule/);
-  R.say(sam, 'scope');
-  await R.showEach(sam, [scope.nth(0), scope.nth(1)]);
-  // Sending is taught in its own lessons: one line, the send buttons and the download ringed.
-  R.say(sam, 'ways');
-  await R.showEach(sam, [sp.locator('#oot-schedshare .ss-dest').first(), sp.locator('#oot-schedshare .ss-icsdl')]);
-  R.say(sam, 'dl2');
-  const f3 = await icsOf(sp, () => P.quick(sam, sp.locator('#oot-schedshare .ss-icsdl')));
-  assert.equal((f3.match(/BEGIN:VEVENT/g) || []).length, 2, 'one file, the gig and the rehearsal');
-  assert.ok(f3.includes('Pier Street Social') && f3.includes('Run-through for Pier Street'));
-  await RR.note(sam, 'dl2note', /^Calendar file downloaded/);
-  await R.closing(sam, 'next', sp.locator('#sc-cal'));
+  await R.closing(sam, 'next');
   R.seg.end(g, sam);
   R.allQuotedChecked();
   console.log('[TUT-ICS taps]', JSON.stringify(P.taps()));

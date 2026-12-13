@@ -104,14 +104,9 @@
       "text": "A green note says the file downloaded."
     },
     {
-      "id": "open1",
-      "who": "sam",
-      "text": "Open the file from your phone's downloads."
-    },
-    {
       "id": "open",
       "who": "sam",
-      "text": "The iPhone's Calendar app or Google Calendar adds the gig."
+      "text": "Open it from your phone's downloads; your native calendar adds the gig."
     },
     {
       "id": "close",
@@ -177,52 +172,9 @@
       "text": "Tap the X at the top right."
     },
     {
-      "id": "all",
-      "who": "sam",
-      "text": "Want every gig and rehearsal at once? Tap Calendar in the band app."
-    },
-    {
-      "id": "dots2",
-      "who": "sam",
-      "text": "Want to see the band app's Calendar options? Tap the three dots."
-    },
-    {
-      "id": "opts2",
-      "who": "sam",
-      "text": "You can propose a rehearsal, see proposals, or share the band's schedule."
-    },
-    {
-      "id": "share",
-      "who": "sam",
-      "text": "In our example, let's tap Share band schedule.",
-      "taps": [
-        "Share band schedule"
-      ]
-    },
-    {
-      "id": "scope",
-      "who": "sam",
-      "text": "Pick this month, or the full band schedule."
-    },
-    {
-      "id": "ways",
-      "who": "sam",
-      "text": "You can send it to the band, or download it for yourself."
-    },
-    {
-      "id": "dl2",
-      "who": "sam",
-      "text": "Every gig and rehearsal listed goes in one file. Tap Download calendar file."
-    },
-    {
-      "id": "dl2note",
-      "who": "sam",
-      "text": "A green note says it downloaded."
-    },
-    {
       "id": "next",
       "who": "sam",
-      "text": "Next: Book a gig."
+      "text": "Next: Put your whole band schedule in your native calendar."
     }
   ]
 }
