@@ -235,3 +235,165 @@ test('SP1 publish rev 1 and rev 2 with a musician-language summary and its own G
   assert.match(await dana.page.innerText('#oot-show .sv-songs'), /^1\. Last Call D/);
   for (const s of [avery, dana]) await s.ctx.close();
 });
+
+// ── SDV1 (SETLIST-DRAFT-VISIBLE): musicians see what was sent, not the leader's unsent edits ──
+// Shortcuts beyond the ones named at the top of this file:
+//   - page.evaluate only reads the screen (is light mode on?) and hides the toast before a screenshot;
+//   - an init script on Sam's phone records the Setlists song counts as they're drawn (observation only:
+//     it proves the unsent draft never flashed before the sent version loaded);
+//   - SDV_SHOTS=<dir> saves the dark and light screenshots there.
+const SDV_SHOTS = process.env.SDV_SHOTS || '';
+async function sdvShot(page, name) {
+  if (!SDV_SHOTS) return;
+  fs.mkdirSync(SDV_SHOTS, { recursive: true });
+  await page.evaluate(() => { const t = document.getElementById('app-toast'); if (t) t.style.display = 'none'; });
+  await page.waitForTimeout(350);
+  await page.screenshot({ path: path.join(SDV_SHOTS, name + '.png') });
+  await page.evaluate(() => { const t = document.getElementById('app-toast'); if (t) t.style.display = ''; });
+}
+async function setLight(page, on) {
+  if (await page.evaluate(() => document.body.classList.contains('light')) === on) return;
+  await J.openTab(page, 'home', '#home-menu-btn');
+  await page.click('#home-menu-btn');
+  await page.locator('button:visible', { hasText: 'Display mode' }).click();
+  await page.click('#mode-btn');
+  await page.waitForFunction((v) => document.body.classList.contains('light') === v, on);
+  await page.locator('#display-mode-modal.on [onclick*="clM"]').first().click().catch(() => page.keyboard.press('Escape'));
+}
+/** Setlists → open the named setlist (as a tap would); returns its song titles in order. */
+async function openSetlist(page, name) {
+  await J.openTab(page, 'sets', '#sll .slc');
+  const card = page.locator('#sll .slc', { hasText: name }).first();
+  if (!(await card.evaluate((el) => el.classList.contains('expanded-setlist-header')))) await card.click();
+  await page.waitForSelector('#sll .setlist-expanded-panel .setlist-expanded-title', { timeout: 15000 });
+  return page.$$eval('#sll .setlist-expanded-panel .setlist-expanded-title', (els) => els.map((e) => e.textContent.trim()));
+}
+const sentLine = (page) => page.$$eval('#sll .slc.expanded-setlist-header .sl-sent', (els) => els.map((e) => e.textContent.trim()).join(' | '));
+
+test('SDV1 a musician sees the sent setlist, not the leader\'s unsent reorder, on Setlists, Stage setlist and the show page; after rev 2 the new order; never-sent says so', async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const F = friday();
+  const pat = await J.phone('SDV1-pat');
+  await J.startBand(pat, 'Pat Lead', 'pat@sdv.example.test', 'SDV Lanterns');
+  const sam = await J.phone('SDV1-sam', [], () => {
+    // Observation only: every Setlists song count drawn on Sam's phone.
+    window.__slTimes = [];
+    document.addEventListener('DOMContentLoaded', () => {
+      new MutationObserver(() => { document.querySelectorAll('#sll .sl-time').forEach((e) => window.__slTimes.push(e.textContent)); })
+        .observe(document.body, { childList: true, subtree: true });
+    });
+  });
+  await J.join(sam, await J.inviteLink(pat.page), 'Sam Strings', 'sam@sdv.example.test', 'SDV Lanterns');
+  const B = await bandId('SDV Lanterns');
+
+  await J.openTab(pat.page, 'songs', '#library-list');
+  for (const [t, k] of [['Valerie', 'G'], ['Midnight Ferry', 'E'], ['Harbor Static', 'C'], ['Last Call', 'D'], ['Goodnight', 'A']]) await addSong(pat.page, t, k);
+  await J.addGig(pat.page, { months: F.months, day: F.day, name: 'Lantern Night', venue: 'Harbor Lights Supper Club', loadin: '5:30', settime: '8' });
+  await J.openTab(pat.page, 'sets', '#setlists-menu-btn');
+  await pat.page.click('#setlists-menu-btn');
+  await pat.page.locator('.songs-sheet-btn', { hasText: 'Add setlist' }).click();
+  await pat.page.fill('#r636-setlist-name', 'Lantern Set');
+  const opt = await pat.page.$$eval('#r636-setlist-gig option', (os) => os.map((o) => [o.value, o.textContent]).find((x) => /Lantern Night/.test(x[1])));
+  await pat.page.selectOption('#r636-setlist-gig', opt[0]);
+  await pat.page.click('#r636-create-save');
+  await waitForToast(pat.page, (t) => t.text === 'Linked setlist created');
+  await pat.page.click('#r639-empty-add-songs');
+  const REV1 = ['Valerie', 'Midnight Ferry', 'Harbor Static', 'Last Call'];
+  await pick(pat.page, REV1);
+  await pat.page.waitForFunction(() => document.querySelectorAll('#ssl .sr').length === 4, null, { timeout: 15000 });
+  await pat.page.click('.setlist-edit-x-r886');
+
+  // Never sent: Sam still sees the songs, clearly labelled as a draft.
+  assert.deepEqual(await openSetlist(sam.page, 'Lantern Set'), REV1);
+  await sam.page.waitForFunction(() => /Draft · not sent yet — may change/.test((document.querySelector('#sll .slc.expanded-setlist-header .sl-sent') || {}).textContent || ''), null, { timeout: 15000 });
+  assert.equal(await sentLine(sam.page), 'Draft · not sent yet — may change');
+  await sdvShot(sam.page, 'sdv1-sam-never-sent-dark');
+  await setLight(sam.page, true);
+  await openSetlist(sam.page, 'Lantern Set');
+  await sdvShot(sam.page, 'sdv1-sam-never-sent-light');
+  await setLight(sam.page, false);
+  // Stage setlist before the first send: the draft, labelled as one (as before).
+  await setlistMenu(sam.page, 'Lantern Set', 'Stage setlist');
+  await sam.page.waitForSelector('#oot-stage .stg-canvas');
+  assert.match(await sam.page.innerText('#oot-stage .stg-count'), /WORKING DRAFT — not published/);
+  await sam.page.click('#oot-stage .stg-close');
+
+  // Pat publishes rev 1.
+  await setlistMenu(pat.page, 'Lantern Set', 'Publish for the gig');
+  await pat.page.waitForSelector('#oot-pub .pub-summary');
+  await pat.page.click('#oot-pub .pub-save');
+  await waitForToast(pat.page, (t) => t.text === 'Published rev 1 — sent to 1');
+  await sam.page.waitForFunction(() => !document.querySelector('#sll .slc.expanded-setlist-header .sl-sent'), null, { timeout: 15000 });
+
+  // Pat reorders (Last Call to the opener) and adds Goodnight, without publishing.
+  await setlistMenu(pat.page, 'Lantern Set', /Rename \/ Reorder|Reorder songs/);
+  await pat.page.waitForSelector('#ssl .sr .grip', { state: 'visible' });
+  await dragSong(pat.page, 3, 0);
+  await pat.page.click('#sl-save-order-icon');
+  await waitForToast(pat.page, (t) => isSuccess(t) && t.text === 'Setlist order saved');
+  await pat.page.click('.setlist-edit-x-r886').catch(() => {});
+  await setlistMenu(pat.page, 'Lantern Set', 'Add Song to Setlist');
+  await pick(pat.page, ['Goodnight']);
+  await pat.page.waitForTimeout(1200);
+  await pat.page.click('.setlist-edit-x-r886').catch(() => {});
+  const DRAFT = ['Last Call', 'Valerie', 'Midnight Ferry', 'Harbor Static', 'Goodnight'];
+  // Pat (the leader) keeps the working draft, with no line.
+  assert.deepEqual(await openSetlist(pat.page, 'Lantern Set'), DRAFT);
+  assert.equal(await sentLine(pat.page), '');
+
+  // Sam: still rev 1 everywhere, plus the quiet line.
+  await sam.page.waitForFunction(() => /is editing/.test((document.querySelector('#sll .slc.expanded-setlist-header .sl-sent') || {}).textContent || ''), null, { timeout: 15000 });
+  assert.deepEqual(await openSetlist(sam.page, 'Lantern Set'), REV1);
+  assert.equal(await sentLine(sam.page), 'Pat is editing — you\'ll see changes when they\'re sent.');
+  assert.match(await sam.page.innerText('#sll .slc.expanded-setlist-header .sl-time'), /^4 songs/);
+  await sdvShot(sam.page, 'sdv1-sam-editing-dark');
+  await setLight(sam.page, true);
+  await openSetlist(sam.page, 'Lantern Set');
+  await sdvShot(sam.page, 'sdv1-sam-editing-light');
+  await setLight(sam.page, false);
+  // A fresh load: the unsent draft (5 songs) is never drawn on the way to the sent version.
+  await sam.page.reload();
+  await J.homeShows(sam.page, 'SDV Lanterns');
+  assert.deepEqual(await openSetlist(sam.page, 'Lantern Set'), REV1);
+  const drawn = await sam.page.evaluate(() => window.__slTimes.slice());
+  assert.ok(!drawn.some((t) => /^5 songs/.test(t)), 'the draft never flashed: ' + JSON.stringify(drawn.slice(0, 12)));
+  // Stage setlist: rev 1 and no Working draft choice.
+  await setlistMenu(sam.page, 'Lantern Set', 'Stage setlist');
+  await sam.page.waitForSelector('#oot-stage .stg-canvas');
+  assert.equal(await sam.page.locator('#oot-stage .stg-src[data-v="draft"]').count(), 0, 'no Working draft button for a musician');
+  assert.match(await sam.page.innerText('#oot-stage .stg-count'), /^1 page · Published rev 1 · /);
+  await sdvShot(sam.page, 'sdv1-sam-stage-rev1-dark');
+  await sam.page.click('#oot-stage .stg-close');
+  // Read-only: the musician's open setlist has no drag grips or editor.
+  assert.equal(await sam.page.locator('#sll .grip, #se:visible').count(), 0);
+  // The show page agrees.
+  await J.openGig(sam.page, F);
+  await gigMenu(sam.page, 'Open show view');
+  await sam.page.waitForFunction(() => /Published rev 1/.test((document.querySelector('#oot-show .sv-rev') || {}).textContent || ''), null, { timeout: 15000 });
+  assert.match(await sam.page.innerText('#oot-show .sv-songs'), /^1\. Valerie/);
+  await sdvShot(sam.page, 'sdv1-sam-show-rev1-dark');
+  await sam.page.click('#oot-show .sv-close');
+
+  // Pat publishes rev 2: Sam sees the new order, no line, and gets the notice.
+  await setlistMenu(pat.page, 'Lantern Set', 'Publish for the gig');
+  await pat.page.waitForSelector('#oot-pub .pub-summary');
+  await pat.page.click('#oot-pub .pub-save');
+  await waitForToast(pat.page, (t) => t.text === 'Published rev 2 — sent to 1');
+  await J.openTab(sam.page, 'home', '#home-menu-btn');
+  await sam.page.waitForFunction(() => /Setlist updated: Lantern Set \(rev 2\)/.test((document.getElementById('oot-home-notices') || {}).innerText || ''), null, { timeout: 15000 });
+  assert.deepEqual(await openSetlist(sam.page, 'Lantern Set'), DRAFT);
+  assert.equal(await sentLine(sam.page), '');
+  await sdvShot(sam.page, 'sdv1-sam-rev2-dark');
+  await setLight(sam.page, true);
+  await openSetlist(sam.page, 'Lantern Set');
+  await sdvShot(sam.page, 'sdv1-sam-rev2-light');
+  await setlistMenu(sam.page, 'Lantern Set', 'Stage setlist');
+  await sam.page.waitForSelector('#oot-stage .stg-canvas');
+  assert.match(await sam.page.innerText('#oot-stage .stg-count'), /Published rev 2 · /);
+  await sdvShot(sam.page, 'sdv1-sam-stage-rev2-light');
+  await sam.page.click('#oot-stage .stg-close');
+  await setLight(sam.page, false);
+  const pubs = Object.values(await listDocs(testEnv, `bands/${B}/setlistPubs`)).sort((a, b) => a.rev - b.rev);
+  assert.deepEqual(pubs.map((p) => p.songs.filter((x) => !x.divider).map((x) => x.t)), [REV1, DRAFT]);
+  for (const s of [pat, sam]) await s.ctx.close();
+});
