@@ -18450,7 +18450,7 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
 <script src="js/flyer-template-adapter.js"></script>
 <script src="js/flyer-layer-helpers.js"></script>
 <script src="js/calendar-date-helpers.js"></script><script src="js/oot-event-types.js"></script><script src="js/oot-cal-month.js"></script>
-<script src="js/oot-money.js"></script><script src="js/oot-pay-ledger.js"></script><script src="js/oot-pay.js"></script><script src="js/oot-pay-edit.js"></script>
+<script src="js/oot-toast-time.js"></script><script src="js/oot-money.js"></script><script src="js/oot-pay-ledger.js"></script><script src="js/oot-pay.js"></script><script src="js/oot-pay-edit.js"></script>
 <script src="js/oot-band-setup.js"></script>
 <script src="js/oot-media.js"></script>
 <script src="js/oot-band-flyer.js"></script>
@@ -18670,12 +18670,52 @@ function toast(message, opts){
     el.style.opacity = '1';
     el.style.transform = 'translateX(-50%) translateY(0)';
   });
+  // TOAST-READ-TIME: every note gets reading time from its length (js/oot-toast-time.js), and stays while a finger rests on it.
+  var T = window.OOT_TOAST_TIME;
+  _toastArm(T ? T.ms(message, opts) : Math.max(opts.duration || 0, 4000));
+  _toastHoldWire();
+}
+var _toastHeld = false, _toastHideTimer = null;
+function _toastArm(ms){
   if(_toastTimer) clearTimeout(_toastTimer);
+  if(_toastHideTimer){ clearTimeout(_toastHideTimer); _toastHideTimer = null; }
+  _toastTimer = null;
+  if(_toastHeld) return; // re-armed when the finger lifts
   _toastTimer = setTimeout(function(){
+    _toastTimer = null;
+    if(_toastHeld) return;
+    var el = document.getElementById('app-toast'); if(!el) return;
     el.style.opacity = '0';
     el.style.transform = 'translateX(-50%) translateY(80px)';
-    setTimeout(function(){ el.style.display = 'none'; }, 280);
-  }, opts.duration || 2500);
+    _toastHideTimer = setTimeout(function(){ _toastHideTimer = null; el.style.display = 'none'; }, 280);
+  }, ms);
+}
+// The note lets taps through to the screen under it (pointer-events:none), so "resting on it" is read from where the
+// pointer is, at the document: a press or hover inside the showing note holds it; lifting or moving off gives 1.5 s more.
+function _toastOver(e){
+  var el = document.getElementById('app-toast');
+  if(!el || el.style.display === 'none' || el.style.opacity === '0') return false;
+  var r = el.getBoundingClientRect();
+  return r.width > 0 && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+}
+function _toastHold(){ _toastHeld = true; if(_toastTimer){ clearTimeout(_toastTimer); _toastTimer = null; } }
+function _toastRelease(){
+  if(!_toastHeld) return;
+  _toastHeld = false;
+  var T = window.OOT_TOAST_TIME;
+  _toastArm(T ? T.HOLD_AFTER_MS : 1500);
+}
+function _toastHoldWire(){
+  if(_toastHoldWire.done) return; _toastHoldWire.done = true;
+  var down = false;
+  document.addEventListener('pointerdown', function(e){ down = _toastOver(e); if(down) _toastHold(); }, true);
+  document.addEventListener('pointermove', function(e){
+    if(down) return; // a finger pressed on the note holds it until it lifts
+    if(e.pointerType === 'mouse' && _toastOver(e)) _toastHold(); else _toastRelease();
+  }, true);
+  var up = function(){ if(!down) return; down = false; _toastRelease(); };
+  document.addEventListener('pointerup', up, true);
+  document.addEventListener('pointercancel', up, true);
 }
 
 function appPrompt(opts){
@@ -29616,7 +29656,7 @@ function _ootRehConfirmOption(id, o, btn){
     _ootRehStore().confirm(id, o.id).then(function(res){
       _ootRehCloseSheet();
       _ootBeta('rehearsal.confirmed');
-      toast(res.already ? 'Already confirmed — it\'s on the Calendar' : 'Rehearsal confirmed — added to the Calendar', {tone:'success'});
+      toast(res.already ? 'Already confirmed — it\'s on the band\'s Calendar' : 'Rehearsal confirmed — added to the band\'s Calendar', {tone:'success'});
     }, function(err){ if(btn){ btn.disabled = false; btn.removeAttribute('data-busy'); } _ootRehFail('Not confirmed', err); });
   });
 }
@@ -30390,7 +30430,7 @@ function _ootCanInvite(){ var r = _ootMyBandRole(); return r === 'owner' || r ==
 function _ootOpenInviteSheet(tries){
   if(!_ootIsBandMode()){ toast('Send invite coming soon', {tone:'info'}); return; }
   // Right after making the band, your role may still be loading: wait for it rather than say "only the bandleader".
-  if(_ootMyBandRole() == null && (tries || 0) < 20){ if(!tries) toast('One moment — opening your band…', {tone:'info', duration:1500}); setTimeout(function(){ _ootOpenInviteSheet((tries || 0) + 1); }, 300); return; }
+  if(_ootMyBandRole() == null && (tries || 0) < 20){ if(!tries) toast('One moment — opening your band…', {tone:'info', duration:1500, exact:true}); setTimeout(function(){ _ootOpenInviteSheet((tries || 0) + 1); }, 300); return; }
   if(!_ootCanInvite()){ toast('Only the bandleader (owner or admin) can invite musicians. Ask them for an invitation link.', {tone:'info', duration:5000}); return; }
   var st = _ootSetlistStore();
   var bandId = st.bandId;
@@ -31889,7 +31929,7 @@ function _ootOpenSetlistFromChat(slId){
 function _ootOpenGigWhenLoaded(gigId, tries){
   var ev = (events || []).find(function(e){ return String(e.id) === String(gigId); });
   if(ev && gigDetails[String(gigId)]){ _ootTrailPushChat(); try { go('cal', document.getElementById('tb-cal')); } catch(e){} if(ev.type === 'rehearsal') _r382OpenRehearsalDetails(ev); else openGigSheet(ev); return; }
-  if(tries > 60){ toast('That gig is no longer on the calendar.', {tone:'error', duration:5000}); return; }
+  if(tries > 60){ toast('That gig is no longer on the band\'s Calendar.', {tone:'error', duration:5000}); return; }
   setTimeout(function(){ _ootOpenGigWhenLoaded(gigId, tries + 1); }, 250);
 }
 
@@ -32431,6 +32471,21 @@ function _ootSetlistSentLine(s, v){
   if(v.state === 'unsent' && s.linkedGigId) return '<div class="sl-sent" data-sent="unsent">Draft · not sent yet — may change</div>';
   return '';
 }
+/** SETLIST-SHARE-DRAFT: what a musician's share or export of a setlist holds — the version that was sent, or (never
+ *  sent, or the sent versions couldn't load) the draft, labelled. Editors share the working draft, as before. */
+var OOT_SL_UNSENT = 'Draft · not sent yet — may change';
+function _ootSetlistAsShared(s){
+  if(!s || _ootSeesSetlistDraft(s)) return s;
+  var v = _ootSetlistView(s);
+  var sent = v.state === 'sent' || v.state === 'editing';
+  return Object.assign({}, s, { songs: sent ? v.songs : (s.songs || []), _unsent: !sent && !!s.linkedGigId });
+}
+/** Before a musician shares: make sure the sent versions are here (not only the live copy still loading). */
+function _ootPubsForShare(list){
+  if(!_ootIsBandMode()) return Promise.resolve();
+  var need = (list || []).filter(function(x){ return x && !_ootSeesSetlistDraft(x) && !_ootPubs[String(x.id)]; });
+  return Promise.all(need.map(function(x){ return _ootLoadPubs(x.id).catch(function(){ _ootPubs[String(x.id)] = _ootPubs[String(x.id)] || null; }); })).then(function(){}, function(){});
+}
 function _ootPubLabel(pub){ return pub ? 'Published rev ' + pub.rev + ' · ' + new Date(pub.at).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' · ' + (pub.byName || _ootRehName(pub.by)) : 'WORKING DRAFT — not published'; }
 /** Set breaks ("Set 2", "Encore") live in the setlist's song list as dividers: never a song, never numbered or counted. */
 /** Rename setlist (private bands): the name only; the songs and their order are untouched. */
@@ -32489,7 +32544,7 @@ function _ootAddDivider(s, title){
 function _ootOpenPublish(s){
   if(!s.linkedGigId){ toast('Link this setlist to a gig first (Link to Gig), then publish it for that show.', {tone:'info', duration:5000}); return; }
   var ev = (events || []).find(function(e){ return String(e.id) === String(s.linkedGigId); });
-  if(!ev){ toast('The linked gig isn\'t on the calendar.', {tone:'error'}); return; }
+  if(!ev){ toast('The linked gig isn\'t on the band\'s Calendar.', {tone:'error'}); return; }
   _ootLoadPubs(s.id).then(function(pubs){
     var last = pubs[0] || null;
     var next = _ootPlaySongs(s.songs);
@@ -39481,7 +39536,7 @@ function _r379OpenDetailOptions(ev, kind, mode){
   if(!inEditor && band && !isRehearsal) sheet.appendChild(_r379DetailOptionButton('Share gig', 'Send the gig details', '⇧', false, function(){ _ootShareEvent(ev); }));
   // The gig's occasional actions live here, not on the card: show view, a venue note, the calendar file.
   if(!inEditor && band && !isRehearsal){
-    sheet.appendChild(_r379DetailOptionButton('Open show view', 'Tonight’s run sheet: times, setlist, notes', '★', false, function(){ _ootOpenShow(ev.id); }));
+    sheet.appendChild(_r379DetailOptionButton('Open show view', 'Tonight’s run sheet: times, setlist, notes', '★', false, function(){ try { clM('gig-detail-modal'); } catch(e){} _ootOpenShow(ev.id); }));   // SHOW-UNDER-DETAILS: the show view opens in place of Gig details, not under it
     var _vdet = (typeof gigDetails !== 'undefined' && gigDetails[String(ev.id)]) || {};
     if(_ootMyBandRole() !== 'guest' && _vdet.venue) sheet.appendChild(_r379DetailOptionButton('Note for next time here', 'Saved for the next gig at ' + _vdet.venue, '📝', false, function(){ _ootOpenVenueNote(ev); }));
   }
@@ -41344,11 +41399,13 @@ function _buildAllSetlistsText(opts){
   var chat = !!(opts && opts.chat);
   var lines = chat ? [] : [(_ootIsBandMode() ? _ootBandName() : 'Out of Time') + ' — all setlists', ''];
   (sets || []).forEach(function(s, idx){
+    s = _ootSetlistAsShared(s);   // SETLIST-SHARE-DRAFT
     var totalSecs = (typeof getSetDuration === 'function') ? getSetDuration(s.songs||[]) : 0;
     var n = _ootSongCount(s.songs);
     var head = 'Setlist ' + (idx+1) + ': ' + (s.name || 'Untitled') + ' · ' + n + (n === 1 ? ' song' : ' songs');
     if(totalSecs > 0){ var mm = Math.floor(totalSecs/60), ss = totalSecs%60; head += ' · ' + mm + ':' + (ss<10?'0':'') + ss; }
     lines.push(head);
+    if(s._unsent) lines.push(OOT_SL_UNSENT);
     if(s.songs && s.songs.length){
       var _nums = _ootSongNumbers(s.songs);
       s.songs.forEach(function(sg, i){
@@ -44035,7 +44092,7 @@ function _buildShareSummary(shareType){
     var slId = shareType.split(':')[1];
     var sl = (typeof sets !== 'undefined' && sets) ? sets.find(function(s){return String(s.id)===String(slId);}) : null;
     var slName = sl ? (sl.name || 'Setlist') : 'Setlist';
-    var slCount = sl && sl.songs ? _ootSongCount(sl.songs) : 0;
+    var slCount = sl && sl.songs ? _ootSongCount(_ootSetlistAsShared(sl).songs) : 0;   // SETLIST-SHARE-DRAFT
     return '\u{1F3B6} Setlist "' + slName + '" shared \u2014 ' + slCount + ' song' + (slCount===1?'':'s') + '. Open the Setlists tab to view.';
   }
   if(shareType === 'setlists'){
@@ -44275,12 +44332,14 @@ function _genICSEvents(){
 
 // Generate CSV for setlist
 function _genCSVSetlist(s){
+  s = _ootSetlistAsShared(s);   // SETLIST-SHARE-DRAFT
   var rows = [['#','Title','Artist','Key','Lead Vocal','BPM','Duration','Notes']];
+  if(s._unsent) rows.unshift([OOT_SL_UNSENT]);
   var _cNums = _ootSongNumbers(s.songs);
   s.songs.forEach(function(sg, i){
     if(_ootIsBreak(sg)){ rows.push(['', '— ' + _ootBreakLabel(sg) + ' —', '', '', '', '', '', '']); return; }
     i = _cNums[i] - 1;
-    var libSong = sg.libId ? library.find(function(l){return l.id===sg.libId;}) : null;
+    var libSong = sg.libId ? library.find(function(l){return String(l.id)===String(sg.libId);}) : null;
     var det = sg.libId ? (songDetails[String(sg.libId)]||{}) : {};
     rows.push([
       String(i+1),
@@ -44343,6 +44402,7 @@ function _ootCsvText(v){
 
 // Generate RTF (Word-compatible rich text) for setlist
 function _genRTFSetlist(s){
+  s = _ootSetlistAsShared(s);   // SETLIST-SHARE-DRAFT
   var totalSecs = getSetDuration(s.songs);
   function rtfEsc(v){
     if(v == null) return '';
@@ -44353,13 +44413,14 @@ function _genRTFSetlist(s){
   rtf += '\\fs36\\b ' + rtfEsc(s.name) + '\\b0\\par';
   rtf += '\\fs20 ' + _ootSongCount(s.songs) + ' songs';
   if(totalSecs>0) rtf += ' · Total: ' + rtfEsc(formatDuration(totalSecs));
+  if(s._unsent) rtf += '\\par\\i ' + rtfEsc(OOT_SL_UNSENT) + '\\i0';
   rtf += '\\par\\par';
   rtf += '\\fs22';
   var _rNums = _ootSongNumbers(s.songs);
   s.songs.forEach(function(sg, i){
     if(_ootIsBreak(sg)){ rtf += '\\par\\b — ' + rtfEsc(_ootBreakLabel(sg)) + ' —\\b0\\par'; return; }
     i = _rNums[i] - 1;
-    var libSong = sg.libId ? library.find(function(l){return l.id===sg.libId;}) : null;
+    var libSong = sg.libId ? library.find(function(l){return String(l.id)===String(sg.libId);}) : null;
     var det = sg.libId ? (songDetails[String(sg.libId)]||{}) : {};
     var title = libSong ? libSong.title : sg.t;
     var artist = libSong ? (libSong.artist||'') : '';
@@ -45628,9 +45689,11 @@ function _ootMsgSongLine(n, title, artist, det){
 }
 /** A setlist as message text: name, its gig, song count and length, songs with set breaks. */
 function _ootMsgSetlist(s){
+  s = _ootSetlistAsShared(s);
   var lines = [], gig = s.linkedGigId ? (events || []).find(function(e){ return String(e.id) === String(s.linkedGigId); }) : null;
   var secs = (typeof getSetDuration === 'function') ? getSetDuration(s.songs || []) : 0;
   lines.push(String(s.name || 'Setlist') + ' · ' + _ootSongCount(s.songs) + ' song' + (_ootSongCount(s.songs) === 1 ? '' : 's') + (secs > 0 ? ' · ' + formatDuration(secs) : '') + (gig ? ' · for ' + (gig.title || 'the gig') + ', ' + _ootNoticeDate(gig.date) : ''));
+  if(s._unsent) lines.push(OOT_SL_UNSENT);
   var nums = _ootSongNumbers(s.songs || []);
   (s.songs || []).forEach(function(sg, i){
     if(_ootIsBreak(sg)){ lines.push('— ' + _ootBreakText(sg) + ' —'); return; }
@@ -45653,14 +45716,14 @@ function _ootShareContent(o){
   }
   if(o.kind === 'setlists'){
     var all = (sets || []).slice();
-    return { title: 'Share all ' + all.length + ' setlists', scope: 'All ' + all.length + ' setlist' + (all.length === 1 ? '' : 's') + ': ' + all.map(function(x){ return x.name + ' (' + _ootSongCount(x.songs) + ')'; }).join(', ') + '.',
+    return { title: 'Share all ' + all.length + ' setlists', scope: 'All ' + all.length + ' setlist' + (all.length === 1 ? '' : 's') + ': ' + all.map(function(x){ return x.name + ' (' + _ootSongCount(_ootSetlistAsShared(x).songs) + ')'; }).join(', ') + '.',
       text: band + ' — all ' + all.length + ' setlist' + (all.length === 1 ? '' : 's') + '\n\n' + all.map(_ootMsgSetlist).join('\n\n'), subject: band + ' — all setlists', shareType: 'setlists', all: true,
       files: [{ key: 'txt', label: 'Text file (.txt)', sub: 'All setlists in one file, to print or keep', run: function(){ _shareDispatch(pre + '-AllSetlists-' + stamp + '.txt', _buildAllSetlistsText(), 'text/plain;charset=utf-8'); } }] };
   }
   var one = (sets || []).find(function(x){ return String(x.id) === String(o.id); });
   if(!one) return null;
   var safe = String(one.name || 'Setlist').replace(/[^\w\-]+/g, '_');
-  return { title: 'Share one setlist', scope: 'Only this setlist: ' + one.name + ' (' + _ootSongCount(one.songs) + ' songs). Not the others.', text: band + ' — setlist\n\n' + _ootMsgSetlist(one), subject: band + ' setlist: ' + one.name, shareType: 'setlist:' + one.id,
+  return { title: 'Share one setlist', scope: 'Only this setlist: ' + one.name + ' (' + _ootSongCount(_ootSetlistAsShared(one).songs) + ' songs). Not the others.', text: band + ' — setlist\n\n' + _ootMsgSetlist(one), subject: band + ' setlist: ' + one.name, shareType: 'setlist:' + one.id,
     files: [{ key: 'csv', label: 'Spreadsheet (.csv)', sub: 'For Excel, Sheets or Numbers', run: function(){ _shareDispatch(pre + '-' + safe + '.csv', _genCSVSetlist(one), 'text/csv;charset=utf-8'); } },
             { key: 'rtf', label: 'Word document (.rtf)', sub: 'For Word or Pages, to print', run: function(){ _shareDispatch(pre + '-' + safe + '.rtf', _genRTFSetlist(one), 'application/rtf'); } },
             { key: 'txt', label: 'Text file (.txt)', sub: 'To print or keep', run: function(){ _shareDispatch(pre + '-' + safe + '.txt', _buildSetlistTextExportById(one.id), 'text/plain;charset=utf-8'); } }] };
@@ -45677,6 +45740,11 @@ function _ootHandOff(url){
  * Files stay available for a spreadsheet, document or printout.
  */
 function _ootSharePreview(o){
+  // SETLIST-SHARE-DRAFT: a musician shares what was sent, so the sent versions load first.
+  if((o.kind === 'setlist' || o.kind === 'setlists') && !o._pubsReady){
+    var _list = o.kind === 'setlists' ? (sets || []) : (sets || []).filter(function(x){ return String(x.id) === String(o.id); });
+    return _ootPubsForShare(_list).then(function(){ return _ootSharePreview(Object.assign({}, o, { _pubsReady: true })); });
+  }
   var c = _ootShareContent(o); if(!c){ toast('That setlist isn\'t here any more.', {tone:'info'}); return; }
   var ov = document.getElementById('oot-share-pv'); if(ov) ov.remove();
   ov = document.createElement('div'); ov.id = 'oot-share-pv'; ov.className = 'oot-sheet-ov'; ov.setAttribute('data-kind', o.kind);
