@@ -3590,3 +3590,8 @@ Walkthroughs added (js/guides/*.js, each proven by workspace-proof/browser/guide
 - **Who gets stuck:** a musician who wants to print the stage setlist. "Print pages (PNG)" saves pictures; it doesn't open the phone's print screen. (The flyer sheet already has a Print option.)
 - **Fix idea:** a Print button that opens the phone's print screen, with "Save as pictures" kept beside it.
 - **Proof:** the stage export test checks that Print opens a print-ready page with every song and the version line.
+
+### SETLIST-DRAFT-VISIBLE (open, asked Rich Dec 12)
+- **Who gets stuck:** a bandleader reorders a setlist but hasn't sent it yet. A member opening Setlists already sees the half-finished order, and Stage view offers "Working draft". The bandleader expects the band to see only what was sent. The gig page is fine: it shows the published version.
+- **Fix idea:** members' Setlists list and Stage view show the last sent version, plus a quiet "Pat is editing" note when a draft exists. Before the first send, members see "Not sent yet" instead of the songs. Leaders and admins keep the draft.
+- **Proof:** a two-phone test. Pat reorders without sending, and Sam's Setlists, Stage view and gig page all show the old order. After Pat sends, all three show the new order and Sam gets the notice.
