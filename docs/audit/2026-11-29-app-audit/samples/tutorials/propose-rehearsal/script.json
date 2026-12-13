@@ -34,6 +34,6 @@
     {"id": "ok2", "who": "pat", "text": "Tap Confirm rehearsal.", "taps": ["Confirm rehearsal"]},
     {"id": "home", "who": "sam", "text": "On Sam's phone, the next rehearsal is on Home now, with its time."},
     {"id": "later", "who": "sam", "text": "Anyone who hasn't answered gets reminders. Answers can change until it's confirmed."},
-    {"id": "next", "who": "sam", "text": "Next: Put a gig or rehearsal in your phone's calendar."}
+    {"id": "next", "who": "sam", "text": "Next: Put a gig or rehearsal in your phone's native calendar."}
   ]
 }

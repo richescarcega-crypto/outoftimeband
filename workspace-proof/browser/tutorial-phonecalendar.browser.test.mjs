@@ -1,4 +1,4 @@
-// Browser story TUT-ICS (TUT-RECUT lesson 17, Dec 12): "Put a gig or rehearsal in your phone's calendar", a live
+// Browser story TUT-ICS (TUT-RECUT lesson 17, Dec 12): "Put a gig or rehearsal in your phone's native calendar", a live
 // recording in template 2 (it replaces share-rehearsal-options, which was made from stills), paced by
 // tutorial-paced.mjs. Harbor Street Band has its five people, its logo and band photo, a rehearsal on Tuesday Dec 15
 // and the gig Pier Street Social on Saturday Dec 19 at 8:00 PM.
@@ -83,6 +83,8 @@ test('TUT-ICS Put a gig or rehearsal in your phone\'s calendar: Sam downloads th
   let g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);
   R.say(sam, 'hook');
+  await P.settle(sam);
+  R.say(sam, 'names');
   await P.settle(sam);
   R.say(sam, 'hook2');
   await P.show(sam, sp.locator('#tb-cal'));   // rule 18: the opening rings the button the next line taps

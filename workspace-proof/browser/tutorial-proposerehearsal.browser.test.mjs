@@ -4,7 +4,7 @@
 // proposal. Sam: Home → 1 rehearsal response needed → Vote → Thursday Can't, Saturday Yes → Save vote. Ed, Jo and Dana
 // vote off camera (Saturday Yes). Pat: Calendar ⋮ → Rehearsal proposals (1 ready to confirm) → the proposal → Confirm
 // rehearsal → Saturday → Confirm rehearsal. Sam: Home shows NEXT REHEARSAL with Saturday's date and 7:00 PM.
-// Ends: "Next: Put a gig or rehearsal in your phone's calendar."
+// Ends: "Next: Put a gig or rehearsal in your phone's native calendar."
 //
 // It also proves REH-CUE: Home's "1 rehearsal response needed" was 11px tall and under the header row, so a tap on
 // it did nothing (and in a band it now opens the proposal waiting for the vote); REH-TITLE: a new proposal's title was

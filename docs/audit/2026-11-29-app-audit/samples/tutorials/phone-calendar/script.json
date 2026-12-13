@@ -1,5 +1,5 @@
 {
-  "title": "Put a gig or rehearsal in your phone's calendar",
+  "title": "Put a gig or rehearsal in your phone's native calendar",
   "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band of five)",
   "voice": "af_bella (Voice two: every recut video, TUT-RECUT rule 5)",
   "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
@@ -8,7 +8,8 @@
   "note": "A live recording (replaces the share-rehearsal stills; TUT-RECUT row 17). Sam: Home → Calendar → Dec 19 → Pier Street Social → ⋮ → Download calendar file. Pat moves the set time off camera (Send a gig change, the lesson Change or cancel a gig). Sam: Home says the gig changed since his calendar file → Download updated file → the X → Calendar ⋮ → Share band schedule → Download calendar file for every gig and rehearsal. The only place calendar files and the band's schedule are taught. Starts on Home (TUT-RECUT rule 10).",
   "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
   "lines": [
-    {"id": "hook", "who": "sam", "speed": 0.9, "text": "Want your gigs on your phone's native calendar, next to everything else?"},
+    {"id": "hook", "who": "sam", "speed": 0.9, "text": "Want your gigs in your phone's native calendar?"},
+    {"id": "names", "who": "sam", "speed": 0.9, "text": "That's the iPhone's Calendar app, or Google Calendar."},
     {"id": "hook2", "who": "sam", "text": "The band app can add them for you."},
     {"id": "cal", "who": "sam", "text": "Tap Calendar at the bottom."},
     {"id": "key", "who": "sam", "text": "Not sure what the marks mean? Tap the key."},
@@ -20,7 +21,7 @@
     {"id": "dots", "who": "sam", "text": "Tap the three dots for the gig options."},
     {"id": "opts", "who": "sam", "text": "You can share the gig, open the show view, or leave a note."},
     {"id": "dl", "who": "sam", "text": "In our example, let's tap Download calendar file.", "taps": ["Download calendar file"]},
-    {"id": "open", "who": "sam", "text": "Open the downloaded file, and your phone's native calendar adds the gig."},
+    {"id": "open", "who": "sam", "text": "Open the file, and the iPhone's Calendar app or Google Calendar adds the gig."},
     {"id": "reh", "who": "sam", "text": "A rehearsal works the same way, from its own three dots."},
     {"id": "close", "who": "sam", "text": "Tap the X at the top right to close the gig."},
     {"id": "changed", "who": "sam", "text": "If the gig changes, your native calendar's copy doesn't. The app tells you."},
