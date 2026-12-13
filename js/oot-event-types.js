@@ -5,8 +5,8 @@
  *
  *   Gig             a ticket with a music note on its stub          gold
  *   Rehearsal       a stage microphone                              blue
- *   Unavailable     a "no entry" circle                             red
- *   Important date  a star with a spark                             teal
+ *   Blackout        a "no entry" circle                             red
+ *   Custom          a star with a spark                             teal
  *   Personal        a padlock whose keyhole is a person (only you)  lavender
  *
  * The icons are one inline SVG sprite (<symbol id="oot-evt-…">) appended to <body>; every place draws
@@ -22,8 +22,8 @@
   var TYPES = [
     { key: 'gig', name: 'Gig', plural: 'Gigs', color: '#f5c518', light: '#8a6200', ink: '#ffe08a', lightInk: '#6b4c00' },
     { key: 'rehearsal', name: 'Rehearsal', plural: 'Rehearsals', color: '#4a9eff', light: '#1a56b0', ink: '#a9d0ff', lightInk: '#14468f' },
-    { key: 'blackout', name: 'Unavailable', plural: 'Unavailable', color: '#ff4757', light: '#c8102e', ink: '#ffb0b8', lightInk: '#a00d25' },
-    { key: 'custom', name: 'Important date', plural: 'Important dates', color: '#06d6a0', light: '#03795a', ink: '#8ff0d4', lightInk: '#03634a' },
+    { key: 'blackout', name: 'Blackout', plural: 'Blackout dates', color: '#ff4757', light: '#c8102e', ink: '#ffb0b8', lightInk: '#a00d25' },
+    { key: 'custom', name: 'Custom', plural: 'Custom dates', color: '#06d6a0', light: '#03795a', ink: '#8ff0d4', lightInk: '#03634a' },
     { key: 'personal', name: 'Personal', plural: 'Personal', color: '#b9a3ff', light: '#6a4fd6', ink: '#d8ccff', lightInk: '#553bb8' }
   ];
   var BY = {}; TYPES.forEach(function (t) { BY[t.key] = t; });

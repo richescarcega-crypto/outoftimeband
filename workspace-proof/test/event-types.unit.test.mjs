@@ -8,8 +8,8 @@ const E = require('../../js/oot-event-types.js');
 
 test('EVT-U1 five types, in the filter and key order, each with one name, a plural and an icon', () => {
   assert.deepEqual(E.TYPES.map((t) => [t.key, t.name, t.plural]), [
-    ['gig', 'Gig', 'Gigs'], ['rehearsal', 'Rehearsal', 'Rehearsals'], ['blackout', 'Unavailable', 'Unavailable'],
-    ['custom', 'Important date', 'Important dates'], ['personal', 'Personal', 'Personal']]);
+    ['gig', 'Gig', 'Gigs'], ['rehearsal', 'Rehearsal', 'Rehearsals'], ['blackout', 'Blackout', 'Blackout dates'],
+    ['custom', 'Custom', 'Custom dates'], ['personal', 'Personal', 'Personal']]);
   for (const t of E.TYPES) {
     assert.match(E.SYMBOLS[t.key], /currentColor/, t.key + ' draws in its own colour');
     assert.match(t.color + t.light + t.ink + t.lightInk, /^(#[0-9a-f]{6}){4}$/i);
@@ -25,7 +25,7 @@ test('EVT-U2 icon() points at the shared symbol; decorative unless labelled; chi
   assert.match(ico, /aria-hidden="true"/);
   assert.match(E.icon('personal', 16, '', true), /role="img" aria-label="Personal"><title>Personal<\/title>/);
   assert.equal(E.icon('nope'), '');
-  assert.match(E.chip('custom', 'ag-type'), /^<span class="oot-evt-chip ag-type" data-evt="custom"><svg[^>]*>.*<\/svg><span class="oot-evt-name">Important date<\/span><\/span>$/);
-  assert.equal(E.name('blackout'), 'Unavailable');
+  assert.match(E.chip('custom', 'ag-type'), /^<span class="oot-evt-chip ag-type" data-evt="custom"><svg[^>]*>.*<\/svg><span class="oot-evt-name">Custom<\/span><\/span>$/);
+  assert.equal(E.name('blackout'), 'Blackout');
   assert.equal(E.name('other'), 'Event');
 });

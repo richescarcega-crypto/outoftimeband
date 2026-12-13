@@ -18277,7 +18277,7 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
 
 <div class="ov r453-idate-visual" id="idate-modal">
   <div class="mo">
-    <div class="moh"><span class="mot" id="idate-title">New important date</span><button style="background:none;border:none;color:#8aa8d6;font-size:18px;cursor:pointer;padding:2px 6px;line-height:1;" onclick="clM('idate-modal')">&#10005;</button></div>
+    <div class="moh"><span class="mot" id="idate-title">New custom date</span><button style="background:none;border:none;color:#8aa8d6;font-size:18px;cursor:pointer;padding:2px 6px;line-height:1;" onclick="clM('idate-modal')">&#10005;</button></div>
     <div style="margin-bottom:12px;">
       <div style="color:#aaa;font-size:11px;font-family:Russo One,sans-serif;letter-spacing:1px;margin-bottom:5px;">Title</div>
       <input id="idate-name" class="mi" style="width:100%;margin:0;" placeholder="e.g. Anniversary, Recording session">
@@ -18319,8 +18319,8 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
       <textarea id="idate-note" class="mi" style="width:100%;height:54px;min-height:54px;margin:0;resize:vertical;line-height:1.35;" placeholder="Optional notes or details"></textarea>
     </div>
     <div id="idate-action-row" class="r453-idate-actions">
-      <button id="idate-save-btn" class="r455-save-icon-btn r455-save-inline" onclick="saveImportantDate()" aria-label="Save important date" title="Save important date"><img src="save_icon_r461.png" alt="" aria-hidden="true"></button>
-      <button id="idate-delete-btn" onclick="deleteImportantDate()" title="Delete important date" aria-label="Delete important date">
+      <button id="idate-save-btn" class="r455-save-icon-btn r455-save-inline" onclick="saveImportantDate()" aria-label="Save custom date" title="Save custom date"><img src="save_icon_r461.png" alt="" aria-hidden="true"></button>
+      <button id="idate-delete-btn" onclick="deleteImportantDate()" title="Delete custom date" aria-label="Delete custom date">
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" fill="currentColor"/></svg>
       </button>
     </div>
@@ -26106,7 +26106,7 @@ function _ootAttachImportantDates(col){
       newOnes.forEach(function(idate){
         var dateLabel = idate.recurring ? ('Annual · ' + (idate.date||'')) : (idate.date||'');
         showAppBanner({
-          title: 'New important date',
+          title: 'New custom date',
           message: (idate.title||'Untitled') + ' · ' + dateLabel,
           icon: '⭐',
           onTap: function(){ _gotoTab('cal'); }
@@ -26172,8 +26172,8 @@ function _r876RepairIDateControls(){
       saveBtn.style.display = 'inline-flex';
       saveBtn.style.visibility = 'visible';
       saveBtn.classList.add('r455-save-icon-btn','oot-save-icon-btn','oot-calendar-save-green');
-      saveBtn.setAttribute('aria-label','Save important date');
-      saveBtn.title = 'Save important date';
+      saveBtn.setAttribute('aria-label','Save custom date');
+      saveBtn.title = 'Save custom date';
     }
     var row = document.getElementById('idate-action-row');
     if(row){
@@ -26203,7 +26203,7 @@ function openImportantDateModal(idateOrId){
   _editingIDateId = existing ? existing.id : null;
   _editingIDateRecurring = existing ? !!existing.recurring : false;
   _editingIDateAllDay = existing ? !!existing.allDay : false;
-  document.getElementById('idate-title').textContent = existing ? 'Edit important date' : 'New important date';
+  document.getElementById('idate-title').textContent = existing ? 'Edit custom date' : 'New custom date';
   document.getElementById('idate-name').value = existing ? (existing.title||'') : '';
   // Hydrate date input — if recurring, normalize to current year so the date input renders
   var d = existing && existing.date ? String(existing.date) : '';
@@ -26282,14 +26282,14 @@ function saveImportantDate(){
       .then(function(){
         toast('Date updated', {tone:'success'});
         var prettyDate = _editingIDateRecurring ? ('Annual · ' + dateRaw) : dateRaw;
-        notifyBand('gigs', 'Important date updated: ' + title, prettyDate);
+        notifyBand('gigs', 'Custom date updated: ' + title, prettyDate);
       }).catch(function(){});
   } else {
     _ootIDates().add(data)
       .then(function(){
         toast('Date added', {tone:'success'});
         var prettyDate = _editingIDateRecurring ? ('Annual · ' + dateRaw.slice(5)) : dateRaw;
-        notifyBand('gigs', 'New important date: ' + title, prettyDate);
+        notifyBand('gigs', 'New custom date: ' + title, prettyDate);
       }).catch(function(){});
   }
   clM('idate-modal');
@@ -26300,7 +26300,7 @@ function deleteImportantDate(){
   if(!_editingIDateId) return;
   var found = importantDates.find(function(x){return x.id===_editingIDateId;});
   var t = found ? found.title : 'this date';
-  appConfirm({title:'Delete date?', message:'Remove "'+t+'" from important dates?'}).then(function(ok){
+  appConfirm({title:'Delete date?', message:'Remove "'+t+'" from custom dates?'}).then(function(ok){
     if(!ok) return;
     _ootIDates().doc(_editingIDateId).delete()
       .then(function(){ toast('Date deleted', {tone:'success'}); }).catch(function(){});
@@ -26312,7 +26312,7 @@ function rImportantDatesList(){
   var el = document.getElementById('important-dates-list');
   if(!el) return;
   if(!importantDates.length){
-    el.innerHTML = '<div style="color:#aaa;font-style:italic;padding:8px;font-size:13px;">No important dates yet. Tap NEW to add one.</div>';
+    el.innerHTML = '<div style="color:#aaa;font-style:italic;padding:8px;font-size:13px;">No custom dates yet. Tap NEW to add one.</div>';
     return;
   }
   // Sort: recurring annual first, then by date
@@ -29924,7 +29924,7 @@ function _ootOpenAvailabilitySheet(ev){
     }
   };
   _r368SetDetailFit('blackout');
-  document.getElementById('gd-title').textContent = isNew ? 'Mark Unavailable' : 'Edit Unavailability';
+  document.getElementById('gd-title').textContent = isNew ? 'New blackout' : 'Edit blackout';
   _ootAvRender();
   opM('gig-detail-modal');
   // Editing an entry: Save changes dims until the entry changes; closing with changes asks first.
@@ -38196,7 +38196,7 @@ function _ootAgendaRows(){
     if(_evlFilters && _evlFilters[type] === false) return;
     var it = (type === 'gig' || type === 'rehearsal') ? _ootTwinItem(e) : null;
     var ag = type === 'blackout' ? e : {};
-    rows.push({ id: String(e.id != null ? e.id : e._customSourceId), date: e.date, kind: type, title: e.title || (type === 'blackout' ? 'Unavailable' : 'Event'),
+    rows.push({ id: String(e.id != null ? e.id : e._customSourceId), date: e.date, kind: type, title: e.title || (type === 'blackout' ? 'Blackout' : 'Event'),
       sub: it ? it.venue : (type === 'blackout' ? (typeof _ootRehName === 'function' && e.memberId ? _ootRehName(e.memberId) : (e.note || '')) : (e.note || '')),
       time: it ? it.arrive : (ag.startTime ? _ootClock(ag.startTime) + (ag.endTime ? '–' + _ootClock(ag.endTime) : '') : 'All day'), min: it ? it.startMin : _ootTimeMin(ag.startTime || ''),
       canceled: !!(it && it.canceled),
@@ -38388,8 +38388,8 @@ function _ootSchedItems(scope, only){
 /** What the current Agenda view shows, in words ("Rehearsals · Upcoming"). */
 function _ootSchedViewLabel(){
   var on = OOT_SCHED_KINDS.filter(function(k){ return !_evlFilters || _evlFilters[k] !== false; });
-  var names = { gig: 'Gigs', rehearsal: 'Rehearsals', custom: _ootIsBandMode() ? 'Important dates' : 'Custom' };
-  return (on.length === OOT_SCHED_KINDS.length ? 'Gigs, rehearsals and important dates' : on.map(function(k){ return names[k]; }).join(' and ') || 'Nothing selected') + ' · ' + (_ootAgendaPast ? 'Past' : 'Upcoming');
+  var names = { gig: 'Gigs', rehearsal: 'Rehearsals', custom: 'Custom dates' };
+  return (on.length === OOT_SCHED_KINDS.length ? 'Gigs, rehearsals and custom dates' : on.map(function(k){ return names[k]; }).join(' and ') || 'Nothing selected') + ' · ' + (_ootAgendaPast ? 'Past' : 'Upcoming');
 }
 function _ootSchedRange(items){
   if(!items.length) return '';
@@ -38462,7 +38462,7 @@ function _ootOpenSchedShare(only){
   var kindWord = only ? (only.type === 'rehearsal' ? 'rehearsal' : only.type === 'gig' ? 'gig' : 'event') : 'schedule';
   var draw = function(){
     var items = _ootSchedItems(st.scope, only);
-    var label = only ? (only.title || 'Rehearsal') : (st.scope === 'full' ? 'Full band schedule · Upcoming' : st.scope === 'month' ? monthName + ' · Gigs, rehearsals and important dates' : _ootSchedViewLabel());
+    var label = only ? (only.title || 'Rehearsal') : (st.scope === 'full' ? 'Full band schedule · Upcoming' : st.scope === 'month' ? monthName + ' · Gigs, rehearsals and custom dates' : _ootSchedViewLabel());
     ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px"><div class="onb-brand" style="flex:1;margin:0">' + (only ? 'Share ' + kindWord : 'Share band schedule') + '</div>' + _ootCloseBtn('inv-close ss-close') + '</div>' +
       '<div class="ss-band">' + _ootE(_ootBandName()) + '</div>' +
       (viewSame ? '' : '<div class="fly-seg ss-scope"><button type="button" data-v="' + (fromMonth ? 'month' : 'view') + '" aria-pressed="' + (st.scope !== 'full') + '">' + (fromMonth ? _ootE(monthName) : 'What’s showing') + '</button><button type="button" data-v="full" aria-pressed="' + (st.scope === 'full') + '">Full band schedule</button></div>') +
@@ -39193,7 +39193,7 @@ function openDayDrawer(day, de, opts){
         evt.stopPropagation();
       }
       if(ev.type === 'custom'){
-        appConfirm({title:'Delete date?', message:'Remove "' + ev.title + '" from important dates?'}).then(function(ok){
+        appConfirm({title:'Delete date?', message:'Remove "' + ev.title + '" from custom dates?'}).then(function(ok){
           if(!ok) return;
           if(_ootIsBandMode() && !_ootIsBandAdmin()){ toast('Only the band\'s leaders remove a date.', {tone:'info'}); return; }
           _ootIDates().doc(ev._customSourceId).delete()
@@ -39345,8 +39345,8 @@ function _renderEventTypeChooser(host){
     {key:'rehearsal', icon:'\uD83C\uDFA4', label:'Rehearsal', sub:'Practice, run-through, prep',       color:'#4a9eff', open:function(){
       _confirmBlackoutConflictBeforeOpen('rehearsal', fD(CY, CM, sDay), function(){ clM('evm'); openRehearsalSheet(null); });
     }},
-    {key:'blackout',  icon:'\uD83D\uDEAB', label:_ootIsBandMode() ? 'Unavailable' : 'Blackout',  sub:_ootIsBandMode() ? 'Mark when you can\'t play (a date, range or evening)' : 'Unavailable date or date range',    color:'#ff4757', open:function(){ clM('evm'); openBlackoutSheet(null); }},
-    (_ootIsBandMode() && !_ootCanWriteImportantDates()) ? null : {key:'custom',    icon:'\u2B50',         label:_ootIsBandMode() ? 'Important date' : 'Custom',    sub:'Birthday, anniversary, milestone', color:'#06d6a0', open:function(){
+    {key:'blackout',  icon:'\uD83D\uDEAB', label:'Blackout',  sub:_ootIsBandMode() ? 'Mark when you can\'t play (a date, range or evening)' : 'Unavailable date or date range',    color:'#ff4757', open:function(){ clM('evm'); openBlackoutSheet(null); }},
+    (_ootIsBandMode() && !_ootCanWriteImportantDates()) ? null : {key:'custom',    icon:'\u2B50',         label:'Custom',    sub:'Birthday, anniversary, milestone', color:'#06d6a0', open:function(){
       // Pre-seed the important date modal with the chosen date
       var preDate = fD(CY, CM, sDay);
       clM('evm');
