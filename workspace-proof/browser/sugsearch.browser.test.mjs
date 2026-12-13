@@ -341,6 +341,7 @@ test('SUG5 Songs ⋮: Suggest a song opens the form with the search ready (Cance
   await dp.waitForFunction(() => document.getElementById('home-suggestion-notice').hidden);
   await rp.click('#oot-sugg .sg-close');
   await J.openTab(rp, 'home', '#home-menu-btn');
-  await rp.getByRole('button', { name: '2 song suggestions to review', exact: true }).waitFor();
+  // Request 149: everyone (Rich and Dana) has voted on both, so both are the leader's call now: "to decide".
+  await rp.getByRole('button', { name: '2 song suggestions to decide', exact: true }).waitFor();
   await rich.ctx.close(); await dana.ctx.close();
 });

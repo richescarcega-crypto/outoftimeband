@@ -16204,6 +16204,20 @@ body.oot-band-mode #si-action-row #si-yt-btn{display:none !important;}
 .sg-card .sg-auto{font-size:12px;color:#9fe3c4;margin-top:3px;}
 body.light .sg-card .sg-new{background:#fff3c4;color:#5c4300;border-color:#d9ae00;}
 body.light .sg-card .sg-auto{color:#11602f;}
+/* Request 149: who still has to vote, the reminders, and the leader's call (red: it needs you, ATTN-RED). */
+.sg-card .sg-owed{font-size:12px;color:#f5c518;margin-top:4px;}
+.sg-card .sg-owed.sg-all{color:#7fd6a8;}
+.sg-card .sg-rem{font-size:11px;color:#8aa8d6;margin-top:2px;line-height:1.35;}
+.sg-card .sg-decide{margin-top:7px;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,71,87,.6);background:rgba(255,71,87,.10);font-size:12px;color:#ffd6db;line-height:1.35;}
+.sg-card .sg-decide b{display:flex;align-items:center;gap:6px;color:#ff6b7a;font-family:'Russo One',sans-serif;font-size:12.5px;margin-bottom:2px;}
+.sg-card .sg-decide b::before{content:"";width:8px;height:8px;border-radius:50%;background:#ff4757;flex:0 0 8px;}
+.sg-acts .sg-nudge,.sg-acts .sg-repropose{border-color:rgba(245,197,24,.7);color:#ffe08a;}
+body.light .sg-card .sg-owed{color:#7a5a00;}
+body.light .sg-card .sg-owed.sg-all{color:#11602f;}
+body.light .sg-card .sg-rem{color:#3d5a85;}
+body.light .sg-card .sg-decide{background:#fff0f1;border-color:#e0374a;color:#5a0d16;}
+body.light .sg-card .sg-decide b{color:#c4162a;}
+body.light .sg-acts .sg-nudge,body.light .sg-acts .sg-repropose{background:#fff3c4;color:#5c4300;border-color:#d9ae00;}
 #import-songs-preview-list .ip-row{display:flex;align-items:flex-start;gap:9px;padding:8px 6px;border-bottom:1px solid rgba(74,158,255,.12);}
 #import-songs-preview-list .import-song-check{width:20px;height:20px;accent-color:#39ff88;flex-shrink:0;margin-top:8px;}
 #import-songs-preview-list .ip-fields{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;}
@@ -18487,6 +18501,7 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
 <script src="js/oot-ics.js"></script>
 <script src="js/oot-setlist-publish.js"></script>
 <script src="js/oot-availability.js"></script>
+<script src="js/oot-asks.js"></script>
 <script src="js/oot-rehearsal.js"></script>
 <script src="js/oot-band-access.js"></script>
 <script src="js/oot-setlist-store.js"></script>
@@ -26933,6 +26948,7 @@ function _ootListenBandChat(){
     }
     members = JSON.parse(JSON.stringify(st.roster()));
     _ootApplyMemberContacts();
+    try { if(_ootRehStoreInstance && members.length) _ootRehDeliverInApp(_ootRehStoreInstance); } catch(e){}   // reminders that waited for names
     try {
       var _role = _ootMyBandRole();
       if(_role){
@@ -27584,6 +27600,7 @@ function ootSwitchBand(bandId){
   _ootBandListenerGen++;
   _ootBandListenerUnsubs.splice(0).forEach(function(u){ try { u(); } catch(e){} });
   _ootSugg.list = [];
+  _ootSugg.loaded = false;
   _ootRenderSuggestionNotice();
   _ootAnnReset();
   _ootBulk = null;
@@ -29046,13 +29063,45 @@ function _ootRehDeliverInApp(st){
   var changed = false;
   mine.forEach(function(r){
     if(_ootRehSeenReminders[r.id]) return;
+    // Wait for what the reminder needs to be judged and named (it's delivered again when they load).
+    if(r.suggestionId && !_ootSugg.loaded) return;
+    if(!(members || []).length) return;
     _ootRehSeenReminders[r.id] = Date.now();
     changed = true;
+    if(r.suggestionId){
+      // Song suggestion reminders (request 149) share this outbox: shown while it's open and I haven't voted.
+      var sg = (_ootSugg.list || []).find(function(x){ return String(x.id) === String(r.suggestionId); });
+      if(!sg || !window.OOT_SUGGESTIONS.isOpen(sg) || window.OOT_SUGGESTIONS.tally(sg, ME).mine) return;
+      showAppBanner({ title: r.title || 'Song suggestion waiting for your vote', message: (r.note ? '“' + r.note + '” — ' + _ootRehName(r.createdBy) + ' · ' : '') + (r.message || ''), icon: _ootRehIcons.remind,
+        onTap: function(){ go('songs', document.getElementById('tb-songs')); _ootSugg.focusId = String(r.suggestionId); _ootOpenSuggestions({ list: true }); } });
+      return;
+    }
     var p = st.get(r.proposalId);
     if(!_ootRehLive(p) || window.OOT_REHEARSAL.hasResponded(p, ME)) return; // stopped or expired: nothing to show
     showAppBanner({ title: 'Reminder: ' + (r.title || 'Rehearsal proposal waiting for your response'), message: r.note ? '“' + r.note + '” — ' + _ootRehName(r.createdBy) : (r.message || ''), icon: _ootRehIcons.remind, onTap: function(){ _ootRehOpen(r.proposalId); } });
   });
   if(changed){ try { localStorage.setItem('oot_reh_seen_' + st.bandId, JSON.stringify(_ootRehSeenReminders)); } catch(e){} }
+}
+
+/** Re-propose (request 149): ask everyone who hasn't answered again now; reminders restart 24 h later. */
+function _ootRehRepropose(id){
+  var st = _ootRehStore(), p = st.get(id); if(!_ootRehLive(p)) return;
+  var owe = window.OOT_REHEARSAL.owedIds(p, _ootRehVoterIds()).filter(function(m){ return String(m) !== String(ME); });
+  appConfirm({ title: 'Re-propose ' + (p.title || 'this rehearsal') + '?', message: _ootRehNames(owe) + ' will be asked to answer again now. Automatic reminders start over: 24 hours, then every 10 hours.', okLabel: 'Re-propose', cancelLabel: 'Cancel', destructive: false }).then(function(ok){
+    if(!ok) return;
+    var names = {}; (members || []).forEach(function(m){ names[m.id] = m.name; });
+    st.repropose(id, _ootRehVoterIds(), names).then(function(r){
+      toast('Re-proposed. Asked ' + (r.asked.length ? _ootRehNames(r.asked) : 'nobody: everyone has answered') + ' again.', {tone:'success'});
+    }, function(err){ toast('Not re-proposed — ' + _ootRehErrText(err), {tone:'error'}); });
+  });
+}
+/** Delete an expired proposal from history (request 149). */
+function _ootRehDeleteExpired(id){
+  var st = _ootRehStore(), p = st.get(id); if(!p) return;
+  appConfirm({ title: 'Delete ' + (p.title || 'this proposal') + '?', message: 'It expired with no date confirmed. Deleting removes it and its votes from history for the whole band.', okLabel: 'Delete', cancelLabel: 'Keep it' }).then(function(ok){
+    if(!ok) return;
+    st.removeExpired(id).then(function(){ toast('Deleted.', {tone:'success'}); }, function(err){ toast('Not deleted — ' + _ootRehErrText(err), {tone:'error'}); });
+  });
 }
 
 /** Automatic reminders: checked every 30 minutes and when the app returns to the screen. */
@@ -29061,7 +29110,15 @@ function _ootRehSweepNow(){
   var st = _ootRehStoreInstance;
   if(st.status() !== 'ready' || !members.length) return Promise.resolve([]);
   var names = {}; members.forEach(function(m){ names[m.id] = m.name; });
-  return st.sweep(_ootRehVoterIds(), names).catch(function(err){ try { console.warn('[rehearsal] reminder sweep failed', err); } catch(e){} return []; });
+  var voters = _ootRehVoterIds();
+  var reh = st.sweep(voters, names).catch(function(err){ try { console.warn('[rehearsal] reminder sweep failed', err); } catch(e){} return []; });
+  // Song suggestions: the same check, the same outbox and the same once-only reminder ids (js/oot-asks.js).
+  return reh.then(function(r){
+    if(!window.OOT_SUGGESTIONS || !(_ootSugg.list || []).length) return r;
+    return window.OOT_SUGGESTIONS.sweep(db, _ootBandIdNow(), _ootSugg.list, voters, ME, Date.now())
+      .catch(function(err){ try { console.warn('[suggestions] reminder sweep failed', err); } catch(e){} return []; })
+      .then(function(){ try { _ootRenderSuggestionNotice(); } catch(e){} return r; });   // a week passing turns on the leader's dot
+  });
 }
 function _ootRehEnsureSweep(){
   if(!_ootRehSweepTimer) _ootRehSweepTimer = setInterval(_ootRehSweepNow, window.OOT_REHEARSAL.SWEEP_EVERY_MS);
@@ -29222,16 +29279,22 @@ function _ootRehCard(p, st){
     nb.classList.add('reh-nudge');
     card.querySelector('.reh-nudge-slot').appendChild(nb);
   }
-  // Edit and Cancel live in the proposal's own ⋮.
-  if(open && manager){
+  // Edit, Re-propose and Cancel live in the proposal's own ⋮; an expired one's ⋮ has Delete.
+  if((open || shown === 'expired') && manager){
     var more = document.createElement('div');
     more.className = 'reh-more-wrap';
     more.innerHTML = '<button type="button" class="reh-more" aria-label="Proposal options: ' + _ootRehEsc(p.title || 'Rehearsal') + '" aria-expanded="false">⋮</button>';
-    // POP-MENUS-NAVY: the standard ⋮ sheet (it was a small dark pop-up in the card); it keeps .reh-more-menu and data-reh-action.
-    more.querySelector('.reh-more').onclick = function(ev){ ev.stopPropagation(); _ootPopMenu(this, 'reh-' + p.id, [
-      { label: _ootRehIcons.edit + ' Edit proposal', cls: 'reh-btn reh-btn-edit', attrs: { 'data-reh-action': 'edit' }, fn: function(){ _ootRehOpenForm(p.id); } },
+    var items = shown === 'expired' ? [
+      { label: _ootRehIcons.cancel + ' Delete proposal', cls: 'reh-btn reh-btn-delete', attrs: { 'data-reh-action': 'delete' }, danger: true, fn: function(){ _ootRehDeleteExpired(p.id); } }
+    ] : [
+      { label: _ootRehIcons.edit + ' Edit proposal', cls: 'reh-btn reh-btn-edit', attrs: { 'data-reh-action': 'edit' }, fn: function(){ _ootRehOpenForm(p.id); } }
+    ].concat(nudgeIds.length ? [
+      { label: _ootRehIcons.remind + ' Re-propose to ' + nudgeIds.length + (nudgeIds.length === 1 ? ' person' : ' people'), cls: 'reh-btn reh-btn-repropose', attrs: { 'data-reh-action': 'repropose' }, fn: function(){ _ootRehRepropose(p.id); } }
+    ] : []).concat([
       { label: _ootRehIcons.cancel + ' Cancel proposal', cls: 'reh-btn reh-btn-cancel', attrs: { 'data-reh-action': 'cancel' }, danger: true, fn: function(){ _ootRehCancel(p.id); } }
-    ], { title: 'Proposal options', sub: p.title || 'Rehearsal', cls: 'reh-more-menu' }); };
+    ]);
+    // POP-MENUS-NAVY: the standard ⋮ sheet (it was a small dark pop-up in the card); it keeps .reh-more-menu and data-reh-action.
+    more.querySelector('.reh-more').onclick = function(ev){ ev.stopPropagation(); _ootPopMenu(this, 'reh-' + p.id, items, { title: 'Proposal options', sub: p.title || 'Rehearsal', cls: 'reh-more-menu' }); };
     var badgeEl = card.querySelector('.reh-badge');
     if(badgeEl) badgeEl.parentNode.insertBefore(more, badgeEl.nextSibling); else card.appendChild(more);
   }
@@ -31170,6 +31233,7 @@ function _ootSuggFind(){
 }
 function _ootListenSuggestions(){
   _ootSugg.list = [];
+  _ootSugg.loaded = false;
   _ootRenderSuggestionNotice();
   if(!_ootIsBandMode()) return;
   var gen = _ootBandListenerGen;
@@ -31180,7 +31244,10 @@ function _ootListenSuggestions(){
       // Suggestions can't be renamed (firestore.rules): old "Don'T" capitals are shown fixed, and Accept saves them fixed (CAPS-FIX).
       try { a.forEach(function(x){ if(x.title) x.title = OOT_SONG_FIXES.fixCaps(x.title); if(x.artist) x.artist = OOT_SONG_FIXES.fixCaps(x.artist); }); } catch(e){}
       _ootSugg.list = a;
+      _ootSugg.loaded = true;
       _ootRenderSuggestionNotice();
+      // A suggestion reminder that arrived before the list did is shown now (request 149).
+      try { if(_ootRehStoreInstance) _ootRehDeliverInApp(_ootRehStoreInstance); } catch(e){}
       if(document.getElementById('oot-sugg')) _ootRenderSuggestions();
     }, function(){
       if(gen !== _ootBandListenerGen) return;
@@ -31204,19 +31271,31 @@ function _ootOpenSuggestions(opts){
 }
 /** What waits for me in Song suggestions: a musician's votes; for a leader, every open suggestion (to accept or decline). */
 function _ootSuggToReview(){
-  if(!_ootIsBandMode() || !ME) return 0;
+  if(!_ootIsBandMode() || !ME || !window.OOT_SUGGESTIONS) return 0;
   var role = _ootMyBandRole();
-  if(role === 'owner' || role === 'admin') return _ootSugg.list.filter(function(x){ return (x.status || 'open') === 'open'; }).length;
-  if(role === 'member' && window.OOT_SUGGESTIONS) return window.OOT_SUGGESTIONS.pendingFor(_ootSugg.list, ME).length;
+  var mine = window.OOT_SUGGESTIONS.pendingFor(_ootSugg.list, ME);
+  if(role === 'owner' || role === 'admin'){
+    // Request 149: a leader is asked to decide once everyone has voted, or a week after it was (re)proposed;
+    // until then only their own vote is waiting.
+    var due = _ootSuggLeaderDue();
+    return mine.filter(function(x){ return due.indexOf(x) < 0; }).length + due.length;
+  }
+  if(role === 'member') return mine.length;
   return 0;
+}
+/** Open suggestions a leader should decide now (everyone voted, or a week on). */
+function _ootSuggLeaderDue(){
+  var S = window.OOT_SUGGESTIONS, voters = []; try { voters = _ootRehVoterIds(); } catch(e){}
+  return (_ootSugg.list || []).filter(function(x){ return S.isOpen(x) && !!S.leaderDue(x, Date.now(), voters); });
 }
 function _ootRenderSuggestionNotice(){
   var notice = document.getElementById('home-suggestion-notice');
   if(!notice) return;
   var count = _ootSuggToReview();
   var lead = count && _ootIsBandAdmin();
+  var decide = lead ? _ootSuggLeaderDue().length : 0;
   var label = count ? count + ' song suggestion' + (count === 1 ? '' : 's') +
-    (lead ? ' to review' : (count === 1 ? ' needs your vote' : ' need your vote')) : '';
+    (decide ? ' to decide' : (count === 1 ? ' needs your vote' : ' need your vote')) : '';
   var labelEl = document.getElementById('home-suggestion-notice-text');
   // ATTN-RED: the waiting number is the red count.
   if(labelEl.textContent !== label) labelEl.innerHTML = count ? '<span class="oot-count" style="margin:0 2px 0 0">' + count + '</span> ' + _ootE(label.slice(String(count).length + 1)) : '';
@@ -31229,6 +31308,29 @@ function _ootRenderSuggestionNotice(){
     var dot = document.getElementById('songs-menu-dot');
     if(dot) dot.style.display = count ? 'block' : 'none';
   }
+}
+/** Who still has to vote, the reminders, and (for a leader) whether it's their call now. */
+function _ootSuggAskHtml(x, voters, lead){
+  var S = window.OOT_SUGGESTIONS;
+  if(!S || voters.length < 2) return '';
+  var owe = S.owedIds(x, voters), due = S.leaderDue(x, Date.now(), voters), h = '';
+  h += owe.length ? '<div class="sg-owed">Still to vote: ' + _ootE(_ootRehNames(owe)) + '</div>' : '<div class="sg-owed sg-all">Everyone has voted</div>';
+  if(lead && due){
+    h += '<div class="sg-decide" role="status"><b>Your call</b><span>' + (due === 'everyone-voted' ? 'Everyone has voted. Accept it into Songs or decline it.'
+      : 'A week has passed and not everyone has voted. Accept it, decline it, or re-propose it to ask again.') + '</span></div>';
+  } else if(owe.length){
+    var next = S.nextReminders(x, voters);
+    h += '<div class="sg-rem">' + (next.length ? 'Automatic reminder next to ' + _ootE(_ootRehName(next[0].memberId)) + ' · ' + _ootE(_ootRehWhen(next[0].dueAt)) : 'Both automatic reminders sent') +
+      (lead ? ' · Your call ' + _ootE(_ootRehWhen(S.leaderDueAt(x))) : '') + '</div>';
+  }
+  return h;
+}
+/** A leader's Nudge and Re-propose, while someone hasn't voted. */
+function _ootSuggLeadAskBtns(x, voters, lead){
+  if(!lead || voters.length < 2) return '';
+  var owe = window.OOT_SUGGESTIONS.owedIds(x, voters).filter(function(id){ return String(id) !== String(ME); });
+  if(!owe.length) return '';
+  return '<button type="button" class="sg-nudge">🔔 Nudge ' + owe.length + '</button><button type="button" class="sg-repropose">↻ Re-propose</button>';
 }
 /** SUGG-ART (Rich, Dec 12): the suggestion's album art is the Listen button, with a red play badge, like the Songs list's art.
  *  Album art comes the same way as Songs (cached or looked up); until then, or without it, the recording's YouTube frame. */
@@ -31277,9 +31379,11 @@ function _ootRenderSuggestions(){
         '<div class="sg-by">Suggested by ' + _ootE(who) + (x.note ? ' — “' + _ootE(x.note) + '”' : '') + '</div>' +
         // The suggester's own 👍 is counted when they suggest it: say so, so it isn't mistaken for "accepted".
         (st === 'open' && String(x.by) === String(ME) ? '<div class="sg-auto">' + (solo ? 'Your 👍 is counted. You\'re the only member, so nobody else votes: ' + (lead ? 'tap Accept into Songs when you want it in Songs.' : 'a leader adds it to Songs.') : 'Your 👍 is counted. It goes into Songs only when a leader taps Accept.') + '</div>' : '') +
+        (st === 'open' ? _ootSuggAskHtml(x, voters, lead) : '') +
         '<div class="sg-acts">' +
         (st === 'open' ? (canVote ? '<button type="button" class="sg-yes" aria-pressed="' + (t.mine === 'yes') + '">👍 ' + t.yes + '</button><button type="button" class="sg-no" aria-pressed="' + (t.mine === 'no') + '">👎 ' + t.no + '</button>' : '<span class="onb-muted">👍 ' + t.yes + ' · 👎 ' + t.no + '</span>') +
-            (lead ? '<button type="button" class="sg-accept">Accept into Songs</button><button type="button" class="sg-decline" aria-label="Decline ' + _ootE(x.title) + '">Decline</button>' : '')
+            (lead ? '<button type="button" class="sg-accept">Accept into Songs</button><button type="button" class="sg-decline" aria-label="Decline ' + _ootE(x.title) + '">Decline</button>' : '') +
+            _ootSuggLeadAskBtns(x, voters, lead)
           : st === 'accepted' ? '<span class="sg-state">✓ In Songs</span><button type="button" class="sg-open">Open song</button>' : '<span class="sg-state">Declined</span>') + '</div></div></div>';
     }).join('') : '<div class="onb-muted sg-empty" style="margin:12px 0">' + (_ootSugg.view === 'history' ? 'Nothing accepted or declined yet.' : (all.length ? 'Nothing pending. Accepted and declined songs are in History.' : 'No suggestions yet. Suggest a song with a recording the band can listen to.')) + '</div>') + '</div>';
   // The form's fields come from the draft (so a bandmate's vote redrawing the list never loses what you typed).
@@ -31347,6 +31451,29 @@ function _ootRenderSuggestions(){
     });
     on('.sg-decline', function(){ appConfirm({ title: 'Decline ' + x.title + '?', message: 'It stays in the list as declined, with its votes.', okLabel: 'Decline', cancelLabel: 'Keep it' }).then(function(ok){ if(ok) S.decline(db, bandId, x.id, ME).catch(function(err){ toast('Not declined — ' + _ootOnbSetupErrText(err), {tone:'error'}); }); }); });
     on('.sg-open', function(){ _ootOpenAcceptedSong(x.songId); });
+    // Nudge: a reminder now to everyone who hasn't voted (once per tap; someone who just voted is skipped).
+    on('.sg-nudge', function(b){
+      var owe = S.owedIds(x, voters).filter(function(id){ return String(id) !== String(ME); });
+      appConfirm({ title: 'Nudge ' + owe.length + (owe.length === 1 ? ' bandmate' : ' bandmates') + '?', message: 'A reminder to vote on ' + x.title + ' goes to ' + _ootRehNames(owe) + '.', okLabel: 'Send nudge', cancelLabel: 'Cancel', destructive: false }).then(function(ok){
+        if(!ok) return;
+        b.disabled = true;
+        S.remind(db, bandId, x.id, owe, { mode: 'manual', actionId: 'n' + Date.now(), by: ME, voterIds: voters }).then(function(r){
+          var sent = r.filter(function(y){ return y.sent; }).length;
+          toast(sent ? 'Nudged ' + sent + (sent === 1 ? ' bandmate' : ' bandmates') + '.' : 'Nobody to nudge: everyone has voted.', {tone: sent ? 'success' : 'info'});
+        }, function(err){ b.disabled = false; toast('Not sent — ' + _ootOnbSetupErrText(err), {tone:'error'}); });
+      });
+    });
+    // Re-propose: ask again now, and start the 1-day, 2-day and one-week clock over.
+    on('.sg-repropose', function(b){
+      var owe = S.owedIds(x, voters).filter(function(id){ return String(id) !== String(ME); });
+      appConfirm({ title: 'Re-propose ' + x.title + '?', message: _ootRehNames(owe) + ' will be asked to vote again now, with reminders after 1 and 2 days. You\'ll be asked to decide again in a week.', okLabel: 'Re-propose', cancelLabel: 'Cancel', destructive: false }).then(function(ok){
+        if(!ok) return;
+        b.disabled = true;
+        S.repropose(db, bandId, x.id, { by: ME, voterIds: voters }).then(function(r){
+          toast('Re-proposed. ' + (r.asked.length ? 'Asked ' + _ootRehNames(r.asked) + ' again.' : 'Everyone had already voted.'), {tone:'success'});
+        }, function(err){ b.disabled = false; toast('Not re-proposed — ' + _ootOnbSetupErrText(err), {tone:'error'}); });
+      });
+    });
   });
 }
 /** The accept transaction has succeeded, so show the new song immediately while the live listener catches up. */

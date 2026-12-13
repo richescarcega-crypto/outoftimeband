@@ -34,18 +34,20 @@
  * answered, every date has passed, or the proposal is canceled or confirmed.
  */
 (function (root, factory) {
-  var api = factory();
+  // The shared ask rules (js/oot-asks.js): loaded first in the page, required in Node.
+  var api = factory(typeof module === 'object' && module.exports ? require('./oot-asks.js') : root.OOT_ASKS);
   if (typeof module === 'object' && module.exports) {
     module.exports = api;
   } else {
     root.OOT_REHEARSAL = api;
   }
-})(typeof self !== 'undefined' ? self : this, function () {
+})(typeof self !== 'undefined' ? self : this, function (ASKS) {
   'use strict';
 
-  var REMINDER_FIRST_MS = 24 * 60 * 60 * 1000;
-  var REMINDER_REPEAT_MS = 10 * 60 * 60 * 1000;
-  var REMINDER_POLICY = '24h-then-10h-r114';
+  var POLICY = ASKS.POLICY.rehearsal;
+  var REMINDER_FIRST_MS = POLICY.firstMs;
+  var REMINDER_REPEAT_MS = POLICY.repeatMs;
+  var REMINDER_POLICY = POLICY.tag;
   var SWEEP_EVERY_MS = 30 * 60 * 1000;
   var ANSWERS = ['yes', 'maybe', 'no'];
   var DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -327,6 +329,23 @@
     return { changed: true, patch: patch, changes: changes, needsNewResponse: needs, newOptionIds: newOptionIds };
   }
 
+  /**
+   * Re-propose (request 149): ask everyone who hasn't answered again. Starts a new
+   * reminder cycle (reopenedAt = now: the next automatic reminder is 24 h later) and
+   * is listed in the edit history. Answers already given stay.
+   */
+  function reproposePatch(p, by, now, rosterIds) {
+    now = Number(now || Date.now());
+    if (!p || p.status !== 'open') throw rehError('closed', 'Only open proposals can be re-proposed');
+    if (isExpired(p, now)) throw rehError('expired', EXPIRED_TEXT + '. Propose new dates instead');
+    var owe = owedIds(p, rosterIds).filter(function (m) { return m !== str(by); });
+    if (!owe.length) throw rehError('everyone-responded', 'Everyone has already answered');
+    var hist = (p.editHistory || []).slice();
+    hist.push({ by: str(by), at: now, changes: ['Re-proposed: asked ' + owe.length + (owe.length === 1 ? ' person' : ' people') + ' again'], needsNewResponse: owe });
+    if (hist.length > HISTORY_MAX) hist = hist.slice(hist.length - HISTORY_MAX);
+    return { owed: owe, patch: { reopenedAt: now, updatedBy: str(by), updatedAt: now, editHistory: hist } };
+  }
+
   // ── Reminders ───────────────────────────────────────────────────────────
   function isOpen(p) { return !!p && p.status === 'open'; }
   function allDatesPassed(p, now) { return !!(p && p.date && str(p.date) < todayKey(now)); }
@@ -358,22 +377,14 @@
     if (!isOpen(p)) return null;
     if (allDatesPassed(p, now)) return null;
     if (owedIds(p, rosterIds).indexOf(mid) < 0) return null;
-    var base = Math.max(Number(p.proposedAt || 0), Number(p.reopenedAt || 0));
-    if (!base) return null;
-    var st = (p.reminderState || {})[mid] || {};
-    var last = Number(st.lastSentAt || 0);
-    var dueAt = last >= base ? last + REMINDER_REPEAT_MS : base + REMINDER_FIRST_MS;
-    if (now < dueAt) return null;
-    return { reminderNumber: Number(st.count || 0) + 1, dueAt: dueAt };
+    return ASKS.reminderDue(POLICY, p, mid, now);
   }
   /** When the next automatic reminder for each owing member is due: [{memberId, dueAt}] sorted. */
   function nextReminders(p, rosterIds) {
     if (!isOpen(p)) return [];
-    var base = Math.max(Number(p.proposedAt || 0), Number(p.reopenedAt || 0));
+    var base = ASKS.cycleBase(p);
     return owedIds(p, rosterIds).map(function (mid) {
-      var st = (p.reminderState || {})[mid] || {};
-      var last = Number(st.lastSentAt || 0);
-      return { memberId: mid, dueAt: last >= base ? last + REMINDER_REPEAT_MS : base + REMINDER_FIRST_MS };
+      return { memberId: mid, dueAt: ASKS.nextDue(POLICY, base, (p.reminderState || {})[mid]) };
     }).sort(function (a, b) { return a.dueAt - b.dueAt; });
   }
   /** Why reminders are not running, or '' while they are. */
@@ -390,9 +401,7 @@
   }
   /** Deterministic reminder id: one document per (proposal, member, reminder number[, manual action]). */
   function reminderId(propId, memberId, reminderNumber, actionId) {
-    var id = ['reh', sanitizeToken(propId), sanitizeToken(memberId), 'r' + (Number(reminderNumber) || 1)].join('-');
-    if (actionId) id += '-m' + sanitizeToken(actionId);
-    return id;
+    return ASKS.reminderId(POLICY, propId, memberId, reminderNumber, actionId);
   }
   function reminderMessage(p, reminderNumber) {
     var opts = (p && p.options) || [];
@@ -430,15 +439,9 @@
     }
     var notificationId = reminderId(fresh.id, mid, reminderNumber, opts.mode === 'manual' ? opts.actionId : '');
     if (opts.outboxExists) return { send: false, reason: 'duplicate' };
-    var hist = Array.isArray(prior.history) ? prior.history.slice() : [];
     var note = opts.mode === 'manual' ? clip(str(opts.note).trim(), 200) : '';
-    var entry = { reminderNumber: reminderNumber, sentAt: now, sentBy: str(opts.by), mode: opts.mode === 'manual' ? 'manual' : 'auto', notificationId: notificationId };
-    if (note) entry.note = note;
-    if (opts.actionId) entry.actionId = str(opts.actionId);
-    hist.push(entry);
-    if (hist.length > HISTORY_MAX) hist = hist.slice(hist.length - HISTORY_MAX);
-    var nextState = { count: reminderNumber, lastSentAt: now, lastSentBy: str(opts.by), lastMode: opts.mode === 'manual' ? 'manual' : 'auto', policy: REMINDER_POLICY, history: hist };
-    if (opts.mode === 'manual' && opts.actionId) nextState.lastActionId = str(opts.actionId);
+    var nextState = ASKS.nextState(POLICY, prior, { reminderNumber: reminderNumber, now: now, by: opts.by, mode: opts.mode === 'manual' ? 'manual' : 'auto',
+      notificationId: notificationId, note: note, actionId: opts.actionId }, HISTORY_MAX);
     var msg = reminderMessage(fresh, reminderNumber);
     var outbox = {
       to: mid, proposalId: str(fresh.id), reminderNumber: reminderNumber,
@@ -493,6 +496,8 @@
     'proposal.cancel': 'Canceled proposal',
     'proposal.confirm': 'Confirmed rehearsal',
     'proposal.remind': 'Reminded',
+    'proposal.repropose': 'Re-proposed',
+    'proposal.delete': 'Deleted expired proposal',
     'proposal.autoremind': 'Automatic reminder',
     'rehearsal.cancel': 'Canceled rehearsal',
     'notice.cancel': 'Cancellation notice',
@@ -844,6 +849,55 @@
         });
       },
 
+      /**
+       * Re-propose: one transaction marks the new cycle and writes a reminder for each
+       * person who still owes an answer, all with the same time, so the band sees it at
+       * once and the automatic reminders restart 24 h later. Resolves { asked:[memberId] }.
+       */
+      repropose: function (id, rosterIds, names) {
+        var actionId = 'rp' + now();
+        return inTx(function (tx) {
+          var ref = db().doc(P + '/proposals/' + requireId(id));
+          return freshOrThrow(tx, ref).then(function (fresh) {
+            if (!isManager(fresh)) throw rehError('permission-denied', 'Only the person who proposed it, an owner or an admin can re-propose this');
+            var t = now();
+            var rp = reproposePatch(fresh, session.memberId, t, rosterIds);
+            var after = Object.assign({}, fresh, rp.patch);
+            var plans = rp.owed.map(function (mid) {
+              return planReminder(after, mid, { mode: 'manual', actionId: actionId, now: t, by: session.memberId, rosterIds: rosterIds, note: 'Re-proposed: please answer' });
+            }).filter(function (pl) { return pl.send; });
+            return Promise.all(plans.map(function (pl) { return tx.get(db().doc(P + '/reminders/' + pl.notificationId)); })).then(function (snaps) {
+              var rs = Object.assign({}, fresh.reminderState || {});
+              var asked = [];
+              plans.forEach(function (pl, i) {
+                if (snaps[i].exists) return;
+                rs[pl.outbox.to] = pl.reminderState;
+                tx.set(db().doc(P + '/reminders/' + pl.notificationId), pl.outbox);
+                asked.push(pl.outbox.to);
+              });
+              tx.update(ref, Object.assign({}, rp.patch, { reminderState: rs }));
+              var who = asked.map(function (m) { return (names || {})[m] || m; }).join(', ');
+              activityDoc(tx, 'proposal.repropose', fresh.id, 're-proposed ' + (fresh.title || 'a rehearsal') + (who ? ' · asked ' + who : ''));
+              return { asked: asked };
+            });
+          });
+        });
+      },
+
+      /** Delete an expired proposal from history (the proposer, an owner or an admin). */
+      removeExpired: function (id) {
+        return inTx(function (tx) {
+          var ref = db().doc(P + '/proposals/' + requireId(id));
+          return freshOrThrow(tx, ref).then(function (fresh) {
+            if (!isManager(fresh)) throw rehError('permission-denied', 'Only the person who proposed it, an owner or an admin can delete this');
+            if (!isExpired(fresh, now())) throw rehError('not-expired', 'Only an expired proposal can be deleted');
+            tx.delete(ref);
+            activityDoc(tx, 'proposal.delete', fresh.id, 'deleted expired proposal ' + (fresh.title || 'Rehearsal'));
+            return { deleted: true };
+          });
+        });
+      },
+
       /** Automatic reminders that are due now for every open proposal. */
       sweep: function (rosterIds, names) {
         var t = now();
@@ -929,6 +983,7 @@
     editPatch: editPatch,
     EXPIRED_TEXT: EXPIRED_TEXT,
     isExpired: isExpired,
+    reproposePatch: reproposePatch,
     isLive: isLive,
     displayStatus: displayStatus,
     reminderDue: reminderDue,

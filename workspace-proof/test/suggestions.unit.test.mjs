@@ -79,3 +79,90 @@ test('SUG-U6 the lookup\'s details go with a suggestion (checked), and into Song
   assert.deepEqual([lib.dur, lib.bpm], ['3:10', 128]);
   assert.deepEqual([det.dur, det.bpm, det.lyrics, det.ytLen, det.sources, det.practice], ['3:10', 128, 'https://lyrics.example.test/manic-monday', '3:04', { bpm: 'GetSongBPM', lyrics: 'MusicBrainz' }, 'https://www.youtube.com/watch?v=demoMonday2']);
 });
+
+// Request 149: who still has to vote, reminders after 1 and 2 days, the leader at 7 days (or once
+// everyone has voted), Re-propose restarts the cycle. Shared rules: js/oot-asks.js.
+const ASKS = require('../../js/oot-asks.js');
+const H = 3600 * 1000, D = 24 * H, T0 = Date.UTC(2026, 11, 1, 18);
+const VOTERS = ['m1', 'm2', 'm3', 'm4'];
+const sug = (extra = {}) => Object.assign({ id: 's1', title: 'Harbor Moon', artist: 'Juno Vale', by: 'm1', byName: 'Avery', createdAt: T0, yes: ['m1'], no: [], status: 'open' }, extra);
+/** Apply one planned reminder to the suggestion, as the transaction does. */
+const sent = (s, plan) => Object.assign({}, s, { reminderState: Object.assign({}, s.reminderState || {}, { [plan.outbox.to]: plan.reminderState }) });
+
+test('SUG-U9 who still has to vote; the leader is due at 7 days, or at once when everyone has voted', () => {
+  const s = sug({ no: ['m2'] });
+  assert.deepEqual(SUG.owedIds(s, VOTERS), ['m3', 'm4']);
+  assert.equal(SUG.leaderDue(s, T0 + 7 * D - 1, VOTERS), '');
+  assert.equal(SUG.leaderDue(s, T0 + 7 * D, VOTERS), 'week-passed');
+  assert.equal(SUG.leaderDue(sug({ yes: ['m1', 'm3'], no: ['m2', 'm4'] }), T0 + H, VOTERS), 'everyone-voted');
+  assert.equal(SUG.leaderDue(sug({ status: 'accepted' }), T0 + 9 * D, VOTERS), '', 'decided: nothing due');
+  assert.deepEqual(SUG.owedIds(sug({ status: 'declined' }), VOTERS), []);
+  // Re-propose starts a new week.
+  assert.equal(SUG.leaderDue(sug({ reopenedAt: T0 + 7 * D }), T0 + 13 * D, VOTERS), '');
+  assert.equal(SUG.leaderDue(sug({ reopenedAt: T0 + 7 * D }), T0 + 14 * D, VOTERS), 'week-passed');
+});
+
+test('SUG-U10 automatic reminders: 1 day, then 2 days, then no more; never the suggester or someone who voted', () => {
+  let s = sug();
+  const plan = (mid, now, extra = {}) => SUG.planReminder(s, mid, Object.assign({ mode: 'auto', now, by: 'm2', voterIds: VOTERS }, extra));
+  assert.equal(plan('m3', T0 + D - 1).reason, 'not-due');
+  let p = plan('m3', T0 + D);
+  assert.equal(p.send, true);
+  assert.equal(p.notificationId, 'sug-s1-m3-r1');
+  assert.deepEqual(Object.keys(p.outbox).sort(), ['createdAt', 'createdBy', 'message', 'mode', 'push', 'reminderNumber', 'suggestionId', 'title', 'to']);
+  assert.equal(p.outbox.message, '“Harbor Moon” by Juno Vale · suggested by Avery');
+  s = sent(s, p);
+  assert.equal(plan('m3', T0 + D + 23 * H).reason, 'not-due');
+  p = plan('m3', T0 + 2 * D);
+  assert.equal(p.notificationId, 'sug-s1-m3-r2');
+  s = sent(s, p);
+  assert.equal(plan('m3', T0 + 6 * D).reason, 'not-due', 'two per cycle, no more');
+  assert.equal(SUG.nextReminders(s, VOTERS).some((r) => r.memberId === 'm3'), false);
+  assert.equal(plan('m1', T0 + D).reason, 'already-voted', 'the suggester voted yes');
+  assert.equal(plan('m2', T0 + D).reason, 'self');
+  assert.equal(plan('m9', T0 + D).reason, 'cannot-vote', 'a guest or removed member is never reminded');
+  assert.equal(SUG.planReminder(sug({ no: ['m3'] }), 'm3', { mode: 'auto', now: T0 + D, by: 'm2', voterIds: VOTERS }).reason, 'already-voted');
+  assert.equal(SUG.planReminder(sug({ status: 'accepted' }), 'm3', { mode: 'auto', now: T0 + D, by: 'm2', voterIds: VOTERS }).reason, 'closed');
+  // The same reminder planned by a second phone or the scheduler finds its id written: nothing more.
+  assert.equal(plan('m4', T0 + D, { outboxExists: true }).reason, 'duplicate');
+});
+
+test('SUG-U11 Re-propose: a notice now, then reminders 1 and 2 days later again; a Nudge does not use up the automatic ones', () => {
+  let s = sug();
+  for (const t of [T0 + D, T0 + 2 * D]) s = sent(s, SUG.planReminder(s, 'm3', { mode: 'auto', now: t, by: 'm2', voterIds: VOTERS }));
+  const R = T0 + 7 * D;
+  s = Object.assign({}, s, { reopenedAt: R, reopenedBy: 'm1' });
+  const rp = SUG.planReminder(s, 'm3', { mode: 'repropose', actionId: 'rp' + R, now: R, by: 'm1', voterIds: VOTERS, note: 'Re-proposed: please vote' });
+  assert.equal(rp.notificationId, `sug-s1-m3-r3-mrp${R}`);
+  assert.equal(rp.outbox.mode, 'manual');
+  assert.equal(rp.outbox.title, 'Song suggestion: please vote');
+  s = sent(s, rp);
+  assert.equal(SUG.planReminder(s, 'm3', { mode: 'repropose', actionId: 'rp' + R, now: R + 5, by: 'm1', voterIds: VOTERS }).reason, 'duplicate', 'a double tap asks once');
+  assert.equal(SUG.reminderDue(s, 'm3', R + D - 1, VOTERS), null);
+  assert.deepEqual(SUG.reminderDue(s, 'm3', R + D, VOTERS), { reminderNumber: 4, dueAt: R + D });
+  // A Nudge a few hours in moves the clock (the next reminder is a day after the Nudge) but doesn't count as automatic.
+  const nudge = SUG.planReminder(s, 'm3', { mode: 'manual', actionId: 'n1', now: R + D + H, by: 'm1', voterIds: VOTERS, note: 'Need this by Friday' });
+  assert.equal(nudge.outbox.note, 'Need this by Friday');
+  assert.equal(ASKS.autoInCycle(nudge.reminderState, R), 0);
+});
+
+test('ASK-U1 one rule set: rehearsal 24 h then every 10 h with no cap; suggestion 1 day then 1 day, two per cycle', () => {
+  assert.deepEqual([ASKS.POLICY.rehearsal.firstMs, ASKS.POLICY.rehearsal.repeatMs, ASKS.POLICY.rehearsal.maxAuto], [24 * H, 10 * H, 0]);
+  assert.deepEqual([ASKS.POLICY.suggestion.firstMs, ASKS.POLICY.suggestion.repeatMs, ASKS.POLICY.suggestion.maxAuto, ASKS.POLICY.suggestion.leaderAfterMs], [D, D, 2, 7 * D]);
+  assert.deepEqual(ASKS.owed(['a', 'b', 'b', 'c', ''], ['a']), ['b', 'c'], 'no duplicates or blanks');
+  assert.equal(ASKS.reminderId(ASKS.POLICY.rehearsal, 'P 1', 'Ed', 2), 'reh-p-1-ed-r2');
+  // A cycle that started at the same moment as a reminder (Re-propose) still waits the first interval.
+  assert.equal(ASKS.nextDue(ASKS.POLICY.rehearsal, 1000, { lastSentAt: 1000 }), 1000 + 24 * H);
+  assert.equal(ASKS.nextDue(ASKS.POLICY.rehearsal, 1000, { lastSentAt: 1001 }), 1001 + 10 * H);
+});
+
+test('ASK-U2 no late catch-up: once a week has passed it is the leader\'s call, and no automatic reminder goes out for that round', () => {
+  const P = ASKS.POLICY.suggestion, t0 = 1e12;
+  const s = { status: 'open', createdAt: t0 };
+  assert.deepEqual(ASKS.reminderDue(P, s, 'b', t0 + 2 * D), { reminderNumber: 1, dueAt: t0 + D }, 'two days on, nobody\'s phone opened: one catch-up');
+  assert.equal(ASKS.reminderDue(P, s, 'b', t0 + 8 * D), null, 'eight days on: the leader decides; no reminder');
+  // After a re-propose the round starts again.
+  assert.deepEqual(ASKS.reminderDue(P, Object.assign({ reopenedAt: t0 + 8 * D }, s), 'b', t0 + 9 * D + 1), { reminderNumber: 1, dueAt: t0 + 9 * D });
+  // Rehearsals have no leader window: reminders carry on until it closes or expires.
+  assert.ok(ASKS.reminderDue(ASKS.POLICY.rehearsal, { status: 'open', proposedAt: t0 }, 'b', t0 + 30 * D));
+});

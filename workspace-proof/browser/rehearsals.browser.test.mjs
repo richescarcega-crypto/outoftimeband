@@ -238,7 +238,7 @@ test('RS1 ALPHA: propose two dates, vote, change a vote to "can\'t", confirm onc
   assert.equal(c.owed, 'Still to respond: Blake Alpha, Dana Both');
   assert.deepEqual(c.options.map((o) => o.people), [{ a1: 'yes', a2: 'none', a3: 'none' }, { a1: 'yes', a2: 'none', a3: 'none' }]);
   assert.deepEqual(c.actions, ['🗳 Change vote', '✓ Confirm rehearsal', '⋮', '🔔 Nudge']);
-  assert.deepEqual(await proposalMenu(page, id), ['Edit proposal', 'Cancel proposal'], 'the proposal ⋮: Edit and Cancel');
+  assert.deepEqual(await proposalMenu(page, id), ['Edit proposal', 'Re-propose to 2 people', 'Cancel proposal'], 'the proposal ⋮: Edit, Re-propose (to the two who owe) and Cancel');
   assert.match(c.reminders, /^Automatic reminders \(24 h after proposing, then every 10 h\): next to Blake Alpha/);
 
   // Blake (member, not the proposer): Vote only. Votes Yes / Maybe.
@@ -841,7 +841,7 @@ test('RS11 every date passed with none confirmed: "Expired: no date confirmed" i
   assert.equal(c.badge, 'EXPIRED');
   assert.equal(c.count, '2 of 3 responded');
   assert.match(c.closed, /^\S* ?Expired: no date confirmed\. Every date passed before one was confirmed\. Voting is closed and reminders have stopped\. To try again, tap \+ New proposal\.$/);
-  assert.deepEqual(c.actions, [], 'no Vote, Confirm, ⋮ or Nudge on an expired proposal');
+  assert.deepEqual(c.actions, ['⋮'], 'no Vote, Confirm or Nudge on an expired proposal; the leader\'s ⋮ holds Delete proposal (RS13)');
   assert.equal(c.owed, '', 'no "Still to respond" line once it has expired');
   assert.equal(c.reminders, 'Reminders stopped — every date has passed.');
   // It is listed under history, after "No open proposals".
@@ -880,6 +880,85 @@ test('RS11 every date passed with none confirmed: "Expired: no date confirmed" i
   assert.match(c.closed, /Expired: no date confirmed\. Every date passed before one was confirmed\. Voting is closed and reminders have stopped\.$/, 'a member is not told to post a new proposal');
   assert.deepEqual(await listDocs(testEnv, `bands/${ALPHA}/reminders`), {});
   for (const s of [avery, blake]) { await assertNoSharedProposalActivity(s.page, 'RS11'); assert.deepEqual(await forbiddenSeen(s.page), []); }
+  for (const s of [avery, blake]) await s.ctx.close();
+});
+
+// Request 149. Shortcut a customer can't take: the suggestion is seeded as posted 8 days ago (a band reaches this by
+// waiting a week). Everything after is tapped: the leader's Home notice, Your call, Re-propose; the bandmate's pop-up and vote.
+test('RS12 song suggestion: a week on, the leader sees "to decide" and Your call; Re-propose asks the bandmate again (pop-up), who votes; then everyone has voted', async () => {
+  const D = 24 * H, posted = Date.now() - 8 * D;
+  await resetData([[`bands/${ALPHA}/suggestions/sg1`, { title: 'Harbor Moon', artist: 'Juno Vale', note: 'Good closer?', ref: '', by: 'a3', byName: 'Dana Both', createdAt: posted, yes: ['a3'], no: [], status: 'open' }]]);
+  const avery = await musician('RS12-avery', ALPHA, USERS.avery);
+  await avery.page.waitForSelector('#home-suggestion-notice:not([hidden])', { timeout: 15000 });
+  assert.equal((await avery.page.locator('#home-suggestion-notice-text').innerText()).replace(/\s+/g, ' ').trim(), '1 song suggestion to decide');
+  await avery.page.click('#home-suggestion-notice');
+  const row = avery.page.locator('#oot-sugg .sg-row[data-id="sg1"]');
+  await row.waitFor();
+  assert.equal((await row.locator('.sg-owed').innerText()).trim(), 'Still to vote: Avery Alpha, Blake Alpha');
+  assert.match(await row.locator('.sg-decide').innerText(), /^Your call\s+A week has passed and not everyone has voted\. Accept it, decline it, or re-propose it to ask again\.$/);
+  assert.deepEqual(await row.locator('.sg-acts button').allInnerTexts(), ['👍 1', '👎 0', 'Accept into Songs', 'Decline', '🔔 Nudge 1', '↻ Re-propose']);
+  const reopen = async () => { await avery.page.click('#tb-home'); await avery.page.click('#home-suggestion-notice'); await row.waitFor(); };
+  await shot(avery.page, 'RS12-yourcall-dark');
+  await avery.page.click('#oot-sugg .sg-close'); await setTheme(avery.page, 'light'); await reopen();
+  await shot(avery.page, 'RS12-yourcall-light');
+  await avery.page.click('#oot-sugg .sg-close'); await setTheme(avery.page, 'dark'); await reopen();
+  // Re-propose: Blake is asked again now; the decision moves a week out.
+  await row.locator('.sg-repropose').click();
+  assert.match(await confirmDialog(avery.page, /Re-propose Harbor Moon\?/), /Blake Alpha will be asked to vote again now, with reminders after 1 and 2 days\. You'll be asked to decide again in a week\./);
+  await waitForToast(avery.page, (t) => /^Re-proposed\. Asked Blake Alpha again\.$/.test(t.text) && isSuccess(t));
+  await row.locator('.sg-rem').waitFor();
+  assert.equal(await row.locator('.sg-decide').count(), 0, 'not the leader\'s call again until a week passes');
+  assert.match(await row.locator('.sg-rem').innerText(), /^Automatic reminder next to .* · Your call /);
+  const out = Object.entries(await listDocs(testEnv, `bands/${ALPHA}/reminders`)).map(([k, r]) => [k.replace(/\d{13}$/, 'T'), r.to, r.mode, r.note, r.suggestionId]);
+  assert.deepEqual(out, [['sug-sg1-a2-r1-mrpT', 'a2', 'manual', 'Re-proposed: please vote', 'sg1']]);
+  // Blake opens the app: the pop-up, tap it, the suggestion opens; he votes.
+  const blake = await musician('RS12-blake', ALPHA, USERS.blake);
+  await blake.page.waitForFunction(() => /Song suggestion: please vote/.test(document.getElementById('app-banner-title').innerText), null, { timeout: 15000 });
+  assert.match(await blake.page.evaluate(() => document.getElementById('app-banner-msg').innerText), /^“Re-proposed: please vote” — Avery Alpha · “Harbor Moon” by Juno Vale · suggested by Dana Both$/);
+  await blake.page.click('#app-banner');
+  const brow = blake.page.locator('#oot-sugg .sg-row[data-id="sg1"]');
+  await brow.waitFor();
+  assert.equal(await brow.locator('.sg-nudge, .sg-repropose, .sg-decide').count(), 0, 'a musician has no leader controls');
+  await brow.locator('.sg-yes').click();
+  await row.locator('.sg-owed', { hasText: 'Still to vote: Avery Alpha' }).waitFor();
+  // Avery votes: everyone has voted, so it's the leader's call at once.
+  await row.locator('.sg-yes').click();
+  await row.locator('.sg-owed', { hasText: 'Everyone has voted' }).waitFor();
+  assert.match(await row.locator('.sg-decide').innerText(), /^Your call\s+Everyone has voted\. Accept it into Songs or decline it\.$/);
+  assert.equal(await row.locator('.sg-nudge, .sg-repropose').count(), 0);
+  for (const s of [avery, blake]) assert.deepEqual(await forbiddenSeen(s.page), []);
+  for (const s of [avery, blake]) await s.ctx.close();
+});
+
+// Shortcut: both proposals are seeded (one with dates already past, one posted 2 hours ago).
+test('RS13 rehearsal ⋮: Re-propose asks the two who owe again (pop-up with the note) and restarts reminders; an expired one is deleted from history', async () => {
+  const opts = [{ date: dayKey(-2), startTime: '19:00', endTime: '21:00' }];
+  const old = Object.assign(seededProposal(ALPHA, 'a1', 'ALPHA Old Session', 'ALPHA Loft', opts, Date.now() - 6 * 24 * H), { id: 'p-old' });
+  await resetData([[`bands/${ALPHA}/proposals/${SAME_ID}`, seededProposal(ALPHA, 'a1', 'ALPHA Garage Session', 'ALPHA Loft', [{ date: dayKey(5), startTime: '19:00', endTime: '21:00' }], Date.now() - 2 * H)],
+    [`bands/${ALPHA}/proposals/p-old`, old]]);
+  const avery = await musician('RS13-avery', ALPHA, USERS.avery);
+  await openProposals(avery.page);
+  assert.deepEqual(await proposalMenu(avery.page, SAME_ID), ['Edit proposal', 'Re-propose to 2 people', 'Cancel proposal']);
+  await cardMenu(avery.page, SAME_ID, 'repropose');
+  assert.match(await confirmDialog(avery.page, /Re-propose ALPHA Garage Session\?/), /Blake Alpha, Dana Both will be asked to answer again now\. Automatic reminders start over: 24 hours, then every 10 hours\./);
+  await waitForToast(avery.page, (t) => /^Re-proposed\. Asked (Blake Alpha, Dana Both|Dana Both, Blake Alpha) again\.$/.test(t.text) && isSuccess(t));
+  const c = await waitCard(avery.page, SAME_ID, (x) => /Re-proposed: asked 2 people again/.test(x.edited));
+  assert.match(c.reminders, /next to .* · /);
+  const rp = Object.values(await listDocs(testEnv, `bands/${ALPHA}/reminders`)).map((r) => [r.to, r.mode, r.note]).sort();
+  assert.deepEqual(rp, [['a2', 'manual', 'Re-proposed: please answer'], ['a3', 'manual', 'Re-proposed: please answer']]);
+  const blake = await musician('RS13-blake', ALPHA, USERS.blake);
+  await blake.page.waitForFunction(() => /^Reminder: Rehearsal proposal waiting for your response/.test(document.getElementById('app-banner-title').innerText), null, { timeout: 15000 });
+  assert.match(await blake.page.evaluate(() => document.getElementById('app-banner-msg').innerText), /^“Re-proposed: please answer” — Avery Alpha$/);
+  // Expired: ⋮ has Delete only; deleting removes it for the band.
+  assert.deepEqual(await proposalMenu(avery.page, 'p-old'), ['Delete proposal']);
+  await cardMenu(avery.page, 'p-old', 'delete');
+  await confirmDialog(avery.page, /Delete ALPHA Old Session\?/);
+  await waitForToast(avery.page, (t) => t.text === 'Deleted.' && isSuccess(t));
+  await avery.page.waitForFunction(() => !document.querySelector('#proposals-list .reh-card[data-proposal-id="p-old"]'));
+  assert.equal(await readDoc(testEnv, `bands/${ALPHA}/proposals/p-old`), null);
+  await openProposals(blake.page);
+  assert.equal(await card(blake.page, 'p-old').count(), 0);
+  for (const s of [avery, blake]) { await assertNoSharedProposalActivity(s.page, 'RS13'); assert.deepEqual(await forbiddenSeen(s.page), []); }
   for (const s of [avery, blake]) await s.ctx.close();
 });
 
