@@ -3575,3 +3575,8 @@ Walkthroughs added (js/guides/*.js, each proven by workspace-proof/browser/guide
 ### LOOKUP-CENTER (Dec 12, the bandleader: the searching panel sits too low, "made my eyes drop down")
 - **Fix:** Find missing details (#oot-bulk) and Find missing times (#oot-findtimes), the two panels that look songs up online with a progress line, open in the middle of the screen. Menus, pickers and share sheets stay at the bottom; any other move is asked first.
 - **Proof:** stillmissing checks the panel's middle is within 40 px of the screen's middle while it checks.
+
+### SETLIST-KICKER (fixed Dec 12)
+- **Who got stuck:** a band member opening a newly published setlist from Home saw "GIG CHANGED · FROM PAT RIVERA" on the gig card. Nothing about the gig had changed, so it read as a false alarm.
+- **Fix:** setlist notices now read "SETLIST UPDATED · FROM …"; gig changes and cancellations are unchanged.
+- **Proof:** setlist-publish test checks the label on the member's phone.
