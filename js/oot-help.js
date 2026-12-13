@@ -74,7 +74,7 @@
         // Covers the plan's "Roles: admins, musicians and guest subs" too.
         { id: 'mates', title: 'Members, invitations and roles', aud: LEADER, file: 'tutorials/members-roles', len: '2:21', rev: 'fbbb3dfe', burned: true },
         // Dec 13: roles on their own (Ed made Admin, Jo removed, an invitation canceled).
-        { id: 'roles', title: 'Roles: admins, guests, and removing someone', aud: LEADER, file: 'tutorials/roles', len: '2:26', rev: '73fdbd8c', burned: false },
+        { id: 'roles', title: 'Roles: admins, guests, and removing someone', aud: LEADER, file: 'tutorials/roles', len: '2:34', rev: '2503a9cf', burned: false },
         { id: 'sub-gig', title: 'Bring in a sub for a gig', aud: LEADER, file: 'tutorials/sub-gig', len: '2:06', rev: 'a2424a16', burned: false },
         // Dec 12: "Gig pay and band contacts" became two lessons. Pay: shares, who played, why, How to pay me, settle up.
         { id: 'pay', title: 'Gig pay: split it and settle up', aud: LEADER, file: 'tutorials/pay', len: '2:27', rev: '63af51b2', burned: true },
