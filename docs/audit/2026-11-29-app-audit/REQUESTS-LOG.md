@@ -198,4 +198,5 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 | 30 | contacts "Band contacts" re-take (requests 88–95: faster typing, preferred method, Sam sees it, card walk, labelled Preferred, ⋮ for musicians), dd4ec6b (2:05) | Dec 13, 2:25 AM | approved (no comments)
 | 31 | roles "Members, invitations and roles" re-take (requests 77–80: lead-ins, exact menu labels, Lee invited then canceled on camera, natural closing line), 925ea80 (2:58) | Dec 13, 3:06 AM | reviewed, done: re-take (requests 99–104)
 | 32 | fill-details "Fill in missing details" re-cut (request 96 line, tone pass, no gap over 3.6 s), 4bede83 (1:44) | Dec 13, 3:06 AM | reviewed, done: re-take (requests 105–110)
-| 33 | overview "Watch the overview first" (busy line in his words; no silence over 3 s), e871600 (2:50) | Dec 13, 3:28 AM | reviewing: re-render (request 111)
+| 33 | overview "Watch the overview first" (busy line in his words; no silence over 3 s), e871600 (2:50) | Dec 13, 3:28 AM | reviewed, done: re-render (requests 111, 113–120)
+| 34 | gig-day "It's gig day: what do I open?" re-take (request 97: Next gig shortcut reads Tonight on gig day, ringed), b5ea1ce (0:53) | Dec 13, 3:54 AM | sent
