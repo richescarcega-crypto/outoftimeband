@@ -632,7 +632,8 @@ export function cut2(L, src, cues, plan, zooms = []) {
   assert.ok(fastStart(final), '+faststart: the index comes first, so Help starts playing before the whole file arrives');
   const last = plan[plan.length - 1];
   const poster = path.join(OUT, 'posters', slug + '.jpg');
-  makePoster(final, Math.max(0, last.off + last.len - 1), poster);
+  // The payoff screen just before the UP NEXT card fades in (a poster of the card would show the next lesson's title).
+  makePoster(final, nextCue ? Math.max(0, nextCue.at - 0.3) : Math.max(0, last.off + last.len - 1), poster);
   const summary = { seconds: Math.round(off * 10) / 10, voices: VOICES, len: Math.floor(Math.round(off) / 60) + ':' + String(Math.round(off) % 60).padStart(2, '0'),
     rev: crypto.createHash('sha1').update(fs.readFileSync(final)).digest('hex').slice(0, 8), cues: caps.length, zooms: zooms.length,
     segments: plan.map((g) => ({ who: g.who, off: Math.round(g.off * 10) / 10, len: Math.round(g.len * 10) / 10, zooms: g.zooms })) };
