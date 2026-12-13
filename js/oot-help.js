@@ -68,7 +68,7 @@
         { id: 'announcement', title: 'Post an announcement', aud: LEADER, file: 'tutorials/announcement', len: '1:18', rev: 'eea9ecf9', burned: false }
       ] },
       { id: 'band', title: 'Running the band', lessons: [
-        { id: 'band-look', title: 'Make it your band: logo and band photo', aud: LEADER, file: 'tutorials/band-look', len: '2:22', rev: 'c87082ff', burned: false },
+        { id: 'band-look', title: 'Make it your band: logo and band photo', aud: LEADER, file: 'tutorials/band-look', len: '2:30', rev: 'a7fcf386', burned: false },
         // Until "Make it your band" and "Add your profile photo" are recorded (it covers both, and flyer photos).
         { id: 'photos', title: 'Adding photos and images', aud: ALL, file: 'tutorials/photos-images', len: '2:45', rev: 'b989f73f', burned: true },
         // Covers the plan's "Roles: admins, musicians and guest subs" too.
