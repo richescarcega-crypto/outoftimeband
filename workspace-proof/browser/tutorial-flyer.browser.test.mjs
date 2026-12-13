@@ -192,7 +192,7 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with his ow
   await R.quick(sam, sp.locator('#chat-threads .chat-band-row .chat-thread-open'));
   await sp.waitForSelector('#cmsgs img[alt="Flyer"]', { timeout: 20000 });
   const st = sp.locator('#cmsgs .chat-flyer-current').last();
-  await st.scrollIntoViewIfNeeded();
+  for (let k = 0; ; k++) { try { await st.scrollIntoViewIfNeeded({ timeout: 3000 }); break; } catch (e) { if (k === 4) throw e; await sp.waitForTimeout(300); } }   // the chat re-draws as it loads
   assert.match(flat(await st.innerText()), new RegExp('^Current flyer · Sat, Dec ' + DAY + '$'));
   await R.settle();
   R.say(sam, 'sam2b');

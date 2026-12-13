@@ -31666,7 +31666,8 @@ function _ootOpenNotice(bandId, noticeId){
   var n = (_ootNotices.byBand[bandId] || []).find(function(x){ return x.id === noticeId; });
   if(!n) return;
   var sheet = document.getElementById('oot-notice-sheet'); if(sheet) sheet.remove();
-  if(!n.readAt) db.doc('bands/' + bandId + '/gigNotices/' + noticeId).update({ readAt: Date.now() }).catch(function(e){ try { console.warn('[notices] mark opened failed', e && e.code); } catch(_){} });
+  // ACK-READAT: remember it here too, so a Got it right after doesn't send readAt a second time (the rules allow it once).
+  if(!n.readAt) db.doc('bands/' + bandId + '/gigNotices/' + noticeId).update({ readAt: (n.readAt = Date.now()) }).catch(function(e){ try { console.warn('[notices] mark opened failed', e && e.code); } catch(_){} });
   var openIt = function(){ _ootOpenGigWhenLoaded(n.gigId, 0); };
   if(String(bandId) !== String(_ootBandIdNow())){
     var b = (OOT_ONB.bands || []).find(function(x){ return x.bandId === bandId; });
@@ -31928,7 +31929,7 @@ function _ootGigChangeDecorate(ev){
       (mine.lines || []).map(function(l){ return '<div class="gc-line">' + _ootE(l) + '</div>'; }).join('') + (mine.note ? '<div class="ns-note">“' + _ootE(mine.note) + '”</div>' : '') +
       (mine.ackAt ? '<div class="gc-acked">✓ You acknowledged this ' + _ootE(new Date(mine.ackAt).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })) + '</div>'
         : '<button type="button" class="onb-primary gc-ack" style="margin-top:8px">Got it</button>') + '</div>';
-    if(!mine.readAt) db.doc('bands/' + bandId + '/gigNotices/' + mine.id).update({ readAt: Date.now() }).catch(function(){});
+    if(!mine.readAt) db.doc('bands/' + bandId + '/gigNotices/' + mine.id).update({ readAt: (mine.readAt = Date.now()) }).catch(function(){});   // ACK-READAT
   }
   if(_ootIsBandAdmin()){
     html += '<div class="gc-leader">';   // Change and Cancel are in the details ⋮
@@ -32344,7 +32345,9 @@ function _ootRenderShow(){
     // Show it as acknowledged right away on this phone.
     mine.ackAt = upd.ackAt; _ootRenderShow();
   };
-  if(mine && !mine.readAt) db.doc('bands/' + bandId + '/gigNotices/' + mine.id).update({ readAt: Date.now() }).catch(function(){});
+  // ACK-READAT: remember it on this phone, so Got it right after doesn't send readAt again (the rules allow it once; it
+  // was refused: "Not saved — You don't have permission to change this acknowledgment.").
+  if(mine && !mine.readAt) db.doc('bands/' + bandId + '/gigNotices/' + mine.id).update({ readAt: (mine.readAt = Date.now()) }).catch(function(){});
   _ootVenuesCached().then(function(venues){
     var v = _ootVenueFor(det, venues); var el = ov.querySelector('.sv-vnotes');
     if(el && v && v.instructions && v.instructions.length) el.innerHTML = '<div class="sv-vnote-k">Saved for this venue</div>' + v.instructions.map(function(i){ return '<div class="sv-vnote">' + _ootE(i.text) + '</div>'; }).join('');
