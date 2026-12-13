@@ -162,7 +162,9 @@ test('TUT-D It\'s gig day: Sam opens Tonight from Home and finds the times, the 
   R.allQuotedChecked();
 
   // What it left behind: both of Sam's notices acknowledged.
-  const notes = Object.values(await listDocs(testEnv, `bands/${B}/gigNotices`));
+  // The last Got it's write can still be on its way when the lesson ends: read again for up to 10 s.
+  let notes = [];
+  for (let k = 0; k < 20; k++) { notes = Object.values(await listDocs(testEnv, `bands/${B}/gigNotices`)); if (notes.filter((n) => n.ackAt).length >= 2) break; await new Promise((r) => setTimeout(r, 500)); }
   assert.equal(notes.length, 8, 'two notices for each of the four musicians');
   assert.equal(notes.filter((n) => n.ackAt).length, 2, 'Sam has both (the others weren\'t on camera)');
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
