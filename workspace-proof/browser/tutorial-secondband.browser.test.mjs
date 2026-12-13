@@ -87,9 +87,9 @@ test('TUT-2BAND A second band: Sam starts The Low Tide Trio from Home ⋮, then 
   await J.waitOnb(sp, 'choose-band');
   const hsb = sp.locator('#oot-onboard .onb-band', { hasText: BAND });
   R.say(sam, 'pick');
+  R.seg.badgeAtNextTap(g, sam, "BANDMATE · Sam's phone");   // from the Harbor Street Band tap on, where Sam plays bass (never BANDLEADER on its Home)
   await P.tap(sam, hsb, BAND, hsb.locator('b'));
   await J.waitOnb(sp, 'none');
-  R.seg.badge(g, sam, "BANDMATE · Sam's phone");   // back on Harbor Street Band, where Sam plays bass
   await J.homeShows(sp, BAND);
   await homeHasArt(sp);
   R.say(sam, 'back');
