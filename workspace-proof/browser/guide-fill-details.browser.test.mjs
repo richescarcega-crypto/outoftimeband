@@ -18,6 +18,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
+const flat = (t) => String(t || '').replace(/\s+/g, ' ').trim();
 import { SONGS, songStandIns } from './tutorial-songfakes.mjs';
 import { CTX, guideSteps, openShowMe, onStep, shot, goControls, cardNotRed, listenVoice } from './guide-walk.mjs';
 
@@ -80,6 +81,10 @@ test('GD-FILL Show me: Pat fills the songs\' missing lengths, BPM and lyrics pag
   await onStep(p, 'fill-details', 6, S[5]);
   reds.push(...await goControls(p, 'GD-FILL', ['#oot-bulk .bk-fill']));
   await p.click('#oot-bulk .bk-fill');
+  // FILL-STALE: the sheet's first words are already the final answer (it used to say "3 songs still need something"
+  // for about a second, then flip).
+  await p.waitForSelector('#oot-still .sm-head');
+  assert.equal(flat(await p.innerText('#oot-still .sm-head')), 'Filled 12 details in 4 songs · every song has its details.', 'Still missing is right the moment it opens');
   await onStep(p, 'fill-details', 7, S[6]);
   reds.push(...await goControls(p, 'GD-FILL', ['#oot-still .sm-ok']));
   await p.click('#oot-still .sm-ok');
