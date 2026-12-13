@@ -69,8 +69,9 @@ async function resetData() {
     [`setlists/${LEGACY_SET_ID}`, legacySetlist],
     [`events/${LEGACY_GIG_ID}`, legacyGig],
     ['setlists/legacy-canary', legacyCanary],
-    [`bands/${BAND_A}`, { bandId: BAND_A, name: 'The Neon Lanterns', ownerUid: 'uid-nl-owner' }],
-    [`bands/${BAND_B}`, { bandId: BAND_B, name: 'Velvet Static', ownerUid: 'uid-vs-owner' }],
+    // The seeded musicians edit setlists: both bands let everyone edit them (SETLIST-MEMBER-EDIT; off is SME1's case).
+    [`bands/${BAND_A}`, { bandId: BAND_A, name: 'The Neon Lanterns', ownerUid: 'uid-nl-owner', membersEditSetlists: true }],
+    [`bands/${BAND_B}`, { bandId: BAND_B, name: 'Velvet Static', ownerUid: 'uid-vs-owner', membersEditSetlists: true }],
     [`bands/${BAND_A}/setlists/${bandASetlist.id}`, bandASetlist],
     [`bands/${BAND_B}/setlists/${bandBSetlist.id}`, bandBSetlist]
   ];

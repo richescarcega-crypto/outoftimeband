@@ -636,7 +636,7 @@ test('UPG11 one story on the upgraded band (Amy, then Zach): the familiar gig â†
   await amy.click('#oot-pay-split .ps-close');
 });
 
-test('UPG10 rollback after new work: Zach posts in chat, Rich moves the familiar gig, Amy renames its setlist; a stale r968 page edits the same gig; the recovery report shows what goes back, the conflict Rich must decide and what would be lost; the back-port; r968 reopened shows the band\'s work', async () => {
+test('UPG10 rollback after new work: Zach posts in chat, Rich moves the familiar gig and renames its setlist; a stale r968 page edits the same gig; the recovery report shows what goes back, the conflict Rich must decide and what would be lost; the back-port; r968 reopened shows the band\'s work', async () => {
   const amy = S.phones.amy.page, zach = S.phones.zach.page, rich = S.phones.rich.page;
   for (const p of [amy, zach, rich]) { await p.reload(); await J.homeShows(p, 'Out of Time'); }
   // 1. Zach posts in band chat.
@@ -656,16 +656,18 @@ test('UPG10 rollback after new work: Zach posts in chat, Rich moves the familiar
   await rich.waitForSelector('#oot-edit-review .er-quiet', { timeout: 15000 });
   await rich.click('#oot-edit-review .er-quiet');
   await rich.waitForTimeout(1000);
-  // 3. Amy renames the gig's setlist.
-  await J.openTab(amy, 'sets', '#setlists-menu-btn');
-  const card = amy.locator('#sll .slc', { hasText: FAMILIAR.setlist }).first();
+  // 3. Rich renames the gig's setlist (bandleaders edit setlists: SETLIST-MEMBER-EDIT); Amy's phone shows the new name.
+  await J.openTab(rich, 'sets', '#setlists-menu-btn');
+  const card = rich.locator('#sll .slc', { hasText: FAMILIAR.setlist }).first();
   if (!(await card.evaluate((el) => el.classList.contains('expanded-setlist-header')))) await card.click();
-  await amy.locator('.setlist-expanded-kebab').first().click();
-  await amy.locator('button.songs-sheet-btn', { hasText: 'Rename setlist' }).click();
-  await amy.waitForSelector('#app-prompt', { state: 'visible' });
-  await amy.fill('#app-prompt-input', FAMILIAR.setlist + ' (final)');
-  await amy.click('#app-prompt-ok');
-  await amy.waitForSelector(`#sll .slc:has-text("${FAMILIAR.setlist} (final)")`);
+  await rich.locator('.setlist-expanded-kebab').first().click();
+  await rich.locator('button.songs-sheet-btn', { hasText: 'Rename setlist' }).click();
+  await rich.waitForSelector('#app-prompt', { state: 'visible' });
+  await rich.fill('#app-prompt-input', FAMILIAR.setlist + ' (final)');
+  await rich.click('#app-prompt-ok');
+  await rich.waitForSelector(`#sll .slc:has-text("${FAMILIAR.setlist} (final)")`);
+  await J.openTab(amy, 'sets', '#setlists-menu-btn');
+  await amy.waitForSelector(`#sll .slc:has-text("${FAMILIAR.setlist} (final)")`, { timeout: 15000 });
   // 4. SEEDED (stands in for a phone still running the r968 page after the final copy): r968 changes the same gig's
   //    set time, and Jim posts in r968's chat.
   const db = openDb(PROJECT_ID);

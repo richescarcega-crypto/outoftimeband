@@ -176,6 +176,12 @@ test('BAND1 a leader finds a song, checks the version, adds it to a rehearsal wi
   await shot(dp, 'band1-d-dana-setlist');
 
   // 5. Rich reorders the setlist without saving; Dana adds a song (her edit arrives); Rich removes one — his order stays.
+  // Musicians edit setlists only when the band lets everyone (SETLIST-MEMBER-EDIT): Rich turns it on in Mates ⋮.
+  await J.openTab(page, 'band', '#band-roster-menu-btn');
+  await page.click('#band-roster-menu-btn');
+  await page.click('#band-roster-action-sheet .oot-sl-switch');
+  await page.waitForFunction(() => document.querySelector('#band-roster-action-sheet .oot-sl-switch').getAttribute('aria-checked') === 'true', null, { timeout: 10000 });
+  await page.click('#band-roster-action-sheet .songs-sheet-x');
   const sid = await setlistId();
   // Give the set a few songs first (Add to setlist… from Songs, as above).
   for (const t of ['September', 'Superstition', 'Proud Mary']) {

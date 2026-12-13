@@ -122,7 +122,7 @@ async function openSong(page, title) {
   await J.openTab(page, 'songs', '#song-search');
   await page.fill('#song-search', title); await page.waitForTimeout(400);
   await page.locator('#library-list .song-lib-card', { hasText: title }).first().locator('.song-card-title').click();
-  await page.waitForSelector('#song-info-modal.on .sd-add-setlist');
+  await page.waitForSelector('#song-info-modal.on .sd-add-reh');   // ＋ Rehearsal: every role (＋ Setlist is for setlist editors)
 }
 const closeSong = (page) => page.click('#song-info-modal button[aria-label="Close song details"]');
 const rowText = async (page, scope, f) => flat(await page.locator(scope + ' .lk-row[data-f="' + f + '"]').innerText());

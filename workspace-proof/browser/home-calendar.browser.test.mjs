@@ -359,6 +359,8 @@ test('HC4 unlinked gig: Calendar offers Add setlist and creates a band setlist l
 
 test('HC5 empty setlist messages: unlinked says nothing about a gig; a missing gig says so', async () => {
   await resetData();
+  // Bandleaders edit setlists (SETLIST-MEMBER-EDIT): the setlist editor is theirs, so nl3 is an admin here (as in HC6).
+  await seed(testEnv, [[`bands/${BAND_A}/memberships/${USERS.a1.uid}`, { uid: USERS.a1.uid, memberId: 'nl3', role: 'admin', status: 'active', displayName: 'Test nl3' }]]);
   const s = await startPage('HC5', [...MARKERS.shared, ...MARKERS.b], server.origin);
   await openApp(s.page, bandQuery(BAND_A, USERS.a1), server.origin);
   await s.page.click('#tb-sets');

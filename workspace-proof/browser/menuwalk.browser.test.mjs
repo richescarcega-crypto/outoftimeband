@@ -168,8 +168,26 @@ test('MW1 Songs, Setlists, Mates and Chat menus as leader and musician: each Add
   await openSetlistMenu(dp, 'Practice Set A');
   menus.setlistOthersMusician = await sheetLabels(dp);
   assert.ok(!menus.setlistOthersMusician.some((l) => /^Delete/.test(l)), 'no Delete on someone else\'s setlist: ' + menus.setlistOthersMusician.join(', '));
+  // SETLIST-MEMBER-EDIT: until the band lets everyone edit setlists, Dana only reads, shares and stages them.
+  assert.deepEqual(menus.setlistOthersMusician, ['Share setlist', 'Stage setlist']);
+  assert.equal(await dp.innerText('#setlist-expanded-action-sheet .sl-ro-note'), 'Only bandleaders edit setlists.');
   await closeSheet(dp);
   await dp.click('#setlists-menu-btn');
+  assert.ok(!(await sheetLabels(dp)).includes('Add setlist'), 'no Add setlist for a musician while only bandleaders edit');
+  await closeSheet(dp);
+  // Rich turns on "Let everyone edit setlists" (Mates ⋮ → Band options); Dana's phone follows.
+  await J.openTab(page, 'band', '#band-roster-menu-btn');
+  await page.click('#band-roster-menu-btn');
+  await page.click('#band-roster-action-sheet .oot-sl-switch');
+  await page.waitForFunction(() => document.querySelector('#band-roster-action-sheet .oot-sl-switch').getAttribute('aria-checked') === 'true', null, { timeout: 10000 });
+  await closeSheet(page);
+  await J.openTab(page, 'sets', '#setlists-menu-btn');
+  for (const end = Date.now() + 15000; ;) {
+    await dp.click('#setlists-menu-btn');
+    const has = (await sheetLabels(dp)).includes('Add setlist');
+    if (has || Date.now() > end) break;
+    await closeSheet(dp); await dp.waitForTimeout(500);
+  }
   await dp.locator('.songs-sheet-btn', { hasText: 'Add setlist' }).click();
   await dp.fill('#r636-setlist-name', 'Dana Set');
   await dp.click('#r636-create-save');

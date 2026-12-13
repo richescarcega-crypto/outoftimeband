@@ -17216,7 +17216,7 @@ body.light .oot-sl-switch .oot-sw{background:#e3e9f4;border-color:#8fa7cf;}
 body.light .oot-sl-switch .oot-sw-knob{background:#fff;box-shadow:0 1px 3px rgba(20,40,80,.35);}
 body.light .oot-sl-switch[aria-checked="true"] .oot-sw{background:#b07d00;border-color:#b07d00;}
 body.light .oot-sl-switch[aria-checked="true"] .oot-sw-knob{background:#fff;}
-.sl-ro-note{font-size:12.5px;color:#9fb4d6;line-height:1.45;padding:8px 4px 2px;}
+.sl-ro-note{font-size:12.5px;color:#c7d6f3;line-height:1.45;padding:8px 4px 2px;}
 body.light .sl-ro-note{color:#3f5680;}
 #cal-agenda .ag-scope-row{display:flex;gap:8px;align-items:stretch;margin:8px 0;}
 #cal-agenda .ag-scope-wrap{position:relative;display:inline-flex;align-items:center;flex:0 0 auto;}
@@ -49070,13 +49070,14 @@ function _ootSongSummary(s, det){
   box.innerHTML = '<div class="sd-links">' +
       (practice ? '<button type="button" class="sd-practice">▶ Practice recording</button>' : '<span class="sd-nopractice" role="note">No practice recording yet</span>') +
       '<button type="button" class="sd-lyrics">♪ ' + (lyrics ? 'Lyrics' : 'Find lyrics') + '</button></div>' +
-    '<div class="sd-adds"><button type="button" class="sd-add-setlist" aria-label="Add to setlist">＋ Setlist</button><button type="button" class="sd-add-reh" aria-label="Add to rehearsal">＋ Rehearsal</button></div>';
+    // SETLIST-MEMBER-EDIT: ＋ Setlist only for people who may change setlists; ＋ Rehearsal stays for everyone.
+    '<div class="sd-adds">' + (_ootCanEditSetlists() ? '<button type="button" class="sd-add-setlist" aria-label="Add to setlist">＋ Setlist</button>' : '') + '<button type="button" class="sd-add-reh" aria-label="Add to rehearsal">＋ Rehearsal</button></div>';
   var ret = _ootSongInfoReturn(s);
   if(practice) box.querySelector('.sd-practice').onclick = function(){ _openExternalUrl(practice, ret); };
   // A saved link opens the page. Blank: look for a page linked to this song and fill Lyrics (LYR-FIND, Rich Dec 6: Find
   // lyrics used to open a web search, and a page opened in the browser can't hand its address back to the app).
   box.querySelector('.sd-lyrics').onclick = function(){ if(lyrics) _openExternalUrl(lyrics, ret); else _ootSiFindLyrics(s, det, ret); };
-  box.querySelector('.sd-add-setlist').onclick = function(){ _ootAddSongToSetlist(s); };
+  var _sdSl = box.querySelector('.sd-add-setlist'); if(_sdSl) _sdSl.onclick = function(){ _ootAddSongToSetlist(s); };
   box.querySelector('.sd-add-reh').onclick = function(){ _ootAddSongToRehearsal(s); };
   return box;
 }
@@ -49099,7 +49100,7 @@ function _ootLastSetName(sl){
   var n = (sl.songs || []).filter(function(r){ return r && r.divider; }).length;
   return n ? 'Set ' + (n + 1) : '';
 }
-function _ootAddSongToSetlist(s){ return OOT_PICKERS.addSongToSetlist(s); }
+function _ootAddSongToSetlist(s){ if(!_ootCanEditSetlists()){ toast(_ootSetlistsReadOnlyLine, {tone:'info', duration:4000}); return; } return OOT_PICKERS.addSongToSetlist(s); }
 function _ootAddSongToRehearsal(s){ return OOT_PICKERS.addSongToRehearsal(s); }
 function showSongInfo(id) {
   var s=library.find(function(x){return x.id===id;});if(!s)return;

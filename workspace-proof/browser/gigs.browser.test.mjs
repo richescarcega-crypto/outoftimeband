@@ -105,8 +105,9 @@ async function resetData(links = {}) {
   put('', shared);
   put(`bands/${BAND_A}/`, bandA);
   put(`bands/${BAND_B}/`, bandB);
-  writes.push([`bands/${BAND_A}`, { bandId: BAND_A, name: 'The Neon Lanterns', ownerUid: 'uid-nl-owner' }]);
-  writes.push([`bands/${BAND_B}`, { bandId: BAND_B, name: 'Velvet Static', ownerUid: 'uid-vs-owner' }]);
+  // The seeded musicians link setlists to gigs: both bands let everyone edit setlists (SETLIST-MEMBER-EDIT).
+  writes.push([`bands/${BAND_A}`, { bandId: BAND_A, name: 'The Neon Lanterns', ownerUid: 'uid-nl-owner', membersEditSetlists: true }]);
+  writes.push([`bands/${BAND_B}`, { bandId: BAND_B, name: 'Velvet Static', ownerUid: 'uid-vs-owner', membersEditSetlists: true }]);
   for (const [docPath, gigId] of Object.entries(links)) {
     const w = writes.find((x) => x[0] === docPath);
     w[1] = { ...w[1], linkedGigId: gigId };
