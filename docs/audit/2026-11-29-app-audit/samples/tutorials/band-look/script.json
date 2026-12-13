@@ -29,7 +29,7 @@
       "taps": [
         "Change logo"
       ],
-      "text": "In our example, let's tap Change logo."
+      "text": "Tap Change logo."
     },
     {
       "id": "other",
@@ -91,7 +91,7 @@
       "taps": [
         "Change band photo"
       ],
-      "text": "Same menu. In our example, let's tap Change band photo."
+      "text": "Same menu. This time, tap Change band photo."
     },
     {
       "id": "whole",
@@ -117,7 +117,7 @@
     {
       "id": "sam",
       "who": "sam",
-      "text": "On Sam's phone, the new logo and photo are on Home too."
+      "text": "On your bandmate Sam's phone, the new logo and photo are on Home too."
     },
     {
       "id": "next",

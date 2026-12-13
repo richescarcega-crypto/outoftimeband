@@ -31,7 +31,7 @@
     {
       "id": "role2",
       "who": "pat",
-      "text": "In our example, let's tap Change role."
+      "text": "Tap Change role."
     },
     {
       "id": "musician",
@@ -69,7 +69,7 @@
     {
       "id": "remove",
       "who": "pat",
-      "text": "Back on Pat's phone, Jo is leaving the band."
+      "text": "Back on your phone, Jo is leaving the band."
     },
     {
       "id": "removedots",
@@ -110,7 +110,7 @@
       "taps": [
         "Invite a musician"
       ],
-      "text": "In our example, let's tap Invite a musician."
+      "text": "Tap Invite a musician."
     },
     {
       "id": "wrong2b",
