@@ -122,7 +122,7 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
   // ── Sam, before it's sent: still the order Pat sent, and a note that Pat is editing (SETLIST-DRAFT-VISIBLE). ──
   const editing = sp.locator('#sll .slc.expanded-setlist-header .sl-sent[data-sent="editing"]');
   await editing.waitFor({ state: 'visible', timeout: 15000 });
-  assert.equal(flat(await editing.innerText()), "Pat is editing — you'll see changes when they're sent.");
+  assert.equal(flat(await editing.innerText()), "Pat is editing — you're seeing revision 1 until the changes are sent.");
   const firstSong = sp.locator('#sll .setlist-expanded-song').first();
   assert.match(flat(await firstSong.innerText()), new RegExp(SONGS[0][0]));
   g = R.seg.start(sam, 'sam');
