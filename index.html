@@ -17350,6 +17350,7 @@ body.oot-band-mode #sc-home:has(#home-social-row) #home-social-row{margin-bottom
 #oot-twin .oot-pill-reh{background:linear-gradient(135deg,#0d2c66,#081a3d);border:1.5px solid #4f9bff;color:#e6f0ff;}
 #oot-twin .oot-pill-gig{background:linear-gradient(135deg,#3a2a06,#1a1303);border:1.5px solid #f5c518;color:#fff6d6;}
 #oot-twin .oot-pill-empty{opacity:.92;border-style:dashed;padding-top:4px;padding-bottom:4px;gap:0;}
+#oot-twin .oot-pill-loading{opacity:.45;cursor:default;}   /* HOME-GIG-FLASH: quiet until the first events snapshot */
 #oot-twin .op-k{font-family:'Russo One',sans-serif;font-size:10px;letter-spacing:1.4px;line-height:1.1;}
 #oot-twin .oot-pill-reh .op-k{color:#8cc4ff;}
 #oot-twin .oot-pill-gig .op-k{color:#f5c518;}
@@ -24435,6 +24436,8 @@ function _ootRenderTwin(){
   var pill = function(type){
     var g = _ootTwinGroup(type), gig = type === 'gig';
     var cls = 'oot-pill ' + (gig ? 'oot-pill-gig' : 'oot-pill-reh');
+    // HOME-GIG-FLASH: before the band's first events snapshot, a quiet placeholder, never "NO GIG YET" / "NO REHEARSAL".
+    if(!g && !_eventsHasInit) return '<button type="button" disabled class="' + cls + ' oot-pill-loading" data-type="' + type + '" data-state="loading" aria-busy="true" aria-label="Loading"><span class="op-k">&nbsp;</span><span class="op-m">&nbsp;</span><span class="op-s">&nbsp;</span></button>';
     if(!g && window.OOT_EVENT_CANCEL){ var cxp = OOT_EVENT_CANCEL.twinPill(type); if(cxp) return cxp; }   // just canceled: say so until its date passes
     if(!g){
       return '<button type="button" class="' + cls + ' oot-pill-empty" data-type="' + type + '" data-state="none">' +
