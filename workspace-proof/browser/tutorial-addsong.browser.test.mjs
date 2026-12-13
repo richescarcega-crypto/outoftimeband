@@ -141,7 +141,7 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   const srcs = p.locator('#si-find .lk-panel .fr-src');
   await R.showEach(pat, Array.from({ length: Math.min(4, await srcs.count()) }, (_, i) => srcs.nth(i)));
   R.say(pat, 'runtime');
-  assert.match(flat(await p.innerText('#si-find .lk-runtime')), /^▶ Video runs 3:41 on YouTube · not used as the setlist length/);
+  assert.match(flat(await p.innerText('#si-find .lk-runtime')), /^▶ Video runs 3:41 on YouTube · not used as the length \(videos can add intros\)/);
   await P.show(pat, p.locator('#si-find .lk-runtime'));
   await P.settle(pat);
   R.say(pat, 'length');
