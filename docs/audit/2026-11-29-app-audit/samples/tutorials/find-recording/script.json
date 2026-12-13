@@ -40,12 +40,12 @@
     {
       "id": "details",
       "who": "pat",
-      "text": "The app fills in what's blank: the title, the artist, the length for setlists and a lyrics page, and says where each one came from."
+      "text": "The app fills in what's blank: the title, the artist, the song length and a lyrics page, and says where each one came from."
     },
     {
       "id": "runtime",
       "who": "pat",
-      "text": "The video's own running time is kept apart, because videos often have an intro. The length for setlists comes from the studio recording. Change it if your arrangement runs longer."
+      "text": "The video's own running time is kept apart, because videos often have an intro. The song length comes from the studio recording. Change it if your arrangement runs longer."
     },
     {
       "id": "bpm",
