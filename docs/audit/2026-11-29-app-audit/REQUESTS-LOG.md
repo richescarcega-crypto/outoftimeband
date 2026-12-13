@@ -296,3 +296,9 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 - 2026-12-13: Video 24c "Cancel a pending invitation" (1:15, d977931f) approved by the lead (requests 171–173). Video 23 invite, wrong-person fold-in (2:39): approved except one line, which becomes "Type Sam's name again, then tap Create invitation link."
 - 2026-12-13: The add-song lesson's last line is now "Next: Fill in missing details." (5b9ff3f, 2:09, 915915cb). Approved by the lead. Republish-setlist is being re-filmed with the two "saved" lines merged and the Select all/none read-out cut.
 - 2026-12-13: Video 14 republish-setlist (e94306a, 1:58, 1870f13d) approved by the lead under request 169. It has the gold handles, a single "saved as a draft" line and no option read-out. Its Help entry is added at integration.
+- 2026-12-13: recut-a 551e1fe approved by the lead:
+  - Video 23 invite (2:39, 09b8f610), with the wrong-person fold-in and "Type Sam's name again".
+  - Video 24c cancel-invite (1:16, d977931f).
+  - Video 24b remove-member (1:25, a51df8a8): request 170's line "Bandmates keep their direct messages with Jo. Jo can't see this band's chats." plays over Jo's marked row.
+  - The request 170 app fix.
+  A runs the full suite next.
