@@ -23,6 +23,7 @@ import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, clockScript, CLOCK, CTX2 } from './tutorial-kit.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
+import { richRules } from './tutorial-richrules.mjs';
 import { SET, SONGS, setlistBand, publishOff, gotItOff } from './tutorial-setlistband.mjs';
 
 const require = createRequire(import.meta.url);
@@ -46,7 +47,7 @@ after(async () => {
 
 test('TUT-STAGE Stage view and other ways to share: Sam opens the stage setlist marked with the version sent, picks the phone layout, then the share sheet', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const R = recorder(L), P = paced(R);
+  const R = recorder(L), P = paced(R), RR = richRules(R, L);
   const init = clockScript(CLOCK);
   const pat = await J.phone('TUTSTAGE-pat', [], init, CTX2);   // Pat isn't filmed in this lesson
   const p = pat.page;
@@ -81,24 +82,27 @@ test('TUT-STAGE Stage view and other ways to share: Sam opens the stage setlist 
   await P.quick(sam, kebab);
   const stage = sp.locator('button.songs-sheet-btn', { hasText: 'Stage setlist' }).first();
   await stage.waitFor({ state: 'visible', timeout: 10000 });
+  await RR.menu(sam, sp.locator('#setlist-expanded-action-sheet'), 'opts', ['Stage setlist']);   // the ⋮ walk (Dec 13)
   R.say(sam, 'stage');
   await P.tap(sam, stage, 'Stage setlist', stage.locator('.songs-sheet-btn-label'));
   await sp.waitForSelector('#oot-stage .stg-canvas');
   assert.match(flat(await sp.innerText('#oot-stage .stg-count')), /^1 page · Published rev 1 · /);
   R.say(sam, 'version');
   await R.showEach(sam, [sp.locator('#oot-stage .stg-pages'), sp.locator('#oot-stage .stg-count')]);   // SHOW-EACH (rule 16)
-  // Printing is the main path (Rich, Dec 12): Print (Letter) is the layout it opens with; Print pages saves the pages
-  // as pictures to print. Pointed at, not tapped (the download goes to the phone's files).
+  // Printing is the main path (Rich, Dec 12): Print (Letter) is the layout it opens with; Print (STAGE-PRINT, Dec 13)
+  // opens the phone's own print screen, which a browser can't film, so it's pointed at and said, not tapped.
   assert.equal(await sp.getAttribute('#oot-stage .stg-fmt[data-v="print"]', 'aria-pressed'), 'true');
-  assert.equal(flat(await sp.innerText('#oot-stage .stg-dl')), 'Print pages (PNG)');
+  assert.equal(flat(await sp.innerText('#oot-stage .stg-print')), '🖨 Print');
+  assert.equal(flat(await sp.innerText('#oot-stage .stg-dl')), 'Save as pictures');
   R.say(sam, 'print');
-  await R.showEach(sam, [sp.locator('#oot-stage .stg-fmt[data-v="print"]'), sp.locator('#oot-stage .stg-dl')]);   // SHOW-EACH (rule 16)
+  await R.showEach(sam, [sp.locator('#oot-stage .stg-fmt[data-v="print"]'), sp.locator('#oot-stage .stg-print')]);   // SHOW-EACH (rule 16)
+  R.say(sam, 'save');
+  // SHOW-EACH (rule 16): pictures, plain text, spreadsheet, in the order said.
+  await R.showEach(sam, ['.stg-dl', '.stg-txt', '.stg-csv'].map((x) => sp.locator('#oot-stage ' + x)));
   R.say(sam, 'phone');
   await P.tap(sam, sp.locator('#oot-stage .stg-fmt[data-v="phone"]'), 'Phone');
   await sp.waitForSelector('#oot-stage .stg-fmt[data-v="phone"][aria-pressed="true"]');
-  R.say(sam, 'download');
-  // SHOW-EACH (rule 16): plain text, spreadsheet, in the order said.
-  await R.showEach(sam, ['.stg-txt', '.stg-csv'].map((x) => sp.locator('#oot-stage ' + x)));
+  await P.settle(sam);
   R.say(sam, 'close');
   await P.quick(sam, sp.locator('#oot-stage .stg-close').first());
   await sp.waitForSelector('#oot-stage', { state: 'detached' });
@@ -107,6 +111,7 @@ test('TUT-STAGE Stage view and other ways to share: Sam opens the stage setlist 
   await P.quick(sam, kebab);
   const share = sp.locator('button.songs-sheet-btn', { hasText: 'Share setlist' }).first();
   await share.waitFor({ state: 'visible', timeout: 10000 });
+  await RR.menu(sam, sp.locator('#setlist-expanded-action-sheet'), 'opts2', ['Share setlist']);
   R.say(sam, 'share');
   await P.tap(sam, share, 'Share setlist', share.locator('.songs-sheet-btn-label'));
   await sp.waitForSelector('#oot-share-pv .spv-text');

@@ -8,24 +8,119 @@
   "note": "Pier Street Set was sent to the band (off camera: the lesson Send the setlist to the band). Sam: Home → Setlists → the setlist → ⋮ → Stage setlist, marked with the version sent → Phone layout → download choices → the X → ⋮ → Share setlist → the message, and the ways to send it. Made from share-setlist lines 26–35 (TUT-RECUT row 15); the only place sharing a setlist is taught. The songs have their lengths (typed in when they were added, off camera). Starts on Home (TUT-RECUT rule 10).",
   "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
   "lines": [
-    {"id": "hook", "who": "sam", "text": "Want to print a setlist for your next gig?"},
-    {"id": "sets", "who": "sam", "text": "Tap Setlists at the bottom."},
-    {"id": "open", "who": "sam", "text": "Tap the setlist to open it."},
-    {"id": "dots", "who": "sam", "text": "Want to see the options for this setlist? Tap the three dots."},
-    {"id": "stage", "who": "sam", "taps": ["Stage setlist"], "text": "Tap Stage setlist."},
-    {"id": "version", "who": "sam", "text": "Every page says which revision it is, so nobody plays an old one."},
-    {"id": "print", "who": "sam", "text": "Print (Letter) is chosen. Print pages saves them, ready for your printer."},
-    {"id": "phone", "who": "sam", "taps": ["Phone"], "text": "Or tap Phone for a page that fits your phone's screen."},
-    {"id": "download", "who": "sam", "text": "Or save it as plain text or a spreadsheet."},
-    {"id": "close", "who": "sam", "text": "Tap the X at the top right to leave the stage view."},
-    {"id": "dots2", "who": "sam", "text": "Want to share it another way? Tap the three dots again."},
-    {"id": "share", "who": "sam", "taps": ["Share setlist"], "text": "Tap Share setlist."},
-    {"id": "message", "who": "sam", "text": "Here's the message it sends, every song in order."},
-    {"id": "ways", "who": "sam", "text": "Send it to the whole band in the band chat, or to one bandmate."},
-    {"id": "ways2", "who": "sam", "text": "Or by text message or email."},
-    {"id": "other", "who": "sam", "text": "Other apps opens your phone's share menu, for WhatsApp, Messenger and the rest."},
-    {"id": "copy", "who": "sam", "text": "Copy text lets you paste it anywhere."},
-    {"id": "ways3", "who": "sam", "text": "Or as a file: a spreadsheet, a Word document or a text file."},
-    {"id": "next", "who": "sam", "text": "Next: Find a rehearsal date everyone can make."}
+    {
+      "id": "hook",
+      "who": "sam",
+      "text": "Want to print a setlist for your next gig?"
+    },
+    {
+      "id": "sets",
+      "who": "sam",
+      "text": "Tap Setlists at the bottom."
+    },
+    {
+      "id": "open",
+      "who": "sam",
+      "text": "Tap the setlist to open it."
+    },
+    {
+      "id": "dots",
+      "who": "sam",
+      "text": "Want to see the options for this setlist? Tap the three dots."
+    },
+    {
+      "id": "opts",
+      "who": "sam",
+      "text": "You can share it, stage it for the gig, and more."
+    },
+    {
+      "id": "stage",
+      "who": "sam",
+      "taps": [
+        "Stage setlist"
+      ],
+      "text": "In our example, let's tap Stage setlist."
+    },
+    {
+      "id": "version",
+      "who": "sam",
+      "text": "Every page says which revision it is, so nobody plays an old one."
+    },
+    {
+      "id": "print",
+      "who": "sam",
+      "text": "Print (Letter) is chosen. Print opens your phone's print screen."
+    },
+    {
+      "id": "save",
+      "who": "sam",
+      "text": "Or save the pages as pictures, plain text or a spreadsheet."
+    },
+    {
+      "id": "phone",
+      "who": "sam",
+      "taps": [
+        "Phone"
+      ],
+      "text": "Or tap Phone for a page that fits your phone's screen."
+    },
+    {
+      "id": "close",
+      "who": "sam",
+      "text": "Tap the X at the top right to leave the stage view."
+    },
+    {
+      "id": "dots2",
+      "who": "sam",
+      "text": "Want to share it another way? Tap the three dots again."
+    },
+    {
+      "id": "opts2",
+      "who": "sam",
+      "text": "The same options as before."
+    },
+    {
+      "id": "share",
+      "who": "sam",
+      "taps": [
+        "Share setlist"
+      ],
+      "text": "This time, let's tap Share setlist."
+    },
+    {
+      "id": "message",
+      "who": "sam",
+      "text": "Here's the message it sends, every song in order."
+    },
+    {
+      "id": "ways",
+      "who": "sam",
+      "text": "Send it to the whole band in the band chat, or to one bandmate."
+    },
+    {
+      "id": "ways2",
+      "who": "sam",
+      "text": "Or by text message or email."
+    },
+    {
+      "id": "other",
+      "who": "sam",
+      "text": "Other apps opens your phone's share menu, for WhatsApp, Messenger and the rest."
+    },
+    {
+      "id": "copy",
+      "who": "sam",
+      "text": "Copy text lets you paste it anywhere."
+    },
+    {
+      "id": "ways3",
+      "who": "sam",
+      "text": "Or as a file: a spreadsheet, a Word document or a text file."
+    },
+    {
+      "id": "next",
+      "who": "sam",
+      "text": "Next: Find a rehearsal date everyone can make."
+    }
   ]
 }
