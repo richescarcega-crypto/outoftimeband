@@ -264,4 +264,5 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 | 51 | sub-gig (3d0a9da, 1:53) | done reviewing | |
 | 52 | flyer (8c6ebb2, 2:52) | done reviewing: re-take (requests 150–155); Rich: "you make the call", no script review | |
 | 34c | second-band v3 (recut-a a848103, 4:02, request 140) | done reviewing: photo re-take (request 156) | |
-| 53 | gig-day (recut-c d3e20bc, 0:55) | reviewing (request 159) | |
+| 53 | gig-day (recut-c d3e20bc, 0:55) | done reviewing: re-take (request 159) | |
+| 54 | chat (recut-c 00bbe9b, 2:03) | sent; flagged ahead: opener and reaction list read-out | |
