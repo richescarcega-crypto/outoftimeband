@@ -27,7 +27,7 @@
     {
       "id": "noneed",
       "who": "sam",
-      "text": "So there's no need for any calendar but the band app's."
+      "text": "So the band app's calendar is all you need."
     },
     {
       "id": "also",
@@ -42,7 +42,7 @@
     {
       "id": "date",
       "who": "sam",
-      "text": "Tap the gig's date. In our example, December 19."
+      "text": "Tap the gig's date, December 19."
     },
     {
       "id": "name",
@@ -65,7 +65,7 @@
       "taps": [
         "Download calendar file"
       ],
-      "text": "In our example, let's tap Download calendar file, for your native calendar."
+      "text": "Tap Download calendar file, for your native calendar."
     },
     {
       "id": "dlnote",
