@@ -108,8 +108,12 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   const add = sheetBtn(p, 'Add new song');
   await P.tap(pat, add, 'Add new song', add.locator('.songs-sheet-btn-label'));
   await p.waitForSelector('#song-info-modal.on #si-find .af-q');
+  // NO DEAD AIR (lead, Dec 13: nothing silent over 3.5 s): the Find tap has its own line, said as Find is ringed,
+  // so the ring-hold before the tap is spoken over; the typing (28 keys at 50 ms) ends inside its line (request 88).
   R.say(pat, 'find');
-  await RR.type(pat, '#si-find .af-q', 'saltwater shuffle tidewaters');
+  await R.type(pat, p.locator('#si-find .af-q'), 'saltwater shuffle tidewaters', 50);
+  await R.until();
+  R.say(pat, 'go');
   await P.tap(pat, '#si-find .af-go', 'Find');
   await p.waitForFunction(() => document.querySelectorAll('#si-find .af-result').length === 3 && Array.from(document.querySelectorAll('#si-find .af-rlen')).every((s) => /^\d+:\d\d$/.test(s.textContent)), null, { timeout: 10000 });
   assert.deepEqual((await p.locator('#si-find .af-result').allInnerTexts()).map(flat), [
@@ -125,7 +129,12 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   await P.settle(pat);
   R.say(pat, 'pick');
   await P.quick(pat, p.locator('#si-find .af-result').first());
+  // NO DEAD AIR (lead, Dec 13): a short line while the look-up runs; what it filled in is said once it's done,
+  // as each row is rung.
+  await R.until();
+  R.say(pat, 'lookup');
   await p.waitForSelector('#si-find .lk-panel[data-state="done"]', { timeout: 20000 });
+  await R.until();
   assert.deepEqual(await Promise.all(['#si-title-edit', '#si-artist-edit', '#si-dur', '#si-lyrics'].map((s) => p.inputValue(s))), ['Saltwater Shuffle', ART, '3:29', LYRICS]);
   assert.match(flat(await p.innerText('#si-find .lk-row[data-f="dur"]')), /^Length ✓ Added 3:29 from MusicBrainz ▶ Video runs 3:41 on YouTube/);
   assert.equal(flat(await p.innerText('#si-find .lk-panel .fr-h')), 'Found it 🙂');
@@ -142,9 +151,13 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   R.say(pat, 'length');
   await P.show(pat, p.locator('#si-dur'));
   await P.settle(pat);
+  // Lead, Dec 13 (as request 110): a detail that isn't found leaves its box empty. The Key box is empty here
+  // (no key is looked up); the BPM lines after it show an empty box being filled.
+  const key = p.locator('#song-info-modal #si-key');
+  assert.equal(await key.inputValue(), '', 'the Key box is empty');
   R.say(pat, 'miss');
-  // Once a version is picked the search box gives way to "Change recording"; the fields typed into are pointed at.
-  await P.show(pat, p.locator('#si-title-edit'));
+  await key.scrollIntoViewIfNeeded();
+  await P.show(pat, key);
   await P.settle(pat);
   R.say(pat, 'tempo');
   const tt = p.locator('#si-tap-tempo');
@@ -152,11 +165,17 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   assert.equal(await p.inputValue('#si-bpm'), '', 'no tempo was found');
   assert.equal(flat(await tt.innerText()).replace(/^\W+/, ''), 'Tap tempo');   // the button rung as the line is said
   if (RECORD) { await R.spot(pat, tt); await p.waitForTimeout(1200); await R.unspot(pat); }
+  await R.until();
+  // NO DEAD AIR (lead, Dec 13): the eight taps (4 s) have their own line, said while they run.
+  R.say(pat, 'tapping');
   // Eight taps on the beat, half a second apart (120 BPM), said over as the line goes on: one line, one control.
-  for (let i = 0; i < 8; i++) { const t0 = Date.now(); await tt.click(); const left = 500 - (Date.now() - t0); if (left > 0) await p.waitForTimeout(left); }
+  // Each tap is timed from the first, so a slow click under the recorder doesn't stretch the beat.
+  { const t0 = Date.now(); for (let i = 0; i < 8; i++) { const left = t0 + i * 500 - Date.now(); if (left > 0) await p.waitForTimeout(left); await tt.click(); } }
   const bpm = Number(await p.inputValue('#si-bpm'));
   assert.ok(bpm >= 112 && bpm <= 128, 'Tap tempo filled in about 120 BPM: ' + bpm);
-  await P.show(pat, p.locator('#si-bpm'));   // the BPM it filled in, ringed as "the BPM is close" is said
+  await R.until();
+  R.say(pat, 'bpm');
+  await P.show(pat, p.locator('#si-bpm'));   // the BPM it filled in, ringed as it's said
   await P.settle(pat);
   R.say(pat, 'save');
   // Rich, Dec 13: before the Save, what it saves is ringed as it's said.

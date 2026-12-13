@@ -16,17 +16,17 @@
     {
       "id": "tab",
       "who": "pat",
-      "text": "Tap Songs at the bottom."
+      "text": "Your band's songs are kept in Songs. Tap Songs at the bottom."
     },
     {
       "id": "dots",
       "who": "pat",
-      "text": "To see the song options, tap the three dots."
+      "text": "To add a song, tap the three dots."
     },
     {
       "id": "opts",
       "who": "pat",
-      "text": "The options: Add new song, Quick paste, Suggest a song and Song suggestions."
+      "text": "Options include Add new song, Quick paste, Suggest a song and Song suggestions."
     },
     {
       "id": "opts2",
@@ -44,10 +44,15 @@
     {
       "id": "find",
       "who": "pat",
+      "text": "Type the song and who plays it."
+    },
+    {
+      "id": "go",
+      "who": "pat",
+      "text": "To look it up, tap Find.",
       "taps": [
         "Find"
-      ],
-      "text": "Type the song and who plays it, then tap Find."
+      ]
     },
     {
       "id": "versions",
@@ -65,9 +70,14 @@
       "text": "Tap the version your band will learn from."
     },
     {
+      "id": "lookup",
+      "who": "pat",
+      "text": "The app looks that recording up."
+    },
+    {
       "id": "details",
       "who": "pat",
-      "text": "The app fills in the song length, lyrics page, title and artist.",
+      "text": "The app fills in the length, the lyrics page, then the title and artist.",
       "speed": 0.9
     },
     {
@@ -89,12 +99,22 @@
     {
       "id": "miss",
       "who": "pat",
-      "text": "If it isn't found, enter the details manually."
+      "text": "If a detail isn't found, its box stays empty, like this key."
     },
     {
       "id": "tempo",
       "who": "pat",
-      "text": "No tempo found? Tap along to the beat for an estimated BPM."
+      "text": "If no tempo is found, use Tap tempo and tap along with the beat."
+    },
+    {
+      "id": "tapping",
+      "who": "pat",
+      "text": "Each tap updates the tempo in beats per minute, so it follows the beat."
+    },
+    {
+      "id": "bpm",
+      "who": "pat",
+      "text": "The tempo box now shows the beats per minute you tapped."
     },
     {
       "id": "save",
