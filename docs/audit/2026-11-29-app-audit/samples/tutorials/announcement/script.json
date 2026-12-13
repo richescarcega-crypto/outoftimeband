@@ -11,12 +11,17 @@
   {
    "id": "hook",
    "who": "pat",
-   "text": "Want to post something for the whole band to see? Tap the three dots."
+   "text": "Want to post something for the whole band to see?"
+  },
+  {
+   "id": "hook2",
+   "who": "pat",
+   "text": "To post an announcement, tap the three dots at the top left of Home."
   },
   {
    "id": "menuall",
    "who": "pat",
-   "text": "This menu has help, band tools, your look, your account, and more."
+   "text": "This menu has six groups: Help, Band, Make it yours, Me, Bands, and About."
   },
   {
    "id": "menu",
@@ -24,7 +29,7 @@
    "taps": [
     "Announcements"
    ],
-   "text": "In our example, let's tap Announcements."
+   "text": "Tap Announcements."
   },
   {
    "id": "new",
@@ -37,7 +42,7 @@
   {
    "id": "type",
    "who": "pat",
-   "text": "Type your message. Ours says load-in moved, and to bring long cables."
+   "text": "Type your message. This one says load-in moved, and to bring long cables."
   },
   {
    "id": "post",
@@ -60,12 +65,12 @@
   {
    "id": "banner",
    "who": "pat",
-   "text": "There it is, across the top of Home."
+   "text": "It now appears across the top of Home."
   },
   {
    "id": "sam",
    "who": "sam",
-   "text": "On your bandmate Sam's phone, it's at the top of Home too."
+   "text": "Every bandmate sees it. Here it is on your bandmate Sam's phone."
   },
   {
    "id": "samx",
@@ -75,7 +80,7 @@
   {
    "id": "later",
    "who": "pat",
-   "text": "Back on your phone: after load-in, take it down. Tap it."
+   "text": "Back on your phone, once load-in is done, tap the announcement to take it down."
   },
   {
    "id": "more",
@@ -99,17 +104,17 @@
    "taps": [
     "Take down"
    ],
-   "text": "It checks: take it down for everyone, not just you? Tap Take down."
+   "text": "A confirmation asks whether to remove it for everyone. Tap Take down."
   },
   {
    "id": "downed",
    "who": "pat",
-   "text": "It's gone for everyone."
+   "text": "It's taken down for everyone."
   },
   {
    "id": "gone",
    "who": "sam",
-   "text": "And on Sam's phone, it's gone."
+   "text": "On Sam's phone, it's gone too."
   },
   {
    "id": "next",

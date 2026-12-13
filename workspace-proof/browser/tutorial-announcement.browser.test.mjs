@@ -23,7 +23,7 @@ import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK } from './tutorial-kit.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
-import { walkMenu, tapToast } from './tutorial-calfind.mjs';
+import { walkMenu, tapToast, typeInLine } from './tutorial-calfind.mjs';
 import { bandArt, artShows, paced } from './tutorial-paced.mjs';
 
 const require = createRequire(import.meta.url);
@@ -49,6 +49,9 @@ after(async () => {
 test('TUT-ANN Post an announcement: Pat posts from Home ⋮ → Announcements, it tops every Home, Sam sees it, Pat takes it down', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const R = recorder(L), P = paced(R);
+  // A toast that ends a phone's part (silence gate, 3.5 s; 4.9 s here before): its line, the 0.3 s check, then 0.8 s on
+  // screen instead of the usual 2 s, before the next phone's 1.2 s opening hold.
+  const Pend = Object.assign({}, P, { settle: async (s) => { await R.until(1, 0); if (RECORD) await s.page.waitForTimeout(800); } });
   const init = clockScript(CLOCK);
   const pat = await J.phone('TUTAN-pat', [], L.INIT, L.VCTX);
   await rollCamera(pat);   // its clock starts at its first frame (tutorial-roll.mjs)
@@ -74,6 +77,8 @@ test('TUT-ANN Post an announcement: Pat posts from Home ⋮ → Announcements, i
   let g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);   // the screen is up before its line is said
   R.say(pat, 'hook');
+  await R.until(1, 0.3);
+  R.say(pat, 'hook2');   // section 7: the purpose, then the tap on its own cue
   await P.quick(pat, p.locator('#home-menu-btn'));
   const item = p.locator('#home-menu-popup .songs-sheet-btn', { hasText: 'Announcements' }).first();
   await item.waitFor({ state: 'visible' });
@@ -81,7 +86,7 @@ test('TUT-ANN Post an announcement: Pat posts from Home ⋮ → Announcements, i
   // group's heading, as the line names it.
   const groups = p.locator('#home-action-sheet .hm-group');
   assert.deepEqual(await groups.evaluateAll((hs) => hs.map((h) => h.textContent.trim())), ['Help', 'Band', 'Make it yours', 'Me', 'Bands', 'About']);
-  await P.settle(pat);
+  await R.settle();   // DEAD-AIR (pay review, Dec 13): 0.8 s after the line, not 2 s
   await walkMenu(R, pat, groups, 'menuall');
   R.say(pat, 'menu');
   await P.tap(pat, item, 'Announcements', item.locator('.songs-sheet-btn-label'));
@@ -89,9 +94,9 @@ test('TUT-ANN Post an announcement: Pat posts from Home ⋮ → Announcements, i
   R.say(pat, 'new');
   await P.tap(pat, '#oot-ann .ann-composer summary', 'New announcement');
   R.say(pat, 'type');
-  await R.type(pat, '#oot-ann .ann-new', MSG);
-  await R.showEach(pat, [p.locator('#oot-ann .ann-new')]);   // Rich, Dec 13: what was typed, held and ringed, before Post
-  await P.settle(pat);
+  await typeInLine(R, L, pat, '#oot-ann .ann-new', MSG);
+  await R.showEach(pat, [p.locator('#oot-ann .ann-new')], 900);   // Rich, Dec 13: what was typed, held and ringed, before Post
+  await R.settle();   // DEAD-AIR (pay review, Dec 13): 0.8 s after the line, not 2 s
   R.say(pat, 'post');
   await tapToast(R, pat, '#oot-ann .ann-post', 'Post to the band', 'posted', /^Posted to the band\.$/, P);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
   await p.waitForSelector('#oot-ann .ann-row');
@@ -101,7 +106,7 @@ test('TUT-ANN Post an announcement: Pat posts from Home ⋮ → Announcements, i
   const banner = (pg) => pg.locator('#announce-card .ann-b-card');
   assert.equal(flat(await banner(p).locator('.ann-b-text').innerText()), MSG);
   await P.show(pat, banner(p), 2000);
-  await P.settle(pat);
+  await R.settle();   // DEAD-AIR (pay review, Dec 13): 0.8 s after the line, not 2 s
   R.seg.end(g, pat);
 
   // ── Sam sees it. ──
@@ -112,10 +117,10 @@ test('TUT-ANN Post an announcement: Pat posts from Home ⋮ → Announcements, i
   await P.hold(sam, 1200);   // the screen is up before its line is said
   R.say(sam, 'sam');
   await P.show(sam, banner(sp), 2000);
-  await P.settle(sam);
+  await R.settle();   // DEAD-AIR (pay review, Dec 13): 0.8 s after the line, not 2 s
   R.say(sam, 'samx');
   await P.show(sam, banner(sp).locator('.ann-b-x'));
-  await P.settle(sam);
+  await R.settle();   // DEAD-AIR (pay review, Dec 13): 0.8 s after the line, not 2 s
   R.seg.end(g, sam);
 
   // ── Pat takes it down. ──
@@ -133,8 +138,7 @@ test('TUT-ANN Post an announcement: Pat posts from Home ⋮ → Announcements, i
   assert.equal(flat(await p.innerText('#app-confirm-message')), 'It will disappear for everyone in this band, not just you.');
   R.say(pat, 'confirm');
   await R.showEach(pat, [p.locator('#app-confirm-message')]);   // the popup, said and ringed while it's up (Rich, Dec 13)
-  await tapToast(R, pat, '#app-confirm-ok', 'Take down', 'downed', /^Taken down for everyone$/, P);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
-  await R.settle();
+  await tapToast(R, pat, '#app-confirm-ok', 'Take down', 'downed', /^Taken down for everyone$/, Pend);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
   R.seg.end(g, pat);
 
   // ── Sam: gone. ──
@@ -144,7 +148,7 @@ test('TUT-ANN Post an announcement: Pat posts from Home ⋮ → Announcements, i
   await P.hold(sam, 1200);   // the screen is up before its line is said
   R.say(sam, 'gone');
   await P.show(sam, sp.locator('#oot-home-photo'), 2000);
-  await P.settle(sam);
+  await R.settle();   // DEAD-AIR (pay review, Dec 13): 0.8 s after the line, not 2 s
   await R.closing(sam, 'next');
   R.seg.end(g, sam);
   R.allQuotedChecked();
