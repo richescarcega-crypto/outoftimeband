@@ -96,7 +96,7 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   // Dec 13: "Got an invite?" and "Create your band" are retired (Help is only opened inside a band); a member's first
   // lesson is their profile photo; a bandleader's is Invite your musicians.
   assert.deepEqual(await rows(page, '#hlp-p-start .hlp-item'), [['Add your profile photo', 'Everyone', '1:11'],
-    ['Invite your musicians', 'Bandleader', '2:05'], ['Bandleader quick start: songs, first gig, invites', 'Bandleader', '']]);
+    ['Invite your musicians', 'Bandleader', '2:04'], ['Bandleader quick start: songs, first gig, invites', 'Bandleader', '']]);
   // Not listed here: phone alerts (no build sets them up yet: GUIDE-ALERTS-NOT-SET-UP) and Send feedback (this band
   // isn't in the beta, where Send feedback lives: GUIDE-FEEDBACK-BETA). GD-FB proves feedback is listed in a beta band.
   // Each lesson names the tab it happens on.
