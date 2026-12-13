@@ -141,3 +141,4 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 | 19 | overview "Watch the overview first" (re-made), afde3bf (2:21) | Dec 12, 10:30 PM |
 | 20 | change-gig "Change or cancel a gig" (all 8 options named, no splash), f598bfb (1:43) | Dec 12, 11:05 PM | rejected (request 72)
 | 21 | invite "Invite your musicians" re-made (requests 65–68: Copy link / Text it / Share in order, 7-day line, close-this-screen, no splash), c5e5a31 (2:05) | Dec 12, 11:17 PM | reviewed, no notes (banner on Pat's Home removed in re-take, request 74)
+| 22 | change-gig "Change or cancel a gig" re-made (requests 72–74: both ways into the gig, full details walk before the three dots, no banner), cda5b75 (1:53) | Dec 12, 11:52 PM | sent
