@@ -20,7 +20,7 @@ import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, BAND, CAST } from './tutorial-kit.mjs';
 import { paced } from './tutorial-paced.mjs';
-import { band, homeHasArt, keepCut, held, menuTour } from './tutorial-recut.mjs';
+import { band, homeHasArt, keepCut, held, menuTour, toastTap } from './tutorial-recut.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -73,7 +73,8 @@ test('TUT-2BAND A second band: Sam starts The Low Tide Trio from Home ⋮, then 
   await sp.locator('#oot-onboard .onb-band-name').click();
   await R.type(sam, '#oot-onboard .onb-band-name', TRIO);
   await held(R, sam, '#oot-onboard .onb-band-name');   // the finished entry, ringed
-  await P.tap(sam, '#oot-onboard .onb-create-band', 'Create my band');
+  // The app's welcome note (with what to do next) is said while it's up, ringed (TOAST-HELD).
+  await toastTap(R, P, sam, '#oot-onboard .onb-create-band', 'Create my band', 'welcome', /^Welcome to The Low Tide Trio! Invite your first bandmate from Mates\.$/);
   await J.waitOnb(sp, 'none');
   await J.homeShows(sp, TRIO);
   R.say(sam, 'newhome');

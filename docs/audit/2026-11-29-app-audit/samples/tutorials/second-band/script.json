@@ -37,6 +37,11 @@
       "text": "Name it, then tap Create my band."
     },
     {
+      "id": "welcome",
+      "who": "sam",
+      "text": "Welcome to The Low Tide Trio! Invite your first bandmate from Mates."
+    },
+    {
       "id": "newhome",
       "who": "sam",
       "text": "This is the new band's Home. It starts empty, ready for its own logo."
