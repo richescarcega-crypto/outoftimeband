@@ -11,12 +11,12 @@
     {
       "id": "hook",
       "who": "pat",
-      "text": "Want to create a new setlist for a gig?"
+      "text": "Build a setlist for a gig, with each song's length and the total playing time."
     },
     {
       "id": "tab",
       "who": "pat",
-      "text": "Your setlists are kept in Setlists. Tap Setlists at the bottom."
+      "text": "Tap Setlists at the bottom."
     },
     {
       "id": "need",
@@ -34,7 +34,7 @@
     {
       "id": "create",
       "who": "pat",
-      "text": "This setlist is already linked to the gig. Now type a name for the set."
+      "text": "Type a name for the set."
     },
     {
       "id": "create2",
@@ -149,21 +149,6 @@
       "id": "brk",
       "who": "pat",
       "text": "To split the set in two, tap the three dots."
-    },
-    {
-      "id": "opts",
-      "who": "pat",
-      "text": "Options include Add Song to Setlist, Reorder songs, Rename setlist,"
-    },
-    {
-      "id": "opts2",
-      "who": "pat",
-      "text": "Share setlist, Remove Song from Setlist, Link to Gig, Stage setlist,"
-    },
-    {
-      "id": "opts3",
-      "who": "pat",
-      "text": "Publish for the gig, Add set break, Add encore, and Delete setlist."
     },
     {
       "id": "brk2",

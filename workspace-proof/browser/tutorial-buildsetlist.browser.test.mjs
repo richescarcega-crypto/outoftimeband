@@ -106,11 +106,11 @@ test('TUT-S Build a timed setlist: from the gig that needs one, five songs in pl
   await p.waitForSelector('#r636-setlist-name');
   assert.match(await p.$eval('#r636-setlist-gig', (s) => s.options[s.selectedIndex].textContent), new RegExp(GIG), 'the gig is preselected');
   R.say(pat, 'create');
-  // NO DEAD AIR / typing inside its line: the linked gig is rung while "already linked" is said, then the name is
-  // typed while "type a name" is said (P.show held to the line's end, so the typing ran 3.8 s past it).
-  const gigSel = p.locator('#r636-setlist-gig');
-  await R.spot(pat, gigSel); await P.hold(pat, 1600); await R.unspot(pat);
-  await RR.type(pat, '#r636-setlist-name', SET);
+  // Typing inside its line (Rich, Dec 13: "It's linked for you" was said just before, so no second "already linked"):
+  // the name is typed while "Type a name for the set" is said, then the finished name is rung.
+  const nameBox = p.locator('#r636-setlist-name');
+  await R.type(pat, nameBox, SET, 45);   // 22 keys in about 1 s, inside the 1.2 s line
+  await R.spot(pat, nameBox); await P.hold(pat, 1200); await R.unspot(pat);
   await R.until();
   // NO DEAD AIR (lead, Dec 13) and TUTORIAL-STYLE section 7 (purpose before the tap): the Create tap has its own line.
   R.say(pat, 'create2');
@@ -174,7 +174,7 @@ test('TUT-S Build a timed setlist: from the gig that needs one, five songs in pl
   await P.quick(pat, p.locator('.setlist-expanded-kebab').first());
   const sb = p.locator('button.songs-sheet-btn', { hasText: 'Add set break' });
   await sb.waitFor({ state: 'visible', timeout: 10000 });
-  await RR.menu(pat, p.locator('#setlist-expanded-action-sheet'), [['opts', 3], ['opts2', 4], ['opts3', 4]], ['Add Song to Setlist', 'Reorder songs', 'Rename setlist', 'Share setlist', 'Remove Song from Setlist', 'Link to Gig', 'Stage setlist', 'Publish for the gig', 'Add set break', 'Add encore', 'Delete setlist']);   // the full tour, once (Dec 13)
+  // Rich, Dec 13: no menu tours; the three dots are tapped for Add set break and nothing else is read out.
   R.say(pat, 'brk2');
   await P.tap(pat, sb, 'Add set break', sb.locator('.songs-sheet-btn-label'));
   const after = p.locator('#oot-breakpick .bp-song', { hasText: 'After Neon Tide' });
