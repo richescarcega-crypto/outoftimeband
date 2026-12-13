@@ -104,8 +104,14 @@ test('TUT-S Build a timed setlist: from the gig that needs one, five songs in pl
   R.say(pat, 'add');
   await P.tap(pat, '#r639-empty-add-songs', 'Add songs');
   await p.waitForSelector('#song-picker #picker-list > div');
-  for (const [i, [t]] of SONGS.entries()) {
-    R.say(pat, 'pick' + (i + 1));
+  R.say(pat, 'pick');
+  await P.show(pat, p.locator('#song-picker #picker-list'));
+  R.say(pat, 'know');
+  await P.show(pat, p.locator('#song-picker #picker-list'));
+  R.say(pat, 'either');
+  await P.hold(pat, 1200);
+  R.say(pat, 'picks');
+  for (const [t] of SONGS) {
     await P.quick(pat, p.locator('#picker-list > div', { hasText: t }).first());
   }
   R.say(pat, 'addsel');
