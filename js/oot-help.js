@@ -43,7 +43,7 @@
         { id: 'gig-day', title: 'It\'s gig day: what do I open?', aud: ALL, file: 'tutorials/gig-day', len: '0:38', rev: '8ba6fdc0', burned: true },
         // Plan: "Book a gig, send changes, or cancel it" (with the new Cancel gig and banner).
         { id: 'book-gig', title: 'Book or change a gig', aud: LEADER, file: 'tutorials/book-gig', len: '1:40', rev: '16dd5e63', burned: true },
-        { id: 'propose-rehearsal', title: 'Find a rehearsal date everyone can make', aud: ALL, file: 'tutorials/propose-rehearsal', len: '2:28', rev: '441ae86e', burned: false },
+        { id: 'propose-rehearsal', title: 'Find a rehearsal date everyone can make', aud: ALL, file: 'tutorials/propose-rehearsal', len: '2:28', rev: 'fb1333c8', burned: false },
         { id: 'unavailable', title: 'Mark the dates you can\'t make', aud: ALL },
         { id: 'phone-calendar', title: 'Your band\'s calendar', aud: ALL, file: 'tutorials/phone-calendar', len: '2:00', rev: '3a506f5f', burned: false },
         // Until "Put a gig in your phone's native calendar (optional)" is recorded (then this one goes).

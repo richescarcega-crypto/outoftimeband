@@ -26,7 +26,7 @@
     {
       "id": "opts",
       "who": "pat",
-      "text": "Here: New rehearsal proposal, Rehearsal proposals and Share band schedule."
+      "text": "Options include New rehearsal proposal, Rehearsal proposals, Share band schedule."
     },
     {
       "id": "new",
@@ -88,7 +88,7 @@
     {
       "id": "cant",
       "who": "sam",
-      "text": "Yes, Maybe or Can't for each date. Sam isn't free Thursday, so taps Can't."
+      "text": "Sam can answer Yes, Maybe or Can't. Sam isn't free Thursday, so taps Can't."
     },
     {
       "id": "yes",
@@ -98,7 +98,7 @@
     {
       "id": "save",
       "who": "sam",
-      "text": "Can't for Thursday, Yes for Saturday. Sam taps Save vote.",
+      "text": "Both dates now have Sam's answer. Sam taps Save vote.",
       "taps": [
         "Save vote"
       ]
@@ -144,7 +144,7 @@
     {
       "id": "sat",
       "who": "pat",
-      "text": "Select Saturday."
+      "text": "Select Saturday, the date that works for everyone."
     },
     {
       "id": "ok",
