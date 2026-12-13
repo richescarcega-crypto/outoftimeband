@@ -77,18 +77,22 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   R.say(pat, 'add');
   await P.tap(pat, '#contacts-add-btn button', 'Add contact');
   await p.waitForSelector('#contact-modal.on #ct-name');
+  // Rich (request 88): the typing keeps up with the words. Each line names the fields it fills, in on-screen order,
+  // typed quickly (30 ms a key) and each ringed briefly once done, so every field is filled as its words end.
   R.say(pat, 'fill');
-  await R.type(pat, '#ct-name', CONTACT);
-  await held(R, pat, '#ct-name');   // the finished entry, ringed
-  await R.type(pat, '#ct-role', 'Sound engineer');
-  await held(R, pat, '#ct-role');   // the finished entry, ringed
-  await R.type(pat, '#ct-org', VENUE);
-  await held(R, pat, '#ct-org');   // the finished entry, ringed
-  await R.type(pat, '#ct-ph', '555-0142');
-  await held(R, pat, '#ct-ph');   // the finished entry, ringed
+  await R.type(pat, '#ct-name', CONTACT, 30);
+  await held(R, pat, '#ct-name', 600);
+  await R.type(pat, '#ct-role', 'Sound engineer', 30);
+  await held(R, pat, '#ct-role', 600);
+  await P.settle(pat);
+  R.say(pat, 'fill2');
+  await R.type(pat, '#ct-org', VENUE, 25);
+  await held(R, pat, '#ct-org', 450);
+  await R.type(pat, '#ct-ph', '555-0142', 25);
+  await held(R, pat, '#ct-ph', 450);
   await p.locator('#ct-em').click();
-  await R.type(pat, '#ct-em', 'marco@example.test');
-  await held(R, pat, '#ct-em');   // the finished entry, ringed
+  await R.type(pat, '#ct-em', 'marco@example.test', 25);
+  await held(R, pat, '#ct-em', 450);
   await P.settle(pat);
   R.say(pat, 'pref');
   await P.pick(pat, p.locator('#ct-pref'), 'text');
@@ -113,6 +117,10 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   await P.quick(sam, sp.locator('#contacts-pill'));
   const row = sp.locator('#contacts-list [data-contact-id]', { hasText: CONTACT }).first();
   await row.waitFor({ state: 'visible', timeout: 15000 });
+  // Rich (request 92): say what Sam sees before what Sam taps: Marco's row, ringed.
+  R.say(sam, 'sees');
+  await P.show(sam, row);
+  await P.settle(sam);
   R.say(sam, 'open');
   await P.quick(sam, row.locator('[data-cid2] .ct-id'));
   await sp.waitForFunction(() => /Prefers: a text/.test(document.getElementById('contacts-list').innerText), null, { timeout: 10000 });
@@ -129,8 +137,63 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   assert.deepEqual(order.map(([c]) => ['text', 'call', 'email'].find((k) => c.includes('ct-act-' + k))), ['text', 'call', 'email'], 'Text, Call, Email on screen');
   assert.ok(order.every(([, x], i) => i === 0 || x > order[i - 1][1]), 'left to right');
   assert.match(order[0][0], /is-pref/, 'Text is the preferred one');
-  await R.showEach(sam, [row.locator('.ct-act-text'), row.locator('.ct-act-call'), row.locator('.ct-act-email')]);   // rule 16: call, text, email, then the preferred one
+  await R.showEach(sam, [row.locator('.ct-act-text'), row.locator('.ct-act-call'), row.locator('.ct-act-email')]);   // Text, Call, Email, as named
   await P.settle(sam);
+  // Rich (requests 93, 95): the preferred one is highlighted (a gold border) and labelled Preferred: Text ringed as it's said.
+  const pref = row.locator('.ct-act-text');
+  const [pb, ob] = await Promise.all([pref, row.locator('.ct-act-call')].map((l) => l.evaluate((a) => getComputedStyle(a).borderTopColor + ' ' + getComputedStyle(a).borderTopWidth)));
+  assert.notEqual(pb, ob, 'Text is highlighted, not only listed first: ' + pb + ' vs ' + ob);
+  // Rich (request 95): it carries a "Preferred" label; the ring takes in the button with its label (the tag is inside it).
+  assert.equal(flat(await pref.locator('.ct-pref-tag').innerText()), 'Preferred');
+  assert.equal(await row.locator('.ct-pref-tag').count(), 1, 'only the preferred button is labelled');
+  R.say(sam, 'reachpref');
+  // The "Preferred" tag hangs just below the button, outside its box: the ring is drawn round both (footage only).
+  if (RECORD) {
+    const [b, t] = [await pref.boundingBox(), await pref.locator('.ct-pref-tag').boundingBox()];
+    const x = Math.min(b.x, t.x), y = Math.min(b.y, t.y);
+    await sp.evaluate((r) => window.__spot(r), { x, y, width: Math.max(b.x + b.width, t.x + t.width) - x, height: Math.max(b.y + b.height, t.y + t.height) - y });
+    await sp.waitForTimeout(1800);
+    await R.unspot(sam);
+  }
+  await P.settle(sam);
+  // Rich (request 94): the open card, top to bottom, each part ringed briefly as it's named.
+  const phLine = row.locator('.ct-ph-line'), emLine = row.locator('.ct-em-line'), orgLine = row.locator('.ct-org-line'), prefLine = row.locator('.ct-pref-line');
+  const ys = [];
+  for (const l of [phLine, emLine, orgLine, prefLine, row.locator('.oot-contact-actions .oot-pop-kebab')]) ys.push((await l.boundingBox()).y);
+  assert.deepEqual([...ys].sort((a, b) => a - b), ys, 'phone, email, venue, Prefers, ⋮: the order they are named');
+  assert.match(flat(await phLine.innerText()), /555-0142/);
+  assert.match(await phLine.locator('a').getAttribute('href'), /^tel:/, 'the number calls');
+  R.say(sam, 'cardph');
+  await P.show(sam, phLine.locator('a'));
+  await P.settle(sam);
+  assert.equal(flat(await emLine.locator('.ct-copy-em').innerText()), 'Copy');
+  R.say(sam, 'cardem');
+  await R.showEach(sam, [emLine.locator('a'), emLine.locator('.ct-copy-em')], 1000);
+  await P.settle(sam);
+  assert.equal(flat(await orgLine.innerText()).replace(/^\S+\s*/, ''), VENUE);
+  R.say(sam, 'cardorg');
+  await P.show(sam, orgLine);
+  await P.settle(sam);
+  assert.equal(flat(await prefLine.innerText()), 'Prefers: a text');
+  R.say(sam, 'cardpref');
+  await P.show(sam, prefLine);
+  await P.settle(sam);
+  // The ⋮'s items are only shown inside it, so Sam opens it: a musician sees Edit contact only (no Delete).
+  R.say(sam, 'carddots');
+  await P.quick(sam, row.locator('.oot-contact-actions .oot-pop-kebab'));
+  const cmenu = sp.locator('.cal-ev-menu');
+  await cmenu.waitFor({ state: 'visible' });
+  const citems = [];
+  for (const b of await cmenu.locator('.songs-sheet-btn').all()) if (await b.isVisible()) citems.push(b);
+  const clabels = [];
+  for (const b of citems) clabels.push(flat(await b.locator('.songs-sheet-btn-label').innerText()));
+  assert.deepEqual(clabels, ['Edit contact'], 'a musician\'s contact ⋮: Edit contact only');
+  R.say(sam, 'cardedit');
+  await P.show(sam, citems[0]);
+  await P.settle(sam);
+  R.say(sam, 'cardx');
+  await P.quick(sam, cmenu.locator('.songs-sheet-x'));
+  await cmenu.waitFor({ state: 'hidden', timeout: 10000 }).catch(async () => assert.equal(await cmenu.count(), 0));
   R.say(sam, 'more');
   await P.show(sam, row);
   await P.settle(sam);
