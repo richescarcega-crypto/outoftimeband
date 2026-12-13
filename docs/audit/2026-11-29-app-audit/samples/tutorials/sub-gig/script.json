@@ -57,14 +57,14 @@
    "text": "The gold ticket is a gig; the blue microphone, a rehearsal. Tap the X."
   },
   {
-   "id": "nextgig",
-   "who": "rosa",
-   "text": "For the next gig, tap Next gig at the top."
-  },
-  {
    "id": "anygig",
    "who": "rosa",
-   "text": "For any other gig, tap its date instead."
+   "text": "Any gig opens from its date on the calendar."
+  },
+  {
+   "id": "nextgig",
+   "who": "rosa",
+   "text": "For the next gig, it's quicker: tap Next gig at the top."
   },
   {
    "id": "gig",

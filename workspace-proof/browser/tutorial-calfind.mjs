@@ -1,8 +1,8 @@
 // Finding a gig on the Calendar, as every lesson that does it shows it (Rich, Dec 13):
 //   1. the Calendar key, briefly: tap the key, ring the gold ticket (Gig) and the blue microphone (Rehearsal), close it;
-//   2. both ways to the gig: Next gig at the top (the next one, opened at once), and its date (any other gig).
+//   2. both ways to the gig: its date (any gig), ringed, then Next gig at the top (the next one, opened at once), tapped.
 // Lines (ids in the lesson's script): key ("… Tap the key."), key2 ("The gold ticket is a gig; the blue microphone, a
-// rehearsal. Tap the X."), nextgig ("… tap Next gig at the top."), anygig ("For any other gig, tap its date instead.").
+// rehearsal. Tap the X."), anygig ("Any gig opens from its date on the calendar."), nextgig ("… tap Next gig at the top.").
 // Starts on the Calendar's month; ends with the gig's day open (#cal-drawer).
 import assert from 'node:assert/strict';
 
@@ -27,13 +27,14 @@ export async function calendarKey(R, s) {
 
 export async function bothWays(R, s, day, nextLabel) {
   const p = s.page;
+  // The date first, while the month is in full view (the day's sheet would cover it), then Next gig, tapped.
+  R.say(s, 'anygig');
+  await R.showEach(s, [p.locator('#sc-cal .dc', { has: p.locator('.dn', { hasText: new RegExp('^' + day + '$') }) }).first()]);
+  await R.settle();
   R.say(s, 'nextgig');
   assert.equal(flat(await p.innerText('#cal-next-gig-widget')), nextLabel);
   await R.quick(s, p.locator('#cal-next-gig-widget'));
   await p.waitForSelector('#cal-drawer .cal-event-detail-card', { state: 'visible' });
-  await R.settle();
-  R.say(s, 'anygig');
-  await R.showEach(s, [p.locator('#sc-cal .dc', { has: p.locator('.dn', { hasText: new RegExp('^' + day + '$') }) }).first()]);
   await R.settle();
 }
 

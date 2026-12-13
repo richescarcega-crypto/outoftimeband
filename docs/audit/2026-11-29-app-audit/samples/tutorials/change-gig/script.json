@@ -24,14 +24,14 @@
    "text": "The gold ticket is a gig; the blue microphone, a rehearsal. Tap the X."
   },
   {
-   "id": "nextgig",
-   "who": "pat",
-   "text": "For your next gig, tap Next gig at the top."
-  },
-  {
    "id": "anygig",
    "who": "pat",
-   "text": "For any other gig, tap its date instead."
+   "text": "Any gig opens from its date on the calendar."
+  },
+  {
+   "id": "nextgig",
+   "who": "pat",
+   "text": "For your next gig, it's quicker: tap Next gig at the top."
   },
   {
    "id": "change3",
@@ -94,12 +94,7 @@
   {
    "id": "acked",
    "who": "pat",
-   "text": "Back on Pat's phone, tap the gig to open it."
-  },
-  {
-   "id": "acked2",
-   "who": "pat",
-   "text": "It shows who's seen the change, and who hasn't yet."
+   "text": "Back on Pat's phone, the gig shows who's seen the change, and who hasn't."
   },
   {
    "id": "next",
