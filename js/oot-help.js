@@ -73,13 +73,15 @@
         { id: 'photos', title: 'Adding photos and images', aud: ALL, file: 'tutorials/photos-images', len: '2:45', rev: 'b989f73f', burned: true },
         // Covers the plan's "Roles: admins, musicians and guest subs" too.
         { id: 'mates', title: 'Members, invitations and roles', aud: LEADER, file: 'tutorials/members-roles', len: '2:21', rev: 'fbbb3dfe', burned: true },
+        // Dec 13: roles on their own (Ed made Admin, Jo removed, an invitation canceled).
+        { id: 'roles', title: 'Roles: admins, guests, and removing someone', aud: LEADER, file: 'tutorials/roles', len: '2:26', rev: '73fdbd8c', burned: false },
         { id: 'sub-gig', title: 'Bring in a sub for a gig', aud: LEADER, file: 'tutorials/sub-gig', len: '2:06', rev: 'a2424a16', burned: false },
         // Dec 12: "Gig pay and band contacts" became two lessons. Pay: shares, who played, why, How to pay me, settle up.
         { id: 'pay', title: 'Gig pay: split it and settle up', aud: LEADER, file: 'tutorials/pay', len: '2:27', rev: '63af51b2', burned: true },
         { id: 'pay-me', title: 'How to pay me', aud: ALL },
         { id: 'settle-up', title: 'Mark people paid, or report a pay mistake', aud: ALL, file: 'tutorials/settle-up', len: '1:21', rev: '95a86fc3', burned: false },
         { id: 'contacts', title: 'Band contacts: call, text, email from the app', aud: ALL, file: 'tutorials/contacts', len: '1:27', rev: 'ebdc0dae', burned: false },
-        { id: 'second-band', title: 'Start or join a second band, and switch between them', aud: ALL },
+        { id: 'second-band', title: 'Start or join a second band, and switch between them', aud: ALL, file: 'tutorials/second-band', len: '1:18', rev: 'fdd65392', burned: false },
         { id: 'feedback', title: 'Send feedback', aud: ALL }
       ] }
     ]
@@ -110,7 +112,7 @@
   // in the order a band meets them. Each lesson keeps a small chip naming the tab it happens on.
   var JOB_GROUPS = [
     { id: 'start', title: 'Start here', sub: 'Your first steps', ico: '🚀', c: '#e866b4', d: '#9c2f74', ids: ['profile-photo', 'invite', 'quick-start', 'alerts', 'feedback'] },
-    { id: 'setup', title: 'Set up your band', ico: '', img: 'css/tab-mates.png', c: '#ff8a3d', d: '#995325', ids: ['mates', 'band-look', 'import-songs', 'photos', 'contacts', 'second-band'] },
+    { id: 'setup', title: 'Set up your band', ico: '', img: 'css/tab-mates.png', c: '#ff8a3d', d: '#995325', ids: ['mates', 'band-look', 'roles', 'import-songs', 'photos', 'contacts', 'second-band'] },
     { id: 'songs', title: 'Songs & setlists', ico: '📀', c: '#14b8a6', d: '#0c6e64', ids: ['propose-song', 'find-recording', 'fill-details', 'build-setlist', 'share-setlist'] },
     { id: 'reh', title: 'Rehearsals', ico: '📅', c: '#4f7bff', d: '#2f4a99', ids: ['propose-rehearsal', 'share-rehearsal', 'unavailable', 'phone-calendar'] },
     { id: 'gigs', title: 'Gigs', ico: '🎤', c: '#7a5cff', d: '#45339b', ids: ['book-gig', 'sub-gig', 'flyer', 'gig-day'] },
