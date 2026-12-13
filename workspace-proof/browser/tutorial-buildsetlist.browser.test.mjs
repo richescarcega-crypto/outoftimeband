@@ -130,10 +130,12 @@ test('TUT-S Build a timed setlist: from the gig that needs one, five songs in pl
   const ft = p.locator('.sl-findtimes').first();
   await ft.waitFor({ state: 'visible', timeout: 10000 });
   R.say(pat, 'times');
-  // Rule 16: "no time" is pointed at before the button is.
-  const nt = p.locator('#sll .sl-notime').first();
-  await nt.waitFor({ state: 'visible' });
-  await R.spot(pat, nt); await P.hold(pat, 1800); await R.unspot(pat);
+  // Rule 16: the "5 songs without a time" bar is ringed before the button is tapped.
+  const bar = p.locator('#sll .sl-findtimes-bar > span').first();
+  await bar.waitFor({ state: 'visible' });
+  assert.match(flat(await bar.innerText()), /5 songs without a time/);
+  await R.spot(pat, bar); await P.hold(pat, 1800); await R.unspot(pat);
+  R.say(pat, 'find');
   await P.tap(pat, ft, 'Find missing times');
   await p.waitForFunction(() => /Found 5 of 5/.test((document.querySelector('#oot-findtimes .ft-sum') || {}).textContent || ''), null, { timeout: 20000 });
   R.say(pat, 'found');

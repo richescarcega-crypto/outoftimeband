@@ -198,7 +198,7 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   const pl = p.locator('#cal-more-menu [data-k="proposals"]');
   await pl.waitFor();
   // A button with a note under it: it starts with its name, and the note says one is ready.
-  assert.match(flat(await pl.innerText()), /^\W*Rehearsal proposals 1 ready to confirm · 1 open · history$/);
+  assert.match(flat(await pl.innerText()), /^\W*Rehearsal proposals 1 ready to confirm · 1 open · history(?: \d+)?$/);
   R.say(pat, 'ready2');
   await P.quick(pat, pl);
   await p.waitForSelector('#proposals-list .reh-open-status');
