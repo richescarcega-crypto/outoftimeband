@@ -15,6 +15,7 @@ import wave
 from PIL import Image, ImageDraw, ImageFont
 
 CAP, WAV, OUT = map(lambda s: Path(s).resolve(), sys.argv[1:])
+REPO = Path(__file__).resolve().parents[2]
 LINES = json.loads(Path(__file__).with_name("overview-tour.json").read_text())["lines"]
 WIDTH, HEIGHT, FPS = 720, 1560, 15
 PAD = 0.60
@@ -51,7 +52,9 @@ def frame(line):
     for i, row in enumerate(wrap(d, line["title"], title, WIDTH - 84)):
         d.text((42, 107 + i * 53), row, font=title, fill=PALE)
 
-    phone = Image.open(CAP / (line["shot"] + ".png")).convert("RGB")
+    # The end card (Rich, request 119) shows the next lesson's own poster in place of a capture.
+    src = REPO / line["poster"] if line.get("poster") else CAP / (line["shot"] + ".png")
+    phone = Image.open(src).convert("RGB")
     full = phone.width
     phone.thumbnail((612, 1131), Image.Resampling.LANCZOS)
     x, y = (WIDTH - phone.width) // 2, 235
@@ -69,10 +72,10 @@ def frame(line):
     return im, place
 
 
-def zoom_box(line, place):
+def zoom_box(line, place, key="zoom"):
     """The thing a line points at (e.g. the first song's album art), in frame pixels, from the capture's
     <name>.json box (screenshot pixels)."""
-    b = json.loads((CAP / line["zoom"]).read_text())
+    b = json.loads((CAP / line[key]).read_text())
     x, y, s = place
     return (x + b["x"] * s, y + b["y"] * s, b["w"] * s, b["h"] * s)
 
@@ -93,7 +96,16 @@ def scene_length(line, t):
     body = extra(line) + PAD + t
     if line.get("zoom"):
         body = max(body, ZOOM_T + 0.4)
-    return round((body + TAIL) * FPS) / FPS
+    # the end card holds a little longer after its line (request 119: about 2 s)
+    return round((body + line.get("hold", TAIL)) * FPS) / FPS
+
+
+def ring_at(line, t):
+    """Rich (request 111): a "ring" scene rings its box (e.g. Home's social media buttons) from when the narration
+    reaches "ring_from", estimated by its place in the text (as the captions divide time), a beat early."""
+    text = line["text"]
+    share = text.index(line["ring_from"]) / len(text) if line.get("ring_from") else 0.0
+    return max(0.0, PAD + extra(line) + t * share - 0.3)
 
 
 def ff(*args):
@@ -156,8 +168,17 @@ def render():
                              f":y='max(0,min(ih-ih/zoom,{cy:.1f}-ih/zoom/2))':d=1:s={WIDTH}x{HEIGHT}:fps={FPS}"]
             im.save(png)
             wav = WAV / (line["id"] + ".wav")
-            ff("-loop", 1, "-framerate", FPS, "-i", png, "-i", wav, *vf,
-               "-map", "0:v", "-map", "1:a",
+            inputs, vmap = ["-loop", 1, "-framerate", FPS, "-i", png], "0:v"
+            if line.get("ring"):
+                bx, by, bw, bh = zoom_box(line, place, "ring")
+                ImageDraw.Draw(im).rounded_rectangle((bx - 7, by - 7, bx + bw + 7, by + bh + 7), radius=12, outline="#f5c518", width=5)
+                ringed = temp / f"{i:02}-ring.png"
+                im.save(ringed)
+                inputs += ["-loop", 1, "-framerate", FPS, "-i", ringed]
+                vf = ["-filter_complex", f"[0:v][1:v]overlay=enable='gte(t,{ring_at(line, durations[i]):.2f})'[v]"]
+                vmap = "[v]"
+            ff(*inputs, "-i", wav, *vf,
+               "-map", vmap, "-map", f"{len(inputs) // 6}:a",
                "-af", f"adelay={round((PAD + extra(line))*1000)},apad,aresample=44100",
                "-t", lengths[i], "-c:v", "libx264", "-threads", 2, "-preset", "fast",
                "-tune", "stillimage", "-crf", 24, "-g", 150, "-pix_fmt", "yuv420p",

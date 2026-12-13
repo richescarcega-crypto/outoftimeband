@@ -69,6 +69,17 @@ test('TUT-TOUR The overview can show all seven tabs with a real gig, rehearsal, 
     await p.setInputFiles('#oot-media .med-file-any', path.join(ART, 'harbor-street-stage.jpg'));
     await p.click('#oot-media .med-save');
     await waitForToast(p, t => t.text.startsWith('Band photo saved'));
+    // Rich (request 111): Home shows the band's social media buttons. Through the app's own screen: Home ⋮ → Add social
+    // links → Facebook and Instagram (the two the app supports) → Save links. Fictional pages.
+    await p.click('#home-menu-btn');
+    const addLinks = p.locator('#home-menu-popup button', { hasText: 'Add social links' });
+    if (!(await addLinks.isVisible())) await p.locator('#home-menu-popup details:has(button:has-text("Add social links")) > summary').click();
+    await addLinks.click();
+    await p.fill('#oot-links .links-fb', 'facebook.com/harborstreetband');
+    await p.fill('#oot-links .links-ig', '@harborstreetband');
+    await p.click('#oot-links .links-save');
+    await waitForToast(p, t => t.text === 'Band links saved');
+    await p.locator('#oot-home-photo .oot-home-links .oot-link-ig').waitFor();
     await p.click('#home-menu-btn');
     await p.locator('#home-menu-popup button', { hasText: 'Announcements' }).click();
     await p.click('.ann-composer summary');
@@ -142,6 +153,12 @@ test('TUT-TOUR The overview can show all seven tabs with a real gig, rehearsal, 
     }
     await J.openTab(p, 'home', '#oot-home-logo');
     await shot('home', '#oot-home-logo');
+    // Where the social media buttons sit on the Home still (screenshot pixels), for the overview's ring.
+    const soc = await p.locator('#oot-home-photo .oot-home-links').boundingBox();
+    const box = (name, bb) => { if (OUT) fs.writeFileSync(path.join(OUT, name + '.json'), JSON.stringify({ x: bb.x * 2, y: bb.y * 2, w: bb.width * 2, h: bb.height * 2, W: CTX.viewport.width * 2, H: CTX.viewport.height * 2 })); };
+    box('home.social', soc);
+    // Rich (request 118): each tab is named over Home with its button in the bottom bar ringed, then its page.
+    for (const t of ['cal', 'songs', 'sets', 'chat', 'band', 'pay']) box('home.tab-' + t, await p.locator('#tb-' + t).boundingBox());
     await J.openTab(p, 'cal', '#sc-cal .dc');
     await J.toMonth(p, show.months);
     await shot('calendar', '#sc-cal .dc');
@@ -198,7 +215,12 @@ test('TUT-TOUR The overview can show all seven tabs with a real gig, rehearsal, 
     await J.openTab(p, 'pay', '#pay-balances .pb-log-open');
     await shot('pay', '#pay-balances .pb-log-open');
     await p.click('#pay-balances .pb-log-open');
-    await p.locator('#oot-pay-log #pl .pay-log-row').first().click();
+    // Rich (request 120): the list of gigs (the Pay log) with the gig ringed, then its payout.
+    const payRow = p.locator('#oot-pay-log #pl .pay-log-row').first();
+    await payRow.waitFor({ state: 'visible' });
+    await shot('pay-log', '#oot-pay-log #pl .pay-log-row');
+    box('pay-log.row', await payRow.boundingBox());
+    await payRow.click();
     await shot('pay-detail', '#oot-pay-split .ps-row');
     assert.deepEqual(pageErrors, []);
   } finally {
