@@ -19,8 +19,8 @@
     {"id": "dates", "who": "pat", "text": "Give it a name and a place, then the first date and time."},
     {"id": "another", "who": "pat", "taps": ["Add another date"], "text": "For a second choice, tap Add another date."},
     {"id": "post", "who": "pat", "taps": ["Post proposal"], "text": "Fill it in, then tap Post proposal."},
-    {"id": "vote", "who": "sam", "text": "On Sam's phone, Home says a rehearsal needs an answer. Tap it."},
-    {"id": "vote2", "who": "sam", "taps": ["Vote"], "text": "Then tap Vote."},
+    {"id": "vote", "who": "sam", "text": "On Sam's phone, a banner shows up on Home. Tap it."},
+    {"id": "vote2", "who": "sam", "taps": ["Vote"], "text": "It's a rehearsal to vote on. Tap Vote."},
     {"id": "cant", "who": "sam", "text": "Yes, Maybe or Can't for each date. Sam can't do Thursday: tap Can't."},
     {"id": "yes", "who": "sam", "text": "Saturday's fine: tap Yes."},
     {"id": "save", "who": "sam", "text": "Can't for Thursday, Yes for Saturday. Tap Save vote.", "taps": ["Save vote"]},
@@ -32,7 +32,7 @@
     {"id": "sat", "who": "pat", "text": "Pick Saturday."},
     {"id": "ok", "who": "pat", "text": "Saturday goes on the Calendar for the whole band. No conflicts: everyone said Yes."},
     {"id": "ok2", "who": "pat", "text": "Tap Confirm rehearsal.", "taps": ["Confirm rehearsal"]},
-    {"id": "home", "who": "sam", "text": "On Sam's phone, Home now shows the next rehearsal and its time."},
+    {"id": "home", "who": "sam", "text": "On Sam's phone, the next rehearsal is on Home now, with its time."},
     {"id": "later", "who": "sam", "text": "Anyone who hasn't answered gets reminders. Answers can change until it's confirmed."},
     {"id": "next", "who": "sam", "text": "Next: Put a gig or rehearsal in your phone's calendar."}
   ]

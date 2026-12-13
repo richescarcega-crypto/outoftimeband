@@ -11,7 +11,21 @@
 import assert from 'node:assert/strict';
 import { RECORD } from './tutorial-kit.mjs';
 
-export function richRules(R) {
+/** The bandleader's wording rules, checked on the script before anything is filmed (Dec 13): a notice on Home is
+ *  "a banner shows up on Home", never "Home says / shows / has" or the sheet's own title; a phone switch has no role
+ *  aside (the whose-phone banner shows the role). */
+export function checkWording(lines) {
+  const bad = [];
+  for (const l of lines) {
+    if (/\bHome (says|shows|has)\b/i.test(l.text)) bad.push(`${l.id}: "Home says/shows/has" (say "a banner shows up on Home")`);
+    if (/needs my attention/i.test(l.text)) bad.push(`${l.id}: "Needs my attention" (say "a banner shows up on Home")`);
+    if (/, (a band member|the admin|the bandleader),/i.test(l.text)) bad.push(`${l.id}: a role aside after the phone`);
+  }
+  assert.deepEqual(bad, [], 'the narration follows the bandleader\'s wording rules');
+}
+
+export function richRules(R, L) {
+  if (L) checkWording(L.SCRIPT.lines);
   const loc = (s, sel) => (typeof sel === 'string' ? s.page.locator(sel) : sel);
   /** The finished value, ringed and held. */
   const done = async (s, sel) => {

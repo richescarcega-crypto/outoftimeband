@@ -51,7 +51,7 @@ after(async () => {
 
 test('TUT-REPUB Change the order and send it again: Pat moves the closer to the opener and publishes again with what changed; Sam sees what moved and says Got it', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const R = recorder(L), P = paced(R), RR = richRules(R);
+  const R = recorder(L), P = paced(R), RR = richRules(R, L);
   const init = clockScript(CLOCK);
   const pat = await J.phone('TUTREPUB-pat', [], L.INIT, L.VCTX);
   pat.t0 = Date.now();
@@ -163,6 +163,8 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
   const it = sp.locator('#oot-notice-sheet .ns-item', { hasText: '(rev 2)' }).first();
   await it.waitFor({ state: 'visible' });
   assert.match(flat(await it.innerText()), /Last Call moved to the opener/);
+  R.say(sam, 'rev2');
+  await R.showEach(sam, [it]);
   R.say(sam, 'opengig');
   assert.equal(flat(await it.locator('.ns-open').innerText()), 'Open the gig in Harbor Street Band');
   await P.quick(sam, it.locator('.ns-open'));

@@ -57,7 +57,7 @@ after(async () => {
 
 test('TUT-S Build a timed setlist: from the gig that needs one, five songs in playing order, Find missing times, total playing time, a set break', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const R = recorder(L), P = paced(R), RR = richRules(R);
+  const R = recorder(L), P = paced(R), RR = richRules(R, L);
   const init = clockScript(CLOCK);
   const pat = await J.phone('TUTS-pat', [], L.INIT, L.VCTX);
   pat.t0 = Date.now();

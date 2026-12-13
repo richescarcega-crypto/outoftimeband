@@ -61,7 +61,7 @@ const icsOf = async (page, tap) => {
 
 test('TUT-ICS Put a gig or rehearsal in your phone\'s calendar: Sam downloads the gig\'s calendar file, is told when it changes and downloads the update, then the whole month', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const R = recorder(L), P = paced(R), RR = richRules(R);
+  const R = recorder(L), P = paced(R), RR = richRules(R, L);
   const init = clockScript(CLOCK);
   const pat = await J.phone('TUTICS-pat', [], init, CTX2);   // Pat isn't filmed in this lesson
   const p = pat.page;

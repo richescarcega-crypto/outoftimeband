@@ -24,7 +24,8 @@
     {"id": "publish", "who": "pat", "taps": ["Publish for the gig"], "text": "Tap Publish for the gig."},
     {"id": "changed", "who": "pat", "text": "It says what changed: Last Call moved to the opener."},
     {"id": "send", "who": "pat", "text": "Tap the Publish button."},
-    {"id": "sam", "who": "sam", "text": "On Sam's phone, Home says revision 2 is out, and exactly what moved. Tap it."},
+    {"id": "sam", "who": "sam", "text": "On Sam's phone, a banner shows up on Home. Tap it."},
+    {"id": "rev2", "who": "sam", "text": "It says revision 2 is out, and exactly what moved."},
     {"id": "opengig", "who": "sam", "text": "Tap Open the gig in Harbor Street Band."},
     {"id": "gotit", "who": "sam", "text": "It says Last Call moved to the opener. Tap Got it."},
     {"id": "next", "who": "sam", "text": "Next: Stage view and other ways to share."}
