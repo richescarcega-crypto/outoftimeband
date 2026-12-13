@@ -289,3 +289,6 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 | 49b | propose-rehearsal re-take (recut-b fee4822, 2:45, requests 143–145) | approved (done reviewing, no notes) | |
 | 61 | cancel-invite (recut-a c738ee2, 1:27, request 141) | done reviewing: re-take as "Cancel a pending invitation" (requests 171–173) | |
 | 59b | change-role re-take (recut-a d6e2b4f, 0:59, request 168) | approved by lead (request 169): notes applied, gates pass | |
+
+- 2026-12-13: Video 34d second-band v4 (3496309, 4:20) sent to Rich. It has the 156 option a fit hint, "Don't like how it fits?", Change band photo, and closing the menu with the X.
+- 2026-12-13: Request 170 app fix ready on recut-a (not yet committed). DM threads with a removed member stay for remaining members, read-only, with "(left the band)" and the composer replaced by a note. Rules R8.5 and chat-former browser test pass; the old build fails. Approved by the lead.
