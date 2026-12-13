@@ -6,6 +6,8 @@
 // the profile photos are handed to the picker the same way (myPhoto);
 // the songs are typed into Quick paste with fill(); the rest is done by clicking through the app's own screens.
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { CAST, BAND, CTX2, clockScript, CLOCK, setInstruments, myPhoto, PORTRAITS } from './tutorial-kit.mjs';
 import { bandArt, artShows } from './tutorial-paced.mjs';
 import { waitForToast } from './app-page.mjs';
@@ -75,3 +77,15 @@ export async function quiet(page, ms = 6500) {
   await page.evaluate(() => window.__clearToasts && window.__clearToasts()).catch(() => {});
 }
 export { waitForToast };
+
+/** OOT_TUTORIAL_KEEP=<dir>: keep a recording's raw footage and its cut plan (<dir>/<slug>/), so a change to the cut
+ *  alone (a new Up next card, a badge) is re-cut from the same footage instead of re-recorded. Call before cut2. */
+export function keepCut(L, src, R) {
+  const dir = process.env.OOT_TUTORIAL_KEEP;
+  if (!dir) return;
+  const d = path.join(dir, L.slug);
+  fs.mkdirSync(d, { recursive: true });
+  const kept = {};
+  for (const [who, f] of Object.entries(src)) { kept[who] = path.join(d, who + path.extname(f)); fs.copyFileSync(f, kept[who]); }
+  fs.writeFileSync(path.join(d, 'cut.json'), JSON.stringify({ src: kept, cues: R.cues, segs: R.segs }, null, 1));
+}
