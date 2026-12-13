@@ -131,7 +131,7 @@ test('TUT-ROLES Roles: Pat makes Ed an admin (Guest explained), removes Jo and c
   await P.quick(pat, mate(p, 'Jo Marsh').locator('.oot-pop-kebab'));
   const rm = p.locator('.cal-ev-menu .mbr-remove');
   await rm.waitFor({ state: 'visible' });
-  assert.match(flat(await rm.innerText()), /Remove from band… Their account and other bands stay$/);
+  assert.match(flat(await rm.innerText()), /Remove from band… Removes them from this band only\. Any other bands they're in stay as they are\.$/);
   R.say(pat, 'remove2');
   await P.quick(pat, rm);
   await p.waitForSelector('#app-confirm', { state: 'visible' });
@@ -166,6 +166,13 @@ test('TUT-ROLES Roles: Pat makes Ed an admin (Guest explained), removes Jo and c
   await p.locator('#oot-invite .inv-for').click();
   await R.type(pat, '#oot-invite .inv-for', WRONG);
   await held(R, pat, '#oot-invite .inv-for');
+  // Rich (request 130): the Musician | Sub choice is said and ringed, as in Invite your musicians.
+  const leeRoles = p.locator('#oot-invite .inv-role');
+  assert.deepEqual((await leeRoles.allInnerTexts()).map((x) => x.trim()), ['Musician', 'Sub'], 'Musician, then Sub');
+  assert.equal(await leeRoles.nth(0).getAttribute('aria-pressed'), 'true', 'Musician is picked');
+  R.say(pat, 'leemusician');
+  await P.show(pat, leeRoles.nth(0));
+  await P.settle(pat);
   R.say(pat, 'leecreate');
   await P.tap(pat, '#oot-invite .inv-create', 'Create invitation link');
   await p.waitForSelector('#oot-invite .inv-link');

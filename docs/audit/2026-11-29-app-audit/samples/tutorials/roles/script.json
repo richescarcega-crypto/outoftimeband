@@ -89,7 +89,7 @@
     {
       "id": "remove2",
       "who": "pat",
-      "text": "Same menu. This time, tap Remove from band. Jo's account and other bands stay."
+      "text": "Same menu. This time, tap Remove from band."
     },
     {
       "id": "remove3",
@@ -141,6 +141,11 @@
       "id": "leefor",
       "who": "pat",
       "text": "Type who it's for: Lee Park, keys."
+    },
+    {
+      "id": "leemusician",
+      "who": "pat",
+      "text": "Lee is joining as a full member, so leave Musician selected."
     },
     {
       "id": "leecreate",
