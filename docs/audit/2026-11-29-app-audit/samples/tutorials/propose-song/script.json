@@ -72,66 +72,18 @@
     {
       "id": "see",
       "who": "pat",
-      "text": "On your bandleader Pat's phone, a banner shows a song suggestion is waiting."
-    },
-    {
-      "id": "tabp",
-      "who": "pat",
-      "text": "Pat taps Songs at the bottom."
-    },
-    {
-      "id": "dot",
-      "who": "pat",
-      "text": "See the red dot on the three dots? Something's waiting for Pat."
-    },
-    {
-      "id": "see1",
-      "who": "pat",
-      "text": "Pat taps the three dots to see the song options."
-    },
-    {
-      "id": "opts2",
-      "who": "pat",
-      "text": "The same song options. Song suggestions has a red 1: one to review."
-    },
-    {
-      "id": "see2",
-      "who": "pat",
-      "text": "Pat taps Song suggestions.",
-      "taps": [
-        "Song suggestions"
-      ]
+      "text": "On your bandleader Pat's phone, a banner shows up on Home. Pat taps it."
     },
     {
       "id": "see3",
       "who": "pat",
-      "text": "Here's your suggestion: the recording, its length and the lyrics page.",
+      "text": "Pat sees your suggestion: the recording, its length and the lyrics page.",
       "speed": 0.9
-    },
-    {
-      "id": "listen",
-      "who": "pat",
-      "text": "To listen to the suggested song, Pat taps its album art."
-    },
-    {
-      "id": "back",
-      "who": "pat",
-      "text": "Done listening, Pat goes back to the band app."
-    },
-    {
-      "id": "back2",
-      "who": "pat",
-      "text": "It's right where Pat left off."
-    },
-    {
-      "id": "votes",
-      "who": "pat",
-      "text": "Everyone can vote. Anyone who hasn't voted sees it on Home until they do."
     },
     {
       "id": "vote",
       "who": "pat",
-      "text": "Pat likes it and taps thumbs up."
+      "text": "Pat can listen, and vote. Pat likes it and taps thumbs up."
     },
     {
       "id": "accept",
@@ -144,17 +96,7 @@
     {
       "id": "added",
       "who": "pat",
-      "text": "It's in Songs with all its details, ready for a setlist."
-    },
-    {
-      "id": "close",
-      "who": "pat",
-      "text": "Pat taps the X at the top right to go back to Songs."
-    },
-    {
-      "id": "who",
-      "who": "pat",
-      "text": "Everyone suggests and votes; after the vote, the bandleader decides."
+      "text": "It's in the band's Songs with all its details, ready for a setlist."
     },
     {
       "id": "next",

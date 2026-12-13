@@ -138,22 +138,7 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   await P.hold(pat, 1200);
   assert.match(flat(await notice.innerText()), /1 song suggestion to review/);
   R.say(pat, 'see');
-  await P.show(pat, notice);
-  await P.settle(pat);
-  R.say(pat, 'tabp');
-  await P.quick(pat, pp.locator('#tb-songs'));
-  await pp.waitForSelector('#songs-menu-dot', { state: 'visible', timeout: 10000 });
-  R.say(pat, 'dot');
-  await P.show(pat, pp.locator('#songs-menu-btn'));
-  await P.settle(pat);
-  R.say(pat, 'see1');
-  await P.quick(pat, pp.locator('#songs-menu-btn'));
-  const sug = pp.locator('.songs-sheet-btn.ss-sugg');
-  await sug.waitFor({ state: 'visible', timeout: 10000 });
-  assert.equal(flat(await sug.locator('.oot-count').innerText()), '1', 'Song suggestions carries the red 1');
-  await RR.menu(pat, pp.locator('#songs-action-sheet'), 'opts2', ['Add new song', 'Quick paste', 'Suggest a song', 'Song suggestions']);
-  R.say(pat, 'see2');
-  await P.quick(pat, sug);   // its label carries the red 1, so it isn't matched word for word
+  await P.quick(pat, notice);   // the banner opens Song suggestions
   const row = pp.locator('#oot-sugg .sg-row', { hasText: 'Neon Tide' });
   await row.waitFor({ timeout: 15000 });
   assert.equal(flat(await row.locator('.sg-rec').innerText()), '▶ Neon Tide · The Tidewaters - Topic', 'the recording Sam chose');
@@ -162,19 +147,9 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   // SHOW-EACH (rule 16): the recording, its length, the lyrics page, as said.
   await R.showEach(pat, [row.locator('.sg-rec'), row.locator('.sg-details .sg-d').first(), row.locator('.sg-lyr')]);
   // The album art opens the recording on YouTube (outside the app), so it is pointed at, not tapped.
-  R.say(pat, 'listen');
   assert.equal(await row.locator('.sg-art.sg-listen').getAttribute('aria-label'), 'Listen to Neon Tide on YouTube');
-  await P.show(pat, row.locator('.sg-art.sg-listen'));
-  await P.settle(pat);
-  R.say(pat, 'back');
-  await P.settle(pat);
-  R.say(pat, 'back2');
-  await P.show(pat, row);
-  await P.settle(pat);
-  R.say(pat, 'votes');
-  await P.show(pat, row.locator('.sg-yes'));
-  await P.settle(pat);
   R.say(pat, 'vote');
+  await R.showEach(pat, [row.locator('.sg-art.sg-listen')]);
   await P.quick(pat, row.locator('.sg-yes'));
   await pp.waitForFunction(() => { const b = document.querySelector('#oot-sugg .sg-row .sg-yes'); return b && b.getAttribute('aria-pressed') === 'true'; }, null, { timeout: 10000 });
   R.say(pat, 'accept');
@@ -182,13 +157,6 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   await pp.waitForSelector('#song-info-modal.on .sd-add-setlist', { timeout: 10000 });
   R.say(pat, 'added');
   await P.show(pat, pp.locator('#song-info-modal #si-dur'));
-  await P.settle(pat);
-  R.say(pat, 'close');
-  await P.quick(pat, pp.locator('#song-info-modal .moh button[aria-label="Close song details"]'));
-  const accepted = pp.locator('#library-list .song-lib-card', { hasText: 'Neon Tide' }).first();
-  await accepted.waitFor({ state: 'visible', timeout: 10000 });
-  R.say(pat, 'who');
-  await P.show(pat, accepted);
   await P.settle(pat);
   await R.closing(pat, 'next');
   R.seg.end(g, pat);
