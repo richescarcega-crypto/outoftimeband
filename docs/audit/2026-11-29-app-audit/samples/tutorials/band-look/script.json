@@ -24,7 +24,7 @@
       "taps": [
         "Change logo"
       ],
-      "text": "Tap Change logo."
+      "text": "To replace the logo, tap Change logo."
     },
     {
       "id": "other",
@@ -42,7 +42,7 @@
     {
       "id": "othertap",
       "who": "pat",
-      "text": "Tap Use a different image."
+      "text": "To pick a new image, tap Use a different image."
     },
     {
       "id": "heic",
@@ -52,7 +52,7 @@
     {
       "id": "heichelp",
       "who": "pat",
-      "text": "It shows two ways to save one the app can read."
+      "text": "It shows two ways to save the photo in a format the app can read."
     },
     {
       "id": "best",
@@ -88,7 +88,7 @@
       "taps": [
         "Save"
       ],
-      "text": "Tap Save. The logo appears on Home for every band member."
+      "text": "To keep the new logo, tap Save."
     },
     {
       "id": "logosaved",
@@ -132,17 +132,17 @@
       "taps": [
         "Save"
       ],
-      "text": "Tap Save. The photo appears on Home for every band member."
+      "text": "To keep the new photo, tap Save."
     },
     {
       "id": "photosaved",
       "who": "pat",
-      "text": "Band photo saved, and it's on everyone's Home."
+      "text": "Band photo saved."
     },
     {
       "id": "photohome",
       "who": "pat",
-      "text": "And the band photo, with everyone in the picture."
+      "text": "Here it is on Home, with everyone in the picture."
     },
     {
       "id": "sam",
