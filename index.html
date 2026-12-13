@@ -16117,6 +16117,9 @@ body.light #whats-new-skip-pill{
 #oot-invite .inv-card{max-height:86vh;overflow-y:auto;}
 #oot-invite .inv-close{width:32px;height:32px;border-radius:50%;background:rgba(74,158,255,.10);border:1px solid rgba(74,158,255,.35);color:#dbe9ff;font-size:20px;cursor:pointer;}
 .inv-row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;padding:7px 0;border-top:1px solid rgba(255,255,255,.07);}
+#oot-invite .inv-roleseg{margin-top:10px;}
+#oot-invite .inv-subnote{margin-top:6px;}
+#oot-invite .inv-subnote[hidden]{display:none;}
 .inv-row .onb-link{margin:0;padding:0;}
 #oot-r968-links{position:fixed;inset:0;z-index:9990;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box;}
 #oot-r968-links .r968-card{max-height:86vh;overflow-y:auto;}
@@ -30426,7 +30429,7 @@ function _ootOnbEnterBand(bandId, membership, bandName, info){
   if(info.claimed) setTimeout(function(){ toast('You joined ' + bandName + '. Your bandleader will confirm you\'re ' + info.claimed + '; your earlier messages and notes come to your account at the band\'s next copy from the original app.', {tone:'success', duration:7000}); }, 600);
   else if(info.claimTaken) setTimeout(function(){ toast('You joined ' + bandName + '. Someone already said they\'re ' + info.claimTaken + ' — your bandleader will sort it out.', {tone:'info', duration:7000}); }, 600);
   else if(info.created) setTimeout(function(){ toast('Welcome to ' + bandName + '! Invite your first bandmate from Mates.', {tone:'success', duration:6000}); }, 600);
-  else if(info.joined) setTimeout(function(){ toast('You joined ' + bandName + '.', {tone:'success', duration:4000}); }, 600);
+  else if(info.joined) setTimeout(function(){ toast('You joined ' + bandName + (membership.role === 'guest' ? ' as a sub (Guest).' : '.'), {tone:'success', duration:4000}); }, 600);
 }
 function _ootAccountSignOut(){
   try { localStorage.removeItem('oot_last_band'); } catch(e){}
@@ -30461,6 +30464,7 @@ function _ootOpenInviteSheet(tries){
   var bandId = st.bandId;
   var ov = document.getElementById('oot-invite');
   if(!ov){ ov = document.createElement('div'); ov.id = 'oot-invite'; ov.onclick = function(e){ if(e.target === ov) ov.remove(); }; document.body.appendChild(ov); }
+  var role = 'member';   // who the next link is for: a musician ('member') or a sub ('guest')
   function render(created){
     window.OOT_BAND_SETUP.listInvitesWithJoins(db, bandId).then(function(list){
       var now = Date.now();
@@ -30471,25 +30475,36 @@ function _ootOpenInviteSheet(tries){
           // INVITE-TEXT-IT: straight into Messages with the invitation written and the link in it (sms:?&body= opens on Android and iOS).
           '<a class="onb-secondary inv-text" style="flex:1;margin-top:0;display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;box-sizing:border-box" href="' + _ootOnbEsc(_ootInviteSmsHref(created.link)) + '">Text it</a>' + (navigator.share ? '<button type="button" class="onb-secondary inv-share" style="flex:1;margin-top:0">Share…</button>' : '') + '</div>' +
           '<div class="onb-muted" style="margin-top:6px">Works until ' + _ootOnbEsc(new Date(created.expiresAt).toLocaleDateString()) + '. Anyone with this link can join, so send it only to your bandmate.</div>'
-          : '<label class="onb-label">Who is it for? (optional)<input class="onb-input inv-for" maxlength="60" placeholder="e.g. Dana (drums)"></label><button type="button" class="onb-primary inv-create">Create invitation link</button>') +
+          : '<label class="onb-label">Who is it for? (optional)<input class="onb-input inv-for" maxlength="60" placeholder="e.g. Dana (drums)"></label>' +
+            // INVITE-SUB (Rich, request 75): a sub joins as a Guest. Musician is picked unless the leader picks Sub.
+            '<div class="fly-seg inv-roleseg" role="group" aria-label="Joins as"><button type="button" class="inv-role" data-v="member" aria-pressed="' + (role === 'member') + '">Musician</button><button type="button" class="inv-role" data-v="guest" aria-pressed="' + (role === 'guest') + '">Sub</button></div>' +
+            '<div class="onb-muted inv-subnote"' + (role === 'guest' ? '' : ' hidden') + '>Subs join as Guests: they see gigs, setlists and chat, not proposals or pay.</div>' +
+            '<button type="button" class="onb-primary inv-create">Create invitation link</button>') +
         '<div class="onb-brand" style="margin-top:14px">Invitations</div>' +
         (list.length ? list.map(function(i){
           var state = window.OOT_BAND_SETUP.inviteState(i, now), status = window.OOT_BAND_SETUP.invitationStatus(i, now);
-          var who = i.forName ? ' · for ' + _ootOnbEsc(i.forName) : '';
+          var who = (i.role === 'guest' ? ' · <span class="inv-sub">Sub</span>' : '') + (i.forName ? ' · for ' + _ootOnbEsc(i.forName) : '');
           var day = function(ms){ return new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
           var label = status === 'accepted' ? '<b class="inv-st inv-st-accepted">Accepted</b> by ' + _ootOnbEsc(i.acceptedBy.map(function(a){ return a.name + (a.status === 'removed' ? ' (since removed)' : ''); }).join(', ')) + ' · ' + day(i.acceptedBy[0].joinedAt) + who
             : status === 'pending' ? '<b class="inv-st inv-st-pending">Pending</b>' + who + ' · works until ' + day(i.expiresAt)
             : status === 'canceled' ? '<b class="inv-st">Canceled</b>' + who : '<b class="inv-st">Expired</b>' + who;
-          return '<div class="inv-row" data-token="' + _ootOnbEsc(i.token) + '" data-state="' + state + '" data-status="' + status + '"><span>' + label + '</span>' +
+          return '<div class="inv-row" data-token="' + _ootOnbEsc(i.token) + '" data-state="' + state + '" data-status="' + status + '" data-role="' + (i.role === 'guest' ? 'guest' : 'member') + '"><span>' + label + '</span>' +
             (state === 'active' ? '<button type="button" class="onb-link inv-revoke">Cancel invitation</button>' : '') + '</div>';
         }).join('') : '<div class="onb-muted">None yet.</div>') +
         _ootOnbHelp('Sent it to the wrong person?', 'Tap <b>Cancel invitation</b>. Nobody can join with it after that, and you can create a new one. Links also stop working after ' + window.OOT_BAND_SETUP.INVITE_DAYS + ' days.') + '</div>';
       ov.querySelector('.inv-close').onclick = function(){ ov.remove(); };
+      ov.querySelectorAll('.inv-role').forEach(function(b){
+        b.onclick = function(){
+          role = b.getAttribute('data-v') === 'guest' ? 'guest' : 'member';
+          ov.querySelectorAll('.inv-role').forEach(function(x){ x.setAttribute('aria-pressed', String(x === b)); });
+          var note = ov.querySelector('.inv-subnote'); if(note) note.hidden = role !== 'guest';
+        };
+      });
       var c = ov.querySelector('.inv-create');
       if(c) c.onclick = function(){
         c.disabled = true;
         var forEl = ov.querySelector('.inv-for');
-        window.OOT_BAND_SETUP.createInvite(db, { bandId: bandId, bandName: _ootBandName(), inviterName: myName, memberId: ME, href: window.location.href, forName: forEl ? forEl.value : '' })
+        window.OOT_BAND_SETUP.createInvite(db, { bandId: bandId, bandName: _ootBandName(), inviterName: myName, memberId: ME, href: window.location.href, forName: forEl ? forEl.value : '', role: role })
           .then(function(res){ _ootBeta('invite.created'); render(res); }, function(err){ c.disabled = false; toast('Not created — ' + _ootOnbSetupErrText(err), {tone:'error'}); });
       };
       var cp = ov.querySelector('.inv-copy');

@@ -1188,6 +1188,41 @@ describe('R14 create a band, invite and join through the rules', () => {
     await assertFails(as(OUT).doc(`bands/${bandId}`).get());
   });
 
+  test('R14.4 invite a sub (Rich, request 75): a sub\'s link joins as a Guest; a link gives only the role stored on it', async () => {
+    const { bandId } = await SETUP.createBand(as(RICH), { uid: RICH, bandName: 'Out of Time', displayName: 'Rich' });
+    const mem = (uid, role, token) => ({ uid, memberId: uid, role, status: 'active', displayName: 'X', joinedAt: 1, inviteToken: token });
+    // The leader makes a sub's invitation; it stores role 'guest'. An invitation can't carry owner or admin.
+    const sub = await SETUP.createInvite(as(RICH), { bandId, bandName: 'Out of Time', inviterName: 'Rich', memberId: RICH, forName: 'Rosa (sub)', role: 'guest' });
+    assert.equal(sub.role, 'guest');
+    assert.equal((await read(`bands/${bandId}/invites/${sub.token}`)).role, 'guest');
+    const raw = (role) => ({ bandId, bandName: 'x', invitedByName: 'Rich', createdBy: RICH, createdAt: 1, expiresAt: Date.now() + 86400000, status: 'active', role });
+    await assertFails(as(RICH).doc(`bands/${bandId}/invites/${'o'.repeat(24)}`).set(raw('owner')), 'no invitation makes an owner');
+    await assertFails(as(RICH).doc(`bands/${bandId}/invites/${'a'.repeat(24)}`).set(raw('admin')), 'no invitation makes an admin');
+    await assertSucceeds(as(RICH).doc(`bands/${bandId}/invites/${'g'.repeat(24)}`).set(raw('guest')));
+    // A guest invitation can't join as a musician, admin or owner: only as a guest.
+    await assertFails(as(MARY).doc(`bands/${bandId}/memberships/${MARY}`).set(mem(MARY, 'member', sub.token)), 'a sub\'s link can\'t join as a musician');
+    await assertFails(as(MARY).doc(`bands/${bandId}/memberships/${MARY}`).set(mem(MARY, 'admin', sub.token)));
+    await assertFails(as(MARY).doc(`bands/${bandId}/memberships/${MARY}`).set(mem(MARY, 'owner', sub.token)));
+    // Join through the app: Guest, in the membership and the roster.
+    assert.deepEqual(await SETUP.joinBand(as(MARY), { bandId, token: sub.token, uid: MARY, displayName: 'Rosa' }), { already: false, bandId, role: 'guest', bandName: 'Out of Time' });
+    assert.equal((await read(`bands/${bandId}/memberships/${MARY}`)).role, 'guest');
+    assert.equal((await read(`bands/${bandId}/members/${MARY}`)).role, 'guest');
+    // A guest can't promote themselves.
+    await assertFails(as(MARY).doc(`bands/${bandId}/memberships/${MARY}`).update({ role: 'member' }));
+    // A musician's invitation (made the usual way) still joins as a musician, and can't be used to join as a guest,
+    // an admin or an owner instead.
+    const mus = await SETUP.createInvite(as(RICH), { bandId, bandName: 'Out of Time', inviterName: 'Rich', memberId: RICH });
+    assert.equal((await read(`bands/${bandId}/invites/${mus.token}`)).role, 'member');
+    await assertFails(as(DRUM).doc(`bands/${bandId}/memberships/${DRUM}`).set(mem(DRUM, 'admin', mus.token)), 'no invitation yields admin');
+    await assertFails(as(DRUM).doc(`bands/${bandId}/memberships/${DRUM}`).set(mem(DRUM, 'owner', mus.token)), 'no invitation yields owner');
+    await assertFails(as(DRUM).doc(`bands/${bandId}/memberships/${DRUM}`).set(mem(DRUM, 'guest', mus.token)), 'only the role on the invitation');
+    assert.deepEqual(await SETUP.joinBand(as(DRUM), { bandId, token: mus.token, uid: DRUM, displayName: 'Dex' }), { already: false, bandId, role: 'member', bandName: 'Out of Time' });
+    // An invitation made before subs (no role field at all) joins as a musician.
+    await testEnv.withSecurityRulesDisabled(async (ctx) => { await ctx.firestore().doc(`bands/${bandId}/invites/${'n'.repeat(24)}`).set({ bandId, bandName: 'Out of Time', invitedByName: 'Rich', createdBy: RICH, createdAt: 1, expiresAt: Date.now() + 86400000, status: 'active' }); });
+    await assertFails(as(OUT).doc(`bands/${bandId}/memberships/${OUT}`).set(mem(OUT, 'guest', 'n'.repeat(24))));
+    assert.equal((await SETUP.joinBand(as(OUT), { bandId, token: 'n'.repeat(24), uid: OUT, displayName: 'Old link' })).role, 'member');
+  });
+
   test('R14.3 "my bands" lists only your own memberships, with names', async () => {
     const a = await SETUP.createBand(as(RICH), { uid: RICH, bandName: 'Out of Time', displayName: 'Rich' });
     const b = await SETUP.createBand(as(MARY), { uid: MARY, bandName: 'Mary and the Mavericks', displayName: 'Mary' });
