@@ -52,8 +52,10 @@ def frame(line):
         d.text((42, 107 + i * 53), row, font=title, fill=PALE)
 
     phone = Image.open(CAP / (line["shot"] + ".png")).convert("RGB")
+    full = phone.width
     phone.thumbnail((612, 1131), Image.Resampling.LANCZOS)
     x, y = (WIDTH - phone.width) // 2, 235
+    place = (x, y, phone.width / full)
     d.rounded_rectangle((x - 10, y - 10, x + phone.width + 10, y + phone.height + 10),
                         radius=24, fill="#0a1423", outline="#4b6477", width=3)
     mask = Image.new("L", phone.size)
@@ -64,7 +66,24 @@ def frame(line):
         ny = 1397 + i * 48
         d.ellipse((54, ny + 12, 63, ny + 21), fill=ACCENT)
         d.text((78, ny), note, font=font(27), fill=SOFT)
-    return im
+    return im, place
+
+
+def zoom_box(line, place):
+    """The thing a line points at (e.g. the first song's album art), in frame pixels, from the capture's
+    <name>.json box (screenshot pixels)."""
+    b = json.loads((CAP / line["zoom"]).read_text())
+    x, y, s = place
+    return (x + b["x"] * s, y + b["y"] * s, b["w"] * s, b["h"] * s)
+
+
+# Rich, Dec 13: ring it, zoom in so it's seen large, hold, zoom back out to the whole page; then the line is said.
+ZOOM_IN, ZOOM_HOLD, ZOOM_OUT = 0.8, 1.4, 0.8
+ZOOM_T = ZOOM_IN + ZOOM_HOLD + ZOOM_OUT
+
+
+def extra(line):
+    return ZOOM_T if line.get("zoom") else 0.0
 
 
 def ff(*args):
@@ -98,16 +117,29 @@ def render():
             wav = WAV / (line["id"] + ".wav")
             with wave.open(str(wav)) as f:
                 durations.append(f.getnframes() / f.getframerate())
-        lengths = [round((PAD + t + TAIL) * FPS) / FPS for t in durations]
+        lengths = [round((extra(line) + PAD + t + TAIL) * FPS) / FPS for line, t in zip(LINES, durations)]
 
         def segment(i):
             line = LINES[i]
             png = temp / f"{i:02}.png"
-            frame(line).save(png)
+            im, place = frame(line)
+            vf = []
+            if line.get("zoom"):
+                bx, by, bw, bh = zoom_box(line, place)
+                ImageDraw.Draw(im).rounded_rectangle((bx - 7, by - 7, bx + bw + 7, by + bh + 7), radius=12, outline="#f5c518", width=5)
+                z = min(6.0, 300 / max(bw, bh))
+                cx, cy = 2 * (bx + bw / 2), 2 * (by + bh / 2)
+                a, h, o = (round(v * FPS) for v in (ZOOM_IN, ZOOM_IN + ZOOM_HOLD, ZOOM_T))
+                ease = lambda p: f"(1-cos(PI*({p})))/2"
+                zx = (f"if(lt(on,{a}),1+{z - 1:.3f}*{ease(f'on/{a}')},if(lt(on,{h}),{z:.3f},"
+                      f"if(lt(on,{o}),1+{z - 1:.3f}*(1-{ease(f'(on-{h})/{o - h}')}),1)))")
+                vf = ["-vf", f"scale={2 * WIDTH}:{2 * HEIGHT},zoompan=z='{zx}':x='max(0,min(iw-iw/zoom,{cx:.1f}-iw/zoom/2))'"
+                             f":y='max(0,min(ih-ih/zoom,{cy:.1f}-ih/zoom/2))':d=1:s={WIDTH}x{HEIGHT}:fps={FPS}"]
+            im.save(png)
             wav = WAV / (line["id"] + ".wav")
-            ff("-loop", 1, "-framerate", FPS, "-i", png, "-i", wav,
+            ff("-loop", 1, "-framerate", FPS, "-i", png, "-i", wav, *vf,
                "-map", "0:v", "-map", "1:a",
-               "-af", f"adelay={round(PAD*1000)},apad,aresample=44100",
+               "-af", f"adelay={round((PAD + extra(line))*1000)},apad,aresample=44100",
                "-t", lengths[i], "-c:v", "libx264", "-threads", 2, "-preset", "fast",
                "-tune", "stillimage", "-crf", 24, "-g", 150, "-pix_fmt", "yuv420p",
                "-c:a", "pcm_s16le", temp / f"{i:02}.mkv")
@@ -125,7 +157,7 @@ def render():
     offset = 0
     for line, then, length in zip(LINES, durations, lengths):
         starts.append((stamp(offset), line["section"]))
-        cues.extend(captions(line["text"], offset + PAD, offset + PAD + then))
+        cues.extend(captions(line["text"], offset + extra(line) + PAD, offset + extra(line) + PAD + then))
         offset += length
     (OUT / "overview.vtt").write_text("WEBVTT\n\n" + "\n\n".join(cues) + "\n")
     print(f"{offset:.1f}s", starts)
