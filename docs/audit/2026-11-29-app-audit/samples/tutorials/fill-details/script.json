@@ -75,27 +75,24 @@
       "id": "fill",
       "who": "pat",
       "taps": [
-        "Fill 12 ticked details"
+        "Fill 11 ticked details"
       ],
-      "text": "To fill them all in, tap Fill 12 ticked details."
+      "text": "To fill them all in, tap Fill 11 ticked details."
     },
     {
       "id": "filled",
       "who": "pat",
-      "text": "It filled 12 details in 4 songs."
+      "text": "It filled 11 details in 4 songs."
     },
     {
       "id": "listed",
       "who": "pat",
-      "text": "Any details the app couldn't find would be listed here."
+      "text": "Anything that wasn't found is listed here, like this song's tempo."
     },
     {
       "id": "done",
       "who": "pat",
-      "taps": [
-        "Done"
-      ],
-      "text": "In our example, all the missing information was found. Tap Done."
+      "text": "You'll fill it in shortly. Tap the X at the top right to close it."
     },
     {
       "id": "after",

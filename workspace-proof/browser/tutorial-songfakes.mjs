@@ -8,7 +8,9 @@ export const SONGS = [
   { title: 'Saltwater Radio', artist: 'The Gulls', ms: 187000, bpm: '132', work: 'saltwater-radio', vid: 'nw6GcrXNeia' }
 ];
 const rel = { title: 'Fictional Album', status: 'Official', date: '2019-05-03', 'release-group': { 'primary-type': 'Album', 'secondary-types': [] } };
-export async function songStandIns(ctx) {
+// opts.noTempo: titles GetSongBPM has no tempo for (a detail that isn't found, as for a real obscure song).
+export async function songStandIns(ctx, opts = {}) {
+  const noTempo = (opts.noTempo || []).map((t) => t.toLowerCase());
   await ctx.addInitScript(() => { window.OOT_YT_SEARCH_KEY = 'demo-yt-key-0000000000'; window.OOT_BPM_KEY = 'demo-bpm-key-00000000'; });
   // YouTube: a search finds the song's (fictional) video; the video's runtime is the recording's length.
   await ctx.route('https://www.googleapis.com/youtube/v3/**', (route) => {
@@ -44,7 +46,7 @@ export async function songStandIns(ctx) {
   });
   await ctx.route('https://api.getsong.co/**', (route) => {
     const look = (new URL(route.request().url()).searchParams.get('lookup') || '').toLowerCase();
-    const s = SONGS.find((x) => look.includes('song:' + x.title.toLowerCase()));
+    const s = SONGS.find((x) => look.includes('song:' + x.title.toLowerCase()) && !noTempo.includes(x.title.toLowerCase()));
     route.fulfill({ json: s ? { search: [{ title: s.title, tempo: s.bpm, uri: 'https://getsongbpm.com/song/' + s.work + '/demo', artist: { name: s.artist } }] } : { search: { error: 'no result' } } });
   });
 }
