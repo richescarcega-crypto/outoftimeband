@@ -16,7 +16,7 @@
     {
       "id": "role",
       "who": "pat",
-      "text": "Ed is a Musician, like everyone when they join."
+      "text": "Your bandmate Ed is a Musician, like everyone when they join."
     },
     {
       "id": "dots",
@@ -69,7 +69,7 @@
     {
       "id": "remove",
       "who": "pat",
-      "text": "Back on your phone, Jo is leaving the band."
+      "text": "Back on your phone, your bandmate Jo is leaving the band."
     },
     {
       "id": "removedots",
@@ -102,7 +102,7 @@
     {
       "id": "wrongdots",
       "who": "pat",
-      "text": "Want to see the options for Mates? Tap the three dots."
+      "text": "Want more Mates options? Tap the three dots."
     },
     {
       "id": "options2",
