@@ -3651,7 +3651,7 @@ Walkthroughs added (js/guides/*.js, each proven by workspace-proof/browser/guide
 - **Fix idea (Rich's call):** phone alerts for private bands, i.e. turn on the push path that staging already has (OOT_BAND_PUSH), checked against the free Spark plan. Until then, the leader's Nudge works the same way, in-app.
 - **Proof:** a non-voter whose app is closed gets a phone alert at 24 h and at the Nudge; a staging test with two phones, one in the background.
 
-### PROPOSAL-NEVER-CLOSES (open, found Dec 13)
+### PROPOSAL-NEVER-CLOSES (fixed on recut-c c2a5491, Dec 13; Delete from history pending)
 - **Who gets stuck:** the band, when a proposal's dates all pass without a confirmation. It stays "open" forever (js/oot-rehearsal.js:330, 365). Reminders and the ready dot stop, but it sits in the open list.
 - **Fix idea:** once every date has passed, show it as "Expired: no date confirmed" and move it to history; tell the leader on the proposals list.
 - **Proof:** a proposal with past dates lists under history as Expired; a unit test of the status rule.
@@ -3660,3 +3660,8 @@ Walkthroughs added (js/guides/*.js, each proven by workspace-proof/browser/guide
 - **Who gets stuck:** a leader who sees the red dot on Calendar ⋮ and opens the menu. The Rehearsal proposals row has no matching dot (data-due is set at index.html:38683 but nothing styles it).
 - **Fix:** style data-due with the same red dot as the ⋮ (red counts app-wide, request 110).
 - **Proof:** with a proposal ready to confirm, both the ⋮ and the row show the dot, in dark and light.
+
+### PROPOSAL-CARD-LIGHT (fixing, found Dec 13)
+- **Who gets stuck:** anyone in light mode reading a rehearsal proposal. The cards stay dark (inline styles beat the light rule at index.html:9184), but the "N of M responded" line and each date label turn dark, so they're unreadable.
+- **Fix:** light ink for those texts in light mode, at least 4.5:1, with the card look unchanged. B is doing it in the request 134/135 app batch.
+- **Proof:** before/after in light and dark; a contrast check on both texts in the rehearsals browser test.
