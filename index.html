@@ -32978,7 +32978,10 @@ function _ootOpenMediaEditor(slot, opts){
   ov.onclick = function(e){ if(e.target === ov) close(); };
   if(ov.querySelector('.med-bandview')) ov.querySelector('.med-bandview').onclick = function(){ close(); window.OOT_BANDVIEW.open(function(){ _ootOpenMediaEditor('portrait'); }); };
   var err = ov.querySelector('.med-error'), fmt = ov.querySelector('.med-help-format'), lowres = ov.querySelector('.med-lowres');
-  var showStage = function(){ ov.querySelector('.med-stage').style.display = 'block'; ov.querySelector('.med-new-only').style.display = _ootMedia.source && _ootMedia.source.kind === 'asset' ? 'none' : 'block'; _ootMediaSyncFit(); _ootMediaDrawPreview(); _ootMediaUpdateSave(); };
+  var showStage = function(){ ov.querySelector('.med-stage').style.display = 'block'; ov.querySelector('.med-new-only').style.display = _ootMedia.source && _ootMedia.source.kind === 'asset' ? 'none' : 'block'; _ootMediaSyncFit(); _ootMediaDrawPreview(); _ootMediaUpdateSave();
+    // PHOTO-INVIEW (Rich, Dec 12): a picked photo opened mostly below the bottom of the screen. Bring the whole preview into view.
+    var stg = ov.querySelector('.med-stage'); try { stg.scrollIntoView({ block: 'start', behavior: (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'auto' : 'smooth' }); } catch(e){}
+  };
   var loadFile = function(f, after){
     err.style.display = 'none'; fmt.style.display = 'none'; lowres.style.display = 'none';
     var chk = window.OOT_MEDIA.checkFile(f);
