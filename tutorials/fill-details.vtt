@@ -14,21 +14,21 @@ Tap Find missing details.
 The app looks up every song for you, one
 at a time.
 
-00:00:20.128 --> 00:00:25.168
-It checks each song length, tempo and
-lyrics page. Give it a moment.
+00:00:20.128 --> 00:00:25.488
+It checks each song's length, tempo and
+lyrics page. This takes a moment.
 
 00:00:29.899 --> 00:00:35.239
 Song length, BPM and lyrics page, each
 ticked, with where it came from.
 
-00:00:35.923 --> 00:00:40.593
-Only blanks get filled. What your band
-already typed stays as it is.
+00:00:35.923 --> 00:00:40.943
+Only empty fields are filled. Anything
+your band entered stays unchanged.
 
-00:00:42.304 --> 00:00:46.404
-Not sure about one? Untick it, and that
-detail stays blank.
+00:00:42.304 --> 00:00:45.614
+To skip a detail, untick it and it stays
+blank.
 
 00:00:48.112 --> 00:00:50.502
 Tap Fill 12 ticked details.
@@ -55,9 +55,9 @@ in. Change any by hand.
 Lyrics opens its lyrics page, for you and
 everyone in the band.
 
-00:01:26.480 --> 00:01:32.160
-Nothing found? Type the details yourself.
-The app never replaces what you typed.
+00:01:26.480 --> 00:01:32.010
+If nothing is found, enter details
+manually. The app never overwrites them.
 
 00:01:34.542 --> 00:01:38.602
 On your bandmate Sam's phone, every song
