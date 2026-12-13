@@ -113,8 +113,8 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   await sp.waitForSelector('#oot-sugg .lk-panel[data-state="done"]', { timeout: 20000 });
   assert.deepEqual(await Promise.all(['.sg-title', '.sg-artist', '.sg-dur', '.sg-lyrics'].map((c) => sp.inputValue('#oot-sugg ' + c))), ['Neon Tide', ART, '4:14', LYRICS]);
   R.say(sam, 'filled');
-  await P.show(sam, sp.locator('#oot-sugg .lk-panel'));
-  await P.settle(sam);
+  // SHOW-EACH (rule 16): its length, then its lyrics page, as said.
+  await R.showEach(sam, ['dur', 'lyrics'].map((f) => sp.locator(`#oot-sugg .lk-panel .lk-row[data-f="${f}"]`)));
   R.say(sam, 'note');
   await sp.locator('#oot-sugg .sg-note').scrollIntoViewIfNeeded();
   await R.spot(sam, sp.locator('#oot-sugg .sg-note'));
@@ -155,8 +155,8 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   assert.equal(flat(await row.locator('.sg-rec').innerText()), '▶ Neon Tide · The Tidewaters - Topic', 'the recording Sam chose');
   assert.equal(flat(await row.locator('.sg-details').innerText()), '4:14 for setlists (MusicBrainz) · Lyrics ↗ · video runs 4:14');
   R.say(pat, 'see3');
-  await P.show(pat, row);
-  await P.settle(pat);
+  // SHOW-EACH (rule 16): the recording, its length, the lyrics page, as said.
+  await R.showEach(pat, [row.locator('.sg-rec'), row.locator('.sg-details .sg-d').first(), row.locator('.sg-lyr')]);
   // The album art opens the recording on YouTube (outside the app), so it is pointed at, not tapped.
   R.say(pat, 'listen');
   assert.equal(await row.locator('.sg-art.sg-listen').getAttribute('aria-label'), 'Listen to Neon Tide on YouTube');

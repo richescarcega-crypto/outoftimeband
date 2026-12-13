@@ -144,7 +144,8 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   await P.show(pat, p.locator('#si-dur'));
   await P.settle(pat);
   R.say(pat, 'miss');
-  await P.show(pat, p.locator('#si-find .af-q'));
+  // Once a version is picked the search box gives way to "Change recording"; the fields typed into are pointed at.
+  await P.show(pat, p.locator('#si-title-edit'));
   await P.settle(pat);
   R.say(pat, 'tempo');
   const tt = p.locator('#si-tap-tempo');

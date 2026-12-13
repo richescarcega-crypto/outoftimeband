@@ -22,7 +22,7 @@
     {"id": "send", "who": "pat", "text": "Tap the Publish button."},
     {"id": "sam", "who": "sam", "text": "On Sam's phone, a band member, Home says exactly what moved. Tap it."},
     {"id": "opengig", "who": "sam", "text": "Tap Open the gig in Harbor Street Band."},
-    {"id": "gotit", "who": "sam", "text": "The new order is there. Tap Got it again."},
+    {"id": "gotit", "who": "sam", "text": "It says Last Call moved to the opener. Tap Got it again."},
     {"id": "next", "who": "sam", "text": "Next: Stage view and other ways to share."}
   ]
 }

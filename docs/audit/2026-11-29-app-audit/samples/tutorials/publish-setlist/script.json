@@ -17,7 +17,9 @@
     {"id": "send", "who": "pat", "text": "Tap the Publish button."},
     {"id": "sam", "who": "sam", "text": "On Sam's phone, a band member, Home says the setlist is ready. Tap it."},
     {"id": "opengig", "who": "sam", "text": "Tap Open the gig in Harbor Street Band."},
-    {"id": "gotit", "who": "sam", "text": "There's the setlist. Tap Got it, so Pat knows Sam has it."},
+    {"id": "gotit", "who": "sam", "text": "Tap Got it, so Pat knows you have it."},
+    {"id": "view", "who": "sam", "text": "Then tap View setlist to see the songs."},
+    {"id": "songs", "who": "sam", "text": "There they are, in the order the band will play them."},
     {"id": "next", "who": "sam", "text": "Next: Change the order and send it again."}
   ]
 }

@@ -138,6 +138,11 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
   await P.quick(sam, it.locator('.ns-open'));
   await sp.waitForSelector('#oot-gc-box .gc-ack', { timeout: 20000 });
   R.say(sam, 'gotit');
+  // Rule 16: what moved is pointed at as it's named, then Got it.
+  const moved = sp.locator('#oot-gc-box .gc-mine .gc-line', { hasText: 'Last Call' }).first();
+  assert.match(flat(await moved.innerText()), /Last Call moved to the opener/);
+  assert.match(flat(await sp.innerText('#oot-gc-box .gc-kicker')), /^SETLIST UPDATED · FROM PAT RIVERA/);
+  await R.spot(sam, moved); await P.hold(sam, 1800); await R.unspot(sam);
   await R.sameLabel(sam, '#oot-gc-box .gc-ack', 'Got it');
   await P.quick(sam, sp.locator('#oot-gc-box .gc-ack'));
   await sp.waitForSelector('#oot-gc-box .gc-acked');

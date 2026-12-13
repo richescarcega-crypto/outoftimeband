@@ -109,10 +109,21 @@ test('TUT-PUB Send the setlist to the band: Pat publishes the setlist for the gi
   await P.quick(sam, it.locator('.ns-open'));
   await sp.waitForSelector('#oot-gc-box .gc-ack', { timeout: 20000 });
   R.say(sam, 'gotit');
+  assert.match(flat(await sp.innerText('#oot-gc-box .gc-kicker')), /^SETLIST UPDATED · FROM PAT RIVERA/);
   await R.sameLabel(sam, '#oot-gc-box .gc-ack', 'Got it');
   await P.quick(sam, sp.locator('#oot-gc-box .gc-ack'));
   await sp.waitForSelector('#oot-gc-box .gc-acked');
-  await R.closing(sam, 'next', sp.locator('#oot-gc-box'));
+  // Sam sees the songs themselves: the gig's View setlist opens the setlist on Setlists.
+  R.say(sam, 'view');
+  const vsl = sp.locator('#gig-detail-modal.on #r366-gig-setlist');
+  await R.sameLabel(sam, vsl.locator('b'), 'View setlist');
+  await P.quick(sam, vsl);
+  const rowsS = sp.locator('#sll .setlist-expanded-song');
+  await sp.waitForFunction(() => document.querySelectorAll('#sll .setlist-expanded-song').length === 4, null, { timeout: 15000 });
+  assert.deepEqual((await rowsS.locator('.setlist-expanded-title').allInnerTexts()).map(flat), SONGS.map((x) => x[0]));
+  R.say(sam, 'songs');
+  await R.showEach(sam, [rowsS.nth(0), rowsS.nth(1)]);   // SHOW-EACH (rule 16): the first two songs, in order
+  await R.closing(sam, 'next', sp.locator('#sll .slc').first());
   R.seg.end(g, sam);
   R.allQuotedChecked();
   console.log('[TUT-PUB taps]', JSON.stringify(P.taps()));

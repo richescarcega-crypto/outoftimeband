@@ -22,7 +22,7 @@
     {"id": "sources", "who": "pat", "text": "Each one says where it came from."},
     {"id": "runtime", "who": "pat", "text": "The video's own running time is kept apart. Videos often have an intro."},
     {"id": "length", "who": "pat", "text": "The setlist length comes from the studio recording. Change it if yours runs longer."},
-    {"id": "miss", "who": "pat", "text": "Didn't find it? Search again, or type it in yourself."},
+    {"id": "miss", "who": "pat", "text": "Didn't find it? Type the details in yourself."},
     {"id": "tempo", "who": "pat", "text": "No tempo found? Tap Tap tempo on the beat; the BPM fills in.", "taps": ["Tap tempo"]},
     {"id": "close", "who": "pat", "text": "It's close, not exact. Change it any time."},
     {"id": "save", "who": "pat", "taps": ["Save"], "text": "All set? Tap Save."},
