@@ -21,7 +21,7 @@ if (!marks) {
     if (!m) throw new Error(`${slug} ${who}: no logged markers in ${log} (a take from before the markers: re-film it)`);
     const ts = m[1].split(',').map(Number);
     const start = kept.segs.find((g) => g.who === who && g.startMark);
-    marks[who] = ts.map((t) => (start && Math.abs(start.startMark.t - t) < 0.01 ? start.startMark : { kind: 'end', t }));
+    marks[who] = ts.map((t) => (start && Math.abs(start.startMark.t - t) < 0.01 ? start.startMark : { kind: 'end', t, e: Math.max(...kept.segs.filter((g) => g.who === who && g.e < t).map((g) => g.e)) }));
   }
 }
 anchors(marks);

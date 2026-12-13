@@ -94,6 +94,10 @@ test('TUT-ROLES Roles: Pat makes Ed an admin (Guest explained), removes Jo and c
   await p.waitForSelector('#oot-roles .roles-row');
   const edRoles = p.locator('#oot-roles .roles-row', { hasText: 'Ed Brooks' });
   assert.deepEqual(await edRoles.locator('.roles-set').allInnerTexts(), ['Admin', 'Musician', 'Guest'], 'ROLE-WORDS');
+  // The row left to right, each ringed as it's named (Rich, Dec 13): Admin, Musician, Guest; then the pick.
+  R.say(pat, 'admins');
+  await P.show(pat, edRoles.locator('.roles-set[data-role="admin"]'));
+  await P.settle(pat);
   R.say(pat, 'musician');
   await P.show(pat, edRoles.locator('.roles-set[data-role="member"]'));
   await P.settle(pat);

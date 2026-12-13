@@ -34,6 +34,11 @@
       "text": "Tap Change role."
     },
     {
+      "id": "admins",
+      "who": "pat",
+      "text": "Admins help you run the band."
+    },
+    {
       "id": "musician",
       "who": "pat",
       "text": "Musicians play, vote and text the band."
