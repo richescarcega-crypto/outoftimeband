@@ -81,9 +81,8 @@ test('TUT-INVITE Invite your musicians: Pat makes Sam\'s invitation from Mates, 
   assert.deepEqual((await roles.allInnerTexts()).map((x) => x.trim()), ['Musician', 'Sub'], 'Musician, then Sub');
   assert.equal(await roles.nth(0).getAttribute('aria-pressed'), 'true', 'Musician is picked');
   R.say(pat, 'musician');
-  await R.showEach(pat, [roles.nth(0), roles.nth(1)], 1200);
-  await P.show(pat, roles.nth(0));
-  await P.settle(pat);
+  // Musician, Sub, then Musician again as "leave Musician selected" is said; no extra hold after (Dec 13 silence gate).
+  await R.showEach(pat, [roles.nth(0), roles.nth(1), roles.nth(0)], 1200);
   assert.equal(await roles.nth(0).getAttribute('aria-pressed'), 'true', 'Musician stays picked');
   R.say(pat, 'createlink');
   await P.tap(pat, '#oot-invite .inv-create', 'Create invitation link');
@@ -144,12 +143,14 @@ test('TUT-INVITE Invite your musicians: Pat makes Sam\'s invitation from Mates, 
   await P.tap(sam, '#oot-onboard .onb-go-create', 'Create an account and join');
   await J.waitOnb(sp, 'create-account');
   R.say(sam, 'form');
-  await R.type(sam, '#oot-onboard .onb-name', CAST.sam.name);
-  await held(R, sam, '#oot-onboard .onb-name');
-  await R.type(sam, '#oot-onboard .onb-email', CAST.sam.email);
-  await held(R, sam, '#oot-onboard .onb-email');
-  await R.type(sam, '#oot-onboard .onb-password', PW);
-  await held(R, sam, '#oot-onboard .onb-password');
+  // Rich (request 88): the typing keeps up with the line (30 ms a key, a short ring on each field), so the form is
+  // filled while it's said, not 7 s after.
+  await R.type(sam, '#oot-onboard .onb-name', CAST.sam.name, 30);
+  await held(R, sam, '#oot-onboard .onb-name', 500);
+  await R.type(sam, '#oot-onboard .onb-email', CAST.sam.email, 30);
+  await held(R, sam, '#oot-onboard .onb-email', 500);
+  await R.type(sam, '#oot-onboard .onb-password', PW, 30);
+  await held(R, sam, '#oot-onboard .onb-password', 500);
   await P.tap(sam, '#oot-onboard .onb-submit', 'Create account');
   await J.waitOnb(sp, 'join');
   R.say(sam, 'join');
@@ -157,8 +158,7 @@ test('TUT-INVITE Invite your musicians: Pat makes Sam\'s invitation from Mates, 
   await J.waitOnb(sp, 'none');
   await homeHasArt(sp);
   R.say(sam, 'home');
-  await P.show(sam, sp.locator('#oot-newhere .nh-go'));
-  await P.settle(sam);
+  await P.show(sam, sp.locator('#oot-newhere .nh-go'));   // no settle after: the hold on Pat's phone follows (silence gate)
   R.seg.end(g, sam);
   // No off-camera change to Sam: Pat's Mates shows Sam exactly as Sam joined (initials, no photo yet), so nothing
   // appears that the viewer didn't see happen.

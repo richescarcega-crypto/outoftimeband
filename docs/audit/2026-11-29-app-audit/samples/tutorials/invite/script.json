@@ -19,7 +19,7 @@
       "taps": [
         "Invite a musician"
       ],
-      "text": "It's just you for now. Tap Invite a musician."
+      "text": "It's just you for now. To add a bandmate, tap Invite a musician."
     },
     {
       "id": "forwho",
@@ -34,7 +34,7 @@
     {
       "id": "createlink",
       "who": "pat",
-      "text": "Tap Create invitation link.",
+      "text": "To make Sam's link, tap Create invitation link.",
       "taps": [
         "Create invitation link"
       ]
@@ -67,7 +67,7 @@
     {
       "id": "days",
       "who": "pat",
-      "text": "Each invitation link works for 7 days."
+      "text": "Each link works once, for one person, within 7 days."
     },
     {
       "id": "close",
