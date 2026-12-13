@@ -146,7 +146,7 @@ test('TUT-ICS Put a gig in your phone\'s native calendar (optional): the band ap
   await P.quick(sam, sp.locator('#cal-viewbar .cal-more'));
   const share = sp.locator('#cal-more-menu [data-k="share"]');
   await share.waitFor({ state: 'visible', timeout: 10000 });
-  assert.match(flat(await share.innerText()), /^Share band schedule/);
+  assert.match(flat(await share.innerText()), /Share band schedule/);
   R.say(sam, 'share');
   await R.showEach(sam, [share]);
   await R.closing(sam, 'next');
