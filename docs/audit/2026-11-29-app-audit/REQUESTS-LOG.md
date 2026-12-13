@@ -214,4 +214,5 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 | 38 | profile-photo "Add your profile photo" re-cut (statement lead-in with purpose, tone pass, every bandmate then Pat's phone), 29b8d9d (1:10) | Dec 13, 4:02 AM | approved ("I'm good with that video")
 | 39 | publish-setlist "Publish a setlist" re-cut (section 7 rules: tab line, notice line, green note), 0f58400 (1:30) | Dec 14, morning | reviewed: re-cut (request 126) |
 | 40 | overview "Watch the overview first" re-render (requests 111, 113–120: what the app is, tabs introduced on Home, social pages shown, flyer, Pay path, handoff), 4d3ec7e (3:40) | Dec 14, morning | approved ("That video is pretty good, approved") |
-| 41 | invite "Invite your musicians" re-take (single-use line "Each link works once, for one person, within 7 days.", 30 ms typing, section 7 lines), 56770e2 (2:07) | Dec 14, morning | reviewed: re-cut (request 127) |
+| 41 | invite "Invite your musicians" re-take (single-use line "Each link works once, for one person, within 7 days.", 30 ms typing, section 7 lines), 56770e2 (2:07) | Dec 14, morning | approved once request 127 is in ("Other than that the video is good") |
+| 42 | band-look "Make it your band: logo and band photo" (first time seen in re-cut form: purpose lines, request 85 lines, Next line), ae1c7c2 (2:11) | Dec 14, morning | sent |
