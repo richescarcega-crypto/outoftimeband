@@ -16,7 +16,12 @@
   {
    "id": "book",
    "who": "pat",
-   "text": "Tap the date of the show."
+   "text": "To set the day, tap the show's date."
+  },
+  {
+   "id": "kinds",
+   "who": "pat",
+   "text": "Choose the event type: gig, rehearsal, blackout, custom, or personal."
   },
   {
    "id": "book2",
@@ -26,17 +31,17 @@
   {
    "id": "details",
    "who": "pat",
-   "text": "Type the show's name and the venue."
+   "text": "Enter the show's name and venue."
   },
   {
    "id": "times",
    "who": "pat",
-   "text": "Add the times. Load-in is just for the band; set time can go on flyers."
+   "text": "Add the times. Load-in stays within the band; set time can appear on flyers."
   },
   {
    "id": "add",
    "who": "pat",
-   "text": "Tap Add gig.",
+   "text": "To save the gig, tap Add gig.",
    "taps": [
     "Add gig"
    ]
@@ -44,12 +49,17 @@
   {
    "id": "mark",
    "who": "pat",
-   "text": "The date now shows a gold ticket: that's a gig."
+   "text": "A gold ticket on the date marks it as a gig."
   },
   {
    "id": "sees",
    "who": "sam",
-   "text": "On your bandmate Sam's phone, the next gig is right on Home, with its load-in."
+   "text": "Every bandmate gets the new gig. Here it is on your bandmate Sam's phone."
+  },
+  {
+   "id": "sees2",
+   "who": "sam",
+   "text": "The next gig is on Home, with its load-in."
   },
   {
    "id": "next",

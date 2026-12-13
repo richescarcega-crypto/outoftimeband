@@ -103,3 +103,22 @@ import { toastTap } from './tutorial-recut.mjs';
 import { RECORD } from './tutorial-kit.mjs';
 import { paced } from './tutorial-paced.mjs';
 export const tapToast = (R, s, sel, label, id, re, P = paced(R)) => toastTap(R, P, s, sel, label, id, re);
+
+/** Request 88 (Rich, Dec 13): typing never trails the narration. Types `text` so the last key lands at least 0.4 s
+ *  before the line now being said ends: 70 ms a key when that fits, faster when it doesn't (never under 12 ms). Two
+ *  fields under one line split it: `share` is the part of what's left of the line this field may use (0.5, then 1).
+ *  Recording only; the assertion fails the take if a field is still being typed when its words have ended. */
+export async function typeInLine(R, L, s, sel, text, share = 1) {
+  const loc = typeof sel === 'string' ? s.page.locator(sel) : sel;
+  if (process.env.OOT_RECORD_TUTORIAL !== '1') return loc.pressSequentially(text);
+  const cue = R.cues[R.cues.length - 1];
+  const now = () => (Date.now() - s.t0) / 1000;
+  const end = cue.t + L.dur(cue.id);
+  const budget = (end - 0.4 - now()) * share;
+  const delay = Math.max(12, Math.min(70, Math.floor(budget * 1000 / Math.max(1, text.length))));
+  await R.type(s, loc, text, delay);   // kit 5aadbed: R.type's per-key delay
+  const margin = end - now();
+  console.log(`[TYPE-IN-LINE] ${cue.id}: "${text.slice(0, 30)}" at ${delay} ms a key, done ${margin.toFixed(2)} s before the line ends`);
+  assert.ok(margin >= 0, `request 88: "${text}" was still being typed ${(-margin).toFixed(2)} s after line "${cue.id}" ended`);
+  return margin;
+}

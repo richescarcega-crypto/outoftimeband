@@ -20,6 +20,7 @@ import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, co
 import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, BAND } from './tutorial-kit.mjs';
+import { typeInLine } from './tutorial-calfind.mjs';   // request 88: typing ends inside its line
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
 
@@ -74,6 +75,11 @@ test('TUT-G Book a gig: Pat adds a gig from Calendar, Sam\'s Home shows it with 
   if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#evm.on'); await p.waitForTimeout(1900); });
   await R.quick(pat, p.locator('#sc-cal .dc', { has: p.locator('.dn', { hasText: new RegExp('^' + DAY + '$') }) }).first());
   await p.waitForSelector('#evm.on');
+  // Rich's rule: the five kinds, named and ringed in order; then Gig on its own line.
+  const kindNames = (await p.locator('#evm.on button').evaluateAll((bs) => bs.filter((b) => b.offsetParent).map((b) => b.innerText.split('\n')[0].trim()))).filter((t) => /^(Gig|Rehearsal|Blackout|Custom|Personal)$/.test(t));
+  assert.deepEqual(kindNames, ['Gig', 'Rehearsal', 'Blackout', 'Custom', 'Personal'], 'the kinds the line names, in order');
+  R.say(pat, 'kinds');
+  await R.showEach(pat, kindNames.map((t) => p.locator('#evm.on button', { hasText: new RegExp('^' + t) }).first()), 800);
   R.say(pat, 'book2');
   const gigBtn = p.locator('#evm button', { hasText: 'Show, performance' }).first();
   assert.match(flat(await gigBtn.innerText()), /^gig show, performance, paid event$/i, 'the option reads Gig');
@@ -91,15 +97,15 @@ test('TUT-G Book a gig: Pat adds a gig from Calendar, Sam\'s Home shows it with 
   assert.equal(flat(await p.innerText('#gig-detail-modal.on .oot-time-tip')), 'Tip: type 530 for 5:30 PM, 530a for AM.');
   await R.settle();
   R.say(pat, 'details');
-  await R.type(pat, '#gd-name', GIG);
-  await R.type(pat, '#gd-venue', 'Pier Street Hall');
-  await R.showEach(pat, [p.locator('#gd-name'), p.locator('#gd-venue')]);   // Rich, Dec 13: what was typed, held and ringed
+  await typeInLine(R, L, pat, '#gd-name', GIG, 0.5);
+  await typeInLine(R, L, pat, '#gd-venue', 'Pier Street Hall');
+  await R.showEach(pat, [p.locator('#gd-name'), p.locator('#gd-venue')], 900);   // DEAD-AIR (Dec 13 review: 4.8 s at 1.8 s a ring)   // Rich, Dec 13: what was typed, held and ringed
   await R.settle();
   R.say(pat, 'times');
-  await R.type(pat, '#gd-loadin', '6:00'); await p.locator('#gd-loadin').blur();
-  await R.type(pat, '#gd-settime', '8:00'); await p.locator('#gd-settime').blur();
+  await typeInLine(R, L, pat, '#gd-loadin', '6:00', 0.5); await p.locator('#gd-loadin').blur();
+  await typeInLine(R, L, pat, '#gd-settime', '8:00'); await p.locator('#gd-settime').blur();
   assert.deepEqual([await p.inputValue('#gd-loadin'), await p.inputValue('#gd-settime')], ['6:00 PM', '8:00 PM']);
-  await R.showEach(pat, [p.locator('#gd-loadin'), p.locator('#gd-settime')]);
+  await R.showEach(pat, [p.locator('#gd-loadin'), p.locator('#gd-settime')], 900);   // DEAD-AIR (Dec 13 review: 4.8 s at 1.8 s a ring)
   await R.settle();
   R.say(pat, 'add');
   // No dead air (Dec 13 review: 3.2 s of still Calendar before the ticket line): the next line starts ~1.2 s after the sheet closes.
@@ -123,7 +129,8 @@ test('TUT-G Book a gig: Pat adds a gig from Calendar, Sam\'s Home shows it with 
   if (RECORD) await sp.waitForTimeout(800);
   g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);   // the screen is up before its line is said
-  R.say(sam, 'sees');
+  R.say(sam, 'sees'); await R.until(1, 0.3);   // request 96: every bandmate gets it, then Sam's phone
+  R.say(sam, 'sees2');
   await R.show(sam, next);
   await R.settle();
   await R.closing(sam, 'next', sp.locator('#oot-home-photo'));
