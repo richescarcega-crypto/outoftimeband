@@ -152,7 +152,10 @@
       var rows = []; qs.forEach(function (d) { rows.push(d.data() || {}); }); return rows;
     }, function () { return []; })]).then(function (r) {
       return r[0].map(function (i) {
-        i.acceptedBy = r[1].filter(function (m) { return m.inviteToken && m.inviteToken === i.token; })
+        // Who joined with it: their membership carries the token, or (INVITE-ONCE) the invitation names them, which still
+        // holds after a rejoin moved their membership to a newer link.
+        var by = typeof i.acceptedBy === 'string' ? i.acceptedBy : '';
+        i.acceptedBy = r[1].filter(function (m) { return (m.inviteToken && m.inviteToken === i.token) || (by && m.uid === by); })
           .map(function (m) { return { memberId: str(m.memberId), name: str(m.displayName), joinedAt: Number(m.joinedAt || 0), status: str(m.status || 'active') }; });
         return i;
       });
@@ -187,19 +190,35 @@
     try { display = cleanName(opts.displayName, 'your name'); } catch (e) { return Promise.reject(e); }
     var now = Number(opts.now || Date.now());
     return getMembership(db, opts.bandId, uid).then(function (m) {
-      if (m && m.status === 'active') return { already: true, bandId: opts.bandId, role: m.role };
-      if (m) throw setupError('membership-inactive', 'You were removed from this band. Ask the bandleader to add you back.');
+      var active = m && m.status === 'active';
+      // REJOIN-REMOVED (Dec 13): an invitation brings a removed member back, or raises a sub (Guest) to a musician.
+      // Anyone else already in the band is simply in (the link is left unused).
+      if (active && m.role !== 'guest') return { already: true, bandId: opts.bandId, role: m.role };
+      if (m && !active && m.status !== 'removed') throw setupError('membership-inactive', 'Your membership in this band is not active. Ask your bandleader.');
       return readInvite(db, opts.bandId, opts.token).then(function (inv) {
+        var role = inviteRole(inv);
+        if (active && role !== 'member') return { already: true, bandId: opts.bandId, role: m.role };   // a sub opening a sub's link
         var state = inviteState(inv, now);
         if (state !== 'active') throw setupError('invite-' + state, INVITE_ENDED[state] || INVITE_ENDED['not-found']);
-        // The invitation's role, never anything else (a sub's link joins as a Guest).
-        var role = inviteRole(inv);
         var batch = db.batch();
-        batch.set(db.doc(bandPath(opts.bandId) + '/memberships/' + uid), { uid: uid, memberId: uid, role: role, status: 'active', displayName: display, joinedAt: now, inviteToken: str(opts.token) });
-        batch.set(db.doc(bandPath(opts.bandId) + '/members/' + uid), { name: display, inst: '', color: joinColor(now), status: 'active', order: now, role: role, uid: uid });
+        var mRef = db.doc(bandPath(opts.bandId) + '/memberships/' + uid), rRef = db.doc(bandPath(opts.bandId) + '/members/' + uid);
+        var back = !!m;
+        if (back) {
+          // The invitation's role, the new token, active again; the roster entry keeps its color, order and instrument.
+          batch.update(mRef, { role: role, status: 'active', inviteToken: str(opts.token), displayName: display, joinedAt: now });
+          batch.set(rRef, { name: display, status: 'active', role: role, uid: uid }, { merge: true });
+        } else {
+          // The invitation's role, never anything else (a sub's link joins as a Guest).
+          batch.set(mRef, { uid: uid, memberId: uid, role: role, status: 'active', displayName: display, joinedAt: now, inviteToken: str(opts.token) });
+          batch.set(rRef, { name: display, inst: '', color: joinColor(now), status: 'active', order: now, role: role, uid: uid });
+        }
         // INVITE-ONCE (Rich, Dec 13): the same batch marks the link used, so nobody else can join with it.
         batch.update(db.doc(bandPath(opts.bandId) + '/invites/' + str(opts.token)), { status: 'accepted', acceptedBy: uid, acceptedAt: now });
-        return batch.commit().then(function () { return { already: false, bandId: opts.bandId, role: role, bandName: inv.bandName }; });
+        return batch.commit().then(function () {
+          var out = { already: false, bandId: opts.bandId, role: role, bandName: inv.bandName };
+          if (back) out[active ? 'raised' : 'rejoined'] = true;
+          return out;
+        });
       });
     });
   }

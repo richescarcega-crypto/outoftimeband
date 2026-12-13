@@ -136,13 +136,14 @@ test('INVITE-ONCE two phones open one link: the first joins; the second is told 
   await pat.ctx.close(); await park.ctx.close(); await chen.ctx.close(); await late.ctx.close();
 });
 
-// The coordinator's INVITE-ONCE review, on phones: accounts that already have a membership in the band.
-// (a) Jo is removed, then sent a new link: Join band says she was removed (the same as before INVITE-ONCE), and the
-//     link isn't used up. (b) Rosa joined as a sub; a musician's link opened on her phone takes her into the band as
-//     she is (a Guest), and that link isn't used up either. Removal keeps the membership (status removed), so (c), a
-//     former member's inactive membership, is the same case as (a).
-// Shortcuts as above (links handed over by the test; stored records read with the rules off).
-test('INVITE-ONCE review: a removed musician and a sub open a new link', { timeout: 240000 }, async () => {
+// REJOIN-REMOVED (Dec 13), on phones: accounts that already have a membership in the band.
+// (a) Jo is removed (her membership stays, marked removed), then sent a new link: Join band brings her back as a
+//     musician, "Welcome back to <band>.", and the link is used. (b) Rosa joined as a sub; a musician's link opened on
+//     her phone offers Join band, and she becomes a musician, "You're now a musician in <band>.". Removal keeps the
+//     membership, so (c), a former member, is the same case as (a).
+// Shortcuts as above (links handed over by the test; stored records read with the rules off; account ids read with
+// page.evaluate).
+test('REJOIN-REMOVED a removed musician comes back, and a sub becomes a musician, with a new link', { timeout: 240000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const pat = await J.phone('INVONCE2-pat', [], null, GALAXY);
   const p = pat.page;
@@ -160,6 +161,7 @@ test('INVITE-ONCE review: a removed musician and a sub open a new link', { timeo
     return l;
   };
   const tokenOf = (l) => new URL(l).searchParams.get('join').split('.');
+  const mates = () => p.innerText('#ml');
 
   // Jo joins, then Pat removes her (Mates: Jo's ⋮ → Remove from band → Remove).
   const jo = await J.phone('INVONCE2-jo', [], null, GALAXY);
@@ -172,28 +174,47 @@ test('INVITE-ONCE review: a removed musician and a sub open a new link', { timeo
   await p.waitForSelector('#app-confirm', { state: 'visible' });
   await p.click('#app-confirm-ok');
   await waitForToast(p, (t) => /^Jo Marsh removed from/.test(t.text), 15000);
-  // (a) A new link for Jo, opened on her phone (still signed in): Join band → "You were removed…"; nothing changes.
+  await p.waitForFunction(() => !/Jo Marsh/.test(document.getElementById('ml').innerText), null, { timeout: 15000 });
+  // (a) A new link for Jo, opened on her phone (still signed in): Join band → back in, as a musician.
   const again = await newLink('Jo Marsh, keys');
   const [bandId, tokAgain] = tokenOf(again);
   await jo.page.goto(again);
   await J.waitOnb(jo.page, 'join');
+  await shot(jo.page, '4-jo-join-again');
   await jo.page.click('#oot-onboard .onb-join');
-  await jo.page.locator('#oot-onboard .onb-error', { hasText: 'You were removed from this band. Ask the bandleader to add you back.' }).waitFor({ state: 'visible', timeout: 15000 });
+  await J.waitOnb(jo.page, 'none');
+  await waitForToast(jo.page, (t) => t.text === `Welcome back to ${BAND}.`, 15000);
+  await J.homeShows(jo.page, BAND);
+  assert.equal(await jo.page.evaluate(() => document.body.getAttribute('data-band-role')), 'member');
   const uidJo = await jo.page.evaluate(() => firebase.auth().currentUser.uid);   // page.evaluate, for the check below
-  assert.equal((await readDoc(`bands/${bandId}/memberships/${uidJo}`)).status, 'removed');
-  assert.equal((await readDoc(`bands/${bandId}/invites/${tokAgain}`)).status, 'active', 'the link is not used up');
-  await shot(jo.page, '4-jo-removed-new-link');
+  assert.equal((await readDoc(`bands/${bandId}/memberships/${uidJo}`)).status, 'active');
+  assert.equal((await readDoc(`bands/${bandId}/invites/${tokAgain}`)).acceptedBy, uidJo, 'the link is used, by Jo');
+  await J.openTab(p, 'band', '#band-roster-menu-btn');
+  await p.waitForFunction(() => /Jo Marsh/.test(document.getElementById('ml').innerText), null, { timeout: 15000 });
 
-  // (b) Rosa joins as a sub; then a musician's link opened on her phone: she goes into the band as a Guest still.
+  // (b) Rosa joins as a sub; then a musician's link opened on her phone: Join band → a musician.
   const rosa = await J.phone('INVONCE2-rosa', [], null, GALAXY);
   await J.join(rosa, await newLink('Rosa Diaz, sub', true), 'Rosa Diaz', 'rosa@example.test', BAND);
   assert.equal(await rosa.page.evaluate(() => document.body.getAttribute('data-band-role')), 'guest');
   const mus = await newLink('Rosa Diaz, keys');
   const [, tokMus] = tokenOf(mus);
   await rosa.page.goto(mus);
+  await J.waitOnb(rosa.page, 'join');
+  await rosa.page.click('#oot-onboard .onb-join');
+  await J.waitOnb(rosa.page, 'none');
+  await waitForToast(rosa.page, (t) => t.text === `You're now a musician in ${BAND}.`, 15000);
   await J.homeShows(rosa.page, BAND);
-  assert.equal(await rosa.page.evaluate(() => document.body.getAttribute('data-band-role')), 'guest', 'a link never changes an existing member\'s role');
-  assert.equal((await readDoc(`bands/${bandId}/invites/${tokMus}`)).status, 'active', 'the musician\'s link is not used up');
+  assert.equal(await rosa.page.evaluate(() => document.body.getAttribute('data-band-role')), 'member');
+  const uidRosa = await rosa.page.evaluate(() => firebase.auth().currentUser.uid);   // page.evaluate, for the check below
+  assert.equal((await readDoc(`bands/${bandId}/members/${uidRosa}`)).role, 'member', 'her bandmates see Musician too');
+  assert.equal((await readDoc(`bands/${bandId}/invites/${tokMus}`)).acceptedBy, uidRosa);
+  // Pat's Invitations: both of Jo's links read Accepted by Jo Marsh (the first one too, after her rejoin).
+  await J.openTab(p, 'band', '#band-roster-menu-btn');
+  await openInvite(p);
+  await p.locator('#oot-invite .inv-row[data-status="accepted"]').first().waitFor();
+  const acc = await p.locator('#oot-invite .inv-row[data-status="accepted"]').allInnerTexts();
+  assert.equal(acc.filter((t) => /^Accepted by Jo Marsh/.test(t)).length, 2, acc.join(' | '));
+  assert.equal(await p.locator('#oot-invite .inv-row[data-status="accepted"]').filter({ hasText: /^Accepted by\s*·/ }).count(), 0, 'no row without a name');
 
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
   await pat.ctx.close(); await jo.ctx.close(); await rosa.ctx.close();

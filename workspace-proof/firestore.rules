@@ -277,6 +277,13 @@ service cloud.firestore {
         && get(p).data.status == 'active'
         && get(p).data.expiresAt > request.time.toMillis();
     }
+    // Who may accept an invitation: an account with no membership here, or (REJOIN-REMOVED) a removed member, or a
+    // sub (Guest) when the invitation is a musician's.
+    function rejoinable(bandId, uid, role) {
+      let p = /databases/$(database)/documents/bands/$(bandId)/memberships/$(uid);
+      return !exists(p) || get(p).data.status == 'removed'
+        || (get(p).data.status == 'active' && get(p).data.role == 'guest' && role == 'member');
+    }
     // The role an invitation gives (stored on it when it was made): 'member', or 'guest' for a sub. Invitations
     // made before subs had role 'member'. Nothing else: an invitation never makes an owner or admin.
     function inviteRole(bandId, token) {
@@ -543,9 +550,21 @@ service cloud.firestore {
                   && inviteValid(bandId, request.resource.data.get('inviteToken', ''))
                   && request.resource.data.role == inviteRole(bandId, request.resource.data.get('inviteToken', ''))
                   && inviteUsedBy(bandId, request.resource.data.get('inviteToken', ''), uid)));
-        allow delete: if false;
+        // REJOIN-REMOVED (Dec 13): with a fresh invitation, accepted in this same batch (INVITE-ONCE's one-use checks),
+        // a removed member comes back, or a sub (Guest) becomes what the invitation says. Only status (to active), role
+        // (exactly the invitation's), inviteToken, displayName and joinedAt change; a Guest can only be raised by it.
+        allow update: if signedIn() && uid == request.auth.uid
+          && (resource.data.status == 'removed' || (resource.data.status == 'active' && resource.data.role == 'guest'))
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'role', 'inviteToken', 'displayName', 'joinedAt'])
+          && request.resource.data.status == 'active'
+          && request.resource.data.role in ['member', 'guest']
+          && (resource.data.status == 'removed' || request.resource.data.role == 'member')
+          && request.resource.data.displayName is string && request.resource.data.displayName.size() > 0 && request.resource.data.displayName.size() <= 60
+          && inviteValid(bandId, request.resource.data.get('inviteToken', ''))
+          && request.resource.data.role == inviteRole(bandId, request.resource.data.get('inviteToken', ''))
+          && inviteUsedBy(bandId, request.resource.data.get('inviteToken', ''), uid);
         // Owners/admins may change someone else's role or status, but nobody
-        // can grant or take 'owner', and nobody can edit their own membership.
+        // can grant or take 'owner', and nobody can edit their own membership (except the rejoin above).
         allow update: if hasRole(bandId, ['owner', 'admin'])
           && uid != request.auth.uid
           && resource.data.role != 'owner'
@@ -834,7 +853,7 @@ service cloud.firestore {
           && request.resource.data.status == 'accepted'
           && request.resource.data.acceptedBy == request.auth.uid
           && request.resource.data.acceptedAt is number
-          && !exists(/databases/$(database)/documents/bands/$(bandId)/memberships/$(request.auth.uid))
+          && rejoinable(bandId, request.auth.uid, resource.data.get('role', 'member'))
           && getAfter(/databases/$(database)/documents/bands/$(bandId)/memberships/$(request.auth.uid)).data.get('inviteToken', '') == token;
         allow delete: if false;
       }
@@ -976,7 +995,15 @@ service cloud.firestore {
               && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['portraitAssetId'])
                   || myMemberId(bandId) == memberId || resource.data.get('sample', false) == true))
           || (activeMember(bandId) && myMemberId(bandId) == memberId
-              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'inst', 'av', 'color', 'portraitAssetId']));
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'inst', 'av', 'color', 'portraitAssetId']))
+          // REJOIN-REMOVED: your own roster entry, in the batch that brings you back or raises you with an invitation.
+          || (signedIn() && memberId == request.auth.uid
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'status', 'role', 'uid'])
+              && request.resource.data.uid == request.auth.uid
+              && rosterMatchesMembership(bandId, memberId)
+              && inviteUsedBy(bandId, getAfter(/databases/$(database)/documents/bands/$(bandId)/memberships/$(request.auth.uid)).data.get('inviteToken', ''), request.auth.uid)
+              && getAfter(/databases/$(database)/documents/bands/$(bandId)/memberships/$(request.auth.uid)).data.inviteToken
+                 != get(/databases/$(database)/documents/bands/$(bandId)/memberships/$(request.auth.uid)).data.get('inviteToken', ''));
       }
 
       // ── Important dates (r968's, moved with the band, or added on the Calendar): the band reads them;
