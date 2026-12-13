@@ -61,6 +61,33 @@ export async function bothWays(R, s, day, nextLabel, canDo) {
   }
 }
 
+/** GIG-DETAILS (Rich, Dec 13): on Gig details, what's there is named before what to tap: every part in screen order, top
+ *  to bottom (the Flyer and Setlist buttons, then each field's label, then the notes cards), each ringed quickly as it's
+ *  named. `names` is what the lines name, asserted against the screen; `groups` splits it across lines: [[lineId, n], ...].
+ *  Then the lesson says its action ("To change the gig, tap the three dots."). */
+export async function gigDetails(R, s, names, groups, ms = 650) {
+  const det = s.page.locator('#gig-detail-modal.on');
+  const parts = [];
+  for (const [sel, name] of [['#r366-gig-flyer', 'Flyer'], ['#r366-gig-setlist', 'Setlist']]) {
+    const l = det.locator(sel);
+    if (await l.count() && await l.isVisible()) parts.push([name, l]);
+  }
+  const cards = det.locator('.r366-gig-field, .r366-gig-notes-card');
+  for (let i = 0, n = await cards.count(); i < n; i++) {
+    const c = cards.nth(i);
+    if (await c.isVisible()) parts.push([flat(await c.locator('.r366-gig-label').first().textContent()), c]);
+  }
+  assert.deepEqual(parts.map(([n]) => n), names, 'Gig details shows these parts, in this order (the lines name them all)');
+  assert.equal(groups.reduce((a, [, k]) => a + k, 0), names.length, 'the lines cover every part');
+  let at = 0;
+  for (const [id, k] of groups) {
+    R.say(s, id);
+    await R.showEach(s, parts.slice(at, at + k).map(([, l]) => l), ms);
+    at += k;
+  }
+  await R.settle();
+}
+
 /** A ⋮ menu (Rich, Dec 13): every option ringed, top to bottom, about a second each, under one line that names them. */
 export async function walkMenu(R, s, items, id) {
   const n = await items.count();

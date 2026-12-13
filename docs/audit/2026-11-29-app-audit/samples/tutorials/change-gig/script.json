@@ -16,22 +16,32 @@
   {
    "id": "date",
    "who": "pat",
-   "text": "Tap the gig's date."
+   "text": "Tap the gig's date, then the gig."
   },
   {
-   "id": "gig",
+   "id": "short",
    "who": "pat",
-   "text": "Then tap the gig."
+   "text": "For your next gig, there's a shortcut: tap it at the top."
   },
   {
-   "id": "cando",
+   "id": "det1",
    "who": "pat",
-   "text": "This is the gig's details: its flyer, its setlist, and the three dots."
+   "text": "Here are the gig's details: its flyer and setlist, then the date and venue."
+  },
+  {
+   "id": "det2",
+   "who": "pat",
+   "text": "Then street address, city, load-in, sound check and set time."
+  },
+  {
+   "id": "det3",
+   "who": "pat",
+   "text": "Then the booking contact, for leaders only, and notes."
   },
   {
    "id": "change3",
    "who": "pat",
-   "text": "Want to see the options for this gig? Tap the three dots."
+   "text": "To change the gig, tap the three dots."
   },
   {
    "id": "menu",

@@ -24,7 +24,7 @@ import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, BAND } from './tutorial-kit.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
-import { calendarKey, bothWays, tapToast } from './tutorial-calfind.mjs';
+import { calendarKey, bothWays, tapToast, gigDetails } from './tutorial-calfind.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
 
 const require = createRequire(import.meta.url);
@@ -74,21 +74,26 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   await R.quick(pat, p.locator('#tb-cal'));   // rule 18: the button the opening line names
   await p.waitForSelector('#sc-cal.on .dc');
   await R.settle();
-  // CG-CUT (coordinator, Dec 13): one way to the gig, its date then the gig; no calendar key (Book a gig shows the ticket).
+  // BOTH-WAYS (Rich via the coordinator, Dec 13; replaces CG-CUT's one way): the gig's date, then the gig, both ringed; the
+  // header's Next-gig shortcut ringed while the day is open (ringed only, never tapped); then the gig is tapped. No calendar
+  // key (Book a gig shows the ticket). The gig is the band's next gig (asserted), so the shortcut is honest.
   R.say(pat, 'date');
-  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#cal-drawer .cal-event-detail-card', { state: 'visible' }); await p.waitForTimeout(1200); });
+  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#cal-drawer .cal-event-detail-card', { state: 'visible' }); await p.waitForTimeout(600); });
   await R.quick(pat, dateCell());
   const card = p.locator('#cal-drawer .cal-event-detail-card', { has: p.locator('.cal-event-title', { hasText: GIG }) }).first();
   await card.waitFor({ state: 'visible' });
-  R.say(pat, 'gig');
+  await R.showEach(pat, [card.locator('.cal-event-title')], 900);   // "then the gig": ringed as it is said
+  R.say(pat, 'short');
+  const nextGig = p.locator('#cal-next-gig-widget');
+  assert.equal(flat(await nextGig.innerText()), 'Next gig Dec ' + DAY, 'the shortcut is honest: this gig is the next gig');
+  await R.showEach(pat, [nextGig], 1200);
   // No dead air (Dec 13 review: 3.3 s of a still Gig details): the next line starts ~1.2 s after it opens.
-  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#gig-detail-modal.on #r366-gig-flyer', { state: 'visible' }); await p.waitForTimeout(1200); });
+  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#gig-detail-modal.on #r366-gig-flyer', { state: 'visible' }); await p.waitForTimeout(400); });   // Dec 13 rehearsal: 3.7 s before the details walk at 1.2 s
   await R.quick(pat, card.locator('.cal-event-title'));
   await p.waitForSelector('#gig-detail-modal.on #r366-gig-flyer');
   const kebab = p.locator('#gig-detail-modal.on #r366-gig-menu-wrap .oot-detail-kebab');
-  R.say(pat, 'cando');
-  await R.showEach(pat, [p.locator('#gig-detail-modal.on #r366-gig-flyer'), p.locator('#gig-detail-modal.on #r366-gig-setlist'), kebab], 1200);
-  await R.settle();
+  // GIG-DETAILS (Rich, Dec 13): what's on Gig details, in screen order, each ringed as it's named; then the action.
+  await gigDetails(R, pat, ['Flyer', 'Setlist', 'Date', 'Venue', 'Street address', 'City', 'Load-in', 'Sound check', 'Set time', 'Booking contact (leaders only)', 'Notes'], [['det1', 4], ['det2', 5], ['det3', 2]]);
   R.say(pat, 'change3');
   await R.quick(pat, kebab);
   await p.waitForSelector('#detail-action-sheet .songs-sheet-btn');

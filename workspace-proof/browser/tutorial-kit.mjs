@@ -31,6 +31,8 @@
 // key injected as a deploy configures it; footage only (never in the plain run): tap rings, the gold ring and dim drawn
 // with page.evaluate, toasts hidden before a tap (template 2) or when one lies over what a line points at, zoom and name badges added in the cut, and a stand-in navigator.share
 // so the Share button a Galaxy shows appears. Template 2 also sets the phones' clock with an init script (both runs).
+// Seeding: template 2's phones (L.INIT) start with Home's "New here?" banner already dismissed (localStorage
+// oot_newhere_off, as its ✕ leaves it), so it never covers a lesson; a lesson that shows the banner opts out with L.INIT_NEWHERE.
 import { performLessonTap, pointerStyle } from './tutorial-action.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -41,6 +43,8 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { REPO_ROOT } from './test-app-server.mjs';
 import { makePoster } from '../../tools/tutorials/posters.mjs';
 import { waitForToast } from './app-page.mjs';
+/** Seeding shortcut (named in the header): Home's "New here?" banner starts dismissed, as its ✕ leaves it. */
+const NEWHERE_OFF = "try { localStorage.setItem('oot_newhere_off', '1'); } catch (e) {}";
 
 export const RECORD = process.env.OOT_RECORD_TUTORIAL === '1';
 export const W = 824, H = 1540, BAND_H = 250;
@@ -65,8 +69,9 @@ export function lesson(slug, opts = {}) {
   const base = v2 ? CTX2 : CTX;
   const VCTX = RECORD ? Object.assign({}, base, { recordVideo: { dir: VID, size: v2 ? CTX2.viewport : { width: W / 2, height: H / 2 } } }) : base;
   // Template 2: the fixed clock in every run; the footage helpers only when recording.
-  const INIT = v2 ? clockScript(CLOCK) + (RECORD ? '\n' + FOOTAGE2 : '') : (RECORD ? FOOTAGE : null);
-  return { slug, v2, OUT, SCRIPT, NARR, VOICES, LINE, dur, VID, VCTX, INIT };
+  const INIT_NEWHERE = v2 ? clockScript(CLOCK) + (RECORD ? '\n' + FOOTAGE2 : '') : (RECORD ? FOOTAGE : null);
+  const INIT = v2 ? INIT_NEWHERE + '\n' + NEWHERE_OFF : INIT_NEWHERE;
+  return { slug, v2, OUT, SCRIPT, NARR, VOICES, LINE, dur, VID, VCTX, INIT, INIT_NEWHERE };
 }
 
 export const FOOTAGE = `addEventListener('pointerdown', function (e) {
