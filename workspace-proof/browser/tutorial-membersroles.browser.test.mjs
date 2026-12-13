@@ -182,7 +182,7 @@ test('TUT-M Members, invitations and roles: Pat invites Ed with an ordinary link
   R.say(pat, 'remove');
   await R.quick(pat, mate(p, 'Sam Okafor').locator('.oot-pop-kebab'));
   const rm = p.locator('.cal-ev-menu .mbr-remove');
-  assert.match(flat(await rm.innerText()), /Remove from band… Their account and other bands stay$/);
+  assert.match(flat(await rm.innerText()), /Remove from band… Removes them from this band only\. Any other bands they're in stay as they are\.$/);
   await R.settle();
   R.say(pat, 'remove2');
   await R.tap(pat, rm, null, 0.45);
