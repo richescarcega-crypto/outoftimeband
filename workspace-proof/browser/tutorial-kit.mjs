@@ -112,6 +112,11 @@ export async function fakeYouTube(ctx, catalogue = []) {
 }
 
 /** The narration-paced driver for one lesson: say a line, outline and tap what it names, let the result sit. */
+/** Rich, Dec 13: a toast is never hidden by the kit; a tap waits for the app's toast to fade on its own. */
+export async function toastsGone(page) {
+  if (!RECORD) return;
+  await page.waitForFunction(() => { const t = document.getElementById('app-toast'); return !t || t.style.display === 'none' || getComputedStyle(t).opacity === '0' || !t.offsetParent; }, null, { timeout: 12000 }).catch(() => {});
+}
 export function recorder(L) {
   const { LINE, dur } = L;
   const cues = [], segs = [];
@@ -141,12 +146,12 @@ export function recorder(L) {
   const unspot = async (s) => { if (RECORD) await s.page.evaluate(() => window.__spot(null)); };
   /** Outline, then tap after the spoken line. `labelSel` is where the words are, when not the control itself. */
   const zooms = [];
-  /** Template 2, recording only: clear toasts, and note a zoom on a target under 32 px for the cut. */
+  /** Template 2, recording only: wait for any toast to fade, and note a zoom on a target under 32 px for the cut. */
   const pressed = async (s, el) => {
     const t = (r) => { holds.push({ line: cur.id, ms: r.tapAt - r.ringAt }); lastTap = { line: cur.id, tapAt: r.tapAt }; return r; };
     if (!L.v2) return t(await performLessonTap(s.page, el, () => until(1, 0)));
+    await toastsGone(s.page);
     await el.scrollIntoViewIfNeeded();
-    await toastOff(s, el);
     const b = await el.boundingBox();
     const small = b && Math.min(b.width, b.height) < 32;
     const z = small ? { who: LINE[cur.id].who, a: at(s), z: Math.min(b.width, b.height) < 20 ? 2 : 1.6, cx: b.x + b.width / 2, cy: b.y + b.height / 2 } : null;
@@ -167,10 +172,10 @@ export function recorder(L) {
   /** A tap the line doesn't name (a ⋮, a row): a short outline so the eye can follow. */
   const quick = async (s, loc) => { count(); await loc.waitFor({ state: 'visible', timeout: 15000 }); if (RECORD) await pressed(s, loc); else await loc.click(); };
   /** Point at something the line talks about without tapping it. */
-  /** Recording only: a toast lying over what the line points at is hidden (a new toast shows as usual). */
+  /** Recording only: if a toast lies over what the line points at, wait for it to fade (Rich: never hide a toast). */
   const uncover = async (s, loc) => {
     const r = await loc.boundingBox({ timeout: 3000 }).catch(() => null);
-    if (r) await s.page.evaluate((r) => { const t = document.getElementById('app-toast'); if (!t || t.style.display === 'none' || getComputedStyle(t).opacity === '0') return; const b = t.getBoundingClientRect(); if (b.right > r.x && b.x < r.x + r.width && b.bottom > r.y && b.y < r.y + r.height) { t.style.opacity = '0'; t.style.display = 'none'; } }, r);
+    if (r && await s.page.evaluate((r) => { const t = document.getElementById('app-toast'); if (!t || t.style.display === 'none' || getComputedStyle(t).opacity === '0') return false; const b = t.getBoundingClientRect(); return b.right > r.x && b.x < r.x + r.width && b.bottom > r.y && b.y < r.y + r.height; }, r)) await toastsGone(s.page);   // waits; never hides
   };
   const show = async (s, loc, frac = 0.7) => { await loc.waitFor({ state: 'visible', timeout: 15000 }); if (RECORD) { await uncover(s, loc); await spot(s, loc); await until(1, 0); await s.page.waitForTimeout(400); await unspot(s); } };
   /** SHOW-EACH (Rich, Dec 12): when a line names several things on screen ("recording, BPM and length, all filled in"),
@@ -290,7 +295,7 @@ export const CAST = {
   dana: { name: 'Dana Reyes', email: 'dana@example.test', badge: 'MEMBER 4 · Dana', bg: '0x4a9eff', ink: '0xffffff' },
   rosa: { name: 'Rosa Diaz', email: 'rosa@example.test', badge: 'SUB 1 · Rosa', bg: '0xc47dff', ink: '0xffffff' }
 };
-export const BANNED = [[/\brevs?\b/i, 'rev'], [/musicbrainz/i, 'MusicBrainz'], [/\bsync/i, 'sync'], [/\bconsole\b/i, 'console'], [/copy from the original app/i, 'copy from the original app'], [/\bcross\b/i, 'cross (say "the X at the top right")']];
+export const BANNED = [[/\brevs?\b/i, 'rev'], [/musicbrainz/i, 'MusicBrainz'], [/\bsync/i, 'sync'], [/\bconsole\b/i, 'console'], [/copy from the original app/i, 'copy from the original app'], [/\bcross\b/i, 'cross (say "the X at the top right")'], [/\bHome (says|shows|has)\b/i, 'Home says/shows/has (Rich: say "a banner shows up on Home", or what is on Home, plainly)']];
 
 /** The phones' clock: Date reads `iso` when the page loads and runs on from there (timers are untouched). */
 export function clockScript(iso) {
@@ -320,23 +325,6 @@ window.__spot = function (r) {
 };
 window.__clearToasts = function () { var t = document.getElementById('app-toast'); if (t) { t.style.opacity = '0'; t.style.display = 'none'; } };`;
 
-/** The app's own note (#app-toast) is never hidden on camera (bandleader, Dec 13): if it sits over the target, the
- *  take waits for it to fade by itself (up to 10 s), so every note is seen for its full time. The note has
- *  pointer-events:none, so it never blocks a tap; this is only about what the viewer sees. */
-export async function toastOff(s, el) {
-  if (!RECORD) return;
-  const b = await el.boundingBox().catch(() => null);
-  if (!b) return;
-  await s.page.waitForFunction((r) => {
-    const t = document.getElementById('app-toast');
-    if (!t) return true;
-    const cs = getComputedStyle(t);
-    if (cs.display === 'none' || +cs.opacity < 0.05) return true;
-    const q = t.getBoundingClientRect();
-    return q.right < r.x || q.left > r.x + r.width || q.bottom < r.y || q.top > r.y + r.height;
-  }, b, { timeout: 10000, polling: 200 }).catch(() => {});
-}
-
 /** The script rules, checked before anything is recorded. */
 export function checkScript(SCRIPT) {
   const bad = [];
@@ -345,6 +333,7 @@ export function checkScript(SCRIPT) {
     const words = l.text.split(/\s+/).filter(Boolean).length;
     if (words > T2.WORDS) bad.push(`${l.id}: ${words} words (at most ${T2.WORDS})`);
     for (const [re, w] of BANNED) if (re.test(l.text)) bad.push(`${l.id}: says "${w}"`);
+    if (/calendar/i.test(l.text) && !/band app|band's|native|iPhone|Google|calendar file/i.test(l.text)) bad.push(`${l.id}: says "calendar" without saying which (the band app's Calendar, or the iPhone's Calendar app / Google Calendar)`);
     for (const t of l.taps || []) if (!l.text.includes(t)) bad.push(`${l.id}: quotes "${t}" but doesn't say it`);
   });
   assert.deepEqual(bad, [], 'the script follows template 2');

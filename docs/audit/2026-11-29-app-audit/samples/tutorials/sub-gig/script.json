@@ -18,7 +18,7 @@
     {"id": "role", "who": "pat", "text": "Tap Change role to see everyone's role."},
     {"id": "guest", "who": "pat", "taps": ["Guest"], "text": "Then tap Guest on Rosa's line."},
     {"id": "sees", "who": "rosa", "text": "Rosa's phone now says Guest. She sees the gigs, setlists and band chat."},
-    {"id": "cal", "who": "rosa", "text": "Her band app Calendar has the gig, like everyone's."},
+    {"id": "cal", "who": "rosa", "text": "Her Calendar has the gig, like everyone's."},
     {"id": "gig", "who": "rosa", "text": "Tap the date for the time and place."},
     {"id": "payopen", "who": "pat", "taps": ["New pay entry"], "text": "After the gig, pay her. On Pay, tap New pay entry."},
     {"id": "split", "who": "pat", "taps": ["Split gig pay"], "text": "Tap Split gig pay."},
