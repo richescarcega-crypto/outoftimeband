@@ -16203,6 +16203,18 @@ body.light .sg-card .sg-auto{color:#11602f;}
 #import-songs-preview-list .ip-ok{color:#7fd4ff;}
 #import-songs-preview-list .ip-lookup{display:flex;gap:8px;align-items:center;padding:10px 6px;font-size:12.5px;color:#dbe8ff;}
 body.light #import-songs-preview-list .ip-fields input{background:#fff;color:#14213d;border-color:#9fb3d9;}
+/* PASTE-LIGHT (Dec 13): in light mode the preview is a white surface like the sheet (it was the dark panel tinted grey),
+   and every status reads at 4.5:1 or better; Ready in the light success green. The summary line was 3.3:1 in dark
+   and 2.5:1 in light. */
+#import-songs-modal #import-songs-preview-summary{color:#a8d4ff !important;}
+body.light #import-songs-modal #import-songs-preview-summary{color:#1a56c4 !important;}
+body.light #import-songs-preview-list{background:#fff !important;border-color:#c8d4e8 !important;}
+body.light #import-songs-preview-list .ip-row{border-bottom-color:#e2e8f3;}
+body.light #import-songs-preview-list .ip-ok{color:#0b6b33;}
+body.light #import-songs-preview-list .ip-dup{color:#b3261e;}
+body.light #import-songs-preview-list .ip-warn{color:#805b00;}
+body.light #import-songs-preview-list .ip-lookup{color:#14213d;}
+body.light #import-songs-preview-list .ip-fields input::placeholder{color:#5a6a85 !important;-webkit-text-fill-color:#5a6a85 !important;opacity:1;}
 .sg-msg{font-size:12.5px;color:#ffb36b;margin:4px 0;}
 #si-find{padding:4px 0 10px;border-bottom:1px solid #0d1f3a;margin-bottom:8px;}
 #si-find .af-label small{font-family:'Exo 2',sans-serif;letter-spacing:0;text-transform:none;opacity:.75;margin-left:4px;}

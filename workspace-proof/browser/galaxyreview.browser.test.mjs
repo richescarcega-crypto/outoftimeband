@@ -11,6 +11,8 @@
 //
 // Shortcuts a customer can't take: accounts are made in the emulator; YouTube (oEmbed, search, video length) is
 // answered by the test (page.route), and the search key is injected (addInitScript) as a deploy would configure it.
+// Light mode for the paste-preview screenshots and contrast check is switched with the app's own toggleDarkMode
+// through page.evaluate.
 // Everything else is done by tapping and typing on a 412 px phone.
 
 import { test, before, after } from 'node:test';
@@ -23,6 +25,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast, gigMenu } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
+import { measure, ratios } from './contrast.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -52,6 +55,38 @@ async function fakeYouTube(page) {
   await page.route('https://www.youtube.com/oembed**', (route) => route.fulfill({ json: { title: 'Valerie (Live at the Pier) | Night Owls cover', author_name: 'festivalfan88', thumbnail_url: 'https://i.ytimg.com/vi/LiveCov3r01/hqdefault.jpg' } }));
   await page.route('https://www.googleapis.com/youtube/v3/videos**', (route) => route.fulfill({ json: { items: [{ id: 'LiveCov3r01', contentDetails: { duration: 'PT3M45S' } }] } }));
   await page.route('https://i.ytimg.com/**', (route) => route.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect width="320" height="180" fill="#333"/></svg>' }));
+}
+/** The paste preview in dark then light (light via toggleDarkMode through page.evaluate: shortcut, screenshots and
+ *  contrast only): screenshots, then every status line, the summary and the typed rows measured. OOT_PASTE_TAG names
+ *  the screenshots (before/after); OOT_PASTE_REPORT_ONLY=1 logs low contrast instead of failing (the "before" run). */
+async function pastePreviewCheck(s, page) {
+  const dec = await s.ctx.newPage(); await dec.goto('about:blank'); await page.bringToFront();
+  const low = [], tag = process.env.OOT_PASTE_TAG || 'after', SHOTS = process.env.OOT_THREE_SHOTS || '';
+  for (const mode of ['dark', 'light']) {
+    await page.evaluate((m) => { if (document.body.classList.contains('light') !== (m === 'light')) window.toggleDarkMode(); for (const id of ['app-toast', 'app-banner']) { const t = document.getElementById(id); if (t) t.style.display = 'none'; } }, mode);
+    await page.locator('#import-songs-preview-list .ip-row').last().scrollIntoViewIfNeeded();
+    await page.waitForTimeout(400);
+    if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, `paste-preview-${mode}-${tag}.png`) }); }
+    const list = await page.locator('#import-songs-preview-list').boundingBox();
+    const sum = await page.locator('#import-songs-preview-summary').boundingBox();
+    const inside = (it, r) => it.box.y >= r.y - 1 && it.box.y + it.box.h <= r.y + r.height + 1 && it.box.x >= r.x - 1 && it.box.x + it.box.w <= r.x + r.width + 1;
+    const items = (await ratios(dec, await measure(page), CTX.deviceScaleFactor)).filter((it) => inside(it, list) || inside(it, sum));
+    const st = items.filter((it) => /ip-st/.test(it.sel)).map((it) => it.text);
+    assert.ok(st.some((t) => t === 'Ready') && st.some((t) => /^No artist/.test(t)) && st.some((t) => /left out/.test(t)), `${mode}: every kind of status measured: ${st.join(' | ')}`);
+    assert.ok(items.some((it) => it.sel.includes('#import-songs-preview-summary')), `${mode}: the summary measured`);
+    for (const it of items) if (it.ratio < it.need) low.push(`${mode} "${it.text}" ${it.ratio}:1 (${it.fg} on ${it.bg})`);
+    if (mode === 'light') {
+      const look = await page.evaluate(() => ({ panel: getComputedStyle(document.getElementById('import-songs-preview-list')).backgroundColor, ready: getComputedStyle(document.querySelector('#import-songs-preview-list .ip-ok')).color }));
+      if (process.env.OOT_PASTE_REPORT_ONLY !== '1') {
+        assert.equal(look.ready, 'rgb(11, 107, 51)', 'Ready in the readable success green (#0b6b33)');
+        assert.equal(look.panel, 'rgb(255, 255, 255)', 'a light surface, like the sheet');
+      } else console.log('[paste-preview before] light panel', look.panel, 'Ready', look.ready);
+    }
+  }
+  await page.evaluate(() => { if (document.body.classList.contains('light')) window.toggleDarkMode(); });
+  await dec.close();
+  if (process.env.OOT_PASTE_REPORT_ONLY === '1') console.log('[paste-preview before] below AA:\n' + (low.join('\n') || '(none)'));
+  else assert.deepEqual(low, [], 'every paste-preview label reads at WCAG AA in dark and light');
 }
 async function songsMenu(page, label) {
   await J.openTab(page, 'songs', '#songs-menu-btn');
@@ -83,6 +118,9 @@ test('GR1 Galaxy review: Quick paste preview, Add Song → Find, needs-setlist r
   await page.waitForSelector('#import-songs-preview-list .ip-row');
   const sts = await page.$$eval('#import-songs-preview-list .ip-st', (e) => e.map((x) => x.textContent));
   assert.deepEqual(sts, ['Ready', 'Ready', 'Pasted twice · left out', 'Ready', 'No artist (add one, or leave it blank)']);
+  // PASTE-LIGHT (Dec 13): every status line and the summary read at WCAG AA in dark and light, measured against
+  // the pixels behind them; the light panel is a light surface, not grey. Screenshots: OOT_THREE_SHOTS=<dir>.
+  await pastePreviewCheck(rich, page);
   assert.equal(await page.innerText('#import-songs-commit-btn'), 'Add 4 songs');
   await page.locator('#import-songs-preview-list .ip-row').nth(4).locator('.ip-artist').fill('The Fictionals');
   await page.locator('#import-songs-preview-list .ip-row').nth(4).locator('.ip-artist').press('Tab');
