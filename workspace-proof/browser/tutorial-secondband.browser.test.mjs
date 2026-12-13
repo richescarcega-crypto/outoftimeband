@@ -74,6 +74,7 @@ test('TUT-2BAND A second band: Sam starts The Low Tide Trio from Home ⋮, then 
   await R.type(sam, '#oot-onboard .onb-band-name', TRIO);
   await held(R, sam, '#oot-onboard .onb-band-name');   // the finished entry, ringed
   // The app's welcome note (with what to do next) is said while it's up, ringed (TOAST-HELD).
+  R.seg.badgeAtNextTap(g, sam, "BANDLEADER · Sam's phone");   // from Create my band on, Sam leads The Low Tide Trio (Owner)
   await toastTap(R, P, sam, '#oot-onboard .onb-create-band', 'Create my band', 'welcome', /^Welcome to The Low Tide Trio! Invite your first bandmate from Mates\.$/);
   await J.waitOnb(sp, 'none');
   await J.homeShows(sp, TRIO);
@@ -90,6 +91,7 @@ test('TUT-2BAND A second band: Sam starts The Low Tide Trio from Home ⋮, then 
   R.say(sam, 'pick');
   await P.tap(sam, hsb, BAND, hsb.locator('b'));
   await J.waitOnb(sp, 'none');
+  R.seg.badge(g, sam, "BANDMATE · Sam's phone");   // back on Harbor Street Band, where Sam plays bass
   await J.homeShows(sp, BAND);
   await homeHasArt(sp);
   R.say(sam, 'back');
