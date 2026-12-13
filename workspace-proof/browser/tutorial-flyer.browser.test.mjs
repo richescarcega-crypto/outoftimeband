@@ -189,7 +189,7 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with his ow
   if (RECORD) await new Promise((r) => setTimeout(r, 4000));   // the tail of the video is written before the phones close
   const vp = RECORD ? await p.video().path() : null, vs = RECORD ? await sp.video().path() : null;
   const closedAt = Date.now();
-  await pat.ctx.close(); await sam.ctx.close();
+  await Promise.all([pat.ctx.close(), sam.ctx.close()]);   // together: a phone closed second would keep filming while the first one saves
   checkRoll(pat, vp, closedAt); checkRoll(sam, vs, closedAt);
   if (RECORD) keepTake(L, { pat: vp, sam: vs }, R);
   if (RECORD) console.log('[TUT-FLY cut]', JSON.stringify(cut2(L, { pat: vp, sam: vs }, R.cues, R.segs, R.zooms)));

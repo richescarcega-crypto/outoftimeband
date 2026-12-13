@@ -170,7 +170,7 @@ test('TUT-D It\'s gig day: Sam opens Tonight from Home and finds the times, the 
   if (RECORD) await new Promise((r) => setTimeout(r, 4000));   // the tail of the video is written before the phones close
   const vs = RECORD ? await sp.video().path() : null;
   const closedAt = Date.now();
-  await pat.ctx.close(); await sam.ctx.close();
+  await Promise.all([pat.ctx.close(), sam.ctx.close()]);   // together: a phone closed second would keep filming while the first one saves
   checkRoll(sam, vs, closedAt);
   if (RECORD) keepTake(L, { sam: vs }, R);
   if (RECORD) console.log('[TUT-D cut]', JSON.stringify(cut2(L, { sam: vs }, R.cues, R.segs, R.zooms)));

@@ -199,7 +199,7 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
   if (RECORD) await new Promise((r) => setTimeout(r, 4000));   // the tail of the video is written before the phones close
   const vp = RECORD ? await p.video().path() : null;
   const closedAt = Date.now();
-  await pat.ctx.close(); await sam.ctx.close();
+  await Promise.all([pat.ctx.close(), sam.ctx.close()]);   // together: a phone closed second would keep filming while the first one saves
   checkRoll(pat, vp, closedAt);
   if (RECORD) keepTake(L, { pat: vp }, R);
   if (RECORD) console.log('[TUT-PAY cut]', JSON.stringify(cut2(L, { pat: vp }, R.cues, R.segs, R.zooms)));
