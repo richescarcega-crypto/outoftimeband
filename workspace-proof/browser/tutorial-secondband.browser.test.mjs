@@ -2,8 +2,8 @@
 // and switch between them", in template 2, paced by tutorial-paced.mjs.
 // Sam's phone (a musician in Harbor Street Band): the scenario, Sam's Musician pill
 // ringed ("any member can start a band") → Home ⋮ → Create another band → "The Low Tide Trio" → Create my band → the
-// new band's Home: + Add your logo → the logo → Circle → Save, Add a band photo → the photo → Show the whole photo → Save, each Add button gone, and a
-// pointer to Make it your band → Mates → Invite a musician for Jo (Create invitation link, Copy link), then Maya's link the
+// new band's Home: + Add your logo → the logo → Circle → Save, Add a band photo → the photo → Show the whole photo (its hint ringed) → Save, each Add button gone,
+// Home ⋮ with Change band photo and Help ringed (requests 156, 158), the ⋮ again to close it, and a pointer to Make it your band → Mates → Invite a musician for Jo (Create invitation link, Copy link), then Maya's link the
 // same way, shown quickly (request 140).
 // Jo's phone (already in the app and signed in): the link asks "Join The Low Tide Trio?" → Join band → Switch lists both
 // bands. Maya's phone (new to the app): the invitation → Create an account and join → name, email, password → Create
@@ -151,13 +151,30 @@ test('TUT-2BAND A second band: Sam starts The Low Tide Trio, gives it a look, in
   await P.settle(sam);
   R.say(sam, 'photowhole');   // Rich's photo is wide, with a musician at each edge: Fill the frame would crop them
   await P.tap(sam, '#oot-media .med-fit[data-v="fit"]', 'Show the whole photo');
+  // Rich (requests 156, 158): the editor's own hint says what this choice does; ringed briefly, not read out.
+  const fitHint = sp.locator('#oot-media .med-drag-hint');
+  assert.equal((await fitHint.innerText()).trim(), 'The whole photo shows. The space around it is a soft, blurred copy of the photo.');
+  await P.show(sam, fitHint);
   R.say(sam, 'photosave');
   await toastTap(R, P, sam, '#oot-media .med-save', 'Save', 'photosaved', /^Band photo saved/);
   await sp.waitForSelector('#oot-media', { state: 'detached' });
   await sp.waitForSelector('#oot-home-photo img.oot-home-photo-img');
   assert.equal(await addPhoto.count(), 0, 'the Add a band photo button is gone');
-  R.say(sam, 'lookvideo');   // the lesson with the details, named as Help names it
-  await P.show(sam, sp.locator('#oot-band-logo'));
+  // Rich (request 156): where to change it later, ringed, not tapped: Home ⋮ → Change band photo.
+  R.say(sam, 'changefit');
+  await P.quick(sam, sp.locator('#home-menu-btn'));
+  const chPhoto = sp.locator('#home-menu-popup .hm-change-photo');
+  await chPhoto.waitFor({ state: 'visible' });
+  R.say(sam, 'changephoto');
+  await R.sameLabel(sam, '#home-menu-popup .hm-change-photo .songs-sheet-btn-label', 'Change band photo');
+  await P.show(sam, chPhoto);
+  await P.settle(sam);
+  R.say(sam, 'lookvideo');   // the lesson with the details, named as Help names it: Help is in this same menu
+  await P.show(sam, sp.locator('#home-menu-popup .hm-help'));
+  await P.settle(sam);
+  R.say(sam, 'menuclose');   // the sheet covers the three dots on a phone: its own X closes it
+  await P.quick(sam, sp.locator('#home-action-sheet .songs-sheet-x'));
+  await sp.locator('#home-menu-popup').waitFor({ state: 'detached', timeout: 10000 });
   await P.settle(sam);
 
   // ── Sam's phone: a link each for Jo and Maya (links work once). ──

@@ -115,9 +115,24 @@
       "text": "Band photo saved. That button is gone too."
     },
     {
+      "id": "changefit",
+      "who": "sam",
+      "text": "Don't like how it fits? Tap the three dots on Home."
+    },
+    {
+      "id": "changephoto",
+      "who": "sam",
+      "text": "Change band photo lets you pick another."
+    },
+    {
       "id": "lookvideo",
       "who": "sam",
       "text": "For framing and size tips, watch Make it your band: logo and band photo."
+    },
+    {
+      "id": "menuclose",
+      "who": "sam",
+      "text": "To close the menu, tap the X at its top right."
     },
     {
       "id": "invitehow",
