@@ -87,7 +87,7 @@
     {
       "id": "changed",
       "who": "pat",
-      "text": "It says what changed: Last Call moved to the opener."
+      "text": "This screen shows what changed: Last Call moved to the opener."
     },
     {
       "id": "who",
@@ -140,7 +140,7 @@
     {
       "id": "gotit",
       "who": "sam",
-      "text": "Sam taps Got it."
+      "text": "Sam taps Got it, so you know it arrived."
     },
     {
       "id": "acked",
