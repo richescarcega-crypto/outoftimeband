@@ -96,7 +96,7 @@ test('AG1 Agenda: one Filter button above the list (Filter / Rehearsals / Gigs +
   // 2. The panel: Rehearsals only → "Rehearsals", gold.
   await page.click('#cal-agenda .ag-filter');
   await page.waitForSelector('#ag-filter-sheet .agf-cb');
-  assert.deepEqual(await page.$$eval('#ag-filter-sheet .agf-name', (e) => e.map((x) => x.textContent)), ['Gig', 'Rehearsal', 'Unavailable', 'Important date', 'Personal']);
+  assert.deepEqual(await page.$$eval('#ag-filter-sheet .agf-name', (e) => e.map((x) => x.textContent)), ['Gig', 'Rehearsal', 'Blackout', 'Custom', 'Personal']);
   await shot(page, 'ag1-b-panel');
   await page.click('#ag-filter-sheet .agf-close');
   await agendaFilter(page, ['rehearsal']);
@@ -152,7 +152,7 @@ test('AG1 Agenda: one Filter button above the list (Filter / Rehearsals / Gigs +
   const rows = await page.$$eval('#oot-schedshare .ss-row', (r) => r.map((x) => x.innerText.replace(/\s+/g, ' ')));
   assert.match(sum, /^Gigs and Rehearsals · Upcoming .* · 17 events$/);
   assert.equal(rows.length, 17);
-  assert.ok(!rows.some((r) => /Dentist|Band photo shoot|Unavailable/.test(r)), 'only the selected band events; no personal appointment');
+  assert.ok(!rows.some((r) => /Dentist|Band photo shoot|Blackout|Unavailable/.test(r)), 'only the selected band events; no personal appointment');
   await shot(page, 'ag1-e-share-filtered');
   await page.click('#oot-schedshare .ss-close');
 
@@ -167,7 +167,7 @@ test('AG1 Agenda: one Filter button above the list (Filter / Rehearsals / Gigs +
   assert.equal(await useOf(page.locator('#cal-agenda .ag-row.ag-k-gig .ag-type')), '#oot-evt-gig');
   assert.equal(await useOf(page.locator('#cal-agenda .ag-row.ag-k-rehearsal .ag-type')), '#oot-evt-rehearsal');
   assert.deepEqual(await page.$$eval('#cal-legend-panel .cal-legend-item[data-evt]', (e) => e.map((x) => [x.querySelector('use').getAttribute('href'), x.textContent.trim()])),
-    [['#oot-evt-gig', 'Gig'], ['#oot-evt-rehearsal', 'Rehearsal'], ['#oot-evt-blackout', 'Unavailable'], ['#oot-evt-custom', 'Important date'], ['#oot-evt-personal', 'Personal']], 'the key');
+    [['#oot-evt-gig', 'Gig'], ['#oot-evt-rehearsal', 'Rehearsal'], ['#oot-evt-blackout', 'Blackout'], ['#oot-evt-custom', 'Custom'], ['#oot-evt-personal', 'Personal']], 'the key');
   await page.click('#cal-viewseg button[data-v="month"]');
   const g0 = plus(2), r0 = plus(3);
   await J.toMonth(page, (g0.getFullYear() - new Date().getFullYear()) * 12 + g0.getMonth() - new Date().getMonth());
@@ -175,7 +175,7 @@ test('AG1 Agenda: one Filter button above the list (Filter / Rehearsals / Gigs +
   await shareSchedule(page);
   await page.waitForSelector('#oot-schedshare .ss-sum');
   const monthName = g0.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-  assert.match((await page.innerText('#oot-schedshare .ss-sum')).replace(/\s+/g, ' '), new RegExp('^' + monthName + ' · Gigs, rehearsals and important dates'));
+  assert.match((await page.innerText('#oot-schedshare .ss-sum')).replace(/\s+/g, ' '), new RegExp('^' + monthName + ' · Gigs, rehearsals and custom dates'));
   assert.equal(await page.getAttribute('#oot-schedshare .ss-scope button[aria-pressed="true"]', 'data-v'), 'month');
   const mRows = await page.$$eval('#oot-schedshare .ss-row', (r) => r.map((x) => x.innerText.replace(/\s+/g, ' ')));
   const mon = g0.toLocaleDateString('en-US', { month: 'short' });
