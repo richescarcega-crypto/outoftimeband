@@ -21,7 +21,7 @@
   {
    "id": "short",
    "who": "pat",
-   "text": "For your next gig, there's a shortcut: tap it at the top."
+   "text": "Your next gig also has a shortcut, here at the top."
   },
   {
    "id": "det1",
@@ -76,7 +76,7 @@
   {
    "id": "who",
    "who": "pat",
-   "text": "Everyone's ticked. Untick anyone who doesn't need to know."
+   "text": "Everyone is selected. Deselect anyone who doesn't need to know."
   },
   {
    "id": "send",
@@ -86,7 +86,7 @@
   {
    "id": "saved",
    "who": "pat",
-   "text": "The notice went to all 4 bandmates."
+   "text": "The notice was sent to all 4 bandmates."
   },
   {
    "id": "notice",
@@ -106,7 +106,7 @@
   {
    "id": "ackd",
    "who": "sam",
-   "text": "Now you know Sam got it."
+   "text": "You now know Sam has seen it."
   },
   {
    "id": "acked",
