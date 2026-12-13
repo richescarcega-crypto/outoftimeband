@@ -23,7 +23,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
-import { toastLine } from './tutorial-recut.mjs';
+import { toastLine, toastTap } from './tutorial-recut.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, fakeYouTube, flat, harborStreet, clockScript, CLOCK, CTX2 } from './tutorial-kit.mjs';
@@ -101,7 +101,7 @@ test('TUT-S Build a timed setlist: from the gig that needs one, five songs in pl
   R.say(pat, 'create');
   await P.show(pat, p.locator('#r636-setlist-gig'), 900);
   await RR.type(pat, '#r636-setlist-name', SET);
-  await P.tap(pat, '#r636-create-save', 'Create setlist');
+  await toastTap(R, P, pat, '#r636-create-save', 'Create setlist', 'created', /^Linked setlist created$/);
   await p.waitForSelector('#r639-empty-add-songs', { state: 'visible', timeout: 15000 });
   R.say(pat, 'add');
   await P.tap(pat, '#r639-empty-add-songs', 'Add songs');

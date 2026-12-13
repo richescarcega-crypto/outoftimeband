@@ -35,6 +35,11 @@
       "text": "The gig is already linked. Name the set, then tap Create setlist."
     },
     {
+      "id": "created",
+      "who": "pat",
+      "text": "A green note says the setlist is created, linked to the gig."
+    },
+    {
       "id": "add",
       "who": "pat",
       "taps": [
