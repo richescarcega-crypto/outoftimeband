@@ -152,14 +152,14 @@ test('SP1 publish rev 1 and rev 2 with a musician-language summary and its own G
   assert.equal(sl.songs.filter((x) => !x.divider).length, 24);
   assert.equal(sl.songs[sl.songs.length - 1].t, 'Goodnight');
 
-  // Publish rev 1 → Dana's Got it.
+  // Publish revision 1 → Dana's Got it.
   await setlistMenu(avery.page, 'Harbor Night Set', 'Publish for the gig');
   await avery.page.waitForSelector('#oot-pub .pub-summary');
   assert.match(await avery.page.innerText('#oot-pub .pub-summary'), /First published version: 24 songs/);
   await avery.page.click('#oot-pub .pub-save');
-  await waitForToast(avery.page, (t) => t.text === 'Published rev 1 — sent to 1');
+  await waitForToast(avery.page, (t) => t.text === 'Published revision 1 — sent to 1');
   await J.openTab(dana.page, 'home', '#oot-home-notices');
-  assert.match(await dana.page.innerText('#oot-home-notices'), /Setlist updated: Harbor Night Set \(rev 1\)/);
+  assert.match(await dana.page.innerText('#oot-home-notices'), /Setlist updated: Harbor Night Set \(revision 1\)/);
   await dana.page.click('#oot-home-notices'); await dana.page.click('#oot-notice-sheet .ns-open');
   await dana.page.waitForSelector('#oot-gc-box .gc-ack', { timeout: 20000 });
   // A setlist notice says so; it isn't a gig change.
@@ -187,7 +187,7 @@ test('SP1 publish rev 1 and rev 2 with a musician-language summary and its own G
   let pubs = Object.values(await listDocs(testEnv, `bands/${A}/setlistPubs`));
   assert.equal(pubs.length, 1);
   assert.equal(pubs[0].songs.find((x) => x.t === 'Valerie').k, 'G', 'the published version is unchanged by draft edits');
-  // Publish rev 2: the summary in musician language.
+  // Publish revision 2: the summary in musician language.
   await setlistMenu(avery.page, 'Harbor Night Set', 'Publish for the gig');
   await avery.page.waitForSelector('#oot-pub .pub-summary');
   const summary = await avery.page.innerText('#oot-pub .pub-summary');
@@ -195,16 +195,16 @@ test('SP1 publish rev 1 and rev 2 with a musician-language summary and its own G
   assert.match(summary, /Valerie changed from G to A/);
   await shot(avery.page, 'sp1-publish-rev2');
   await avery.page.click('#oot-pub .pub-save');
-  await waitForToast(avery.page, (t) => t.text === 'Published rev 2 — sent to 1');
+  await waitForToast(avery.page, (t) => t.text === 'Published revision 2 — sent to 1');
   pubs = Object.values(await listDocs(testEnv, `bands/${A}/setlistPubs`)).sort((a, b) => a.rev - b.rev);
   assert.deepEqual(pubs.map((p) => p.rev), [1, 2]);
   const notices = Object.values(await listDocs(testEnv, `bands/${A}/gigNotices`)).filter((n) => n.kind === 'setlist');
   assert.equal(notices.length, 2);
-  assert.ok(notices.find((n) => /rev 1/.test(n.title)).supersededBy, 'rev 1 notice replaced');
-  assert.equal(notices.find((n) => /rev 2/.test(n.title)).ackAt, null, 'rev 2 needs its own Got it');
+  assert.ok(notices.find((n) => /revision 1/.test(n.title)).supersededBy, 'rev 1 notice replaced');
+  assert.equal(notices.find((n) => /revision 2/.test(n.title)).ackAt, null, 'rev 2 needs its own Got it');
   // Dana sees what changed.
   await J.openTab(dana.page, 'home', '#home-menu-btn');
-  await dana.page.waitForFunction(() => /Setlist updated: Harbor Night Set \(rev 2\)/.test((document.getElementById('oot-home-notices') || {}).innerText || ''), null, { timeout: 15000 });
+  await dana.page.waitForFunction(() => /Setlist updated: Harbor Night Set \(revision 2\)/.test((document.getElementById('oot-home-notices') || {}).innerText || ''), null, { timeout: 15000 });
   await dana.page.click('#oot-home-notices');
   const nt = await dana.page.innerText('#oot-notice-sheet');
   assert.match(nt, /Last Call moved to the opener/); assert.match(nt, /Valerie changed from G to A/);
@@ -222,21 +222,21 @@ test('SP1 publish rev 1 and rev 2 with a musician-language summary and its own G
   // Dana exports the stage setlist: the published rev 2, with band, gig, date and version on every page.
   await setlistMenu(dana.page, 'Harbor Night Set', 'Stage setlist');
   await dana.page.waitForSelector('#oot-stage .stg-canvas');
-  assert.match(await dana.page.innerText('#oot-stage .stg-count'), /^2 pages · Published rev 2 · /);
+  assert.match(await dana.page.innerText('#oot-stage .stg-count'), /^2 pages · Published revision 2 · /);
   assert.equal(await dana.page.isChecked('#oot-stage .stg-inc[data-k="myCues"]'), false, 'private cues are off by default');
   await shot(dana.page, 'sp1-stage-preview');
   const pages = await download(dana.page, '#oot-stage .stg-dl', 2);
   assert.equal(pages.length, 2);
-  for (const p of pages) { assert.match(path.basename(p), /^ALPHA-Crew-Harbor-Night-Set-rev2-print-p[12]\.png$/); assert.deepEqual(pngSize(p), { w: 2550, h: 3300 }); }
+  for (const p of pages) { assert.match(path.basename(p), /^ALPHA-Crew-Harbor-Night-Set-revision-2-print-p[12]\.png$/); assert.deepEqual(pngSize(p), { w: 2550, h: 3300 }); }
   const [txt] = await download(dana.page, '#oot-stage .stg-txt');
   const t = fs.readFileSync(txt, 'utf8');
-  assert.match(t, /^ALPHA Crew · Harbor Night · Fri, .*\nPublished rev 2 · /);
+  assert.match(t, /^ALPHA Crew · Harbor Night · Fri, .*\nPublished revision 2 · /);
   assert.match(t, /\n1\. Last Call {2}\[D\]/);
   assert.match(t, /— SET 2 —/); assert.match(t, /— ENCORE —\n24\. Goodnight {2}\[A\]/);
   assert.ok(!/Watch Avery/.test(t), 'no private cue in the band export');
   const [csv] = await download(dana.page, '#oot-stage .stg-csv');
   const c = fs.readFileSync(csv, 'utf8');
-  assert.match(c, /^Band,ALPHA Crew\r\nGig,Harbor Night\r\n/); assert.match(c, /Version,"Published rev 2 · /); assert.match(c, /\r\n1,Set 1,Last Call,D,/);
+  assert.match(c, /^Band,ALPHA Crew\r\nGig,Harbor Night\r\n/); assert.match(c, /Version,"Published revision 2 · /); assert.match(c, /\r\n1,Set 1,Last Call,D,/);
   // STAGE-PRINT: Print opens the phone's print screen (window.print is stubbed to record the call: a test can't
   // press a printer's buttons). The print copy is every song, both set breaks, the band, gig and version on each
   // page, black on white, and none of the app.
@@ -264,8 +264,8 @@ test('SP1 publish rev 1 and rev 2 with a musician-language summary and its own G
   assert.equal(pr.songs.length, 24);
   assert.ok(pr.sections.includes('SET 2') && pr.sections.includes('ENCORE'), 'set breaks: ' + pr.sections.join(', '));
   for (const h of pr.heads) assert.match(h, /^ALPHA Crew · Harbor Night · Fri, /);
-  for (const r of pr.revs) assert.match(r, /^Published rev 2 · /);
-  assert.match(pr.text, /Page 2 of 2 · Published rev 2 · /);
+  for (const r of pr.revs) assert.match(r, /^Published revision 2 · /);
+  assert.match(pr.text, /Page 2 of 2 · Published revision 2 · /);
   assert.ok(!/Watch Avery/.test(pr.text), 'no private cue in the printed band copy');
   assert.equal(pr.color, 'rgb(0, 0, 0)'); assert.equal(pr.bg, 'rgb(255, 255, 255)');
   assert.ok(pr.fontPx >= 26, 'large type: ' + pr.fontPx + 'px');
@@ -281,12 +281,12 @@ test('SP1 publish rev 1 and rev 2 with a musician-language summary and its own G
   const phone = await download(dana.page, '#oot-stage .stg-dl');
   // A multi-page phone export downloads its pages together; their order can vary, so find page 1 by name.
   const p1 = phone.find((f) => /-p1\.png$/.test(f)) || phone[0];
-  assert.match(path.basename(p1), /-rev2-MY-COPY-phone-p1\.png$/);
+  assert.match(path.basename(p1), /-revision-2-MY-COPY-phone-p1\.png$/);
   assert.deepEqual(pngSize(p1), { w: 1080, h: 1920 });
   // The show view uses the published version.
   await J.openGig(dana.page, F);
   await gigMenu(dana.page, 'Open show view');
-  await dana.page.waitForFunction(() => /Published rev 2/.test((document.querySelector('#oot-show .sv-rev') || {}).textContent || ''), null, { timeout: 15000 });
+  await dana.page.waitForFunction(() => /Published revision 2/.test((document.querySelector('#oot-show .sv-rev') || {}).textContent || ''), null, { timeout: 15000 });
   assert.match(await dana.page.innerText('#oot-show .sv-songs'), /^1\. Last Call D/);
   for (const s of [avery, dana]) await s.ctx.close();
 });
@@ -384,7 +384,7 @@ test('SDV1 a musician sees the sent setlist, not the leader\'s unsent reorder, o
   await setlistMenu(pat.page, 'Lantern Set', 'Publish for the gig');
   await pat.page.waitForSelector('#oot-pub .pub-summary');
   await pat.page.click('#oot-pub .pub-save');
-  await waitForToast(pat.page, (t) => t.text === 'Published rev 1 — sent to 1');
+  await waitForToast(pat.page, (t) => t.text === 'Published revision 1 — sent to 1');
   await sam.page.waitForFunction(() => !document.querySelector('#sll .slc.expanded-setlist-header .sl-sent'), null, { timeout: 15000 });
 
   // Pat reorders (Last Call to the opener) and adds Goodnight, without publishing.
@@ -402,11 +402,17 @@ test('SDV1 a musician sees the sent setlist, not the leader\'s unsent reorder, o
   // Pat (the leader) keeps the working draft, with no line.
   assert.deepEqual(await openSetlist(pat.page, 'Lantern Set'), DRAFT);
   assert.equal(await sentLine(pat.page), '');
+  // Pat's Stage setlist offers both versions, the sent one named by its number.
+  await setlistMenu(pat.page, 'Lantern Set', 'Stage setlist');
+  await pat.page.waitForSelector('#oot-stage .stg-canvas');
+  assert.deepEqual(await pat.page.$$eval('#oot-stage .stg-src', (bs) => bs.map((b) => b.textContent)), ['Published revision 1', 'Working draft']);
+  await sdvShot(pat.page, 'sdv1-pat-stage-two-versions-dark');
+  await pat.page.click('#oot-stage .stg-close');
 
   // Sam: still rev 1 everywhere, plus the quiet line.
   await sam.page.waitForFunction(() => /is editing/.test((document.querySelector('#sll .slc.expanded-setlist-header .sl-sent') || {}).textContent || ''), null, { timeout: 15000 });
   assert.deepEqual(await openSetlist(sam.page, 'Lantern Set'), REV1);
-  assert.equal(await sentLine(sam.page), 'Pat is editing — you\'ll see changes when they\'re sent.');
+  assert.equal(await sentLine(sam.page), 'Pat is editing — you\'re seeing revision 1 until the changes are sent.');
   assert.match(await sam.page.innerText('#sll .slc.expanded-setlist-header .sl-time'), /^4 songs/);
   await sdvShot(sam.page, 'sdv1-sam-editing-dark');
   await setLight(sam.page, true);
@@ -423,7 +429,7 @@ test('SDV1 a musician sees the sent setlist, not the leader\'s unsent reorder, o
   await setlistMenu(sam.page, 'Lantern Set', 'Stage setlist');
   await sam.page.waitForSelector('#oot-stage .stg-canvas');
   assert.equal(await sam.page.locator('#oot-stage .stg-src[data-v="draft"]').count(), 0, 'no Working draft button for a musician');
-  assert.match(await sam.page.innerText('#oot-stage .stg-count'), /^1 page · Published rev 1 · /);
+  assert.match(await sam.page.innerText('#oot-stage .stg-count'), /^1 page · Published revision 1 · /);
   await sdvShot(sam.page, 'sdv1-sam-stage-rev1-dark');
   await sam.page.click('#oot-stage .stg-close');
   // Share setlist (SETLIST-SHARE-DRAFT): the message and band chat carry rev 1, not Pat's unsent order.
@@ -446,7 +452,7 @@ test('SDV1 a musician sees the sent setlist, not the leader\'s unsent reorder, o
   // The show page agrees.
   await J.openGig(sam.page, F);
   await gigMenu(sam.page, 'Open show view');
-  await sam.page.waitForFunction(() => /Published rev 1/.test((document.querySelector('#oot-show .sv-rev') || {}).textContent || ''), null, { timeout: 15000 });
+  await sam.page.waitForFunction(() => /Published revision 1/.test((document.querySelector('#oot-show .sv-rev') || {}).textContent || ''), null, { timeout: 15000 });
   assert.match(await sam.page.innerText('#oot-show .sv-songs'), /^1\. Valerie/);
   await sdvShot(sam.page, 'sdv1-sam-show-rev1-dark');
   await sam.page.click('#oot-show .sv-close');
@@ -455,9 +461,9 @@ test('SDV1 a musician sees the sent setlist, not the leader\'s unsent reorder, o
   await setlistMenu(pat.page, 'Lantern Set', 'Publish for the gig');
   await pat.page.waitForSelector('#oot-pub .pub-summary');
   await pat.page.click('#oot-pub .pub-save');
-  await waitForToast(pat.page, (t) => t.text === 'Published rev 2 — sent to 1');
+  await waitForToast(pat.page, (t) => t.text === 'Published revision 2 — sent to 1');
   await J.openTab(sam.page, 'home', '#home-menu-btn');
-  await sam.page.waitForFunction(() => /Setlist updated: Lantern Set \(rev 2\)/.test((document.getElementById('oot-home-notices') || {}).innerText || ''), null, { timeout: 15000 });
+  await sam.page.waitForFunction(() => /Setlist updated: Lantern Set \(revision 2\)/.test((document.getElementById('oot-home-notices') || {}).innerText || ''), null, { timeout: 15000 });
   assert.deepEqual(await openSetlist(sam.page, 'Lantern Set'), DRAFT);
   assert.equal(await sentLine(sam.page), '');
   await sdvShot(sam.page, 'sdv1-sam-rev2-dark');
@@ -466,11 +472,95 @@ test('SDV1 a musician sees the sent setlist, not the leader\'s unsent reorder, o
   await sdvShot(sam.page, 'sdv1-sam-rev2-light');
   await setlistMenu(sam.page, 'Lantern Set', 'Stage setlist');
   await sam.page.waitForSelector('#oot-stage .stg-canvas');
-  assert.match(await sam.page.innerText('#oot-stage .stg-count'), /Published rev 2 · /);
+  assert.match(await sam.page.innerText('#oot-stage .stg-count'), /Published revision 2 · /);
   await sdvShot(sam.page, 'sdv1-sam-stage-rev2-light');
   await sam.page.click('#oot-stage .stg-close');
   await setLight(sam.page, false);
   const pubs = Object.values(await listDocs(testEnv, `bands/${B}/setlistPubs`)).sort((a, b) => a.rev - b.rev);
   assert.deepEqual(pubs.map((p) => p.songs.filter((x) => !x.divider).map((x) => x.t)), [REV1, DRAFT]);
   for (const s of [pat, sam]) await s.ctx.close();
+});
+
+// ── SP2: a revision sent to only some bandmates. Everyone sees it on Setlists; only the ticked get the notice. ──
+// Shortcuts beyond those at the top of this file: page.evaluate reads light mode, the recorded toasts and hides the
+// toast before a screenshot (sdvShot); SDV_SHOTS=<dir> saves the screenshots.
+test('SP2 Publish to some bandmates: Pat unticks Sam and publishes revision 2; Sam gets no notice but sees revision 2 on Setlists; Lee, ticked, gets it', async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const F = friday();
+  const pat = await J.phone('SP2-pat');
+  await J.startBand(pat, 'Pat Lead', 'pat@sp2.example.test', 'SP2 Harbor');
+  const sam = await J.phone('SP2-sam');
+  await J.join(sam, await J.inviteLink(pat.page), 'Sam Strings', 'sam@sp2.example.test', 'SP2 Harbor');
+  const lee = await J.phone('SP2-lee');
+  await J.join(lee, await J.inviteLink(pat.page), 'Lee Drums', 'lee@sp2.example.test', 'SP2 Harbor');
+  const B = await bandId('SP2 Harbor');
+  const roster = await listDocs(testEnv, `bands/${B}/members`);
+  const idOf = (name) => Object.entries(roster).find(([, m]) => m.name === name)[0];
+
+  await J.openTab(pat.page, 'songs', '#library-list');
+  for (const [t, k] of [['Valerie', 'G'], ['Midnight Ferry', 'E'], ['Last Call', 'D']]) await addSong(pat.page, t, k);
+  await J.addGig(pat.page, { months: F.months, day: F.day, name: 'Pier Night', venue: 'Pier Pavilion', loadin: '6', settime: '9' });
+  await J.openTab(pat.page, 'sets', '#setlists-menu-btn');
+  await pat.page.click('#setlists-menu-btn');
+  await pat.page.locator('.songs-sheet-btn', { hasText: 'Add setlist' }).click();
+  await pat.page.fill('#r636-setlist-name', 'Pier Set');
+  const opt = await pat.page.$$eval('#r636-setlist-gig option', (os) => os.map((o) => [o.value, o.textContent]).find((x) => /Pier Night/.test(x[1])));
+  await pat.page.selectOption('#r636-setlist-gig', opt[0]);
+  await pat.page.click('#r636-create-save');
+  await waitForToast(pat.page, (t) => t.text === 'Linked setlist created');
+  await pat.page.click('#r639-empty-add-songs');
+  await pick(pat.page, ['Valerie', 'Midnight Ferry', 'Last Call']);
+  await pat.page.waitForFunction(() => document.querySelectorAll('#ssl .sr').length === 3, null, { timeout: 15000 });
+  await pat.page.click('.setlist-edit-x-r886');
+
+  // Revision 1: the list says "All 2 bandmates", both ticked.
+  await setlistMenu(pat.page, 'Pier Set', 'Publish for the gig');
+  await pat.page.waitForSelector('#oot-pub .ow-count');
+  assert.equal(await pat.page.innerText('#oot-pub .ow-count'), 'All 2 bandmates');
+  assert.equal(await pat.page.innerText('#oot-pub .pub-save'), 'Publish revision 1');
+  await pat.page.click('#oot-pub .pub-save');
+  await waitForToast(pat.page, (t) => t.text === 'Published revision 1 — sent to 2');
+
+  // Last Call to the opener, then Publish: Select none, then only Lee.
+  await setlistMenu(pat.page, 'Pier Set', /Rename \/ Reorder|Reorder songs/);
+  await pat.page.waitForSelector('#ssl .sr .grip', { state: 'visible' });
+  await dragSong(pat.page, 2, 0);
+  await pat.page.click('#sl-save-order-icon');
+  await waitForToast(pat.page, (t) => isSuccess(t) && t.text === 'Setlist order saved');
+  await pat.page.click('.setlist-edit-x-r886').catch(() => {});
+  await setlistMenu(pat.page, 'Pier Set', 'Publish for the gig');
+  await pat.page.waitForSelector('#oot-pub .ow-count');
+  await pat.page.click('#oot-pub .ow-all[data-all="0"]');
+  assert.equal(await pat.page.innerText('#oot-pub .ow-count'), '0 of 2');
+  assert.equal(await pat.page.innerText('#oot-pub .pub-save'), 'Publish revision 2 without telling anyone');
+  await sdvShot(pat.page, 'sp2-publish-nobody-dark');
+  await pat.page.check(`#oot-pub input.gc-r[value="${idOf('Lee Drums')}"]`);
+  assert.equal(await pat.page.innerText('#oot-pub .ow-count'), '1 of 2');
+  assert.equal(await pat.page.innerText('#oot-pub .pub-save'), 'Publish revision 2');
+  assert.equal(await pat.page.isChecked(`#oot-pub input.gc-r[value="${idOf('Sam Strings')}"]`), false);
+  await sdvShot(pat.page, 'sp2-publish-lee-only-dark');
+  await setLight(pat.page, true);
+  await setlistMenu(pat.page, 'Pier Set', 'Publish for the gig');
+  await pat.page.waitForSelector('#oot-pub .ow-count');
+  await pat.page.uncheck(`#oot-pub input.gc-r[value="${idOf('Sam Strings')}"]`);
+  assert.equal(await pat.page.innerText('#oot-pub .ow-count'), '1 of 2');
+  await sdvShot(pat.page, 'sp2-publish-lee-only-light');
+  await pat.page.click('#oot-pub .pub-save');
+  await waitForToast(pat.page, (t) => t.text === 'Published revision 2 — sent to 1');
+  await setLight(pat.page, false);
+
+  const notices = Object.values(await listDocs(testEnv, `bands/${B}/gigNotices`)).filter((n) => /revision 2/.test(n.title));
+  assert.deepEqual(notices.map((n) => String(n.to)), [idOf('Lee Drums')], 'only Lee is told about revision 2');
+  // Lee gets the notice.
+  await J.openTab(lee.page, 'home', '#home-menu-btn');
+  await lee.page.waitForFunction(() => /Setlist updated: Pier Set \(revision 2\)/.test((document.getElementById('oot-home-notices') || {}).innerText || ''), null, { timeout: 15000 });
+  // Sam: no notice for revision 2, but Setlists has it.
+  assert.deepEqual(await openSetlist(sam.page, 'Pier Set'), ['Last Call', 'Valerie', 'Midnight Ferry']);
+  assert.equal(await sentLine(sam.page), '');
+  await J.openTab(sam.page, 'home', '#home-menu-btn');
+  await sam.page.waitForTimeout(1500);
+  assert.ok(!/revision 2/.test((await sam.page.locator('#oot-home-notices').innerText().catch(() => '')) || ''), 'no Home notice for Sam');
+  const samToasts = await sam.page.evaluate(() => (window.__toasts || []).map((t) => t.text));
+  assert.ok(!samToasts.some((t) => /revision 2/.test(t)), 'no notice toast for Sam: ' + JSON.stringify(samToasts));
+  for (const s of [pat, sam, lee]) await s.ctx.close();
 });

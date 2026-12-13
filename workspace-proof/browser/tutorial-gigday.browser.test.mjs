@@ -93,13 +93,13 @@ test('TUT-D It\'s gig day: Sam opens Tonight from Home and finds the times, the 
   await p.locator('.setlist-expanded-kebab').first().click();
   await p.locator('button.songs-sheet-btn', { hasText: 'Publish for the gig' }).first().click();
   await p.click('#oot-pub .pub-save');
-  await waitForToast(p, (t) => t.text === 'Published rev 1 — sent to 1');
+  await waitForToast(p, (t) => t.text === 'Published revision 1 — sent to 1');
   await J.closeOverlays(p);
   // Sam has the setlist (Got it), off camera.
   await J.openTab(sp, 'home', '#home-menu-btn');
-  await sp.waitForFunction(() => /Pier Street Set \(rev 1\)/.test((document.getElementById('oot-home-notices') || {}).innerText || ''), null, { timeout: 20000 });
+  await sp.waitForFunction(() => /Pier Street Set \(revision 1\)/.test((document.getElementById('oot-home-notices') || {}).innerText || ''), null, { timeout: 20000 });
   await sp.click('#oot-home-notices');
-  await sp.locator('#oot-notice-sheet .ns-item', { hasText: 'rev 1' }).locator('.ns-open').click();
+  await sp.locator('#oot-notice-sheet .ns-item', { hasText: '(revision 1)' }).locator('.ns-open').click();
   await sp.waitForSelector('#oot-gc-box .gc-ack', { timeout: 20000 }); await sp.click('#oot-gc-box .gc-ack');
   await sp.waitForSelector('#oot-gc-box .gc-acked');
   await J.closeOverlays(sp);
@@ -137,7 +137,7 @@ test('TUT-D It\'s gig day: Sam opens Tonight from Home and finds the times, the 
   R.say(sam, 'set');
   const sv2 = flat(await sp.innerText('#oot-show'));
   assert.match(sv2, /For this show Use the side door on Pier Road/i);
-  assert.match(sv2, /Setlist Pier Street Set Published rev 1 .*1\. Harbor Lights G 2\. Midnight Ferry E 3\. Last Call D/i);
+  assert.match(sv2, /Setlist Pier Street Set Published revision 1 .*1\. Harbor Lights G 2\. Midnight Ferry E 3\. Last Call D/i);
   // The note sits under the latest change and the setlist near the top, so each is pointed at in turn.
   await R.spot(sam, sp.locator('#oot-show .sv-note'));
   await R.until(0.45, 0);

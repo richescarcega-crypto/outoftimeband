@@ -3623,6 +3623,7 @@ Walkthroughs added (js/guides/*.js, each proven by workspace-proof/browser/guide
 - **Fixed (Dec 13):** every published version is named "revision N" on screen: the Publish sheet ("Publish setlist · revision 2", "replaces revision 1", "Publish revision 2"), the toasts ("Published revision 2 — sent to 4", "Nothing changed since revision 1 — …"), notice titles ("Setlist updated: Pier Street Set (revision 2)") and the change line (revision 1 → revision 2), Stage setlist's version button and the version line on every stage page, .txt and .csv ("Published revision 2 · …"), the show page, and the stage file names ("…-revision-2-print-p1.png"). A musician's editing line names what they have: "Pat is editing — you're seeing revision 1 until the changes are sent." Data fields (`rev`, `__r2` ids) are unchanged.
 - **Not changed:** notices already sent keep the title they were saved with ("(rev 1)"); new ones say revision.
 - **Proof:** SP1, SDV1, TUT-L (tutorial-sharesetlist), tutorial-gigday and guide-gig-day assert the new words; SDV1 also checks a leader's Stage setlist offers "Published revision 1" and "Working draft".
+- **Waiting on the narration:** TUT-L (tutorial-sharesetlist) checks each line quotes its button. The share-setlist script (samples/tutorials/share-setlist/script.json, lines rev1 and rev2) still says "Tap Publish rev 1." and "Tap Publish rev 2.", so TUT-L fails until the rewritten narration lands (REQUESTS-LOG #49). Tutorial files are left to the tutorial work.
 
 ### PUBLISH-WHO (Fixed Dec 13, Rich: "can you send a revised setlist to only some bandmates?")
 - **Who gets stuck:** a bandleader sending revision 2 to only the players it affects. Publish's "Who needs to know" was an old plain checkbox list, with no count and no Select all or none.
@@ -3663,3 +3664,15 @@ Walkthroughs added (js/guides/*.js, each proven by workspace-proof/browser/guide
 - **Kept:** "calendar file", "Changed since your calendar file", "CHANGED SINCE YOUR CALENDAR FILE" and Home's "Your calendar file" (they name the file, not the app); "the band's calendar"; past release notes ("your phone calendar", Apr 2026).
 - **Still open:** the recorded share-rehearsal video's own title card and narration say the old words until it's re-filmed.
 - **Proof:** phonecal, guide-phone-calendar, help and interaction read the new words; screenshots of the gig ⋮ line, the changed-gig notice and the Calendar files sheet in dark and light (light switched with Home ⋮ → Display mode).
+
+### ACK-READAT (fixed on recut-c 07b3c37, Dec 12; proof run pending; goes out with the next publish)
+- **Who gets stuck:** a musician who opens a gig notice (on Tonight, in the gig's change box, or on the notice sheet) and taps Got it straight away. Opening the notice writes readAt, but the phone didn't remember it, so Got it sent readAt again. The rules allow readAt once (firestore.rules ~912), so the whole acknowledgment was refused: "Not saved — You don't have permission to change this acknowledgment." The bandleader never learns they saw it. The same code is on main (live), so the live app is likely affected when Got it is tapped within a second or so of opening.
+- **Fix:** the phone records readAt as it writes it (3 one-line changes in index.html).
+- **Proof:** a plain gig-day run with both acks landing and Sam's "Acknowledged" toast appearing, without the old retry loop; inline-scripts unit test rerun. To add: a gigchange test that taps Got it immediately after opening.
+- **Also on claude/peaceful-maxwell-hw7kjr (Dec 13):** the same three lines, word for word, so the merge is clean. With SETLIST-DRAFT-VISIBLE the show view no longer redraws a second time when it loads, so tutorial-gigday failed every time ("Sam has both": the change notice's Got it was refused) until this fix.
+
+### HOME-PHOTO-FLASH (open, found Dec 12 reviewing the invited video)
+- **Who gets stuck:** a musician who has just joined, or anyone opening Home in a band that has a photo. For a few seconds Home shows no logo, and the photo slot says "Your band photo will appear here once the bandleader adds one." That's untrue (the band has a photo), and it looks broken on someone's first screen in the app.
+- **Cause:** `_ootListenBranding` renders Home before the branding snapshot arrives. `_ootRenderBandHomeImages` then sees no photo and a known role, and picks the empty state.
+- **Fix:** a ready flag; until the first branding snapshot and its images have loaded, show a quiet loading placeholder.
+- **Proof:** a join test asserts the empty-state text never appears for a band with a photo and logo, and that a band without a photo still shows it once loaded.
