@@ -264,8 +264,6 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   assert.equal(await sp.locator('#home-proposal-micro-cue').isVisible(), false, 'no response is needed any more');
   await P.show(sam, pill);
   await P.settle(sam);
-  R.say(sam, 'later');
-  await P.settle(sam);
   await R.closing(sam, 'next');
   R.seg.end(g, sam);
   R.allQuotedChecked();
