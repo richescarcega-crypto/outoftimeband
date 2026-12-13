@@ -201,7 +201,7 @@ export function recorder(L) {
   const settle = async () => { await until(1, 0); if (RECORD) await cur.s.page.waitForTimeout(SEEN * 1000); };
   const hold = (s, ms) => (RECORD ? s.page.waitForTimeout(ms) : Promise.resolve());
   const type = (s, sel, text) => (typeof sel === 'string' ? s.page.locator(sel) : sel).pressSequentially(text, { delay: RECORD ? 70 : 0 });
-  const seg = { start: (s, who) => ({ who, s: at(s) - 0.5 }), end: (g, s) => { after(); g.e = at(s); segs.push(g); } };
+  const seg = { start: (s, who) => { PHONES[who] = s; return { who, s: at(s) - 0.5 }; }, end: (g, s) => { after(); g.e = at(s); segs.push(g); } };
   /** Recording only: the shortest ring-before-tap and screen-after-tap, printed for the report and held to the rule. */
   const timing = () => {
     if (!RECORD) return null;
@@ -298,6 +298,8 @@ export const T2 = { W: 824, H: 1780, BAR: 80, PHONE_H: 1700, FPS: 30, CAP_CHARS:
 export const CTX2 = { viewport: { width: 412, height: 850 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, timezoneId: 'America/Chicago', locale: 'en-US' };
 export const CLOCK = '2026-12-10T18:20:00-06:00';   // Thursday, Dec 10, 6:20 PM in Chicago
 export const BAND = 'Harbor Street Band';
+/** The phones each recorder put on camera, by cast key (for cut2's VIDEO-DRIFT check). */
+const PHONES = {};
 export const CAST = {
   pat: { name: 'Pat Rivera', email: 'pat@example.test', badge: "BANDLEADER · Pat's phone", bg: '0xf5c518', ink: '0x0d2050' },
   sam: { name: 'Sam Okafor', email: 'sam@example.test', badge: "BANDMATE · Sam's phone", bg: '0x4a9eff', ink: '0xffffff' },
@@ -470,6 +472,17 @@ function zoomFilter(zs) {
 /** Cut a template-2 lesson: phone segments in story order, each under its whose-phone badge, zooms applied; the .vtt
  *  in short cues; narration mixed in when there is some; a poster; then the format is checked. Returns the summary. */
 export function cut2(L, src, cues, plan, zooms = []) {
+  // VIDEO-DRIFT (Dec 13): on a busy machine the phone's recording drops frames, so the video runs shorter than the
+  // clock the cues were timed on, and every line lands seconds after what it names (a 7 s drift put Mates on screen
+  // before "From Home, tap Mates."). Called right after the phones close, each recording must be about as long as
+  // its phone was open; otherwise record again on a quieter machine.
+  for (const [who, f] of Object.entries(src)) {
+    const ph = PHONES[who];
+    if (!ph || !ph.t0) continue;
+    const open = (Date.now() - ph.t0) / 1000, got = Number(probe(f).format.duration);
+    console.log(`# VIDEO-DRIFT ${L.slug} ${who}: open ${open.toFixed(1)} s, recorded ${got.toFixed(1)} s`);
+    assert.ok(got > open - 2.5, `VIDEO-DRIFT ${who}'s recording is ${got.toFixed(1)} s but the phone was open ${open.toFixed(1)} s: frames were dropped (machine too busy), so the lines would land late. Record again.`);
+  }
   // NO-ZOOM (Rich, Dec 12): "no zooming like that". The screen is never zoomed; the whole phone stays in view.
   if (zooms.length) console.log(`NO-ZOOM ${L.slug}: ignoring ${zooms.length} zoom(s)`);
   zooms = [];
