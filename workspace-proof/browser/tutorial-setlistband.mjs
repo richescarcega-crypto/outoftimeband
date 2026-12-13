@@ -53,7 +53,7 @@ export async function setlistBand(J, pat, sam, init) {
   await J.closeOverlays(p);
 }
 
-/** Off camera: Setlists → the setlist → ⋮ → Publish for the gig → Publish rev N. */
+/** Off camera: Setlists → the setlist → ⋮ → Publish for the gig → Publish revision N. */
 export async function publishOff(J, p, rev) {
   await J.closeOverlays(p);
   await J.openTab(p, 'sets', '#sll');
@@ -63,9 +63,9 @@ export async function publishOff(J, p, rev) {
   await p.locator('.setlist-expanded-kebab').first().click();
   await p.locator('button.songs-sheet-btn', { hasText: 'Publish for the gig' }).first().click();
   await p.waitForSelector('#oot-pub .pub-save');
-  assert.equal((await p.innerText('#oot-pub .pub-save')).trim(), 'Publish rev ' + rev);
+  assert.equal((await p.innerText('#oot-pub .pub-save')).trim(), 'Publish revision ' + rev);
   await p.click('#oot-pub .pub-save');
-  await waitForToast(p, (t) => t.text.startsWith('Published rev ' + rev));
+  await waitForToast(p, (t) => t.text.startsWith('Published revision ' + rev));
   await J.closeOverlays(p);
 }
 

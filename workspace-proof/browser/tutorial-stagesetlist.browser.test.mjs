@@ -2,7 +2,7 @@
 // tutorial-paced.mjs. Made from the end of the old share-setlist lesson (that test stays for now). Harbor Street Band
 // has its five people, logo and band photo, four songs, the gig Pier Street Social on Saturday Dec 19 and its setlist
 // Pier Street Set, sent to the band (all off camera: tutorial-setlistband.mjs).
-// Sam: Home → Setlists → the setlist → ⋮ → Stage setlist, marked Published rev 1 → Phone → the download choices → the X
+// Sam: Home → Setlists → the setlist → ⋮ → Stage setlist, marked Published revision 1 → Phone → the download choices → the X
 // → ⋮ → Share setlist → the message and the ways to send it. Ends: "Next: Find a rehearsal date everyone can make."
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
@@ -86,7 +86,7 @@ test('TUT-STAGE Stage view and other ways to share: Sam opens the stage setlist 
   R.say(sam, 'stage');
   await P.tap(sam, stage, 'Stage setlist', stage.locator('.songs-sheet-btn-label'));
   await sp.waitForSelector('#oot-stage .stg-canvas');
-  assert.match(flat(await sp.innerText('#oot-stage .stg-count')), /^1 page · Published rev 1 · /);
+  assert.match(flat(await sp.innerText('#oot-stage .stg-count')), /^1 page · Published revision 1 · /);
   R.say(sam, 'version');
   await R.showEach(sam, [sp.locator('#oot-stage .stg-pages'), sp.locator('#oot-stage .stg-count')]);   // SHOW-EACH (rule 16)
   // Printing is the main path (Rich, Dec 12): Print (Letter) is the layout it opens with; Print (STAGE-PRINT, Dec 13)
