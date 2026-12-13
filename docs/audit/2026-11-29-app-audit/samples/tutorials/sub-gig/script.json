@@ -59,12 +59,22 @@
   {
    "id": "date",
    "who": "rosa",
-   "text": "Rosa taps the gig's date."
+   "text": "Rosa can tap the gig's date, then the gig."
   },
   {
-   "id": "gig",
+   "id": "short",
    "who": "rosa",
-   "text": "The gig has the time and the place."
+   "text": "For your next gig, there's a shortcut: tap it at the top."
+  },
+  {
+   "id": "det1",
+   "who": "rosa",
+   "text": "Rosa sees the gig's date, venue, street address and city."
+  },
+  {
+   "id": "det2",
+   "who": "rosa",
+   "text": "Then load-in, sound check, set time and notes."
   },
   {
    "id": "pay",

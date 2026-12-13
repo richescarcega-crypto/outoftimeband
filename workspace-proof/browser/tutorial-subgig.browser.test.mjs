@@ -27,7 +27,7 @@ import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, CAST, CTX2, BAND, setInstruments, myPhoto, PORTRAITS } from './tutorial-kit.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
-import { calendarKey, bothWays, walkMenu, tapToast } from './tutorial-calfind.mjs';
+import { calendarKey, bothWays, walkMenu, tapToast, gigDetails } from './tutorial-calfind.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
 
 const require = createRequire(import.meta.url);
@@ -118,18 +118,29 @@ test('TUT-SUB Bring in a sub for a gig: Rosa has joined; Pat makes her a Guest; 
   await rp.waitForSelector('#sc-cal.on .dc');
   assert.equal(await rp.locator('#cal-viewseg button[data-v="month"]').getAttribute('aria-pressed'), 'true', 'a new phone opens on Month');
   await R.until(1, 0);   // the line is said in full; the tap's own 2 s hold already showed Month (a settle here left 3.7 s of still calendar)
-  // ONE-WAY (coordinator, Dec 13): the gig's date; its card has the time and place Rosa needs.
+  // BOTH-WAYS (Rich via the coordinator, Dec 13; replaces ONE-WAY): the gig's date, then the gig, both ringed; the header's
+  // Next-gig shortcut ringed while the day is open (ringed only, never tapped); then the gig is tapped, and Gig details has
+  // the time and place Rosa needs. The gig is the band's next gig (asserted), so the shortcut is honest.
   R.say(rosa, 'date');
-  if (RECORD) R.afterNextTap(async () => { await rp.waitForSelector('#cal-drawer .cal-event-detail-card', { state: 'visible' }); await rp.waitForTimeout(1200); });
+  if (RECORD) R.afterNextTap(async () => { await rp.waitForSelector('#cal-drawer .cal-event-detail-card', { state: 'visible' }); await rp.waitForTimeout(600); });
   await P.quick(rosa, rp.locator('#sc-cal .dc', { has: rp.locator('.dn', { hasText: /^19$/ }) }).first());
-  R.say(rosa, 'gig');
   const card = rp.locator('#cal-drawer .cal-event-detail-card').first();
-  await card.waitFor();
+  await card.waitFor({ state: 'visible' });
   assert.match(flat(await card.innerText()), new RegExp(GIG + '.*8:00 PM.*Lighthouse Pavilion'));
-  await P.show(rosa, card);
-  await P.settle(rosa);
+  await R.showEach(rosa, [card.locator('.cal-event-title')], 900);   // "then the gig": ringed as it is said
+  R.say(rosa, 'short');
+  const nextGig = rp.locator('#cal-next-gig-widget');
+  assert.equal(flat(await nextGig.innerText()), 'Next gig Dec 19', 'the shortcut is honest: this gig is the next gig');
+  await R.showEach(rosa, [nextGig], 1200);
+  const det = rp.locator('#gig-detail-modal.on');
+  if (RECORD) R.afterNextTap(async () => { await det.locator('.r366-gig-grid').waitFor({ state: 'visible', timeout: 10000 }); await rp.waitForTimeout(400); });   // Dec 13 rehearsal: 3.7 s before the details walk at 1.2 s
+  await P.quick(rosa, card.locator('.cal-event-title'));
+  await det.locator('.r366-gig-grid').waitFor({ state: 'visible', timeout: 10000 });
+  // GIG-DETAILS (Rich, Dec 13): what Rosa's Gig details shows, in screen order, each ringed as it's named. A guest sees
+  // no flyer button until there's a flyer, no setlist button without a setlist, and no booking contact.
+  await gigDetails(R, rosa, ['Date', 'Venue', 'Street address', 'City', 'Load-in', 'Sound check', 'Set time', 'Notes'], [['det1', 4], ['det2', 4]]);
   R.say(rosa, 'pay');
-  await P.show(rosa, card);
+  await P.show(rosa, det.locator('.r366-gig-title'));
   await P.settle(rosa);
   await R.closing(rosa, 'next');
   R.seg.end(g, rosa);
