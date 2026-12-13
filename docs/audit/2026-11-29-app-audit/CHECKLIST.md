@@ -3580,3 +3580,13 @@ Walkthroughs added (js/guides/*.js, each proven by workspace-proof/browser/guide
 - **Who got stuck:** a band member opening a newly published setlist from Home saw "GIG CHANGED · FROM PAT RIVERA" on the gig card. Nothing about the gig had changed, so it read as a false alarm.
 - **Fix:** setlist notices now read "SETLIST UPDATED · FROM …"; gig changes and cancellations are unchanged.
 - **Proof:** setlist-publish test checks the label on the member's phone.
+
+### SHARE-ONE-MATE (open, needs Rich's yes)
+- **Who gets stuck:** a bandleader who wants to send the gig flyer to one bandmate inside the app. The setlist share sheet has "Send to a member…", but the flyer share sheet only has Band chat (everyone), or Text, WhatsApp and Email outside the app.
+- **Fix idea:** add the same "Send to a member…" option to the flyer share sheet, so every share sheet offers the band chat and one bandmate.
+- **Proof:** the flyer story test sends a flyer to one member; that member sees it in their chat with Pat, and nobody else does.
+
+### STAGE-PRINT (open, asked Rich Dec 12)
+- **Who gets stuck:** a musician who wants to print the stage setlist. "Print pages (PNG)" saves pictures; it doesn't open the phone's print screen. (The flyer sheet already has a Print option.)
+- **Fix idea:** a Print button that opens the phone's print screen, with "Save as pictures" kept beside it.
+- **Proof:** the stage export test checks that Print opens a print-ready page with every song and the version line.
