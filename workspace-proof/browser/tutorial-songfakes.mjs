@@ -39,7 +39,7 @@ export async function songStandIns(ctx) {
       return route.fulfill({ json: { recordings: s ? [{ id: 'demo-rec-' + s.work, score: 100, title: s.title, length: s.ms, 'artist-credit': [{ name: s.artist, artist: { name: s.artist } }], releases: [rel] }] : [] } });
     }
     if (m && m[1] === 'recording') return route.fulfill({ json: { relations: [{ work: { id: 'demo-work-' + m[2].replace(/^demo-rec-/, '') } }] } });
-    if (m && m[1] === 'work') { const k = m[2].replace(/^demo-work-/, ''), s = SONGS.find((x) => x.work === k); return route.fulfill({ json: { relations: s ? [{ type: 'lyrics', url: { resource: 'https://lyrics.example.test/' + s.artist.toLowerCase().replace(/\s+/g, '-') + '/' + s.work } }] : [] } }); }
+    if (m && m[1] === 'work') { const k = m[2].replace(/^demo-work-/, ''), s = SONGS.find((x) => x.work === k); return route.fulfill({ json: { relations: s ? [{ type: 'lyrics', url: { resource: 'https://genius.com/' + (s.artist[0] + s.artist.slice(1).toLowerCase()).replace(/\s+/g, '-') + '-' + s.work + '-lyrics' } }] : [] } }); }
     route.fulfill({ json: { relations: [] } });
   });
   await ctx.route('https://api.getsong.co/**', (route) => {

@@ -101,7 +101,7 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   assert.equal(flat(await p.innerText('#oot-bulk .bk-prog')), 'Checked 4 of 4 songs. 12 details ticked in 4 songs.');
   R.say(pat, 'results');
   const first = p.locator('#oot-bulk .bk-song').first();
-  assert.match(flat(await first.innerText()), /^Harbor Lights · The Tidewaters ▶ video runs 4:11 Length for setlists 4:11 from MusicBrainz BPM 96 .*Lyrics page lyrics\.example\.test/);
+  assert.match(flat(await first.innerText()), /^Harbor Lights · The Tidewaters ▶ video runs 4:11 Length for setlists 4:11 from MusicBrainz BPM 96 .*Lyrics page genius\.com/);
   // SHOW-EACH (rule 16): length, BPM and lyrics page, each with its tick and its source, in the order said.
   await R.showEach(pat, ['dur', 'bpm', 'lyrics'].map((f) => first.locator(`.lk-row[data-f="${f}"]`)));
   R.say(pat, 'keep');
@@ -158,7 +158,7 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
     const all = JSON.stringify(Object.assign({}, row, det[String(row.id)] || {}));
     assert.ok(all.includes(s.vid), s.title + ' has its recording');
     assert.ok(all.includes(s.bpm), s.title + ' has its BPM');
-    assert.ok(all.includes('lyrics.example.test'), s.title + ' has its lyrics page');
+    assert.ok(all.includes('genius.com/'), s.title + ' has its lyrics page');
     assert.match(String(row.dur || ''), /^\d+:\d\d$/, s.title + ' has its length');
   }
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');

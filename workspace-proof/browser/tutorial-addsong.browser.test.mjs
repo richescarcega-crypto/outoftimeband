@@ -34,7 +34,7 @@ let testEnv, server, browser;
 const J = journeys(() => server);
 const L = lesson('add-song', { v2: true });
 const ART = 'The Tidewaters';
-const LYRICS = 'https://lyrics.example.test/the-tidewaters/saltwater-shuffle';
+const LYRICS = 'https://genius.com/The-tidewaters-saltwater-shuffle-lyrics'   // a real-looking lyrics site for the fictional song;
 
 before(async () => {
   if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
