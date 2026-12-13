@@ -1,6 +1,7 @@
 // Browser story TUT-LOOK (Dec 12): the lesson "Make it your band: logo and band photo", on two phones, in template 2,
 // paced by tutorial-paced.mjs. Harbor Street Band has its five people and already shows its logo (full size) and band
-// photo (filling the frame), set off camera; the lesson changes both the way a bandleader would.
+// photo (filling the frame), set off camera; the lesson changes both the way a bandleader would. It ends "Next: Roles:
+// admins, guests, and removing someone." (TUT-RECUT lesson 5).
 // Pat: Home ⋮ → Change logo (the current logo, ready to reframe) → Use a different image → an iPhone HEIC photo is
 // turned away with the app's own how-to → the PNG logo (what works best, said as it's picked) → Circle → How it looks in the app → drag Size on Home → Save. Home ⋮ → Change band
 // photo → the photo → Show the whole photo → Save. Sam: his Home shows it.
@@ -29,6 +30,7 @@ import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK } from './tutorial-kit.mjs';
 import { bandArt, artShows, paced, HARBOR_ART, FIX } from './tutorial-paced.mjs';
+import { keepCut, menuTour, held } from './tutorial-recut.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -70,11 +72,11 @@ test('TUT-LOOK Make it your band: Pat changes the logo (HEIC turned away, Circle
   // ── The logo. ──
   let g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);   // the screen is up before its line is said
-  R.say(pat, 'hook');
-  await P.show(pat, p.locator('#oot-band-logo'));
-  await P.settle(pat);
-  R.say(pat, 'dots');
+  R.say(pat, 'hook');   // rules 10, 16, 18: the logo and photo named and ringed, then the three dots, ringed before the tap
+  await R.showEach(pat, [p.locator('#oot-band-logo'), p.locator('#oot-home-photo')]);
   await P.quick(pat, p.locator('#home-menu-btn'));
+  R.say(pat, 'options');   // the ⋮ menu: each option ringed top to bottom
+  await menuTour(R, pat, p.locator('#home-menu-popup'));
   R.say(pat, 'menu');
   await P.tap(pat, '#home-menu-popup .hm-change-logo', 'Change logo', '#home-menu-popup .hm-change-logo .songs-sheet-btn-label');
   await p.waitForSelector('#oot-media[data-slot="logo"]');
@@ -114,7 +116,8 @@ test('TUT-LOOK Make it your band: Pat changes the logo (HEIC turned away, Circle
   const size = Number(await slider.inputValue());
   assert.ok(size > 0.6 && size < 0.8, 'dragged to about 0.7: ' + size);
   await P.settle(pat);
-  R.say(pat, 'save');
+  R.say(pat, 'save');   // Rich: before Save, ring what the preview shows and hold it
+  await held(R, pat, '#oot-media .med-sizes');
   await P.tap(pat, '#oot-media .med-save', 'Save');
   await waitForToast(p, (t) => t.text === 'Band logo saved');
   await p.waitForSelector('#oot-media', { state: 'detached' });
@@ -134,6 +137,7 @@ test('TUT-LOOK Make it your band: Pat changes the logo (HEIC turned away, Circle
   await p.waitForSelector('#oot-media .med-stage', { state: 'visible' });
   await P.tap(pat, '#oot-media .med-fit[data-v="fit"]', 'Show the whole photo');
   R.say(pat, 'photosave');
+  await held(R, pat, '#oot-media .med-stage');
   await P.tap(pat, '#oot-media .med-save', 'Save');
   await waitForToast(p, (t) => t.text.startsWith('Band photo saved'));
   await p.waitForSelector('#oot-media', { state: 'detached' });
@@ -152,6 +156,9 @@ test('TUT-LOOK Make it your band: Pat changes the logo (HEIC turned away, Circle
   await P.show(sam, sp.locator('#sc-home #oot-home-logo'), 1200);
   await P.show(sam, sp.locator('#oot-home-photo'), 1200);
   await P.settle(sam);
+  R.say(sam, 'next');   // TUT-RECUT: every video leads to the next lesson in Help
+  await P.settle(sam);
+  await P.hold(sam, 1500);
   R.seg.end(g, sam);
   R.allQuotedChecked();
   console.log('[TUT-LOOK taps]', JSON.stringify(P.taps()));
@@ -165,5 +172,6 @@ test('TUT-LOOK Make it your band: Pat changes the logo (HEIC turned away, Circle
   if (RECORD) await new Promise((r) => setTimeout(r, 4000));   // the tail of the video is written before the phones close
   const vp = RECORD ? await p.video().path() : null, vs = RECORD ? await sp.video().path() : null;
   await pat.ctx.close(); await sam.ctx.close();
-  if (RECORD) console.log('[TUT-LOOK cut]', JSON.stringify(cut2(L, { pat: vp, sam: vs }, R.cues, R.segs, R.zooms)));
+  if (RECORD) keepCut(L, { pat: vp, sam: vs }, R);
+  if (RECORD) console.log('[TUT-LOOK cut]', JSON.stringify(cut2(L, { pat: vp, sam: vs }, R.cues, R.segs)));
 });

@@ -1,0 +1,134 @@
+{
+  "title": "Roles: admins, guests, and removing someone",
+  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band)",
+  "voice": "af_bella (voice two, TUT-RECUT rule 5)",
+  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
+  "note": "TUT-RECUT lesson 6, made from members-roles 9–24, starting with Ed already in the band, on Pat's Home (rule 10). Jo is the one who leaves; the invitation sent to the wrong person is for Lee (keys).",
+  "lines": [
+    {
+      "id": "hook",
+      "who": "pat",
+      "text": "Want to change someone's role, or remove someone? From Home, tap Mates.",
+      "taps": [
+        "Mates"
+      ]
+    },
+    {
+      "id": "role",
+      "who": "pat",
+      "text": "Ed is a Musician, like everyone when they join. Tap Ed's three dots."
+    },
+    {
+      "id": "options",
+      "who": "pat",
+      "text": "You can edit Ed's name and instrument, change Ed's role, or remove Ed."
+    },
+    {
+      "id": "role2",
+      "who": "pat",
+      "text": "In our example, let's tap Change role."
+    },
+    {
+      "id": "musician",
+      "who": "pat",
+      "text": "Musicians play, vote and text the band."
+    },
+    {
+      "id": "guest",
+      "who": "pat",
+      "text": "A Guest, like a sub for one night, sees the schedule, not proposals or pay."
+    },
+    {
+      "id": "role3",
+      "who": "pat",
+      "taps": [
+        "Admin"
+      ],
+      "text": "For Ed, pick Admin."
+    },
+    {
+      "id": "rolex",
+      "who": "pat",
+      "text": "Tap the X at the top right to finish."
+    },
+    {
+      "id": "admin",
+      "who": "ed",
+      "text": "On Ed's phone, the bar at the top now says Admin."
+    },
+    {
+      "id": "admin2",
+      "who": "ed",
+      "text": "Admins can invite, change gigs, tell the band about changes, and make flyers."
+    },
+    {
+      "id": "remove",
+      "who": "pat",
+      "text": "Back on Pat's phone. Someone leaving the band? Tap their three dots."
+    },
+    {
+      "id": "remove2",
+      "who": "pat",
+      "text": "Same menu. This time, tap Remove from band. Their account and other bands stay."
+    },
+    {
+      "id": "remove3",
+      "who": "pat",
+      "taps": [
+        "Remove"
+      ],
+      "text": "It asks to remove Jo Marsh from Harbor Street Band. Tap Remove."
+    },
+    {
+      "id": "wrong",
+      "who": "pat",
+      "text": "Sent a link to the wrong person? Tap the three dots at the top."
+    },
+    {
+      "id": "options2",
+      "who": "pat",
+      "text": "Invites, contacts, your photo, payment, roles, and the band's photo and logo."
+    },
+    {
+      "id": "wrong2",
+      "who": "pat",
+      "taps": [
+        "Invite a musician"
+      ],
+      "text": "In our example, let's tap Invite a musician."
+    },
+    {
+      "id": "wrong2b",
+      "who": "pat",
+      "text": "Every invitation is listed, with who it's for."
+    },
+    {
+      "id": "wrong3",
+      "who": "pat",
+      "taps": [
+        "Cancel invitation"
+      ],
+      "text": "Tap Cancel invitation."
+    },
+    {
+      "id": "wrong4",
+      "who": "pat",
+      "text": "It asks to cancel Lee's invitation. Confirm, and that link stops working."
+    },
+    {
+      "id": "wrongx",
+      "who": "pat",
+      "text": "Tap the X at the top right to finish."
+    },
+    {
+      "id": "owner",
+      "who": "pat",
+      "text": "Only the owner and admins invite, change roles or remove someone."
+    },
+    {
+      "id": "next",
+      "who": "pat",
+      "text": "Next: Band contacts."
+    }
+  ]
+}

@@ -16,6 +16,7 @@ import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, co
 import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys, PW } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, BAND, CAST } from './tutorial-kit.mjs';
+import { keepCut, held } from './tutorial-recut.mjs';
 import { paced } from './tutorial-paced.mjs';
 
 const require = createRequire(import.meta.url);
@@ -56,13 +57,17 @@ test('TUT-START Create your band: a new leader signs up and starts the band, wit
   await J.waitOnb(p, 'create-account');
   R.say(pat, 'account');
   await R.type(pat, '#oot-onboard .onb-name', CAST.pat.name);
+  await held(R, pat, '#oot-onboard .onb-name');   // the finished entry, ringed
   await R.type(pat, '#oot-onboard .onb-email', CAST.pat.email);
+  await held(R, pat, '#oot-onboard .onb-email');   // the finished entry, ringed
   await R.type(pat, '#oot-onboard .onb-password', PW);
+  await held(R, pat, '#oot-onboard .onb-password');   // the finished entry, ringed
   await P.tap(pat, '#oot-onboard .onb-submit', 'Create account');
   await J.waitOnb(p, 'create-band');
   R.say(pat, 'band');
   await p.locator('#oot-onboard .onb-band-name').click();
   await R.type(pat, '#oot-onboard .onb-band-name', BAND);
+  await held(R, pat, '#oot-onboard .onb-band-name');   // the finished entry, ringed
   await P.tap(pat, '#oot-onboard .onb-create-band', 'Create my band');
   await J.waitOnb(p, 'none');
   await J.homeShows(p, BAND);
@@ -84,5 +89,6 @@ test('TUT-START Create your band: a new leader signs up and starts the band, wit
   if (RECORD) await new Promise((r) => setTimeout(r, 4000));
   const vp = RECORD ? await p.video().path() : null;
   await pat.ctx.close();
+  if (RECORD) keepCut(L, { pat: vp }, R);
   if (RECORD) console.log('[TUT-START cut]', JSON.stringify(cut2(L, { pat: vp }, R.cues, R.segs)));
 });

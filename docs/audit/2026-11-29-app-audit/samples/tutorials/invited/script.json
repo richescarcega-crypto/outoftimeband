@@ -1,22 +1,92 @@
 {
-  "title": "Got an invite? Join your band",
-  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band)",
-  "voice": "af_bella (voice two, TUT-RECUT rule 5)",
-  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
-  "note": "TUT-RECUT lesson 1, made from join-band (all of it); the link-not-working tip stays before Next. Ed joins on camera; Pat's band, gig and setlist were made off camera.",
-  "lines": [
-    {"id": "hook", "who": "ed", "text": "Pat texted Ed an invitation link. Here's what happens when Ed taps it."},
-    {"id": "check", "who": "ed", "text": "Check the band's name and who invited you."},
-    {"id": "signin", "who": "ed", "text": "Already have an account? You'd tap Sign in and join instead."},
-    {"id": "create", "who": "ed", "taps": ["Create an account and join"], "text": "Ed is new, so he taps Create an account and join."},
-    {"id": "form", "who": "ed", "taps": ["Create account"], "text": "Fill in your name, email and a password, then tap Create account."},
-    {"id": "join", "who": "ed", "taps": ["Join band"], "text": "One more step. Tap Join band."},
-    {"id": "in", "who": "ed", "text": "Ed's in, on the band's Home. The next gig and rehearsal are at the top."},
-    {"id": "setlist", "who": "ed", "taps": ["Setlists"], "text": "To see the songs your band is playing, tap Setlists."},
-    {"id": "cal", "who": "ed", "taps": ["Calendar"], "text": "To see upcoming gigs and rehearsals, tap Calendar."},
-    {"id": "nextgig", "who": "ed", "text": "For the next show, tap Next gig."},
-    {"id": "home", "who": "ed", "taps": ["Home"], "text": "To get back to the start, tap Home."},
-    {"id": "problem", "who": "ed", "text": "Link not working? Links last a limited time. Ask the bandleader for a new one."},
-    {"id": "next", "who": "ed", "text": "Next: Add your profile photo."}
-  ]
+ "title": "Got an invite? Join your band",
+ "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band)",
+ "voice": "af_bella (voice two, TUT-RECUT rule 5)",
+ "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
+ "note": "TUT-RECUT lesson 1, made from join-band (all of it); the link-not-working tip stays before Next. Ed joins on camera; Pat's band, gig and setlist were made off camera.",
+ "lines": [
+  {
+   "id": "hook",
+   "who": "ed",
+   "text": "Pat texted Ed an invitation link. Here's what happens when Ed taps it."
+  },
+  {
+   "id": "check",
+   "who": "ed",
+   "text": "Check the band's name and who invited you."
+  },
+  {
+   "id": "signin",
+   "who": "ed",
+   "text": "Already have an account? You'd tap Sign in and join instead."
+  },
+  {
+   "id": "create",
+   "who": "ed",
+   "taps": [
+    "Create an account and join"
+   ],
+   "text": "Ed is new, so Ed taps Create an account and join."
+  },
+  {
+   "id": "form",
+   "who": "ed",
+   "taps": [
+    "Create account"
+   ],
+   "text": "Fill in your name, email and a password, then tap Create account."
+  },
+  {
+   "id": "join",
+   "who": "ed",
+   "taps": [
+    "Join band"
+   ],
+   "text": "One more step. Tap Join band."
+  },
+  {
+   "id": "in",
+   "who": "ed",
+   "text": "Ed's in, on the band's Home. The next gig and rehearsal are at the top."
+  },
+  {
+   "id": "setlist",
+   "who": "ed",
+   "taps": [
+    "Setlists"
+   ],
+   "text": "To see the songs your band is playing, tap Setlists."
+  },
+  {
+   "id": "cal",
+   "who": "ed",
+   "taps": [
+    "Calendar"
+   ],
+   "text": "To see upcoming gigs and rehearsals, tap Calendar."
+  },
+  {
+   "id": "nextgig",
+   "who": "ed",
+   "text": "For the next show, tap Next gig."
+  },
+  {
+   "id": "home",
+   "who": "ed",
+   "taps": [
+    "Home"
+   ],
+   "text": "To get back to the start, tap Home."
+  },
+  {
+   "id": "problem",
+   "who": "ed",
+   "text": "Link not working? Links last a limited time. Ask the bandleader for a new one."
+  },
+  {
+   "id": "next",
+   "who": "ed",
+   "text": "Next: Add your profile photo."
+  }
+ ]
 }

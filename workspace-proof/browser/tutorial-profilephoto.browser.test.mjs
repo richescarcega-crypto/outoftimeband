@@ -21,7 +21,7 @@ import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, CAST, ART, PORTRAITS } from './tutorial-kit.mjs';
 import { paced } from './tutorial-paced.mjs';
-import { band, homeHasArt, keepCut } from './tutorial-recut.mjs';
+import { band, homeHasArt, keepCut, menuTour, held } from './tutorial-recut.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -70,6 +70,8 @@ test('TUT-PROFILE Add your profile photo: Sam sets her photo from Mates ⋮, and
   await P.quick(sam, sp.locator('#band-roster-menu-btn'));
   const mine = sp.locator('#band-roster-action-sheet .rm-photo');
   await mine.waitFor({ state: 'visible', timeout: 10000 });
+  R.say(sam, 'options');   // the ⋮ menu: each option ringed top to bottom
+  assert.deepEqual(await menuTour(R, sam, sp.locator('#band-roster-action-sheet')), ['Share contacts', 'My profile photo', 'How to pay me']);
   R.say(sam, 'menu');
   await P.tap(sam, mine, 'My profile photo', mine.locator('.songs-sheet-btn-label'));
   await sp.waitForSelector('#oot-media[data-slot="portrait"]');
@@ -81,7 +83,8 @@ test('TUT-PROFILE Add your profile photo: Sam sets her photo from Mates ⋮, and
   R.say(sam, 'frame');
   await P.show(sam, sp.locator('#oot-media .med-stage'));
   await P.settle(sam);
-  R.say(sam, 'save');
+  R.say(sam, 'save');   // Rich: before Save, ring what the preview shows and hold it
+  await held(R, sam, '#oot-media .med-stage');
   await P.tap(sam, '#oot-media .med-save', 'Save');
   await sp.waitForSelector('#oot-media', { state: 'detached', timeout: 20000 });
   // After Save, Mates shows "How your bandmates see you" (BANDVIEW): her card with the new photo.

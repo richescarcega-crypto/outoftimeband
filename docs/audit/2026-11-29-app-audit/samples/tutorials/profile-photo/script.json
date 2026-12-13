@@ -1,63 +1,68 @@
 {
- "title": "Add your profile photo",
- "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band)",
- "voice": "af_bella (voice two, TUT-RECUT rule 5)",
- "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
- "note": "TUT-RECUT lesson 2, made from photos-images 14–17, on a musician's phone (Sam), ending on what Pat sees. The same taps as the Show me walkthrough (js/guides/profile-photo.js).",
- "lines": [
-  {
-   "id": "hook",
-   "who": "sam",
-   "text": "Want to add your profile photo? From Home, tap Mates.",
-   "taps": [
-    "Mates"
-   ]
-  },
-  {
-   "id": "dots",
-   "who": "sam",
-   "text": "Then tap the three dots at the top."
-  },
-  {
-   "id": "menu",
-   "who": "sam",
-   "taps": [
-    "My profile photo"
-   ],
-   "text": "Tap My profile photo."
-  },
-  {
-   "id": "choose",
-   "who": "sam",
-   "text": "Tap Choose a photo, and pick one from your phone."
-  },
-  {
-   "id": "frame",
-   "who": "sam",
-   "text": "Drag the photo so your face sits in the middle."
-  },
-  {
-   "id": "save",
-   "who": "sam",
-   "taps": [
-    "Save"
-   ],
-   "text": "Happy with it? Tap Save."
-  },
-  {
-   "id": "done",
-   "who": "sam",
-   "text": "Mates shows how bandmates see you, with your photo beside your name."
-  },
-  {
-   "id": "pat",
-   "who": "pat",
-   "text": "On Pat's phone, the admin, Sam's face shows on Mates and beside Sam's texts."
-  },
-  {
-   "id": "next",
-   "who": "pat",
-   "text": "Next: Create your band."
-  }
- ]
+  "title": "Add your profile photo",
+  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band)",
+  "voice": "af_bella (voice two, TUT-RECUT rule 5)",
+  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
+  "note": "TUT-RECUT lesson 2, made from photos-images 14–17, on a musician's phone (Sam), ending on what Pat sees. The same taps as the Show me walkthrough (js/guides/profile-photo.js).",
+  "lines": [
+    {
+      "id": "hook",
+      "who": "sam",
+      "text": "Want to add your profile photo? From Home, tap Mates.",
+      "taps": [
+        "Mates"
+      ]
+    },
+    {
+      "id": "dots",
+      "who": "sam",
+      "text": "Then tap the three dots at the top."
+    },
+    {
+      "id": "options",
+      "who": "sam",
+      "text": "You can share your contacts, add your profile photo, or say how to pay you."
+    },
+    {
+      "id": "menu",
+      "who": "sam",
+      "taps": [
+        "My profile photo"
+      ],
+      "text": "In our example, let's tap My profile photo."
+    },
+    {
+      "id": "choose",
+      "who": "sam",
+      "text": "Tap Choose a photo, and pick one from your phone."
+    },
+    {
+      "id": "frame",
+      "who": "sam",
+      "text": "Drag the photo so your face sits in the middle."
+    },
+    {
+      "id": "save",
+      "who": "sam",
+      "taps": [
+        "Save"
+      ],
+      "text": "The circle is how bandmates will see you. Happy with it? Tap Save."
+    },
+    {
+      "id": "done",
+      "who": "sam",
+      "text": "Mates shows how bandmates see you, with your photo beside your name."
+    },
+    {
+      "id": "pat",
+      "who": "pat",
+      "text": "On Pat's phone, Sam's face now shows on Mates, too."
+    },
+    {
+      "id": "next",
+      "who": "pat",
+      "text": "Next: Create your band."
+    }
+  ]
 }

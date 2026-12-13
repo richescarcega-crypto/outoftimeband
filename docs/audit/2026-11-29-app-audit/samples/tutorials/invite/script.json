@@ -1,0 +1,68 @@
+{
+  "title": "Invite your musicians",
+  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band)",
+  "voice": "af_bella (voice two, TUT-RECUT rule 5)",
+  "band": "Harbor Street Band (fictional): Pat Rivera, then Sam Okafor",
+  "note": "TUT-RECUT lesson 4, made from create-band 11–15: the only place invites are taught. Pat's band has its logo and photo (set off camera) and nobody else yet; Sam joins off camera with the link (the lesson Got an invite? shows that).",
+  "lines": [
+    {
+      "id": "hook",
+      "who": "pat",
+      "text": "Want to invite your musicians? From Home, tap Mates.",
+      "taps": [
+        "Mates"
+      ]
+    },
+    {
+      "id": "invite",
+      "who": "pat",
+      "taps": [
+        "Invite a musician"
+      ],
+      "text": "It's just Pat for now. Tap Invite a musician."
+    },
+    {
+      "id": "forwho",
+      "who": "pat",
+      "taps": [
+        "Create invitation link"
+      ],
+      "text": "Note who it's for, so you can keep track. Then tap Create invitation link."
+    },
+    {
+      "id": "blur",
+      "who": "pat",
+      "text": "Here's the link for Sam. We blurred it: anyone who has it can join."
+    },
+    {
+      "id": "send",
+      "who": "pat",
+      "text": "Text it sends the link by text. Copy link is for email."
+    },
+    {
+      "id": "list",
+      "who": "pat",
+      "text": "Underneath, each invitation shows Pending until that musician joins, then Accepted."
+    },
+    {
+      "id": "close",
+      "who": "pat",
+      "text": "Tap the X at the top right to finish."
+    },
+    {
+      "id": "joined",
+      "who": "pat",
+      "text": "When Sam opens the link and joins, Sam shows up here on Mates."
+    },
+    {
+      "id": "more",
+      "who": "pat",
+      "text": "Invite the rest from the three dots at the top, one link each."
+    },
+    {
+      "id": "next",
+      "who": "pat",
+      "text": "Next: Make it your band: logo and band photo."
+    }
+  ]
+}

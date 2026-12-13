@@ -23,7 +23,7 @@ import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys, PW } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, BAND, CAST } from './tutorial-kit.mjs';
 import { paced } from './tutorial-paced.mjs';
-import { band, gigWithSetlist, homeHasArt, quiet, GIG, SETLIST } from './tutorial-recut.mjs';
+import { band, gigWithSetlist, homeHasArt, quiet, GIG, SETLIST, keepCut, held } from './tutorial-recut.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -84,8 +84,11 @@ test('TUT-INVITED Got an invite? Ed opens his link, makes an account, joins, fin
   await J.waitOnb(e, 'create-account');
   R.say(ed, 'form');
   await R.type(ed, '#oot-onboard .onb-name', CAST.ed.name);
+  await held(R, ed, '#oot-onboard .onb-name');   // the finished entry, ringed
   await R.type(ed, '#oot-onboard .onb-email', CAST.ed.email);
+  await held(R, ed, '#oot-onboard .onb-email');   // the finished entry, ringed
   await R.type(ed, '#oot-onboard .onb-password', PW);
+  await held(R, ed, '#oot-onboard .onb-password');   // the finished entry, ringed
   await P.tap(ed, '#oot-onboard .onb-submit', 'Create account');
   await J.waitOnb(e, 'join');
   R.say(ed, 'join');
@@ -132,5 +135,6 @@ test('TUT-INVITED Got an invite? Ed opens his link, makes an account, joins, fin
   if (RECORD) await new Promise((r) => setTimeout(r, 4000));   // the tail of the video is written before the phones close
   const ve = RECORD ? await e.video().path() : null;
   await pat.ctx.close(); await ed.ctx.close();
+  if (RECORD) keepCut(L, { ed: ve }, R);
   if (RECORD) console.log('[TUT-INVITED cut]', JSON.stringify(cut2(L, { ed: ve }, R.cues, R.segs)));
 });

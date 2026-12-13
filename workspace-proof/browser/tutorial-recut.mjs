@@ -89,3 +89,27 @@ export function keepCut(L, src, R) {
   for (const [who, f] of Object.entries(src)) { kept[who] = path.join(d, who + path.extname(f)); fs.copyFileSync(f, kept[who]); }
   fs.writeFileSync(path.join(d, 'cut.json'), JSON.stringify({ src: kept, cues: R.cues, segs: R.segs }, null, 1));
 }
+
+/** Rich, Dec 13: after anything is typed or picked in a field, the finished value stays on screen, ringed, ~1.8 s
+ *  before the lesson moves on (recording only). */
+export async function held(R, s, loc, ms = 1800) {
+  const el = typeof loc === 'string' ? s.page.locator(loc).first() : loc;
+  if (!process.env.OOT_RECORD_TUTORIAL) return;
+  await R.spot(s, el);
+  await s.page.waitForTimeout(ms);
+  await R.unspot(s);
+}
+
+/** Rich, Dec 13: when a ⋮ menu opens, ring each option top to bottom (~1 s each) while one short line names them;
+ *  the next line lands on the one the lesson uses ("In our example, let's …"). `sheet` is the open menu; its options
+ *  are its visible .songs-sheet-btn rows. Returns their labels, for the test to check against what the line says. */
+export async function menuTour(R, s, sheet, ms = 1000, rows = '.songs-sheet-btn') {
+  const all = sheet.locator(rows);
+  await all.first().waitFor({ state: 'visible', timeout: 10000 });
+  const items = [];
+  for (let i = 0; i < await all.count(); i++) if (await all.nth(i).isVisible()) items.push(all.nth(i));
+  const labels = [];
+  for (const it of items) { const lab = it.locator('.songs-sheet-btn-label'); labels.push((await ((await lab.count()) ? lab.first() : it).innerText()).replace(/\s+/g, ' ').trim()); }
+  await R.showEach(s, items, ms);
+  return labels;
+}

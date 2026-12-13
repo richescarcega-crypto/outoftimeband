@@ -1,19 +1,17 @@
 {
-  "title": "Band contacts: call, text, email from the app",
-  "voice": "af_heart (Voice A)",
-  "band": "Harbor Street Band (fictional)",
-  "leader": "Pat Rivera (fictional bandleader)",
-  "musician": "Sam Okafor (fictional guitarist)",
-  "labels": {
-    "pat": "Pat's phone",
-    "sam": "Sam's phone"
-  },
-  "rules": "Conversational. One line for every tap, said just before it. Every button is named exactly as it appears; the recorder checks each 'taps' label against the screen.",
+  "title": "Band contacts",
+  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band)",
+  "voice": "af_bella (voice two, TUT-RECUT rule 5)",
+  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
+  "note": "TUT-RECUT lesson 7, contacts (all of it), moved to template 2. The contact is Marco Ruiz (fictional), the sound engineer at Pier Street Hall.",
   "lines": [
     {
-      "id": "mates",
+      "id": "hook",
       "who": "pat",
-      "text": "Keep the band's contacts in one place. Tap Mates."
+      "text": "Want to add a band contact? From Home, tap Mates.",
+      "taps": [
+        "Mates"
+      ]
     },
     {
       "id": "list",
@@ -23,10 +21,10 @@
     {
       "id": "add",
       "who": "pat",
-      "text": "Tap Add contact.",
       "taps": [
         "Add contact"
-      ]
+      ],
+      "text": "Tap Add contact."
     },
     {
       "id": "fill",
@@ -41,15 +39,15 @@
     {
       "id": "save",
       "who": "pat",
-      "text": "Tap Add contact.",
       "taps": [
         "Add contact"
-      ]
+      ],
+      "text": "Check the details. Everyone in the band will see this contact. Tap Add contact."
     },
     {
       "id": "sam",
       "who": "sam",
-      "text": "Everyone in the band has it. On Sam's phone, tap Mates."
+      "text": "On Sam's phone, the new contact is there too. Tap Mates."
     },
     {
       "id": "sam2",
@@ -70,6 +68,11 @@
       "id": "more",
       "who": "sam",
       "text": "Anyone in the band can add or update a contact, and everyone sees the change."
+    },
+    {
+      "id": "next",
+      "who": "sam",
+      "text": "Next: Start or join a second band, and switch between them."
     }
   ]
 }

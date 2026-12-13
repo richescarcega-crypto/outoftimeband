@@ -1,0 +1,71 @@
+{
+  "title": "Start or join a second band, and switch between them",
+  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band)",
+  "voice": "af_bella (voice two, TUT-RECUT rule 5)",
+  "band": "Harbor Street Band (fictional), and Sam's new band, The Low Tide Trio",
+  "note": "TUT-RECUT lesson 7a (new). The same taps as the Show me walkthrough (js/guides/second-band.js): Home ⋮ → Create another band → name → Create my band → the new band's Home → Switch → Harbor Street Band. The new band's Home is bare for one line: it was made a moment ago (as in Create your band). Joining a second band is one line: open its invitation link.",
+  "lines": [
+    {
+      "id": "hook",
+      "who": "sam",
+      "text": "Want to start or join a second band? From Home, tap the three dots."
+    },
+    {
+      "id": "options",
+      "who": "sam",
+      "text": "There's help, announcements, notifications, settings and more."
+    },
+    {
+      "id": "create",
+      "who": "sam",
+      "taps": [
+        "Create another band"
+      ],
+      "text": "In our example, let's tap Create another band."
+    },
+    {
+      "id": "name",
+      "who": "sam",
+      "taps": [
+        "Create my band"
+      ],
+      "text": "Name it, then tap Create my band."
+    },
+    {
+      "id": "newhome",
+      "who": "sam",
+      "text": "This is the new band's Home. It starts empty, ready for its own logo."
+    },
+    {
+      "id": "joining",
+      "who": "sam",
+      "text": "Invited to someone else's band? Just open their link and tap Join band."
+    },
+    {
+      "id": "switch",
+      "who": "sam",
+      "taps": [
+        "Switch"
+      ],
+      "text": "To go back to Harbor Street Band, tap Switch at the top."
+    },
+    {
+      "id": "pick",
+      "who": "sam",
+      "taps": [
+        "Harbor Street Band"
+      ],
+      "text": "Tap Harbor Street Band."
+    },
+    {
+      "id": "back",
+      "who": "sam",
+      "text": "Back home. Each band keeps its own songs, gigs and texts."
+    },
+    {
+      "id": "next",
+      "who": "sam",
+      "text": "Next: Suggest a song."
+    }
+  ]
+}
