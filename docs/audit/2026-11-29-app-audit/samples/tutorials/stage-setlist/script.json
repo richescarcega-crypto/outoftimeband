@@ -16,17 +16,17 @@
     {
       "id": "sets",
       "who": "sam",
-      "text": "Tap Setlists at the bottom."
+      "text": "Your setlists are kept in Setlists. Tap Setlists at the bottom."
     },
     {
       "id": "open",
       "who": "sam",
-      "text": "Tap the setlist to open it."
+      "text": "To open the setlist, tap it."
     },
     {
       "id": "dots",
       "who": "sam",
-      "text": "Tap the three dots for this setlist."
+      "text": "To print or share the setlist, tap the three dots."
     },
     {
       "id": "stage",
@@ -34,7 +34,7 @@
       "taps": [
         "Stage setlist"
       ],
-      "text": "Tap Stage setlist."
+      "text": "To print it, tap Stage setlist."
     },
     {
       "id": "version",
@@ -57,7 +57,7 @@
       "taps": [
         "Phone"
       ],
-      "text": "Or tap Phone for a page that fits your phone's screen."
+      "text": "Or tap Phone for big type that fits your screen, easy to read on stage."
     },
     {
       "id": "close",
