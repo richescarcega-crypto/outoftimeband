@@ -3632,3 +3632,8 @@ Walkthroughs added (js/guides/*.js, each proven by workspace-proof/browser/guide
 - **Who gets stuck:** any musician reading a longer confirmation note. The app-wide default is 2.5 s (index.html ~18678, `opts.duration || 2500`), which is too short for notes longer than a few words; only a few call sites (the calendar-file note, 6 s) set their own.
 - **Fix:** scale each note's time with its length (about 3 s minimum plus reading time, capped near 8 s), and keep it up while a finger or pointer rests on it.
 - **Proof:** a unit test of the duration rule, plus a browser check that the calendar-file note and one long success note stay up long enough to read, in light and dark.
+
+### ACK-READAT (fixed on recut-c 07b3c37, Dec 12; proof run pending; goes out with the next publish)
+- **Who gets stuck:** a musician who opens a gig notice (on Tonight, in the gig's change box, or on the notice sheet) and taps Got it straight away. Opening the notice writes readAt, but the phone didn't remember it, so Got it sent readAt again. The rules allow readAt once (firestore.rules ~912), so the whole acknowledgment was refused: "Not saved — You don't have permission to change this acknowledgment." The bandleader never learns they saw it. The same code is on main (live), so the live app is likely affected when Got it is tapped within a second or so of opening.
+- **Fix:** the phone records readAt as it writes it (3 one-line changes in index.html).
+- **Proof:** a plain gig-day run with both acks landing and Sam's "Acknowledged" toast appearing, without the old retry loop; inline-scripts unit test rerun. To add: a gigchange test that taps Got it immediately after opening.
