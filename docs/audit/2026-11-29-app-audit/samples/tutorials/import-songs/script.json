@@ -21,7 +21,7 @@
     {
       "id": "dots",
       "who": "pat",
-      "text": "Want to see the song options? Tap the three dots."
+      "text": "To see the song options, tap the three dots."
     },
     {
       "id": "opts",
@@ -54,12 +54,12 @@
     {
       "id": "picked",
       "who": "pat",
-      "text": "Pick the file on your phone, and its songs show up here."
+      "text": "Select the file on your phone, and its songs appear here."
     },
     {
       "id": "check",
       "who": "pat",
-      "text": "Check the list. Untick any you don't want."
+      "text": "Review the list and untick any you don't want."
     },
     {
       "id": "yt",
