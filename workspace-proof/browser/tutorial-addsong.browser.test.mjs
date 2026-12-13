@@ -120,13 +120,8 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   // SHOW-EACH (rule 16): each version is rung in turn, with how long it runs.
   const vers = p.locator('#si-find .af-result');
   await R.showEach(pat, Array.from({ length: Math.min(3, await vers.count()) }, (_, i) => vers.nth(i)));
-  R.say(pat, 'listen');
+  R.say(pat, 'listen');   // the play button opens YouTube, outside the app: pointed at, not opened
   await P.show(pat, p.locator('#si-find .af-rlisten').first());
-  await P.settle(pat);
-  R.say(pat, 'back');   // the play button opens YouTube, outside the app: pointed at, not opened
-  await P.settle(pat);
-  R.say(pat, 'back2');
-  await P.show(pat, p.locator('#si-find .af-results'));
   await P.settle(pat);
   R.say(pat, 'pick');
   await P.quick(pat, p.locator('#si-find .af-result').first());
@@ -139,7 +134,7 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   await R.showEach(pat, ['title', 'artist', 'dur', 'lyrics'].map((f) => p.locator(`#si-find .lk-panel .lk-row[data-f="${f}"]`)));
   R.say(pat, 'sources');
   const srcs = p.locator('#si-find .lk-panel .fr-src');
-  await R.showEach(pat, Array.from({ length: Math.min(4, await srcs.count()) }, (_, i) => srcs.nth(i)));
+  await R.showEach(pat, Array.from({ length: Math.min(2, await srcs.count()) }, (_, i) => srcs.nth(i)), 1100);   // no dead air (Dec 13)
   R.say(pat, 'runtime');
   assert.match(flat(await p.innerText('#si-find .lk-runtime')), /^▶ Video runs 3:41 on YouTube · not used as the length \(videos can add intros\)/);
   await P.show(pat, p.locator('#si-find .lk-runtime'));
@@ -156,18 +151,16 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   await tt.scrollIntoViewIfNeeded();
   assert.equal(await p.inputValue('#si-bpm'), '', 'no tempo was found');
   assert.equal(flat(await tt.innerText()).replace(/^\W+/, ''), 'Tap tempo');   // the button rung as the line is said
-  if (RECORD) { await R.spot(pat, tt); await R.until(1, 0); await p.waitForTimeout(1800); await R.unspot(pat); }
-  // Eight taps on the beat, half a second apart (120 BPM): one line, one control, tapped in time.
+  if (RECORD) { await R.spot(pat, tt); await p.waitForTimeout(1200); await R.unspot(pat); }
+  // Eight taps on the beat, half a second apart (120 BPM), said over as the line goes on: one line, one control.
   for (let i = 0; i < 8; i++) { const t0 = Date.now(); await tt.click(); const left = 500 - (Date.now() - t0); if (left > 0) await p.waitForTimeout(left); }
   const bpm = Number(await p.inputValue('#si-bpm'));
   assert.ok(bpm >= 112 && bpm <= 128, 'Tap tempo filled in about 120 BPM: ' + bpm);
-  await P.settle(pat);
-  R.say(pat, 'close');
-  await P.show(pat, p.locator('#si-bpm'));
+  await P.show(pat, p.locator('#si-bpm'));   // the BPM it filled in, ringed as "the BPM is close" is said
   await P.settle(pat);
   R.say(pat, 'save');
   // Rich, Dec 13: before the Save, what it saves is ringed as it's said.
-  await R.showEach(pat, ['#si-title-edit', '#si-artist-edit', '#si-dur', '#si-bpm'].map((c) => p.locator(c)));
+  await R.showEach(pat, ['#si-title-edit', '#si-artist-edit', '#si-dur', '#si-bpm'].map((c) => p.locator(c)), 1100);
   await toastTap(R, P, pat, '#si-save-btn', 'Save', 'added', /^Saltwater Shuffle added · 3:29$/);
   await J.openTab(p, 'songs', '#song-search');
   const card = p.locator('#library-list .song-lib-card', { hasText: 'Saltwater Shuffle' }).first();

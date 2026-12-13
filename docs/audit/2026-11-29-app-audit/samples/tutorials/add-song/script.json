@@ -52,17 +52,7 @@
     {
       "id": "listen",
       "who": "pat",
-      "text": "To listen to a version, tap its play button."
-    },
-    {
-      "id": "back",
-      "who": "pat",
-      "text": "When you're done listening, go back to the band app."
-    },
-    {
-      "id": "back2",
-      "who": "pat",
-      "text": "You're right where you left off."
+      "text": "To hear a version first, tap its play button, then come back here."
     },
     {
       "id": "pick",
@@ -99,12 +89,7 @@
     {
       "id": "tempo",
       "who": "pat",
-      "text": "No tempo found? Tap along to the beat; the BPM fills in."
-    },
-    {
-      "id": "close",
-      "who": "pat",
-      "text": "It's close, not exact. Change it any time."
+      "text": "No tempo found? Tap along to the beat. The BPM is close; change it anytime."
     },
     {
       "id": "save",
