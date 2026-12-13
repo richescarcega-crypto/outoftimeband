@@ -134,6 +134,12 @@ export function recorder(L) {
     assert.ok(LINE[cur.id].text.includes(label), `line "${cur.id}" says "${label}"`);
     const loc = typeof sel === 'string' ? s.page.locator(sel).first() : sel;
     const shown = flat(await loc.innerText()).replace(/^[^\p{L}\p{N}]+/u, '').replace(/[^\p{L}\p{N}…)]+$/u, '');
+    if (!shown) {
+      // Artwork or an icon (e.g. Suggest a song's Listen): no words on it, so its accessible name is what a person hears.
+      const name = flat((await loc.getAttribute('aria-label')) || (await loc.getAttribute('title')) || '');
+      assert.ok(name.toLowerCase().startsWith(label.toLowerCase()), `the control's accessible name starts "${label}": "${name}"`);
+      return;
+    }
     assert.equal(shown.toLowerCase(), label.toLowerCase(), `the control reads "${label}"`);
   };
   const spot = async (s, loc) => {

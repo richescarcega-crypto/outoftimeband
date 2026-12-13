@@ -2,7 +2,7 @@
 // tutorial-paced.mjs. Harbor Street Band has its five people, its logo and band photo, five songs (each with a
 // recording, no length yet) and a gig on Saturday Dec 19 that needs a setlist. On Pat's phone: Setlists → the gig's
 // Add setlist → name → Create setlist → Add songs → five songs in playing order → Add selected songs → close → the card
-// says lengths are needed → Find missing times (from the songs' recordings) → the card shows songs and total playing
+// says lengths are needed → Find missing lengths (from the songs' recordings) → the card shows songs and total playing
 // time → ⋮ → Add set break → After Neon Tide → SET 2 divider. Ends: "Next: Send the setlist to the band."
 //
 // OOT_RECORD_TUTORIAL=1 records it (tutorial-kit.mjs) into docs/.../samples/tutorials/build-setlist/ and tutorials/.
@@ -55,7 +55,7 @@ after(async () => {
   if (testEnv) await testEnv.cleanup();
 });
 
-test('TUT-S Build a timed setlist: from the gig that needs one, five songs in playing order, Find missing times, total playing time, a set break', { timeout: 480000 }, async () => {
+test('TUT-S Build a timed setlist: from the gig that needs one, five songs in playing order, Find missing lengths, total playing time, a set break', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const R = recorder(L), P = paced(R), RR = richRules(R, L);
   const init = clockScript(CLOCK);
@@ -132,13 +132,13 @@ test('TUT-S Build a timed setlist: from the gig that needs one, five songs in pl
   const ft = p.locator('.sl-findtimes').first();
   await ft.waitFor({ state: 'visible', timeout: 10000 });
   R.say(pat, 'times');
-  // Rule 16: the "5 songs without a time" bar is ringed before the button is tapped.
+  // Rule 16: the "5 songs need a length" bar is ringed before the button is tapped.
   const bar = p.locator('#sll .sl-findtimes-bar > span').first();
   await bar.waitFor({ state: 'visible' });
-  assert.match(flat(await bar.innerText()), /5 songs without a time/);
+  assert.match(flat(await bar.innerText()), /5 songs need a length/);
   await R.spot(pat, bar); await P.hold(pat, 1800); await R.unspot(pat);
   R.say(pat, 'find');
-  await P.tap(pat, ft, 'Find missing times');
+  await P.tap(pat, ft, 'Find missing lengths');
   await p.waitForFunction(() => /Found 5 of 5/.test((document.querySelector('#oot-findtimes .ft-sum') || {}).textContent || ''), null, { timeout: 20000 });
   R.say(pat, 'found');
   await P.show(pat, p.locator('#oot-findtimes .ft-sum'));

@@ -45,10 +45,10 @@
         { id: 'book-gig', title: 'Book or change a gig', aud: LEADER, file: 'tutorials/book-gig', len: '1:40', rev: '16dd5e63', burned: true },
         { id: 'propose-rehearsal', title: 'Find a rehearsal date everyone can make', aud: ALL, file: 'tutorials/propose-rehearsal', len: '1:55', rev: 'f17a5a43', burned: true },
         { id: 'unavailable', title: 'Mark the dates you can\'t make', aud: ALL },
-        { id: 'phone-calendar', title: 'Put a gig in your phone\'s calendar', aud: ALL },
+        { id: 'phone-calendar', title: 'Put a gig or rehearsal in your phone\'s native calendar', aud: ALL },
         { id: 'phone-schedule', title: 'Put your whole band schedule in your native calendar', aud: ALL },
-        // Until "Put a gig in your phone's calendar" is recorded (then this one goes).
-        { id: 'share-rehearsal', title: 'Share a rehearsal or save it to your calendar', aud: ALL, file: 'tutorials/share-rehearsal-options', len: '1:06', rev: '6dec3d8d', burned: true }
+        // Until "Put a gig or rehearsal in your phone's native calendar" is recorded (then this one goes).
+        { id: 'share-rehearsal', title: 'Share a rehearsal or save it to your native calendar', aud: ALL, file: 'tutorials/share-rehearsal-options', len: '1:06', rev: '6dec3d8d', burned: true }
       ] },
       { id: 'songs', title: 'Songs & setlists', lessons: [
         // Plan: "Suggest a song".

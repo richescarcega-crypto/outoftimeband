@@ -25,7 +25,7 @@
     {"id": "order", "who": "pat", "text": "There's your running order. Tap the X at the top right to finish."},
     {"id": "card", "who": "pat", "text": "Tap the setlist card to open it."},
     {"id": "times", "who": "pat", "text": "Some songs have no song length yet, so the set's playing time isn't complete.", "speed": 0.9},
-    {"id": "find", "who": "pat", "taps": ["Find missing times"], "text": "Tap Find missing times. The app looks up each song length.", "speed": 0.9},
+    {"id": "find", "who": "pat", "taps": ["Find missing lengths"], "text": "Tap Find missing lengths. The app looks up each song length.", "speed": 0.9},
     {"id": "found", "who": "pat", "text": "Lyrics and tempos are filled in from Songs, with Find missing details."},
     {"id": "total", "who": "pat", "text": "Tap the X at the top right to go back to the card."},
     {"id": "total2", "who": "pat", "text": "The card shows how many songs there are and the total playing time."},

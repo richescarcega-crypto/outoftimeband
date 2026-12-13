@@ -205,7 +205,7 @@ test('TUT-ICS Put a gig or rehearsal in your phone\'s native calendar: Sam downl
   await upd.waitFor({ state: 'visible', timeout: 10000 });
   // The sheet's own instruction is said too (style guide 5), before the update clears it from the sheet.
   const sub = sp.locator('#oot-calfix .cf-sub').first();
-  assert.match(flat(await sub.innerText()), /delete the .* entry if your calendar shows both/);
+  assert.match(flat(await sub.innerText()), /delete the .* entry if your native calendar shows both/);
   R.say(sam, 'twice');
   await R.showEach(sam, [sub]);
   R.say(sam, 'update');

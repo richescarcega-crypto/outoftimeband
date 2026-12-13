@@ -17141,6 +17141,12 @@ body.light.oot-band-mode #sc-sets .setlist-expanded-num {
 #oot-findtimes .ft-acts{display:flex;gap:6px;flex:0 0 auto;}
 #oot-findtimes .ft-acts button{min-height:38px;padding:4px 10px;border-radius:18px;border:1px solid rgba(74,158,255,.55);background:#0a1628;color:#dbe9ff;font-size:12px;}
 #oot-findtimes .ft-note{font-size:11.5px;margin-top:10px;}
+/* Light mode: the sheet's words on the light card (they were the dark theme's pale greys). */
+body.light #oot-findtimes .ft-sum,body.light #oot-findtimes .ft-row{color:#1a2a4a;}
+body.light #oot-findtimes .ft-row{border-bottom-color:rgba(26,42,74,.12);}
+body.light #oot-findtimes .ft-h{color:#3d5a8a;}
+body.light #oot-findtimes .ft-row small{color:#4a5872;}
+body.light #oot-findtimes .ft-found b{color:#0b6b33;}
 /* Song editor: one compact Save in the header (stays in reach with the keyboard open). */
 #song-info-modal .si-head-save{flex:0 0 auto;align-self:flex-start;margin-right:6px;min-height:40px;min-width:64px;padding:8px 14px;border-radius:20px;border:0;background:#06d6a0;color:#04131f;font-family:'Russo One',sans-serif;font-size:13px;letter-spacing:.3px;cursor:pointer;}
 #song-info-modal .si-head-save:disabled{opacity:.7;}
@@ -17151,6 +17157,9 @@ body.light.oot-band-mode #sc-sets .setlist-expanded-num {
 #si-dur-note[data-state="fail"],#si-dur-note[data-state="nokey"]{color:#a9b6cc;}
 #si-dur-note b{color:#06d6a0;}
 #si-dur-note button{background:none;border:0;color:#7ec3ff;text-decoration:underline;font-size:12px;padding:6px 2px;min-height:32px;}
+body.light #si-dur-note,body.light #si-dur-note b{color:#0b6b33;}
+body.light #si-dur-note[data-state="fail"],body.light #si-dur-note[data-state="nokey"]{color:#4a5872;}
+body.light #si-dur-note button{color:#1557b0;}
 /* Add Song → Find: search bar stays in view while scrolling results; the chosen recording sits at the top. */
 #si-find .af-searchbar{position:sticky;top:0;z-index:3;background:var(--n2);padding-top:2px;}
 #si-find .af-results{max-height:none;}
@@ -18163,7 +18172,7 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
       </select>
     </div>
     <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #0d1f3a;">
-      <span class="si-flabel" style="color:#aaa;font-size:13px;">Duration</span>
+      <span id="si-dur-label" class="si-flabel" style="color:#aaa;font-size:13px;">Duration</span>
       <input id="si-dur" class="mi" style="width:80px;margin:0;padding:6px 8px;text-align:center;" placeholder="3:30" oninput="fmtDuration(this)" maxlength="5">
     </div>
     <div style="padding:10px 0;border-bottom:1px solid #0d1f3a;">
@@ -24185,7 +24194,7 @@ function _ootCalFile(list, opts){
   var items = list.map(function(x){ return x && x.ev ? x : _ootCalItem(x); });
   var day = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   var text = window.OOT_ICS.build({ bandId: _ootBandIdNow(), bandName: _ootBandName(), items: items, now: Date.now(), name: opts.name,
-    copyNote: opts.copyNote || ('One-time copy from Out of Time (' + day + '). Your calendar won\'t change by itself: if the band changes this, Out of Time will tell you to update it.') });
+    copyNote: opts.copyNote || ('One-time copy from Out of Time (' + day + '). Your native calendar won\'t change by itself: if the band changes this, Out of Time will tell you to update it.') });
   var safe = function(v){ return String(v || '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'Event'; };
   var filename = opts.filename || (items.length === 1 ? safe(_ootBandName()) + '-' + safe(items[0].ev.title) + '-' + items[0].ev.date + '.ics' : safe(_ootBandName()) + '-calendar.ics');
   window._ootLastIcs = { filename: filename, text: text };
@@ -24194,7 +24203,7 @@ function _ootCalFile(list, opts){
 /** "Calendar file downloaded. Open it to add this rehearsal." */
 function _ootCalDownloadedText(items, cancel){
   var what = items.length === 1 ? 'this ' + (items[0].ev.type === 'gig' ? 'gig' : items[0].ev.type === 'rehearsal' ? 'rehearsal' : 'event') : 'these ' + items.length + ' events';
-  return cancel ? 'Calendar file downloaded. Open it to mark ' + what + ' canceled; if it\'s still in your calendar afterwards, delete it there.' : 'Calendar file downloaded. Open it to add ' + what + '.';
+  return cancel ? 'Calendar file downloaded. Open it to mark ' + what + ' canceled; if it\'s still in your native calendar afterwards, delete it there.' : 'Calendar file downloaded. Open it to add ' + what + '.';
 }
 /** Add to my calendar: download one calendar file (one tap, one file) and remember what was downloaded on this phone. */
 function _ootAddToCalendar(list, opts){
@@ -24234,10 +24243,10 @@ function _ootCalBlock(ev){
       box.innerHTML = '';
     } else if(st.canceled){
       box.setAttribute('data-state', 'stale');
-      box.innerHTML = '<div class="oot-cal-warn">⚠ Canceled. The calendar file you downloaded had it on ' + _ootE(st.copy.label) + '.</div><button type="button" class="gc-btn oot-cal-cancel">Download cancellation file</button> <button type="button" class="oot-cal-link oot-cal-forget">I deleted it from my calendar</button>';
+      box.innerHTML = '<div class="oot-cal-warn">⚠ Canceled. The calendar file you downloaded had it on ' + _ootE(st.copy.label) + '.</div><button type="button" class="gc-btn oot-cal-cancel">Download cancellation file</button> <button type="button" class="oot-cal-link oot-cal-forget">I deleted it from my native calendar</button>';
     } else {
       box.setAttribute('data-state', 'stale');
-      box.innerHTML = '<div class="oot-cal-warn">⚠ Changed since your calendar file: it said <b>' + _ootE(st.copy.label) + '</b>. Now: <b>' + _ootE(st.now) + '</b>.</div><button type="button" class="gc-btn oot-cal-add oot-cal-update">Download updated file</button><div class="oot-cal-sub">Open it to update your calendar. If your calendar then shows both, delete the ' + _ootE(st.copy.label.split(' · ')[0]) + ' entry.</div>';
+      box.innerHTML = '<div class="oot-cal-warn">⚠ Changed since your calendar file: it said <b>' + _ootE(st.copy.label) + '</b>. Now: <b>' + _ootE(st.now) + '</b>.</div><button type="button" class="gc-btn oot-cal-add oot-cal-update">Download updated file</button><div class="oot-cal-sub">Open it to update your phone’s native calendar (the iPhone’s Calendar app or Google Calendar). If it then shows both, delete the ' + _ootE(st.copy.label.split(' · ')[0]) + ' entry.</div>';
     }
     // One tap, one file: the button is redrawn after a download, so a quick second tap (a double tap) is ignored here.
     var add = box.querySelector('.oot-cal-add'); if(add) add.onclick = function(x){ x.stopPropagation(); if(Date.now() < (box._busyUntil || 0)) return; box._busyUntil = Date.now() + 1200; _ootAddToCalendar([ev]); draw(); };
@@ -24265,11 +24274,11 @@ function _ootOpenCalFix(refresh){
   if(!ov){ ov = document.createElement('div'); ov.id = 'oot-calfix'; ov.className = 'oot-sheet-ov'; document.body.appendChild(ov); }
   var stale = _ootCalStale();
   ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px"><div class="onb-brand" style="flex:1;margin:0">Calendar files</div>' + _ootCloseBtn('inv-close cf-close') + '</div>' +
-    '<div class="onb-muted" style="margin:6px 0 10px">You downloaded calendar files for these on this phone, and they\'ve changed since. A calendar can\'t update an imported file by itself.</div>' +
+    '<div class="onb-muted" style="margin:6px 0 10px">You downloaded calendar files for these on this phone, and they\'ve changed since. Your phone’s native calendar (the iPhone’s Calendar app or Google Calendar) can\'t update an imported file by itself.</div>' +
     (stale.length ? stale.map(function(s){
       return '<div class="cf-item" data-id="' + _ootE(s.id) + '"><b>' + _ootE(s.copy.title || 'Event') + '</b>' +
-        (s.kind === 'changed' ? '<div>Your file: ' + _ootE(s.copy.label) + '</div><div>Now: <b>' + _ootE(s.now) + '</b></div><button type="button" class="onb-primary cf-update">Download updated file</button><div class="onb-muted cf-sub">Then delete the ' + _ootE(s.copy.label.split(' · ')[0]) + ' entry if your calendar shows both.</div>'
-          : '<div>Your file: ' + _ootE(s.copy.label) + '</div><div><b>' + (s.kind === 'canceled' ? 'Canceled' : 'Removed from the band\'s calendar') + '</b></div><button type="button" class="onb-primary cf-cancel">Download cancellation file</button> <button type="button" class="oot-cal-link cf-forget">I deleted it from my calendar</button>') + '</div>';
+        (s.kind === 'changed' ? '<div>Your file: ' + _ootE(s.copy.label) + '</div><div>Now: <b>' + _ootE(s.now) + '</b></div><button type="button" class="onb-primary cf-update">Download updated file</button><div class="onb-muted cf-sub">Then delete the ' + _ootE(s.copy.label.split(' · ')[0]) + ' entry if your native calendar shows both.</div>'
+          : '<div>Your file: ' + _ootE(s.copy.label) + '</div><div><b>' + (s.kind === 'canceled' ? 'Canceled' : 'Removed from the band\'s calendar') + '</b></div><button type="button" class="onb-primary cf-cancel">Download cancellation file</button> <button type="button" class="oot-cal-link cf-forget">I deleted it from my native calendar</button>') + '</div>';
     }).join('') : '<div class="onb-muted">Every calendar file you downloaded is up to date.</div>') + '</div>';
   ov.style.display = 'flex';
   ov.querySelector('.cf-close').onclick = function(){ ov.remove(); };
@@ -31015,7 +31024,7 @@ function _ootSuggApplyVideo(d, v){
   _ootSuggLookup(d);
 }
 /** Suggest a Song uses the same lookup as Add new song: the details fill in before the musician sends it. */
-/** Suggest a song: "· from video" beside LENGTH FOR SETLISTS while the length is the video's runtime (typing clears it). */
+/** Suggest a song: "· from video" beside LENGTH while the length is the video's runtime (typing clears it). */
 function _ootSuggDurFrom(){
   var el = document.querySelector('#oot-sugg .sg-dur'); if(!el) return;
   var d = _ootSugg.draft || {}, lab = el.closest('label'), tag = lab && lab.querySelector('.sg-dur-from');
@@ -31063,7 +31072,7 @@ function _ootSuggLookup(d){
 /** What a suggestion carries for the band: the recording's details, the video runtime apart, and their sources. */
 function _ootSuggDetailsHtml(x){
   var bits = [];
-  if(x.dur) bits.push('<span class="sg-d"><b>' + _ootE(x.dur) + '</b> for setlists' + (x.src && x.src.dur ? ' <small>(' + _ootE(x.src.dur) + ')</small>' : '') + '</span>');
+  if(x.dur) bits.push('<span class="sg-d">Length <b>' + _ootE(x.dur) + '</b>' + (x.src && x.src.dur ? ' <small>(' + _ootE(x.src.dur) + ')</small>' : '') + '</span>');
   if(x.bpm) bits.push('<span class="sg-d"><b>' + _ootE(x.bpm) + '</b> BPM' + (x.src && x.src.bpm ? ' <small>(' + _ootE(x.src.bpm) + ')</small>' : '') + '</span>');
   if(x.lyrics) bits.push('<a class="sg-d sg-lyr" href="' + _ootE(x.lyrics) + '" target="_blank" rel="noopener">Lyrics ↗</a>');
   if(x.ytLen) bits.push('<span class="sg-d sg-rt">video runs ' + _ootE(x.ytLen) + '</span>');
@@ -31220,7 +31229,7 @@ function _ootRenderSuggestions(){
         '<label class="onb-label">Song<input class="onb-input sg-title" maxlength="120" placeholder="Title"></label>' +
         '<label class="onb-label">Artist<input class="onb-input sg-artist" maxlength="120" placeholder="' + _ootE(d.artistHint || 'Who recorded it?') + '"></label>' +
         '<label class="onb-label">Version (optional)<input class="onb-input sg-version" maxlength="80" placeholder="e.g. Live, Acoustic, Radio Edit"></label>' +
-        '<div class="sg-trio"><label class="onb-label">Length for setlists<input class="onb-input sg-dur" maxlength="6" inputmode="numeric" placeholder="m:ss"></label><label class="onb-label">BPM<input class="onb-input sg-bpm" maxlength="3" inputmode="numeric" placeholder="—"></label></div>' +
+        '<div class="sg-trio"><label class="onb-label">Length<input class="onb-input sg-dur" maxlength="6" inputmode="numeric" placeholder="m:ss"></label><label class="onb-label">BPM<input class="onb-input sg-bpm" maxlength="3" inputmode="numeric" placeholder="—"></label></div>' +
         '<label class="onb-label">Lyrics page (optional)<input class="onb-input sg-lyrics" maxlength="500" inputmode="url" placeholder="https://…"></label>' +
         '<label class="onb-label">Why this song? (optional)<input class="onb-input sg-note" maxlength="300" placeholder="e.g. Listen to the ending at 3:12"></label>' +
         '<div style="display:flex;gap:8px"><button type="button" class="onb-primary sg-save" style="flex:1"' + (dup ? ' disabled' : '') + '>' + (dup ? 'Already suggested' : 'Suggest song') + '</button><button type="button" class="onb-secondary sg-cancel" style="flex:1;margin-top:0">Cancel</button></div></div>'
@@ -39625,7 +39634,7 @@ function _r379OpenDetailOptions(ev, kind, mode){
   // The calendar file (gigs and rehearsals): here in ⋮, with when it was last downloaded (CAL-FILE-NOTICE, the bandleader, Dec 12).
   // The details card only shows a calendar line when the downloaded copy is out of date, with its own fix button.
   var _calSt = (!inEditor && band && window.OOT_ICS) ? _ootCalStatus(ev) : null;
-  if(!inEditor && band && window.OOT_ICS && !(_calSt && !_calSt.current)) { var _icsB = _r379DetailOptionButton(_calSt ? 'Download calendar file again' : 'Download calendar file', (_calSt ? 'Last downloaded ' + new Date(_calSt.copy.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + '. ' : '') + 'One-time copy for your phone’s calendar. Future changes won’t update it.', '📅', false, function(){ _ootAddToCalendar([ev]); }); _icsB.classList.add('dt-ics'); sheet.appendChild(_icsB); }
+  if(!inEditor && band && window.OOT_ICS && !(_calSt && !_calSt.current)) { var _icsB = _r379DetailOptionButton(_calSt ? 'Download calendar file again' : 'Download calendar file', (_calSt ? 'Last downloaded ' + new Date(_calSt.copy.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + '. ' : '') + 'One-time copy for your phone’s native calendar. Future changes won’t update it.', '📅', false, function(){ _ootAddToCalendar([ev]); }); _icsB.classList.add('dt-ics'); sheet.appendChild(_icsB); }
   if(!inEditor && band && leader && !isRehearsal && !ev.canceled){
     sheet.appendChild(_r379DetailOptionButton('Send a gig change…', 'Tell the band what changed', '⇄', false, function(){ _ootOpenGigChange(ev, {}); }));
     sheet.appendChild(_r379DetailOptionButton('Cancel gig…', 'Stays on the calendar as canceled; tells the band', '⊘', true, function(){ _ootOpenGigChange(ev, { cancel: true }); }));
@@ -42360,7 +42369,7 @@ function _csvFindDuplicate(title, artist){
 // Generate the example CSV content for the downloadable template.
 function _csvBuildTemplate(){
   return [
-    'Title,Artist,Key,BPM,Duration',
+    'Title,Artist,Key,BPM,' + _ootLenWord(),
     'Free Bird,Lynyrd Skynyrd,G,76,9:08',
     'Hotel California,Eagles,Bm,75,6:30',
     'Sweet Child O Mine,Guns N Roses,Db,125,5:55'
@@ -42417,7 +42426,7 @@ function _csvRenderInitialState(){
   if(!body) return;
   body.innerHTML =
     '<p style="font-size:12px;color:#8aa8d6;margin-bottom:14px;line-height:1.5;">'+
-      'Upload a CSV with columns <b>Title, Artist, Key, BPM, Duration</b>. Title and Artist are required; the rest are optional. Need a starting point? Download the template below.'+
+      'Upload a CSV with columns <b>Title, Artist, Key, BPM, '+_ootLenWord()+'</b>. Title and Artist are required; the rest are optional. Need a starting point? Download the template below.'+
     '</p>'+
     '<div style="display:flex;gap:8px;margin-bottom:10px;">'+
       '<button class="cb" onclick="_csvDownloadTemplate()" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;">'+
@@ -42840,13 +42849,13 @@ function rSets() {
               (songArtist?'<div class="setlist-expanded-artist">'+songArtist+'</div>':'')+
             '</div>'+
             _ootSongRowDuration(songSeconds)+
-            (_ootIsBandMode() && !songSeconds ? '<span class="sl-notime" data-sg="'+_escAttr(sg.id)+'">no time</span>' : '')+
+            (_ootIsBandMode() && !songSeconds ? '<span class="sl-notime" data-sg="'+_escAttr(sg.id)+'">no length</span>' : '')+
             '<button class="song-youtube-btn setlist-expanded-yt" type="button" aria-label="Play on YouTube" title="Play on YouTube" data-lib-id="'+_escAttr(resourceId)+'" data-title="'+_escAttr(songTitle)+'" data-artist="'+_escAttr(songArtist)+'" data-yt="'+_escAttr(ytSaved)+'"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="1.5" y="5" width="21" height="14" rx="3.5" fill="#ff0000"/><polygon points="10,9 16,12 10,15" fill="#fff"/></svg></button>'+
           '</div>';
         });
         // Missing times: one action for the whole setlist (from the songs' own recordings), not a button per song.
         var _untimedN = _ootIsBandMode() ? _ootSetlistTime(_shown).untimed : 0;
-        if(_untimedN && _ootCanAddSetlist()) html = '<div class="sl-findtimes-bar"><span>' + _untimedN + ' song' + (_untimedN === 1 ? '' : 's') + ' without a time</span><button type="button" class="sl-findtimes">⏱ Find missing times</button></div>' + html;
+        if(_untimedN && _ootCanAddSetlist()) html = '<div class="sl-findtimes-bar"><span>' + _untimedN + (_untimedN === 1 ? ' song needs' : ' songs need') + ' a length</span><button type="button" class="sl-findtimes">⏱ Find missing lengths</button></div>' + html;
         panel.innerHTML = html;
         var _ft = panel.querySelector('.sl-findtimes'); if(_ft) _ft.onclick = function(e){ e.stopPropagation(); _ootFindMissingTimes(s); };
         Array.prototype.slice.call(panel.querySelectorAll('.setlist-expanded-song')).forEach(function(row){
@@ -43873,7 +43882,7 @@ function _ootOfferDownload(filename, text, mimeType){
   ov = document.createElement('div'); ov.id = 'oot-dl-offer'; ov.className = 'oot-sheet-ov'; ov.style.display = 'flex'; ov.style.zIndex = '10050';
   var ics = /\.ics$/i.test(filename);
   ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px"><div class="onb-brand" style="flex:1;margin:0">' + (ics ? 'Calendar file' : 'Save file') + '</div>' + _ootCloseBtn('inv-close dlo-close') + '</div>' +
-    '<div class="onb-muted dlo-why" style="margin:8px 0 12px">This phone’s share menu didn’t open for this file. Download it instead' + (ics ? ', then open it from your Downloads or the download notification to add it to Google Calendar or your phone’s calendar.' : '.') + '</div>' +
+    '<div class="onb-muted dlo-why" style="margin:8px 0 12px">This phone’s share menu didn’t open for this file. Download it instead' + (ics ? ', then open it from your Downloads or the download notification to add it to your phone’s native calendar (the iPhone’s Calendar app or Google Calendar).' : '.') + '</div>' +
     '<button type="button" class="onb-primary dlo-go">' + (ics ? 'Download calendar file' : 'Download ' + _ootE(filename)) + '</button></div>';
   document.body.appendChild(ov);
   ov.querySelector('.dlo-close').onclick = function(){ ov.remove(); };
@@ -44471,7 +44480,7 @@ function _genICSEvents(){
 // Generate CSV for setlist
 function _genCSVSetlist(s){
   s = _ootSetlistAsShared(s);   // SETLIST-SHARE-DRAFT
-  var rows = [['#','Title','Artist','Key','Lead Vocal','BPM','Duration','Notes']];
+  var rows = [['#','Title','Artist','Key','Lead Vocal','BPM',_ootLenWord(),'Notes']];
   if(s._unsent) rows.unshift([OOT_SL_UNSENT]);
   var _cNums = _ootSongNumbers(s.songs);
   s.songs.forEach(function(sg, i){
@@ -44497,7 +44506,7 @@ function _genCSVSetlist(s){
 
 // Generate CSV for full song library
 function _genCSVLibrary(){
-  var rows = [['Title','Artist','Key','Lead Vocal','BPM','Duration','Has Keys']];
+  var rows = [['Title','Artist','Key','Lead Vocal','BPM',_ootLenWord(),'Has Keys']];
   library.slice().sort(function(a,b){return a.title.localeCompare(b.title);}).forEach(function(s){
     var det = songDetails[String(s.id)] || {};
     rows.push([
@@ -44550,7 +44559,7 @@ function _genRTFSetlist(s){
   rtf += '\\fs28\\b OUT OF TIME\\b0\\par';
   rtf += '\\fs36\\b ' + rtfEsc(s.name) + '\\b0\\par';
   rtf += '\\fs20 ' + _ootSongCount(s.songs) + ' songs';
-  if(totalSecs>0) rtf += ' · Total: ' + rtfEsc(formatDuration(totalSecs));
+  if(totalSecs>0) rtf += (_ootIsBandMode() ? ' · Playing time: ' : ' · Total: ') + rtfEsc(formatDuration(totalSecs));
   if(s._unsent) rtf += '\\par\\i ' + rtfEsc(OOT_SL_UNSENT) + '\\i0';
   rtf += '\\par\\par';
   rtf += '\\fs22';
@@ -47296,11 +47305,11 @@ function _ootSiLenRender(){
   if(L.state === 'busy') note.innerHTML = 'Getting the recording length…';
   else if(L.state === 'ok'){
     // The video's runtime, always labelled as the video's; the setlist length says where it came from.
-    if(L.src === 'lookup' && cur) note.innerHTML = 'Video runs ' + _ootE(L.dur) + ' · the length for setlists is the studio recording\'s <b>' + _ootE(cur) + '</b> · edit it if your arrangement differs';
+    if(L.src === 'lookup' && cur) note.innerHTML = 'Video runs ' + _ootE(L.dur) + ' · the length is the studio recording\'s <b>' + _ootE(cur) + '</b> · edit it if your arrangement differs';
     else note.innerHTML = cur && cur !== L.dur ? 'Video runs <b>' + _ootE(L.dur) + '</b> · your ' + _ootE(cur) + ' is kept <button type="button" class="si-len-use">Use ' + _ootE(L.dur) + '</button>'
-      : (L.src === 'video' || !cur) ? '<b>' + _ootE(L.dur) + ' · from video</b> · the length for setlists; edit it for an intro, an outro or your own arrangement'
+      : (L.src === 'video' || !cur) ? '<b>' + _ootE(L.dur) + ' · from video</b> · edit it for an intro, an outro or your own arrangement'
       // LEN-FROM-VIDEO-LABEL: a saved length that only happens to match the video is not "from video".
-      : 'Video runs <b>' + _ootE(L.dur) + '</b>, the same as the length for setlists · edit it if your arrangement differs';
+      : 'Video runs <b>' + _ootE(L.dur) + '</b>, the same as the length · edit it if your arrangement differs';
     var u = note.querySelector('.si-len-use'); if(u) u.onclick = function(){ dur.value = L.dur; L.mine = false; L.src = 'video'; _ootSiMeta.sources.dur = 'YouTube'; _ootSiLenRender(); };
   }
   else if(L.state === 'nokey') note.innerHTML = 'Type the length (recording lengths aren\'t set up here).';
@@ -47643,7 +47652,7 @@ function _ootBulkRender(){
   if(!B.running && !B.done){
     var noLink = B.list.filter(function(s){ return !_ootYtIdOf(_ootBulkCur(s).yt); }).length;
     html += !B.list.length ? '<div class="onb-muted bk-empty" style="margin:12px 0">Every song has its artist, length, BPM and lyrics page. Nothing to find.</div>'
-      : '<div class="bk-intro"><b>' + B.list.length + ' song' + (B.list.length === 1 ? ' has' : 's have') + ' blanks</b> (artist, length for setlists, BPM or lyrics page).' +
+      : '<div class="bk-intro"><b>' + B.list.length + ' song' + (B.list.length === 1 ? ' has' : 's have') + ' blanks</b> (artist, length, BPM or lyrics page).' +
         '<ul><li>Starts from each song\'s saved recording' + (noLink ? '; ' + noLink + ' without one ' + (noLink === 1 ? 'is' : 'are') + ' looked up by title and artist' : '') + '. YouTube isn\'t searched.</li>' +
         '<li>Only blanks are filled. What the band already has is kept.</li><li>Nothing changes until you tap Fill.</li>' +
         '</ul>' +
@@ -47823,6 +47832,7 @@ function showAddSongForm(restore){
   var lbl = document.getElementById('si-keys-lbl');
   if(toggle){ toggle.style.background='#1a3a8a'; knob.style.left='2px'; lbl.textContent='No'; lbl.style.color='#4a6a9a'; }
   if(typeof _r864EnsureSongInfoScrollBody === 'function') _r864EnsureSongInfoScrollBody();
+  _ootSiDurLabel();
   opM('song-info-modal');
   _ootSongSaveWatch(true);
 }
@@ -49004,10 +49014,13 @@ function formatDuration(secs){
   return m + ':' + String(s).padStart(2,'0');
 }
 
+/** HL1: the original Out of Time (r968) screens and files keep "Duration"; private bands say "Length" (LENGTH-WORD). */
+function _ootLenWord(){ return (typeof _ootIsBandMode === 'function' && _ootIsBandMode()) ? 'Length' : 'Duration'; }
+function _ootSiDurLabel(){ var l = document.getElementById('si-dur-label'); if(l) l.textContent = _ootLenWord(); }
 function _ootSongRowDuration(seconds){
   // Private bands only: the original Out of Time (r968) screens stay as they are (HL1).
   if(!(seconds > 0) || !_ootIsBandMode()) return '';
-  return '<span class="song-row-duration" title="Song duration">' + formatDuration(seconds) + '</span>';
+  return '<span class="song-row-duration" title="Song length">' + formatDuration(seconds) + '</span>';
 }
 
 /** One song's length in seconds, or 0 when unknown: the library song's length, else the length saved on the setlist
@@ -49038,7 +49051,10 @@ function _ootTimedSongsSummary(list, secondsFor){
   list.forEach(function(s){ var t = secondsFor(s); if(t > 0) secs += t; else untimed++; });
   var n = list.length;
   var count = n + ' song' + (n === 1 ? '' : 's');
-  var time = !n ? '' : !untimed ? formatDuration(secs) : (secs ? formatDuration(secs) + ' known · ' + untimed + ' untimed' : 'lengths needed');
+  // Each phrase stays together (no-break spaces), so a narrow header wraps only at a " · ".
+  var need = untimed + (untimed === 1 ? '\u00a0needs' : '\u00a0need') + '\u00a0a\u00a0length';
+  var played = formatDuration(secs) + '\u00a0playing\u00a0time';
+  var time = !n ? '' : !untimed ? played : (secs ? played + ' · ' + need : (n === 1 ? 'length\u00a0needed' : 'lengths\u00a0needed'));
   return { n: n, secs: secs, untimed: untimed, text: count + (time ? ' · ' + time : ''), time: time };
 }
 /** Each setlist entry counts (repeats too), but break and encore labels do not. */
@@ -49273,6 +49289,7 @@ function showSongInfo(id) {
   var _siNotesEl = document.getElementById('si-notes');
   if(_siNotesEl) _siNotesEl.value = _siNotesDraft.band;
   setNotesMode('band');
+  _ootSiDurLabel();
   opM('song-info-modal');
   // A hidden scroll container ignores scrollTop changes and remembers the old position.
   // Reset only this song's details, after opening, so the underlying list keeps its place.

@@ -59,7 +59,7 @@ test('GD-FILL Show me: Pat fills the songs\' missing lengths, BPM and lyrics pag
   await p.check('#import-songs-lookup');
   await p.click('#import-songs-commit-btn');
   await waitForToast(p, (t) => t.text === 'Found recordings for 4 songs. Check them in Song details.', 30000);
-  assert.match(await p.innerText('#sc-songs'), /4 songs · lengths needed/);
+  assert.match(flat(await p.innerText('#sc-songs')), /4 songs · lengths needed/);
 
   const G = guideSteps('fill-details'), S = G.steps.map((x) => x.text);
   assert.ok(await openShowMe(J, p, 'songs', 'fill-details'), 'Help has the walkthrough row for Fill in missing details');

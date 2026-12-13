@@ -1,5 +1,5 @@
-// Browser story GD-CAL ("Show me": Put a gig in your phone's calendar). Pat leads Harbor Street Band and books a gig;
-// Sam plays in it. Sam opens Home ⋮ → Help & tutorials → Rehearsals → "Put a gig in your phone's calendar" (no video
+// Browser story GD-CAL ("Show me": Put a gig or rehearsal in your phone's native calendar). Pat leads Harbor Street Band and books a gig;
+// Sam plays in it. Sam opens Home ⋮ → Help & tutorials → Rehearsals → "Put a gig or rehearsal in your phone's native calendar" (no video
 // yet: the row runs the walkthrough). The gig's date on the Month calendar → the gig's name → ⋮ → Download calendar
 // file; it ends on the gig (Finish), and the file Sam's phone gets is the gig's calendar entry.
 //
@@ -56,7 +56,7 @@ test('GD-CAL Show me: Sam puts Pat\'s gig in his phone\'s calendar, tap by tap, 
   await sp.waitForFunction(() => /Pier Street Social/.test(document.getElementById('sc-home').innerText), null, { timeout: 20000 });
 
   await openGuide(J, sp, 'reh', 'phone-calendar', DIR);
-  assert.match((await sp.innerText('#oot-guide .gd-step')).trim().toUpperCase(), /^GIG IN YOUR PHONE’S CALENDAR · STEP 1 OF 5$/);
+  assert.match((await sp.innerText('#oot-guide .gd-step')).trim().toUpperCase(), /^GIG IN YOUR NATIVE CALENDAR · STEP 1 OF 5$/);
   await onStep(sp, 1, S[0], '#cgrid-wrap', DIR);
   if (when.months) await J.toMonth(sp, when.months);   // a swipe inside the ring
   await sp.click(`#cgrid-wrap .dc.has-gig[onclick="oDy(${when.day})"]`);
