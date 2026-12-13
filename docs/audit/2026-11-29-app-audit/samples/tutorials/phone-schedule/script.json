@@ -50,7 +50,7 @@
     {
       "id": "dl",
       "who": "sam",
-      "text": "Tap Download calendar file: one file for your native calendar, with everything listed.",
+      "text": "Tap Download calendar file: one file for your native calendar.",
       "taps": [
         "Download calendar file"
       ]
