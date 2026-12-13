@@ -113,9 +113,7 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
   await toastTap(R, P, pat, '#sl-save-order-icon', 'Save order', 'saved', /^Setlist order saved$/);
   const kebab = p.locator('.setlist-expanded-kebab').first();
   await kebab.waitFor({ state: 'visible', timeout: 10000 });
-  R.say(pat, 'draft');
-  await P.show(pat, p.locator('#sll .slc', { hasText: SET }).first());
-  await P.settle(pat);
+  // Rich (Dec 13, no duplicate confirms): the green note's line says it's a draft; no separate "saved as a draft".
   R.say(pat, 'draft2');
   await P.show(pat, p.locator('#sll .slc', { hasText: SET }).first());
   await P.settle(pat);
@@ -172,8 +170,7 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
   await R.spot(pat, cnt); await R.until(); await P.hold(pat, 500); await R.unspot(pat);   // the new count is seen
   R.say(pat, 'still');
   await R.showEach(pat, [box.locator('.ow-list')]);
-  R.say(pat, 'all');
-  await R.showEach(pat, [box.locator('.ow-all[data-all="1"]'), box.locator('.ow-all[data-all="0"]')]);   // pointed at, not tapped
+  // Rich (Dec 13, no option read-outs): Select all / Select none are not narrated.
   assert.equal(flat(await p.innerText('#oot-pub .pub-save')), 'Publish revision 2');
   R.say(pat, 'send');
   // The green note is said the moment it's up, ringed, and checked still up at the line's end (toastTap).

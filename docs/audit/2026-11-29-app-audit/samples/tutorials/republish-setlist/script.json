@@ -52,13 +52,7 @@
     {
       "id": "saved",
       "who": "pat",
-      "text": "A green note says the order is saved."
-    },
-    {
-      "id": "draft",
-      "who": "pat",
-      "speed": 0.9,
-      "text": "Your new order is saved as a draft."
+      "text": "A green note says the new order is saved as a draft."
     },
     {
       "id": "draft2",
@@ -108,11 +102,6 @@
       "id": "still",
       "who": "pat",
       "text": "Only checked bandmates get a notice; everyone sees revision 2 in Setlists."
-    },
-    {
-      "id": "all",
-      "who": "pat",
-      "text": "Select all and Select none change everyone at once."
     },
     {
       "id": "send",
