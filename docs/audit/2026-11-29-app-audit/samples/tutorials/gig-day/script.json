@@ -24,11 +24,6 @@
    "text": "Directions opens your maps app, so you know the way."
   },
   {
-   "id": "back",
-   "who": "sam",
-   "text": "When you're done, go back to the band app; you're right where you left off."
-  },
-  {
    "id": "change0",
    "who": "sam",
    "text": "Earlier, your bandleader Pat moved load-in from 5:30 to 5:00. It shows here."

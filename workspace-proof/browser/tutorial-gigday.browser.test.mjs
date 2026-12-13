@@ -141,8 +141,6 @@ test('TUT-D It\'s gig day: Sam opens Tonight from Home and finds the times, the 
   R.say(sam, 'maps');
   await R.show(sam, sp.locator('#oot-show .sv-maps'));
   await R.settle();
-  R.say(sam, 'back');   // rule 12: how to come back from Maps
-  await R.settle();
   // No jumps (TUTORIAL-STYLE §5): the change Pat made off camera is said before its result is shown.
   assert.match(sv, /Latest change · from Pat Rivera Load-in: 5:30 PM → 5:00 PM/);
   R.say(sam, 'change0');
