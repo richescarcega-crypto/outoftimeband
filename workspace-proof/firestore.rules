@@ -550,6 +550,7 @@ service cloud.firestore {
                   && inviteValid(bandId, request.resource.data.get('inviteToken', ''))
                   && request.resource.data.role == inviteRole(bandId, request.resource.data.get('inviteToken', ''))
                   && inviteUsedBy(bandId, request.resource.data.get('inviteToken', ''), uid)));
+        allow delete: if false;
         // REJOIN-REMOVED (Dec 13): with a fresh invitation, accepted in this same batch (INVITE-ONCE's one-use checks),
         // a removed member comes back, or a sub (Guest) becomes what the invitation says. Only status (to active), role
         // (exactly the invitation's), inviteToken, displayName and joinedAt change; a Guest can only be raised by it.
