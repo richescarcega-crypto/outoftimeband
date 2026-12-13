@@ -104,21 +104,25 @@
     });
   }
 
-  /** Owner/admin: create an invitation. -> { token, link, expiresAt } */
+  /** The role a joiner gets from an invitation: a sub joins as a Guest; everyone else as a musician ('member').
+   *  Nothing else can come from an invitation (owner and admin are given only by a leader, after joining). */
+  function inviteRole(invite) { return invite && invite.role === 'guest' ? 'guest' : 'member'; }
+
+  /** Owner/admin: create an invitation. opts.role 'guest' invites a sub. -> { token, link, expiresAt, role } */
   function createInvite(db, opts) {
     opts = opts || {};
     var now = Number(opts.now || Date.now());
     var token = randomToken(24, opts.rand);
     var expiresAt = now + (opts.days || INVITE_DAYS) * 24 * 3600 * 1000;
     var doc = { bandId: str(opts.bandId), bandName: str(opts.bandName), invitedByName: str(opts.inviterName), createdBy: str(opts.memberId),
-      createdAt: now, expiresAt: expiresAt, status: 'active', role: 'member' };
+      createdAt: now, expiresAt: expiresAt, status: 'active', role: inviteRole(opts) };
     var forName = str(opts.forName).trim().slice(0, 60);
     if (forName) doc.forName = forName;   // who the leader sent it to (shown in Invitations: pending / accepted)
     // Sent to a musician from the original Out of Time app (r968 number): after joining they're asked "Is this you?".
     var forR968 = Number(opts.forR968);
     if (forR968 >= 1 && forR968 <= 99 && Math.floor(forR968) === forR968) doc.forR968 = forR968;
     return db.doc(bandPath(opts.bandId) + '/invites/' + token).set(doc).then(function () {
-      return { token: token, expiresAt: expiresAt, link: opts.href ? inviteLink(opts.href, opts.bandId, token) : '' };
+      return { token: token, expiresAt: expiresAt, role: doc.role, link: opts.href ? inviteLink(opts.href, opts.bandId, token) : '' };
     });
   }
   function revokeInvite(db, bandId, token, memberId, now) {
@@ -180,10 +184,12 @@
       return readInvite(db, opts.bandId, opts.token).then(function (inv) {
         var state = inviteState(inv, now);
         if (state !== 'active') throw setupError('invite-' + state, state === 'expired' ? 'This invitation has expired' : state === 'revoked' ? 'This invitation was canceled' : 'This invitation link is not valid');
+        // The invitation's role, never anything else (a sub's link joins as a Guest).
+        var role = inviteRole(inv);
         var batch = db.batch();
-        batch.set(db.doc(bandPath(opts.bandId) + '/memberships/' + uid), { uid: uid, memberId: uid, role: 'member', status: 'active', displayName: display, joinedAt: now, inviteToken: str(opts.token) });
-        batch.set(db.doc(bandPath(opts.bandId) + '/members/' + uid), { name: display, inst: '', color: joinColor(now), status: 'active', order: now, role: 'member', uid: uid });
-        return batch.commit().then(function () { return { already: false, bandId: opts.bandId, role: 'member', bandName: inv.bandName }; });
+        batch.set(db.doc(bandPath(opts.bandId) + '/memberships/' + uid), { uid: uid, memberId: uid, role: role, status: 'active', displayName: display, joinedAt: now, inviteToken: str(opts.token) });
+        batch.set(db.doc(bandPath(opts.bandId) + '/members/' + uid), { name: display, inst: '', color: joinColor(now), status: 'active', order: now, role: role, uid: uid });
+        return batch.commit().then(function () { return { already: false, bandId: opts.bandId, role: role, bandName: inv.bandName }; });
       });
     });
   }
@@ -275,7 +281,7 @@
   return {
     claimR968: claimR968, myR968Link: myR968Link, listR968Links: listR968Links, confirmR968Link: confirmR968Link, dropR968Link: dropR968Link, r968LinkReport: r968LinkReport,
     INVITE_DAYS: INVITE_DAYS, BAND_START_CAP: BAND_START_CAP, newBandId: newBandId, parseJoin: parseJoin, inviteLink: inviteLink, inviteState: inviteState,
-    createBand: createBand, createInvite: createInvite, revokeInvite: revokeInvite, listInvites: listInvites, listInvitesWithJoins: listInvitesWithJoins, invitationStatus: invitationStatus,
+    createBand: createBand, createInvite: createInvite, inviteRole: inviteRole, revokeInvite: revokeInvite, listInvites: listInvites, listInvitesWithJoins: listInvitesWithJoins, invitationStatus: invitationStatus,
     readInvite: readInvite, getMembership: getMembership, joinBand: joinBand, joinColor: joinColor, myBands: myBands, randomToken: randomToken
   };
 });

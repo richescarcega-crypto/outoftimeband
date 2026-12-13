@@ -277,6 +277,11 @@ service cloud.firestore {
         && get(p).data.status == 'active'
         && get(p).data.expiresAt > request.time.toMillis();
     }
+    // The role an invitation gives (stored on it when it was made): 'member', or 'guest' for a sub. Invitations
+    // made before subs had role 'member'. Nothing else: an invitation never makes an owner or admin.
+    function inviteRole(bandId, token) {
+      return get(/databases/$(database)/documents/bands/$(bandId)/invites/$(token)).data.get('role', 'member');
+    }
 
     // ── Who may start a new band. Any signed-in account, up to 3 bands, with no approval step (Rich, 2026-12-10:
     //    "starting a new band should be relatively simple"). The cap is a quiet guard against one account filling
@@ -517,7 +522,7 @@ service cloud.firestore {
         allow get: if signedIn() && (uid == request.auth.uid || hasRole(bandId, ['owner', 'admin']) || betaAdminFor(bandId));
         allow list: if hasRole(bandId, ['owner', 'admin']) || betaAdminFor(bandId);
         // Created only by the account itself: as the founding owner in the batch that
-        // creates the band, or as a member with a valid invitation. Id = uid, so a
+        // creates the band, or with a valid invitation, in exactly the role stored on it (musician or sub/guest). Id = uid, so a
         // retried join can't make a second membership. Never deleted by a client.
         allow create: if signedIn() && uid == request.auth.uid
           && request.resource.data.keys().hasOnly(['uid', 'memberId', 'role', 'status', 'displayName', 'joinedAt', 'inviteToken'])
@@ -528,7 +533,9 @@ service cloud.firestore {
           && ((request.resource.data.role == 'owner'
                 && !exists(/databases/$(database)/documents/bands/$(bandId))
                 && getAfter(/databases/$(database)/documents/bands/$(bandId)).data.ownerUid == uid)
-              || (request.resource.data.role == 'member' && inviteValid(bandId, request.resource.data.get('inviteToken', ''))));
+              || (request.resource.data.role in ['member', 'guest']
+                  && inviteValid(bandId, request.resource.data.get('inviteToken', ''))
+                  && request.resource.data.role == inviteRole(bandId, request.resource.data.get('inviteToken', ''))));
         allow delete: if false;
         // Owners/admins may change someone else's role or status, but nobody
         // can grant or take 'owner', and nobody can edit their own membership.
@@ -801,7 +808,7 @@ service cloud.firestore {
           && (!('forR968' in request.resource.data) || (request.resource.data.forR968 is int && request.resource.data.forR968 >= 1 && request.resource.data.forR968 <= 99))
           && request.resource.data.bandId == bandId
           && request.resource.data.status == 'active'
-          && request.resource.data.role == 'member'
+          && request.resource.data.role in ['member', 'guest']
           && request.resource.data.createdBy == myMemberId(bandId)
           && request.resource.data.expiresAt is number
           && request.resource.data.expiresAt <= request.time.toMillis() + 31 * 24 * 3600 * 1000;

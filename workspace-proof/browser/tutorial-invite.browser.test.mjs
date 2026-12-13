@@ -13,6 +13,8 @@
 //     and photo are handed to the app's pickers (setInputFiles), off camera;
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
 //   - the band-start approval is off for Pat (composeBrowserRules default);
+//   - a stand-in share menu (navigator.share) on Pat's phone in the plain run too, as the footage helpers add one: a test
+//     browser has none, and Share… shows only where the phone has one;
 //   - footage only: the invitation link blurred (a style added by an init script), the gold ring and dim, tap ripples,
 //     badges in the cut.
 import { test, before, after } from 'node:test';
@@ -33,6 +35,7 @@ const { chromium } = require('playwright');
 let testEnv, server, browser;
 const J = journeys(() => server);
 const L = lesson('invite', { v2: true });
+const SHARE = `if (!navigator.share) navigator.share = function () { return Promise.resolve(); };`;
 const BLUR = `document.addEventListener('DOMContentLoaded', function () { var s = document.createElement('style'); s.textContent = '#oot-invite .inv-link{filter:blur(7px)}'; document.head.appendChild(s); });`;
 
 before(async () => {
@@ -51,7 +54,7 @@ after(async () => {
 test('TUT-INVITE Invite your musicians: Pat makes Sam\'s invitation from Mates, sees it Pending, and Sam appears on Mates once he joins', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const R = recorder(L), P = paced(R);
-  const pat = await J.phone('TUTIV-pat', [], L.INIT + '\n' + BLUR, L.VCTX);
+  const pat = await J.phone('TUTIV-pat', [], L.INIT + '\n' + SHARE + '\n' + BLUR, L.VCTX);
   pat.t0 = Date.now();
   const p = pat.page;
   p.on('dialog', (x) => x.dismiss().catch(() => {}));
