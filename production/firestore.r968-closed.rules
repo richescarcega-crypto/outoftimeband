@@ -270,7 +270,8 @@ service cloud.firestore {
         || (blackoutScope(r) == 'member' && r.get('memberId', '') == m.memberId);
     }
 
-    // An invitation that is active and not expired (token from the joiner's membership).
+    // An invitation that is active and not expired (token from the joiner's membership). Active means unused:
+    // joining marks it accepted (INVITE-ONCE), so a second person can't join with the same link.
     function inviteValid(bandId, token) {
       let p = /databases/$(database)/documents/bands/$(bandId)/invites/$(token);
       return token is string && token.size() >= 20 && exists(p)
@@ -281,6 +282,12 @@ service cloud.firestore {
     // made before subs had role 'member'. Nothing else: an invitation never makes an owner or admin.
     function inviteRole(bandId, token) {
       return get(/databases/$(database)/documents/bands/$(bandId)/invites/$(token)).data.get('role', 'member');
+    }
+    // INVITE-ONCE (Rich, Dec 13): the same batch that creates the membership marks the invitation accepted by
+    // this account. Without it the join is refused, so a link can't be used and then passed on.
+    function inviteUsedBy(bandId, token, uid) {
+      let after = getAfter(/databases/$(database)/documents/bands/$(bandId)/invites/$(token)).data;
+      return after.get('status', '') == 'accepted' && after.get('acceptedBy', '') == uid;
     }
 
     // ── Who may start a new band. Any signed-in account, up to 3 bands, with no approval step (Rich, 2026-12-10:
@@ -535,7 +542,8 @@ service cloud.firestore {
                 && getAfter(/databases/$(database)/documents/bands/$(bandId)).data.ownerUid == uid)
               || (request.resource.data.role in ['member', 'guest']
                   && inviteValid(bandId, request.resource.data.get('inviteToken', ''))
-                  && request.resource.data.role == inviteRole(bandId, request.resource.data.get('inviteToken', ''))));
+                  && request.resource.data.role == inviteRole(bandId, request.resource.data.get('inviteToken', ''))
+                  && inviteUsedBy(bandId, request.resource.data.get('inviteToken', ''), uid)));
         allow delete: if false;
         // Owners/admins may change someone else's role or status, but nobody
         // can grant or take 'owner', and nobody can edit their own membership.
@@ -812,10 +820,23 @@ service cloud.firestore {
           && request.resource.data.createdBy == myMemberId(bandId)
           && request.resource.data.expiresAt is number
           && request.resource.data.expiresAt <= request.time.toMillis() + 31 * 24 * 3600 * 1000;
+        // Canceled by an owner/admin while it's still unused.
         allow update: if hasRole(bandId, ['owner', 'admin'])
+          && resource.data.status == 'active'
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'revokedBy', 'revokedAt'])
           && request.resource.data.status == 'revoked'
           && request.resource.data.revokedBy == myMemberId(bandId);
+        // INVITE-ONCE: used by the account joining with it, in the same batch as its membership (which carries this
+        // token); only status, acceptedBy (its own uid) and acceptedAt change, and only while unused and unexpired.
+        allow update: if signedIn()
+          && resource.data.status == 'active'
+          && resource.data.expiresAt > request.time.toMillis()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'acceptedBy', 'acceptedAt'])
+          && request.resource.data.status == 'accepted'
+          && request.resource.data.acceptedBy == request.auth.uid
+          && request.resource.data.acceptedAt is number
+          && !exists(/databases/$(database)/documents/bands/$(bandId)/memberships/$(request.auth.uid))
+          && getAfter(/databases/$(database)/documents/bands/$(bandId)/memberships/$(request.auth.uid)).data.get('inviteToken', '') == token;
         allow delete: if false;
       }
 

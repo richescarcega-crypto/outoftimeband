@@ -70,11 +70,19 @@
   function inviteState(invite, nowMs) {
     if (!invite) return 'not-found';
     if (invite.status === 'revoked') return 'revoked';
+    if (invite.status === 'accepted') return 'used';   // INVITE-ONCE: a link joins one person
     if (Number(invite.expiresAt || 0) <= Number(nowMs)) return 'expired';
     return 'active';
   }
 
   function bandPath(b) { return 'bands/' + b; }
+  /** What a link that can't be used says (the join screen and joinBand's error). */
+  var INVITE_ENDED = {
+    used: 'This invitation has already been used. Ask your bandleader for a new link.',
+    expired: 'This invitation has expired. Ask your bandleader for a new link.',
+    revoked: 'This invitation was canceled. Ask your bandleader for a new link.',
+    'not-found': 'This invitation link is not valid. Ask your bandleader for a new link.'
+  };
 
   /**
    * Create a band and become its owner (one batch: band, owner membership, roster profile).
@@ -152,7 +160,7 @@
   }
   /** pending (active, nobody joined yet) · accepted · canceled · expired */
   function invitationStatus(invite, nowMs) {
-    if (invite && invite.acceptedBy && invite.acceptedBy.length) return 'accepted';
+    if (invite && ((Array.isArray(invite.acceptedBy) && invite.acceptedBy.length) || invite.status === 'accepted')) return 'accepted';
     var s = inviteState(invite, nowMs);
     return s === 'active' ? 'pending' : (s === 'revoked' ? 'canceled' : s);
   }
@@ -183,12 +191,14 @@
       if (m) throw setupError('membership-inactive', 'You were removed from this band. Ask the bandleader to add you back.');
       return readInvite(db, opts.bandId, opts.token).then(function (inv) {
         var state = inviteState(inv, now);
-        if (state !== 'active') throw setupError('invite-' + state, state === 'expired' ? 'This invitation has expired' : state === 'revoked' ? 'This invitation was canceled' : 'This invitation link is not valid');
+        if (state !== 'active') throw setupError('invite-' + state, INVITE_ENDED[state] || INVITE_ENDED['not-found']);
         // The invitation's role, never anything else (a sub's link joins as a Guest).
         var role = inviteRole(inv);
         var batch = db.batch();
         batch.set(db.doc(bandPath(opts.bandId) + '/memberships/' + uid), { uid: uid, memberId: uid, role: role, status: 'active', displayName: display, joinedAt: now, inviteToken: str(opts.token) });
         batch.set(db.doc(bandPath(opts.bandId) + '/members/' + uid), { name: display, inst: '', color: joinColor(now), status: 'active', order: now, role: role, uid: uid });
+        // INVITE-ONCE (Rich, Dec 13): the same batch marks the link used, so nobody else can join with it.
+        batch.update(db.doc(bandPath(opts.bandId) + '/invites/' + str(opts.token)), { status: 'accepted', acceptedBy: uid, acceptedAt: now });
         return batch.commit().then(function () { return { already: false, bandId: opts.bandId, role: role, bandName: inv.bandName }; });
       });
     });
@@ -280,7 +290,7 @@
 
   return {
     claimR968: claimR968, myR968Link: myR968Link, listR968Links: listR968Links, confirmR968Link: confirmR968Link, dropR968Link: dropR968Link, r968LinkReport: r968LinkReport,
-    INVITE_DAYS: INVITE_DAYS, BAND_START_CAP: BAND_START_CAP, newBandId: newBandId, parseJoin: parseJoin, inviteLink: inviteLink, inviteState: inviteState,
+    INVITE_DAYS: INVITE_DAYS, BAND_START_CAP: BAND_START_CAP, newBandId: newBandId, parseJoin: parseJoin, inviteLink: inviteLink, inviteState: inviteState, INVITE_ENDED: INVITE_ENDED,
     createBand: createBand, createInvite: createInvite, inviteRole: inviteRole, revokeInvite: revokeInvite, listInvites: listInvites, listInvitesWithJoins: listInvitesWithJoins, invitationStatus: invitationStatus,
     readInvite: readInvite, getMembership: getMembership, joinBand: joinBand, joinColor: joinColor, myBands: myBands, randomToken: randomToken
   };

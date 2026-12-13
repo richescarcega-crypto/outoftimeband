@@ -1223,6 +1223,46 @@ describe('R14 create a band, invite and join through the rules', () => {
     assert.equal((await SETUP.joinBand(as(OUT), { bandId, token: 'n'.repeat(24), uid: OUT, displayName: 'Old link' })).role, 'member');
   });
 
+  test('R14.5 INVITE-ONCE (Rich, Dec 13): a link works once; the joiner marks it used; a second joiner is refused', async () => {
+    const { bandId } = await SETUP.createBand(as(RICH), { uid: RICH, bandName: 'Out of Time', displayName: 'Rich' });
+    const mem = (uid, token) => ({ uid, memberId: uid, role: 'member', status: 'active', displayName: 'X', joinedAt: 1, inviteToken: token });
+    const inv = await SETUP.createInvite(as(RICH), { bandId, bandName: 'Out of Time', inviterName: 'Rich', memberId: RICH, forName: 'Lee Park, keys' });
+    const path = `bands/${bandId}/invites/${inv.token}`;
+    // A membership on its own, without marking the invitation used in the same write, is refused.
+    await assertFails(as(DRUM).doc(`bands/${bandId}/memberships/${DRUM}`).set(mem(DRUM, inv.token)), 'joining must mark the link used');
+    // Nobody can mark a link used without joining with it, or for someone else.
+    await assertFails(as(OUT).doc(path).update({ status: 'accepted', acceptedBy: OUT, acceptedAt: 1 }), 'no membership, no marking');
+    // The first joiner, through the app: the link is now used, by them.
+    assert.deepEqual(await SETUP.joinBand(as(DRUM), { bandId, token: inv.token, uid: DRUM, displayName: 'Lee Park' }), { already: false, bandId, role: 'member', bandName: 'Out of Time' });
+    const used = await read(path);
+    assert.equal(used.status, 'accepted');
+    assert.equal(used.acceptedBy, DRUM);
+    assert.equal(typeof used.acceptedAt, 'number');
+    assert.equal(SETUP.inviteState(await SETUP.readInvite(dbSignedOut(), bandId, inv.token)), 'used', 'the link holder sees it is used');
+    // The first joiner opening it again is still fine (nothing new written).
+    assert.deepEqual(await SETUP.joinBand(as(DRUM), { bandId, token: inv.token, uid: DRUM, displayName: 'Lee Park' }), { already: true, bandId, role: 'member' });
+    // A second person with the same link: refused by the app, with the used-link message, and by the rules.
+    await assert.rejects(SETUP.joinBand(as(OUT), { bandId, token: inv.token, uid: OUT, displayName: 'Lee Chen' }),
+      (e) => e.code === 'invite-used' && e.message === 'This invitation has already been used. Ask your bandleader for a new link.');
+    await assertFails(as(OUT).doc(`bands/${bandId}/memberships/${OUT}`).set(mem(OUT, inv.token)), 'rules refuse a used link');
+    const out = as(OUT), batch = out.batch();
+    batch.set(out.doc(`bands/${bandId}/memberships/${OUT}`), mem(OUT, inv.token));
+    batch.update(out.doc(path), { status: 'accepted', acceptedBy: OUT, acceptedAt: 2 });
+    await assertFails(batch.commit(), 'a second joiner cannot re-mark a used link as theirs');
+    await assertFails(as(OUT).doc(`bands/${bandId}`).get());
+    // The joiner can't reopen or change the invitation afterwards; the owner can't cancel a used one.
+    await assertFails(as(DRUM).doc(path).update({ status: 'active' }));
+    await assertFails(as(RICH).doc(path).update({ status: 'revoked', revokedAt: 3, revokedBy: RICH }), 'a used link has nothing to cancel');
+    // While a link is pending, the joiner may set only status accepted, their own uid and the time: nothing else.
+    const inv2 = await SETUP.createInvite(as(RICH), { bandId, bandName: 'Out of Time', inviterName: 'Rich', memberId: RICH });
+    const p2 = `bands/${bandId}/invites/${inv2.token}`;
+    const tryJoin = (extra) => { const db = as(MARY), b = db.batch(); b.set(db.doc(`bands/${bandId}/memberships/${MARY}`), mem(MARY, inv2.token)); b.update(db.doc(p2), extra); return b.commit(); };
+    await assertFails(tryJoin({ status: 'accepted', acceptedBy: DRUM, acceptedAt: 1 }), 'only their own uid');
+    await assertFails(tryJoin({ status: 'accepted', acceptedBy: MARY, acceptedAt: 1, role: 'admin' }), 'no other fields');
+    await assertFails(tryJoin({ status: 'accepted', acceptedBy: MARY, acceptedAt: 1, expiresAt: Date.now() + 9e9 }), 'no other fields');
+    await assertSucceeds(tryJoin({ status: 'accepted', acceptedBy: MARY, acceptedAt: 1 }));
+  });
+
   test('R14.3 "my bands" lists only your own memberships, with names', async () => {
     const a = await SETUP.createBand(as(RICH), { uid: RICH, bandName: 'Out of Time', displayName: 'Rich' });
     const b = await SETUP.createBand(as(MARY), { uid: MARY, bandName: 'Mary and the Mavericks', displayName: 'Mary' });

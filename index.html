@@ -30379,10 +30379,12 @@ function _ootOnbAskR968(bandId, m, inv, bandName, info){
 }
 function _ootOnbInviteProblem(state, inv){
   var who = inv && inv.invitedByName ? inv.invitedByName : 'the bandleader';
-  var title = state === 'expired' ? 'This invitation has expired' : state === 'revoked' ? 'This invitation was canceled' : 'This invitation link doesn\'t work';
+  var title = state === 'used' ? 'This invitation has already been used' : state === 'expired' ? 'This invitation has expired' : state === 'revoked' ? 'This invitation was canceled' : 'This invitation link doesn\'t work';
   var card = _ootOnbScreen('invite-' + state, title,
-    '<p class="onb-muted">' + (inv && inv.bandName ? 'It was for <b>' + _ootOnbEsc(inv.bandName) + '</b>. ' : '') + 'Ask ' + _ootOnbEsc(who) + ' to send you a new invitation link.</p>' +
-    _ootOnbHelp('Why did this happen?', 'Invitation links last ' + window.OOT_BAND_SETUP.INVITE_DAYS + ' days, and a bandleader can cancel one at any time (for example if it was sent to the wrong person). Links copied incompletely from a message also won\'t work — copy the whole link.') +
+    // INVITE-ONCE (Rich, Dec 13): a used link says so plainly: "Ask your bandleader for a new link."
+    '<p class="onb-muted">' + (state === 'used' ? (inv && inv.bandName ? 'It was for <b>' + _ootOnbEsc(inv.bandName) + '</b>, and someone has joined with it. ' : '') + 'Ask your bandleader for a new link.'
+      : (inv && inv.bandName ? 'It was for <b>' + _ootOnbEsc(inv.bandName) + '</b>. ' : '') + 'Ask ' + _ootOnbEsc(who) + ' to send you a new invitation link.') + '</p>' +
+    _ootOnbHelp('Why did this happen?', 'Each invitation link works once, for one person, within ' + window.OOT_BAND_SETUP.INVITE_DAYS + ' days, and a bandleader can cancel one at any time (for example if it was sent to the wrong person). Links copied incompletely from a message also won\'t work — copy the whole link.') +
     '<button class="onb-primary onb-mine" type="button">' + (OOT_ONB.user ? 'Go to my bands' : 'Continue') + '</button>');
   card.querySelector('.onb-mine').onclick = function(){ OOT_ONB.join = null; OOT_ONB.joinParamBad = false; OOT_ONB.invite = null; _ootOnbStripParams(); _ootOnbRoute(); };
 }
@@ -30459,7 +30461,7 @@ function _ootOpenInviteSheet(tries){
           '<div style="display:flex;gap:8px;margin-top:12px;"><button type="button" class="onb-primary inv-copy" style="flex:1;margin-top:0">Copy link</button>' +
           // INVITE-TEXT-IT: straight into Messages with the invitation written and the link in it (sms:?&body= opens on Android and iOS).
           '<a class="onb-secondary inv-text" style="flex:1;margin-top:0;display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;box-sizing:border-box" href="' + _ootOnbEsc(_ootInviteSmsHref(created.link)) + '">Text it</a>' + (navigator.share ? '<button type="button" class="onb-secondary inv-share" style="flex:1;margin-top:0">Share…</button>' : '') + '</div>' +
-          '<div class="onb-muted" style="margin-top:6px">Works until ' + _ootOnbEsc(new Date(created.expiresAt).toLocaleDateString()) + '. Anyone with this link can join, so send it only to your bandmate.</div>'
+          '<div class="onb-muted" style="margin-top:6px">Works until ' + _ootOnbEsc(new Date(created.expiresAt).toLocaleDateString()) + '. It works once, for one person, so send it only to the bandmate it\'s for.</div>'
           : '<label class="onb-label">Who is it for? (optional)<input class="onb-input inv-for" maxlength="60" placeholder="e.g. Dana (drums)"></label>' +
             // INVITE-SUB (Rich, request 75): a sub joins as a Guest. Musician is picked unless the leader picks Sub.
             '<div class="fly-seg inv-roleseg" role="group" aria-label="Joins as"><button type="button" class="inv-role" data-v="member" aria-pressed="' + (role === 'member') + '">Musician</button><button type="button" class="inv-role" data-v="guest" aria-pressed="' + (role === 'guest') + '">Sub</button></div>' +
@@ -30476,7 +30478,7 @@ function _ootOpenInviteSheet(tries){
           return '<div class="inv-row" data-token="' + _ootOnbEsc(i.token) + '" data-state="' + state + '" data-status="' + status + '" data-role="' + (i.role === 'guest' ? 'guest' : 'member') + '"><span>' + label + '</span>' +
             (state === 'active' ? '<button type="button" class="onb-link inv-revoke">Cancel invitation</button>' : '') + '</div>';
         }).join('') : '<div class="onb-muted">None yet.</div>') +
-        _ootOnbHelp('Sent it to the wrong person?', 'Tap <b>Cancel invitation</b>. Nobody can join with it after that, and you can create a new one. Links also stop working after ' + window.OOT_BAND_SETUP.INVITE_DAYS + ' days.') + '</div>';
+        _ootOnbHelp('Sent it to the wrong person?', 'Tap <b>Cancel invitation</b>. Nobody can join with it after that, and you can create a new one. A link also stops working once someone joins with it, or after ' + window.OOT_BAND_SETUP.INVITE_DAYS + ' days.') + '</div>';
       ov.querySelector('.inv-close').onclick = function(){ ov.remove(); };
       ov.querySelectorAll('.inv-role').forEach(function(b){
         b.onclick = function(){
