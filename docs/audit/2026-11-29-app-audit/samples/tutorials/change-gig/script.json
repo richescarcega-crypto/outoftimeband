@@ -49,9 +49,19 @@
    "text": "The other is to tap the gig's date."
   },
   {
+   "id": "landed",
+   "who": "pat",
+   "text": "Either way, the shortcut or the date, you land here: the gig's details."
+  },
+  {
+   "id": "cando",
+   "who": "pat",
+   "text": "From here you can make a flyer, add a setlist, or open the three dots."
+  },
+  {
    "id": "change3",
    "who": "pat",
-   "text": "On the gig, tap the three dots."
+   "text": "Tap the three dots."
   },
   {
    "id": "menu",

@@ -78,7 +78,7 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with his ow
   await p.waitForSelector('#sc-cal.on .dc');
   await R.settle();
   await calendarKey(R, pat);   // Rich, Dec 13: the key, then both ways to a gig
-  await bothWays(R, pat, DAY, 'Next gig Dec ' + DAY);
+  await bothWays(R, pat, DAY, 'Next gig Dec ' + DAY, ['.r633-flyer-pill', '.r633-setlist-pill', '.cal-ev-kebab']);
   const make = p.locator('#cal-drawer .cal-event-detail-card .r633-flyer-pill').first();
   await make.waitFor({ state: 'visible', timeout: 10000 });
   await R.settle();

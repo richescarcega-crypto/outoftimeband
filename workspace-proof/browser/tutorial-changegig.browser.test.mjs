@@ -74,7 +74,7 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   await p.waitForSelector('#sc-cal.on .dc');
   await R.settle();
   await calendarKey(R, pat);   // Rich, Dec 13: the Calendar key, briefly, then both ways to a gig
-  await bothWays(R, pat, DAY, 'Next gig Dec ' + DAY);
+  await bothWays(R, pat, DAY, 'Next gig Dec ' + DAY, ['.r633-flyer-pill', '.r633-setlist-pill', '.cal-ev-kebab']);
   // The shorter route (Rich, Dec 13): the gig card's own ⋮, no Gig details first.
   R.say(pat, 'change3');
   const card = p.locator('#cal-drawer .cal-event-detail-card', { has: p.locator('.cal-event-title', { hasText: GIG }) }).first();

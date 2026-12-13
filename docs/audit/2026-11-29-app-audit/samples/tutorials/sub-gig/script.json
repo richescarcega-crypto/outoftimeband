@@ -82,9 +82,14 @@
    "text": "The other is to tap the gig's date."
   },
   {
+   "id": "landed",
+   "who": "rosa",
+   "text": "Either way, the shortcut or the date, you land here: the gig's details."
+  },
+  {
    "id": "gig",
    "who": "rosa",
-   "text": "The card has the time and place."
+   "text": "It has the time and the place."
   },
   {
    "id": "pay",

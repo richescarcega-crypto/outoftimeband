@@ -30,7 +30,7 @@ export async function calendarKey(R, s) {
   await R.settle();
 }
 
-export async function bothWays(R, s, day, nextLabel) {
+export async function bothWays(R, s, day, nextLabel, canDo) {
   const p = s.page;
   // Rich, Dec 13: "Let me show you two ways to open a gig from the calendar. One is the Next gig shortcut at the top.
   // The other is to tap the gig's date." Each ringed as it's named; the date is the one tapped (the month is in full
@@ -47,6 +47,17 @@ export async function bothWays(R, s, day, nextLabel) {
   await R.quick(s, date);
   await p.waitForSelector('#cal-drawer .cal-event-detail-card', { state: 'visible' });
   await R.settle();
+  // "Either way, the shortcut or the date, you land here: the gig's details." The gig's card, ringed and held; then,
+  // when the lesson passes canDo (selectors inside the card), what can be done from it, each ringed as it's named.
+  const card = p.locator('#cal-drawer .cal-event-detail-card').first();
+  R.say(s, 'landed');
+  await R.showEach(s, [card]);
+  await R.settle();
+  if (canDo) {
+    R.say(s, 'cando');
+    await R.showEach(s, canDo.map((sel) => card.locator(sel + ':visible').first()), 1200);
+    await R.settle();
+  }
 }
 
 /** A ⋮ menu (Rich, Dec 13): every option ringed, top to bottom, about a second each, under one line that names them. */
