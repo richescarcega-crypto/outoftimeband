@@ -1,29 +1,18 @@
 {
-  "title": "Put a gig or rehearsal in your phone's native calendar",
+  "title": "Put a gig in your phone's native calendar (optional)",
   "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band of five)",
   "voice": "af_bella (Voice two: every recut video, TUT-RECUT rule 5)",
   "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
   "leader": "Pat Rivera (fictional bandleader)",
   "musician": "Sam Okafor (fictional bass player)",
-  "note": "A live recording (replaces the share-rehearsal stills; TUT-RECUT row 17). Sam: Home → Calendar → Dec 19 → Pier Street Social → ⋮ → Download calendar file. Pat moves the set time off camera (Send a gig change, the lesson Change or cancel a gig). Sam: Home says the gig changed since his calendar file → Download updated file → the X → Calendar ⋮ → Share band schedule → Download calendar file for every gig and rehearsal. The only place calendar files and the band's schedule are taught. Starts on Home (TUT-RECUT rule 10).",
+  "note": "A live recording, about a minute (Rich, Dec 13: lead with the band app's Calendar; the native calendar is optional). Off camera: Pat books the rehearsal (Dec 15) and the gig (Dec 19); Sam adds a private event (Dec 17, Dentist) through the app's own Personal sheet. Sam: Home → Calendar (gigs, rehearsals and Sam's private event ringed) → Dec 19 → the gig → ⋮ → Download calendar file → the green note → open it from downloads → close → the gig ringed on the band app's Calendar → ⋮ → Share band schedule ringed. Ends: \"Next: Book a gig.\"",
   "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
   "lines": [
     {
       "id": "hook",
       "who": "sam",
       "speed": 0.9,
-      "text": "Want your gigs in your phone's native calendar?"
-    },
-    {
-      "id": "names",
-      "who": "sam",
-      "speed": 0.9,
-      "text": "That's the iPhone's Calendar app, or Google Calendar."
-    },
-    {
-      "id": "hook2",
-      "who": "sam",
-      "text": "The band app makes a calendar file that puts them in your native calendar."
+      "text": "Want every gig and rehearsal in one place?"
     },
     {
       "id": "cal",
@@ -31,54 +20,34 @@
       "text": "In the band app, tap Calendar at the bottom."
     },
     {
-      "id": "key",
+      "id": "all",
       "who": "sam",
-      "text": "Let me show you the band app's calendar key. Tap it."
+      "text": "Gigs, rehearsals, and your own private events, which only you see, all live here."
     },
     {
-      "id": "keysheet",
+      "id": "noneed",
       "who": "sam",
-      "text": "It shows how each kind of event looks on the band app's Calendar."
+      "text": "So there's no need for any calendar but the band app's."
     },
     {
-      "id": "key2",
+      "id": "also",
       "who": "sam",
-      "text": "The gold ticket is a gig, the blue microphone is a rehearsal."
+      "text": "If you also want a gig in your phone's native calendar, you can."
     },
     {
-      "id": "key3",
+      "id": "names",
       "who": "sam",
-      "text": "Tap the X to close it."
-    },
-    {
-      "id": "two",
-      "who": "sam",
-      "text": "Let me show you two ways to open a gig from the band app's Calendar."
-    },
-    {
-      "id": "two1",
-      "who": "sam",
-      "text": "One is the Next gig shortcut at the top."
+      "text": "That's the iPhone's Calendar app, or Google Calendar."
     },
     {
       "id": "date",
       "who": "sam",
-      "text": "The other is to tap the gig's date. In our example, December 19."
-    },
-    {
-      "id": "day",
-      "who": "sam",
-      "text": "That day opens at the bottom."
+      "text": "Tap the gig's date. In our example, December 19."
     },
     {
       "id": "name",
       "who": "sam",
-      "text": "Tap the gig's name."
-    },
-    {
-      "id": "land",
-      "who": "sam",
-      "text": "Either way, the shortcut or the date, you land here: the gig's details."
+      "text": "Then tap the gig's name."
     },
     {
       "id": "dots",
@@ -88,25 +57,25 @@
     {
       "id": "opts",
       "who": "sam",
-      "text": "You can share it, or leave a note for next time at this venue."
+      "text": "You can share it, open the show view, and more."
     },
     {
       "id": "dl",
       "who": "sam",
-      "text": "In our example, let's tap Download calendar file.",
       "taps": [
         "Download calendar file"
-      ]
+      ],
+      "text": "In our example, let's tap Download calendar file, for your native calendar."
     },
     {
       "id": "dlnote",
       "who": "sam",
-      "text": "A green note says the file downloaded."
+      "text": "A green note says it downloaded."
     },
     {
       "id": "open",
       "who": "sam",
-      "text": "Open it from your phone's downloads; your native calendar adds the gig."
+      "text": "Open it from your phone's downloads to add the gig."
     },
     {
       "id": "close",
@@ -114,67 +83,24 @@
       "text": "Tap the X at the top right to close the gig."
     },
     {
-      "id": "reh",
+      "id": "copy",
       "who": "sam",
-      "text": "A rehearsal, like this blue microphone on the 15th, works the same way."
+      "text": "Your phone's copy won't change if the gig does. The band's calendar always will."
     },
     {
-      "id": "changed",
+      "id": "whole",
       "who": "sam",
-      "text": "Say the show moves from 8:00 to 8:30."
+      "text": "Want the whole band schedule? Tap the three dots."
     },
     {
-      "id": "changed2",
+      "id": "share",
       "who": "sam",
-      "text": "Your native calendar's copy doesn't change, but the band app tells you."
-    },
-    {
-      "id": "home",
-      "who": "sam",
-      "text": "Tap Home at the bottom."
-    },
-    {
-      "id": "stale",
-      "who": "sam",
-      "text": "A banner shows up on Home: two things need you. Tap it."
-    },
-    {
-      "id": "stale1",
-      "who": "sam",
-      "text": "One is the time change. The other is your calendar file."
-    },
-    {
-      "id": "stale2",
-      "who": "sam",
-      "text": "Tap the calendar file line. It shows what changed."
-    },
-    {
-      "id": "twice",
-      "who": "sam",
-      "text": "After updating, if your native calendar shows the gig twice, delete the old one."
-    },
-    {
-      "id": "update",
-      "who": "sam",
-      "taps": [
-        "Download updated file"
-      ],
-      "text": "Tap Download updated file, then open it to update your native calendar."
-    },
-    {
-      "id": "upnote",
-      "who": "sam",
-      "text": "A green note says the new file downloaded."
-    },
-    {
-      "id": "close2",
-      "who": "sam",
-      "text": "Tap the X at the top right."
+      "text": "It's here, under Share band schedule."
     },
     {
       "id": "next",
       "who": "sam",
-      "text": "Next: Put your whole band schedule in your native calendar."
+      "text": "Next: Book a gig."
     }
   ]
 }
