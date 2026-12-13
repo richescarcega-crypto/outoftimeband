@@ -8,22 +8,22 @@
   "note": "Harbor Street Band's four songs were imported with their recordings (off camera, the lesson Import your song list). Pat: Songs → Find missing details → every length, BPM and lyrics page ticked with its source → Fill 12 ticked details → Still missing: Done → the list with lengths → a song's details → Lyrics. Sam's phone has every length. One video from find-recording lines 9–16 and import-songs lines 11–20 (TUT-RECUT row 11). The songs and artists are fictional; MusicBrainz, GetSongBPM and YouTube are answered by the test. Starts on Home (TUT-RECUT rule 10).",
   "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
   "lines": [
-    {"id": "hook", "who": "pat", "text": "Want the app to look up missing song lengths, tempos and lyrics?"},
+    {"id": "hook", "who": "pat", "text": "Want the app to look up missing song lengths, tempos and lyrics?", "speed": 0.9},
     {"id": "tab", "who": "pat", "text": "Tap Songs at the bottom."},
     {"id": "find", "who": "pat", "text": "Tap Find missing details."},
     {"id": "looking", "who": "pat", "text": "The app looks up every song for you, one at a time."},
-    {"id": "waiting", "who": "pat", "text": "It checks each song length, tempo and lyrics page. Give it a moment."},
-    {"id": "results", "who": "pat", "text": "Song length, BPM and lyrics page, each ticked, with where it came from."},
+    {"id": "waiting", "who": "pat", "text": "It checks each song length, tempo and lyrics page. Give it a moment.", "speed": 0.9},
+    {"id": "results", "who": "pat", "text": "Song length, BPM and lyrics page, each ticked, with where it came from.", "speed": 0.9},
     {"id": "keep", "who": "pat", "text": "Only blanks get filled. What your band already typed stays as it is."},
     {"id": "untick", "who": "pat", "text": "Not sure about one? Untick it, and that detail stays blank."},
     {"id": "fill", "who": "pat", "taps": ["Fill 12 ticked details"], "text": "Tap Fill 12 ticked details."},
     {"id": "done", "who": "pat", "taps": ["Done"], "text": "Anything still missing is listed here. Nothing is, so tap Done."},
-    {"id": "after", "who": "pat", "text": "Every song has a length now, so setlists add up their playing time."},
+    {"id": "after", "who": "pat", "text": "Every song has a length now, so setlists add up their playing time.", "speed": 0.9},
     {"id": "song", "who": "pat", "text": "Tap a song to check it."},
-    {"id": "details", "who": "pat", "text": "Its BPM, length and recording, all filled in. Change any by hand."},
+    {"id": "details", "who": "pat", "text": "Its BPM, length and recording, all filled in. Change any by hand.", "speed": 0.9},
     {"id": "lyrics", "who": "pat", "text": "Lyrics opens its lyrics page, for you and everyone in the band."},
     {"id": "nothing", "who": "pat", "text": "Nothing found? Type the details yourself. The app never replaces what you typed."},
-    {"id": "sam", "who": "sam", "text": "On Sam's phone, every song has a length too."},
+    {"id": "sam", "who": "sam", "text": "On Sam's phone, every song has a length too.", "speed": 0.9},
     {"id": "next", "who": "sam", "text": "Next: Build a timed setlist."}
   ]
 }
