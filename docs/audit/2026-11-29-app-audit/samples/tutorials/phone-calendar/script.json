@@ -5,7 +5,7 @@
   "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
   "leader": "Pat Rivera (fictional bandleader)",
   "musician": "Sam Okafor (fictional bass player)",
-  "note": "A live recording, about a minute (Rich, Dec 13: lead with the band app's Calendar; the native calendar is optional). Off camera: Pat books the rehearsal (Dec 15) and the gig (Dec 19); Sam adds a private event (Dec 17, Dentist) through the app's own Personal sheet. Sam: Home → Calendar (gigs, rehearsals and Sam's private event ringed) → Dec 19 → the gig → ⋮ → Download calendar file → the green note → open it from downloads → close → the gig ringed on the band app's Calendar → ⋮ → Share band schedule ringed. Ends: \"Next: Book a gig.\"",
+  "note": "A live recording, about a minute (Rich, Dec 13: lead with the band app's Calendar; the native calendar is optional). Off camera: Pat books the rehearsal (Dec 15) and the gig (Dec 19); Sam adds a private event (Dec 17, Dentist) through the app's own Personal sheet. Sam: Home → Calendar (gigs, rehearsals and Sam's private event ringed) → Dec 19 → the gig → ⋮ → Download calendar file → the green note → open it from downloads → close → the gig ringed on the band app's Calendar → the Calendar ⋮ ringed (the whole schedule can be copied from there). Ends: \"Next: Book a gig.\"",
   "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
   "lines": [
     {
@@ -80,12 +80,7 @@
     {
       "id": "whole",
       "who": "sam",
-      "text": "Want the whole band schedule? Tap the three dots."
-    },
-    {
-      "id": "share",
-      "who": "sam",
-      "text": "It's here, under Share band schedule."
+      "text": "The whole band schedule can be copied too, from the three dots here."
     },
     {
       "id": "next",

@@ -139,13 +139,11 @@ test('TUT-ICS Put a gig in your phone\'s native calendar (optional): the band ap
   R.say(sam, 'copy');
   await R.showEach(sam, [day]);
   await P.settle(sam);
+  // No tap: the Calendar's ⋮ is ringed while the line says the whole schedule can be copied from it.
+  const more = sp.locator('#cal-viewbar .cal-more');
+  await more.waitFor({ state: 'visible', timeout: 10000 });
   R.say(sam, 'whole');
-  await P.quick(sam, sp.locator('#cal-viewbar .cal-more'));
-  const share = sp.locator('#cal-more-menu [data-k="share"]');
-  await share.waitFor({ state: 'visible', timeout: 10000 });
-  assert.match(flat(await share.innerText()), /Share band schedule/);
-  R.say(sam, 'share');
-  await R.showEach(sam, [share]);
+  await R.showEach(sam, [more]);
   await R.closing(sam, 'next');
   R.seg.end(g, sam);
   R.allQuotedChecked();
