@@ -3670,3 +3670,8 @@ Walkthroughs added (js/guides/*.js, each proven by workspace-proof/browser/guide
 - **Who gets stuck:** a leader in light mode deciding a song suggestion. The "Accept into Songs" button (.sg-acts) has low contrast and is hard to see.
 - **Fix:** recut-c, using the app's light-mode primary-action styling. Before/after pictures go to Rich before it ships.
 - **Proof:** a light/dark screenshot pair, plus a contrast check of at least 4.5:1.
+
+### TAB-DOTS-CONSISTENT (2026-12-13)
+- **Who gets stuck:** a bandmate who doesn't see that something new is waiting for them. The bottom tabs show a red dot only for Songs and Chat. Pay is being added under request 167.
+- **To check:** Calendar (a new or changed gig, a proposal to answer), Setlists (a new or revised published setlist) and Mates. Each should either get a dot under the same "new for you" rule or be recorded as not needing one.
+- **Proof:** a browser test per tab. Bandmate A changes something, B's tab shows the dot, and it clears once B views it.
