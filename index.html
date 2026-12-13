@@ -28325,7 +28325,7 @@ function _proposalReminderCounterLine(p){
   infos.sort(function(a,b){ return a.dueAt - b.dueAt; });
   var due = infos.filter(function(x){ return x.dueNow; });
   var first = due[0] || infos[0];
-  var names = ids.map(function(mid){ var m=gM(mid); return (m && m.name) ? m.name.split(' ')[0] : String(mid); }).join(', ');
+  var names = _ootSortNames(ids.map(function(mid){ var m=gM(mid); return (m && m.name) ? m.name.split(' ')[0] : String(mid); })).join(', ');
   if(first.dueNow) return first.label + ' DUE NOW · waiting on ' + names;
   return 'Next: ' + first.label + ' in ' + _proposalReminderMsHuman(first.msUntilDue) + ' · waiting on ' + names;
 }
@@ -28420,7 +28420,7 @@ function _proposalMemberFirstName(mid){
 function _proposalMemberNameList(ids){
   ids = Array.isArray(ids) ? ids : [];
   if(!ids.length) return 'None';
-  return ids.map(function(id){ return _proposalMemberFirstName(id); }).join(', ');
+  return _ootSortNames(ids.map(function(id){ return _proposalMemberFirstName(id); })).join(', ');
 }
 function _proposalRespondedIds(p){
   var responses = (p && p.responses) || {};
@@ -28576,7 +28576,7 @@ function _renderProposalReminderLog(p){
 function _proposalReminderSummary(p){
   var ids = _proposalNonResponderIds(p);
   if(!ids.length) return 'Everyone has responded.';
-  var names = ids.map(function(mid){ var m=gM(mid); return (m && m.name) ? m.name.split(' ')[0] : String(mid); });
+  var names = _ootSortNames(ids.map(function(mid){ var m=gM(mid); return (m && m.name) ? m.name.split(' ')[0] : String(mid); }));
   var stateRoot = (p && p.reminderState) || {};
   var reminded = ids.filter(function(mid){ return stateRoot[String(mid)] && stateRoot[String(mid)].lastSentAt; }).length;
   return 'Waiting on ' + names.join(', ') + (reminded ? ' · ' + reminded + ' already nudged' : '');
@@ -29012,7 +29012,9 @@ function _ootRehName(mid){
   var m = (members || []).find(function(x){ return String(x.id) === String(mid); }) || (function(){ var f = (_ootFormerMembers || []).find(function(x){ return String(x.id) === String(mid); }); return f ? { name: f.name + ' (left the band)' } : null; })();
   return m && m.name ? m.name : (String(mid) === 'backend-scheduler' ? 'Automatic reminders' : String(mid || 'Someone'));
 }
-function _ootRehNames(ids){ return (ids || []).map(_ootRehName).join(', '); }
+/** Names in a list (who still has to respond, who can't make it, who'll be nudged) read A to Z by display name. */
+function _ootSortNames(names){ return (names || []).slice().sort(function(a, b){ return String(a).localeCompare(String(b), undefined, {sensitivity:'base'}); }); }
+function _ootRehNames(ids){ return _ootSortNames((ids || []).map(_ootRehName)).join(', '); }
 function _ootRehWhen(ms){
   try { var d = new Date(Number(ms)); return d.toLocaleDateString(undefined, {weekday:'short', month:'short', day:'numeric'}) + ', ' + d.toLocaleTimeString(undefined, {hour:'numeric', minute:'2-digit'}); } catch(e){ return ''; }
 }

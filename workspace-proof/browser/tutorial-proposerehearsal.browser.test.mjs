@@ -205,9 +205,8 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   await toastTap(R, P, sam, '#reh-sheet .reh-save-vote', 'Save vote', 'saved', /^Vote saved$/);
   await sp.waitForFunction(() => /2 of 5 responded/.test((document.getElementById('reh-sheet') || {}).innerText || ''), null, { timeout: 15000 });
   // NO DEAD AIR (lead, Dec 13: nothing silent over 3.5 s): the status lists who still has to answer.
-  // The three who haven't answered, in whatever order the band's member list gives (it follows the members' ids).
-  const owedNames = ((await sp.innerText('#reh-sheet')).match(/Still to respond: ([^\n]+)/) || [])[1] || '';
-  assert.deepEqual(owedNames.split(', ').sort(), ['Dana Reyes', 'Ed Brooks', 'Jo Marsh'], 'still to respond: ' + owedNames);
+  // The three who haven't answered, A to Z by name (they followed the members' ids, so the order was random).
+  assert.match(await sp.innerText('#reh-sheet'), /Still to respond: Dana Reyes, Ed Brooks, Jo Marsh(?:\n|$)/);
   R.say(sam, 'answers');
   await R.until();   // NO DEAD AIR: no extra settle; Pat's footage follows straight on
   R.seg.end(g, sam);

@@ -194,7 +194,7 @@ test('RF1 rehearsal coordination: propose two dates → yes / can\'t any / no an
   await openStatus(page);
   let r = await status(page, '#reh-sheet');
   assert.equal(r.count, '3 of 5 responded');
-  assert.equal(r.owed, 'Still to respond: Lee, Kim');
+  assert.equal(r.owed, 'Still to respond: Kim, Lee');
   assert.equal(r.cant, 'Can\'t make any date: Sam');
   assert.equal(r.nudge, '🔔 Nudge 2 members');
   assert.deepEqual(r.options.map((o) => o.groups), [{ yes: ['Rich', 'Dana'], no: ['Sam'], none: ['Lee', 'Kim'] }, { yes: ['Rich', 'Dana'], no: ['Sam'], none: ['Lee', 'Kim'] }]);
@@ -217,7 +217,7 @@ test('RF1 rehearsal coordination: propose two dates → yes / can\'t any / no an
   await page.locator('#reh-sheet .reh-nudge').click();
   await page.waitForSelector('#reh-sheet .reh-remind-preview');
   assert.equal(await page.innerText('#reh-sheet .reh-sheet-title'), 'Nudge 2 members');
-  assert.equal(await page.innerText('#reh-sheet .reh-remind-names'), 'Lee, Kim');
+  assert.equal(await page.innerText('#reh-sheet .reh-remind-names'), 'Kim, Lee');
   await page.fill('#reh-sheet .reh-remind-note', 'Need your answer by Thursday so I can book the room');
   await shot(page, 'rf1-g-nudge-preview');
   await kim.page.reload(); await J.homeShows(kim.page, 'Fictional Fridays');
@@ -267,7 +267,7 @@ test('RF1 rehearsal coordination: propose two dates → yes / can\'t any / no an
   r = await status(page, '#reh-sheet');
   assert.deepEqual(r.options.map((o) => o.flag), ['', 'CHANGED']);
   assert.deepEqual(r.options[0].groups, { yes: ['Rich', 'Dana'], maybe: ['Kim'], no: ['Sam'], none: ['Lee'] }, 'answers kept for the unchanged date');
-  assert.match(r.edited, /Needs a new response from: Dana, Sam, Kim/);
+  assert.match(r.edited, /Needs a new response from: Dana, Kim, Sam/);
   assert.deepEqual(r.options[1].groups.yes, ['Rich'], 'his Yes on the changed date');
   await shot(page, 'rf1-l-after-edit');
   await openStatus(dana.page);
