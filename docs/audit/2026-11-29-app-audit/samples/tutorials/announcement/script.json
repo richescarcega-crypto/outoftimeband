@@ -55,12 +55,12 @@
   {
    "id": "sam",
    "who": "sam",
-   "text": "On Sam's phone, a band member, it's at the top of his Home too."
+   "text": "On Sam's phone, a band member, it's at the top of Home too."
   },
   {
    "id": "samx",
    "who": "sam",
-   "text": "His X hides it just for him. Everyone else still sees it."
+   "text": "The X hides it on Sam's phone only. Everyone else still sees it."
   },
   {
    "id": "later",

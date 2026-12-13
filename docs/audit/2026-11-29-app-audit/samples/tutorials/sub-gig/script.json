@@ -16,7 +16,7 @@
   {
    "id": "rosadots",
    "who": "pat",
-   "text": "Rosa joined by invite, like any musician. Tap the three dots by her name."
+   "text": "Rosa joined by invite, like any musician. Tap the three dots by Rosa's name."
   },
   {
    "id": "role",
@@ -34,12 +34,12 @@
   {
    "id": "sees",
    "who": "rosa",
-   "text": "On Rosa's phone, the sub, it says Guest. She sees gigs, setlists and chat."
+   "text": "On Rosa's phone, the sub, it says Guest. Rosa sees gigs, setlists and chat."
   },
   {
    "id": "cal",
    "who": "rosa",
-   "text": "Her Calendar has the gig, like everyone's."
+   "text": "Rosa's Calendar has the gig, like everyone's."
   },
   {
    "id": "gig",
@@ -49,7 +49,7 @@
   {
    "id": "pay",
    "who": "rosa",
-   "text": "After the gig, pay her a set fee when you split the gig pay."
+   "text": "After the gig, pay Rosa a set fee when you split the gig pay."
   },
   {
    "id": "next",

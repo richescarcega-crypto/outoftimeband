@@ -50,12 +50,12 @@
   {
    "id": "ed",
    "who": "pat",
-   "text": "Ed didn't play this one. Untick him."
+   "text": "Ed didn't play this one. Untick Ed."
   },
   {
    "id": "plus",
    "who": "pat",
-   "text": "Sam brought the sound gear, so he gets more. Tap plus."
+   "text": "Sam brought the sound gear, so Sam gets more. Tap plus."
   },
   {
    "id": "plus2",
@@ -75,7 +75,7 @@
   {
    "id": "flat",
    "who": "pat",
-   "text": "Tap Flat amount to pay her a set fee.",
+   "text": "Tap Flat amount to pay Rosa a set fee.",
    "taps": [
     "Flat amount"
    ]
@@ -83,7 +83,7 @@
   {
    "id": "fee",
    "who": "pat",
-   "text": "Type her fee, then pick why. The band splits the rest."
+   "text": "Type Rosa's fee, then pick why. The band splits the rest."
   },
   {
    "id": "add",
