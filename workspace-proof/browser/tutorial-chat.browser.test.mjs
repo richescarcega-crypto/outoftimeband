@@ -20,13 +20,14 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { execFileSync } from 'node:child_process';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK } from './tutorial-kit.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
-import { walkMenu } from './tutorial-calfind.mjs';
+import { walkMenu, typeInLine } from './tutorial-calfind.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
 
 const require = createRequire(import.meta.url);
@@ -68,7 +69,7 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   await harborStreet(J, pat, sam, { init: clockScript(CLOCK) });
   // The clock reads Thursday evening (template 2).
   assert.match(await p.evaluate(() => new Date().toLocaleString('en-US', { weekday: 'long', hour: 'numeric', minute: '2-digit' })), /^Thursday 6:2\d PM$/);
-  await J.openTab(sp, 'chat', '#chat-threads .chat-band-row');
+  await J.openTab(sp, 'home', '#home-menu-btn');   // section 7 (show how you got there): Sam's part starts on Home
   await J.openTab(p, 'home', '#home-menu-btn');
   // Footage: Home has painted before the clip starts (it opened on Mates for a moment otherwise).
   await p.waitForSelector('#oot-twin', { state: 'visible' });
@@ -79,6 +80,8 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   let g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);   // the screen is up before its line is said
   R.say(pat, 'hook');
+  await R.until(1, 0.3);
+  R.say(pat, 'hook2');   // section 7: the tab introduced from Home, ringed while what it's for is said, then tapped
   await R.quick(pat, p.locator('#tb-chat'));
   await p.waitForSelector('#chat-threads .chat-band-row');
   const bandRow = p.locator('#chat-threads .chat-band-row');
@@ -91,9 +94,13 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   await R.settle();
   R.say(pat, 'send');
   await R.spot(pat, p.locator('#cin'));
-  await R.type(pat, '#cin', MSG);
+  await typeInLine(R, L, pat, '#cin', MSG);
   await R.unspot(pat);
   await R.showEach(pat, [p.locator('#cin')]);   // Rich, Dec 13: what was typed, held and ringed, before Send
+  R.say(pat, 'send2');   // request 88: the line says what's typed; Send has its own cue
+  // SILENCE (chat take, Dec 13: 4.0-5.4 s gaps): a tap before a phone switch, or before a result, waits for that result,
+  // not the kit's fixed 2 s; the settle and the next phone's 1.2 s hold follow as before.
+  if (RECORD) R.afterNextTap(() => has(p, MSG));
   await R.quick(pat, p.locator('#send-btn'));
   await has(p, MSG);
   await R.settle();
@@ -102,9 +109,15 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   // ── Sam reacts. ──
   g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);   // the screen is up before its line is said
-  R.say(sam, 'react');
+  R.say(sam, 'react'); await R.until(1, 0.3);   // request 96: every bandmate gets it, then Sam's phone
+  R.say(sam, 'react2');
+  await R.quick(sam, sp.locator('#tb-chat'));
+  await sp.waitForSelector('#chat-threads .chat-band-row', { state: 'visible' });
+  R.say(sam, 'react3');
+  if (RECORD) R.afterNextTap(() => has(sp, MSG));
   await R.quick(sam, sp.locator('#chat-threads .chat-band-row .chat-thread-open'));
   await has(sp, MSG);
+  R.say(sam, 'there');   // said once the message is on screen (it was said before the tap)
   // The thread redraws once as Sam's read receipt saves; a person's tap a moment later lands on the settled message.
   await sp.waitForTimeout(1200);
   await R.settle();
@@ -115,9 +128,20 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
     const thumb = sp.locator('[id^="emoji-picker-"] button', { hasText: '👍' }).first();
     try {
       await thumb.waitFor({ state: 'visible', timeout: 1500 });
-      if (!said) { await R.settle(); R.say(sam, 'thumb'); said = true; }
+      if (!said) {
+        said = true;
+        await R.settle();
+        // Rich's rule: the whole row, named and ringed in order: six reactions, then Hide and Select (no Delete on a bandmate's text).
+        const row = sp.locator('[id^="emoji-picker-"] button');
+        const names = await row.evaluateAll((bs) => bs.map((b) => b.innerText.replace(/\s+/g, ' ').trim()));
+        assert.deepEqual(names.map((n) => n.replace(/^✓\s*/, '')), ['👍', '❤️', '😂', '🔥', '🎸', '👏', 'Hide', 'Select'], 'the reaction row the line names: ' + names.join(' | '));
+        R.say(sam, 'row');
+        await R.showEach(sam, [...Array(8).keys()].map((k) => row.nth(k)), 600);
+        R.say(sam, 'thumb');
+      }
+      if (RECORD) R.afterNextTap(() => sp.waitForFunction(() => /👍\s*1/.test(document.getElementById('cmsgs').innerText), null, { timeout: 10000 }));
       await R.quick(sam, thumb); reacted = true;
-    } catch (e) { await sp.waitForTimeout(400); }
+    } catch (e) { if (e.code === 'ERR_ASSERTION') throw e; await sp.waitForTimeout(400); }
   }
   await sp.waitForFunction(() => /👍\s*1/.test(document.getElementById('cmsgs').innerText), null, { timeout: 10000 });
   await R.settle();
@@ -133,14 +157,15 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   await R.show(pat, eye);
   await R.settle();
   R.say(pat, 'who');
+  if (RECORD) R.afterNextTap(() => p.waitForSelector('#app-confirm', { state: 'visible' }));
   await R.quick(pat, eye);
   await p.waitForSelector('#app-confirm', { state: 'visible' });
   assert.match(flat(await p.innerText('#app-confirm')), /Seen by: Sam Okafor/);
-  await R.show(pat, p.locator('#app-confirm-card'), 0.95);
   // READ-BY: something to read, not a decision: one OK button, no bin, no Cancel (it had a red DELETE button and a bin).
   assert.deepEqual([await p.innerText('#app-confirm-ok'), await p.isVisible('#app-confirm-cancel'), await p.isVisible('#app-confirm-icon')], ['OK', false, false]);
-  await R.settle();
-  R.say(pat, 'ok');
+  R.say(pat, 'ok');   // "It says Seen by: Sam Okafor. Tap OK to close it.", the box ringed while it's said
+  if (RECORD) await R.spot(pat, p.locator('#app-confirm-card'));
+  if (RECORD) R.afterNextTap(() => p.waitForSelector('#app-confirm', { state: 'hidden' }));
   await R.quick(pat, p.locator('#app-confirm-ok'));
   await R.settle();
   R.seg.end(g, pat);
@@ -148,6 +173,7 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   // ── Sam sends Pat a direct message. ──
   g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);   // the screen is up before its line is said
+  R.say(sam, 'go3'); await R.until(1, 0.3);   // Rich, request 84: the scene change's reason, on the new screen
   R.say(sam, 'dm');
   await R.quick(sam, sp.locator('#chat-thread-screen .chat-back-btn').first());
   await sp.waitForSelector('#chat-threads .chat-member-row');
@@ -160,12 +186,23 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   assert.match(flat(await sp.innerText('#chat-thread-screen')), /Pat Rivera/);
   await R.settle();
   R.say(sam, 'dmsend');
-  await R.type(sam, '#cin', DM);
+  await typeInLine(R, L, sam, '#cin', DM);
   await R.showEach(sam, [sp.locator('#cin')]);
+  R.say(sam, 'dmsend2');
+  if (RECORD) R.afterNextTap(() => has(sp, DM));
   await R.quick(sam, sp.locator('#send-btn'));
   await has(sp, DM);
   await R.settle();
   R.seg.end(g, sam);
+  // PARK (coordinator, Dec 13, option A): two takes ran Sam's file 8.4 and 8.7 s past its clock (checkRoll allows 8) while
+  // Sam idled ~30 s on a live thread. After Sam's last scene, a still, opaque cover with animations paused; the app stays
+  // live underneath, so Sam's copy of the reply is still checked on Sam's screen. Footage-only (page.evaluate), never cut in;
+  // VIDEO-DRIFT still guards sync.
+  if (RECORD) await sp.evaluate(() => {
+    const st = document.createElement('style'); st.textContent = '*,*::before,*::after{animation:none!important;transition:none!important}';
+    const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;background:#0a1020;z-index:2147483647;pointer-events:none';
+    document.head.appendChild(st); document.body.appendChild(d);
+  });
 
   // ── Pat replies; the tip over the live screen. ──
   g = R.seg.start(pat, 'pat');
@@ -181,8 +218,10 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   await has(p, DM);
   await R.settle();
   R.say(pat, 'replysend');
-  await R.type(pat, '#cin', REPLY);
+  await typeInLine(R, L, pat, '#cin', REPLY);
   await R.showEach(pat, [p.locator('#cin')]);
+  R.say(pat, 'replysend2');
+  if (RECORD) R.afterNextTap(() => has(p, REPLY));
   await R.quick(pat, p.locator('#send-btn'));
   await has(p, REPLY);
   await has(sp, REPLY);
@@ -198,7 +237,18 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   const vp = RECORD ? await p.video().path() : null, vs = RECORD ? await sp.video().path() : null;
   const closedAt = Date.now();
   await Promise.all([pat.ctx.close(), sam.ctx.close()]);   // together: a phone closed second would keep filming while the first one saves
-  checkRoll(pat, vp, closedAt); checkRoll(sam, vs, closedAt);
+  // CHAT-ROLL (coordinator, Dec 13; this lesson only): three takes ran Sam's file 8.4-8.7 s past its clock at loads from
+  // 2 to 6, parked or not, while Pat's ran 2.2 s. The kept take's VIDEO-DRIFT markers agreed (Sam's three within 0.02 s,
+  // shifted 7.99 s), so Sam's scenes are in sync and the extra length is file, not drift. Sam's tail allowance is 12 s
+  // here (checkRoll's is 8); the start check (no more than 1.5 s short) is unchanged, and VIDEO-DRIFT in the cut still
+  // guards sync. The take is kept before the check, so a failure can still be read with recut-kept.mjs.
   if (RECORD) keepTake(L, { pat: vp, sam: vs }, R);
+  checkRoll(pat, vp, closedAt);
+  if (RECORD) {
+    const got = Number(String(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', vs])).trim());
+    const want = (closedAt - sam.t0) / 1000;
+    console.log(`ROLL video=${got.toFixed(1)}s clock=${want.toFixed(1)}s (Sam, 12 s tail allowed)`);
+    assert.ok(got > want - 1.5 && got < want + 12, `Sam's video (${got.toFixed(1)} s) starts with its clock (${want.toFixed(1)} s)`);
+  }
   if (RECORD) console.log('[TUT-H cut]', JSON.stringify(cut2(L, { pat: vp, sam: vs }, R.cues, R.segs, R.zooms)));
 });

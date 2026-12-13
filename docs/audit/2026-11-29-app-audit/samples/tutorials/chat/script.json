@@ -11,7 +11,12 @@
   {
    "id": "hook",
    "who": "pat",
-   "text": "Want to text the band, or one bandmate? Tap Chat at the bottom."
+   "text": "Want to text the band, or one bandmate?"
+  },
+  {
+   "id": "hook2",
+   "who": "pat",
+   "text": "The Chat tab has the group chat and direct messages. Tap Chat at the bottom."
   },
   {
    "id": "open",
@@ -21,27 +26,52 @@
   {
    "id": "send",
    "who": "pat",
-   "text": "Type your text, then tap send."
+   "text": "Type your message: load-in is 5:30 on Friday, bring the long cables."
+  },
+  {
+   "id": "send2",
+   "who": "pat",
+   "text": "Then tap Send."
   },
   {
    "id": "react",
    "who": "sam",
-   "text": "On your bandmate Sam's phone, Sam taps Band Chat. The text is there."
+   "text": "Every bandmate gets it. Here it is on your bandmate Sam's phone."
+  },
+  {
+   "id": "react2",
+   "who": "sam",
+   "text": "Sam taps Chat at the bottom."
+  },
+  {
+   "id": "react3",
+   "who": "sam",
+   "text": "Sam taps Band Chat."
+  },
+  {
+   "id": "there",
+   "who": "sam",
+   "text": "The message is there."
   },
   {
    "id": "press",
    "who": "sam",
-   "text": "Sam taps the text to react."
+   "text": "Sam taps the message to react."
+  },
+  {
+   "id": "row",
+   "who": "sam",
+   "text": "The row has thumbs up, heart, laugh, fire, guitar and clap, then Hide and Select."
   },
   {
    "id": "thumb",
    "who": "sam",
-   "text": "A thumbs up says got it, without texting back."
+   "text": "A thumbs up acknowledges it without a reply."
   },
   {
    "id": "seen",
    "who": "pat",
-   "text": "Back on your phone, the eye under the text turns green."
+   "text": "Back on your phone, the eye under the message turns green."
   },
   {
    "id": "who",
@@ -51,37 +81,52 @@
   {
    "id": "ok",
    "who": "pat",
-   "text": "Tap OK to close it."
+   "text": "It says Seen by: Sam Okafor. Tap OK to close it."
+  },
+  {
+   "id": "go3",
+   "who": "sam",
+   "text": "Next, a direct message to one person."
   },
   {
    "id": "dm",
    "who": "sam",
-   "text": "Back on Sam's phone: to text one person, Sam taps the back arrow."
+   "text": "On Sam's phone, Sam taps the back arrow to leave the band chat."
   },
   {
    "id": "dmname",
    "who": "sam",
-   "text": "Then Sam taps your name, Pat Rivera."
+   "text": "To message you alone, Sam taps your name, Pat Rivera."
   },
   {
    "id": "dmsend",
    "who": "sam",
-   "text": "Sam types and taps send. Only the two of you see it."
+   "text": "Sam types: can I borrow your tuner on Friday?"
+  },
+  {
+   "id": "dmsend2",
+   "who": "sam",
+   "text": "Sam taps Send. Only the two of you can see it."
   },
   {
    "id": "reply",
    "who": "pat",
-   "text": "Back on your phone, tap the back arrow."
+   "text": "Back on your phone, tap the back arrow to see your chats."
   },
   {
    "id": "replyopen",
    "who": "pat",
-   "text": "Sam's text is on top, marked new. Tap it."
+   "text": "Sam's message is at the top, marked New. To read it, tap it."
   },
   {
    "id": "replysend",
    "who": "pat",
-   "text": "Type your reply and tap send."
+   "text": "Type your reply: sure, it's in my gig bag."
+  },
+  {
+   "id": "replysend2",
+   "who": "pat",
+   "text": "Then tap Send."
   },
   {
    "id": "next",
