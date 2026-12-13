@@ -30,7 +30,7 @@
   // comment gives the plan's title for the re-recording where it differs.
   var TUTORIALS = {
     overview: { id: 'overview', title: 'Watch the overview', sub: 'One app for the whole band: plan it once, everyone knows what\'s next.', aud: ALL,
-      file: 'tutorials/overview', len: '2:50', rev: '88a6a8f3', burned: false },   // narrated, no captions in the picture
+      file: 'tutorials/overview', len: '2:51', rev: 'dc3cfdc3', burned: false },   // narrated, no captions in the picture
     topics: [
       { id: 'start', title: 'Start here', lessons: [
         // 'start-band' (Create your band) retired Dec 13: only someone already in a band opens Help; starting another band is in second-band.
