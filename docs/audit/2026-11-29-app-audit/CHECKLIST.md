@@ -3675,3 +3675,5 @@ Walkthroughs added (js/guides/*.js, each proven by workspace-proof/browser/guide
 - **Who gets stuck:** a bandmate who doesn't see that something new is waiting for them. The bottom tabs show a red dot only for Songs and Chat. Pay is being added under request 167.
 - **To check:** Calendar (a new or changed gig, a proposal to answer), Setlists (a new or revised published setlist) and Mates. Each should either get a dot under the same "new for you" rule or be recorded as not needing one.
 - **Proof:** a browser test per tab. Bandmate A changes something, B's tab shows the dot, and it clears once B views it.
+
+- [ ] **AGENDA-ARROW-TAP**: the rehearsal agenda's ▲▼ reorder buttons are 24×24, below the 44×44 tap target used elsewhere, for example the setlist reorder grip. Who gets stuck: a leader reordering an agenda on a phone, who mis-taps or hits the wrong arrow. Proof: a browser test measures each arrow's hit box at 44×44 or larger, in dark and light, and a tap on each one moves the right item.
