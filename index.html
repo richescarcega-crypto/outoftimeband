@@ -16115,6 +16115,10 @@ body.light #whats-new-skip-pill{
 #oot-invite .inv-roleseg{margin-top:10px;}
 #oot-invite .inv-subnote{margin-top:6px;}
 #oot-invite .inv-subnote[hidden]{display:none;}
+/* Light mode: the invite sheet's Text it link and Cancel invitation kept the dark theme's pale text on the white card (hard to read). Same colours as the
+   light theme's other secondary buttons in band sheets. */
+body.light #oot-invite a.inv-text{background:#fff;color:#1d3a6e;-webkit-text-fill-color:#1d3a6e;border-color:#8fa8d0;}
+body.light #oot-invite .inv-revoke{color:#1d4fa0;}
 .inv-row .onb-link{margin:0;padding:0;}
 #oot-r968-links{position:fixed;inset:0;z-index:9990;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box;}
 #oot-r968-links .r968-card{max-height:86vh;overflow-y:auto;}
@@ -30450,7 +30454,7 @@ function _ootOpenInviteSheet(tries){
     window.OOT_BAND_SETUP.listInvitesWithJoins(db, bandId).then(function(list){
       var now = Date.now();
       ov.innerHTML = '<div class="onb-card inv-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">Invite a musician</div>' + _ootCloseBtn('inv-close') + '</div>' +
-        '<p class="onb-muted">Send a link by text or email. Whoever opens it can sign in and join <b>' + _ootOnbEsc(_ootBandName()) + '</b> as a musician.</p>' +
+        '<p class="onb-muted">Send a link by text or email. Whoever opens it can sign in and join <b>' + _ootOnbEsc(_ootBandName()) + '</b> <span class="inv-as">' + (role === 'guest' ? 'as a sub' : 'as a musician') + '</span>.</p>' +
         (created ? '<label class="onb-label">Invitation link<input class="onb-input inv-link" readonly value="' + _ootOnbEsc(created.link) + '"></label>' +
           '<div style="display:flex;gap:8px;margin-top:12px;"><button type="button" class="onb-primary inv-copy" style="flex:1;margin-top:0">Copy link</button>' +
           // INVITE-TEXT-IT: straight into Messages with the invitation written and the link in it (sms:?&body= opens on Android and iOS).
@@ -30479,6 +30483,7 @@ function _ootOpenInviteSheet(tries){
           role = b.getAttribute('data-v') === 'guest' ? 'guest' : 'member';
           ov.querySelectorAll('.inv-role').forEach(function(x){ x.setAttribute('aria-pressed', String(x === b)); });
           var note = ov.querySelector('.inv-subnote'); if(note) note.hidden = role !== 'guest';
+          var as = ov.querySelector('.inv-as'); if(as) as.textContent = role === 'guest' ? 'as a sub' : 'as a musician';
         };
       });
       var c = ov.querySelector('.inv-create');

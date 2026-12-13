@@ -33,6 +33,7 @@ const J = journeys(() => server);
 const GALAXY = { viewport: { width: 412, height: 915 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 const BAND = 'Fictional Low Tide Revue';
 const SHOTS = process.env.OOT_INVITE_SUB_SHOTS || '';
+const intro = async (p) => (await p.innerText('#oot-invite .inv-card > p.onb-muted')).replace(/\s+/g, ' ').trim();
 const NOTE = 'Subs join as Guests: they see gigs, setlists and chat, not proposals or pay.';
 
 before(async () => {
@@ -87,15 +88,18 @@ test('INVITE-SUB the bandleader picks Sub on Invite a musician; the sub joins as
   const y = async (sel) => (await p.locator(sel).boundingBox()).y;
   assert.ok(await y('#oot-invite .inv-for') < await y('#oot-invite .inv-roleseg') && await y('#oot-invite .inv-roleseg') < await y('#oot-invite .inv-create'));
   assert.equal(await noteShown(p), false);
+  assert.match(await intro(p), / join .+ as a musician\.$/);
   await p.fill('#oot-invite .inv-for', 'Rosa (sub, keys)');
   await p.click('#oot-invite .inv-role[data-v="guest"]');
   assert.deepEqual(await pressed(p), [['Musician', 'false'], ['Sub', 'true']]);
   assert.equal(await noteShown(p), true);
   assert.equal((await p.innerText('#oot-invite .inv-subnote')).trim(), NOTE);
+  assert.match(await intro(p), / join .+ as a sub\.$/, 'the intro says "as a sub" when Sub is picked');
   await shots(p, 'invite-sheet-2-sub');
   // Back to Musician hides the note; Sub again for Rosa.
   await p.click('#oot-invite .inv-role[data-v="member"]');
   assert.equal(await noteShown(p), false);
+  assert.match(await intro(p), / as a musician\.$/);
   await p.click('#oot-invite .inv-role[data-v="guest"]');
   await p.click('#oot-invite .inv-create');
   await p.waitForSelector('#oot-invite .inv-link');
@@ -103,6 +107,15 @@ test('INVITE-SUB the bandleader picks Sub on Invite a musician; the sub joins as
   const row = p.locator('#oot-invite .inv-row').first();
   assert.equal(await row.getAttribute('data-role'), 'guest');
   assert.match(await row.innerText(), /^Pending · Sub · for Rosa \(sub, keys\) · works until/);
+  assert.match(await intro(p), / as a sub\.$/, 'and still once the sub\'s link is made');
+  // Text it reads clearly in both themes (light used to keep the dark theme's pale label on the white card).
+  // SHORTCUT: the light theme is switched with page.evaluate (body.light), as Display mode does.
+  const textItColour = async (light) => p.evaluate((l) => { document.body.classList.toggle('light', l); return getComputedStyle(document.querySelector('#oot-invite .inv-text')).color; }, light);
+  assert.equal(await textItColour(true), 'rgb(29, 58, 110)', 'light: Text it is dark navy on white');
+  const cancelColour = async (light) => p.evaluate((l) => { document.body.classList.toggle('light', l); return getComputedStyle(document.querySelector('#oot-invite .inv-revoke')).color; }, light);
+  assert.equal(await cancelColour(true), 'rgb(29, 79, 160)', 'light: Cancel invitation readable on white');
+  assert.equal(await cancelColour(false), 'rgb(143, 194, 255)', 'dark: unchanged');
+  assert.equal(await textItColour(false), 'rgb(207, 224, 255)', 'dark: unchanged');
   await shots(p, 'invite-sheet-3-sub-created');
   const bandId = new URL(rosaLink).searchParams.get('join').split('.')[0];
   const rosaToken = new URL(rosaLink).searchParams.get('join').split('.')[1];
