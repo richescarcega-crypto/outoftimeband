@@ -1,7 +1,7 @@
 // Browser story TUT-J (VID-5): the lesson "Got an invite? Join your band", as an invited musician does it.
 // Pat makes an ordinary invitation (Mates → Invite a musician → Create invitation link; off camera: that's the leader's
 // lesson, Create your band). On Ed's phone: open the link → Create an account and join → Create account → Join band →
-// Home → Setlists (the band's setlist) → Calendar (the next gig) → Home → New here? Watch the 2-minute overview (Help
+// Home → Setlists (the band's setlist) → Calendar (the next gig) → Home → New here? Watch the overview (Help
 // opens and plays the overview). Ed is in the band exactly once, as a musician.
 //
 // OOT_RECORD_TUTORIAL=1 records it (tutorial-kit.mjs) into docs/.../samples/tutorials/join-band/ and tutorials/.
@@ -121,7 +121,7 @@ test('TUT-J Got an invite? Join your band: Ed opens an ordinary invitation link,
   await R.settle();
   await R.closing(ed, 'problem');
   R.say(ed, 'overview');
-  await R.tap(ed, nh, 'New here? Watch the 2-minute overview', 0.95);
+  await R.tap(ed, nh, 'New here? Watch the overview', 0.95);
   await p.waitForSelector('#oot-help video', { timeout: 15000 });
   if (RECORD) await p.waitForTimeout(2500);
   R.seg.end(g, ed);

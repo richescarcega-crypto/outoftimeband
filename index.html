@@ -49588,7 +49588,7 @@ function toggleHomeMenu(ev){
   if(band){
     var watched = !!(window.OOT_HELP && OOT_HELP.overviewWatched && OOT_HELP.overviewWatched());
     gHelp.items.push(mk('Help & tutorials' + (watched ? '' : ' <span class="hm-new-dot" aria-label="not watched yet"></span>'), '▶', function(){ _ootOpenHelp(); },
-      { cls: 'hm-help' + (watched ? '' : ' hm-help-start'), sub: watched ? 'Short how-to videos for every part of the app' : 'Start here · the 2-minute overview, then short how-tos' }));
+      { cls: 'hm-help' + (watched ? '' : ' hm-help-start'), sub: watched ? 'Short how-to videos for every part of the app' : 'Start here · a quick overview, then short how-tos' }));
   }
   if(band && window.OOT_RELEASE_NOTES){
     var wnNew = _ootWnUnseen().length;
