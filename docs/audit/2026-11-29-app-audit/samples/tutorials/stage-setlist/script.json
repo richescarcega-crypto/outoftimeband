@@ -13,7 +13,7 @@
     {"id": "open", "who": "sam", "text": "Tap the setlist to open it."},
     {"id": "dots", "who": "sam", "text": "Tap the three dots."},
     {"id": "stage", "who": "sam", "taps": ["Stage setlist"], "text": "Tap Stage setlist."},
-    {"id": "version", "who": "sam", "text": "Every page says which version it is, so nobody plays an old one."},
+    {"id": "version", "who": "sam", "text": "Every page says which revision it is, so nobody plays an old one."},
     {"id": "print", "who": "sam", "text": "Print (Letter) is chosen. Print pages saves them, ready for your printer."},
     {"id": "phone", "who": "sam", "taps": ["Phone"], "text": "Or tap Phone for a page that fits your phone's screen."},
     {"id": "download", "who": "sam", "text": "Or save it as plain text or a spreadsheet."},

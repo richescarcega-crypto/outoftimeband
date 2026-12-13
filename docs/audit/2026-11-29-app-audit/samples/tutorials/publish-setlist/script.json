@@ -17,7 +17,7 @@
     {"id": "opts", "who": "pat", "text": "You can add or reorder songs, rename or share the set, and more."},
     {"id": "publish", "who": "pat", "text": "In our example, let's tap Publish for the gig.", "taps": ["Publish for the gig"]},
     {"id": "summary", "who": "pat", "text": "It shows the songs, and who needs to know. Everyone's ticked."},
-    {"id": "send", "who": "pat", "text": "Tap the Publish button."},
+    {"id": "send", "who": "pat", "text": "Tap Publish. This first version is revision 1."},
     {"id": "sam", "who": "sam", "text": "On Sam's phone, Home says the setlist is ready. Tap it."},
     {"id": "opengig", "who": "sam", "text": "Tap Open the gig in Harbor Street Band."},
     {"id": "gotit", "who": "sam", "text": "Tap Got it, so Pat knows you have it."},

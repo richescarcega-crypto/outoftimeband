@@ -17,16 +17,16 @@
     {"id": "drag", "who": "pat", "text": "Drag Last Call up by its handle, so it opens the set."},
     {"id": "save", "who": "pat", "taps": ["Save order"], "text": "Tap Save order."},
     {"id": "draft", "who": "pat", "speed": 0.9, "text": "Your new order is saved as a draft."},
-    {"id": "draft2", "who": "pat", "speed": 0.9, "text": "The band keeps seeing the version you sent until you send it again."},
-    {"id": "samdraft", "who": "sam", "text": "On Sam's phone, it's still the order Pat sent, with a note that Pat's editing."},
+    {"id": "draft2", "who": "pat", "speed": 0.9, "text": "The band sees revision 1, the order you sent, until you send the revised setlist."},
+    {"id": "samdraft", "who": "sam", "text": "On Sam's phone, it's still revision 1, with a note that Pat's editing."},
     {"id": "dots2", "who": "pat", "text": "Back on Pat's phone, tap the three dots."},
-    {"id": "opts2", "who": "pat", "text": "The same setlist options. Now let's send the new order."},
+    {"id": "opts2", "who": "pat", "text": "The same setlist options. Now let's send the revised setlist, revision 2."},
     {"id": "publish", "who": "pat", "taps": ["Publish for the gig"], "text": "Tap Publish for the gig."},
     {"id": "changed", "who": "pat", "text": "It says what changed: Last Call moved to the opener."},
     {"id": "send", "who": "pat", "text": "Tap the Publish button."},
-    {"id": "sam", "who": "sam", "text": "On Sam's phone, Home says exactly what moved. Tap it."},
+    {"id": "sam", "who": "sam", "text": "On Sam's phone, Home says revision 2 is out, and exactly what moved. Tap it."},
     {"id": "opengig", "who": "sam", "text": "Tap Open the gig in Harbor Street Band."},
-    {"id": "gotit", "who": "sam", "text": "It says Last Call moved to the opener. Tap Got it again."},
+    {"id": "gotit", "who": "sam", "text": "It says Last Call moved to the opener. Tap Got it."},
     {"id": "next", "who": "sam", "text": "Next: Stage view and other ways to share."}
   ]
 }
