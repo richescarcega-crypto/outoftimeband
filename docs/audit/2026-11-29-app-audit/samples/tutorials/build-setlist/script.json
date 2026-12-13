@@ -29,7 +29,7 @@
     {
       "id": "create",
       "who": "pat",
-      "text": "This set is already linked to the gig. Type a name for the set."
+      "text": "This setlist is already linked to the gig. Now type a name for the set."
     },
     {
       "id": "create2",
@@ -148,17 +148,17 @@
     {
       "id": "opts",
       "who": "pat",
-      "text": "The options: Add Song to Setlist, Reorder songs, Rename setlist, Share setlist,"
+      "text": "Options include Add Song to Setlist, Reorder songs, Rename setlist,"
     },
     {
       "id": "opts2",
       "who": "pat",
-      "text": "Remove Song from Setlist, Link to Gig, Stage setlist, Publish for the gig,"
+      "text": "Share setlist, Remove Song from Setlist, Link to Gig, Stage setlist,"
     },
     {
       "id": "opts3",
       "who": "pat",
-      "text": "Add set break, Add encore, and Delete setlist."
+      "text": "Publish for the gig, Add set break, Add encore, and Delete setlist."
     },
     {
       "id": "brk2",

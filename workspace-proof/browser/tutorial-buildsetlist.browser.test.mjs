@@ -160,7 +160,7 @@ test('TUT-S Build a timed setlist: from the gig that needs one, five songs in pl
   await P.quick(pat, p.locator('.setlist-expanded-kebab').first());
   const sb = p.locator('button.songs-sheet-btn', { hasText: 'Add set break' });
   await sb.waitFor({ state: 'visible', timeout: 10000 });
-  await RR.menu(pat, p.locator('#setlist-expanded-action-sheet'), [['opts', 4], ['opts2', 4], ['opts3', 3]], ['Add Song to Setlist', 'Reorder songs', 'Rename setlist', 'Share setlist', 'Remove Song from Setlist', 'Link to Gig', 'Stage setlist', 'Publish for the gig', 'Add set break', 'Add encore', 'Delete setlist']);   // the full tour, once (Dec 13)
+  await RR.menu(pat, p.locator('#setlist-expanded-action-sheet'), [['opts', 3], ['opts2', 4], ['opts3', 4]], ['Add Song to Setlist', 'Reorder songs', 'Rename setlist', 'Share setlist', 'Remove Song from Setlist', 'Link to Gig', 'Stage setlist', 'Publish for the gig', 'Add set break', 'Add encore', 'Delete setlist']);   // the full tour, once (Dec 13)
   R.say(pat, 'brk2');
   await P.tap(pat, sb, 'Add set break', sb.locator('.songs-sheet-btn-label'));
   const after = p.locator('#oot-breakpick .bp-song', { hasText: 'After Neon Tide' });
