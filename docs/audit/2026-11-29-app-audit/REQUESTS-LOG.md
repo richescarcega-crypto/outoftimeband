@@ -250,4 +250,5 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 | 46b | fill-details re-take (f6bbd76, 2:43) | done reviewing | request 124 check-mark wording, with before/after |
 | 49 | propose-rehearsal (b3e2e7d, 2:28) | reviewed: requests 143–145 | flagged: "In the band app," opener |
 | 50 | book-gig (a90cdeb, 0:53) | approved | |
-| 51 | sub-gig (3d0a9da, 1:53) | sent | |
+| 51 | sub-gig (3d0a9da, 1:53) | done reviewing | |
+| 52 | flyer (8c6ebb2, 2:52) | sent | |
