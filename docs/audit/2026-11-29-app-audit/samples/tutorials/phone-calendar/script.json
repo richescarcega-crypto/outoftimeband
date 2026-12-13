@@ -32,12 +32,7 @@
     {
       "id": "also",
       "who": "sam",
-      "text": "If you also want a gig in your phone's native calendar, you can."
-    },
-    {
-      "id": "names",
-      "who": "sam",
-      "text": "That's the iPhone's Calendar app, or Google Calendar."
+      "text": "Also want a gig in your phone's native calendar, like iPhone or Google Calendar?"
     },
     {
       "id": "date",
@@ -53,11 +48,6 @@
       "id": "dots",
       "who": "sam",
       "text": "Want to see the options for this gig? Tap the three dots."
-    },
-    {
-      "id": "opts",
-      "who": "sam",
-      "text": "You can share it, open the show view, and more."
     },
     {
       "id": "dl",

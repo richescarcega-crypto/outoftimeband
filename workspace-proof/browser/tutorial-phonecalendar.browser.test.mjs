@@ -110,8 +110,6 @@ test('TUT-ICS Put a gig in your phone\'s native calendar (optional): the band ap
   await P.settle(sam);
   R.say(sam, 'also');
   await P.settle(sam);
-  R.say(sam, 'names');
-  await P.settle(sam);
   R.say(sam, 'date');
   await P.quick(sam, day);
   const title = sp.locator('#cal-drawer .cal-event-detail-card .cal-event-title', { hasText: GIG }).first();
@@ -123,7 +121,6 @@ test('TUT-ICS Put a gig in your phone\'s native calendar (optional): the band ap
   await P.quick(sam, sp.locator('#gig-detail-modal.on #r366-gig-menu-wrap .oot-detail-kebab'));
   const ics = sp.locator('#detail-action-sheet .dt-ics');
   await ics.waitFor({ state: 'visible', timeout: 10000 });
-  await RR.menu(sam, sp.locator('#detail-action-sheet'), 'opts', ['Share gig', 'Open show view', 'Download calendar file']);
   R.say(sam, 'dl');
   await R.sameLabel(sam, ics.locator('.songs-sheet-btn-label'), 'Download calendar file');
   const f1 = await icsOf(sp, () => P.quick(sam, ics));
