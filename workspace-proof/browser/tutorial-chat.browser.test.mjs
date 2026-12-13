@@ -26,6 +26,7 @@ import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK } from './tutorial-kit.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
+import { walkMenu } from './tutorial-calfind.mjs';
 import { artShows } from './tutorial-paced.mjs';
 
 const require = createRequire(import.meta.url);
@@ -91,6 +92,7 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   await R.spot(pat, p.locator('#cin'));
   await R.type(pat, '#cin', MSG);
   await R.unspot(pat);
+  await R.showEach(pat, [p.locator('#cin')]);   // Rich, Dec 13: what was typed, held and ringed, before Send
   await R.quick(pat, p.locator('#send-btn'));
   await has(p, MSG);
   await R.settle();
@@ -155,6 +157,7 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   await R.settle();
   R.say(sam, 'dmsend');
   await R.type(sam, '#cin', DM);
+  await R.showEach(sam, [sp.locator('#cin')]);
   await R.quick(sam, sp.locator('#send-btn'));
   await has(sp, DM);
   await R.settle();
@@ -174,6 +177,7 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   await R.settle();
   R.say(pat, 'replysend');
   await R.type(pat, '#cin', REPLY);
+  await R.showEach(pat, [p.locator('#cin')]);
   await R.quick(pat, p.locator('#send-btn'));
   await has(p, REPLY);
   await has(sp, REPLY);
@@ -183,13 +187,18 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   await R.quick(pat, p.locator('#thread-more'));
   const srch = p.locator('#chat-action-sheet .ct-search');
   await srch.waitFor({ state: 'visible', timeout: 10000 });
+  const items = p.locator('#chat-action-sheet .songs-sheet-btn');
+  const labels = await items.evaluateAll((els) => els.map((e) => e.querySelector('.songs-sheet-btn-label').innerText.trim()));
+  assert.deepEqual(labels.filter((x) => !/^Send feedback/.test(x)), ['Search chats', 'Shared items', 'View member']);
   await R.settle();
+  await walkMenu(R, pat, items, 'menu');   // Rich, Dec 13: every option ringed, top to bottom
   R.say(pat, 'search');
   await R.tap(pat, srch, 'Search chats', 0.9, srch.locator('.songs-sheet-btn-label'));
   await p.waitForSelector('#oot-chat-search .cs-q', { state: 'visible' });
   await R.settle();
   R.say(pat, 'type');
   await R.type(pat, '#oot-chat-search .cs-q', 'load-in');
+  await R.showEach(pat, [p.locator('#oot-chat-search .cs-q')]);
   const hit = p.locator('#oot-chat-search .cs-hit').first();
   await hit.waitFor({ state: 'visible', timeout: 15000 });
   assert.match(flat(await hit.innerText()), /Pat Rivera · .*Load-in is 5:30 on Friday/);

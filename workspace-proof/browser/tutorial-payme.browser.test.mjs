@@ -21,6 +21,7 @@ import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, CTX2 } from './tutorial-kit.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
+import { walkMenu } from './tutorial-calfind.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
 
 const require = createRequire(import.meta.url);
@@ -65,6 +66,11 @@ test('TUT-PAYME How to pay me: Sam saves his Venmo as the way he likes to be pai
   await P.quick(sam, sp.locator('#pay-menu-btn'));
   const hpItem = sp.locator('#pay-action-sheet .songs-sheet-btn', { hasText: 'How to pay me' });
   await hpItem.waitFor({ state: 'visible' });
+  const items = sp.locator('#pay-action-sheet .songs-sheet-btn');
+  const labels = await items.evaluateAll((els) => els.map((e) => e.querySelector('.songs-sheet-btn-label').innerText.trim()));
+  assert.deepEqual(labels.filter((x) => !/^Send feedback/.test(x)), ['My pay report', 'My reimbursement requests', 'How to pay me', 'Past gigs', 'Share Pay log']);
+  await P.settle(sam);
+  await walkMenu(R, sam, items, 'menu');   // Rich, Dec 13: every option ringed, top to bottom
   R.say(sam, 'open');
   await P.quick(sam, hpItem);
   await sp.waitForSelector('#oot-pay-handles .hp-venmo');
@@ -72,10 +78,13 @@ test('TUT-PAYME How to pay me: Sam saves his Venmo as the way he likes to be pai
   R.say(sam, 'type');
   await sp.locator('#oot-pay-handles .hp-venmo').click();
   await R.type(sam, '#oot-pay-handles .hp-venmo', '@sam-okafor-fictional');
+  await R.showEach(sam, [sp.locator('#oot-pay-handles .hp-venmo')]);   // what was typed, held and ringed
   await P.settle(sam);
   R.say(sam, 'prefer');
   await P.quick(sam, sp.locator('#oot-pay-handles .hp-prefer button[data-m="venmo"]'));
   assert.equal(await sp.getAttribute('#oot-pay-handles .hp-prefer button[data-m="venmo"]', 'aria-pressed'), 'true');
+  await R.showEach(sam, [sp.locator('#oot-pay-handles .hp-prefer button[data-m="venmo"]')]);   // the pick, held
+  await P.settle(sam);
   R.say(sam, 'save');
   await P.tap(sam, '#oot-pay-handles .hp-save', 'Save');
   await waitForToast(sp, (t) => t.text === 'Saved: how to pay you');

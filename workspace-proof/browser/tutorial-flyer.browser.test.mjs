@@ -122,6 +122,7 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with his ow
   await p.waitForSelector('#oot-flyer-panel', { state: 'detached' });
   await R.settle();
   R.say(pat, 'save');
+  await R.showEach(pat, [p.locator('#oot-flyer .fly-canvas')]);   // before Save: what it saves (Rich, Dec 13)
   await R.tap(pat, '#oot-flyer .fly-save', 'Save flyer');
   await waitForToast(p, (t) => t.text.startsWith('Flyer saved'));
   await p.waitForSelector('#oot-flyer[data-view="saved"] .fly-share');
@@ -162,6 +163,7 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with his ow
   assert.equal(await p.getAttribute('#app-confirm-icon svg path', 'd'), 'M9 16.2l-3.5-3.5L4 14.2l5 5 11-11-1.5-1.5z', 'CONFIRM-ICON: a check, not a bin');
   await R.settle();
   R.say(pat, 'share3');
+  await R.showEach(pat, [p.locator('#app-confirm-message')]);   // before Send: what it posts
   await R.tap(pat, '#app-confirm-ok', 'Send');
   await waitForToast(p, (t) => t.text === 'Flyer posted to band chat');
   await R.settle();

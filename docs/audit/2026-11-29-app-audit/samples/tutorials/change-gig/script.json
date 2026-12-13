@@ -56,12 +56,17 @@
   {
    "id": "type",
    "who": "pat",
-   "text": "Pat moves load-in from 6:00 to 5:30."
+   "text": "Pat types the new load-in time: 5:30."
   },
   {
    "id": "preview",
    "who": "pat",
-   "text": "The preview shows exactly what the band will get."
+   "text": "The preview shows the change: load-in moves from 6:00 to 5:30."
+  },
+  {
+   "id": "who",
+   "who": "pat",
+   "text": "All four bandmates get it."
   },
   {
    "id": "send",
@@ -71,20 +76,17 @@
   {
    "id": "notice",
    "who": "sam",
-   "text": "On Sam's phone, a band member, Home says Needs my attention. Tap it."
+   "text": "On Sam's phone, a banner shows up on Home. Tap it."
   },
   {
    "id": "notice2",
    "who": "sam",
-   "text": "Then Open the gig in Harbor Street Band.",
-   "taps": [
-    "Open the gig in Harbor Street Band"
-   ]
+   "text": "Tap Open the gig."
   },
   {
    "id": "ack",
    "who": "sam",
-   "text": "The change is at the top of the gig. Sam taps Got it.",
+   "text": "The change is at the top. Sam taps Got it.",
    "taps": [
     "Got it"
    ]
@@ -92,12 +94,12 @@
   {
    "id": "acked",
    "who": "pat",
-   "text": "Back on Pat's phone, the admin, tap the gig to open it."
+   "text": "Back on Pat's phone, tap the gig to open it."
   },
   {
    "id": "acked2",
    "who": "pat",
-   "text": "It shows who's seen the change and who hasn't."
+   "text": "It shows who's seen the change, and who hasn't yet."
   },
   {
    "id": "next",

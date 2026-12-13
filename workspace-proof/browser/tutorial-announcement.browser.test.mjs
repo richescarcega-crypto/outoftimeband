@@ -23,6 +23,7 @@ import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK } from './tutorial-kit.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
+import { walkMenu } from './tutorial-calfind.mjs';
 import { bandArt, artShows, paced } from './tutorial-paced.mjs';
 
 const require = createRequire(import.meta.url);
@@ -74,14 +75,22 @@ test('TUT-ANN Post an announcement: Pat posts from Home ⋮ → Announcements, i
   await P.hold(pat, 1200);   // the screen is up before its line is said
   R.say(pat, 'hook');
   await P.quick(pat, p.locator('#home-menu-btn'));
-  R.say(pat, 'menu');
   const item = p.locator('#home-menu-popup .songs-sheet-btn', { hasText: 'Announcements' }).first();
+  await item.waitFor({ state: 'visible' });
+  // Rich, Dec 13: a ⋮ is walked top to bottom. Home's has some twenty options in six groups, so the walk rings each
+  // group's heading, as the line names it.
+  const groups = p.locator('#home-action-sheet .hm-group');
+  assert.deepEqual(await groups.evaluateAll((hs) => hs.map((h) => h.textContent.trim())), ['Help', 'Band', 'Make it yours', 'Me', 'Bands', 'About']);
+  await P.settle(pat);
+  await walkMenu(R, pat, groups, 'menuall');
+  R.say(pat, 'menu');
   await P.tap(pat, item, 'Announcements', item.locator('.songs-sheet-btn-label'));
   await p.waitForSelector('#oot-ann .ann-composer');
   R.say(pat, 'new');
   await P.tap(pat, '#oot-ann .ann-composer summary', 'New announcement');
   R.say(pat, 'type');
   await R.type(pat, '#oot-ann .ann-new', MSG);
+  await R.showEach(pat, [p.locator('#oot-ann .ann-new')]);   // Rich, Dec 13: what was typed, held and ringed, before Post
   await P.settle(pat);
   R.say(pat, 'post');
   await P.tap(pat, '#oot-ann .ann-post', 'Post to the band');

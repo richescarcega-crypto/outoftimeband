@@ -5,7 +5,7 @@
  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes; Rosa Diaz subs",
  "leader": "Pat Rivera (fictional bandleader)",
  "musician": "Sam Okafor (fictional bass player)",
- "note": "TUT-RECUT 26, from pay 16–21. Sam: Home → Pay → ⋮ → How to pay me → his Venmo → Venmo preferred → Save.",
+ "note": "TUT-RECUT 26, from pay 16–21. Sam: Home → Pay → ⋮ (each option ringed) → How to pay me → a Venmo name → Venmo preferred → Save.",
  "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). The last line names the next lesson in Help (TUT-RECUT rule 3), said over the app, not a card.",
  "lines": [
   {
@@ -19,19 +19,24 @@
    "text": "On the Pay screen, tap the three dots."
   },
   {
+   "id": "menu",
+   "who": "sam",
+   "text": "You can see your pay report, reimbursements, past gigs, or share the pay log."
+  },
+  {
    "id": "open",
    "who": "sam",
-   "text": "Tap How to pay me."
+   "text": "In our example, tap How to pay me."
   },
   {
    "id": "type",
    "who": "sam",
-   "text": "Type your Venmo, Cash App, PayPal or Zelle."
+   "text": "Type your Venmo, Cash App, PayPal or Zelle. Sam types a Venmo name."
   },
   {
    "id": "prefer",
    "who": "sam",
-   "text": "Tap the way you like to be paid."
+   "text": "Tap the way you like to be paid. Sam picks Venmo."
   },
   {
    "id": "save",

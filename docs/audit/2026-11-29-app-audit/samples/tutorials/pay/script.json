@@ -86,6 +86,11 @@
    "text": "Type Rosa's fee, then pick why. The band splits the rest."
   },
   {
+   "id": "sum",
+   "who": "pat",
+   "text": "Each share comes to $200. Sam gets $300, and Rosa gets $150 flat."
+  },
+  {
    "id": "add",
    "who": "pat",
    "text": "Tap Add to log it.",

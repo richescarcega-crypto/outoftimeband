@@ -145,7 +145,7 @@
   {
    "id": "share3",
    "who": "pat",
-   "text": "Then tap Send.",
+   "text": "It checks: post this flyer to the band's chat? Tap Send.",
    "taps": [
     "Send"
    ]
@@ -153,7 +153,7 @@
   {
    "id": "sam",
    "who": "sam",
-   "text": "On Sam's phone, a band member, tap Chat."
+   "text": "On Sam's phone, tap Chat."
   },
   {
    "id": "sam2",

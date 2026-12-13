@@ -96,6 +96,12 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   await p.waitForSelector('#oot-pay-mark .pm-go');
   R.say(pat, 'how');
   await P.tap(pat, '#oot-pay-mark .pm-how button[data-m="venmo"]', 'Venmo');
+  // Before Mark paid: ring and say what it records (Rich, Dec 13).
+  assert.equal(await p.inputValue('#oot-pay-mark .pm-amt'), '120.00');
+  await P.settle(pat);
+  R.say(pat, 'sum');
+  await R.showEach(pat, [p.locator('#oot-pay-mark .pm-amt'), p.locator('#oot-pay-mark .pm-how button[data-m="venmo"]'), p.locator('#oot-pay-mark .pm-date')]);
+  await P.settle(pat);
   R.say(pat, 'mark');
   assert.match(flat(await p.innerText('#oot-pay-mark')), /No money moves here\./);
   await P.tap(pat, '#oot-pay-mark .pm-go', 'Mark paid');
@@ -122,6 +128,7 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   await sp.waitForSelector('#oot-pay-problem #pe-rep-note');
   R.say(sam, 'send');
   await R.type(sam, '#pe-rep-note', NOTE);
+  await R.showEach(sam, [sp.locator('#pe-rep-note')]);   // what was typed, held and ringed, before Send
   await P.tap(sam, '#oot-pay-problem .pe-rep-send', 'Send to the bandleader');
   await waitForToast(sp, (t) => /Sent to the bandleader/.test(t.text));
   await sp.waitForFunction(() => /You reported/.test((document.querySelector('#oot-pay-split .pe-report') || {}).innerText || ''), null, { timeout: 10000 });

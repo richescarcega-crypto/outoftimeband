@@ -105,6 +105,7 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
   await R.type(pat, '#pg', '1200');
   await R.type(pat, '#pe', '150');
   await p.locator('#pe').blur();
+  await R.showEach(pat, [p.locator('#pg'), p.locator('#pe')]);   // Rich, Dec 13: what was typed or picked, held and ringed
   await P.settle(pat);
   R.say(pat, 'change');
   assert.equal(flat(await p.innerText('#pay-split [data-split-line]')), 'Split equally · 5 players');
@@ -114,27 +115,36 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
   R.say(pat, 'ed');
   await P.quick(pat, row('Ed Brooks').locator('label.psx-name'));
   assert.equal(await row('Ed Brooks').locator('.psx-on').isChecked(), false);
+  await R.showEach(pat, [row('Ed Brooks')]);
   R.say(pat, 'plus');
   await P.quick(pat, row('Sam Okafor').locator('.psx-plus'));
   R.say(pat, 'plus2');
   await P.quick(pat, row('Sam Okafor').locator('.psx-plus'));
   assert.equal(await row('Sam Okafor').locator('.psx-shares').inputValue(), '1.5');
+  await R.showEach(pat, [row('Sam Okafor').locator('.psx-shares')]);
   R.say(pat, 'why');
   await P.pick(pat, row('Sam Okafor').locator('.psx-why'), 'Brought the PA / gear');
+  await R.showEach(pat, [row('Sam Okafor').locator('.psx-why')]);
   R.say(pat, 'tick');
   assert.match(flat(await row('Rosa Diaz').innerText()), /^Rosa Diaz \(guest\)$/, 'a guest starts unticked');
   await P.quick(pat, row('Rosa Diaz').locator('.psx-on'));
+  await R.showEach(pat, [row('Rosa Diaz')]);
   R.say(pat, 'flat');
   await P.tap(pat, row('Rosa Diaz').locator('.psx-mode'), 'Flat amount');
   R.say(pat, 'fee');
   await R.type(pat, row('Rosa Diaz').locator('.psx-flat'), '150');
   await P.pick(pat, row('Rosa Diaz').locator('.psx-why'), 'Agreed flat rate');
+  await R.showEach(pat, [row('Rosa Diaz').locator('.psx-flat'), row('Rosa Diaz').locator('.psx-why')]);
   await P.settle(pat);
-  R.say(pat, 'add');
+  // Before Add: ring and say what the split comes to (Rich, Dec 13).
   const sum = flat(await p.innerText('#pay-split [data-split-sum]'));
   console.log('[TUT-PAY sum]', sum);
   assert.match(sum, /A share \$200\.00$/);
   assert.equal(flat(await row('Sam Okafor').locator('.psx-amt').innerText()), '$300.00');
+  R.say(pat, 'sum');
+  await R.showEach(pat, [p.locator('#pay-split [data-split-sum]'), row('Sam Okafor').locator('.psx-amt'), row('Rosa Diaz')]);
+  await P.settle(pat);
+  R.say(pat, 'add');
   await P.tap(pat, '#pf button.sb', 'Add');
   await waitForToast(p, (t) => t.text.startsWith(VENUE + ' logged'));
   await p.waitForSelector('#oot-pay-new', { state: 'detached' });

@@ -14,12 +14,17 @@
    "text": "Want to post something the whole band must see? Tap the three dots."
   },
   {
+   "id": "menuall",
+   "who": "pat",
+   "text": "The menu has help, band tools, your look, your account, your bands, and About."
+  },
+  {
    "id": "menu",
    "who": "pat",
    "taps": [
     "Announcements"
    ],
-   "text": "Tap Announcements."
+   "text": "In our example, tap Announcements."
   },
   {
    "id": "new",
@@ -32,7 +37,7 @@
   {
    "id": "type",
    "who": "pat",
-   "text": "Type your message."
+   "text": "Type your message. Pat says load-in moved, and to bring long cables."
   },
   {
    "id": "post",
@@ -55,7 +60,7 @@
   {
    "id": "sam",
    "who": "sam",
-   "text": "On Sam's phone, a band member, it's at the top of Home too."
+   "text": "On Sam's phone, it's at the top of Home too."
   },
   {
    "id": "samx",
@@ -65,7 +70,7 @@
   {
    "id": "later",
    "who": "pat",
-   "text": "Back on Pat's phone, the admin: after load-in, take it down. Tap the announcement."
+   "text": "Back on Pat's phone: after load-in, take it down. Tap the announcement."
   },
   {
    "id": "more",
@@ -94,7 +99,7 @@
   {
    "id": "gone",
    "who": "sam",
-   "text": "And on Sam's phone, a band member, it's gone."
+   "text": "And on Sam's phone, it's gone."
   },
   {
    "id": "next",

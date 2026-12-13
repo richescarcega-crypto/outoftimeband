@@ -133,7 +133,8 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   await sp.waitForSelector('#oot-notice-sheet .ns-open', { state: 'visible' });
   await R.settle();
   R.say(sam, 'notice2');
-  await R.tap(sam, '#oot-notice-sheet .ns-open', 'Open the gig in Harbor Street Band');
+  assert.equal(flat(await sp.innerText('#oot-notice-sheet .ns-open')), 'Open the gig in Harbor Street Band');
+  await R.quick(sam, sp.locator('#oot-notice-sheet .ns-open'));
   await sp.waitForSelector('#oot-gc-box .gc-ack');
   await R.settle();
   R.say(sam, 'ack');
