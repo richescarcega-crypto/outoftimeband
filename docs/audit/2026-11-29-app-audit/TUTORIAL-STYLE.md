@@ -1,0 +1,63 @@
+# How the bandleader wants a lesson video to feel
+
+Distilled from his notes on Videos 1–12 (REQUESTS-LOG items 18–60). The rules in TUT-RECUT.md still apply. This page is
+the *judgment* behind them: read it before writing a script, and review every cut against it before it's sent.
+
+## The test: a first-time viewer is never lost
+
+Watch the cut as a musician who has never seen the app. At every second you must be able to answer:
+**Where am I? What just happened? Where do I look? Why am I doing this?** If any answer is "not sure", fix the script.
+
+## 1. Say it the way a person would
+
+- Open with one plain question a musician would ask: "Want your gigs in your phone's native calendar?" No "own",
+  no stacked possessives, no app jargon ("role" → "make someone an admin").
+- Introduce things the way you'd show a friend: "Let me show you the band app's calendar key." Never a quiz
+  ("Not sure what the marks mean?").
+- Name things precisely, every time:
+  - **Calendar**: always say which one: "the band app's Calendar" or "your phone's native calendar"
+    (the iPhone's Calendar app or Google Calendar, named on first mention). The kits lint this.
+  - **Notices**: "On Sam's phone, a banner shows up on Home. Tap it." Never "Home says/shows". The kits lint this.
+  - **Versions**: "revision 1", "revision 2". Never "the one Pat sent".
+  - **Song time**: "song length" for one song; "playing time" for a set.
+  - **People**: by name, never he/she, with no role asides.
+
+## 2. Show it, ring it, hold it
+
+- Whatever the line names is ringed **while it's said**, and stays on screen until the line ends.
+- Typed or picked values and before → after changes get a ring and ~1.5–2 s hold (e.g. "load-in 6:00 → 5:30").
+- Popups, green notes and toasts: speak about them while they're up, ring them, and assert they're still visible at the
+  line's end. Never talk about something already gone; never let one flash by unexplained.
+- Before Send / Save / Publish: ring the preview and say what changed and who gets it.
+
+## 3. Walk menus the same way every time
+
+"Want to see the options for this gig? Tap the three dots." → as it drops down, ring each option and name a few →
+"In our example, let's tap X."
+
+## 4. When there are choices, say so, then pick one
+
+- Two routes to the same place: "Let me show you two ways to open a gig from the band app's calendar. One is the Next gig
+  shortcut. The other is to tap its date." Ring both, tap one, then "Either way, you land here: the gig's details."
+- Defaults the viewer can change: say the default and show changing it (e.g. who gets a notice: everyone's ticked;
+  untick someone, and the count changes).
+
+## 5. No jumps
+
+- Every change of phone, person or time is announced: "On Sam's phone…", "Back on Pat's phone…", "Say the show moves
+  to 8:30…". Something that changes off camera is said before its result is shown.
+- If the app gives an instruction on screen (e.g. "delete the old entry if your calendar shows both"), the narration
+  says it too.
+- Every claim is shown. If a step can't be filmed (e.g. inside the iPhone's own Calendar app), say exactly where the
+  viewer does it, and tell the coordinator, so it can be raised with the bandleader.
+
+## 6. Pace
+
+- One tap per line. Enough time to read what's on screen; no rushing off a result.
+- Cut anything not shown and not needed for this lesson's job; teach it in its own lesson instead.
+
+## Before any cut leaves your hands
+
+1. Run the lints (banned words, calendar qualifier, caption lines, 15 words).
+2. Make a contact sheet and watch the cut once with the captions on, as a first-time viewer.
+3. List every moment where you'd ask what, where or why, and fix them. Report that list with the cut.
