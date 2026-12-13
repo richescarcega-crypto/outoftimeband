@@ -21,10 +21,10 @@ const H = createRequire(import.meta.url)(path.join(ROOT, 'js', 'oot-help.js'));
 const SAMPLES = path.join(ROOT, 'docs', 'audit', '2026-11-29-app-audit', 'samples', 'tutorials');
 // Seconds. No segment file for the first two; the others end on a menu, a sheet or a blurred link, so an earlier
 // payoff: create-band the new band's Home with its logo and photo; book-gig the change everyone acknowledged;
-// build-setlist the timed setlist; chat the band chat with a reply; share-setlist the stage page with its version.
+// chat the band chat with a reply; (build-setlist's pin went with its template-2 re-cut: 0.3 s before "Next:"); share-setlist the stage page with its version.
 const AT = {
   overview: 140, 'share-rehearsal-options': 40, 'join-band': 42, 'create-band': 61,
-  'book-gig': 84, 'build-setlist': 84.5, chat: 47.5, 'share-setlist': 157.5,
+  'book-gig': 84, chat: 47.5, 'share-setlist': 157.5,
 };
 const MAX = 60 * 1024;
 
