@@ -121,7 +121,10 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   await R.showEach(sam, ['dur', 'lyrics'].map((f) => sp.locator(`#oot-sugg .lk-panel .lk-row[data-f="${f}"]`)));
   R.say(sam, 'note');
   await sp.locator('#oot-sugg .sg-note').scrollIntoViewIfNeeded();
-  await RR.type(sam, '#oot-sugg .sg-note', 'Great closer for the second set');
+  // TYPING-PACE (Rich, request 88): typing never trails its words. The note (31 keys) at the kit's 70 ms a key ran past
+  // its 1.7 s line, so it's typed at 35 ms a key, then held as before.
+  await sp.locator('#oot-sugg .sg-note').pressSequentially('Great closer for the second set', { delay: RECORD ? 35 : 0 });
+  await RR.done(sam, '#oot-sugg .sg-note');
   await P.settle(sam);
   R.say(sam, 'send');
   // Rich, Dec 13: before the send, what goes is ringed as it's said: the song, its playing time, the note.
@@ -143,8 +146,10 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   assert.equal(flat(await row.locator('.sg-rec').innerText()), '▶ Neon Tide · The Tidewaters - Topic', 'the recording Sam chose');
   assert.equal(flat(await row.locator('.sg-details').innerText()), 'Length 4:14 (MusicBrainz) · Lyrics ↗ · video runs 4:14');
   R.say(pat, 'see3');
-  // SHOW-EACH (rule 16): the recording, its length, the lyrics page, as said.
-  await R.showEach(pat, [row.locator('.sg-rec'), row.locator('.sg-details .sg-d').first(), row.locator('.sg-lyr')]);
+  // NO RE-WALK (Rich, request 75): Sam's phone already walked the recording, length and lyrics page,
+  // so Pat's copy is checked here and held about 3 s with no rings.
+  for (const sel of ['.sg-rec', '.sg-details .sg-d', '.sg-lyr']) await row.locator(sel).first().waitFor({ state: 'visible' });
+  await P.hold(pat, 3000);
   // The album art opens the recording on YouTube (outside the app), so it is pointed at, not tapped.
   assert.equal(await row.locator('.sg-art.sg-listen').getAttribute('aria-label'), 'Listen to Neon Tide on YouTube');
   R.say(pat, 'vote');

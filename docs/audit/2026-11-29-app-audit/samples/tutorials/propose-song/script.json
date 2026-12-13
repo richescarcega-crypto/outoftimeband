@@ -21,7 +21,7 @@
     {
       "id": "dots",
       "who": "sam",
-      "text": "Want to see the song options? Tap the three dots."
+      "text": "To see the song options, tap the three dots."
     },
     {
       "id": "opts",
@@ -57,13 +57,13 @@
     {
       "id": "filled",
       "who": "sam",
-      "text": "The app adds its length and lyrics page, so nobody looks them up.",
+      "text": "The app fills in its length and lyrics page automatically.",
       "speed": 0.9
     },
     {
       "id": "note",
       "who": "sam",
-      "text": "Add a note for the band if you like."
+      "text": "Optionally, add a note for the band."
     },
     {
       "id": "send",
@@ -82,18 +82,18 @@
     {
       "id": "see",
       "who": "pat",
-      "text": "On your bandleader Pat's phone, a banner shows up on Home. Pat taps it."
+      "text": "Everyone gets a banner. Here it is on your bandleader Pat's phone. Pat taps it."
     },
     {
       "id": "see3",
       "who": "pat",
-      "text": "Pat sees your suggestion: the recording, its length and the lyrics page.",
+      "text": "Pat sees your suggestion, with all its details.",
       "speed": 0.9
     },
     {
       "id": "vote",
       "who": "pat",
-      "text": "Pat can listen, and vote. Pat likes it and taps thumbs up."
+      "text": "Pat can listen and vote. Pat taps thumbs up."
     },
     {
       "id": "accept",
@@ -106,7 +106,7 @@
     {
       "id": "added",
       "who": "pat",
-      "text": "A green note says Neon Tide was added. It's in Songs with all its details."
+      "text": "A green note says Neon Tide was added to the song list."
     },
     {
       "id": "next",
