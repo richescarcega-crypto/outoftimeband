@@ -30,7 +30,7 @@
   // comment gives the plan's title for the re-recording where it differs.
   var TUTORIALS = {
     overview: { id: 'overview', title: 'Watch the overview', sub: 'One app for the whole band: plan it once, everyone knows what\'s next.', aud: ALL,
-      file: 'tutorials/overview', len: '2:52', rev: '2d424e20', burned: false },   // narrated, no captions in the picture
+      file: 'tutorials/overview', len: '2:50', rev: '8540ffae', burned: false },   // narrated, no captions in the picture
     topics: [
       { id: 'start', title: 'Start here', lessons: [
         // 'start-band' (Create your band) retired Dec 13: only someone already in a band opens Help; starting another band is in second-band.
@@ -68,7 +68,7 @@
         { id: 'announcement', title: 'Post an announcement', aud: LEADER, file: 'tutorials/announcement', len: '1:18', rev: 'eea9ecf9', burned: false }
       ] },
       { id: 'band', title: 'Running the band', lessons: [
-        { id: 'band-look', title: 'Make it your band: logo and band photo', aud: LEADER, file: 'tutorials/band-look', len: '2:11', rev: '2f83cb6e', burned: false },
+        { id: 'band-look', title: 'Make it your band: logo and band photo', aud: LEADER, file: 'tutorials/band-look', len: '2:11', rev: '4875c13f', burned: false },
         // Until "Make it your band" and "Add your profile photo" are recorded (it covers both, and flyer photos).
         { id: 'photos', title: 'Adding photos and images', aud: ALL, file: 'tutorials/photos-images', len: '2:45', rev: 'b989f73f', burned: true },
         // Covers the plan's "Roles: admins, musicians and guest subs" too.

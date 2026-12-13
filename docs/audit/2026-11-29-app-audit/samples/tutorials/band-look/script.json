@@ -50,6 +50,11 @@
       "text": "Use JPEG, PNG or WebP. For iPhone HEIC photos, the app explains what to do."
     },
     {
+      "id": "heichelp",
+      "who": "pat",
+      "text": "It shows two ways to save one the app can read."
+    },
+    {
       "id": "best",
       "who": "pat",
       "text": "For best results, use a transparent PNG, about 1200 pixels wide."

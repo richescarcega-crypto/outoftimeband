@@ -97,6 +97,8 @@ test('TUT-LOOK Make it your band: Pat changes the logo (HEIC turned away, Circle
   await p.waitForSelector('#oot-media .med-error', { state: 'visible' });
   assert.equal(flat(await p.innerText('#oot-media .med-error')), 'This photo is in HEIC format, which the app can\'t read yet.');
   assert.match(flat(await p.innerText('#oot-media .med-help-format')), /^On iPhone, open the photo, tap Share → Save to Files/);
+  // Dec 13 silence gate: the help is read out while it's ringed, not held in silence (4.9 s).
+  R.say(pat, 'heichelp');
   await P.show(pat, p.locator('#oot-media .med-help-format'), 2500);
   await P.settle(pat);
   R.say(pat, 'best');

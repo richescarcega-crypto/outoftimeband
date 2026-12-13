@@ -77,13 +77,23 @@ def zoom_box(line, place):
     return (x + b["x"] * s, y + b["y"] * s, b["w"] * s, b["h"] * s)
 
 
-# Rich, Dec 13: ring it, zoom in so it's seen large, hold, zoom back out to the whole page; then the line is said.
+# Rich, Dec 13: ring it, zoom in so it's seen large, hold, zoom back out to the whole page. The line starts once it is
+# zoomed in (Dec 13 silence gate: no gap over 3.5 s; saying it only after the zoom out left 4.8 s of quiet).
 ZOOM_IN, ZOOM_HOLD, ZOOM_OUT = 0.8, 1.4, 0.8
 ZOOM_T = ZOOM_IN + ZOOM_HOLD + ZOOM_OUT
 
 
 def extra(line):
-    return ZOOM_T if line.get("zoom") else 0.0
+    # time before the line starts: a zoomed scene's zoom in
+    return ZOOM_IN if line.get("zoom") else 0.0
+
+
+def scene_length(line, t):
+    # the line (and, for a zoom, at least the whole zoom and a beat after it), then the tail
+    body = extra(line) + PAD + t
+    if line.get("zoom"):
+        body = max(body, ZOOM_T + 0.4)
+    return round((body + TAIL) * FPS) / FPS
 
 
 def ff(*args):
@@ -126,7 +136,7 @@ def render():
             wav = WAV / (line["id"] + ".wav")
             with wave.open(str(wav)) as f:
                 durations.append(f.getnframes() / f.getframerate())
-        lengths = [round((extra(line) + PAD + t + TAIL) * FPS) / FPS for line, t in zip(LINES, durations)]
+        lengths = [scene_length(line, t) for line, t in zip(LINES, durations)]
 
         def segment(i):
             line = LINES[i]
