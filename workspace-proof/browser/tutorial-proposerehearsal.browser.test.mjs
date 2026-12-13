@@ -34,6 +34,7 @@ import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, clockScript, CLOCK, CAST, CTX2, BAND, setInstruments, bandArt as kitArt, myPhoto, PORTRAITS } from './tutorial-kit.mjs';
 import { bandArt, artShows, paced } from './tutorial-paced.mjs';
 import { richRules } from './tutorial-richrules.mjs';
+import { toastTap } from './tutorial-recut.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -156,9 +157,8 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   await rows.nth(1).waitFor({ state: 'visible', timeout: 10000 });
   R.say(pat, 'post');
   await fillRow(1, SAT);
-  await P.tap(pat, '#reh-sheet .reh-save-proposal', 'Post proposal');
-  await waitForToast(p, (t) => t.text === 'Proposal posted');
-  await P.settle(pat);
+  // The green note is said the moment it's up, ringed, and checked still up at the line's end (toastTap, recut-a).
+  await toastTap(R, P, pat, '#reh-sheet .reh-save-proposal', 'Post proposal', 'posted', /^Proposal posted$/);
   R.seg.end(g, pat);
   if (await p.locator('#proposals-list .r828-proposal-close-btn').isVisible()) await p.click('#proposals-list .r828-proposal-close-btn');
 
@@ -245,12 +245,10 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   R.say(pat, 'ok');
   await R.showEach(pat, [p.locator('#app-confirm-message')]);
   R.say(pat, 'ok2');
-  await P.tap(pat, go, 'Confirm rehearsal');
-  await waitForToast(p, (t) => t.text === 'Rehearsal confirmed — added to the Calendar');
+  await toastTap(R, P, pat, go, 'Confirm rehearsal', 'confirmed', /^Rehearsal confirmed — added to the Calendar$/);
   // REH-SELF: no "New rehearsal" banner on Pat's own phone for the rehearsal Pat just confirmed.
   await p.waitForTimeout(1500);
   assert.equal(await p.locator('#app-banner:visible', { hasText: 'New rehearsal' }).count(), 0, 'no banner about my own rehearsal');
-  await P.settle(pat);
   R.seg.end(g, pat);
 
   // ── Sam's Home. ──

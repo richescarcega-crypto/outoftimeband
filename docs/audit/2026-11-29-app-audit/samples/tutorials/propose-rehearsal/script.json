@@ -8,34 +8,181 @@
   "note": "Pat: Calendar ⋮ → New rehearsal proposal → name, place, Thursday Dec 17 → Add another date → Saturday Dec 19 → Post proposal. Sam: Home → 1 rehearsal response needed → Vote → Thursday Can't, Saturday Yes → Save vote. (Ed, Jo and Dana vote off camera.) Pat: Calendar ⋮ → Rehearsal proposals → the proposal → Confirm rehearsal → Saturday → Confirm. Sam: Home shows NEXT REHEARSAL. TUT-RECUT row 16. Starts on Home (TUT-RECUT rule 10).",
   "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
   "lines": [
-    {"id": "hook", "who": "pat", "text": "Want the band to vote on a few rehearsal dates?"},
-    {"id": "tab", "who": "pat", "text": "From Home, tap Plan one, in the band app's Calendar."},
-    {"id": "key", "who": "pat", "text": "Let me show you the band app's calendar key. Tap it."},
-    {"id": "keysheet", "who": "pat", "text": "It shows how each kind of event looks on the band app's Calendar."},
-    {"id": "key2", "who": "pat", "text": "The gold ticket is a gig, the blue microphone is a rehearsal."},
-    {"id": "key3", "who": "pat", "text": "Tap the X to close it."},
-    {"id": "dots", "who": "pat", "text": "Want to see the band app's Calendar options? Tap the three dots."},
-    {"id": "opts", "who": "pat", "text": "You can propose a rehearsal, see proposals, or share the band's schedule."},
-    {"id": "new", "who": "pat", "text": "In our example, let's tap New rehearsal proposal.", "taps": ["New rehearsal proposal"]},
-    {"id": "dates", "who": "pat", "text": "Give it a name and a place, then the first date and time."},
-    {"id": "another", "who": "pat", "taps": ["Add another date"], "text": "For a second choice, tap Add another date."},
-    {"id": "post", "who": "pat", "taps": ["Post proposal"], "text": "Fill it in, then tap Post proposal."},
-    {"id": "vote", "who": "sam", "text": "On Sam's phone, a banner shows up on Home. Tap it."},
-    {"id": "vote2", "who": "sam", "taps": ["Vote"], "text": "It's a rehearsal to vote on. Tap Vote."},
-    {"id": "cant", "who": "sam", "text": "Yes, Maybe or Can't for each date. Sam can't do Thursday: tap Can't."},
-    {"id": "yes", "who": "sam", "text": "Saturday's fine: tap Yes."},
-    {"id": "save", "who": "sam", "text": "Can't for Thursday, Yes for Saturday. Tap Save vote.", "taps": ["Save vote"]},
-    {"id": "ready", "who": "pat", "text": "Back on Pat's phone, everyone has answered."},
-    {"id": "dotsb", "who": "pat", "text": "Want to see the band app's Calendar options? Tap the three dots."},
-    {"id": "opts2", "who": "pat", "text": "Rehearsal proposals now says one is ready to confirm."},
-    {"id": "ready2", "who": "pat", "text": "Tap Rehearsal proposals."},
-    {"id": "pick", "who": "pat", "text": "Saturday works for everyone. Tap the proposal."},
-    {"id": "confirm", "who": "pat", "taps": ["Confirm rehearsal"], "text": "Tap Confirm rehearsal."},
-    {"id": "sat", "who": "pat", "text": "Pick Saturday."},
-    {"id": "ok", "who": "pat", "text": "Saturday goes on the band's Calendar. No conflicts: everyone said Yes."},
-    {"id": "ok2", "who": "pat", "text": "Tap Confirm rehearsal.", "taps": ["Confirm rehearsal"]},
-    {"id": "home", "who": "sam", "text": "On Sam's phone, the next rehearsal is on Home now, with its time."},
-    {"id": "later", "who": "sam", "text": "Anyone who hasn't answered gets reminders. Answers can change until it's confirmed."},
-    {"id": "next", "who": "sam", "text": "Next: Put a gig or rehearsal in your phone's native calendar."}
+    {
+      "id": "hook",
+      "who": "pat",
+      "text": "Want the band to vote on a few rehearsal dates?"
+    },
+    {
+      "id": "tab",
+      "who": "pat",
+      "text": "From Home, tap Plan one, in the band app's Calendar."
+    },
+    {
+      "id": "key",
+      "who": "pat",
+      "text": "Let me show you the band app's calendar key. Tap it."
+    },
+    {
+      "id": "keysheet",
+      "who": "pat",
+      "text": "It shows how each kind of event looks on the band app's Calendar."
+    },
+    {
+      "id": "key2",
+      "who": "pat",
+      "text": "The gold ticket is a gig, the blue microphone is a rehearsal."
+    },
+    {
+      "id": "key3",
+      "who": "pat",
+      "text": "Tap the X to close it."
+    },
+    {
+      "id": "dots",
+      "who": "pat",
+      "text": "Want to see the band app's Calendar options? Tap the three dots."
+    },
+    {
+      "id": "opts",
+      "who": "pat",
+      "text": "You can propose a rehearsal, see proposals, or share the band's schedule."
+    },
+    {
+      "id": "new",
+      "who": "pat",
+      "text": "In our example, let's tap New rehearsal proposal.",
+      "taps": [
+        "New rehearsal proposal"
+      ]
+    },
+    {
+      "id": "dates",
+      "who": "pat",
+      "text": "Give it a name and a place, then the first date and time."
+    },
+    {
+      "id": "another",
+      "who": "pat",
+      "taps": [
+        "Add another date"
+      ],
+      "text": "For a second choice, tap Add another date."
+    },
+    {
+      "id": "post",
+      "who": "pat",
+      "taps": [
+        "Post proposal"
+      ],
+      "text": "Fill it in, then tap Post proposal."
+    },
+    {
+      "id": "posted",
+      "who": "pat",
+      "text": "A green note says the proposal is posted."
+    },
+    {
+      "id": "vote",
+      "who": "sam",
+      "text": "On Sam's phone, a banner shows up on Home. Tap it."
+    },
+    {
+      "id": "vote2",
+      "who": "sam",
+      "taps": [
+        "Vote"
+      ],
+      "text": "It's a rehearsal to vote on. Tap Vote."
+    },
+    {
+      "id": "cant",
+      "who": "sam",
+      "text": "Yes, Maybe or Can't for each date. Sam can't do Thursday: tap Can't."
+    },
+    {
+      "id": "yes",
+      "who": "sam",
+      "text": "Saturday's fine: tap Yes."
+    },
+    {
+      "id": "save",
+      "who": "sam",
+      "text": "Can't for Thursday, Yes for Saturday. Tap Save vote.",
+      "taps": [
+        "Save vote"
+      ]
+    },
+    {
+      "id": "ready",
+      "who": "pat",
+      "text": "Back on Pat's phone, everyone has answered."
+    },
+    {
+      "id": "dotsb",
+      "who": "pat",
+      "text": "Want to see the band app's Calendar options? Tap the three dots."
+    },
+    {
+      "id": "opts2",
+      "who": "pat",
+      "text": "Rehearsal proposals now says one is ready to confirm."
+    },
+    {
+      "id": "ready2",
+      "who": "pat",
+      "text": "Tap Rehearsal proposals."
+    },
+    {
+      "id": "pick",
+      "who": "pat",
+      "text": "Saturday works for everyone. Tap the proposal."
+    },
+    {
+      "id": "confirm",
+      "who": "pat",
+      "taps": [
+        "Confirm rehearsal"
+      ],
+      "text": "Tap Confirm rehearsal."
+    },
+    {
+      "id": "sat",
+      "who": "pat",
+      "text": "Pick Saturday."
+    },
+    {
+      "id": "ok",
+      "who": "pat",
+      "text": "Saturday goes on the band's Calendar. No conflicts: everyone said Yes."
+    },
+    {
+      "id": "ok2",
+      "who": "pat",
+      "text": "Tap Confirm rehearsal.",
+      "taps": [
+        "Confirm rehearsal"
+      ]
+    },
+    {
+      "id": "confirmed",
+      "who": "pat",
+      "text": "A green note says it's confirmed and added to the band app's Calendar."
+    },
+    {
+      "id": "home",
+      "who": "sam",
+      "text": "On Sam's phone, the next rehearsal is on Home now, with its time."
+    },
+    {
+      "id": "later",
+      "who": "sam",
+      "text": "Anyone who hasn't answered gets reminders. Answers can change until it's confirmed."
+    },
+    {
+      "id": "next",
+      "who": "sam",
+      "text": "Next: Put a gig or rehearsal in your phone's native calendar."
+    }
   ]
 }
