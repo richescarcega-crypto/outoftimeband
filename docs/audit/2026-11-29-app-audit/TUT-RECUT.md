@@ -32,7 +32,7 @@ behind this plan is in the line numbers below (`samples/tutorials/<name>/script.
 | 5 | band-look | Make it your band: logo and band photo | Bandleader | band-look, all; **the only place logo and photo are taught** |
 | 6 | change-role | Change someone's role | Bandleader | split from roles (request 141, Dec 13): Home → Mates → Ed's ⋮ → Change role → Admin; Ed's phone says Admin. The old id `roles` opens this one |
 | 6a | remove-member | Remove someone from the band | Bandleader | split from roles: Home → Mates → Jo's ⋮ → Remove from band → Remove; Jo's past text stays in Band Chat, marked "(left the band)" |
-| 6b | cancel-invite | Cancel an invitation | Bandleader | split from roles: the Lee Park / Lee Chen mix-up; Home → Mates ⋮ → Invite a musician → Cancel invitation; Lee Chen's phone shows the link canceled |
+| 6b | cancel-invite | Cancel a pending invitation | Bandleader | split from roles; new story (request 172, Dec 13): plans change after Lee Park was invited, so Pat cancels the invite link before it's used; Home → Mates → Mates ⋮ → Invite a musician → Cancel invitation; Lee Park's phone shows the link canceled. A link sent to the wrong person is cancelled and remade in Invite your musicians |
 | 7 | contacts | Band contacts | Everyone | contacts, all |
 | 7a | second-band ☝ | Start or join a second band, and switch between them | Everyone | new: from Home ⋮ start a second band (or open a second invite), then the band switcher; the wording about a second band that the bandleader asked for goes here, not in Create your band |
 | **Songs** |

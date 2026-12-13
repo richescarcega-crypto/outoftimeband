@@ -1097,6 +1097,8 @@ body.light #cal-drawer.backstage-pass .cal-flyer-thumb-help{color:#3a4a6a !impor
 #chat-threads > div:hover{background:linear-gradient(135deg,rgba(21,42,76,.98),rgba(10,23,48,.98)) !important;}
 #chat-threads .chat-band-divider{margin:17px auto 17px !important;width:min(86%,340px) !important;height:10px !important;border:0 !important;border-radius:999px !important;background:linear-gradient(90deg, transparent 0%, #f5c518 18%, #f5c518 82%, transparent 100%) !important;box-shadow:0 0 12px rgba(245,197,24,.42), inset 0 1px 0 rgba(255,255,255,.28) !important;padding:0 !important;flex:0 0 auto !important;}
 #chat-threads .chat-thread-row.chat-band-row{margin-bottom:0 !important;}
+.chat-former-note{flex:1;font-size:13px;line-height:1.35;color:#c5d4ed;padding:6px 2px;}
+body.light .chat-former-note{color:#3a4a66;}
 #chat-threads .chat-thread-row.chat-member-row:first-of-type{margin-top:0 !important;}
 .chat-thread-header{border-bottom-color:rgba(245,197,24,.18) !important;box-shadow:0 8px 20px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.05);}
 .chat-back-btn{display:inline-flex;align-items:center;gap:5px;border:1px solid rgba(74,158,255,.34);background:rgba(12,28,58,.72);color:#d7e6ff;border-radius:999px;padding:7px 10px 7px 8px;font-family:"Russo One",sans-serif;font-size:10px;letter-spacing:.8px;cursor:pointer;touch-action:manipulation;box-shadow:0 8px 18px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.04);}
@@ -44884,6 +44886,7 @@ function openThread(id){
     subEl.textContent = _ootIsBandMode() ? 'Private conversation · ' + _ootBandName() : 'Private conversation';
   }
   _ootComposerBind(id);
+  _ootFormerComposer(id);
   // Apply the same name gradient used on the chat list — paint inline so it overrides the markup color
   var _isLight = document.body.classList.contains('light');
   if(_isLight){
@@ -44995,6 +44998,13 @@ function rChatThreads(){
   ].concat(members.filter(function(m){ return m.id!==ME && !_ootIsMergedStandIn(m); }).map(function(m){
     return {id:m.id, name:m.name, color:m.color, av:m.av, sub:m.inst};
   }));
+  // DM-AFTER-REMOVAL (Rich, request 170): your direct messages with someone who left the band stay at the end of
+  // the list, read-only and marked (left the band); only when there is something to read.
+  if(_ootIsBandMode()) (_ootFormerMembers || []).forEach(function(f){
+    if(String(f.id) === String(ME) || members.some(function(m){ return String(m.id) === String(f.id); })) return;
+    var had = msgs.some(function(m){ return (m.who===ME && String(m.to)===String(f.id)) || (String(m.who)===String(f.id) && String(m.to)===String(ME)); });
+    if(had) threads.push({ id:f.id, name:f.name + ' (left the band)', color:f.color || '#7d8aa3', av:f.av, sub:'Left the band', former:true });
+  });
 
   threads.forEach(function(t){
     var threadId = t.id==='band' ? 'band' : [String(ME), String(t.id)].sort().join('-');
@@ -45008,7 +45018,7 @@ function rChatThreads(){
     var isBand = t.id==='band';
 
     var row = document.createElement('div');
-    row.className = 'chat-thread-row ' + (isBand ? 'chat-band-row' : 'chat-member-row');
+    row.className = 'chat-thread-row ' + (isBand ? 'chat-band-row' : 'chat-member-row') + (t.former ? ' chat-former-row' : '');
     row.style.borderLeft = isBand ? '3px solid #f5c518' : '1px solid transparent';
     row.style.background = chatTo==t.id ? 'rgba(74,158,255,.08)' : '';
     row.onmouseover = function(){ if(chatTo!=t.id) this.style.background = 'rgba(74,158,255,.04)'; };
@@ -45025,7 +45035,7 @@ function rChatThreads(){
       bandImg.alt = '';
       av.appendChild(bandImg);
     } else {
-      var tMember = members.find(function(mm){ return String(mm.id)===String(t.id); });
+      var tMember = members.find(function(mm){ return String(mm.id)===String(t.id); }) || (t.former ? gM(t.id) : undefined);
       var artInner = document.createElement('div');
       artInner.style.cssText = 'width:100%;height:100%;display:flex;align-items:center;justify-content:center;';
       _setPhotoAvatar(artInner, tMember, t.av);
@@ -45294,9 +45304,22 @@ function rChat() {
   if(el.dataset) el.dataset.wasNearBottom = '0';
 }
 
+/** DM-AFTER-REMOVAL (Rich, request 170): a conversation with someone who left the band is read-only. The composer
+ *  gives way to a note; the rules refuse a new message to them anyway. */
+function _ootFormerComposer(id){
+  var bar = document.querySelector('#chat-thread-screen .chat-input-bar'); if(!bar) return;
+  var inp = document.getElementById('cin'), btn = document.getElementById('send-btn');
+  var f = id !== 'band' && _ootIsBandMode() ? gM(id) : null, gone = !!(f && f.former);
+  var note = bar.querySelector('.chat-former-note');
+  if(gone && !note){ note = document.createElement('div'); note.className = 'chat-former-note'; note.setAttribute('role', 'status'); bar.appendChild(note); }
+  if(note){ note.style.display = gone ? '' : 'none'; if(gone) note.textContent = f.name.replace(/ \(left the band\)$/, '') + ' left the band. Your messages stay here, but new ones can\'t be sent.'; }
+  if(inp){ inp.disabled = gone; inp.style.display = gone ? 'none' : ''; if(gone) inp.value = ''; }
+  if(btn){ btn.disabled = gone; btn.style.display = gone ? 'none' : ''; }
+}
 function sMsg(){
   var inp=document.getElementById('cin'),txt=inp.value.trim();
   if(!txt)return;
+  if(chatTo !== 'band' && _ootIsBandMode() && gM(chatTo).former){ toast('This bandmate left the band, so new messages can\'t be sent.', {tone:'error', duration:5000}); return; }
   // Private bands: send only to the conversation this text was written for.
   var _dest = null;
   if(_ootIsBandMode() && window.OOT_DRAFTS){

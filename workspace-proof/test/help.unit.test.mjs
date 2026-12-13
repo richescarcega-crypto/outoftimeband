@@ -19,7 +19,7 @@ const all = [T.overview, ...T.topics.flatMap((t) => t.lessons)];
 test('HELP-U1 the menu: the plan\'s groups and order; every topic is for every band (none about the original app)', () => {
   assert.deepEqual(T.topics.map((t) => t.title), ['Start here', 'Gigs & rehearsals', 'Songs & setlists', 'Chat, flyers & sharing', 'Running the band']);
   assert.equal(all.some((l) => /original app/i.test(l.title)), false, 'no lesson title mentions the original app');
-  assert.deepEqual(T.topics[4].lessons.filter((l) => l.file).map((l) => l.title), ['Make it your band: logo and band photo', 'Adding photos and images', 'Members, invitations and roles', 'Change someone\'s role', 'Remove someone from the band', 'Cancel an invitation', 'Bring in a sub for a gig', 'Gig pay: split it and settle up', 'Mark people paid, or report a pay mistake', 'Band contacts: call, text, email from the app', 'Start or join a second band, and switch between them']);
+  assert.deepEqual(T.topics[4].lessons.filter((l) => l.file).map((l) => l.title), ['Make it your band: logo and band photo', 'Adding photos and images', 'Members, invitations and roles', 'Change someone\'s role', 'Remove someone from the band', 'Cancel a pending invitation', 'Bring in a sub for a gig', 'Gig pay: split it and settle up', 'Mark people paid, or report a pay mistake', 'Band contacts: call, text, email from the app', 'Start or join a second band, and switch between them']);
   assert.deepEqual(T.topics[0].lessons.map((l) => l.title), ['Get alerts on your phone', 'Bandleader quick start: songs, first gig, invites', 'Add your profile photo', 'Invite your musicians']);
   const ids = all.map((l) => l.id);
   assert.equal(new Set(ids).size, ids.length, 'ids are unique');

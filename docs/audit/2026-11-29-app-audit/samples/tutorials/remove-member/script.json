@@ -70,6 +70,11 @@
       ]
     },
     {
+      "id": "dms",
+      "who": "pat",
+      "text": "Bandmates keep their direct messages with Jo. Jo can't see this band's chats."
+    },
+    {
       "id": "open",
       "who": "pat",
       "text": "To open the band's texts, tap Band Chat."
@@ -82,7 +87,7 @@
     {
       "id": "next",
       "who": "pat",
-      "text": "Next: Cancel an invitation."
+      "text": "Next: Cancel a pending invitation."
     }
   ]
 }

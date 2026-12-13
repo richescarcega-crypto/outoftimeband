@@ -1,15 +1,17 @@
 // Browser story TUT-REMOVE (request 141, Dec 13: one of three lessons split from roles): "Remove someone from the band",
 // in template 2, paced by tutorial-paced.mjs, on Pat's phone. Harbor Street Band has its five people, logo and band
-// photo, set up off camera, and Jo has texted the band.
+// photo, set up off camera, and Jo has texted the band and Pat.
 // Pat: Home (the question) → Mates → Jo → Jo's ⋮ → the Remove from band row (this band only) → Remove from band → the
 // dialog (what Jo loses; what stays) → Remove (the toast) → Chat → Band Chat: Jo's text is still there, marked
-// "(left the band)" → Next.
+// "(left the band)". On the way, the Chat list keeps Pat's direct messages with Jo, marked "(left the band)" (request
+// 170) → Next.
 // It also proves Jo stored as removed, Jo gone from Mates, and Jo's text kept with "(left the band)".
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
 //   - the band is made off camera through the app's screens (band()): the invitation links are handed between phones by
 //     the test; Sam, Ed and Dana join on phones closed straight after;
-//   - Jo's text to the band is sent off camera on Jo's phone, through Band Chat (the app's own screen), before filming;
+//   - Jo's texts to the band and to Pat are sent off camera on Jo's phone, through Band Chat and Jo's chat with Pat
+//     (the app's own screens), before filming;
 //   - the band's logo and photo are handed to the app's pickers (setInputFiles), off camera;
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
 //   - the band-start approval is off for Pat (composeBrowserRules default);
@@ -32,6 +34,7 @@ let testEnv, server, browser;
 const J = journeys(() => server);
 const L = lesson('remove-member', { v2: true });
 const JO_TEXT = 'Running ten minutes late tonight, save me a spot by the stage.';
+const JO_DM = 'Pat, I left the setlist binder in your trunk.';
 
 before(async () => {
   if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
@@ -63,6 +66,11 @@ test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, 
   await jo.page.fill('#cin', JO_TEXT);
   await jo.page.click('#send-btn');
   await jo.page.locator('#chat-thread-screen', { hasText: JO_TEXT }).waitFor({ timeout: 15000 });
+  await jo.page.locator('#chat-thread-screen .chat-back-btn').first().click();
+  await J.openDm(jo.page, 'Pat Rivera');   // request 170: a direct message that stays on Pat's phone
+  await jo.page.fill('#cin', JO_DM);
+  await jo.page.click('#send-btn');
+  await jo.page.locator('#chat-thread-screen', { hasText: JO_DM }).waitFor({ timeout: 15000 });
   await jo.ctx.close();
   await J.openTab(p, 'home', '#home-menu-btn');
   await homeHasArt(p);
@@ -109,6 +117,12 @@ test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, 
   const bandRow = p.locator('#chat-threads .chat-band-row');
   await bandRow.waitFor({ state: 'visible', timeout: 15000 });
   assert.match(flat(await bandRow.innerText()), /Band Chat/);
+  await P.settle(pat);
+  // Request 170: Pat's direct messages with Jo stay, marked; Jo's own phone reads none of it (chat-former, rules R8.5).
+  const joDm = p.locator('#chat-threads .chat-member-row', { hasText: 'Jo Marsh (left the band)' });
+  await joDm.waitFor({ state: 'visible', timeout: 15000 });
+  R.say(pat, 'dms');
+  await P.show(pat, joDm);
   await P.settle(pat);
   R.say(pat, 'open');
   await P.quick(pat, bandRow.locator('.chat-thread-open'));

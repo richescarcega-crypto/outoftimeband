@@ -2,7 +2,8 @@
 // "Got an invite?"): "Invite your musicians", in template 2, paced by tutorial-paced.mjs.
 // Harbor Street Band was just made by Pat, with its logo and band photo (off camera, through the app's screens).
 // Pat: Home → Mates → Invite a musician → "Sam (bass)" → Create invitation link → Text it / Copy link (pointed at; the
-// link blurred) → the invitation, Pending → the X. Sam's phone: the invitation (band and inviter ringed; no "Watch"
+// link blurred) → the invitation, Pending → Cancel invitation (sent to the wrong person, request 172) → confirm →
+// Create invitation link again (a new one) → the X. Sam's phone: the invitation (band and inviter ringed; no "Watch"
 // link) → Create an account and join → Create account → Join band (its toast spoken) → Home with the overview strip.
 // Pat's phone: Sam on Mates; the link-not-working tip at Mates ⋮. It also proves the invitation records who it was for,
 // and that Sam joined with it as a musician.
@@ -26,7 +27,7 @@ import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys, PW } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, BAND, CAST, CTX2, clockScript, CLOCK, myPhoto } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, BAND, CAST, CTX2, clockScript, CLOCK, myPhoto, flat } from './tutorial-kit.mjs';
 import { paced } from './tutorial-paced.mjs';
 import { band, homeHasArt, keepCut, held, toastTap } from './tutorial-recut.mjs';
 
@@ -120,6 +121,24 @@ test('TUT-INVITE Invite your musicians: Pat makes Sam\'s invitation from Mates, 
   assert.match(await pending.innerText(), /works until \S+/);
   await P.show(pat, pending);
   await P.settle(pat);
+  // Rich (request 172): a wrong invite link is noticed right after sending, so it's canceled here, on the same screen,
+  // and a new one made with one tap (the canceled link is never used; Sam gets the new one).
+  const firstLink = await p.inputValue('#oot-invite .inv-link');
+  R.say(pat, 'wrong');
+  await P.tap(pat, pending.locator('.inv-revoke'), 'Cancel invitation');
+  await p.waitForSelector('#app-confirm', { state: 'visible' });
+  assert.equal(flat(await p.innerText('#app-confirm-ok')), 'Cancel invitation', 'the dialog button the line names');
+  R.say(pat, 'wrongok');
+  await toastTap(R, P, pat, '#app-confirm-ok', 'Cancel invitation', 'wrongdone', /^Invitation canceled$/);
+  await p.locator('#oot-invite .inv-row[data-status="pending"]').waitFor({ state: 'detached', timeout: 15000 });
+  R.say(pat, 'newlink');   // the form comes back empty: Sam's name is typed again, as the lesson advised
+  await p.locator('#oot-invite .inv-for').click();
+  await R.type(pat, '#oot-invite .inv-for', 'Sam (bass)', 30);
+  await held(R, pat, '#oot-invite .inv-for', 500);
+  await P.tap(pat, '#oot-invite .inv-create', 'Create invitation link');
+  await p.waitForFunction((old) => { const i = document.querySelector('#oot-invite .inv-link'); return i && i.value && i.value !== old; }, firstLink, { timeout: 15000 });
+  await p.locator('#oot-invite .inv-row[data-status="pending"]').first().waitFor({ timeout: 15000 });
+  await P.settle(pat);
   const link = await p.inputValue('#oot-invite .inv-link');   // SHORTCUT: handed to Sam's phone by the test
   R.say(pat, 'close');
   await P.quick(pat, p.locator('#oot-invite .inv-close'));
@@ -186,9 +205,9 @@ test('TUT-INVITE Invite your musicians: Pat makes Sam\'s invitation from Mates, 
   R.allQuotedChecked();
   console.log('[TUT-INVITE taps]', JSON.stringify(P.taps()));
 
-  // What it left behind: one invitation, for Sam (bass), that Sam joined with, as a musician.
+  // What it left behind: two invitations for Sam (bass): the canceled one, and the one Sam joined with, as a musician.
   const invs = Object.values(await listDocs(testEnv, `bands/${B}/invites`).catch(() => ({})));
-  if (invs.length) assert.deepEqual(invs.map((i) => i.forName), ['Sam (bass)']);
+  if (invs.length) assert.deepEqual(invs.map((i) => i.forName + ' ' + i.status).sort(), ['Sam (bass) accepted', 'Sam (bass) revoked']);
   const ms = Object.values(await listDocs(testEnv, `bands/${B}/memberships`));
   assert.deepEqual(ms.filter((m) => m.displayName === CAST.sam.name).map((m) => m.role), ['member']);
   assert.deepEqual(pageErrors.filter((x) => !/permission|insufficient/i.test(x)), [], 'no page errors');

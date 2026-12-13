@@ -1,17 +1,17 @@
-// Browser story TUT-CANCELINV (request 141, Dec 13: one of three lessons split from roles): "Cancel an invitation", in
-// template 2, paced by tutorial-paced.mjs, on Pat's phone and Lee Chen's. Harbor Street Band has its five people, logo
-// and band photo, set up off camera, and Pat has made an invitation for Lee Park (keys) that went to Lee Chen by mistake.
-// Pat: Home (the question, the mix-up) → Mates → Mates ⋮ → Invite a musician → Lee Park's Pending row → Cancel invitation
-// → the dialog → Cancel invitation (the toast). Lee Chen's phone: the link now says "This invitation was canceled".
-// Pat: a pointer to Invite your musicians → X → Next.
+// Browser story TUT-CANCELINV (request 141, Dec 13: one of three lessons split from roles; new story in request 172):
+// "Cancel a pending invitation", in template 2, paced by tutorial-paced.mjs, on Pat's phone and Lee Park's. Harbor Street
+// Band has its five people, logo and band photo, set up off camera, and Pat invited Lee Park (keys); now Lee can't join.
+// Pat: Home (the question, the story) → Mates → Mates ⋮ → Invite a musician → Lee Park's Pending row → Cancel invitation
+// → the dialog → Cancel invitation (the toast). Lee Park's phone: the link now says "This invitation was canceled".
+// Pat: X → Next.
 // It also proves the invitation is stored as revoked and that the link no longer lets anyone join.
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
 //   - the band is made off camera through the app's screens (band()): the invitation links are handed between phones by
 //     the test; Sam, Ed, Jo and Dana join on phones closed straight after;
 //   - Lee Park's invitation is made off camera through Mates ⋮ → Invite a musician → Create invitation link;
-//   - the link is handed to Lee Chen's phone by the test (page.goto), as if opened from Pat's text;
-//   - Lee Chen is a fictional outsider; the whose-phone badge is added to the cast by this test, at run time;
+//   - the link is handed to Lee Park's phone by the test (page.goto), as if opened from Pat's text;
+//   - Lee Park is a fictional outsider; the whose-phone badge is added to the cast by this test, at run time;
 //   - the band's logo and photo are handed to the app's pickers (setInputFiles), off camera;
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
 //   - the band-start approval is off for Pat (composeBrowserRules default);
@@ -32,8 +32,8 @@ const { chromium } = require('playwright');
 let testEnv, server, browser;
 const J = journeys(() => server);
 const L = lesson('cancel-invite', { v2: true });
-const WRONG = 'Lee Park, keys';   // Rich (request 104): Lee Park (keys) and Lee Chen (a friend)
-const CHEN = { name: 'Lee Chen', email: 'leechen@example.test', badge: "FRIEND · Lee Chen's phone", bg: '0x8a94a6', ink: '0xffffff' };
+const WRONG = 'Lee Park, keys';   // request 172: the new keyboard player who can't join after all
+const LEE = { name: 'Lee Park', email: 'leepark@example.test', badge: "INVITED · Lee Park's phone", bg: '0x8a94a6', ink: '0xffffff' };
 
 before(async () => {
   if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
@@ -48,17 +48,17 @@ after(async () => {
   if (testEnv) await testEnv.cleanup();
 });
 
-test('TUT-CANCELINV Pat cancels the invitation that went to the wrong Lee; the link says it was canceled', { timeout: 480000 }, async () => {
-  CAST.chen = CAST.chen || CHEN;   // SHORTCUT: the fictional outsider's badge, added at run time (CAST itself is unchanged)
+test('TUT-CANCELINV Pat cancels Lee Park\'s pending invitation after plans change; the link says it was canceled', { timeout: 480000 }, async () => {
+  CAST.lee = CAST.lee || LEE;   // SHORTCUT: the fictional outsider's badge, added at run time (CAST itself is unchanged)
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const R = recorder(L), P = paced(R);
   const pat = await J.phone('TUTCI-pat', [], L.INIT, L.VCTX);
   pat.t0 = Date.now();
   const p = pat.page;
   p.on('dialog', (x) => x.dismiss().catch(() => {}));
-  const chen = await J.phone('TUTCI-chen', [], L.INIT, L.VCTX);
-  chen.t0 = Date.now();
-  const c = chen.page;
+  const leeP = await J.phone('TUTCI-lee', [], L.INIT, L.VCTX);
+  leeP.t0 = Date.now();
+  const c = leeP.page;
   await band(J, pat, ['sam', 'ed', 'jo', 'dana']);
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
   // Off camera, through the app: Pat's invitation for Lee Park.
@@ -76,14 +76,12 @@ test('TUT-CANCELINV Pat cancels the invitation that went to the wrong Lee; the l
   await homeHasArt(p);
   if (RECORD) await p.waitForTimeout(6500);   // the setup toasts have gone
 
-  // ── Pat: the mix-up, then the invitation canceled. ──
+  // ── Pat: plans changed, so the invitation is canceled. ──
   let g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);
   R.say(pat, 'hook');
   await P.settle(pat);
   R.say(pat, 'lee');
-  await P.settle(pat);
-  R.say(pat, 'oops');
   await P.settle(pat);
   R.say(pat, 'hook2');
   await P.tap(pat, '#tb-band', 'Mates');
@@ -112,25 +110,23 @@ test('TUT-CANCELINV Pat cancels the invitation that went to the wrong Lee; the l
   await p.locator('#oot-invite .inv-row[data-status="pending"]', { hasText: WRONG }).waitFor({ state: 'detached', timeout: 15000 });
   R.seg.end(g, pat);
 
-  // ── Lee Chen's phone: the link no longer works. ──
+  // ── Lee Park's phone: the link no longer works. ──
   await c.goto(link);   // SHORTCUT: the link Pat texted, opened by the test
   const title = c.locator('#oot-onboard .onb-title');
   await title.waitFor({ state: 'visible', timeout: 20000 });
   await c.waitForFunction(() => /canceled/.test((document.querySelector('#oot-onboard .onb-title') || {}).textContent || ''), null, { timeout: 20000 });
   assert.equal(flat(await title.innerText()), 'This invitation was canceled');
   if (RECORD) await c.waitForTimeout(800);
-  g = R.seg.start(chen, 'chen');
-  await P.hold(chen, 1200);
-  R.say(chen, 'chen');
-  await P.show(chen, title);
-  await P.settle(chen);
-  R.seg.end(g, chen);
+  g = R.seg.start(leeP, 'lee');
+  await P.hold(leeP, 1200);
+  R.say(leeP, 'leep');
+  await P.show(leeP, title);
+  await P.settle(leeP);
+  R.seg.end(g, leeP);
 
   // ── Pat: finish the job. ──
   g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1000);
-  R.say(pat, 'newlink');
-  await P.settle(pat);
   R.say(pat, 'close');
   await P.quick(pat, p.locator('#oot-invite .inv-close'));
   await p.waitForSelector('#oot-invite', { state: 'detached' });
@@ -148,7 +144,7 @@ test('TUT-CANCELINV Pat cancels the invitation that went to the wrong Lee; the l
 
   if (RECORD) await new Promise((r) => setTimeout(r, 4000));
   const vp = RECORD ? await p.video().path() : null, vc = RECORD ? await c.video().path() : null;
-  await pat.ctx.close(); await chen.ctx.close();
-  if (RECORD) keepCut(L, { pat: vp, chen: vc }, R);
-  if (RECORD) console.log('[TUT-CANCELINV cut]', JSON.stringify(cut2(L, { pat: vp, chen: vc }, R.cues, R.segs)));
+  await pat.ctx.close(); await leeP.ctx.close();
+  if (RECORD) keepCut(L, { pat: vp, lee: vc }, R);
+  if (RECORD) console.log('[TUT-CANCELINV cut]', JSON.stringify(cut2(L, { pat: vp, lee: vc }, R.cues, R.segs)));
 });

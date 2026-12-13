@@ -39,7 +39,7 @@
     {
       "id": "createlink",
       "who": "pat",
-      "text": "To make Sam's link, tap Create invitation link.",
+      "text": "To make Sam's invite link, tap Create invitation link.",
       "taps": [
         "Create invitation link"
       ]
@@ -47,7 +47,7 @@
     {
       "id": "blur",
       "who": "pat",
-      "text": "Here's Sam's link. We blurred it: the first person to open it can join."
+      "text": "Here's Sam's invite link. We blurred it: the first person to open it can join."
     },
     {
       "id": "copy",
@@ -72,7 +72,36 @@
     {
       "id": "days",
       "who": "pat",
-      "text": "Each link works once, for one person, within 7 days."
+      "text": "Each invite link works once, for one person, within 7 days."
+    },
+    {
+      "id": "wrong",
+      "who": "pat",
+      "text": "Sent it to the wrong person? Tap Cancel invitation right here.",
+      "taps": [
+        "Cancel invitation"
+      ]
+    },
+    {
+      "id": "wrongok",
+      "who": "pat",
+      "text": "To confirm, tap Cancel invitation.",
+      "taps": [
+        "Cancel invitation"
+      ]
+    },
+    {
+      "id": "wrongdone",
+      "who": "pat",
+      "text": "Invitation canceled. Nobody can join with that invite link now."
+    },
+    {
+      "id": "newlink",
+      "who": "pat",
+      "text": "Type Sam's name again, then tap Create invitation link.",
+      "taps": [
+        "Create invitation link"
+      ]
     },
     {
       "id": "close",
@@ -82,7 +111,7 @@
     {
       "id": "sees",
       "who": "sam",
-      "text": "Here's what your new bandmate, Sam, sees after tapping the link."
+      "text": "Here's what your new bandmate, Sam, sees after tapping the invite link."
     },
     {
       "id": "check",
@@ -131,7 +160,7 @@
     {
       "id": "expired",
       "who": "pat",
-      "text": "If a bandmate's link has expired, send a new one from the three dots."
+      "text": "If a bandmate's invite link has expired, send a new one from the three dots."
     },
     {
       "id": "next",

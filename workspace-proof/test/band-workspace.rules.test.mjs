@@ -495,6 +495,27 @@ describe('R8 band chat and direct messages', () => {
     await assertSucceeds(dbAs(A).doc(ref.path).delete());
   });
 
+  // DM-AFTER-REMOVAL (Rich, request 170): when a musician is removed, the bandmates they texted keep that history,
+  // read-only; the removed musician sees none of this band's chats; nobody sends a new direct message either way.
+  // Shortcut: the history is seeded with rules off, as it was written while both were members.
+  test('R8.5 after removal: a bandmate still reads their direct messages with the removed musician; no new ones either way; the removed musician reads nothing', async () => {
+    await seedRoster();
+    const gone = MEMBERS.nlRemoved;
+    const p = paths.dmMessages(NEON, ACCESS.dmPairId(A.memberId, gone.memberId));
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await ctx.firestore().collection(p).add({ who: gone.memberId, to: A.memberId, txt: 'before I left', ts: 1 });
+      await ctx.firestore().collection(p).add({ who: A.memberId, to: gone.memberId, txt: 'see you', ts: 2 });
+    });
+    const hist = await assertSucceeds(dbAs(A).collection(p).get());
+    assert.deepEqual(hist.docs.map((d) => d.data().txt).sort(), ['before I left', 'see you'], 'the bandmate keeps the history');
+    await assertFails(send(A, p, { to: gone.memberId, txt: 'still there?' }), 'no new message to them');
+    await assertFails(dbAs(gone).collection(p).get(), 'the removed musician reads none of it');
+    await assertFails(send(gone, p, { to: A.memberId, txt: 'one more' }), 'and sends nothing');
+    await assertFails(dbAs(gone).collection(paths.bandMessages(NEON)).get(), 'nor band chat');
+    // Control: a current bandmate pair still works both ways.
+    await assertSucceeds(send(A, paths.dmMessages(NEON, ACCESS.dmPairId(A.memberId, B.memberId)), { to: B.memberId, txt: 'still here' }));
+  });
+
   test('R8.4 roster: band reads it; a member edits only their own name; status is not self-editable', async () => {
     await seedRoster();
     await assertSucceeds(dbAs(A).collection(paths.roster(NEON)).get());

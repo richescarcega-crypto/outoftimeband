@@ -50,7 +50,8 @@ test('C1 band store loads roster, band chat and only my DM threads; never the sh
   assert.equal(store.status(), 'ready');
   assert.deepEqual(store.roster().map((m) => m.id), ['a1', 'a2'], 'removed members are not recipients');
   assert.ok(db.touched.includes('bands/alpha-crew/dms/a1__a2/messages'));
-  assert.ok(!db.touched.some((p) => p.includes('a3')), 'no thread with a removed member');
+  // DM-AFTER-REMOVAL (request 170): my thread with a removed member is still read, for its history (read-only: C3).
+  assert.ok(db.touched.includes('bands/alpha-crew/dms/a1__a3/messages'), 'my history with a removed member stays readable');
   assert.ok(db.touched.every((p) => p.startsWith('bands/alpha-crew/')), JSON.stringify(db.touched));
 });
 
