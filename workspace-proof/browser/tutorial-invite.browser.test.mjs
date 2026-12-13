@@ -69,6 +69,10 @@ test('TUT-INVITE Invite your musicians: Pat makes Sam\'s invitation from Mates, 
   R.say(pat, 'hook');   // rules 10 and 18: on Home, the question names the button, ringed before the tap
   await P.tap(pat, '#tb-band', 'Mates');
   await p.waitForSelector('#oot-mates-invite .oot-invite-btn', { state: 'visible' });
+  // Rich (request 127): say who can add members (the bandleader and admins), with the "just you so far" card ringed, then show how.
+  R.say(pat, 'justyou');
+  await P.show(pat, p.locator('#oot-mates-invite'));
+  await P.settle(pat);
   R.say(pat, 'invite');
   await P.tap(pat, '#oot-mates-invite .oot-invite-btn', 'Invite a musician');
   await p.waitForSelector('#oot-invite .inv-create');

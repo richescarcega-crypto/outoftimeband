@@ -14,12 +14,17 @@
       ]
     },
     {
+      "id": "justyou",
+      "who": "pat",
+      "text": "It's just you so far. Only the bandleader and admins can invite members. Here's how."
+    },
+    {
       "id": "invite",
       "who": "pat",
       "taps": [
         "Invite a musician"
       ],
-      "text": "It's just you for now. To add a bandmate, tap Invite a musician."
+      "text": "To add a bandmate, tap Invite a musician."
     },
     {
       "id": "forwho",
