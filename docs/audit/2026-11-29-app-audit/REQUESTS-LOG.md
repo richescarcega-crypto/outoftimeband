@@ -238,3 +238,4 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 | 48 | phone-calendar tour (2ceac13, 3:25) | done reviewing | empty Note box ringed ~0.8 s, flagged |
 | 36b | band-look new take (45dbd4b, 2:15) | approved | request 129: blank Home, Add buttons vanish, Change via ⋮ |
 | 34b | second-band fix (5cdb5bc, 1:10) | reviewed: rebuild (request 140) | request 131 line |
+| 43b | roles re-take (c69de5c, 3:20) | sent | requests 130–132 |
