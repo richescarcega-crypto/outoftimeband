@@ -36,6 +36,11 @@
       "speed": 0.9
     },
     {
+      "id": "nochange",
+      "who": "pat",
+      "text": "Nothing changes until you choose what to fill."
+    },
+    {
       "id": "results",
       "who": "pat",
       "text": "Song length, BPM and lyrics page, each ticked, with where it came from.",

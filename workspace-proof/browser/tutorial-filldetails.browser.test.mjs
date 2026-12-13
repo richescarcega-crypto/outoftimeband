@@ -98,6 +98,9 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   await P.settle(pat);
   R.say(pat, 'waiting');   // the lookups take a while; a line while they run
   await P.settle(pat);
+  // NO DEAD AIR (lead, Dec 13: nothing silent over 3.5 s): a second line while the lookups run.
+  R.say(pat, 'nochange');
+  await R.until();
   await p.waitForSelector('#oot-bulk .bk-fill', { timeout: 60000 });
   assert.equal(flat(await p.innerText('#oot-bulk .bk-prog')), 'Checked 4 of 4 songs. 12 details ticked in 4 songs.');
   R.say(pat, 'results');
