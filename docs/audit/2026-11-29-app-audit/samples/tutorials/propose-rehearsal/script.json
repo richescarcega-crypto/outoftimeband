@@ -94,6 +94,11 @@
       ]
     },
     {
+      "id": "saved",
+      "who": "sam",
+      "text": "A green note says Vote saved. Now 2 of 5 have answered."
+    },
+    {
       "id": "ready",
       "who": "pat",
       "text": "Back on your phone, once everyone has answered, tap the three dots."

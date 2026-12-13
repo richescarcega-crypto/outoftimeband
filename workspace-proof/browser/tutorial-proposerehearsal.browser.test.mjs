@@ -195,7 +195,8 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   R.say(sam, 'save');
   // Rich, Dec 13: before a Save, what it saves is ringed as it's said.
   await R.showEach(sam, [vr.nth(0).locator('.reh-answer[data-answer="no"]'), vr.nth(1).locator('.reh-answer[data-answer="yes"]')]);
-  await P.tap(sam, '#reh-sheet .reh-save-vote', 'Save vote');
+  // TOAST LINE (Rich, Dec 13): "Vote saved" is said while it's up, ringed (toastTap).
+  await toastTap(R, P, sam, '#reh-sheet .reh-save-vote', 'Save vote', 'saved', /^Vote saved$/);
   await sp.waitForFunction(() => /2 of 5 responded/.test((document.getElementById('reh-sheet') || {}).innerText || ''), null, { timeout: 15000 });
   await P.settle(sam);
   R.seg.end(g, sam);
