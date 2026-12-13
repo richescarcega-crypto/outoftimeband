@@ -230,4 +230,5 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 | 45 | add-song "Add a song with its recording and lyrics" new take (empty Key box ringed, Tap tempo 120, section 7 lines), a5c58f4 (2:10) | Dec 14, morning | reviewed: re-take opening (request 133) |
 | 46 | build-setlist (158b9bb) | reviewed: re-take opening + Done button (requests 134) | fill-details held back: its button still read "Fill 11 ticked details" (request 124); re-take after the wording change |
 | 47 | republish-setlist (9419bb7) | reviewed: re-take (requests 135, 136) | |
-| 45b | add-song re-take (6620f3d, 2:00) | sent | request 133 opening |
+| 45b | add-song re-take (6620f3d, 2:00) | approved; Rich asked to open with "suggest" — queried (the video is Add new song; Suggest is Video 44) | request 133 opening |
+| 48 | phone-calendar tour (2ceac13, 3:25) | sent | empty Note box ringed ~0.8 s, flagged |
