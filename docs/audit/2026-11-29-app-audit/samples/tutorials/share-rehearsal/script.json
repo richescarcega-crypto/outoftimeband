@@ -30,7 +30,7 @@
     {
       "id": "dots",
       "who": "sam",
-      "text": "Want to see the options for this rehearsal? Tap the three dots."
+      "text": "To see this rehearsal's options, tap the three dots."
     },
     {
       "id": "share",
@@ -71,7 +71,7 @@
     {
       "id": "pat",
       "who": "pat",
-      "text": "On your bandleader Pat's phone, it's right there in the band chat."
+      "text": "On your bandleader Pat's phone, it appears in the band chat."
     },
     {
       "id": "next",
