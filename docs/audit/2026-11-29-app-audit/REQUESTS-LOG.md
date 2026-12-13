@@ -172,3 +172,4 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 | 27 | share-rehearsal "Share a rehearsal" (new short lesson replacing the native-calendar demo; statement ⋮ lead-in, tone pass, no-overlap guard), 857872c (0:53) | Dec 13, 2:02 AM | reviewed: re-cut (request 96)
 | 28 | stage-setlist "Stage view and other ways to share" re-cut (tone pass, X top right, no second phone), 213b6f5 (1:29) | Dec 13, 2:19 AM | approved ("I'm good with video 28")
 | 29 | gig-day "It's gig day: what do I open?" re-cut (one Got it line, tone pass, Sam's own phone), d2d9591 (0:49) | Dec 13, 2:21 AM | reviewed, done: re-cut (request 97)
+| 30 | contacts "Band contacts" re-take (requests 88–95: faster typing, preferred method, Sam sees it, card walk, labelled Preferred, ⋮ for musicians), dd4ec6b (2:05) | Dec 13, 2:25 AM | sent
