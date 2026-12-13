@@ -202,4 +202,5 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 | 33 | overview "Watch the overview first" (busy line in his words; no silence over 3 s), e871600 (2:50) | Dec 13, 3:28 AM | reviewed, done: re-render (requests 111, 113–120)
 | 34 | gig-day "It's gig day: what do I open?" re-take (request 97: Next gig shortcut reads Tonight on gig day, ringed), b5ea1ce (0:53) | Dec 13, 3:54 AM | reviewed, done: re-cut (request 121)
 | 35 | second-band "Start or join a second band" re-cut (tone pass, three-dots purpose line, BANDMATE badge), aaf27de (1:01) | Dec 13, 3:56 AM | approved ("I'm good with that video")
-| 36 | share-rehearsal "Share a rehearsal" re-take (request 96: in the band chat for everyone, then Pat's phone; three-dots purpose line), ffaf2bd (0:53) | Dec 13, 3:59 AM | sent
+| 36 | share-rehearsal "Share a rehearsal" re-take (request 96: in the band chat for everyone, then Pat's phone; three-dots purpose line), ffaf2bd (0:53) | Dec 13, 3:59 AM | approved ("I'm good with that video")
+| 37 | import-songs "Import your song list" re-cut (request 96 every-member line, three-dots purpose, check-mark wording, no gap over 3.5 s), 352db2c (1:20) | Dec 13, 4:00 AM | sent
