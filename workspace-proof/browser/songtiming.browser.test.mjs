@@ -1,9 +1,9 @@
 // Browser test: automatic song timing, from the search to the setlist total, on a 412 px phone.
 // Rich (owner of a fictional band) adds songs the way he would on his Galaxy:
-//   1. a song typed by hand (no recording) goes into a gig's setlist: "1 song · lengths needed";
+//   1. a song typed by hand (no recording) goes into a gig's setlist: "1 song · length needed";
 //   2. Add Song → Find "Mira Holt Harbor Lights": eight results, each with its length; More results adds the next page;
-//      he picks one → the chosen recording at the top with Change recording, Duration filled from it ("Video runs
-//      4:12 · used as the length for setlists"), Save in the header → "Harbor Lights added · 4:12" → reopened, it still says 4:12 → added to the
+//      he picks one → the chosen recording at the top with Change recording, Length filled from it ("Video runs
+//      4:12 · used as the length"), Save in the header → "Harbor Lights added · 4:12" → reopened, it still says 4:12 → added to the
 //      setlist, the total changes to "2 songs · 4:12 known · 1 untimed";
 //   3. Save before the length arrives: the header Save waits ("Saving…") and the song is saved with its length;
 //   4. the length lookup fails: a quiet "Couldn't get the recording length. Retry or type it." → Retry → filled;
@@ -139,9 +139,9 @@ test('ST1 Song timing: picking a recording fills minutes and seconds, it is save
   await page.waitForSelector('.setlist-edit-x-r886', { state: 'visible', timeout: 10000 });
   await page.click('.setlist-edit-x-r886');
   await addToSetlist(page, 'Paper Moon Waltz', 'Harbor Night set');
-  const t0 = await setTotal(page, 'Harbor Night set', '1 song · lengths needed');
+  const t0 = await setTotal(page, 'Harbor Night set', '1 song · length needed');
 
-  // ── 2. Find → results with lengths → More results → pick → Duration 4:12 → header Save. ──
+  // ── 2. Find → results with lengths → More results → pick → Length 4:12 → header Save. ──
   await addSongOpen(page);
   const saveBox = await page.locator('#si-save-btn').boundingBox();
   assert.ok(saveBox && saveBox.y < 120 && saveBox.height >= 40, 'one compact Save in the header: ' + JSON.stringify(saveBox));
@@ -160,7 +160,7 @@ test('ST1 Song timing: picking a recording fills minutes and seconds, it is save
   await page.locator('#si-find .af-result').first().click();
   await page.waitForSelector('#si-find .af-chosen');
   await page.waitForFunction(() => document.getElementById('si-dur').value === '4:12', null, { timeout: 8000 });
-  assert.equal(flat(await page.innerText('#si-dur-note')), '4:12 · from video · the length for setlists; edit it for an intro, an outro or your own arrangement');
+  assert.equal(flat(await page.innerText('#si-dur-note')), '4:12 · from video · edit it for an intro, an outro or your own arrangement');
   assert.equal(await page.inputValue('#si-title-edit'), 'Harbor Lights');
   assert.equal(await page.inputValue('#si-artist-edit'), 'Mira Holt');
   assert.equal(await page.inputValue('#si-bpm'), '', 'BPM left blank: YouTube has no tempo');
@@ -184,7 +184,7 @@ test('ST1 Song timing: picking a recording fills minutes and seconds, it is save
   await page.click('#song-info-modal button[aria-label="Close song details"]');
   // In the setlist: the total changes.
   await addToSetlist(page, 'Harbor Lights', 'Harbor Night set');
-  const t1 = await setTotal(page, 'Harbor Night set', '2 songs · 4:12 known · 1 untimed');
+  const t1 = await setTotal(page, 'Harbor Night set', '2 songs · 4:12 playing time · 1 needs a length');
   assert.notEqual(t0, t1, 'the setlist total changed');
   await shot(page, 'st1-c-setlist-total');
 
@@ -239,20 +239,20 @@ test('ST1 Song timing: picking a recording fills minutes and seconds, it is save
   await waitForToast(page, (t) => t.text === 'Midnight Ferry added');
   yt.lengths = 'ok';
   await addToSetlist(page, 'Midnight Ferry', 'Harbor Night set');
-  await setTotal(page, 'Harbor Night set', '3 songs · 4:12 known · 2 untimed');
+  await setTotal(page, 'Harbor Night set', '3 songs · 4:12 playing time · 2 need a length');
   await page.locator('#sll .slc', { hasText: 'Harbor Night set' }).first().click();
   await page.waitForSelector('.setlist-expanded-panel .sl-findtimes');
-  assert.equal(await page.locator('.setlist-expanded-panel .sl-notime').count(), 2, 'the two untimed songs say "no time"');
+  assert.equal(await page.locator('.setlist-expanded-panel .sl-notime').count(), 2, 'the two untimed songs say "no length"');
   assert.equal(await page.locator('.setlist-expanded-panel .sl-addlen').count(), 0, 'no + Length on each row');
   await shot(page, 'st1-e-find-missing-times-bar');
   await page.click('.setlist-expanded-panel .sl-findtimes');
   await page.waitForSelector('#oot-findtimes .ft-found');
-  assert.equal(flat(await page.innerText('#oot-findtimes .ft-sum')), "Found 1 of 2 from the songs' recordings and saved them. 1 still needs a time.");
+  assert.equal(flat(await page.innerText('#oot-findtimes .ft-sum')), "Found 1 of 2 from the songs' recordings and saved them. 1 still needs a length.");
   assert.equal(flat(await page.innerText('#oot-findtimes .ft-found')), "Midnight Ferry from the song's YouTube link 4:44", 'every found time says where it came from (TIMES-SRC)');
   assert.match(flat(await page.innerText('#oot-findtimes .ft-left')), /^Paper Moon Waltz no recording linked/);
   await shot(page, 'st1-f-find-missing-times');
   await page.click('#oot-findtimes .ft-close');
-  await setTotal(page, 'Harbor Night set', '3 songs · 8:56 known · 1 untimed');   // 4:12 + 4:44 = 8:56
+  await setTotal(page, 'Harbor Night set', '3 songs · 8:56 playing time · 1 needs a length');   // 4:12 + 4:44 = 8:56
   L = await lib(B);
   const ferry = L.find((s) => s.title === 'Midnight Ferry');
   const det = await details(B);
@@ -260,7 +260,7 @@ test('ST1 Song timing: picking a recording fills minutes and seconds, it is save
   const ferryRow = page.locator('.setlist-expanded-song', { hasText: 'Midnight Ferry' }).first();
   await ferryRow.waitFor();
   assert.match(flat(await ferryRow.innerText()), /Midnight Ferry.*4:44/, 'the found time appears on the existing setlist song line');
-  assert.equal(await ferryRow.locator('.sl-notime').count(), 0, 'the setlist line no longer says no time');
+  assert.equal(await ferryRow.locator('.sl-notime').count(), 0, 'the setlist line no longer says no length');
 
   // The same connection works when the time is filled in Song details: the already-added setlist line and total
   // update immediately, and its missing-time control disappears.
@@ -275,8 +275,8 @@ test('ST1 Song timing: picking a recording fills minutes and seconds, it is save
     return row && row.textContent.includes('2:30') && !row.querySelector('.sl-notime');
   }, null, { timeout: 10000 });
   assert.equal(await page.locator('.setlist-expanded-panel .sl-notime').count(), 0, 'all no-time indicators are gone');
-  assert.equal(await page.locator('.setlist-expanded-panel .sl-findtimes').count(), 0, 'Find missing times disappears when every line has a time');
-  await setTotal(page, 'Harbor Night set', '3 songs · 11:26');
+  assert.equal(await page.locator('.setlist-expanded-panel .sl-findtimes').count(), 0, 'Find missing lengths disappears when every line has a length');
+  await setTotal(page, 'Harbor Night set', '3 songs · 11:26 playing time');
 
   // Scroll down in details, close, and reopen. The setlist stays open, but the song starts at its summary.
   const songModal = page.locator('#song-info-modal');
@@ -366,7 +366,7 @@ test('ST2 Find missing times looks up songs with no recording online: one clear 
   await page.locator('#sll .slc', { hasText: 'Lantern set' }).first().click();
   await page.click('.setlist-expanded-panel .sl-findtimes');
   await page.waitForSelector('#oot-findtimes .ft-choose', { timeout: 30000 });
-  assert.equal(flat(await page.innerText('#oot-findtimes .ft-sum')), "Found 1 of 3 from the songs' recordings and online and saved them. 1 has more than one version: tap the one you play. 1 still needs a time.");
+  assert.equal(flat(await page.innerText('#oot-findtimes .ft-sum')), "Found 1 of 3 from the songs' recordings and online and saved them. 1 has more than one version: tap the one you play. 1 still needs a length.");
   assert.match(flat(await page.innerText('#oot-findtimes .ft-found')), /^Lantern Waltz from MusicBrainz .*3:21$/);
   const choose = page.locator('#oot-findtimes .ft-choose', { hasText: 'Harbor Song' });
   assert.deepEqual((await choose.locator('.ft-pick b').allInnerTexts()), ['4:05', '5:40'], 'the versions, earliest first');
@@ -377,7 +377,7 @@ test('ST2 Find missing times looks up songs with no recording online: one clear 
   await page.waitForFunction(() => /Found 2 of 3/.test((document.querySelector('#oot-findtimes .ft-sum') || {}).textContent || ''));
   assert.match(flat(await page.innerText('#oot-findtimes .ft-group')), /Harbor Song from MusicBrainz · you chose Harbor Song \(single, 1979\) 4:05/);
   await page.click('#oot-findtimes .ft-close');
-  await setTotal(page, 'Lantern set', '3 songs · 7:26 known · 1 untimed');   // 3:21 + 4:05
+  await setTotal(page, 'Lantern set', '3 songs · 7:26 playing time · 1 needs a length');   // 3:21 + 4:05
   const L2 = await lib(B), det = await details(B);
   const dur = (t) => { const s = L2.find((x) => x.title === t); return s.dur || (det[s.id] || {}).dur || ''; };
   assert.deepEqual([dur('Lantern Waltz'), dur('Harbor Song'), dur('Unknown Tune')], ['3:21', '4:05', ''], 'saved on the songs');
@@ -412,7 +412,7 @@ test('ST2 Find missing times looks up songs with no recording online: one clear 
     saved = s2.dur || d2.dur || ''; if (!saved) await page.waitForTimeout(200);
   }
   assert.equal(saved, '3:33', 'typed in the setlist, saved on the song in Songs');
-  await setTotal(page, 'Lantern set', '3 songs · 10:59(?! known)');   // 3:21 + 4:05 + 3:33: every song timed
+  await setTotal(page, 'Lantern set', '3 songs · 10:59 playing time(?! ·)');   // 3:21 + 4:05 + 3:33: every song timed
   await rich.ctx.close();
 });
 
@@ -477,7 +477,7 @@ test('ST3 Find missing times: the official audio on YouTube picks the version or
   await page.locator('#sll .slc', { hasText: 'Kite set' }).first().click();
   await page.click('.setlist-expanded-panel .sl-findtimes');
   await page.waitForSelector('#oot-findtimes .ft-left', { timeout: 30000 });
-  assert.equal(flat(await page.innerText('#oot-findtimes .ft-sum')), "Found 3 of 4 from the songs' recordings and online and saved them. 1 still needs a time.");
+  assert.equal(flat(await page.innerText('#oot-findtimes .ft-sum')), "Found 3 of 4 from the songs' recordings and online and saved them. 1 still needs a length.");
   const found = flat(await page.innerText('#oot-findtimes .ft-group'));
   assert.match(found, /Harbor Song from MusicBrainz · Studio recording on Long Nights \(album, 1981\), the same length as the official audio on YouTube 5:40/);
   assert.match(found, /Paper Kite from the official audio on YouTube \(Fictional Records\) 3:58/);
@@ -486,7 +486,7 @@ test('ST3 Find missing times: the official audio on YouTube picks the version or
   assert.deepEqual(searches.slice(before).sort(), ['the fictionals harbor song official audio', 'the fictionals paper kite official audio', 'the fictionals unknown tune official audio'], 'one search per unsettled song; none for Lantern Waltz');
   await shot(page, 'st3-official-audio');
   await page.click('#oot-findtimes .ft-close');
-  await setTotal(page, 'Kite set', '4 songs · 12:59 known · 1 untimed');   // 3:21 + 5:40 + 3:58
+  await setTotal(page, 'Kite set', '4 songs · 12:59 playing time · 1 needs a length');   // 3:21 + 5:40 + 3:58
   const L2 = await lib(B), det = await details(B);
   const dur = (t) => { const s = L2.find((x) => x.title === t); return s.dur || (det[s.id] || {}).dur || ''; };
   assert.deepEqual(titles.map(dur), ['3:21', '5:40', '3:58', ''], 'saved on the songs');

@@ -83,11 +83,11 @@ var _OOT_LK_SAY = { title: 'title', artist: 'artist', dur: 'length', bpm: 'BPM',
 var _OOT_FR_ORDER = ['dur', 'bpm', 'lyrics', 'title', 'artist'];
 var _OOT_FR_NAME = { dur: 'Length', bpm: 'BPM', lyrics: 'Lyrics', title: 'Title', artist: 'Artist' };
 var _OOT_FR_CHIP = { 'new': ['+', 'Found'], added: ['✓', 'Added'], set: ['=', 'Already set'], diff: ['≠', 'Different'], check: ['?', 'Check it'], choose: ['?', 'Pick one'], none: ['–', 'Not found'] };
-/** A card's small source line: "from MusicBrainz · for setlists", "from Deezer · the recording's tempo; your band's own wins". */
+/** A card's small source line: "from MusicBrainz", "from Deezer · the recording's tempo; your band's own wins". */
 function _ootFrFrom(f, src, fromVideo){
   if(!src || !src.name) return '';
   if(fromVideo) return 'from the video on ' + _ootLkSrc(src) + ' · edit it for an intro or outro you don\'t play';
-  return 'from ' + _ootLkSrc(src) + (f === 'bpm' ? ' · the record\'s tempo; your band\'s own wins' : f === 'dur' ? ' · for setlists' : '');
+  return 'from ' + _ootLkSrc(src) + (f === 'bpm' ? ' · the record\'s tempo; your band\'s own wins' : '');
 }
 /** One card. c: { f, act, st, chip?, val? (html), cmp? [yours, found], mine?, src? (html), act_? (html) } */
 function _ootFrCard(c, extra){
@@ -194,7 +194,7 @@ function _ootLkRender(host, st, ctx){
   cards.sort(function(a, b){ return _OOT_FR_ORDER.indexOf(a.f) - _OOT_FR_ORDER.indexOf(b.f); });
   var foundAny = cards.some(function(c){ return c.st !== 'none' && c.act !== 'kept'; });
   head = headOf(foundAny ? 'ok' : 'miss');
-  var rt = st.res.runtime ? '<div class="lk-runtime fr-note">▶ Video runs <b>' + _ootE(st.res.runtime.value) + '</b> on ' + _ootLkSrc(st.res.runtime.source) + ' · not used as the setlist length (videos can add intros)</div>' : '';
+  var rt = st.res.runtime ? '<div class="lk-runtime fr-note">▶ Video runs <b>' + _ootE(st.res.runtime.value) + '</b> on ' + _ootLkSrc(st.res.runtime.source) + ' · not used as the length (videos can add intros)</div>' : '';
   var html = cards.map(function(c){ return _ootFrCard(c, c.f === 'dur' ? rt : ''); }).join('');
   if(rt && !has('dur')) html = rt + html;
   var nTick = review ? rows.filter(function(r){ return (r.action === 'fill' && st.ticks[r.field] !== false) || ((r.action === 'replace?' || r.action === 'review') && st.ticks[r.field]) || (r.action === 'choose' && st.chosen[r.field] != null); }).length : 0;

@@ -119,7 +119,7 @@ test('TUT-S Build a timed setlist: from the gig that needs one, five songs in pl
   await ft.waitFor({ state: 'visible', timeout: 10000 });
   await R.settle();
   R.say(pat, 'times');
-  await R.tap(pat, ft, 'Find missing times', 0.9);
+  await R.tap(pat, ft, 'Find missing lengths', 0.9);
   await p.waitForFunction(() => /Found 5 of 5/.test((document.querySelector('#oot-findtimes .ft-sum') || {}).textContent || ''), null, { timeout: 20000 });
   await R.settle();
   R.say(pat, 'found');
