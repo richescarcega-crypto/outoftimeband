@@ -76,6 +76,11 @@
       "text": "That's the logo everyone in the band will see on Home. Tap Save."
     },
     {
+      "id": "logosaved",
+      "who": "pat",
+      "text": "Your new logo is saved for the whole band."
+    },
+    {
       "id": "logohome",
       "who": "pat",
       "text": "The new logo is right there on Home."
@@ -108,6 +113,11 @@
         "Save"
       ],
       "text": "Everyone in the band will see this photo on Home. Tap Save."
+    },
+    {
+      "id": "photosaved",
+      "who": "pat",
+      "text": "Band photo saved, and it's on everyone's Home."
     },
     {
       "id": "photohome",

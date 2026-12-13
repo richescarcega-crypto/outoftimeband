@@ -19,7 +19,7 @@
 //   - Size on Home is dragged with the mouse (a finger on a phone);
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
 //   - the band-start approval is off for Pat (composeBrowserRules default);
-//   - footage only: the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), badges in the cut.
+//   - footage only: the gold ring and dim, tap ripples, badges in the cut (toasts are never hidden: the kit waits for them to fade).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -30,7 +30,7 @@ import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK } from './tutorial-kit.mjs';
 import { bandArt, artShows, paced, HARBOR_ART, FIX } from './tutorial-paced.mjs';
-import { keepCut, menuTour, held } from './tutorial-recut.mjs';
+import { keepCut, menuTour, held, toastTap } from './tutorial-recut.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -120,8 +120,8 @@ test('TUT-LOOK Make it your band: Pat changes the logo (HEIC turned away, Circle
   await P.settle(pat);
   R.say(pat, 'save');   // Rich: before Save, ring what the preview shows and hold it
   await held(R, pat, '#oot-media .med-sizes');
-  await P.tap(pat, '#oot-media .med-save', 'Save');
-  await waitForToast(p, (t) => t.text === 'Band logo saved');
+  // The "Band logo saved" toast is said while it's up and ringed (TOAST-HELD), then the logo itself.
+  await toastTap(R, P, pat, '#oot-media .med-save', 'Save', 'logosaved', /^Band logo saved$/);
   await p.waitForSelector('#oot-media', { state: 'detached' });
   R.say(pat, 'logohome');
   await P.show(pat, p.locator('#oot-band-logo'));
@@ -140,8 +140,7 @@ test('TUT-LOOK Make it your band: Pat changes the logo (HEIC turned away, Circle
   await P.tap(pat, '#oot-media .med-fit[data-v="fit"]', 'Show the whole photo');
   R.say(pat, 'photosave');
   await held(R, pat, '#oot-media .med-stage');
-  await P.tap(pat, '#oot-media .med-save', 'Save');
-  await waitForToast(p, (t) => t.text.startsWith('Band photo saved'));
+  await toastTap(R, P, pat, '#oot-media .med-save', 'Save', 'photosaved', /^Band photo saved/);
   await p.waitForSelector('#oot-media', { state: 'detached' });
   R.say(pat, 'photohome');
   await P.show(pat, p.locator('#oot-home-photo'));
