@@ -116,14 +116,20 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   await R.settle();
   // The default can change (TUTORIAL-STYLE §4): untick someone and the count changes, then tick them again.
   const dana = p.locator('#oot-gc .gc-who-box label.ow-row', { hasText: 'Dana' }).first();
+  // The count's change gets its own line, said while it's ringed (Dec 13 review: it was ringed in silence after the line).
+  const countIs = (t) => p.waitForFunction((t) => document.querySelector('#oot-gc .gc-who-box .ow-count').textContent === t, t);
   R.say(pat, 'untick');
+  if (RECORD) R.afterNextTap(async () => { await countIs('3 of 4'); await p.waitForTimeout(600); });
   await R.quick(pat, dana);
-  await p.waitForFunction(() => document.querySelector('#oot-gc .gc-who-box .ow-count').textContent === '3 of 4');
+  await countIs('3 of 4');
+  R.say(pat, 'untick2');
   await R.showEach(pat, [whoCount]);
   await R.settle();
   R.say(pat, 'retick');
+  if (RECORD) R.afterNextTap(async () => { await countIs('All 4 bandmates'); await p.waitForTimeout(600); });
   await R.quick(pat, dana);
-  await p.waitForFunction(() => document.querySelector('#oot-gc .gc-who-box .ow-count').textContent === 'All 4 bandmates');
+  await countIs('All 4 bandmates');
+  R.say(pat, 'retick2');
   await R.showEach(pat, [whoCount]);
   await R.settle();
   R.say(pat, 'send');
@@ -146,9 +152,9 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   await R.settle();
   R.say(sam, 'notice2');
   assert.equal(flat(await sp.innerText('#oot-notice-sheet .ns-open')), 'Open the gig in Harbor Street Band');
+  if (RECORD) R.afterNextTap(async () => { await sp.waitForSelector('#oot-gc-box .gc-ack', { state: 'visible' }); await sp.waitForTimeout(1500); });   // no dead air: was 3.2 s
   await R.quick(sam, sp.locator('#oot-notice-sheet .ns-open'));
   await sp.waitForSelector('#oot-gc-box .gc-ack');
-  await R.settle();
   R.say(sam, 'ack');
   assert.equal(flat(await sp.innerText('#oot-gc-box')), 'GIG CHANGED · FROM PAT RIVERA Load-in: 6:00 PM → 5:30 PM Got it');
   await tapToast(R, sam, '#oot-gc-box .gc-ack', 'Got it', 'ackd', /^Acknowledged — Pat/);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end

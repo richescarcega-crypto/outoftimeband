@@ -16,7 +16,7 @@
   {
    "id": "rosajoined",
    "who": "pat",
-   "text": "Rosa joined by invite, like any musician."
+   "text": "Your sub Rosa joined by invite, like any musician."
   },
   {
    "id": "rosadots",
@@ -59,7 +59,7 @@
   {
    "id": "key",
    "who": "rosa",
-   "text": "Let me show you the band app's calendar key. Tap it."
+   "text": "Rosa taps the band app's calendar key."
   },
   {
    "id": "keyinfo",
@@ -74,12 +74,12 @@
   {
    "id": "key3",
    "who": "rosa",
-   "text": "Tap the X to close it."
+   "text": "Rosa taps the X to close it."
   },
   {
    "id": "ways",
    "who": "rosa",
-   "text": "Let me show you two ways to open a gig from the band app's calendar."
+   "text": "There are two ways to open a gig from the band app's calendar."
   },
   {
    "id": "nextway",
@@ -89,12 +89,12 @@
   {
    "id": "dateway",
    "who": "rosa",
-   "text": "The other is to tap the gig's date."
+   "text": "The other is the gig's date. Rosa taps it."
   },
   {
    "id": "landed",
    "who": "rosa",
-   "text": "Either way, the shortcut or the date, you land here: the gig's details."
+   "text": "Either way, Rosa lands here: the gig's details."
   },
   {
    "id": "gig",

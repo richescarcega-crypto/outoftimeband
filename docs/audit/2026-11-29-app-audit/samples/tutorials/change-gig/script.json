@@ -71,7 +71,7 @@
   {
    "id": "menu2",
    "who": "pat",
-   "text": "Cancel keeps it on the band app's calendar, marked canceled, and tells everyone."
+   "text": "Cancel marks it canceled on the band app's calendar, and tells everyone."
   },
   {
    "id": "change4",
@@ -81,7 +81,7 @@
   {
    "id": "type",
    "who": "pat",
-   "text": "Pat types the new load-in time: 5:30."
+   "text": "Type the new load-in time: 5:30."
   },
   {
    "id": "preview",
@@ -96,12 +96,22 @@
   {
    "id": "untick",
    "who": "pat",
-   "text": "Untick a name to leave someone out. Pat unticks Dana: 3 of 4."
+   "text": "Untick a name to leave someone out, like your bandmate Dana."
+  },
+  {
+   "id": "untick2",
+   "who": "pat",
+   "text": "Now it goes to 3 of 4."
   },
   {
    "id": "retick",
    "who": "pat",
-   "text": "Pat wants everyone told, so tick Dana again: all 4."
+   "text": "You want everyone told, so tick Dana again."
+  },
+  {
+   "id": "retick2",
+   "who": "pat",
+   "text": "All 4 bandmates again."
   },
   {
    "id": "send",
@@ -116,17 +126,17 @@
   {
    "id": "notice",
    "who": "sam",
-   "text": "On a bandmate's phone, a banner shows up on Home. Tap it."
+   "text": "On your bandmate Sam's phone, a banner shows up on Home. Sam taps it."
   },
   {
    "id": "notice2",
    "who": "sam",
-   "text": "Tap Open the gig."
+   "text": "Sam taps Open the gig."
   },
   {
    "id": "ack",
    "who": "sam",
-   "text": "The change is at the top. Tap Got it.",
+   "text": "The change is at the top. Sam taps Got it.",
    "taps": [
     "Got it"
    ]
@@ -134,17 +144,17 @@
   {
    "id": "ackd",
    "who": "sam",
-   "text": "Now the bandleader knows it got through."
+   "text": "Now you know Sam got it."
   },
   {
    "id": "ackd2",
    "who": "sam",
-   "text": "The change is now marked: You acknowledged this."
+   "text": "Sam's copy is now marked acknowledged."
   },
   {
    "id": "acked",
    "who": "pat",
-   "text": "Back on the bandleader's phone, tap the gig to open it."
+   "text": "Back on your phone, tap the gig to open it."
   },
   {
    "id": "acked2",

@@ -21,7 +21,7 @@
   {
    "id": "menu",
    "who": "sam",
-   "text": "You can see your pay report, reimbursements, past gigs, or share the pay log."
+   "text": "See your pay report, reimbursements, past gigs, or share the pay log."
   },
   {
    "id": "open",
@@ -31,12 +31,12 @@
   {
    "id": "type",
    "who": "sam",
-   "text": "Type your Venmo, Cash App, PayPal or Zelle. Sam types a Venmo name."
+   "text": "Type your Venmo, Cash App, PayPal or Zelle. Here, a Venmo name."
   },
   {
    "id": "prefer",
    "who": "sam",
-   "text": "Tap the way you like to be paid. Sam picks Venmo."
+   "text": "Tap the way you like to be paid, like Venmo."
   },
   {
    "id": "save",
@@ -49,7 +49,7 @@
   {
    "id": "saved",
    "who": "sam",
-   "text": "Saved. Pat can now see how to pay Sam."
+   "text": "Saved. Your bandleader Pat can now see how to pay you."
   },
   {
    "id": "next",

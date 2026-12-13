@@ -26,12 +26,12 @@
   {
    "id": "react",
    "who": "sam",
-   "text": "On a bandmate's phone, tap Band Chat. The text is there."
+   "text": "On your bandmate Sam's phone, Sam taps Band Chat. The text is there."
   },
   {
    "id": "press",
    "who": "sam",
-   "text": "Tap the text to react."
+   "text": "Sam taps the text to react."
   },
   {
    "id": "thumb",
@@ -41,7 +41,7 @@
   {
    "id": "seen",
    "who": "pat",
-   "text": "Back on the bandleader's phone, the eye under the text turns green."
+   "text": "Back on your phone, the eye under the text turns green."
   },
   {
    "id": "who",
@@ -56,27 +56,27 @@
   {
    "id": "dm",
    "who": "sam",
-   "text": "Back on the bandmate's phone: to text one person, tap the back arrow."
+   "text": "Back on Sam's phone: to text one person, Sam taps the back arrow."
   },
   {
    "id": "dmname",
    "who": "sam",
-   "text": "Then tap their name. Sam taps Pat Rivera."
+   "text": "Then Sam taps your name, Pat Rivera."
   },
   {
    "id": "dmsend",
    "who": "sam",
-   "text": "Type and tap send. Only the two of you see it."
+   "text": "Sam types and taps send. Only the two of you see it."
   },
   {
    "id": "reply",
    "who": "pat",
-   "text": "On the bandleader's phone, tap the back arrow."
+   "text": "Back on your phone, tap the back arrow."
   },
   {
    "id": "replyopen",
    "who": "pat",
-   "text": "The bandmate's text is on top, marked new. Tap it."
+   "text": "Sam's text is on top, marked new. Tap it."
   },
   {
    "id": "replysend",

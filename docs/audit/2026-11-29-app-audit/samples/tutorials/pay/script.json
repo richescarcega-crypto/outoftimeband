@@ -50,12 +50,12 @@
   {
    "id": "ed",
    "who": "pat",
-   "text": "Ed didn't play this one. Untick Ed."
+   "text": "Your bandmate Ed didn't play this one. Untick Ed."
   },
   {
    "id": "plus",
    "who": "pat",
-   "text": "Sam brought the sound gear, so Sam gets more. Tap plus."
+   "text": "Your bandmate Sam brought the sound gear, so Sam gets more. Tap plus."
   },
   {
    "id": "plus2",
@@ -70,7 +70,7 @@
   {
    "id": "tick",
    "who": "pat",
-   "text": "Rosa subbed for Ed. Guests start unticked, so tick Rosa."
+   "text": "Your sub Rosa played for Ed. Guests start unticked, so tick Rosa."
   },
   {
    "id": "flat",
@@ -116,7 +116,7 @@
   {
    "id": "fix",
    "who": "pat",
-   "text": "Logged it wrong? Owners and admins tap Edit payout, and the band sees what changed."
+   "text": "Logged it wrong? Owners and admins tap Edit payout. The band sees what changed."
   },
   {
    "id": "next",

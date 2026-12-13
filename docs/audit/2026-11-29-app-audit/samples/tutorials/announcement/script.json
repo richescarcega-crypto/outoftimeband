@@ -37,7 +37,7 @@
   {
    "id": "type",
    "who": "pat",
-   "text": "Type your message. Pat says load-in moved, and to bring long cables."
+   "text": "Type your message. Ours says load-in moved, and to bring long cables."
   },
   {
    "id": "post",
@@ -65,7 +65,7 @@
   {
    "id": "sam",
    "who": "sam",
-   "text": "On a bandmate's phone, it's at the top of Home too."
+   "text": "On your bandmate Sam's phone, it's at the top of Home too."
   },
   {
    "id": "samx",
@@ -75,7 +75,7 @@
   {
    "id": "later",
    "who": "pat",
-   "text": "Back on the bandleader's phone: after load-in, take it down. Tap the announcement."
+   "text": "Back on your phone: after load-in, take it down. Tap it."
   },
   {
    "id": "more",
@@ -109,7 +109,7 @@
   {
    "id": "gone",
    "who": "sam",
-   "text": "And on the bandmate's phone, it's gone."
+   "text": "And on Sam's phone, it's gone."
   },
   {
    "id": "next",

@@ -113,7 +113,7 @@
   {
    "id": "style2b",
    "who": "pat",
-   "text": "Band spotlight is the one that shows your photo, so Pat keeps it."
+   "text": "Band spotlight is the one that shows your photo, so keep it."
   },
   {
    "id": "style3",
@@ -139,7 +139,7 @@
   {
    "id": "saved2",
    "who": "pat",
-   "text": "Saved by Pat. This is the image bandmates get, even if the band photo changes."
+   "text": "Saved by you. Bandmates get this image, even if the band photo changes."
   },
   {
    "id": "share",
@@ -200,12 +200,12 @@
   {
    "id": "sam",
    "who": "sam",
-   "text": "On a bandmate's phone, tap Chat."
+   "text": "On your bandmate Sam's phone, Sam taps Chat."
   },
   {
    "id": "sam2",
    "who": "sam",
-   "text": "Tap Band Chat."
+   "text": "Sam taps Band Chat."
   },
   {
    "id": "sam2b",
@@ -215,7 +215,7 @@
   {
    "id": "sam3",
    "who": "sam",
-   "text": "Tap it to open it full size, ready to share or download."
+   "text": "Sam taps it to open it full size, ready to share or download."
   },
   {
    "id": "next",

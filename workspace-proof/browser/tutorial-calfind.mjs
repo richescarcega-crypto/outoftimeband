@@ -44,9 +44,10 @@ export async function bothWays(R, s, day, nextLabel, canDo) {
   R.say(s, 'dateway');
   const date = p.locator('#sc-cal .dc', { has: p.locator('.dn', { hasText: new RegExp('^' + day + '$') }) }).first();
   await R.showEach(s, [date]);
+  // No dead air (Dec 13 review: 4.7 s from the date tap to "Either way…"): the line starts ~1.2 s after the day's card opens.
+  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#cal-drawer .cal-event-detail-card', { state: 'visible' }); await p.waitForTimeout(1200); });
   await R.quick(s, date);
   await p.waitForSelector('#cal-drawer .cal-event-detail-card', { state: 'visible' });
-  await R.settle();
   // "Either way, the shortcut or the date, you land here: the gig's details." The gig's card, ringed and held; then,
   // when the lesson passes canDo (selectors inside the card), what can be done from it, each ringed as it's named.
   const card = p.locator('#cal-drawer .cal-event-detail-card').first();
@@ -72,5 +73,6 @@ export async function walkMenu(R, s, items, id) {
  *  branch): the tap returns as soon as the app's toast matching `re` is up, line `id` is said at once with the toast
  *  ringed, and the take fails if it's gone 0.3 s after the line ends. `P` is the lesson's paced driver, if it has one. */
 import { toastTap } from './tutorial-recut.mjs';
+import { RECORD } from './tutorial-kit.mjs';
 import { paced } from './tutorial-paced.mjs';
 export const tapToast = (R, s, sel, label, id, re, P = paced(R)) => toastTap(R, P, s, sel, label, id, re);
