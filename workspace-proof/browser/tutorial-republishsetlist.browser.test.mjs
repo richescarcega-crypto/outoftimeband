@@ -184,17 +184,17 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
   await it.waitFor({ state: 'visible' });
   assert.match(flat(await it.innerText()), /Last Call moved to the opener/);
   R.say(sam, 'rev2');
-  await R.showEach(sam, [it]);
+  // NO RE-WALK (Rich, request 75): Pat's phone already said what moved, so the notice is held about 3 s with no ring.
+  await P.hold(sam, 3000);
   R.say(sam, 'opengig');
   assert.equal(flat(await it.locator('.ns-open').innerText()), 'Open the gig in Harbor Street Band');
   await P.quick(sam, it.locator('.ns-open'));
   await sp.waitForSelector('#oot-gc-box .gc-ack', { timeout: 20000 });
   R.say(sam, 'gotit');
-  // Rule 16: what moved is pointed at as it's named, then Got it.
+  // What moved is checked here, not pointed at again (request 75), then Got it.
   const moved = sp.locator('#oot-gc-box .gc-mine .gc-line', { hasText: 'Last Call' }).first();
   assert.match(flat(await moved.innerText()), /Last Call moved to the opener/);
   assert.match(flat(await sp.innerText('#oot-gc-box .gc-kicker')), /^SETLIST UPDATED · FROM PAT RIVERA/);
-  await R.spot(sam, moved); await P.hold(sam, 1800); await R.unspot(sam);
   await R.sameLabel(sam, '#oot-gc-box .gc-ack', 'Got it');
   // The green note is said the moment it's up, ringed, and checked still up at the line's end (toastTap).
   await toastTap(R, P, sam, '#oot-gc-box .gc-ack', 'Got it', 'acked', /^Acknowledged — Pat Rivera can see you got it$/);

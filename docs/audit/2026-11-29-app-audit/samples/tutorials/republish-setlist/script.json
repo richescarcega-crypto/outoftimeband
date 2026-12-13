@@ -16,7 +16,7 @@
     {
       "id": "tab",
       "who": "pat",
-      "text": "Tap Setlists."
+      "text": "Tap Setlists at the bottom."
     },
     {
       "id": "open",
@@ -26,7 +26,7 @@
     {
       "id": "dots",
       "who": "pat",
-      "text": "Tap the three dots for this setlist."
+      "text": "To change the order, tap the three dots for this setlist."
     },
     {
       "id": "reorder",
@@ -69,12 +69,12 @@
     {
       "id": "samdraft",
       "who": "sam",
-      "text": "On your bandmate Sam's phone, it's still revision 1, with a note you're editing."
+      "text": "Here it is on your bandmate Sam's phone: revision 1, with a note you're editing."
     },
     {
       "id": "dots2",
       "who": "pat",
-      "text": "Back on your phone, tap the three dots again."
+      "text": "Back on your phone, to send the new order, tap the three dots again."
     },
     {
       "id": "publish",
@@ -92,22 +92,22 @@
     {
       "id": "who",
       "who": "pat",
-      "text": "Who needs to know: Sam, Ed, Jo and Dana are all ticked to start."
+      "text": "Choose who gets a notice. Sam, Ed, Jo and Dana start checked."
     },
     {
       "id": "untick",
       "who": "pat",
-      "text": "Untick your bandmate Dana, and the count says 3 of 4."
+      "text": "Clear the check mark by your bandmate Dana, and the count says 3 of 4."
     },
     {
       "id": "still",
       "who": "pat",
-      "text": "Only ticked bandmates get a notice. Everyone still sees revision 2 in Setlists."
+      "text": "Only checked bandmates get a notice; everyone sees revision 2 in Setlists."
     },
     {
       "id": "all",
       "who": "pat",
-      "text": "Select all and Select none change every tick at once."
+      "text": "Select all and Select none change everyone at once."
     },
     {
       "id": "send",
@@ -125,12 +125,12 @@
     {
       "id": "sam",
       "who": "sam",
-      "text": "On Sam's phone, a banner shows up on Home. Sam taps it."
+      "text": "Here it is on Sam's phone: a banner on Home. Sam taps it."
     },
     {
       "id": "rev2",
       "who": "sam",
-      "text": "It says revision 2 is out, and exactly what moved."
+      "text": "It says revision 2 is out, with what changed."
     },
     {
       "id": "opengig",
@@ -140,12 +140,12 @@
     {
       "id": "gotit",
       "who": "sam",
-      "text": "It says Last Call moved to the opener. Sam taps Got it."
+      "text": "Sam taps Got it."
     },
     {
       "id": "acked",
       "who": "sam",
-      "text": "A green note tells Sam that you know it arrived."
+      "text": "A green note confirms it."
     },
     {
       "id": "next",
