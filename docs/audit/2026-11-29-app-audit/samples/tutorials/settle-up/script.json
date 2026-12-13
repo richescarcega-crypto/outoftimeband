@@ -14,12 +14,17 @@
    "text": "Want to mark bandmates paid after a gig? Tap Pay at the bottom."
   },
   {
+   "id": "logged0",
+   "who": "pat",
+   "text": "The gig's pay is logged, so the band owes five people $600."
+  },
+  {
    "id": "owed",
    "who": "pat",
    "taps": [
     "Who’s owed"
    ],
-   "text": "Tap Who’s owed to see who the band still owes."
+   "text": "Tap Who’s owed to see each one."
   },
   {
    "id": "name",
@@ -53,6 +58,11 @@
    "text": "Then tap Mark paid. No money moves in the app; it keeps the record."
   },
   {
+   "id": "paid",
+   "who": "pat",
+   "text": "It confirms $120 paid to Sam, by Venmo."
+  },
+  {
    "id": "samlog",
    "who": "sam",
    "text": "On Sam's phone, tap Pay log."
@@ -74,6 +84,11 @@
     "Send to the bandleader"
    ],
    "text": "Say what's wrong, then tap Send to the bandleader."
+  },
+  {
+   "id": "sent",
+   "who": "sam",
+   "text": "It says it's sent to the bandleader."
   },
   {
    "id": "bell",

@@ -48,6 +48,11 @@
    "text": "Tap Post to the band."
   },
   {
+   "id": "posted",
+   "who": "pat",
+   "text": "It says Posted to the band."
+  },
+  {
    "id": "close",
    "who": "pat",
    "text": "Tap the X at the top right to go back to Home."
@@ -95,6 +100,11 @@
     "Take down"
    ],
    "text": "It checks: take it down for everyone, not just you? Tap Take down."
+  },
+  {
+   "id": "downed",
+   "who": "pat",
+   "text": "It says it's taken down for everyone."
   },
   {
    "id": "gone",

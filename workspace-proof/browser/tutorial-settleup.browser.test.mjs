@@ -22,6 +22,7 @@ import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK } from './tutorial-kit.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
+import { sayToast } from './tutorial-calfind.mjs';
 import { bandArt, artShows, paced } from './tutorial-paced.mjs';
 
 const require = createRequire(import.meta.url);
@@ -84,6 +85,11 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   await P.quick(pat, p.locator('#tb-pay'));
   await p.waitForSelector('#sc-pay.on #pay-balances .pb-owed');
   assert.match(flat(await p.innerText('#pay-balances .pb-owed')), /^Who’s owed · 5 people \$600\.00 ›$/);
+  await P.settle(pat);
+  // No jumps: the pay logged off camera is said before its result is shown.
+  R.say(pat, 'logged0');
+  await R.showEach(pat, [p.locator('#pay-balances .pb-owed')]);
+  await P.settle(pat);
   R.say(pat, 'owed');
   await P.tap(pat, '#pay-balances .pb-toggle', 'Who’s owed', '#pay-balances .pb-owed .pb-pill-t');
   await p.waitForSelector('#oot-pay-owed .po-row');
@@ -105,7 +111,7 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   R.say(pat, 'mark');
   assert.match(flat(await p.innerText('#oot-pay-mark')), /No money moves here\./);
   await P.tap(pat, '#oot-pay-mark .pm-go', 'Mark paid');
-  await waitForToast(p, (t) => /Paid: Sam Okafor \$120\.00 · Venmo/.test(t.text));
+  await sayToast(R, pat, 'paid', /^Paid: Sam Okafor \$120\.00 · Venmo/);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
   await p.waitForFunction(() => /all square/.test((document.getElementById('oot-pay-person') || {}).innerText || ''), null, { timeout: 10000 });
   await P.settle(pat);
   R.seg.end(g, pat);
@@ -130,7 +136,7 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   await R.type(sam, '#pe-rep-note', NOTE);
   await R.showEach(sam, [sp.locator('#pe-rep-note')]);   // what was typed, held and ringed, before Send
   await P.tap(sam, '#oot-pay-problem .pe-rep-send', 'Send to the bandleader');
-  await waitForToast(sp, (t) => /Sent to the bandleader/.test(t.text));
+  await sayToast(R, sam, 'sent', /^Sent to the bandleader$/);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
   await sp.waitForFunction(() => /You reported/.test((document.querySelector('#oot-pay-split .pe-report') || {}).innerText || ''), null, { timeout: 10000 });
   await P.settle(sam);
   R.seg.end(g, sam);

@@ -21,6 +21,7 @@ import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, BAND } from './tutorial-kit.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
+import { sayToast } from './tutorial-calfind.mjs';
 import { artShows } from './tutorial-paced.mjs';
 
 const require = createRequire(import.meta.url);
@@ -91,6 +92,7 @@ test('TUT-G Book a gig: Pat adds a gig from Calendar, Sam\'s Home shows it with 
   await R.settle();
   R.say(pat, 'add');
   await R.tap(pat, '#gig-detail-modal #gd-body button.sb', 'Add gig');
+  await sayToast(R, pat, 'saved', /^Gig saved$/);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
   await p.waitForFunction(() => !document.getElementById('gig-detail-modal').classList.contains('on'), null, { timeout: 10000 });
   await R.settle();
   // The Calendar key's gig mark, on the new gig's date (Rich, Dec 13: the key is explained in the next lesson).

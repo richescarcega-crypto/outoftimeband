@@ -91,12 +91,27 @@
   {
    "id": "who",
    "who": "pat",
-   "text": "All four bandmates get it."
+   "text": "Everyone's ticked, so all 4 bandmates get it."
+  },
+  {
+   "id": "untick",
+   "who": "pat",
+   "text": "Untick a name to leave someone out. Pat unticks Dana: 3 of 4."
+  },
+  {
+   "id": "retick",
+   "who": "pat",
+   "text": "Pat wants everyone told, so tick Dana again: all 4."
   },
   {
    "id": "send",
    "who": "pat",
    "text": "Tap Save and notify."
+  },
+  {
+   "id": "saved",
+   "who": "pat",
+   "text": "It says the notice went to all 4 bandmates in the app."
   },
   {
    "id": "notice",
@@ -111,10 +126,20 @@
   {
    "id": "ack",
    "who": "sam",
-   "text": "The change is at the top. Sam taps Got it.",
+   "text": "The change is at the top. Tap Got it.",
    "taps": [
     "Got it"
    ]
+  },
+  {
+   "id": "ackd",
+   "who": "sam",
+   "text": "It says Pat can see Sam got it."
+  },
+  {
+   "id": "ackd2",
+   "who": "sam",
+   "text": "The change is now marked: You acknowledged this."
   },
   {
    "id": "acked",

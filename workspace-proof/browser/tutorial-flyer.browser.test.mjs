@@ -28,7 +28,7 @@ import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, BAND } from './tutorial-kit.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
-import { calendarKey, bothWays } from './tutorial-calfind.mjs';
+import { calendarKey, bothWays, sayToast } from './tutorial-calfind.mjs';
 import { artShows, FIX } from './tutorial-paced.mjs';
 
 const require = createRequire(import.meta.url);
@@ -96,9 +96,14 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with his ow
   await p.waitForSelector('#oot-flyer-import[data-kind="photo"]');
   await R.settle();
   R.say(pat, 'fit');
-  await p.setInputFiles('#oot-flyer-import .fim-file', path.join(FIX, 'venue-harbor-lights.png'));   // SHORTCUT: setInputFiles
+  // The phone's own photo picker can't be filmed: the line says where it happens (SHORTCUT: setInputFiles).
+  await p.setInputFiles('#oot-flyer-import .fim-file', path.join(FIX, 'venue-harbor-lights.png'));
   await p.waitForSelector('#oot-flyer-import .fim-stage', { state: 'visible' });
-  await R.showEach(pat, [p.locator('#oot-flyer-import .fim-stage'), p.locator('#oot-flyer-import .fim-fitseg')]);   // the picked photo, held
+  await R.showEach(pat, [p.locator('#oot-flyer-import .fim-stage')]);   // the picked photo, held
+  await R.settle();
+  R.say(pat, 'fit1');
+  assert.equal(flat(await p.innerText('#oot-flyer-import .fim-fitseg')), 'Fit whole image Fill & reposition');
+  await R.showEach(pat, [p.locator('#oot-flyer-import .fim-fit[data-v="fit"]'), p.locator('#oot-flyer-import .fim-fit[data-v="fill"]')], 1200);
   await R.tap(pat, '#oot-flyer-import .fim-use', 'Use this image');
   await p.waitForSelector('#oot-flyer-import', { state: 'detached' });
   await R.settle();
@@ -129,9 +134,11 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with his ow
   R.say(pat, 'save');
   await R.showEach(pat, [p.locator('#oot-flyer .fly-canvas')]);   // before Save: what it saves (Rich, Dec 13)
   await R.tap(pat, '#oot-flyer .fly-save', 'Save flyer');
-  await waitForToast(p, (t) => t.text.startsWith('Flyer saved'));
+  await sayToast(R, pat, 'saved', /^Flyer saved$/);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
   await p.waitForSelector('#oot-flyer[data-view="saved"] .fly-share');
   assert.match(flat(await p.innerText('#oot-flyer')), /✓ Saved · by Pat Rivera This is the image bandmates get\./);
+  R.say(pat, 'saved2');
+  await R.showEach(pat, [p.locator('#oot-flyer .fly-status').first(), p.locator('#oot-flyer .fly-saved-note')]);   // the notes, said while they're up
   await R.settle();
   R.say(pat, 'share');
   await R.tap(pat, '#oot-flyer .fly-share', 'Share');
@@ -170,7 +177,7 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with his ow
   R.say(pat, 'share3');
   await R.showEach(pat, [p.locator('#app-confirm-message')]);   // before Send: what it posts
   await R.tap(pat, '#app-confirm-ok', 'Send');
-  await waitForToast(p, (t) => t.text === 'Flyer posted to band chat');
+  await sayToast(R, pat, 'posted', /^Flyer posted to band chat$/);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
   await R.settle();
   R.seg.end(g, pat);
 
@@ -197,8 +204,6 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with his ow
   await R.quick(sam, sp.locator('#cmsgs img[alt="Flyer"]').last());
   await sp.waitForFunction(() => /SHARE\s+DOWNLOAD|Share\s+Download/i.test(document.body.innerText), null, { timeout: 10000 });
   assert.match(flat(await sp.innerText('body')), new RegExp('📢 ' + VENUE + ' — ' + LONG + ' · Show 8:00 PM SHARE DOWNLOAD'));
-  await R.settle();
-  R.say(sam, 'more2');
   await R.settle();
   await R.closing(sam, 'next');
   R.seg.end(g, sam);

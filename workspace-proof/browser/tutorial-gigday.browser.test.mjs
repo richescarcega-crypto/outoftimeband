@@ -24,6 +24,7 @@ import { configureHarness, pageErrors, waitForToast, gigMenu } from './app-page.
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, CTX2, BAND } from './tutorial-kit.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
+import { sayToast } from './tutorial-calfind.mjs';
 import { artShows } from './tutorial-paced.mjs';
 
 const require = createRequire(import.meta.url);
@@ -141,10 +142,17 @@ test('TUT-D It\'s gig day: Sam opens Tonight from Home and finds the times, the 
   await R.settle();
   R.say(sam, 'back');   // rule 12: how to come back from Maps
   await R.settle();
-  R.say(sam, 'change');
+  // No jumps (TUTORIAL-STYLE §5): the change Pat made off camera is said before its result is shown.
   assert.match(sv, /Latest change · from Pat Rivera Load-in: 5:30 PM → 5:00 PM/);
+  R.say(sam, 'change0');
+  await R.showEach(sam, [sp.locator('#oot-show .gc-mine .gc-line').first()]);
+  await R.settle();
+  R.say(sam, 'change');
   await R.tap(sam, '#oot-show .sv-ack', 'Got it');
+  await sayToast(R, sam, 'ackd', /^Acknowledged — Pat/);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
   await sp.waitForFunction(() => /You acknowledged this/.test(document.getElementById('oot-show').innerText), null, { timeout: 15000 });
+  R.say(sam, 'ackd2');
+  await R.showEach(sam, [sp.locator('#oot-show .gc-acked')]);   // the green note, said while it's up
   await R.settle();
   const sv2 = flat(await sp.innerText('#oot-show'));
   assert.match(sv2, /For this show Use the side door on Pier Road/i);
@@ -156,6 +164,7 @@ test('TUT-D It\'s gig day: Sam opens Tonight from Home and finds the times, the 
   await R.show(sam, sp.locator('#oot-show .sv-songs'));
   await R.settle();
   R.say(sam, 'more');
+  if (await sp.locator('#oot-show .sv-sync').isVisible().catch(() => false)) await R.showEach(sam, [sp.locator('#oot-show .sv-sync')]);   // "Up to date · last checked …"
   await R.settle();
   await R.closing(sam, 'next');
   R.seg.end(g, sam);

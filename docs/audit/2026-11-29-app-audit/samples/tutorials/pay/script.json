@@ -99,6 +99,11 @@
    ]
   },
   {
+   "id": "logged",
+   "who": "pat",
+   "text": "It says it's logged, and to tap it to mark people paid."
+  },
+  {
    "id": "log",
    "who": "pat",
    "text": "Pay shows the band's total and your cut. Tap the pay log."

@@ -82,7 +82,12 @@
   {
    "id": "fit",
    "who": "pat",
-   "text": "Choose your photo, fit it whole or fill and reposition, then tap Use this image.",
+   "text": "Your phone asks for a photo. Pick one, and it shows here."
+  },
+  {
+   "id": "fit1",
+   "who": "pat",
+   "text": "Fit whole image, or Fill & reposition. Then tap Use this image.",
    "taps": [
     "Use this image"
    ]
@@ -121,10 +126,20 @@
   {
    "id": "save",
    "who": "pat",
-   "text": "Happy with it? Tap Save flyer. The saved image is exactly what the band gets.",
+   "text": "Happy with it? Tap Save flyer.",
    "taps": [
     "Save flyer"
    ]
+  },
+  {
+   "id": "saved",
+   "who": "pat",
+   "text": "It says Flyer saved."
+  },
+  {
+   "id": "saved2",
+   "who": "pat",
+   "text": "Saved by Pat. This is the image bandmates get, even if the band photo changes."
   },
   {
    "id": "share",
@@ -178,6 +193,11 @@
    ]
   },
   {
+   "id": "posted",
+   "who": "pat",
+   "text": "It says the flyer is posted to band chat."
+  },
+  {
    "id": "sam",
    "who": "sam",
    "text": "On Sam's phone, tap Chat."
@@ -196,11 +216,6 @@
    "id": "sam3",
    "who": "sam",
    "text": "Tap it to open it full size, ready to share or download."
-  },
-  {
-   "id": "more2",
-   "who": "sam",
-   "text": "If the gig changes, the flyer offers an updated copy."
   },
   {
    "id": "next",

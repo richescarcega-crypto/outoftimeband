@@ -30,6 +30,7 @@ import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, CAST, CTX2, BAND, setInstruments, myPhoto, PORTRAITS } from './tutorial-kit.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
+import { sayToast } from './tutorial-calfind.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
 
 const require = createRequire(import.meta.url);
@@ -75,7 +76,7 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
   await rosaRow.locator('.oot-pop-kebab').click();
   await p.click('.cal-ev-menu .mbr-role-item');
   await p.locator('#oot-roles .roles-row', { hasText: CAST.rosa.name }).locator('.roles-set[data-role="guest"]').click();
-  await waitForToast(p, (t) => t.text === 'Role updated');
+  await waitForToast(p, (t) => /^Role updated$/);
   await J.closeOverlays(p);
   await J.addGig(p, { months: 0, day: 5, name: GIG, venue: VENUE, settime: '8:00 PM' });
   await J.closeOverlays(p);
@@ -146,7 +147,7 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
   await P.settle(pat);
   R.say(pat, 'add');
   await P.tap(pat, '#pf button.sb', 'Add');
-  await waitForToast(p, (t) => t.text.startsWith(VENUE + ' logged'));
+  await sayToast(R, pat, 'logged', new RegExp('^' + VENUE + ' logged\\. Tap it to mark people paid\\.$'));   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
   await p.waitForSelector('#oot-pay-new', { state: 'detached' });
   const logPill = p.locator('#pay-balances .pb-log-open', { hasText: /Pay log · 1 entry · last / });
   await logPill.waitFor();

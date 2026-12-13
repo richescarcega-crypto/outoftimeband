@@ -42,6 +42,11 @@
    ]
   },
   {
+   "id": "updated",
+   "who": "pat",
+   "text": "It says Role updated. Rosa is a guest now."
+  },
+  {
    "id": "sees",
    "who": "rosa",
    "text": "On Rosa's phone, it now says Guest. Rosa sees gigs, setlists and chat."

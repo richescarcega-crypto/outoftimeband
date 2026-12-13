@@ -67,3 +67,9 @@ export async function walkMenu(R, s, items, id) {
   await R.showEach(s, [...Array(n).keys()].map((k) => items.nth(k)), 1000);
   await R.settle();
 }
+
+/** TOAST LINE (Rich, Dec 13), through the kit's shared helper (tutorial-recut.mjs toastLine, the same in every recut
+ *  branch): line `id` is said while the app's toast matching `re` is up, ringed, and the take fails if it's gone first. */
+import { toastLine } from './tutorial-recut.mjs';
+import { paced } from './tutorial-paced.mjs';
+export const sayToast = (R, s, id, re) => toastLine(R, paced(R), s, id, re);

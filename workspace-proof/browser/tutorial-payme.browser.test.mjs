@@ -21,7 +21,7 @@ import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, CTX2 } from './tutorial-kit.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
-import { walkMenu } from './tutorial-calfind.mjs';
+import { walkMenu, sayToast } from './tutorial-calfind.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
 
 const require = createRequire(import.meta.url);
@@ -87,7 +87,7 @@ test('TUT-PAYME How to pay me: Sam saves his Venmo as the way he likes to be pai
   await P.settle(sam);
   R.say(sam, 'save');
   await P.tap(sam, '#oot-pay-handles .hp-save', 'Save');
-  await waitForToast(sp, (t) => t.text === 'Saved: how to pay you');
+  await sayToast(R, sam, 'saved', /^Saved: how to pay you$/);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
   await P.settle(sam);
   await R.closing(sam, 'next');
   R.seg.end(g, sam);

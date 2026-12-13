@@ -23,7 +23,7 @@ import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK } from './tutorial-kit.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
-import { walkMenu } from './tutorial-calfind.mjs';
+import { walkMenu, sayToast } from './tutorial-calfind.mjs';
 import { bandArt, artShows, paced } from './tutorial-paced.mjs';
 
 const require = createRequire(import.meta.url);
@@ -94,7 +94,7 @@ test('TUT-ANN Post an announcement: Pat posts from Home ⋮ → Announcements, i
   await P.settle(pat);
   R.say(pat, 'post');
   await P.tap(pat, '#oot-ann .ann-post', 'Post to the band');
-  await waitForToast(p, (t) => t.text === 'Posted to the band.');
+  await sayToast(R, pat, 'posted', /^Posted to the band\.$/);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
   await p.waitForSelector('#oot-ann .ann-row');
   R.say(pat, 'close');
   await P.quick(pat, p.locator('#oot-ann .ann-close'));
@@ -135,7 +135,8 @@ test('TUT-ANN Post an announcement: Pat posts from Home ⋮ → Announcements, i
   R.say(pat, 'confirm');
   await R.showEach(pat, [p.locator('#app-confirm-message')]);   // the popup, said and ringed while it's up (Rich, Dec 13)
   await P.tap(pat, '#app-confirm-ok', 'Take down');
-  await waitForToast(p, (t) => t.text === 'Taken down for everyone');
+  await sayToast(R, pat, 'downed', /^Taken down for everyone$/);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
+  await R.settle();
   R.seg.end(g, pat);
 
   // ── Sam: gone. ──

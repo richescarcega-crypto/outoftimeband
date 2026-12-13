@@ -47,6 +47,11 @@
    ]
   },
   {
+   "id": "saved",
+   "who": "sam",
+   "text": "It says Saved: how to pay you."
+  },
+  {
    "id": "next",
    "who": "sam",
    "text": "Next: Mark people paid, or report a mistake."
