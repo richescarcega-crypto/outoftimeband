@@ -81,7 +81,7 @@
         { id: 'pay-me', title: 'How to pay me', aud: ALL },
         { id: 'settle-up', title: 'Mark people paid, or report a pay mistake', aud: ALL, file: 'tutorials/settle-up', len: '1:21', rev: '95a86fc3', burned: false },
         { id: 'contacts', title: 'Band contacts: call, text, email from the app', aud: ALL, file: 'tutorials/contacts', len: '2:05', rev: '889a5b76', burned: false },
-        { id: 'second-band', title: 'Start or join a second band, and switch between them', aud: ALL, file: 'tutorials/second-band', len: '1:01', rev: '02e520c7', burned: false },
+        { id: 'second-band', title: 'Start or join a second band, and switch between them', aud: ALL, file: 'tutorials/second-band', len: '1:10', rev: '7b718f9d', burned: false },
         { id: 'feedback', title: 'Send feedback', aud: ALL }
       ] }
     ]

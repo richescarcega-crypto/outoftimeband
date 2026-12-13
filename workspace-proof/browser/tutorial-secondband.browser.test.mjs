@@ -95,6 +95,10 @@ test('TUT-2BAND A second band: Sam starts The Low Tide Trio from Home ⋮, then 
   R.say(sam, 'back');
   await P.show(sam, sp.locator('#oot-band-logo'));
   await P.settle(sam);
+  // Rich (request 131): being removed from one band leaves the others as they were; the band bar's Switch, where they are, is ringed.
+  R.say(sam, 'removed');
+  await P.show(sam, sp.locator('#oot-band-bar .bb-switch'));
+  await P.settle(sam);
   R.say(sam, 'next');
   await P.settle(sam);
   await P.hold(sam, 1500);

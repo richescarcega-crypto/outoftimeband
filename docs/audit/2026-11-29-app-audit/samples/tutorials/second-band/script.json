@@ -68,6 +68,11 @@
       "text": "You're back in Harbor Street Band. Each band keeps its own songs, gigs and chat."
     },
     {
+      "id": "removed",
+      "who": "sam",
+      "text": "If you're removed from one band, your other bands stay just as they were."
+    },
+    {
       "id": "next",
       "who": "sam",
       "text": "Next: Suggest a song."
