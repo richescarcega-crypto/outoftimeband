@@ -3581,15 +3581,23 @@ Walkthroughs added (js/guides/*.js, each proven by workspace-proof/browser/guide
 - **Fix:** setlist notices now read "SETLIST UPDATED · FROM …"; gig changes and cancellations are unchanged.
 - **Proof:** setlist-publish test checks the label on the member's phone.
 
-### SHARE-ONE-MATE (open, needs Rich's yes)
-- **Who gets stuck:** a bandleader who wants to send the gig flyer to one bandmate inside the app. The setlist share sheet has "Send to a member…", but the flyer share sheet only has Band chat (everyone), or Text, WhatsApp and Email outside the app.
-- **Fix idea:** add the same "Send to a member…" option to the flyer share sheet, so every share sheet offers the band chat and one bandmate.
-- **Proof:** the flyer story test sends a flyer to one member; that member sees it in their chat with Pat, and nobody else does.
+### SHARE-ONE-MATE (fixed Dec 13, Rich said yes)
+- **Who got stuck:** a bandleader who wants to send the gig flyer to one bandmate inside the app. The setlist share sheet has "Send to a member…", but the flyer share sheet only had Band chat (everyone), or Text, WhatsApp and Email outside the app.
+- **Fix:** Share flyer has **👤 Send to a member…** right under Band chat (the same secondary button). It opens the same member picker as the setlist share sheet (`_showShareMemberPicker`, now with an optional callback), asks "Send flyer to Sam Ortiz?", and posts the flyer image into your 1:1 chat with that bandmate (with the same notice a setlist sent to one member gets). Nothing goes to band chat.
+- **Proof:** flyerstory FS2: Pat (a band started from a blank sign-up, Sam and Jo joining by invitation link) books a gig, saves its flyer and sends it to Sam; Sam's chat with Pat shows it as the current flyer and opens the exact saved image; Jo's band chat and her chat with Pat have no flyer; Firestore has no band-chat flyer message. Dark and light screenshots of the button and the picker.
 
-### STAGE-PRINT (open, asked Rich Dec 12)
-- **Who gets stuck:** a musician who wants to print the stage setlist. "Print pages (PNG)" saves pictures; it doesn't open the phone's print screen. (The flyer sheet already has a Print option.)
-- **Fix idea:** a Print button that opens the phone's print screen, with "Save as pictures" kept beside it.
-- **Proof:** the stage export test checks that Print opens a print-ready page with every song and the version line.
+### STAGE-PRINT (fixed Dec 13, Rich said yes)
+- **Who got stuck:** a musician who wants to print the stage setlist. "Print pages (PNG)" saved pictures; it didn't open the phone's print screen. (The flyer sheet already had a Print option.)
+- **Fix:** Stage setlist → Print or download has **🖨 Print** beside **Save as pictures** (renamed from "Print pages (PNG)"; the phone layout's "Phone image (PNG)" is unchanged). Print opens the phone's print screen (`window.print`) with a print stylesheet: US Letter pages in large black-on-white type, every song numbered, set breaks (SET 2, ENCORE), the band · gig · date and the version line on each page, "Page n of N" at the foot, and none of the app. It follows the version and Include choices on screen. As with the flyer's Print, a phone that offers no printing gets the pages saved instead.
+- **Proof:** setlist-publish SP1: Dana (a bandmate who joined by invitation) opens the published rev 2 of a 24-song setlist; Print calls the print screen once (`window.print` stubbed to record the call, a named shortcut); with `page.emulateMedia({ media: 'print' })` all 24 songs in rev 2 order, both breaks, the header and "Published rev 2 · …" on both pages are visible, nothing else on the page is, text is black on white at 28 px, and her private cue isn't there. On screen the print copy never shows. Print-media screenshot and dark/light screenshots of the buttons.
+
+### CSV-FILE (fixed Dec 13, Rich said yes)
+- **Who got stuck:** a bandleader with a song list in a spreadsheet. Songs → Quick paste said "Have a CSV file? Songs ⋮ → Import File", but Songs ⋮ has no Import File item any more (the old CSV import window, `openCsvImportModal`, is no longer reachable from anywhere), so the sentence pointed nowhere.
+- **Fix:** the sentence is gone; under the paste box sits a secondary button, **Choose a file (.csv)**, which opens the phone's file picker (.csv, text/csv, text/plain). The file is read with the app's CSV reader (`_csvParse`, `_csvDetectColumns`, `_csvNormalizeDuration`: quoted commas, a header row with Title/Artist/Key/BPM/Length, or plain Title, Artist rows) and its songs go into the same preview a pasted list gets: each row can be corrected or skipped, a song already in Songs or listed twice is flagged and left out, and the button says "Add N songs". The summary names the file ("tidewater-songs.csv · 4 songs · 3 to add · 1 already in Songs"). Key, BPM and length from the file are saved with the song and in Song details.
+- **Proof:** csvfile CF1: Pat (from a blank sign-up) has one song; picks a fictional 4-song CSV with one duplicate (handed to the file picker with Playwright's setInputFiles, the named shortcut for a person choosing a file); the preview lists all four with the duplicate unticked, "Add 3 songs" adds three, Pat's Songs has four, and Sam's phone shows all four with the key from the file. galaxyreview GR1 checks the new help text and button. Dark and light screenshots of the button and the preview.
+
+### SDV1-SHOW-CLOSE (test failing, found Dec 13)
+- [ ] setlist-publish SDV1 fails on `223ea90` (with or without the Dec 13 three features): after Gig details → ⋮ → Open show view, the show view's close button can't be tapped because `#gig-detail-modal` sits over it ("intercepts pointer events"). **Who may get stuck:** a musician who opens the show view from a gig and can't close it with the X, if the phone shows the same stacking. **Proof of a fix:** SDV1 passes; a picture of the show view over Gig details at 412 px.
 
 ### SETLIST-DRAFT-VISIBLE (open, asked Rich Dec 12)
 - **Who gets stuck:** a bandleader reorders a setlist but hasn't sent it yet. A member opening Setlists already sees the half-finished order, and Stage view offers "Working draft". The bandleader expects the band to see only what was sent. The gig page is fine: it shows the published version.
