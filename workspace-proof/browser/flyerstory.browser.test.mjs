@@ -512,3 +512,87 @@ test('FS1 practice band artwork with one action (and again, adding nothing); por
     fs.writeFileSync(path.join(OUT, 'flyer-tutorial-cuts.json'), JSON.stringify({ rich: [rs, re], dana: [ds, de] }, null, 2));
   }
 });
+
+// ── FS2 (SHARE-ONE-MATE): the flyer to one bandmate ──
+// Pat Rivera leads "Fictional Tidewater Four"; Sam Ortiz and Jo Park join with the invitation link. Pat books a gig,
+// makes and saves its flyer, then Share flyer → Send to a member… → Sam. Sam finds it in his chat with Pat; Jo finds
+// it in neither the band chat nor her chat with Pat.
+// Shortcuts beyond the ones named at the top of this file: light mode for screenshots is switched with the app's own
+// toggleDarkMode through page.evaluate (OOT_THREE_SHOTS=<dir> saves the dark and light screenshots there).
+const SHOTS3 = process.env.OOT_THREE_SHOTS || '';
+async function themeShots3(page, name) {
+  if (!SHOTS3) return;
+  fs.mkdirSync(SHOTS3, { recursive: true });
+  for (const mode of ['dark', 'light']) {
+    await page.evaluate((m) => { if (document.body.classList.contains('light') !== (m === 'light')) window.toggleDarkMode(); for (const id of ['app-toast', 'app-banner']) { const t = document.getElementById(id); if (t) t.style.display = 'none'; } }, mode);
+    await page.waitForTimeout(350);
+    await page.screenshot({ path: path.join(SHOTS3, name + '-' + mode + '.png') });
+  }
+  await page.evaluate(() => { if (document.body.classList.contains('light')) window.toggleDarkMode(); });
+}
+
+test('FS2 Share flyer → Send to a member…: Pat sends the flyer to Sam alone; Sam sees it in his chat with Pat, Jo sees it nowhere', async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const BAND2 = 'Fictional Tidewater Four';
+  const pat = await J.phone('FS2-pat', [], null, CTX);
+  const page = pat.page;
+  await J.startBand(pat, 'Pat Rivera', 'pat@tidewater.example.test', BAND2);
+  const sam = await J.phone('FS2-sam', [], null, CTX);
+  await J.join(sam, await J.inviteLink(page), 'Sam Ortiz', 'sam@tidewater.example.test', BAND2);
+  const jo = await J.phone('FS2-jo', [], null, CTX);
+  await J.join(jo, await J.inviteLink(page), 'Jo Park', 'jo@tidewater.example.test', BAND2);
+  let B = null;
+  await testEnv.withSecurityRulesDisabled(async (ctx) => { const qs = await ctx.firestore().collection('bands').where('name', '==', BAND2).get(); B = qs.docs[0].id; });
+
+  // Pat: a gig, its flyer (the composed poster as it opens), saved.
+  await J.addGig(page, { months: 1, day: 14, name: 'Tidewater Friday', venue: 'The Copper Kettle', settime: '8' });
+  await openFlyer(page, { months: 1, day: 14 });
+  await saveFlyer(page);
+
+  // Share flyer: Band chat, then the new Send to a member… right under it, in the same button style.
+  await flyerShare(page);
+  const acts = await page.$$eval('#oot-flyer-share .fsh-actions button', (bs) => bs.map((b) => [b.textContent, b.className.split(' ')[0]]));
+  assert.deepEqual(acts.slice(0, 2), [['💬 Band chat — send to ' + BAND2, 'oot-btn-secondary'], ['👤 Send to a member…', 'oot-btn-secondary']]);
+  await page.locator('#oot-flyer-share .fsh-dm').scrollIntoViewIfNeeded();
+  await themeShots3(page, 'flyer-send-to-member');
+  await page.click('#oot-flyer-share .fsh-dm');
+  // The same picker the setlist share sheet uses: everyone but Pat.
+  await page.waitForSelector('#share-chooser-overlay');
+  const names = await page.$$eval('#share-chooser-overlay button', (bs) => bs.filter((b) => b.children.length >= 2).map((b) => b.lastElementChild.textContent.trim()));
+  assert.deepEqual(names.sort(), ['Jo Park', 'Sam Ortiz'], 'Sam and Jo to choose from');
+  await themeShots3(page, 'flyer-member-picker');
+  await page.locator('#share-chooser-overlay button', { hasText: 'Sam Ortiz' }).click();
+  await page.waitForSelector('#app-confirm', { state: 'visible' });
+  assert.match(await page.innerText('#app-confirm'), /This sends the saved flyer \(The Copper Kettle\) to Sam Ortiz only, in your chat with them\./);
+  const mark = await toastMark(page);
+  await page.click('#app-confirm-ok');
+  await nextToast(page, mark, (t) => t.text === 'Flyer sent to Sam Ortiz' && isSuccess(t));
+
+  // Written once, to the Pat–Sam conversation only; nothing in band chat.
+  const band = Object.values(await listDocs(testEnv, `bands/${B}/messages`)).filter((m) => m.imageKind === 'flyer');
+  assert.equal(band.length, 0, 'not posted to band chat');
+  const saved = Object.values(await listDocs(testEnv, `bands/${B}/flyers`))[0];
+
+  // Sam: his chat with Pat shows the flyer, current, and it opens the exact image Pat saved.
+  await J.openDm(sam.page, 'Pat Rivera');
+  await sam.page.waitForSelector('#cmsgs img[alt="Flyer"]', { timeout: 20000 });
+  await scrollToLast(sam.page, '#cmsgs img[alt="Flyer"]');
+  const cf = await chatFlyers(sam.page);
+  assert.equal(cf.length, 1);
+  assert.match(cf[0].caption, /^📢 The Copper Kettle — /);
+  assert.equal(cf[0].state, 'current');
+  await sam.page.locator('#cmsgs img[alt="Flyer"]').last().click();
+  await sam.page.waitForSelector('#img-lightbox', { state: 'visible' });
+  assert.equal(await sam.page.getAttribute('#img-lightbox-img', 'src'), saved.export, 'Sam opens the flyer Pat saved');
+  if (SHOTS3) await sam.page.screenshot({ path: path.join(SHOTS3, 'flyer-sam-chat-with-pat.png') });
+
+  // Jo: no flyer in band chat, none in her chat with Pat.
+  await J.openBandChat(jo.page);
+  await jo.page.waitForTimeout(1500);
+  assert.equal(await jo.page.locator('#cmsgs img[alt="Flyer"]').count(), 0, 'Jo\'s band chat has no flyer');
+  await J.openDm(jo.page, 'Pat Rivera');
+  await jo.page.waitForTimeout(1500);
+  assert.equal(await jo.page.locator('#cmsgs img[alt="Flyer"]').count(), 0, 'Jo\'s chat with Pat has no flyer');
+
+  for (const s of [pat, sam, jo]) await s.ctx.close();
+});

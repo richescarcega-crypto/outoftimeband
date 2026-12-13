@@ -16581,6 +16581,31 @@ body.oot-band-mode #next-gig-countdown #ngc-detail{transform:translateY(-10px);l
 #oot-show .sv-rev{font-size:11.5px;color:#8fc2ff;margin-top:2px;}
 .stg-pages{display:flex;flex-direction:column;gap:8px;margin-top:10px;}
 .stg-canvas{width:100%;height:auto;border-radius:6px;box-shadow:0 2px 10px rgba(0,0,0,.4);}
+/* STAGE-PRINT (Dec 13): Stage setlist → Print. The print copy exists only for the printer; while it prints, the app is hidden. */
+#oot-stage-print{display:none;}
+@media print{
+  @page{size:letter;margin:.5in;}
+  html:has(> body.oot-stage-printing),body.oot-stage-printing{background:#fff !important;color:#000 !important;transition:none !important;height:auto !important;min-height:0 !important;overflow:visible !important;position:static !important;padding:0 !important;margin:0 !important;}
+  body.oot-stage-printing::before,body.oot-stage-printing::after{display:none !important;content:none !important;}
+  body.oot-stage-printing > *:not(#oot-stage-print){display:none !important;}
+  body.oot-stage-printing #oot-stage-print{display:block !important;color:#000;background:#fff;font-family:'Russo One',Arial,Helvetica,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  #oot-stage-print .sp-page{break-after:page;page-break-after:always;}
+  #oot-stage-print .sp-page:last-child{break-after:auto;page-break-after:auto;}
+  #oot-stage-print .sp-head{border-bottom:3pt solid #000;padding-bottom:6pt;margin-bottom:10pt;}
+  #oot-stage-print .sp-title{font-size:18pt;line-height:1.2;}
+  #oot-stage-print .sp-rev{font-family:'Exo 2',Arial,Helvetica,sans-serif;font-weight:700;font-size:12pt;margin-top:3pt;}
+  #oot-stage-print .sp-rows{list-style:none;margin:0;padding:0;}
+  #oot-stage-print .sp-rows li{break-inside:avoid;page-break-inside:avoid;}
+  #oot-stage-print .sp-song{display:flex;align-items:baseline;gap:12pt;font-size:21pt;line-height:27pt;}
+  #oot-stage-print .sp-n{flex:0 0 1.6em;text-align:right;}
+  #oot-stage-print .sp-t{flex:1;min-width:0;}
+  #oot-stage-print .sp-sub{font-size:16pt;white-space:nowrap;}
+  #oot-stage-print .sp-sec{font-size:15pt;line-height:22pt;letter-spacing:1.5pt;margin-top:8pt;padding-top:4pt;border-top:1.5pt solid #000;}
+  #oot-stage-print .sp-rows > .sp-sec:first-child{margin-top:0;border-top:0;padding-top:0;}
+  #oot-stage-print .sp-note,#oot-stage-print .sp-cue{font-family:'Exo 2',Arial,Helvetica,sans-serif;font-size:12pt;line-height:16pt;padding-left:calc(1.6em + 12pt);}
+  #oot-stage-print .sp-cue{font-style:italic;}
+  #oot-stage-print .sp-foot{font-family:'Exo 2',Arial,Helvetica,sans-serif;font-size:10pt;margin-top:12pt;}
+}
 #oot-show .sv-key{font-family:'Russo One',sans-serif;font-size:11px;color:#0d2050;background:#f5c518;border-radius:4px;padding:0 5px;margin-left:4px;}
 #oot-show .sv-bandnote{color:#cfe0ff;font-size:12.5px;}
 #oot-show .sv-cue{color:#ffd6f0;font-size:12.5px;}
@@ -32550,21 +32575,53 @@ function _ootOpenStage(s){
         '<div class="onb-label">Include</div>' + [['keys', 'Keys'], ['tempos', 'Tempos'], ['timings', 'Timings'], ['bandNotes', 'Band song notes'], ['myCues', 'My private cues (only on my copy)']].map(function(o){ return '<label class="med-check"><input type="checkbox" class="stg-inc" data-k="' + o[0] + '"' + (st.include[o[0]] ? ' checked' : '') + '> ' + o[1] + '</label>'; }).join('') +
         (st.include.myCues ? '<div class="fly-private">This copy includes your private cues — don\'t share it with the band.</div>' : '') +
         '<div class="stg-pages">' + pages.map(function(p, i){ return '<canvas class="stg-canvas" data-page="' + i + '"></canvas>'; }).join('') + '</div><div class="onb-muted stg-count">' + pages.length + ' page' + (pages.length === 1 ? '' : 's') + ' · ' + _ootE(pages[0].revLabel) + '</div>' +
-        '<div class="onb-label">Download</div><div class="oot-view-actions"><button type="button" class="oot-view-action stg-dl">' + (st.format === 'print' ? 'Print pages (PNG)' : 'Phone image (PNG)') + '</button>' +
+        '<div class="onb-label">Print or download</div><div class="oot-view-actions"><button type="button" class="oot-view-action stg-print">🖨 Print</button><button type="button" class="oot-view-action stg-dl">' + (st.format === 'print' ? 'Save as pictures' : 'Phone image (PNG)') + '</button>' +
         '<button type="button" class="oot-view-action stg-txt">Text (.txt)</button><button type="button" class="oot-view-action stg-csv">Spreadsheet (.csv)</button></div></div>';
       ov.querySelectorAll('.stg-canvas').forEach(function(c){ _ootDrawStagePage(c, pages[Number(c.getAttribute('data-page'))], st.format); });
-      ov.querySelector('.stg-close').onclick = function(){ ov.remove(); };
+      ov.querySelector('.stg-close').onclick = function(){ ov.remove(); _ootStagePrintDone(); };
       ov.querySelectorAll('.stg-src').forEach(function(b){ b.onclick = function(){ st.source = b.getAttribute('data-v'); draw(); }; });
       ov.querySelectorAll('.stg-fmt').forEach(function(b){ b.onclick = function(){ st.format = b.getAttribute('data-v'); draw(); }; });
       ov.querySelectorAll('.stg-inc').forEach(function(c){ c.onchange = function(){ st.include[c.getAttribute('data-k')] = c.checked; draw(); }; });
       ov.querySelector('.stg-dl').onclick = function(){
         ov.querySelectorAll('.stg-canvas').forEach(function(c, i){ c.toBlob(function(b){ _flyerDownloadBlob(b, file('png', i + 1)); }, 'image/png'); });
       };
+      // STAGE-PRINT (Dec 13): the phone's print screen, as the flyer's Print does; if printing isn't offered, the pages are saved instead.
+      ov.querySelector('.stg-print').onclick = function(){
+        var printed = _ootStagePrint(SP().stage(songs(), Object.assign(opts(), { format: 'print' })), file('pdf').replace(/\.pdf$/, ''));
+        if(!printed){ ov.querySelectorAll('.stg-canvas').forEach(function(c, i){ c.toBlob(function(b){ _flyerDownloadBlob(b, file('png', i + 1)); }, 'image/png'); }); toast('This phone couldn\'t open printing, so the pages were saved as pictures instead.', {tone:'info', duration:5000}); }
+      };
       ov.querySelector('.stg-txt').onclick = function(){ _flyerDownloadBlob(new Blob([SP().text(songs(), opts())], { type: 'text/plain' }), file('txt')); };
       ov.querySelector('.stg-csv').onclick = function(){ _flyerDownloadBlob(new Blob([SP().csv(songs(), Object.assign(opts(), { include: Object.assign({}, st.include, { myCues: false }) }))], { type: 'text/csv' }), file('csv')); };
     }
     draw();
   }, function(err){ _ootBandWriteFailed(err, 'setlist'); });
+}
+/** STAGE-PRINT: the stage pages as black-on-white print (letter pages, large type, every page with the band, gig and
+ *  version), shown only to the printer: the print stylesheet hides the app while body.oot-stage-printing is set.
+ *  Returns false when the phone offers no printing. */
+function _ootStagePrint(pages, title){
+  if(typeof window.print !== 'function') return false;
+  var old = document.getElementById('oot-stage-print'); if(old) old.remove();
+  var el = document.createElement('div'); el.id = 'oot-stage-print';
+  el.innerHTML = pages.map(function(p){
+    return '<section class="sp-page"><header class="sp-head"><div class="sp-title">' + _ootE(p.header) + '</div><div class="sp-rev">' + _ootE(p.revLabel) + '</div></header><ol class="sp-rows">' +
+      p.rows.map(function(r){
+        if(r.kind === 'section') return '<li class="sp-sec">' + _ootE(r.text) + '</li>';
+        if(r.kind === 'song') return '<li class="sp-song"><span class="sp-n">' + r.num + '.</span><span class="sp-t">' + _ootE(r.text) + '</span>' + (r.sub ? '<span class="sp-sub">' + _ootE(r.sub) + '</span>' : '') + '</li>';
+        return '<li class="sp-' + (r.kind === 'cue' ? 'cue' : 'note') + '">' + (r.kind === 'cue' ? 'My cue: ' : '') + _ootE(r.text) + '</li>';
+      }).join('') + '</ol><footer class="sp-foot">Page ' + p.page + ' of ' + p.pages + ' · ' + _ootE(p.revLabel) + '</footer></section>';
+  }).join('');
+  document.body.appendChild(el);
+  if(!_ootStagePrint.title) _ootStagePrint.title = document.title;
+  document.title = title || document.title;   // the name a saved PDF gets
+  document.body.classList.add('oot-stage-printing');
+  window.addEventListener('afterprint', _ootStagePrintDone, { once: true });
+  try { window.print(); } catch(e){ _ootStagePrintDone(); return false; }
+  return true;
+}
+function _ootStagePrintDone(){
+  document.body.classList.remove('oot-stage-printing');
+  if(_ootStagePrint.title){ document.title = _ootStagePrint.title; _ootStagePrint.title = ''; }
 }
 /** One stage page: large numbered songs, sections in gold, header and version on every page. */
 function _ootDrawStagePage(c, page, format){
@@ -34016,6 +34073,7 @@ function _ootFlyerShareSheet(){
     '<div class="fsh-dims onb-muted"></div>' +
     '<div class="fsh-actions">' +
       _ootBtn('secondary', '💬 Band chat — send to ' + _ootE(_ootBandName()), 'fsh-chat fly-send') +
+      _ootBtn('secondary', '👤 Send to a member…', 'fsh-dm') +
       _ootBtn('secondary', '⇧ Other apps — Messages, WhatsApp, Instagram…', 'fsh-apps') +
       _ootBtn('secondary', '⬇ Download', 'fsh-download fly-download') +
       _ootBtn('secondary', '⧉ Copy caption', 'fsh-caption') +
@@ -34038,6 +34096,8 @@ function _ootFlyerShareSheet(){
   };
   ov.querySelectorAll('.fsh-format').forEach(function(b){ b.onclick = function(){ st.fmt = b.getAttribute('data-format'); ov.querySelectorAll('.fsh-format').forEach(function(x){ x.setAttribute('aria-pressed', String(x === b)); }); show(); }; });
   q('.fsh-chat').onclick = function(){ ov.remove(); _ootFlyerSend(); };
+  // SHARE-ONE-MATE (Dec 13): one bandmate, into your chat with them; the same picker as the setlist share sheet.
+  q('.fsh-dm').onclick = function(){ ov.remove(); _showShareMemberPicker('flyer', function(m){ _ootFlyerSend(m); }); };
   q('.fsh-apps').onclick = function(){
     _ootFlyerExportBlob(st.fmt).then(function(b){
       var name = _ootFlyerFileName(st.fmt);
@@ -34103,16 +34163,31 @@ function _ootFlyerDownload(){
     c.toBlob(function(b){ _flyerDownloadBlob(b, _ootFlyerFileName('print')); }, 'image/png');
   });
 }
-function _ootFlyerSend(){
+/** Post the saved flyer to band chat, or (with a member from the picker) to your chat with that one bandmate. */
+function _ootFlyerSend(toMember){
   var F = _ootFly; if(!F || !F.saved) return;
   var destBand = _ootBandIdNow(), destName = _ootBandName();
-  appConfirm({ title: 'Send flyer to ' + destName + '?', message: 'This posts the saved flyer (' + (F.text.venue || 'this gig') + ') to ' + destName + '\'s band chat.', okLabel: 'Send', destructive: false }).then(function(ok){
+  var mate = toMember && toMember.id != null ? toMember : null, mateName = mate ? (mate.name || 'this bandmate') : '';
+  appConfirm(mate
+    ? { title: 'Send flyer to ' + mateName + '?', message: 'This sends the saved flyer (' + (F.text.venue || 'this gig') + ') to ' + mateName + ' only, in your chat with them.', okLabel: 'Send', destructive: false }
+    : { title: 'Send flyer to ' + destName + '?', message: 'This posts the saved flyer (' + (F.text.venue || 'this gig') + ') to ' + destName + '\'s band chat.', okLabel: 'Send', destructive: false }).then(function(ok){
     if(!ok) return;
     var now = new Date();
     var ver = F.saved.version || 1;
     var txt = (ver > 1 ? '📢 Updated flyer (version ' + ver + ') · ' : '📢 ') + (F.text.venue || '') + (F.text.date ? ' — ' + F.text.date : '') + (F.text.time ? ' · ' + F.text.time : '') + (ver > 1 ? '\nThis replaces the earlier flyer.' : '');
-    var p = saveMsg({ who: ME, to: 'band', txt: txt, image: F.saved.export, imageKind: 'flyer', shareType: 'flyer:' + String(F.ev.id) + ':' + ver + ':' + String(F.ev.date || ''), _dest: destBand,
-      time: now.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}), day: now.toLocaleDateString([], {weekday:'short', month:'short', day:'numeric'}) });
+    var msg = { who: ME, to: mate ? mate.id : 'band', txt: txt, image: F.saved.export, imageKind: 'flyer', shareType: 'flyer:' + String(F.ev.id) + ':' + ver + ':' + String(F.ev.date || ''), _dest: destBand,
+      time: now.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}), day: now.toLocaleDateString([], {weekday:'short', month:'short', day:'numeric'}) };
+    if(mate){
+      // The same notice a setlist sent to one member gets (_sendShareToMember).
+      var threadKey = (typeof _chatThreadKeyForNotify === 'function') ? _chatThreadKeyForNotify(mate.id) : ('dm-' + String(mate.id));
+      msg.notificationId = (typeof _makeNotificationId === 'function') ? _makeNotificationId('chat', threadKey) : '';
+      var pd = saveMsg(msg);
+      try { _trackActivity('send_message'); } catch(e){}
+      try { if(typeof notifyBand === 'function') notifyBand('chat', (myName || 'Member') + ' sent you a message', '📢 Flyer: ' + (F.text.venue || 'the gig'), '/', { targetMemberId: mate.id, notificationId: msg.notificationId, threadKey: threadKey, ttlSeconds: 600 }); } catch(e){}
+      _ootAfterWrite(pd, function(){ _ootBeta('flyer.sent_to_member'); toast('Flyer sent to ' + mateName, {tone:'success'}); });
+      return;
+    }
+    var p = saveMsg(msg);
     _ootAfterWrite(p, function(){ _ootBeta('flyer.posted_to_chat'); toast('Flyer posted to band chat', {tone:'success'}); });
   });
 }
@@ -41727,8 +41802,14 @@ function openImportSongsModal(){
     ov.innerHTML =
       '<div class="mo" style="max-height:88vh;display:flex;flex-direction:column;">'+
         '<div class="moh" style="flex-shrink:0;"><span class="mot" style="color:#f5c518;">Paste songs</span><button style="background:none;border:none;color:#8aa8d6;font-size:18px;cursor:pointer;padding:2px 6px;line-height:1;" onclick="closeImportSongsModal()">&#10005;</button></div>'+
-        '<p id="import-songs-help" style="font-size:12px;color:#8aa8d6;margin-bottom:10px;line-height:1.4;flex-shrink:0;">Paste one song per line: <b>Title - Artist</b>, <b>Title, Artist</b>, or two columns copied from a spreadsheet. You check every song before anything is added. (Have a CSV file? Songs ⋮ → Import File.)</p>'+
+        '<p id="import-songs-help" style="font-size:12px;color:#8aa8d6;margin-bottom:10px;line-height:1.4;flex-shrink:0;">Paste one song per line: <b>Title - Artist</b>, <b>Title, Artist</b>, or two columns copied from a spreadsheet. You check every song before anything is added.</p>'+
         '<textarea id="import-songs-textarea" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" placeholder="Free Bird - Lynyrd Skynyrd&#10;Hotel California, Eagles&#10;Sweet Child O Mine&#9;Guns N Roses" style="width:100%;min-height:150px;background:#060e1c;border:1px solid #1a3a8a;border-radius:8px;padding:10px;color:#e8f0ff;font-family:\'Exo 2\',sans-serif;font-size:13px;outline:none;resize:vertical;box-sizing:border-box;flex-shrink:0;"></textarea>'+
+        // CSV-FILE (Dec 13): a spreadsheet saved as CSV goes into the same preview as a pasted list.
+        '<button type="button" id="import-songs-file-btn" class="cb" onclick="document.getElementById(\'import-songs-file\').click()" style="width:100%;margin-top:8px;display:flex;align-items:center;justify-content:center;gap:6px;flex-shrink:0;">'+
+          '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>'+
+          '<span>Choose a file (.csv)</span>'+
+        '</button>'+
+        '<input type="file" id="import-songs-file" accept=".csv,text/csv,text/plain" style="display:none;" onchange="_ootPasteFilePick(event)">'+
         '<div id="import-songs-preview-summary" style="margin-top:8px;font-size:11px;color:#4a9eff;min-height:14px;flex-shrink:0;"></div>'+
         '<div id="import-songs-preview-list" style="display:none;margin-top:8px;flex:1;min-height:120px;overflow-y:auto;border:1px solid rgba(74,158,255,.18);border-radius:12px;padding:6px;background:rgba(6,14,28,.45);"></div>'+
         '<div style="display:flex;gap:8px;margin-top:10px;flex-shrink:0;">'+
@@ -41741,6 +41822,7 @@ function openImportSongsModal(){
     var ta = document.getElementById('import-songs-textarea');
     if(ta){
       ta.oninput = function(){
+        window.__importSongsSource = '';
         resetImportSongsPreview(false);
         var parsed = parseImportSongsText(this.value);
         var summary = document.getElementById('import-songs-preview-summary');
@@ -41754,6 +41836,7 @@ function openImportSongsModal(){
   ov.style.display = 'flex';
   var ta = document.getElementById('import-songs-textarea');
   if(ta){ ta.value = ''; }
+  window.__importSongsSource = '';
   resetImportSongsPreview(true);
 }
 function closeImportSongsModal(){
@@ -41837,13 +41920,15 @@ function _ootPasteCount(){
   var summary = document.getElementById('import-songs-preview-summary');
   if(summary){
     var d1 = rows.filter(function(r){ return r.duplicate; }).length, d2 = rows.filter(function(r){ return r.dupInPaste; }).length, mi = rows.filter(function(r){ return r.missingArtist; }).length;
-    summary.textContent = rows.length + ' line' + (rows.length === 1 ? '' : 's') + ' · ' + n + ' to add' + (d1 ? ' · ' + d1 + ' already in Songs' : '') + (d2 ? ' · ' + d2 + ' pasted twice' : '') + (mi ? ' · ' + mi + ' without an artist' : '');
+    var src = window.__importSongsSource || '';
+    summary.textContent = (src ? src + ' · ' + rows.length + ' song' + (rows.length === 1 ? '' : 's') : rows.length + ' line' + (rows.length === 1 ? '' : 's')) + ' · ' + n + ' to add' + (d1 ? ' · ' + d1 + ' already in Songs' : '') + (d2 ? ' · ' + d2 + ' pasted twice' : '') + (mi ? ' · ' + mi + ' without an artist' : '');
   }
 }
-function previewImportSongs(){
+function previewImportSongs(fileRows){
   var ta = document.getElementById('import-songs-textarea');
   if(!ta) return;
-  var rows = _ootPasteFlag(parseImportSongsText(ta.value));
+  if(!Array.isArray(fileRows)) window.__importSongsSource = '';
+  var rows = _ootPasteFlag(Array.isArray(fileRows) ? fileRows : parseImportSongsText(ta.value));
   if(!rows.length){ toast('Nothing to preview', {tone:'error'}); return; }
   var list = document.getElementById('import-songs-preview-list');
   var previewBtn = document.getElementById('import-songs-preview-btn');
@@ -41883,6 +41968,44 @@ function previewImportSongs(){
   if(commitBtn) commitBtn.style.display = 'block';
   _ootPasteCount();
 }
+/** CSV-FILE: rows from a chosen file, through the shared CSV reader (_csvParse). A header row with Title (and
+ *  Artist, Key, BPM, Length) is used when present; otherwise the first column is the title and the second the artist,
+ *  and a one-column line is read like a pasted line ("Title - Artist"). Duplicates are flagged by the paste preview. */
+function _ootPasteFileRows(text){
+  var grid = _csvParse(String(text || ''));
+  if(!grid.length) return [];
+  var cols = _csvDetectColumns(grid[0]), start = 0;
+  if(cols.title >= 0) start = 1; else cols = { title: 0, artist: 1, key: -1, bpm: -1, duration: -1 };
+  var out = [];
+  for(var i = start; i < grid.length; i++){
+    var row = grid[i] || [], cell = function(c){ return c >= 0 && row[c] != null ? String(row[c]).trim() : ''; };
+    var title = cell(cols.title), artist = cell(cols.artist);
+    if(start === 0 && row.filter(function(c){ return String(c).trim(); }).length === 1 && title){
+      var one = parseImportSongsText(title)[0]; if(one){ title = one.title; artist = one.artist; }
+    }
+    title = _normalizeImportSongText(title); artist = _normalizeImportSongText(artist);
+    if(!title) continue;
+    var bpm = parseInt(cell(cols.bpm), 10) || 0;
+    out.push({ lineNumber: i + 1, raw: row.join(','), title: title, artist: artist, method: 'file',
+      key: cell(cols.key), bpm: bpm, dur: _csvNormalizeDuration(cell(cols.duration)) });
+  }
+  return out;
+}
+function _ootPasteFilePick(ev){
+  var input = ev && ev.target, f = input && input.files && input.files[0];
+  if(!f) return;
+  var reader = new FileReader();
+  reader.onload = function(e){
+    var rows = [];
+    try { rows = _ootPasteFileRows(e.target.result || ''); } catch(err){ rows = []; }
+    try { input.value = ''; } catch(e2){}
+    if(!rows.length){ toast('No songs found in ' + f.name + '. Save it as CSV with a title on each row.', {tone:'error', duration:5000}); return; }
+    window.__importSongsSource = f.name;
+    previewImportSongs(rows);
+  };
+  reader.onerror = function(){ try { input.value = ''; } catch(e2){} toast('Could not read that file', {tone:'error'}); };
+  reader.readAsText(f, 'utf-8');
+}
 function commitImportSongs(){
   var rows = window.__importSongsPreviewRows || [];
   if(!rows.length){ previewImportSongs(); rows = window.__importSongsPreviewRows || []; }
@@ -41900,12 +42023,19 @@ function commitImportSongs(){
       id: Date.now() + Math.floor(Math.random()*100000) + newSongs.length,
       title: _ootTitleCaseText ? _ootTitleCaseText(r.title) : r.title,
       artist: r.artist || '',
-      key: '',
-      dur: '',
+      key: r.key || '',
+      dur: r.dur || '',
       addedBy: ME
     };
+    if(r.bpm) newSong.bpm = r.bpm;
     library.push(newSong);
     newSongs.push(newSong);
+    // A CSV file's key, BPM and length also go to Song details, as the old file import did.
+    if(r.key || r.bpm || r.dur){
+      var det = Object.assign({}, songDetails[String(newSong.id)] || {}, { key: r.key || '', bpm: r.bpm || 0, dur: r.dur || '' });
+      songDetails[String(newSong.id)] = det;
+      try { var w = _ootSongDetailsWrite(newSong.id, det); if(w && w.catch) w.catch(function(){}); } catch(e){}
+    }
   });
   if(!newSongs.length){ toast('No new songs imported', {tone:'error'}); return; }
   var lookup = !!(document.getElementById('import-songs-lookup') || {}).checked;
@@ -44164,7 +44294,7 @@ function _showUnifiedShareSheet(shareType, formats, onPickFmt, opts){
 }
 
 // Sub-sheet: pick a single member to DM. Shows on top of the unified sheet.
-function _showShareMemberPicker(shareType){
+function _showShareMemberPicker(shareType, onPick){   // onPick(member): the caller sends (the flyer does); otherwise a text share
   var existing = document.getElementById('share-chooser-overlay');
   if(existing) existing.remove();
   var ov = document.createElement('div');
@@ -44215,7 +44345,8 @@ function _showShareMemberPicker(shareType){
     row.appendChild(nameEl);
     row.onclick = function(){
       ov.remove();
-      _sendShareToMember(m.id, shareType, _buildShareSummary(shareType));
+      if(typeof onPick === 'function') onPick(m);
+      else _sendShareToMember(m.id, shareType, _buildShareSummary(shareType));
     };
     sheet.appendChild(row);
   });

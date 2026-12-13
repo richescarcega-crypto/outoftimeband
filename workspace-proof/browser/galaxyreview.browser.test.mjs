@@ -76,7 +76,8 @@ test('GR1 Galaxy review: Quick paste preview, Add Song → Find, needs-setlist r
   // ── 1. Quick paste: a preview to correct or skip rows; duplicates in the paste; "Add 4 songs". ──
   await songsMenu(page, 'Quick paste');
   await page.waitForSelector('#import-songs-textarea', { state: 'visible' });
-  assert.match(await page.innerText('#import-songs-help'), /You check every song before anything is added\. \(Have a CSV file\? Songs ⋮ → Import File\.\)/, 'paste, not file import');
+  assert.match(await page.innerText('#import-songs-help'), /You check every song before anything is added\.$/, 'paste; the file button sits under the box (CSV-FILE)');
+  assert.equal(await page.innerText('#import-songs-file-btn'), 'Choose a file (.csv)');
   await page.fill('#import-songs-textarea', ['Harbor Lights - Mira Holt', 'Northbound Train - Mira Holt', 'harbor lights - mira holt', 'Night Owl Blues, The Fictionals', 'Paper Moon Waltz'].join('\n'));
   await page.click('#import-songs-preview-btn');
   await page.waitForSelector('#import-songs-preview-list .ip-row');
@@ -100,7 +101,7 @@ test('GR1 Galaxy review: Quick paste preview, Add Song → Find, needs-setlist r
   assert.equal(await page.locator('#import-songs-preview-list .ip-st').first().innerText(), 'Already in Songs · left out');
   assert.equal(await page.innerText('#import-songs-commit-btn'), 'Choose songs to add');
   assert.ok(await page.isDisabled('#import-songs-commit-btn'));
-  await page.click('#import-songs-modal .cb');
+  await page.click('#import-songs-modal .cb:has-text("Cancel")');
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
   const lib = Object.values(await listDocs(testEnv, `bands/${B}/library`));
   assert.deepEqual(lib.map((s) => s.title + ' · ' + s.artist).sort(), ['Harbor Lights · Mira Holt', 'Night Owl Blues · The Fictionals', 'Northbound Train · Mira Holt', 'Paper Moon Waltz · The Fictionals']);
