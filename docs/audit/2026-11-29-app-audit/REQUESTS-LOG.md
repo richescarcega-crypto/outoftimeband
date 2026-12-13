@@ -84,4 +84,4 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 | 3 | import-songs (10) | Dec 12 |
 | 4 | fill-details (11) | Dec 12 |
 | 5 | stage-setlist (15) | Dec 12, 4:12 PM |
-| 6 | publish-setlist (13), final cut 99c0457 | Dec 12, ~4:55 PM (an outdated import-songs cut was sent as "6" first and withdrawn) |
+| 6 | publish-setlist (13), final cut 99c0457 | Dec 12, 4:30 PM (an outdated import-songs cut was sent as "6" first and withdrawn) |
