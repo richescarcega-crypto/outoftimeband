@@ -13,12 +13,7 @@
     {
       "id": "dots",
       "who": "sam",
-      "text": "Want to see the options for Home? Tap the three dots."
-    },
-    {
-      "id": "options",
-      "who": "sam",
-      "text": "There's help, announcements, notifications, settings and more."
+      "text": "Tap the three dots at the top."
     },
     {
       "id": "create",

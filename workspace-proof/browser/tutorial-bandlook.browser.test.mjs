@@ -30,7 +30,7 @@ import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK } from './tutorial-kit.mjs';
 import { bandArt, artShows, paced, HARBOR_ART, FIX } from './tutorial-paced.mjs';
-import { keepCut, menuTour, held, toastTap } from './tutorial-recut.mjs';
+import { keepCut, held, toastTap } from './tutorial-recut.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -75,10 +75,8 @@ test('TUT-LOOK Make it your band: Pat changes the logo (HEIC turned away, Circle
   R.say(pat, 'hook');   // rules 10, 16, 18: the logo and photo named and ringed, then the three dots, ringed before the tap
   await R.showEach(pat, [p.locator('#oot-band-logo'), p.locator('#oot-home-photo')]);
   await P.settle(pat);
-  R.say(pat, 'dots');   // Rich: every ⋮ is led in with "Want to see the options for …? Tap the three dots."
+  R.say(pat, 'dots');   // Home ⋮ is a long menu: the line names only the tap, and the next line names the row tapped (TUTORIAL-STYLE)
   await P.quick(pat, p.locator('#home-menu-btn'));
-  R.say(pat, 'options');   // the ⋮ menu: each option ringed top to bottom
-  await menuTour(R, pat, p.locator('#home-menu-popup'));
   R.say(pat, 'menu');
   await P.tap(pat, '#home-menu-popup .hm-change-logo', 'Change logo', '#home-menu-popup .hm-change-logo .songs-sheet-btn-label');
   await p.waitForSelector('#oot-media[data-slot="logo"]');
