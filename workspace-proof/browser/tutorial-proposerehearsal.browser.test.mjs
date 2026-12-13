@@ -30,7 +30,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
-import { journeys } from './journeys.mjs';
+import { journeys, PW } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, clockScript, CLOCK, CAST, CTX2, BAND, setInstruments, bandArt as kitArt, myPhoto, PORTRAITS } from './tutorial-kit.mjs';
 import { bandArt, artShows, paced } from './tutorial-paced.mjs';
 import { richRules } from './tutorial-richrules.mjs';
@@ -56,6 +56,20 @@ after(async () => {
   if (server) await server.close();
   if (testEnv) await testEnv.cleanup();
 });
+
+/** Off camera, on a bandmate's own phone: open the app and sign in to the account made at join (Welcome → I already
+ *  made my account → email and password → Sign in), landing on the band's Home. */
+async function signInOff(J, page, email) {
+  await page.goto(J.appUrl());
+  await J.waitOnb(page, 'welcome');
+  await page.click('#oot-onboard .onb-go-signin');
+  await J.waitOnb(page, 'sign-in');
+  await page.fill('#oot-onboard .onb-email', email);
+  await page.fill('#oot-onboard .onb-password', PW);
+  await page.click('#oot-onboard .onb-submit');
+  await J.waitOnb(page, 'none');
+  await J.homeShows(page, BAND);
+}
 
 /** Off camera, on a bandmate's own phone: Home → the cue → Vote → an answer for each date → Save vote. */
 async function voteOff(page, answers) {
@@ -85,13 +99,12 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   await J.startBand(pat, CAST.pat.name, CAST.pat.email, BAND);
   await kitArt(J, p);
   await myPhoto(J, p, 'pat');   // rule 9: Pat, Sam and Ed add their own profile photos, each on their own phone
-  const others = {};
   for (const k of ['sam', 'ed', 'jo', 'dana']) {
     const link = await J.inviteLink(p);
     const s = k === 'sam' ? sam : await J.phone('cast-' + k, [], init, CTX2);
     await J.join(s, link, CAST[k].name, CAST[k].email, BAND);
     if (PORTRAITS[k]) await myPhoto(J, s.page, k);
-    if (k !== 'sam') others[k] = s;
+    if (k !== 'sam') await s.ctx.close();   // VIDEO-DRIFT (Dec 13): a voter's phone (no video) is closed until it votes
   }
   await setInstruments(J, p);
   await bandArt(J, p);
@@ -188,11 +201,14 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   R.seg.end(g, sam);
   await sp.locator('#reh-sheet button[aria-label^="Close"]').first().click();   // off camera: Sam closes the sheet
 
-  // Off camera: Ed, Jo and Dana answer on their own phones; Saturday works for everyone.
-  await voteOff(others.ed.page, ['yes', 'yes']);
-  await voteOff(others.jo.page, ['maybe', 'yes']);
-  await voteOff(others.dana.page, ['no', 'yes']);
-  for (const s of Object.values(others)) await s.ctx.close();
+  // Off camera: Ed, Jo and Dana answer on their own phones; Saturday works for everyone. Each phone (no video) is
+  // opened only now, after Sam's footage, signs in through the app, votes, and closes (VIDEO-DRIFT: less load).
+  for (const [k, answers] of [['ed', ['yes', 'yes']], ['jo', ['maybe', 'yes']], ['dana', ['no', 'yes']]]) {
+    const s = await J.phone('vote-' + k, [], init, CTX2);
+    await signInOff(J, s.page, CAST[k].email);
+    await voteOff(s.page, answers);
+    await s.ctx.close();
+  }
 
   // ── Pat confirms. ──
   g = R.seg.start(pat, 'pat');
