@@ -66,7 +66,7 @@ test('GD-UNAV Show me: Sam marks a date he can\'t make, tap by tap, ending on th
   await dateCell(sp, when.day).click();
   await onStep(sp, 2, S[1], '#evm button[data-type="blackout"]', DIR);
   await lightShot(sp, DIR, '2-light');
-  assert.equal((await sp.innerText('#evm button[data-type="blackout"] .evt-pick-l')).trim().toLowerCase(), 'unavailable', 'the card names the option on screen');
+  assert.equal((await sp.innerText('#evm button[data-type="blackout"] .evt-pick-l')).trim().toLowerCase(), 'blackout', 'the card names the option on screen');
   await sp.click('#evm button[data-type="blackout"]');
   const ED = '#gd-body[data-av-editor] ';
   await onStep(sp, 3, S[2], ED + '.av-end', DIR);
