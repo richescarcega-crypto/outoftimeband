@@ -3,7 +3,7 @@
 // Harbor Street Band has its five people, its logo and band photo (set off camera), and no songs.
 // Pat: Songs ⋮ → Add new song → Find "saltwater shuffle tidewaters" → three versions with their running times → the
 // official video → title, artist, length for setlists and lyrics page fill in with their sources, the video's own
-// running time kept apart → the band's tempo → Save. Sam: the song is in his Songs. Ends: "Next: Import your song list."
+// running time kept apart → the band's tempo → Save. Sam: the song is in his Songs. Ends: "Next: Fill in missing details."
 //
 // It also proves what it shows: the song is stored with the studio length (not the video's), the band's tempo, the
 // lyrics page and the recording, which is also the practice reference (LOOK-4).
