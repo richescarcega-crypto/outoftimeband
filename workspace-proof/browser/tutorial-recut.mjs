@@ -87,7 +87,9 @@ export function keepCut(L, src, R) {
   fs.mkdirSync(d, { recursive: true });
   const kept = {};
   for (const [who, f] of Object.entries(src)) { kept[who] = path.join(d, who + path.extname(f)); fs.copyFileSync(f, kept[who]); }
-  fs.writeFileSync(path.join(d, 'cut.json'), JSON.stringify({ src: kept, cues: R.cues, segs: R.segs, anchors: anchors() }, null, 1));
+  // Each phone's whose-phone badge too, so a cast member a test adds at run time (Maya, Lee Chen) re-cuts the same.
+  const cast = Object.fromEntries(Object.keys(src).map((who) => [who, CAST[who]]));
+  fs.writeFileSync(path.join(d, 'cut.json'), JSON.stringify({ src: kept, cues: R.cues, segs: R.segs, anchors: anchors(), cast }, null, 1));
 }
 
 /** Rich, Dec 13: after anything is typed or picked in a field, the finished value stays on screen, ringed, ~1.8 s

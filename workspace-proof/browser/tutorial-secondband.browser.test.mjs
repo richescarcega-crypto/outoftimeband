@@ -1,16 +1,33 @@
-// Browser story TUT-2BAND (TUT-RECUT lesson 7a, new, Dec 12): "Start or join a second band, and switch between them",
-// in template 2, paced by tutorial-paced.mjs, on Sam's phone, with the same taps as its Show me walkthrough
-// (js/guides/second-band.js). Harbor Street Band has its five people, logo and band photo (off camera).
-// Sam: Harbor Street Band's Home → ⋮ → Create another band → "The Low Tide Trio" → Create my band → the new band's Home
-// (bare: it was made a moment ago; joining instead is one line) → Switch → Harbor Street Band → its Home again.
-// It also proves one account holds both bands: Sam owns the new band and is still a musician in Harbor Street Band.
+// Browser story TUT-2BAND (TUT-RECUT lesson 7a; rebuilt Dec 13 for Rich's request 140): "Start or join a second band,
+// and switch between them", in template 2, paced by tutorial-paced.mjs.
+// Sam's phone (a musician in Harbor Street Band): the scenario, Sam's Musician pill
+// ringed ("any member can start a band") → Home ⋮ → Create another band → "The Low Tide Trio" → Create my band → the
+// new band's Home: + Add your logo → the logo → Circle → Save, Add a band photo → the photo → Show the whole photo → Save, each Add button gone, and a
+// pointer to Make it your band → Mates → Invite a musician for Jo (Create invitation link, Copy link), then Maya's link the
+// same way, shown quickly (request 140).
+// Jo's phone (already in the app and signed in): the link asks "Join The Low Tide Trio?" → Join band → Switch lists both
+// bands. Maya's phone (new to the app): the invitation → Create an account and join → name, email, password → Create
+// account → Join band, with a pointer to Invite your musicians. Back on Sam's phone (its invite screen closed off camera
+// while Jo's and Maya's phones were shown): Jo and Maya on Mates → Switch → both
+// bands → Harbor Street Band (the switch keeps the tab: its Mates as they were, without Maya) → the removal line → Next.
+// It also proves: Sam owns the new band and is still a musician in Harbor Street Band; Jo and Maya are musicians in the
+// trio and not in Harbor Street (each band's songs, gigs, chat and pay live under that band in the rules, read only by
+// its members: "nothing crosses between bands").
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
-//   - the invitation links are handed between phones by the test; Ed, Jo and Dana join on phones closed straight after;
-//   - the band's logo and photo are handed to the app's pickers (setInputFiles), off camera;
+//   - Harbor Street Band, its people, logo and photo are made off camera through the app's screens (band()); Ed and
+//     Dana join on phones closed straight after;
+//   - each picture is handed to the picker with setInputFiles: Rich's Low Tide Trio logo and photo;
+//   - the copied links are handed to Jo's and Maya's phones by the test (page.goto), as if opened from a text;
+//   - Maya's link is made "the same way" under one line (Rich, request 140), with the app's own buttons but no tap
+//     outlines (the one-line-per-tap rule is waived there, at his request);
+//   - Sam's X on the invite screen after Maya's link is tapped off camera (the app's own button), while Jo's and Maya's
+//     phones are shown;
+//   - Maya Torres is a fictional outsider; her whose-phone badge is added to the cast by this test, at run time;
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
 //   - the band-start approval is off (composeBrowserRules default);
-//   - footage only: the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), badges in the cut.
+//   - footage only: the invitation link blurred on Sam's phone (a style added by an init script), the gold ring and dim,
+//     tap ripples, badges in the cut (toasts are never hidden: each is said while up).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -18,8 +35,10 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
+import fs from 'node:fs';
+import path from 'node:path';
 import { RECORD, lesson, recorder, cut2, BAND, CAST } from './tutorial-kit.mjs';
-import { paced } from './tutorial-paced.mjs';
+import { paced, ART, HARBOR_ART } from './tutorial-paced.mjs';
 import { band, homeHasArt, keepCut, held, toastTap } from './tutorial-recut.mjs';
 
 const require = createRequire(import.meta.url);
@@ -28,6 +47,14 @@ let testEnv, server, browser;
 const J = journeys(() => server);
 const L = lesson('second-band', { v2: true });
 const TRIO = 'The Low Tide Trio';
+const PW = 'harbor-street-2026';
+// Rich's Low Tide Trio art (request 140): fictional-band art he supplied for this video.
+const TRIO_ART = { logo: path.join(ART, 'low-tide-trio-logo.png'), photo: path.join(ART, 'low-tide-trio-photo.png') };
+const haveTrioArt = fs.existsSync(TRIO_ART.logo) && fs.existsSync(TRIO_ART.photo);
+const MAYA = { name: 'Maya Torres', email: 'maya@example.test', badge: "BANDMATE · Maya's phone", bg: '0x4a9eff', ink: '0xffffff' };
+// Footage only: the invitation link is blurred on Sam's phone (a test address, and a real one would be private).
+const BLUR = `document.addEventListener('DOMContentLoaded', function () { var s = document.createElement('style'); s.textContent = '#oot-invite .inv-link{filter:blur(7px)}'; document.head.appendChild(s); });`;
+const mate = (page, name) => page.locator('#ml [data-mid]', { hasText: name }).first();
 
 before(async () => {
   if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
@@ -42,25 +69,39 @@ after(async () => {
   if (testEnv) await testEnv.cleanup();
 });
 
-test('TUT-2BAND A second band: Sam starts The Low Tide Trio from Home ⋮, then switches back to Harbor Street Band', { timeout: 480000 }, async () => {
+test('TUT-2BAND A second band: Sam starts The Low Tide Trio, gives it a look, invites Jo (in the app) and Maya (new), and switches back to Harbor Street Band', { timeout: 600000 }, async () => {
+  if (RECORD && !haveTrioArt) throw new Error('waiting for Rich\'s Low Tide Trio logo and photo in ' + ART);
+  const art = haveTrioArt ? TRIO_ART : HARBOR_ART;
+  CAST.maya = CAST.maya || MAYA;   // SHORTCUT: the fictional outsider's badge, added at run time (CAST itself is unchanged)
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const R = recorder(L), P = paced(R);
   const pat = await J.phone('TUT2B-pat', [], L.INIT, L.VCTX);
   pat.t0 = Date.now();
-  const sam = await J.phone('TUT2B-sam', [], L.INIT, L.VCTX);
+  const sam = await J.phone('TUT2B-sam', [], L.INIT + '\n' + BLUR, L.VCTX);
   sam.t0 = Date.now();
   const sp = sam.page;
   sp.on('dialog', (x) => x.dismiss().catch(() => {}));
-  await band(J, pat, ['sam', 'ed', 'jo', 'dana'], { sam });
+  const jo = await J.phone('TUT2B-jo', [], L.INIT, L.VCTX);
+  jo.t0 = Date.now();
+  const jp = jo.page;
+  await band(J, pat, ['sam', 'ed', 'jo', 'dana'], { sam, jo });
+  await J.openTab(jp, 'home', '#home-menu-btn');
   await J.openTab(sp, 'home', '#home-menu-btn');
   await homeHasArt(sp);
-  if (RECORD) await sp.waitForTimeout(6500);   // the "joined" toast has gone
+  if (RECORD) await sp.waitForTimeout(6500);   // the "joined" toasts have gone
 
-  const g = R.seg.start(sam, 'sam');
+  // ── Sam's phone: the scenario, the new band, its look. ──
+  let g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);
-  R.say(sam, 'hook');   // rules 10 and 18a: a plain question, on Home
+  R.say(sam, 'hook');
   await P.settle(sam);
-  R.say(sam, 'dots');   // Home ⋮ is a long menu: the line names only the tap, and the next line names the row tapped (TUTORIAL-STYLE)
+  R.say(sam, 'hook2');
+  await P.settle(sam);
+  R.say(sam, 'anyone');   // Sam's own role, ringed: a musician here, not an admin
+  assert.equal((await sp.innerText('#oot-band-bar .bb-role')).trim(), 'Musician');
+  await P.show(sam, sp.locator('#oot-band-bar .bb-role'));
+  await P.settle(sam);
+  R.say(sam, 'dots');
   await P.quick(sam, sp.locator('#home-menu-btn'));
   const mk = sp.locator('#home-menu-popup .hm-new-band');
   await mk.waitFor({ state: 'visible' });
@@ -70,33 +111,192 @@ test('TUT-2BAND A second band: Sam starts The Low Tide Trio from Home ⋮, then 
   R.say(sam, 'name');
   await sp.locator('#oot-onboard .onb-band-name').click();
   await R.type(sam, '#oot-onboard .onb-band-name', TRIO);
-  await held(R, sam, '#oot-onboard .onb-band-name');   // the finished entry, ringed
-  // The app's welcome note (with what to do next) is said while it's up, ringed (TOAST-HELD).
+  await held(R, sam, '#oot-onboard .onb-band-name');
   R.seg.badgeAtNextTap(g, sam, "BANDLEADER · Sam's phone");   // from Create my band on, Sam leads The Low Tide Trio (Owner)
-  await toastTap(R, P, sam, '#oot-onboard .onb-create-band', 'Create my band', 'welcome', /^Welcome to The Low Tide Trio! Invite your first bandmate from Mates\.$/);
+  // The app's welcome note is said while it's up (TOAST-HELD); the line answers its "invite" with "first, its look".
+  await toastTap(R, P, sam, '#oot-onboard .onb-create-band', 'Create my band', 'welcome', /^Welcome to The Low Tide Trio! Start with your logo and band photo\.$/);
   await J.waitOnb(sp, 'none');
   await J.homeShows(sp, TRIO);
-  R.say(sam, 'newhome');
-  await P.show(sam, sp.locator('#sc-home .hero-tagline'));
+  const addLogo = sp.locator('#oot-home-logo .oot-logo-add'), addPhoto = sp.locator('#oot-home-photo .oot-home-photo-add');
+  await addLogo.waitFor({ state: 'visible', timeout: 20000 });
+  await addPhoto.waitFor({ state: 'visible', timeout: 20000 });
+  R.say(sam, 'addlogo');
+  await P.tap(sam, addLogo, 'Add your logo');
+  await sp.waitForSelector('#oot-media[data-slot="logo"]');
+  let choose = sp.locator('#oot-media label.pc-pick-choose');
+  await choose.waitFor({ state: 'visible' });
+  R.say(sam, 'logopick');
+  await P.show(sam, choose, 900);
+  await sp.setInputFiles('#oot-media .med-file', art.logo);   // SHORTCUT: setInputFiles
+  await sp.waitForSelector('#oot-media .med-save', { state: 'visible' });
+  await sp.waitForFunction(() => /^Save$/.test((document.querySelector('#oot-media .med-save') || {}).textContent || ''));
   await P.settle(sam);
-  R.say(sam, 'joining');
-  await P.show(sam, sp.locator('#oot-band-bar'));
+  R.say(sam, 'logocircle');
+  await P.tap(sam, '#oot-media .med-shape[data-v="circle"]', 'Circle');
+  assert.equal(await sp.getAttribute('#oot-media .med-shape[data-v="circle"]', 'aria-pressed'), 'true');
+  R.say(sam, 'logosave');
+  await toastTap(R, P, sam, '#oot-media .med-save', 'Save', 'logosaved', /^Band logo saved$/);
+  await sp.waitForSelector('#oot-media', { state: 'detached' });
+  await sp.waitForSelector('#oot-band-logo');
+  assert.equal(await addLogo.count(), 0, 'the Add your logo button is gone');
+  R.say(sam, 'addphoto');
+  await P.tap(sam, addPhoto, 'Add a band photo', '#oot-home-photo .oot-home-photo-add b');
+  await sp.waitForSelector('#oot-media[data-slot="home"]');
+  choose = sp.locator('#oot-media label.pc-pick-choose');
+  await choose.waitFor({ state: 'visible' });
+  R.say(sam, 'photopick');
+  await P.show(sam, choose, 900);
+  await sp.setInputFiles('#oot-media .med-file', art.photo);   // SHORTCUT: setInputFiles
+  await sp.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+  await P.settle(sam);
+  R.say(sam, 'photowhole');   // Rich's photo is wide, with a musician at each edge: Fill the frame would crop them
+  await P.tap(sam, '#oot-media .med-fit[data-v="fit"]', 'Show the whole photo');
+  R.say(sam, 'photosave');
+  await toastTap(R, P, sam, '#oot-media .med-save', 'Save', 'photosaved', /^Band photo saved/);
+  await sp.waitForSelector('#oot-media', { state: 'detached' });
+  await sp.waitForSelector('#oot-home-photo img.oot-home-photo-img');
+  assert.equal(await addPhoto.count(), 0, 'the Add a band photo button is gone');
+  R.say(sam, 'lookvideo');   // the lesson with the details, named as Help names it
+  await P.show(sam, sp.locator('#oot-band-logo'));
+  await P.settle(sam);
+
+  // ── Sam's phone: a link each for Jo and Maya (links work once). ──
+  R.say(sam, 'invitehow');
+  await P.settle(sam);
+  R.say(sam, 'mates');
+  await P.tap(sam, '#tb-band', 'Mates');
+  const invBtn = sp.locator('#oot-mates-invite .oot-invite-btn');
+  await invBtn.waitFor({ state: 'visible' });
+  const links = {};
+  // Jo's link, every tap said: Invite a musician → name → Create invitation link → Copy link ("then paste it into a
+  // text" is said while the Link copied note is up).
+  R.say(sam, 'jolink');
+  await P.tap(sam, invBtn, 'Invite a musician');
+  await sp.waitForSelector('#oot-invite .inv-create');
+  R.say(sam, 'jofor');
+  await sp.locator('#oot-invite .inv-for').click();
+  await R.type(sam, '#oot-invite .inv-for', CAST.jo.name, 30);
+  await P.tap(sam, '#oot-invite .inv-create', 'Create invitation link');
+  await sp.waitForSelector('#oot-invite .inv-link');
+  R.say(sam, 'jocopy');
+  await P.tap(sam, '#oot-invite .inv-copy', 'Copy link');
+  await sp.locator('#app-toast').filter({ hasText: /^Link copied/ }).waitFor({ state: 'visible', timeout: 10000 });
+  links.jo = await sp.inputValue('#oot-invite .inv-link');   // SHORTCUT: handed to that phone by the test
+  await P.settle(sam);
+  R.say(sam, 'close');
+  await P.quick(sam, sp.locator('#oot-invite .inv-close'));
+  await sp.waitForSelector('#oot-invite', { state: 'detached' });
+  // Maya's link "the same way", shown quickly (Rich, request 140): the same taps under one line, made with the app's
+  // own buttons but without tap outlines, so the kit's one-line-per-tap check isn't bent (named in the header).
+  R.say(sam, 'mayalink');
+  const brisk = async (loc) => { await loc.waitFor({ state: 'visible', timeout: 15000 }); await loc.click(); if (RECORD) await sp.waitForTimeout(450); };
+  if (RECORD) await sp.waitForTimeout(700);
+  await brisk(invBtn);
+  await sp.waitForSelector('#oot-invite .inv-create');
+  await sp.locator('#oot-invite .inv-for').click();
+  await R.type(sam, '#oot-invite .inv-for', MAYA.name, 15);
+  await brisk(sp.locator('#oot-invite .inv-create'));
+  await sp.waitForSelector('#oot-invite .inv-link');
+  await brisk(sp.locator('#oot-invite .inv-copy'));
+  await sp.locator('#app-toast').filter({ hasText: /^Link copied/ }).waitFor({ state: 'visible', timeout: 10000 });
+  links.maya = await sp.inputValue('#oot-invite .inv-link');   // SHORTCUT: handed to that phone by the test
+  await P.settle(sam);
+  R.seg.end(g, sam);
+
+  // ── Jo's phone: already in the app and signed in. ──
+  await jp.goto(links.jo);   // SHORTCUT: the link Sam texted, opened by the test
+  await J.waitOnb(jp, 'join');
+  assert.equal((await jp.innerText('#oot-onboard .onb-title')).trim(), 'Join ' + TRIO + '?');
+  assert.match(await jp.innerText('#oot-onboard'), new RegExp('Invited by ' + CAST.sam.name + '\\. You.re signed in as ' + CAST.jo.email));
+  if (RECORD) await jp.waitForTimeout(800);
+  g = R.seg.start(jo, 'jo');
+  await P.hold(jo, 1200);
+  R.say(jo, 'jophone');
+  await P.show(jo, jp.locator('#oot-onboard .onb-card'));
+  await P.settle(jo);
+  R.say(jo, 'joscreen');
+  await P.show(jo, jp.locator('#oot-onboard .onb-title'));
+  await P.settle(jo);
+  R.say(jo, 'jojoin');
+  await toastTap(R, P, jo, '#oot-onboard .onb-join', 'Join band', 'jojoined', /^You joined The Low Tide Trio\.$/);
+  await J.waitOnb(jp, 'none');
+  await J.homeShows(jp, TRIO);
+  R.say(jo, 'joswitch');
+  await P.tap(jo, '#oot-band-bar .bb-switch', 'Switch');
+  await J.waitOnb(jp, 'choose-band');
+  const joBands = jp.locator('#oot-onboard .onb-band');
+  assert.deepEqual((await joBands.locator('b').allInnerTexts()).sort(), [BAND, TRIO].sort(), 'Jo is in both bands');
+  R.say(jo, 'jolist');
+  await R.showEach(jo, [jp.locator('#oot-onboard .onb-band', { hasText: BAND }), jp.locator('#oot-onboard .onb-band', { hasText: TRIO })]);
+  await P.settle(jo);
+  R.seg.end(g, jo);
+
+  // ── Maya's phone: new to the app. ──
+  const maya = await J.phone('TUT2B-maya', [], L.INIT, L.VCTX);
+  maya.t0 = Date.now();
+  const mp = maya.page;
+  await mp.goto(links.maya);   // SHORTCUT: the link Sam sent, opened by the test
+  await J.waitOnb(mp, 'invite');
+  assert.match(await mp.innerText('#oot-onboard'), new RegExp(CAST.sam.name + ' invited you to ' + TRIO));
+  if (RECORD) await mp.waitForTimeout(800);
+  g = R.seg.start(maya, 'maya');
+  await P.hold(maya, 1200);
+  R.say(maya, 'maya');
+  await P.show(maya, mp.locator('#oot-onboard .onb-card'));
+  await P.settle(maya);
+  R.say(maya, 'mayacreate');
+  await P.tap(maya, '#oot-onboard .onb-go-create', 'Create an account and join');
+  await J.waitOnb(mp, 'create-account');
+  R.say(maya, 'mayaform');
+  await R.type(maya, '#oot-onboard .onb-name', MAYA.name, 30);
+  await held(R, maya, '#oot-onboard .onb-name', 500);
+  await R.type(maya, '#oot-onboard .onb-email', MAYA.email, 30);
+  await held(R, maya, '#oot-onboard .onb-email', 500);
+  await R.type(maya, '#oot-onboard .onb-password', PW, 30);
+  await held(R, maya, '#oot-onboard .onb-password', 500);
+  await P.tap(maya, '#oot-onboard .onb-submit', 'Create account');
+  await J.waitOnb(mp, 'join');
+  R.say(maya, 'mayajoin');
+  await toastTap(R, P, maya, '#oot-onboard .onb-join', 'Join band', 'mayajoined', /^You joined The Low Tide Trio\.$/);
+  await J.waitOnb(mp, 'none');
+  R.seg.end(g, maya);
+
+  // ── Back on Sam's phone: both on Mates, then the switch. ──
+  await sp.click('#oot-invite .inv-close');   // off camera, while the other phones are shown: Sam closes the invite screen
+  await sp.waitForSelector('#oot-invite', { state: 'detached' });
+  await mate(sp, CAST.jo.name).waitFor({ state: 'attached', timeout: 20000 });
+  await mate(sp, MAYA.name).waitFor({ state: 'attached', timeout: 20000 });
+  g = R.seg.start(sam, 'sam');
+  R.seg.badge(g, sam, "BANDLEADER · Sam's phone");   // still on The Low Tide Trio, which Sam leads
+  await P.hold(sam, 1200);
+  R.say(sam, 'closeback');
+  await R.showEach(sam, [mate(sp, CAST.jo.name), mate(sp, MAYA.name)]);
+  await P.settle(sam);
+  R.say(sam, 'twobands');
+  await P.show(sam, sp.locator('#oot-band-bar .bb-switch'));
   await P.settle(sam);
   R.say(sam, 'switch');
   await P.tap(sam, '#oot-band-bar .bb-switch', 'Switch');
   await J.waitOnb(sp, 'choose-band');
-  const hsb = sp.locator('#oot-onboard .onb-band', { hasText: BAND });
+  const hsb = sp.locator('#oot-onboard .onb-band', { hasText: BAND }), trioRow = sp.locator('#oot-onboard .onb-band', { hasText: TRIO });
+  R.say(sam, 'both');
+  await R.showEach(sam, [trioRow, hsb]);
+  await P.settle(sam);
+  R.say(sam, 'own');
+  await P.show(sam, sp.locator('#oot-onboard .onb-bands'));
+  await P.settle(sam);
   R.say(sam, 'pick');
-  R.seg.badgeAtNextTap(g, sam, "BANDMATE · Sam's phone");   // from the Harbor Street Band tap on, where Sam plays bass (never BANDLEADER on its Home)
+  R.seg.badgeAtNextTap(g, sam, "BANDMATE · Sam's phone");   // Harbor Street Band, where Sam plays bass
   await P.tap(sam, hsb, BAND, hsb.locator('b'));
   await J.waitOnb(sp, 'none');
   await J.homeShows(sp, BAND);
-  await homeHasArt(sp);
-  R.say(sam, 'back');
-  await P.show(sam, sp.locator('#oot-band-logo'));
+  // The switch keeps the tab: Harbor Street's Mates, its five people as they were, and no Maya.
+  await mate(sp, CAST.pat.name).waitFor({ state: 'visible', timeout: 20000 });
+  assert.equal(await mate(sp, MAYA.name).count(), 0, 'Maya is not on Harbor Street\'s Mates');
+  R.say(sam, 'nothing');
+  await P.show(sam, sp.locator('#ml'));
   await P.settle(sam);
-  // Rich (request 131): being removed from one band leaves the others as they were; the band bar's Switch, where they are, is ringed.
-  R.say(sam, 'removed');
+  R.say(sam, 'removed');   // Rich (request 131)
   await P.show(sam, sp.locator('#oot-band-bar .bb-switch'));
   await P.settle(sam);
   R.say(sam, 'next');
@@ -112,11 +312,15 @@ test('TUT-2BAND A second band: Sam starts The Low Tide Trio from Home ⋮, then 
   const role = async (id) => Object.values(await listDocs(testEnv, `bands/${id}/memberships`)).filter((m) => m.displayName === CAST.sam.name).map((m) => m.role);
   assert.deepEqual(await role(trio[0]), ['owner'], 'Sam owns the new band');
   assert.deepEqual(await role(hs[0]), ['member'], 'and is still a musician in Harbor Street Band');
+  const roleOf = async (id, name) => Object.values(await listDocs(testEnv, `bands/${id}/memberships`)).filter((m) => m.displayName === name).map((m) => m.role);
+  assert.deepEqual(await roleOf(trio[0], CAST.jo.name), ['member'], 'Jo joined the trio as a musician');
+  assert.deepEqual(await roleOf(trio[0], MAYA.name), ['member'], 'Maya joined the trio as a musician');
+  assert.deepEqual(await roleOf(hs[0], MAYA.name), [], 'nothing crossed: Maya is not in Harbor Street Band');
   assert.deepEqual(pageErrors.filter((x) => !/permission|insufficient/i.test(x)), [], 'no page errors');
 
   if (RECORD) await new Promise((r) => setTimeout(r, 4000));
-  const vs = RECORD ? await sp.video().path() : null;
-  await pat.ctx.close(); await sam.ctx.close();
-  if (RECORD) keepCut(L, { sam: vs }, R);
-  if (RECORD) console.log('[TUT-2BAND cut]', JSON.stringify(cut2(L, { sam: vs }, R.cues, R.segs)));
+  const vs = RECORD ? await sp.video().path() : null, vj = RECORD ? await jp.video().path() : null, vm = RECORD ? await mp.video().path() : null;
+  await pat.ctx.close(); await sam.ctx.close(); await jo.ctx.close(); await maya.ctx.close();
+  if (RECORD) keepCut(L, { sam: vs, jo: vj, maya: vm }, R);
+  if (RECORD) console.log('[TUT-2BAND cut]', JSON.stringify(cut2(L, { sam: vs, jo: vj, maya: vm }, R.cues, R.segs)));
 });

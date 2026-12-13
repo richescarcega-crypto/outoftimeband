@@ -6,7 +6,7 @@
 // (the times the phones logged, to 0.01 s). A take with no markers at all can't be checked for drift: re-film it.
 import fs from 'node:fs';
 import path from 'node:path';
-import { lesson, cut2, anchors } from './tutorial-kit.mjs';
+import { lesson, cut2, anchors, CAST } from './tutorial-kit.mjs';
 
 const [dir, log] = process.argv.slice(2);
 const slug = path.basename(dir);
@@ -25,5 +25,7 @@ if (!marks) {
   }
 }
 anchors(marks);
+// A whose-phone badge the test added at run time (kept with the take since Dec 13), or given in the kept cut.json.
+for (const [who, c] of Object.entries(kept.cast || {})) if (c && !CAST[who]) CAST[who] = c;
 const L = lesson(slug, { v2: true });
 console.log(`[RECUT ${slug}]`, JSON.stringify(cut2(L, kept.src, kept.cues, kept.segs)));

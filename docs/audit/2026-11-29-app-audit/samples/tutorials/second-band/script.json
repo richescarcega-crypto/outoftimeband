@@ -2,70 +2,280 @@
   "title": "Start or join a second band, and switch between them",
   "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band)",
   "voice": "af_bella (voice two, TUT-RECUT rule 5)",
-  "band": "Harbor Street Band (fictional), and Sam's new band, The Low Tide Trio",
-  "note": "TUT-RECUT lesson 7a (new). The same taps as the Show me walkthrough (js/guides/second-band.js): Home ⋮ → Create another band → name → Create my band → the new band's Home → Switch → Harbor Street Band. The new band's Home is bare for one line: it was made a moment ago (as in Create your band). Joining a second band is one line: open its invitation link.",
+  "band": "Harbor Street Band (fictional), and Sam's new band, The Low Tide Trio (fictional), with Jo Marsh and Maya Torres (fictional, new to the app)",
+  "note": "Request 140 (Dec 13): a full rebuild. Sam, a musician in Harbor Street Band, starts The Low Tide Trio from Home ⋮ (any member can; Sam becomes its owner), gives it a logo and photo from the new Home's Add buttons, invites a bandmate already in the app (Jo: signed in, so the link asks Join The Low Tide Trio?) and someone new (Maya: Create an account and join), one link each because links work once, then switches between the two bands. Checked against the rules: songs (library), gigs (events), chat (messages) and pay live under each band and are read only by that band's members, so nothing crosses between bands. Points to Make it your band and Invite your musicians for the details.",
   "lines": [
     {
       "id": "hook",
       "who": "sam",
-      "text": "Want to start or join a second band? It starts here on Home."
+      "text": "Say your bandmate Sam also plays in a second music project."
+    },
+    {
+      "id": "hook2",
+      "who": "sam",
+      "text": "Sam wants to manage that band's activity in this app too."
+    },
+    {
+      "id": "anyone",
+      "who": "sam",
+      "text": "Any member can start a band, not just admins. Sam becomes its owner."
     },
     {
       "id": "dots",
       "who": "sam",
-      "text": "To start a new band, tap the three dots at the top."
+      "text": "To start the new band, tap the three dots at the top."
     },
     {
       "id": "create",
       "who": "sam",
+      "text": "Then tap Create another band.",
       "taps": [
         "Create another band"
-      ],
-      "text": "Tap Create another band."
+      ]
     },
     {
       "id": "name",
       "who": "sam",
+      "text": "Name it, then tap Create my band.",
       "taps": [
         "Create my band"
-      ],
-      "text": "Name it, then tap Create my band."
+      ]
     },
     {
       "id": "welcome",
       "who": "sam",
-      "text": "Welcome to The Low Tide Trio! Invite your first bandmate from Mates."
+      "text": "Welcome to The Low Tide Trio. Before inviting anyone, give it its own look."
     },
     {
-      "id": "newhome",
+      "id": "addlogo",
       "who": "sam",
-      "text": "This is the new band's Home. It starts empty, ready for its own logo."
+      "text": "To add a logo, tap Add your logo.",
+      "taps": [
+        "Add your logo"
+      ]
     },
     {
-      "id": "joining",
+      "id": "logopick",
       "who": "sam",
-      "text": "Invited to another band? Just open the link and tap Join band."
+      "text": "Pick the band's logo."
+    },
+    {
+      "id": "logocircle",
+      "who": "sam",
+      "text": "For a round badge like this one, tap Circle.",
+      "taps": [
+        "Circle"
+      ]
+    },
+    {
+      "id": "logosave",
+      "who": "sam",
+      "text": "To keep it, tap Save.",
+      "taps": [
+        "Save"
+      ]
+    },
+    {
+      "id": "logosaved",
+      "who": "sam",
+      "text": "Band logo saved, and its Add button is gone."
+    },
+    {
+      "id": "addphoto",
+      "who": "sam",
+      "text": "To add a photo, tap Add a band photo.",
+      "taps": [
+        "Add a band photo"
+      ]
+    },
+    {
+      "id": "photopick",
+      "who": "sam",
+      "text": "Pick a photo of the band."
+    },
+    {
+      "id": "photowhole",
+      "who": "sam",
+      "text": "To keep all three musicians in, tap Show the whole photo.",
+      "taps": [
+        "Show the whole photo"
+      ]
+    },
+    {
+      "id": "photosave",
+      "who": "sam",
+      "text": "To keep it, tap Save.",
+      "taps": [
+        "Save"
+      ]
+    },
+    {
+      "id": "photosaved",
+      "who": "sam",
+      "text": "Band photo saved. That button is gone too."
+    },
+    {
+      "id": "lookvideo",
+      "who": "sam",
+      "text": "For framing and size tips, watch Make it your band: logo and band photo."
+    },
+    {
+      "id": "invitehow",
+      "who": "sam",
+      "text": "Now invite people. Each link works once, so make one per person."
+    },
+    {
+      "id": "mates",
+      "who": "sam",
+      "text": "To invite, tap Mates.",
+      "taps": [
+        "Mates"
+      ]
+    },
+    {
+      "id": "jolink",
+      "who": "sam",
+      "text": "For your bandmate Jo, tap Invite a musician.",
+      "taps": [
+        "Invite a musician"
+      ]
+    },
+    {
+      "id": "jofor",
+      "who": "sam",
+      "text": "Type Jo's name, then tap Create invitation link.",
+      "taps": [
+        "Create invitation link"
+      ]
+    },
+    {
+      "id": "jocopy",
+      "who": "sam",
+      "text": "To send it to Jo, tap Copy link, then paste it into a text.",
+      "taps": [
+        "Copy link"
+      ]
+    },
+    {
+      "id": "close",
+      "who": "sam",
+      "text": "For Maya's link, tap the X at the top right to close this screen."
+    },
+    {
+      "id": "mayalink",
+      "who": "sam",
+      "text": "Maya is new to the app. Make Maya's link the same way."
+    },
+    {
+      "id": "jophone",
+      "who": "jo",
+      "text": "On your bandmate Jo's phone, Jo opens the link."
+    },
+    {
+      "id": "joscreen",
+      "who": "jo",
+      "text": "Jo is signed in already, so it asks: Join The Low Tide Trio?"
+    },
+    {
+      "id": "jojoin",
+      "who": "jo",
+      "text": "Jo taps Join band.",
+      "taps": [
+        "Join band"
+      ]
+    },
+    {
+      "id": "jojoined",
+      "who": "jo",
+      "text": "Jo joined The Low Tide Trio."
+    },
+    {
+      "id": "joswitch",
+      "who": "jo",
+      "text": "To see both bands, Jo taps Switch.",
+      "taps": [
+        "Switch"
+      ]
+    },
+    {
+      "id": "jolist",
+      "who": "jo",
+      "text": "Jo's list now shows Harbor Street Band and The Low Tide Trio."
+    },
+    {
+      "id": "maya",
+      "who": "maya",
+      "text": "Maya, new to the app, opens the link and sees the invitation."
+    },
+    {
+      "id": "mayacreate",
+      "who": "maya",
+      "text": "Maya taps Create an account and join.",
+      "taps": [
+        "Create an account and join"
+      ]
+    },
+    {
+      "id": "mayaform",
+      "who": "maya",
+      "text": "Maya fills in a name, email and password, then taps Create account.",
+      "taps": [
+        "Create account"
+      ]
+    },
+    {
+      "id": "mayajoin",
+      "who": "maya",
+      "text": "One more step: Maya taps Join band.",
+      "taps": [
+        "Join band"
+      ]
+    },
+    {
+      "id": "mayajoined",
+      "who": "maya",
+      "text": "Maya joined. The Invite your musicians video shows each step."
+    },
+    {
+      "id": "closeback",
+      "who": "sam",
+      "text": "Back on Sam's phone, Jo and Maya now appear on Mates."
+    },
+    {
+      "id": "twobands",
+      "who": "sam",
+      "text": "With two bands, you move between them with one tap."
     },
     {
       "id": "switch",
       "who": "sam",
+      "text": "To see both bands, tap Switch.",
       "taps": [
         "Switch"
-      ],
-      "text": "To go back to Harbor Street Band, tap Switch at the top."
+      ]
+    },
+    {
+      "id": "both",
+      "who": "sam",
+      "text": "One app and one sign-in for all your bands."
+    },
+    {
+      "id": "own",
+      "who": "sam",
+      "text": "Each band keeps its own songs, gigs, chat and pay."
     },
     {
       "id": "pick",
       "who": "sam",
+      "text": "Tap Harbor Street Band.",
       "taps": [
         "Harbor Street Band"
-      ],
-      "text": "Tap Harbor Street Band."
+      ]
     },
     {
-      "id": "back",
+      "id": "nothing",
       "who": "sam",
-      "text": "You're back in Harbor Street Band. Each band keeps its own songs, gigs and chat."
+      "text": "Nothing crosses between bands. Maya isn't on Harbor Street's Mates."
     },
     {
       "id": "removed",
