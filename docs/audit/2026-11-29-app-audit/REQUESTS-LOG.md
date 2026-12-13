@@ -174,4 +174,5 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 | 28 | stage-setlist "Stage view and other ways to share" re-cut (tone pass, X top right, no second phone), 213b6f5 (1:29) | Dec 13, 2:19 AM | approved ("I'm good with video 28")
 | 29 | gig-day "It's gig day: what do I open?" re-cut (one Got it line, tone pass, Sam's own phone), d2d9591 (0:49) | Dec 13, 2:21 AM | reviewed, done: re-cut (request 97)
 | 30 | contacts "Band contacts" re-take (requests 88–95: faster typing, preferred method, Sam sees it, card walk, labelled Preferred, ⋮ for musicians), dd4ec6b (2:05) | Dec 13, 2:25 AM | approved (no comments)
-| 31 | roles "Members, invitations and roles" re-take (requests 77–80: lead-ins, exact menu labels, Lee invited then canceled on camera, natural closing line), 925ea80 (2:58) | Dec 13, 3:06 AM | sent
+| 31 | roles "Members, invitations and roles" re-take (requests 77–80: lead-ins, exact menu labels, Lee invited then canceled on camera, natural closing line), 925ea80 (2:58) | Dec 13, 3:06 AM | reviewed ("next video")
+| 32 | fill-details "Fill in missing details" re-cut (request 96 line, tone pass, no gap over 3.6 s), 4bede83 (1:44) | Dec 13, 3:06 AM | sent
