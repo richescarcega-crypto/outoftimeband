@@ -23,11 +23,11 @@
 | **Invite a musician** | create, copy/share, cancel links | same as owner | ⛔ (told to ask the owner) | ⛔ | **Match** (R14.2, OB1, OB3). |
 | **Join with an invitation** | — | — | anyone signed in with an active, unexpired link becomes a member | — | **Match.** Canceled/expired links are refused by the rules, and the membership id is the account (one per person). |
 | **Which bands am I in?** | own memberships only | same | same | same | Collection-group query limited by the rules to your own (R14.3). |
-| Band name / profile | edit | read | read | read | No band settings screen yet. |
+| Band name / profile | edit | read; changes only the "Let everyone edit setlists" switch | read | read | No band settings screen yet; the setlist switch is a row in Mates ⋮ → Band options (SME.4). |
 | Roles and membership | change others' role or status (never "owner") | same as owner | own only | own only | No screen; invites are server-side. |
 | Roster profiles (name, instrument, colour) | add, edit, remove | add, edit, remove | edit own name/instrument/colour | edit own name/instrument/colour | **UI stricter:** every roster edit says "isn't available for private bands yet" (ISO-14). |
 | Role on the roster (who can vote) | change others', with the membership | same as owner | ⛔ | ⛔ | The profile's role mirrors the membership. A change must write both together (`setMemberRole`), or the rules refuse it (R12.1). No screen yet; tested from the app code. |
-| Setlists | ✅ all | ✅ all | create, edit; delete own | read | **UI looser:** Delete Setlist, create and edit are shown to everyone. The database refuses, and an error toast appears *(code)*. |
+| Setlists | ✅ all | ✅ all | read, share, Stage setlist; **create, edit, delete own only while the band's "Let everyone edit setlists" is on** (off by default) | read | **Match (SETLIST-MEMBER-EDIT, Dec 13):** musicians and guests get no edit items, grips or editor; their menus say "Only bandleaders edit setlists." Owners and admins set the switch (Mates ⋮ → Band options, or Setlists ⋮). Rules R3, SME.1–4; browser SME1. |
 | Calendar events (gigs, rehearsals) | ✅ all | ✅ all | create, edit; ⛔ delete | read | **UI looser:** Delete is offered to members on gigs (rehearsals from proposals use Cancel rehearsal, owners/admins only). |
 | **Availability: own entries** | ✅ | ✅ | add, edit, remove own | ⛔ | **Match** (AB1–AB4, R13). |
 | **Availability: a bandmate's entry** | correct/remove, labeled "on behalf", recorded | same as owner | ⛔ | ⛔ | **Match.** The editor is read-only for members, and a demoted admin's open editor locks (AB3, R13.3). |

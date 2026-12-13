@@ -34,9 +34,22 @@ test('U2 paths are band-scoped and reject unsafe ids', () => {
 test('U3 permission matrix matches the intended roles', () => {
   assert.equal(ACCESS.can(m('guest'), 'setlist.read'), true);
   assert.equal(ACCESS.can(m('guest'), 'setlist.update'), false);
-  assert.equal(ACCESS.can(m('member'), 'setlist.update'), true);
-  assert.equal(ACCESS.can(m('member'), 'setlist.delete', { createdBy: 'm1' }), true);
-  assert.equal(ACCESS.can(m('member'), 'setlist.delete', { createdBy: 'm2' }), false);
+  // SETLIST-MEMBER-EDIT: musicians edit setlists only while the band's "Let everyone edit setlists" switch is on.
+  const on = { membersEditSetlists: true };
+  for (const band of [undefined, {}, { membersEditSetlists: false }, { membersEditSetlists: 'true' }]) {
+    for (const a of ['setlist.create', 'setlist.update']) assert.equal(ACCESS.can(m('member'), a, null, band), false, a + ' ' + JSON.stringify(band));
+    assert.equal(ACCESS.can(m('member'), 'setlist.delete', { createdBy: 'm1' }, band), false);
+  }
+  assert.equal(ACCESS.can(m('member'), 'setlist.create', null, on), true);
+  assert.equal(ACCESS.can(m('member'), 'setlist.update', null, on), true);
+  assert.equal(ACCESS.can(m('member'), 'setlist.delete', { createdBy: 'm1' }, on), true);
+  assert.equal(ACCESS.can(m('member'), 'setlist.delete', { createdBy: 'm2' }, on), false);
+  assert.equal(ACCESS.can(m('guest'), 'setlist.update', null, on), false, 'guests never edit');
+  for (const r of ['owner', 'admin']) {
+    assert.equal(ACCESS.can(m(r), 'setlist.update'), true, r);
+    assert.equal(ACCESS.can(m(r), 'band.setlistSetting'), true, r);
+  }
+  assert.equal(ACCESS.can(m('member'), 'band.setlistSetting', null, on), false);
   assert.equal(ACCESS.can(m('admin'), 'setlist.delete', { createdBy: 'm2' }), true);
   assert.equal(ACCESS.can(m('admin'), 'band.update'), false);
   assert.equal(ACCESS.can(m('owner'), 'band.update'), true);

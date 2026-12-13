@@ -50,6 +50,14 @@ service cloud.firestore {
       return membership(bandId).memberId;
     }
 
+    // SETLIST-MEMBER-EDIT (Dec 13, Rich): owners and admins edit setlists. Musicians do too only while the band's
+    // "Let everyone edit setlists" switch is on (bands/{b}.membersEditSetlists == true); off or never set: leaders only.
+    function setlistEditor(bandId) {
+      return hasRole(bandId, ['owner', 'admin'])
+        || (hasRole(bandId, ['member'])
+            && get(/databases/$(database)/documents/bands/$(bandId)).data.get('membersEditSetlists', false) == true);
+    }
+
     function validSetlist() {
       let d = request.resource.data;
       return d.keys().hasOnly(['id', 'name', 'gd', 'songs', 'created', 'linkedGigId', 'createdBy', 'updatedAt', 'updatedBy'])
@@ -508,7 +516,12 @@ service cloud.firestore {
         && getAfter(membershipPath(bandId)).data.role == 'owner';
       allow list, delete: if false;
       allow update: if hasRole(bandId, ['owner'])
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['ownerUid', 'bandId']);
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['ownerUid', 'bandId'])
+        && request.resource.data.get('membersEditSetlists', false) is bool;
+      // Admins change one band-wide switch: "Let everyone edit setlists" (SETLIST-MEMBER-EDIT).
+      allow update: if hasRole(bandId, ['admin'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['membersEditSetlists'])
+        && request.resource.data.membersEditSetlists is bool;
 
       // ── Memberships: one document per signed-in account, keyed by uid ──
       match /memberships/{uid} {
@@ -543,17 +556,17 @@ service cloud.firestore {
                   && getAfter(rosterPathFor(bandId, resource.data.memberId)).data.get('status', 'active') == request.resource.data.status));
       }
 
-      // ── Setlists: shared by the whole band ──
+      // ── Setlists: shared by the whole band; edited by its leaders (and musicians when the band allows it) ──
       match /setlists/{setlistId} {
         allow read: if activeMember(bandId);
-        allow create: if hasRole(bandId, ['owner', 'admin', 'member'])
+        allow create: if setlistEditor(bandId)
           && validSetlist()
           && request.resource.data.createdBy == myMemberId(bandId);
-        allow update: if hasRole(bandId, ['owner', 'admin', 'member'])
+        allow update: if setlistEditor(bandId)
           && validSetlist()
           && request.resource.data.createdBy == resource.data.createdBy;
         allow delete: if hasRole(bandId, ['owner', 'admin'])
-          || (hasRole(bandId, ['member']) && resource.data.createdBy == myMemberId(bandId));
+          || (setlistEditor(bandId) && resource.data.createdBy == myMemberId(bandId));
       }
 
       // ── Calendar events and gig details (r968 shapes, band-scoped) ──

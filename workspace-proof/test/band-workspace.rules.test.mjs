@@ -169,8 +169,14 @@ describe('R2 other band setlist', () => {
 });
 
 // ── 3. Shared setlist, private personal notes ───────────────────────────────
+/** The band's "Let everyone edit setlists" switch, set as its owner would (SETLIST-MEMBER-EDIT). */
+async function membersEdit(on) {
+  await testEnv.withSecurityRulesDisabled(async (ctx) => { await ctx.firestore().doc(paths.band(NEON)).update({ membersEditSetlists: on }); });
+}
+
 describe('R3 shared setlist, private notes', () => {
-  test('R3.1 member A edits the setlist and member B sees the change', async () => {
+  test('R3.1 member A edits the setlist and member B sees the change (band lets everyone edit setlists)', async () => {
+    await membersEdit(true);
     const a = await openAs(A);
     const sl = await a.setlists.get(SETLISTS.neon.id);
     sl.songs.push({ id: 's3', t: 'Midnight Ferry', d: '3:55', k: 'G', n: '', libId: 103 });
@@ -183,7 +189,8 @@ describe('R3 shared setlist, private notes', () => {
     assert.equal(seen.createdBy, 'nl1', 'creator is preserved on edit');
   });
 
-  test('R3.2 member B creates a setlist and member A can open it', async () => {
+  test('R3.2 member B creates a setlist and member A can open it (band lets everyone edit setlists)', async () => {
+    await membersEdit(true);
     const b = await openAs(B);
     const saved = await b.setlists.save({ name: 'Wedding — Sat', songs: [] });
     assert.equal(saved.createdBy, B.memberId);
@@ -226,6 +233,7 @@ describe('R3 shared setlist, private notes', () => {
   });
 
   test('R3.8 member can delete only setlists they created; admin can delete any', async () => {
+    await membersEdit(true);
     const b = await openAs(B);
     const mine = await b.setlists.save({ name: 'B scratch list', songs: [] });
     await assertFails(dbAs(B).doc(paths.setlist(NEON, SETLISTS.neon.id)).delete());
@@ -234,7 +242,68 @@ describe('R3 shared setlist, private notes', () => {
   });
 
   test('R3.9 member cannot rewrite a setlist\'s creator', async () => {
+    await membersEdit(true);
     await assertFails(dbAs(A).doc(paths.setlist(NEON, SETLISTS.neon.id)).set({ ...SETLISTS.neon, createdBy: A.memberId }));
+  });
+});
+
+// ── SME: only bandleaders edit setlists unless the band lets everyone (SETLIST-MEMBER-EDIT, Dec 13) ──
+describe('SME setlist editing follows the band\'s switch', () => {
+  const setRef = (who, id = SETLISTS.neon.id) => dbAs(who).doc(paths.setlist(NEON, id));
+  const renamed = (name) => ({ ...SETLISTS.neon, name });
+  const fresh = (who, name) => ({ name, songs: [], createdBy: who.memberId, created: 1 });
+
+  test('SME.1 no setting stored (existing bands): owner and admin edit; a musician and a guest cannot create, edit or delete', async () => {
+    await assertSucceeds(setRef(MEMBERS.nlOwner).set(renamed('Owner rename')));
+    await assertSucceeds(setRef(MEMBERS.nlAdmin).set(renamed('Admin rename')));
+    await assertSucceeds(dbAs(MEMBERS.nlAdmin).doc(paths.setlist(NEON, 'admin-new')).set(fresh(MEMBERS.nlAdmin, 'Admin new')));
+    for (const who of [A, MEMBERS.nlGuest]) {
+      await assertSucceeds(setRef(who).get());   // control: still reads it
+      await assertFails(setRef(who).set(renamed('Musician rename')));
+      await assertFails(setRef(who).update({ name: 'Musician rename' }));
+      await assertFails(dbAs(who).doc(paths.setlist(NEON, 'mine-' + who.memberId)).set(fresh(who, 'Mine')));
+    }
+    // A setlist a musician made while the switch was on stays, but they no longer change or delete it.
+    await testEnv.withSecurityRulesDisabled(async (ctx) => { await ctx.firestore().doc(paths.setlist(NEON, 'by-a')).set(fresh(A, 'Made by A')); });
+    await assertFails(setRef(A, 'by-a').set({ ...fresh(A, 'Made by A'), name: 'A again' }));
+    await assertFails(setRef(A, 'by-a').delete());
+    await assertSucceeds(setRef(A, 'by-a').get());
+    await assertSucceeds(setRef(MEMBERS.nlAdmin, 'by-a').set({ ...fresh(A, 'Made by A'), name: 'Admin keeps it tidy' }));
+  });
+
+  test('SME.2 the module refuses a musician\'s save while the switch is off, and allows it when on', async () => {
+    const a = await openAs(A);
+    assert.equal(a.can('setlist.update'), false);
+    const sl = await a.setlists.get(SETLISTS.neon.id);
+    await assert.rejects(a.setlists.save({ ...sl, name: 'Nope' }), (e) => e.code === 'permission-denied');
+    await membersEdit(true);
+    const a2 = await openAs(A);
+    assert.equal(a2.can('setlist.update'), true);
+    await a2.setlists.save({ ...sl, name: 'Yes' });
+    assert.equal((await a2.setlists.get(SETLISTS.neon.id)).name, 'Yes');
+  });
+
+  test('SME.3 switch on: a musician creates, edits and deletes their own; a guest still cannot; switch off again: read-only', async () => {
+    await membersEdit(true);
+    await assertSucceeds(setRef(A).set(renamed('Musician rename')));
+    await assertSucceeds(setRef(A, 'by-a').set(fresh(A, 'Made by A')));
+    await assertFails(setRef(A).delete(), 'not theirs');
+    await assertSucceeds(setRef(A, 'by-a').delete());
+    await assertFails(setRef(MEMBERS.nlGuest).set(renamed('Guest rename')));
+    await membersEdit(false);
+    await assertFails(setRef(A).set(renamed('After off')));
+  });
+
+  test('SME.4 owners and admins set the switch (only that field, only true/false); musicians and guests cannot', async () => {
+    const band = (who) => dbAs(who).doc(paths.band(NEON));
+    await assertSucceeds(band(MEMBERS.nlAdmin).update({ membersEditSetlists: true }));
+    await assertSucceeds(band(MEMBERS.nlOwner).update({ membersEditSetlists: false }));
+    await assertFails(band(MEMBERS.nlAdmin).update({ membersEditSetlists: 'yes' }));
+    await assertFails(band(MEMBERS.nlOwner).update({ membersEditSetlists: 1 }));
+    await assertFails(band(MEMBERS.nlAdmin).update({ membersEditSetlists: true, name: 'Admin renames the band' }), 'admins change only the switch');
+    await assertFails(band(A).update({ membersEditSetlists: true }));
+    await assertFails(band(MEMBERS.nlGuest).update({ membersEditSetlists: true }));
+    await assertFails(band(MEMBERS.vsMember).update({ membersEditSetlists: true }), 'another band');
   });
 });
 
@@ -1792,6 +1861,7 @@ describe('R23 the private-beta gate: each musician joins for themselves; revoke 
 
   test('R23.1 a beta band is closed to each musician until they join; a band outside the beta is unaffected', async () => {
     await setup();
+    await membersEdit(true);   // the band write below is a musician's setlist: this band lets everyone edit setlists
     await assertFails(readBand(A, NEON), 'not joined yet');
     await assertFails(writeBand(A, NEON, 'gate-1'));
     await assertSucceeds(dbAs(A).doc(paths.membership(NEON, A.uid)).get(), 'their own membership (to list their bands)');

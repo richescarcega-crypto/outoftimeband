@@ -43,10 +43,13 @@
   var PERMISSIONS = {
     'band.read':        ['owner', 'admin', 'member', 'guest'],
     'band.update':      ['owner'],
+    'band.setlistSetting': ['owner', 'admin'],      // the "Let everyone edit setlists" switch
     'setlist.read':     ['owner', 'admin', 'member', 'guest'],
-    'setlist.create':   ['owner', 'admin', 'member'],
-    'setlist.update':   ['owner', 'admin', 'member'],
-    'setlist.delete':   ['owner', 'admin'],          // members may also delete setlists they created
+    // SETLIST-MEMBER-EDIT: musicians (role member) also create, edit and delete their own setlists while the band's
+    // MEMBERS_EDIT_SETLISTS setting is true (see can()). Off or never set: leaders only.
+    'setlist.create':   ['owner', 'admin'],
+    'setlist.update':   ['owner', 'admin'],
+    'setlist.delete':   ['owner', 'admin'],
     'notes.own':        ['owner', 'admin', 'member', 'guest'],
     'gig.read':         ['owner', 'admin', 'member', 'guest'],
     'membership.manage':['owner', 'admin']           // never grants or removes 'owner'
@@ -55,6 +58,8 @@
   // Setlist document fields. The rules file has the same allow-list; a unit test
   // checks that the two lists match.
   var SETLIST_FIELDS = ['id', 'name', 'gd', 'songs', 'created', 'linkedGigId', 'createdBy', 'updatedAt', 'updatedBy'];
+  // Band document field for the "Let everyone edit setlists" switch (bands/{bandId}.membersEditSetlists).
+  var MEMBERS_EDIT_SETLISTS = 'membersEditSetlists';
   var SETLIST_NAME_MAX = 120;
   var SETLIST_SONGS_MAX = 300;
   var NOTE_TEXT_MAX = 5000;
@@ -164,18 +169,25 @@
     return !!(membership && membership.status === 'active' && ROLES.indexOf(membership.role) >= 0);
   }
 
+  /** True when the band document lets musicians edit setlists. A band with no setting stored: false. */
+  function membersEditSetlists(band) {
+    return !!(band && band[MEMBERS_EDIT_SETLISTS] === true);
+  }
+
   /**
-   * can(membership, action, resource?) -> boolean
+   * can(membership, action, resource?, band?) -> boolean
    * `resource` is the target document when ownership matters
-   * (e.g. a member deleting a setlist they created).
+   * (e.g. a member deleting a setlist they created). `band` is the band document
+   * (its settings); without it, settings count as off.
    */
-  function can(membership, action, resource) {
+  function can(membership, action, resource, band) {
     if (!isActive(membership)) return false;
     var allowed = PERMISSIONS[action];
     if (!allowed) return false;
     if (allowed.indexOf(membership.role) >= 0) return true;
-    if (action === 'setlist.delete' && membership.role === 'member') {
-      return !!(resource && resource.createdBy && resource.createdBy === membership.memberId);
+    if (membership.role === 'member' && membersEditSetlists(band)) {
+      if (action === 'setlist.create' || action === 'setlist.update') return true;
+      if (action === 'setlist.delete') return !!(resource && resource.createdBy && resource.createdBy === membership.memberId);
     }
     return false;
   }
@@ -235,8 +247,11 @@
       role: membership.role,
       displayName: membership.displayName || '',
       membership: membership,
+      // The band document's settings this phone last saw (the screen keeps it live: setBand).
+      band: {},
+      setBand: function (data) { session.band = data || {}; },
 
-      can: function (action, resource) { return can(membership, action, resource); },
+      can: function (action, resource) { return can(membership, action, resource, session.band); },
 
       /**
        * Owners/admins: change another member's role or status. The membership and the
@@ -439,11 +454,17 @@
     var bandId;
     try { bandId = requireBandId(opts.bandId); } catch (e) { return Promise.reject(e); }
     var uid = String(opts.uid);
+    // The band document (its settings) is read alongside; if it can't be read, settings count as off.
+    var bandDoc = Promise.resolve().then(function () { return docRef(db, paths.band(bandId)).get(); }).then(function (snap) { return snap && snap.exists ? (snap.data() || {}) : {}; }, function () { return {}; });
     return docRef(db, paths.membership(bandId, uid)).get().then(function (snap) {
       if (!snap.exists) throw accessError('not-a-member', 'You are not a member of this band');
       var m = snap.data() || {};
       if (!isActive(m)) throw accessError('membership-inactive', 'Your membership in this band is not active');
-      return createSession(db, bandId, uid, m, opts);
+      return bandDoc.then(function (band) {
+        var session = createSession(db, bandId, uid, m, opts);
+        session.setBand(band);
+        return session;
+      });
     });
   }
 
@@ -458,6 +479,8 @@
     paths: paths,
     dmPairId: dmPairId,
     isValidBandId: isValidBandId,
+    MEMBERS_EDIT_SETLISTS: MEMBERS_EDIT_SETLISTS,
+    membersEditSetlists: membersEditSetlists,
     can: can,
     assignableRoles: assignableRoles,
     normalizeSetlist: normalizeSetlist,

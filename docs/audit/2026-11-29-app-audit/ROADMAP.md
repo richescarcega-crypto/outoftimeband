@@ -1422,6 +1422,10 @@ Rich picked **A, Stage Blue** from the [sheet mockups](submenu-looks/README.md) 
 - **Changes the next production rules deploy:** it now also carries the pay update checks (R9.6) and the new private `payCorrections` reports (R9.7). Until then editing works on today's rules and Report a problem stays hidden (PAY-RULES-EDIT-PROD). The deploy still waits for the owner's approval.
 - **Next in Pay (backlog, in CHECKLIST):** guarantee vs door deal, a 7-day unpaid nudge, owed across all my bands, expense templates, a year-end PDF ("for your records, not tax advice"), leaders confirming musician-logged payouts.
 
+## 44. Who edits setlists (2026-12-13)
+- **Decided Dec 13 (the bandleader):** only owners and admins edit setlists, unless the band turns on "Let everyone edit setlists" (Mates ⋮ → Band options, or Setlists ⋮). Built on the work branch with its tests (CHECKLIST SETLIST-MEMBER-EDIT; SETLIST-SHARE-DRAFT fixed with it).
+- **Changes the next production rules deploy (Rich approved this rules change):** setlist writes follow the switch, and admins may set it. Ship the rules with or before the app: until they're live, musicians are kept out only by the screens (the old rules still let them write), and an admin (not the owner) flipping the switch is refused with "You don't have permission". Nothing was deployed.
+
 ## After the live catch-up and beta start: promote the app (bandleader, Dec 11)
 "I need to be able to promote this app, get it out there and get people the ability to see it." Plan to draft once the
 beta is running: which platforms reach working musicians and bandleaders (short video, musician groups and forums,

@@ -360,7 +360,8 @@
       var ags = {}; try { ags = W.agendas || {}; } catch (e) {}
       // Agendas of events that are no longer on the calendar aren't shown anywhere: leave them.
       var live = {}; Object.keys(ags).forEach(function (k) { if (evs.some(function (x) { return String(x.id) === String(k); })) live[k] = ags[k]; });
-      var sets = []; try { sets = W.sets || []; } catch (e) {}
+      // Setlists only for people who may edit them (SETLIST-MEMBER-EDIT); a musician's fix covers Songs and agendas.
+      var sets = []; try { sets = (typeof W._ootCanEditSetlists === 'function' && !W._ootCanEditSetlists()) ? [] : (W.sets || []); } catch (e) {}
       return capsPlan(lib(), sets, live, nm);
     }
     api.currentPlan = currentPlan;
