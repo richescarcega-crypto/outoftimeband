@@ -203,6 +203,20 @@ test('GR1 Galaxy review: Quick paste preview, Add Song → Find, needs-setlist r
   await page.click('.setlist-expanded-panel .sl-findtimes');
   await page.waitForSelector('#oot-findtimes .ft-left');
   assert.match(flat(await page.innerText('#oot-findtimes .ft-sum')), /^Found 0 of 2 from the songs' recordings\. 2 still need a length\.$/);
+  // FT-LIGHT: in light mode the sheet's words are legible on its light card (they were the dark theme's pale greys).
+  await page.evaluate(() => document.body.classList.add('light'));
+  const ftColors = await page.evaluate(() => {
+    const card = getComputedStyle(document.querySelector('#oot-findtimes .ft-card')).backgroundColor;
+    return Array.from(document.querySelectorAll('#oot-findtimes .ft-sum, #oot-findtimes .ft-h, #oot-findtimes .ft-row > span:first-child, #oot-findtimes .ft-row small, #oot-findtimes .ft-note'))
+      .map((node) => ({ label: node.textContent.slice(0, 40), text: getComputedStyle(node).color, background: card }));
+  });
+  assert.ok(ftColors.length >= 5, 'the sheet has its summary, headings, rows and note');
+  for (const { label, text, background } of ftColors) {
+    assert.match(background, /^rgb\(/, 'the sheet has an opaque card');
+    const [lo, hi] = [luminance(text), luminance(background)].sort((a, b) => a - b);
+    assert.ok((hi + 0.05) / (lo + 0.05) >= 4.5, '"' + label + '" should be legible in light mode: ' + text + ' on ' + background);
+  }
+  await page.evaluate(on => document.body.classList.toggle('light', on), hadLightTheme);
   await page.locator('#oot-findtimes .ft-left', { hasText: 'Harbor Lights' }).locator('.ft-type').click();
   await page.fill('#app-prompt-input', '4:10');
   await page.click('#app-prompt-ok');
