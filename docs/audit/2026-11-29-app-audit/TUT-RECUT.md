@@ -16,18 +16,18 @@ behind this plan is in the line numbers below (`samples/tutorials/<name>/script.
 7. **Every Home that's filmed shows the band's logo and photo.** The bandleader saw a "weird looking screen" with no logo or photo in the gig and rehearsal footage. Before any Home is filmed, the recorder checks that both phones show the logo and the band photo. Only Create your band, which starts from an empty band, is allowed a bare Home.
 8. **Keep what worked.** Reuse the same band (Harbor Street Band: Pat, Sam, Ed, Rosa), the same songs and the same lines wherever the job didn't change.
 9. **Every phone on camera is labelled with role and name** (the bandleader, Dec 12: "when you say Pat … I forget who Pat is, so I don't know if I'm looking at an admin screen or a member screen"). The badges are ADMIN · Pat, MEMBER 1 · Sam, MEMBER 2 · Ed, MEMBER 3 · Jo, MEMBER 4 · Dana, SUB 1 · Rosa, and SUB 2 for a second sub (`CAST` in `tutorial-kit.mjs`). Everyone in the cast, Rosa included, has one of the bandleader's profile photos (`samples/tutorials/overview/art/*-portrait.jpg`), which each one adds on their own phone through Mates ⋮ → My profile photo (`myPhoto`), so their faces show on Mates and in Chat.
-10. **Every video starts on Home** (the bandleader, Dec 12: "Home is where people land when they open the app, it's home base"). The first shot is Home with the band's logo and photo; the first line asks the question ("Want to add a new song to the band?"); the second line is the tab tap ("Tap Songs."); then the lesson. Two exceptions, which start before there is a Home: Got an invite? (starts from the invite text) and Create your band (starts from sign-in).
+10. **Every video starts on Home** (the bandleader, Dec 12: "Home is where people land when they open the app, it's home base"). The first shot is Home with the band's logo and photo; the first line asks the question ("Want to add a new song to the band?"); the second line is the tab tap ("Tap Songs."); then the lesson. (Dec 13: the two lessons that started before there was a Home, Got an invite? and Create your band, are retired: Help is only opened inside a band.)
 
 ## The new list (Help order; ☝ = has a Show me walkthrough too)
 
 | # | Lesson id | Title | Who | Made from |
 |---|---|---|---|---|
-| — | overview | Watch the overview | Everyone | keep; last line becomes "Next: Got an invite? Join your band." |
+| — | overview | Watch the overview | Everyone | keep; last line becomes "Next: Add your profile photo." |
 | **Start here** |
-| 1 | invited | Got an invite? Join your band | Everyone | join-band, all; the "link not working" tip stays before Next |
+| ~~1~~ | ~~invited~~ | ~~Got an invite? Join your band~~ | — | **retired Dec 13** (Rich: whoever opens Help has already used their link). The bandmate's side of joining is now shown inside Invite your musicians. |
 | 2 | profile-photo ☝ | Add your profile photo | Everyone | photos-images 14–17 (new short video) |
-| 3 | start-band | Create your band | Bandleader | create-band 1–5 (stops on the new band's Home) |
-| 4 | invite | Invite your musicians | Bandleader | create-band 11–15; **the only place invites are taught** |
+| ~~3~~ | ~~start-band~~ | ~~Create your band~~ | — | **retired Dec 13**: Help is opened inside a band, so its viewer already made one; starting another band is in second-band. |
+| 4 | invite | Invite your musicians | Bandleader | create-band 11–15; **the only place invites are taught**; the first bandleader lesson: opens on the just-made band's Home, then the bandmate's phone with the link (invitation → account → Join band → Home), then the new bandmate on Mates and the link-not-working tip |
 | **Set up your band** |
 | 5 | band-look | Make it your band: logo and band photo | Bandleader | band-look, all; **the only place logo and photo are taught** |
 | 6 | roles | Roles: admins, guests, and removing someone | Bandleader | members-roles 9–24, starting with Ed already in the band |

@@ -30310,10 +30310,9 @@ function _ootOnbInvitePreview(){
     '<p class="onb-muted"><b>' + _ootOnbEsc(inv.invitedByName || 'The bandleader') + '</b> invited you to <b>' + _ootOnbEsc(inv.bandName) + '</b>' + (inv.forR968 && inv.forName ? ' as <b class="onb-for-r968">' + _ootOnbEsc(inv.forName) + '</b>, with your history from the original app' : '') + '. Sign in or create an account to join.</p>' +
     '<button class="onb-primary onb-go-create" type="button">Create an account and join</button>' +
     '<button class="onb-secondary onb-go-signin" type="button">Sign in and join</button>' +
-    _ootOnbHelp('Joining a band', 'You\'ll see the band\'s calendar, setlists and chat. The link works for ' + window.OOT_BAND_SETUP.INVITE_DAYS + ' days from when it was sent (this one until ' + _ootOnbEsc(new Date(inv.expiresAt).toLocaleDateString()) + ').') +
-    // The same lesson Help lists as "Got an invite? Join your band", once it is recorded.
-    (window.OOT_HELP.byId(OOT_TUTORIALS, 'invited').file ? '<button class="onb-link onb-watch-join" type="button">▶ Watch: Got an invite? Join your band</button>' : ''));
-  if(card.querySelector('.onb-watch-join')) card.querySelector('.onb-watch-join').onclick = function(){ _ootOpenHelp({ play: 'invited' }); };
+    // Dec 13 (Rich): no "Watch: Got an invite?" link here. The page explains itself, and the joining steps are taught to
+    // bandleaders in Invite your musicians.
+    _ootOnbHelp('Joining a band', 'You\'ll see the band\'s calendar, setlists and chat. The link works for ' + window.OOT_BAND_SETUP.INVITE_DAYS + ' days from when it was sent (this one until ' + _ootOnbEsc(new Date(inv.expiresAt).toLocaleDateString()) + ').'));
   card.querySelector('.onb-go-create').onclick = function(){ _ootOnbAuth('create'); };
   card.querySelector('.onb-go-signin').onclick = function(){ _ootOnbAuth('signin'); };
 }

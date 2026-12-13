@@ -11,6 +11,6 @@
     {"id":"chat","section":"05  CHAT","title":"Keep the band in the loop","notes":["Band chat or a private message","Share setlists, flyers and updates"],"shot":"chat","text":"Talk to the whole band or message one bandmate. Share a setlist, a flyer, or the latest gig update where people can find it."},
     {"id":"mates","section":"06  MATES","title":"Remember the people behind the gig","notes":["Band roster and birthdays","Venues, sound crew and gear contacts"],"shot":"mates","text":"Mates is your roster and your band's contact book. Member birthdays can show on the band app's Calendar. Keep venues, sound engineers, and equipment contacts separate from your bandmates."},
     {"id":"pay","section":"07  PAY","title":"Know who gets what","notes":["Expenses and each person's share","Gig-by-gig payment history"],"shot":"pay-detail","text":"Log what a gig paid, subtract expenses, and see each musician's share of an equal split. Pay keeps the payout history with the gig, so nobody has to reconstruct it later."},
-    {"id":"close","section":"OUT OF TIME","title":"Ready for the next gig?","notes":["Leading a band?  Create your band","Invited by a bandmate?  Join your band"],"shot":"home","text":"Next: Got an invite? Join your band."}
+    {"id":"close","section":"OUT OF TIME","title":"Ready for the next gig?","notes":["Everyone:  Add your profile photo","Leading the band?  Invite your musicians"],"shot":"home","text":"Next: Add your profile photo."}
   ]
 }

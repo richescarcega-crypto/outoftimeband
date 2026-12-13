@@ -20,7 +20,7 @@ test('HELP-U1 the menu: the plan\'s groups and order; every topic is for every b
   assert.deepEqual(T.topics.map((t) => t.title), ['Start here', 'Gigs & rehearsals', 'Songs & setlists', 'Chat, flyers & sharing', 'Running the band']);
   assert.equal(all.some((l) => /original app/i.test(l.title)), false, 'no lesson title mentions the original app');
   assert.deepEqual(T.topics[4].lessons.filter((l) => l.file).map((l) => l.title), ['Make it your band: logo and band photo', 'Adding photos and images', 'Members, invitations and roles', 'Bring in a sub for a gig', 'Gig pay: split it and settle up', 'Mark people paid, or report a pay mistake', 'Band contacts: call, text, email from the app']);
-  assert.deepEqual(T.topics[0].lessons.map((l) => l.title), ['Create your band & invite your musicians', 'Got an invite? Join your band', 'Get alerts on your phone', 'Bandleader quick start: songs, first gig, invites', 'Add your profile photo']);
+  assert.deepEqual(T.topics[0].lessons.map((l) => l.title), ['Get alerts on your phone', 'Bandleader quick start: songs, first gig, invites', 'Add your profile photo']);
   const ids = all.map((l) => l.id);
   assert.equal(new Set(ids).size, ids.length, 'ids are unique');
   for (const l of all) assert.ok(['leader', 'everyone'].includes(l.aud), l.id + ' says who it is for');
@@ -46,14 +46,13 @@ test('HELP-U2 every recorded lesson: its length, a rev that changes with the vid
 
 test('HELP-U3 Next follows the listed order (Start here, then the jobs in a band\'s order); planned ones never play', () => {
   const plain = H.order(T, {}).map((l) => l.id);
-  assert.deepEqual(plain, ['overview', 'invited', 'start-band', 'mates', 'band-look', 'import-songs', 'photos', 'contacts', 'propose-song', 'find-recording', 'build-setlist', 'share-setlist', 'propose-rehearsal', 'share-rehearsal', 'book-gig', 'sub-gig', 'flyer', 'gig-day', 'chat', 'announcement', 'pay', 'settle-up']);
+  assert.deepEqual(plain, ['overview', 'mates', 'band-look', 'import-songs', 'photos', 'contacts', 'propose-song', 'find-recording', 'build-setlist', 'share-setlist', 'propose-rehearsal', 'share-rehearsal', 'book-gig', 'sub-gig', 'flyer', 'gig-day', 'chat', 'announcement', 'pay', 'settle-up']);
   assert.deepEqual(H.order(T, { planned: true }).map((l) => l.id), plain, 'the planned-lessons preview lists them but Next never lands on one');
-  assert.equal(H.nextOf(T, 'overview', {}).id, 'invited');
-  assert.equal(H.nextOf(T, 'start-band', {}).id, 'mates');
+  assert.equal(H.nextOf(T, 'overview', {}).id, 'mates');   // 'invited' and 'start-band' retired Dec 13
   assert.equal(H.nextOf(T, 'gig-day', {}).id, 'chat');
   assert.equal(H.nextOf(T, 'settle-up', {}), null);
   // The old by-tab list is still there behind env.layout 'tabs'.
-  assert.deepEqual(H.order(T, { layout: 'tabs' }).map((l) => l.id).slice(0, 4), ['overview', 'start-band', 'invited', 'gig-day']);
+  assert.deepEqual(H.order(T, { layout: 'tabs' }).map((l) => l.id).slice(0, 2), ['overview', 'gig-day']);
 });
 
 test('HELP-U5 HELP-JOBS: Start here, then the jobs in a band\'s order; every lesson listed once (none left for More); each has its tab chip', () => {
@@ -62,9 +61,11 @@ test('HELP-U5 HELP-JOBS: Start here, then the jobs in a band\'s order; every les
   assert.equal(shown.some((g) => g.id === 'more'), false, 'every lesson, recorded or planned, is in a group: ' + JSON.stringify((shown.find((g) => g.id === 'more') || { lessons: [] }).lessons.map((l) => l.id)));
   assert.equal(shown.flatMap((g) => g.lessons).length, all.length - 1, 'each lesson is listed once');
   assert.ok(H.JOB_GROUPS.every((g) => !/^#(e|f)[0-4]/i.test(g.c)), 'no red groups: red is only for delete');
-  assert.deepEqual(H.groups(T, {}).map((g) => g.id), ['start', 'setup', 'songs', 'reh', 'gigs', 'talk', 'pay'], 'groups with no recorded lesson are not listed');
+  // Start here holds no recorded lesson until profile-photo's video is attached (Dec 13: Got an invite? and Create your band retired).
+  const startRecorded = H.JOB_GROUPS[0].ids.some((id) => all.some((l) => l.id === id && l.file));
+  assert.deepEqual(H.groups(T, {}).map((g) => g.id), [...(startRecorded ? ['start'] : []), 'setup', 'songs', 'reh', 'gigs', 'talk', 'pay'], 'groups with no recorded lesson are not listed');
   for (const l of all.filter((x) => x.file && x.id !== 'overview')) assert.ok(H.tabOf(l.id), l.id + ' names its tab');
-  assert.equal(H.tabOf('book-gig'), 'Calendar'); assert.equal(H.tabOf('mates'), 'Mates'); assert.equal(H.tabOf('invited'), 'Invite link');
+  assert.equal(H.tabOf('book-gig'), 'Calendar'); assert.equal(H.tabOf('mates'), 'Mates');
 });
 
 test('HELP-U4 the caption strip reads the .vtt: the cue playing now, nothing between cues', () => {

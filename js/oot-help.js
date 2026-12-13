@@ -33,8 +33,8 @@
       file: 'tutorials/overview', len: '2:25', rev: '0396f9a8', burned: false },   // narrated, no captions in the picture
     topics: [
       { id: 'start', title: 'Start here', lessons: [
-        { id: 'start-band', title: 'Create your band & invite your musicians', aud: LEADER, file: 'tutorials/create-band', len: '1:45', rev: '7f178f16', burned: true },
-        { id: 'invited', title: 'Got an invite? Join your band', aud: ALL, file: 'tutorials/join-band', len: '1:18', rev: '8545f352', burned: true },
+        // 'start-band' (Create your band) retired Dec 13: only someone already in a band opens Help; starting another band is in second-band.
+        // 'invited' (Got an invite? Join your band) retired Dec 13: its join steps are part of Invite your musicians.
         { id: 'alerts', title: 'Get alerts on your phone', aud: ALL },
         { id: 'quick-start', title: 'Bandleader quick start: songs, first gig, invites', aud: LEADER },
         { id: 'profile-photo', title: 'Add your profile photo', aud: ALL }
@@ -95,7 +95,7 @@
   // Getting started. TUTORIALS keeps its plan topics (the lesson data); this map only says where each lesson is listed.
   // A recorded lesson not named here is listed under More at the end, so nothing ever goes missing.
   var GROUPS = [
-    { id: 'start', title: 'Getting started', sub: 'Create or join a band', ico: '🚀', c: '#e866b4', d: '#9c2f74', ids: ['start-band', 'invited', 'alerts', 'quick-start', 'profile-photo'] },
+    { id: 'start', title: 'Getting started', sub: 'Your first steps', ico: '🚀', c: '#e866b4', d: '#9c2f74', ids: ['profile-photo', 'alerts', 'quick-start'] },
     { id: 'home', title: 'Home', ico: '🏠', c: '#f5a623', d: '#936415', ids: ['gig-day', 'band-look', 'announcement', 'second-band', 'feedback'] },
     { id: 'cal', title: 'Calendar', ico: '📅', c: '#4f7bff', d: '#2f4a99', ids: ['book-gig', 'propose-rehearsal', 'share-rehearsal', 'flyer', 'sub-gig', 'unavailable', 'phone-calendar'] },
     { id: 'songs', title: 'Songs', ico: '📀', c: '#14b8a6', d: '#0c6e64', ids: ['propose-song', 'find-recording', 'import-songs', 'fill-details'] },
@@ -107,7 +107,7 @@
   // HELP-JOBS (Dec 12, approved): the lessons grouped by what a musician is trying to do (env.layout 'tabs' keeps the old by-tab list),
   // in the order a band meets them. Each lesson keeps a small chip naming the tab it happens on.
   var JOB_GROUPS = [
-    { id: 'start', title: 'Start here', sub: 'Join or create your band', ico: '🚀', c: '#e866b4', d: '#9c2f74', ids: ['invited', 'start-band', 'quick-start', 'alerts', 'profile-photo', 'feedback'] },
+    { id: 'start', title: 'Start here', sub: 'Your first steps', ico: '🚀', c: '#e866b4', d: '#9c2f74', ids: ['profile-photo', 'quick-start', 'alerts', 'feedback'] },
     { id: 'setup', title: 'Set up your band', ico: '', img: 'css/tab-mates.png', c: '#ff8a3d', d: '#995325', ids: ['mates', 'band-look', 'import-songs', 'photos', 'contacts', 'second-band'] },
     { id: 'songs', title: 'Songs & setlists', ico: '📀', c: '#14b8a6', d: '#0c6e64', ids: ['propose-song', 'find-recording', 'fill-details', 'build-setlist', 'share-setlist'] },
     { id: 'reh', title: 'Rehearsals', ico: '📅', c: '#4f7bff', d: '#2f4a99', ids: ['propose-rehearsal', 'share-rehearsal', 'unavailable', 'phone-calendar'] },
@@ -118,7 +118,7 @@
   /** The tab a lesson happens on (from the by-tab groups), for the chip in the jobs layout. */
   function tabOf(id) {
     var names = { start: 'Home', home: 'Home', cal: 'Calendar', songs: 'Songs', sets: 'Setlists', chat: 'Chat', mates: 'Mates', pay: 'Pay' };
-    var fix = { 'start-band': 'Home', invited: 'Invite link', 'import-songs': 'Songs', 'band-look': 'Home' };
+    var fix = { 'import-songs': 'Songs', 'band-look': 'Home' };
     if (fix[id]) return fix[id];
     for (var i = 0; i < GROUPS.length; i++) if (GROUPS[i].ids.indexOf(id) >= 0) return names[GROUPS[i].id];
     return '';

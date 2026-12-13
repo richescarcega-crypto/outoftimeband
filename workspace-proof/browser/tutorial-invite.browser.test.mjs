@@ -1,28 +1,30 @@
-// Browser story TUT-INVITE (TUT-RECUT lesson 4, Dec 12): "Invite your musicians", in template 2, paced by
-// tutorial-paced.mjs, on Pat's phone. Made from create-band 11–15; the only lesson that teaches invitations.
-// Harbor Street Band is Pat alone, with its logo and band photo (set off camera). Pat: Home → Mates → Invite a musician →
-// "Sam (bass)" → Create invitation link → Text it / Copy link (pointed at; the link blurred) → the invitation, Pending →
-// the X. Sam opens the link and joins off camera (the lesson Got an invite? shows that), and appears on Pat's Mates.
-// It also proves the invitation records who it was for, and that Sam joined with it as a musician.
+// Browser story TUT-INVITE (TUT-RECUT lesson 4; Dec 13: the first bandleader lesson, with the useful part of the retired
+// "Got an invite?"): "Invite your musicians", in template 2, paced by tutorial-paced.mjs.
+// Harbor Street Band was just made by Pat, with its logo and band photo (off camera, through the app's screens).
+// Pat: Home → Mates → Invite a musician → "Sam (bass)" → Create invitation link → Text it / Copy link (pointed at; the
+// link blurred) → the invitation, Pending → the X. Sam's phone: the invitation (band and inviter ringed; no "Watch"
+// link) → Create an account and join → Create account → Join band (its toast spoken) → Home with the overview strip.
+// Pat's phone: Sam on Mates; the link-not-working tip at Mates ⋮. It also proves the invitation records who it was for,
+// and that Sam joined with it as a musician.
 //
 // Shortcuts a bandleader can't take (named, per CLAUDE.md):
-//   - the link is read from the sheet and handed to Sam's phone by the test (Pat would text it); Sam joins and adds her
-//     profile photo off camera (myPhoto: the picture handed to the picker); Pat's profile photo is set the same way;
-//   - the band's logo and photo are handed to the app's pickers (setInputFiles), off camera;
+//   - the link is read from the sheet and handed to Sam's phone by the test (Pat would text it);
+//   - Sam's and Pat's profile photos are added off camera (myPhoto: the picture handed to the picker); the band's logo
+//     and photo are handed to the app's pickers (setInputFiles), off camera;
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
 //   - the band-start approval is off for Pat (composeBrowserRules default);
 //   - footage only: the invitation link blurred (a style added by an init script), the gold ring and dim, tap ripples,
-//     toasts hidden before a tap (page.evaluate), badges in the cut.
+//     badges in the cut.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors } from './app-page.mjs';
-import { journeys } from './journeys.mjs';
+import { journeys, PW } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, BAND, CAST, CTX2, clockScript, CLOCK, myPhoto } from './tutorial-kit.mjs';
 import { paced } from './tutorial-paced.mjs';
-import { band, homeHasArt, keepCut, held } from './tutorial-recut.mjs';
+import { band, homeHasArt, keepCut, held, toastTap } from './tutorial-recut.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -89,20 +91,59 @@ test('TUT-INVITE Invite your musicians: Pat makes Sam\'s invitation from Mates, 
   R.say(pat, 'close');
   await P.quick(pat, p.locator('#oot-invite .inv-close'));
   R.seg.end(g, pat);
-  // Off camera: Sam opens the link and joins (the lesson "Got an invite?"), then adds her profile photo on her phone.
-  const sam = await J.phone('TUTIV-sam', [], clockScript(CLOCK), CTX2);
-  await J.join(sam, link, CAST.sam.name, CAST.sam.email, BAND);
-  await myPhoto(J, sam.page, 'sam');
+  // ── Sam's phone: what a bandmate sees with the link (Dec 13: the useful part of the retired "Got an invite?"). ──
+  const sam = await J.phone('TUTIV-sam', [], L.INIT, L.VCTX);
+  sam.t0 = Date.now();
+  const sp = sam.page;
+  await sp.goto(link);   // SHORTCUT: the link Pat texted, handed over by the test
+  await J.waitOnb(sp, 'invite');
+  if (RECORD) await sp.waitForTimeout(800);
+  g = R.seg.start(sam, 'sam');
+  await P.hold(sam, 1200);
+  R.say(sam, 'sees');
+  const card = sp.locator('#oot-onboard');
+  assert.match(await card.innerText(), /Pat Rivera invited you to Harbor Street Band/);
+  assert.equal(await card.locator('.onb-watch-join').count(), 0, 'no "Watch: Got an invite?" link on the invitation (retired Dec 13)');
+  await P.show(sam, card.locator('.onb-card'));   // the invitation page
+  await P.settle(sam);
+  R.say(sam, 'check');
+  const who = card.locator('p.onb-muted', { hasText: 'invited you to' }).first().locator('b');
+  await R.showEach(sam, [who.nth(1), who.nth(0)]);   // the band's name, then who invited them
+  await P.settle(sam);
+  R.say(sam, 'create');
+  await P.tap(sam, '#oot-onboard .onb-go-create', 'Create an account and join');
+  await J.waitOnb(sp, 'create-account');
+  R.say(sam, 'form');
+  await R.type(sam, '#oot-onboard .onb-name', CAST.sam.name);
+  await held(R, sam, '#oot-onboard .onb-name');
+  await R.type(sam, '#oot-onboard .onb-email', CAST.sam.email);
+  await held(R, sam, '#oot-onboard .onb-email');
+  await R.type(sam, '#oot-onboard .onb-password', PW);
+  await held(R, sam, '#oot-onboard .onb-password');
+  await P.tap(sam, '#oot-onboard .onb-submit', 'Create account');
+  await J.waitOnb(sp, 'join');
+  R.say(sam, 'join');
+  await toastTap(R, P, sam, '#oot-onboard .onb-join', 'Join band', 'joined', /^You joined Harbor Street Band\.$/);   // the toast is said while it's up
+  await J.waitOnb(sp, 'none');
+  await homeHasArt(sp);
+  R.say(sam, 'home');
+  await P.show(sam, sp.locator('#oot-newhere .nh-go'));
+  await P.settle(sam);
+  R.seg.end(g, sam);
+  // Off camera: Sam adds a profile photo (that lesson is Add your profile photo), so Pat's Mates shows a face.
+  await myPhoto(J, sp, 'sam');
   const samRow = p.locator('#ml [data-mid]', { hasText: CAST.sam.name }).first();
   await samRow.waitFor({ state: 'visible', timeout: 20000 });
   await samRow.locator('img').first().waitFor({ state: 'visible', timeout: 20000 });
-  if (RECORD) await p.waitForTimeout(6500);   // the "joined" notice has gone
+  if (RECORD) await p.waitForTimeout(6500);   // Pat's "joined" notice came while the camera was on Sam's phone; it has gone
+
+  // ── Back on Pat's phone. ──
   g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);
-  R.say(pat, 'joined');
+  R.say(pat, 'mates');
   await P.show(pat, samRow);
   await P.settle(pat);
-  R.say(pat, 'more');
+  R.say(pat, 'tip');
   await P.show(pat, p.locator('#band-roster-menu-btn'));
   await P.settle(pat);
   R.say(pat, 'next');
@@ -121,7 +162,8 @@ test('TUT-INVITE Invite your musicians: Pat makes Sam\'s invitation from Mates, 
 
   if (RECORD) await new Promise((r) => setTimeout(r, 4000));
   const vp = RECORD ? await p.video().path() : null;
+  const sv = RECORD ? await sam.page.video().path() : null;
   await pat.ctx.close(); await sam.ctx.close();
-  if (RECORD) keepCut(L, { pat: vp }, R);
-  if (RECORD) console.log('[TUT-INVITE cut]', JSON.stringify(cut2(L, { pat: vp }, R.cues, R.segs)));
+  if (RECORD) keepCut(L, { pat: vp, sam: sv }, R);
+  if (RECORD) console.log('[TUT-INVITE cut]', JSON.stringify(cut2(L, { pat: vp, sam: sv }, R.cues, R.segs)));
 });

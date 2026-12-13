@@ -3,12 +3,12 @@
   "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band)",
   "voice": "af_bella (voice two, TUT-RECUT rule 5)",
   "band": "Harbor Street Band (fictional): Pat Rivera, then Sam Okafor",
-  "note": "TUT-RECUT lesson 4, made from create-band 11–15: the only place invites are taught. Pat's band has its logo and photo (set off camera) and nobody else yet; Sam joins off camera with the link (the lesson Got an invite? shows that).",
+  "note": "TUT-RECUT lesson 4, the first bandleader lesson (Dec 13: 'Got an invite?' and 'Create your band' retired; their useful parts are here). Pat's band was just created off camera, with its logo and photo; Pat makes Sam's invitation, then Sam's phone shows what a bandmate sees with the link, then Sam on Pat's Mates.",
   "lines": [
     {
       "id": "hook",
       "who": "pat",
-      "text": "Want to invite your musicians? From Home, tap Mates.",
+      "text": "Just started your band? Let's get your musicians in. From Home, tap Mates.",
       "taps": [
         "Mates"
       ]
@@ -50,14 +50,58 @@
       "text": "Tap the X at the top right to finish."
     },
     {
-      "id": "joined",
-      "who": "pat",
-      "text": "When Sam opens the link and joins, Sam shows up here on Mates."
+      "id": "sees",
+      "who": "sam",
+      "text": "Here's what your bandmate sees when they tap the link."
     },
     {
-      "id": "more",
+      "id": "check",
+      "who": "sam",
+      "text": "It shows the band's name and who invited them."
+    },
+    {
+      "id": "create",
+      "who": "sam",
+      "taps": [
+        "Create an account and join"
+      ],
+      "text": "New to the app? They tap Create an account and join."
+    },
+    {
+      "id": "form",
+      "who": "sam",
+      "taps": [
+        "Create account"
+      ],
+      "text": "They fill in their name, email and a password, then tap Create account."
+    },
+    {
+      "id": "join",
+      "who": "sam",
+      "taps": [
+        "Join band"
+      ],
+      "text": "One more step. Tap Join band."
+    },
+    {
+      "id": "joined",
+      "who": "sam",
+      "text": "Sam has joined Harbor Street Band."
+    },
+    {
+      "id": "home",
+      "who": "sam",
+      "text": "They land on the band's Home, with the 2-minute overview ready for them."
+    },
+    {
+      "id": "mates",
       "who": "pat",
-      "text": "Invite the rest from the three dots at the top, one link each."
+      "text": "Back on Pat's phone, Sam shows up on Mates."
+    },
+    {
+      "id": "tip",
+      "who": "pat",
+      "text": "Link not working? Links expire, so send a new one from the three dots."
     },
     {
       "id": "next",
