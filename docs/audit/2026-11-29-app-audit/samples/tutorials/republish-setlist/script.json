@@ -8,30 +8,149 @@
   "note": "Pier Street Set was sent to the band and Sam said Got it (off camera: the lesson Send the setlist to the band). Pat: Setlists → the setlist → ⋮ → Reorder songs → drag Last Call to the top → Save order → ⋮ → Publish for the gig → 'Last Call moved to the opener' → Publish. Sam: Home → the notice says what moved → Open the gig → Got it. Made from share-setlist lines 10–24 and build-setlist lines 20–21 (TUT-RECUT row 14). The button reads 'Publish rev 2'; the line says 'the Publish button'. Starts on Home (TUT-RECUT rule 10).",
   "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
   "lines": [
-    {"id": "hook", "who": "pat", "text": "Want to change a setlist's order after you've sent it?"},
-    {"id": "tab", "who": "pat", "text": "Tap Setlists."},
-    {"id": "open", "who": "pat", "text": "Tap the setlist to open it."},
-    {"id": "dots", "who": "pat", "text": "Want to see the options for this setlist? Tap the three dots."},
-    {"id": "opts", "who": "pat", "text": "You can add or reorder songs, rename or share the set, and more."},
-    {"id": "reorder", "who": "pat", "text": "In our example, let's tap Reorder songs.", "taps": ["Reorder songs"]},
-    {"id": "drag", "who": "pat", "text": "Drag Last Call up by its handle, so it opens the set."},
-    {"id": "save", "who": "pat", "taps": ["Save order"], "text": "Tap Save order."},
-    {"id": "draft", "who": "pat", "speed": 0.9, "text": "Your new order is saved as a draft."},
-    {"id": "draft2", "who": "pat", "speed": 0.9, "text": "The band sees revision 1, the order you sent, until you send the revised setlist."},
-    {"id": "samdraft", "who": "sam", "text": "On Sam's phone, it's still revision 1, with a note that Pat's editing."},
-    {"id": "dots2", "who": "pat", "text": "Back on Pat's phone. Want to see the setlist options? Tap the three dots."},
-    {"id": "opts2", "who": "pat", "text": "The same setlist options. Now let's send the revised setlist, revision 2."},
-    {"id": "publish", "who": "pat", "taps": ["Publish for the gig"], "text": "Tap Publish for the gig."},
-    {"id": "changed", "who": "pat", "text": "It says what changed: Last Call moved to the opener."},
-    {"id": "who", "who": "pat", "text": "Who needs to know: everyone's ticked, so they all get a banner."},
-    {"id": "untick", "who": "pat", "text": "Don't need to tell someone? Untick them, and the count goes down."},
-    {"id": "still", "who": "pat", "text": "Anyone you untick still sees revision 2 in Setlists; they just don't get a banner."},
-    {"id": "tickback", "who": "pat", "text": "Tick them again, and the whole band hears about it."},
-    {"id": "send", "who": "pat", "text": "Tap the Publish button."},
-    {"id": "sam", "who": "sam", "text": "On Sam's phone, a banner shows up on Home. Tap it."},
-    {"id": "rev2", "who": "sam", "text": "It says revision 2 is out, and exactly what moved."},
-    {"id": "opengig", "who": "sam", "text": "Tap Open the gig in Harbor Street Band."},
-    {"id": "gotit", "who": "sam", "text": "It says Last Call moved to the opener. Tap Got it."},
-    {"id": "next", "who": "sam", "text": "Next: Stage view and other ways to share."}
+    {
+      "id": "hook",
+      "who": "pat",
+      "text": "Want to change a setlist's order after you've sent it?"
+    },
+    {
+      "id": "tab",
+      "who": "pat",
+      "text": "Tap Setlists."
+    },
+    {
+      "id": "open",
+      "who": "pat",
+      "text": "Tap the setlist to open it."
+    },
+    {
+      "id": "dots",
+      "who": "pat",
+      "text": "Want to see the options for this setlist? Tap the three dots."
+    },
+    {
+      "id": "opts",
+      "who": "pat",
+      "text": "You can add or reorder songs, rename or share the set, and more."
+    },
+    {
+      "id": "reorder",
+      "who": "pat",
+      "text": "In our example, let's tap Reorder songs.",
+      "taps": [
+        "Reorder songs"
+      ]
+    },
+    {
+      "id": "drag",
+      "who": "pat",
+      "text": "Drag Last Call up by its handle, so it opens the set."
+    },
+    {
+      "id": "save",
+      "who": "pat",
+      "taps": [
+        "Save order"
+      ],
+      "text": "Tap Save order."
+    },
+    {
+      "id": "draft",
+      "who": "pat",
+      "speed": 0.9,
+      "text": "Your new order is saved as a draft."
+    },
+    {
+      "id": "draft2",
+      "who": "pat",
+      "speed": 0.9,
+      "text": "The band sees revision 1, the order you sent, until you send the revised setlist."
+    },
+    {
+      "id": "samdraft",
+      "who": "sam",
+      "text": "On Sam's phone, it's still revision 1, with a note that Pat's editing."
+    },
+    {
+      "id": "dots2",
+      "who": "pat",
+      "text": "Back on Pat's phone. Want to see the setlist options? Tap the three dots."
+    },
+    {
+      "id": "opts2",
+      "who": "pat",
+      "text": "The same setlist options. Now let's send the revised setlist, revision 2."
+    },
+    {
+      "id": "publish",
+      "who": "pat",
+      "taps": [
+        "Publish for the gig"
+      ],
+      "text": "Tap Publish for the gig."
+    },
+    {
+      "id": "changed",
+      "who": "pat",
+      "text": "It says what changed: Last Call moved to the opener."
+    },
+    {
+      "id": "who",
+      "who": "pat",
+      "text": "Who needs to know: all 4 bandmates are ticked to start."
+    },
+    {
+      "id": "untick",
+      "who": "pat",
+      "text": "Untick Dana, and the count says 3 of 4."
+    },
+    {
+      "id": "still",
+      "who": "pat",
+      "text": "Only ticked bandmates get a notice. Everyone still sees revision 2 in Setlists."
+    },
+    {
+      "id": "all",
+      "who": "pat",
+      "text": "Select all and Select none change every tick at once."
+    },
+    {
+      "id": "send",
+      "who": "pat",
+      "taps": [
+        "Publish revision 2"
+      ],
+      "text": "Tap Publish revision 2."
+    },
+    {
+      "id": "sent",
+      "who": "pat",
+      "text": "A green note says it went to 3 bandmates."
+    },
+    {
+      "id": "sam",
+      "who": "sam",
+      "text": "On Sam's phone, a banner shows up on Home. Tap it."
+    },
+    {
+      "id": "rev2",
+      "who": "sam",
+      "text": "It says revision 2 is out, and exactly what moved."
+    },
+    {
+      "id": "opengig",
+      "who": "sam",
+      "text": "Tap Open the gig in Harbor Street Band."
+    },
+    {
+      "id": "gotit",
+      "who": "sam",
+      "text": "It says Last Call moved to the opener. Tap Got it."
+    },
+    {
+      "id": "next",
+      "who": "sam",
+      "text": "Next: Stage view and other ways to share."
+    }
   ]
 }

@@ -4,7 +4,7 @@
 // songs, the gig Pier Street Social on Saturday Dec 19 and its setlist Pier Street Set, published once and acknowledged
 // by Sam (all off camera: tutorial-setlistband.mjs).
 // Pat: Setlists → the setlist → ⋮ → Reorder songs → drag Last Call to the top → Save order → ⋮ → Publish for the gig →
-// "Last Call moved to the opener" → Publish rev 2. Sam: Home → the notice says what moved → Open the gig → Got it.
+// "Last Call moved to the opener" → Who needs to know (all 4 ticked; Dana unticked: 3 of 4) → Publish revision 2. Sam: Home → the notice says what moved → Open the gig → Got it.
 // Ends: "Next: Stage view and other ways to share."
 //
 // It also proves what it shows: the second published version opens with Last Call, and Sam's Got it is stored.
@@ -28,6 +28,7 @@ import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, clockScript, CLOCK } from './tutorial-kit.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
 import { richRules } from './tutorial-richrules.mjs';
+import { toastTap } from './tutorial-recut.mjs';
 import { SET, SONGS, setlistBand, publishOff, gotItOff } from './tutorial-setlistband.mjs';
 
 const require = createRequire(import.meta.url);
@@ -146,21 +147,37 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
   R.say(pat, 'changed');
   await P.show(pat, p.locator('#oot-pub .pub-summary'));
   await P.settle(pat);
-  R.say(pat, 'send');
-  assert.equal(flat(await p.innerText('#oot-pub .pub-save')), 'Publish rev 2');
-  await P.quick(pat, p.locator('#oot-pub .pub-save'));
-  await waitForToast(p, (t) => t.text === 'Published rev 2 — sent to 4');
-  await P.settle(pat);
+  // Who needs to know (Rich, Dec 13): everyone's ticked to start; a leader can untick someone and send to only some.
+  const box = p.locator('#oot-pub .pub-who-box');
+  const cnt = box.locator('.ow-count');
+  await cnt.waitFor({ state: 'visible', timeout: 10000 });
+  assert.equal(flat(await cnt.innerText()), 'All 4 bandmates');
+  assert.equal(await box.locator('input.gc-r:checked').count(), 4, 'everyone is ticked to start');
+  R.say(pat, 'who');
+  await R.showEach(pat, [box.locator('.ow-list'), cnt]);
+  const dana = box.locator('.ow-row', { hasText: 'Dana' }).first();
+  R.say(pat, 'untick');
+  await P.quick(pat, dana.locator('input'));
+  assert.equal(await dana.locator('input').isChecked(), false);
+  assert.equal(flat(await cnt.innerText()), '3 of 4');
+  await RR.done(pat, cnt);   // the new count is seen
+  R.say(pat, 'still');
+  await R.showEach(pat, [box.locator('.ow-list')]);
+  R.say(pat, 'all');
+  await R.showEach(pat, [box.locator('.ow-all[data-all="1"]'), box.locator('.ow-all[data-all="0"]')]);   // pointed at, not tapped
+  assert.equal(flat(await p.innerText('#oot-pub .pub-save')), 'Publish revision 2');
+  // The green note is said the moment it's up, ringed, and checked still up at the line's end (toastTap).
+  await toastTap(R, P, pat, '#oot-pub .pub-save', 'Publish revision 2', 'sent', /^Published revision 2 — sent to 3$/);
   R.seg.end(g, pat);
 
   // ── Sam: what moved, Got it. ──
-  await sp.waitForFunction(() => /Setlist updated: Pier Street Set \(rev 2\)/.test((document.getElementById('oot-home-notices') || {}).innerText || ''), null, { timeout: 20000 });
+  await sp.waitForFunction(() => /Setlist updated: Pier Street Set \(revision 2\)/.test((document.getElementById('oot-home-notices') || {}).innerText || ''), null, { timeout: 20000 });
   await artShows(sp);   // rule 7: the filmed Home has its logo and photo
   g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);
   R.say(sam, 'sam');
   await P.quick(sam, sp.locator('#oot-home-notices'));
-  const it = sp.locator('#oot-notice-sheet .ns-item', { hasText: '(rev 2)' }).first();
+  const it = sp.locator('#oot-notice-sheet .ns-item', { hasText: '(revision 2)' }).first();
   await it.waitFor({ state: 'visible' });
   assert.match(flat(await it.innerText()), /Last Call moved to the opener/);
   R.say(sam, 'rev2');
@@ -188,6 +205,8 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
   assert.deepEqual(pubs.map((x) => [x.rev, x.songs.map((s) => s.t)]), [[1, SONGS.map((s) => s[0])], [2, ['Last Call', 'Harbor Lights', 'Midnight Ferry', 'Salt Road']]]);
   const notes = Object.values(await listDocs(testEnv, `bands/${B}/gigNotices`)).filter((n) => n.kind === 'setlist');
   assert.equal(notes.filter((n) => n.ackAt).length, 2, 'Sam said Got it to both');
+  const r2 = notes.filter((n) => /revision 2/.test(n.title || ''));
+  assert.equal(r2.length, 3, 'revision 2 went to the 3 ticked bandmates, not Dana');
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
 
   if (RECORD) await new Promise((r) => setTimeout(r, 4000));   // the tail of the video is written before the phones close
