@@ -75,7 +75,7 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   await waitForToast(p, (t) => t.text.startsWith('Found recordings for 4 songs'), 30000);
   await J.closeOverlays(p);
   await J.openTab(p, 'songs', '#songs-menu-btn');
-  await p.waitForFunction(() => /4 songs · lengths needed/.test(document.getElementById('sc-songs').innerText));
+  await p.waitForFunction(() => /4 songs · lengths\s+needed/.test(document.getElementById('sc-songs').innerText));
   await J.openTab(p, 'home', '#home-menu-btn');
   await artShows(p);   // rule 7 and 10: the video starts on Home, with its logo and photo
   await J.openTab(sp, 'songs', '#song-search');
