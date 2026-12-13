@@ -204,20 +204,31 @@ export function recorder(L) {
   for (const k of Object.keys(ANCHORS)) delete ANCHORS[k];
   // VIDEO-DRIFT anchor: right after a segment ends (off camera), flash the marker and log the phone-clock time it is
   // up. Not awaited, so callers stay unchanged; the marker is gone ANCHOR_MS later.
-  const anchor = (s, who, e) => {
-    if (!RECORD) return;
-    // 300 ms after the segment's end, so even with a frame or two of jitter it can't reach the cut's last frame.
-    s.page.waitForTimeout(ANCHOR_GAP_MS).then(() => s.page.evaluate((px) => {
+  // The marker: painted, logged at the phone-clock time it is up, removed ANCHOR_MS later (and that time logged too).
+  // `mark` is filled in as it happens; not awaited, so callers stay unchanged.
+  const flash = (s, who, mark, gapMs) => {
+    (ANCHORS[who] = ANCHORS[who] || []).push(mark);
+    s.page.waitForTimeout(gapMs).then(() => s.page.evaluate((px) => {
       const m = document.createElement('div'); m.id = 'oot-drift-anchor';
       m.style.cssText = `position:fixed;left:0;top:0;width:${px}px;height:${px}px;background:#ff00ff;z-index:2147483647;pointer-events:none`;
       document.documentElement.appendChild(m);
       return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     }, ANCHOR_PX)).then(() => {
-      (ANCHORS[who] = ANCHORS[who] || []).push({ t: at(s), e });
-      return s.page.waitForTimeout(ANCHOR_MS).then(() => s.page.evaluate(() => { const m = document.getElementById('oot-drift-anchor'); if (m) m.remove(); }));
+      mark.t = at(s);
+      return s.page.waitForTimeout(ANCHOR_MS).then(() => s.page.evaluate(() => { const m = document.getElementById('oot-drift-anchor'); if (m) m.remove(); })).then(() => { mark.off = at(s); });
     }).catch(() => {});
   };
-  const seg = { start: (s, who) => ({ who, s: at(s) - 0.5 }), end: (g, s) => { after(); g.e = at(s); segs.push(g); anchor(s, g.who, g.e); } };
+  // At the start of each phone's first segment (so every phone has a marker before and after its footage: a constant
+  // offset can then be told from drift), and ANCHOR_GAP_MS after every segment's end (so jitter can't reach the cut).
+  const seen = new Set();
+  const seg = {
+    start: (s, who) => {
+      const g = { who, s: at(s) - 0.5 };
+      if (RECORD && !seen.has(who)) { seen.add(who); g.startMark = { kind: 'start', who }; flash(s, who, g.startMark, 0); }
+      return g;
+    },
+    end: (g, s) => { after(); g.e = at(s); segs.push(g); if (RECORD) flash(s, g.who, { kind: 'end', e: g.e }, ANCHOR_GAP_MS); }
+  };
   /** Recording only: the shortest ring-before-tap and screen-after-tap, printed for the report and held to the rule. */
   const timing = () => {
     if (!RECORD) return null;
@@ -512,21 +523,48 @@ export function markerTimes(file) {
 export function cut2(L, src, cues, plan, zooms = []) {
   // VIDEO-DRIFT (Dec 13): on a busy machine a phone's recording drops frames, and the raw .webm also gets a tail pad
   // while the phones close, so its length says nothing. The cut assumes webm time == phone-clock time; if they part,
-  // every line lands late or early (a 7 s drift put Mates on screen before "From Home, tap Mates."). So each phone's
-  // segment ends flashed a marker at a logged phone-clock time; here each marker is found in the raw recording, and
-  // every one must be within 1 s of its logged time, in either direction. None may fall inside that phone's footage.
+  // every line lands late or early (a 7 s drift put Mates on screen before "From Home, tap Mates."). Each phone flashed
+  // a marker at the start of its first segment and after every segment's end, at logged phone-clock times; here each
+  // is found in the raw recording.
+  //   - 2+ markers whose offsets (found − logged) agree within 0.3 s: frames were lost before the footage (off-camera
+  //     setup), not during it. That phone's segments and cues are shifted by the mean offset: VIDEO-OFFSET.
+  //   - offsets that disagree by more than 0.3 s: real drift during the footage. Fail.
+  //   - a single marker: it must be within 1 s.
+  // Then no marker may show inside the footage (0.3 s margin at each edge).
+  cues = cues.map((c) => ({ ...c }));
   for (const [who, f] of Object.entries(src)) {
-    const marks = ANCHORS[who] || [], want = marks.map((m) => m.t);
-    if (!plan.some((g) => g.who === who)) continue;
+    const mine = plan.filter((g) => g.who === who);
+    if (!mine.length) continue;
+    const marks = (ANCHORS[who] || []).slice().sort((a, b) => a.t - b.t);
+    assert.ok(marks.every((m) => typeof m.t === 'number'), `VIDEO-DRIFT ${who}: a marker was never painted (the phone closed too soon after its last segment?)`);
     const got = markerTimes(f);
-    console.log(`# VIDEO-DRIFT ${L.slug} ${who}: marker logged at ${want.map((t) => t.toFixed(2)).join(', ')} s; found in the recording at ${got.map((t) => t.toFixed(2)).join(', ')} s`);
-    assert.equal(got.length, want.length, `VIDEO-DRIFT ${who}: ${want.length} marker(s) flashed, ${got.length} found in the recording`);
-    want.forEach((t, k) => assert.ok(Math.abs(got[k] - t) <= 1, `VIDEO-DRIFT ${who}: the marker flashed at ${t.toFixed(2)} s on the phone's clock is at ${got[k].toFixed(2)} s in its recording (${(got[k] - t).toFixed(2)} s off): frames were dropped (machine too busy), so the lines would not land on what they name. Record again.`));
-    // Every marker was painted at least ANCHOR_GAP_MS after its segment ended (proves the delay is on this path)…
-    marks.forEach((m) => assert.ok(m.t - m.e >= ANCHOR_GAP_MS / 1000 - 0.02, `VIDEO-DRIFT ${who}: the marker was painted ${(m.t - m.e).toFixed(2)} s after its segment ended (at least ${ANCHOR_GAP_MS} ms expected)`));
-    // …and none shows inside a segment's footage, judged with a 0.3 s margin at each edge (found times carry up to the
-    // drift tolerated above, and a corner square on the cut's last frames isn't the out-of-sync footage this guards).
-    for (const g of plan.filter((x) => x.who === who)) assert.ok(got.every((t) => t <= g.s + 0.3 || t >= g.e - 0.3), `VIDEO-DRIFT ${who}: a marker (at ${got.map((t) => t.toFixed(2)).join(', ')} s) is inside the footage ${g.s.toFixed(2)}–${g.e.toFixed(2)} s`);
+    console.log(`# VIDEO-DRIFT ${L.slug} ${who}: markers logged at ${marks.map((m) => m.t.toFixed(2)).join(', ')} s; found in the recording at ${got.map((t) => t.toFixed(2)).join(', ')} s`);
+    assert.equal(got.length, marks.length, `VIDEO-DRIFT ${who}: ${marks.length} marker(s) flashed, ${got.length} found in the recording`);
+    for (const m of marks.filter((x) => x.kind === 'end')) assert.ok(m.t - m.e >= ANCHOR_GAP_MS / 1000 - 0.02, `VIDEO-DRIFT ${who}: a marker was painted ${(m.t - m.e).toFixed(2)} s after its segment ended (at least ${ANCHOR_GAP_MS} ms expected)`);
+    const offs = marks.map((m, k) => got[k] - m.t);
+    let shift = 0;
+    if (offs.length >= 2) {
+      const spread = Math.max(...offs) - Math.min(...offs);
+      assert.ok(spread <= 0.3, `VIDEO-DRIFT ${who}: the markers are ${offs.map((o) => o.toFixed(2)).join(', ')} s off (spread ${spread.toFixed(2)} s): frames were dropped during the footage (machine too busy), so the lines would not land on what they name. Record again.`);
+      shift = offs.reduce((a, b) => a + b, 0) / offs.length;
+      console.log(`# VIDEO-OFFSET ${who}: shifted ${shift.toFixed(2)} s (markers agree)`);
+    } else {
+      assert.ok(Math.abs(offs[0]) <= 1, `VIDEO-DRIFT ${who}: the marker is ${offs[0].toFixed(2)} s off in the recording: frames were dropped (machine too busy). Record again.`);
+    }
+    // The first segment starts once its start marker is gone (the first line is said after the screen's hold).
+    for (const g of mine) {
+      if (g.startMark && typeof g.startMark.off === 'number') {
+        const from = g.startMark.off + 0.1;
+        const first = cues.filter((c) => c.who === who && c.t >= g.s && c.t < g.e).map((c) => c.t).sort((a, b) => a - b)[0];
+        assert.ok(first === undefined || first >= from + 0.3, `VIDEO-DRIFT ${who}: the first line comes ${(first - g.startMark.t).toFixed(2)} s after the segment's start marker; hold the screen ~1.2 s (P.hold) after R.seg.start before the first line`);
+        g.s = Math.max(g.s, from);
+      }
+    }
+    if (shift) {
+      for (const g of mine) { g.s += shift; g.e += shift; }
+      for (const c of cues) if (c.who === who) c.t += shift;
+    }
+    for (const g of mine) assert.ok(got.every((t) => t <= g.s + 0.3 || t >= g.e - 0.3), `VIDEO-DRIFT ${who}: a marker (at ${got.map((t) => t.toFixed(2)).join(', ')} s) is inside the footage ${g.s.toFixed(2)}–${g.e.toFixed(2)} s`);
   }
   // NO-ZOOM (Rich, Dec 12): "no zooming like that". The screen is never zoomed; the whole phone stays in view.
   if (zooms.length) console.log(`NO-ZOOM ${L.slug}: ignoring ${zooms.length} zoom(s)`);
