@@ -25,17 +25,17 @@
     {
       "id": "key",
       "who": "sam",
-      "text": "Tap the key at the top to see what each mark means."
+      "text": "Tap the key at the top to see what each icon means."
     },
     {
       "id": "kgig",
       "who": "sam",
-      "text": "The ticket marks a gig: a show your band plays."
+      "text": "The ticket icon is a gig: a show your band plays."
     },
     {
       "id": "kreh",
       "who": "sam",
-      "text": "The microphone marks a rehearsal, when the band practices together."
+      "text": "The microphone icon is a rehearsal, when the band practices together."
     },
     {
       "id": "kblack",
@@ -45,22 +45,22 @@
     {
       "id": "kimp",
       "who": "sam",
-      "text": "Custom marks a date your band wants to remember."
+      "text": "Custom is for any date your band wants to remember."
     },
     {
       "id": "kpers",
       "who": "sam",
-      "text": "Personal events are just yours, so it's your personal calendar too."
+      "text": "Personal events are private to you, so this is also your personal calendar."
     },
     {
       "id": "kpers2",
       "who": "sam",
-      "text": "Share one as busy, and your band sees only that."
+      "text": "Your bandmates can't see your personal events."
     },
     {
       "id": "khol",
       "who": "sam",
-      "text": "Holidays and bandmates' birthdays show up here too."
+      "text": "Holidays and bandmates' birthdays also appear here."
     },
     {
       "id": "keyclose",
@@ -70,7 +70,7 @@
     {
       "id": "date",
       "who": "sam",
-      "text": "Tap the gig's date."
+      "text": "To open the gig, tap its date."
     },
     {
       "id": "name",
@@ -99,13 +99,33 @@
     },
     {
       "id": "shortcut",
-      "who": "sam",
-      "text": "For your next gig, there's a shortcut: tap it at the top."
+      "text": "There's a shortcut to your next gig, up in the header. Tap it.",
+      "who": "sam"
+    },
+    {
+      "id": "nextgig",
+      "text": "Here's your next gig. Its three dots let you share it.",
+      "who": "sam"
+    },
+    {
+      "id": "leaders",
+      "text": "Leaders can change or cancel it there. Watch Change or cancel a gig.",
+      "who": "sam"
+    },
+    {
+      "id": "sclose",
+      "text": "Tap the X to close it.",
+      "who": "sam"
+    },
+    {
+      "id": "rwhy",
+      "text": "Now let's look at the rehearsal on the 15th.",
+      "who": "sam"
     },
     {
       "id": "rdate",
-      "who": "sam",
-      "text": "Now tap December 15."
+      "text": "Tap the 15th, the day with the microphone icon.",
+      "who": "sam"
     },
     {
       "id": "rname",
@@ -115,7 +135,7 @@
     {
       "id": "isreh",
       "who": "sam",
-      "text": "This is a rehearsal: where it is, and when it starts and ends."
+      "text": "Here's where it is, and when it starts and ends."
     },
     {
       "id": "rclose",
@@ -128,19 +148,89 @@
       "text": "Tap the X again to close that day."
     },
     {
+      "id": "pwhy",
+      "text": "Now let's look at your own dentist visit, on the 17th.",
+      "who": "sam"
+    },
+    {
       "id": "pers",
-      "who": "sam",
-      "text": "December 17 has your dentist visit. Only you see it."
+      "text": "Tap the 17th.",
+      "who": "sam"
+    },
+    {
+      "id": "pers2",
+      "text": "Then tap your dentist visit.",
+      "who": "sam"
+    },
+    {
+      "id": "pdet",
+      "text": "Here's its page: what it is, the date, the time and a note.",
+      "who": "sam"
+    },
+    {
+      "id": "pers3",
+      "text": "To let the band know you're busy, check your band here.",
+      "who": "sam"
+    },
+    {
+      "id": "pers4",
+      "text": "Bandmates see only that you're busy that day, not the details.",
+      "who": "sam"
+    },
+    {
+      "id": "pclose",
+      "text": "Tap the X at the top right to close this screen.",
+      "who": "sam"
+    },
+    {
+      "id": "pdayclose",
+      "text": "Tap the X to close that day.",
+      "who": "sam"
+    },
+    {
+      "id": "bwhy",
+      "text": "Now let's look at Pat's blackout date, on the 22nd.",
+      "who": "sam"
     },
     {
       "id": "black",
-      "who": "sam",
-      "text": "December 22 is Pat's blackout date. Pat can't play."
+      "text": "Tap the 22nd.",
+      "who": "sam"
+    },
+    {
+      "id": "black2",
+      "text": "Then tap Pat's blackout.",
+      "who": "sam"
+    },
+    {
+      "id": "bdet",
+      "text": "It shows Pat can't play that day, and why: a family wedding.",
+      "who": "sam"
+    },
+    {
+      "id": "bclose",
+      "text": "Tap the X at the top right to close this screen.",
+      "who": "sam"
+    },
+    {
+      "id": "bdayclose",
+      "text": "Tap the X to close that day.",
+      "who": "sam"
     },
     {
       "id": "native",
-      "who": "sam",
-      "text": "Want to export a file to your phone's native calendar? Do it here."
+      "text": "To export a file to your phone's native calendar, tap the three dots.",
+      "who": "sam"
+    },
+    {
+      "id": "nshare",
+      "text": "Share band schedule makes that file.",
+      "who": "sam"
+    },
+    {
+      "id": "nclose",
+      "text": "Tap the X at the top right to close this screen.",
+      "who": "sam"
     },
     {
       "id": "next",
