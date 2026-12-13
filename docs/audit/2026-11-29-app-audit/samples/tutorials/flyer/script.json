@@ -26,7 +26,7 @@
   {
    "id": "short",
    "who": "pat",
-   "text": "Your next gig also has a shortcut, here at the top."
+   "text": "Either way, you reach the same gig."
   },
   {
    "id": "det1",
@@ -90,7 +90,7 @@
   {
    "id": "fit2",
    "who": "pat",
-   "text": "Photo added, with the gig's details on top. Save to keep it."
+   "text": "Photo added, with the gig's details on top. Check how it looks."
   },
   {
    "id": "save",
@@ -103,12 +103,12 @@
   {
    "id": "saved",
    "who": "pat",
-   "text": "The flyer is saved."
+   "text": "The flyer is saved, marked Saved by you."
   },
   {
    "id": "saved2",
    "who": "pat",
-   "text": "Saved by you. Bandmates get this image, even if the band photo changes."
+   "text": "Bandmates get this image, even if the band photo changes."
   },
   {
    "id": "share",
@@ -174,7 +174,7 @@
   {
    "id": "sam",
    "who": "sam",
-   "text": "Here it is on your bandmate Sam's phone. Sam taps Chat."
+   "text": "On your bandmate Sam's phone, Sam taps Chat at the bottom."
   },
   {
    "id": "sam2",

@@ -90,7 +90,7 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with his ow
   const card = p.locator('#cal-drawer .cal-event-detail-card').first();
   await card.waitFor({ state: 'visible' });
   await R.showEach(pat, [card.locator('.cal-event-title')], 900);   // "then the gig": ringed as it is said
-  R.say(pat, 'short');
+  R.say(pat, 'short');   // "Either way, you reach the same gig." (coordinator, Dec 13: the shortcut line repeated the opener)
   const nextGig = p.locator('#cal-next-gig-widget');
   assert.equal(flat(await nextGig.innerText()), 'Next gig Dec ' + DAY, 'the shortcut is honest: this gig is the next gig');
   // Silence gate (coordinator, Dec 13: none over 3.5 s): the shortcut is ringed 1.2 s without waiting for the line's end,
