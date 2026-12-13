@@ -62,12 +62,12 @@
     {
       "id": "pick",
       "who": "pat",
-      "text": "Tap the one your band learns from."
+      "text": "Tap the version your band will learn from."
     },
     {
       "id": "details",
       "who": "pat",
-      "text": "Found it! The app fills in the song length, lyrics page, title and artist.",
+      "text": "The app fills in the song length, lyrics page, title and artist.",
       "speed": 0.9
     },
     {
@@ -78,7 +78,7 @@
     {
       "id": "runtime",
       "who": "pat",
-      "text": "The video's own running time is kept apart. Videos often have an intro."
+      "text": "Video running time is shown separately, as videos often have an intro."
     },
     {
       "id": "length",
@@ -89,12 +89,12 @@
     {
       "id": "miss",
       "who": "pat",
-      "text": "Didn't find it? Type the details in yourself."
+      "text": "If it isn't found, enter the details manually."
     },
     {
       "id": "tempo",
       "who": "pat",
-      "text": "No tempo found? Tap along to the beat. The BPM is close; change it anytime."
+      "text": "No tempo found? Tap along to the beat for an estimated BPM."
     },
     {
       "id": "save",
@@ -119,7 +119,7 @@
     {
       "id": "sam",
       "who": "sam",
-      "text": "On your bandmate Sam's phone, it's there too, ready to learn."
+      "text": "Everyone gets it in Songs. Here it is on your bandmate Sam's phone."
     },
     {
       "id": "next",
