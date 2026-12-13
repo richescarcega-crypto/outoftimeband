@@ -95,12 +95,37 @@
   {
    "id": "shareopts",
    "who": "pat",
-   "text": "Pick a size, then send it to other apps, download it, or copy a caption."
+   "text": "Pick a size. Band chat sends it to the whole band."
+  },
+  {
+   "id": "shareopts2",
+   "who": "pat",
+   "text": "Other apps opens your phone's share menu, for WhatsApp, Messenger and the rest."
+  },
+  {
+   "id": "shareopts3",
+   "who": "pat",
+   "text": "Download saves the image. Copy caption copies the words, to paste anywhere."
+  },
+  {
+   "id": "shareopts4",
+   "who": "pat",
+   "text": "Instagram or Facebook draft helps you post it, then mark it posted."
+  },
+  {
+   "id": "shareopts5",
+   "who": "pat",
+   "text": "Text, WhatsApp and Email save the image, then open a message to attach it."
+  },
+  {
+   "id": "shareopts6",
+   "who": "pat",
+   "text": "Print makes a US Letter copy."
   },
   {
    "id": "share2",
    "who": "pat",
-   "text": "Tap Band chat."
+   "text": "Now tap Band chat to send it."
   },
   {
    "id": "share3",

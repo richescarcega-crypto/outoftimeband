@@ -135,7 +135,22 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with his ow
   await R.settle();
   R.say(pat, 'shareopts');
   const sh = (c) => p.locator('#oot-flyer-share ' + c).first();
-  await R.showEach(pat, [sh('.fsh-formats'), sh('.fsh-apps'), sh('.fsh-download'), sh('.fsh-caption')]);
+  // Every option on the sheet is named, ringed as it's named, and said what it does (Rich, Dec 13). What each does is
+  // the app's own: Other apps = navigator.share with the image; Copy caption = clipboard; Text/WhatsApp/Email save the
+  // image first, then open the message; Print = the US Letter export.
+  await R.showEach(pat, [sh('.fsh-formats'), sh('.fsh-chat')]);
+  R.say(pat, 'shareopts2');
+  await R.showEach(pat, [sh('.fsh-apps')]);
+  R.say(pat, 'shareopts3');
+  await R.showEach(pat, [sh('.fsh-download'), sh('.fsh-caption')]);
+  R.say(pat, 'shareopts4');
+  await R.showEach(pat, [sh('.fly-social')]);
+  R.say(pat, 'shareopts5');
+  await R.showEach(pat, [sh('.fsh-sms'), sh('.fsh-wa'), sh('.fsh-email')]);
+  R.say(pat, 'shareopts6');
+  await R.showEach(pat, [sh('.fsh-print')]);
+  assert.equal(flat(await sh('.fsh-apps').innerText()), '⇧ Other apps — Messages, WhatsApp, Instagram…');
+  assert.equal(flat(await sh('.fsh-caption').innerText()), '⧉ Copy caption');
   await chatBtn.scrollIntoViewIfNeeded();
   await R.settle();
   R.say(pat, 'share2');
