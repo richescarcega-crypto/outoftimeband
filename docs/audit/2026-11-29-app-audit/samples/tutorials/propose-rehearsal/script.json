@@ -30,7 +30,7 @@
     {"id": "pick", "who": "pat", "text": "Saturday works for everyone. Tap the proposal."},
     {"id": "confirm", "who": "pat", "taps": ["Confirm rehearsal"], "text": "Tap Confirm rehearsal."},
     {"id": "sat", "who": "pat", "text": "Pick Saturday."},
-    {"id": "ok", "who": "pat", "text": "Saturday goes on the Calendar for the whole band. No conflicts: everyone said Yes."},
+    {"id": "ok", "who": "pat", "text": "Saturday goes on the band's Calendar. No conflicts: everyone said Yes."},
     {"id": "ok2", "who": "pat", "text": "Tap Confirm rehearsal.", "taps": ["Confirm rehearsal"]},
     {"id": "home", "who": "sam", "text": "On Sam's phone, the next rehearsal is on Home now, with its time."},
     {"id": "later", "who": "sam", "text": "Anyone who hasn't answered gets reminders. Answers can change until it's confirmed."},
