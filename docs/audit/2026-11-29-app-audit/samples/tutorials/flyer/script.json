@@ -11,7 +11,12 @@
   {
    "id": "hook",
    "who": "pat",
-   "text": "Want to make a flyer for a gig? Tap Calendar in the band app."
+   "text": "Want to make a flyer for a gig?"
+  },
+  {
+   "id": "hook2",
+   "who": "pat",
+   "text": "Start from the Next gig shortcut on Home, or the band app's Calendar. Tap Calendar."
   },
   {
    "id": "date",
@@ -49,7 +54,7 @@
   {
    "id": "start",
    "who": "pat",
-   "text": "The flyer fills itself in from the gig: band, date, show time and venue."
+   "text": "The flyer is filled in from the gig: band, date, show time and venue."
   },
   {
    "id": "photo",
@@ -72,7 +77,7 @@
   {
    "id": "fit",
    "who": "pat",
-   "text": "Your phone opens its files. Pick a photo, and it shows here."
+   "text": "Your phone's photo library opens. Select a photo, and it appears here."
   },
   {
    "id": "fit1",
@@ -90,7 +95,7 @@
   {
    "id": "save",
    "who": "pat",
-   "text": "Happy with it? Tap Save flyer.",
+   "text": "When it's ready, tap Save flyer.",
    "taps": [
     "Save flyer"
    ]
@@ -116,7 +121,7 @@
   {
    "id": "shareopts",
    "who": "pat",
-   "text": "Pick a size: social post, full-screen story, or US Letter print."
+   "text": "Choose a size: social post, full-screen story, or US Letter print."
   },
   {
    "id": "shareopts1",
@@ -156,7 +161,7 @@
   {
    "id": "share3",
    "who": "pat",
-   "text": "It checks: post this flyer to the band's chat? Tap Send.",
+   "text": "A confirmation asks whether to post it to the band's chat. Tap Send.",
    "taps": [
     "Send"
    ]
@@ -164,17 +169,17 @@
   {
    "id": "posted",
    "who": "pat",
-   "text": "It's posted in the band's chat."
+   "text": "It's posted in the band's chat, for every bandmate."
   },
   {
    "id": "sam",
    "who": "sam",
-   "text": "On your bandmate Sam's phone, Sam taps Chat."
+   "text": "Here it is on your bandmate Sam's phone. Sam taps Chat."
   },
   {
    "id": "sam2",
    "who": "sam",
-   "text": "Sam taps Band Chat."
+   "text": "To see the band's messages, Sam taps Band Chat."
   },
   {
    "id": "sam2b",

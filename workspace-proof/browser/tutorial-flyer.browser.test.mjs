@@ -75,6 +75,10 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with his ow
   let g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);   // the screen is up before its line is said
   R.say(pat, 'hook');
+  await R.until(1, 0.3);
+  R.say(pat, 'hook2');   // section 7 / request 113: both routes to the gig, each ringed as it's named; Calendar is the one tapped
+  assert.match(flat(await p.locator('#oot-twin .oot-pill-gig').innerText()), /next gig/i, 'Home has the Next gig shortcut it names');
+  if (RECORD) { await R.spot(pat, p.locator('#oot-twin .oot-pill-gig')); await p.waitForTimeout(1500); await R.unspot(pat); }
   await R.quick(pat, p.locator('#tb-cal'));   // rule 18: the button the opening line names
   await p.waitForSelector('#sc-cal.on .dc');
   await R.settle();
@@ -89,10 +93,12 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with his ow
   R.say(pat, 'short');
   const nextGig = p.locator('#cal-next-gig-widget');
   assert.equal(flat(await nextGig.innerText()), 'Next gig Dec ' + DAY, 'the shortcut is honest: this gig is the next gig');
-  await R.showEach(pat, [nextGig], 1200);
+  // Silence gate (coordinator, Dec 13: none over 3.5 s): the shortcut is ringed 1.2 s without waiting for the line's end,
+  // so the gig's own ring (the "then the gig" tap) runs inside this line instead of after it (it was 3.8 s of silence).
+  if (RECORD) { await R.spot(pat, nextGig); await p.waitForTimeout(1200); await R.unspot(pat); }
   const make = p.locator('#gig-detail-modal.on #r366-gig-flyer');
   // No dead air: the next line starts ~1.2 s after Gig details opens.
-  if (RECORD) R.afterNextTap(async () => { await make.waitFor({ state: 'visible', timeout: 10000 }); await p.waitForTimeout(400); });   // Dec 13 rehearsal: 3.7 s before the details walk at 1.2 s
+  if (RECORD) R.afterNextTap(async () => { await make.waitFor({ state: 'visible', timeout: 10000 }); await p.waitForTimeout(200); });   // Dec 13 rehearsal: 3.7 s before the details walk at 1.2 s
   await R.quick(pat, card.locator('.cal-event-title'));
   await make.waitFor({ state: 'visible', timeout: 10000 });
   // GIG-DETAILS (Rich, Dec 13): what's on Gig details, in screen order, each ringed as it's named; then the action.
@@ -153,8 +159,7 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with his ow
   await p.waitForFunction(() => /×/.test((document.querySelector('#oot-flyer-share .fsh-dims') || {}).textContent || ''), null, { timeout: 15000 });
   assert.equal(flat(await p.innerText('#oot-flyer-share .fsh-dims')), 'Full-screen story · 9:16 · 1080×1920');
   const chatBtn = p.locator('#oot-flyer-share .fsh-chat');
-  assert.equal(flat(await chatBtn.innerText()), '💬 Band chat — send to ' + BAND);
-  await R.settle();
+  assert.equal(flat(await chatBtn.innerText()), '💬 Band chat — send to ' + BAND);   // no settle: the tap's own 2 s hold showed the sheet (it was 3.9 s of silence)
   R.say(pat, 'shareopts');
   const sh = (c) => p.locator('#oot-flyer-share ' + c).first();
   // Every option on the sheet is named, ringed as it's named, and said what it does (Rich, Dec 13). What each does is
@@ -188,8 +193,7 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with his ow
   await R.settle();
   R.say(pat, 'share3');
   await R.showEach(pat, [p.locator('#app-confirm-message')]);   // before Send: what it posts
-  await tapToast(R, pat, '#app-confirm-ok', 'Send', 'posted', /^Flyer posted to band chat$/);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
-  await R.settle();
+  await tapToast(R, pat, '#app-confirm-ok', 'Send', 'posted', /^Flyer posted to band chat$/);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end; it settles itself (a second settle left 4.0 s of silence)
   R.seg.end(g, pat);
 
   // ── Sam opens it. ──
@@ -207,8 +211,7 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with his ow
   await sp.waitForSelector('#cmsgs img[alt="Flyer"]', { timeout: 20000 });
   const st = sp.locator('#cmsgs .chat-flyer-current').last();
   for (let k = 0; ; k++) { try { await st.scrollIntoViewIfNeeded({ timeout: 3000 }); break; } catch (e) { if (k === 4) throw e; await sp.waitForTimeout(300); } }   // the chat re-draws as it loads
-  assert.match(flat(await st.innerText()), new RegExp('^Current flyer · Sat, Dec ' + DAY + '$'));
-  await R.settle();
+  assert.match(flat(await st.innerText()), new RegExp('^Current flyer · Sat, Dec ' + DAY + '$'));   // no settle: the tap's 2 s hold showed the chat (it was 3.7 s of silence)
   R.say(sam, 'sam2b');
   await R.show(sam, st);
   await R.settle();
