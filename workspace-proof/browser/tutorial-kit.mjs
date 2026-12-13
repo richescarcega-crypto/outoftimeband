@@ -147,15 +147,19 @@ export function recorder(L) {
   /** Outline, then tap after the spoken line. `labelSel` is where the words are, when not the control itself. */
   const zooms = [];
   /** Template 2, recording only: wait for any toast to fade, and note a zoom on a target under 32 px for the cut. */
+  // A tap whose result is a toast: the next tap waits only until that toast is up (toastTap in tutorial-recut.mjs).
+  let nextSettle = null;
+  const afterNextTap = (fn) => { nextSettle = fn; };
   const pressed = async (s, el) => {
+    const settleFn = nextSettle; nextSettle = null;
     const t = (r) => { holds.push({ line: cur.id, ms: r.tapAt - r.ringAt }); lastTap = { line: cur.id, tapAt: r.tapAt }; return r; };
-    if (!L.v2) return t(await performLessonTap(s.page, el, () => until(1, 0)));
+    if (!L.v2) return t(await performLessonTap(s.page, el, () => until(1, 0), settleFn));
     await toastsGone(s.page);
     await el.scrollIntoViewIfNeeded();
     const b = await el.boundingBox();
     const small = b && Math.min(b.width, b.height) < 32;
     const z = small ? { who: LINE[cur.id].who, a: at(s), z: Math.min(b.width, b.height) < 20 ? 2 : 1.6, cx: b.x + b.width / 2, cy: b.y + b.height / 2 } : null;
-    t(await performLessonTap(s.page, el, () => until(1, 0)));
+    t(await performLessonTap(s.page, el, () => until(1, 0), settleFn));
     if (z) { await s.page.waitForTimeout(500); z.b = at(s); zooms.push(z); }
   };
   // Every tap on camera, by the line it was said under (one line, one tap: no tap happens in silence).
@@ -216,7 +220,7 @@ export function recorder(L) {
     if (!process.env.OOT_TAPS_AUDIT) assert.deepEqual(multi, [], 'every tap has its own line');
   };
   const allQuotedChecked = () => { narratedTaps(); timing(); for (const l of L.SCRIPT.lines) for (const t of l.taps || []) assert.ok(l.text.includes(t), l.id + ' quotes ' + t); };
-  return { at, say, closing, until, sameLabel, spot, unspot, tap, quick, show, showEach, settle, hold, type, seg, cues, segs, zooms, allQuotedChecked };
+  return { at, say, closing, until, sameLabel, spot, unspot, tap, quick, show, showEach, settle, hold, type, seg, cues, segs, zooms, allQuotedChecked, afterNextTap };
 }
 
 // ── Cutting the clip (footage only): phone segments in story order, a name label when the phone changes, a closing

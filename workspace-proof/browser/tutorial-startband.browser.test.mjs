@@ -16,7 +16,7 @@ import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, co
 import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys, PW } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, BAND, CAST } from './tutorial-kit.mjs';
-import { keepCut, held, toastLine } from './tutorial-recut.mjs';
+import { keepCut, held, toastTap } from './tutorial-recut.mjs';
 import { paced } from './tutorial-paced.mjs';
 
 const require = createRequire(import.meta.url);
@@ -69,9 +69,8 @@ test('TUT-START Create your band: a new leader signs up and starts the band, wit
   await R.type(pat, '#oot-onboard .onb-band-name', BAND);
   await held(R, pat, '#oot-onboard .onb-band-name');   // the finished entry, ringed
   await held(R, pat, '#oot-onboard .onb-my-name');   // style: what's already filled in is named and ringed
-  await P.tap(pat, '#oot-onboard .onb-create-band', 'Create my band');
+  await toastTap(R, P, pat, '#oot-onboard .onb-create-band', 'Create my band', 'made', /^Welcome to Harbor Street Band! Invite your first bandmate from Mates\.$/);   // Rich: said while it's up
   await J.waitOnb(p, 'none');
-  await toastLine(R, P, pat, 'made', /^Welcome to Harbor Street Band! Invite your first bandmate from Mates\.$/);   // Rich: said while it's up
   await J.homeShows(p, BAND);
   R.say(pat, 'home');
   for (const t of ['#tb-home', '#tb-cal', '#tb-band', '#tb-chat']) assert.ok(await p.isVisible(t), t + ' is along the bottom');

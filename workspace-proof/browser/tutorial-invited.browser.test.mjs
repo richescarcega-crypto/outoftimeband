@@ -23,7 +23,7 @@ import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys, PW } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, BAND, CAST } from './tutorial-kit.mjs';
 import { paced } from './tutorial-paced.mjs';
-import { band, gigWithSetlist, homeHasArt, quiet, GIG, SETLIST, keepCut, held, toastLine } from './tutorial-recut.mjs';
+import { band, gigWithSetlist, homeHasArt, quiet, GIG, SETLIST, keepCut, held, toastTap } from './tutorial-recut.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -92,9 +92,8 @@ test('TUT-INVITED Got an invite? Ed opens his link, makes an account, joins, fin
   await P.tap(ed, '#oot-onboard .onb-submit', 'Create account');
   await J.waitOnb(e, 'join');
   R.say(ed, 'join');
-  await P.tap(ed, '#oot-onboard .onb-join', 'Join band');
+  await toastTap(R, P, ed, '#oot-onboard .onb-join', 'Join band', 'joined', /^You joined Harbor Street Band\.$/);   // Rich: the toast is said while it's up
   await J.waitOnb(e, 'none');
-  await toastLine(R, P, ed, 'joined', /^You joined Harbor Street Band\.$/);   // Rich: the toast is said while it's up
   await J.homeShows(e, BAND);
   await homeHasArt(e);   // rule 7: the band's logo and photo, before Home is filmed
   R.say(ed, 'in');

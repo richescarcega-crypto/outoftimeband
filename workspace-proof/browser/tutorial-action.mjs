@@ -2,7 +2,9 @@
 // anything moves), tap, then let the new screen sit (AFTER_MS) before the next step. Returns when the ring went up and
 // when the tap landed (ms), so the recorder can report the shortest hold.
 export const HOLD_MS = 1800, AFTER_MS = 2000;
-export async function performLessonTap(page, target, finishLine) {
+/** `settle`, when given, replaces the AFTER_MS hold: e.g. wait only until the toast the tap brings is up, so its line
+ *  can start at once (Rich: a toast is spoken about while it's up). */
+export async function performLessonTap(page, target, finishLine, settle = null) {
 
   await target.scrollIntoViewIfNeeded();
   const pointAtTarget = () => target.evaluate(el => window.__spot(el.getBoundingClientRect()));
@@ -18,7 +20,7 @@ export async function performLessonTap(page, target, finishLine) {
   } finally {
     await page.evaluate(() => window.__spot(null));
   }
-  await page.waitForTimeout(AFTER_MS);
+  if (settle) await settle(); else await page.waitForTimeout(AFTER_MS);
   return { ringAt, tapAt };
 }
 
