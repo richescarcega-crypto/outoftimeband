@@ -6,13 +6,14 @@
  * Help & tutorials and plays the overview. Who sees it: someone whose first band membership began after this shipped and
  * less than 14 days ago (OOT_ONB.bands[].joinedAt, the earliest across their bands, so joining a second band doesn't
  * count as new). It goes for good once the overview has been started on this phone (OOT_HELP.overviewWatched), once
- * Not now is tapped, or after 14 days. Existing members never see it; a brand-new leader does (they are new too).
+ * Not now is tapped (a note then says where the tutorials are: Home ⋮ → Help & tutorials), or after 14 days. Existing members never see it; a brand-new leader does (they are new too).
  */
 (function () {
   if (window._ootNewHere) return;
   var SHIPPED = Date.UTC(2026, 11, 10, 8, 0, 0);   // the start of Dec 10, 2026, PST
   var DAYS14 = 14 * 24 * 3600 * 1000;
   var OFF = 'oot_newhere_off';
+  var BYE = 'All tutorials, including the overview, are in Home\'s three-dot menu, under Help & tutorials. You\'ll find them useful.';
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function firstJoined() {
@@ -62,7 +63,11 @@
     row.appendChild(el);
     place(row, el);
     el.querySelector('.nh-go').onclick = function (e) { e.stopPropagation(); el.remove(); row.classList.remove('nh-tight'); try { window._ootOpenHelp({ play: 'overview' }); } catch (x) {} };
-    el.querySelector('.nh-x').onclick = function (e) { e.stopPropagation(); set(OFF, '1'); el.remove(); row.classList.remove('nh-tight'); };
+    el.querySelector('.nh-x').onclick = function (e) {
+      e.stopPropagation(); set(OFF, '1'); el.remove(); row.classList.remove('nh-tight');
+      // Rich, Dec 13: closing it for good says where the overview and the tutorials live from now on.
+      try { if (typeof window.toast === 'function') window.toast(BYE); } catch (x) {}
+    };
   }
   var css = document.createElement('style');
   css.textContent =

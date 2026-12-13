@@ -100,12 +100,12 @@ async function musician(label, band, user) {
   await s.page.waitForFunction(() => _ootRehStore().status() !== 'loading' && members.length > 0, null, { timeout: 15000 });
   return s;
 }
-/** Calendar → a day → "+ add" chooser → UNAVAILABLE (the real chooser buttons). */
+/** Calendar → a day → "+ add" chooser → Blackout (the real chooser buttons). */
 async function openUnavailableFor(page, date) {
   await page.click('#tb-cal');
   await page.waitForTimeout(300);
   await page.evaluate((d) => { CY = Number(d.slice(0, 4)); CM = Number(d.slice(5, 7)) - 1; rCal(); openNewEventModal(Number(d.slice(8, 10))); }, date);
-  await page.locator('#eex button', { hasText: 'UNAVAILABLE' }).click();
+  await page.locator('#eex button', { hasText: 'Blackout' }).click();
   await page.waitForSelector('#gd-body[data-av-editor] .av-save');
 }
 /** Opens an existing entry the way tapping it on Calendar does. */
@@ -178,7 +178,7 @@ test('AB1 Dana marks an evening unavailable in ALPHA; the leader sees it beside 
     [`bands/${BRAVO}/events/${SAME_ID}`, entry(BRAVO, SAME_ID, 'b3', 'b3', D3)]
   ]);
   const dana = await musician('AB1-dana', ALPHA, USERS.dana);
-  // Dana: Calendar → day → UNAVAILABLE. Her own entry; no bandmate choice for a member.
+  // Dana: Calendar → day → Blackout. Her own entry; no bandmate choice for a member.
   await openUnavailableFor(dana.page, D4);
   let ed = await editorState(dana.page);
   assert.deepEqual([ed.who, ed.whoDisabled, ed.save, ed.notice], ['a3', true, 'Mark unavailable', '']);

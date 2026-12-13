@@ -213,6 +213,12 @@ test('HM1–HM4 Home ⋮ → Change logo / Change band photo for the leader only
   await shots(sp, 'hm5-newhere');
   await sp.click('#oot-newhere .nh-x');
   await sp.waitForSelector('#oot-newhere', { state: 'detached' });
+  // Closing it says where the overview and the tutorials are from now on (Rich, Dec 13); the menu row says so too.
+  await waitForToast(sp, (t) => t.text === "All tutorials, including the overview, are in Home's three-dot menu, under Help & tutorials. You'll find them useful.");
+  await sp.click('#home-menu-btn');
+  await sp.waitForSelector('#home-action-sheet .songs-sheet-btn-label');
+  assert.ok((await menuLabels(sp)).includes('Help & tutorials'), 'the note names the real menu row');
+  await closeMenu(sp);
   await sp.reload(); await J.openTab(sp, 'home', '#home-menu-btn');
   await sp.waitForTimeout(3200);
   assert.equal(await sp.locator('#oot-newhere').count(), 0, 'Not now stays hidden after a reload');
