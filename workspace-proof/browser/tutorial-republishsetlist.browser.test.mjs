@@ -76,6 +76,7 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
   let g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);
   R.say(pat, 'hook');
+  await P.show(pat, p.locator('#tb-sets'));   // rule 18: the opening rings the button the next line taps
   await P.settle(pat);
   R.say(pat, 'tab');
   await P.quick(pat, p.locator('#tb-sets'));

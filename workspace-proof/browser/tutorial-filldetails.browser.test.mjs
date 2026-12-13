@@ -84,6 +84,7 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   let g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);   // the screen is up before its line is said
   R.say(pat, 'hook');
+  await P.show(pat, p.locator('#tb-songs'));   // rule 18: the opening rings the button the next line taps
   await P.settle(pat);
   R.say(pat, 'tab');
   await P.quick(pat, p.locator('#tb-songs'));

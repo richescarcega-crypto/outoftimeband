@@ -67,6 +67,7 @@ test('TUT-PUB Send the setlist to the band: Pat publishes the setlist for the gi
   let g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);
   R.say(pat, 'hook');
+  await P.show(pat, p.locator('#tb-sets'));   // rule 18: the opening rings the button the next line taps
   await P.settle(pat);
   R.say(pat, 'sets');
   await P.quick(pat, p.locator('#tb-sets'));

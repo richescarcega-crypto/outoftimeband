@@ -103,10 +103,15 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   // ── Pat proposes. ──
   let g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);
+  // Rule 18: Home's own rehearsal button (none booked: "+ Plan one in Calendar") is rung, then tapped; it opens Calendar.
+  const rehPill = p.locator('#oot-twin .oot-pill-reh.oot-pill-empty');
+  assert.match(flat(await rehPill.innerText()), /NO REHEARSAL\s+Nothing booked\s+\+ Plan one in Calendar/);
   R.say(pat, 'hook');
+  await P.show(pat, rehPill);
   await P.settle(pat);
   R.say(pat, 'tab');
-  await P.quick(pat, p.locator('#tb-cal'));
+  await R.sameLabel(pat, rehPill.locator('.op-s'), 'Plan one in Calendar');
+  await P.quick(pat, rehPill);
   await p.waitForSelector('#cal-viewbar .cal-more', { state: 'visible' });
   R.say(pat, 'dots');
   await P.quick(pat, p.locator('#cal-viewbar .cal-more'));

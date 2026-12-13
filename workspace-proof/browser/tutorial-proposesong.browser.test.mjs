@@ -94,6 +94,7 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   let g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);
   R.say(sam, 'hook');
+  await P.show(sam, sp.locator('#tb-songs'));   // rule 18: the opening rings the button the next line taps
   await P.settle(sam);
   R.say(sam, 'tab');
   await P.quick(sam, sp.locator('#tb-songs'));
