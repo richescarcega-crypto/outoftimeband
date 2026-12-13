@@ -27,7 +27,7 @@
     {"id": "tempo", "who": "pat", "text": "No tempo found? Tap along to the beat; the BPM fills in."},
     {"id": "close", "who": "pat", "text": "It's close, not exact. Change it any time."},
     {"id": "save", "who": "pat", "text": "Title, artist, song length and tempo are all set. Tap Save.", "taps": ["Save"]},
-    {"id": "result", "who": "pat", "text": "It's in Songs with its song length, ready for a setlist."},
+    {"id": "result", "who": "pat", "text": "It's in Songs with its length, ready for a setlist."},
     {"id": "sam", "who": "sam", "text": "On Sam's phone, it's there too, ready to learn."},
     {"id": "next", "who": "sam", "text": "Next: Import your song list."}
   ]
