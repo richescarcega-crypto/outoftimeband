@@ -1,8 +1,8 @@
 // Finding a gig on the Calendar, as every lesson that does it shows it (Rich, Dec 13):
 //   1. the Calendar key, briefly: tap the key, ring the gold ticket (Gig) and the blue microphone (Rehearsal), close it;
-//   2. both ways to the gig: its date (any gig), ringed, then Next gig at the top (the next one, opened at once), tapped.
+//   2. both ways to the gig: the Next gig shortcut at the top, ringed, then the gig's date, ringed and tapped.
 // Lines (ids in the lesson's script): key ("Let me show you the calendar key. Tap it."), keyinfo ("It shows how each
-// kind of event looks on the calendar."), key2 ("The gold ticket is a gig, …"), key3 ("Tap the X to close it."), anygig ("Any gig opens from its date on the calendar."), nextgig ("… tap Next gig at the top.").
+// kind of event looks on the calendar."), key2 ("The gold ticket is a gig, …"), key3 ("Tap the X to close it."), ways, nextway, dateway (see bothWays).
 // Starts on the Calendar's month; ends with the gig's day open (#cal-drawer).
 import assert from 'node:assert/strict';
 
@@ -32,13 +32,19 @@ export async function calendarKey(R, s) {
 
 export async function bothWays(R, s, day, nextLabel) {
   const p = s.page;
-  // The date first, while the month is in full view (the day's sheet would cover it), then Next gig, tapped.
-  R.say(s, 'anygig');
-  await R.showEach(s, [p.locator('#sc-cal .dc', { has: p.locator('.dn', { hasText: new RegExp('^' + day + '$') }) }).first()]);
+  // Rich, Dec 13: "Let me show you two ways to open a gig from the calendar. One is the Next gig shortcut at the top.
+  // The other is to tap the gig's date." Each ringed as it's named; the date is the one tapped (the month is in full
+  // view then; the day's sheet covers it once open).
+  R.say(s, 'ways');
   await R.settle();
-  R.say(s, 'nextgig');
+  R.say(s, 'nextway');
   assert.equal(flat(await p.innerText('#cal-next-gig-widget')), nextLabel);
-  await R.quick(s, p.locator('#cal-next-gig-widget'));
+  await R.showEach(s, [p.locator('#cal-next-gig-widget')]);
+  await R.settle();
+  R.say(s, 'dateway');
+  const date = p.locator('#sc-cal .dc', { has: p.locator('.dn', { hasText: new RegExp('^' + day + '$') }) }).first();
+  await R.showEach(s, [date]);
+  await R.quick(s, date);
   await p.waitForSelector('#cal-drawer .cal-event-detail-card', { state: 'visible' });
   await R.settle();
 }

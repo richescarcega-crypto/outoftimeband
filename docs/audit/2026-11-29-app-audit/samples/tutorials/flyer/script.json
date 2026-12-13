@@ -34,14 +34,19 @@
    "text": "Tap the X to close it."
   },
   {
-   "id": "anygig",
+   "id": "ways",
    "who": "pat",
-   "text": "Any gig opens from its date on the calendar."
+   "text": "Let me show you two ways to open a gig from the calendar."
   },
   {
-   "id": "nextgig",
+   "id": "nextway",
    "who": "pat",
-   "text": "For your next gig, it's quicker: tap Next gig at the top."
+   "text": "One is the Next gig shortcut at the top."
+  },
+  {
+   "id": "dateway",
+   "who": "pat",
+   "text": "The other is to tap the gig's date."
   },
   {
    "id": "open2",
