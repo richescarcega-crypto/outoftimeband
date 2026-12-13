@@ -111,11 +111,12 @@ test('TUT-S Build a timed setlist: from the gig that needs one, five songs in pl
   R.say(pat, 'know');
   await P.show(pat, p.locator('#song-picker #picker-list'));
   R.say(pat, 'either');
-  await P.hold(pat, 1200);
+  await P.settle(pat);
   // One tap, one line: each title is said plainly as it's tapped.
   for (const [i, [t]] of SONGS.entries()) {
     R.say(pat, 'p' + (i + 1));
     await P.quick(pat, p.locator('#picker-list > div', { hasText: t }).first());
+    await P.settle(pat);   // each title's caption stays up at least 1.5 s
   }
   R.say(pat, 'addsel');
   await P.tap(pat, '#song-picker button.sb', 'Add selected songs');
