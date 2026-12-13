@@ -1,5 +1,5 @@
 // Browser story HELP1 (VID-1, tutorial track): a bandleader finds the tutorials. Home ⋮ → Help & tutorials lists Watch
-// the overview first (title, a benefit line, Everyone · 2:25), then Start here and the jobs in a band's order
+// the overview first (title, a benefit line, Everyone · 2:21), then Start here and the jobs in a band's order
 // (HELP-JOBS, Dec 12); the first time, Start here is open; several groups open at once, Open all / Close all; a group you open slides to the top. Every row says who the lesson is for and how long it is. The overview plays with its captions in a strip under
 // the video (a CC button turns them off); a lesson with captions in its picture has no strip and its CC is off. The
 // browser never draws the captions itself. At the end of a lesson an end panel offers Next (in the list's order),
@@ -86,7 +86,7 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   const ov = page.locator('#oot-help .hlp-overview');
   assert.equal(await ov.locator('b').innerText(), 'Watch the overview');
   assert.equal(await ov.locator('small').first().innerText(), 'One app for the whole band: plan it once, everyone knows what\'s next.');
-  assert.deepEqual(await rows(page, '#oot-help .hlp-overview'), [['Watch the overview', 'Everyone', '2:25']]);
+  assert.deepEqual(await rows(page, '#oot-help .hlp-overview'), [['Watch the overview', 'Everyone', '2:21']]);
   // HELP-JOBS (Dec 12): grouped by what a musician is doing, in the order a band meets it; Start here open the first time.
   assert.deepEqual(await topicsOf(page), [['Start here', 'true', false], ['Set up your band', 'false', true], ['Songs & setlists', 'false', true], ['Rehearsals', 'false', true], ['Gigs', 'false', true], ['Talk to the band', 'false', true], ['Getting paid', 'false', true]],
     'Start here, then the jobs in order; Start here open the first time; no original-app topic for a new band');
@@ -94,13 +94,13 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   // Every row: who it is for and how long. Only lessons with a video are listed.
   // Lessons with a "Show me" walkthrough and no video yet are listed too (no length: "Show me, step by step").
   // Dec 13: "Got an invite?" and "Create your band" are retired (Help is only opened inside a band); a member's first
-  // lesson is their profile photo.
-  assert.deepEqual(await rows(page, '#hlp-p-start .hlp-item'), [['Add your profile photo', 'Everyone', ''],
-    ['Bandleader quick start: songs, first gig, invites', 'Bandleader', '']]);
+  // lesson is their profile photo; a bandleader's is Invite your musicians.
+  assert.deepEqual(await rows(page, '#hlp-p-start .hlp-item'), [['Add your profile photo', 'Everyone', '1:10'],
+    ['Invite your musicians', 'Bandleader', '1:52'], ['Bandleader quick start: songs, first gig, invites', 'Bandleader', '']]);
   // Not listed here: phone alerts (no build sets them up yet: GUIDE-ALERTS-NOT-SET-UP) and Send feedback (this band
   // isn't in the beta, where Send feedback lives: GUIDE-FEEDBACK-BETA). GD-FB proves feedback is listed in a beta band.
   // Each lesson names the tab it happens on.
-  assert.deepEqual(await page.$$eval('#hlp-p-start .hlp-item .hlp-tab', (ts) => ts.map((t) => t.textContent)), ['Home', 'Home']);
+  assert.deepEqual(await page.$$eval('#hlp-p-start .hlp-item .hlp-tab', (ts) => ts.map((t) => t.textContent)), ['Home', 'Mates', 'Home']);
   const want = {};
   for (const g of H.groups(H.TUTORIALS, {})) want[g.id] = g.lessons.filter((l) => l.file).map((l) => [l.title, H.AUD[l.aud], l.len]);
   for (const id of Object.keys(want)) assert.deepEqual(await rows(page, `#hlp-p-${id} .hlp-item:not(.hlp-guideonly)`), want[id], id + ': every recorded lesson, with who and how long');
@@ -120,7 +120,7 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   await page.waitForSelector('#oot-help .hlp-player:not([hidden]) video');
   assert.equal(await page.innerText('#oot-help .hlp-ptitle'), 'Watch the overview');
   const media = await page.evaluate(() => { const v = document.querySelector('#oot-help video'), t = v.querySelector('track'); return { poster: v.getAttribute('poster'), src: v.querySelector('source').getAttribute('src'), def: t.hasAttribute('default'), vtt: t.getAttribute('src') }; });
-  assert.deepEqual(media, { poster: 'tutorials/posters/overview.jpg?v=0396f9a8', src: 'tutorials/overview.mp4?v=0396f9a8', def: false, vtt: 'tutorials/overview.vtt?v=0396f9a8' });
+  assert.deepEqual(media, { poster: 'tutorials/posters/overview.jpg?v=48c7d72c', src: 'tutorials/overview.mp4?v=48c7d72c', def: false, vtt: 'tutorials/overview.vtt?v=48c7d72c' });
   assert.equal((await page.request.get(server.origin + '/' + media.poster)).status(), 200, 'the poster is served');
   await ready(page, 130);
   await playMuted(page);
@@ -257,9 +257,9 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   await openHelp(page);
   await page.locator('#hlp-t-start').click();
   assert.deepEqual(await page.$$eval('#hlp-p-start .hlp-item', (bs) => bs.map((b) => [b.querySelector('b').textContent, b.disabled])),
-    [['Add your profile photo', false], ['Bandleader quick start: songs, first gig, invites', false], ['Get alerts on your phone', true], ['Send feedback', true]]);
+    [['Add your profile photo', false], ['Invite your musicians', false], ['Bandleader quick start: songs, first gig, invites', false], ['Get alerts on your phone', true], ['Send feedback', true]]);
   // Start here's planned lessons with a walkthrough open it; alerts and feedback (not available in this band) show as planned.
-  assert.match(await page.locator('#hlp-p-start .hlp-guideonly').nth(0).innerText(), /Everyone\s*Home\s*Show me, step by step/);
+  assert.match(await page.locator('#hlp-p-start .hlp-guideonly').nth(0).innerText(), /Bandleader\s*Home\s*Show me, step by step/);
   assert.match(await page.locator('#hlp-p-start .hlp-item[disabled]').first().innerText(), /Planned — not recorded yet/);
   await page.click('#oot-help .hlp-close');
   await s.ctx.close();
