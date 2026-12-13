@@ -1,34 +1,42 @@
-// Browser story TUT-SUB (Dec 12; recut TUT-RECUT 20, from sub-gig 7–12): the lesson "Bring in a sub for a gig", on two
-// phones, in template 2, paced by tutorial-paced.mjs. Harbor Street Band has its five people, its logo and band photo,
-// Pat's, Sam's and Ed's profile photos, and a gig on Saturday Dec 19. Rosa (the sub) has joined off camera with an
-// invitation link, like any musician (inviting is taught once, in "Invite your musicians").
-// Pat: Rosa's ⋮ → Change role… → Guest. Rosa: the band bar says Guest; Calendar → the gig. Paying her is one line
-// pointing at "Split the gig pay" (tutorial-pay), where the flat fee is taught.
+// Browser story TUT-SUB (Dec 13 re-script; request 75 with A's INVITE-SUB 4188dcd, GUEST-UI 487b76e): the lesson "Bring
+// in a sub for a gig", on two phones, in template 2, paced by tutorial-paced.mjs. Harbor Street Band has its five people,
+// its logo and band photo, Pat's, Sam's and Ed's profile photos, and a gig on Saturday Dec 19.
+// Pat: Mates → ⋮ → Invite a musician → Musician | Sub, Sub → the note (a sub joins as a Guest) → Create invitation link →
+// Copy link, Text it, Share… (the link blurred). Rosa (the sub): her phone is on the invitation's Join screen (she opened
+// the link and made her account off camera, as taught in "Invite your musicians") → Join band → the toast "as a sub
+// (Guest)" → what a Guest sees (Calendar, Setlists, Chat) and never sees (no Pay tab) → Calendar → the gig's date → the
+// Next gig shortcut (ringed, not tapped) → the gig → Gig details → its ⋮: Share gig, Open show view, Download calendar
+// file, and no Edit gig, Send a gig change or Cancel gig → the pay pointer → the next lesson.
 //
-// It also proves what a guest is: Rosa can read the gig, and can't read pay (rules).
+// It also proves what a guest is: the invitation was made for a guest, Rosa's membership is a guest's, and with the rules
+// on she can read the gig and can't read pay.
 //
-// Shortcuts a musician can't take (named, per CLAUDE.md):
-//   - the invitation links are handed between phones by the test (a person would text them), off camera; Ed, Jo and
-//     Dana join on phones that are closed straight after; Sam's phone is closed once he has joined (not in this lesson);
-//   - Rosa joins off camera, through the app's own invitation and sign-up (J.join), and Pat sets her instrument off camera;
+// Shortcuts a bandleader or sub can't take (named, per CLAUDE.md):
+//   - the invitation links are handed between phones by the test (a person would text them), off camera; Sam, Ed, Jo and
+//     Dana join on phones that are closed straight after (harborStreet); Rosa's link is read off Pat's sheet;
+//   - Rosa opens the link and makes her account off camera, through the app's own screens (J.createAccount);
 //   - the band's logo and photo and the profile photos are given to the app's pickers with setInputFiles, off camera;
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
+//   - a stand-in share menu (navigator.share) on Pat's phone by an init script, in the plain run too: a test browser has
+//     none, and Share… shows only where the phone has one;
 //   - the band-start approval is off for Pat (composeBrowserRules default);
 //   - the gig is added off camera through Calendar;
-//   - what a guest can't read is checked in the emulator with the rules applied, as Rosa (testEnv.authenticatedContext
-//     reads her own rules-checked view), not through the app;
-//   - footage only: the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), badges in the cut.
+//   - the stored invitation and membership are read with the rules off (listDocs), and what a guest can't read is checked
+//     in the emulator as Rosa (testEnv.authenticatedContext), not through the app;
+//   - footage only: the invitation link blurred (a style added by an init script), the gold ring and dim, tap ripples,
+//     toasts hidden before a tap (page.evaluate), badges in the cut.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
-import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
+import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, CAST, CTX2, BAND, setInstruments, myPhoto, PORTRAITS } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, CAST, CTX2, BAND } from './tutorial-kit.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
-import { calendarKey, bothWays, walkMenu, tapToast, gigDetails } from './tutorial-calfind.mjs';
+import { gigDetails, tapToast } from './tutorial-calfind.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
+import { held } from './tutorial-recut.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -36,6 +44,9 @@ let testEnv, server, browser;
 const J = journeys(() => server);
 const L = lesson('sub-gig', { v2: true });
 const GIG = 'Lighthouse Winter Dance', VENUE = 'Lighthouse Pavilion';
+const SHARE = `if (!navigator.share) navigator.share = function () { return Promise.resolve(); };`;
+const BLUR = `document.addEventListener('DOMContentLoaded', function () { var s = document.createElement('style'); s.textContent = '#oot-invite .inv-link{filter:blur(7px)}'; document.head.appendChild(s); });`;
+const NOTE = 'Subs join as Guests: they see gigs, setlists and chat, not proposals or pay.';
 
 before(async () => {
   if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
@@ -50,108 +61,159 @@ after(async () => {
   if (testEnv) await testEnv.cleanup();
 });
 
-test('TUT-SUB Bring in a sub for a gig: Rosa has joined; Pat makes her a Guest; Rosa sees Guest and the gig', { timeout: 480000 }, async () => {
+test('TUT-SUB Bring in a sub for a gig: Pat invites Rosa as a Sub; Rosa joins as a Guest and finds the gig', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const R = recorder(L), P = paced(R);
   const init = clockScript(CLOCK);
-  const pat = await J.phone('TUTSUB-pat', [], L.INIT, L.VCTX);
+  const pat = await J.phone('TUTSUB-pat', [], L.INIT + '\n' + SHARE + (RECORD ? '\n' + BLUR : ''), L.VCTX);
   await rollCamera(pat);   // its clock starts at its first frame (tutorial-roll.mjs)
   const p = pat.page;
   p.on('dialog', (x) => x.dismiss().catch(() => {}));
   const rosa = await J.phone('TUTSUB-rosa', [], L.INIT, L.VCTX);
-  await rollCamera(rosa);   // its clock starts at its first frame (tutorial-roll.mjs)
+  await rollCamera(rosa);
   const rp = rosa.page;
   const sam = await J.phone('TUTSUB-sam', [], init, CTX2);
   await harborStreet(J, pat, sam, { init });
   await sam.ctx.close();
   await J.addGig(p, { months: 0, day: 19, name: GIG, venue: VENUE, settime: '8:00 PM' });
   await J.closeOverlays(p);
-  // Off camera: Rosa joins by her invitation link, like any musician, and Pat notes what she plays.
-  await J.join(rosa, await J.inviteLink(p), CAST.rosa.name, CAST.rosa.email, BAND);
-  if (PORTRAITS.rosa) await myPhoto(J, rp, 'rosa');   // her own profile photo, on her phone
-  await artShows(rp);
-  assert.equal(flat(await rp.innerText('#oot-band-bar .bb-role')), 'Musician', 'a new person joins as a musician');
-  await setInstruments(J, p, [CAST.rosa.name]);
   await J.openTab(p, 'home', '#home-menu-btn');
   await artShows(p);   // rule 10: every lesson starts on Home, with the band's logo and photo
-  const rosaRow = p.locator('#ml [data-mid]', { hasText: CAST.rosa.name }).first();
   if (RECORD) await p.waitForTimeout(6500);   // the "saved" toasts have gone
 
-  // ── Pat makes her a guest. ──
+  // ── Pat invites a sub. ──
   let g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);   // the screen is up before its line is said
   R.say(pat, 'hook');
-  await P.quick(pat, p.locator('#tb-band'));   // rule 18: the button the opening line names
-  await rosaRow.waitFor({ timeout: 15000 });
-  R.say(pat, 'rosajoined');
-  await R.showEach(pat, [rosaRow]);
-  R.say(pat, 'rosadots');
-  await P.quick(pat, rosaRow.locator('.oot-pop-kebab'));
-  const chg = p.locator('.cal-ev-menu .mbr-role-item');
-  assert.equal(flat(await chg.innerText()), '★ Change role… Now: Musician');
-  const items = p.locator('.cal-ev-menu .cal-ev-item');
-  assert.deepEqual(await items.evaluateAll((els) => els.map((e) => e.querySelector('.songs-sheet-btn-label').innerText.trim())), ['Edit name & instrument', 'Change role…', 'Remove from band…']);
-  await R.until(1, 0);   // the tap's own 2 s hold showed the sheet; a settle here left 3.7 s before the menu line
-  await walkMenu(R, pat, items, 'menu');   // Rich, Dec 13: every option ringed, top to bottom
-  R.say(pat, 'role');
-  await P.quick(pat, chg);
-  await p.waitForSelector('#oot-roles .roles-row');
-  R.say(pat, 'guest');
-  await tapToast(R, pat, p.locator('#oot-roles .roles-row', { hasText: CAST.rosa.name }).locator('.roles-set[data-role="guest"]'), 'Guest', 'updated', /^Role updated$/, P);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
-  await p.waitForFunction(() => /Guest/.test([...document.querySelectorAll('#ml [data-mid]')].find((x) => /Rosa Diaz/.test(x.innerText)).innerText), null, { timeout: 15000 });
-  // Hold on what was picked, ringed (Rich, Dec 13): Rosa's line in the roles sheet, or on Mates once it has closed.
-  const rolesRow = p.locator('#oot-roles .roles-row', { hasText: CAST.rosa.name });
-  await R.showEach(pat, [(await rolesRow.isVisible()) ? rolesRow : rosaRow], 1200);   // no settle after it: the switch's own 1.2 s hold follows (the gap was 6.6 s)
+  await R.until(1, 0.3);
+  R.say(pat, 'mates');
+  await P.tap(pat, '#tb-band', 'Mates');
+  await p.waitForSelector('#band-roster-menu-btn', { state: 'visible' });
+  R.say(pat, 'dots');   // request 103: the purpose first, then the tap on its own cue
+  await R.until(1, 0.3);
+  R.say(pat, 'dots1');
+  await P.quick(pat, p.locator('#band-roster-menu-btn'));
+  R.say(pat, 'invite');
+  await P.tap(pat, '#band-roster-action-sheet .rm-invite', 'Invite a musician', '#band-roster-action-sheet .rm-invite .songs-sheet-btn-label');
+  await p.waitForSelector('#oot-invite .inv-create');
+  const roleBtn = (v) => p.locator(`#oot-invite .inv-role[data-v="${v}"]`);
+  const pressed = () => p.$$eval('#oot-invite .inv-role', (bs) => bs.map((b) => [b.textContent.trim(), b.getAttribute('aria-pressed')]));
+  assert.deepEqual(await pressed(), [['Musician', 'true'], ['Sub', 'false']], 'Musician | Sub, in that order, Musician picked');
+  assert.equal(await p.locator('#oot-invite .inv-subnote').isVisible(), false, 'no note until Sub is picked');
+  R.say(pat, 'role');   // "Choose Musician or Sub. Tap Sub.": both ringed in screen order, then Sub tapped
+  // Silence gate (3.5 s; the first take had 4.5 s here): Musician is ringed without waiting for the line's end, Sub's own
+  // ring runs inside the line, and the next line starts once the note is up (not after the tap's usual 2 s hold).
+  if (RECORD) { await R.spot(pat, roleBtn('member')); await p.waitForTimeout(900); await R.unspot(pat); }
+  if (RECORD) R.afterNextTap(async () => { await p.locator('#oot-invite .inv-subnote').waitFor({ state: 'visible' }); await p.waitForTimeout(500); });
+  await P.tap(pat, roleBtn('guest'), 'Sub');
+  assert.deepEqual(await pressed(), [['Musician', 'false'], ['Sub', 'true']]);
+  const note = p.locator('#oot-invite .inv-subnote');
+  assert.equal(flat(await note.innerText()), NOTE);
+  R.say(pat, 'note');
+  await P.show(pat, note);
+  await P.settle(pat);
+  R.say(pat, 'create');
+  await P.tap(pat, '#oot-invite .inv-create', 'Create invitation link');
+  await p.waitForSelector('#oot-invite .inv-link');
+  assert.equal(await p.locator('#oot-invite .inv-row').first().getAttribute('data-role'), 'guest', 'the invitation is a sub\'s');
+  // The link's buttons, left to right, each ringed as it's named (Rich, Dec 13: every option, in screen order).
+  const ways = ['.inv-copy', '.inv-text', '.inv-share'].map((s) => p.locator('#oot-invite ' + s));
+  const xs = [];
+  for (const b of ways) { await b.waitFor({ state: 'visible' }); xs.push((await b.boundingBox()).x); }
+  assert.deepEqual([...xs].sort((a, b) => a - b), xs, 'Copy link, Text it, Share… sit left to right, the order they are named');
+  assert.deepEqual(await Promise.all(ways.map(async (b) => flat(await b.innerText()))), ['Copy link', 'Text it', 'Share…']);
+  R.say(pat, 'ways');
+  await R.showEach(pat, ways, 900);
+  await R.until(1, 0.3);
+  R.say(pat, 'send');
+  await held(R, pat, '#oot-invite .inv-link');   // the link that's sent (blurred in the footage)
+  await P.settle(pat);
+  const link = await p.inputValue('#oot-invite .inv-link');   // SHORTCUT: handed to Rosa's phone by the test
   R.seg.end(g, pat);
 
-  // ── Rosa, a guest. ──
-  await rp.waitForFunction(() => /Guest/.test((document.querySelector('#oot-band-bar .bb-role') || {}).textContent || ''), null, { timeout: 15000 });
-  await artShows(rp);
+  // Off camera: Rosa opens the link and makes her account, through the app's own screens (taught in Invite your musicians).
+  await rp.goto(link);
+  await J.waitOnb(rp, 'invite');
+  await rp.click('#oot-onboard .onb-go-create');
+  await J.waitOnb(rp, 'create-account');
+  await J.createAccount(rp, CAST.rosa.name, CAST.rosa.email);
+  await J.waitOnb(rp, 'join');
   if (RECORD) await rp.waitForTimeout(800);
+
+  // ── Rosa, the sub. ──
   g = R.seg.start(rosa, 'rosa');
-  await P.hold(rosa, 1200);   // the screen is up before its line is said
-  R.say(rosa, 'sees');
-  await P.show(rosa, rp.locator('#oot-band-bar .bb-role'));
+  await P.hold(rosa, 1200);
+  R.say(rosa, 'open');
+  await P.show(rosa, rp.locator('#oot-onboard .onb-card').first());
+  await R.until(1, 0.3);
+  R.say(rosa, 'open2');   // section 7 (no jumps): the steps that reach this screen are another lesson's, named by its Help title
+  await R.until(1, 0.3);
+  R.say(rosa, 'join');
+  // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end.
+  await tapToast(R, rosa, '#oot-onboard .onb-join', 'Join band', 'joined', /^You joined Harbor Street Band as a sub \(Guest\)\.$/, P);
+  await J.waitOnb(rp, 'none');
+  await J.homeShows(rp, BAND);
+  await rp.waitForSelector('#tabs #tb-pay', { state: 'hidden', timeout: 10000 });
+  const tabs = await rp.$$eval('#tabs .tb', (ts) => ts.filter((t) => t.offsetParent).map((t) => t.innerText.replace(/^\S+\s/, '').trim()));
+  assert.deepEqual(tabs, ['Home', 'Calendar', 'Songs', 'Setlists', 'Chat', 'Mates'], 'a guest has no Pay tab (GUEST-UI)');
+  R.say(rosa, 'sees');   // gigs, setlists and chat: the three tabs, ringed as named
+  await R.showEach(rosa, ['#tb-cal', '#tb-sets', '#tb-chat'].map((s) => rp.locator(s)), 900);
+  await R.until(1, 0.3);
+  R.say(rosa, 'never');   // the tab bar, with no Pay
+  await P.show(rosa, rp.locator('#tabs'));
   await P.settle(rosa);
   R.say(rosa, 'cal');
-  await P.quick(rosa, rp.locator('#tb-cal'));
+  await P.tap(rosa, '#tb-cal', 'Calendar');
   await rp.waitForSelector('#sc-cal.on .dc');
   assert.equal(await rp.locator('#cal-viewseg button[data-v="month"]').getAttribute('aria-pressed'), 'true', 'a new phone opens on Month');
-  await R.until(1, 0);   // the line is said in full; the tap's own 2 s hold already showed Month (a settle here left 3.7 s of still calendar)
-  // BOTH-WAYS (Rich via the coordinator, Dec 13; replaces ONE-WAY): the gig's date, then the gig, both ringed; the header's
-  // Next-gig shortcut ringed while the day is open (ringed only, never tapped); then the gig is tapped, and Gig details has
-  // the time and place Rosa needs. The gig is the band's next gig (asserted), so the shortcut is honest.
+  await R.until(1, 0);
+  // BOTH-WAYS: the gig's date, then the gig; the Next gig shortcut ringed while the day is open (ringed only, never
+  // tapped). The gig is the band's next gig (asserted), so the shortcut is honest.
   R.say(rosa, 'date');
   if (RECORD) R.afterNextTap(async () => { await rp.waitForSelector('#cal-drawer .cal-event-detail-card', { state: 'visible' }); await rp.waitForTimeout(600); });
   await P.quick(rosa, rp.locator('#sc-cal .dc', { has: rp.locator('.dn', { hasText: /^19$/ }) }).first());
   const card = rp.locator('#cal-drawer .cal-event-detail-card').first();
   await card.waitFor({ state: 'visible' });
   assert.match(flat(await card.innerText()), new RegExp(GIG + '.*8:00 PM.*Lighthouse Pavilion'));
-  await R.showEach(rosa, [card.locator('.cal-event-title')], 900);   // "then the gig": ringed as it is said
   R.say(rosa, 'short');
   const nextGig = rp.locator('#cal-next-gig-widget');
   assert.equal(flat(await nextGig.innerText()), 'Next gig Dec 19', 'the shortcut is honest: this gig is the next gig');
   await R.showEach(rosa, [nextGig], 1200);
+  await R.until(1, 0.3);
+  R.say(rosa, 'gig');
   const det = rp.locator('#gig-detail-modal.on');
-  if (RECORD) R.afterNextTap(async () => { await det.locator('.r366-gig-grid').waitFor({ state: 'visible', timeout: 10000 }); await rp.waitForTimeout(400); });   // Dec 13 rehearsal: 3.7 s before the details walk at 1.2 s
+  if (RECORD) R.afterNextTap(async () => { await det.locator('.r366-gig-grid').waitFor({ state: 'visible', timeout: 10000 }); await rp.waitForTimeout(400); });
   await P.quick(rosa, card.locator('.cal-event-title'));
   await det.locator('.r366-gig-grid').waitFor({ state: 'visible', timeout: 10000 });
-  // GIG-DETAILS (Rich, Dec 13): what Rosa's Gig details shows, in screen order, each ringed as it's named. A guest sees
-  // no flyer button until there's a flyer, no setlist button without a setlist, and no booking contact.
-  await gigDetails(R, rosa, ['Date', 'Venue', 'Street address', 'City', 'Load-in', 'Sound check', 'Set time', 'Notes'], [['det1', 4], ['det2', 4]]);
+  // GIG-DETAILS: what Rosa's Gig details shows, in screen order, each ringed under "all the gig details".
+  await gigDetails(R, rosa, ['Date', 'Venue', 'Street address', 'City', 'Load-in', 'Sound check', 'Set time', 'Notes'], [['details', 8]], 550);   // the line names them (date, venue, address, times, notes) as they're ringed; 5.1 s of silence at 650 ms each with the short line
+  R.say(rosa, 'dots2');
+  await P.quick(rosa, det.locator('#r366-gig-menu-wrap .oot-detail-kebab'));
+  const sheet = rp.locator('#detail-action-sheet');
+  const items = sheet.locator('.songs-sheet-btn');
+  await items.first().waitFor({ state: 'visible' });
+  const shown = [];
+  for (let i = 0; i < await items.count(); i++) if (await items.nth(i).isVisible()) shown.push(items.nth(i));
+  const labels = await Promise.all(shown.map(async (b) => flat(await b.locator('.songs-sheet-btn-label').innerText())));
+  assert.deepEqual(labels, ['Share gig', 'Open show view', 'Download calendar file'], 'a guest\'s gig ⋮: the three named, in this order');
+  R.say(rosa, 'menu');
+  await R.showEach(rosa, shown, 1000);
+  await R.until(1, 0.3);
+  R.say(rosa, 'never2');   // the menu, with no Edit gig, Send a gig change… or Cancel gig…
+  await P.show(rosa, sheet.locator('.songs-sheet-btn').first().locator('xpath=..'));
+  await P.settle(rosa);
   R.say(rosa, 'pay');
-  await P.show(rosa, det.locator('.r366-gig-title'));
   await P.settle(rosa);
   await R.closing(rosa, 'next');
   R.seg.end(g, rosa);
   R.allQuotedChecked();
   console.log('[TUT-SUB taps]', JSON.stringify(P.taps()));
 
-  // What it left behind: Rosa is a guest; with the rules on, she can read the gig but not pay.
+  // What it left behind: the invitation was a sub's; Rosa is a guest; with the rules on she reads the gig, not pay.
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
   const ms = await listDocs(testEnv, `bands/${B}/memberships`);
   const rosaM = Object.entries(ms).find(([, m]) => m.displayName === CAST.rosa.name);
-  assert.equal(rosaM[1].role, 'guest');
+  assert.equal(rosaM[1].role, 'guest', 'Rosa joined as a guest, with no change of role afterwards');
   const db = testEnv.authenticatedContext(rosaM[0]).firestore();
   const ev = await db.collection(`bands/${B}/events`).get();
   assert.ok(ev.docs.length >= 1, 'a guest reads the gigs');
