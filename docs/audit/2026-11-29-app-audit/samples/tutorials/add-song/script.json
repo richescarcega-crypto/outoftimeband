@@ -19,22 +19,20 @@
       "text": "Your band's songs are kept in Songs. Tap Songs at the bottom."
     },
     {
-      "id": "dots",
-      "who": "pat",
-      "text": "To add a song, tap the three dots."
-    },
-    {
-      "id": "opts",
-      "who": "pat",
-      "text": "Options include Add new song, Quick paste, Suggest a song and Song suggestions."
-    },
-    {
-      "id": "opts2",
-      "who": "pat",
-      "text": "Then Find missing details, Share library and Delete songs."
-    },
-    {
       "id": "add",
+      "who": "pat",
+      "text": "To add a song, use the big yellow Add new song button.",
+      "taps": [
+        "Add new song"
+      ]
+    },
+    {
+      "id": "also",
+      "who": "pat",
+      "text": "You'll also find it in the three dots menu."
+    },
+    {
+      "id": "tapadd",
       "who": "pat",
       "text": "Tap Add new song.",
       "taps": [

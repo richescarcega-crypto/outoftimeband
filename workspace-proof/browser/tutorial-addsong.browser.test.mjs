@@ -101,12 +101,19 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   R.say(pat, 'tab');
   await P.quick(pat, p.locator('#tb-songs'));
   await p.waitForSelector('#songs-menu-btn', { state: 'visible' });
-  R.say(pat, 'dots');
-  await P.quick(pat, p.locator('#songs-menu-btn'));
-  await RR.menu(pat, p.locator('#songs-action-sheet'), [['opts', 4], ['opts2', 3]], ['Add new song', 'Quick paste', 'Suggest a song', 'Song suggestions', 'Find missing details', 'Share library', 'Delete songs']);
+  // REQUEST 133 (Rich): the big yellow Add new song button on the empty Songs screen is the main path. It's rung and
+  // tapped; the three dots menu is pointed at as the other way in (Suggest a song reads that menu out).
+  const first = p.locator('.oot-first-song');
+  await first.waitFor({ state: 'visible' });
+  assert.equal(flat(await first.innerText()).replace(/^\W+/, ''), 'Add new song');
   R.say(pat, 'add');
-  const add = sheetBtn(p, 'Add new song');
-  await P.tap(pat, add, 'Add new song', add.locator('.songs-sheet-btn-label'));
+  await P.show(pat, first);
+  await R.until();
+  R.say(pat, 'also');
+  await P.show(pat, p.locator('#songs-menu-btn'));
+  await R.until();
+  R.say(pat, 'tapadd');   // the tap has its own line, so the ring before it is spoken over (no dead air)
+  await P.quick(pat, first);
   await p.waitForSelector('#song-info-modal.on #si-find .af-q');
   // NO DEAD AIR (lead, Dec 13: nothing silent over 3.5 s): the Find tap has its own line, said as Find is ringed,
   // so the ring-hold before the tap is spoken over; the typing (28 keys at 50 ms) ends inside its line (request 88).
@@ -140,7 +147,7 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   assert.equal(flat(await p.innerText('#si-find .lk-panel .fr-h')), 'Found it 🙂');
   R.say(pat, 'details');
   // SHOW-EACH (rule 16): title, artist, length and lyrics page, rung in the order said.
-  await R.showEach(pat, ['dur', 'lyrics', 'title', 'artist'].map((f) => p.locator(`#si-find .lk-panel .lk-row[data-f="${f}"]`)));
+  await R.showEach(pat, ['dur', 'lyrics', 'title', 'artist'].map((f) => p.locator(`#si-find .lk-panel .lk-row[data-f="${f}"]`)), 1100);   // four rings in the line's time (no dead air)
   R.say(pat, 'sources');
   const srcs = p.locator('#si-find .lk-panel .fr-src');
   await R.showEach(pat, Array.from({ length: Math.min(2, await srcs.count()) }, (_, i) => srcs.nth(i)), 1100);   // no dead air (Dec 13)
