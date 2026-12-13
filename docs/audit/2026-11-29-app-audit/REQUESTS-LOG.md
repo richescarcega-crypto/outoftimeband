@@ -283,4 +283,5 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 | 58 | settle-up (recut-c 2ce1440, 1:50) | done reviewing: re-take (requests 164–167 plus flags) | |
 | 59 | change-role (recut-a e5159a0, 1:10, request 141) | done reviewing: re-take (request 168 plus opener) | |
 | 60 | remove-member (recut-a 21839e0, 1:18, request 141) | done reviewing: re-take (request 170) | |
-| 49b | propose-rehearsal re-take (recut-b fee4822, 2:45, requests 143–145) | sent | |
+| 49b | propose-rehearsal re-take (recut-b fee4822, 2:45, requests 143–145) | approved (done reviewing, no notes) | |
+| 61 | cancel-invite (recut-a c738ee2, 1:27, request 141) | sent | |
