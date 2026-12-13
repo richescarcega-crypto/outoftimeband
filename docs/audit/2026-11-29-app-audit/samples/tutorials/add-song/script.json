@@ -11,7 +11,7 @@
     {
       "id": "hook",
       "who": "pat",
-      "text": "Want to add a new song for the band to learn?"
+      "text": "Ready to fill your band's song list? Let's add your first song."
     },
     {
       "id": "tab",
@@ -55,17 +55,17 @@
     {
       "id": "versions",
       "who": "pat",
-      "text": "Up to three versions come back, each with how long it runs."
+      "text": "The app finds up to three versions, each with how long it runs."
     },
     {
       "id": "listen",
       "who": "pat",
-      "text": "To hear a version first, tap its play button, then come back here."
+      "text": "To find the one your band will cover, tap each play button and listen."
     },
     {
       "id": "pick",
       "who": "pat",
-      "text": "Tap the version your band will learn from."
+      "text": "Once you've found it, return here and tap the version you intend to cover."
     },
     {
       "id": "lookup",
@@ -100,6 +100,11 @@
       "text": "If a detail isn't found, its box stays empty, like this key."
     },
     {
+      "id": "typein",
+      "who": "pat",
+      "text": "You can always type it in yourself: tap the box and type the key."
+    },
+    {
       "id": "tempo",
       "who": "pat",
       "text": "If no tempo is found, use Tap tempo and tap along with the beat."
@@ -117,11 +122,15 @@
     {
       "id": "save",
       "who": "pat",
-      "text": "Title, artist, tempo and length are all set. To add it to Songs, tap Save.",
+      "text": "Title, artist, key, tempo and length are all set."
+    },
+    {
+      "id": "tapsave",
+      "who": "pat",
+      "text": "To add it to Songs, tap Save.",
       "taps": [
         "Save"
-      ],
-      "speed": 0.9
+      ]
     },
     {
       "id": "added",

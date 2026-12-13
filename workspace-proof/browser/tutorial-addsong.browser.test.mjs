@@ -131,8 +131,13 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   // SHOW-EACH (rule 16): each version is rung in turn, with how long it runs.
   const vers = p.locator('#si-find .af-result');
   await R.showEach(pat, Array.from({ length: Math.min(3, await vers.count()) }, (_, i) => vers.nth(i)));
-  R.say(pat, 'listen');   // the play button opens YouTube, outside the app: pointed at, not opened
-  await P.show(pat, p.locator('#si-find .af-rlisten').first());
+  // REQUEST 138 (Rich): picking a version is a process: listen to each, then come back and pick. The play button
+  // opens YouTube outside the app (_openExternalUrl), which this kit can't film honestly, so each play button is
+  // rung in turn instead of tapped (named in the shortcuts).
+  await R.until();
+  R.say(pat, 'listen');
+  const plays = p.locator('#si-find .af-rlisten');
+  await R.showEach(pat, Array.from({ length: Math.min(3, await plays.count()) }, (_, i) => plays.nth(i)), 1300);
   await P.settle(pat);
   R.say(pat, 'pick');
   await P.quick(pat, p.locator('#si-find .af-result').first());
@@ -166,6 +171,17 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   await key.scrollIntoViewIfNeeded();
   await P.show(pat, key);
   await P.settle(pat);
+  // REQUEST 139 (Rich): an empty box can be typed in. The Key box is tapped, "A" is typed inside the line
+  // (TYPE-IN-LINE) and the box is rung with what's in it; the saved song carries key A (asserted below).
+  // The kit's tap presses at the end of its line, which put the typing after the words (4.4 s of dead air); here the
+  // box is rung, tapped and typed in while the line is said.
+  R.say(pat, 'typein');
+  if (RECORD) { await R.spot(pat, key); await p.waitForTimeout(1200); }
+  await key.click();
+  await R.type(pat, key, 'A', 120);
+  assert.equal(await key.inputValue(), 'A', 'the Key box now says A');
+  await R.until();
+  if (RECORD) { await p.waitForTimeout(500); await R.unspot(pat); }
   R.say(pat, 'tempo');
   const tt = p.locator('#si-tap-tempo');
   await tt.scrollIntoViewIfNeeded();
@@ -186,7 +202,10 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   await P.settle(pat);
   R.say(pat, 'save');
   // Rich, Dec 13: before the Save, what it saves is ringed as it's said.
-  await R.showEach(pat, ['#si-title-edit', '#si-artist-edit', '#si-bpm', '#si-dur'].map((c) => p.locator(c)), 1100);
+  // Request 139 follow-up (Rich): the key just typed in is named and rung too; the Save tap has its own line.
+  await R.showEach(pat, ['#si-title-edit', '#si-artist-edit', '#si-key', '#si-bpm', '#si-dur'].map((c) => p.locator(c)), 1100);
+  await R.until();
+  R.say(pat, 'tapsave');
   await toastTap(R, P, pat, '#si-save-btn', 'Save', 'added', /^Saltwater Shuffle added · 3:29$/);
   await J.openTab(p, 'songs', '#song-search');
   const card = p.locator('#library-list .song-lib-card', { hasText: 'Saltwater Shuffle' }).first();
@@ -217,6 +236,7 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
     if (det && det.lyrics) break;
     await new Promise((r) => setTimeout(r, 250));
   }
+  assert.equal(row.key, 'A', 'REQUEST 139: the key typed in was saved');
   assert.deepEqual([row.artist, row.dur, row.bpm, det.lyrics, det.ytLen, det.yt], [ART, '3:29', bpm, LYRICS, '3:41', 'https://www.youtube.com/watch?v=J0LZUAevhoh']);
   assert.equal(det.practice, 'https://www.youtube.com/watch?v=J0LZUAevhoh', 'LOOK-4: the version picked is the practice reference');
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient|ERR_ABORTED/i.test(e)), [], 'no page errors');

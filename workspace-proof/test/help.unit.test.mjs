@@ -41,12 +41,12 @@ test('HELP-U2 every recorded lesson: its length, a rev that changes with the vid
     assert.equal(typeof l.burned, 'boolean', l.id + ' says whether its captions are burned in');
   }
   // Lessons in template 2 (and the overview) have no captions in the picture; the rest still do until re-recorded.
-  assert.deepEqual(all.filter((l) => l.file && !l.burned).map((l) => l.id), ['overview', 'import-songs', 'announcement', 'band-look', 'sub-gig', 'settle-up']);
+  assert.deepEqual(all.filter((l) => l.file && !l.burned).map((l) => l.id), ['overview', 'propose-rehearsal', 'phone-calendar', 'share-rehearsal', 'propose-song', 'add-song', 'import-songs', 'fill-details', 'build-setlist', 'announcement', 'band-look', 'sub-gig', 'settle-up']);
 });
 
 test('HELP-U3 Next follows the listed order (Start here, then the jobs in a band\'s order); planned ones never play', () => {
   const plain = H.order(T, {}).map((l) => l.id);
-  assert.deepEqual(plain, ['overview', 'invited', 'start-band', 'mates', 'band-look', 'import-songs', 'photos', 'contacts', 'propose-song', 'find-recording', 'build-setlist', 'share-setlist', 'propose-rehearsal', 'share-rehearsal', 'book-gig', 'sub-gig', 'flyer', 'gig-day', 'chat', 'announcement', 'pay', 'settle-up']);
+  assert.deepEqual(plain, ['overview', 'invited', 'start-band', 'mates', 'band-look', 'import-songs', 'photos', 'contacts', 'propose-song', 'add-song', 'fill-details', 'build-setlist', 'share-setlist', 'phone-calendar', 'propose-rehearsal', 'share-rehearsal', 'book-gig', 'sub-gig', 'flyer', 'gig-day', 'chat', 'announcement', 'pay', 'settle-up']);
   assert.deepEqual(H.order(T, { planned: true }).map((l) => l.id), plain, 'the planned-lessons preview lists them but Next never lands on one');
   assert.equal(H.nextOf(T, 'overview', {}).id, 'invited');
   assert.equal(H.nextOf(T, 'start-band', {}).id, 'mates');
