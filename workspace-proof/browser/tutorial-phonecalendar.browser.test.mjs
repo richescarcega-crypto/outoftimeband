@@ -122,6 +122,12 @@ test('TUT-ICS Put a gig or rehearsal in your phone\'s calendar: Sam downloads th
   R.say(sam, 'name');
   await P.quick(sam, title);
   await sp.waitForSelector('#gig-detail-modal.on #gd-body .r366-gig-title');
+  // Both ways in (the Next gig shortcut opens the same day card, filtered to the gig) end on Gig details.
+  R.say(sam, 'land');
+  await R.showEach(sam, [sp.locator('#gig-detail-modal.on .mo').first()], 1500);
+  R.say(sam, 'more');
+  await P.show(sam, sp.locator('#gig-detail-modal.on #r366-gig-menu-wrap .oot-detail-kebab'));
+  await P.settle(sam);
   R.say(sam, 'dots');
   await P.quick(sam, sp.locator('#gig-detail-modal.on #r366-gig-menu-wrap .oot-detail-kebab'));
   const ics = sp.locator('#detail-action-sheet .dt-ics');
