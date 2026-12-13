@@ -50,12 +50,12 @@
     {
       "id": "kpers",
       "who": "sam",
-      "text": "Personal events are private to you, so this is also your personal calendar."
+      "text": "Personal events are yours alone, so this is your personal calendar too."
     },
     {
       "id": "kpers2",
       "who": "sam",
-      "text": "Your bandmates can't see your personal events."
+      "text": "Bandmates never see their details."
     },
     {
       "id": "khol",
@@ -109,7 +109,7 @@
     },
     {
       "id": "leaders",
-      "text": "Leaders can change or cancel it there. Watch Change or cancel a gig.",
+      "text": "Leaders can change or cancel it. The Change or cancel a gig video shows how.",
       "who": "sam"
     },
     {
