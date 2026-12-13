@@ -23,6 +23,7 @@ import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, clockScript, CLOCK } from './tutorial-kit.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
+import { richRules } from './tutorial-richrules.mjs';
 import { SET, SONGS, setlistBand } from './tutorial-setlistband.mjs';
 
 const require = createRequire(import.meta.url);
@@ -46,7 +47,7 @@ after(async () => {
 
 test('TUT-PUB Send the setlist to the band: Pat publishes the setlist for the gig; Sam opens the notice and says Got it', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const R = recorder(L), P = paced(R);
+  const R = recorder(L), P = paced(R), RR = richRules(R);
   const init = clockScript(CLOCK);
   const pat = await J.phone('TUTPUB-pat', [], L.INIT, L.VCTX);
   pat.t0 = Date.now();
@@ -90,6 +91,7 @@ test('TUT-PUB Send the setlist to the band: Pat publishes the setlist for the gi
   await P.quick(pat, p.locator('.setlist-expanded-kebab').first());
   const pub = p.locator('button.songs-sheet-btn', { hasText: 'Publish for the gig' }).first();
   await pub.waitFor({ state: 'visible', timeout: 10000 });
+  await RR.menu(pat, p.locator('#setlist-expanded-action-sheet'), 'opts', ['Add Song to Setlist', 'Reorder songs', 'Rename setlist', 'Share setlist']);
   R.say(pat, 'publish');
   await P.tap(pat, pub, 'Publish for the gig', pub.locator('.songs-sheet-btn-label'));
   await p.waitForSelector('#oot-pub .pub-summary');

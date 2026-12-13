@@ -91,7 +91,7 @@ test('TUT-ICS Put a gig or rehearsal in your phone\'s calendar: Sam downloads th
   const day = sp.locator('#sc-cal .dc', { has: sp.locator('.dn', { hasText: /^19$/ }) }).first();
   // Rich, Dec 13: the Calendar key, once: the gig and rehearsal marks are ringed as they're named, then it closes.
   R.say(sam, 'key');
-  await P.quick(sam, sp.locator('#cal-legend-btn'));
+  await P.quick(sam, sp.locator('#calendar-hero-menu-btn'));
   const keySheet = sp.locator('#cal-key-sheet');
   await keySheet.waitFor({ state: 'visible', timeout: 10000 });
   assert.match(flat(await keySheet.locator('.cal-legend-item[data-evt="gig"]').innerText()), /Gig/);

@@ -116,7 +116,7 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   await p.waitForSelector('#cal-viewbar .cal-more', { state: 'visible' });
   // Rich, Dec 13: the Calendar key, once: the gig and rehearsal marks are ringed as they're named, then it closes.
   R.say(pat, 'key');
-  await P.quick(pat, p.locator('#cal-legend-btn'));
+  await P.quick(pat, p.locator('#calendar-hero-menu-btn'));
   const keySheet = p.locator('#cal-key-sheet');
   await keySheet.waitFor({ state: 'visible', timeout: 10000 });
   assert.match(flat(await keySheet.locator('.cal-legend-item[data-evt="gig"]').innerText()), /Gig/);

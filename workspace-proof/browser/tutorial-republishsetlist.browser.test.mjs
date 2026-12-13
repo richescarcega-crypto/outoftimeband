@@ -27,6 +27,7 @@ import { configureHarness, pageErrors, waitForToast, dragSong, isSuccess } from 
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, clockScript, CLOCK } from './tutorial-kit.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
+import { richRules } from './tutorial-richrules.mjs';
 import { SET, SONGS, setlistBand, publishOff, gotItOff } from './tutorial-setlistband.mjs';
 
 const require = createRequire(import.meta.url);
@@ -50,7 +51,7 @@ after(async () => {
 
 test('TUT-REPUB Change the order and send it again: Pat moves the closer to the opener and publishes again with what changed; Sam sees what moved and says Got it', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const R = recorder(L), P = paced(R);
+  const R = recorder(L), P = paced(R), RR = richRules(R);
   const init = clockScript(CLOCK);
   const pat = await J.phone('TUTREPUB-pat', [], L.INIT, L.VCTX);
   pat.t0 = Date.now();
@@ -64,6 +65,12 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
   await publishOff(J, p, 1);
   await gotItOff(J, sp, 1);
   await artShows(sp);
+  // Off camera: Sam has the setlist open on Setlists, as it was sent.
+  await J.openTab(sp, 'sets', '#sll');
+  const scard = sp.locator('#sll .slc', { hasText: SET }).first();
+  await scard.waitFor({ state: 'visible', timeout: 15000 });
+  if (!(await scard.evaluate((el) => el.classList.contains('expanded-setlist-header')))) await scard.click();
+  await sp.locator('#sll .setlist-expanded-song').first().waitFor({ state: 'visible', timeout: 15000 });
   await J.openTab(p, 'sets', '#sll');
   const card = p.locator('#sll .slc', { hasText: SET }).first();
   await card.waitFor({ state: 'visible', timeout: 15000 });
@@ -89,6 +96,7 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
   await P.quick(pat, p.locator('.setlist-expanded-kebab').first());
   const ro = p.locator('button.songs-sheet-btn', { hasText: /Reorder songs/ }).first();
   await ro.waitFor({ state: 'visible', timeout: 10000 });
+  await RR.menu(pat, p.locator('#setlist-expanded-action-sheet'), 'opts', ['Add Song to Setlist', 'Reorder songs', 'Rename setlist', 'Share setlist']);
   R.say(pat, 'reorder');
   await R.sameLabel(pat, ro.locator('.songs-sheet-btn-label'), 'Reorder songs');
   await P.quick(pat, ro);
@@ -109,10 +117,28 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
   R.say(pat, 'draft2');
   await P.show(pat, p.locator('#sll .slc', { hasText: SET }).first());
   await P.settle(pat);
+  R.seg.end(g, pat);
+
+  // ── Sam, before it's sent: still the order Pat sent, and a note that Pat is editing (SETLIST-DRAFT-VISIBLE). ──
+  const editing = sp.locator('#sll .slc.expanded-setlist-header .sl-sent[data-sent="editing"]');
+  await editing.waitFor({ state: 'visible', timeout: 15000 });
+  assert.equal(flat(await editing.innerText()), "Pat is editing — you'll see changes when they're sent.");
+  const firstSong = sp.locator('#sll .setlist-expanded-song').first();
+  assert.match(flat(await firstSong.innerText()), new RegExp(SONGS[0][0]));
+  g = R.seg.start(sam, 'sam');
+  await P.hold(sam, 1200);
+  R.say(sam, 'samdraft');
+  await R.showEach(sam, [firstSong, editing]);
+  R.seg.end(g, sam);
+  await J.openTab(sp, 'home', '#home-menu-btn');   // off camera: Sam goes back to Home
+
+  g = R.seg.start(pat, 'pat');
+  await P.hold(pat, 1200);
   R.say(pat, 'dots2');
   await P.quick(pat, kebab);
   const pub = p.locator('button.songs-sheet-btn', { hasText: 'Publish for the gig' }).first();
   await pub.waitFor({ state: 'visible', timeout: 10000 });
+  await RR.menu(pat, p.locator('#setlist-expanded-action-sheet'), 'opts2', ['Add Song to Setlist', 'Reorder songs', 'Rename setlist', 'Share setlist']);
   R.say(pat, 'publish');
   await P.tap(pat, pub, 'Publish for the gig', pub.locator('.songs-sheet-btn-label'));
   await p.waitForSelector('#oot-pub .pub-summary');
