@@ -122,7 +122,12 @@ test('TUT-STAGE Stage view and other ways to share: Sam opens the stage setlist 
   R.say(sam, 'ways');
   await R.showEach(sam, [pv('.spv-chat'), pv('.spv-dm')]);
   R.say(sam, 'ways2');
-  await R.showEach(sam, [pv('.spv-sms'), pv('.spv-email'), pv('.spv-other'), pv('.spv-copy')]);
+  await R.showEach(sam, [pv('.spv-sms'), pv('.spv-email')]);
+  // Other apps calls navigator.share (the phone's own share menu); Copy text puts the message on the clipboard.
+  R.say(sam, 'other');
+  await R.showEach(sam, [pv('.spv-other')]);
+  R.say(sam, 'copy');
+  await R.showEach(sam, [pv('.spv-copy')]);
   R.say(sam, 'ways3');
   await R.showEach(sam, [0, 1, 2].map((i) => pv('.spv-file').nth(i)));
   await R.closing(sam, 'next');
