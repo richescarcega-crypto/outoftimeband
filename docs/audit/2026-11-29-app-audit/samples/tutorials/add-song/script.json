@@ -116,6 +116,11 @@
       "speed": 0.9
     },
     {
+      "id": "added",
+      "who": "pat",
+      "text": "A green note says Saltwater Shuffle is added, at 3:29."
+    },
+    {
       "id": "result",
       "who": "pat",
       "text": "It's in Songs with its length, ready for a setlist.",

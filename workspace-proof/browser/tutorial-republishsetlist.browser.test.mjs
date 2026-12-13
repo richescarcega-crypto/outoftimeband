@@ -108,8 +108,7 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
   assert.match(flat(await p.locator('#ssl .sr').first().innerText()), /Last Call/);
   await P.settle(pat);
   R.say(pat, 'save');
-  await P.tap(pat, '#sl-save-order-icon', 'Save order');
-  await waitForToast(p, (t) => isSuccess(t) && t.text === 'Setlist order saved');
+  await toastTap(R, P, pat, '#sl-save-order-icon', 'Save order', 'saved', /^Setlist order saved$/);
   const kebab = p.locator('.setlist-expanded-kebab').first();
   await kebab.waitFor({ state: 'visible', timeout: 10000 });
   R.say(pat, 'draft');

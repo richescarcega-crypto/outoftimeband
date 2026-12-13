@@ -25,6 +25,7 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
+import { toastLine } from './tutorial-recut.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, CTX2 } from './tutorial-kit.mjs';
@@ -123,12 +124,14 @@ test('TUT-ICS Put a gig in your phone\'s native calendar (optional): the band ap
   await ics.waitFor({ state: 'visible', timeout: 10000 });
   R.say(sam, 'dl');
   await R.sameLabel(sam, ics.locator('.songs-sheet-btn-label'), 'Download calendar file');
+  const dlNote = sp.locator('#app-toast').filter({ hasText: /^Calendar file downloaded/ });
+  R.afterNextTap(() => dlNote.waitFor({ state: 'visible', timeout: 10000 }));   // the tap's settle ends when the note is up
   const f1 = await icsOf(sp, () => P.quick(sam, ics));
   assert.match(f1, /BEGIN:VEVENT[\s\S]*SUMMARY:[^\r\n]*Pier Street Social/);
   assert.match(f1, /DTSTART[^:\r\n]*:(20261219T200000|20261220T020000Z)/, 'the gig at 8:00 PM (Chicago)');
   assert.ok(!/Dentist/.test(f1), 'a private event never goes in the gig\'s file');
-  await waitForToast(sp, (t) => t.text === 'Calendar file downloaded. Open it to add this gig.');
-  await RR.note(sam, 'dlnote', /^Calendar file downloaded/);   // said while the app's note is up, and ringed
+  assert.equal(flat(await dlNote.innerText()), 'Calendar file downloaded. Open it to add this gig.');
+  await toastLine(R, P, sam, 'dlnote', /^Calendar file downloaded/);   // the line starts the moment the note is up (REQUESTS-LOG 59)
   // Opening the file happens in the phone's own downloads and calendar app, which a browser can't film.
   R.say(sam, 'open');
   await P.settle(sam);

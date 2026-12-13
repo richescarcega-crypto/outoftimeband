@@ -23,6 +23,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
+import { toastTap } from './tutorial-recut.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, fakeYouTube, flat, harborStreet, clockScript, CLOCK } from './tutorial-kit.mjs';
@@ -167,8 +168,7 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   R.say(pat, 'save');
   // Rich, Dec 13: before the Save, what it saves is ringed as it's said.
   await R.showEach(pat, ['#si-title-edit', '#si-artist-edit', '#si-dur', '#si-bpm'].map((c) => p.locator(c)));
-  await P.tap(pat, '#si-save-btn', 'Save');
-  await waitForToast(p, (x) => x.text === 'Saltwater Shuffle added · 3:29');
+  await toastTap(R, P, pat, '#si-save-btn', 'Save', 'added', /^Saltwater Shuffle added · 3:29$/);
   await J.openTab(p, 'songs', '#song-search');
   const card = p.locator('#library-list .song-lib-card', { hasText: 'Saltwater Shuffle' }).first();
   await card.waitFor({ state: 'visible', timeout: 10000 });

@@ -154,6 +154,11 @@
       "text": "Choose the song the break comes after. Here, after Neon Tide."
     },
     {
+      "id": "brknote",
+      "who": "pat",
+      "text": "A green note says Set 2 starts after Neon Tide."
+    },
+    {
       "id": "done",
       "who": "pat",
       "text": "The break shows as a divider. The songs after it are your second set."

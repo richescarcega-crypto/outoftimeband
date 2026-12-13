@@ -21,6 +21,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
+import { toastTap } from './tutorial-recut.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, fakeYouTube, flat, harborStreet, clockScript, CLOCK } from './tutorial-kit.mjs';
@@ -125,9 +126,7 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   R.say(sam, 'send');
   // Rich, Dec 13: before the send, what goes is ringed as it's said: the song, its playing time, the note.
   await R.showEach(sam, ['.sg-title', '.sg-dur', '.sg-note'].map((c) => sp.locator('#oot-sugg ' + c)));
-  await P.tap(sam, '#oot-sugg .sg-save', 'Suggest song');
-  await waitForToast(sp, (t) => /^Suggested/.test(t.text));
-  await P.settle(sam);
+  await toastTap(R, P, sam, '#oot-sugg .sg-save', 'Suggest song', 'sent', /^Suggested — your bandmates can listen and vote\.$/);
   R.seg.end(g, sam);
 
   // ── Pat sees it, votes and accepts. ──

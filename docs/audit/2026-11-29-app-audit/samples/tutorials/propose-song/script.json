@@ -70,6 +70,11 @@
       "speed": 0.9
     },
     {
+      "id": "sent",
+      "who": "sam",
+      "text": "A green note says it's sent, so your bandmates can listen and vote."
+    },
+    {
       "id": "see",
       "who": "pat",
       "text": "On your bandleader Pat's phone, a banner shows up on Home. Pat taps it."
