@@ -115,10 +115,16 @@ test('TUT-STAGE Stage view and other ways to share: Sam opens the stage setlist 
   R.say(sam, 'message');
   await P.show(sam, sp.locator('#oot-share-pv .spv-text'));
   await P.settle(sam);
+  // SHOW-EACH (rule 16, Rich: name every option on the share sheet and ring each as it's named).
+  const pv = (x) => sp.locator('#oot-share-pv ' + x);
+  assert.match(flat(await pv('.spv-chat').innerText()), /^Send to Harbor Street Band chat$/);
+  assert.deepEqual((await pv('.spv-file').allInnerTexts()).map((t) => flat(t).split(' ')[0]), ['Spreadsheet', 'Word', 'Text']);
   R.say(sam, 'ways');
-  // SHOW-EACH (rule 16): text message, email, a bandmate, a file, in the order said.
-  await R.showEach(sam, [sp.locator('#oot-share-pv .spv-sms'), sp.locator('#oot-share-pv .spv-email'), sp.locator('#oot-share-pv .spv-dm'),
-    sp.locator('#oot-share-pv .spv-file').first().locator('xpath=..')]);
+  await R.showEach(sam, [pv('.spv-chat'), pv('.spv-dm')]);
+  R.say(sam, 'ways2');
+  await R.showEach(sam, [pv('.spv-sms'), pv('.spv-email'), pv('.spv-other'), pv('.spv-copy')]);
+  R.say(sam, 'ways3');
+  await R.showEach(sam, [0, 1, 2].map((i) => pv('.spv-file').nth(i)));
   await R.closing(sam, 'next');
   R.seg.end(g, sam);
   R.allQuotedChecked();

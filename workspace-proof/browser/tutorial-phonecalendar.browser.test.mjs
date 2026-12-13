@@ -171,8 +171,10 @@ test('TUT-ICS Put a gig or rehearsal in your phone\'s calendar: Sam downloads th
   const list = flat(await sp.innerText('#oot-schedshare'));
   assert.ok(list.includes(GIG) && list.includes(REH), 'the gig and the rehearsal are listed');
   R.say(sam, 'ways');
-  // SHOW-EACH (rule 16): the band, one bandmate, text message, email, in the order said.
-  await R.showEach(sam, ['.ss-chat', '.ss-member', '.ss-text', '.ss-email'].map((x) => sp.locator('#oot-schedshare ' + x)));
+  // SHOW-EACH (rule 16, Rich: name every option on the share sheet and ring each as it's named).
+  await R.showEach(sam, ['.ss-chat', '.ss-member'].map((x) => sp.locator('#oot-schedshare ' + x)));
+  R.say(sam, 'ways2');
+  await R.showEach(sam, ['.ss-text', '.ss-email', '.ss-ics'].map((x) => sp.locator('#oot-schedshare ' + x)));
   R.say(sam, 'dl2');
   const f3 = await icsOf(sp, () => P.quick(sam, sp.locator('#oot-schedshare .ss-icsdl')));
   assert.equal((f3.match(/BEGIN:VEVENT/g) || []).length, 2, 'one file, the gig and the rehearsal');

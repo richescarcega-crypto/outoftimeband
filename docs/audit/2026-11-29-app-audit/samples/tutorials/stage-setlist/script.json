@@ -21,7 +21,9 @@
     {"id": "dots2", "who": "sam", "text": "To share it another way, tap the three dots again."},
     {"id": "share", "who": "sam", "taps": ["Share setlist"], "text": "Tap Share setlist."},
     {"id": "message", "who": "sam", "text": "Here's the message it sends, every song in order."},
-    {"id": "ways", "who": "sam", "text": "Send it by text message or email, to a bandmate, or as a file."},
+    {"id": "ways", "who": "sam", "text": "Send it to the whole band in the band chat, or to one bandmate."},
+    {"id": "ways2", "who": "sam", "text": "Or by text message or email, or with another app, or copy the text."},
+    {"id": "ways3", "who": "sam", "text": "Or as a file: a spreadsheet, a Word document or a text file."},
     {"id": "next", "who": "sam", "text": "Next: Find a rehearsal date everyone can make."}
   ]
 }

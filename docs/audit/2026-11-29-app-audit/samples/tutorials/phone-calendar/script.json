@@ -26,7 +26,8 @@
     {"id": "all", "who": "sam", "text": "Want every gig and rehearsal at once? Tap Calendar."},
     {"id": "dots2", "who": "sam", "text": "Tap the three dots."},
     {"id": "share", "who": "sam", "taps": ["Share band schedule"], "text": "Tap Share band schedule."},
-    {"id": "ways", "who": "sam", "text": "Send it to the band or one bandmate, by text message, or by email."},
+    {"id": "ways", "who": "sam", "text": "Send it to the whole band in the band chat, or to one bandmate."},
+    {"id": "ways2", "who": "sam", "text": "Or by text message or email, or share the calendar file."},
     {"id": "dl2", "who": "sam", "text": "Tap Download calendar file. Everything listed goes in one file."},
     {"id": "next", "who": "sam", "text": "Next: Book a gig."}
   ]
