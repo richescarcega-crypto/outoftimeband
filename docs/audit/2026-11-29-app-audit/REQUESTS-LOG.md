@@ -241,4 +241,5 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 | 36b | band-look new take (45dbd4b, 2:15) | approved | request 129: blank Home, Add buttons vanish, Change via ⋮ |
 | 34b | second-band fix (5cdb5bc, 1:10) | reviewed: rebuild (request 140) | request 131 line |
 | 43b | roles re-take (c69de5c, 3:20) | reviewed: split into three (request 141) | requests 130–132 |
-| 46b | fill-details re-take (f6bbd76, 2:43) | sent | request 124 check-mark wording, with before/after |
+| 46b | fill-details re-take (f6bbd76, 2:43) | done reviewing | request 124 check-mark wording, with before/after |
+| 49 | propose-rehearsal (b3e2e7d, 2:28) | sent | flagged: "In the band app," opener |
