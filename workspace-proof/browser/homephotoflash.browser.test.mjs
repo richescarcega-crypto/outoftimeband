@@ -1,11 +1,13 @@
-// Browser tests HOME-PHOTO-FLASH (Dec 13): a musician who joins a band that has a band photo and a logo never sees
-// "Your band photo will appear here once the bandleader adds one." (or a bare, logo-less Home) while the photo is still
-// loading; and a band with no photo still says so once it has loaded.
+// Browser tests HOME-PHOTO-FLASH and HOME-GIG-FLASH (Dec 13): a musician who joins a band that has a band photo, a logo,
+// a gig and a rehearsal never sees "Your band photo will appear here once the bandleader adds one.", a bare logo-less
+// Home, "NO GIG YET" or "NO REHEARSAL" while the band's data is still loading; a band with none of them still says so
+// once it has loaded.
 // Local emulators, fictional bands; everything through the screens unless named.
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
 //   - the invitation link is handed between phones by the test (a person texts it);
-//   - the logo and band photo are handed to the app's pickers (setInputFiles), off camera;
+//   - the logo and band photo are handed to the app's pickers (setInputFiles), off camera; the gig and rehearsal are
+//     made by the leader through Calendar, off camera;
 //   - an init script watches the page (a MutationObserver) for the false message and the empty states, and the
 //     test reads what it saw with page.evaluate. Nothing in the app is changed by it.
 import { test, before, after } from 'node:test';
@@ -26,14 +28,18 @@ const FALSE_NOTE = 'once the bandleader adds one';
 
 // Records every moment the Home photo slot or logo slot shows an "empty" state, and the false note's text.
 const WATCH = `(() => {
-  window.__homeSeen = { note: 0, photoEmpty: 0, logoEmpty: 0, states: [] };
+  window.__homeSeen = { note: 0, photoEmpty: 0, logoEmpty: 0, noGig: 0, noReh: 0, states: [] };
   const look = () => {
     const ph = document.getElementById('oot-home-photo'), lg = document.getElementById('oot-home-logo');
     const ps = ph && ph.getAttribute('data-state'), ls = lg && lg.getAttribute('data-state');
-    const key = (ps || '-') + '/' + (ls || '-');
+    const pill = (t) => { const b = document.querySelector('#oot-twin .oot-pill-' + t); return b ? (b.getAttribute('data-state') || '?') : '-'; };
+    const key = (ps || '-') + '/' + (ls || '-') + '/gig:' + pill('gig') + '/reh:' + pill('reh');
     const st = window.__homeSeen.states; if (st[st.length - 1] !== key) st.push(key);
     if (ph && ph.textContent.includes(${JSON.stringify(FALSE_NOTE)})) window.__homeSeen.note++;
     if (ps === 'empty') window.__homeSeen.photoEmpty++;
+    const tw = document.getElementById('oot-twin');
+    if (tw && /NO GIG YET/.test(tw.textContent)) window.__homeSeen.noGig++;
+    if (tw && /NO REHEARSAL/.test(tw.textContent)) window.__homeSeen.noReh++;
     if (ls === 'empty' || (lg && ls === 'none' && document.querySelector('#sc-home .hero:not(.oot-logo-loading):not(.oot-has-logo)'))) window.__homeSeen.logoEmpty++;
   };
   new MutationObserver(look).observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
@@ -52,27 +58,36 @@ after(async () => {
   if (testEnv) await testEnv.cleanup();
 });
 
-test('HOME-PHOTO-FLASH-1 a musician joining a band with a photo and logo never sees "will appear here" or an empty Home', { timeout: 240000 }, async () => {
+test('HOME-PHOTO-FLASH-1 a musician joining a band with a photo, logo, gig and rehearsal never sees "will appear here", NO GIG YET, NO REHEARSAL or an empty Home', { timeout: 240000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const pat = await J.phone('HPF-pat');
   await J.startBand(pat, 'Pat Rivera', 'pat@example.test', BAND);
   await bandArt(J, pat.page);
+  await J.addGig(pat.page, { months: 1, day: 15, name: 'Pier Street Social', venue: 'Pier Street Hall', settime: '8:00 PM' });
+  await J.closeOverlays(pat.page);
+  await J.addRehearsal(pat.page, { months: 1, day: 12, start: '7:00 PM', end: '9:00 PM' });
+  await J.closeOverlays(pat.page);
   const link = await J.inviteLink(pat.page);
   const sam = await J.phone('HPF-sam', [], WATCH);
   await J.join(sam, link, 'Sam Okafor', 'sam@example.test', BAND);
   const sp = sam.page;
   await sp.waitForSelector('#oot-home-photo img.oot-home-photo-img', { timeout: 20000 });
   await sp.waitForSelector('#oot-band-logo', { timeout: 20000 });
+  await sp.waitForSelector('#oot-twin .oot-pill-gig[data-state="one"]', { timeout: 20000 });
+  await sp.waitForSelector('#oot-twin .oot-pill-reh[data-state="one"]', { timeout: 20000 });
   const seen = await sp.evaluate(() => window.__homeSeen);   // SHORTCUT: reads what the watcher saw
   assert.equal(seen.note, 0, 'the "will appear here once the bandleader adds one" note never shows: ' + JSON.stringify(seen.states));
   assert.equal(seen.photoEmpty, 0, 'the photo slot is never empty while the photo loads: ' + JSON.stringify(seen.states));
   assert.equal(seen.logoEmpty, 0, 'Home never shows a bare, logo-less hero while the logo loads: ' + JSON.stringify(seen.states));
+  assert.equal(seen.noGig, 0, 'HOME-GIG-FLASH: "NO GIG YET" never shows for a band with a gig: ' + JSON.stringify(seen.states));
+  assert.equal(seen.noReh, 0, 'HOME-GIG-FLASH: "NO REHEARSAL" never shows for a band with a rehearsal: ' + JSON.stringify(seen.states));
+  assert.match(await sp.innerText('#oot-twin .oot-pill-gig'), /NEXT GIG\s+Pier Street Social/);
   assert.equal(await sp.getAttribute('#oot-home-photo', 'data-state'), 'photo');
   assert.equal(await sp.getAttribute('#oot-home-logo', 'data-state'), 'logo');
   await sam.ctx.close(); await pat.ctx.close();
 });
 
-test('HOME-PHOTO-FLASH-2 a band with no photo still tells its musicians, once it has loaded', { timeout: 240000 }, async () => {
+test('HOME-PHOTO-FLASH-2 a band with no photo, gig or rehearsal still tells its musicians, once it has loaded', { timeout: 240000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const pat = await J.phone('HPF2-pat');
   await J.startBand(pat, 'Pat Rivera', 'pat@example.test', BAND);
@@ -85,5 +100,8 @@ test('HOME-PHOTO-FLASH-2 a band with no photo still tells its musicians, once it
   assert.match(await slot.innerText(), /Your band photo will appear here once the bandleader adds one\./);
   assert.equal(await sp.getAttribute('#oot-home-logo', 'data-state'), 'none', 'no logo: the band name stays on Home');
   assert.equal(await sp.locator('#sc-home .hero.oot-logo-loading').count(), 0, 'the hero is no longer in its loading state');
+  await sp.waitForSelector('#oot-twin .oot-pill-gig[data-state="none"]', { timeout: 20000 });
+  assert.match(await sp.innerText('#oot-twin .oot-pill-gig'), /NO GIG YET/);
+  assert.match(await sp.innerText('#oot-twin .oot-pill-reh'), /NO REHEARSAL\s+Nothing booked/);
   await sam.ctx.close(); await pat.ctx.close();
 });
