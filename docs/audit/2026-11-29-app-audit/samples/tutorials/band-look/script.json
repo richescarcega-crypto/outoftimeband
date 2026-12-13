@@ -47,12 +47,12 @@
     {
       "id": "heic",
       "who": "pat",
-      "text": "JPEG, PNG or WebP work. An iPhone HEIC photo? The app says what to do."
+      "text": "Use JPEG, PNG or WebP. For iPhone HEIC photos, the app explains what to do."
     },
     {
       "id": "best",
       "who": "pat",
-      "text": "Pick a PNG with a transparent background, about 1200 pixels across."
+      "text": "For best results, use a transparent PNG, about 1200 pixels wide."
     },
     {
       "id": "shape",
@@ -65,12 +65,12 @@
       "taps": [
         "Circle"
       ],
-      "text": "Round logo? Tap Circle, so the corners disappear."
+      "text": "For a round logo, tap Circle to hide the corners."
     },
     {
       "id": "preview",
       "who": "pat",
-      "text": "Check how it looks in the app. Blurry here means blurry on every phone."
+      "text": "The preview shows it as the app will. If it's blurry here, it's blurry everywhere."
     },
     {
       "id": "size",
@@ -83,7 +83,7 @@
       "taps": [
         "Save"
       ],
-      "text": "That's the logo everyone in the band will see on Home. Tap Save."
+      "text": "Tap Save. The logo appears on Home for every band member."
     },
     {
       "id": "logosaved",
@@ -93,7 +93,7 @@
     {
       "id": "logohome",
       "who": "pat",
-      "text": "The new logo is right there on Home."
+      "text": "The new logo now appears on Home."
     },
     {
       "id": "photodots",
@@ -111,7 +111,7 @@
     {
       "id": "sharp",
       "who": "pat",
-      "text": "Pick a sharp photo."
+      "text": "Choose a sharp, well-lit photo."
     },
     {
       "id": "whole",
@@ -127,7 +127,7 @@
       "taps": [
         "Save"
       ],
-      "text": "Everyone in the band will see this photo on Home. Tap Save."
+      "text": "Tap Save. The photo appears on Home for every band member."
     },
     {
       "id": "photosaved",
@@ -142,7 +142,7 @@
     {
       "id": "sam",
       "who": "sam",
-      "text": "On your bandmate Sam's phone, the new logo and photo are on Home too."
+      "text": "Every band member gets the new look. Here it is on your bandmate Sam's phone."
     },
     {
       "id": "next",
