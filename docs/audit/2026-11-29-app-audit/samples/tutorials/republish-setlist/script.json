@@ -9,7 +9,7 @@
   "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
   "lines": [
     {"id": "hook", "who": "pat", "text": "Want a new order after you've sent the setlist? Change it, then send it again."},
-    {"id": "tab", "who": "pat", "text": "Tap Setlists."},
+    {"id": "tab", "who": "pat", "text": "Tap Setlists at the bottom."},
     {"id": "open", "who": "pat", "text": "Tap the setlist to open it."},
     {"id": "dots", "who": "pat", "text": "Tap the three dots."},
     {"id": "reorder", "who": "pat", "text": "Tap Reorder songs."},
@@ -20,7 +20,7 @@
     {"id": "publish", "who": "pat", "taps": ["Publish for the gig"], "text": "Tap Publish for the gig."},
     {"id": "changed", "who": "pat", "text": "It says what changed: Last Call moved to the opener."},
     {"id": "send", "who": "pat", "text": "Tap the Publish button."},
-    {"id": "sam", "who": "sam", "text": "On Sam's phone, the notice on Home says exactly what moved. Tap it."},
+    {"id": "sam", "who": "sam", "text": "On Sam's phone, a band member, Home says exactly what moved. Tap it."},
     {"id": "opengig", "who": "sam", "text": "Tap Open the gig in Harbor Street Band."},
     {"id": "gotit", "who": "sam", "text": "The new order is there. Tap Got it again."},
     {"id": "next", "who": "sam", "text": "Next: Stage view and other ways to share."}

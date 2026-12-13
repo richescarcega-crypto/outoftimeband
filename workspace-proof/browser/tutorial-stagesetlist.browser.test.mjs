@@ -85,16 +85,14 @@ test('TUT-STAGE Stage view and other ways to share: Sam opens the stage setlist 
   await sp.waitForSelector('#oot-stage .stg-canvas');
   assert.match(flat(await sp.innerText('#oot-stage .stg-count')), /^1 page · Published rev 1 · /);
   R.say(sam, 'version');
-  await P.show(sam, sp.locator('#oot-stage .stg-pages'));
-  await P.show(sam, sp.locator('#oot-stage .stg-count'), 1200);
-  await P.settle(sam);
+  await R.showEach(sam, [sp.locator('#oot-stage .stg-pages'), sp.locator('#oot-stage .stg-count')]);   // SHOW-EACH (rule 16)
   R.say(sam, 'phone');
   await P.tap(sam, sp.locator('#oot-stage .stg-fmt[data-v="phone"]'), 'Phone');
   await sp.waitForSelector('#oot-stage .stg-fmt[data-v="phone"][aria-pressed="true"]');
   R.say(sam, 'download');
   assert.equal(flat(await sp.innerText('#oot-stage .stg-dl')), 'Phone image (PNG)');
-  await P.show(sam, sp.locator('#oot-stage .stg-dl').locator('xpath=..'));
-  await P.settle(sam);
+  // SHOW-EACH (rule 16): picture, plain text, spreadsheet, in the order said.
+  await R.showEach(sam, ['.stg-dl', '.stg-txt', '.stg-csv'].map((x) => sp.locator('#oot-stage ' + x)));
   R.say(sam, 'close');
   await P.quick(sam, sp.locator('#oot-stage .stg-close').first());
   await sp.waitForSelector('#oot-stage', { state: 'detached' });
@@ -112,10 +110,9 @@ test('TUT-STAGE Stage view and other ways to share: Sam opens the stage setlist 
   await P.show(sam, sp.locator('#oot-share-pv .spv-text'));
   await P.settle(sam);
   R.say(sam, 'ways');
-  await P.show(sam, sp.locator('#oot-share-pv .spv-acts').first(), 1200);
-  await P.show(sam, sp.locator('#oot-share-pv .spv-dm'), 1000);
-  await P.show(sam, sp.locator('#oot-share-pv .spv-file').first().locator('xpath=..'), 1000);
-  await P.settle(sam);
+  // SHOW-EACH (rule 16): text message, email, a bandmate, a file, in the order said.
+  await R.showEach(sam, [sp.locator('#oot-share-pv .spv-sms'), sp.locator('#oot-share-pv .spv-email'), sp.locator('#oot-share-pv .spv-dm'),
+    sp.locator('#oot-share-pv .spv-file').first().locator('xpath=..')]);
   await R.closing(sam, 'next');
   R.seg.end(g, sam);
   R.allQuotedChecked();

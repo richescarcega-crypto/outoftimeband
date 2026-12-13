@@ -9,13 +9,13 @@
   "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
   "lines": [
     {"id": "hook", "who": "pat", "text": "Setlist ready? It's your draft until you send it to the band."},
-    {"id": "sets", "who": "pat", "text": "Tap Setlists."},
+    {"id": "sets", "who": "pat", "text": "Tap Setlists at the bottom."},
     {"id": "open", "who": "pat", "text": "Tap the setlist to open it."},
     {"id": "dots", "who": "pat", "text": "Tap the three dots."},
     {"id": "publish", "who": "pat", "taps": ["Publish for the gig"], "text": "Tap Publish for the gig."},
     {"id": "summary", "who": "pat", "text": "It shows the songs, and who needs to know. Everyone's ticked."},
     {"id": "send", "who": "pat", "text": "Tap the Publish button."},
-    {"id": "sam", "who": "sam", "text": "On Sam's phone, Home says the setlist is ready. Tap the notice."},
+    {"id": "sam", "who": "sam", "text": "On Sam's phone, a band member, Home says the setlist is ready. Tap it."},
     {"id": "opengig", "who": "sam", "text": "Tap Open the gig in Harbor Street Band."},
     {"id": "gotit", "who": "sam", "text": "There's the setlist. Tap Got it, so Pat knows Sam has it."},
     {"id": "next", "who": "sam", "text": "Next: Change the order and send it again."}

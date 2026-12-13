@@ -84,11 +84,8 @@ test('TUT-IMPORT Import your song list: Quick paste four songs with their record
   R.say(pat, 'format');
   const box = p.locator('#import-songs-textarea');
   assert.match(await box.getAttribute('placeholder'), /^Free Bird - Lynyrd Skynyrd\n/, 'the box shows an example, one song per line');
-  // Footage: the example in the box is zoomed in the cut while the line is said.
-  const bb = await box.boundingBox();
-  const zoom = RECORD ? { who: 'pat', a: R.at(pat), z: 1.6, cx: bb.x + bb.width / 2, cy: bb.y + bb.height / 2 } : null;
+  // No zoom (rule 15): the narration names the example instead.
   await P.show(pat, box);
-  if (zoom) { zoom.b = R.at(pat); R.zooms.push(zoom); }
   await R.type(pat, box, SONGS[0].title + ' - ' + SONGS[0].artist);   // one song typed, so the format is seen
   await P.settle(pat);
   R.say(pat, 'sheet');
@@ -101,8 +98,8 @@ test('TUT-IMPORT Import your song list: Quick paste four songs with their record
   await p.waitForSelector('#import-songs-preview-list .ip-row');
   assert.equal(await p.locator('#import-songs-preview-list .import-song-check:checked').count(), 4);
   R.say(pat, 'check');
-  await P.show(pat, p.locator('#import-songs-preview-list .ip-row').first());
-  await P.settle(pat);
+  // SHOW-EACH (rule 16): the list, then the tick that leaves a song out.
+  await R.showEach(pat, [p.locator('#import-songs-preview-list'), p.locator('#import-songs-preview-list .import-song-check').first()]);
   R.say(pat, 'yt');
   await P.quick(pat, p.locator('#import-songs-preview-list .ip-lookup'));
   assert.equal(await p.isChecked('#import-songs-lookup'), true);

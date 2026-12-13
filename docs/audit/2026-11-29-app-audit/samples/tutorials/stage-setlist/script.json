@@ -9,7 +9,7 @@
   "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
   "lines": [
     {"id": "hook", "who": "sam", "text": "Playing tonight? Put the setlist on a big, easy-to-read page."},
-    {"id": "sets", "who": "sam", "text": "Tap Setlists."},
+    {"id": "sets", "who": "sam", "text": "Tap Setlists at the bottom."},
     {"id": "open", "who": "sam", "text": "Tap the setlist to open it."},
     {"id": "dots", "who": "sam", "text": "Tap the three dots."},
     {"id": "stage", "who": "sam", "taps": ["Stage setlist"], "text": "Tap Stage setlist."},

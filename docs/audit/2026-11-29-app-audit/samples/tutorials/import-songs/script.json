@@ -12,14 +12,14 @@
     {"id": "tab", "who": "pat", "text": "Tap Songs at the bottom."},
     {"id": "dots", "who": "pat", "text": "Tap the three dots."},
     {"id": "paste", "who": "pat", "taps": ["Quick paste"], "text": "Tap Quick paste."},
-    {"id": "format", "who": "pat", "text": "Put one song per line: the title, a dash, then the artist."},
+    {"id": "format", "who": "pat", "text": "One song per line: the title, a dash, then the artist, like the example."},
     {"id": "sheet", "who": "pat", "text": "Have a spreadsheet? Copy the title and artist columns, then paste them here."},
     {"id": "preview", "who": "pat", "taps": ["Preview import"], "text": "Tap Preview import."},
     {"id": "check", "who": "pat", "text": "Check the list. Untick any you don't want."},
     {"id": "yt", "who": "pat", "text": "Tick Also find a YouTube recording."},
     {"id": "add", "who": "pat", "taps": ["Add 4 songs"], "text": "Tap Add 4 songs."},
     {"id": "one", "who": "pat", "text": "One song at a time? Use Add new song instead."},
-    {"id": "sam", "who": "sam", "text": "On Sam's phone, the whole list is there, each with its recording."},
+    {"id": "sam", "who": "sam", "text": "On Sam's phone, a band member, the whole list is there."},
     {"id": "next", "who": "sam", "text": "Next: Fill in missing details."}
   ]
 }

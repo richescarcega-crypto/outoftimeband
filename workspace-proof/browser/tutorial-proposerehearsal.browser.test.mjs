@@ -166,6 +166,9 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   const no = vr.nth(0).locator('.reh-answer[data-answer="no"]');
   assert.equal(flat(await no.innerText()).replace(/^\W+/, ''), "Can't");
   R.say(sam, 'cant');
+  // Rule 16: Yes and Maybe are pointed at in turn as they're named; Can't is then the tap.
+  for (const a of ['yes', 'maybe']) { const b = vr.nth(0).locator(`.reh-answer[data-answer="${a}"]`); await b.waitFor({ state: 'visible' }); await R.spot(sam, b); await P.hold(sam, 1800); }
+  await R.unspot(sam);
   await P.quick(sam, no);
   R.say(sam, 'yes');
   await P.quick(sam, vr.nth(1).locator('.reh-answer[data-answer="yes"]'));

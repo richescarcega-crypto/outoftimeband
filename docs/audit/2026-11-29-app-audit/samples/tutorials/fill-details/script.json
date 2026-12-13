@@ -20,10 +20,10 @@
     {"id": "done", "who": "pat", "taps": ["Done"], "text": "Anything still missing is listed here. Nothing is, so tap Done."},
     {"id": "after", "who": "pat", "text": "Every song has its length now, so setlists add up their time."},
     {"id": "song", "who": "pat", "text": "Tap a song to check it."},
-    {"id": "details", "who": "pat", "text": "Its recording, BPM and length, all filled in. Change any by hand."},
+    {"id": "details", "who": "pat", "text": "Its BPM, length and recording, all filled in. Change any by hand."},
     {"id": "lyrics", "who": "pat", "text": "Lyrics opens its lyrics page, for you and everyone in the band."},
     {"id": "nothing", "who": "pat", "text": "Nothing found? Type the details yourself. The app never replaces what you typed."},
-    {"id": "sam", "who": "sam", "text": "On Sam's phone, every song has its length too, ready for setlists."},
+    {"id": "sam", "who": "sam", "text": "On Sam's phone, a band member, every song has its length too."},
     {"id": "next", "who": "sam", "text": "Next: Build a timed setlist."}
   ]
 }

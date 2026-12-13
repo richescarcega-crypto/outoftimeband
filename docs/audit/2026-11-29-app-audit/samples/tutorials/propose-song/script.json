@@ -17,7 +17,7 @@
     {"id": "filled", "who": "sam", "text": "The app fills in its length and a lyrics page, so nobody looks them up."},
     {"id": "note", "who": "sam", "text": "Add a note for the band if you like."},
     {"id": "send", "who": "sam", "taps": ["Suggest song"], "text": "Tap Suggest song."},
-    {"id": "see", "who": "pat", "text": "On Pat's phone, Home says a song suggestion is waiting to review."},
+    {"id": "see", "who": "pat", "text": "On Pat's phone, the admin, Home says a suggestion is waiting."},
     {"id": "tabp", "who": "pat", "text": "Tap Songs at the bottom."},
     {"id": "dot", "who": "pat", "text": "See the red dot on the three dots? Something's waiting for you."},
     {"id": "see1", "who": "pat", "text": "Tap the three dots."},

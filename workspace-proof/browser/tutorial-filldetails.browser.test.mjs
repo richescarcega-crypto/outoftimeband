@@ -101,8 +101,8 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   R.say(pat, 'results');
   const first = p.locator('#oot-bulk .bk-song').first();
   assert.match(flat(await first.innerText()), /^Harbor Lights · The Tidewaters ▶ video runs 4:11 Length for setlists 4:11 from MusicBrainz BPM 96 .*Lyrics page lyrics\.example\.test/);
-  await P.show(pat, first, 2500);
-  await P.settle(pat);
+  // SHOW-EACH (rule 16): length, BPM and lyrics page, each with its tick and its source, in the order said.
+  await R.showEach(pat, ['dur', 'bpm', 'lyrics'].map((f) => first.locator(`.lk-row[data-f="${f}"]`)));
   R.say(pat, 'keep');
   await P.show(pat, p.locator('#oot-bulk .bk-prog'));
   await P.settle(pat);
@@ -123,8 +123,8 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   await P.quick(pat, p.locator('#library-list .song-lib-card', { hasText: 'Harbor Lights' }).first().locator('.song-card-title'));
   await p.waitForSelector('#song-info-modal.on .sd-lyrics');
   R.say(pat, 'details');
-  await P.show(pat, p.locator('#song-info-modal #si-bpm'), 2500);
-  await P.settle(pat);
+  // SHOW-EACH (rule 16): BPM, length and recording, in the order said (top to bottom on screen).
+  await R.showEach(pat, ['#si-bpm', '#si-dur', '#si-yt'].map((x) => p.locator('#song-info-modal ' + x)));
   R.say(pat, 'lyrics');
   await R.sameLabel(pat, '#song-info-modal .sd-lyrics', 'Lyrics');
   await P.show(pat, p.locator('#song-info-modal .sd-lyrics'));

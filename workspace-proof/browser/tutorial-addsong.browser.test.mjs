@@ -113,8 +113,9 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
     'Saltwater Shuffle The Tidewaters - Topic 3:29',
     'The Tidewaters - Saltwater Shuffle (Live at the Pier) Pier Street Sessions 4:18']);
   R.say(pat, 'versions');
-  await P.show(pat, p.locator('#si-find .af-results'));
-  await P.settle(pat);
+  // SHOW-EACH (rule 16): each version is rung in turn, with how long it runs.
+  const vers = p.locator('#si-find .af-result');
+  await R.showEach(pat, Array.from({ length: Math.min(3, await vers.count()) }, (_, i) => vers.nth(i)));
   R.say(pat, 'listen');
   await P.show(pat, p.locator('#si-find .af-rlisten').first());
   await P.settle(pat);
@@ -130,11 +131,11 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   assert.match(flat(await p.innerText('#si-find .lk-row[data-f="dur"]')), /^Length ✓ Added 3:29 from MusicBrainz · for setlists ▶ Video runs 3:41 on YouTube/);
   assert.equal(flat(await p.innerText('#si-find .lk-panel .fr-h')), 'Found it 🙂');
   R.say(pat, 'details');
-  await P.show(pat, p.locator('#si-find .lk-panel'));
-  await P.settle(pat);
+  // SHOW-EACH (rule 16): title, artist, length and lyrics page, rung in the order said.
+  await R.showEach(pat, ['title', 'artist', 'dur', 'lyrics'].map((f) => p.locator(`#si-find .lk-panel .lk-row[data-f="${f}"]`)));
   R.say(pat, 'sources');
-  await P.show(pat, p.locator('#si-find .lk-row[data-f="dur"]'));
-  await P.settle(pat);
+  const srcs = p.locator('#si-find .lk-panel .fr-src');
+  await R.showEach(pat, Array.from({ length: Math.min(4, await srcs.count()) }, (_, i) => srcs.nth(i)));
   R.say(pat, 'runtime');
   assert.match(flat(await p.innerText('#si-find .lk-runtime')), /^▶ Video runs 3:41 on YouTube · not used as the setlist length/);
   await P.show(pat, p.locator('#si-find .lk-runtime'));

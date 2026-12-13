@@ -87,9 +87,7 @@ test('TUT-PUB Send the setlist to the band: Pat publishes the setlist for the gi
   for (const n of ['Sam Okafor', 'Ed Brooks', 'Jo Marsh', 'Dana Reyes']) assert.match(flat(await p.innerText('#oot-pub')), new RegExp(n));
   assert.equal(await p.locator('#oot-pub .gc-r:checked').count(), 4, 'everyone is ticked');
   R.say(pat, 'summary');
-  await P.show(pat, p.locator('#oot-pub .pub-summary'), 1200);
-  await P.show(pat, p.locator('#oot-pub .gc-who').first().locator('xpath=..'), 1200);
-  await P.settle(pat);
+  await R.showEach(pat, [p.locator('#oot-pub .pub-summary'), p.locator('#oot-pub .gc-who').first().locator('xpath=..')]);   // SHOW-EACH (rule 16)
   R.say(pat, 'send');
   assert.equal(flat(await p.innerText('#oot-pub .pub-save')), 'Publish rev 1');
   await P.quick(pat, p.locator('#oot-pub .pub-save'));
