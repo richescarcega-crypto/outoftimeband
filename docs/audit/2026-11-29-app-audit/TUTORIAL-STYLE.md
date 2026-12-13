@@ -65,3 +65,4 @@ Watch the cut as a musician who has never seen the app. At every second you must
 - **Button rows:** when a lesson narrates a row or list of buttons or options, name every one, in on-screen order (left to right, top to bottom), ringing each as it is named. Never skip one, and say what each does. (Rich, request 65.)
 - **Closing a screen:** say "Tap the X at the top right to close this screen." or name where it returns ("…to go back to the card"). Never "to finish" or "to leave". (Rich, request 67.)
 - **No phone-switch splash:** the top badge alone says whose phone it is. (Rich, request 66.)
+- **Menus (⋮):** never ring an item that is not named. Short menus (up to ~7): name every item in on-screen order. Long menus: full tour once, in the first lesson that opens it; elsewhere ring and name only the item tapped. No "and more".
