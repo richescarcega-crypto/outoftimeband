@@ -47477,6 +47477,23 @@ function _ootBulkRender(){
   var fill = ov.querySelector('.bk-fill'); if(fill) fill.onclick = function(){ fill.disabled = true; _ootBulkApply(); };
   var still = ov.querySelector('.bk-still'); if(still) still.onclick = function(){ ov.remove(); _ootBulk = null; try { OOT_SONG_FIXES.openStillMissing({ filled: 0 }); } catch(e){} };
 }
+// FILL-STALE (Rich's Video 11 review, Dec 12): the Still missing sheet opened right after Fill read the copies on this phone,
+// which only catch up when the band's listener fires a moment later, so it said "3 songs still need something" and then
+// flipped to "every song has its details". Apply what was just saved to this phone's copies first; the listener later
+// brings the same values.
+function _ootBulkLocal(id, lp, nd){
+  try {
+    var s = (window.library || []).find(function(x){ return String(x.id) === String(id); });
+    if(s && lp) Object.keys(lp).forEach(function(k){ s[k] = lp[k]; });
+    if(nd && Object.keys(nd).length){
+      var D = window.songDetails || (window.songDetails = {}), k = String(id), d = D[k] || (D[k] = {});
+      Object.keys(nd).forEach(function(f){
+        if(f === 'sources' && d.sources && typeof d.sources === 'object') d.sources = Object.assign({}, d.sources, nd.sources);
+        else d[f] = nd[f];
+      });
+    }
+  } catch(e){}
+}
 function _ootBulkApply(){
   var B = _ootBulk; if(!B || B.band !== _ootBandIdNow()) return;
   var L = window.OOT_SONG_LOOKUP, songs = 0, n = 0, failed = 0, skipped = 0, cursor = 0;
@@ -47514,9 +47531,13 @@ function _ootBulkApply(){
         try { var lk = det.lookup && OOT_SONG_FIXES.resig(det.lookup, cur, lp); if(lk) nd.lookup = lk; } catch(e){}   // a filled artist keeps what was looked up
         if(Object.keys(lp).length) tx.update(lref, lp);
         if(Object.keys(nd).length) tx.set(dref, nd, { merge:true });
+        job.lp = lp; job.nd = nd;   // the last attempt's writes (a transaction can retry)
         return take.length;
       });
-    }).then(function(saved){ if(saved){ songs++; n += saved; } skipped += job.take.length - saved; }, function(){ failed++; }).then(next);
+    }).then(function(saved){
+      if(saved){ songs++; n += saved; _ootBulkLocal(it.s.id, job.lp, job.nd); }
+      skipped += job.take.length - saved;
+    }, function(){ failed++; }).then(next);
   }
   Promise.all(Array.from({ length: Math.min(4, pending.length) }, next)).then(function(){
     if(B.band !== _ootBandIdNow()) return;
