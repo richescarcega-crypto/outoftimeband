@@ -11,12 +11,17 @@
   {
    "id": "hook",
    "who": "pat",
-   "text": "Want to mark bandmates paid after a gig? Tap Pay at the bottom."
+   "text": "Want to mark bandmates paid after a gig?"
+  },
+  {
+   "id": "hook2",
+   "who": "pat",
+   "text": "The Pay tab tracks gig pay and who's owed. Tap Pay at the bottom."
   },
   {
    "id": "logged0",
    "who": "pat",
-   "text": "The gig's pay is logged, so the band owes five people $600."
+   "text": "The gig's pay is recorded: the band owes five people $600."
   },
   {
    "id": "owed",
@@ -29,7 +34,7 @@
   {
    "id": "name",
    "who": "pat",
-   "text": "Tap a name to see what they're owed."
+   "text": "To settle up with your bandmate Sam, tap Sam's name."
   },
   {
    "id": "settle",
@@ -42,12 +47,17 @@
    "taps": [
     "Venmo"
    ],
-   "text": "Pick how you paid, like Venmo."
+   "text": "Select the payment method: cash, Venmo, Zelle, Cash App, PayPal, check, or other."
+  },
+  {
+   "id": "how2",
+   "who": "pat",
+   "text": "Tap Venmo."
   },
   {
    "id": "sum",
    "who": "pat",
-   "text": "It records $120 to your bandmate Sam, paid by Venmo, dated today."
+   "text": "It records $120 to Sam, paid by Venmo, dated today."
   },
   {
    "id": "mark",
@@ -55,7 +65,7 @@
    "taps": [
     "Mark paid"
    ],
-   "text": "Then tap Mark paid. No money moves in the app; it keeps the record."
+   "text": "Then tap Mark paid. The app records the payment; no money moves through it."
   },
   {
    "id": "paid",
@@ -65,17 +75,27 @@
   {
    "id": "samlog",
    "who": "sam",
-   "text": "On Sam's phone, Sam taps Pay log."
+   "text": "On Sam's phone, Sam taps Pay at the bottom."
+  },
+  {
+   "id": "samlog2",
+   "who": "sam",
+   "text": "To find the payment, Sam taps Pay log."
   },
   {
    "id": "sam",
    "who": "sam",
-   "text": "Sam taps the gig. Sam's line now says Paid."
+   "text": "Sam taps the gig to see the payment."
+  },
+  {
+   "id": "sam2",
+   "who": "sam",
+   "text": "Sam's line now says Paid."
   },
   {
    "id": "wrong",
    "who": "sam",
-   "text": "Something not right? Sam taps Something’s wrong with this payout."
+   "text": "If something's wrong, Sam taps Something’s wrong with this payout."
   },
   {
    "id": "send",
@@ -83,12 +103,12 @@
    "taps": [
     "Send to the bandleader"
    ],
-   "text": "Sam says what's wrong, then taps Send to the bandleader."
+   "text": "Sam describes the problem, then taps Send to the bandleader."
   },
   {
    "id": "sent",
    "who": "sam",
-   "text": "Sam's report is on its way to you."
+   "text": "Sam's report is sent to you."
   },
   {
    "id": "bell",
@@ -101,17 +121,17 @@
    "taps": [
     "Review it"
    ],
-   "text": "Tap Review it."
+   "text": "To read Sam's report, tap Review it."
   },
   {
    "id": "fix",
    "who": "pat",
-   "text": "Sam's note is at the top. Edit payout fixes it; Not a mistake replies."
+   "text": "Sam's note is at the top. Edit payout corrects it; Not a mistake replies."
   },
   {
    "id": "last",
    "who": "pat",
-   "text": "That's every lesson. Help is always in the three dots on Home."
+   "text": "Next: Start or join a second band."
   }
  ]
 }
