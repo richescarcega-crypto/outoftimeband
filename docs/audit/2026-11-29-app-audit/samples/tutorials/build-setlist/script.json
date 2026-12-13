@@ -16,7 +16,7 @@
     {
       "id": "tab",
       "who": "pat",
-      "text": "Tap Setlists."
+      "text": "Your setlists are kept in Setlists. Tap Setlists at the bottom."
     },
     {
       "id": "need",
@@ -24,15 +24,20 @@
       "taps": [
         "Add setlist"
       ],
-      "text": "It shows which gigs still need a setlist. Tap Add setlist."
+      "text": "It shows which gigs still need a setlist. To make one, tap Add setlist."
     },
     {
       "id": "create",
       "who": "pat",
+      "text": "This set is already linked to the gig. Type a name for the set."
+    },
+    {
+      "id": "create2",
+      "who": "pat",
+      "text": "To make the setlist, tap Create setlist.",
       "taps": [
         "Create setlist"
-      ],
-      "text": "The gig is already linked. Name the set, then tap Create setlist."
+      ]
     },
     {
       "id": "created",
@@ -45,7 +50,7 @@
       "taps": [
         "Add songs"
       ],
-      "text": "Now tap Add songs."
+      "text": "To fill the set, tap Add songs."
     },
     {
       "id": "pick",
@@ -55,7 +60,7 @@
     {
       "id": "know",
       "who": "pat",
-      "text": "Know the order already? Tap them in that order, and the setlist keeps it."
+      "text": "If you know the order, tap them in sequence and the setlist keeps it."
     },
     {
       "id": "either",
@@ -93,7 +98,7 @@
       "taps": [
         "Add selected songs"
       ],
-      "text": "Now tap Add selected songs."
+      "text": "To put them in the set, tap Add selected songs."
     },
     {
       "id": "order",
@@ -117,7 +122,7 @@
       "taps": [
         "Find missing lengths"
       ],
-      "text": "Tap Find missing lengths. The app looks up each song length.",
+      "text": "To fill them in, tap Find missing lengths. The app looks up each one.",
       "speed": 0.9
     },
     {
@@ -138,7 +143,7 @@
     {
       "id": "brk",
       "who": "pat",
-      "text": "Want to see the options for this setlist? Tap the three dots."
+      "text": "To split the set in two, tap the three dots."
     },
     {
       "id": "opts",
@@ -158,7 +163,7 @@
     {
       "id": "brk2",
       "who": "pat",
-      "text": "Playing two sets? Tap Add set break.",
+      "text": "Tap Add set break.",
       "taps": [
         "Add set break"
       ]

@@ -101,6 +101,8 @@ test('TUT-S Build a timed setlist: from the gig that needs one, five songs in pl
   R.say(pat, 'create');
   await P.show(pat, p.locator('#r636-setlist-gig'), 900);
   await RR.type(pat, '#r636-setlist-name', SET);
+  // NO DEAD AIR (lead, Dec 13) and TUTORIAL-STYLE section 7 (purpose before the tap): the Create tap has its own line.
+  R.say(pat, 'create2');
   await toastTap(R, P, pat, '#r636-create-save', 'Create setlist', 'created', /^Linked setlist created$/);
   await p.waitForSelector('#r639-empty-add-songs', { state: 'visible', timeout: 15000 });
   R.say(pat, 'add');
@@ -115,8 +117,10 @@ test('TUT-S Build a timed setlist: from the gig that needs one, five songs in pl
   // One tap, one line: each title is said plainly as it's tapped.
   for (const [i, [t]] of SONGS.entries()) {
     R.say(pat, 'p' + (i + 1));
+    // NO DEAD AIR (lead, Dec 13: nothing silent over 3.5 s): a pick is a tick on the same screen, not a new one, so
+    // the tap's 2 s new-screen hold is 0.7 s here; with the 1.8 s ring-hold each title's caption is still up ~2.5 s.
+    R.afterNextTap(() => p.waitForTimeout(RECORD ? 700 : 0));
     await P.quick(pat, p.locator('#picker-list > div', { hasText: t }).first());
-    await P.settle(pat);   // each title's caption stays up at least 1.5 s
   }
   R.say(pat, 'addsel');
   await P.tap(pat, '#song-picker button.sb', 'Add selected songs');
@@ -138,7 +142,7 @@ test('TUT-S Build a timed setlist: from the gig that needs one, five songs in pl
   const bar = p.locator('#sll .sl-findtimes-bar > span').first();
   await bar.waitFor({ state: 'visible' });
   assert.match(flat(await bar.innerText()), /5 songs need a length/);
-  await R.spot(pat, bar); await P.hold(pat, 1800); await R.unspot(pat);
+  await R.spot(pat, bar); await P.hold(pat, 1800); await R.until(); await R.unspot(pat);   // "times" is said in full first (it ran 4.8 s over a 1.9 s ring: two voices at once)
   R.say(pat, 'find');
   await P.tap(pat, ft, 'Find missing lengths');
   await p.waitForFunction(() => /Found 5 of 5/.test((document.querySelector('#oot-findtimes .ft-sum') || {}).textContent || ''), null, { timeout: 20000 });
