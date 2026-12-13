@@ -59,7 +59,12 @@
   {
    "id": "more",
    "who": "sam",
-   "text": "No signal at the venue? This screen keeps what your phone last loaded."
+   "text": "If the venue's Wi-Fi or phone signal is weak or down,"
+  },
+  {
+   "id": "more2",
+   "who": "sam",
+   "text": "this screen still shows everything your phone last loaded."
   },
   {
    "id": "next",

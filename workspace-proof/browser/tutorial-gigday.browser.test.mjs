@@ -14,6 +14,8 @@
 //   - off camera, through the app's own screens: Pat's songs, the gig, its setlist (published), and a load-in change;
 //     Sam's Got it for the setlist (the setlist lessons show that);
 //   - the band-start approval is off for Pat (composeBrowserRules default);
+//   - the venue's signal going down is Playwright's context.setOffline on Sam's phone (request 121), on camera; off camera,
+//     still offline, Sam closes Tonight and opens it again from Home, and the phone goes back online before the end;
 //   - footage only: the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), badges in the cut.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -166,12 +168,35 @@ test('TUT-D It\'s gig day: Sam opens Tonight from Home and finds the times, the 
   R.say(sam, 'set');
   await R.show(sam, sp.locator('#oot-show .sv-songs'));
   await R.settle();
+  // Request 121 (Rich's note on Video 34): the weak-signal line in two cues, shown for real. Sam's phone loses its
+  // signal as the first is said (SHORTCUT: Playwright's context.setOffline stands in for the venue's Wi-Fi or phone
+  // signal going down); the screen says it's offline, and everything on it is still there.
   R.say(sam, 'more');
-  if (await sp.locator('#oot-show .sv-sync').isVisible().catch(() => false)) await R.showEach(sam, [sp.locator('#oot-show .sv-sync')]);   // "Up to date · last checked …"
+  await sam.ctx.setOffline(true);
+  const sync = sp.locator('#oot-show .sv-sync');
+  await sp.waitForFunction(() => /Offline — showing what this phone last loaded at/.test((document.querySelector('#oot-show .sv-sync') || {}).innerText || ''), null, { timeout: 10000 });
+  await R.showEach(sam, [sync]);   // "Offline — showing what this phone last loaded at …"
+  R.say(sam, 'more2');
+  const offline = async () => {
+    const t = flat(await sp.innerText('#oot-show'));
+    assert.match(t, /Load-in 5:00 PM Show 8:00 PM/i);
+    assert.match(t, /Where Pier Street Hall 200 Pier Road, Port Fiction Directions/i);
+    assert.match(t, /For this show Use the side door on Pier Road/i);
+    assert.match(t, /Setlist Pier Street Set Published rev 1 .*1\. Harbor Lights G 2\. Midnight Ferry E 3\. Last Call D/i);
+  };
+  await offline();   // everything Sam's phone last loaded is still on the screen with no signal
+  await R.showEach(sam, [sp.locator('#oot-show .sv-card').first()], 1200);
   await R.settle();
   await R.closing(sam, 'next');
   R.seg.end(g, sam);
   R.allQuotedChecked();
+  // Off camera, still offline: Sam closes Tonight and opens it again from Home. It opens from what the phone last loaded.
+  await sp.click('#oot-show .sv-close');
+  await sp.waitForFunction(() => !document.querySelector('#oot-show .sv-card') || getComputedStyle(document.getElementById('oot-show')).display === 'none', null, { timeout: 10000 });
+  await sp.locator('#oot-twin .oot-pill-gig').click();
+  await sp.waitForSelector('#oot-show .sv-card .sv-songs', { timeout: 10000 });
+  await offline();
+  await sam.ctx.setOffline(false);   // back online, so Sam's Got it writes have synced before they're read below
 
   // What it left behind: both of Sam's notices acknowledged.
   // The last Got it's write can still be on its way when the lesson ends: read again for up to 10 s.
