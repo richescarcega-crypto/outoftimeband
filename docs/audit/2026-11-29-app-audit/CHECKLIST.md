@@ -3645,3 +3645,18 @@ Walkthroughs added (js/guides/*.js, each proven by workspace-proof/browser/guide
 - **Cause:** `_ootListenBranding` renders Home before the branding snapshot arrives. `_ootRenderBandHomeImages` then sees no photo and a known role, and picks the empty state.
 - **Fix:** a ready flag; until the first branding snapshot and its images have loaded, show a quiet loading placeholder.
 - **Proof:** a join test asserts the empty-state text never appears for a band with a photo and logo, and that a band without a photo still shows it once loaded.
+
+### PROPOSAL-REMINDERS-REACH (open, found Dec 13 from Rich's Video 49 note)
+- **Who gets stuck:** a bandmate who hasn't voted on a rehearsal proposal and isn't opening the app. Reminders for private bands are in-app only (stored with push off; js/oot-rehearsal.js:427). Phone alerts are off in production, and there's no email or text. They're also sent by whichever band phone has the app open (a sweep every 30 min, index.html:29070–29083), so if nobody opens the app, no reminder goes out. A leader can wait days without knowing whether anyone was reminded.
+- **Fix idea (Rich's call):** phone alerts for private bands, i.e. turn on the push path that staging already has (OOT_BAND_PUSH), checked against the free Spark plan. Until then, the leader's Nudge works the same way, in-app.
+- **Proof:** a non-voter whose app is closed gets a phone alert at 24 h and at the Nudge; a staging test with two phones, one in the background.
+
+### PROPOSAL-NEVER-CLOSES (open, found Dec 13)
+- **Who gets stuck:** the band, when a proposal's dates all pass without a confirmation. It stays "open" forever (js/oot-rehearsal.js:330, 365). Reminders and the ready dot stop, but it sits in the open list.
+- **Fix idea:** once every date has passed, show it as "Expired: no date confirmed" and move it to history; tell the leader on the proposals list.
+- **Proof:** a proposal with past dates lists under history as Expired; a unit test of the status rule.
+
+### PROPOSAL-ROW-DOT (open, found Dec 13)
+- **Who gets stuck:** a leader who sees the red dot on Calendar ⋮ and opens the menu. The Rehearsal proposals row has no matching dot (data-due is set at index.html:38683 but nothing styles it).
+- **Fix:** style data-due with the same red dot as the ⋮ (red counts app-wide, request 110).
+- **Proof:** with a proposal ready to confirm, both the ⋮ and the row show the dot, in dark and light.
