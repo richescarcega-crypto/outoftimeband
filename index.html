@@ -31666,7 +31666,8 @@ function _ootOpenNotice(bandId, noticeId){
   var n = (_ootNotices.byBand[bandId] || []).find(function(x){ return x.id === noticeId; });
   if(!n) return;
   var sheet = document.getElementById('oot-notice-sheet'); if(sheet) sheet.remove();
-  if(!n.readAt) db.doc('bands/' + bandId + '/gigNotices/' + noticeId).update({ readAt: Date.now() }).catch(function(e){ try { console.warn('[notices] mark opened failed', e && e.code); } catch(_){} });
+  // ACK-READAT: remember it here too, so a Got it right after doesn't send readAt a second time (the rules allow it once).
+  if(!n.readAt) db.doc('bands/' + bandId + '/gigNotices/' + noticeId).update({ readAt: (n.readAt = Date.now()) }).catch(function(e){ try { console.warn('[notices] mark opened failed', e && e.code); } catch(_){} });
   var openIt = function(){ _ootOpenGigWhenLoaded(n.gigId, 0); };
   if(String(bandId) !== String(_ootBandIdNow())){
     var b = (OOT_ONB.bands || []).find(function(x){ return x.bandId === bandId; });
@@ -31928,7 +31929,7 @@ function _ootGigChangeDecorate(ev){
       (mine.lines || []).map(function(l){ return '<div class="gc-line">' + _ootE(l) + '</div>'; }).join('') + (mine.note ? '<div class="ns-note">“' + _ootE(mine.note) + '”</div>' : '') +
       (mine.ackAt ? '<div class="gc-acked">✓ You acknowledged this ' + _ootE(new Date(mine.ackAt).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })) + '</div>'
         : '<button type="button" class="onb-primary gc-ack" style="margin-top:8px">Got it</button>') + '</div>';
-    if(!mine.readAt) db.doc('bands/' + bandId + '/gigNotices/' + mine.id).update({ readAt: Date.now() }).catch(function(){});
+    if(!mine.readAt) db.doc('bands/' + bandId + '/gigNotices/' + mine.id).update({ readAt: (mine.readAt = Date.now()) }).catch(function(){});   // ACK-READAT
   }
   if(_ootIsBandAdmin()){
     html += '<div class="gc-leader">';   // Change and Cancel are in the details ⋮
@@ -32284,7 +32285,7 @@ function _ootRenderShow(){
   if(sl){
     if(!_ootPubs[String(sl.id)] && !(_ootRenderShow._loading || {})[sl.id]){ (_ootRenderShow._loading = _ootRenderShow._loading || {})[sl.id] = true; _ootLoadPubs(sl.id).then(function(){ _ootRenderShow(); }, function(){}); }
     pub = (_ootPubs[String(sl.id)] || [])[0] || null;
-    if(pub){ slSongs = pub.songs; slLabel = 'Published rev ' + pub.rev + (_ootIsBandAdmin() && !SP().sameSongs(pub.songs, _ootPlaySongs(sl.songs)) ? ' · the working draft has unpublished changes' : ''); }
+    if(pub){ slSongs = pub.songs; slLabel = 'Published revision ' + pub.rev + (_ootIsBandAdmin() && !SP().sameSongs(pub.songs, _ootPlaySongs(sl.songs)) ? ' · the working draft has unpublished changes' : ''); }
     else slLabel = 'Working draft — not published yet';
   }
   var addr = [det.street, det.city].filter(Boolean).join(', ');
@@ -32342,7 +32343,9 @@ function _ootRenderShow(){
     // Show it as acknowledged right away on this phone.
     mine.ackAt = upd.ackAt; _ootRenderShow();
   };
-  if(mine && !mine.readAt) db.doc('bands/' + bandId + '/gigNotices/' + mine.id).update({ readAt: Date.now() }).catch(function(){});
+  // ACK-READAT: remember it on this phone, so Got it right after doesn't send readAt again (the rules allow it once; it
+  // was refused: "Not saved — You don't have permission to change this acknowledgment.").
+  if(mine && !mine.readAt) db.doc('bands/' + bandId + '/gigNotices/' + mine.id).update({ readAt: (mine.readAt = Date.now()) }).catch(function(){});
   _ootVenuesCached().then(function(venues){
     var v = _ootVenueFor(det, venues); var el = ov.querySelector('.sv-vnotes');
     if(el && v && v.instructions && v.instructions.length) el.innerHTML = '<div class="sv-vnote-k">Saved for this venue</div>' + v.instructions.map(function(i){ return '<div class="sv-vnote">' + _ootE(i.text) + '</div>'; }).join('');
@@ -32421,7 +32424,7 @@ function _ootSetlistEditorName(s){
 }
 /** The musician's one quiet line: who is editing, or that this one hasn't been sent. */
 function _ootSetlistSentLine(s, v){
-  if(v.state === 'editing'){ var n = _ootSetlistEditorName(s); return '<div class="sl-sent" data-sent="editing">' + _r366Esc((n || 'A bandleader') + ' is editing — you\'ll see changes when they\'re sent.') + '</div>'; }
+  if(v.state === 'editing'){ var n = _ootSetlistEditorName(s); return '<div class="sl-sent" data-sent="editing">' + _r366Esc((n || 'A bandleader') + ' is editing — you\'re seeing revision ' + v.pub.rev + ' until the changes are sent.') + '</div>'; }
   // A setlist with no gig can't be sent; its strip already says "Draft · no gig yet".
   if(v.state === 'unsent' && s.linkedGigId) return '<div class="sl-sent" data-sent="unsent">Draft · not sent yet — may change</div>';
   return '';
@@ -32441,7 +32444,7 @@ function _ootPubsForShare(list){
   var need = (list || []).filter(function(x){ return x && !_ootSeesSetlistDraft(x) && !_ootPubs[String(x.id)]; });
   return Promise.all(need.map(function(x){ return _ootLoadPubs(x.id).catch(function(){ _ootPubs[String(x.id)] = _ootPubs[String(x.id)] || null; }); })).then(function(){}, function(){});
 }
-function _ootPubLabel(pub){ return pub ? 'Published rev ' + pub.rev + ' · ' + new Date(pub.at).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' · ' + (pub.byName || _ootRehName(pub.by)) : 'WORKING DRAFT — not published'; }
+function _ootPubLabel(pub){ return pub ? 'Published revision ' + pub.rev + ' · ' + new Date(pub.at).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' · ' + (pub.byName || _ootRehName(pub.by)) : 'WORKING DRAFT — not published'; }
 /** Set breaks ("Set 2", "Encore") live in the setlist's song list as dividers: never a song, never numbered or counted. */
 /** Rename setlist (private bands): the name only; the songs and their order are untouched. */
 function _ootRenameSetlist(id){
@@ -32503,28 +32506,36 @@ function _ootOpenPublish(s){
   _ootLoadPubs(s.id).then(function(pubs){
     var last = pubs[0] || null;
     var next = _ootPlaySongs(s.songs);
-    if(last && SP().sameSongs(last.songs, next)){ toast('Nothing changed since rev ' + last.rev + ' — musicians already have this version.', {tone:'info', duration:5000}); return; }
+    if(last && SP().sameSongs(last.songs, next)){ toast('Nothing changed since revision ' + last.rev + ' — musicians already have this version.', {tone:'info', duration:5000}); return; }
     var rev = last ? last.rev + 1 : 1;
     var summary = SP().summarize(last ? last.songs : [], next);
     var changeId = GC().newId();
     var det = gigDetails[String(ev.id)] || {};
     var expect = det.lastChange ? det.lastChange.id : null;
-    var roster = (members || []).filter(function(m){ return String(m.id) !== String(ME) && (m.status || 'active') === 'active' && !m.sample; });   // sample mates have no account
-    var defaults = GC().defaultRecipients(members, ME);
+    var defaults = GC().defaultRecipients(members, ME);   // every active bandmate but guests; sample mates have no account
     var ov = document.getElementById('oot-pub'); if(!ov){ ov = document.createElement('div'); ov.id = 'oot-pub'; ov.className = 'oot-sheet-ov'; document.body.appendChild(ov); }
-    ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">Publish setlist · rev ' + rev + '</div>' + _ootCloseBtn('inv-close pub-close') + '</div>' +
-      '<div class="gc-gig"><b>' + _ootE(s.name) + '</b> for ' + _ootE(ev.title || 'the gig') + ' · ' + _ootE(_ootNoticeDate(ev.date)) + '<br><span class="onb-muted">' + _ootE(_ootBandName()) + (last ? ' · replaces rev ' + last.rev : '') + '</span></div>' +
+    ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">Publish setlist · revision ' + rev + '</div>' + _ootCloseBtn('inv-close pub-close') + '</div>' +
+      '<div class="gc-gig"><b>' + _ootE(s.name) + '</b> for ' + _ootE(ev.title || 'the gig') + ' · ' + _ootE(_ootNoticeDate(ev.date)) + '<br><span class="onb-muted">' + _ootE(_ootBandName()) + (last ? ' · replaces revision ' + last.rev : '') + '</span></div>' +
       '<div class="onb-label">What changed</div><div class="gc-pv pub-summary">' + summary.map(function(l){ return '<div class="ns-line">' + _ootE(l) + '</div>'; }).join('') + '</div>' +
-      '<div class="onb-label">Who needs to know</div>' + roster.map(function(m){ return '<label class="med-check gc-who"><input type="checkbox" class="gc-r" value="' + _ootE(m.id) + '"' + (defaults.indexOf(String(m.id)) >= 0 ? ' checked' : '') + '> ' + _ootE(m.name) + '</label>'; }).join('') +
-      '<div class="onb-error pub-err" style="display:none"></div><button type="button" class="onb-primary pub-save">Publish rev ' + rev + '</button>' +
+      '<div class="pub-who-box"></div>' +
+      '<div class="onb-error pub-err" style="display:none"></div><button type="button" class="onb-primary pub-save">Publish revision ' + rev + '</button>' +
       _ootOnbHelp('Working draft vs. published', 'Edits to a setlist stay a <b>working draft</b>. Musicians\' show view and stage exports use the <b>published</b> version until you publish again. Each published version asks for its own Got it.') + '</div>';
     ov.querySelector('.pub-close').onclick = function(){ ov.remove(); };
+    // Who needs to know: the same list as Change the gig (js/oot-pickers.js), with its count and Select all / none.
+    // A leader can send a revision to only some bandmates; everyone still sees it on Setlists.
+    var who = OOT_PICKERS.who(ov.querySelector('.pub-who-box'), { cls: 'gc-r', onChange: function(){ pubBtn(); } });
+    function pubBtn(){
+      var b = ov.querySelector('.pub-save'); if(!b || !who) return;
+      b.textContent = 'Publish revision ' + rev + (!who.recipients().length && who.havePeople() ? ' without telling anyone' : '');
+    }
+    who.tick(defaults);
+    pubBtn();
     ov.querySelector('.pub-save').onclick = function(){
       var btn = this; btn.disabled = true;
-      var recipients = Array.prototype.map.call(ov.querySelectorAll('.gc-r:checked'), function(c){ return c.value; });
+      var recipients = who.recipients();
       var built = GC().build({ changeId: changeId, kind: 'setlist', gigId: ev.id, gig: { title: ev.title, date: ev.date }, recipients: recipients, by: ME, byName: myName,
-        changes: [{ field: 'setlist', label: 'Setlist', audience: 'band', from: last ? 'rev ' + last.rev : '', to: 'rev ' + rev }],
-        title: 'Setlist updated: ' + s.name + ' (rev ' + rev + ')', lines: summary });
+        changes: [{ field: 'setlist', label: 'Setlist', audience: 'band', from: last ? 'revision ' + last.rev : '', to: 'revision ' + rev }],
+        title: 'Setlist updated: ' + s.name + ' (revision ' + rev + ')', lines: summary });
       var pub = { setlistId: String(s.id), gigId: String(ev.id), rev: rev, name: s.name, songs: next, summary: summary, by: String(ME), byName: String(myName || ''), at: Date.now(), changeId: changeId };
       var supersede = [];
       _ootBandScopedCollection('gigNotices').where('gigId', '==', String(ev.id)).get().then(function(qs){
@@ -32533,7 +32544,7 @@ function _ootOpenPublish(s){
           extraSets: [{ path: 'setlistPubs/' + s.id + '__r' + rev, data: pub }] });
       }).then(function(res){
         if(res.conflict){ var e = ov.querySelector('.pub-err'); e.style.display = 'block'; e.textContent = 'The gig changed a moment ago. Nothing was published — close this and publish again.'; return; }
-        ov.remove(); toast('Published rev ' + rev + (recipients.length ? ' — sent to ' + recipients.length : ''), {tone:'success'});
+        ov.remove(); toast('Published revision ' + rev + (recipients.length ? ' — sent to ' + recipients.length : ''), {tone:'success'});
         _ootLoadPubs(s.id).then(function(){ try { rSets(); } catch(e){} try { _ootRenderShow(); } catch(e){} });
       }, function(err){ btn.disabled = false; _ootBandWriteFailed(err, 'setlist'); });
     };
@@ -32556,11 +32567,11 @@ function _ootOpenStage(s){
       return { band: _ootBandName(), gig: ev ? (ev.title || 'Gig') : s.name, date: ev ? _ootNoticeDate(ev.date) : '', revLabel: st.source === 'published' && pub ? _ootPubLabel(pub) : 'WORKING DRAFT — not published', format: st.format, include: st.include,
         lookup: function(x){ var lid = x.libId != null ? String(x.libId) : ''; var d = lid && songDetails[lid] ? songDetails[lid] : {}; return { key: d.key, bpm: d.bpm, dur: d.dur, bandNote: d.notes || '', myCue: lid && personalNotes[lid] ? personalNotes[lid] : '' }; } };
     }
-    function file(ext, page){ var safe = function(v){ return String(v || '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, ''); }; return safe(_ootBandName()) + '-' + safe(s.name) + '-' + (st.source === 'published' && pub ? 'rev' + pub.rev : 'DRAFT') + (st.include.myCues ? '-MY-COPY' : '') + (page ? '-' + st.format + '-p' + page : '') + '.' + ext; }
+    function file(ext, page){ var safe = function(v){ return String(v || '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, ''); }; return safe(_ootBandName()) + '-' + safe(s.name) + '-' + (st.source === 'published' && pub ? 'revision-' + pub.rev : 'DRAFT') + (st.include.myCues ? '-MY-COPY' : '') + (page ? '-' + st.format + '-p' + page : '') + '.' + ext; }
     function draw(){
       var pages = SP().stage(songs(), opts());
       ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">Stage setlist</div>' + _ootCloseBtn('inv-close stg-close') + '</div>' +
-        '<div class="onb-label">Version</div><div class="fly-seg">' + (pub ? '<button type="button" class="stg-src" data-v="published" aria-pressed="' + (st.source === 'published') + '">Published rev ' + pub.rev + '</button>' : '') + ((editor || !pub) ? '<button type="button" class="stg-src" data-v="draft" aria-pressed="' + (st.source === 'draft') + '">Working draft</button>' : '') + '</div>' +
+        '<div class="onb-label">Version</div><div class="fly-seg">' + (pub ? '<button type="button" class="stg-src" data-v="published" aria-pressed="' + (st.source === 'published') + '">Published revision ' + pub.rev + '</button>' : '') + ((editor || !pub) ? '<button type="button" class="stg-src" data-v="draft" aria-pressed="' + (st.source === 'draft') + '">Working draft</button>' : '') + '</div>' +
         '<div class="onb-label">Layout</div><div class="fly-seg"><button type="button" class="stg-fmt" data-v="print" aria-pressed="' + (st.format === 'print') + '">Print (Letter)</button><button type="button" class="stg-fmt" data-v="phone" aria-pressed="' + (st.format === 'phone') + '">Phone</button></div>' +
         '<div class="onb-label">Include</div>' + [['keys', 'Keys'], ['tempos', 'Tempos'], ['timings', 'Timings'], ['bandNotes', 'Band song notes'], ['myCues', 'My private cues (only on my copy)']].map(function(o){ return '<label class="med-check"><input type="checkbox" class="stg-inc" data-k="' + o[0] + '"' + (st.include[o[0]] ? ' checked' : '') + '> ' + o[1] + '</label>'; }).join('') +
         (st.include.myCues ? '<div class="fly-private">This copy includes your private cues — don\'t share it with the band.</div>' : '') +

@@ -1,8 +1,8 @@
 // Browser story TUT-L (VID-4c, Share part): the lesson "Share your setlist", on two phones.
-// Pat: Setlists → the gig's setlist → ⋮ → Publish for the gig → what's in it and who's told → Publish rev 1.
+// Pat: Setlists → the gig's setlist → ⋮ → Publish for the gig → what's in it and who's told → Publish revision 1.
 // Sam: Home → Setlist updated → open the gig → Got it. Pat: Reorder songs → the closer to the opener → Save →
-// Publish for the gig → "… moved to the opener" → Publish rev 2. Sam: Home → what moved → Got it → the setlist's ⋮ →
-// Stage setlist, marked Published rev 2.
+// Publish for the gig → "… moved to the opener" → Publish revision 2. Sam: Home → what moved → Got it → the setlist's ⋮ →
+// Stage setlist, marked Published revision 2.
 //
 // OOT_RECORD_TUTORIAL=1 records it (tutorial-kit.mjs) into docs/.../samples/tutorials/share-setlist/ and tutorials/.
 //
@@ -82,11 +82,11 @@ async function gotIt(R, s, rev, lines, ids) {
   const page = s.page;
   R.say(s, ids[0]);
   await R.quick(s, page.locator('#tb-home'));
-  await page.waitForFunction((r) => new RegExp('Setlist updated: Pier Street Set \\(rev ' + r + '\\)').test((document.getElementById('oot-home-notices') || {}).innerText || ''), rev, { timeout: 20000 });
+  await page.waitForFunction((r) => new RegExp('Setlist updated: Pier Street Set \\(revision ' + r + '\\)').test((document.getElementById('oot-home-notices') || {}).innerText || ''), rev, { timeout: 20000 });
   await R.settle();
   R.say(s, ids[1]);
   await R.quick(s, page.locator('#oot-home-notices'));
-  const it = page.locator('#oot-notice-sheet .ns-item', { hasText: '(rev ' + rev + ')' }).first();
+  const it = page.locator('#oot-notice-sheet .ns-item', { hasText: '(revision ' + rev + ')' }).first();
   await it.waitFor({ state: 'visible' });
   const t = flat(await it.innerText());
   for (const l of lines) assert.ok(t.includes(l), 'the notice says: ' + l + ' — got: ' + t);
@@ -153,14 +153,14 @@ test('TUT-L Share your setlist: Pat publishes rev 1, Sam says Got it; Pat moves 
   assert.match(flat(await p.innerText('#oot-pub .pub-summary')), /First published version: 4 songs/);
   assert.match(flat(await p.innerText('#oot-pub')), /Sam Okafor/);
   await R.show(pat, p.locator('#oot-pub .pub-summary'), 0.45);
-  await R.tap(pat, '#oot-pub .pub-save', 'Publish rev 1', 0.95);
-  await waitForToast(p, (t) => t.text === 'Published rev 1 — sent to 1');
+  await R.tap(pat, '#oot-pub .pub-save', 'Publish revision 1', 0.95);
+  await waitForToast(p, (t) => t.text === 'Published revision 1 — sent to 1');
   await R.settle();
   R.seg.end(g, pat);
 
   // ── Sam: Got it. ──
   g = R.seg.start(sam, 'sam');
-  await gotIt(R, sam, 1, ['Setlist updated: Pier Street Set (rev 1)'], ['gotit', 'gotit2', 'gotit3', 'gotit4']);
+  await gotIt(R, sam, 1, ['Setlist updated: Pier Street Set (revision 1)'], ['gotit', 'gotit2', 'gotit3', 'gotit4']);
   await R.settle();
   R.seg.end(g, sam);
 
@@ -189,15 +189,15 @@ test('TUT-L Share your setlist: Pat publishes rev 1, Sam says Got it; Pat moves 
   await R.settle();
   R.say(pat, 'pub2e');
   await R.show(pat, p.locator('#oot-pub .pub-summary'), 0.75);
-  await R.tap(pat, '#oot-pub .pub-save', 'Publish rev 2', 0.95);
-  await waitForToast(p, (t) => t.text === 'Published rev 2 — sent to 1');
+  await R.tap(pat, '#oot-pub .pub-save', 'Publish revision 2', 0.95);
+  await waitForToast(p, (t) => t.text === 'Published revision 2 — sent to 1');
   await R.settle();
   R.seg.end(g, pat);
 
   // ── Sam: what moved, Got it, the stage setlist. ──
   await J.closeOverlays(sp);   // off camera
   g = R.seg.start(sam, 'sam');
-  await gotIt(R, sam, 2, ['Setlist updated: Pier Street Set (rev 2)', 'Last Call moved to the opener'], ['rev2', 'rev2b', 'rev2c', 'rev2d']);
+  await gotIt(R, sam, 2, ['Setlist updated: Pier Street Set (revision 2)', 'Last Call moved to the opener'], ['rev2', 'rev2b', 'rev2c', 'rev2d']);
   await R.settle();
   // The gig Sam just acknowledged is still open: he closes it himself, on its own line.
   R.say(sam, 'stg0');
@@ -210,7 +210,7 @@ test('TUT-L Share your setlist: Pat publishes rev 1, Sam says Got it; Pat moves 
   const stage = item(sp, 'Stage setlist');
   await R.tap(sam, stage, 'Stage setlist', 0.4, stage.locator('.songs-sheet-btn-label'));
   await sp.waitForSelector('#oot-stage .stg-canvas');
-  assert.match(flat(await sp.innerText('#oot-stage .stg-count')), /^1 page · Published rev 2 · /);
+  assert.match(flat(await sp.innerText('#oot-stage .stg-count')), /^1 page · Published revision 2 · /);
   await R.settle();
   R.say(sam, 'stage2');
   await R.show(sam, sp.locator('#oot-stage .stg-count'), 0.98);

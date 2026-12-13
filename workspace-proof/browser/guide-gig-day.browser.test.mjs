@@ -85,7 +85,7 @@ test('GD-GIGDAY Show me: on gig day Sam opens Tonight from Home, finds the times
   await p.locator('.setlist-expanded-kebab').first().click();
   await p.locator('button.songs-sheet-btn', { hasText: 'Publish for the gig' }).first().click();
   await p.click('#oot-pub .pub-save');
-  await waitForToast(p, (t) => /^Published rev 1/.test(t.text));
+  await waitForToast(p, (t) => /^Published revision 1/.test(t.text));
   await J.openTab(sp, 'home', '#home-menu-btn');
   await sp.waitForFunction(() => /^TONIGHT/.test((document.querySelector('#oot-twin .oot-pill-gig .op-k') || {}).innerText || ''), null, { timeout: 20000 });
 
