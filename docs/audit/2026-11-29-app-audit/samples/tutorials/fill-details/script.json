@@ -23,7 +23,7 @@
     {"id": "details", "who": "pat", "text": "Its BPM, playing time and recording, all filled in. Change any by hand."},
     {"id": "lyrics", "who": "pat", "text": "Lyrics opens its lyrics page, for you and everyone in the band."},
     {"id": "nothing", "who": "pat", "text": "Nothing found? Type the details yourself. The app never replaces what you typed."},
-    {"id": "sam", "who": "sam", "text": "On Sam's phone, a band member, every song has its playing time too."},
+    {"id": "sam", "who": "sam", "text": "On Sam's phone, every song has its playing time too."},
     {"id": "next", "who": "sam", "text": "Next: Build a timed setlist."}
   ]
 }

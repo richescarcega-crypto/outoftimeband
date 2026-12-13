@@ -33,6 +33,7 @@ import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, clockScript, CLOCK, CAST, CTX2, BAND, setInstruments, bandArt as kitArt, myPhoto, PORTRAITS } from './tutorial-kit.mjs';
 import { bandArt, artShows, paced } from './tutorial-paced.mjs';
+import { richRules } from './tutorial-richrules.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -70,7 +71,7 @@ async function voteOff(page, answers) {
 
 test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, Pat confirms the one that works, Sam\'s Home shows it at 7:00 PM', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const R = recorder(L), P = paced(R);
+  const R = recorder(L), P = paced(R), RR = richRules(R);
   const init = clockScript(CLOCK);
   const pat = await J.phone('TUTR-pat', [], L.INIT, L.VCTX);
   pat.t0 = Date.now();
@@ -113,25 +114,38 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   await R.sameLabel(pat, rehPill.locator('.op-s'), 'Plan one in Calendar');
   await P.quick(pat, rehPill);
   await p.waitForSelector('#cal-viewbar .cal-more', { state: 'visible' });
+  // Rich, Dec 13: the Calendar key, once: the gig and rehearsal marks are ringed as they're named, then it closes.
+  R.say(pat, 'key');
+  await P.quick(pat, p.locator('#cal-legend-btn'));
+  const keySheet = p.locator('#cal-key-sheet');
+  await keySheet.waitFor({ state: 'visible', timeout: 10000 });
+  assert.match(flat(await keySheet.locator('.cal-legend-item[data-evt="gig"]').innerText()), /Gig/);
+  assert.match(flat(await keySheet.locator('.cal-legend-item[data-evt="rehearsal"]').innerText()), /Rehearsal/);
+  R.say(pat, 'key2');
+  await R.showEach(pat, [keySheet.locator('.cal-legend-item[data-evt="gig"]'), keySheet.locator('.cal-legend-item[data-evt="rehearsal"]')]);
+  R.say(pat, 'key3');
+  await P.quick(pat, keySheet.locator('.songs-sheet-x'));
+  await keySheet.waitFor({ state: 'detached', timeout: 10000 });
   R.say(pat, 'dots');
   await P.quick(pat, p.locator('#cal-viewbar .cal-more'));
   const np = p.locator('#cal-more-menu [data-k="newprop"]');
   await np.waitFor({ state: 'visible', timeout: 10000 });
+  await RR.menu(pat, p.locator('#cal-action-sheet'), 'opts', ['New rehearsal proposal', 'Rehearsal proposals', 'Share band schedule']);
   R.say(pat, 'new');
   await P.tap(pat, np, 'New rehearsal proposal', np.locator('.songs-sheet-btn-label'));
   await p.waitForSelector('#reh-sheet .reh-field-title');
   // REH-TITLE: the title starts empty, with Rehearsal as its placeholder (it was a value, and typing went in front of it).
   assert.deepEqual([await p.inputValue('#reh-sheet .reh-field-title'), await p.getAttribute('#reh-sheet .reh-field-title', 'placeholder')], ['', 'Rehearsal']);
   R.say(pat, 'dates');
-  await R.type(pat, '#reh-sheet .reh-field-title', TITLE);
-  await R.type(pat, '#reh-sheet .reh-field-location', 'The Garage, 12 Elm Street');
+  await RR.type(pat, '#reh-sheet .reh-field-title', TITLE);
+  await RR.type(pat, '#reh-sheet .reh-field-location', 'The Garage, 12 Elm Street');
   const rows = p.locator('#reh-sheet .reh-date-row');
   const fillRow = async (i, d) => {
     await rows.nth(i).scrollIntoViewIfNeeded();
     await rows.nth(i).locator('.reh-date').fill(d.ymd);   // SHORTCUT: a phone opens its own date and time pickers
     await rows.nth(i).locator('.reh-startTime').fill('19:00');
     await rows.nth(i).locator('.reh-endTime').fill('21:00');
-    await P.hold(pat, 600);
+    await RR.done(pat, rows.nth(i));   // Rich, Dec 13: the finished date and times are seen
   };
   await fillRow(0, THU);
   await P.settle(pat);
@@ -178,6 +192,8 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   R.say(sam, 'yes');
   await P.quick(sam, vr.nth(1).locator('.reh-answer[data-answer="yes"]'));
   R.say(sam, 'save');
+  // Rich, Dec 13: before a Save, what it saves is ringed as it's said.
+  await R.showEach(sam, [vr.nth(0).locator('.reh-answer[data-answer="no"]'), vr.nth(1).locator('.reh-answer[data-answer="yes"]')]);
   await P.tap(sam, '#reh-sheet .reh-save-vote', 'Save vote');
   await sp.waitForFunction(() => /2 of 5 responded/.test((document.getElementById('reh-sheet') || {}).innerText || ''), null, { timeout: 15000 });
   await P.settle(sam);
@@ -199,6 +215,7 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   await pl.waitFor();
   // A button with a note under it: it starts with its name, and the note says one is ready.
   assert.match(flat(await pl.innerText()), /^\W*Rehearsal proposals 1 ready to confirm · 1 open · history(?: \d+)?$/);
+  await RR.menu(pat, p.locator('#cal-action-sheet'), 'opts2', ['New rehearsal proposal', 'Rehearsal proposals', 'Share band schedule']);
   R.say(pat, 'ready2');
   await P.quick(pat, pl);
   await p.waitForSelector('#proposals-list .reh-open-status');
@@ -219,8 +236,12 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   await go.waitFor({ state: 'visible' });
   assert.match(flat(await p.innerText('#app-confirm-modal, .app-confirm, body')), new RegExp('Confirm rehearsal\\? ' + SAT.pretty + ' · 7:00 PM–9:00 PM goes on the Calendar for the whole band'));
   assert.equal(await p.getAttribute('#app-confirm-icon svg path', 'd'), 'M9 16.2l-3.5-3.5L4 14.2l5 5 11-11-1.5-1.5z', 'a check, not a bin');
+  // Rich, Dec 13: what the confirm does is ringed and said before the tap.
+  assert.match(flat(await p.innerText('#app-confirm-message')), new RegExp('^' + SAT.pretty + ' · 7:00 PM–9:00 PM goes on the Calendar for the whole band\\. .*No conflicts — everyone said Yes'));
   R.say(pat, 'ok');
-  await P.quick(pat, go);
+  await R.showEach(pat, [p.locator('#app-confirm-message')]);
+  R.say(pat, 'ok2');
+  await P.tap(pat, go, 'Confirm rehearsal');
   await waitForToast(p, (t) => t.text === 'Rehearsal confirmed — added to the Calendar');
   // REH-SELF: no "New rehearsal" banner on Pat's own phone for the rehearsal Pat just confirmed.
   await p.waitForTimeout(1500);

@@ -25,6 +25,7 @@ import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK } from './tutorial-kit.mjs';
 import { bandArt, artShows, paced } from './tutorial-paced.mjs';
+import { richRules } from './tutorial-richrules.mjs';
 import { SONGS, songStandIns } from './tutorial-songfakes.mjs';
 
 const require = createRequire(import.meta.url);
@@ -48,7 +49,7 @@ after(async () => {
 
 test('TUT-IMPORT Import your song list: Quick paste four songs with their recordings; Sam has the list', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const R = recorder(L), P = paced(R);
+  const R = recorder(L), P = paced(R), RR = richRules(R);
   const init = clockScript(CLOCK);
   const pat = await J.phone('TUTIM-pat', [], L.INIT, L.VCTX);
   pat.t0 = Date.now();
@@ -78,6 +79,7 @@ test('TUT-IMPORT Import your song list: Quick paste four songs with their record
   await p.waitForSelector('#songs-menu-btn', { state: 'visible' });
   R.say(pat, 'dots');
   await P.quick(pat, p.locator('#songs-menu-btn'));
+  await RR.menu(pat, p.locator('#songs-action-sheet'), 'opts', ['Add new song', 'Quick paste', 'Suggest a song', 'Song suggestions', 'Share library']);
   R.say(pat, 'paste');
   await P.tap(pat, p.locator('#songs-action-sheet .songs-sheet-btn', { hasText: 'Quick paste' }).first(), 'Quick paste',
     p.locator('#songs-action-sheet .songs-sheet-btn', { hasText: 'Quick paste' }).first().locator('.songs-sheet-btn-label'));
@@ -87,12 +89,12 @@ test('TUT-IMPORT Import your song list: Quick paste four songs with their record
   assert.match(await box.getAttribute('placeholder'), /^Free Bird - Lynyrd Skynyrd\n/, 'the box shows an example, one song per line');
   // No zoom (rule 15): the narration names the example instead.
   await P.show(pat, box);
-  await R.type(pat, box, SONGS[0].title + ' - ' + SONGS[0].artist);   // one song typed, so the format is seen
+  await RR.type(pat, box, SONGS[0].title + ' - ' + SONGS[0].artist);   // one song typed, so the format is seen
   await P.settle(pat);
   R.say(pat, 'sheet');
   await P.show(pat, box);
   // SHORTCUT: the paste is filled in by the test: three songs as two spreadsheet columns (title, tab, artist).
-  await box.fill(SONGS[0].title + ' - ' + SONGS[0].artist + '\n' + SONGS.slice(1).map((x) => x.title + '\t' + x.artist).join('\n'));
+  await RR.fill(pat, box, SONGS[0].title + ' - ' + SONGS[0].artist + '\n' + SONGS.slice(1).map((x) => x.title + '\t' + x.artist).join('\n'));
   await P.settle(pat);
   R.say(pat, 'preview');
   await P.tap(pat, '#import-songs-preview-btn', 'Preview import');
@@ -104,7 +106,10 @@ test('TUT-IMPORT Import your song list: Quick paste four songs with their record
   R.say(pat, 'yt');
   await P.quick(pat, p.locator('#import-songs-preview-list .ip-lookup'));
   assert.equal(await p.isChecked('#import-songs-lookup'), true);
+  await RR.done(pat, p.locator('#import-songs-preview-list .ip-lookup'));   // the tick is seen
   R.say(pat, 'add');
+  // Rich, Dec 13: before the Add, what it adds is ringed as it's said.
+  await R.showEach(pat, [p.locator('#import-songs-preview-list'), p.locator('#import-songs-preview-list .ip-lookup')]);
   await P.tap(pat, '#import-songs-commit-btn', 'Add 4 songs');
   await waitForToast(p, (t) => t.text === 'Found recordings for 4 songs. Check them in Song details.', 30000);
   assert.match(flat(await p.innerText('#sc-songs')), /4 songs · lengths needed/);

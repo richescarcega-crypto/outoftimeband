@@ -27,6 +27,7 @@ import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, fakeYouTube, flat, harborStreet, clockScript, CLOCK } from './tutorial-kit.mjs';
 import { bandArt, artShows, paced } from './tutorial-paced.mjs';
+import { richRules } from './tutorial-richrules.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -70,7 +71,7 @@ const sheetBtn = (page, label) => page.locator('.songs-sheet-btn').filter({ has:
 
 test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions, picks one, the blanks fill with their sources, saves the band\'s tempo; Sam has it', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const R = recorder(L), P = paced(R);
+  const R = recorder(L), P = paced(R), RR = richRules(R);
   const init = clockScript(CLOCK);
   const pat = await J.phone('TUTADD-pat', [], L.INIT, L.VCTX);
   pat.t0 = Date.now();
@@ -101,12 +102,13 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   await p.waitForSelector('#songs-menu-btn', { state: 'visible' });
   R.say(pat, 'dots');
   await P.quick(pat, p.locator('#songs-menu-btn'));
+  await RR.menu(pat, p.locator('#songs-action-sheet'), 'opts', ['Add new song', 'Quick paste', 'Suggest a song', 'Song suggestions', 'Share library']);
   R.say(pat, 'add');
   const add = sheetBtn(p, 'Add new song');
   await P.tap(pat, add, 'Add new song', add.locator('.songs-sheet-btn-label'));
   await p.waitForSelector('#song-info-modal.on #si-find .af-q');
   R.say(pat, 'find');
-  await R.type(pat, '#si-find .af-q', 'saltwater shuffle tidewaters');
+  await RR.type(pat, '#si-find .af-q', 'saltwater shuffle tidewaters');
   await P.tap(pat, '#si-find .af-go', 'Find');
   await p.waitForFunction(() => document.querySelectorAll('#si-find .af-result').length === 3 && Array.from(document.querySelectorAll('#si-find .af-rlen')).every((s) => /^\d+:\d\d$/.test(s.textContent)), null, { timeout: 10000 });
   assert.deepEqual((await p.locator('#si-find .af-result').allInnerTexts()).map(flat), [
@@ -163,6 +165,8 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   await P.show(pat, p.locator('#si-bpm'));
   await P.settle(pat);
   R.say(pat, 'save');
+  // Rich, Dec 13: before the Save, what it saves is ringed as it's said.
+  await R.showEach(pat, ['#si-title-edit', '#si-artist-edit', '#si-dur', '#si-bpm'].map((c) => p.locator(c)));
   await P.tap(pat, '#si-save-btn', 'Save');
   await waitForToast(p, (x) => x.text === 'Saltwater Shuffle added · 3:29');
   await J.openTab(p, 'songs', '#song-search');

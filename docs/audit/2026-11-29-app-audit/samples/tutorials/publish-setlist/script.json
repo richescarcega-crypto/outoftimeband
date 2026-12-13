@@ -17,7 +17,7 @@
     {"id": "publish", "who": "pat", "taps": ["Publish for the gig"], "text": "Tap Publish for the gig."},
     {"id": "summary", "who": "pat", "text": "It shows the songs, and who needs to know. Everyone's ticked."},
     {"id": "send", "who": "pat", "text": "Tap the Publish button."},
-    {"id": "sam", "who": "sam", "text": "On Sam's phone, a band member, Home says the setlist is ready. Tap it."},
+    {"id": "sam", "who": "sam", "text": "On Sam's phone, Home says the setlist is ready. Tap it."},
     {"id": "opengig", "who": "sam", "text": "Tap Open the gig in Harbor Street Band."},
     {"id": "gotit", "who": "sam", "text": "Tap Got it, so Pat knows you have it."},
     {"id": "view", "who": "sam", "text": "Then tap View setlist to see the songs."},

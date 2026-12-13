@@ -27,6 +27,7 @@ import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, fakeYouTube, flat, harborStreet, clockScript, CLOCK, CTX2 } from './tutorial-kit.mjs';
 import { bandArt, artShows, paced } from './tutorial-paced.mjs';
+import { richRules } from './tutorial-richrules.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -39,7 +40,7 @@ const ART = 'The Tidewaters';
 // Playing order, each with its made-up recording's length.
 const SONGS = [['Harbor Lights', 'PT4M12S', '4:12'], ['Neon Tide', 'PT4M14S', '4:14'], ['Ferry Home', 'PT4M05S', '4:05'], ['Saltwater Shuffle', 'PT3M29S', '3:29'], ['Pier Street Stomp', 'PT3M02S', '3:02']];
 const TOTAL = '19:02';
-const YT = SONGS.map(([t, len], i) => ({ match: t, list: [{ id: ('Tide' + t.replace(/\W/g, '')).slice(0, 9) + String(i).padStart(2, '0'), yt: ART + ' - ' + t + ' (Official Audio)', channel: 'Tidewaters Official', len, hue: 40 + i * 60, label: t }] }));
+const YT = SONGS.map(([t, len], i) => ({ match: t, list: [{ id: ['qT3vX8nLw2E', 'Rb7Kd1sYp0M', 'h5GzNw9cQaU', 'Vx2mPf6tJ4k', 'aL8yC3eWr1Z'][i], yt: ART + ' - ' + t + ' (Official Audio)', channel: 'Tidewaters Official', len, hue: 40 + i * 60, label: t }] }));
 
 before(async () => {
   if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
@@ -56,7 +57,7 @@ after(async () => {
 
 test('TUT-S Build a timed setlist: from the gig that needs one, five songs in playing order, Find missing times, total playing time, a set break', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const R = recorder(L), P = paced(R);
+  const R = recorder(L), P = paced(R), RR = richRules(R);
   const init = clockScript(CLOCK);
   const pat = await J.phone('TUTS-pat', [], L.INIT, L.VCTX);
   pat.t0 = Date.now();
@@ -98,7 +99,7 @@ test('TUT-S Build a timed setlist: from the gig that needs one, five songs in pl
   assert.match(await p.$eval('#r636-setlist-gig', (s) => s.options[s.selectedIndex].textContent), new RegExp(GIG), 'the gig is preselected');
   R.say(pat, 'create');
   await P.show(pat, p.locator('#r636-setlist-gig'), 900);
-  await R.type(pat, '#r636-setlist-name', SET);
+  await RR.type(pat, '#r636-setlist-name', SET);
   await P.tap(pat, '#r636-create-save', 'Create setlist');
   await p.waitForSelector('#r639-empty-add-songs', { state: 'visible', timeout: 15000 });
   R.say(pat, 'add');
@@ -110,8 +111,9 @@ test('TUT-S Build a timed setlist: from the gig that needs one, five songs in pl
   await P.show(pat, p.locator('#song-picker #picker-list'));
   R.say(pat, 'either');
   await P.hold(pat, 1200);
-  R.say(pat, 'picks');
-  for (const [t] of SONGS) {
+  // One tap, one line: each title is said plainly as it's tapped.
+  for (const [i, [t]] of SONGS.entries()) {
+    R.say(pat, 'p' + (i + 1));
     await P.quick(pat, p.locator('#picker-list > div', { hasText: t }).first());
   }
   R.say(pat, 'addsel');
@@ -152,6 +154,7 @@ test('TUT-S Build a timed setlist: from the gig that needs one, five songs in pl
   await P.quick(pat, p.locator('.setlist-expanded-kebab').first());
   const sb = p.locator('button.songs-sheet-btn', { hasText: 'Add set break' });
   await sb.waitFor({ state: 'visible', timeout: 10000 });
+  await RR.menu(pat, p.locator('#setlist-expanded-action-sheet'), 'opts', ['Add Song to Setlist', 'Reorder songs', 'Rename setlist', 'Share setlist', 'Add set break']);
   R.say(pat, 'brk2');
   await P.tap(pat, sb, 'Add set break', sb.locator('.songs-sheet-btn-label'));
   const after = p.locator('#oot-breakpick .bp-song', { hasText: 'After Neon Tide' });

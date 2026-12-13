@@ -30,6 +30,7 @@ import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, CTX2 } from './tutorial-kit.mjs';
 import { bandArt, artShows, paced } from './tutorial-paced.mjs';
+import { richRules } from './tutorial-richrules.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -60,7 +61,7 @@ const icsOf = async (page, tap) => {
 
 test('TUT-ICS Put a gig or rehearsal in your phone\'s calendar: Sam downloads the gig\'s calendar file, is told when it changes and downloads the update, then the whole month', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const R = recorder(L), P = paced(R);
+  const R = recorder(L), P = paced(R), RR = richRules(R);
   const init = clockScript(CLOCK);
   const pat = await J.phone('TUTICS-pat', [], init, CTX2);   // Pat isn't filmed in this lesson
   const p = pat.page;
@@ -88,8 +89,26 @@ test('TUT-ICS Put a gig or rehearsal in your phone\'s calendar: Sam downloads th
   await P.quick(sam, sp.locator('#tb-cal'));
   await sp.waitForSelector('#sc-cal .dc');
   const day = sp.locator('#sc-cal .dc', { has: sp.locator('.dn', { hasText: /^19$/ }) }).first();
+  // Rich, Dec 13: the Calendar key, once: the gig and rehearsal marks are ringed as they're named, then it closes.
+  R.say(sam, 'key');
+  await P.quick(sam, sp.locator('#cal-legend-btn'));
+  const keySheet = sp.locator('#cal-key-sheet');
+  await keySheet.waitFor({ state: 'visible', timeout: 10000 });
+  assert.match(flat(await keySheet.locator('.cal-legend-item[data-evt="gig"]').innerText()), /Gig/);
+  assert.match(flat(await keySheet.locator('.cal-legend-item[data-evt="rehearsal"]').innerText()), /Rehearsal/);
+  R.say(sam, 'key2');
+  await R.showEach(sam, [keySheet.locator('.cal-legend-item[data-evt="gig"]'), keySheet.locator('.cal-legend-item[data-evt="rehearsal"]')]);
+  R.say(sam, 'key3');
+  await P.quick(sam, keySheet.locator('.songs-sheet-x'));
+  await keySheet.waitFor({ state: 'detached', timeout: 10000 });
+  // Rich, Dec 13: any day is reached by its date; the next gig by the Next gig button in the header.
   R.say(sam, 'date');
-  await P.quick(sam, day);
+  await P.show(sam, day);
+  await P.settle(sam);
+  const ng = sp.locator('#cal-next-gig-widget');
+  assert.match(flat(await ng.innerText()), /19/);
+  R.say(sam, 'nextgig');
+  await P.quick(sam, ng);
   const title = sp.locator('#cal-drawer .cal-event-detail-card .cal-event-title', { hasText: GIG }).first();
   await title.waitFor({ state: 'visible', timeout: 10000 });
   R.say(sam, 'name');
@@ -99,6 +118,7 @@ test('TUT-ICS Put a gig or rehearsal in your phone\'s calendar: Sam downloads th
   await P.quick(sam, sp.locator('#gig-detail-modal.on #r366-gig-menu-wrap .oot-detail-kebab'));
   const ics = sp.locator('#detail-action-sheet .dt-ics');
   await ics.waitFor({ state: 'visible', timeout: 10000 });
+  await RR.menu(sam, sp.locator('#detail-action-sheet'), 'opts', ['Share gig', 'Open show view', 'Note for next time here', 'Download calendar file']);
   R.say(sam, 'dl');
   await R.sameLabel(sam, ics.locator('.songs-sheet-btn-label'), 'Download calendar file');
   const f1 = await icsOf(sp, () => P.quick(sam, ics));
@@ -140,7 +160,7 @@ test('TUT-ICS Put a gig or rehearsal in your phone\'s calendar: Sam downloads th
   await needs.waitFor({ state: 'visible', timeout: 20000 });
   await artShows(sp);   // rule 7
   assert.match(flat(await sp.locator('#oot-cal-stale').textContent()), /^📅 CHANGED SINCE YOUR CALENDAR FILE · 1\s*Pier Street Social: .*8:00 PM → .*8:30 PM/);
-  assert.match(flat(await needs.innerText()), /^NEEDS YOU · 2 /);
+  assert.match(flat(await needs.innerText()), /^NEEDS YOU\W*2 /);   // the count is a red badge (3092e6b)
   R.say(sam, 'stale');
   await P.quick(sam, needs);
   const calLine = sp.locator('#oot-needs-sheet .nd-item', { hasText: 'Your calendar file' }).first();
@@ -165,6 +185,7 @@ test('TUT-ICS Put a gig or rehearsal in your phone\'s calendar: Sam downloads th
   await P.quick(sam, sp.locator('#cal-viewbar .cal-more'));
   const share = sp.locator('#cal-more-menu [data-k="share"]');
   await share.waitFor({ state: 'visible', timeout: 10000 });
+  await RR.menu(sam, sp.locator('#cal-action-sheet'), 'opts2', ['New rehearsal proposal', 'Rehearsal proposals', 'Share band schedule']);
   R.say(sam, 'share');
   await P.tap(sam, share, 'Share band schedule', share.locator('.songs-sheet-btn-label'));
   await sp.waitForSelector('#oot-schedshare .ss-icsdl');

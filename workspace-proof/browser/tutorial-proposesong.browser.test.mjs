@@ -25,6 +25,7 @@ import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, fakeYouTube, flat, harborStreet, clockScript, CLOCK } from './tutorial-kit.mjs';
 import { bandArt, artShows, paced } from './tutorial-paced.mjs';
+import { richRules } from './tutorial-richrules.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -68,7 +69,7 @@ const sheetBtn = (page, label) => page.locator('.songs-sheet-btn').filter({ has:
 
 test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) and suggests it; on Pat\'s phone it shows with its details, Pat votes and accepts it into Songs', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const R = recorder(L), P = paced(R);
+  const R = recorder(L), P = paced(R), RR = richRules(R);
   const init = clockScript(CLOCK);
   const pat = await J.phone('TUTP-pat', [], L.INIT, L.VCTX);
   pat.t0 = Date.now();
@@ -101,12 +102,13 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   await sp.waitForSelector('#songs-menu-btn', { state: 'visible' });
   R.say(sam, 'dots');
   await P.quick(sam, sp.locator('#songs-menu-btn'));
+  await RR.menu(sam, sp.locator('#songs-action-sheet'), 'opts', ['Add new song', 'Quick paste', 'Suggest a song', 'Song suggestions', 'Share library']);
   R.say(sam, 'open');
   const sg = sp.locator('#songs-action-sheet .songs-sheet-btn.ss-suggest');
   await P.tap(sam, sg, 'Suggest a song', sg.locator('.songs-sheet-btn-label'));
   await sp.waitForSelector('#oot-sugg .sg-find');
   R.say(sam, 'find');
-  await R.type(sam, '#oot-sugg .sg-find', 'neon tide tidewaters');
+  await RR.type(sam, '#oot-sugg .sg-find', 'neon tide tidewaters');
   await P.tap(sam, '#oot-sugg .sg-find-go', 'Find');
   await sp.waitForFunction(() => document.querySelectorAll('#oot-sugg .sg-result').length === 3 && document.querySelectorAll('#oot-sugg .af-rlen').length === 3, null, { timeout: 10000 });
   R.say(sam, 'pick');
@@ -118,11 +120,11 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   await R.showEach(sam, ['dur', 'lyrics'].map((f) => sp.locator(`#oot-sugg .lk-panel .lk-row[data-f="${f}"]`)));
   R.say(sam, 'note');
   await sp.locator('#oot-sugg .sg-note').scrollIntoViewIfNeeded();
-  await R.spot(sam, sp.locator('#oot-sugg .sg-note'));
-  await R.type(sam, '#oot-sugg .sg-note', 'Great closer for the second set');
-  await R.unspot(sam);
+  await RR.type(sam, '#oot-sugg .sg-note', 'Great closer for the second set');
   await P.settle(sam);
   R.say(sam, 'send');
+  // Rich, Dec 13: before the send, what goes is ringed as it's said: the song, its playing time, the note.
+  await R.showEach(sam, ['.sg-title', '.sg-dur', '.sg-note'].map((c) => sp.locator('#oot-sugg ' + c)));
   await P.tap(sam, '#oot-sugg .sg-save', 'Suggest song');
   await waitForToast(sp, (t) => /^Suggested/.test(t.text));
   await P.settle(sam);
@@ -149,8 +151,9 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   const sug = pp.locator('.songs-sheet-btn.ss-sugg');
   await sug.waitFor({ state: 'visible', timeout: 10000 });
   assert.equal(flat(await sug.locator('.oot-count').innerText()), '1', 'Song suggestions carries the red 1');
+  await RR.menu(pat, pp.locator('#songs-action-sheet'), 'opts2', ['Add new song', 'Quick paste', 'Suggest a song', 'Song suggestions']);
   R.say(pat, 'see2');
-  await P.quick(pat, sug);
+  await P.quick(pat, sug);   // its label carries the red 1, so it isn't matched word for word
   const row = pp.locator('#oot-sugg .sg-row', { hasText: 'Neon Tide' });
   await row.waitFor({ timeout: 15000 });
   assert.equal(flat(await row.locator('.sg-rec').innerText()), '▶ Neon Tide · The Tidewaters - Topic', 'the recording Sam chose');
