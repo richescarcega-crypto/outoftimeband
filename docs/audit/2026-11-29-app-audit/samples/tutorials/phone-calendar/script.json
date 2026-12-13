@@ -80,7 +80,12 @@
     {
       "id": "isgig",
       "who": "sam",
-      "text": "This is a gig: its setlist, where it is, and when the show starts."
+      "text": "Here's the gig: its setlist, date and venue."
+    },
+    {
+      "id": "isgig2",
+      "who": "sam",
+      "text": "Then street address, city, load-in, sound check, set time, notes and Open in Maps."
     },
     {
       "id": "close",

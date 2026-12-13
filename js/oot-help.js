@@ -45,7 +45,7 @@
         { id: 'book-gig', title: 'Book or change a gig', aud: LEADER, file: 'tutorials/book-gig', len: '1:40', rev: '16dd5e63', burned: true },
         { id: 'propose-rehearsal', title: 'Find a rehearsal date everyone can make', aud: ALL, file: 'tutorials/propose-rehearsal', len: '1:55', rev: 'f17a5a43', burned: true },
         { id: 'unavailable', title: 'Mark the dates you can\'t make', aud: ALL },
-        { id: 'phone-calendar', title: 'Your band\'s calendar', aud: ALL, file: 'tutorials/phone-calendar', len: '1:51', rev: 'bdc045b6', burned: false },
+        { id: 'phone-calendar', title: 'Your band\'s calendar', aud: ALL, file: 'tutorials/phone-calendar', len: '2:00', rev: '3a506f5f', burned: false },
         // Until "Put a gig in your phone's native calendar (optional)" is recorded (then this one goes).
         { id: 'share-rehearsal', title: 'Share a rehearsal or save it to your native calendar', aud: ALL, file: 'tutorials/share-rehearsal-options', len: '1:06', rev: '6dec3d8d', burned: true }
       ] },

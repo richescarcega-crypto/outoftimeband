@@ -148,12 +148,22 @@ test('TUT-CAL Your band calendar: the key, a gig, a rehearsal, a personal event 
   await sp.waitForSelector('#gig-detail-modal.on #gd-body .r366-gig-title');
   const modal = sp.locator('#gig-detail-modal.on');
   const field = (label) => modal.locator('.r366-gig-label', { hasText: new RegExp('^' + label + '$') }).first().locator('xpath=following-sibling::*[1]');
-  // ON-SCREEN ORDER (Rich, Dec 13): the setlist button, then the venue, then the set time, top to bottom.
-  const setBtn = modal.locator(':text-is("View setlist")').first();
+  // EVERY ITEM, ON-SCREEN ORDER (Rich, Video 20 note, Dec 13): each part of the gig's details named top to bottom and
+  // ringed quickly (650 ms) as it's named, then Open in Maps at the foot.
+  // The setlist box (its own button), then the fields shown (Contact stays hidden while it's empty), then Open in Maps.
+  const GIG_PARTS = ['Date', 'Venue', 'Street address', 'City', 'Load-in', 'Sound check', 'Set time', 'Notes'];
+  assert.deepEqual((await modal.locator('#gd-body .r366-gig-label:visible').allTextContents()).map(flat), GIG_PARTS, 'the gig details shown, top to bottom');
+  const part = (label) => modal.locator('#gd-body .r366-gig-label:visible', { hasText: new RegExp('^' + label + '$') }).first().locator('xpath=..');
+  const setBox = modal.locator(':text-is("View setlist")').first().locator('xpath=ancestor::*[self::button or self::a][1]');
   assert.equal(flat(await field('Venue').innerText()), 'Pier Street Hall');
   assert.equal(flat(await field('Set time').innerText()), '8:00 PM');
+  const maps = modal.locator('button:visible, a:visible', { hasText: /^\s*Open in Maps\s*$/ }).first();
   R.say(sam, 'isgig');
-  await R.showEach(sam, [setBtn, field('Venue'), field('Set time')], 1300);
+  await R.showEach(sam, [setBox, ...GIG_PARTS.slice(0, 2).map(part)], 650);
+  await P.settle(sam);
+  R.say(sam, 'isgig2');
+  await R.showEach(sam, [...GIG_PARTS.slice(2).map(part), maps], 650);
+  await P.settle(sam);
   R.say(sam, 'close');
   await P.quick(sam, sp.locator('#gig-detail-modal.on [onclick="clM(\'gig-detail-modal\')"]').first());
   await sp.waitForFunction(() => !document.querySelector('#gig-detail-modal.on'), null, { timeout: 10000 });
