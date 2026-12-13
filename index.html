@@ -18450,7 +18450,7 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
 <script src="js/flyer-template-adapter.js"></script>
 <script src="js/flyer-layer-helpers.js"></script>
 <script src="js/calendar-date-helpers.js"></script><script src="js/oot-event-types.js"></script><script src="js/oot-cal-month.js"></script>
-<script src="js/oot-money.js"></script><script src="js/oot-pay-ledger.js"></script><script src="js/oot-pay.js"></script><script src="js/oot-pay-edit.js"></script>
+<script src="js/oot-toast-time.js"></script><script src="js/oot-money.js"></script><script src="js/oot-pay-ledger.js"></script><script src="js/oot-pay.js"></script><script src="js/oot-pay-edit.js"></script>
 <script src="js/oot-band-setup.js"></script>
 <script src="js/oot-media.js"></script>
 <script src="js/oot-band-flyer.js"></script>
@@ -18670,12 +18670,52 @@ function toast(message, opts){
     el.style.opacity = '1';
     el.style.transform = 'translateX(-50%) translateY(0)';
   });
+  // TOAST-READ-TIME: every note gets reading time from its length (js/oot-toast-time.js), and stays while a finger rests on it.
+  var T = window.OOT_TOAST_TIME;
+  _toastArm(T ? T.ms(message, opts) : Math.max(opts.duration || 0, 4000));
+  _toastHoldWire();
+}
+var _toastHeld = false, _toastHideTimer = null;
+function _toastArm(ms){
   if(_toastTimer) clearTimeout(_toastTimer);
+  if(_toastHideTimer){ clearTimeout(_toastHideTimer); _toastHideTimer = null; }
+  _toastTimer = null;
+  if(_toastHeld) return; // re-armed when the finger lifts
   _toastTimer = setTimeout(function(){
+    _toastTimer = null;
+    if(_toastHeld) return;
+    var el = document.getElementById('app-toast'); if(!el) return;
     el.style.opacity = '0';
     el.style.transform = 'translateX(-50%) translateY(80px)';
-    setTimeout(function(){ el.style.display = 'none'; }, 280);
-  }, opts.duration || 2500);
+    _toastHideTimer = setTimeout(function(){ _toastHideTimer = null; el.style.display = 'none'; }, 280);
+  }, ms);
+}
+// The note lets taps through to the screen under it (pointer-events:none), so "resting on it" is read from where the
+// pointer is, at the document: a press or hover inside the showing note holds it; lifting or moving off gives 1.5 s more.
+function _toastOver(e){
+  var el = document.getElementById('app-toast');
+  if(!el || el.style.display === 'none' || el.style.opacity === '0') return false;
+  var r = el.getBoundingClientRect();
+  return r.width > 0 && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+}
+function _toastHold(){ _toastHeld = true; if(_toastTimer){ clearTimeout(_toastTimer); _toastTimer = null; } }
+function _toastRelease(){
+  if(!_toastHeld) return;
+  _toastHeld = false;
+  var T = window.OOT_TOAST_TIME;
+  _toastArm(T ? T.HOLD_AFTER_MS : 1500);
+}
+function _toastHoldWire(){
+  if(_toastHoldWire.done) return; _toastHoldWire.done = true;
+  var down = false;
+  document.addEventListener('pointerdown', function(e){ down = _toastOver(e); if(down) _toastHold(); }, true);
+  document.addEventListener('pointermove', function(e){
+    if(down) return; // a finger pressed on the note holds it until it lifts
+    if(e.pointerType === 'mouse' && _toastOver(e)) _toastHold(); else _toastRelease();
+  }, true);
+  var up = function(){ if(!down) return; down = false; _toastRelease(); };
+  document.addEventListener('pointerup', up, true);
+  document.addEventListener('pointercancel', up, true);
 }
 
 function appPrompt(opts){
@@ -29616,7 +29656,7 @@ function _ootRehConfirmOption(id, o, btn){
     _ootRehStore().confirm(id, o.id).then(function(res){
       _ootRehCloseSheet();
       _ootBeta('rehearsal.confirmed');
-      toast(res.already ? 'Already confirmed — it\'s on the Calendar' : 'Rehearsal confirmed — added to the Calendar', {tone:'success'});
+      toast(res.already ? 'Already confirmed — it\'s on the band\'s Calendar' : 'Rehearsal confirmed — added to the band\'s Calendar', {tone:'success'});
     }, function(err){ if(btn){ btn.disabled = false; btn.removeAttribute('data-busy'); } _ootRehFail('Not confirmed', err); });
   });
 }
@@ -30390,7 +30430,7 @@ function _ootCanInvite(){ var r = _ootMyBandRole(); return r === 'owner' || r ==
 function _ootOpenInviteSheet(tries){
   if(!_ootIsBandMode()){ toast('Send invite coming soon', {tone:'info'}); return; }
   // Right after making the band, your role may still be loading: wait for it rather than say "only the bandleader".
-  if(_ootMyBandRole() == null && (tries || 0) < 20){ if(!tries) toast('One moment — opening your band…', {tone:'info', duration:1500}); setTimeout(function(){ _ootOpenInviteSheet((tries || 0) + 1); }, 300); return; }
+  if(_ootMyBandRole() == null && (tries || 0) < 20){ if(!tries) toast('One moment — opening your band…', {tone:'info', duration:1500, exact:true}); setTimeout(function(){ _ootOpenInviteSheet((tries || 0) + 1); }, 300); return; }
   if(!_ootCanInvite()){ toast('Only the bandleader (owner or admin) can invite musicians. Ask them for an invitation link.', {tone:'info', duration:5000}); return; }
   var st = _ootSetlistStore();
   var bandId = st.bandId;
@@ -31888,7 +31928,7 @@ function _ootOpenSetlistFromChat(slId){
 function _ootOpenGigWhenLoaded(gigId, tries){
   var ev = (events || []).find(function(e){ return String(e.id) === String(gigId); });
   if(ev && gigDetails[String(gigId)]){ _ootTrailPushChat(); try { go('cal', document.getElementById('tb-cal')); } catch(e){} if(ev.type === 'rehearsal') _r382OpenRehearsalDetails(ev); else openGigSheet(ev); return; }
-  if(tries > 60){ toast('That gig is no longer on the calendar.', {tone:'error', duration:5000}); return; }
+  if(tries > 60){ toast('That gig is no longer on the band\'s Calendar.', {tone:'error', duration:5000}); return; }
   setTimeout(function(){ _ootOpenGigWhenLoaded(gigId, tries + 1); }, 250);
 }
 
@@ -32499,7 +32539,7 @@ function _ootAddDivider(s, title){
 function _ootOpenPublish(s){
   if(!s.linkedGigId){ toast('Link this setlist to a gig first (Link to Gig), then publish it for that show.', {tone:'info', duration:5000}); return; }
   var ev = (events || []).find(function(e){ return String(e.id) === String(s.linkedGigId); });
-  if(!ev){ toast('The linked gig isn\'t on the calendar.', {tone:'error'}); return; }
+  if(!ev){ toast('The linked gig isn\'t on the band\'s Calendar.', {tone:'error'}); return; }
   _ootLoadPubs(s.id).then(function(pubs){
     var last = pubs[0] || null;
     var next = _ootPlaySongs(s.songs);
