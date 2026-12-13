@@ -3656,7 +3656,7 @@ Walkthroughs added (js/guides/*.js, each proven by workspace-proof/browser/guide
 - **Fix idea:** once every date has passed, show it as "Expired: no date confirmed" and move it to history; tell the leader on the proposals list.
 - **Proof:** a proposal with past dates lists under history as Expired; a unit test of the status rule.
 
-### PROPOSAL-ROW-DOT (open, found Dec 13)
+### PROPOSAL-ROW-DOT (not a gap: the row already shows a red count, index.html:38698; corrected Dec 13)
 - **Who gets stuck:** a leader who sees the red dot on Calendar ⋮ and opens the menu. The Rehearsal proposals row has no matching dot (data-due is set at index.html:38683 but nothing styles it).
 - **Fix:** style data-due with the same red dot as the ⋮ (red counts app-wide, request 110).
 - **Proof:** with a proposal ready to confirm, both the ⋮ and the row show the dot, in dark and light.
