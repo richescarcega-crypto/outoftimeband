@@ -170,7 +170,7 @@ test('GR1 Galaxy review: Quick paste preview, Add Song → Find, needs-setlist r
   }
   await J.openTab(page, 'sets', '#sll');
   const card = page.locator('#sll .slc', { hasText: 'November Party set' }).first();
-  await page.waitForFunction(() => /3 songs · 3:45 known · 2 untimed/.test(document.getElementById('sll').innerText), null, { timeout: 8000 });
+  await page.waitForFunction(() => /3 songs · 3:45 playing time · 2 need a length/.test(document.getElementById('sll').innerText.replace(/\s+/g, ' ')), null, { timeout: 8000 });
   await card.click();
   // One "Find missing times" for the setlist (no per-song + Length): neither song has a recording linked, so it
   // reports both as still needing a time and offers Type time.
@@ -202,12 +202,12 @@ test('GR1 Galaxy review: Quick paste preview, Add Song → Find, needs-setlist r
   await page.evaluate(on => document.body.classList.toggle('light', on), hadLightTheme);
   await page.click('.setlist-expanded-panel .sl-findtimes');
   await page.waitForSelector('#oot-findtimes .ft-left');
-  assert.match(flat(await page.innerText('#oot-findtimes .ft-sum')), /^Found 0 of 2 from the songs' recordings\. 2 still need a time\.$/);
+  assert.match(flat(await page.innerText('#oot-findtimes .ft-sum')), /^Found 0 of 2 from the songs' recordings\. 2 still need a length\.$/);
   await page.locator('#oot-findtimes .ft-left', { hasText: 'Harbor Lights' }).locator('.ft-type').click();
   await page.fill('#app-prompt-input', '4:10');
   await page.click('#app-prompt-ok');
   await waitForToast(page, (t) => t.text === 'Harbor Lights: 4:10');
-  await page.waitForFunction(() => /3 songs · 7:55 known · 1 untimed/.test(document.getElementById('sll').innerText), null, { timeout: 8000 });
+  await page.waitForFunction(() => /3 songs · 7:55 playing time · 1 needs a length/.test(document.getElementById('sll').innerText.replace(/\s+/g, ' ')), null, { timeout: 8000 });
   await shot(page, 'gr1-d-setlist-time');
 
   // ── 5. Gig details: labeled Flyer and Setlist; the occasional actions under ⋮. ──

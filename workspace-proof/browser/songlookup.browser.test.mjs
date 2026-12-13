@@ -378,9 +378,9 @@ test('LOOK2 one tap scans beyond 25 songs despite an active search, with exact t
   ]);
   const p = rich.page;
   await J.openTab(p, 'songs', '#song-search');
-  await p.waitForFunction(() => document.getElementById('lib-count').textContent === '27 songs · 61:02 known · 26 untimed');
+  await p.waitForFunction(() => document.getElementById('lib-count').textContent.replace(/\s+/g, ' ') === '27 songs · 61:02 playing time · 26 need a length');
   await p.fill('#song-search', 'Festival Medley');
-  assert.equal(await p.innerText('#lib-count'), '1 song · 61:02');
+  assert.equal(flat(await p.innerText('#lib-count')), '1 song · 61:02 playing time');
   await p.click('#songs-find-missing');
   await p.waitForSelector('#oot-bulk .bk-fill:not([disabled])', { timeout: 65000 });
   assert.match(await p.innerText('#oot-bulk .bk-prog'), /^Checked 26 of 26 songs\./);
@@ -396,7 +396,7 @@ test('LOOK2 one tap scans beyond 25 songs despite an active search, with exact t
   assert.equal(updated.det.dur, '4:51');
   assert.ok(updated.lib.bpm > 0 && updated.det.lyrics, 'the other matched blanks still save');
   await p.click('#song-search-cancel');
-  await p.waitForFunction(() => document.getElementById('lib-count').textContent === '27 songs · 65:53 known · 25 untimed');
+  await p.waitForFunction(() => document.getElementById('lib-count').textContent.replace(/\s+/g, ' ') === '27 songs · 65:53 playing time · 25 need a length');
   await rich.ctx.close();
 });
 

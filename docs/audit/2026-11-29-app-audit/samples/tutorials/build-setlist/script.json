@@ -77,9 +77,9 @@
       "id": "times",
       "who": "pat",
       "taps": [
-        "Find missing times"
+        "Find missing lengths"
       ],
-      "text": "Songs without a length say no time. Tap Find missing times."
+      "text": "Songs without a length say no length. Tap Find missing lengths."
     },
     {
       "id": "found",

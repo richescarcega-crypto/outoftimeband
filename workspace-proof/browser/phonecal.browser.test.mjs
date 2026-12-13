@@ -103,7 +103,7 @@ test('PC1 Dana (Los Angeles) adds two Saturday gigs and a rehearsal to her phone
   // A first download is an occasional action: the gig's ⋮ → Download calendar file (with what it is, in one line).
   assert.equal(await dp.locator('#gig-detail-modal .oot-cal').count(), 0, 'no calendar line on the card before a download');
   await dp.click('#gig-detail-modal.on #r366-gig-menu-wrap .oot-detail-kebab');
-  assert.match(await dp.innerText('#detail-action-sheet'), /Download calendar file\s+One-time copy for your phone’s calendar\. Future changes won’t update it\./);
+  assert.match(await dp.innerText('#detail-action-sheet'), /Download calendar file\s+One-time copy for your phone’s native calendar\. Future changes won’t update it\./);
   await shot(dp, 'pc1-dana-add-to-calendar');
   const f1 = await download(dp, () => dp.locator('#detail-action-sheet .songs-sheet-btn', { hasText: 'Download calendar file' }).click());
   await waitForToast(dp, (t) => t.text === 'Calendar file downloaded. Open it to add this gig.');
@@ -197,8 +197,8 @@ test('PC1 Dana (Los Angeles) adds two Saturday gigs and a rehearsal to her phone
   await d2.click('#oot-cal-stale');
   await d2.waitForSelector('#oot-calfix .cf-item');
   const fix = (await d2.innerText('#oot-calfix')).replace(/\s+/g, ' ');
-  assert.ok(fix.includes('Harbor Night Your file: ' + pretty(sat) + ' · 5:30 PM Now: ' + pretty(sun) + ' · 5:00 PM Download updated file Then delete the ' + pretty(sat) + ' entry if your calendar shows both.'), fix);
-  assert.ok(fix.includes('Run-through Your file: ' + pretty(tue) + ' · 7:00 PM Removed from the band\'s calendar Download cancellation file I deleted it from my calendar'), fix);
+  assert.ok(fix.includes('Harbor Night Your file: ' + pretty(sat) + ' · 5:30 PM Now: ' + pretty(sun) + ' · 5:00 PM Download updated file Then delete the ' + pretty(sat) + ' entry if your native calendar shows both.'), fix);
+  assert.ok(fix.includes('Run-through Your file: ' + pretty(tue) + ' · 7:00 PM Removed from the band\'s calendar Download cancellation file I deleted it from my native calendar'), fix);
   assert.ok(!fix.includes('Brunch Set'), 'the other gig is current');
   await shot(d2, 'pc1-dana-calendar-fix');
   // Update: the same entry (UID), a newer SEQUENCE, Sunday at 5:00.
