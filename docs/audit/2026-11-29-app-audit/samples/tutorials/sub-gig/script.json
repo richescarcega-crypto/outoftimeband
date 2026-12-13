@@ -14,9 +14,14 @@
    "text": "Want to bring in a sub for a gig? Tap Mates at the bottom."
   },
   {
+   "id": "rosajoined",
+   "who": "pat",
+   "text": "Rosa joined by invite, like any musician."
+  },
+  {
    "id": "rosadots",
    "who": "pat",
-   "text": "Rosa joined by invite, like any musician. Tap the three dots by Rosa's name."
+   "text": "Want to see the options for Rosa? Tap the three dots by Rosa's name."
   },
   {
    "id": "menu",

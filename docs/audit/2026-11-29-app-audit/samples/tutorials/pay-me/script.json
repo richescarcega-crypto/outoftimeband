@@ -16,7 +16,7 @@
   {
    "id": "dots",
    "who": "sam",
-   "text": "On the Pay screen, tap the three dots."
+   "text": "Want to see the options for this page? Tap the three dots."
   },
   {
    "id": "menu",
@@ -26,7 +26,7 @@
   {
    "id": "open",
    "who": "sam",
-   "text": "In our example, tap How to pay me."
+   "text": "In our example, let's tap How to pay me."
   },
   {
    "id": "type",

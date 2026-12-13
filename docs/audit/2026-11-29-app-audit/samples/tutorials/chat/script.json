@@ -86,7 +86,7 @@
   {
    "id": "tip",
    "who": "pat",
-   "text": "Looking for an old text? Tap the three dots."
+   "text": "Want to see the options for this chat? Tap the three dots."
   },
   {
    "id": "menu",
@@ -99,7 +99,7 @@
    "taps": [
     "Search chats"
    ],
-   "text": "In our example, let's search. Tap Search chats."
+   "text": "In our example, let's find an old text. Tap Search chats."
   },
   {
    "id": "type",

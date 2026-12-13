@@ -83,6 +83,8 @@ test('TUT-SUB Bring in a sub for a gig: Rosa has joined; Pat makes her a Guest; 
   R.say(pat, 'hook');
   await P.quick(pat, p.locator('#tb-band'));   // rule 18: the button the opening line names
   await rosaRow.waitFor({ timeout: 15000 });
+  R.say(pat, 'rosajoined');
+  await R.showEach(pat, [rosaRow]);
   R.say(pat, 'rosadots');
   await P.quick(pat, rosaRow.locator('.oot-pop-kebab'));
   const chg = p.locator('.cal-ev-menu .mbr-role-item');
