@@ -30417,7 +30417,7 @@ function _ootOnbEnterBand(bandId, membership, bandName, info){
   try { if(OOT_ONB.user) window.OOT_BAND_SETUP.myBands(db, OOT_ONB.user.uid).then(function(bands){ OOT_ONB.bands = bands; try { _ootRenderBandBar(); } catch(e){} try { _ootDraftsForgetLostBands(); } catch(e){} try { _ootListenNotices(); _ootRenderNoticeBadges(); } catch(e){} }, function(){}); } catch(e){}
   if(info.claimed) setTimeout(function(){ toast('You joined ' + bandName + '. Your bandleader will confirm you\'re ' + info.claimed + '; your earlier messages and notes come to your account at the band\'s next copy from the original app.', {tone:'success', duration:7000}); }, 600);
   else if(info.claimTaken) setTimeout(function(){ toast('You joined ' + bandName + '. Someone already said they\'re ' + info.claimTaken + ' — your bandleader will sort it out.', {tone:'info', duration:7000}); }, 600);
-  else if(info.created) setTimeout(function(){ toast('Welcome to ' + bandName + '! Invite your first bandmate from Mates.', {tone:'success', duration:6000}); }, 600);
+  else if(info.created) setTimeout(function(){ toast('Welcome to ' + bandName + '! Start with your logo and band photo.', {tone:'success', duration:6000}); }, 600);
   else if(info.rejoined) setTimeout(function(){ toast('Welcome back to ' + bandName + '.', {tone:'success', duration:4000}); }, 600);   // REJOIN-REMOVED
   else if(info.raised) setTimeout(function(){ toast('You\'re now a musician in ' + bandName + '.', {tone:'success', duration:4000}); }, 600);
   else if(info.joined) setTimeout(function(){ toast('You joined ' + bandName + (membership.role === 'guest' ? ' as a sub (Guest).' : '.'), {tone:'success', duration:4000}); }, 600);
