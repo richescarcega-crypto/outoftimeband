@@ -134,7 +134,7 @@
   {
    "id": "saved",
    "who": "pat",
-   "text": "It says Flyer saved."
+   "text": "The flyer is saved."
   },
   {
    "id": "saved2",
@@ -195,7 +195,7 @@
   {
    "id": "posted",
    "who": "pat",
-   "text": "It says the flyer is posted to band chat."
+   "text": "It's posted in the band's chat."
   },
   {
    "id": "sam",

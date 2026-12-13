@@ -50,7 +50,7 @@
   {
    "id": "posted",
    "who": "pat",
-   "text": "It says Posted to the band."
+   "text": "Posted for the whole band."
   },
   {
    "id": "close",
@@ -104,7 +104,7 @@
   {
    "id": "downed",
    "who": "pat",
-   "text": "It says it's taken down for everyone."
+   "text": "It's gone for everyone."
   },
   {
    "id": "gone",

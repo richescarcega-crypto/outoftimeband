@@ -60,7 +60,7 @@
   {
    "id": "paid",
    "who": "pat",
-   "text": "It confirms $120 paid to Sam, by Venmo."
+   "text": "$120 to Sam, by Venmo, is on record."
   },
   {
    "id": "samlog",
@@ -88,7 +88,7 @@
   {
    "id": "sent",
    "who": "sam",
-   "text": "It says it's sent to the bandleader."
+   "text": "Pat's been sent Sam's report."
   },
   {
    "id": "bell",
