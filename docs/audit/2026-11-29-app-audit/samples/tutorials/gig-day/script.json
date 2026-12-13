@@ -11,7 +11,12 @@
   {
    "id": "hook",
    "who": "sam",
-   "text": "Want to see everything for today's show? Tap Tonight."
+   "text": "Want to see everything for today's show?"
+  },
+  {
+   "id": "hook2",
+   "who": "sam",
+   "text": "On Home, tap your Next gig shortcut. On gig day, it reads Tonight."
   },
   {
    "id": "where",

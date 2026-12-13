@@ -128,6 +128,10 @@ test('TUT-D It\'s gig day: Sam opens Tonight from Home and finds the times, the 
   R.say(sam, 'hook');
   const pill = sp.locator('#oot-twin .oot-pill-gig');
   assert.equal(flat(await pill.innerText()), 'TONIGHT ' + GIG + ' Load-in 5:00 PM');
+  await R.until(1, 0.3);
+  // Request 97 (Rich, Video 29): the pill is the Next gig shortcut, which reads Tonight on the gig's day
+  // (_ootTwinWhen compares the date). Ringed while that's said, then tapped.
+  R.say(sam, 'hook2');
   await R.quick(sam, pill);
   await sp.waitForSelector('#oot-show .sv-card .sv-songs', { timeout: 20000 });
   await R.settle();
@@ -150,8 +154,9 @@ test('TUT-D It\'s gig day: Sam opens Tonight from Home and finds the times, the 
   await tapToast(R, sam, '#oot-show .sv-ack', 'Got it', 'ackd', /^Acknowledged — Pat/);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
   await sp.waitForFunction(() => /You acknowledged this/.test(document.getElementById('oot-show').innerText), null, { timeout: 15000 });
   // Request 85 (Dec 13): the toast line already says it's marked; the mark is ringed without a second line.
-  await R.showEach(sam, [sp.locator('#oot-show .gc-acked')]);
-  await R.settle();
+  // DEAD-AIR (re-takes, Dec 13: 4.8 s, then 3.9 s by silencedetect; the gate is 3.5 s): a 0.6 s ring that doesn't wait
+  // for the line (the toast line has already settled), then straight on to the note.
+  if (RECORD) { await R.spot(sam, sp.locator('#oot-show .gc-acked')); await sp.waitForTimeout(600); await R.unspot(sam); }
   const sv2 = flat(await sp.innerText('#oot-show'));
   assert.match(sv2, /For this show Use the side door on Pier Road/i);
   assert.match(sv2, /Setlist Pier Street Set Published rev 1 .*1\. Harbor Lights G 2\. Midnight Ferry E 3\. Last Call D/i);
