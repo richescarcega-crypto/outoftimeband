@@ -26,7 +26,7 @@
   {
    "id": "menu",
    "who": "sam",
-   "text": "Your pay report, reimbursements, how to pay me, past gigs, and share the pay log."
+   "text": "Options: pay report, reimbursements, How to pay me, Past gigs, and Share Pay log."
   },
   {
    "id": "open",
@@ -56,7 +56,7 @@
   {
    "id": "save",
    "who": "sam",
-   "text": "Tap Save. Only the band's owners and admins can see it.",
+   "text": "To keep it, tap Save. Only owners and admins see it.",
    "taps": [
     "Save"
    ]
@@ -64,7 +64,7 @@
   {
    "id": "saved",
    "who": "sam",
-   "text": "Saved. Your bandleader Pat can now see how to pay you."
+   "text": "It's saved. Your bandleader Pat can now see how to pay you."
   },
   {
    "id": "next",
