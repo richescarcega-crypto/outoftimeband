@@ -29923,10 +29923,44 @@ function _ootMyBandRole(){
 }
 function _ootAvIsAdmin(){ var r = _ootMyBandRole(); return r === 'owner' || r === 'admin'; }
 
+/** BLACKOUT-VIEW (Dec 13): someone who can't change a blackout (a bandmate's, or the whole band's for a musician)
+ *  sees it read-only, like a rehearsal's details: who, date, time, note and the X. No inputs, no Save, no dropdown. */
+function _ootAvOpenReadOnly(ev){
+  var AV = window.OOT_AVAILABILITY;
+  _ootAvEditor = null;
+  _r368SetDetailFit('rehearsal');
+  document.getElementById('gd-title').textContent = 'Blackout';
+  var b = document.getElementById('gd-body');
+  b.innerHTML = '';
+  b.removeAttribute('data-av-editor');
+  b.classList.add('r366-gig-body');
+  b.setAttribute('data-av-view', '1');
+  var band = AV.scopeOf(ev) === 'band';
+  var who = band ? 'Whole band' : (ev.memberName || _ootRehName(ev.memberId) || 'A bandmate');
+  var datePretty = ev.date ? fmtGigDateForNotif(ev.date) : '';
+  var when = AV.timeLabel(ev.startTime || '', ev.endTime || '');
+  when = when.charAt(0).toUpperCase() + when.slice(1);
+  var html = '<div class="r366-gig-hero av-view-hero"><div class="r366-gig-kicker">Blackout</div>' +
+    '<div class="r366-gig-title">' + _r366Esc(band ? 'Whole band unavailable' : who + ' can\'t play') + '</div>' +
+    '<div class="r366-gig-sub">' + _r366Esc([datePretty, when].filter(Boolean).join(' · ')) + '</div></div>';
+  html += '<div class="r366-gig-grid av-view-grid">';
+  html += _r366FieldHtml('Who', who, {big:true});
+  html += _r366FieldHtml('Date', datePretty, {big:true});
+  html += _r366FieldHtml('Time', when);
+  html += '</div>';
+  html += '<div class="r366-gig-notes-card"><div class="r366-gig-label">Note</div><div class="r366-gig-notes av-view-note' + (ev.note ? '">' + _r366Esc(ev.note) : ' oot-empty">Not set') + '</div></div>';
+  b.innerHTML = html;
+  opM('gig-detail-modal');
+}
+
 function _ootOpenAvailabilitySheet(ev){
   var AV = window.OOT_AVAILABILITY;
   var isNew = !ev;
   var me = String(ME);
+  // A gig's or rehearsal's ⋮ from the last details screen doesn't belong on a blackout.
+  var staleMenu = document.getElementById('r366-gig-menu-wrap'); if(staleMenu) staleMenu.remove();
+  var gb = document.getElementById('gd-body'); if(gb) gb.removeAttribute('data-av-view');
+  if(ev && !AV.canEdit(ev, me, _ootMyBandRole())){ _ootAvOpenReadOnly(ev); return; }
   var scope = ev ? AV.scopeOf(ev) : 'member';
   _ootAvEditor = {
     ev: ev || null,

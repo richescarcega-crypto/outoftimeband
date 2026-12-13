@@ -100,12 +100,12 @@ async function musician(label, band, user) {
   await s.page.waitForFunction(() => _ootRehStore().status() !== 'loading' && members.length > 0, null, { timeout: 15000 });
   return s;
 }
-/** Calendar → a day → "+ add" chooser → UNAVAILABLE (the real chooser buttons). */
+/** Calendar → a day → "+ add" chooser → Blackout (the real chooser buttons). */
 async function openUnavailableFor(page, date) {
   await page.click('#tb-cal');
   await page.waitForTimeout(300);
   await page.evaluate((d) => { CY = Number(d.slice(0, 4)); CM = Number(d.slice(5, 7)) - 1; rCal(); openNewEventModal(Number(d.slice(8, 10))); }, date);
-  await page.locator('#eex button', { hasText: 'UNAVAILABLE' }).click();
+  await page.locator('#eex button', { hasText: 'Blackout' }).click();
   await page.waitForSelector('#gd-body[data-av-editor] .av-save');
 }
 /** Opens an existing entry the way tapping it on Calendar does. */
@@ -113,6 +113,23 @@ async function openEntry(page, id) {
   await page.click('#tb-cal');
   await page.evaluate((eid) => editEv(eid), id);
   await page.waitForSelector('#gd-body[data-av-editor] .av-save');
+}
+/** BLACKOUT-VIEW: an entry this person can't change opens read-only (no inputs, no Save, no dropdown). */
+async function openView(page, id) {
+  await page.click('#tb-cal');
+  await page.evaluate((eid) => editEv(eid), id);
+  await page.waitForSelector('#gig-detail-modal.on #gd-body[data-av-view]');
+}
+async function viewState(page) {
+  return page.evaluate(() => {
+    const b = document.getElementById('gd-body');
+    const fields = {};
+    b.querySelectorAll('.r366-gig-field').forEach((f) => { fields[f.querySelector('.r366-gig-label').textContent.trim()] = f.querySelector('.r366-gig-value').textContent.trim(); });
+    return { title: document.getElementById('gd-title').innerText.trim(), heading: b.querySelector('.r366-gig-title').innerText.trim(), fields,
+      note: b.querySelector('.av-view-note').innerText.trim(),
+      controls: b.querySelectorAll('input, select, textarea, button').length, save: !!document.querySelector('#gig-detail-modal .av-save'),
+      menu: !!document.getElementById('r366-gig-menu-wrap'), close: !!document.querySelector('#gig-detail-modal.on [onclick="clM(\'gig-detail-modal\')"]') };
+  });
 }
 async function editorState(page) {
   return page.evaluate(() => {
@@ -178,7 +195,7 @@ test('AB1 Dana marks an evening unavailable in ALPHA; the leader sees it beside 
     [`bands/${BRAVO}/events/${SAME_ID}`, entry(BRAVO, SAME_ID, 'b3', 'b3', D3)]
   ]);
   const dana = await musician('AB1-dana', ALPHA, USERS.dana);
-  // Dana: Calendar → day → UNAVAILABLE. Her own entry; no bandmate choice for a member.
+  // Dana: Calendar → day → Blackout. Her own entry; no bandmate choice for a member.
   await openUnavailableFor(dana.page, D4);
   let ed = await editorState(dana.page);
   assert.deepEqual([ed.who, ed.whoDisabled, ed.save, ed.notice], ['a3', true, 'Mark unavailable', '']);
@@ -269,10 +286,10 @@ test('AB2 date ranges and whole-band blackouts: inclusive days, band blackout se
   const lines = await confirmSheetLines(avery.page);
   assert.equal(lines[0][0], 'Whole band — Band blackout from 8:00 PM');
   assert.ok(lines[1].includes('Blake Alpha — Unavailable all day · No answer yet'));
-  // Blake can't edit or remove the band blackout.
-  await openEntry(blake.page, String(band.id));
-  const ed = await editorState(blake.page);
-  assert.deepEqual([ed.saveDisabled, ed.del], [true, false]);
+  // Blake can't edit or remove the band blackout: it opens read-only (BLACKOUT-VIEW).
+  await openView(blake.page, String(band.id));
+  const v = await viewState(blake.page);
+  assert.deepEqual([v.title, v.heading, v.fields.Who, v.fields.Time, v.controls, v.save], ['Blackout', 'Whole band unavailable', 'Whole band', 'From 8:00 PM', 0, false]);
   for (const s of [blake, avery]) { await noSharedAvailability(s.page, 'AB2'); }
   for (const s of [blake, avery]) await s.ctx.close();
 });
@@ -280,11 +297,14 @@ test('AB2 date ranges and whole-band blackouts: inclusive days, band blackout se
 test('AB3 a member can\'t change someone else\'s entry; an admin demoted while editing can\'t save', async () => {
   const danaEntry = entry(ALPHA, SAME_ID, 'a3', 'a3', D4, { startTime: '18:00', endTime: '23:00' });
   await resetData([[`bands/${ALPHA}/events/${SAME_ID}`, danaEntry]]);
-  // Blake (member) opens Dana's entry: read-only, and the database refuses a direct write.
+  // Blake (member) opens Dana's entry: a read-only Blackout view (BLACKOUT-VIEW): who, date, time, note and the X;
+  // no inputs, no Save, no dropdown, no leftover ⋮. The database refuses a direct write too.
   const blake = await musician('AB3-blake', ALPHA, USERS.blake);
-  await openEntry(blake.page, SAME_ID);
-  let ed = await editorState(blake.page);
-  assert.deepEqual([ed.notice, ed.save, ed.saveDisabled, ed.del], ['This is Dana Both\'s entry. Only they, an owner or an admin can change it.', 'Can\'t save', true, false]);
+  await openView(blake.page, SAME_ID);
+  const v = await viewState(blake.page);
+  assert.deepEqual([v.title, v.heading, v.fields.Who, v.fields.Time, v.controls, v.save, v.menu, v.close], ['Blackout', 'Dana Both can\'t play', 'Dana Both', '6:00 PM–11:00 PM', 0, false, false, true]);
+  assert.ok(v.fields.Date, 'the date is shown');
+  await shot(blake.page, 'ab3-blackout-view');
   const direct = await blake.page.evaluate(async (id) => {
     const out = {};
     try { await db.doc('bands/alpha-crew/events/' + id).update({ endTime: '19:00', updatedBy: 'a2' }); out.update = 'ok'; } catch (e) { out.update = e.code; }
@@ -292,16 +312,22 @@ test('AB3 a member can\'t change someone else\'s entry; an admin demoted while e
     return out;
   }, SAME_ID);
   assert.deepEqual(direct, { update: 'permission-denied', del: 'permission-denied' });
-  // Calling the save anyway (stale screen): refused in the app too.
+  // Calling the save anyway (no editor is open): nothing is written.
   await blake.page.evaluate(() => _ootAvSave());
-  await waitForToast(blake.page, (t) => t.text === 'Not saved — you can only change your own availability.' && isError(t));
   assert.equal((await readDoc(testEnv, `bands/${ALPHA}/events/${SAME_ID}`)).endTime, '23:00');
+  // Dana still gets the edit form for her own entry.
+  const dana = await musician('AB3-dana', ALPHA, USERS.dana);
+  await openEntry(dana.page, SAME_ID);
+  const own = await editorState(dana.page);
+  assert.deepEqual([own.save, own.del, own.notice], ['Save changes', true, '']);
+  assert.equal(await dana.page.locator('#gd-body[data-av-view]').count(), 0);
+  await dana.ctx.close();
 
   // Casey (admin) opens Dana's entry to correct it; Avery demotes Casey meanwhile.
   const casey = await musician('AB3-casey', ALPHA, USERS.casey);
   const avery = await musician('AB3-avery', ALPHA, USERS.avery);
   await openEntry(casey.page, SAME_ID);
-  ed = await editorState(casey.page);
+  let ed = await editorState(casey.page);
   // Save is dimmed until something changes (SAVE-WHEN-CHANGED); the change enables it.
   assert.deepEqual([ed.saveDisabled, ed.notice.startsWith('Correcting on behalf of Dana Both as an admin')], [true, true]);
   await casey.page.fill('#gd-body .av-endTime', '20:00');
