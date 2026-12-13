@@ -16,7 +16,7 @@ import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, co
 import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys, PW } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, BAND, CAST } from './tutorial-kit.mjs';
-import { keepCut, held } from './tutorial-recut.mjs';
+import { keepCut, held, toastLine } from './tutorial-recut.mjs';
 import { paced } from './tutorial-paced.mjs';
 
 const require = createRequire(import.meta.url);
@@ -70,10 +70,14 @@ test('TUT-START Create your band: a new leader signs up and starts the band, wit
   await held(R, pat, '#oot-onboard .onb-band-name');   // the finished entry, ringed
   await P.tap(pat, '#oot-onboard .onb-create-band', 'Create my band');
   await J.waitOnb(p, 'none');
+  await toastLine(R, P, pat, 'made', /^Welcome to Harbor Street Band! Invite your first bandmate from Mates\.$/);   // Rich: said while it's up
   await J.homeShows(p, BAND);
   R.say(pat, 'home');
   for (const t of ['#tb-home', '#tb-cal', '#tb-band', '#tb-chat']) assert.ok(await p.isVisible(t), t + ' is along the bottom');
   await P.show(pat, p.locator('#tb-home').locator('xpath=..'));
+  await P.settle(pat);
+  R.say(pat, 'overview');   // Rich: every note on screen is spoken about
+  await P.show(pat, p.locator('#oot-newhere .nh-go'));
   await P.settle(pat);
   R.say(pat, 'next');
   await P.settle(pat);

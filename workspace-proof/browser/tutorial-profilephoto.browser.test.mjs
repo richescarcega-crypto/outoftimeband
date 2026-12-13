@@ -21,7 +21,7 @@ import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, CAST, ART, PORTRAITS } from './tutorial-kit.mjs';
 import { paced } from './tutorial-paced.mjs';
-import { band, homeHasArt, keepCut, menuTour, held } from './tutorial-recut.mjs';
+import { band, homeHasArt, keepCut, menuTour, held, toastLine } from './tutorial-recut.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -66,6 +66,9 @@ test('TUT-PROFILE Add your profile photo: Sam sets her photo from Mates ⋮, and
   R.say(sam, 'hook');   // rules 10 and 18: on Home, the question names the button, ringed before the tap
   await P.tap(sam, '#tb-band', 'Mates');
   await sp.waitForSelector('#band-roster-menu-btn', { state: 'visible' });
+  R.say(sam, 'nudge');   // Rich: every note on screen is spoken about
+  await P.show(sam, sp.locator('#oot-pphoto-prompt'));
+  await P.settle(sam);
   R.say(sam, 'dots');
   await P.quick(sam, sp.locator('#band-roster-menu-btn'));
   const mine = sp.locator('#band-roster-action-sheet .rm-photo');
@@ -86,6 +89,7 @@ test('TUT-PROFILE Add your profile photo: Sam sets her photo from Mates ⋮, and
   R.say(sam, 'save');   // Rich: before Save, ring what the preview shows and hold it
   await held(R, sam, '#oot-media .med-stage');
   await P.tap(sam, '#oot-media .med-save', 'Save');
+  await toastLine(R, P, sam, 'saved', /^Profile photo saved$/);   // Rich: the toast is said while it's up
   await sp.waitForSelector('#oot-media', { state: 'detached', timeout: 20000 });
   // After Save, Mates shows "How your bandmates see you" (BANDVIEW): her card with the new photo.
   const bv = sp.locator('#oot-bv-card');

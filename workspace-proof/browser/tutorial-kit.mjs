@@ -328,6 +328,7 @@ export function checkScript(SCRIPT) {
     const words = l.text.split(/\s+/).filter(Boolean).length;
     if (words > T2.WORDS) bad.push(`${l.id}: ${words} words (at most ${T2.WORDS})`);
     for (const [re, w] of BANNED) if (re.test(l.text)) bad.push(`${l.id}: says "${w}"`);
+    if (/calendar/i.test(l.text) && !/band app|band's|native|iPhone|Google|calendar file/i.test(l.text)) bad.push(`${l.id}: says "calendar" without saying which (the band app's Calendar, or the iPhone's Calendar app / Google Calendar)`);
     for (const t of l.taps || []) if (!l.text.includes(t)) bad.push(`${l.id}: quotes "${t}" but doesn't say it`);
   });
   assert.deepEqual(bad, [], 'the script follows template 2');

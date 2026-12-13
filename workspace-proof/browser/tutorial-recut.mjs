@@ -113,3 +113,17 @@ export async function menuTour(R, s, sheet, ms = 1000, rows = '.songs-sheet-btn'
   await R.showEach(s, items, ms);
   return labels;
 }
+
+/** Rich, Dec 13: a toast is spoken about while it's up, ringed, and still on screen when its line ends. Waits for
+ *  the app's own toast (#app-toast) with `re`, says line `id`, rings it, waits for the line to finish, and fails
+ *  if the toast went before the line did. Nothing here lengthens the toast: its duration is the app's. */
+export async function toastLine(R, P, s, id, re) {
+  const t = s.page.locator('#app-toast').filter({ hasText: re });
+  await t.waitFor({ state: 'visible', timeout: 10000 });
+  R.say(s, id);
+  if (!process.env.OOT_RECORD_TUTORIAL) return;
+  await R.spot(s, t);
+  await P.settle(s);
+  assert.ok(await t.isVisible(), `TOAST-HELD: the toast is still up when "${id}" ends`);
+  await R.unspot(s);
+}

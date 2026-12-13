@@ -23,7 +23,7 @@ import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys, PW } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, BAND, CAST } from './tutorial-kit.mjs';
 import { paced } from './tutorial-paced.mjs';
-import { band, gigWithSetlist, homeHasArt, quiet, GIG, SETLIST, keepCut, held } from './tutorial-recut.mjs';
+import { band, gigWithSetlist, homeHasArt, quiet, GIG, SETLIST, keepCut, held, toastLine } from './tutorial-recut.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -94,10 +94,14 @@ test('TUT-INVITED Got an invite? Ed opens his link, makes an account, joins, fin
   R.say(ed, 'join');
   await P.tap(ed, '#oot-onboard .onb-join', 'Join band');
   await J.waitOnb(e, 'none');
+  await toastLine(R, P, ed, 'joined', /^You joined Harbor Street Band\.$/);   // Rich: the toast is said while it's up
   await J.homeShows(e, BAND);
   await homeHasArt(e);   // rule 7: the band's logo and photo, before Home is filmed
   R.say(ed, 'in');
   await R.showEach(ed, [e.locator('#oot-twin .oot-pill-gig'), e.locator('#oot-twin .oot-pill-reh')]);
+  await P.settle(ed);
+  R.say(ed, 'overview');   // Rich: every note on screen is spoken about
+  await P.show(ed, e.locator('#oot-newhere .nh-go'));
   await P.settle(ed);
   R.say(ed, 'setlist');
   await P.tap(ed, '#tb-sets', 'Setlists');
