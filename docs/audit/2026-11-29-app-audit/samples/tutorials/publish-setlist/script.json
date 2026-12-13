@@ -8,24 +8,103 @@
   "note": "Harbor Street Band's setlist Pier Street Set is built for the gig Pier Street Social (off camera: the lesson Build a timed setlist). Pat: Home → Setlists → the setlist → ⋮ → Publish for the gig → what's in it and who's told → Publish. Sam: Home → the setlist notice → Open the gig → Got it. Pat: the gig shows who has it. Made from share-setlist lines 1–9 (TUT-RECUT row 13). The button reads 'Publish rev 1'; the line says 'the Publish button' (template 2 doesn't say rev). Starts on Home (TUT-RECUT rule 10).",
   "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
   "lines": [
-    {"id": "hook", "who": "pat", "text": "Want to send a setlist to the band?"},
-    {"id": "sets", "who": "pat", "text": "Tap Setlists."},
-    {"id": "open", "who": "pat", "text": "Tap the setlist to open it."},
-    {"id": "draft", "who": "pat", "speed": 0.9, "text": "Any changes you make are saved as a draft."},
-    {"id": "draft2", "who": "pat", "speed": 0.9, "text": "Your band won't see them until you send them."},
-    {"id": "dots", "who": "pat", "text": "Want to see the options for this setlist? Tap the three dots."},
-    {"id": "opts", "who": "pat", "text": "You can add or reorder songs, rename or share the set, and more."},
-    {"id": "publish", "who": "pat", "text": "In our example, let's tap Publish for the gig.", "taps": ["Publish for the gig"]},
-    {"id": "summary", "who": "pat", "text": "It shows what's in this setlist, and who needs to know."},
-    {"id": "who", "who": "pat", "text": "Who needs to know: everyone's ticked, so they all get a banner."},
-    {"id": "untick", "who": "pat", "text": "Don't need to tell someone? Untick them, and the count goes down."},
-    {"id": "tickback", "who": "pat", "text": "Tick them again, and the whole band hears about it."},
-    {"id": "send", "who": "pat", "text": "Tap Publish. This first version is revision 1."},
-    {"id": "sam", "who": "sam", "text": "On Sam's phone, a banner shows up on Home. Tap it."},
-    {"id": "opengig", "who": "sam", "text": "The setlist is ready. Tap Open the gig in Harbor Street Band."},
-    {"id": "gotit", "who": "sam", "text": "Tap Got it, so Pat knows you have it."},
-    {"id": "view", "who": "sam", "text": "Then tap View setlist to see the songs."},
-    {"id": "songs", "who": "sam", "text": "There they are, in the order the band will play them."},
-    {"id": "next", "who": "sam", "text": "Next: Change the order and send it again."}
+    {
+      "id": "hook",
+      "who": "pat",
+      "text": "Want to send a setlist to the band?"
+    },
+    {
+      "id": "sets",
+      "who": "pat",
+      "text": "Tap Setlists."
+    },
+    {
+      "id": "open",
+      "who": "pat",
+      "text": "Tap the setlist to open it."
+    },
+    {
+      "id": "draft",
+      "who": "pat",
+      "speed": 0.9,
+      "text": "Any changes you make are saved as a draft."
+    },
+    {
+      "id": "draft2",
+      "who": "pat",
+      "speed": 0.9,
+      "text": "Your band won't see them until you send them."
+    },
+    {
+      "id": "dots",
+      "who": "pat",
+      "text": "Want to see the options for this setlist? Tap the three dots."
+    },
+    {
+      "id": "opts",
+      "who": "pat",
+      "text": "You can add or reorder songs, rename or share the set, and more."
+    },
+    {
+      "id": "publish",
+      "who": "pat",
+      "text": "In our example, let's tap Publish for the gig.",
+      "taps": [
+        "Publish for the gig"
+      ]
+    },
+    {
+      "id": "summary",
+      "who": "pat",
+      "text": "It shows what's in this setlist."
+    },
+    {
+      "id": "who",
+      "who": "pat",
+      "text": "Who needs to know: all 4 bandmates are ticked, so everyone gets a notice."
+    },
+    {
+      "id": "send",
+      "who": "pat",
+      "text": "This first version is revision 1. Tap Publish revision 1.",
+      "taps": [
+        "Publish revision 1"
+      ]
+    },
+    {
+      "id": "sent",
+      "who": "pat",
+      "text": "A green note says it went to all 4 bandmates."
+    },
+    {
+      "id": "sam",
+      "who": "sam",
+      "text": "On Sam's phone, a banner shows up on Home. Tap it."
+    },
+    {
+      "id": "opengig",
+      "who": "sam",
+      "text": "The setlist is ready. Tap Open the gig in Harbor Street Band."
+    },
+    {
+      "id": "gotit",
+      "who": "sam",
+      "text": "Tap Got it, so Pat knows you have it."
+    },
+    {
+      "id": "view",
+      "who": "sam",
+      "text": "Then tap View setlist to see the songs."
+    },
+    {
+      "id": "songs",
+      "who": "sam",
+      "text": "There they are, in the order the band will play them."
+    },
+    {
+      "id": "next",
+      "who": "sam",
+      "text": "Next: Change the order and send it again."
+    }
   ]
 }

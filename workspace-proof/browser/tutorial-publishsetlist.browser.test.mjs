@@ -2,7 +2,7 @@
 // paced by tutorial-paced.mjs. Made from the first part of the old share-setlist lesson (that test stays for now).
 // Harbor Street Band has its five people, logo and band photo, four songs, the gig Pier Street Social on Saturday Dec 19
 // and its setlist Pier Street Set (all off camera: tutorial-setlistband.mjs).
-// Pat: Home → Setlists → the setlist → ⋮ → Publish for the gig → what's in it and who's told → Publish rev 1.
+// Pat: Home → Setlists → the setlist → ⋮ → Publish for the gig → what's in it and who's told (all 4 ticked) → Publish revision 1.
 // Sam: Home → the setlist notice → Open the gig → Got it. Ends: "Next: Change the order and send it again."
 //
 // It also proves what it shows: the published version holds the four songs in order, and Sam's Got it is stored.
@@ -24,6 +24,7 @@ import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, clockScript, CLOCK } from './tutorial-kit.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
 import { richRules } from './tutorial-richrules.mjs';
+import { toastTap } from './tutorial-recut.mjs';
 import { SET, SONGS, setlistBand } from './tutorial-setlistband.mjs';
 
 const require = createRequire(import.meta.url);
@@ -99,22 +100,24 @@ test('TUT-PUB Send the setlist to the band: Pat publishes the setlist for the gi
   for (const n of ['Sam Okafor', 'Ed Brooks', 'Jo Marsh', 'Dana Reyes']) assert.match(flat(await p.innerText('#oot-pub')), new RegExp(n));
   assert.equal(await p.locator('#oot-pub .gc-r:checked').count(), 4, 'everyone is ticked');
   R.say(pat, 'summary');
-  await R.showEach(pat, [p.locator('#oot-pub .pub-summary'), p.locator('#oot-pub .gc-who').first().locator('xpath=..')]);   // SHOW-EACH (rule 16)
-  R.say(pat, 'send');
-  assert.equal(flat(await p.innerText('#oot-pub .pub-save')), 'Publish rev 1');
-  await P.quick(pat, p.locator('#oot-pub .pub-save'));
-  await waitForToast(p, (t) => t.text === 'Published rev 1 — sent to 4');
-  await P.settle(pat);
+  await R.showEach(pat, [p.locator('#oot-pub .pub-summary')]);
+  // Who needs to know (Rich, Dec 13): everyone's ticked to start; unticking is taught in the next lesson.
+  const box = p.locator('#oot-pub .pub-who-box');
+  assert.equal(flat(await box.locator('.ow-count').innerText()), 'All 4 bandmates');
+  R.say(pat, 'who');
+  await R.showEach(pat, [box.locator('.ow-list'), box.locator('.ow-count')]);   // SHOW-EACH (rule 16)
+  assert.equal(flat(await p.innerText('#oot-pub .pub-save')), 'Publish revision 1');
+  await toastTap(R, P, pat, '#oot-pub .pub-save', 'Publish revision 1', 'sent', /^Published revision 1 — sent to 4$/);
   R.seg.end(g, pat);
 
   // ── Sam: Got it. ──
-  await sp.waitForFunction(() => /Setlist updated: Pier Street Set \(rev 1\)/.test((document.getElementById('oot-home-notices') || {}).innerText || ''), null, { timeout: 20000 });
+  await sp.waitForFunction(() => /Setlist updated: Pier Street Set \(revision 1\)/.test((document.getElementById('oot-home-notices') || {}).innerText || ''), null, { timeout: 20000 });
   await artShows(sp);   // rule 7: the filmed Home has its logo and photo
   g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);
   R.say(sam, 'sam');
   await P.quick(sam, sp.locator('#oot-home-notices'));
-  const it = sp.locator('#oot-notice-sheet .ns-item', { hasText: '(rev 1)' }).first();
+  const it = sp.locator('#oot-notice-sheet .ns-item', { hasText: '(revision 1)' }).first();
   await it.waitFor({ state: 'visible' });
   R.say(sam, 'opengig');
   assert.equal(flat(await it.locator('.ns-open').innerText()), 'Open the gig in Harbor Street Band');
