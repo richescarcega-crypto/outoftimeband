@@ -292,3 +292,4 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 
 - 2026-12-13: Video 34d second-band v4 (3496309, 4:20) sent to Rich. It has the 156 option a fit hint, "Don't like how it fits?", Change band photo, and closing the menu with the X.
 - 2026-12-13: Request 170 app fix ready on recut-a (not yet committed). DM threads with a removed member stay for remaining members, read-only, with "(left the band)" and the composer replaced by a note. Rules R8.5 and chat-former browser test pass; the old build fails. Approved by the lead.
+- 2026-12-13: Video 12 build-setlist re-take (824dd84, 2:13, 1d1150f4) approved by the lead under request 169. The "Want to…" opener is gone, the "linked" line appears once plus its confirmation, and only Add set break is ringed in the menu. Frames checked.
