@@ -106,6 +106,7 @@ test('TUT-LOOK Make it your band: Pat changes the logo (HEIC turned away, Circle
   await p.waitForFunction(() => /^Save$/.test((document.querySelector('#oot-media .med-save') || {}).textContent || ''));
   await P.settle(pat);
   // The shape row, left to right: Original shape, then Circle (the one tapped).
+  assert.deepEqual(await p.$$eval('#oot-media .med-shape', (bs) => bs.filter((b) => b.offsetParent).map((b) => b.dataset.v)), ['original', 'circle'], 'the shape row is these two, both named');
   R.say(pat, 'shape');
   await R.sameLabel(pat, '#oot-media .med-shape[data-v="original"]', 'Original shape');
   await P.show(pat, p.locator('#oot-media .med-shape[data-v="original"]'));

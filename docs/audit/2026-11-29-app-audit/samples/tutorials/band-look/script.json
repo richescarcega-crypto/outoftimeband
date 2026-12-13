@@ -98,7 +98,7 @@
     {
       "id": "photodots",
       "who": "pat",
-      "text": "Want to see the options for Home again? Tap the three dots."
+      "text": "Tap the three dots again."
     },
     {
       "id": "photo",
@@ -106,7 +106,7 @@
       "taps": [
         "Change band photo"
       ],
-      "text": "Same menu. This time, tap Change band photo."
+      "text": "This time, tap Change band photo."
     },
     {
       "id": "sharp",
