@@ -112,7 +112,7 @@
   // in the order a band meets them. Each lesson keeps a small chip naming the tab it happens on.
   var JOB_GROUPS = [
     { id: 'start', title: 'Start here', sub: 'Your first steps', ico: '🚀', c: '#e866b4', d: '#9c2f74', ids: ['profile-photo', 'invite', 'quick-start', 'alerts', 'feedback'] },
-    { id: 'setup', title: 'Set up your band', ico: '', img: 'css/tab-mates.png', c: '#ff8a3d', d: '#995325', ids: ['mates', 'band-look', 'roles', 'import-songs', 'photos', 'contacts', 'second-band'] },
+    { id: 'setup', title: 'Set up your band', ico: '', img: 'css/tab-mates.png', c: '#ff8a3d', d: '#995325', ids: ['mates', 'band-look', 'roles', 'contacts', 'second-band', 'import-songs', 'photos'] },
     { id: 'songs', title: 'Songs & setlists', ico: '📀', c: '#14b8a6', d: '#0c6e64', ids: ['propose-song', 'find-recording', 'fill-details', 'build-setlist', 'share-setlist'] },
     { id: 'reh', title: 'Rehearsals', ico: '📅', c: '#4f7bff', d: '#2f4a99', ids: ['propose-rehearsal', 'share-rehearsal', 'unavailable', 'phone-calendar'] },
     { id: 'gigs', title: 'Gigs', ico: '🎤', c: '#7a5cff', d: '#45339b', ids: ['book-gig', 'sub-gig', 'flyer', 'gig-day'] },

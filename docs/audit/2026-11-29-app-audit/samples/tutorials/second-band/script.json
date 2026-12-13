@@ -26,7 +26,7 @@
       "taps": [
         "Create another band"
       ],
-      "text": "In our example, let's tap Create another band."
+      "text": "Tap Create another band."
     },
     {
       "id": "name",
@@ -49,7 +49,7 @@
     {
       "id": "joining",
       "who": "sam",
-      "text": "Invited to another band? Open the link, tap Join band: see Invite your musicians."
+      "text": "Invited to another band? Just open the link and tap Join band."
     },
     {
       "id": "switch",
