@@ -74,6 +74,8 @@ test('TUT-LOOK Make it your band: Pat changes the logo (HEIC turned away, Circle
   await P.hold(pat, 1200);   // the screen is up before its line is said
   R.say(pat, 'hook');   // rules 10, 16, 18: the logo and photo named and ringed, then the three dots, ringed before the tap
   await R.showEach(pat, [p.locator('#oot-band-logo'), p.locator('#oot-home-photo')]);
+  await P.settle(pat);
+  R.say(pat, 'dots');   // Rich: every ⋮ is led in with "Want to see the options for …? Tap the three dots."
   await P.quick(pat, p.locator('#home-menu-btn'));
   R.say(pat, 'options');   // the ⋮ menu: each option ringed top to bottom
   await menuTour(R, pat, p.locator('#home-menu-popup'));

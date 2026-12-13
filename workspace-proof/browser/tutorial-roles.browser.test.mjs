@@ -80,6 +80,9 @@ test('TUT-ROLES Roles: Pat makes Ed an admin (Guest explained), removes Jo and c
   await mate(p, 'Ed Brooks').waitFor({ timeout: 20000 });
   R.say(pat, 'role');
   assert.equal(flat(await e.innerText('#oot-band-bar .bb-role')), 'Musician', 'ROLE-WORDS: Ed\'s band bar says Musician');
+  await P.show(pat, mate(p, 'Ed Brooks'));
+  await P.settle(pat);
+  R.say(pat, 'dots');   // Rich: every ⋮ is led in with "Want to see the options for …? Tap the three dots."
   await P.quick(pat, mate(p, 'Ed Brooks').locator('.oot-pop-kebab'));
   const chg = p.locator('.cal-ev-menu .mbr-role-item');
   await chg.waitFor({ state: 'visible' });
@@ -121,6 +124,9 @@ test('TUT-ROLES Roles: Pat makes Ed an admin (Guest explained), removes Jo and c
   g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);
   R.say(pat, 'remove');
+  await P.show(pat, mate(p, 'Jo Marsh'));
+  await P.settle(pat);
+  R.say(pat, 'removedots');
   await P.quick(pat, mate(p, 'Jo Marsh').locator('.oot-pop-kebab'));
   const rm = p.locator('.cal-ev-menu .mbr-remove');
   await rm.waitFor({ state: 'visible' });
@@ -135,6 +141,8 @@ test('TUT-ROLES Roles: Pat makes Ed an admin (Guest explained), removes Jo and c
   await waitForToast(p, (t) => t.text === 'Jo Marsh removed from Harbor Street Band');
   await p.waitForFunction(() => !/Jo Marsh/.test(document.getElementById('ml').innerText), null, { timeout: 15000 });
   R.say(pat, 'wrong');
+  await P.settle(pat);
+  R.say(pat, 'wrongdots');
   await P.quick(pat, p.locator('#band-roster-menu-btn'));
   const inv = p.locator('#band-roster-action-sheet .rm-invite');
   await inv.waitFor({ state: 'visible', timeout: 10000 });

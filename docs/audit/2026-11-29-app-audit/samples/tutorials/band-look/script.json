@@ -11,7 +11,12 @@
     {
       "id": "hook",
       "who": "pat",
-      "text": "Want to change your band's logo or photo? From Home, tap the three dots."
+      "text": "Want to change your band's logo or photo? It starts here on Home."
+    },
+    {
+      "id": "dots",
+      "who": "pat",
+      "text": "Want to see the options for Home? Tap the three dots."
     },
     {
       "id": "options",
@@ -78,7 +83,7 @@
     {
       "id": "photodots",
       "who": "pat",
-      "text": "For the band photo, tap the same three dots."
+      "text": "Want to see the options for Home again? Tap the three dots."
     },
     {
       "id": "photo",

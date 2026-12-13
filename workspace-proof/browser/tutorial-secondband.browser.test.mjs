@@ -58,7 +58,9 @@ test('TUT-2BAND A second band: Sam starts The Low Tide Trio from Home ⋮, then 
 
   const g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);
-  R.say(sam, 'hook');   // rules 10 and 18: on Home, the question names the three dots, ringed before the tap
+  R.say(sam, 'hook');   // rules 10 and 18a: a plain question, on Home
+  await P.settle(sam);
+  R.say(sam, 'dots');   // Rich: every ⋮ is led in with "Want to see the options for …? Tap the three dots."
   await P.quick(sam, sp.locator('#home-menu-btn'));
   const mk = sp.locator('#home-menu-popup .hm-new-band');
   await mk.waitFor({ state: 'visible' });

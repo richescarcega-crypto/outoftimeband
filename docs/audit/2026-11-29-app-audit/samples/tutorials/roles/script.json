@@ -8,7 +8,7 @@
     {
       "id": "hook",
       "who": "pat",
-      "text": "Want to change someone's role, or remove someone? From Home, tap Mates.",
+      "text": "Want to make someone an admin, or remove someone? From Home, tap Mates.",
       "taps": [
         "Mates"
       ]
@@ -16,7 +16,12 @@
     {
       "id": "role",
       "who": "pat",
-      "text": "Ed is a Musician, like everyone when they join. Tap Ed's three dots."
+      "text": "Ed is a Musician, like everyone when they join."
+    },
+    {
+      "id": "dots",
+      "who": "pat",
+      "text": "Want to see the options for Ed? Tap Ed's three dots."
     },
     {
       "id": "options",
@@ -64,7 +69,12 @@
     {
       "id": "remove",
       "who": "pat",
-      "text": "Back on Pat's phone. Someone leaving the band? Tap their three dots."
+      "text": "Back on Pat's phone, Jo is leaving the band."
+    },
+    {
+      "id": "removedots",
+      "who": "pat",
+      "text": "Want to see the options for Jo? Tap Jo's three dots."
     },
     {
       "id": "remove2",
@@ -82,7 +92,12 @@
     {
       "id": "wrong",
       "who": "pat",
-      "text": "Sent a link to the wrong person? Tap the three dots at the top."
+      "text": "Sent a link to the wrong person? You can cancel it."
+    },
+    {
+      "id": "wrongdots",
+      "who": "pat",
+      "text": "Want to see the options for Mates? Tap the three dots."
     },
     {
       "id": "options2",

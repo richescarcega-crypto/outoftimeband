@@ -8,7 +8,12 @@
     {
       "id": "hook",
       "who": "sam",
-      "text": "Want to start or join a second band? From Home, tap the three dots."
+      "text": "Want to start or join a second band? It starts here on Home."
+    },
+    {
+      "id": "dots",
+      "who": "sam",
+      "text": "Want to see the options for Home? Tap the three dots."
     },
     {
       "id": "options",
