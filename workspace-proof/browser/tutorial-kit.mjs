@@ -152,7 +152,8 @@ export function recorder(L) {
   const afterNextTap = (fn) => { nextSettle = fn; };
   const pressed = async (s, el) => {
     const settleFn = nextSettle; nextSettle = null;
-    const t = (r) => { holds.push({ line: cur.id, ms: r.tapAt - r.ringAt }); lastTap = { line: cur.id, tapAt: r.tapAt }; return r; };
+    // A toast tap (settleFn) isn't timed for the after-hold: its toast's line starts at once, over the new screen.
+    const t = (r) => { holds.push({ line: cur.id, ms: r.tapAt - r.ringAt }); lastTap = settleFn ? null : { line: cur.id, tapAt: r.tapAt }; return r; };
     if (!L.v2) return t(await performLessonTap(s.page, el, () => until(1, 0), settleFn));
     await toastsGone(s.page);
     await el.scrollIntoViewIfNeeded();
