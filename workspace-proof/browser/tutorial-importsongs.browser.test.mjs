@@ -1,9 +1,10 @@
-// Browser story TUT-IMPORT (TUT-RECUT lesson 10, Dec 12): "Import your song list", on two phones, in template 2, paced
-// by tutorial-paced.mjs. Harbor Street Band has its five people, its logo and band photo (set off camera) and no songs.
-// Pat: Songs ⋮ → Import or paste songs → the paste box (pointed at) → Choose a file (.csv) → the preview of the file's four songs →
-// Also find a YouTube recording for each → Add 4 songs → the green note (recordings found) → the list, lengths still
-// needed (Rich, REQUESTS-LOG 47: a CSV file is the main path). Sam: his Songs tab has
-// the four songs. Ends: "Next: Fill in missing details." (that lesson, tutorial-filldetails, fills them in).
+// Browser story TUT-IMPORT (TUT-RECUT lesson 10, Dec 12; re-taken Dec 14): "Import or paste songs", on two phones, in
+// template 2, paced by tutorial-paced.mjs. Harbor Street Band has its five people, its logo and band photo (set off
+// camera) and no songs. Pat: Songs ⋮ → Import or paste songs (only that item rung) → the paste box → Choose a file
+// (.csv) → the preview of the file's four songs → a check mark cleared and set again → Also find a YouTube recording
+// for each → Add 4 songs → the green note (recordings found) → Songs reads "lengths needed" (Rich, REQUESTS-LOG 47: a
+// CSV file is the main path). Sam: their Songs tab has the four songs. Ends: "Next: Fill in missing details." (that
+// lesson, tutorial-filldetails, fills them in).
 //
 // It also proves what it shows: the four songs are stored with the YouTube recording the lookup found.
 //
@@ -49,7 +50,7 @@ after(async () => {
   if (testEnv) await testEnv.cleanup();
 });
 
-test('TUT-IMPORT Import your song list: Import or paste songs four songs with their recordings; Sam has the list', { timeout: 480000 }, async () => {
+test('TUT-IMPORT Import or paste songs: four songs with their recordings; Sam has the list', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const R = recorder(L), P = paced(R), RR = richRules(R, L);
   const init = L.INIT;   // every phone, filmed or not: the kit's clock and the New here? banner dismissed (kit 8a1f457)
@@ -81,17 +82,18 @@ test('TUT-IMPORT Import your song list: Import or paste songs four songs with th
   await p.waitForSelector('#songs-menu-btn', { state: 'visible' });
   R.say(pat, 'dots');
   await P.quick(pat, p.locator('#songs-menu-btn'));
-  await RR.menu(pat, p.locator('#songs-action-sheet'), [['opts', 4], ['opts2', 3]], ['Add new song', 'Import or paste songs', 'Suggest a song', 'Song suggestions', 'Find missing details', 'Share library', 'Delete songs']);
+  // Calsongs review (Dec 14): the Songs ⋮ menu is toured once, in Suggest a song (first in Help); here only the item
+  // tapped is rung and named.
+  const imp = p.locator('#songs-action-sheet .songs-sheet-btn', { hasText: 'Import or paste songs' }).first();
+  assert.equal(flat(await imp.locator('.songs-sheet-btn-sub').innerText().catch(() => '')), 'Paste a list, or choose a spreadsheet file (.csv)');
   R.say(pat, 'paste');
-  await P.tap(pat, p.locator('#songs-action-sheet .songs-sheet-btn', { hasText: 'Import or paste songs' }).first(), 'Import or paste songs',
-    p.locator('#songs-action-sheet .songs-sheet-btn', { hasText: 'Import or paste songs' }).first().locator('.songs-sheet-btn-label'));
+  await P.tap(pat, imp, 'Import or paste songs', imp.locator('.songs-sheet-btn-label'));
   await p.waitForSelector('#import-songs-textarea');
   // Rich (REQUESTS-LOG 47, CSV-FILE): a spreadsheet saved as CSV is the main path; pasting a list is the alternative.
   const box = p.locator('#import-songs-textarea');
   assert.match(await box.getAttribute('placeholder'), /^Free Bird - Lynyrd Skynyrd\n/, 'the box shows an example, one song per line');
   R.say(pat, 'box');
-  await P.show(pat, box);
-  await P.settle(pat);
+  await RR.along(pat, 'box', [[box, 'paste a list']]);
   const fileBtn = p.locator('#import-songs-file-btn');
   assert.equal(flat(await fileBtn.innerText()), 'Choose a file (.csv)');
   R.say(pat, 'file');
@@ -104,27 +106,39 @@ test('TUT-IMPORT Import your song list: Import or paste songs four songs with th
   assert.match(flat(await p.innerText('#import-songs-preview-summary')), /^harbor-street-songs\.csv · 4 songs\b/);
   assert.equal(await p.locator('#import-songs-preview-list .import-song-check:checked').count(), 4);
   R.say(pat, 'picked');
-  // SHOW-EACH (rule 16): the file's name and count, then its songs.
-  await R.showEach(pat, [p.locator('#import-songs-preview-summary'), p.locator('#import-songs-preview-list')]);
+  // The file's name and count, then its songs, each rung as it's said.
+  await RR.along(pat, 'picked', [[p.locator('#import-songs-preview-summary'), 'file picker'], [p.locator('#import-songs-preview-list'), 'its songs']]);
+  // Calsongs review (Dec 14): the check mark is cleared on camera, on the first song (its title in view), then set again.
+  const first = p.locator('#import-songs-preview-list .ip-row').first();
+  const tick = first.locator('.import-song-check');
+  await first.scrollIntoViewIfNeeded();
   R.say(pat, 'check');
-  await R.showEach(pat, [p.locator('#import-songs-preview-list .import-song-check').first()]);
+  await P.quick(pat, tick);
+  assert.equal(await tick.isChecked(), false, 'the check mark is cleared');
+  assert.equal(flat(await p.innerText('#import-songs-commit-btn')), 'Add 3 songs');
+  R.say(pat, 'recheck');
+  await P.quick(pat, tick);
+  assert.equal(await tick.isChecked(), true, 'and set again');
+  assert.equal(flat(await p.innerText('#import-songs-commit-btn')), 'Add 4 songs');
   R.say(pat, 'yt');
   await P.quick(pat, p.locator('#import-songs-preview-list .ip-lookup'));
   assert.equal(await p.isChecked('#import-songs-lookup'), true);
-  await RR.done(pat, p.locator('#import-songs-preview-list .ip-lookup'));   // the tick is seen
+  // The tick is seen in the tap's own 2 s hold (an extra ring here left a 4.3 s gap in the first take).
   R.say(pat, 'add');
-  // Rich, Dec 13: before the Add, what it adds is ringed as it's said.
-  await R.showEach(pat, [p.locator('#import-songs-preview-list'), p.locator('#import-songs-preview-list .ip-lookup')]);
+  // Rich, Dec 13: before the Add, what it adds is ringed as it's said. The Add tap has its own line (calsongs review).
+  await RR.along(pat, 'add', [[p.locator('#import-songs-preview-list'), 'four songs'], [p.locator('#import-songs-preview-list .ip-lookup'), 'recording']]);
+  R.say(pat, 'tapadd');
   // The recordings are found after the songs are added; the green note says so, said while it's up (toastLine).
   const foundNote = p.locator('#app-toast').filter({ hasText: /^Found recordings for 4 songs/ });
   R.afterNextTap(() => foundNote.waitFor({ state: 'visible', timeout: 30000 }));
   await P.tap(pat, '#import-songs-commit-btn', 'Add 4 songs');
   assert.equal(flat(await foundNote.innerText()), 'Found recordings for 4 songs. Check them in Song details.');
   await toastLine(R, P, pat, 'found', /^Found recordings for 4 songs/);
-  assert.match(flat(await p.innerText('#sc-songs')), /4 songs · lengths needed/);
-  // NO DEAD AIR (lead, Dec 13: nothing silent over 3.5 s): where to check them, said while the note is still up.
-  R.say(pat, 'details');
-  await R.until();
+  const count = p.locator('#lib-count');
+  assert.equal(flat(await count.innerText()), '4 songs · lengths needed');
+  R.say(pat, 'lengths');
+  await RR.along(pat, 'lengths', [[count, 'Lengths']]);
+  await P.settle(pat);
 
   R.seg.end(g, pat);
 
@@ -133,7 +147,7 @@ test('TUT-IMPORT Import your song list: Import or paste songs four songs with th
   g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);   // the screen is up before its line is said
   R.say(sam, 'sam');
-  await P.show(sam, sp.locator('#library-list'), 2000);
+  await RR.along(sam, 'sam', [[sp.locator('#library-list'), 'Here they are']]);
   await P.settle(sam);
   await R.closing(sam, 'next');
   R.seg.end(g, sam);
