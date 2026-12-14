@@ -21,7 +21,7 @@
 //   - footage only, never in the plain run: tap rings, a gold outline on the control about to be tapped (drawn with
 //     page.evaluate), name labels added in the cut, and a stand-in navigator.share so the Share button a Galaxy shows
 //     also appears.
-import { performLessonTap, pointerStyle } from './tutorial-action.mjs';
+import { performLessonTap, pointerStyle, tapRipple } from './tutorial-action.mjs';
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -55,13 +55,7 @@ const ART = path.join(OUT, 'art');
 const SONGS = [['September', 'Earth, Wind & Fire'], ['Superstition', 'Stevie Wonder'], ['Valerie', 'Amy Winehouse'], ['Proud Mary', 'Creedence Clearwater Revival'], ['Mustang Sally', 'Wilson Pickett'], ['Uptown Funk', 'Mark Ronson'], ['Get Lucky', 'Daft Punk']];
 const SONG = { id: 'HarbLite001', title: 'Harbor Lights', artist: 'Mira Holt', yt: 'Mira Holt – Harbor Lights (Live at the Pier)', channel: 'Mira Holt', len: 'PT4M12S' };
 const OTHER = { id: 'HarbLite002', yt: 'Harbor Lights (Official Audio)', channel: 'Mira Holt - Topic', len: 'PT3M48S' };
-const FOOTAGE = `addEventListener('pointerdown', function (e) {
-  var d = document.createElement('div');
-  d.style.cssText = 'position:fixed;z-index:2147483647;pointer-events:none;left:' + (e.clientX - 26) + 'px;top:' + (e.clientY - 26) + 'px;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.35);border:3px solid rgba(255,215,94,.95);transition:transform .6s ease-out,opacity .6s ease-out;';
-  (document.body || document.documentElement).appendChild(d);
-  setTimeout(function () { d.style.transform = 'scale(1.7)'; d.style.opacity = '0'; }, 150);
-  setTimeout(function () { d.remove(); }, 900);
-}, true);
+const FOOTAGE = `${tapRipple('rgba(255,255,255,.35)', '3px solid rgba(255,215,94,.95)')}
 if (!navigator.share) navigator.share = function () { return Promise.resolve(); };
 document.addEventListener('DOMContentLoaded', function () {
   var st = document.createElement('style');
