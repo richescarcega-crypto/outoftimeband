@@ -1,8 +1,9 @@
 // Browser story TUT-CHANGEROLE (request 141, Dec 13: one of three lessons split from roles): "Change someone's role",
 // in template 2, paced by tutorial-paced.mjs, on Pat's and Ed's phones. Harbor Street Band has its five people, logo and
 // band photo, set up off camera; Ed joined as a Musician.
-// Pat: Home (the question) → Mates → Ed (a Musician) → Ed's ⋮ → Change role → What can each role do? ringed (request
-// 168: not opened, the roles not described) → Admin (Role updated; the sheet closes by itself). Ed's phone: the bar says Admin, and what admins can do → Next.
+// Pat: Home (the purpose) → Mates → Ed (a Musician) → Ed's ⋮ → Change role → What can each role do? tapped, its panel
+// held while the roles are said in the app's words (review Dec 14) → Admin (Role updated; the sheet closes by itself).
+// Ed's phone: the bar says Admin; Mates ⋮ → Invite a musician opens for Ed (the new power, shown) → the X → Next.
 // It also proves ROLE-WORDS (Admin, Musician, Guest) and Ed stored as admin.
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
@@ -44,7 +45,7 @@ after(async () => {
 
 const mate = (page, name) => page.locator('#ml [data-mid]', { hasText: name }).first();
 
-test('TUT-CHANGEROLE Pat makes Ed an admin (What can each role do? ringed); Ed\'s phone says Admin', { timeout: 480000 }, async () => {
+test('TUT-CHANGEROLE Pat makes Ed an admin (What can each role do? opened); Ed\'s phone says Admin, and Invite a musician opens for Ed', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const R = recorder(L), P = paced(R);
   const pat = await J.phone('TUTCR-pat', [], L.INIT, L.VCTX);
@@ -56,6 +57,9 @@ test('TUT-CHANGEROLE Pat makes Ed an admin (What can each role do? ringed); Ed\'
   const e = ed.page;
   await band(J, pat, ['sam', 'ed', 'jo', 'dana'], { ed });
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
+  // Off camera: Ed's Mates photos are loaded once, so Ed's first Mates on camera shows faces, not initials (review Dec 14).
+  await J.openTab(e, 'band', '#band-roster-menu-btn');
+  for (const n of ['Pat Rivera', 'Jo Marsh', 'Dana Reyes']) await mate(e, n).locator('.band-member-photo-tap img').waitFor({ state: 'visible', timeout: 20000 });
   await J.openTab(e, 'home', '#home-menu-btn');
   await homeHasArt(e);
   await J.openTab(p, 'home', '#home-menu-btn');
@@ -79,16 +83,29 @@ test('TUT-CHANGEROLE Pat makes Ed an admin (What can each role do? ringed); Ed\'
   const chg = p.locator('.cal-ev-menu .mbr-role-item');
   await chg.waitFor({ state: 'visible' });
   assert.equal(flat(await chg.innerText()), '★ Change role… Now: Musician');
-  await P.settle(pat);
+  // Silence gate (Dec 14 take: 4.5 s here): role2 follows as soon as the menu is up; its tap ring holds the menu.
   R.say(pat, 'role2');
   await P.quick(pat, chg);
   await p.waitForSelector('#oot-roles .roles-row');
   const edRoles = p.locator('#oot-roles .roles-row', { hasText: 'Ed Brooks' });
   assert.deepEqual(await edRoles.locator('.roles-set').allInnerTexts(), ['Admin', 'Musician', 'Guest'], 'ROLE-WORDS');
-  // Rich (request 168): the roles aren't described here; the sheet's own explainer is ringed, not opened.
+  // Rich (request 168): the roles aren't read out from the menu; review Dec 14 (request 178): the sheet's own explainer
+  // is tapped and held while its words are said (checked against the app's text here).
   const help = p.locator('#oot-roles summary', { hasText: 'What can each role do?' });
   R.say(pat, 'rolehelp');
-  await P.show(pat, help);
+  await P.tap(pat, help, 'What can each role do');
+  const panel = help.locator('xpath=..');
+  await p.waitForFunction((el) => el.open, await panel.elementHandle());
+  const said = flat(await panel.innerText());
+  assert.match(said, /Admins run the band with the owner/);
+  assert.match(said, /Musicians play, vote and chat\./);
+  assert.match(said, /Guests \(subs\) can see the schedule but not proposals or pay\./);
+  const body = panel.locator(':scope > :not(summary)').first();
+  R.say(pat, 'roles1');
+  await P.show(pat, body);
+  await P.settle(pat);
+  R.say(pat, 'roles2');
+  await P.show(pat, body);
   await P.settle(pat);
   R.say(pat, 'role3');
   await toastTap(R, P, pat, edRoles.locator('.roles-set[data-role="admin"]'), 'Admin', 'roleset', /^Role updated$/);
@@ -105,11 +122,24 @@ test('TUT-CHANGEROLE Pat makes Ed an admin (What can each role do? ringed); Ed\'
   assert.equal(flat(await e.innerText('#oot-band-bar .bb-role')), 'Admin');
   await P.show(ed, e.locator('#oot-band-bar .bb-role'));
   await P.settle(ed);
-  R.say(ed, 'admin2');
-  await P.show(ed, e.locator('#oot-home-photo'));
+  // Review Dec 14: Ed's new power, shown: Mates ⋮ now has Invite a musician, and it opens for Ed.
+  R.say(ed, 'edmates');
+  await P.tap(ed, '#tb-band', 'Mates');
+  await e.waitForSelector('#band-roster-menu-btn', { state: 'visible' });
+  R.say(ed, 'eddots');
+  await P.quick(ed, e.locator('#band-roster-menu-btn'));
+  const edInv = e.locator('#band-roster-action-sheet .rm-invite');
+  await edInv.waitFor({ state: 'visible', timeout: 10000 });
+  R.say(ed, 'edinvite');
+  await P.tap(ed, edInv, 'Invite a musician', edInv.locator('.songs-sheet-btn-label'));
+  await e.waitForSelector('#oot-invite .inv-create');
+  R.say(ed, 'edsheet');
+  await P.show(ed, e.locator('#oot-invite .inv-create'));
   await P.settle(ed);
-  R.say(ed, 'next');
-  await P.settle(ed);
+  R.say(ed, 'edclose');
+  await P.quick(ed, e.locator('#oot-invite .inv-close'));
+  await e.waitForSelector('#oot-invite', { state: 'detached', timeout: 10000 }).catch(() => {});
+  await R.closing(ed, 'next');
   await P.hold(ed, 1500);
   R.seg.end(g, ed);
   R.allQuotedChecked();
