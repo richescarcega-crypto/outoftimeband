@@ -56,7 +56,7 @@
         // Plan: "Suggest a song".
         { id: 'propose-song', title: 'Propose a song', aud: ALL, file: 'tutorials/propose-song', len: '1:41', rev: '0c9db723', burned: false },
         { id: 'add-song', title: 'Add a song with its recording and lyrics', aud: LEADER, file: 'tutorials/add-song', len: '2:09', rev: '915915cb', burned: false },
-        { id: 'import-songs', title: 'Import your song list', aud: LEADER, file: 'tutorials/import-songs', len: '1:20', rev: 'acee82b2', burned: false },
+        { id: 'import-songs', title: 'Import or paste songs', aud: LEADER, file: 'tutorials/import-songs', len: '1:20', rev: 'acee82b2', burned: false },
         { id: 'fill-details', title: 'Fill in missing details', aud: LEADER, file: 'tutorials/fill-details', len: '2:43', rev: '9a2de4fb', burned: false },
         { id: 'build-setlist', title: 'Build a timed setlist', aud: LEADER, file: 'tutorials/build-setlist', len: '2:13', rev: '1d1150f4', burned: false },
         // Dec 14: the old "Share your setlist" became lessons 13-15 (TUT-RECUT). The old id 'share-setlist' opens the first (ALIASES).
@@ -116,8 +116,8 @@
   // in the order a band meets them. Each lesson keeps a small chip naming the tab it happens on.
   var JOB_GROUPS = [
     { id: 'start', title: 'Start here', sub: 'Your first steps', ico: '🚀', c: '#e866b4', d: '#9c2f74', ids: ['profile-photo', 'invite', 'quick-start', 'alerts', 'notifications', 'feedback'] },
-    { id: 'setup', title: 'Set up your band', ico: '', img: 'css/tab-mates.png', c: '#ff8a3d', d: '#995325', ids: ['mates', 'band-look', 'change-role', 'remove-member', 'cancel-invite', 'contacts', 'second-band', 'import-songs', 'photos'] },
-    { id: 'songs', title: 'Songs & setlists', ico: '📀', c: '#14b8a6', d: '#0c6e64', ids: ['propose-song', 'add-song', 'fill-details', 'build-setlist', 'publish-setlist', 'republish-setlist', 'stage-setlist'] },
+    { id: 'setup', title: 'Set up your band', ico: '', img: 'css/tab-mates.png', c: '#ff8a3d', d: '#995325', ids: ['mates', 'band-look', 'change-role', 'remove-member', 'cancel-invite', 'contacts', 'second-band', 'photos'] },
+    { id: 'songs', title: 'Songs & setlists', ico: '📀', c: '#14b8a6', d: '#0c6e64', ids: ['propose-song', 'add-song', 'import-songs', 'fill-details', 'build-setlist', 'publish-setlist', 'republish-setlist', 'stage-setlist'] },
     { id: 'reh', title: 'Rehearsals', ico: '📅', c: '#4f7bff', d: '#2f4a99', ids: ['phone-calendar', 'propose-rehearsal', 'share-rehearsal', 'unavailable'] },
     { id: 'gigs', title: 'Gigs', ico: '🎤', c: '#7a5cff', d: '#45339b', ids: ['book-gig', 'sub-gig', 'flyer', 'gig-day'] },
     { id: 'talk', title: 'Talk to the band', ico: '💬', c: '#22b8e8', d: '#146e8b', ids: ['chat', 'announcement'] },

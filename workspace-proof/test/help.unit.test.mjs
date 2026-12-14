@@ -46,7 +46,7 @@ test('HELP-U2 every recorded lesson: its length, a rev that changes with the vid
 
 test('HELP-U3 Next follows the listed order (Start here, then the jobs in a band\'s order); planned ones never play', () => {
   const plain = H.order(T, {}).map((l) => l.id);
-  assert.deepEqual(plain, ['overview', 'profile-photo', 'invite', 'notifications', 'mates', 'band-look', 'change-role', 'remove-member', 'cancel-invite', 'contacts', 'second-band', 'import-songs', 'photos', 'propose-song', 'add-song', 'fill-details', 'build-setlist', 'publish-setlist', 'republish-setlist', 'stage-setlist', 'phone-calendar', 'propose-rehearsal', 'share-rehearsal', 'book-gig', 'sub-gig', 'flyer', 'gig-day', 'chat', 'announcement', 'pay', 'pay-me', 'settle-up']);
+  assert.deepEqual(plain, ['overview', 'profile-photo', 'invite', 'notifications', 'mates', 'band-look', 'change-role', 'remove-member', 'cancel-invite', 'contacts', 'second-band', 'photos', 'propose-song', 'add-song', 'import-songs', 'fill-details', 'build-setlist', 'publish-setlist', 'republish-setlist', 'stage-setlist', 'phone-calendar', 'propose-rehearsal', 'share-rehearsal', 'book-gig', 'sub-gig', 'flyer', 'gig-day', 'chat', 'announcement', 'pay', 'pay-me', 'settle-up']);
   assert.deepEqual(H.order(T, { planned: true }).map((l) => l.id), plain, 'the planned-lessons preview lists them but Next never lands on one');
   assert.equal(H.nextOf(T, 'overview', {}).id, 'profile-photo');   // 'invited' and 'start-band' retired Dec 13
   assert.equal(H.nextOf(T, 'profile-photo', {}).id, 'invite');

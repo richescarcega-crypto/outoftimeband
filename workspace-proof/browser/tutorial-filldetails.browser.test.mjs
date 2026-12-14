@@ -1,7 +1,7 @@
 // Browser story TUT-FILL (TUT-RECUT lesson 11, Dec 12): "Fill in missing details", on two phones, in template 2, paced
 // by tutorial-paced.mjs. One video from the old find-recording (its second half) and import-songs (its second half).
 // Harbor Street Band has its five people, its logo and band photo, and four songs imported with their recordings
-// (off camera, through Quick paste: the lesson "Import your song list").
+// (off camera, through Import or paste songs: the lesson "Import your song list").
 // Pat: Songs → Find missing details → every length, BPM and lyrics page ticked with its source → Fill 11
 // details → Still missing lists Harbor Lights' tempo, closed → the list with lengths → Setlists: the set's total playing time → Songs → a song's details → Lyrics → its empty BPM
 // box filled with Tap tempo → Save. Sam: every song has its length.
@@ -17,7 +17,7 @@
 //   - a detail that isn't found: the GetSongBPM stand-in has no tempo for Harbor Lights (songStandIns noTempo), so
 //     Still missing lists it and its BPM box stays empty; Pat fills it with Tap tempo on camera;
 //   - the setlist "Saturday Set" is made off camera through the app's own screens (Setlists ⋮ → Add setlist → Add songs);
-//   - the four songs are imported off camera through the app's own Quick paste (the list is filled in by the test);
+//   - the four songs are imported off camera through the app's own Import or paste songs (the list is filled in by the test);
 //   - the invitation links are handed between phones by the test, off camera; Ed, Jo and Dana join on phones that are
 //     closed straight after; the logo and band photo are set off camera with setInputFiles (tutorial-paced.mjs);
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
@@ -73,9 +73,9 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   await bandArt(J, p);
   await J.openTab(sp, 'home', '#home-menu-btn');
   await artShows(sp);
-  // Off camera: the four songs, through Quick paste with "Also find a YouTube recording for each".
+  // Off camera: the four songs, through Import or paste songs with "Also find a YouTube recording for each".
   await J.openTab(p, 'songs', '#songs-menu-btn');
-  await p.click('#songs-menu-btn'); await p.locator('.songs-sheet-btn', { hasText: 'Quick paste' }).first().click();
+  await p.click('#songs-menu-btn'); await p.locator('.songs-sheet-btn', { hasText: 'Import or paste songs' }).first().click();
   await p.fill('#import-songs-textarea', SONGS.map((s) => s.title + ' - ' + s.artist).join('\n'));
   await p.click('#import-songs-preview-btn'); await p.check('#import-songs-lookup'); await p.click('#import-songs-commit-btn');
   await waitForToast(p, (t) => t.text.startsWith('Found recordings for 4 songs'), 30000);

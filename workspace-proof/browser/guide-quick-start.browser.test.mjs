@@ -1,6 +1,6 @@
 // Browser story GD-QS ("Show me": Bandleader quick start). Pat Rivera starts Harbor Street Band through the app's own
 // sign-up, then opens Home ⋮ → Help & tutorials → Start here → "Bandleader quick start" (a leader's lesson). A short
-// tour with Next: Songs ⋮ (Add new song, Quick paste), today's date on Calendar (a gig), Mates ⋮ (Invite a musician),
+// tour with Next: Songs ⋮ (Add new song, Import or paste songs), today's date on Calendar (a gig), Mates ⋮ (Invite a musician),
 // and it ends on the band's Home. Each card rings the real control on the real tab.
 //
 // Shortcuts a customer can't take (named, per CLAUDE.md):

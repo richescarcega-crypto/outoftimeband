@@ -1,4 +1,4 @@
-// Browser test CF1 (CSV-FILE): Songs ⋮ → Quick paste → Choose a file (.csv). A bandleader picks a spreadsheet saved as
+// Browser test CF1 (CSV-FILE): Songs ⋮ → Import or paste songs → Choose a file (.csv). A bandleader picks a spreadsheet saved as
 // CSV; its rows land in the same preview a pasted list gets (the song already in Songs flagged and left out), "Add 3
 // songs" adds them, and a bandmate's phone shows them in Songs with the key and length from the file.
 //
@@ -72,7 +72,7 @@ async function themeShots(page, name) {
   await page.evaluate(() => { if (document.body.classList.contains('light')) window.toggleDarkMode(); });
 }
 
-test('CF1 Quick paste → Choose a file (.csv): the file\'s songs in the paste preview, the duplicate left out, Add 3 songs, and a bandmate sees them with the key and length', async () => {
+test('CF1 Import or paste songs → Choose a file (.csv): the file\'s songs in the paste preview, the duplicate left out, Add 3 songs, and a bandmate sees them with the key and length', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const pat = await J.phone('CF-pat', [], null, CTX);
   const page = pat.page;
@@ -82,7 +82,7 @@ test('CF1 Quick paste → Choose a file (.csv): the file\'s songs in the paste p
   const B = await bandId();
 
   // One song is already in Songs (pasted, as a leader starting out would).
-  await songsMenu(page, 'Quick paste');
+  await songsMenu(page, 'Import or paste songs');
   await page.waitForSelector('#import-songs-textarea', { state: 'visible' });
   await page.fill('#import-songs-textarea', 'Northbound Train - Mira Holt');
   await page.click('#import-songs-preview-btn');
@@ -90,7 +90,7 @@ test('CF1 Quick paste → Choose a file (.csv): the file\'s songs in the paste p
   await waitForToast(page, (t) => t.text === 'Added 1 song');
 
   // The sheet: the dead "Songs ⋮ → Import File" pointer is gone; a real button sits under the paste box.
-  await songsMenu(page, 'Quick paste');
+  await songsMenu(page, 'Import or paste songs');
   await page.waitForSelector('#import-songs-file-btn', { state: 'visible' });
   const help = await page.innerText('#import-songs-help');
   assert.ok(!/Import File|Have a CSV/.test(help), 'no pointer to a menu item that isn\'t there: ' + help);

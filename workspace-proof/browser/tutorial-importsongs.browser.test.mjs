@@ -1,6 +1,6 @@
 // Browser story TUT-IMPORT (TUT-RECUT lesson 10, Dec 12): "Import your song list", on two phones, in template 2, paced
 // by tutorial-paced.mjs. Harbor Street Band has its five people, its logo and band photo (set off camera) and no songs.
-// Pat: Songs ⋮ → Quick paste → the paste box (pointed at) → Choose a file (.csv) → the preview of the file's four songs →
+// Pat: Songs ⋮ → Import or paste songs → the paste box (pointed at) → Choose a file (.csv) → the preview of the file's four songs →
 // Also find a YouTube recording for each → Add 4 songs → the green note (recordings found) → the list, lengths still
 // needed (Rich, REQUESTS-LOG 47: a CSV file is the main path). Sam: his Songs tab has
 // the four songs. Ends: "Next: Fill in missing details." (that lesson, tutorial-filldetails, fills them in).
@@ -49,7 +49,7 @@ after(async () => {
   if (testEnv) await testEnv.cleanup();
 });
 
-test('TUT-IMPORT Import your song list: Quick paste four songs with their recordings; Sam has the list', { timeout: 480000 }, async () => {
+test('TUT-IMPORT Import your song list: Import or paste songs four songs with their recordings; Sam has the list', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const R = recorder(L), P = paced(R), RR = richRules(R, L);
   const init = L.INIT;   // every phone, filmed or not: the kit's clock and the New here? banner dismissed (kit 8a1f457)
@@ -70,7 +70,7 @@ test('TUT-IMPORT Import your song list: Quick paste four songs with their record
   await artShows(p);   // rule 7 and 10: the video starts on Home, with its logo and photo
   if (RECORD) await p.waitForTimeout(6500);   // the "saved" toasts have gone
 
-  // ── Quick paste. ──
+  // ── Import or paste songs. ──
   let g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);   // the screen is up before its line is said
   R.say(pat, 'hook');
@@ -81,10 +81,10 @@ test('TUT-IMPORT Import your song list: Quick paste four songs with their record
   await p.waitForSelector('#songs-menu-btn', { state: 'visible' });
   R.say(pat, 'dots');
   await P.quick(pat, p.locator('#songs-menu-btn'));
-  await RR.menu(pat, p.locator('#songs-action-sheet'), [['opts', 4], ['opts2', 3]], ['Add new song', 'Quick paste', 'Suggest a song', 'Song suggestions', 'Find missing details', 'Share library', 'Delete songs']);
+  await RR.menu(pat, p.locator('#songs-action-sheet'), [['opts', 4], ['opts2', 3]], ['Add new song', 'Import or paste songs', 'Suggest a song', 'Song suggestions', 'Find missing details', 'Share library', 'Delete songs']);
   R.say(pat, 'paste');
-  await P.tap(pat, p.locator('#songs-action-sheet .songs-sheet-btn', { hasText: 'Quick paste' }).first(), 'Quick paste',
-    p.locator('#songs-action-sheet .songs-sheet-btn', { hasText: 'Quick paste' }).first().locator('.songs-sheet-btn-label'));
+  await P.tap(pat, p.locator('#songs-action-sheet .songs-sheet-btn', { hasText: 'Import or paste songs' }).first(), 'Import or paste songs',
+    p.locator('#songs-action-sheet .songs-sheet-btn', { hasText: 'Import or paste songs' }).first().locator('.songs-sheet-btn-label'));
   await p.waitForSelector('#import-songs-textarea');
   // Rich (REQUESTS-LOG 47, CSV-FILE): a spreadsheet saved as CSV is the main path; pasting a list is the alternative.
   const box = p.locator('#import-songs-textarea');

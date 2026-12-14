@@ -103,7 +103,7 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   await sp.waitForSelector('#songs-menu-btn', { state: 'visible' });
   R.say(sam, 'dots');
   await P.quick(sam, sp.locator('#songs-menu-btn'));
-  await RR.menu(sam, sp.locator('#songs-action-sheet'), [['opts', 4], ['opts2', 2]], ['Add new song', 'Quick paste', 'Suggest a song', 'Song suggestions', 'Find missing details', 'Share library']);
+  await RR.menu(sam, sp.locator('#songs-action-sheet'), [['opts', 4], ['opts2', 2]], ['Add new song', 'Import or paste songs', 'Suggest a song', 'Song suggestions', 'Find missing details', 'Share library']);
   R.say(sam, 'open');
   const sg = sp.locator('#songs-action-sheet .songs-sheet-btn.ss-suggest');
   await P.tap(sam, sg, 'Suggest a song', sg.locator('.songs-sheet-btn-label'));
