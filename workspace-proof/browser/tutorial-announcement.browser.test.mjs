@@ -132,7 +132,7 @@ test('TUT-ANN Post an announcement: Pat posts from Home ⋮ → Announcements, i
   await P.tap(pat, row.locator('.ann-down'), 'Take down for everyone');
   await p.waitForSelector('#app-confirm-ok', { state: 'visible' });
   assert.equal(flat(await p.innerText('#app-confirm-message')), 'It will disappear for everyone in this band, not just you.');
-  R.say(pat, 'confirm');   // "Then tap Take down." (Rich: no read-out of the confirmation)
+  R.say(pat, 'confirm');   // "Tap Take down for everyone, then Take down.": one sentence over two cues, one tap each (no read-out of the confirmation)
   await tapToast(R, pat, '#app-confirm-ok', 'Take down', 'downed', /^Taken down for everyone$/, Pend);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
   R.seg.end(g, pat);
 
