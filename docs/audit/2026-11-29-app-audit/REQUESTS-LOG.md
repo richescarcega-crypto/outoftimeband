@@ -323,3 +323,4 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 - 2026-12-14: Video 58b settle-up re-take (4e3dff9) approved by Rich: "Video approved". All five of Rich's re-takes are now approved.
 - 2026-12-14: Video 24 announcement re-take (22f0b4e, 1:21, 7d2efe13) approved by the lead under request 169, with the agreed opener, no six-groups line, and "Take down for everyone, then Take down".
 - 2026-12-14: New lesson "Notifications and reminders" (22f0b4e, 1:52, d9445e2b) sent to Rich for review.
+- 2026-12-14: "Notifications and reminders" lesson (22f0b4e) approved by Rich: "I'm okay with that video approved". The "band app's Calendar" line stays. All of Rich's queued videos are now approved.
