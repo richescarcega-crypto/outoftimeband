@@ -372,6 +372,9 @@
       var fs = 17; capTx.style.fontSize = '';
       while (fs > 13 && capTx.offsetHeight > cap.clientHeight - 6) { fs--; capTx.style.fontSize = fs + 'px'; }
     };
+    // A phone turned mid-cue changes the strip's width but not its text: fit again, or a third line is cut off.
+    var capW = 0;
+    if (window.ResizeObserver) new window.ResizeObserver(function () { var w = cap.clientWidth; if (w && w !== capW) { capW = w; if (!cap.hidden && capTx.textContent) fit(); } }).observe(cap);
     var syncCap = function () {
       var t = (track && track.cues) ? cueAt(track.cues, v.currentTime).replace(/\s*\n\s*/g, ' ') : '';
       if (capTx.textContent !== t) { capTx.textContent = t; if (!cap.hidden) fit(); }
