@@ -1,11 +1,27 @@
-# The app is called BandRoom (PRODUCT-NAME, Dec 14)
+# The app's product name (PRODUCT-NAME, Dec 14): one place, placeholder "BandRoom"
 
-Rich named the product **BandRoom** (one word, capital B and R). "Out of Time" is the name of his band, the band the app
-was first built for (the original app, r968). This page records where the product name changed, and every "Out of Time"
-left on purpose, with why. The unit test `workspace-proof/test/product-name.unit.test.mjs` holds the same allow-list
-and fails on a new customer-facing "Out of Time" outside it.
+> **"BandRoom" is a PLACEHOLDER.** Rich chose it on Dec 14, then it turned out other band-management apps already use
+> it (bandroom.co.uk in the UK, a Korean app on Google Play). The final name is on hold until Rich picks another, and
+> this branch (rename-bandroom) is not merged into a release until it is final.
 
-## Changed to BandRoom
+"Out of Time" is the name of Rich's band, the band the app was first built for (the original app, r968). It stays
+wherever it means that band. Everywhere the app names itself, it now reads one constant.
+
+## Where the name lives, and how to change it
+
+- **The one constant:** `js/oot-brand.js` → `OOT_BRAND.name` (and `OOT_BRAND.upper` for the capitals in the update
+  banner). Loaded first in `<head>`; every customer-facing line in index.html, `js/oot-pay.js`, `js/oot-ics.js` and
+  `js/oot-release-notes.js` reads it. Nothing else types the name.
+- **Static copies that can't run code** (they must say the same): `manifest.json` (`name`, `short_name`), index.html
+  (`<title>` and `<meta name="apple-mobile-web-app-title">`), credits.html (title and its first line).
+- **To change the name:** `node tools/brand/set-name.mjs "New Name"` rewrites the constant and all four static copies.
+  Then `cd workspace-proof && node --test test/product-name.unit.test.mjs` (PN1 checks they agree; PN1b fails if the
+  name is typed anywhere else a customer reads). By hand: the prose in `BETA-TERMS.md` and this page. Tried on a copy
+  with "Stage Door": the script, the name tests, the calendar-file and What's new tests all passed.
+- Tests read the name from the same file (`BRAND.name`), so they need no edit when it changes.
+- The staging build finds the page title by pattern now, so it doesn't need the name either.
+
+## Changed to the product name (today: BandRoom)
 
 | Where | Was | Now |
 |---|---|---|
@@ -61,4 +77,18 @@ Fixed with it (the band's name leaking into another band's files):
 
 ## Before charging money
 
-The name isn't cleared yet. Before a paid launch: a USPTO trademark search (classes 9 and 42), domain names, the App Store and Google Play names, and an attorney's check.
+BandRoom is already taken by other band apps. Whatever name Rich picks next, before a paid launch: a USPTO trademark search (classes 9 and 42), domain names, the App Store and Google Play names, and an attorney's check.
+
+## Lessons that show the product name on screen (re-take after the final name merges)
+
+Checked by where each changed string renders and which lesson recorders (`workspace-proof/browser/tutorial-*.browser.test.mjs`)
+pass through it:
+
+- **settle-up** ("Mark people paid, or report a pay mistake"): the Settle up sheet's line "Opens the app with Sam, the
+  amount and a note filled in. Out of Time never moves money…" is on screen from **0:25** (Tap Settle up) to **0:57**
+  (Mark paid), read most clearly at 0:36–0:42 ("The band app never moves money" — the narration doesn't say the name).
+- **overview**: its on-screen section title "OUT OF TIME" (tools/tutorials/overview-tour.json) is handled with its narration.
+
+No other lesson passes through a changed string: the beta screens, Welcome back, update banners and alert-help lines
+appear in no lesson, and the calendar-file note and share-text footers go to other apps (never drawn on screen). No
+lesson's narration (samples/tutorials/*/script.json) names the app except the overview's.

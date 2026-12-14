@@ -10,15 +10,16 @@
  * check() is run by the builds and the unit tests: a release with notes that break these rules doesn't build.
  */
 (function (root, factory) {
-  var api = factory();
-  if (typeof module === 'object' && module.exports) module.exports = api;
+  var node = typeof module === 'object' && module.exports;
+  var api = factory(node ? require('./oot-brand.js') : root.OOT_BRAND);   // the product's name (js/oot-brand.js)
+  if (node) module.exports = api;
   else root.OOT_RELEASE_NOTES = api;
-})(typeof self !== 'undefined' ? self : this, function () {
+})(typeof self !== 'undefined' ? self : this, function (BRAND) {
   'use strict';
 
   var RELEASES = [
     { date: 'unreleased', notes: [
-      'The app has a new name: BandRoom. Your bands, messages, songs and pay are all where you left them.',
+      'The app has a new name: ' + BRAND.name + '. Your bands, messages, songs and pay are all where you left them.',
       'New in Help & tutorials: Show me. Tap it next to a lesson and the app walks you through it on your own screen, one step at a time, with a gold ring on what to tap and a voice reading each step. Tap Exit to stop.',
       'New lesson: How to pay me. "Switch bands" is now "Start or join a second band, and switch between them".',
       'Voting on rehearsal dates: the answer you tap (Yes, Maybe or Can\'t) now fills in with its colour, so you can see what you picked.',

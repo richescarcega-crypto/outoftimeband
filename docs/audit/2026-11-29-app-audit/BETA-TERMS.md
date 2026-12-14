@@ -1,6 +1,6 @@
 # BandRoom private beta: terms (draft for Rich's review)
 
-**Status:** draft, 2026-12-04. Not legal advice. Rich reviews it, and ideally an attorney does too (see the private protection plan), before outside bands are invited. The app shows the short version on the beta screen (*Join beta* / *Decline*) and under **Read the beta terms**. This page is the full text.
+**Status:** draft, 2026-12-04. The product name "BandRoom" here is a placeholder (Dec 14): swap it when the final name is chosen (the app's copy reads `js/oot-brand.js`). Not legal advice. Rich reviews it, and ideally an attorney does too (see the private protection plan), before outside bands are invited. The app shows the short version on the beta screen (*Join beta* / *Decline*) and under **Read the beta terms**. This page is the full text.
 
 ---
 

@@ -138,7 +138,7 @@ html = replaceOnce(html, "var PUSH_WORKER_URL = 'https://oot-push.rich-escarcega
 html = html.split('https://richescarcega-crypto.github.io/outoftimeband/').join('/');
 
 // 5. Distinct name, icon and a visible ribbon.
-html = replaceOnce(html, '<title>BandRoom</title>', '<title>OOT Staging</title>', 'title');
+html = replaceOnce(html, (html.match(/<title>[^<]*<\/title>/) || [''])[0] || '<title>', '<title>OOT Staging</title>', 'title');   // whatever the product is called (js/oot-brand.js)
 html = replaceOnce(html, '<link rel="apple-touch-icon" href="apple-touch-icon.png">', '<link rel="apple-touch-icon" href="icon-staging.png">\n<meta name="apple-mobile-web-app-title" content="OOT Staging">', 'apple-touch-icon');
 // The commit this build is made from, shown on the ribbon ("STAGING · a92e2dd") and in a meta tag, so anyone
 // can tell which build oot-staging is serving. A trailing + means files were changed after that commit.

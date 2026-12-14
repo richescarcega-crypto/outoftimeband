@@ -33,6 +33,8 @@ import { tapToast, typeInLine } from './tutorial-calfind.mjs';
 import { bandArt, artShows, paced } from './tutorial-paced.mjs';
 
 const require = createRequire(import.meta.url);
+const BRAND = require('../../js/oot-brand.js');   // the product's name (PRODUCT-NAME): tests read it, never type it
+const RXB = (src) => new RegExp(src.replace(/@BRAND@/g, BRAND.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
 const { chromium } = require('playwright');
 let testEnv, server, browser;
 const J = journeys(() => server);
@@ -161,7 +163,7 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   await R.showEach(pat, [link], 1500);
   await R.settle();
   const never = p.locator('#oot-pay-mark .pm-never');
-  assert.match(flat(await never.innerText()), /^Opens the app with Sam, the amount and a note filled in\. BandRoom never moves money/);
+  assert.match(flat(await never.innerText()), RXB('^Opens the app with Sam, the amount and a note filled in\\. @BRAND@ never moves money'));
   R.say(pat, 'venmo2');
   await R.showEach(pat, [never], 1500);
   await R.settle();
