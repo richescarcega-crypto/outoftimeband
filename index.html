@@ -20266,7 +20266,7 @@ function showSoftPushPrompt(){
 }
 
 // ── TAB ACTIVITY BADGES (in-app only, no push) ─────────────────────────────
-var tabActivity = { songs:0, chat:0 };
+var tabActivity = { songs:0, chat:0, pay:0 };   // pay (request 167): js/oot-pay.js newOnPay, seen kept with the member
 var tabSeen = { songs:0, chat:0 };
 var _prevSuggestionIds = null;
 
@@ -20289,12 +20289,15 @@ function markTabSeen(tab){
     tabSeen.chat = now;
     try { localStorage.setItem('oot_tab_seen_chat', String(now)); } catch(e){}
     tabActivity.chat = 0;
+  } else if(tab==='pay'){
+    try { if(window.OOT_PAY_UI && _ootIsBandMode()) window.OOT_PAY_UI.markTabSeen(); } catch(e){}
+    tabActivity.pay = 0;
   }
   rTabBadges();
 }
 
 function rTabBadges(){
-  ['songs','chat'].forEach(function(tab){
+  ['songs','chat','pay'].forEach(function(tab){
     var btn = document.getElementById('tb-'+tab);
     if(!btn) return;
     // Ensure positioning
@@ -25292,7 +25295,7 @@ function go(id, btn) {
       if(_songsSc) _songsSc.scrollTop = 0;
     }, 0);
   }
-  else if (id === 'pay') rPay();
+  else if (id === 'pay'){ markTabSeen('pay'); rPay(); }
 }
 
 // Song details → Lead Vocal lists this band's own Mates (never another band's roster). A name saved earlier that
@@ -31867,6 +31870,8 @@ function _ootOpenNotices(){
 function _ootRenderNoticeBadges(){
   var open = _ootOpenNotices();
   try { if(window.OOT_PAY_UI) open = open.concat(window.OOT_PAY_UI.attention()); } catch(e){}
+  // Request 167: the red dot on Pay: something new there since I last opened it (on any of my phones).
+  try { tabActivity.pay = (window.OOT_PAY_UI && _ootIsBandMode()) ? window.OOT_PAY_UI.newOnPay().length : 0; rTabBadges(); } catch(e){}
   var bar = document.getElementById('oot-band-bar');
   if(bar){
     var bell = bar.querySelector('.bb-bell');
@@ -31945,6 +31950,7 @@ function _ootOpenNotice(bandId, noticeId){
 // A rehearsal nudge opens ?open=proposal&band=B&proposal=P → that band, that proposal's status.
 // A song-suggestion alert opens ?open=suggestion&band=B&suggestion=S → Song suggestions, that one highlighted.
 // A confirmed-rehearsal alert opens ?open=event&band=B&event=E → that rehearsal's details on the Calendar.
+// A "marked you paid" alert (request 167) opens ?open=pay&band=B → that band's Pay tab.
 // Waits (up to ~20 s) for sign-in, the band list and the notices; then clears the address so a reload doesn't repeat it.
 var _ootDeepLinkDone = false, _ootDeepLinkOpening = false;
 function _ootDeepLink(){
@@ -31988,6 +31994,12 @@ function _ootFollowDeepLink(tries){
     window._ootUserNavAt = Date.now(); try { _cancelForceHomeDefaultTimers(); } catch(e){}
     try { go('cal', document.getElementById('tb-cal')); } catch(e){}
     setTimeout(function(){ _ootOpenProposalStatus(d.proposal); }, 200);
+    return;
+  }
+  if(d.open === 'pay'){
+    _ootDeepLinkDone = true; _ootClearDeepLink();
+    window._ootUserNavAt = Date.now(); try { _cancelForceHomeDefaultTimers(); } catch(e){}
+    try { go('pay', document.getElementById('tb-pay')); } catch(e){}
     return;
   }
   if(d.open === 'suggestion'){

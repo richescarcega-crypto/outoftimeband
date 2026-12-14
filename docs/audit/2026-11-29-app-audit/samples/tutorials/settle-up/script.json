@@ -5,23 +5,23 @@
  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
  "leader": "Pat Rivera (fictional bandleader)",
  "musician": "Sam Okafor (fictional guitarist)",
- "note": "Pay → Who’s owed → a person → Settle up → how it was paid → Mark paid; the musician's payout says Paid; Something’s wrong with this payout? sends a note only the owners and admins see.",
+ "note": "Pay → Who’s owed (the band still owes $600) → a person → Settle up → how it was paid → Mark paid (pay first, outside the app; the app records it); the red dot on the musician's Pay tab; the musician's payout says Paid; Something’s wrong with this payout? sends a note only the owners and admins see.",
  "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). Paced (tutorial-paced.mjs): each screen up before its line, each target ringed while its line is said and at least 1.5 s, each new screen held 2 s before the next line; no closing card: the last line plays over the app.",
  "lines": [
   {
    "id": "hook",
    "who": "pat",
-   "text": "Want to mark bandmates paid after a gig?"
+   "text": "After a gig, record who you've paid so everyone's balance stays straight."
   },
   {
    "id": "hook2",
    "who": "pat",
-   "text": "The Pay tab tracks gig pay and who's owed. Tap Pay at the bottom."
+   "text": "Tap Pay at the bottom."
   },
   {
    "id": "logged0",
    "who": "pat",
-   "text": "The gig's pay is recorded: the band owes five people $600."
+   "text": "The band still owes five people a total of $600 from this gig."
   },
   {
    "id": "owed",
@@ -37,9 +37,14 @@
    "text": "To settle up with your bandmate Sam, tap Sam's name."
   },
   {
+   "id": "payfirst",
+   "who": "pat",
+   "text": "First, pay Sam in Venmo or however you usually pay. The app doesn't move money."
+  },
+  {
    "id": "settle",
    "who": "pat",
-   "text": "Then tap Settle up."
+   "text": "Then come back here to record it: tap Settle up."
   },
   {
    "id": "how",
@@ -47,12 +52,7 @@
    "taps": [
     "Venmo"
    ],
-   "text": "Select the payment method: cash, Venmo, Zelle, Cash App, PayPal, check, or other."
-  },
-  {
-   "id": "how2",
-   "who": "pat",
-   "text": "Tap Venmo."
+   "text": "Pick how you paid. In this example, tap Venmo."
   },
   {
    "id": "sum",
@@ -65,7 +65,7 @@
    "taps": [
     "Mark paid"
    ],
-   "text": "Then tap Mark paid. The app records the payment; no money moves through it."
+   "text": "Tap Mark paid to record it."
   },
   {
    "id": "paid",
@@ -73,9 +73,14 @@
    "text": "It's marked paid, and Sam is all square now."
   },
   {
+   "id": "samdot",
+   "who": "sam",
+   "text": "On Sam's phone, the red dot on Pay means there's something new for Sam."
+  },
+  {
    "id": "samlog",
    "who": "sam",
-   "text": "On Sam's phone, Sam taps Pay at the bottom."
+   "text": "Sam taps Pay at the bottom."
   },
   {
    "id": "samlog2",

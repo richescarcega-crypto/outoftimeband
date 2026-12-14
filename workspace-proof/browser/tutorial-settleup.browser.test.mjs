@@ -1,8 +1,11 @@
 // Browser story TUT-SETTLE (Dec 12; recut TUT-RECUT 27, the last lesson): the lesson "Mark people paid, or report a
 // mistake", on two phones, in template 2, paced by tutorial-paced.mjs; the last line says it's the last lesson. Harbor Street Band has its five people, its logo and band photo, and last Saturday's gig
 // at Pier Street Hall, its $600 split equally ($120 each), logged off camera through Split gig pay.
-// Pat: Pay → Who’s owed → Sam → Settle up → Venmo → Mark paid. Sam: Pay log → the gig: his line says Paid → Something’s
-// wrong with this payout? → a note → Send to the bandleader. Pat: the bell → the report → Edit payout / Not a mistake.
+// Pat: Pay → Who’s owed → Sam → (pay Sam first, outside the app) → Settle up → Venmo → Mark paid. Sam: the red dot on
+// Pay (request 167) → Pay log → the gig: his line says Paid → Something’s wrong with this payout? → a note → Send to the
+// bandleader. Pat: the bell → the report → Edit payout / Not a mistake.
+// Rich's settle-up review (requests 164-167, Dec 13): the opener; "still owes ... a total of $600" with the total
+// ringed; pay first, then come back to record it; Pick how you paid (no read-out of every method); the Pay dot.
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
 //   - the invitation links are handed between phones by the test, off camera; Ed, Jo and Dana join on phones that are
@@ -94,7 +97,7 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   await R.settle();   // DEAD-AIR (pay review, Dec 13): 0.8 s after the line, not 2 s
   // No jumps: the pay logged off camera is said before its result is shown.
   R.say(pat, 'logged0');
-  await R.showEach(pat, [p.locator('#pay-balances .pb-owed')], 900);
+  await R.showEach(pat, [p.locator('#pay-balances .pb-owed .pb-sum')], 1500);   // request 164: the $600 total ringed
   await R.settle();   // DEAD-AIR (pay review, Dec 13): 0.8 s after the line, not 2 s
   R.say(pat, 'owed');
   await P.tap(pat, '#pay-balances .pb-toggle', 'Who’s owed', '#pay-balances .pb-owed .pb-pill-t');
@@ -103,15 +106,16 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   await P.quick(pat, p.locator('#oot-pay-owed .po-row', { hasText: 'Sam Okafor' }));
   await p.waitForSelector('#oot-pay-person .pp-settle');
   assert.equal(flat(await p.innerText('#oot-pay-person .pp-settle')), 'Settle up $120.00');
+  await R.settle();
+  R.say(pat, 'payfirst');   // request 165: the money moves outside the app, first
+  await R.until(1, 0.3);
   R.say(pat, 'settle');
   await P.quick(pat, p.locator('#oot-pay-person .pp-settle'));
   await p.waitForSelector('#oot-pay-mark .pm-go');
-  R.say(pat, 'how');
-  // Rich's rule: the whole row, named and ringed in order; the tap gets its own line.
+  // Rich's settle-up flag (Dec 13): "Pick how you paid. In this example, tap Venmo." No read-out of every method.
   const how = p.locator('#oot-pay-mark .pm-how button');
   assert.deepEqual(await how.evaluateAll((bs) => bs.map((b) => b.innerText.trim())), ['Cash', 'Venmo', 'Zelle', 'Cash App', 'PayPal', 'Check', 'Other']);
-  await R.showEach(pat, [...Array(7).keys()].map((k) => how.nth(k)), 650);
-  R.say(pat, 'how2');
+  R.say(pat, 'how');
   // Silence gate (3.5 s; this take had 4.1 s here): the choice holds 0.8 s, then the line that rings what it records.
   if (RECORD) R.afterNextTap(() => p.waitForTimeout(800));
   await P.tap(pat, '#oot-pay-mark .pm-how button[data-m="venmo"]', 'Venmo');
@@ -120,18 +124,26 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   R.say(pat, 'sum');
   await R.showEach(pat, [p.locator('#oot-pay-mark .pm-amt'), p.locator('#oot-pay-mark .pm-how button[data-m="venmo"]'), p.locator('#oot-pay-mark .pm-date')]);
   await R.settle();   // DEAD-AIR (pay review, Dec 13): 0.8 s after the line, not 2 s
-  R.say(pat, 'mark');
+  R.say(pat, 'mark');   // request 166: "record" said as the verb (narrate.py PRONOUNCE)
   assert.match(flat(await p.innerText('#oot-pay-mark')), /No money moves here\./);
   await tapToast(R, pat, '#oot-pay-mark .pm-go', 'Mark paid', 'paid', /^Paid: Sam Okafor \$120\.00 · Venmo/, Pend);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
   await p.waitForFunction(() => /all square/.test((document.getElementById('oot-pay-person') || {}).innerText || ''), null, { timeout: 10000 });
   R.seg.end(g, pat);
 
   // ── Sam sees Paid, and reports a problem. ──
+  // Request 167: Pat's payment put a red dot on Sam's Pay tab (and "Pat marked you paid" in Needs my attention). Off
+  // camera, the toast it raised on Sam's phone has gone before his part starts.
+  await sp.locator('#tb-pay .tact-dot').waitFor({ timeout: 15000 });
+  await sp.waitForFunction(() => { const t = document.getElementById('app-toast'); return !t || t.style.display === 'none' || getComputedStyle(t).opacity === '0'; }, null, { timeout: 20000 });
   g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);   // the screen is up before its line is said
+  R.say(sam, 'samdot');
+  await R.showEach(sam, [sp.locator('#tb-pay')], 1500);
+  await R.settle();
   R.say(sam, 'samlog');
   await P.quick(sam, sp.locator('#tb-pay'));
   await sp.waitForSelector('#pay-balances .pb-log-open', { state: 'visible' });
+  await sp.locator('#tb-pay .tact-dot').waitFor({ state: 'detached', timeout: 5000 });   // opening Pay cleared it
   R.say(sam, 'samlog2');
   await P.quick(sam, sp.locator('#pay-balances .pb-log-open'));
   R.say(sam, 'sam');
