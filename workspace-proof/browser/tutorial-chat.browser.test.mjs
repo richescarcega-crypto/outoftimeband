@@ -205,7 +205,7 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   assert.match(flat(await sp.locator('#chat-thread-screen .chat-back-btn').first().innerText()), /^Chats$/);
   await R.quick(sam, sp.locator('#chat-thread-screen .chat-back-btn').first());
   await sp.waitForSelector('#chat-threads .chat-member-row');
-  assert.equal(await sp.locator('#chat-threads .chat-member-row').count(), 4, 'Sam sees his four bandmates');
+  assert.equal(await sp.locator('#chat-threads .chat-member-row').count(), 4, 'Sam sees their four bandmates');
   const patRow = sp.locator('#chat-threads .chat-member-row', { hasText: 'Pat Rivera' });
   await R.settle();
   R.say(sam, 'dmname');

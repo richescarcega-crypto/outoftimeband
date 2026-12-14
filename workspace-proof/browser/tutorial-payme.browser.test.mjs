@@ -43,7 +43,7 @@ after(async () => {
   if (testEnv) await testEnv.cleanup();
 });
 
-test('TUT-PAYME How to pay me: Sam saves his Venmo as the way he likes to be paid', { timeout: 420000 }, async () => {
+test('TUT-PAYME How to pay me: Sam saves their Venmo as the way they like to be paid', { timeout: 420000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const R = recorder(L), P = paced(R);
   const init = clockScript(CLOCK);
