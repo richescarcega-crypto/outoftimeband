@@ -97,11 +97,9 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with his ow
   await R.quick(pat, p.locator('#sc-cal .dc', { has: p.locator('.dn', { hasText: new RegExp('^' + DAY + '$') }) }).first());
   const card = p.locator('#cal-drawer .cal-event-detail-card').first();
   await card.waitFor({ state: 'visible' });
-  R.say(pat, 'short');
+  // Rich's flyer review (Dec 14): no "Either way" line; the Next gig shortcut still leads to this gig.
   const nextGig = p.locator('#cal-next-gig-widget');
   assert.equal(flat(await nextGig.innerText()), 'Next gig Dec ' + DAY, 'the shortcut is honest: this gig is the next gig');
-  if (RECORD) { await R.spot(pat, nextGig); await p.waitForTimeout(1200); await R.unspot(pat); }
-  await R.settle();
   // TWO WAYS IN (request 150): the card's own Make flyer, ringed (not tapped); then the gig's details, where it's tapped.
   const pill = card.locator('.r633-flyer-pill');
   await p.waitForFunction(() => (document.querySelector('#cal-drawer .r633-flyer-pill') || {}).getAttribute && document.querySelector('#cal-drawer .r633-flyer-pill').getAttribute('data-flyer-state') === 'make', null, { timeout: 15000 });
@@ -113,9 +111,8 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with his ow
   if (RECORD) R.afterNextTap(async () => { await make.waitFor({ state: 'visible', timeout: 10000 }); await p.waitForTimeout(400); });
   await R.quick(pat, card.locator('.cal-event-title'));
   await make.waitFor({ state: 'visible', timeout: 10000 });
-  R.say(pat, 'details');
-  await R.showEach(pat, [p.locator('#gig-detail-modal.on #gd-body')], 1200);   // one ring over the details: no read-out (request 150)
-  R.say(pat, 'open2');
+  R.say(pat, 'details');   // "All the gig's details live here. Tap Make flyer." (Rich's review, Dec 14: one line)
+  if (RECORD) { await R.spot(pat, p.locator('#gig-detail-modal.on #gd-body')); await p.waitForTimeout(1000); await R.unspot(pat); }
   await R.tap(pat, make, 'Make flyer', 0.85, make.locator('b'));
   await p.waitForSelector('#oot-flyer .fly-canvas');
   await R.settle();
@@ -157,8 +154,7 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with his ow
   R.say(pat, 'fit1');
   const fill = p.locator('#oot-flyer-import .fim-fit[data-v="fill"]');
   await R.tap(pat, fill, 'Fill & reposition');
-  assert.equal(await p.getAttribute('#oot-flyer-import .fim-canvas', 'data-fit'), 'fill');
-  await R.settle();
+  assert.equal(await p.getAttribute('#oot-flyer-import .fim-canvas', 'data-fit'), 'fill');   // (the tap's own 2 s hold shows it; no second settle: take 8 had 3.5 s here)
   R.say(pat, 'use');
   // TOAST LINE: "Photo added to this flyer — Save flyer to keep it" is said while it is up.
   await tapToast(R, pat, '#oot-flyer-import .fim-use', 'Use this image', 'fit2', /^Photo added to this flyer/, P);
@@ -172,27 +168,23 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with his ow
   R.say(pat, 'saved2');
   await R.showEach(pat, [p.locator('#oot-flyer .fly-status').first(), p.locator('#oot-flyer .fly-saved-note')]);
   await R.settle();
-  // SHARE (requests 152–154): Share, the sizes in one sweep, the actions in one sweep, then Band chat and Send.
+  // SHARE (requests 152–154; Rich's review Dec 14): Share, what it's for with the sizes in one sweep, then Band chat and Send.
   R.say(pat, 'share');
   await R.tap(pat, '#oot-flyer .fly-share', 'Share');
   await p.waitForSelector('#oot-flyer-share .fsh-chat');
   await p.waitForFunction(() => /×/.test((document.querySelector('#oot-flyer-share .fsh-dims') || {}).textContent || ''), null, { timeout: 15000 });
   assert.equal(flat(await p.innerText('#oot-flyer-share .fsh-dims')), 'Full-screen story · 9:16 · 1080×1920', 'it opens on the story: no tap needed to show it');
+  // Rich's flyer review (Dec 14, request 152): why we're here, not a read-out of every option. His sentence is 18
+  // words, so it is two cues (the 15-word rule): what Share does, then the three sizes, each ringed.
   R.say(pat, 'sizes');
   const fmts = p.locator('#oot-flyer-share .fsh-formats .fsh-format');
   assert.deepEqual(await fmts.evaluateAll((els) => els.map((e) => e.innerText.replace(/\s+/g, ' ').trim())), ['Social post', 'Full-screen story', 'Print poster 8½ × 11']);
+  await R.until(1, 0);
+  R.say(pat, 'sizes2');
   await R.showEach(pat, [fmts.nth(0), fmts.nth(1), fmts.nth(2)], 700);
-  R.say(pat, 'actions');
   const sh = (c) => p.locator('#oot-flyer-share ' + c).first();
-  // Screen order: Band chat (send), Other apps (share), Download, Instagram or Facebook draft (post), Text/WhatsApp/Email, Print.
   assert.equal(flat(await sh('.fsh-apps').innerText()), '⇧ Other apps — Messages, WhatsApp, Instagram…');
   assert.equal(flat(await sh('.fsh-print').innerText()), '🖨 Print a poster (8½ × 11)');
-  if (RECORD) {
-    for (const loc of [sh('.fsh-chat'), sh('.fsh-apps'), sh('.fsh-download'), sh('.fly-social'), sh('.fsh-msg')]) { await loc.scrollIntoViewIfNeeded(); await R.spot(pat, loc); await p.waitForTimeout(700); }
-    await sh('.fsh-print').evaluate((e) => e.scrollIntoView({ behavior: 'smooth', block: 'center' }));   // one smooth scroll (a finger scroll)
-    await p.waitForTimeout(500); await R.spot(pat, sh('.fsh-print')); await p.waitForTimeout(700);
-    await R.until(1, 0); await R.unspot(pat);
-  }
   const chatBtn = sh('.fsh-chat');
   await chatBtn.evaluate((e) => e.scrollIntoView({ behavior: 'smooth', block: 'center' }));
   if (RECORD) await p.waitForTimeout(500);
@@ -274,17 +266,28 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with his ow
   await p.waitForSelector('#oot-flyer .fly-revising');
   assert.match(flat(await p.innerText('#oot-flyer .fly-revising')), /^Revised flyer Updated from the gig: show time\.$/i);
   R.say(pat, 'end6');
-  // TOAST LINE: the revised-save toast ("Revised flyer saved — version 2 (version 1 is kept)") is up while end7 is said.
-  await tapToast(R, pat, '#oot-flyer .fly-save', 'Save revised flyer', 'end7', /^Revised flyer saved — version 2 \(version 1 is kept\)$/);
+  // TOAST LINE + TAP (Rich's review, Dec 14: the two send lines merged into one cue, split at the 15-word rule). end8
+  // is said while the revised-save toast is up: the toast is ringed as it starts, then Send to band chat for the rest of
+  // the line (at least 1.7 s), and tapped as the line ends. The kit's tap would wait for the toast to fade first (take
+  // 8: 6.3 s of silence); the toast isn't hidden, it simply stays up while the button below it is tapped.
   const sendNow = p.locator('#oot-flyer .fly-send-now');
+  const savedToast = p.locator('#app-toast').filter({ hasText: /^Revised flyer saved — version 2 \(version 1 is kept\)$/ });
+  if (RECORD) R.afterNextTap(() => savedToast.waitFor({ state: 'visible', timeout: 10000 }));
+  await P.tap(pat, '#oot-flyer .fly-save', 'Save revised flyer');
+  await savedToast.waitFor({ state: 'visible', timeout: 10000 });
   await sendNow.waitFor({ state: 'visible' });
   assert.match(flat(await p.innerText('#oot-flyer .fly-send-offer')), /^💬 Send to band chat Everyone gets the new one; the earlier one in chat shows as replaced\.$/);
   R.say(pat, 'end8');
+  if (RECORD) { await R.spot(pat, savedToast); await p.waitForTimeout(900); await R.spot(pat, sendNow); }
+  await R.sameLabel(pat, sendNow, 'Send to band chat');
+  if (RECORD) { await R.until(1, 0); await p.waitForTimeout(150); }
   // One tap, no confirm (Rich, request 155): the button is the choice. The app never sends by itself (asserted above:
   // the offer waited for this tap).
-  await R.tap(pat, sendNow, 'Send to band chat');
+  await sendNow.click();
+  if (RECORD) await R.unspot(pat);
   await p.waitForSelector('#oot-flyer .fly-send-done', { timeout: 15000 });
   assert.equal(await p.locator('#app-confirm:visible').count(), 0);
+  R.say(pat, 'end8b');
   await R.until(1, 0);   // DEAD-AIR (takes 5-6: 4.8, then 3.6 s): the cut as the sent state shows
   R.seg.end(g, pat);
   await p.click('#oot-flyer .fly-close');   // off camera

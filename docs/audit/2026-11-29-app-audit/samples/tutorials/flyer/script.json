@@ -11,12 +11,12 @@
   {
    "id": "hook",
    "who": "pat",
-   "text": "Want to make a flyer for a gig?"
+   "text": "Make a flyer for a gig, right from the gig's details."
   },
   {
    "id": "hook2",
    "who": "pat",
-   "text": "Start from the Next gig shortcut on Home, or Calendar at the bottom. Tap Calendar."
+   "text": "Start from Home's Next gig shortcut, or from Calendar at the bottom. Tap Calendar."
   },
   {
    "id": "date",
@@ -24,32 +24,22 @@
    "text": "Tap the gig's date."
   },
   {
-   "id": "short",
-   "who": "pat",
-   "text": "Either way, you reach the same gig."
-  },
-  {
    "id": "ways",
    "who": "pat",
-   "text": "There are two ways in. Make flyer is right on the gig card."
+   "text": "Make flyer is on the gig card, and in the gig's details."
   },
   {
    "id": "ways2",
    "who": "pat",
-   "text": "Or tap the gig to open its details."
+   "text": "Tap the gig to open them."
   },
   {
    "id": "details",
    "who": "pat",
-   "text": "This is where all the gig's details live."
-  },
-  {
-   "id": "open2",
-   "who": "pat",
-   "text": "Let's make a flyer. Tap Make flyer.",
    "taps": [
     "Make flyer"
-   ]
+   ],
+   "text": "All the gig's details live here. Tap Make flyer."
   },
   {
    "id": "start",
@@ -59,18 +49,18 @@
   {
    "id": "photo",
    "who": "pat",
-   "text": "In this example, tap Use a photo.",
    "taps": [
     "Use a photo"
-   ]
+   ],
+   "text": "Tap Use a photo."
   },
   {
    "id": "pick",
    "who": "pat",
-   "text": "In this example, tap Choose a photo.",
    "taps": [
     "Choose a photo"
-   ]
+   ],
+   "text": "Tap Choose a photo."
   },
   {
    "id": "fit",
@@ -85,18 +75,18 @@
   {
    "id": "swap",
    "who": "pat",
-   "text": "Want a different photo? Tap Choose a different photo.",
    "taps": [
     "Choose a different photo"
-   ]
+   ],
+   "text": "Not quite right? No need to save. Tap Choose a different photo."
   },
   {
    "id": "fit1",
    "who": "pat",
-   "text": "In this example, tap Fill & reposition.",
    "taps": [
     "Fill & reposition"
-   ]
+   ],
+   "text": "Tap Fill & reposition."
   },
   {
    "id": "use",
@@ -140,12 +130,12 @@
   {
    "id": "sizes",
    "who": "pat",
-   "text": "Pick a size: social post, phone story, or a printed poster."
+   "text": "Share sizes the flyer for where it's going:"
   },
   {
-   "id": "actions",
+   "id": "sizes2",
    "who": "pat",
-   "text": "Then send it to the band, share it, download it, post it, or print it."
+   "text": "a social post, a phone story or a printed poster."
   },
   {
    "id": "share2",
@@ -213,17 +203,17 @@
    ]
   },
   {
-   "id": "end7",
-   "who": "pat",
-   "text": "Send it to Band chat so everyone has the new one."
-  },
-  {
    "id": "end8",
    "who": "pat",
-   "text": "Tap Send to band chat. The old one is marked replaced.",
    "taps": [
     "Send to band chat"
-   ]
+   ],
+   "text": "To give everyone the new one, tap Send to band chat."
+  },
+  {
+   "id": "end8b",
+   "who": "pat",
+   "text": "The old one is marked replaced."
   },
   {
    "id": "end9",
