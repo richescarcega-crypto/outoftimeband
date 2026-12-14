@@ -111,7 +111,7 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with his ow
   if (RECORD) R.afterNextTap(async () => { await make.waitFor({ state: 'visible', timeout: 10000 }); await p.waitForTimeout(400); });
   await R.quick(pat, card.locator('.cal-event-title'));
   await make.waitFor({ state: 'visible', timeout: 10000 });
-  R.say(pat, 'details');   // "All the gig's details live here. Tap Make flyer." (Rich's review, Dec 14: one line)
+  R.say(pat, 'details');   // "This page has all the gig's details. Tap Make flyer." (Rich's review, Dec 14: one line)
   if (RECORD) { await R.spot(pat, p.locator('#gig-detail-modal.on #gd-body')); await p.waitForTimeout(1000); await R.unspot(pat); }
   await R.tap(pat, make, 'Make flyer', 0.85, make.locator('b'));
   await p.waitForSelector('#oot-flyer .fly-canvas');
