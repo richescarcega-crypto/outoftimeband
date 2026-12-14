@@ -83,7 +83,7 @@
         // Dec 12: "Gig pay and band contacts" became two lessons. Pay: shares, who played, why, How to pay me, settle up.
         { id: 'pay', title: 'Split the gig pay', aud: LEADER, file: 'tutorials/pay', len: '2:01', rev: '9036a04f', burned: false },
         { id: 'pay-me', title: 'How to pay me', aud: ALL, file: 'tutorials/pay-me', len: '0:50', rev: '943d8379', burned: false },
-        { id: 'settle-up', title: 'Mark people paid, or report a pay mistake', aud: ALL, file: 'tutorials/settle-up', len: '1:51', rev: 'baa2dbc5', burned: false },
+        { id: 'settle-up', title: 'Mark people paid, or report a pay mistake', aud: ALL, file: 'tutorials/settle-up', len: '2:07', rev: 'd507ac02', burned: false },
         { id: 'contacts', title: 'Band contacts: call, text, email from the app', aud: ALL, file: 'tutorials/contacts', len: '2:05', rev: '889a5b76', burned: false },
         { id: 'second-band', title: 'Start or join a second band, and switch between them', aud: ALL, file: 'tutorials/second-band', len: '4:20', rev: '0b31d325', burned: false },
         { id: 'feedback', title: 'Send feedback', aud: ALL }
