@@ -299,6 +299,8 @@
       else if (link && link.status === 'confirmed') { row.state = 'confirmed'; row.detail = 'Confirmed as ' + (link.name || nameOf(link.uid)) + ' — their messages and notes move at the next copy'; }
       else if (link) { row.state = 'claimed'; row.detail = (link.name || nameOf(link.uid) || 'A musician') + ' says this is them'; }
       else if (live.length) { row.state = 'invited'; row.detail = 'Invited · not joined yet'; }
+      // INVITE-ONCE: after "Not them", their link is used up (by the wrong person); say so, so the leader sends a new one.
+      else if (joined.length) { row.state = 'not-invited'; row.detail = 'Their link was used by ' + joined.join(', ') + ' · send a new one'; }
       else { row.state = 'not-invited'; row.detail = 'Not invited yet'; }
       if (link && claimsByUid[link.uid] > 1) row.attention.push('The same account says it is ' + claimsByUid[link.uid] + ' different musicians');
       if (joined.length > 1) row.attention.push('Their invitation was used by ' + joined.length + ' accounts: ' + joined.join(', '));

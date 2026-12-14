@@ -3795,3 +3795,10 @@ Walkthroughs added (js/guides/*.js, each proven by workspace-proof/browser/guide
 - **Fixed:** Help `len`/`rev`/`burned` follow each shipped .mp4 (template 2 lessons: captions in the strip).
 - **Proof:** `node tools/tutorials/posters.mjs --check` is clean, and test/help.unit.test.mjs HELP-U2 passes.
 - **At integration (Dec 14):** the announcement re-take Rich approved (22f0b4e, 1:21, 7d2efe13) ships, with the new Notifications and reminders lesson (1:52, d9445e2b); the earlier re-film 23223ce, which came back as a re-take, never shipped.
+
+### R968-NOT-THEM-ONCE (found and fixed Dec 14 at integration, with INVITE-ONCE kept for original-app links)
+- **Who got stuck:** a bandleader linking musicians from the original app. When the wrong person joined with Zach's link and Rich tapped **Not them**, Zach's row said "Not invited yet". In fact his one-use link was spent, and Zach opening it saw "This invitation has already been used".
+- **Fixed:** in `r968LinkReport` (js/oot-band-setup.js), a row whose links were all used now reads "Their link was used by Ed Escarcega · send a new one". It still offers **Invite Zach**, which makes a fresh link. It never offers Copy for a used link.
+- **Proof:**
+  - LINK-U1 in test/band-access.unit.test.mjs.
+  - UPG3 in browser/upgrade.browser.test.mjs, entirely through the app's screens: Rachel and Zach are each refused on a used link. Rich taps Not them, sees the new wording, invites Zach again, and Zach joins and claims. Rich confirms.

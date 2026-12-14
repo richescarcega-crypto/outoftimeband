@@ -10,6 +10,10 @@
 //  - TOOL: the band's copy (export + migrate-r968.mjs) runs as a command, as Rich would run it on his PC.
 //  - PROBES (read-only, never actions): page.evaluate reads which build is loaded and which collections the
 //    page touched; rules probes read Firestore as a given account to prove what it can't see.
+//    Admin reads (listDocs) check who holds a membership or a claim after a refusal (UPG3); "signed out" rules
+//    probes stand for Rachel, who never gets an account in the band.
+//  - INVITE-ONCE (Rich, Dec 14): every link joins one person, original-app links included. UPG3 shows the
+//    refusals through the app's own used-link screen and the leader's "Not them" + new link, not by writing records.
 //  - The rules run as written for starting a band: any signed-in account, up to 3 bands each, no approval.
 //  - The deploy setting that turns accounts on is written into the served page (as the staging build does).
 // Nothing here touches production; demo-* emulator projects only.
@@ -230,7 +234,7 @@ test('UPG2 the switch at the same address: an open r968 phone gets the upgrade; 
   await shot(rich, 'after-1-rich-home');
 });
 
-test('UPG3 invite and confirm: Amy says "that\'s me"; her link used again by Rachel ("someone else"); Ed opens Zach\'s link by mistake and says yes; Zach is refused until Rich says "Not them"; the former member is listed, not claimable', async () => {
+test('UPG3 invite and confirm (INVITE-ONCE): Amy says "that\'s me"; Rachel opening Amy\'s used link is refused; Ed opens Zach\'s link by mistake and says yes; Zach finds his link used; Rich says "Not them", sends Zach a new link, Zach joins and Rich confirms; the former member is listed, not claimable', async () => {
   const rich = S.phones.rich.page;
   let rows = await linkView(rich);
   note('owner view before invitations', rows.map((r) => r.n + ':' + r.state));
@@ -264,10 +268,28 @@ test('UPG3 invite and confirm: Amy says "that\'s me"; her link used again by Rac
   assert.ok(!(await body(amy.page)).includes('spare DI box'), 'no r968 DM before Rich confirms');
   await assertFails(testEnv.authenticatedContext(S.uid.amy).firestore().collection(dmPath('r968-2', S.uid.rich)).get());   // PROBE (rules)
 
-  // Rachel gets Amy's link forwarded: she is asked "Are you Amy…?" and says no.
+  // Rachel gets Amy's link forwarded. INVITE-ONCE (Rich, Dec 13/14, security first, original-app links included):
+  // Amy has joined with it, so Rachel is refused at once, before making an account, with the plain used-link screen.
+  const USED_TITLE = 'This invitation has already been used';
+  const USED_BODY = 'It was for Out of Time, and someone has joined with it. Ask your bandleader for a new link.';
+  const flat = (t) => String(t).replace(/\s+/g, ' ').trim();
+  const refusedUsed = async (s, link, label) => {
+    await s.page.goto(link);
+    await J.waitOnb(s.page, 'invite-used');
+    assert.equal(flat(await s.page.locator('#oot-onboard .onb-title').innerText()), USED_TITLE, label);
+    assert.equal(flat(await s.page.locator('#oot-onboard p.onb-muted').first().innerText()), USED_BODY, label);
+    assert.equal(await s.page.locator('#oot-onboard .onb-go-create, #oot-onboard .onb-join, #oot-onboard .onb-r968-yes').count(), 0, label + ': no way in through a used link');
+  };
+  const membersBefore = Object.keys(await listDocs(testEnv, `bands/${S.band}/memberships`)).length;
   const rachel = await phone('rachel');
-  const rSeen = await joinWithLink(rachel, S.link.amy, { name: 'Rachel Cervantes', email: 'rachel@example.test', answer: 'no' });
-  assert.deepEqual(rSeen, ['invite', 'join', 'r968-claim']);
+  await refusedUsed(rachel, S.link.amy, 'Rachel on Amy\'s link');
+  await shot(rachel.page, 'link-1b-rachel-used-link');
+  await rachel.page.click('#oot-onboard .onb-mine');   // Continue: back to the start, not into the band
+  await rachel.page.waitForFunction(() => { const o = document.getElementById('oot-onboard'); return o && o.style.display !== 'none' && !/^invite/.test(o.getAttribute('data-onb')); }, null, { timeout: 15000 });
+  assert.ok(!(await body(rachel.page)).includes('spare DI box'), 'Rachel sees nothing of Amy\'s');
+  assert.ok(!Object.values(await listDocs(testEnv, `bands/${S.band}/memberships`)).some((m) => /Rachel/.test(m.displayName || '')), 'Rachel is not in the band');
+  assert.equal(Object.keys(await listDocs(testEnv, `bands/${S.band}/memberships`)).length, membersBefore, 'nobody joined through a used link');
+  assert.equal((await listDocs(testEnv, `bands/${S.band}/r968Links`))['2'].uid, S.uid.amy, 'Amy\'s claim is still Amy\'s');
   // Ed is sent Zach's link by mistake (similar task, wrong link) and says yes.
   const ed = await phone('ed');
   await joinWithLink(ed, S.link.zach, { name: 'Ed Escarcega', email: 'ed@example.test', answer: 'yes' });
@@ -277,32 +299,47 @@ test('UPG3 invite and confirm: Amy says "that\'s me"; her link used again by Rac
   await ed.page.waitForTimeout(1200);
   assert.ok(!(await body(ed.page)).includes('Private: thinking'), 'Ed sees nothing of Zach\'s DMs');
   await assertFails(testEnv.authenticatedContext(S.uid.ed).firestore().collection(dmPath('r968-1', 'r968-6')).get());   // PROBE (rules)
-  // Zach (r968 phone) opens his own link: his "that's me" is refused — someone already claimed Zach.
+  // Zach (r968 phone) opens his own link: Ed has used it, so it's refused the same way. He asks Rich for a new one.
   const zach = S.phones.zach;
-  await joinWithLink(zach, S.link.zach, { name: 'Zach Dennert', email: 'zach@example.test', answer: 'yes' });
-  await zach.page.waitForFunction(() => (window.__toasts || []).some((t) => /Someone already said they're Zach Dennert/.test(t.text)), null, { timeout: 8000 });
-  S.uid.zach = await uidOf('Zach Dennert');
+  await refusedUsed(zach, S.link.zach, 'Zach on his own link, used by Ed');
+  await shot(zach.page, 'link-1c-zach-link-used');
 
   // Rich's view: what needs him.
   await rich.reload(); await J.homeShows(rich, 'Out of Time');
   rows = await linkView(rich);
   note('owner view after joins', rows.map((r) => r.n + ':' + r.state + ' ' + r.text));
   assert.equal(row(rows, 2).state, 'claimed');
-  assert.match(row(rows, 2).text, /used by 2 accounts: .*Amy Eisenberg Ritz.*Rachel Cervantes|used by 2 accounts: .*Rachel Cervantes.*Amy Eisenberg Ritz/);
+  assert.match(row(rows, 2).text, /Amy Eisenberg Ritz says this is them/);
+  assert.doesNotMatch(row(rows, 2).text, /used by 2 accounts|Rachel/, 'one link, one account');
   assert.equal(row(rows, 6).state, 'claimed');
   assert.match(row(rows, 6).text, /Ed Escarcega says this is them/);
   assert.match(row(rows, 6).text, /Names differ: Ed Escarcega \/ Zach Dennert/);
-  assert.match(row(rows, 6).text, /used by 2 accounts/);
   await shot(rich, 'link-2-owner-needs-you');
   // Confirm Amy; "Not them" for Ed-as-Zach.
   await rich.click('#oot-r968-links .r968-row[data-n="2"] .r968-confirm');
   await rich.click('#app-confirm-ok');
   await waitRow(rich, 2, 'confirmed');
   await rich.click('#oot-r968-links .r968-row[data-n="6"] .r968-reject');
-  await waitRow(rich, 6, 'invited');
+  // Zach's link is used up, so the row asks for a new one (not "Copy their link", which would copy the used link).
+  await waitRow(rich, 6, 'not-invited');
+  await rich.waitForFunction(() => (window.__toasts || []).some((t) => /Removed\. Ed Escarcega stays in the band as themselves\./.test(t.text)), null, { timeout: 8000 });
+  const z = flat(await rich.innerText('#oot-r968-links .r968-row[data-n="6"]'));
+  assert.match(z, /Their link was used by Ed Escarcega · send a new one/);
+  assert.equal(await rich.locator('#oot-r968-links .r968-row[data-n="6"] .r968-copy').count(), 0, 'no copying the used link');
+  await shot(rich, 'link-2b-owner-not-them');
+  // Ed stays in the band as himself; nothing of Zach's is his.
+  assert.equal(Object.values(await listDocs(testEnv, `bands/${S.band}/memberships`)).filter((m) => m.displayName === 'Ed Escarcega' && (m.status || 'active') === 'active').length, 1, 'Ed is still in the band');
+  assert.equal((await listDocs(testEnv, `bands/${S.band}/r968Links`))['6'], undefined, 'Ed\'s claim is gone');
+  // Rich sends Zach a new link from the same row; Zach joins with it and says "that's me".
+  S.link.zach2 = await invite(6);
+  assert.notEqual(S.link.zach2, S.link.zach, 'a new link, not the used one');
   await closeLinkView(rich);
-  // Zach opens his link again (already in the band): asked again, now accepted; Rich confirms.
-  await joinWithLink(zach, S.link.zach, { answer: 'yes' });
+  const zSeen = await joinWithLink(zach, S.link.zach2, { name: 'Zach Dennert', email: 'zach@example.test', answer: 'yes' });
+  assert.deepEqual(zSeen, ['invite', 'join', 'r968-claim']);
+  assert.match(S.lastInviteText, /as Zach Dennert/);
+  assert.match(S.lastClaimText, /Are you Zach Dennert\?/);
+  S.uid.zach = await uidOf('Zach Dennert');
+  await refusedUsed(rachel, S.link.zach2, 'the new link, once Zach has used it');
   rows = await linkView(rich);
   if (row(rows, 6).state !== 'claimed') { await closeLinkView(rich); rows = await linkView(rich); }
   assert.match(row(rows, 6).text, /Zach Dennert says this is them/);
@@ -331,24 +368,26 @@ test('UPG3 invite and confirm: Amy says "that\'s me"; her link used again by Rac
   await J.closeOverlays(rich);
 });
 
-test('UPG4 the copy reruns with Rich\'s confirmed links: Amy and Zach find their direct messages; Ed and Rachel still see none of them; Mates shows each musician once', async () => {
+test('UPG4 the copy reruns with Rich\'s confirmed links: Amy and Zach find their direct messages; Ed (in the band) and Rachel (refused, signed out) still see none of them; Mates shows each musician once', async () => {
   const r = await copyBand(['--identity-from-band']);
   assert.deepEqual(r.conflicts, [], 'nothing the band changed is overwritten');
   const dmDocs = []; for (const d of await openDb(PROJECT_ID).collectionGroup('messages').get().then((q) => q.docs)) if (d.ref.path.includes('/dms/')) dmDocs.push(d.ref.path);
   note('direct-message threads after the copy', dmDocs.map((p) => p.split('/').slice(3, 4)[0] + '/' + p.split('/').pop()));
   const amy = S.phones.amy.page, zach = S.phones.zach.page, ed = S.phones.ed.page, rachel = S.phones.rachel.page;
-  for (const p of [amy, zach, ed, rachel]) { await p.reload(); await J.homeShows(p, 'Out of Time'); }
+  for (const p of [amy, zach, ed]) { await p.reload(); await J.homeShows(p, 'Out of Time'); }
+  await rachel.reload();   // Rachel has no account in the band: her phone is on the start screen
   await J.openDm(amy, 'Rich Escarcega');
   await amy.waitForFunction(() => /spare DI box/.test(document.getElementById('cmsgs').innerText), null, { timeout: 15000 });
   await shot(amy, 'after-2-amy-dm-with-rich');
   await J.openDm(zach, 'Jim Loughrie');
   await zach.waitForFunction(() => /Private: thinking/.test(document.getElementById('cmsgs').innerText), null, { timeout: 15000 });
   await assertSucceeds(testEnv.authenticatedContext(S.uid.zach).firestore().collection(dmPath('r968-1', S.uid.zach)).get());   // PROBE (rules)
-  for (const [who, uid] of [['ed', S.uid.ed], ['rachel', await uidOf('Rachel Cervantes')]]) {
-    await assertFails(testEnv.authenticatedContext(uid).firestore().collection(dmPath('r968-1', S.uid.zach)).get(), who);   // PROBE (rules)
-    await assertFails(testEnv.authenticatedContext(uid).firestore().collection(dmPath(S.uid.amy, S.uid.rich)).get(), who);
+  for (const [who, ctx] of [['ed', testEnv.authenticatedContext(S.uid.ed)], ['rachel (signed out)', testEnv.unauthenticatedContext()]]) {
+    await assertFails(ctx.firestore().collection(dmPath('r968-1', S.uid.zach)).get(), who);   // PROBE (rules)
+    await assertFails(ctx.firestore().collection(dmPath(S.uid.amy, S.uid.rich)).get(), who);
   }
-  for (const p of [ed, rachel]) { await J.openTab(p, 'chat', '#chat-threads .chat-band-row'); await p.waitForTimeout(1000); const t = await body(p); assert.ok(!t.includes('Private: thinking') && !t.includes('spare DI box'), 'no one else\'s DMs'); }
+  await J.openTab(ed, 'chat', '#chat-threads .chat-band-row'); await rachel.waitForTimeout(1000);
+  for (const p of [ed, rachel]) { await p.waitForTimeout(1000); const t = await body(p); assert.ok(!t.includes('Private: thinking') && !t.includes('spare DI box'), 'no one else\'s DMs'); }
   // Mates: Amy and Zach appear once, as themselves (their stand-ins are gone).
   const roster = Object.entries(await listDocs(testEnv, `bands/${S.band}/members`));
   for (const n of ['Amy Eisenberg Ritz', 'Zach Dennert']) assert.equal(roster.filter(([, m]) => m.name === n && (m.status || 'active') === 'active').length, 1, n + ' once');

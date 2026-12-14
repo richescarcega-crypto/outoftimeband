@@ -181,6 +181,13 @@ test('LINK-U1 who is linked and who needs attention: similar names, an invitatio
   assert.match(by[9].detail, /Former member/);
   const two = SETUP.r968LinkReport(roster, links.concat([{ r968Id: 6, uid: 'uid-dan', name: 'Dan R.', status: 'claimed' }]), invites, now);
   assert.ok(two.find((r) => r.r968Id === 4).attention.some((a) => /same account says it is 2/.test(a)));
+  // INVITE-ONCE: "Not them" on a claim made through the musician's own (now used) link: the row asks for a new link.
+  const usedUp = SETUP.r968LinkReport(roster, links, invites.concat([{ token: 't6', forR968: 6, status: 'accepted', expiresAt: now + day, acceptedBy: [{ name: 'Ed Moss' }] }]), now);
+  const r6 = usedUp.find((r) => r.r968Id === 6);
+  assert.equal(r6.state, 'not-invited', 'a used link is not live: the owner can invite again');
+  assert.equal(r6.invite, null);
+  assert.match(r6.detail, /Their link was used by Ed Moss · send a new one/);
+  assert.match(by[6].detail, /Not invited yet/, 'never invited (or only an expired link) keeps the plain wording');
 });
 
 test('JOIN-1 joining works on every day: the new musician’s colour is always one of the palette', () => {
