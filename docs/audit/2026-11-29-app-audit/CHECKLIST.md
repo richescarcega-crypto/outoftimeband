@@ -3720,3 +3720,9 @@ Walkthroughs added (js/guides/*.js, each proven by workspace-proof/browser/guide
 - **Who got stuck:** every musician on a phone that cached an earlier lesson. On recut-c, book-gig, chat, sub-gig, settle-up, announcement and pay had re-cut .mp4s with no matching Help `len`/`rev`. Phones kept playing the cached old cut, and the row showed the wrong length.
 - **Fixed:** Help `len`/`rev`/`burned` follow each shipped .mp4 (template 2 lessons: captions in the strip).
 - **Proof:** `node tools/tutorials/posters.mjs --check` is clean, and test/help.unit.test.mjs HELP-U2 passes.
+
+### GALAXY-REVIEW-STALE (found Dec 14 on recut-c, while running the renamed test users' tests; not fixed)
+- **Who gets stuck:** nobody in the app. The gap is in the proof. browser/galaxyreview.browser.test.mjs GR1 still waits on Home for a "1 song suggestion to review" button. Since 8b0cb60, Home folds its notices into one NEEDS YOU row, so that button is gone. GR1 times out before it checks the rest of the leader's review path: the needs-setlist row, playing time, gig card actions, the proposal action button and the Next gig shortcut. A regression in any of those would go unseen.
+- **Fails the same way before and after the test-user rename** (checked on an un-renamed checkout), so the rename did not cause it.
+- **Fix (a proposal):** open the suggestion from the NEEDS YOU row (or Song suggestions on the Songs tab) the way a bandleader now would, and keep every later assertion.
+- **Proof:** GR1 passes under the emulators, and the leader reaches the suggestion from Home in one tap.
