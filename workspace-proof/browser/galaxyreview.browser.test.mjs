@@ -295,8 +295,11 @@ test('GR1 Galaxy review: Quick paste preview, Add Song → Find, needs-setlist r
   await shot(page, 'gr1-g-suggestion-solo');
   await page.click('#oot-sugg .sg-close');
   await J.openTab(page, 'home', '#home-menu-btn');
-  const review = page.getByRole('button', { name: '1 song suggestion to review', exact: true });
+  // A solo leader's own suggestion has everyone's vote, so Home asks the leader to decide (requests 147/149, b2b0497:
+  // "to decide" replaced "to review"). It's the only notice here, so it shows on its own, not folded into NEEDS YOU.
+  const review = page.getByRole('button', { name: '1 song suggestion to decide', exact: true });
   await review.waitFor();
+  assert.equal(await page.locator('#oot-home-needs').count(), 0, 'one notice on its own is not folded into NEEDS YOU');
   await review.click();
   await page.click('#oot-sugg .sg-row .sg-accept');
   await waitForToast(page, (t) => t.text === 'Paper Moon Waltz (slow) was added to the song list.');

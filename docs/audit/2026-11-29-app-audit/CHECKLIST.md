@@ -3721,8 +3721,8 @@ Walkthroughs added (js/guides/*.js, each proven by workspace-proof/browser/guide
 - **Fixed:** Help `len`/`rev`/`burned` follow each shipped .mp4 (template 2 lessons: captions in the strip).
 - **Proof:** `node tools/tutorials/posters.mjs --check` is clean, and test/help.unit.test.mjs HELP-U2 passes.
 
-### GALAXY-REVIEW-STALE (found Dec 14 on recut-c, while running the renamed test users' tests; not fixed)
-- **Who gets stuck:** nobody in the app. The gap is in the proof. browser/galaxyreview.browser.test.mjs GR1 still waits on Home for a "1 song suggestion to review" button. Since 8b0cb60, Home folds its notices into one NEEDS YOU row, so that button is gone. GR1 times out before it checks the rest of the leader's review path: the needs-setlist row, playing time, gig card actions, the proposal action button and the Next gig shortcut. A regression in any of those would go unseen.
-- **Fails the same way before and after the test-user rename** (checked on an un-renamed checkout), so the rename did not cause it.
-- **Fix (a proposal):** open the suggestion from the NEEDS YOU row (or Song suggestions on the Songs tab) the way a bandleader now would, and keep every later assertion.
-- **Proof:** GR1 passes under the emulators, and the leader reaches the suggestion from Home in one tap.
+### GALAXY-REVIEW-STALE (found and fixed Dec 14 on recut-c, while running the renamed test users' tests)
+- **Who got stuck:** nobody in the app. The gap was in the proof. browser/galaxyreview.browser.test.mjs GR1 waited on Home for a "1 song suggestion to review" button and timed out there. Nothing after that step was checked: accepting the suggestion, its History, the second member's vote, the proposal action button and the Next gig shortcut. A regression in any of them would have gone unseen.
+- **Cause:** the notice is still there, on its own, but since b2b0497 (requests 147/149) it asks a leader "1 song suggestion to decide". My first note blamed the NEEDS YOU fold (8b0cb60). That was wrong: the fold only happens with two or more notices, and here there is one.
+- **Fixed:** GR1 taps "1 song suggestion to decide" and checks that one notice on its own isn't folded into NEEDS YOU. Every later step is unchanged. The fold and its sheet are proven by browser/phonecal.browser.test.mjs.
+- **Proof:** GR1 passes under the emulators (1/1), with the same steps before and after the rename.
