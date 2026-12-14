@@ -389,7 +389,7 @@ test('PAYS1 Pat logs a gig with 1.5 shares for the PA, a flat-fee sub and Sam\'s
   assert.equal((await venmo).url(), 'https://venmo.com/sam-drums-fictional?txn=pay&amount=75.71&note=Settle%20up%20%C2%B7%20' + encodeURIComponent(BAND));
   await p.bringToFront();
   await p.waitForSelector('#oot-pay-mark .pm-ask:not([hidden])');
-  assert.match(flat(await p.innerText('#oot-pay-mark .pm-ask')), /^Did the payment go through\? You opened Venmo to pay Sam Okafor \$75\.71\. Out of Time can’t see whether it went through: check Venmo, then answer here\. Yes, mark paid \(Venmo\) Not yet$/);
+  assert.match(flat(await p.innerText('#oot-pay-mark .pm-ask')), /^Did the payment go through\? You opened Venmo to pay Sam Okafor \$75\.71\. BandRoom can’t see whether it went through: check Venmo, then answer here\. Yes, mark paid \(Venmo\) Not yet$/);
   await shot(p, 'pay-did-it-go-through');
   await p.click('#oot-pay-mark .pm-yes');
   await waitForToast(p, (t) => /Paid: Sam Okafor \$75\.71 · Venmo/.test(t.text));
@@ -667,7 +667,7 @@ test('PAYS3 a paid-back request notice on Home opens that request on Pay, ready 
   const url = await p.getAttribute('#oot-pay-mark .pm-link[data-m="venmo"]', 'data-url');
   assert.match(url, /^https:\/\/venmo\.com\/sam-strings-fictional\?txn=pay&amount=18\.50&note=Guitar%20strings$/);
   assert.equal(flat(await p.innerText('#oot-pay-mark .pm-link[data-m="venmo"]')), 'Pay $18.50 with Venmo');
-  assert.match(flat(await p.innerText('#oot-pay-mark')), /Pay with a tap .* Out of Time never moves money/);
+  assert.match(flat(await p.innerText('#oot-pay-mark')), /Pay with a tap .* BandRoom never moves money/);
   assert.equal(await p.locator('#oot-pay-mark .pm-how-why, #oot-pay-mark .pm-no-handles').count(), 0);
   await pic(p, '3-approve-sheet-with-venmo');
   await p.click('#oot-pay-mark .pm-how button[data-m="cash"]');

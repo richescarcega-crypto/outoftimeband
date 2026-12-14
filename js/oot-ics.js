@@ -131,7 +131,7 @@
   function build(opts) {
     var now = new Date(opts.now || Date.now());
     var stamp = now.getUTCFullYear() + pad(now.getUTCMonth() + 1) + pad(now.getUTCDate()) + 'T' + pad(now.getUTCHours()) + pad(now.getUTCMinutes()) + pad(now.getUTCSeconds()) + 'Z';
-    var out = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Out of Time//Band App//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
+    var out = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//BandRoom//Band App//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
     if (opts.name) out.push('X-WR-CALNAME:' + esc(opts.name));
     (opts.items || []).slice().sort(function (a, b) { return str(a.ev.date).localeCompare(str(b.ev.date)); }).forEach(function (it) {
       var t = timing(it.ev, it.extra);

@@ -134,7 +134,7 @@ A fictional bandleader, "Riley of the Night Owls", hears about the app and opens
 |---|---|---|---|
 | Home hero | 20 bundled `band_image_XX.png` photos, each with hand-tuned width/x/y presets (`oot_home_band_image.js`) | Out of Time, in the repo | Choose one of the 20 (Home ⋮ → Band Image); the choice is saved on the r968 member record. **Blocked in private bands** (ISO-14). |
 | Every tab hero | `Logo.png` (alt "Out of Time") | repo | No |
-| App icon / install | `icon.png`, `manifest.json` ("Out of Time", `/outoftimeband/`) | repo | No (BR-3) |
+| App icon / install | `icon-192.png`/`icon-512.png` (still Out of Time's round logo), `manifest.json` (named "BandRoom" since Dec 14, PRODUCT-NAME; address `/outoftimeband/` unchanged) | repo | No (BR-3: a BandRoom app icon is still needed) |
 | Mates / chat avatars | `Jim.png`, `Amy.png`, … for Out of Time; coloured initials otherwise | repo | No |
 | Flyers | 30 template PNGs (`oot_flyer_square_*`, `oot_flyer_story_*`) with Out of Time art and tagline baked in | repo | Pick a template; text fields only. The result is saved as a JPEG data URL in `gigdetails.flyerData` (BR-2) |
 | Chat images | Flyers only (as data URLs in the message) | generated | No photo upload |

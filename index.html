@@ -305,7 +305,7 @@ r305 adds scoped CSS-only non-Calendar header height normalization.
 <!-- r45: PWA support — manifest + iOS-specific meta tags for Add to Home Screen -->
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Out of Time">
+<meta name="apple-mobile-web-app-title" content="BandRoom">
 <!-- r512: Flyer 1 second cleanup. Uses corrected Square Flyer 1 asset with remaining internal divider removed and cleaner centered lower stack. Upload index.html plus oot_flyer_square_01_r512.png after phone test. -->
 <!-- r514: Story Flyer 1 overlay-centering fix. No asset change. Adjusts hollywood-story address/date y-fracs so the venue/city/date-time stack is visually centered among its three text lines and bumps force-refresh version for stale saved renders. Upload index.html only. -->
 <!-- r516: Story Flyer 1 premium venue hierarchy. Adds scoped premiumVenue rendering and applies it only to hollywood-story; no template asset, Calendar, headers, tabs, or app-shell changes. Upload index_r516.html as index.html after phone test. -->
@@ -418,7 +418,7 @@ r305 adds scoped CSS-only non-Calendar header height normalization.
 <!-- r546: Home band image 05 added. Adds exact supplied Home-only band_image_05.png to HOME_BAND_IMAGES with cache-bust v=r546; no Home layout/CSS, Band Chat/Band tab, flyer, Calendar, or unrelated app changes. Upload index_r546.html as index.html plus band_image_05.png after phone test. -->
 <!-- r545: Home band image 04 added. Adds exact supplied Home-only band_image_04.png to HOME_BAND_IMAGES with cache-bust v=r545; no Home layout/CSS, Band Chat/Band tab, flyer, Calendar, or unrelated app changes. Upload index_r545.html as index.html plus band_image_04.png after phone test. -->
 <!-- r536: Home Rehearsal on Deck card caret removal. Removes only the right-side chevron from the Home rehearsal cue while keeping the full pill/card button tappable. Upload index_r536.html as index.html after phone test. -->
-<title>Out of Time v3</title>
+<title>BandRoom</title>
 <!-- r628: Home Band image default change. Sets DEFAULT_HOME_BAND_IMAGE_INDEX to 9 so the Home tab default band image is Band image 9 when no member-specific preference is saved. No Home image assets, Chat Band image, Band tab member avatars, Calendar, Songs, Setlists, Pay, flyer, service-worker, notification, or layout changes. Upload index_r628.html as index.html. -->
 <!-- r629: Chat composer multiline visibility fix. Replaces the Chat tab message composer input with an auto-growing textarea so long typed or dictated messages remain visible before sending. Scope is Chat tab composer only; no message rendering, Home, Band, Calendar, Songs, Setlists, Pay, flyer, asset, service-worker, or notification changes. Upload index_r629.html as index.html after phone test. -->
 <!-- r106-band-bottom-extended-assets: expects band1.png through band15.png with bottom-extended artwork -->
@@ -24271,7 +24271,7 @@ function _ootCalFile(list, opts){
   var items = list.map(function(x){ return x && x.ev ? x : _ootCalItem(x); });
   var day = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   var text = window.OOT_ICS.build({ bandId: _ootBandIdNow(), bandName: _ootBandName(), items: items, now: Date.now(), name: opts.name,
-    copyNote: opts.copyNote || ('One-time copy from Out of Time (' + day + '). Your native calendar won\'t change by itself: if the band changes this, Out of Time will tell you to update it.') });
+    copyNote: opts.copyNote || ('One-time copy from BandRoom (' + day + '). Your native calendar won\'t change by itself: if the band changes this, BandRoom will tell you to update it.') });
   var safe = function(v){ return String(v || '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'Event'; };
   var filename = opts.filename || (items.length === 1 ? safe(_ootBandName()) + '-' + safe(items[0].ev.title) + '-' + items[0].ev.date + '.ics' : safe(_ootBandName()) + '-calendar.ics');
   window._ootLastIcs = { filename: filename, text: text };
@@ -25516,7 +25516,7 @@ function openInMaps(address){
   var isStandalone = (typeof _isStandalonePWA === 'function') ? _isStandalonePWA() : false;
 
   if(isIOS && isStandalone){
-    // Apple Maps native scheme. iOS adds a "Back to Out of Time" link
+    // Apple Maps native scheme. iOS adds a "Back to BandRoom" link (the home-screen name)
     // in the top-left status bar after the OS handoff.
     window.location.href = 'maps://?q=' + q;
     return;
@@ -26072,7 +26072,7 @@ function _ootSocialHref(url){
  *  returns to Home with one swipe. Rich's Galaxy tests: opening the Facebook or Instagram app (SOC1) took three Backs
  *  (Instagram's Back went to its camera); asking for a Chrome tab (choice A) also took three, once ending on the phone's
  *  home screen. Out of Time keeps where you were and comes back to it (the external-return context).
- *  iPhone and computers: the plain https link in a new tab (an iPhone shows ◀ Out of Time at the top left). */
+ *  iPhone and computers: the plain https link in a new tab (an iPhone shows ◀ BandRoom at the top left). */
 function _ootSocialLaunchUrl(url, kind, ua){
   var clean = _ootSocialHref(url);
   if((kind !== 'instagram' && kind !== 'facebook') || !/Android/i.test(ua || '')) return { how: 'tab', url: clean };
@@ -26502,7 +26502,7 @@ function showAppBanner(opts){
   var closeBtn = document.getElementById('app-banner-close');
   if(!titleEl || !msgEl) return;
 
-  titleEl.textContent = opts.title || 'Out of Time';
+  titleEl.textContent = opts.title || 'BandRoom';
   msgEl.textContent = opts.message || '';
 
   // Avatar: member color + initials if a member is provided, otherwise an emoji
@@ -30414,7 +30414,7 @@ function _ootOnbWelcome(){
     // "tap your name" choice opens nothing — the band's records need their own account.
     var first = was.split(' ')[0];
     var rc = _ootOnbScreen('welcome-back', 'Welcome back, ' + first,
-      '<p class="onb-muted">Out of Time has moved to accounts, so your messages and notes are yours alone. <b>Open the invitation link your bandleader sent you</b> — it brings you to the band and your history.</p>' +
+      '<p class="onb-muted">The Out of Time app is now BandRoom, with accounts, so your messages and notes are yours alone. <b>Open the invitation link your bandleader sent you</b> — it brings you to the band and your history.</p>' +
       '<button class="onb-primary onb-go-signin" type="button">I already made my account — sign in</button>' +
       '<button class="onb-secondary onb-go-create" type="button">Create my account</button>' +
       _ootOnbHelp('No invitation link yet?', 'Ask your bandleader to send you one from Mates. You can create your account now; the link then adds you to the band. Not ' + _ootOnbEsc(first) + '? Create your own account — this phone\'s old name choice isn\'t used.'));
@@ -33296,9 +33296,9 @@ function _ootPhoneAlertState(){
   var supported = ('Notification' in window) && ('serviceWorker' in navigator) && ('PushManager' in window);
   var receive = !!(window.OOT_BAND_PUSH && window.OOT_BAND_PUSH.appId && window.OneSignal);
   if(!receive) return { state: 'not-set-up', text: 'Not set up in this version yet, so a closed app gets nothing. Changes wait for you in Needs my attention and on the 🔔 when you open the app.' };
-  if(ios && !standalone) return { state: 'ios-install', text: 'On iPhone, alerts need the app on your Home Screen (iOS 16.4 or later): in Safari tap Share → Add to Home Screen, open Out of Time from that icon, then come back here.' };
+  if(ios && !standalone) return { state: 'ios-install', text: 'On iPhone, alerts need the app on your Home Screen (iOS 16.4 or later): in Safari tap Share → Add to Home Screen, open BandRoom from that icon, then come back here.' };
   if(!supported) return { state: 'unsupported', text: 'This browser can\'t show phone alerts. On Android use Chrome; on iPhone add the app to your Home Screen.' };
-  if(Notification.permission === 'denied') return { state: 'blocked', text: 'Alerts are blocked for this app. Android: Settings → Apps → Chrome (or Out of Time) → Notifications → Allow. iPhone: Settings → Notifications → Out of Time → Allow.' };
+  if(Notification.permission === 'denied') return { state: 'blocked', text: 'Alerts are blocked for this app. Android: Settings → Apps → Chrome (or BandRoom) → Notifications → Allow. iPhone: Settings → Notifications → BandRoom → Allow.' };
   // On means the browser allows it AND this phone is subscribed with OneSignal (gap d: permission alone isn't a subscription).
   var subscribed = false;
   try { subscribed = !!(window.OneSignal.User && window.OneSignal.User.PushSubscription && window.OneSignal.User.PushSubscription.optedIn); } catch(e){}
@@ -37095,7 +37095,7 @@ function _lightboxToBlob(callback){
 function _lightboxShare(){
   _lightboxToBlob(function(blob){
     if(!blob){ toast('Failed to load image', {tone:'error'}); return; }
-    var fname = 'OOT-Image.jpg';
+    var fname = _ootExportPrefix() + '-Image.jpg';
     if(navigator.canShare){
       try {
         var file = new File([blob], fname, {type: blob.type});
@@ -37112,7 +37112,7 @@ function _lightboxShare(){
 function _lightboxDownload(){
   _lightboxToBlob(function(blob){
     if(!blob){ toast('Failed to load image', {tone:'error'}); return; }
-    _flyerDownloadBlob(blob, 'OOT-Image.jpg');
+    _flyerDownloadBlob(blob, _ootExportPrefix() + '-Image.jpg');
   });
 }
 
@@ -37126,12 +37126,12 @@ function _lightboxCopy(){
         navigator.clipboard.write([item]).then(function(){
           toast('Image copied', {tone:'success'});
         }).catch(function(){
-          _flyerDownloadBlob(blob, 'OOT-Image.jpg');
+          _flyerDownloadBlob(blob, _ootExportPrefix() + '-Image.jpg');
         });
         return;
       }
     }catch(e){}
-    _flyerDownloadBlob(blob, 'OOT-Image.jpg');
+    _flyerDownloadBlob(blob, _ootExportPrefix() + '-Image.jpg');
   });
 }
 
@@ -39050,7 +39050,7 @@ function _ootSchedTextCompact(items, label){
     if(i.place && i.place !== i.title) lines.push('📍 ' + i.place);
     if(i.address && !i.canceled) lines.push(i.address + ' · ' + _ootMapLink(i.address));
   });
-  lines.push('', 'Out of Time: ' + location.origin + location.pathname);
+  lines.push('', 'BandRoom: ' + location.origin + location.pathname);
   return lines.join('\n');
 }
 /** The message a bandmate receives (chat, email): readable dates, one event per block, map links. */
@@ -39070,7 +39070,7 @@ function _ootSchedText(items, label, opts){
     var where = [i.place, i.address].filter(Boolean).join(', ');
     if(where){ lines.push(where); if(i.kind === 'gig' && !i.canceled) lines.push('Map: https://maps.google.com/?q=' + encodeURIComponent(where).replace(/%20/g, '+').replace(/%2C/g, ',')); }
   });
-  if(!chat) lines.push('', 'Sent from Out of Time: ' + location.origin + location.pathname);
+  if(!chat) lines.push('', 'Sent from BandRoom: ' + location.origin + location.pathname);
   return lines.join('\n');
 }
 /** Share preview. only = one event (Share rehearsal from Rehearsal Details); otherwise the band schedule. */
@@ -39151,7 +39151,7 @@ function _ootOpenSchedShare(only){
     var icsFile = function(){
       var safe = String(_ootBandName()).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'Band';
       return _ootCalFile(items.map(function(i){ return i.ev; }), only ? {} : { name: _ootBandName() + ' schedule', filename: safe + '-schedule.ics',
-        copyNote: 'From ' + _ootBandName() + '’s schedule in Out of Time. A one-time copy: it won’t change if the band changes it.' });
+        copyNote: 'From ' + _ootBandName() + '’s schedule in BandRoom. A one-time copy: it won’t change if the band changes it.' });
     };
     // Share: the preview stays until the share menu finishes. Cancel → back here quietly. Failure → download offer.
     q('.ss-ics').onclick = function(){
@@ -44718,30 +44718,31 @@ function _buildSetlistTextExportById(slId){
   return band + ' — setlist\n\n' + _ootSetlistChatText(slId) + '\n';
 }
 function _buildShareChatPayload(shareType, summaryText){
-  var text = summaryText || 'Shared from Out of Time band app.';
+  var text = summaryText || 'Shared from BandRoom.';
   try{
     if(shareType === 'events') text = _buildEventsTextExport({ chat: true });
     else if(shareType === 'pay') text = _buildPayTextExport({ chat: true });
     else if(shareType === 'songs') text = _buildSongsTextExport({ chat: true });
     else if(shareType === 'setlists' && typeof _buildAllSetlistsText === 'function') text = _buildAllSetlistsText({ chat: true });
     else if(shareType && shareType.indexOf('setlist:') === 0) text = _ootSetlistChatText(shareType.split(':')[1]);
-  }catch(e){ text = summaryText || 'Shared from Out of Time band app.'; }
+  }catch(e){ text = summaryText || 'Shared from BandRoom.'; }
   return text;
 }
 
 
 function _shareTypeFileName(shareType){
-  if(shareType === 'events') return 'OOT-Events.txt';
-  if(shareType === 'pay') return 'OOT-PayLog.txt';
-  if(shareType === 'songs') return 'OOT-SongLibrary.txt';
-  if(shareType === 'setlists') return 'OOT-AllSetlists.txt';
+  var P = _ootExportPrefix();   // 'OOT' in the original app; a private band's own name (never OOT in another band)
+  if(shareType === 'events') return P + '-Events.txt';
+  if(shareType === 'pay') return P + '-PayLog.txt';
+  if(shareType === 'songs') return P + '-SongLibrary.txt';
+  if(shareType === 'setlists') return P + '-AllSetlists.txt';
   if(shareType && shareType.indexOf('setlist:') === 0){
     var slId = shareType.split(':')[1];
     var sl = (typeof sets !== 'undefined' && sets) ? sets.find(function(s){return String(s.id)===String(slId);}) : null;
     var safe = (sl && sl.name ? sl.name : 'Setlist').replace(/[^\w\-]+/g,'_');
-    return 'OOT-' + safe + '.txt';
+    return P + '-' + safe + '.txt';
   }
-  return 'OOT-Shared.txt';
+  return P + '-Shared.txt';
 }
 function _inferExportShareTypeFromText(txt){
   var t = String(txt || '');
@@ -44866,7 +44867,7 @@ function _buildShareSummary(shareType){
     var allCount = (typeof sets !== 'undefined' && sets) ? sets.length : 0;
     return '\u{1F3B6} All setlists shared \u2014 ' + allCount + ' setlist' + (allCount===1?'':'s') + '. Open the Setlists tab to view.';
   }
-  return 'Shared from Out of Time band app.';
+  return 'Shared from BandRoom.';
 }
 
 // The unified share sheet. Replaces _showShareChooser callsites.
@@ -45177,7 +45178,7 @@ function _genRTFSetlist(s){
     return String(v).replace(/\\/g,'\\\\').replace(/\{/g,'\\{').replace(/\}/g,'\\}').replace(/\n/g,'\\par ');
   }
   var rtf = '{\\rtf1\\ansi\\deff0{\\fonttbl{\\f0 Arial;}}';
-  rtf += '\\fs28\\b OUT OF TIME\\b0\\par';
+  rtf += '\\fs28\\b ' + rtfEsc(_ootExportBandLabel().toUpperCase()) + '\\b0\\par';   // the band's name (was always OUT OF TIME)
   rtf += '\\fs36\\b ' + rtfEsc(s.name) + '\\b0\\par';
   rtf += '\\fs20 ' + _ootSongCount(s.songs) + ' songs';
   if(totalSecs>0) rtf += (_ootIsBandMode() ? ' · Playing time: ' : ' · Total: ') + rtfEsc(formatDuration(totalSecs));
@@ -49013,7 +49014,7 @@ function _ootBetaGate(bandId, bandName, go){
 var OOT_BETA_TERMS_SHORT = [
   'The beta is private. Please don’t share screenshots or details of unreleased features outside your band.',
   'Your band’s songs, setlists, flyers, photos and messages stay your band’s. Share your finished flyers and setlists as you normally would.',
-  'Feedback you send may be used to improve Out of Time, without payment.',
+  'Feedback you send may be used to improve BandRoom, without payment.',
   'The beta app may change, break or end. Keep your own copies of anything important.',
   'Rich can end a tester’s access or remove a band from the beta.'
 ];
@@ -49021,7 +49022,7 @@ function _ootBetaGateScreen(g, bandId, bandName, part, go){
   var bn = _ootOnbEsc(bandName);
   if(g === 'revoked' || g === 'removed'){
     var card0 = _ootOnbScreen('beta-' + g, g === 'revoked' ? 'Your beta access has ended' : bandName + '’s beta has ended',
-      '<p class="onb-muted">' + (g === 'revoked' ? 'Rich, who runs the Out of Time beta, has ended your access to the beta' : 'Rich, who runs the Out of Time beta, has removed ' + bn + ' from the beta') + '. Nothing more is recorded about you.</p>' +
+      '<p class="onb-muted">' + (g === 'revoked' ? 'Rich, who runs the BandRoom beta, has ended your access to the beta' : 'Rich, who runs the BandRoom beta, has removed ' + bn + ' from the beta') + '. Nothing more is recorded about you.</p>' +
       '<p class="onb-muted">The band’s information is kept for the band. If you think this is a mistake, ask Rich.</p>' +
       '<button class="onb-primary onb-mine" type="button">Go to my bands</button><button class="onb-link onb-signout" type="button">Sign out</button>');
     card0.querySelector('.onb-mine').onclick = function(){ _ootBetaToBands(bandId); };
@@ -49029,7 +49030,7 @@ function _ootBetaGateScreen(g, bandId, bandName, part, go){
     return;
   }
   var left = null; try { left = sessionStorage.getItem('oot-beta-left'); sessionStorage.removeItem('oot-beta-left'); } catch(e){}
-  var title = g === 'renew' ? 'The beta terms have changed' : (left !== null ? 'You’ve left the beta' : 'Join the Out of Time beta');
+  var title = g === 'renew' ? 'The beta terms have changed' : (left !== null ? 'You’ve left the beta' : 'Join the BandRoom beta');
   var lead = g === 'renew'
     ? 'Usage reporting is now part of the beta. To keep using ' + bn + ' in the beta, please read and accept the terms.'
     : left !== null
@@ -49102,10 +49103,10 @@ function _ootBetaNotice(){
   var code = '<div class="bn-code-row">Band code: <b class="bn-code">' + _ootE(R.band) + '</b> <button type="button" class="bn-copy">Copy</button></div>';
   var body;
   if(!R.inBeta){
-    body = '<h2 id="oot-beta-t">Out of Time beta</h2><p>' + _ootE(_ootBandName()) + ' isn’t in the beta. To join, send this band code to Rich, who runs the Out of Time beta. Each musician then reads the beta terms and decides for themselves.</p>' + code +
+    body = '<h2 id="oot-beta-t">BandRoom beta</h2><p>' + _ootE(_ootBandName()) + ' isn’t in the beta. To join, send this band code to Rich, who runs the BandRoom beta. Each musician then reads the beta terms and decides for themselves.</p>' + code +
       '<div class="bn-btns"><button type="button" class="bn-close bn-primary">Close</button></div>';
   } else {
-    body = '<h2 id="oot-beta-t">You’re in the Out of Time beta</h2>' +
+    body = '<h2 id="oot-beta-t">You’re in the BandRoom beta</h2>' +
       '<p>Thanks for helping. <b>Rich, who runs the beta</b>, sees:</p>' +
       '<ul><li>your name and band</li><li>the screens you visit</li><li>the features you use</li><li>the time you spend</li></ul>' +
       '<p><b>Never collected:</b> message text, pay amounts, contacts, location, or recordings.</p>' +
@@ -50537,7 +50538,7 @@ function _forceAppUpdate(expectedVer){
     'padding:10px 14px;text-align:center;font-family:Russo One,sans-serif;'+
     'font-size:12px;letter-spacing:1px;box-shadow:0 2px 8px rgba(0,0,0,.4);'+
     'touch-action:manipulation;display:flex;align-items:center;justify-content:center;gap:8px;';
-  b.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="animation:spin 1s linear infinite;"><circle cx="12" cy="12" r="10" stroke-opacity=".3"></circle><path d="M12 2 a10 10 0 0 1 10 10"></path></svg> UPDATING OUT OF TIME…';
+  b.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="animation:spin 1s linear infinite;"><circle cx="12" cy="12" r="10" stroke-opacity=".3"></circle><path d="M12 2 a10 10 0 0 1 10 10"></path></svg> UPDATING BANDROOM…';
   document.body.appendChild(b);
 
   try {
@@ -50607,7 +50608,7 @@ function _showCriticalUpdateOverlay(deployedVer){
   ov.innerHTML =
     '<div style="width:100%;max-width:390px;background:linear-gradient(135deg,#071f1a,#0a1628 58%,#082b24);border:1px solid rgba(6,214,160,.75);border-radius:8px;padding:20px;box-shadow:0 18px 60px rgba(0,0,0,.55),0 0 28px rgba(6,214,160,.16);text-align:center;">'+
       '<div style="font-family:Russo One,sans-serif;font-size:18px;color:#06d6a0;letter-spacing:1px;margin-bottom:8px;">A fresh update is ready</div>'+
-      '<div style="font-size:13px;line-height:1.45;color:#c8d4e6;margin-bottom:14px;">Good news — a fresh Out of Time update is ready for your phone. Tap below to bring in the newest fixes, polish, and rehearsal tools.</div>'+
+      '<div style="font-size:13px;line-height:1.45;color:#c8d4e6;margin-bottom:14px;">Good news — a fresh BandRoom update is ready for your phone. Tap below to bring in the newest fixes, polish, and rehearsal tools.</div>'+
       '<div style="background:#060e1c;border:1px solid #1a3a8a;border-radius:10px;padding:10px;margin-bottom:10px;text-align:left;font-size:11px;line-height:1.5;">'+
         '<div><span style="color:#8aa8d6;">On this phone now:</span> <span style="font-family:monospace;color:#ffd166;">'+runningVer+'</span></div>'+
         '<div><span style="color:#8aa8d6;">Ready to install:</span> <span style="font-family:monospace;color:#06d6a0;">'+(deployedVer||'unknown')+'</span></div>'+

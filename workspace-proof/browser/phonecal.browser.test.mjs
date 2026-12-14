@@ -114,7 +114,7 @@ test('PC1 Dana (Los Angeles) adds two Saturday gigs and a rehearsal to her phone
   assert.equal(f1.name, 'Fictional-Fridays-Harbor-Night-' + ymd(sat) + '.ics');
   const [h1] = ICS.parse(f1.text);
   assert.deepEqual([h1.SUMMARY, h1.DTSTART, h1.DTEND, h1.LOCATION], ['Harbor Night', compact(sat) + 'T173000', compact(sat) + 'T213000', 'Harbor Lights Supper Club, 200 Pier Road, Port Fiction'], 'Saturday at load-in, Los Angeles phone or not');
-  assert.match(h1.DESCRIPTION, /Load-in 5:30 PM\nSound check 6:45 PM\nShow 7:30 PM[\s\S]*One-time copy from Out of Time/);
+  assert.match(h1.DESCRIPTION, /Load-in 5:30 PM\nSound check 6:45 PM\nShow 7:30 PM[\s\S]*One-time copy from BandRoom/);
   // Up to date: no card on the details (CAL-FILE-NOTICE); ⋮ says when it was last downloaded.
   assert.equal(await dp.locator('#gig-detail-modal .oot-cal:not([hidden])').count(), 0, 'no calendar card while the copy is current');
   await dp.click('#gig-detail-modal.on #r366-gig-menu-wrap .oot-detail-kebab');

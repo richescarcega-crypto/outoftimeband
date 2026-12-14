@@ -161,7 +161,7 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   await R.showEach(pat, [link], 1500);
   await R.settle();
   const never = p.locator('#oot-pay-mark .pm-never');
-  assert.match(flat(await never.innerText()), /^Opens the app with Sam, the amount and a note filled in\. Out of Time never moves money/);
+  assert.match(flat(await never.innerText()), /^Opens the app with Sam, the amount and a note filled in\. BandRoom never moves money/);
   R.say(pat, 'venmo2');
   await R.showEach(pat, [never], 1500);
   await R.settle();

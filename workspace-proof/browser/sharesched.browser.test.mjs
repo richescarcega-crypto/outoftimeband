@@ -216,7 +216,7 @@ test('SH1 Calendar ⋮ and the open-proposals circle (one open → its status); 
   const want = [dayCaps(D), 'Gig: ' + LONG, 'Load-in 5:30 PM · Sound check 6:45 PM · Show 7:30 PM', 'Harbor Lights Supper Club, 200 Pier Road, Port Fiction', dayCaps(R), 'Rehearsal: Run-through', '7:00–9:00 PM', 'Garage', 'Canceled — Gig: Late Set'];
   for (const w of want) assert.ok(chatMsg.text.includes(w), 'chat has "' + w + '"');
   // Dec 10: chat reads cleanly on a phone: no band title, no ALL-CAPS day, no footer.
-  assert.ok(!/band schedule|Sent from Out of Time/.test(chatMsg.text), 'no title or footer in chat: ' + chatMsg.text.slice(0, 80));
+  assert.ok(!/band schedule|Sent from BandRoom/.test(chatMsg.text), 'no title or footer in chat: ' + chatMsg.text.slice(0, 80));
   assert.ok(!/\b(MON|TUE|WED|THU|FRI|SAT|SUN), /.test(chatMsg.text), 'days in normal capitals');
   assert.ok(!/Dentist|Busy|Only me/.test(chatMsg.text), 'no private time in chat');
   assert.ok(chatMsg.links.some((h) => h.startsWith('https://maps.google.com/?q=Harbor+Lights+Supper+Club,+200+Pier+Road')), 'the map link is a tappable link: ' + chatMsg.links);
@@ -236,7 +236,7 @@ test('SH1 Calendar ⋮ and the open-proposals circle (one open → its status); 
   assert.equal(mail.title, 'Fictional Fridays — band schedule');
   for (const w of want) assert.ok(mail.text.includes(w), 'email has "' + w + '"');
   assert.ok(!/Dentist|Busy/.test(mail.text));
-  assert.match(mail.text, /\nSent from Out of Time: http:\/\/127\.0\.0\.1:\d+\/\n?$/);
+  assert.match(mail.text, /\nSent from BandRoom: http:\/\/127\.0\.0\.1:\d+\/\n?$/);
   fs.writeFileSync(path.join(OUT, 'sh1-shared-email.txt'), mail.text);
   // Text message → short lines a phone doesn't wrap awkwardly; one short map link per address.
   await shareSchedule(page);

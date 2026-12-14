@@ -18,6 +18,7 @@
 
   var RELEASES = [
     { date: 'unreleased', notes: [
+      'The app has a new name: BandRoom. Your bands, messages, songs and pay are all where you left them.',
       'New in Help & tutorials: Show me. Tap it next to a lesson and the app walks you through it on your own screen, one step at a time, with a gold ring on what to tap and a voice reading each step. Tap Exit to stop.',
       'New lesson: How to pay me. "Switch bands" is now "Start or join a second band, and switch between them".',
       'Voting on rehearsal dates: the answer you tap (Yes, Maybe or Can\'t) now fills in with its colour, so you can see what you picked.',
