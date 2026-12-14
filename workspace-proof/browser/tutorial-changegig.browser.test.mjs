@@ -22,7 +22,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, BAND } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, BAND, PIER } from './tutorial-kit.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { calendarKey, bothWays, tapToast, gigDetails } from './tutorial-calfind.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
@@ -32,7 +32,7 @@ const { chromium } = require('playwright');
 let testEnv, server, browser;
 const J = journeys(() => server);
 const L = lesson('change-gig', { v2: true });
-const GIG = 'Pier Street Social', DAY = 19;
+const GIG = PIER.name, DAY = PIER.day;
 
 before(async () => {
   if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
@@ -58,7 +58,9 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   await rollCamera(sam);   // its clock starts at its first frame (tutorial-roll.mjs)
   const sp = sam.page;
   await harborStreet(J, pat, sam, { init: clockScript(CLOCK) });
-  await J.addGig(p, { months: 0, day: DAY, name: GIG, venue: 'Pier Street Hall', loadin: '6:00', settime: '8:00' });
+  // The demo gig with every detail the lines name filled (address, sound check, the booking contact, notes), booked
+  // with its 6:00 load-in: this lesson moves it to 5:30 (PIER's load-in from here on).
+  await J.addGig(p, { months: 0, ...PIER, loadin: '6:00', settime: '8:00', contact: 'Jordan Vale, Pier Street Hall bookings · 555-0142' });
   await J.closeOverlays(p);
   await J.openTab(sp, 'home', '#home-menu-btn');
   await artShows(sp);

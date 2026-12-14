@@ -1,7 +1,7 @@
 // Shared by the setlist lessons of the TUT-RECUT (Dec 12): "Send the setlist to the band", "Change the order and send it
 // again" and "Stage view and other ways to share". Off camera, through the app's own screens: Harbor Street Band with
 // its five people, logo and band photo; four songs with their keys and lengths (Songs ⋮ → Add new song); the gig Pier Street Social on Saturday
-// Dec 19 (Calendar); and its setlist Pier Street Set with the four songs (Setlists ⋮ → Add setlist → Add songs).
+// Dec 19 with its address, load-in, sound check, set time and notes (Calendar, PIER in tutorial-kit.mjs); and its setlist Pier Street Set with the four songs (Setlists ⋮ → Add setlist → Add songs).
 // publishOff() and gotItOff() do the lessons' own steps off camera, for the lessons that start after them.
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md): the invitation links are handed between phones by the test
@@ -9,10 +9,10 @@
 // chosen with selectOption (a phone shows its own list).
 import assert from 'node:assert/strict';
 import { waitForToast } from './app-page.mjs';
-import { harborStreet } from './tutorial-kit.mjs';
+import { harborStreet, PIER } from './tutorial-kit.mjs';
 import { bandArt } from './tutorial-paced.mjs';
 
-export const GIG = 'Pier Street Social';
+export const GIG = PIER.name;
 export const SET = 'Pier Street Set';
 export const SONGS = [['Harbor Lights', 'G', '4:12'], ['Midnight Ferry', 'E', '3:48'], ['Salt Road', 'C', '3:35'], ['Last Call', 'D', '4:20']];
 
@@ -34,7 +34,7 @@ export async function setlistBand(J, pat, sam, init) {
   await bandArt(J, p);
   await J.openTab(p, 'songs', '#library-list');
   for (const [t, k, d] of SONGS) await addSong(p, t, k, d);
-  await J.addGig(p, { months: 0, day: 19, name: GIG, venue: 'Pier Street Hall', settime: '8:00 PM' });
+  await J.addGig(p, { months: 0, ...PIER });   // every detail filled (PIER): no "Not set" on Gig details or the show view
   await J.closeOverlays(p);
   await J.openTab(p, 'sets', '#setlists-menu-btn');
   await p.click('#setlists-menu-btn');

@@ -32,7 +32,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, CAST, CTX2, BAND } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, CAST, CTX2, BAND, PIER } from './tutorial-kit.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { gigDetails, tapToast } from './tutorial-calfind.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
@@ -43,7 +43,9 @@ const { chromium } = require('playwright');
 let testEnv, server, browser;
 const J = journeys(() => server);
 const L = lesson('sub-gig', { v2: true });
-const GIG = 'Lighthouse Winter Dance', VENUE = 'Lighthouse Pavilion';
+// The band's demo gig (tutorial-kit.mjs PIER), every detail filled: Rosa's Gig details reads no "Not set" while
+// "all the gig details: date, venue, address, times and notes" is said (Dec 14; was Lighthouse Winter Dance with only a set time).
+const GIG = PIER.name, VENUE = PIER.venue;
 const SHARE = `if (!navigator.share) navigator.share = function () { return Promise.resolve(); };`;
 const BLUR = `document.addEventListener('DOMContentLoaded', function () { var s = document.createElement('style'); s.textContent = '#oot-invite .inv-link{filter:blur(7px)}'; document.head.appendChild(s); });`;
 const NOTE = 'Subs join as Guests: they see gigs, setlists and chat, not proposals or pay.';
@@ -75,7 +77,7 @@ test('TUT-SUB Bring in a sub for a gig: Pat invites Rosa as a Sub; Rosa joins as
   const sam = await J.phone('TUTSUB-sam', [], init, CTX2);
   await harborStreet(J, pat, sam, { init });
   await sam.ctx.close();
-  await J.addGig(p, { months: 0, day: 19, name: GIG, venue: VENUE, settime: '8:00 PM' });
+  await J.addGig(p, { months: 0, ...PIER });
   await J.closeOverlays(p);
   await J.openTab(p, 'home', '#home-menu-btn');
   await artShows(p);   // rule 10: every lesson starts on Home, with the band's logo and photo
@@ -174,7 +176,7 @@ test('TUT-SUB Bring in a sub for a gig: Pat invites Rosa as a Sub; Rosa joins as
   await P.quick(rosa, rp.locator('#sc-cal .dc', { has: rp.locator('.dn', { hasText: /^19$/ }) }).first());
   const card = rp.locator('#cal-drawer .cal-event-detail-card').first();
   await card.waitFor({ state: 'visible' });
-  assert.match(flat(await card.innerText()), new RegExp(GIG + '.*8:00 PM.*Lighthouse Pavilion'));
+  assert.match(flat(await card.innerText()), new RegExp(GIG + '.*8:00 PM.*' + VENUE));
   R.say(rosa, 'short');
   const nextGig = rp.locator('#cal-next-gig-widget');
   assert.equal(flat(await nextGig.innerText()), 'Next gig Dec 19', 'the shortcut is honest: this gig is the next gig');

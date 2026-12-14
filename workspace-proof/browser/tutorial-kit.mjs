@@ -353,6 +353,14 @@ export const T2 = { W: 824, H: 1780, BAR: 80, PHONE_H: 1700, FPS: 30, CAP_CHARS:
 export const CTX2 = { viewport: { width: 412, height: 850 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, timezoneId: 'America/Chicago', locale: 'en-US' };
 export const CLOCK = '2026-12-10T18:20:00-06:00';   // Thursday, Dec 10, 6:20 PM in Chicago
 export const BAND = 'Harbor Street Band';
+/** The band's demo gig, one story across the lessons (Dec 14): Pier Street Social at Pier Street Hall on Saturday Dec 19,
+ *  with every detail filled, so Calendar → Gig details, the show view and a sub's view never read "Not set". Load-in is
+ *  5:30 PM: booked at 6:00 (Book a gig), moved to 5:30 (Change or cancel a gig; the announcement says the same). A lesson
+ *  that films an earlier or later step overrides the field it changes (change-gig's 6:00, gig-day's day-of 5:00).
+ *  Spread it into J.addGig: J.addGig(p, { months: 0, day: PIER.day, ...PIER }). */
+export const PIER = { day: 19, name: 'Pier Street Social', venue: 'Pier Street Hall', street: '200 Pier Road', city: 'Port Fiction', loadin: '5:30 PM', sc: '6:30 PM', settime: '8:00 PM', notes: 'Use the side door on Pier Road' };
+/** The rehearsal before it (phone-calendar), with a focus and notes, so its details never read "No focus, songs or notes yet". */
+export const PIER_REH = { focus: 'Run the Pier Street Set top to bottom, with the new ending on Harbor Lights', notes: 'Bring the in-ear packs' };
 /** VIDEO-DRIFT anchors, by cast key: the phone-clock times at which the kit flashed its off-camera marker. */
 const ANCHORS = {};
 /** The logged VIDEO-DRIFT markers ({who: [{kind, t, off?, e?}]}): read to keep a take; set to re-cut a kept take. */
