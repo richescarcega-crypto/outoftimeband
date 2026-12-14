@@ -179,8 +179,14 @@ test('CR4 clock 2 minutes behind and no "seen" receipts reaching the server: the
   const roster = await listDocs(testEnv, `bands/${bandId}/members`);
   const richId = Object.keys(roster).find((id) => roster[id].name === 'Rich');
   const danaId = Object.keys(roster).find((id) => roster[id].name === 'Dana');
-  const dms = await listDocs(testEnv, `bands/${bandId}/dms/${[richId, danaId].sort().join('__')}/messages`);
-  const m6 = Object.values(dms).find((m) => m.txt === 'Dana 6: clock check');
+  // Dana's own write can land a moment after Rich's screen shows it (CI): wait for it on the server before reading it.
+  let m6;
+  for (let i = 0; i < 50 && !m6; i++) {
+    const dms = await listDocs(testEnv, `bands/${bandId}/dms/${[richId, danaId].sort().join('__')}/messages`);
+    m6 = Object.values(dms).find((m) => m.txt === 'Dana 6: clock check');
+    if (!m6) await new Promise((r) => setTimeout(r, 200));
+  }
+  assert.ok(m6, 'Dana\'s message is on the server');
   assert.ok(!(m6.seenBy || []).includes(richId), 'no seen receipt reached the server');
   await reopen(rich.page);
   assert.equal(await unreadOnRow(rich.page, 'Dana'), '', 'still clear after reopening');

@@ -46,6 +46,9 @@ jobs:
           java-version: '21'
       - name: Install test dependencies
         run: |
+          # The runner image's Microsoft apt source has answered 403 (Dec 14), which stops playwright's install-deps;
+          # nothing here comes from it.
+          sudo grep -l packages.microsoft.com /etc/apt/sources.list.d/* 2>/dev/null | xargs -r sudo rm -f
           npm ci
           npm install --prefix ../functions --no-audit --no-fund --package-lock=false
           npm install --prefix "$RUNNER_TEMP/oot-browser" --no-audit --no-fund playwright@1.65.2
