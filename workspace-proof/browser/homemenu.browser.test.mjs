@@ -203,13 +203,13 @@ test('HM1–HM4 Home ⋮ → Change logo / Change band photo for the leader only
   await sp.click('#band-roster-menu-btn');
   assert.equal(await sp.locator('#band-roster-action-sheet .songs-sheet-btn-label', { hasText: /^My profile photo$/ }).count(), 1);
 
-  // ── HM5 (Dec 10, "tutorials don't stand out"): Sam joined today, so Home shows "New here? Watch the overview".
+  // ── HM5 (Dec 10, "tutorials don't stand out"): Sam joined today, so Home shows "New here? Watch the quick overview" (Dec 14: no length named).
   // Not now hides it for good (after a reload too); on Rich's phone, tapping it plays the overview, and then both the
   // line and the ⋮ dot are gone. ──
   for (const pg of [p, sp]) { await pg.mouse.click(6, 120); await pg.waitForSelector('#band-roster-action-backdrop', { state: 'detached' }); }
   await J.openTab(sp, 'home', '#home-menu-btn');
   await sp.waitForSelector('#oot-newhere .nh-go', { timeout: 8000 });
-  assert.match(await sp.innerText('#oot-newhere .nh-go'), /New here\?\s*Watch the overview/);
+  assert.match(await sp.innerText('#oot-newhere .nh-go'), /New here\?\s*Watch the quick overview/);
   await shots(sp, 'hm5-newhere');
   await sp.click('#oot-newhere .nh-x');
   await sp.waitForSelector('#oot-newhere', { state: 'detached' });

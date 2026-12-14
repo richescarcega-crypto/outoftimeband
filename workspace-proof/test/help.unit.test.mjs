@@ -25,7 +25,7 @@ test('HELP-U1 the menu: the plan\'s groups and order; every topic is for every b
   assert.equal(new Set(ids).size, ids.length, 'ids are unique');
   for (const l of all) assert.ok(['leader', 'everyone'].includes(l.aud), l.id + ' says who it is for');
   assert.equal(T.overview.title, 'Watch the overview');
-  assert.equal(T.overview.sub, 'One app for the whole band: plan it once, everyone knows what\'s next.');
+  assert.equal(T.overview.sub, 'An app for the whole band: plan it once, everyone knows what\'s next.');
   assert.equal(all.some((l) => /start-your-band/.test(l.file || '')), false, 'the orphan is gone');
 });
 
