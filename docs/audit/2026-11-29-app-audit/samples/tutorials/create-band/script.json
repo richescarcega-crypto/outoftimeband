@@ -1,127 +1,191 @@
 {
-  "title": "Create your band & invite your musicians",
-  "voice": "af_heart (Voice A)",
-  "band": "Harbor Street Band (fictional)",
-  "leader": "Pat Rivera (fictional; a brand-new account, no approval step)",
-  "musician": "Dana Reyes (fictional drummer, new to the app)",
-  "rules": "Conversational. Every button is named exactly as it appears; the recorder checks each 'taps' label against the screen. Any account can start a band (up to 3 per account), so Pat goes straight from Create my band to Home.",
-  "lines": [
-    {
-      "id": "prep",
-      "who": "pat",
-      "text": "Before you start, have your band's name ready, and a phone number or email for each bandmate."
-    },
-    {
-      "id": "welcome",
-      "who": "pat",
-      "taps": [
-        "Create an account"
-      ],
-      "text": "Here's Pat's phone, opening Out of Time for the first time. Tap Create an account."
-    },
-    {
-      "id": "account",
-      "who": "pat",
-      "taps": [
-        "Create account"
-      ],
-      "text": "Your name is how bandmates will see you. Add your email and a password, then tap Create account."
-    },
-    {
-      "id": "band",
-      "who": "pat",
-      "taps": [
-        "Create my band"
-      ],
-      "text": "Name the band, then tap Create my band."
-    },
-    {
-      "id": "home",
-      "who": "pat",
-      "text": "The band opens on Home. Everything else is in the tabs along the bottom."
-    },
-    {
-      "id": "logo",
-      "who": "pat",
-      "taps": [
-        "Add your logo"
-      ],
-      "text": "Now make it your band's. Tap Add your logo."
-    },
-    {
-      "id": "logo2",
-      "who": "pat",
-      "taps": [
-        "Circle"
-      ],
-      "text": "Pick a picture. For a round logo, tap Circle."
-    },
-    {
-      "id": "logo3",
-      "who": "pat",
-      "taps": [
-        "Save"
-      ],
-      "text": "Then tap Save."
-    },
-    {
-      "id": "photo",
-      "who": "pat",
-      "taps": [
-        "Add a band photo"
-      ],
-      "text": "Then tap Add a band photo."
-    },
-    {
-      "id": "photo2",
-      "who": "pat",
-      "taps": [
-        "Save"
-      ],
-      "text": "Pick one and tap Save. They're on everyone's Home."
-    },
-    {
-      "id": "mates",
-      "who": "pat",
-      "taps": [
-        "Mates"
-      ],
-      "text": "To bring your musicians in, tap Mates."
-    },
-    {
-      "id": "invite",
-      "who": "pat",
-      "taps": [
-        "Invite a musician"
-      ],
-      "text": "It's just Pat for now. Tap Invite a musician."
-    },
-    {
-      "id": "forwho",
-      "who": "pat",
-      "taps": [
-        "Create invitation link"
-      ],
-      "text": "Note who it's for, so you can keep track. Then tap Create invitation link."
-    },
-    {
-      "id": "send",
-      "who": "pat",
-      "taps": [
-        "Share…",
-        "Copy link"
-      ],
-      "text": "Send it with Share… or Copy link. Each musician gets their own link. We've blurred it here, because anyone who has it can join."
-    },
-    {
-      "id": "list",
-      "who": "pat",
-      "text": "Underneath, each invitation shows Pending until that musician joins, then Accepted."
-    },
-    {
-      "id": "end",
-      "who": "pat",
-      "text": "That's it. Invite the rest of the band the same way. Your musicians can watch Got an invite? Join your band."
-    }
-  ]
+ "title": "Create your band",
+ "template": "2 (tutorial-kit.mjs: 824×1780, captions under the phone, gold ring, whose-phone badge from CAST)",
+ "voice": "af_bella (voice two)",
+ "band": "Harbor Street Band (fictional), made on camera from a brand-new account",
+ "leader": "Pat Rivera (fictional bandleader, new to the app)",
+ "musician": "Dana Reyes (fictional; invited, not yet joined)",
+ "note": "Re-scripted and re-filmed Dec 14 (request 175) to the current rules. Pat: the welcome screen → Create an account → name, email, password → Create account → band name → Create my band (the welcome note said while it's up) → Home → Add your logo → Choose a photo → the logo → Circle (the app has already chosen it) → Size on Home dragged until the logo fits → Save → Add a band photo → Choose a photo → the photo → Save → a pointer to Make it your band → Mates → Invite a musician → Dana's name → Create invitation link → the link, blurred → Copy link → Pending.",
+ "rules": "One tap per line, each tap said in its own line, at most 15 words, the button named as it reads on screen, purpose first, no option read-outs (tutorial-kit.mjs checkScript; TUTORIAL-STYLE.md). The last line names the next lesson, said over the app with the UP NEXT card.",
+ "lines": [
+  {
+   "id": "hook",
+   "who": "pat",
+   "text": "Set up your band in a few minutes."
+  },
+  {
+   "id": "hook2",
+   "who": "pat",
+   "text": "Name it, give it a look, and invite your musicians."
+  },
+  {
+   "id": "create",
+   "who": "pat",
+   "text": "New to the app? Tap Create an account.",
+   "taps": [
+    "Create an account"
+   ]
+  },
+  {
+   "id": "account",
+   "who": "pat",
+   "text": "Bandmates see your name. Add your email and a password, then tap Create account.",
+   "taps": [
+    "Create account"
+   ]
+  },
+  {
+   "id": "band",
+   "who": "pat",
+   "text": "Type your band's name, then tap Create my band.",
+   "taps": [
+    "Create my band"
+   ]
+  },
+  {
+   "id": "made",
+   "who": "pat",
+   "text": "Welcome to Harbor Street Band. Start with its logo and band photo."
+  },
+  {
+   "id": "home",
+   "who": "pat",
+   "text": "This is Home. Everything else is in the tabs along the bottom."
+  },
+  {
+   "id": "addlogo",
+   "who": "pat",
+   "text": "To add your logo, tap Add your logo.",
+   "taps": [
+    "Add your logo"
+   ]
+  },
+  {
+   "id": "choose",
+   "who": "pat",
+   "text": "Tap Choose a photo.",
+   "taps": [
+    "Choose a photo"
+   ]
+  },
+  {
+   "id": "pick",
+   "who": "pat",
+   "text": "Your phone's photos open. Pick your logo, and it appears here."
+  },
+  {
+   "id": "circle",
+   "who": "pat",
+   "text": "It's round, so the app has already chosen Circle."
+  },
+  {
+   "id": "size",
+   "who": "pat",
+   "text": "Home cuts off its top and bottom. Drag Size on Home until it fits."
+  },
+  {
+   "id": "logosave",
+   "who": "pat",
+   "text": "To keep it, tap Save.",
+   "taps": [
+    "Save"
+   ]
+  },
+  {
+   "id": "logosaved",
+   "who": "pat",
+   "text": "Band logo saved."
+  },
+  {
+   "id": "addphoto",
+   "who": "pat",
+   "text": "Now the photo. Tap Add a band photo.",
+   "taps": [
+    "Add a band photo"
+   ]
+  },
+  {
+   "id": "choose2",
+   "who": "pat",
+   "text": "Again, tap Choose a photo.",
+   "taps": [
+    "Choose a photo"
+   ]
+  },
+  {
+   "id": "pick2",
+   "who": "pat",
+   "text": "Pick a photo of the band."
+  },
+  {
+   "id": "photosave",
+   "who": "pat",
+   "text": "When it looks right, tap Save.",
+   "taps": [
+    "Save"
+   ]
+  },
+  {
+   "id": "photosaved",
+   "who": "pat",
+   "text": "Band photo saved. It's on everyone's Home."
+  },
+  {
+   "id": "lookvideo",
+   "who": "pat",
+   "text": "For more on logos and photos, watch Make it your band: logo and band photo."
+  },
+  {
+   "id": "mates",
+   "who": "pat",
+   "text": "To bring your musicians in, tap Mates.",
+   "taps": [
+    "Mates"
+   ]
+  },
+  {
+   "id": "invite",
+   "who": "pat",
+   "text": "It's just you so far. Tap Invite a musician.",
+   "taps": [
+    "Invite a musician"
+   ]
+  },
+  {
+   "id": "forwho",
+   "who": "pat",
+   "text": "Type Dana's name, then tap Create invitation link.",
+   "taps": [
+    "Create invitation link"
+   ]
+  },
+  {
+   "id": "blur",
+   "who": "pat",
+   "text": "Here's Dana's invite link. We blurred it: the first person to open it can join."
+  },
+  {
+   "id": "copy",
+   "who": "pat",
+   "text": "To send it, tap Copy link, then paste it into a text.",
+   "taps": [
+    "Copy link"
+   ]
+  },
+  {
+   "id": "copied",
+   "who": "pat",
+   "text": "Link copied. It works once, for one person."
+  },
+  {
+   "id": "list",
+   "who": "pat",
+   "text": "Underneath, Dana's invitation shows Pending until Dana joins."
+  },
+  {
+   "id": "next",
+   "who": "pat",
+   "text": "Next: Invite your musicians."
+  }
+ ]
 }

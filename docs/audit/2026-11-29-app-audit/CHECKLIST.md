@@ -3795,3 +3795,15 @@ Walkthroughs added (js/guides/*.js, each proven by workspace-proof/browser/guide
 - **Fixed:** Help `len`/`rev`/`burned` follow each shipped .mp4 (template 2 lessons: captions in the strip).
 - **Proof:** `node tools/tutorials/posters.mjs --check` is clean, and test/help.unit.test.mjs HELP-U2 passes.
 - **At integration (Dec 14):** the announcement re-take Rich approved (22f0b4e, 1:21, 7d2efe13) ships, with the new Notifications and reminders lesson (1:52, d9445e2b); the earlier re-film 23223ce, which came back as a re-take, never shipped.
+
+### LOGO-DEFAULT-CROP (found Dec 14 on recut-d, re-filming Create your band for request 175; a proposal, not changed)
+- **What the bandleader saw:** in the old Create your band take, the logo editor's first picture "looked too big for the screen", and "Harbor Street" was cut off at the top of the "How it looks in the app" strip.
+- **What causes it:**
+  - The editor's preview isn't the cause. At 360, 390 and 412 px, dark and light, the preview sits inside its sheet, and nothing scrolls sideways. The Create your band test now asserts this after the pick. The old take was filmed on an older editor, with template 1's shorter phone.
+  - The crop comes from the app's default size for a square or round logo: edge to edge across Home's top panel, "as r968" (`_ootLogoPlaceDefault`: `s: 1`, `y: 0.54`). Home's panel is wider than it is tall, so a round logo at that size loses its top and bottom.
+  - The strip shows exactly that, and so does Home after Save: the Harbor Street Band logo shows with "Band" cut off at the bottom. The hint under Size on Home says it's intended ("Bigger than the panel is fine: Home crops what overflows, like Out of Time's").
+- **Who gets stuck:** a first-time bandleader who picks a round badge logo and taps Save without touching Size on Home. Their band's first Home, and every bandmate's, shows the logo cut off at the top and bottom. Every lesson so far hides this by setting Size on Home to 0.7 (bandArt), off camera or on it.
+- **In the lesson:** Create your band now drags Size on Home on camera until the whole logo fits, with one line ("Home cuts off its top and bottom. Drag Size on Home until it fits.").
+- **Proposal, needs a yes because it changes Home's look:** for a band other than Out of Time, a new square or round logo starts at the size that fits the panel's height (`s` = the panel's height ÷ width, about 0.68 on a 390-412 px phone), so nothing is cut until the bandleader makes it bigger. Out of Time's own edge-to-edge look stays.
+- **Proof, if approved:** a browser test picks the round Harbor Street logo, saves without touching the slider, and checks that the Home logo's box lies inside Home's top panel at 360, 390 and 412 px. Out of Time keeps `s: 1`. Before and after pictures in dark and light.
+- **Pictures (Dec 14, 390 px, current app):** scratchpad `d-logo-pictures/`, which holds the sheet after the pick, the strip, and Home at the default size, each in dark and light.
