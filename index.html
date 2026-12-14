@@ -33685,10 +33685,10 @@ function _ootOpenMediaEditor(slot, opts){
       (slot === 'home' ? '<div class="fly-seg med-fitseg"><button type="button" class="med-fit" data-v="fill" aria-pressed="true">Fill the frame</button><button type="button" class="med-fit" data-v="fit" aria-pressed="false">Show the whole photo</button></div>' : '') +
       (slot === 'logo' ? '<div class="onb-label">Framing for</div><div class="fly-seg med-targetseg"><button type="button" class="med-target" data-v="logo" aria-pressed="true">Home logo</button><button type="button" class="med-target" data-v="icon" aria-pressed="false">Band bar icon</button></div>' +
         '<div class="fly-seg med-shapeseg"><button type="button" class="med-shape" data-v="original" aria-pressed="true">Original shape</button><button type="button" class="med-shape" data-v="circle" aria-pressed="false">Circle</button></div>' +
-        '<div class="onb-muted">Round logo on a white square? Choose <b>Circle</b> and zoom until the artwork fills it — the corners become transparent. A transparent PNG keeps its own shape.</div><div class="med-note" style="display:none"></div>' +
+        '<div class="onb-muted">Any size of image works: the app scales big files down for you. Round logo on a white square? Choose <b>Circle</b> and zoom until the artwork fills it, and the corners become see-through. A transparent PNG keeps its own shape.</div><div class="med-note" style="display:none"></div>' +
         '<div class="onb-label">How it looks in the app</div><canvas class="med-sizes" aria-label="Home preview: drag the logo to move it"></canvas>' +
         '<label class="onb-label med-tagline-wrap">Tagline under the logo (optional)<input class="onb-input med-tagline" maxlength="48" autocomplete="off" placeholder="A short line, e.g. your band\'s catchphrase" value="' + _ootE(_ootBandTaglineForEditor()) + '"></label>' +
-        '<label class="onb-label med-place-wrap">Size on Home<input type="range" class="med-place-size" min="0.4" max="1.6" step="0.01" value="1"></label><div class="onb-muted med-place-hint">Drag the logo in the Home preview to move it. Bigger than the panel is fine: Home crops what overflows, like Out of Time\'s.</div>' : '') +
+        '<label class="onb-label med-place-wrap">Size on Home<input type="range" class="med-place-size" min="0.4" max="1.6" step="0.01" value="1"></label><div class="onb-muted med-place-hint">Your logo starts big on Home, like a poster, so the panel trims whatever runs past its edges. That\'s on purpose, not an error. To show more of it, lower <b>Size on Home</b> or drag the logo in the preview.</div>' : '') +
       ('<label class="onb-label med-zoom-wrap">Zoom<input type="range" class="med-zoom" min="1" max="4" step="0.05" value="1"></label><div class="onb-muted med-drag-hint">Drag the picture to choose what shows. ' + (slot === 'home' ? 'The preview has the same shape as Home on this phone.' : (slot === 'logo' ? 'Zoom in to cut away empty margins.' : '')) + '</div>' +
         (slot === 'home' ? '<div class="onb-muted med-shape-tip" style="display:none">Tip: a photo about the shape of this preview fills Home with nothing cut and no blur.</div>' : '')) +
     '</div>' +
@@ -33882,7 +33882,7 @@ function _ootMediaAutoCircle(){
   if(!m.iconSeparate || !m.frames.icon) m.frames.icon = Object.assign({}, fit);
   m.zoom = fit.zoom; m.cx = fit.cx; m.cy = fit.cy;
   var note = document.querySelector('#oot-media .med-note');
-  if(note){ note.textContent = 'Background found around a round logo (white, a checkerboard or empty margin), so Circle is on and fitted to the artwork: the corners become transparent and the white inside the design stays. For a rectangular wordmark, choose Original shape.'; note.style.display = 'block'; }
+  if(note){ note.textContent = 'Cleaned up for you: your round logo came on a background (white, a checkerboard or empty margin), so the app cut it to a circle. The background is now see-through and your artwork is untouched. Want the square back? Choose Original shape.'; note.style.display = 'block'; }
 }
 function _ootMediaEnsurePlace(){
   var m = _ootMedia; if(m.place) return;
