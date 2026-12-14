@@ -49,7 +49,7 @@
     {
       "id": "keyclose",
       "who": "sam",
-      "text": "Tap the X at the top right to close this screen."
+      "text": "Tap the X to close this screen."
     },
     {
       "id": "ways",
@@ -74,7 +74,7 @@
     {
       "id": "close",
       "who": "sam",
-      "text": "Tap the X at the top right to close this screen."
+      "text": "Tap the X to close this screen."
     },
     {
       "id": "dayclose",
@@ -150,7 +150,7 @@
     {
       "id": "nclose",
       "who": "sam",
-      "text": "Tap the X at the top right to close this screen."
+      "text": "Tap the X to close this screen."
     },
     {
       "id": "next",
