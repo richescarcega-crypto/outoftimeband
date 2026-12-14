@@ -5,28 +5,23 @@
  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes; Rosa Diaz subs",
  "leader": "Pat Rivera (fictional bandleader)",
  "musician": "Sam Okafor (fictional bass player)",
- "note": "TUT-RECUT 26, from pay 16–21. Sam: Home → Pay → ⋮ (each option ringed) → How to pay me → a Venmo name → Venmo preferred → Save.",
+ "note": "TUT-RECUT 26, from pay 16–21. Sam: Home → Pay → ⋮ (each option ringed) → How to pay me → a Venmo name → Venmo preferred → Save. Request 163: the opener; the menu not read out; the preferred way picked in one cue.",
  "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). The last line names the next lesson in Help (TUT-RECUT rule 3), said over the app, not a card.",
  "lines": [
   {
    "id": "hook",
    "who": "sam",
-   "text": "Want to tell the band how to pay you?"
+   "text": "To help your bandleader pay you, add your payment preferences in the Pay tab."
   },
   {
    "id": "hook2",
    "who": "sam",
-   "text": "The Pay tab tracks gig pay and who's owed. Tap Pay at the bottom."
+   "text": "Tap Pay at the bottom."
   },
   {
    "id": "dots",
    "who": "sam",
    "text": "To add how you'd like to be paid, tap the three dots."
-  },
-  {
-   "id": "menu",
-   "who": "sam",
-   "text": "Options: pay report, reimbursements, How to pay me, Past gigs, and Share Pay log."
   },
   {
    "id": "open",
@@ -41,12 +36,7 @@
   {
    "id": "prefer",
    "who": "sam",
-   "text": "Select how you prefer to be paid: Venmo, Cash App, PayPal, Zelle, cash, or check."
-  },
-  {
-   "id": "prefer2",
-   "who": "sam",
-   "text": "Tap Venmo."
+   "text": "Pick your preferred way to be paid. In this example, tap Venmo."
   },
   {
    "id": "prefer3",

@@ -46,7 +46,7 @@ export const RATE_PER_HOUR = 60;          // alerts (OneSignal requests) one sen
 const SAFE_ID = /^[A-Za-z0-9_-]{1,128}$/;
 // Which My notifications category each kind belongs to. 'schedule' is never silenced by quiet hours or On stage
 // (as in the app); a musician can still choose "Just keep a record" for it.
-export const CATEGORY = { 'gig-change': 'schedule', 'rehearsal-confirmed': 'schedule', 'reminder': 'direct', 'proposal-posted': 'direct', 'suggestion-posted': 'direct' };
+export const CATEGORY = { 'gig-change': 'schedule', 'rehearsal-confirmed': 'schedule', 'reminder': 'direct', 'proposal-posted': 'direct', 'suggestion-posted': 'direct', 'pay-marked': 'direct' };
 
 let jwksCache = { at: 0, keys: [] };
 const memRate = new Map();
@@ -265,8 +265,30 @@ async function eventsFor(ctx, body, me, role) {
       message: '“' + String(s.title || '') + '”' + (s.artist ? ' by ' + s.artist : '') + '\nTap to listen and vote.',
       url: appUrl(ctx.origin, 'open=suggestion&band=' + ctx.bandId + '&suggestion=' + id), data: { ootCategory: 'suggestion', suggestionId: id } }];
   }
+  if (kind === 'pay-marked') {
+    // Request 167: payments the sender just recorded (Mark paid, Settle up); one alert to each person paid.
+    const ids = Array.from(new Set((body.ids || []).map(String))).filter((x) => SAFE_ID.test(x)).slice(0, MAX_RECIPIENTS);
+    if (!ids.length) return { status: 400, error: 'request' };
+    const out = [];
+    for (const pid of ids) {
+      const d = await readDoc(ctx, B + 'pay/' + pid);
+      if (!d || d.kind !== 'payment' || String(d.createdBy) !== me || !recent(d.createdAt) || !(Number(d.cents) > 0)) continue;
+      const to = String(d.to || '');
+      const m = ctx.roster.find((x) => x.id === to);
+      if (!m || m.role === 'guest') continue;   // a sub (Guest) has no Pay tab
+      let what = d.note ? String(d.note).slice(0, 80) : '';   // a gig's venue, else its note (Who's owed: "Settle up")
+      if (d.forPay && SAFE_ID.test(String(d.forPay))) { const g = await readDoc(ctx, B + 'pay/' + String(d.forPay)); if (g && g.venue) what = String(g.venue); }
+      const dollars = '$' + (Number(d.cents) / 100).toFixed(2).replace(/\.00$/, '');
+      out.push({ key: 'paid:' + pid, recipients: [to],
+        title: ctx.bandName + ': ' + (ctx.names[me] || 'Your bandleader').split(' ')[0] + ' marked you paid ' + dollars,
+        message: (what ? what + ' · ' : '') + (PAY_METHOD[d.method] || 'Paid') + '\nTap to see it on Pay.',
+        url: appUrl(ctx.origin, 'open=pay&band=' + ctx.bandId), data: { ootCategory: 'pay', payId: pid } });
+    }
+    return out;
+  }
   return { status: 400, error: 'request' };
 }
+const PAY_METHOD = { cash: 'Cash', venmo: 'Venmo', zelle: 'Zelle', cashapp: 'Cash App', paypal: 'PayPal', check: 'Check', other: 'Other' };
 
 /** The whole request. deps: { fetch, now } (injected in tests). The browser tests' stand-in also passes
  *  deps.verifyIdToken, because the Auth emulator's tokens are unsigned; the deployed worker never gets deps. */

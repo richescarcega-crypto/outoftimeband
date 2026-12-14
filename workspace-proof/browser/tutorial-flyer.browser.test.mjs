@@ -62,6 +62,9 @@ after(async () => {
 test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with his own photo (swapping the first), saves and sends it to band chat; the gig changes, he sends a revised flyer in one tap; Sam sees the new one current, the old one replaced', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const R = recorder(L), P = paced(R);
+  // A short settle where a segment ends (silence gate 3.5 s): the line, then 0.8 s on screen instead of 2 s, before the
+  // next phone's or scene's 1.2 s opening hold (as in tutorial-settleup).
+  const Pend = Object.assign({}, P, { settle: async (s) => { await R.until(1, 0); if (RECORD) await s.page.waitForTimeout(800); } });
   const pat = await J.phone('TUTFLY-pat', [], L.INIT, L.VCTX);
   await rollCamera(pat);   // its clock starts at its first frame (tutorial-roll.mjs)
   const p = pat.page;
@@ -200,7 +203,7 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with his ow
   assert.match(flat(await p.innerText('#app-confirm')), new RegExp('^Send flyer to ' + BAND + '\\? This posts the saved flyer \\(' + VENUE + '\\) to ' + BAND + '\'s band chat\\.'));
   assert.equal(await p.getAttribute('#app-confirm-icon svg path', 'd'), 'M9 16.2l-3.5-3.5L4 14.2l5 5 11-11-1.5-1.5z', 'CONFIRM-ICON: a check, not a bin');
   R.say(pat, 'share3');
-  await tapToast(R, pat, '#app-confirm-ok', 'Send', 'posted', /^Flyer posted to band chat$/);
+  await tapToast(R, pat, '#app-confirm-ok', 'Send', 'posted', /^Flyer posted to band chat$/, Pend);
   R.seg.end(g, pat);
 
   // ── Off camera: the flyer closes; the Calendar day stays open. ──
@@ -218,6 +221,9 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with his ow
   };
   await openDay();
   await pillState('view');
+  // VIDEO-DRIFT (flyer take, Dec 13): the last segment's end marker is painted 0.3 s after it ends; the next segment
+  // starts after it (and after the posted toast has gone), never on top of it.
+  if (RECORD) await p.waitForTimeout(3500);
 
   // ── The ending (request 155): View flyer; the gig changes; Update flyer; a revised flyer; one tap to band chat. ──
   g = R.seg.start(pat, 'pat');
@@ -258,12 +264,15 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with his ow
   await R.quick(pat, cardPill());
   await p.waitForSelector('#oot-flyer .fly-review .fly-revise');
   assert.match(flat(await p.innerText('#oot-flyer .fly-review')), /^The gig changed — this flyer still shows the old details Show time: 8:00 PM → 9:00 PM /);
+  // DEAD-AIR (flyer take 4, Dec 13): "It shows what changed. Tap Use the new details." was one line; the button was
+  // ringed after it ended, then the Revised flyer banner, 6 s of silence. Now two lines, each ringing as it's said;
+  // the banner stays on screen under end6.
   R.say(pat, 'end5');
   await R.showEach(pat, [p.locator('#oot-flyer .fly-review .fly-review-line').first()], 1200);   // was → now
+  R.say(pat, 'end5b');
   await R.tap(pat, '#oot-flyer .fly-revise', 'Use the new details');
   await p.waitForSelector('#oot-flyer .fly-revising');
   assert.match(flat(await p.innerText('#oot-flyer .fly-revising')), /^Revised flyer Updated from the gig: show time\.$/i);
-  await R.showEach(pat, [p.locator('#oot-flyer .fly-revising')], 1200);   // the Revised flyer banner, briefly
   R.say(pat, 'end6');
   // TOAST LINE: the revised-save toast ("Revised flyer saved — version 2 (version 1 is kept)") is up while end7 is said.
   await tapToast(R, pat, '#oot-flyer .fly-save', 'Save revised flyer', 'end7', /^Revised flyer saved — version 2 \(version 1 is kept\)$/);
@@ -276,7 +285,7 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with his ow
   await R.tap(pat, sendNow, 'Send to band chat');
   await p.waitForSelector('#oot-flyer .fly-send-done', { timeout: 15000 });
   assert.equal(await p.locator('#app-confirm:visible').count(), 0);
-  await R.settle();
+  await R.until(1, 0);   // DEAD-AIR (takes 5-6: 4.8, then 3.6 s): the cut as the sent state shows
   R.seg.end(g, pat);
   await p.click('#oot-flyer .fly-close');   // off camera
   await openDay();
@@ -284,14 +293,14 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with his ow
   if (RECORD) await p.waitForTimeout(3500);   // the posted toast has gone
 
   g = R.seg.start(pat, 'pat');
-  await P.hold(pat, 1200);
+  await P.hold(pat, 200);   // DEAD-AIR (takes 5-6: 4.8, then 3.6 s after end8): the day is already familiar; 0.2 s, not 1.2 s
   R.say(pat, 'end9');
   if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#oot-flyer[data-view="saved"] .fly-saved-img', { state: 'visible', timeout: 10000 }); await p.waitForTimeout(400); });
   await R.tap(pat, cardPill(), 'View flyer');
   await p.waitForSelector('#oot-flyer[data-view="saved"] .fly-saved-img');
   assert.match(flat(await p.innerText('#oot-flyer .fly-status')), /^✓ Saved · version 2 · by Pat Rivera$/);
-  await R.showEach(pat, [p.locator('#oot-flyer .fly-saved-img')], 1500);
-  await R.settle();
+  await R.showEach(pat, [p.locator('#oot-flyer .fly-saved-img')], 900);
+  await R.until(1, 0);   // DEAD-AIR (take 5: 4.3 s before Sam's phone): the revised flyer ringed 0.9 s, then the cut
   R.seg.end(g, pat);
 
   // ── Sam opens it. ──

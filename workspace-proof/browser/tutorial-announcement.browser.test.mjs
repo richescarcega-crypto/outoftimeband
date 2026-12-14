@@ -23,7 +23,7 @@ import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK } from './tutorial-kit.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
-import { walkMenu, tapToast, typeInLine } from './tutorial-calfind.mjs';
+import { tapToast, typeInLine } from './tutorial-calfind.mjs';
 import { bandArt, artShows, paced } from './tutorial-paced.mjs';
 
 const require = createRequire(import.meta.url);
@@ -82,12 +82,8 @@ test('TUT-ANN Post an announcement: Pat posts from Home ⋮ → Announcements, i
   await P.quick(pat, p.locator('#home-menu-btn'));
   const item = p.locator('#home-menu-popup .songs-sheet-btn', { hasText: 'Announcements' }).first();
   await item.waitFor({ state: 'visible' });
-  // Rich, Dec 13: a ⋮ is walked top to bottom. Home's has some twenty options in six groups, so the walk rings each
-  // group's heading, as the line names it.
-  const groups = p.locator('#home-action-sheet .hm-group');
-  assert.deepEqual(await groups.evaluateAll((hs) => hs.map((h) => h.textContent.trim())), ['Help', 'Band', 'Make it yours', 'Me', 'Bands', 'About']);
+  // Rich's note (announcement re-take): the menu's six groups are not read out; straight to Announcements.
   await R.settle();   // DEAD-AIR (pay review, Dec 13): 0.8 s after the line, not 2 s
-  await walkMenu(R, pat, groups, 'menuall');
   R.say(pat, 'menu');
   await P.tap(pat, item, 'Announcements', item.locator('.songs-sheet-btn-label'));
   await p.waitForSelector('#oot-ann .ann-composer');
@@ -136,8 +132,7 @@ test('TUT-ANN Post an announcement: Pat posts from Home ⋮ → Announcements, i
   await P.tap(pat, row.locator('.ann-down'), 'Take down for everyone');
   await p.waitForSelector('#app-confirm-ok', { state: 'visible' });
   assert.equal(flat(await p.innerText('#app-confirm-message')), 'It will disappear for everyone in this band, not just you.');
-  R.say(pat, 'confirm');
-  await R.showEach(pat, [p.locator('#app-confirm-message')]);   // the popup, said and ringed while it's up (Rich, Dec 13)
+  R.say(pat, 'confirm');   // "Then tap Take down." (Rich: no read-out of the confirmation)
   await tapToast(R, pat, '#app-confirm-ok', 'Take down', 'downed', /^Taken down for everyone$/, Pend);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
   R.seg.end(g, pat);
 

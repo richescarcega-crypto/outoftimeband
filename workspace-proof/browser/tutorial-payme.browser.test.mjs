@@ -21,7 +21,7 @@ import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, CTX2 } from './tutorial-kit.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
-import { walkMenu, tapToast, typeInLine } from './tutorial-calfind.mjs';
+import { tapToast, typeInLine } from './tutorial-calfind.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
 
 const require = createRequire(import.meta.url);
@@ -71,8 +71,7 @@ test('TUT-PAYME How to pay me: Sam saves his Venmo as the way he likes to be pai
   const items = sp.locator('#pay-action-sheet .songs-sheet-btn');
   const labels = await items.evaluateAll((els) => els.map((e) => e.querySelector('.songs-sheet-btn-label').innerText.trim()));
   assert.deepEqual(labels.filter((x) => !/^Send feedback/.test(x)), ['My pay report', 'My reimbursement requests', 'How to pay me', 'Past gigs', 'Share Pay log']);
-  await R.settle();   // DEAD-AIR (pay review, Dec 13): 0.8 s after the line, not 2 s
-  await walkMenu(R, sam, items, 'menu');   // Rich, Dec 13: every option ringed, top to bottom
+  await R.settle();   // DEAD-AIR (pay review, Dec 13): 0.8 s after the line, not 2 s (request 163: the menu isn't read out)
   R.say(sam, 'open');
   await P.quick(sam, hpItem);
   await sp.waitForSelector('#oot-pay-handles .hp-venmo');
@@ -85,12 +84,10 @@ test('TUT-PAYME How to pay me: Sam saves his Venmo as the way he likes to be pai
   await typeInLine(R, L, sam, '#oot-pay-handles .hp-venmo', '@sam-okafor-fictional');
   await R.showEach(sam, [sp.locator('#oot-pay-handles .hp-venmo')], 900);   // what was typed, held and ringed
   await R.settle();   // DEAD-AIR (pay review, Dec 13): 0.8 s after the line, not 2 s
-  R.say(sam, 'prefer');
-  // Rich's rule: the whole row, named and ringed in order; the tap gets its own line.
+  // Request 163: "Pick your preferred way to be paid. In this example, tap Venmo." (the row isn't read out).
   const pref = sp.locator('#oot-pay-handles .hp-prefer button');
   assert.deepEqual(await pref.evaluateAll((bs) => bs.map((b) => b.innerText.trim())), ['Venmo', 'Cash App', 'PayPal', 'Zelle', 'Cash', 'Check']);
-  await R.showEach(sam, [...Array(6).keys()].map((k) => pref.nth(k)), 700);
-  R.say(sam, 'prefer2');
+  R.say(sam, 'prefer');
   await P.quick(sam, sp.locator('#oot-pay-handles .hp-prefer button[data-m="venmo"]'));
   assert.equal(await sp.getAttribute('#oot-pay-handles .hp-prefer button[data-m="venmo"]', 'aria-pressed'), 'true');
   // SILENCE (pay-me takes, Dec 13: 5.5 s between "Tap Venmo." and "Tap Save."): the change is said while the pick is ringed.

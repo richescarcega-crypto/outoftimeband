@@ -1144,9 +1144,14 @@ service cloud.firestore {
         allow read, write: if inPair(bandId, pairId);
       }
 
-      // ── Notification settings: only the member themselves ──
+      // ── Notification settings, and what I've seen (request 167: the Pay tab's dot clears on every phone once I've
+      //    opened Pay): only the member themselves ──
       match /members/{memberId}/settings/{docId} {
         allow read, write: if activeMember(bandId) && myMemberId(bandId) == memberId && docId == 'notifications';
+        allow read: if activeMember(bandId) && myMemberId(bandId) == memberId && docId == 'seen';
+        allow create, update: if activeMember(bandId) && myMemberId(bandId) == memberId && docId == 'seen'
+          && request.resource.data.keys().hasOnly(['pay'])
+          && request.resource.data.pay is number;
       }
       // ── Shared availability: only a busy interval (no title, no note), written by that musician ──
       match /busy/{busyId} {

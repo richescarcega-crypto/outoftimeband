@@ -1465,6 +1465,16 @@ describe('R17 published setlists and notification settings', () => {
     await assertFails(dbAs(OWNER).doc(ref(A)).get(), 'nor can the owner');
     await assertFails(dbAs(A).doc(paths.rosterMember(NEON, A.memberId) + '/settings/other').set({ x: 1 }));
   });
+  test('R17.3 what I\'ve seen on Pay (request 167) is mine alone: a number, nothing else; never deleted', async () => {
+    const ref = (m) => paths.rosterMember(NEON, m.memberId) + '/settings/seen';
+    await assertSucceeds(dbAs(A).doc(ref(A)).set({ pay: 1765600000000 }));
+    await assertSucceeds(dbAs(A).doc(ref(A)).get());
+    await assertFails(dbAs(A).doc(ref(A)).set({ pay: 'now' }), 'a time in ms');
+    await assertFails(dbAs(A).doc(ref(A)).set({ pay: 1, chat: 2 }), 'only pay');
+    await assertFails(dbAs(B).doc(ref(A)).get(), 'a bandmate can\'t read it');
+    await assertFails(dbAs(OWNER).doc(ref(A)).set({ pay: 1 }), 'nor write it, even the owner');
+    await assertFails(dbAs(A).doc(ref(A)).delete());
+  });
 });
 
 // ── Personal · Only me and shared busy intervals ─────────────────────────────

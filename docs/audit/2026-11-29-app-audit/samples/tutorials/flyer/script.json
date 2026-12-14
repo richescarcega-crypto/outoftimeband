@@ -194,10 +194,15 @@
   {
    "id": "end5",
    "who": "pat",
-   "text": "It shows what changed. Tap Use the new details.",
+   "text": "It shows what changed."
+  },
+  {
+   "id": "end5b",
+   "who": "pat",
    "taps": [
     "Use the new details"
-   ]
+   ],
+   "text": "Tap Use the new details."
   },
   {
    "id": "end6",

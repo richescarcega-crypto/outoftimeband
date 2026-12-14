@@ -78,7 +78,7 @@ Each item needs a real phone, not the emulator. Record the phone, OS version, br
 6. **Confirmed:** "<Band>: rehearsal confirmed" opens that rehearsal on the Calendar.
 7. **Song suggestion:** "<Band>: <Name> suggested a song" opens Song suggestions with it highlighted. Its vote reminders open the same.
 8. **Settings respected:**
-   - Turn off "Rehearsal reminders" in My notifications, then Nudge: no alert, and the leader sees "their alert settings".
+   - In My notifications, set **Direct messages** to **Quietly** (reminders, nudges, new proposals and suggestions count as direct), then Nudge that person: no alert, and the leader sees "their alert settings".
    - Set quiet hours covering now: a nudge waits silently. A gig change still arrives (schedule changes ignore quiet hours and On stage).
 9. **Once only:** tap Nudge twice within a minute, or reload and repeat. The phone gets one alert per reminder.
 10. **Removed member:** remove someone, then Save and tell. Their phone gets nothing.

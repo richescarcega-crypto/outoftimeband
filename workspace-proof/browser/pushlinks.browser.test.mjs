@@ -1,6 +1,6 @@
 // Browser story PL1: a phone alert for a new song suggestion and for a confirmed rehearsal opens the right place.
-// Sam suggests a song → Rich's alert "Sam suggested a song" → its link opens Song suggestions with that song
-// highlighted. Rich proposes a rehearsal, Sam votes, Rich confirms → Sam's alert "rehearsal confirmed" → its link
+// Sam suggests a song → Pat's alert "Sam suggested a song" → its link opens Song suggestions with that song
+// highlighted. Pat proposes a rehearsal, Sam votes, Pat confirms → Sam's alert "rehearsal confirmed" → its link
 // opens that rehearsal's details on the Calendar.
 //
 // Shortcuts that remain (named, per CLAUDE.md):
@@ -56,17 +56,17 @@ test('PL1 alert links: a new song suggestion opens Song suggestions on that song
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const sender = await startPushSender({ origin: server.origin });
   try {
-    const rich = await J.phone('PL1-rich', [], null, CTX), sam = await J.phone('PL1-sam', [], null, CTX);
-    for (const p of [rich, sam]) {
+    const pat = await J.phone('PL1-pat', [], null, CTX), sam = await J.phone('PL1-sam', [], null, CTX);
+    for (const p of [pat, sam]) {
       await p.ctx.addInitScript((url) => { window.OOT_BAND_PUSH = { url }; }, sender.url);
       await p.page.route('https://www.youtube.com/oembed**', (route) => route.fulfill({ json: { title: 'Harbor Lights (Official Audio)', author_name: 'The Fictionals', thumbnail_url: 'https://i.ytimg.com/vi/HarbLite001/hqdefault.jpg', type: 'video' } }));
       await p.page.route('https://i.ytimg.com/**', (route) => route.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect width="320" height="180" fill="#333"/></svg>' }));
     }
-    await J.startBand(rich, 'Rich', 'rich@example.test', 'Fictional Fridays');
-    await J.join(sam, await J.inviteLink(rich.page), 'Sam', 'sam@example.test', 'Fictional Fridays');
-    const rp = rich.page, sp = sam.page;
+    await J.startBand(pat, 'Pat', 'pat@example.test', 'Fictional Fridays');
+    await J.join(sam, await J.inviteLink(pat.page), 'Sam', 'sam@example.test', 'Fictional Fridays');
+    const pp = pat.page, sp = sam.page;
 
-    // 1. Sam suggests a song (pastes a link) → Rich's alert → its link opens that suggestion.
+    // 1. Sam suggests a song (pastes a link) → Pat's alert → its link opens that suggestion.
     await J.openTab(sp, 'songs', '#songs-menu-btn');
     await sp.click('#songs-menu-btn');
     await sp.locator('.ss-sugg').click();
@@ -82,26 +82,26 @@ test('PL1 alert links: a new song suggestion opens Song suggestions on that song
     const sa = await waitAlert(sender, /suggested a song$/);
     assert.equal(sa.title, 'Fictional Fridays: Sam suggested a song');
     assert.match(sa.message, /^“Harbor Lights” by The Fictionals\nTap to listen and vote\.$/);
-    assert.equal(sa.to.length, 1, 'Rich only: never Sam');
+    assert.equal(sa.to.length, 1, 'Pat only: never Sam');
     assert.match(sa.url, /open=suggestion/);
-    await tapAlert(rp, sa);
-    await rp.waitForSelector('#oot-sugg .sg-row.sg-focus', { timeout: 30000 });
-    assert.match(flat(await rp.innerText('#oot-sugg .sg-row.sg-focus')), /Harbor Lights/);
-    assert.ok(!/open=suggestion/.test(rp.url()), 'the alert\'s link is cleared after it opens');
+    await tapAlert(pp, sa);
+    await pp.waitForSelector('#oot-sugg .sg-row.sg-focus', { timeout: 30000 });
+    assert.match(flat(await pp.innerText('#oot-sugg .sg-row.sg-focus')), /Harbor Lights/);
+    assert.ok(!/open=suggestion/.test(pp.url()), 'the alert\'s link is cleared after it opens');
 
-    // 2. Rich proposes one date; Sam votes yes; Rich confirms → Sam's alert opens that rehearsal.
-    await rp.goto(J.appUrl()); await J.homeShows(rp, 'Fictional Fridays');
+    // 2. Pat proposes one date; Sam votes yes; Pat confirms → Sam's alert opens that rehearsal.
+    await pp.goto(J.appUrl()); await J.homeShows(pp, 'Fictional Fridays');
     const day = new Date(); day.setHours(12, 0, 0, 0); day.setDate(day.getDate() + 5);
-    await J.openTab(rp, 'cal', '#calendar-hero');
-    await rp.click('#cal-viewbar .cal-more');
-    await rp.click('#cal-more-menu [data-k="newprop"]');
-    await rp.fill('#reh-sheet .reh-field-title', 'Horn sectional');
-    const row = rp.locator('#reh-sheet .reh-date-row').first();
+    await J.openTab(pp, 'cal', '#calendar-hero');
+    await pp.click('#cal-viewbar .cal-more');
+    await pp.click('#cal-more-menu [data-k="newprop"]');
+    await pp.fill('#reh-sheet .reh-field-title', 'Horn sectional');
+    const row = pp.locator('#reh-sheet .reh-date-row').first();
     await row.locator('.reh-date').fill(ymd(day));
     await row.locator('.reh-startTime').fill('19:00');
     await row.locator('.reh-endTime').fill('21:00');
-    await rp.click('#reh-sheet .reh-save-proposal');
-    await waitForToast(rp, (t) => t.text.includes('Proposal posted'));
+    await pp.click('#reh-sheet .reh-save-proposal');
+    await waitForToast(pp, (t) => t.text.includes('Proposal posted'));
     const pa = await waitAlert(sender, /proposed a rehearsal$/);
     // Sam opens the proposal from his alert and votes yes.
     await tapAlert(sp, pa);
@@ -112,18 +112,18 @@ test('PL1 alert links: a new song suggestion opens Song suggestions on that song
     await sp.click('#reh-sheet .reh-save-vote');
     await sp.waitForSelector('#reh-sheet[data-status-sheet="1"] .reh-card');
     await sp.click('#reh-sheet button[aria-label="Close"]');
-    // Rich: Ready to confirm → confirm the date.
-    if (await rp.locator('#proposals-list .r828-proposal-close-btn').isVisible().catch(() => false)) await rp.click('#proposals-list .r828-proposal-close-btn');
-    await rp.reload(); await J.homeShows(rp, 'Fictional Fridays');
-    await J.openTab(rp, 'cal', '#calendar-hero');
-    await openProposalsMenu(rp);   // Calendar ⋮ (marked "ready to confirm") → Rehearsal proposals
-    await rp.locator('#proposals-list .reh-open-status', { hasText: 'Horn sectional' }).click();
-    await rp.waitForSelector('#reh-sheet[data-status-sheet="1"] [data-reh-action="confirm"]');
-    await rp.locator('#reh-sheet .reh-card [data-reh-action="confirm"]').click();
-    await rp.waitForSelector('#reh-sheet .reh-confirm-option');
-    await rp.locator('#reh-sheet .reh-confirm-option').first().click();
-    if (await rp.locator('#reh-sheet .reh-confirm-go, #app-confirm-ok').first().isVisible().catch(() => false)) await rp.locator('#reh-sheet .reh-confirm-go, #app-confirm-ok').first().click();
-    await waitForToast(rp, (x) => /confirmed|Calendar/i.test(x.text), 15000);
+    // Pat: Ready to confirm → confirm the date.
+    if (await pp.locator('#proposals-list .r828-proposal-close-btn').isVisible().catch(() => false)) await pp.click('#proposals-list .r828-proposal-close-btn');
+    await pp.reload(); await J.homeShows(pp, 'Fictional Fridays');
+    await J.openTab(pp, 'cal', '#calendar-hero');
+    await openProposalsMenu(pp);   // Calendar ⋮ (marked "ready to confirm") → Rehearsal proposals
+    await pp.locator('#proposals-list .reh-open-status', { hasText: 'Horn sectional' }).click();
+    await pp.waitForSelector('#reh-sheet[data-status-sheet="1"] [data-reh-action="confirm"]');
+    await pp.locator('#reh-sheet .reh-card [data-reh-action="confirm"]').click();
+    await pp.waitForSelector('#reh-sheet .reh-confirm-option');
+    await pp.locator('#reh-sheet .reh-confirm-option').first().click();
+    if (await pp.locator('#reh-sheet .reh-confirm-go, #app-confirm-ok').first().isVisible().catch(() => false)) await pp.locator('#reh-sheet .reh-confirm-go, #app-confirm-ok').first().click();
+    await waitForToast(pp, (x) => /confirmed|Calendar/i.test(x.text), 15000);
     const ca = await waitAlert(sender, /rehearsal confirmed$/);
     assert.equal(ca.title, 'Fictional Fridays: rehearsal confirmed');
     assert.match(ca.message, /^Horn sectional · .*7:00 PM[\s\S]*It's on the Calendar\.$/);
@@ -131,6 +131,6 @@ test('PL1 alert links: a new song suggestion opens Song suggestions on that song
     await tapAlert(sp, ca);
     await sp.waitForFunction(() => { const m = document.getElementById('gig-detail-modal'); return !!m && m.classList.contains('on') && /Horn sectional/.test(m.innerText); }, null, { timeout: 30000 });
     assert.ok(!/open=event/.test(sp.url()), 'the alert\'s link is cleared after it opens');
-    for (const p of [rich, sam]) await p.ctx.close();
+    for (const p of [pat, sam]) await p.ctx.close();
   } finally { await sender.close(); }
 });

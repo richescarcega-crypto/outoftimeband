@@ -5,23 +5,23 @@
  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes; Rosa Diaz subs",
  "leader": "Pat Rivera (fictional bandleader)",
  "musician": "Sam Okafor (fictional bass player)",
- "note": "TUT-RECUT 22, from gig-day (all). The phones' clock reads Saturday Dec 19, 2:30 PM, the day of the gig. Sam: Home → Tonight → the show screen: load-in and show time, where with Directions, the latest change → Got it, Pat's note for tonight, and the published setlist with keys.",
+ "note": "TUT-RECUT 22, from gig-day (all). The phones' clock reads Saturday Dec 19, 2:30 PM, the day of the gig. Sam: Home → Tonight → the show screen: load-in and show time, where with Directions, the latest change → Got it, Pat's note for tonight, and the published setlist with keys. Request 159: the shortcut ringed, then the word Tonight, then tapped; the setlist-key line cut.",
  "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). The last line names the next lesson in Help (TUT-RECUT rule 3), said over the app, not a card.",
  "lines": [
   {
    "id": "hook",
    "who": "sam",
-   "text": "Want to see everything for today's show?"
+   "text": "To review the gig details for tonight's show, tap your Next gig shortcut on Home."
   },
   {
    "id": "hook2",
    "who": "sam",
-   "text": "On Home, tap your Next gig shortcut. On gig day, it reads Tonight."
+   "text": "On the day of the show, the shortcut's date changes to Tonight."
   },
   {
    "id": "where",
    "who": "sam",
-   "text": "Everything's on one screen: load-in, show time, the setlist, and where."
+   "text": "This page has all tonight's gig details: load-in, show time, setlist, and venue."
   },
   {
    "id": "maps",
@@ -50,11 +50,6 @@
    "id": "note",
    "who": "sam",
    "text": "Below it, Pat's note for tonight."
-  },
-  {
-   "id": "set",
-   "who": "sam",
-   "text": "The setlist shows each song's key."
   },
   {
    "id": "more",

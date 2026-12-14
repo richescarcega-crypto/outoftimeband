@@ -127,13 +127,14 @@ test('TUT-D It\'s gig day: Sam opens Tonight from Home and finds the times, the 
   // ── Sam: Home → Tonight. ──
   const g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);   // the screen is up before its line is said
+  // Request 159: the Next gig shortcut ringed while the first line is said; then its date, which reads Tonight on the
+  // gig's day (_ootTwinWhen compares the date), ringed; then the shortcut is tapped.
   R.say(sam, 'hook');
   const pill = sp.locator('#oot-twin .oot-pill-gig');
   assert.equal(flat(await pill.innerText()), 'TONIGHT ' + GIG + ' Load-in 5:00 PM');
-  await R.until(1, 0.3);
-  // Request 97 (Rich, Video 29): the pill is the Next gig shortcut, which reads Tonight on the gig's day
-  // (_ootTwinWhen compares the date). Ringed while that's said, then tapped.
+  await R.show(sam, pill);
   R.say(sam, 'hook2');
+  await R.showEach(sam, [pill.locator('.op-k')], 1500);
   await R.quick(sam, pill);
   await sp.waitForSelector('#oot-show .sv-card .sv-songs', { timeout: 20000 });
   await R.settle();
@@ -164,9 +165,6 @@ test('TUT-D It\'s gig day: Sam opens Tonight from Home and finds the times, the 
   assert.match(sv2, /Setlist Pier Street Set Published rev 1 .*1\. Harbor Lights G 2\. Midnight Ferry E 3\. Last Call D/i);
   R.say(sam, 'note');
   await R.show(sam, sp.locator('#oot-show .sv-note'));
-  await R.settle();
-  R.say(sam, 'set');
-  await R.show(sam, sp.locator('#oot-show .sv-songs'));
   await R.settle();
   // Request 121 (Rich's note on Video 34): the weak-signal line in two cues, shown for real. Sam's phone loses its
   // signal as the first is said (SHORTCUT: Playwright's context.setOffline stands in for the venue's Wi-Fi or phone
