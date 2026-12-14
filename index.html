@@ -32331,7 +32331,7 @@ function _ootGigChangeDecorate(ev){
   var bandId = _ootBandIdNow();
   var mine = (_ootNotices.byBand[bandId] || []).filter(function(n){ return String(n.gigId) === String(ev.id) && !n.supersededBy; }).sort(function(a, b){ return (b.at || 0) - (a.at || 0); })[0];
   if(mine){
-    html += '<div class="gc-mine" data-state="' + GC().state(mine) + '"><div class="gc-kicker">' + (mine.kind === 'cancel' ? 'GIG CANCELED' : mine.kind === 'setlist' ? 'SETLIST UPDATED' : 'GIG CHANGED') + ' · FROM ' + _ootE(_ootRehName(mine.by).toUpperCase()) + '</div>' +
+    html += '<div class="gc-mine" data-state="' + GC().state(mine) + '"><div class="gc-kicker">' + (mine.kind === 'cancel' ? 'GIG CANCELED' : mine.kind === 'setlist' ? (/^New setlist: /.test(mine.title || '') ? 'NEW SETLIST' : 'SETLIST UPDATED') : 'GIG CHANGED') + ' · FROM ' + _ootE(_ootRehName(mine.by).toUpperCase()) + '</div>' +
       (mine.lines || []).map(function(l){ return '<div class="gc-line">' + _ootE(l) + '</div>'; }).join('') + (mine.note ? '<div class="ns-note">“' + _ootE(mine.note) + '”</div>' : '') +
       (mine.ackAt ? '<div class="gc-acked">✓ You acknowledged this ' + _ootE(new Date(mine.ackAt).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })) + '</div>'
         : '<button type="button" class="onb-primary gc-ack" style="margin-top:8px">Got it</button>') + '</div>';
@@ -32948,7 +32948,8 @@ function _ootOpenPublish(s){
       var recipients = who.recipients();
       var built = GC().build({ changeId: changeId, kind: 'setlist', gigId: ev.id, gig: { title: ev.title, date: ev.date }, recipients: recipients, by: ME, byName: myName,
         changes: [{ field: 'setlist', label: 'Setlist', audience: 'band', from: last ? 'revision ' + last.rev : '', to: 'revision ' + rev }],
-        title: 'Setlist updated: ' + s.name + ' (revision ' + rev + ')', lines: summary });
+        // The first one sent is a new setlist for the band (like "New gig: …"); later ones are updates.
+        title: (last ? 'Setlist updated: ' : 'New setlist: ') + s.name + ' (revision ' + rev + ')', lines: summary });
       var pub = { setlistId: String(s.id), gigId: String(ev.id), rev: rev, name: s.name, songs: next, summary: summary, by: String(ME), byName: String(myName || ''), at: Date.now(), changeId: changeId };
       var supersede = [];
       _ootBandScopedCollection('gigNotices').where('gigId', '==', String(ev.id)).get().then(function(qs){

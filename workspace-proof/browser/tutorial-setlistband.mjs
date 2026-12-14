@@ -91,7 +91,7 @@ export async function publishOff(J, p, rev) {
 /** Off camera: Home → the notice → Open the gig → Got it, then back to Home. */
 export async function gotItOff(J, page, rev) {
   await J.openTab(page, 'home', '#home-menu-btn');
-  await page.waitForFunction((r) => new RegExp('Setlist updated: Pier Street Set \\(revision ' + r + '\\)').test((document.getElementById('oot-home-notices') || {}).innerText || ''), rev, { timeout: 20000 });
+  await page.waitForFunction((r) => new RegExp((r === 1 ? 'New setlist' : 'Setlist updated') + ': Pier Street Set \\(revision ' + r + '\\)').test((document.getElementById('oot-home-notices') || {}).innerText || ''), rev, { timeout: 20000 });
   await page.click('#oot-home-notices');
   const it = page.locator('#oot-notice-sheet .ns-item', { hasText: '(revision ' + rev + ')' }).first();
   await it.locator('.ns-open').click();
