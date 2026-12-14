@@ -84,5 +84,24 @@ export function richRules(R, L) {
     await s.page.waitForTimeout(800);
     await R.unspot(s);
   };
-  return { done, type, fill, menu, note };
+  /** NAMED-RINGS (lesson reviews, Dec 14: "named but not ringed", "ringed a line late"): a line that names several things
+   *  on screen rings each one as its word comes. Call right after R.say(s, id). `pairs` is [[locator, word], …] in the
+   *  order said; each word must be in the line. The voice starts with the first ring (the kit's RING-THEN-SPEAK); each
+   *  later ring goes up at its word's place in the line (by characters, a quarter second early), and the last stays
+   *  until the line ends. */
+  const along = async (s, id, pairs, tail = 400) => {
+    for (const [l] of pairs) await l.waitFor({ state: 'visible', timeout: 15000 });
+    const text = L.LINE[id].text;
+    let from = 0;
+    const at = pairs.map(([, w]) => { const i = text.indexOf(w, from); assert.ok(i >= 0, `"${id}" says "${w}" (after the last named word)`); from = i + w.length; return i; });
+    if (!RECORD) return;
+    const d = L.dur(id); let t0 = 0;
+    for (let k = 0; k < pairs.length; k++) {
+      if (k) { const wait = t0 + (d * at[k] / text.length - 0.25) * 1000 - Date.now(); if (wait > 0) await s.page.waitForTimeout(wait); }
+      await R.spot(s, pairs[k][0]);
+      if (!k) t0 = Date.now();
+    }
+    await R.until(1, 0); await s.page.waitForTimeout(tail); await R.unspot(s);
+  };
+  return { done, type, fill, menu, note, along };
 }
