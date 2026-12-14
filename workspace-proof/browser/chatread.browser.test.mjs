@@ -178,7 +178,8 @@ test('CR4 clock 2 minutes behind and no "seen" receipts reaching the server: the
   const bandId = Object.keys(bands).find((id) => bands[id].name === BAND);
   const roster = await listDocs(testEnv, `bands/${bandId}/members`);
   const richId = Object.keys(roster).find((id) => roster[id].name === 'Rich');
-  const danaId = Object.keys(roster).find((id) => roster[id].name === 'Dana');
+  // Dana's account, not her original-app stand-in (CR3 seeds one also named Dana; which comes first depended on the random uid).
+  const danaId = Object.keys(roster).find((id) => roster[id].name === 'Dana' && !roster[id].sample);
   // Dana's own write can land a moment after Rich's screen shows it (CI): wait for it on the server before reading it.
   let m6;
   for (let i = 0; i < 50 && !m6; i++) {
