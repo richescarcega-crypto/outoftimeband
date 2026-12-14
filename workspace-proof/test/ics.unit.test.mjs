@@ -52,7 +52,7 @@ test('ICS1 the same bytes in Los Angeles, New York, UTC and Auckland: dates and 
 });
 
 test('ICS2 the file is well formed: CRLF, folded at 75 octets, escaped once (no literal \\n), one stable UID per band and event, floating times', () => {
-  const f = I.build({ bandId: 'band-x', bandName: 'Fictional Fridays', items, now: NOW, copyNote: 'One-time copy from Out of Time, Nov 30. It won’t change if the gig changes — add it again after a change.' });
+  const f = I.build({ bandId: 'band-x', bandName: 'Fictional Fridays', items, now: NOW, copyNote: 'One-time copy from GigLine, Nov 30. It won’t change if the gig changes — add it again after a change.' });
   assert.ok(f.endsWith('\r\n') && !/[^\r]\n/.test(f), 'CRLF line endings only');
   for (const line of f.split('\r\n')) assert.ok(Buffer.byteLength(line) <= 75, 'folded: ' + line);
   assert.ok(!/\\\\n/.test(f), 'no double-escaped newlines');
@@ -60,7 +60,7 @@ test('ICS2 the file is well formed: CRLF, folded at 75 octets, escaped once (no 
   assert.equal(new Set(evs.map((e) => e.UID)).size, evs.length);
   assert.equal(evs.find((e) => e.SUMMARY === 'Harbor Night').UID, 'oot-band-x-g1@outoftime.app');
   assert.ok(!/DTSTART:\d{8}T\d{6}Z/.test(f), 'no UTC (Z) times');
-  assert.match(evs[0].DESCRIPTION, /One-time copy from Out of Time/);
+  assert.match(evs[0].DESCRIPTION, /One-time copy from GigLine/);
 });
 
 test('ICS3 a change raises SEQUENCE and keeps the UID, so a calendar that honours updates replaces the copy; a fingerprint says whether a copy is current', () => {
