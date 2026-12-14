@@ -318,3 +318,4 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 - 2026-12-14: Video 34d second-band v4 (3496309) approved by Rich: "Approve that video".
 - 2026-12-14: Video 54b chat re-take (ed862ff) approved by Rich: "Video approved". The "To react" line stays as it is.
 - 2026-12-14: Video 53b gig-day re-take (f6b6244, 0:58, d08d329b) approved by the lead under request 169. It covers request 159: the purpose-first opener, the date-to-Tonight shortcut line, "The gig details are all on this page", and the setlist-key scroll-back cut.
+- 2026-12-14: Video 52b flyer re-take (8d632a8) approved by Rich: "I thought I already saw the flyer gig and approved it".
