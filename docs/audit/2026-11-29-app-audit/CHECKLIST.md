@@ -3677,3 +3677,5 @@ Walkthroughs added (js/guides/*.js, each proven by workspace-proof/browser/guide
 - **Proof:** a browser test per tab. Bandmate A changes something, B's tab shows the dot, and it clears once B views it.
 
 - [ ] **AGENDA-ARROW-TAP**: the rehearsal agenda's ▲▼ reorder buttons are 24×24, below the 44×44 tap target used elsewhere, for example the setlist reorder grip. Who gets stuck: a leader reordering an agenda on a phone, who mis-taps or hits the wrong arrow. Proof: a browser test measures each arrow's hit box at 44×44 or larger, in dark and light, and a tap on each one moves the right item.
+
+- [ ] **ROSTER-NAMES-IN-CODE**: the old band roster (OOT_ROSTER in index.html) and the migration sample carry real members' full names. Anyone who can read the repo can see them. Who's affected: the real bandmates, whose names are public. A fix needs the bandleader's decision first: move the roster out of the shipped code, or keep it. It would be proven by a search of the shipped files and the repo that finds no real full names, while the migration still passes on its own data.
