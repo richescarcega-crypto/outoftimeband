@@ -98,7 +98,7 @@ test('TUT-CHANGEROLE Pat makes Ed an admin (What can each role do? opened); Ed\'
   await p.waitForFunction((el) => el.open, await panel.elementHandle());
   const said = flat(await panel.innerText());
   assert.match(said, /Admins run the band with the owner/);
-  assert.match(said, /Musicians play, vote and chat\./);
+  assert.match(said, /Musicians play, vote and chat\b/); // the sheet adds the setlist setting after this (SETLIST-MEMBER-EDIT)
   assert.match(said, /Guests \(subs\) can see the schedule but not proposals or pay\./);
   const body = panel.locator(':scope > :not(summary)').first();
   R.say(pat, 'roles1');

@@ -126,11 +126,12 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   await page.waitForSelector('#oot-help .hlp-player:not([hidden]) video');
   assert.equal(await page.innerText('#oot-help .hlp-ptitle'), 'Watch the overview');
   const media = await page.evaluate(() => { const v = document.querySelector('#oot-help video'), t = v.querySelector('track'); return { poster: v.getAttribute('poster'), src: v.querySelector('source').getAttribute('src'), def: t.hasAttribute('default'), vtt: t.getAttribute('src') }; });
-  assert.deepEqual(media, { poster: 'tutorials/posters/overview.jpg?v=31d2b1a6', src: 'tutorials/overview.mp4?v=31d2b1a6', def: false, vtt: 'tutorials/overview.vtt?v=31d2b1a6' });
+  const OV = H.TUTORIALS.overview.rev; // the cache-buster is the overview's rev in js/oot-help.js
+  assert.deepEqual(media, { poster: 'tutorials/posters/overview.jpg?v=' + OV, src: 'tutorials/overview.mp4?v=' + OV, def: false, vtt: 'tutorials/overview.vtt?v=' + OV });
   assert.equal((await page.request.get(server.origin + '/' + media.poster)).status(), 200, 'the poster is served');
   await ready(page, 130);
   await playMuted(page);
-  await page.waitForFunction(() => /Where.s the setlist\?/.test(document.querySelector('#oot-help .hlp-cap>span').textContent), null, { timeout: 15000 });
+  await page.waitForFunction(() => /Home is where you start\./.test(document.querySelector('#oot-help .hlp-cap>span').textContent), null, { timeout: 15000 });
   const cc = page.locator('#oot-help .hlp-cc');
   assert.deepEqual([await cc.getAttribute('aria-pressed'), await cc.isDisabled()], ['true', false], 'captions on by default');
   assert.equal(await page.evaluate(() => document.querySelector('#oot-help video').textTracks[0].mode), 'hidden', 'the browser does not draw the captions a second time');

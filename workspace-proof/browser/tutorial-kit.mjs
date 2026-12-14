@@ -111,6 +111,12 @@ export async function fakeYouTube(ctx, catalogue = []) {
 }
 
 /** The narration-paced driver for one lesson: say a line, outline and tap what it names, let the result sit. */
+/** Recording only (footage, page.evaluate): remove the tap ripple once the screen it was tapped on is gone, so it
+ *  never sits over a sheet that opened, or a screen that closed, under it (bandleader's review of book-gig, Dec 14). */
+export async function clearTapRing(page) {
+  if (!RECORD) return;
+  await page.evaluate(() => document.querySelectorAll('.__tapring, .__ripple').forEach((d) => d.remove()));
+}
 /** Rich, Dec 13: a toast is never hidden by the kit; a tap waits for the app's toast to fade on its own. */
 export async function toastsGone(page) {
   if (!RECORD) return;

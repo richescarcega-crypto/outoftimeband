@@ -96,7 +96,7 @@ function seedWrites() {
   w.push(['setlists/shared-2', { id: 'shared-2', name: 'Shared Unlinked Set', gd: '', songs: [], created: 2 }]);
   for (const [bandId, key, name, owner] of [[BAND_A, 'a', 'The Neon Lanterns', 'uid-nl-owner'], [BAND_B, 'b', 'Velvet Static', 'uid-vs-owner']]) {
     const p = `bands/${bandId}`;
-    w.push([p, { bandId, name, ownerUid: owner }]);
+    w.push([p, { bandId, name, ownerUid: owner, setlistEdit: 'everyone' }]);
     w.push([`${p}/events/${GIG}`, gigEvent(GIG, SHOW_DATE, SHOWS[key])]);
     w.push([`${p}/gigdetails/${GIG}`, gigDet(SHOWS[key])]);
     w.push([`${p}/events/${GIG2}`, gigEvent(GIG2, SECOND_DATE, SECOND[key])]);

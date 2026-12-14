@@ -33,7 +33,7 @@ const J = journeys(() => server);
 const L = lesson('roles', { v2: true });
 const WRONG = 'Lee Park, keys';   // Rich (request 104): the two Lees made concrete, Lee Park (keys) and Lee Chen (a friend)
 const BLUR = `document.addEventListener('DOMContentLoaded', function () { var s = document.createElement('style'); s.textContent = '#oot-invite .inv-link{filter:blur(7px)}'; document.head.appendChild(s); });`;
-const MATES_MENU = ['Invite a musician', 'Share contacts', 'My profile photo', 'How to pay me', 'Roles', 'Band photo', 'Band logo'];
+const MATES_MENU = ['Invite a musician', 'Share contacts', 'My profile photo', 'How to pay me', 'Roles', 'Who can change setlists', 'Band photo', 'Band logo'];
 
 before(async () => {
   if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');

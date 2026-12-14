@@ -69,8 +69,8 @@ async function resetData() {
     [`setlists/${LEGACY_SET_ID}`, legacySetlist],
     [`events/${LEGACY_GIG_ID}`, legacyGig],
     ['setlists/legacy-canary', legacyCanary],
-    [`bands/${BAND_A}`, { bandId: BAND_A, name: 'The Neon Lanterns', ownerUid: 'uid-nl-owner' }],
-    [`bands/${BAND_B}`, { bandId: BAND_B, name: 'Velvet Static', ownerUid: 'uid-vs-owner' }],
+    [`bands/${BAND_A}`, { bandId: BAND_A, name: 'The Neon Lanterns', ownerUid: 'uid-nl-owner', setlistEdit: 'everyone' }],
+    [`bands/${BAND_B}`, { bandId: BAND_B, name: 'Velvet Static', ownerUid: 'uid-vs-owner', setlistEdit: 'everyone' }],
     [`bands/${BAND_A}/setlists/${bandASetlist.id}`, bandASetlist],
     [`bands/${BAND_B}/setlists/${bandBSetlist.id}`, bandBSetlist]
   ];
