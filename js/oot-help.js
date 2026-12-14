@@ -60,7 +60,7 @@
         { id: 'fill-details', title: 'Fill in missing details', aud: LEADER, file: 'tutorials/fill-details', len: '2:43', rev: '9a2de4fb', burned: false },
         { id: 'build-setlist', title: 'Build a timed setlist', aud: LEADER, file: 'tutorials/build-setlist', len: '2:10', rev: '2b3b69ba', burned: false },
         // Dec 14: the old "Share your setlist" became lessons 13-15 (TUT-RECUT). The old id 'share-setlist' opens the first (ALIASES).
-        { id: 'publish-setlist', title: 'Send the setlist to the band', aud: LEADER, file: 'tutorials/publish-setlist', len: '1:30', rev: '673ea687', burned: false },
+        { id: 'publish-setlist', title: 'Send the setlist to the band', aud: LEADER, file: 'tutorials/publish-setlist', len: '1:13', rev: '98c2b9cf', burned: false },
         { id: 'republish-setlist', title: 'Change the order and send it again', aud: LEADER, file: 'tutorials/republish-setlist', len: '1:58', rev: '1870f13d', burned: false },
         { id: 'stage-setlist', title: 'Stage view and other ways to share', aud: LEADER, file: 'tutorials/stage-setlist', len: '1:29', rev: 'e5f7010b', burned: false }
       ] },
