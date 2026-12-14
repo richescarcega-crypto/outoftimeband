@@ -7,7 +7,7 @@
 // → Chat (Band Chat, Sam's message; the red mark goes) → Mates (and the Contact list) → Pay (an overview: the totals,
 // New pay entry, the Pay log).
 // Sam: right after Pat's month, the same December on Sam's own Calendar (Dec 14 review: the bandmate beat belongs with
-// the dates, not tacked on after Pay). It ends on Pat's Settle up: Next: Add your profile photo (Help's order, js/oot-help.js).
+// the dates, not tacked on after Pay). It ends on Help & tutorials, pointing to the lessons (Dec 14: the overview stands alone, with no Next).
 // It replaces the Dec 6 story test of the same name (Friday at Marigold Hall); the song suggestion, rehearsal and gig
 // change it walked through are taught, and tested, in their own lessons.
 //
@@ -26,6 +26,7 @@
 //     Home's "New here?" banner starts dismissed (localStorage, as its ✕ leaves it);
 //   - off camera, Pat adds the band's sound engineer (Mates → Contact list → Add contact);
 //   - the band-start approval is off for Pat (composeBrowserRules default);
+//   - the cut to Help & tutorials at the end: the Pay log is closed and Home ⋮ opened between the cuts;
 //   - the reorder is Playwright's drag on the grip (a finger drag on a phone);
 //   - footage only: the gold ring and dim, tap ripples (cleared with page.evaluate once the screen under them is gone),
 //     badges in the cut.
@@ -390,7 +391,22 @@ test('TUT0 Watch the overview: Pat tours Home, Calendar, Songs, Setlists, Chat, 
   await R.settle();
   R.say(pat, 'settle');   // "records" said as the verb (narrate.py PRONOUNCE)
   await R.settle();
-  await R.closing(pat, 'next');   // on Pat's Pay log, with the UP NEXT card
+  R.seg.end(g, pat);
+
+  // ── The end: the overview stands alone (Dec 14 review), so it ends on the lesson menu, not on "Next: …". ──
+  // Off camera, between the cuts: Pat closes the Pay log and opens Home ⋮ → Help & tutorials.
+  await J.closeOverlays(p);
+  await J.openTab(p, 'home', '#home-menu-btn');
+  await p.click('#home-menu-btn');
+  await p.locator('#home-menu-popup button', { hasText: 'Help & tutorials' }).click();
+  await p.waitForSelector('#oot-help .hlp-overview', { state: 'visible' });
+  const helpList = p.locator('#oot-help .hlp-list').first();
+  g = R.seg.start(pat, 'pat');
+  await P.hold(pat, 1200);
+  R.say(pat, 'end1');
+  await R.show(pat, helpList);
+  await R.settle();
+  await R.closing(pat, 'end2', p.locator('#oot-help .hlp-topic').first());
   R.seg.end(g, pat);
   R.allQuotedChecked();
 

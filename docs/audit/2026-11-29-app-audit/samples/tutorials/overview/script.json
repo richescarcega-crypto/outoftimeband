@@ -5,13 +5,13 @@
  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
  "leader": "Pat Rivera (fictional bandleader)",
  "musician": "Sam Okafor (fictional bass player)",
- "note": "Dec 14 re-take (TUT0): filmed live in template 2 from today's app instead of the slide tour. Pat's phone: Home (next rehearsal and gig, the announcement, the red mark on Chat) → Calendar (the month; Sam's phone shows the same month; then the date's card, Make flyer) → Songs → Setlists (Reorder songs, the gold handles, Save order) → Chat (Sam's message; the red mark goes) → Mates → Pay (Who's owed → Sam → Settle up). It ends on Pat's Settle up with Next, which follows Help's order (js/oot-help.js). Dec 14 (second review): the calendar key opens first (its kinds of event shown, not named; the gig ticket ringed), then the next gig's date; the flyer's three starting buttons are ringed with their own line. Chat (same review): Sam sends the band message on camera, then it arrives on Pat's phone; an earlier message of Sam's, sent off camera, makes Home's red mark.",
- "rules": "Purpose first; one tap per line, every tap has its own line, at most 15 words and one caption cue a line, the button named as it reads on screen, no option read-outs, no banned words (tutorial-kit.mjs checkScript). The last line names the next lesson in Help, with the UP NEXT card.",
+ "note": "Dec 14 re-take (TUT0): filmed live in template 2 from today's app instead of the slide tour. Pat's phone: Home (next rehearsal and gig, the announcement, the red mark on Chat) → Calendar (the month; Sam's phone shows the same month; then the date's card, Make flyer) → Songs → Setlists (Reorder songs, the gold handles, Save order) → Chat (Sam's message; the red mark goes) → Mates (and the Contact list) → Pay (the totals, New pay entry, the Pay log). Dec 14 (second review): the calendar key opens first (its kinds of event shown, not named; the gig ticket ringed), then the next gig's date; the flyer's three starting buttons are ringed with their own line. Chat (same review): Sam sends the band message on camera, then it arrives on Pat's phone; an earlier message of Sam's, sent off camera, makes Home's red mark. Ends on Help & tutorials (the lesson menu), not Next: the overview stands alone. The opener names no product until the bandleader picks a name.",
+ "rules": "Purpose first; one tap per line, every tap has its own line, at most 15 words and one caption cue a line, the button named as it reads on screen, no option read-outs, no banned words (tutorial-kit.mjs checkScript). Unlike the other lessons, the overview names no next lesson: it ends on Help & tutorials, where every lesson is.",
  "lines": [
   {
    "id": "intro",
    "who": "pat",
-   "text": "Out of Time is one app for running your band, from booking to payday."
+   "text": "One app for running your band, from booking to payday. Here's a quick tour."
   },
   {
    "id": "home",
@@ -246,9 +246,14 @@
    "text": "Pay people the usual way. The app records it, but doesn't move money."
   },
   {
-   "id": "next",
+   "id": "end1",
    "who": "pat",
-   "text": "Next: Add your profile photo."
+   "text": "That's the tour. For step-by-step help, there's a short video for every task."
+  },
+  {
+   "id": "end2",
+   "who": "pat",
+   "text": "They're all here in Help & tutorials, in the three dots on Home."
   }
  ]
 }
