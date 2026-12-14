@@ -117,7 +117,7 @@ test('LF1 Rich’s round logo fills the Home panel like the original: tap it →
   await page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
   assert.equal(await page.isVisible('#oot-media .med-new-only'), false, 'no rights box: it is the band’s saved logo, not a new upload');
   assert.equal(await page.getAttribute('#oot-media .med-shape[data-v="circle"]', 'aria-pressed'), 'true', 'Circle is on for a round logo with white corners');
-  assert.match(await page.innerText('#oot-media .med-note'), /Background found around a round logo/);
+  assert.match(await page.innerText('#oot-media .med-note'), /Cleaned up for you: your round logo came on a background/);
   const sv = await page.locator('#oot-media .med-save').boundingBox();
   assert.ok(sv && sv.y + sv.height <= 860, 'Use this framing is on screen without scrolling');
   assert.equal(await page.innerText('#oot-media .med-save'), 'Use this framing');
