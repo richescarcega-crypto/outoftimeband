@@ -62,7 +62,7 @@
         // Dec 14: the old "Share your setlist" became lessons 13-15 (TUT-RECUT). The old id 'share-setlist' opens the first (ALIASES).
         { id: 'publish-setlist', title: 'Send the setlist to the band', aud: LEADER, file: 'tutorials/publish-setlist', len: '1:13', rev: '98c2b9cf', burned: false },
         { id: 'republish-setlist', title: 'Change the order and send it again', aud: LEADER, file: 'tutorials/republish-setlist', len: '2:06', rev: 'fd7d14ef', burned: false },
-        { id: 'stage-setlist', title: 'Stage setlist and other ways to share', aud: LEADER, file: 'tutorials/stage-setlist', len: '1:27', rev: 'c7552ca1', burned: false }
+        { id: 'stage-setlist', title: 'Stage setlist and other ways to share', aud: LEADER, file: 'tutorials/stage-setlist', len: '1:27', rev: '5ce932b6', burned: false }
       ] },
       { id: 'share', title: 'Chat, flyers & sharing', lessons: [
         { id: 'chat', title: 'Band chat and direct messages', aud: ALL, file: 'tutorials/chat', len: '2:22', rev: '53b24f54', burned: false },
