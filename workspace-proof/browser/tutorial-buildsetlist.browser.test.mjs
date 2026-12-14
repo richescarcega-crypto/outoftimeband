@@ -12,7 +12,7 @@
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
 //   - YouTube is answered by the test (context.route) with made-up recordings and lengths; the search key is injected;
-//   - off camera, through the app's own screens: the songs (Quick paste with "Also find a YouTube recording for each";
+//   - off camera, through the app's own screens: the songs (Import or paste songs with "Also find a YouTube recording for each";
 //     the list is filled in by the test) and the gig (Calendar);
 //   - the invitation links are handed between phones by the test, off camera; Sam, Ed, Jo and Dana join on phones that
 //     are closed straight after; the logo and band photo are set off camera with setInputFiles (tutorial-paced.mjs);
@@ -76,7 +76,7 @@ test('TUT-S Build a timed setlist: from the gig that needs one, four songs in pl
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
   // Off camera: the songs (each with a recording) and the gig.
   await J.openTab(p, 'songs', '#songs-menu-btn');
-  await p.click('#songs-menu-btn'); await p.locator('.songs-sheet-btn', { hasText: 'Quick paste' }).first().click();
+  await p.click('#songs-menu-btn'); await p.locator('.songs-sheet-btn', { hasText: 'Import or paste songs' }).first().click();
   await p.fill('#import-songs-textarea', SONGS.map(([t]) => t + ' - ' + ART).join('\n'));
   await p.click('#import-songs-preview-btn'); await p.check('#import-songs-lookup'); await p.click('#import-songs-commit-btn');
   await waitForToast(p, (t) => t.text.startsWith('Found recordings for 4 songs'), 30000);

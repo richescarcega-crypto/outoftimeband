@@ -38,8 +38,10 @@ Watch the cut as a musician who has never seen the app. At every second you must
 
 ## 3. Walk menus the same way every time
 
-"Want to see the options for this gig? Tap the three dots." → as it drops down, ring each option and name a few →
-"In our example, let's tap X."
+"To share this rehearsal, tap the three dots." (the purpose, then the tap) → in the first lesson in Help order that
+opens this menu, ring and name every item in on-screen order as it drops down; in every other lesson, ring and name
+only the item it taps → "Tap X." (See **Menus (⋮)** under "Before any cut leaves your hands"; the Calendar ⋮ is toured in Your band's calendar, the
+Songs ⋮ in Suggest a song.)
 
 ## 4. When there are choices, say so, then pick one
 

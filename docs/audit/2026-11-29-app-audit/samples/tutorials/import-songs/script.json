@@ -1,17 +1,17 @@
 {
-  "title": "Import your song list",
+  "title": "Import or paste songs",
   "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band of five)",
   "voice": "af_bella (Voice two: every recut video, TUT-RECUT rule 5)",
   "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
   "leader": "Pat Rivera (fictional bandleader)",
   "musician": "Sam Okafor (fictional bass player)",
-  "note": "Starts on Home (TUT-RECUT rule 10). Pat: Songs ⋮ (walked) → Quick paste → the box (paste a list, one song per line) → Choose a file (.csv) → the phone's file picker (off camera: the test hands it harbor-street-songs.csv) → the preview of four songs → Also find a YouTube recording for each → Add 4 songs → the green note (recordings found) → the list, lengths still needed. Sam: the four songs. Ends: \"Next: Fill in missing details.\" (Rich, REQUESTS-LOG 47: a CSV file is the main path, paste the alternative.)",
+  "note": "Starts on Home (TUT-RECUT rule 10). Pat: Songs ⋮ → Import or paste songs (only that item rung: the menu is toured once, in Suggest a song) → the box (paste a list, one song per line) → Choose a file (.csv) → the phone's file picker (off camera: the test hands it harbor-street-songs.csv) → the preview of four songs → a check mark cleared and set again → Also find a YouTube recording for each → Add 4 songs → the green note (recordings found) → Songs reads lengths needed. Sam: the four songs. Ends: \"Next: Fill in missing details.\" (Rich, REQUESTS-LOG 47: a CSV file is the main path, paste the alternative.) Dec 14 (calsongs review): one name for the menu item, its sheet and this lesson; the lesson moves to Songs & setlists, after Add a song.",
   "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
   "lines": [
     {
       "id": "hook",
       "who": "pat",
-      "text": "Want to add a whole list of songs at once?"
+      "text": "Add your whole song list at once, from a spreadsheet or a pasted list."
     },
     {
       "id": "tab",
@@ -21,25 +21,12 @@
     {
       "id": "dots",
       "who": "pat",
-      "text": "To import your song list, tap the three dots."
-    },
-    {
-      "id": "opts",
-      "who": "pat",
-      "text": "The options: Add new song, Quick paste, Suggest a song and Song suggestions."
-    },
-    {
-      "id": "opts2",
-      "who": "pat",
-      "text": "Then Find missing details, Share library and Delete songs."
+      "text": "Tap the three dots at the top."
     },
     {
       "id": "paste",
       "who": "pat",
-      "text": "Tap Quick paste.",
-      "taps": [
-        "Quick paste"
-      ]
+      "text": "Tap Import or paste songs."
     },
     {
       "id": "box",
@@ -54,12 +41,17 @@
     {
       "id": "picked",
       "who": "pat",
-      "text": "Select the file on your phone, and its songs appear here."
+      "text": "Your phone's file picker opens. Pick the file, and its songs appear here."
     },
     {
       "id": "check",
       "who": "pat",
       "text": "Review the list. Clear the check mark on any song you don't want."
+    },
+    {
+      "id": "recheck",
+      "who": "pat",
+      "text": "Tap it again to keep that song."
     },
     {
       "id": "yt",
@@ -69,10 +61,12 @@
     {
       "id": "add",
       "who": "pat",
-      "text": "That's four songs, and each gets its recording. Tap Add 4 songs.",
-      "taps": [
-        "Add 4 songs"
-      ]
+      "text": "That's four songs, and each gets its recording."
+    },
+    {
+      "id": "tapadd",
+      "who": "pat",
+      "text": "Tap Add 4 songs."
     },
     {
       "id": "found",
@@ -80,9 +74,9 @@
       "text": "A green note says it found a recording for each song."
     },
     {
-      "id": "details",
+      "id": "lengths",
       "who": "pat",
-      "text": "You can check each one in its Song details."
+      "text": "Lengths are still needed, as it says here. The app can find them next."
     },
     {
       "id": "sam",

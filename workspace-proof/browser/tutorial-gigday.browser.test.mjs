@@ -26,8 +26,8 @@ import { configureHarness, pageErrors, waitForToast, gigMenu } from './app-page.
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, CTX2, BAND } from './tutorial-kit.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
-import { tapToast } from './tutorial-calfind.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
+import { richRules } from './tutorial-richrules.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -63,7 +63,7 @@ async function addSong(page, title, key) {
 
 test('TUT-D It\'s gig day: Sam opens Tonight from Home and finds the times, the place, the latest change (Got it), tonight\'s note and the published setlist on one screen', { timeout: 400000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const R = recorder(L), P = paced(R);
+  const R = recorder(L), P = paced(R), RR = richRules(R, L);
   const TODAY = DAY;
   const day = clockScript(CLOCK) + '\n' + clockScript(GIGDAY);
   // Off camera, through the app's own screens. Pat's phone isn't filmed.
@@ -145,7 +145,8 @@ test('TUT-D It\'s gig day: Sam opens Tonight from Home and finds the times, the 
   assert.match(sv, new RegExp(BAND + ' ' + GIG + ' .* · TONIGHT'));
   assert.match(sv, /Load-in 5:00 PM Show 8:00 PM/i);
   assert.match(sv, /Where Pier Street Hall 200 Pier Road, Port Fiction Directions/i);
-  await R.showEach(sam, [sp.locator('#oot-show .sv-grid > div', { has: sp.locator('.sv-loadin') }).first(), sp.locator('#oot-show .sv-grid > div', { has: sp.locator('.sv-settime') }).first(), sp.locator('#oot-show .sv-sec', { has: sp.locator('.sv-songs') }).first(), sp.locator('#oot-show .sv-sec', { hasText: 'Where' }).first()], 1000);   // screen order: load-in, show, setlist, where (coordinator, Dec 13)
+  // NAMED-RINGS (calsongs review, Dec 14): each part rung as its word is said (it was rung ahead of the words).
+  await RR.along(sam, 'where', [[sp.locator('#oot-show .sv-grid > div', { has: sp.locator('.sv-loadin') }).first(), 'load-in'], [sp.locator('#oot-show .sv-grid > div', { has: sp.locator('.sv-settime') }).first(), 'show time'], [sp.locator('#oot-show .sv-sec', { has: sp.locator('.sv-songs') }).first(), 'setlist'], [sp.locator('#oot-show .sv-sec', { hasText: 'Where' }).first(), 'venue']]);
   await R.settle();
   R.say(sam, 'maps');
   await R.show(sam, sp.locator('#oot-show .sv-maps'));
@@ -156,12 +157,15 @@ test('TUT-D It\'s gig day: Sam opens Tonight from Home and finds the times, the 
   await R.showEach(sam, [sp.locator('#oot-show .gc-mine .gc-line').first()]);
   await R.settle();
   R.say(sam, 'change');
-  await tapToast(R, sam, '#oot-show .sv-ack', 'Got it', 'ackd', /^Acknowledged — Pat/);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
+  // TOAST LINE (Rich, Dec 13): said while the note is up. NAMED-RINGS (calsongs review, Dec 14): the green note is rung
+  // as it's named, then the "You acknowledged this" mark as "acknowledged" is said.
+  const ackNote = sp.locator('#app-toast').filter({ hasText: /^Acknowledged — Pat/ });
+  R.afterNextTap(() => ackNote.waitFor({ state: 'visible', timeout: 10000 }));
+  await P.tap(sam, '#oot-show .sv-ack', 'Got it');
   await sp.waitForFunction(() => /You acknowledged this/.test(document.getElementById('oot-show').innerText), null, { timeout: 15000 });
-  // Request 85 (Dec 13): the toast line already says it's marked; the mark is ringed without a second line.
-  // DEAD-AIR (re-takes, Dec 13: 4.8 s, then 3.9 s by silencedetect; the gate is 3.5 s): a 0.6 s ring that doesn't wait
-  // for the line (the toast line has already settled), then straight on to the note.
-  if (RECORD) { await R.spot(sam, sp.locator('#oot-show .gc-acked')); await sp.waitForTimeout(600); await R.unspot(sam); }
+  R.say(sam, 'ackd');
+  await RR.along(sam, 'ackd', [[ackNote, 'green note'], [sp.locator('#oot-show .gc-acked'), 'acknowledged']], 200);
+  await R.settle();
   const sv2 = flat(await sp.innerText('#oot-show'));
   assert.match(sv2, /For this show Use the side door on Pier Road/i);
   assert.match(sv2, /Setlist Pier Street Set Published revision 1 .*1\. Harbor Lights G 2\. Midnight Ferry E 3\. Last Call D/i);
@@ -171,12 +175,11 @@ test('TUT-D It\'s gig day: Sam opens Tonight from Home and finds the times, the 
   // Request 121 (Rich's note on Video 34): the weak-signal line in two cues, shown for real. Sam's phone loses its
   // signal as the first is said (SHORTCUT: Playwright's context.setOffline stands in for the venue's Wi-Fi or phone
   // signal going down); the screen says it's offline, and everything on it is still there.
+  // Calsongs review (Dec 14): one sentence, one cue: "With weak or no signal at the venue, this page still shows your last update."
   R.say(sam, 'more');
   await sam.ctx.setOffline(true);
   const sync = sp.locator('#oot-show .sv-sync');
   await sp.waitForFunction(() => /Offline — showing what this phone last loaded at/.test((document.querySelector('#oot-show .sv-sync') || {}).innerText || ''), null, { timeout: 10000 });
-  await R.showEach(sam, [sync]);   // "Offline — showing what this phone last loaded at …"
-  R.say(sam, 'more2');
   const offline = async () => {
     const t = flat(await sp.innerText('#oot-show'));
     assert.match(t, /Load-in 5:00 PM Show 8:00 PM/i);
@@ -185,7 +188,9 @@ test('TUT-D It\'s gig day: Sam opens Tonight from Home and finds the times, the 
     assert.match(t, /Setlist Pier Street Set Published revision 1 .*1\. Harbor Lights G 2\. Midnight Ferry E 3\. Last Call D/i);
   };
   await offline();   // everything Sam's phone last loaded is still on the screen with no signal
-  await R.showEach(sam, [sp.locator('#oot-show .sv-card').first()], 1200);
+  // "Offline — showing what this phone last loaded at …", rung for the whole line (a ring round "this page" would be
+  // the whole screen, which reads as no ring at all: first gig-day re-take, Dec 14).
+  await RR.along(sam, 'more', [[sync, 'signal']]);
   await R.settle();
   await R.closing(sam, 'next');
   R.seg.end(g, sam);

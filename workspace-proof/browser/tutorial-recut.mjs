@@ -4,7 +4,7 @@
 // Shortcuts a musician can't take (named, per CLAUDE.md): invitation links are handed from Pat's phone to the
 // bandmate's by the test; the band's logo and photo are handed to the app's pickers (setInputFiles, tutorial-paced.mjs);
 // the profile photos are handed to the picker the same way (myPhoto);
-// the songs are typed into Quick paste with fill(); the rest is done by clicking through the app's own screens.
+// the songs are typed into Import or paste songs with fill(); the rest is done by clicking through the app's own screens.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -33,7 +33,7 @@ export async function band(J, pat, who = ['sam', 'ed', 'jo', 'dana'], keep = {},
 }
 
 /** Pat's next gig (Friday Dec 18 on the phones' clock) with a setlist of four songs, off camera through Calendar,
- *  Songs ⋮ → Quick paste and Setlists → Add setlist. */
+ *  Songs ⋮ → Import or paste songs and Setlists → Add setlist. */
 export const GIG = 'Pier Street Social', SETLIST = 'Friday at the Pier';
 export const TITLES = ['Harbor Lights', 'Saltwater Shuffle', 'Last Ferry Home', 'Neon Tide'];
 export async function gigWithSetlist(J, p) {
@@ -41,7 +41,7 @@ export async function gigWithSetlist(J, p) {
   await J.closeOverlays(p);
   await J.openTab(p, 'songs', '#songs-menu-btn');
   await p.click('#songs-menu-btn');
-  await p.locator('.songs-sheet-btn', { hasText: 'Quick paste' }).first().click();
+  await p.locator('.songs-sheet-btn', { hasText: 'Import or paste songs' }).first().click();
   await p.fill('#import-songs-textarea', TITLES.map((t) => t + ' - The Tidewaters').join('\n'));
   await p.click('#import-songs-preview-btn');
   await p.click('#import-songs-commit-btn');

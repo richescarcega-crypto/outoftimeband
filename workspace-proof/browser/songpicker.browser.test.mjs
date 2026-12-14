@@ -50,7 +50,7 @@ test('PICK1 Pick songs hides the setlist editor behind it, in dark and light mod
     await J.startBand(s, 'Pat Rivera', 'pat.' + mode + '@example.test', 'Harbor Street Band ' + mode);
     assert.equal(await page.evaluate(() => document.body.classList.contains('light')), mode === 'light', mode + ' mode');
     await J.openTab(page, 'songs', '#songs-menu-btn');
-    await page.click('#songs-menu-btn'); await page.locator('.songs-sheet-btn', { hasText: 'Quick paste' }).first().click();
+    await page.click('#songs-menu-btn'); await page.locator('.songs-sheet-btn', { hasText: 'Import or paste songs' }).first().click();
     await page.fill('#import-songs-textarea', SONGS.map((t) => t + ' - The Tidewaters').join('\n'));
     await page.click('#import-songs-preview-btn'); await page.click('#import-songs-commit-btn');
     await waitForToast(page, (t) => /5 songs/.test(t.text), 20000);

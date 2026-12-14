@@ -1,9 +1,10 @@
 // Browser story TUT-ADD (TUT-RECUT lesson 9, Dec 12): "Add a song with its recording and lyrics", in template 2,
 // paced by tutorial-paced.mjs. Made from the first half of the old find-recording lesson (that test stays for now).
 // Harbor Street Band has its five people, its logo and band photo (set off camera), and no songs.
-// Pat: Songs ⋮ → Add new song → Find "saltwater shuffle tidewaters" → three versions with their running times → the
-// official video → title, artist, length for setlists and lyrics page fill in with their sources, the video's own
-// running time kept apart → the band's tempo → Save. Sam: the song is in his Songs. Ends: "Next: Fill in missing details."
+// Pat: Songs → the big yellow Add new song → Find "saltwater shuffle tidewaters" → three versions with their running
+// times → the first play button opens that version on YouTube (filmed) → back in the app, the official video → title,
+// artist, length for setlists and lyrics page fill in with their sources, the video's own running time kept apart →
+// the key typed in → Tap tempo (96 BPM) → Save. Sam: the song is in their Songs. Ends: "Next: Import or paste songs."
 //
 // It also proves what it shows: the song is stored with the studio length (not the video's), the band's tempo, the
 // lyrics page and the recording, which is also the practice reference (LOOK-4).
@@ -13,6 +14,8 @@
 // Shortcuts a musician can't take (named, per CLAUDE.md):
 //   - YouTube and MusicBrainz are answered by the test (context.route) with made-up recordings; nothing leaves the
 //     machine; the YouTube search key is injected (addInitScript) as a build configures it;
+//   - the page a play button opens is a neutral stand-in page answered by the test (no YouTube page is filmed): on a
+//     phone the YouTube app or site opens there, with that version playing;
 //   - the invitation links are handed between phones by the test, off camera; Ed, Jo and Dana join on phones that are
 //     closed straight after; the logo and band photo are set off camera with setInputFiles (tutorial-paced.mjs);
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
@@ -26,7 +29,7 @@ import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, co
 import { toastTap, keepCut } from './tutorial-recut.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, fakeYouTube, flat, harborStreet, clockScript, CLOCK } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, fakeYouTube, flat, harborStreet, clockScript, CLOCK, CAST } from './tutorial-kit.mjs';
 import { bandArt, artShows, paced } from './tutorial-paced.mjs';
 import { richRules } from './tutorial-richrules.mjs';
 
@@ -68,6 +71,19 @@ async function musicBrainz(ctx) {
     route.fulfill({ json: { relations: m && m[2] === 'demo-work-salt' ? [{ type: 'lyrics', url: { resource: LYRICS } }] : [] } });
   });
 }
+// The page a play button opens: a neutral stand-in for a video page (no logo, no YouTube look), answered by the test.
+// It shows the version's own picture, title and channel, and a playing bar. Filmed on Pat's phone with Pat's badge.
+async function videoStandIn(ctx) {
+  const v = Object.fromEntries(YT[0].list.map((x) => [x.id, x]));
+  await ctx.route('https://www.youtube.com/watch**', (route) => {
+    const x = v[new URL(route.request().url()).searchParams.get('v')] || YT[0].list[0];
+    route.fulfill({ contentType: 'text/html', body: `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${x.yt}</title>
+<style>html,body{margin:0;background:#0f0f10;color:#f1f1f1;font:16px/1.4 -apple-system,system-ui,sans-serif}#standin-player{position:relative;margin-top:96px;aspect-ratio:16/9;background:#000}
+#standin-player img{width:100%;height:100%;object-fit:cover;display:block}.bar{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.25)}
+.bar i{display:block;height:100%;width:0;background:#f5c518;animation:p 60s linear forwards}@keyframes p{to{width:100%}}h1{font-size:19px;font-weight:600;margin:14px 16px 4px}p{margin:0 16px;color:#aaa;font-size:14px}</style></head>
+<body><div id="standin-player"><img src="https://i.ytimg.com/vi/${x.id}/hqdefault.jpg" alt=""><div class="bar"><i></i></div></div><h1>${x.yt}</h1><p>${x.channel} · ${x.len.replace(/^PT(\d+)M(\d+)S$/, (m, a, b) => a + ':' + b.padStart(2, '0'))}</p></body></html>` });
+  });
+}
 const sheetBtn = (page, label) => page.locator('.songs-sheet-btn').filter({ has: page.locator('.songs-sheet-btn-label', { hasText: new RegExp('^' + label + '$') }) }).first();
 
 test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions, picks one, the blanks fill with their sources, saves the band\'s tempo; Sam has it', { timeout: 480000 }, async () => {
@@ -77,6 +93,10 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   const pat = await J.phone('TUTADD-pat', [], L.INIT, L.VCTX);
   pat.t0 = Date.now();
   await fakeYouTube(pat.ctx, YT); await musicBrainz(pat.ctx);   // SHORTCUT: the lookups answered by the test
+  await videoStandIn(pat.ctx);   // SHORTCUT: the page a play button opens is a stand-in answered by the test
+  // The opened page gets the same footage helpers (ring, ripple, clock) as the app's page; only that page.
+  if (L.INIT) await pat.ctx.addInitScript({ content: 'if (location.hostname === "www.youtube.com") {\n' + L.INIT + '\n}' });
+  CAST.patyt = { ...CAST.pat };   // the opened page is on Pat's phone: Pat's badge
   const p = pat.page;
   p.on('dialog', (x) => x.dismiss().catch(() => {}));
   const sam = await J.phone('TUTADD-sam', [], L.INIT, L.VCTX);
@@ -107,11 +127,9 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   await first.waitFor({ state: 'visible' });
   assert.equal(flat(await first.innerText()).replace(/^\W+/, ''), 'Add new song');
   R.say(pat, 'add');
-  await P.show(pat, first);
-  await R.until();
+  await RR.along(pat, 'add', [[first, 'Add new song']]);
   R.say(pat, 'also');
-  await P.show(pat, p.locator('#songs-menu-btn'));
-  await R.until();
+  await RR.along(pat, 'also', [[p.locator('#songs-menu-btn'), 'three dots']]);
   R.say(pat, 'tapadd');   // the tap has its own line, so the ring before it is spoken over (no dead air)
   await P.quick(pat, first);
   await p.waitForSelector('#song-info-modal.on #si-find .af-q');
@@ -131,14 +149,36 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   // SHOW-EACH (rule 16): each version is rung in turn, with how long it runs.
   const vers = p.locator('#si-find .af-result');
   await R.showEach(pat, Array.from({ length: Math.min(3, await vers.count()) }, (_, i) => vers.nth(i)));
-  // REQUEST 138 (Rich): picking a version is a process: listen to each, then come back and pick. The play button
-  // opens YouTube outside the app (_openExternalUrl), which this kit can't film honestly, so each play button is
-  // rung in turn instead of tapped (named in the shortcuts).
+  // REQUEST 138 (Rich): picking a version is a process: listen to each, then come back and pick. Calsongs review
+  // (Dec 14): "Each play button opens it on YouTube", and show it. Each play button is rung; the first is tapped and
+  // the page it opens is filmed on Pat's phone (a neutral stand-in, named in the shortcuts), then back to the app.
   await R.until();
   R.say(pat, 'listen');
   const plays = p.locator('#si-find .af-rlisten');
-  await R.showEach(pat, Array.from({ length: Math.min(3, await plays.count()) }, (_, i) => plays.nth(i)), 1300);
-  await P.settle(pat);
+  await R.showEach(pat, Array.from({ length: Math.min(3, await plays.count()) }, (_, i) => plays.nth(i)), 1000);
+  await R.until(1, 0);   // NO DEAD AIR: the three rings fit inside the line (a 4 s gap in the first take)
+  R.say(pat, 'tapplay');
+  const opened = pat.ctx.waitForEvent('page', { timeout: 15000 });
+  await P.quick(pat, plays.first());
+  const pop = await opened;
+  const yt = { page: pop, ctx: pat.ctx, t0: Date.now() };
+  await pop.waitForSelector('#standin-player', { timeout: 15000 });
+  assert.match(pop.url(), /^https:\/\/www\.youtube\.com\/watch\?v=J0LZUAevhoh/, 'the play button opens that version on YouTube');
+  R.seg.end(g, pat);
+  g = R.seg.start(yt, 'patyt');
+  await P.hold(yt, 1200);
+  R.say(yt, 'yt');
+  await RR.along(yt, 'yt', [[pop.locator('#standin-player'), 'video']]);
+  await R.until(1, 0);
+  await P.hold(yt, 500);
+  R.seg.end(g, yt);
+  if (RECORD) await pop.waitForTimeout(1500);   // its end marker is painted before the page closes
+  const vy = RECORD ? await pop.video().path() : null;
+  await pop.close();
+  g = R.seg.start(pat, 'pat');
+  await P.hold(pat, 600);
+  R.say(pat, 'back');
+  await RR.along(pat, 'back', [[p.locator('#si-find .af-results'), 'right where']]);
   R.say(pat, 'pick');
   await P.quick(pat, p.locator('#si-find .af-result').first());
   // NO DEAD AIR (lead, Dec 13): a short line while the look-up runs; what it filled in is said once it's done,
@@ -152,25 +192,23 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   assert.equal(flat(await p.innerText('#si-find .lk-panel .fr-h')), 'Found it 🙂');
   R.say(pat, 'details');
   // SHOW-EACH (rule 16): title, artist, length and lyrics page, rung in the order said.
-  await R.showEach(pat, ['dur', 'lyrics', 'title', 'artist'].map((f) => p.locator(`#si-find .lk-panel .lk-row[data-f="${f}"]`)), 1100);   // four rings in the line's time (no dead air)
+  const lkRow = (f) => p.locator(`#si-find .lk-panel .lk-row[data-f="${f}"]`);
+  await RR.along(pat, 'details', [[lkRow('dur'), 'length'], [lkRow('lyrics'), 'lyrics page'], [lkRow('title'), 'title'], [lkRow('artist'), 'artist']], 200);
   R.say(pat, 'sources');
   const srcs = p.locator('#si-find .lk-panel .fr-src');
   await R.showEach(pat, Array.from({ length: Math.min(2, await srcs.count()) }, (_, i) => srcs.nth(i)), 1100);   // no dead air (Dec 13)
   R.say(pat, 'runtime');
   assert.match(flat(await p.innerText('#si-find .lk-runtime')), /^▶ Video runs 3:41 on YouTube · not used as the length \(videos can add intros\)/);
-  await P.show(pat, p.locator('#si-find .lk-runtime'));
-  await P.settle(pat);
+  await RR.along(pat, 'runtime', [[p.locator('#si-find .lk-runtime'), 'running time']]);
   R.say(pat, 'length');
-  await P.show(pat, p.locator('#si-dur'));
-  await P.settle(pat);
+  await RR.along(pat, 'length', [[p.locator('#si-dur'), 'Length']]);
   // Lead, Dec 13 (as request 110): a detail that isn't found leaves its box empty. The Key box is empty here
   // (no key is looked up); the BPM lines after it show an empty box being filled.
   const key = p.locator('#song-info-modal #si-key');
   assert.equal(await key.inputValue(), '', 'the Key box is empty');
   R.say(pat, 'miss');
   await key.scrollIntoViewIfNeeded();
-  await P.show(pat, key);
-  await P.settle(pat);
+  await RR.along(pat, 'miss', [[key, 'key']]);
   // REQUEST 139 (Rich): an empty box can be typed in. The Key box is tapped, "A" is typed inside the line
   // (TYPE-IN-LINE) and the box is rung with what's in it; the saved song carries key A (asserted below).
   // The kit's tap presses at the end of its line, which put the typing after the words (4.4 s of dead air); here the
@@ -187,31 +225,30 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   await tt.scrollIntoViewIfNeeded();
   assert.equal(await p.inputValue('#si-bpm'), '', 'no tempo was found');
   assert.equal(flat(await tt.innerText()).replace(/^\W+/, ''), 'Tap tempo');   // the button rung as the line is said
-  if (RECORD) { await R.spot(pat, tt); await p.waitForTimeout(1200); await R.unspot(pat); }
-  await R.until();
+  await RR.along(pat, 'tempo', [[tt, 'Tap tempo']]);
   // NO DEAD AIR (lead, Dec 13): the eight taps (4 s) have their own line, said while they run.
   R.say(pat, 'tapping');
-  // Eight taps on the beat, half a second apart (120 BPM), said over as the line goes on: one line, one control.
-  // Each tap is timed from the first, so a slow click under the recorder doesn't stretch the beat.
-  { const t0 = Date.now(); for (let i = 0; i < 8; i++) { const left = t0 + i * 500 - Date.now(); if (left > 0) await p.waitForTimeout(left); await tt.click(); } }
+  // Eight taps on the beat, 625 ms apart (96 BPM, not the box's own 120 placeholder: calsongs review, Dec 14), said
+  // over as the line goes on, with Tap tempo rung. Each tap is timed from the first, so a slow click doesn't stretch it.
+  if (RECORD) await R.spot(pat, tt);
+  { const t0 = Date.now(); for (let i = 0; i < 8; i++) { const left = t0 + i * 625 - Date.now(); if (left > 0) await p.waitForTimeout(left); await tt.click(); } }
   const bpm = Number(await p.inputValue('#si-bpm'));
-  assert.ok(bpm >= 112 && bpm <= 128, 'Tap tempo filled in about 120 BPM: ' + bpm);
+  assert.ok(bpm >= 90 && bpm <= 102, 'Tap tempo filled in about 96 BPM: ' + bpm);
   await R.until();
+  if (RECORD) await R.unspot(pat);
   R.say(pat, 'bpm');
-  await P.show(pat, p.locator('#si-bpm'));   // the BPM it filled in, ringed as it's said
-  await P.settle(pat);
+  await RR.along(pat, 'bpm', [[p.locator('#si-bpm'), 'tempo box']]);   // the BPM it filled in, ringed as it's said
   R.say(pat, 'save');
   // Rich, Dec 13: before the Save, what it saves is ringed as it's said.
   // Request 139 follow-up (Rich): the key just typed in is named and rung too; the Save tap has its own line.
-  await R.showEach(pat, ['#si-title-edit', '#si-artist-edit', '#si-key', '#si-bpm', '#si-dur'].map((c) => p.locator(c)), 1100);
-  await R.until();
+  await RR.along(pat, 'save', [['#si-title-edit', 'Title'], ['#si-artist-edit', 'artist'], ['#si-key', 'key'], ['#si-bpm', 'tempo'], ['#si-dur', 'length']].map(([c, w]) => [p.locator(c), w]), 200);
   R.say(pat, 'tapsave');
   await toastTap(R, P, pat, '#si-save-btn', 'Save', 'added', /^Saltwater Shuffle added · 3:29$/);
   await J.openTab(p, 'songs', '#song-search');
   const card = p.locator('#library-list .song-lib-card', { hasText: 'Saltwater Shuffle' }).first();
   await card.waitFor({ state: 'visible', timeout: 10000 });
   R.say(pat, 'result');
-  await P.show(pat, card);
+  await RR.along(pat, 'result', [[card, 'Songs']]);
   await P.settle(pat);
   R.seg.end(g, pat);
 
@@ -221,7 +258,7 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);
   R.say(sam, 'sam');
-  await P.show(sam, scard);
+  await RR.along(sam, 'sam', [[scard, 'Here it is']]);
   await P.settle(sam);
   await R.closing(sam, 'next');
   R.seg.end(g, sam);
@@ -242,8 +279,8 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient|ERR_ABORTED/i.test(e)), [], 'no page errors');
 
   if (RECORD) await new Promise((r) => setTimeout(r, 4000));   // the tail of the video is written before the phones close
-  const vp = RECORD ? await p.video().path() : null, vs = RECORD ? await sp.video().path() : null;
+  const vp = RECORD ? await p.video().path() : null, vy2 = vy, vs = RECORD ? await sp.video().path() : null;
   await pat.ctx.close(); await sam.ctx.close();
-  if (RECORD) keepCut(L, { pat: vp, sam: vs }, R);   // the footage and cut plan, kept for a later re-cut (recut-kept.mjs)
-  if (RECORD) console.log('[TUT-ADD cut]', JSON.stringify(cut2(L, { pat: vp, sam: vs }, R.cues, R.segs, R.zooms)));
+  if (RECORD) keepCut(L, { pat: vp, patyt: vy2, sam: vs }, R);   // the footage and cut plan, kept for a later re-cut (recut-kept.mjs)
+  if (RECORD) console.log('[TUT-ADD cut]', JSON.stringify(cut2(L, { pat: vp, patyt: vy2, sam: vs }, R.cues, R.segs, R.zooms)));
 });

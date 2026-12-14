@@ -5,13 +5,13 @@
   "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
   "leader": "Pat Rivera (fictional bandleader)",
   "musician": "Sam Okafor (fictional bass player)",
-  "note": "Starts on Home (TUT-RECUT rule 10). Pat: Songs ⋮ → Add new song → Find \"saltwater shuffle tidewaters\" → three versions with their running times (the play button is pointed at, not opened) → the official video → Found it 🙂: title, artist, length for setlists and lyrics page fill in with their sources, the video's own running time kept apart → Tap tempo on the beat (120 BPM) → Save. Sam: the song is in his Songs. Made from find-recording lines 1–8 (TUT-RECUT row 9) and the bandleader's notes of Dec 12 (rules 12–13, Tap tempo). The songs, artists and recordings are fictional; YouTube and the song lookup are answered by the test.",
+  "note": "Starts on Home (TUT-RECUT rule 10). Pat: Songs → the big yellow Add new song (the three dots menu named as the other way in) → Find \"saltwater shuffle tidewaters\" → three versions with their running times → the first play button opens that version on YouTube (a neutral stand-in page, filmed on Pat's phone) → back in the band app, the version the band will cover → title, artist, length for setlists and lyrics page fill in with their sources, the video's own running time kept apart → the key typed in → Tap tempo on the beat (96 BPM) → Save. Sam: the song is in their Songs. Ends: \"Next: Import or paste songs.\" The songs, artists and recordings are fictional; YouTube and the song lookup are answered by the test.",
   "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
   "lines": [
     {
       "id": "hook",
       "who": "pat",
-      "text": "Ready to fill your band's song list? Let's add your first song."
+      "text": "Add a song with its recording, length and lyrics page."
     },
     {
       "id": "tab",
@@ -21,10 +21,7 @@
     {
       "id": "add",
       "who": "pat",
-      "text": "To add a song, use the big yellow Add new song button.",
-      "taps": [
-        "Add new song"
-      ]
+      "text": "To add a song, use the big yellow Add new song button."
     },
     {
       "id": "also",
@@ -34,10 +31,7 @@
     {
       "id": "tapadd",
       "who": "pat",
-      "text": "Tap Add new song.",
-      "taps": [
-        "Add new song"
-      ]
+      "text": "Tap Add new song."
     },
     {
       "id": "find",
@@ -47,10 +41,7 @@
     {
       "id": "go",
       "who": "pat",
-      "text": "To look it up, tap Find.",
-      "taps": [
-        "Find"
-      ]
+      "text": "To look it up, tap Find."
     },
     {
       "id": "versions",
@@ -60,12 +51,27 @@
     {
       "id": "listen",
       "who": "pat",
-      "text": "To find the one your band will cover, tap each play button and listen."
+      "text": "Each play button opens that version on YouTube."
+    },
+    {
+      "id": "tapplay",
+      "who": "pat",
+      "text": "Tap the first play button to listen."
+    },
+    {
+      "id": "yt",
+      "who": "patyt",
+      "text": "The video plays on YouTube, outside the band app."
+    },
+    {
+      "id": "back",
+      "who": "pat",
+      "text": "After listening, go back to the band app. You're right where you left off."
     },
     {
       "id": "pick",
       "who": "pat",
-      "text": "Once you've found it, return here and tap the version you intend to cover."
+      "text": "Then tap the version your band will cover."
     },
     {
       "id": "lookup",
@@ -75,8 +81,7 @@
     {
       "id": "details",
       "who": "pat",
-      "text": "The app fills in the length, the lyrics page, then the title and artist.",
-      "speed": 0.9
+      "text": "The app fills in the length, the lyrics page, then the title and artist."
     },
     {
       "id": "sources",
@@ -86,13 +91,12 @@
     {
       "id": "runtime",
       "who": "pat",
-      "text": "Video running time is shown separately, as videos often have an intro."
+      "text": "The video's running time is shown separately, as videos often have an intro."
     },
     {
       "id": "length",
       "who": "pat",
-      "text": "The song length comes from the studio recording. Change it if yours runs longer.",
-      "speed": 0.9
+      "text": "Length comes from the studio recording. Change it if yours runs longer or shorter."
     },
     {
       "id": "miss",
@@ -112,12 +116,12 @@
     {
       "id": "tapping",
       "who": "pat",
-      "text": "Each tap updates the tempo in beats per minute, so it follows the beat."
+      "text": "Keep tapping in time with the song. The tempo updates with each tap."
     },
     {
       "id": "bpm",
       "who": "pat",
-      "text": "The tempo box now shows the beats per minute you tapped."
+      "text": "The tempo box now shows the tempo you tapped."
     },
     {
       "id": "save",
@@ -127,10 +131,7 @@
     {
       "id": "tapsave",
       "who": "pat",
-      "text": "To add it to Songs, tap Save.",
-      "taps": [
-        "Save"
-      ]
+      "text": "To add it to Songs, tap Save."
     },
     {
       "id": "added",
@@ -140,8 +141,7 @@
     {
       "id": "result",
       "who": "pat",
-      "text": "It's in Songs with its length, ready for a setlist.",
-      "speed": 0.9
+      "text": "It's in Songs with its length, ready for a setlist."
     },
     {
       "id": "sam",
@@ -151,7 +151,7 @@
     {
       "id": "next",
       "who": "sam",
-      "text": "Next: Fill in missing details."
+      "text": "Next: Import or paste songs."
     }
   ]
 }
