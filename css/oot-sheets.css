@@ -248,6 +248,10 @@ body.light{
 :root:not(#_1):not(#_2):not(#_3):not(#_4) .oot-cal-warn{ color: var(--sh-warn) !important; -webkit-text-fill-color: var(--sh-warn) !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-show .gc-canceled{ color: var(--sh-bad) !important; -webkit-text-fill-color: var(--sh-bad) !important; background: none !important; border: 1px solid var(--sh-bad) !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-show .sv-sync{ color: var(--sh-muted) !important; font-size: 14px !important; }
+/* TONIGHT-CHANGE-INK (Dec 13): in light, the "Latest change" box's lines were drawn in the dark look's near-white
+   (#e8f0ff, about 1.1:1 on the pale teal or pink box). They take the value and muted inks. Dark is unchanged. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) body.light #oot-show .gc-mine .gc-line{ color: var(--sh-value) !important; -webkit-text-fill-color: var(--sh-value) !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) body.light #oot-show .gc-mine .ns-note{ color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; }
 
 /* ── 12. Exceptions to the lists above (three IDs more, so they win over the :is() lists, which take the
          specificity of their most specific member) ─────────────────────────────────────────────────────────── */
@@ -352,9 +356,9 @@ body.light{
 /* The ⋮ menus' head was laid out round the old badge (an absolute 98 px box, the title at 64 px): it is a plain row now. */
 :root:not(#_1):not(#_2):not(#_3):not(#_4) .oot-action-sheet .songs-sheet-head{ position: relative !important; top: auto !important; left: auto !important; right: auto !important; height: auto !important; z-index: auto !important; display: block !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4) .oot-action-sheet .songs-sheet-title{ position: static !important; inset: auto !important; transform: none !important; display: block !important; white-space: normal !important; overflow: visible !important; }
-/* Two- and three-way choices (My notifications: Alert me / Quietly / Mute): outlined; the chosen one filled in the icon blue, not gold. */
-:root:not(#_1):not(#_2):not(#_3):not(#_4) .oot-sheet-card .fly-seg button{ background: var(--sh-secondary-bg) !important; border: 1.5px solid var(--sh-secondary-line) !important; color: var(--sh-secondary-ink) !important; -webkit-text-fill-color: var(--sh-secondary-ink) !important; font-family: 'Exo 2', sans-serif !important; font-size: 14px !important; font-weight: 600 !important; letter-spacing: 0 !important; box-shadow: none !important; }
-:root:not(#_1):not(#_2):not(#_3):not(#_4) .oot-sheet-card .fly-seg button[aria-pressed="true"]{ background: var(--sh-icon) !important; border-color: var(--sh-icon) !important; color: var(--sh-bg) !important; -webkit-text-fill-color: var(--sh-bg) !important; font-weight: 700 !important; }
+/* Two- and three-way choices (My notifications: Alert me / Quietly / Mute; the invite sheet's Musician | Sub): outlined; the chosen one filled in the icon blue, not gold. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.oot-sheet-card, #oot-invite .inv-card) .fly-seg button{ background: var(--sh-secondary-bg) !important; border: 1.5px solid var(--sh-secondary-line) !important; color: var(--sh-secondary-ink) !important; -webkit-text-fill-color: var(--sh-secondary-ink) !important; font-family: 'Exo 2', sans-serif !important; font-size: 14px !important; font-weight: 600 !important; letter-spacing: 0 !important; box-shadow: none !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.oot-sheet-card, #oot-invite .inv-card) .fly-seg button[aria-pressed="true"]{ background: var(--sh-icon) !important; border-color: var(--sh-icon) !important; color: var(--sh-bg) !important; -webkit-text-fill-color: var(--sh-bg) !important; font-weight: 700 !important; }
 /* Row names and tick-box lines inside module sheets (My notifications): the value colour, which light mode turns navy. */
 :root:not(#_1):not(#_2):not(#_3):not(#_4) :is(.oot-sheet-card .np-row, .oot-sheet-card .np-row > b, .oot-sheet-card label:not(.onb-label)){ color: var(--sh-value) !important; -webkit-text-fill-color: var(--sh-value) !important; }
 /* ── 14. The original app's one-off pop-ups (every .ov above now means all of them), confirm and prompt dialogs ── */

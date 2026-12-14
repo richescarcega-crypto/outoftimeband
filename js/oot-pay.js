@@ -383,8 +383,8 @@
   }
   function headlines(c) {
     var n = c.playing.length;
-    var headline = !n ? 'Nobody ticked as playing' : c.equal ? 'Split equally \u00b7 ' + n + (n === 1 ? ' player' : ' players') : 'Split by shares \u00b7 ' + n + (n === 1 ? ' player' : ' players');
-    var sub = !c.gross ? 'Add the gross pay to see each part' : !n ? 'Tick who played' :
+    var headline = !n ? 'Nobody checked as playing' : c.equal ? 'Split equally \u00b7 ' + n + (n === 1 ? ' player' : ' players') : 'Split by shares \u00b7 ' + n + (n === 1 ? ' player' : ' players');
+    var sub = !c.gross ? 'Add the gross pay to see each part' : !n ? 'Check who played' :
       c.equal ? fmt(c.split.cents.reduce(function (a, x) { return Math.abs(x) < Math.abs(a) ? x : a; }, c.split.cents[0])) + ' each' + (c.split.cents.some(function (x) { return x !== c.split.cents[0]; }) ? ' (leftover cents to the first listed)' : '') :
       c.playing.map(function (p) { return (p.name || 'Sub').split(' ')[0] + ' ' + fmt(c.by[p.id] || 0); }).join(' \u00b7 ');
     return [headline, sub];
@@ -457,7 +457,7 @@
     var subs = form.people.filter(function (x) { return x.sub; });
     if (subs.some(function (x) { return !x.name; })) return bad('Add the sub’s name');
     var ids = {}; for (var i = 0; i < c.playing.length; i++) { var q = c.playing[i]; if (ids[q.id]) return bad('Two people are named ' + q.name); ids[q.id] = 1; }
-    if (!c.playing.length) return bad('Tick who played');
+    if (!c.playing.length) return bad('Check who played');
     var noFlat = c.playing.find(function (x) { return x.mode === 'flat' && x.flat == null; });
     if (noFlat) return bad('Add the flat amount for ' + (noFlat.name || 'the sub'));
     if (c.split.unallocated) return bad('Give at least one person a share');
@@ -686,6 +686,7 @@
       writeAll(docs.concat(opts.extra || []), function () {
         ov.remove();
         toast(docs.length === 1 ? (docs[0].cents < 0 ? 'Payment from ' : 'Paid: ') + docs[0].toName + ' ' + fmt(Math.abs(docs[0].cents)) + ' · ' + L().methodLabel(method) : docs.length + ' people marked paid', { tone: 'success' });
+        pushPaid(docs);
         if (opts.after) opts.after();
         if (g) setTimeout(function () { if (document.getElementById('oot-pay-split')) reopenBreakdown(g.id); }, 50);   // not if it was closed meanwhile
       });
@@ -693,6 +694,12 @@
     }
     ov.querySelector('.pm-go').onclick = function () { go(this); };
     ov.querySelector('.pm-yes').onclick = function () { go(this); };
+  }
+  /** Request 167: a phone alert to each bandmate just marked paid ("Pat marked you paid $120"); the push worker reads
+   *  each payment itself and alerts only its payee. Best effort: the dot and the bell show it either way. */
+  function pushPaid(docs) {
+    var ids = docs.filter(function (d) { return d.cents > 0 && String(d.to) !== me(); }).map(function (d) { return String(d.id); });
+    try { if (ids.length && typeof _ootBandPushConfigured === 'function' && _ootBandPushConfigured()) _ootBandPushSend({ kind: 'pay-marked', bandId: bandId(), ids: ids.slice(0, 20) }, null).catch(function () {}); } catch (e) {}
   }
   /** The note a pay link fills in: "Pier St Hall 12/12 + PA cable". */
   function payNote(g, personId, extra) {
@@ -1002,7 +1009,70 @@
       out.push({ id: 'pay-' + r.id + '-' + st.state, payRequest: String(r.id), bandName: band, title: 'Paid-back request: ' + st.text, gigTitle: r.label + ' · ' + fmt(r.cents), gigDate: '' });
     });
     // PAY-EDIT-HISTORY / PAY-REPORT-PROBLEM (Dec 11): a payout or payment changed for me; a report to decide or its answer.
-    return out.concat(editHook('attention', band) || []);
+    // Request 167: a payment to me, until I open Pay; with the edit and report notices, newest first.
+    return out.concat(paidNotices(band).concat(editHook('attention', band) || []).sort(function (x, y) { return (y.at || 0) - (x.at || 0); }));
+  }
+  // ── What's new on Pay (request 167): the Pay tab's red dot, and the bell's "marked you paid" notice ──────────────
+  // "Seen" is when I last opened Pay, kept with my member record (bands/{b}/members/{me}/settings/seen {pay: ms}) so
+  // opening Pay on one phone clears the dot on my others. Until it has loaded nothing counts as new (no flash).
+  var seenPay = { key: '', at: 0, ready: false, unsub: null };
+  function seenRef() { return db.doc('bands/' + bandId() + '/members/' + me() + '/settings/seen'); }
+  function watchSeen() {
+    var k = on() && me() ? bandId() + '/' + me() : '';
+    if (k === seenPay.key) return;
+    if (seenPay.unsub) { try { seenPay.unsub(); } catch (e) {} }
+    seenPay = { key: k, at: 0, ready: false, unsub: null };
+    if (!k) return;
+    try {
+      seenPay.unsub = seenRef().onSnapshot(function (d) {
+        var v = d.exists ? Number((d.data() || {}).pay) || 0 : 0;
+        if (v > seenPay.at || !seenPay.ready) seenPay.at = Math.max(seenPay.at, v);
+        seenPay.ready = true; changed();
+      }, function () { seenPay.ready = true; changed(); });
+    } catch (e) { seenPay.ready = true; }
+  }
+  function changed() { try { if (typeof _ootRenderNoticeBadges === 'function') _ootRenderNoticeBadges(); } catch (e) {} }
+  function seenSince() { return seenPay.at || Date.now() - 14 * 864e5; }   // never opened Pay: the last two weeks are new
+  /** Pay was opened (or is on screen while something arrives): everything on it so far is seen, on all my phones. */
+  function markTabSeen() {
+    watchSeen();
+    if (!seenPay.key || !seenPay.ready) return;
+    // Everything on Pay now, even if a bandmate's phone clock runs ahead of mine (its time stamps are theirs).
+    var now = newOnPay(), had = now.length;
+    var t = now.reduce(function (m, x) { return Math.max(m, Number(x.createdAt || x.at) || 0); }, Date.now());
+    if (t <= seenPay.at) return;
+    seenPay.at = t;
+    try { seenRef().set({ pay: t }).catch(function () {}); } catch (e) {}
+    if (had) changed();
+  }
+  /** Money paid to me by someone else since I last looked at Pay. */
+  function newPayments() {
+    watchSeen();
+    if (!on() || !me() || !seenPay.ready) return [];
+    var since = seenSince(), mine = me();
+    return entries().filter(function (e) { return e && e.kind === 'payment' && String(e.to) === mine && String(e.createdBy) !== mine && Number(e.cents) > 0 && e.createdAt > since; });
+  }
+  /** Everything that puts a red dot on Pay: a payment to me; a new payout I'm in; for owners and admins, a report or a
+   *  paid-back request waiting on them; a payout or payment changed for me. Never what I did myself. */
+  function newOnPay() {
+    var out = newPayments();
+    if (!seenPay.ready) return out;
+    var since = seenSince(), mine = me();
+    entries().forEach(function (e) {
+      if (!e || e.kind === 'payment' || e.kind === 'request' || String(e.createdBy) === mine || !(e.createdAt > since)) return;
+      if (Array.isArray(e.lineup) && e.lineup.some(function (x) { return x && String(x.id) === mine; })) out.push(e);
+    });
+    if (admin()) waitingRequests().forEach(function (r) { if (String(r.createdBy) !== mine && r.createdAt > since) out.push(r); });
+    (editHook('attention', '') || []).forEach(function (n) { if ((n.at || 0) > since) out.push(n); });
+    return out;
+  }
+  function paidNotices(band) {
+    return newPayments().map(function (e) {
+      var g = e.forPay ? entries().find(function (x) { return String(x.id) === String(e.forPay); }) : null;
+      var who = String(e.createdByName || '').trim().split(/\s+/)[0] || 'Your bandleader';
+      return { id: 'paid-' + e.id, bandName: band, title: who + ' marked you paid ' + fmt(e.cents), gigTitle: (g && g.venue ? g.venue : (e.note || 'Settle up')) + ' · ' + L().methodLabel(e.method) + ' · ' + dateLabel(e.date),
+        gigDate: '', button: 'Open it on Pay', at: e.createdAt || 0, open: function () { var ns = document.getElementById('oot-notice-sheet'); if (ns) ns.remove(); try { window._ootUserNavAt = Date.now(); _gotoTab('pay'); } catch (x) {} } };
+    });
   }
   var attnOpen = {};   // notice id → what a tap opens (edit and report notices: js/oot-pay-edit.js)
   function attentionHtml() {
@@ -1038,6 +1108,9 @@
   }
   /** The pay log changed: tell a musician about a new outcome while the app is open. */
   function onPay() {
+    watchSeen();
+    var sc = document.getElementById('sc-pay');
+    if (sc && sc.classList.contains('on') && !document.hidden) markTabSeen();   // on screen: it's seen as it arrives
     if (!on() || admin()) return;
     attention().forEach(function (n) { if (toasted[n.id]) return; toasted[n.id] = true; toast(n.title + ' · ' + n.gigTitle, { tone: 'info', duration: 6000 }); });
   }
@@ -1067,12 +1140,12 @@
     ov.querySelectorAll('.mr-row').forEach(function (row) { row.onclick = function () { ov.remove(); requestSheet(row.getAttribute('data-request')); }; });
   }
   /** Pay's one heading pattern: a gold section title above its card, as "Pay log" is (PAY-CONSISTENCY). */
-  function secHead(t) { return '<div class="sh pay-sec-head"><span>' + esc(t) + '</span></div>'; }
+  function secHead(t, due) { return '<div class="sh pay-sec-head"><span>' + esc(t) + (due ? '<span class="oot-count" aria-label="' + due + ' waiting for you">' + due + '</span>' : '') + '</span></div>'; }
   function requestsHtml() {
     var h = '', all = entries(), led = L().ledger(all, roster());
     var waiting = waitingRequests();
     if (admin() && waiting.length) {
-      h += secHead('Paid-back requests (' + waiting.length + ')') + '<div class="pb-card pb-requests">' + waiting.map(function (r) {
+      h += secHead('Paid-back requests', waiting.length) + '<div class="pb-card pb-requests">' + waiting.map(function (r) {
         return '<button type="button" class="pb-row" data-request="' + esc(r.id) + '" data-sign="pos"><span class="pb-who">' + esc(whoIs(r)) + ' · ' + esc(r.label) + (r.photo ? ' <span class="pb-sub">receipt</span>' : '') + '</span><span class="pb-amt">' + fmt(r.cents) + '</span><span class="pb-chev" aria-hidden="true">›</span></button>';
       }).join('') + '</div>';
     }
@@ -1235,6 +1308,7 @@
   }
 
   window.OOT_PAY_UI = { formOpened: formOpened, gigPicked: gigPicked, decorate: decorate, save: save, breakdown: breakdown, afterRender: afterRender, personSheet: personSheet, reportSheet: reportSheet, adjustSheet: adjustSheet, markPaid: markPaid,
+    newOnPay: newOnPay, markTabSeen: markTabSeen,
     askSheet: askSheet, requestSheet: requestSheet, handlesSheet: handlesSheet, attention: attention, attentionHtml: attentionHtml, wireAttention: wireAttention, openRequest: openRequest, onPay: onPay, menuItems: menuItems, toggleNew: toggleNew, owedSheet: owedSheet, openFormSheet: openFormSheet, closeFormSheet: closeFormSheet,
     openLogSheet: openLogSheet, reopenBreakdown: reopenBreakdown,
     // For js/oot-pay-edit.js (Edit payout reuses this form, its sums and its sheets).

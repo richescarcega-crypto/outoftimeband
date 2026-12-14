@@ -70,11 +70,19 @@
   function inviteState(invite, nowMs) {
     if (!invite) return 'not-found';
     if (invite.status === 'revoked') return 'revoked';
+    if (invite.status === 'accepted') return 'used';   // INVITE-ONCE: a link joins one person
     if (Number(invite.expiresAt || 0) <= Number(nowMs)) return 'expired';
     return 'active';
   }
 
   function bandPath(b) { return 'bands/' + b; }
+  /** What a link that can't be used says (the join screen and joinBand's error). */
+  var INVITE_ENDED = {
+    used: 'This invitation has already been used. Ask your bandleader for a new link.',
+    expired: 'This invitation has expired. Ask your bandleader for a new link.',
+    revoked: 'This invitation was canceled. Ask your bandleader for a new link.',
+    'not-found': 'This invitation link is not valid. Ask your bandleader for a new link.'
+  };
 
   /**
    * Create a band and become its owner (one batch: band, owner membership, roster profile).
@@ -104,21 +112,25 @@
     });
   }
 
-  /** Owner/admin: create an invitation. -> { token, link, expiresAt } */
+  /** The role a joiner gets from an invitation: a sub joins as a Guest; everyone else as a musician ('member').
+   *  Nothing else can come from an invitation (owner and admin are given only by a leader, after joining). */
+  function inviteRole(invite) { return invite && invite.role === 'guest' ? 'guest' : 'member'; }
+
+  /** Owner/admin: create an invitation. opts.role 'guest' invites a sub. -> { token, link, expiresAt, role } */
   function createInvite(db, opts) {
     opts = opts || {};
     var now = Number(opts.now || Date.now());
     var token = randomToken(24, opts.rand);
     var expiresAt = now + (opts.days || INVITE_DAYS) * 24 * 3600 * 1000;
     var doc = { bandId: str(opts.bandId), bandName: str(opts.bandName), invitedByName: str(opts.inviterName), createdBy: str(opts.memberId),
-      createdAt: now, expiresAt: expiresAt, status: 'active', role: 'member' };
+      createdAt: now, expiresAt: expiresAt, status: 'active', role: inviteRole(opts) };
     var forName = str(opts.forName).trim().slice(0, 60);
     if (forName) doc.forName = forName;   // who the leader sent it to (shown in Invitations: pending / accepted)
     // Sent to a musician from the original Out of Time app (r968 number): after joining they're asked "Is this you?".
     var forR968 = Number(opts.forR968);
     if (forR968 >= 1 && forR968 <= 99 && Math.floor(forR968) === forR968) doc.forR968 = forR968;
     return db.doc(bandPath(opts.bandId) + '/invites/' + token).set(doc).then(function () {
-      return { token: token, expiresAt: expiresAt, link: opts.href ? inviteLink(opts.href, opts.bandId, token) : '' };
+      return { token: token, expiresAt: expiresAt, role: doc.role, link: opts.href ? inviteLink(opts.href, opts.bandId, token) : '' };
     });
   }
   function revokeInvite(db, bandId, token, memberId, now) {
@@ -140,7 +152,10 @@
       var rows = []; qs.forEach(function (d) { rows.push(d.data() || {}); }); return rows;
     }, function () { return []; })]).then(function (r) {
       return r[0].map(function (i) {
-        i.acceptedBy = r[1].filter(function (m) { return m.inviteToken && m.inviteToken === i.token; })
+        // Who joined with it: their membership carries the token, or (INVITE-ONCE) the invitation names them, which still
+        // holds after a rejoin moved their membership to a newer link.
+        var by = typeof i.acceptedBy === 'string' ? i.acceptedBy : '';
+        i.acceptedBy = r[1].filter(function (m) { return (m.inviteToken && m.inviteToken === i.token) || (by && m.uid === by); })
           .map(function (m) { return { memberId: str(m.memberId), name: str(m.displayName), joinedAt: Number(m.joinedAt || 0), status: str(m.status || 'active') }; });
         return i;
       });
@@ -148,7 +163,7 @@
   }
   /** pending (active, nobody joined yet) · accepted · canceled · expired */
   function invitationStatus(invite, nowMs) {
-    if (invite && invite.acceptedBy && invite.acceptedBy.length) return 'accepted';
+    if (invite && ((Array.isArray(invite.acceptedBy) && invite.acceptedBy.length) || invite.status === 'accepted')) return 'accepted';
     var s = inviteState(invite, nowMs);
     return s === 'active' ? 'pending' : (s === 'revoked' ? 'canceled' : s);
   }
@@ -175,15 +190,35 @@
     try { display = cleanName(opts.displayName, 'your name'); } catch (e) { return Promise.reject(e); }
     var now = Number(opts.now || Date.now());
     return getMembership(db, opts.bandId, uid).then(function (m) {
-      if (m && m.status === 'active') return { already: true, bandId: opts.bandId, role: m.role };
-      if (m) throw setupError('membership-inactive', 'You were removed from this band. Ask the bandleader to add you back.');
+      var active = m && m.status === 'active';
+      // REJOIN-REMOVED (Dec 13): an invitation brings a removed member back, or raises a sub (Guest) to a musician.
+      // Anyone else already in the band is simply in (the link is left unused).
+      if (active && m.role !== 'guest') return { already: true, bandId: opts.bandId, role: m.role };
+      if (m && !active && m.status !== 'removed') throw setupError('membership-inactive', 'Your membership in this band is not active. Ask your bandleader.');
       return readInvite(db, opts.bandId, opts.token).then(function (inv) {
+        var role = inviteRole(inv);
+        if (active && role !== 'member') return { already: true, bandId: opts.bandId, role: m.role };   // a sub opening a sub's link
         var state = inviteState(inv, now);
-        if (state !== 'active') throw setupError('invite-' + state, state === 'expired' ? 'This invitation has expired' : state === 'revoked' ? 'This invitation was canceled' : 'This invitation link is not valid');
+        if (state !== 'active') throw setupError('invite-' + state, INVITE_ENDED[state] || INVITE_ENDED['not-found']);
         var batch = db.batch();
-        batch.set(db.doc(bandPath(opts.bandId) + '/memberships/' + uid), { uid: uid, memberId: uid, role: 'member', status: 'active', displayName: display, joinedAt: now, inviteToken: str(opts.token) });
-        batch.set(db.doc(bandPath(opts.bandId) + '/members/' + uid), { name: display, inst: '', color: joinColor(now), status: 'active', order: now, role: 'member', uid: uid });
-        return batch.commit().then(function () { return { already: false, bandId: opts.bandId, role: 'member', bandName: inv.bandName }; });
+        var mRef = db.doc(bandPath(opts.bandId) + '/memberships/' + uid), rRef = db.doc(bandPath(opts.bandId) + '/members/' + uid);
+        var back = !!m;
+        if (back) {
+          // The invitation's role, the new token, active again; the roster entry keeps its color, order and instrument.
+          batch.update(mRef, { role: role, status: 'active', inviteToken: str(opts.token), displayName: display, joinedAt: now });
+          batch.set(rRef, { name: display, status: 'active', role: role, uid: uid }, { merge: true });
+        } else {
+          // The invitation's role, never anything else (a sub's link joins as a Guest).
+          batch.set(mRef, { uid: uid, memberId: uid, role: role, status: 'active', displayName: display, joinedAt: now, inviteToken: str(opts.token) });
+          batch.set(rRef, { name: display, inst: '', color: joinColor(now), status: 'active', order: now, role: role, uid: uid });
+        }
+        // INVITE-ONCE (Rich, Dec 13): the same batch marks the link used, so nobody else can join with it.
+        batch.update(db.doc(bandPath(opts.bandId) + '/invites/' + str(opts.token)), { status: 'accepted', acceptedBy: uid, acceptedAt: now });
+        return batch.commit().then(function () {
+          var out = { already: false, bandId: opts.bandId, role: role, bandName: inv.bandName };
+          if (back) out[active ? 'raised' : 'rejoined'] = true;
+          return out;
+        });
       });
     });
   }
@@ -264,6 +299,8 @@
       else if (link && link.status === 'confirmed') { row.state = 'confirmed'; row.detail = 'Confirmed as ' + (link.name || nameOf(link.uid)) + ' — their messages and notes move at the next copy'; }
       else if (link) { row.state = 'claimed'; row.detail = (link.name || nameOf(link.uid) || 'A musician') + ' says this is them'; }
       else if (live.length) { row.state = 'invited'; row.detail = 'Invited · not joined yet'; }
+      // INVITE-ONCE: after "Not them", their link is used up (by the wrong person); say so, so the leader sends a new one.
+      else if (joined.length) { row.state = 'not-invited'; row.detail = 'Their link was used by ' + joined.join(', ') + ' · send a new one'; }
       else { row.state = 'not-invited'; row.detail = 'Not invited yet'; }
       if (link && claimsByUid[link.uid] > 1) row.attention.push('The same account says it is ' + claimsByUid[link.uid] + ' different musicians');
       if (joined.length > 1) row.attention.push('Their invitation was used by ' + joined.length + ' accounts: ' + joined.join(', '));
@@ -274,8 +311,8 @@
 
   return {
     claimR968: claimR968, myR968Link: myR968Link, listR968Links: listR968Links, confirmR968Link: confirmR968Link, dropR968Link: dropR968Link, r968LinkReport: r968LinkReport,
-    INVITE_DAYS: INVITE_DAYS, BAND_START_CAP: BAND_START_CAP, newBandId: newBandId, parseJoin: parseJoin, inviteLink: inviteLink, inviteState: inviteState,
-    createBand: createBand, createInvite: createInvite, revokeInvite: revokeInvite, listInvites: listInvites, listInvitesWithJoins: listInvitesWithJoins, invitationStatus: invitationStatus,
+    INVITE_DAYS: INVITE_DAYS, BAND_START_CAP: BAND_START_CAP, newBandId: newBandId, parseJoin: parseJoin, inviteLink: inviteLink, inviteState: inviteState, INVITE_ENDED: INVITE_ENDED,
+    createBand: createBand, createInvite: createInvite, inviteRole: inviteRole, revokeInvite: revokeInvite, listInvites: listInvites, listInvitesWithJoins: listInvitesWithJoins, invitationStatus: invitationStatus,
     readInvite: readInvite, getMembership: getMembership, joinBand: joinBand, joinColor: joinColor, myBands: myBands, randomToken: randomToken
   };
 });

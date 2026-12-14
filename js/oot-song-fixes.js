@@ -284,10 +284,10 @@
       Array.prototype.forEach.call(ov.querySelectorAll('.sm-fill'), function (b) { b.onclick = function () { fillIn(b.getAttribute('data-id'), b.getAttribute('data-f')); }; });
     }
     function close() { var ov = D.getElementById('oot-still'); if (ov) ov.remove(); SM = null; }
-    /** o.filled / o.songs: what Fill just saved (the headline starts with it). */
+    /** o.filled / o.songs: what Fill just saved (the headline starts with it). True when the sheet opened. */
     api.openStillMissing = function (o) {
       try { if (fn('closeSongsMenu')) W.closeSongsMenu(); } catch (e) {}
-      if (!canFill()) return;
+      if (!canFill()) return false;
       o = o || {};
       SM = { headline: o.filled != null ? (o.filled ? 'Filled ' + plural(o.filled, 'detail') + ' in ' + plural(o.songs || 0, 'song') : 'Nothing filled') : '', hidden: false };
       var ov = D.getElementById('oot-still');
@@ -298,6 +298,7 @@
       }
       ov.style.display = 'flex';
       render();
+      return true;
     };
     var FIELD_EL = { artist: 'si-artist-edit', dur: 'si-dur', bpm: 'si-bpm', lyrics: 'si-lyrics', title: 'si-title-edit' };
     function fillIn(id, field) {

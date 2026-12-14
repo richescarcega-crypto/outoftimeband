@@ -212,7 +212,7 @@
     var on = rows.map(function () { return false; });
     var closeBtn = g('_ootCloseBtn') ? g('_ootCloseBtn')('sp-close') : '<button type="button" class="sp-close" aria-label="Close">×</button>';
     var list = !rows.length ? '<div class="onb-muted" style="margin:10px 0">' + esc(o.none) + '</div>'
-      : '<div class="sp-hint">' + esc(o.hint || (o.kind === 'setlist' ? 'Tick one or more setlists' : 'Tick one or more rehearsals')) + '</div>' +
+      : '<div class="sp-hint">' + esc(o.hint || (o.kind === 'setlist' ? 'Check one or more setlists' : 'Check one or more rehearsals')) + '</div>' +
         '<div class="sp-list" role="group" aria-label="' + (o.kind === 'setlist' ? 'Setlists' : 'Rehearsals') + '">' + rows.map(function (r, i) {
           return '<button type="button" role="checkbox" aria-checked="false" class="sp-row sp-tick" data-i="' + i + '"' + (r.has ? ' disabled aria-disabled="true"' : '') + '>' +
             '<span class="sp-box" aria-hidden="true">✓</span><span class="sp-txt"><b>' + esc(r.label) + '</b>' + (r.sub ? '<span>' + esc(r.sub) + '</span>' : '') + '</span>' +

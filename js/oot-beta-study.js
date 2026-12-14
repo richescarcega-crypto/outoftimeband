@@ -66,6 +66,7 @@
     'flyer.viewed': { label: 'Opened View flyer', meaningful: true },
     'flyer.share_opened': { label: 'Opened Share', meaningful: true },
     'flyer.posted_to_chat': { label: 'Posted the flyer to band chat', meaningful: true },
+    'flyer.sent_to_member': { label: 'Sent the flyer to one bandmate', meaningful: true },
     'chat.opened': { label: 'Opened chat', meaningful: true },
     'chat.message_sent': { label: 'Sent a chat message', meaningful: true },
     'invite.created': { label: 'Made an invitation link', meaningful: true },

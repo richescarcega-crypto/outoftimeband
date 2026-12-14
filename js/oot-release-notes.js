@@ -17,7 +17,12 @@
   'use strict';
 
   var RELEASES = [
-    { date: '2026-12-12', notes: [
+    { date: '2026-12-14', notes: [
+      'New in Help & tutorials: Show me. Tap it next to a lesson and the app walks you through it on your own screen, one step at a time, with a gold ring on what to tap and a voice reading each step. Tap Exit to stop.',
+      'New lesson: How to pay me. "Switch bands" is now "Start or join a second band, and switch between them".',
+      'Voting on rehearsal dates: the answer you tap (Yes, Maybe or Can\'t) now fills in with its colour, so you can see what you picked.',
+      'Mark unavailable: Save is gold now. Red is only for deleting.',
+      'Uploading a logo or band photo that\'s small? The app tells you it may look blurry and what size to use, and still saves it.',
       'Pay is tidier: + New pay entry (a raised gold button with a banknote), Who\'s owed and the Pay log are three buttons, and each opens as a sheet like every other menu.',
       'Leaders can fix a payout after the fact: Edit payout keeps every payment, asks what changed, and shows anyone already paid what they\'re still owed (or were overpaid).',
       'When a payout changes, the bandmates whose cut moved are told what changed and why. Payments can be edited too.',
@@ -32,7 +37,7 @@
     { date: '2026-12-11', notes: [
       'Every ⋮ menu is now the same sheet from the bottom of the screen: Home, Chat, a conversation and Calendar match Songs, Setlists, Mates and Pay.',
       'Home ⋮ is grouped (Help, Band, Make it yours, Me, Bands, About), with Help & tutorials at the top.',
-      'New to a band? Home shows "New here? Watch the 2-minute overview" for your first two weeks. Not now hides it.',
+      'New to a band? Home shows "New here? Watch the overview" for your first two weeks. Not now hides it.',
       'Pay: Band total and Your cut stay at the top while you scroll. Who\'s owed is one line you tap to open.',
       'Split gig pay: when someone gets more or less than one share, or a flat amount, pick why (Ran sound, Brought the PA / gear…, or Other). Everyone sees the reason on the payout and in their pay history.',
       'Pay no longer counts a bandmate twice after they move over from the original app.',
@@ -69,7 +74,7 @@
       'Find missing details shows a clear card for Length, BPM and Lyrics first, each marked Found, Already set, Different or Not found. More tempos are found, even for titles copied from a YouTube video, and a tidier title is offered for you to tick.',
       'Titles with an apostrophe keep the right capitals: Don\'t Stop Believin\', not Don\'T Stop Believin\'.',
       'Find missing times on a setlist says where each time came from.',
-      'Every event type has one name and one icon in the calendar key, + Event, Agenda and the filter: Gig, Rehearsal, Unavailable, Important date and Personal. Personal events are still seen only by you.',
+      'Every event type has one name and one icon in the calendar key, + Event, Agenda and the filter: Gig, Rehearsal, Blackout, Custom and Personal. Personal events are still seen only by you.',
       'Calendar has a fresh look: the month name in gold, gig days in gold and rehearsal days in blue with a bar underneath, today in a gold circle, and days already gone dimmed. Light mode is easier to read too.'
     ] },
     { date: '2026-12-08-2', notes: [

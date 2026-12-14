@@ -215,7 +215,7 @@
     var keys = {}; rows.forEach(function (r) { keys[r.groupKey] = 1; });
     var gs = FB.groups(all).filter(function (g) { return keys[g.key]; });
     var nSel = Object.keys(st.fbSel).filter(function (k) { return st.fbSel[k]; }).length;
-    html += '<div class="bd-note">Same issue from several testers? Tick their reports, then <b>Group as one issue</b>. Each keeps the tester’s own words; a status you set applies to the whole group.</div>' +
+    html += '<div class="bd-note">Same issue from several testers? Check their reports, then <b>Group as one issue</b>. Each keeps the tester’s own words; a status you set applies to the whole group.</div>' +
       '<div style="margin:0 0 10px"><button type="button" class="bd-add bd-fb-group"' + (nSel < 2 ? ' disabled' : '') + '>Group as one issue' + (nSel ? ' (' + nSel + ')' : '') + '</button> <span class="bd-fb-msg bd-note" role="status">' + esc(st.fbMsg) + '</span></div>';
     if (!gs.length) return html + '<div class="bd-card">' + (all.length ? 'Nothing matches these filters.' : 'No feedback yet. Testers send it from ⋮ → Send feedback on any tab.') + '</div>';
     html += gs.map(function (g) {
