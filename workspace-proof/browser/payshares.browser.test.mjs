@@ -163,6 +163,10 @@ test('PAYS1 Pat logs a gig with 1.5 shares for the PA, a flat-fee sub and Sam\'s
   await sp.fill('#oot-pay-handles .hp-venmo', '@sam-drums-fictional');
   await sp.fill('#oot-pay-handles .hp-zelle', '555-0142');
   await sp.click('#oot-pay-handles .hp-prefer button[data-m="venmo"]');
+  // The chosen method reads as chosen (appfix-g): the sheets' filled chip plus a check mark; the others have none.
+  // (SHORTCUT: the check mark is drawn by CSS, read with getComputedStyle.)
+  const ticks = (pg, sel) => pg.$$eval(sel + ' button', (bs) => bs.map((b) => b.getAttribute('data-m') + ':' + (getComputedStyle(b, '::before').content.includes('✓') ? '✓' : '')));
+  assert.deepEqual((await ticks(sp, '#oot-pay-handles .hp-prefer')).filter((x) => x.endsWith('✓')), ['venmo:✓']);
   await shot(sp, 'pay-how-to-pay-me');
   await sp.click('#oot-pay-handles .hp-save');
   await waitForToast(sp, (t) => /Saved: how to pay you/.test(t.text));
@@ -279,6 +283,7 @@ test('PAYS1 Pat logs a gig with 1.5 shares for the PA, a flat-fee sub and Sam\'s
   await shot(p, 'pay-mark-paid-links');
   await p.fill('#oot-pay-mark .pm-amt', '200');
   await p.click('#oot-pay-mark .pm-how button[data-m="cash"]');
+  assert.deepEqual((await ticks(p, '#oot-pay-mark .pm-how')).filter((x) => x.endsWith('✓')), ['cash:✓'], 'Settle up → How: only the chosen method is checked');
   await p.click('#oot-pay-mark .pm-go');
   await waitForToast(p, (t) => /Paid: Sam Okafor \$200\.00 · Cash/.test(t.text));
   await p.waitForFunction(() => /\$75\.71 still owed/.test((document.querySelector('#oot-pay-split') || {}).innerText || ''), null, { timeout: 10000 });

@@ -207,7 +207,7 @@ test('TUT-M Members, invitations and roles: Pat invites Ed with an ordinary link
   R.say(pat, 'wrong3');
   await R.tap(pat, dana.locator('.inv-revoke'), 'Cancel invitation', 0.75);
   await p.waitForSelector('#app-confirm', { state: 'visible' });
-  assert.match(flat(await p.innerText('#app-confirm')), /Cancel the invitation for Dana \(drums\)\?/);
+  assert.match(flat(await p.innerText('#app-confirm')), /Cancel this invitation\? Nobody will be able to join with the link for “Dana \(drums\)”\./);
   await R.settle();
   R.say(pat, 'wrong4');
   await R.quick(pat, p.locator('#app-confirm-ok'));

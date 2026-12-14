@@ -152,7 +152,7 @@ test('MW1 Songs, Setlists, Mates and Chat menus as leader and musician: each Add
   await page.waitForSelector('#r639-empty-add-songs', { state: 'visible', timeout: 15000 });
   await page.click('#r639-empty-actions');
   menus.setlistEditorActionsLeader = await sheetLabels(page);
-  assert.ok(!menus.setlistEditorActionsLeader.some((l) => /Add Song to Setlist|Link to Gig|Rename \/ Reorder/.test(l)), 'the editor\'s own menu doesn\'t offer the editor again');
+  assert.ok(!menus.setlistEditorActionsLeader.some((l) => /Add song to setlist|Link to gig|Rename \/ Reorder/i.test(l)), 'the editor\'s own menu doesn\'t offer the editor again');
   await closeSheet(page);
   await page.click('.setlist-edit-x-r886');
   assert.equal(await tabOn(page), 'sets', '× → Setlists');

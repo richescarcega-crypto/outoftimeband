@@ -29643,13 +29643,16 @@ function _ootRehOpenForm(id, opts){
       f.options.forEach(function(o, idx){
         var row = document.createElement('div');
         row.className = 'reh-date-row';
-        row.style.cssText = 'display:flex;gap:6px;align-items:center;margin-bottom:6px;';
+        // Phone width: the date on its own line (with its ×), start and end times side by side under it, so
+        // "12/17/2026" and "07:00 PM" show in full instead of being cut off three to a line.
+        row.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:' + (f.options.length > 1 ? '12px' : '6px') + ';';
+        var hasRm = f.options.length > 1;
         [['date','date'],['startTime','time'],['endTime','time']].forEach(function(spec){
           var i = document.createElement('input');
           i.type = spec[1];
           i.className = 'fi2 reh-' + spec[0];
           i.value = o[spec[0]] || '';
-          i.style.cssText = 'flex:' + (spec[0] === 'date' ? '1.4' : '1') + ';min-width:0;margin:0;';
+          i.style.cssText = (spec[0] === 'date' ? 'flex:1 1 ' + (hasRm ? 'calc(100% - 42px)' : '100%') + ';order:1;' : 'flex:1 1 calc(50% - 3px);order:3;') + 'min-width:0;margin:0;';
           i.setAttribute('aria-label', spec[0] === 'date' ? 'Date ' + (idx + 1) : (spec[0] === 'startTime' ? 'Start time ' : 'End time ') + (idx + 1));
           i.oninput = function(){ o[spec[0]] = i.value; };
           // Editing: a changed date shows "Your answer" for it straight away.
@@ -29659,7 +29662,7 @@ function _ootRehOpenForm(id, opts){
         if(f.options.length > 1){
           var rm = document.createElement('button');
           rm.type = 'button'; rm.className = 'reh-remove-date'; rm.textContent = '×'; rm.setAttribute('aria-label', 'Remove date ' + (idx + 1));
-          rm.style.cssText = 'width:30px;height:30px;border-radius:50%;border:1px solid #ff4757;background:transparent;color:#ff4757;cursor:pointer;flex-shrink:0;';
+          rm.style.cssText = 'width:30px;height:30px;border-radius:50%;border:1px solid #ff4757;background:transparent;color:#ff4757;cursor:pointer;flex-shrink:0;order:2;';
           rm.onclick = function(){ f.options.splice(idx, 1); render(); };
           row.appendChild(rm);
         }
@@ -29804,9 +29807,11 @@ function _ootRehOpenConfirm(id){
       b.type = 'button';
       b.className = 'reh-sheet-submit reh-confirm-option';
       b.setAttribute('data-option-id', o.id);
+      // Nothing is chosen until a date is tapped: only the chosen date shows ✓ (aria-pressed), see _ootRehConfirmOption.
+      b.setAttribute('aria-pressed', 'false');
       b.style.cssText = 'display:block;width:100%;text-align:left;margin-bottom:6px;border-radius:12px;padding:10px;border:1px solid #06d6a0;background:rgba(6,214,160,.06);color:#e8fff7;cursor:pointer;';
       var cl = _ootRehConflictLines(p, o.id);
-      b.innerHTML = '<div style="font-family:Russo One,sans-serif;font-size:12px;">' + _ootRehIcons.confirm + ' ' + _ootRehEsc(o.label) + '</div><div style="font-size:10.5px;color:#c5cee0;margin-top:3px;">' + o.yes.length + ' yes · ' + o.maybe.length + ' maybe · ' + o.no.length + ' can\'t · ' + o.none.length + ' no answer</div>' +
+      b.innerHTML = '<div style="font-family:Russo One,sans-serif;font-size:12px;"><span class="reh-confirm-tick" aria-hidden="true"></span>' + _ootRehEsc(o.label) + '</div><div style="font-size:10.5px;color:#c5cee0;margin-top:3px;">' + o.yes.length + ' yes · ' + o.maybe.length + ' maybe · ' + o.no.length + ' can\'t · ' + o.none.length + ' no answer</div>' +
         '<div class="reh-conflicts" style="font-size:10.5px;margin-top:4px;color:' + (cl.length ? '#ffb4bd' : '#06d6a0') + ';">' + (cl.length ? cl.map(function(t){ return '<div class="reh-conflict">' + _ootRehEsc(t) + '</div>'; }).join('') : 'No conflicts — everyone said Yes.') + '</div>';
       b.onclick = function(){ _ootRehConfirmOption(p.id, o, b); };
       box.appendChild(b);
@@ -29820,8 +29825,17 @@ function _ootRehOpenConfirm(id){
 function _ootRehConfirmOption(id, o, btn){
   var p = (proposals || []).find(function(x){ return String(x.id) === String(id); });
   var lines = p ? _ootRehConflictLines(p, o.id) : [];
+  // Show which date was picked while the question is open; nothing stays picked if they back out.
+  function mark(on){
+    document.querySelectorAll('#reh-sheet .reh-confirm-option').forEach(function(x){
+      var sel = on && x === btn;
+      x.setAttribute('aria-pressed', String(sel));   // drawn as the sheets' selected chip (css/oot-menu-consistency.css)
+      var t = x.querySelector('.reh-confirm-tick'); if(t) t.textContent = sel ? _ootRehIcons.confirm + ' ' : '';
+    });
+  }
+  mark(true);
   appConfirm({ title: 'Confirm rehearsal?', message: o.label + ' goes on the Calendar for the whole band. Voting closes and reminders stop.' + (lines.length ? '\n\nConflicts on this date:\n' + lines.join('\n') + '\n\nYou can still confirm it.' : '\n\nNo conflicts — everyone said Yes.'), okLabel: 'Confirm rehearsal', destructive: false }).then(function(ok){
-    if(!ok) return;
+    if(!ok){ mark(false); return; }
     if(btn){ btn.disabled = true; btn.setAttribute('data-busy', '1'); }
     // The rehearsal this adds is mine: no "New rehearsal" banner on my own phone (its id is reh-<proposal>).
     try { _ootMyNewEventIds['reh-' + String(id)] = true; } catch(e){}
@@ -30661,7 +30675,9 @@ function _ootOpenInviteSheet(tries){
           '<div style="display:flex;gap:8px;margin-top:12px;"><button type="button" class="onb-primary inv-copy" style="flex:1;margin-top:0">Copy link</button>' +
           // INVITE-TEXT-IT: straight into Messages with the invitation written and the link in it (sms:?&body= opens on Android and iOS).
           '<a class="onb-secondary inv-text" style="flex:1;margin-top:0;display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;box-sizing:border-box" href="' + _ootOnbEsc(_ootInviteSmsHref(created.link)) + '">Text it</a>' + (navigator.share ? '<button type="button" class="onb-secondary inv-share" style="flex:1;margin-top:0">Share…</button>' : '') + '</div>' +
-          '<div class="onb-muted" style="margin-top:6px">Works until ' + _ootOnbEsc(new Date(created.expiresAt).toLocaleDateString()) + '. It works once, for one person, so send it only to the bandmate it\'s for.</div>'
+          '<div class="onb-muted" style="margin-top:6px">Works until ' + _ootOnbEsc(new Date(created.expiresAt).toLocaleDateString()) + '. It works once, for one person, so send it only to the bandmate it\'s for.</div>' +
+          // INVITE-ANOTHER: each link is for one person, so the next bandmate's link starts here.
+          '<button type="button" class="onb-secondary inv-another">Invite another</button>'
           : '<label class="onb-label">Who is it for? (optional)<input class="onb-input inv-for" maxlength="60" placeholder="e.g. Dana (drums)"></label>' +
             // INVITE-SUB (Rich, request 75): a sub joins as a Guest. Musician is picked unless the leader picks Sub.
             '<div class="fly-seg inv-roleseg" role="group" aria-label="Joins as"><button type="button" class="inv-role" data-v="member" aria-pressed="' + (role === 'member') + '">Musician</button><button type="button" class="inv-role" data-v="guest" aria-pressed="' + (role === 'guest') + '">Sub</button></div>' +
@@ -30702,6 +30718,8 @@ function _ootOpenInviteSheet(tries){
         if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(inp.value).then(done, function(){ inp.select(); try { document.execCommand('copy'); done(); } catch(e){} });
         else { inp.select(); try { document.execCommand('copy'); done(); } catch(e){} }
       };
+      var an = ov.querySelector('.inv-another');
+      if(an) an.onclick = function(){ render(null); };
       var tx = ov.querySelector('.inv-text');
       if(tx) tx.addEventListener('click', function(){ _ootBeta('invite.texted'); });
       var sh = ov.querySelector('.inv-share');
@@ -30710,7 +30728,9 @@ function _ootOpenInviteSheet(tries){
         b.onclick = function(){
           var token = b.closest('.inv-row').getAttribute('data-token');
           var inv = list.find(function(x){ return x.token === token; }) || {};
-          appConfirm({ title: 'Cancel the invitation' + (inv.forName ? ' for ' + inv.forName : '') + '?', message: 'Nobody will be able to join with this link. People who already joined stay in the band.', okLabel: 'Cancel invitation', cancelLabel: 'Keep it', destructive: true }).then(function(ok){
+          // "Who is it for?" is a free note ("Lee Park, keys"): quoted in the message, not run into the title.
+          var forName = String(inv.forName || '').trim();
+          appConfirm({ title: 'Cancel this invitation?', message: 'Nobody will be able to join with ' + (forName ? 'the link for “' + forName + '”' : 'this link') + '. People who already joined stay in the band.', okLabel: 'Cancel invitation', cancelLabel: 'Keep it', destructive: true }).then(function(ok){
             if(!ok) return;
             window.OOT_BAND_SETUP.revokeInvite(db, bandId, token, ME).then(function(){ toast('Invitation canceled', {tone:'success'}); render(null); }, function(err){ toast('Not canceled — ' + _ootOnbSetupErrText(err), {tone:'error'}); });
           });
@@ -32317,7 +32337,7 @@ function _ootGigChangeDecorate(ev){
   var bandId = _ootBandIdNow();
   var mine = (_ootNotices.byBand[bandId] || []).filter(function(n){ return String(n.gigId) === String(ev.id) && !n.supersededBy; }).sort(function(a, b){ return (b.at || 0) - (a.at || 0); })[0];
   if(mine){
-    html += '<div class="gc-mine" data-state="' + GC().state(mine) + '"><div class="gc-kicker">' + (mine.kind === 'cancel' ? 'GIG CANCELED' : mine.kind === 'setlist' ? 'SETLIST UPDATED' : 'GIG CHANGED') + ' · FROM ' + _ootE(_ootRehName(mine.by).toUpperCase()) + '</div>' +
+    html += '<div class="gc-mine" data-state="' + GC().state(mine) + '"><div class="gc-kicker">' + (mine.kind === 'cancel' ? 'GIG CANCELED' : mine.kind === 'setlist' ? (/^New setlist: /.test(mine.title || '') ? 'NEW SETLIST' : 'SETLIST UPDATED') : 'GIG CHANGED') + ' · FROM ' + _ootE(_ootRehName(mine.by).toUpperCase()) + '</div>' +
       (mine.lines || []).map(function(l){ return '<div class="gc-line">' + _ootE(l) + '</div>'; }).join('') + (mine.note ? '<div class="ns-note">“' + _ootE(mine.note) + '”</div>' : '') +
       (mine.ackAt ? '<div class="gc-acked">✓ You acknowledged this ' + _ootE(new Date(mine.ackAt).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })) + '</div>'
         : '<button type="button" class="onb-primary gc-ack" style="margin-top:8px">Got it</button>') + '</div>';
@@ -32934,7 +32954,8 @@ function _ootOpenPublish(s){
       var recipients = who.recipients();
       var built = GC().build({ changeId: changeId, kind: 'setlist', gigId: ev.id, gig: { title: ev.title, date: ev.date }, recipients: recipients, by: ME, byName: myName,
         changes: [{ field: 'setlist', label: 'Setlist', audience: 'band', from: last ? 'revision ' + last.rev : '', to: 'revision ' + rev }],
-        title: 'Setlist updated: ' + s.name + ' (revision ' + rev + ')', lines: summary });
+        // The first one sent is a new setlist for the band (like "New gig: …"); later ones are updates.
+        title: (last ? 'Setlist updated: ' : 'New setlist: ') + s.name + ' (revision ' + rev + ')', lines: summary });
       var pub = { setlistId: String(s.id), gigId: String(ev.id), rev: rev, name: s.name, songs: next, summary: summary, by: String(ME), byName: String(myName || ''), at: Date.now(), changeId: changeId };
       var supersede = [];
       _ootBandScopedCollection('gigNotices').where('gigId', '==', String(ev.id)).get().then(function(qs){
@@ -41740,7 +41761,7 @@ function toggleExpandedSetlistMenu(ev, setId, opts){
   var addBtn = document.createElement('button');
   addBtn.type = 'button';
   addBtn.className = 'songs-sheet-btn';
-  addBtn.innerHTML = '<span class="songs-sheet-btn-icon">+</span><span style="flex:1;"><span class="songs-sheet-btn-label">Add Song to Setlist</span><span class="songs-sheet-btn-sub">Open the song picker for this setlist</span></span>';
+  addBtn.innerHTML = '<span class="songs-sheet-btn-icon">+</span><span style="flex:1;"><span class="songs-sheet-btn-label">Add song to setlist</span><span class="songs-sheet-btn-sub">Open the song picker for this setlist</span></span>';
   addBtn.onclick = function(e){
     e.stopPropagation();
     closeExpandedSetlistMenu();
@@ -41756,7 +41777,7 @@ function toggleExpandedSetlistMenu(ev, setId, opts){
   linkGigBtn.type = 'button';
   linkGigBtn.className = 'songs-sheet-btn';
   linkGigBtn.setAttribute('data-action', 'link-gig');
-  linkGigBtn.innerHTML = '<span class="songs-sheet-btn-icon">&#9835;</span><span style="flex:1;"><span class="songs-sheet-btn-label">Link to Gig</span><span class="songs-sheet-btn-sub">' + (s.linkedGigId ? 'Change which show this setlist is for' : 'Choose the show this setlist is for') + '</span></span>';
+  linkGigBtn.innerHTML = '<span class="songs-sheet-btn-icon">&#9835;</span><span style="flex:1;"><span class="songs-sheet-btn-label">Link to gig</span><span class="songs-sheet-btn-sub">' + (s.linkedGigId ? 'Change which show this setlist is for' : 'Choose the show this setlist is for') + '</span></span>';
   linkGigBtn.onclick = function(e){
     e.stopPropagation();
     closeExpandedSetlistMenu();
@@ -41769,7 +41790,7 @@ function toggleExpandedSetlistMenu(ev, setId, opts){
   var removeBtn = document.createElement('button');
   removeBtn.type = 'button';
   removeBtn.className = 'songs-sheet-btn';
-  removeBtn.innerHTML = '<span class="songs-sheet-btn-icon" style="color:#ff4757;">−</span><span style="flex:1;"><span class="songs-sheet-btn-label">Remove Song from Setlist</span><span class="songs-sheet-btn-sub">Remove a song from this setlist only</span></span>';
+  removeBtn.innerHTML = '<span class="songs-sheet-btn-icon" style="color:#ff4757;">−</span><span style="flex:1;"><span class="songs-sheet-btn-label">Remove song from setlist</span><span class="songs-sheet-btn-sub">Remove a song from this setlist only</span></span>';
   removeBtn.onclick = function(e){
     e.stopPropagation();
     closeExpandedSetlistMenu();
@@ -41839,7 +41860,7 @@ function toggleExpandedSetlistMenu(ev, setId, opts){
   deleteBtn.type = 'button';
   deleteBtn.className = 'songs-sheet-btn';
   deleteBtn.style.cssText = 'border-color:rgba(255,71,87,.30);background:rgba(255,71,87,.08);';
-  deleteBtn.innerHTML = '<span class="songs-sheet-btn-icon" style="color:#ff4757;">🗑</span><span style="flex:1;"><span class="songs-sheet-btn-label" style="color:#ff8a98;">' + (_ootIsBandMode() ? 'Delete setlist…' : 'Delete Setlist') + '</span><span class="songs-sheet-btn-sub">Remove this setlist; songs remain in the library</span></span>';
+  deleteBtn.innerHTML = '<span class="songs-sheet-btn-icon" style="color:#ff4757;">🗑</span><span style="flex:1;"><span class="songs-sheet-btn-label" style="color:#ff8a98;">' + (_ootIsBandMode() ? 'Delete setlist…' : 'Delete setlist') + '</span><span class="songs-sheet-btn-sub">Remove this setlist; songs remain in the library</span></span>';
   deleteBtn.onclick = function(e){
     e.stopPropagation();
     closeExpandedSetlistMenu();
@@ -46251,13 +46272,13 @@ function toggleBandRosterMenu(ev){
       '<img src="Logo.png?v=r142" class="songs-sheet-logo" alt="Out of Time">' +
       '<div style="flex:1;min-width:0;">' +
         '<div class="songs-sheet-title">Band options</div>' +
-        '<div class="songs-sheet-sub">Add members, send invites, or manage roster tools</div>' +
+        '<div class="songs-sheet-sub">' + (!_ootIsBandMode() || _ootCanInvite() ? 'Add members, send invites, or manage roster tools' : 'Your profile photo, how to get paid' + (_ootCan('contacts.read') ? ', and band contacts' : '')) + '</div>' +
       '</div>' +
     '</div>';
 
   // Private bands: bandmates join by invitation (Invite a musician, for owners and admins), so no Add member.
   if(_ootIsBandMode() && _ootCanInvite()){
-    var ib = btn('Invite a musician', 'Send a link by text or email to join ' + _ootE(_ootBandName()), '✉', function(){ _ootOpenInviteSheet(); }); ib.classList.add('rm-invite'); sheet.appendChild(ib);
+    var ib = btn('Invite a musician', 'Send a link by text or email to join ' + _ootE(_ootBandName()) + ', or see pending invitations', '✉', function(){ _ootOpenInviteSheet(); }); ib.classList.add('rm-invite'); sheet.appendChild(ib);
     if(_ootR968Roster().length){ var rb = btn('Musicians from the original app', 'Who is linked, who needs an invitation or your confirmation', '↺', function(){ _ootOpenR968Links(); }); rb.classList.add('rm-r968'); sheet.appendChild(rb); }
   }
   if(!_ootIsBandMode()) sheet.appendChild(btn('Add member', 'Create a new band member profile', '+', function(){ if(typeof opM === 'function') opM('mm'); }));

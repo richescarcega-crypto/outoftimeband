@@ -119,7 +119,7 @@ test('TUT-PUB Send the setlist to the band: Pat publishes the setlist for the gi
   R.seg.end(g, pat);
 
   // ── Sam: Got it. ──
-  await sp.waitForFunction(() => /Setlist updated: Pier Street Set \(revision 1\)/.test((document.getElementById('oot-home-notices') || {}).innerText || ''), null, { timeout: 20000 });
+  await sp.waitForFunction(() => /New setlist: Pier Street Set \(revision 1\)/.test((document.getElementById('oot-home-notices') || {}).innerText || ''), null, { timeout: 20000 });
   await artShows(sp);   // rule 7: the filmed Home has its logo and photo
   g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);
@@ -132,7 +132,7 @@ test('TUT-PUB Send the setlist to the band: Pat publishes the setlist for the gi
   await P.quick(sam, it.locator('.ns-open'));
   await sp.waitForSelector('#oot-gc-box .gc-ack', { timeout: 20000 });
   R.say(sam, 'gotit');
-  assert.match(flat(await sp.innerText('#oot-gc-box .gc-kicker')), /^SETLIST UPDATED · FROM PAT RIVERA/);
+  assert.match(flat(await sp.innerText('#oot-gc-box .gc-kicker')), /^NEW SETLIST · FROM PAT RIVERA/);
   await R.sameLabel(sam, '#oot-gc-box .gc-ack', 'Got it');
   // The green note is said the moment it's up, ringed, and checked still up at the line's end (toastTap).
   await toastTap(R, P, sam, '#oot-gc-box .gc-ack', 'Got it', 'acked', /^Acknowledged — Pat Rivera can see you got it$/);
