@@ -141,13 +141,34 @@ async function rm1(sender) {
   await page.fill('#oot-invite .inv-for', 'Wrong person');
   await page.click('#oot-invite .inv-create');
   await page.waitForSelector('#oot-invite .inv-link');
+  // Invite another (appfix-g): straight back to a fresh form for the next bandmate; this one is left with no name.
+  await page.click('#oot-invite .inv-another');
+  await page.waitForSelector('#oot-invite .inv-for');
+  assert.equal(await page.inputValue('#oot-invite .inv-for'), '');
+  await page.click('#oot-invite .inv-create');
+  await page.waitForSelector('#oot-invite .inv-link');
   await page.click('#oot-invite .inv-close');
-  await openInvite(page);
+  // Mates ⋮ says the invitations are under Invite a musician.
+  await page.click('#band-roster-menu-btn');
+  assert.match(await page.innerText('#band-roster-action-sheet .rm-invite'), /or see pending invitations/);
+  await page.locator('#band-roster-action-sheet .rm-invite').click();
   await page.locator('#oot-invite .inv-row[data-status="pending"]', { hasText: 'Wrong person' }).locator('.inv-revoke').click();
-  assert.match(await page.innerText('#app-confirm'), /Cancel the invitation for Wrong person\?/);
+  // The "Who is it for?" note is quoted in the message, not run into the title.
+  assert.match(await page.innerText('#app-confirm'), /Cancel this invitation\?\s+Nobody will be able to join with the link for “Wrong person”\./);
   await page.click('#app-confirm-ok');
   await page.waitForSelector('#oot-invite .inv-row[data-status="canceled"]');
+  // The unnamed one: no empty quotes.
+  await page.locator('#oot-invite .inv-row[data-status="pending"]').filter({ hasNotText: 'for ' }).locator('.inv-revoke').click();
+  assert.match(await page.innerText('#app-confirm'), /Cancel this invitation\?\s+Nobody will be able to join with this link\./);
+  await page.click('#app-confirm-ok');
+  await page.waitForFunction(() => document.querySelectorAll('#oot-invite .inv-row[data-status="canceled"]').length === 2);
   await page.click('#oot-invite .inv-close');
+  // A musician's Mates ⋮ describes what a musician has there (no "Add members, send invites").
+  await J.openTab(sam.page, 'band', '#band-roster-menu-btn');
+  await sam.page.click('#band-roster-menu-btn');
+  assert.equal((await sam.page.innerText('#band-roster-action-sheet .songs-sheet-sub')).trim(), 'Your profile photo, how to get paid, and band contacts');
+  assert.equal(await sam.page.locator('#band-roster-action-sheet .rm-invite').count(), 0);
+  await sam.page.click('#band-roster-action-sheet .songs-sheet-x');
 
   // 2. Roles are clear; Rich corrects Dana's band name and instrument.
   let R = await roster(page);

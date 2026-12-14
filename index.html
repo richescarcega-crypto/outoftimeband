@@ -30675,7 +30675,9 @@ function _ootOpenInviteSheet(tries){
           '<div style="display:flex;gap:8px;margin-top:12px;"><button type="button" class="onb-primary inv-copy" style="flex:1;margin-top:0">Copy link</button>' +
           // INVITE-TEXT-IT: straight into Messages with the invitation written and the link in it (sms:?&body= opens on Android and iOS).
           '<a class="onb-secondary inv-text" style="flex:1;margin-top:0;display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;box-sizing:border-box" href="' + _ootOnbEsc(_ootInviteSmsHref(created.link)) + '">Text it</a>' + (navigator.share ? '<button type="button" class="onb-secondary inv-share" style="flex:1;margin-top:0">Share…</button>' : '') + '</div>' +
-          '<div class="onb-muted" style="margin-top:6px">Works until ' + _ootOnbEsc(new Date(created.expiresAt).toLocaleDateString()) + '. It works once, for one person, so send it only to the bandmate it\'s for.</div>'
+          '<div class="onb-muted" style="margin-top:6px">Works until ' + _ootOnbEsc(new Date(created.expiresAt).toLocaleDateString()) + '. It works once, for one person, so send it only to the bandmate it\'s for.</div>' +
+          // INVITE-ANOTHER: each link is for one person, so the next bandmate's link starts here.
+          '<button type="button" class="onb-secondary inv-another">Invite another</button>'
           : '<label class="onb-label">Who is it for? (optional)<input class="onb-input inv-for" maxlength="60" placeholder="e.g. Dana (drums)"></label>' +
             // INVITE-SUB (Rich, request 75): a sub joins as a Guest. Musician is picked unless the leader picks Sub.
             '<div class="fly-seg inv-roleseg" role="group" aria-label="Joins as"><button type="button" class="inv-role" data-v="member" aria-pressed="' + (role === 'member') + '">Musician</button><button type="button" class="inv-role" data-v="guest" aria-pressed="' + (role === 'guest') + '">Sub</button></div>' +
@@ -30716,6 +30718,8 @@ function _ootOpenInviteSheet(tries){
         if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(inp.value).then(done, function(){ inp.select(); try { document.execCommand('copy'); done(); } catch(e){} });
         else { inp.select(); try { document.execCommand('copy'); done(); } catch(e){} }
       };
+      var an = ov.querySelector('.inv-another');
+      if(an) an.onclick = function(){ render(null); };
       var tx = ov.querySelector('.inv-text');
       if(tx) tx.addEventListener('click', function(){ _ootBeta('invite.texted'); });
       var sh = ov.querySelector('.inv-share');
@@ -30724,7 +30728,9 @@ function _ootOpenInviteSheet(tries){
         b.onclick = function(){
           var token = b.closest('.inv-row').getAttribute('data-token');
           var inv = list.find(function(x){ return x.token === token; }) || {};
-          appConfirm({ title: 'Cancel the invitation' + (inv.forName ? ' for ' + inv.forName : '') + '?', message: 'Nobody will be able to join with this link. People who already joined stay in the band.', okLabel: 'Cancel invitation', cancelLabel: 'Keep it', destructive: true }).then(function(ok){
+          // "Who is it for?" is a free note ("Lee Park, keys"): quoted in the message, not run into the title.
+          var forName = String(inv.forName || '').trim();
+          appConfirm({ title: 'Cancel this invitation?', message: 'Nobody will be able to join with ' + (forName ? 'the link for “' + forName + '”' : 'this link') + '. People who already joined stay in the band.', okLabel: 'Cancel invitation', cancelLabel: 'Keep it', destructive: true }).then(function(ok){
             if(!ok) return;
             window.OOT_BAND_SETUP.revokeInvite(db, bandId, token, ME).then(function(){ toast('Invitation canceled', {tone:'success'}); render(null); }, function(err){ toast('Not canceled — ' + _ootOnbSetupErrText(err), {tone:'error'}); });
           });
@@ -46266,13 +46272,13 @@ function toggleBandRosterMenu(ev){
       '<img src="Logo.png?v=r142" class="songs-sheet-logo" alt="Out of Time">' +
       '<div style="flex:1;min-width:0;">' +
         '<div class="songs-sheet-title">Band options</div>' +
-        '<div class="songs-sheet-sub">Add members, send invites, or manage roster tools</div>' +
+        '<div class="songs-sheet-sub">' + (!_ootIsBandMode() || _ootCanInvite() ? 'Add members, send invites, or manage roster tools' : 'Your profile photo, how to get paid' + (_ootCan('contacts.read') ? ', and band contacts' : '')) + '</div>' +
       '</div>' +
     '</div>';
 
   // Private bands: bandmates join by invitation (Invite a musician, for owners and admins), so no Add member.
   if(_ootIsBandMode() && _ootCanInvite()){
-    var ib = btn('Invite a musician', 'Send a link by text or email to join ' + _ootE(_ootBandName()), '✉', function(){ _ootOpenInviteSheet(); }); ib.classList.add('rm-invite'); sheet.appendChild(ib);
+    var ib = btn('Invite a musician', 'Send a link by text or email to join ' + _ootE(_ootBandName()) + ', or see pending invitations', '✉', function(){ _ootOpenInviteSheet(); }); ib.classList.add('rm-invite'); sheet.appendChild(ib);
     if(_ootR968Roster().length){ var rb = btn('Musicians from the original app', 'Who is linked, who needs an invitation or your confirmation', '↺', function(){ _ootOpenR968Links(); }); rb.classList.add('rm-r968'); sheet.appendChild(rb); }
   }
   if(!_ootIsBandMode()) sheet.appendChild(btn('Add member', 'Create a new band member profile', '+', function(){ if(typeof opM === 'function') opM('mm'); }));

@@ -102,7 +102,7 @@ test('TUT-CANCELINV Pat cancels Lee Park\'s pending invitation after plans chang
   R.say(pat, 'cancel');
   await P.tap(pat, lee.locator('.inv-revoke'), 'Cancel invitation');
   await p.waitForSelector('#app-confirm', { state: 'visible' });
-  assert.match(flat(await p.innerText('#app-confirm')), /Cancel the invitation for Lee Park, keys\?/);
+  assert.match(flat(await p.innerText('#app-confirm')), /Cancel this invitation\? Nobody will be able to join with the link for “Lee Park, keys”\./);
   assert.equal(flat(await p.innerText('#app-confirm-ok')), 'Cancel invitation', 'the dialog button the line names');
   R.say(pat, 'confirm');
   await held(R, pat, '#app-confirm-card');
