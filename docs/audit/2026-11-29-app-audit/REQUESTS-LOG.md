@@ -329,3 +329,14 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 - 2026-12-14 (176): Rich chose option A: "Go with option a we'll just roll out any fixes as updates". Tonight's release goes live as is. The flyer "live" fix and the Create your band re-take follow in a later update.
 - 2026-12-14 (177): Rich: "Make all the fixes you recommended". The lead's review of overview, book-gig, flyer and create-band found more issues, and all fixes are being made: overview re-filmed with current screens at about 2:30, and its banner changed to "Watch the quick overview"; book-gig opener and event-type read-out; four flyer wording fixes; create-band brought to current style.
 - 2026-12-14 (178): Rich asked for the same depth of review on every other finished lesson, and pre-authorized the lead to make any change that keeps the lessons consistent, without asking. A review of 29 lessons is under way, in three groups.
+- 2026-12-14 (179): Logo default. Rich: new bands' logos should **not** start smaller. Instead, the app should explain that a big logo is trimmed on Home by design, not by error, and how it handles oversized photos. Three lines in the logo sheet were rewritten: "starts big on Home, like a poster… on purpose, not an error", "Cleaned up for you… cut it to a circle", and "Any size of image works". These are on branch logo-copy and will go in the next update.
+- 2026-12-14 (180): Rich asked for a plan, as a PDF, covering:
+  - splitting index.html;
+  - a researched marketing plan (honest verdict on a weekly YouTube channel, a three-point plan);
+  - a full notifications audit (who is notified, duplicates, dismiss and snooze, the rules);
+  - what beta needs;
+  - value-added items from the build history not yet built;
+  - Facebook beta-tester posts (short and casual, a few tries);
+  - what he's missing.
+
+  Four research tracks ran. The PDF "The plan from here" was sent. The findings are recorded in CHECKLIST (Notifications audit and beta-readiness review, Dec 14). Decisions waiting on Rich are listed in §9 of the plan.
