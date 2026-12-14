@@ -280,3 +280,6 @@
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #delete-songs-modal #delete-songs-list > * :is(span, div):not(:first-child){ color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; }
 /* 10. (The band-chat thread page is back to the live look: PAGES-BACK-TO-LIVE, Dec 11. The bandleader asked for every
    page to match the live app; only menus and sheets keep the standard sheet look.) */
+/* Reorder songs: the × sits top right like every other sheet's (it had fallen into the header's centred column, above
+   the setlist name). Placement only; its look is unchanged. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #se.setlist-reorder-r887 .setlist-edit-x-r886{ position: absolute !important; top: 10px !important; right: 10px !important; left: auto !important; bottom: auto !important; margin: 0 !important; }

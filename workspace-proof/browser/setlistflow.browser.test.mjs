@@ -141,6 +141,9 @@ test('SF1 setlist: Rename and Reorder are separate; a tap leaves no floating row
   await setlistMenu(page, SET);
   await page.locator('button.songs-sheet-btn', { hasText: 'Reorder songs' }).click();
   await page.waitForSelector('#ssl .sr .grip', { state: 'visible' });
+  // Its × is top right like every other sheet's, not centred above the setlist name (appfix-g; positions read in the page).
+  const xBox = await page.evaluate(() => { const x = document.querySelector('#se .setlist-edit-x-r886').getBoundingClientRect(), t = document.querySelector('#se .setlist-edit-title-r886').getBoundingClientRect(), h = document.querySelector('#se .setlist-edit-hero-r886').getBoundingClientRect(); return { xRight: Math.round(h.right - x.right), xMid: Math.round(x.left + x.width / 2), heroMid: Math.round(h.left + h.width / 2), xBottom: Math.round(x.bottom), titleTop: Math.round(t.top) }; });
+  assert.ok(xBox.xRight >= 0 && xBox.xRight <= 16 && xBox.xMid > xBox.heroMid + 60, 'the × is at the top right: ' + JSON.stringify(xBox));
   const start = await editor(page);
   assert.deepEqual(start.rows.slice(0, 6), ['September', 'Superstition', 'Valerie', 'Proud Mary', 'Mustang Sally', 'Brown Eyed Girl']);
   await row(page, 'Brown Eyed Girl').scrollIntoViewIfNeeded();
