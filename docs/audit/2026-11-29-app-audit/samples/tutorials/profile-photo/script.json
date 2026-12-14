@@ -8,7 +8,7 @@
     {
       "id": "hook",
       "who": "sam",
-      "text": "Want to add your profile photo? From Home, tap Mates.",
+      "text": "Add a profile photo so the band knows it's you. From Home, tap Mates.",
       "taps": [
         "Mates"
       ]
@@ -44,7 +44,10 @@
     {
       "id": "choose",
       "who": "sam",
-      "text": "Tap Choose a photo."
+      "text": "Tap Choose a photo.",
+      "taps": [
+        "Choose a photo"
+      ]
     },
     {
       "id": "frame",
@@ -54,10 +57,15 @@
     {
       "id": "save",
       "who": "sam",
+      "text": "The previews show how you'll look in Chat and on Mates."
+    },
+    {
+      "id": "savetap",
+      "who": "sam",
+      "text": "To keep it, tap Save.",
       "taps": [
         "Save"
-      ],
-      "text": "The previews show how you'll appear in Chat and on Mates. Tap Save."
+      ]
     },
     {
       "id": "saved",
@@ -72,7 +80,7 @@
     {
       "id": "pat",
       "who": "pat",
-      "text": "Every bandmate sees your new photo. Here it is on your bandmate Pat's phone."
+      "text": "Every bandmate sees your new photo. Here it is on your bandleader Pat's phone."
     },
     {
       "id": "next",
