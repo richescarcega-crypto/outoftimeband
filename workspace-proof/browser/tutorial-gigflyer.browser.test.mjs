@@ -112,7 +112,8 @@ test('TUT-Y Make and share a gig flyer: Pat makes one from the gig, changes its 
   await R.tap(pat, '#oot-flyer .fly-save', 'Save flyer', 0.8);
   await waitForToast(p, (t) => t.text.startsWith('Flyer saved'));
   await p.waitForSelector('#oot-flyer[data-view="saved"] .fly-share');
-  assert.match(flat(await p.innerText('#oot-flyer')), /✓ Saved · by Pat Rivera This is the image bandmates get\./);
+  // Since Dec 14 the saved view also offers Send to band chat right under the status (recut-c).
+  assert.match(flat(await p.innerText('#oot-flyer')), /✓ Saved · by Pat Rivera 💬 Send to band chat Posts it to Harbor Street Band's chat for everyone\. This is the image bandmates get\./);
   await R.show(pat, p.locator('#oot-flyer .fly-status'), 0.98);
   await R.settle();
   R.say(pat, 'share');

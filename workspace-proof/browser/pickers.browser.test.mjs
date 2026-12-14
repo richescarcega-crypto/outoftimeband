@@ -104,7 +104,7 @@ after(async () => {
   if (testEnv) await testEnv.cleanup();
 });
 
-test('PK1 Who needs to know: a new band\'s leader sees "No bandmates to tell yet" and Invite bandmates in Cancel gig, Change the gig and Cancel rehearsal; two bandmates who join from that link appear ticked, and both get the notices', { timeout: 600000 }, async () => {
+test('PK1 Who needs to know: a new band\'s leader sees "No bandmates to tell yet" and Invite bandmates in Cancel gig, Change the gig and Cancel rehearsal; two bandmates who join from those links appear ticked, and both get the notices', { timeout: 600000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const BAND = 'Lantern Street Trio';
   const lena = await J.phone('PK1-lena', [], null, PHONE);
@@ -159,11 +159,20 @@ test('PK1 Who needs to know: a new band\'s leader sees "No bandmates to tell yet
   await lp.click('#oot-invite .inv-close');
   assert.equal(await lp.locator('#oot-invite').count(), 0);
   assert.ok(await lp.isVisible('#oot-gc .ow-empty'), 'back on Cancel gig');
+  // INVITE-ONCE: a link works for one person, so the leader makes a second one the same way for the second bandmate.
+  await lp.click('#oot-gc .ow-invite');
+  await lp.waitForSelector('#oot-invite .inv-create');
+  await lp.click('#oot-invite .inv-create');
+  await lp.waitForSelector('#oot-invite .inv-link');
+  const link2 = await lp.inputValue('#oot-invite .inv-link');
+  assert.notEqual(link2, link, 'a new link for the second bandmate');
+  await lp.click('#oot-invite .inv-close');
+  assert.ok(await lp.isVisible('#oot-gc .ow-empty'), 'back on Cancel gig');
 
-  // Two bandmates join from the link (the leader's Cancel gig sheet stays open).
+  // Two bandmates join, each from their own link (the leader's Cancel gig sheet stays open).
   const sam = await J.phone('PK1-sam', [], null, PHONE), kit = await J.phone('PK1-kit', [], null, PHONE);
   await J.join(sam, link, 'Sam Ortiz', 'sam@lantern.example.test', BAND);
-  await J.join(kit, link, 'Kit Malone', 'kit@lantern.example.test', BAND);
+  await J.join(kit, link2, 'Kit Malone', 'kit@lantern.example.test', BAND);
   await lp.waitForFunction(() => document.querySelectorAll('#oot-gc .gc-r').length === 2, null, { timeout: 20000 });
   assert.deepEqual(await lp.$$eval('#oot-gc .gc-r', (els) => els.map((e) => e.checked)), [true, true], 'both ticked');
   assert.match(flat(await lp.innerText('#oot-gc .gc-who-box')), /^who needs to know All 2 bandmates Select all Select none (Sam Ortiz Kit Malone|Kit Malone Sam Ortiz)$/i);

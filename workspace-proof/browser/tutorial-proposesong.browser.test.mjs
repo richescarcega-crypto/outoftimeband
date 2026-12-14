@@ -141,7 +141,7 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   await artShows(pp);   // rule 7
   g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);
-  assert.match(flat(await notice.innerText()), /1 song suggestion to review/);
+  assert.match(flat(await notice.innerText()), /1 song suggestion needs your vote/);   // request 149: a leader who hasn't voted is asked to vote first
   R.say(pat, 'see');
   await P.quick(pat, notice);   // the banner opens Song suggestions
   const row = pp.locator('#oot-sugg .sg-row', { hasText: 'Neon Tide' });

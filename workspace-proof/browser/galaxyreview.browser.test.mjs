@@ -334,7 +334,7 @@ test('GR1 Galaxy review: Quick paste preview, Add Song → Find, needs-setlist r
   await shot(page, 'gr1-g-suggestion-solo');
   await page.click('#oot-sugg .sg-close');
   await J.openTab(page, 'home', '#home-menu-btn');
-  const review = page.getByRole('button', { name: '1 song suggestion to review', exact: true });
+  const review = page.getByRole('button', { name: '1 song suggestion to decide', exact: true });   // request 149: everyone (the solo leader) has voted, so it's the leader's call
   await review.waitFor();
   await review.click();
   await page.click('#oot-sugg .sg-row .sg-accept');
