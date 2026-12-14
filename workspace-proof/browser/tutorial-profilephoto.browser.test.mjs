@@ -96,8 +96,21 @@ test('TUT-PROFILE Add your profile photo: Sam sets their photo from Mates ⋮, a
   await picked;
   await sp.waitForSelector('#oot-media .med-stage', { state: 'visible' });
   // Silence gate (Dec 14 re-take: 5.0 s here): the photo is talked about as soon as it's up; the tap's own hold covers the load.
+  // Bandleader's review (Dec 14): Zoom is said and shown working: a real slide of the Zoom bar, the photo growing and
+  // shrinking in the preview, then a real drag that moves it (drag only pans once the photo is zoomed in).
+  const zoom = sp.locator('#oot-media .med-zoom');
+  // The slide and the drag happen while their lines are spoken (ringed as they move), so the voice never stops for them.
+  R.say(sam, 'zoom');
+  if (RECORD) { await R.spot(sam, zoom.locator('xpath=..')); await sp.waitForTimeout(700); }
+  await slide(sp, zoom, [0.55, 0.3]);   // in, then back out a little: bigger, then smaller
+  assert.ok(Number(await zoom.inputValue()) > 1.4, 'the photo is zoomed in');
+  await R.until(1, 0); if (RECORD) await R.unspot(sam);
+  await P.settle(sam);
+  const stage = sp.locator('#oot-media .med-preview').first();
   R.say(sam, 'frame');
-  await P.show(sam, sp.locator('#oot-media .med-stage'));
+  if (RECORD) { await R.spot(sam, stage); await sp.waitForTimeout(600); }
+  await dragBy(sp, stage, 0, 0.18);
+  await R.until(1, 0); if (RECORD) await R.unspot(sam);
   await P.settle(sam);
   R.say(sam, 'save');   // Rich: before Save, ring what the preview shows and hold it
   await R.showEach(sam, [sam.page.locator('#oot-media .med-mini-chat').locator('xpath=..'), sam.page.locator('#oot-media .med-mini-mates').locator('xpath=..')], 1800);   // the In Chat and On Mates previews, held
@@ -135,3 +148,26 @@ test('TUT-PROFILE Add your profile photo: Sam sets their photo from Mates ⋮, a
   if (RECORD) keepCut(L, { pat: vp, sam: vs }, R);
   if (RECORD) console.log('[TUT-PROFILE cut]', JSON.stringify(cut2(L, { pat: vp, sam: vs }, R.cues, R.segs)));
 });
+
+/** A real pointer slide along a range input, from its current value to each fraction of its width in turn. */
+async function slide(page, input, stops) {
+  await input.scrollIntoViewIfNeeded();
+  const b = await input.boundingBox(), y = b.y + b.height / 2;
+  const min = Number(await input.getAttribute('min')), max = Number(await input.getAttribute('max'));
+  let x = b.x + 10 + (b.width - 20) * ((Number(await input.inputValue()) - min) / (max - min));
+  await page.mouse.move(x, y); await page.mouse.down();
+  for (const f of stops) {
+    const to = b.x + 10 + (b.width - 20) * f;
+    for (let i = 1; i <= 24; i++) { await page.mouse.move(x + (to - x) * i / 24, y); await page.waitForTimeout(RECORD ? 28 : 5); }
+    x = to; if (RECORD) await page.waitForTimeout(350);
+  }
+  await page.mouse.up();
+}
+/** A real pointer drag inside an element, by a fraction of its width and height, from its middle. */
+async function dragBy(page, el, fx, fy) {
+  await el.scrollIntoViewIfNeeded();
+  const b = await el.boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+  await page.mouse.move(x, y); await page.mouse.down();
+  for (let i = 1; i <= 24; i++) { await page.mouse.move(x + b.width * fx * i / 24, y + b.height * fy * i / 24); await page.waitForTimeout(RECORD ? 26 : 5); }
+  await page.mouse.up();
+}

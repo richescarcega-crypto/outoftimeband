@@ -371,3 +371,11 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 - 2026-12-14 (191): Overview notes (Rich's phone review): "keeps the record" mispronounced (the noun was forced to the verb; that line now opts out); tap + New pay entry so Split gig pay and Request reimbursement are on screen while described; pay line names Venmo, Zelle or cash; the ending starts on Home, says tutorials exist, then shows Home ⋮ → Help & tutorials on camera.
 - 2026-12-14 (192): Profile photo: show Zoom working (slide it, the photo grows and shrinks in the box) and the drag, not just describe them. Rich approved the lesson with that change.
 - 2026-12-14 (193): Standing rule for every video Rich approves: it uses the new app name (GigLine) wherever the app is named and shows no "Out of Time" / "OOT" anywhere, on screen or spoken. Enforced by filming approved lessons on a build with GigLine and an OCR scan of every second of footage for the old name before a take is kept. First scan: settle-up shows "Out of Time never moves money" on screen and must be re-filmed.
+- 2026-12-14 (194): "Invite your musicians" approved.
+- 2026-12-14 (195): Bandleader quick start ("Show me" walkthrough), Rich's notes:
+  - it moves on by itself, with enough time to read (no Next); Pause and Back on the card;
+  - one card sat silent for 3 to 4 seconds ("I thought the thing froze");
+  - inviting comes first and is shown step by step, then adding songs, then the rest as it was;
+  - he asked for the phrase "Invite a member". The tour says "invite your musicians" and names the menu item as the screen shows it ("Invite a musician"). Renaming the menu item is offered as a choice.
+  Built as a tour mode in the walkthrough engine (only the quick start uses it; walkthroughs where the member does the task still wait for their tap). Every card's voice is now fetched when the tour opens, which is the likely cause of the silent card.
+- 2026-12-14 (196): Notifications lesson notes: say to tap the song's YouTube picture to listen before voting; "to choose what reaches you" becomes "to set notification preferences". The alerts walkthrough's last card says "These are your notification preferences" too.

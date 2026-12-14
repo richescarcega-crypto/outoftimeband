@@ -1,91 +1,96 @@
 {
-  "title": "Add your profile photo",
-  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band)",
-  "voice": "af_bella (voice two, TUT-RECUT rule 5)",
-  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
-  "note": "TUT-RECUT lesson 2, made from photos-images 14–17, on a musician's phone (Sam), ending on what Pat sees. The same taps as the Show me walkthrough (js/guides/profile-photo.js).",
-  "lines": [
-    {
-      "id": "hook",
-      "who": "sam",
-      "text": "Add a profile photo so the band knows it's you. From Home, tap Mates.",
-      "taps": [
-        "Mates"
-      ]
-    },
-    {
-      "id": "nudge",
-      "who": "sam",
-      "text": "Mates prompts you to add a photo. It's also in the Mates menu."
-    },
-    {
-      "id": "dots",
-      "who": "sam",
-      "text": "To add your photo, tap the three dots."
-    },
-    {
-      "id": "options",
-      "who": "sam",
-      "text": "Here you can share your contacts, add a profile photo, or set how you're paid."
-    },
-    {
-      "id": "menu",
-      "who": "sam",
-      "taps": [
-        "My profile photo"
-      ],
-      "text": "Tap My profile photo."
-    },
-    {
-      "id": "choices",
-      "who": "sam",
-      "text": "Choose a photo, take a new one, or pick a recent one."
-    },
-    {
-      "id": "choose",
-      "who": "sam",
-      "text": "Tap Choose a photo.",
-      "taps": [
-        "Choose a photo"
-      ]
-    },
-    {
-      "id": "frame",
-      "who": "sam",
-      "text": "Drag the photo to center your face."
-    },
-    {
-      "id": "save",
-      "who": "sam",
-      "text": "The previews show how you'll look in Chat and on Mates."
-    },
-    {
-      "id": "savetap",
-      "who": "sam",
-      "text": "To keep it, tap Save.",
-      "taps": [
-        "Save"
-      ]
-    },
-    {
-      "id": "saved",
-      "who": "sam",
-      "text": "Your new photo is saved."
-    },
-    {
-      "id": "done",
-      "who": "sam",
-      "text": "Your photo now appears beside your name on Mates."
-    },
-    {
-      "id": "pat",
-      "who": "pat",
-      "text": "Every bandmate sees your new photo. Here it is on your bandleader Pat's phone."
-    },
-    {
-      "id": "next",
-      "who": "pat",
-      "text": "Next: Invite your musicians."
-    }
-  ]
+ "title": "Add your profile photo",
+ "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band)",
+ "voice": "af_bella (voice two, TUT-RECUT rule 5)",
+ "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
+ "note": "TUT-RECUT lesson 2, made from photos-images 14–17, on a musician's phone (Sam), ending on what Pat sees. The same taps as the Show me walkthrough (js/guides/profile-photo.js).",
+ "lines": [
+  {
+   "id": "hook",
+   "who": "sam",
+   "text": "Add a profile photo so the band knows it's you. From Home, tap Mates.",
+   "taps": [
+    "Mates"
+   ]
+  },
+  {
+   "id": "nudge",
+   "who": "sam",
+   "text": "Mates prompts you to add a photo. It's also in the Mates menu."
+  },
+  {
+   "id": "dots",
+   "who": "sam",
+   "text": "To add your photo, tap the three dots."
+  },
+  {
+   "id": "options",
+   "who": "sam",
+   "text": "Here you can share your contacts, add a profile photo, or set how you're paid."
+  },
+  {
+   "id": "menu",
+   "who": "sam",
+   "taps": [
+    "My profile photo"
+   ],
+   "text": "Tap My profile photo."
+  },
+  {
+   "id": "choices",
+   "who": "sam",
+   "text": "Choose a photo, take a new one, or pick a recent one."
+  },
+  {
+   "id": "choose",
+   "who": "sam",
+   "text": "Tap Choose a photo.",
+   "taps": [
+    "Choose a photo"
+   ]
+  },
+  {
+   "id": "zoom",
+   "who": "sam",
+   "text": "Slide Zoom to make your photo bigger or smaller, and watch the picture change."
+  },
+  {
+   "id": "frame",
+   "who": "sam",
+   "text": "Then drag the photo up or down until your face is in the middle."
+  },
+  {
+   "id": "save",
+   "who": "sam",
+   "text": "The previews show how you'll look in Chat and on Mates."
+  },
+  {
+   "id": "savetap",
+   "who": "sam",
+   "text": "To keep it, tap Save.",
+   "taps": [
+    "Save"
+   ]
+  },
+  {
+   "id": "saved",
+   "who": "sam",
+   "text": "Your new photo is saved."
+  },
+  {
+   "id": "done",
+   "who": "sam",
+   "text": "Your photo now appears beside your name on Mates."
+  },
+  {
+   "id": "pat",
+   "who": "pat",
+   "text": "Every bandmate sees your new photo. Here it is on your bandleader Pat's phone."
+  },
+  {
+   "id": "next",
+   "who": "pat",
+   "text": "Next: Invite your musicians."
+  }
+ ]
 }

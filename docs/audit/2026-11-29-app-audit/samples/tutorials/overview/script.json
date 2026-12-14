@@ -210,7 +210,8 @@
    "text": "The Pay tab does the math and keeps the record. Tap Pay.",
    "taps": [
     "Pay"
-   ]
+   ],
+   "pron": false
   },
   {
    "id": "paytop",
@@ -220,7 +221,10 @@
   {
    "id": "paynew",
    "who": "pat",
-   "text": "Record each gig with New pay entry. Split evenly, or give extra or partial shares."
+   "text": "Record each gig with New pay entry. Split evenly, or give extra or partial shares.",
+   "taps": [
+    "New pay entry"
+   ]
   },
   {
    "id": "payreimb",
@@ -243,7 +247,12 @@
   {
    "id": "settle",
    "who": "pat",
-   "text": "Pay people the usual way. The app records it, but doesn't move money."
+   "text": "Pay people the usual way, like Venmo, Zelle or cash."
+  },
+  {
+   "id": "settle2",
+   "who": "pat",
+   "text": "The app records it, but doesn't move money."
   },
   {
    "id": "end1",
@@ -253,7 +262,20 @@
   {
    "id": "end2",
    "who": "pat",
-   "text": "They're all here in Help & tutorials, in the three dots on Home."
+   "text": "You'll find them all from Home. Tap the three dots."
+  },
+  {
+   "id": "end3",
+   "who": "pat",
+   "text": "Then tap Help & tutorials.",
+   "taps": [
+    "Help & tutorials"
+   ]
+  },
+  {
+   "id": "end4",
+   "who": "pat",
+   "text": "Here they are, sorted by task."
   }
  ]
 }

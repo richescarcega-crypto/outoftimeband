@@ -12,10 +12,11 @@
  * Pure functions: usable in the app, in tests and on a server (a subscribed feed).
  */
 (function (root, factory) {
-  var api = factory();
-  if (typeof module === 'object' && module.exports) module.exports = api;
+  var node = typeof module === 'object' && module.exports;
+  var api = factory(node ? require('./oot-brand.js') : root.OOT_BRAND);   // the product's name (js/oot-brand.js)
+  if (node) module.exports = api;
   else root.OOT_ICS = api;
-})(typeof self !== 'undefined' ? self : this, function () {
+})(typeof self !== 'undefined' ? self : this, function (BRAND) {
   'use strict';
 
   function pad(n) { return (n < 10 ? '0' : '') + n; }
@@ -131,7 +132,7 @@
   function build(opts) {
     var now = new Date(opts.now || Date.now());
     var stamp = now.getUTCFullYear() + pad(now.getUTCMonth() + 1) + pad(now.getUTCDate()) + 'T' + pad(now.getUTCHours()) + pad(now.getUTCMinutes()) + pad(now.getUTCSeconds()) + 'Z';
-    var out = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Out of Time//Band App//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
+    var out = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//' + BRAND.name + '//Band App//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
     if (opts.name) out.push('X-WR-CALNAME:' + esc(opts.name));
     (opts.items || []).slice().sort(function (a, b) { return str(a.ev.date).localeCompare(str(b.ev.date)); }).forEach(function (it) {
       var t = timing(it.ev, it.extra);

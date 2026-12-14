@@ -647,7 +647,7 @@
           '<div class="onb-muted" style="margin-top:6px">To pay someone with Venmo, Cash App or PayPal from here, use Mark paid on their own line.</div>') +
       (links.length || h.zelle ? '<div class="onb-label">Pay with a tap</div><div class="pm-links">' + links.map(function (l) { return '<button type="button" class="onb-secondary pm-link" data-url="' + esc(l.url) + '" data-m="' + l.method + '">Pay ' + fmt(p0.cents) + ' with ' + l.label + '</button>'; }).join('') +
         (h.zelle ? '<div class="pm-zelle"><span>Zelle: <b>' + esc(h.zelle) + '</b></span><button type="button" class="ps-mini pm-copy">Copy</button></div>' : '') +
-        '<div class="onb-muted pm-never" style="margin-top:6px">Opens the app with ' + esc(String(p0.name).split(' ')[0]) + ', the amount and a note filled in. Out of Time never moves money and can’t see whether it went through.</div></div>' : '') +
+        '<div class="onb-muted pm-never" style="margin-top:6px">Opens the app with ' + esc(String(p0.name).split(' ')[0]) + ', the amount and a note filled in. ' + esc(window.OOT_BRAND.name) + ' never moves money and can’t see whether it went through.</div></div>' : '') +
       // PAY-NOTICE-DIRECT: with no pay link, say what the How buttons do (and, once loaded, that no details were saved).
       (single && !neg && !links.length && !h.zelle ? '<div class="onb-muted pm-how-why" style="margin-top:8px">No money moves here. Pick how you paid so the band’s records match.</div>' +
         (handlesReady && !h.venmo && !h.cashapp && !h.paypal && !h.zelle ? '<div class="onb-muted pm-no-handles" style="font-size:12.5px;opacity:.85">' + esc(String(p0.name).split(' ')[0]) + ' hasn’t added Venmo or other payment details yet.</div>' : '') : '') +
@@ -672,7 +672,7 @@
         try { window.open(b.getAttribute('data-url'), '_blank', 'noopener'); } catch (e) {}
         ov.querySelector('.pm-form').hidden = true;
         var ask = ov.querySelector('.pm-ask'); ask.hidden = false;
-        ov.querySelector('.pm-ask-why').textContent = 'You opened ' + label + ' to pay ' + p0.name + ' ' + fmt(p0.cents) + '. Out of Time can’t see whether it went through: check ' + label + ', then answer here.';
+        ov.querySelector('.pm-ask-why').textContent = 'You opened ' + label + ' to pay ' + p0.name + ' ' + fmt(p0.cents) + '. ' + window.OOT_BRAND.name + ' can’t see whether it went through: check ' + label + ', then answer here.';
         ov.querySelector('.pm-yes').textContent = 'Yes, mark paid (' + label + ')';
       };
     });
