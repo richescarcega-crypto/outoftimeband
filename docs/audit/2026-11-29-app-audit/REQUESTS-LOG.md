@@ -302,3 +302,12 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
   - Video 24b remove-member (1:25, a51df8a8): request 170's line "Bandmates keep their direct messages with Jo. Jo can't see this band's chats." plays over Jo's marked row.
   - The request 170 app fix.
   A runs the full suite next.
+- 2026-12-14: Video 52 flyer take 6 (7aca79e) passes its gates but went back to C before Rich saw it. The fixes:
+  - the "Want to…?" opener
+  - the muddled "two ways in" section
+  - "In this example" said three times
+  - the swap now says no need to save first (151)
+  - the share screen's option read-out becomes one "why" line (152)
+  - the duplicate Send-to-band-chat lines in the revision section (154/155)
+  The flyer goes back to Rich after a re-take.
+- 2026-12-14: 49 older browser tests still use "Rich" as a fictional test user. C will rename them in a separate commit, after settle-up.
