@@ -26,7 +26,7 @@ import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, co
 import { toastLine, toastTap, keepCut } from './tutorial-recut.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, fakeYouTube, flat, harborStreet, clockScript, CLOCK, CTX2 } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, fakeYouTube, flat, harborStreet, clockScript, CLOCK, CTX2, PIER } from './tutorial-kit.mjs';
 import { bandArt, artShows, paced } from './tutorial-paced.mjs';
 import { richRules } from './tutorial-richrules.mjs';
 
@@ -35,8 +35,9 @@ const { chromium } = require('playwright');
 let testEnv, server, browser;
 const J = journeys(() => server);
 const L = lesson('build-setlist', { v2: true });
-const GIG = 'Pier Street Social';
-const SET = 'Pier Street Social set';
+const GIG = PIER.name;
+// The setlist's name, the same in every setlist lesson (publish-, republish-, stage-setlist: tutorial-setlistband.mjs).
+const SET = 'Pier Street Set';
 const ART = 'The Tidewaters';
 // Playing order, each with its made-up recording's length.
 const SONGS = [['Harbor Lights', 'PT4M12S', '4:12'], ['Neon Tide', 'PT4M14S', '4:14'], ['Ferry Home', 'PT4M05S', '4:05'], ['Saltwater Shuffle', 'PT3M29S', '3:29'], ['Pier Street Stomp', 'PT3M02S', '3:02']];
@@ -76,7 +77,7 @@ test('TUT-S Build a timed setlist: from the gig that needs one, five songs in pl
   await p.fill('#import-songs-textarea', SONGS.map(([t]) => t + ' - ' + ART).join('\n'));
   await p.click('#import-songs-preview-btn'); await p.check('#import-songs-lookup'); await p.click('#import-songs-commit-btn');
   await waitForToast(p, (t) => t.text.startsWith('Found recordings for 5 songs'), 30000);
-  await J.addGig(p, { months: 0, day: 19, name: GIG, venue: 'Pier Street Hall', settime: '8:00 PM' });
+  await J.addGig(p, { months: 0, ...PIER });   // the demo gig with every detail filled (tutorial-kit.mjs)
   await J.closeOverlays(p);
   await J.openTab(p, 'sets', '#sll');
   await p.waitForSelector('#sll .oot-needsl .nsl-row');
@@ -109,7 +110,7 @@ test('TUT-S Build a timed setlist: from the gig that needs one, five songs in pl
   // Typing inside its line (Rich, Dec 13: "It's linked for you" was said just before, so no second "already linked"):
   // the name is typed while "Type a name for the set" is said, then the finished name is rung.
   const nameBox = p.locator('#r636-setlist-name');
-  await R.type(pat, nameBox, SET, 45);   // 22 keys in about 1 s, inside the 1.2 s line
+  await R.type(pat, nameBox, SET, 45);   // 15 keys in under 1 s, inside the 1.2 s line
   await R.spot(pat, nameBox); await P.hold(pat, 1200); await R.unspot(pat);
   await R.until();
   // NO DEAD AIR (lead, Dec 13) and TUTORIAL-STYLE section 7 (purpose before the tap): the Create tap has its own line.

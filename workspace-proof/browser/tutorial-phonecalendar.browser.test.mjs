@@ -24,7 +24,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, CTX2 } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, CTX2, PIER_REH } from './tutorial-kit.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
 import { setlistBand, GIG, SET } from './tutorial-setlistband.mjs';
 import { keepCut } from './tutorial-recut.mjs';
@@ -66,7 +66,7 @@ test('TUT-CAL Your band calendar: the key, a gig, a rehearsal, a personal event 
   const sp = sam.page;
   // Off camera: the band, four songs, the gig on Dec 19 and its setlist (tutorial-setlistband.mjs).
   await setlistBand(J, pat, sam, init);
-  await J.addRehearsal(p, { months: 0, day: 15, title: REH, loc: 'The Garage', start: '7:00 PM', end: '9:00 PM' });
+  await J.addRehearsal(p, { months: 0, day: 15, title: REH, loc: 'The Garage', start: '7:00 PM', end: '9:00 PM', ...PIER_REH });   // a focus and notes: never "No focus, songs or notes yet"
   await J.closeOverlays(p);
   // Off camera: Pat can't play on Dec 22 (Calendar → the day → Blackout → Mark unavailable).
   await J.openTab(p, 'cal', '#sc-cal .dc');

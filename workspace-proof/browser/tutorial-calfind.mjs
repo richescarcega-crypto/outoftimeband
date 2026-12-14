@@ -111,6 +111,7 @@ export const tapToast = (R, s, sel, label, id, re, P = paced(R)) => toastTap(R, 
 export async function typeInLine(R, L, s, sel, text, share = 1) {
   const loc = typeof sel === 'string' ? s.page.locator(sel) : sel;
   if (process.env.OOT_RECORD_TUTORIAL !== '1') return loc.pressSequentially(text);
+  if (R.commit) R.commit();   // RING-THEN-SPEAK: fix the line's time (the moment it was said) before it's read
   const cue = R.cues[R.cues.length - 1];
   const now = () => (Date.now() - s.t0) / 1000;
   const end = cue.t + L.dur(cue.id);

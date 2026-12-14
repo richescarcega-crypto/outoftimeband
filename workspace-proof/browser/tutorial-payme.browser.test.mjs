@@ -81,7 +81,7 @@ test('TUT-PAYME How to pay me: Sam saves his Venmo as the way he likes to be pai
   // Request 88: the rings don't wait for the line's end (showEach does), so the typing that follows lands inside the line.
   if (RECORD) { for (const c of ['.hp-venmo', '.hp-cashapp', '.hp-paypal', '.hp-zelle']) { await R.spot(sam, sp.locator('#oot-pay-handles ' + c)); await sp.waitForTimeout(600); } await R.unspot(sam); }
   await sp.locator('#oot-pay-handles .hp-venmo').click();
-  await typeInLine(R, L, sam, '#oot-pay-handles .hp-venmo', '@sam-okafor-fictional');
+  await typeInLine(R, L, sam, '#oot-pay-handles .hp-venmo', '@sam-okafor-bass');
   await R.showEach(sam, [sp.locator('#oot-pay-handles .hp-venmo')], 900);   // what was typed, held and ringed
   await R.settle();   // DEAD-AIR (pay review, Dec 13): 0.8 s after the line, not 2 s
   // Request 163: "Pick your preferred way to be paid. In this example, tap Venmo." (the row isn't read out).
@@ -106,7 +106,7 @@ test('TUT-PAYME How to pay me: Sam saves his Venmo as the way he likes to be pai
   // What it left behind: Sam's Venmo, preferred.
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
   const handles = Object.values(await listDocs(testEnv, `bands/${B}/payHandles`));
-  assert.deepEqual(handles.map((h) => [h.venmo, h.prefer]), [['sam-okafor-fictional', 'venmo']]);
+  assert.deepEqual(handles.map((h) => [h.venmo, h.prefer]), [['sam-okafor-bass', 'venmo']]);
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
 
   if (RECORD) await new Promise((r) => setTimeout(r, 4000));   // the tail of the video is written before the phones close

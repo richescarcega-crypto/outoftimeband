@@ -33,7 +33,7 @@
 // so the Share button a Galaxy shows appears. Template 2 also sets the phones' clock with an init script (both runs).
 // Seeding: template 2's phones (L.INIT) start with Home's "New here?" banner already dismissed (localStorage
 // oot_newhere_off, as its ✕ leaves it), so it never covers a lesson; a lesson that shows the banner opts out with L.INIT_NEWHERE.
-import { performLessonTap, pointerStyle } from './tutorial-action.mjs';
+import { performLessonTap, pointerStyle, tapRipple } from './tutorial-action.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import crypto from 'node:crypto';
@@ -74,13 +74,7 @@ export function lesson(slug, opts = {}) {
   return { slug, v2, OUT, SCRIPT, NARR, VOICES, LINE, dur, VID, VCTX, INIT, INIT_NEWHERE };
 }
 
-export const FOOTAGE = `addEventListener('pointerdown', function (e) {
-  var d = document.createElement('div');
-  d.style.cssText = 'position:fixed;z-index:2147483647;pointer-events:none;left:' + (e.clientX - 26) + 'px;top:' + (e.clientY - 26) + 'px;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.35);border:3px solid rgba(255,215,94,.95);transition:transform .6s ease-out,opacity .6s ease-out;';
-  (document.body || document.documentElement).appendChild(d);
-  setTimeout(function () { d.style.transform = 'scale(1.7)'; d.style.opacity = '0'; }, 150);
-  setTimeout(function () { d.remove(); }, 900);
-}, true);
+export const FOOTAGE = `${tapRipple('rgba(255,255,255,.35)', '3px solid rgba(255,215,94,.95)')}
 if (!navigator.share) navigator.share = function () { return Promise.resolve(); };
 document.addEventListener('DOMContentLoaded', function () {
   var st = document.createElement('style');
@@ -131,8 +125,22 @@ export function recorder(L) {
   // stayed before the next line or the cut to the other phone.
   const holds = [], afters = []; let lastTap = null;
   const after = () => { if (lastTap) { afters.push({ line: lastTap.line, ms: Date.now() - lastTap.tapAt }); lastTap = null; } };
-  const say = (s, id) => { assert.ok(LINE[id], 'script has line ' + id); after(); cur = { id, s, t: at(s) }; cues.push({ id, who: LINE[id].who, t: cur.t }); };
-  const until = async (frac = 1, pad = 0.5) => { if (!RECORD) return; const left = cur.t + dur(cur.id) * frac + (frac === 1 ? pad : 0) - at(cur.s); if (left > 0) await cur.s.page.waitForTimeout(left * 1000); };
+  // RING-THEN-SPEAK (Dec 14; reviewers often saw the ring arrive a line late): a line's voice starts when the ring
+  // for what it names goes up, not when say() is called. Between the two the test may still be waiting (a toast
+  // fading, a sheet sliding in, a scroll), and the voice used to run over that wait with nothing ringed. So say() only
+  // notes the line; its time is fixed by the first of: a ring going up (spot, show, showEach, the kit's tap: the voice
+  // starts with the ring, RING_LEAD after it; 0, so a toast's line, said while the toast is up, isn't pushed past the
+  // toast's own time), or anything that waits on the line or moves on (until,
+  // settle, hold, type, the next say, a segment's end), which keeps the old time, the moment say() was called. A ring
+  // that comes more than RING_WAIT_MAX after say() also keeps the old time (something else is wrong; don't hide it).
+  const RING_LEAD = 0, RING_WAIT_MAX = 15;
+  const commit = (ring = false) => {
+    if (!cur || cur.c.t != null) return;
+    const now = at(cur.s);
+    cur.c.t = cur.t = ring && now - cur.said <= RING_WAIT_MAX ? now + RING_LEAD : cur.said;
+  };
+  const say = (s, id) => { assert.ok(LINE[id], 'script has line ' + id); commit(); after(); const c = { id, who: LINE[id].who, t: null }; cur = { id, s, said: at(s), t: null, c }; cues.push(c); };
+  const until = async (frac = 1, pad = 0.5) => { commit(); if (!RECORD) return; const left = cur.t + dur(cur.id) * frac + (frac === 1 ? pad : 0) - at(cur.s); if (left > 0) await cur.s.page.waitForTimeout(left * 1000); };
   const SEEN = 0.8;   // after a tap's result (and its own 2 s), the new screen holds still this long more
   /** The label a line quotes must be the control's own words (a leading icon or "+" aside; letter case is styling). */
   const sameLabel = async (s, sel, label) => {
@@ -152,7 +160,7 @@ export function recorder(L) {
   const spot = async (s, loc) => {
     if (!RECORD) return;
     for (let k = 0; ; k++) {
-      try { await loc.scrollIntoViewIfNeeded({ timeout: 3000 }); await s.page.evaluate((x) => window.__spot(x), await loc.boundingBox({ timeout: 3000 })); return; }
+      try { await loc.scrollIntoViewIfNeeded({ timeout: 3000 }); await s.page.evaluate((x) => window.__spot(x), await loc.boundingBox({ timeout: 3000 })); commit(true); return; }
       catch (e) { if (k === 2) throw e; await s.page.waitForTimeout(400); }
     }
   };
@@ -172,13 +180,14 @@ export function recorder(L) {
       if (badgeAtTap && badgeAtTap.s === s) { (badgeAtTap.g.badges = badgeAtTap.g.badges || []).push({ t: (r.tapAt - s.t0) / 1000, text: badgeAtTap.text }); badgeAtTap = null; }
       return r;
     };
-    if (!L.v2) return t(await performLessonTap(s.page, el, () => until(1, 0), settleFn));
+    const rung = () => commit(true);
+    if (!L.v2) return t(await performLessonTap(s.page, el, () => until(1, 0), settleFn, rung));
     await toastsGone(s.page);
     await el.scrollIntoViewIfNeeded();
     const b = await el.boundingBox();
     const small = b && Math.min(b.width, b.height) < 32;
     const z = small ? { who: LINE[cur.id].who, a: at(s), z: Math.min(b.width, b.height) < 20 ? 2 : 1.6, cx: b.x + b.width / 2, cy: b.y + b.height / 2 } : null;
-    t(await performLessonTap(s.page, el, () => until(1, 0), settleFn));
+    t(await performLessonTap(s.page, el, () => until(1, 0), settleFn, rung));
     if (z) { await s.page.waitForTimeout(500); z.b = at(s); zooms.push(z); }
   };
   // Every tap on camera, by the line it was said under (one line, one tap: no tap happens in silence).
@@ -211,10 +220,10 @@ export function recorder(L) {
     await until(1, 0); await s.page.waitForTimeout(400); await unspot(s);
   };
   const settle = async () => { await until(1, 0); if (RECORD) await cur.s.page.waitForTimeout(SEEN * 1000); };
-  const hold = (s, ms) => (RECORD ? s.page.waitForTimeout(ms) : Promise.resolve());
+  const hold = (s, ms) => { commit(); return RECORD ? s.page.waitForTimeout(ms) : Promise.resolve(); };
   // ms: the per-key delay on camera (70 ms reads as typing; a form of several fields uses less, so each field is done
   // by the time its words end: Rich, request 88).
-  const type = (s, sel, text, ms = 70) => (typeof sel === 'string' ? s.page.locator(sel) : sel).pressSequentially(text, { delay: RECORD ? ms : 0 });
+  const type = (s, sel, text, ms = 70) => (commit(), typeof sel === 'string' ? s.page.locator(sel) : sel).pressSequentially(text, { delay: RECORD ? ms : 0 });
   for (const k of Object.keys(ANCHORS)) delete ANCHORS[k];
   // VIDEO-DRIFT anchor: right after a segment ends (off camera), flash the marker and log the phone-clock time it is
   // up. Not awaited, so callers stay unchanged; the marker is gone ANCHOR_MS later.
@@ -241,7 +250,7 @@ export function recorder(L) {
       if (RECORD && !seen.has(who)) { seen.add(who); g.startMark = { kind: 'start', who }; flash(s, who, g.startMark, 0); }
       return g;
     },
-    end: (g, s) => { after(); g.e = at(s); segs.push(g); if (RECORD) flash(s, g.who, { kind: 'end', e: g.e }, ANCHOR_GAP_MS); },
+    end: (g, s) => { commit(); after(); g.e = at(s); segs.push(g); if (RECORD) flash(s, g.who, { kind: 'end', e: g.e }, ANCHOR_GAP_MS); },
     /** BADGE-OVERRIDE (Rich, Dec 13): from now on in this segment the badge reads `text` (e.g. Sam is the bandleader of the
      *  band he just started: "BANDLEADER · Sam's phone"). Its colours are that role's (CAST). Call it once the new screen is up. */
     badge: (g, s, text) => { (g.badges = g.badges || []).push({ t: at(s), text }); },
@@ -272,8 +281,8 @@ export function recorder(L) {
     console.log(`TAPS ${L.slug} taps=${n} narrated=${n - multi.reduce((a, [, k]) => a + k - 1, 0)}` + (multi.length ? ' shared: ' + multi.map(([id, k]) => id + '×' + k).join(' ') : ''));
     if (!process.env.OOT_TAPS_AUDIT) assert.deepEqual(multi, [], 'every tap has its own line');
   };
-  const allQuotedChecked = () => { narratedTaps(); timing(); for (const l of L.SCRIPT.lines) for (const t of l.taps || []) assert.ok(l.text.includes(t), l.id + ' quotes ' + t); };
-  return { at, say, closing, until, sameLabel, spot, unspot, tap, quick, show, showEach, settle, hold, type, seg, cues, segs, zooms, allQuotedChecked, afterNextTap };
+  const allQuotedChecked = () => { commit(); narratedTaps(); timing(); for (const l of L.SCRIPT.lines) for (const t of l.taps || []) assert.ok(l.text.includes(t), l.id + ' quotes ' + t); };
+  return { at, say, commit, closing, until, sameLabel, spot, unspot, tap, quick, show, showEach, settle, hold, type, seg, cues, segs, zooms, allQuotedChecked, afterNextTap };
 }
 
 // ── Cutting the clip (footage only): phone segments in story order, a name label when the phone changes, a closing
@@ -344,6 +353,14 @@ export const T2 = { W: 824, H: 1780, BAR: 80, PHONE_H: 1700, FPS: 30, CAP_CHARS:
 export const CTX2 = { viewport: { width: 412, height: 850 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, timezoneId: 'America/Chicago', locale: 'en-US' };
 export const CLOCK = '2026-12-10T18:20:00-06:00';   // Thursday, Dec 10, 6:20 PM in Chicago
 export const BAND = 'Harbor Street Band';
+/** The band's demo gig, one story across the lessons (Dec 14): Pier Street Social at Pier Street Hall on Saturday Dec 19,
+ *  with every detail filled, so Calendar → Gig details, the show view and a sub's view never read "Not set". Load-in is
+ *  5:30 PM: booked at 6:00 (Book a gig), moved to 5:30 (Change or cancel a gig; the announcement says the same). A lesson
+ *  that films an earlier or later step overrides the field it changes (change-gig's 6:00, gig-day's day-of 5:00).
+ *  Spread it into J.addGig: J.addGig(p, { months: 0, day: PIER.day, ...PIER }). */
+export const PIER = { day: 19, name: 'Pier Street Social', venue: 'Pier Street Hall', street: '200 Pier Road', city: 'Port Fiction', loadin: '5:30 PM', sc: '6:30 PM', settime: '8:00 PM', notes: 'Use the side door on Pier Road' };
+/** The rehearsal before it (phone-calendar), with a focus and notes, so its details never read "No focus, songs or notes yet". */
+export const PIER_REH = { focus: 'Run the Pier Street Set top to bottom, with the new ending on Harbor Lights', notes: 'Bring the in-ear packs' };
 /** VIDEO-DRIFT anchors, by cast key: the phone-clock times at which the kit flashed its off-camera marker. */
 const ANCHORS = {};
 /** The logged VIDEO-DRIFT markers ({who: [{kind, t, off?, e?}]}): read to keep a take; set to re-cut a kept take. */
@@ -372,13 +389,7 @@ export function clockScript(iso) {
 }
 
 /** Footage helpers for template 2: the gold ring with the 30 % dim, the tap ripple, toast clearing, a stand-in share. */
-export const FOOTAGE2 = `addEventListener('pointerdown', function (e) {
-  var d = document.createElement('div');
-  d.style.cssText = 'position:fixed;z-index:2147483647;pointer-events:none;left:' + (e.clientX - 26) + 'px;top:' + (e.clientY - 26) + 'px;width:52px;height:52px;border-radius:50%;background:rgba(245,197,24,.28);border:3px solid #f5c518;transition:transform .6s ease-out,opacity .6s ease-out;';
-  (document.body || document.documentElement).appendChild(d);
-  setTimeout(function () { d.style.transform = 'scale(1.7)'; d.style.opacity = '0'; }, 150);
-  setTimeout(function () { d.remove(); }, 900);
-}, true);
+export const FOOTAGE2 = `${tapRipple('rgba(245,197,24,.28)', '3px solid #f5c518')}
 if (!navigator.share) navigator.share = function () { return Promise.resolve(); };
 document.addEventListener('DOMContentLoaded', function () {
   var st = document.createElement('style'); st.textContent = '@keyframes __tick{from{transform:translateX(0)}to{transform:translateX(-2px)}}'; document.head.appendChild(st);

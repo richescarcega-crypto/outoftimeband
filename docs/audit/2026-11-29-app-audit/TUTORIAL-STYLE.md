@@ -10,8 +10,12 @@ Watch the cut as a musician who has never seen the app. At every second you must
 
 ## 1. Say it the way a person would
 
-- Open with one plain question a musician would ask: "Want your gigs in your phone's native calendar?" No "own",
-  no stacked possessives, no app jargon ("role" → "make someone an admin").
+- Open with one plain statement of what the lesson helps you do: "Message your bandmates right in the app, all
+  together or one at a time." / "To help your bandleader pay you, add your payment preferences in the Pay tab." No
+  "Want to…?" and no other question opener: the bandleader replaced them with plain statements of purpose
+  (requests 143, 159, 160, 163). No "own", no stacked possessives, no app jargon ("role" → "make someone an admin").
+- Don't read a list of fields or options aloud ("name, date, venue, set time…"), unless the button-row or ⋮ menu
+  rule below requires it. Anything you do name, ring on screen while it's named.
 - Introduce things the way you'd show a friend: "Let me show you the band app's calendar key." Never a quiz
   ("Not sure what the marks mean?").
 - Name things precisely, every time:
