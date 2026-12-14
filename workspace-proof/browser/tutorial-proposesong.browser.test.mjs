@@ -103,35 +103,43 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   await sp.waitForSelector('#songs-menu-btn', { state: 'visible' });
   R.say(sam, 'dots');
   await P.quick(sam, sp.locator('#songs-menu-btn'));
-  await RR.menu(sam, sp.locator('#songs-action-sheet'), [['opts', 4], ['opts2', 2]], ['Add new song', 'Import or paste songs', 'Suggest a song', 'Song suggestions', 'Find missing details', 'Share library']);
+  // The full Songs ⋮ tour: Suggest a song is the first lesson in Help that opens it (Rich's menu rule).
+  await RR.menu(sam, sp.locator('#songs-action-sheet'), [['opts', 3], ['opts2', 3]], ['Add new song', 'Import or paste songs', 'Suggest a song', 'Song suggestions', 'Find missing details', 'Share library']);
   R.say(sam, 'open');
   const sg = sp.locator('#songs-action-sheet .songs-sheet-btn.ss-suggest');
   await P.tap(sam, sg, 'Suggest a song', sg.locator('.songs-sheet-btn-label'));
   await sp.waitForSelector('#oot-sugg .sg-find');
   R.say(sam, 'find');
   await RR.type(sam, '#oot-sugg .sg-find', 'neon tide tidewaters');
+  await R.until(1, 0);   // NO DEAD AIR (first take, Dec 14: 3.8 s here): the Find line follows the typing at once
+  // Calsongs review (Dec 14): "Type…, then tap Find" was two actions in one line; Find now has its own line and ring.
+  R.say(sam, 'go');
   await P.tap(sam, '#oot-sugg .sg-find-go', 'Find');
   await sp.waitForFunction(() => document.querySelectorAll('#oot-sugg .sg-result').length === 3 && document.querySelectorAll('#oot-sugg .af-rlen').length === 3, null, { timeout: 10000 });
-  // NO DEAD AIR (lead, Dec 13: nothing silent over 3.5 s): the versions that come back are said and rung.
   R.say(sam, 'versions');
-  await R.showEach(sam, [0, 1, 2].map((i) => sp.locator('#oot-sugg .sg-result').nth(i)));
+  await R.showEach(sam, [0, 1, 2].map((i) => sp.locator('#oot-sugg .sg-result').nth(i)), 1100);
   R.say(sam, 'pick');
   await P.quick(sam, sp.locator('#oot-sugg .sg-result').nth(1));   // the studio recording, 4:14
+  // NO DEAD AIR (first take, Dec 14: 4.2 s here): a short line while the look-up runs, as in Add a song.
+  R.say(sam, 'lookup');
+  await RR.along(sam, 'lookup', [[sp.locator('#oot-sugg .lk-panel'), 'recording']], 0);
   await sp.waitForSelector('#oot-sugg .lk-panel[data-state="done"]', { timeout: 20000 });
+  await R.until(1, 0); await P.hold(sam, 500);   // a breath between the two look-up lines (first take: 0.09 s)
   assert.deepEqual(await Promise.all(['.sg-title', '.sg-artist', '.sg-dur', '.sg-lyrics'].map((c) => sp.inputValue('#oot-sugg ' + c))), ['Neon Tide', ART, '4:14', LYRICS]);
   R.say(sam, 'filled');
-  // SHOW-EACH (rule 16): its length, then its lyrics page, as said.
-  await R.showEach(sam, ['dur', 'lyrics'].map((f) => sp.locator(`#oot-sugg .lk-panel .lk-row[data-f="${f}"]`)));
+  await RR.along(sam, 'filled', [[sp.locator('#oot-sugg .lk-panel .lk-row[data-f="dur"]'), 'length'], [sp.locator('#oot-sugg .lk-panel .lk-row[data-f="lyrics"]'), 'lyrics page']]);
   R.say(sam, 'note');
   await sp.locator('#oot-sugg .sg-note').scrollIntoViewIfNeeded();
-  // TYPING-PACE (Rich, request 88): typing never trails its words. The note (31 keys) at the kit's 70 ms a key ran past
-  // its 1.7 s line, so it's typed at 35 ms a key, then held as before.
+  if (RECORD) await R.spot(sam, sp.locator('#oot-sugg .sg-note'));
+  // TYPING-PACE (Rich, request 88): typing never trails its words.
   await sp.locator('#oot-sugg .sg-note').pressSequentially('Great closer for the second set', { delay: RECORD ? 35 : 0 });
   await RR.done(sam, '#oot-sugg .sg-note');
   await P.settle(sam);
   R.say(sam, 'send');
-  // Rich, Dec 13: before the send, what goes is ringed as it's said: the song, its playing time, the note.
-  await R.showEach(sam, ['.sg-title', '.sg-dur', '.sg-note'].map((c) => sp.locator('#oot-sugg ' + c)));
+  // Rich, Dec 13: before the send, what goes is ringed as it's said: the song, its length, the note.
+  await RR.along(sam, 'send', [[sp.locator('#oot-sugg .sg-title'), 'song'], [sp.locator('#oot-sugg .sg-dur'), 'length'], [sp.locator('#oot-sugg .sg-note'), 'note']]);
+  // Calsongs review: "Tap Suggest song" was said while the ring was still on the note; the tap has its own line now.
+  R.say(sam, 'tapsend');
   await toastTap(R, P, sam, '#oot-sugg .sg-save', 'Suggest song', 'sent', /^Suggested — your bandmates can listen and vote\.$/);
   R.seg.end(g, sam);
 
@@ -149,17 +157,16 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   assert.equal(flat(await row.locator('.sg-rec').innerText()), '▶ Neon Tide · The Tidewaters - Topic', 'the recording Sam chose');
   assert.equal(flat(await row.locator('.sg-details').innerText()), 'Length 4:14 (MusicBrainz) · Lyrics ↗ · video runs 4:14');
   R.say(pat, 'see3');
-  // NO RE-WALK (Rich, request 75): Sam's phone already walked the recording, length and lyrics page,
-  // so Pat's copy is checked here and held about 3 s with no rings.
-  for (const sel of ['.sg-rec', '.sg-details .sg-d', '.sg-lyr']) await row.locator(sel).first().waitFor({ state: 'visible' });
-  await P.hold(pat, 3000);
+  // NO RE-WALK (Rich, request 75): Sam's phone already walked the details; Pat's card is rung as a whole.
+  await P.show(pat, row);
   // The album art opens the recording on YouTube (outside the app), so it is pointed at, not tapped.
   assert.equal(await row.locator('.sg-art.sg-listen').getAttribute('aria-label'), 'Listen to Neon Tide on YouTube');
+  R.say(pat, 'listen');
+  await RR.along(pat, 'listen', [[row.locator('.sg-art.sg-listen'), 'picture']]);
+  // Calsongs review: "Pat taps thumbs up" was said while the ring was on the picture; the tap has its own line and ring.
   R.say(pat, 'vote');
-  await R.showEach(pat, [row.locator('.sg-art.sg-listen')]);
   await P.quick(pat, row.locator('.sg-yes'));
   await pp.waitForFunction(() => { const b = document.querySelector('#oot-sugg .sg-row .sg-yes'); return b && b.getAttribute('aria-pressed') === 'true'; }, null, { timeout: 10000 });
-  // NO DEAD AIR (lead, Dec 13: nothing silent over 3.5 s): the count going to two is said as it happens.
   assert.match(flat(await row.locator('.sg-yes').innerText()), /\b2$/, 'Sam\'s vote and Pat\'s');
   R.say(pat, 'votes');
   await P.show(pat, row.locator('.sg-yes'));
@@ -167,10 +174,19 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   // TOAST LINE (Rich, Dec 13): "Neon Tide was added to the song list." is said while it's up, ringed (toastTap).
   await toastTap(R, P, pat, row.locator('.sg-accept'), 'Accept into Songs', 'added', /^Neon Tide was added to the song list\.$/);
   await pp.waitForSelector('#song-info-modal.on .sd-add-setlist', { timeout: 10000 });
-  // NO DEAD AIR (Rich via lead, Dec 13): the accepted song's page is named while its length is ringed.
+  R.say(pat, 'page');
+  await RR.along(pat, 'page', [[pp.locator('#song-info-modal #si-dur'), 'length'], [pp.locator('#song-info-modal #si-yt'), 'recording']]);
+  // Calsongs review: "Neon Tide is in Songs now" was said over the song's page. Its page is closed, and the song is
+  // rung in the Songs list underneath (the banner opened Song suggestions on the Songs tab).
+  R.say(pat, 'close');
+  await P.quick(pat, pp.locator('#song-info-modal .moh button[aria-label="Close song details"]'));
+  await pp.waitForSelector('#song-info-modal.on', { state: 'hidden', timeout: 10000 });
+  assert.ok(await pp.locator('#sc-songs').isVisible(), 'Songs is the tab underneath');
+  const card = pp.locator('#library-list .song-lib-card', { hasText: 'Neon Tide' }).first();
+  await card.waitFor({ state: 'visible', timeout: 10000 });
+  assert.match(flat(await card.innerText()), /4:14/, 'its length shows in the list');
   R.say(pat, 'insongs');
-  await P.show(pat, pp.locator('#song-info-modal #si-dur'));
-  await R.until();
+  await RR.along(pat, 'insongs', [[card, 'Neon Tide']]);
   await P.settle(pat);
   await R.closing(pat, 'next');
   R.seg.end(g, pat);

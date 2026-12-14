@@ -5,13 +5,13 @@
   "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
   "leader": "Pat Rivera (fictional bandleader)",
   "musician": "Sam Okafor (fictional bass player)",
-  "note": "Starts on Home (TUT-RECUT rule 10). Sam: Home → Songs ⋮ → Suggest a song → Find → tap the version (length and lyrics page fill in) → a note → Suggest song. Pat: Home shows the suggestion waiting → Songs, the red dot on ⋮ → Song suggestions with its red 1 → Sam's suggestion with its details and album art → thumbs up → Accept into Songs → the song in Songs. The songs, artists and recordings are fictional; YouTube and the song lookup are answered by the test.",
+  "note": "Starts on Home (TUT-RECUT rule 10). Sam: Home → Songs ⋮ (toured: the first lesson in Help that opens it) → Suggest a song → type → Find → tap the version (length and lyrics page fill in) → a note → what goes (ringed) → Suggest song. Pat: the banner on Home → Song suggestions → Sam's suggestion → the picture (listen) → thumbs up → two votes → Accept into Songs → the song's page → X → Songs → Neon Tide in the list. Re-taken Dec 14 (calsongs review): statement opener, one tap per line with the ring on it, every named thing rung. The songs, artists and recordings are fictional; YouTube and the song lookup are answered by the test.",
   "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
   "lines": [
     {
       "id": "hook",
       "who": "sam",
-      "text": "Want to suggest a song for the band, with the exact recording?"
+      "text": "Suggest a song to the band, with the exact recording you mean."
     },
     {
       "id": "tab",
@@ -26,12 +26,12 @@
     {
       "id": "opts",
       "who": "sam",
-      "text": "Options include Add new song, Quick paste, Suggest a song and Song suggestions."
+      "text": "It has Add new song, Import or paste songs and Suggest a song."
     },
     {
       "id": "opts2",
       "who": "sam",
-      "text": "Then Find missing details and Share library."
+      "text": "Then Song suggestions, Find missing details and Share library."
     },
     {
       "id": "open",
@@ -44,10 +44,15 @@
     {
       "id": "find",
       "who": "sam",
+      "text": "Type the song and who plays it."
+    },
+    {
+      "id": "go",
+      "who": "sam",
+      "text": "Then tap Find.",
       "taps": [
         "Find"
-      ],
-      "text": "Type the song and who plays it, then tap Find."
+      ]
     },
     {
       "id": "versions",
@@ -60,24 +65,32 @@
       "text": "Tap the version you mean."
     },
     {
+      "id": "lookup",
+      "who": "sam",
+      "text": "The app looks up that recording's details."
+    },
+    {
       "id": "filled",
       "who": "sam",
-      "text": "The app fills in its length and lyrics page automatically.",
-      "speed": 0.9
+      "text": "The app fills in its length and lyrics page for you."
     },
     {
       "id": "note",
       "who": "sam",
-      "text": "Optionally, add a note for the band, saying why you picked it."
+      "text": "You can add a note for the band, saying why you like it."
     },
     {
       "id": "send",
       "who": "sam",
-      "text": "Your pick, its length and your note go to the band. Tap Suggest song.",
+      "text": "The song, its length and your note go to the band."
+    },
+    {
+      "id": "tapsend",
+      "who": "sam",
+      "text": "Tap Suggest song.",
       "taps": [
         "Suggest song"
-      ],
-      "speed": 0.9
+      ]
     },
     {
       "id": "sent",
@@ -92,26 +105,30 @@
     {
       "id": "see3",
       "who": "pat",
-      "text": "Pat sees your suggestion, with all its details.",
-      "speed": 0.9
+      "text": "Pat sees Sam's suggestion, with all its details."
+    },
+    {
+      "id": "listen",
+      "who": "pat",
+      "text": "The picture plays Sam's recording, so Pat can listen first."
     },
     {
       "id": "vote",
       "who": "pat",
-      "text": "Pat can listen and vote. Pat taps thumbs up."
+      "text": "Then Pat taps thumbs up."
     },
     {
       "id": "votes",
       "who": "pat",
-      "text": "Your suggestion counts as one vote. Pat's makes two."
+      "text": "Suggesting it counts as Sam's vote, so Pat's thumbs up makes two."
     },
     {
       "id": "accept",
       "who": "pat",
+      "text": "The bandleader has the final say. Pat taps Accept into Songs.",
       "taps": [
         "Accept into Songs"
-      ],
-      "text": "After the vote, the bandleader decides. Pat taps Accept into Songs."
+      ]
     },
     {
       "id": "added",
@@ -119,9 +136,19 @@
       "text": "A green note says Neon Tide was added to the song list."
     },
     {
+      "id": "page",
+      "who": "pat",
+      "text": "Its page opens, with the length and recording Sam found."
+    },
+    {
+      "id": "close",
+      "who": "pat",
+      "text": "Pat taps the X at the top right to close this screen."
+    },
+    {
       "id": "insongs",
       "who": "pat",
-      "text": "Neon Tide is in Songs now, with its length, its recording and its lyrics page."
+      "text": "Back in Songs, Neon Tide is in the list now, with its length."
     },
     {
       "id": "next",
