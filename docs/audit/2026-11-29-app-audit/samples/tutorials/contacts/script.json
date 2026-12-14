@@ -8,7 +8,12 @@
     {
       "id": "hook",
       "who": "pat",
-      "text": "Want to add a band contact? From Home, tap Mates.",
+      "text": "Keep your venue, sound tech and promoter numbers where the band can find them."
+    },
+    {
+      "id": "hook2",
+      "who": "pat",
+      "text": "From Home, tap Mates.",
       "taps": [
         "Mates"
       ]
@@ -39,7 +44,7 @@
     {
       "id": "pref",
       "who": "pat",
-      "text": "Select their preferred contact method."
+      "text": "Under Preferred way to reach them, pick Text."
     },
     {
       "id": "save",
@@ -47,12 +52,12 @@
       "taps": [
         "Add contact"
       ],
-      "text": "Tap Add contact. Once it's saved, every band member has it in their contacts."
+      "text": "To save Marco for the whole band, tap Add contact."
     },
     {
       "id": "added",
       "who": "pat",
-      "text": "Marco added to band contacts, for the whole band."
+      "text": "Marco added to band contacts."
     },
     {
       "id": "sam",
@@ -72,7 +77,7 @@
     {
       "id": "open",
       "who": "sam",
-      "text": "Sam taps it."
+      "text": "Sam taps Marco's name to open the card."
     },
     {
       "id": "reach",
@@ -82,7 +87,7 @@
     {
       "id": "reachpref",
       "who": "sam",
-      "text": "Marco's preferred method is text, so it's listed first and labelled Preferred."
+      "text": "Marco's preferred way is Text, so it's listed first and labelled Preferred."
     },
     {
       "id": "cardph",
@@ -100,11 +105,6 @@
       "text": "Below that is Marco's venue, Pier Street Hall."
     },
     {
-      "id": "cardpref",
-      "who": "sam",
-      "text": "And Prefers shows the method Pat chose earlier: a text."
-    },
-    {
       "id": "carddots",
       "who": "sam",
       "text": "Sam taps the contact's three dots."
@@ -118,11 +118,6 @@
       "id": "cardx",
       "who": "sam",
       "text": "Sam taps the X to close the menu."
-    },
-    {
-      "id": "more",
-      "who": "sam",
-      "text": "Any band member can add or update a contact, and the change reaches everyone."
     },
     {
       "id": "next",

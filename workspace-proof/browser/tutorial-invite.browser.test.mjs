@@ -52,7 +52,7 @@ after(async () => {
   if (testEnv) await testEnv.cleanup();
 });
 
-test('TUT-INVITE Invite your musicians: Pat makes Sam\'s invitation from Mates, sees it Pending, and Sam appears on Mates once he joins', { timeout: 480000 }, async () => {
+test('TUT-INVITE Invite your musicians: Pat makes Sam\'s invitation from Mates, sees it Pending, and Sam appears on Mates once Sam joins', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const R = recorder(L), P = paced(R);
   const pat = await J.phone('TUTIV-pat', [], L.INIT + '\n' + SHARE + '\n' + BLUR, L.VCTX);
@@ -81,6 +81,7 @@ test('TUT-INVITE Invite your musicians: Pat makes Sam\'s invitation from Mates, 
   await p.locator('#oot-invite .inv-for').click();
   await R.type(pat, '#oot-invite .inv-for', 'Sam (bass)');
   await held(R, pat, '#oot-invite .inv-for');   // the finished entry, ringed
+  await R.until(1, 0.2);   // the longer "Under Who is it for…" line ends before the next starts (NO-OVERLAP)
   // Rich (request 75/Video 21): name both choices, in order, each ringed; Musician stays picked (nothing tapped).
   const roles = p.locator('#oot-invite .inv-role');
   assert.deepEqual((await roles.allInnerTexts()).map((x) => x.trim()), ['Musician', 'Sub'], 'Musician, then Sub');
@@ -110,14 +111,22 @@ test('TUT-INVITE Invite your musicians: Pat makes Sam\'s invitation from Mates, 
     await P.show(pat, p.locator('#oot-invite ' + sel));
     await P.settle(pat);
   }
+  // Rich, Dec 13: how long a link lasts; review Dec 14: said while the sheet's own "Works until" note is ringed, and the
+  // link is for one person (never one link shared with several).
+  R.say(pat, 'days');
+  assert.match(fs.readFileSync(path.join(REPO_ROOT, 'js', 'oot-band-setup.js'), 'utf8'), /var INVITE_DAYS = 7;/, 'links last 7 days, as said');
+  const note = p.locator('#oot-invite .onb-muted', { hasText: 'Works until' }).first();
+  assert.match(flat(await note.innerText()), /^Works until \S+\. It works once, for one person/);
+  await P.show(pat, note);
+  await P.settle(pat);
+  // appfix-g: after a link is made, Invite another starts the next person's form (named and ringed, not tapped).
+  R.say(pat, 'another');
+  await R.sameLabel(pat, '#oot-invite .inv-another', 'Invite another');
+  await P.show(pat, p.locator('#oot-invite .inv-another'));
+  await P.settle(pat);
   R.say(pat, 'list');
   const pending = p.locator('#oot-invite .inv-row[data-status="pending"]');
   assert.match(await pending.innerText(), /Pending · for Sam \(bass\)/);
-  await P.show(pat, pending);
-  await P.settle(pat);
-  // Rich, Dec 13: how long a link lasts, said while the pending row's "works until" date is ringed.
-  R.say(pat, 'days');
-  assert.match(fs.readFileSync(path.join(REPO_ROOT, 'js', 'oot-band-setup.js'), 'utf8'), /var INVITE_DAYS = 7;/, 'links last 7 days, as said');
   assert.match(await pending.innerText(), /works until \S+/);
   await P.show(pat, pending);
   await P.settle(pat);
@@ -128,6 +137,7 @@ test('TUT-INVITE Invite your musicians: Pat makes Sam\'s invitation from Mates, 
   await P.tap(pat, pending.locator('.inv-revoke'), 'Cancel invitation');
   await p.waitForSelector('#app-confirm', { state: 'visible' });
   assert.equal(flat(await p.innerText('#app-confirm-ok')), 'Cancel invitation', 'the dialog button the line names');
+  assert.equal(flat(await p.innerText('#app-confirm-title')), 'Cancel this invitation?', 'appfix-g: the confirm asks plainly');
   R.say(pat, 'wrongok');
   await toastTap(R, P, pat, '#app-confirm-ok', 'Cancel invitation', 'wrongdone', /^Invitation canceled$/);
   await p.locator('#oot-invite .inv-row[data-status="pending"]').waitFor({ state: 'detached', timeout: 15000 });
@@ -138,7 +148,7 @@ test('TUT-INVITE Invite your musicians: Pat makes Sam\'s invitation from Mates, 
   await P.tap(pat, '#oot-invite .inv-create', 'Create invitation link');
   await p.waitForFunction((old) => { const i = document.querySelector('#oot-invite .inv-link'); return i && i.value && i.value !== old; }, firstLink, { timeout: 15000 });
   await p.locator('#oot-invite .inv-row[data-status="pending"]').first().waitFor({ timeout: 15000 });
-  await P.settle(pat);
+  // Silence gate (Dec 14 re-take: 4.5 s here): the tap's own hold shows the new link; then straight to the X.
   const link = await p.inputValue('#oot-invite .inv-link');   // SHORTCUT: handed to Sam's phone by the test
   R.say(pat, 'close');
   await P.quick(pat, p.locator('#oot-invite .inv-close'));
@@ -181,7 +191,8 @@ test('TUT-INVITE Invite your musicians: Pat makes Sam\'s invitation from Mates, 
   await J.waitOnb(sp, 'none');
   await homeHasArt(sp);
   R.say(sam, 'home');
-  await P.show(sam, sp.locator('#oot-newhere .nh-go'));   // no settle after: the hold on Pat's phone follows (silence gate)
+  await P.show(sam, sp.locator('#oot-newhere .nh-go'));
+  await P.hold(sam, 900);   // review Dec 14: the line ends on Sam's Home, well before the cut to Pat's Mates
   R.seg.end(g, sam);
   // No off-camera change to Sam: Pat's Mates shows Sam exactly as Sam joined (initials, no photo yet), so nothing
   // appears that the viewer didn't see happen.

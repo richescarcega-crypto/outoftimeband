@@ -5,7 +5,7 @@
 // Pat: both Add buttons named and ringed → + Add your logo → an iPhone HEIC photo is turned away with the app's own
 // how-to → the PNG logo (what works best, said as it's picked) → Circle → How it looks in the app → drag Size on Home →
 // Save; the Add button is gone and the logo is in its place. Add a band photo → the photo → Show the whole photo → Save;
-// its Add button is gone too. Home ⋮: Change logo and Change band photo named and ringed (for later changes). Sam: his
+// its Add button is gone too. Home ⋮: Change logo and Change band photo named and ringed (for later changes). Sam: their
 // Home shows it.
 //
 // It also proves what the app accepts and says: a HEIC file gets "This photo is in HEIC format, which the app can't read
@@ -15,7 +15,7 @@
 // Shortcuts a musician can't take (named, per CLAUDE.md):
 //   - the invitation links are handed between phones by the test, off camera; Ed, Jo and Dana join on phones that are
 //     closed straight after;
-//   - each picture is handed to the picker with setInputFiles (a person picks it from Files or Gallery): the bandleader's
+//   - each Choose a photo tap opens the phone's picker, which the test answers (fileChooser.setFiles; a person picks from Files or Gallery): the bandleader's
 //     Harbor Street Band art and a HEIC test fixture;
 //   - the fictional band starts with no logo or photo (harborStreet noArt): made off camera through the app's sign-up;
 //   - Size on Home is dragged with the mouse (a finger on a phone);
@@ -86,10 +86,19 @@ test('TUT-LOOK Make it your band: Pat adds the logo (HEIC turned away, Circle, s
   const choose = p.locator('#oot-media label.pc-pick-choose');
   await choose.waitFor({ state: 'visible' });
   assert.match(flat(await choose.innerText()), /^🖼️ Choose a photo/);
-  R.say(pat, 'heic');
-  await P.show(pat, choose, 900);
-  await p.setInputFiles('#oot-media .med-file', path.join(FIX, 'phone-photo.heic'));   // SHORTCUT: setInputFiles
+  // Review Dec 14: every Choose a photo is tapped on its own line. The phone's own photo picker can't be filmed:
+  // Playwright takes the chooser the tap opens (SHORTCUT: fileChooser.setFiles).
+  const pick = async (id, file) => {
+    R.say(pat, id);
+    const picked = p.waitForEvent('filechooser').then((c) => c.setFiles(file));   // loads during the tap's hold
+    await P.tap(pat, choose, 'Choose a photo', choose.locator('.med-pick-t'));
+    await picked;
+  };
+  await pick('choose', path.join(FIX, 'phone-photo.heic'));
   await p.waitForSelector('#oot-media .med-error', { state: 'visible' });
+  R.say(pat, 'heic');
+  await P.show(pat, p.locator('#oot-media .med-error'));
+  await P.settle(pat);
   assert.equal(flat(await p.innerText('#oot-media .med-error')), 'This photo is in HEIC format, which the app can\'t read yet.');
   assert.match(flat(await p.innerText('#oot-media .med-help-format')), /^On iPhone, open the photo, tap Share → Save to Files/);
   // Dec 13 silence gate: the help is read out while it's ringed, not held in silence (4.9 s).
@@ -97,11 +106,11 @@ test('TUT-LOOK Make it your band: Pat adds the logo (HEIC turned away, Circle, s
   await P.show(pat, p.locator('#oot-media .med-help-format'), 2500);
   await P.settle(pat);
   R.say(pat, 'best');
-  await P.show(pat, choose, 900);
-  await p.setInputFiles('#oot-media .med-file', HARBOR_ART.logo);   // SHORTCUT: setInputFiles
+  await R.until(1, 0.3);
+  await pick('choose2', HARBOR_ART.logo);
   await p.waitForSelector('#oot-media .med-save', { state: 'visible' });
   await p.waitForFunction(() => /^Save$/.test((document.querySelector('#oot-media .med-save') || {}).textContent || ''));
-  await P.settle(pat);
+  // Silence gate (Dec 14 take: 4.4 s here): the shape row is named as soon as the logo is up.
   // The shape row, left to right: Original shape, then Circle (the one tapped).
   assert.deepEqual(await p.$$eval('#oot-media .med-shape', (bs) => bs.filter((b) => b.offsetParent).map((b) => b.dataset.v)), ['original', 'circle'], 'the shape row is these two, both named');
   R.say(pat, 'shape');
@@ -113,6 +122,8 @@ test('TUT-LOOK Make it your band: Pat adds the logo (HEIC turned away, Circle, s
   R.say(pat, 'preview');
   await P.show(pat, p.locator('#oot-media .med-sizes'));
   await P.settle(pat);
+  // logo-copy (Dec 14): the big, cropped Home logo is by design; the line says so, as the hint under Size on Home does.
+  assert.match(flat(await p.innerText('#oot-media .med-place-hint')), /^Your logo starts big on Home, like a poster, so the panel trims whatever runs past its edges\. That's on purpose, not an error\./);
   R.say(pat, 'size');
   const slider = p.locator('#oot-media .med-place-size');
   await slider.scrollIntoViewIfNeeded();
@@ -125,8 +136,7 @@ test('TUT-LOOK Make it your band: Pat adds the logo (HEIC turned away, Circle, s
   const size = Number(await slider.inputValue());
   assert.ok(size > 0.6 && size < 0.8, 'dragged to about 0.7: ' + size);
   await P.settle(pat);
-  R.say(pat, 'save');   // Rich: before Save, ring what the preview shows and hold it
-  await held(R, pat, '#oot-media .med-sizes');
+  R.say(pat, 'save');   // review Dec 14: Save itself is ringed while "tap Save" is said (the preview was held by 'preview')
   // The "Band logo saved" toast is said while it's up and ringed (TOAST-HELD), then the logo itself.
   await toastTap(R, P, pat, '#oot-media .med-save', 'Save', 'logosaved', /^Band logo saved$/);
   await p.waitForSelector('#oot-media', { state: 'detached' });
@@ -140,18 +150,20 @@ test('TUT-LOOK Make it your band: Pat adds the logo (HEIC turned away, Circle, s
   R.say(pat, 'addphoto');
   await P.tap(pat, addPhoto, 'Add a band photo', '#oot-home-photo .oot-home-photo-add b');
   await p.waitForSelector('#oot-media[data-slot="home"]');
-  R.say(pat, 'sharp');
-  await P.show(pat, p.locator('#oot-media label.pc-pick-choose'), 900);
-  await p.setInputFiles('#oot-media .med-file', HARBOR_ART.photo);   // SHORTCUT: setInputFiles
+  const choose3 = p.locator('#oot-media label.pc-pick-choose');
+  await choose3.waitFor({ state: 'visible' });
+  R.say(pat, 'choose3');
+  const picked3 = p.waitForEvent('filechooser').then((c) => c.setFiles(HARBOR_ART.photo));   // SHORTCUT: fileChooser.setFiles
+  await P.tap(pat, choose3, 'Choose a photo', choose3.locator('.med-pick-t'));
+  await picked3;
   await p.waitForSelector('#oot-media .med-stage', { state: 'visible' });
-  await P.settle(pat);
+  // Silence gate (Dec 14 take: 4.5 s here): the fit row is named as soon as the photo is up.
   // The fit row, left to right: Fill the frame (ringed while named), then Show the whole photo (tapped).
   R.say(pat, 'whole');
   await R.sameLabel(pat, '#oot-media .med-fit[data-v="fill"]', 'Fill the frame');
   if (RECORD) { await R.spot(pat, p.locator('#oot-media .med-fit[data-v="fill"]')); await R.hold(pat, 2200); await R.unspot(pat); }
   await P.tap(pat, '#oot-media .med-fit[data-v="fit"]', 'Show the whole photo');
-  R.say(pat, 'photosave');
-  await held(R, pat, '#oot-media .med-stage');
+  R.say(pat, 'photosave');   // review Dec 14: Save itself is ringed while it's named
   await toastTap(R, P, pat, '#oot-media .med-save', 'Save', 'photosaved', /^Band photo saved/);
   await p.waitForSelector('#oot-media', { state: 'detached' });
   await p.waitForSelector('#oot-home-photo img.oot-home-photo-img');
@@ -170,7 +182,7 @@ test('TUT-LOOK Make it your band: Pat adds the logo (HEIC turned away, Circle, s
   R.say(pat, 'changephoto');
   await R.sameLabel(pat, '#home-menu-popup .hm-change-photo .songs-sheet-btn-label', 'Change band photo');
   await P.show(pat, p.locator('#home-menu-popup .hm-change-photo'));
-  await P.settle(pat);
+  await R.until(1, 0.3);   // silence gate (Dec 14 take: 4.0 s at the change to Sam's phone)
   R.seg.end(g, pat);
 
   // ── Sam's Home. ──
@@ -178,11 +190,11 @@ test('TUT-LOOK Make it your band: Pat adds the logo (HEIC turned away, Circle, s
   await sp.waitForSelector('#oot-home-photo[data-fit="whole"]', { timeout: 20000 });
   if (RECORD) await sp.waitForTimeout(1000);
   g = R.seg.start(sam, 'sam');
-  await P.hold(sam, 1200);   // the screen is up before its line is said
+  await P.hold(sam, 800);   // the screen is up before its line is said
   R.say(sam, 'sam');
   await P.show(sam, sp.locator('#sc-home #oot-home-logo'), 1200);
   await P.show(sam, sp.locator('#oot-home-photo'), 1200);
-  await P.settle(sam);
+  await R.until(1, 0.3);   // silence gate (Dec 14 re-take: 4.0 s before Next)
   R.say(sam, 'next');   // TUT-RECUT: every video leads to the next lesson in Help
   await P.settle(sam);
   await P.hold(sam, 1500);

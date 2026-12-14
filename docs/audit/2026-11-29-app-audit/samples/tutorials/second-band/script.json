@@ -96,7 +96,7 @@
     {
       "id": "photowhole",
       "who": "sam",
-      "text": "To keep all three musicians in, tap Show the whole photo.",
+      "text": "To keep all three musicians in the picture, tap Show the whole photo.",
       "taps": [
         "Show the whole photo"
       ]
@@ -132,7 +132,7 @@
     {
       "id": "menuclose",
       "who": "sam",
-      "text": "To close the menu, tap the X at its top right."
+      "text": "Tap the X to close the menu."
     },
     {
       "id": "invitehow",
@@ -166,20 +166,28 @@
     {
       "id": "jocopy",
       "who": "sam",
-      "text": "To send it to Jo, tap Copy link, then paste it into a text.",
+      "text": "To send it to Jo, tap Text it.",
       "taps": [
-        "Copy link"
+        "Text it"
       ]
     },
     {
-      "id": "close",
+      "id": "jotext",
       "who": "sam",
-      "text": "For Maya's link, tap the X at the top right to close this screen."
+      "text": "Text it opens your messages app with the link. Send it to Jo."
+    },
+    {
+      "id": "another",
+      "who": "sam",
+      "text": "For Maya's link, tap Invite another.",
+      "taps": [
+        "Invite another"
+      ]
     },
     {
       "id": "mayalink",
       "who": "sam",
-      "text": "Maya is new to the app. Make Maya's link the same way."
+      "text": "Maya is new to the app. Make and text Maya's link the same way."
     },
     {
       "id": "jophone",
@@ -223,33 +231,9 @@
       "text": "Maya, new to the app, opens the link and sees the invitation."
     },
     {
-      "id": "mayacreate",
+      "id": "mayasteps",
       "who": "maya",
-      "text": "Maya taps Create an account and join.",
-      "taps": [
-        "Create an account and join"
-      ]
-    },
-    {
-      "id": "mayaform",
-      "who": "maya",
-      "text": "Maya fills in a name, email and password, then taps Create account.",
-      "taps": [
-        "Create account"
-      ]
-    },
-    {
-      "id": "mayajoin",
-      "who": "maya",
-      "text": "One more step: Maya taps Join band.",
-      "taps": [
-        "Join band"
-      ]
-    },
-    {
-      "id": "mayajoined",
-      "who": "maya",
-      "text": "Maya joined. The Invite your musicians video shows each step."
+      "text": "Maya creates an account and joins. Invite your musicians shows each step."
     },
     {
       "id": "closeback",

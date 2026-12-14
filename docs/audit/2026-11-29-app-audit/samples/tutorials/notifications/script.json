@@ -61,12 +61,12 @@
   {
    "id": "sugwhen",
    "who": "sam",
-   "text": "Reminders come one day after it's posted, then a day later. No more."
+   "text": "Reminders come a day after it's posted, and once more the next day."
   },
   {
    "id": "sugx",
    "who": "sam",
-   "text": "Tap the X at the top right to close this screen."
+   "text": "Tap the X to close this screen."
   },
   {
    "id": "lead",
@@ -91,28 +91,35 @@
   {
    "id": "mine",
    "who": "sam",
-   "taps": ["My notifications"],
+   "taps": [
+    "My notifications"
+   ],
    "text": "Tap My notifications."
   },
   {
    "id": "rows",
    "who": "sam",
-   "text": "Each kind of message has its own choice, from gig changes to band chat."
+   "text": "Each kind of message has its own choice, from schedule changes to band chat."
   },
   {
    "id": "quiet",
    "who": "sam",
-   "text": "Quiet hours and On stage silence routine alerts. Gig changes still come through."
+   "text": "Quiet hours and On stage silence routine alerts."
+  },
+  {
+   "id": "quiet2",
+   "who": "sam",
+   "text": "Schedule changes still come through."
   },
   {
    "id": "close",
    "who": "sam",
-   "text": "Tap the X at the top right to go back to Home."
+   "text": "Tap the X to go back to Home."
   },
   {
    "id": "next",
    "who": "sam",
-   "text": "Next: Members, invitations and roles."
+   "text": "Next: Make it your band: logo and band photo."
   }
  ]
 }

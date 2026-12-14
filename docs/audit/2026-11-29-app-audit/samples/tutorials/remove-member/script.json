@@ -8,7 +8,7 @@
     {
       "id": "hook",
       "who": "pat",
-      "text": "Bandmate leaving? Here's how to remove someone from the band."
+      "text": "Here's how to remove a bandmate who's leaving the band."
     },
     {
       "id": "hook2",
@@ -36,7 +36,7 @@
     {
       "id": "remove2",
       "who": "pat",
-      "text": "To remove Jo, tap Remove from band."
+      "text": "Tap Remove from band."
     },
     {
       "id": "remove3",
@@ -64,7 +64,7 @@
     {
       "id": "chat",
       "who": "pat",
-      "text": "Jo's past texts stay in the chat. To see them, tap Chat.",
+      "text": "Jo's past messages stay in the chat. To see them, tap Chat.",
       "taps": [
         "Chat"
       ]
@@ -77,12 +77,12 @@
     {
       "id": "open",
       "who": "pat",
-      "text": "To open the band's texts, tap Band Chat."
+      "text": "To open the band's messages, tap Band Chat."
     },
     {
       "id": "left",
       "who": "pat",
-      "text": "Jo's text is still here, marked left the band."
+      "text": "Jo's message is still here, marked left the band."
     },
     {
       "id": "next",

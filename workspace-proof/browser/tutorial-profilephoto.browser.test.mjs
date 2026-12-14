@@ -1,12 +1,12 @@
 // Browser story TUT-PROFILE (TUT-RECUT lesson 2, Dec 12): "Add your profile photo", in template 2, paced by
 // tutorial-paced.mjs. Made from photos-images 14–17, on a musician's phone, with the same taps as its Show me
 // walkthrough (js/guides/profile-photo.js). Harbor Street Band has its five people, logo and band photo (off camera).
-// Sam: Home → Mates → ⋮ → My profile photo → Choose a photo → Save → her photo beside her name. Pat: Sam's face on Mates.
+// Sam: Home → Mates → ⋮ → My profile photo → Choose a photo → Save → their photo beside their name. Pat: Sam's face on Mates.
 // It also proves the photo is saved on Sam's membership and reaches Pat's Mates.
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
 //   - the invitation links are handed between phones by the test; Ed, Jo and Dana join on phones closed straight after;
-//   - the photo is handed to the picker with setInputFiles (a person picks it from the phone): the bandleader's picture
+//   - Choose a photo is tapped on camera and the test answers the phone's picker it opens (fileChooser.setFiles; a person picks from the phone): the bandleader's picture
 //     for Sam; the band's logo and photo, and Pat's and Ed's profile photos, are handed to the app's pickers the same
 //     way, off camera;
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
@@ -44,7 +44,7 @@ after(async () => {
 
 const photoOf = (page, name) => page.locator('#ml [data-mid]', { hasText: name }).first().locator('.band-member-photo-tap img');
 
-test('TUT-PROFILE Add your profile photo: Sam sets her photo from Mates ⋮, and Pat sees her face on Mates', { timeout: 480000 }, async () => {
+test('TUT-PROFILE Add your profile photo: Sam sets their photo from Mates ⋮, and Pat sees their face on Mates', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const R = recorder(L), P = paced(R);
   const pat = await J.phone('TUTPP-pat', [], L.INIT, L.VCTX);
@@ -55,6 +55,11 @@ test('TUT-PROFILE Add your profile photo: Sam sets her photo from Mates ⋮, and
   sam.t0 = Date.now();
   const sp = sam.page;
   await band(J, pat, ['sam', 'ed', 'jo', 'dana'], { sam }, { noPhoto: ['sam'] });   // Pat and Ed have theirs; Sam adds hers on camera
+  // Off camera: Sam's phone has loaded the bandmates' photos once, so Mates doesn't open on initials that then
+  // switch to faces (review Dec 14).
+  await J.openTab(sp, 'band', '#band-roster-menu-btn');
+  await photoOf(sp, CAST.pat.name).waitFor({ state: 'visible', timeout: 20000 });
+  await photoOf(sp, 'Jo Marsh').waitFor({ state: 'visible', timeout: 20000 });
   await J.openTab(sp, 'home', '#home-menu-btn');
   await homeHasArt(sp);
   await J.openTab(p, 'band', '#band-roster-menu-btn');
@@ -82,25 +87,30 @@ test('TUT-PROFILE Add your profile photo: Sam sets her photo from Mates ⋮, and
   R.say(sam, 'choices');
   await R.showEach(sam, ['choose', 'camera', 'recent'].map((k) => sp.locator('#oot-media .pc-pick-' + k)), 1500);
   R.say(sam, 'choose');
-  await R.sameLabel(sam, '#oot-media .pc-pick-choose .med-pick-t', 'Choose a photo');
-  await P.show(sam, sp.locator('#oot-media .pc-pick-choose'));
-  await sp.setInputFiles('#oot-media .med-file', path.join(ART, PORTRAITS.sam));   // SHORTCUT: setInputFiles (the bandleader's picture for Sam)
+  // Choose a photo is tapped on camera (review, Dec 14). The phone's own photo picker can't be filmed: Playwright takes
+  // the chooser the tap opens (SHORTCUT: fileChooser.setFiles, the bandleader's picture for Sam).
+  const choose = sp.locator('#oot-media label.pc-pick-choose');
+  // The picked photo loads while the tap's result holds (no extra quiet: silence gate).
+  const picked = sp.waitForEvent('filechooser').then((c) => c.setFiles(path.join(ART, PORTRAITS.sam)));
+  await P.tap(sam, choose, 'Choose a photo', choose.locator('.med-pick-t'));
+  await picked;
   await sp.waitForSelector('#oot-media .med-stage', { state: 'visible' });
-  await P.settle(sam);
+  // Silence gate (Dec 14 re-take: 5.0 s here): the photo is talked about as soon as it's up; the tap's own hold covers the load.
   R.say(sam, 'frame');
   await P.show(sam, sp.locator('#oot-media .med-stage'));
   await P.settle(sam);
   R.say(sam, 'save');   // Rich: before Save, ring what the preview shows and hold it
   await R.showEach(sam, [sam.page.locator('#oot-media .med-mini-chat').locator('xpath=..'), sam.page.locator('#oot-media .med-mini-mates').locator('xpath=..')], 1800);   // the In Chat and On Mates previews, held
+  R.say(sam, 'savetap');   // its own line, Save ringed and tapped (review, Dec 14)
   await toastTap(R, P, sam, '#oot-media .med-save', 'Save', 'saved', /^Profile photo saved$/);   // Rich: the toast is said while it's up
   await sp.waitForSelector('#oot-media', { state: 'detached', timeout: 20000 });
-  // After Save, Mates shows "How your bandmates see you" (BANDVIEW): her card with the new photo.
+  // After Save, Mates shows "How your bandmates see you" (BANDVIEW): their card with the new photo.
   const bv = sp.locator('#oot-bv-card');
   await bv.locator('.bv-photo img').waitFor({ state: 'visible', timeout: 20000 });
   assert.match(await bv.innerText(), /How your bandmates see you/);
   R.say(sam, 'done');
-  await R.showEach(sam, [bv.locator('.bv-photo').first(), bv.locator('.bv-photo').first().locator('xpath=..')]);   // rule 16: the photo, then it beside her name
-  await P.settle(sam);
+  await R.showEach(sam, [bv.locator('.bv-photo').first(), bv.locator('.bv-photo').first().locator('xpath=..')]);   // rule 16: the photo, then it beside their name
+  // no settle: showEach already holds past the line, and the cut to Pat's phone has its own hold (silence gate)
   R.seg.end(g, sam);
 
   // ── Pat's phone. ──
