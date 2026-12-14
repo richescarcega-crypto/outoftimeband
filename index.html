@@ -29643,13 +29643,16 @@ function _ootRehOpenForm(id, opts){
       f.options.forEach(function(o, idx){
         var row = document.createElement('div');
         row.className = 'reh-date-row';
-        row.style.cssText = 'display:flex;gap:6px;align-items:center;margin-bottom:6px;';
+        // Phone width: the date on its own line (with its ×), start and end times side by side under it, so
+        // "12/17/2026" and "07:00 PM" show in full instead of being cut off three to a line.
+        row.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:' + (f.options.length > 1 ? '12px' : '6px') + ';';
+        var hasRm = f.options.length > 1;
         [['date','date'],['startTime','time'],['endTime','time']].forEach(function(spec){
           var i = document.createElement('input');
           i.type = spec[1];
           i.className = 'fi2 reh-' + spec[0];
           i.value = o[spec[0]] || '';
-          i.style.cssText = 'flex:' + (spec[0] === 'date' ? '1.4' : '1') + ';min-width:0;margin:0;';
+          i.style.cssText = (spec[0] === 'date' ? 'flex:1 1 ' + (hasRm ? 'calc(100% - 42px)' : '100%') + ';order:1;' : 'flex:1 1 calc(50% - 3px);order:3;') + 'min-width:0;margin:0;';
           i.setAttribute('aria-label', spec[0] === 'date' ? 'Date ' + (idx + 1) : (spec[0] === 'startTime' ? 'Start time ' : 'End time ') + (idx + 1));
           i.oninput = function(){ o[spec[0]] = i.value; };
           // Editing: a changed date shows "Your answer" for it straight away.
@@ -29659,7 +29662,7 @@ function _ootRehOpenForm(id, opts){
         if(f.options.length > 1){
           var rm = document.createElement('button');
           rm.type = 'button'; rm.className = 'reh-remove-date'; rm.textContent = '×'; rm.setAttribute('aria-label', 'Remove date ' + (idx + 1));
-          rm.style.cssText = 'width:30px;height:30px;border-radius:50%;border:1px solid #ff4757;background:transparent;color:#ff4757;cursor:pointer;flex-shrink:0;';
+          rm.style.cssText = 'width:30px;height:30px;border-radius:50%;border:1px solid #ff4757;background:transparent;color:#ff4757;cursor:pointer;flex-shrink:0;order:2;';
           rm.onclick = function(){ f.options.splice(idx, 1); render(); };
           row.appendChild(rm);
         }

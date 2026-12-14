@@ -162,6 +162,13 @@ test('RF1 rehearsal coordination: propose two dates → yes / can\'t any / no an
     await rows.nth(i).locator('.reh-startTime').fill('19:00');
     await rows.nth(i).locator('.reh-endTime').fill('21:00');
   }
+  // Phone width (appfix-g): each date has its own line and its two times share the line under it, wide enough for
+  // "12/17/2026" and "07:00 PM" (three to a line they were cut to "12/17/202" and "07:0").
+  const boxes = await page.$$eval('#reh-sheet .reh-date-row', (rs) => rs.map((r) => ['.reh-date', '.reh-startTime', '.reh-endTime'].map((s) => { const b = r.querySelector(s).getBoundingClientRect(); return { w: Math.round(b.width), top: Math.round(b.top) }; })));
+  for (const [d, s, e] of boxes) {
+    assert.ok(d.w >= 240 && s.w >= 140 && e.w >= 140, 'inputs wide enough: ' + JSON.stringify(boxes));
+    assert.ok(s.top > d.top && s.top === e.top, 'times on the line under the date: ' + JSON.stringify(boxes));
+  }
   await page.click('#reh-sheet .reh-save-proposal');
   await waitForToast(page, (t) => t.text.includes('Proposal posted'));
   if (await page.locator('#proposals-list .r828-proposal-close-btn').isVisible()) await page.click('#proposals-list .r828-proposal-close-btn');
